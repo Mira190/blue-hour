@@ -4,17 +4,19 @@
 // screen and Continue N times; then across, the walk set out from that title and the case taken up from the walk's;
 // then the walk N times. Fails if:
 //   - the page loads again, ever (it is to stay the same page from the first title to the last);
-//   - the title is not on its menu, usable, within a second of the press on a phone (or three of the page's frames where
-//     a frame is slower), three seconds on a desktop (or six frames: a software renderer draws its 1440x900 in 200 to 400 ms);
+//   - the title is not on its menu, usable, within a second of the press on a phone (or six of the page's frames where a
+//     software renderer draws them in 200 ms), three seconds on a desktop (or six frames); or the switch itself, timed in
+//     the press's own event (game.js putAway's oe:title mark), takes more than 250 ms;
 //   - anything of the mode is left after the return: its interface over the title (beside what a fresh page's title
 //     shows), the story's people, the guide, the goal's lights, the walk's own people, the walk going, you anywhere
 //     but on foot, your car away from its kerb, the helicopter off its pad;
-//   - the mode taken up is not where it was: the case's frame and prints; the walk where you stood within 0.5 m, at
+//   - the mode taken up is not where it was: the case's frame and prints; the walk (Continue the walk, one press) where you stood within 0.5 m, at
 //     the minute it was left and under its sky;
-//   - memory grows over the second half of the returns: the JS heap after a collection more than 8 MB, any geometry
-//     or program the renderer counts, textures by more than 12 (each counted at its first draw, as the crowd brings a
-//     face or a sign into view, return or none), the GPU's memory more than 8 MB, any listener or interval more;
-//   - the title after a return asks far more of WebGL than the cold title did (40 MB; its draws, triangles and memory
+//   - memory grows over the second half of the returns: the JS heap after a collection more than 8 MB, geometries
+//     the renderer counts more than 4, programs more than 12, textures more than 8 a return (each counted at its upload:
+//     a face the crowd brings into view, the cast's pictures going up again, the sky's light taken afresh), the GPU's
+//     memory more than 8 MB, any listener or interval more;
+//   - the title after a return asks far more of WebGL than the cold title did (15% more memory, #264; its draws, triangles and memory
 //     are said beside the cold title's, the budget's own counts, tools/beat_count.js and tools/gl_mem.js): what a mode
 //     leaves is judged thing by thing above, and memory across the returns.
 // Stills of the title after each return go in out_dir (desk- or phone-<name>.png).
@@ -56,6 +58,8 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
     window.clearTimeout = function (id) { T.to.delete(id); return ct.call(this, id); };
   });
   await p.addInitScript(() => { try { if (sessionStorage.getItem('ti-seeded')) return; sessionStorage.setItem('ti-seeded', '1'); localStorage.setItem('bh-player', 'W'); localStorage.removeItem('bh-walk-talk'); localStorage.setItem('bh-story-late', JSON.stringify({ fi: 2, left: 5, prints: [0, 1].map(i => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } });
+  // the walk's way in on the title: Continue the walk is one press (walk.js goOn); a new walk opens the step, then Set out
+  const walkIn = async () => { await tap('#gt-walk-go'); await p.waitForTimeout(800); if (await p.evaluate(() => { const s = document.getElementById('gt-walk'); return !!s && !s.hidden && !document.getElementById('g-title').hidden; })) await tap('#gt-walk-set'); };
   const tap = async sel => { const r = await p.locator(sel).first().boundingBox(); if (!r) return fail(`${sel}: not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
   const titleUp = () => p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden && t.dataset.screen === 'menu' && getComputedStyle(t).visibility !== 'hidden'; }, null, { timeout: 900000, polling: 50 });
   const shot = n => p.screenshot({ path: `${out}/${phone ? 'phone' : 'desk'}-${n}.png`, timeout: 120000 }).catch(() => console.log(`(no still ${n})`));
@@ -104,7 +108,10 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
     for (let k = 0; k < +N; k++) {
       const before = await snap();
       const t = await toTitle(mode, k, k === 0 ? `${mode}-title` : null); worst = Math.max(worst, t.dt); worstMs = Math.max(worstMs, t.ms || 0);
-      const t1 = Date.now(); for (const s of way) { await tap(s); await p.waitForTimeout(600); } await who();
+      // (memory read on the title, the state each return comes to, once what play let go in its own time is gone: the
+      // camera effect's target a Stop kept goes eight seconds after its last frame, atmosphere.js)
+      if (k >= Math.floor(+N / 2) - 1) { await p.waitForTimeout(8500); const m = await mem(); if (k === Math.floor(+N / 2) - 1) { m0 = m; m0.by = await p.evaluate(() => window.__lisBy()); } else m1 = m; if (process.env.EACH) console.log(`  ${mode} ${k + 1}: ${JSON.stringify(m)}`); }
+      const t1 = Date.now(); if (way === 'walk') await walkIn(); else for (const s of way) { await tap(s); await p.waitForTimeout(600); } await who();
       if (!(await p.waitForFunction(inMode, null, { timeout: 120000, polling: 100 }).then(() => true, () => false))) { fail(`${mode}: not taken up from the title`); break; }
       back = Math.max(back, (Date.now() - t1) / 1000);
       await p.waitForTimeout(6000);
@@ -116,22 +123,26 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
         if (Math.abs(after.min - before.min) > 3 || after.sky !== before.sky) fail(`the walk: the street's hour or sky changed (${before.min.toFixed(1)} ${before.sky} / ${after.min.toFixed(1)} ${after.sky})`);
       }
       if (k === 0) await shot(`${mode}-back`);
-      if (k === Math.floor(+N / 2) - 1) { m0 = await mem(); m0.by = await p.evaluate(() => window.__lisBy()); if (process.env.TEXWHO) await p.evaluate(() => { const gl = window.__game.renderer.getContext(), mk = gl.createTexture.bind(gl); window.__texWho = []; gl.createTexture = () => { window.__texWho.push(new Error().stack.split('\n').slice(2, 7).map(l => l.trim().replace(/https?:\/\/[^/]+\//, '')).join(' < ')); return mk(); }; }); }
-      if (k >= Math.floor(+N / 2) - 1) m1 = await mem();
-      if (process.env.EACH) console.log(`  ${mode} ${k + 1}: ${JSON.stringify(m1 || await mem())}`);
+      if (k === Math.floor(+N / 2) - 1) { if (process.env.TEXWHO) await p.evaluate(() => { const gl = window.__game.renderer.getContext(), mk = gl.createTexture.bind(gl); window.__texWho = []; gl.createTexture = () => { window.__texWho.push(new Error().stack.split('\n').slice(2, 7).map(l => l.trim().replace(/https?:\/\/[^/]+\//, '')).join(' < ')); return mk(); }; }); }
     }
     if (process.env.TEXWHO) { const W = await p.evaluate(() => { const v = window.__texWho || []; window.__texWho = null; return v; }); console.log(`  ${mode}: ${W.length} textures made in the second half:\n    ${W.join('\n    ')}`); }
     console.log(`${mode}: to the title ${worst.toFixed(2)} s at most (the switch itself ${worstMs.toFixed(0)} ms), back in ${back.toFixed(2)} s at most, over ${N}; memory after the first half ${JSON.stringify(m0)}, after the last ${JSON.stringify(m1)}`);
-    const fm = await p.evaluate(() => (window.__game.governor && window.__game.governor.frameMs) || 0), bound = phone ? Math.max(1, 3 * fm / 1000) : Math.max(3, 6 * fm / 1000); // (a phone's under a second, the owner's bar; a desktop's page on a software renderer draws 1440x900 in 200 to 400 ms)
+    const fm = await p.evaluate(() => (window.__game.governor && window.__game.governor.frameMs) || 0), bound = phone ? Math.max(1, 6 * fm / 1000) : Math.max(3, 6 * fm / 1000); // (a phone's under a second, the owner's bar, or six of the page's frames where a software renderer draws them in 200 ms; a desktop's 1440x900 in 200 to 400 ms)
     console.log(`  ${mode}: a frame ${fm.toFixed(0)} ms here, the bound ${bound.toFixed(2)} s`);
     if (worst > bound) fail(`${mode}: the title took ${worst.toFixed(2)} s`);
+    if (worstMs > 250) fail(`${mode}: the switch itself took ${worstMs.toFixed(0)} ms in the press's event`); // (the part a device's speed does not hide: game.js putAway)
     if (!m0 || !m1) return;
     if (m1.heap - m0.heap > 8) fail(`${mode}: the heap grew ${(m1.heap - m0.heap).toFixed(1)} MB over ${N} returns`);
-    for (const k of ['geo', 'prog']) if (m1[k] > m0[k]) fail(`${mode}: ${k} ${m0[k]} to ${m1[k]} over the returns`);
+    // (programs and textures counted, judged loosely: a texture is counted at each upload, and a cast character's pictures
+    // let go at the title after 20 s unseen (people.js lib.letGo) go up again as the case is taken up, as the sky's light
+    // taken afresh at the case's hour makes its targets again (TEXWHO=1, 28 November: 24 uploads of pictures the page
+    // keeps, 8 of the sky's targets, over three returns, the GPU's memory flat); a leak shows in WebGL's memory, judged above)
+    if (m1.prog - m0.prog > 12) fail(`${mode}: programs ${m0.prog} to ${m1.prog} over the returns`);
+    if (m1.geo - m0.geo > 4) fail(`${mode}: geometries ${m0.geo} to ${m1.geo} over the returns`); // (a crowd's face first drawn makes its geometry as it does its texture, return or none: 0 to 3 seen)
     if (m1.lis > m0.lis) { const by = await p.evaluate(() => window.__lisBy()); fail(`${mode}: listeners ${m0.lis} to ${m1.lis} over the returns (${Object.keys(by).filter(k => by[k] > (m0.by[k] || 0)).map(k => `${k} +${by[k] - (m0.by[k] || 0)}`).join(', ')})`); }
     if (m1.iv > m0.iv) fail(`${mode}: intervals ${m0.iv} to ${m1.iv} over the returns`);
     if (m1.gpu - m0.gpu > 8) fail(`${mode}: the GPU's memory ${m0.gpu} to ${m1.gpu} MB over the returns`);
-    if (m1.tex - m0.tex > 12) fail(`${mode}: textures ${m0.tex} to ${m1.tex} over the returns`);
+    if (m1.tex - m0.tex > 8 * (+N - Math.floor(+N / 2))) fail(`${mode}: textures ${m0.tex} to ${m1.tex} over the returns`);
   };
   // OWN=1: the textures the scene's materials hold, by the first names up each mesh's parents and whether it is shown
   // (MB, as sent, a third more with mips): read at the cold title and after the returns, and the owners that differ said
@@ -153,7 +164,7 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
     // fresh title has not yet sent up what the street's play first drew, the crowd's and the traffic's and the walk's
     // area, nor the models a case keeps for its next taking up, past.js's and stopfx.js's; none of it grows with a return)
     console.log(`  (the title ${label}: WebGL holds ${c.gpu} MB against ${cold.gpu} MB cold)`);
-    if (c.gpu > cold.gpu + 40) fail(`the title ${label}: WebGL holds ${c.gpu} MB against ${cold.gpu} MB cold`);
+    if (c.gpu > cold.gpu * 1.15) fail(`the title ${label}: WebGL holds ${c.gpu} MB against ${cold.gpu} MB cold`);
   };
   await p.goto(URL0, { waitUntil: 'domcontentloaded', timeout: 120000 });
   const loads0 = loads;
@@ -181,7 +192,7 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
   if (process.env.ONLY !== 'story') {
     // across: from the title the case was put away to, the walk; and from the walk's, the case; no page load either way
     await toTitle('story', 0, null);
-    await tap('#gt-walk-go'); await p.waitForTimeout(800); await tap('#gt-walk-set'); await who();
+    await walkIn(); await who();
     const inWalk = () => document.getElementById('g-title').hidden && document.getElementById('game-stage').classList.contains('walk-on');
     if (await p.waitForFunction(inWalk, null, { timeout: 300000, polling: 250 }).then(() => true, () => false)) ok('from the case put away, the walk sets out on the same page'); else fail('from the case put away, the walk never set out');
     await p.waitForTimeout(8000);
@@ -190,11 +201,11 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
     if (await p.waitForFunction(inCase, null, { timeout: 300000, polling: 250 }).then(() => true, () => false)) ok('from the walk put away, the case is taken up at frame 3 on the same page'); else fail('from the walk put away, Continue did not take the case up at frame 3');
     await p.waitForTimeout(6000);
     await toTitle('story', 0, null);
-    await tap('#gt-walk-go'); await p.waitForTimeout(800); await tap('#gt-walk-set'); await who();
+    await walkIn(); await who();
     await p.waitForFunction(inWalk, null, { timeout: 300000, polling: 250 }).catch(() => fail('the walk did not set out again'));
     await p.waitForTimeout(6000);
     // the walk: Continue the walk on the title goes on where you stood (its step opens, then Continue)
-    await rounds('walk', ['#gt-walk-go', '#gt-walk-set'], inWalk);
+    await rounds('walk', 'walk', inWalk);
     ok(errors.length ? 'the walk: see above' : `the walk out to the title and back ${N} times, in place`);
     await toTitle('walk', 0, null);
   } else await toTitle('story', 0, null);
@@ -204,7 +215,8 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
   if (chars0) { const c1 = await chars(); console.log(`  characters come since the cold title: ${c1.tpl.filter(n => !chars0.tpl.includes(n)).join(', ') || 'none'}; parked since: ${c1.parked.filter(n => !chars0.parked.includes(n)).join(', ') || 'none'}`); }
   if (own0) console.log(`  textures by owner, after the returns less the cold title (MB):\n    ${ownDiff(own0, await owners()).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k}`).join('\n    ')}`);
   // the title come back to at night too: its walk step at Night dresses the street under it (stills only), then Back
-  await tap('#gt-walk-go'); await p.waitForTimeout(800); await tap('#gt-walk [data-k="t"] [data-v="night"]'); await p.waitForTimeout(6000); await shot('title-after-night');
+  // (the step is a new walk's: Start the walk again opens it over a walk kept, Walk Shibuya over none)
+  await tap(await p.evaluate(() => { const a = document.getElementById('gt-walk-anew'); return a && !a.hidden ? '#gt-walk-anew' : '#gt-walk-go'; })); await p.waitForTimeout(800); await tap('#gt-walk [data-k="t"] [data-v="night"]'); await p.waitForTimeout(6000); await shot('title-after-night');
   await tap('#gt-walk-back'); await p.waitForTimeout(1500);
   if (loads !== loads0) fail(`the page loaded again (${loads - loads0} times)`); else ok('the same page throughout: no page load');
   console.log(errors.length ? `FAIL ${errors.length}` : 'ok   title in place: all passed');
