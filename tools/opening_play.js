@@ -25,8 +25,10 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
     const look = () => { const c = document.getElementById('g-story-card'); if (!c) return setTimeout(look, 500);
       let on = false;
       new MutationObserver(() => { const now = c.classList.contains('on'); if (now && !on) { const g = window.__game, S = g && g.story && g.story.state, d = document.getElementById('gd'), gl = document.getElementById('g-story-goal');
+        if (c.classList.contains('drop')) c.dataset.held = '1'; // (held on the screen for its still, by style alone: the game's own timing goes on, released below)
         D.push({ fi: S ? S.fi : -1, phase: S ? S.phase : '', drop: c.classList.contains('drop'), line: !!(d && !d.hidden), goal: !!(gl && gl.classList.contains('on')), free: !!(g && !g.dlg.holds && g.player.mode === 'foot'), text: c.textContent.trim() }); } on = now; }).observe(c, { attributes: true, attributeFilter: ['class'] }); };
     document.addEventListener('DOMContentLoaded', look);
+    document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#g-story-card[data-held] { opacity: 1 !important; transition: none !important; }'; document.head.appendChild(st); });
   });
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'low');
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0&preface=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -105,7 +107,7 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
   // live street, the player walking on, and the second frame's goal only once it has gone
   const card = () => p.evaluate(() => { const c = document.getElementById('g-story-card'); return c ? { on: c.classList.contains('on'), drop: c.classList.contains('drop') } : null; });
   { let said = false;
-    for (let i = 0; i < 240; i++) { q = await S(); if (q.dlg && /dropped off the line/.test(q.text)) said = true; const c = await card(); if (c && c.on) { await p.waitForTimeout(1000); await snap('6b-title-drop'); break; } if ((await p.evaluate(() => window.__drops.length))) break; await p.waitForTimeout(250); }
+    for (let i = 0; i < 240; i++) { q = await S(); if (q.dlg && /dropped off the line/.test(q.text)) said = true; const c = await card(); if ((await p.evaluate(() => window.__drops.length))) { await p.waitForTimeout(600); await snap('6b-title-drop'); await p.evaluate(() => { const e = document.getElementById('g-story-card'); if (e) delete e.dataset.held; }); break; } await p.waitForTimeout(250); }
     const D = await p.evaluate(() => window.__drops);
     if (D.length !== 1 || !D[0].drop || D[0].fi !== 0 || D[0].phase !== 'after') fail(`after the first print the story's name did not fall once as the frame resolved (${JSON.stringify(D)})`);
     else {
