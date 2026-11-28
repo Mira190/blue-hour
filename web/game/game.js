@@ -5013,7 +5013,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the case let go and made again from what it keeps (story.js dispose; its create writes the title's Continue)
   function caseAway() {
     if (!story) return;
+    // (the guide kept as the spare a fresh page warms behind its title, warmGuide, and taken up by the next case: made anew
+    // for each case taken up again, each was a model loaded and never let go, companion.js remove)
+    const S0 = story.state, gd = G.story && (G.story.episodes || []).map(e => e.guide).find(x => x && x.model);
+    const dogs = [S0.dog, S0.dogNext, S0.gone].filter((d, i, a) => d && a.indexOf(d) === i); S0.dog = S0.dogNext = S0.gone = null;
     story.dispose();
+    for (const d of dogs) {
+      if (!guideSpare && gd && d.root) { if (d.aboard) d.aboard(false); d.remove(); world.add(d.root); d.root.visible = false; guideSpare = { model: gd.model, scale: gd.scale, d }; }
+      else if (d.dispose) d.dispose(); else d.remove();
+    }
     if (A.held) A.held(false); if (A.ghost) A.ghost(null); if (A.hush) A.hush(false);
     if (stopFx) stopFx.dispose(); // (the held world and the scene's air: a fresh title has neither)
     if (atmos && atmos.composer && 'keepPings' in atmos.composer) atmos.composer.keepPings = false; // (the camera effect's target a Stop keeps, let go eight seconds on: atmosphere.js; under the title nothing sets it again)
