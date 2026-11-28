@@ -34,17 +34,17 @@
     "passes": 18,
     "px_x": 5.43,
     "tex_n": 610,
-    "tex_mb": 1276,
+    "tex_mb": 1326,
     "buf_mb": 181.3,
-    "gpu_mb": 1489,
+    "gpu_mb": 1543,
     "js_ms": 196.3,
     "at": {
      "draws": 696,
      "tris": 2862709,
      "passes": 18,
      "px_x": 5.17,
-     "tex_mb": 1238.6,
-     "gpu_mb": 1444.9
+     "tex_mb": 1287.3,
+     "gpu_mb": 1497.2
     },
     "noise": {
      "draws": 20,
@@ -61,17 +61,17 @@
     "passes": 17,
     "px_x": 4.38,
     "tex_n": 639,
-    "tex_mb": 1276,
+    "tex_mb": 1326,
     "buf_mb": 181.2,
-    "gpu_mb": 1488,
+    "gpu_mb": 1543,
     "js_ms": 203.4,
     "at": {
      "draws": 765,
      "tris": 2819309,
      "passes": 17,
      "px_x": 4.17,
-     "tex_mb": 1238.1,
-     "gpu_mb": 1444.3
+     "tex_mb": 1286.7,
+     "gpu_mb": 1497.1
     },
     "noise": {
      "draws": 20,
@@ -88,17 +88,17 @@
     "passes": 18,
     "px_x": 5.43,
     "tex_n": 651,
-    "tex_mb": 1284,
+    "tex_mb": 1336,
     "buf_mb": 181.7,
-    "gpu_mb": 1497,
+    "gpu_mb": 1554,
     "js_ms": 127.4,
     "at": {
      "draws": 789,
      "tris": 2713634,
      "passes": 18,
      "px_x": 5.17,
-     "tex_mb": 1246.6,
-     "gpu_mb": 1453.3
+     "tex_mb": 1296.4,
+     "gpu_mb": 1508.5
     },
     "noise": {
      "draws": 20,
@@ -115,17 +115,17 @@
     "passes": 18,
     "px_x": 5.43,
     "tex_n": 664,
-    "tex_mb": 1396,
+    "tex_mb": 1440,
     "buf_mb": 196.5,
-    "gpu_mb": 1625,
+    "gpu_mb": 1671,
     "js_ms": 149.2,
     "at": {
      "draws": 1145,
      "tris": 2939189,
      "passes": 18,
      "px_x": 5.17,
-     "tex_mb": 1354.5,
-     "gpu_mb": 1577.1
+     "tex_mb": 1397.2,
+     "gpu_mb": 1621.6
     },
     "noise": {
      "draws": 20,
@@ -196,17 +196,17 @@
     "passes": 18,
     "px_x": 5.9,
     "tex_n": 657,
-    "tex_mb": 1290,
+    "tex_mb": 1327,
     "buf_mb": 181.3,
-    "gpu_mb": 1502,
+    "gpu_mb": 1542,
     "js_ms": 150.7,
     "at": {
      "draws": 2140,
      "tris": 6992388,
      "passes": 18,
      "px_x": 5.61,
-     "tex_mb": 1251.8,
-     "gpu_mb": 1458.1
+     "tex_mb": 1288.3,
+     "gpu_mb": 1496.7
     },
     "noise": {
      "draws": 20,
