@@ -30,3 +30,13 @@ No recording: on a software renderer the page draws a frame every few seconds, s
   phone, readable over the billboard (desktop unchanged: `desk-title-kept.png`).
 - `phone-step-spacing.png`: the walk step's eyebrow on its own line over THE HOUR, and its line no longer tells a phone
   to press Esc (desktop: `desk-step.png`, unchanged).
+
+## once-asked (main, merge of once-asked)
+
+A start-over is chosen once: what it replaces is said on the row that is pressed, and nothing asks again.
+
+- `*-1-title-fresh.png`: no walk kept, Walk Shibuya.
+- `*-2-title-kept.png`: Continue the walk (one press, straight in), and under it New walk, "Replaces your walk so far ·
+  photographs kept".
+- `*-3-new-walk.png`: New walk's page, "A new walk": the hour, the sky, Set out (begins it at once) and Back. No question.
+- `*-6-menu-new-walk.png`: the walk's menu, Resume, and New walk as one row with the same line.
