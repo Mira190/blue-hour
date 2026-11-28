@@ -97,6 +97,37 @@
     return loaded[l];
   }
 
+  // ---- the story's, the walk's and the NPCs' words: an overlay of "path": "words" on the map's game data (pipeline/i18n_text.py)
+  // The data's own objects are changed in place, so whoever holds one (the story's frames, the walk's people) reads the new
+  // words at once; English is kept as it was first found and is what a path with no overlay goes back to.
+  const over = { root: null, city: '', maps: {}, orig: new Map(), asked: {} };
+  function at(root, path) {
+    const seg = path.split('.');
+    let o = root;
+    for (let i = 0; i < seg.length - 1 && o != null; i++) o = Array.isArray(o) && !/^\d+$/.test(seg[i]) ? o.find(x => x && x.id === seg[i]) : o[seg[i]];
+    return o == null ? null : { o, k: seg[seg.length - 1] };
+  }
+  function loadOverlay(l) {
+    if (l === 'en' || !over.city) return Promise.resolve({});
+    if (over.asked[l]) return over.asked[l];
+    over.asked[l] = Promise.resolve().then(() => fetch(new URL(`data/${over.city}/i18n/${l}.json`, base))).then(r => (r.ok ? r.json() : {})).catch(() => ({}))
+      .then(j => { over.maps[l] = j; return j; });
+    return over.asked[l];
+  }
+  function applyOverlay() {
+    if (!over.root) return 0;
+    const m = over.maps[lang] || {};
+    for (const p of Object.keys(m)) if (!over.orig.has(p)) { const h = at(over.root, p); if (h && typeof h.o[h.k] === 'string') over.orig.set(p, h.o[h.k]); }
+    let n = 0;
+    for (const [p, en] of over.orig) {
+      const h = at(over.root, p);
+      if (!h) continue;
+      const v = lang !== 'en' && m[p] != null && m[p] !== '' ? m[p] : en;
+      if (h.o[h.k] !== v) { h.o[h.k] = v; n++; }
+    }
+    return n;
+  }
+
   function document_(l) {
     document.documentElement.lang = HTML_LANG[l];
     document.documentElement.dataset.lang = l;
@@ -114,12 +145,15 @@
     async set(l, keep) {
       if (!LANGS.includes(l)) return lang;
       if (keep !== false) { choice = l; try { localStorage.setItem(KEY, l); } catch (e) { /* storage blocked: this visit only */ } }
-      await Promise.all([load('en'), load(l)]);
-      lang = l; document_(l); apply(document);
+      await Promise.all([load('en'), load(l), loadOverlay(l)]);
+      lang = l; document_(l); apply(document); applyOverlay();
       for (const fn of listeners.slice()) { try { fn(l); } catch (e) { console.error(e); } }
       return l;
     },
     ready: null,
+    // the map's data G, once it is loaded: the words of the player's language laid over it, and again at every switch
+    async overlay(root, city) { over.root = root; over.city = city; await loadOverlay(lang); return applyOverlay(); },
+    overlayDict: over.maps,
   };
   choice = asked() ? null : stored();
   lang = initial();

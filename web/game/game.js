@@ -104,6 +104,7 @@ window.OpenEarthGame = async function game(cityId) {
     if (new URLSearchParams(location.search).get('settle') !== 'off' && OEWorld.deepenUnderWater) { const dr = OEWorld.deepenUnderWater([Tfine, D.T], D.LM); if (dr) { D.drawTfine = dr[0]; D.drawT = dr[1]; } }
   }
   const { scene, B, P, G, CITY } = D;
+  await OEI18n.overlay(G, cityId); // (the story's, the walk's and the people's words in the player's language, laid over the data in place)
   document.title = 'Blue Hour';
   // "Paris on Foot": the place set large, "on foot" under it
   const tm = /^(.+?)\s+(on foot)$/i.exec(G.title), gtTitle = $('#gt-title');
