@@ -22,7 +22,7 @@ const hook = () => {
   // (the meanings V1 gives a word: a button that uses the word for anything else breaks it)
   const VERBS = [
     { re: /^continue\b/i, ok: '#gt-cont-go, #gt-play, #gt-walk-go, #gt-walk-cont, [data-ux="continue"]', meaning: 'back to your save' },
-    { re: /^resume\b/i, ok: '#gm-resume, [data-ux="resume"]', meaning: 'back to play, from a pause' },
+    { re: /^resume\b/i, ok: '#gm-resume, #gw-continue, [data-ux="resume"]', meaning: 'back to play, from a pause' },
   ];
   const BARE = /^(yes|no|ok|okay|confirm|cancel|are you sure\??)$/i;
   const KEYS = /\b(esc|escape|enter|return|space(bar)?|shift|tab|ctrl|alt)\b/i;
