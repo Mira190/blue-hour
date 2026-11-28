@@ -19,7 +19,7 @@ window.OEGamePhoto = function (g) {
   const focal = fov => Math.round(12 / Math.tan(fov * g.RAD / 2)); // a full-frame 35 mm camera, 24 mm tall
   function photoMode(on) {
     if (on === photo.on || !g.$('#g-title').hidden || g.closeup) return;
-    if (on && g.dlg.open) { g.H.toast('Finish the conversation first.'); return; }
+    if (on && g.dlg.open) { g.H.toast(OEI18n.t('tour.photo.finish_talk')); return; }
     if (on && g.cine.active) g.cine.skip();
     photo.on = on;
     g.stage.classList.toggle('photo', on);
@@ -48,7 +48,7 @@ window.OEGamePhoto = function (g) {
   }
   function photoSync() { // the sliders follow the camera and the clock
     g.$('#ph-time').value = String(Math.round(g.clock.min));
-    g.$('#ph-time-v').textContent = `${g.fmtMin(g.clock.min)} · sun ${g.sun.altitude.toFixed(0)}°`;
+    g.$('#ph-time-v').textContent = OEI18n.t('tour.photo.time', { time: g.fmtMin(g.clock.min), alt: g.sun.altitude.toFixed(0) });
     g.$('#ph-fov').value = String(Math.round(photo.fov));
     g.$('#ph-fov-v').textContent = `${focal(photo.fov)} mm`;
     g.$('#ph-f').value = String(FSTOPS.indexOf(photo.fstop)); g.$('#ph-f-v').textContent = `f/${photo.fstop}`;
@@ -87,7 +87,7 @@ window.OEGamePhoto = function (g) {
     g_.drawImage(g.canvas, 0, 0);
     g_.filter = 'none';
     const loc = g.S.utcToLocal(g.S.localToUtc(g.clock.y, g.clock.m, g.clock.d, g.clock.min)), fs = Math.max(12, Math.round(h * 0.017)), pad = Math.round(fs * 0.9);
-    const lines = [`${g.CITY.place || g.CITY.name} · ${g.clock.d} ${g.MONTHS[g.clock.m - 1]} ${g.clock.y}, ${g.fmtMin(g.clock.min)} ${loc.zone} · sun ${g.sun.altitude.toFixed(1)}° up${film ? ` · ${film.name.toLowerCase()}` : ''}`,
+    const lines = [OEI18n.t('tour.photo.caption', { place: g.CITY.place || g.CITY.name, d: g.clock.d, month: OEI18n.t(`dyn.walk.mon.${g.clock.m}`), year: g.clock.y, time: g.fmtMin(g.clock.min), zone: loc.zone, alt: g.sun.altitude.toFixed(1), film: film ? ` · ${film.name.toLowerCase()}` : '' }),
       'Blue Hour · buildings and streets © OpenStreetMap contributors, via Overture Maps'];
     g_.font = `600 ${fs}px "Public Sans", sans-serif`;
     const tw = Math.max(...lines.map(t => g_.measureText(t).width));
@@ -106,10 +106,10 @@ window.OEGamePhoto = function (g) {
     // encode now, inside the click or key press: a download started later (toBlob's callback) can
     // outlive the user's gesture and be blocked
     const a = document.createElement('a');
-    try { a.href = out.toDataURL('image/png'); } catch (e) { g.H.toast('Could not save the photo.'); return null; }
+    try { a.href = out.toDataURL('image/png'); } catch (e) { g.H.toast(OEI18n.t('tour.photo.save_failed')); return null; }
     a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
-    g.H.toast(`Saved <b>${name}</b>`);
+    g.H.toast(OEI18n.t('tour.photo.saved', { name }));
     return name;
   }
   g.on(g.$('#ph-time'), 'input', e => { g.setClock(g.clock.y, g.clock.m, g.clock.d, +e.target.value); photoSync(); });

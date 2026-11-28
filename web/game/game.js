@@ -76,7 +76,7 @@ window.OpenEarthGame = async function game(cityId) {
   try {
     D = await OEWorld.load(cityId, { game: true, onMsg: loadMsg });
   } catch (e) {
-    loadMsg(`Could not load the game data (${e.message}). Reload the page to try again.`, 0);
+    loadMsg(OEI18n.t('game.load.failed', { msg: e.message }), 0);
     $('#g-loader').classList.add('err');
     return null;
   }
@@ -120,11 +120,11 @@ window.OpenEarthGame = async function game(cityId) {
   // a city drawn as a subway map (Tokyo): its districts are chosen on the map, full screen (metro.js),
   // from the Districts button, B, or the menu; the game holds still under it
   const metro = window.OEMetro ? OEMetro.group(window.OE_CITIES || [], cityId) : null;
-  $('#gm-links').innerHTML = (metro ? `<button class="btn primary" id="gm-metro">Change district · ${metro.name} map <kbd>B</kbd></button>` : '')
+  $('#gm-links').innerHTML = (metro ? `<button class="btn primary" id="gm-metro">${OEI18n.t('game.metro.change', { name: metro.name })} <kbd>B</kbd></button>` : '')
     + [...(G.links || []), ...kin.filter(k => !(G.links || []).some(l => l.id === k.id))]
       .map(l => `<a class="btn" href="#play-${l.id}">${l.name}</a><span class="note">${l.how || ''}</span>`).join('');
   $('#g-metro-btn').hidden = !metro;
-  $('#gm-links').insertAdjacentHTML('afterbegin', G.fishing && G.fishing.spots && G.fishing.spots.length ? '<button class="btn" id="gm-fishlog">Fish log</button><span class="note">What you have caught, and what each fish is</span>' : '');
+  $('#gm-links').insertAdjacentHTML('afterbegin', G.fishing && G.fishing.spots && G.fishing.spots.length ? `<button class="btn" id="gm-fishlog">${OEI18n.t('game.fish.log')}</button><span class="note">${OEI18n.t('game.fish.log_note')}</span>` : '');
   if (metro) { $('#g-metro-btn').innerHTML = `${metro.name} <kbd>B</kbd>`; document.querySelectorAll('.g-metro-key').forEach(r => { r.hidden = false; }); }
   function openMetro() {
     if (!metro || OEMetro.isOpen()) return;
@@ -140,7 +140,7 @@ window.OpenEarthGame = async function game(cityId) {
       const e = Math.hypot((s.lon - F.lon0) * 111320 * Math.cos(F.lat0 * Math.PI / 180) - player.x, (s.lat - F.lat0) * 110950 - player.y);
       if (e < bd) { bd = e; hereAt = i; }
     });
-    OEMetro.full({ g: metro, cities: window.OE_CITIES, here: cityId, hereAt, backLabel: 'Back to the game', backWord: 'Back to the game',
+    OEMetro.full({ g: metro, cities: window.OE_CITIES, here: cityId, hereAt, backLabel: OEI18n.t('game.metro.back'), backWord: OEI18n.t('game.metro.back'),
       // another district of the map you are on: a hop across it, not the whole map loaded again
       onGo: (c, play, arrive) => {
         OEMetro.close();
@@ -517,7 +517,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // its in when it first runs (weather.js arm: a device whose weather the guard keeps off never does)
   for (const m of Wd.groundMeshes) m.material.customProgramCacheKey = () => `ground|${weather && !weather.armed ? 'dry' : 'wet'}`;
   if (weather) weather.onArm(() => { for (const m of Wd.groundMeshes) m.material.needsUpdate = true; });
-  loadMsg('Surface model for walking, flying and sunlight', 0.78);
+  loadMsg(OEI18n.t('game.load.surface'), 0.78);
   await idle();
   const T = D.T = Tfine;
   const fineTiles = scene.ground.map(() => null);
@@ -1268,7 +1268,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
 
   // ------------------------------------------------------------ street furniture: benches, lamps that light at night
-  loadMsg('People, traffic and ferries: downloading the models every city shares', 0.86);
+  loadMsg(OEI18n.t('game.load.models'), 0.86);
   await idle();
   const lin = OEWorld.lin, dummy = new THREE.Object3D();
   // the traffic keeps off the stretches of road that run through a wall (cutAtWalls); the crowd
@@ -1285,7 +1285,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     ? OEBounds.create({ data: G.bounds, toast: s => H.toast(s), floor: (x, y, z) => { const f = nav.floorAt(x, y, z + 1.5); return f ? f.z : null; }, reg: ((G.vehicles || {}).helicopter || {}).registration, clock: () => clockT }) : null;
   if (bounds) { bounds.closeRoads(roadNet); bounds.mark(G.paths); }
 
-  loadMsg('Footways people can walk', 0.84);
+  loadMsg(OEI18n.t('game.load.footways'), 0.84);
   await idle();
   const tFoot = performance.now(), crowdNet = OEActors.network(bakeIn('crowd', () => nav.withoutFine(() => OEActors.join(cutAtWalls(OERoute.walkable(nav, G.paths.foot, (x, y, z) => roadsNow.depth(x, y, z, 0.3) > 0)), (x, y, z) => nav.solid(x, y, z, 0.1), 1.6, (x, y, z) => { const w = nav.walk(x, y, z + 0.6, true); return w.ok && Math.abs(w.z - z) < 0.6 && nav.room(x, y, z, 0.3); })))); // (joined where the footways meet, and led round what cut them: a T with no node, or a pier in the way, was the end of the way to a walker, issue 168)
   console.info(`footways: ${Math.round(performance.now() - tFoot)} ms, the roads cut at the walls ${Math.round(roadMs)} ms`);
@@ -1860,7 +1860,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       for (let s = 0; s <= L; s += 4) for (const w of [-16, -8, 0, 8, 16]) { const x = st.x + ux * s - uy * w, y = st.y + uy * s + ux * w; top = Math.max(top, nav.groundBelow(x, y, 2000)); }
       heliHome = { phase: 'spool', t: 0, cruise: top + 25, bear: Math.atan2(ux, uy), v: 0, x0: st.x, y0: st.y, z0: st.z, path: [] };
       st.on = true; st.scripted = true; st.landed = true; st.doorTo = 0;
-      H.toast('Its pilot is taking the helicopter back to its pad on SHIBUYA SKY\'s roof.');
+      H.toast(OEI18n.t('game.heli.home'));
       return;
     }
     // (you got back in some other way, or a story took it: the pilot lets go)
@@ -2004,7 +2004,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (!perch || !walk) return [];
     const sat = satGet();
     const sitting = visitors && visitors.sittingN ? visitors.sittingN() : 0; // (made again as someone of the place sits down by a seat, or goes: visitors.js seated)
-    if (!seatList || seatList.n !== sat.size || seatList.sitting !== sitting) { seatList = perch.list.filter(p => !sat.has(p.name) && p.z != null && !(visitors && visitors.seated(p.at[0], p.at[1], 2.5))).map(p => ({ id: p.name, x: p.at[0] + p.face[0] * 0.3, y: p.at[1] + p.face[1] * 0.3, z: p.z, label: `Sit · ${p.name}` })); seatList.n = sat.size; seatList.sitting = sitting; if (perch.list.some(p => p.z == null)) { for (const p of perch.list) perch.near(p.at[0], p.at[1], 0); seatList.n = -1; } }
+    if (!seatList || seatList.n !== sat.size || seatList.sitting !== sitting) { seatList = perch.list.filter(p => !sat.has(p.name) && p.z != null && !(visitors && visitors.seated(p.at[0], p.at[1], 2.5))).map(p => ({ id: p.name, x: p.at[0] + p.face[0] * 0.3, y: p.at[1] + p.face[1] * 0.3, z: p.z, label: OEI18n.t('game.walk.sit', { name: p.name }) })); seatList.n = sat.size; seatList.sitting = sitting; if (perch.list.some(p => p.z == null)) { for (const p of perch.list) perch.near(p.at[0], p.at[1], 0); seatList.n = -1; } }
     return seatList;
   }
   // the next train out of Shibuya, by the walk's clock (game.json tonight.trains, the Yamanote's outer loop): the last
@@ -2382,10 +2382,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     cam.mode = 'chase'; cam.dist = 7.5; cam.pitch = 0.2; cam.yaw = myCar.D.st.h;
     blendFrom(0.8 + turn * 0.16, true); // (round behind the car from where you stood, not swung through it in a frame or two; longer the farther round)
     A.thump();
-    if (!walk) H.toast(touch ? 'Your car. Push the stick forward to drive, back to brake and reverse, and to either side to steer. <b>Hand brake</b>, <b>Horn</b>, <b>View</b> and <b>Auto</b> are beside it; <b>E</b> gets out.'
-      : msteer && msteer.enabled ? 'Your car. Click the picture to steer with the mouse (hold the right button to look round, <kbd>Esc</kbd> lets go); <kbd>W</kbd>/<kbd>S</kbd> drive, brake and reverse, <kbd>A</kbd>/<kbd>D</kbd> steer too, <kbd>Space</kbd> handbrake, <kbd>V</kbd> view, <kbd>E</kbd> get out.'
-      : 'Your car. <kbd>W</kbd>/<kbd>S</kbd> drive, brake and reverse, <kbd>A</kbd>/<kbd>D</kbd> steer, <kbd>Space</kbd> handbrake, <kbd>H</kbd> horn, <kbd>V</kbd> view, <kbd>E</kbd> get out.');
-    else if (msteer && msteer.enabled) H.toast('Mouse steering: click the picture to steer with the mouse. Hold the right button to look round; <kbd>Esc</kbd> lets go.'); // (on the walk too, once the setting is chosen)
+    if (!walk) H.toast(touch ? OEI18n.t('game.car.in.touch')
+      : msteer && msteer.enabled ? OEI18n.t('game.car.in.mouse')
+      : OEI18n.t('game.car.in.keys'));
+    else if (msteer && msteer.enabled) H.toast(OEI18n.t('game.car.mouse.hint')); // (on the walk too, once the setting is chosen)
   }
   // out of a car onto the ground beside a door, on foot again
   function stepOut(o, seat, at = null) {
@@ -2409,28 +2409,28 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return true;
   }
   function exitCar() {
-    if (myCar.D.st.speed > 1.5) { H.toast('Stop first.'); return; }
-    if (!stepOut(myCar, 'driver')) { H.toast('No room to get out here.'); return; }
+    if (myCar.D.st.speed > 1.5) { H.toast(OEI18n.t('game.car.stop_first')); return; }
+    if (!stepOut(myCar, 'driver')) { H.toast(OEI18n.t('game.car.no_room')); return; }
     save();
   }
   function resetCar() { // back on the road, the right way up
     const k = kerbNear(myCar.D.st.x, myCar.D.st.y, myCar.D.st.z, 0);
-    if (k) { parkMyCar(k.pose); H.toast('Back on the road.'); }
+    if (k) { parkMyCar(k.pose); H.toast(OEI18n.t('game.car.reset')); }
   }
   // Your car called to the kerb nearest you (C, the walk's corner, the menu): it comes up the kerb's lane over the last
   // twenty metres, slowing as a driver pulls in, and stops beside you with a toot, rather than standing there all at once
   // (the cars that come when called in the open-world games do the same: arrive, never appear)
   let carCome = null;
   function bringCar() {
-    if (!myCar) { H.toast('Your car is not here yet. Try again in a moment.'); return; }
-    if (player.mode !== 'foot') { H.toast('Get out first.'); return; }
+    if (!myCar) { H.toast(OEI18n.t('game.car.not_yet')); return; }
+    if (player.mode !== 'foot') { H.toast(OEI18n.t('game.car.get_out_first')); return; }
     const k = kerbNear(player.x, player.y, player.z, 2); // (beside you, a step ahead: ten metres on, it stood at the next corner, and with the scramble's mouths and the junctions kept clear it was often thirty)
-    if (!k) { H.toast('There is no clear place at a kerb near enough to bring it to.'); return; }
+    if (!k) { H.toast(OEI18n.t('game.car.no_kerb')); return; }
     const st = myCar.D.st, m = Math.round(Math.hypot(k.pose.x - player.x, k.pose.y - player.y));
     const M = vlib.info.cars.models[carCfg.model], half = M ? M.length_m / 2 : 2.2, hw = M ? M.width_m / 2 : 0.9;
     carCall = { t: clockT }; // (from here until you reach it, its own mark and its own line in the corner: carAim)
     // (already there: unless where it stands has something of the street in it, as a car set down before parkClear could)
-    if (Math.hypot(st.x - k.pose.x, st.y - k.pose.y) < 6 && !carCome && parkClear(st, half, hw, false)) { A.honk(0.25, 1.15); H.toast(`Your car is here, ${m} m away.`); return; }
+    if (Math.hypot(st.x - k.pose.x, st.y - k.pose.y) < 6 && !carCome && parkClear(st, half, hw, false)) { A.honk(0.25, 1.15); H.toast(OEI18n.t('game.car.here', { m })); return; }
     const L = roadNet.L[k.pl.line].len, s1 = k.pl.s, s0 = Math.max(3, Math.min(L - 3, s1 - CAR_COME_M * k.pl.dir)), from = Object.assign({}, k.pl, { s: s0 }), p0 = kerbPose(from);
     // (from where it comes: clear of the traffic and not wedged, or it stands at the kerb at once)
     // (and nothing of the street's on its way in: it comes along the kerb's lane, and a post or a rail on that line it
@@ -2440,7 +2440,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     parkMyCar(far ? p0 : k.pose);
     carCome = far ? { pl: k.pl, s0, s1, t: 0, dur: 2 * Math.abs(s1 - s0) / 8.5 } : null; // (in at 30 km/h, slowing evenly to the kerb)
     if (!far) A.honk(0.25, 1.15);
-    H.toast(far ? `Your car is pulling in at the kerb, ${m} m away.` : `Your car is at the kerb, ${m} m away.`);
+    H.toast(far ? OEI18n.t('game.car.pulling_in', { m }) : OEI18n.t('game.car.at_kerb', { m }));
     save();
   }
   const CAR_COME_M = 20;
@@ -2512,7 +2512,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const toLine = a ? (dir > 0 ? roadNet.L[q.line].len - q.s : q.s) - a.back : null;
     if (a && redAt && redAt.a === a && redAt.d > 0 && toLine <= 0 && junctions.light(a) === 'r' && a.j.st === 'g' && a.j.ph !== 2 /* (on the arrow your turn may have its green) */ && clockT - redLast > 20) {
       redLast = clockT;
-      H.toast('Careful! That light was red.');
+      H.toast(OEI18n.t('game.car.red_light'));
     }
     redAt = a ? { a, d: toLine } : null;
   }
@@ -2530,8 +2530,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (e.speed > 2.5) A.thump();
       if (clockT - bumpCar < 2.5 || e.speed < 3) continue;
       bumpCar = clockT;
-      if (e.type === 'bump') H.toast(e.what === 'person' ? 'Watch out for people!' : e.what === 'car' ? 'Careful! That was another car.' : e.what === 'lamp' ? 'Careful! That was a lamp post.' : e.what === 'tree' ? 'Careful! That was a tree.' : 'Careful! That was a wall.');
-      if (e.type === 'edge') { const ax = st.x + Math.sin(st.h) * 3, ay = st.y + Math.cos(st.h) * 3, up = nav.floorAt(ax, ay, st.z + 2); H.toast(nav.isWater(st.x + Math.sin(st.h) * 5, st.y + Math.cos(st.h) * 5) ? `That's the edge of ${G.water_name || 'the water'}.` : up && up.z > st.z + OECars.CAR_STEP ? 'Too high a step for the car.' : 'Too steep a drop.'); } // (a rise ahead, or the ground falling away)
+      if (e.type === 'bump') H.toast(e.what === 'person' ? OEI18n.t('game.car.bump.person') : e.what === 'car' ? OEI18n.t('game.car.bump.car') : e.what === 'lamp' ? OEI18n.t('game.car.bump.lamp') : e.what === 'tree' ? OEI18n.t('game.car.bump.tree') : OEI18n.t('game.car.bump.wall'));
+      if (e.type === 'edge') { const ax = st.x + Math.sin(st.h) * 3, ay = st.y + Math.cos(st.h) * 3, up = nav.floorAt(ax, ay, st.z + 2); H.toast(nav.isWater(st.x + Math.sin(st.h) * 5, st.y + Math.cos(st.h) * 5) ? OEI18n.t('game.car.water_edge', { water: G.water_name || OEI18n.t('game.water.the') }) : up && up.z > st.z + OECars.CAR_STEP ? OEI18n.t('game.car.step_high') : OEI18n.t('game.car.drop_steep')); } // (a rise ahead, or the ground falling away)
     }
     if (bounds && playing) bounds.driveHold(st, dt, myCar.C.half);
     Object.assign(player, { x: st.x, y: st.y, z: st.z, h: st.h, speed: st.speed });
@@ -2614,9 +2614,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   // (said once, short, at the foot of the frame; the whole of it under the menu's Sound, where it is acted on)
   if (SND_GUARD && A.onGaveUp) A.onGaveUp(() => {
-    H.toast('Street sound off to keep the frame smooth · Menu › Sound to retry');
+    H.toast(OEI18n.t('game.sound.gave_up'));
     const row = $('#gm-sound') && $('#gm-sound').closest('label');
-    if (row && !row.querySelector('.gm-snd-why')) { const w = document.createElement('small'); w.className = 'gm-snd-why'; w.textContent = 'The street\'s sound is off: this phone needs all it has to draw the street. Music plays on. Turn Sound off and on to try the street again.'; row.after(w); }
+    if (row && !row.querySelector('.gm-snd-why')) { const w = document.createElement('small'); w.className = 'gm-snd-why'; w.textContent = OEI18n.t('game.sound.gave_up_why'); row.after(w); }
   });
   const keep = () => { if (playing) save(); };
   on(document, 'visibilitychange', () => { if (document.hidden) keep(); });
@@ -3127,7 +3127,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     met: () => { if (walkUi && walkUi.flash) walkUi.flash(); },
     told: (title, n, of) => { if (walkUi && walkUi.told) walkUi.told(title, n, of); },
     view: (v, n, of) => { if (walkUi && walkUi.told) walkUi.told(v.name, n, of, 'view'); A.chime(); }, // (a view of Shibuya found: its name over the street, and a chime)
-    when: () => `${clock.d} ${MONTHS[clock.m - 1]}, ${fmtMin(clock.min)}`,
+    when: () => OEI18n.t('dyn.game.date.when.' + clock.m, { d: clock.d, time: fmtMin(clock.min) }),
     // a street moment's people (walktalk.js events): put where they would stand, out of sight, facing what they look at
     // (the crossing, or the one they are with), in the crowd's way, and drawn once their model has come; and away again
     place: (n, at, faceTo) => {
@@ -3540,7 +3540,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // the helicopter is the film's guide, the camera flies with it, and a key sets you down at once
     film: (spec, then) => {
       const was = overture, st = heli.st, pad = [st.x, st.y, st.z, st.h];
-      const sp = Object.assign({}, G.overture, G.story.episodes[0].overture || {}, spec, { night: null, skip_keys: 'Space to skip', end: Object.assign({}, spec.end || {}) });
+      const sp = Object.assign({}, G.overture, G.story.episodes[0].overture || {}, spec, { night: null, skip_keys: OEI18n.t('game.film.skip'), end: Object.assign({}, spec.end || {}) });
       const craft = spec.craft !== false;
       // Its attitude is read off the film's path in the film's own time: the nose along the way it goes once it is going
       // anywhere (and left where it is in a hover), nose down with speed and to gather it and up to shed it, banked into a
@@ -3760,13 +3760,13 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   function renderPassport() {
     $('#gp-stamps').innerHTML = LINES.flatMap(l => l.quests).map(q => {
       const got = qs.stamps.find(s => s.id === q.id);
-      return `<li class="${got ? 'got' : ''}"><span class="stamp">${got ? q.stamp : '?'}</span><span><b>${got ? q.title : 'Not yet'}</b><span class="note">${got ? got.at : ''}</span></span></li>`;
+      return `<li class="${got ? 'got' : ''}"><span class="stamp">${got ? q.stamp : '?'}</span><span><b>${got ? q.title : OEI18n.t('game.pass.not_yet')}</b><span class="note">${got ? got.at : ''}</span></span></li>`;
     }).join('') + spotStamps().map(sp => {
       const got = qs.stamps.find(s => s.id === `spot:${sp.id}`);
-      return `<li class="${got ? 'got' : ''}"><span class="stamp">${got ? sp.stamp : '?'}</span><span><b>${got ? sp.name : 'A stop not yet seen'}</b><span class="note">${got ? got.at : ''}</span></span></li>`;
-    }).join('') + (qs.stamps.some(s => s.id === 'ferry-master') ? '<li class="got"><span class="stamp">Ferry master</span><span><b>Docked by hand</b></span></li>' : '')
-      + (VP.length ? (() => { const n = VP.filter(v => trigDone()[v.id]).length; return `<li class="${n === VP.length ? 'got' : ''}"><span class="stamp">${n === VP.length ? 'Trig master' : `△ ${n}/${VP.length}`}</span>`
-        + `<span><b>Trig stations</b><span class="note">${n ? VP.filter(v => trigDone()[v.id]).map(v => v.name).join(', ') : 'Survey the view from each one'}</span></span></li>`; })() : '');
+      return `<li class="${got ? 'got' : ''}"><span class="stamp">${got ? sp.stamp : '?'}</span><span><b>${got ? sp.name : OEI18n.t('game.pass.stop_unseen')}</b><span class="note">${got ? got.at : ''}</span></span></li>`;
+    }).join('') + (qs.stamps.some(s => s.id === 'ferry-master') ? `<li class="got"><span class="stamp">${OEI18n.t('game.pass.ferry_master')}</span><span><b>${OEI18n.t('game.pass.docked')}</b></span></li>` : '')
+      + (VP.length ? (() => { const n = VP.filter(v => trigDone()[v.id]).length; return `<li class="${n === VP.length ? 'got' : ''}"><span class="stamp">${n === VP.length ? OEI18n.t('game.pass.trig_master') : `△ ${n}/${VP.length}`}</span>`
+        + `<span><b>${OEI18n.t('game.pass.trig')}</b><span class="note">${n ? VP.filter(v => trigDone()[v.id]).map(v => v.name).join(', ') : OEI18n.t('game.pass.trig_note')}</span></span></li>`; })() : '');
     $('#g-pass-count').textContent = `${qs.stamps.filter(s => Q.some(q => q.id === s.id) || spotStamps().some(sp => s.id === `spot:${sp.id}`)).length}/${Q.length + spotStamps().length}`;
     if (life && life.passport) life.passport($('#g-pass .g-panel')); // the skills, under the stamps (jobs.js)
     // the postcards (postcards.js), newest first: those that have come from this map, then the album's others, each
@@ -4147,7 +4147,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     else if (life && life.key(c)) { /* the diary (J) and what the modules on life.js take */ }
     else if (c === 'KeyH' && player.mode === 'ferry') takeHelm();
     else if (c === 'KeyR' && player.mode === 'foot') unstuck();
-    else if (c === 'KeyX' && player.mode === 'foot') { player.walking = !player.walking; H.toast(player.walking ? 'Walking. <kbd>X</kbd> to run, hold <kbd>Shift</kbd> to sprint.' : 'Running. <kbd>X</kbd> to walk, hold <kbd>Shift</kbd> to sprint.'); }
+    else if (c === 'KeyX' && player.mode === 'foot') { player.walking = !player.walking; H.toast(player.walking ? OEI18n.t('game.gait.walking') : OEI18n.t('game.gait.running')); }
   });
   on(window, 'keyup', e => keys.delete(e.code));
   on(window, 'blur', () => keys.clear());
@@ -4175,7 +4175,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const msteer = !touch && window.OEMouseSteer ? OEMouseSteer.create({ canvas, on, $, $$,
     allowed: () => player.mode === 'car' && !!myCar && playing && !uiOpen() && !dlg.holds && !photo.on && !closeup && !cine.active && !(story && story.film) && phone.el.hidden,
     look: (dx, dy) => { cam.yawTo = cam.pitchTo = null; cam.yaw += dx * 0.006; cam.pitch = Math.max(-0.25, Math.min(1.35, cam.pitch + dy * 0.005)); cam.lastInput = clockT; },
-    changed: v => { if (player.mode === 'car') H.toast(v ? 'Mouse steering on. Click the picture to steer with the mouse; hold the right button to look round, <kbd>Esc</kbd> lets go.' : 'Mouse steering off. The mouse turns the camera again.'); } }) : null;
+    changed: v => { if (player.mode === 'car') H.toast(v ? OEI18n.t('game.car.mouse.on') : OEI18n.t('game.car.mouse.off')); } }) : null;
   if (touch && $('#gm-steer')) $('#gm-steer').closest('.field').hidden = true; // (a phone steers with its stick)
   on($('#gp-alt'), 'click', () => { const a = altAction(); if (a) { A.start(); a.act(); } });
   // on a phone the prompt is a button too, and two fingers on the picture zoom as the wheel does
@@ -4259,8 +4259,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       cabinKept = null;
     }
   }
-  const VIEWS = { chase: ['Chase view', 'chase view'], cockpit: ['Cockpit view: drag to look round', 'cockpit'], bird: ["Bird's-eye view: scroll to change height", "bird's-eye"],
-    cabin: ['From the window seat: drag to look round', 'window seat'], cab: ['Behind the driver: drag to look round', 'cab'] };
+  const VIEWS = (m, short) => (short ? OEI18n.t('dyn.game.viewshort.' + m) : OEI18n.t('dyn.game.view.' + m)); // (chase, cockpit, bird, cabin, cab: the toast, and its short name in a hint)
   const onTrain = () => player.mode === 'rail' && player.vehicle && player.vehicle.train;
   const viewOrder = () => (player.mode === 'heli' ? ['chase', 'cockpit', 'bird'] : onTrain() ? (rail.train && rail.train.modelled ? ['chase', 'cabin', 'cab'] : ['chase']) : ['chase', 'bird']);
   const nextViewOf = m => { const o = viewOrder(); return o[(o.indexOf(m) + 1) % o.length]; };
@@ -4270,7 +4269,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (onTrain()) { cam.lookYaw = 0; cam.lookPitch = -0.04; }
     camera.up.set(0, 1, 0);
     blendFrom(); // (a short move from the old view to the new, not a cut; issue 335)
-    H.toast(VIEWS[cam.mode][0]);
+    H.toast(VIEWS(cam.mode));
   }
   // the camera eased from where it is to the new view over VIEW_BLEND s (an ease-out, as games move between
   // their views): the view it left is held where it was and the new one runs on, so nothing in it lags
@@ -4307,29 +4306,29 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // (in the story only what the story offers; on the walk that, and your car and the helicopter as well: walk, below)
   function currentAction() { const a = currentActionAny(); return story && (story.on || walk) && a && a.act && !a.story && !(walk && a.walk) ? null : a; } // (walk: set only from the title or the last card, and left only by opening the page again, so no case runs under it; story.on is true on it, the evening being dressed)
   function currentActionAny() {
-    if (closeup) return { key: 'E', text: 'Step back', act: closeupEnd };
+    if (closeup) return { key: 'E', text: OEI18n.t('game.act.step_back'), act: closeupEnd };
     if (dlg.open || uiOpen() || cine.active || OEOnboard.active()) return null; // nothing to start while the tour is showing
     // a story's helicopter on its pad: E beside it and you are in (story ctx board), before anyone near it is talked to
-    if (heliWait && heliWait.then && player.mode === 'foot' && Math.hypot(heli.st.x - player.x, heli.st.y - player.y) < HELI_REACH && Math.abs(heli.st.z - player.z) < 4) return { key: 'E', story: true, text: 'Get in the helicopter', act: () => { const w = heliWait; heliWait = null; A.thump(); w.then(); } };
-    if (player.mode === 'seat') return { key: 'E', walk: !!(perch && perch.seat), text: 'Stand up', act: standUp }; // (off a perch on the walk too)
+    if (heliWait && heliWait.then && player.mode === 'foot' && Math.hypot(heli.st.x - player.x, heli.st.y - player.y) < HELI_REACH && Math.abs(heli.st.z - player.z) < 4) return { key: 'E', story: true, text: OEI18n.t('game.act.heli_in'), act: () => { const w = heliWait; heliWait = null; A.thump(); w.then(); } };
+    if (player.mode === 'seat') return { key: 'E', walk: !!(perch && perch.seat), text: OEI18n.t('game.act.stand_up'), act: standUp }; // (off a perch on the walk too)
     if (fish && fish.api && fish.api.busy()) return fish.api.action(); // a line is out (fishing.js)
-    if (player.mode === 'lift') return { key: '', text: liftRide && liftRide.phase === 'ride' ? `To ${liftRide.b.name}…` : liftRide && liftRide.phase === 'call' ? 'The car is coming…' : '' };
+    if (player.mode === 'lift') return { key: '', text: liftRide && liftRide.phase === 'ride' ? OEI18n.t('game.lift.to', { name: liftRide.b.name }) : liftRide && liftRide.phase === 'call' ? OEI18n.t('game.lift.coming') : '' };
     if (player.mode === 'heli') {
-      if (heli.st.landed && heli.st.speed < 1) return { key: 'E', walk: true, text: 'Get out', act: exitHeli };
+      if (heli.st.landed && heli.st.speed < 1) return { key: 'E', walk: true, text: OEI18n.t('game.act.get_out'), act: exitHeli };
       return null;
     }
     if (player.mode === 'ferry') {
       const v = player.vehicle, here = fer.stopOf(v);
-      if (here) return { key: 'E', text: `Get off at ${wharfById(here).name}`, act: alight };
+      if (here) return { key: 'E', text: OEI18n.t('game.act.get_off_at', { name: wharfById(here).name }), act: alight };
       return null;
     }
     if (player.mode === 'rail') {
       const here = rail.stationOf(player.vehicle.id);
-      if (here && player.vehicle.moved) return { key: 'E', text: `Get off at ${here.name}`, act: alightRail };
+      if (here && player.vehicle.moved) return { key: 'E', text: OEI18n.t('game.act.get_off_at', { name: here.name }), act: alightRail };
       return null;
     }
-    if (player.mode === 'car') return myCar.D.st.speed < 1.5 ? { key: 'E', walk: true, text: 'Get out', act: exitCar } : null;
-    if (player.mode === 'ride') return ride && ride.phase !== 'asking' && ride.drv.st.v < 0.5 ? { key: 'E', story: true, text: ride.phase === 'arrived' ? `Get out at ${ride.dest.name}` : 'Get out here', act: leaveRide } : null;
+    if (player.mode === 'car') return myCar.D.st.speed < 1.5 ? { key: 'E', walk: true, text: OEI18n.t('game.act.get_out'), act: exitCar } : null;
+    if (player.mode === 'ride') return ride && ride.phase !== 'asking' && ride.drv.st.v < 0.5 ? { key: 'E', story: true, text: ride.phase === 'arrived' ? OEI18n.t('game.act.get_out_at', { name: ride.dest.name }) : OEI18n.t('game.act.get_out_here'), act: leaveRide } : null;
     if (player.auto) return player.auto.label ? { key: '', text: player.auto.label } : null;
     let bn = null, bd = 3.2;
     // (within reach, 3.2 m, and on your level: the prompt is offered only at arm's length, never across the street, and in
@@ -4338,35 +4337,35 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     for (const n of npcs) { const d = Math.hypot(n.x - player.x, n.y - player.y); if (!n.away && d < bd && Math.abs(n.z - player.z) < 2) { bd = d; bn = n; } }
     // (not on the story's page, which offers no talk of the old game's: there it stood first and was then put away, and
     // so hid what comes after it, your car beside someone on the walk, a lift with its attendant beside it)
-    if (bn && !(story && (story.on || walk))) return { key: 'E', text: `Talk to ${bn.name}`, act: () => talkTo(bn) };
+    if (bn && !(story && (story.on || walk))) return { key: 'E', text: OEI18n.t('game.act.talk', { name: bn.name }), act: () => talkTo(bn) };
     // (on the walk: someone on the ground, who can be helped up; then whoever has something to say, a part of a story or a
     // word in passing; walktalk.js)
     if (bn && walk && walkTalk && !walkTalk.busy && !waitRun && player.mode === 'foot' && walkTalk.waits(bn.id)) return { key: 'E', walk: true, text: walkTalk.waits(bn.id), act: () => walkTalk.wait(bn) };
     if (bn && walk && walkTalk && !walkTalk.busy && walkTalk.helps(bn.id)) return { key: 'E', walk: true, text: walkTalk.helps(bn.id), act: () => walkTalk.help(bn) };
-    if (bn && walk && walkTalk && !walkTalk.busy && !bn.rig.pending && walkTalk.want(bn.id)) return { key: 'E', walk: true, text: `Talk to ${bn.name.replace(/\s*[\u3000-\u9fff\uff00-\uffef].*$/, '')}`, act: () => walkTalk.talk(bn) };
+    if (bn && walk && walkTalk && !walkTalk.busy && !bn.rig.pending && walkTalk.want(bn.id)) return { key: 'E', walk: true, text: OEI18n.t('game.act.talk', { name: OEI18n.lang === 'en' ? bn.name.replace(/\s*[\u3000-\u9fff\uff00-\uffef].*$/, '') : OEI18n.name(bn.name) }), act: () => walkTalk.talk(bn) };
     // (on the walk: a stretch of stone to sit on and watch the crossing from; perch.js)
     const ph = walk && perch && player.mode === 'foot' && perch.near(player.x, player.y, player.z);
     if (ph) return { key: 'E', walk: true, text: ph.verb, act: () => sitDown(ph) };
     if (fish) { // at a fishing spot (the first time, the code comes with the key press)
-      const sp = fish.api ? null : fishSpot(14), a = fish.api ? fish.api.action() : sp && { key: 'E', text: `Fish at ${sp.name}`, act: () => fishLoad().then(api => (api ? api.start() : H.toast('The tackle did not arrive. Try again in a moment.'))) };
+      const sp = fish.api ? null : fishSpot(14), a = fish.api ? fish.api.action() : sp && { key: 'E', text: OEI18n.t('game.fish.at', { name: sp.name }), act: () => fishLoad().then(api => (api ? api.start() : H.toast(OEI18n.t('game.fish.no_tackle')))) };
       if (a) return a;
     }
     if (ride && (ride.phase === 'waiting' || backIn(ride)) && offCar(ride, player.x, player.y) < 4 && Math.abs(ride.drv.st.z - player.z) < 2) {
-      const again = ride.phase === 'leaving' || ride.prev ? 'back ' : '';
-      return { key: 'E', story: true, text: ride.kind === 'taxi' ? `Get ${again}in the taxi` : `Get ${again}in ${ride.name}'s ${rideCar(ride)}`, act: () => { if (ride.phase === 'leaving') backAgain(); boardRide(); } };
+      const again = ride.phase === 'leaving' || ride.prev;
+      return { key: 'E', story: true, text: ride.kind === 'taxi' ? (again ? OEI18n.t('game.act.taxi_back') : OEI18n.t('game.act.taxi_in')) : (again ? OEI18n.t('game.act.ride_back', { name: ride.name, car: rideCar(ride) }) : OEI18n.t('game.act.ride_in', { name: ride.name, car: rideCar(ride) })), act: () => { if (ride.phase === 'leaving') backAgain(); boardRide(); } };
     }
     // (your car at the kerb and the helicopter on its pad: on the walk too, as a free ride's own car and a sim's aircraft are)
-    if (myCar && offCar(myCar, player.x, player.y) < 2.5 && Math.abs(myCar.D.st.z - player.z) < 2) return { key: 'E', walk: true, text: 'Drive your car', act: enterCar };
-    if (Math.abs(heli.st.z - player.z) < 3 && (!story || heli.group.visible) && offHeli(player.x, player.y) < HELI_STEPS) return { key: 'E', walk: true, text: 'Board the helicopter', act: enterHeli }; // (a few steps from its cabin or its boom, wherever you stand round it: in at once, enterHeli)
+    if (myCar && offCar(myCar, player.x, player.y) < 2.5 && Math.abs(myCar.D.st.z - player.z) < 2) return { key: 'E', walk: true, text: OEI18n.t('game.act.drive'), act: enterCar };
+    if (Math.abs(heli.st.z - player.z) < 3 && (!story || heli.group.visible) && offHeli(player.x, player.y) < HELI_STEPS) return { key: 'E', walk: true, text: OEI18n.t('game.act.heli_board'), act: enterHeli }; // (a few steps from its cabin or its boom, wherever you stand round it: in at once, enterHeli)
     const st = railStation(player.x, player.y, 25, player.z);
     if (st && (rail.cars.length || st.deck)) {
       // (a railway's station: the train standing nearest you, of the two directions' at a loop)
       const car = rail.cars.filter(c => rail.stationOf(c.id) === st && (!c.train || rail.nextStop(c))).sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0], other = rail.stations.find(o => o !== st);
-      if (car && car.train && bounds) return { key: '', text: `${st.name}: the trains run on to ${rail.towards(car)}, past the streets that are open tonight.` }; // (bounds.js)
-      if (car) return { key: 'E', text: car.train ? `Board the ${car.line || railRide().name || 'train'} for ${rail.towards(car)}` : `Board the ${railRide().name || 'funicular'} to ${other.name}`, act: () => boardRail(car, st) };
-      if (st.train && bounds) return { key: '', text: `${st.name}: the trains run on past the streets that are open tonight.` };
-      if (st.train) return { key: 'E', text: `${st.name}: the next train in ${fmtSec(rail.eta(st))} · ${waitRail === st ? 'stop waiting' : 'wait for it'}`, act: () => { waitRail = waitRail === st ? null : st; } };
-      return { key: '', text: `${st.name}: the next car is due in ${fmtSec(rail.eta())}` };
+      if (car && car.train && bounds) return { key: '', text: OEI18n.t('game.rail.runs_on_to', { name: st.name, to: rail.towards(car) }) }; // (bounds.js)
+      if (car) return { key: 'E', text: car.train ? OEI18n.t('game.rail.board_train', { line: car.line || railRide().name || OEI18n.t('game.rail.train'), to: rail.towards(car) }) : OEI18n.t('game.rail.board_funicular', { line: railRide().name || OEI18n.t('game.rail.funicular'), to: other.name }), act: () => boardRail(car, st) };
+      if (st.train && bounds) return { key: '', text: OEI18n.t('game.rail.runs_on', { name: st.name }) };
+      if (st.train) return { key: 'E', text: (waitRail === st ? OEI18n.t('game.rail.next_stop_waiting', { name: st.name, t: fmtSec(rail.eta(st)) }) : OEI18n.t('game.rail.next_wait', { name: st.name, t: fmtSec(rail.eta(st)) })), act: () => { waitRail = waitRail === st ? null : st; } };
+      return { key: '', text: OEI18n.t('game.rail.next_car', { name: st.name, t: fmtSec(rail.eta()) }) };
     }
     const ls_ = liftStop(player.x, player.y, player.z);
     // (come to a lift's stop, the view left alone for a second: it goes to the lift. Issue 144: in SKY GATE's hall with the
@@ -4386,30 +4385,30 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (sd.door && Math.hypot(sd.at[0] - sd.door[0], sd.at[1] - sd.door[1]) > 0.5) { cam.yawTo = hallYaw(Math.atan2(sd.at[0] - sd.door[0], sd.at[1] - sd.door[1])); cam.pitchTo = FOOT.pitch; }
       else cam.seek = true;
     }
-    if (ls_) { const to = (ls_.i + 1) % ls_.l.stops.length; return { key: 'E', story: true, text: `${ls_.l.verb || 'Take the lift to'} ${ls_.l.stops[to].name}`, act: () => rideLift(ls_.l, ls_.i, to) }; } // (a flight of stairs the game does not draw is climbed as a lift is ridden: game.json lifts[].verb)
+    if (ls_) { const to = (ls_.i + 1) % ls_.l.stops.length; return { key: 'E', story: true, text: ls_.l.verb ? `${ls_.l.verb} ${ls_.l.stops[to].name}` : OEI18n.t('game.act.lift', { to: ls_.l.stops[to].name }), act: () => rideLift(ls_.l, ls_.i, to) }; } // (a flight of stairs the game does not draw is climbed as a lift is ridden: game.json lifts[].verb)
     const seatHere = shows && shows.near(player.x, player.y, player.z);
-    if (seatHere) return { key: 'E', text: seatHere.verb || 'Sit down', act: () => sitDown(seatHere) };
+    if (seatHere) return { key: 'E', text: seatHere.verb || OEI18n.t('game.act.sit'), act: () => sitDown(seatHere) };
     const sp = places && places.spotNear(player.x, player.y, player.z);
-    if (sp) return { key: 'E', walk: true, text: sp.verb || `Look at ${sp.name}`, act: () => lookAt(sp) }; // (on the walk too: Hachiko's story, the compass's bearings, the net on the roof)
+    if (sp) return { key: 'E', walk: true, text: sp.verb || OEI18n.t('game.act.look', { name: sp.name }), act: () => lookAt(sp) }; // (on the walk too: Hachiko's story, the compass's bearings, the net on the roof)
     const tv = VP.find(v => Math.hypot(v.x - player.x, v.y - player.y) < 7 && Math.abs(v.z - player.z) < 3);
-    if (tv) return { key: 'E', text: `${trigDone()[tv.id] ? 'Survey again' : 'Survey the view'} from ${tv.name}`, act: () => survey(tv) };
+    if (tv) return { key: 'E', text: (trigDone()[tv.id] ? OEI18n.t('game.act.survey_again', { name: tv.name }) : OEI18n.t('game.act.survey', { name: tv.name })), act: () => survey(tv) };
     const w = nearWharf(player.x, player.y);
     if (w) {
       const toward = rideTarget(w.id);
       const docked = fer.vessels.find(v => fer.stopOf(v) === w.id && (!toward || v.stops.includes(toward)));
-      if (docked) return { key: 'E', text: `Board ${docked.name} to ${wharfById(fer.nextStop(docked)).name}`, act: () => board(docked, w) };
+      if (docked) return { key: 'E', text: OEI18n.t('game.ferry.board', { name: docked.name, to: wharfById(fer.nextStop(docked)).name }), act: () => board(docked, w) };
       const nf = nextFerry(w.id, toward);
-      if (waitFerry === w.id) return { key: '', text: `Waiting at ${w.name} for ${nf ? nf.v.name : 'the next ferry'}…` };
-      return nf ? { key: 'E', text: `Wait for ${nf.v.name} (due in ${fmtSec(nf.t)})`, act: () => { waitFerry = w.id; } } : { key: '', text: w.name };
+      if (waitFerry === w.id) return { key: '', text: OEI18n.t('game.ferry.waiting', { at: w.name, name: nf ? nf.v.name : OEI18n.t('game.ferry.next') }) };
+      return nf ? { key: 'E', text: OEI18n.t('game.ferry.wait', { name: nf.v.name, t: fmtSec(nf.t) }), act: () => { waitFerry = w.id; } } : { key: '', text: w.name };
     }
     const la = life && life.action(); // a shop's counter, an event, a job's hand-over (life.js)
     if (la) return la;
     const pi = crowd.nearest(player.x, player.y, 2.4);
-    if (pi >= 0) return { key: 'E', text: 'Say hello', act: () => {
+    if (pi >= 0) return { key: 'E', text: OEI18n.t('game.act.hello'), act: () => {
       const p = crowd.P[pi];
       p.pause = 6; p.face = Math.atan2(player.x - p.x, player.y - p.y); p.wave = true;
       setTimeout(() => { p.face = null; }, 6000);
-      dlg.show({ name: 'Passer-by', role: G.local_name || 'Local', pitch: 180 + (pi * 37) % 160, color: '#5b7f99' }, [p.state === 'sit' && p.seat ? benchTalk(p.seat.bench) : smalltalk(p.x, p.y)]);
+      dlg.show({ name: OEI18n.t('game.npc.passer'), role: G.local_name || OEI18n.t('game.npc.local'), pitch: 180 + (pi * 37) % 160, color: '#5b7f99' }, [p.state === 'sit' && p.seat ? benchTalk(p.seat.bench) : smalltalk(p.x, p.y)]);
     } };
     return null;
   }
@@ -4432,7 +4431,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     photo.focus.copy(look); photo.anchor.copy(look);
     Object.assign(photo, { az: p.az, pitch: Math.atan2(p.h, Math.max(0.1, p.dist)), dist: Math.max(1, eye.distanceTo(look)), fov: fr.fov || photo.fov });
     photoSync();
-    H.toast(`<b>${sp.name}</b><span>${fr.note || 'The angle it is known by.'} <kbd>Enter</kbd> to save the photo, <kbd>Esc</kbd> to step back.</span>`);
+    H.toast(`<b>${sp.name}</b><span>${OEI18n.t('game.closeup.frame', { note: fr.note || OEI18n.t('game.closeup.angle') })}</span>`);
   }
   // a spot with a stamp (game.json spots[].stamp) stamps the passport the first time you look at it: a pilgrimage's
   // stops, each its own stamp beside the quests'
@@ -4441,7 +4440,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (life) life.emit('spot', { id: sp.id, name: sp.name });
     goals.spotSeen(sp.id);
     if (sp.stamp && !qs.stamps.some(s => s.id === `spot:${sp.id}`)) {
-      qs.stamps.push({ id: `spot:${sp.id}`, stamp: sp.stamp, title: sp.name, at: `${clock.d} ${MONTHS[clock.m - 1]} ${fmtMin(clock.min)}` });
+      qs.stamps.push({ id: `spot:${sp.id}`, stamp: sp.stamp, title: sp.name, at: OEI18n.t('dyn.game.date.stamp.' + clock.m, { d: clock.d, time: fmtMin(clock.min) }) });
       A.chime();
       H.stamp(sp.stamp, sp.name);
       if (life) life.note(`Stamp: ${sp.stamp}`, 'stamp');
@@ -4497,7 +4496,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     goals.boarded(w.id);
     cam.yaw = v.h + 0.9; cam.dist = 42; cam.pitch = 0.32;
     blendFrom(1, true); // (out over the deck from your shoulder, not a cut)
-    H.toast(`Aboard ${v.name}, ${v.route}. Next stop: ${wharfById(fer.nextStop(v)).name}. <kbd>F</kbd> to skip ahead, <kbd>H</kbd> to take the helm.`);
+    H.toast(OEI18n.t('game.ferry.aboard', { name: v.name, route: v.route, next: wharfById(fer.nextStop(v)).name }));
     A.engine(0.5);
   }
   function boardRail(car, st) {
@@ -4506,14 +4505,14 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     cam.yaw = car.h + 1.4; cam.dist = 30; cam.pitch = 0.3;
     if (car.mainline) { player.rig.root.visible = false; cam.dist = 11; cam.pitch = 0.16; } // (in the car, seen only through its windows; the camera close beside it, under a station's roof)
     blendFrom(1, true);
-    if (car.train) { const nx = rail.nextStop(car); H.toast(`Aboard the ${car.line || railRide().name || 'train'} for ${rail.towards(car)}${nx ? `. Next stop: ${nx.name}` : ''}.${rail.train && rail.train.modelled ? ' <kbd>V</kbd> for the window seat and the cab,' : ''} <kbd>F</kbd> to skip ahead.`); return; }
-    H.toast(`Aboard the ${railRide().name || 'funicular'}. ${railRide().note || ''} <kbd>F</kbd> to skip ahead.`);
+    if (car.train) { const nx = rail.nextStop(car); H.toast((nx ? OEI18n.t('game.rail.aboard_next', { line: car.line || railRide().name || OEI18n.t('game.rail.train'), to: rail.towards(car), next: nx ? nx.name : '', view: rail.train && rail.train.modelled ? OEI18n.t('game.rail.aboard_view') : '' }) : OEI18n.t('game.rail.aboard', { line: car.line || railRide().name || OEI18n.t('game.rail.train'), to: rail.towards(car), next: nx ? nx.name : '', view: rail.train && rail.train.modelled ? OEI18n.t('game.rail.aboard_view') : '' }))); return; }
+    H.toast(OEI18n.t('game.rail.aboard_funicular', { line: railRide().name || OEI18n.t('game.rail.funicular'), note: railRide().note || '' }));
   }
   function alightRail() {
     const car = player.vehicle, here = rail.stationOf(car.id);
     const off = rail.alightAt && car.train && rail.alightAt(car); // (a train: onto the platform of its side)
     const p = (off && placeNear(off[0], off[1], off[2] + 0.5, null, 6)) || placeNear(here.x, here.y, here.z + 1) || placeNear(car.x, car.y, car.z + 1);
-    if (!p) { H.toast('No safe way off here.'); return; }
+    if (!p) { H.toast(OEI18n.t('game.ride.no_way_off')); return; }
     car.rider = false; skip = false;
     if (cam.mode === 'cabin' || cam.mode === 'cab') cam.mode = 'chase';
     player.rig.root.visible = true;
@@ -4537,7 +4536,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   function alight() {
     const v = player.vehicle, here = fer.stopOf(v), w = wharfById(here);
     const p = placeNear(w.landing[0], w.landing[1]) || placeNear(w.berth[0], w.berth[1], 2);
-    if (!p) { H.toast('No safe way off here.'); return; }
+    if (!p) { H.toast(OEI18n.t('game.ride.no_way_off')); return; }
     v.rider = false; skip = false;
     if (v.helm) fer.finishHelm(v);
     player.mode = 'foot'; player.vehicle = null;
@@ -4551,9 +4550,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   function takeHelm() {
     const v = player.vehicle;
-    if (!v || v.phase !== 'sail') { H.toast('Wait until she is under way.'); return; }
+    if (!v || v.phase !== 'sail') { H.toast(OEI18n.t('game.ferry.wait_under_way')); return; }
     v.helm = { manual: false, throttle: 0.6, input: {} };
-    H.toast('The skipper hands you the wheel for the next wharf. Autopilot until the approach, then it\'s yours: ' + (touch ? 'the stick is her throttle and her rudder.' : 'W/S throttle, A/D rudder.'));
+    H.toast((touch ? OEI18n.t('game.ferry.helm.touch') : OEI18n.t('game.ferry.helm.keys')));
   }
   // Getting in, as your car and a taxi are got into, and as the open-world games on a phone do it (a Get in button,
   // and you are in the seat): E within a few steps of the helicopter and you are in the pilot's seat, the view going
@@ -4589,8 +4588,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     cam.mode = 'chase'; cam.dist = 20; cam.distTo = 0; cam.yawTo = null; cam.pitchTo = null; cam.pitch = 0.24; cam.yaw = st.h;
     blendFrom(0.9 + turn * 0.16, true);
     A.thump();
-    if (!walk && !heliCoach()) H.toast(touch ? 'Door shut, rotor spooling up: it lifts at 90%. Hold <b>Up</b> to climb and <b>Down</b> to descend; the stick flies and turns; <b>View</b> changes the view.'
-      : 'Door shut, rotor spooling up: it lifts at 90%. <kbd>Space</kbd> climb, <kbd>C</kbd> descend, <kbd>W</kbd>/<kbd>S</kbd>, <kbd>A</kbd>/<kbd>D</kbd> turn, <kbd>V</kbd> change view.');
+    if (!walk && !heliCoach()) H.toast(touch ? OEI18n.t('game.heli.in.touch')
+      : OEI18n.t('game.heli.in.keys'));
   }
   // Seated in the helicopter as in a car (cars.js sit): the top of the head kept clear of the cabin's roof over it, the
   // body sunk a little into the cushion and, if still too tall for this cabin, a little smaller about the seat; and the
@@ -4619,7 +4618,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   function exitHeli() {
     const st = heli.st, d = heli.doorAt(), p = placeNear(d.x, d.y, st.z + 0.5, heli.boxes()); // (beside its door, outside its hull)
-    if (!p) { H.toast('Land somewhere you can step out.'); return; }
+    if (!p) { H.toast(OEI18n.t('game.heli.land_first')); return; }
     if (coachHeli && coachHeli.active && coachHeli.id !== 'land') coachHeli.end(); // out before the end: again next flight
     world.attach(player.rig.root);
     player.rig.root.scale.setScalar(1); player.rig.reach = null; // (a cabin too low for you made you a little smaller, and your hands lay in your lap: heliSit)
@@ -4648,24 +4647,24 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     let top = z0, h0 = null, turned = 0, flew = false;
     const watch = () => { top = Math.max(top, s.z); if (h0 != null) { turned = Math.max(turned, Math.abs(angDiff(s.h, h0))); } else if (!s.landed) h0 = s.h; if (s.speed > 10) flew = true; };
     coachHeli = OEOnboard.coach('heli', [
-      { id: 'spool', title: 'The rotor spools up', done: () => { watch(); return s.rotor >= 0.9; },
-        text: 'The door is shut and the engine is starting. It can lift once the rotor reaches 90% (ROTOR, bottom left).',
-        touch: 'The door is shut and the engine is starting. It can lift once the rotor reaches 90% (ROTOR, bottom left).' },
-      { id: 'climb', title: 'Climb', done: () => { watch(); return top > z0 + 15; },
-        text: 'Hold <kbd>Space</kbd> to climb. Let go and it holds its height.',
-        touch: 'Hold <b>Up</b> to climb. Let go and it holds its height.' },
-      { id: 'fly', title: 'Fly and turn', done: () => { watch(); return flew && turned > 0.8; },
-        text: '<kbd>W</kbd> flies forward, <kbd>S</kbd> slows and backs off, <kbd>A</kbd>/<kbd>D</kbd> turn. <kbd>V</kbd> changes the view.',
-        touch: 'Push the stick forward to fly, back to slow down, and to either side to turn.' },
-      { id: 'land', title: 'Come down and land', done: () => { watch(); return s.landed && top > z0 + 15; },
-        text: 'Hold <kbd>C</kbd> to descend and set it down on open ground or a roof. Once down, <kbd>E</kbd> gets out.',
-        touch: 'Hold <b>Down</b> to descend and set it down on open ground or a roof. Once down, <b>E</b> gets out.' },
-    ], { label: 'First flight', onEnd: () => { coachHeli = null; } });
+      { id: 'spool', title: OEI18n.t('game.heli.coach.spool.title'), done: () => { watch(); return s.rotor >= 0.9; },
+        text: OEI18n.t('game.heli.coach.spool.text'),
+        touch: OEI18n.t('game.heli.coach.spool.text') },
+      { id: 'climb', title: OEI18n.t('game.heli.coach.climb.title'), done: () => { watch(); return top > z0 + 15; },
+        text: OEI18n.t('game.heli.coach.climb.text'),
+        touch: OEI18n.t('game.heli.coach.climb.touch') },
+      { id: 'fly', title: OEI18n.t('game.heli.coach.fly.title'), done: () => { watch(); return flew && turned > 0.8; },
+        text: OEI18n.t('game.heli.coach.fly.text'),
+        touch: OEI18n.t('game.heli.coach.fly.touch') },
+      { id: 'land', title: OEI18n.t('game.heli.coach.land.title'), done: () => { watch(); return s.landed && top > z0 + 15; },
+        text: OEI18n.t('game.heli.coach.land.text'),
+        touch: OEI18n.t('game.heli.coach.land.touch') },
+    ], { label: OEI18n.t('game.heli.coach.label'), onEnd: () => { coachHeli = null; } });
     return coachHeli;
   }
   function unstuck() {
     const p = placeNear(player.x, player.y, player.z) || placeNear(G.start.at[0], G.start.at[1]);
-    if (p) { [player.x, player.y, player.z] = p; player.vz = 0; H.toast('Back on your feet.'); }
+    if (p) { [player.x, player.y, player.z] = p; player.vz = 0; H.toast(OEI18n.t('game.foot.unstuck')); }
   }
   // survey lens: what is this building, and where does its height come from?
   const ray = new THREE.Raycaster();
@@ -4683,7 +4682,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // Amsterdam: the gables a house's fronts carry (rooftop kind 5 in buildings.json), by building, and
   // when each type was built (Grachtenmuseum); a 'gable' step asks the lens to find the kinds it lists
   const GABLE_KINDS = ['spout', 'step', 'neck', 'bell', 'cornice'];
-  const GABLE_DATES = { spout: 'c. 1620-1720, mostly on warehouses', step: 'c. 1600-1665', neck: 'c. 1640-1770', bell: 'c. 1660-1790', cornice: '18th and 19th centuries' };
+  const gableDate = k => OEI18n.t('dyn.game.gable.date.' + k); // (spout, step, neck, bell, cornice: when each kind was built)
   let gablesOf = null;
   const gables = bi => {
     if (!gablesOf) {
@@ -4700,22 +4699,22 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (player.mode !== 'foot') return;
     guess.bi = -1;
     const hit = aimed();
-    if (!hit) { H.toast('Aim at a building and press Q.'); return; }
+    if (!hit) { H.toast(OEI18n.t('game.lens.aim')); return; }
     const bi = hit.bi, m = B.b[bi];
     U.uSel.value = bi;
-    const name = m[0] || (m[1] ? `Unnamed ${m[1].replace(/_/g, ' ')}` : 'Unnamed building');
+    const name = m[0] || (m[1] ? OEI18n.t('game.lens.unnamed_kind', { kind: m[1].replace(/_/g, ' ') }) : OEI18n.t('game.lens.unnamed'));
     const osm = m[6] && /^[wr]\d+$/.test(m[6]) ? `<a href="https://www.openstreetmap.org/${m[6][0] === 'w' ? 'way' : 'relation'}/${m[6].slice(1)}" target="_blank" rel="noopener">${m[6]}</a>` : '–';
-    const SRC = { plateau: 'Measured by aerial survey (Project PLATEAU)', plateau_lod1: 'Block height in Project PLATEAU (no survey record)', survey: 'Surveyed by the mapping agency', lidar: 'Measured by airborne LiDAR', '3dbag': 'Measured by airborne LiDAR (3DBAG)', bdtopo: 'Surveyed eaves (IGN BD TOPO) + typical roof', mapped: 'Surveyed in OpenStreetMap', floors: 'Floor count × storey height', estimate: 'Estimated from neighbours', typical: 'Typical height for its kind', ml: 'ML estimate, bias-corrected', reference: 'Published height (corrected)', verified: 'Verified from a cited source', parametric: 'Parametric landmark' };
-    $('#g-lens').innerHTML = `<span class="eyebrow">Survey lens · ${Math.round(hit.distance)} m away</span><b>${name}</b>
-      <dl class="kv"><dt>Height</dt><dd class="num">${m[2].toFixed(1)} m</dd><dt>Source</dt><dd>${SRC[m[4]] || m[4]}</dd>${m[3] ? `<dt>Floors</dt><dd class="num">${m[3]}</dd>` : ''}${B.roof_shapes && typeof m[15] === 'number' ? `<dt>Roof</dt><dd>${(B.roof_shapes[m[15]] || 'flat').replace(/_/g, ' ')}${B.roof_materials[m[13]] && m[15] ? `, ${B.roof_materials[m[13]]}` : ''}${(B.roof_sources || [])[m[16]] === 'measured' ? ' (measured)' : ''}</dd>` : ''}${gables(bi).length ? `<dt>Gable</dt><dd>${gables(bi).map(k => k === 'cornice' ? 'cornice front' : `${k} gable`).join(', ')} (${GABLE_DATES[gables(bi)[0]]})</dd>` : ''}${m[4] === 'reference' ? `<dt>Open data said</dt><dd class="num">${m[9].toFixed(1)} m</dd>` : ''}<dt>OSM</dt><dd>${osm}</dd></dl>`;
+    const SRC = Object.fromEntries(['plateau', 'plateau_lod1', 'survey', 'lidar', '3dbag', 'bdtopo', 'mapped', 'floors', 'estimate', 'typical', 'ml', 'reference', 'verified', 'parametric'].map(s => [s, OEI18n.t('dyn.game.src.' + s)]));
+    $('#g-lens').innerHTML = `<span class="eyebrow">${OEI18n.t('game.lens.eyebrow', { m: Math.round(hit.distance) })}</span><b>${name}</b>
+      <dl class="kv"><dt>${OEI18n.t('game.lens.height')}</dt><dd class="num">${m[2].toFixed(1)} m</dd><dt>${OEI18n.t('game.lens.source')}</dt><dd>${SRC[m[4]] || m[4]}</dd>${m[3] ? `<dt>${OEI18n.t('game.lens.floors')}</dt><dd class="num">${m[3]}</dd>` : ''}${B.roof_shapes && typeof m[15] === 'number' ? `<dt>${OEI18n.t('game.lens.roof')}</dt><dd>${(B.roof_shapes[m[15]] || 'flat').replace(/_/g, ' ')}${B.roof_materials[m[13]] && m[15] ? `, ${B.roof_materials[m[13]]}` : ''}${(B.roof_sources || [])[m[16]] === 'measured' ? OEI18n.t('game.lens.measured') : ''}</dd>` : ''}${gables(bi).length ? `<dt>${OEI18n.t('game.lens.gable')}</dt><dd>${gables(bi).map(k => OEI18n.t('dyn.game.gable.kind.' + k)).join(', ')} (${gableDate(gables(bi)[0])})</dd>` : ''}${m[4] === 'reference' ? `<dt>${OEI18n.t('game.lens.open_data')}</dt><dd class="num">${m[9].toFixed(1)} m</dd>` : ''}<dt>OSM</dt><dd>${osm}</dd></dl>`;
     $('#g-lens').hidden = false;
     clearTimeout(lens.t);
     lens.t = setTimeout(() => { $('#g-lens').hidden = true; U.uSel.value = -1; }, 6000);
     for (const l of openLines()) {
       const s = stepOf(l), got = ls(l).inspected;
-      if (s && s.type === 'inspect' && s.sources.includes(m[4]) && !got.includes(m[4])) { got.push(m[4]); A.chime(); H.toast(`Found one: ${SRC[m[4]]} (${got.length}/${s.sources.length})`); checkSteps(); }
+      if (s && s.type === 'inspect' && s.sources.includes(m[4]) && !got.includes(m[4])) { got.push(m[4]); A.chime(); H.toast(OEI18n.t('game.lens.found', { what: SRC[m[4]], n: got.length, of: s.sources.length })); checkSteps(); }
       if (s && s.type === 'gable') for (const k of gables(bi)) if (s.kinds.includes(k) && !got.includes(k)) {
-        got.push(k); A.chime(); H.toast(`Found one: a ${k} gable, ${GABLE_DATES[k]} (${got.length}/${s.kinds.length})`); checkSteps();
+        got.push(k); A.chime(); H.toast(OEI18n.t('dyn.game.gable.found.' + k, { date: gableDate(k), n: got.length, of: s.kinds.length })); checkSteps();
       }
     }
   }
@@ -4873,8 +4872,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     presetTime('postcard');
     $$('#gt-timechoice button').forEach(b => b.setAttribute('aria-pressed', 'false'));
     const b = document.createElement('button');
-    b.dataset.t = 'postcard'; b.dataset.label = 'As on the postcard'; b.setAttribute('aria-pressed', 'true');
-    b.innerHTML = `As on the postcard<span class="num">${fmtMin(clock.min)}</span>`;
+    b.dataset.t = 'postcard'; b.dataset.label = OEI18n.t('game.title.postcard'); b.setAttribute('aria-pressed', 'true');
+    b.innerHTML = `${OEI18n.t('game.title.postcard')}<span class="num">${fmtMin(clock.min)}</span>`;
     $('#gt-now').after(b);
   }
   const saved = loadSave();
@@ -5081,48 +5080,48 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const q = quest(), n = npcById(q ? q.giver : npcs[0].id);
     if (!n) return;
     // (not the quest's first line: several begin "You're the new surveyor?", which a returning player is not)
-    const way = routeMode === 'on' ? 'follow the gold route' : 'the route is on the minimap'; // (the menu's Route line, #90)
-    H.toast(short ? `<b>${n.name}</b>: ${G.greeting || 'Hello!'} Welcome to ${CITY.name}. <span>${routeMode === 'on' ? 'Follow the gold line' : 'The minimap shows the way'} and come and find me.</span>`
-      : `Find ${n.name}: ${way}, or ${touch ? 'tap <b>Map</b>' : 'press <kbd>M</kbd>'} for the map.`);
+    const line = routeMode === 'on'; // (the menu's Route line, #90)
+    H.toast(short ? (line ? OEI18n.t('game.welcome.short_line', { name: n.name, hello: G.greeting || OEI18n.t('game.welcome.hello'), city: CITY.name }) : OEI18n.t('game.welcome.short_map', { name: n.name, hello: G.greeting || OEI18n.t('game.welcome.hello'), city: CITY.name }))
+      : (line ? (touch ? OEI18n.t('game.welcome.find_line_touch', { name: n.name }) : OEI18n.t('game.welcome.find_line', { name: n.name })) : (touch ? OEI18n.t('game.welcome.find_map_touch', { name: n.name }) : OEI18n.t('game.welcome.find_map', { name: n.name }))));
   }
   const tourSteps = () => [
-    { id: 'move', title: 'Walk and look', target: touch ? '#gt-joy' : null,
-      text: '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk the way the camera faces. Hold <kbd>Shift</kbd> to sprint, <kbd>X</kbd> switches walking and running, <kbd>Space</kbd> jumps. Drag to look around, scroll to zoom.',
-      touch: 'The stick walks the way the camera faces; <b>Run</b> switches to running and <b>Jump</b> jumps. Drag anywhere else to look around.' },
-    { id: 'map', title: 'The map', target: '#g-map-btn',
-      text: '<kbd>M</kbd> opens the map of the whole area: your objective, the people to meet, the ferries, the helipads and the trig stations (△).',
-      touch: '<b>Map</b> opens the map of the whole area: your objective, the people to meet, the ferries, the helipads and the trig stations (△).' },
-    { id: 'travel', title: 'Travel anywhere', target: '#g-minimap',
-      text: 'On the map, pick a place, or a district from the list beside it, and <b>Travel here</b> takes you there in a few seconds. <b>Set waypoint</b> puts the gold line on it instead.',
-      touch: 'On the map, tap a place, or a district from the list, and <b>Travel here</b> takes you there in a few seconds. <b>Set waypoint</b> puts the gold line on it instead.' },
-    { id: 'taxi', title: 'Taxis and rides', target: null,
-      text: 'At the kerb, <kbd>Y</kbd> raises your hand and a passing taxi pulls in. <kbd>E</kbd> gets in, pick where to go, <kbd>F</kbd> skips the trip and <kbd>E</kbd> gets out when it stops.',
-      touch: 'At the kerb, <b>Hail a taxi</b> raises your hand and a passing taxi pulls in. <b>E</b> gets in, pick where to go, and <b>E</b> gets out when it stops.' },
-    { id: 'passport', title: 'Your passport', target: '#g-pass-btn',
-      text: 'Every place you survey and every quest you finish stamps your passport (<kbd>P</kbd>). The count is beside the button.',
-      touch: 'Every place you survey and every quest you finish stamps your <b>Passport</b>. The count is beside the button.' },
-    { id: 'phone', title: 'Your phone', target: '#g-phone-btn',
-      text: '<kbd>N</kbd> takes out your phone: order a ride to anywhere on the map and watch it come to you, or have your car brought round.',
-      touch: '<b>Phone</b>: order a ride to anywhere on the map and watch it come to you, or have your car brought round.' },
-    { id: 'diary', title: 'Your diary', target: '#g-diary-btn',
-      text: '<kbd>J</kbd> opens your diary: today\'s date and weather here, what is on, who is free to talk and what work is going. A day has four parts; people and shops keep their hours, and you can pass the time whenever you like.',
-      touch: '<b>Diary</b>: today\'s date and weather here, what is on, who is free to talk and what work is going. People and shops keep their hours, and you can pass the time whenever you like.' },
-    { id: 'photo', title: 'Photo mode', target: '#g-photo-btn',
-      text: '<kbd>O</kbd> holds the world still: set the sun, the lens and the angle, and save a picture.',
-      touch: '<b>Photo</b> holds the world still: set the sun, the lens and the angle, and save a picture.' },
-    { id: 'more', title: 'The rest, folded away', target: '#g-more-btn',
-      text: 'The passport, diary, photo mode and phone fold away behind this button once the tour is over, so the street stays clear. Their keys work either way.',
-      touch: 'The passport, diary, photo mode and phone fold away behind this button once the tour is over, so the street stays clear.' },
-    { id: 'menu', title: 'The menu', target: '#g-menu-btn',
-      text: '<kbd>Esc</kbd> pauses: the time of day and the date, the clock\'s speed, who you play, sound, every key, and <b>Show the intro again</b>.',
-      touch: '<b>Menu</b> pauses: the time of day and the date, the clock\'s speed, who you play, sound, and <b>Show the intro again</b>.' },
+    { id: 'move', title: OEI18n.t('game.tour.move.title'), target: touch ? '#gt-joy' : null,
+      text: OEI18n.t('game.tour.move.text'),
+      touch: OEI18n.t('game.tour.move.touch') },
+    { id: 'map', title: OEI18n.t('game.tour.map.title'), target: '#g-map-btn',
+      text: OEI18n.t('game.tour.map.text'),
+      touch: OEI18n.t('game.tour.map.touch') },
+    { id: 'travel', title: OEI18n.t('game.tour.travel.title'), target: '#g-minimap',
+      text: OEI18n.t('game.tour.travel.text'),
+      touch: OEI18n.t('game.tour.travel.touch') },
+    { id: 'taxi', title: OEI18n.t('game.tour.taxi.title'), target: null,
+      text: OEI18n.t('game.tour.taxi.text'),
+      touch: OEI18n.t('game.tour.taxi.touch') },
+    { id: 'passport', title: OEI18n.t('game.tour.passport.title'), target: '#g-pass-btn',
+      text: OEI18n.t('game.tour.passport.text'),
+      touch: OEI18n.t('game.tour.passport.touch') },
+    { id: 'phone', title: OEI18n.t('game.tour.phone.title'), target: '#g-phone-btn',
+      text: OEI18n.t('game.tour.phone.text'),
+      touch: OEI18n.t('game.tour.phone.touch') },
+    { id: 'diary', title: OEI18n.t('game.tour.diary.title'), target: '#g-diary-btn',
+      text: OEI18n.t('game.tour.diary.text'),
+      touch: OEI18n.t('game.tour.diary.touch') },
+    { id: 'photo', title: OEI18n.t('game.tour.photo.title'), target: '#g-photo-btn',
+      text: OEI18n.t('game.tour.photo.text'),
+      touch: OEI18n.t('game.tour.photo.touch') },
+    { id: 'more', title: OEI18n.t('game.tour.more.title'), target: '#g-more-btn',
+      text: OEI18n.t('game.tour.more.text'),
+      touch: OEI18n.t('game.tour.more.touch') },
+    { id: 'menu', title: OEI18n.t('game.tour.menu.title'), target: '#g-menu-btn',
+      text: OEI18n.t('game.tour.menu.text'),
+      touch: OEI18n.t('game.tour.menu.touch') },
     // (the menu's route setting: a three-way Route line, On, Only when I ask and Off, or a single checkbox)
-    $('#gm-route [data-r]') ? { id: 'route', title: 'The route line', target: '#g-quest',
-      text: 'This card is your objective. The gold line on the ground and on the minimap leads there. In the menu, <b>Route line</b> sets it On, Only when I ask (<kbd>L</kbd> shows it for a few seconds) or Off.',
-      touch: 'This card is your objective. The gold line on the ground and on the minimap leads there. In the <b>Menu</b>, <b>Route line</b> sets it On, Only when I ask (<b>Show route</b> on this card) or Off.' }
-      : { id: 'route', title: 'The route line', target: '#g-quest',
-        text: 'This card is your objective. The gold line on the ground and on the minimap leads there; turn it off in the menu (<b>Show the route to the objective</b>).',
-        touch: 'This card is your objective. The gold line on the ground and on the minimap leads there; turn it off in the <b>Menu</b> (<b>Show the route to the objective</b>).' },
+    $('#gm-route [data-r]') ? { id: 'route', title: OEI18n.t('game.tour.route.title'), target: '#g-quest',
+      text: OEI18n.t('game.tour.route.text'),
+      touch: OEI18n.t('game.tour.route.touch') }
+      : { id: 'route', title: OEI18n.t('game.tour.route_off.title'), target: '#g-quest',
+        text: OEI18n.t('game.tour.route_off.text'),
+        touch: OEI18n.t('game.tour.route_off.touch') },
   ];
   function startTour(then = null) {
     const was = $('#g-btns').classList.contains('open');
@@ -5149,7 +5148,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (a walk kept in this browser, taken up from the title's Continue: no opening flight and no call, the crane down to
     // your shoulder, and a card over the street with the story you were in and what it asks: walk.js keptSync, tell)
     const kept = o.cont && walkTalk ? walkTalk.saved() : null, filmy = walkFilmDue() && !walkNoFilm && !kept && !titleAgain;
-    const keptCard = () => { if (kept) setTimeout(() => walkUi.told(kept.title || 'The walk', kept.told, kept.of, 'cont', kept.who ? `${kept.who} · ${kept.goal}` : kept.goal), 700); };
+    const keptCard = () => { if (kept) setTimeout(() => walkUi.told(kept.title || OEI18n.t('game.walk.title'), kept.told, kept.of, 'cont', kept.who ? `${kept.who} · ${kept.goal}` : kept.goal), 700); };
     A.start();
     playing = true; walk = Object.assign({}, sp);
     const L = o.cont && walkLeft ? walkLeft : null; walkLeft = null; // (a walk put away in place, taken up from the title: where you stood, putAway)
@@ -5184,11 +5183,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const WALK_OV = story && G.walk && G.walk.overture;
   let walkFilm = null, walkNoFilm = false; // (no film for a walk taken up from the story's last card on a fresh page: it goes on at the kerb, as in place)
   const walkFilmDue = () => !!(WALK_OV && window.OEOverture && makeFilm && !reduced && !/[?&]overture=0\b/.test(location.search));
-  const SKY_WORD = { clear: 'Clear', overcast: 'Overcast', fog: 'Fog', drizzle: 'Drizzle', rain: 'Rain', storm: 'Storm', snow: 'Snow' };
-  const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const SKY_WORDS = ['clear', 'overcast', 'fog', 'drizzle', 'rain', 'storm', 'snow']; // (the film's {sky}: dyn.game.sky.*)
   function walkFilmMake() {
     if (!walkFilm) walkFilm = makeFilm(WALK_OV, null, { own: true, walk: true,
-      fill: k => (k === 'hour' ? fmtMin(clock.min) : k === 'date' ? `${clock.d} ${MONTH[clock.m - 1]}` : k === 'sky' ? SKY_WORD[(walk && walk.w) || (weather ? weather.state.kind : 'clear')] || 'Clear' : null) }); // (the sky chosen: the weather's own word comes a frame or two after it is set)
+      fill: k => (k === 'hour' ? fmtMin(clock.min) : k === 'date' ? OEI18n.t('dyn.game.date.long.' + clock.m, { d: clock.d }) : k === 'sky' ? (s => (OEI18n.t('dyn.game.sky.') + (SKY_WORDS.includes(s) ? s : 'clear')))((walk && walk.w) || (weather ? weather.state.kind : 'clear')) : null) }); // (the sky chosen: the weather's own word comes a frame or two after it is set)
     return walkFilm;
   }
   const walkFilmReady = () => { if (!walkFilmDue() || playing) return; const f = walkFilmMake(); if (!f) return; f.prepareScore(); if (f.prewarm) f.prewarm(o => compileFor(o)); };
@@ -5239,7 +5237,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       setTimeout(() => { m.stop(); try { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setTargetAtTime(1, c.currentTime + 0.8, 0.05); } catch (e) { /* the context closed */ } }, 8500);
     }
     try { performance.mark('oe:walk', { detail: { view: 'game', city: cityId, hour: 'here', sky: walk.w, from: 'story' } }); } catch (e) { /* no User Timing */ }
-    { const gs = $('#gm-story'); if (gs && gs.firstChild) gs.firstChild.textContent = 'Play it again · '; } // (the case is closed: the menu's way back into it is the story again)
+    { const gs = $('#gm-story'), again = () => { if (gs && gs.firstChild) gs.firstChild.textContent = OEI18n.t('game.menu.play_again'); }; again(); OEI18n.on(again); } // (the case is closed: the menu's way back into it is the story again)
     walkPeople(); if (walkTalk) walkTalk.begin();
     walkUi.takeUp();
     return true;
@@ -5249,7 +5247,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       preview: sp => { if (!walkWas) walkWas = { w: weather ? weather.state.mode : null }; walkDress(sp); walkFilmReady(); },
       restore: () => { story.dress(); if (weather && walkWas && walkWas.w) weather.set(walkWas.w, { now: true }); walkWas = null; },
       start: startWalk,
-      saved: () => (walkTalk ? walkTalk.saved() : null) || (walkLeft ? { title: 'The walk', who: '', goal: `Where you were, ${fmtMin(walkLeft.min)}`, told: 0, of: walkLeft.of } : null), // (the walk kept in this browser, or put away on this page, for the title's Continue)
+      saved: () => (walkTalk ? walkTalk.saved() : null) || (walkLeft ? { title: OEI18n.t('game.walk.title'), who: '', goal: OEI18n.t('game.walk.where_you_were', { time: fmtMin(walkLeft.min) }), told: 0, of: walkLeft.of } : null), // (the walk kept in this browser, or put away on this page, for the title's Continue)
       // Start the walk again (walk.js): the walk's stories forgotten and the office's call to come again, the views and their
       // photographs kept. On the title (a fresh page's, or one come back to in place), the walk sets out from here as a
       // first visit; from a walk out on the street, the walk is put away in place as the menu's Title screen puts it
@@ -5291,12 +5289,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     { const gc = $('#gm-car'); if (gc) on(gc, 'click', () => { toggleMenu(); bringCar(); }); }
     // the menu's way into the story from the walk: the page again, straight into its first episode (as Play it again)
     const gs = $('#gm-story');
-    if (gs) { gs.querySelector('span').textContent = `${EP0.no ? `Episode ${EP0.no} · ` : ''}${EP0.title || 'The story'}`; on(gs, 'click', () => { try { sessionStorage.setItem('bh-story-auto', cityId); } catch (e) { /* storage blocked */ } const u = new URL(location.href); u.searchParams.delete('walk'); location.href = u.toString(); }); }
+    if (gs) { const ep = () => { gs.querySelector('span').textContent = EP0.no ? OEI18n.t('game.menu.episode', { no: EP0.no, title: EP0.title || OEI18n.t('game.menu.the_story') }) : EP0.title || OEI18n.t('game.menu.the_story'); }; ep(); OEI18n.on(ep); on(gs, 'click', () => { try { sessionStorage.setItem('bh-story-auto', cityId); } catch (e) { /* storage blocked */ } const u = new URL(location.href); u.searchParams.delete('walk'); location.href = u.toString(); }); }
   }
   on($('#gt-continue'), 'click', () => startGame(true));
   on($('#gt-timechoice'), 'click', e => { const b = e.target.closest('button'); if (b) $$('#gt-timechoice button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
   const nowLoc = S.utcToLocal(Date.now());
-  $('#gt-now').textContent = `Now in ${DISTRICT ? gtTitle.firstChild.textContent : CITY.name} (${fmtMin(nowLoc.minutes)})`;
+  const nowLine = () => { $('#gt-now').textContent = OEI18n.t('game.title.now_in', { place: DISTRICT ? gtTitle.firstChild.textContent : CITY.name, time: fmtMin(nowLoc.minutes) }); }; nowLine(); OEI18n.on(nowLine); // (index.html's own word for it is drawn again on a switch: this after it)
   // the loader (its plate, plate.js) fades onto the title orbit; the title card is held back until
   // then, so it never shows over the loader, while the scene under it waits as on the title screen
   // (preTitle). fromFlyover() is for a recorded flyover that ends on the orbit's first pose
@@ -5308,7 +5306,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // (and the passes the title doesn't draw: the opening shot's depth of field and motion blur, atmosphere.js)
   try { performance.mark('oe:built', { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } // the scene built (telemetry.js)
   setUp = true;
-  loadMsg('Compiling the shaders for this view', 1);
+  loadMsg(OEI18n.t('game.load.shaders'), 1);
   // (the loader's first set, issue 27: what is shown and the passes that are on; the rest behind the title, warmRest)
   // (each part's time from "built", in the log as "warm: ...": what the loader waits for, tools/entry_cost.js)
   const wt0 = performance.now(), wlog = [], wpart = (k, p) => Promise.resolve(p).then(r => { wlog.push(`${k} ${((performance.now() - wt0) / 1000).toFixed(1)} s`); try { performance.mark(`oe:warm-${k.replace(' ', '-')}`, { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } return r; }); // (and marked for the telemetry's load: warm_prog_ms, warm_tex_ms, warm_buf_ms)
@@ -5597,9 +5595,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const wx = weather ? weather.state : null;
       if (wx && (wx.rain > 0.06 || wx.snow > 0.06)) { sunState = 'rain'; $('#g-sun').dataset.s = 'rain'; }
       else if (wx && wx.kind === 'fog') { sunState = 'fog'; $('#g-sun').dataset.s = 'shade'; }
-      $('#g-sun span').textContent = sunState === 'rain' ? `${wx.kind === 'storm' ? 'Thunderstorm' : wx.kind === 'snow' ? 'Snow' : wx.kind === 'rain' ? 'Rain' : 'Drizzle'} · ${wx.covered ? 'under cover' : 'in the open'}`
-        : sunState === 'fog' ? `Fog · ${Math.round(wx.temp)}°`
-        : sunState === 'night' ? 'Sun down' : sunState === 'sun' ? `In sun · ${sun.altitude.toFixed(0)}°` : `In shade · sun ${sun.altitude.toFixed(0)}°`;
+      $('#g-sun span').textContent = sunState === 'rain' ? (wx.covered ? OEI18n.t('game.sun.wet_covered', { what: (wx.kind === 'storm' ? OEI18n.t('game.sun.storm') : wx.kind === 'snow' ? OEI18n.t('game.sun.snow') : wx.kind === 'rain' ? OEI18n.t('game.sun.rain') : OEI18n.t('game.sun.drizzle')) }) : OEI18n.t('game.sun.wet_open', { what: (wx.kind === 'storm' ? OEI18n.t('game.sun.storm') : wx.kind === 'snow' ? OEI18n.t('game.sun.snow') : wx.kind === 'rain' ? OEI18n.t('game.sun.rain') : OEI18n.t('game.sun.drizzle')) }))
+        : sunState === 'fog' ? OEI18n.t('game.sun.fog', { t: Math.round(wx.temp) })
+        : sunState === 'night' ? OEI18n.t('game.sun.down') : sunState === 'sun' ? OEI18n.t('game.sun.in_sun', { a: sun.altitude.toFixed(0) }) : OEI18n.t('game.sun.in_shade', { a: sun.altitude.toFixed(0) });
       if (!paused) checkSteps();
     }
     if (!paused) simulate(dt);
@@ -5703,12 +5701,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     beam.visible = !(story && (story.on || walk)) && !!target && !titleOn && Math.hypot(target[0] - (player.mode === 'heli' ? heli.st.x : player.x), target[1] - (player.mode === 'heli' ? heli.st.y : player.y)) > 45;
     if (target) { const f = nav.floorAt(target[0], target[1], Math.max(300, nav.terrain(target[0], target[1]) + 1)); beam.position.copy(W(target[0], target[1], f ? f.z : 0)); beam.scale.set(1, player.mode === 'heli' ? 4 : 1, 1); }
     const me = player.mode === 'heli' ? heli.st : player.mode === 'ferry' ? player.vehicle : player;
-    put('#gq-title', ob ? ob.title : (Q.length && goals.allDone() ? 'Free roam' : ''));
+    put('#gq-title', ob ? ob.title : (Q.length && goals.allDone() ? OEI18n.t('game.quest.free_roam') : ''));
     if (!titleOn) renderLines();
     let trigLeft = 0;
     { const done = trigDone(); for (const v of VP) if (!done[v.id]) trigLeft++; }
-    put('#gq-step', ob ? ob.text : trigLeft ? `The city is yours. ${trigLeft} trig station${trigLeft > 1 ? 's' : ''} still to survey (△ on the map), or change the time and fly anywhere.`
-      : 'The city is yours. Change the time, ride the ferries, fly anywhere.');
+    put('#gq-step', ob ? ob.text : trigLeft ? OEI18n.t('game.quest.trig_left', { n: trigLeft })
+      : OEI18n.t('game.quest.city_yours'));
     put('#gq-dist', target ? `${Math.round(Math.hypot(target[0] - me.x, target[1] - me.y))} m` : '');
     if (photo.on) beam.visible = false;
     routeShow(dt, titleOn);
@@ -5933,8 +5931,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (!inFrame(hs.x, hs.y, -DISTRICT_AIR + 2)) districtEdge();
       }
       for (const ev of events) {
-        if (ev.type === 'under_bridge') { H.toast(`<b>Under the ${ev.name || 'bridge'}!</b> ${G.under_bridge_note || ''}`); A.chime(); goals.flewUnder(ev.surface); }
-        if (ev.type === 'bump' && clockT - bumpT > 2) { bumpT = clockT; H.toast('Careful! That was a building.'); }
+        if (ev.type === 'under_bridge') { H.toast(`<b>${OEI18n.t('game.heli.under', { name: ev.name || OEI18n.t('game.heli.bridge') })}</b> ${G.under_bridge_note || ''}`); A.chime(); goals.flewUnder(ev.surface); }
+        if (ev.type === 'bump' && clockT - bumpT > 2) { bumpT = clockT; H.toast(OEI18n.t('game.heli.bump')); }
       }
       A.rotor(heli.st.rotor, Math.abs(lift) + Math.abs(fwd) * 0.5);
       A.wind(Math.min(1, heli.st.speed / 60));
@@ -5954,7 +5952,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     } else if (player.mode === 'ferry') {
       const v = player.vehicle;
       if (v.helm) v.helm.input = { fwd, turn: side };
-      if (v.helm && v.helm.manual && v.helm.started && clockT - v.helm.started > 100) { fer.finishHelm(v); H.toast('The skipper takes over and brings her in.'); }
+      if (v.helm && v.helm.manual && v.helm.started && clockT - v.helm.started > 100) { fer.finishHelm(v); H.toast(OEI18n.t('game.ferry.skipper_takes')); }
       A.engine(0.3 + Math.min(1, Math.abs(v.speed) / 9) * 0.7);
       player.rig.animate(dt, 0, 'ground', clockT);
     }
@@ -5967,15 +5965,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (waitFerry && (player.mode !== 'foot' || !nearWharf(player.x, player.y, 40))) waitFerry = null;
     const wantTo = waitFerry && rideTarget(waitFerry);
     const here = waitFerry && fer.vessels.find(q => fer.stopOf(q) === waitFerry && (!wantTo || q.stops.includes(wantTo)));
-    if (here) { waitFerry = null; H.toast(`${here.name} is alongside. <kbd>E</kbd> to board.`); }
+    if (here) { waitFerry = null; H.toast(OEI18n.t('game.ferry.alongside', { name: here.name })); }
     fer.update(dt, skip && player.mode === 'ferry' ? FERRY_SKIP : 1, clockT, waitFerry ? FERRY_WAIT : 1);
     if (trains) trains.update(dt, camera);
     if (rail) {
-      if (waitRail && (player.mode !== 'foot' || railStation(player.x, player.y, 25, player.z) !== waitRail || rail.cars.some(c => rail.stationOf(c.id) === waitRail))) { if (player.mode === 'foot' && railStation(player.x, player.y, 25, player.z) === waitRail) H.toast(`The train is in. <kbd>E</kbd> to board.`); waitRail = null; }
+      if (waitRail && (player.mode !== 'foot' || railStation(player.x, player.y, 25, player.z) !== waitRail || rail.cars.some(c => rail.stationOf(c.id) === waitRail))) { if (player.mode === 'foot' && railStation(player.x, player.y, 25, player.z) === waitRail) H.toast(OEI18n.t('game.rail.train_in')); waitRail = null; }
       rail.ear = { x: camera.position.x, y: -camera.position.z }; // (the trains' detail is by the camera: in a film it is not where you stand)
       if (rail.crossingClosed) { // (a crossing's alarm starting beside you: said once)
         const xc = player.mode === 'foot' ? rail.crossingClosed(player.x, player.y, 12) : null;
-        if (xc && xc !== nearXing) H.toast(xc.arms.length ? 'The crossing is closing: wait behind the barrier until the train has passed.' : 'A train is coming: keep off the rails.');
+        if (xc && xc !== nearXing) H.toast(xc.arms.length ? OEI18n.t('game.rail.crossing_closing') : OEI18n.t('game.rail.train_coming'));
         nearXing = xc;
       }
       rail.update(dt, clockT, [player.mode === 'foot' ? player : null, ...npcs], (player.mode === 'rail' && skip) || !!waitRail);
@@ -5987,21 +5985,21 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (ev.type === 'arrive' && car.moved) {
           const st = rail.stationOf(car.id);
           skip = false;
-          if (st && st.under) { alightRail(); viewBlend.t = 1; cam.distTo = 0; cam.mode = 'chase'; cam.dist = FOOT.dist; cam.pitch = FOOT.pitch; cam.yaw = player.h; H.toast(`${st.name}. ${st.under.text || 'Up the stairs to the street.'}`); } // (out of sight under the ground: up to its street at once)
-          else H.toast(`${st.name}. <kbd>E</kbd> to get off.`);
+          if (st && st.under) { alightRail(); viewBlend.t = 1; cam.distTo = 0; cam.mode = 'chase'; cam.dist = FOOT.dist; cam.pitch = FOOT.pitch; cam.yaw = player.h; H.toast(OEI18n.t('game.rail.under_station', { name: st.name, text: st.under.text || OEI18n.t('game.rail.up_stairs') })); } // (out of sight under the ground: up to its street at once)
+          else H.toast(OEI18n.t('game.ride.arrived_get_off', { name: st.name }));
         }
       }
       // in the tunnel (a ride to or from a station under the ground): the view veiled, the clock run on to the next station
       if (trains && trains.veil) {
         const c = player.mode === 'rail' ? player.vehicle : null, dark = !!(c && c.train && rail.hidden && rail.hidden(c));
-        if (dark) { const nx = rail.nextStop(c); skip = true; trains.veil(true, `<div><div style="opacity:.7;font-size:12px;text-transform:uppercase;letter-spacing:.16em">${c.line || 'The train'} · in the tunnel</div><div style="font-size:20px;margin-top:6px">${nx ? `Next: ${nx.name}` : rail.towards(c)}</div></div>`); }
+        if (dark) { const nx = rail.nextStop(c); skip = true; trains.veil(true, `<div><div style="opacity:.7;font-size:12px;text-transform:uppercase;letter-spacing:.16em">${OEI18n.t('game.rail.tunnel', { line: c.line || OEI18n.t('game.rail.the_train') })}</div><div style="font-size:20px;margin-top:6px">${nx ? OEI18n.t('game.rail.tunnel_next', { name: nx.name }) : rail.towards(c)}</div></div>`); }
         else if (trains.veiled) trains.veil(false);
       }
       if (player.mode === 'rail') { // standing in the car, by the downhill window
         const c = player.vehicle;
         const q = rail.riderPos && rail.riderPos(c);
         // (a train leaving the map: off at its last station here, as its doors close)
-        if (c.train && c.moved && rail.stationOf(c.id) && !rail.nextStop(c) && rail.departsIn(c) < 2) { H.toast(`${rail.stationOf(c.id).name} is the last stop on this map: the train goes on to ${rail.towards(c)}.`); alightRail(); }
+        if (c.train && c.moved && rail.stationOf(c.id) && !rail.nextStop(c) && rail.departsIn(c) < 2) { H.toast(OEI18n.t('game.rail.last_stop', { name: rail.stationOf(c.id).name, to: rail.towards(c) })); alightRail(); }
         else if (q) { player.x = q.x; player.y = q.y; player.z = q.z; player.h = q.h + Math.PI; } // in a gondola cabin, in a train
         else { player.x = c.x + Math.sin(c.h) * 3; player.y = c.y + Math.cos(c.h) * 3; player.z = c.z + 0.6 + Math.sin(c.pitch) * 3; player.h = c.h + Math.PI; }
       }
@@ -6225,8 +6223,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (player.ground && w.z < player.z - 0.6) player.ground = false; // stepped off an edge: fall
         player.floorZ = w.z; player.floor = w.kind;
         break;
-      } else if (w.why === 'nogo' && clockT - waterT > 20) { waterT = clockT; H.toast(colonies[0] ? colonies[0].colony.keep_off_note : 'Keep out.');
-      } else if (w.why === 'water' && clockT - waterT > 20) { waterT = clockT; H.toast(`No swimming in ${G.water_name || 'the water'}.${G.wharves.length ? ' Ferries leave from the wharves marked F.' : ''}`); }
+      } else if (w.why === 'nogo' && clockT - waterT > 20) { waterT = clockT; H.toast(colonies[0] ? colonies[0].colony.keep_off_note : OEI18n.t('game.foot.keep_out'));
+      } else if (w.why === 'water' && clockT - waterT > 20) { waterT = clockT; H.toast((G.wharves.length ? OEI18n.t('game.foot.no_swim_ferry', { water: G.water_name || OEI18n.t('game.water.the') }) : OEI18n.t('game.foot.no_swim', { water: G.water_name || OEI18n.t('game.water.the') }))); }
     }
     // and a body comes to a wall or a glass with its stride ahead of it: the foot and hand that lead a walk reach a
     // hand's width past the capsule, a run's a forearm, and the clip eases to a stand in 0.3 s. So the middle stops
@@ -7541,7 +7539,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (the far stop's fine collision is laid on the way there, a few ms a frame: where you step out to and where the
     // camera can stand are asked of it the moment you arrive)
     const path = k => { if (k < 0.5) nav.prefetch(b.at[0], b.at[1], 30, 3); return climb(k); };
-    H.toast(`<b>${l.line || l.name}</b><span>${b.name}: ${Math.round(Math.abs(dz))} m in ${Math.round(realS)} s at ${l.m_per_min || 240} m a minute</span>`);
+    H.toast(`<b>${l.line || l.name}</b><span>${OEI18n.t('game.lift.ride_time', { name: b.name, m: Math.round(Math.abs(dz)), s: Math.round(realS), v: l.m_per_min || 240 })}</span>`);
     liftHop = clockT + dur; // (in its car for the ride, to the sound: weatherTick's mix)
     cine.play(OECine.mix(path, () => live, k => handOver(k, 0.8)), dur, { label: 'hop',
       cues: [[0.5, () => {
@@ -7561,7 +7559,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (out) player.auto = { x: out[0], y: out[1], t: 0, label: '', then: () => { cam.seek = true; }, cancel: () => { cam.seek = true; } };
         else cam.seek = true;
       }]],
-      onEnd: () => { liftHop = -1; if (A.liftChime) A.liftChime(); H.toast(`${b.name}.`); } });
+      onEnd: () => { liftHop = -1; if (A.liftChime) A.liftChime(); H.toast(OEI18n.t('game.arrive.at', { name: b.name })); } });
   }
   // a view turned to yaw, or to the nearest of the turns either side of it (up to 0.6 rad) where the chase camera's place
   // behind your shoulder, and 1.5 m past it, is clear (nav.clearFraction): the first that is, else yaw
@@ -7623,7 +7621,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }
     pod.querySelector('small').textContent = P.name || l.name;
     pod.querySelector('b').textContent = up ? `${P.from || ''} → ${P.to || ''}` : `${P.to || ''} → ${P.from || ''}`;
-    pod.querySelector('em').textContent = `${Math.round(dz)} m · ${l.m_per_min || 240} m a minute`;
+    pod.querySelector('em').textContent = OEI18n.t('game.lift.pod', { m: Math.round(dz), v: l.m_per_min || 240 });
     pod.style.setProperty('--pod-s', `${dur}s`);
     pod.classList.toggle('down', !up);
     pod.className = pod.className.replace(/\b(shut|ride|open)\b/g, '').trim();
@@ -7643,7 +7641,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
           save();
         }],
         [0.88, () => { A.chime(); end(); }]],
-      onEnd: skipped => { end(); if (!skipped) H.toast(`${b.name}.`); } });
+      onEnd: skipped => { end(); if (!skipped) H.toast(OEI18n.t('game.arrive.at', { name: b.name })); } });
   }
 
   // A lift whose car is drawn (game.json lifts[].car: Queenstown's glass lift) is ridden in its car. Its car,
@@ -7689,7 +7687,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     liftRide = { c, l, from, to, a, b, zA, zB, v, out, phase: 'call', t: 0, from0: [player.x, player.y, player.z], h0: player.h };
     player.mode = 'lift'; player.vehicle = null; player.speed = 0; player.vz = 0;
     cam.mode = 'chase'; cam.distTo = 8; cam.yawTo = Math.atan2(C.axis[0], C.axis[1]) - 0.35; cam.pitch = 0.06; cam.lastInput = -10; // (from the open side along the shaft: the deck and the sky behind)
-    H.toast(`<b>${l.line || l.name}</b><span>${b.name}: ${Math.round(Math.abs(zB - zA))} m at ${l.m_per_min || 60} m a minute</span>`);
+    H.toast(`<b>${l.line || l.name}</b><span>${OEI18n.t('game.lift.ride', { name: b.name, m: Math.round(Math.abs(zB - zA)), v: l.m_per_min || 60 })}</span>`);
   }
   function liftStep(dt) {
     const R = liftRide;
@@ -7728,7 +7726,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       player.mode = 'foot'; player.speed = 0; player.vz = 0; player.ground = true;
       cam.distTo = FOOT.dist; cam.yawTo = player.h;
       groundLod(player.x, player.y);
-      H.toast(`${R.b.name}.`);
+      H.toast(OEI18n.t('game.arrive.at', { name: R.b.name }));
       save();
       return;
     }
@@ -7796,22 +7794,22 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         r1 = Math.max(2, Math.hypot(pl.dist, pl.h)); peL = Math.atan2(pl.h, pl.dist);
         save();
       }]],
-      onEnd: () => { if (!opts.quiet) H.toast(`You're at ${name}.`); } });
+      onEnd: () => { if (!opts.quiet) H.toast(OEI18n.t('game.arrive.youre_at', { name })); } });
   }
 
   function onFerryEvent(ev) {
     const v = ev.v, mine = player.vehicle === v;
     const near = Math.hypot(v.x - player.x, v.y - player.y) < 700;
-    if (ev.type === 'depart') { if (near) A.horn(); if (mine) H.toast(`Departing for ${wharfById(fer.nextStop(v)).name}.`); }
-    if (ev.type === 'arrive' && mine) H.toast(`${wharfById(ev.at).name}. <kbd>E</kbd> to get off.`);
-    if (ev.type === 'helm' && mine) H.toast('Approaching the wharf. You have the helm: W/S throttle, A/D rudder. Come alongside under 1.2 m/s.');
-    if (ev.type === 'scrape' && mine && clockT - bumpT > 2) { bumpT = clockT; H.toast('Scraped the seawall. Ease off and steer clear.'); }
+    if (ev.type === 'depart') { if (near) A.horn(); if (mine) H.toast(OEI18n.t('game.ferry.departing', { name: wharfById(fer.nextStop(v)).name })); }
+    if (ev.type === 'arrive' && mine) H.toast(OEI18n.t('game.ride.arrived_get_off', { name: wharfById(ev.at).name }));
+    if (ev.type === 'helm' && mine) H.toast(OEI18n.t('game.ferry.approach'));
+    if (ev.type === 'scrape' && mine && clockT - bumpT > 2) { bumpT = clockT; H.toast(OEI18n.t('game.ferry.scrape')); }
     if (ev.type === 'docked' && mine) {
       const sc = Math.max(10, ev.score);
       lastDock = sc;
-      H.toast(`<b>Made fast!</b> Docking score ${sc}/100.`, 'stamp');
+      H.toast(OEI18n.t('game.ferry.docked', { sc }), 'stamp');
       A.chime();
-      if (sc >= 60 && !qs.stamps.some(s => s.id === 'ferry-master')) { qs.stamps.push({ id: 'ferry-master', stamp: 'Ferry master', title: 'Docked by hand', at: fmtMin(clock.min) }); renderPassport(); save(); A.thump(); H.stamp('Ferry master', 'Docked by hand'); }
+      if (sc >= 60 && !qs.stamps.some(s => s.id === 'ferry-master')) { qs.stamps.push({ id: 'ferry-master', stamp: OEI18n.t('game.pass.ferry_master'), title: OEI18n.t('game.pass.docked'), at: fmtMin(clock.min) }); renderPassport(); save(); A.thump(); H.stamp(OEI18n.t('game.pass.ferry_master'), OEI18n.t('game.pass.docked')); }
     }
     if (ev.type === 'helm' && mine) v.helm.started = clockT;
   }
@@ -7847,67 +7845,67 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (touch) {
       const m = player.mode, dn = $('#gt-down'), rides = m === 'ride' || m === 'ferry' || m === 'rail';
       dn.hidden = m === 'seat' || (m === 'ride' && !(ride && ride.phase === 'driving')) || (m === 'ferry' && !!(player.vehicle && player.vehicle.helm));
-      const dt_ = m === 'heli' ? 'Down' : m === 'car' ? 'Horn' : rides ? 'Skip' : 'Guess';
+      const dt_ = (m === 'heli' ? OEI18n.t('game.btn.down') : m === 'car' ? OEI18n.t('game.btn.horn') : rides ? OEI18n.t('game.btn.skip') : OEI18n.t('game.btn.guess'));
       if (dn.textContent !== dt_) dn.textContent = dt_;
       dn.setAttribute('aria-pressed', String((m === 'ferry' || m === 'rail') && skip));
-      $('#gt-jump').textContent = player.mode === 'seat' ? 'Time-lapse' : player.mode === 'heli' ? 'Up' : player.mode === 'car' ? 'Hand brake' : (fish && fish.api && fish.api.button()) || 'Jump'; // (Cast and Reel with a line out: fishing.js)
+      $('#gt-jump').textContent = player.mode === 'seat' ? OEI18n.t('game.btn.timelapse') : player.mode === 'heli' ? OEI18n.t('game.btn.up') : player.mode === 'car' ? OEI18n.t('game.btn.handbrake') : (fish && fish.api && fish.api.button()) || OEI18n.t('game.btn.jump'); // (Cast and Reel with a line out: fishing.js)
       // (at the wheel there is nothing to run: the button is the autopilot's)
-      const run = $('#gt-run'), txt = player.mode === 'car' ? 'Auto' : 'Run';
+      const run = $('#gt-run'), txt = (player.mode === 'car' ? OEI18n.t('game.btn.auto') : OEI18n.t('game.btn.run'));
       if (run.textContent !== txt) run.textContent = txt;
       run.setAttribute('aria-pressed', String(player.mode === 'car' ? !!pilot : keys.has('ShiftLeft')));
-      const ln = $('#gt-lens'), lt = player.mode === 'car' ? (assist.lane && assist.cruise ? 'Lane + cruise' : assist.lane ? 'Lane keep' : 'Assist') : 'Lens';
+      const ln = $('#gt-lens'), lt = (player.mode === 'car' ? (assist.lane && assist.cruise ? OEI18n.t('game.btn.lane_cruise') : assist.lane ? OEI18n.t('game.btn.lane') : OEI18n.t('game.btn.assist')) : OEI18n.t('game.btn.lens'));
       if (ln.textContent !== lt) ln.textContent = lt;
     }
     if (player.mode === 'heli') {
       const st = heli.st, g = nav.groundBelow(st.x, st.y, st.z);
       el.hidden = false;
-      el.innerHTML = `<div><b class="num">${Math.round(st.z)} m</b><span>altitude</span></div><div><b class="num">${Math.round(st.z - g)} m</b><span>above ground</span></div>
-        <div><b class="num">${Math.round(st.speed * 3.6)}</b><span>km/h</span></div><div><b class="num">${Math.round(st.rotor * 100)}%</b><span>rotor</span></div>
-        <p class="note">${st.rotor < 0.9 ? `<b>Rotor spooling up: it lifts at 90%</b> · ` : ''}Space climb · C descend · W/S · A/D turn · V ${VIEWS[nextViewOf(cam.mode)][1]}${st.landed ? ' · E get out' : ''}</p>`;
+      el.innerHTML = `<div><b class="num">${Math.round(st.z)} m</b><span>${OEI18n.t('game.hud.altitude')}</span></div><div><b class="num">${Math.round(st.z - g)} m</b><span>${OEI18n.t('game.hud.heli.above')}</span></div>
+        <div><b class="num">${Math.round(st.speed * 3.6)}</b><span>km/h</span></div><div><b class="num">${Math.round(st.rotor * 100)}%</b><span>${OEI18n.t('game.hud.heli.rotor')}</span></div>
+        <p class="note">${OEI18n.t('game.hud.heli.note', { spool: st.rotor < 0.9 ? OEI18n.t('game.hud.heli.spool') : '', view: VIEWS(nextViewOf(cam.mode), true), out: st.landed ? OEI18n.t('game.hud.get_out') : '' })}</p>`;
     } else if (player.mode === 'ferry') {
       const v = player.vehicle, nxt = wharfById(fer.nextStop(v));
       const t = v.phase === 'dwell' ? v.t : fer.eta(v, nxt.id);
       el.hidden = false;
-      el.innerHTML = `<div><b>${v.name}</b><span>${v.route}</span></div><div><b>${v.phase === 'dwell' ? 'Departs' : nxt.name}</b><span>${v.phase === 'dwell' ? `in ${fmtSec(t)}` : `in ${fmtSec(t)}`}</span></div>
-        <div><b class="num">${(Math.abs(v.speed) * 1.94).toFixed(0)}</b><span>knots</span></div>${v.helm && v.helm.manual ? `<div><b class="num">${Math.round(v.helm.dist || 0)} m</b><span>to berth</span></div>` : ''}
-        <p class="note">${v.phase === 'dwell' ? 'E get off · ' : ''}F ${skip ? 'normal speed' : 'skip ahead'} · H take the helm · drag to look around</p>`;
+      el.innerHTML = `<div><b>${v.name}</b><span>${v.route}</span></div><div><b>${v.phase === 'dwell' ? OEI18n.t('game.hud.ferry.departs') : nxt.name}</b><span>${OEI18n.t('game.hud.in', { t: fmtSec(t) })}</span></div>
+        <div><b class="num">${(Math.abs(v.speed) * 1.94).toFixed(0)}</b><span>${OEI18n.t('game.hud.ferry.knots')}</span></div>${v.helm && v.helm.manual ? `<div><b class="num">${Math.round(v.helm.dist || 0)} m</b><span>${OEI18n.t('game.hud.ferry.berth')}</span></div>` : ''}
+        <p class="note">${OEI18n.t('game.hud.ferry.note', { off: v.phase === 'dwell' ? OEI18n.t('game.hud.get_off') : '', skip: (skip ? OEI18n.t('game.hud.normal_speed') : OEI18n.t('game.hud.skip_ahead')) })}</p>`;
     } else if (player.mode === 'car') {
       const st = myCar.D.st;
       el.hidden = false;
       if (pilot) {
         // the autopilot's screen, as a navigator's: where to and when, the next turn, and what the driver is doing
         const o = pilot, c = o.drv.st, { nt, left, eta: t } = o.hud || pilotHud(o);
-        el.innerHTML = `<div><b>Autopilot</b><span>${o.scenic && o.share > 0.15 ? 'the scenic way' : 'on'}</span></div><div><b>${o.dest.name}</b><span>in ${fmtSec(Math.ceil(t))}</span></div>
-          <div><b class="num">${(left / 1000).toFixed(1)} km</b><span>to go</span></div><div><b class="num">${Math.round(st.speed * 3.6)}</b><span>km/h</span></div>
-          <p class="note"><b class="intent">${nt ? `${OEAutopilot.turnGlyph(nt)} ${OEAutopilot.turnText(nt)}` : 'Pulling out onto the lane'}${c.intent && !o.join ? ` · ${c.intent}` : ''}</b>J, the wheel or the brake: you drive · V ${cam.mode === 'cabin' ? 'the film' : 'from the seat'} · drag to look around</p>`;
+        el.innerHTML = `<div><b>${OEI18n.t('game.hud.pilot')}</b><span>${(o.scenic && o.share > 0.15 ? OEI18n.t('game.hud.pilot.scenic') : OEI18n.t('game.hud.pilot.on'))}</span></div><div><b>${o.dest.name}</b><span>${OEI18n.t('game.hud.in', { t: fmtSec(Math.ceil(t)) })}</span></div>
+          <div><b class="num">${(left / 1000).toFixed(1)} km</b><span>${OEI18n.t('game.hud.to_go')}</span></div><div><b class="num">${Math.round(st.speed * 3.6)}</b><span>km/h</span></div>
+          <p class="note"><b class="intent">${nt ? `${OEAutopilot.turnGlyph(nt)} ${OEAutopilot.turnText(nt)}` : OEI18n.t('game.hud.pilot.pulling_out')}${c.intent && !o.join ? ` · ${c.intent}` : ''}</b>${OEI18n.t('game.hud.pilot.note', { view: (cam.mode === 'cabin' ? OEI18n.t('game.hud.view.film') : OEI18n.t('game.hud.view.seat')) })}</p>`;
       } else
-      el.innerHTML = `<div><b class="num">${Math.round(st.speed * 3.6)}</b><span>km/h</span></div><div><b class="num">${st.gear === 0 ? 'R' : st.speed < 0.3 ? 'N' : st.gear}</b><span>gear</span></div>
-        <div><b class="num">${Math.round(st.z)} m</b><span>altitude</span></div><div><b class="num">${Math.round(st.rpm * 7000 / 100) * 100}</b><span>rpm</span></div>
-        <p class="note">${assist.lane || assist.cruise ? `<b class="intent">${[assist.lane ? `Lane keeping${assist.on.lane ? '' : ' (standing by)'}` : '', assist.cruise ? `Cruise ${Math.round(assist.set * 3.6)} km/h${assist.line != null ? ' · red light ahead' : assist.lead && assist.lead.gap < 40 ? ' · following' : ''}` : ''].filter(Boolean).join(' · ')}</b>` : ''}W/S drive, brake, reverse · A/D steer · Space handbrake · J autopilot · I lane keeping · K cruise · H horn · V ${cam.mode === 'cabin' ? 'chase view' : 'from the seat'} · R back on the road${st.speed < 1.5 ? ' · E get out' : ''}</p>`;
+      el.innerHTML = `<div><b class="num">${Math.round(st.speed * 3.6)}</b><span>km/h</span></div><div><b class="num">${st.gear === 0 ? 'R' : st.speed < 0.3 ? 'N' : st.gear}</b><span>${OEI18n.t('game.hud.car.gear')}</span></div>
+        <div><b class="num">${Math.round(st.z)} m</b><span>${OEI18n.t('game.hud.altitude')}</span></div><div><b class="num">${Math.round(st.rpm * 7000 / 100) * 100}</b><span>rpm</span></div>
+        <p class="note">${assist.lane || assist.cruise ? `<b class="intent">${[assist.lane ? (assist.on.lane ? OEI18n.t('game.hud.car.lane') : OEI18n.t('game.hud.car.lane_standby')) : '', assist.cruise ? OEI18n.t('game.hud.car.cruise', { v: Math.round(assist.set * 3.6), then: assist.line != null ? OEI18n.t('game.hud.car.red_ahead') : assist.lead && assist.lead.gap < 40 ? OEI18n.t('game.hud.car.following') : '' }) : ''].filter(Boolean).join(' · ')}</b>` : ''}${OEI18n.t('game.hud.car.note', { view: (cam.mode === 'cabin' ? OEI18n.t('game.hud.view.chase') : OEI18n.t('game.hud.view.seat')), out: st.speed < 1.5 ? OEI18n.t('game.hud.get_out') : '' })}</p>`;
     } else if (player.mode === 'ride' && ride) {
       const o = ride, st = o.drv.st;
       el.hidden = false;
-      el.innerHTML = `<div><b>${o.name}</b><span>${o.kind === 'taxi' ? 'taxi' : rideCar(o)}${o.kind === 'hire' ? ` · ${o.plate}` : ''}</span></div><div><b>${o.dest ? o.dest.name : 'Where to?'}</b><span>${o.phase === 'driving' ? `in ${fmtSec(eta(o))}` : o.phase === 'arrived' ? 'here' : ''}</span></div>
-        <div><b class="num">${o.phase === 'driving' ? (o.drv.remaining() / 1000).toFixed(1) : '0.0'} km</b><span>to go</span></div><div><b class="num">${Math.round(st.v * 3.6)}</b><span>km/h</span></div>
-        <p class="note">${o.phase === 'driving' && st.intent ? `<b class="intent">${st.intent}</b>` : ''}${o.phase === 'driving' ? 'F skip the trip · ' : ''}V ${cam.mode === 'cabin' ? 'chase view' : 'from the back seat'} · drag to look around${st.v < 0.5 && o.phase !== 'asking' ? ' · E get out' : ''}</p>`;
+      el.innerHTML = `<div><b>${o.name}</b><span>${o.kind === 'taxi' ? OEI18n.t('game.hud.taxi') : rideCar(o)}${o.kind === 'hire' ? ` · ${o.plate}` : ''}</span></div><div><b>${o.dest ? o.dest.name : OEI18n.t('game.hud.ride.where')}</b><span>${o.phase === 'driving' ? OEI18n.t('game.hud.in', { t: fmtSec(eta(o)) }) : o.phase === 'arrived' ? OEI18n.t('game.hud.here') : ''}</span></div>
+        <div><b class="num">${o.phase === 'driving' ? (o.drv.remaining() / 1000).toFixed(1) : '0.0'} km</b><span>${OEI18n.t('game.hud.to_go')}</span></div><div><b class="num">${Math.round(st.v * 3.6)}</b><span>km/h</span></div>
+        <p class="note">${o.phase === 'driving' && st.intent ? `<b class="intent">${st.intent}</b>` : ''}${OEI18n.t('game.hud.ride.note', { skip: o.phase === 'driving' ? OEI18n.t('game.hud.ride.skip') : '', view: (cam.mode === 'cabin' ? OEI18n.t('game.hud.view.chase') : OEI18n.t('game.hud.view.back_seat')), out: st.v < 0.5 && o.phase !== 'asking' ? OEI18n.t('game.hud.get_out') : '' })}</p>`;
     } else if (player.mode === 'foot' && ride && (ride.phase === 'coming' || ride.phase === 'waiting')) {
       const o = ride;
       el.hidden = false;
       const walk = Math.hypot(o.pickup.x - player.x, o.pickup.y - player.y);
-      el.innerHTML = `<div><b>${o.name}</b><span>${o.kind === 'taxi' ? 'taxi' : `${rideCar(o)} · ${o.plate}`}</span></div><div><b class="num">${o.phase === 'coming' ? (eta(o) < 4 ? 'now' : fmtSec(Math.ceil(eta(o)))) : 'here'}</b><span>${o.phase === 'coming' ? 'arriving' : 'at the pick-up'}</span></div>
-        ${walk > 20 ? `<div><b class="num">${Math.round(walk)} m</b><span>walk to the pick-up</span></div>` : ''}
-        <p class="note">${o.phase === 'coming' ? (walk > 20 ? 'Follow the route to the pick-up. ' : 'Wait at the kerb. ') : 'E beside it to get in. '}N your phone${o.kind === 'hire' ? ': the map, or cancel.' : '.'}</p>`;
+      el.innerHTML = `<div><b>${o.name}</b><span>${o.kind === 'taxi' ? OEI18n.t('game.hud.taxi') : `${rideCar(o)} · ${o.plate}`}</span></div><div><b class="num">${o.phase === 'coming' ? (eta(o) < 4 ? OEI18n.t('game.hud.pickup.now') : fmtSec(Math.ceil(eta(o)))) : OEI18n.t('game.hud.here')}</b><span>${(o.phase === 'coming' ? OEI18n.t('game.hud.pickup.arriving') : OEI18n.t('game.hud.pickup.at'))}</span></div>
+        ${walk > 20 ? `<div><b class="num">${Math.round(walk)} m</b><span>${OEI18n.t('game.hud.pickup.walk')}</span></div>` : ''}
+        <p class="note">${OEI18n.t('game.hud.pickup.note', { what: (o.phase === 'coming' ? (walk > 20 ? OEI18n.t('game.hud.pickup.follow') : OEI18n.t('game.hud.pickup.wait')) : OEI18n.t('game.hud.pickup.get_in')), end: (o.kind === 'hire' ? OEI18n.t('game.hud.pickup.end_hire') : OEI18n.t('game.hud.pickup.end')) })}</p>`;
     } else if (player.mode === 'rail') {
       const c = player.vehicle, F = rail.funicular, here = rail.stationOf(c.id);
       el.hidden = false;
       if (c.train) {
         const nx = rail.nextStop(c);
-        el.innerHTML = `<div><b>${c.line || railRide().name || 'Train'}</b><span>${c.name} · for ${rail.towards(c)}</span></div><div><b class="num">${(c.speed * 3.6).toFixed(0)}</b><span>km/h</span></div>
-        <div><b>${here ? here.name : nx ? nx.name : rail.towards(c)}</b><span>${here ? 'standing at' : 'next stop'}</span></div>
-        <p class="note">${here ? `${c.moved ? 'E get off · ' : ''}departs in ${fmtSec(rail.departsIn(c))} · ` : ''}V ${VIEWS[nextViewOf(cam.mode)][1]} · F ${skip ? 'normal speed' : 'skip ahead'}${cam.mode === 'chase' ? '' : ' · drag to look round'}</p>`;
-      } else el.innerHTML = `<div><b>${railRide().name || 'Funicular'}</b><span>${c.name}</span></div><div><b class="num">${Math.round(c.z)} m</b><span>above the datum</span></div>
-        <div><b class="num">${Math.round(Math.tan(Math.abs(c.pitch)) * 100)}%</b><span>gradient</span></div><div><b class="num">${(c.speed * 3.6).toFixed(0)}</b><span>km/h</span></div>
-        <p class="note">${here ? (c.moved ? 'E get off · ' : `Departs in ${fmtSec(F.cyc.t)} · `) : ''}F ${skip ? 'normal speed' : 'skip ahead'} · drag to look around</p>`;
+        el.innerHTML = `<div><b>${c.line || railRide().name || OEI18n.t('game.hud.rail.train')}</b><span>${OEI18n.t('game.hud.rail.for', { name: c.name, to: rail.towards(c) })}</span></div><div><b class="num">${(c.speed * 3.6).toFixed(0)}</b><span>km/h</span></div>
+        <div><b>${here ? here.name : nx ? nx.name : rail.towards(c)}</b><span>${(here ? OEI18n.t('game.hud.rail.standing') : OEI18n.t('game.hud.rail.next'))}</span></div>
+        <p class="note">${OEI18n.t('game.hud.rail.note', { here: here ? OEI18n.t('game.hud.rail.departs', { off: c.moved ? OEI18n.t('game.hud.get_off') : '', t: fmtSec(rail.departsIn(c)) }) : '', view: VIEWS(nextViewOf(cam.mode), true), skip: (skip ? OEI18n.t('game.hud.normal_speed') : OEI18n.t('game.hud.skip_ahead')), drag: cam.mode === 'chase' ? '' : OEI18n.t('game.hud.rail.drag') })}</p>`;
+      } else el.innerHTML = `<div><b>${railRide().name || OEI18n.t('game.hud.funi')}</b><span>${c.name}</span></div><div><b class="num">${Math.round(c.z)} m</b><span>${OEI18n.t('game.hud.funi.datum')}</span></div>
+        <div><b class="num">${Math.round(Math.tan(Math.abs(c.pitch)) * 100)}%</b><span>${OEI18n.t('game.hud.funi.gradient')}</span></div><div><b class="num">${(c.speed * 3.6).toFixed(0)}</b><span>km/h</span></div>
+        <p class="note">${OEI18n.t('game.hud.funi.note', { here: here ? (c.moved ? OEI18n.t('game.hud.get_off') : OEI18n.t('game.hud.funi.departs', { t: fmtSec(F.cyc.t) })) : '', skip: (skip ? OEI18n.t('game.hud.normal_speed') : OEI18n.t('game.hud.skip_ahead')) })}</p>`;
     } else el.hidden = true;
   }
 

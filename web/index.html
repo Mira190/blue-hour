@@ -39,9 +39,10 @@
   function fail(why, msg) {
     if (failed || done) return;
     failed = true;
-    show(why === 'old' ? 'This browser is too old to run Blue Hour. It needs a current Chrome, Edge or Firefox, or Safari 16.4 or later.'
-      : why === 'net' ? 'Blue Hour could not be loaded: a part of it did not arrive. Check the connection, then reload to try again.'
-        : 'Blue Hour could not start: something went wrong while it was loading. Reload to try again.', why !== 'old');
+    // (the words in the player's language where web/i18n.js has come in, else the English: this runs before it may)
+    show(why === 'old' ? (window.OEI18n && OEI18n.has('sys.boot.old') ? OEI18n.t('sys.boot.old') : 'This browser is too old to run Blue Hour. It needs a current Chrome, Edge or Firefox, or Safari 16.4 or later.')
+      : why === 'net' ? (window.OEI18n && OEI18n.has('sys.boot.net') ? OEI18n.t('sys.boot.net') : 'Blue Hour could not be loaded: a part of it did not arrive. Check the connection, then reload to try again.')
+        : (window.OEI18n && OEI18n.has('sys.boot.start') ? OEI18n.t('sys.boot.start') : 'Blue Hour could not start: something went wrong while it was loading. Reload to try again.'), why !== 'old');
     say('boot_fail', { why: why, msg: String(msg || '').slice(0, 200), build: BUILD.slice(0, 7) });
     try { console.error('boot: ' + why + (msg ? ': ' + msg : '')); } catch (e) { /* no console */ }
   }
@@ -111,8 +112,8 @@
       say('newer_site', { page: BUILD.slice(0, 7), site: v.commit.slice(0, 7) });
       var el = doc.createElement('div'), b = doc.createElement('button');
       el.id = 'g-newer'; el.setAttribute('role', 'status');
-      el.appendChild(doc.createTextNode('A newer Blue Hour is out'));
-      b.type = 'button'; b.textContent = 'Reload';
+      el.appendChild(doc.createTextNode((window.OEI18n && OEI18n.has('sys.boot.newer') ? OEI18n.t('sys.boot.newer') : 'A newer Blue Hour is out')));
+      b.type = 'button'; b.textContent = (window.OEI18n && OEI18n.has('sys.boot.reload') ? OEI18n.t('sys.boot.reload') : 'Reload');
       b.onclick = function () { var u = new URL(location.href); u.searchParams.set('b', newer.slice(0, 10)); location.replace(u.href); };
       el.appendChild(b); doc.body.appendChild(el);
     };

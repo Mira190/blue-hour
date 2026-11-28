@@ -12,15 +12,15 @@ window.OEGameMenus = function (g) {
   // again, asked twice (the frames taken are lost with it)
   function caseSync() {
     const at = g.story && g.story.at, w = g.storyLog ? g.storyLog.words() : null, again = g.$('#gm-again'), note = g.$('#gm-again-note');
-    if (g.$('#gm-case-at')) g.$('#gm-case-at').textContent = at ? `Frame ${at.fi + 1} of ${at.of}${at.stamp ? ` · ${at.stamp}` : ''}` : '';
+    if (g.$('#gm-case-at')) g.$('#gm-case-at').textContent = at ? `${OEI18n.t('menu.case.at', { n: at.fi + 1, of: at.of })}${at.stamp ? ` · ${at.stamp}` : ''}` : '';
     if (w) g.$$('#gm-words button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.solid != null ? w.solid : +b.dataset.size === w.size)));
-    if (again) { again.classList.remove('sure'); again.textContent = 'Start the case again'; again.parentNode.hidden = !at; }
+    if (again) { again.classList.remove('sure'); again.textContent = OEI18n.t('menu.case.again'); again.parentNode.hidden = !at; }
     if (note) note.hidden = true;
     // (the title screen: the case is kept as each frame begins, so a frame left part-way is taken up from its beginning;
     // a first frame is not kept at all, and the case begins again at its first card)
     const tn = g.$('#gm-title-note');
     if (tn) { tn.textContent = !at ? '' : // (in place or by a page load alike: the case is made again from what it keeps, game.js putAway)
- at.fi > 0 ? `Continue, on the title, takes up frame ${at.fi + 1} from its beginning.` : 'The case is kept from its second frame: from here it begins again at its first card.'; tn.hidden = !tn.textContent; }
+ at.fi > 0 ? OEI18n.t('menu.case.title_note', { n: at.fi + 1 }) : OEI18n.t('menu.case.title_note_first'); tn.hidden = !tn.textContent; }
   }
   g.on(g.$('#gm-resume'), 'click', () => { g.$('#g-menu').hidden = true; });
   // back to the title, from the case or the walk: in place, the mode put away and the title over the street on its menu
@@ -47,8 +47,8 @@ window.OEGameMenus = function (g) {
     const b = e.currentTarget, at = g.story && g.story.at, note = g.$('#gm-again-note');
     if (!at) return;
     if (!b.classList.contains('sure')) {
-      b.classList.add('sure'); b.textContent = 'Yes, from the first card';
-      note.textContent = at.taken ? `The ${at.taken === 1 ? 'frame' : `${at.taken} frames`} taken, the file and the log go with it. Close the menu to keep the case.` : 'The case begins again from its first card. Close the menu to keep it.'; note.hidden = false;
+      b.classList.add('sure'); b.textContent = OEI18n.t('menu.case.again_sure');
+      note.textContent = at.taken ? OEI18n.t('menu.case.again_note', { n: at.taken }) : OEI18n.t('menu.case.again_note_none'); note.hidden = false;
       return;
     }
     g.story.beginAgain();
@@ -63,8 +63,8 @@ window.OEGameMenus = function (g) {
     if (!L.length) return;
     const n = L.filter(t => t.state === 'told').length, esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const V = g.walkTalk.views(), nv = V.filter(v => v.found).length;
-    el.innerHTML = `<span class="eyebrow">Stories of the walk · ${n} of ${L.length}</span><ol>${L.map(t => `<li data-s="${t.state}"><b>${esc(t.title)}</b><span>${esc(t.text)}</span></li>`).join('')}</ol>`
-      + (V.length ? `<span class="eyebrow">Views of Shibuya · ${nv} of ${V.length}</span><ul class="gm-album">${V.map(v => `<li data-f="${v.found ? 1 : 0}">${v.found && v.pic ? `<img alt="" src="${v.pic}">` : ''}<b>${esc(v.name)}</b><span>${esc(v.found ? v.when : v.hint)}</span></li>`).join('')}</ul>` : '');
+    el.innerHTML = `<span class="eyebrow">${OEI18n.t('menu.tales.title', { n, of: L.length })}</span><ol>${L.map(t => `<li data-s="${t.state}"><b>${esc(t.title)}</b><span>${esc(t.text)}</span></li>`).join('')}</ol>`
+      + (V.length ? `<span class="eyebrow">${OEI18n.t('menu.tales.views', { n: nv, of: V.length })}</span><ul class="gm-album">${V.map(v => `<li data-f="${v.found ? 1 : 0}">${v.found && v.pic ? `<img alt="" src="${v.pic}">` : ''}<b>${esc(v.name)}</b><span>${esc(v.found ? v.when : v.hint)}</span></li>`).join('')}</ul>` : '');
   }
   // tonight's timetable in the walk's menu, under its stories (tonight.js)
   function tonightSync() {
@@ -82,5 +82,7 @@ window.OEGameMenus = function (g) {
     g.picked = null; mapPop.hidden = true;
     if (!el.hidden) { g.travelKey = ''; g.drawBig(); }
   }
+  // a change of language with the menu open (its Language row): its lines drawn from the words again (web/i18n.js)
+  OEI18n.on(() => { if (!g.$('#g-menu').hidden) { talesSync(); tonightSync(); caseSync(); } });
   return { bigCanvas, mapPop, toggleMap, toggleMenu, togglePass };
 };

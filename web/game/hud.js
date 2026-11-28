@@ -265,6 +265,8 @@ window.OEHud = (function () {
   function dialogue(audio) {
     const box = $('#gd'), nameEl = $('#gd-name'), roleEl = $('#gd-role'), textEl = $('#gd-text'), choicesEl = $('#gd-choices'), hint = $('#gd-hint');
     let cur = null, view = 0, shutAt = -1e9;
+    // (the step back's word over the speaker's name, story.css .g-dialog.back .gd-head::before: in the player's language)
+    { const head0 = box.querySelector('.gd-head'), word = () => { if (head0) head0.dataset.before = OEI18n.t('hud.talk.said_before'); }; word(); OEI18n.on(word); }
     const said = []; // (the lines said, latest last: for the step back, across one speaker's talk and the next)
     const touchy = () => matchMedia('(pointer: coarse)').matches;
     const head = npc => { box.style.setProperty('--npc', npc.color || 'var(--accent)'); box.dataset.era = npc.alive === false ? 'past' : ''; nameEl.textContent = npc.name; roleEl.textContent = npc.role || ''; }; // (someone of another year: a story sets their words in another face)
@@ -300,7 +302,7 @@ window.OEHud = (function () {
       cur.lines = pg; cur.whole = whole;
       next(true);
     }
-    const hintFor = () => (cur.free ? '' : cur.i < cur.lines.length - 1 || !cur.choices.length ? (touchy() ? 'Tap to continue' : '<kbd>E</kbd> or click to continue') : ''); // (a call's lines pass by themselves)
+    const hintFor = () => (cur.free ? '' : cur.i < cur.lines.length - 1 || !cur.choices.length ? OEI18n.t(touchy() ? 'hud.talk.next_touch' : 'hud.talk.next_key') : ''); // (a call's lines pass by themselves)
     const readS = t => Math.max(2.4, Math.min(7.5, 1.6 + 0.045 * t.length)); // (a line held for as long as it takes to read, after it is typed)
     function next(first, hand) { // (hand: passed by a key or a tap, not by the story or a check)
       if (!cur) return;
@@ -326,7 +328,7 @@ window.OEHud = (function () {
       const e = said[said.length - 1 - view];
       box.classList.add('back'); head(e.npc);
       textEl.textContent = e.text; choicesEl.innerHTML = '';
-      hint.innerHTML = touchy() ? 'Said before · tap to come back' : 'Said before · <kbd>E</kbd> to come back';
+      hint.innerHTML = OEI18n.t(touchy() ? 'hud.talk.before_touch' : 'hud.talk.before_key');
     }
     function back() {
       if (!cur || view + 1 >= said.length) return false;

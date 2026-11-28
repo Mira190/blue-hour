@@ -72,11 +72,11 @@ body > .gl-note { position: fixed; }
     let prev = 0;
     try { prev = Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { /* storage blocked */ }
     if (now() - prev < 60000) {
-      note.say('The graphics card stopped drawing', `${why}. Reload to try again, or choose a lower picture quality on the title screen.`,
-        { text: 'Reload', on: () => location.reload() });
+      note.say(OEI18n.t('sys.gl.stopped'), OEI18n.t('sys.gl.stopped_line', { why }),
+        { text: OEI18n.t('sys.gl.reload'), on: () => location.reload() });
       return false;
     }
-    note.say('Reloading the view', `${why}; starting the view again.`);
+    note.say(OEI18n.t('sys.gl.reloading'), OEI18n.t('sys.gl.reloading_line', { why }));
     const go = () => { try { sessionStorage.setItem(KEY, String(now())); } catch (e) { /* storage blocked */ } location.reload(); };
     if (!document.hidden) { setTimeout(go, 1200); return true; }
     const back = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', back); setTimeout(go, 600); };
@@ -106,10 +106,10 @@ body > .gl-note { position: fixed; }
       if (gone) return; // (the note says what happens next already)
       // on a phone, a death at its level, at once and whatever the telemetry (quality.js lost: once a page, not while put away)
       try { if (window.OEQuality && OEQuality.lost) OEQuality.lost(); } catch (err) { /* storage blocked */ }
-      note.say('The picture was lost', 'The graphics card took its memory back. Getting it back…');
+      note.say(OEI18n.t('sys.gl.lost'), OEI18n.t('sys.gl.lost_line'));
       try { onLost(losses); } catch (err) { console.warn('glcare: onLost', err); }
       clearTimeout(timer);
-      timer = setTimeout(() => { if (lost && !gone) giveUp('The graphics card did not give the picture back'); }, waitMs);
+      timer = setTimeout(() => { if (lost && !gone) giveUp(OEI18n.t('sys.gl.why_not_back')); }, waitMs);
     };
     // three.js listens first (it was made before this), so its state is rebuilt by now
     spareTheDead(renderer.getContext());
@@ -117,7 +117,7 @@ body > .gl-note { position: fixed; }
       lost = false; clearTimeout(timer); stats.restores = ++restores;
       renderer.getContext().__restored = true; // (spareTheDead, below)
       if (gone) return;
-      try { onRestored(losses); } catch (err) { console.warn('glcare: onRestored', err); giveUp('The view could not be redrawn'); return; }
+      try { onRestored(losses); } catch (err) { console.warn('glcare: onRestored', err); giveUp(OEI18n.t('sys.gl.why_redraw')); return; }
       check = 4; // frames to read back before the picture counts as black
     };
     canvas.addEventListener('webglcontextlost', onLostE);
@@ -144,7 +144,7 @@ body > .gl-note { position: fixed; }
       drawn() {
         if (!check || gl.isContextLost()) return;
         if (lit()) { check = 0; stats.drawn++; note.hide(); try { sessionStorage.removeItem(KEY); } catch (e) { /* storage blocked */ } }
-        else if (--check === 0) giveUp('The picture came back black');
+        else if (--check === 0) giveUp(OEI18n.t('sys.gl.why_black'));
       },
       dispose() {
         clearTimeout(timer);
@@ -183,7 +183,7 @@ body > .gl-note { position: fixed; }
     const note = noteIn(host), base = renderer.onDeviceLost;
     renderer.onDeviceLost = info => {
       if (base) base.call(renderer, info);
-      reload(note, info && info.api === 'WebGL' ? 'The graphics card took its memory back' : 'The graphics device was lost');
+      reload(note, info && info.api === 'WebGL' ? OEI18n.t('sys.gl.why_memory') : OEI18n.t('sys.gl.why_device'));
     };
     if (renderer.domElement) renderer.domElement.addEventListener('webglcontextlost', e => e.preventDefault());
     return note;
