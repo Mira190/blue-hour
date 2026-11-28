@@ -78,6 +78,9 @@ def check_words():
     return d, keep
 
 
+prefixes = {}
+
+
 def used_keys():
     asked = {}
     pats = [re.compile(r"""\bOEI18n\.t\(\s*(['"`])([\w.\-]+)\1"""), re.compile(r"""\bdata-i18n(?:-html)?="([\w.\-]+)\""""),
@@ -89,8 +92,22 @@ def used_keys():
             s = open(p, encoding='utf8').read()
         except Exception:
             continue
-        for m in pats[0].finditer(s):
-            asked.setdefault(m.group(2), p)
+        # OEI18n.t( first argument: every key-shaped literal in it (a ternary names two); a built key (+) is dyn.* and has
+        # its own rule: every key under the prefix it is built from must exist
+        for m in re.finditer(r"\bOEI18n\.t\(", s):
+            i, depth, j = m.end(), 0, m.end()
+            while j < len(s):
+                c = s[j]
+                if c in '([{': depth += 1
+                elif c in ')]}':
+                    if depth == 0: break
+                    depth -= 1
+                elif c == ',' and depth == 0: break
+                j += 1
+            for lit in re.finditer(r"""(['"`])([\w.\-]+)\1""", s[i:j]):
+                k = lit.group(2)
+                if '.' in k and not k.startswith(('http', 'data')):
+                    (prefixes if k.endswith('.') else asked).setdefault(k, p)
         for m in pats[1].finditer(s):
             asked.setdefault(m.group(1), p)
         for m in pats[2].finditer(s):
@@ -157,6 +174,9 @@ def main():
     for k in d['en']:
         if k not in asked and not k.startswith('dyn.'):
             fail(f'en.json has {k!r}, which nothing asks for (a key built in code starts with dyn.)')
+    for pre, p in sorted(prefixes.items()):
+        if not any(k.startswith(pre) for k in d['en']):
+            fail(f"{os.path.relpath(p, ROOT)} builds keys from {pre!r}, and en.json has none under it")
     ov = overlays()
     if bad:
         print(f'FAIL i18n: {len(bad)} problems')
