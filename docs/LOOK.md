@@ -458,9 +458,9 @@ on Female_Adult_02's body, a cream knit over a pale collar and a denim skirt (`R
 
 Nobody of the crowd wears a named person's character (game.js realCast now passes over the map's people as well as the
 story's, and `tools/look_wear.py` fails a crowd cast that names one): Mei's new character was a walker in the crowd, and
-Riko, Aoi, Yuna, Haru and Taro each had their twin there. Their slots took built bodies no named person wears (Female_Adult_06,
-01 khaki and 04; Male_Adult_01); two more, whose heads are faces Kagami wears, were left out, so the crowd draws eighteen
-characters on a desktop, not twenty.
+Riko, Aoi, Yuna, Haru and Taro each had their twin there. Their slots took built bodies no named person wears (Female_Adult_01
+khaki and 04; Male_Adult_01); two more, whose heads are faces Kagami wears, and Female_Adult_06, whose arms jerk as they are
+laid out of her body (tools/hold_check.js), were left out, so the crowd draws seventeen characters on a desktop, not twenty.
 
 ### A lit sign's level (first principles)
 
