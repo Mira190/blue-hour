@@ -20,3 +20,13 @@ No recording: on a software renderer the page draws a frame every few seconds, s
   and Start the walk again under it.
 - `*-3-step-new.png`: Start the walk again's step, the hour and the sky.
 - `*-4-sure.png`: its Set out over a kept walk asks once.
+
+## fixes (main 3731e1c3, 5adeb307)
+
+- `desk-title-drop-clear.png`, `phone-title-drop-clear.png`: the drop stands at the lowest height in the lower half where
+  its words cover no head in view (story.js dropClear); on the phone it keeps clear of the dog's head. The words may
+  cross a body, never a face.
+- `phone-title-kept-shaded.png`, `phone-title-fresh-shaded.png`: the title's words with a soft shade behind them on a
+  phone, readable over the billboard (desktop unchanged: `desk-title-kept.png`).
+- `phone-step-spacing.png`: the walk step's eyebrow on its own line over THE HOUR, and its line no longer tells a phone
+  to press Esc (desktop: `desk-step.png`, unchanged).
