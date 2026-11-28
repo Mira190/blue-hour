@@ -190,7 +190,7 @@ if (line) {
   trainIn = 600;
   console.log(`the walk's structure: ${orders} orders and beats played (each story first, cold and warm, the nearest held, the train and its end)`);
 }
-// The walk kept, for the title's Continue, and Start the walk again (walk.js): nothing begun is no walk to go on with;
+// The walk kept, for the title's Continue, and New walk (walk.js): nothing begun is no walk to go on with;
 // Oda's story under way is named with what he asked and how many are told; Start again forgets the stories and the
 // incident's fall, and keeps the views found (their photographs are kept in bh-walk-roll)
 {
@@ -206,7 +206,7 @@ if (line) {
     if (!k || k.title !== taxi.title || k.goal !== taxi.parts[0].then.goal || k.told !== 2 || k.of !== people.length) fail(`Oda's story under way: the walk kept reads ${JSON.stringify(k)}`);
     W.clear();
     const after = JSON.parse(store[KEEP]);
-    if (W.saved() || after[line.id] || after[taxi.id] || !after._views || store['bh-walk-roll'] !== '{"scramble":"data:x"}') fail(`Start the walk again: kept ${JSON.stringify(after)}, roll ${store['bh-walk-roll']}`);
+    if (W.saved() || after[line.id] || after[taxi.id] || !after._views || store['bh-walk-roll'] !== '{"scramble":"data:x"}') fail(`New walk: kept ${JSON.stringify(after)}, roll ${store['bh-walk-roll']}`);
     else console.log('the walk kept: none with nothing begun; Oda\'s story named with what he asked; Start again forgets the stories and keeps the views and their photographs');
   }
 }

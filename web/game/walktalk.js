@@ -673,7 +673,7 @@ window.OEWalkTalk = (function () {
       views: () => views.map(v => { const f = (st._views || {})[v.id]; return { id: v.id, name: v.name, hint: v.hint || '', found: !!f, when: f ? f.when : '', pic: roll[v.id] || null }; }),
       // the walk kept in this browser, for the title's Continue (walk.js): the story under way, who has it and what it asks,
       // and how many are told; null with nothing begun. The views found are not a walk to go on with: they stay with the
-      // photographs, and Start the walk again keeps them (clear)
+      // photographs, and a New walk keeps them (clear)
       saved() {
         if (!people.some(s => { const k = st[s.id]; return k && (k.part > 0 || k.done); })) return null;
         const cur = tracked(), told = people.filter(s => of(s).done).length;
@@ -684,7 +684,7 @@ window.OEWalkTalk = (function () {
           : !then ? `${who} has something to say` : k.met ? then.next || `Back to ${who}` : then.goal || `Back to ${who}`;
         return { title: cur.title, who, goal, told, of: people.length };
       },
-      // Start the walk again (walk.js, the title's and the menu's): where each story has got to forgotten, the incident to
+      // New walk (walk.js, the title's and the menu's): where each story has got to forgotten, the incident to
       // come again; the views found and their photographs kept, as the confirmation says
       clear() { const views = st._views; st = views ? { _views: views } : {}; lineOff(); keep(); },
       // (for the checks: every story before this one told, so that it is the one under way)
