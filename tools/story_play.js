@@ -122,10 +122,14 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // the story's name, each time its card comes up (docs/STORY.md "The title, once"): where the case was, and whether it is
   // the drop. It falls once in play, as the first frame resolves, never in the film nor in a Stop
   await p.addInitScript(() => {
-    const D = window.__drops = [];
+    // (kept in the session's storage, so that a page loaded again in the same play keeps what the first saw: storyl goes
+    // back into frame 3 from the last card by a page load, and the drop seen in frame 1 was lost with the page, run 627)
+    let D = []; try { D = JSON.parse(sessionStorage.getItem('sp-drops') || '[]'); } catch (e) { D = []; }
+    window.__drops = D;
+    const save = () => { try { sessionStorage.setItem('sp-drops', JSON.stringify(D)); } catch (e) { /* storage blocked */ } };
     const look = () => { const c = document.getElementById('g-story-card'); if (!c) return setTimeout(look, 500);
       let on = false;
-      new MutationObserver(() => { const now = c.classList.contains('on'); if (now && !on) { const g = window.__game, S = g && g.story && g.story.state, o = g && (typeof g.overture === 'function' ? g.overture() : g.overture); D.push({ fi: S ? S.fi : -1, phase: S ? S.phase : '', beat: S ? S.beat : '', drop: c.classList.contains('drop'), film: !!(o && o.active), text: c.textContent.trim().slice(0, 40) }); } on = now; }).observe(c, { attributes: true, attributeFilter: ['class'] }); };
+      new MutationObserver(() => { const now = c.classList.contains('on'); if (now && !on) { const g = window.__game, S = g && g.story && g.story.state, o = g && (typeof g.overture === 'function' ? g.overture() : g.overture); D.push({ fi: S ? S.fi : -1, phase: S ? S.phase : '', beat: S ? S.beat : '', drop: c.classList.contains('drop'), film: !!(o && o.active), text: c.textContent.trim().slice(0, 40) }); save(); } on = now; }).observe(c, { attributes: true, attributeFilter: ['class'] }); };
     document.addEventListener('DOMContentLoaded', look);
   });
   // (whoever of the crowd drawn whole stands in the lens's picture nearer than `far`: a body 0.5 m wide from its feet to 1.75 m, any
