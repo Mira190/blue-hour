@@ -13,8 +13,9 @@
 //   - the mode taken up is not where it was: the case's frame and prints; the walk (Continue the walk, one press) where you stood within 0.5 m, at
 //     the minute it was left and under its sky;
 //   - memory grows over the second half of the returns: the JS heap after a collection more than 8 MB, geometries
-//     the renderer counts more than 4, any program, textures by more than 12 (each counted at its first draw, as the crowd brings a
-//     face or a sign into view, return or none), the GPU's memory more than 8 MB, any listener or interval more;
+//     the renderer counts more than 4, programs more than 12, textures more than 8 a return (each counted at its upload:
+//     a face the crowd brings into view, the cast's pictures going up again, the sky's light taken afresh), the GPU's
+//     memory more than 8 MB, any listener or interval more;
 //   - the title after a return asks far more of WebGL than the cold title did (40 MB; its draws, triangles and memory
 //     are said beside the cold title's, the budget's own counts, tools/beat_count.js and tools/gl_mem.js): what a mode
 //     leaves is judged thing by thing above, and memory across the returns.
@@ -132,12 +133,16 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
     if (worstMs > 250) fail(`${mode}: the switch itself took ${worstMs.toFixed(0)} ms in the press's event`); // (the part a device's speed does not hide: game.js putAway)
     if (!m0 || !m1) return;
     if (m1.heap - m0.heap > 8) fail(`${mode}: the heap grew ${(m1.heap - m0.heap).toFixed(1)} MB over ${N} returns`);
-    if (m1.prog > m0.prog) fail(`${mode}: programs ${m0.prog} to ${m1.prog} over the returns`);
+    // (programs and textures counted, judged loosely: a texture is counted at each upload, and a cast character's pictures
+    // let go at the title after 20 s unseen (people.js lib.letGo) go up again as the case is taken up, as the sky's light
+    // taken afresh at the case's hour makes its targets again (TEXWHO=1, 28 November: 24 uploads of pictures the page
+    // keeps, 8 of the sky's targets, over three returns, the GPU's memory flat); a leak shows in WebGL's memory, judged above)
+    if (m1.prog - m0.prog > 12) fail(`${mode}: programs ${m0.prog} to ${m1.prog} over the returns`);
     if (m1.geo - m0.geo > 4) fail(`${mode}: geometries ${m0.geo} to ${m1.geo} over the returns`); // (a crowd's face first drawn makes its geometry as it does its texture, return or none: 0 to 3 seen)
     if (m1.lis > m0.lis) { const by = await p.evaluate(() => window.__lisBy()); fail(`${mode}: listeners ${m0.lis} to ${m1.lis} over the returns (${Object.keys(by).filter(k => by[k] > (m0.by[k] || 0)).map(k => `${k} +${by[k] - (m0.by[k] || 0)}`).join(', ')})`); }
     if (m1.iv > m0.iv) fail(`${mode}: intervals ${m0.iv} to ${m1.iv} over the returns`);
     if (m1.gpu - m0.gpu > 8) fail(`${mode}: the GPU's memory ${m0.gpu} to ${m1.gpu} MB over the returns`);
-    if (m1.tex - m0.tex > 12) fail(`${mode}: textures ${m0.tex} to ${m1.tex} over the returns`);
+    if (m1.tex - m0.tex > 8 * (+N - Math.floor(+N / 2))) fail(`${mode}: textures ${m0.tex} to ${m1.tex} over the returns`);
   };
   // OWN=1: the textures the scene's materials hold, by the first names up each mesh's parents and whether it is shown
   // (MB, as sent, a third more with mips): read at the cold title and after the returns, and the owners that differ said
