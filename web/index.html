@@ -243,19 +243,28 @@
   --hud-solid: rgba(8, 12, 20, 0.9);
   --blur: blur(22px) saturate(1.15);
   --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
-  --f-display: "Zalando Sans Expanded", "Michroma", "Bricolage Grotesque", system-ui, sans-serif;
-  --f-body: "Inter Tight", "Public Sans", "Noto Sans JP", system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic", sans-serif;
-  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --f-display: "Zalando Sans Expanded", "Michroma", "Bricolage Grotesque", var(--cjk-sans), system-ui, sans-serif;
+  --f-body: "Inter Tight", "Public Sans", var(--cjk-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, var(--cjk-sans), monospace;
   --f-jp: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
-  --f-serif: "Newsreader", "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+  --f-serif: "Newsreader", var(--cjk-serif), Georgia, serif;
   --f-tc: "Noto Serif TC", "Songti TC", serif;
-  --f-hand: "Caveat", "Bradley Hand", "Segoe Print", "Chalkboard SE", cursive;
+  --f-hand: "Caveat", "Bradley Hand", "Segoe Print", "Chalkboard SE", var(--cjk-sans), cursive;
+  /* the system's own CJK fonts, by the page's language (web/i18n.js sets <html lang>); no CJK web font goes to a phone beyond Shippori Mincho's native names (docs/I18N.md) */
+  --cjk-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", "IPAexGothic", "IPAGothic";
+  --cjk-serif: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "IPAexMincho", "IPAMincho";
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --r: 2px;
   /* the game's maps, drawn at night like a chart table */
   --gm-land: #161d26; --gm-water: #0a1722; --gm-park: #1a2b22; --gm-road: #36414d; --gm-bldg: #4a5461; --gm-pier: #2d3641;
   color-scheme: dark;
 }
+:root:lang(zh) {
+  --cjk-sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "Microsoft YaHei UI", "WenQuanYi Zen Hei";
+  --cjk-serif: "Songti SC", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", "STSong";
+  --f-jp: var(--cjk-serif); /* (the native names on the title in Chinese: Chinese shapes of the characters) */
+}
+:root:lang(ja) { --cjk-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", "IPAexGothic", "IPAGothic"; }
 html, body { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 13px/1.5 var(--f-body); -webkit-font-smoothing: antialiased; }
 * { box-sizing: border-box; }
@@ -1034,6 +1043,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
           <div class="field"><span class="note">Frame rate</span><div class="seg" id="gm-fps"><button data-f="30">30</button><button data-f="60" aria-pressed="true">60</button><button data-f="0">Display</button></div></div>
           <div class="field gm-map"><span class="note">Mouse steering</span><div class="seg" id="gm-steer" title="In your car: click the picture and the mouse steers; hold the right button to look round"><button data-m="off" aria-pressed="true">Off</button><button data-m="mouse">On</button></div></div>
           <div class="field gm-map"><span class="note">Route line</span><div class="seg wrap" id="gm-route"><button data-r="on" aria-pressed="true">On</button><button data-r="ask">Only when I ask</button><button data-r="off">Off</button></div></div>
+          <div class="field"><span class="note" data-i18n="opt.language">Language</span><div class="seg" id="gm-lang"><button data-l="en" lang="en">English</button><button data-l="zh" lang="zh-Hans">简体中文</button><button data-l="ja" lang="ja">日本語</button></div></div>
           <label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gm-sound" checked> Sound</label>
           <div class="field gm-words"><span class="note">Words</span><div class="seg wrap" id="gm-words"><button data-size="0" aria-pressed="true">As set</button><button data-size="1">Larger</button><button data-size="2">Largest</button><button data-solid aria-pressed="false">Backing</button></div></div>
         </div>
@@ -1152,6 +1162,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
   </section>
 </div>
 
+<script src="i18n.js"></script>
 <script src="lifeline.js"></script>
 <script src="telemetry.js"></script>
 <script type="importmap">{"imports": {

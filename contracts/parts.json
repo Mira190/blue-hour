@@ -658,7 +658,8 @@
     "web/game/heights.js",
     "web/game/objective.js",
     "web/game/menus.js",
-    "web/game/region.js"
+    "web/game/region.js",
+    "web/i18n.js"
    ],
    "checks": [
     "story",
@@ -683,6 +684,9 @@
      "minimap",
      "stamp",
      "toast"
+    ],
+    "OEI18n": [
+     "ready"
     ],
     "OEMarks": [
      "create"

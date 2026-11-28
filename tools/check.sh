@@ -879,6 +879,8 @@ rm -rf "$OUT/keep"
   # of a few minutes should not wait out first; a runner has them on a shard of their own)
   if [ $static -eq 1 ] && [ "${CHECK_STATIC:-1}" != 0 ]; then (
     st voice voice - '^FAIL' python3 tools/voice_check.py
+    st i18n i18n_pick "the language pick: zh-*, ja-*, en-*, the first of the system's that is one, else English" '^FAIL' node tools/i18n_pick_unit.js
+    st i18n i18n "the words in English, Chinese and Japanese: every key in all three, in step, none empty or left in English" '^FAIL' python3 tools/i18n_check.py
     st goals goals - '^FAIL' node tools/goals_check.js
     st pack pack "the packs up to date" '^FAIL' python3 pipeline/pack.py --check
     st pack pack_decode "the packs decode to their JSON" '^FAIL|Error' node tools/pack_check.js

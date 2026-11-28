@@ -820,6 +820,10 @@ window.OEGameRegion = function (g) {
     try { localStorage.setItem('bh-fps', String(g.gov.cap)); } catch (err) { /* storage blocked */ }
     g.$$('#gm-fps button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   });
+  // the language (web/i18n.js): the player's own choice, kept in this browser; every word is drawn again at once
+  const langSync = () => g.$$('#gm-lang button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.l === OEI18n.lang)));
+  langSync(); OEI18n.on(langSync);
+  g.on(g.$('#gm-lang'), 'click', e => { const b = e.target.closest('button'); if (b) OEI18n.set(b.dataset.l); });
   g.on(g.$('#gm-route'), 'click', e => { const b = e.target.closest('button'); if (b) g.setRouteMode(b.dataset.r); });
   g.on(g.$('#gm-weather'), 'click', e => {
     const b = e.target.closest('button');
@@ -965,7 +969,7 @@ window.OEGameRegion = function (g) {
   for (const q of ['#gt-eps-back', '#gt-opts-back']) if (g.$(q)) g.on(g.$(q), 'click', () => { const E = g.$('#gt-eps'); if (!(E && E.sure && E.sure())) titleScreen('menu'); });
   // options before play: the pause menu's own controls for the sound, the crowd and the frame rate, lent to the title's
   // screen while it is up and given back as it goes (each keeps one home, one handler and one state)
-  const optLent = ['#gm-sound', '#gm-density', '#gm-fps'].map(q => { const e = g.$(q), n = e && (e.closest('.field') || e.closest('label')); return n ? { n, home: n.parentNode, next: n.nextSibling } : null; }).filter(Boolean);
+  const optLent = ['#gm-lang', '#gm-sound', '#gm-density', '#gm-fps'].map(q => { const e = g.$(q), n = e && (e.closest('.field') || e.closest('label')); return n ? { n, home: n.parentNode, next: n.nextSibling } : null; }).filter(Boolean);
   function optsLend(on) {
     const list = g.$('#gt-opts .gt-opts-list');
     if (!list) return;
