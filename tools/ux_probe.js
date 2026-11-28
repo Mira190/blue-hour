@@ -58,7 +58,7 @@ const hook = () => {
     const screen = (document.getElementById('g-title') && !document.getElementById('g-title').hidden && document.getElementById('g-title').dataset.screen) || 'play';
     // words: every element with text of its own, as drawn
     for (const e of document.body.querySelectorAll('*')) {
-      if (/^(SCRIPT|STYLE|NOSCRIPT|CANVAS|SVG|PATH|TEMPLATE|OPTION)$/i.test(e.tagName)) continue;
+      if (/^(SCRIPT|STYLE|NOSCRIPT|CANVAS|SVG|PATH|TEMPLATE|OPTION)$/i.test(e.tagName) || e.closest('svg')) continue; // (words drawn in a picture, a stamp or the job sheet's map, are the picture's)
       const t = ownText(e);
       if (!t || t.length < 2 || !/[A-Za-z0-9぀-鿿]/.test(t)) continue;
       if (!seen(e)) continue;
