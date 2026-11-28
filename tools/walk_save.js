@@ -80,6 +80,8 @@ const PORT = process.env.PORT || 8800;
   await press('#gt-walk-anew'); await until(() => { const e = document.getElementById('gt-walk'); return e && !e.hidden; }, null, 20000);
   await press('#gt-walk-set');
   if (await until(() => [...document.querySelectorAll('[role="alertdialog"]')].some(e => e.offsetParent), null, 2500)) fail('New walk, then Set out: asked again (a start-over asked twice)');
+  // (a new walk plays the opening flight, where the tier plays it: a key or a tap ends it, as walk_play does)
+  if (await until(() => { const g = window.__game, o = g && (typeof g.overture === 'function' ? g.overture() : g.overture); return !!(o && o.active); }, null, 60000)) { await p.waitForTimeout(1500); if (phone) await p.touchscreen.tap(w / 2, h / 2); else await p.keyboard.press('Space'); }
   if (!(await until(() => document.getElementById('game-stage').classList.contains('walk-on'), null, 10 * 60000))) fail('New walk, then Set out: the walk did not set out');
   else { const k = await kept(), begun = Object.entries(k.talk).filter(([id, v]) => !id.startsWith('_') && v && (v.part > 0 || v.done)).map(([id]) => id); if (begun.length || !k.roll) fail(`a new walk set out with the old one kept (${begun.join(', ') || 'no photographs'})`); else ok('New walk, Set out: out at once, the old walk forgotten (no story begun), its photographs kept'); }
   // (the walk kept again, for Continue)
