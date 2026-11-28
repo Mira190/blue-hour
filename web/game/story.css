@@ -732,13 +732,8 @@
 .game-stage.story .gt-walk-acts .btn:not(.primary) { border: 1px solid rgba(244, 239, 230, 0.32); background: transparent; color: rgba(244, 239, 230, 0.75); font-size: 10px; letter-spacing: 0.26em; }
 .game-stage.story .gt-walk-acts .btn:not(.primary):is(:hover, :focus-visible) { border-color: var(--paper); color: var(--paper); }
 .gt-walk-acts kbd { font: inherit; letter-spacing: 0.06em; opacity: 0.8; }
-/* (a walk kept in this browser: where you were, over the hour and the sky; and Start the walk again asked first, in the
-   step's place, as the story's Start the evening again is: its question, Keep my walk and Start again) */
-.gt-walk-was { display: grid; gap: 8px; margin: 2px 0 4px; padding: 14px 16px; border-left: 1px solid var(--amber); background: rgba(4, 8, 18, 0.42); }
-.gt-walk-was[hidden] { display: none; }
-.gt-walk-was small { font: 400 9px/1 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: rgba(244, 239, 230, 0.6); }
-.gt-walk-was b { font: 300 18px/1.15 var(--f-display); letter-spacing: 0.06em; color: var(--paper); }
-.gt-walk-was span { font: 300 13px/1.45 var(--f-body); color: rgba(244, 239, 230, 0.78); }
+/* (Start the walk again: a new walk's step, and its Set out over a walk kept asks once, in the step's place, as the story's
+   Start the evening again does: its question, Keep my walk and Start again) */
 .gt-walk-sure { display: none; }
 .gt-walk.sure > :not(.gt-walk-sure, .eyebrow) { display: none !important; }
 .gt-walk.sure .gt-walk-sure { display: grid; gap: 12px; }
@@ -1790,11 +1785,6 @@ html.bh-leave #g-menu { pointer-events: none; }
    menu's own layer, and later in the page, so on a phone the frame's goal was read through the paused menu. Under the
    credits, which open from it) */
 #g-menu { z-index: 13; }
-/* A mode parked under the title (game.js parkTitle, ?inplace=1): the case's and the walk's own interface put away while
-   the title stands over the street, as a fresh page's title has none of it; back as the mode is taken up */
-.game-stage.parked :is(#g-story-goal, #g-story-frames, #g-story-keys, #g-story-teach, #g-story-menu, #g-story-chip, #g-story-cam,
-  #g-story-hint, #g-story-mark, #g-story-card, #g-story-print, #g-story-finder, #g-walk-acts, #g-walk-where, #g-walk-keys,
-  #g-walk-told, #g-walk-tonight, #g-walk-hud, #g-car-mark, #gd, #g-pod, #g-touch, #g-btns, #g-toasts, .g-vhud, .g-lens, .g-chatter) { visibility: hidden !important; opacity: 0 !important; }
 /* Read, then folded (story.js goal; the owner on an iPhone, 24 Nov: "a pile of words at the top and another in the
    middle"). One thing to read at a time, as a game's objective is: the frame's words for their reading time, then only
    the line of what to do under the eyebrow; a tap on what is left opens the words again. Where there is no such line
