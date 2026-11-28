@@ -46,6 +46,15 @@ const hook = () => {
       took.add(e); if (e.id === 'gd') e.querySelectorAll('*').forEach(x => took.add(x));
       over.push({ what: e.id === 'gd' ? 'the dialogue block' : `${name(e)} "${(e.textContent || '').trim().slice(0, 24)}"`, share: +((ix * iy) / fa).toFixed(2) });
     }
+    // (and the words inside the frame: no part of the band past its left or right edge, and no line wider than its own box,
+    // as a line that never wrapped is: the coordinator's sheet, every phone line ending at the frame's right edge)
+    const W = document.documentElement.clientWidth;
+    for (const sel of ['#gd', '#gd-head', '#gd-text', '#gd-choices', '#gd-hint', '#gd .gd-tools']) {
+      const e = document.querySelector(sel); if (!e || !seen(e)) continue;
+      const q = e.getBoundingClientRect(); if (q.width < 1 || q.height < 1) continue;
+      if (q.left < -1 || q.right > W + 1) over.push({ what: `${sel} past the frame's ${q.left < -1 ? 'left' : 'right'} edge by ${Math.round(q.left < -1 ? -q.left : q.right - W)} px`, share: 1 });
+      else if (e.scrollWidth > e.clientWidth + 1) over.push({ what: `${sel} wider than its box by ${e.scrollWidth - e.clientWidth} px`, share: 1 });
+    }
     return { who: mine ? `you (the reverse on ${sp.name || sp.id})` : sp.name || sp.id, face: face.map(v => Math.round(v)), over };
   };
   // (every talk of a play, twice a second: a face covered by the same things for 45 of the page's frames running (three
