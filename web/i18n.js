@@ -26,6 +26,7 @@
   const dict = { en: {}, zh: {}, ja: {} };
   const loaded = {};
   const listeners = [];
+  const missing = new Set();
   let lang = 'en', choice = null;
 
   // navigator.languages in order, the first that is one of the three; none, English
@@ -60,6 +61,7 @@
   function has(key) { return raw(key, 'en') !== undefined; }
   function t(key, vars) {
     let v = raw(key, lang);
+    if (v === undefined && lang !== 'en' && has(key)) missing.add(key); // (for the smoke play: a word shown in English in another language)
     if (v === undefined) v = raw(key, 'en');
     if (v === undefined) return key; // (a key the English file lacks: caught by tools/i18n_check.py, never shown)
     if (typeof v === 'object') v = plural(v, vars && vars.n != null ? +vars.n : 1) ;
@@ -139,7 +141,7 @@
     // the pace of the typewriter in the player's language (letters of English a second, characters of Chinese or Japanese)
     get typeCps() { return TYPE_CPS[lang]; },
     // the dictionaries as loaded, for the checks
-    dict,
+    dict, missing,
     on(fn) { listeners.push(fn); return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; },
     // a player's choice: kept, and every word on the page drawn again at once, with no page load
     async set(l, keep) {

@@ -1,0 +1,85 @@
+// A short play of the page in Chinese and in Japanese, on a desktop (1440x900) and a phone (390x844 by touch): the title, its
+// Options, the story's first talk (the office's call), the job sheet, a goal on screen, the pause menu, and, on the walk, its
+// first talk. It fails on a word the language lacks (shown in English), a line of text past the screen or clipped by its frame,
+// a pageerror, and the face of the speaker covered (tools/talk_face.js). Stills go to out_dir.
+//   node tools/i18n_play.js out_dir [langs=zh,ja] [sizes=1440x900,390x844]
+// (docs/I18N.md; run under xvfb-run -a with software WebGL, one page at a time)
+const { chromium } = require('playwright'); const fs = require('fs');
+const face = require('./talk_face');
+const [,, out = '/tmp/i18n-play', langs = 'zh,ja', sizes = '1440x900,390x844'] = process.argv;
+const PORT = process.env.PORT || 8800;
+const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--disable-gpu-watchdog'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'];
+// the text of the page that is cut off or past the screen, as the page has it now
+const audit = () => {
+  const bad = [], W = innerWidth, H = innerHeight;
+  const seen = el => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; } return true; };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walker.nextNode());) {
+    const t = n.nodeValue.trim(); if (!t || /^[\s ·•–—×↵]*$/.test(t)) continue;
+    const el = n.parentElement; if (!el || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TITLE'].includes(el.tagName) || !seen(el)) continue;
+    const r = document.createRange(); r.selectNodeContents(n);
+    for (const b of r.getClientRects()) {
+      if (b.width < 1 || b.height < 1) continue;
+      const name = (el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : '')) + ' "' + t.slice(0, 28) + '"';
+      if (b.left < -1.5 || b.right > W + 1.5) { bad.push(`past the screen: ${name} (${Math.round(b.left)}..${Math.round(b.right)} of ${W})`); break; }
+      let clipped = false;
+      for (let a = el; a && a !== document.body; a = a.parentElement) {
+        const s = getComputedStyle(a); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+        const q = a.getBoundingClientRect(); if (q.width < 2 || q.height < 2) continue;
+        if (a.scrollHeight > a.clientHeight + 2 && (s.overflowY === 'auto' || s.overflowY === 'scroll')) continue; // (scrolls: not cut)
+        if (b.right > q.right + 1.5 || b.left < q.left - 1.5 || b.bottom > q.bottom + 1.5 || b.top < q.top - 1.5) { bad.push(`clipped by ${a.id ? '#' + a.id : a.tagName.toLowerCase() + '.' + String(a.className).split(' ')[0]}: ${name}`); clipped = true; break; }
+      }
+      if (clipped) break;
+      if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).textOverflow === 'ellipsis') { bad.push(`truncated: ${name}`); break; }
+    }
+  }
+  return [...new Set(bad)];
+};
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  const fails = [];
+  const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
+  for (const lang of langs.split(',')) for (const size of sizes.split(',')) {
+    const [w, h] = size.split('x').map(Number), touch = w < 500, tag = `${lang}-${touch ? 'phone' : 'desk'}`;
+    const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+    await p.addInitScript(face.hook);
+    const fail = m => { fails.push(`${tag}: ${m}`); console.log(`FAIL ${tag}: ${m}`); };
+    p.on('pageerror', e => fail('pageerror ' + String(e).slice(0, 200)));
+    const snap = async k => { await p.screenshot({ path: `${out}/${tag}-${k}.png` }).catch(() => {}); };
+    const check = async k => { const bad = await p.evaluate(audit); for (const x of bad) fail(`${k}: ${x}`); await snap(k); };
+    const tap = sel => (touch ? p.tap(sel, { timeout: 20000 }).catch(() => p.evaluate(s => document.querySelector(s).click(), sel)) : p.evaluate(s => document.querySelector(s).click(), sel));
+    const vis = q => p.evaluate(q => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return !!e && !e.hidden && r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden'; }, q);
+    await p.goto(`http://localhost:${PORT}/?lang=${lang}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
+    await p.waitForTimeout(2500);
+    const got = await p.evaluate(() => [OEI18n.lang, document.documentElement.lang]);
+    if (got[0] !== lang) fail(`the page holds ${got[0]}`);
+    if (touch && await vis('#gt-press-go')) { await check('title-press'); await tap('#gt-press-go'); await p.waitForTimeout(1200); }
+    await check('title');
+    if (await vis('#gt-opts-go')) { await tap('#gt-opts-go'); await p.waitForTimeout(1200); await check('options'); await tap('#gt-opts-back'); await p.waitForTimeout(800); }
+    // the story: Begin (a phone's title by its screens), then the office's call
+    for (let k = 0; k < 12; k++) {
+      const at = await p.evaluate(() => { const t = document.getElementById('g-title'), g = window.__game, ph = g && g.story && g.story.state.phase; return !t || t.hidden || (ph && ph !== 'idle' && ph !== 'dressed') ? 'in' : t.dataset.screen || 'menu'; });
+      if (at === 'in') break;
+      if (at === 'who') { await tap('#gt-who [data-c="W"]'); await p.waitForTimeout(400); await check('who'); await tap('#gt-who-go'); }
+      else if (at === 'story' || (!touch && await vis('#gt-play'))) await tap(await vis('#gt-play') ? '#gt-play' : '#gt-continue');
+      else if (await vis('#gt-story-go')) await tap('#gt-story-go');
+      else await tap('#gt-play');
+      await p.waitForTimeout(1500);
+    }
+    // the job sheet and the first talk: wait for the dialogue box to open on the call
+    let talked = false;
+    for (let k = 0; k < 240 && !talked; k++) { talked = await vis('#gd') && (await p.evaluate(() => document.getElementById('gd-text').textContent.length)) > 4; if (!talked) await p.waitForTimeout(1000); }
+    if (!talked) fail('no first talk in 4 minutes'); else {
+      await p.waitForTimeout(6000); await check('talk');
+      const f = await p.evaluate(() => window.__talkFace && window.__talkFace()); if (f && f.over && f.over.some(o => o.share > 0.25)) fail('the talk covers the speaker: ' + JSON.stringify(f.over.slice(0, 2)));
+    }
+    if (await vis('#g-quest')) await check('goal');
+    await p.evaluate(() => document.getElementById('g-menu').hidden = false).catch(() => {}); await p.waitForTimeout(600); await check('pause');
+    const miss = await p.evaluate(() => [...OEI18n.missing]); if (miss.length) fail(`${miss.length} words shown in English: ${miss.slice(0, 8).join(', ')}`);
+    await p.close();
+  }
+  await b.close();
+  console.log(fails.length ? `FAIL i18n play: ${fails.length} problems` : 'i18n play: title, options, talk, goal and pause in zh and ja, on both screens: no missing word, nothing past its frame');
+  process.exit(fails.length ? 1 : 0);
+})();
