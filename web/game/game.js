@@ -1409,6 +1409,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const faceOf = c => c && (c.head || c.avatar), mine = new Set(Object.values(lib.heroes || {}).map(faceOf).filter(Boolean));
     const named = new Set();
     (function walk(o) { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'character' && typeof v === 'string') named.add(v); else walk(v); } })(G.story);
+    for (const n of G.npcs || []) if (n.look && n.look.character) named.add(n.look.character); // (and the map's people: Mei, Riko or Taro twice at one kerb, the second a stranger, is as much a lie)
     const walks = n => lib.npcs[n] && !mine.has(faceOf(lib.npcs[n])) && !named.has(n);
     if (CR.cast) { const pick = k => (CR.cast[k] || []).filter(walks); return pick('f').slice(0, Math.ceil(tier / 2)).concat(pick('m').slice(0, Math.floor(tier / 2))); }
     const from = new Set([cityId, ...(CR.real_from || [])]);

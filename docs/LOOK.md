@@ -453,7 +453,14 @@ and none was ever drawn: Mei's asked for a blue-grey top over a black hoodie wit
 over her green top, which the story names ("a green top"). The colours are taken off, and `tools/look_wear.py` (static)
 fails a Rocketbox look that names one. Mei's hoodie was tried at the build, dyed slate by the dress parts with its green
 and purple accents taken flat: at a talk's close-up its painted folds came up as dark streaks, the print as a ghost and
-the hem as a black band, so it was not kept; her cast is the owner's to change (another avatar with a plain top).
+the hem as a black band, so it was not kept. She was recast instead (28 November 2026, the owner's choice): her own face
+on Female_Adult_02's body, a cream knit over a pale collar and a denim skirt (`R_Female_Adult_02_f013`).
+
+Nobody of the crowd wears a named person's character (game.js realCast now passes over the map's people as well as the
+story's, and `tools/look_wear.py` fails a crowd cast that names one): Mei's new character was a walker in the crowd, and
+Riko, Aoi, Yuna, Haru and Taro each had their twin there. Their slots took built bodies no named person wears (Female_Adult_06,
+01 khaki and 04; Male_Adult_01); two more, whose heads are faces Kagami wears, were left out, so the crowd draws eighteen
+characters on a desktop, not twenty.
 
 ### A lit sign's level (first principles)
 

@@ -1275,6 +1275,22 @@
     "tags": [],
     "height_m": 1.733,
     "triangles": 8686,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
      "shibuya"
     ],
@@ -2392,11 +2408,6 @@
     "coarse_triangles": 334,
     "height_m": 1.735
    },
-   "R_Business_Female_04_f013": {
-    "triangles": 1350,
-    "coarse_triangles": 339,
-    "height_m": 1.732
-   },
    "R_Business_Male_03": {
     "triangles": 1190,
     "coarse_triangles": 328,
@@ -2407,15 +2418,25 @@
     "coarse_triangles": 319,
     "height_m": 1.814
    },
-   "R_Female_Adult_02_f013": {
-    "triangles": 1358,
-    "coarse_triangles": 342,
-    "height_m": 1.732
+   "R_Female_Adult_01_khaki": {
+    "triangles": 1342,
+    "coarse_triangles": 339,
+    "height_m": 1.735
+   },
+   "R_Female_Adult_04": {
+    "triangles": 2362,
+    "coarse_triangles": 394,
+    "height_m": 1.768
    },
    "R_Female_Adult_05_f011": {
     "triangles": 1210,
     "coarse_triangles": 334,
     "height_m": 1.735
+   },
+   "R_Female_Adult_06": {
+    "triangles": 1226,
+    "coarse_triangles": 304,
+    "height_m": 1.729
    },
    "R_Female_Adult_08_f016": {
     "triangles": 1290,
@@ -2432,20 +2453,15 @@
     "coarse_triangles": 359,
     "height_m": 1.737
    },
-   "R_Female_Adult_14_f016": {
-    "triangles": 1296,
-    "coarse_triangles": 357,
-    "height_m": 1.737
-   },
    "R_Female_Adult_15_f011_brown": {
     "triangles": 1208,
     "coarse_triangles": 333,
     "height_m": 1.735
    },
-   "R_Female_Adult_17_f011": {
-    "triangles": 1212,
-    "coarse_triangles": 335,
-    "height_m": 1.735
+   "R_Male_Adult_01": {
+    "triangles": 1190,
+    "coarse_triangles": 339,
+    "height_m": 1.813
    },
    "R_Male_Adult_02_m017": {
     "triangles": 1070,
@@ -2456,11 +2472,6 @@
     "triangles": 1072,
     "coarse_triangles": 320,
     "height_m": 1.814
-   },
-   "R_Male_Adult_05_m008": {
-    "triangles": 1170,
-    "coarse_triangles": 339,
-    "height_m": 1.818
    },
    "R_Male_Adult_06": {
     "triangles": 1172,
@@ -2481,11 +2492,6 @@
     "triangles": 1170,
     "coarse_triangles": 339,
     "height_m": 1.818
-   },
-   "R_Male_Adult_20_m008": {
-    "triangles": 1170,
-    "coarse_triangles": 341,
-    "height_m": 1.811
    }
   }
  }
