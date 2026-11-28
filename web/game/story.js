@@ -415,8 +415,25 @@ ${st.file.length ? `<section class="file" aria-label="The file"><h3>The file</h3
     function title(small, big, secs, drop) {
       card.querySelector('small').textContent = small; card.querySelector('span').textContent = big;
       card.classList.toggle('drop', !!drop); // (drop: the story's name, once, low and small over the live street: resume)
+      if (drop) card.style.setProperty('--drop-b', `${dropClear()}px`);
       card.classList.add('on');
       later(secs * 1000, () => card.classList.remove('on'));
+    }
+    // where the drop stands: low, at the first height in the lower half where its words cover no head in view (the owner:
+    // words never over a face; in the first stills the name lay across a passer-by's head, and its script on the dog's).
+    // The words' box measured as laid out, the heads from the game (ctx.heads), each a circle with a margin; tried from
+    // the lowest up, then the least covered
+    function dropClear() {
+      const H = ctx.stage.clientHeight || innerHeight, Wd = ctx.stage.clientWidth || innerWidth, box = card.querySelector('div');
+      const bw = Math.min(Wd - 24, (box && box.offsetWidth) || 360) + 40, bh = ((box && box.offsetHeight) || 70) + 20;
+      const d = st.dog, heads = ctx.heads ? ctx.heads(d && d.x != null ? [{ x: d.x, y: d.y, z: d.z, h: 0.62, r: 0.42 }] : []) : [];
+      const low = Math.max(H * 0.12, 72), high = H * 0.48, x0 = Wd / 2 - bw / 2, x1 = Wd / 2 + bw / 2;
+      const hits = b => { const top = H - b - bh, bot = H - b; let n = 0; for (const q of heads) { const cx = Math.max(x0, Math.min(x1, q.x)), cy = Math.max(top, Math.min(bot, q.y)); if (Math.hypot(q.x - cx, q.y - cy) < q.r + 6) n++; } return n; };
+      let best = Math.max(H * 0.16, 96), bn = Infinity;
+      st.dropHeads = heads.length;
+      for (let b = low; b <= high; b += 12) { const n = hits(b); if (n === 0) { st.dropHits = 0; return Math.round(b); } if (n < bn) { bn = n; best = b; } }
+      st.dropHits = bn === Infinity ? 0 : bn; // (for the checks: heads it could not keep clear of, tools/opening_play.js)
+      return Math.round(best);
     }
     // the case kept in this browser: the frame it is at and the prints so far
     const KEY = () => `bh-story-${st.ep ? st.ep.id : ''}`;
