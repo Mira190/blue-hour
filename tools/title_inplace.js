@@ -16,7 +16,7 @@
 //     the renderer counts more than 4, programs more than 12, textures more than 8 a return (each counted at its upload:
 //     a face the crowd brings into view, the cast's pictures going up again, the sky's light taken afresh), the GPU's
 //     memory more than 8 MB, any listener or interval more;
-//   - the title after a return asks far more of WebGL than the cold title did (40 MB; its draws, triangles and memory
+//   - the title after a return asks far more of WebGL than the cold title did (15% more memory, #264; its draws, triangles and memory
 //     are said beside the cold title's, the budget's own counts, tools/beat_count.js and tools/gl_mem.js): what a mode
 //     leaves is judged thing by thing above, and memory across the returns.
 // Stills of the title after each return go in out_dir (desk- or phone-<name>.png).
@@ -164,7 +164,7 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
     // fresh title has not yet sent up what the street's play first drew, the crowd's and the traffic's and the walk's
     // area, nor the models a case keeps for its next taking up, past.js's and stopfx.js's; none of it grows with a return)
     console.log(`  (the title ${label}: WebGL holds ${c.gpu} MB against ${cold.gpu} MB cold)`);
-    if (c.gpu > cold.gpu + 40) fail(`the title ${label}: WebGL holds ${c.gpu} MB against ${cold.gpu} MB cold`);
+    if (c.gpu > cold.gpu * 1.15) fail(`the title ${label}: WebGL holds ${c.gpu} MB against ${cold.gpu} MB cold`);
   };
   await p.goto(URL0, { waitUntil: 'domcontentloaded', timeout: 120000 });
   const loads0 = loads;
