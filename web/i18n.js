@@ -21,7 +21,7 @@
   const HTML_LANG = { en: 'en', zh: 'zh-Hans', ja: 'ja' };
   // the typewriter's pace, in characters a second, for a line of the story's talk (hud.js): a Chinese or Japanese character
   // carries what a word of English does, so the same pace in characters would be read at three times the speed
-  const TYPE_CPS = { en: 52, zh: 16, ja: 17 };
+  const TYPE_CPS = { en: 55, zh: 17, ja: 18 };
 
   const dict = { en: {}, zh: {}, ja: {} };
   const loaded = {};
@@ -75,6 +75,12 @@
     if (!m || !m[1].trim()) return s;
     return lang === 'en' ? m[1].trim() : m[2].trim();
   }
+
+  const CJK_RE = /[\u3040-\u30ff\u3400-\u9fff]/g;
+  // a text with Chinese or Japanese characters in it (no spaces to break at); and its weight in letters of English, for the time a
+  // line takes to read: a character carries what about two and a half letters do
+  const isCJK = t => /[\u3040-\u30ff\u3400-\u9fff]/.test(t || '');
+  const weight = t => { t = String(t || ''); const n = (t.match(CJK_RE) || []).length; return t.length + n * 1.6; };
 
   function apply(root) {
     root = root || document;
@@ -135,7 +141,7 @@
     document.documentElement.dataset.lang = l;
   }
   const O = {
-    LANGS, NAMES, TYPE_CPS, pick, systemLanguages, t, has, name, apply, plural, fill,
+    LANGS, NAMES, TYPE_CPS, isCJK, weight, pick, systemLanguages, t, has, name, apply, plural, fill,
     get lang() { return lang; },
     get choice() { return choice; },
     // the pace of the typewriter in the player's language (letters of English a second, characters of Chinese or Japanese)

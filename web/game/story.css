@@ -1849,3 +1849,16 @@ html.bh-leave #g-menu { pointer-events: none; }
 /* (a print still developing, the notices and the file's slip up as a talk begins: gone at once, on the talk camera's cut, so that no fade
    of theirs runs against the print's own animation; a notice said while it is up waits for it, hud.js toast) */
 .game-stage.story.talk-on :is(#g-story-print, #g-toasts, #g-story-slip) { visibility: hidden !important; }
+
+/* ---------- Chinese and Japanese (web/i18n.js sets <html lang>; docs/I18N.md "Type") ---------- */
+/* Tracking is for Latin capitals: on small type in Chinese or Japanese it only spaces the characters apart, so it is taken off
+   everywhere but the big display titles (the title screen's name, the loader's, the card's), where wide tracking is the design.
+   (The negative margins that balanced the tracking are left: a few pixels on a centred label.) */
+:root:is(:lang(zh), :lang(ja)) body :not(#gt-title, #gt-title *, .loader > div > b, #g-story-card span, h1, h2) { letter-spacing: 0 !important; }
+/* Lines break at kinsoku (no closing mark opens a line), anywhere between characters, and pages and cards do not leave one
+   character alone on a last line */
+:root:is(:lang(zh), :lang(ja)) body { line-break: strict; word-break: normal; overflow-wrap: anywhere; }
+:root:is(:lang(zh), :lang(ja)) :is(p, .note, #gd-text, #g-story-card, #gt-title ~ *, .gt-blurb, .gt-line) { text-wrap: pretty; }
+:root:is(:lang(zh), :lang(ja)) :is(h1, h2, h3, #gt-title, #g-story-card span) { text-wrap: balance; }
+/* the body's size: a Chinese or Japanese character at the English's size reads smaller than a Latin letter of it */
+:root:is(:lang(zh), :lang(ja)) #gd-text { line-height: 1.7; }

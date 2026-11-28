@@ -69,7 +69,7 @@ const audit = () => {
     }
     // the job sheet and the first talk: wait for the dialogue box to open on the call
     let talked = false;
-    for (let k = 0; k < 240 && !talked; k++) { talked = await vis('#gd') && (await p.evaluate(() => document.getElementById('gd-text').textContent.length)) > 4; if (!talked) await p.waitForTimeout(1000); }
+    for (let k = 0; k < 240 && !talked; k++) { talked = (await p.evaluate(() => !document.getElementById('gd').hidden && document.getElementById('gd-text').textContent.length > 4)); if (!talked) await p.waitForTimeout(1000); }
     if (!talked) fail('no first talk in 4 minutes'); else {
       await p.waitForTimeout(6000); await check('talk');
       const f = await p.evaluate(() => window.__talkFace && window.__talkFace()); if (f && f.over && f.over.some(o => o.share > 0.25)) fail('the talk covers the speaker: ' + JSON.stringify(f.over.slice(0, 2)));
