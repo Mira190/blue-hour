@@ -94,7 +94,7 @@ def used_keys():
             continue
         # OEI18n.t( first argument: every key-shaped literal in it (a ternary names two); a built key (+) is dyn.* and has
         # its own rule: every key under the prefix it is built from must exist
-        for m in re.finditer(r"\bOEI18n\.t\(", s):
+        for m in re.finditer(r"(?:\bOEI18n\.t|(?<![\w.$])tr)\(", s):  # (tr: the alias story.js, quests.js, handset.js and modeltext.js make of it)
             i, depth, j = m.end(), 0, m.end()
             while j < len(s):
                 c = s[j]

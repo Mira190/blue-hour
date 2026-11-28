@@ -177,7 +177,6 @@
      "BASE_FOV",
      "CITY",
      "H",
-     "MONTHS",
      "RAD",
      "S",
      "Wd",
@@ -686,7 +685,12 @@
      "toast"
     ],
     "OEI18n": [
-     "ready"
+     "lang",
+     "name",
+     "on",
+     "overlay",
+     "ready",
+     "t"
     ],
     "OEMarks": [
      "create"
@@ -776,7 +780,6 @@
      "G",
      "H",
      "KEY",
-     "MONTHS",
      "P",
      "PLAYER_KEY",
      "PLAYER_LOOKS",

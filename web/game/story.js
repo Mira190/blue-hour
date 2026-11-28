@@ -506,7 +506,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     // `meet` and `ghost` a speech mark, "Talk" (the living in paper, an afterimage in its blue); `stand` a camera, "Stand
     // here" (where the picture is taken from, and the light there is amber); `frame` the corners of a finder and no
     // metres (the thing the picture is of: turned to, never walked to)
-    const MARKS = { meet: 'story.mark.talk', ghost: 'story.mark.talk', stand: 'story.mark.stand' }; // (keys of the words, web/i18n.js)
+    const MARKS = { meet: 'dyn.story.mark.talk', ghost: 'dyn.story.mark.talk', stand: 'dyn.story.mark.stand' }; // (keys of the words, web/i18n.js)
     function aimAt(at, turn, kind) { st.target = at; st.kind = kind || 'go'; mark.dataset.kind = st.kind; guideTo(at); light(null); if (!at) mark.classList.remove('on'); else { if (turn && ctx.look) ctx.look(at); markTick(0); } } // (turn: the view is brought round to it, so that a new goal is in front of you)
     // the light standing in the street, set only when it changes
     // (a standpoint's light has the size of the place: its edge on the ground at task.within_m, so that inside it can be seen)
