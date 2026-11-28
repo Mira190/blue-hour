@@ -120,6 +120,17 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     if (O) window.OfflineAudioContext = window.webkitOfflineAudioContext = function (...a) { M.offline++; return new O(...a); }; });
   await p.addInitScript(() => { window.__bodies = []; window.__guarded = []; window.__trunks = []; });
   await p.addInitScript(require('./talk_face').hook); // (no talk's speaker under the words or the HUD: tools/talk_face.js)
+  // nothing of a Stop hangs once time runs again (stopfx.js): its group let go within 1.8 s of the release, and the street's
+  // own leaves, handbills and pigeons in the air move. A ginkgo leaf near the lens in frame 1's after looked held in a still
+  // (it was falling); read here each time a frame's after is three seconds of the story's clock in, twice a second apart
+  await p.addInitScript(() => {
+    const H = window.__stopHeld = []; let seen = -1;
+    setInterval(() => { const g = window.__game, S = g && g.story && g.story.state, fx = g && g.stopFx; if (!S || !fx || S.phase !== 'after' || S.late || S.t < 3 || seen === S.fi) return;
+      seen = S.fi; const a = fx.airborne ? fx.airborne() : [];
+      if (fx.on) H.push({ fi: S.fi, what: 'the Stop\'s group still held' });
+      setTimeout(() => { const b = fx.airborne ? fx.airborne() : [], n = Math.min(a.length, b.length); let still = 0; for (let i = 0; i < n; i++) if (Math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1], a[i][2] - b[i][2]) < 1e-4) still++; if (still) H.push({ fi: S.fi, what: `${still} of ${n} things in the air did not move` }); window.__stopSeen = (window.__stopSeen || []).concat([`frame ${S.fi + 1}: ${n}`]); }, 1500);
+    }, 400);
+  });
   // the story's name, each time its card comes up (docs/STORY.md "The title, once"): where the case was, and whether it is
   // the drop. It falls once in play, as the first frame resolves, never in the film nor in a Stop
   await p.addInitScript(() => {
@@ -1675,6 +1686,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     const { hard } = pacing.print(await pacing.report(p));
     if (hard.length) errors.push(`pacing: ${hard.length} of the crowd walked to and fro (${hard.slice(0, 6).map(q => `walker ${q.id} at (${q.x}, ${q.y}), frame ${q.frame}`).join('; ')})`);
   }
+  { const H = await p.evaluate(() => window.__stopHeld || []).catch(() => null); if (H && H.length) errors.push(`after a Stop, with time running: ${JSON.stringify(H)}`); else if (H) { const n = await p.evaluate(() => window.__stopSeen || []).catch(() => []); console.log(`after each Stop, with time running: nothing of it held, the street's things in the air moving (${n.join(', ') || 'none read'})`); } }
   { // the story's name fell once, as the first frame resolved: after its print and the office's line, not in the film or a Stop
     const D = await p.evaluate(() => window.__drops || []).catch(() => null), from = +process.env.FROM || 0, past1 = !upto || upto > 1 || !!process.env.AFTER;
     if (D) {

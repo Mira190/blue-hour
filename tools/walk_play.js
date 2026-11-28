@@ -295,6 +295,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     const skies = await p.$$eval('#gt-walk [data-k="w"] button', bs => bs.map(x => x.dataset.v));
     if (hours.length < 3 || hours.some(x => !/^\d\d:\d\d$/.test(x[1])) || !skies.includes('rain')) fail(`the step's hours and skies: ${JSON.stringify(hours)} ${JSON.stringify(skies)}`);
     else ok(`the step asks the hour (${hours.map(x => x.join(' ')).join(', ')}) and the sky (${skies.join(', ')})`);
+    if (phone) { const bl = await p.evaluate(() => (document.getElementById('gt-blurb') || {}).textContent || ''); if (/\bEsc\b/.test(bl)) fail(`on a phone the walk's step says to press Esc ("${bl.slice(0, 80)}")`); } // (a phone has no Esc: walk.js LINE)
     await shot('2-step');
     // the hour and the sky chosen are the street behind the card
     await press(`#gt-walk [data-k="t"] [data-v="${hour}"]`); await press(`#gt-walk [data-k="w"] [data-v="${sky}"]`);
