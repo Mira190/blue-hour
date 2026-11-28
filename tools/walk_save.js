@@ -1,13 +1,13 @@
 // The walk kept and the walk begun again (web/game/walk.js keptSync, ask, wipe; walktalk.js saved, clear; game.js
 // startWalk's Continue, anew), played as a person would on a desktop's page or a phone's, with a still of each screen.
 // Fails if:
-//   - on a fresh page the walk's way in is not Walk Shibuya, or Start the walk again is offered with nothing to lose;
+//   - on a fresh page the walk's way in is not Walk Shibuya, or New walk is offered with nothing to replace;
 //   - with Oda's story under way the way in is not Continue the walk with where you were (Mr Oda and what he asked, and
-//     how many are told), Start the walk again is not under it, or the step does not say where you were;
-//   - Start the walk again does not ask first, or Keep my walk loses anything;
+//     how many are told), or New walk is not under it saying what it replaces;
+//   - New walk's page asks anything, Back from it loses anything, or its Set out asks again or keeps the old walk;
 //   - Continue plays the opening flight or the office's call, or does not put a card over the street naming the story
 //     and what it asks, or the corner is not Oda's;
-//   - the menu's Start the walk again does not ask first, or the second press does not open the page on the walk's step
+//   - the menu's New walk asks anything, or its one press does not open the page on the walk's step
 //     as a first visit: no walk kept, the incident to come, the office's call to come, the views and photographs kept.
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/walk_save.js out_dir [WxH]          (390x844: a phone)
@@ -65,23 +65,26 @@ const PORT = process.env.PORT || 8800;
   { const go = await text('#gt-walk-go'), an = await text('#gt-walk-anew');
     if (!/^Continue the walk/.test(go) || !/Oda · Drive to 109/.test(go) || !/2 of 6 told/.test(go)) fail(`a walk kept: the way in reads "${go}"`);
     else ok(`a walk kept: "${go}"`);
-    if (!/^Start the walk again/.test(an)) fail(`a walk kept: no Start the walk again under it ("${an}")`); else ok(`and under it "${an}"`); }
+    if (!/^New walk/.test(an) || !/Replaces your walk so far/.test(an)) fail(`a walk kept: no New walk saying what it replaces under it ("${an}")`); else ok(`and under it "${an}"`); }
   await shot('2-title-kept');
-  // 3. Start the walk again: the new walk's step (the hour, the sky), and what is lost said once, on its Set out; Keep my
-  // walk loses nothing
+  // 3. New walk: the hour-and-sky page titled as a new walk, nothing asked; Back leaves the walk as it was; Set out begins
+  // it at once (a choice made explicitly is not asked again, the owner, 28 November 2026)
+  const asks = () => p.evaluate(() => [...document.querySelectorAll('[role="alertdialog"]')].some(e => e.offsetParent));
   await press('#gt-walk-anew'); await until(() => { const e = document.getElementById('gt-walk'); return e && !e.hidden; }, null, 20000);
-  { const set = await text('#gt-walk-set'), q = await text('#gt-walk-sure-l');
-    if (!/^Set out/.test(set) || q) fail(`Start the walk again: the step's button "${set}", asked already "${q.slice(0, 40)}"`); else ok('Start the walk again: the new walk\'s step, the hour and the sky, nothing asked yet'); }
-  await p.waitForTimeout(1800); await shot('3-step-new');
-  await press('#gt-walk-set'); await p.waitForTimeout(800);
-  { const q = await text('#gt-walk-sure-l');
-    if (!/will be lost/.test(q) || !/photographs are kept/.test(q)) fail(`a new walk's Set out over a kept one did not ask ("${q}")`);
-    else ok(`its Set out asks, once: "${q.slice(0, 70)}..."`); }
-  await p.waitForTimeout(1200); await shot('4-sure');
-  if (phone) await press('#gt-walk-keep'); else await p.keyboard.press('Escape');
-  await p.waitForTimeout(800);
+  { const eb = await text('#gt-walk-l'), set = await text('#gt-walk-set');
+    if (!/^A new walk/.test(eb) || !/^Set out/.test(set) || (await asks())) fail(`New walk: the page reads "${eb}", its button "${set}", or something asks`); else ok(`New walk: "${eb}", the hour and the sky, Set out; nothing asked`); }
+  await p.waitForTimeout(1800); await shot('3-new-walk');
+  await press('#gt-walk-back'); await p.waitForTimeout(800);
   { const k = await kept(), go = await text('#gt-walk-go');
-    if (!k.talk.taxi || !/^Continue the walk/.test(go)) fail(`Keep my walk lost it (${JSON.stringify(k.talk)}, "${go}")`); else ok('Keep my walk: the walk as it was, the title\'s list back'); }
+    if (!k.talk.taxi || !/^Continue the walk/.test(go)) fail(`Back from a new walk lost the walk kept (${JSON.stringify(k.talk)}, "${go}")`); else ok('Back: the walk kept as it was, the title\'s list back'); }
+  await press('#gt-walk-anew'); await until(() => { const e = document.getElementById('gt-walk'); return e && !e.hidden; }, null, 20000);
+  await press('#gt-walk-set');
+  if (await until(() => [...document.querySelectorAll('[role="alertdialog"]')].some(e => e.offsetParent), null, 2500)) fail('New walk, then Set out: asked again (a start-over asked twice)');
+  if (!(await until(() => document.getElementById('game-stage').classList.contains('walk-on'), null, 10 * 60000))) fail('New walk, then Set out: the walk did not set out');
+  else { const k = await kept(), begun = Object.entries(k.talk).filter(([id, v]) => !id.startsWith('_') && v && (v.part > 0 || v.done)).map(([id]) => id); if (begun.length || !k.roll) fail(`a new walk set out with the old one kept (${begun.join(', ') || 'no photographs'})`); else ok('New walk, Set out: out at once, the old walk forgotten (no story begun), its photographs kept'); }
+  // (the walk kept again, for Continue)
+  await p.evaluate(() => { localStorage.setItem('bh-walk-talk', JSON.stringify({ last: { part: 2, met: false, done: true, inc: 'helped', rested: true }, hachiko: { part: 3, met: false, done: true }, taxi: { part: 1, met: false, done: false }, _views: { scramble: { when: '10 October, 17:40' } } })); localStorage.setItem('bh-walk-intro', '1'); });
+  await title();
 
   // 4. Continue: no flight, no call, a card with the story and what it asks, the corner Oda's
   await press('#gt-walk-go');
@@ -99,15 +102,14 @@ const PORT = process.env.PORT || 8800;
   await until(() => { const e = document.querySelector('#g-walk-where .q'); return e && !e.hidden && /Drive to 109/.test(e.textContent); }, null, 30000);
   { const q = await text('#g-walk-where .q'); if (!/Drive to 109/.test(q)) fail(`Continue: the corner reads "${q}", not Oda's`); else ok(`the corner: "${q}"`); }
 
-  // 5. the menu's Start the walk again: asked on its first press, the page opened again on a first visit's step
+  // 5. the menu's New walk: one row that says what it replaces, one press, the page opened on a first visit's step
   await press('#g-walk-acts [data-do="menu"]'); await until(() => !document.getElementById('g-menu').hidden, null, 20000);
   { const r = await text('#gw-continue'); if (!/^Resume/.test(r)) fail(`the walk's menu closes on "${r}", not Resume`); else ok('the walk\'s menu: Resume'); }
   await p.evaluate(() => { const e = document.getElementById('gw-anew'); if (e) e.scrollIntoView({ block: 'center' }); });
-  await press('#gw-anew'); await p.waitForTimeout(600);
-  { const n = await text('#gw-anew-note'), bt = await text('#gw-anew');
-    if (!/will be lost/.test(n) || !/^Yes/.test(bt)) fail(`the menu's Start the walk again did not ask first ("${bt}", "${n}")`); else ok(`the menu asks first: "${bt}"`); }
-  await shot('6-menu-sure');
+  { const bt = await text('#gw-anew'); if (!/^New walk/.test(bt) || !/Replaces your walk so far/.test(bt)) fail(`the menu's New walk reads "${bt}"`); else ok(`the menu: "${bt}"`); }
+  await shot('6-menu-new-walk');
   await press('#gw-anew');
+  if (await until(() => [...document.querySelectorAll('[role="alertdialog"]')].some(e => e.offsetParent), null, 1500)) fail('the menu\'s New walk asked again');
   await p.waitForEvent('load', { timeout: 120000 }).catch(() => {});
   await title(false);
   await until(() => { const e = document.getElementById('gt-walk'); return e && !e.hidden; }, null, 60000);
