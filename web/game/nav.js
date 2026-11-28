@@ -1235,6 +1235,67 @@ window.OENav = (function () {
       decksAt(x, y, (h, d) => { if (h > z + KNEE && h - (d.th || 1) < z + HEAD) low = true; });
       return low;
     }
+    // A deck's slab and parapets are as solid to a car's body as a wall (decks.js mesh draws them: the slab THICK, d.th,
+    // under the surface, a parapet DECK_PARAPET over it d.par inside each edge, none where another deck at that level
+    // carries on past the edge). They were a floor and nothing else: driven at the side of the Shuto's ramp at Shibuya,
+    // where its deck stands a metre or two over the road, the car went on into the slab, and from the deck through the
+    // parapet (the owner's report, tools/deck_drive.js). z: the floor under the body there; the body from kerb to top.
+    const DECK_PARAPET = 0.9;
+    const deckEdge = (d, x, y) => {
+      const ex = (d.bx - d.ax) / d.L, ey = (d.by - d.ay) / d.L, dx = x - d.ax, dy = y - d.ay, u = dx * ex + dy * ey, sv = -dx * ey + dy * ex;
+      const t = Math.max(0, Math.min(1, u / d.L)), hs = d.hl ? (sv > 0 ? d.hl : d.hr) : null;
+      return { ex, ey, u, sv, hw: hs ? hs[0] + (hs[1] - hs[0]) * t : d.hw, h: d.az + (d.bz - d.az) * t };
+    };
+    // is the parapet on this side of d drawn? (not where another deck at its level carries on past its edge)
+    const parapetDrawn = (d, e, s, x, y) => {
+      if (!d.par) return false;
+      if (d.pl !== undefined) return s > 0 ? d.pl : d.pr; // (as the mesh draws them: decks.js parapetSides, handed on by game.js)
+      const k = e.hw - Math.abs(e.sv) + 0.6, ox = x - e.ey * s * k, oy = y + e.ex * s * k;
+      let other = false;
+      decksAt(ox, oy, (h, d2) => { if (d2 !== d && Math.abs(h - e.h) < 1.5) other = true; });
+      return !other;
+    };
+    const decksNear = (x, y, r, fn) => {
+      const seen = new Set();
+      for (let c = Math.floor((x - r) / DG); c <= Math.floor((x + r) / DG); c++) for (let w = Math.floor((y - r) / DG); w <= Math.floor((y + r) / DG); w++) {
+        const l = deckGrid.get(c * 65536 + w);
+        if (l) for (const i of l) if (!seen.has(i)) { seen.add(i); fn(decks[i]); }
+      }
+    };
+    const deckNear = (x, y, r) => { let n = false; decksNear(x, y, r, () => { n = true; }); return n; };
+    // what of a deck is in a body at (x, y) standing on z: 'slab', 'parapet' or null
+    function deckHit(x, y, z, top = HEAD, kerb = 0.3) {
+      let hit = null;
+      decksAt(x, y, (h, d) => {
+        if (hit) return;
+        if (h > z + kerb && h - (d.th || 1) < z + top) { hit = 'slab'; return; }
+        const e = deckEdge(d, x, y), s = e.sv >= 0 ? 1 : -1;
+        if (d.par && Math.abs(e.sv) >= e.hw - d.par && h + DECK_PARAPET > z + kerb && h < z + top && parapetDrawn(d, e, s, x, y)) hit = 'parapet';
+      });
+      return hit;
+    }
+    // a circle of radius r at (x, y), standing on z, pushed across out of the decks' slabs (met from beside them) and
+    // parapets (from beside or from the deck): { x, y }. A body that would be under a slab is not pushed out sideways
+    // (a ramp's foot standing more than a kerb over the road is a ledge: cars.js puts the car back, deckHit)
+    function pushDeck(x, y, z, r, top = HEAD, kerb = 0.3) {
+      let px = x, py = y;
+      decksNear(x, y, r + 0.5, d => {
+        const e = deckEdge(d, px, py);
+        if (e.u < -r || e.u > d.L + r) return; // (and a radius past its ends: at a bend's outer corner a body was past both pieces)
+        const av = Math.abs(e.sv), s = e.sv >= 0 ? 1 : -1;
+        if (av >= e.hw + r) return;
+        let want = null;
+        if (av > e.hw && e.h > z + kerb && e.h - (d.th || 1) < z + top) want = e.hw + r;
+        else if (d.par && e.h + DECK_PARAPET > z + kerb && e.h < z + top && av + r > e.hw - d.par && parapetDrawn(d, e, s, px, py)) {
+          if (av > e.hw - d.par / 2) want = e.hw + r;                       // (beside it, off the deck: out)
+          else if (Math.abs(e.h - z) < 0.6) want = Math.max(0, e.hw - d.par - r); // (on the deck: back in)
+        }
+        if (want === null) return;
+        const dv = s * want - e.sv;
+        px += -e.ey * dv; py += e.ex * dv;
+      });
+      return { x: px, y: py };
+    }
     // the glass along a strip's sides (its "balustrade": {v, u: [u0, u1], h}, an escalator's, from newel to newel, v
     // either side of the middle, h over the step): no wall in the collision world, standing closer to the steps than a
     // body is wide, so a walker stopped only at the steps' edge (0.13 m from it), and walked or ran on, the feet and
@@ -1430,7 +1491,7 @@ window.OENav = (function () {
     // (a guard rail in a circle of radius r between zlo and zhi: what a car set down at the kerb asks, game.js parkClear,
     // so that your car called to the kerb is not set down with a rail through it)
     const fenceHit = (x, y, r, zlo, zhi) => !!fence && fence.overlap(x, y, r, zlo, zhi);
-    const api = { addFences, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
+    const api = { addFences, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
     return api;
   }
   // a ceiling's cells from triangles [[x, y, z] x 3] (local metres) over the square (ax, ay) to + n * cell: each cell keeps the

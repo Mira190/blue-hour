@@ -86,6 +86,39 @@ What is done instead:
 `tools/deck_profile.js <line,...>` prints a road line's profile as a car meets it (the ground, every deck, the line's
 height, across five lanes), and `tools/car_ledge_at.js x,y,z,heading` what the car's rules find under its footprint.
 
+### A deck is a floor and a wall to your car (issue 267)
+
+The owner's report (28 November 2026, the walk at 06:08 in your own car): the car stood on the footway beside the Shuto's
+ramp east of the station, "it can't drive up this elevated road; it clips straight through it". Two faults, each enough by
+itself, and both in every road deck a car reaches, not only that one:
+
+| Where | What it did | Done |
+|---|---|---|
+| The car's floor (`cars.js` `carFloor`, `ledgeAt`, the autopilot's hand-back) | asked `nav.floorAt` as a walker does: decks.js gives an expressway's pieces `walk: false`, so the Shuto was never a floor to your car. Up its ramp the car stayed on the road under it | the car's floor takes them (`nav.floorAt` `cars`, as nav.js always meant and only route.js asked) |
+| The car's collision (`cars.js` `collide`) | `nav.push` holds buildings and landmarks; a deck was a floor and nothing else, so driven at a bridge's or a ramp's side the car went into its slab, and from a deck through its parapet. The walker was kept out of both (`nav.walk` `me`) | a deck's slab and its parapets are a wall to the body (`nav.pushDeck`: pushed out across, from beside the slab and from either side of a parapet); a move that would put it under a slab more than a kerb over its wheels, end on, is undone as a ledge is (`nav.deckHit`, `cars.js` `decksIn`) |
+| The parapets the car meets | (a second idea of where they are would let the car through where they are drawn, or stop it where they are not) | the mesh's own (`decks.js` `parapetSides`, handed to nav's pieces by game.js) |
+| A road's foot in the late grading (`decks.js` `together`) | in its last rounds a point on the ground could move up to a metre (two decks overlapping right to their ends); graded with the main line beside them, the Shibuya ramps' feet stood 0.4 to 0.8 m over Route 246, the step #173 took away | a road's foot, where its road carries on along the ground, never moves |
+| A street brought to one level with another at a single point (`together`) | a street south of the station (857,-1583), on the ground in the data and carried over a dip before the railway's approach, rose 2.3 m, fell to the street it meets at 24 % and climbed at 13 %: a V the bumper went into | from that point to the ground or the next such point within 50 m it lies on the straight line, and from further on it comes down to it no steeper than a ramp; lowered by less than `RISE` each, so nothing under it is buried; not a motorway's, whose viaduct keeps its measured heights |
+
+The check is `tools/deck_drive.js` (the `ride` target): every road deck touching the drive area, driven by the car's own
+physics (`drive().step`, the world held): up and down each end the car can reach (inside the area and short of its soft
+band, where bounds.js stops it), across at each low span from both sides, and at each parapet from the deck. It fails
+where the body is ever more than 5 cm inside a slab or a parapet as drawn (from the drawn geometry, not from the car's
+collision), where a drive stands short of its end, and where an end steps more than a kerb. On main: 13 decks, 910 drives,
+894 faults; now 595 drives (those past the soft band left out), none. An end whose only road is not one a car drives (a
+median or another deck's foot where the data's line runs) is listed as closed: there only the body is held out.
+
+![Main against the fix, from behind the car at the wheel (the film camera; the car's own body is not drawn in the harness, the driver sits where it stopped): driven at the side of the Shuto's east ramp, up the road to the westbound ramp, and at the viaduct's parapet](images/roads/deck-267.jpg)
+![The same on a phone](images/roads/deck-267-phone.jpg)
+
+`STILLS=at STILL_AT="x,y,kind;..." xvfb-run -a node tools/deck_drive.js out` plays the drive nearest each place and takes it
+(kind 1 at a side, 2 at a parapet, 3 up an end); `PHONE=1` on a phone.
+
+Left, and why: east of x 960, outside the drive area, the data lays the Shuto's main line on the ground as far as 1345,
+where Overture lost its levels (the Tokyo LiDAR, `cities/shibuya/shuto_lidar.json`, has its deck there); so its two lines
+each way overlap the Shibuya ramps at the area's east edge, and the westbound ramp's foot (864,-1141) has no road to it
+that a car can drive. For the road plan and the expressway's levels (issue 268).
+
 ### A railway's embankment is built, not ground (issue 158)
 
 Inside what a player reaches (the planned area and 150 m round it, docs/BOUNDS.md) the paved cells steeper than a

@@ -1023,6 +1023,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const boatTop = (FI ? FI.upper_deck_m * (fstyle.length_m ? fstyle.length_m / FI.length_m : 1) : 4.2) + 2.2;
   BK = await bakeP;
   const tDeck = performance.now(), deckPlan = BK && BK.decks ? BK.decks : OEDecks.plan(G.paths, nav, FRAME, { boats: (G.ferries || []).flatMap(f => (f.legs || []).map(l => l.path)), clear: boatTop, tracks: ((G.trains && G.trains.tracks) || []).map(t => t.p) });
+  // (each piece with the parapets the mesh draws on it, left and right: what your car meets, nav.pushDeck)
+  // (matched by their ends: the baked pieces carry no line of their own)
+  { const sides = OEDecks.parapetSides(deckPlan.runs), at = new Map(), key = (ax, ay, bx, by) => `${ax.toFixed(1)},${ay.toFixed(1)},${bx.toFixed(1)},${by.toFixed(1)}`;
+    deckPlan.runs.forEach((r, ri) => { for (let i = 0; i + 1 < r.pts.length; i++) at.set(key(r.pts[i][0], r.pts[i][1], r.pts[i + 1][0], r.pts[i + 1][1]), sides[ri][i]); });
+    for (const d of deckPlan.segs) { const sd = at.get(key(d.ax, d.ay, d.bx, d.by)); if (sd) { d.pl = sd[0]; d.pr = sd[1]; } } }
   nav.addDecks(deckPlan.segs);
   for (const d of deckPlan.segs) {
     const L = Math.hypot(d.bx - d.ax, d.by - d.ay) || 1, nx = -(d.by - d.ay) / L * d.hw, ny = (d.bx - d.ax) / L * d.hw;

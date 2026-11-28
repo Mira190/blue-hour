@@ -297,6 +297,7 @@ else
       web/game/audio.js|web/game/music.js|web/game/overture.js|web/film-score.js|web/game/trains.js|web/game/walkcalls.js) static=1; page; add audio ;;   # (the sound)
       web/game/cars.js|web/game/actors.js) static=1; page; add ride roads walk2 ;;   # (the drivers, the cars, the crowd; and where the traffic is made and goes)
       web/game/nav.js) static=1; page; add guide ride ;;   # (the walkers' world, and the rails a car is held out of: nav.pushFence)
+      web/game/decks.js) static=1; page; add ride ;;   # (the bridges and ramps a car climbs and is held out of: tools/deck_drive.js)
       # (and the phone's walk for the crowd: there it found what the desktop's did not, a walker pacing on line 2334, #236,
       # and a head in a neighbour's canopy, #238, and a fix to the crowd on the fast tier was not played against it)
       web/game/game.js) static=1; page; add ride ;;
@@ -636,6 +637,11 @@ run_ride2() {
   # (and your own car driven at the hero levels' guard rails, every other 3 m of them: it stops at each, as at a wall)
   if timeout 1200 $X node tools/car_rail.js scramble,miyamasu 2 >"$OUT/car-rail.log" 2>&1; then echo "$(grep '^ok' "$OUT/car-rail.log" | sed 's/^ok   car_rail:/ok   ride  /')"
   else echo "FAIL ride   $(grep '^FAIL\|pageerror\|Error' "$OUT/car-rail.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/car-rail.log)"; fi
+  # (and your own car driven at every road deck in the drive area, up and down each end it can reach, at the side of each
+  # low span and at each parapet from the deck: never inside a slab or a parapet as drawn, no stand short of an end, no
+  # step at one; the owner's report of 28 Nov, the car inside the Shuto's ramp at Shibuya, issue 267)
+  if timeout 900 $X node tools/deck_drive.js >"$OUT/deck-drive.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/deck-drive.log" | sed 's/^ok *//'): your car on them or held out of them"
+  else echo "FAIL ride   the decks: $(grep '^FAIL\|pageerror' "$OUT/deck-drive.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/deck-drive.log)"; fi
   # (and your own car called to the kerb from the paving round the Scramble: it stands in no post or rail, and there is
   # one guide to it, its mark over it in the picture or else its own line in the corner, the owner's stills of 27 Nov)
   if STEP=20 timeout 1800 $X node tools/car_call.js "$OUT/car-call" >"$OUT/car-call.log" 2>&1; then echo "ok   ride   $(grep -o '[0-9]* calls: median [0-9.]* m' "$OUT/car-call.log"): your car clear of every post and rail, one guide to it"
