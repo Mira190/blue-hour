@@ -73,7 +73,7 @@ const PORT = process.env.PORT || 8800;
   await press('#gt-walk-anew'); await until(() => { const e = document.getElementById('gt-walk'); return e && !e.hidden; }, null, 20000);
   { const eb = await text('#gt-walk-l'), set = await text('#gt-walk-set');
     if (!/^A new walk/.test(eb) || !/^Set out/.test(set) || (await asks())) fail(`New walk: the page reads "${eb}", its button "${set}", or something asks`); else ok(`New walk: "${eb}", the hour and the sky, Set out; nothing asked`); }
-  await p.waitForTimeout(1800); await shot('3-new-walk');
+  await p.waitForTimeout(3500); await shot('3-new-walk'); // (the step's rows slide in: on a slow desktop 1.8 s caught them before)
   await press('#gt-walk-back'); await p.waitForTimeout(800);
   { const k = await kept(), go = await text('#gt-walk-go');
     if (!k.talk.taxi || !/^Continue the walk/.test(go)) fail(`Back from a new walk lost the walk kept (${JSON.stringify(k.talk)}, "${go}")`); else ok('Back: the walk kept as it was, the title\'s list back'); }
