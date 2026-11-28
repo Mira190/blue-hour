@@ -1840,6 +1840,6 @@ html.bh-leave #g-menu { pointer-events: none; }
 .game-stage.story.talk-on :is(#g-walk-where, #g-walk-keys, #g-story-goal, #g-story-frames, #g-story-keys, #g-story-cam, #g-story-chip, .g-walk-mark, #g-walk-acts button:not([data-do="menu"])) { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.35s ease; }
 .game-stage.story.talk-on #g-walk-acts button[data-do="menu"] { padding: 7px 9px; opacity: 0.55; transition: opacity 0.35s ease; }
 .game-stage.story.talk-on #g-walk-acts button[data-do="menu"] :is(span, kbd) { display: none; }
-/* (a print still developing and the notices up as a talk begins: gone at once, on the talk camera's cut, so that no fade
+/* (a print still developing, the notices and the file's slip up as a talk begins: gone at once, on the talk camera's cut, so that no fade
    of theirs runs against the print's own animation; a notice said while it is up waits for it, hud.js toast) */
-.game-stage.story.talk-on :is(#g-story-print, #g-toasts) { visibility: hidden !important; }
+.game-stage.story.talk-on :is(#g-story-print, #g-toasts, #g-story-slip) { visibility: hidden !important; }
