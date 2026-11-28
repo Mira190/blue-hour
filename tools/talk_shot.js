@@ -34,8 +34,12 @@ const WHO = (process.env.WHO || 'mei,nagi').split(',');
     if (!open) { console.log(`${id}: the talk did not open with its camera`); continue; }
     // (the first line typed out: its frames drawn, a software renderer's frame being a second or more)
     await p.waitForFunction(() => { const t = document.getElementById('gd-text'); return t && t.textContent.length > 20; }, null, { timeout: 60000, polling: 300 }).catch(() => {});
+    // (the page of the line whole, typed to its end: a software renderer types it a few letters a second, and a still taken
+    // while it grows has a centred line spreading out to the margins, which reads as a line cut off at the frame's edge)
+    await p.evaluate(() => new Promise(done => { let was = '', still = 0; const t0 = performance.now(); const look = () => { const t = document.getElementById('gd-text'), now = t ? t.textContent : ''; still = now === was && now ? still + 1 : 0; was = now; if (still >= 6 || performance.now() - t0 > 90000) return done(); setTimeout(look, 250); }; look(); }));
     await p.waitForTimeout(2500);
     const r = await p.evaluate(() => window.__talkFace());
+    console.log(`${id}: the words`, JSON.stringify(await p.evaluate(() => ['#gd', '#gd-text'].map(s => { const e = document.querySelector(s), q = e.getBoundingClientRect(), cs = getComputedStyle(e); return { s, l: Math.round(q.left), r: Math.round(q.right), w: Math.round(q.width), h: Math.round(q.height), sw: e.scrollWidth, cw: e.clientWidth, ws: cs.whiteSpace, text: s === '#gd-text' ? e.textContent : undefined }; }).concat([{ vw: document.documentElement.clientWidth }]))));
     // (DUMP=1: every visible element of the stage with something to show, outside the words: what a talk leaves up)
     if (process.env.DUMP) console.log('up during the talk:', JSON.stringify(await p.evaluate(() => { const st = document.getElementById('game-stage'), out = new Set();
       for (const e of st.querySelectorAll('*')) { if (e.closest('#gd') || e.tagName === 'CANVAS') continue; const own = /^(BUTTON|IMG|SVG|KBD)$/i.test(e.tagName) || [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); if (!own) continue;
