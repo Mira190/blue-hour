@@ -142,6 +142,9 @@ def overlays():
                     elif slots(v) != slots(have[k]):
                         fail(f'{city}/{l}: {k} has slots {slots(v)} where English has {slots(have[k])}')
             n += len(o)
+            wp = os.path.join(ROOT, 'web', 'data', city, 'i18n', l + '.json')
+            if not os.path.exists(wp) or open(wp, 'rb').read() != open(p, 'rb').read():
+                fail(f'{city}/{l}: web/data/{city}/i18n/{l}.json is not the overlay as it stands: python3 pipeline/i18n_text.py --sync')
     return n
 
 

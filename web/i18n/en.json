@@ -227,5 +227,6 @@
   "ui.g.loader.blue_hour": "BLUE <b>HOUR</b>",
   "ui.g.load_title.blue_hour": "Blue Hour",
   "ui.g.load_msg.loading": "Loading",
-  "ui.g.loader.reload": "Reload"
+  "ui.g.loader.reload": "Reload",
+  "opt.sound": "Sound"
 }
