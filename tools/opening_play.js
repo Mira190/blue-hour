@@ -25,8 +25,9 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
     const look = () => { const c = document.getElementById('g-story-card'); if (!c) return setTimeout(look, 500);
       let on = false;
       new MutationObserver(() => { const now = c.classList.contains('on'); if (now && !on) { const g = window.__game, S = g && g.story && g.story.state, d = document.getElementById('gd'), gl = document.getElementById('g-story-goal');
-        if (c.classList.contains('drop')) c.dataset.held = '1'; // (held on the screen for its still, by style alone: the game's own timing goes on, released below)
-        D.push({ fi: S ? S.fi : -1, phase: S ? S.phase : '', drop: c.classList.contains('drop'), line: !!(d && !d.hidden), goal: !!(gl && gl.classList.contains('on')), free: !!(g && !g.dlg.holds && g.player.mode === 'foot'), text: c.textContent.trim() }); } on = now; }).observe(c, { attributes: true, attributeFilter: ['class'] }); };
+        if (c.classList.contains('drop')) c.dataset.held = '1';
+        const hits = S ? S.dropHits : null, heads = S ? S.dropHeads : null; // (held on the screen for its still, by style alone: the game's own timing goes on, released below)
+        D.push({ fi: S ? S.fi : -1, phase: S ? S.phase : '', drop: c.classList.contains('drop'), line: !!(d && !d.hidden), goal: !!(gl && gl.classList.contains('on')), free: !!(g && !g.dlg.holds && g.player.mode === 'foot'), text: c.textContent.trim(), hits, heads, b: getComputedStyle(c).paddingBottom }); } on = now; }).observe(c, { attributes: true, attributeFilter: ['class'] }); };
     document.addEventListener('DOMContentLoaded', look);
     document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#g-story-card[data-held] { opacity: 1 !important; transition: none !important; }'; document.head.appendChild(st); });
   });
@@ -114,6 +115,8 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
       if (D[0].line) fail('the story\'s name fell over a line still said');
       if (D[0].goal) fail('the story\'s name fell with the second frame\'s goal already up');
       if (!D[0].free) fail('the story\'s name fell with the player held');
+      if (D[0].hits) fail(`the story's name fell over ${D[0].hits} of the ${D[0].heads} heads in view (story.js dropClear)`); // (words never over a face)
+      else console.log(`(clear of the ${D[0].heads} heads in view, ${D[0].b} up)`);
       console.log(`${wall()} the story's name fell: "${D[0].text}" (the office back on the line first: ${said}; no line or goal up; the player free under it)`);
     }
   }
