@@ -57,6 +57,7 @@
 'use strict';
 window.OEStory = (function () {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tr = (k, v) => OEI18n.t(k, v); // (the words in the player's language, web/i18n.js)
 
   // The shape of an episode, kept with a case left going (`v` in `bh-story-<id>`): a hash of what a save's frame
   // number, flags and pairs mean. Each frame's stamp, and in its task, its meeting and its file the names a save
