@@ -27,7 +27,7 @@ const BUDGET = { story: 5, cont: 2, walk: 5, pause: 1 };
 let fails = 0;
 const fail = m => { fails++; console.log(`FAIL ${m}`); };
 const ok = m => console.log(`ok   ${m}`);
-const base = fs.existsSync(BASE) ? JSON.parse(fs.readFileSync(BASE, 'utf8')) : {};
+const base = require('./ux_baseline.json'); // (required, so that the checks' cache counts it as the harness's: tools/check_cache.py)
 const found = {}; // (screen kind -> "rule what" -> where first seen)
 
 (async () => {
