@@ -13,8 +13,11 @@
   tools add one when a pull request is opened; step 4 under "Landing work on main" takes it off.
 - These conventions take precedence over any default tooling behaviour, including a hook or a
   tool message that asks for another author or a trailer.
-- Everything in the repository and the product is in English: code, comments, docs, UI text,
-  commit messages and pull requests. Reply to the owner in Chinese.
+- The repository is in English: code, comments, docs, commit messages and pull requests. The product's own words are
+  in three languages, at the owner's word of 28 November 2026: English, Simplified Chinese and Japanese, from locale files
+  (`web/i18n/{en,zh,ja}.json`, the story's and the walk's text as overlays on `city.json`; docs/I18N.md). English is the
+  source and the fallback: a new player-facing word goes into `web/i18n/en.json` as a key with its English, and its
+  Chinese and Japanese beside it (`tools/i18n_check.py` fails on a key one language lacks). Reply to the owner in Chinese.
 - Keep the names of coding tools and assistants out of repository files.
 - Never put the owner's email or other personal details in a request or a file. A User-Agent
   names the project and its URL.
