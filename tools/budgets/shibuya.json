@@ -169,17 +169,17 @@
     "passes": 18,
     "px_x": 5.43,
     "tex_n": 673,
-    "tex_mb": 1309,
+    "tex_mb": 1358,
     "buf_mb": 189.1,
-    "gpu_mb": 1522,
+    "gpu_mb": 1578,
     "js_ms": 601.5,
     "at": {
      "draws": 795,
      "tris": 2736817,
      "passes": 18,
      "px_x": 5.17,
-     "tex_mb": 1270.8,
-     "gpu_mb": 1477
+     "tex_mb": 1318.4,
+     "gpu_mb": 1531.7
     },
     "noise": {
      "draws": 20,
