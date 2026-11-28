@@ -92,7 +92,7 @@ window.OEWalk = (function () {
     anew.addEventListener('click', e => { e.stopPropagation(); open(true); });
     const blurb = q('#gt-blurb'), eyebrow = q('#gt-city');
     let was = null; // (the title's own lines, put back when the step is left)
-    const LINE = 'No case and no clock running out: the crossing as it is, at the hour you choose, for as long as you like. Esc changes the hour and the sky as you go.';
+    const LINE = `No case and no clock running out: the crossing as it is, at the hour you choose, for as long as you like. ${ctx.touch ? 'The menu' : 'Esc'} changes the hour and the sky as you go.`; // (a phone has no Esc: its menu button)
     const dateOf = t => (t === 'live' ? null : ctx.date);
     function sync() {
       for (const b of step.querySelectorAll('[data-k="t"] button')) {

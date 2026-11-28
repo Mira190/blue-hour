@@ -3425,6 +3425,24 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // (the story's ctx kept: the menus' Title screen lets the case go and makes it again on the same page, putAway)
   const storyCtx = window.OEStory && G.story && !new URLSearchParams(location.search).has('walk') ? {
     story: G.story, stage, player, touch, reduced, log: storyLog, toast: t => { if (storyLog) storyLog.aside(t); H.toast(t); },
+    // the heads in view near the camera, as circles in CSS pixels (x, y from the stage's top left, r), for words laid over
+    // the street to keep off faces (story.js title, the drop): the crowd within 30 m, the people with names and the
+    // story's own, the player, and anyone else the story names (more: [{ x, y, z, h }], a guide's head at its height)
+    heads: (more = []) => {
+      const out = [], c = camera.position, v = new THREE.Vector3(), f = stageH / 2 / Math.tan(camera.fov * Math.PI / 360);
+      const add = (x, y, z, h = 1.6, r = 0.16) => {
+        if (Math.hypot(x + 0 - c.x, -y - c.z) > 32) return;
+        v.set(x, z + h, -y); const d = v.distanceTo(c); v.project(camera);
+        if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) return;
+        out.push({ x: (v.x + 1) / 2 * stageW, y: (1 - v.y) / 2 * stageH, r: Math.max(6, r * f / Math.max(0.5, d)) });
+      };
+      if (crowd && crowd.P) for (let i = 0, m = Math.min(crowd.active, crowd.P.length); i < m; i++) { const q = crowd.P[i]; if (!(q.line >= 0 || q.pz) || (crowdDraw && !crowdDraw.shows(i))) continue; add(q.rx ?? q.x, q.ry ?? q.y, q.rz ?? q.z ?? 0); }
+      for (const n of npcs) if (!n.away && n.rig && n.rig.root && n.rig.root.visible) add(n.x, n.y, n.z || 0, n.sit ? 1.05 : 1.6);
+      for (const f2 of storyFigs) if (f2 && f2.x != null) add(f2.x, f2.y, f2.z || 0);
+      if (player.mode === 'foot') add(player.x, player.y, player.z || 0);
+      for (const q of more) if (q) add(q.x, q.y, q.z || 0, q.h ?? 1.6, q.r ?? 0.16);
+      return out;
+    },
     menu: () => toggleMenu(), // (the story's own menu button: a phone has no Esc, issue 48)
     // the goal's light: a pale column standing where the next thing to do is, and a ring at its foot
     // (kind 'stand', where a picture is taken from: the camera's amber, so that it is not taken for someone to go to)

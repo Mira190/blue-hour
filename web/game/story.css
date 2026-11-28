@@ -144,7 +144,7 @@
 #g-story-card span { display: block; font: 200 clamp(28px, 5.4vw, 64px)/1.08 var(--f-display); letter-spacing: 0.14em; margin-right: -0.14em; text-transform: uppercase; text-shadow: 0 2px 40px rgba(0, 0, 0, 0.8); }
 /* (the title drop, story.js resume: the story's name once, low and small over the live street as the first frame
    resolves; the name over its own script, no veil over the street, the player walking on under it) */
-#g-story-card.drop { place-items: end center; padding-bottom: max(16vh, 96px); background: none; transition: opacity 1.3s ease; }
+#g-story-card.drop { place-items: end center; padding-bottom: var(--drop-b, max(16vh, 96px)); background: none; transition: opacity 1.3s ease; } /* (--drop-b: clear of the heads in view, story.js dropClear) */
 #g-story-card.drop div { display: flex; flex-direction: column-reverse; align-items: center; }
 #g-story-card.drop span { font-size: clamp(22px, 3.2vw, 38px); letter-spacing: 0.32em; margin-right: -0.32em; text-shadow: 0 1px 24px rgba(0, 0, 0, 0.75); }
 #g-story-card.drop small { margin-top: 14px; letter-spacing: 0.5em; margin-right: -0.5em; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8); }
@@ -973,6 +973,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   /* (at the wheel or the stick the right edge has the car's or the helicopter's buttons: the keys' lines keep to the left of them) */
   .game-stage.walk:is(.at-car, .at-heli) #g-walk-keys { left: 24px; right: 92px; width: auto; transform: none; align-items: flex-start; text-align: left; }
   .gt-walk-row { grid-template-columns: 1fr; gap: 8px; }
+  .game-stage.story .gt-walk .eyebrow { margin-bottom: 10px; } /* (its own line over the rows: on a phone it ran into THE HOUR under it) */
 }
 /* the walk's corner read over any picture (issue 134: its date, tonight's line and what was asked lay across lit signs
    and windows at nine pixels and seven tenths white): a denser scrim under it, the small lines a size up and nearer
@@ -1125,6 +1126,13 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   .game-stage.story .gt-card h1 { font-size: clamp(30px, 10vw, 44px); }
   .game-stage.story .gt-card h1 small:lang(ja) { margin-top: 10px; font-size: 14px; }
   .game-stage.story .gt-card > p { font-size: 14px; line-height: 1.5; }
+}
+/* (on a phone the title's words stand over the street's brightest screens, and BLUE HOUR read as BLUE SHIBUYA over a
+   billboard: a soft shade behind the card's words, as the drop and the walk's cards have, in the same ink) */
+@media (max-width: 640px) {
+  .game-stage.story .g-title > .gt-card { position: relative; isolation: isolate; }
+  .game-stage.story .g-title > .gt-card::before { content: ""; position: absolute; z-index: -1; inset: -48px -28px -28px; background: radial-gradient(ellipse 75% 60% at 32% 38%, rgba(4, 8, 18, 0.7), rgba(4, 8, 18, 0.42) 55%, transparent 100%); pointer-events: none; }
+  .game-stage.story .gt-card h1 { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 2px 22px rgba(0, 0, 0, 0.85); }
 }
 /* (the menu's hours: the name and its time set apart, not run together as "Sunrise05:52") */
 .seg button .num { margin-left: 8px; opacity: 0.7; font-size: 0.92em; }
