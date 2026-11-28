@@ -107,6 +107,9 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
     for (let k = 0; k < +N; k++) {
       const before = await snap();
       const t = await toTitle(mode, k, k === 0 ? `${mode}-title` : null); worst = Math.max(worst, t.dt); worstMs = Math.max(worstMs, t.ms || 0);
+      // (memory read on the title, the state each return comes to, once what play let go in its own time is gone: the
+      // camera effect's target a Stop kept goes eight seconds after its last frame, atmosphere.js)
+      if (k >= Math.floor(+N / 2) - 1) { await p.waitForTimeout(8500); const m = await mem(); if (k === Math.floor(+N / 2) - 1) { m0 = m; m0.by = await p.evaluate(() => window.__lisBy()); } else m1 = m; if (process.env.EACH) console.log(`  ${mode} ${k + 1}: ${JSON.stringify(m)}`); }
       const t1 = Date.now(); if (way === 'walk') await walkIn(); else for (const s of way) { await tap(s); await p.waitForTimeout(600); } await who();
       if (!(await p.waitForFunction(inMode, null, { timeout: 120000, polling: 100 }).then(() => true, () => false))) { fail(`${mode}: not taken up from the title`); break; }
       back = Math.max(back, (Date.now() - t1) / 1000);
@@ -119,9 +122,7 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
         if (Math.abs(after.min - before.min) > 3 || after.sky !== before.sky) fail(`the walk: the street's hour or sky changed (${before.min.toFixed(1)} ${before.sky} / ${after.min.toFixed(1)} ${after.sky})`);
       }
       if (k === 0) await shot(`${mode}-back`);
-      if (k === Math.floor(+N / 2) - 1) { m0 = await mem(); m0.by = await p.evaluate(() => window.__lisBy()); if (process.env.TEXWHO) await p.evaluate(() => { const gl = window.__game.renderer.getContext(), mk = gl.createTexture.bind(gl); window.__texWho = []; gl.createTexture = () => { window.__texWho.push(new Error().stack.split('\n').slice(2, 7).map(l => l.trim().replace(/https?:\/\/[^/]+\//, '')).join(' < ')); return mk(); }; }); }
-      if (k >= Math.floor(+N / 2) - 1) m1 = await mem();
-      if (process.env.EACH) console.log(`  ${mode} ${k + 1}: ${JSON.stringify(m1 || await mem())}`);
+      if (k === Math.floor(+N / 2) - 1) { if (process.env.TEXWHO) await p.evaluate(() => { const gl = window.__game.renderer.getContext(), mk = gl.createTexture.bind(gl); window.__texWho = []; gl.createTexture = () => { window.__texWho.push(new Error().stack.split('\n').slice(2, 7).map(l => l.trim().replace(/https?:\/\/[^/]+\//, '')).join(' < ')); return mk(); }; }); }
     }
     if (process.env.TEXWHO) { const W = await p.evaluate(() => { const v = window.__texWho || []; window.__texWho = null; return v; }); console.log(`  ${mode}: ${W.length} textures made in the second half:\n    ${W.join('\n    ')}`); }
     console.log(`${mode}: to the title ${worst.toFixed(2)} s at most (the switch itself ${worstMs.toFixed(0)} ms), back in ${back.toFixed(2)} s at most, over ${N}; memory after the first half ${JSON.stringify(m0)}, after the last ${JSON.stringify(m1)}`);
