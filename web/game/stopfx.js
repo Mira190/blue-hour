@@ -249,7 +249,10 @@ window.OEStopFX = (function () {
       if (splash) { splash.material.uniforms.uFall.value = letGo >= 0 ? letGo * letGo * 4 : 0; splash.material.uniforms.uFade.value = fade * 0.9; splash.material.uniforms.uP.value.copy(at); }
       if (ring) { const k = Math.min(1, age / 1.1), e = 1 - Math.pow(1 - k, 3); layRing(ring, 1 + e * (RMAX - 1), 0.9 * (1 - k)); if (k >= 1) { g.remove(ring); ring.geometry.dispose(); ring.material.dispose(); ring = null; } }
     }
-    return { air, start, release, tick, dispose, warm, get on() { return !!g; } };
+    // (for the checks: where the street's own things in the air are now, each leaf or handbill off the ground and each
+    // pigeon, so that a harness can see that they move once time runs again and nothing hangs: tools/story_play.js)
+    const airborne = () => (amb ? [...leaves.userData.it.filter(c => c.p.y > 0.03).map(c => c.p.toArray()), ...birds.userData.it.map(b => b.p.toArray())] : []);
+    return { air, start, release, tick, dispose, warm, airborne, get on() { return !!g; } };
   }
   return { create };
 })();
