@@ -593,6 +593,13 @@ walk_on() {
     # (one frame in twenty drawn and no still taken, tools/draw_skip.js: the beats read the page's state; STILLS=1 DRAW=0 for its pictures)
     if ! CHROME_LOG="$OUT/walk-$n-chrome.log" STILLS=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} timeout 2400 $X node tools/walk_play.js "$OUT/walk${WALK_PART:+-$WALK_PART}" $d night rain >"$OUT/walk-$n.log" 2>&1; then ok=0; echo "FAIL walk   $d$half: $(why "$OUT/walk-$n.log")   (see $OUT/walk-$n.log)"; fi
     said="${said:+$said and }$(grep -c '^ok' "$OUT/walk-$n.log") $([ "$d" = 390x844 ] && echo "beats on a phone's page" || echo "beats on a desktop's page")$half"
+    # (the title's ways in, their presses counted and each screen measured against docs/UX.md: the desktop's with the walk's
+    # first part, the phone's with its phone page; tools/ux_flow.js, against the ratchet tools/ux_baseline.json)
+    local uxs=; [ "$d" = 390x844 ] && uxs=touch; [ "${WALK_PART:-}" = 1 ] && uxs=desk
+    if [ -n "$uxs" ]; then
+      if SCREENS=$uxs timeout 1200 $X node tools/ux_flow.js "$OUT/ux-$uxs" >"$OUT/ux-$uxs.log" 2>&1; then said="$said, $(grep -c '^ok.*presses' "$OUT/ux-$uxs.log") ways in within their presses"
+      else ok=0; echo "FAIL walk   the ways in ($uxs, docs/UX.md): $(grep '^FAIL' "$OUT/ux-$uxs.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/ux-$uxs.log)"; fi
+    fi
   done
   [ $ok -eq 1 ] && echo "ok   walk   $said: two ways in, the hour and the sky, out with no story"
   return 0

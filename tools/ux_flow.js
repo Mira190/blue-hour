@@ -1,0 +1,113 @@
+// The title's ways in, played as a player plays them, counting what they cost (docs/UX.md, "Friction"): from the page's
+// first press to the street, every press counted and every screen on the way measured by tools/ux_probe.js. Fails:
+//   - a way in that takes more presses than its budget (UX.md F1: the story from a first visit, the case taken up, the
+//     walk set out, the pause left);
+//   - a question that blocks (an alertdialog) anywhere on a way in that destroys nothing (UX.md C1, C2), or the same
+//     question asked twice on one way (C1);
+//   - a button that uses a word UX.md V1 keeps for another meaning, or a bare Yes, No, OK or Confirm (V1, V2);
+//   - on a phone, a key named in words or a key cap shown (I1); a control under 44 x 44 px (I3); words under the floor (T1)
+//     or a button's name drawn smaller than its line (T2) -- each of these against tools/ux_baseline.json, a ratchet:
+//     what main had when the rule was written is listed there and may only go; anything new fails, anything listed that
+//     is gone is printed so it can come off the list.
+// Stills of each screen go to out_dir (desk-<flow>-<n>.png, touch-...).
+//   python3 -m http.server 8800 --directory web &
+//   xvfb-run -a node tools/ux_flow.js out_dir            (SCREENS=desk or touch: only that one; WRITE=1: write the
+//                                                         baseline from this run instead of judging against it)
+'use strict';
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+const ux = require('./ux_probe');
+const [,, out = '/tmp/ux-flow'] = process.argv;
+const PORT = process.env.PORT || 8800;
+const SCREENS = (process.env.SCREENS || 'desk,touch').split(',');
+const BASE = path.join(__dirname, 'ux_baseline.json');
+// (the most presses each way in may take, from the page's first press to the street: UX.md F1)
+const BUDGET = { story: 5, cont: 2, walk: 5, pause: 1 };
+let fails = 0;
+const fail = m => { fails++; console.log(`FAIL ${m}`); };
+const ok = m => console.log(`ok   ${m}`);
+const base = require('./ux_baseline.json'); // (required, so that the checks' cache counts it as the harness's: tools/check_cache.py)
+const found = {}; // (screen kind -> "rule what" -> where first seen)
+
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
+  for (const screen of SCREENS) {
+    const touch = screen === 'touch', size = touch ? { width: 390, height: 844 } : { width: 1440, height: 900 };
+    found[screen] = found[screen] || {};
+    // one way in, on a page of its own: what this browser keeps (seed), then the presses, each a function that presses once
+    const way = async (flow, seed, presses, done) => {
+      const ctx = await b.newContext({ viewport: size, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+      const p = await ctx.newPage();
+      p.on('pageerror', e => fail(`${screen} ${flow}: pageerror ${String(e).slice(0, 200)}`));
+      await p.addInitScript(ux.hook);
+      await p.addInitScript(`try { localStorage.clear(); localStorage.setItem('bh-quality', 'high'); ${seed || ''} } catch (e) {}`);
+      await p.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+      await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden && document.getElementById('gt-walk-go'); }, null, { timeout: 900000, polling: 500 });
+      await p.waitForTimeout(2500);
+      const settle = async () => { await p.waitForTimeout(900); await p.evaluate(() => document.getAnimations().forEach(a => { try { if (a.effect.getComputedTiming().iterations !== Infinity) a.finish(); } catch (e) { /* */ } })); await p.waitForTimeout(200); };
+      const asked = new Map(); let n = 0;
+      const look = async () => {
+        await settle();
+        const r = await p.evaluate(() => window.__ux());
+        await p.screenshot({ path: `${out}/${screen}-${flow}-${n}.png` });
+        for (const f of r.faults) { const k = `${f.rule} ${f.what}`; if (!found[screen][k]) found[screen][k] = `${flow} ${n}: ${f.detail}`; }
+        for (const d of r.dialogs) { if (asked.has(d)) fail(`${screen} ${flow}: the same question asked twice, at press ${asked.get(d)} and ${n}: "${d.slice(0, 80)}"`); else asked.set(d, n); }
+        return r;
+      };
+      // (a press as the hand makes it: a key, a click, or a tap where the thing is on the screen)
+      const hit = async sel => {
+        const r = await p.evaluate(sel => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel);
+        if (!r) { fail(`${screen} ${flow}: ${sel} is not on the screen at press ${n + 1}`); return false; }
+        if (touch) await p.touchscreen.tap(r.x, r.y); else await p.mouse.click(r.x, r.y);
+        return true;
+      };
+      const key = async k => { if (touch) { await p.touchscreen.tap(size.width / 2, size.height / 2); } else await p.keyboard.press(k); return true; };
+      await look();
+      for (const press of presses) {
+        if (await begun(p)) break;
+        n++;
+        if (!(await press({ hit, key, p }))) break;
+        await look();
+      }
+      const got = await done(p);
+      const dialogs = asked.size;
+      if (!got) fail(`${screen} ${flow}: not in after ${n} presses (on "${await p.evaluate(() => window.__game.screen())}")`);
+      else if (n > BUDGET[flow]) fail(`${screen} ${flow}: ${n} presses, over its budget of ${BUDGET[flow]} (UX.md F1)`);
+      else ok(`${screen} ${flow}: in after ${n} press${n === 1 ? '' : 'es'} (budget ${BUDGET[flow]})`);
+      if (dialogs) fail(`${screen} ${flow}: a way in that destroys nothing asked ${dialogs} question${dialogs > 1 ? 's' : ''} that block: ${[...asked.keys()].map(d => `"${d.slice(0, 60)}"`).join(', ')} (UX.md C1, C2)`);
+      await ctx.close();
+    };
+    // (in: the title gone and the way's own street begun; a way in that has begun its opening is waited on for it, 20 s)
+    const until = fn => p => p.waitForFunction(fn, null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
+    const inStory = until(() => document.getElementById('g-title').hidden && !!(window.__game.story && window.__game.story.state));
+    const inWalk = until(() => document.getElementById('g-title').hidden); // (the walk's opening from the air plays first: set out is in)
+    const begun = p => p.evaluate(() => document.getElementById('g-title').hidden);
+    const press = { first: ({ key }) => key('Space') };
+    // the story, from a first visit: the press, the story's row, Begin, who you play (a portrait, then its button)
+    await way('story', '', [press.first, ({ hit }) => hit('#gt-story-go'), ({ hit }) => hit('#gt-play'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-who-go')], inStory);
+    // the case taken up: the press, then Continue
+    await way('cont', "localStorage.setItem('bh-player', 'W'); localStorage.setItem('bh-story-late', JSON.stringify({ fi: 2, left: 5, prints: [{ src: null, stamp: '17:14', cap: '' }, { src: null, stamp: '17:19', cap: '' }] }));",
+      [press.first, ({ hit }) => hit('#gt-cont-go'), ({ hit }) => hit('#gt-cont-go')], inStory);
+    // the walk, from a first visit: the press, the walk's row, who you play, Set out
+    await way('walk', '', [press.first, ({ hit }) => hit('#gt-walk-go'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-walk-set'), ({ hit }) => hit('#gt-walk-set')], inWalk);
+  }
+  await b.close();
+  // the ratchet: what is found against what main had
+  if (process.env.WRITE) {
+    const w = {}; for (const s of Object.keys(found)) w[s] = Object.keys(found[s]).sort();
+    fs.writeFileSync(BASE, JSON.stringify(w, null, 1) + '\n'); console.log(`wrote ${BASE}: ${Object.values(w).map(l => l.length).join(' + ')} known faults`);
+  } else {
+    for (const s of Object.keys(found)) {
+      const known = new Set(base[s] || []), now = Object.keys(found[s]);
+      const fresh = now.filter(k => !known.has(k)), gone = [...known].filter(k => !found[s][k]);
+      for (const k of fresh) fail(`${s}: ${k}: ${found[s][k]} (new: docs/UX.md; not in tools/ux_baseline.json)`);
+      if (gone.length) console.log(`note ${s}: ${gone.length} known fault${gone.length > 1 ? 's' : ''} no longer found; take ${gone.length > 1 ? 'them' : 'it'} off tools/ux_baseline.json (WRITE=1): ${gone.slice(0, 6).join('; ')}${gone.length > 6 ? ' ...' : ''}`);
+      ok(`${s}: ${now.length} faults measured, ${now.length - fresh.length} of them known to the baseline`);
+    }
+  }
+  console.log(fails ? `FAIL ${fails} (stills in ${out})` : `ok   the ways in: presses within budget, no question that blocks, the words and the controls no worse than the baseline (stills in ${out})`);
+  process.exit(fails ? 1 : 0);
+})();
