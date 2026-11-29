@@ -900,7 +900,7 @@ window.OEGameRegion = function (g) {
     whoEl.classList.toggle('open', !chosen);
     whoEl.dataset.show = whoEl.dataset.hand || (chosen ? k : ''); // (the file's lines for the one the hand is on, else the one chosen)
     const ask = whoEl.querySelector('.gt-who-ask');
-    if (chosen) ask.textContent = ''; else if (!whoEl.classList.contains('ask')) ask.textContent = 'Choose one, then confirm.';
+    if (chosen) ask.textContent = ''; else if (!whoEl.classList.contains('ask')) ask.textContent = 'Choose one to play.'; // (the button names the choice, docs/UX.md V2: never a bare Confirm)
     g.$('#gt-who-go').setAttribute('aria-disabled', String(!chosen));
     titleEl.toggleAttribute('data-choose', !chosen && !whoEl.hidden && s === 'who'); // (pad.js: A puts the hand on a portrait first)
     const line = g.$('#gt-who-line'); // (under the menu's list: who you play, and the way to change it)

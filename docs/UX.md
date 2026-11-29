@@ -101,6 +101,7 @@ called on. "Flow" means `tools/ux_flow.js` judges it across a way in. "Eye" mean
 | T3 | What is read is in sentence case. Spaced capitals are for eyebrows and names of three words or fewer, never for an instruction. | XAG 101 (sentence case; spaced caps slow reading) | eye |
 | T4 | Words over the picture have contrast of 4.5:1 against the lightest part behind them, through a backing or a shade. The backing is the player's choice (Words: Backing). | XAG 102, XAG 104 | eye; `tools/story_play.js` words check |
 | T5 | Subtitles: at most 2 lines of about 40 characters, the speaker named when the speaker changes. | XAG 104; GAG, subtitles | `tools/story_play.js` |
+| T6 | No words run past the screen's side or out of their panel. A button whose words grow with the floor wraps them. | the phone's pause, 29 November: "Start the evening again" kept on one line pushed the close button off the screen | probe (off-screen) |
 
 ### The HUD
 
@@ -159,6 +160,35 @@ The findings, ranked by when a first-time player meets them. Severity: **high** 
 | 10 | The dialogue's tools ("Back", "The log") are 8.5 px; the speaker's name and role 10 px. | talks, both | T1 | [talk](images/ux/talk-desk.jpg) | medium | `ux-type` |
 | 11 | The title's press, "Tap to begin", is 32 px tall. The whole screen takes the tap, so nothing is lost. | title, phone | I3 | [phone](images/ux/title-menu-phone.jpg) | low | waived: the screen is the target |
 | 12 | The story's screen offers Continue a second time after the title's Continue row (a case kept). It is reached only through The story, so it is not asked twice on one path. | title | V3 | — | low | keep; the flow check holds V3 on each path |
+
+**Status after branch `ux-type`.** The same harnesses, run again on the phone (frames 1 and 2) and the title's ways in:
+- words under the floor went from 310 to 1, a print's caption drawn at 11.9 px while the print grows into view;
+- controls under 44 px went from 137 to 1, the pause menu's Sound box;
+- the title's ways in went from 25 known faults to none, and `tools/ux_baseline.json` is empty;
+- no button is named smaller than its line.
+
+The fixes:
+
+| findings | fix | how it is held |
+|---|---|---|
+| 1, 2 and 10 | The type scale itself: every size under 12 px raised onto the floor, keeping the order of the sizes. The spaced capitals on a phone's story card set closer so that they stay on one line. | `tools/type_floor.py` fails on any size set under the floor again, with the static checks |
+| 5 | The goal's instruction and the print's caption in sentence case at 13 px. | — |
+| 7 | The toast's words at 15 px. Its place is still over the player's legs: follow-up. | — |
+| 4 and 9 | Every control a thumb presses at least 44 px where the pointer is a finger. That covers the dialogue's Back and The log, and the film's skip. The roll strip has a hit area round it, as it is drawn. | — |
+| 8 | "Confirm" now names the choice: "Play as Kagami", and "Choose one to play". | — |
+
+Finding 3 was fixed by `once-asked` (main f90c1a6d). New walk and Start the evening again each say what they replace, in one line, and nothing asks again. `tools/title_menu.js` now holds that.
+
+These are left open, in GitHub issues #269 (finding 6, the HUD over the player) and #270 (the rest):
+- 6: prompts, captions and toasts over the player's body;
+- the roll's buttons drawn smaller by the album's scale on a phone, "Chosen" at 35 px;
+- the card's line on a phone held on its side, still 13 px;
+- the who screen's portraits black on a first desktop visit (E1).
+
+The probe skips three kinds of control:
+- a control marked `data-ux-small`, where a whole screen takes the press (the title's press);
+- a control covered at its middle by another screen;
+- words drawn inside an SVG picture.
 
 Not yet audited at the time of writing:
 - the walk's HUD, menu and car and helicopter prompts (stills taken; the start-over flow is in `once-asked`);
