@@ -29,7 +29,7 @@ already exposes (`window.__city`, `window.__game`, `window.__reef`).
 | `load` (also `kb`, `req`, `cached`: kilobytes transferred, requests, and the share from the cache) | the view's loader fades (`ok: true`), shows its error (`why: "error"`), or the visitor leaves first (`why: "left"` / `"closed"`, with what the loader said); the title screen, which has no loader, when the first frame of its opening or menu is drawn | `ok`, `ms` (from the hash change; the page's first view counts from the navigation itself), and the stages (below): `fetch_ms`, `decode_ms`, `build_ms`, `frame_ms`; from version 8 the game's warm-up between built and the first frame: `warm_prog_ms`, `warm_tex_ms`, `warm_buf_ms` |
 | `time` | half a minute into a view, when the tab is put away, the view changes, the page closes, and every 5 minutes | `s` (seconds on screen and ready since the last one), `eng_s` (of those, engaged), `fps` (median), `slow` (share of frames over 50 ms), `frames`, `inp` (the slowest tap or key, ms, if over 40) and from version 8 which it was: `inp_on` (what was pressed: its id, or its tag and first class), `inp_type` (the event), `inp_wait`, `inp_run` and `inp_paint` (its time split into the wait for the page to take it, its handlers, and from them to the frame painted after) and `inp_spot` (the spot then), `heap_mb` (Chromium), and the frame's tail and cost ([below](#what-a-frame-costs)); with the sound on, `snd` (the Stop's tape, the reverb and the rate: `deck hybrid 48000`), `snd_late` (how far, in ms, the audio thread fell behind the wall clock: a browser reports no missed block, but the context's clock moves only as blocks are made), `snd_stall` (readings, ten a second, 25 ms or more behind) and `snd_at` (where the worst was: `opening above`, `frame 1: stop still`); `snd_xrun` and `snd_gap` (the output's clock, `getOutputTimestamp`, stepping 2 ms or more behind the wall's and staying: underruns, each a click, and their ms in all; WebKit's `currentTime` counts frames made, not frames heard, so a crackle shows here and not in `snd_late`) and `snd_xat` (the three places with most); `snd_dev` (the device: `ios c4 s393x3`, its kind, cores and screen's short side and pixel ratio), `snd_shed` (the most levels the sound gave up in the slice: [SOUND.md](SOUND.md), "Giving up sound before a click"), `snd_shed_s` (seconds at levels 1/2/3) and `snd_drop` (street voices not made); the probe's readings (`snd_lag`, `snd_lag_max`, `snd_lag_at`, `snd_lost`, `snd_olate`, `snd_main`, `snd_wk`, `snd_under`, `snd_under_ms`, `snd_states`, `snd_lat`, `snd_polls`, `snd_live`: each time the context's clock fell 6, 25 and 100 ms behind the wall's and came back, the worst and where, read on every frame, a timer and a worker's tick; [SOUND.md](SOUND.md), "What WebKit does, and what a page can see of it"; `?snd=1` shows them on the page); `snd_music`, `snd_el` and `snd_quiet` (a phone's music on media elements: how many play, their stalls and the worst, and that no context is made yet); `snd_off` (seconds the context was not running while sound was wanted and the page seen) and `snd_mute` (the Sound switch off). The last second before the page is hidden is left out of all of them (`web/game/audio.js` `health`; [SOUND.md](SOUND.md), "Every sound on the audio thread") |
 | `dwell` | with each `time` | `spot`, `mode`, `s`, `eng_s`: the same seconds split by where the visitor was and how they moved, with the frame rate there (`fps`, `slow`) |
-| `jank` | with each `time` that had a frame of 150 ms or more | the worst long frame of the piece: `ms`, `block_ms`, `script` (the file and function that took most of it), `script_ms`, `style_ms` (Long Animation Frames; Chromium) |
+| `jank` | with each `time` that had a frame of 150 ms or more | the worst long frame of the piece: `ms`, `block_ms`, `script` (the file and function that took most of it), `script_ms`, `style_ms` (Long Animation Frames; Chromium); from version 10 `at_s` (seconds after the view was ready) and what the frames in its span asked of WebGL ([below](#what-a-long-frame-asked-of-webgl)): `gl_ms`, `sync_ms`, `sync_n`, `sync_top`, `links`, `first_use`, `new_progs`, `tex_mb`, `tex_ms`, `tex_top`, `buf_mb`, `buf_ms`, `mips`, `gc_mb`, `led_n` |
 | `quality` | the view changes its own quality (`OETelemetry.set`, 30 a view at most) | what the view said: a governor's `scale`, what it has shed; on a phone `lv`, the level of its set (`quality.js` `level`) and `astc`; `at_s` (seconds into the view). The same fields ride on the `time` events |
 | `tour` | the model's tour reaches a stop, ends, or is taken over | `action` (`stop` / `end` / `leave`), `stop`, `stops` |
 | `mode` | the game leaves its title screen (`start: true`), or the player changes how they move (on foot, car, ride, heli, ferry, rail, photo; at a reef: walk, swim, snorkel, scuba, boat) | `from`, `to` |
@@ -130,6 +130,26 @@ The report and the dashboard answer:
 - **Do they play?** Games loaded, title screens left, the first car, helicopter and ride, quest steps and
   quests done; and the flows between views (globe → model → game).
 - **Do they come back?** Returning visitors (`visit_n` > 1).
+
+### What a long frame asked of WebGL
+
+A long frame's `script` names only the function the browser called. The first players' worst frames (29 November 2026,
+live main 35752bab) were 1 to 5.5 s on an RTX 3050, an M3 Max, an M3 and an RTX 5080, on the title and in frame 1, and
+nearly all of it was script in `game.js` `frame`. To the browser, a WebGL call that waits on the GPU process counts as
+script. From version 10, `telemetry.js` wraps the calls that can wait or that send the GPU a lot, and keeps a ledger of
+them for each frame. A `jank` event carries the ledger summed over its frames:
+
+| Field | What |
+|---|---|
+| `gl_ms` | the wrapped calls' time in all |
+| `sync_ms`, `sync_n`, `sync_top` | the calls that wait for an answer (a program's status, log and uniforms, `getError`, `readPixels`, a sync's wait, a framebuffer's status): their time, their count, and the one that took longest, with its ms |
+| `links`, `first_use`, `new_progs` | programs linked, programs whose first use three.js read (their link status asked) and programs drawn with for the first time (`useProgram`): a real GPU's driver finishes a program in its first draw (docs/PERFORMANCE.md, "The first players' stalls") |
+| `tex_mb`, `tex_ms`, `tex_top` | pictures sent (MB, ms, the largest picture's size) |
+| `buf_mb`, `buf_ms`, `mips` | buffers sent, and mipmaps made |
+| `gc_mb` | the heap the frames let go (a collection: Chromium) |
+
+Draw and uniform calls are not wrapped. A wrapped call costs two clock reads, and `useProgram` costs a set lookup.
+`tools/jank_report.py` lists the long frames with their ledgers, by GPU and by spot.
 
 ## Service levels
 
