@@ -2986,7 +2986,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // (issue 27: on an iPhone each program is about 150 ms that nothing overlaps; a third of the loader's were for things hidden)
   // behind and flight may be functions, read at each slice: the city's warm-up starts behind the rest of the set-up, one
   // program at a time, and once the set-up is done (game.js built) nothing waits on it but the loader (issue 27)
-  function compile(renderer, obj, camera, { scene = obj, target = null, clip = null, behind: behind0 = false, hold = null, shadows = !clip, flight: flight0 = FLIGHT, only = null } = {}) {
+  function compile(renderer, obj, camera, { scene = obj, target = null, clip = null, behind: behind0 = false, hold = null, shadows = !clip, flight: flight0 = FLIGHT, only = null, now = false } = {}) {
     const dyn = typeof behind0 === 'function' || typeof flight0 === 'function';
     let behind = typeof behind0 === 'function' ? behind0() : behind0, flight = typeof flight0 === 'function' ? flight0() : flight0;
     if (!renderer.compileAsync) return Promise.resolve();
@@ -3006,7 +3006,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       let depth = [];
       try {
         return renderer.compileAsync(obj, camera, scene) // (compiles now; the promise waits on the GPU)
-          .then(() => { const ms = new Set(); for (const o of objs) for (const m of [].concat(o.material)) ms.add(m); return Promise.all([firstUse(renderer, ms, true, behind), firstUse(renderer, new Set(depth), false, behind)]); }).catch(() => {});
+          .then(() => { const ms = new Set(); for (const o of objs) for (const m of [].concat(o.material)) ms.add(m); return Promise.all([firstUse(renderer, ms, true, behind, now), firstUse(renderer, new Set(depth), false, behind, now)]); }).catch(() => {});
       } catch (e) { return Promise.resolve(); }
       finally { unbind(was); if (casters.length) depth = compileDepth(renderer, casters, camera, scene); }
     }
@@ -3050,7 +3050,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         };
         check();
       });
-      await firstUse(renderer, all, false, behind);
+      await firstUse(renderer, all, false, behind, now);
       console.info(`compile: ${objs.length} objects in ${slices} slices, the longest ${Math.round(longest)} ms, ready after ${Math.round(performance.now() - t0)} ms`);
     })().catch(e => console.warn('compile', e)).finally(() => { compiling--; });
   }
@@ -3267,10 +3267,26 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     rested(t0); // (a mesh on the screen waits for these: they go first, and the warm-up's reads rest after them)
     if (toRead.size) reading = setTimeout(readNow, 0);
   }
+  // A post pass's material whose program is made but not yet read (its first use), for the post stack to leave out of this
+  // frame as the gate leaves out a mesh: the read is queued in a task of its own, and the pass comes in the frame after it.
+  // The gate cannot hold a pass's quad (a frame would be black without it), so the stack asks for each pass but its last:
+  // the anime pass's program, warmed behind the title, was still to be read when the tap turned the opening's look on, and
+  // the frame after the tap read it, 2 to 4 s on a software renderer (tools/frame_gl.js). One with no program yet is drawn,
+  // and compiled, as before
+  function unread(renderer, m) {
+    if (!m || !m.isMaterial) return false;
+    const mp = renderer.properties.get(m);
+    let any = false;
+    for (const p of mp.programs ? mp.programs.values() : []) if (p && p.program && !firstDone.has(p)) { any = true; if (ready(p)) readSoon(p); }
+    return any;
+  }
   // (one still linking, a shadow pass's depth variant or another variant of the material, is waited for by the poll, ten
   // seconds at most; trust: the materials' current programs are ready, three.js's compileAsync has said so)
-  async function firstUse(renderer, mats, trust = false, behind = false) {
-    const paced = () => behind || onScreen;
+  // (now: what is drawn where the gate cannot leave it out, a post pass's quad: its reads go flat out, ahead of any frame that
+  // draws it, as before the share; the frame after the tap read a pass's new variant in a frame of 4.5 s, tools/frame_gl.js)
+  async function firstUse(renderer, mats, trust = false, behind = false, now = false) {
+    const paced = () => !now && (behind || onScreen);
+    await sleep(0); // (a task of its own: a compile asked for from inside a frame resolved there, and its first read was the frame's)
     let left = [];
     for (const m of mats) {
       const mp = renderer.properties.get(m);
@@ -3537,8 +3553,9 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       }
     });
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    return Promise.all([compile(renderer, toTarget, cam, { target: composer.renderTarget1, shadows: false }),
-      compile(renderer, toScreen, cam, { target: null, shadows: false })]).then(() => tri.dispose());
+    // (now: a pass is drawn outside the gate, which cannot hold a frame's quad back, so its programs' first reads are not paced)
+    return Promise.all([compile(renderer, toTarget, cam, { target: composer.renderTarget1, shadows: false, now: true }),
+      compile(renderer, toScreen, cam, { target: null, shadows: false, now: true })]).then(() => tri.dispose());
   }
 
   // A few pixels of a float render target read back without stalling the frame (issue 299): into a pixel-pack
@@ -4021,5 +4038,5 @@ if (dot(vRailT, vRailT) > 0.25) { vec3 oeT = normalize(vRailT), oeV = normalize(
   // opening will show (the city's light show, which its evening reaches in the opening's first seconds) says so with
   // userData.warmFirst, and is in the first set too
   const shown = o => { for (let x = o; x; x = x.parent) if (!x.visible && !x.userData.warmFirst) return false; return true; };
-  return { load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, warm, readAsync, warmPasses, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
+  return { load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, warm, readAsync, warmPasses, unread, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
 })();
