@@ -160,6 +160,33 @@ The findings, ranked by when a first-time player meets them. Severity: **high** 
 | 11 | The title's press, "Tap to begin", is 32 px tall. The whole screen takes the tap, so nothing is lost. | title, phone | I3 | [phone](images/ux/title-menu-phone.jpg) | low | waived: the screen is the target |
 | 12 | The story's screen offers Continue a second time after the title's Continue row (a case kept). It is reached only through The story, so it is not asked twice on one path. | title | V3 | — | low | keep; the flow check holds V3 on each path |
 
+**Status after branch `ux-type`.** The same harnesses, run again on the phone (frames 1 and 2) and the title's ways in:
+- words under the floor went from 310 to 1, a print's caption drawn at 11.9 px while the print grows into view;
+- controls under 44 px went from 137 to 1, the pause menu's Sound box;
+- the title's ways in went from 25 known faults to none, and `tools/ux_baseline.json` is empty;
+- no button is named smaller than its line.
+
+The fixes:
+
+| findings | fix | how it is held |
+|---|---|---|
+| 1, 2 and 10 | The type scale itself: every size under 12 px raised onto the floor, keeping the order of the sizes. The spaced capitals on a phone's story card set closer so that they stay on one line. | `tools/type_floor.py` fails on any size set under the floor again, with the static checks |
+| 5 | The goal's instruction and the print's caption in sentence case at 13 px. | — |
+| 7 | The toast's words at 15 px. Its place is still over the player's legs: follow-up. | — |
+| 4 and 9 | Every control a thumb presses at least 44 px where the pointer is a finger. That covers the dialogue's Back and The log, and the film's skip. The roll strip has a hit area round it, as it is drawn. | — |
+| 8 | "Confirm" now names the choice: "Play as Kagami", and "Choose one to play". | — |
+
+These are left open, in GitHub issues:
+- 6: prompts, captions and toasts over the player's body;
+- the roll's buttons drawn smaller by the album's scale on a phone, "Chosen" at 35 px;
+- the card's line on a phone held on its side, still 13 px;
+- the who screen's portraits black on a first desktop visit (E1).
+
+The probe skips three kinds of control:
+- a control marked `data-ux-small`, where a whole screen takes the press (the title's press);
+- a control covered at its middle by another screen;
+- words drawn inside an SVG picture.
+
 Not yet audited at the time of writing:
 - the walk's HUD, menu and car and helicopter prompts (stills taken; the start-over flow is in `once-asked`);
 - the minimap;

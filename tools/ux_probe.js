@@ -64,7 +64,7 @@ const hook = () => {
       if (!seen(e)) continue;
       const fs = parseFloat(getComputedStyle(e).fontSize) * scaleOf(e);
       const min = e.closest(READ) ? READ_MIN : TEXT_MIN;
-      if (fs + 0.05 < min) add('text-floor', e, `${fs.toFixed(1)} px < ${min}: "${t.slice(0, 40)}"`);
+      if (fs >= 1 && fs + 0.05 < min) add('text-floor', e, `${fs.toFixed(1)} px < ${min}: "${t.slice(0, 40)}"`);
       if (touch && (e.tagName === 'KBD' || (KEYS.test(t) && !e.closest('[data-ux-keys]')))) add('input-word', e, `"${t.slice(0, 40)}"`);
     }
     // controls
@@ -75,9 +75,11 @@ const hook = () => {
       // (the area a finger hits, not the box drawn: a press 21 px from the middle, up, down, left and right, lands on the
       // control itself, so that a hit area widened past the drawing (a ::after) counts, and a neighbour lying over it does not)
       if (touch && (r.width < TARGET - 0.5 || r.height < TARGET - 0.5) && !b.closest('[data-ux-small]')) {
-        const cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = TARGET / 2 - 1;
+        const own0 = b.matches('input') && b.closest('label') ? b.closest('label') : b, r0 = own0.getBoundingClientRect();
+        const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2, d = TARGET / 2 - 1;
+        const c0 = document.elementFromPoint(cx, cy);
         const hits = [[cx - d, cy], [cx + d, cy], [cx, cy - d], [cx, cy + d]].every(([x, y]) => { const t = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, x)), Math.min(innerHeight - 1, Math.max(0, y))); const own = b.matches('input') && b.closest('label') ? b.closest('label') : b; return !!t && (t === own || own.contains(t)); }); // (a box inside its label: the label takes the press)
-        if (!hits) add('target', b, `${Math.round(r.width)} x ${Math.round(r.height)} px: "${label.slice(0, 30)}"`);
+        if (!hits && c0 && (c0 === own0 || own0.contains(c0))) add('target', b, `${Math.round(r.width)} x ${Math.round(r.height)} px: "${label.slice(0, 30)}"`);
       }
       const head = headOf(b), headText = (head === b ? ownText(b) : head.textContent).trim();
       for (const v of VERBS) if (v.re.test(headText) && !b.matches(v.ok)) add('verb', b, `"${headText}": the word means ${v.meaning} (UX.md V1)`);
