@@ -264,6 +264,8 @@
   "game.ferry.wait_under_way": "等船开动后再说。",
   "game.ferry.waiting": "在{at}等候{name}……",
   "game.film.skip": "按 Space 跳过",
+  "game.film.skip_any": "按任意键跳过",
+  "game.film.skip_touch": "点按跳过",
   "game.fish.at": "在{name}钓鱼",
   "game.fish.log": "钓鱼记录",
   "game.fish.log_note": "你钓到了什么，每种鱼是什么",

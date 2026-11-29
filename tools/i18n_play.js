@@ -37,6 +37,14 @@ const audit = rootSel => {
   }
   return [...new Set(bad)];
 };
+// an English sentence left on a Chinese or Japanese page: a text node with two plain lower-case words side by side
+const english = rootSel => {
+  const bad = [], root = (rootSel && document.querySelector(rootSel)) || document.body, W = innerWidth;
+  const seen = el => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; } return true; };
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) { const t = n.nodeValue.trim(), el = n.parentElement; if (!t || !el || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TITLE', 'KBD'].includes(el.tagName) || el.closest('#gm-lang, kbd') || !seen(el)) continue; if (/\b[a-z]{3,}\s+[a-z]{3,}\b/i.test(t.replace(/[A-Z]{2,}[A-Za-z0-9 ]*/g, '')) && /\b[a-z]{3,}\s+[a-z]{2,}\b/.test(t)) { const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); if (b.width > 1 && b.right > 0 && b.left < W) bad.push(`English left: "${t.slice(0, 50)}"`); } }
+  return [...new Set(bad)];
+};
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const fails = [];
@@ -48,7 +56,7 @@ const audit = rootSel => {
     const fail = m => { fails.push(`${tag}: ${m}`); console.log(`FAIL ${tag}: ${m}`); fs.appendFileSync(`${out}/fails.txt`, `${tag}: ${m}\n`); };
     p.on('pageerror', e => fail('pageerror ' + String(e).slice(0, 200)));
     const snap = async k => { await p.screenshot({ path: `${out}/${tag}-${k}.png` }).catch(() => {}); };
-    const check = async (k, root) => { const bad = await p.evaluate(audit, root); for (const x of bad) fail(`${k}: ${x}`); await snap(k); };
+    const check = async (k, root) => { const bad = (await p.evaluate(audit, root)).concat(await p.evaluate(english, root)); for (const x of bad) fail(`${k}: ${x}`); await snap(k); };
     const tap = sel => (touch ? p.tap(sel, { timeout: 20000 }).catch(() => p.evaluate(s => document.querySelector(s).click(), sel)) : p.evaluate(s => document.querySelector(s).click(), sel));
     const vis = q => p.evaluate(q => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return !!e && !e.hidden && r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden'; }, q);
     await p.goto(`http://localhost:${PORT}/?lang=${lang}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -92,10 +100,12 @@ const audit = rootSel => {
       else if (at === 'who') { await tap('#gt-who [data-c="W"]'); await p.waitForTimeout(400); await tap('#gt-who-go'); }
       else if (at !== 'in') { if (await vis('#gt-walk-set')) await tap('#gt-walk-set'); else if (await vis('#gt-walk-go')) await tap('#gt-walk-go'); else if (await vis('#gt-story-go')) await tap('#gt-story-go'); else if (!touch) await tap('#gt-walk-go'); }
       wtalk = await p.evaluate(() => !document.getElementById('gd').hidden && document.getElementById('gd-text').textContent.length > 4).catch(() => false);
+      if (!wtalk && at === 'in') await p.keyboard.press('Space').catch(() => {}); // (the opening flight: any key skips it)
       if (!wtalk) await p.waitForTimeout(1500);
     }
     console.log(`${tag}: walk talk ${wtalk}`);
-    if (!wtalk) fail('the walk has no first talk in 450 s'); else { await p.waitForTimeout(5000); await check('walk-talk'); }
+    if (!wtalk) { await snap('walk-none'); console.log(`${tag}: walk state ` + await p.evaluate(() => { const g = window.__game, t = document.getElementById('g-title'); return JSON.stringify({ walk: !!g.walk, title: t && !t.hidden, screen: t && t.dataset.screen, intro: localStorage.getItem('bh-walk-intro'), actions: (g.currentAction && g.currentAction() || {}).text }); })); fail('the walk has no first talk in 450 s'); }
+    if (wtalk) { await p.waitForTimeout(5000); await check('walk-talk'); }
     const miss2 = await p.evaluate(() => [...OEI18n.missing]); if (miss2.length) fail(`walk: ${miss2.length} words shown in English: ${miss2.slice(0, 8).join(', ')}`);
     await p.close();
   }

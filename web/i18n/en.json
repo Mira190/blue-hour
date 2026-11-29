@@ -264,6 +264,8 @@
   "game.ferry.wait_under_way": "Wait until she is under way.",
   "game.ferry.waiting": "Waiting at {at} for {name}…",
   "game.film.skip": "Space to skip",
+  "game.film.skip_any": "Any key to skip",
+  "game.film.skip_touch": "Tap to skip",
   "game.fish.at": "Fish at {name}",
   "game.fish.log": "Fish log",
   "game.fish.log_note": "What you have caught, and what each fish is",

@@ -264,6 +264,8 @@
   "game.ferry.wait_under_way": "船が動き出すまで待ってください。",
   "game.ferry.waiting": "{at}で{name}を待っています…",
   "game.film.skip": "Space でスキップ",
+  "game.film.skip_any": "いずれかのキーでスキップ",
+  "game.film.skip_touch": "タップでスキップ",
   "game.fish.at": "{name}で釣る",
   "game.fish.log": "釣りの記録",
   "game.fish.log_note": "釣った魚と、それぞれの魚の解説",
