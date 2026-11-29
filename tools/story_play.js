@@ -973,6 +973,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           await p.waitForTimeout(900); await snap('7-roll-at-hand');
           const on = await p.evaluate(() => document.getElementById('g-story-album').classList.contains('on'));
           await clickEl('#g-story-album [data-do="close"]');
+          // (shut, and seen shut: on a slow page the press can land while the roll is still coming in, and it stood open over the
+          // rest of the frame, the play stuck at its last walk, storyp on f6-phone; pressed again while it stands)
+          for (let k = 0; k < 3 && await p.evaluate(() => document.getElementById('g-story-album').classList.contains('on')); k++) { await p.waitForTimeout(1200); if (await p.evaluate(() => document.getElementById('g-story-album').classList.contains('on'))) await clickEl('#g-story-album [data-do="close"]'); }
           await p.waitForFunction(() => document.querySelectorAll('#gd-choices button').length > 0, null, { timeout: 120000, polling: 250 }).catch(() => {});
           const q1 = await p.evaluate(() => document.getElementById('gd-text').textContent);
           console.log(`frame 7: the roll and the file at hand from a question: ${on ? 'opened' : 'NOT opened'}; the question asked again: ${q1 === q0 ? 'yes' : `no ("${q1.slice(0, 60)}")`}`);
