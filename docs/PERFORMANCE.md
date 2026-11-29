@@ -4033,7 +4033,9 @@ The other suspects, each checked against the evidence:
   never `game.js:frame`. Its biggest slot here was 8 MB. That is not this.
 - **`people.js` `warmDress`** compiles through `compile()` and is never inside a frame.
 - **The guide's route build** took slices of 250 to 280 ms behind the title on a session's machine, named `route.js`.
-  It is not the players' frames, but it is a hitch of its own: now 48 ms at most (`route.js` `SLICE_MAX`).
+  It is not the players' frames. A slice grows only when its rest comes back late behind a long frame, so with the stalls
+  gone it should stay short; a ceiling of 48 ms was tried and kept the routes from being built within the bake check's
+  five minutes on a runner, so the slices stay as #194 tuned them until the telemetry shows them.
 - **A collection** shows up as `(garbage collector)` and was small in every profile. Version 10's `gc_mb` will say
   whether it is the same on real devices.
 

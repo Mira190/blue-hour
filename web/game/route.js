@@ -55,23 +55,19 @@ window.OERoute = (function () {
   }
   // A slice of the build, then a rest three times as long (issue 194: it builds behind the title, and in WebKit the title's first
   // seconds were rough beside it): about a quarter of the main thread, whatever the device. Each slice is a third of the rest
-  // before it, 4 to SLICE_MAX ms: 4 ms between a 60 Hz page's frames, and on a slow device, whose rests come back late behind its
+  // before it, 4 to 250 ms: 4 ms between a 60 Hz page's frames, and on a slow device, whose rests come back late behind its
   // long frames, longer slices, so that it still has its routes before the player can walk anywhere. On the clock, not on
   // requestAnimationFrame: a harness that draws one frame in n counts every frame callback as one of the game's. Before, a slice
   // ran 10 ms or more and the next began at once (a zero timeout), and the build took most of every frame. `until`: when the
   // slice under way stops; due(): whether it has (a clock read, cheap)
   // (gentle only while the title is up, create's gentle(): once the player is in, a case taken up at frame 4 wants its guide's way
   // at once, and the build runs as it did, 10 ms slices one after another; tools/guide_way.js's frame 4 from a late start)
-  // (SLICE_MAX: 48 ms, half the frame a player feels as a hitch. It was 250: a rest that came back late behind a long frame made the
-  // next slice longer, and a page already stalling had slices of a quarter of a second laid over its stalls, the first players'
-  // title on 29 November 2026, tools/frame_gl.js; the build keeps its quarter of the main thread, in shorter pieces)
-  const SLICE_MAX = 48;
   let until = 0, sliceMs = 4, gentle = null;
   const due = () => performance.now() >= until;
   const slice = () => new Promise(r => {
     if (!gentle || !gentle()) { setTimeout(() => { until = performance.now() + 10; r(); }, 0); return; }
     const t0 = performance.now();
-    setTimeout(() => { const rest = performance.now() - t0; sliceMs = Math.max(4, Math.min(SLICE_MAX, rest / 3)); until = performance.now() + sliceMs; r(); }, sliceMs * 3);
+    setTimeout(() => { const rest = performance.now() - t0; sliceMs = Math.max(4, Math.min(250, rest / 3)); until = performance.now() + sliceMs; r(); }, sliceMs * 3);
   });
 
   // a polyline in the network's form, from [[x, y, z]]
