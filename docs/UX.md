@@ -192,7 +192,7 @@ On the phone and the desktop, the story's frames 1 and 2 measure no HUD over the
 These are left open, in GitHub issue #270:
 - the roll's buttons drawn smaller by the album's scale on a phone, "Chosen" at 35 px;
 - the card's line on a phone held on its side, still 13 px;
-- the who screen's portraits black on a first desktop visit (E1).
+- ~~the who screen's portraits black on a first desktop visit (E1)~~: fixed in `who-portraits`. The two portraits are decoded while the title stands and painted at once when the screen opens.
 
 The probe skips three kinds of control:
 - a control marked `data-ux-small`, where a whole screen takes the press (the title's press);
