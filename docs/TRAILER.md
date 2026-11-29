@@ -105,6 +105,77 @@ through a glue compressor and a limiter, high-passed at 30 Hz, and set to -1 dBF
 in E Lydian. This is a tool, not the game: none of it runs in a player's page (the game's own sound is
 `web/game/audio.js`, which keeps the rules for a phone's audio thread).
 
+## The night promo
+
+**Walk Shibuya, after dark** (`tools/views/promo-night.json`, about 51 s with its cards): a trailer for the walk (the map a
+player is given with no story in it, the title's second way in), for the owner's asks of 29 November 2026: a promo of
+Shibuya's towers at night, mostly from the air, its look after the skies of Makoto Shinkai's films; then held to a
+Hollywood trailer's bar, the walk its subject, scenery and no person near the lens (the crowd only from high above).
+Drawn at 1920×1080, the full 16:9 frame (the frame those films are made in is 1.78:1, not scope), so the cut's pad is a
+no-op and the 720p copy is made beside it as before.
+
+```bash
+xvfb-run -a node tools/trailer.js tools/views/promo-night.json --stills --k 0.5    # a still of each shot
+tools/job.sh run promo -- xvfb-run -a node tools/trailer.js tools/views/promo-night.json
+```
+
+Three movements, from first principles: what the walk offers is to be in Shibuya at any hour, under any sky, on foot or
+from the air, so the film arrives, makes that promise in three cards, and descends into the city to the title.
+
+1. **The arrival.** No music: a Yamanote train glides into Shibuya along the Scramble's east side at the blue hour, seen
+   from above the crossing; a carriage's next-station display reads 次は 渋谷 / Next Shibuya, a three-note chime and
+   the line *The next station is Shibuya* are heard through a carriage's speaker, the last half beat is silent (the
+   hook of an earlier storyboard of the owner's, "Next Station: Shibuya", 13 November 2026, without its licensed song).
+   The first hit cuts to the towers against the west's last light.
+2. **The promise.** ANY HOUR: a time-lapse from off SHIBUYA SKY's edge down onto the Scramble, the blue hour into night,
+   and the crossing from 100 m straight down. ANY SKY: a storm over QFRONT, lightning, the streets running with rain;
+   the roof of Scramble Square after it. FROM THE AIR: behind the helicopter as it flies toward the towers.
+3. **The descent.** From 700 m down onto the Scramble on everything the score has, a beat of nothing, the title on the
+   biggest hit, the closing plate.
+
+What was cut from the earlier proposals, and why: data cards ("48,000 buildings": a specification, not a feeling); any
+shot of people close (Hachiko's crowd, Center Gai, the kerb); a camera sliding along the viaduct between flat walls with
+no train in it; any aerial frame whose horizon shows the map's edge (below).
+
+### What the look learned, and from what
+
+Surveyed from what is public about the photographic stage (撮影, *satsuei*: the compositing pass where light, lens and
+grade are laid over the drawn picture) of the Japanese animated films best known for their skies and cities, Makoto
+Shinkai's above all (*The Garden of Words*, *Your Name.*, *Weathering with You*, *Suzume*), from making-of interviews and
+reviews. What makes the language, and what of it is done here with the game's own picture:
+
+| In that craft | Here |
+|---|---|
+| The sky as the subject: wide frames with the horizon low, the sky taking half the picture or more | The towers against the west's last light (`p_west`); elsewhere the camera looks down, where the map's far edge would show (below) |
+| A colour script from magic hour into night: the blue hour's deep blue and its warm horizon, then the city's own lights taking over | The shots in time order on 10 October, from the blue hour (time 0) to 75 minutes after it, a time-lapse in the roof's orbit |
+| Saturated but soft light, never grey or blown; cool shadows, warm practicals | One grade trim for the whole film: saturation 1.14, the sky 1.2, a cool tint, bloom 1.3 (`grade`), on the game's own grade for the hour |
+| Glints, bloom and flare on the lights; wet streets mirroring them | The game's bloom; the streets wet after rain with no rain falling (`weather: {cloud, wet}`) |
+| Trains sliding through the frame, overhead wires, a carriage's interior as a world | The Yamanote train gliding past the Scramble into the station (`train` cue) |
+| Slow high drifts, the held wide, rack focus | Linear and eased drifts at 30 to 700 m, no hand-held except a breath in the ride; no rack focus (the film's depth of field is fixed per shot) |
+| Felt piano and strings rising to the title | The score's own felt piano, strings and choir in D Lydian, the city's air, bells for glints (`tools/trailer/score.js`) |
+
+Learned from the design, not copied: no frame, composition, character, title, music or image of any film was used or
+looked at frame by frame, and nothing was downloaded from one.
+
+### The announcement
+
+The line is synthesised, not recorded from a railway: Piper (`piper-tts`, MIT) with its `en_US-ljspeech-high` voice,
+trained on the LJ Speech dataset (public domain), at a length scale of 1.12, into `tools/trailer/voice/next-station-shibuya.wav`;
+the score's `voice` cue plays it through a carriage speaker's band. No railway company's recording and no station's
+departure melody (a melody has an author) is used; the chime is three notes of the score's own bells. The display's
+words are facts (the line, the station and its number, JY20). To make the line again:
+
+```bash
+pip install piper-tts    # and the voice from rhasspy/piper-voices: en/en_US/ljspeech/high
+echo "The next station is Shibuya." | python3 -m piper -m en_US-ljspeech-high.onnx --length-scale 1.12 -f next-station-shibuya.wav
+```
+
+### Framing round the map's edge
+
+From above the roofs a camera that looks at the horizon sees past the map's built city: the far city's blocks on a flat
+brown ground that reads as a photograph (issue 273). So the aerial shots look down, the horizon out of
+the frame, except where the horizon is the west's lit city and mountains.
+
 ## Licences
 
 Everything in the films is the repository's own: the map and its models (their licences are in `docs/BUILDINGS.md` and
