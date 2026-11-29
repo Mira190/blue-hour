@@ -120,6 +120,11 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     if (O) window.OfflineAudioContext = window.webkitOfflineAudioContext = function (...a) { M.offline++; return new O(...a); }; });
   await p.addInitScript(() => { window.__bodies = []; window.__guarded = []; window.__trunks = []; });
   await p.addInitScript(require('./talk_face').hook); // (no talk's speaker under the words or the HUD: tools/talk_face.js)
+  // (when frame 1's camera was first offered, by the story's clock, read in the page as it happens: the harness's own loop
+  // may be busy elsewhere, waiting out the call on a phone, and look at the job only when the call has ended, docs/UX.md F6)
+  // (and every notice the page shows, as it shows it: on a busy runner a notice can come and go between two of the
+  // harness's looks, the first Stop's "your turn" among them, run 739's budgetm1)
+  await p.addInitScript(() => { window.__toastsSeen = []; setInterval(() => { const g = window.__game, st = g && g.story && g.story.state; if (st && st.fi === 0 && st.beat === 'job' && st.jobReady && window.__jobReadyT == null) window.__jobReadyT = +(st.t || 0).toFixed(1); for (const e of document.querySelectorAll('.g-toast')) { const t = e.textContent; if (t && !window.__toastsSeen.includes(t)) window.__toastsSeen.push(t); } }, 50); });
   if (process.env.UX) await p.addInitScript(require('./ux_probe').hook); // (UX=file: each still's screen measured against docs/UX.md's rules, tools/ux_probe.js)
   // nothing of a Stop hangs once time runs again (stopfx.js): its group let go within 1.8 s of the release, and the street's
   // own leaves, handbills and pigeons in the air move. A ginkgo leaf near the lens in frame 1's after looked held in a still
@@ -968,6 +973,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           await p.waitForTimeout(900); await snap('7-roll-at-hand');
           const on = await p.evaluate(() => document.getElementById('g-story-album').classList.contains('on'));
           await clickEl('#g-story-album [data-do="close"]');
+          // (shut, and seen shut: on a slow page the press can land while the roll is still coming in, and it stood open over the
+          // rest of the frame, the play stuck at its last walk, storyp on f6-phone; pressed again while it stands)
+          for (let k = 0; k < 3 && await p.evaluate(() => document.getElementById('g-story-album').classList.contains('on')); k++) { await p.waitForTimeout(1200); if (await p.evaluate(() => document.getElementById('g-story-album').classList.contains('on'))) await clickEl('#g-story-album [data-do="close"]'); }
           await p.waitForFunction(() => document.querySelectorAll('#gd-choices button').length > 0, null, { timeout: 120000, polling: 250 }).catch(() => {});
           const q1 = await p.evaluate(() => document.getElementById('gd-text').textContent);
           console.log(`frame 7: the roll and the file at hand from a question: ${on ? 'opened' : 'NOT opened'}; the question asked again: ${q1 === q0 ? 'yes' : `no ("${q1.slice(0, 60)}")`}`);
@@ -1001,10 +1009,10 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         // then it is answered rightly. Not with SLIP=7, which counts its own wrong answers)
         if (s.fi === 6 && !SLIPS.includes(7) && !seen.has('print-speaks') && await p.evaluate(() => { const st = window.__game.story.state; return !!st.proving && (st.asked | 0) === 0; })) {
           seen.add('print-speaks');
-          const r = await p.evaluate(() => { const st = window.__game.story.state, q = (st.fr.meet.ask || [])[0] || {}, A = [...document.querySelectorAll('#gd-choices button')], b = A.find(e => (e.querySelector('b') || {}).textContent === '4'); return { i: A.indexOf(b), want: (q.wrong_print_by || {})[4] || '', n: window.__heard.lines.length }; });
+          const r = await p.evaluate(() => { const st = window.__game.story.state, q = (st.fr.meet.ask || [])[0] || {}, A = [...document.querySelectorAll('#gd-choices button')], b = A.find(e => (e.querySelector('b') || {}).textContent === '4'); A.forEach(e => delete e.dataset.pick); if (b) b.dataset.pick = '1'; return { i: A.indexOf(b), want: (q.wrong_print_by || {})[4] || '', n: window.__heard.lines.length }; });
           if (r.i < 0 || !r.want) { errors.push(`frame 7: the summation's first question has no roof's print to show wrongly, or no line for it (${JSON.stringify(r)})`); console.log(errors[errors.length - 1]); }
           else {
-            await clickEl('#gd-choices button', r.i);
+            await clickEl('#gd-choices button[data-pick="1"]');
             await p.waitForFunction(n => window.__heard.lines.length > n, r.n, { timeout: 120000, polling: 250 }).catch(() => {});
             const heard = await p.evaluate(n => window.__heard.lines.slice(n), r.n);
             await snap('7-print-speaks');
@@ -1014,9 +1022,11 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           await p.waitForTimeout(350); continue;
         }
         { // (CHOOSE=3:0,4:0: at that frame's question with no right answer, that option; ACCUSE=1 is 3:0, the false solution said aloud)
-          const pick = await p.evaluate(([slip, choose]) => { const st = window.__game.story.state, A = [...document.querySelectorAll('#gd-choices button')], B = A.filter(b => !b.querySelector('.look')); const free = !st.canFail && choose != null && B.length > choose; const b = free ? B[choose] : B[slip ? (st.want + 1) % B.length : st.want] || B[0]; return { i: A.indexOf(b), free, text: b ? b.textContent.slice(0, 60) : '' }; }, [slip, CHOOSE[s.fi + 1] != null && !chose[s.fi + 1] ? CHOOSE[s.fi + 1] : null]);
+          const pick = await p.evaluate(([slip, choose]) => { const st = window.__game.story.state, A = [...document.querySelectorAll('#gd-choices button')], B = A.filter(b => !b.querySelector('.look')); const free = !st.canFail && choose != null && B.length > choose; const b = free ? B[choose] : B[slip ? (st.want + 1) % B.length : st.want] || B[0]; A.forEach(e => delete e.dataset.pick); if (b) b.dataset.pick = '1'; return { i: A.indexOf(b), free, text: b ? b.textContent.slice(0, 60) : '' }; }, [slip, CHOOSE[s.fi + 1] != null && !chose[s.fi + 1] ? CHOOSE[s.fi + 1] : null]);
           if (pick.free) { chose[s.fi + 1] = pick.text; console.log(`frame ${s.fi + 1}: chose "${pick.text}"`); }
-          await clickEl('#gd-choices button', pick.i);
+          // (the answer chosen pressed by itself, not by where it stood: on a slow page the roll's own button came in among the
+          // answers between the choice and the press, the press opened the roll, and the play stuck under it at frame 7)
+          if (await p.evaluate(() => !!document.querySelector('#gd-choices button[data-pick="1"]'))) await clickEl('#gd-choices button[data-pick="1"]'); else await clickEl('#gd-choices button', pick.i);
         } // (story.js says which answer is right: state.want; a slip is the next answer, never the roll)
         // (the summation is never lost: answered wrongly three times, she says it herself, and the play goes on rightly)
         if (slipped === 1 && told0 != null && await p.evaluate(t => (window.__game.story.state.told || 0) > t, told0)) { slipped = slipAt[s.fi + 1] = 2; console.log(`frame ${s.fi + 1}: answered wrongly three times; she said it herself`); await snap(`${s.fi + 1}-told`); }
@@ -1118,7 +1128,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       if (!J.ready) { await p.waitForTimeout(500); continue; }
       if (!seen.has('job')) {
         { // (docs/UX.md F6: the street is the player's at once, and the job's camera theirs within 25 s of it; the call goes on over the play)
-          const t = await p.evaluate(() => +(window.__game.story.state.t || 0).toFixed(1));
+          const t = await p.evaluate(() => (window.__jobReadyT != null ? window.__jobReadyT : +(window.__game.story.state.t || 0).toFixed(1)));
           console.log(`frame 1: the camera the player's ${t} s into the job`);
           if (t > 25) { errors.push(`frame 1: the camera waited ${t} s of the job for the office's call (docs/UX.md F6: 25 s at most)`); console.log(errors[errors.length - 1]); }
         }
@@ -1201,7 +1211,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           // ("your turn" said or waiting its turn behind another toast, hud.js said: the sound's own word that a phone's street
           // went quiet stood there first on main's budget on a9737df, and the ask came after it)
           console.log(`the first Stop, standing still: ${JSON.stringify(k1)} (toasts before: ${toasts0})`);
-          if (k1.asked < 1 || !k1.keys || !k1.beat2 || !/your turn/i.test(`${k1.toast} | ${k1.next}`) || (w < 500 && !k1.joy)) { errors.push(`the first Stop: standing still, the player was not asked again to walk: ${JSON.stringify(k1)}`); console.log(errors[errors.length - 1]); }
+          const seenTurn = await p.evaluate(() => (window.__toastsSeen || []).filter(t => /your turn/i.test(t)).pop() || ''); if (k1.asked < 1 || !k1.keys || !k1.beat2 || !/your turn/i.test(`${k1.toast} | ${k1.next} | ${seenTurn}`) || (w < 500 && !k1.joy)) { errors.push(`the first Stop: standing still, the player was not asked again to walk: ${JSON.stringify(k1)}`); console.log(errors[errors.length - 1]); }
         }
         continue;
       }
