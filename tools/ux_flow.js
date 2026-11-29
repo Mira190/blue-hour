@@ -52,7 +52,9 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
       const look = async () => {
         await settle();
         const r = await p.evaluate(() => window.__ux());
-        await p.screenshot({ path: `${out}/${screen}-${flow}-${n}.png` });
+        // (a still is for the eye, not the verdict: Playwright's screenshot waits on the page's fonts, and on a loaded runner
+        // that wait ran past 30 s and the throw ended the whole check with no FAIL line, run 692)
+        await p.screenshot({ path: `${out}/${screen}-${flow}-${n}.png`, timeout: 60000 }).catch(e => console.log(`(${screen} ${flow} ${n}: no still, ${String(e.message || e).split('\n')[0].slice(0, 120)})`));
         for (const f of r.faults) { const k = `${f.rule} ${f.what}`; if (!found[screen][k]) found[screen][k] = `${flow} ${n}: ${f.detail}`; }
         for (const d of r.dialogs) { if (asked.has(d)) fail(`${screen} ${flow}: the same question asked twice, at press ${asked.get(d)} and ${n}: "${d.slice(0, 80)}"`); else asked.set(d, n); }
         return r;
