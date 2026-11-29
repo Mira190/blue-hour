@@ -194,21 +194,25 @@ window.OETelemetry = (function () {
       track.push({ t, x: d.x, y: d.y, h: d.h || 0, px: P.x, py: P.y, st: d.state });
       while (track.length > 2 && t - track[0].t > Math.max(STUCK_S, 8)) track.shift();
       const way = S && S.fi != null ? `frame ${S.fi + 1}${S.beat ? ` ${S.beat}` : ''}` : d.state;
-      // turning: the yaw summed while he stays within SPIN_M of where it began
-      let turn = 0;
+      // turning: the yaw summed while he stays within SPIN_M of where it began: a whole turn one way is a spin, and turns back
+      // and forth adding to twice that with less than a turn of it one way is a twitch (his facing flicking between two aims)
+      let turn = 0, net = 0;
       for (let i = track.length - 1; i > 0; i--) {
         const a = track[i], b = track[i - 1];
         if (Math.hypot(a.x - track[track.length - 1].x, a.y - track[track.length - 1].y) > SPIN_M) break;
-        turn += Math.abs(ang(a.h - b.h));
-        if (turn > SPIN_RAD) { found.push({ kind: 'guide_stuck', how: 'spin', turn_deg: Math.round(turn * 180 / Math.PI), s: r1(t - b.t), state: d.state, way, x: r1(d.x), y: r1(d.y) }); track.length = 0; return; }
+        const dh = ang(a.h - b.h);
+        turn += Math.abs(dh); net += dh;
+        const how = Math.abs(net) > SPIN_RAD ? 'spin' : turn > 2 * SPIN_RAD ? 'twitch' : null;
+        if (how) { found.push({ kind: 'guide_stuck', how, turn_deg: Math.round(turn * 180 / Math.PI), net_deg: Math.round(net * 180 / Math.PI), s: r1(t - b.t), state: d.state, way, far: r1(Math.hypot(P.x - d.x, P.y - d.y)), x: r1(d.x), y: r1(d.y) }); track.length = 0; return; }
       }
       // not getting on: STUCK_S of track all of it leading, he moved under STUCK_M, and either he leads by himself (go,
-      // leave, fetch from afar) or the player he leads walked on meanwhile
+      // leave, fetch from afar) or the player he leads walked on meanwhile and is further along the way than he is (companion.js
+      // behind: one well ahead of a player stands for them by design, and a player on a line of their own walks on beside it)
       const first = track.findIndex(p => t - p.t <= STUCK_S);
       const a = track[first > 0 ? first - 1 : 0];
       if (t - a.t < STUCK_S - 0.3 || !track.every(p => LEADS[p.st])) return;
       const moved = Math.hypot(d.x - a.x, d.y - a.y), them = Math.hypot(P.x - a.px, P.y - a.py), far = Math.hypot(P.x - d.x, P.y - d.y);
-      const should = d.state === 'go' || d.state === 'leave' || (d.state === 'fetch' && far > 2.5) || (d.state === 'lead' && them > 2) || d.state === 'greet' && far > 2.5;
+      const should = d.state === 'go' || d.state === 'leave' || (d.state === 'fetch' && far > 2.5) || (d.state === 'lead' && them > 2 && d.behind) || d.state === 'greet' && far > 2.5;
       if (moved < STUCK_M && should && d.to) { found.push({ kind: 'guide_stuck', how: 'still', moved: r2(moved), s: r1(t - a.t), state: d.state, way, jam: !!d.jammed, x: r1(d.x), y: r1(d.y), to: d.to ? [r1(d.to[0]), r1(d.to[1])] : undefined }); track.length = 0; }
     }
     return {

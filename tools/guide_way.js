@@ -51,9 +51,22 @@ const LEADS = [
   // of the leg it fell in (issue: the first players' telemetry had no word of it)
   await p.addInitScript(() => {
     window.__stuck = [];
-    setInterval(() => { const g = window.__game, W = window.OETelemetry && window.OETelemetry.watch; if (!g || !W || !g.t) return; for (const f of W.step(g, g.t())) if (f.kind === 'guide_stuck') window.__stuck.push(f); }, 100);
+    // (and the most he turned within any two seconds while staying within 3 m, all of it and its net, for the log: what a
+    // spin or a twitch would be made of, short of one)
+    const tr = []; window.__turn = { all: 0, net: 0, at: null };
+    const wrap = a => { a %= 2 * Math.PI; return a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a; };
+    setInterval(() => {
+      const g = window.__game, W = window.OETelemetry && window.OETelemetry.watch; if (!g || !W || !g.t) return;
+      for (const f of W.step(g, g.t())) if (f.kind === 'guide_stuck') window.__stuck.push(f);
+      const d = g.guideMade && g.guideMade(), t = performance.now() / 1000;
+      if (!d || !d.ready || d.state === 'sit' || d.state === 'away') { tr.length = 0; return; }
+      tr.push([t, d.x, d.y, d.h || 0]); while (tr.length && t - tr[0][0] > 2) tr.shift();
+      let all = 0, net = 0; const e = tr[tr.length - 1];
+      for (let i = tr.length - 1; i > 0 && Math.hypot(tr[i][1] - e[1], tr[i][2] - e[2]) < 3; i--) { const dh = wrap(tr[i][3] - tr[i - 1][3]); all += Math.abs(dh); net += dh; }
+      if (all > window.__turn.all) window.__turn = { all, net, at: [+d.x.toFixed(1), +d.y.toFixed(1)], state: d.state };
+    }, 100);
   });
-  const stuckOf = () => p.evaluate(() => { const s = window.__stuck.splice(0); return s; }).catch(() => []);
+  const stuckOf = () => p.evaluate(() => { const stuck = window.__stuck.splice(0), w = window.__turn; window.__turn = { all: 0, net: 0, at: null }; return { stuck, turned: w && w.at ? { deg: Math.round(w.all * 57.3), net: Math.round(w.net * 57.3), at: w.at, state: w.state } : null }; }).catch(() => ({ stuck: [], turned: null }));
   // DRAW=n: one frame in n drawn, the others run the game without their draw calls (as tools/story_play.js: on a software
   // renderer the game's clock runs at its frames' pace, and a lead of 200 m took ten minutes); stills are drawn whole
   const DRAW = +(process.env.DRAW ?? (process.env.GPU === 'metal' ? 0 : 20));
@@ -114,8 +127,9 @@ const LEADS = [
     await stuckOf();
     const r = await p.evaluate(require('./guide_own'), { R, live, STUCK_S: 2.5, STUCK_M: 0.3, TRACE: !!process.env.TRACE }).catch(e => ({ error: String(e).slice(0, 300), faults: [] }));
     const ok0 = !r.error && !r.faults.length && (r.state === 'sit' || r.left < 3.5) && Math.hypot(r.player[0] - live.target[0], r.player[1] - live.target[1]) < 9; // (and both got there: the player was not held anywhere on the way)
-    const stuck = await stuckOf();
-    if (stuck.length) { r.guide_stuck = stuck; }
+    const { stuck, turned } = await stuckOf();
+    if (stuck.length) r.guide_stuck = stuck;
+    if (turned) r.turned = turned; // (the most he turned in two seconds on the spot)
     const ok = ok0 && !stuck.length;
     if (!ok) fails++;
     console.log(ok ? 'ok  ' : 'FAIL', R.name, JSON.stringify(r), `(${Math.round((Date.now() - t0) / 1000)} s of the wall)`);
@@ -275,8 +289,9 @@ const LEADS = [
       if ((shot === 0 && s > 15) || (shot === 1 && s > 45)) await shoot(`${out}/${lead.name}-${++shot}.png`);
     }
     await run;
-    const stuck = await stuckOf();
+    const { stuck, turned } = await stuckOf();
     if (stuck.length) r.guide_stuck = stuck;
+    if (turned) r.turned = turned;
     const ok = !r.error && !r.nfloat && !r.edge.length && !r.wayEdge.length && !r.arrows.length && r.state === 'sit' && !stuck.length;
     if (!ok) fails++;
     console.log(ok ? 'ok  ' : 'FAIL', (ok ? '' : lost.tag()) + lead.name, JSON.stringify(r), `(${Math.round((Date.now() - t0) / 1000)} s of the wall)`);

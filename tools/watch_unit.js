@@ -40,10 +40,15 @@ function guideRun(dog, g, move, secs = 12) {
   const f = guideRun(dog, g, () => {});
   check('a guide stood while he goes is found (still)', f.length && f[0].how === 'still', f);
 }
-{ // leads a player who walks on, and does not move
-  const dog = { ready: true, state: 'lead', x: 5, y: 5, h: 0, to: [40, 5] }, g = world({ dog });
+{ // leads a player who walks on past him, and does not move
+  const dog = { ready: true, state: 'lead', x: 5, y: 5, h: 0, to: [40, 5], behind: true }, g = world({ dog });
   const f = guideRun(dog, g, t => { g.player.x = t * 1.2; });
-  check('a guide stood while the player he leads walks on is found', f.length && f[0].how === 'still', f);
+  check('a guide stood while the player he leads walks on past him is found', f.length && f[0].how === 'still', f);
+}
+{ // well ahead, he stands for a player who walks on a line of their own: by design
+  const dog = { ready: true, state: 'lead', x: 5, y: 5, h: 0, to: [40, 5], behind: false }, g = world({ dog });
+  const f = guideRun(dog, g, t => { g.player.y = -t * 1.2; });
+  check('a guide standing ahead of a player who walks a line of their own is not stuck', !f.length, f);
 }
 { // leads a player who stands: he waits, and that is right
   const dog = { ready: true, state: 'lead', x: 3.4, y: 0, h: 0, to: [40, 5] }, g = world({ dog });
@@ -56,7 +61,7 @@ function guideRun(dog, g, move, secs = 12) {
   check('a guide walking on is not stuck', !f.length, f);
 }
 { // turns on the spot, a turn every three seconds
-  const dog = { ready: true, state: 'lead', x: 5, y: 5, h: 0, to: [40, 5] }, g = world({ dog });
+  const dog = { ready: true, state: 'lead', x: 5, y: 5, h: 0, to: [40, 5], behind: true }, g = world({ dog });
   const f = guideRun(dog, g, t => { dog.h = (t * 2 * Math.PI / 3) % (2 * Math.PI) - Math.PI; dog.x = 5 + 0.3 * Math.sin(t); g.player.x = t; });
   check('a guide turning on the spot is found (spin)', f.length && f[0].how === 'spin', f);
 }
@@ -109,6 +114,12 @@ const bodies = g => { W.reset(); return W.step(g, 0, true); };
   const g = world({ walkers: [{ x: 0, y: 16 }], cars: [{ x: 0, y: 10, h: 0, v: 6, taxi: true }] });
   const f = bodies(g).filter(f => f.kind === 'yield');
   check('a taxi 3.5 m short of a walker is not', !f.length, f);
+}
+{ // his facing flicking between two aims a third of a turn apart, ten times a second, on the spot
+  const dog = { ready: true, state: 'lead', x: 5, y: 5, h: 0, to: [40, 5], behind: true }, g = world({ dog });
+  W.reset(); const f = [];
+  for (let t = 0; t <= 6; t += 0.1) { dog.h = Math.round(t * 10) % 2 ? 1 : -1; f.push(...W.step(g, t).filter(q => q.kind === 'guide_stuck')); }
+  check('a guide whose facing flicks on the spot is found (twitch)', f.length && f[0].how === 'twitch', f);
 }
 console.log(fails ? `FAIL: ${fails}` : 'ok: the watch finds what it should');
 process.exit(fails ? 1 : 0);
