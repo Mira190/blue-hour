@@ -7,6 +7,7 @@
 //   score: {root: 49 (midi), scale: [0, 2, 3, 5, 7, 8, 10], events: [{at, kind, ...}]}
 //   at: seconds, "shot" (its start), "shot@0.5" (half way through it), "shot+1.2" / "shot-0.3" (seconds from its start)
 //   kinds: city, drone, piano, arp, motif, braam, hit, boom, riser, reverse, shutter, advance, chirp, stop, shimmer, heart,
+//          train, rotor, bell, voice ({file}: a recorded line, e.g. tools/trailer/voice/*.wav),
 //          pulse, drums, choir, strings, rain, thunder, whoosh, tick, duck (the city's air taken down, for a silence)
 'use strict';
 window.OETrailerScore = (function () {
@@ -256,6 +257,54 @@ window.OETrailerScore = (function () {
         bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(3000, t + dur * 0.6); bp.frequency.exponentialRampToValueAtTime(600, t + dur);
         n.connect(bp); bp.connect(g); out(g, { wet: 0.3, pan: e.pan ?? 0 });
       },
+      // a train going by below: the wheels' rumble swelling and falling away, the rail joints' paired clacks
+      // (two bogies a car, `cars` cars at `v` m/s over 25 m rails), carried from one side to the other (`pan`)
+      train(t, e) {
+        const dur = e.dur ?? 3.5, g = gainNode(0), pn = ctx.createStereoPanner();
+        const r = src(brown, t, dur), lp = filt('lowpass', 240), rg = gainNode(0.9); r.connect(lp); lp.connect(rg); rg.connect(g);
+        const hum = src(pink, t, dur), hb = filt('bandpass', 1100, 1.4), hg = gainNode(0.18); hum.connect(hb); hb.connect(hg); hg.connect(g);
+        // (each axle heard once, over the joint nearest the lens: four clacks a car, in two pairs)
+        const v = e.v ?? 19, car = 20, cars = e.cars ?? 11;
+        for (let c = 0; c < cars; c++) for (const off of [2.5, 4.4, car - 4.4, car - 2.5]) {
+          const j = t + (c * car + off) / v + (e.lead ?? 0.4);
+          if (j > t + dur - 0.05) continue;
+          const n = src(white, j, 0.05), bp = filt('bandpass', 1900, 3), cg = env(gainNode(0), j, [[0, 0], [0.002, 0.3], [0.035, 0.0001, 'exp']]); n.connect(bp); bp.connect(cg); cg.connect(g);
+        }
+        env(g, t, [[0, 0], [dur * 0.45, e.gain ?? 0.3], [dur * 0.6, (e.gain ?? 0.3) * 0.8], [dur, 0]]);
+        pn.pan.setValueAtTime(-(e.pan ?? 0.6), t); pn.pan.linearRampToValueAtTime(e.pan ?? 0.6, t + dur);
+        g.connect(pn); out(pn, { room: 0.25, wet: 0.2, to: cityGain });
+      },
+      // a helicopter at a distance: the blades' thump (about 5 a second for a two-bladed light rotor) on a turbine's whine
+      rotor(t, e) {
+        const dur = T(e.until) - t, g = gainNode(0), rate = e.rate ?? 5.2;
+        const n = src(brown, t, dur), lp = filt('lowpass', 180), am = gainNode(0.2); n.connect(lp); lp.connect(am); am.connect(g);
+        const lfo = osc('square', rate, t, dur), lg = gainNode(0.2), lf = filt('lowpass', 30); lfo.connect(lf); lf.connect(lg); lg.connect(am.gain);
+        const w = osc('sawtooth', e.whine ?? 1650, t, dur), wf = filt('bandpass', e.whine ?? 1650, 8), wg = gainNode(0.015); w.connect(wf); wf.connect(wg); wg.connect(g);
+        env(g, t, [[0, 0], [e.fade ?? 1.2, e.gain ?? 0.2], [dur - (e.fadeOut ?? 1.2), e.gain ?? 0.2], [dur, 0]]);
+        out(g, { pan: e.pan ?? 0, room: 0.3, to: cityGain });
+      },
+      // glints: small bells high in the scale, a struck glass (a sine and its inharmonic partials), one by one
+      bell(t, e) {
+        const ns = e.notes || [deg(4, 2), deg(1, 3), deg(6, 2), deg(2, 3)], every = e.every ?? 0.5;
+        ns.forEach((m, i) => {
+          const at = t + i * every, f = mtof(m), g = gainNode(0.0);
+          for (const [p, a, d] of [[1, 1, 2.4], [2.76, 0.4, 1.1], [5.4, 0.18, 0.5], [8.9, 0.07, 0.25]]) {
+            const o = osc('sine', f * p, at, d), og = env(gainNode(0), at, [[0, 0], [0.002, a], [d, 0.0001, 'exp']]); o.connect(og); og.connect(g);
+          }
+          g.gain.value = (e.vel ?? 0.12) * (i % 2 ? 0.8 : 1);
+          out(g, { wet: 0.8, dry: 0.6, pan: ((i * 0.37) % 1 - 0.5) * (e.spread ?? 0.8) });
+        });
+      },
+      // a voice from a file (`file`, read by render_score.js), heard through a carriage's speakers: the band a small
+      // loudspeaker carries, a little drive, a short hard room
+      voice(t, e) {
+        if (!e.buf) throw new Error(`score: voice ${e.file} not loaded`);
+        const s = ctx.createBufferSource(); s.buffer = e.buf; s.playbackRate.value = e.rate ?? 1; s.start(Math.max(0, t));
+        const hp = filt('highpass', e.low ?? 320, 0.7), lp = filt('lowpass', e.high ?? 4200, 0.7), pk = filt('peaking', 2400, 1.2); pk.gain.value = 4;
+        const dr = shaper(1.3), g = gainNode(e.gain ?? 0.5);
+        s.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(dr); dr.connect(g);
+        out(g, { room: e.room ?? 0.45, wet: e.wet ?? 0.08, pan: e.pan ?? 0 });
+      },
       // the city's air taken down (and brought back after `back` seconds, if given)
       duck(t, e) {
         const p = cityGain.gain;
@@ -284,6 +333,12 @@ window.OETrailerScore = (function () {
       const n = src(white, t, 0.25), bp = filt('bandpass', 2200, 0.7), g = env(gainNode(0), t, [[0, 0], [0.002, k], [0.18, 0.0001, 'exp']]); n.connect(bp); bp.connect(g); out(g, { room: 0.5, wet: 0.3 });
     }
 
+    // a voice recorded to a file (render_score.js reads it into e.data): decoded before anything is scheduled
+    for (const e of plan.events) if (e.kind === 'voice' && e.data) {
+      const bin = atob(e.data), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      e.buf = await ctx.decodeAudioData(u8.buffer);
+    }
     for (const e of plan.events) {
       const f = I[e.kind];
       if (!f) throw new Error(`score: no instrument ${e.kind}`);
