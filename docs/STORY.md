@@ -1090,7 +1090,10 @@ So the first frame plays:
    them. What it says does not repeat the sheet: you are late but there; the kerb across the road has not been touched
    since the week before the Olympics and is dug up on Monday; who Mr Hoshino was, and that his estate will not say why
    it wants 17:14; that the word on the plan is not the office's; and that your sister rang again today, of all days.
-   Its last line asks for the picture (`prologue.push`), and from then the camera's button is offered.
+   Its last line asks for the picture (`prologue.push`). The camera's button is offered once the office has named the kerb,
+   after its second line (`prologue.ready_after`), and the rest of the call goes on over the play: on 29 November seven of
+   the first twelve players left during the forty seconds the button used to wait for (docs/UX.md F6). What the Stop cuts
+   off of the call is said after the office's line back, as time runs again.
 4. **The job** (`fr.job`; `story.js` `jobBegin`, `jobTick`): R, the button, the left trigger or the release raises
    Kagami's own camera, the lens's view as in every frame. Turned away from her corner nothing happens but the goal
    saying where it is; with her corner inside the frame lines for 0.8 s (`hold_s`), within 80 m (`within_m`), the world

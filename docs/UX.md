@@ -82,6 +82,7 @@ called on. "Flow" means `tools/ux_flow.js` judges it across a way in. "Eye" mean
 | F3 | The pause opens on Resume, and the same input that opened it closes it (Esc, Start, the menu button). | Apple HIG, Game controls ("the Menu button opens settings or pauses"); XAG 108 (pause any time) | eye |
 | F4 | Text advances at the player's pace. No UI time limit unless it is the story's own (a question someone waits on). | XAG 116; GAG, *Allow players to progress through text prompts at their own pace* | eye |
 | F5 | What was chosen is remembered: who you play, the word size, sound, the hour and the sky. Nothing chosen once is asked again the next visit. | GAG, *Ensure that all settings are saved/remembered* | flow (a second visit asks nothing) |
+| F6 | Exposition runs over play, never in front of it. Once the street is the player's, the moment's action (the camera, a step) is theirs within 25 s, and whatever is still being said goes on while they act. | the first players, 29 November: seven of twelve sessions left during the office's 40-second call, which kept the camera down; RDR2 and God of War talk while you ride or walk | `tools/story_play.js` (the job's camera within 25 s) |
 
 ### Input: prompts and controls
 
@@ -160,6 +161,7 @@ The findings, ranked by when a first-time player meets them. Severity: **high** 
 | 10 | The dialogue's tools ("Back", "The log") are 8.5 px; the speaker's name and role 10 px. | talks, both | T1 | [talk](images/ux/talk-desk.jpg) | medium | `ux-type` |
 | 11 | The title's press, "Tap to begin", is 32 px tall. The whole screen takes the tap, so nothing is lost. | title, phone | I3 | [phone](images/ux/title-menu-phone.jpg) | low | waived: the screen is the target |
 | 12 | The story's screen offers Continue a second time after the title's Continue row (a case kept). It is reached only through The story, so it is not asked twice on one path. | title | V3 | — | low | keep; the flow check holds V3 on each path |
+| 13 | Found from the first players (PostHog, 29 November): frame 1's camera waited for the office's whole call, about 40 s with nothing to do after the opening film and the job sheet. Seven of the twelve real sessions that began the story ended there, 20 to 45 s in, active and not idle. | story | F6 | — | high | branch `first-aim`: the camera is offered once the office names the kerb (13 to 21 s in), the call goes on over the play, and what the Stop cuts off is said after. On a phone the camera's button sits beside the player's legs at the right edge, clear of the call's subtitle |
 
 **Status after branch `ux-type`.** The same harnesses, run again on the phone (frames 1 and 2) and the title's ways in:
 - words under the floor went from 310 to 1, a print's caption drawn at 11.9 px while the print grows into view;
