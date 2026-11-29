@@ -2109,7 +2109,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           for (const c of nearCars) { const e = Math.hypot(q.x - c.x, q.y - c.y); if (e < c.half + c.hw + M && (best < 0 || e < best)) { best = e; o = c; } }
           if (o) { const sx = Math.cos(o.h), sy = -Math.sin(o.h), lat = (q.x - o.x) * sx + (q.y - o.y) * sy, toT = (q.T.x - q.x) * sx + (q.T.y - q.y) * sy, sd = Math.abs(lat) > 0.05 ? Math.sign(lat) : toT >= 0 ? 1 : -1; ux = sx * sd; uy = sy * sd; ul = 1; }
         }
-        if (ul > 1e-6) { q.x += ux / ul * 1.2 * dt; q.y += uy / ul * 1.2 * dt; q.vx = ux / ul * 1.2; q.vy = uy / ul * 1.2; q.ejected = true; }
+        // (never into a wall or deeper into a post: out of a car's box at a kerb's corner, a walker stood in the post beside it)
+        if (ul > 1e-6) { const ex = q.x + ux / ul * 1.2 * dt, ey = q.y + uy / ul * 1.2 * dt; if (!(wall && wall(ex, ey, q.z)) && postDepth(ex, ey, q.z) <= postDepth(q.x, q.y, q.z) + 1e-4) { q.x = ex; q.y = ey; q.vx = ux / ul * 1.2; q.vy = uy / ul * 1.2; } else { q.vx = q.vy = 0; } q.ejected = true; }
       } else if (carDepth(nx, ny, M) > was + 1e-4) { q.vx *= 0.3; q.vy *= 0.3; }
       // (a step under a micrometre, one of a kerb's waiting crowd eased to rest: where it stands, its room is its room, so
       // the asks below (its neighbours twice, the whole rigs twice, the road) would only let it take it: in 141,070 such
