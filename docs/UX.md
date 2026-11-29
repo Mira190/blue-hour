@@ -107,7 +107,7 @@ called on. "Flow" means `tools/ux_flow.js` judges it across a way in. "Eye" mean
 
 | id | rule | source | held by |
 |---|---|---|---|
-| H1 | No HUD over a face. In a talk, nothing over the speaker's face. In play, no prompt, caption or toast over the player's head or body. | God of War (2018) and The Last of Us Part II: the frame is kept for faces, with prompts at the screen's edges; the owner's iPhone, 28 November | `tools/talk_face.js` (talks); eye (play) |
+| H1 | No HUD over a face. In a talk, nothing over the speaker's face. In play, no prompt, caption or toast over the player's head or body. | God of War (2018) and The Last of Us Part II: the frame is kept for faces, with prompts at the screen's edges; the owner's iPhone, 28 November | `tools/talk_face.js` (talks); probe (over-player: on foot, no HUD over 3% of the player's box on the screen, a call said hands-free included) |
 | H2 | The HUD shows only what the moment needs: the goal, then what can be done now. Controls hints fade after they are used. | RDR2 (HUD density down to off), Ghost of Tsushima (the Guiding Wind in place of a minimap and markers); XAG 109 (the objective can be reviewed at any time) | eye |
 | H3 | The goal can always be read again: a press brings back the current goal and the way. | XAG 109; GAG, reminder of objectives | eye |
 | H4 | Phone safe areas: nothing pressable or read lies under the notch, the Dynamic Island or the home bar. | Apple HIG, Layout ("Guides and safe areas") | `tools/ui_fit.js` |
@@ -179,8 +179,15 @@ The fixes:
 
 Finding 3 was fixed by `once-asked` (main f90c1a6d). New walk and Start the evening again each say what they replace, in one line, and nothing asks again. `tools/title_menu.js` now holds that.
 
-These are left open, in GitHub issues #269 (finding 6, the HUD over the player) and #270 (the rest):
-- 6: prompts, captions and toasts over the player's body;
+Findings 6 and 7 were fixed in branch `ux-hud` (issue 269). The cause: the HUD's lower-centre slots, where the third-person camera keeps the player, were set screen by screen, each one moved over the last (the controls caption at 92, 170 or 232 px, the camera at 150, the hint at 222, a toast at 150 to 300). Now one block at the end of `story.css` sets the zones and wins:
+- what a thumb presses goes to the right edge (Raise the camera under the player's feet, where the shutter then stands; the hint above it);
+- the controls caption splits to the two thumbs' sides;
+- a notice sits over the picture's top, under the goal, measured to the goal panel's own foot (`hud.js`);
+- a call said hands-free goes under the player's feet.
+
+On the phone and the desktop, the story's frames 1 and 2 measure no HUD over the player.
+
+These are left open, in GitHub issue #270:
 - the roll's buttons drawn smaller by the album's scale on a phone, "Chosen" at 35 px;
 - the card's line on a phone held on its side, still 13 px;
 - the who screen's portraits black on a first desktop visit (E1).

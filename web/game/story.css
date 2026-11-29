@@ -1859,3 +1859,23 @@ html.bh-leave #g-menu { pointer-events: none; }
 /* a pause's buttons wrap their words inside the panel: a button kept to one line (.btn) at the type floor ran past a
    phone's panel and took the panel's close off the screen (docs/UX.md T1; tools/ux_probe.js off-screen) */
 #g-menu .btn { white-space: normal; text-align: center; max-width: 100%; }
+
+/* The player's column (docs/UX.md H1, issue 269). The third-person camera keeps the player in the middle of the frame,
+   from the chest to the feet in its lower half. The HUD's lower-centre slots were set screen by screen, each over the
+   last (the controls caption at 92, 170 or 232 px, the camera at 150, the hint at 222, a toast at 150, 178, 206 or 262),
+   and each sat on her body. Here the zones are set once and win: what a thumb presses goes to the right edge, the
+   controls caption splits to the two thumbs' sides, and a notice goes over the picture's top, never over the player. */
+@media (pointer: coarse), (max-width: 640px) {
+  #g-story-keys { left: max(16px, env(safe-area-inset-left)) !important; right: max(16px, env(safe-area-inset-right)) !important; transform: none !important; flex-direction: row !important; justify-content: space-between; align-items: flex-end !important; white-space: normal; bottom: max(170px, calc(env(safe-area-inset-bottom) + 170px)) !important; }
+  #g-story-keys > span { max-width: 30%; line-height: 1.5; }
+  #g-story-keys > span:last-child { text-align: right; }
+  #g-story-cam:not(.up) { left: auto !important; right: max(16px, env(safe-area-inset-right)) !important; transform: none !important; bottom: max(92px, calc(env(safe-area-inset-bottom) + 92px)) !important; } /* (under the player's feet, where the shutter then stands) */
+  #g-story-hint { left: auto !important; right: max(16px, env(safe-area-inset-right)) !important; transform: none !important; bottom: max(232px, calc(env(safe-area-inset-bottom) + 232px)) !important; }
+  /* (a call said hands-free is a subtitle: under the player's feet, over the stick, which it lets the thumb through to) */
+  .game-stage.story .g-dialog:is(.free, .cut) { bottom: max(56px, calc(env(safe-area-inset-bottom) + 56px)) !important; }
+  .game-stage.story:not(:has(#g-story-finder.on)):not(:has(.g-dialog:not([hidden]):not(.free):not(.cut))) .g-toasts { top: calc(max(var(--under, 150px), env(safe-area-inset-top, 0px)) + 14px) !important; bottom: auto !important; }
+}
+@media (pointer: fine) and (min-width: 641px) {
+  #g-story-cam:not(.up) { left: auto !important; right: max(22px, env(safe-area-inset-right)) !important; transform: none !important; } /* (over the hint at the right edge, off the player's legs) */
+  .game-stage.story:not(:has(.g-dialog:not([hidden]))) .g-toasts { top: max(96px, calc(env(safe-area-inset-top) + 96px)) !important; bottom: auto !important; }
+}

@@ -4,6 +4,7 @@
 //   text-floor     words drawn smaller than the floor (UX.md T1: 12 CSS px for any words, 15 for what is read: lines,
 //                  cards, the goal), measured on the glyphs as drawn (font size times the scale of every transform over it)
 //   off-screen     words that run past the screen's side (a line kept whole that the screen cannot hold: UX.md T6)
+//   over-player    on foot in play, an element of the HUD over 3% or more of the player's body on the screen (UX.md H1)
 //   label-under    a button whose name is drawn smaller than the words under it that explain it (T2)
 //   target         on a touch screen, a control smaller than 44 x 44 CSS px (UX.md I3, Apple's HIG)
 //   input-word     on a touch screen, a key named in words or a key cap shown (UX.md I1: Esc, Enter, Space, Shift, Tab, a
@@ -93,6 +94,36 @@ const hook = () => {
         if (sub && seen(sub) && sub.textContent.trim()) {
           const a = parseFloat(getComputedStyle(head).fontSize) * scaleOf(head), s = parseFloat(getComputedStyle(sub).fontSize) * scaleOf(sub);
           if (a + 0.05 < s) add('label-under', b, `the name "${headText.slice(0, 24)}" at ${a.toFixed(1)} px under its line at ${s.toFixed(1)} px`);
+        }
+      }
+    }
+    // the player's body (UX.md H1): on foot in play, the box the player's model fills on the screen, projected through the
+    // camera as it stands; any element of the HUD that shows something and covers more than 3% of that box (a line of words across the legs) breaks
+    // the rule (a talk's frame is tools/talk_face.js's, but a call said hands-free is a subtitle over play and counts; a mark set on the world over someone else is the world's)
+    const g = window.__game, T = window.THREE;
+    const pl = g && g.player, titled = document.getElementById('g-title') && !document.getElementById('g-title').hidden;
+    if (pl && T && g.camera && pl.rig && pl.rig.root && pl.mode === 'foot' && !titled && !(g.talkCam && g.talkCam.on)) {
+      const cv = document.querySelector('#game-stage canvas');
+      const box = new T.Box3().setFromObject(pl.rig.root);
+      if (cv && !box.isEmpty()) {
+        g.camera.updateMatrixWorld();
+        const R = cv.getBoundingClientRect(), xs = [], ys = []; let behind = false;
+        for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+          const v = new T.Vector3(x, y, z).project(g.camera); if (v.z > 1) behind = true;
+          xs.push(R.left + (v.x + 1) / 2 * R.width); ys.push(R.top + (1 - v.y) / 2 * R.height);
+        }
+        const bx = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], ba = (bx[2] - bx[0]) * (bx[3] - bx[1]);
+        if (!behind && ba > 400 && ba < innerWidth * innerHeight * 0.6) {
+          const stage = document.getElementById('game-stage') || document.body, took = new Set();
+          for (const e of stage.querySelectorAll('button, kbd, img, b, span, p, small, em, strong, h1, h2, h3, div')) {
+            if (e === cv || e.closest('#gd:not(.free):not(.cut), #g-story-mark, .g-tag, [data-ux-world], #g-story-print, #g-story-album, #g-story-end, #g-story-card, #g-story-mov, .g-overlay') || !seen(e)) continue; // (the story's own full-frame moments, a print, a card, a film, a menu, hold the play)
+            const own = /^(BUTTON|IMG|KBD)$/i.test(e.tagName) || !!ownText(e);
+            if (!own) continue;
+            const top = e.closest('button') || e; if (took.has(top)) continue;
+            const r = top.getBoundingClientRect(), w = Math.max(0, Math.min(r.right, bx[2]) - Math.max(r.left, bx[0])), h = Math.max(0, Math.min(r.bottom, bx[3]) - Math.max(r.top, bx[1]));
+            const share = w * h / ba;
+            if (share > 0.03) { took.add(top); add('over-player', top, `${Math.round(share * 100)}% of the player's box (${bx.map(Math.round).join(', ')}): "${(top.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40)}"`); }
+          }
         }
       }
     }
