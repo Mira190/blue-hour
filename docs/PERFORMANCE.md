@@ -3920,3 +3920,83 @@ The check: frame 7 of `tools/story_play.js` fails, twenty seconds into the rain,
 (30 and a tenth for a frame's lag) in the frame's middle that is not waiting for its character, being warmed, or
 past the tier's cap. `tools/crowd_whole.js` holds the photograph mode and the lenses to everyone in the frame.
 
+
+## The first load as a player has it (29 November 2026)
+
+The first real players (29 November, live main 35752bab, PostHog) moved 26 to 29 MB in a load. Desktops took 10.6 to
+68.6 s to the title and phones 9.7 to 119.6 s. Read against the page loads' events, the "three phones closed during the
+load" were not three players giving up:
+- two (0.3 and 1.4 s in) were the page loading itself anew because it was older than the site (`stale_page`);
+- the third (8.9 s) was an iPhone losing its WebGL context at the stage `decoded`, and `glcare.js` reloading it;
+- an Android closed at 17.7 s, 7 s into the build: the one player who gave up.
+
+`tools/first_load.js` measures a load as a player on a given connection has it: every file, when it was asked for and
+when it was in, the bytes over the wire, and whether it came before the title took a press. Chromium's network
+emulation holds the connection: `cable` (20 Mbps, 5 ms), `4g` (9 Mbps, 85 ms) or `fast3g` (1.6 Mbps, 150 ms). On a
+session's machine (llvmpipe, main at 35752bab):
+
+| | phone, 4G | desktop, cable | phone, Fast 3G |
+|---|---|---|---|
+| before the title | 23.8 to 28.1 MB, 296 files | 35 to 39 MB, 377 files | 21 MB |
+| packs in (`fetched`) | 9.7 s | 5.7 s | 51.3 s |
+| built | 23.7 to 26.4 s | 23.6 to 25.0 s | 105 s |
+| title | 34 to 39 s | 66 to 68 s | 115 s |
+
+**Where the bytes go.** About a third of what comes before a phone's title is the street's cast (the crowd's own
+models, their clips and Kagami's model: 8.4 MB); then the trains (2.5 MB), the far trees (1.5), the hero level is
+already behind the title (8.8 MB, its own queue). The live host already sends every file compressed (Vercel: brotli on
+the packs, the models, the scripts and the JSON alike), so what is left is the order and what comes at all.
+
+**The network and the set-up side by side.** The set-up asks for each file as it reaches it: the packs, then the
+ground, the far city, the trees, the cars, the people, the trains. So the network stood idle while the CPU built, and
+the CPU waited on the network after: the two in a row. Now the files a load asks for before its title are listed for
+each tier (`web/data/shibuya/first.json`, written by `tools/first_load.js --write` from the page's own asks, `?preload=off`), and
+the page's guard asks for them as soon as the map's packs are in, three or four at a time, in the order the set-up
+wants them (`index.html`, `boot.preload`). The page's own fetch of one is answered from there, and one still to come is
+the page's own if the page gets to it first. A phone's list is by its level (`d-low-2`, `d-low-3`; each level's cast
+is smaller than the one above). Started before the packs, it took their bandwidth and they came 4 s later; started
+after them, it fills the network while the CPU builds. What nobody asked for a minute after the title is let go and
+counted (`OEBoot.preStats.wasted`; `tools/first_check.py` fails on a list naming a file that is not there).
+
+Measured with `tools/first_load.js`, two pairs each, the preload against `?preload=off` on the same branch:
+
+| | built, on / off | title, on / off |
+|---|---|---|
+| phone, 4G | 22.5, 22.3 / 23.9, 23.7 s | 35.0, 35.9 / 35.3, 35.0 s |
+| desktop, cable | 21.8 / 24.5 s | 65.7 / 68.0 s |
+
+On this machine everything after `built` is the software renderer's (the warm-up and the first frame are 10 s on a
+phone's tier and 40 s on a desktop's), so the title moves less than the build does. On a real device that stretch is 1.5 to 9 s.
+The telemetry after the deploy says how much of the 1.4 to 2.7 s reaches the title.
+
+**What only the story's camera sees** (`past.glb`, the things of 1964) is fetched when it is first wanted: the warm-up
+behind the title, or a thing placed. Before, its download and unpacking were in the set-up.
+
+**A year in the cache.** Every file is asked for by the hash of its contents (`OEV`), so Vercel now keeps one a year,
+immutable (`vercel.json`), where it kept it a day: a visit after the first day asked again for 230 files (each answered
+304). GitHub Pages keeps everything ten minutes and cannot be told otherwise.
+
+### The loader tells the truth
+
+- **The bar.** It stood full through the warm-up (`Compiling the shaders`, at 100%), which on an iPhone was the longest
+  wait of the load: programs ready 9 s after built. The warm-up now starts at 90%, each of its four parts done moves it
+  on, and the first frame fills it.
+- **A load that stops.** The guard ended in its error state only after an error. A load that stood still without one
+  (a promise nobody answered, a GPU that never finished) stood on its plate for good. The guard now counts the load's
+  signs of life: the bar and its line, a step marked, a file come in, and the GPU's work (a program linked, a picture or
+  a buffer sent; WebGL's calls, counted until the first frame). With none of these for a minute, the loader offers its
+  Reload while the load goes on under it. A first frame after that takes the offer back (`boot.done`). The telemetry has it as
+  `boot_fail` `why: stall`. `tools/launch_check.js start` holds it (a file the set-up waits on, never answered).
+
+### Seen in the telemetry, for the real-GPU stalls
+
+On the high tier, the first frame came 2 to 7 s after the warm-up was done: M3 Max 3.9 s, M4 3.5, M1 7.1, RTX 5070 Ti
+2.0, RTX 3050 laptop 4.7. On the low and medium tiers it was 0.3 to 0.5 s. That is the first frame's own GPU work. It was
+passed to the session that holds the warm-up and the per-frame limits.
+
+### Not checked here
+
+A real iPhone or Safari (the preload's memory: up to 13 MB of compressed files held until the set-up takes them), a
+real GPU, a host's HTTP/2 against the local server's HTTP/1.1 (six connections, which the page's scripts and the
+preload share). Read the real numbers in the telemetry the day after the deploy: `load` `fetch_ms` and `build_ms` per
+device, and `boot_fail` `why: stall`.

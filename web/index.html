@@ -42,6 +42,7 @@
     // (the words in the player's language where web/i18n.js has come in, else the English: this runs before it may)
     show(why === 'old' ? (window.OEI18n && OEI18n.has('sys.boot.old') ? OEI18n.t('sys.boot.old') : 'This browser is too old to run Blue Hour. It needs a current Chrome, Edge or Firefox, or Safari 16.4 or later.')
       : why === 'net' ? (window.OEI18n && OEI18n.has('sys.boot.net') ? OEI18n.t('sys.boot.net') : 'Blue Hour could not be loaded: a part of it did not arrive. Check the connection, then reload to try again.')
+        : why === 'stall' ? (window.OEI18n && OEI18n.has('sys.boot.stall') ? OEI18n.t('sys.boot.stall') : 'Loading has stopped moving. Reload to try again.')
         : (window.OEI18n && OEI18n.has('sys.boot.start') ? OEI18n.t('sys.boot.start') : 'Blue Hour could not start: something went wrong while it was loading. Reload to try again.'), why !== 'old');
     say('boot_fail', { why: why, msg: String(msg || '').slice(0, 200), build: BUILD.slice(0, 7) });
     try { console.error('boot: ' + why + (msg ? ': ' + msg : '')); } catch (e) { /* no console */ }
@@ -49,7 +50,7 @@
   var boot = window.OEBoot = { build: BUILD, files: FILES, fail: fail,
     get failed() { return failed; },
     // the first frame is drawn (game.js): from here an error is the game's to deal with, not the loader's
-    done: function () { done = true; if (failed) { failed = false; var L = doc.getElementById('g-loader'); if (L) L.className = L.className.replace(/(^|\s)(err|no-reload)(?=\s|$)/g, ''); } } };
+    done: function () { done = true; boot.doneAt = Date.now(); if (failed) { failed = false; var L = doc.getElementById('g-loader'); if (L) L.className = L.className.replace(/(^|\s)(err|no-reload)(?=\s|$)/g, ''); } } };
   window.OEV = function (u) { return u; };
 
   // a browser that cannot run the page: the modules need import maps and top-level await, and every browser with
@@ -165,6 +166,79 @@
     return attempt();
   };
 
+  // ---- the title's own files, asked for at once (docs/PERFORMANCE.md "The first load: the network and the set-up side by side")
+  // The set-up asks for each file as it reaches it (the packs, then the ground, the far city, the trees, the people...),
+  // so on a phone's connection the network stood idle while it built, and it waited on the network after: the two in a
+  // row, not side by side. The files a load asks for before its title are listed by tools/first_load.js --write
+  // (data/<map>/first.json, a list a tier) and asked for here in that order, a few at a time, once the map's packs are in
+  // (below); the page's own fetch of one is answered from here (the one in flight waited for, not asked again). One
+  // that fails or stalls here is fetched by the page as before. What nobody asked for by the time the title has been up a
+  // minute is let go and counted (OEBoot.preStats.wasted: the list is stale; tools/first_load.js says so).
+  var net = window.fetch, pre = {}, waiting = {}, preN = 0, stats = boot.preStats = { asked: 0, got: 0, used: 0, wasted: 0, kb: 0 };
+  var preKey = function (input, init) {
+    if (!preN) return null;
+    if (init && ((init.method && String(init.method).toUpperCase() !== 'GET') || init.body || (init.cache && init.cache !== 'default'))) return null;
+    try {
+      if (typeof input === 'string' || input instanceof URL) return window.OEV(new URL(input, doc.baseURI).href);
+      if (input && input.url && (!input.method || input.method === 'GET') && !(input.headers && input.headers.get && input.headers.get('Range'))) return input.url;
+    } catch (e) { /* not ours */ }
+    return null;
+  };
+  window.fetch = function (input, init) {
+    var k = preKey(input, init), e = k && pre[k], self = this, args = arguments;
+    if (!e) { if (k && waiting[k]) { delete waiting[k]; preN--; } return net.apply(self, args); } // (asked for by the page before the preload came to it: the page's own, and not asked again)
+    delete pre[k]; preN--;
+    // (what the preload had is the page's answer, as its own fetch would have had it: the bytes, the server's refusal, or
+    // the failure after the guard's three tries or the body's stall, which the page's own tries then take from there)
+    return e.then(function (x) {
+      stats.used++;
+      if (x.err) throw x.err;
+      if (x.res) return x.res;
+      return new Response(x.buf, { status: 200, headers: { 'Content-Type': x.type, 'Content-Length': String(x.buf.byteLength) } });
+    });
+  };
+  boot.preLeft = function () { return Object.keys(pre); }; // (what was asked for ahead and not yet taken: tools/first_load.js)
+  boot.preload = function (paths, n) {
+    var q = paths.slice(), live = 0, STALL = (window.OE_NET || {}).stall_ms || 20000;
+    var body = function (r) { // (the body, given up when no byte comes for STALL ms: the page then asks for it itself)
+      if (!r.ok) return { res: r };
+      var type = r.headers.get('Content-Type') || '';
+      if (!r.body || !r.body.getReader) return r.arrayBuffer().then(function (b) { return { buf: b, type: type }; });
+      var rd = r.body.getReader(), parts = [], len = 0;
+      var step = function () {
+        var t; return Promise.race([rd.read(), new Promise(function (ok, no) { t = setTimeout(function () { no(new Error('stalled')); }, STALL); })]).then(function (c) {
+          clearTimeout(t);
+          if (c.done) { var all = new Uint8Array(len), o = 0; for (var i = 0; i < parts.length; i++) { all.set(parts[i], o); o += parts[i].length; } return { buf: all.buffer, type: type }; }
+          parts.push(c.value); len += c.value.length; return step();
+        }, function (err) { clearTimeout(t); try { rd.cancel(); } catch (x) { /* closed */ } throw new Error(r.url.replace(root, '').replace(/\?.*/, '') + ': the download ' + (err && err.message === 'stalled' ? 'stalled' : 'broke off')); });
+      };
+      return step();
+    };
+    var next = function () {
+      while (live < n && q.length) {
+        var u = q.shift();
+        if (pre[u] || !waiting[u]) continue;
+        delete waiting[u]; live++;
+        pre[u] = net(u, { credentials: 'same-origin' }).then(body).then(function (x) { if (x.buf) { stats.got++; stats.kb += Math.round(x.buf.byteLength / 1024); } return x; }, function (err) { return { err: err }; })
+          .then(function (x) { live--; next(); return x; });
+      }
+    };
+    // (not before the map's packs are in: they are the set-up's first wait, and asked for beside them the rest took their
+    // bandwidth and the packs came seconds later. From then on the set-up builds on the CPU while the rest comes in. What
+    // the page has asked for already, by then, is left to it)
+    var asked = function (u) { try { return performance.getEntriesByName(u, 'resource').length > 0; } catch (e) { return false; } };
+    var go = function () {
+      q = q.map(function (p) { try { return window.OEV(new URL(p, root).href); } catch (e) { return null; } }).filter(function (u) { return u && !asked(u) && !waiting[u] && !pre[u]; });
+      for (var i = 0; i < q.length; i++) { waiting[q[i]] = 1; preN++; } // (preN: what is queued or held; while it is 0 the page's fetch is not looked up at all)
+      stats.asked += q.length; next();
+    };
+    var packs = function () { try { return performance.getEntriesByName('oe:fetched', 'mark').length > 0; } catch (e) { return true; } };
+    if (packs()) go(); else { var pw = setInterval(function () { if (failed) { clearInterval(pw); return; } if (packs() || done) { clearInterval(pw); go(); } }, 100); }
+    // (what the page never asked for: let go a minute after the title, or ten after the start if it never comes)
+    var drop = function () { q = []; waiting = {}; for (var k in pre) if (Object.prototype.hasOwnProperty.call(pre, k)) { stats.wasted++; delete pre[k]; } preN = 0; if (stats.wasted) try { console.warn('preload: ' + stats.wasted + ' of ' + stats.asked + ' files asked for ahead were never used (data/<map>/first.json is stale: tools/first_load.js --write)'); } catch (e) { /* no console */ } };
+    var at = Date.now(), wait = setInterval(function () { if ((done && Date.now() - (boot.doneAt || at) > 60000) || Date.now() - at > 600000) { clearInterval(wait); drop(); } }, 5000);
+  };
+
   // ---- a start that fails says so
   var stamp = function () { var b = doc.getElementById('g-load-bar'), m = doc.getElementById('g-load-msg'); return (b ? b.style.width : '') + '|' + (m ? m.textContent : ''); };
   var watch = function (msg) {
@@ -188,6 +262,34 @@
     watch(e.message || 'error');
   }, true);
   addEventListener('unhandledrejection', function (e) { if (!done && !failed) watch(e.reason && (e.reason.message || String(e.reason)) || 'rejection'); });
+  // ---- a load that stops moving says so (docs/PERFORMANCE.md "The loader tells the truth"). Without an error the page could
+  // stand on its plate for good: a promise nobody answers, a GPU that never finishes. Its signs of life are counted: the
+  // bar and its line, a step marked (performance marks), a file come in (resource timing), and the GPU's work (a program
+  // linked, a picture or a buffer sent: WebGL's calls, counted until the first frame). Nothing of these for a minute and
+  // the loader offers its Reload, the load going on under it (a first frame after takes the offer back: boot.done).
+  var gpu = 0, P2 = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype, wrapped = [];
+  if (P2) ['linkProgram', 'texImage2D', 'texSubImage2D', 'compressedTexImage2D', 'texStorage2D', 'bufferData', 'bufferSubData'].forEach(function (k) {
+    var f = P2[k]; if (typeof f !== 'function') return;
+    wrapped.push([k, f]);
+    P2[k] = function () { gpu++; return f.apply(this, arguments); };
+  });
+  var life = function () {
+    var m = 0, r = 0;
+    try { m = performance.getEntriesByType('mark').length; r = performance.getEntriesByType('resource').length; } catch (e) { /* no timing */ }
+    return stamp() + '|' + m + '|' + r + '|' + gpu;
+  };
+  var lastLife = '', lastAt = Date.now(), still = function () { return (window.OE_NET || {}).still_load_ms || 60000; };
+  var beat = setInterval(function () {
+    if (done || failed) {
+      clearInterval(beat);
+      if (done && P2) for (var i = 0; i < wrapped.length; i++) P2[wrapped[i][0]] = wrapped[i][1]; // (the counting off once the frame is up)
+      return;
+    }
+    var now = life();
+    if (now !== lastLife) { lastLife = now; lastAt = Date.now(); return; }
+    if (doc.hidden) { lastAt = Date.now(); return; } // (a tab put away is throttled: its stillness is not the load's)
+    if (Date.now() - lastAt > still()) { clearInterval(beat); fail('stall', 'nothing moved for ' + Math.round((Date.now() - lastAt) / 1000) + ' s at: ' + (doc.getElementById('g-load-msg') || {}).textContent); }
+  }, 2000);
 })();
 </script>
 <link rel="icon" href="favicon.png" sizes="32x32">
@@ -1193,6 +1295,29 @@ window.THREE = Object.assign({}, T, { OrbitControls, Sky, Reflector, GLTFLoader,
 window.dispatchEvent(new Event('three-ready'));
 </script>
 <script src="quality.js"></script>
+<script>
+// the title's own files for this tier, asked for now (the guard's preload, above): data/<map>/first.json, keyed by the
+// packs the page will load (d: a phone's district, full: the whole map) and the tier, and on a phone by its level. A page
+// asked for anything but the title (?preload=off, a walk, the bake) asks for nothing ahead.
+(function () {
+  try {
+    var s = location.search, map = document.documentElement.getAttribute('data-map');
+    if (!window.OEBoot || !OEBoot.preload || !map || /[?&](preload=off|walk=1|bake=)/.test(s)) return;
+    var Q = window.OEQuality && OEQuality.city ? OEQuality.city() : null;
+    if (!Q) return;
+    var d = /[?&]district=on\b/.test(s) || (Q.lean && !/[?&](map=whole|district=off)\b/.test(s));
+    // (a phone's list by its level, quality.js level: each level's cast is smaller than the one above. A level without a list
+    // of its own takes the next lighter one's, which asks for nothing the level does not load)
+    var key = (d ? 'd-' : 'full-') + Q.name, who = 'W';
+    try { if (localStorage.getItem('bh-player') === 'M') who = 'M'; } catch (e) { /* storage blocked */ }
+    fetch('data/' + map + '/first.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (F) {
+      var sets = (F && F.sets) || {}, list = sets[key];
+      if (Q.lean) for (var lv = Q.lighter; lv <= 3 && !list; lv++) list = sets[key + '-' + lv];
+      if (list && list.length) OEBoot.preload(list.map(function (p) { return p.replace('{player}', who); }), Q.lean ? 3 : 4);
+    }).catch(function () { /* no list: the page asks as it goes */ });
+  } catch (e) { /* nothing ahead */ }
+})();
+</script>
 <script src="tex.js"></script>
 <script src="verts.js"></script>
 <script src="pack.js"></script>
