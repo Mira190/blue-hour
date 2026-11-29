@@ -998,7 +998,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const stopHeld = () => { try { return !!(story && story.stopped) && !levelHold; } catch (e) { return false; } }; // (the story not made yet)
   // (a level's programs on a phone: a slice of a frame at a time and one program in flight, wherever it is fetched: one that
   // came in play compiled in 50 ms slices with six in flight, and the frames' own calls waited behind them, issue 327)
-  const hero = window.OEHero && G.hero ? OEHero.create(Wd, renderer, { hero: G.hero, base: D.DATA, tier: QC.name, mirror, warm: obj => uploadFor(obj, { first: true }).then(() => compileFor(obj, world, QC.lean ? { behind: true, hold: stopHeld, flight: 1 } : { behind: stopHeld, hold: stopHeld })), upload: sendBuffers, ground: (h, root) => { heroCover(h, root); heroSoffit(h, root); } }) : null;
+  const hero = window.OEHero && G.hero ? OEHero.create(Wd, renderer, { hero: G.hero, base: D.DATA, tier: QC.name, mirror, warm: obj => uploadFor(obj, { first: true }).then(() => compileFor(obj, world, QC.lean ? { behind: true, hold: stopHeld, flight: 1, now: true } : { behind: stopHeld, hold: stopHeld, now: true })), upload: sendBuffers, ground: (h, root) => { heroCover(h, root); heroSoffit(h, root); } }) : null;
+  // (now: a level's first reads are not kept to the warm-up's share behind the title, world.js firstUse: it is where the player
+  // stands, and SKY GATE's hall was still loading when the walk reached its lobby, walk4 on stall3's first run)
   // the city's shaders compiled from here, behind the rest of the set-up (the surface model, the footways, the
   // people and the traffic: seconds of the CPU's time, issue 327) rather than all after it: where the GPU compiles
   // in parallel (KHR_parallel_shader_compile, or a GPU process of its own) the two overlap. Every light is in place
