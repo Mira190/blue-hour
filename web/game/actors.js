@@ -2078,7 +2078,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // (slow to forget: shuffling a step at a time is still stuck, and so is being put back out of a car's way)
       q.jam = q.ph === 'cross' && (q.v < 0.15 || q.ejected) ? (q.jam || 0) + dt : Math.max(0, (q.jam || 0) - dt * 0.25);
       q.tight = q.ph === 'cross' && (q.jam > 3 || (q.tight && q.jam > 0)); // (once close along a car's side, it stays close until it is through: no flipping back to the wide berth)
-      const M = q.tight ? 0.12 : 0.3;
+      // (close along it: its body, 0.25 m round its middle, just clear of the car's box. At 0.12 it was 0.13 m into the body,
+      // a walker of the Scramble's square crossing past the corner of a car stood at its line with its bumper in their legs, #276)
+      const M = q.tight ? 0.27 : 0.3;
       q.ejected = false;
       if (q.jam > (pz.walk() ? 6 : 3)) { // (and still stuck: off the road by the nearest kerb whose way is clear, the one it set out
         // from or any other of the scramble's; sooner once the walk is over, the traffic's turn waiting on it, #197)
@@ -2941,6 +2943,14 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   const PACE = 1.25;   // the traffic drives a quarter over the posted limit, as drivers do on an open street (the data's
                        // limits are the signs': 30 km/h on a side street reads as a crawl in play); a ride's route,
                        // its time and how it passes a queue stay on the limits (cars.js chauffeur)
+  // passing a person (#276): Road Traffic Act art. 18(2), a driver passing a pedestrian keeps a safe interval or goes
+  // slowly. A person within PASS_BAND m of the side of a vehicle's way (box to body, a body PASS_BODY m round its middle),
+  // out in the carriageway, is passed at a walking pace, PASS_WALK m/s, within a metre, and at up to PASS_WALK + PASS_RISE
+  // a metre more out to the band's edge (30 km/h at 2.5 m); under PASS_HOLD it is waited on, as one in the way. So are you,
+  // the story's figures and the guide, wherever you stand (a corner cut over the kerb). One of the crowd on the footway is
+  // passed at KERB_V m/s within 0.2 m, faster further out, and not slowed for past PASS_KERB m. Slowed for at PASS_B m/s²
+  // (docs/ROADS.md, "Passing a person"). A stop for someone leaves STOP_SHORT m from bumper to body
+  const PASS_BODY = 0.25, PASS_BAND = 2.5, PASS_HOLD = 0.55, PASS_WALK = 1.2, PASS_RISE = (8.3 - 1.2) / 1.5, PASS_KERB = 0.8, KERB_V = 2.5, PASS_B = 2, STOP_SHORT = 0.55;
   const BUS_A = 1.6, BEND_B = 2.2, BEND_W = 6; // the sideways pull a bus takes a bend with (m/s²), how hard it brakes for one ahead, and how far either side it reads a bend (m)
   const STUCK = 20;    // seconds stopped behind a car that won't move (not queueing at a junction) before turning round
   const LEVEL = 3;     // cars and people this far apart in height are on different levels: a deck over a street (m)
@@ -3176,7 +3186,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     // and how deep the people (the player, the crowd) and the lamp posts and trunks would be in it
     let inWho = -1, inPosts = 0; // (the walker deepest in it, from the last peopleIn)
-    function peopleIn(c, x, y, hx, hy) {
+    function peopleIn(c, x, y, hx, hy, ml = 0) { // (ml: the car's length grown by this for people, not for posts: a stop short of them)
       let d = 0, most = 0;
       inWho = -1; inPosts = 0;
       if (posts && !(c.postPass > 0)) posts.near(x, y, c.half + 0.3, q => { // (not while it has leave to edge past a post, below)
@@ -3188,7 +3198,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       for (let a = c0; a <= c1; a++) for (let b = r0; b <= r1; b++) {
         for (let j = bhead[bucket(a, b)]; j >= 0; j = bchain[j]) {
           if (Math.abs(bz[j] - c.z) >= LEVEL) continue;
-          const dx = bx[j] - x, dy = by[j] - y, ea = c.half + br[j] - Math.abs(dx * hx + dy * hy), eb = c.hw + br[j] - Math.abs(-dx * hy + dy * hx);
+          const dx = bx[j] - x, dy = by[j] - y, ea = c.half + ml + br[j] - Math.abs(dx * hx + dy * hy), eb = c.hw + br[j] - Math.abs(-dx * hy + dy * hx);
           if (ea > 0 && eb > 0) { const e = Math.min(ea, eb); d += e; if (e > most) { most = e; inWho = bi[j]; } }
         }
       }
@@ -3198,16 +3208,16 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // in pose 0, and more than thr deep: its place among the blockers, or -1. Each walker on their own, not the sum of
     // them: one stepping out of the body's back as another is driven into its front sums to less, and the step was let
     // through (#28)
-    function walkerDeeper(c, x0, y0, hx0, hy0, x1, y1, hx1, hy1, thr) {
+    function walkerDeeper(c, x0, y0, hx0, hy0, x1, y1, hx1, hy1, thr, ml = 0) {
       let best = -1, most = 0;
       const c0 = Math.floor((x1 - c.half - 1) / CELL), c1 = Math.floor((x1 + c.half + 1) / CELL), r0 = Math.floor((y1 - c.half - 1) / CELL), r1 = Math.floor((y1 + c.half + 1) / CELL);
       for (let a = c0; a <= c1; a++) for (let b = r0; b <= r1; b++) {
         for (let j = bhead[bucket(a, b)]; j >= 0; j = bchain[j]) {
           if (Math.abs(bz[j] - c.z) >= LEVEL) continue;
-          let dx = bx[j] - x1, dy = by[j] - y1, ea = c.half + br[j] - Math.abs(dx * hx1 + dy * hy1), eb = c.hw + br[j] - Math.abs(-dx * hy1 + dy * hx1);
+          let dx = bx[j] - x1, dy = by[j] - y1, ea = c.half + ml + br[j] - Math.abs(dx * hx1 + dy * hy1), eb = c.hw + br[j] - Math.abs(-dx * hy1 + dy * hx1);
           const e1 = ea > 0 && eb > 0 ? Math.min(ea, eb) : 0;
           if (e1 <= thr) continue;
-          dx = bx[j] - x0; dy = by[j] - y0; ea = c.half + br[j] - Math.abs(dx * hx0 + dy * hy0); eb = c.hw + br[j] - Math.abs(-dx * hy0 + dy * hx0);
+          dx = bx[j] - x0; dy = by[j] - y0; ea = c.half + ml + br[j] - Math.abs(dx * hx0 + dy * hy0); eb = c.hw + br[j] - Math.abs(-dx * hy0 + dy * hx0);
           const e0 = ea > 0 && eb > 0 ? Math.min(ea, eb) : 0;
           if (e1 > e0 + 1e-3 && e1 - e0 > most) { most = e1 - e0; best = j; }
         }
@@ -3441,14 +3451,19 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     // a spatial hash of 16 m cells over the cars (rebuilt each frame) and over what they brake for
     const CELL = 16, NB = 1024, head = new Int32Array(NB), chain = new Int32Array(n), bhead = new Int32Array(NB);
-    let bchain = new Int32Array(1024), bx = new Float32Array(1024), by = new Float32Array(1024), bz = new Float32Array(1024), br = new Float32Array(1024), bi = new Int32Array(1024), nb = 0;
+    let bchain = new Int32Array(1024), bx = new Float32Array(1024), by = new Float32Array(1024), bz = new Float32Array(1024), br = new Float32Array(1024), bi = new Int32Array(1024), bon = new Int8Array(1024), nb = 0; // (bon: out in the carriageway, 1, or not, 0; -1 not yet asked)
     const bucket = (cx, cy) => ((cx * 73856093) ^ (cy * 19349663)) & (NB - 1);
     head.fill(-1); bhead.fill(-1);
     function addBlocker(x, y, z, r, who = -1) { // (who: the walker's place in the crowd)
-      if (nb === bx.length) { const g = a => { const b = new a.constructor(a.length * 2); b.set(a); return b; }; bx = g(bx); by = g(by); bz = g(bz); br = g(br); bi = g(bi); bchain = g(bchain); }
-      bx[nb] = x; by[nb] = y; bz[nb] = z; br[nb] = r; bi[nb] = who;
+      if (nb === bx.length) { const g = a => { const b = new a.constructor(a.length * 2); b.set(a); return b; }; bx = g(bx); by = g(by); bz = g(bz); br = g(br); bi = g(bi); bon = g(bon); bchain = g(bchain); }
+      bx[nb] = x; by[nb] = y; bz[nb] = z; br[nb] = r; bi[nb] = who; bon[nb] = -1;
       const k = bucket(Math.floor(x / CELL), Math.floor(y / CELL));
       bchain[nb] = bhead[k]; bhead[k] = nb++;
+    }
+    // is blocker j out in the carriageway (the crowd's crossings.road, game.js: asked once a frame, only of those beside a way)
+    function onRoadB(j) {
+      if (bon[j] < 0) { const R = crowd && crowd.crossings && crowd.crossings.road; bon[j] = R ? (R(bx[j], by[j]) ? 1 : 0) : 1; }
+      return bon[j] === 1;
     }
     // call fn(car) for every car with its centre within about r of (x, y) (and, given z, on that level):
     // the traffic's, and the cars in api.extra (your car and a ride, which game.js keeps up to date)
@@ -4001,7 +4016,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       youX = cx; youY = cy;
       const WXT = (window.OECars && OECars.weather) || DRY; // (the weather as drivers meet it)
       const you = api.extra.find(o => o.id === 'car' && !o.ahead && o.v > 3); // your car on the move (dodged, below)
-      for (const b of blockers) if (!b.half) addBlocker(b.x, b.y, b.z, 0.4); // the player on foot and the NPCs (your car and a ride: below)
+      for (const b of blockers) if (!b.half) addBlocker(b.x, b.y, b.z, 0.4, !b.fixed || b.pass ? -2 : -1); // the player on foot and the NPCs (your car and a ride: below); -2: passed with room wherever they stand (you, the story's figures, the guide), #276
       if (crowd) for (let i = 0; i < crowd.active; i++) { const p = crowd.P[i]; if (p.line >= 0) addBlocker(p.x, p.y, p.z, 0.3, i); }
       for (let i = 0; i < n; i++) {
         const c = C[i];
@@ -4054,7 +4069,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         }
         c.inAhead = !!c.mv && api.extra.length > 1 && api.extra.some(o => o.ahead && boxIn(c, o)); // (in a junction, in where a ride backing out will be)
         const left = c.dir > 0 ? l.len - c.s : c.s, nl = c.nx ? c.nx[0] : -1, nd = c.nx ? (c.nx[1] === 0 ? 1 : -1) : 0;
-        let gap = 40, byCar = false, swerve = 0, front = null, why = '', walker = -1;
+        let gap = 40, byCar = false, swerve = 0, front = null, why = '', walker = -1, vPass = Infinity; // (vPass: the speed it may have now to pass the people beside its way, PASS_*)
         c.roomBy = null; // (set again by room() while it waits for room this frame: knots)
         // the road ends ahead in nothing (a stub at the map's edge, a dead end): it slows to turn round there
         if (!c.nx && !arm && left + 4 < gap) { gap = left + 4; why = 'end'; }
@@ -4244,16 +4259,31 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               const g = d + 0.6;
               if (g < gap) { gap = g; byCar = true; front = o; why = 'car'; }
             }
-            for (let j = bhead[k]; j >= 0; j = bchain[j]) { // people in its way
-              if (Math.abs(bz[j] - c.z) >= LEVEL || bx[j] < x0 - 3 || bx[j] > x1 + 3 || by[j] < y0 - 3 || by[j] > y1 + 3) continue;
+            for (let j = bhead[k]; j >= 0; j = bchain[j]) { // people in its way, and beside it
+              if (Math.abs(bz[j] - c.z) >= LEVEL || bx[j] < x0 - 4 || bx[j] > x1 + 4 || by[j] < y0 - 4 || by[j] > y1 + 4) continue;
               const r = c.hw + br[j] + 0.15, r2 = r * r, px = bx[j], py = by[j];
+              let dm = Infinity, km = 0, hit = false;
               for (let q2 = 0; q2 < np; q2++) {
-                const ex = P[2 * q2] - px, ey = P[2 * q2 + 1] - py;
-                if (ex * ex + ey * ey >= r2) continue;
+                const ex = P[2 * q2] - px, ey = P[2 * q2 + 1] - py, e2 = ex * ex + ey * ey;
+                if (e2 < dm) { dm = e2; km = q2; }
+                if (e2 >= r2) continue;
                 const g = Math.max(c.pw > 5 ? 2.9 : 0, q2 * step - br[j]); // (after a while waiting on someone standing in the road, it edges on, and they step aside)
                 if (g < gap) { gap = g; byCar = false; front = null; why = 'person'; walker = bi[j]; }
-                break;
+                hit = true; break;
               }
+              if (hit) continue;
+              // beside its way (#276): how far its side will pass from them (box to body), and how far on it is abeam of
+              // them; or, beside its body already, how far its side is from them now (along -1)
+              let clear = Math.sqrt(dm) - c.hw - PASS_BODY, along = Math.max(0, km * step - br[j]);
+              { const ax = px - c.x, ay = py - c.y, aa = ax * fx + ay * fy; if (aa > -c.half && aa < c.half) { const cb = Math.abs(-ax * fy + ay * fx) - c.hw - PASS_BODY; if (cb < clear) { clear = cb; along = -1; } } }
+              if (clear >= PASS_BAND) continue;
+              const onR = bi[j] === -2 || onRoadB(j); // (you, a figure of the story and the guide wherever they stand; the crowd and the map's people out in the road)
+              if (!onR && clear >= PASS_KERB) continue;
+              // (out in the road and too close to pass with room: waited on as one in its way, edging on after a while, as above)
+              if (onR && along >= 0 && clear < PASS_HOLD) { const g = Math.max(c.pw > 5 ? 2.9 : 0, along); if (g < gap) { gap = g; byCar = false; front = null; why = 'person'; walker = bi[j]; } continue; }
+              const vc = onR ? PASS_WALK + Math.max(0, clear - 1) * PASS_RISE : KERB_V + Math.max(0, clear - 0.2) * 15;
+              const va = along < 0 ? vc : Math.sqrt(vc * vc + 2 * PASS_B * along);
+              if (va < vPass) vPass = va;
             }
           }
         }
@@ -4776,7 +4806,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const free = c.tangleT > 4, behind = tangled > 0 && ahead && !free;
         // up to the limit, and braking in time for what is ahead (gently from far off, at most 3.5 m/s²)
         // (in the weather, cars.js setWeather: slower on a wet or snowy road and in fog, slower still through a bend, and braking for a gap from farther back)
-        const want = tangled > 0 && !behind ? 1.5 : gap < 2.6 ? 0 : Math.min(l.v * PACE * WXT.pace, c.vBend * WXT.corner, (gap - 2.6) * 0.9 / WXT.headway, Math.sqrt(7 * WXT.grip * (gap - 2.6)) + 0.5);
+        const want = tangled > 0 && !behind ? 1.5 : gap < 2.6 ? 0 : Math.min(l.v * PACE * WXT.pace, c.vBend * WXT.corner, (gap - 2.6) * 0.9 / WXT.headway, Math.sqrt(7 * WXT.grip * (gap - 2.6)) + 0.5, vPass);
         // and what it closes on, by the Intelligent Driver Model's interaction term (Treiber, Hennecke and
         // Helbing 2000): the gap it wants grows with its speed and with how fast it closes, so it starts to
         // brake early and gently for a queue or a red line seen from 40 m, rather than at the last moment at
@@ -4940,21 +4970,23 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         c.squeezing = squeeze;
         if (squeeze) held = false;
         if (!held && (turn || moves)) {
-          const d1 = peopleIn(c, tmp.x, tmp.y, hx1, hy1), who = inWho;
+          // (its bumper kept STOP_SHORT m from anyone's body: waited on a while, it edges up to them, never into them, and they
+          // step aside, below. Edging 0.12 m into a walker's 0.3 m, as it did, put a bumper in their legs on screen, #276)
+          const d1 = peopleIn(c, tmp.x, tmp.y, hx1, hy1, STOP_SHORT), who = inWho;
           const p1 = inPosts;
-          const thr = c.pw > 5 ? 0.12 : 0.02;
-          held = d1 > thr && d1 > peopleIn(c, c.x, c.y, hx0, hy0) + 1e-3; // (waited on a while, it edges up to them, not into them: they step aside, below)
+          const thr = 0.02;
+          held = d1 > thr && d1 > peopleIn(c, c.x, c.y, hx0, hy0, STOP_SHORT) + 1e-3;
           if (held && who >= 0) walker = who; // (a walker against it: asked to turn back, below, if it waits on them)
           // (and never deeper into any one walker, though the sum of them is less; nor, for a bus, with its body where it is
           // drawn: the step below swings it after its front, up to 0.45 rad off the lane's heading, and that body, not the
           // lane's pose tested above, went into a walker crossing the north scramble in the ride check, #28)
           if (!held) {
-            let j = walkerDeeper(c, c.x, c.y, hx0, hy0, tmp.x, tmp.y, hx1, hy1, thr);
+            let j = walkerDeeper(c, c.x, c.y, hx0, hy0, tmp.x, tmp.y, hx1, hy1, thr, STOP_SHORT);
             if (j < 0 && c.half > LONG_V && !back) {
               const nxs = [], pl = turn ? (line !== c.line && c.plan && c.plan.length ? c.plan : null) : c.plan, nx0 = turn ? (pl ? pl[0] : null) : c.nx;
               if (nx0 && (turn || c.dir === dir)) { nxs.push([nx0[0], nx0[1] === 0 ? 1 : -1]); if (pl) for (let k = turn ? 1 : 0; k < pl.length; k++) nxs.push([pl[k][0], pl[k][1] === 0 ? 1 : -1]); }
               const T = trailed(c, tmp.x, tmp.y, h, line, s, dir, c.off + lo1 + sw, pvA, nxs);
-              j = walkerDeeper(c, c.x, c.y, hx0, hy0, T.x, T.y, Math.sin(T.h), Math.cos(T.h), thr);
+              j = walkerDeeper(c, c.x, c.y, hx0, hy0, T.x, T.y, Math.sin(T.h), Math.cos(T.h), thr, STOP_SHORT);
             }
             if (j >= 0) { held = true; if (bi[j] >= 0) walker = bi[j]; }
           }

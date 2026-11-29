@@ -844,6 +844,41 @@ Measured the same way, main against this (five minutes, stood 150 s within 250 m
 13-car ring gone; the Scramble's kerb 8 against 0. At the Scramble's stop lines (`tools/junction_flow.js`, four
 minutes) 27 vehicles went through on main, 54 now.
 
+## Passing a person (issue 276)
+
+**What was wrong.** The street's watch (`tools/street_watch.js`, telemetry's `watch`) found drivers stopping for a
+person in their way but not slowing for one beside it: with the player standing in the carriageway, cars and taxis went
+by at 40 to 54 km/h with 0.3 to 0.5 m between their side and the body. A driver read only the people within its own
+half-width and 0.15 m of its way. A car stopped for a walker also edged its box 0.12 m into the walker's 0.3 m after
+5 s of waiting (a bumper in someone's legs). And a walker of a scramble's square, jammed 3 s on the crossing, went close
+along a car's side at 0.12 m from its middle, 0.13 m into its own body, past the corner of a car standing at its line.
+
+**The rule, and what it was taken from.**
+- Japan's Road Traffic Act art. 18(2): a vehicle passing beside a pedestrian keeps a safe interval or goes slowly
+  (徐行, a speed it can stop at at once). The law sets no figure; the prefectures' police guidance leaves the interval to
+  the situation, and from 1 April 2026 failing to pass a pedestrian safely is an offence with its own fine.
+- The UK Highway Code (rules 163 and 212, 2022): pass a pedestrian walking in the road with at least 2 m, at low speed.
+- SUMO's sublane model (Eclipse SUMO, EPL-2.0): a desired lateral gap per vehicle type, `minGapLat`, 0.6 m by default,
+  kept by slowing or moving across. Only the idea was taken: a lateral band with a speed by clearance. No code.
+- Open-world games keep their traffic AI unpublished; what reads as right in them is the same shape: a car slows to a
+  crawl beside someone in the road and stops short of a body, never touching it.
+
+**What the drivers do now** (`web/game/actors.js` traffic, the constants `PASS_*` and `STOP_SHORT`). For each person
+near a car's way (you on foot, the story's figures, the guide, the map's people and the crowd), the car works out how
+far its side will pass from the body (box to a 0.25 m body), and how far on it is abeam of them:
+- out in the carriageway, or you, a figure or the guide wherever you stand: under 0.55 m it waits, as for someone in
+  its way (after 5 s it edges on, and a walker of the crowd steps aside); under 1 m it passes at a walking pace,
+  1.2 m/s; from 1 m to 2.5 m at up to 30 km/h at the band's edge. It slows for them at 2 m/s² from far enough back;
+- one of the crowd on the footway, by the kerb: 2.5 m/s within 0.2 m, faster further out, not slowed for past 0.8 m,
+  so that a kerb's waiting crowd does not stop the Scramble's turns;
+- beside its body already (someone who stepped up to it): the same speed, now.
+
+A stop for someone leaves 0.55 m from the bumper to the body (`peopleIn`, `walkerDeeper` with a length margin for
+people, not for posts), and a square's walker going close along a car keeps its body clear of the box (0.27 m from its
+middle). Measured in `tools/street_watch.js` (the vehicles faster than 1.5 m/s within 1 m of the player, each stand's
+first 2 s left out, when the player has just been put down by a car) and `tools/traffic_walkers.js` (a stopped car in
+a walker's body, and a bumper under 0.5 m short of one). The numbers are on issue 276.
+
 ## Not done, and why
 
 - **The mounds beside the streets at the embankment** are the survey's ground, left as it is by `street_ground.py`
