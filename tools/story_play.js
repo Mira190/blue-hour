@@ -1123,6 +1123,13 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           if (t > 25) { errors.push(`frame 1: the camera waited ${t} s of the job for the office's call (docs/UX.md F6: 25 s at most)`); console.log(errors[errors.length - 1]); }
         }
         if (process.env.FASTJOB) { await frames(20); await snap('1-job-ready'); }
+        if (process.env.SLOWJOB) { // (SLOWJOB=1: the camera offered and not taken for 12 s of the story's clock: it must be said in words and the button beat, docs/UX.md F6)
+          const t0 = await p.evaluate(() => window.__game.story.state.t);
+          await p.waitForFunction(t0 => { const st = window.__game.story.state; const t = [...document.querySelectorAll('.g-toast')].map(e => e.textContent).join(' '); if (/camera|相机|カメラ/i.test(t)) window.__nudgeSaid = t; return st.t > t0 + 20 || (window.__nudgeSaid && document.getElementById('g-story-cam').classList.contains('nudge')); }, t0, { timeout: 180000, polling: 100 }).catch(() => {});
+          await frames(4); const n = await p.evaluate(() => ({ nudge: document.getElementById('g-story-cam').classList.contains('nudge'), toast: window.__nudgeSaid || '' }));
+          console.log('frame 1: the camera not taken:', JSON.stringify(n)); await snap('1-job-nudge');
+          if (!n.nudge || !/camera|相机|カメラ/i.test(n.toast)) { errors.push(`frame 1: the camera offered and not taken for 12 s, and nothing said (${JSON.stringify(n)})`); console.log(errors[errors.length - 1]); }
+        }
         if (process.env.FASTJOB) console.log('fastjob at ready:', JSON.stringify(await p.evaluate(() => { const st = window.__game.story.state, d = window.__game.dlg; return { t: st.t, open: d.open, free: d.free, rest: st.callRest && st.callRest.length }; })));
         if (process.env.FASTJOB) await p.evaluate(at => { const g = window.__game, pl = g.player, b = Math.atan2(at[0] - pl.x, at[1] - pl.y) + Math.PI; pl.h = b; g.cam.yaw = b; g.cam.pitch = 0.3; g.story.raise(true); }, J.at); if (process.env.FASTJOB) { await frames(20); console.log('fastjob:', JSON.stringify(await p.evaluate(() => { const st = window.__game.story.state, d = window.__game.dlg; return { phase: st.phase, beat: st.beat, cam: st.cam, cut: st.cutCall, left: st.callLeft, open: d.open, free: d.free }; }))); } // (FASTJOB=1: raised to her corner the moment it may be, as a quick player does: the call cut off under it)
         seen.add('job'); await frames(3); await mark(s, 'job-raise');
