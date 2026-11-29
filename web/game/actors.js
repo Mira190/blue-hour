@@ -1070,6 +1070,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (api.cars) api.cars.near(x, y, 10, addCar, z);
       if (PO) PO.near(x, y, 3, addPost, z);
     }
+    // how deep a body at (x, y) is in the posts round it, the junctions' signal poles too (a plaza walker's step gate)
+    const POST_BODY = 0.12; // (a body's middle this near a post's skin: a quarter metre of body, its shoulder brushing the post)
+    let postD = 0, postX = 0, postY = 0;
+    const postAdd = o => { if (o.wall) return; const e = o.r + POST_BODY - Math.hypot(postX - o.x, postY - o.y); if (e > 0) postD += e; };
+    function postDepth(x, y, z) { if (!PO) return 0; postD = 0; postX = x; postY = y; PO.near(x, y, POST_BODY, postAdd, z); return postD; }
     // how deep (x, y) is in those benches, posts and cars' footprints and the paths the moving
     // ones are about to take, each grown by the room a walker keeps: 0 when clear
     function blocked(x, y, benches = true, posts = true) {
@@ -2120,7 +2125,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // kerb in a straight line, 30 m off and across Dogenzaka, stood in the lane at the Scramble's western stop line
         // with a car before it, each waiting on the other, 150 s, issue 175)
         const offWalk = q.ph !== 'cross' && !!pz.road && Math.abs(q.vx) + Math.abs(q.vy) > 0.05 && !pz.walk() && !pz.road(q.x, q.y);
-        const inWell = shut && !shut(q.x, q.y) ? shut : null, ok = (x, y) => room(x, y) >= n0 - 1e-4 && fine(x, y) && !(inWell && inWell(x, y)) && !(offWalk && pz.road(x, y));
+        // (nor into a wall or deeper into a post: the walk's solids, a hero level's rails and poles among them, and every post,
+        // the junctions' signal poles too, as a gate on the step and not a push, so that one beside a pole at the kerb slides
+        // along it and is never pushed out into the road. The square's walkers had neither, and at the Scramble they walked
+        // through the level's poles and rails and the planters' rails, where the street's watch found 9 in 10 of the crowd's
+        // clips: web/telemetry.js watch, tools/street_watch.js. One already in a solid may step out of it)
+        const inWall = wall && !wall(q.x, q.y, q.z) ? wall : null, post0 = postDepth(q.x, q.y, q.z);
+        const inWell = shut && !shut(q.x, q.y) ? shut : null, ok = (x, y) => room(x, y) >= n0 - 1e-4 && fine(x, y) && !(inWell && inWell(x, y)) && !(offWalk && pz.road(x, y)) && postDepth(x, y, q.z) <= post0 + 1e-4 && !(inWall && inWall(x, y, q.z));
         // (a pace back from that kerb, the way it came: left at the road's very edge it stood within a passing car's
         // clearance, and a driver from the station's front waited on one at the Scramble's southern stop line 150 s)
         if (offWalk && pz.road(nx, ny)) { if ((q.kerbT = (q.kerbT || 0) + dt) > 1.5) { const vl = Math.hypot(q.vx, q.vy) || 1; q.kerbT = 0; q.T.x = q.x - q.vx / vl * 1.2; q.T.y = q.y - q.vy / vl * 1.2; q.ph = 'wait'; } } else q.kerbT = 0;

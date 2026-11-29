@@ -11,6 +11,8 @@
 #           - the visibility sweep against exact rays (tools/vis_unit.js);
 #           - the frame-time governor on modelled devices (tools/governor_unit.js);
 #           - the story's guide round a held crowd and ahead of a running player (tools/guide_unit.js);
+#           - the street's watch, what a player's page reports of clips, vehicles at people and the guide stuck, on made-up
+#             worlds (tools/watch_unit.js);
 #           - the walk's people talked to in random orders of their stories and the line's incident, each saying words
 #             (tools/walktalk_unit.js);
 #           - every hero level's crossing bars widened to their cells with their paint where it was laid (tools/zebra_unit.js);
@@ -613,6 +615,12 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # over 130 s, no green that passes nobody of a queue, no arm that passes under a third of its queue)
   if ! GAME_TIME=${GAME_TIME:-17:57} CHECK=1 timeout 1200 $X node tools/junction_flow.js "$MAP" 4 372,-1010 >"$OUT/roads-flow.log" 2>&1; then ok=0; echo "FAIL roads  the Scramble's flow: $(grep '^FAIL\|pageerror' "$OUT/roads-flow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-flow.log)"; fi
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1500 $X node tools/road_traffic_watch.js "$MAP" 3 >"$OUT/roads-watch.log" 2>&1; then ok=0; echo "FAIL roads  the traffic: $(grep '^FAIL\|pageerror' "$OUT/roads-watch.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-watch.log)"; fi
+  # (the street watched as a player's page watches it, at the Scramble and the signals within 120 m, the player on a kerb and
+  # in the carriageway, on a desktop's page and a phone's: no vehicle moving into a person, no walker in a wall, walkers in
+  # each other under 2 s a minute; tools/street_watch.js, web/telemetry.js watch)
+  for sz in 1440x900 390x844; do
+    if ! GAME_TIME=${GAME_TIME:-17:57} RANGE=120 timeout 1200 $X node tools/street_watch.js $sz 30 >"$OUT/roads-street-$sz.log" 2>&1; then ok=0; echo "FAIL roads  the street watched ($sz): $(grep 'moving into\|in a solid\|walker in walker\|pageerror' "$OUT/roads-street-$sz.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-street-$sz.log)"; fi
+  done
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/trips_probe.js "$MAP" 120 >"$OUT/roads-trips.log" 2>&1; then ok=0; echo "FAIL roads  the trips: $(grep '^FAIL\|pageerror' "$OUT/roads-trips.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-trips.log)"; fi
   # (the drives with the traffic running, as the clip and the game check are: a second run when one fails, and a failure
   # only where the same start fails both times; else FLAKY, which main lists under check-flaky. Issue 175: the autopilot
@@ -911,6 +919,7 @@ rm -rf "$OUT/keep"
     st budget budget - '^FAIL' budgets_kept
     st governor governor "a device at its limit settles, gives way and comes back" '^FAIL' node tools/governor_unit.js
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
+    st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js
     st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js
     st typed typed "no harness judges a line by what the box has typed of it" '^FAIL' python3 tools/typed_box_check.py
     st askonce askonce "a start-over is chosen once: no question after New walk or Start the evening again" '^FAIL' python3 tools/ask_once_check.py

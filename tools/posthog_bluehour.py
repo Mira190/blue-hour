@@ -103,6 +103,25 @@ def frame_rate(days):
             f"FROM events WHERE event = 'time' AND properties.view = 'game' AND toFloat(properties.frames) >= 10 AND {w(days)} GROUP BY ALL ORDER BY minutes DESC LIMIT 40")
 
 
+def street(days):
+    """The street watched (telemetry version 10): bodies inside each other or inside a solid, vehicles within a body's width
+    of a person, and the guide standing or turning on the spot, by kind, with where the player was: the sum of what each
+    event counted (n_...), and the page loads and visitors that saw it."""
+    return ("SELECT what, replaceOne(sub, 'n_', '') AS how, device, sum(k) AS found, count(DISTINCT sid) AS page_loads, count(DISTINCT vid) AS visitors, topK(3)(spot) AS spots FROM ("
+            "SELECT event AS what, toString(properties.device) AS device, properties.sid AS sid, distinct_id AS vid, toString(properties.spot) AS spot, sub, JSONExtractInt(properties, sub) AS k "
+            f"FROM events ARRAY JOIN JSONExtractKeys(properties) AS sub WHERE event IN ('clip', 'yield', 'guide_stuck') AND startsWith(sub, 'n_') AND {w(days)}) GROUP BY what, how, device ORDER BY what, found DESC LIMIT 60")
+
+
+def street_worst(days):
+    """The worst of each: vehicles that moved into a person, and the guide's stops and turns, with the place, newest first."""
+    return ("SELECT timestamp, event AS what, toString(properties.device) AS device, toString(properties.spot) AS spot, "
+            "coalesce(toString(properties.vehicle), toString(properties.what), toString(properties.how)) AS kind, toString(properties.how) AS how, "
+            "toFloat(properties.v) AS speed, toFloat(properties.into) AS into_m, toString(properties.way) AS way, "
+            "round(toFloat(properties.x)) AS x, round(toFloat(properties.y)) AS y "
+            f"FROM events WHERE ((event = 'yield' AND toString(properties.how) = 'moving' AND toFloat(properties.into) > 0) OR event = 'guide_stuck' "
+            f"OR (event = 'clip' AND toString(properties.what) IN ('player', 'solid'))) AND {w(days)} ORDER BY timestamp DESC LIMIT 50")
+
+
 def sql(q):
     return {'kind': 'DataTableNode', 'source': {'kind': 'HogQLQuery', 'query': q}}
 
@@ -128,6 +147,8 @@ INSIGHTS = [
     (P + 'Service levels, last 7 days', 'The nine service levels of docs/OBSERVABILITY.md for this project\'s pages: value, samples, met or missed.', sql(sited(scorecard(7), 7))),
     (P + 'Load time by device, last 30 days', 'p75 of each stage of the load (s from the page\'s start) and the download.', sql(loads(30))),
     (P + 'Frame rate by device and GPU, last 30 days', 'Median frame rate, the 95th percentile frame, the share of frames over 50 ms, and what held it (GPU or script).', sql(frame_rate(30))),
+    (P + 'The street watched, last 30 days', 'Bodies inside each other or a solid (clip), vehicles within a body\'s width of a person (yield: stopped, slowing, moving; _into when the body was in them), the guide standing or turning on the spot (guide_stuck); by kind and device (telemetry version 10).', sql(street(30))),
+    (P + 'Vehicles into people, the guide stuck, bodies in walls', 'Each vehicle that moved into a person, each time the guide stood while leading or turned on the spot, each body in a solid or in the player: where, newest first.', sql(street_worst(30))),
     (P + 'Pages that died, lost contexts and GPU errors, last 30 days', 'By device, system, GPU and the step of the load they reached.', sql(sited(deaths(30), 30))),
 ]
 
