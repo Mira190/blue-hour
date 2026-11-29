@@ -377,7 +377,7 @@
  "story.episodes.late.frames.6.task.hints.2": "両方の縁石が見える角に、光がある。",
  "story.episodes.late.frames.6.after.0": "1964年、この交差点は斜めに渡れなかった。今は渡れる。",
  "story.episodes.late.frames.6.after.1": "老婦人がゆっくりと、人々のあいだを渡っていく。彼が立っていた縁石へ。",
- "story.title": "ブルーアワー",
+ "story.title": "Blue Hour",
  "story.card.eyebrow": "渋谷 · 10月10日 · 17:14",
  "story.card.line": "今夜、日が沈むとき、交差点が止まる。その中の誰かが、こちらを振り向く。",
  "story.card.who.eyebrow": "主人公",
@@ -787,5 +787,13 @@
  "walk.intro.lines.0": "鏡さん？ 事務所です。木曜の路肩の件、なくなりました。工事の場所が移ったそうで。なので今夜は何もありません。",
  "walk.intro.lines.1": "もう交差点にいるんでしょう。そうですよね。",
  "walk.intro.lines.2": "車はハチ公そばの路肩にあります。使うなら呼んでください、来ますから。",
- "walk.intro.lines.3": "今夜はお休みにしてください。誰にも頼まれてないものを撮って。"
+ "walk.intro.lines.3": "今夜はお休みにしてください。誰にも頼まれてないものを撮って。",
+ "story.episodes.late.order.to": "鏡さん：ハチ公前の交差点、北西の縁石。",
+ "story.episodes.late.frames.1.lost": "駅前の縁石の、あの少年の持ち場",
+ "story.episodes.late.frames.2.lost": "彼が自首した交番の灯り",
+ "story.episodes.late.frames.3.lost": "彼女のあとに階段を上がってきたもの",
+ "story.episodes.late.frames.4.lost": "彼の工事が通りの下に埋めた川",
+ "story.episodes.late.frames.5.lost": "あの人の目に映った、彼女の角",
+ "walk.people.last.wall.at": "凪、駅のそば",
+ "tonight.place": "渋谷"
 }

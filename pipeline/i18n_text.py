@@ -73,6 +73,9 @@ def classify(game):
             last = keys[-1]
             if any("." in str(p) for p in path):
                 raise SystemExit(f"FAIL a key with a dot in its path: {dotted}")
+            if keys[-2:] in (("order", "to"), ("wall", "at")) or dotted == "tonight.place" or last == "lost":  # (words under keys that mean something else elsewhere: where a camera shot goes, where a person stands)
+                words[dotted] = v
+                continue
             if last in SKIP and last not in WORDS:
                 continue
             if last.endswith("_note") or last == "note":
