@@ -179,7 +179,7 @@ The fixes:
 
 Finding 3 was fixed by `once-asked` (main f90c1a6d). New walk and Start the evening again each say what they replace, in one line, and nothing asks again. `tools/title_menu.js` now holds that.
 
-These are left open, in GitHub issues:
+These are left open, in GitHub issues #269 (finding 6, the HUD over the player) and #270 (the rest):
 - 6: prompts, captions and toasts over the player's body;
 - the roll's buttons drawn smaller by the album's scale on a phone, "Chosen" at 35 px;
 - the card's line on a phone held on its side, still 13 px;
