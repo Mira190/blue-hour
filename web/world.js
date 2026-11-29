@@ -2953,7 +2953,8 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   }
   function poll() {
     polling = 0;
-    const t0 = performance.now();
+    let t0 = performance.now(), first = true;
+    const s0 = t0;
     pollStats.polls++;
     for (const p of [...asking]) {
       asking.delete(p);
@@ -2961,8 +2962,13 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       let r = true;
       try { r = p.isReady(); pollStats.asked++; } catch (e) { r = true; }
       if (r) known.add(p); else asking.add(p); // (one still linking goes to the back: the next poll asks the others first)
+      // (the first answer waits for the GPU process to have run the frame before it, as long as that frame took; the asks after
+      // it are quick, so the poll's time is counted from its first answer: counted from before it, a software renderer's
+      // frame used the whole of it and the poll asked one program a time, the compiles and the levels behind them late)
+      if (first) { first = false; t0 = performance.now(); }
       if (performance.now() - t0 > POLL_CAP) break;
     }
+    t0 = s0;
     pollStats.ms += performance.now() - t0;
     if (asking.size) polling = setTimeout(poll, POLL_MS);
   }
