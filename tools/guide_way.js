@@ -46,6 +46,27 @@ const LEADS = [
   fs.mkdirSync(out, { recursive: true });
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   const lost = await require('./gl_lost').watch(p); // (a lost WebGL context said in the failure after it)
+  // the street's watch (web/telemetry.js watch, as a player's page reports "guide_stuck"): his way read ten times a second of
+  // the world's clock, and every time he stood while he should lead, or turned more than a whole turn on the spot, is a fault
+  // of the leg it fell in (issue: the first players' telemetry had no word of it)
+  await p.addInitScript(() => {
+    window.__stuck = [];
+    // (and the most he turned within any two seconds while staying within 3 m, all of it and its net, for the log: what a
+    // spin or a twitch would be made of, short of one)
+    const tr = []; window.__turn = { all: 0, net: 0, at: null };
+    const wrap = a => { a %= 2 * Math.PI; return a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a; };
+    setInterval(() => {
+      const g = window.__game, W = window.OETelemetry && window.OETelemetry.watch; if (!g || !W || !g.t) return;
+      for (const f of W.step(g, g.t())) if (f.kind === 'guide_stuck') window.__stuck.push(f);
+      const d = g.guideMade && g.guideMade(), t = performance.now() / 1000;
+      if (!d || !d.ready || d.state === 'sit' || d.state === 'away') { tr.length = 0; return; }
+      tr.push([t, d.x, d.y, d.h || 0]); while (tr.length && t - tr[0][0] > 2) tr.shift();
+      let all = 0, net = 0; const e = tr[tr.length - 1];
+      for (let i = tr.length - 1; i > 0 && Math.hypot(tr[i][1] - e[1], tr[i][2] - e[2]) < 3; i--) { const dh = wrap(tr[i][3] - tr[i - 1][3]); all += Math.abs(dh); net += dh; }
+      if (all > window.__turn.all) window.__turn = { all, net, at: [+d.x.toFixed(1), +d.y.toFixed(1)], state: d.state };
+    }, 100);
+  });
+  const stuckOf = () => p.evaluate(() => { const stuck = window.__stuck.splice(0), w = window.__turn; window.__turn = { all: 0, net: 0, at: null }; return { stuck, turned: w && w.at ? { deg: Math.round(w.all * 57.3), net: Math.round(w.net * 57.3), at: w.at, state: w.state } : null }; }).catch(() => ({ stuck: [], turned: null }));
   // DRAW=n: one frame in n drawn, the others run the game without their draw calls (as tools/story_play.js: on a software
   // renderer the game's clock runs at its frames' pace, and a lead of 200 m took ten minutes); stills are drawn whole
   const DRAW = +(process.env.DRAW ?? (process.env.GPU === 'metal' ? 0 : 20));
@@ -103,8 +124,13 @@ const LEADS = [
   ]) {
     if (!picked(R.name)) continue;
     const t0 = Date.now();
+    await stuckOf();
     const r = await p.evaluate(require('./guide_own'), { R, live, STUCK_S: 2.5, STUCK_M: 0.3, TRACE: !!process.env.TRACE }).catch(e => ({ error: String(e).slice(0, 300), faults: [] }));
-    const ok = !r.error && !r.faults.length && (r.state === 'sit' || r.left < 3.5) && Math.hypot(r.player[0] - live.target[0], r.player[1] - live.target[1]) < 9; // (and both got there: the player was not held anywhere on the way)
+    const ok0 = !r.error && !r.faults.length && (r.state === 'sit' || r.left < 3.5) && Math.hypot(r.player[0] - live.target[0], r.player[1] - live.target[1]) < 9; // (and both got there: the player was not held anywhere on the way)
+    const { stuck, turned } = await stuckOf();
+    if (stuck.length) r.guide_stuck = stuck;
+    if (turned) r.turned = turned; // (the most he turned in two seconds on the spot)
+    const ok = ok0 && !stuck.length;
     if (!ok) fails++;
     console.log(ok ? 'ok  ' : 'FAIL', R.name, JSON.stringify(r), `(${Math.round((Date.now() - t0) / 1000)} s of the wall)`);
     await shoot(`${out}/${R.name}-end.png`);
@@ -124,6 +150,7 @@ const LEADS = [
       let calm = 0; const f = () => { calm = !g.hero || g.hero().levels.every(q => q.state !== 'loading') ? calm + 1 : 0; return calm >= 4 || Date.now() - t0 > 900000 ? ok() : setTimeout(f, 1000); }; f();
     }), L.live ? {} : L);
     let r = null;
+    await stuckOf(); // (his way from here: the setting up of the leg is not his)
     const run = p.evaluate(({ L, FLOAT_M, SINK_M, WIDE_M, EDGE_M, RUN_M, DOG_RUN_M, MOUTH_M }) => new Promise(async done => {
       // (the story held off its own beat while a way it is not on is led: passing Yuna on the way to Tanaka began her talk,
       // and the story moved on under the check; the live lead has it back)
@@ -262,7 +289,10 @@ const LEADS = [
       if ((shot === 0 && s > 15) || (shot === 1 && s > 45)) await shoot(`${out}/${lead.name}-${++shot}.png`);
     }
     await run;
-    const ok = !r.error && !r.nfloat && !r.edge.length && !r.wayEdge.length && !r.arrows.length && r.state === 'sit';
+    const { stuck, turned } = await stuckOf();
+    if (stuck.length) r.guide_stuck = stuck;
+    if (turned) r.turned = turned;
+    const ok = !r.error && !r.nfloat && !r.edge.length && !r.wayEdge.length && !r.arrows.length && r.state === 'sit' && !stuck.length;
     if (!ok) fails++;
     console.log(ok ? 'ok  ' : 'FAIL', (ok ? '' : lost.tag()) + lead.name, JSON.stringify(r), `(${Math.round((Date.now() - t0) / 1000)} s of the wall)`);
     await shoot(`${out}/${lead.name}-end.png`);
