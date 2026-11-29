@@ -564,54 +564,22 @@ void main() {
     // lit screens, the sea). The near people are skinned: their position and normal are the skinned ones by the
     // time the patch reads them (three.js skins objectNormal and transformed before project_vertex), so they take
     // it too, as the far crowd's instanced copies did (issue 381, item 7), and so do the umbrellas over them.
-    // (the walk of the world every few seconds, api.stage set: a material it finds on what may be on the screen already is not
-    // wrapped in place, which had three.js link its new program in the next frame that drew it and wait for the link there: the
-    // phone's far city a moment after the tap on Play, 300 ms of a frame with a phone's link, tools/frame_gl.js. A copy of it
-    // with the patch is compiled first, behind, on stand-ins of the meshes that wear it; three.js keeps one program for one
-    // text, so once the material is wrapped it finds its program made, linked and read, and the frame does not wait. dress(obj)
-    // for what has just loaded, before its first draw, wraps in place as before)
-    const staging = [];
-    function stageWrap(m, o, key, ob) {
-      const st = staging.find(x => x.m === m);
-      if (st) { st.objs.push(ob); return; }
-      m.userData.oeStaged = true;
-      staging.push({ m, o, key, objs: [ob] });
-    }
-    function stageGo() {
-      const list = staging.splice(0), g = new THREE.Group(), go = [];
-      for (const { m, o, key, objs } of list) {
-        const now = () => { delete m.userData.oeStaged; wrap(m, o, key); };
-        let c = null;
-        try {
-          c = m.clone();
-          c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; // (a clone keeps neither)
-          c.defines = Object.assign({}, m.defines); // (MeshStandardMaterial's copy resets them: a skin mask's define is the variant's)
-          delete c.userData.oeStaged; c.userData.oeWeather = false;
-          wrap(c, o, key);
-        } catch (e) { now(); continue; } // (a material that will not clone: wrapped in place, as before)
-        for (const ob of objs) { const sd = Object.create(ob); sd.children = []; sd.parent = null; sd.material = Array.isArray(ob.material) ? ob.material.map(x => (x === m ? c : x)) : c; g.children.push(sd); }
-        go.push(now);
-      }
-      if (go.length) { const all = () => go.forEach(f => f()); new Promise(r => setTimeout(r, 0)).then(() => api.stage(g)).then(all, all); } // (the walk's finds in one compile, in a task of its own: the walk runs in the frame)
-    }
     let dressAt = -9;
-    function dress(root = world, walk = false) {
+    function dress(root = world) {
       if (!armed) return 0;
       let n = 0;
-      const staged = walk && typeof api.stage === 'function';
       if (Wd.groundMeshes) for (const g of Wd.groundMeshes) g.material.userData.oeWeather = true; // (the ground's own patch has it: game.js)
       root.traverse(o => {
         if (!o.isMesh || o.userData.oeNoOcc || o === Wd.sky || (Wd.sea && o === Wd.sea.mesh)) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-          if (!m || !m.isMeshStandardMaterial || m.userData.oeWeather || m.userData.oeDry || m.userData.oeStaged) continue;
+          if (!m || !m.isMeshStandardMaterial || m.userData.oeWeather || m.userData.oeDry) continue;
           if ((m.transparent && !m.userData.oeDecal) || m.depthWrite === false || m.side === THREE.BackSide || m.emissiveIntensity > 1.2 || m.transmission > 0) { m.userData.oeDry = true; continue; }
           const card = /-far$/.test(o.name || '') && o.isInstancedMesh && m.alphaTest > 0; // (a far tree's card)
-          const [opts, key] = o.isSkinnedMesh ? [{ porous: 0.12, gloss: '0.15', person: true }, 'person'] : [{ porous: 0.26, gloss: '0.4', card }, card ? 'card' : 'dress'];
-          if (staged) stageWrap(m, opts, key, o); else wrap(m, opts, key);
+          if (o.isSkinnedMesh) wrap(m, { porous: 0.12, gloss: '0.15', person: true }, 'person');
+          else wrap(m, { porous: 0.26, gloss: '0.4', card }, card ? 'card' : 'dress');
           n++;
         }
       });
-      if (staging.length) stageGo();
       return n;
     }
     // the sea's own shader (water.js) works out its normal itself: its ripples go in there
@@ -1305,7 +1273,7 @@ void main() {
         const raining = cur.rain > 0.01, snowing = cur.snow > 0.01, light = level < 2, falling = raining || snowing;
         near.visible = raining && !dropless; far.visible = splash.visible = raining && !light;
         fNear.visible = snowing && !dropless; fFar.visible = snowing && !light;
-        if (tSec - dressAt > 3 || tSec < dressAt) { dressAt = tSec; dress(world, true); }
+        if (tSec - dressAt > 3 || tSec < dressAt) { dressAt = tSec; dress(); }
         // (while the ground is wet or snow lies, the map of what is under cover is kept, redrawn only as the camera moves)
         if (!falling && !(S.snowDepth > 0.004) && !(U.uOeWet.value > 0.004)) { occOn.value = 0; return; }
         if (dt > 0) shared.uDrift.value.set(shared.uDrift.value.x + wx * 0.55 * Math.min(dt, 0.1), shared.uDrift.value.y + wz * 0.55 * Math.min(dt, 0.1));
