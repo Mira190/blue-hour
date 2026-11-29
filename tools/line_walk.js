@@ -5,7 +5,7 @@
 // local frame (x east, y north, metres; z, if given, the level to start on: a stage over the ground, not the
 // ground under it). From the first point (where one can
 // stand within 2 m) the walker steers through the points one after another, as tools/passage_walk.js does
-// (claude/passages-120), and must reach the last within a metre and never climb or drop more than `drop` m
+// (the passages-120 branch), and must reach the last within a metre and never climb or drop more than `drop` m
 // (1.2 by default) between two steps' floors. Prints one line per walk and exits 1 if any failed.
 'use strict';
 const { chromium } = require('playwright');
