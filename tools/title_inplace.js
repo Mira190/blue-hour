@@ -215,7 +215,7 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
   if (chars0) { const c1 = await chars(); console.log(`  characters come since the cold title: ${c1.tpl.filter(n => !chars0.tpl.includes(n)).join(', ') || 'none'}; parked since: ${c1.parked.filter(n => !chars0.parked.includes(n)).join(', ') || 'none'}`); }
   if (own0) console.log(`  textures by owner, after the returns less the cold title (MB):\n    ${ownDiff(own0, await owners()).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k}`).join('\n    ')}`);
   // the title come back to at night too: its walk step at Night dresses the street under it (stills only), then Back
-  // (the step is a new walk's: Start the walk again opens it over a walk kept, Walk Shibuya over none)
+  // (the step is a new walk's: New walk opens it over a walk kept, Walk Shibuya over none)
   await tap(await p.evaluate(() => { const a = document.getElementById('gt-walk-anew'); return a && !a.hidden ? '#gt-walk-anew' : '#gt-walk-go'; })); await p.waitForTimeout(800); await tap('#gt-walk [data-k="t"] [data-v="night"]'); await p.waitForTimeout(6000); await shot('title-after-night');
   await tap('#gt-walk-back'); await p.waitForTimeout(1500);
   if (loads !== loads0) fail(`the page loaded again (${loads - loads0} times)`); else ok('the same page throughout: no page load');

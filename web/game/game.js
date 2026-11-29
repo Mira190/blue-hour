@@ -1409,6 +1409,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const faceOf = c => c && (c.head || c.avatar), mine = new Set(Object.values(lib.heroes || {}).map(faceOf).filter(Boolean));
     const named = new Set();
     (function walk(o) { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'character' && typeof v === 'string') named.add(v); else walk(v); } })(G.story);
+    for (const n of G.npcs || []) if (n.look && n.look.character) named.add(n.look.character); // (and the map's people: Mei, Riko or Taro twice at one kerb, the second a stranger, is as much a lie)
     const walks = n => lib.npcs[n] && !mine.has(faceOf(lib.npcs[n])) && !named.has(n);
     if (CR.cast) { const pick = k => (CR.cast[k] || []).filter(walks); return pick('f').slice(0, Math.ceil(tier / 2)).concat(pick('m').slice(0, Math.floor(tier / 2))); }
     const from = new Set([cityId, ...(CR.real_from || [])]);
@@ -5248,17 +5249,17 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       restore: () => { story.dress(); if (weather && walkWas && walkWas.w) weather.set(walkWas.w, { now: true }); walkWas = null; },
       start: startWalk,
       saved: () => (walkTalk ? walkTalk.saved() : null) || (walkLeft ? { title: 'The walk', who: '', goal: `Where you were, ${fmtMin(walkLeft.min)}`, told: 0, of: walkLeft.of } : null), // (the walk kept in this browser, or put away on this page, for the title's Continue)
-      // Start the walk again (walk.js): the walk's stories forgotten and the office's call to come again, the views and their
+      // New walk (walk.js): the walk's stories forgotten and the office's call to come again, the views and their
       // photographs kept. On the title (a fresh page's, or one come back to in place), the walk sets out from here as a
       // first visit; from a walk out on the street, the walk is put away in place as the menu's Title screen puts it
       // (parkTitle) and its step opened; only where that cannot be, the page opens again on the title's walk step (bh-walk-anew)
-      anew: () => {
+      anew: sp => { // (sp: a new walk's hour and sky, chosen with Set out, begun at once wherever it lands; none: the menu's New walk, its step opened)
         if (walkTalk) walkTalk.clear();
         walkLeft = null;
         try { localStorage.removeItem(WALK_INTRO); } catch (e) { /* storage blocked */ }
         if (!playing) return true;
-        if (walk && parkTitle()) { setTimeout(() => walkUi.open(true), 0); return false; } // (out on the street: put away in place and the walk's step opened, as a first visit's; the page load where it cannot be)
-        try { sessionStorage.setItem('bh-title-auto', '1'); sessionStorage.setItem('bh-walk-anew', '1'); } catch (e) { /* storage blocked: the title on its press */ }
+        if (walk && parkTitle()) { setTimeout(() => (sp ? walkUi.setOutNew(sp) : walkUi.open(true)), 0); return false; } // (out on the street: put away in place and the walk's step opened, as a first visit's; the page load where it cannot be)
+        try { sessionStorage.setItem('bh-title-auto', '1'); sessionStorage.setItem('bh-walk-anew', sp ? JSON.stringify(sp) : '1'); } catch (e) { /* storage blocked: the title on its press */ }
         const u = new URL(location.href); u.searchParams.delete('walk'); u.searchParams.delete('overture'); u.hash = '';
         document.documentElement.classList.add('bh-leave');
         setTimeout(() => { if (u.toString() === location.href.replace(/#$/, '')) location.reload(); else location.href = u.toString(); }, reduced ? 0 : 240);
@@ -5367,8 +5368,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (come back from a menu's Title screen, menus.js: the press was made already, so the title opens on its menu)
     { let back = false; try { back = sessionStorage.getItem('bh-title-auto') === '1'; sessionStorage.removeItem('bh-title-auto'); } catch (e) { /* storage blocked */ }
       if (back) titleScreen('menu');
-      let anew = false; try { anew = sessionStorage.getItem('bh-walk-anew') === '1'; sessionStorage.removeItem('bh-walk-anew'); } catch (e) { /* storage blocked */ }
-      if (anew && walkUi) setTimeout(() => walkUi.open(true), 0); } // (the walk begun again from its menu: its step, as a first visit's)
+      let anew = null; try { anew = sessionStorage.getItem('bh-walk-anew'); sessionStorage.removeItem('bh-walk-anew'); } catch (e) { /* storage blocked */ }
+      if (anew && walkUi) setTimeout(() => { let sp = null; try { sp = anew === '1' ? null : JSON.parse(anew); } catch (e) { sp = null; } if (sp) walkUi.setOutNew(sp); else walkUi.open(true); }, 0); // (a new walk: from its menu, its step, as a first visit's; set out from the title where it could not begin in place, out at once)
+      let toStory = false; try { toStory = sessionStorage.getItem('bh-title-story') === '1'; sessionStorage.removeItem('bh-title-story'); } catch (e) { /* storage blocked */ }
+      if (toStory) setTimeout(() => { const sg = $('#gt-story-go'); if (sg) sg.click(); }, 0); } // (the case begun again from its menu: the story's page, where it is chosen, menus.js)
     $('#g-title').hidden = false;
     // a load after a lost context the page could not redraw: the player taken up where they were (noteResume), no card
     { const R = takeResume();
