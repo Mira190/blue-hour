@@ -418,7 +418,7 @@
  "story.episodes.late.order.lines.0": "月曜の工事の前に、縁石の現状を一枚。",
  "story.episodes.late.order.lines.1": "ブルーアワーに撮ること。日没後の数分間、空と街灯が同じ明るさになり、何ものも影を落とさない時間。",
  "story.episodes.late.order.lines.2": "日没は17:13。依頼主の指定は17:14、一分の狂いもなく。遅れないこと。",
- "story.episodes.late.order.lines.3": "依頼主：故・星野A.氏の遺産管理人。",
+ "story.episodes.late.order.lines.3": "依頼主：故・星野氏の遺産管理人。",
  "story.episodes.late.prologue.who.name": "事務所",
  "story.episodes.late.prologue.who.role": "電話",
  "story.episodes.late.prologue.lines.0": "鏡さん、事務所です。今どちらに？……ハチ公前の交差点。よかった。遅刻ですけど、着いてはいますね。",
@@ -795,5 +795,13 @@
  "story.episodes.late.frames.4.lost": "彼の工事が通りの下に埋めた川",
  "story.episodes.late.frames.5.lost": "あの人の目に映った、彼女の角",
  "walk.people.last.wall.at": "凪、駅のそば",
- "tonight.place": "渋谷"
+ "tonight.place": "渋谷",
+ "story.episodes.late.frames.0.note": "彼女は17:14にここで待っていた。手袋は片方だけ。彼は七時に解説をするはずだったが、来なかった。",
+ "story.episodes.late.frames.1.note": "1964年の駅前の縁石。靴磨きの少年の持ち場、缶の下に百円、そして空っぽの腰掛け。",
+ "story.episodes.late.frames.2.note": "彼は来た、逮捕されて。そして渡らなかった。一時間もしないうちに自白した。死んだ男の握った拳には、エレベーターガールの白い手袋。",
+ "story.episodes.late.frames.3.note": "屋上からは掘割がそっくり見えて、三時には空っぽだった。彼女は彼を生かしたまま去った。そのあと鋲靴が階段を上がってきた。彼の工事の者たちが履いていた靴で、解説員も履いていた。",
+ "story.episodes.late.frames.4.note": "工事の看板の下に口を開けた川。神原、課長。早瀬、親方——彼女の兄。",
+ "story.episodes.late.frames.5.note": "あの人自身のコマを、もう一度撮ったもの。彼女に残したかったものは、底蓋の下にある。",
+ "story.episodes.late.frames.6.note": "交差点のまんなか、すべての信号が青。ふたりは出会った。",
+ "story.episodes.late.order.plan.note": "1964年の古い図面の、あの角に鉛筆で。うちのものではない。"
 }

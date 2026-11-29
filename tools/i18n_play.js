@@ -84,7 +84,7 @@ const english = rootSel => {
     let talked = false;
     let sheet = false;
     for (let k = 0; k < 240 && !talked; k++) {
-      if (!sheet && await p.evaluate(() => { const st = window.__game.story.state; return st.beat === 'order'; }).catch(() => false)) { sheet = true; await p.waitForTimeout(2500); await check('jobsheet'); } talked = (await p.evaluate(() => !document.getElementById('gd').hidden && document.getElementById('gd-text').textContent.length > 4)); if (!talked) { if (k % 30 === 29) console.log(`${tag}: waiting ` + await p.evaluate(() => { const s = window.__game.story.state; return JSON.stringify({ fi: s.fi, phase: s.phase, beat: s.beat, gd: !document.getElementById('gd').hidden, t: document.getElementById('gd-text').textContent.length }); })); await p.waitForTimeout(1000); } }
+      if (!sheet && await p.evaluate(() => { const st = window.__game.story.state; return st.beat === 'order'; }).catch(() => false)) { sheet = true; await p.waitForTimeout(9000); await check('jobsheet'); // (its ink comes up, and the pencilled note with it) } talked = (await p.evaluate(() => !document.getElementById('gd').hidden && document.getElementById('gd-text').textContent.length > 4)); if (!talked) { if (k % 30 === 29) console.log(`${tag}: waiting ` + await p.evaluate(() => { const s = window.__game.story.state; return JSON.stringify({ fi: s.fi, phase: s.phase, beat: s.beat, gd: !document.getElementById('gd').hidden, t: document.getElementById('gd-text').textContent.length }); })); await p.waitForTimeout(1000); } }
     console.log(`${tag}: talk ${talked}`);
     if (!talked) fail('no first talk in 4 minutes'); else {
       await p.waitForTimeout(6000); await check('talk');

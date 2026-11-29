@@ -33,6 +33,8 @@ caption reading jp head to_ word small alt cap detective akira tatsuo sumiko kan
 board push on_open blurb place_name now where talk yes next fail press free found ticket dry say2 hold
 local_name water_name greeting smalltalk unseen do do_touch riding early says aoi stamp""".split())
 # a value that is plainly an identifier, a reference, a time, a colour or a number
+# the notes for the builders that read as sentences: a camera shot's, the title's and the job's own, a place's on the old map
+BUILDER_NOTE = re.compile(r"\.shots\.|\.who\.note$|\.job\.note$|^areas\.\d+\.note$")
 IDENT = re.compile(r"^(@[\w:\-.]+|label:[\w\-]+|#[0-9a-fA-F]{3,8}|[a-z0-9_\-:.]+|[0-9:.\-/ ]+)$")
 CJK = re.compile(r"[\u3000-\u9fff\uff00-\uffef]")
 
@@ -73,7 +75,7 @@ def classify(game):
             last = keys[-1]
             if any("." in str(p) for p in path):
                 raise SystemExit(f"FAIL a key with a dot in its path: {dotted}")
-            if keys[-2:] in (("order", "to"), ("wall", "at")) or dotted == "tonight.place" or last == "lost":  # (words under keys that mean something else elsewhere: where a camera shot goes, where a person stands)
+            if keys[-2:] in (("order", "to"), ("wall", "at"), ("plan", "note")) or keys[-3:] == ("episodes", "frames", "note") or dotted == "tonight.place" or last == "lost":  # (words under keys that mean something else elsewhere: where a camera shot goes, where a person stands)
                 words[dotted] = v
                 continue
             if last in SKIP and last not in WORDS:
@@ -129,6 +131,17 @@ def main():
         for p, k, v in unplaced:
             bad += 1
             print(f"FAIL {city}: {p} ({v[:50]!r}) is under the key {k!r}, which pipeline/i18n_text.py places in neither WORDS nor SKIP")
+        # a string skipped as not words that reads as a sentence: placed by its key as a note for the builders, or an error
+        # (the job sheet's pencilled note and the roll's frame notes were skipped as notes and shown to the player in English)
+        for top in TOPS:
+            for path, keys, v in walk(g.get(top, {}), (top,), (top,)):
+                d = ".".join(str(x) for x in path)
+                if d in words or len(v.split()) < 4 or len(v) > 260 or not reads_as_words(v) or keys[-1] in ("character", "clip", "look"):
+                    continue
+                if BUILDER_NOTE.search(d):
+                    continue
+                bad += 1
+                print(f"FAIL {city}: {d} ({v[:50]!r}) reads as a sentence and is not placed as words: if it is shown to the player, place its key in WORDS (or a path rule in classify); if it is a note for the builders, BUILDER_NOTE")
         print(f"{city}: {len(words)} player strings, {sum(len(v) for v in words.values())} characters")
     if bad:
         sys.exit(1)
