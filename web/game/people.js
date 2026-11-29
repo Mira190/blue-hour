@@ -2717,14 +2717,16 @@ transformed = crowdPose(transformed, false);`);
       let nBig = 0;
       // (the pick is kept in lists made once: a pair for each of a few hundred people, a sort of them and a set, made
       // again sixty times a second, were the frame's garbage, issue 130)
-      const want = pickI, ex = camera ? camera.position.x : cx, ey = camera ? -camera.position.z : cy;
+      const want = pickI, ex = camera ? camera.position.x : cx, ey = camera ? -camera.position.z : cy, ez = camera ? camera.position.y : null;
       want.length = 0;
       lodX = ex; lodY = ey; lodZoom = zoom;
       for (let i = 0; i < nActive; i++) {
         const p = P[i]; if (p.line < 0) continue;
         // (one standing counted a quarter nearer: the eye rests on those stood about, and a far copy standing is a figure
         // with a clip's life in it only from the shader, CROWD_POSE; one walking by is gone in a moment)
-        const d = Math.hypot(p.x - ex, p.y - ey) / zoom * (p.moving || p.state === 'sit' ? 1 : 0.75);
+        // (from the lens, its height too: from SKY GATE's roof, 230 m up in frame 5, the street under it was near on the
+        // ground plan, and a dozen walkers were held as whole people nobody could see, 12 MB of the GPU each)
+        const d = (ez == null ? Math.hypot(p.x - ex, p.y - ey) : Math.hypot(p.x - ex, p.y - ey, (p.z || 0) + 1 - ez)) / zoom * (p.moving || p.state === 'sit' ? 1 : 0.75);
         if (d >= nearR) continue;
         const seen = !culling || frustum.intersectsSphere(ball.set(at.set(p.x, p.z + 1, -p.y), 1.5)), was = active.has(i);
         let key = seen ? d : d + nearR;
