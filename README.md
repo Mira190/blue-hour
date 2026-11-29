@@ -102,6 +102,14 @@ git checkout archive/world-2026-11
 Some of the docs still describe that wider world where the code they explain is shared; each says
 so at its top.
 
+## How it is made
+
+Blue Hour is made by one author with AI coding agents. The author sets the direction, the story and the bar,
+and decides what ships; the agents write nearly all of the code and the words, the Chinese and Japanese
+translations among them, and the issues here are mostly their working notes. No image, music or voice model
+made what you see and hear: the city comes from open data, its models from the scripts in `blender/`, the
+people from Microsoft Rocketbox, and the sound is synthesised in code (see Data and licences below).
+
 ## Data and licences
 
 The page says this itself: its Credits screen (the title's menu, the pause menu, the story's last card;
