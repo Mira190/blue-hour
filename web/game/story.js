@@ -289,7 +289,7 @@ window.OEStory = (function () {
       finder.dataset.year = ''; delete finder.dataset.fix; delete finder.dataset.off;
       goal(J.goal || ''); aimAt(spot(J.at), true, 'frame');
       if (!st.walked) { st.from = [ctx.player.x, ctx.player.y]; keysHint(true); } // (the street is the player's now: the walking keys, until they have walked)
-      const ready = () => { if (st.fr !== fr || st.beat !== 'job') return; st.jobReady = true; st.camAfter = performance.now() + 400; };
+      const ready = () => { if (st.fr !== fr || st.beat !== 'job') return; st.jobReady = true; st.camAfter = performance.now() + 400; st.readyAt = [ctx.player.x, ctx.player.y]; st.jobIdle = 0; st.jobNudged = false; };
       const lines = L(P.lines), push = L(P.push);
       if (st.rang || !(lines.length || push.length)) return ready();
       st.rang = true;
@@ -320,6 +320,19 @@ window.OEStory = (function () {
       const J = st.fr.job;
       if (st.from && Math.hypot(ctx.player.x - st.from[0], ctx.player.y - st.from[1]) > 3) { st.from = null; st.walked = true; keysHint(false); }
       camBtn.classList.toggle('on', st.cam || (st.jobReady && !camWait()));
+      // (the camera offered and not taken: the first players walked off toward the kerb instead, and left. Once they walk
+      // 4 m from where it was offered, or 10 s go by, it is said in words, for the hand they hold, and the button beats:
+      // docs/UX.md F6)
+      if (st.jobReady && !st.cam && !st.jobNudged && st.raised == null) {
+        st.jobIdle = (st.jobIdle || 0) + dt;
+        const from = st.readyAt || [ctx.player.x, ctx.player.y];
+        if (st.jobIdle > 10 || Math.hypot(ctx.player.x - from[0], ctx.player.y - from[1]) > 4) {
+          st.jobNudged = true; camBtn.classList.add('nudge');
+          const pad = ctx.padOn && ctx.padOn();
+          ctx.toast(esc(tr(`dyn.story.job.${pad ? 'pad' : ctx.touch ? 'touch' : 'key'}`, { key: K('R') })));
+        }
+      }
+      if (st.cam) camBtn.classList.remove('nudge');
       const on = jobFramed();
       st.jobT = on ? st.jobT + dt : 0;
       const text = !st.jobReady ? J.goal || '' : !st.cam ? J.raise || tr('story.job.raise') : on ? J.held || tr('story.job.held') : J.aim || tr('story.job.aim');
