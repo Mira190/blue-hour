@@ -505,7 +505,10 @@ window.OEHero = (function () {
     // is away, and the level the story starts in was fetched and compiled as the opening flew into it, a hitch of
     // most of a second for each few of its shaders on a phone, tools/entry_cost.js); shown by the camera alone
     // byCamera false: a level is fetched round the anchors alone, not round the camera (a phone's flights: below)
-    function update(camera, dt, anchor = null, byCamera = true) {
+    // keep: no level is let go now (a film playing on a desktop: frame 5's flight leaves SKY STAGE's roof, and whether the roof was
+    // let go by the flight's still depended on how far the camera had flown by then, its 57 MB in one play and not the next, and a
+    // level let go mid-shot is its dispose in that shot; what the film flew away from goes once it ends, as it would have)
+    function update(camera, dt, anchor = null, byCamera = true, keep = false) {
       t += dt || 0;
       const cx = camera.position.x, cy = -camera.position.z, cz = camera.position.y, night = uNight.value;
       const anchors = !anchor ? [] : Array.isArray(anchor[0]) ? anchor.filter(Boolean) : [anchor]; // (one [x, y], or a list of them)
@@ -519,7 +522,7 @@ window.OEHero = (function () {
         // (a level may be fetched nearer than the default: one that only a frame of the story is played in, h.load_m)
         const loadM = L.h.load_m || LOAD_M, dropM = Math.max(L.h.drop_m || DROP_M, loadM + 20);
         if (L.state === 'idle' && at < loadM) load(L);
-        else if ((L.state === 'ready' || L.state === 'loading') && near > dropM) drop(L);
+        else if (!keep && (L.state === 'ready' || L.state === 'loading') && near > dropM) drop(L);
         else if (L.state === 'failed' && near > dropM) L.state = 'idle';
         if (L.state !== 'ready') continue;
         const show = d < (L.h.show_m || SHOW_M);
