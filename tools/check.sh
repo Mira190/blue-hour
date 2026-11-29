@@ -599,7 +599,7 @@ walk_on() {
     local uxs=; [ "$d" = 390x844 ] && uxs=touch; [ "${WALK_PART:-}" = 1 ] && uxs=desk
     if [ -n "$uxs" ]; then
       if SCREENS=$uxs timeout 1200 $X node tools/ux_flow.js "$OUT/ux-$uxs" >"$OUT/ux-$uxs.log" 2>&1; then said="$said, $(grep -c '^ok.*presses' "$OUT/ux-$uxs.log") ways in within their presses"
-      else ok=0; echo "FAIL walk   the ways in ($uxs, docs/UX.md): $(grep '^FAIL' "$OUT/ux-$uxs.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/ux-$uxs.log)"; fi
+      else ok=0; echo "FAIL walk   the ways in ($uxs, docs/UX.md): $(grep '^FAIL\|Error\|exceeded' "$OUT/ux-$uxs.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/ux-$uxs.log)"; fi
     fi
   done
   [ $ok -eq 1 ] && echo "ok   walk   $said: two ways in, the hour and the sky, out with no story"
