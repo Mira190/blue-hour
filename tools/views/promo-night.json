@@ -37,6 +37,23 @@
   "events": [
    {
     "at": "p_arrive",
+    "kind": "drone",
+    "until": "p_arrive@0.9",
+    "note": 26,
+    "gain": 0.05,
+    "fade": 3.5,
+    "fadeOut": 0.15,
+    "cut": 200,
+    "open": 520
+   },
+   {
+    "at": "p_arrive+2.2",
+    "kind": "reverse",
+    "until": "p_arrive@0.9",
+    "gain": 0.12
+   },
+   {
+    "at": "p_arrive",
     "kind": "train",
     "dur": 5.3,
     "gain": 0.2,
@@ -50,24 +67,6 @@
     "gain": 0.03,
     "fade": 0.8,
     "fadeOut": 0.2
-   },
-   {
-    "at": "p_arrive+0.5",
-    "kind": "bell",
-    "notes": [
-     81,
-     88,
-     85
-    ],
-    "every": 0.34,
-    "vel": 0.12,
-    "spread": 0.0
-   },
-   {
-    "at": "p_arrive+1.6",
-    "kind": "voice",
-    "file": "tools/trailer/voice/next-station-shibuya.wav",
-    "gain": 0.7
    },
    {
     "at": "p_arrive+2.9",
@@ -577,19 +576,6 @@
     0
    ],
    "fadeIn": 0.8,
-   "text": [
-    {
-     "kind": "board",
-     "at": 0.06,
-     "until": 0.9,
-     "eyebrow": "Yamanote Line · JY20",
-     "jp": "次は 渋谷",
-     "text": "Next Shibuya",
-     "fade": 0.35,
-     "zoom": 0.0,
-     "blur": 0.4
-    }
-   ],
    "from": [
     352.0,
     -1040.0,

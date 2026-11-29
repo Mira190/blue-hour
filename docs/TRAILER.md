@@ -122,10 +122,11 @@ tools/job.sh run promo -- xvfb-run -a node tools/trailer.js tools/views/promo-ni
 Three movements, from first principles: what the walk offers is to be in Shibuya at any hour, under any sky, on foot or
 from the air, so the film arrives, makes that promise in three cards, and descends into the city to the title.
 
-1. **The arrival.** No music: a Yamanote train glides into Shibuya along the Scramble's east side at the blue hour, seen
-   from above the crossing; a carriage's next-station display reads 次は 渋谷 / Next Shibuya, a three-note chime and
-   the line *The next station is Shibuya* are heard through a carriage's speaker, the last half beat is silent (the
-   hook of an earlier storyboard of the owner's, "Next Station: Shibuya", 13 November 2026, without its licensed song).
+1. **The arrival.** No music and no words: a Yamanote train glides into Shibuya along the Scramble's east side at the
+   blue hour, seen from above the crossing, under the city's air and the wheels, a low swell rising and cut to nothing
+   for the last half beat (the hook of an earlier storyboard of the owner's, "Next Station: Shibuya", 13 November 2026).
+   A next-station caption and a synthesised announcement were tried here and taken out at the owner's word: the
+   synthetic voice stood out against a picture this quiet, and the caption box sat on the picture like a game's HUD.
    The first hit cuts to the towers against the west's last light.
 2. **The promise.** ANY HOUR: a time-lapse from off SHIBUYA SKY's edge down onto the Scramble, the blue hour into night,
    and the crossing from 100 m straight down. ANY SKY: a storm over QFRONT, lightning, the streets running with rain;
@@ -157,9 +158,9 @@ reviews. What makes the language, and what of it is done here with the game's ow
 Learned from the design, not copied: no frame, composition, character, title, music or image of any film was used or
 looked at frame by frame, and nothing was downloaded from one.
 
-### The announcement
+### The announcement (not in the film)
 
-The line is synthesised, not recorded from a railway: Piper (`piper-tts`, MIT) with its `en_US-ljspeech-high` voice,
+Tried in the arrival and cut (above); the cue stays for a later film. The line is synthesised, not recorded from a railway: Piper (`piper-tts`, MIT) with its `en_US-ljspeech-high` voice,
 trained on the LJ Speech dataset (public domain), at a length scale of 1.12, into `tools/trailer/voice/next-station-shibuya.wav`;
 the score's `voice` cue plays it through a carriage speaker's band. No railway company's recording and no station's
 departure melody (a melody has an author) is used; the chime is three notes of the score's own bells. The display's
