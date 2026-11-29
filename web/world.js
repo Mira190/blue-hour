@@ -3006,7 +3006,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       let depth = [];
       try {
         return renderer.compileAsync(obj, camera, scene) // (compiles now; the promise waits on the GPU)
-          .then(() => { const ms = new Set(); for (const o of objs) for (const m of [].concat(o.material)) ms.add(m); return Promise.all([firstUse(renderer, ms, true), firstUse(renderer, new Set(depth))]); }).catch(() => {});
+          .then(() => { const ms = new Set(); for (const o of objs) for (const m of [].concat(o.material)) ms.add(m); return Promise.all([firstUse(renderer, ms, true, behind), firstUse(renderer, new Set(depth), false, behind)]); }).catch(() => {});
       } catch (e) { return Promise.resolve(); }
       finally { unbind(was); if (casters.length) depth = compileDepth(renderer, casters, camera, scene); }
     }
@@ -3050,7 +3050,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         };
         check();
       });
-      await firstUse(renderer, all);
+      await firstUse(renderer, all, false, behind);
       console.info(`compile: ${objs.length} objects in ${slices} slices, the longest ${Math.round(longest)} ms, ready after ${Math.round(performance.now() - t0)} ms`);
     })().catch(e => console.warn('compile', e)).finally(() => { compiling--; });
   }
@@ -3183,6 +3183,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     const mark = material => { const cp = props.get(material).currentProgram; if (cp) seen.add(cp); };
     renderer.renderBufferDirect = function (camera, sc, geometry, material, object, group) {
       if (sc === scene && material && object && !renderer.__gate.pass && own()) {
+        onScreen = true;
         const capped = frameCap() > 0;
         const u = !drawn.has(object) && modelOf(object);
         if (u) {
@@ -3235,8 +3236,18 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // (in slices of FIRST_MS, a task each: a program's first use is four or five round trips to the GPU process, its log, its
   // shaders' logs and its uniforms, and the city's hundreds read in one task were 2 to 5 s of a software renderer's, a task
   // that held the frames behind it, tools/frame_gl.js. Each program once, and only one known ready: none is asked about here)
-  const FIRST_MS = 6, firstDone = new WeakSet(), toRead = new Set();
-  let reading = 0;
+  // (and once the scene is on the screen, a rest after each slice three times as long as it took, as route.js's build keeps
+  // to, one rest for every caller: a first read is where a software renderer, or a driver that links lazily, finishes the
+  // link, 0.9 s a read on a runner; the title's warm-up read 134 of them after the first frame, from some thirty compiles at
+  // once, each resting after its own slices, and between them they kept the main thread for 115 s of the routes' first 125:
+  // the guide's routes, whose slices wait for a gap, were not built in five minutes, the bake's order check on land-stall2's
+  // mem. Under the loader they read flat out: nothing is on the screen to wait for them. onScreen: the gate has drawn the
+  // scene once; readAfter: the next slice of reads, whoever's, not before)
+  const FIRST_MS = 6, REST_X = 3, firstDone = new WeakSet(), toRead = new Set();
+  let reading = 0, onScreen = false, readAfter = 0;
+  const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
+  const turn = async () => { while (performance.now() < readAfter) await sleep(readAfter - performance.now()); };
+  const rested = t0 => { const now = performance.now(); readAfter = Math.max(readAfter, now + REST_X * (now - t0)); };
   // (a program ready that the gate holds a mesh for until its first use is read: read in a task of its own, FIRST_MS at a time)
   function readSoon(p) {
     if (firstDone.has(p) || toRead.has(p)) return;
@@ -3253,11 +3264,13 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       try { p.getUniforms(); p.getAttributes(); } catch (e) { /* read on its first draw instead */ }
       if (performance.now() - t0 > FIRST_MS) break;
     }
+    rested(t0); // (a mesh on the screen waits for these: they go first, and the warm-up's reads rest after them)
     if (toRead.size) reading = setTimeout(readNow, 0);
   }
   // (one still linking, a shadow pass's depth variant or another variant of the material, is waited for by the poll, ten
   // seconds at most; trust: the materials' current programs are ready, three.js's compileAsync has said so)
-  async function firstUse(renderer, mats, trust = false) {
+  async function firstUse(renderer, mats, trust = false, behind = false) {
+    const paced = () => behind || onScreen;
     let left = [];
     for (const m of mats) {
       const mp = renderer.properties.get(m);
@@ -3271,9 +3284,10 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       for (const p of left) {
         if (!p.program || firstDone.has(p)) continue; // (destroyed since, or read by another caller)
         if (!ready(p)) { wait.push(p); continue; }
+        if (paced() && performance.now() < readAfter) { await turn(); t0 = performance.now(); if (!p.program || firstDone.has(p)) continue; }
         firstDone.add(p);
         try { p.getUniforms(); p.getAttributes(); } catch (e) { /* read on its first draw instead */ }
-        if (performance.now() - t0 > FIRST_MS) { await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); }
+        if (performance.now() - t0 > FIRST_MS) { if (paced()) rested(t0); await sleep(paced() ? readAfter - performance.now() : 0); t0 = performance.now(); }
       }
       left = wait;
       if (!left.length || performance.now() > until) break;
