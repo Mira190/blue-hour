@@ -1019,6 +1019,7 @@
   "sys.boot.old": "This browser is too old to run Blue Hour. It needs a current Chrome, Edge or Firefox, or Safari 16.4 or later.",
   "sys.boot.reload": "Reload",
   "sys.boot.start": "Blue Hour could not start: something went wrong while it was loading. Reload to try again.",
+  "sys.boot.stall": "Loading has stopped moving. Reload to try again.",
   "sys.clock.date": "{d} {month}",
   "sys.clock.date_live": "{d} {month} · real time",
   "sys.clock.date_paused": "{d} {month} · paused",

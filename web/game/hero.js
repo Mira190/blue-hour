@@ -334,7 +334,7 @@ window.OEHero = (function () {
     // facade's tile, read at a phone's few pixels, takes a quarter: SKY's hall and Scramble Square's skin at frame 5)
     async function shrink(tex, done, lowK = 0.5) {
       const img = tex && tex.image;
-      if (!img || !img.width || img.width <= 256 || tex.userData.heroHalved) return;
+      if (!img || !img.width || img.width <= 256 || tex.userData.heroHalved || tex.userData.oeSmall) return; // (oeSmall: made smaller as it was decoded, gltf.js)
       if (done.has(img)) { const o = await done.get(img); if (o) { tex.image = o; tex.userData.heroHalved = true; tex.needsUpdate = true; } return; }
       let fin; done.set(img, new Promise(r => { fin = r; }));
       const k = Math.min(lowK, lean() ? Math.min(0.5, 1024 / Math.max(img.width, img.height)) : 0.5);
@@ -362,6 +362,9 @@ window.OEHero = (function () {
       const t0 = performance.now();
       const loader = new THREE.GLTFLoader();
       loader.oeTex = false; // (a phone's pictures in ASTC blocks, tex.js: packed below, once they have been made smaller)
+      // (on the low tier its pictures decoded one at a time and made smaller as they come, those it does not draw not at all:
+      // gltf.js oeSmall. The size is shrink()'s, below)
+      if (tier === 'low') loader.oeSmall = { drop: true, size: (w, h) => { if (w <= 256) return null; const k = Math.min(L.h.low_k || 0.5, lean() ? Math.min(0.5, 1024 / Math.max(w, h)) : 0.5); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))]; } };
       loader.load(base + L.h.glb, g => {
         if (L.state !== 'loading') { dispose(g.scene); return; } // (let go while it came)
         const root = g.scene, seen = new Set(), shrunk = [];

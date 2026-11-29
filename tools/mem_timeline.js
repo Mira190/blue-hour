@@ -17,6 +17,7 @@ const rss = () => { let s = 0; for (const d of fs.readdirSync('/proc')) { if (!/
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-onboard', '1'); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'low');
   // LV=n: a phone's set at level n (quality.js level: 0 the fullest, 2 what a phone starts at, 3 the lightest)
   if (process.env.LV) await ctx.addInitScript(n => { try { localStorage.setItem('bh-lv', n); } catch (e) { /* storage blocked */ } }, process.env.LV);
+  await ctx.addInitScript(require('./gl_mem').hook); // (WebGL's textures, buffers and renderbuffers as asked for: window.__mem, charged to an iPhone's tab)
   const p = await ctx.newPage();
   const cdp = await ctx.newCDPSession(p);
   await cdp.send('Performance.enable');
@@ -24,7 +25,7 @@ const rss = () => { let s = 0; for (const d of fs.readdirSync('/proc')) { if (!/
   p.on('worker', w => { workers.push(w); w.on('close', () => workers.splice(workers.indexOf(w), 1)); });
   const t0 = Date.now();
   p.goto(`http://localhost:${process.env.PORT || 8800}/${process.env.QUERY || '?walk=1'}#play-${city}`).catch(() => {});
-  let peak = 0, last = '';
+  let peak = 0, gpeak = 0, both = 0, last = '';
   while (Date.now() - t0 < +secs * 1000) {
     await new Promise(r => setTimeout(r, 500));
     const m = await cdp.send('Performance.getMetrics').catch(() => null);
@@ -33,11 +34,13 @@ const rss = () => { let s = 0; for (const d of fs.readdirSync('/proc')) { if (!/
     for (const w of [...workers]) wh += await Promise.race([w.evaluate(() => (performance.memory ? performance.memory.usedJSHeapSize : 0)).catch(() => 0), new Promise(r => setTimeout(() => r(0), 300))]) / 1048576;
     const st = await Promise.race([p.evaluate(() => { const l = document.getElementById('g-loader'), s = l && l.querySelector('.ld-stage'), sm = l && l.querySelector('small');
       return `${performance.getEntriesByType('mark').filter(e => /^oe:/.test(e.name)).map(e => e.name.slice(3)).join(',')} | ${l && !l.classList.contains('out') ? `${s ? s.textContent : ''} / ${sm ? sm.textContent : ''}` : 'playing'}`; }).catch(() => '?'), new Promise(r => setTimeout(() => r('(busy)'), 400))]);
-    const tot = heap + wh; peak = Math.max(peak, tot);
-    const line = `${((Date.now() - t0) / 1000).toFixed(1).padStart(6)} s  page ${heap.toFixed(0).padStart(4)}  workers ${wh.toFixed(0).padStart(4)}  rss ${rss().toFixed(0).padStart(5)}  ${st}`;
-    if (st !== last || tot >= peak) console.log(line);
-    last = st;
+    // the GPU's share (an iPhone charges it to the tab: docs/PERFORMANCE.md "Measure, then grant") and the hero levels' states
+    const gx = await Promise.race([p.evaluate(() => { const M = window.__mem, g = window.__game, H = g && (typeof g.hero === 'function' ? g.hero() : g.hero); return { gpu: M ? M.sum / 1048576 : 0, lv: H && H.levels ? H.levels.map(L => `${L.h.id || L.id}:${L.state}`).filter(x => !/idle/.test(x)).join(' ') : '' }; }).catch(() => ({ gpu: 0, lv: '' })), new Promise(r => setTimeout(() => r({ gpu: 0, lv: '' }), 300))]);
+    const tot = heap + wh; peak = Math.max(peak, tot); gpeak = Math.max(gpeak, gx.gpu); both = Math.max(both, tot + gx.gpu);
+    const line = `${((Date.now() - t0) / 1000).toFixed(1).padStart(6)} s  page ${heap.toFixed(0).padStart(4)}  workers ${wh.toFixed(0).padStart(4)}  rss ${rss().toFixed(0).padStart(5)}  gpu ${gx.gpu.toFixed(0).padStart(4)}  ${st}${gx.lv ? '  [' + gx.lv + ']' : ''}`;
+    if (st + gx.lv !== last || tot >= peak || tot + gx.gpu >= both) console.log(line);
+    last = st + gx.lv;
   }
-  console.log(`peak JS heap ${peak.toFixed(0)} MB`);
+  console.log(`peak JS heap ${peak.toFixed(0)} MB, peak GPU asked ${gpeak.toFixed(0)} MB, peak of the two together ${both.toFixed(0)} MB`);
   await b.close();
 })();

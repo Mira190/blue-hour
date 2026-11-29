@@ -176,6 +176,10 @@ async function start(b, S) {
     // a request never answered: the guard's own wait, three tries
     r = await run('silent', { init: () => { window.OE_NET = { head_ms: 1500, retry_ms: 200 }; }, faults: { 'data/cities.json': { silent: true, times: 99 } }, until: errShown, wait: 60000 });
     check(r.st && errShown(r.st) && r.faults['data/cities.json'].hits === 3, `${name}: a request that is never answered is given up and asked twice more, and the loader ends in its error state (${r.faults['data/cities.json'].hits} requests, ${Math.round(r.ms / 100) / 10} s)`);
+    // a load that stops moving with no error (a file the set-up waits on never answered, the guard's own wait put out of
+    // reach): the loader offers its Reload once nothing has moved for still_load_ms (index.html's beat)
+    r = await run('stopped', { init: () => { window.OE_NET = { head_ms: 600000, still_load_ms: 6000 }; }, faults: { 'assets/trees/trees.json': { silent: true, times: 99 } }, until: errShown, still: 'stopped', wait: 240000 });
+    check(r.st && errShown(r.st) && r.st.reload && /stopped moving/.test(r.st.msg), `${name}: a load that stops moving without an error is said so after a still minute, with Reload ("${r.st && r.st.msg.slice(0, 60)}", ${Math.round(r.ms / 100) / 10} s)`);
     // a pack that fails once (a 503, then a stall) is fetched again and the load goes on
     r = await run('retry', { init: () => { window.OE_NET = { stall_ms: 2500, retry_ms: 200 }; }, faults: { [pack]: { status: 503, times: 1 } },
       until: st => /Unpacking|Building|Compiling|Laying|Raising/i.test(st.msg) || st.err || !st.shown, wait: 240000 });
