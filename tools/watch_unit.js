@@ -1,4 +1,4 @@
-// The street's watch (web/telemetry.js `watch`, version 10) on made-up worlds, without a browser: each kind it reports
+// The street's watch (web/telemetry.js `watch`, version 11) on made-up worlds, without a browser: each kind it reports
 // is found where it is, and nothing is found where it is not. A guide that stands while leading, and one that turns on
 // the spot, are found; one that walks on, one that waits for a player who stands, and one that turns a corner are not.
 // Two walkers through each other, a walker in a solid and in a post are found; strangers a pace apart are not. A car

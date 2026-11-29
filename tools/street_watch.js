@@ -1,4 +1,4 @@
-// The street watched as a player's page watches it (web/telemetry.js `watch`, version 10), every step of a world
+// The street watched as a player's page watches it (web/telemetry.js `watch`, version 11), every step of a world
 // played without drawing: at the Scramble and each crossing within RANGE m of it, the player stood on a kerb and then
 // in the carriageway, the crowd and the traffic running round them. Counts what the watch finds:
 //   clip    walker in walker, walker in the player, a walker's middle in a building's solid or a post;
