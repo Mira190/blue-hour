@@ -1014,6 +1014,7 @@
   "sys.boot.old": "此浏览器版本过旧，无法运行蓝调时刻。需要最新版 Chrome、Edge 或 Firefox，或 Safari 16.4 及以上。",
   "sys.boot.reload": "重新载入",
   "sys.boot.start": "蓝调时刻无法启动：加载时出了问题。请重新载入再试。",
+  "sys.boot.stall": "加载停滞了。请重新载入再试。",
   "sys.clock.date": "{month}{d}日",
   "sys.clock.date_live": "{month}{d}日 · 实时",
   "sys.clock.date_paused": "{month}{d}日 · 已暂停",
