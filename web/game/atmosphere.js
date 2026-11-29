@@ -578,7 +578,9 @@ window.OEAtmos = (function () {
           if (glow) drawBloom();
           // (the lens smooths the edges itself where the scene has no samples of its own: lens.js smoothEdge. ?aa=off: not)
           lens.uniforms.uAA.value = rt.samples > 0 || aaOff ? 0 : 1;
-          const tail = passes.filter(p => p !== scenePass && p !== bloom && !(ao && p === ao.pass) && p.enabled !== false);
+          // (a pass before the lens whose program is not read yet sits this frame out, its read queued: world.js unread)
+          const unread = p => p !== lens && window.OEWorld && OEWorld.unread && OEWorld.unread(renderer, p.material || (p.fsQuad && p.fsQuad.material));
+          const tail = passes.filter(p => p !== scenePass && p !== bloom && !(ao && p === ao.pass) && p.enabled !== false && !unread(p));
           if (tail.length === 1 && tail[0] === lens) {
             draw(lens.merged, null, false);
             if (pingA && !keepP && performance.now() - pingAt > 8000) { pingA.dispose(); pingA = null; if (pingB) { pingB.dispose(); pingB = null; } }
