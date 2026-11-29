@@ -120,6 +120,11 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     if (O) window.OfflineAudioContext = window.webkitOfflineAudioContext = function (...a) { M.offline++; return new O(...a); }; });
   await p.addInitScript(() => { window.__bodies = []; window.__guarded = []; window.__trunks = []; });
   await p.addInitScript(require('./talk_face').hook); // (no talk's speaker under the words or the HUD: tools/talk_face.js)
+  // (when frame 1's camera was first offered, by the story's clock, read in the page as it happens: the harness's own loop
+  // may be busy elsewhere, waiting out the call on a phone, and look at the job only when the call has ended, docs/UX.md F6)
+  // (and every notice the page shows, as it shows it: on a busy runner a notice can come and go between two of the
+  // harness's looks, the first Stop's "your turn" among them, run 739's budgetm1)
+  await p.addInitScript(() => { window.__toastsSeen = []; setInterval(() => { const g = window.__game, st = g && g.story && g.story.state; if (st && st.fi === 0 && st.beat === 'job' && st.jobReady && window.__jobReadyT == null) window.__jobReadyT = +(st.t || 0).toFixed(1); for (const e of document.querySelectorAll('.g-toast')) { const t = e.textContent; if (t && !window.__toastsSeen.includes(t)) window.__toastsSeen.push(t); } }, 50); });
   if (process.env.UX) await p.addInitScript(require('./ux_probe').hook); // (UX=file: each still's screen measured against docs/UX.md's rules, tools/ux_probe.js)
   // nothing of a Stop hangs once time runs again (stopfx.js): its group let go within 1.8 s of the release, and the street's
   // own leaves, handbills and pigeons in the air move. A ginkgo leaf near the lens in frame 1's after looked held in a still
@@ -1118,7 +1123,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       if (!J.ready) { await p.waitForTimeout(500); continue; }
       if (!seen.has('job')) {
         { // (docs/UX.md F6: the street is the player's at once, and the job's camera theirs within 25 s of it; the call goes on over the play)
-          const t = await p.evaluate(() => +(window.__game.story.state.t || 0).toFixed(1));
+          const t = await p.evaluate(() => (window.__jobReadyT != null ? window.__jobReadyT : +(window.__game.story.state.t || 0).toFixed(1)));
           console.log(`frame 1: the camera the player's ${t} s into the job`);
           if (t > 25) { errors.push(`frame 1: the camera waited ${t} s of the job for the office's call (docs/UX.md F6: 25 s at most)`); console.log(errors[errors.length - 1]); }
         }
@@ -1201,7 +1206,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           // ("your turn" said or waiting its turn behind another toast, hud.js said: the sound's own word that a phone's street
           // went quiet stood there first on main's budget on a9737df, and the ask came after it)
           console.log(`the first Stop, standing still: ${JSON.stringify(k1)} (toasts before: ${toasts0})`);
-          if (k1.asked < 1 || !k1.keys || !k1.beat2 || !/your turn/i.test(`${k1.toast} | ${k1.next}`) || (w < 500 && !k1.joy)) { errors.push(`the first Stop: standing still, the player was not asked again to walk: ${JSON.stringify(k1)}`); console.log(errors[errors.length - 1]); }
+          const seenTurn = await p.evaluate(() => (window.__toastsSeen || []).filter(t => /your turn/i.test(t)).pop() || ''); if (k1.asked < 1 || !k1.keys || !k1.beat2 || !/your turn/i.test(`${k1.toast} | ${k1.next} | ${seenTurn}`) || (w < 500 && !k1.joy)) { errors.push(`the first Stop: standing still, the player was not asked again to walk: ${JSON.stringify(k1)}`); console.log(errors[errors.length - 1]); }
         }
         continue;
       }
