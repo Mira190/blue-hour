@@ -15,6 +15,7 @@ const fail = m => { fails++; if (fails <= 20) console.log(`FAIL ${m}`); };
 const store = {};
 const el = () => ({ classList: { add() {}, toggle() {}, remove() {} }, appendChild() {}, setAttribute() {}, dataset: {}, style: {}, querySelector: () => el() });
 global.window = global;
+global.OEI18n = require('./i18n_node')(); // (the words layer, in English)
 global.document = { createElement: el };
 global.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } };
 eval(fs.readFileSync(path.join(R, 'web/game/walktalk.js'), 'utf8')); // (defines window.OEWalkTalk)

@@ -26,7 +26,7 @@ window.OEGameObjective = function (g) {
   }
   const ROUTE_PEEK = 8; // seconds a line asked for stays up
   function peekRoute() {
-    if (!g.guide.pts) { g.H.toast(g.waypoint || g.objective() ? 'No route from here.' : 'No objective to lead you to. Set a waypoint on the map (<kbd>M</kbd>).'); return; }
+    if (!g.guide.pts) { g.H.toast(OEI18n.t(g.waypoint || g.objective() ? 'hud.route.none' : 'hud.route.no_goal')); return; }
     g.routePeek = g.clockT + ROUTE_PEEK;
   }
   // whether the line is up, and its fade toward that: hidden in a conversation, a menu, a map, photo

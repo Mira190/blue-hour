@@ -54,7 +54,7 @@ window.OEGameRegion = function (g) {
   function districtEdge() {
     if (g.clockT - districtSaid < 45) return;
     districtSaid = g.clockT;
-    g.H.toast('<b>The edge of this district.</b> On a phone the game keeps to the streets round the start; the rest of the map is on a larger screen.');
+    g.H.toast(OEI18n.t('menu.district_edge'));
   }
   // how far into the haze at the model's edge a point is, 0 to 1, as world.js edgeHaze draws it: standing in that band,
   // everything round you is veiled, the near things too
@@ -370,20 +370,20 @@ window.OEGameRegion = function (g) {
     if (d.kind === 'district') { // another map of the city: saved here, then that map loads and you arrive at the station
       g.save();
       g.$('#g-bigmap').hidden = true; g.mapPop.hidden = true; g.picked = null;
-      g.H.toast(`To ${d.map.name}: ${d.name}…`);
+      g.H.toast(OEI18n.t('menu.travel.to_district', { map: d.map.name, name: d.name }));
       location.hash = `play-${d.map.id}${d.travel ? `@${d.travel}` : ''}`;
       return true;
     }
-    if (g.bounds && d.at && !g.bounds.inside(d.at[0], d.at[1], 'ground', 10)) { g.H.toast(g.G.bounds.lines.closed || 'Not open yet.'); return false; } // (past the planned area's edge)
+    if (g.bounds && d.at && !g.bounds.inside(d.at[0], d.at[1], 'ground', 10)) { g.H.toast(g.G.bounds.lines.closed || OEI18n.t('menu.travel.not_open')); return false; } // (past the planned area's edge)
     if (!['foot', 'car', 'ride'].includes(g.player.mode)) {
-      g.H.toast({ heli: 'Land and get out of the helicopter first, then travel from the map.', ferry: 'Get off the ferry first (E at a wharf), then travel from the map.', rail: 'Get off first, then travel from the map.' }[g.player.mode] || 'Not now.');
+      g.H.toast({ heli: OEI18n.t('menu.travel.off_heli'), ferry: OEI18n.t('menu.travel.off_ferry'), rail: OEI18n.t('menu.travel.off_rail') }[g.player.mode] || OEI18n.t('menu.travel.not_now'));
       return false;
     }
     const to = arrival(d);
-    if (!to) { g.H.toast(`There is nowhere to stand near ${d.name}.`); return false; }
+    if (!to) { g.H.toast(OEI18n.t('menu.travel.nowhere', { name: d.name })); return false; }
     g.$('#g-bigmap').hidden = true; g.mapPop.hidden = true; g.picked = null;
     if (g.player.auto) { const a = g.player.auto; g.player.auto = null; if (a.cancel) a.cancel(); }
-    const was = g.player.mode, name = d.kind === 'point' ? 'your pin' : d.name;
+    const was = g.player.mode, name = d.kind === 'point' ? OEI18n.t('menu.travel.your_pin') : d.name;
     // in your car, the kerb nearest the spot, and the camera looking past the car at the landmark
     const kerb = was === 'car' && g.myCar ? g.kerbNear(to.x, to.y, to.z, 0) : null;
     // no street near the spot (the end of a pier): you go on foot, and the car waits on the nearest street there is
@@ -403,7 +403,7 @@ window.OEGameRegion = function (g) {
       }
       if (was === 'car' && g.myCar && g.player.mode === 'car') {
         g.stepOut(g.myCar, 'driver', [to.x, to.y, to.z]);
-        if (park) { g.parkMyCar(park.pose); g.H.toast(`Your car is on the nearest street, ${fmtDist(Math.hypot(park.pose.x - to.x, park.pose.y - to.y))} away.`); }
+        if (park) { g.parkMyCar(park.pose); g.H.toast(OEI18n.t('menu.travel.car_parked', { dist: fmtDist(Math.hypot(park.pose.x - to.x, park.pose.y - to.y)) })); }
       }
       if (was === 'ride' && g.ride && g.player.mode === 'ride') { g.stepOut(g.ride, g.rideSeat(g.ride), [to.x, to.y, to.z]); g.rideAway(); }
       [g.player.x, g.player.y, g.player.z] = [to.x, to.y, to.z];
@@ -426,24 +426,25 @@ window.OEGameRegion = function (g) {
     const md = (m, dd) => m * 100 + dd, now = md(g.clock.m, g.clock.d), f = md(...b.from), t = md(...b.to);
     if (f <= t ? now >= f && now <= t : now >= f || now <= t) return;
     g.setClock(g.clock.y, b.date[0], b.date[1], g.clock.min);
-    g.H.toast(`${b.what || d.name} flower from ${b.from[1]} ${g.MONTHS[b.from[0] - 1]} to ${b.to[1]} ${g.MONTHS[b.to[0] - 1]}: the date is now ${b.date[1]} ${g.MONTHS[b.date[0] - 1]}.`);
+    const day = (m, dd) => OEI18n.t('walk.date', { d: dd, month: OEI18n.t(`dyn.walk.mon.${m}`) });
+    g.H.toast(OEI18n.t('menu.travel.season', { what: b.what || d.name, from: day(b.from[0], b.from[1]), to: day(b.to[0], b.to[1]), date: day(b.date[0], b.date[1]) }));
   }
   // everywhere the map offers, in groups, nearest first within a group except the landmarks (the city's own order)
   function travelGroups() {
     const quick = [];
-    if (g.waypoint) quick.push({ kind: 'point', id: 'waypoint', name: 'Your waypoint', at: g.waypoint });
-    if (g.myCar && g.player.mode !== 'car') quick.push({ kind: 'car', id: 'car', name: 'Your car', at: [g.myCar.D.st.x, g.myCar.D.st.y] });
-    quick.push({ kind: 'start', id: 'start', name: 'Where you started', at: g.G.start.at });
+    if (g.waypoint) quick.push({ kind: 'point', id: 'waypoint', name: OEI18n.t('menu.travel.waypoint'), at: g.waypoint });
+    if (g.myCar && g.player.mode !== 'car') quick.push({ kind: 'car', id: 'car', name: OEI18n.t('menu.travel.car'), at: [g.myCar.D.st.x, g.myCar.D.st.y] });
+    quick.push({ kind: 'start', id: 'start', name: OEI18n.t('menu.travel.start'), at: g.G.start.at });
     const near = l => l.sort((a, b) => Math.hypot(a.at[0] - g.player.x, a.at[1] - g.player.y) - Math.hypot(b.at[0] - g.player.x, b.at[1] - g.player.y));
     const open = l => (g.bounds ? g.bounds.keep(l) : l); // (nowhere past the planned area's edge: bounds.js)
     return [
-      ['Places', (g.G.travel || []).map(t => ({ kind: 'place', id: t.id, name: t.name, at: t.at, look: t.look, pitch: t.pitch, best: t.best }))],
-      ['Landmarks', g.landmarks],
-      ['Trig stations', near(g.VP.map(v => ({ kind: 'trig', id: v.id, name: v.name, at: [v.x, v.y, v.z] })))],
-      ['Fishing spots', g.fish ? near(g.fish.spots.map(f => ({ kind: 'fish', id: `fish-${f.id}`, name: f.name, at: f.at }))) : []],
-      ['Ferry wharves', near(g.G.wharves.map(w => ({ kind: 'wharf', id: w.id, name: w.name, at: w.landing })))],
-      [region ? `Elsewhere in ${region.name}` : '', region ? near(region.stations.slice()) : []],
-      ['Shortcuts', quick],
+      [OEI18n.t('menu.travel.places'), (g.G.travel || []).map(t => ({ kind: 'place', id: t.id, name: t.name, at: t.at, look: t.look, pitch: t.pitch, best: t.best }))],
+      [OEI18n.t('menu.travel.landmarks'), g.landmarks],
+      [OEI18n.t('menu.travel.trigs'), near(g.VP.map(v => ({ kind: 'trig', id: v.id, name: v.name, at: [v.x, v.y, v.z] })))],
+      [OEI18n.t('menu.travel.fish'), g.fish ? near(g.fish.spots.map(f => ({ kind: 'fish', id: `fish-${f.id}`, name: f.name, at: f.at }))) : []],
+      [OEI18n.t('menu.travel.wharves'), near(g.G.wharves.map(w => ({ kind: 'wharf', id: w.id, name: w.name, at: w.landing })))],
+      [region ? OEI18n.t('menu.travel.elsewhere', { region: region.name }) : '', region ? near(region.stations.slice()) : []],
+      [OEI18n.t('menu.travel.shortcuts'), quick],
     ].map(([t, l]) => [t, open(l)]).filter(([, l]) => l.length);
   }
   const fmtDist = m => (m < 950 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(m < 9500 ? 1 : 0)} km`);
@@ -454,19 +455,20 @@ window.OEGameRegion = function (g) {
     g.travelKey = key; travelList = [];
     g.$('#g-travel').innerHTML = groups.map(([title, list]) => `<li class="g-tgroup"><h4>${title}</h4><ul>${list.map(d => {
       travelList.push(d);
-      return `<li><button data-k="${travelList.length - 1}"${d.kind === 'district' ? ' class="g-tdistrict"' : ''}><span>${d.name}${d.kind === 'district' ? `<small>${d.map.name} map</small>` : ''}</span><span class="num">${fmtDist(Math.hypot(d.at[0] - g.player.x, d.at[1] - g.player.y))}</span></button></li>`;
+      return `<li><button data-k="${travelList.length - 1}"${d.kind === 'district' ? ' class="g-tdistrict"' : ''}><span>${d.name}${d.kind === 'district' ? `<small>${OEI18n.t('menu.travel.map', { name: d.map.name })}</small>` : ''}</span><span class="num">${fmtDist(Math.hypot(d.at[0] - g.player.x, d.at[1] - g.player.y))}</span></button></li>`;
     }).join('')}</ul></li>`).join('');
   }
   // the card over the map for a picked pin or spot: travel there, or set a waypoint
   function pick(d, cx, cy) {
     g.picked = d;
-    g.$('#g-mappop-name').textContent = d.kind === 'point' ? 'Your pin' : d.name;
-    const deck = d.kind === 'landmark' && deckOf(d) && deckStand(deckOf(d)), up = deck ? ` · travel takes you up to its deck, ${Math.round(deck[2] - Math.max(0, g.nav.terrain(deck[0], deck[1])))} m up` : '';
-    g.$('#g-mappop-note').textContent = `${{ landmark: 'Landmark', place: 'Place', trig: 'Trig station', fish: 'Fishing spot', wharf: 'Ferry wharf', car: 'Your car', start: 'Where you started', point: 'Waypoint set' }[d.kind] || ''} · ${fmtDist(Math.hypot(d.at[0] - g.player.x, d.at[1] - g.player.y))} away${up}`;
-    if (d.kind === 'district') g.$('#g-mappop-note').textContent = `${d.map.name} map · ${fmtDist(Math.hypot(d.at[0] - g.player.x, d.at[1] - g.player.y))} away · its own map loads`;
+    g.$('#g-mappop-name').textContent = d.kind === 'point' ? OEI18n.t('menu.pop.pin') : d.name;
+    const deck = d.kind === 'landmark' && deckOf(d) && deckStand(deckOf(d)), up = deck ? OEI18n.t('menu.pop.deck', { m: Math.round(deck[2] - Math.max(0, g.nav.terrain(deck[0], deck[1]))) }) : '';
+    const kind = { landmark: OEI18n.t('menu.kind.landmark'), place: OEI18n.t('menu.kind.place'), trig: OEI18n.t('menu.kind.trig'), fish: OEI18n.t('menu.kind.fish'), wharf: OEI18n.t('menu.kind.wharf'), car: OEI18n.t('menu.travel.car'), start: OEI18n.t('menu.travel.start'), point: OEI18n.t('menu.kind.point') }[d.kind] || '';
+    g.$('#g-mappop-note').textContent = OEI18n.t('menu.pop.note', { kind, dist: fmtDist(Math.hypot(d.at[0] - g.player.x, d.at[1] - g.player.y)), up });
+    if (d.kind === 'district') g.$('#g-mappop-note').textContent = OEI18n.t('menu.pop.district', { map: d.map.name, dist: fmtDist(Math.hypot(d.at[0] - g.player.x, d.at[1] - g.player.y)) });
     g.$('#g-mappop-line').textContent = d.kind === 'district' ? d.line : '';
     g.$('#g-mappop-line').hidden = d.kind !== 'district' || !d.line;
-    g.$('#g-mappop-go').textContent = d.kind === 'district' ? `Go to ${d.map.name}` : 'Travel here';
+    g.$('#g-mappop-go').textContent = d.kind === 'district' ? OEI18n.t('menu.pop.go_to', { map: d.map.name }) : OEI18n.t('menu.pop.travel');
     g.$('#g-mappop-way').hidden = d.kind === 'point' || d.kind === 'district';
     g.mapPop.hidden = false;
     placePop(cx, cy);
@@ -555,7 +557,7 @@ window.OEGameRegion = function (g) {
     for (const f of g.flocks) if (!f.soaring) icon({ kind: 'gull' }, ...P2(f.at[0], f.at[1]));
     for (const v of g.fer.vessels) icon({ kind: 'ferry' }, ...P2(v.x, v.y));
     if (g.player.mode !== 'heli') icon({ kind: 'heli' }, ...P2(g.heli.st.x, g.heli.st.y));
-    if (g.myCar && g.player.mode !== 'car') icon({ kind: 'car' }, ...P2(g.myCar.D.st.x, g.myCar.D.st.y), { kind: 'car', id: 'car', name: 'Your car', at: [g.myCar.D.st.x, g.myCar.D.st.y] });
+    if (g.myCar && g.player.mode !== 'car') icon({ kind: 'car' }, ...P2(g.myCar.D.st.x, g.myCar.D.st.y), { kind: 'car', id: 'car', name: OEI18n.t('menu.travel.car'), at: [g.myCar.D.st.x, g.myCar.D.st.y] });
     if (g.ride && g.ride.phase !== 'leaving') {
       const st = g.ride.drv.st, P = g.ride.drv.path;
       if (g.ride.phase === 'coming' || g.ride.phase === 'driving') {
@@ -600,7 +602,7 @@ window.OEGameRegion = function (g) {
         g_.strokeStyle = 'rgba(6, 10, 18, 0.85)'; g_.lineWidth = 3.2; g_.strokeText(t, X0, Y0);
         g_.fillStyle = m.me ? '#ffd296' : '#ffb066'; g_.fillText(t, X0, Y0);
         g_.font = '400 9px "JetBrains Mono", ui-monospace, monospace';
-        const sub = m.me ? 'You are here' : `${m.native ? `${m.native} · ` : ''}another map`;
+        const sub = m.me ? OEI18n.t('menu.map.here') : `${m.native ? `${m.native} · ` : ''}${OEI18n.t('menu.map.another')}`;
         g_.strokeText(sub, X0, Y0 + 15); g_.fillStyle = 'rgba(244, 239, 230, 0.7)'; g_.fillText(sub, X0, Y0 + 15);
         taken.push([X0 - 2, Y0 - 2, X0 + Math.max(tw, g_.measureText(sub).width) + 4, Y0 + 27]); firstTaken.push(taken[taken.length - 1]);
       }
@@ -735,10 +737,10 @@ window.OEGameRegion = function (g) {
     const sc = g.$('#g-mapscope');
     sc.hidden = false;
     sc.querySelector('[data-scope="here"]').textContent = region.here;
-    sc.querySelector('[data-scope="all"]').textContent = `All of ${region.name}`;
+    const scopeWords = () => { sc.querySelector('[data-scope="all"]').textContent = OEI18n.t('menu.map.all', { region: region.name }); g.$('#g-lg-district').lastChild.textContent = OEI18n.t('menu.map.district', { region: region.name }); };
     g.on(sc, 'click', e => { const b = e.target.closest('button[data-scope]'); if (b) showRegion(b.dataset.scope === 'all'); });
     g.$('#g-lg-district').hidden = false;
-    g.$('#g-lg-district').lastChild.textContent = `Another district of ${region.name}: a map of its own`;
+    scopeWords(); OEI18n.on(scopeWords);
   }
   g.on(g.$('#g-mapzoom'), 'click', e => {
     const b = e.target.closest('button[data-z]');
@@ -768,13 +770,14 @@ window.OEGameRegion = function (g) {
     }
     g.waypoint = h.at;
     drawBig();
-    pick({ kind: 'point', id: 'waypoint', name: 'Your waypoint', at: g.waypoint }, h.cx, h.cy);
+    pick({ kind: 'point', id: 'waypoint', name: OEI18n.t('menu.travel.waypoint'), at: g.waypoint }, h.cx, h.cy);
   });
-  g.on(g.bigCanvas, 'dblclick', e => { if (g.dragged) return; const h = mapHit(e); if (h && g.bigChips.some(c => h.cx >= c[0] && h.cx <= c[2] && h.cy >= c[1] && h.cy <= c[3])) return; const f = g.scene.frame; if (h && !h.pin && (h.at[0] < f.x[0] || h.at[0] > f.x[1] || h.at[1] < f.y[0] || h.at[1] > f.y[1])) return; if (h) travelTo(h.pin ? h.pin.d : { kind: 'point', id: 'waypoint', name: 'Your waypoint', at: g.waypoint || h.at }); });
+  g.on(g.bigCanvas, 'dblclick', e => { if (g.dragged) return; const h = mapHit(e); if (h && g.bigChips.some(c => h.cx >= c[0] && h.cx <= c[2] && h.cy >= c[1] && h.cy <= c[3])) return; const f = g.scene.frame; if (h && !h.pin && (h.at[0] < f.x[0] || h.at[0] > f.x[1] || h.at[1] < f.y[0] || h.at[1] > f.y[1])) return; if (h) travelTo(h.pin ? h.pin.d : { kind: 'point', id: 'waypoint', name: OEI18n.t('menu.travel.waypoint'), at: g.waypoint || h.at }); });
   g.on(g.$('#g-mappop-go'), 'click', () => { if (g.picked) travelTo(g.picked); });
-  g.on(g.$('#g-mappop-way'), 'click', () => { if (!g.picked) return; g.waypoint = g.picked.at.slice(0, 2); g.mapPop.hidden = true; g.picked = null; g.travelKey = ''; drawBig(); g.H.toast(g.player.mode === 'car' && !g.pilot ? 'Waypoint set. <kbd>J</kbd>: the autopilot drives you there.' : g.routeMode === 'on' ? 'Waypoint set. Follow the gold route there.' : 'Waypoint set. Its route is on the minimap; <kbd>L</kbd> shows it in the world.'); });
+  g.on(g.$('#g-mappop-way'), 'click', () => { if (!g.picked) return; g.waypoint = g.picked.at.slice(0, 2); g.mapPop.hidden = true; g.picked = null; g.travelKey = ''; drawBig(); g.H.toast(g.player.mode === 'car' && !g.pilot ? OEI18n.t('menu.way.autopilot') : g.routeMode === 'on' ? OEI18n.t('menu.way.gold') : OEI18n.t('menu.way.minimap')); });
   g.on(g.$('#g-travel'), 'click', e => { const b = e.target.closest('button[data-k]'); if (b && travelList[+b.dataset.k]) travelTo(travelList[+b.dataset.k]); });
-  g.$('#g-bigmap header .note').textContent = g.touch ? 'Tap a place to travel there · pinch to zoom' : 'Pick a place to travel there · double-click to go at once · scroll to zoom, drag to pan';
+  const mapNote = () => { g.$('#g-bigmap header .note').textContent = g.touch ? OEI18n.t('menu.map.note_touch') : OEI18n.t('menu.map.note'); };
+  mapNote(); OEI18n.on(mapNote);
   g.on(g.$('#g-map-btn'), 'click', g.toggleMap);
   // the HUD's other buttons, folded behind "more" (index.html .g-btns): open while the tour points at them, and as
   // the player left them
@@ -790,10 +793,10 @@ window.OEGameRegion = function (g) {
   g.on(g.$('#g-metro-btn'), 'click', g.openMetro);
   g.on(g.$('#gm-links'), 'click', e => {
     if (e.target.closest('#gm-metro')) g.openMetro();
-    if (e.target.closest('#gm-fishlog')) { g.$('#g-menu').hidden = true; g.fishLoad().then(api => (api ? api.showLog(true) : g.H.toast('The log did not arrive. Try again in a moment.'))); }
+    if (e.target.closest('#gm-fishlog')) { g.$('#g-menu').hidden = true; g.fishLoad().then(api => (api ? api.showLog(true) : g.H.toast(OEI18n.t('menu.fishlog_failed')))); }
   });
   for (const id of ['#g-bigmap-close', '#g-pass-close', '#g-menu-close']) g.on(g.$(id), 'click', () => { g.$(id).closest('.g-overlay').hidden = true; });
-  g.on(g.$('#gm-time'), 'click', e => { const b = e.target.closest('button'); if (b) { g.presetTime(b.dataset.t); g.menuSync(); g.H.toast(`Time: ${b.dataset.label || b.textContent}, ${g.fmtMin(g.clock.min)}`); } });
+  g.on(g.$('#gm-time'), 'click', e => { const b = e.target.closest('button'); if (b) { g.presetTime(b.dataset.t); g.menuSync(); g.H.toast(OEI18n.t('menu.time_set', { label: b.dataset.label || b.textContent, time: g.fmtMin(g.clock.min) })); } });
   g.on(g.$('#gm-clock'), 'input', e => { g.setClock(g.clock.y, g.clock.m, g.clock.d, +e.target.value); g.menuSync(); });
   g.on(g.$('#gm-date'), 'change', e => { const [y, m, d] = e.target.value.split('-').map(Number); if (y && m && d) { g.setClock(y, m, d, g.clock.min); g.menuSync(); } });
   g.on(g.$('#gm-speed'), 'click', e => {
@@ -820,6 +823,10 @@ window.OEGameRegion = function (g) {
     try { localStorage.setItem('bh-fps', String(g.gov.cap)); } catch (err) { /* storage blocked */ }
     g.$$('#gm-fps button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   });
+  // the language (web/i18n.js): the player's own choice, kept in this browser; every word is drawn again at once
+  const langSync = () => g.$$('#gm-lang button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.l === OEI18n.lang)));
+  langSync(); OEI18n.on(langSync);
+  g.on(g.$('#gm-lang'), 'click', e => { const b = e.target.closest('button'); if (b) OEI18n.set(b.dataset.l); });
   g.on(g.$('#gm-route'), 'click', e => { const b = e.target.closest('button'); if (b) g.setRouteMode(b.dataset.r); });
   g.on(g.$('#gm-weather'), 'click', e => {
     const b = e.target.closest('button');
@@ -828,11 +835,11 @@ window.OEGameRegion = function (g) {
     g.menuSync();
     const s = g.weather.season(g.clock.y, g.clock.m, g.clock.d, g.clock.min);
     if (b.dataset.w === 'now') {
-      g.weather.onNow = w => g.H.toast(w ? `Live weather: ${OEWeather.describe(Object.assign({}, OEWeather.S, { kind: w.storm ? 'storm' : w.snow > 0.06 ? 'snow' : w.rain > 0.5 ? 'rain' : w.rain > 0.06 ? 'drizzle' : w.fog > 0.3 ? 'fog' : w.cloud > 0.6 ? 'overcast' : 'clear', cover: w.cloud, rain: w.rain, snow: w.snow, fog: w.fog, temp: w.temp, windSpeed: w.wind }))}. <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>` : 'Live weather could not be reached: the season\'s weather carries on.');
-      g.H.toast('Live weather: asking Open-Meteo for this city\'s conditions (only the city\'s coordinates are sent).');
+      g.weather.onNow = w => g.H.toast(w ? OEI18n.t('menu.weather.live', { desc: OEWeather.describe(Object.assign({}, OEWeather.S, { kind: w.storm ? 'storm' : w.snow > 0.06 ? 'snow' : w.rain > 0.5 ? 'rain' : w.rain > 0.06 ? 'drizzle' : w.fog > 0.3 ? 'fog' : w.cloud > 0.6 ? 'overcast' : 'clear', cover: w.cloud, rain: w.rain, snow: w.snow, fog: w.fog, temp: w.temp, windSpeed: w.wind })) }) : OEI18n.t('menu.weather.live_failed'));
+      g.H.toast(OEI18n.t('menu.weather.asking'));
       return;
     }
-    g.H.toast(b.dataset.w === 'live' ? `Weather as the season brings it: ${s.rain > 0.5 ? 'rain' : s.rain > 0.06 ? 'drizzle' : s.cloud > 0.6 ? 'overcast' : 'fair'} now` : `Weather: ${OEWeather.NAMES[b.dataset.w]}`);
+    g.H.toast(b.dataset.w === 'live' ? OEI18n.t('menu.weather.season', { word: s.rain > 0.5 ? OEI18n.t('menu.weather.rain') : s.rain > 0.06 ? OEI18n.t('menu.weather.drizzle') : s.cloud > 0.6 ? OEI18n.t('menu.weather.overcast') : OEI18n.t('menu.weather.fair') }) : OEI18n.t('menu.weather.set', { name: OEWeather.NAMES[b.dataset.w] }));
   });
   g.setRouteMode(g.routeMode);
   g.on(g.$('#gq-route'), 'click', e => { e.stopPropagation(); g.peekRoute(); });
@@ -900,7 +907,7 @@ window.OEGameRegion = function (g) {
     whoEl.classList.toggle('open', !chosen);
     whoEl.dataset.show = whoEl.dataset.hand || (chosen ? k : ''); // (the file's lines for the one the hand is on, else the one chosen)
     const ask = whoEl.querySelector('.gt-who-ask');
-    if (chosen) ask.textContent = ''; else if (!whoEl.classList.contains('ask')) ask.textContent = 'Choose one to play.'; // (the button names the choice, docs/UX.md V2: never a bare Confirm)
+    if (chosen) ask.textContent = ''; else if (!whoEl.classList.contains('ask')) ask.textContent = OEI18n.t('menu.who.choose');
     g.$('#gt-who-go').setAttribute('aria-disabled', String(!chosen));
     titleEl.toggleAttribute('data-choose', !chosen && !whoEl.hidden && s === 'who'); // (pad.js: A puts the hand on a portrait first)
     const line = g.$('#gt-who-line'); // (under the menu's list: who you play, and the way to change it)
@@ -916,7 +923,7 @@ window.OEGameRegion = function (g) {
   function whoGate() { if (whoNeeded()) { whoAsk(); return false; } return true; }
   function whoAsk(then) {
     if (screenOf() !== 'who') { whoThen = then || wayLast || null; whoFrom = screenOf(); titleScreen('who'); return; }
-    whoEl.querySelector('.gt-who-ask').textContent = 'Choose who you play first.'; // (Confirm with none chosen: the two shake)
+    whoEl.querySelector('.gt-who-ask').textContent = OEI18n.t('menu.who.first'); // (Confirm with none chosen: the two shake)
     whoEl.classList.toggle('ask', false); void whoEl.offsetWidth; whoEl.classList.toggle('ask', true);
     const f = whoEl.querySelector('.gt-who-row [data-c]');
     if (f && !whoEl.querySelector('.gt-who-row').contains(document.activeElement)) f.focus({ preventScroll: true });
@@ -951,7 +958,7 @@ window.OEGameRegion = function (g) {
     g.on(g.$('#gt-who-back'), 'click', whoBack);
     g.on(g.$('#gt-who-line'), 'click', () => { whoThen = null; whoFrom = 'menu'; titleScreen('who'); });
     g.on(titleEl, 'click', e => { const b = e.target.closest('.gt-go > .btn, #gt-eps button'); if (b) wayLast = b; }, { capture: true }); // (before the way's own press asks)
-    whoSync();
+    whoSync(); OEI18n.on(() => { if (whoEl.classList.contains('ask') && !whoChosen()) whoEl.querySelector('.gt-who-ask').textContent = OEI18n.t('menu.who.first'); whoSync(); }); // (a change of language: its words again)
   }
   // the press: a tap anywhere on it, or its prompt pressed (a pad's A presses it: button.go, pad.js), opens the menu
   g.on(g.$('#gt-press'), 'click', () => titleScreen('menu'));
@@ -965,7 +972,7 @@ window.OEGameRegion = function (g) {
   for (const q of ['#gt-eps-back', '#gt-opts-back']) if (g.$(q)) g.on(g.$(q), 'click', () => { const E = g.$('#gt-eps'); if (!(E && E.sure && E.sure())) titleScreen('menu'); });
   // options before play: the pause menu's own controls for the sound, the crowd and the frame rate, lent to the title's
   // screen while it is up and given back as it goes (each keeps one home, one handler and one state)
-  const optLent = ['#gm-sound', '#gm-density', '#gm-fps'].map(q => { const e = g.$(q), n = e && (e.closest('.field') || e.closest('label')); return n ? { n, home: n.parentNode, next: n.nextSibling } : null; }).filter(Boolean);
+  const optLent = ['#gm-lang', '#gm-sound', '#gm-density', '#gm-fps'].map(q => { const e = g.$(q), n = e && (e.closest('.field') || e.closest('label')); return n ? { n, home: n.parentNode, next: n.nextSibling } : null; }).filter(Boolean);
   function optsLend(on) {
     const list = g.$('#gt-opts .gt-opts-list');
     if (!list) return;
@@ -981,7 +988,7 @@ window.OEGameRegion = function (g) {
     if (g.life) g.life.reset();
     if ((g.player.mode === 'car' || g.player.mode === 'ride') && !g.stepOut(g.player.vehicle, g.player.mode === 'car' ? 'driver' : g.rideSeat(g.player.vehicle))) { g.player.vehicle.C.body.remove(g.player.rig.root); g.world.add(g.player.rig.root); g.player.rig.root.scale.setScalar(1); g.player.mode = 'foot'; g.player.vehicle = null; }
     if (g.ride) g.rideAway();
-    g.goals.reset(); g.renderPassport(); g.spawn(); g.H.toast('A fresh start: a new passport.'); g.$('#g-menu').hidden = true;
+    g.goals.reset(); g.renderPassport(); g.spawn(); g.H.toast(OEI18n.t('menu.fresh_start')); g.$('#g-menu').hidden = true;
   });
   return { DISTRICT_AIR, bodyOf, deckOf, deckStand, districtEdge, drawBig, inFrame, lookOf, mapZ, moreTray, ownPress, region, screenOf, seenNow, standFor, titleEl, titleLead, titleScreen, travelGroups, travelTo, whoAsk, whoBack, whoDone, whoGate, whoNeeded, whoPick, whoSync, zoomMap };
 };

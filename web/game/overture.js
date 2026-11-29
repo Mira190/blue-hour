@@ -606,7 +606,7 @@ window.OEOverture = (function () {
       } else titleEl.innerHTML = `<b>${t.name || ctx.CITY.native || ctx.CITY.name}</b><span>${t.reading || ctx.CITY.name}</span><i>${t.line || lat}</i>`;
       capEl = document.createElement('div'); capEl.className = 'ov-cap';
       skipEl = document.createElement('button'); skipEl.className = 'ov-skip'; skipEl.type = 'button';
-      skipEl.textContent = matchMedia('(pointer: coarse)').matches ? 'Tap to skip' : (ctx.G.overture || {}).skip_keys || 'Any key to skip'; // (a story's flight: only the keys that skip it)
+      skipEl.textContent = matchMedia('(pointer: coarse)').matches ? OEI18n.t('game.film.skip_touch') : (ctx.G.overture || {}).skip_keys || OEI18n.t('game.film.skip_any'); // (a story's flight: only the keys that skip it)
       skipEl.addEventListener('click', e => { e.stopPropagation(); skip(); });
       // the places named as the camera passes over them (spec.marks): a point on the place, a stem, its name
       marksEl = document.createElement('div'); marksEl.className = 'ov-marks';

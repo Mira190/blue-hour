@@ -57,6 +57,7 @@
 'use strict';
 window.OEStory = (function () {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tr = (k, v) => OEI18n.t(k, v); // (the words in the player's language, web/i18n.js)
 
   // The shape of an episode, kept with a case left going (`v` in `bh-story-<id>`): a hash of what a save's frame
   // number, flags and pairs mean. Each frame's stamp, and in its task, its meeting and its file the names a save
@@ -111,7 +112,7 @@ window.OEStory = (function () {
     const ac = new AbortController(), sig = { signal: ac.signal };
     // the story's own interface (story.css): the map's instruments are put away for as long as the story is here
     ctx.stage.classList.add('story');
-    { // the title (story.css "the title in three screens"; docs/STORY.md "The title, as a game opens"): the story's name and
+    const drawTitle = () => { // the title (story.css "the title in three screens"; docs/STORY.md "The title, as a game opens"): the story's name and
       // evening over the street; the menu's ways in, as this browser left them; and the story's own screen, its episode
       const q = sel => ctx.stage.querySelector(sel), ep0 = eps[0] || {}, T = S.card || {};
       if (q('#gt-city')) q('#gt-city').textContent = T.eyebrow || '';
@@ -123,13 +124,13 @@ window.OEStory = (function () {
       const who = T.who, file = q('#gt-who .gt-who-file');
       if (who && file) {
         const both = f => ['W', 'M'].filter(c => who[c]).map(c => f(c, who[c])).join('');
-        file.querySelector('.eyebrow').textContent = who.eyebrow || 'Who you play';
+        file.querySelector('.eyebrow').textContent = who.eyebrow || tr('story.title.who_eyebrow');
         file.querySelector('.jp').textContent = who.native || '';
         file.querySelector('.nm').textContent = who.name || '';
         file.querySelector('.sub').innerHTML = `${esc(who.age || '')}${both((c, v) => `<span data-c="${c}"> · ${esc(v.sub)}</span>`)}`;
         file.querySelector('.line').textContent = who.line || '';
         file.querySelector('.facts').innerHTML = (who.facts || []).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')
-          + both((c, v) => (v.wears ? `<div data-c="${c}"><dt>${esc(who.wears || 'Wears')}</dt><dd>${esc(v.wears)}</dd></div>` : ''));
+          + both((c, v) => (v.wears ? `<div data-c="${c}"><dt>${esc(who.wears || tr('story.title.wears'))}</dt><dd>${esc(v.wears)}</dd></div>` : ''));
         file.querySelector('.note').textContent = who.note_line || '';
         for (const b of q('#gt-who').querySelectorAll('.gt-who-row [data-c]')) { const v = who[b.dataset.c]; b.querySelector('b').textContent = who.name || ''; if (v) b.querySelector('small').textContent = v.sub; }
       }
@@ -142,8 +143,8 @@ window.OEStory = (function () {
       const sig = shape(ep0), inPlay = !!(left && left.fi > 0), stale = inPlay && !same(left, sig);
       const going = inPlay && !stale && left.fi < (ep0.frames || []).length;
       const shut = !going && !stale && (() => { try { const c = JSON.parse(localStorage.getItem(`bh-story-${ep0.id}-closed`) || 'null'); return c && Array.isArray(c.snaps) && Array.isArray(c.stamps) ? Object.assign(c, { old: !same(c, sig) }) : null; } catch (e) { return null; } })();
-      const WHY = 'The story has changed since you left this evening, so it cannot be taken up where it was.';
-      const name = `${ep0.no ? `Episode ${ep0.no} · ` : ''}${ep0.title || ''}`, taken = going ? left.prints || [] : shut ? shut.prints || [] : [];
+      const WHY = tr('story.title.why');
+      const name = ep0.no ? tr('story.ep.named', { no: ep0.no, title: ep0.title || '' }) : ep0.title || '', taken = going ? left.prints || [] : shut ? shut.prints || [] : [];
       const photoOf = p => (p && typeof p.src === 'string' && /^data:image\//.test(p.src) ? p.src : null); // (a photograph the player took, kept with the case)
       const lastAt = going ? ((left.prints || [])[left.prints.length - 1] || {}).stamp || '' : '';
       // the menu: Continue first while a case is going, with the last photograph taken in it, as a game's menu puts its last
@@ -153,44 +154,44 @@ window.OEStory = (function () {
         cont.hidden = !(going || stale);
         cont.classList.toggle('primary', going || stale);
         cont.classList.toggle('stale', stale);
-        if (stale) { cont.querySelector('span').textContent = 'Start tonight again'; cont.querySelector('small').textContent = 'The story has changed since you left'; cont.title = WHY; }
+        if (stale) { cont.querySelector('span').textContent = tr('story.title.again'); cont.querySelector('small').textContent = tr('story.title.changed'); cont.title = WHY; }
         if (going) {
-          cont.querySelector('small').textContent = `${ep0.no ? `Episode ${ep0.no} · ` : ''}frame ${left.fi + 1} of ${N}${lastAt ? ` · ${lastAt}` : ''}`; // (short, so that the row holds one line beside the photograph on a phone)
+          cont.querySelector('small').textContent = `${ep0.no ? tr('story.title.cont_ep', { no: ep0.no, n: left.fi + 1, of: N }) : tr('story.frame_of_lc', { n: left.fi + 1, of: N })}${lastAt ? ` · ${lastAt}` : ''}`; // (short, so that the row holds one line beside the photograph on a phone)
           const ph = [...taken].reverse().map(photoOf).find(Boolean), im = cont.querySelector('img');
           if (ph && im) { im.src = ph; im.hidden = false; }
         }
       }
       const sg = q('#gt-story-go');
-      const epNo = ep0.no ? `Episode ${ep0.no}` : ep0.title || ''; // (short, so that the row holds one line on a phone)
-      if (sg) sg.querySelector('small').textContent = going ? `${epNo} · ${left.fi} of ${N} frames taken` : stale ? `${epNo} · changed since you left` : shut ? `${epNo} · the case is closed` : name;
+      const epNo = ep0.no ? tr('story.ep.no', { no: ep0.no }) : ep0.title || ''; // (short, so that the row holds one line on a phone)
+      if (sg) sg.querySelector('small').textContent = going ? tr('story.title.sg_going', { ep: epNo, n: left.fi, of: N }) : stale ? tr('story.title.sg_stale', { ep: epNo }) : shut ? tr('story.title.sg_shut', { ep: epNo }) : name;
       // (said in words on the title itself, under its buttons: a button's small print is not an explanation)
       { const row = cont && cont.closest('.gt-go'); let why = q('#gt-stale');
         if (stale && row && !why) { why = document.createElement('p'); why.id = 'gt-stale'; why.className = 'gt-stale'; why.setAttribute('role', 'status'); row.after(why); }
-        if (why) { why.hidden = !stale; why.textContent = stale ? `${WHY} Your evening starts again from its first frame.` : ''; } }
+        if (why) { why.hidden = !stale; why.textContent = stale ? tr('story.title.why_again', { why: WHY }) : ''; } }
       if (sg) sg.classList.toggle('primary', !going); // (the story leads the title's list, Enter's and a pad's A, unless a case is going: then Continue does)
       // the story's screen: the episode, its picture and its line; how far, on the roll (a cell a frame, the photograph in
       // each one taken); Begin, Continue or Play it again; the evening again, in one press on this page of choices, since what was taken tonight is
       // lost; and a closed case's frames, each a way back in
       const E = q('#gt-eps');
       if (E) {
-        E.querySelector('.cap .no').textContent = ep0.no ? `Episode ${ep0.no}` : '';
+        E.querySelector('.cap .no').textContent = ep0.no ? tr('story.ep.no', { no: ep0.no }) : '';
         E.querySelector('.cap h3').textContent = ep0.title || '';
         E.querySelector('.cap .when').textContent = T.eyebrow || '';
         E.querySelector('.line').textContent = ep0.line || T.line || '';
-        E.querySelector('.state').textContent = going ? `In progress · ${left.fi} of ${N} frames taken${lastAt ? ` · the last at ${lastAt}` : ''}`
-          : stale ? WHY : shut ? (shut.old ? 'The case is closed · the story has changed since: play it again to go back into its frames' : `The case is closed · go back into any frame`) : `Not begun · ${N} frames, one evening`;
+        E.querySelector('.state').textContent = going ? (lastAt ? tr('story.title.state_going_at', { n: left.fi, of: N, at: lastAt }) : tr('story.title.state_going', { n: left.fi, of: N }))
+          : stale ? WHY : shut ? (shut.old ? tr('story.title.state_shut_old') : tr('story.title.state_shut')) : tr('story.title.state_new', { n: N });
         E.querySelector('.gt-roll').innerHTML = Array.from({ length: N }, (_, i) => {
           const p = taken[i], src = photoOf(p), back = shut && !shut.old && (shut.snaps[i] || i === 0);
           const inner = `${src ? `<img src="${src}" alt="">` : ''}<b>${i + 1}</b>${shut && shut.stamps[i] ? `<small>${esc(shut.stamps[i])}</small>` : ''}`;
-          return `<li class="${p ? 'got' : ''}${going && i === left.fi ? ' now' : ''}">${back ? `<button type="button" data-back="${i}" aria-label="Go back into frame ${i + 1}${shut.stamps[i] ? `, ${esc(shut.stamps[i])}` : ''}">${inner}</button>` : inner}</li>`;
+          return `<li class="${p ? 'got' : ''}${going && i === left.fi ? ' now' : ''}">${back ? `<button type="button" data-back="${i}" aria-label="${shut.stamps[i] ? tr('story.title.back_frame_at', { n: i + 1, at: esc(shut.stamps[i]) }) : tr('story.title.back_frame', { n: i + 1 })}">${inner}</button>` : inner}</li>`;
         }).join('');
         E.classList.toggle('shut', !!shut);
         const play = q('#gt-play'), acts = E.querySelector('.gt-ep-acts'), anew = q('#gt-anew');
         if (play && acts) {
           acts.prepend(play); play.type = 'button'; play.classList.add('primary');
-          play.innerHTML = going ? `<span>Continue</span><small>Frame ${left.fi + 1} of ${N}${lastAt ? `, after ${lastAt}` : ''}</small><kbd>↵</kbd>`
-            : stale ? '<span>Start tonight again</span><small>From 17:14, the first frame</small><kbd>↵</kbd>'
-            : shut ? '<span>Play it again</span><small>The evening from its first frame</small><kbd>↵</kbd>' : `<span>Begin</span><small>${esc(name)}</small><kbd>↵</kbd>`;
+          play.innerHTML = going ? `<span>${tr('story.title.continue')}</span><small>${lastAt ? tr('story.title.frame_after', { n: left.fi + 1, of: N, at: lastAt }) : tr('story.frame_of', { n: left.fi + 1, of: N })}</small><kbd>↵</kbd>`
+            : stale ? `<span>${tr('story.title.again')}</span><small>${tr('story.title.again_sub')}</small><kbd>↵</kbd>`
+            : shut ? `<span>${tr('story.play_again')}</span><small>${tr('story.title.again_shut_sub')}</small><kbd>↵</kbd>` : `<span>${tr('story.title.begin')}</span><small>${esc(name)}</small><kbd>↵</kbd>`;
         }
         if (anew) {
           anew.hidden = !going;
@@ -204,11 +205,12 @@ window.OEStory = (function () {
         }
         E.querySelector('.gt-roll').onclick = e => { const b = e.target.closest('button[data-back]'); if (b && (!ctx.whoGate || ctx.whoGate())) enterLater(+b.dataset.back); };
       }
-    }
+    };
+    drawTitle(); { const off = OEI18n.on(drawTitle); ac.signal.addEventListener('abort', off); } // (drawn again in a language picked on the title)
     const el = (id, html, tag = 'div') => { const e = document.createElement(tag); e.id = id; e.innerHTML = html; ctx.stage.appendChild(e); return e; };
-    const frames = el('g-story-frames', `<span><b></b><small>/${String(N).padStart(2, '0')}</small>taken</span><span class="strip">${'<i></i>'.repeat(N)}</span><em>${ctx.touch ? 'Tap' : '<kbd>Tab</kbd>'} · the roll</em>`, 'button'), card = el('g-story-card', '<div><small></small><span></span></div>'), veil = el('g-story-veil', ''), flash = el('g-story-flash', '');
+    const frames = el('g-story-frames', `<span><b></b><small>/${String(N).padStart(2, '0')}</small>${tr('story.hud.taken')}</span><span class="strip">${'<i></i>'.repeat(N)}</span><em>${tr(ctx.touch ? 'story.hud.roll_touch' : 'story.hud.roll_key')}</em>`, 'button'), card = el('g-story-card', '<div><small></small><span></span></div>'), veil = el('g-story-veil', ''), flash = el('g-story-flash', '');
     const goalEl = el('g-story-goal', '<small></small><span></span><em></em>'), mark = el('g-story-mark', '<u></u><i></i><b></b>'), keys = el('g-story-keys', ''), finder = el('g-story-finder', '<i class="rf" aria-hidden="true"><b></b><b></b><small></small></i>');
-    const failEl = el('g-story-fail', ''), spendEl = el('g-story-spend', ''), slip = el('g-story-slip', '<small>Entered in the file</small><p></p>');
+    const failEl = el('g-story-fail', ''), spendEl = el('g-story-spend', ''), slip = el('g-story-slip', `<small>${tr('story.file.entered')}</small><p></p>`);
     // the story's own film (meetGuide): its words at the foot of the frame, over the bars, and how to end it
     // a hint, asked for (hint() below): the button, under the camera's own
     const hintBtn = el('g-story-hint', '', 'button');
@@ -220,16 +222,16 @@ window.OEStory = (function () {
     // (the M3's play, issue 13: "In the frame · the planetarium's board" lay half under the card)
     if (window.ResizeObserver) new ResizeObserver(() => { const s = ctx.stage.getBoundingClientRect(), r = teachEl.getBoundingClientRect(); if (r.height) ctx.stage.style.setProperty('--teach-up', `${Math.round(s.bottom - r.top)}px`); }).observe(teachEl);
     hintBtn.type = 'button'; hintBtn.addEventListener('click', e => { e.stopPropagation(); hint(); });
-    const movEl = el('g-story-mov', `<p></p><button type="button">${ctx.touch ? 'Tap to skip' : 'Space to skip'}</button>`);
+    const movEl = el('g-story-mov', `<p></p><button type="button">${tr(ctx.touch ? 'story.film.skip_touch' : 'story.film.skip_key')}</button>`);
     movEl.querySelector('button').addEventListener('click', e => { e.stopPropagation(); movEnd(true); });
     const pre = el('g-story-order', '');
     // the menu (sound, who you play, the crowd, the frame rate), by touch or the mouse: Esc and a pad's own button open it
     // too, but a phone has neither (issue 48). At the top right, as the walk's is; put away under a talk, a film, a card
-    const menuBtn = el('g-story-menu', `<i aria-hidden="true"></i><span>Menu</span>${ctx.touch ? '' : ' <kbd>Esc</kbd>'}`, 'button');
-    menuBtn.type = 'button'; menuBtn.setAttribute('aria-label', 'Menu');
+    const menuBtn = el('g-story-menu', `<i aria-hidden="true"></i><span>${tr('story.menu')}</span>${ctx.touch ? '' : ' <kbd>Esc</kbd>'}`, 'button');
+    menuBtn.type = 'button'; menuBtn.setAttribute('aria-label', tr('story.menu'));
     menuBtn.addEventListener('click', e => { e.stopPropagation(); if (ctx.menu) ctx.menu(); });
     menuBtn.addEventListener('pointerdown', e => e.stopPropagation());
-    const shutter = el('g-story-shutter', `<i></i>Take the picture${ctx.touch ? '' : ' <kbd>F</kbd> · <kbd>Wheel</kbd> the lens'}`, 'button'), endEl = el('g-story-end', '');
+    const shutter = el('g-story-shutter', `<i></i>${tr(ctx.touch ? 'story.cam.shutter_touch' : 'story.cam.shutter_key')}`, 'button'), endEl = el('g-story-end', '');
     shutter.type = 'button';
     // the camera in the hand or at the eye: a button that says which, and what the key does; and a word in the middle of
     // the frame whenever something changes that the player did not do (time stopping, time running, the camera going down)
@@ -239,18 +241,27 @@ window.OEStory = (function () {
     const K = k => (ctx.key ? ctx.key(k) : k);
     const sfx = name => { if (ctx.sfx) ctx.sfx(name); }, sting = kind => { if (ctx.sting) ctx.sting(kind); };
     const say = text => { sfx('word'); chip.textContent = text; chip.classList.remove('on'); void chip.offsetWidth; chip.classList.add('on'); };
-    const camLabel = () => { camBtn.innerHTML = st.cam ? `<i></i>Lower the camera${ctx.touch ? '' : ' <kbd>R</kbd>'}` : `<i></i>Raise the camera${ctx.touch ? '' : ' <kbd>R</kbd>'}`; };
+    const camLabel = () => { camBtn.innerHTML = `<i></i>${tr(st.cam ? (ctx.touch ? 'story.cam.lower_touch' : 'story.cam.lower_key') : (ctx.touch ? 'story.cam.raise_touch' : 'story.cam.raise_key'))}`; };
+    // (the buttons drawn once, drawn again in a language picked mid-play: web/i18n.js)
+    { const off = OEI18n.on(() => {
+      frames.firstChild.lastChild.nodeValue = tr('story.hud.taken'); frames.querySelector('em').innerHTML = tr(ctx.touch ? 'story.hud.roll_touch' : 'story.hud.roll_key');
+      movEl.querySelector('button').textContent = tr(ctx.touch ? 'story.film.skip_touch' : 'story.film.skip_key');
+      menuBtn.querySelector('span').textContent = tr('story.menu'); menuBtn.setAttribute('aria-label', tr('story.menu'));
+      shutter.innerHTML = `<i></i>${tr(ctx.touch ? 'story.cam.shutter_touch' : 'story.cam.shutter_key')}`;
+      if (camBtn.innerHTML) camLabel();
+      if (album.classList.contains('on')) albumDraw(-1);
+    }); ac.signal.addEventListener('abort', off); }
     function raise(on) {
       if (st.phase === 'go' && st.beat === 'job') return jobRaise(on); // (the first frame's job: your own camera, before the world stops)
       if (st.phase !== 'stop' || st.beat !== 'shoot' || st.cam === on) return;
       if (on && camWait()) return; // (a press left over from the talk: nothing)
-      if (on && !camCan(framed())) { teachNudge(); say('Not from here · the light first'); goal((st.fr.task.goals || {}).stand || 'Not from here. Go to the light.'); st.miss = 2.5; return; } // (off the light: the step to do shakes, and the goal says where)
+      if (on && !camCan(framed())) { teachNudge(); say(tr('story.cam.not_here_light')); goal((st.fr.task.goals || {}).stand || tr('story.goal.not_here_light')); st.miss = 2.5; return; } // (off the light: the step to do shakes, and the goal says where)
       st.cam = on; if (on) st.raised = (st.raised || 0) + 1; camLabel(); camBtn.classList.toggle('up', on); // (raised: counted, so the game aims the lens at each raise, game.js fp.raised)
       if (st.fr.task.lens && ctx.lens) ctx.lens(on ? (st.meet ? st.lensNow : st.fr.task.lens) : null, !!st.meet); // (a frame taken through a long lens: task.lens, degrees; the last frame's, closed on the two of them as they meet)
       if (on) fitFinder(); shutter.classList.toggle('on', on); finder.classList.toggle('on', on);
       // (the lens comes up onto the thing, at its height, unless it is behind you: game.js reads story.subject as it raises it)
       const from = on && st.fr.task.stand ? framed().placed : true; // (raised off the place: the finder has tonight only, and says so)
-      say(on ? (finder.dataset.year ? (from ? `Camera up · it sees ${finder.dataset.year}` : 'Camera up · not from here') : 'Camera up') : 'Camera down'); sfx(on ? 'cam-up' : 'cam-down');
+      say(on ? (finder.dataset.year ? (from ? tr('story.cam.up_sees', { year: finder.dataset.year }) : tr('story.cam.up_not_here')) : tr('story.cam.up')) : tr('story.cam.down')); sfx(on ? 'cam-up' : 'cam-down');
     }
     camBtn.addEventListener('click', () => raise(!st.cam));
     // When the camera may come up: once the talk is over, and in a frame whose light stands from the start (frames 1 and 6;
@@ -293,7 +304,7 @@ window.OEStory = (function () {
       if (on && (!st.jobReady || camWait())) return; // (not before the office has asked for the picture, nor on a press that passed a line)
       if (on) fitFinder(); // (the same lines as every frame's: inside the print)
       st.cam = on; st.jobT = 0; if (on) st.raised = (st.raised || 0) + 1; camLabel(); camBtn.classList.toggle('up', on); finder.classList.toggle('on', on);
-      say(on ? 'Camera up' : 'Camera down'); sfx(on ? 'cam-up' : 'cam-down');
+      say(on ? tr('story.cam.up') : tr('story.cam.down')); sfx(on ? 'cam-up' : 'cam-down');
     }
     // her corner inside the frame lines, and near enough to be the picture of it
     const jobFramed = () => { const J = st.fr.job, at = jobAt(), q = ctx.screen(at), r = finderRect(); return !!st.cam && q.front && q.x > r[0] && q.x < r[2] && q.y > r[1] && q.y < r[3] && Math.hypot(at[0] - ctx.player.x, at[1] - ctx.player.y) < (J.within_m || 80); };
@@ -303,7 +314,7 @@ window.OEStory = (function () {
       camBtn.classList.toggle('on', st.cam || (st.jobReady && !camWait()));
       const on = jobFramed();
       st.jobT = on ? st.jobT + dt : 0;
-      const text = !st.jobReady ? J.goal || '' : !st.cam ? J.raise || 'Raise your camera to her corner.' : on ? J.held || 'Hold it there.' : J.aim || 'Turn to her corner.';
+      const text = !st.jobReady ? J.goal || '' : !st.cam ? J.raise || tr('story.job.raise') : on ? J.held || tr('story.job.held') : J.aim || tr('story.job.aim');
       if (text !== goalText) goal(text);
       if (st.jobT >= (J.hold_s || 0.8)) stop();
     }
@@ -315,7 +326,7 @@ window.OEStory = (function () {
 <g fill="none" stroke="currentColor" stroke-width="2"><circle cx="60" cy="60" r="55"/><circle cx="60" cy="60" r="33" stroke-width="1.4"/>${[30, 46, 62, 78, 94].map(y => `<path d="M122 ${y} q11 -9 22 0 t22 0 t22 0 t22 0"/>`).join('')}</g>
 <g fill="currentColor" font-family="ui-monospace, monospace" text-anchor="middle"><text font-size="10.5" letter-spacing="1.5"><textPath href="#${id}a" startOffset="50%">${esc(place.toUpperCase().slice(0, 22))}</textPath></text>
 <text font-size="9.5" letter-spacing="2"><textPath href="#${id}b" startOffset="50%">${esc((S.title || '').toUpperCase())}</textPath></text>
-<text x="60" y="59" font-size="16" font-weight="600">${esc(hour)}</text><text x="60" y="74" font-size="8.5" letter-spacing="1.5">FRAME ${n} OF ${N}</text></g></svg>`; };
+<text x="60" y="59" font-size="16" font-weight="600">${esc(hour)}</text><text x="60" y="74" font-size="8.5" letter-spacing="1.5">${tr('story.postmark.frame', { n, of: N })}</text></g></svg>`; };
     // the print in your hand for a moment after the shutter: the picture, its postmark struck on it, then away to the roll
     const printEl = el('g-story-print', '');
     // It develops: white paper, then tonight comes up in it, and then the other year comes up through tonight (base:
@@ -350,7 +361,7 @@ window.OEStory = (function () {
       // (what the player said is seen to be written down in the same hand, a letter at a time, as it is said: the game has heard it)
       if (kind === 'said') {
         const p = slip.querySelector('p'); clearInterval(slipT); let i = 0;
-        slip.querySelector('small').textContent = wrong ? 'Entered, and struck through' : strikes ? 'Struck from the file, and entered' : 'Entered in the file'; slip.classList.toggle('wrong', wrong);
+        slip.querySelector('small').textContent = tr(wrong ? 'story.file.entered_struck' : strikes ? 'story.file.struck_entered' : 'story.file.entered'); slip.classList.toggle('wrong', wrong);
         p.textContent = ''; slip.classList.add('on'); placeSlip();
         slipT = setInterval(() => { p.textContent = text.slice(0, ++i); if (i >= text.length) { clearInterval(slipT); later(3600, () => { if (p.textContent === text) slip.classList.remove('on'); }); } }, 30);
       }
@@ -361,18 +372,18 @@ window.OEStory = (function () {
       vsSaid = '';
       if (vs.length === 2) {
         const key = pairKey(vs[0], vs[1]), hit = ((st.ep && st.ep.pairs) || []).find(p => pairKey(p.of[0] - 1, p.of[1] - 1) === key), dud = vs.some(k => st.prints[k].plain);
-        if (hit && !dud) { vsSaid = hit.line; if (!st.pairs.includes(key)) { st.pairs.push(key); filed(`Frames ${key.replace('-', ' and ')}, side by side. ${hit.line}`, { kind: 'pair' }); sfx('found'); sting('note'); } }
-        else { vsSaid = dud ? 'One of these is only tonight. It has nothing to set against the other.' : 'These two do not argue with each other.'; sfx('word'); }
+        if (hit && !dud) { vsSaid = hit.line; if (!st.pairs.includes(key)) { st.pairs.push(key); filed(tr('story.file.pair', { a: key.split('-')[0], b: key.split('-')[1], line: hit.line }), { kind: 'pair' }); sfx('found'); sting('note'); } }
+        else { vsSaid = tr(dud ? 'story.roll.vs_dud' : 'story.roll.vs_none'); sfx('word'); }
       }
       albumDraw(-1);
     }
     function albumDraw(big) {
-      const P = st.prints, cell = i => { const p = P[i]; return p ? `<li class="${i === big ? 'big' : ''}" style="--r:${((i * 37) % 7 - 3) * 0.6}deg"><button type="button" data-i="${i}" aria-label="Frame ${i + 1}">${p.src ? `<img alt="" src="${p.src}">` : '<i></i>'}${postmark(p.stamp, i + 1)}<span><b>${i + 1}</b>${esc(p.stamp)}</span></button>${p.cap ? `<p>${esc(p.cap)}</p>` : ''}${P.length > 1 ? `<button type="button" class="vs${vs.includes(i) ? ' on' : ''}" data-c="${i}">${vs.includes(i) ? 'Chosen' : 'Set beside another'}</button>` : ''}${p.src ? `<a download="${fileName(`frame-${i + 1}`)}.jpg" href="${p.src}">Save this print</a>` : ''}</li>` : `<li class="blank"><span><b>${i + 1}</b>not yet taken</span></li>`; };
-      album.innerHTML = `<div class="table"><header><small>${esc(S.title || '')}${st.ep && st.ep.no ? ` · Episode ${st.ep.no}` : ''}</small><h2>The roll</h2><span>${P.length} of ${N} frames taken</span></header>
-${vs.length === 2 ? `<div class="versus${st.pairs.includes(pairKey(vs[0], vs[1])) ? ' hit' : ''}" role="status"><figure>${vs.slice().sort((a, b) => a - b).map(k => `<span>${P[k].src ? `<img alt="Frame ${k + 1}" src="${P[k].src}">` : '<i></i>'}<b>${k + 1}</b></span>`).join('')}</figure><p>${esc(vsSaid)}</p></div>` : P.length > 1 ? `<p class="how">Set two prints side by side: some of them say together what neither says alone.${st.pairs.length ? ` Found so far: ${st.pairs.length}.` : ''}</p>` : ''}
+      const P = st.prints, cell = i => { const p = P[i]; return p ? `<li class="${i === big ? 'big' : ''}" style="--r:${((i * 37) % 7 - 3) * 0.6}deg"><button type="button" data-i="${i}" aria-label="${tr('story.frame_n', { n: i + 1 })}">${p.src ? `<img alt="" src="${p.src}">` : '<i></i>'}${postmark(p.stamp, i + 1)}<span><b>${i + 1}</b>${esc(p.stamp)}</span></button>${p.cap ? `<p>${esc(p.cap)}</p>` : ''}${P.length > 1 ? `<button type="button" class="vs${vs.includes(i) ? ' on' : ''}" data-c="${i}">${tr(vs.includes(i) ? 'story.roll.chosen' : 'story.roll.set_beside')}</button>` : ''}${p.src ? `<a download="${fileName(`frame-${i + 1}`)}.jpg" href="${p.src}">${tr('story.roll.save_print')}</a>` : ''}</li>` : `<li class="blank"><span><b>${i + 1}</b>${tr('story.roll.not_taken')}</span></li>`; };
+      album.innerHTML = `<div class="table"><header><small>${esc(S.title || '')}${st.ep && st.ep.no ? ` · ${tr('story.ep.no', { no: st.ep.no })}` : ''}</small><h2>${tr('story.roll.title')}</h2><span>${tr('story.roll.taken', { n: P.length, of: N })}</span></header>
+${vs.length === 2 ? `<div class="versus${st.pairs.includes(pairKey(vs[0], vs[1])) ? ' hit' : ''}" role="status"><figure>${vs.slice().sort((a, b) => a - b).map(k => `<span>${P[k].src ? `<img alt="${tr('story.frame_n', { n: k + 1 })}" src="${P[k].src}">` : '<i></i>'}<b>${k + 1}</b></span>`).join('')}</figure><p>${esc(vsSaid)}</p></div>` : P.length > 1 ? `<p class="how">${st.pairs.length ? tr('story.roll.how_found', { n: st.pairs.length }) : tr('story.roll.how')}</p>` : ''}
 <ol>${Array.from({ length: N }, (_, i) => cell(i)).join('')}</ol>
-${st.file.length ? `<section class="file" aria-label="The file"><h3>The file</h3><ul>${st.file.map(e => `<li class="${e.struck ? 'struck' : ''}${e.kind ? ` ${e.kind}` : ''}"><b>${esc(e.at)}</b><span>${esc(e.text)}</span></li>`).join('')}</ul></section>` : ''}
-<div class="row">${ctx.log ? `<button type="button" data-do="log">The log${ctx.touch ? '' : ' <kbd>L</kbd>'}</button>` : ''}${P.some(p => p.src) ? '<button type="button" data-do="sheet">Save the contact sheet</button>' : ''}<button type="button" class="go" data-do="close">${st.reask || (ctx.asking && ctx.asking()) ? 'Back to the question' : 'Back to the street'}${ctx.touch ? '' : ' <kbd>Tab</kbd>'}</button></div></div>`;
+${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"><h3>${tr('story.file.title')}</h3><ul>${st.file.map(e => `<li class="${e.struck ? 'struck' : ''}${e.kind ? ` ${e.kind}` : ''}"><b>${esc(e.at)}</b><span>${esc(e.text)}</span></li>`).join('')}</ul></section>` : ''}
+<div class="row">${ctx.log ? `<button type="button" data-do="log">${tr('story.roll.log')}${ctx.touch ? '' : ' <kbd>L</kbd>'}</button>` : ''}${P.some(p => p.src) ? `<button type="button" data-do="sheet">${tr('story.roll.save_sheet')}</button>` : ''}<button type="button" class="go" data-do="close">${tr(st.reask || (ctx.asking && ctx.asking()) ? 'story.roll.back_question' : 'story.roll.back_street')}${ctx.touch ? '' : ' <kbd>Tab</kbd>'}</button></div></div>`;
     }
     function albumOpen(on) {
       if (on && (st.phase === 'idle' || st.phase === 'dressed')) return;
@@ -386,7 +397,7 @@ ${st.file.length ? `<section class="file" aria-label="The file"><h3>The file</h3
       c.width = pad + cols * (w + pad); c.height = 150 + rows * (h + 74) + 40;
       x.fillStyle = '#0b0d12'; x.fillRect(0, 0, c.width, c.height);
       x.fillStyle = '#f4efe6'; x.font = '200 54px sans-serif'; x.textBaseline = 'top'; x.fillText((S.title || '').toUpperCase().split('').join(' '), pad, 40);
-      x.fillStyle = '#ffcf8a'; x.font = '22px monospace'; x.fillText(`${st.ep && st.ep.no ? `EPISODE ${st.ep.no} · ` : ''}${((st.ep && st.ep.title) || '').toUpperCase()} · ${P.length} OF ${N} FRAMES`, pad, 104);
+      x.fillStyle = '#ffcf8a'; x.font = '22px monospace'; x.fillText(tr(st.ep && st.ep.no ? 'story.sheet.line_ep' : 'story.sheet.line', { no: st.ep && st.ep.no, title: ((st.ep && st.ep.title) || '').toUpperCase(), n: P.length, of: N }), pad, 104);
       Promise.all(P.map(p => new Promise(res => { if (!p.src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = p.src; }))).then(ims => {
         for (let i = 0; i < N; i++) {
           const X = pad + (i % cols) * (w + pad), Y = 150 + Math.floor(i / cols) * (h + 74), im = ims[i];
@@ -443,8 +454,8 @@ ${st.file.length ? `<section class="file" aria-label="The file"><h3>The file</h3
       if (st.phase === 'done') return; // (the case is closed: a note filed after the last card does not make it one going again, its photographs a second time in the store)
       const how = save(KEY(), { v: shape(st.ep), fi: st.fi, left: st.left, prints: st.prints, flags: st.flags, pairs: st.pairs, file: st.file, failed: st.failed || 0, snaps: st.snaps, helped: st.helped, told: st.told || 0, misses: st.misses || 0 });
       // (said once, when it first happens: what is lost if the page is closed, and that the evening goes on)
-      if (how !== 'full' && keptAs === 'full' && ctx.toast) ctx.toast(how === 'lean' ? 'This browser\'s storage is full. Your photographs stay on the roll while this page is open; your place in the evening is still kept.'
-        : 'This browser will not keep the evening. Play on: it lasts as long as this page is open.');
+      if (how !== 'full' && keptAs === 'full' && ctx.toast) ctx.toast(how === 'lean' ? tr('story.save.lean')
+        : tr('story.save.none'));
       if (how !== keptAs) { keptAs = how; try { if (window.OETelemetry && OETelemetry.track) OETelemetry.track('story_save', { how, frame: st.fi + 1 }); } catch (e) { /* no telemetry */ } }
     };
     const kept = () => { try { const k = JSON.parse(localStorage.getItem(KEY()) || 'null'); return k && same(k, shape(st.ep)) && k.fi > 0 && k.fi < (st.ep.frames || []).length && Array.isArray(k.prints) ? k : null; } catch (e) { return null; } };
@@ -496,7 +507,7 @@ ${st.file.length ? `<section class="file" aria-label="The file"><h3>The file</h3
     // `meet` and `ghost` a speech mark, "Talk" (the living in paper, an afterimage in its blue); `stand` a camera, "Stand
     // here" (where the picture is taken from, and the light there is amber); `frame` the corners of a finder and no
     // metres (the thing the picture is of: turned to, never walked to)
-    const MARKS = { meet: 'Talk', ghost: 'Talk', stand: 'Stand here' };
+    const MARKS = { meet: 'dyn.story.mark.talk', ghost: 'dyn.story.mark.talk', stand: 'dyn.story.mark.stand' }; // (keys of the words, web/i18n.js)
     function aimAt(at, turn, kind) { st.target = at; st.kind = kind || 'go'; mark.dataset.kind = st.kind; guideTo(at); light(null); if (!at) mark.classList.remove('on'); else { if (turn && ctx.look) ctx.look(at); markTick(0); } } // (turn: the view is brought round to it, so that a new goal is in front of you)
     // the light standing in the street, set only when it changes
     // (a standpoint's light has the size of the place: its edge on the ground at task.within_m, so that inside it can be seen)
@@ -578,9 +589,9 @@ ${st.file.length ? `<section class="file" aria-label="The file"><h3>The file</h3
       if (!up && goalEl.classList.contains('on')) { const g = goalBox(); if (x < g.right + 40 && y < g.bottom + 34) y = g.bottom + 34; } // (never drawn into the words: under the goal's box, story.css)
       mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       mark.classList.toggle('r', x > W - 120); mark.classList.toggle('l', x < 120); // (at a side of the frame its words are set inward, not cut by the edge)
-      const lens = !!up && k === 'frame', side = off ? (q.front ? '' : ' · behind you') : ''; // (the lift's door is a place to walk to, whatever waits at the top)
+      const lens = !!up && k === 'frame', side = off ? (q.front ? '' : ` · ${tr('story.mark.behind')}`) : ''; // (the lift's door is a place to walk to, whatever waits at the top)
       if (mark.dataset.kind !== k) mark.dataset.kind = k;
-      mark.querySelector('b').textContent = lens ? `${(R && R.name) || 'Frame this'}${side}` : k === 'frame' ? `Frame this${side}` : k === 'guide' ? `${(st.ep.guide || {}).name || 'The dog'}${side}` : `${MARKS[k] ? `${MARKS[k]} · ` : ''}${Math.max(1, Math.round(q.dist))} m${side}`;
+      mark.querySelector('b').textContent = lens ? `${(R && R.name) || tr('story.mark.frame')}${side}` : k === 'frame' ? `${tr('story.mark.frame')}${side}` : k === 'guide' ? `${(st.ep.guide || {}).name || tr('story.dog')}${side}` : `${MARKS[k] ? `${tr(MARKS[k])} · ` : ''}${tr('story.mark.m', { m: Math.max(1, Math.round(q.dist)) })}${side}`;
       // (the thing to photograph: marked while the camera is down; with it up, only the arrow and its name while it is
       // outside the lines; inside them the finder's bright lines are the guide)
       // Drawn where it is, in the frame, a mark is a thing in the picture, and keeps its perspective (marks.js): never over
@@ -601,7 +612,7 @@ ${st.file.length ? `<section class="file" aria-label="The file"><h3>The file</h3
       if (off) mark.style.setProperty('--a', `${Math.atan2(y - H / 2, x - W / 2).toFixed(3)}rad`); // (its arrow points the way to turn)
     }
     // (with a controller in the hand: its sticks)
-    const KEYS = () => (ctx.padOn && ctx.padOn() ? `<span><kbd class="pad">${K('Left stick')}</kbd>walk</span><span><kbd class="pad">${K('Right stick')}</kbd>look</span>` : ctx.touch ? '<span>Left thumb · walk, pushed further · run</span><span>Drag · look</span>' : '<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>walk</span><span><kbd>Shift</kbd>run</span><span>Mouse · look</span>');
+    const KEYS = () => (ctx.padOn && ctx.padOn() ? `<span><kbd class="pad">${K('Left stick')}</kbd>${tr('story.keys.walk')}</span><span><kbd class="pad">${K('Right stick')}</kbd>${tr('story.keys.look')}</span>` : ctx.touch ? tr('story.keys.touch') : tr('story.keys.desk'));
     let keysAre = '';
     function keysHint(on) { if (on) { keysAre = KEYS(); keys.innerHTML = keysAre; } keys.classList.toggle('on', on); }
     // Standing still in the first Stop with someone to walk to (the seek), before the player has ever walked: at SEEK_ASK_S
@@ -616,7 +627,7 @@ ${st.file.length ? `<section class="file" aria-label="The file"><h3>The file</h3
       if (st.seekIdle < SEEK_ASK_S * ((st.seekAsked || 0) + 1)) return;
       st.seekAsked = (st.seekAsked || 0) + 1;
       const pad = ctx.padOn && ctx.padOn(), who = st.ghost && (st.fr.afterimage || {}).name ? 'her' : 'them';
-      ctx.toast(esc(pad ? `Your turn. The left stick walks you to ${who}.` : ctx.touch ? `Your turn. Push the circle at the bottom left with your thumb: it walks you to ${who}.` : `Your turn. Hold ${K('W')} to walk to ${who}; the mouse turns you.`));
+      ctx.toast(esc(tr(`dyn.story.seek.${pad ? 'pad' : ctx.touch ? 'touch' : 'key'}_${who}`, { key: K('W') })));
       keysHint(true); keys.classList.remove('ask'); void keys.offsetWidth; keys.classList.add('ask');
       ctx.stage.classList.add('story-walk-ask'); // (by touch: the stick itself, faint until it is used, comes up and beats: story.css)
     }
@@ -650,8 +661,8 @@ ${st.file.length ? `<section class="file" aria-label="The file"><h3>The file</h3
       let n = 0;
       const ink = t => [...t].map(c => (c === ' ' ? ' ' : `<i style="animation-delay:${(n++ * (still ? 0 : 20)) + 500}ms">${esc(c)}</i>`)).join('');
       pre.innerHTML = `<div class="sheet"><small>${ink(O.head || '')}</small>${O.to ? `<b>${ink(O.to)}</b>` : ''}${O.lines.map(l => `<p>${ink(l)}</p>`).join('')}
-${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none" stroke="#2a1f16" stroke-width="1.1" opacity="0.75"><path d="M8 78 H120 Q138 78 138 96 V116"/><path d="M8 62 H128 Q154 62 154 88 V116" stroke-dasharray="3 3"/><path d="M150 8 V40 Q150 54 164 54 H212"/><path d="M40 78 v-20 M70 78 v-20 M100 78 v-20" opacity="0.5"/></g><circle cx="112" cy="92" r="17" fill="none" stroke="#1d2a4a" stroke-width="1.2" opacity="0.8"/><text x="112" y="99" text-anchor="middle" font-size="17" fill="#1d2a4a" style="font-family: var(--f-jp, serif)">${esc(O.plan.word || '')}</text><text x="12" y="20" font-size="8" letter-spacing="2" fill="#5a2a22" style="font-family: var(--f-mono, monospace)">N-W KERB</text></svg><figcaption>${ink(O.plan.note || '')}</figcaption></figure>` : ''}
-<em>${ctx.touch && !(ctx.padOn && ctx.padOn()) ? 'Tap to put it away' : '<kbd>E</kbd> put it away'}</em></div>`;
+${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none" stroke="#2a1f16" stroke-width="1.1" opacity="0.75"><path d="M8 78 H120 Q138 78 138 96 V116"/><path d="M8 62 H128 Q154 62 154 88 V116" stroke-dasharray="3 3"/><path d="M150 8 V40 Q150 54 164 54 H212"/><path d="M40 78 v-20 M70 78 v-20 M100 78 v-20" opacity="0.5"/></g><circle cx="112" cy="92" r="17" fill="none" stroke="#1d2a4a" stroke-width="1.2" opacity="0.8"/><text x="112" y="99" text-anchor="middle" font-size="17" fill="#1d2a4a" style="font-family: var(--f-jp, serif)">${esc(O.plan.word || '')}</text><text x="12" y="20" font-size="8" letter-spacing="2" fill="#5a2a22" style="font-family: var(--f-mono, monospace)">${tr('story.order.kerb')}</text></svg><figcaption>${ink(O.plan.note || '')}</figcaption></figure>` : ''}
+<em>${tr(ctx.touch && !(ctx.padOn && ctx.padOn()) ? 'story.order.away_touch' : 'story.order.away_key')}</em></div>`;
       st.phase = 'go'; st.beat = 'order'; goal('');
       pre.classList.add('on');
       let over = false; const total = 500 + n * (still ? 0 : 20);
@@ -707,7 +718,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       if (st.rain) return;
       st.rain = true;
       if (pace) { ctx.weather('rain', false, pace); if (ctx.score) ctx.score({ rain: 0.8 }); }
-      later(pace ? 4500 : 1500, () => { say('It has begun to rain'); sfx('rain'); }); // (said once the drops can be seen)
+      later(pace ? 4500 : 1500, () => { say(tr('story.say.rain')); sfx('rain'); }); // (said once the drops can be seen)
     }
     // a frame begins: the sky it has, a word with the living if there is one, and the way to where the world will stop
     function frame(i) {
@@ -732,9 +743,9 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
         // a frame reached by car: one is sent, the goal is the car until you are in it, and the frame goes on where it sets you down
         // (or where you walk to: nobody has to take it)
         const sent = fr.ride && ctx.ride && !st.rode ? ctx.ride(fr.ride) : false;
-        if (sent === 'wait' && (st.rideAsk = (st.rideAsk || 0) + 1) < 240) { goal(fr.ride.line || 'A car is coming for you.'); later(500, go); return; } // (the cars still coming in: asked again, for up to two minutes)
+        if (sent === 'wait' && (st.rideAsk = (st.rideAsk || 0) + 1) < 240) { goal(fr.ride.line || tr('story.goal.car_coming')); later(500, go); return; } // (the cars still coming in: asked again, for up to two minutes)
         st.rideAsk = 0;
-        if (sent && sent !== 'wait') { st.rode = true; st.beat = 'ride'; st.rideGo = go; goal(fr.ride.line || 'A car is coming for you.'); return; }
+        if (sent && sent !== 'wait') { st.rode = true; st.beat = 'ride'; st.rideGo = go; goal(fr.ride.line || tr('story.goal.car_coming')); return; }
         st.rode = false;
         // a message on the phone (fr.call: { who, voice, lines }): heard once as the frame begins, before anything is
         // asked of the player; a frame taken up again after a slip does not ring twice
@@ -750,7 +761,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       const fly = () => { st.beat = 'flight'; goal(''); aimAt(null); frames.classList.remove('on'); if (st.dog && st.dog.aboard) st.dog.aboard(true); ctx.film(fr.flight, () => { frames.classList.add('on'); if (st.dog && st.dog.aboard) st.dog.aboard(false); go(); }); };
       const B = fr.flight && ctx.film && !st.again && fr.flight.board, pad = B && ctx.board ? ctx.board(() => { if (st.fr === fr && st.beat === 'board') fly(); }) : null;
       // (why it is there, first: the office rings, in its own voice, the episode prologue's, with flight.board.call)
-      const board = () => { if (st.fr !== fr) return; st.beat = 'board'; goal(B.goal || 'Get in the helicopter.'); aimAt(spot(pad), false); if (ctx.look) ctx.look(pad, true, true); }; // (the view to the pad from where the camera has room behind you: game.js look, room)
+      const board = () => { if (st.fr !== fr) return; st.beat = 'board'; goal(B.goal || tr('story.goal.heli')); aimAt(spot(pad), false); if (ctx.look) ctx.look(pad, true, true); }; // (the view to the pad from where the camera has room behind you: game.js look, room)
       const C = pad && B.call, P = st.ep.prologue || {};
       if (C && L(C.lines).length) { st.beat = 'call'; goal(''); aimAt(null); if (ctx.look) ctx.look(pad, true, true); ctx.say(Object.assign({ alive: true, auto: true, voice: Object.assign({ pitch: 150 }, P.voice || {}, C.voice || {}) }, C.who || P.who || {}), L(C.lines), board); }
       else if (pad) board();
@@ -809,10 +820,10 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       const gone = struck(q), opts = (q.frame ? st.prints.map((p, i) => ({ k: i + 1, text: printOpt(p, i) })) : wordsOf(q)).filter(o => !gone.p.has(o.k)).concat(q.told ? [lookOpt()] : []), right = q.frame || q.answer;
       st.want = opts.findIndex(o => o.k === right); // (which answer is the right one: tools/story_play.js picks it)
       st.canFail = !!(q.fail || q.told);
-      ctx.ask(q.frame && !w.alive ? Object.assign({}, w, { name: 'The roll', role: `${st.prints.length} prints`, alive: true }) : w, [q.q], opts, c => { // (what an afterimage is told is yours to choose: the question is not in their mouth)
+      ctx.ask(q.frame && !w.alive ? Object.assign({}, w, { name: tr('story.roll.title'), role: tr('story.roll.prints', { n: st.prints.length }), alive: true }) : w, [q.q], opts, c => { // (what an afterimage is told is yours to choose: the question is not in their mouth)
         if (q.told) { if (c && c.k === LOOK) return atHand(() => ask(m, w, done, as)); return judged(m, w, q, !!c && c.k === right, !!c && c.k === right ? q.right : wrongFor(q, c && c.k), done, { named: c ? c.k : null, okS: !!c && c.k === right }); } // (asked in words alone: lost_q)
         if (!!c && c.k === right && q.frame) sting('turn'); // (a print that settles it: the case turns)
-        const ok = !!c && c.k === right, said = L((ok ? q.right : wrongFor(q, c && c.k)) || (ok ? [] : ['No. Look at the prints again.']));
+        const ok = !!c && c.k === right, said = L((ok ? q.right : wrongFor(q, c && c.k)) || (ok ? [] : [tr('story.ask.look_again')]));
         sfx(ok ? 'right' : 'wrong'); st.want = -1;
         if (ok) st.asked++;
         else {
@@ -833,7 +844,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     const helpFor = q => (q.help && st.slips === 1 ? L(q.help) : []);
     // A print as an answer (the roll laid out), and the answers that are not prints: one of the case's people (`who`:
     // the episode's `people`, each with what the player knows them as), or one of the question's own sentences
-    const printOpt = (p, i) => `<span class="pr${p.plain ? ' spent' : ''}">${p.src ? `<img alt="" src="${p.src}">` : '<i></i>'}<b>${i + 1}</b><span>${esc(p.cap || p.stamp || '')}</span></span>`;
+    const printOpt = (p, i) => `<span class="pr${p.plain ? ' spent' : ''}">${p.src ? `<img alt="" src="${p.src}">` : '<i></i>'}<b data-hot="${tr('story.roll.look_again')}">${i + 1}</b><span>${esc(p.cap || p.stamp || '')}</span></span>`;
     const wordsOf = q => (q.who ? (st.ep.people || []).filter(o => (!o.if || st.flags[o.if]) && (!o.not || !st.flags[o.not])).map(o => ({ k: o.id, text: `<span class="who"><b>${esc(o.name)}</b><small><i hidden> · </i>${esc(o.role || '')}</small></span>` })) : (q.answer != null ? mixed(q) : (q.options || []).map((_, i) => i)).map(i => ({ k: i, text: q.options[i] })));
     // (answers of which one is right are laid out in an order of their own each time the frame is taken up: the right
     // one was always the first of three, issue 117. Kept for the talk, so that a second try finds them where they were)
@@ -861,11 +872,11 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     const proofOn = q => (q.proof || []).filter(p => (typeof p === 'number' ? !!st.prints[p - 1] && !st.prints[p - 1].plain : st.pairs.includes(p)));
     // (hot: the prints a second wrong answer has pointed at, marked on the roll as it is laid out)
     const rollOpts = (hot = []) => st.prints.map((p, i) => ({ k: i + 1, text: printOpt(p, i).replace('class="pr', `class="pr${hot.includes(i + 1) ? ' hot' : ''}`) }))
-      .concat(st.pairs.slice().sort().map(key => { const [a, b] = pairOf(key), th = i => { const p = st.prints[i - 1]; return p && p.src ? `<img alt="" src="${p.src}">` : '<i></i>'; }; return { k: key, text: `<span class="pr pair${hot.includes(key) ? ' hot' : ''}"><span class="pp">${th(a)}${th(b)}</span><b>${a} + ${b}</b><span>Side by side</span></span>` }; }));
+      .concat(st.pairs.slice().sort().map(key => { const [a, b] = pairOf(key), th = i => { const p = st.prints[i - 1]; return p && p.src ? `<img alt="" src="${p.src}">` : '<i></i>'; }; return { k: key, text: `<span class="pr pair${hot.includes(key) ? ' hot' : ''}"><span class="pp">${th(a)}${th(b)}</span><b data-hot="${tr('story.roll.look_again')}">${a} + ${b}</b><span>${tr('story.roll.side')}</span></span>` }; }));
     // The record at hand (as a court's record is open on the desk while evidence is presented): one more answer under
     // every question of the summation opens the roll and the file over it, and closing them asks the question again
     const LOOK = '__look';
-    const lookOpt = () => ({ k: LOOK, text: `<span class="look"><b>The roll and the file</b><small>Look before you answer${ctx.touch ? '' : ` · ${esc(K('Tab'))}`}</small></span>` });
+    const lookOpt = () => ({ k: LOOK, text: `<span class="look"><b>${tr('story.look.title')}</b><small>${tr('story.look.sub')}${ctx.touch ? '' : ` · ${esc(K('Tab'))}`}</small></span>` });
     function atHand(back) { st.reask = back; st.want = -1; albumOpen(true); }
     const nameOf = k => ((st.ep.people || []).find(o => o.id === k) || {}).name || '';
     // An answer judged. A question with `fail` can be lost: after that many wrong answers in one talk the one asked
@@ -880,12 +891,12 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       sfx(ok ? 'right' : 'wrong'); st.want = -1; st.proving = false;
       if (!ok) wrongNoted(q, how.okS ? 'print' : 'said'); // (for the page's telemetry: which question, and which half of the answer)
       const nm = q.who && how.named != null ? nameOf(how.named) : '';
-      if (ok) { sting('turn'); st.asked++; st.qmiss = 0; if (q.file) { filed(`${q.file}: you said ${nm || 'it'}. She took it.`, { kind: 'said' }); settle(m, true); } }
+      if (ok) { sting('turn'); st.asked++; st.qmiss = 0; if (q.file) { filed(nm ? tr('story.file.said_ok', { q: q.file, name: nm }) : tr('story.file.said_ok_it', { q: q.file }), { kind: 'said' }); settle(m, true); } }
       else if (q.fail && !how.free && ++st.slips >= (q.fail.after || 1)) { const F = L(q.fail.lines), back = () => ask(m, w, done); return F.length ? ctx.say(w, F, () => failed(q.fail, w, back)) : failed(q.fail, w, back); }
       else if (q.told) {
         const n = st.qmiss = (st.qmiss || 0) + 1; st.misses = (st.misses || 0) + 1;
-        if (q.file) filed(`${q.file}: you said ${nm || 'that'}${how.okS ? ', and showed her the wrong print' : ''}. She did not take it.`, { kind: 'said', wrong: true });
-        if (n >= 3) { st.qmiss = 0; st.told = (st.told || 0) + 1; st.asked++; keep(); const T = L(q.told); filed(`${q.file}: she told you herself. ${nameOf(q.answer) || ''}`.trim(), { kind: 'said' }); settle(m, false); return ctx.say(w, T, () => ask(m, w, done)); }
+        if (q.file) filed(tr(`dyn.story.file.said_no${nm ? '' : '_that'}${how.okS ? '_print' : ''}`, { q: q.file, name: nm }), { kind: 'said', wrong: true });
+        if (n >= 3) { st.qmiss = 0; st.told = (st.told || 0) + 1; st.asked++; keep(); const T = L(q.told); filed(tr('story.file.told', { q: q.file, name: nameOf(q.answer) || '' }).trim(), { kind: 'said' }); settle(m, false); return ctx.say(w, T, () => ask(m, w, done)); }
         if (n === 2) { st.hot = proofOn(q); said = L(said).concat(L(q.wrong2)); } // (the second: more said, and the print marked)
         keep();
       }
@@ -896,7 +907,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     function settle(m, own) {
       st.settled = (st.settled || 0) + 1; st.own = (st.own || 0) + (own ? 1 : 0); st.hot = [];
       const all = (m.ask || []).filter(q => q.told).length;
-      if (all && st.settled === all) later(600, () => { say(st.own === all ? `The case holds · ${all} of ${all}` : `The case holds · ${st.own} of ${all} yours`); sfx('found'); filed(st.own === all ? `${all} answers, all yours, and they hold together.` : `${all} answers hold together. ${all - st.own === 1 ? 'One' : all - st.own} of them she gave you.`, { kind: 'pair' }); });
+      if (all && st.settled === all) later(600, () => { say(st.own === all ? tr('story.case.holds_all', { n: all }) : tr('story.case.holds_some', { own: st.own, n: all })); sfx('found'); filed(st.own === all ? tr('story.case.filed_all', { n: all }) : all - st.own === 1 ? tr('story.case.filed_one', { n: all }) : tr('story.case.filed_some', { n: all, gave: all - st.own }), { kind: 'pair' }); });
     }
     function summation(m, w, q, done) {
       const proofs = proofOn(q);
@@ -909,10 +920,10 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
         const prove = () => {
           const opts = rollOpts(st.hot || []).concat(q.told ? [lookOpt()] : []);
           st.want = opts.findIndex(o => proofs.includes(o.k)); st.proving = true;
-          ctx.ask(w, [q.show || 'Show me which of your prints says it.'], opts, c2 => {
+          ctx.ask(w, [q.show || tr('story.ask.show')], opts, c2 => {
             if (c2 && c2.k === LOOK) return atHand(prove); // (the name kept: the roll looked at before the print is shown)
             const okS = named === q.answer, okP = !!c2 && proofs.includes(c2.k), ok = okS && okP;
-            judged(m, w, q, ok, ok ? q.right : okS ? (printWrong(q, c2 && c2.k) || 'That is so. But that print does not say it. Show me the one that does.') : wrongFor(q, named), done, { named, okS });
+            judged(m, w, q, ok, ok ? q.right : okS ? (printWrong(q, c2 && c2.k) || tr('story.ask.wrong_print')) : wrongFor(q, named), done, { named, okS });
           });
         };
         prove();
@@ -932,13 +943,13 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     function cross(m, w, q, done) {
       const gone = struck(q), said = q.press.map((o, i) => ({ k: i, text: `<span class="said">“${esc(o.say)}”</span>` })).filter(o => !gone.s.has(o.k));
       st.want = said.findIndex(o => o.k === q.lie); st.canFail = !!q.fail; st.proving = false;
-      ctx.ask(Object.assign({}, w, { name: q.own || 'You', role: '', alive: true }), [q.q], said, c => { // (the question is the player's own, not in his mouth)
+      ctx.ask(Object.assign({}, w, { name: q.own || tr('story.you'), role: '', alive: true }), [q.q], said, c => { // (the question is the player's own, not in his mouth)
         const k = c ? c.k : -1, opts = st.prints.map((p, i) => ({ k: i + 1, text: printOpt(p, i) })).filter(o => !gone.p.has(o.k));
         st.want = opts.findIndex(o => o.k === q.frame); st.proving = true;
-        ctx.ask(w.alive ? w : Object.assign({}, w, { name: 'The roll', role: `${st.prints.length} prints`, alive: true }), [q.show || 'And what does the roll have against it?'], opts, c2 => {
+        ctx.ask(w.alive ? w : Object.assign({}, w, { name: tr('story.roll.title'), role: tr('story.roll.prints', { n: st.prints.length }), alive: true }), [q.show || tr('story.ask.against')], opts, c2 => {
           const okS = k === q.lie, okP = !!c2 && c2.k === q.frame, ok = okS && okP;
           if (!okS && k >= 0) gone.s.add(k); else if (okS && c2 && !okP) gone.p.add(c2.k); // (a statement that stands, or a print that is not it: off the table for the next try)
-          judged(m, w, q, ok, ok ? q.right : !okS ? ((q.press[k] || {}).no || q.wrong || 'That stands.') : printWrong(q, c2 && c2.k) || 'That is nothing to me.', done, { free: !okS && !!(q.press[k] || {}).near, okS });
+          judged(m, w, q, ok, ok ? q.right : !okS ? ((q.press[k] || {}).no || q.wrong || tr('story.ask.stands')) : printWrong(q, c2 && c2.k) || tr('story.ask.nothing'), done, { free: !okS && !!(q.press[k] || {}).near, okS });
         });
       });
     }
@@ -946,7 +957,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     // (a line among them may be another's: { by: a cast id, say }, heard in that one's voice and under no name: the first
     // evening's *You came late* is the old woman's, a beat before the girl turns, and the last evening says so)
     const runs = list => { const out = []; for (const l of [].concat(list || [])) { if (typeof l !== 'string' && ((l.if && !st.flags[l.if]) || (l.not && st.flags[l.not]))) continue; const by = typeof l === 'string' ? '' : l.by || '', text = typeof l === 'string' ? l : l.say; if (out.length && out[out.length - 1].by === by) out[out.length - 1].lines.push(text); else out.push({ by, lines: [text] }); } return out; };
-    const sayRuns = (R, w, done) => { if (!R.length) return done(); const [r, ...rest] = R, c = r.by && st.cast[r.by]; const who2 = c ? { name: (st.ep.cast || []).find(q => q.id === r.by)?.unseen || 'A voice', role: 'tonight', alive: true, voice: voiceOf(c) } : w; return ctx.say(who2, r.lines, () => sayRuns(rest, w, done)); };
+    const sayRuns = (R, w, done) => { if (!R.length) return done(); const [r, ...rest] = R, c = r.by && st.cast[r.by]; const who2 = c ? { name: (st.ep.cast || []).find(q => q.id === r.by)?.unseen || tr('story.voice'), role: tr('story.voice_role'), alive: true, voice: voiceOf(c) } : w; return ctx.say(who2, r.lines, () => sayRuns(rest, w, done)); };
     const hear = (m, w, done) => { st.slips = 0; st.qmiss = 0; st.hot = []; st.settled = 0; st.own = 0; const go = () => { st.asked = 0; ask(m, w, () => { const T = L(m.then); return T.length ? ctx.say(w, T, done) : done(); }); }, first = runs(m.lines); return first.length ? sayRuns(first, w, go) : go(); };
     function stop() {
       const ep = st.ep, fr = st.fr, a = fr.afterimage, first = st.fi === 0 && !st.late;
@@ -1016,7 +1027,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
             d.place(at[0], at[1], Math.atan2(ctx.player.y - at[1], ctx.player.x - at[0])); st.dog = d; if (st.fi === 0 && gd.line) later(3200, () => ctx.toast(esc(gd.line))); } // (after the goal has been read, not over it)
         }
         if (st.dog && st.ghost) st.dog.lead([st.ghost.x, st.ghost.y], a.reach_m || 3.2);
-        goal(a.seek || 'Someone is still moving. Go to them.');
+        goal(a.seek || tr('story.goal.still_moving'));
         aimAt(spot([st.ghost.x, st.ghost.y, st.ghost.z]), true, 'ghost');
         if (st.ghost.glow) st.ghost.glow(true); // (the halation of an old exposure round them, from across the street: game.js storyFigure glow)
         // (the walking keys again, for whoever has not yet walked: they were shown with the call and put away when the world
@@ -1109,10 +1120,10 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     const NUDGE_S = 30, NUDGE2_S = 75;
     function hunting() {
       const fr = st.fr; if (!fr || st.lit) return null;
-      const dogName = (st.ep.guide || {}).name || 'The dog';
-      if (st.phase === 'go' && st.beat === 'approach' && fr.find) { const a = fr.stop_at || (fr.afterimage && fr.afterimage.at); return a ? { at: a, lines: fr.hints || [fr.goal2, `${dogName} knows the place. He takes you to it.`, 'A ring, where he stood.'], go: true } : null; }
+      const dogName = (st.ep.guide || {}).name || tr('story.dog');
+      if (st.phase === 'go' && st.beat === 'approach' && fr.find) { const a = fr.stop_at || (fr.afterimage && fr.afterimage.at); return a ? { at: a, lines: fr.hints || [fr.goal2, tr('story.hint.dog_takes', { dog: dogName }), tr('story.hint.ring')], go: true } : null; }
       const T = fr.task;
-      if (st.phase === 'stop' && st.beat === 'shoot' && T && T.find && T.stand && !framed().placed) return { at: T.stand, look: subjectOf(T), lines: T.hints || [(T.goals || {}).find2, `${dogName} knows the place. He goes to it and sits there.`, 'A light, where it was taken from.'] };
+      if (st.phase === 'stop' && st.beat === 'shoot' && T && T.find && T.stand && !framed().placed) return { at: T.stand, look: subjectOf(T), lines: T.hints || [(T.goals || {}).find2, tr('story.hint.dog_sits', { dog: dogName }), tr('story.hint.light')] };
       if (st.phase === 'stop' && st.beat === 'shoot' && T && T.hint_at && T.hints && !st.ready && !st.meet) return { at: T.hint_at, look: null, lines: T.hints, only: true }; // (not once they walk: the place is found)
       return null;
     }
@@ -1123,7 +1134,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       if (st.hint || st.mov) return;
       const n = st.nudged || 0, due = n === 0 ? st.findT > NUDGE_S : n === 1 && st.findT > NUDGE2_S;
       if (!due) return;
-      st.nudged = n + 1; say(ctx.touch && !(ctx.padOn && ctx.padOn()) ? 'Stuck? Tap the hint button' : `Stuck? Press ${K('H')} for a hint`);
+      st.nudged = n + 1; say(ctx.touch && !(ctx.padOn && ctx.padOn()) ? tr('story.hint.stuck_touch') : tr('story.hint.stuck_key', { key: K('H') }));
       hintBtn.classList.add('glow'); hintBtn.classList.remove('nudge'); void hintBtn.offsetWidth; hintBtn.classList.add('nudge');
     }
     function hint() {
@@ -1131,7 +1142,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       hintBtn.classList.remove('glow', 'nudge');
       const n = ++st.hint, text = H.lines[n - 1] || '';
       st.helped[st.fi] = Math.max(st.helped[st.fi] || 0, n); keep();
-      sfx('goal'); say(`A hint · ${n} of 3`);
+      sfx('goal'); say(tr('story.hint.n', { n }));
       if (n === 1 && text) { st.hintText = text; goal(text); }
       if (n === 2) { // (the dog: to the place, and he sits there; one who has not met him yet is met now)
         const gd = st.ep.guide;
@@ -1236,24 +1247,24 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       const f = framed();
       // (a frame taken as they meet, task.meet: the release with both in the frame sets them walking, and while they
       // walk it waits; it is the picture once they have met)
-      if (T.meet && st.meet !== 'met') { if (st.meet === 'walk') { goal(G.early || 'Not yet. Wait for them.'); st.miss = 2.5; return; } if (f.placed && f.aimed) return meetBegin(); }
+      if (T.meet && st.meet !== 'met') { if (st.meet === 'walk') { goal(G.early || tr('story.goal.wait')); st.miss = 2.5; return; } if (f.placed && f.aimed) return meetBegin(); }
       // A frame taken from the wrong place is spent (the rules of the Stop, 5 and 6): the release pressed a second time
       // within a few seconds asks, once, whether to take the picture as it is (spendAsk: a double tap on a phone spent a
       // clue for good, issue 117); answered yes, it is a print of tonight and nothing under it, and the story goes on
       // without what stood here. Not the first frame, which teaches the camera, nor the last, which is the ending.
       const spare = st.fi > 0 && !T.both && !fr.finale, off = !f.placed || !f.aimed, spend = off && spare && yes === true;
       if (off && spare && !spend && st.spendT > 0) return spendAsk();
-      if (off && !spend) { teachNudge(); goal(`${!f.placed ? (T.find && !st.lit ? 'Not from here. ' + (G.find || 'Find the place.') : G.stand || 'Not from here. Go to the light.') : G.aim || 'Turn towards the light, then take the picture.'}${spare ? ' The release again asks whether to spend the frame as it is.' : ''}`); st.miss = spare ? 5 : 2.5; st.spendT = spare ? 5 : 0; return; }
-      if (!off && !f.formed) { teachNudge(); goal(G.forming || 'Hold it there: it is coming up in the lines.'); st.miss = 1.5; return; } // (the release before the thing has come up in the lines: it is waited for, not taken without it)
+      if (off && !spend) { teachNudge(); { const g0 = !f.placed ? (T.find && !st.lit ? tr('story.goal.not_here_find', { find: G.find || tr('story.goal.find_place') }) : G.stand || tr('story.goal.not_here_light')) : G.aim || tr('story.goal.turn_light'); goal(spare ? tr('story.goal.spare', { goal: g0 }) : g0); } st.miss = spare ? 5 : 2.5; st.spendT = spare ? 5 : 0; return; }
+      if (!off && !f.formed) { teachNudge(); goal(G.forming || tr('story.goal.forming')); st.miss = 1.5; return; } // (the release before the thing has come up in the lines: it is waited for, not taken without it)
       // (the frame without the goal's marks on it: the beacon is a guide, not a thing in the street)
       light(null);
       let print = null, late = null; // (late: the print develops a few frames on, read back without waiting on the GPU: game.js snap, issue 118)
       try { print = ctx.snap({ ghosts: !!T.both, plain: spend, done: (src, base) => { if (late) late(src, base); } }); } catch (e) { print = null; } // (the frame of the two of them: they come up in it as it develops; spent: only tonight in it, whatever was in the lines)
-      if (spend) { st.prints.push({ src: print, stamp: fr.stamp || '', cap: 'Only tonight. Nothing of 1964 came up in it.', note: fr.lost ? `Spent. Not on the roll: ${fr.lost}` : 'Spent.', plain: true }); st.flags[`lost${st.fi + 1}`] = true; }
+      if (spend) { st.prints.push({ src: print, stamp: fr.stamp || '', cap: tr('story.spent.cap'), note: fr.lost ? tr('story.spent.note_lost', { lost: fr.lost }) : tr('story.spent.note'), plain: true }); st.flags[`lost${st.fi + 1}`] = true; }
       else st.prints.push({ src: print, stamp: fr.stamp || '', cap: fr.caption || (T.relic && T.relic.cap) || '', note: fr.note || '' }); // (note: what the frame settled, written under it in the roll)
       st.spendT = 0;
-      { const p = st.prints[st.prints.length - 1]; filed(`Frame ${st.prints.length}. ${p.note || p.cap}`, { kind: p.plain ? 'spent' : 'print' }); for (const e of fr.file || []) if ((!e.if || st.flags[e.if]) && (!e.not || !st.flags[e.not])) filed(e.say, { key: e.key || '', strikes: e.strikes || '', kind: 'said' }); } // (fr.file: what the frame makes of something the player said before)
-      if (spend) later(700, () => say('Spent: only tonight'));
+      { const p = st.prints[st.prints.length - 1]; filed(tr('story.file.frame', { n: st.prints.length, note: p.note || p.cap }), { kind: p.plain ? 'spent' : 'print' }); for (const e of fr.file || []) if ((!e.if || st.flags[e.if]) && (!e.not || !st.flags[e.not])) filed(e.say, { key: e.key || '', strikes: e.strikes || '', kind: 'said' }); } // (fr.file: what the frame makes of something the player said before)
+      if (spend) later(700, () => say(tr('story.spent.say')));
       { const p = st.prints[st.prints.length - 1], n = st.prints.length, fi = st.fi;
         if (print) showPrint(p, n, ctx.snapBase ? ctx.snapBase() : null);
         else late = (src, base) => { if (!src) return; p.src = src; keep(); show(); if (st.fi === fi && st.phase === 'stop' && st.beat === 'shown') showPrint(p, n, base); }; } // (it comes up as it arrives, and goes into the roll and the save)
@@ -1285,8 +1296,8 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       if (!again) { struckBy = new WeakMap(); mixedBy = new WeakMap(); } // (from the start: nothing is struck off, and the answers are laid out afresh)
       if (cost > 0) st.t += cost; // (the Stop's own clock, which the goal line shows)
       if (again && F.file) filed(F.file, { kind: 'said', wrong: true });
-      const paid = [again && F.file ? 'Entered in the file, against you' : '', cost >= 1 ? `${cost >= 59 ? 'A minute' : `${Math.round(cost)} seconds`} of the Stop gone` : ''].filter(Boolean).join(' · ');
-      failEl.innerHTML = `<div class="card"><small>${esc(st.fr.stamp || '')} · frame ${st.fi + 1}</small><h2>${esc(F.title || 'Seen through')}</h2><p>${esc(F.line || '')}</p>${paid ? `<em class="paid">${esc(paid)}</em>` : ''}<div class="row"><button type="button" class="go" data-fail="go">${esc(again ? F.go || 'Ask again' : 'Take it up again')}${!again && st.fr.stamp ? ` · ${esc(st.fr.stamp)}` : ''}</button>${again && st.prints.length ? '<button type="button" data-fail="roll">The roll and the file first</button>' : ''}</div></div>`;
+      const paid = [again && F.file ? tr('story.fail.against') : '', cost >= 1 ? (cost >= 59 ? tr('story.fail.minute_gone') : tr('story.fail.secs_gone', { n: Math.round(cost) })) : ''].filter(Boolean).join(' · ');
+      failEl.innerHTML = `<div class="card"><small>${esc(st.fr.stamp || '')} · ${tr('story.frame_lc', { n: st.fi + 1 })}</small><h2>${esc(F.title || tr('story.fail.title'))}</h2><p>${esc(F.line || '')}</p>${paid ? `<em class="paid">${esc(paid)}</em>` : ''}<div class="row"><button type="button" class="go" data-fail="go">${esc(again ? F.go || tr('story.fail.ask_again') : tr('story.fail.again'))}${!again && st.fr.stamp ? ` · ${esc(st.fr.stamp)}` : ''}</button>${again && st.prints.length ? `<button type="button" data-fail="roll">${tr('story.fail.roll_first')}</button>` : ''}</div></div>`;
       failEl.classList.add('on'); st.failed = (st.failed || 0) + 1; keep();
       if (document.exitPointerLock) document.exitPointerLock();
       const b = failEl.querySelector('button'); if (b) b.focus({ preventScroll: true });
@@ -1296,7 +1307,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     // of a run of taps is not an answer. Escape keeps.
     function spendAsk() {
       st.spendT = 0; st.miss = 0; st.spendAsk = true; st.spendAt = performance.now();
-      spendEl.innerHTML = `<div class="card"><small>${esc(st.fr.stamp || '')} · frame ${st.fi + 1} of ${N}</small><h2>Spend this frame?</h2><p>Taken from here it holds only tonight: nothing of 1964 comes up in it, and what this frame was for is lost to the case. There is no eighth frame.</p><div class="row"><button type="button" class="go" data-spend="0">Keep the frame</button><button type="button" data-spend="1">Spend it here</button></div></div>`;
+      spendEl.innerHTML = `<div class="card"><small>${esc(st.fr.stamp || '')} · ${tr('story.frame_of_lc', { n: st.fi + 1, of: N })}</small><h2>${tr('story.spend.title')}</h2><p>${tr('story.spend.line')}</p><div class="row"><button type="button" class="go" data-spend="0">${tr('story.spend.keep')}</button><button type="button" data-spend="1">${tr('story.spend.spend')}</button></div></div>`;
       spendEl.classList.add('on');
       if (document.exitPointerLock) document.exitPointerLock();
       const b = spendEl.querySelector('button'); if (b) b.focus({ preventScroll: true });
@@ -1386,12 +1397,12 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       if (st.teach) teach(null); // (a Stop run out with the camera untaught: the card goes with it, and comes again with the frame)
       ctx.hush(false); ctx.hold(false); st.orbit = 0; if (ctx.score) ctx.score({ held: false });
       if (!late && fr.turn) later(1500, () => sting(fr.turn)); // (the case turned over, or the false solution: under the first line said after)
-      say('Time runs again'); sfx('run'); if (ctx.held) ctx.held(false);
+      say(tr('story.say.runs')); sfx('run'); if (ctx.held) ctx.held(false);
       pulse();
       for (const k of ['ghost', 'ghost2', 'relic']) if (st[k]) { st[k].remove(); st[k] = null; }
       if (st.dog) st.dog.heel(); // (the guide stays with you as the world runs on, to lead you to the next frame)
       if (ctx.finder) ctx.finder(null);
-      const said = late ? [fr.late || 'The lights changed. Come back to where it stopped, and it will stop again.'] : L(fr.after);
+      const said = late ? [fr.late || tr('story.late')] : L(fr.after);
       // (the first frame: the office's line comes back as time runs, if the Stop cut it off, and the next goal follows at once:
       // the call was said before the Stop now, so nothing is waited for)
       const P0 = st.ep.prologue || {}, back = !late && st.fi === 0 && st.cutCall ? L(P0.back) : [];
@@ -1437,16 +1448,16 @@ ${face(`<text x="115" y="78" text-anchor="middle" transform="rotate(-7 115 61)" 
     // by their frame numbers (what they would have said is for going back in to find); and how often they were seen through.
     function worked() {
       const ep = st.ep, li = [];
-      for (const e of st.file) if (e.kind === 'said') li.push(`<li class="said${e.struck ? ' struck' : ''}"><b>${esc(e.at)}</b><span>${esc(e.text)}${e.wrong ? '' : e.struck ? ' <em>Taken back.</em>' : ''}</span></li>`);
-      st.prints.forEach((p, i) => { if (p.plain) li.push(`<li class="spent"><b>${esc(p.stamp)}</b><span>Frame ${i + 1} spent: only tonight.${ep.frames[i].lost ? ` What stood there: ${esc(ep.frames[i].lost)}.` : ''}</span></li>`); });
+      for (const e of st.file) if (e.kind === 'said') li.push(`<li class="said${e.struck ? ' struck' : ''}"><b>${esc(e.at)}</b><span>${esc(e.text)}${e.wrong ? '' : e.struck ? ` <em>${tr('story.worked.taken_back')}</em>` : ''}</span></li>`);
+      st.prints.forEach((p, i) => { if (p.plain) li.push(`<li class="spent"><b>${esc(p.stamp)}</b><span>${ep.frames[i].lost ? tr('story.worked.spent_lost', { n: i + 1, lost: esc(ep.frames[i].lost) }) : tr('story.worked.spent', { n: i + 1 })}</span></li>`); });
       const P = ep.pairs || [], never = P.map(q => pairKey(q.of[0] - 1, q.of[1] - 1)).filter(k => !st.pairs.includes(k));
-      if (P.length) li.push(`<li class="pair"><b>${st.pairs.length}/${P.length}</b><span>${never.length ? `Never set side by side: ${never.map(k => `frames ${k.replace('-', ' and ')}`).join('; ')}.` : 'Every pair of prints that argues was set side by side.'}</span></li>`);
-      if (st.misses || st.told) li.push(`<li><b>×${st.misses || 0}</b><span>${st.misses ? `Answered her wrongly ${st.misses === 1 ? 'once' : `${st.misses} times`}.` : ''}${st.told ? ` She answered ${st.told === 1 ? 'one question' : `${st.told} questions`} herself.` : ''}</span></li>`);
-      if (st.failed) li.push(`<li><b>×${st.failed}</b><span>Seen through ${st.failed === 1 ? 'once' : `${st.failed} times`}, and asked again.</span></li>`);
+      if (P.length) li.push(`<li class="pair"><b>${st.pairs.length}/${P.length}</b><span>${never.length ? tr('story.worked.never', { list: never.map(k => tr('story.worked.frames_pair', { a: k.split('-')[0], b: k.split('-')[1] })).join('; ') }) : tr('story.worked.every_pair')}</span></li>`);
+      if (st.misses || st.told) li.push(`<li><b>×${st.misses || 0}</b><span>${st.misses ? tr('story.worked.wrong', { n: st.misses }) : ''}${st.told ? ` ${tr('story.worked.told', { n: st.told })}` : ''}</span></li>`);
+      if (st.failed) li.push(`<li><b>×${st.failed}</b><span>${tr('story.worked.failed', { n: st.failed })}</span></li>`);
       { const found = ep.frames.map((f, i) => (f.find || (f.task && f.task.find) ? i : -1)).filter(i => i >= 0 && st.prints[i]), alone = found.filter(i => !st.helped[i]), helped = found.filter(i => st.helped[i]);
-        const L2 = a => a.map(i => i + 1).join(a.length > 2 ? ', ' : ' and ');
-        if (found.length) li.push(`<li class="found"><b>${alone.length}/${found.length}</b><span>${alone.length ? `Found alone: frame${alone.length > 1 ? 's' : ''} ${L2(alone)}.` : ''}${helped.length ? ` With a hint: ${helped.map(i => `${i + 1} (${['a word', 'the dog', 'the light'][st.helped[i] - 1]})`).join(', ')}.` : ''}</span></li>`); }
-      return li.length ? `<section class="worked" aria-label="How the case was worked"><h3>How the case was worked</h3><ul>${li.join('')}</ul></section>` : '';
+        const L2 = a => (a.length === 2 ? tr('story.and', { a: a[0] + 1, b: a[1] + 1 }) : a.map(i => i + 1).join(', '));
+        if (found.length) li.push(`<li class="found"><b>${alone.length}/${found.length}</b><span>${alone.length ? tr('story.worked.alone', { n: alone.length, list: L2(alone) }) : ''}${helped.length ? ` ${tr('story.worked.with_hint', { list: helped.map(i => `${i + 1} (${tr(['story.worked.h_word', 'story.worked.h_dog', 'story.worked.h_light'][st.helped[i] - 1])})`).join(', ') })}` : ''}</span></li>`); }
+      return li.length ? `<section class="worked" aria-label="${tr('story.worked.title')}"><h3>${tr('story.worked.title')}</h3><ul>${li.join('')}</ul></section>` : '';
     }
     // Going back in: a case closed in this browser keeps its prints and the snapshot of each frame on arriving at it
     // (`bh-story-<ep>-closed`), so that any frame can be entered again with the roll and the flags as they were then, and
@@ -1459,7 +1470,7 @@ ${face(`<text x="115" y="78" text-anchor="middle" transform="rotate(-7 115 61)" 
     // Safari's five million characters on a desktop's prints, the write failed and the last card had no way back in;
     // and where one copy is still too much the case is kept without its pictures, save())
     function close() { forget(); save(CLOSED(st.ep.id), { v: shape(st.ep), prints: st.prints, snaps: st.snaps, stamps: st.ep.frames.map(f => f.stamp || '') }); }
-    const goBack = C => (C ? `<nav class="back" aria-label="Go back into a frame"><small>Go back into a frame</small><span>${C.stamps.map((t, i) => (C.snaps[i] || i === 0 ? `<button type="button" data-back="${i}"><b>${i + 1}</b>${esc(t)}</button>` : '')).join('')}</span></nav>` : '');
+    const goBack = C => (C ? `<nav class="back" aria-label="${tr('story.back.title')}"><small>${tr('story.back.title')}</small><span>${C.stamps.map((t, i) => (C.snaps[i] || i === 0 ? `<button type="button" data-back="${i}"><b>${i + 1}</b>${esc(t)}</button>` : '')).join('')}</span></nav>` : '');
     enterLater = (i) => enter(i, eps[0]);
     function enter(i, ep = st.ep) {
       const C = closedOf(ep.id), s = C && C.snaps[i], key = `bh-story-${ep.id}`;
@@ -1477,12 +1488,12 @@ ${face(`<text x="115" y="78" text-anchor="middle" transform="rotate(-7 115 61)" 
       if (st.dog) { const d = st.dog; st.dog = null; d.leave((st.ep.guide || {}).from || [d.x, d.y], () => d.remove()); st.gone = d; } // (the case closed: he goes home)
       frames.classList.remove('on'); goal('');
       const last = st.prints[st.prints.length - 1];
-      endEl.innerHTML = `<div class="card">${last && last.src ? `<figure><img alt="The last photograph you took" src="${last.src}"><figcaption><span>Frame ${st.prints.length} of ${N}</span><span>${esc(last.stamp)}</span></figcaption></figure>` : ''}
-${st.prints.length > 1 ? `<ol class="sheet">${st.prints.slice(0, -1).map((p, i) => `<li>${p.src ? `<img alt="Frame ${i + 1}" src="${p.src}">` : ''}<span>${i + 1} · ${esc(p.stamp)}</span></li>`).join('')}</ol>` : ''}
-<small>${esc(S.title || '')}${ep.no ? ` · Episode ${ep.no}` : ''}</small><h2>${esc(E.title || '')}</h2>
+      endEl.innerHTML = `<div class="card">${last && last.src ? `<figure><img alt="${tr('story.end.last_alt')}" src="${last.src}"><figcaption><span>${tr('story.frame_of', { n: st.prints.length, of: N })}</span><span>${esc(last.stamp)}</span></figcaption></figure>` : ''}
+${st.prints.length > 1 ? `<ol class="sheet">${st.prints.slice(0, -1).map((p, i) => `<li>${p.src ? `<img alt="${tr('story.frame_n', { n: i + 1 })}" src="${p.src}">` : ''}<span>${i + 1} · ${esc(p.stamp)}</span></li>`).join('')}</ol>` : ''}
+<small>${esc(S.title || '')}${ep.no ? ` · ${tr('story.ep.no', { no: ep.no })}` : ''}</small><h2>${esc(E.title || '')}</h2>
 ${E.found ? `<div class="found">${ticket(E.found.ticket || {})}<p>${esc(E.found.line || '')}</p></div>` : ''}
 ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p class="last">${esc(E.last)}</p>` : ''}${goBack(closedNow())}
-<div class="row">${st.prints.some(p => p.src) ? '<button type="button" data-do="sheet">Save the contact sheet</button>' : ''}<button type="button" class="go" data-do="free">${esc(E.free || 'Walk the city')}</button><button type="button" data-do="again">Play it again</button><button type="button" data-credits>Credits</button></div></div>`;
+<div class="row">${st.prints.some(p => p.src) ? `<button type="button" data-do="sheet">${tr('story.roll.save_sheet')}</button>` : ''}<button type="button" class="go" data-do="free">${esc(E.free || tr('story.end.free'))}</button><button type="button" data-do="again">${tr('story.play_again')}</button><button type="button" data-credits>${tr('story.end.credits')}</button></div></div>`;
       endEl.classList.add('on');
       if (E.found) later(2400, () => sting('found')); // (as the ticket comes up)
       requestAnimationFrame(() => endEl.classList.add('in'));
@@ -1540,12 +1551,12 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       if (keys.classList.contains('on') && KEYS() !== keysAre) keysHint(true); // (the keys, or the pad's sticks, as the hand changes)
       { // under the goal, how: one plain line for whoever has not played a game like this (and the first frame says the keys)
         const f = st.beat === 'shoot' && fr.task ? framed() : null;
-        const dogN = st.dog ? (st.ep.guide || {}).name || 'the dog' : '', how = !goalText ? '' : st.beat === 'meet' ? (dogN ? `Follow ${dogN}: he takes you to them. They speak when you are close.` : 'Walk up to them: they speak when you are close.') : st.beat === 'approach' ? (fr.find && !st.lit ? `No ring stands there this time. The roll has the place: ${ctx.touch ? 'tap it' : K('Tab')}.` : dogN ? `Follow ${dogN}.` : 'Follow the ring.') : st.beat === 'seek' ? `${st.walked ? '' : ctx.padOn && ctx.padOn() ? 'The left stick walks. ' : ctx.touch ? 'The circle at the bottom left walks. ' : `${K('W')} walks. `}${st.dog ? `Follow ${(st.ep.guide || {}).name || 'the dog'}: he goes ahead to the pale figure.` : 'Walk to the ring: the pale figure.'}`
-          : st.beat === 'job' ? (!st.jobReady ? `The call is hands-free: walk and look while it is said${ctx.touch && !(ctx.padOn && ctx.padOn()) ? '' : `; ${K('E')} passes a line`}.` : !st.cam ? (ctx.touch && !(ctx.padOn && ctx.padOn()) ? 'Tap Raise the camera.' : `Raise the camera: ${K('R')}.`) : 'Hold her corner inside the frame lines.')
-          : st.beat === 'ride' ? (st.inCar ? ((ctx.rideNow() || {}).arrived ? `You are there. ${ctx.touch ? 'Tap Get out.' : `Press ${K('E')} to get out.`}` : `${ctx.touch ? 'Tap Skip' : `Press ${K('F')}`} to be there now.`) : `Walk to the car and ${ctx.touch ? 'tap Get in' : `press ${K('E')}`} to get in. Or walk the whole way.`)
-          : st.beat === 'board' ? `${dogN ? `Follow ${dogN} to it, and` : 'Walk to it and'} ${ctx.touch ? 'tap Get in' : `press ${K('E')}`} beside it.` : f ? (!f.placed ? (fr.task.find && !st.lit ? 'Raise the camera: the two halves of the line in the middle of the finder come together as you come to the place.' : 'Stand in the light on the ground.') : !st.cam ? 'The camera is in your hand. With it up you see what it sees.' : !f.aimed ? (fr.task.relic ? 'Look through the frame lines: something stands there that tonight does not have. While it is outside them, the arrow on their edge points to it.' : 'Turn until it is inside the frame lines.') : ctx.touch && !(ctx.padOn && ctx.padOn()) ? 'Tap the shutter.' : `Press ${K('F')}, or click the shutter.`) : '';
+        const dogN = st.dog ? (st.ep.guide || {}).name || tr('story.dog_lc') : '', only = ctx.touch && !(ctx.padOn && ctx.padOn()), how = !goalText ? '' : st.beat === 'meet' ? (dogN ? tr('story.how.meet_dog', { dog: dogN }) : tr('story.how.meet')) : st.beat === 'approach' ? (fr.find && !st.lit ? tr('story.how.no_ring', { roll: ctx.touch ? tr('story.how.tap_it') : K('Tab') }) : dogN ? tr('story.how.follow', { dog: dogN }) : tr('story.how.follow_ring')) : st.beat === 'seek' ? `${st.walked ? '' : `${ctx.padOn && ctx.padOn() ? tr('story.how.walks_pad') : ctx.touch ? tr('story.how.walks_touch') : tr('story.how.walks_key', { key: K('W') })} `}${st.dog ? tr('story.how.seek_dog', { dog: (st.ep.guide || {}).name || tr('story.dog_lc') }) : tr('story.how.seek_ring')}`
+          : st.beat === 'job' ? (!st.jobReady ? (only ? tr('story.how.call') : tr('story.how.call_key', { key: K('E') })) : !st.cam ? (only ? tr('story.how.raise_touch') : tr('story.how.raise_key', { key: K('R') })) : tr('story.how.hold_corner'))
+          : st.beat === 'ride' ? (st.inCar ? ((ctx.rideNow() || {}).arrived ? (ctx.touch ? tr('story.how.there_touch') : tr('story.how.there_key', { key: K('E') })) : (ctx.touch ? tr('story.how.skip_touch') : tr('story.how.skip_key', { key: K('F') }))) : (ctx.touch ? tr('story.how.car_touch') : tr('story.how.car_key', { key: K('E') })))
+          : st.beat === 'board' ? tr(`dyn.story.how.board${dogN ? '_dog' : ''}_${ctx.touch ? 'touch' : 'key'}`, { dog: dogN, key: K('E') }) : f ? (!f.placed ? (fr.task.find && !st.lit ? tr('story.how.find_raise') : tr('story.how.stand_light')) : !st.cam ? tr('story.how.cam_hand') : !f.aimed ? (fr.task.relic ? tr('story.how.relic') : tr('story.how.turn_in')) : only ? tr('story.how.shutter_touch') : tr('story.how.shutter_key', { key: K('F') })) : '';
         if (how !== st.how) { st.how = how; goalEl.querySelector('em').textContent = how; }
-        const hk = hunting() && st.hint < 3 && !st.mov ? `${st.hint ? 'Another hint' : 'A hint'}<i>${'●'.repeat(st.hint)}${'○'.repeat(3 - st.hint)}</i>${ctx.touch && !(ctx.padOn && ctx.padOn()) ? '' : `<kbd>${K('H')}</kbd>`}` : '';
+        const hk = hunting() && st.hint < 3 && !st.mov ? `${tr(st.hint ? 'story.hint.another' : 'story.hint.a')}<i>${'●'.repeat(st.hint)}${'○'.repeat(3 - st.hint)}</i>${ctx.touch && !(ctx.padOn && ctx.padOn()) ? '' : `<kbd>${K('H')}</kbd>`}` : '';
         if (hk !== st.hk) { st.hk = hk; hintBtn.innerHTML = hk; hintBtn.classList.toggle('on', !!hk); }
       }
       if (st.phase === 'go' && st.beat === 'ride') { // the car: its mark on it as it comes and waits; gone from the frame while you ride; on when you are out, or have walked there
@@ -1554,8 +1565,8 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         // does for whoever walks. The driver has its own bound, rides.js COME_STILL; this is the story's, whatever the
         // traffic does: nobody stands at a kerb for a car that is not coming, #97)
         st.rideT = r && r.state === 'coming' ? (st.rideT || 0) + dt : 0;
-        if (st.rideT > (R.wait_s || 90)) { st.rideT = 0; if (ctx.rideOff) ctx.rideOff(); say(R.late || 'The car is held up · on foot, then'); st.inCar = false; aimAt(null); goal(''); const f = st.rideGo; st.rideGo = null; f(); }
-        else if (r && r.state !== 'in') { if (!st.target || Math.hypot(st.target[0] - r.at[0], st.target[1] - r.at[1]) > 1.5) aimAt(spot(r.at)); const text = r.state === 'coming' ? R.line || 'A car is coming for you.' : R.board || 'Your car is here. Get in.'; if (text !== goalText) goal(text); st.inCar = false; }
+        if (st.rideT > (R.wait_s || 90)) { st.rideT = 0; if (ctx.rideOff) ctx.rideOff(); say(R.late || tr('story.say.car_held')); st.inCar = false; aimAt(null); goal(''); const f = st.rideGo; st.rideGo = null; f(); }
+        else if (r && r.state !== 'in') { if (!st.target || Math.hypot(st.target[0] - r.at[0], st.target[1] - r.at[1]) > 1.5) aimAt(spot(r.at)); const text = r.state === 'coming' ? R.line || tr('story.goal.car_coming') : R.board || tr('story.goal.car_here'); if (text !== goalText) goal(text); st.inCar = false; }
         else if (r) { if (!st.inCar) { st.inCar = true; aimAt(null); goal(R.riding || ''); if (ctx.score) ctx.score({ mode: 'ride' }); } }
         if (st.beat === 'ride' && st.rideGo && (!r || (there && (!r || r.state !== 'in')))) { if (r && ctx.rideOff) ctx.rideOff(); st.inCar = false; aimAt(null); goal(''); const f = st.rideGo; st.rideGo = null; f(); }
       }
@@ -1565,7 +1576,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       for (const id in st.cast) st.cast[id].animate(dt * st.k * st.k); // (the living slow and hold with the world)
       st.soft = (st.soft || 0) + ((st.phase === 'stop' && st.beat === 'still' ? 1 : 0) - (st.soft || 0)) * Math.min(1, dt * (st.beat === 'still' ? 2.2 : 1.1));
       if (st.phase === 'go') {
-        goalEl.querySelector('small').textContent = `${S.title || ''} · Frame ${st.fi + 1} of ${N}`;
+        goalEl.querySelector('small').textContent = `${S.title || ''} · ${tr('story.frame_of', { n: st.fi + 1, of: N })}`;
         if (st.beat === 'meet') {
           const m = living(fr.meet);
           if (!m) approach();
@@ -1585,7 +1596,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         markTick(dt);
       } else if (st.phase === 'stop') {
         const g = st.ghost, a = fr.afterimage, leftS = Math.max(0, (fr.stop_s || 420) - st.t);
-        goalEl.querySelector('small').textContent = st.meet ? S.title || '' : `The Stop · ${clockOf(leftS)} left`;
+        goalEl.querySelector('small').textContent = st.meet ? S.title || '' : tr('story.goal.stop_left', { t: clockOf(leftS) });
         // (an afterimage looks at whoever carries the camera; the last frame's two, once they walk, at each other)
         for (const q of [g, st.ghost2]) if (q) { q.animate(dt); const o = st.meet && (q === g ? st.ghost2 : g); if (!q.to) { if (o) q.face(o.x, o.y); else q.face(ctx.player.x, ctx.player.y); } }
         if (ctx.ghostVoice) ctx.ghostVoice(st.beat === 'seek' && g ? [g.x, g.y, g.z || 0] : null); // (to be found by ear, while she is to be found: audio.js ghost)
@@ -1623,26 +1634,26 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
             const w = T.within_m || 4, d = Math.hypot(T.stand[0] - ctx.player.x, T.stand[1] - ctx.player.y), fix = f.placed ? 'on' : d < Math.max(w * 3, 14) ? 'near' : 'far'; // (nearer within a stone's throw: from the wrong blossom of four, the right one is twelve metres off)
             const split = f.placed ? 0 : 30 * (1 - Math.exp(-Math.max(0, d - w) / 14));
             finder.style.setProperty('--split', split.toFixed(1));
-            if (finder.dataset.fix !== fix) { finder.dataset.fix = fix; finder.querySelector('.rf small').textContent = fix === 'on' ? 'The place · here' : fix === 'near' ? 'The place · nearer' : 'The place · far'; }
-            if (f.placed && !st.placedOnce) { st.placedOnce = true; if (!st.lit) { sfx('found'); say('This is the place'); } }
+            if (finder.dataset.fix !== fix) { finder.dataset.fix = fix; finder.querySelector('.rf small').textContent = tr(fix === 'on' ? 'story.finder.here' : fix === 'near' ? 'story.finder.nearer' : 'story.finder.far'); }
+            if (f.placed && !st.placedOnce) { st.placedOnce = true; if (!st.lit) { sfx('found'); say(tr('story.say.place')); } }
             // (stepping into the light: said, and heard, each time it is come into after a while out of it)
-            if (f.placed !== st.wasPlaced) { if (f.placed && lit0(T)) st.miss = 0; /* (a word that sent you to the light goes once you are in it) */ if (f.placed && st.lit && st.t - (st.outAt ?? -9) > 2) { sfx('goal'); say('In the light'); } if (!f.placed) st.outAt = st.t; st.wasPlaced = f.placed; }
+            if (f.placed !== st.wasPlaced) { if (f.placed && lit0(T)) st.miss = 0; /* (a word that sent you to the light goes once you are in it) */ if (f.placed && st.lit && st.t - (st.outAt ?? -9) > 2) { sfx('goal'); say(tr('story.say.in_light')); } if (!f.placed) st.outAt = st.t; st.wasPlaced = f.placed; }
             if (ctx.here) ctx.here(f.placed ? spot(T.stand) : null, w);
           }
           else if (finder.dataset.fix) delete finder.dataset.fix;
           teachTick(f);
           camBtn.classList.toggle('on', st.cam || camCan(f)); // (the button: to raise it once it may come up, and to lower it)
-          const standGoal = hunt ? (st.hintText || G.find || 'No light stands where this one was taken from. Find the place.') : G.stand || 'Find where this was taken from.';
-          const raiseText = G.raise || `Raise the camera${ctx.touch && !(ctx.padOn && ctx.padOn()) ? '.' : `: ${K('R')}.`}`;
-          const text = st.meet === 'walk' ? G.wait || 'Wait.' : st.meet === 'met' ? (!st.cam ? raiseText : shot ? G.ready || 'Now.' : G.aim || 'Turn back to them.')
-            : !st.cam ? (!f.placed ? standGoal : T.both && T.hint_at && !st.ready && G.shoot ? G.shoot : raiseText) : !f.placed ? standGoal : on ? G.ready || 'That is it. Take the picture.' : G.shoot || 'Raise the camera and take the picture.';
+          const standGoal = hunt ? (st.hintText || G.find || tr('story.goal.no_light')) : G.stand || tr('story.goal.find_where');
+          const raiseText = G.raise || (ctx.touch && !(ctx.padOn && ctx.padOn()) ? tr('story.goal.raise') : tr('story.goal.raise_key', { key: K('R') }));
+          const text = st.meet === 'walk' ? G.wait || tr('story.goal.meet_wait') : st.meet === 'met' ? (!st.cam ? raiseText : shot ? G.ready || tr('story.goal.meet_now') : G.aim || tr('story.goal.meet_turn'))
+            : !st.cam ? (!f.placed ? standGoal : T.both && T.hint_at && !st.ready && G.shoot ? G.shoot : raiseText) : !f.placed ? standGoal : on ? G.ready || tr('story.goal.ready') : G.shoot || tr('story.goal.shoot');
           if (text !== goalText && !st.miss) goal(text);
           if (st.miss) st.miss = Math.max(0, st.miss - dt);
           if (st.spendT > 0) st.spendT = Math.max(0, st.spendT - dt);
           if (st.spendAsk && (st.phase !== 'stop' || st.beat !== 'shoot')) spendAnswer(false); // (the frame went on without an answer: the card goes with it)
           const S0 = subjectOf(T), lightAt = st.hintLight && !near(st.hintLight, 3) ? st.hintLight : null, want = hunt || st.meet ? null : lightAt || (!f.placed ? spot(T.stand) : S0 ? [S0[0], S0[1], S0[2], S0[2]] : null); // (once they walk, the place was found: no light stands in the street)
           if (String(want) !== String(st.target)) aimAt(want, false, lightAt || !f.placed ? 'stand' : 'frame');
-          if (shot && !st.ready && !T.meet) { sfx('found'); if (T.relic && T.relic.name) say(`In the frame · ${T.relic.name}`); } // (it is in the frame: glass, and its name; as they meet, the score's chord says it)
+          if (shot && !st.ready && !T.meet) { sfx('found'); if (T.relic && T.relic.name) say(tr('story.say.in_frame', { name: T.relic.name })); } // (it is in the frame: glass, and its name; as they meet, the score's chord says it)
           st.ready = shot; finder.classList.toggle('ready', shot);
           shutter.classList.toggle('ready', shot);
         }

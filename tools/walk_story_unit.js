@@ -14,6 +14,7 @@ global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (
 const el = () => ({ className: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, appendChild() {}, querySelector: () => el(), innerHTML: '', textContent: '' });
 global.document = { createElement: el };
 global.window = global;
+global.OEI18n = require('./i18n_node')(); // (the words layer, in English)
 eval(fs.readFileSync(path.join(root, 'web/game/walktalk.js'), 'utf8')); // (a classic script: it sets window.OEWalkTalk)
 const errors = [];
 const fail = m => { errors.push(m); console.log(`FAIL ${m}`); };

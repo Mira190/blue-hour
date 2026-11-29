@@ -9,6 +9,7 @@ window.OEGameHandset = function (g) {
   // ------------------------------------------------------------ the phone (N): order a ride, bring your car
   const phone = { el: g.$('#g-phone'), body: g.$('#gph-body'), map: g.$('#gph-map'), view: 'home', acts: [], at: 0, fresh: true };
   const rideOn = () => g.ride && g.ride.phase !== 'leaving';
+  const tr = (k, v) => OEI18n.t(k, v); // (the words in the player's language, web/i18n.js)
   function phoneShow(view) {
     if (view === false) { phone.el.hidden = true; return; }
     phone.view = view || (rideOn() ? 'ride' : 'home');
@@ -33,41 +34,41 @@ window.OEGameHandset = function (g) {
     let html = '';
     phone.map.hidden = !(phone.view === 'ride' && rideOn());
     if (phone.view === 'home') {
-      g.$('#gph-title').textContent = 'Phone';
+      g.$('#gph-title').textContent = tr('phone.title');
       html = (phone.note && g.clockT - phone.noteT < 8 ? `<p class="note">${phone.note}</p>` : '') // (why the ride just ordered isn't coming)
-        + `<div class="list">${item('Order a ride', rideOn() ? `${g.ride.name} is ${g.ride.phase === 'coming' ? 'on the way' : g.ride.phase === 'waiting' ? 'waiting for you' : 'taking you'}` : 'A car to wherever you say, here in half a minute', () => phoneShow(rideOn() ? 'ride' : 'where'))}`
-        + `${g.myCar ? item('Bring my car', `It's ${Math.round(Math.hypot(g.myCar.D.st.x - g.player.x, g.myCar.D.st.y - g.player.y))} m away`, () => { g.bringCar(); phoneShow(false); }) : ''}${g.life && g.life.phone ? g.life.phone.home(item, phoneShow) : ''}</div>`
-        + `<p class="note">Or raise your hand at the kerb (${g.touch ? '<b>Hail a taxi</b>' : '<kbd>Y</kbd>'}) and a taxi will pull in.</p>`;
+        + `<div class="list">${item(tr('phone.ride.order'), rideOn() ? tr(g.ride.phase === 'coming' ? 'phone.ride.coming' : g.ride.phase === 'waiting' ? 'phone.ride.waiting' : 'phone.ride.taking', { name: g.ride.name }) : tr('phone.ride.order_note'), () => phoneShow(rideOn() ? 'ride' : 'where'))}`
+        + `${g.myCar ? item(tr('phone.car.bring'), tr('phone.car.away', { m: Math.round(Math.hypot(g.myCar.D.st.x - g.player.x, g.myCar.D.st.y - g.player.y)) }), () => { g.bringCar(); phoneShow(false); }) : ''}${g.life && g.life.phone ? g.life.phone.home(item, phoneShow) : ''}</div>`
+        + `<p class="note">${tr(g.touch ? 'phone.hail_touch' : 'phone.hail_key')}</p>`;
     } else if (phone.view === 'where') {
-      g.$('#gph-title').textContent = 'Ride · where to?';
+      g.$('#gph-title').textContent = tr('phone.where.title');
       const list = g.destinations(g.player.x, g.player.y);
       html = `<div class="list">${list.map(d => item(d.name, d.note, () => phoneShow(g.orderRide(d) ? 'ride' : 'home'))).join('')}</div>`
-        + `<div class="row"><button class="btn" data-back>Back</button></div>`;
+        + `<div class="row"><button class="btn" data-back>${tr('phone.back')}</button></div>`;
     } else if (g.life && g.life.phone && g.life.phone.view(phone.view)) { // the hub's own pages (phone.js)
       g.$('#gph-title').textContent = g.life.phone.title(phone.view);
       html = g.life.phone.render(phone.view);
     } else {
       const o = rideOn() ? g.ride : null;
-      g.$('#gph-title').textContent = o ? (o.kind === 'taxi' ? 'Taxi' : 'Your ride') : 'Ride';
+      g.$('#gph-title').textContent = tr(o ? (o.kind === 'taxi' ? 'phone.ride.taxi' : 'phone.ride.yours') : 'phone.ride.title');
       if (o) {
         const st = o.drv.st, t = g.eta(o), walk = Math.hypot(o.pickup.x - g.player.x, o.pickup.y - g.player.y), near = Math.hypot(st.x - g.player.x, st.y - g.player.y);
         const inside = g.player.mode === 'ride' && g.player.vehicle === o;
         let big, line, k;
-        if (o.phase === 'coming') { big = t < 4 ? 'Now' : g.fmtSec(Math.ceil(t)); line = t < 4 ? `${o.name} is arriving` : `${o.name} is on the way`; k = 1 - t / Math.max(1, o.T0); }
-        else if (o.phase === 'waiting' || o.phase === 'boarding') { big = near < 12 ? 'Here' : 'Arrived'; line = near < 12 ? `${o.name} is beside you` : `${o.name} is waiting at the pick-up, ${Math.round(near)} m away`; k = 1; }
-        else if (o.phase === 'asking') { big = '–'; line = 'Tell the driver where to'; k = 0; }
-        else if (o.phase === 'driving') { big = g.fmtSec(Math.ceil(t)); line = `to ${o.dest.name} · ${(o.drv.remaining() / 1000).toFixed(1)} km`; k = st.s / Math.max(1, o.drv.path.len); }
-        else { big = 'Arrived'; line = o.dest ? o.dest.name : ''; k = 1; }
+        if (o.phase === 'coming') { big = t < 4 ? tr('phone.eta.now') : g.fmtSec(Math.ceil(t)); line = tr(t < 4 ? 'phone.ride.arriving' : 'phone.ride.coming', { name: o.name }); k = 1 - t / Math.max(1, o.T0); }
+        else if (o.phase === 'waiting' || o.phase === 'boarding') { big = tr(near < 12 ? 'phone.eta.here' : 'phone.eta.arrived'); line = near < 12 ? tr('phone.ride.beside', { name: o.name }) : tr('phone.ride.at_pickup', { name: o.name, m: Math.round(near) }); k = 1; }
+        else if (o.phase === 'asking') { big = '–'; line = tr('phone.ride.where_to'); k = 0; }
+        else if (o.phase === 'driving') { big = g.fmtSec(Math.ceil(t)); line = tr('phone.ride.to', { dest: o.dest.name, km: (o.drv.remaining() / 1000).toFixed(1) }); k = st.s / Math.max(1, o.drv.path.len); }
+        else { big = tr('phone.eta.arrived'); line = o.dest ? o.dest.name : ''; k = 1; }
         const stop = o.phase === 'coming' || o.phase === 'waiting' || o.phase === 'boarding'
-          ? `<span class="pk"></span><span>Pick-up${walk > 20 && !inside ? ` · ${Math.round(walk)} m walk` : ''}</span>` : '';
-        const to = o.dest ? `<span class="ds"></span><span>${o.dest.name}</span>` : o.kind === 'taxi' && !inside ? '<span class="ds"></span><span>Tell the driver when you get in</span>' : '';
+          ? `<span class="pk"></span><span>${walk > 20 && !inside ? tr('phone.pickup_walk', { m: Math.round(walk) }) : tr('phone.pickup')}</span>` : '';
+        const to = o.dest ? `<span class="ds"></span><span>${o.dest.name}</span>` : o.kind === 'taxi' && !inside ? `<span class="ds"></span><span>${tr('phone.tell_driver')}</span>` : '';
         html = `<div class="gph-eta"><b class="num">${big}</b><span>${line}</span></div>`
           + `<div class="gph-bar" style="--k:${Math.max(0.02, Math.min(1, k)).toFixed(3)}"><i></i></div>`
           + `<div class="gph-driver"><span class="av" style="--c:${o.hex}">${o.name[0]}</span><span class="who"><b>${o.name} <span class="rt">★ ${o.rating}</span></b><span class="note">${g.rideCar(o)[0].toUpperCase()}${g.rideCar(o).slice(1)}</span></span><span class="gph-plate mono">${o.plate}</span></div>`
           + (stop || to ? `<div class="gph-trip">${stop}${to}</div>` : '')
-          + `<div class="list">${g.player.mode === 'foot' && o.phase !== 'boarding' ? item('Cancel the ride', '', () => { g.cancelRide(); phoneShow('home'); }) : ''}</div>`;
-      } else html = '<p class="note">No ride booked.</p>';
-      html += `<div class="row"><button class="btn" data-back>Back</button></div>`;
+          + `<div class="list">${g.player.mode === 'foot' && o.phase !== 'boarding' ? item(tr('phone.ride.cancel'), '', () => { g.cancelRide(); phoneShow('home'); }) : ''}</div>`;
+      } else html = `<p class="note">${tr('phone.ride.none')}</p>`;
+      html += `<div class="row"><button class="btn" data-back>${tr('phone.back')}</button></div>`;
     }
     phone.acts = acts;
     phone.body.innerHTML = html;
@@ -80,5 +81,6 @@ window.OEGameHandset = function (g) {
   });
   g.on(g.$('#gph-close'), 'click', () => phoneShow(false));
   g.on(g.$('#g-phone-btn'), 'click', () => phoneShow(phone.el.hidden ? undefined : false));
+  OEI18n.on(() => { if (!phone.el.hidden) phoneRender(); }); // (drawn again in a language picked while it is up)
   return { phone, phoneRender, phoneShow, rideMapFrame, rideOn };
 };

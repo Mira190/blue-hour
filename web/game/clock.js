@@ -31,7 +31,8 @@ window.OEGameClock = function (g) {
     if (g.junctions.heads) g.junctions.heads.setNight(night);
     const loc = g.S.utcToLocal(g.S.localToUtc(clock.y, clock.m, clock.d, clock.min));
     g.$('#g-time').textContent = `${g.fmtMin(clock.min)} ${loc.zone}`;
-    g.$('#g-date').textContent = `${clock.d} ${g.MONTHS[clock.m - 1]}${clock.frozen ? ' · paused' : clock.scale === 1 ? ' · real time' : ''}`;
+    const dm = { d: clock.d, month: OEI18n.t('dyn.sys.mon.' + clock.m) }; // (g.MONTHS in English)
+    g.$('#g-date').textContent = clock.frozen ? OEI18n.t('sys.clock.date_paused', dm) : clock.scale === 1 ? OEI18n.t('sys.clock.date_live', dm) : OEI18n.t('sys.clock.date', dm);
   }
   return { applySun, clock, setClock };
 };

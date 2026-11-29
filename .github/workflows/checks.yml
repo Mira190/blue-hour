@@ -153,7 +153,7 @@ jobs:
           { sudo grep -ls 'packages.microsoft.com' /etc/apt/sources.list.d/* || true; } | xargs -r sudo rm -f
           npm install -g "playwright@$PLAYWRIGHT"
           npx playwright install --with-deps chromium
-          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri fonts-noto-cjk
       # (a renderer that does not come up is asked again without the shaders kept from earlier runs, whatever kept them
       # wrong; SwiftShader is slow but plays, while a browser with no WebGL at all fails every check in it, so the shard
       # stops here, in seconds, and does not wait out a check's timeout)

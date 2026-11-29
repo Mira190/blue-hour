@@ -48,7 +48,10 @@ window.OEWeather = (function () {
     storm: { rain: 1, cloud: 1, storm: 1, windK: 2.4 },
     snow: { rain: 0, snow: 0.8, cloud: 0.95, windK: 0.7, tempMax: -1 },
   };
-  const NAMES = { live: 'As the season brings it', now: 'Live, as it is there now', clear: 'Clear', overcast: 'Overcast', fog: 'Fog', drizzle: 'Drizzle', rain: 'Rain', storm: 'Thunderstorm', snow: 'Snow', off: 'Off' };
+  // (getters: each name in the player's language when it is read, web/i18n.js)
+  const NAMES = { get live() { return OEI18n.t('sys.weather.live'); }, get now() { return OEI18n.t('sys.weather.now'); }, get clear() { return OEI18n.t('sys.weather.clear'); },
+    get overcast() { return OEI18n.t('sys.weather.overcast'); }, get fog() { return OEI18n.t('sys.weather.fog'); }, get drizzle() { return OEI18n.t('sys.weather.drizzle'); },
+    get rain() { return OEI18n.t('sys.weather.rain'); }, get storm() { return OEI18n.t('sys.weather.storm'); }, get snow() { return OEI18n.t('sys.weather.snow'); }, get off() { return OEI18n.t('sys.weather.off'); } };
   // ------------------------------------------------------------ the one weather state
   // OEWeather.S: what the weather is now, eased frame by frame by the game's weather (create().update).
   // Everything that depends on the weather reads this (the sky and clouds, the trees, the water, the
@@ -115,10 +118,10 @@ window.OEWeather = (function () {
   function onChange(f) { listeners.push(f); return () => { const i = listeners.indexOf(f); if (i >= 0) listeners.splice(i, 1); }; }
   // a few words for a HUD or a diary line: 'Light snow, -1°', 'Thunderstorm, 24°'
   function describe(s = S) {
-    const w = s.kind === 'snow' ? (s.snow < 0.35 ? 'Light snow' : s.snow > 0.75 ? 'Heavy snow' : 'Snow')
-      : s.kind === 'storm' ? 'Thunderstorm' : s.kind === 'rain' ? (s.rain > 0.8 ? 'Heavy rain' : 'Rain') : s.kind === 'drizzle' ? 'Drizzle'
-        : s.kind === 'fog' ? (s.fog > 0.6 ? 'Fog' : 'Mist') : s.kind === 'overcast' ? 'Overcast' : s.cover > 0.3 ? 'Fair' : 'Clear';
-    return `${w}${s.windSpeed > 10 ? ', windy' : ''}, ${Math.round(s.temp)}°`;
+    const w = s.kind === 'snow' ? (s.snow < 0.35 ? OEI18n.t('sys.weather.light_snow') : s.snow > 0.75 ? OEI18n.t('sys.weather.heavy_snow') : OEI18n.t('sys.weather.snow'))
+      : s.kind === 'storm' ? OEI18n.t('sys.weather.storm') : s.kind === 'rain' ? (s.rain > 0.8 ? OEI18n.t('sys.weather.heavy_rain') : OEI18n.t('sys.weather.rain')) : s.kind === 'drizzle' ? OEI18n.t('sys.weather.drizzle')
+        : s.kind === 'fog' ? (s.fog > 0.6 ? OEI18n.t('sys.weather.fog') : OEI18n.t('sys.weather.mist')) : s.kind === 'overcast' ? OEI18n.t('sys.weather.overcast') : s.cover > 0.3 ? OEI18n.t('sys.weather.fair') : OEI18n.t('sys.weather.clear');
+    return s.windSpeed > 10 ? OEI18n.t('sys.weather.describe_windy', { w, deg: Math.round(s.temp) }) : OEI18n.t('sys.weather.describe', { w, deg: Math.round(s.temp) });
   }
   const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -754,8 +757,8 @@ void main() {
     if (guardOn && !chosen && mode === 'live') {
       let kept = null;
       try { kept = localStorage.getItem(GUARD_KEY); } catch (e) { /* storage blocked */ }
-      if (kept === 'off') { level = 0; guardNote = 'Weather is off: it ran slowly here last time. Turn it on in the menu (Esc).'; }
-      else if (tier === 'low' && kept !== 'light') { level = 0; guardNote = 'Weather is off on this device, to keep it smooth. Turn it on in the menu (Esc).'; }
+      if (kept === 'off') { level = 0; guardNote = OEI18n.t('sys.weather.guard_slow'); }
+      else if (tier === 'low' && kept !== 'light') { level = 0; guardNote = OEI18n.t('sys.weather.guard_low'); }
       else if (kept === 'light') level = 1;
     }
     if (level === 0) mode = 'off';
@@ -1061,7 +1064,7 @@ void main() {
       set shed(v) {
         if (v >= 2 && this.shed < 2) {
           if (chosen) { dropless = true; setLevel(1); }
-          else { shedOff = true; setLevel(0, 'Weather is off: this device is busy enough without it. Turn it on in the menu (Esc).'); }
+          else { shedOff = true; setLevel(0, OEI18n.t('sys.weather.guard_busy')); }
         } else if (v === 1 && level === 2) setLevel(1);
         else if (v < this.shed) {
           // the frame has room again (a two-way governor, issue 352): back up to what was asked, light (1) or

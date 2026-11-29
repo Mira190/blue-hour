@@ -1690,22 +1690,23 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     }
     // what holds it up, as a self-driving car's screen puts it ('' when nothing does): the line ahead and
     // why it stops there, the car it gives way to, the queue, the people crossing, the car it goes round
-    const LINE_SAYS = { red: 'Stopping for the red light', amber: 'Stopping for the amber light', 'stop sign': 'Stopping at the stop sign',
-      'crossing red': 'Stopping at the crossing', zebra: 'Giving way to people crossing', cross: 'Waiting for the junction to clear',
-      turn: 'Waiting its turn at the junction', give: 'Giving way to the main road', room: 'Waiting for room beyond the junction' };
+    // (getters: the words in the player's language, web/i18n.js)
+    const LINE_SAYS = { get red() { return OEI18n.t('ride.car.red'); }, get amber() { return OEI18n.t('ride.car.amber'); }, get 'stop sign'() { return OEI18n.t('ride.car.stop_sign'); },
+      get 'crossing red'() { return OEI18n.t('ride.car.crossing_red'); }, get zebra() { return OEI18n.t('ride.car.zebra'); }, get cross() { return OEI18n.t('ride.car.cross'); },
+      get turn() { return OEI18n.t('ride.car.turn'); }, get give() { return OEI18n.t('ride.car.give'); }, get room() { return OEI18n.t('ride.car.room'); } };
     function intentOf(slowed, atLine, across) {
       if (st.done) return '';
-      if (st.backoff > 0) return 'Backing up to let a car through';
-      if (st.mirror) return 'Waiting for a gap to pull out';
-      if (st.pass || Math.abs(st.shift) > 0.2) return 'Going round a stopped car';
+      if (st.backoff > 0) return OEI18n.t('ride.car.backoff');
+      if (st.mirror) return OEI18n.t('ride.car.mirror');
+      if (st.pass || Math.abs(st.shift) > 0.2) return OEI18n.t('ride.car.pass');
       if (!slowed) return '';
-      if (atLine) return LINE_SAYS[st.junction] || 'Stopping at the line';
+      if (atLine) return LINE_SAYS[st.junction] || OEI18n.t('ride.car.line');
       const b = st.block;
-      if (b && b.walker) return 'Waiting for people crossing';
-      if (b && !b.half) return 'Waiting for someone in the road';
-      if (across) return b && b.mv ? 'Giving way to a car turning across' : 'Giving way to a car crossing';
-      if (queued) return 'In the queue for the junction';
-      return st.v < 0.5 ? 'Waiting behind the car ahead' : 'Following the car ahead';
+      if (b && b.walker) return OEI18n.t('ride.car.walker');
+      if (b && !b.half) return OEI18n.t('ride.car.someone');
+      if (across) return b && b.mv ? OEI18n.t('ride.car.across_turn') : OEI18n.t('ride.car.across');
+      if (queued) return OEI18n.t('ride.car.queue');
+      return st.v < 0.5 ? OEI18n.t('ride.car.behind') : OEI18n.t('ride.car.follow');
     }
     // is a car coming up the lane it pulls out into, behind it, within 3.5 s?
     const mq = {};
