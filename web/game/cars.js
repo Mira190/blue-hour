@@ -641,8 +641,10 @@ if (uWeave > 0.0 && gl_FrontFacing) {
   // wall's top, which a car's tyres meet as a wall. Driven with a walker's step, your car went up onto Hachiko Square's
   // planter (0.72 m) from the kerb beside it and stood there on its edge, nose and side up against the wall behind
   const CAR_STEP = 0.25;
-  // the floor a car's wheels at height z stand on at (x, y): the highest surface no more than CAR_STEP over them
-  const carFloor = (nav, x, y, z) => nav.floorAt(x, y, z - (nav.STEP - CAR_STEP));
+  // the floor a car's wheels at height z stand on at (x, y): the highest surface no more than CAR_STEP over them, the
+  // expressways' decks among them (nav.floorAt cars: a walker's floor leaves them out, decks.js walk false). Asked as a
+  // walker's, the Shuto was no floor to your car: up its ramp the car stayed on the road under it and drove into its slab
+  const carFloor = (nav, x, y, z) => nav.floorAt(x, y, z - (nav.STEP - CAR_STEP), true);
   // the floor under a point of the car o metres along its axis (fx, fy) from its middle at (x, y), its wheels at z, reached
   // from the middle: the floor there no more than a kerb over the middle's and no more than 3.5 m under it, or, where
   // nothing is within a kerb of it there, reached by halves (the middle to halfway, halfway to there), down to spans of
@@ -660,7 +662,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     // within 3.5 m below, and the car met its own ramp as a ledge, issue 173. So that too is reached by halves, and
     // the floor below is what is there only when the halves find nothing nearer)
     // (and a floor within a kerb under it may lie under the foot of such a ramp: is there one a walker would step up to?)
-    const up = f && far && f.z >= z0 - CAR_STEP ? nav.floorAt(x1, y1, z0) : null;
+    const up = f && far && f.z >= z0 - CAR_STEP ? nav.floorAt(x1, y1, z0, true) : null;
     if (f && (!far || (f.z >= z0 - CAR_STEP && !(up && up.z > f.z + 0.01)))) return drop;
     if (!far) return null;
     const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, zm = reachFloor(nav, x0, y0, z0, mx, my);
@@ -678,7 +680,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
   // is there a ledge at (x, y) under a car at height z: a surface over its floor there by more than a kerb, and low enough
   // for a walker to step onto (so not a wall, which nav.push keeps the body out of)
   function ledgeAt(nav, x, y, z) {
-    const lo = carFloor(nav, x, y, z), hi = nav.floorAt(x, y, z + 0.1);
+    const lo = carFloor(nav, x, y, z), hi = nav.floorAt(x, y, z + 0.1, true);
     return !!(lo && hi && hi.z > lo.z + CAR_STEP);
   }
   // how many of nine points over a car's footprint (its corners, the middles of its sides and ends, its centre) are over a
@@ -689,6 +691,20 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     for (const u of [hl - 0.1, 0, 0.1 - hl]) {
       const zu = u ? axisFloor(nav, p.x, p.y, p.z, fx, fy, u) ?? p.z : p.z; // (the floor at that end, up or down the street's slope)
       for (const w of [hw - 0.05, 0, 0.05 - hw]) if (ledgeAt(nav, p.x + fx * u - fy * w, p.y + fy * u + fx * w, zu)) n++;
+    }
+    return n;
+  }
+  // how many of fifteen points over its footprint (five down its length, three across) are inside a deck's slab or parapet (nav.deckHit), each on the floor under that end:
+  // a ramp's foot standing more than a kerb over the road, met end on, has its slab over the bonnet and is a wall, as a
+  // ledge is (pushed out sideways, nav.pushDeck, the car would be thrown across the deck's width)
+  const BODY_TOP = 1.6; // (its roof, as the walls take it: nav.push in collide)
+  function decksIn(nav, p, hl, hw) {
+    if (!nav.deckHit || !nav.deckNear(p.x, p.y, hl + 1)) return 0;
+    const fx = Math.sin(p.h), fy = Math.cos(p.h);
+    let n = 0;
+    for (const u of [hl - 0.1, hl / 2, 0, -hl / 2, 0.1 - hl]) {
+      const zu = u ? axisFloor(nav, p.x, p.y, p.z, fx, fy, u) ?? p.z : p.z;
+      for (const w of [hw - 0.05, 0, 0.05 - hw]) if (nav.deckHit(p.x + fx * u - fy * w, p.y + fy * u + fx * w, zu, BODY_TOP)) n++;
     }
     return n;
   }
@@ -776,8 +792,8 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       } else if (st.x !== px || st.y !== py || st.h !== ph) {
         // a ledge higher than a kerb under any part of it (a planter, a plinth, a low wall): a wall to its tyres. Back to
         // where it was, as off an edge, unless it was already over as much of one there (put down half on it: driven off)
-        const n1 = ledgesUnder(nav, st, C.half, C.hw);
-        if (n1 && n1 > ledgesUnder(nav, { x: px, y: py, z: st.z, h: ph }, C.half, C.hw)) {
+        const n1 = ledgesUnder(nav, st, C.half, C.hw) + decksIn(nav, st, C.half, C.hw);
+        if (n1 && n1 > ledgesUnder(nav, { x: px, y: py, z: st.z, h: ph }, C.half, C.hw) + decksIn(nav, { x: px, y: py, z: st.z, h: ph }, C.half, C.hw)) {
           const vn = Math.hypot(st.vx, st.vy);
           st.x = px; st.y = py; st.h = ph; st.vx *= -0.15; st.vy *= -0.15; st.r *= 0.3;
           if (vn > 1.5) events.push({ type: 'bump', what: 'wall', speed: vn });
@@ -855,6 +871,15 @@ if (uWeave > 0.0 && gl_FrontFacing) {
         const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.push(cx, cy, st.z, rad, 1.6), dx = p.x - cx, dy = p.y - cy;
         if (dx || dy) { what = what || 'wall'; shove(o, dx, dy); }
       }
+      // the decks' slabs and parapets (nav.pushDeck), each circle on the floor it stands on there: a bridge's or a ramp's
+      // side met from the road beside it, its parapet from the deck. They were no wall to it, and it went into them
+      if (nav.pushDeck && nav.deckNear(st.x, st.y, C.half + rad + 1)) {
+        for (const o of offs) {
+          const cx = st.x + fx * o, cy = st.y + fy * o, zo = axisFloor(nav, st.x, st.y, st.z, fx, fy, o) ?? st.z;
+          const p = nav.pushDeck(cx, cy, zo, rad, BODY_TOP), dx = p.x - cx, dy = p.y - cy;
+          if (dx || dy) { what = what || 'wall'; shove(o, dx, dy); }
+        }
+      }
       // the guard rails a hero level draws along its kerbs (nav.pushFence): as solid to the car as a wall. They were solid
       // on foot only, and a car driven at the white pipes stood with them through its bonnet
       if (nav.pushFence) {
@@ -920,7 +945,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       // (on the ground a walker would stand on there, where it is within a step and a half of the road's own height: the
       // wheel handed back must find the car on a floor its own step can drive on, and a road drawn a little under
       // the ground's surface does not sink it)
-      const f = nav.floorAt(st.x, st.y, c.z + 1.6);
+      const f = nav.floorAt(st.x, st.y, c.z + 1.6, true);
       st.z = f && f.z > c.z - 1.5 ? (Math.abs(f.z - st.z) < 1 ? st.z + (f.z - st.z) * Math.min(1, dt * 12) : f.z) : c.z;
       st.v = c.v; st.vx = Math.sin(st.h) * c.v; st.vy = Math.cos(st.h) * c.v; st.speed = Math.abs(c.v);
       st.r = dt > 0 ? angDiff(st.h, ph) / dt : 0; st.steer = c.steer || 0; st.brake = !!c.brake; st.slip = 0; st.vz = 0; st.air = false; st.reverse = c.v < -0.05; st.grip = 1;
@@ -1894,5 +1919,5 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     return { st, update, finish, jump, leave, poseAt, path: P, box: () => boxOf(st, C.half, C.hw, C.top), remaining: () => st.end - st.s, timeLeft, total: () => timed().total };
   }
 
-  return { car, headlamp, beam: BEAM, drive, router, path, chauffeur, queueing, pushOut, sweep, boxOf, kerbOf, ledgesUnder, bodyStands, CAR_STEP, ROADW, LANE, PERF, weather: WX, setWeather, sprayStep, sprayState: () => SPRAY };
+  return { car, headlamp, beam: BEAM, drive, router, path, chauffeur, queueing, pushOut, sweep, boxOf, kerbOf, ledgesUnder, decksIn, bodyStands, CAR_STEP, ROADW, LANE, PERF, weather: WX, setWeather, sprayStep, sprayState: () => SPRAY };
 })();

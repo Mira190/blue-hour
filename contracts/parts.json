@@ -316,6 +316,7 @@
     "OEDecks": [
      "clearColumns",
      "mesh",
+     "parapetSides",
      "plan"
     ],
     "OEDoors": [

@@ -200,7 +200,11 @@ window.OEDecks = (function () {
     // side the other deck is, so that the outer edge runs on unbroken)
     for (const d of segs) { const r = recs[d.li]; if (!r.hw) r.hw = [new Float32Array(r.zs.length), new Float32Array(r.zs.length)]; for (const w of r.hw) w[d.k] = w[d.k + 1] = d.hw; }
     const wAt = (d, s, left) => { const w = recs[d.li].hw[left ? 0 : 1]; return w[d.k] + (w[d.k + 1] - w[d.k]) * s; };
-    const fixed = (r, k) => r.cls[k] !== 2 && !(soft && Math.abs(r.moved[k]) < SOFT);
+    // (but never a road's foot, where its deck comes down onto the road and the road carries on along the ground past it:
+    // moved, the deck's end stood over the road it joins, the step closed #173 took away. Graded with the Shuto's main
+    // line beside them, the Shibuya ramps' feet stood 0.4 to 0.8 m over Route 246, and your car met them as a wall)
+    const foot = (r, k) => r.kind === 'road' && ((k > 0 && r.cls[k - 1] === 0) || (k < r.zs.length - 1 && r.cls[k + 1] === 0));
+    const fixed = (r, k) => r.cls[k] !== 2 && (foot(r, k) || !(soft && Math.abs(r.moved[k]) < SOFT));
     // A line that starts on another line's deck, short of its middle (steps or a path off a footway, mapped from a point
     // beside it, Tetsugaku's hillside steps by the Philosopher's Path, #401), starts at that deck's height and is graded
     // with it: left on the ground under the deck, its first piece would rise through the slab
@@ -450,6 +454,29 @@ window.OEDecks = (function () {
       if (m > 2) { over2++; movers.push([+(r.o.p[3 * k] / 10).toFixed(0), +(r.o.p[3 * k + 1] / 10).toFixed(0), r.o.c, +r.moved[k].toFixed(1)]); }
     }
     for (const r of recs) { delete r.sum; delete r.cnt; delete r.floor; delete r.knot; }
+    // A street's deck brought down by the grading to a point (one level with a street it meets there at grade) lies on the
+    // straight line from that point to the ground or the next such point along it, within DIP * 2, and comes down to it
+    // from further on no steeper than a ramp: lowered by less than RISE each, so that nothing passing under is buried.
+    // Brought down at the one point alone, a street south of Shibuya (857,-1583, on the ground in the data, carried over a
+    // dip before the railway's approach) rose 2.3 m over level ground, fell to the street it meets at 24 % and climbed at
+    // 13 %: a V your car's bumper went into (tools/deck_drive.js). (Not a motorway's: a viaduct keeps its measured heights)
+    for (const r of recs) {
+      if (r.kind !== 'road' || r.o.c === 'motorway') continue;
+      const n = r.zs.length, p = r.o.p, down = new Set();
+      for (let k = 0; k < n; k++) if (r.cls[k] === 2 && r.moved[k] < -0.3) down.add(k);
+      if (!down.size) continue;
+      const cum = new Float32Array(n), T = k => nav.terrain(p[3 * k] / 10, p[3 * k + 1] / 10);
+      for (let k = 1; k < n; k++) cum[k] = cum[k - 1] + Math.hypot(p[3 * k] - p[3 * k - 3], p[3 * k + 1] - p[3 * k - 2]) / 10;
+      const anchors = [];
+      for (let k = 0; k < n; k++) if (r.cls[k] !== 2 || down.has(k)) anchors.push(k);
+      const lower = (k, z) => { if (r.cls[k] === 2 && !down.has(k) && z < r.zs[k] && r.zs[k] - z < RISE) r.zs[k] = Math.max(z, T(k) + 0.05); };
+      for (let q = 0; q + 1 < anchors.length; q++) {
+        const a = anchors[q], b = anchors[q + 1], L = cum[b] - cum[a];
+        if (b - a < 2 || L > 2 * DIP || !(down.has(a) || down.has(b))) continue;
+        for (let k = a + 1; k < b; k++) lower(k, r.zs[a] + (r.zs[b] - r.zs[a]) * (cum[k] - cum[a]) / L);
+      }
+      for (const a of down) for (let k = 0; k < n; k++) lower(k, r.zs[a] + RAMP * Math.abs(cum[k] - cum[a]));
+    }
     // write the levels back: the lines, the runs' points and columns, the pieces
     for (const r of recs) { const p = r.o.p; for (let k = 0; k < r.zs.length; k++) p[3 * k + 2] = Math.round(r.zs[k] * 10); }
     for (const run of runs) {
@@ -832,22 +859,12 @@ window.OEDecks = (function () {
     return { runs, segs, crossing, eased };
   }
 
-  // the decks as one mesh: slab, parapets and columns, from plan()'s runs
-  function mesh(runs, lin) {
-    const pos = [], col = [];
-    const C = { road: lin('#56595d'), foot: lin('#a7a398'), side: lin('#b3afa5'), under: lin('#8e8a82') };
-    const V = (x, y, z) => [x, z, -y]; // local (x east, y north, z up) to three.js
-    const quad = (a, b, c, d, k) => { for (const v of [a, b, c, a, c, d]) { pos.push(...v); col.push(k.r, k.g, k.b); } };
-    const box = (x, y, z0, z1, hx, hy, ex, ey, k) => { // an upright box, half sizes hx along (ex, ey) and hy across
-      const P = (u, v, z) => V(x + ex * u - ey * v, y + ey * u + ex * v, z);
-      const c = [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]];
-      for (let i = 0; i < 4; i++) { const [u0, v0] = c[i], [u1, v1] = c[(i + 1) % 4]; quad(P(u0, v0, z0), P(u1, v1, z0), P(u1, v1, z1), P(u0, v0, z1), k); }
-      quad(P(-hx, -hy, z1), P(hx, -hy, z1), P(hx, hy, z1), P(-hx, hy, z1), k);
-    };
-    // a parapet stands only where its deck has an edge: not on another deck's surface, as where a dual
-    // carriageway's two lines are each laid as a deck wider than the gap between them (Chuo-dori over the
-    // Nihonbashi, issue 234: each one's inner parapet stood across the other's lanes, slanting where the
-    // lines converge on the bank). (pieces of every deck in 20 m cells; within a metre and a half in height)
+  // Which of each run's parapets are drawn: [run][piece] -> [left, right]. A parapet stands only where its deck has an
+  // edge: not on another deck's surface, as where a dual carriageway's two lines are each laid as a deck wider than the
+  // gap between them (Chuo-dori over the Nihonbashi, issue 234: each one's inner parapet stood across the other's lanes,
+  // slanting where the lines converge on the bank). (pieces of every deck in 20 m cells; within a metre and a half in
+  // height.) The car meets the parapets drawn and no others (game.js hands these to nav's decks: nav.pushDeck)
+  function parapetSides(runs) {
     const CELL = 20, cells = new Map(), cellKey = (x, y) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
     runs.forEach((r, ri) => {
       for (let i = 0; i < r.pts.length - 1; i++) {
@@ -869,6 +886,39 @@ window.OEDecks = (function () {
       }
       return false;
     };
+    return runs.map((r, ri) => {
+      const n = r.pts.length, hw = r.w / 2, out = [];
+      const L = r.pts.map((q, i) => {
+        const a = r.pts[Math.max(0, i - 1)], b = r.pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+        return [-dy / d, dx / d];
+      });
+      const H = (i, v) => (r.hws ? r.hws[v > 0 ? 0 : 1][i] : hw);
+      for (let i = 0; i < n - 1; i++) {
+        const j = i + 1, side = [false, false];
+        if (r.parapet !== false) [1, -1].forEach((s, k) => {
+          const o = s * (H(i, s) + H(j, s)) / 2;
+          const mx = (r.pts[i][0] + r.pts[j][0]) / 2 + (L[i][0] + L[j][0]) / 2 * o, my = (r.pts[i][1] + r.pts[j][1]) / 2 + (L[i][1] + L[j][1]) / 2 * o;
+          side[k] = !onOther(ri, mx, my, (r.pts[i][2] + r.pts[j][2]) / 2);
+        });
+        out.push(side);
+      }
+      return out;
+    });
+  }
+
+  // the decks as one mesh: slab, parapets and columns, from plan()'s runs
+  function mesh(runs, lin) {
+    const pos = [], col = [];
+    const C = { road: lin('#56595d'), foot: lin('#a7a398'), side: lin('#b3afa5'), under: lin('#8e8a82') };
+    const V = (x, y, z) => [x, z, -y]; // local (x east, y north, z up) to three.js
+    const quad = (a, b, c, d, k) => { for (const v of [a, b, c, a, c, d]) { pos.push(...v); col.push(k.r, k.g, k.b); } };
+    const box = (x, y, z0, z1, hx, hy, ex, ey, k) => { // an upright box, half sizes hx along (ex, ey) and hy across
+      const P = (u, v, z) => V(x + ex * u - ey * v, y + ey * u + ex * v, z);
+      const c = [[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy]];
+      for (let i = 0; i < 4; i++) { const [u0, v0] = c[i], [u1, v1] = c[(i + 1) % 4]; quad(P(u0, v0, z0), P(u1, v1, z0), P(u1, v1, z1), P(u0, v0, z1), k); }
+      quad(P(-hx, -hy, z1), P(hx, -hy, z1), P(hx, hy, z1), P(-hx, hy, z1), k);
+    };
+    const sides = parapetSides(runs);
     runs.forEach((r, ri) => {
       const n = r.pts.length, hw = r.w / 2, top = r.colour ? lin(r.colour) : C[r.kind]; // (a strip's approach: its deck's colour)
       // the left of the line at each point, the average of the pieces either side
@@ -886,10 +936,8 @@ window.OEDecks = (function () {
         quad(at(i, 1, 0), at(j, 1, 0), at(j, 1, -THICK), at(i, 1, -THICK), C.side);                          // its edges
         quad(at(i, -1, -THICK), at(j, -1, -THICK), at(j, -1, 0), at(i, -1, 0), C.side);
         quad(at(i, 1, -THICK), at(j, 1, -THICK), at(j, -1, -THICK), at(i, -1, -THICK), C.under);             // the soffit
-        if (r.parapet !== false) for (const s of [1, -1]) { // parapets: outer face, top, inner face
-          const o = s * (H(i, s) + H(j, s)) / 2;
-          const mx = (r.pts[i][0] + r.pts[j][0]) / 2 + (L[i][0] + L[j][0]) / 2 * o, my = (r.pts[i][1] + r.pts[j][1]) / 2 + (L[i][1] + L[j][1]) / 2 * o;
-          if (onOther(ri, mx, my, (r.pts[i][2] + r.pts[j][2]) / 2)) continue;
+        for (const s of [1, -1]) { // parapets: outer face, top, inner face
+          if (!sides[ri][i][s > 0 ? 0 : 1]) continue;
           quad(at(i, s, 0), at(j, s, 0), at(j, s, PARAPET), at(i, s, PARAPET), C.side);
           quad(at(i, s, PARAPET), at(j, s, PARAPET), at(j, s, PARAPET, PARAPET_W), at(i, s, PARAPET, PARAPET_W), C.side);
           quad(at(i, s, PARAPET, PARAPET_W), at(j, s, PARAPET, PARAPET_W), at(j, s, 0, PARAPET_W), at(i, s, 0, PARAPET_W), C.side);
@@ -906,5 +954,5 @@ window.OEDecks = (function () {
     return M;
   }
 
-  return { plan, mesh, clearColumns, together, RISE };
+  return { plan, mesh, clearColumns, together, parapetSides, RISE };
 })();

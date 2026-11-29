@@ -276,7 +276,7 @@ button, input, select { font: inherit; color: inherit; }
 .num, .mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
 h1, h2, h3 { text-wrap: balance; margin: 0; font-weight: 300; }
 a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
-:is(.app, .game-app) kbd { font: 400 9.5px/1 var(--f-mono); letter-spacing: 0.04em; border: 1px solid var(--line-2); border-radius: var(--r); padding: 2px 5px;
+:is(.app, .game-app) kbd { font: 400 12px/1 var(--f-mono); letter-spacing: 0.04em; border: 1px solid var(--line-2); border-radius: var(--r); padding: 2px 5px;
   background: rgba(236, 232, 225, 0.05); color: var(--ink); }
 :is(.app, .game-app) ::-webkit-scrollbar { width: 8px; height: 8px; }
 :is(.app, .game-app) ::-webkit-scrollbar-thumb { background: rgba(236, 232, 225, 0.12); border-radius: 4px; border: 2px solid transparent; background-clip: padding-box; }
@@ -284,7 +284,7 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 :is(.app, .game-app) { scrollbar-color: rgba(236, 232, 225, 0.14) transparent; scrollbar-width: thin; }
 
 /* ---------- shared pieces ---------- */
-.eyebrow { font: 400 9.5px/1.3 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.eyebrow { font: 400 12px/1.3 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
 .note { font-size: 12px; color: var(--muted); }
 /* the title card's corner marks, on the cards that carry the story */
 .brackets::before, .brackets::after { content: ""; position: absolute; width: 10px; height: 10px; border: 0 solid var(--accent); pointer-events: none; }
@@ -292,18 +292,18 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .brackets::after { right: -1px; bottom: -1px; border-width: 0 1px 1px 0; }
 .btn { border: 1px solid var(--line); background: rgba(236, 232, 225, 0.03); color: var(--ink); border-radius: var(--r); padding: 11px 14px; cursor: pointer;
   display: inline-flex; gap: 12px; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap;
-  font: 400 10px/1.2 var(--f-display); letter-spacing: 0.16em; text-transform: uppercase; transition: background 0.3s, border-color 0.3s, color 0.3s; }
+  font: 400 12.5px/1.2 var(--f-display); letter-spacing: 0.16em; text-transform: uppercase; transition: background 0.3s, border-color 0.3s, color 0.3s; }
 .btn:hover { border-color: rgba(236, 232, 225, 0.45); background: rgba(236, 232, 225, 0.07); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
 .btn:disabled { opacity: 0.4; cursor: default; }
-.btn kbd { border: 0 !important; background: none !important; padding: 0 !important; font-size: 9px !important; opacity: 0.6; color: inherit !important; }
+.btn kbd { border: 0 !important; background: none !important; padding: 0 !important; font-size: 12px !important; opacity: 0.6; color: inherit !important; }
 .chip-btn { border: 1px solid var(--line); background: var(--hud); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-radius: var(--r); padding: 9px 12px;
   cursor: pointer; display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; color: var(--ink-2);
-  font: 400 9.5px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; transition: color 0.3s, border-color 0.3s, background 0.3s; }
+  font: 400 12px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; transition: color 0.3s, border-color 0.3s, background 0.3s; }
 .chip-btn:hover { color: var(--ink); border-color: var(--line-2); }
 .chip-btn[aria-pressed="true"] { color: var(--accent); border-color: rgba(255, 176, 102, 0.55); background: rgba(40, 26, 12, 0.6); }
-.chip-btn kbd { font-size: 9px !important; padding: 1px 4px !important; color: var(--muted) !important; }
+.chip-btn kbd { font-size: 12px !important; padding: 1px 4px !important; color: var(--muted) !important; }
 a.chip-btn { text-decoration: none; }
 .play-chip { background: var(--accent); border-color: var(--accent); color: var(--accent-ink) !important; }
 .play-chip:hover { background: var(--accent-2); border-color: var(--accent-2); }
@@ -329,20 +329,20 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .loader { position: absolute; inset: 0; display: grid; place-items: center; z-index: 8; color: var(--ink);
   background: radial-gradient(90% 70% at 50% 42%, #0b111b 0%, #04060b 70%); transition: opacity 0.6s ease; }
 .loader > div { width: min(460px, 86%); display: grid; justify-items: center; text-align: center; }
-.loader .wm { font: 250 11px/1 var(--f-display); letter-spacing: 0.62em; margin-right: -0.62em; color: var(--ink); opacity: 0.85; }
+.loader .wm { font: 250 13px/1 var(--f-display); letter-spacing: 0.62em; margin-right: -0.62em; color: var(--ink); opacity: 0.85; }
 .loader .wm b { font-weight: 250; color: var(--accent); }
-.loader .ld-mode { margin-top: 44px; font: 400 9.5px/1 var(--f-mono); letter-spacing: 0.32em; margin-right: -0.32em; text-transform: uppercase; color: var(--accent); }
+.loader .ld-mode { margin-top: 44px; font: 400 12px/1 var(--f-mono); letter-spacing: 0.32em; margin-right: -0.32em; text-transform: uppercase; color: var(--accent); }
 .loader > div > b { margin-top: 16px; font: 200 clamp(26px, 3.6vw, 44px)/1.1 var(--f-display); letter-spacing: 0.3em; margin-right: -0.3em; text-transform: uppercase; color: #f4f1ea;
   text-shadow: 0 0 40px rgba(255, 190, 120, 0.16); }
 .loader .ld-native { margin-top: 12px; font: 500 15px/1 var(--f-jp); letter-spacing: 0.32em; margin-right: -0.32em; color: var(--muted); }
 .loader .ld-native:lang(zh-Hant) { font-family: var(--f-tc); }
 .loader .track { width: 240px; height: 1px; background: var(--line); margin-top: 34px; overflow: hidden; }
 .loader .track i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, rgba(255, 176, 102, 0.4), var(--accent)); transition: width 0.25s linear; }
-.loader small { display: block; margin-top: 14px; min-height: 1.4em; font: 400 9.5px/1.4 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.loader small { display: block; margin-top: 14px; min-height: 1.4em; font: 400 12px/1.4 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 /* the stage the load is at (world.js loadLine): it says what the page is doing once the download is in,
    while the packs decode and the shaders compile, and its dot pulses on the compositor, so it moves even
    while a long frame holds the main thread */
-.loader .ld-stage { display: inline-flex; align-items: center; gap: 9px; margin-top: 12px; margin-right: -0.3em; font: 400 9px/1 var(--f-mono);
+.loader .ld-stage { display: inline-flex; align-items: center; gap: 9px; margin-top: 12px; margin-right: -0.3em; font: 400 12px/1 var(--f-mono);
   letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent); opacity: 0.9; }
 .loader .ld-stage:empty { visibility: hidden; }
 .loader .ld-stage::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
@@ -379,11 +379,11 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .plate-grid { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .plate-grid line { stroke: rgba(236, 232, 225, 0.16); stroke-width: 0.7; vector-effect: non-scaling-stroke; }
 .plate-grid line.km { stroke: rgba(255, 196, 140, 0.42); stroke-width: 0.9; }
-.plate-tick { position: absolute; font: 400 9px/1 var(--f-mono); letter-spacing: 0.14em; color: rgba(236, 232, 225, 0.55); white-space: nowrap; text-transform: uppercase; }
+.plate-tick { position: absolute; font: 400 12px/1 var(--f-mono); letter-spacing: 0.14em; color: rgba(236, 232, 225, 0.55); white-space: nowrap; text-transform: uppercase; }
 .plate-tick.x { top: 10px; transform: translateX(6px); }
 .plate-tick.y { left: 10px; transform: translateY(-14px); }
 .plate-pin { position: absolute; display: flex; align-items: center; gap: 8px; transform: translate(-5px, -50%); white-space: nowrap; opacity: 0;
-  font: 500 10px/1 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: #f4f1ea; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.6);
+  font: 500 12.5px/1 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: #f4f1ea; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.6);
   animation: plate-pin 0.9s ease forwards; }
 .plate-pin i { flex: none; width: 9px; height: 9px; border: 1px solid var(--accent); border-radius: 50%; box-shadow: 0 0 0 3px rgba(255, 176, 102, 0.18), 0 0 10px rgba(255, 176, 102, 0.5); }
 @keyframes plate-pin { from { opacity: 0; transform: translate(-5px, -50%) translateY(6px); } to { opacity: 1; transform: translate(-5px, -50%); } }
@@ -393,7 +393,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 @keyframes plate-scan { from { transform: translateX(-14vw); } to { transform: translateX(104vw); } }
 .plate-shade { position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(120% 90% at 50% 40%, rgba(4, 6, 11, 0) 40%, rgba(4, 6, 11, 0.7) 100%), linear-gradient(180deg, rgba(4, 6, 11, 0.8), rgba(4, 6, 11, 0) 16%, rgba(4, 6, 11, 0) 55%, rgba(4, 6, 11, 0.85)); }
-.plate-hud { position: absolute; inset: max(18px, 2.4vw); pointer-events: none; font: 400 9.5px/1.5 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: rgba(236, 232, 225, 0.8);
+.plate-hud { position: absolute; inset: max(18px, 2.4vw); pointer-events: none; font: 400 12px/1.5 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: rgba(236, 232, 225, 0.8);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 10px rgba(4, 6, 11, 0.8); }
 .ph-c { position: absolute; width: 18px; height: 18px; border: 0 solid rgba(236, 232, 225, 0.5); }
 .ph-c.tl { left: 0; top: 0; border-width: 1px 0 0 1px; } .ph-c.tr { right: 0; top: 0; border-width: 1px 1px 0 0; }
@@ -402,7 +402,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .ph-t.tl { left: 28px; top: -3px; } .ph-t.tr { right: 28px; top: -3px; text-align: right; }
 .ph-t.bl { left: 28px; bottom: -3px; } .ph-t.br { right: 28px; bottom: -3px; text-align: right; }
 .ph-t b { font-weight: 500; color: var(--accent); }
-.ph-t small { display: block; margin-top: 6px; font-size: 8.5px; letter-spacing: 0.12em; color: rgba(190, 197, 208, 0.85); text-transform: none; }
+.ph-t small { display: block; margin-top: 6px; font-size: 12px; letter-spacing: 0.12em; color: rgba(190, 197, 208, 0.85); text-transform: none; }
 .ph-scale { display: inline-flex; align-items: center; gap: 10px; font-style: normal; }
 .ph-scale s { display: block; height: 5px; border: 1px solid rgba(236, 232, 225, 0.7); border-top: 0; }
 .ph-scale em { font-style: normal; }
@@ -454,11 +454,11 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .roll-title b { margin-top: clamp(14px, 2.2vh, 26px); font: 300 clamp(38px, 8.6vw, 148px)/1 var(--f-display); letter-spacing: 0.3em; margin-right: -0.3em; text-transform: uppercase; white-space: nowrap;
   background: linear-gradient(180deg, #ffffff 30%, #b9cdf5 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 6px 40px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 60px rgba(110, 150, 255, 0.28)); }
 .roll-title u { display: block; width: min(46vw, 520px); height: 1px; margin: clamp(18px, 3vh, 34px) 0 clamp(14px, 2.2vh, 22px); background: linear-gradient(90deg, transparent, rgba(255, 196, 140, 0.9), transparent); text-decoration: none; }
-.roll-title span { font: 400 clamp(10px, 1.05vw, 13px)/1 var(--f-mono); letter-spacing: 0.56em; margin-right: -0.56em; text-transform: uppercase; color: rgba(236, 232, 225, 0.92); text-shadow: 0 1px 12px #000; }
+.roll-title span { font: 400 clamp(12.5px, 1.05vw, 13px)/1 var(--f-mono); letter-spacing: 0.56em; margin-right: -0.56em; text-transform: uppercase; color: rgba(236, 232, 225, 0.92); text-shadow: 0 1px 12px #000; }
 .roll-title span em { font-style: normal; color: var(--accent); }
 /* the bars of a scope picture: the job's heading on the upper one, the roll on the lower */
 .roll-bar { position: absolute; left: 0; right: 0; height: max(8vh, 46px); background: #000; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 0 max(4vw, 20px);
-  font: 400 9.5px/1 var(--f-mono); letter-spacing: 0.34em; text-transform: uppercase; color: rgba(236, 232, 225, 0.62); white-space: nowrap; }
+  font: 400 12px/1 var(--f-mono); letter-spacing: 0.34em; text-transform: uppercase; color: rgba(236, 232, 225, 0.62); white-space: nowrap; }
 .roll-bar.top { top: 0; } .roll-bar.foot { bottom: 0; }
 .roll-bar b { font-weight: 500; color: var(--accent); }
 /* the score waits for a touch (a browser's rule, kept per site: a site the visitor has played media on may sound at
@@ -489,7 +489,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .loader.has-roll .ld-native { margin: 0; max-width: 46ch; font: 400 clamp(13px, 1.25vw, 16px)/1.6 var(--f-jp); letter-spacing: 0.06em; text-transform: none; color: rgba(236, 232, 225, 0.86); text-shadow: 0 1px 12px #000; }
 .loader.has-roll .track { width: min(340px, 64vw); margin: 18px auto 0; }
 .loader.has-roll small { text-shadow: 0 1px 8px #000; }
-.loader.has-roll #g-load-msg { margin-top: 12px; font-size: 8.5px; letter-spacing: 0.22em; color: rgba(190, 197, 208, 0.7); }
+.loader.has-roll #g-load-msg { margin-top: 12px; font-size: 12px; letter-spacing: 0.22em; color: rgba(190, 197, 208, 0.7); }
 .loader.has-roll .ld-stage { margin: 8px 0 0; }
 /* a start that failed, over the roll (the guard at the top of the page): the words are the screen's subject now, in the
    body face at a size to be read, on the card's dark; the order's line and the roll's count, which no longer hold, go */
@@ -502,21 +502,21 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 @media (max-width: 640px) { .roll-bar .wide { display: none; } .roll-art { background-position: 50% center; } /* (a phone sees the middle quarter of each picture: the open crossing between the waiting crowds, the helicopter over the roof, the sky between the towers; tools/key_shot.js) */ .roll-title b { letter-spacing: 0.18em; margin-right: -0.18em; } }
 @media (prefers-reduced-motion: reduce) { .roll .roll-art, .roll-grain, .roll-title { animation: none; } .roll-art:first-child { opacity: 1; } .roll-flare { display: none; } .roll-frames s.now { animation: none; } }
 @media (max-width: 640px) {
-  .plate-hud { inset: 14px; font-size: 8.5px; }
+  .plate-hud { inset: 14px; font-size: 12px; }
   .ph-t.tr, .plate-tick { display: none; }
   .ph-t.tl { max-width: 80%; }
-  .plate-pin { font-size: 9px; letter-spacing: 0.12em; }
+  .plate-pin { font-size: 12px; letter-spacing: 0.12em; }
   .loader.has-plate > div { margin-bottom: max(12vh, 30px); padding: 16px 20px 18px; }
 }
 /* labels over the 3D view: set like the title's place marks */
 .labels { position: absolute; inset: 0; pointer-events: none; }
-.lbl { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font: 500 9.5px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase;
+.lbl { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font: 500 12px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase;
   color: #fff; text-shadow: 0 0 8px rgba(0, 0, 0, 0.8), 0 1px 2px rgba(0, 0, 0, 0.85); padding-bottom: 5px; border-bottom: 1px solid rgba(255, 255, 255, 0.55); }
 #labels .lbl { transition: opacity 0.35s ease; }
 #labels .lbl.off { pointer-events: none !important; }
 .lbl.pick { pointer-events: auto; cursor: pointer; background: none; border-width: 0 0 1px; border-style: solid; border-color: rgba(255, 255, 255, 0.55); border-radius: 0; margin: 0; padding: 0 0 5px; }
 .lbl.pick:hover, .lbl.pick:focus-visible { color: var(--accent-2); border-color: var(--accent); }
-.lbl.place { border-bottom: 0; font: italic 400 11.5px/1 var(--f-body); letter-spacing: 0.02em; text-transform: none; color: rgba(255, 255, 255, 0.86); }
+.lbl.place { border-bottom: 0; font: italic 400 13px/1 var(--f-body); letter-spacing: 0.02em; text-transform: none; color: rgba(255, 255, 255, 0.86); }
 
 /* ---------- game ---------- */
 .game-app { height: 100%; background: var(--bg); }
@@ -547,22 +547,22 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .game-stage.photo :is(.g-quest, .g-right, .g-reticle, .g-prompt, .g-labels, .g-vhud, .g-lens, .g-touch, .g-dialog) { display: none !important; }
 .g-photo { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(780px, calc(100% - 32px)); padding: 14px 16px 12px; display: grid; gap: 12px; z-index: 4; }
 .gph-sliders { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
-.gph-sliders label { display: grid; gap: 4px; font: 400 9px/1.3 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.gph-sliders label { display: grid; gap: 4px; font: 400 12px/1.3 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 .gph-sliders label span { display: flex; justify-content: space-between; gap: 8px; }
-.gph-sliders output { font-size: 10.5px; letter-spacing: 0.04em; text-transform: none; color: var(--ink); }
+.gph-sliders output { font-size: 12.5px; letter-spacing: 0.04em; text-transform: none; color: var(--ink); }
 .g-photo { grid-template-columns: minmax(0, 1fr) auto; }
 .gph-set { display: contents; } /* (the lens's settings: on a phone a strip that is put away, story.css "the camera on a phone") */
 .gph-sliders, .g-photo .note { grid-column: 1 / -1; }
 .gph-chips, .gph-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 #ph-adj { display: none; }
-.g-photo .note { margin: 0; font: 400 9px/1.5 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
-.g-photo .note kbd { font-size: 9px; padding: 1px 4px; }
+.g-photo .note { margin: 0; font: 400 12px/1.5 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
+.g-photo .note kbd { font-size: 12px; padding: 1px 4px; }
 /* look closer at a photo spot (places.js closer): the HUD goes, the text of what is in view comes up */
 .game-stage.closer :is(.g-quest, .g-right, .g-reticle, .g-prompt, .g-labels, .g-vhud, .g-lens, .g-dialog, .g-ekimei, .g-chatter) { display: none !important; }
 .g-closer { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(620px, calc(100% - 32px)); padding: 14px 16px 12px; display: grid; gap: 10px; z-index: 4; }
 .gc-text { margin: 0; min-height: 2.7em; font: 500 17px/1.55 "Noto Sans JP", "Hiragino Sans", "Yu Gothic", var(--f-body, system-ui), sans-serif; color: var(--ink); text-wrap: pretty; }
-.g-closer .note { margin: 0; font: 400 9px/1.5 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
-.g-closer .note kbd { font-size: 9px; padding: 1px 4px; }
+.g-closer .note { margin: 0; font: 400 12px/1.5 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
+.g-closer .note kbd { font-size: 12px; padding: 1px 4px; }
 .g-closer [data-hold] { min-width: 40px; touch-action: none; }
 .g-grid { position: absolute; inset: 0; pointer-events: none; display: none; z-index: 3;
   background: linear-gradient(to right, transparent calc(100% / 3 - 0.5px), rgba(255,255,255,.45) 0 calc(100% / 3 + 0.5px), transparent 0 calc(200% / 3 - 0.5px), rgba(255,255,255,.45) 0 calc(200% / 3 + 0.5px), transparent 0),
@@ -572,9 +572,9 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 @keyframes shutter { from { opacity: .75; } to { opacity: 0; } }
 .g-labels .lbl { left: 0; top: 0; transform: none; }
 .g-labels .lbl.npc { border-bottom: 0; text-align: center; font: 600 12px/1.15 var(--f-body); letter-spacing: 0.01em; text-transform: none; }
-.g-labels .lbl .role { display: block; margin-top: 4px; font: 400 8.5px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
+.g-labels .lbl .role { display: block; margin-top: 4px; font: 400 12px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
 .g-labels .lbl.wharf { border-bottom: 0; }
-.g-labels .tag { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; font: 700 8.5px/1 var(--f-body); margin-right: 6px; text-shadow: none; vertical-align: -3px; }
+.g-labels .tag { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; font: 700 12px/1 var(--f-body); margin-right: 6px; text-shadow: none; vertical-align: -3px; }
 .g-labels .tag.f { background: #24577a; } .g-labels .tag.h { background: #c62d2a; } .g-labels .tag.t { background: #8a6d1d; } .g-labels .tag.g { background: #6d8796; }
 .g-labels .lbl.survey { font: 500 12.5px/1.2 var(--f-body); letter-spacing: 0.01em; text-transform: none; border-bottom: 1px solid rgba(255, 255, 255, 0.55); padding-bottom: 4px; }
 
@@ -582,39 +582,39 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .g-quest { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 16px; max-width: min(400px, calc(100% - 280px)); padding: 13px 16px 14px; display: grid; gap: 4px; }
 .g-quest .eyebrow { color: var(--accent); }
 .g-quest b { font: 500 14.5px/1.35 var(--f-body); color: #fff; }
-.g-quest .mono { font-size: 10px; letter-spacing: 0.06em; color: var(--muted); }
+.g-quest .mono { font-size: 12.5px; letter-spacing: 0.06em; color: var(--muted); }
 .gq-meta { display: flex; align-items: center; gap: 10px; min-height: 14px; }
 .gq-route { border: 1px solid var(--line); background: none; border-radius: var(--r); padding: 4px 8px; cursor: pointer; color: var(--ink-2);
-  font: 400 9px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.3s, border-color 0.3s; }
+  font: 400 12px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; transition: color 0.3s, border-color 0.3s; }
 .gq-route:hover { color: var(--accent); border-color: rgba(255, 176, 102, 0.6); }
-.gq-route kbd { font-size: 9px; padding: 1px 4px; margin-left: 4px; }
+.gq-route kbd { font-size: 12px; padding: 1px 4px; margin-left: 4px; }
 @media (hover: none) { .gq-route { padding: 7px 10px; } .gq-route kbd { display: none; } }
 .gq-lines { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); align-items: center; }
 .gq-lines button { border: 1px solid var(--line); background: none; border-radius: var(--r); padding: 4px 8px; cursor: pointer; color: var(--ink-2);
-  font: 400 9px/1.4 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; display: inline-flex; gap: 6px; align-items: baseline; transition: color 0.3s, border-color 0.3s; }
-.gq-lines button .num { font-size: 9px; color: var(--faint); }
+  font: 400 12px/1.4 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; display: inline-flex; gap: 6px; align-items: baseline; transition: color 0.3s, border-color 0.3s; }
+.gq-lines button .num { font-size: 12px; color: var(--faint); }
 .gq-lines button:hover { color: var(--ink); border-color: var(--line-2); }
 .gq-lines button[aria-pressed="true"] { color: var(--accent); border-color: rgba(255, 176, 102, 0.6); background: var(--accent-wash); }
 .gq-lines button[aria-pressed="true"] .num { color: var(--accent); opacity: 0.75; }
-.gq-lines .key { font: 400 9px/1 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); margin-left: 4px; }
-.gq-lines .key kbd { font-size: 9px; padding: 1px 4px; }
+.gq-lines .key { font: 400 12px/1 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); margin-left: 4px; }
+.gq-lines .key kbd { font-size: 12px; padding: 1px 4px; }
 /* the minimap, the clock, the sun and the buttons, top right */
 .g-right { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 16px; display: grid; gap: 8px; justify-items: end; pointer-events: none; }
 .g-right > * { pointer-events: auto; } /* (its box spans the quest card on a phone: only its own pieces take a tap) */
 #g-minimap { width: 200px; height: 200px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line), 0 0 0 6px rgba(4, 6, 11, 0.32), var(--shadow); }
 .g-clock { padding: 8px 12px; display: flex; gap: 10px; align-items: baseline; }
 .g-clock b { font: 300 17px/1 var(--f-display); letter-spacing: 0.06em; color: #fff; }
-.g-clock span { font: 400 9.5px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-.g-sun { padding: 8px 12px 8px 10px; display: flex; gap: 9px; align-items: center; font: 400 9.5px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); }
+.g-clock span { font: 400 12px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.g-sun { padding: 8px 12px 8px 10px; display: flex; gap: 9px; align-items: center; font: 400 12px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); }
 .g-sun i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
 .g-sun[data-s="shade"] i { background: var(--shade); box-shadow: 0 0 10px var(--shade); }
 .g-sun[data-s="night"] i { background: #3a4558; box-shadow: none; }
 .g-sun[data-s="rain"] i { background: #9fb4c8; box-shadow: 0 0 10px rgba(159, 180, 200, 0.7); border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
 /* the gait on foot (walk, run, sprint), under the sun chip */
-.g-gait { padding: 8px 12px; display: flex; gap: 10px; align-items: center; font: 400 9.5px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); }
+.g-gait { padding: 8px 12px; display: flex; gap: 10px; align-items: center; font: 400 12px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); }
 .g-gait b { font-weight: 400; color: #fff; }
 .g-gait span { color: var(--muted); letter-spacing: 0.1em; }
-.g-gait kbd { font-size: 9px; padding: 1px 4px; }
+.g-gait kbd { font-size: 12px; padding: 1px 4px; }
 .g-gait[data-g="sprint"] b { color: var(--accent); }
 .g-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 /* the HUD keeps what is read at a glance: of its buttons the map and the menu, with the rest (passport, diary, photo,
@@ -632,7 +632,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
   padding: 10px 16px; font-size: 13px; line-height: 1.45; text-align: center; color: var(--ink); transition: opacity .5s, transform .5s; }
 .g-toast.out { opacity: 0; transform: translateY(-6px); }
 .g-toast b { font-weight: 600; color: #fff; } .g-toast span { display: block; color: var(--ink-2); }
-.g-toast kbd { font-size: 9px; padding: 1px 4px; }
+.g-toast kbd { font-size: 12px; padding: 1px 4px; }
 .g-toast.stamp { border-color: rgba(255, 176, 102, 0.6); padding: 12px 20px; }
 .g-toast.stamp b { display: block; font: 300 17px/1.2 var(--f-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
 /* a neighbourhood's name as a brief arrival caption (places.js), in the character of Tokyo's platform signs
@@ -644,15 +644,15 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .g-ekimei.in.out { opacity: 0; transform: translateX(-50%) translateY(-6px); transition: opacity .45s ease-in, transform .45s ease-in; }
 .g-ekimei .ek-top { display: flex; align-items: baseline; justify-content: center; gap: 10px; padding: 8px 12px 5px; }
 .g-ekimei .ek-name { font: 700 24px/1.05 "Noto Sans JP", "Hiragino Sans", "Yu Gothic", var(--f-display); letter-spacing: .08em; }
-.g-ekimei .ek-kana { font: 500 11px/1.2 "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif; color: #4a4c52; letter-spacing: .18em; }
-.g-ekimei .ek-band { background: var(--band, #1f7a4d); color: #fff; font: 400 10.5px/1.75 var(--f-display); letter-spacing: .3em; text-transform: uppercase;
+.g-ekimei .ek-kana { font: 500 13px/1.2 "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif; color: #4a4c52; letter-spacing: .18em; }
+.g-ekimei .ek-band { background: var(--band, #1f7a4d); color: #fff; font: 400 12.5px/1.75 var(--f-display); letter-spacing: .3em; text-transform: uppercase;
   text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }
 .g-ekimei .ek-next { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 6px; padding: 4px 10px 0;
-  font: 600 11px/1.3 "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif; color: #26282d; }
+  font: 600 13px/1.3 "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif; color: #26282d; }
 .g-ekimei .ek-next .l { text-align: left; } .g-ekimei .ek-next .r { text-align: right; } .g-ekimei .ek-next > span { white-space: nowrap; }
-.g-ekimei .ek-next i { font: 400 9px/1 var(--f-mono); font-style: normal; color: #6b6e75; }
-.g-ekimei .ek-what { font: 400 8px/1 var(--f-mono); letter-spacing: .18em; text-transform: uppercase; color: #8a8d94; }
-.g-ekimei .ek-note { padding: 3px 14px 7px; font: 400 10.5px/1.35 var(--f-body); color: #5a5d64; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.g-ekimei .ek-next i { font: 400 12px/1 var(--f-mono); font-style: normal; color: #6b6e75; }
+.g-ekimei .ek-what { font: 400 12px/1 var(--f-mono); letter-spacing: .18em; text-transform: uppercase; color: #8a8d94; }
+.g-ekimei .ek-note { padding: 3px 14px 7px; font: 400 12.5px/1.35 var(--f-body); color: #5a5d64; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .g-ekimei .ek-band + .ek-note { padding-top: 6px; }
 /* on a phone the HUD fills the top: below it, still in the upper third and clear of the one you play */
 @media (max-width: 560px) { .g-ekimei { top: 33%; width: min(280px, calc(100% - 32px)); } .g-ekimei .ek-name { font-size: 21px; } }
@@ -661,22 +661,22 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .g-bubble { position: absolute; left: 0; top: 0; max-width: 240px; background: rgba(255, 255, 255, .93); color: #1b1b1b; border-radius: 12px; padding: 6px 10px;
   font: 500 12.5px/1.35 "Noto Sans JP", "Hiragino Sans", "Yu Gothic", var(--f-body); box-shadow: 0 4px 14px rgba(0, 0, 0, .22); }
 .g-bubble::after { content: ''; position: absolute; left: 50%; bottom: -6px; border: 6px solid transparent; border-top-color: rgba(255, 255, 255, .93); border-bottom: 0; transform: translateX(-50%); }
-.g-bubble b { display: block; font-size: 10.5px; color: #6a6a6a; font-weight: 700; letter-spacing: .04em; }
+.g-bubble b { display: block; font-size: 12.5px; color: #6a6a6a; font-weight: 700; letter-spacing: .04em; }
 /* a newer site than this page (the guard at the top): one line over everything, the story's paper on its night */
 #g-newer { position: fixed; z-index: 2147483000; left: 50%; top: max(12px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px;
   max-width: calc(100% - 32px); box-sizing: border-box; padding: 8px 8px 8px 16px; border: 1px solid rgba(244, 239, 230, 0.28); border-radius: 2px; background: rgba(4, 8, 18, 0.82);
-  color: #f4efe6; font: 400 10px/1.3 var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; }
+  color: #f4efe6; font: 400 12.5px/1.3 var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; }
 #g-newer button { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid #ffcf8a; border-radius: 2px; background: none; color: #ffcf8a; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 .g-prompt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis;
   background: var(--hud); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 15px 6px 6px; font: 500 13px/1.2 var(--f-body); color: #fff; }
-.g-prompt kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; font-size: 11px; padding: 0 6px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.g-prompt kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; font-size: 13px; padding: 0 6px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .g-vhud { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 16px; padding: 12px 16px; display: grid; grid-template-columns: repeat(4, auto); gap: 6px 22px; max-width: calc(100% - 32px); }
 .g-vhud div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; }
 .g-vhud b { font: 300 15px/1.1 var(--f-display); letter-spacing: 0.04em; color: #fff; }
-.g-vhud span { font: 400 8.5px/1.2 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-.g-vhud .note { grid-column: 1 / -1; margin: 6px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font: 400 9px/1.5 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
-.g-vhud .note kbd { font-size: 9px; padding: 1px 4px; }
-.g-vhud .note b.intent { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font: 500 9.5px/1.5 var(--f-mono); letter-spacing: 0.12em; color: var(--accent); }
+.g-vhud span { font: 400 12px/1.2 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.g-vhud .note { grid-column: 1 / -1; margin: 6px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font: 400 12px/1.5 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+.g-vhud .note kbd { font-size: 12px; padding: 1px 4px; }
+.g-vhud .note b.intent { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font: 500 12px/1.5 var(--f-mono); letter-spacing: 0.12em; color: var(--accent); }
 .g-vhud .note b.intent::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
 .g-lens { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); top: 130px; width: 290px; padding: 14px 16px 15px; display: grid; gap: 5px; }
 .g-lens .eyebrow { color: var(--accent); }
@@ -691,7 +691,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
   background: rgba(6, 10, 18, 0.82); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--line); border-top: 2px solid var(--npc, var(--accent)); border-radius: var(--r); }
 .gd-head { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
 .gd-head b { font: 300 15px/1.1 var(--f-display); letter-spacing: 0.14em; text-transform: uppercase; color: color-mix(in srgb, var(--npc, var(--ink)) 45%, #f4f1ea); }
-.gd-head span { font: 400 9px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.gd-head span { font: 400 12px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 .g-dialog p { margin: 10px 0 6px; font-size: 16px; line-height: 1.6; min-height: 3.2em; color: var(--ink); }
 .gd-choices { display: grid; gap: 6px; margin-top: 8px; }
 .gd-choices button { text-align: left; border: 1px solid var(--line); background: rgba(236, 232, 225, 0.03); border-radius: var(--r); padding: 10px 12px; cursor: pointer; color: var(--ink);
@@ -699,17 +699,17 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .gd-choices button:hover { border-color: rgba(255, 176, 102, 0.6); background: var(--accent-wash); }
 .gd-choices kbd { flex: none; }
 .gd-tools { display: none; }
-.gd-hint { display: block; text-align: right; font: 400 8.5px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); min-height: 1em; }
+.gd-hint { display: block; text-align: right; font: 400 12px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); min-height: 1em; }
 /* the map, the passport and the menu */
 .g-overlay { position: absolute; inset: 0; background: rgba(2, 4, 8, 0.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: grid; place-items: center; padding: 20px; z-index: 6; }
 .g-panel { position: relative; background: var(--hud-solid); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); width: min(600px, 100%); max-height: calc(100% - 8px); overflow: auto;
   padding: 22px 24px 24px; display: grid; gap: 18px; align-content: start; }
 .g-panel header { display: flex; align-items: baseline; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .g-panel header h2 { font: 300 18px/1.1 var(--f-display); letter-spacing: 0.18em; text-transform: uppercase; flex: 1; color: #fff; }
-.g-panel header .note { font: 400 9px/1.3 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.g-panel header .note { font: 400 12px/1.3 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; }
 .g-panel .x { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: var(--muted); padding: 0 2px; }
 .g-panel .x:hover { color: var(--ink); }
-.g-panel h3 { font: 400 9px/1.2 var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.2em; margin: 0; }
+.g-panel h3 { font: 400 12px/1.2 var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.2em; margin: 0; }
 /* the phone: order a ride (game.js) */
 #gp-main, #gp-alt { display: flex; gap: 8px; align-items: center; }
 #gp-alt { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 0; }
@@ -735,8 +735,8 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .g-phone .list { display: grid; gap: 6px; }
 .g-phone .list button { display: flex; gap: 8px; align-items: center; text-align: left; border: 1px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 7px 9px; cursor: pointer; color: var(--ink); font: inherit; }
 .g-phone .list button:hover { border-color: var(--accent); }
-.g-phone .list button > span { display: grid; } .g-phone .list .note { font-size: 11px; }
-.g-phone kbd { font: 600 10.5px/1 var(--f-mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; background: var(--surface); color: var(--ink); }
+.g-phone .list button > span { display: grid; } .g-phone .list .note { font-size: 13px; }
+.g-phone kbd { font: 600 12.5px/1 var(--f-mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; background: var(--surface); color: var(--ink); }
 .g-phone p { margin: 0; }
 .gph-card { display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); }
 .gph-card b.num { font-size: 16px; margin-top: 4px; }
@@ -752,9 +752,9 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .gph-driver .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 600 14px/1 var(--f-display); color: #fff;
   background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.28), transparent 60%), var(--c, #3a4452); border: 1px solid rgba(255, 255, 255, 0.28); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
 .gph-driver .who { display: grid; gap: 1px; min-width: 0; }
-.gph-driver .who b { font-size: 13.5px; } .gph-driver .rt { font: 400 10.5px/1 var(--f-mono); color: var(--accent); margin-left: 4px; }
-.gph-driver .note { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gph-driver .gph-plate { font-size: 11.5px; letter-spacing: 0.08em; padding: 4px 7px; border-radius: 4px; background: #f2efe8; color: #101318; border: 1px solid rgba(0, 0, 0, 0.4); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+.gph-driver .who b { font-size: 13.5px; } .gph-driver .rt { font: 400 12.5px/1 var(--f-mono); color: var(--accent); margin-left: 4px; }
+.gph-driver .note { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gph-driver .gph-plate { font-size: 13px; letter-spacing: 0.08em; padding: 4px 7px; border-radius: 4px; background: #f2efe8; color: #101318; border: 1px solid rgba(0, 0, 0, 0.4); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
 .gph-trip { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 5px 8px; align-items: center; font-size: 12px; color: var(--ink-2, var(--ink)); }
 .gph-trip .pk { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); justify-self: center; }
 .gph-trip .ds { width: 8px; height: 8px; background: #f4f1ea; justify-self: center; }
@@ -773,35 +773,35 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 /* this district or the whole city (game.js region): over the map's top corner, as a game's map switches between a region and the world */
 .g-mapscope { position: absolute; left: 10px; top: 10px; z-index: 1; display: flex; padding: 3px; gap: 2px; background: var(--hud-solid); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); }
-.g-mapscope button { border: 0; background: none; color: var(--ink-2, var(--ink)); font: 400 9.5px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; padding: 8px 12px; border-radius: 999px; cursor: pointer; transition: background 0.3s, color 0.3s; white-space: nowrap; }
+.g-mapscope button { border: 0; background: none; color: var(--ink-2, var(--ink)); font: 400 12px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; padding: 8px 12px; border-radius: 999px; cursor: pointer; transition: background 0.3s, color 0.3s; white-space: nowrap; }
 .g-mapscope button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink, #1a1206); }
 .g-mapscope button:hover:not([aria-pressed="true"]), .g-mapscope button:focus-visible { background: var(--accent-wash); color: #fff; }
 .g-lg-district { border-radius: 2px !important; width: 11px !important; height: 11px !important; margin: 0 1.5px; transform: rotate(45deg); background: rgba(6, 10, 18, 0.78); box-shadow: inset 0 0 0 1.6px var(--accent), inset 0 0 0 3.5px rgba(6, 10, 18, 0.78), inset 0 0 0 6px var(--accent); }
 .g-mappop-line { margin: 2px 0 4px; max-width: 300px; font-size: 12px; line-height: 1.45; color: var(--ink-2, var(--ink)); }
-#g-travel button small { display: block; margin-top: 2px; font: 400 9px/1.2 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+#g-travel button small { display: block; margin-top: 2px; font: 400 12px/1.2 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
 .g-mapbody aside { display: grid; gap: 12px; align-content: start; overflow: auto; }
 .g-legend { display: grid; margin-top: 10px; gap: 7px; font-size: 12px; color: var(--ink-2); }
 /* the legend is folded away over the list: where you can go comes first, and a pin says what it is when picked */
 .g-legendbox summary { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; list-style: none;
-  font: 400 8.5px/1.2 var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.2em; }
+  font: 400 12px/1.2 var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.2em; }
 .g-legendbox summary::-webkit-details-marker { display: none; }
 .g-legendbox summary::after { content: "+"; font-size: 12px; letter-spacing: 0; } .g-legendbox[open] summary::after { content: "−"; }
 .g-legendbox summary:hover, .g-legendbox summary:focus-visible { color: var(--ink); border-color: rgba(255, 176, 102, 0.6); outline: none; }
 .g-legend div { display: flex; gap: 9px; align-items: center; }
-.g-legend i { width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font: 700 8px/1 var(--f-body); font-style: normal; flex: none; }
+.g-legend i { width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font: 700 12px/1 var(--f-body); font-style: normal; flex: none; }
 #g-travel, #g-travel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 #g-travel { gap: 14px; }
-#g-travel h4 { margin: 0 0 6px; font: 400 8.5px/1.2 var(--f-mono); color: var(--faint); text-transform: uppercase; letter-spacing: 0.2em; }
+#g-travel h4 { margin: 0 0 6px; font: 400 12px/1.2 var(--f-mono); color: var(--faint); text-transform: uppercase; letter-spacing: 0.2em; }
 #g-travel button { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; text-align: left; border: 1px solid var(--line); background: rgba(236, 232, 225, 0.02); border-radius: var(--r);
   padding: 8px 10px; cursor: pointer; font: inherit; font-size: 12.5px; color: var(--ink); transition: border-color 0.3s, background 0.3s; }
-#g-travel button .num { flex: none; font-size: 10.5px; color: var(--muted); }
+#g-travel button .num { flex: none; font-size: 12.5px; color: var(--muted); }
 #g-travel button:hover, #g-travel button:focus-visible { border-color: rgba(255, 176, 102, 0.6); background: var(--accent-wash); }
 .g-lg-pin { background: rgba(6, 10, 18, 0.78); box-shadow: inset 0 0 0 1.5px #f4efe6, inset 0 0 0 4px rgba(6, 10, 18, 0.78), inset 0 0 0 7px var(--sun); }
 /* the card over the map for a picked place: travel there, or set a waypoint (game.js pick) */
 .g-mappop { position: absolute; z-index: 1; width: max-content; max-width: min(340px, calc(100% - 12px)); display: grid; gap: 4px; padding: 12px 14px 13px; background: var(--hud-solid);
   -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--line); border-top: 2px solid var(--sun); border-radius: var(--r); box-shadow: var(--shadow); }
 .g-mappop b { font: 500 14px/1.25 var(--f-body); color: #fff; }
-.g-mappop .note { font: 400 9px/1.3 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.g-mappop .note { font: 400 12px/1.3 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; }
 .g-mappop-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .g-mappop-acts .btn { padding: 10px 14px; }
 .g-mappop-acts .btn[hidden] { display: none; }
@@ -819,10 +819,10 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .g-stamps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .g-stamps li { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: rgba(236, 232, 225, 0.02); }
 .g-stamps .stamp { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; text-align: center; padding: 10px; border: 1px dashed var(--line-2);
-  font: 300 10px/1.15 var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+  font: 300 12.5px/1.15 var(--f-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
 .g-stamps li.got .stamp { border: 3px double var(--accent); color: var(--accent); transform: rotate(-8deg); background: var(--accent-wash); box-shadow: 0 0 24px rgba(255, 176, 102, 0.15); }
 .g-postcards { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
-.g-postcards h3 { margin: 0 0 6px; font: 400 10px/1 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-2); }
+.g-postcards h3 { margin: 0 0 6px; font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-2); }
 .g-postcards ol { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .g-postcards li { display: grid; gap: 5px; font-size: 12px; color: var(--ink-2); }
 .g-postcards img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border: 3px solid #ece8e1; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); margin-bottom: 4px; }
@@ -831,13 +831,13 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .g-settings { display: grid; gap: 16px; }
 .gk-mouse { display: none; } :root.msteer .gk-mouse { display: inline; } /* (the keys' mouse steering, named while it is on: mousesteer.js) */
 .g-settings .field { display: grid; gap: 7px; }
-.g-settings .field > .note { font: 400 9px/1.2 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.g-settings .field > .note { font: 400 12px/1.2 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
 .g-settings label.note { color: var(--ink-2); font-size: 12.5px; }
 #gm-links:empty { display: none; }
 .gt-keys { width: 100%; border-collapse: collapse; font-size: 12px; }
 .gt-keys td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }
 .gt-keys td:first-child { white-space: nowrap; color: var(--muted); padding-left: 0; }
-.gt-keys kbd { font-size: 9px; padding: 2px 5px; }
+.gt-keys kbd { font-size: 12px; padding: 2px 5px; }
 
 /* the title over the city: set like the title screen's destination card */
 .g-title { position: absolute; inset: 0; display: flex; align-items: center; padding: 28px max(32px, 5vw, env(safe-area-inset-left, 0px)); z-index: 7; overflow: auto;
@@ -847,7 +847,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .gt-card .gt-eb { display: flex; gap: 14px; align-items: center; }
 .gt-card .gt-eb::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .gt-card h1 { font: 200 clamp(34px, 5vw, 66px)/1.02 var(--f-display); letter-spacing: 0.14em; text-transform: uppercase; color: #f4f1ea; text-shadow: 0 0 40px rgba(255, 190, 120, 0.16); }
-.gt-card h1 small { display: block; margin-top: 18px; font: 400 11px/1 var(--f-mono); letter-spacing: 0.5em; color: var(--accent); text-shadow: none; }
+.gt-card h1 small { display: block; margin-top: 18px; font: 400 13px/1 var(--f-mono); letter-spacing: 0.5em; color: var(--accent); text-shadow: none; }
 /* a district's name in its own script under it (a link to a district: "#play-shibuya@t-sancha") */
 .gt-card h1 small:lang(ja) { margin-top: 14px; font: 400 0.42em/1.1 var(--f-jp); letter-spacing: 0.24em; color: var(--accent); }
 .gt-card > p { margin: 0; color: #c9cbd0; font-size: 14.5px; line-height: 1.62; max-width: 44ch; }
@@ -860,9 +860,9 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 .gt-skip { display: flex; gap: 8px; align-items: center; margin: -4px 0 0; color: var(--muted); cursor: pointer; }
 .gt-skip[hidden] { display: none; }
 .gt-skip input { accent-color: var(--accent); }
-.gt-hints { margin: 0; display: grid; gap: 7px; font: 400 9px/1.6 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
-.gt-hints kbd { font-size: 9px; padding: 1px 4px; color: var(--ink-2); margin-right: 2px; }
-.gt-back { justify-self: start; display: inline-flex; gap: 8px; font: 400 9.5px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); text-decoration: none; padding: 4px 0; transition: color 0.3s; }
+.gt-hints { margin: 0; display: grid; gap: 7px; font: 400 12px/1.6 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+.gt-hints kbd { font-size: 12px; padding: 1px 4px; color: var(--ink-2); margin-right: 2px; }
+.gt-back { justify-self: start; display: inline-flex; gap: 8px; font: 400 12px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); text-decoration: none; padding: 4px 0; transition: color 0.3s; }
 .gt-back:hover { color: var(--ink); }
 @media (prefers-reduced-motion: no-preference) {
   .g-title:not([hidden]) .gt-card > * { animation: gt-in 1.1s var(--ease) both; }
@@ -886,7 +886,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 #gt-joy { transition: opacity 0.25s; }
 .gt-btns { position: absolute; right: max(14px, env(safe-area-inset-right, 0px)); bottom: 20px; display: grid; grid-template-columns: repeat(3, 56px); gap: 8px; }
 .gt-btns button { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--hud); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
-  font: 400 8.5px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); touch-action: none; }
+  font: 400 12px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); touch-action: none; }
 .gt-btns button#gt-act { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font: 500 13px/1 var(--f-mono); }
 .gt-btns button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); background: rgba(40, 26, 12, 0.6); }
 @media (max-width: 860px) {
@@ -896,7 +896,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
   .g-quest b { font-size: 13px; }
   .g-clock { padding: 6px 9px; } .g-clock b { font-size: 14px; } .g-clock span { display: none; }
   .g-sun { padding: 6px 9px 6px 8px; }
-  .g-btns .chip-btn { padding: 7px 8px; font-size: 8.5px; letter-spacing: 0.1em; }
+  .g-btns .chip-btn { padding: 7px 8px; font-size: 12px; letter-spacing: 0.1em; }
   .g-btns kbd { display: none; }
   /* (over the thumbs' controls and the home bar, and never lifted off the screen by a readout measured wrong: kept below
      the top's goal and buttons whatever --vhud-h says, so that what is to be tapped is always on the screen) */
@@ -1108,7 +1108,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
       <!-- the story's title in three screens (story.css "the title in three screens"; game.js titleScreen): the press, over
            the street with nothing but the name; the menu, the card above; who you play, a screen of its own -->
       <div class="gt-press" id="gt-press"><i class="bar" aria-hidden="true"></i><i class="bar" aria-hidden="true"></i>
-        <button type="button" class="go" id="gt-press-go"><span class="k" data-i18n-html="ui.gt.press_go.press_any_key">Press <kbd>Any key</kbd></span><span class="t" data-i18n="ui.gt.press_go.tap_to_begin">Tap to begin</span></button></div>
+        <button type="button" class="go" id="gt-press-go" data-ux-small><span class="k" data-i18n-html="ui.gt.press_go.press_any_key">Press <kbd>Any key</kbd></span><span class="t" data-i18n="ui.gt.press_go.tap_to_begin">Tap to begin</span></button></div>
       <section class="gt-who" id="gt-who" aria-labelledby="gt-who-l" tabindex="-1" hidden>
         <div class="gt-who-row" role="radiogroup" aria-labelledby="gt-who-l"><button type="button" role="radio" aria-checked="false" data-c="W"><img src="assets/story/late/kagami-w.webp" alt="" width="831" height="1108" decoding="async"><span><b data-i18n="ui.gt.who.kagami">Kagami</b><small data-i18n="ui.gt.who.a_woman">a woman</small></span></button><button type="button" role="radio" aria-checked="false" data-c="M"><img src="assets/story/late/kagami-m.webp" alt="" width="831" height="1108" decoding="async"><span><b data-i18n="ui.gt.who.kagami_2">Kagami</b><small data-i18n="ui.gt.who.a_man">a man</small></span></button></div>
         <div class="gt-who-file">
@@ -1119,7 +1119,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
           <dl class="facts"></dl>
           <p class="note"></p>
           <p class="gt-who-ask" aria-live="polite"></p>
-          <div class="gt-who-acts"><button type="button" class="btn primary" id="gt-who-go"><span data-i18n="ui.gt.who_go.confirm">Confirm</span><kbd>↵</kbd></button><button type="button" class="btn" id="gt-who-back"><span data-i18n="ui.gt.who_back.back">Back</span><kbd>Esc</kbd></button></div>
+          <div class="gt-who-acts"><button type="button" class="btn primary" id="gt-who-go"><span data-i18n="ui.gt.who_go.play_as_kagami">Play as Kagami</span><kbd>↵</kbd></button><button type="button" class="btn" id="gt-who-back"><span data-i18n="ui.gt.who_back.back">Back</span><kbd>Esc</kbd></button></div>
         </div>
       </section>
       <!-- the story: its episode, how far this browser has got in it, and the ways into it (story.js fills it) -->

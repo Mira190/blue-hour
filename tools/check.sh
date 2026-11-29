@@ -36,6 +36,7 @@
 #           - no place the story sends the player to stand inside one of its people or its things (tools/standpoints.py);
 #           - the credits: every shipped work with its licence text, the fonts' OFL, the map's sources beside the README's,
 #             a link's picture and its tags, the version's repository, the three ways to the Credits (tools/credits_check.py);
+#           - no words in the page's style sheets set under the type floor, 12 CSS px (tools/type_floor.py, docs/UX.md T1);
 #           - three.js's vendored module with its fixes (pipeline/fetch_vendor.py --check);
 #           - the rules by which a check's pass is kept though a file it read changed (tools/reach_unit.py);
 #           - the seams between the page's parts: each asks another only for what its contract offers (tools/seams.py),
@@ -299,6 +300,7 @@ else
       web/game/audio.js|web/game/music.js|web/game/overture.js|web/film-score.js|web/game/trains.js|web/game/walkcalls.js) static=1; page; add audio ;;   # (the sound)
       web/game/cars.js|web/game/actors.js) static=1; page; add ride roads walk2 ;;   # (the drivers, the cars, the crowd; and where the traffic is made and goes)
       web/game/nav.js) static=1; page; add guide ride ;;   # (the walkers' world, and the rails a car is held out of: nav.pushFence)
+      web/game/decks.js) static=1; page; add ride ;;   # (the bridges and ramps a car climbs and is held out of: tools/deck_drive.js)
       # (and the phone's walk for the crowd: there it found what the desktop's did not, a walker pacing on line 2334, #236,
       # and a head in a neighbour's canopy, #238, and a fix to the crowd on the fast tier was not played against it)
       web/game/game.js) static=1; page; add ride ;;
@@ -594,6 +596,13 @@ walk_on() {
     # (one frame in twenty drawn and no still taken, tools/draw_skip.js: the beats read the page's state; STILLS=1 DRAW=0 for its pictures)
     if ! CHROME_LOG="$OUT/walk-$n-chrome.log" STILLS=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} timeout 2400 $X node tools/walk_play.js "$OUT/walk${WALK_PART:+-$WALK_PART}" $d night rain >"$OUT/walk-$n.log" 2>&1; then ok=0; echo "FAIL walk   $d$half: $(why "$OUT/walk-$n.log")   (see $OUT/walk-$n.log)"; fi
     said="${said:+$said and }$(grep -c '^ok' "$OUT/walk-$n.log") $([ "$d" = 390x844 ] && echo "beats on a phone's page" || echo "beats on a desktop's page")$half"
+    # (the title's ways in, their presses counted and each screen measured against docs/UX.md: the desktop's with the walk's
+    # first part, the phone's with its phone page; tools/ux_flow.js, against the ratchet tools/ux_baseline.json)
+    local uxs=; [ "$d" = 390x844 ] && uxs=touch; [ "${WALK_PART:-}" = 1 ] && uxs=desk
+    if [ -n "$uxs" ]; then
+      if SCREENS=$uxs timeout 1200 $X node tools/ux_flow.js "$OUT/ux-$uxs" >"$OUT/ux-$uxs.log" 2>&1; then said="$said, $(grep -c '^ok.*presses' "$OUT/ux-$uxs.log") ways in within their presses"
+      else ok=0; echo "FAIL walk   the ways in ($uxs, docs/UX.md): $(grep '^FAIL' "$OUT/ux-$uxs.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/ux-$uxs.log)"; fi
+    fi
   done
   [ $ok -eq 1 ] && echo "ok   walk   $said: two ways in, the hour and the sky, out with no story"
   return 0
@@ -638,6 +647,11 @@ run_ride2() {
   # (and your own car driven at the hero levels' guard rails, every other 3 m of them: it stops at each, as at a wall)
   if timeout 1200 $X node tools/car_rail.js scramble,miyamasu 2 >"$OUT/car-rail.log" 2>&1; then echo "$(grep '^ok' "$OUT/car-rail.log" | sed 's/^ok   car_rail:/ok   ride  /')"
   else echo "FAIL ride   $(grep '^FAIL\|pageerror\|Error' "$OUT/car-rail.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/car-rail.log)"; fi
+  # (and your own car driven at every road deck in the drive area, up and down each end it can reach, at the side of each
+  # low span and at each parapet from the deck: never inside a slab or a parapet as drawn, no stand short of an end, no
+  # step at one; the owner's report of 28 Nov, the car inside the Shuto's ramp at Shibuya, issue 267)
+  if timeout 900 $X node tools/deck_drive.js >"$OUT/deck-drive.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/deck-drive.log" | sed 's/^ok *//'): your car on them or held out of them"
+  else echo "FAIL ride   the decks: $(grep '^FAIL\|pageerror' "$OUT/deck-drive.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/deck-drive.log)"; fi
   # (and your own car called to the kerb from the paving round the Scramble: it stands in no post or rail, and there is
   # one guide to it, its mark over it in the picture or else its own line in the corner, the owner's stills of 27 Nov)
   if STEP=20 timeout 1800 $X node tools/car_call.js "$OUT/car-call" >"$OUT/car-call.log" 2>&1; then echo "ok   ride   $(grep -o '[0-9]* calls: median [0-9.]* m' "$OUT/car-call.log"): your car clear of every post and rail, one guide to it"
@@ -929,6 +943,7 @@ rm -rf "$OUT/keep"
     st pmrem pmrem - '^FAIL' python3 tools/pmrem_check.py
     st audio score_files - '^FAIL' node tools/score_files.js --check
     st credits credits - '^FAIL' python3 tools/credits_check.py "$MAP"
+    st type type_floor - '^FAIL' python3 tools/type_floor.py
     st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
     st seams seams - '^FAIL|Error' python3 tools/seams.py
     st people people - '^FAIL|Error' python3 tools/people_contract.py
