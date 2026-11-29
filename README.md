@@ -165,7 +165,22 @@ this section together.
   Privacy Control switch it off, and so does the switch on the Credits screen, which also removes
   the id.
 
-No licence has been chosen for the code yet. Until one is added, the default copyright applies.
+### This project's licence
+
+Blue Hour's own work is under the MIT License ([LICENSE](LICENSE)): the code (`web/`, `pipeline/`,
+`blender/`, `tools/`), the story and its text in every language, the score, and the models and pictures
+the repository's scripts build. MIT is the licence of everything the page stands on (three.js,
+three-mesh-bvh, meshoptimizer, Rocketbox, Tidewater), so the project and its stack can be reused on one
+set of terms.
+
+What the project did not make keeps its own licence, listed above, and MIT does not change it:
+
+- **Map data** derived from OpenStreetMap and Overture (`web/data/`, the OSM extracts under `cities/`)
+  is a derived database under the ODbL: shared or published, it stays under the ODbL and credits
+  © OpenStreetMap contributors. PLATEAU, the Tokyo Metropolitan Government's survey, GSI and the other
+  open data keep their attribution terms (CC BY 4.0, GSI terms of use).
+- **Third-party assets and vendored code** (Rocketbox, Poly Haven, ambientCG, Quaternius, the fonts,
+  `web/vendor/`, `pipeline/vendor/`) stay under the licence shipped beside each.
 
 ## Limitations
 
