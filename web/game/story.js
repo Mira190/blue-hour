@@ -170,7 +170,7 @@ window.OEStory = (function () {
         if (why) { why.hidden = !stale; why.textContent = stale ? tr('story.title.why_again', { why: WHY }) : ''; } }
       if (sg) sg.classList.toggle('primary', !going); // (the story leads the title's list, Enter's and a pad's A, unless a case is going: then Continue does)
       // the story's screen: the episode, its picture and its line; how far, on the roll (a cell a frame, the photograph in
-      // each one taken); Begin, Continue or Play it again; the evening again, asked twice, since what was taken tonight is
+      // each one taken); Begin, Continue or Play it again; the evening again, in one press on this page of choices, since what was taken tonight is
       // lost; and a closed case's frames, each a way back in
       const E = q('#gt-eps');
       if (E) {
@@ -195,12 +195,13 @@ window.OEStory = (function () {
         }
         if (anew) {
           anew.hidden = !going;
-          const sure = on => { E.classList.toggle('sure', on); const f = q(on ? '#gt-anew-no' : '#gt-anew'); if (f) f.focus({ preventScroll: true }); };
-          // (as properties, not listeners: a case made again on the same page puts its own in their place, game.js putAway)
-          anew.onclick = () => sure(true);
-          q('#gt-anew-no').onclick = () => sure(false);
-          q('#gt-anew-yes').onclick = () => { if (ctx.whoGate && !ctx.whoGate()) return; try { localStorage.removeItem(`bh-story-${ep0.id}`); } catch (e) { /* storage blocked */ } E.classList.remove('sure'); play.click(); }; // (who you play chosen first)
-          E.sure = () => E.classList.contains('sure') && (sure(false), true); // (Esc or B on the question: keep the case; game.js)
+          // (one press: this page is where the choice is made, Continue or this, and the row says what it replaces. A question
+          // after it asked the same thing again, the owner, 28 November 2026. As properties, not listeners: a case made again
+          // on the same page puts its own in their place, game.js putAway)
+          const taken = left && left.prints ? left.prints.length : 0;
+          anew.querySelector('small').textContent = `From 17:14 · replaces the case so far${taken ? `, ${taken === 1 ? 'its frame' : `its ${taken} frames`}` : ''}`;
+          anew.onclick = () => { if (ctx.whoGate && !ctx.whoGate()) return; try { localStorage.removeItem(`bh-story-${ep0.id}`); } catch (e) { /* storage blocked */ } play.click(); }; // (who you play chosen first)
+          E.sure = () => false; // (nothing asked to keep: Esc or B goes back as on any page, game.js)
         }
         E.querySelector('.gt-roll').onclick = e => { const b = e.target.closest('button[data-back]'); if (b && (!ctx.whoGate || ctx.whoGate())) enterLater(+b.dataset.back); };
       }

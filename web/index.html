@@ -1082,8 +1082,8 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
           <tr><td data-i18n="ui.g.menu.the_roll_log">The roll · Log</td><td data-i18n="ui.g.menu.tap_the_strip_of">Tap the strip of frames for the roll and the file; Log, under what is said, is everything said tonight</td></tr>
         </tbody></table>
         <div class="row" id="gm-links"></div>
-        <div class="gm-case gm-again"><button class="btn" id="gm-again" data-i18n="ui.gm.again.start_the_case_again">Start the case again</button><span class="note" id="gm-again-note" hidden></span></div>
-        <div class="row"><button class="btn" id="gm-intro" data-i18n="ui.gm.intro.show_the_intro_again">Show the intro again</button><button class="btn" id="gm-overture" hidden data-i18n="ui.gm.overture.play_the_opening">Play the opening</button><button class="btn" id="gm-reset" data-i18n="ui.gm.reset.start_again">Start again</button><button class="btn" id="gm-credits" data-credits data-i18n="ui.gm.credits.credits">Credits</button></div>
+        <div class="gm-case gm-again"><button class="btn" id="gm-again"><span data-i18n="menu.case.again">Start the evening again</span><small data-i18n="menu.case.again_sub">On the story's page: from 17:14, or go on</small></button></div>
+        <div class="row"><button class="btn" id="gm-intro" data-i18n="ui.gm.intro.show_the_intro_again">Show the intro again</button><button class="btn" id="gm-overture" hidden data-i18n="ui.gm.overture.play_the_opening">Play the opening</button><button class="btn" id="gm-reset" data-i18n="ui.gm.reset.new_passport">New passport</button><button class="btn" id="gm-credits" data-credits data-i18n="ui.gm.credits.credits">Credits</button></div>
       </div>
     </div>
 
@@ -1132,9 +1132,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
             <p class="line"></p>
             <p class="state"></p>
             <ol class="gt-roll" aria-label="The roll" data-i18n-attr="aria-label:ui.gt.eps.the_roll"></ol>
-            <div class="gt-go gt-ep-acts"><button type="button" class="btn" id="gt-anew" hidden><span data-i18n="ui.gt.anew.start_the_evening_again">Start the evening again</span><small data-i18n="ui.gt.anew.from_its_first_frame">From its first frame</small><kbd>↵</kbd></button></div>
-            <div class="gt-ep-sure" role="alertdialog" aria-labelledby="gt-ep-sure-l"><p id="gt-ep-sure-l" data-i18n="ui.gt.ep_sure_l.start_the_evening_again">Start the evening again? The frames taken tonight are lost.</p>
-              <div class="gt-go"><button type="button" class="btn" id="gt-anew-no"><span data-i18n="ui.gt.anew_no.keep_the_case">Keep the case</span><small data-i18n="ui.gt.anew_no.back_to_the_episode">Back to the episode</small><kbd>Esc</kbd></button><button type="button" class="btn" id="gt-anew-yes"><span data-i18n="ui.gt.anew_yes.start_again">Start again</span><small data-i18n="ui.gt.anew_yes.from_17_14_the">From 17:14, the first frame</small><kbd>↵</kbd></button></div></div>
+            <div class="gt-go gt-ep-acts"><button type="button" class="btn" id="gt-anew" hidden><span data-i18n="ui.gt.anew.start_the_evening_again">Start the evening again</span><small data-i18n="ui.gt.anew.from_1714">From 17:14 · replaces the case so far</small><kbd>↵</kbd></button></div>
           </div>
         </article>
       </section>

@@ -618,9 +618,11 @@ back to do; everything else is one row each, in the same order every time, so th
 card (its picture, `key-1`, its number, name and evening laid on it, its line from `city.json` `episodes[].line`); how far
 this browser has got, said in words (*In progress · 2 of 7 frames taken · the last at 17:19*) and shown on the roll, a cell
 a frame with the player's own photograph in each one taken and the next one outlined; and the ways in: *Begin*,
-*Continue* or *Play it again*, and *Start the evening again* while a case is going. What cannot be undone asks first:
-starting again loses the photographs taken tonight, so it asks (*Keep the case* is where the hand rests; Esc or B keeps it),
-as a game asks before a new game overwrites a save. A closed case's cells are each a way back into that frame.
+*Continue* or *Play it again*, and *Start the evening again* while a case is going. This page is the choice: Continue, or
+the evening again with what it replaces said on its own row (*From 17:14 · replaces the case so far, its 2 frames*), and
+pressing it begins the evening; nothing asks again (the owner, 28 November 2026: a choice the player has just made
+explicitly is not asked a second time; it asked *Keep the case* after it before). Back, Esc or B leaves it untouched. A
+closed case's cells are each a way back into that frame.
 
 *Options* is the few settings that matter before play, on a screen of their own: the sound, the crowd and the traffic, the
 frame rate. They are the pause menu's own controls, lent to the screen while it is up and given back as it goes
@@ -1335,7 +1337,8 @@ of the dusk and its hint at 2.3:1; the words had one thin shadow each and a fain
   played, the crowd and the route line: the builder's tools, in a story set at 17:14 on 10 October. They stay on the
   walk's menu (`?walk=1`). The story's pause holds the frame the case is at, Resume, the sound, the frame rate, the
   words' size and Backing, the keys (with the camera's, the hint's, the roll's and the log's) or on a phone the thumbs'
-  controls, the case begun again (asked twice: the frames taken go with it), and the Credits
+  controls, *Start the evening again* (which takes you to the story's page on the title, where it is chosen beside
+  Continue: a whole case is not lost to one stray tap, and nothing is asked twice), and the Credits
   (issue 115's button, `#gm-credits`, under it).
 
 ### The walk: the map with no story in it (November 2026)
@@ -2487,22 +2490,23 @@ beside another's giver, the train's call and its end; `tools/walk_play.js` stand
 hears him open cold.
 
 *The walk kept, and the walk begun again* (the owner, 27 and 28 November 2026: a first load told from a saved one, a way
-to play the walk from its start, and Continue asked once, not twice), as a game's main menu offers its last save: one
-press takes you back in, with what and where beside it, and the options of a new game are asked only for a new game.
-With no story of the walk begun, the title's walk row is *Walk Shibuya*, which opens the step (the hour, the sky, Set
-out), then the opening flight and the office's call. With one begun (`walktalk.js` `saved`), it is *Continue the walk*
-with where you were in one line (*Mr Oda · Drive to 109, at the foot of Dogenzaka · 2 of 6 told*): one press (Enter or a
-pad's A on the row) sets out at once at the hour and the sky it was left at (`walk.js` `goOn`), without the flight or the
-call, the crane down to your shoulder and a card over the street (*Where you left it · 2 of 6 told*, the story's name,
-what it asks). *Start the walk again* under it opens the step as a new walk's; its Set out says once what is lost (*Your
-walk so far will be lost: the people you met and where their stories stand. Your photographs are kept.*). Start again
-forgets the walk's stories, the incident's fall and the office's call (`clear`), keeps the views found and their
-photographs (`bh-walk-roll`), and sets out as a first visit; Keep my walk goes back to the title as it was. The walk's
-menu changes the hour and the sky as you walk, and has Start the walk again too, asked on its first press; from the
-street or a walk parked under the title the page opens again on the walk's step (`bh-walk-anew`). The menu's button back
-to the street is *Resume*, so that Continue means only going back to what is kept. `tools/walk_play.js` presses Continue
-the walk once and fails if the step page opens; `tools/walk_save.js` plays all of it on a desktop and a phone, with a
-still of each screen.
+to play the walk from its start, Continue asked once, and a start-over never asked twice). As a game's main menu offers its
+last save, one press takes you back in with what and where beside it; a new game's options are asked only for a new game;
+and a choice the player has just made explicitly is not asked again: what a start-over replaces is said once, on the row
+that is pressed, and the next step is the choice of what they want, with Back as the way out. With no story of the walk
+begun, the title's walk row is *Walk Shibuya*, which opens the step (the hour, the sky, Set out), then the opening flight
+and the office's call. With one begun (`walktalk.js` `saved`), it is *Continue the walk* with where you were in one line
+(*Mr Oda · Drive to 109, at the foot of Dogenzaka · 2 of 6 told*): one press (Enter or a pad's A on the row) sets out at
+once at the hour and the sky it was left at (`walk.js` `goOn`), without the flight or the call, and a card over the street
+(*Where you left it · 2 of 6 told*, the story's name, what it asks). Under it, *New walk*, its own line saying what it
+does: *Replaces your walk so far · photographs kept*. It opens the same page titled *A new walk*; Set out begins it at
+once, forgetting the walk's stories, the incident's fall and the office's call (`clear`) and keeping the views found and
+their photographs (`bh-walk-roll`); Back leaves the walk kept as it was. The walk's menu changes the hour and the sky as
+you walk and has *New walk* too, one row with the same line; pressed, the page opens again on the new walk's page
+(`bh-walk-anew`). The menu's button back to the street is *Resume*, so that Continue means only going back to what is
+kept. `tools/ask_once_check.py`, in the static checks, fails a question after a start-over anywhere on the title or in the
+menus; `tools/walk_play.js` presses Continue the walk once and fails if the step page opens; `tools/walk_save.js` plays
+all of it on a desktop and a phone, and fails if New walk's Set out asks again or keeps the old walk.
 
 The holes found and closed in this pass: her first words about a fall the visit never saw (the fall kept too early);
 the incident waiting for ever with her out of the picture (a phone's narrow frame on a walk taken up again, with no call to turn the view to her: never in 15 minutes), and on the man's model (his pictures now go first, and he comes as his stand-in after 20 s);

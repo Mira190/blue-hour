@@ -43,7 +43,7 @@ window.OEWalk = (function () {
     // again, as a game's last save is offered over a new one; the case's own Continue is the story's and kept apart)
     const anew = document.createElement('button');
     anew.type = 'button'; anew.className = 'btn'; anew.id = 'gt-walk-anew'; anew.hidden = true;
-    anew.innerHTML = `<span data-i18n="walk.anew">${OEI18n.t('walk.anew')}</span><small data-i18n="walk.anew.sub">${OEI18n.t('walk.anew.sub')}</small><kbd>↵</kbd>`;
+    anew.innerHTML = `<span data-i18n="walk.new">${OEI18n.t('walk.new')}</span><small data-i18n="walk.new.sub">${OEI18n.t('walk.new.sub')}</small><kbd>↵</kbd>`;
     if (row) { const s = row.querySelector('#gt-story-go'); if (s) s.after(go); else row.append(go); go.after(anew); }
     let kept = null; // (the walk kept: walktalk.js saved)
     const was1 = k => (k.who ? `${k.who} · ${k.goal}` : k.goal);
@@ -60,31 +60,21 @@ window.OEWalk = (function () {
     step.innerHTML = `<span class="eyebrow" id="gt-walk-l" data-i18n="walk.title">${OEI18n.t('walk.title')}</span>
 <div class="gt-walk-row"><span data-i18n="walk.hour">${OEI18n.t('walk.hour')}</span>${seg('t', HOURS)}</div>
 <div class="gt-walk-row"><span data-i18n="walk.sky">${OEI18n.t('walk.sky')}</span>${seg('w', SKIES)}</div>
-<div class="gt-walk-acts"><button type="button" class="btn primary" id="gt-walk-set"><span data-i18n="walk.step.set_out">${OEI18n.t('walk.step.set_out')}</span><kbd>↵</kbd></button><button type="button" class="btn" id="gt-walk-back"><span data-i18n="walk.step.back">${OEI18n.t('walk.step.back')}</span><kbd>Esc</kbd></button></div>
-<div class="gt-walk-sure" role="alertdialog" aria-labelledby="gt-walk-sure-l"><p id="gt-walk-sure-l" data-i18n="walk.step.sure">${OEI18n.t('walk.step.sure')}</p>
-<div class="gt-walk-acts"><button type="button" class="btn" id="gt-walk-keep"><span data-i18n="walk.step.keep">${OEI18n.t('walk.step.keep')}</span><kbd>Esc</kbd></button><button type="button" class="btn" id="gt-walk-wipe"><span data-i18n="walk.step.wipe">${OEI18n.t('walk.step.wipe')}</span><kbd>↵</kbd></button></div></div>`;
+<div class="gt-walk-acts"><button type="button" class="btn primary" id="gt-walk-set"><span data-i18n="walk.step.set_out">${OEI18n.t('walk.step.set_out')}</span><kbd>↵</kbd></button><button type="button" class="btn" id="gt-walk-back"><span data-i18n="walk.step.back">${OEI18n.t('walk.step.back')}</span><kbd>Esc</kbd></button></div>`;
     if (row) row.after(step); else if (title) title.querySelector('.gt-card').appendChild(step);
     keptSync();
-    // (Start the walk again, asked first: the step opened on its question, Keep my walk back to where it was, Start again
-    // forgets the walk's stories and sets out as a first visit, its opening and the office's call included. A walk parked
-    // under the title, or one out on the street, cannot be taken back in place: the page opens again on this step, game.js)
-    let sure = false;
-    // (asked once, on the new walk's Set out, over a walk kept: Keep my walk back to the title as it was, Start again forgets
-    // the walk's stories and sets out as a first visit)
-    function ask(on) {
-      sure = on; step.classList.toggle('sure', on);
-      const f = step.querySelector(on ? '#gt-walk-keep' : '#gt-walk-set'); if (f) f.focus({ preventScroll: true });
-      if (!on) { open(false); anew.focus({ preventScroll: true }); }
-    }
+    // (New walk: chosen on the row that says what it replaces, then the hour and the sky, and Set out begins it. Nothing is
+    // asked again: a question after an explicit New walk asked the same thing twice, the owner, 28 November 2026. Set out
+    // forgets the walk's stories and sets out as a first visit, its opening and the office's call included; Back leaves
+    // the walk kept as it was. Where the walk cannot be taken back in place, the page opens again and sets out, game.js)
     function wipe() {
-      sure = false; step.classList.remove('sure');
-      if (!ctx.anew || !ctx.anew()) return; // (the page opens again: game.js)
+      if (!ctx.anew || !ctx.anew(spec)) return; // (the page opens again, and sets out: game.js)
       keptSync();
       setOut();
     }
     // Continue the walk: one press, straight back into it at the hour and the sky it was left at, as a game's Continue
     // takes up the last save (the owner found Continue asked twice, the row and then the step's button, 28 November 2026).
-    // The step, the hour and the sky, is a new walk's: the first, or Start the walk again; the walk's menu changes both as
+    // The step, the hour and the sky, is a new walk's: the first, or New walk; the walk's menu changes both as
     // you go
     function goOn() {
       if (walking || !ctx.whoGate()) return; // (who you play first, as for the story)
@@ -111,7 +101,8 @@ window.OEWalk = (function () {
       isOpen = on;
       step.hidden = !on;
       title.toggleAttribute('data-walk', on);
-      if (!on) { sure = false; step.classList.remove('sure'); } else keptSync(); // (and what is kept read again: a walk out on the street since)
+      if (on) keptSync(); // (and what is kept read again: a walk out on the street since)
+      const eb = step.querySelector('#gt-walk-l'); if (eb && on) eb.textContent = kept ? 'A new walk' : 'Walk Shibuya'; // (over a walk kept, the page says what it is for)
       if (on) {
         was = { blurb: blurb ? blurb.textContent : '', eyebrow: eyebrow ? eyebrow.textContent : '' };
         if (blurb) blurb.textContent = LINE();
@@ -131,8 +122,8 @@ window.OEWalk = (function () {
     }
     const turn = (k, d) => { const list = k === 't' ? HOURS : SKIES, i = list.findIndex(x => x[0] === spec[k]); pick(k, list[(i + d + list.length) % list.length][0]); };
     function setOut(cont = false) {
-      if (!isOpen || walking || sure) return;
-      if (kept && !cont) return ask(true); // (a new walk over a kept one: what is lost, said once, here)
+      if (!isOpen || walking) return;
+      if (kept && !cont) return wipe(); // (a new walk over a kept one: what it replaces was said on the row that opened this page)
       walking = true; isOpen = false; step.hidden = true;
       title.removeAttribute('data-walk');
       if (was) { if (blurb) blurb.textContent = was.blurb; if (eyebrow) eyebrow.textContent = was.eyebrow; }
@@ -145,8 +136,6 @@ window.OEWalk = (function () {
       if (!b) return;
       if (b.id === 'gt-walk-set') return setOut();
       if (b.id === 'gt-walk-back') return open(false);
-      if (b.id === 'gt-walk-keep') return ask(false);
-      if (b.id === 'gt-walk-wipe') return wipe();
       const s = b.closest('[data-k]');
       if (s && b.dataset.v) pick(s.dataset.k, b.dataset.v);
     });
@@ -155,11 +144,6 @@ window.OEWalk = (function () {
     function titleKey(c) {
       if (!isOpen) return false;
       const f = document.activeElement;
-      if (sure) { // (the question: Enter on what the hand is on, Start again by default; Esc keeps the walk)
-        if (c === 'Enter') { if (f && f.id === 'gt-walk-keep') ask(false); else wipe(); return true; }
-        if (c === 'Escape' || c === 'Backspace') { ask(false); return true; }
-        return true;
-      }
       if (c === 'Enter') { if (f && f.tagName === 'BUTTON' && step.contains(f) && f.id !== 'gt-walk-set') f.click(); else setOut(); return true; }
       if (c === 'Escape' || c === 'Backspace') { open(false); return true; }
       if (c === 'ArrowLeft' || c === 'ArrowRight') { turn('t', c === 'ArrowLeft' ? -1 : 1); return true; }
@@ -311,19 +295,13 @@ window.OEWalk = (function () {
       // which game.js fills; the sound, the frame rate and the words)
       const acts = menu.querySelector('.gw-acts'), side = menu.querySelector('.gw-side'), opts = menu.querySelector('#gw-opts .gw-fold-in');
       for (const id of ['#gm-car', '#gm-story', '#gm-title']) { const e = q(id); if (e) { homes.push([e, e.parentNode, e.nextSibling, e.classList.contains('primary')]); e.classList.remove('primary'); acts.appendChild(e); } }
-      // (Start the walk again, beside the title screen: asked on its first press, as the case's Start the case again is,
-      // with what goes and what stays; the second forgets the walk's stories and opens the page again on a first visit)
+      // (New walk, beside the title screen: one row that says what it replaces; pressed, the page opens again on a new
+      // walk's hour and sky, Back on it leaving nothing changed but the walk already let go. Asked twice before)
       const again = document.createElement('button');
-      again.type = 'button'; again.className = 'btn'; again.id = 'gw-anew'; again.textContent = OEI18n.t('walk.anew');
-      const note = document.createElement('p');
-      note.className = 'note gw-anew-note'; note.id = 'gw-anew-note'; note.hidden = true; note.setAttribute('role', 'alert');
-      note.textContent = OEI18n.t('walk.menu.anew_note'); note.dataset.i18n = 'walk.menu.anew_note';
-      acts.append(again, note);
-      again.addEventListener('click', () => {
-        if (!again.classList.contains('sure')) { again.classList.add('sure'); again.textContent = OEI18n.t('walk.menu.anew_sure'); note.hidden = false; return; }
-        again.disabled = true;
-        if (ctx.anew) ctx.anew();
-      });
+      again.type = 'button'; again.className = 'btn'; again.id = 'gw-anew';
+      again.innerHTML = `<span data-i18n="walk.new">${OEI18n.t('walk.new')}</span><small data-i18n="walk.new.sub">${OEI18n.t('walk.new.sub')}</small>`;
+      acts.append(again);
+      again.addEventListener('click', () => { again.disabled = true; if (ctx.anew) ctx.anew(); });
       for (const id of ['#gm-tales', '#gm-tonight']) { const e = q(id); if (e) take(e, side); }
       for (const id of ['#gm-lang', '#gm-sound', '#gm-words', '#gm-fps', '#gm-steer']) { const e = q(id), n = e && (e.closest('.field') || e.closest('label')); if (n) take(n, opts); }
       menu.addEventListener('click', e => {
@@ -341,7 +319,7 @@ window.OEWalk = (function () {
     // street is at it
     function menuSync(opened) {
       if (!menuMake()) return;
-      if (opened) { skyNow = ctx.sky(); menuEl.scrollTop = 0; const a = menu.querySelector('#gw-anew'), n = menu.querySelector('#gw-anew-note'); if (a) { a.classList.remove('sure'); a.textContent = OEI18n.t('walk.anew'); } if (n) n.hidden = true; }
+      if (opened) { skyNow = ctx.sky(); menuEl.scrollTop = 0; const a = menu.querySelector('#gw-anew'); if (a) a.disabled = false; }
       const c = ctx.clock(), w = ctx.where(), r = ctx.ride ? ctx.ride() : { mode: 'foot' };
       menu.querySelector('.gw-t').textContent = ctx.fmt(c.min);
       menu.querySelector('.gw-sub').textContent = `${`${w.name} ${w.native || ''}`.trim()} · ${dayOf(c.d, c.m)} · ${OEI18n.t(`dyn.walk.sky.${SKY_WORD[skyNow] ? skyNow : 'clear'}`)}`;
@@ -397,14 +375,16 @@ window.OEWalk = (function () {
       }
     });
     return {
-      open, titleKey, begin, tick, told: tell, flash, highlight, menuSync, keptSync, ask,
+      open, titleKey, begin, tick, told: tell, flash, highlight, menuSync, keptSync,
       get isOpen() { return isOpen; }, get walking() { return walking; }, get spec() { return spec; },
+      // (a new walk chosen where it could not be begun in place: the page opened again, its step, and set out at once, game.js)
+      setOutNew(s) { if (s) spec = { t: HOURS.some(h => h[0] === s.t) ? s.t : 'blue', w: SKIES.some(k => k[0] === s.w) ? s.w : 'clear' }; open(true); if (isOpen) setOut(); },
       // (taken up where the story ended, in the night it ended in: nothing to set out from, game.js walkOnFromStory)
       takeUp() { if (walking) return; walking = true; isOpen = false; begin(); },
       // (put away from the street, the menus' Title screen in place, game.js putAway: its corner, its keys and its menu off
       // the page, the controls its menu took in back where they were, and the title's way in saying what is kept now)
       away() {
-        walking = false; isOpen = false; sure = false; step.hidden = true; step.classList.remove('sure'); title.removeAttribute('data-walk');
+        walking = false; isOpen = false; step.hidden = true; title.removeAttribute('data-walk');
         ctx.stage.classList.remove('walk-on'); hud.classList.remove('on', 'new'); acts.classList.remove('on'); keys.classList.remove('on'); told.classList.remove('on'); toldT = 0; highlight(null);
         for (const [e, p, n, primary] of homes.splice(0).reverse()) { p.insertBefore(e, n && n.parentNode === p ? n : null); if (primary) e.classList.add('primary'); }
         if (menu) { menu.remove(); menu = null; }

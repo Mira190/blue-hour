@@ -143,15 +143,11 @@ const ok = m => console.log(`ok   ${m}`);
     if (!/In progress/.test(g.state) || g.got !== 2 || g.now !== 1 || !/^Continue/i.test(g.play) || !g.anew) fail(`${screen} a case going: the story's screen does not say how far, or offer Continue and the evening again (${JSON.stringify(g)})`);
     else ok(`${screen} a case going: "${g.state}", ${g.got} frames on the roll, "${g.play}" and the evening again`);
     await shot('5-story-going');
-    await hit('#gt-anew'); await p.waitForTimeout(800);
-    const sure = () => p.evaluate(() => document.getElementById('gt-eps').classList.contains('sure'));
-    if (!(await sure())) fail(`${screen}: the evening again did not ask first`);
-    await shot('6-sure');
-    if (touch) await hit('#gt-anew-no'); else await p.keyboard.press('Escape');
-    await p.waitForTimeout(800);
-    if ((await sure()) || (await scr()) !== 'story') fail(`${screen}: ${touch ? 'Keep the case' : 'Esc'} on the question did not keep the case on the story's screen`);
-    else if (!(await p.evaluate(() => { try { return !!localStorage.getItem('bh-story-late'); } catch (e) { return false; } }))) fail(`${screen}: the case was lost by asking`);
-    else ok(`${screen}: the evening again asks first, and ${touch ? 'Keep the case' : 'Esc'} keeps it`);
+    // (the evening again is one row on this page of choices, saying what it replaces; nothing asks it again after it, the
+    // owner, 28 November 2026: no question element on the page at all)
+    { const a = await p.evaluate(() => { const e = document.getElementById('gt-anew'); return { line: e ? e.textContent.replace(/\s+/g, ' ').trim() : '', asks: !!document.querySelector('#gt-eps [role="alertdialog"], .gt-ep-sure') }; });
+      if (!/replaces the case so far/.test(a.line) || a.asks) fail(`${screen}: the evening again does not say what it replaces, or a question waits behind it (${JSON.stringify(a)})`);
+      else ok(`${screen}: the evening again, one row that says what it replaces: "${a.line.slice(0, 70)}"`); }
     await ctx.close();
   }
   await b.close();
