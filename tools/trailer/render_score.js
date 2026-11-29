@@ -11,6 +11,8 @@ async function renderScore(score, shots, total, file) {
   const b = await chromium.launch({ args: ['--mute-audio'] });
   try {
     const p = await b.newPage();
+    // a voice cue's file read here and handed to the page as base64 (score.js voice)
+    score = Object.assign({}, score, { events: score.events.map(e => (e.kind === 'voice' && e.file ? Object.assign({}, e, { data: fs.readFileSync(path.resolve(e.file)).toString('base64') }) : e)) });
     await p.setContent('<!doctype html><title>score</title>');
     await p.addScriptTag({ path: path.join(__dirname, 'score.js') });
     const b64 = await p.evaluate(async ({ score, shots, total }) => {
