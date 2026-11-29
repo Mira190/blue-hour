@@ -365,7 +365,7 @@ window.OEHud = (function () {
       c.full = n < c.full.length ? `${c.full.slice(0, n).replace(/[\s,.;:]+$/, '')}—` : c.full; // (said to its end: only gone)
       c.typed = c.full.length; c.done = null; c.cut = true; textEl.textContent = c.full; hint.innerHTML = ''; // (it goes, and is not read on)
       box.classList.add('cut'); clearTimeout(cutT); cutT = setTimeout(() => { if (cur === c) close(); }, 900);
-      return true;
+      return { i: c.i }; // (which line it was cut in: what was still to be said can be said later, story.js stop)
     }
     // A line heard, not answered (a call said hands-free, opts.free; or npc.auto, a phone call or a message that holds the
     // player): once it is whole it goes on by itself after the time it takes to read, so that the box never waits on a key

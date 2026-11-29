@@ -104,7 +104,7 @@ def frame_rate(days):
 
 
 def street(days):
-    """The street watched (telemetry version 10): bodies inside each other or inside a solid, vehicles within a body's width
+    """The street watched (telemetry version 11): bodies inside each other or inside a solid, vehicles within a body's width
     of a person, and the guide standing or turning on the spot, by kind, with where the player was: the sum of what each
     event counted (n_...), and the page loads and visitors that saw it."""
     return ("SELECT what, replaceOne(sub, 'n_', '') AS how, device, sum(k) AS found, count(DISTINCT sid) AS page_loads, count(DISTINCT vid) AS visitors, topK(3)(spot) AS spots FROM ("
@@ -147,7 +147,7 @@ INSIGHTS = [
     (P + 'Service levels, last 7 days', 'The nine service levels of docs/OBSERVABILITY.md for this project\'s pages: value, samples, met or missed.', sql(sited(scorecard(7), 7))),
     (P + 'Load time by device, last 30 days', 'p75 of each stage of the load (s from the page\'s start) and the download.', sql(loads(30))),
     (P + 'Frame rate by device and GPU, last 30 days', 'Median frame rate, the 95th percentile frame, the share of frames over 50 ms, and what held it (GPU or script).', sql(frame_rate(30))),
-    (P + 'The street watched, last 30 days', 'Bodies inside each other or a solid (clip), vehicles within a body\'s width of a person (yield: stopped, slowing, moving; _into when the body was in them), the guide standing or turning on the spot (guide_stuck); by kind and device (telemetry version 10).', sql(street(30))),
+    (P + 'The street watched, last 30 days', 'Bodies inside each other or a solid (clip), vehicles within a body\'s width of a person (yield: stopped, slowing, moving; _into when the body was in them), the guide standing or turning on the spot (guide_stuck); by kind and device (telemetry version 11).', sql(street(30))),
     (P + 'Vehicles into people, the guide stuck, bodies in walls', 'Each vehicle that moved into a person, each time the guide stood while leading or turned on the spot, each body in a solid or in the player: where, newest first.', sql(street_worst(30))),
     (P + 'Pages that died, lost contexts and GPU errors, last 30 days', 'By device, system, GPU and the step of the load they reached.', sql(sited(deaths(30), 30))),
 ]

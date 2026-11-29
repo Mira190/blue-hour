@@ -289,14 +289,22 @@ window.OEStory = (function () {
       finder.dataset.year = ''; delete finder.dataset.fix; delete finder.dataset.off;
       goal(J.goal || ''); aimAt(spot(J.at), true, 'frame');
       if (!st.walked) { st.from = [ctx.player.x, ctx.player.y]; keysHint(true); } // (the street is the player's now: the walking keys, until they have walked)
-      const ready = () => { if (st.fr !== fr || st.beat !== 'job') return; st.jobReady = true; st.camAfter = performance.now() + 400; };
+      const ready = () => { if (st.fr !== fr || st.beat !== 'job') return; st.jobReady = true; st.camAfter = performance.now() + 400; st.readyAt = [ctx.player.x, ctx.player.y]; st.jobIdle = 0; st.jobNudged = false; };
       const lines = L(P.lines), push = L(P.push);
       if (st.rang || !(lines.length || push.length)) return ready();
       st.rang = true;
+      // (the camera is the player's once the office has named the kerb, its ready_after-th line: the rest of the call goes on
+      // over the play. Before, the camera waited for the whole call, forty seconds of nothing to do after the film and the job
+      // sheet, and the first players left in it: seven of twelve, 29 November, docs/UX.md F6. What the Stop cuts off of it
+      // is said when time runs again, after the office's line back)
+      const at = Math.max(0, Math.min(lines.length, P.ready_after != null ? +P.ready_after : lines.length));
+      const head = lines.slice(0, at), rest = lines.slice(at).concat(push);
+      st.callRest = null; st.callPush = push;
+      const go = () => { if (st.fr !== fr || st.beat !== 'job') return; ready(); st.callRest = rest; if (rest.length) ctx.say(officeOf(P), rest, () => { st.callRest = null; }, { free: true }); };
       later(700, () => { if (st.beat === 'job') sfx('phone'); });
       later(1700, () => {
         if (st.fr !== fr || st.beat !== 'job') return;
-        ctx.say(officeOf(P), lines, () => { if (st.fr !== fr || st.beat !== 'job') return; ready(); if (push.length) ctx.say(officeOf(P), push, () => {}, { free: true }); }, { free: true });
+        if (head.length) ctx.say(officeOf(P), head, go, { free: true }); else go();
       });
     }
     function jobRaise(on) {
@@ -312,6 +320,19 @@ window.OEStory = (function () {
       const J = st.fr.job;
       if (st.from && Math.hypot(ctx.player.x - st.from[0], ctx.player.y - st.from[1]) > 3) { st.from = null; st.walked = true; keysHint(false); }
       camBtn.classList.toggle('on', st.cam || (st.jobReady && !camWait()));
+      // (the camera offered and not taken: the first players walked off toward the kerb instead, and left. Once they walk
+      // 4 m from where it was offered, or 10 s go by, it is said in words, for the hand they hold, and the button beats:
+      // docs/UX.md F6)
+      if (st.jobReady && !st.cam && !st.jobNudged && st.raised == null) {
+        st.jobIdle = (st.jobIdle || 0) + dt;
+        const from = st.readyAt || [ctx.player.x, ctx.player.y];
+        if (st.jobIdle > 10 || Math.hypot(ctx.player.x - from[0], ctx.player.y - from[1]) > 4) {
+          st.jobNudged = true; camBtn.classList.add('nudge');
+          const pad = ctx.padOn && ctx.padOn();
+          ctx.toast(esc(tr(`dyn.story.job.${pad ? 'pad' : ctx.touch ? 'touch' : 'key'}`, { key: K('R') })));
+        }
+      }
+      if (st.cam) camBtn.classList.remove('nudge');
       const on = jobFramed();
       st.jobT = on ? st.jobT + dt : 0;
       const text = !st.jobReady ? J.goal || '' : !st.cam ? J.raise || tr('story.job.raise') : on ? J.held || tr('story.job.held') : J.aim || tr('story.job.aim');
@@ -491,12 +512,15 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     // (the goal's words as they stand on the screen, read once a frame for the marks kept out of them: a box of the words
     // themselves, not the block's padding)
     let gbAt = -1, gb = { right: 0, bottom: 0 };
-    const goalBox = () => { const t = performance.now(); if (t - gbAt > 100) { gbAt = t; let r = 0, b = 0; for (const e of goalEl.children) { const q = e.getBoundingClientRect(); if (q.height > 0) { r = Math.max(r, q.right); b = Math.max(b, q.bottom); } } gb = { right: r, bottom: b }; } return gb; };
+    const goalBox = (now) => { const t = performance.now(); if (now || t - gbAt > 100) { gbAt = t; let r = 0, b = 0; for (const e of goalEl.children) { const q = e.getBoundingClientRect(); if (q.height > 0) { r = Math.max(r, q.right); b = Math.max(b, q.bottom); } } gb = { right: r, bottom: b }; } return gb; };
     // (what is said after a picture, its notices, all said and gone: the queue empty and nothing still up, hud.js toast)
     const afterSaid = () => { const T = document.getElementById('g-toasts'); return !T || (!T.dataset.next && !T.querySelector('.g-toast:not(.out)')); };
     // (the file's slip stands at the top right; where the goal's words reach under it, a phone's screen or a narrow one, it
     // stands under the goal's box instead, never drawn over the goal: issue 233)
-    const placeSlip = () => { if (!slip.classList.contains('on')) return; /* (going, it fades where it stood) */ let top = ''; if (goalEl.classList.contains('on')) { const g = goalEl.getBoundingClientRect(), right = goalEl.closest('.words-solid') ? g.right : goalBox().right; if (g.height > 0 && slip.getBoundingClientRect().left < right) top = `${Math.round(g.bottom + 8)}px`; } if (slip.style.top !== top) slip.style.top = top; };
+    const placeSlip = () => { if (!slip.classList.contains('on')) return; /* (going, it fades where it stood) */ let top = ''; if (goalEl.classList.contains('on')) { const g = goalEl.getBoundingClientRect(), right = goalEl.closest('.words-solid') ? g.right : goalBox().right; if (g.height > 0 && slip.getBoundingClientRect().left < right) top = `${Math.round(Math.max(g.bottom, goalBox(true).bottom) + 8)}px`; } if (slip.style.top !== top) slip.style.top = top; };
+    // (and again whenever the goal's box changes size, between the story's ticks too: a goal that grew or unfolded after the
+    // slip was placed, with time held for a still, reached over it, main's run 720 at frame 7 on a phone)
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => placeSlip()).observe(goalEl);
     const clockOf = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     // a place as the beacon and the mark want it: [x, y, the height of a head there, the floor]
     const spot = p => { const z = p[2] != null ? p[2] : ctx.floor(p[0], p[1]); return [p[0], p[1], z + 1.2, z]; };
@@ -962,7 +986,8 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     function stop() {
       const ep = st.ep, fr = st.fr, a = fr.afterimage, first = st.fi === 0 && !st.late;
       const job = st.phase === 'go' && st.beat === 'job', lens = job && st.cam, HOLD = lens ? 1100 : 0; // (raised to her corner: the world stops in the finder)
-      if (job && ctx.cut && ctx.cut()) st.cutCall = true; // (the office, cut off with the world)
+      { const k = job && ctx.cut ? ctx.cut() : false; // (the office, cut off with the world)
+        if (k) { st.cutCall = true; const R = st.callRest || []; st.callLeft = (k.i != null && R.length ? R.slice(k.i + 1) : []).filter(l => !(st.callPush || []).includes(l)); st.callRest = null; } } // (what it had still to say, but its ask for the picture, which the Stop has answered)
       st.phase = 'stop'; st.t = 0; st.beat = 'still'; st.lensHold = lens;
       // (once the street has braked to nothing, the camera comes down: in the story's own time, in the stop's tick, so that a
       // slow frame does not take the lens down before the street has stopped in it)
@@ -1405,7 +1430,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       const said = late ? [fr.late || tr('story.late')] : L(fr.after);
       // (the first frame: the office's line comes back as time runs, if the Stop cut it off, and the next goal follows at once:
       // the call was said before the Stop now, so nothing is waited for)
-      const P0 = st.ep.prologue || {}, back = !late && st.fi === 0 && st.cutCall ? L(P0.back) : [];
+      const P0 = st.ep.prologue || {}, back = !late && st.fi === 0 && st.cutCall ? L(P0.back).concat(st.callLeft || []) : []; // (and what the Stop cut off of the call)
       // the title drop (docs/STORY.md "The title, once"): the first frame is the cold open, and as it resolves (the print,
       // time running, the office back on the line) the story's name comes up once over the live crossing, low and small,
       // for 2.5 s with a phrase of the score, the player walking on. It waits for the office's line to have passed (at
