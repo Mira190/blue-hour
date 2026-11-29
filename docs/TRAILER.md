@@ -138,6 +138,17 @@ What was cut from the earlier proposals, and why: data cards ("48,000 buildings"
 shot of people close (Hachiko's crowd, Center Gai, the kerb); a camera sliding along the viaduct between flat walls with
 no train in it; any aerial frame whose horizon shows the map's edge (below).
 
+### The upright cut
+
+`tools/views/promo-night-upright.json` (27 s, 1080×1920, its copy 720×1280): the night promo for a phone held upright,
+filmed again with upright cameras rather than cropped from the wide film (a crop of a wide aerial keeps a third of its
+width and none of its sky). The runner cuts an upright film into 1080×1920 and the director sizes its type by the
+frame's width there, where a title sized by the height ran off both edges. In a feed the first second decides, so it
+opens on the dive on a hit with no cold open; the cuts shorten as the drums come in, the storm's thunder is the turn,
+the ascent with the searchlights is the longest shot, then half a second of silence and the title. A look up at
+Scramble Square's crown into the night's lit clouds was filmed for it and cut: the cloud cover that reads best at night
+is 0.6 (0.3 left dark blotches, 0.9 a flat grey sheet), but the crown was a dark wall and stalled the cut.
+
 ### What the look learned, and from what
 
 Surveyed from what is public about the photographic stage (撮影, *satsuei*: the compositing pass where light, lens and
