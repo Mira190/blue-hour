@@ -30,8 +30,28 @@ def main():
                 bad += 1
                 print(f"FAIL {city} {npc['id']}: its look names {', '.join(f'{k} {look[k]}' for k in named)}, which {cid} never "
                       f"wears: a Rocketbox character wears its picture and its tags (blender/build_people.py)")
+        # (and nobody of the crowd wears a named person's character, face and clothes: game.js realCast passes them over
+        # at run time, and a cast that names one draws one walker fewer than it says)
+        game = (json.load(open(path, encoding="utf8")).get("game") or {})
+        named = {q["look"]["character"] for q in game.get("npcs", []) if (q.get("look") or {}).get("character")}
+        def walk(o):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    if k == "character" and isinstance(v, str):
+                        named.add(v)
+                    else:
+                        walk(v)
+            elif isinstance(o, list):
+                for v in o:
+                    walk(v)
+        walk(game.get("story") or {})
+        cast = (game.get("crowd") or {}).get("cast") or {}
+        for c in (cast.get("f") or []) + (cast.get("m") or []):
+            if c in named:
+                bad += 1
+                print(f"FAIL {city} crowd: {c} walks in the crowd and is one of the people the map or the story names: their twin at a kerb")
     if not bad:
-        print(f"ok   look_wear {n} Rocketbox looks name no clothes' colour their character does not wear")
+        print(f"ok   look_wear {n} Rocketbox looks name no clothes' colour their character does not wear, and the crowd wears none of theirs")
     sys.exit(1 if bad else 0)
 
 
