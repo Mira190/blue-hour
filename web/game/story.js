@@ -293,10 +293,18 @@ window.OEStory = (function () {
       const lines = L(P.lines), push = L(P.push);
       if (st.rang || !(lines.length || push.length)) return ready();
       st.rang = true;
+      // (the camera is the player's once the office has named the kerb, its ready_after-th line: the rest of the call goes on
+      // over the play. Before, the camera waited for the whole call, forty seconds of nothing to do after the film and the job
+      // sheet, and the first players left in it: seven of twelve, 29 November, docs/UX.md F6. What the Stop cuts off of it
+      // is said when time runs again, after the office's line back)
+      const at = Math.max(0, Math.min(lines.length, P.ready_after != null ? +P.ready_after : lines.length));
+      const head = lines.slice(0, at), rest = lines.slice(at).concat(push);
+      st.callRest = null; st.callPush = push;
+      const go = () => { if (st.fr !== fr || st.beat !== 'job') return; ready(); st.callRest = rest; if (rest.length) ctx.say(officeOf(P), rest, () => { st.callRest = null; }, { free: true }); };
       later(700, () => { if (st.beat === 'job') sfx('phone'); });
       later(1700, () => {
         if (st.fr !== fr || st.beat !== 'job') return;
-        ctx.say(officeOf(P), lines, () => { if (st.fr !== fr || st.beat !== 'job') return; ready(); if (push.length) ctx.say(officeOf(P), push, () => {}, { free: true }); }, { free: true });
+        if (head.length) ctx.say(officeOf(P), head, go, { free: true }); else go();
       });
     }
     function jobRaise(on) {
@@ -962,7 +970,8 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     function stop() {
       const ep = st.ep, fr = st.fr, a = fr.afterimage, first = st.fi === 0 && !st.late;
       const job = st.phase === 'go' && st.beat === 'job', lens = job && st.cam, HOLD = lens ? 1100 : 0; // (raised to her corner: the world stops in the finder)
-      if (job && ctx.cut && ctx.cut()) st.cutCall = true; // (the office, cut off with the world)
+      { const k = job && ctx.cut ? ctx.cut() : false; // (the office, cut off with the world)
+        if (k) { st.cutCall = true; const R = st.callRest || []; st.callLeft = (k.i != null && R.length ? R.slice(k.i + 1) : []).filter(l => !(st.callPush || []).includes(l)); st.callRest = null; } } // (what it had still to say, but its ask for the picture, which the Stop has answered)
       st.phase = 'stop'; st.t = 0; st.beat = 'still'; st.lensHold = lens;
       // (once the street has braked to nothing, the camera comes down: in the story's own time, in the stop's tick, so that a
       // slow frame does not take the lens down before the street has stopped in it)
@@ -1405,7 +1414,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       const said = late ? [fr.late || tr('story.late')] : L(fr.after);
       // (the first frame: the office's line comes back as time runs, if the Stop cut it off, and the next goal follows at once:
       // the call was said before the Stop now, so nothing is waited for)
-      const P0 = st.ep.prologue || {}, back = !late && st.fi === 0 && st.cutCall ? L(P0.back) : [];
+      const P0 = st.ep.prologue || {}, back = !late && st.fi === 0 && st.cutCall ? L(P0.back).concat(st.callLeft || []) : []; // (and what the Stop cut off of the call)
       // the title drop (docs/STORY.md "The title, once"): the first frame is the cold open, and as it resolves (the print,
       // time running, the office back on the line) the story's name comes up once over the live crossing, low and small,
       // for 2.5 s with a phrase of the score, the player walking on. It waits for the office's line to have passed (at
