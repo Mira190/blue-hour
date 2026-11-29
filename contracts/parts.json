@@ -1105,6 +1105,7 @@
      "loadLine",
      "railGlint",
      "readAsync",
+     "readShare",
      "settleUnderFloors",
      "shown",
      "unread",
