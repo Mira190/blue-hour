@@ -49,7 +49,9 @@ window.OETelemetry = (function () {
     format: 'posthog',     // 'posthog' or 'jsonl'
     key: 'phc_v8YPULU9RMwSuJD4K3WYDM8KaGck9Z2XeAFdKeVRD95B',   // the project's public capture key (it only writes events)
   };
-  const VERSION = 9;   // 9: a lost context's page as it was (frame_ago, progs, progs_10s, progs_new, tex_n, geo_n on "gl_lost")
+  const VERSION = 10;  // 10: what a long frame asked of WebGL on "jank" (gl_ms, sync_ms, sync_n, sync_top, links, first_use, new_progs, tex_mb, tex_ms,
+                       //     tex_top, buf_mb, buf_ms, mips, gc_mb, led_n) and when it fell (at_s, seconds after the view was ready)
+                       // 9: a lost context's page as it was (frame_ago, progs, progs_10s, progs_new, tex_n, geo_n on "gl_lost")
                        // 8: which interaction was the slowest (inp_on, inp_type, inp_wait, inp_run, inp_paint, inp_spot) and the
                        //    loader's warm-up on "load" (warm_prog_ms, warm_tex_ms, warm_buf_ms)
                        // 7: the story's wrong answers ("wrong": q, what), hints asked for ("hint": n), the first walk ("walked")
@@ -409,7 +411,7 @@ window.OETelemetry = (function () {
       const el = document.getElementById(id);
       if (!el || v !== cur) return false;
       if (!v.ready && (el.classList.contains('out') || el.classList.contains('done'))) {
-        v.ready = true; bank();
+        v.ready = true; v.readyAt = now(); bank();
         if (!v.restored) { track('load', Object.assign({ ok: true, ms: Math.round(now() - v.t0) }, stages(v), weight(v))); flush(); }
         return true;
       }
@@ -452,6 +454,7 @@ window.OETelemetry = (function () {
       }
     }
     fno++; lastAt = now();
+    ledRoll();
     try { glTick(live); } catch (e) { glDrop(); }
     if (fno % 15 === 0) { try { madeTick(); } catch (e) { /* no game */ } }
     if (live && fno % 4 === 0) { cpuAt = now(); ch.port2.postMessage(0); }
@@ -459,6 +462,53 @@ window.OETelemetry = (function () {
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
+
+  // ---------------------------------------------------------------- what a long frame asked of WebGL (version 10)
+  // A long frame's script names only the function the browser called (game.js frame), and the first players' worst frames,
+  // 1 to 5.5 s on an RTX 3050, an M3 Max and an RTX 5080 (29 November 2026), were nearly all script in it: the WebGL calls
+  // that wait on the GPU process are script to the browser. So the calls that can wait or that send the GPU much are counted
+  // and timed from frame to frame (this script's callback is each frame's first): the calls that wait for an answer (a
+  // program's status, log and uniforms, getError, readPixels, a sync's wait), programs linked, first used (its link
+  // status read: three.js's first use) and first drawn with (useProgram), the pictures and buffers sent (MB and ms, the largest picture's size), mipmaps made,
+  // and the heap let go (a collection). The frames of the last few seconds are kept, and a long frame's "jank" carries the
+  // sums over its span. Draw and uniform calls are not wrapped: a call to a wrapped one costs two clock reads.
+  const LED = () => ({ t: 0, fresh: 0, gl: 0, sync: 0, syncN: 0, syncTop: '', syncTopMs: 0, links: 0, first: 0, tex: 0, texMs: 0, texTop: '', texTopB: 0, buf: 0, bufMs: 0, mips: 0, heap: 0 });
+  let led = LED(); const ledRing = [];
+  const heapNow = () => { try { return performance.memory ? performance.memory.usedJSHeapSize : 0; } catch (e) { return 0; } };
+  function ledRoll() {
+    const h = heapNow();
+    if (led.t) { if (h && led.heap && h < led.heap) led.drop = (led.heap - h) / 1048576; ledRing.push(led); if (ledRing.length > 600) ledRing.shift(); }
+    led = LED(); led.t = now(); led.heap = h;
+  }
+  function ledFor(t0, ms) { // the frames that began within the long frame's span (and the one it began in)
+    const o = LED(); let n = 0;
+    for (let i = ledRing.length - 1; i >= 0; i--) {
+      const l = ledRing[i], nx = i + 1 < ledRing.length ? ledRing[i + 1].t : led.t;
+      if (nx <= t0) break;
+      if (l.t > t0 + ms) continue;
+      n++; o.fresh += l.fresh; o.gl += l.gl; o.sync += l.sync; o.syncN += l.syncN; o.links += l.links; o.first += l.first; o.tex += l.tex; o.texMs += l.texMs; o.buf += l.buf; o.bufMs += l.bufMs; o.mips += l.mips; o.heap += l.drop || 0;
+      if (l.syncTopMs > o.syncTopMs) { o.syncTopMs = l.syncTopMs; o.syncTop = l.syncTop; }
+      if (l.texTopB > o.texTopB) { o.texTopB = l.texTopB; o.texTop = l.texTop; }
+    }
+    if (!n) return {};
+    const r = x => Math.round(x);
+    return { gl_ms: r(o.gl), sync_ms: r(o.sync), sync_n: o.syncN, sync_top: o.syncTop ? `${o.syncTop} ${r(o.syncTopMs)}` : undefined, links: o.links, first_use: o.first, new_progs: o.fresh,
+      tex_mb: Math.round(o.tex / 104857.6) / 10, tex_ms: r(o.texMs), tex_top: o.texTop || undefined, buf_mb: Math.round(o.buf / 104857.6) / 10, buf_ms: r(o.bufMs), mips: o.mips, gc_mb: o.heap ? r(o.heap) : undefined, led_n: n };
+  }
+  try {
+    const P = WebGL2RenderingContext.prototype;
+    const timed = (name, after) => { const f = P[name]; if (typeof f !== 'function') return; P[name] = function () { const t = performance.now(), r = f.apply(this, arguments), d = performance.now() - t; led.gl += d; after(d, arguments); return r; }; };
+    for (const n of ['getProgramParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getShaderParameter', 'getUniformLocation', 'getActiveUniform', 'getAttribLocation', 'getError', 'readPixels', 'getBufferSubData', 'clientWaitSync', 'finish', 'checkFramebufferStatus'])
+      timed(n, (d, a) => { led.sync += d; led.syncN++; if (d > led.syncTopMs) { led.syncTopMs = d; led.syncTop = n; } if (n === 'getProgramParameter' && a[1] === 0x8B82) led.first++; });
+    timed('linkProgram', () => { led.links++; });
+    // (programs drawn with for the first time: a real GPU's driver finishes each in that draw, world.js gate)
+    const used = new WeakSet(), up = P.useProgram; P.useProgram = function (pr) { if (pr && !used.has(pr)) { used.add(pr); led.fresh++; } return up.call(this, pr); };
+    const bytes = a => { const s = a[a.length - 1]; return s && s.byteLength !== undefined ? s.byteLength : s && s.width ? s.width * s.height * 4 : 0; };
+    for (const n of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'compressedTexImage2D', 'compressedTexSubImage2D'])
+      timed(n, (d, a) => { const b = bytes(a); led.tex += b; led.texMs += d; if (b > led.texTopB) { const s = a[a.length - 1]; led.texTopB = b; led.texTop = s && s.width ? `${s.width}x${s.height}` : /Sub/.test(n) ? `${a[4]}x${a[5]}` : `${a[3]}x${a[4]}`; } });
+    timed('generateMipmap', () => { led.mips++; });
+    for (const n of ['bufferData', 'bufferSubData']) timed(n, (d, a) => { const s = a[1]; led.buf += s && s.byteLength !== undefined ? s.byteLength : typeof s === 'number' ? s : 0; led.bufMs += d; });
+  } catch (e) { /* no WebGL 2 here */ }
 
   // ---------------------------------------------------------------- what the GPU is asked for
   // The views' WebGL 2 contexts are noted as they are made (this script loads before any of them), so the
@@ -550,7 +600,9 @@ window.OETelemetry = (function () {
         for (const x of e.scripts || []) if (!top || x.duration > top.duration) top = x;
         slice.worst = { ms: Math.round(e.duration), block_ms: Math.round(e.blockingDuration || 0),
           script: top ? `${String(top.sourceURL || '').replace(location.origin, '').replace(/[?#].*$/, '').slice(-60)}:${top.sourceFunctionName || top.invokerType || ''}`.slice(0, 100) : '',
-          script_ms: top ? Math.round(top.duration) : 0, style_ms: e.styleAndLayoutStart ? Math.round(e.startTime + e.duration - e.styleAndLayoutStart) : 0 };
+          script_ms: top ? Math.round(top.duration) : 0, style_ms: e.styleAndLayoutStart ? Math.round(e.startTime + e.duration - e.styleAndLayoutStart) : 0,
+          at_s: cur.readyAt ? Math.round((e.startTime - cur.readyAt) / 1000) : undefined };
+        try { Object.assign(slice.worst, ledFor(e.startTime, e.duration)); } catch (x) { /* the frames' ledger is not here */ }
       }
     }).observe({ type: 'long-animation-frame' });
   } catch (e) { /* no Long Animation Frames here (Safari, Firefox) */ }
