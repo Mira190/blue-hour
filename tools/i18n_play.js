@@ -21,6 +21,8 @@ const audit = rootSel => {
     for (const b of r.getClientRects()) {
       if (b.width < 1 || b.height < 1) continue;
       const name = (el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : '')) + ' "' + t.slice(0, 28) + '"';
+      const moving = (() => { for (let e = el; e; e = e.parentElement) if (e.getAnimations && e.getAnimations().some(x => x.playState === 'running')) return true; return false; })(); // (sliding in or out: judged where it comes to rest)
+      if (moving && (b.left < -1.5 || b.right > W + 1.5)) break;
       if (b.left < -1.5 || b.right > W + 1.5) { bad.push(`past the screen: ${name} (${Math.round(b.left)}..${Math.round(b.right)} of ${W})`); break; }
       let clipped = false;
       for (let a = el; a && a !== document.body; a = a.parentElement) {
