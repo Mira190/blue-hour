@@ -17,7 +17,8 @@
 'use strict';
 window.OEWalk = (function () {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  // the words in the player's language (web/i18n.js); a day of a month as that language writes it ("10 October", "10月10日")
+  const dayOf = (d, m) => OEI18n.t('walk.date', { d, month: OEI18n.t(`dyn.walk.month.${m}`) });
   // The hour is the walk's one real choice, as a free ride's or a flight's is: the blue hour the story is set in, the
   // night after it, or the hour it is now in Tokyo. The sky: clear, or rain (the wet street that mirrors the screens).
   const HOURS = [['blue', 'Blue hour'], ['night', 'Night'], ['live', 'Now']];
@@ -42,47 +43,38 @@ window.OEWalk = (function () {
     // again, as a game's last save is offered over a new one; the case's own Continue is the story's and kept apart)
     const anew = document.createElement('button');
     anew.type = 'button'; anew.className = 'btn'; anew.id = 'gt-walk-anew'; anew.hidden = true;
-    anew.innerHTML = '<span>Start the walk again</span><small>From the beginning · your photographs kept</small><kbd>↵</kbd>';
+    anew.innerHTML = `<span data-i18n="walk.new">${OEI18n.t('walk.new')}</span><small data-i18n="walk.new.sub">${OEI18n.t('walk.new.sub')}</small><kbd>↵</kbd>`;
     if (row) { const s = row.querySelector('#gt-story-go'); if (s) s.after(go); else row.append(go); go.after(anew); }
     let kept = null; // (the walk kept: walktalk.js saved)
     const was1 = k => (k.who ? `${k.who} · ${k.goal}` : k.goal);
     function keptSync() {
       kept = ctx.saved ? ctx.saved() : null;
-      go.innerHTML = kept ? `<span>Continue the walk</span><small>${esc(was1(kept))} · ${kept.told} of ${kept.of} told</small><kbd>↵</kbd>` : '<span>Walk Shibuya</span><small>No story · any hour, any sky</small><kbd>↵</kbd>';
+      go.innerHTML = kept ? `<span>${OEI18n.t('walk.go.cont')}</span><small>${OEI18n.t('walk.go.cont.sub', { was: esc(was1(kept)), n: kept.told, of: kept.of })}</small><kbd>↵</kbd>` : `<span>${OEI18n.t('walk.title')}</span><small>${OEI18n.t('walk.go.sub')}</small><kbd>↵</kbd>`;
       anew.hidden = !kept;
     }
     const step = document.createElement('div');
     step.className = 'gt-walk'; step.id = 'gt-walk'; step.hidden = true;
     step.setAttribute('role', 'group'); step.setAttribute('aria-labelledby', 'gt-walk-l');
-    const seg = (k, list) => `<div class="gt-walk-seg" role="radiogroup" aria-label="${k === 't' ? 'The hour' : 'The sky'}" data-k="${k}">${list.map(([v, label]) => `<button type="button" role="radio" aria-checked="false" data-v="${v}"><b>${esc(label)}</b><small></small></button>`).join('')}</div>`;
-    step.innerHTML = `<span class="eyebrow" id="gt-walk-l">Walk Shibuya</span>
-<div class="gt-walk-row"><span>The hour</span>${seg('t', HOURS)}</div>
-<div class="gt-walk-row"><span>The sky</span>${seg('w', SKIES)}</div>
-<div class="gt-walk-acts"><button type="button" class="btn primary" id="gt-walk-set"><span>Set out</span><kbd>↵</kbd></button><button type="button" class="btn" id="gt-walk-back"><span>Back</span><kbd>Esc</kbd></button></div>
-<div class="gt-walk-sure" role="alertdialog" aria-labelledby="gt-walk-sure-l"><p id="gt-walk-sure-l">Start the walk again? Your walk so far will be lost: the people you met and where their stories stand. Your photographs are kept.</p>
-<div class="gt-walk-acts"><button type="button" class="btn" id="gt-walk-keep"><span>Keep my walk</span><kbd>Esc</kbd></button><button type="button" class="btn" id="gt-walk-wipe"><span>Start again</span><kbd>↵</kbd></button></div></div>`;
+    // (a word kept on the page is drawn with data-i18n, so that a change of language draws it again: web/i18n.js apply)
+    const seg = (k, list) => `<div class="gt-walk-seg" role="radiogroup" ${k === 't' ? `aria-label="${OEI18n.t('walk.hour')}" data-i18n-attr="aria-label:walk.hour"` : `aria-label="${OEI18n.t('walk.sky')}" data-i18n-attr="aria-label:walk.sky"`} data-k="${k}">${list.map(([v]) => `<button type="button" role="radio" aria-checked="false" data-v="${v}"><b data-i18n="${k === 't' ? 'dyn.walk.hour.' : 'dyn.walk.sky.'}${v}">${esc(OEI18n.t((k === 't' ? 'dyn.walk.hour.' : 'dyn.walk.sky.') + v))}</b><small></small></button>`).join('')}</div>`;
+    step.innerHTML = `<span class="eyebrow" id="gt-walk-l" data-i18n="walk.title">${OEI18n.t('walk.title')}</span>
+<div class="gt-walk-row"><span data-i18n="walk.hour">${OEI18n.t('walk.hour')}</span>${seg('t', HOURS)}</div>
+<div class="gt-walk-row"><span data-i18n="walk.sky">${OEI18n.t('walk.sky')}</span>${seg('w', SKIES)}</div>
+<div class="gt-walk-acts"><button type="button" class="btn primary" id="gt-walk-set"><span data-i18n="walk.step.set_out">${OEI18n.t('walk.step.set_out')}</span><kbd>↵</kbd></button><button type="button" class="btn" id="gt-walk-back"><span data-i18n="walk.step.back">${OEI18n.t('walk.step.back')}</span><kbd>Esc</kbd></button></div>`;
     if (row) row.after(step); else if (title) title.querySelector('.gt-card').appendChild(step);
     keptSync();
-    // (Start the walk again, asked first: the step opened on its question, Keep my walk back to where it was, Start again
-    // forgets the walk's stories and sets out as a first visit, its opening and the office's call included. A walk parked
-    // under the title, or one out on the street, cannot be taken back in place: the page opens again on this step, game.js)
-    let sure = false;
-    // (asked once, on the new walk's Set out, over a walk kept: Keep my walk back to the title as it was, Start again forgets
-    // the walk's stories and sets out as a first visit)
-    function ask(on) {
-      sure = on; step.classList.toggle('sure', on);
-      const f = step.querySelector(on ? '#gt-walk-keep' : '#gt-walk-set'); if (f) f.focus({ preventScroll: true });
-      if (!on) { open(false); anew.focus({ preventScroll: true }); }
-    }
+    // (New walk: chosen on the row that says what it replaces, then the hour and the sky, and Set out begins it. Nothing is
+    // asked again: a question after an explicit New walk asked the same thing twice, the owner, 28 November 2026. Set out
+    // forgets the walk's stories and sets out as a first visit, its opening and the office's call included; Back leaves
+    // the walk kept as it was. Where the walk cannot be taken back in place, the page opens again and sets out, game.js)
     function wipe() {
-      sure = false; step.classList.remove('sure');
-      if (!ctx.anew || !ctx.anew()) return; // (the page opens again: game.js)
+      if (!ctx.anew || !ctx.anew(spec)) return; // (the page opens again, and sets out: game.js)
       keptSync();
       setOut();
     }
     // Continue the walk: one press, straight back into it at the hour and the sky it was left at, as a game's Continue
     // takes up the last save (the owner found Continue asked twice, the row and then the step's button, 28 November 2026).
-    // The step, the hour and the sky, is a new walk's: the first, or Start the walk again; the walk's menu changes both as
+    // The step, the hour and the sky, is a new walk's: the first, or New walk; the walk's menu changes both as
     // you go
     function goOn() {
       if (walking || !ctx.whoGate()) return; // (who you play first, as for the story)
@@ -92,7 +84,7 @@ window.OEWalk = (function () {
     anew.addEventListener('click', e => { e.stopPropagation(); open(true); });
     const blurb = q('#gt-blurb'), eyebrow = q('#gt-city');
     let was = null; // (the title's own lines, put back when the step is left)
-    const LINE = `No case and no clock running out: the crossing as it is, at the hour you choose, for as long as you like. ${ctx.touch ? 'The menu' : 'Esc'} changes the hour and the sky as you go.`; // (a phone has no Esc: its menu button)
+    const LINE = () => (ctx.touch ? OEI18n.t('walk.step.line_touch') : OEI18n.t('walk.step.line')); // (a phone has no Esc: its menu button)
     const dateOf = t => (t === 'live' ? null : ctx.date);
     function sync() {
       for (const b of step.querySelectorAll('[data-k="t"] button')) {
@@ -101,7 +93,7 @@ window.OEWalk = (function () {
       }
       for (const b of step.querySelectorAll('[data-k="w"] button')) b.setAttribute('aria-checked', String(b.dataset.v === spec.w));
       // (over the card, the evening as the walk will have it: the place, the date, the hour)
-      if (isOpen && eyebrow) { const d = dateOf(spec.t), c = d ? null : ctx.clock(); eyebrow.textContent = `${ctx.place.name.toUpperCase()} ${ctx.place.native} · ${d ? `${d[1]} ${MONTHS[d[0] - 1]}` : `${c.d} ${MONTHS[c.m - 1]}`} · ${ctx.fmt(ctx.hourAt(spec.t))}`.toUpperCase(); }
+      if (isOpen && eyebrow) { const d = dateOf(spec.t), c = d ? null : ctx.clock(); eyebrow.textContent = `${ctx.place.name.toUpperCase()} ${ctx.place.native} · ${d ? dayOf(d[1], d[0]) : dayOf(c.d, c.m)} · ${ctx.fmt(ctx.hourAt(spec.t))}`.toUpperCase(); }
     }
     function open(on) {
       if (on === isOpen) return;
@@ -109,10 +101,11 @@ window.OEWalk = (function () {
       isOpen = on;
       step.hidden = !on;
       title.toggleAttribute('data-walk', on);
-      if (!on) { sure = false; step.classList.remove('sure'); } else keptSync(); // (and what is kept read again: a walk out on the street since)
+      if (on) keptSync(); // (and what is kept read again: a walk out on the street since)
+      const eb = step.querySelector('#gt-walk-l'); if (eb && on) eb.textContent = kept ? 'A new walk' : 'Walk Shibuya'; // (over a walk kept, the page says what it is for)
       if (on) {
         was = { blurb: blurb ? blurb.textContent : '', eyebrow: eyebrow ? eyebrow.textContent : '' };
-        if (blurb) blurb.textContent = LINE;
+        if (blurb) blurb.textContent = LINE();
         sync(); ctx.preview(spec);
         const b = step.querySelector('#gt-walk-set'); if (b) b.focus({ preventScroll: true });
       } else {
@@ -129,8 +122,8 @@ window.OEWalk = (function () {
     }
     const turn = (k, d) => { const list = k === 't' ? HOURS : SKIES, i = list.findIndex(x => x[0] === spec[k]); pick(k, list[(i + d + list.length) % list.length][0]); };
     function setOut(cont = false) {
-      if (!isOpen || walking || sure) return;
-      if (kept && !cont) return ask(true); // (a new walk over a kept one: what is lost, said once, here)
+      if (!isOpen || walking) return;
+      if (kept && !cont) return wipe(); // (a new walk over a kept one: what it replaces was said on the row that opened this page)
       walking = true; isOpen = false; step.hidden = true;
       title.removeAttribute('data-walk');
       if (was) { if (blurb) blurb.textContent = was.blurb; if (eyebrow) eyebrow.textContent = was.eyebrow; }
@@ -143,8 +136,6 @@ window.OEWalk = (function () {
       if (!b) return;
       if (b.id === 'gt-walk-set') return setOut();
       if (b.id === 'gt-walk-back') return open(false);
-      if (b.id === 'gt-walk-keep') return ask(false);
-      if (b.id === 'gt-walk-wipe') return wipe();
       const s = b.closest('[data-k]');
       if (s && b.dataset.v) pick(s.dataset.k, b.dataset.v);
     });
@@ -153,11 +144,6 @@ window.OEWalk = (function () {
     function titleKey(c) {
       if (!isOpen) return false;
       const f = document.activeElement;
-      if (sure) { // (the question: Enter on what the hand is on, Start again by default; Esc keeps the walk)
-        if (c === 'Enter') { if (f && f.id === 'gt-walk-keep') ask(false); else wipe(); return true; }
-        if (c === 'Escape' || c === 'Backspace') { ask(false); return true; }
-        return true;
-      }
       if (c === 'Enter') { if (f && f.tagName === 'BUTTON' && step.contains(f) && f.id !== 'gt-walk-set') f.click(); else setOut(); return true; }
       if (c === 'Escape' || c === 'Backspace') { open(false); return true; }
       if (c === 'ArrowLeft' || c === 'ArrowRight') { turn('t', c === 'ArrowLeft' ? -1 : 1); return true; }
@@ -169,12 +155,12 @@ window.OEWalk = (function () {
     // the keys once, at the foot of the frame
     const hud = document.createElement('div');
     hud.id = 'g-walk-where'; hud.setAttribute('aria-live', 'off');
-    hud.innerHTML = '<small></small><span class="t"></span><em></em><b class="g" hidden></b><p class="q" hidden><span></span><i></i></p><p class="c" hidden><i class="car"></i><span>Your car</span><b class="dir"></b><span class="m"></span></p>';
+    hud.innerHTML = `<small></small><span class="t"></span><em></em><b class="g" hidden></b><p class="q" hidden><span></span><i></i></p><p class="c" hidden><i class="car"></i><span data-i18n="walk.car">${OEI18n.t('walk.car')}</span><b class="dir"></b><span class="m"></span></p>`;
     const acts = document.createElement('div');
     acts.id = 'g-walk-acts';
     // (your car first: called to the kerb nearest you, it is the one way about the walk that is not in the street to be
     // found, and in the menu alone nobody found it: the owner, November 2026)
-    acts.innerHTML = `${ctx.car ? `<button type="button" data-do="car" title="Call your car to the kerb nearest you"><i class="car" aria-hidden="true"></i><span>Your car</span>${ctx.touch ? '' : `<kbd>${ctx.key('C')}</kbd>`}</button>` : ''}<button type="button" data-do="photo"><i class="cam" aria-hidden="true"></i><span>Photograph</span>${ctx.touch ? '' : '<kbd>O</kbd>'}</button><button type="button" data-do="menu"><i class="menu" aria-hidden="true"></i><span>Hour · sky · story</span>${ctx.touch ? '' : '<kbd>Esc</kbd>'}</button>`;
+    acts.innerHTML = `${ctx.car ? `<button type="button" data-do="car" title="${OEI18n.t('walk.acts.car_title')}" data-i18n-attr="title:walk.acts.car_title"><i class="car" aria-hidden="true"></i><span data-i18n="walk.car">${OEI18n.t('walk.car')}</span>${ctx.touch ? '' : `<kbd>${ctx.key('C')}</kbd>`}</button>` : ''}<button type="button" data-do="photo"><i class="cam" aria-hidden="true"></i><span data-i18n="walk.acts.photo">${OEI18n.t('walk.acts.photo')}</span>${ctx.touch ? '' : '<kbd>O</kbd>'}</button><button type="button" data-do="menu"><i class="menu" aria-hidden="true"></i><span data-i18n="walk.acts.menu">${OEI18n.t('walk.acts.menu')}</span>${ctx.touch ? '' : '<kbd>Esc</kbd>'}</button>`;
     acts.addEventListener('click', e => { const b = e.target.closest('button[data-do]'); if (!b) return; e.stopPropagation(); ({ car: ctx.car, photo: ctx.photo, menu: ctx.menu })[b.dataset.do](); });
     const carBtn = acts.querySelector('[data-do="car"]');
     acts.addEventListener('pointerdown', e => e.stopPropagation());
@@ -186,17 +172,17 @@ window.OEWalk = (function () {
     // the keys at the foot of the frame: walking's as you set out, and a car's or the helicopter's the first time you are in one
     const K = k => `<kbd>${ctx.key(k)}</kbd>`;
     const keyLine = (m = 'foot') => {
-      if (m === 'car') return ctx.touch ? '<span>The stick drives, brakes and steers</span><span>At the right: the hand brake, the horn, the view</span><span>Stopped: tap Get out</span>'
-        : `<span>${K('W')}${K('S')}drive · brake</span><span>${K('A')}${K('D')}steer</span>${ctx.mouseSteer && ctx.mouseSteer() ? '<span>click: the mouse steers, right button looks</span>' : ''}<span>${K('Space')}hand brake</span><span>${K('H')}horn</span><span>${K('V')}view</span><span>${K('E')}get out</span>`;
-      if (m === 'wait') return ctx.touch ? '<span>The night passes by itself</span><span>Tap Stand up to stop waiting</span>' // (waiting with someone on the wall: nothing to hold, walktalk.js wait)
-        : `<span>the night passes by itself</span><span>${K('E')}stand up</span>`;
-      if (m === 'seat') return ctx.touch ? '<span>Drag to look round</span><span>Hold Time-lapse: the evening passes</span>' // (on a perch: game.js, perch.js)
-        : `<span>drag to look round</span><span>${K('Space')}hold: the evening passes</span><span>${K('E')}stand up</span>`;
-      if (m === 'heli') return ctx.touch ? '<span>Up and Down climb and descend</span><span>The stick flies and turns</span><span>Set down: tap Get out</span>'
-        : `<span>${K('Space')}climb</span><span>${K('Shift')}descend</span><span>${K('W')}${K('S')}fly · slow</span><span>${K('A')}${K('D')}turn</span><span>${K('V')}view</span><span>${K('E')}get out, landed</span>`;
+      if (m === 'car') return ctx.touch ? OEI18n.t('walk.keys.car_touch')
+        : `<span>${K('W')}${K('S')}${OEI18n.t('walk.keys.drive')}</span><span>${K('A')}${K('D')}${OEI18n.t('walk.keys.steer')}</span>${ctx.mouseSteer && ctx.mouseSteer() ? `<span>${OEI18n.t('walk.keys.mouse')}</span>` : ''}<span>${K('Space')}${OEI18n.t('walk.keys.hand_brake')}</span><span>${K('H')}${OEI18n.t('walk.keys.horn')}</span><span>${K('V')}${OEI18n.t('walk.keys.view')}</span><span>${K('E')}${OEI18n.t('walk.keys.get_out')}</span>`;
+      if (m === 'wait') return ctx.touch ? OEI18n.t('walk.keys.wait_touch') // (waiting with someone on the wall: nothing to hold, walktalk.js wait)
+        : `<span>${OEI18n.t('walk.keys.night_passes')}</span><span>${K('E')}${OEI18n.t('walk.keys.stand_up')}</span>`;
+      if (m === 'seat') return ctx.touch ? OEI18n.t('walk.keys.seat_touch') // (on a perch: game.js, perch.js)
+        : `<span>${OEI18n.t('walk.keys.drag_look')}</span><span>${K('Space')}${OEI18n.t('walk.keys.hold_evening')}</span><span>${K('E')}${OEI18n.t('walk.keys.stand_up')}</span>`;
+      if (m === 'heli') return ctx.touch ? OEI18n.t('walk.keys.heli_touch')
+        : `<span>${K('Space')}${OEI18n.t('walk.keys.climb')}</span><span>${K('Shift')}${OEI18n.t('walk.keys.descend')}</span><span>${K('W')}${K('S')}${OEI18n.t('walk.keys.fly')}</span><span>${K('A')}${K('D')}${OEI18n.t('walk.keys.turn')}</span><span>${K('V')}${OEI18n.t('walk.keys.view')}</span><span>${K('E')}${OEI18n.t('walk.keys.get_out_landed')}</span>`;
       return ctx.touch
-        ? '<span>The stick walks, pushed further it runs · drag to look</span>' // (one line: the corner's buttons say what they are, and the office's call lights your car's: two lines of capitals lay over the crowd for sixteen seconds, issue 146)
-        : `<span>${K('W')}${K('A')}${K('S')}${K('D')}walk</span><span>${K('Shift')}run</span><span>${K('E')}talk</span><span>${K('C')}your car</span><span>${K('O')}photograph</span><span>${K('Esc')}the hour, the sky, the story</span>`;
+        ? OEI18n.t('walk.keys.foot_touch') // (one line: the corner's buttons say what they are, and the office's call lights your car's: two lines of capitals lay over the crowd for sixteen seconds, issue 146)
+        : `<span>${K('W')}${K('A')}${K('S')}${K('D')}${OEI18n.t('walk.keys.walk')}</span><span>${K('Shift')}${OEI18n.t('walk.keys.run')}</span><span>${K('E')}${OEI18n.t('walk.keys.talk')}</span><span>${K('C')}${OEI18n.t('walk.keys.car')}</span><span>${K('O')}${OEI18n.t('walk.keys.photo')}</span><span>${K('Esc')}${OEI18n.t('walk.keys.menu')}</span>`;
     };
     function begin() {
       ctx.stage.classList.add('walk-on');
@@ -208,15 +194,15 @@ window.OEWalk = (function () {
     function tick(dt, at, force = false) {
       if (!walking) return;
       if (toldT > 0 && (toldT -= dt) <= 0) told.classList.remove('on');
-      const c = ctx.clock(), w = ctx.where(), sky = SKY_WORD[ctx.sky()] || '';
-      const where = `${w.name} ${w.native || ''}`.trim(), t = ctx.fmt(c.min), em = `${c.d} ${MONTHS[c.m - 1]}${sky ? ` · ${sky}` : ''}`;
+      const c = ctx.clock(), w = ctx.where(), sk = ctx.sky(), sky = SKY_WORD[sk] ? OEI18n.t(`dyn.walk.sky.${sk}`) : '';
+      const where = `${w.name} ${w.native || ''}`.trim(), t = ctx.fmt(c.min), em = `${dayOf(c.d, c.m)}${sky ? ` · ${sky}` : ''}`;
       if (force || where !== shown.where) { hud.querySelector('small').textContent = where; if (!force) { hud.classList.remove('new'); void hud.offsetWidth; hud.classList.add('new'); } }
       if (force || t !== shown.t) hud.querySelector('.t').textContent = t;
       if (force || em !== shown.em) hud.querySelector('em').textContent = em;
       // at the wheel or the stick: the one number each needs under the hour (the speed; and in the air the height over
       // the ground, to set it down by, and the rotor while it spools up), in the corner's own type, not a dashboard
       const r = ctx.ride ? ctx.ride() : { mode: 'foot' };
-      const g = r.mode === 'car' ? `${Math.round(r.kmh)} km/h` : r.mode === 'heli' ? (r.rotor < 0.9 ? `Rotor ${Math.round(r.rotor * 100)}% · lifts at 90` : `${Math.round(r.kmh)} km/h · ${Math.round(r.up)} m up`) : '';
+      const g = r.mode === 'car' ? `${Math.round(r.kmh)} km/h` : r.mode === 'heli' ? (r.rotor < 0.9 ? OEI18n.t('walk.hud.rotor', { pct: Math.round(r.rotor * 100) }) : OEI18n.t('walk.hud.heli', { kmh: Math.round(r.kmh), up: Math.round(r.up) })) : '';
       if (force || g !== shown.g) { const e = hud.querySelector('.g'); e.textContent = g; e.hidden = !g; }
       if (r.mode !== mode && (r.mode === 'foot' || r.mode === 'car' || r.mode === 'heli' || r.mode === 'seat' || r.mode === 'wait')) { // (in or out: the keys for what you are in now, the first time on this walk)
         mode = r.mode;
@@ -262,25 +248,25 @@ window.OEWalk = (function () {
     // Options; the keys or the thumbs' controls; the credits. Beside them the walk's stories and tonight's timetable
     // (game.js fills both). The builder's switches (the date, the clock's speed, who is played, the crowd, live weather)
     // stay on ?walk=1. The controls that have one home on the page (the sound, the frame rate, the words) are moved here.
-    const ANY_SKY = [['clear', 'Clear'], ['overcast', 'Overcast'], ['fog', 'Fog'], ['drizzle', 'Drizzle'], ['rain', 'Rain'], ['storm', 'Thunderstorm'], ['snow', 'Snow']];
+    const ANY_SKY = ['clear', 'overcast', 'fog', 'drizzle', 'rain', 'storm', 'snow']; // (each named by its dyn.walk.anysky key: storm is a Thunderstorm)
     const menuEl = q('#g-menu');
     let menu = null, skyNow = '';
     const homes = []; // (the page's own controls the walk's menu took in, and where each stood: given back when the walk is put away, away())
     const take = (e, to) => { homes.push([e, e.parentNode, e.nextSibling]); to.appendChild(e); };
     const keyRows = () => (ctx.touch ? [
-      ['Left thumb', 'Walk; pushed further, run'], ['Drag', 'Look round'],
-      ['The words over someone', 'Tap them to talk, to sit down, to take a lift, to get in or out'],
-      ['Top right', 'Your car to the kerb · the camera · this menu'],
-      ['In your car', 'The stick drives, brakes and steers; at the right the hand brake, the horn, the view'],
-      ['In the helicopter', 'Up and Down climb and descend; the stick flies and turns'],
-      ['On a seat', 'Drag to look round; hold Time-lapse and the evening passes'],
+      [OEI18n.t('walk.ctl.thumb'), OEI18n.t('walk.ctl.thumb_do')], [OEI18n.t('walk.ctl.drag'), OEI18n.t('walk.ctl.drag_do')],
+      [OEI18n.t('walk.ctl.words'), OEI18n.t('walk.ctl.words_do')],
+      [OEI18n.t('walk.ctl.top_right'), OEI18n.t('walk.ctl.top_right_do')],
+      [OEI18n.t('walk.ctl.in_car'), OEI18n.t('walk.ctl.car_touch')],
+      [OEI18n.t('walk.ctl.in_heli'), OEI18n.t('walk.ctl.heli_touch')],
+      [OEI18n.t('walk.ctl.on_seat'), OEI18n.t('walk.ctl.seat_touch')],
     ] : [
-      [`${K('W')}${K('A')}${K('S')}${K('D')}`, 'Walk; drag to look round, scroll to come closer'], [`${K('Shift')} ${K('X')} ${K('Space')}`, 'Run while held · walk or run · jump'],
-      [K('E'), 'Talk, sit down, take a lift, get in or out'], [K('C'), 'Your car, to the kerb nearest you'],
-      [K('O'), 'The camera: the street holds still; set the lens and the hour, and keep the picture'],
-      ['In your car', `${K('W')}${K('S')} drive, brake · ${K('A')}${K('D')} steer · ${K('Space')} hand brake · ${K('H')} horn · ${K('V')} the view<span class="gk-mouse"> · with mouse steering on, click the picture and the mouse steers, the right button held looks round, ${K('Esc')} lets go</span>`],
-      ['In the helicopter', `${K('Space')} climb · ${K('Shift')} descend · ${K('W')}${K('S')} fly, slow · ${K('A')}${K('D')} turn · ${K('V')} the view`],
-      ['On a seat', `Drag to look round · hold ${K('Space')} and the evening passes`], [K('Esc'), 'This menu'],
+      [`${K('W')}${K('A')}${K('S')}${K('D')}`, OEI18n.t('walk.ctl.walk')], [`${K('Shift')} ${K('X')} ${K('Space')}`, OEI18n.t('walk.ctl.run')],
+      [K('E'), OEI18n.t('walk.ctl.e')], [K('C'), OEI18n.t('walk.ctl.c')],
+      [K('O'), OEI18n.t('walk.ctl.o')],
+      [OEI18n.t('walk.ctl.in_car'), OEI18n.t('walk.ctl.car_keys', { w: K('W'), s: K('S'), a: K('A'), d: K('D'), space: K('Space'), h: K('H'), v: K('V'), esc: K('Esc') })],
+      [OEI18n.t('walk.ctl.in_heli'), OEI18n.t('walk.ctl.heli_keys', { space: K('Space'), shift: K('Shift'), w: K('W'), s: K('S'), a: K('A'), d: K('D'), v: K('V') })],
+      [OEI18n.t('walk.ctl.on_seat'), OEI18n.t('walk.ctl.seat_keys', { space: K('Space') })], [K('Esc'), OEI18n.t('walk.ctl.esc')],
     ]);
     function menuMake() {
       if (menu || !menuEl) return menu;
@@ -288,40 +274,34 @@ window.OEWalk = (function () {
       menu.className = 'gw-menu'; menu.id = 'gw-menu';
       menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-labelledby', 'gw-l');
       menu.innerHTML = `<div class="gw-in">
-<header class="gw-head"><span class="eyebrow" id="gw-l">Walk Shibuya</span><b class="gw-t"></b><span class="gw-sub"></span></header>
+<header class="gw-head"><span class="eyebrow" id="gw-l" data-i18n="walk.title">${OEI18n.t('walk.title')}</span><b class="gw-t"></b><span class="gw-sub"></span></header>
 <div class="gw-cols">
-<section class="gw-now" aria-label="The hour and the sky">
-<div class="gt-walk-row"><span>The hour</span>${seg('t', HOURS)}</div>
-<div class="gt-walk-row"><span>The sky</span>${seg('w', SKIES)}</div>
-<details class="gw-fold gw-any"><summary><span>Any hour, any sky</span><i aria-hidden="true"></i></summary><div class="gw-fold-in">
-<label class="gw-range"><span>The hour <output class="num" id="gw-clock-v"></output></span><input type="range" id="gw-clock" min="0" max="1439" step="1" aria-label="The hour, by the clock"></label>
-<div class="gw-skies" role="radiogroup" aria-label="The sky">${ANY_SKY.map(([v, l]) => `<button type="button" role="radio" aria-checked="false" data-sky="${v}">${l}</button>`).join('')}</div>
+<section class="gw-now" aria-label="${OEI18n.t('walk.menu.now')}" data-i18n-attr="aria-label:walk.menu.now">
+<div class="gt-walk-row"><span data-i18n="walk.hour">${OEI18n.t('walk.hour')}</span>${seg('t', HOURS)}</div>
+<div class="gt-walk-row"><span data-i18n="walk.sky">${OEI18n.t('walk.sky')}</span>${seg('w', SKIES)}</div>
+<details class="gw-fold gw-any"><summary><span data-i18n="walk.menu.any">${OEI18n.t('walk.menu.any')}</span><i aria-hidden="true"></i></summary><div class="gw-fold-in">
+<label class="gw-range"><span>${OEI18n.t('walk.hour')} <output class="num" id="gw-clock-v"></output></span><input type="range" id="gw-clock" min="0" max="1439" step="1" aria-label="${OEI18n.t('walk.menu.clock')}" data-i18n-attr="aria-label:walk.menu.clock"></label>
+<div class="gw-skies" role="radiogroup" aria-label="${OEI18n.t('walk.sky')}" data-i18n-attr="aria-label:walk.sky">${ANY_SKY.map(v => `<button type="button" role="radio" aria-checked="false" data-sky="${v}" data-i18n="dyn.walk.anysky.${v}">${OEI18n.t(`dyn.walk.anysky.${v}`)}</button>`).join('')}</div>
 </div></details>
-<div class="gw-acts"><button type="button" class="btn primary" id="gw-continue"><span>Resume</span>${ctx.touch ? '' : `<kbd>${ctx.key('Esc')}</kbd>`}</button></div>
-<details class="gw-fold" id="gw-opts"><summary><span>Options</span><small>Sound · words · frame rate${ctx.touch ? '' : ' · steering'}</small><i aria-hidden="true"></i></summary><div class="gw-fold-in gt-opts-list"></div></details>
-<details class="gw-fold" id="gw-keys"><summary><span>${ctx.touch ? 'Controls' : 'Keys'}</span><small>${ctx.touch ? 'Thumbs · car · helicopter' : 'On foot · car · helicopter'}</small><i aria-hidden="true"></i></summary><div class="gw-fold-in"><table class="gw-keys"><tbody>${keyRows().map(([k, t]) => `<tr><td>${k}</td><td>${t}</td></tr>`).join('')}</tbody></table></div></details>
-<button type="button" class="gw-row" id="gw-credits" data-credits><span>Credits</span><small>Sources · licences</small><i aria-hidden="true"></i></button>
+<div class="gw-acts"><button type="button" class="btn primary" id="gw-continue"><span data-i18n="walk.menu.resume">${OEI18n.t('walk.menu.resume')}</span>${ctx.touch ? '' : `<kbd>${ctx.key('Esc')}</kbd>`}</button></div>
+<details class="gw-fold" id="gw-opts"><summary><span data-i18n="walk.menu.opts">${OEI18n.t('walk.menu.opts')}</span>${ctx.touch ? `<small data-i18n="walk.menu.opts_sub_touch">${OEI18n.t('walk.menu.opts_sub_touch')}</small>` : `<small data-i18n="walk.menu.opts_sub">${OEI18n.t('walk.menu.opts_sub')}</small>`}<i aria-hidden="true"></i></summary><div class="gw-fold-in gt-opts-list"></div></details>
+<details class="gw-fold" id="gw-keys"><summary>${ctx.touch ? `<span data-i18n="walk.menu.controls">${OEI18n.t('walk.menu.controls')}</span><small data-i18n="walk.menu.controls_sub">${OEI18n.t('walk.menu.controls_sub')}</small>` : `<span data-i18n="walk.menu.keys">${OEI18n.t('walk.menu.keys')}</span><small data-i18n="walk.menu.keys_sub">${OEI18n.t('walk.menu.keys_sub')}</small>`}<i aria-hidden="true"></i></summary><div class="gw-fold-in"><table class="gw-keys"><tbody>${keyRows().map(([k, t]) => `<tr><td>${k}</td><td>${t}</td></tr>`).join('')}</tbody></table></div></details>
+<button type="button" class="gw-row" id="gw-credits" data-credits><span data-i18n="walk.menu.credits">${OEI18n.t('walk.menu.credits')}</span><small data-i18n="walk.menu.credits_sub">${OEI18n.t('walk.menu.credits_sub')}</small><i aria-hidden="true"></i></button>
 </section>
-<section class="gw-side" aria-label="Stories of the walk, and tonight"></section>
+<section class="gw-side" aria-label="${OEI18n.t('walk.menu.side')}" data-i18n-attr="aria-label:walk.menu.side"></section>
 </div></div>`;
       menuEl.appendChild(menu);
       // (what the page keeps one of: your car and the way into the story, with their handlers; the stories and tonight,
       // which game.js fills; the sound, the frame rate and the words)
       const acts = menu.querySelector('.gw-acts'), side = menu.querySelector('.gw-side'), opts = menu.querySelector('#gw-opts .gw-fold-in');
       for (const id of ['#gm-car', '#gm-story', '#gm-title']) { const e = q(id); if (e) { homes.push([e, e.parentNode, e.nextSibling, e.classList.contains('primary')]); e.classList.remove('primary'); acts.appendChild(e); } }
-      // (Start the walk again, beside the title screen: asked on its first press, as the case's Start the case again is,
-      // with what goes and what stays; the second forgets the walk's stories and opens the page again on a first visit)
+      // (New walk, beside the title screen: one row that says what it replaces; pressed, the page opens again on a new
+      // walk's hour and sky, Back on it leaving nothing changed but the walk already let go. Asked twice before)
       const again = document.createElement('button');
-      again.type = 'button'; again.className = 'btn'; again.id = 'gw-anew'; again.textContent = 'Start the walk again';
-      const note = document.createElement('p');
-      note.className = 'note gw-anew-note'; note.id = 'gw-anew-note'; note.hidden = true; note.setAttribute('role', 'alert');
-      note.textContent = 'Your walk so far will be lost: the people you met and where their stories stand. Your photographs are kept. Close the menu to keep it.';
-      acts.append(again, note);
-      again.addEventListener('click', () => {
-        if (!again.classList.contains('sure')) { again.classList.add('sure'); again.textContent = 'Yes, start the walk again'; note.hidden = false; return; }
-        again.disabled = true;
-        if (ctx.anew) ctx.anew();
-      });
+      again.type = 'button'; again.className = 'btn'; again.id = 'gw-anew';
+      again.innerHTML = `<span data-i18n="walk.new">${OEI18n.t('walk.new')}</span><small data-i18n="walk.new.sub">${OEI18n.t('walk.new.sub')}</small>`;
+      acts.append(again);
+      again.addEventListener('click', () => { again.disabled = true; if (ctx.anew) ctx.anew(); });
       for (const id of ['#gm-tales', '#gm-tonight']) { const e = q(id); if (e) take(e, side); }
       for (const id of ['#gm-lang', '#gm-sound', '#gm-words', '#gm-fps', '#gm-steer']) { const e = q(id), n = e && (e.closest('.field') || e.closest('label')); if (n) take(n, opts); }
       menu.addEventListener('click', e => {
@@ -339,10 +319,10 @@ window.OEWalk = (function () {
     // street is at it
     function menuSync(opened) {
       if (!menuMake()) return;
-      if (opened) { skyNow = ctx.sky(); menuEl.scrollTop = 0; const a = menu.querySelector('#gw-anew'), n = menu.querySelector('#gw-anew-note'); if (a) { a.classList.remove('sure'); a.textContent = 'Start the walk again'; } if (n) n.hidden = true; }
+      if (opened) { skyNow = ctx.sky(); menuEl.scrollTop = 0; const a = menu.querySelector('#gw-anew'); if (a) a.disabled = false; }
       const c = ctx.clock(), w = ctx.where(), r = ctx.ride ? ctx.ride() : { mode: 'foot' };
       menu.querySelector('.gw-t').textContent = ctx.fmt(c.min);
-      menu.querySelector('.gw-sub').textContent = `${`${w.name} ${w.native || ''}`.trim()} · ${c.d} ${MONTHS[c.m - 1]} · ${SKY_WORD[skyNow] || 'Clear'}`;
+      menu.querySelector('.gw-sub').textContent = `${`${w.name} ${w.native || ''}`.trim()} · ${dayOf(c.d, c.m)} · ${OEI18n.t(`dyn.walk.sky.${SKY_WORD[skyNow] ? skyNow : 'clear'}`)}`;
       for (const b of menu.querySelectorAll('[data-k="t"] button')) {
         const at = ctx.hourAt(b.dataset.v);
         b.setAttribute('aria-checked', String(Math.abs(at - c.min) < 2));
@@ -368,12 +348,12 @@ window.OEWalk = (function () {
         return;
       }
       if (kind === 'cont') { // (the walk taken up: where you left it, its story's name, and what it asks; game.js startWalk)
-        told.innerHTML = `<small>Where you left it · ${n} of ${of} told</small><b>${esc(title)}</b>${line ? `<span>${esc(line)}</span>` : ''}`;
+        told.innerHTML = `<small>${OEI18n.t('walk.told.cont', { n, of })}</small><b>${esc(title)}</b>${line ? `<span>${esc(line)}</span>` : ''}`;
         told.classList.remove('on'); void told.offsetWidth; told.classList.add('on');
         toldT = 6.5;
         return;
       }
-      told.innerHTML = `<small>${kind === 'view' ? (n >= of ? 'Every view of Shibuya found' : `A view of Shibuya · ${n} of ${of}`) : n >= of ? 'Every story of the walk told' : `A story of the walk · ${n} of ${of}`}</small><b>${esc(title)}</b>`;
+      told.innerHTML = `<small>${kind === 'view' ? (n >= of ? OEI18n.t('walk.told.views_all') : OEI18n.t('walk.told.view', { n, of })) : n >= of ? OEI18n.t('walk.told.stories_all') : OEI18n.t('walk.told.story', { n, of })}</small><b>${esc(title)}</b>`;
       told.classList.remove('on'); void told.offsetWidth; told.classList.add('on');
       toldT = 5.2;
     }
@@ -381,15 +361,30 @@ window.OEWalk = (function () {
     function highlight(what) { for (const b of acts.querySelectorAll('button[data-do]')) b.classList.toggle('hl', b.dataset.do === what); }
     // what was asked done: the corner's line says so with a turn of its amber
     function flash() { const e = hud.querySelector('.q'); e.classList.remove('new'); void e.offsetWidth; e.classList.add('new'); }
+    // a change of language (web/i18n.js): what was drawn from the words and kept is drawn again (a word marked data-i18n
+    // is drawn again by the layer itself, before this)
+    OEI18n.on(() => {
+      keptSync();
+      if (isOpen) { if (blurb) blurb.textContent = LINE(); sync(); }
+      if (walking) { if (keys.classList.contains('on')) keys.innerHTML = keyLine(mode); tick(0, null, true); }
+      if (menu) {
+        const l = menu.querySelector('.gw-range > span'); if (l && l.firstChild) l.firstChild.nodeValue = `${OEI18n.t('walk.hour')} `;
+        const tb = menu.querySelector('.gw-keys tbody'); if (tb) tb.innerHTML = keyRows().map(([k, t]) => `<tr><td>${k}</td><td>${t}</td></tr>`).join('');
+        const a = menu.querySelector('#gw-anew'); if (a) a.textContent = a.classList.contains('sure') ? OEI18n.t('walk.menu.anew_sure') : OEI18n.t('walk.anew');
+        if (walking) menuSync();
+      }
+    });
     return {
-      open, titleKey, begin, tick, told: tell, flash, highlight, menuSync, keptSync, ask,
+      open, titleKey, begin, tick, told: tell, flash, highlight, menuSync, keptSync,
       get isOpen() { return isOpen; }, get walking() { return walking; }, get spec() { return spec; },
+      // (a new walk chosen where it could not be begun in place: the page opened again, its step, and set out at once, game.js)
+      setOutNew(s) { if (s) spec = { t: HOURS.some(h => h[0] === s.t) ? s.t : 'blue', w: SKIES.some(k => k[0] === s.w) ? s.w : 'clear' }; open(true); if (isOpen) setOut(); },
       // (taken up where the story ended, in the night it ended in: nothing to set out from, game.js walkOnFromStory)
       takeUp() { if (walking) return; walking = true; isOpen = false; begin(); },
       // (put away from the street, the menus' Title screen in place, game.js putAway: its corner, its keys and its menu off
       // the page, the controls its menu took in back where they were, and the title's way in saying what is kept now)
       away() {
-        walking = false; isOpen = false; sure = false; step.hidden = true; step.classList.remove('sure'); title.removeAttribute('data-walk');
+        walking = false; isOpen = false; step.hidden = true; title.removeAttribute('data-walk');
         ctx.stage.classList.remove('walk-on'); hud.classList.remove('on', 'new'); acts.classList.remove('on'); keys.classList.remove('on'); told.classList.remove('on'); toldT = 0; highlight(null);
         for (const [e, p, n, primary] of homes.splice(0).reverse()) { p.insertBefore(e, n && n.parentNode === p ? n : null); if (primary) e.classList.add('primary'); }
         if (menu) { menu.remove(); menu = null; }

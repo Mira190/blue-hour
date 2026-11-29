@@ -474,7 +474,10 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
 
   // ------------------------------------------------------------ the caption and the voice
   let capEl = null, capT = 0;
-  function caption(ja, en) {
+  // (shown: the English in the player's language, web/i18n.js; a Japanese player reads the Japanese line alone, which is
+  // the announcement itself. What is spoken and kept in api.said stays the English)
+  function caption(ja, en, shown = en) {
+    if (ja && OEI18n.lang === 'ja') shown = '';
     if (!capEl) {
       capEl = document.createElement('div');
       capEl.id = 'g-announce';
@@ -487,7 +490,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       (document.getElementById('game') || document.body).appendChild(capEl);
     }
     const small = window.innerWidth < 560;
-    capEl.innerHTML = ja ? `<div lang="ja" style="font-size:${small ? 12 : 15}px">${ja}</div><div style="opacity:0.78;font-size:${small ? 11 : 13}px">${en}</div>` : `<div style="font-size:${small ? 12 : 15}px">${en}</div>`;
+    capEl.innerHTML = ja ? `<div lang="ja" style="font-size:${small ? 12 : 15}px">${ja}</div>${shown ? `<div style="opacity:0.78;font-size:${small ? 11 : 13}px">${shown}</div>` : ''}` : `<div style="font-size:${small ? 12 : 15}px">${shown}</div>`;
     capEl.style.opacity = 1;
     capT = 4 + (ja.length || en.length * 0.4) * 0.16;
   }
@@ -931,22 +934,28 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     const num = n => ['', '1', '2', '3', '4', '5', '6'][n] || String(n);
     function announce(tr, what, level, pan, st, h) {
       const s = tr.s, n = h.platform, A = window.OEAudio, deep = n % 2 === 1;
-      let ja = '', en = '';
+      let ja = '', en = '', shown = '';
+      // (the names in the slots of the shown line: the native ones in Chinese and Japanese)
+      const nat = o => (OEI18n.lang === 'en' || !o.ja || (OEI18n.lang === 'zh' && /[぀-ヿ]/.test(o.ja)) ? o.en : o.ja), stName = OEI18n.lang === 'en' ? st.name : st.native || st.name;
       if (st.style === 'sydney') { // Sydney Trains' platforms: English, a chime, no melody
         if (what === 'approach') {
           en = `The next train to arrive on platform ${n} goes to ${s.for.en}. First stop, ${s.first}.`;
+          shown = OEI18n.t('ride.train.syd_approach', { n, to: nat(s.for), first: s.first });
           if (A && A.on) A.platformChime(level, pan);
         } else if (what === 'pass') {
           en = `The next train on platform ${n} does not stop here. Please stand behind the yellow line.`;
+          shown = OEI18n.t('ride.train.syd_pass', { n });
           if (A && A.on) A.platformChime(level, pan);
         } else if (what === 'arrive') {
           en = `This is ${st.name}. The train on platform ${n} goes to ${s.for.en}.`;
+          shown = OEI18n.t('ride.train.syd_arrive', { station: stName, n, to: nat(s.for) });
         } else if (what === 'melody') return;
         else if (what === 'close') {
           en = 'Doors closing. Please stand clear.';
+          shown = OEI18n.t('ride.train.syd_close');
           if (A && A.on) A.doorChime(level, pan);
         }
-        caption('', en);
+        caption('', en, shown || en);
         const spoken = say('', en, level, deep);
         api.said.push({ t: api.t, track: s.track, station: st.id, platform: n, what, ja, en, spoken });
         if (api.said.length > 40) api.said.shift();
@@ -958,19 +967,24 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       if (what === 'approach' && last && !shk) {
         ja = `まもなく、${num(n)}${ban}に、${s.line.ja}、${s.for.ja}行き、最終電車が、まいります。お乗り遅れのないよう、ご注意ください。`;
         en = `The last ${s.line.en} train for ${s.for.en} is arriving on ${where} ${n}. This is the last train tonight.`;
+        shown = jrw ? OEI18n.t('ride.train.last_platform', { line: nat(s.line), to: nat(s.for), n }) : OEI18n.t('ride.train.last_track', { line: nat(s.line), to: nat(s.for), n });
         if (A && A.on) A.platformChime(level, pan);
       } else if (what === 'approach') {
         ja = shk ? `まもなく、${num(n)}${ban}に、${s.line.ja}号、${s.for.ja}行きが、到着します。黄色い線の内側まで、お下がりください。`
           : `まもなく、${num(n)}${ban}に、${s.line.ja}、${s.for.ja}行きが、まいります。危ないですから、黄色い点字ブロックまで、お下がりください。`;
         en = shk ? `The ${s.line.en} for ${s.for.en} is arriving at ${where} ${n}.` : `The ${s.line.en} train for ${s.for.en} is arriving on ${where} ${n}. Please stand behind the yellow blocks.`;
+        const v = { line: nat(s.line), to: nat(s.for), n };
+        shown = shk ? (jrw ? OEI18n.t('ride.train.shk_platform', v) : OEI18n.t('ride.train.shk_track', v)) : (jrw ? OEI18n.t('ride.train.approach_platform', v) : OEI18n.t('ride.train.approach_track', v));
         if (A && A.on) A.platformChime(level, pan);
       } else if (what === 'pass') {
         ja = `まもなく、${num(n)}${ban}を、電車が通過します。危ないですから、黄色い点字ブロックまで、お下がりください。`;
         en = `A train will pass on ${where} ${n}. Please stand behind the yellow blocks.`;
+        shown = jrw ? OEI18n.t('ride.train.pass_platform', { n }) : OEI18n.t('ride.train.pass_track', { n });
         if (A && A.on) A.platformChime(level, pan);
       } else if (what === 'arrive') {
         ja = `${st.native}、${st.native}。ご乗車、ありがとうございます。`;
         en = `${st.name}. ${st.name}.`;
+        shown = OEI18n.t('ride.train.arrive', { station: stName });
         if (A && A.on) A.doorChime(level, pan);
       } else if (what === 'melody') {
         if (A && A.on) A.melody(level, pan, n % 2);
@@ -978,9 +992,10 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       } else if (what === 'close') {
         ja = `${num(n)}${ban}、ドアが閉まります。ご注意ください。`;
         en = `${jrw ? 'Platform' : 'Track'} ${n}: the doors are closing.`;
+        shown = jrw ? OEI18n.t('ride.train.close_platform', { n }) : OEI18n.t('ride.train.close_track', { n });
         if (A && A.on) setTimeout(() => A.doorChime(level, pan), 2600);
       }
-      caption(`${what === 'arrive' ? '' : '♪ '}${ja}`, en);
+      caption(`${what === 'arrive' ? '' : '♪ '}${ja}`, en, shown || en);
       const spoken = say(ja, en, level, deep);
       api.said.push({ t: api.t, track: s.track, station: st.id, platform: n, what, ja, en, spoken });
       if (api.said.length > 40) api.said.shift();

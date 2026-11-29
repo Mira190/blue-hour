@@ -21,11 +21,12 @@
   const HTML_LANG = { en: 'en', zh: 'zh-Hans', ja: 'ja' };
   // the typewriter's pace, in characters a second, for a line of the story's talk (hud.js): a Chinese or Japanese character
   // carries what a word of English does, so the same pace in characters would be read at three times the speed
-  const TYPE_CPS = { en: 52, zh: 16, ja: 17 };
+  const TYPE_CPS = { en: 55, zh: 17, ja: 18 };
 
   const dict = { en: {}, zh: {}, ja: {} };
   const loaded = {};
   const listeners = [];
+  const missing = new Set();
   let lang = 'en', choice = null;
 
   // navigator.languages in order, the first that is one of the three; none, English
@@ -60,6 +61,7 @@
   function has(key) { return raw(key, 'en') !== undefined; }
   function t(key, vars) {
     let v = raw(key, lang);
+    if (v === undefined && lang !== 'en' && has(key)) missing.add(key); // (for the smoke play: a word shown in English in another language)
     if (v === undefined) v = raw(key, 'en');
     if (v === undefined) return key; // (a key the English file lacks: caught by tools/i18n_check.py, never shown)
     if (typeof v === 'object') v = plural(v, vars && vars.n != null ? +vars.n : 1) ;
@@ -73,6 +75,12 @@
     if (!m || !m[1].trim()) return s;
     return lang === 'en' ? m[1].trim() : m[2].trim();
   }
+
+  const CJK_RE = /[\u3040-\u30ff\u3400-\u9fff]/g;
+  // a text with Chinese or Japanese characters in it (no spaces to break at); and its weight in letters of English, for the time a
+  // line takes to read: a character carries what about two and a half letters do
+  const isCJK = t => /[\u3040-\u30ff\u3400-\u9fff]/.test(t || '');
+  const weight = t => { t = String(t || ''); const n = (t.match(CJK_RE) || []).length; return t.length + n * 1.6; };
 
   function apply(root) {
     root = root || document;
@@ -133,13 +141,13 @@
     document.documentElement.dataset.lang = l;
   }
   const O = {
-    LANGS, NAMES, TYPE_CPS, pick, systemLanguages, t, has, name, apply, plural, fill,
+    LANGS, NAMES, TYPE_CPS, isCJK, weight, pick, systemLanguages, t, has, name, apply, plural, fill,
     get lang() { return lang; },
     get choice() { return choice; },
     // the pace of the typewriter in the player's language (letters of English a second, characters of Chinese or Japanese)
     get typeCps() { return TYPE_CPS[lang]; },
     // the dictionaries as loaded, for the checks
-    dict,
+    dict, missing,
     on(fn) { listeners.push(fn); return () => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); }; },
     // a player's choice: kept, and every word on the page drawn again at once, with no page load
     async set(l, keep) {

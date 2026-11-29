@@ -47,7 +47,7 @@ window.OEPlaces = (function () {
       sign.style.setProperty('--band', a.band || '#1f7a4d');
       sign.innerHTML = `<div class="ek-top"><span class="ek-name">${esc(a.name)}</span><span class="ek-kana">${esc(a.kana || '')}</span></div>
         <div class="ek-band"><span>${esc(a.romaji || '')}</span></div>
-        ${w || e ? `<div class="ek-next" title="Areas nearby you can walk to">${side(w, true)}<span class="ek-what">walk to</span>${side(e, false)}</div>` : ''}
+        ${w || e ? `<div class="ek-next" title="${OEI18n.t('tour.sign.nearby')}">${side(w, true)}<span class="ek-what">${OEI18n.t('tour.sign.walk_to')}</span>${side(e, false)}</div>` : ''}
         ${a.note ? `<div class="ek-note">${esc(a.note)}</div>` : ''}`;
       sign.hidden = false;
       sign.classList.remove('out');

@@ -13,9 +13,9 @@
     // "v0.1.42 · commit 1a2b3c4 · built 2026-11-21", or "Local build" where no version.json was written
     line() {
       const v = window.OE_VERSION;
-      if (!v || !v.version) return 'Local build';
+      if (!v || !v.version) return OEI18n.t('sys.version.local');
       const sha = (v.commit || '').slice(0, 7), date = (v.built || '').slice(0, 10);
-      return `v${v.version}${sha ? ' · commit ' + sha : ''}${date ? ' · built ' + date : ''}`;
+      return [`v${v.version}`, sha && OEI18n.t('sys.version.commit', { sha }), date && OEI18n.t('sys.version.built', { date })].filter(Boolean).join(' · ');
     },
     // the commit's page, when the build names one
     link() { const v = window.OE_VERSION; return v && /^[0-9a-f]{7,40}$/.test(v.commit || '') ? `${REPO}/commit/${v.commit}` : ''; },

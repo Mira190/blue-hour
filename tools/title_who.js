@@ -115,15 +115,13 @@ const [,, out = '/tmp/title-who', size = '1440x900'] = process.argv;
   if (!(await state()).title || (await screen()) !== 'menu') fail('Back on who you play did not give the menu back');
   await press('#gt-story-go'); await p.waitForTimeout(1500);
   if (await p.evaluate(() => { const a = document.getElementById('gt-anew'); return !!a && !a.hidden && !!a.offsetParent; })) {
-    await press('#gt-anew'); await p.waitForTimeout(800);
-    if (!(await p.evaluate(() => document.getElementById('gt-eps').classList.contains('sure')))) fail('the evening again did not ask first, before what was taken is lost');
-    await press('#gt-anew-yes'); await p.waitForTimeout(1200);
+    await press('#gt-anew'); await p.waitForTimeout(1200); // (one press: nothing asked again, and who you play before anything is lost)
+    if (await p.evaluate(() => !!document.querySelector('#gt-eps [role="alertdialog"]'))) fail('the evening again asked again after it was pressed');
     if (!(await state()).title || (await screen()) !== 'who') fail('the evening again began without asking who you play');
     await press('#gt-who-back'); await p.waitForTimeout(1000);
     if (!(await state()).title || (await screen()) !== 'story') fail("Back on who you play did not give the story's screen back");
     if (!(await p.evaluate(() => { try { return !!localStorage.getItem('bh-story-late'); } catch (e) { return false; } }))) fail('the case was lost before who you play was chosen');
   } else fail("a case going: no way on the story's screen to the evening again");
-  if (await p.evaluate(() => document.getElementById('gt-eps').classList.contains('sure'))) await press('#gt-anew-no');
   await p.waitForTimeout(500);
   await press('#gt-play'); await p.waitForTimeout(1200);
   if (!(await state()).title || (await screen()) !== 'who') fail("a case going, never chosen: the story's Continue began without asking");

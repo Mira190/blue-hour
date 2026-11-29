@@ -24,12 +24,12 @@ window.OEGamePilot = function (g) {
     if (!g.myCar || g.player.mode !== 'car') return false;
     if (g.pilot) pilotOff();
     const st = g.myCar.D.st, a = g.roads.place(st.x, st.y, 60, g.keepSign, st.z);
-    if (!a || a.d > 25) { g.H.toast('The autopilot needs a street: drive onto one first.'); return false; }
+    if (!a || a.d > 25) { g.H.toast(OEI18n.t('ride.pilot.need_street')); return false; }
     g.roadNet.at(a.line, a.s, g.rq);
     if (!g.roadNet.L[a.line].ow) a.dir = Math.sin(st.h) * g.rq.hx + Math.cos(st.h) * g.rq.hy >= 0 ? 1 : -1; // (the way the car faces)
     let rt = g.driveTo(a, dest.at[0], dest.at[1]), share = 0;
-    if (!rt) { g.H.toast(`No road from here reaches ${dest.name}.`); return false; }
-    if (rt.len < 30) { g.H.toast(`${dest.name} is right here.`); return false; }
+    if (!rt) { g.H.toast(OEI18n.t('ride.pilot.no_road', { dest: dest.name })); return false; }
+    if (rt.len < 30) { g.H.toast(OEI18n.t('ride.pilot.right_here', { dest: dest.name })); return false; }
     if (scenic) {
       // (the scenic way, where it is no more than twice as far and does run more along the water or the landmarks)
       const w = scenicWeights(), sc = g.roads.route(a, rt.to, 30000, undefined, null, false, w), s0 = OEAutopilot.scenicShare(rt, g.roadNet, w);
@@ -51,7 +51,7 @@ window.OEGamePilot = function (g) {
       off: join ? { x: 0, y: 0, h: 0 } : off, film: OEAutopilot.film({ reduced: g.reduced }), turns: OEAutopilot.turns(rt, drv.path), turnsOf: drv, len: rt.len, sig: [], scr: [], qArms: [], way: g.waypoint && dest.id === 'waypoint' ? g.waypoint.slice() : null };
     if (g.cam.mode === 'chase') g.cam.lastInput = -10; // (the film starts at once)
     g.A.chime();
-    if (!quiet) g.H.toast(`<b>Autopilot</b> to ${dest.name}: ${(rt.len / 1000).toFixed(1)} km${scenic ? (rt.len > 0 && share > 0.15 ? ', the scenic way' : ', no scenic way from here') : ''}. <kbd>J</kbd>, the wheel or the brake takes it back.`);
+    if (!quiet) { const v = { dest: dest.name, km: (rt.len / 1000).toFixed(1) }; g.H.toast(!scenic ? OEI18n.t('ride.pilot.on', v) : rt.len > 0 && share > 0.15 ? OEI18n.t('ride.pilot.on_scenic', v) : OEI18n.t('ride.pilot.on_no_scenic', v)); }
     return true;
   }
   function pilotOff(say = null, why = '') {
@@ -68,14 +68,14 @@ window.OEGamePilot = function (g) {
   }
   // J: off if it is on; to your waypoint if one is set; else it asks where to (and which way: the quickest or the scenic)
   function pilotAsk(ask = false) {
-    if (g.pilot) { pilotOff('Autopilot off. You have the wheel.'); return; }
+    if (g.pilot) { pilotOff(OEI18n.t('ride.pilot.off')); return; }
     if (g.player.mode !== 'car' || !g.myCar) return;
     const st = g.myCar.D.st, list = g.destinations(st.x, st.y).filter(d => d.id !== 'car');
     if (!ask && g.waypoint && list[0] && list[0].id === 'waypoint') { pilotTo(list[0]); return; }
-    if (!list.length) { g.H.toast('Nowhere to drive to from here.'); return; }
-    g.dlg.show({ name: 'Autopilot', role: 'Your car', color: '#7fd1c8', pitch: 210 }, ['Where to?'],
+    if (!list.length) { g.H.toast(OEI18n.t('ride.pilot.nowhere')); return; }
+    g.dlg.show({ name: OEI18n.t('ride.pilot.name'), role: OEI18n.t('ride.pilot.role'), color: '#7fd1c8', pitch: 210 }, [OEI18n.t('ride.pilot.where_to')],
       list.slice(0, 7).map(d => ({ text: `${d.name}${d.note ? ` <span class="note">· ${d.note}</span>` : ''}`, dest: d }))
-        .concat([{ text: `Route: <b>${pilotScenic ? 'scenic' : 'quickest'}</b> <span class="note">· change to ${pilotScenic ? 'the quickest' : 'the scenic way, by the water and the landmarks'}</span>`, flip: true }, { text: 'Not now. I\'ll drive.', dest: null }]),
+        .concat([{ text: pilotScenic ? OEI18n.t('ride.pilot.route_scenic') : OEI18n.t('ride.pilot.route_quick'), flip: true }, { text: OEI18n.t('ride.pilot.not_now'), dest: null }]),
       c => { if (c && c.flip) { pilotScenic = !pilotScenic; pilotAsk(true); } else if (c && c.dest && g.player.mode === 'car') pilotTo(c.dest); });
   }
   // what is in the way of your car just ahead of it (the traffic, a ride, people): the nearest, as { gap, v }, or null
@@ -183,7 +183,7 @@ window.OEGamePilot = function (g) {
     const tight = L && (Math.abs(L.curv) > 0.07 || Math.abs(L.curv) * st.v * st.v > 2.8);
     if (assist.lane && L && st.v > 2 && !tight && Math.abs(L.dh) < 0.6 && Math.abs(L.d) < 2.6 && Math.abs(side) <= 0.5) { side = OEAutopilot.laneKeep(st, L, side); assist.on.lane = true; }
     if (assist.cruise) {
-      if (fwd < -0.1 || g.k('Space')) { assist.cruise = false; g.H.toast('Cruise off.'); }
+      if (fwd < -0.1 || g.k('Space')) { assist.cruise = false; g.H.toast(OEI18n.t('ride.pilot.cruise_off')); }
       else {
         let lead = assist.lead = leadOf(st, 70, 0.1);
         const line = assist.line = L ? redLineAhead(st, L) : null;
@@ -200,13 +200,13 @@ window.OEGamePilot = function (g) {
   }
   function assistToggle(what) {
     if (g.player.mode !== 'car' || !g.myCar) return;
-    if (g.pilot) { g.H.toast('The autopilot is driving. <kbd>J</kbd> to take the car back first.'); return; }
+    if (g.pilot) { g.H.toast(OEI18n.t('ride.pilot.busy')); return; }
     const st = g.myCar.D.st;
-    if (what === 'lane') { assist.lane = !assist.lane; g.H.toast(assist.lane ? '<b>Lane keeping on.</b> It holds the lane; your own steering wins. <kbd>I</kbd> turns it off.' : 'Lane keeping off.'); }
+    if (what === 'lane') { assist.lane = !assist.lane; g.H.toast(assist.lane ? OEI18n.t('ride.pilot.lane_on') : OEI18n.t('ride.pilot.lane_off')); }
     else if (what === 'cruise') {
       assist.cruise = !assist.cruise;
       if (assist.cruise) { const L = laneHere(st); assist.set = Math.max(st.v > 5 ? st.v : (L ? L.v : 11), 8.3); }
-      g.H.toast(assist.cruise ? `<b>Adaptive cruise on</b> at ${Math.round(assist.set * 3.6)} km/h. It follows the car ahead and stops at red lights; the brake ends it. <kbd>K</kbd> turns it off.` : 'Cruise off.');
+      g.H.toast(assist.cruise ? OEI18n.t('ride.pilot.cruise_on', { kmh: Math.round(assist.set * 3.6) }) : OEI18n.t('ride.pilot.cruise_off'));
     } else { // (a phone's one button: lane keeping, both, none)
       const next = !assist.lane ? [true, false] : !assist.cruise ? [true, true] : [false, false];
       if (assist.lane !== next[0]) assistToggle('lane');
@@ -235,7 +235,7 @@ window.OEGamePilot = function (g) {
   function pilotStep(dt, fwd, side) {
     const o = g.pilot, D = g.myCar.D, st = D.st;
     // your hands on the wheel, your foot on the brake or the handbrake: the car is yours again, as it moves
-    if (Math.abs(side) > 0.25 || fwd < -0.25 || g.k('Space')) { pilotOff('You have the wheel.'); return null; }
+    if (Math.abs(side) > 0.25 || fwd < -0.25 || g.k('Space')) { pilotOff(OEI18n.t('ride.pilot.wheel')); return null; }
     // a new waypoint set on the map while it drives to the old one: on to the new
     if (o.way && g.waypoint && (g.waypoint[0] !== o.way[0] || g.waypoint[1] !== o.way[1])) { const d = Object.assign({}, o.dest, { at: g.waypoint.slice(0, 2) }), sc = o.scenic; pilotOff(); if (!pilotTo(d, { scenic: sc, quiet: true })) return null; g.H.toast('<b>Autopilot:</b> on to the new waypoint.'); return pilotStep(dt, fwd, side); }
     if (o.join) {
@@ -244,14 +244,14 @@ window.OEGamePilot = function (g) {
       if ((at.dist < 1.2 && Math.abs(at.dh) < 0.45) || (o.joinT > 9 && at.dist < 4 && st.speed < 1.5)) {
         o.drv.jump(at.s); o.drv.st.v = Math.max(0, st.v);
         o.off = { x: st.x - o.drv.st.x, y: st.y - o.drv.st.y, h: g.angDiff(st.h, o.drv.st.h) }; o.join = false;
-      } else if (o.joinT > 16) { pilotOff(o.rejoin ? '<b>Autopilot:</b> the road ahead is blocked. You have the wheel.' : 'The autopilot couldn\'t get onto the lane from here. Drive onto the street and try again.', o.rejoin ? 'blocked' : undefined); return null; }
+      } else if (o.joinT > 16) { pilotOff(o.rejoin ? OEI18n.t('ride.pilot.blocked') : OEI18n.t('ride.pilot.no_join'), o.rejoin ? 'blocked' : undefined); return null; }
       else return joinPedals(o, st, len, at);
     }
     g.driverStep(o, dt);
     const c = o.drv.st; // (the driver's state now: a turn in the road that has just ended has a new driver)
     // (a turn in the road, or backing out of a one-way street, held half a minute by what stands in its way: the car
     // is handed back where it is, rather than taken on from another place as a ride out of your sight is)
-    if (o.turn && o.turn.held > 30) { pilotOff('The autopilot can\'t get round here. You have the wheel.', 'blocked'); return null; }
+    if (o.turn && o.turn.held > 30) { pilotOff(OEI18n.t('ride.pilot.cant_round'), 'blocked'); return null; }
     // (stood 75 s with no red light to wait for, the cars that hold it asked out of the way and still there (110 s behind
     // anything else): a road
     // that will not clear. It says so and hands the car back, as a driver's assist does, rather than sit there)
@@ -277,13 +277,13 @@ window.OEGamePilot = function (g) {
         const opts = Object.assign({}, o.drv.opts, { from: 'lane', v: q.v });
         o.drv.leave(); o.drv = OECars.chauffeur(o.C, rt, opts); o.drv.opts = opts;
         o.sig = []; o.scr = []; o.qArms = []; o.crawled = (o.crawled || 0) + 1;
-        g.H.toast(`<b>Autopilot:</b> slow going here. Taking another way.`);
+        g.H.toast(OEI18n.t('ride.pilot.slow'));
       } }
     if (o.drv !== o.turnsOf) { // (another way round a jam, or after turning round in the road)
       // (the new way may start a little off where the car is: eased onto it from there, never put there)
       o.off = { x: st.x - c.x, y: st.y - c.y, h: g.angDiff(st.h, c.h) };
       o.turns = OEAutopilot.turns(c.route, o.drv.path); o.turnsOf = o.drv; o.len = o.meter + c.end;
-      if ((o.rerouted || 0) > (o.told || 0)) { o.told = o.rerouted; g.H.toast('<b>Autopilot:</b> traffic ahead, taking another way.'); }
+      if ((o.rerouted || 0) > (o.told || 0)) { o.told = o.rerouted; g.H.toast(OEI18n.t('ride.pilot.traffic')); }
       // (further off than a lane's slack, it drives itself onto the new way first, as at the start: carried there,
       // its body swept sideways through whatever stood beside it, a car stopped for it at Fushimi Inari)
       if (Math.hypot(o.off.x, o.off.y) > 1.2 || Math.abs(o.off.h) > 0.45) {
@@ -304,7 +304,7 @@ window.OEGamePilot = function (g) {
       if (g.cam.mode === 'chase') { g.cam.distTo = 7.5; g.cam.filmOut = true; }
       g.A.chime();
       g.pilotEnd = 'arrived';
-      g.H.toast(`<b>Autopilot:</b> you have arrived: ${o.dest.name}, ${(o.meter / 1000).toFixed(1)} km.`);
+      g.H.toast(OEI18n.t('ride.pilot.arrived', { dest: o.dest.name, km: (o.meter / 1000).toFixed(1) }));
       g.save();
     }
     return true;

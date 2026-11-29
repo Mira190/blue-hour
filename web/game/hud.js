@@ -265,6 +265,8 @@ window.OEHud = (function () {
   function dialogue(audio) {
     const box = $('#gd'), nameEl = $('#gd-name'), roleEl = $('#gd-role'), textEl = $('#gd-text'), choicesEl = $('#gd-choices'), hint = $('#gd-hint');
     let cur = null, view = 0, shutAt = -1e9;
+    // (the step back's word over the speaker's name, story.css .g-dialog.back .gd-head::before: in the player's language)
+    { const head0 = box.querySelector('.gd-head'), word = () => { if (head0) head0.dataset.before = OEI18n.t('hud.talk.said_before'); }; word(); OEI18n.on(word); }
     const said = []; // (the lines said, latest last: for the step back, across one speaker's talk and the next)
     const touchy = () => matchMedia('(pointer: coarse)').matches;
     const head = npc => { box.style.setProperty('--npc', npc.color || 'var(--accent)'); box.dataset.era = npc.alive === false ? 'past' : ''; nameEl.textContent = npc.name; roleEl.textContent = npc.role || ''; }; // (someone of another year: a story sets their words in another face)
@@ -279,13 +281,16 @@ window.OEHud = (function () {
       let rest = text.trim();
       for (let guard = 0; rest && guard < 12; guard++) {
         if (fits(rest)) { out.push(rest); break; }
-        const words = rest.split(' ');
+        // (Chinese and Japanese have no spaces to break at: a Latin word, a number or a single character is a unit, joined with
+        // nothing; sentences end at 。！？…」 and clauses at 、，；：, as English ends at . ! ? and , ; :)
+        const cjk = OEI18n.isCJK(rest), words = cjk ? rest.match(/[A-Za-z0-9][A-Za-z0-9'’.:%\-]*|\s+|[\s\S]/g) : rest.split(' '), glue = cjk ? '' : ' ';
         let lo = 1, hi = words.length - 1;
-        while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (fits(words.slice(0, m).join(' '))) lo = m; else hi = m - 1; }
+        while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (fits(words.slice(0, m).join(glue))) lo = m; else hi = m - 1; }
         let cut = lo;
-        for (let k = lo; k > Math.max(1, Math.floor(lo * 0.55)); k--) if (/[.!?…。]["'”’)]?$/.test(words[k - 1])) { cut = k; break; }
-        if (cut === lo) for (let k = lo; k > Math.max(1, Math.floor(lo * 0.6)); k--) if (/[,;:—–]$/.test(words[k - 1])) { cut = k; break; }
-        out.push(words.slice(0, cut).join(' ')); rest = words.slice(cut).join(' ');
+        for (let k = lo; k > Math.max(1, Math.floor(lo * 0.55)); k--) if (/[.!?…。！？」』]["'”’)）」』]?$/.test(words[k - 1]) && !(cjk && /[A-Za-z0-9]$/.test(words[k - 1]) && /^[A-Za-z0-9]/.test(words[k] || ''))) { cut = k; break; }
+        if (cut === lo) for (let k = lo; k > Math.max(1, Math.floor(lo * 0.6)); k--) if (/[,;:—–、，；：]$/.test(words[k - 1])) { cut = k; break; }
+        if (cjk) while (cut > 1 && /^[、。，．！？）」』…ーぁぃぅぇぉっゃゅょゎ,.!?;:)]/.test(words[cut] || '')) cut--; // (no line, no page, begins with a closing mark or a small kana: kinsoku)
+        out.push(words.slice(0, cut).join(glue).trim()); rest = words.slice(cut).join(glue).trim();
       }
       textEl.textContent = '';
       return out.length ? out : [text];
@@ -300,8 +305,8 @@ window.OEHud = (function () {
       cur.lines = pg; cur.whole = whole;
       next(true);
     }
-    const hintFor = () => (cur.free ? '' : cur.i < cur.lines.length - 1 || !cur.choices.length ? (touchy() ? 'Tap to continue' : '<kbd>E</kbd> or click to continue') : ''); // (a call's lines pass by themselves)
-    const readS = t => Math.max(2.4, Math.min(7.5, 1.6 + 0.045 * t.length)); // (a line held for as long as it takes to read, after it is typed)
+    const hintFor = () => (cur.free ? '' : cur.i < cur.lines.length - 1 || !cur.choices.length ? OEI18n.t(touchy() ? 'hud.talk.next_touch' : 'hud.talk.next_key') : ''); // (a call's lines pass by themselves)
+    const readS = t => Math.max(2.4, Math.min(7.5, 1.6 + 0.045 * OEI18n.weight(t))); // (a line held for as long as it takes to read, after it is typed)
     function next(first, hand) { // (hand: passed by a key or a tap, not by the story or a check)
       if (!cur) return;
       if (!first && view > 0) { view--; return view ? recall() : present(); } // (stepping back: on is forward through what was said, to the line being said)
@@ -326,7 +331,7 @@ window.OEHud = (function () {
       const e = said[said.length - 1 - view];
       box.classList.add('back'); head(e.npc);
       textEl.textContent = e.text; choicesEl.innerHTML = '';
-      hint.innerHTML = touchy() ? 'Said before · tap to come back' : 'Said before · <kbd>E</kbd> to come back';
+      hint.innerHTML = OEI18n.t(touchy() ? 'hud.talk.before_touch' : 'hud.talk.before_key');
     }
     function back() {
       if (!cur || view + 1 >= said.length) return false;
@@ -370,11 +375,11 @@ window.OEHud = (function () {
       if (cur && !view && !cur.cut && (cur.free || cur.npc.auto) && cur.typed >= cur.full.length && !(cur.choices.length && cur.i >= cur.lines.length - 1)) { cur.t += dt; if (cur.t >= readS(cur.full)) next(false); return; } // (read: on to the next)
       if (!cur || view || cur.typed >= cur.full.length) return;
       const before = Math.floor(cur.typed);
-      cur.typed = Math.min(cur.full.length, cur.typed + dt * 55);
+      cur.typed = Math.min(cur.full.length, cur.typed + dt * OEI18n.typeCps); // (letters a second in English, characters in Chinese and Japanese: web/i18n.js)
       const n = Math.floor(cur.typed);
       if (n > before) {
         textEl.textContent = cur.full.slice(0, n);
-        if (Math.floor(n / 3) > Math.floor(before / 3) && /\w/.test(cur.full[n - 1] || '')) (cur.npc.voice && audio.voice ? audio.voice(cur.npc.voice) : audio.beep(cur.npc.pitch || 220)); // (a story's people speak in a voice of their own: audio.js voice)
+        if (Math.floor(n / 3) > Math.floor(before / 3) && /[\w\u3040-\u30ff\u3400-\u9fff]/.test(cur.full[n - 1] || '')) (cur.npc.voice && audio.voice ? audio.voice(cur.npc.voice) : audio.beep(cur.npc.pitch || 220)); // (a story's people speak in a voice of their own: audio.js voice)
         if (n >= cur.full.length) { hint.innerHTML = hintFor(); showChoices(); }
       }
     }

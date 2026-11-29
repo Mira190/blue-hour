@@ -56,7 +56,7 @@ window.OETonight = (function () {
     }
 
     // ---- in the walk's corner: one line under the date
-    let line = null, card = null, cardT = 0, shownLine = '', last = null, lastMin = null;
+    let line = null, card = null, cardT = 0, shownLine = '', shownNow = false, last = null, lastMin = null;
     function ensure() {
       if (line) return true;
       const where = ctx.stage.querySelector('#g-walk-where');
@@ -71,8 +71,8 @@ window.OETonight = (function () {
       return true;
     }
     const lineOf = s => {
-      if (s.on) return `<b>Now</b> · ${esc(s.on.m.name)}<i> · ${esc(s.on.m.where || '')}</i>`; // (<i>: where it is, left out on a phone's narrow corner, story.css)
-      if (s.soon && s.soon.inMin <= AHEAD) return `${esc(s.soon.m.name)} · <span>${ctx.fmt(s.soon.t)}</span><i> · ${esc(s.soon.m.where || '')}</i>`;
+      if (s.on) return OEI18n.t('night.line.now', { name: esc(s.on.m.name), where: esc(s.on.m.where || '') }); // (<i>: where it is, left out on a phone's narrow corner, story.css)
+      if (s.soon && s.soon.inMin <= AHEAD) return `${esc(s.soon.m.name)} · <span>${ctx.fmt(s.soon.t)}</span><i> · ${esc(s.soon.m.where || '')}</i>`; // (no words of its own: the moment's name and where, from the data)
       return '';
     };
     function tick(dt) {
@@ -82,14 +82,14 @@ window.OETonight = (function () {
       if (html !== shownLine) {
         line.innerHTML = html; line.hidden = !html;
         line.classList.toggle('now', !!s.on);
-        if (html && (!shownLine || (s.on && !/^<b>Now/.test(shownLine)))) { line.classList.remove('new'); void line.offsetWidth; line.classList.add('new'); }
-        shownLine = html;
+        if (html && (!shownLine || (s.on && !shownNow))) { line.classList.remove('new'); void line.offsetWidth; line.classList.add('new'); }
+        shownLine = html; shownNow = !!(html && s.on);
       }
       // its name over the street as it begins: when the clock comes to it (not when it is set into the middle of one)
       const key = s.on ? `${s.on.m.id}@${s.on.t}` : null;
       const ran = lastMin != null && ((min - lastMin + 1440) % 1440) < 2;
       if (on && key && key !== last && ran && s.on.since < 1) {
-        card.innerHTML = `<small>Tonight · ${ctx.fmt(s.on.t)}</small><b>${esc(s.on.m.name)}</b><span>${esc(s.on.m.now || s.on.m.where || '')}</span>`;
+        card.innerHTML = `<small>${OEI18n.t('night.card', { time: ctx.fmt(s.on.t) })}</small><b>${esc(s.on.m.name)}</b><span>${esc(s.on.m.now || s.on.m.where || '')}</span>`;
         card.classList.remove('on'); void card.offsetWidth; card.classList.add('on');
         cardT = 6;
       }
@@ -103,7 +103,7 @@ window.OETonight = (function () {
       const s = state(min), now = ord(min);
       return moments.slice().sort((a, b) => ord(a.times[0]) - ord(b.times[0])).map(m => {
         const t0 = m.times[0], t1 = m.times[m.times.length - 1];
-        const when = m.every && m.times.length > 1 ? `${ctx.fmt(t0)}–${ctx.fmt(t1)} · every ${m.every} min` : m.times.map(ctx.fmt).join(' · ');
+        const when = m.every && m.times.length > 1 ? OEI18n.t('night.every', { from: ctx.fmt(t0), to: ctx.fmt(t1), n: m.every }) : m.times.map(ctx.fmt).join(' · ');
         const st = s.on && s.on.m === m ? 'now' : s.soon && s.soon.m === m ? 'next' : ord(t1) + m.len <= now ? 'gone' : 'later';
         return { id: m.id, name: m.name, where: m.where || '', when, state: st, next: s.soon && s.soon.m === m ? ctx.fmt(s.soon.t) : null };
       });
@@ -111,7 +111,7 @@ window.OETonight = (function () {
     function menuHtml(min) {
       const L = list(min);
       if (!L.length) return '';
-      return `<span class="eyebrow">Tonight in ${esc(D.place || 'the city')}</span><ol>${L.map(t => `<li data-s="${t.state}"><i>${esc(t.state === 'next' && t.next ? t.next : t.when)}</i><b>${esc(t.name)}</b><span>${esc(t.where)}</span></li>`).join('')}</ol>`;
+      return `<span class="eyebrow">${D.place ? OEI18n.t('night.menu.title', { place: esc(D.place) }) : OEI18n.t('night.menu.city')}</span><ol>${L.map(t => `<li data-s="${t.state}"><i>${esc(t.state === 'next' && t.next ? t.next : t.when)}</i><b>${esc(t.name)}</b><span>${esc(t.where)}</span></li>`).join('')}</ol>`;
     }
     return { tick, list, menuHtml, state, moments };
   }
