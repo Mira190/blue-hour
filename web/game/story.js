@@ -289,7 +289,7 @@ window.OEStory = (function () {
       finder.dataset.year = ''; delete finder.dataset.fix; delete finder.dataset.off;
       goal(J.goal || ''); aimAt(spot(J.at), true, 'frame');
       if (!st.walked) { st.from = [ctx.player.x, ctx.player.y]; keysHint(true); } // (the street is the player's now: the walking keys, until they have walked)
-      const ready = () => { if (st.fr !== fr || st.beat !== 'job') return; st.jobReady = true; st.camAfter = performance.now() + 400; };
+      const ready = () => { if (st.fr !== fr || st.beat !== 'job') return; st.jobReady = true; st.camAfter = performance.now() + 400; st.readyAt = [ctx.player.x, ctx.player.y]; st.jobIdle = 0; st.jobNudged = false; };
       const lines = L(P.lines), push = L(P.push);
       if (st.rang || !(lines.length || push.length)) return ready();
       st.rang = true;
@@ -320,6 +320,19 @@ window.OEStory = (function () {
       const J = st.fr.job;
       if (st.from && Math.hypot(ctx.player.x - st.from[0], ctx.player.y - st.from[1]) > 3) { st.from = null; st.walked = true; keysHint(false); }
       camBtn.classList.toggle('on', st.cam || (st.jobReady && !camWait()));
+      // (the camera offered and not taken: the first players walked off toward the kerb instead, and left. Once they walk
+      // 4 m from where it was offered, or 10 s go by, it is said in words, for the hand they hold, and the button beats:
+      // docs/UX.md F6)
+      if (st.jobReady && !st.cam && !st.jobNudged && st.raised == null) {
+        st.jobIdle = (st.jobIdle || 0) + dt;
+        const from = st.readyAt || [ctx.player.x, ctx.player.y];
+        if (st.jobIdle > 10 || Math.hypot(ctx.player.x - from[0], ctx.player.y - from[1]) > 4) {
+          st.jobNudged = true; camBtn.classList.add('nudge');
+          const pad = ctx.padOn && ctx.padOn();
+          ctx.toast(esc(tr(`dyn.story.job.${pad ? 'pad' : ctx.touch ? 'touch' : 'key'}`, { key: K('R') })));
+        }
+      }
+      if (st.cam) camBtn.classList.remove('nudge');
       const on = jobFramed();
       st.jobT = on ? st.jobT + dt : 0;
       const text = !st.jobReady ? J.goal || '' : !st.cam ? J.raise || tr('story.job.raise') : on ? J.held || tr('story.job.held') : J.aim || tr('story.job.aim');
@@ -499,12 +512,15 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     // (the goal's words as they stand on the screen, read once a frame for the marks kept out of them: a box of the words
     // themselves, not the block's padding)
     let gbAt = -1, gb = { right: 0, bottom: 0 };
-    const goalBox = () => { const t = performance.now(); if (t - gbAt > 100) { gbAt = t; let r = 0, b = 0; for (const e of goalEl.children) { const q = e.getBoundingClientRect(); if (q.height > 0) { r = Math.max(r, q.right); b = Math.max(b, q.bottom); } } gb = { right: r, bottom: b }; } return gb; };
+    const goalBox = (now) => { const t = performance.now(); if (now || t - gbAt > 100) { gbAt = t; let r = 0, b = 0; for (const e of goalEl.children) { const q = e.getBoundingClientRect(); if (q.height > 0) { r = Math.max(r, q.right); b = Math.max(b, q.bottom); } } gb = { right: r, bottom: b }; } return gb; };
     // (what is said after a picture, its notices, all said and gone: the queue empty and nothing still up, hud.js toast)
     const afterSaid = () => { const T = document.getElementById('g-toasts'); return !T || (!T.dataset.next && !T.querySelector('.g-toast:not(.out)')); };
     // (the file's slip stands at the top right; where the goal's words reach under it, a phone's screen or a narrow one, it
     // stands under the goal's box instead, never drawn over the goal: issue 233)
-    const placeSlip = () => { if (!slip.classList.contains('on')) return; /* (going, it fades where it stood) */ let top = ''; if (goalEl.classList.contains('on')) { const g = goalEl.getBoundingClientRect(), right = goalEl.closest('.words-solid') ? g.right : goalBox().right; if (g.height > 0 && slip.getBoundingClientRect().left < right) top = `${Math.round(g.bottom + 8)}px`; } if (slip.style.top !== top) slip.style.top = top; };
+    const placeSlip = () => { if (!slip.classList.contains('on')) return; /* (going, it fades where it stood) */ let top = ''; if (goalEl.classList.contains('on')) { const g = goalEl.getBoundingClientRect(), right = goalEl.closest('.words-solid') ? g.right : goalBox().right; if (g.height > 0 && slip.getBoundingClientRect().left < right) top = `${Math.round(Math.max(g.bottom, goalBox(true).bottom) + 8)}px`; } if (slip.style.top !== top) slip.style.top = top; };
+    // (and again whenever the goal's box changes size, between the story's ticks too: a goal that grew or unfolded after the
+    // slip was placed, with time held for a still, reached over it, main's run 720 at frame 7 on a phone)
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => placeSlip()).observe(goalEl);
     const clockOf = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     // a place as the beacon and the mark want it: [x, y, the height of a head there, the floor]
     const spot = p => { const z = p[2] != null ? p[2] : ctx.floor(p[0], p[1]); return [p[0], p[1], z + 1.2, z]; };
