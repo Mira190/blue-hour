@@ -2930,6 +2930,48 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // how many sliced compiles are under way (compiling(), for the game's periodic WebGL error check, which waits for the GPU:
   // behind the title it waited for every program queued, seconds in the frame after the tap on Play, issue 27)
   let compiling = 0;
+  // A program's readiness is known without asking the GPU in a frame (the first players' stalls, 29 November 2026: frames of 1
+  // to 5.5 s, all script in game.js frame, on an RTX 3050, an M3 Max and an RTX 5080, on the title and in frame 1). three.js's
+  // program.isReady() asks the GPU process (getProgramParameter COMPLETION_STATUS_KHR) each time it is called until it answers
+  // true, and each ask is a round trip the page waits on until the GPU process has run every call queued before it, the
+  // frame's draws among them. The gate asked it on every draw of a mesh not yet drawn, for each part of each person, and the
+  // compile's slices and its wait asked it of every program in flight: with the city and the crowd coming in behind the
+  // title, hundreds to thousands of round trips a frame, each waiting on the draws before it (tools/frame_gl.js: 2.5 to 4 s
+  // of a frame in getProgramParameter under the gate, on every frame of frame 1). Now ready(p) answers from what is known and
+  // never asks: a program not yet known ready is noted, and a poll outside the frame, at most every POLL_MS and for POLL_CAP
+  // ms of asking, puts the question to the GPU, once per program. A program is known ready once and for good (three.js keeps
+  // its own answer the same way). (A destroyed program, its material disposed, is the caller's to tell apart: p.program unset)
+  const known = new WeakSet(), asking = new Set(), POLL_MS = 24, POLL_CAP = 3;
+  let polling = 0;
+  const pollStats = { polls: 0, asked: 0, ms: 0 };
+  function ready(p) {
+    if (!p || known.has(p)) return true;
+    if (!p.isReady) { known.add(p); return true; }
+    asking.add(p);
+    if (!polling) polling = setTimeout(poll, POLL_MS);
+    return false;
+  }
+  function poll() {
+    polling = 0;
+    let t0 = performance.now(), first = true;
+    const s0 = t0;
+    pollStats.polls++;
+    for (const p of [...asking]) {
+      asking.delete(p);
+      if (!p.program) continue; // (destroyed: nothing to ask)
+      let r = true;
+      try { r = p.isReady(); pollStats.asked++; } catch (e) { r = true; }
+      if (r) known.add(p); else asking.add(p); // (one still linking goes to the back: the next poll asks the others first)
+      // (the first answer waits for the GPU process to have run the frame before it, as long as that frame took; the asks after
+      // it are quick, so the poll's time is counted from its first answer: counted from before it, a software renderer's
+      // frame used the whole of it and the poll asked one program a time, the compiles and the levels behind them late)
+      if (first) { first = false; t0 = performance.now(); }
+      if (performance.now() - t0 > POLL_CAP) break;
+    }
+    t0 = s0;
+    pollStats.ms += performance.now() - t0;
+    if (asking.size) polling = setTimeout(poll, POLL_MS);
+  }
   // clip: the clipping planes it is drawn with (a mirror's), which also pick the variant. behind: it
   // compiles while the scene is on screen (behind the title), a short slice a frame, so frames keep coming.
   // hold: while it returns true, a compile behind the scene waits (a frame at a time) without compiling: a slice
@@ -2944,7 +2986,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // (issue 27: on an iPhone each program is about 150 ms that nothing overlaps; a third of the loader's were for things hidden)
   // behind and flight may be functions, read at each slice: the city's warm-up starts behind the rest of the set-up, one
   // program at a time, and once the set-up is done (game.js built) nothing waits on it but the loader (issue 27)
-  function compile(renderer, obj, camera, { scene = obj, target = null, clip = null, behind: behind0 = false, hold = null, shadows = !clip, flight: flight0 = FLIGHT, only = null } = {}) {
+  function compile(renderer, obj, camera, { scene = obj, target = null, clip = null, behind: behind0 = false, hold = null, shadows = !clip, flight: flight0 = FLIGHT, only = null, now = false } = {}) {
     const dyn = typeof behind0 === 'function' || typeof flight0 === 'function';
     let behind = typeof behind0 === 'function' ? behind0() : behind0, flight = typeof flight0 === 'function' ? flight0() : flight0;
     if (!renderer.compileAsync) return Promise.resolve();
@@ -2964,7 +3006,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       let depth = [];
       try {
         return renderer.compileAsync(obj, camera, scene) // (compiles now; the promise waits on the GPU)
-          .then(() => { const ms = new Set(depth); for (const o of objs) for (const m of [].concat(o.material)) ms.add(m); firstUse(renderer, ms); }).catch(() => {});
+          .then(() => { const ms = new Set(); for (const o of objs) for (const m of [].concat(o.material)) ms.add(m); return Promise.all([firstUse(renderer, ms, true, behind, now), firstUse(renderer, new Set(depth), false, behind, now)]); }).catch(() => {});
       } catch (e) { return Promise.resolve(); }
       finally { unbind(was); if (casters.length) depth = compileDepth(renderer, casters, camera, scene); }
     }
@@ -2975,7 +3017,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       // read GL_INVALID_VALUE, 'Program object expected', the story's storyp check on main. One that failed to link is alive, p.program
       // set, and three.js's first use of it reports it as ever)
       const gone = p => !p || !p.program;
-      const inFlight = () => { for (const p of flying) if (gone(p) || p.isReady()) flying.delete(p); return flying.size; };
+      const inFlight = () => { for (const p of flying) if (gone(p) || ready(p)) flying.delete(p); return flying.size; };
       let slices = 0, longest = 0;
       const n = objs.length + casters.length;
       for (let i = 0; i < n;) {
@@ -2990,7 +3032,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
           // in the call that sends it until the GPU has caught up, a stall of seconds on a software renderer or a
           // device that compiles one at a time, issue 299; the slice ends and the next one waits for them instead)
           while (i < n && performance.now() - s0 < (behind ? sliceMs(true) / 2 + (leanNow() ? 6 : 0) : SLICE_MS) && inFlight() < flight) {
-            const add = m => { mats.add(m); const p = props.get(m).currentProgram; if (!gone(p) && p.isReady && !p.isReady()) flying.add(p); };
+            const add = m => { mats.add(m); const p = props.get(m).currentProgram; if (!gone(p) && !ready(p)) flying.add(p); };
             if (i < objs.length) for (const m of renderer.compile(objs[i++], camera, scene)) add(m);
             else { const j = i - objs.length, k = Math.min(casters.length, j + 24); for (const m of compileDepth(renderer, casters.slice(j, k), camera, scene)) add(m); i += k - j; }
           }
@@ -3003,12 +3045,12 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       const all = new Set(mats);
       await new Promise(done => {
         const check = () => {
-          for (const m of mats) { const p = props.get(m).currentProgram; if (gone(p) || !p.isReady || p.isReady()) mats.delete(m); }
-          if (mats.size) setTimeout(check, 10); else done();
+          for (const m of mats) { const p = props.get(m).currentProgram; if (gone(p) || ready(p)) mats.delete(m); }
+          if (mats.size) setTimeout(check, POLL_MS); else done();
         };
         check();
       });
-      firstUse(renderer, all);
+      await firstUse(renderer, all, false, behind, now);
       console.info(`compile: ${objs.length} objects in ${slices} slices, the longest ${Math.round(longest)} ms, ready after ${Math.round(performance.now() - t0)} ms`);
     })().catch(e => console.warn('compile', e)).finally(() => { compiling--; });
   }
@@ -3031,7 +3073,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // Only the scene given (the world: a post pass's quad is never left out, a frame would be black) and the shadow pass (its
   // casters' depth programs, left out of the shadow map for those frames). Without the extension nothing changes: a
   // program is linked as it is made, so there is nothing to wait for. ?gate=0 turns it off, to measure against.
-  function gate(renderer, { scene, targets = null } = {}) {
+  function gate(renderer, { scene, targets = null, cap = null } = {}) {
     if (!renderer || !scene || renderer.__gate || typeof renderer.renderBufferDirect !== 'function') return null;
     if (/[?&]gate=0\b/.test(location.search)) return null;
     if (!(renderer.extensions && renderer.extensions.has && renderer.extensions.has('KHR_parallel_shader_compile'))) return null;
@@ -3051,21 +3093,29 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       let wait = false;
       for (const p of mp.programs.values()) {
         if (!p || !p.program || !p.isReady) continue;
-        if (p.isReady()) return false; // (a variant ready: drawn with it, or the one it needs made and waited for, as three.js does)
+        // (a variant ready: drawn with it, or the one it needs made and waited for, as three.js does; but only once its first
+        // use is read, outside the frame: three.js reads a program's log and uniforms in the first draw with it, four or five
+        // round trips each waiting for the GPU process to have run the frame so far, tools/frame_gl.js "FIRST USE")
+        if (ready(p)) { if (firstDone.has(p)) return false; readSoon(p); wait = true; continue; }
         const t = since.get(p), t1 = performance.now();
         if (t === undefined) since.set(p, t1); else if (t1 - t > 10000) { if (!overdue.has(p)) { overdue.add(p); n.overdue = (n.overdue || 0) + 1; console.warn(`draw gate: a program still linking after 10 s (${p.name || 'unnamed'}), drawn and waited for`); } continue; }
         wait = true;
       }
       return wait;
     };
+    // (MAKE_MS of them a task, the rest in the next: a program made is its shaders' text written and sent, a few ms each on a
+    // desktop's page and more on a phone's, and a crowd coming in left forty at once)
+    const MAKE_MS = 8;
     const make = () => {
       due = false;
-      const was = [renderer.getRenderTarget(), renderer.clippingPlanes];
+      const was = [renderer.getRenderTarget(), renderer.clippingPlanes], t0 = performance.now();
       for (const [o, [cam, sc, target, clip]] of late) {
         late.delete(o); tried.add(o); // (made once: if its draw still finds no program, it is drawn as before)
         try { renderer.setRenderTarget(target); renderer.clippingPlanes = clip; renderer.compile(o, cam, sc); n.made++; } catch (e) { /* drawn as before, next frame */ }
+        if (performance.now() - t0 > MAKE_MS) break;
       }
       renderer.setRenderTarget(was[0]); renderer.clippingPlanes = was[1];
+      if (late.size && !due) { due = true; setTimeout(make, 0); }
     };
     // A model drawn whole or not at all (issue 241). A person is several meshes (the body, and the head's face, scalp and
     // hair, materials of their own), and the gate decided each mesh by itself: a woman's head, whose material was linked,
@@ -3104,17 +3154,53 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       if (wholeReady.size > 4096) wholeReady.clear(); // (a frame's answers; the models of earlier frames let go)
       return wait;
     };
+    // A program's first draw is where a real GPU's driver finishes it (issue: the first players' stalls, 29 November 2026).
+    // ANGLE makes the D3D or Metal pipeline a program is drawn with in the draw that first needs it (its vertex layout and the
+    // target's formats are part of it), on the GPU process's thread, and the next call the page waits on waits for all of them:
+    // twenty programs new to the screen in one frame are seconds of that on a laptop, though each was linked long before, and
+    // a software renderer, which has no pipelines to make, never shows it. So after the loader (cap(): how many a frame, 0 for
+    // none) a mesh never drawn whose material has no program drawn yet waits while this frame has drawn its share of new
+    // programs: they come in a few frames apart instead of all in one. (A model is let in whole or not at all, as above)
+    // (a mesh or model waits for its share CAP_WAIT ms at most, then comes in whatever the frame has drawn: the cap spreads a
+    // level's new programs over a few frames, never over seconds. A check's harness draws one frame in thirty, and a slow phone
+    // draws few: a level that trickled in two programs a drawn frame was half there in one still and whole in the next, and the
+    // roof glass's check read the difference as the glass blacking out what is behind it, main's run 720, issue 203)
+    // (and the overdue keep to a ceiling, HARD new programs a frame, tools/frame_gl.js's cap: past CAP_WAIT all that waited came
+    // in the same frame, nine or ten programs new to the screen in one on the runners, stall3's mem; past the ceiling one comes
+    // in the frame after. A frame that has drawn nothing new lets one model in whole, whatever it holds)
+    const CAP_WAIT = 250, HARD = 6, capSince = new WeakMap();
+    const capWaits = k => { const t = performance.now(), t0 = capSince.get(k); if (t0 === undefined) { capSince.set(k, t); return true; } return t - t0 < CAP_WAIT; };
+    const seen = new WeakSet(), fc = { f: -1, n: 0, cap: 0 }, capOf = new Map();
+    const fresh = mp => { if (!mp.programs) return true; for (const p of mp.programs.values()) if (seen.has(p)) return false; return true; };
+    const frameCap = () => { const f = renderer.info.render.frame; if (fc.f !== f) { fc.f = f; fc.n = 0; capOf.clear(); try { fc.cap = cap ? cap() || 0 : 0; } catch (e) { fc.cap = 0; } } return fc.cap; };
+    const modelCapped = u => { // (whether a model not yet on the screen waits for the next frame's share; decided once a frame)
+      let h = capOf.get(u);
+      if (h !== undefined) return h;
+      let k = 0; const ms = new Set();
+      u.traverseVisible(o => { if (o.isMesh && o.material) for (const m of [].concat(o.material)) if (m && !ms.has(m)) { ms.add(m); if (fresh(props.get(m))) k++; } });
+      h = k > 0 && fc.n > 0 && fc.n + k > fc.cap && (capWaits(u) || fc.n + k > HARD);
+      if (!h) fc.n += k;
+      capOf.set(u, h);
+      return h;
+    };
+    const mark = material => { const cp = props.get(material).currentProgram; if (cp) seen.add(cp); };
     renderer.renderBufferDirect = function (camera, sc, geometry, material, object, group) {
       if (sc === scene && material && object && !renderer.__gate.pass && own()) {
+        onScreen = true;
+        const capped = frameCap() > 0;
         const u = !drawn.has(object) && modelOf(object);
         if (u) {
           if (!wholeOn.has(u) && modelWaits(u, camera, sc)) { n.held++; n.whole = (n.whole || 0) + 1; return; }
+          if (!wholeOn.has(u) && capped && modelCapped(u)) { n.capped = (n.capped || 0) + 1; return; }
           wholeOn.add(u); drawn.add(object); // (the model on the screen: each of its parts drawn from now on)
-          return draw.call(this, camera, sc, geometry, material, object, group);
+          try { return draw.call(this, camera, sc, geometry, material, object, group); } finally { mark(material); }
         }
         if (!drawn.has(object)) {
           const mp = props.get(material);
-          if (mp.programs && mp.programs.size) { if (linking(mp)) { n.held++; return; } }
+          if (mp.programs && mp.programs.size) {
+            if (linking(mp)) { n.held++; return; }
+            if (capped && fresh(mp)) { if (fc.n >= fc.cap && (capWaits(object) || fc.n >= HARD)) { n.capped = (n.capped || 0) + 1; return; } fc.n++; }
+          }
           // (a mesh drawn for the first time with its own material, which nothing compiled: made after the frame, in this frame's
           // state, once. Not a material it is drawn with but does not own (a pass's override, a material swapped in its
           // onBeforeRender): compile() makes the object's own, so that one would never be made and the mesh never drawn)
@@ -3129,20 +3215,103 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         } else if (n.kept < 1e9) {
           // (what the first cut would have taken off the screen here: a drawn mesh whose material has a variant linking)
           const mp = props.get(material);
-          if (mp.programs) for (const p of mp.programs.values()) if (p && p.program && p.isReady && !p.isReady()) { n.kept++; break; }
+          if (mp.programs) for (const p of mp.programs.values()) if (p && p.program && !known.has(p)) { if (!ready(p)) { n.kept++; break; } }
         }
+        try { return draw.call(this, camera, sc, geometry, material, object, group); } finally { mark(material); }
       }
       return draw.call(this, camera, sc, geometry, material, object, group);
     };
-    renderer.__gate = { n, pass: false };
+    // three.js's own compileAsync waits by asking each material's program isReady() every 10 ms, a round trip each: on an M3 a
+    // task of 3.9 s on the title had that wait for its script (the players' long frames, 29 November 2026). Its callers (the
+    // small sets here, the trees' far cards, the vehicles) wait the same way as the rest now: on the poll, outside the frame
+    renderer.compileAsync = function (obj, camera, target = null) {
+      const ms = this.compile(obj, camera, target);
+      return new Promise(done => {
+        const check = () => { for (const m of ms) { const p = props.get(m).currentProgram; if (!p || !p.program || ready(p)) ms.delete(m); } if (ms.size) setTimeout(check, POLL_MS); else done(obj); };
+        check();
+      });
+    };
+    renderer.__gate = { n, pass: false, poll: pollStats };
     if (typeof window !== 'undefined') window.__gate = renderer.__gate;
     return renderer.__gate;
   }
 
-  function firstUse(renderer, mats) {
+  // (in slices of FIRST_MS, a task each: a program's first use is four or five round trips to the GPU process, its log, its
+  // shaders' logs and its uniforms, and the city's hundreds read in one task were 2 to 5 s of a software renderer's, a task
+  // that held the frames behind it, tools/frame_gl.js. Each program once, and only one known ready: none is asked about here)
+  // (and once the scene is on the screen, a rest after each slice three times as long as it took, as route.js's build keeps
+  // to, one rest for every caller: a first read is where a software renderer, or a driver that links lazily, finishes the
+  // link, 0.9 s a read on a runner; the title's warm-up read 134 of them after the first frame, from some thirty compiles at
+  // once, each resting after its own slices, and between them they kept the main thread for 115 s of the routes' first 125:
+  // the guide's routes, whose slices wait for a gap, were not built in five minutes, the bake's order check on land-stall2's
+  // mem. Under the loader they read flat out: nothing is on the screen to wait for them. onScreen: the gate has drawn the
+  // scene once; readAfter: the next slice of reads, whoever's, not before)
+  const FIRST_MS = 6, REST_X = 3, firstDone = new WeakSet(), toRead = new Set();
+  let reading = 0, onScreen = false, readAfter = 0;
+  const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
+  const turn = async () => { while (performance.now() < readAfter) await sleep(readAfter - performance.now()); };
+  const rested = t0 => { const now = performance.now(); readAfter = Math.max(readAfter, now + REST_X * (now - t0)); };
+  // (a program ready that the gate holds a mesh for until its first use is read: read in a task of its own, FIRST_MS at a time)
+  function readSoon(p) {
+    if (firstDone.has(p) || toRead.has(p)) return;
+    toRead.add(p);
+    if (!reading) reading = setTimeout(readNow, 0);
+  }
+  function readNow() {
+    reading = 0;
+    const t0 = performance.now();
+    for (const p of [...toRead]) {
+      toRead.delete(p);
+      if (!p.program || firstDone.has(p)) continue;
+      firstDone.add(p);
+      try { p.getUniforms(); p.getAttributes(); } catch (e) { /* read on its first draw instead */ }
+      if (performance.now() - t0 > FIRST_MS) break;
+    }
+    rested(t0); // (a mesh on the screen waits for these: they go first, and the warm-up's reads rest after them)
+    if (toRead.size) reading = setTimeout(readNow, 0);
+  }
+  // A post pass's material whose program is made but not yet read (its first use), for the post stack to leave out of this
+  // frame as the gate leaves out a mesh: the read is queued in a task of its own, and the pass comes in the frame after it.
+  // The gate cannot hold a pass's quad (a frame would be black without it), so the stack asks for each pass but its last:
+  // the anime pass's program, warmed behind the title, was still to be read when the tap turned the opening's look on, and
+  // the frame after the tap read it, 2 to 4 s on a software renderer (tools/frame_gl.js). One with no program yet is drawn,
+  // and compiled, as before
+  function unread(renderer, m) {
+    if (!m || !m.isMaterial) return false;
+    const mp = renderer.properties.get(m);
+    let any = false;
+    for (const p of mp.programs ? mp.programs.values() : []) if (p && p.program && !firstDone.has(p)) { any = true; if (ready(p)) readSoon(p); }
+    return any;
+  }
+  // (one still linking, a shadow pass's depth variant or another variant of the material, is waited for by the poll, ten
+  // seconds at most; trust: the materials' current programs are ready, three.js's compileAsync has said so)
+  // (now: what is drawn where the gate cannot leave it out, a post pass's quad: its reads go flat out, ahead of any frame that
+  // draws it, as before the share; the frame after the tap read a pass's new variant in a frame of 4.5 s, tools/frame_gl.js)
+  async function firstUse(renderer, mats, trust = false, behind = false, now = false) {
+    const paced = () => !now && (behind || onScreen);
+    await sleep(0); // (a task of its own: a compile asked for from inside a frame resolved there, and its first read was the frame's)
+    let left = [];
     for (const m of mats) {
-      const mp = renderer.properties.get(m), ps = mp.programs ? [...mp.programs.values()] : [mp.currentProgram];
-      for (const p of ps) try { if (p && p.program && p.getUniforms && (!p.isReady || p.isReady())) { p.getUniforms(); p.getAttributes(); } } catch (e) { /* read on its first draw instead */ } // (not one three.js has destroyed: compile, above)
+      const mp = renderer.properties.get(m);
+      if (trust && mp.currentProgram && mp.currentProgram.program) known.add(mp.currentProgram);
+      for (const p of mp.programs ? mp.programs.values() : [mp.currentProgram]) if (p && p.program && p.getUniforms && !firstDone.has(p)) left.push(p);
+    }
+    let t0 = performance.now();
+    const until = t0 + 10000;
+    while (left.length) {
+      const wait = [];
+      for (const p of left) {
+        if (!p.program || firstDone.has(p)) continue; // (destroyed since, or read by another caller)
+        if (!ready(p)) { wait.push(p); continue; }
+        if (paced() && performance.now() < readAfter) { await turn(); t0 = performance.now(); if (!p.program || firstDone.has(p)) continue; }
+        firstDone.add(p);
+        try { p.getUniforms(); p.getAttributes(); } catch (e) { /* read on its first draw instead */ }
+        if (performance.now() - t0 > FIRST_MS) { if (paced()) rested(t0); await sleep(paced() ? readAfter - performance.now() : 0); t0 = performance.now(); }
+      }
+      left = wait;
+      if (!left.length || performance.now() > until) break;
+      await new Promise(r => setTimeout(r, POLL_MS));
+      t0 = performance.now();
     }
   }
 
@@ -3387,8 +3556,9 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       }
     });
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    return Promise.all([compile(renderer, toTarget, cam, { target: composer.renderTarget1, shadows: false }),
-      compile(renderer, toScreen, cam, { target: null, shadows: false })]).then(() => tri.dispose());
+    // (now: a pass is drawn outside the gate, which cannot hold a frame's quad back, so its programs' first reads are not paced)
+    return Promise.all([compile(renderer, toTarget, cam, { target: composer.renderTarget1, shadows: false, now: true }),
+      compile(renderer, toScreen, cam, { target: null, shadows: false, now: true })]).then(() => tri.dispose());
   }
 
   // A few pixels of a float render target read back without stalling the frame (issue 299): into a pixel-pack
@@ -3871,5 +4041,5 @@ if (dot(vRailT, vRailT) > 0.25) { vec3 oeT = normalize(vRailT), oeV = normalize(
   // opening will show (the city's light show, which its evening reaches in the opening's first seconds) says so with
   // userData.warmFirst, and is in the first set too
   const shown = o => { for (let x = o; x; x = x.parent) if (!x.visible && !x.userData.warmFirst) return false; return true; };
-  return { load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, warm, readAsync, warmPasses, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
+  return { load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, warm, readAsync, warmPasses, unread, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
 })();

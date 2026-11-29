@@ -232,7 +232,11 @@ window.OpenEarthGame = async function game(cityId) {
   const Wd = await OEWorld.create(D, renderer, { onMsg: loadMsg, small: QC.small, shadow: QC.shadow, game: true, nearCars: ((G.crowd || {}).radius_m || 450) + 100,
     groundAt: G.start && G.start.at }); // (the aerial tiles round the start before the game opens, the rest after it: issue 335)
   const world = Wd.world, U = Wd.U;
-  if (OEWorld.gate) OEWorld.gate(renderer, { scene: world, targets: () => (atmos && atmos.composer ? [atmos.composer.renderTarget1, atmos.composer.renderTarget2] : null) }); // (a mesh not yet drawn whose program is still being linked comes a frame later, not waited for; only in the frame's own targets: world.js gate)
+  // (cap: programs new to the screen a frame once the loader has gone, two, a phone's one: a real GPU finishes each in its first
+  // draw, world.js gate; under the loader's plate they come as fast as they are ready, which is what the plate is for)
+  const gateLoader = document.getElementById('g-loader');
+  if (OEWorld.gate) OEWorld.gate(renderer, { scene: world, targets: () => (atmos && atmos.composer ? [atmos.composer.renderTarget1, atmos.composer.renderTarget2] : null),
+    cap: () => (gateLoader && !gateLoader.hidden ? 0 : QC.lean ? 1 : 2) }); // (a mesh not yet drawn whose program is still being linked comes a frame later, not waited for; only in the frame's own targets: world.js gate)
   // The set-up's fixed work, baked (issue 194: tools/bake_setup.js): what the set-up computes from the map's data alone (the decks'
   // plan and columns, the roads' and the footways' lines, which road lines have one lane, how wide a vehicle each lesser street
   // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
@@ -994,7 +998,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const stopHeld = () => { try { return !!(story && story.stopped) && !levelHold; } catch (e) { return false; } }; // (the story not made yet)
   // (a level's programs on a phone: a slice of a frame at a time and one program in flight, wherever it is fetched: one that
   // came in play compiled in 50 ms slices with six in flight, and the frames' own calls waited behind them, issue 327)
-  const hero = window.OEHero && G.hero ? OEHero.create(Wd, renderer, { hero: G.hero, base: D.DATA, tier: QC.name, mirror, warm: obj => uploadFor(obj, { first: true }).then(() => compileFor(obj, world, QC.lean ? { behind: true, hold: stopHeld, flight: 1 } : { behind: stopHeld, hold: stopHeld })), upload: sendBuffers, ground: (h, root) => { heroCover(h, root); heroSoffit(h, root); } }) : null;
+  const hero = window.OEHero && G.hero ? OEHero.create(Wd, renderer, { hero: G.hero, base: D.DATA, tier: QC.name, mirror, warm: obj => uploadFor(obj, { first: true }).then(() => compileFor(obj, world, QC.lean ? { behind: true, hold: stopHeld, flight: 1, now: true } : { behind: stopHeld, hold: stopHeld, now: true })), upload: sendBuffers, ground: (h, root) => { heroCover(h, root); heroSoffit(h, root); } }) : null;
+  // (now: a level's first reads are not kept to the warm-up's share behind the title, world.js firstUse: it is where the player
+  // stands, and SKY GATE's hall was still loading when the walk reached its lobby, walk4 on stall3's first run)
   // the city's shaders compiled from here, behind the rest of the set-up (the surface model, the footways, the
   // people and the traffic: seconds of the CPU's time, issue 327) rather than all after it: where the GPU compiles
   // in parallel (KHR_parallel_shader_compile, or a GPU process of its own) the two overlap. Every light is in place
@@ -5360,6 +5366,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // (after the first frame, issue 27: given with the loader's last programs, the umbrellas and the palette's eight programs were
   // queued ahead of the first frame's own, and on a device that compiles one at a time the first frame waited for them)
   { const give = () => { if (lib && !lib.warm) { lib.setWarm(warmFor); if (lib.warmPalette) lib.warmPalette(); } }; warm.then(() => firstFramed).then(give, give); }
+  if (weather) weather.stage = o => compileFor0(o, world, { behind: true }); // (what the weather's walk finds on the screen: its patched program compiled before the material takes it, weather.js stageWrap)
   if (lib && weather) lib.dressNew = o => weather.dress(o); // (a crowd walker's change of clothes, people.js rig.dress: the weather's patch on it before its first draw)
   if (Wd.trees && weather) Wd.trees.dressNew = o => weather.dress(o); // (and the near trees, trees.js addNear)
   Promise.all([OEPlate.finish($('#g-loader')), warm.then(() => drawn).then(() => { warmRest().then(warmRain); })]).then(([flew]) => {
@@ -5629,7 +5636,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // owner's iPhone, 26 November 2026, drew no frame for 5.1 s and lost its WebGL context, and the page reloaded. The flight
     // passes them in seconds and the city's own buildings stand there; the levels the player lands in are fetched round
     // the anchors, as before)
-    if (hero) hero.update(camera, dt, (titleOn && !preTitle) || (overture && overture.active) || levelHold ? [[player.x, player.y], stopAnchor()] : stopAnchor(), !(QC.lean && ((titleOn && !preTitle) || (overture && overture.active)))); // (the level the story starts in, fetched behind the title, not the loader, and ready before the opening flies into it)
+    if (hero) hero.update(camera, dt, (titleOn && !preTitle) || (overture && overture.active) || levelHold ? [[player.x, player.y], stopAnchor()] : stopAnchor(), !(QC.lean && ((titleOn && !preTitle) || (overture && overture.active))), !QC.lean && (cine.active || !!(overture && overture.active))); // (the level the story starts in, fetched behind the title, not the loader, and ready before the opening flies into it)
     if (HERO_CUT.h) HERO_CUT.box.value.w = HERO_CUT.h.shown && !HERO_CUT.off ? 1 : 0; // (the ground cut under a level's floor only while the floor is drawn)
     if (Math.floor(clockT) !== Math.floor(clockT - dt)) applyDensity();
     if (atmos) atmos.update(clockUtc, now / 1000, U);

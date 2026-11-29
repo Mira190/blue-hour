@@ -11,6 +11,8 @@
 #           - the visibility sweep against exact rays (tools/vis_unit.js);
 #           - the frame-time governor on modelled devices (tools/governor_unit.js);
 #           - the story's guide round a held crowd and ahead of a running player (tools/guide_unit.js);
+#           - the street's watch, what a player's page reports of clips, vehicles at people and the guide stuck, on made-up
+#             worlds (tools/watch_unit.js);
 #           - the walk's people talked to in random orders of their stories and the line's incident, each saying words
 #             (tools/walktalk_unit.js);
 #           - every hero level's crossing bars widened to their cells with their paint where it was laid (tools/zebra_unit.js);
@@ -52,7 +54,8 @@
 #           its hour and sky as the street behind the card, out on the street with nothing of the story or the old free game,
 #           SKY's hall drawn round you in its lobby; your car driven and called, SKY GATE ridden in the dark, the helicopter flown;
 #   mem     the page as an iPhone on the low tier, inside the memory budget (tools/mem_check.js), and its memory loop
-#           through a lost context (tools/glcare_phone.js);
+#           through a lost context (tools/glcare_phone.js), and a desktop's title, tap and frame 1 within a frame's cap of
+#           GPU work as a slow-linking GPU plays them (tools/frame_gl.js);
 #   ctx     a lost WebGL context at the story's beats and on the walk, on a desktop and a phone (tools/ctx_beats.js):
 #           restored in place, or taken up where it was after a phone's reload; routed with mem, wherever mem goes;
 #   budget  the episode played as an iPhone, every still's frame counted: each beat within a phone's budget of draws,
@@ -166,7 +169,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 180 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 900 ;; ctx) echo 900 ;; ride) echo 290 ;; ride1) echo 150 ;; ride2) echo 150 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 180 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 290 ;; ride1) echo 150 ;; ride2) echo 150 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -294,7 +297,7 @@ else
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch ;;
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
-      pipeline/district.py|tools/mem_check.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|web/lifeline.js) static=1; add mem ;;
+      pipeline/district.py|tools/mem_check.js|tools/frame_gl.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py) static=1; add audio ;;
       web/game/audio.js|web/game/music.js|web/game/overture.js|web/film-score.js|web/game/trains.js|web/game/walkcalls.js) static=1; page; add audio ;;   # (the sound)
@@ -613,6 +616,12 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # over 130 s, no green that passes nobody of a queue, no arm that passes under a third of its queue)
   if ! GAME_TIME=${GAME_TIME:-17:57} CHECK=1 timeout 1200 $X node tools/junction_flow.js "$MAP" 4 372,-1010 >"$OUT/roads-flow.log" 2>&1; then ok=0; echo "FAIL roads  the Scramble's flow: $(grep '^FAIL\|pageerror' "$OUT/roads-flow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-flow.log)"; fi
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1500 $X node tools/road_traffic_watch.js "$MAP" 3 >"$OUT/roads-watch.log" 2>&1; then ok=0; echo "FAIL roads  the traffic: $(grep '^FAIL\|pageerror' "$OUT/roads-watch.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-watch.log)"; fi
+  # (the street watched as a player's page watches it, at the Scramble and the signals within 120 m, the player on a kerb and
+  # in the carriageway, on a desktop's page and a phone's: no vehicle moving into a person, walkers in a wall under 1 s a minute, walkers in
+  # each other under 2 s a minute; tools/street_watch.js, web/telemetry.js watch)
+  for sz in 1440x900 390x844; do
+    if ! GAME_TIME=${GAME_TIME:-17:57} RANGE=120 timeout 1200 $X node tools/street_watch.js $sz 30 >"$OUT/roads-street-$sz.log" 2>&1; then ok=0; echo "FAIL roads  the street watched ($sz): $(grep 'moving into\|in a solid\|walker in walker\|pageerror' "$OUT/roads-street-$sz.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-street-$sz.log)"; fi
+  done
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/trips_probe.js "$MAP" 120 >"$OUT/roads-trips.log" 2>&1; then ok=0; echo "FAIL roads  the trips: $(grep '^FAIL\|pageerror' "$OUT/roads-trips.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-trips.log)"; fi
   # (the drives with the traffic running, as the clip and the game check are: a second run when one fails, and a failure
   # only where the same start fails both times; else FLAKY, which main lists under check-flaky. Issue 175: the autopilot
@@ -690,6 +699,12 @@ run_mem() {
   # a killed page counted with the measurements off (issue 128, web/lifeline.js); a lost context at the story's beats is ctx's
   if timeout 300 $X node tools/killed_check.js >"$OUT/killed.log" 2>&1; then echo "ok   mem    a killed page loads a level lighter next time with the measurements off"
   else echo "FAIL mem    $(grep '^FAIL' "$OUT/killed.log" | head -2 | cut -c6-150 | paste -sd ';' -)   (see $OUT/killed.log)"; fi
+  # (and a desktop's title, the tap on Play and frame 1's opening as a GPU that links slowly plays them, here because mem loads the
+  # whole page and is played wherever the page changes: no frame of the player's asks whether a program is ready, reads a
+  # program's first use, links one or waits on a link, and none draws more than six programs new to the screen; the first
+  # players' stalls of 29 November 2026, multi-second frames on real GPUs that no software renderer showed, tools/frame_gl.js)
+  if EMU=300,2 WAIT=20 SECONDS=40 CHECK=1 timeout 900 $X node tools/frame_gl.js story 1440x900 "$OUT/frame_gl.json" >"$OUT/frame_gl.log" 2>&1; then echo "ok   mem    $(grep '^ok:' "$OUT/frame_gl.log" | cut -c5-230)"
+  else echo "FAIL mem    $(grep '^FAIL' "$OUT/frame_gl.log" | head -1 | cut -c7-230)   (see $OUT/frame_gl.log)"; fi
   # (and the set-up's bake, here because mem loads the whole page and so is played wherever the set-up's code changes, against the page computing it, map and district: a change to the code it runs that changes what the set-up
   # computes asks for a rebake, tools/bake_setup.js; issue 194)
   if timeout 900 $X node tools/bake_setup.js --compare >"$OUT/bake.log" 2>&1; then grep '^ok' "$OUT/bake.log"
@@ -911,6 +926,7 @@ rm -rf "$OUT/keep"
     st budget budget - '^FAIL' budgets_kept
     st governor governor "a device at its limit settles, gives way and comes back" '^FAIL' node tools/governor_unit.js
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
+    st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js
     st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js
     st typed typed "no harness judges a line by what the box has typed of it" '^FAIL' python3 tools/typed_box_check.py
     st askonce askonce "a start-over is chosen once: no question after New walk or Start the evening again" '^FAIL' python3 tools/ask_once_check.py
