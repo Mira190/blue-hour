@@ -287,7 +287,7 @@ else
     if [ "${frommain:-0}" = 1 ] && mains "$f"; then static=1; skipped=$((skipped + 1)); continue; fi
     case "$f" in
       # (the words in three languages: the locale files, the layer, the overlays and the play that reads them in Chinese and Japanese)
-      web/i18n.js|web/i18n/*|tools/i18n_play.js|tools/i18n_check.py|cities/$MAP/i18n/*|web/data/$MAP/i18n/*|pipeline/i18n_text.py) static=1; add i18n ;;
+      web/i18n.js|web/i18n/*|web/game/cjk.css|tools/cjk_floor.py|tools/i18n_play.js|tools/i18n_node.js|tools/i18n_lint.py|tools/i18n_title.js|tools/i18n_check.py|cities/$MAP/i18n/*|web/data/$MAP/i18n/*|pipeline/i18n_text.py) static=1; add i18n ;;
       web/astc.js|web/astc-worker.js|tools/astc_check.js|web/bc7.js|tools/bc_check.py|tools/bc_encode.js) static=1; add astc launch mem ;;
       web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold ;;   # (the arms out of the body over the clips)
       # (how the page is loaded, kept and published: issue 116)
@@ -900,6 +900,7 @@ rm -rf "$OUT/keep"
   if [ $static -eq 1 ] && [ "${CHECK_STATIC:-1}" != 0 ]; then (
     st voice voice - '^FAIL' python3 tools/voice_check.py
     st i18n i18n_pick "the language pick: zh-*, ja-*, en-*, the first of the system's that is one, else English" '^FAIL' node tools/i18n_pick_unit.js
+    st i18n cjkfloor "no words under 14 px in Chinese or Japanese: web/game/cjk.css as the style sheets make it" '^FAIL' python3 tools/cjk_floor.py
     st i18n i18ntext "every string of the story's and the walk's data is placed as words or as not" '^FAIL' python3 pipeline/i18n_text.py --check
     st i18n i18n "the words in English, Chinese and Japanese: every key in all three, in step, none empty or left in English" '^FAIL' python3 tools/i18n_check.py
     st goals goals - '^FAIL' node tools/goals_check.js
