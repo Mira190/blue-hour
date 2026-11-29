@@ -3988,6 +3988,31 @@ immutable (`vercel.json`), where it kept it a day: a visit after the first day a
   Reload while the load goes on under it. A first frame after that takes the offer back (`boot.done`). The telemetry has it as
   `boot_fail` `why: stall`. `tools/launch_check.js start` holds it (a file the set-up waits on, never answered).
 
+### An iPhone's title: a level's pictures one at a time
+
+The iPhone that lost its context at `decoded` was loaded again a level lighter, reached its title at 11.7 s and died
+0.3 s later (`crash`, `prev_stage` `frame`, level 3); the next load, at the same level, lived. On a phone's tier
+`tools/mem_timeline.js` (which now counts the GPU's asks and the hero levels' states beside the heap) puts the load's
+peak there: the renderer's memory rose from 841 to 944-958 MB (five runs) in the title's first seconds, while the Scramble's
+hero level came in. GLTFLoader decodes every picture of a model at its full size, all at once, and the level made them
+smaller after: its 30 pictures are 89 MB decoded (a 2048 x 1024 atlas and twenty-odd 1024 squares), and their halves were
+made beside them. A third of them (the normal and roughness maps) the low tier then let go without drawing.
+
+Tried first and not kept: one level coming in at a time on a phone. The peak stayed (944, 954 MB): the Scramble's own
+pictures make it, and the two small levels beside it add almost nothing.
+
+What was done (`gltf.js` `oeSmall`, set by `hero.js` on the low tier): a picture the set does not draw (one a material uses
+only as its normal or metal-roughness map) is not decoded at all. The rest are decoded one at a time, every model's in one queue.
+One drawn smaller (a colour, emissive or occlusion map) is made smaller as it comes, to the size `hero.js` `shrink` gave it,
+and its full size let go: at most one full-size picture is held. The peak: 888 and 911 MB (two runs). The level's
+pictures are the same size as before, and a still of the title on a phone with the level in, beside `?small=off`,
+shows the same paving and kerbs (`tools/level_still.js`). On this machine the level is 1.5 s slower to decode, one picture
+at a time, and as quick to be ready. `tools/mem_check.js` fails a phone's load where a hero level came in with no picture
+left undecoded (`OESmallStats`).
+
+The people's own pictures are made smaller the same way after loading (`people.js`, `oeTex = false`). Giving their loader
+`oeSmall` is the next cut, and it is the people sessions' file.
+
 ### Seen in the telemetry, for the real-GPU stalls
 
 On the high tier, the first frame came 2 to 7 s after the warm-up was done: M3 Max 3.9 s, M4 3.5, M1 7.1, RTX 5070 Ti

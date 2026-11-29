@@ -335,6 +335,11 @@ async function measure(b, city) {
   const trace = process.env.TRACE ? await p.evaluate(() => window.__mem.log).catch(() => []) : null; // (TRACE=1: the GPU memory's course, each megabyte up or down)
   // the pictures packed as ASTC blocks on the device (web/tex.js), where the renderer decodes them (SwiftShader does: run without xvfb-run)
   const astc = await p.evaluate(() => (window.OETex && OETex.stats.on ? { packed: OETex.stats.packed, kept: OETex.stats.kept, mb: OETex.stats.bytes / 1048576, worst: OETex.stats.worst, s: OETex.stats.ms / 1000, log: OETex.stats.log } : null)).catch(() => null);
+  // a hero level's pictures on a phone: those the low tier does not draw are never decoded, the rest decoded one at a time
+  // and made smaller as they come (gltf.js oeSmall). A level that came in with none of its pictures let go before their
+  // decoding has lost the rule: its 89 MB of full-size pictures at once were an iPhone's death at the title (29 November)
+  const small = await p.evaluate(() => { const g = window.__game, H = g && g.hero && g.hero(); return { st: window.OESmallStats || null, ready: H ? H.levels.filter(L => L.state === 'ready').length : 0 }; }).catch(() => null);
+  if (small && small.ready && (!small.st || !small.st.dropped)) errors.push(`a hero level came in on the phone with no picture left undecoded (gltf.js oeSmall: ${JSON.stringify(small.st)})`);
   try { await cdp.send('HeapProfiler.collectGarbage'); } catch (e) { /* */ }
   const heapEnd = await heaps();
   // SNAP=file: a heap snapshot of the page after the collection, for tools/heap_owners.js (who keeps the array buffers)
@@ -451,6 +456,7 @@ async function desktop(b, city) {
     if (!m.ok) over.push('did not load');
     if (gpu > GPU_MB * 1048576) over.push(`GPU ${MB(gpu)} MB over ${GPU_MB}`);
     if (heap > HEAP_MB * 1048576) over.push(`heap ${MB(heap)} MB over ${HEAP_MB}`);
+    if ((m.errors || []).some(e => /no picture left undecoded/.test(e))) over.push('a hero level\'s pictures decoded whole (gltf.js oeSmall)');
     if (over.length) fail = true;
     if (process.env.JSON) continue;
     console.log(`${over.length ? 'FAIL' : 'ok  '} ${city}: GPU peak ${MB(gpu)} MB (${(GPU_MB - gpu / 1048576).toFixed(1)} MB under its ${GPU_MB}; textures ${m.gl ? MB(m.gl.tex) : '?'}, buffers ${m.gl ? MB(m.gl.buf) : '?'}, renderbuffers ${m.gl ? MB(m.gl.rb) : '?'} at the end; canvas ${m.canvas ? `${m.canvas.w}x${m.canvas.h}` : '?'}), JS heap peak ${MB(m.heap)} MB (${MB(m.heapEnd)} at the end after a collection: page objects ${MB(m.split.usedSize || 0)}, its array buffers ${MB(m.split.backingStorageSize || 0)}), ${m.rss ? `renderer process ${MB(m.rss.renderer)} MB, GPU process ${MB(m.rss.gpu)} MB` : 'process memory unavailable'}, ${m.s.toFixed(0)} s${over.length ? ` - ${over.join('; ')}` : ''}`);
