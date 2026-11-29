@@ -26,7 +26,7 @@ window.OEGameBenches = function (g) {
   };
   // what someone on a bench says: when the sun comes to it or leaves it today, and why that suits
   function benchTalk(b) {
-    if (!g.sun || g.sun.altitude <= 0) return OEI18n.t('ride.bench.dark');
+    if (!g.sun || g.sun.altitude <= 0) return 'Quiet out here after dark. I like it.';
     const lit = benchLit(b), w = sunWant(), tmax = CLIMATE ? `${Math.round(CLIMATE[g.clock.m - 1])}°` : null;
     let at = null, sets = false;
     for (let m = Math.ceil((g.clock.min + 1) / 10) * 10; m < 1440; m += 10) {
@@ -34,16 +34,16 @@ window.OEGameBenches = function (g) {
       if (sp.altitude <= 0) { sets = true; at = m; break; }
       if (g.S.sunlit(g.DSM, b.x, b.y, b.z + 1, sp) !== lit) { at = m; break; }
     }
-    const when = at == null ? null : g.fmtMin(at), month = OEI18n.t('dyn.ride.month.' + g.clock.m); // (MONTH_NAMES in English)
+    const when = at == null ? null : g.fmtMin(at), month = MONTH_NAMES[g.clock.m - 1];
     if (lit) {
-      const until = sets ? OEI18n.t('ride.bench.until_set', { when }) : when ? OEI18n.t('ride.bench.until', { when }) : OEI18n.t('ride.bench.rest_of_day');
-      if (w > 0.3) return tmax ? OEI18n.t('ride.bench.sun_want', { until, tmax, month }) : OEI18n.t('ride.bench.sun', { until });
-      if (w < -0.3) return OEI18n.t('ride.bench.sun_hot', { until });
-      return OEI18n.t('ride.bench.sun', { until });
+      const until = sets ? `until the sun goes down at about ${when}` : when ? `until about ${when}` : 'for the rest of the day';
+      if (w > 0.3) return `This bench has the sun ${until}.${tmax ? ` On a ${tmax} ${month} day, that's what you want.` : ''}`;
+      if (w < -0.3) return `Bit hot in the sun, honestly. It's on this bench ${until}.`;
+      return `This bench has the sun ${until}.`;
     }
-    const comes = when && !sets ? OEI18n.t('ride.bench.sun_comes', { when }) : OEI18n.t('ride.bench.sun_gone');
-    if (w < -0.3) { const shade = when && !sets ? OEI18n.t('ride.bench.shade_until', { when }) : OEI18n.t('ride.bench.shade_day'); return tmax ? OEI18n.t('ride.bench.shade_avg', { month, tmax, shade }) : shade; }
-    return OEI18n.t('ride.bench.shady', { comes });
+    const comes = when && !sets ? `The sun gets to this bench at about ${when}.` : 'The sun won\'t get to this bench again today.';
+    if (w < -0.3) return `${tmax ? `${month} averages ${tmax} here. ` : ''}${when && !sets ? `This bench is in the shade until about ${when}.` : 'This bench is in the shade for the rest of the day.'}`;
+    return `Shady here. ${comes}`;
   }
 
   // the time of day: now, or one of sun.js's presets (sunrise, morning, noon, golden hour, sunset, blue hour,
@@ -59,17 +59,16 @@ window.OEGameBenches = function (g) {
     box.querySelectorAll('[data-t]:not([data-t="live"])').forEach(b => b.remove());
     for (const [k, label] of g.S.PRESETS) {
       const b = document.createElement('button');
-      const named = OEI18n.t('dyn.ride.preset.' + k); // (sun.js PRESETS' label, in the player's language)
-      b.dataset.t = k; b.dataset.label = named;
-      b.innerHTML = `${named}<span class="num">${g.fmtMin(g.S.presetTime(k, g.clock.y, g.clock.m, g.clock.d))}</span>`;
+      b.dataset.t = k; b.dataset.label = label;
+      b.innerHTML = `${label}<span class="num">${g.fmtMin(g.S.presetTime(k, g.clock.y, g.clock.m, g.clock.d))}</span>`;
       if (pick) b.setAttribute('aria-pressed', String(k === pick));
       box.insertBefore(b, null);
     }
-    if (now) { now.dataset.label = OEI18n.t('ride.time.now'); box.insertBefore(now, box.firstChild); }
+    if (now) { now.dataset.label = 'Now'; box.insertBefore(now, box.firstChild); }
   }
   function menuSync() { // the menu's slider and date follow the clock
     g.$('#gm-clock').value = String(Math.round(g.clock.min));
-    g.$('#gm-clock-v').textContent = OEI18n.t('ride.time.clock_sun', { time: g.fmtMin(g.clock.min), deg: g.sun.altitude.toFixed(0) });
+    g.$('#gm-clock-v').textContent = `${g.fmtMin(g.clock.min)} · sun ${g.sun.altitude.toFixed(0)}°`;
     g.$('#gm-date').value = `${g.clock.y}-${g.pad(g.clock.m)}-${g.pad(g.clock.d)}`;
     if (g.weather) g.$$('#gm-weather button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.w === g.weather.mode)));
     fillTimes(g.$('#gm-time'));

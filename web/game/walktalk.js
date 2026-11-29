@@ -38,8 +38,7 @@ window.OEWalkTalk = (function () {
   // through a wall, a deck or a floor; it fades in over its last metres and holds its size on the screen)
   const SEE_M = 18, CHAT_M = 10, NAME_M = 8, PLACE_M = 12, PLACE_NAME_M = 11;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  // (the name as it is read: "Mr Oda 小田さん" is Mr Oda in English, 小田さん in Chinese and Japanese: web/i18n.js name)
-  const first = name => (OEI18n.lang === 'en' ? String(name || '').replace(/\s*[\u3000-\u9fff\uff00-\uffef].*$/, '').trim() : OEI18n.name(name || ''));
+  const first = name => String(name || '').replace(/\s*[\u3000-\u9fff\uff00-\uffef].*$/, '').trim(); // (the name as it is read: "Mr Oda 小田さん" is Mr Oda)
 
   function create(ctx) {
     const people = (ctx.data && ctx.data.people) || [], chat = (ctx.data && ctx.data.chat) || {}, views = (ctx.data && ctx.data.views) || [];
@@ -265,29 +264,29 @@ window.OEWalkTalk = (function () {
       if (Math.abs(dz) <= 12) return e;
       if (me.mode !== 'foot') return Object.assign(e, { m: Math.hypot(e.m, dz) });
       const v = ctx.via ? ctx.via(me, n) : null;
-      if (v) return Object.assign(e, { text: dz < 0 ? OEI18n.t('walk.talk.lift_down', { name: first(n.name) }) : OEI18n.t('walk.talk.lift_up', { name: first(n.name) }), m: Math.hypot(v.x - me.x, v.y - me.y), dir: Math.atan2(v.x - me.x, v.y - me.y) });
+      if (v) return Object.assign(e, { text: `${dz < 0 ? 'Down' : 'Up'} the lift to ${first(n.name)}`, m: Math.hypot(v.x - me.x, v.y - me.y), dir: Math.atan2(v.x - me.x, v.y - me.y) });
       return Object.assign(e, { m: Math.hypot(e.m, dz), dir: null, lvl: dz > 0 ? 'up' : 'down' });
     }
     function errand() {
       if (gate && gate.ph === 'going') return null; // (she is going: nothing asked of you while she does)
-      if (gate) { const n = ctx.npc(lineS.npc), me = ctx.here(), W = lineS.wall; return n ? toward(me, n, { text: gate.ph === 'walk' ? W.follow : gate.ph === 'ask' ? W.at : gate.ph === 'shot' ? W.goal : OEI18n.t('walk.talk.back', { name: first(n.name) }), key: gate.ph === 'shot' ? 'O' : '' }) : null; } // (the walk's line, its end: at the gate)
+      if (gate) { const n = ctx.npc(lineS.npc), me = ctx.here(), W = lineS.wall; return n ? toward(me, n, { text: gate.ph === 'walk' ? W.follow : gate.ph === 'ask' ? W.at : gate.ph === 'shot' ? W.goal : `Back to ${first(n.name)}`, key: gate.ph === 'shot' ? 'O' : '' }) : null; } // (the walk's line, its end: at the gate)
       if (inc && inc.ph === 'down') { const n = ctx.npc(lineS.npc), me = ctx.here(); return n ? toward(me, n, { text: lineS.incident.corner || '', key: '' }) : null; } // (the walk's line: what he did, and the metres to her)
       if (inc && inc.ph !== 'up') { const n = ctx.npc(lineS.npc), me = ctx.here(); return n && lineS.incident.lead ? toward(me, n, { text: lineS.incident.lead, key: '', next: true }) : null; } // (before it: where to look, and the way; never what is about to happen)
       if (ev && (ev.phase === 'asked' || ev.phase === 'met')) { // (a favour asked of you on the street: the corner's while it lasts)
         const me = ctx.here(), n = ctx.npc(ev.e.people[0]);
         if (n) return toward(me, n, { text: ev.phase === 'met' ? ev.e.back : ev.e.goal, key: ev.phase === 'asked' ? 'O' : '' });
       }
-      if (trainDue() != null) { const n = ctx.npc(lineS.npc), me = ctx.here(); if (n) return toward(me, n, { text: ctx.fill(lineS.wall.call || OEI18n.t('walk.talk.train')), key: '' }); }
+      if (trainDue() != null) { const n = ctx.npc(lineS.npc), me = ctx.here(); if (n) return toward(me, n, { text: ctx.fill(lineS.wall.call || "Nagi's train is at {train_at}. She's by Hachiko's wall"), key: '' }); }
       const s = current();
       if (!s) return null;
       const k = of(s), me = ctx.here(), who = ctx.npc(speaker(s, k.part));
       // (dir: the way to it on the map, a bearing from north, for the corner's arrow)
       const dirTo = (x, y) => Math.atan2(x - me.x, y - me.y);
-      if (k.part === 0) return who ? toward(me, who, { text: OEI18n.t('walk.talk.has_word', { name: first(who.name) }), key: '', next: true }) : null;
+      if (k.part === 0) return who ? toward(me, who, { text: `${first(who.name)} has something to say`, key: '', next: true }) : null;
       const then = s.parts[k.part - 1].then || {};
       // (sent on to someone, or what was asked done: the metres are to the one who speaks next)
       if (then.talk && who) return toward(me, who, { text: then.goal, key: '' });
-      if (k.met && who) return toward(me, who, { text: then.next || (then.back ? OEI18n.t('walk.talk.back_then', { name: first(who.name), then: then.back }) : OEI18n.t('walk.talk.back', { name: first(who.name) })), key: '' });
+      if (k.met && who) return toward(me, who, { text: then.next || `Back to ${first(who.name)}${then.back ? `, ${then.back}` : ''}`, key: '' });
       const sn = then.shot ? ctx.npc(then.shot) : null; // (a photograph with someone in it: the metres are to them)
       const at = then.go || then.drive || then.photo || (sn ? [sn.x, sn.y] : null);
       return { text: then.goal || '', m: at ? Math.hypot(at[0] - me.x, at[1] - me.y) : null, dir: at ? dirTo(at[0], at[1]) : null, key: then.key || '' };
@@ -348,8 +347,8 @@ window.OEWalkTalk = (function () {
         if (k.done && !k.w && !waitOn && !gate) {
           const m = ctx.trainIn();
           // (gone while it was called: by the clock, or the hour set past it in the menu)
-          if (trainWas != null && trainWas <= (lineS.wall.call_min || 15) && m > trainWas + 30) { k.w = 'missed'; keep(); if (ctx.ended) ctx.ended(lineS.title, missedLine || ctx.fill(lineS.wall.missed || OEI18n.t('walk.talk.went_home'))); }
-          else if (m <= (lineS.wall.call_min || 15)) missedLine = ctx.fill(lineS.wall.missed || OEI18n.t('walk.talk.went_home')); // (said with the train it was, read before it goes: after, {train} is the first)
+          if (trainWas != null && trainWas <= (lineS.wall.call_min || 15) && m > trainWas + 30) { k.w = 'missed'; keep(); if (ctx.ended) ctx.ended(lineS.title, missedLine || ctx.fill(lineS.wall.missed || 'She went home')); }
+          else if (m <= (lineS.wall.call_min || 15)) missedLine = ctx.fill(lineS.wall.missed || 'She went home'); // (said with the train it was, read before it goes: after, {train} is the first)
           trainWas = m;
         } else trainWas = null;
         if (k.w === 'missed' && !k.hid) { const n = ctx.npc(lineS.npc); if (n && ctx.hide && (!ctx.unseen || ctx.unseen(n))) { ctx.hide(n); k.hid = true; keep(); } }
@@ -593,7 +592,7 @@ window.OEWalkTalk = (function () {
         if (!p || !sight(id, n)) { fade(e, '0'); continue; }
         const k = w.kind === 'gate' ? 'story' : w.kind; // (at the station her mark is a story's: amber)
         if (e._k !== k) { e._k = k; e.dataset.k = k; }
-        const name = d < NAME_M ? `${first(n.name)}${n.role ? ` · ${OEI18n.lang === 'en' ? String(n.role).replace(/\s*[　-鿿＀-￯].*$/, '') : OEI18n.name(n.role)}` : ''}` : '';
+        const name = d < NAME_M ? `${first(n.name)}${n.role ? ` · ${String(n.role).replace(/\s*[　-鿿＀-￯].*$/, '')}` : ''}` : '';
         if (e._n !== name) { e._n = name; e.querySelector('span').textContent = name; e.classList.toggle('named', !!name); }
         fade(e, String(Math.round(Math.max(0, Math.min(1, (far - d) / 6)) * 20) / 20));
         e.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%) scale(${Math.max(0.72, Math.min(1, 10 / Math.max(1, d))).toFixed(3)})`;
@@ -656,7 +655,7 @@ window.OEWalkTalk = (function () {
         if (!ok) waitOn = false;
         return ok;
       },
-      helps: id => (inc && inc.ph === 'down' && lineS.npc === id ? lineS.incident.help || OEI18n.t('walk.talk.help_up') : ''),
+      helps: id => (inc && inc.ph === 'down' && lineS.npc === id ? lineS.incident.help || 'Help her up' : ''),
       help(n) { if (!inc || inc.ph !== 'down' || busy) return false; getUp(true); return talk(n); },
       line: () => (lineS ? { ph: inc ? inc.ph : '', ctl: inc ? +(inc.ctl || 0).toFixed(1) : 0, startedAt: inc && inc.at != null ? +inc.at.toFixed(1) : null, v: inc ? inc.v || 0 : 0, inc: of(lineS).inc || '', part: of(lineS).part, done: !!of(lineS).done, man: inc && inc.man ? [+inc.man.x.toFixed(1), +inc.man.y.toFixed(1)] : null, gait: inc ? inc.gait || '' : '', at: (n => (n ? [+n.x.toFixed(1), +n.y.toFixed(1), n.rig && n.rig.pending ? 'pending' : n.sit ? 'down' : 'up'] : null))(ctx.npc(lineS.npc)) , gate: gate ? gate.ph : '', wait: waitOn, w: of(lineS).w || '' } : null),
       // each frame on the walk: what was asked met, and the marks drawn (hide: a talk, a menu, the camera up)
@@ -678,11 +677,11 @@ window.OEWalkTalk = (function () {
       saved() {
         if (!people.some(s => { const k = st[s.id]; return k && (k.part > 0 || k.done); })) return null;
         const cur = tracked(), told = people.filter(s => of(s).done).length;
-        if (!cur) return { title: '', who: '', goal: told >= people.length ? OEI18n.t('walk.talk.all_told') : OEI18n.t('walk.talk.someone'), told, of: people.length };
+        if (!cur) return { title: '', who: '', goal: told >= people.length ? 'Every story told' : 'Someone in the street has a story', told, of: people.length };
         const k = of(cur), n = ctx.npc(speaker(cur, k.part)), who = n ? first(n.name) : '';
         const then = k.part > 0 ? cur.parts[k.part - 1].then || {} : null;
         const goal = cur === lineS && k.part === 0 ? (lineS.incident && lineS.incident.lead) || cur.hint || ''
-          : !then ? OEI18n.t('walk.talk.has_word', { name: who }) : k.met ? then.next || OEI18n.t('walk.talk.back', { name: who }) : then.goal || OEI18n.t('walk.talk.back', { name: who });
+          : !then ? `${who} has something to say` : k.met ? then.next || `Back to ${who}` : then.goal || `Back to ${who}`;
         return { title: cur.title, who, goal, told, of: people.length };
       },
       // New walk (walk.js, the title's and the menu's): where each story has got to forgotten, the incident to
@@ -698,9 +697,9 @@ window.OEWalkTalk = (function () {
         const cur = tracked(), open = starts();
         return people.map(s => {
           const k = of(s);
-          if (k.done) return { title: s.title, state: 'told', text: OEI18n.t('walk.talk.told') };
-          if (k.part > 0 && s !== cur) { const t = s.parts[k.part - 1].then || {}; return { title: s.title, state: 'asked', text: k.met ? t.next || OEI18n.t('walk.talk.go_back') : t.goal || '' }; }
-          if (s !== cur && !open.includes(s)) return { title: s.title, state: 'later', text: OEI18n.t('walk.talk.later') };
+          if (k.done) return { title: s.title, state: 'told', text: 'Told' };
+          if (k.part > 0 && s !== cur) { const t = s.parts[k.part - 1].then || {}; return { title: s.title, state: 'asked', text: k.met ? t.next || 'Go back to them' : t.goal || '' }; }
+          if (s !== cur && !open.includes(s)) return { title: s.title, state: 'later', text: 'Later tonight' };
           if (k.part > 0) { const e = inc && inc.ph !== 'up' ? s.parts[k.part - 1].then : errand(); return { title: s.title, state: 'asked', text: (e && (e.goal || e.text)) || '' }; } // (with the walk's line on the street the corner is hers; the list keeps what this story asked)
           return { title: s.title, state: 'next', text: s.hint || '' };
         });

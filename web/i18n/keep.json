@@ -1,9 +1,0 @@
-{
- "keep": [
-  "ui.gt.title.blue_hour",
-  "ui.g.load_title.blue_hour",
-  "ui.g.loader.blue_hour",
-  "quest.weather_at",
-  "story.mark.m"
- ]
-}

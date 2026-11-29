@@ -13,7 +13,7 @@
 'use strict';
 window.OEGameRides = function (g) {
   // ------------------------------------------------------------ taxis and rides
-  const FIRST = { Australia: ['Sam', 'Priya', 'Tom', 'Mei', 'Ahmed', 'Jess', 'Luca', 'Aroha'], Japan: ['Kenji 健二', 'Yui 結衣', 'Haruto 陽翔', 'Aiko 愛子', 'Takeshi 健', 'Emi 恵美'], // (Latin and native: OEI18n.name shows the player's script)
+  const FIRST = { Australia: ['Sam', 'Priya', 'Tom', 'Mei', 'Ahmed', 'Jess', 'Luca', 'Aroha'], Japan: ['Kenji', 'Yui', 'Haruto', 'Aiko', 'Takeshi', 'Emi'],
     France: ['Karim', 'Léa', 'Julien', 'Camille', 'Moussa', 'Inès'], China: ['Ka-ming', 'Wing', 'Chi-wai', 'Mei-ling', 'Siu-fung', 'Hoi-yan'] };
   // what picks among rides and places a crowd stands: its own seeded run, so a harness that drives the
   // clock (tools/game_check.js) sends the same car on every run (the plates and names stay random)
@@ -26,7 +26,7 @@ window.OEGameRides = function (g) {
   const COLOUR_NAME = [['white', '#f0f0ee'], ['black', '#1c1c1e'], ['silver', '#a9adb3'], ['grey', '#5a6470'], ['red', '#b3242b'], ['maroon', '#7a1f2b'], ['blue', '#1f4e8c'],
     ['beige', '#d8d3c8'], ['green', '#2f3b33'], ['gold', '#c9a227'], ['yellow', '#f2c21a']].map(([n, h]) => [n, new THREE.Color(h)]);
   const colourName = hex => { const c = new THREE.Color(hex); let best = '', bd = Infinity; for (const [n, q] of COLOUR_NAME) { const d = (c.r - q.r) ** 2 + (c.g - q.g) ** 2 + (c.b - q.b) ** 2; if (d < bd) { bd = d; best = n; } } return best; };
-  const rideCar = o => OEI18n.t('ride.car_desc', { colour: OEI18n.t('dyn.ride.colour.' + colourName(o.hex)), model: OEI18n.t('dyn.ride.model.' + (MODEL_NAME[o.model] || 'car').toLowerCase()) });
+  const rideCar = o => `${colourName(o.hex)} ${MODEL_NAME[o.model] || 'car'}`;
   function driverLook() { // one of the crowd's characters (a main character has its own look, and isn't for hire)
     const names = g.lib ? Object.keys(g.lib.tpl).filter(n => !g.PLAYER_LOOKS[n] && g.lib.info.characters[n]) : [];
     return names.length ? OEPeople.randomLook(g.lib, names[Math.floor(Math.random() * names.length)], g.CR.style) : {};
@@ -242,7 +242,7 @@ window.OEGameRides = function (g) {
     const model = own ? g.carCfg.model : kind === 'taxi' ? 'Car_Taxi' : OEActors.pick(['Car_Sedan', 'Car_SUV', 'Car_Sedan', 'Car_Hatch']);
     const hex = own ? g.carCfg.colour : from.hex || (kind === 'taxi' ? OEActors.pick(tcfg.colours) : OEActors.pick(['#1c1c1e', '#8a9099', '#3d4146', '#e7e5df', '#1f2a3a']));
     const C = OECars.car(g.world, g.vlib, model, { colours: { paint: hex, seat: kind === 'taxi' ? '#2b2d30' : '#b9ae9c' }, keep: g.KEEP });
-    const o = { kind, C, model, hex, name: own ? OEI18n.t('ride.your_car') : OEI18n.name(OEActors.pick(FIRST[g.CITY.country] || FIRST.Australia)), plate: plate(), pickup, dest, phase: 'coming',
+    const o = { kind, C, model, hex, name: own ? 'Your car' : OEActors.pick(FIRST[g.CITY.country] || FIRST.Australia), plate: plate(), pickup, dest, phase: 'coming',
       t0: g.clockT, meter: 0, talkT: 0, wait: 0, pitch: 140 + Math.floor(Math.random() * 140), rating: (4.7 + Math.random() * 0.29).toFixed(2).slice(0, 3) };
     // (never a step further into a car of the traffic where you could see it: out of sight, as nothing
     // else holds a driver up there, it would only be late)
@@ -364,12 +364,12 @@ window.OEGameRides = function (g) {
   // Y at the kerb: a hand up, and the nearest free taxi coming your way pulls in
   function hail() {
     if (g.player.mode !== 'foot' || g.player.auto) return;
-    if (!g.CARS_OK) { g.H.toast(OEI18n.t('ride.taxi.none_here')); return; }
-    if (!g.vlib.carsFull) { g.vlib.loadCars(); g.H.toast(OEI18n.t('ride.taxi.not_yet')); return; } // (issue 335)
-    if (g.ride && g.ride.phase !== 'leaving') { g.H.toast(g.ride.phase === 'coming' ? OEI18n.t('ride.taxi.on_way', { name: g.ride.name }) : OEI18n.t('ride.taxi.waiting', { name: g.ride.name })); return; }
-    if (backIn(g.ride)) { backAgain(); g.H.toast(OEI18n.t('ride.taxi.still_here', { name: g.ride.name })); return; }
+    if (!g.CARS_OK) { g.H.toast('There are no taxis to hail here.'); return; }
+    if (!g.vlib.carsFull) { g.vlib.loadCars(); g.H.toast('The taxis are still on their way into town: try again in a moment.'); return; } // (issue 335)
+    if (g.ride && g.ride.phase !== 'leaving') { g.H.toast(g.ride.phase === 'coming' ? `${g.ride.name} is on the way.` : `${g.ride.name} is waiting for you.`); return; }
+    if (backIn(g.ride)) { backAgain(); g.H.toast(`<b>${g.ride.name}</b> is still here: <kbd>E</kbd> to get back in.`); return; }
     const pickup = openPlace(g.pickupNear(g.player.x, g.player.y, g.player.z, 40)); // (at an opening in the kerb's rail: issue 208)
-    if (!pickup) { g.H.toast(OEI18n.t('ride.taxi.stand_kerb')); return; }
+    if (!pickup) { g.H.toast('Stand at the kerb of a street to hail a taxi.'); return; }
     if (g.player.rig.wave) g.player.rig.wave(g.clockT);
     let best = null;
     for (const c of g.cars.live) {
@@ -390,30 +390,30 @@ window.OEGameRides = function (g) {
       g.cars.take(c); Object.assign(o.drv.st, { x: c.x, y: c.y, z: c.z, h: c.h });
     }
     if (!o) o = rideFromAround('taxi', pickup, null, false);
-    if (!o) { g.H.toast(OEI18n.t('ride.taxi.none_about')); return; }
+    if (!o) { g.H.toast('No taxis about. Try a busier street, or order a ride on your phone (N).'); return; }
     if (g.ride) { g.ride.drv.leave(); g.ride.C.dispose(); } // the last one, still driving off
     g.ride = o;
     g.A.honk();
-    g.H.toast(best ? OEI18n.t('ride.taxi.seen', { eta: g.fmtSec(eta(o)) }) : OEI18n.t('ride.taxi.coming', { eta: g.fmtSec(eta(o)) }));
+    g.H.toast(best ? `A taxi has seen you: it'll pull in in about ${g.fmtSec(eta(o))}.` : `A taxi is coming round the corner, about ${g.fmtSec(eta(o))} away.`);
   }
   // the phone: a private-hire car to where you say
   // (true if a ride is on its way, or waiting; else the phone and a toast say why not)
   function orderRide(dest) {
     const no = msg => { g.H.toast(msg); g.phone.note = msg; g.phone.noteT = g.clockT; return false; };
-    if (g.player.mode !== 'foot') return no(OEI18n.t('ride.hire.on_foot'));
-    if (g.ride && g.ride.phase !== 'leaving') return no(OEI18n.t('ride.hire.already', { name: g.ride.name }));
-    if (backIn(g.ride)) { backAgain(dest); g.H.toast(OEI18n.t('ride.taxi.still_here', { name: g.ride.name })); return true; } // (the car you got out of in the traffic, beside you still)
+    if (g.player.mode !== 'foot') return no('Order once you are on foot.');
+    if (g.ride && g.ride.phase !== 'leaving') return no(`${g.ride.name} is already on the way.`);
+    if (backIn(g.ride)) { backAgain(dest); g.H.toast(`<b>${g.ride.name}</b> is still here: <kbd>E</kbd> to get back in.`); return true; } // (the car you got out of in the traffic, beside you still)
     const pickup = openPlace(g.pickupNear(g.player.x, g.player.y, g.player.z, 120)); // (at an opening in the kerb's rail: issue 208)
-    if (!pickup) return no(OEI18n.t('ride.hire.no_street'));
+    if (!pickup) return no('There is no street near enough to be picked up from.');
     const o = rideFromAround('hire', pickup, dest);
-    if (!o) return no(OEI18n.t('ride.hire.no_drivers'));
+    if (!o) return no('No drivers near you. Try again in a moment.');
     if (g.ride) { g.ride.drv.leave(); g.ride.C.dispose(); } // the last one, still driving off
     g.ride = o;
     const walk = Math.hypot(o.pickup.x - g.player.x, o.pickup.y - g.player.y); // (the pick-up it was given, which may be across the street or round the corner)
     // (the story's car is sent by the story, whose goal has said it is coming: not a ride-hailing app's notice, with its
     // make, plate and minutes, which frame 6 showed under the story's own line; only where it will stop, if that is not here)
-    if (dest && dest.id === 'story') { if (walk > 25) g.H.toast(OEI18n.t('ride.hire.kerb_at', { m: Math.round(walk) })); }
-    else { const v = { name: o.name, car: rideCar(o), plate: o.plate, eta: g.fmtSec(eta(o)), m: Math.round(walk) }; g.H.toast(walk > 25 ? OEI18n.t('ride.hire.coming_meet', v) : OEI18n.t('ride.hire.coming', v)); }
+    if (dest && dest.id === 'story') { if (walk > 25) g.H.toast(`It will pull in at the kerb ${Math.round(walk)} m from you.`); }
+    else g.H.toast(`<b>${o.name}</b> is on the way in a ${rideCar(o)}, ${o.plate}: about ${g.fmtSec(eta(o))}.${walk > 25 ? ` Meet at the pick-up point, ${Math.round(walk)} m from you.` : ''}`);
     return true;
   }
   // the ride you got out of on the way (in the traffic), still stopped beside you: yours to get back
@@ -429,7 +429,7 @@ window.OEGameRides = function (g) {
   }
   function cancelRide() {
     if (!g.ride || g.player.mode === 'ride') return;
-    g.H.toast(OEI18n.t('ride.hire.cancelled', { name: g.ride.name }));
+    g.H.toast(`Ride with ${g.ride.name} cancelled.`);
     rideAway();
   }
   // E beside the car and you are in it, in the seat on the kerb's side: no walk round to that door first (a walk up
@@ -458,15 +458,15 @@ window.OEGameRides = function (g) {
       if (!pl || Math.hypot(pl.x - x, pl.y - y) < 180) return;
       seen.add(id); out.push({ id, name, at: [at[0], at[1]], note });
     };
-    if (g.waypoint) add('waypoint', OEI18n.t('ride.dest.waypoint'), g.waypoint, OEI18n.t('ride.dest.waypoint_note'));
+    if (g.waypoint) add('waypoint', 'Your waypoint', g.waypoint, 'set on the map');
     const ob = g.objective();
-    if (ob && ob.at) add('objective', ob.title || OEI18n.t('ride.dest.walk'), ob.at, OEI18n.t('ride.dest.walk_note'));
-    if (g.myCar && g.player.vehicle !== g.myCar) add('car', OEI18n.t('ride.your_car'), [g.myCar.D.st.x, g.myCar.D.st.y], OEI18n.t('ride.dest.car_note'));
+    if (ob && ob.at) add('objective', ob.title || 'Your walk', ob.at, 'your walk');
+    if (g.myCar && g.player.vehicle !== g.myCar) add('car', 'Your car', [g.myCar.D.st.x, g.myCar.D.st.y], 'where you left it');
     const marks = Object.entries(g.scene.labels || {}).map(([n, p]) => ({ n, p, d: Math.hypot(p[0] - x, p[1] - y) })).filter(m => m.d > 300).sort((a, b) => a.d - b.d);
     for (const m of marks.slice(0, 4)) add(`lm-${m.n}`, m.n, m.p, `${(m.d / 1000).toFixed(1)} km`);
     for (const t of g.G.travel || []) add(t.id, t.name, t.at, '');
-    for (const w of g.G.wharves) add(w.id, w.name, w.terminal, OEI18n.t('ride.dest.wharf_note'));
-    add('start', OEI18n.t('ride.dest.start'), g.G.start.at, '');
+    for (const w of g.G.wharves) add(w.id, w.name, w.terminal, 'ferry wharf');
+    add('start', 'Where you started', g.G.start.at, '');
     return out.slice(0, 7);
   }
   // (say: the driver's words, in place of the greeting; skip: a destination to leave out, one no road
@@ -475,15 +475,15 @@ window.OEGameRides = function (g) {
     const o = g.ride;
     o.phase = 'asking';
     let list = destinations(o.drv.st.x, o.drv.st.y).filter(d => d.id !== skip);
-    if (o.prev && o.prev.id !== skip) list = [Object.assign({}, o.prev, { note: OEI18n.t('ride.dest.prev_note') })].concat(list.filter(d => d.id !== o.prev.id)).slice(0, 7);
-    g.dlg.show({ name: o.name, role: o.kind === 'taxi' ? OEI18n.t('ride.role.taxi') : OEI18n.t('ride.role.hire'), color: '#e0a21a', pitch: o.pitch }, [say || (g.G.greeting ? OEI18n.t('ride.ask.where_greet', { greeting: g.G.greeting }) : OEI18n.t('ride.ask.where'))],
-      list.map(d => ({ text: `${d.name}${d.note ? ` <span class="note">· ${d.note}</span>` : ''}`, dest: d })).concat([{ text: OEI18n.t('ride.ask.get_out'), dest: null }]),
+    if (o.prev && o.prev.id !== skip) list = [Object.assign({}, o.prev, { note: 'where you were going' })].concat(list.filter(d => d.id !== o.prev.id)).slice(0, 7);
+    g.dlg.show({ name: o.name, role: o.kind === 'taxi' ? 'Taxi driver' : 'Your driver', color: '#e0a21a', pitch: o.pitch }, [say || `${g.G.greeting ? `${g.G.greeting} ` : ''}Where to?`],
+      list.map(d => ({ text: `${d.name}${d.note ? ` <span class="note">· ${d.note}</span>` : ''}`, dest: d })).concat([{ text: 'Nowhere, thanks. I\'ll get out here.', dest: null }]),
       c => { if (g.ride !== o) return; if (c && c.dest) setOff(c.dest); else { o.phase = 'driving'; leaveRide(); } });
   }
   function setOff(dest) {
     const o = g.ride, from = placeOnRoute(o.drv.st) || o.drv.st.route.to, to = openAt(dest.at, o.drv.st.z), rt = from && g.driveTo(from, to[0], to[1]);
     // (no road from here gets there: the driver says so and asks again; you stay in the car)
-    if (!rt) { o.dest = null; askWhereTo(OEI18n.t('ride.ask.no_road', { dest: dest.name }), dest.id); return; }
+    if (!rt) { o.dest = null; askWhereTo(`I can't get to ${dest.name} by road from here, sorry. Somewhere else?`, dest.id); return; }
     Object.assign(o, { dest, phase: 'driving', meter: 0, talkT: g.clockT + 9, t0: g.clockT });
     o.drv.leave();
     const opts = Object.assign(rideGuard(o.C), { keep: g.keepSign, from: o.inLane ? 'lane' : 'kerb', lights: g.junctions, priority: true, callFrom: 200, now: rideClock, pace: dest.id === 'story' ? STORY_PACE : 1 }); // (got back into in its lane: on from there; you in it, its green called ahead, as for one coming for you; the story's car, briskly: STORY_PACE)
@@ -491,7 +491,7 @@ window.OEGameRides = function (g) {
     o.drv.opts = opts; // (for a new way round a jam)
     openKerb(o); // (and where it sets you down: issue 208)
     o.inLane = o.hold = false;
-    g.H.toast(OEI18n.t('ride.trip.set_off', { name: o.name, dest: dest.name, km: (rt.len / 1000).toFixed(1) }));
+    g.H.toast(`<b>${o.name}:</b> ${dest.name}, ${(rt.len / 1000).toFixed(1)} km by road. <kbd>F</kbd> to skip the trip.`);
   }
   // the car you are in, or have just got out of, pulls away and drives off
   function rideAway() {
@@ -504,10 +504,10 @@ window.OEGameRides = function (g) {
     const o = g.ride;
     if (!o) return;
     if (g.player.mode === 'ride') {
-      if (o.drv.st.v > 0.5) { g.H.toast(OEI18n.t('ride.trip.wait_stop')); return; }
-      if (!g.stepOut(o, g.rideSeat(o))) { g.H.toast(OEI18n.t('ride.trip.no_room')); return; }
+      if (o.drv.st.v > 0.5) { g.H.toast('Wait until the car stops.'); return; }
+      if (!g.stepOut(o, g.rideSeat(o))) { g.H.toast('No room to get out here.'); return; }
       o.inLane = o.phase === 'driving' && !o.drv.st.done; // (out on the way, held up in the traffic: it stands in its lane)
-      if (o.phase === 'arrived') g.H.toast(OEI18n.t('ride.driver.says', { name: o.name, line: OEActors.pick([OEI18n.t('ride.driver.bye1'), OEI18n.t('ride.driver.bye2'), OEI18n.t('ride.driver.bye3'), OEI18n.t('ride.driver.bye4')]) }));
+      if (o.phase === 'arrived') g.H.toast(`<b>${o.name}:</b> ${OEActors.pick(['Enjoy!', 'Have a good one.', 'Take care.', 'Thanks!'])}`);
       g.save();
     }
     rideAway();
@@ -755,7 +755,7 @@ window.OEGameRides = function (g) {
     }
     o.turn = { poses, i: 0, u: 0, wait: 0.4, rt };
     o.turned = (o.turned || 0) + 1;
-    if (o.phase === 'driving' && g.player.vehicle === o) g.H.toast(OEI18n.t('ride.driver.says', { name: o.name, line: OEActors.pick([OEI18n.t('ride.driver.turn1'), OEI18n.t('ride.driver.turn2'), OEI18n.t('ride.driver.turn3')]) }));
+    if (o.phase === 'driving' && g.player.vehicle === o) g.H.toast(`<b>${o.name}:</b> ${OEActors.pick(['This isn\'t moving. I\'ll turn round.', 'We\'re not getting through. Turning round.', 'Nothing\'s moving up there. Let\'s go back round.'])}`);
   }
   // a ride on a one-way street blocked ahead backs out to the junction behind and goes on by another way from
   // there (#283), the traffic stopped behind it on the street backing out first
@@ -793,7 +793,7 @@ window.OEGameRides = function (g) {
     if (rt.nodes && rt.nodes.some(nd => nd.line === pl.line)) { o.turnNo = 'the way round comes back up this street'; return; }
     o.turn = { poses: R.poses, i: 0, u: 0, wait: 0.4, rt, rev: true, pl, ok };
     o.turned = (o.turned || 0) + 1; o.reversed = (o.reversed || 0) + 1;
-    if (o.phase === 'driving' && g.player.vehicle === o) g.H.toast(OEI18n.t('ride.driver.says', { name: o.name, line: OEActors.pick([OEI18n.t('ride.driver.back1'), OEI18n.t('ride.driver.back2'), OEI18n.t('ride.driver.back3')]) }));
+    if (o.phase === 'driving' && g.player.vehicle === o) g.H.toast(`<b>${o.name}:</b> ${OEActors.pick(['One-way and nothing\'s moving. I\'ll back out.', 'We\'re stuck in here. Backing up to the corner.', 'Can\'t turn round in this one. Reversing out.'])}`);
   }
   function turnStep(o, dt) {
     const T = o.turn, st = o.drv.st, P = T.poses;
@@ -984,7 +984,7 @@ window.OEGameRides = function (g) {
           o.drv.opts = opts;
           st = o.drv.st;
           o.sig = []; o.scr = []; o.qArms = []; o.rerouted = (o.rerouted || 0) + 1; // (the lights it was to stop at were on the old way)
-          if (o.phase === 'driving' && g.player.vehicle === o) g.H.toast(OEI18n.t('ride.driver.says', { name: o.name, line: OEActors.pick([OEI18n.t('ride.driver.jam1'), OEI18n.t('ride.driver.jam2'), OEI18n.t('ride.driver.jam3')]) }));
+          if (o.phase === 'driving' && g.player.vehicle === o) g.H.toast(`<b>${o.name}:</b> ${OEActors.pick(['The traffic\'s backed up ahead. I\'ll go round.', 'Jam ahead, I\'ll take another way.', 'It\'s stuck up there. Let\'s go round.'])}`);
         }
       }
     }
@@ -1009,7 +1009,7 @@ window.OEGameRides = function (g) {
           o.drv.opts = opts;
           st = o.drv.st;
           o.sig = []; o.scr = []; o.qArms = []; o.boxT = 0; o.rerouted = (o.rerouted || 0) + 1; o.boxRound = (o.boxRound || 0) + 1;
-          if (g.player.vehicle === o) g.H.toast(OEI18n.t('ride.driver.says', { name: o.name, line: OEI18n.t('ride.driver.junction') }));
+          if (g.player.vehicle === o) g.H.toast(`<b>${o.name}:</b> That junction's not moving. I'll go another way.`);
         } else if (o.boxT > 40) { turnRound(o, 0, true); st = o.drv.st; if (o.turn) { o.boxT = 0; o.boxRound = (o.boxRound || 0) + 1; } }
       }
     }
@@ -1052,7 +1052,7 @@ window.OEGameRides = function (g) {
     if (o.phase === 'coming' && st.done) {
       o.phase = 'waiting'; o.wait = 0; o.tArrived = g.clockT - o.t0;
       const far = Math.hypot(st.x - g.player.x, st.y - g.player.y);
-      { const v = { name: o.name, car: o.kind === 'hire' ? rideCar(o) : '', plate: o.plate, m: Math.round(far) }; g.H.toast(o.kind === 'hire' ? (far > 25 ? OEI18n.t('ride.arrive.hire_far', v) : OEI18n.t('ride.arrive.hire', v)) : (far > 25 ? OEI18n.t('ride.arrive.far', v) : OEI18n.t('ride.arrive.here', v))); }
+      g.H.toast(`<b>${o.name}</b> has pulled in${o.kind === 'hire' ? ` in the ${rideCar(o)}, ${o.plate}` : ''}${far > 25 ? `, ${Math.round(far)} m from you` : ''}. <kbd>E</kbd> to get in.`);
       g.A.honk();
     }
     // the story's car standing for you, you at its door or getting in: the first signal on its way to where it takes you
@@ -1066,11 +1066,11 @@ window.OEGameRides = function (g) {
     if (o.phase === 'waiting') {
       // a driver waits five minutes, as the apps' drivers do; one you have walked well away from, one
       o.wait += dt;
-      if (o.wait > (Math.hypot(st.x - g.player.x, st.y - g.player.y) > 350 ? 60 : 300) && g.player.mode === 'foot' && !g.player.auto) { g.H.toast(OEI18n.t('ride.arrive.gave_up', { name: o.name })); rideAway(); }
+      if (o.wait > (Math.hypot(st.x - g.player.x, st.y - g.player.y) > 350 ? 60 : 300) && g.player.mode === 'foot' && !g.player.auto) { g.H.toast(`${o.name} couldn't wait any longer.`); rideAway(); }
     }
     if (g.player.mode === 'ride' && g.player.vehicle === o) {
       Object.assign(g.player, { x: st.x, y: st.y, z: st.z, h: st.h, speed: st.v });
-      if (o.phase === 'driving' && g.clockT > o.talkT) { o.talkT = g.clockT + 24 + srnd() * 18; g.H.toast(OEI18n.t('ride.driver.says', { name: o.name, line: g.smalltalk(st.x, st.y) })); }
+      if (o.phase === 'driving' && g.clockT > o.talkT) { o.talkT = g.clockT + 24 + srnd() * 18; g.H.toast(`<b>${o.name}:</b> ${g.smalltalk(st.x, st.y)}`); }
       // the car a story sends, with you in it, is not sat in at a red or in the queue to one: held still STORY_HELD seconds,
       // the trip goes on to where it sets you down, as F takes it (the queue to the Scramble's arm under the viaduct waits out
       // its walk and its turns: on one way back to Hachiko 75 s of 127 were stood still)
@@ -1082,7 +1082,7 @@ window.OEGameRides = function (g) {
         o.phase = 'arrived';
         const fare = g.life ? g.life.fare(o.meter, o.kind) : '';
         if (g.life) g.life.emit('ride', { kind: o.kind === 'taxi' ? 'taxi' : 'cab', to: o.dest.name, m: o.meter });
-        g.H.toast(OEI18n.t('ride.trip.here', { name: o.name, dest: o.dest.name, km: (o.meter / 1000).toFixed(1), fare }));
+        g.H.toast(`<b>${o.name}:</b> Here we are: ${o.dest.name}. That's ${(o.meter / 1000).toFixed(1)} km${fare}. <kbd>E</kbd> to get out.`);
         g.A.chime();
       }
       g.A.car(0.22 + Math.min(1, st.v / 22) * 0.45, st.brake ? 0 : 0.3, 0.35);
@@ -1094,7 +1094,7 @@ window.OEGameRides = function (g) {
   // the hail hint at the kerb (Y), beside whatever E does
   function kerbAction() {
     if (g.player.mode !== 'foot' || g.player.auto || !g.CARS_OK || (g.ride && g.ride.phase !== 'leaving') || g.player.speed > 1.8) return null;
-    return g.roadNet.nearest(g.player.x, g.player.y, 11, g.player.z, 2.5) ? { key: 'Y', text: OEI18n.t('ride.act.hail'), act: hail } : null;
+    return g.roadNet.nearest(g.player.x, g.player.y, 11, g.player.z, 2.5) ? { key: 'Y', text: 'Hail a taxi', act: hail } : null;
   }
 
   // The prompt's second action. At a kerb, hailing a taxi; and on a phone, where no key reaches them, the ferry's
@@ -1103,29 +1103,26 @@ window.OEGameRides = function (g) {
     const k = kerbAction();
     if (k || !g.touch) return k;
     const v = g.player.vehicle;
-    if (g.player.mode === 'ferry' && v && v.phase === 'sail' && !v.helm) return { key: 'H', text: OEI18n.t('ride.act.helm'), act: g.takeHelm };
-    if (g.player.mode === 'car' && !g.pilot && Math.abs(g.myCar.D.st.speed) < 0.5) return { key: 'R', text: OEI18n.t('ride.act.reset'), act: g.resetCar };
+    if (g.player.mode === 'ferry' && v && v.phase === 'sail' && !v.helm) return { key: 'H', text: 'Take the helm', act: g.takeHelm };
+    if (g.player.mode === 'car' && !g.pilot && Math.abs(g.myCar.D.st.speed) < 0.5) return { key: 'R', text: 'Back on the road', act: g.resetCar };
     return null;
   }
   // On a phone no hint names a key: each key in a message becomes the name of the button that does its work
   function touchKeys(s) {
     if (s.indexOf('<kbd>') < 0) return s;
     const m = g.player.mode;
-    const word = { E: 'E', F: OEI18n.t('ride.key.skip'), Y: OEI18n.t('ride.act.hail'), H: m === 'car' ? OEI18n.t('ride.key.horn') : OEI18n.t('ride.act.helm'), V: OEI18n.t('ride.key.view'), J: m === 'car' ? OEI18n.t('ride.key.auto') : OEI18n.t('ride.key.diary'), I: OEI18n.t('ride.key.assist'), K: OEI18n.t('ride.key.assist'),
-      Space: m === 'heli' ? OEI18n.t('ride.key.up') : m === 'car' ? OEI18n.t('ride.key.hand_brake') : OEI18n.t('ride.key.jump'), C: OEI18n.t('ride.key.down'), M: OEI18n.t('ride.key.map'), N: OEI18n.t('ride.key.phone'), P: OEI18n.t('ride.key.passport'), O: OEI18n.t('ride.key.photo'), X: OEI18n.t('ride.key.run'), Shift: OEI18n.t('ride.key.run'), L: OEI18n.t('ride.key.route'),
-      Enter: OEI18n.t('ride.key.save_photo'), Esc: OEI18n.t('ride.key.step_back'), R: OEI18n.t('ride.act.reset'), Q: OEI18n.t('ride.key.lens'), G: OEI18n.t('ride.key.guess'), B: g.metro ? g.metro.name : OEI18n.t('ride.key.districts'), T: OEI18n.t('ride.key.walk_name') };
-    return s.replace(/<kbd>W<\/kbd>\/<kbd>S<\/kbd>/g, OEI18n.t('ride.key.stick_ud')).replace(/<kbd>A<\/kbd>\/<kbd>D<\/kbd>/g, OEI18n.t('ride.key.stick_lr'))
+    const word = { E: 'E', F: 'Skip', Y: 'Hail a taxi', H: m === 'car' ? 'Horn' : 'Take the helm', V: 'View', J: m === 'car' ? 'Auto' : 'Diary', I: 'Assist', K: 'Assist',
+      Space: m === 'heli' ? 'Up' : m === 'car' ? 'Hand brake' : 'Jump', C: 'Down', M: 'Map', N: 'Phone', P: 'Passport', O: 'Photo', X: 'Run', Shift: 'Run', L: 'Show route',
+      Enter: 'Save photo', Esc: 'Step back', R: 'Back on the road', Q: 'Lens', G: 'Guess', B: g.metro ? g.metro.name : 'Districts', T: 'the walk\'s name' };
+    return s.replace(/<kbd>W<\/kbd>\/<kbd>S<\/kbd>/g, 'the stick up and down').replace(/<kbd>A<\/kbd>\/<kbd>D<\/kbd>/g, 'the stick to either side')
       .replace(/<kbd>([^<]+)<\/kbd>/g, (all, k) => (word[k] ? `<b>${word[k]}</b>` : ''));
   }
   g.H.keys = g.touch ? touchKeys : null;
   document.documentElement.classList.toggle('oe-touch', g.touch);
   if (g.touch) {
-    // (each span keeps its key, so a language picked later draws them again: i18n.js apply)
-    g.$('.gt-hints').innerHTML = `<span data-i18n-html="ride.touch.hint1">${OEI18n.t('ride.touch.hint1')}</span><span data-i18n-html="ride.touch.hint2">${OEI18n.t('ride.touch.hint2')}</span>`
-      + `<span data-i18n-html="ride.touch.hint3">${OEI18n.t('ride.touch.hint3')}</span><span data-i18n-html="ride.touch.hint4">${OEI18n.t('ride.touch.hint4')}</span>`;
-    const photoNote = g.$('#g-photo .note');
-    photoNote.removeAttribute('data-i18n-html'); photoNote.setAttribute('data-i18n', 'ride.touch.photo_note');
-    photoNote.textContent = OEI18n.t('ride.touch.photo_note');
+    g.$('.gt-hints').innerHTML = '<span>The stick walks · drag to look around · two fingers zoom</span><span><b>E</b> talk, board the ferry, fly the helicopter, drive your car</span>'
+      + '<span><b>Hail a taxi</b> at the kerb · <b>Phone</b>: order a ride</span><span><b>Lens</b> · <b>Guess</b> a height · <b>Map</b> · <b>Menu</b></span>';
+    g.$('#g-photo .note').textContent = 'Drag to turn · two fingers to come closer';
   }
   return { HELI_IDLE, HELI_REACH, altAction, backAgain, backIn, boardRide, cancelRide, destinations, driverStep, eta, groundZ, hail, kerbAction, leaveRide, orderRide, placeOnRoute, rideAway, rideCar, rideClock, rideGuard, rideStep, skipRide, srnd, turnRound };
 };

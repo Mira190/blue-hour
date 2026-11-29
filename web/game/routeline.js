@@ -168,7 +168,7 @@ window.OEGameRouteLine = function (g) {
     if ((m === 'foot' || m === 'heli') && !g.ways.ready) return;
     guide.key = key; guide.at = t;
     const r = plan(goal);
-    if (r && r.ferry && guide.ferry !== r.ferry.id) g.H.toast(OEI18n.t('ride.route.ferry', { wharf: r.ferry.name }));
+    if (r && r.ferry && guide.ferry !== r.ferry.id) g.H.toast(`No way there on foot from here. The gold line leads to <b>${r.ferry.name}</b> for the ferry.`);
     guide.ferry = r && r.ferry ? r.ferry.id : null;
     guide.fail = !r;
     guide.pts = r ? r.pts : null;

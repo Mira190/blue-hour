@@ -177,6 +177,7 @@
      "BASE_FOV",
      "CITY",
      "H",
+     "MONTHS",
      "RAD",
      "S",
      "Wd",
@@ -658,8 +659,7 @@
     "web/game/heights.js",
     "web/game/objective.js",
     "web/game/menus.js",
-    "web/game/region.js",
-    "web/i18n.js"
+    "web/game/region.js"
    ],
    "checks": [
     "story",
@@ -684,14 +684,6 @@
      "minimap",
      "stamp",
      "toast"
-    ],
-    "OEI18n": [
-     "lang",
-     "name",
-     "on",
-     "overlay",
-     "ready",
-     "t"
     ],
     "OEMarks": [
      "create"
@@ -781,6 +773,7 @@
      "G",
      "H",
      "KEY",
+     "MONTHS",
      "P",
      "PLAYER_KEY",
      "PLAYER_LOOKS",

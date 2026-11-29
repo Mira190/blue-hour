@@ -612,7 +612,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // WORDS=2: the dialogue's words at that size (log.js setWords: 0 as they come, 2 the largest) from the start, on their
   // backing, for a late start's talk shots at their largest (issue 76)
   if (process.env.WORDS) await p.evaluate(n => window.__game.storyLog && window.__game.storyLog.setWords({ size: n, solid: n > 0 }), +process.env.WORDS);
-  // TOUCH=1 (issue 120): the play by touch, on a phone's page: every answer, every line passed, the camera, the release,
+  // FASTJOB=1: frame 1's camera raised to her corner the moment the office lets it, the call not passed by a key: the Stop
+// cuts the call off, and what it had still to say must follow the office's line back (docs/UX.md F6). HEARD=1: the lines heard, at the end.
+// TOUCH=1 (issue 120): the play by touch, on a phone's page: every answer, every line passed, the camera, the release,
   // a hint, the roll, the cards and the helicopter's door are taps of a finger where the thing is on the screen, not a
   // key, a script's click or the story's own functions. A thing that cannot be tapped (off the screen however the page is
   // scrolled, or under something else) fails the play, and is then clicked so that the play goes on and says the rest.
@@ -942,7 +944,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       if (!went) { errors.push("the office's call waited on a key: a call goes on by itself"); console.log(errors[errors.length - 1]); }
       continue;
     }
-    if (s.dlg) {
+    if (s.dlg && !(process.env.FASTJOB && s.phase === 'go' && s.beat === 'job' && await p.evaluate(() => window.__game.dlg.free))) {
       { const who =await p.evaluate(() => ((document.getElementById('gd-name') || {}).textContent || '').replace(/[^A-Za-z]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 24)); await mark(s, `said-${s.phase}-${s.beat}${who ? `-${who}` : ''}`); }
       // (the speaker's face moves while they speak: web/game/face.js, issue 12; a voice with nobody in the shot is not asked)
       for (let k = 0, f = null; k < 4 && (!f || !f.on); k++) { if (k) await new Promise(r => setTimeout(r, 300)); f = await p.evaluate(() => { const g = window.__game, sp = g && g.talkCam && g.talkCam.talk && g.talkCam.talk.speaker; if (!sp || !g.faces) return null; for (const [r, o] of g.faces()) if (o.talk) return { on: true, n: Object.values(r.face.state.shapes).filter(x => x > 0.01).length }; return { on: false, name: sp.name }; });
@@ -1109,6 +1111,14 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       const J = await p.evaluate(() => { const g = window.__game, st = g.story.state, J = st.fr.job; return { ready: !!st.jobReady, at: [J.at[0], J.at[1], g.player.z + 1.3], btn: document.getElementById('g-story-cam').classList.contains('on') }; });
       if (!J.ready) { await p.waitForTimeout(500); continue; }
       if (!seen.has('job')) {
+        { // (docs/UX.md F6: the street is the player's at once, and the job's camera theirs within 25 s of it; the call goes on over the play)
+          const t = await p.evaluate(() => +(window.__game.story.state.t || 0).toFixed(1));
+          console.log(`frame 1: the camera the player's ${t} s into the job`);
+          if (t > 25) { errors.push(`frame 1: the camera waited ${t} s of the job for the office's call (docs/UX.md F6: 25 s at most)`); console.log(errors[errors.length - 1]); }
+        }
+        if (process.env.FASTJOB) { await frames(20); await snap('1-job-ready'); }
+        if (process.env.FASTJOB) console.log('fastjob at ready:', JSON.stringify(await p.evaluate(() => { const st = window.__game.story.state, d = window.__game.dlg; return { t: st.t, open: d.open, free: d.free, rest: st.callRest && st.callRest.length }; })));
+        if (process.env.FASTJOB) await p.evaluate(at => { const g = window.__game, pl = g.player, b = Math.atan2(at[0] - pl.x, at[1] - pl.y) + Math.PI; pl.h = b; g.cam.yaw = b; g.cam.pitch = 0.3; g.story.raise(true); }, J.at); if (process.env.FASTJOB) { await frames(20); console.log('fastjob:', JSON.stringify(await p.evaluate(() => { const st = window.__game.story.state, d = window.__game.dlg; return { phase: st.phase, beat: st.beat, cam: st.cam, cut: st.cutCall, left: st.callLeft, open: d.open, free: d.free }; }))); } // (FASTJOB=1: raised to her corner the moment it may be, as a quick player does: the call cut off under it)
         seen.add('job'); await frames(3); await mark(s, 'job-raise');
         // (the button waited for, up to a minute of the wall: read in the step that found the job ready, it had not been
         // put up yet on a page at 72 ms of script a frame, budgetm on medium with its pictures packed, 24 November)
@@ -1132,6 +1142,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         console.log('frame 1: her corner held in the finder:', JSON.stringify(st0));
         if (st0.phase !== 'stop' || !st0.finder) { errors.push(`frame 1: her corner held in the finder, ${JSON.stringify(st0)} (the world stopped, seen in the lens)`); console.log(errors[errors.length - 1]); }
         await snap('1-stop-in-the-finder');
+        if (process.env.HEARD) console.log('call at the Stop:', JSON.stringify(await p.evaluate(() => { const st = window.__game.story.state; return { cut: st.cutCall, left: st.callLeft, rest: st.callRest }; })));
       }
       continue;
     }
@@ -1548,6 +1559,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   if (+process.env.SPEND && !spent) { errors.push(`frame ${process.env.SPEND}: was to be spent, and was not`); console.log(errors[errors.length - 1]); }
   { const fm = await p.evaluate(() => window.__findMarked || 0); if (fm) { errors.push(`frame ${fm}: its place is to be found, and a ring stands on it`); console.log(errors[errors.length - 1]); } }
   if (done) { await p.waitForTimeout(3000); await snap('end'); console.log('end', JSON.stringify(await state())); }
+  if (process.env.HEARD) console.log('heard:', JSON.stringify(await p.evaluate(() => (window.__heard || { lines: [] }).lines)));
   { const q = await p.evaluate(() => (window.__pops || []).splice(0)); // (and nobody seen to jump with the finder up since the last after's count: the last frame's ends on its after, #232)
     if (q.length) { errors.push(`${q.length} of the crowd jumped or left the street in view with the finder up (${q.slice(0, 4).map(e => (e.gone ? `walker ${e.i} gone ${e.m} m off` : `walker ${e.i} ${e.m} m at once, ${e.at} m off`) + ` in frame ${e.fi + 1}'s ${e.phase}`).join('; ')})`); console.log(errors[errors.length - 1]); }
     else console.log('nobody of the crowd jumped in view with the finder up, to the end'); }

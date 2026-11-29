@@ -559,7 +559,7 @@
 @media (pointer: coarse) { .game-stage.story .gd-tools { gap: 10px; } .game-stage.story .gd-tools button { padding: 10px 14px; border: 1px solid rgba(244, 239, 230, 0.3); border-radius: 2px; } .game-stage.story .gd-tools kbd { display: none; } }
 /* (a line stepped back to: said before, in a fainter hand, until on again brings back the one being said) */
 .game-stage.story .g-dialog.back p { color: rgba(244, 239, 230, 0.72); }
-.game-stage.story .g-dialog.back .gd-head::before { content: attr(data-before); /* (hud.js sets it, in the player's language) */ font: 400 12px/1 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: rgba(244, 239, 230, 0.5); }
+.game-stage.story .g-dialog.back .gd-head::before { content: "Said before"; font: 400 12px/1 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: rgba(244, 239, 230, 0.5); }
 .game-stage.story .g-dialog.back .gd-tools [data-gd="back"] { color: var(--amber); }
 
 /* ---- the words: three sizes and a backing, for the dialogue and the goal (log.js, remembered in this browser) */
@@ -1463,7 +1463,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 .gd-choices .look small { font: 400 12.5px/1.3 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: rgba(244, 239, 230, 0.6); }
 .gd-choices .look small kbd { font: inherit; }
 .game-stage.story .gd-choices button:has(.pr.hot) { box-shadow: 0 0 0 2px var(--amber), 0 10px 28px rgba(255, 207, 138, 0.25); transform: translateY(-3px); }
-.gd-choices .pr.hot b::after { content: " · " attr(data-hot); /* (story.js sets it, in the player's language) */ font-weight: 400; color: #8a4b12; letter-spacing: 0.04em; }
+.gd-choices .pr.hot b::after { content: " · look again"; font-weight: 400; color: #8a4b12; letter-spacing: 0.04em; }
 #g-story-slip.wrong p { text-decoration: line-through; text-decoration-color: var(--pen, #1d2a4a); text-decoration-thickness: 2px; color: rgba(43, 33, 24, 0.7); }
 /* A question someone waits on (story.js waitTick): a hairline under its answers, in the amber of the hour, running down
    from the right; when it has run out the player has said nothing */
@@ -1869,8 +1869,8 @@ html.bh-leave #g-menu { pointer-events: none; }
   #g-story-keys { left: max(16px, env(safe-area-inset-left)) !important; right: max(16px, env(safe-area-inset-right)) !important; transform: none !important; flex-direction: row !important; justify-content: space-between; align-items: flex-end !important; white-space: normal; bottom: max(170px, calc(env(safe-area-inset-bottom) + 170px)) !important; }
   #g-story-keys > span { max-width: 32%; line-height: 1.5; letter-spacing: 0.06em; }
   #g-story-keys > span:last-child { text-align: right; }
-  #g-story-cam:not(.up) { left: auto !important; right: max(16px, env(safe-area-inset-right)) !important; transform: none !important; bottom: max(92px, calc(env(safe-area-inset-bottom) + 92px)) !important; } /* (under the player's feet, where the shutter then stands) */
-  #g-story-hint { left: auto !important; right: max(16px, env(safe-area-inset-right)) !important; transform: none !important; bottom: max(232px, calc(env(safe-area-inset-bottom) + 232px)) !important; }
+  #g-story-cam:not(.up) { left: auto !important; right: max(16px, env(safe-area-inset-right)) !important; transform: none !important; bottom: max(230px, calc(env(safe-area-inset-bottom) + 230px)) !important; max-width: 118px; white-space: normal; line-height: 1.5; text-align: left; } /* (beside the player's legs at the right edge, a thumb's reach over the controls caption and the call's subtitle, both of which it lay over at the foot) */
+  #g-story-hint { left: auto !important; right: max(16px, env(safe-area-inset-right)) !important; transform: none !important; bottom: max(170px, calc(env(safe-area-inset-bottom) + 170px)) !important; } /* (under the camera, where the controls caption stood before the first steps: it is gone once she has walked) */
   /* (a call said hands-free is a subtitle: under the player's feet, over the stick, which it lets the thumb through to) */
   .game-stage.story .g-dialog:is(.free, .cut) { bottom: max(56px, calc(env(safe-area-inset-bottom) + 56px)) !important; }
   .game-stage.story:not(:has(#g-story-finder.on)):not(:has(.g-dialog:not([hidden]):not(.free):not(.cut))) .g-toasts { top: calc(max(var(--under, 150px), env(safe-area-inset-top, 0px)) + 14px) !important; bottom: auto !important; }
@@ -1879,16 +1879,3 @@ html.bh-leave #g-menu { pointer-events: none; }
   #g-story-cam:not(.up) { left: auto !important; right: max(22px, env(safe-area-inset-right)) !important; transform: none !important; } /* (over the hint at the right edge, off the player's legs) */
   .game-stage.story:not(:has(.g-dialog:not([hidden]))) .g-toasts { top: calc(max(var(--under, 82px), env(safe-area-inset-top, 0px)) + 14px) !important; bottom: auto !important; } /* (under the goal's foot as it stands, hud.js under()) */
 }
-
-/* ---------- Chinese and Japanese (web/i18n.js sets <html lang>; docs/I18N.md "Type") ---------- */
-/* Tracking is for Latin capitals: on small type in Chinese or Japanese it only spaces the characters apart, so it is taken off
-   everywhere but the big display titles (the title screen's name, the loader's, the card's), where wide tracking is the design.
-   (The negative margins that balanced the tracking are left: a few pixels on a centred label.) */
-:root:is(:lang(zh), :lang(ja)) body :not(#gt-title, #gt-title *, .loader > div > b, #g-story-card span, h1, h2) { letter-spacing: 0 !important; }
-/* Lines break at kinsoku (no closing mark opens a line), anywhere between characters, and pages and cards do not leave one
-   character alone on a last line */
-:root:is(:lang(zh), :lang(ja)) body { line-break: strict; word-break: normal; overflow-wrap: anywhere; }
-:root:is(:lang(zh), :lang(ja)) :is(p, .note, #gd-text, #g-story-card, #gt-title ~ *, .gt-blurb, .gt-line) { text-wrap: pretty; }
-:root:is(:lang(zh), :lang(ja)) :is(h1, h2, h3, #gt-title, #g-story-card span) { text-wrap: balance; }
-/* the body's size: a Chinese or Japanese character at the English's size reads smaller than a Latin letter of it */
-:root:is(:lang(zh), :lang(ja)) #gd-text { line-height: 1.7; }

@@ -28,7 +28,7 @@ window.OEPlate = (function () {
     plate.innerHTML = `<div class="plate-map"></div><div class="plate-scan"></div><div class="plate-shade"></div>
       <div class="plate-hud">
         <span class="ph-c tl"></span><span class="ph-c tr"></span><span class="ph-c bl"></span><span class="ph-c br"></span>
-        <span class="ph-t tl">${OEI18n.t('sys.plate.title', { name: esc(district ? OEI18n.t('sys.plate.district', { district: district.name, city: city.name }) : city.name) })}</span>
+        <span class="ph-t tl">Survey plate · <b>${esc(district ? `${district.name} · on the ${city.name} map` : city.name)}</b></span>
         <span class="ph-t tr">${esc(fmtLL(city))}</span>
         <span class="ph-t bl"><i class="ph-scale"><s></s><em></em></i></span>
         <span class="ph-t br"></span>
@@ -39,7 +39,7 @@ window.OEPlate = (function () {
     const run = { plate, imgs: [], ac: new AbortController(), fit: null };
     runs.set(loader, run);
     const facts = [];
-    if (city.buildings) facts.push(OEI18n.t('sys.plate.buildings', { count: Number(city.buildings).toLocaleString('en') }));
+    if (city.buildings) facts.push(`${Number(city.buildings).toLocaleString('en')} buildings`);
     if (city.extent_km) facts.push(`${city.extent_km[0]} × ${city.extent_km[1]} km`);
     plate.querySelector('.ph-t.br').textContent = facts.join(' · ');
     fetch(`data/${city.id}/scene.json`, { signal: run.ac.signal }).then(r => (r.ok ? r.json() : null)).then(scene => {

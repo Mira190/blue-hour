@@ -8,30 +8,29 @@
 //   quest, renderLines, sideObjectives, step, stepOf, talkTo, trackNear, tracked, wantsTalk
 'use strict';
 window.OEGameQuests = function (g) {
-  const tr = (k, v) => OEI18n.t(k, v); // (the words in the player's language, web/i18n.js)
   // ------------------------------------------------------------ quests, in parallel lines
   // The lines, what is done of them and the rules a step is met by are goals.js (OEGoals), which knows no
   // city and draws nothing; here is what the game shows when they move on, and where each step leads.
   const goals = OEGoals.create(g.G, {
     when: () => `${g.clock.d} ${g.MONTHS[g.clock.m - 1]} ${g.fmtMin(g.clock.min)}`,
     save: () => g.save(),
-    next: s => g.H.toast(tr('quest.next', { text: g.said(s.text) })),
+    next: s => g.H.toast(`<b>Next:</b> ${g.said(s.text)}`),
     begun: q => g.H.toast(`<b>${q.title}</b><span>${g.said(q.steps[0].text)}</span>`),
     done: (q, l, opened) => {
       g.A.chime(); g.A.thump();
       g.H.stamp(q.stamp, q.title);
-      if (g.life) { g.life.note(tr('quest.stamp', { stamp: q.stamp }), 'stamp'); g.life.emit('stamp', { id: q.id, stamp: q.stamp }); }
+      if (g.life) { g.life.note(`Stamp: ${q.stamp}`, 'stamp'); g.life.emit('stamp', { id: q.id, stamp: q.stamp }); }
       for (const x of opened) if (x.on_open) setTimeout(() => g.H.toast(x.on_open), 2600);
       g.renderPassport();
     },
     met: s => { if (s.type === 'sun' && g.life) g.life.emit('sun', { place: s.place }); },
-    tracking: (l, asked) => { g.guide.key = ''; if (asked) g.H.toast(tr('quest.tracking', { title: l.title || questOf(l).title })); },
+    tracking: (l, asked) => { g.guide.key = ''; if (asked) g.H.toast(`Tracking <b>${l.title || questOf(l).title}</b>`); },
   });
   const { Q, LINES, qs, ls, lineById, lineDone, lineOpen, openLines, tracked, questOf, stepOf, quest, step, completeStep, completeQuest, startQuest } = goals;
   function objective(l = tracked()) {
     const q = questOf(l);
     if (!q) return null;
-    if (!ls(l).started) { const n = g.npcById(q.giver); return { text: tr('quest.talk_to', { name: n.name, role: n.role }), at: [n.x, n.y], title: q.title, line: l }; }
+    if (!ls(l).started) { const n = g.npcById(q.giver); return { text: `Talk to ${n.name} (${n.role})`, at: [n.x, n.y], title: q.title, line: l }; }
     const s = stepOf(l);
     if (!s) return null;
     const out = { text: g.said(s.text), title: q.title, line: l };
@@ -42,8 +41,8 @@ window.OEGameQuests = function (g) {
     else if (s.type === 'surface' || s.type === 'under_bridge') { const st = g.nav.strips.find(x => x.name === (s.surface || x.name)); if (st) out.at = st.origin.slice(); }
     else if (s.type === 'land' || s.type === 'sun' || (s.type === 'visit' && s.place)) { const pl = g.placeByName(s.place); if (pl) out.at = g.centroid(pl); }
     else if (s.type === 'visit' || s.type === 'penguins') out.at = s.at || (g.colonies[0] && g.colonies[0].colony.viewing[0]);
-    if (s.type === 'visit' && s.after_dark && g.sun.altitude >= -0.5) out.text += ` ${tr('quest.after_dark', { time: g.fmtMin(g.dayLimits().sunset) })}`;
-    if (s.type === 'penguins') { const n = g.colonies.reduce((a, c) => a + c.near(g.player.x, g.player.y, s.radius || 40), 0); out.text += ` ${tr('quest.ashore', { n })}`; }
+    if (s.type === 'visit' && s.after_dark && g.sun.altitude >= -0.5) out.text += ` (after dark: sunset is ${g.fmtMin(g.dayLimits().sunset)})`;
+    if (s.type === 'penguins') { const n = g.colonies.reduce((a, c) => a + c.near(g.player.x, g.player.y, s.radius || 40), 0); out.text += ` (${n} ashore near you)`; }
     if (s.type === 'inspect' || s.type === 'gable') out.text += ` (${ls(l).inspected.length}/${(s.sources || s.kinds).length})`;
     return out;
   }
@@ -59,13 +58,13 @@ window.OEGameQuests = function (g) {
     const talk = q.talk.map(g.said).filter(Boolean);
     g.dlg.show(n, talk.length ? talk : q.talk.map(g.fill), q.choices, c => {
       n.talking = false;
-      if (c && c.action === 'set_time') { const [m, d] = c.date; g.setClock(g.clock.y, m, d, g.S.hm(c.time)); g.H.toast(tr('quest.time_set', { time: c.time, date: `${d} ${g.MONTHS[m - 1]}` })); }
+      if (c && c.action === 'set_time') { const [m, d] = c.date; g.setClock(g.clock.y, m, d, g.S.hm(c.time)); g.H.toast(`Time set to ${c.time}, ${d} ${g.MONTHS[m - 1]}`); }
       if (c && c.action === 'set_weather' && g.weather) {
         if (c.date || c.time) { const [m, d] = c.date || [g.clock.m, g.clock.d]; g.setClock(g.clock.y, m, d, c.time ? g.S.hm(c.time) : g.clock.min); }
         g.weather.set(c.weather || 'rain');
-        g.H.toast(`${c.time ? tr('quest.weather_at', { name: OEWeather.NAMES[c.weather || 'rain'], time: c.time }) : OEWeather.NAMES[c.weather || 'rain']}${c.date ? `, ${c.date[1]} ${g.MONTHS[c.date[0] - 1]}` : ''}. ${tr(g.touch ? 'quest.menu_touch' : 'quest.menu_key')}`);
+        g.H.toast(`${OEWeather.NAMES[c.weather || 'rain']}${c.time ? ` at ${c.time}` : ''}${c.date ? `, ${c.date[1]} ${g.MONTHS[c.date[0] - 1]}` : ''}. Change it in the menu${g.touch ? '' : ' (Esc)'}.`);
       }
-      if (c && c.action === 'dusk') { const t = Math.round(g.dayLimits().sunset) - 10; g.setClock(g.clock.y, g.clock.m, g.clock.d, t); g.H.toast(tr('quest.dusk_set', { time: g.fmtMin(t) })); }
+      if (c && c.action === 'dusk') { const t = Math.round(g.dayLimits().sunset) - 10; g.setClock(g.clock.y, g.clock.m, g.clock.d, t); g.H.toast(`Time set to ${g.fmtMin(t)}, ten minutes before sunset`); }
       startQuest(l, q);
       if (c && c.action === 'track' && lineById(c.line)) { qs.track = c.line; g.save(); } // the prologue lets you pick where to start
     });
@@ -87,9 +86,8 @@ window.OEGameQuests = function (g) {
     el.dataset.g = want;
     // said when it changes, then out of the way: a HUD holds what is read at a glance, not its key list
     el.classList.remove('rest'); clearTimeout(gaitRest); gaitRest = setTimeout(() => el.classList.add('rest'), 4000);
-    const gait = tr({ walk: 'quest.gait.walk', run: 'quest.gait.run', sprint: 'quest.gait.sprint' }[want]);
-    el.innerHTML = g.touch ? `<b>${gait}</b>`
-      : `<b>${gait}</b><span>${tr(want === 'walk' ? 'quest.gait.keys_walk' : 'quest.gait.keys_run')}</span>`;
+    el.innerHTML = g.touch ? `<b>${{ walk: 'Walking', run: 'Running', sprint: 'Sprinting' }[want]}</b>`
+      : `<b>${{ walk: 'Walking', run: 'Running', sprint: 'Sprinting' }[want]}</b><span><kbd>X</kbd> ${want === 'walk' ? 'run' : 'walk'} · <kbd>Shift</kbd> sprint</span>`;
   }
   // the world as the goals' rules read it (goals.js met)
   const goalWorld = {
@@ -106,7 +104,6 @@ window.OEGameQuests = function (g) {
   const sideObjectives = () => openLines().filter(l => l !== tracked()).map(l => objective(l)).filter(o => o && o.at);
   // the quest card's row of open lines: tap one to track it
   let linesKey = '';
-  OEI18n.on(() => { gaitShown = '-'; linesKey = ''; }); // (the gait's chip and the lines' row drawn again, in the language picked, when next asked)
   function renderLines() {
     const open = openLines().filter(l => l.quests.length), cur = tracked();
     const key = open.map(l => `${l.id}:${ls(l).qi}`).join('|') + `>${cur ? cur.id : ''}`;
@@ -114,8 +111,8 @@ window.OEGameQuests = function (g) {
     linesKey = key;
     const el = g.$('#gq-lines');
     el.hidden = open.length < 2;
-    el.innerHTML = open.map(l => `<button data-line="${l.id}" aria-pressed="${l === cur}" title="${tr('quest.lines.track')}">${l.title || questOf(l).title}<span class="num">${ls(l).qi}/${l.quests.length}</span></button>`).join('')
-      + (g.touch ? '' : `<span class="key">${tr('quest.lines.switch')}</span>`);
+    el.innerHTML = open.map(l => `<button data-line="${l.id}" aria-pressed="${l === cur}" title="Track this walk">${l.title || questOf(l).title}<span class="num">${ls(l).qi}/${l.quests.length}</span></button>`).join('')
+      + (g.touch ? '' : '<span class="key"><kbd>T</kbd> switch</span>');
   }
   return { LINES, Q, checkSteps, completeQuest, completeStep, cycleTrack, gaitChip, goals, ls, objective, openLines, qs, quest, renderLines, sideObjectives, step, stepOf, talkTo, trackNear, tracked, wantsTalk };
 };

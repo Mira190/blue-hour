@@ -89,11 +89,11 @@ window.OEOnboard = (function () {
     const el = document.createElement('div');
     el.className = 'ob-tour';
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', OEI18n.t('tour.title'));
+    el.setAttribute('aria-label', 'Getting started');
     el.dataset.hush = ''; // the area sign (game/places.js) waits while it shows
-    el.innerHTML = `<div class="ob-veil"></div><div class="ob-ring none"></div><div class="ob-card" aria-live="polite"><div class="ob-eb"><span>${OEI18n.t('tour.title')}</span><span class="ob-n"></span></div><h3></h3><p></p>
+    el.innerHTML = `<div class="ob-veil"></div><div class="ob-ring none"></div><div class="ob-card" aria-live="polite"><div class="ob-eb"><span>Getting started</span><span class="ob-n"></span></div><h3></h3><p></p>
       <div class="ob-dots">${steps.map(() => '<i></i>').join('')}</div>
-      <div class="ob-acts"><button class="ob-skip" type="button">${OEI18n.t('tour.skip_tour')}</button><span class="ob-nav"><button class="ob-back" type="button">${OEI18n.t('tour.back')}</button><button class="ob-next" type="button">${OEI18n.t('tour.next')}</button></span></div></div>`;
+      <div class="ob-acts"><button class="ob-skip" type="button">Skip tour</button><span class="ob-nav"><button class="ob-back" type="button">Back</button><button class="ob-next" type="button">Next</button></span></div></div>`;
     root.appendChild(el);
     const $ = s => el.querySelector(s), ring = $('.ob-ring'), card = $('.ob-card'), veil = $('.ob-veil');
     let i = 0, ended = false, timer = 0;
@@ -131,7 +131,7 @@ window.OEOnboard = (function () {
       $('p').innerHTML = touch && st.touch ? st.touch : st.text;
       el.querySelectorAll('.ob-dots i').forEach((d, k) => d.classList.toggle('on', k <= i));
       $('.ob-back').hidden = i === 0;
-      $('.ob-next').textContent = i === steps.length - 1 ? OEI18n.t('tour.start') : OEI18n.t('tour.next');
+      $('.ob-next').textContent = i === steps.length - 1 ? 'Start exploring' : 'Next';
       el.dataset.step = st.id || String(i);
       place();
     }
@@ -175,7 +175,7 @@ window.OEOnboard = (function () {
 
   // the first-time coach for a set of controls (above): one step at a time, ticked off as the player does it
   let coachCur = null;
-  function coach(id, steps, { onEnd = null, label = OEI18n.t('tour.coach.first') } = {}) {
+  function coach(id, steps, { onEnd = null, label = 'First time' } = {}) {
     const seen = read().coached || {};
     if (seen[id] || !steps.length) return null;
     if (coachCur) coachCur.end();
@@ -185,7 +185,7 @@ window.OEOnboard = (function () {
     el.className = 'ob-coach';
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
-    el.innerHTML = `<div class="ob-eb"><span></span><span class="ob-r"><span class="ob-n"></span><button class="ob-skip" type="button">${OEI18n.t('tour.coach.skip')}</button></span></div><h3></h3><p></p><div class="ob-dots">${steps.map(() => '<i></i>').join('')}</div>`;
+    el.innerHTML = `<div class="ob-eb"><span></span><span class="ob-r"><span class="ob-n"></span><button class="ob-skip" type="button">Skip</button></span></div><h3></h3><p></p><div class="ob-dots">${steps.map(() => '<i></i>').join('')}</div>`;
     el.querySelector('.ob-eb span').textContent = label;
     document.body.appendChild(el);
     const $ = q => el.querySelector(q);
