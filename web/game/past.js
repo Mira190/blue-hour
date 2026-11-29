@@ -41,11 +41,14 @@ window.OEPast = (function () {
       if (n && n.array instanceof Float32Array) { const u = new Int8Array(n.count * 4); for (let i = 0; i < n.count; i++) for (let k = 0; k < 3; k++) u[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, n.array[i * 3 + k])) * 127); g.setAttribute('normal', new THREE.BufferAttribute(u, 4, true)); }
       return g;
     };
-    for (const file of ['assets/past/past.glb']) new THREE.GLTFLoader().load(file, gl => {
+    // (fetched when it is first wanted, a thing placed or the warm-up behind the title, never in the load before the title:
+    // only the story's camera sees it, and its download and unpacking were half a megabyte and a phone's CPU in the set-up)
+    let asked = false;
+    const ask = () => { if (asked) return; asked = true; for (const file of ['assets/past/past.glb']) new THREE.GLTFLoader().load(file, gl => {
       gl.scene.updateMatrixWorld(true);
       gl.scene.traverse(o => { if (o.isMesh) { got[o.name] = lean(o.geometry.clone().applyMatrix4(o.matrixWorld)); got[o.name].computeBoundingSphere(); got[o.name].computeBoundingBox(); } });
       if (!--pending) { kit = got; waiting.splice(0).forEach(f => f()); }
-    }, undefined, e => { console.warn(`${file} is unavailable:`, e); if (!--pending) { kit = got; waiting.splice(0).forEach(f => f()); } });
+    }, undefined, e => { console.warn(`${file} is unavailable:`, e); if (!--pending) { kit = got; waiting.splice(0).forEach(f => f()); } }); };
     // A thing of that year is a thing: it stands on the ground with its shadow under it, the people of tonight who
     // stand in front of it hide it as they would hide anything, and it is lit as a lamp over that street would have
     // lit it (tonight's light is not its light), so that its form is seen. Only what stood where something has since
@@ -126,7 +129,7 @@ void main() { vec2 nd = vPastClip.xy / vPastClip.w; if (nd.x < uPast.x || nd.x >
         };
         g.add(m);
       };
-      if (kit) put(); else waiting.push(put);
+      if (kit) put(); else { waiting.push(put); ask(); }
       world.add(g); live.add(one);
       // (taken away, its model leaves the GPU when nothing else of the frame is drawn with it: a phone at frame 5 held
       // the board, the boy's box, the lamp and the dome it had photographed, issue 105; drawn again, it is sent again)
@@ -141,7 +144,7 @@ void main() { vec2 nd = vPastClip.xy / vPastClip.w; if (nd.x < uPast.x || nd.x >
     // colours and normals as lean() leaves them); the program is shared by every relic (customProgramCacheKey 'past')
     let spare = null;
     function warm(fn) {
-      return new Promise(r => { if (kit) r(); else waiting.push(r); }).then(() => {
+      return new Promise(r => { if (kit) r(); else { waiting.push(r); ask(); } }).then(() => {
         const name = Object.keys(kit)[0];
         if (spare || !name) return null;
         spare = new THREE.Group(); spare.name = 'past-spare'; spare.visible = false;

@@ -1014,6 +1014,7 @@
   "sys.boot.old": "このブラウザは古いため、ブルーアワーを動かせません。最新の Chrome、Edge、Firefox、または Safari 16.4 以降が必要です。",
   "sys.boot.reload": "再読み込み",
   "sys.boot.start": "ブルーアワーを開始できませんでした。読み込み中に問題が起きました。再読み込みしてください。",
+  "sys.boot.stall": "読み込みが止まっています。再読み込みしてください。",
   "sys.clock.date": "{month}{d}日",
   "sys.clock.date_live": "{month}{d}日 · リアルタイム",
   "sys.clock.date_paused": "{month}{d}日 · 一時停止",
