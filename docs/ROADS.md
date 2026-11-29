@@ -866,12 +866,21 @@ along a car's side at 0.12 m from its middle, 0.13 m into its own body, past the
 **What the drivers do now** (`web/game/actors.js` traffic, the constants `PASS_*` and `STOP_SHORT`). For each person
 near a car's way (you on foot, the story's figures, the guide, the map's people and the crowd), the car works out how
 far its side will pass from the body (box to a 0.25 m body), and how far on it is abeam of them:
-- out in the carriageway, or you, a figure or the guide wherever you stand: under 0.55 m it waits, as for someone in
-  its way (after 5 s it edges on, and a walker of the crowd steps aside); under 1 m it passes at a walking pace,
-  1.2 m/s; from 1 m to 2.5 m at up to 30 km/h at the band's edge. It slows for them at 2 m/s² from far enough back;
-- one of the crowd on the footway, by the kerb: 2.5 m/s within 0.2 m, faster further out, not slowed for past 0.8 m,
-  so that a kerb's waiting crowd does not stop the Scramble's turns;
-- beside its body already (someone who stepped up to it): the same speed, now.
+- out in the carriageway (in a hero level its drawn carriageway, `nav.carriageway`; elsewhere the road's width), or
+  you, a figure or the guide wherever you stand: under 0.55 m it waits for one standing, as for someone in its way
+  (after 5 s it edges on, and a walker of the crowd steps aside), and passes one of the crowd walking by at 0.8 m/s
+  and does not slow for one walking by more than a metre off;
+  under 1 m it passes at a walking pace, 1.2 m/s; from 1 m to 2.5 m at up to 30 km/h at the band's edge. It slows for
+  them at 2 m/s² from far enough back;
+- beside its body already (someone who stepped up to it): the same speed, now;
+- the crowd on the footway is not slowed for.
+
+Two first tries were taken out, because the drive to 109 from Hachiko (`tools/check.sh roads`, start 1) went over its
+time in half its plays: holding for every walker streaming past a car's side kept cars in the Scramble's box, and its
+next turn waited on them; and slowing for the crowd on the footway by the kerb (also through the road test's 0.3 m past
+the kerb, which reads the kerb's front row as out in the road) stood the narrow one-way street north of Hachiko behind
+its queues. Slowing out to 2.5 m for walkers crossing by, too, sent cars out of the Scramble's box at a crawl behind
+its last walkers, and the queues behind them waited for room.
 
 A stop for someone leaves 0.55 m from the bumper to the body (`peopleIn`, `walkerDeeper` with a length margin for
 people, not for posts), and a square's walker going close along a car keeps its body clear of the box (0.27 m from its

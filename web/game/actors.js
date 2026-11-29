@@ -2946,11 +2946,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   // passing a person (#276): Road Traffic Act art. 18(2), a driver passing a pedestrian keeps a safe interval or goes
   // slowly. A person within PASS_BAND m of the side of a vehicle's way (box to body, a body PASS_BODY m round its middle),
   // out in the carriageway, is passed at a walking pace, PASS_WALK m/s, within a metre, and at up to PASS_WALK + PASS_RISE
-  // a metre more out to the band's edge (30 km/h at 2.5 m); under PASS_HOLD it is waited on, as one in the way. So are you,
-  // the story's figures and the guide, wherever you stand (a corner cut over the kerb). One of the crowd on the footway is
-  // passed at KERB_V m/s within 0.2 m, faster further out, and not slowed for past PASS_KERB m. Slowed for at PASS_B m/s²
+  // a metre more out to the band's edge (30 km/h at 2.5 m); under PASS_HOLD, standing, it is waited on, as one in the way
+  // (one of the crowd walking by: passed at PASS_CREEP, and not slowed for past a metre). So are you, the story's figures
+  // and the guide, wherever you stand (a corner cut
+  // over the kerb). The crowd on the footway is not slowed for: slowed for at every kerb, the narrow streets' queues stood
+  // behind it. Slowed for at PASS_B m/s²
   // (docs/ROADS.md, "Passing a person"). A stop for someone leaves STOP_SHORT m from bumper to body
-  const PASS_BODY = 0.25, PASS_BAND = 2.5, PASS_HOLD = 0.55, PASS_WALK = 1.2, PASS_RISE = (8.3 - 1.2) / 1.5, PASS_KERB = 0.8, KERB_V = 2.5, PASS_B = 2, STOP_SHORT = 0.55;
+  const PASS_BODY = 0.25, PASS_BAND = 2.5, PASS_HOLD = 0.55, PASS_WALK = 1.2, PASS_RISE = (8.3 - 1.2) / 1.5, PASS_B = 2, STOP_SHORT = 0.55, PASS_CREEP = 0.8;
   const BUS_A = 1.6, BEND_B = 2.2, BEND_W = 6; // the sideways pull a bus takes a bend with (m/s²), how hard it brakes for one ahead, and how far either side it reads a bend (m)
   const STUCK = 20;    // seconds stopped behind a car that won't move (not queueing at a junction) before turning round
   const LEVEL = 3;     // cars and people this far apart in height are on different levels: a deck over a street (m)
@@ -3460,9 +3462,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const k = bucket(Math.floor(x / CELL), Math.floor(y / CELL));
       bchain[nb] = bhead[k]; bhead[k] = nb++;
     }
-    // is blocker j out in the carriageway (the crowd's crossings.road, game.js: asked once a frame, only of those beside a way)
+    // is blocker j out in the carriageway: in a hero level, its drawn carriageway (nav.carriageway, game.js, to its kerb's
+    // line); elsewhere the crowd's crossings.road (the road's width and 0.3 m, which takes in the kerb's front row: one
+    // waiting there read as out in the road, and every car in the kerb's lane crawled past them). Asked once a frame, of
+    // those beside a way only
     function onRoadB(j) {
-      if (bon[j] < 0) { const R = crowd && crowd.crossings && crowd.crossings.road; bon[j] = R ? (R(bx[j], by[j]) ? 1 : 0) : 1; }
+      if (bon[j] < 0) {
+        const cw = nav && nav.carriageway ? nav.carriageway(bx[j], by[j]) : null, R = crowd && crowd.crossings && crowd.crossings.road;
+        bon[j] = cw !== null && cw !== undefined ? (cw ? 1 : 0) : R ? (R(bx[j], by[j]) ? 1 : 0) : 1;
+      }
       return bon[j] === 1;
     }
     // call fn(car) for every car with its centre within about r of (x, y) (and, given z, on that level):
@@ -3619,6 +3627,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return hit;
     }
     let redRuns = 0, revs = 0, laneChanges = 0, outOfRing = 0, squeezes = 0;
+    const passAt = new Map(); // (car-seconds slowed or held by a person beside its way, by 20 m cell: 'x,y' -> [slowed, held], #276; stats())
     // ---- knots: who waits on whom, the whole traffic at once. Every car standing still names the one car it waits on:
     // the car ahead it brakes for or is held by (front), the car whose movement holds it out of a junction (xBy, from
     // junctions.js may), the car whose place on its way out leaves it no room (roomBy, from room). Followed from car to
@@ -4069,7 +4078,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         }
         c.inAhead = !!c.mv && api.extra.length > 1 && api.extra.some(o => o.ahead && boxIn(c, o)); // (in a junction, in where a ride backing out will be)
         const left = c.dir > 0 ? l.len - c.s : c.s, nl = c.nx ? c.nx[0] : -1, nd = c.nx ? (c.nx[1] === 0 ? 1 : -1) : 0;
-        let gap = 40, byCar = false, swerve = 0, front = null, why = '', walker = -1, vPass = Infinity; // (vPass: the speed it may have now to pass the people beside its way, PASS_*)
+        let gap = 40, byCar = false, swerve = 0, front = null, why = '', walker = -1, vPass = Infinity, sideHold = false; // (vPass: the speed it may have now to pass the people beside its way, PASS_*)
         c.roomBy = null; // (set again by room() while it waits for room this frame: knots)
         // the road ends ahead in nothing (a stub at the map's edge, a dead end): it slows to turn round there
         if (!c.nx && !arm && left + 4 < gap) { gap = left + 4; why = 'end'; }
@@ -4278,10 +4287,14 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               { const ax = px - c.x, ay = py - c.y, aa = ax * fx + ay * fy; if (aa > -c.half && aa < c.half) { const cb = Math.abs(-ax * fy + ay * fx) - c.hw - PASS_BODY; if (cb < clear) { clear = cb; along = -1; } } }
               if (clear >= PASS_BAND) continue;
               const onR = bi[j] === -2 || onRoadB(j); // (you, a figure of the story and the guide wherever they stand; the crowd and the map's people out in the road)
-              if (!onR && clear >= PASS_KERB) continue;
-              // (out in the road and too close to pass with room: waited on as one in its way, edging on after a while, as above)
-              if (onR && along >= 0 && clear < PASS_HOLD) { const g = Math.max(c.pw > 5 ? 2.9 : 0, along); if (g < gap) { gap = g; byCar = false; front = null; why = 'person'; walker = bi[j]; } continue; }
-              const vc = onR ? PASS_WALK + Math.max(0, clear - 1) * PASS_RISE : KERB_V + Math.max(0, clear - 0.2) * 15;
+              if (!onR) continue; // (one of the crowd on the footway: theirs, not the road's; slowing for each by the kerb held narrow streets' queues)
+              // (out in the road, standing, too close to pass with room: waited on as one in its way, edging on after a while, as
+              // above. One of the crowd walking by is passed at a slow walk instead: they are gone in a moment, and cars in a
+              // scramble's box held for each walker streaming past their sides kept the box full, its next turn waiting on them)
+              const walking = bi[j] >= 0 && crowd.P[bi[j]].v > 0.3;
+              if (onR && along >= 0 && clear < PASS_HOLD && !walking) { const g = Math.max(c.pw > 5 ? 2.9 : 0, along); if (g < gap) { gap = g; byCar = false; front = null; why = 'person'; walker = bi[j]; sideHold = true; } continue; }
+              if (walking && clear >= 1) continue; // (one walking across, out of reach in a moment: the band past a metre is for one who stands; slowed for out to it, cars left a scramble's box at a crawl behind its last walkers and the queues behind waited for room)
+              const vc = clear < PASS_HOLD ? PASS_CREEP : PASS_WALK + Math.max(0, clear - 1) * PASS_RISE;
               const va = along < 0 ? vc : Math.sqrt(vc * vc + 2 * PASS_B * along);
               if (va < vPass) vPass = va;
             }
@@ -4807,6 +4820,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // up to the limit, and braking in time for what is ahead (gently from far off, at most 3.5 m/s²)
         // (in the weather, cars.js setWeather: slower on a wet or snowy road and in fog, slower still through a bend, and braking for a gap from farther back)
         const want = tangled > 0 && !behind ? 1.5 : gap < 2.6 ? 0 : Math.min(l.v * PACE * WXT.pace, c.vBend * WXT.corner, (gap - 2.6) * 0.9 / WXT.headway, Math.sqrt(7 * WXT.grip * (gap - 2.6)) + 0.5, vPass);
+        if ((vPass < Infinity && want > 0 && want >= vPass - 1e-6) || (sideHold && why === 'person' && c.v < 0.5)) { const k = `${Math.round(c.x / 20) * 20},${Math.round(c.y / 20) * 20}`, a = passAt.get(k) || [0, 0]; a[want > 0 ? 0 : 1] += dt; passAt.set(k, a); }
         // and what it closes on, by the Intelligent Driver Model's interaction term (Treiber, Hennecke and
         // Helbing 2000): the gap it wants grows with its speed and with how fast it closes, so it starts to
         // brake early and gently for a queue or a red line seen from 40 m, rather than at the last moment at
@@ -5171,7 +5185,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       return added;
     }
-    return Object.assign(api, { update, review, take, footprint, reverse, canReverse, upgrade, revLog, postLog, stats: () => Object.assign(JN.stats(), { revs, redRuns, redLog, laneChanges, outOfRing, squeezes, knotsUndone, knotsGone, knotLog, conflicts: JN.conflicts() }) });
+    return Object.assign(api, { update, review, take, footprint, reverse, canReverse, upgrade, revLog, postLog, stats: () => Object.assign(JN.stats(), { revs, redRuns, redLog, laneChanges, outOfRing, squeezes, passAt: [...passAt].sort((p, q) => q[1][0] + q[1][1] - p[1][0] - p[1][1]).slice(0, 12), knotsUndone, knotsGone, knotLog, conflicts: JN.conflicts() }) });
   }
 
   // ------------------------------------------------------------ text sprites (names, markers)
