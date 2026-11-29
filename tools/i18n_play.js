@@ -10,10 +10,10 @@ const [,, out = '/tmp/i18n-play', langs = 'zh,ja', sizes = '1440x900,390x844'] =
 const PORT = process.env.PORT || 8800;
 const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--disable-gpu-watchdog'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'];
 // the text of the page that is cut off or past the screen, as the page has it now
-const audit = () => {
-  const bad = [], W = innerWidth, H = innerHeight;
+const audit = rootSel => {
+  const bad = [], W = innerWidth, H = innerHeight, root = (rootSel && document.querySelector(rootSel)) || document.body;
   const seen = el => { for (let e = el; e && e !== document.documentElement; e = e.parentElement) { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; } return true; };
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n; (n = walker.nextNode());) {
     const t = n.nodeValue.trim(); if (!t || /^[\s ·•–—×↵]*$/.test(t)) continue;
     const el = n.parentElement; if (!el || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TITLE'].includes(el.tagName) || !seen(el)) continue;
@@ -26,7 +26,9 @@ const audit = () => {
       for (let a = el; a && a !== document.body; a = a.parentElement) {
         const s = getComputedStyle(a); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
         const q = a.getBoundingClientRect(); if (q.width < 2 || q.height < 2) continue;
-        if (a.scrollHeight > a.clientHeight + 2 && (s.overflowY === 'auto' || s.overflowY === 'scroll')) continue; // (scrolls: not cut)
+        if (a.scrollHeight > a.clientHeight + 2 && (s.overflowY === 'auto' || s.overflowY === 'scroll')) break; // (scrolls: what is below is reached by scrolling, not cut)
+        const ox = Math.min(b.right, q.right) - Math.max(b.left, q.left), oy = Math.min(b.bottom, q.bottom) - Math.max(b.top, q.top);
+        if (ox <= 0 || oy <= 0) continue; // (wholly outside its frame: put away, not cut)
         if (b.right > q.right + 1.5 || b.left < q.left - 1.5 || b.bottom > q.bottom + 1.5 || b.top < q.top - 1.5) { bad.push(`clipped by ${a.id ? '#' + a.id : a.tagName.toLowerCase() + '.' + String(a.className).split(' ')[0]}: ${name}`); clipped = true; break; }
       }
       if (clipped) break;
@@ -43,10 +45,10 @@ const audit = () => {
     const [w, h] = size.split('x').map(Number), touch = w < 500, tag = `${lang}-${touch ? 'phone' : 'desk'}`;
     const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
     await p.addInitScript(face.hook);
-    const fail = m => { fails.push(`${tag}: ${m}`); console.log(`FAIL ${tag}: ${m}`); };
+    const fail = m => { fails.push(`${tag}: ${m}`); console.log(`FAIL ${tag}: ${m}`); fs.appendFileSync(`${out}/fails.txt`, `${tag}: ${m}\n`); };
     p.on('pageerror', e => fail('pageerror ' + String(e).slice(0, 200)));
     const snap = async k => { await p.screenshot({ path: `${out}/${tag}-${k}.png` }).catch(() => {}); };
-    const check = async k => { const bad = await p.evaluate(audit); for (const x of bad) fail(`${k}: ${x}`); await snap(k); };
+    const check = async (k, root) => { const bad = await p.evaluate(audit, root); for (const x of bad) fail(`${k}: ${x}`); await snap(k); };
     const tap = sel => (touch ? p.tap(sel, { timeout: 20000 }).catch(() => p.evaluate(s => document.querySelector(s).click(), sel)) : p.evaluate(s => document.querySelector(s).click(), sel));
     const vis = q => p.evaluate(q => { const e = document.querySelector(q), r = e && e.getBoundingClientRect(); return !!e && !e.hidden && r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden'; }, q);
     await p.goto(`http://localhost:${PORT}/?lang=${lang}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -58,25 +60,43 @@ const audit = () => {
     await check('title');
     if (await vis('#gt-opts-go')) { await tap('#gt-opts-go'); await p.waitForTimeout(1200); await check('options'); await tap('#gt-opts-back'); await p.waitForTimeout(800); }
     // the story: Begin (a phone's title by its screens), then the office's call
-    for (let k = 0; k < 12; k++) {
-      const at = await p.evaluate(() => { const t = document.getElementById('g-title'), g = window.__game, ph = g && g.story && g.story.state.phase; return !t || t.hidden || (ph && ph !== 'idle' && ph !== 'dressed') ? 'in' : t.dataset.screen || 'menu'; });
+    for (let k = 0; k < 16; k++) {
+      const at = await p.evaluate(() => { const t = document.getElementById('g-title'), g = window.__game, ph = g && g.story && g.story.state.phase; return ph && ph !== 'idle' && ph !== 'dressed' ? 'in' : t && !t.hidden ? t.dataset.screen || 'menu' : 'held'; });
+      console.log(`${tag}: title at ${at}`);
       if (at === 'in') break;
       if (at === 'who') { await tap('#gt-who [data-c="W"]'); await p.waitForTimeout(400); await check('who'); await tap('#gt-who-go'); }
       else if (at === 'story' || (!touch && await vis('#gt-play'))) await tap(await vis('#gt-play') ? '#gt-play' : '#gt-continue');
       else if (await vis('#gt-story-go')) await tap('#gt-story-go');
-      else await tap('#gt-play');
-      await p.waitForTimeout(1500);
+      else await tap('#gt-play'); // ('held': the title put away, the story not yet begun: Begin again)
+      await p.waitForTimeout(touch ? 1500 : 3000);
     }
     // the job sheet and the first talk: wait for the dialogue box to open on the call
     let talked = false;
-    for (let k = 0; k < 240 && !talked; k++) { talked = (await p.evaluate(() => !document.getElementById('gd').hidden && document.getElementById('gd-text').textContent.length > 4)); if (!talked) await p.waitForTimeout(1000); }
+    for (let k = 0; k < 240 && !talked; k++) { talked = (await p.evaluate(() => !document.getElementById('gd').hidden && document.getElementById('gd-text').textContent.length > 4)); if (!talked) { if (k % 30 === 29) console.log(`${tag}: waiting ` + await p.evaluate(() => { const s = window.__game.story.state; return JSON.stringify({ fi: s.fi, phase: s.phase, beat: s.beat, gd: !document.getElementById('gd').hidden, t: document.getElementById('gd-text').textContent.length }); })); await p.waitForTimeout(1000); } }
+    console.log(`${tag}: talk ${talked}`);
     if (!talked) fail('no first talk in 4 minutes'); else {
       await p.waitForTimeout(6000); await check('talk');
       const f = await p.evaluate(() => window.__talkFace && window.__talkFace()); if (f && f.over && f.over.some(o => o.share > 0.25)) fail('the talk covers the speaker: ' + JSON.stringify(f.over.slice(0, 2)));
     }
     if (await vis('#g-quest')) await check('goal');
-    await p.evaluate(() => document.getElementById('g-menu').hidden = false).catch(() => {}); await p.waitForTimeout(600); await check('pause');
+    await p.evaluate(() => document.getElementById('g-menu').hidden = false).catch(() => {}); await p.waitForTimeout(600); await check('pause', '#g-menu .g-panel');
     const miss = await p.evaluate(() => [...OEI18n.missing]); if (miss.length) fail(`${miss.length} words shown in English: ${miss.slice(0, 8).join(', ')}`);
+    // the walk: from the title's second way in (Walk Shibuya), through who you play and the opening flight, to the office's call
+    await p.goto(`http://localhost:${PORT}/?lang=${lang}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
+    await p.evaluate(() => { try { localStorage.removeItem('bh-walk-intro'); } catch (e) { /* storage blocked */ } });
+    let wtalk = false;
+    for (let k = 0; k < 300 && !wtalk; k++) {
+      const at = await p.evaluate(() => { const t = document.getElementById('g-title'); return t && !t.hidden ? t.dataset.screen || 'menu' : 'in'; }).catch(() => 'in');
+      if (at === 'press') await tap('#gt-press-go');
+      else if (at === 'who') { await tap('#gt-who [data-c="W"]'); await p.waitForTimeout(400); await tap('#gt-who-go'); }
+      else if (at !== 'in') { if (await vis('#gt-walk-set')) await tap('#gt-walk-set'); else if (await vis('#gt-walk-go')) await tap('#gt-walk-go'); else if (await vis('#gt-story-go')) await tap('#gt-story-go'); else if (!touch) await tap('#gt-walk-go'); }
+      wtalk = await p.evaluate(() => !document.getElementById('gd').hidden && document.getElementById('gd-text').textContent.length > 4).catch(() => false);
+      if (!wtalk) await p.waitForTimeout(1500);
+    }
+    console.log(`${tag}: walk talk ${wtalk}`);
+    if (!wtalk) fail('the walk has no first talk in 450 s'); else { await p.waitForTimeout(5000); await check('walk-talk'); }
+    const miss2 = await p.evaluate(() => [...OEI18n.missing]); if (miss2.length) fail(`walk: ${miss2.length} words shown in English: ${miss2.slice(0, 8).join(', ')}`);
     await p.close();
   }
   await b.close();
