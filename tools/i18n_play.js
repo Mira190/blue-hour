@@ -82,13 +82,16 @@ const english = rootSel => {
     }
     // the job sheet and the first talk: wait for the dialogue box to open on the call
     let talked = false;
-    for (let k = 0; k < 240 && !talked; k++) { talked = (await p.evaluate(() => !document.getElementById('gd').hidden && document.getElementById('gd-text').textContent.length > 4)); if (!talked) { if (k % 30 === 29) console.log(`${tag}: waiting ` + await p.evaluate(() => { const s = window.__game.story.state; return JSON.stringify({ fi: s.fi, phase: s.phase, beat: s.beat, gd: !document.getElementById('gd').hidden, t: document.getElementById('gd-text').textContent.length }); })); await p.waitForTimeout(1000); } }
+    let sheet = false;
+    for (let k = 0; k < 240 && !talked; k++) {
+      if (!sheet && await p.evaluate(() => { const st = window.__game.story.state; return st.beat === 'order'; }).catch(() => false)) { sheet = true; await p.waitForTimeout(2500); await check('jobsheet'); } talked = (await p.evaluate(() => !document.getElementById('gd').hidden && document.getElementById('gd-text').textContent.length > 4)); if (!talked) { if (k % 30 === 29) console.log(`${tag}: waiting ` + await p.evaluate(() => { const s = window.__game.story.state; return JSON.stringify({ fi: s.fi, phase: s.phase, beat: s.beat, gd: !document.getElementById('gd').hidden, t: document.getElementById('gd-text').textContent.length }); })); await p.waitForTimeout(1000); } }
     console.log(`${tag}: talk ${talked}`);
     if (!talked) fail('no first talk in 4 minutes'); else {
       await p.waitForTimeout(6000); await check('talk');
       const f = await p.evaluate(() => window.__talkFace && window.__talkFace()); if (f && f.over && f.over.some(o => o.share > 0.25)) fail('the talk covers the speaker: ' + JSON.stringify(f.over.slice(0, 2)));
     }
-    if (await vis('#g-quest')) await check('goal');
+    // the goal line: the story's own, once the call is done and the job is the player's
+    for (let k = 0; k < 120; k++) { const t = await p.evaluate(() => { const e = document.getElementById('g-story-goal'), r = e && e.getBoundingClientRect(); return e && r.width > 4 && getComputedStyle(e).opacity > 0.5 ? e.textContent.trim() : ''; }).catch(() => ''); if (t) { await p.waitForTimeout(1500); await check('goal'); break; } await p.waitForTimeout(1000); }
     await p.evaluate(() => document.getElementById('g-menu').hidden = false).catch(() => {}); await p.waitForTimeout(600); await check('pause', '#g-menu .g-panel');
     const miss = await p.evaluate(() => [...OEI18n.missing]); if (miss.length) fail(`${miss.length} words shown in English: ${miss.slice(0, 8).join(', ')}`);
     // the walk: from the title's second way in (Walk Shibuya), through who you play and the opening flight, to the office's call
