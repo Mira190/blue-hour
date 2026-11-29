@@ -101,6 +101,7 @@ called on. "Flow" means `tools/ux_flow.js` judges it across a way in. "Eye" mean
 | T3 | What is read is in sentence case. Spaced capitals are for eyebrows and names of three words or fewer, never for an instruction. | XAG 101 (sentence case; spaced caps slow reading) | eye |
 | T4 | Words over the picture have contrast of 4.5:1 against the lightest part behind them, through a backing or a shade. The backing is the player's choice (Words: Backing). | XAG 102, XAG 104 | eye; `tools/story_play.js` words check |
 | T5 | Subtitles: at most 2 lines of about 40 characters, the speaker named when the speaker changes. | XAG 104; GAG, subtitles | `tools/story_play.js` |
+| T6 | No words run past the screen's side or out of their panel. A button whose words grow with the floor wraps them. | the phone's pause, 29 November: "Start the evening again" kept on one line pushed the close button off the screen | probe (off-screen) |
 
 ### The HUD
 

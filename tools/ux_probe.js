@@ -3,6 +3,7 @@
 // which returns what is on the screen and every rule the screen breaks:
 //   text-floor     words drawn smaller than the floor (UX.md T1: 12 CSS px for any words, 15 for what is read: lines,
 //                  cards, the goal), measured on the glyphs as drawn (font size times the scale of every transform over it)
+//   off-screen     words that run past the screen's side (a line kept whole that the screen cannot hold: UX.md T6)
 //   label-under    a button whose name is drawn smaller than the words under it that explain it (T2)
 //   target         on a touch screen, a control smaller than 44 x 44 CSS px (UX.md I3, Apple's HIG)
 //   input-word     on a touch screen, a key named in words or a key cap shown (UX.md I1: Esc, Enter, Space, Shift, Tab, a
@@ -65,6 +66,8 @@ const hook = () => {
       const fs = parseFloat(getComputedStyle(e).fontSize) * scaleOf(e);
       const min = e.closest(READ) ? READ_MIN : TEXT_MIN;
       if (fs >= 1 && fs + 0.05 < min) add('text-floor', e, `${fs.toFixed(1)} px < ${min}: "${t.slice(0, 40)}"`);
+      // (words that run off the screen's side: a line kept whole that the screen cannot hold)
+      { const r = e.getBoundingClientRect(); if (r.right > innerWidth + 1 || r.left < -1) { add('off-screen', e, `${Math.round(r.left)} to ${Math.round(r.right)} px of ${innerWidth}: "${t.slice(0, 40)}"`); } }
       if (touch && (e.tagName === 'KBD' || (KEYS.test(t) && !e.closest('[data-ux-keys]')))) add('input-word', e, `"${t.slice(0, 40)}"`);
     }
     // controls
