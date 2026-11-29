@@ -432,15 +432,27 @@ window.OEHud = (function () {
     const words = q.text.replace(/<[^>]*>/g, '').length;
     put(q.text, q.kind, Math.max(2800, Math.min(7000, 1200 + 55 * words)), sayNext);
   }
+  // (where the corner's words end, the goal's or the walk's: what is said sits under them, story.css, issues 154 and 269.
+  // Kept while a notice shows: the goal grows after a notice is laid (a second line, a phone's wrap, its instruction
+  // coming in), and a notice placed once at the goal's foot as it was then ran under the goal's words)
+  let underObs = null;
+  function under() {
+    const box = $('#g-toasts'), st = $('#game-stage');
+    if (!box || !st) return;
+    const c = st.querySelector('#g-story-goal.on, #g-walk-where.on'); let h = 0;
+    if (c) { const top = st.getBoundingClientRect().top; h = c.getBoundingClientRect().bottom - top; for (const k of c.children) { const r = k.getBoundingClientRect(); if (r.height > 0) h = Math.max(h, r.bottom - top); } }
+    if (h > 0) box.style.setProperty('--under', `${Math.round(h)}px`); else box.style.removeProperty('--under');
+    if (!underObs && typeof ResizeObserver !== 'undefined') {
+      underObs = new ResizeObserver(() => under());
+      for (const q of ['#g-story-goal', '#g-walk-where']) { const e = st.querySelector(q); if (e) { underObs.observe(e); new MutationObserver(() => under()).observe(e, { attributes: true, attributeFilter: ['class'] }); } }
+    }
+  }
   function put(text, kind, stay = kind === 'stamp' ? 4200 : 2800, gone = null) {
     const el = document.createElement('div');
     el.className = `g-toast ${kind}`;
     el.innerHTML = api.keys ? api.keys(text) : text; // (a phone names its buttons, not keys: game.js)
     const box = $('#g-toasts');
-    // (where the corner's words end, the goal's or the walk's: on a phone what is said sits under them, story.css, issue 154)
-    { const st = $('#game-stage'), c = st && st.querySelector('#g-story-goal.on, #g-walk-where.on'); let h = 0;
-      if (c) { const top = st.getBoundingClientRect().top; h = c.getBoundingClientRect().bottom - top; for (const k of c.children) { const r = k.getBoundingClientRect(); if (r.height > 0) h = Math.max(h, r.bottom - top); } } // (the panel's own foot too: its padding under the last line, which a notice laid at its children's foot ran over)
-      if (h > 0) box.style.setProperty('--under', `${Math.round(h)}px`); else box.style.removeProperty('--under'); }
+    under();
     box.appendChild(el);
     while (box.children.length > (gone ? 1 : 3)) box.firstChild.remove(); // keep the stack short
     setTimeout(() => el.classList.add('out'), stay);
