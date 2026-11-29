@@ -3165,7 +3165,10 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     // level's new programs over a few frames, never over seconds. A check's harness draws one frame in thirty, and a slow phone
     // draws few: a level that trickled in two programs a drawn frame was half there in one still and whole in the next, and the
     // roof glass's check read the difference as the glass blacking out what is behind it, main's run 720, issue 203)
-    const CAP_WAIT = 250, capSince = new WeakMap();
+    // (and the overdue keep to a ceiling, HARD new programs a frame, tools/frame_gl.js's cap: past CAP_WAIT all that waited came
+    // in the same frame, nine or ten programs new to the screen in one on the runners, stall3's mem; past the ceiling one comes
+    // in the frame after. A frame that has drawn nothing new lets one model in whole, whatever it holds)
+    const CAP_WAIT = 250, HARD = 6, capSince = new WeakMap();
     const capWaits = k => { const t = performance.now(), t0 = capSince.get(k); if (t0 === undefined) { capSince.set(k, t); return true; } return t - t0 < CAP_WAIT; };
     const seen = new WeakSet(), fc = { f: -1, n: 0, cap: 0 }, capOf = new Map();
     const fresh = mp => { if (!mp.programs) return true; for (const p of mp.programs.values()) if (seen.has(p)) return false; return true; };
@@ -3175,7 +3178,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       if (h !== undefined) return h;
       let k = 0; const ms = new Set();
       u.traverseVisible(o => { if (o.isMesh && o.material) for (const m of [].concat(o.material)) if (m && !ms.has(m)) { ms.add(m); if (fresh(props.get(m))) k++; } });
-      h = k > 0 && fc.n > 0 && fc.n + k > fc.cap && capWaits(u);
+      h = k > 0 && fc.n > 0 && fc.n + k > fc.cap && (capWaits(u) || fc.n + k > HARD);
       if (!h) fc.n += k;
       capOf.set(u, h);
       return h;
@@ -3196,7 +3199,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
           const mp = props.get(material);
           if (mp.programs && mp.programs.size) {
             if (linking(mp)) { n.held++; return; }
-            if (capped && fresh(mp)) { if (fc.n >= fc.cap && capWaits(object)) { n.capped = (n.capped || 0) + 1; return; } fc.n++; }
+            if (capped && fresh(mp)) { if (fc.n >= fc.cap && (capWaits(object) || fc.n >= HARD)) { n.capped = (n.capped || 0) + 1; return; } fc.n++; }
           }
           // (a mesh drawn for the first time with its own material, which nothing compiled: made after the frame, in this frame's
           // state, once. Not a material it is drawn with but does not own (a pass's override, a material swapped in its
