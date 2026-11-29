@@ -1585,9 +1585,8 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 .game-stage.story .gw-acts .btn:is(:hover, :focus-visible) { border-color: var(--paper); color: var(--paper); outline: none; }
 .game-stage.story .gw-acts .btn.primary { border-color: var(--amber); color: var(--amber); font-size: 13px; letter-spacing: 0.34em; }
 .game-stage.story .gw-acts .btn.primary:is(:hover, :focus-visible) { background: var(--amber); color: #0b1020; }
-.gw-acts .btn :is(small, span + span) { font: inherit; letter-spacing: 0.22em; color: rgba(244, 239, 230, 0.5); }
+.gw-acts .btn :is(small, span + span) { font: 300 13px/1.3 var(--f-body); letter-spacing: 0.01em; text-transform: none; color: rgba(244, 239, 230, 0.62); } /* (a row's line is read: sentence case, as the title's rows have it, docs/UX.md T3) */
 .gw-acts .btn kbd { font: inherit; letter-spacing: 0.06em; opacity: 0.8; border: 0; padding: 0; background: none; color: inherit; }
-.game-stage.story .gw-acts #gw-anew { justify-content: center; }
 .gw-acts #gm-story span { color: var(--paper); letter-spacing: 0.22em; }
 /* what folds away: any hour and any sky, the options, the keys */
 .gw-fold { border-top: 1px solid rgba(244, 239, 230, 0.16); }
