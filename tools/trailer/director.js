@@ -108,7 +108,7 @@ window.OETrailer = (function () {
   function overlay() {
     const st = document.createElement('style');
     st.textContent = `
-#tr-ov { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; --paper: #f4f1ea; --amber: #ffcf8a; --cold: #bcd0ff; font-size: calc(100vh / 80); }
+#tr-ov { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; --paper: #f4f1ea; --amber: #ffcf8a; --cold: #bcd0ff; font-size: min(calc(100vh / 80), calc(100vw / 115)); } /* (the type's unit: the frame's height in a wide frame, its width in an upright one, where a title sized by the height ran off both edges) */
 #tr-ov > * { position: absolute; inset: 0; }
 #tr-black { background: #000; opacity: 0; }
 #tr-white { background: #f6f3ee; opacity: 0; mix-blend-mode: normal; }
