@@ -948,6 +948,8 @@ window.OEGameRegion = function (g) {
   }
   if (whoEl) {
     whoEl.hidden = !(g.lib && g.story);
+    // (the two portraits decoded while the title stands, so that who you play never opens on two empty frames: docs/UX.md E1)
+    for (const im of whoEl.querySelectorAll('img')) if (im.decode) im.decode().catch(() => {});
     g.on(whoEl, 'click', e => { const b = e.target.closest('.gt-who-row [data-c]'); if (b) whoPick(b.dataset.c); });
     // (the hand on a portrait, the pointer's or the keys', shows that one's lines in the file before it is chosen)
     const hand = c => { if (whoEl.dataset.hand !== c) { whoEl.dataset.hand = c; whoSync(); } };
