@@ -129,7 +129,13 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     setInterval(() => { const g = window.__game, S = g && g.story && g.story.state, fx = g && g.stopFx; if (!S || !fx || S.phase !== 'after' || S.late || S.t < 3 || seen === S.fi) return;
       seen = S.fi; const a = fx.airborne ? fx.airborne() : [];
       if (fx.on) H.push({ fi: S.fi, what: 'the Stop\'s group still held' });
-      setTimeout(() => { const b = fx.airborne ? fx.airborne() : [], n = Math.min(a.length, b.length); let still = 0; for (let i = 0; i < n; i++) if (Math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1], a[i][2] - b[i][2]) < 1e-4) still++; if (still) H.push({ fi: S.fi, what: `${still} of ${n} things in the air did not move` }); window.__stopSeen = (window.__stopSeen || []).concat([`frame ${S.fi + 1}: ${n}`]); }, 1500);
+      // (compared after a second of the story's clock, not of the wall's: on a software renderer a busy page can draw no
+      // frame in a second and a half of wall time, and everything then read as held: main's run 702, budgetm2, frame 5)
+      const fi0 = S.fi, t0 = S.t, w0 = Date.now();
+      const look = () => { const g2 = window.__game, S2 = g2 && g2.story && g2.story.state; if (!S2 || S2.fi !== fi0 || S2.phase !== 'after') return;
+        if (S2.t < t0 + 1) { if (Date.now() - w0 < 30000) setTimeout(look, 250); return; }
+        const b = fx.airborne ? fx.airborne() : [], n = Math.min(a.length, b.length); let still = 0; for (let i = 0; i < n; i++) if (Math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1], a[i][2] - b[i][2]) < 1e-4) still++; if (still) H.push({ fi: fi0, what: `${still} of ${n} things in the air did not move in a second of the story's clock` }); window.__stopSeen = (window.__stopSeen || []).concat([`frame ${fi0 + 1}: ${n}`]); };
+      setTimeout(look, 250);
     }, 400);
   });
   // the story's name, each time its card comes up (docs/STORY.md "The title, once"): where the case was, and whether it is
