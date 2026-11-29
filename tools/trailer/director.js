@@ -22,13 +22,13 @@
 //   figures   [{who: "girl" | "old" | "tanaka" | "akira" | "detective" | "kanbara" | "tatsuo", at, face, walk: [k, point, speed]}]
 //   dog       {at, face, go: [k, point, speed], standing}
 //   relic     {model, at, h, from: k, over}: a thing of 1964, formed out of grain at k, laid over the whole picture
-//   heli      [x, y, z, heading, pitch] (z over the datum); train: {at: [x, y], in: s, dir}
+//   heli      [x, y, z, heading, pitch] (z over the datum); train: {at: [x, y], in: s, dir, r}: a train due there in s
 //   dof       {focus: point | metres, fstop, blur}: depth of field and the camera's motion blur
 //   grade     {ev, sat, tint: [r, g, b], bloom, sky}: trims on the game's own grade for the hour
 //   hand      0..1: a hand-held camera; shake: [[k, amount, seconds]]: a hit felt in the lens
 //   fadeIn / fadeOut (seconds, from and to black), flash: [[k, seconds]] (to white and back)
 //   text      [{at, until, kind, ...}] in k: kind "card" (centred), "title", "sub" (a line said), "stamp" (a place
-//             and an hour), "counter" (frames left), "finder" (the camera's bright lines), "end" (the closing plate)
+//             and an hour), "board" (a carriage's next-station display: eyebrow, jp, text), "counter" (frames left), "finder" (the camera's bright lines), "end" (the closing plate)
 //   stand     where the player is put (out of sight) so that the map is built and peopled round the shot: a point
 'use strict';
 window.OETrailer = (function () {
@@ -153,6 +153,11 @@ window.OETrailer = (function () {
 .tr-end .t { font: 200 6.4em/1 "Zalando Sans Expanded", sans-serif; letter-spacing: 0.36em; margin-right: -0.36em; text-transform: uppercase; text-shadow: 0 0 1em rgba(120, 150, 255, 0.35); }
 .tr-end small { display: block; margin-top: 3em; font: 400 1.3em/1 "JetBrains Mono", monospace; letter-spacing: 0.5em; margin-right: -0.5em; text-transform: uppercase; color: var(--amber); }
 .tr-end p { margin: 1.6em 0 0; font: 400 1.9em/1.5 "Inter Tight", sans-serif; letter-spacing: 0.08em; color: rgba(244, 241, 234, 0.78); }
+.tr-board { place-items: start center !important; padding-top: 7vh; }
+.tr-board div { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 1.6em; padding: 1.1em 2.2em 1.2em; background: rgba(6, 8, 12, 0.88); border: 1px solid rgba(255, 207, 138, 0.25); border-radius: 0.5em; box-shadow: 0 0 3em rgba(0, 0, 0, 0.6); }
+.tr-board small { grid-column: 1 / 3; font: 400 1.1em/1 "JetBrains Mono", monospace; letter-spacing: 0.5em; text-transform: uppercase; color: rgba(255, 207, 138, 0.7); margin-bottom: 0.9em; }
+.tr-board b { font: 500 4.2em/1 "Shippori Mincho", serif; letter-spacing: 0.3em; color: var(--amber); text-shadow: 0 0 0.35em rgba(255, 180, 90, 0.55); }
+.tr-board span { font: 400 2.1em/1.2 "Zalando Sans Expanded", sans-serif; letter-spacing: 0.32em; text-transform: uppercase; color: var(--paper); }
 .tr-end p.url { margin-top: 2.4em; font: 400 1.35em/1 "JetBrains Mono", monospace; letter-spacing: 0.3em; color: rgba(244, 241, 234, 0.9); }
 `;
     document.head.appendChild(st);
@@ -175,6 +180,7 @@ window.OETrailer = (function () {
     if (k === 'title') return `<div class="tr-title"><div class="t">${esc(q.text)}<i class="streak"></i></div>${q.jp ? `<span class="jp">${esc(q.jp)}</span>` : ''}${q.line ? `<small>${esc(q.line)}</small>` : ''}</div>`;
     if (k === 'counter') return `<div class="tr-counter"><b>${esc(q.text)}</b>${q.line ? `<small>${esc(q.line)}</small>` : ''}</div>`;
     if (k === 'finder') return `<i></i><u><span>${esc(q.left || '')}</span><span>${esc(q.right || '')}</span></u>`;
+    if (k === 'board') return `<div>${q.eyebrow ? `<small>${esc(q.eyebrow)}</small>` : ''}<b>${esc(q.jp || '')}</b><span>${esc(q.text || '')}</span></div>`;
     if (k === 'end') return `<div class="tr-end"><div class="t">${esc(q.text)}</div>${q.line ? `<small>${esc(q.line)}</small>` : ''}${(q.lines || []).map(l => `<p>${esc(l)}</p>`).join('')}${q.url ? `<p class="url">${esc(q.url)}</p>` : ''}</div>`;
     return esc(q.text || '');
   }
@@ -380,6 +386,18 @@ window.OETrailer = (function () {
     let n = 0;
     for (const q of G.crowd.P.slice(0, G.crowd.active)) if (Math.hypot(q.x - c[0], q.y - c[1]) < r) { q.x = ex - Math.sin(ax) * (60 + n); q.y = ey - Math.cos(ax) * (60 + n); n += 1.5; }
   }
+  // a train due at a point: a timetable's trains (trains.js, the main line's: game.rail is its ride, with no cue of its
+  // own) brought there by running the timetable on a second at a time (ride.update's skip) until a train's middle is
+  // within r of the point, then back by `secs` (the shot's `in`, and its preroll, which the world is run on for); the
+  // train is where it would be, on its own run, a few seconds before it passes. (Shibuya's films of 20 November asked
+  // for a train this way and got none: game.rail had no cue.)
+  function trainDue(at, secs, r) {
+    const R = G.rail, near = () => R.cars.some(c => Math.hypot(c.x - at[0], c.y - at[1]) < r);
+    let n = 0;
+    for (; n < 900 && !near(); n++) { R.update(1 / 7, 0, [], true); const was = G.held(); G.hold(true); G.advance(1 / 60); G.hold(was); }
+    if (n >= 900) { console.log('trailer: no train came by', JSON.stringify(at)); return; }
+    R.update(-secs / 7, 0, [], true);
+  }
   // a shot begins: the clock, the weather, the player (out of sight, where the map is to be built), the crowd, the cast
   function enter(s) {
     wxKey = ''; fired.clear();
@@ -398,6 +416,7 @@ window.OETrailer = (function () {
     if (s.clearAround) clearAround(s.clearAround);
     if (s.clear_cars && G.cars && G.cars.clearBox) { const c = point(s.clear_cars); G.cars.clearBox(c[0], c[1], s.clear_cars[3] || 30); }
     if (s.train && G.rail && G.rail.cue) G.rail.cue(G.rail.sNear(s.train.at[0], s.train.at[1]), s.train.in ?? 6, s.train.dir || 0);
+    else if (s.train && G.rail && G.rail.cars) trainDue(s.train.at, (s.train.in ?? 6) + (s.preroll ?? 1.5), s.train.r ?? 12);
     if (G.heli) { if (s.heli) { G.heli.want(); G.heli.show(); heliPut(s.heli); } }
     stage(s);
     if (sfx) { sfx.release(); sfx.tick(10, 1, Wp(sp)); if (s.air) sfx.air(Wp(sp), s.air); }
