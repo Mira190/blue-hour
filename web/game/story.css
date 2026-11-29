@@ -1867,7 +1867,7 @@ html.bh-leave #g-menu { pointer-events: none; }
    controls caption splits to the two thumbs' sides, and a notice goes over the picture's top, never over the player. */
 @media (pointer: coarse), (max-width: 640px) {
   #g-story-keys { left: max(16px, env(safe-area-inset-left)) !important; right: max(16px, env(safe-area-inset-right)) !important; transform: none !important; flex-direction: row !important; justify-content: space-between; align-items: flex-end !important; white-space: normal; bottom: max(170px, calc(env(safe-area-inset-bottom) + 170px)) !important; }
-  #g-story-keys > span { max-width: 30%; line-height: 1.5; }
+  #g-story-keys > span { max-width: 32%; line-height: 1.5; letter-spacing: 0.06em; }
   #g-story-keys > span:last-child { text-align: right; }
   #g-story-cam:not(.up) { left: auto !important; right: max(16px, env(safe-area-inset-right)) !important; transform: none !important; bottom: max(92px, calc(env(safe-area-inset-bottom) + 92px)) !important; } /* (under the player's feet, where the shutter then stands) */
   #g-story-hint { left: auto !important; right: max(16px, env(safe-area-inset-right)) !important; transform: none !important; bottom: max(232px, calc(env(safe-area-inset-bottom) + 232px)) !important; }
@@ -1877,7 +1877,7 @@ html.bh-leave #g-menu { pointer-events: none; }
 }
 @media (pointer: fine) and (min-width: 641px) {
   #g-story-cam:not(.up) { left: auto !important; right: max(22px, env(safe-area-inset-right)) !important; transform: none !important; } /* (over the hint at the right edge, off the player's legs) */
-  .game-stage.story:not(:has(.g-dialog:not([hidden]))) .g-toasts { top: max(96px, calc(env(safe-area-inset-top) + 96px)) !important; bottom: auto !important; }
+  .game-stage.story:not(:has(.g-dialog:not([hidden]))) .g-toasts { top: calc(max(var(--under, 82px), env(safe-area-inset-top, 0px)) + 14px) !important; bottom: auto !important; } /* (under the goal's foot as it stands, hud.js under()) */
 }
 
 /* ---------- Chinese and Japanese (web/i18n.js sets <html lang>; docs/I18N.md "Type") ---------- */
