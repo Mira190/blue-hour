@@ -499,12 +499,15 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     // (the goal's words as they stand on the screen, read once a frame for the marks kept out of them: a box of the words
     // themselves, not the block's padding)
     let gbAt = -1, gb = { right: 0, bottom: 0 };
-    const goalBox = () => { const t = performance.now(); if (t - gbAt > 100) { gbAt = t; let r = 0, b = 0; for (const e of goalEl.children) { const q = e.getBoundingClientRect(); if (q.height > 0) { r = Math.max(r, q.right); b = Math.max(b, q.bottom); } } gb = { right: r, bottom: b }; } return gb; };
+    const goalBox = (now) => { const t = performance.now(); if (now || t - gbAt > 100) { gbAt = t; let r = 0, b = 0; for (const e of goalEl.children) { const q = e.getBoundingClientRect(); if (q.height > 0) { r = Math.max(r, q.right); b = Math.max(b, q.bottom); } } gb = { right: r, bottom: b }; } return gb; };
     // (what is said after a picture, its notices, all said and gone: the queue empty and nothing still up, hud.js toast)
     const afterSaid = () => { const T = document.getElementById('g-toasts'); return !T || (!T.dataset.next && !T.querySelector('.g-toast:not(.out)')); };
     // (the file's slip stands at the top right; where the goal's words reach under it, a phone's screen or a narrow one, it
     // stands under the goal's box instead, never drawn over the goal: issue 233)
-    const placeSlip = () => { if (!slip.classList.contains('on')) return; /* (going, it fades where it stood) */ let top = ''; if (goalEl.classList.contains('on')) { const g = goalEl.getBoundingClientRect(), right = goalEl.closest('.words-solid') ? g.right : goalBox().right; if (g.height > 0 && slip.getBoundingClientRect().left < right) top = `${Math.round(g.bottom + 8)}px`; } if (slip.style.top !== top) slip.style.top = top; };
+    const placeSlip = () => { if (!slip.classList.contains('on')) return; /* (going, it fades where it stood) */ let top = ''; if (goalEl.classList.contains('on')) { const g = goalEl.getBoundingClientRect(), right = goalEl.closest('.words-solid') ? g.right : goalBox().right; if (g.height > 0 && slip.getBoundingClientRect().left < right) top = `${Math.round(Math.max(g.bottom, goalBox(true).bottom) + 8)}px`; } if (slip.style.top !== top) slip.style.top = top; };
+    // (and again whenever the goal's box changes size, between the story's ticks too: a goal that grew or unfolded after the
+    // slip was placed, with time held for a still, reached over it, main's run 720 at frame 7 on a phone)
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => placeSlip()).observe(goalEl);
     const clockOf = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     // a place as the beacon and the mark want it: [x, y, the height of a head there, the floor]
     const spot = p => { const z = p[2] != null ? p[2] : ctx.floor(p[0], p[1]); return [p[0], p[1], z + 1.2, z]; };
