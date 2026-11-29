@@ -176,6 +176,8 @@ The fixes:
 | 4 and 9 | Every control a thumb presses at least 44 px where the pointer is a finger. That covers the dialogue's Back and The log, and the film's skip. The roll strip has a hit area round it, as it is drawn. | — |
 | 8 | "Confirm" now names the choice: "Play as Kagami", and "Choose one to play". | — |
 
+Finding 3 was fixed by `once-asked` (main f90c1a6d). New walk and Start the evening again each say what they replace, in one line, and nothing asks again. `tools/title_menu.js` now holds that.
+
 These are left open, in GitHub issues:
 - 6: prompts, captions and toasts over the player's body;
 - the roll's buttons drawn smaller by the album's scale on a phone, "Chosen" at 35 px;
