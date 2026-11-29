@@ -105,7 +105,7 @@ window.OETelemetry = (function () {
     },
   };
   // ---------------------------------------------------------------- the street watched: bodies, vehicles, the guide
-  // (version 10) Three things the checks hold and a player's own page reports, read from the game's own handles
+  // (version 11) Three things the checks hold and a player's own page reports, read from the game's own handles
   // (window.__game: the crowd, the traffic, the walk's solids, the guide) a few times a second, never on a frame:
   //   clip         a walker inside another walker, a walker or the player inside the player, or a walker's middle inside
   //                a building's solid or a post (a lamp, a trunk, a bollard): a body's radius or more into it;
