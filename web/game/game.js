@@ -236,7 +236,7 @@ window.OpenEarthGame = async function game(cityId) {
   // draw, world.js gate; under the loader's plate they come as fast as they are ready, which is what the plate is for)
   const gateLoader = document.getElementById('g-loader');
   if (OEWorld.gate) OEWorld.gate(renderer, { scene: world, targets: () => (atmos && atmos.composer ? [atmos.composer.renderTarget1, atmos.composer.renderTarget2] : null),
-    cap: () => (gateLoader && !gateLoader.hidden ? 0 : QC.lean ? 1 : 2) }); // (a mesh not yet drawn whose program is still being linked comes a frame later, not waited for; only in the frame's own targets: world.js gate)
+    cap: () => 0 }); // (a mesh not yet drawn whose program is still being linked comes a frame later, not waited for; only in the frame's own targets: world.js gate)
   // The set-up's fixed work, baked (issue 194: tools/bake_setup.js): what the set-up computes from the map's data alone (the decks'
   // plan and columns, the roads' and the footways' lines, which road lines have one lane, how wide a vehicle each lesser street
   // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
