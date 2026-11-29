@@ -1,0 +1,18 @@
+result: failure
+run: https://github.com/Mira190/blue-hour/actions/runs/46296738820
+targets: static story1 story2 story3 budget1 budget2 budget3 walk1 walk3 walk4 mem ctx i18n ride1 ride2
+FAIL static   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL story1   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL story2   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL story3   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL budget1   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL budget2   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL budget3   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL walk1   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL walk3   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL walk4   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL mem   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL ctx   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL i18n   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL ride1   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
+FAIL ride2   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/46296738820)
