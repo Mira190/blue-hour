@@ -49,8 +49,11 @@ window.OETelemetry = (function () {
     format: 'posthog',     // 'posthog' or 'jsonl'
     key: 'phc_v8YPULU9RMwSuJD4K3WYDM8KaGck9Z2XeAFdKeVRD95B',   // the project's public capture key (it only writes events)
   };
-  const VERSION = 10;  // 10: what a long frame asked of WebGL on "jank" (gl_ms, sync_ms, sync_n, sync_top, links, first_use, new_progs, tex_mb, tex_ms,
+  const VERSION = 13;  // 13: what a long frame asked of WebGL on "jank" (gl_ms, sync_ms, sync_n, sync_top, links, first_use, new_progs, tex_mb, tex_ms,
                        //     tex_top, buf_mb, buf_ms, mips, gc_mb, led_n) and when it fell (at_s, seconds after the view was ready)
+                       // 12: frame 1's job step by step on "story" (call, raise with framed, nudge, held)
+                       // 11: the street watched ("clip", "yield", "guide_stuck": the watch below)
+                       // 10: (kept for the frame stall's WebGL ledger on "jank", taken back out of main while its follow-up is found)
                        // 9: a lost context's page as it was (frame_ago, progs, progs_10s, progs_new, tex_n, geo_n on "gl_lost")
                        // 8: which interaction was the slowest (inp_on, inp_type, inp_wait, inp_run, inp_paint, inp_spot) and the
                        //    loader's warm-up on "load" (warm_prog_ms, warm_tex_ms, warm_buf_ms)
@@ -103,7 +106,135 @@ window.OETelemetry = (function () {
       return consent.state();
     },
   };
-  const noop = { on: false, consent, track() {}, flush() {}, view() {}, set() {}, gpu() {}, here() { return null; } };
+  // ---------------------------------------------------------------- the street watched: bodies, vehicles, the guide
+  // (version 11) Three things the checks hold and a player's own page reports, read from the game's own handles
+  // (window.__game: the crowd, the traffic, the walk's solids, the guide) a few times a second, never on a frame:
+  //   clip         a walker inside another walker, a walker or the player inside the player, or a walker's middle inside
+  //                a building's solid or a post (a lamp, a trunk, a bollard): a body's radius or more into it;
+  //   yield        a vehicle of the traffic within a body's width of a person (a walker or the player): whether it stood,
+  //                was slowing or kept moving, and how far into the person its body was (0 for a near miss);
+  //   guide_stuck  the guide not getting on while he should lead (under STUCK_M in STUCK_S seconds), or turning more than
+  //                a whole turn while he stays within SPIN_M (turning on the spot).
+  // Defined before the switch below, so that a local checkout, whose page sends nothing, still has it: the checks call
+  // the same `watch.step` every step of a world they play (tools/street_watch.js), and the page calls it from a timer.
+  const watch = (function () {
+    const R = 32;             // round the player (m): what they can see and what the sample has time for
+    const BODY = 0.25;        // a walker's radius in plan; the player's (game.js PLAYER_R) is 0.35
+    const ME = 0.35;
+    const CLIP_D = 0.3;       // two walkers' middles nearer than this: one is a body's radius inside the other
+    const NEAR_M = 0.5;       // a vehicle's box this near a person's middle (beyond the body) is a near miss
+    const STOP_V = 0.3, SLOW_DV = 0.4;   // m/s: stood; and slowing by this much a second or more
+    const STUCK_S = 6, STUCK_M = 0.5, SPIN_M = 3, SPIN_RAD = 2 * Math.PI;
+    const LEADS = { lead: 1, fetch: 1, go: 1, leave: 1, greet: 1 };
+    let carV = new WeakMap(), lastBodies = -1e9, track = [], dogFor = null;
+    const ang = a => { a %= 2 * Math.PI; return a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a; };
+    const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+    const kindOf = c => (c.bus ? 'bus' : c.taxi ? 'taxi' : 'car');
+    // how far a point is inside a vehicle's box (its half length and half width, facing h: x = sin h, y = cos h), less
+    // the margin: > 0 inside, as tools/traffic_walkers.js reads it
+    const intoBox = (c, x, y, m) => { const fx = Math.sin(c.h), fy = Math.cos(c.h), dx = x - c.x, dy = y - c.y, ea = c.half + m - Math.abs(dx * fx + dy * fy), eb = c.hw + m - Math.abs(-dx * fy + dy * fx); return ea > 0 && eb > 0 ? Math.min(ea, eb) : 0; };
+    // the people near the player: [x, y, z, who, walker]
+    function people(g, out) {
+      const P = g.player, C = g.crowd, D = g.crowdDraw && g.crowdDraw();
+      if (P && P.mode === 'foot') out.push([P.x, P.y, P.z || 0, 'player', null]);
+      if (!C || !C.P) return out;
+      for (let i = 0, n = Math.min(C.active, C.P.length); i < n; i++) {
+        const q = C.P[i];
+        if (!(q.line >= 0 || q.pz) || q.state === 'sit' || q.seat || (D && D.shows && !D.shows(i))) continue;
+        const x = q.rx ?? q.x, y = q.ry ?? q.y;
+        if (Math.abs(x - P.x) > R || Math.abs(y - P.y) > R) continue;
+        out.push([x, y, q.rz ?? q.z ?? 0, i, q]);
+      }
+      return out;
+    }
+    function bodies(g, t, found) {
+      const ps = people(g, []), nav = g.nav, posts = g.posts;
+      for (let a = 0; a < ps.length; a++) {
+        const A = ps[a];
+        for (let b = a + 1; b < ps.length; b++) {
+          const B = ps[b];
+          if (Math.abs(A[0] - B[0]) > 1 || Math.abs(A[1] - B[1]) > 1 || Math.abs(A[2] - B[2]) > 1.2) continue;
+          // (a walking group's hand in hand pair stands closer than strangers: mates are not counted under 0.3 m apart)
+          if (A[4] && B[4] && A[4].mates && A[4].mates.includes && A[4].mates.includes(B[4])) continue;
+          const lim = A[3] === 'player' || B[3] === 'player' ? ME : CLIP_D, d = Math.hypot(A[0] - B[0], A[1] - B[1]);
+          if (d < lim) found.push({ kind: 'clip', what: A[3] === 'player' || B[3] === 'player' ? 'player' : 'walker', d: r2(d), x: r1(A[0]), y: r1(A[1]), z: r1(A[2]) });
+        }
+        if (!A[4]) continue;
+        // (the walk's solids between knee and head, within 0.05 m of the middle: a body's radius and more inside a wall or a post; nav.walk
+        // answers for a body's whole circle, which a walker brushing a wall fills)
+        if (nav && nav.col && nav.col.overlap(A[0], A[1], 0.05, A[2] + 0.5, A[2] + 1.6)) found.push({ kind: 'clip', what: 'solid', d: 0, x: r1(A[0]), y: r1(A[1]), z: r1(A[2]) });
+        if (posts && posts.near) posts.near(A[0], A[1], 1, q => { if (q.r > 0.04 && !q.wall && Math.hypot(q.x - A[0], q.y - A[1]) < q.r + BODY - 0.15 && (q.z == null || A[2] + 1 > q.z)) found.push({ kind: 'clip', what: q.kind || 'post', d: r2(Math.hypot(q.x - A[0], q.y - A[1]) - q.r), x: r1(A[0]), y: r1(A[1]), z: r1(A[2]) }); });
+      }
+      return ps;
+    }
+    function vehicles(g, t, ps, found) {
+      const cars = g.cars && g.cars.live, P = g.player;
+      if (!cars) return;
+      for (const c of cars) {
+        if (!(c.line >= 0) || Math.abs(c.x - P.x) > R || Math.abs(c.y - P.y) > R) continue;
+        const v = Math.abs(c.v || 0), was = carV.get(c);
+        carV.set(c, { v, t });
+        const dv = was && t > was.t ? (was.v - v) / (t - was.t) : 0;
+        let worst = null;
+        for (const p of ps) {
+          if (Math.abs(p[0] - c.x) > c.half + 2 || Math.abs(p[1] - c.y) > c.half + 2 || Math.abs(p[2] - (c.z || 0)) > 2) continue;
+          const near = intoBox(c, p[0], p[1], BODY + NEAR_M);
+          if (!near) continue;
+          const into = intoBox(c, p[0], p[1], BODY);
+          if (!worst || into > worst.into || (into === worst.into && near > worst.near)) worst = { p, into, near };
+        }
+        if (!worst) continue;
+        found.push({ kind: 'yield', vehicle: kindOf(c), who: worst.p[3] === 'player' ? 'player' : 'walker', how: v < STOP_V ? 'stopped' : dv > SLOW_DV ? 'slowing' : 'moving',
+          v: r1(v), into: r2(worst.into), gap: r2(Math.max(0, NEAR_M - worst.near)), x: r1(worst.p[0]), y: r1(worst.p[1]), why: c.why || undefined });
+      }
+    }
+    // the guide: a track of where he was and which way he faced, four times a second
+    function guide(g, t, found) {
+      const d = g.guideMade && g.guideMade(), S = g.story && g.story.state;
+      if (!d || !d.ready || d.state === 'away' || d.state === 'sit') { track.length = 0; return; }
+      if (dogFor !== d) { dogFor = d; track.length = 0; }
+      const P = g.player, last = track[track.length - 1];
+      if (last && t - last.t < 0.2) return;
+      track.push({ t, x: d.x, y: d.y, h: d.h || 0, px: P.x, py: P.y, st: d.state });
+      while (track.length > 2 && t - track[0].t > Math.max(STUCK_S, 8)) track.shift();
+      const way = S && S.fi != null ? `frame ${S.fi + 1}${S.beat ? ` ${S.beat}` : ''}` : d.state;
+      // turning: the yaw summed while he stays within SPIN_M of where it began: a whole turn one way is a spin, and turns back
+      // and forth adding to twice that with less than a turn of it one way is a twitch (his facing flicking between two aims)
+      let turn = 0, net = 0;
+      for (let i = track.length - 1; i > 0; i--) {
+        const a = track[i], b = track[i - 1];
+        if (Math.hypot(a.x - track[track.length - 1].x, a.y - track[track.length - 1].y) > SPIN_M) break;
+        const dh = ang(a.h - b.h);
+        turn += Math.abs(dh); net += dh;
+        const how = Math.abs(net) > SPIN_RAD ? 'spin' : turn > 2 * SPIN_RAD ? 'twitch' : null;
+        if (how) { found.push({ kind: 'guide_stuck', how, turn_deg: Math.round(turn * 180 / Math.PI), net_deg: Math.round(net * 180 / Math.PI), s: r1(t - b.t), state: d.state, way, far: r1(Math.hypot(P.x - d.x, P.y - d.y)), x: r1(d.x), y: r1(d.y) }); track.length = 0; return; }
+      }
+      // not getting on: STUCK_S of track all of it leading, he moved under STUCK_M, and either he leads by himself (go,
+      // leave, fetch from afar) or the player he leads walked on meanwhile and is further along the way than he is (companion.js
+      // behind: one well ahead of a player stands for them by design, and a player on a line of their own walks on beside it)
+      const first = track.findIndex(p => t - p.t <= STUCK_S);
+      const a = track[first > 0 ? first - 1 : 0];
+      if (t - a.t < STUCK_S - 0.3 || !track.every(p => LEADS[p.st])) return;
+      const moved = Math.hypot(d.x - a.x, d.y - a.y), them = Math.hypot(P.x - a.px, P.y - a.py), far = Math.hypot(P.x - d.x, P.y - d.y);
+      const should = d.state === 'go' || d.state === 'leave' || (d.state === 'fetch' && far > 2.5) || (d.state === 'lead' && them > 2 && d.behind) || d.state === 'greet' && far > 2.5;
+      if (moved < STUCK_M && should && d.to) { found.push({ kind: 'guide_stuck', how: 'still', moved: r2(moved), s: r1(t - a.t), state: d.state, way, jam: !!d.jammed, x: r1(d.x), y: r1(d.y), to: d.to ? [r1(d.to[0]), r1(d.to[1])] : undefined }); track.length = 0; }
+    }
+    return {
+      // every call: the guide; every second: the bodies and the vehicles. t: seconds (the page's clock, or a check's world)
+      // (all: the bodies and the vehicles on this call too, as a check that plays every step reads them)
+      step(g, t, all = false) {
+        const found = [];
+        if (!g || !g.player) return found;
+        try {
+          guide(g, t, found);
+          if (all || t - lastBodies >= 1 || t < lastBodies) { lastBodies = t; const ps = bodies(g, t, found); vehicles(g, t, ps, found); }
+        } catch (e) { /* a game between states: the next call */ }
+        return found;
+      },
+      reset() { carV = new WeakMap(); lastBodies = -1e9; track = []; dogFor = null; },
+    };
+  })();
+  const noop = { on: false, consent, track() {}, flush() {}, view() {}, set() {}, gpu() {}, here() { return null; }, watch };
   if (!on) return noop;
 
   const now = () => performance.now();
@@ -651,7 +782,10 @@ window.OETelemetry = (function () {
         const S = g.story && g.story.state;
         if (S && S.phase && S.phase !== 'idle' && S.phase !== 'dressed') {
           return { spot: S.phase === 'done' ? 'the last card' : clip(`frame ${S.fi + 1}: ${S.phase}${S.beat ? ` ${S.beat}` : ''}`), mode: 'story', watching: ['still', 'guide', 'flight', 'prologue', 'call'].includes(S.beat), // (watched with no hand on anything: the Stop falling, the dog's film, a flight, a call; a line or a question that waits on a key, or a Stop walked in, counts as engaged only with input, as everywhere: an open box once counted a player half an hour away as playing)
-            story: { fi: S.fi, phase: S.phase, prints: (S.prints || []).length, spent: (S.prints || []).filter(q => q.plain).length, failed: S.failed || 0, pairs: (S.pairs || []).length, ep: S.ep && S.ep.id, wrong: S.wrong || 0, wq: S.wrongAt || null, hint: S.hint || 0, walked: !!S.walked } };
+            story: { fi: S.fi, phase: S.phase, prints: (S.prints || []).length, spent: (S.prints || []).filter(q => q.plain).length, failed: S.failed || 0, pairs: (S.pairs || []).length, ep: S.ep && S.ep.id, wrong: S.wrong || 0, wq: S.wrongAt || null, hint: S.hint || 0, walked: !!S.walked,
+              // (version 12: frame 1's job, before the world stops, step by step: the office's call said, the camera raised, the
+              // corner held in its frame, the button's words given; story.js jobRaise, jobTick)
+              beat: S.beat, job: S.phase === 'go' && S.beat === 'job' ? { ready: !!S.jobReady, raised: S.raised || 0, framed: (S.jobT || 0) > 0, nudged: !!S.jobNudged } : null } };
         }
         const p = g.player, a = g.places && g.places.area && g.places.area();
         const spot = (a && a.name) || nearest(names(g), p.x, p.y, 300) || 'streets';
@@ -726,12 +860,44 @@ window.OETelemetry = (function () {
         if (a.wrong > b.wrong && a.wq) track('story', Object.assign({ action: 'wrong', q: a.wq.q + 1, what: a.wq.what }, at));
         if (a.hint > b.hint) track('story', Object.assign({ action: 'hint', n: a.hint }, at));
         if (a.walked && !b.walked) track('story', Object.assign({ action: 'walked' }, at));
+        // (frame 1's job step by step, version 12: the call said, each raise of the camera and whether her corner was in its
+        // frame then, the words given for the button when it was not taken, and the corner held: the moment the world stops)
+        const ja = a.job, jb = b.job;
+        if (ja && jb) {
+          if (ja.ready && !jb.ready) track('story', Object.assign({ action: 'call' }, at));
+          if (ja.raised > jb.raised) track('story', Object.assign({ action: 'raise', n: ja.raised, framed: ja.framed }, at));
+          if (ja.nudged && !jb.nudged) track('story', Object.assign({ action: 'nudge' }, at));
+        }
+        if (jb && !ja && a.phase === 'stop' && a.fi === b.fi) track('story', Object.assign({ action: 'held', raised: jb.raised }, at));
         if (a.phase === 'done' && b.phase !== 'done') { track('story', Object.assign({ action: 'end', spent: a.spent, failed: a.failed, pairs: a.pairs }, at)); flush(); } // (the last card: sent at once)
       }
     }
     if (performance.memory) slice.heap = Math.max(slice.heap, Math.round(performance.memory.usedJSHeapSize / 1048576));
   }
   setInterval(sample, 1000);
+  // the street watched (version 11): the watch above, four times a second while the game is seen and ready. Each kind is
+  // sent at most once in SEND_S and WATCH_MAX times a page: how many of each were found since the last, and the worst
+  const SEND_S = 30, WATCH_MAX = 12, watched = { clip: null, yield: null, guide_stuck: null }, wsent = { clip: 0, yield: 0, guide_stuck: 0 }, wlast = { clip: -1e9, yield: -1e9, guide_stuck: -1e9 };
+  const worse = (k, a, b) => (k === 'yield' ? (a.how === 'moving') - (b.how === 'moving') || a.into - b.into : k === 'clip' ? b.d - a.d : 0) > 0;
+  function wsend(k, t) {
+    const w = watched[k];
+    if (!w || wsent[k] >= WATCH_MAX || t - wlast[k] < SEND_S) return;
+    wsent[k]++; wlast[k] = t; watched[k] = null;
+    track(k, Object.assign({}, w.worst, { n: w.n }, w.by));
+  }
+  setInterval(() => {
+    const g = window.__game;
+    if (!g || !activeNow() || cur.kind !== 'game' || (cur.here && cur.here.mode === 'menu')) return;
+    const t = now() / 1000;
+    for (const f of watch.step(g, t)) {
+      const k = f.kind, sub = k === 'clip' ? f.what : k === 'yield' ? `${f.how}${f.into > 0 ? '_into' : ''}` : f.how;
+      delete f.kind;
+      const w = watched[k] || (watched[k] = { n: 0, by: {}, worst: f });
+      w.n++; w.by[`n_${sub}`] = (w.by[`n_${sub}`] || 0) + 1;
+      if (worse(k, f, w.worst)) w.worst = f;
+    }
+    for (const k in watched) wsend(k, t);
+  }, 250);
   // how long the page takes to answer a tap or a key (the Event Timing API behind INP): the slowest in each piece
   try {
     // (and which it was, version 8: what was pressed, by its id or else its tag and first class; the event; the time it waited

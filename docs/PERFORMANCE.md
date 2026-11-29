@@ -4096,7 +4096,7 @@ branch passes on a desktop, on a phone (390×844, low tier) and on the walk's en
 **What only a real GPU can confirm.** llvmpipe links fast and has no pipelines to build, so the milliseconds here are not a
 real GPU's. What the checks hold is that the page no longer waits on the GPU process inside a frame and no longer puts more
 than a few new programs into one frame. Whether that removes the multi-second frames on an RTX 3050, an M3 or an Adreno is
-the next days' telemetry: version 10's `jank` ledger (`sync_ms`, `new_progs`, `first_use`; `tools/jank_report.py`). The
+the next days' telemetry: version 13's `jank` ledger (`sync_ms`, `new_progs`, `first_use`; `tools/jank_report.py`). The
 57 MB roofs' photo (`buildings.js` `loadPhoto`, a 4096 px canvas sent again at each of its three stages) is still sent in
 the frame that first draws it. It cost 28 to 44 ms of a frame here, and its `tex_ms` on real GPUs will say whether it needs
 the upload queue.

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The players' long frames from PostHog: each "jank" event of Blue Hour's pages (the worst long frame of a piece of time,
-docs/OBSERVABILITY.md), worst first, with what the frame asked of WebGL from telemetry version 10 (the first players' stalls of
+docs/OBSERVABILITY.md), worst first, with what the frame asked of WebGL from telemetry version 13 (the first players' stalls of
 29 November 2026: frames of 1 to 5.5 s on real GPUs, nearly all script in game.js frame).
 
-  POSTHOG_PERSONAL_API_KEY=phx_... python3 tools/jank_report.py [--since 2026-11-30] [--min-v 10] [--limit 60]
+  POSTHOG_PERSONAL_API_KEY=phx_... python3 tools/jank_report.py [--since 2026-11-30] [--min-v 13] [--limit 60]
 
 Prints a line a long frame (when, its ms and script, the GPU, tier, spot and the WebGL ledger: sync_ms/sync_n/sync_top, links,
 first_use, new_progs, tex_mb/tex_ms/tex_top, buf_mb/buf_ms, gc_mb), then by GPU and by spot: how many frames over 100 ms
@@ -32,7 +32,7 @@ def query(hogql):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--since', default='2026-11-30', help='the first day (UTC)')
-    ap.add_argument('--min-v', type=int, default=10, help='the oldest telemetry version (10: the WebGL ledger)')
+    ap.add_argument('--min-v', type=int, default=13, help="the oldest telemetry version (13: the WebGL ledger; 11 and 12 came from other work without it)")
     ap.add_argument('--limit', type=int, default=60)
     a = ap.parse_args()
     cols = ', '.join(f'properties.{f}' for f in FIELDS)
