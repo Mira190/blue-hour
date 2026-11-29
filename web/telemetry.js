@@ -49,7 +49,8 @@ window.OETelemetry = (function () {
     format: 'posthog',     // 'posthog' or 'jsonl'
     key: 'phc_v8YPULU9RMwSuJD4K3WYDM8KaGck9Z2XeAFdKeVRD95B',   // the project's public capture key (it only writes events)
   };
-  const VERSION = 11;  // 11: the street watched ("clip", "yield", "guide_stuck": the watch below)
+  const VERSION = 12;  // 12: frame 1's job step by step on "story" (call, raise with framed, nudge, held)
+                       // 11: the street watched ("clip", "yield", "guide_stuck": the watch below)
                        // 10: (kept for the frame stall's WebGL ledger on "jank", taken back out of main while its follow-up is found)
                        // 9: a lost context's page as it was (frame_ago, progs, progs_10s, progs_new, tex_n, geo_n on "gl_lost")
                        // 8: which interaction was the slowest (inp_on, inp_type, inp_wait, inp_run, inp_paint, inp_spot) and the
@@ -729,7 +730,10 @@ window.OETelemetry = (function () {
         const S = g.story && g.story.state;
         if (S && S.phase && S.phase !== 'idle' && S.phase !== 'dressed') {
           return { spot: S.phase === 'done' ? 'the last card' : clip(`frame ${S.fi + 1}: ${S.phase}${S.beat ? ` ${S.beat}` : ''}`), mode: 'story', watching: ['still', 'guide', 'flight', 'prologue', 'call'].includes(S.beat), // (watched with no hand on anything: the Stop falling, the dog's film, a flight, a call; a line or a question that waits on a key, or a Stop walked in, counts as engaged only with input, as everywhere: an open box once counted a player half an hour away as playing)
-            story: { fi: S.fi, phase: S.phase, prints: (S.prints || []).length, spent: (S.prints || []).filter(q => q.plain).length, failed: S.failed || 0, pairs: (S.pairs || []).length, ep: S.ep && S.ep.id, wrong: S.wrong || 0, wq: S.wrongAt || null, hint: S.hint || 0, walked: !!S.walked } };
+            story: { fi: S.fi, phase: S.phase, prints: (S.prints || []).length, spent: (S.prints || []).filter(q => q.plain).length, failed: S.failed || 0, pairs: (S.pairs || []).length, ep: S.ep && S.ep.id, wrong: S.wrong || 0, wq: S.wrongAt || null, hint: S.hint || 0, walked: !!S.walked,
+              // (version 12: frame 1's job, before the world stops, step by step: the office's call said, the camera raised, the
+              // corner held in its frame, the button's words given; story.js jobRaise, jobTick)
+              beat: S.beat, job: S.phase === 'go' && S.beat === 'job' ? { ready: !!S.jobReady, raised: S.raised || 0, framed: (S.jobT || 0) > 0, nudged: !!S.jobNudged } : null } };
         }
         const p = g.player, a = g.places && g.places.area && g.places.area();
         const spot = (a && a.name) || nearest(names(g), p.x, p.y, 300) || 'streets';
@@ -804,6 +808,15 @@ window.OETelemetry = (function () {
         if (a.wrong > b.wrong && a.wq) track('story', Object.assign({ action: 'wrong', q: a.wq.q + 1, what: a.wq.what }, at));
         if (a.hint > b.hint) track('story', Object.assign({ action: 'hint', n: a.hint }, at));
         if (a.walked && !b.walked) track('story', Object.assign({ action: 'walked' }, at));
+        // (frame 1's job step by step, version 12: the call said, each raise of the camera and whether her corner was in its
+        // frame then, the words given for the button when it was not taken, and the corner held: the moment the world stops)
+        const ja = a.job, jb = b.job;
+        if (ja && jb) {
+          if (ja.ready && !jb.ready) track('story', Object.assign({ action: 'call' }, at));
+          if (ja.raised > jb.raised) track('story', Object.assign({ action: 'raise', n: ja.raised, framed: ja.framed }, at));
+          if (ja.nudged && !jb.nudged) track('story', Object.assign({ action: 'nudge' }, at));
+        }
+        if (jb && !ja && a.phase === 'stop' && a.fi === b.fi) track('story', Object.assign({ action: 'held', raised: jb.raised }, at));
         if (a.phase === 'done' && b.phase !== 'done') { track('story', Object.assign({ action: 'end', spent: a.spent, failed: a.failed, pairs: a.pairs }, at)); flush(); } // (the last card: sent at once)
       }
     }
