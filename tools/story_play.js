@@ -1009,10 +1009,10 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         // then it is answered rightly. Not with SLIP=7, which counts its own wrong answers)
         if (s.fi === 6 && !SLIPS.includes(7) && !seen.has('print-speaks') && await p.evaluate(() => { const st = window.__game.story.state; return !!st.proving && (st.asked | 0) === 0; })) {
           seen.add('print-speaks');
-          const r = await p.evaluate(() => { const st = window.__game.story.state, q = (st.fr.meet.ask || [])[0] || {}, A = [...document.querySelectorAll('#gd-choices button')], b = A.find(e => (e.querySelector('b') || {}).textContent === '4'); return { i: A.indexOf(b), want: (q.wrong_print_by || {})[4] || '', n: window.__heard.lines.length }; });
+          const r = await p.evaluate(() => { const st = window.__game.story.state, q = (st.fr.meet.ask || [])[0] || {}, A = [...document.querySelectorAll('#gd-choices button')], b = A.find(e => (e.querySelector('b') || {}).textContent === '4'); A.forEach(e => delete e.dataset.pick); if (b) b.dataset.pick = '1'; return { i: A.indexOf(b), want: (q.wrong_print_by || {})[4] || '', n: window.__heard.lines.length }; });
           if (r.i < 0 || !r.want) { errors.push(`frame 7: the summation's first question has no roof's print to show wrongly, or no line for it (${JSON.stringify(r)})`); console.log(errors[errors.length - 1]); }
           else {
-            await clickEl('#gd-choices button', r.i);
+            await clickEl('#gd-choices button[data-pick="1"]');
             await p.waitForFunction(n => window.__heard.lines.length > n, r.n, { timeout: 120000, polling: 250 }).catch(() => {});
             const heard = await p.evaluate(n => window.__heard.lines.slice(n), r.n);
             await snap('7-print-speaks');
@@ -1022,9 +1022,11 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           await p.waitForTimeout(350); continue;
         }
         { // (CHOOSE=3:0,4:0: at that frame's question with no right answer, that option; ACCUSE=1 is 3:0, the false solution said aloud)
-          const pick = await p.evaluate(([slip, choose]) => { const st = window.__game.story.state, A = [...document.querySelectorAll('#gd-choices button')], B = A.filter(b => !b.querySelector('.look')); const free = !st.canFail && choose != null && B.length > choose; const b = free ? B[choose] : B[slip ? (st.want + 1) % B.length : st.want] || B[0]; return { i: A.indexOf(b), free, text: b ? b.textContent.slice(0, 60) : '' }; }, [slip, CHOOSE[s.fi + 1] != null && !chose[s.fi + 1] ? CHOOSE[s.fi + 1] : null]);
+          const pick = await p.evaluate(([slip, choose]) => { const st = window.__game.story.state, A = [...document.querySelectorAll('#gd-choices button')], B = A.filter(b => !b.querySelector('.look')); const free = !st.canFail && choose != null && B.length > choose; const b = free ? B[choose] : B[slip ? (st.want + 1) % B.length : st.want] || B[0]; A.forEach(e => delete e.dataset.pick); if (b) b.dataset.pick = '1'; return { i: A.indexOf(b), free, text: b ? b.textContent.slice(0, 60) : '' }; }, [slip, CHOOSE[s.fi + 1] != null && !chose[s.fi + 1] ? CHOOSE[s.fi + 1] : null]);
           if (pick.free) { chose[s.fi + 1] = pick.text; console.log(`frame ${s.fi + 1}: chose "${pick.text}"`); }
-          await clickEl('#gd-choices button', pick.i);
+          // (the answer chosen pressed by itself, not by where it stood: on a slow page the roll's own button came in among the
+          // answers between the choice and the press, the press opened the roll, and the play stuck under it at frame 7)
+          if (await p.evaluate(() => !!document.querySelector('#gd-choices button[data-pick="1"]'))) await clickEl('#gd-choices button[data-pick="1"]'); else await clickEl('#gd-choices button', pick.i);
         } // (story.js says which answer is right: state.want; a slip is the next answer, never the roll)
         // (the summation is never lost: answered wrongly three times, she says it herself, and the play goes on rightly)
         if (slipped === 1 && told0 != null && await p.evaluate(t => (window.__game.story.state.told || 0) > t, told0)) { slipped = slipAt[s.fi + 1] = 2; console.log(`frame ${s.fi + 1}: answered wrongly three times; she said it herself`); await snap(`${s.fi + 1}-told`); }
