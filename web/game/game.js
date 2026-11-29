@@ -5629,7 +5629,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // owner's iPhone, 26 November 2026, drew no frame for 5.1 s and lost its WebGL context, and the page reloaded. The flight
     // passes them in seconds and the city's own buildings stand there; the levels the player lands in are fetched round
     // the anchors, as before)
-    if (hero) hero.update(camera, dt, (titleOn && !preTitle) || (overture && overture.active) || levelHold ? [[player.x, player.y], stopAnchor()] : stopAnchor(), !(QC.lean && ((titleOn && !preTitle) || (overture && overture.active)))); // (the level the story starts in, fetched behind the title, not the loader, and ready before the opening flies into it)
+    if (hero) hero.update(camera, dt, (titleOn && !preTitle) || (overture && overture.active) || levelHold ? [[player.x, player.y], stopAnchor()] : stopAnchor(), !(QC.lean && ((titleOn && !preTitle) || (overture && overture.active))), !QC.lean && (cine.active || !!(overture && overture.active))); // (the level the story starts in, fetched behind the title, not the loader, and ready before the opening flies into it)
     if (HERO_CUT.h) HERO_CUT.box.value.w = HERO_CUT.h.shown && !HERO_CUT.off ? 1 : 0; // (the ground cut under a level's floor only while the floor is drawn)
     if (Math.floor(clockT) !== Math.floor(clockT - dt)) applyDensity();
     if (atmos) atmos.update(clockUtc, now / 1000, U);
