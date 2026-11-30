@@ -1,8 +1,9 @@
 // The story's guide (web/game/companion.js) without a browser, against guide_unit.js's stubbed THREE: a player who
 // stops, walks, runs and stops again at random along a way with a corner, a kerb beside it in half the trials, and the
 // street watch's own spin rule (web/telemetry.js guide: a whole turn one way while he stays within 3 m, in 8 s) applied
-// to his heading every frame. Exploratory: it reports spins on main as well (the guide turned round to look back at a
-// player who stopped, then round again the same way to go on), and is not run by tools/check.sh until that is fixed.
+// to his heading every frame. Before issue 283 it found a spin in about one run in four: the guide turned round to look
+// back at a player who stopped, then round again the same way to go on (each near half a turn, the side a hair's choice).
+// Exits 1 on any spin. Run by tools/check.sh with the static checks.
 //   node tools/guide_spin.js [companion.js] [trials]
 const fs = require('fs'), vm = require('vm');
 class V { constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; } copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; return this; } set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } }
@@ -15,7 +16,7 @@ let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 const way = [[0, 0], [0, 40], [30, 40], [30, 120]];
 const along = (P, x, y) => { let best = Infinity, out = null; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], ux = b[0] - a[0], uy = b[1] - a[1], L2 = ux * ux + uy * uy, k = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / L2)), px = a[0] + ux * k, py = a[1] + uy * k, d = Math.hypot(px - x, py - y); if (d < best) { best = d; out = i; } } return out; };
 const route = (x, y, z, tx, ty) => { const i = along(way, x, y); return [[x, y], ...way.slice(i)]; };
-let spins = 0, worst = 0, trials = +(process.argv[3] || 40);
+let spins = 0, worst = 0, trials = +(process.argv[3] || 120);
 for (let trial = 0; trial < trials; trial++) {
   const kerb = rnd() < 0.5 ? 2.2 + rnd() : 99; // (a kerb on one side of the way, in some trials)
   const inside = (x, y) => (y < 40 ? Math.abs(x) < kerb : y > 40 + 0 && x > 28 && x < 32 + kerb - 2 || Math.abs(y - 40) < kerb && x > -kerb && x < 30 + kerb) || kerb > 50;
@@ -40,3 +41,4 @@ for (let trial = 0; trial < trials; trial++) {
   }
 }
 console.log(`${trials} trials: ${spins} spins, most turned in one place ${(worst * 57.3).toFixed(0)} deg`);
+if (spins) { console.log(`FAIL the guide turned a whole turn on the spot in ${spins} of ${trials} runs`); process.exitCode = 1; } else console.log('ok');
