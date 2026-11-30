@@ -1898,3 +1898,10 @@ html.bh-leave #g-menu { pointer-events: none; }
 
 /* the camera offered and not taken (story.js jobTick): the button beats brighter until it is pressed (docs/UX.md F6) */
 #g-story-cam.on.nudge:not(.up) { border-color: var(--amber); background: rgba(255, 207, 138, 0.16); box-shadow: 0 0 0 1px rgba(255, 207, 138, 0.5), 0 0 26px rgba(255, 207, 138, 0.45); }
+
+/* the file's slip under the goal, where it would lie over the goal's words (story.js placeSlip): tied to the goal's foot by
+   the layout, never by a measure that can be stale (docs/UX.md T6; three stills caught a measured slip under a grown goal) */
+@supports (anchor-name: --g) {
+  #g-story-goal { anchor-name: --story-goal; }
+  #g-story-slip.under { position-anchor: --story-goal; top: calc(anchor(--story-goal bottom) + 8px); }
+}
