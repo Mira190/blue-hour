@@ -79,6 +79,20 @@ for (const [name, pts, at, check] of [
   console.log(`his way, ${name}: turned at most ${(back * 57.3).toFixed(0)} degrees from it, ${name === 'a corner ahead' ? `up to y ${cornerY.toFixed(1)} before turning` : ''}`);
   if (!check(r)) { console.log(name === 'a corner ahead' ? 'FAIL he cut the corner of his way' : 'FAIL he turned back for a point of his way he had gone by'); process.exitCode = 1; }
 }
+// round a held crowd waiting across a footway (x -3 to 6, a wall past 6, a kerb at -3 with the carriageway beyond, where
+// he could stand), whose end by the kerb is the shorter way round: he goes round the far end, where there is room, never
+// along the kerb (guide4 on main's run 817: 4 m along it, 0.13 m from the road, f4-hachiko-to-lift)
+{
+  const band = []; for (let x = -2.4; x <= 3.6; x += 0.6) for (let y = 8; y <= 11; y += 0.6) band.push([x, y]);
+  const pl = { x: 0, y: -2, z: 0, h: 0, speed: 1.4, mode: 'foot' };
+  const d = C.create({ url: '', world: new O(), W: (x, y, z) => new V(x, z, -y), ground: () => 0, player: pl, route: () => [[0, 0], [0, 25]], slide: null,
+    people: (x, y, r) => band.filter(q => Math.abs(q[0] - x) < r && Math.abs(q[1] - y) < r).map(q => q.slice()), stand: x => x < 6, edge: x => x < -3, held: () => true });
+  d.place(0, 0, Math.PI / 2, true); d.met(); d.lead([0, 25], 1);
+  let near = Infinity;
+  for (let i = 0; i < 30 * 20 && d.state !== 'sit'; i++) { pl.y = Math.max(pl.y, d.y - 2.5); d.tick(1 / 30); if (d.y > 5 && d.y < 14) near = Math.min(near, d.x + 3); }
+  console.log(`round a held crowd by a kerb: ${near.toFixed(2)} m from the kerb at the nearest,`, d.state);
+  if (near < 0.8 || d.state !== 'sit') { console.log('FAIL he went round the crowd along the kerb'); process.exitCode = 1; }
+}
 // A player standing at the muzzle should get a glance. Holding time must hold that pose too.
 (async () => {
   const three = await import('../web/vendor/three/three.core.min.js');
