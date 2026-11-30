@@ -81,7 +81,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     report(`round ${x},${y}`, await sweep({ x0: x - h, y0: y - h, x1: x + h, y1: y + h, line: 0.1, coarse: 0.02, fine: 0.02 }));
   } else for (const L of levels) {
     if (!(await goTo(L.at[0], L.at[1]))) { console.log(`FAIL ${L.id}: the level never came`); bad++; continue; }
-    report(L.id, await sweep({ x0: L.at[0] - L.r, y0: L.at[1] - L.r, x1: L.at[0] + L.r, y1: L.at[1] + L.r, line: 1, coarse: 0.25, fine: 0.02 }));
+    report(L.id, await sweep({ x0: L.at[0] - L.r, y0: L.at[1] - L.r, x1: L.at[0] + L.r, y1: L.at[1] + L.r, line: +(process.env.LINE || 1), coarse: +(process.env.COARSE || 0.25), fine: 0.02 }));
   }
   await b.close();
   process.exit(bad ? 1 : 0);
