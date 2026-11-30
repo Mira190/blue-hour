@@ -543,6 +543,23 @@ window.OEJunctions = (function () {
     // ------------------------------------------------ where a car can go from an arm
     // every exit from arm a: { m (the arm it leaves by), steps: [[line, end entered], ...] } by the
     // pieces inside, as the traffic's next() gives them; a turn back the way it came only if nothing else
+    // the one lane every way on goes from at the next junction along way out e (from a road la), when the stretch to it is
+    // too short to move across on (under 60 m, as `room` below) and has two lanes of the same kind all the way; else null.
+    // A lane that ends at a junction (two lanes into one beyond it) is taken from the junction before: let in from
+    // either lane, half the cars came to the line of the next in the lane that ends and waited there for a gap in a
+    // queue that stood. Shibuya's one-way street north of Hachiko, 48 m from 813 to 812, whose one way on goes from
+    // its second lane: a car stood 60 to 100 s at 812's line so, a bus 337 s, and the street behind them (issue 276's notes)
+    function oneLaneOn(e, la) {
+      let li = e.m.line, end = 1 - e.m.end, run = L[li].len - e.m.back;
+      const same = l => lanesOf(l) > 1 && !l.ow === !la.ow;
+      if (!same(L[li])) return null;
+      for (let k = 0; k < 4 && !armOf.get(li * 2 + end); k++) { const o = through(li, end); if (!o || !same(L[o[0]])) return null; li = o[0]; end = 1 - o[1]; run += L[li].len; }
+      const b = armOf.get(li * 2 + end);
+      if (!b || !b.in || b === e.m || run - b.back >= 60) return null;
+      const ex = exits(b), on = new Set();
+      for (const x of ex) { if (!x.lanes) return null; for (const ln of x.lanes) on.add(ln); } // (one still being worked out, round a loop: no answer)
+      return on.size === 1 ? on.values().next().value : null;
+    }
     function exits(a) {
       if (a.exits) return a.exits;
       const j = a.j, out = [], seen = new Map([[a.node, null]]), queue = [a.node];
@@ -603,6 +620,7 @@ window.OEJunctions = (function () {
         let ls = ar ? ar.map((s, ln) => (s.includes(way) ? ln : -1)).filter(ln => ln >= 0) : [];
         if (!ls.length) ls = !two ? [0] : Math.abs(e.turn) < 0.5 ? [0, 1] : e.across ? [inner] : [1 - inner]; // (and where arrows leave this way out: a gap in the data) // (arrows that leave this way out: a gap in the data)
         if (ls.length > 1 && !room) ls = Math.abs(e.turn) < 0.5 ? [0] : [e.across ? inner : 1 - inner];
+        if (ls.length > 1) { const s1 = oneLaneOn(e, la); if (s1 != null && ls.includes(s1)) ls = [s1]; }
         e.lanes = ls;
       }
       // (every lane has a way on: where the arrows leave one with none, the way nearest straight ahead)
