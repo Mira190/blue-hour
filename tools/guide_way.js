@@ -20,7 +20,7 @@ const { logger: browserLog, watch: watchPage } = require('./browser_watch'); // 
 const fs = require('fs');
 const [,, out = '/tmp/guide-way', size = '1440x900'] = process.argv;
 // (RUN_M for the way planned; DOG_RUN_M for him, who steps round the people waiting at a kerb and the player he passes)
-// (JOINT: what is drawn under him is the highest top within 2.5 cm of his point, as a paw rests and as the walk reads a level's
+// (JOINT: what is drawn under him is the top within 2.5 cm of his point nearest his height, as a paw rests and as the walk reads a level's
 // paving across a joint, game.js h.height: one ray fell into the 2 cm joint between two levels, guide5 on main's run 841)
 const FLOAT_M = 0.06, SINK_M = 0.08, JOINT = 0.025, WIDE_M = 3.2, EDGE_M = 0.8, RUN_M = 1.5, DOG_RUN_M = 2.5, MOUTH_M = 2.5;
 // each frame's lead: from where the player stands when it is given to whom or where the story sends them
@@ -250,7 +250,7 @@ const LEADS = [
         // (and the hero levels' own meshes as they are now, whatever came or went since the list: they are small)
         const H = g.hero && g.hero(), hm = [];
         if (H && H.group) H.group.traverse(m => { if (m.isMesh && !over.includes(m)) hm.push(m); });
-        // (the highest top drawn within a joint's width of the point, JOINT: what a paw rests on, as the walk reads a level's
+        // (the top drawn within a joint's width of the point, JOINT, nearest his height: what a paw rests on, as the walk reads a level's
         // paving (game.js h.height, issue 190). One ray at the point fell into the 2 cm joint where Miyamasu's asphalt meets
         // SKY's forecourt, onto the game's ground 6 cm under them, and the guide read as on the air: guide5 on main's run 841)
         const all = over.concat(hm);
@@ -258,7 +258,7 @@ const LEADS = [
         for (const [ox, oy] of [[0, 0]].concat([...Array(8)].map((_, k) => [JOINT * Math.cos(k * Math.PI / 4), JOINT * Math.sin(k * Math.PI / 4)]))) { // (at it, and eight ways round)
           o.set(x + ox, z + 0.9, -(y + oy)); ray.set(o, down);
           const h = ray.intersectObjects(all, false).filter(q => solidMesh(q.object)).sort((a, b) => a.distance - b.distance)[0];
-          if (h && (!best || h.point.y > best.point.y)) best = h;
+          if (h && (!best || Math.abs(h.point.y - z) < Math.abs(best.point.y - z))) best = h;
         }
         lastHit = best ? best.object.name || best.object.parent && best.object.parent.name || '?' : ''; // (which mesh: on a float, what the ray met, issue 257)
         return best ? best.point.y : null; // (the scene's y is the map's height: game.js W)
