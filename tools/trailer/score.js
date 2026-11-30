@@ -312,7 +312,8 @@ window.OETrailerScore = (function () {
         if (e.back != null) { p.setValueAtTime(e.to ?? 0, T(e.back)); p.linearRampToValueAtTime(1, T(e.back) + (e.fadeBack ?? 1.5)); }
       },
     };
-    function pianoNote(t, m, vel, len) {
+    let pianoNote = (t, m, vel, len) => pianoNoteSynth(t, m, vel, len);
+    function pianoNoteSynth(t, m, vel, len) {
       const f0 = mtof(m), g = gainNode(0), lp = filt('lowpass', 900 + 5000 * vel, 0.5), B = 0.00035;
       for (let n = 1; n <= 9; n++) {
         const f = f0 * n * Math.sqrt(1 + B * n * n);
@@ -333,6 +334,78 @@ window.OETrailerScore = (function () {
       const n = src(white, t, 0.25), bp = filt('bandpass', 2200, 0.7), g = env(gainNode(0), t, [[0, 0], [0.002, k], [0.18, 0.0001, 'exp']]); n.connect(bp); bp.connect(g); out(g, { room: 0.5, wet: 0.3 });
     }
 
+    // ---- recorded instruments (plan.samples: render_score.js lists them from the VSCO 2 Community Edition, CC0;
+    // docs/TRAILER.md "The score's instruments"): where a bank is there, the orchestra's parts are played by it, each
+    // note from the recording nearest its pitch, retuned, and held past its end by looping its middle; without them the
+    // synthesised parts above stand
+    const bank = {};
+    if (plan.samples) await Promise.all(Object.entries(plan.samples).map(async ([name, list]) => {
+      bank[name] = (await Promise.all(list.map(async q => {
+        try { return { note: q.note, buf: await ctx.decodeAudioData(await (await fetch(q.url)).arrayBuffer()) }; } catch (e) { return null; }
+      }))).filter(Boolean).sort((a, b) => a.note - b.note);
+      if (!bank[name].length) delete bank[name];
+    }));
+    function smp(name, t, m, vel, dur, { attack = 0.02, release = 0.8, pan = 0, wet = 0.45, room = 0.2, cut = 0, to = bus, i = 0 } = {}) {
+      const B = bank[name];
+      if (!B) return false;
+      let q = B[0];
+      if (m == null) q = B[i % B.length]; else for (const c of B) if (Math.abs(c.note - m) < Math.abs(q.note - m)) q = c;
+      const s = ctx.createBufferSource(), rate = m == null ? 1 : Math.pow(2, (m - q.note) / 12), len = dur + release;
+      s.buffer = q.buf; s.playbackRate.value = rate;
+      if (q.buf.duration / rate < len) { s.loop = true; s.loopStart = q.buf.duration * 0.35; s.loopEnd = q.buf.duration * 0.85; }
+      const g = env(gainNode(0), t, [[0, 0], [Math.max(0.005, attack), vel], [Math.max(attack + 0.01, dur), vel], [len, 0.0001, 'exp']]);
+      let n = s;
+      if (cut) { const f = filt('lowpass', cut, 0.6); s.connect(f); n = f; }
+      n.connect(g); s.start(Math.max(0, t)); s.stop(Math.max(0, t) + len + 0.05);
+      out(g, { wet, room, pan, to });
+      return true;
+    }
+    const sec = m => (m < 40 ? 'bass' : m < 55 ? 'cello' : m < 64 ? 'viola' : 'violin');
+    if (bank.violin || bank.cello) {
+      const sStr = I.strings;
+      I.strings = (t, e) => { const ns = e.notes || [deg(0, -1), deg(2, 0), deg(4, 0)], d = e.dur ?? 4, k = (e.gain ?? 0.3) * 2.2;
+        ns.forEach((m, j) => { if (!smp(sec(m), t, m, k, d - (e.release ?? 1.5) * 0.5, { attack: e.attack ?? 1.5, release: e.release ?? 1.5, pan: (j / Math.max(1, ns.length - 1) - 0.5) * 0.6, wet: 0.55 })) sStr(t, e); }); };
+      // a choir's part on the strings and horns, soft: a synthesised choir was the cheapest sound in the old score
+      I.choir = (t, e) => { const ns = e.notes || [deg(0, 0), deg(4, 0), deg(2, 1)], d = e.dur ?? 4, k = (e.gain ?? 0.35) * 1.6;
+        ns.forEach((m, j) => { smp(sec(m + 12), t, m + 12, k * 0.8, d - 1, { attack: e.attack ?? 1.2, release: e.release ?? 1.5, pan: (j % 2 ? 0.3 : -0.3), wet: 0.7 }); smp('horn', t, m, k * 0.5, d - 1, { attack: (e.attack ?? 1.2) * 1.2, release: 1.5, wet: 0.7 }); }); };
+    }
+    if (bank.piano) {
+      const pv = v => Math.min(1.2, 0.25 + v * 1.6);
+      pianoNote = (t, m, vel, len) => { if (!smp('piano', t, m, pv(vel) * 0.9, Math.min(len, 6) * 0.5, { attack: 0.003, release: Math.min(len, 6) * 0.6, wet: 0.5, room: 0.25 })) pianoNoteSynth(t, m, vel, len); };
+    }
+    if (bank.horn || bank.trombone) {
+      const sBraam = I.braam;
+      // the trailer's horn played by brass: horns and trombones an octave apart over a tuba, swelling and dying, the
+      // synthesised sub kept under them
+      I.braam = (t, e) => { const d = e.dur ?? 3, n = e.note ?? root - 24, k = (e.gain ?? 0.5) * 1.5, pk = e.peak ?? 0.35;
+        const o = { attack: pk, release: d * 0.5, cut: (e.bright ?? 1500) * 2.2, wet: 0.5 };
+        let ok = smp('tuba', t, n + 12, k * 0.8, d * 0.5, o);
+        ok = smp('trombone', t, n + 24, k * 0.8, d * 0.5, o) || ok; smp('trombone', t, n + 31, k * 0.5, d * 0.5, o);
+        smp('horn', t, n + 24, k * 0.7, d * 0.5, o); smp('horn', t, n + 36, k * 0.5, d * 0.5, o);
+        const sub = osc('sine', mtof(n), t, d), sg = env(gainNode(0), t, [[0, 0], [0.04, 0.4 * (e.gain ?? 0.5)], [d, 0.0001, 'exp']]); sub.connect(sg); out(sg, {});
+        if (!ok) sBraam(t, e); };
+    }
+    if (bank.timp) {
+      const sHit = I.hit, sBoom = I.boom;
+      let ti = 0;
+      I.hit = (t, e) => { const k = e.gain ?? 0.8; smp('timp', t, null, k * 1.2, 2.5, { release: 2.5, i: ti++, wet: 0.5, room: 0.3 }); smp('bdrum', t, null, k * 1.1, 2.5, { release: 2.5, wet: 0.5 }); sHit(t, Object.assign({}, e, { gain: k * 0.55 })); };
+      I.boom = (t, e) => { smp('timp', t, null, (e.gain ?? 0.7) * 0.9, 2.5, { release: 2.5, i: ti++, wet: 0.55 }); sBoom(t, Object.assign({}, e, { gain: (e.gain ?? 0.7) * 0.5 })); };
+      I.drums = (t, e) => {
+        const until = T(e.until), beat = 60 / (e.bpm ?? 120), steps = (e.pattern || 'Tt.t T.tt Tt.T T.Tt').replace(/ /g, ''), st = beat / 2, dur = until - t;
+        let i = 0;
+        for (let s = t; s < until - 0.01; s += st, i++) {
+          const c = steps[i % steps.length], k = (e.gain ?? 0.6) * ((e.from ?? 0.4) + (1 - (e.from ?? 0.4)) * ((s - t) / dur));
+          if (c === 'T') { smp('bdrum', s, null, k * 1.0, 1.2, { release: 1.2, wet: 0.35, room: 0.3 }); smp('timp', s, null, k * 0.6, 1.2, { release: 1.2, i: ti++, wet: 0.35 }); }
+          else if (c === 't') smp('timp', s, null, k * 0.45, 1, { release: 1, i: ti++, wet: 0.35 });
+          if (e.snare && i % 4 === 2) snare(s, k * 0.4);
+        }
+      };
+    }
+    if (bank.glock) I.bell = (t, e) => { const ns = e.notes || [deg(4, 2), deg(1, 3), deg(6, 2), deg(2, 3)], every = e.every ?? 0.5;
+      ns.forEach((m, i) => smp('glock', t + i * every, m, (e.vel ?? 0.12) * 3, 0.2, { attack: 0.002, release: 2.5, wet: 0.8, pan: ((i * 0.37) % 1 - 0.5) * (e.spread ?? 0.8) })); };
+    if (bank.harp) { const sArp = I.arp; I.arp = (t, e) => { if (!e.harp) return sArp(t, e);
+      const until = T(e.until), step = 60 / (e.bpm ?? 112) / (e.div ?? 2), ns = e.notes || [deg(0, 0), deg(2, 0), deg(4, 0), deg(2, 1)];
+      let i = 0; for (let s = t; s < until - 0.01; s += step, i++) { const r = (e.from ?? 1) + (1 - (e.from ?? 1)) * (s - t) / Math.max(0.1, until - t); smp('harp', s, ns[i % ns.length], (e.vel ?? 0.3) * 2 * r, 0.3, { attack: 0.002, release: 2.5, wet: 0.6, pan: ((i % 4) / 3 - 0.5) * 0.5 }); } }; }
     // a voice recorded to a file (render_score.js reads it into e.data): decoded before anything is scheduled
     for (const e of plan.events) if (e.kind === 'voice' && e.data) {
       const bin = atob(e.data), u8 = new Uint8Array(bin.length);
