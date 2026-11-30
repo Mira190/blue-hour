@@ -85,8 +85,10 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     if (r.all && r.all.length) console.log('     down the ray at the worst: ' + r.all.join(' | '));
     if (runs.length) bad++;
   };
-  if (X != null) {
-    const x = +X, y = +Y, h = +HALF;
+  // (places: x,y[;x,y...] in the first argument, or x y; each walked across every 2 cm within HALF m)
+  const places = X == null ? [] : X.includes(',') ? X.split(';').map(s => s.split(',').map(Number)) : [[+X, +Y]];
+  if (places.length) for (const [x, y] of places) {
+    const h = +(X.includes(',') ? Y || HALF : HALF);
     if (!(await goTo(x, y))) console.log('  (the levels there never came)');
     report(`round ${x},${y}`, await sweep({ x0: x - h, y0: y - h, x1: x + h, y1: y + h, line: 0.1, coarse: 0.02, fine: 0.02 }));
   } else for (const L of levels) {
