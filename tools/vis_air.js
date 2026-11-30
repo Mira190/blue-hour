@@ -7,6 +7,7 @@
 // with the gates as the page left them and without, and the two must match.
 //   xvfb-run -a node tools/vis_air.js [WxH=1440x900]        TIER=high|medium|low (high), TIME=HH:MM (21:00),
 //   ONLY=dive,cruise,... the flights, EVERY=n frames between compares (5), OUT=dir keeps a mismatch's frames
+//   (with STILLS=1 also each flight's frame half way, with the gates and without, to look at)
 // Prints per flight the frames compared, the frames the sweep was live, what it hid, and the pixels that differ.
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -83,7 +84,7 @@ const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(FLIGHT
     const F = FLIGHTS[name], n = Math.round(F.dur * FPS), poses = [];
     for (let i = 0; i <= n; i++) poses.push(F.pose(i / n));
     // a second still on the first pose, as a film's preroll holds it, then the flight
-    const r = await p.evaluate(async ({ poses, every, keep, pre, film }) => {
+    const r = await p.evaluate(async ({ poses, every, keep, pre, film, stills }) => {
       const g = window.__game, A = window.__air, Rn = window.__renderer, gl = Rn.getContext(), cam = g.camera;
       const set = q => { A.pose.pos.copy(A.W(...q.eye)); A.pose.look.copy(A.W(...q.look)); };
       // a film: the game's camera left to the game (behind the player), the draw from the pose, as the director's
@@ -116,19 +117,19 @@ const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(FLIGHT
         const c = cam.position;
         res.log.push({ i, live, hid, d, eye: [+c.x.toFixed(0), +(-c.z).toFixed(0), +c.y.toFixed(0)], sweep: { x: +wq.x.toFixed(0), y: +wq.y.toFixed(0), z: +wq.z.toFixed(0), eps: wq.eps, speed: +wq.speed.toFixed(1) } });
         if (d > 0) res.diff++;
-        if (d > res.worst) {
-          res.worst = d;
+        if (d > res.worst || (stills && !res.a && i >= poses.length / 2)) {
+          res.worst = Math.max(res.worst, d);
           if (keep) { const cv = Rn.domElement; frame(); res.a = cv.toDataURL('image/png'); OEVis.hold('air', true); frame(); res.b = cv.toDataURL('image/png'); OEVis.hold('air', false); }
         }
       }
       Rn.info.autoReset = true;
       return res;
-    }, { poses, every: EVERY, keep: !!out, pre: 12, film: !!F.film });
+    }, { poses, every: EVERY, keep: !!out, pre: 12, film: !!F.film, stills: !!process.env.STILLS });
     const C = x => Math.round(x / Math.max(1, r.compared));
     if (r.diff) bad++;
     console.log(`${r.diff ? 'FAIL' : 'ok  '} vis-air ${name} ${size} ${process.env.TIER || 'high'}: ${r.frames} frames, the sweep live in ${r.live} (${r.live ? Math.round(r.hidden / r.live) : 0} meshes hidden a frame, ${r.hiddenMax} at most); ${r.compared} compared, ${r.diff} with pixels missing${r.diff ? ` (the worst ${r.worst})` : ''}; draws ${C(r.gc)} with the gates, ${C(r.uc)} without, triangles ${(C(r.gt) / 1e6).toFixed(2)}M and ${(C(r.ut) / 1e6).toFixed(2)}M`);
     if (process.env.VERBOSE || r.diff) for (const l of r.log) console.log(`   ${JSON.stringify(l)}`);
-    if (out && r.a) for (const k of ['a', 'b']) fs.writeFileSync(`${out}/${name}_${w}x${h}_${k === 'a' ? 'gated' : 'all'}.png`, Buffer.from(r[k].split(',')[1], 'base64'));
+    if (out && r.a) for (const k of ['a', 'b']) fs.writeFileSync(`${out}/${name}_${w}x${h}_${(process.env.TIME || '21:00').replace(':', '')}_${k === 'a' ? 'gated' : 'all'}.png`, Buffer.from(r[k].split(',')[1], 'base64'));
   }
   if (errors.length) console.log('page errors:', errors.slice(0, 3).join(' | '));
   await b.close();
