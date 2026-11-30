@@ -8,7 +8,8 @@
 #           - the packs (buildings, landmarks, game, terrain, places, scene .bin, vis.bin, skyvis.webp and the phone's
 #             district d/) made from their JSON as it is now and decoded to the same values
 #             (pipeline/pack.py --check, tools/pack_check.js);
-#           - the visibility sweep against exact rays (tools/vis_unit.js);
+#           - the visibility sweep against exact rays (tools/vis_unit.js), and each draw judged from its own eye
+#             (tools/vis_draw_unit.js);
 #           - the frame-time governor on modelled devices (tools/governor_unit.js);
 #           - the story's guide round a held crowd and ahead of a running player (tools/guide_unit.js);
 #           - the street's watch, what a player's page reports of clips, vehicles at people and the guide stuck, on made-up
@@ -923,6 +924,7 @@ rm -rf "$OUT/keep"
     st pack pack_decode "the packs decode to their JSON" '^FAIL|Error' node tools/pack_check.js
     st bake bake - '^FAIL' node tools/bake_setup.js --check
     st vis vis "the sweep hides nothing an exact ray reaches" '^FAIL|Error' env EYES=12 node tools/vis_unit.js
+    st vis visdraw "every draw of the city judged from its own camera's eye: a film's camera placed in the draw, a cube's" '^FAIL|Error' node tools/vis_draw_unit.js
     st budget budget - '^FAIL' budgets_kept
     st governor governor "a device at its limit settles, gives way and comes back" '^FAIL' node tools/governor_unit.js
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js

@@ -269,7 +269,7 @@ window.OpenEarthGame = async function game(cityId) {
   // (earlyWarm, below) in the variant the game draws (three.js builds the number of lights into each), issue 327
   const earlyLamps = { head: OECars.headlamp(world, G.keep || 'left'), search: OEVehicles.searchlight ? OEVehicles.searchlight(world) : null };
   const show = window.OELights ? OELights.create(world, D, Wd) : null; // the city's nightly light show, if it has one
-  if (window.OEVis) OEVis.create({ city: D.id, packs: D.PACKS, terrain: Tfine, tier: QC.name, solids: D.B.s, hidden: D.scene.hidden_solids }); // the occluder raster and its Worker, behind everything else
+  if (window.OEVis) OEVis.create({ city: D.id, packs: D.PACKS, terrain: Tfine, tier: QC.name, solids: D.B.s, hidden: D.scene.hidden_solids, scene: world, camera }); // the occluder raster and its Worker, behind everything else
   atmos = window.OEAtmos ? OEAtmos.create(Wd, renderer, camera, { city: D.scene.city, sky: G.sky || {}, look: G.look || {} }) : null;
   if (atmos) { const z = renderer.getSize(new THREE.Vector2()); atmos.setSize(z.x, z.y); }
   // shaders compiled before their first frame, in the variant the post stack draws with (world.js compile):
@@ -6084,6 +6084,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // the traffic brakes for you on foot and for your car, and swings out round a car pulled in at the kerb
     const blockers = player.mode === 'foot' ? [player] : [];
     for (const n of npcs) if (Math.abs(n.x - cx) < 700 && Math.abs(n.y - cy) < 700) blockers.push({ x: n.x, y: n.y, z: n.z, fixed: true }); // (they stand their ground)
+    // (and the story's figures and the guide, drawn where the traffic runs: passed with room or slowly, never skimmed, #276)
+    for (const f of storyFigs) if (!(f.rig && f.rig.root && !f.rig.root.visible) && Math.abs(f.x - cx) < 700 && Math.abs(f.y - cy) < 700) blockers.push({ x: f.x, y: f.y, z: f.z || 0, fixed: true, pass: true });
+    if (guideMade && guideMade.ready && guideMade.root && guideMade.root.visible && guideMade.state !== 'away') blockers.push({ x: guideMade.x, y: guideMade.y, z: guideMade.z || 0, fixed: true, pass: true });
     // your car and a ride: the traffic won't drive into them, nor the crowd walk through them. A ride on
     // the move is left to its driver (soft: the traffic doesn't wait on it), so that one swinging out
     // round a queue and a car coming the other way never wait on each other for good
