@@ -48,7 +48,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     const over = (x, y) => (idx.get(Math.floor(x / CELL) + ',' + Math.floor(y / CELL)) || []).concat(idx.get('big') || []);
     const lv = (g.G.hero || []).filter(h => h.lift && h.shown && h.height && h.cover);
     const key = (x, y) => lv.map(h => (h.cover(x, y) ? 1 : 0)).join('');
-    const FOOT = [[0, 0]].concat([...Array(8)].map((_, k) => [JOINT * Math.cos(k * Math.PI / 4), JOINT * Math.sin(k * Math.PI / 4)]));
+    const FOOT = [[0, 0]].concat(...[JOINT / 2, JOINT].map(r => [...Array(16)].map((_, k) => [r * Math.cos(k * Math.PI / 8), r * Math.sin(k * Math.PI / 8)]))); // (rings at half and the whole of it, sixteen ways: eight at the whole passed beside a plank's 30 cm end 1.2 cm off)
     const faults = []; let n = 0, worst = 0;
     const at = (x, y) => {
       const f = nav.floorAt(x, y, Math.max(0, nav.terrain(x, y)) + 1.5);
