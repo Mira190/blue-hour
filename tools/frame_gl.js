@@ -8,7 +8,7 @@
 // or sends 60 MB, is a stall on any GPU whatever llvmpipe's clock says.
 //   JOB_LIGHT=1 tools/job.sh run serve -- python3 -m http.server 8800 --directory web
 //   tools/job.sh run cost -- xvfb-run -a node tools/frame_gl.js [title|walk|story] [WxH] [out.json]
-// SECONDS=n: how long to watch after the first frame (40). TIER=high|medium|low (high; low on a phone's size). Q='?x=y':
+// GATEDBG=1: the draw gate logs each frame its share went to (world.js gate). SECONDS=n: how long to watch after the first frame (40). TIER=high|medium|low (high; low on a phone's size). Q='?x=y':
 // added to the page's address. PLAY=1 (story): taps Play on the title after WAIT seconds (8) and watches the opening and
 // frame 1. EMU=ms[,workers]: links as slow as a real GPU's (below). CHECK=1: exits 1 if a frame of the player's (after the
 // loader's plate) is over the caps (below; tools/check.sh runs it in the mem target).
@@ -30,6 +30,7 @@ const SECONDS = +(process.env.SECONDS || 40), WAIT = +(process.env.WAIT || 8);
   p.on('pageerror', e => logs.push(`pageerror: ${String(e).slice(0, 200)}`));
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
   if (process.env.EMU) await p.addInitScript(e => { window.__emu = e; }, process.env.EMU);
+  if (process.env.GATEDBG) await p.addInitScript(() => { window.__gateDbg = 1; });
   await p.addInitScript(() => {
     Error.stackTraceLimit = 30;
     const P = WebGL2RenderingContext.prototype, now = () => performance.now();
@@ -57,7 +58,11 @@ const SECONDS = +(process.env.SECONDS || 40), WAIT = +(process.env.WAIT || 8);
     addEventListener('three-ready', () => { const R = THREE.WebGLRenderer; THREE.WebGLRenderer = class extends R { constructor(...a) { super(...a); const r = this, d = r.renderBufferDirect; r.renderBufferDirect = function (cam, sc, g, m, o, gr) { cur = [m, o, r.getRenderTarget(), sc, r]; try { return d.call(this, cam, sc, g, m, o, gr); } finally { cur = null; } }; } }; }, { once: true });
     const path = o => { const n = []; for (let q = o; q && n.length < 3; q = q.parent) n.push(q.name || q.type); return n.join('<'); };
     let cs = 0; // (COMPLETION_STATUS asked in a round: each a round trip)
-    const usedP = new WeakSet(), up0 = P.useProgram; P.useProgram = function (pr) { if (pr && !usedP.has(pr)) { usedP.add(pr); acc.fresh = (acc.fresh || 0) + 1; } return up0.call(this, pr); };
+    // (and, for each program new to the screen, what drew it: its material, the mesh's path, and whose draw, the scene's
+    // (the gate's), a shadow map's (no scene), or another scene's or a pass's, so that a frame over the cap names the one
+    // the gate let past)
+    const drewBy = () => { const [m, o, t, sc, r] = cur || []; if (!m) return 'outside a draw'; const kind = !sc ? 'shadow map' : r && r.__gate && r.__gate.pass ? 'pass' : sc.isScene && sc.name ? `scene ${sc.name}` : sc.isScene ? 'a scene' : 'other'; return `${m.type}${m.name ? ` ${m.name}` : ''} on ${path(o)}, ${kind}${t ? ', to a target' : ''}`; };
+    const usedP = new WeakSet(), up0 = P.useProgram; P.useProgram = function (pr) { if (pr && !usedP.has(pr)) { usedP.add(pr); acc.fresh = (acc.fresh || 0) + 1; const k = `new program: ${drewBy()}`; acc.from[k] = (acc.from[k] || 0) + 1; } return up0.call(this, pr); };
     const gppw = P.getProgramParameter; P.getProgramParameter = function (pr, pn) { if (pn === 0x91B1 && round) acc.completion = (acc.completion || 0) + 1; if (pn !== 0x91B1 && round) { const k = `pp ${pn === 0x8B82 ? 'LINK' : pn === 0x8B86 ? 'UNIFORMS' : pn === 0x8B89 ? 'ATTRS' : pn} ${pname.get(pr) || '?'}`; acc.from[k] = (acc.from[k] || 0) + 1; acc.firstUse = (acc.firstUse || 0) + (pn === 0x8B82 ? 1 : 0); if (pn === 0x8B82) { let done = '?'; try { done = gpp.call(this, pr, 0x91B1) ? 'linked' : 'STILL LINKING'; } catch (e) { /* */ } const [m, o, t, sc, rr] = cur || []; let diff = ''; try { const np = rr.info.programs.find(q => q.program === pr), olds = [...(rr.properties.get(m).programs || new Map()).keys()].filter(k => np && k !== np.cacheKey); if (np && olds.length) { const a1 = np.cacheKey.split(','), b1 = olds[0].split(','); diff = ` [new variant: ${a1.map((x, i) => (x !== b1[i] ? `${i}:${b1[i]}>${x}` : '')).filter(Boolean).slice(0, 6).join(' ')}]`; } } catch (e) { /* */ } const k2 = `FIRST USE ${done}${diff} ${pname.get(pr) || '?'}: ${m ? `${m.type} "${m.name}"` : 'outside a draw'} on ${o ? path(o) : '-'} into ${t ? (t.isWebGLCubeRenderTarget ? 'a cube' : `a target ${t.width}x${t.height}`) : cur ? 'the canvas' : '-'}${sc && sc.isScene ? '' : ' (no scene)'} ${who()}`; acc.from[k2] = (acc.from[k2] || 0) + 1; } } return gppw.call(this, pr, pn); };
     // EMU=ms[,workers]: a GPU that links slowly, as a desktop's D3D or Metal compiler and a phone's do and a software renderer
     // does not: a program linked is not ready (COMPLETION_STATUS false) until ms after its turn on one of the workers, and a
@@ -189,7 +194,10 @@ const SECONDS = +(process.env.SECONDS || 40), WAIT = +(process.env.WAIT || 8);
       if (r.links) why.push(`links ${r.links} programs`);
       if ((r.fresh || 0) > NEW) why.push(`draws ${r.fresh} programs new to the screen (cap ${NEW})`);
       if (r.texMB > TEX) why.push(`sends ${r.texMB} MB of pictures (cap ${TEX})`);
-      if (why.length) bad.push(`${((r.t - tReady) / 1000).toFixed(1)}s ${r.ms} ms: ${why.join(', ')}`);
+      if (why.length) {
+        bad.push(`${((r.t - tReady) / 1000).toFixed(1)}s ${r.ms} ms: ${why.join(', ')}`);
+        console.log(`over the caps, frame ${((r.t - tReady) / 1000).toFixed(1)}s:`); for (const [k, v] of Object.entries(r.from || {}).sort((a, b) => b[1] - a[1]).slice(0, 16)) console.log(`      ${k} ${v}`);
+      }
     }
     if (!frames.length) { console.log('FAIL: no frame of the player\'s was seen'); process.exit(1); }
     if (bad.length) { console.log(`FAIL: ${bad.length} of ${frames.length} frames over the caps: ${bad.slice(0, 4).join(' | ')}`); process.exit(1); }
