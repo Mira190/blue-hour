@@ -53,6 +53,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     const at = (x, y) => {
       const f = nav.floorAt(x, y, Math.max(0, nav.terrain(x, y)) + 1.5);
       if (!f || f.z == null || f.kind !== 'ground') return;
+      if (nav.room && !nav.room(x, y, f.z, 0.1)) return; // (inside a wall's foot, a rail or a post: nobody stands there, nor is it walked on)
       // (the highest top within a joint's width of the point, eight ways round and at it, as tools/guide_way.js reads what a paw rests on)
       let hit = null;
       for (const [ox, oy] of FOOT) {
