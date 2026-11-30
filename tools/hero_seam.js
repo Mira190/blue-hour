@@ -16,7 +16,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 640, height: 400 } });
   await p.addInitScript(() => { try { localStorage.setItem('bh-quality', 'high'); localStorage.setItem('bh-walk-intro', '1'); } catch (e) { /* storage blocked */ } });
-  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0${process.env.QUERY || ""}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0&vis=off${process.env.QUERY || ""}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
   await p.evaluate(async () => { const g = window.__game; if (g.lateReady) await g.lateReady(); g.walkStart({ t: 'blue', w: 'clear' }); if (g.dlg && g.dlg.open) g.dlg.quit(); });
   const levels = await p.evaluate(() => (window.__game.G.hero || []).filter(h => h.lift && h.at && h.r).map(h => ({ id: h.id, at: h.at, r: h.r })));
@@ -43,13 +43,14 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     const over = (x, y) => (idx.get(Math.floor(x / CELL) + ',' + Math.floor(y / CELL)) || []).concat(idx.get('big') || []);
     const lv = (g.G.hero || []).filter(h => h.lift && h.shown && h.height && h.cover);
     const key = (x, y) => lv.map(h => (h.cover(x, y) ? 1 : 0)).join('');
+    const FOOT = [[0, 0]].concat([...Array(8)].map((_, k) => [JOINT * Math.cos(k * Math.PI / 4), JOINT * Math.sin(k * Math.PI / 4)]));
     const faults = []; let n = 0, worst = 0;
     const at = (x, y) => {
       const f = nav.floorAt(x, y, Math.max(0, nav.terrain(x, y)) + 1.5);
       if (!f || f.z == null || f.kind !== 'ground') return;
-      // (the highest top within a joint's width of the point, as tools/guide_way.js reads what a paw rests on)
+      // (the highest top within a joint's width of the point, eight ways round and at it, as tools/guide_way.js reads what a paw rests on)
       let hit = null;
-      for (const [ox, oy] of [[0, 0], [JOINT, 0], [-JOINT, 0], [0, JOINT], [0, -JOINT]]) {
+      for (const [ox, oy] of FOOT) {
         rc.set(new THREE.Vector3(x + ox, f.z + 0.6, -(y + oy)), dn); rc.far = 1.5;
         const h = rc.intersectObjects(over(x + ox, y + oy), false)[0];
         if (h && (!hit || h.point.y > hit.point.y)) hit = h;

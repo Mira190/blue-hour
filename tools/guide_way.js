@@ -255,7 +255,7 @@ const LEADS = [
         // SKY's forecourt, onto the game's ground 6 cm under them, and the guide read as on the air: guide5 on main's run 841)
         const all = over.concat(hm);
         let best = null;
-        for (const [ox, oy] of [[0, 0], [JOINT, 0], [-JOINT, 0], [0, JOINT], [0, -JOINT]]) {
+        for (const [ox, oy] of [[0, 0]].concat([...Array(8)].map((_, k) => [JOINT * Math.cos(k * Math.PI / 4), JOINT * Math.sin(k * Math.PI / 4)]))) { // (at it, and eight ways round)
           o.set(x + ox, z + 0.9, -(y + oy)); ray.set(o, down);
           const h = ray.intersectObjects(all, false).filter(q => solidMesh(q.object)).sort((a, b) => a.distance - b.distance)[0];
           if (h && (!best || h.point.y > best.point.y)) best = h;
