@@ -235,6 +235,9 @@ window.OECompanion = (function () {
       return d - step;
     }
     // (whether his whole body has room at (x, y) facing h: both ends of him clear of every wall)
+    // (a place to set him: one he may stand on and, unless only standing is asked, not past a kerb or a drop, seen from
+    // (fx, fy). Asked of stand() alone, a pace aside, a place behind you or a free place by you could be in the carriageway)
+    const placeOk = (x, y, z, fx, fy, only = false) => (!stand || stand(x, y, z)) && (only || !edge || !edge(x, y, z, fx, fy));
     const fits = (x, y, h) => !wall || body.spine.every(a => !wall(x + Math.cos(h) * a, y + Math.sin(h) * a, s.z, body.flank));
     // A turn he makes standing still, only where his body has room for it (issue 182). Sitting at the roof's glass
     // and facing the relic beyond it, or at heel facing the way you face, put his nose through the pane: the walls
@@ -362,9 +365,9 @@ window.OECompanion = (function () {
       // (not for a brush, where he only shifts: the film of him coming sits him close beside you)
       if ((s.state === 'sit' || (s.state === 'go' && s.to && dist(s.to[0], s.to[1]) < 0.4)) && !s.jam && need - d > 0.08) {
         const h = player.h || 0, fx = Math.sin(h), fy = Math.cos(h), side = Math.sign((s.x - px) * fy - (s.y - py) * fx) || 1;
-        for (const r of [1.1, 1.5, 0.8]) for (const sd of [side, -side]) {
+        for (const only of [false, true]) for (const r of [1.1, 1.5, 0.8]) for (const sd of [side, -side]) {
           const qx2 = px + fy * sd * r + fx * 0.3, qy2 = py - fx * sd * r + fy * 0.3;
-          if (stand && !stand(qx2, qy2, s.z)) continue;
+          if (!placeOk(qx2, qy2, s.z, s.x, s.y, only)) continue;
           const keep = s.look || [px, py, (player.z || 0) + 1.5];
           s.to = [qx2, qy2]; s.look = keep; s.goV = speeds.walk; s.state = 'go'; s.t = 0; s.det = null; s.yielded = (s.yielded || 0) + 1;
           return;
@@ -431,6 +434,23 @@ window.OECompanion = (function () {
         }
       }
       const cell = (x, y) => Math.max(0, Math.min(nx - 1, Math.floor((x - x0) / GRID))) + Math.max(0, Math.min(ny - 1, Math.floor((y - y0) / GRID))) * nx;
+      // (and a kerb kept off as a person is: a cell past the edge of the way (the carriageway beyond a kerb, a drop, a post,
+      // as the way's own room counts it: edge, asked of the cell itself, so that out on a crossing the road is no edge)
+      // costs as much as six of open paving, and one within 0.7 m of it more the nearer it is. Asked only whether he could
+      // stand there, round the crowd waiting at a crossing he ran 4 m along its kerb, 0.13 m from the road, f4-hachiko-to-lift
+      // in guide4 on main's run 817: the way he was given keeps 2.2 m off a kerb, the way round people kept nothing)
+      const kerbK = edge ? new Uint8Array(nx * ny) : null, nearK = edge ? new Float32Array(nx * ny).fill(-1) : null, KR = 2;
+      const past = k => { if (!kerbK[k]) { const x = x0 + (k % nx + 0.5) * GRID, y = y0 + (Math.floor(k / nx) + 0.5) * GRID; kerbK[k] = edge(x, y, s.z, x, y) ? 2 : 1; } return kerbK[k] === 2; };
+      const byKerb = k => {
+        if (!edge) return 0;
+        if (nearK[k] < 0) {
+          let n = Infinity; const i = k % nx, j = Math.floor(k / nx);
+          if (past(k)) n = 0;
+          else for (let dj = -KR; dj <= KR; dj++) for (let di = -KR; di <= KR; di++) { const ii = i + di, jj = j + dj, r = Math.hypot(di, dj); if ((di || dj) && r < n && ii >= 0 && jj >= 0 && ii < nx && jj < ny && past(jj * nx + ii)) n = r; }
+          nearK[k] = n === 0 ? 6 : n === Infinity ? 0 : 2.5 * (KR + 1 - Math.min(n, KR + 1)) / KR;
+        }
+        return nearK[k];
+      };
       const open = k => { if (extra[k] === Infinity) return false; if (!wall[k]) wall[k] = !stand || stand(x0 + (k % nx + 0.5) * GRID, y0 + (Math.floor(k / nx) + 0.5) * GRID, s.z) ? 1 : 2; return wall[k] === 1; };
       const a = cell(s.x, s.y); let b = cell(tx, ty);
       if (extra[b] === Infinity) { // (the place itself among them: the nearest cell free of everyone)
@@ -462,7 +482,7 @@ window.OECompanion = (function () {
           const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
           const q = jj * nx + ii; if (q !== b && !open(q)) continue;
           if (di && dj && (!open(j * nx + ii) || !open(jj * nx + i))) continue; // (no corner cut between two)
-          const c = g[k] + (di && dj ? 1.4142 : 1) * (1 + extra[q]);
+          const c = g[k] + (di && dj ? 1.4142 : 1) * (1 + extra[q] + byKerb(q));
           if (c < g[q]) { g[q] = c; from[q] = k; push(c + H(q), q); }
         }
       }
@@ -576,9 +596,9 @@ window.OECompanion = (function () {
     function catchUp() {
       const h = player.h || 0, sn = Math.sin(h), cs = Math.cos(h);
       let bx = player.x, by = player.y;
-      for (const [b, r] of [[2.5, 0.9], [2.5, -0.9], [1.5, 1.2], [1.5, -1.2], [0, 1.2], [0, -1.2]]) {
+      found: for (const only of [false, true]) for (const [b, r] of [[2.5, 0.9], [2.5, -0.9], [1.5, 1.2], [1.5, -1.2], [0, 1.2], [0, -1.2]]) {
         const x = player.x - sn * b + cs * r, y = player.y - cs * b - sn * r;
-        if (!stand || stand(x, y, player.z)) { bx = x; by = y; break; }
+        if (placeOk(x, y, player.z, player.x, player.y, only)) { bx = x; by = y; break found; }
       }
       s.x = bx; s.y = by; s.z = ground(bx, by, player.z); s.h = Math.atan2(player.y - by, player.x - bx); s.thru = 0; s.fade = 0;
       if (s.to) replan();
@@ -790,11 +810,11 @@ window.OECompanion = (function () {
       free(x, y, r = 1.5) {
         const them = people ? people(x, y, r + 1) : [];
         let best = null, bd = Infinity;
-        for (let j = -r; j <= r + 1e-6; j += 0.3) for (let i = -r; i <= r + 1e-6; i += 0.3) {
+        for (const only of [false, true]) { if (best) break; for (let j = -r; j <= r + 1e-6; j += 0.3) for (let i = -r; i <= r + 1e-6; i += 0.3) {
           const d = Math.hypot(i, j), qx = x + i, qy = y + j;
-          if (d > r || d >= bd || them.some(q => Math.hypot(q[0] - qx, q[1] - qy) < 0.8) || (stand && !stand(qx, qy, player.z))) continue;
+          if (d > r || d >= bd || them.some(q => Math.hypot(q[0] - qx, q[1] - qy) < 0.8) || !placeOk(qx, qy, player.z, x, y, only)) continue;
           best = [qx, qy]; bd = d;
-        }
+        } }
         return best;
       },
       lead(to, reach = 3, done = null) { s.to = to; s.reach = reach; s.done = done; s.held = 0; s.pass = null; s.wideSd = 0; s.state = s.greeted ? 'lead' : 'greet'; s.t = 0; replan(); return api; },
