@@ -50,6 +50,19 @@ for (const [half, pass] of [[0.6, false], [0.7, false], [9, true]]) {
   console.log(`stopped a pace in front, a way ${(2 * Math.min(half, 9)).toFixed(1)} m wide:`, d.state, 'at', d.x.toFixed(2), d.y.toFixed(2), 'asked', d.speed.toFixed(2), 'm/s');
   if (!ok) { console.log(pass ? 'FAIL the way open, he did not pass the player' : 'FAIL walking on the spot against a player stopped in front of him'); process.exitCode = 1; }
 }
+// passing wide of a player running at his back, by a kerb that the room beside them straddles as they sway: he keeps to
+// the side he is on and never cuts across their line. The side chosen afresh each frame jumped across them, and slowed by
+// the turn he was run into and went round a whole turn (guide1, main's run 803: a spin of 425 degrees)
+for (const [ax, back] of [[1.2, 1], [0.8, 0.5], [-0.8, 1]]) {
+  const pl = { x: 0, y: -back, z: 0, h: 0, speed: 6, mode: 'foot' }, kerb = Math.sign(ax) * 1.52;
+  const d = C.create({ url: '', world: new O(), W: (x, y, z) => new V(x, z, -y), ground: () => 0, player: pl, people: () => [], route: null, slide: null, stand: () => true,
+    edge: x => (kerb > 0 ? x > kerb : x < kerb), held: () => false });
+  d.place(ax, 0, Math.PI / 2, true); d.met(); d.lead([ax, 200], 3);
+  let across = 0;
+  for (let i = 0; i < 30 * 3; i++) { pl.y += 6 / 30; pl.x = i % 2 ? 0.05 : -0.05; d.tick(1 / 30); if (Math.sign(d.x - pl.x) !== Math.sign(ax)) across++; }
+  console.log(`passing wide, ${Math.abs(ax)} m to the ${ax > 0 ? 'right' : 'left'} of a runner ${back} m behind, a kerb beside: ${across} frames across their line`);
+  if (across) { console.log('FAIL he cut across the line of the player running at his back'); process.exitCode = 1; }
+}
 // A player standing at the muzzle should get a glance. Holding time must hold that pose too.
 (async () => {
   const three = await import('../web/vendor/three/three.core.min.js');

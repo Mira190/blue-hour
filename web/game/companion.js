@@ -634,14 +634,21 @@ window.OECompanion = (function () {
             const wl = Math.hypot(w[0] - px, w[1] - py) || 1, toward = ((w[0] - px) * fx + (w[1] - py) * fy) / wl > 0.4;
             // (on the side he is on where there is room for him there, a body's width clear of a wall, a kerb or a well;
             // else on the other; else along the way, round them as round anyone: swung out blind, he ran along the kerb)
+            // (the side chosen once and kept while he passes: chosen afresh each frame, the room by a kerb read there one frame
+            // and not the next, and the place he made for jumped 3 m across the line of a player running at his back; slowed by
+            // the turn, he was run into and went round a whole turn, guide1 on main's run 803. The other side only from on
+            // their line, where taking it crosses nobody; his side with no room for half a second, along the way)
             if (ps > 1 && rel < 1.5 && dp < gap && (on || toward)) {
-              const sd0 = Math.sign(lat) || 1;
-              for (const sd of [sd0, -sd0]) {
+              const sd0 = s.wideSd || Math.sign(lat) || 1;
+              for (const sd of s.wideSd || Math.abs(lat) >= 0.6 ? [sd0] : [sd0, -sd0]) {
                 const qx = px + fx * 3.5 + fy * sd * 1.5, qy = py + fy * 3.5 - fx * sd * 1.5;
                 const ok = (x, y) => (!stand || stand(x, y, s.z)) && (!edge || !edge(x, y, s.z, s.x, s.y));
-                if (ok(qx, qy) && ok(qx + fy * sd * PASS_ROOM, qy - fx * sd * PASS_ROOM) && ok(px + fy * sd * 1.5, py - fx * sd * 1.5)) { w = [qx, qy]; break; }
+                if (ok(qx, qy) && ok(qx + fy * sd * PASS_ROOM, qy - fx * sd * PASS_ROOM) && ok(px + fy * sd * 1.5, py - fx * sd * 1.5)) { w = [qx, qy]; s.wideSd = sd; s.wideNo = 0; break; }
+                // (no room there this frame: kept to all the same, unless it has had none for half a second)
+                if (sd === s.wideSd && (s.wideNo = (s.wideNo || 0) + dt) < 0.5) { w = [qx, qy]; break; }
+                if (sd === s.wideSd) s.wideSd = 0;
               }
-            }
+            } else s.wideSd = 0;
             // (and a player stopped on his way less than onAhead's 1.5 m in front of him: not ahead enough for the stand at their
             // heels above, not running for the pass just before, he was asked his pace through them, and keepOff held him off
             // them, walking on the spot 1.1 m behind for the rest of the lead, guide1 on main's run 774. Held there a second,
@@ -764,7 +771,7 @@ window.OECompanion = (function () {
         }
         return best;
       },
-      lead(to, reach = 3, done = null) { s.to = to; s.reach = reach; s.done = done; s.held = 0; s.pass = null; s.state = s.greeted ? 'lead' : 'greet'; s.t = 0; replan(); return api; },
+      lead(to, reach = 3, done = null) { s.to = to; s.reach = reach; s.done = done; s.held = 0; s.pass = null; s.wideSd = 0; s.state = s.greeted ? 'lead' : 'greet'; s.t = 0; replan(); return api; },
       heel() { s.to = null; s.path = null; s.done = null; s.state = 'heel'; s.t = 0; s.heelSide = null; return api; },
       aboard(on) { s.aboard = !!on; return api; }, // (gone in with the player where nothing shows the seat: a story's helicopter; out at their heels after them)
       go(to, look = null, speed = 0) { s.to = to; s.look = look; s.goV = speed; s.state = 'go'; s.t = 0; s.det = null; return api; },
