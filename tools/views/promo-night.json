@@ -1,5 +1,5 @@
 {
- "_": "Walk Shibuya after dark (docs/TRAILER.md, 'The night promo'): a trailer for the walk, the map a player is given with no story in it, at any hour and under any sky, on foot or from the air. Scenery first: no face near the lens, the crowd only from high above. Three movements: the arrival (the ride into Shibuya, its announcement), the promise (any hour, any sky, from the air), the descent to the title. The grade learned from the photographic craft of Japanese animated film (the sky as the subject, magic hour into night, wet streets); nothing taken from any film. 16:9 at 1920x1080. tools/trailer.js films it, tools/trailer/score.js scores it.",
+ "_": "Walk Shibuya after dark (docs/TRAILER.md, 'The night promo'): a trailer for the walk, the map a player is given with no story in it, at any hour and under any sky, on foot or from the air. Scenery first: no face near the lens, the crowd only from high above. Three movements: the dive into the city at night, the promise (any hour, any sky, from the air), the descent to the title. The grade learned from the photographic craft of Japanese animated film (the sky as the subject, magic hour into night, wet streets); nothing taken from any film. 16:9 at 1920x1080. tools/trailer.js films it, tools/trailer/score.js scores it.",
  "name": "walk-after-dark",
  "date": [
   10,
@@ -35,60 +35,6 @@
    11
   ],
   "events": [
-   {
-    "at": "p_arrive",
-    "kind": "drone",
-    "until": "p_arrive@0.9",
-    "note": 26,
-    "gain": 0.05,
-    "fade": 3.5,
-    "fadeOut": 0.15,
-    "cut": 200,
-    "open": 520
-   },
-   {
-    "at": "p_arrive+2.2",
-    "kind": "reverse",
-    "until": "p_arrive@0.9",
-    "gain": 0.12
-   },
-   {
-    "at": "p_arrive",
-    "kind": "train",
-    "dur": 5.3,
-    "gain": 0.2,
-    "cars": 1,
-    "lead": 9
-   },
-   {
-    "at": "p_arrive",
-    "kind": "city",
-    "until": "p_arrive@0.97",
-    "gain": 0.03,
-    "fade": 0.8,
-    "fadeOut": 0.2
-   },
-   {
-    "at": "p_arrive+2.9",
-    "kind": "train",
-    "dur": 2.4,
-    "gain": 0.3,
-    "cars": 6,
-    "pan": -0.7,
-    "v": 30
-   },
-   {
-    "at": "p_arrive@0.9",
-    "kind": "duck",
-    "to": 0,
-    "fade": 0.1
-   },
-   {
-    "at": "p_tease",
-    "kind": "duck",
-    "to": 1,
-    "fade": 0.05
-   },
    {
     "at": "p_tease",
     "kind": "hit",
@@ -555,50 +501,6 @@
  },
  "shots": [
   {
-   "id": "p_arrive",
-   "dur": 5.5,
-   "type": "move",
-   "fov": [
-    30,
-    28
-   ],
-   "ease": "sine",
-   "time": 0,
-   "train": {
-    "at": [
-     431.0,
-     -923.0
-    ],
-    "in": 1.0
-   },
-   "stand": [
-    400.0,
-    -1000.0,
-    0
-   ],
-   "fadeIn": 0.8,
-   "from": [
-    352.0,
-    -1040.0,
-    96.0
-   ],
-   "to": [
-    358.0,
-    -1032.0,
-    92.0
-   ],
-   "lookFrom": [
-    433.0,
-    -928.0,
-    8.0
-   ],
-   "lookTo": [
-    437.0,
-    -982.0,
-    8.0
-   ]
-  },
-  {
    "id": "p_tease",
    "dur": 3.0,
    "type": "orbit",
@@ -633,7 +535,8 @@
      "green"
     ]
    ],
-   "preroll": 3.0
+   "preroll": 3.0,
+   "fadeIn": 0.25
   },
   {
    "id": "p_west",
