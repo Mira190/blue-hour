@@ -87,7 +87,7 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
           if (s === 3.5) { out.inside.push({ t, x: +A.x.toFixed(0), y: +A.y.toFixed(0), a: A.bus ? 'bus' : A.park ? 'parked' : 'car', b: B.bus ? 'bus' : B.park ? 'parked' : 'car', A: who(A), B: who(B), first: firstAt.get(k) }); }
         }
       }
-      out.atPoles = (cars.postLog || []).filter(e => !posts0.has(e) && e.kind === 'signal' && Math.hypot(e.x - x, e.y - y) < 250).map(e => ({ x: e.x, y: e.y, mv: e.mv, at: e.at }));
+      out.atPoles = (cars.postLog || []).filter(e => !posts0.has(e) && e.kind === 'signal' && Math.hypot(e.x - x, e.y - y) < 250).map(e => Object.assign({}, e, { x: e.x, y: e.y, mv: e.mv, at: e.at }));
       { const S = cars.stats(); out.lanes = { changes: S.laneChanges, gaveUp: S.laneGaveUp, back: S.laneBack, backHeld: S.laneBackHeld, knotsUndone: S.knotsUndone, knotsGone: S.knotsGone, knotLog: (S.knotLog || []).slice(-8) }; }
       out.polesInWays = cars.junctions.heads ? cars.junctions.heads.inWays : 0;
       for (let i = 0; i < Math.min(C.length, cars.active); i++) if (C[i].line >= 0) { out.cars++; if (C[i].bus) out.buses++; else { if (C[i].trip >= 0) out.bound++; out.tripsEnded += C[i].trips || 0; } }

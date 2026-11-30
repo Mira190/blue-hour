@@ -943,6 +943,16 @@ bus into a walker, stopped or moving; `tools/bus_kerb.js` (each bus that passes 
 buses turning there 2.1 to 2.7 m clear of the kerb's waiting crowd on this branch. On main one bus stood held in 803's
 box as the walk began and its crossers passed it at 0.02 m.
 
+**A signal pole at the mouth of a one-way street.** With the signals now giving the far side streets their turns, the
+roads check's watch at 470,-722 found cars turning from junction 1995's side street (arm 3) into its one-way arm 1 stood
+at a signal pole there (1 in 1 on the runners, 2 in 4 plays here; never on main). Arm 1 is one lane 4.1 m wide set 1.7 m off
+its line; the pole stood 3.42 m off the line, outside the band `driven()` keeps poles out of (3.22 m), but a car turning
+in from a two-way street comes out of the box a lane's width out on the far side of that shift and eases across after.
+`driven()` now keeps that place clear too, over the metres a car leaves the box by, for each one-way arm a two-way arm of
+the junction turns into: the poles kept out of the traffic's ways go from 55 to 63 over the map (two of the drawn poles
+moved about 3 m, both over 450 m from the Scramble). Why a car comes out there and not in the exit's lane, as the
+junction's ways have it, is a follow-up.
+
 **Measured on a phone** (`tools/crowd_cost.js` 390x844): the traffic's update 1.51 and 1.68 ms a frame on main, 1.65 and
 1.64 on this branch; one layout each for the walkers and the cars.
 

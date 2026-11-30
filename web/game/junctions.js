@@ -1461,12 +1461,22 @@ window.OEJunctions = (function () {
         for (const a of k.arms) {
           const l = L[a.line];
           let band = lane;
+          // (on a one-way street whose lanes are set off its line, a car turning in from a two-way street comes in a lane's
+          // width out on the other side of that shift and eases across: junction 1995's arm 1, a one-lane one-way street 4.1 m
+          // wide with its lane 1.7 m off the line, had a signal pole 3.42 m off it, outside a band of 3.22 m, and the cars
+          // turning in from the side street stood at it, as the Scramble's queues now let more of them through, issue 276's notes)
           for (let ln = 0; ln < lanesOf(l); ln++) band = Math.max(band, Math.abs(lane + shiftOf(l, ln)));
           band += R;
+          // (a one-way arm that a two-way arm of this junction turns into: the car comes out of the box at the place it had
+          // in the two-way street's lane, a lane's width out on the far side of the one-way's shifted lane, and eases across
+          // after; so out to there over the metres it leaves the box by. Junction 1995's arm 1, one lane 4.1 m wide set 1.7 m
+          // off its line, had a signal pole 3.42 m off it, and the cars turning in from the side street stood at it, as the
+          // signals now give that street its turns, issue 276's notes)
+          const turnIn = l.ow && !a.in && k.arms.some(b => b.in && !L[b.line].ow), wide = turnIn ? lane + Math.abs(shiftOf(l, 0)) + R : 0;
           for (let d = 0; d <= DRIVEN_RUN && d <= l.len; d += 1) {
             net.at(a.line, Math.max(0, Math.min(l.len, alongArm(l, a, d))), tmp);
             const dx = x - tmp.x, dy = y - tmp.y, along = dx * tmp.hx + dy * tmp.hy;
-            if (Math.abs(along) < 0.6 && Math.abs(dx * tmp.hy - dy * tmp.hx) < band) return true;
+            if (Math.abs(along) < 0.6 && Math.abs(dx * tmp.hy - dy * tmp.hx) < (d <= a.back + 3 ? Math.max(band, wide) : band)) return true;
           }
         }
       }
