@@ -6,9 +6,10 @@
 //   xvfb-run -a node tools/trailer.js tools/views/trailer-story.json            # every frame, then the score and the cut
 //   node tools/trailer.js tools/views/trailer-story.json --score                # the score alone (a wav), no map
 //   node tools/trailer.js tools/views/trailer-story.json --cut                  # the cut from frames already on disk
-// Options: --size 1920x804 (the picture; the cut pads it to 1920x1080), --fps 24, --frames <dir> (default
+// Options: --size 1920x804 (the picture; the cut pads it to 1920x1080, or an upright one to 1080x1920), --fps 24, --frames <dir> (default
 // /tmp/trailer-<name>), --out <file.mp4>, --from <shot> --to <shot> (film those shots only: frames are numbered by the
-// film's time, so a shot filmed again replaces its own frames), --tier high, PORT (8800).
+// film's time, so a shot filmed again replaces its own frames), --tier high, PORT (8800), TRAILER_QUERY (more of the
+// page's switches, e.g. vis=off, to compare; a shot list's own `query` too).
 'use strict';
 const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
@@ -48,7 +49,7 @@ async function open() {
       localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); localStorage.setItem('bh-overture', JSON.stringify({ shibuya: 1 }));
     } catch (e) { /* storage blocked */ }
   }, opt('tier', 'high'));
-  await p.goto(`http://localhost:${PORT}/?walk=1&gov=1/1#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.goto(`http://localhost:${PORT}/?walk=1&gov=1/1${[spec.query, process.env.TRAILER_QUERY].filter(Boolean).map(q => `&${q}`).join('')}#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game && window.__game.flyover', null, { timeout: 900000, polling: 1000 })
     .catch(e => { console.error(errs.join('\n')); throw e; });
   await startPlay(p, { asIs: true });
@@ -161,12 +162,14 @@ function cut() {
   const wav = path.join(FRAMES, 'score.wav');
   // (a grain that moves is noise the encoder cannot predict: at CRF 17 with no cap the story's 109 s came to 700 MB, so
   // the grain is light and the rate capped at 12 Mbit/s, a streaming service's own for 1080p)
-  const vf = `scale=1920:-2:flags=lanczos,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:black,noise=c0s=${spec.grain ?? 3}:c0f=t,format=yuv420p`;
+  // (an upright film, taller than wide, for a phone held upright, is cut into 1080x1920 and its copy into 720x1280)
+  const up = H > W, FW = up ? 1080 : 1920, FH = up ? 1920 : 1080;
+  const vf = `scale=${FW}:-2:flags=lanczos,pad=${FW}:${FH}:(ow-iw)/2:(oh-ih)/2:black,noise=c0s=${spec.grain ?? 3}:c0f=t,format=yuv420p`;
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(FRAMES, 'f%05d.jpg'), '-i', wav,
     '-vf', vf, '-t', TOTAL.toFixed(3), '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-maxrate', '12M', '-bufsize', '24M', '-tune', 'film', '-profile:v', 'high',
     '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', OUT]);
   const lite = OUT.replace(/\.mp4$/, '-720p.mp4');
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', OUT, '-vf', 'scale=1280:720:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23',
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', OUT, '-vf', up ? 'scale=720:1280:flags=lanczos' : 'scale=1280:720:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23',
     '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', lite]);
   for (const f of [OUT, lite]) console.log(`${f}: ${(fs.statSync(f).size / 1e6).toFixed(1)} MB`);
 }
