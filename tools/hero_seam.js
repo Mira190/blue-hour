@@ -38,7 +38,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     const H = g.hero && g.hero(); if (H && H.group) H.group.traverse(q => { if (q.isMesh && !q.isSkinnedMesh && !meshes.includes(q)) { for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); } });
     // (each mesh's bounds in 4 m cells of the map: a ray is cast at the meshes over its point only, not the whole city's)
     const CELL = 4, idx = new Map(), bb = new THREE.Box3();
-    for (const m of meshes) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); m.updateMatrixWorld(); bb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); if (bb.max.x - bb.min.x > 400 || bb.max.z - bb.min.z > 400) { (idx.get('big') || idx.set('big', []).get('big')).push(m); continue; }
+    for (const m of meshes) { m.geometry.computeBoundingBox(); m.updateMatrixWorld(); // (computed again: a level's mesh carried a box that did not hold its own paving, and the ray never asked it) bb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); if (bb.max.x - bb.min.x > 400 || bb.max.z - bb.min.z > 400) { (idx.get('big') || idx.set('big', []).get('big')).push(m); continue; }
       for (let i = Math.floor(bb.min.x / CELL); i <= Math.floor(bb.max.x / CELL); i++) for (let j = Math.floor(-bb.max.z / CELL); j <= Math.floor(-bb.min.z / CELL); j++) { const k = i + ',' + j; (idx.get(k) || idx.set(k, []).get(k)).push(m); } }
     const over = (x, y) => (idx.get(Math.floor(x / CELL) + ',' + Math.floor(y / CELL)) || []).concat(idx.get('big') || []);
     const lv = (g.G.hero || []).filter(h => h.lift && h.shown && h.height && h.cover);
