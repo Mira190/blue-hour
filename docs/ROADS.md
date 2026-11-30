@@ -866,12 +866,14 @@ along a car's side at 0.12 m from its middle, 0.13 m into its own body, past the
 **What the drivers do now** (`web/game/actors.js` traffic, the constants `PASS_*` and `STOP_SHORT`). For each person
 near a car's way (you on foot, the story's figures, the guide, the map's people and the crowd), the car works out how
 far its side will pass from the body (box to a 0.25 m body), and how far on it is abeam of them:
-- out in the carriageway (in a hero level its drawn carriageway, `nav.carriageway`; elsewhere the road's width), or
-  you, a figure or the guide wherever you stand: under 0.55 m it waits for one standing, as for someone in its way
+- out in the carriageway (in a hero level its drawn carriageway, `nav.carriageway`; elsewhere the road's width): under
+  0.55 m it waits for one standing, as for someone in its way
   (after 5 s it edges on, and a walker of the crowd steps aside), and passes one of the crowd walking by at 0.8 m/s
   and does not slow for one walking by more than a metre off;
   under 1 m it passes at a walking pace, 1.2 m/s; from 1 m to 2.5 m at up to 30 km/h at the band's edge. It slows for
   them at 2 m/s² from far enough back;
+- you, a figure of the story or the guide on the footway, by the kerb (a corner the car cuts): 0.8 m/s within 0.55 m,
+  a walking pace within 1 m, never waited on (you waiting at the kerb for a ride would hold its lane for good);
 - beside its body already (someone who stepped up to it): the same speed, now;
 - the crowd on the footway is not slowed for.
 

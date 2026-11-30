@@ -2948,10 +2948,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   // slowly. A person within PASS_BAND m of the side of a vehicle's way (box to body, a body PASS_BODY m round its middle),
   // out in the carriageway, is passed at a walking pace, PASS_WALK m/s, within a metre, and at up to PASS_WALK + PASS_RISE
   // a metre more out to the band's edge (30 km/h at 2.5 m); under PASS_HOLD, standing, it is waited on, as one in the way
-  // (one of the crowd walking by: passed at PASS_CREEP, and not slowed for past a metre). So are you, the story's figures
-  // and the guide, wherever you stand (a corner cut
-  // over the kerb). The crowd on the footway is not slowed for: slowed for at every kerb, the narrow streets' queues stood
-  // behind it. Slowed for at PASS_B m/s²
+  // (one of the crowd walking by: passed at PASS_CREEP, and not slowed for past a metre). You, the story's figures and the
+  // guide on the footway, by the kerb, are passed the same way, never waited on (you waiting there for a ride stood the
+  // kerb's lane for good). The crowd on the footway is not slowed for: slowed for at every kerb, the narrow streets' queues
+  // stood behind it. Slowed for at PASS_B m/s²
   // (docs/ROADS.md, "Passing a person"). A stop for someone leaves STOP_SHORT m from bumper to body
   const PASS_BODY = 0.25, PASS_BAND = 2.5, PASS_HOLD = 0.55, PASS_WALK = 1.2, PASS_RISE = (8.3 - 1.2) / 1.5, PASS_B = 2, STOP_SHORT = 0.55, PASS_CREEP = 0.8;
   const BUS_A = 1.6, BEND_B = 2.2, BEND_W = 6; // the sideways pull a bus takes a bend with (m/s²), how hard it brakes for one ahead, and how far either side it reads a bend (m)
@@ -4290,14 +4290,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               let clear = Math.sqrt(dm) - c.hw - PASS_BODY, along = Math.max(0, km * step - br[j]);
               { const ax = px - c.x, ay = py - c.y, aa = ax * fx + ay * fy; if (aa > -c.half && aa < c.half) { const cb = Math.abs(-ax * fy + ay * fx) - c.hw - PASS_BODY; if (cb < clear) { clear = cb; along = -1; } } }
               if (clear >= PASS_BAND) continue;
-              const onR = bi[j] === -2 || onRoadB(j); // (you, a figure of the story and the guide wherever they stand; the crowd and the map's people out in the road)
-              if (!onR) continue; // (one of the crowd on the footway: theirs, not the road's; slowing for each by the kerb held narrow streets' queues)
+              const onR = onRoadB(j), always = bi[j] === -2; // (in the carriageway; and you, a figure of the story or the guide, slowed for wherever you stand)
+              if (!onR && !always) continue; // (one of the crowd on the footway: theirs, not the road's; slowing for each by the kerb held narrow streets' queues)
               // (out in the road, standing, too close to pass with room: waited on as one in its way, edging on after a while, as
               // above. One of the crowd walking by is passed at a slow walk instead: they are gone in a moment, and cars in a
               // scramble's box held for each walker streaming past their sides kept the box full, its next turn waiting on them)
               const walking = bi[j] >= 0 && crowd.P[bi[j]].v > 0.3;
               if (onR && along >= 0 && clear < PASS_HOLD && !walking) { const g = Math.max(c.pw > 5 ? 2.9 : 0, along); if (g < gap) { gap = g; byCar = false; front = null; why = 'person'; walker = bi[j]; sideHold = true; } continue; }
-              if (walking && clear >= 1) continue; // (one walking across, out of reach in a moment: the band past a metre is for one who stands; slowed for out to it, cars left a scramble's box at a crawl behind its last walkers and the queues behind waited for room)
+              if ((walking || !onR) && clear >= 1) continue; // (and one on the footway, by the kerb: passed slowly within a metre, never waited on: you waiting at the kerb for a ride stood its lane's traffic for good)
+              // (one walking across, out of reach in a moment: the band past a metre is for one who stands; slowed for out to it, cars left a scramble's box at a crawl behind its last walkers and the queues behind waited for room)
               const vc = clear < PASS_HOLD ? PASS_CREEP : PASS_WALK + Math.max(0, clear - 1) * PASS_RISE;
               const va = along < 0 ? vc : Math.sqrt(vc * vc + 2 * PASS_B * along);
               if (va < vPass) vPass = va;
