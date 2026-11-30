@@ -943,15 +943,19 @@ bus into a walker, stopped or moving; `tools/bus_kerb.js` (each bus that passes 
 buses turning there 2.1 to 2.7 m clear of the kerb's waiting crowd on this branch. On main one bus stood held in 803's
 box as the walk began and its crossers passed it at 0.02 m.
 
-**A signal pole at the mouth of a one-way street.** With the signals now giving the far side streets their turns, the
-roads check's watch at 470,-722 found cars turning from junction 1995's side street (arm 3) into its one-way arm 1 stood
-at a signal pole there (1 in 1 on the runners, 2 in 4 plays here; never on main). Arm 1 is one lane 4.1 m wide set 1.7 m off
-its line; the pole stood 3.42 m off the line, outside the band `driven()` keeps poles out of (3.22 m), but a car turning
-in from a two-way street comes out of the box a lane's width out on the far side of that shift and eases across after.
-`driven()` now keeps that place clear too, over the metres a car leaves the box by, for each one-way arm a two-way arm of
-the junction turns into: the poles kept out of the traffic's ways go from 55 to 63 over the map (two of the drawn poles
-moved about 3 m, both over 450 m from the Scramble). Why a car comes out there and not in the exit's lane, as the
-junction's ways have it, is a follow-up.
+**A signal pole at the mouth of a one-way street (open, issue 285).** With the signals now giving the far side streets
+their turns, the roads check's watch at 470,-722 found a car turning from junction 1995's side street (arm 3) into its
+one-way arm 1 stood a second and more at the signal post at 568.8,-745.2 (once on the runners, in 1 to 2 of 4 plays of
+6 min here; never on main before). The junction's ways into arm 1 pass that post 1.73 to 1.84 m off (`tools/pole_way.js`),
+outside the 1.52 m `driven()` keeps posts out of, so a car on its way clears it by about 0.8 m: the car that stood was
+0.7 m or more off its way, and why is not yet found (25 minutes of the world at that junction showed none).
+
+A first fix widened `driven()` at the mouth of every one-way arm a two-way arm turns into (landed in 1ec3155e). Its
+reach was larger than first reported: of the map's 1260 signal and walk posts, 19 moved 1 to 3 m and 9 were no longer
+drawn (`driven()` leaves out a post with no clear spot), j1995's two among them; none within 300 m of the Scramble. The
+posts are placed at OpenStreetMap's signal nodes and then stepped behind the kerb by `clear()`, so a drawn post already
+stands up to a few metres from its mapped node; dropping one leaves a mapped signal with no post. That widening is
+taken out again: the posts are as before #276's follow-ups, and the car's way at that junction is the open fault.
 
 **Measured on a phone** (`tools/crowd_cost.js` 390x844): the traffic's update 1.51 and 1.68 ms a frame on main, 1.65 and
 1.64 on this branch; one layout each for the walkers and the cars.
