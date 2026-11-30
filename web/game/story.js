@@ -518,7 +518,11 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     const afterSaid = () => { const T = document.getElementById('g-toasts'); return !T || (!T.dataset.next && !T.querySelector('.g-toast:not(.out)')); };
     // (the file's slip stands at the top right; where the goal's words reach under it, a phone's screen or a narrow one, it
     // stands under the goal's box instead, never drawn over the goal: issue 233)
-    const placeSlip = () => { if (!slip.classList.contains('on')) return; /* (going, it fades where it stood) */ let top = ''; if (goalEl.classList.contains('on')) { const g = goalEl.getBoundingClientRect(), right = goalEl.closest('.words-solid') ? g.right : goalBox().right; if (g.height > 0 && slip.getBoundingClientRect().left < right) top = `${Math.round(Math.max(g.bottom, goalBox(true).bottom) + 8)}px`; } if (slip.style.top !== top) slip.style.top = top; };
+    // (where CSS can anchor one box to another, the slip is tied to the goal's foot by the layout itself, story.css: no tick,
+    // setter or observer can leave it where a goal used to end. Three times a still caught it stale under a goal that had
+    // grown: a tick's order, a goal unfolding, a held still. Elsewhere the old measure stands)
+    const ANCHOR = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('anchor-name: --g');
+    const placeSlip = () => { if (!slip.classList.contains('on')) return; /* (going, it fades where it stood) */ let top = '', under = false; if (goalEl.classList.contains('on')) { const g = goalEl.getBoundingClientRect(), right = goalEl.closest('.words-solid') ? g.right : goalBox().right; if (g.height > 0 && slip.getBoundingClientRect().left < right) { under = true; top = `${Math.round(Math.max(g.bottom, goalBox(true).bottom) + 8)}px`; } } slip.classList.toggle('under', under); if (ANCHOR) top = ''; if (slip.style.top !== top) slip.style.top = top; };
     // (and again whenever the goal's box changes size, between the story's ticks too: a goal that grew or unfolded after the
     // slip was placed, with time held for a still, reached over it, main's run 720 at frame 7 on a phone)
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => placeSlip()).observe(goalEl);

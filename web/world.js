@@ -3175,19 +3175,25 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     // the runners (mem, cross-gate and pass-room, 30 November 2026; tools/frame_gl.js names who drew each new program). And
     // a frame is the page's (the animation frame's time), not three.js's render count, which a cube's faces and each
     // pass's quad move on: every render call had a share of its own)
+    // (a transparent double-sided material is drawn twice, its back faces then its front, each with a program of its own
+    // (three.js renderObject: side BackSide then FrontSide): two new programs, counted together when its mesh is let in. The
+    // second draw found the mesh drawn and came in uncounted, the seventh in a frame of six: main's run 828, a glass pane's)
     const CAP_WAIT = 250, HARD = 6, capSince = new WeakMap();
+    const twoSided = m => m.transparent && !m.forceSinglePass && (m.side === THREE.DoubleSide || m.side === THREE.BackSide); // (BackSide: the first of the two, as drawn)
     const capWaits = k => { const t = performance.now(), t0 = capSince.get(k); if (t0 === undefined) { capSince.set(k, t); return true; } return t - t0 < CAP_WAIT; };
-    const seen = new WeakSet(), fc = { f: -1, n: 0, x: 0, cap: 0 }, capOf = new Map();
+    const seen = new WeakSet(), fc = { f: -1, n: 0, x: 0, cap: 0 }, capOf = new Map(), decided = new Set(); // (decided: meshes whose new programs this frame's share counted when it let them in)
     const tl = document.timeline, frameKey = () => { const t = tl && tl.currentTime; return t == null ? -1 - renderer.info.render.frame : t; };
     const fresh = mp => { if (!mp.programs) return true; for (const p of mp.programs.values()) if (seen.has(p)) return false; return true; };
-    const frameCap = () => { const f = frameKey(); if (fc.f !== f) { if (window.__gateDbg) console.log(`gate frame ${Math.round(fc.f)} n ${fc.n} x ${fc.x} cap ${fc.cap} ${(fc.log || []).join(' ')}`); fc.log = []; fc.f = f; fc.n = 0; fc.x = 0; capOf.clear(); try { fc.cap = cap ? cap() || 0 : 0; } catch (e) { fc.cap = 0; } } return fc.cap; };
+    const frameCap = () => { const f = frameKey(); if (fc.f !== f) { if (window.__gateDbg) console.log(`gate frame ${Math.round(fc.f)} n ${fc.n} x ${fc.x} cap ${fc.cap} ${(fc.log || []).join(' ')}`); fc.log = []; fc.f = f; fc.n = 0; fc.x = 0; capOf.clear(); decided.clear(); try { fc.cap = cap ? cap() || 0 : 0; } catch (e) { fc.cap = 0; } } return fc.cap; };
     const modelCapped = u => { // (whether a model not yet on the screen waits for the next frame's share; decided once a frame)
       let h = capOf.get(u);
       if (h !== undefined) return h;
       let k = 0; const ms = new Set();
-      u.traverseVisible(o => { if (o.isMesh && o.material) for (const m of [].concat(o.material)) if (m && !ms.has(m)) { ms.add(m); if (fresh(props.get(m))) k++; } });
+      u.traverseVisible(o => { if (o.isMesh && o.material) for (const m of [].concat(o.material)) if (m && !ms.has(m)) { ms.add(m); if (fresh(props.get(m))) k += twoSided(m) ? 2 : 1; } });
       const had = fc.n + fc.x;
-      h = k > 0 && had > 0 && had + k > fc.cap && (capWaits(u) || had + k > HARD);
+      // (and a full frame lets in no model not yet on the screen, whatever it holds: a part can draw a variant of a material
+      // new to the screen though another of its programs was seen, known only once drawn)
+      h = (k > 0 && had > 0 && had + k > fc.cap && (capWaits(u) || had + k > HARD)) || (had >= HARD && fc.cap > 0);
       if (!h) fc.n += k; if (window.__gateDbg) fc.log.push(`m:${u.name}:${k}:${h ? 'held' : 'in'}`);
       capOf.set(u, h);
       return h;
@@ -3203,7 +3209,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
           if (!wholeOn.has(u) && modelWaits(u, camera, sc)) { n.held++; n.whole = (n.whole || 0) + 1; return; }
           if (!wholeOn.has(u) && capped && modelCapped(u)) { n.capped = (n.capped || 0) + 1; return; }
           const counted = capOf.get(u) === false; // (its parts' new programs counted in its share this frame; a part put up later is tallied)
-          wholeOn.add(u); drawn.add(object); // (the model on the screen: each of its parts drawn from now on)
+          wholeOn.add(u); drawn.add(object); if (counted) decided.add(object); // (the model on the screen: each of its parts drawn from now on)
           try { return draw.call(this, camera, sc, geometry, material, object, group); } finally { if (counted) mark(material); else tally(material); }
         }
         let took = false; // (whether its new program was counted in the share deciding it; any other new program it draws is tallied)
@@ -3211,7 +3217,11 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
           const mp = props.get(material);
           if (mp.programs && mp.programs.size) {
             if (linking(mp)) { n.held++; return; }
-            if (capped && fresh(mp)) { const had = fc.n + fc.x; if (had >= fc.cap && (capWaits(object) || had >= HARD)) { n.capped = (n.capped || 0) + 1; return; } fc.n++; took = true; if (window.__gateDbg) fc.log.push('n:' + (material.name || material.type)); }
+            if (capped && fresh(mp)) {
+              const had = fc.n + fc.x, k = twoSided(material) ? 2 : 1;
+              if (had + k > fc.cap && (capWaits(object) || had + k > HARD)) { n.capped = (n.capped || 0) + 1; return; }
+              fc.n += k; took = true; decided.add(object); if (window.__gateDbg) fc.log.push('n:' + (material.name || material.type) + (k > 1 ? '*2' : ''));
+            } else if (capped && fc.n + fc.x >= HARD) { n.capped = (n.capped || 0) + 1; return; } // (a full frame lets in no mesh not yet drawn: as a model, above)
           }
           // (a mesh drawn for the first time with its own material, which nothing compiled: made after the frame, in this frame's
           // state, once. Not a material it is drawn with but does not own (a pass's override, a material swapped in its
@@ -3229,7 +3239,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
           const mp = props.get(material);
           if (mp.programs) for (const p of mp.programs.values()) if (p && p.program && !known.has(p)) { if (!ready(p)) { n.kept++; break; } }
         }
-        try { return draw.call(this, camera, sc, geometry, material, object, group); } finally { if (took) mark(material); else tally(material); }
+        try { return draw.call(this, camera, sc, geometry, material, object, group); } finally { if (took || decided.has(object)) mark(material); else tally(material); }
       }
       if (!material || !cap) return draw.call(this, camera, sc, geometry, material, object, group);
       frameCap(); // (a draw the gate does not decide, a kept picture's, a shadow map's, a pass's: its new program is counted in the frame's share)
