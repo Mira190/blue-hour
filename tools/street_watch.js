@@ -69,7 +69,7 @@ const RANGE = +(process.env.RANGE || 150), CLIP_MAX = +(process.env.CLIP_MAX || 
             if (!(c.line >= 0) || Math.abs(c.x - P.x) > c.half + 2 || Math.abs(c.y - P.y) > c.half + 2 || Math.abs((c.z || 0) - (P.z || 0)) > 2) continue;
             const fx = Math.sin(c.h), fy = Math.cos(c.h), dx = P.x - c.x, dy = P.y - c.y, ea = Math.max(0, Math.abs(dx * fx + dy * fy) - c.half), eb = Math.max(0, Math.abs(-dx * fy + dy * fx) - c.hw);
             const clear = Math.hypot(ea, eb) - 0.25, v = Math.abs(c.v || 0);
-            if (clear < 1 && v > 1.5) { fast++; if (v > fastV) fastV = v; }
+            if (clear < 1 && v > 1.5 && dx * fx + dy * fy > -c.half) { fast++; if (v > fastV) fastV = v; } // (the player abeam of it or ahead: not one it drives away from)
           }
           // (the traffic still going: the cars that went by within 12 m of the stand at over 2 m/s, each once)
           for (const c of g.cars.live) if (c.line >= 0 && Math.abs(c.v) > 2 && Math.hypot(c.x - P.x, c.y - P.y) < 12) went.add(c);
@@ -82,7 +82,13 @@ const RANGE = +(process.env.RANGE || 150), CLIP_MAX = +(process.env.CLIP_MAX || 
             const key = `${sub}|${Math.round(f.x / 2)},${Math.round(f.y / 2)}`, at = seen.get(key);
             if (at != null && k - at < 60) { seen.set(key, k); continue; }
             seen.set(key, k);
-            if (f.kind === 'yield' && f.into > 0 && f.how === 'moving' && into.length < 20) into.push(Object.assign({ t: +(k / 30).toFixed(1) }, f));
+            if (f.kind === 'yield' && f.into > 0 && f.how === 'moving' && into.length < 20) {
+              // (with what the driver was doing: the car whose box is nearest the person)
+              let car = null, bd = 1e9;
+              for (const c of g.cars.live) { if (!(c.line >= 0)) continue; const d = Math.hypot(c.x - f.x, c.y - f.y); if (d < bd) { bd = d; car = c; } }
+              const r2 = v => +(+v || 0).toFixed(2);
+              into.push(Object.assign({ t: +(k / 30).toFixed(1) }, f, car ? { car: { v: r2(car.v), why: car.why, heldBy: car.heldBy, mv: !!car.mv, sq: !!car.squeezing, pw: r2(car.pw), who: car.who, tangle: r2(car.tangleT), post: r2(car.postPass), back: r2(car.backoff), half: r2(car.half) } } : {}));
+            }
             if (f.kind === 'yield' && f.who === 'player' && f.how !== 'stopped') passes.push([+(k / 30).toFixed(1), f.vehicle, f.how, f.v, f.gap, f.into, f.why || '']);
             if (f.kind === 'clip' && f.what === 'solid' && solid.length < 20) solid.push(f);
             if (TRACE) console.log(JSON.stringify(f));

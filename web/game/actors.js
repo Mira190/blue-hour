@@ -3201,8 +3201,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       for (let a = c0; a <= c1; a++) for (let b = r0; b <= r1; b++) {
         for (let j = bhead[bucket(a, b)]; j >= 0; j = bchain[j]) {
           if (Math.abs(bz[j] - c.z) >= LEVEL) continue;
+          // (with ml, the depth is the lesser of how far the grown box's front and its side reach into them, the side's
+          // grown too: taken against the side alone, one stood just ahead read as no deeper however far the car came on,
+          // and it was driven into them, #276)
           const dx = bx[j] - x, dy = by[j] - y, ea = c.half + ml + br[j] - Math.abs(dx * hx + dy * hy), eb = c.hw + br[j] - Math.abs(-dx * hy + dy * hx);
-          if (ea > 0 && eb > 0) { const e = Math.min(ea, eb); d += e; if (e > most) { most = e; inWho = bi[j]; } }
+          if (ea > 0 && eb > 0) { const e = Math.min(ea, eb + ml); d += e; if (e > most) { most = e; inWho = bi[j]; } }
         }
       }
       return d;
@@ -3218,10 +3221,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         for (let j = bhead[bucket(a, b)]; j >= 0; j = bchain[j]) {
           if (Math.abs(bz[j] - c.z) >= LEVEL) continue;
           let dx = bx[j] - x1, dy = by[j] - y1, ea = c.half + ml + br[j] - Math.abs(dx * hx1 + dy * hy1), eb = c.hw + br[j] - Math.abs(-dx * hy1 + dy * hx1);
-          const e1 = ea > 0 && eb > 0 ? Math.min(ea, eb) : 0;
+          const e1 = ea > 0 && eb > 0 ? Math.min(ea, eb + ml) : 0; // (the side grown by ml too, as peopleIn)
           if (e1 <= thr) continue;
           dx = bx[j] - x0; dy = by[j] - y0; ea = c.half + ml + br[j] - Math.abs(dx * hx0 + dy * hy0); eb = c.hw + br[j] - Math.abs(-dx * hy0 + dy * hx0);
-          const e0 = ea > 0 && eb > 0 ? Math.min(ea, eb) : 0;
+          const e0 = ea > 0 && eb > 0 ? Math.min(ea, eb + ml) : 0;
           if (e1 > e0 + 1e-3 && e1 - e0 > most) { most = e1 - e0; best = j; }
         }
       }
