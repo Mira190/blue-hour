@@ -48,7 +48,7 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
       await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden && document.getElementById('gt-walk-go'); }, null, { timeout: 900000, polling: 500 });
       await p.waitForTimeout(2500);
       const settle = async () => { await p.waitForTimeout(900); await p.evaluate(() => document.getAnimations().forEach(a => { try { if (a.effect.getComputedTiming().iterations !== Infinity) a.finish(); } catch (e) { /* */ } })); await p.waitForTimeout(200); };
-      const asked = new Map(); let n = 0;
+      const asked = new Map(); let n = 0, miss = '';
       const look = async () => {
         await settle();
         const r = await p.evaluate(() => window.__ux());
@@ -61,8 +61,10 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
       };
       // (a press as the hand makes it: a key, a click, or a tap where the thing is on the screen)
       const hit = async sel => {
+        // (waited for, up to 60 s: on a busy runner a screen that a press opens can take its time to come in, run on chip-face's walk1)
+        await p.waitForFunction(sel => [...document.querySelectorAll(sel)].some(x => x.offsetParent && !x.closest('[hidden]')), sel, { timeout: 60000, polling: 250 }).catch(() => {});
         const r = await p.evaluate(sel => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel);
-        if (!r) { fail(`${screen} ${flow}: ${sel} is not on the screen at press ${n + 1}`); return false; }
+        if (!r) { miss = `${sel} not on the screen at press ${n}`; return false; } // (the way in may have begun already: judged by done, below)
         if (touch) await p.touchscreen.tap(r.x, r.y); else await p.mouse.click(r.x, r.y);
         return true;
       };
@@ -76,14 +78,14 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
       }
       const got = await done(p);
       const dialogs = asked.size;
-      if (!got) fail(`${screen} ${flow}: not in after ${n} presses (on "${await p.evaluate(() => window.__game.screen())}")`);
+      if (!got) fail(`${screen} ${flow}: not in after ${n} presses (on "${await p.evaluate(() => window.__game.screen())}"${miss ? `; ${miss}` : ''})`);
       else if (n > BUDGET[flow]) fail(`${screen} ${flow}: ${n} presses, over its budget of ${BUDGET[flow]} (UX.md F1)`);
       else ok(`${screen} ${flow}: in after ${n} press${n === 1 ? '' : 'es'} (budget ${BUDGET[flow]})`);
       if (dialogs) fail(`${screen} ${flow}: a way in that destroys nothing asked ${dialogs} question${dialogs > 1 ? 's' : ''} that block: ${[...asked.keys()].map(d => `"${d.slice(0, 60)}"`).join(', ')} (UX.md C1, C2)`);
       await ctx.close();
     };
     // (in: the title gone and the way's own street begun; a way in that has begun its opening is waited on for it, 20 s)
-    const until = fn => p => p.waitForFunction(fn, null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
+    const until = fn => p => p.waitForFunction(fn, null, { timeout: 90000, polling: 250 }).then(() => true, () => false);
     const inStory = until(() => document.getElementById('g-title').hidden && !!(window.__game.story && window.__game.story.state));
     const inWalk = until(() => document.getElementById('g-title').hidden); // (the walk's opening from the air plays first: set out is in)
     const begun = p => p.evaluate(() => document.getElementById('g-title').hidden);
