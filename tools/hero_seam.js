@@ -15,13 +15,13 @@ const [,, X = '522.4', Y = '-1074.2', HALF = '1.2', STEP = '0.02'] = process.arg
   await p.waitForFunction(() => window.__game && window.__game.player && window.__game.nav, null, { timeout: 900000, polling: 500 });
   await p.evaluate(([x, y]) => { const g = window.__game; const f = g.nav.floorAt(x, y, 30); g.player.x = x; g.player.y = y; g.player.z = f ? f.z : Math.max(0, g.nav.terrain(x, y)); }, [+X, +Y]);
   // (the levels round the point loaded and shown)
-  await p.waitForFunction(([x, y]) => { const g = window.__game, H = g.hero && g.hero(); if (!H) return true; const near = (g.G.hero || []).filter(h => h.at && Math.hypot(x - h.at[0], y - h.at[1]) < h.r); return near.every(h => h.shown && h.height); }, [+X, +Y], { timeout: 600000, polling: 1000 });
+  await p.waitForFunction(([x, y]) => { const g = window.__game, H = g.hero && g.hero(); if (!H) return true; const near = (g.G.hero || []).filter(h => h.lift && h.at && Math.hypot(x - h.at[0], y - h.at[1]) < h.r); return near.length && near.every(h => h.shown && h.height); }, [+X, +Y], { timeout: 600000, polling: 1000 });
   await p.waitForTimeout(3000);
   const out = await p.evaluate(([x, y, half, step]) => {
     const g = window.__game, THREE = window.THREE, nav = g.nav, rc = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0);
     const meshes = []; g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); });
     const H = g.hero && g.hero(); if (H && H.group) H.group.traverse(q => { if (q.isMesh && !q.isSkinnedMesh && !meshes.includes(q)) meshes.push(q); });
-    const levels = (g.G.hero || []).filter(h => h.at && Math.hypot(x - h.at[0], y - h.at[1]) < h.r && h.height);
+    const levels = (g.G.hero || []).filter(h => h.lift && h.at && Math.hypot(x - h.at[0], y - h.at[1]) < h.r && h.height);
     const lines = [`levels here: ${levels.map(h => `${h.id} (lift ${h.lift}, ${h.shown ? 'shown' : 'not shown'})`).join(', ')}`];
     let worst = 0, n = 0;
     for (const [ux, uy] of [[1, 0], [0, 1], [0.7071, 0.7071], [0.7071, -0.7071]]) for (let o = -half; o <= half + 1e-9; o += step * 10) for (let t = -half; t <= half + 1e-9; t += step) {
