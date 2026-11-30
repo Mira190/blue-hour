@@ -6084,6 +6084,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // the traffic brakes for you on foot and for your car, and swings out round a car pulled in at the kerb
     const blockers = player.mode === 'foot' ? [player] : [];
     for (const n of npcs) if (Math.abs(n.x - cx) < 700 && Math.abs(n.y - cy) < 700) blockers.push({ x: n.x, y: n.y, z: n.z, fixed: true }); // (they stand their ground)
+    // (and the story's figures and the guide, drawn where the traffic runs: passed with room or slowly, never skimmed, #276)
+    for (const f of storyFigs) if (!(f.rig && f.rig.root && !f.rig.root.visible) && Math.abs(f.x - cx) < 700 && Math.abs(f.y - cy) < 700) blockers.push({ x: f.x, y: f.y, z: f.z || 0, fixed: true, pass: true });
+    if (guideMade && guideMade.ready && guideMade.root && guideMade.root.visible && guideMade.state !== 'away') blockers.push({ x: guideMade.x, y: guideMade.y, z: guideMade.z || 0, fixed: true, pass: true });
     // your car and a ride: the traffic won't drive into them, nor the crowd walk through them. A ride on
     // the move is left to its driver (soft: the traffic doesn't wait on it), so that one swinging out
     // round a queue and a car coming the other way never wait on each other for good

@@ -5,7 +5,8 @@
 //   xvfb-run -a node tools/traffic_walkers.js [x,y] [minutes of world] [runs]
 // Exits 1 on any car standing in a walker. Defaults: the north scramble (392,-819), 10 minutes, 1 run.
 // Also counts, by bus and car, each step that drove a body deeper into where a walker stands, past 0.03 m of their 0.3
-// (a driver waited on a while may edge to 0.12 m: counts deeper than that are the ones to look at). STORY=1: from Play in the
+// (a driver stops 0.55 m short of a body, #276: any count is one to look at). Counts too each step a stopped car stood
+// in a walker's body (0.25 m round the middle), or with its bumper under 0.5 m short of one, and the deepest; TRACE=1 lists them. STORY=1: from Play in the
 // ride check's frame 6, the player where the flight sets them down; MARGIN=m: how far outside a body a walker's middle
 // counts as in it (0.05, as tools/ride_people.js).
 const { chromium } = require('playwright');
@@ -30,7 +31,7 @@ const [X, Y] = at.split(',').map(Number), STORY = !!process.env.STORY, MARGIN = 
       await startPlay(p);
       await p.waitForTimeout(2000);
     }
-    const r = await p.evaluate(async ([X, Y, mins, STORY, MARGIN]) => {
+    const r = await p.evaluate(async ([X, Y, mins, STORY, MARGIN, process_TRACE]) => {
       const g = window.__game, pl = g.player;
       if (!STORY) { pl.x = X + 14; pl.y = Y + 14; } else { pl.x = 498; pl.y = -1046; } // (on foot near it, the traffic and the crowd kept round the player; or where the flight sets you down, as the ride check)
       const R = STORY ? 1e9 : 60, was = new Map(); // (each car's and walker's place the step before)
@@ -38,7 +39,7 @@ const [X, Y] = at.split(',').map(Number), STORY = !!process.env.STORY, MARGIN = 
       const depth = (c, x, y) => { const fx = Math.sin(c.h), fy = Math.cos(c.h), dx = x - c.x, dy = y - c.y, ea = c.half + 0.3 - Math.abs(dx * fx + dy * fy), eb = c.hw + 0.3 - Math.abs(-dx * fy + dy * fx); return ea > 0 && eb > 0 ? Math.min(ea, eb) : 0; };
       const f = v => typeof v === 'number' ? +v.toFixed(2) : v;
       const hits = [], count = {};
-      let frames = 0, near = 0;
+      let frames = 0, near = 0, deepest = -1; const intoLog = [], jumps = [];
       const steps = Math.round(mins * 60 * 30);
       for (let k = 0; k < steps; k++) {
         g.frame(1 / 30);
@@ -55,6 +56,17 @@ const [X, Y] = at.split(',').map(Number), STORY = !!process.env.STORY, MARGIN = 
             // (the car's own step driving its body deeper into where the walker stands now, past the 0.02 m a driver allows
             // into a walker's 0.3 m: what the drivers hold on, so 0 but for a walker stepping in)
             if (c0w) { const e1 = depth(c, q.x, q.y), e0 = depth(c0w, q.x, q.y); if (e1 > 0.03 && e1 > e0 + 2e-3) { const k = `${c.half > 3.5 ? 'bus' : 'car'} deeper`; count[k] = (count[k] || 0) + 1; } }
+            // (a car stood still with a walker's body, 0.25 m round their middle, less than 0.5 m from its box: a bumper at
+            // someone's legs, #276; and into it: the box in the body)
+            if (Math.abs(c.v) < 0.3) {
+              const fx = Math.sin(c.h), fy = Math.cos(c.h), dx = q.x - c.x, dy = q.y - c.y, a = dx * fx + dy * fy, w = Math.abs(-dx * fy + dy * fx);
+              const e = depth(c, q.x, q.y) - 0.05; // (into the body, 0.25 m round the middle, anywhere round the box)
+              if (e > 0) {
+                count['stopped into walker'] = (count['stopped into walker'] || 0) + 1; if (e > deepest) deepest = e;
+                if (process_TRACE && intoLog.length < 25) { const q0 = was.get(q), c0 = was.get(c); intoLog.push({ t: f(g.t()), e: f(e), a: f(a - c.half), w: f(w - c.hw), why: c.why, heldBy: c.heldBy, pw: f(c.pw || 0), carMoved: c0 ? f(Math.hypot(c.x - c0.x, c.y - c0.y)) : null, wMoved: q0 ? f(Math.hypot(q.x - q0.x, q.y - q0.y)) : null, e0: q0 && c0 ? f(depth(c0, q0.x, q0.y) - 0.05) : null, st: q.state, ph: q.ph, pz: !!q.pz, v: f(q.v), rxd: q.rx != null ? f(Math.hypot(q.rx - q.x, q.ry - q.y)) : null, at: [f(q.x), f(q.y)] }); }
+              }
+              else if (w < c.hw + 0.25 && a > c.half) { const gap = a - c.half - 0.25; if (gap < 0.5) { count['stopped short of a walker by under 0.5 m'] = (count['stopped short of a walker by under 0.5 m'] || 0) + 1; if (-gap > deepest) deepest = -gap; } }
+            }
             if (!inBox(c, q.x, q.y, MARGIN)) continue;
             const c0 = was.get(c), q0 = was.get(q), how = !c0 || !q0 ? 'new' : inBox(c0, q0.x, q0.y, MARGIN) ? 'already in' : inBox(c, q0.x, q0.y, MARGIN) ? (inBox(c0, q.x, q.y, MARGIN) ? 'both' : 'car moved in') : inBox(c0, q.x, q.y, MARGIN) ? 'walker moved in' : 'both';
             const key = `${c.half > 3.5 ? 'bus' : 'car'} ${how}`; count[key] = (count[key] || 0) + 1;
@@ -62,12 +74,16 @@ const [X, Y] = at.split(',').map(Number), STORY = !!process.env.STORY, MARGIN = 
               walker: { i, x: f(q.x), y: f(q.y), v: f(q.v), state: q.state, ph: q.ph, pz: !!q.pz, tight: !!q.tight, ej: !!q.ejected, jam: f(q.jam || 0), sq: f(q.squeeze || 0), line: q.line } });
           }
         }
-        for (const c of g.cars.live) if (c.line >= 0) was.set(c, { x: c.x, y: c.y, h: c.h, half: c.half, hw: c.hw });
+        // (a car whose middle moved more than its speed allows in a step, 1 m and twice its pace: a jump, by what; after the first
+        // 10 s, whose steps are long while the page settles)
+        if (k > 300) for (const c of g.cars.live) { const c0 = was.get(c); if (c.line >= 0 && c0 && Math.abs(c.x - X) < R && Math.abs(c.y - Y) < R) { const d = Math.hypot(c.x - c0.x, c.y - c0.y); if (d > 1 && d > 2 * Math.abs(c.v) / 30 + 0.3) { count.jump = (count.jump || 0) + 1; if (process_TRACE && jumps.length < 10) jumps.push({ t: f(g.t()), d: f(d), v: f(c.v), bus: !!c.bus, line: c.line, line0: c0.line, s: f(c.s), lo: f(c.lo || 0), lo0: f(c0.lo), off: f(c.off || 0), off0: f(c0.off), ln: c.ln, ln0: c0.ln, h: f(c.h), h0: f(c0.h), mv: !!c.mv, why: c.why, heldBy: c.heldBy, sq: !!c.squeezing, post: f(c.postPass || 0) }); } } }
+        for (const c of g.cars.live) if (c.line >= 0) was.set(c, { x: c.x, y: c.y, h: c.h, half: c.half, hw: c.hw, line: c.line, lo: c.lo || 0, off: c.off || 0, ln: c.ln });
         for (let i = 0, n = Math.min(g.crowd.active, g.crowd.P.length); i < n; i++) { const q = g.crowd.P[i]; was.set(q, { x: q.x, y: q.y }); }
         if (k % 300 === 0) await new Promise(r => setTimeout(r, 0));
       }
+      count.deepest = +deepest.toFixed(2); count.intoLog = intoLog; count.jumps = jumps; // (the deepest a stopped car stood into a walker's body, m; under 0, the closest its bumper stood short of one, of those under 0.5 m)
       return { frames, near, hits, count };
-    }, [X, Y, +mins, STORY, MARGIN]);
+    }, [X, Y, +mins, STORY, MARGIN, !!process.env.TRACE]);
     console.log(`run ${run + 1}: ${r.frames} steps, ${r.near} car-steps within 60 m, ${r.hits.length} hits`, JSON.stringify(r.count));
     for (const h of r.hits) console.log('  ', JSON.stringify(h));
     if (r.hits.length) bad++;
