@@ -1555,7 +1555,7 @@ window.OEAudio = (function () {
   if (PROBE_ON) {
     const box = document.createElement('pre');
     box.id = 'snd-probe';
-    box.style.cssText = 'position:fixed;left:6px;top:calc(6px + env(safe-area-inset-top));z-index:99999;margin:0;padding:6px 8px;max-width:92vw;font:10px/1.35 ui-monospace,Menlo,monospace;color:#e8edf2;background:rgba(8,12,18,.78);border:1px solid rgba(255,255,255,.18);border-radius:6px;pointer-events:none;white-space:pre-wrap';
+    box.style.cssText = 'position:fixed;left:6px;top:calc(6px + env(safe-area-inset-top));z-index:99999;margin:0;padding:6px 8px;max-width:92vw;font:10px/1.35 ui-monospace,Menlo,monospace;color:#e8edf2;background:rgba(8,12,18,.78);border:1px solid rgba(255,255,255,.18);border-radius:6px;pointer-events:none;white-space:pre-wrap'; // type-floor: tool (a builder's readout, ?snd=1)
     const put = () => { (document.body || document.documentElement).appendChild(box); };
     if (document.body) put(); else document.addEventListener('DOMContentLoaded', put);
     setInterval(() => {

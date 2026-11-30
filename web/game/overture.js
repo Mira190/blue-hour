@@ -565,30 +565,30 @@ window.OEOverture = (function () {
 .ov-black { position: absolute; inset: 0; background: #000; opacity: 1; }
 .ov-title { position: absolute; left: 0; right: 0; top: 34%; text-align: center; opacity: 0; letter-spacing: .22em; }
 .ov-title b { display: block; margin-right: -.22em; font: 500 clamp(54px, 10vw, 128px)/1 var(--f-jp, "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif); text-shadow: 0 2px 28px rgba(0,0,0,.35), 0 0 60px rgba(255,214,190,.18); }
-.ov-title span { display: block; margin-top: 18px; font: 300 clamp(10px, 1.1vw, 13px)/1.4 var(--f-display, system-ui); letter-spacing: .62em; margin-right: -.62em; text-transform: uppercase; color: rgba(255,255,255,.86); text-shadow: 0 1px 12px rgba(0,0,0,.4); }
-.ov-title i { display: block; margin-top: 10px; font: 400 clamp(9px, .9vw, 11px)/1.4 var(--f-mono, ui-monospace, monospace); font-style: normal; letter-spacing: .24em; color: rgba(255,255,255,.62); }
+.ov-title span { display: block; margin-top: 18px; font: 300 clamp(12.5px, 1.1vw, 13px)/1.4 var(--f-display, system-ui); letter-spacing: .62em; margin-right: -.62em; text-transform: uppercase; color: rgba(255,255,255,.86); text-shadow: 0 1px 12px rgba(0,0,0,.4); }
+.ov-title i { display: block; margin-top: 10px; font: 400 clamp(12px, .9vw, 12px)/1.4 var(--f-mono, ui-monospace, monospace); font-style: normal; letter-spacing: .24em; color: rgba(255,255,255,.62); }
 .ov-cap { position: absolute; left: max(16px, 4.5vw); bottom: calc(8.5vh + 22px); max-width: min(560px, calc(100% - 32px)); opacity: 0; font: 400 clamp(12px, 1.2vw, 15px)/1.6 var(--f-body, system-ui); color: rgba(255,255,255,.92); text-shadow: 0 1px 14px rgba(0,0,0,.55); }
-.ov-cap small { display: block; margin-bottom: 4px; font: 400 9.5px/1.3 var(--f-mono, ui-monospace, monospace); letter-spacing: .22em; text-transform: uppercase; color: var(--accent, #ffb066); }
-.ov-skip { position: absolute; right: max(16px, 3vw); bottom: calc(8.5vh + 18px); font: 400 10px/1 var(--f-mono, ui-monospace, monospace); letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.55); opacity: 0; pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 10px 0; }
+.ov-cap small { display: block; margin-bottom: 4px; font: 400 12px/1.3 var(--f-mono, ui-monospace, monospace); letter-spacing: .22em; text-transform: uppercase; color: var(--accent, #ffb066); }
+.ov-skip { position: absolute; right: max(16px, 3vw); bottom: calc(8.5vh + 18px); font: 400 12.5px/1 var(--f-mono, ui-monospace, monospace); letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.55); opacity: 0; pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 10px 0; }
 .ov-skip:hover { color: #fff; }
 @media (max-width: 640px) { .ov-title { top: 30%; } .ov-cap { bottom: calc(8.5vh + 14px); } .ov-skip { top: calc(8.5vh + 6px); bottom: auto; } }
 .ov-title.card { top: 27%; padding: 44px 0 46px; letter-spacing: .16em; background: radial-gradient(ellipse 46% 50% at 50% 50%, rgba(4,8,18,.5), rgba(4,8,18,.22) 55%, rgba(4,8,18,0) 78%); }
-.ov-title.card small { display: block; margin-bottom: 18px; font: 400 11px/1 var(--f-mono, ui-monospace, monospace); letter-spacing: .34em; margin-right: -.34em; text-transform: uppercase; color: #ffcf8a; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
+.ov-title.card small { display: block; margin-bottom: 18px; font: 400 13px/1 var(--f-mono, ui-monospace, monospace); letter-spacing: .34em; margin-right: -.34em; text-transform: uppercase; color: #ffcf8a; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
 .ov-title.card b { margin-right: -.16em; font: 200 clamp(38px, 7.4vw, 96px)/.96 var(--f-display, system-ui); letter-spacing: inherit; text-transform: uppercase; color: #f4efe6; text-shadow: 0 2px 30px rgba(0,0,0,.4), 0 0 60px rgba(120,150,255,.26); }
 .ov-title.card em { display: block; margin-top: 20px; margin-right: -.5em; font: 500 18px/1 var(--f-jp, serif); font-style: normal; letter-spacing: .5em; color: #ffcf8a; text-shadow: 0 1px 12px rgba(0,0,0,.8); }
-.ov-title.card i { margin-top: 16px; margin-right: -.24em; font-size: 11px; color: rgba(244,239,230,.86); text-shadow: 0 1px 10px rgba(0,0,0,.8); }
+.ov-title.card i { margin-top: 16px; margin-right: -.24em; font-size: 13px; color: rgba(244,239,230,.86); text-shadow: 0 1px 10px rgba(0,0,0,.8); }
 .ov-marks { position: absolute; inset: 0; }
 .ov-mark { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; will-change: transform, opacity; }
 .ov-mark::before { content: ""; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #ffcf8a; box-shadow: 0 0 0 1px rgba(4,8,18,.45), 0 0 12px 2px rgba(255,207,138,.55); }
 .ov-mark::after { content: ""; position: absolute; left: -.5px; bottom: 6px; width: 1px; height: var(--stem, 46px); background: linear-gradient(rgba(255,207,138,.85), rgba(255,207,138,.15)); }
 .ov-mark div { position: absolute; left: -1px; bottom: calc(var(--stem, 46px) + 6px); padding: 7px 12px 8px 11px; border-left: 1px solid rgba(255,207,138,.9); background: linear-gradient(90deg, rgba(4,8,18,.72), rgba(4,8,18,.5)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); text-shadow: 0 1px 6px rgba(0,0,0,.6); }
-.ov-mark small { display: block; font: 400 10px/1.3 var(--f-body, system-ui); letter-spacing: .16em; color: #ffcf8a; }
-.ov-mark b { display: block; margin-top: 3px; font: 300 clamp(11.5px, 1.1vw, 13.5px)/1.2 var(--f-display, system-ui); letter-spacing: .2em; text-transform: uppercase; color: #f4efe6; }
-.ov-mark i { display: block; margin-top: 3px; font: 400 10px/1.2 var(--f-mono, ui-monospace, monospace); font-style: normal; letter-spacing: .18em; color: rgba(244,239,230,.78); }
+.ov-mark small { display: block; font: 400 12.5px/1.3 var(--f-body, system-ui); letter-spacing: .16em; color: #ffcf8a; }
+.ov-mark b { display: block; margin-top: 3px; font: 300 clamp(13px, 1.1vw, 13.5px)/1.2 var(--f-display, system-ui); letter-spacing: .2em; text-transform: uppercase; color: #f4efe6; }
+.ov-mark i { display: block; margin-top: 3px; font: 400 12.5px/1.2 var(--f-mono, ui-monospace, monospace); font-style: normal; letter-spacing: .18em; color: rgba(244,239,230,.78); }
 .ov-mark.l div { left: auto; right: -1px; padding: 7px 11px 8px 12px; border-left: 0; border-right: 1px solid rgba(255,207,138,.9); background: linear-gradient(270deg, rgba(4,8,18,.72), rgba(4,8,18,.5)); text-align: right; }
-@media (max-width: 640px) { .ov-mark b { font-size: 10.5px; letter-spacing: .16em; } .ov-mark small, .ov-mark i { font-size: 9px; } .ov-mark { --stem: 30px; }
+@media (max-width: 640px) { .ov-mark b { font-size: 12.5px; letter-spacing: .16em; } .ov-mark small, .ov-mark i { font-size: 12px; } .ov-mark { --stem: 30px; }
   .ov-title.card { top: 24%; padding: 34px 16px 36px; background: radial-gradient(ellipse 70% 50% at 50% 50%, rgba(4,8,18,.5), rgba(4,8,18,.2) 60%, rgba(4,8,18,0) 82%); }
-  .ov-title.card b { font-size: clamp(34px, 11vw, 52px); line-height: 1.04; } .ov-title.card em { margin-top: 16px; font-size: 16px; } .ov-title.card small, .ov-title.card i { font-size: 9.5px; letter-spacing: .26em; } }
+  .ov-title.card b { font-size: clamp(34px, 11vw, 52px); line-height: 1.04; } .ov-title.card em { margin-top: 16px; font-size: 16px; } .ov-title.card small, .ov-title.card i { font-size: 12px; letter-spacing: .26em; } }
 `;
     let layer = null, black = null, titleEl = null, capEl = null, skipEl = null, marksEl = null;
     // a title's or a caption's {tokens}: what the game fills in at the moment (ctx.fill: the walk's hour, date and sky)

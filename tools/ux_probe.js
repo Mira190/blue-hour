@@ -20,7 +20,7 @@
 const hook = () => {
   const TEXT_MIN = 12, READ_MIN = 15, TARGET = 44;
   // (what is read, not glanced at: the dialogue's line, the story's cards and their prose, the goal, the title's lines)
-  const READ = '#gd-text, .sc-card p, .st-card p, #gq-step, .gt-line, #gt-eps .line, .g-toast';
+  const READ = '#gd-text, .sc-card p, .st-card p, #gq-step, .gt-line, #gt-eps .line, #gt-blurb, .gt-who-file .line, .g-toast'; // (tools/type_floor.py READ holds the same in the style sheets)
   // (the meanings V1 gives a word: a button that uses the word for anything else breaks it)
   const VERBS = [
     { re: /^continue\b/i, ok: '#gt-cont-go, #gt-play, #gt-walk-go, #gt-walk-cont, [data-ux="continue"]', meaning: 'back to your save' },
@@ -80,10 +80,15 @@ const hook = () => {
       // control itself, so that a hit area widened past the drawing (a ::after) counts, and a neighbour lying over it does not)
       if (touch && (r.width < TARGET - 0.5 || r.height < TARGET - 0.5) && !b.closest('[data-ux-small]')) {
         const own0 = b.matches('input') && b.closest('label') ? b.closest('label') : b, r0 = own0.getBoundingClientRect();
+        // (a control cut by the screen's edge in a panel that scrolls is measured when it is scrolled to, not here: its
+        // presses off the screen are not misses; a still on a phone on its side found the pause's Sound so, issue 270)
+        let clip = { top: 0, bottom: innerHeight, left: 0, right: innerWidth };
+        for (let e = own0.parentElement; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX)) { const q = e.getBoundingClientRect(); clip = { top: Math.max(clip.top, q.top), bottom: Math.min(clip.bottom, q.bottom), left: Math.max(clip.left, q.left), right: Math.min(clip.right, q.right) }; } }
+        const cut = r0.top < clip.top - 0.5 || r0.bottom > clip.bottom + 0.5 || r0.left < clip.left - 0.5 || r0.right > clip.right + 0.5;
         const cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2, d = TARGET / 2 - 1;
         const c0 = document.elementFromPoint(cx, cy);
         const hits = [[cx - d, cy], [cx + d, cy], [cx, cy - d], [cx, cy + d]].every(([x, y]) => { const t = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, x)), Math.min(innerHeight - 1, Math.max(0, y))); const own = b.matches('input') && b.closest('label') ? b.closest('label') : b; return !!t && (t === own || own.contains(t)); }); // (a box inside its label: the label takes the press)
-        if (!hits && c0 && (c0 === own0 || own0.contains(c0))) add('target', b, `${Math.round(r.width)} x ${Math.round(r.height)} px: "${label.slice(0, 30)}"`);
+        if (!cut && !hits && c0 && (c0 === own0 || own0.contains(c0))) add('target', b, `${Math.round(r.width)} x ${Math.round(r.height)} px: "${label.slice(0, 30)}"`);
       }
       const head = headOf(b), headText = (head === b ? ownText(b) : head.textContent).trim();
       for (const v of VERBS) if (v.re.test(headText) && !b.matches(v.ok)) add('verb', b, `"${headText}": the word means ${v.meaning} (UX.md V1)`);

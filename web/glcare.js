@@ -26,9 +26,9 @@ body > .gl-note { position: fixed; }
   background: rgba(7, 11, 18, 0.6); border: 1px solid var(--line, rgba(236, 232, 225, 0.14)); border-radius: 2px; }
 .gl-note > div::before { content: ""; width: 36px; height: 1px; background: var(--accent, #ffb066); }
 .gl-note b { font: 250 15px/1.3 var(--f-display, system-ui, sans-serif); letter-spacing: 0.22em; margin-right: -0.22em; text-transform: uppercase; color: #f4f1ea; }
-.gl-note span { font: 400 9.5px/1.6 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted, #8a93a3); }
+.gl-note span { font: 400 12px/1.6 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted, #8a93a3); }
 .gl-note button { margin-top: 4px; padding: 9px 14px; border: 1px solid var(--line-2, rgba(236, 232, 225, 0.3)); border-radius: 2px; background: none; color: var(--ink, #ece8e1);
-  font: 400 9.5px/1 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
+  font: 400 12px/1 var(--f-mono, ui-monospace, monospace); letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
 .gl-note button:hover, .gl-note button:focus-visible { border-color: var(--accent, #ffb066); color: #fff; outline: none; }
 .gl-note[hidden] { display: none; }`;
   function noteIn(host) {
