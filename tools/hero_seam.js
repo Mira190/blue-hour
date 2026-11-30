@@ -61,6 +61,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
         rc.set(new THREE.Vector3(x + ox, f.z + 0.6, -(y + oy)), dn); rc.far = 1.5;
         const h = rc.intersectObjects(over(x + ox, y + oy), false)[0];
         if (h && (!hit || Math.abs(h.point.y - f.z) < Math.abs(hit.point.y - f.z))) hit = h;
+        if (hit && f.z - hit.point.y <= FLOAT_M && f.z - hit.point.y >= -SINK_M) break; // (in bounds at the point itself: the rest of the footprint is not asked)
       }
       if (!hit) return;
       const d = f.z - hit.point.y; n++;
