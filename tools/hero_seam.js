@@ -74,7 +74,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     // (at the worst place, every mesh down the ray, drawn or not, with its line of parents: what is there)
     const all = []; let rootW = g.world; while (rootW.parent) rootW = rootW.parent;
     if (faults.length) { const f = faults.reduce((a, b) => (Math.abs(b[4]) > Math.abs(a[4]) ? b : a)); const every = []; rootW.traverse(q => { if (q.isMesh && q.geometry && q.geometry.attributes.position && !q.isSkinnedMesh) every.push(q); }); rc.set(new THREE.Vector3(f[0], f[2] + 0.6, -f[1]), dn); rc.far = 1.5;
-      for (const h of rc.intersectObjects(every, false)) { const chain = []; let hid = false; for (let o = h.object; o; o = o.parent) { chain.push(o.name || o.type); if (!o.visible) hid = true; } all.push(`${h.point.y.toFixed(3)} ${hid ? 'hidden' : 'shown'} ${chain.slice(0, 5).join(' < ')}`); } }
+      for (const h of rc.intersectObjects(every, false)) { const chain = []; let hid = false; for (let o = h.object; o; o = o.parent) { chain.push(o.name || o.type); if (!o.visible) hid = true; } all.push(`${h.point.y.toFixed(3)} ${hid ? 'hidden' : 'shown'} ${chain.slice(0, 5).join(' < ')}${meshes.includes(h.object) ? ' [listed' + (over(f[0], f[1]).includes(h.object) ? ', in cell]' : ', NOT in cell]') : ' [NOT listed]'}`); } }
     return { n, worst: +worst.toFixed(3), faults, levels: lv.map(h => h.id), all };
   }, Object.assign({ FLOAT_M, SINK_M, JOINT, inst: !!process.env.INST }, o));
   let bad = 0;
