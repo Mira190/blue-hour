@@ -85,13 +85,18 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     return { n, worst: +worst.toFixed(3), faults, levels: lv.map(h => h.id), all };
   }, Object.assign({ FLOAT_M, SINK_M, JOINT, inst: !!process.env.INST }, o));
   let bad = 0;
+  // (a fault is the walk on the air over what is drawn: a level's floor reaching past its paving, issue 284. The walk under
+  // something drawn, a wall's foot or a plinth with no solid of the walk's round it, is listed apart: another fault, of
+  // the solids, not of the paving's edge)
   const report = (name, r) => {
-    const runs = []; // (faults within 0.3 m of each other are one seam)
-    for (const f of r.faults) { const q = runs.find(u => Math.hypot(u.at[0] - f[0], u.at[1] - f[1]) < 0.6); if (q) { q.n++; q.at = [f[0], f[1]]; if (Math.abs(f[4]) > Math.abs(q.worst[4])) q.worst = f; } else runs.push({ at: [f[0], f[1]], n: 1, worst: f }); }
-    console.log(`${runs.length ? 'FAIL' : 'ok  '} ${name}: ${r.n} points across the seams of ${r.levels.join(', ') || 'no level'}, the walk off what is drawn by ${r.worst} m at most${runs.length ? `; ${r.faults.length} points over the bounds in ${runs.length} places:` : ''}`);
-    for (const u of runs.slice(0, 25)) console.log(`     ${u.worst[0]},${u.worst[1]}: the walk ${u.worst[2]} over a drawn ${u.worst[3]} (${u.worst[4] > 0 ? 'on the air' : 'sunk'} ${Math.abs(u.worst[4])} m; ${u.worst[5]}), ${u.n} points`);
+    const group = list => { const runs = []; for (const f of list) { const q = runs.find(u => Math.hypot(u.at[0] - f[0], u.at[1] - f[1]) < 0.6); if (q) { q.n++; q.at = [f[0], f[1]]; if (Math.abs(f[4]) > Math.abs(q.worst[4])) q.worst = f; } else runs.push({ at: [f[0], f[1]], n: 1, worst: f }); } return runs; };
+    const air = group(r.faults.filter(f => f[4] > 0)), under = group(r.faults.filter(f => f[4] < 0));
+    const line = u => `     ${u.worst[0]},${u.worst[1]}: the walk ${u.worst[2]} over a drawn ${u.worst[3]} (${u.worst[4] > 0 ? 'on the air' : 'under it'} ${Math.abs(u.worst[4])} m; ${u.worst[5]}), ${u.n} points`;
+    console.log(`${air.length ? 'FAIL' : 'ok  '} ${name}: ${r.n} points across the seams of ${r.levels.join(', ') || 'no level'}${air.length ? `; the walk on the air over what is drawn in ${air.length} places:` : ', the walk never on the air over what is drawn'}`);
+    for (const u of air.slice(0, 25)) console.log(line(u));
+    if (under.length) { console.log(`     (and under something drawn with no solid round it, in ${under.length} places: the solids' fault, not the paving's)`); for (const u of under.slice(0, 10)) console.log(line(u)); }
     if (r.all && r.all.length) console.log('     down the ray at the worst: ' + r.all.join(' | '));
-    if (runs.length) bad++;
+    if (air.length) bad++;
   };
   // (places: x,y[;x,y...] in the first argument, or x y; each walked across every 2 cm within HALF m)
   const places = X == null ? [] : X.includes(',') ? X.split(';').map(s => s.split(',').map(Number)) : [[+X, +Y]];
