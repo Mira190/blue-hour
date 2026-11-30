@@ -257,8 +257,7 @@ const LEADS = [
         let best = null;
         for (const [ox, oy] of [[0, 0]].concat([...Array(8)].map((_, k) => [JOINT * Math.cos(k * Math.PI / 4), JOINT * Math.sin(k * Math.PI / 4)]))) { // (at it, and eight ways round)
           o.set(x + ox, z + 0.9, -(y + oy)); ray.set(o, down);
-          const h = ray.intersectObjects(all, false).filter(q => solidMesh(q.object)).sort((a, b) => a.distance - b.distance)[0];
-          if (h && (!best || Math.abs(h.point.y - z) < Math.abs(best.point.y - z))) best = h;
+          for (const h of ray.intersectObjects(all, false)) if (solidMesh(h.object) && (!best || Math.abs(h.point.y - z) < Math.abs(best.point.y - z))) best = h; // (every top down the ray: a plank's end under a wall's foot is under the foot's top)
         }
         lastHit = best ? best.object.name || best.object.parent && best.object.parent.name || '?' : ''; // (which mesh: on a float, what the ray met, issue 257)
         return best ? best.point.y : null; // (the scene's y is the map's height: game.js W)
