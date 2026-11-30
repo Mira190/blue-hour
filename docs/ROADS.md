@@ -890,6 +890,62 @@ middle). Measured in `tools/street_watch.js` (the vehicles faster than 1.5 m/s w
 first 2 s left out, when the player has just been put down by a car) and `tools/traffic_walkers.js` (a stopped car in
 a walker's body, and a bumper under 0.5 m short of one). The numbers are on issue 276.
 
+## The one-way street north of Hachiko, and cars half way across (after issue 276)
+
+The roads check's drive to 109 from Hachiko (start 1, 599 m, four turns, a 289 s limit) ran 217 to 398 s on main, half
+its plays over. Its long stands were all one queue: the one-way street north of Hachiko from junction 802, 4 m short of
+the Scramble's line, back past 812 and 813 to 814. `tools/street_jam.js` watched that street from the traffic's own state
+(each car stood 8 s and more: its lane, the lane its way needs, what it waits on; `HEAD=802:2` the head car at an arm's
+line each second, with the Scramble's phase and each arm's counted queue). Two causes, both at the source:
+
+- **A far car's queue counted on the frames it skips.** A car far off or out of sight steps every second or fourth
+  frame (`every`), but the signals rebuild each arm's queue from the traffic every frame (junctions.js `update`, `a.qn`
+  from `a.qn1`), so the queue a far car stood in read empty on the frames it skipped. The signals sample that count on one
+  frame: whether a turn is wanted as the last ends (`need`), and a scramble's split as a turn begins (`gNow`). So the
+  Scramble passed over the turn of the street whose queue stands behind 802, and gave it its shortest green when it came,
+  one or two cars a cycle. Each car now keeps what it counted in its last step and counts it every frame (`countQ`, the
+  fields `qArm`, `qFull`, `qLost`, `qA2`, `qLA`), at every signalled junction.
+- **A lane that ends at a junction, taken from the junction before.** Junction 812's one way on goes from the street's
+  second lane, 48 m past 813, and 813 let cars in from either lane: half came to 812's line in the lane that ends and
+  waited there for a gap in a queue that stood (60 to 100 s; a bus 337 s). A way onto a stretch under 60 m (the length a
+  car needs to move across, as for `room` in junctions.js) whose next junction sends every way on from one lane is now
+  given from that lane alone (junctions.js `oneLaneOn`), so cars move across while they still move. A car stood 6 s near
+  its line with no gap into the lane its way needs takes a way out its own lane has (not a bus, which runs its line),
+  as a driver does who finds no gap (`laneGaveUp` in `stats()`).
+
+Six plays of start 1 each (`tools/drive_six.sh`): main 249, 336, 352, 398, 280, 217 s. With both causes fixed, 42 plays
+over the same code and the change below: mean about 200 s, three over the limit (293, 312, 315 s). The stands left are the
+Scramble's own red, 109's fork (junctions 800 and 803 on the Scramble's cycle) and junction 938's red.
+
+**Cars drawn inside each other.** Main's street watch saw two cars one inside the other for over 3 s on Meiji-dori at
+522,-691 (run 798). `tools/road_traffic_watch.js` now records each overlapping pair as it begins, with both cars' last
+6 s, and lists the overlaps of a second or more (`brief`; `tools/inside_watch.sh` plays a stand several times). Every
+one seen had one car part way across into the next lane with another beside it:
+- held 1.5 s part way across, a car was turned back into the lane it came from with no look at that lane, into a car
+  come up there meanwhile; the two ways crossed, the one in the lane went first by the rule for crossing ways and drove
+  into the body half in its lane (run 798's pair). It now turns back only into a clear lane (`laneBack`, `laneBackHeld`);
+- a lane change asked for room at the target place on the changer's own speed only, so a car coming up in that lane
+  caught it half way, the two side by side, each holding the other. The car coming up must now be able to stop short of
+  it, braking at 3 m/s² after half a second for an overtake, at 4 m/s² after 0.3 s for the lane its way needs: MOBIL's
+  safety criterion (Kesting, Treiber and Helbing, "General lane-changing model MOBIL for car-following models", 2007;
+  the criterion only, no code);
+- a knot of two was undone by letting the one stood longest go as if the other were not there, which drove a car into
+  the corner of one half across. Of two, the one whose own way is clear of the other's body goes.
+
+Four plays of 6 min at 470,-722 each: main 0 overlaps over 3 s and 2 of a second or more; the branch with the first
+cause alone fixed 2 and 4; with all three 0 and 0. Cars caught half way and refused the turn back fell from 41 to 104 a
+play to 1 to 14.
+
+**A bus at junction 803's kerb.** Run 774 counted a bus with waiting walkers inside its box at 803 (82 steps stopped,
+22 moving). That run predates #276's stop-short rules. With the street watch at 803's two stands for 450 s each
+(15 minutes of world, the player on the kerb and in the road), main since #276 and this branch both count 0 steps of a
+bus into a walker, stopped or moving; `tools/bus_kerb.js` (each bus that passes the kerb, its nearest body) found the
+buses turning there 2.1 to 2.7 m clear of the kerb's waiting crowd on this branch. On main one bus stood held in 803's
+box as the walk began and its crossers passed it at 0.02 m.
+
+**Measured on a phone** (`tools/crowd_cost.js` 390x844): the traffic's update 1.51 and 1.68 ms a frame on main, 1.65 and
+1.64 on this branch; one layout each for the walkers and the cars.
+
 ## Not done, and why
 
 - **The mounds beside the streets at the embankment** are the survey's ground, left as it is by `street_ground.py`

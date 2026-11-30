@@ -4755,14 +4755,16 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // (one at a time: not while a car close by on this road is moving across itself)
             let busy = false;
             for (const j of onLine.get(c.line) || []) { const o = C[j]; if (o !== c && o.dir === c.dir && Math.abs(o.s - c.s) < ml + o.half + c.half + 6 && Math.abs(o.lo - side * JN.shiftOf(l, o.ln)) > 0.15) { busy = true; break; } }
-            // (and the car coming up behind in that lane can stop short of it, braking at 3 m/s² after half a second: MOBIL's
-            // safety criterion, Kesting, Treiber and Helbing 2007. Moved across on its own speed's margin alone, a car was
-            // caught half way by one coming up in that lane, the two side by side, each holding the other, and one let
-            // through the other by the knots' rule: drawn inside each other on Meiji-dori, issue 276's notes)
+            // (and the car coming up behind in that lane can stop short of it: braking at 3 m/s² after half a second for an
+            // overtake, at 4 after 0.3 s for the lane its way needs, which a driver comes into more firmly: MOBIL's safety
+            // criterion, Kesting, Treiber and Helbing 2007. Moved across on its own speed's margin alone, a car was caught
+            // half way by one coming up in that lane, the two side by side, each holding the other, and one let through the
+            // other by the knots' rule: drawn inside each other on Meiji-dori, issue 276's notes. At 3 m/s² for every
+            // change, the cars bound for the lane that goes on at junction 812 waited for the lane's queue to stand still)
             if (!busy) for (const j of onLine.get(c.line) || []) {
               const o = C[j]; if (o === c || o.dir !== c.dir || (o.ln || 0) !== to) continue;
               const back = (c.s - o.s) * c.dir - c.half - o.half;
-              if (back > -o.half - c.half && back < ml + Math.max(0, (o.v * o.v - c.v * c.v) / 6 + o.v * 0.5)) { busy = true; break; }
+              if (back > -o.half - c.half && back < ml + Math.max(0, (o.v * o.v - c.v * c.v) / (must ? 8 : 6) + o.v * (must ? 0.3 : 0.5))) { busy = true; break; }
             }
             if (!busy && overlaps(c, tmp.x, tmp.y, fx, fy, ml, 0.25) === 0 && peopleIn(c, tmp.x, tmp.y, fx, fy) === 0) { c.ln = to; c.lcT = 0; c.lnWait = 0; c.zipTo = null; laneChanges++; }
             // (stood 3 s waiting to move across into the lane it must be in: the next in that lane gives it the gap, as in a
