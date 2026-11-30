@@ -11,11 +11,21 @@ const [,, X = '522.4', Y = '-1074.2', HALF = '1.2', STEP = '0.02'] = process.arg
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 640, height: 400 } });
   await p.addInitScript(() => { try { localStorage.setItem('bh-quality', 'high'); } catch (e) { /* storage blocked */ } });
-  await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1&overture=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-  await p.waitForFunction(() => window.__game && window.__game.player && window.__game.nav, null, { timeout: 900000, polling: 500 });
-  await p.evaluate(([x, y]) => { const g = window.__game; const f = g.nav.floorAt(x, y, 30); g.player.x = x; g.player.y = y; g.player.z = f ? f.z : Math.max(0, g.nav.terrain(x, y)); }, [+X, +Y]);
-  // (the levels round the point loaded and shown)
-  await p.waitForFunction(([x, y]) => { const g = window.__game, H = g.hero && g.hero(); if (!H) return true; const near = (g.G.hero || []).filter(h => h.lift && h.at && Math.hypot(x - h.at[0], y - h.at[1]) < h.r); return near.length && near.every(h => h.shown && h.height); }, [+X, +Y], { timeout: 600000, polling: 1000 });
+  await p.addInitScript(() => { try { localStorage.setItem('bh-walk-intro', '1'); } catch (e) { /* storage blocked */ } });
+  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
+  // (the walk begun, you put at the point, and the levels round it let come: a level is fetched as you near it)
+  await p.evaluate(async ([x, y]) => {
+    const g = window.__game; if (g.lateReady) await g.lateReady();
+    g.walkStart({ t: 'blue', w: 'clear' }); if (g.dlg && g.dlg.open) g.dlg.quit();
+    const f = g.nav.floorAt(x, y, 30); g.player.x = x; g.player.y = y; g.player.z = f ? f.z : Math.max(0, g.nav.terrain(x, y));
+  }, [+X, +Y]);
+  for (let k = 0; k < 120; k++) {
+    const s = await p.evaluate(([x, y]) => { const g = window.__game; g.advance(0.1); const near = (g.G.hero || []).filter(h => h.lift && h.at && Math.hypot(x - h.at[0], y - h.at[1]) < h.r); return near.map(h => `${h.id} ${h.shown ? 'shown' : '-'} ${h.height ? 'floor' : '-'}`).join(', ') + (near.length && near.every(h => h.shown && h.height) ? ' READY' : ''); }, [+X, +Y]);
+    if (/READY$/.test(s)) break;
+    if (k % 10 === 9) console.log('waiting for the levels:', s);
+    await p.waitForTimeout(2000);
+  }
   await p.waitForTimeout(3000);
   const out = await p.evaluate(([x, y, half, step]) => {
     const g = window.__game, THREE = window.THREE, nav = g.nav, rc = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0);
