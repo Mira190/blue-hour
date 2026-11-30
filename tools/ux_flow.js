@@ -100,9 +100,9 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
       // and from the street the pause, in one press, measured as the rest are (its settings' controls among them: issue 270)
       async ({ hit, look, p }) => {
         // (the case taken up opens on its frame's film first: the pause is the street's, so the street is waited for, up to 5 min)
-        await p.waitForFunction(() => { const e = document.getElementById('g-story-menu'); return e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && !document.querySelector('.ov-skip:not([hidden])'); }, null, { timeout: 300000, polling: 500 }).catch(() => {});
+        await p.waitForFunction(() => { const e = document.getElementById('g-story-menu'); const r = e && e.getBoundingClientRect(); return e && r.width > 0 && getComputedStyle(e).visibility !== 'hidden' && !document.querySelector('.ov-skip:not([hidden])'); }, null, { timeout: 300000, polling: 500 }).catch(() => {});
         await p.waitForTimeout(1500);
-        const opened = (await hit('#g-story-menu')) && (await p.waitForFunction(() => { const m = document.getElementById('g-menu'); return m && !m.hidden && m.offsetParent; }, null, { timeout: 30000, polling: 250 }).then(() => true, () => false));
+        const opened = (await hit('#g-story-menu')) && (await p.waitForFunction(() => { const m = document.getElementById('g-menu'); if (!m || m.hidden) return false; const r = m.getBoundingClientRect(); return r.width > 0 && r.height > 0; } /* (not offsetParent: the pause is position: fixed, and a fixed box has none) */, null, { timeout: 30000, polling: 250 }).then(() => true, () => false));
         if (!opened) fail(`${screen} pause: not open after ${BUDGET.pause} press from the street`); else { await look('pause'); ok(`${screen} pause: open after ${BUDGET.pause} press, measured`); }
       });
     // the walk, from a first visit: the press, the walk's row, who you play, Set out
