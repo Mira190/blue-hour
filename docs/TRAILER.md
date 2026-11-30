@@ -149,6 +149,13 @@ the ascent with the searchlights is the longest shot, then half a second of sile
 Scramble Square's crown into the night's lit clouds was filmed for it and cut: the cloud cover that reads best at night
 is 0.6 (0.3 left dark blotches, 0.9 a flat grey sheet), but the crown was a dark wall and stalled the cut.
 
+### Filmed with the visibility sweep off
+
+Both night promo lists pass `query: "vis=off"` to the page (`tools/trailer.js`): from 200 to 600 m up, moving, the
+visibility sweep hid whole blocks the camera could see, leaving their pale ground and the trees on it (issue 279). The
+sweep is a speed-up meant to change nothing that is seen, so with it off the films show the city as it is meant to be
+drawn. Take the query out once issue 279 is fixed.
+
 ### What the look learned, and from what
 
 Surveyed from what is public about the photographic stage (撮影, *satsuei*: the compositing pass where light, lens and

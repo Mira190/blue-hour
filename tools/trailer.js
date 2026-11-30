@@ -8,7 +8,8 @@
 //   node tools/trailer.js tools/views/trailer-story.json --cut                  # the cut from frames already on disk
 // Options: --size 1920x804 (the picture; the cut pads it to 1920x1080, or an upright one to 1080x1920), --fps 24, --frames <dir> (default
 // /tmp/trailer-<name>), --out <file.mp4>, --from <shot> --to <shot> (film those shots only: frames are numbered by the
-// film's time, so a shot filmed again replaces its own frames), --tier high, PORT (8800).
+// film's time, so a shot filmed again replaces its own frames), --tier high, PORT (8800), TRAILER_QUERY (more of the
+// page's switches, e.g. vis=off, to compare; a shot list's own `query` too).
 'use strict';
 const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
@@ -48,7 +49,7 @@ async function open() {
       localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); localStorage.setItem('bh-overture', JSON.stringify({ shibuya: 1 }));
     } catch (e) { /* storage blocked */ }
   }, opt('tier', 'high'));
-  await p.goto(`http://localhost:${PORT}/?walk=1&gov=1/1#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.goto(`http://localhost:${PORT}/?walk=1&gov=1/1${[spec.query, process.env.TRAILER_QUERY].filter(Boolean).map(q => `&${q}`).join('')}#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game && window.__game.flyover', null, { timeout: 900000, polling: 1000 })
     .catch(e => { console.error(errs.join('\n')); throw e; });
   await startPlay(p, { asIs: true });
