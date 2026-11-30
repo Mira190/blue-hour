@@ -149,12 +149,13 @@ the ascent with the searchlights is the longest shot, then half a second of sile
 Scramble Square's crown into the night's lit clouds was filmed for it and cut: the cloud cover that reads best at night
 is 0.6 (0.3 left dark blotches, 0.9 a flat grey sheet), but the crown was a dark wall and stalled the cut.
 
-### Filmed with the visibility sweep off
+### The visibility sweep in a film
 
-Both night promo lists pass `query: "vis=off"` to the page (`tools/trailer.js`): from 200 to 600 m up, moving, the
-visibility sweep hid whole blocks the camera could see, leaving their pale ground and the trees on it (issue 279). The
-sweep is a speed-up meant to change nothing that is seen, so with it off the films show the city as it is meant to be
-drawn. Take the query out once issue 279 is fixed.
+The night promos were first filmed with `query: "vis=off"`: from 200 to 600 m up whole blocks were missing, their
+pale ground and their trees left standing (issue 279). The cause was the director's: it places the game's camera
+inside the draw (`director.js` `atmos.render`), and the sweep had judged the camera where the game's step left it,
+in the street. Since issue 279 each draw of the city is judged from the eye it is drawn from (`visibility.js`,
+docs/PERFORMANCE.md), so the lists no longer turn the sweep off. `TRAILER_QUERY=vis=off` still compares.
 
 ### What the look learned, and from what
 
