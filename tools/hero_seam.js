@@ -60,7 +60,11 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     };
     for (let y = y0; y <= y1; y += line) walk(x0, y, 1, 0, x1 - x0);
     for (let x = x0; x <= x1; x += line) walk(x, y0, 0, 1, y1 - y0);
-    return { n, worst: +worst.toFixed(3), faults, levels: lv.map(h => h.id) };
+    // (at the worst place, every mesh down the ray, drawn or not, with its line of parents: what is there)
+    const all = []; let rootW = g.world; while (rootW.parent) rootW = rootW.parent;
+    if (faults.length) { const f = faults.reduce((a, b) => (Math.abs(b[4]) > Math.abs(a[4]) ? b : a)); const every = []; rootW.traverse(q => { if (q.isMesh && q.geometry && q.geometry.attributes.position && !q.isSkinnedMesh) every.push(q); }); rc.set(new THREE.Vector3(f[0], f[2] + 0.6, -f[1]), dn); rc.far = 1.5;
+      for (const h of rc.intersectObjects(every, false)) { const chain = []; let hid = false; for (let o = h.object; o; o = o.parent) { chain.push(o.name || o.type); if (!o.visible) hid = true; } all.push(`${h.point.y.toFixed(3)} ${hid ? 'hidden' : 'shown'} ${chain.slice(0, 5).join(' < ')}`); } }
+    return { n, worst: +worst.toFixed(3), faults, levels: lv.map(h => h.id), all };
   }, Object.assign({ FLOAT_M, SINK_M, inst: !!process.env.INST }, o));
   let bad = 0;
   const report = (name, r) => {
@@ -68,6 +72,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     for (const f of r.faults) { const q = runs.find(u => Math.hypot(u.at[0] - f[0], u.at[1] - f[1]) < 0.6); if (q) { q.n++; q.at = [f[0], f[1]]; if (Math.abs(f[4]) > Math.abs(q.worst[4])) q.worst = f; } else runs.push({ at: [f[0], f[1]], n: 1, worst: f }); }
     console.log(`${runs.length ? 'FAIL' : 'ok  '} ${name}: ${r.n} points across the seams of ${r.levels.join(', ') || 'no level'}, the walk off what is drawn by ${r.worst} m at most${runs.length ? `; ${r.faults.length} points over the bounds in ${runs.length} places:` : ''}`);
     for (const u of runs.slice(0, 25)) console.log(`     ${u.worst[0]},${u.worst[1]}: the walk ${u.worst[2]} over a drawn ${u.worst[3]} (${u.worst[4] > 0 ? 'on the air' : 'sunk'} ${Math.abs(u.worst[4])} m; ${u.worst[5]}), ${u.n} points`);
+    if (r.all && r.all.length) console.log('     down the ray at the worst: ' + r.all.join(' | '));
     if (runs.length) bad++;
   };
   if (X != null) {
