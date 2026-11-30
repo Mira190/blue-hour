@@ -3253,7 +3253,9 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   let reading = 0, onScreen = false, readAfter = 0, share = () => true;
   const readShare = f => { share = f; };
   const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
-  const turn = async () => { while (performance.now() < readAfter) await sleep(readAfter - performance.now()); };
+  // (a turn waited for in steps of 100 ms at most, each asking the game again: a warm-up resting behind the title when the
+  // player taps comes out at once, not when its rest is over)
+  const turn = async () => { while (share() && performance.now() < readAfter) await sleep(Math.min(100, readAfter - performance.now())); };
   const rested = t0 => { const now = performance.now(); readAfter = Math.max(readAfter, now + REST_X * (now - t0)); };
   // (a program ready that the gate holds a mesh for until its first use is read: read in a task of its own, FIRST_MS at a time)
   function readSoon(p) {
@@ -3310,7 +3312,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         if (paced() && performance.now() < readAfter) { await turn(); t0 = performance.now(); if (!p.program || firstDone.has(p)) continue; }
         firstDone.add(p);
         try { p.getUniforms(); p.getAttributes(); } catch (e) { /* read on its first draw instead */ }
-        if (performance.now() - t0 > FIRST_MS) { if (paced()) rested(t0); await sleep(paced() ? readAfter - performance.now() : 0); t0 = performance.now(); }
+        if (performance.now() - t0 > FIRST_MS) { if (paced()) { rested(t0); await turn(); } else await sleep(0); t0 = performance.now(); }
       }
       left = wait;
       if (!left.length || performance.now() > until) break;
