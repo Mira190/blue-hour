@@ -710,7 +710,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   // ponytail: one distance for every lens; a long lens that fills the frame at 400 m would want it by the zoom)
   const SEEN_STREET = 420;
   const SEEN_NEAR = 30;  // nearer than this the camera has only to turn (m)
-  function crowd(world, net, U, n, radius, makeRenderer, { benches: BN = null, ground = null, wall = null, posts: PO = null, clear = null, eye = null, shut = null, sight = wall } = {}) {
+  function crowd(world, net, U, n, radius, makeRenderer, { benches: BN = null, ground = null, wall = null, posts: PO = null, clear = null, eye = null, shut = null, sight = wall, solidR = null } = {}) {
     const P = [], tmp = {}, ahead = {};
     for (let i = 0; i < n; i++) P.push({ line: -1, s: 0, dir: 1, speed: 1.1 + rnd() * 0.6, phase: rnd() * 6.28, side: 0.6 + rnd() * 1.2, spread: rnd() * 2 - 1, lat: null, dodge: 0, v: 0, vx: 0, vy: 0,
       pause: 0, x: 0, y: 0, z: 0, h: 0, scale: 0.92 + rnd() * 0.16, state: 'walk', mode: 'ground', seat: null, t: 0, rest: rnd() * 30,
@@ -2134,8 +2134,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // along it and is never pushed out into the road. The square's walkers had neither, and at the Scramble they walked
         // through the level's poles and rails and the planters' rails, where the street's watch found 9 in 10 of the crowd's
         // clips: web/telemetry.js watch, tools/street_watch.js. One already in a solid may step out of it)
-        const inWall = wall && !wall(q.x, q.y, q.z) ? wall : null, post0 = postDepth(q.x, q.y, q.z);
-        const inWell = shut && !shut(q.x, q.y) ? shut : null, ok = (x, y) => room(x, y) >= n0 - 1e-4 && fine(x, y) && !(inWell && inWell(x, y)) && !(offWalk && pz.road(x, y)) && postDepth(x, y, q.z) <= post0 + 1e-4 && !(inWall && inWall(x, y, q.z));
+        // (graded, so that one within a wall's reach steps out of it and never further in: as an on/off gate let go of whoever
+        // was within 0.2 m of a solid, a walker on a crossing crept into the Scramble's poles a centimetre a step, main's run
+        // 803; solidR(x, y, z, r): a solid within r of the middle)
+        const deep = solidR ? (x, y) => (solidR(x, y, q.z, 0.2) ? (solidR(x, y, q.z, 0.1) ? (solidR(x, y, q.z, 0.02) ? 3 : 2) : 1) : 0)
+          : (x, y) => (wall && wall(x, y, q.z) ? 1 : 0);
+        const deep0 = deep(q.x, q.y), post0 = postDepth(q.x, q.y, q.z);
+        const inWell = shut && !shut(q.x, q.y) ? shut : null, ok = (x, y) => room(x, y) >= n0 - 1e-4 && fine(x, y) && !(inWell && inWell(x, y)) && !(offWalk && pz.road(x, y)) && postDepth(x, y, q.z) <= post0 + 1e-4 && (deep0 === 0 ? deep(x, y) === 0 : deep(x, y) <= deep0);
         // (a pace back from that kerb, the way it came: left at the road's very edge it stood within a passing car's
         // clearance, and a driver from the station's front waited on one at the Scramble's southern stop line 150 s)
         if (offWalk && pz.road(nx, ny)) { if ((q.kerbT = (q.kerbT || 0) + dt) > 1.5) { const vl = Math.hypot(q.vx, q.vy) || 1; q.kerbT = 0; q.T.x = q.x - q.vx / vl * 1.2; q.T.y = q.y - q.vy / vl * 1.2; q.ph = 'wait'; } } else q.kerbT = 0;
