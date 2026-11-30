@@ -10,17 +10,21 @@
 //
 // An answer holds while the camera is within `eps` of where it was computed and no higher; outside that,
 // or with no answer yet, or inside a building, or moving faster than a sweep can follow, everything is
-// drawn as before. So the worst case is the old frame, never a missing thing.
+// drawn as before. That is judged again at each draw of the scene, from the eye of the camera drawing it
+// (hook, drawn: a camera placed in the draw itself, a cube's or a mirror's). So the worst case is the old
+// frame, never a missing thing.
 //
-//   OEVis.create({ city, terrain, tier, solids, hidden })   start (game.js); terrain: the game's grid, for the
-//                                           hills; solids: buildings.json s, for "is the camera in a building"
+//   OEVis.create({ city, terrain, tier, solids, hidden, scene, camera })   start (game.js); terrain: the game's grid,
+//                                           for the hills; solids: buildings.json s, for "is the camera in a building";
+//                                           scene: the world, each draw of which is judged from its camera's eye
 //   OEVis.at(camera)                        once a frame, with the camera the player sees through
 //   OEVis.seen(x, y, top, reach)            may anything at (x east, y north) that reaches up to `top`
 //                                           (m above datum) be seen? reach: also within this many metres
 //                                           (a caster whose shadow may be seen while it is not)
 //   OEVis.seenNext(x, y, top, height)       the same during the game's step, for the frame about to be drawn
 //   OEVis.gate(object)                      a static mesh or instanced mesh: hidden while unseen (ungate: it is leaving)
-//   OEVis.shadow(on)                        world.js, round the shadow pass: the static casters back
+//   OEVis.shadow(on)                        round a pass that needs every caster (world.js: the shadow pass; the rain's
+//                                           cover map): the static casters back; nested calls count
 //   OEVis.epoch                             changes when the answer does (re-test then, not every frame)
 //   OEVis.hold(why, on)                     stop gating for a while (an interior, a film's cut)
 //   OEVis.forget()                          a harness moved the camera by hand: no speed from that
@@ -36,9 +40,14 @@ window.OEVis = (() => {
   let px = 0, py = 0, pz = 0, pt = 0, speed = 0, vx = 0, vy = 0, vz = 0, have = false;
   const holds = new Set();
   const gates = [], hidden = [], queue = [];
-  let shadowOpen = false, idle = 0;
+  let opens = 0, owed = false, idle = 0;              // opens: draws under way that see every gated thing (open())
+  let eye = null, skew = 0;                           // eye: the camera at() follows; skew: frames left of distrust (drawn())
+  const draws = [];                                   // for each draw of the scene under way: did it open the gates?
+  let hooked = null;
 
   function create(opt) {
+    if (opt.camera) eye = opt.camera;
+    if (opt.scene) hook(opt.scene);
     if (api.off || worker || !window.Worker || typeof DecompressionStream === 'undefined') return api;
     try {
       worker = new Worker(window.OEV ? window.OEV(new URL('visibility-worker.js', srcBase), true) : new URL('visibility-worker.js', srcBase));
@@ -60,7 +69,47 @@ window.OEVis = (() => {
     worker = null; ready = false; pending = 0; S = null; have = false;
     setLive(false);
   }
-  function dispose() { stop(); showAll(); gates.length = 0; queue.length = 0; holds.clear(); }
+  function dispose() {
+    stop(); opens = 0; owed = false; draws.length = 0; showAll(); gates.length = 0; queue.length = 0; holds.clear();
+    if (hooked) { hooked.scene.onBeforeRender = hooked.before; hooked.scene.onAfterRender = hooked.after; hooked = null; }
+  }
+
+  // Every draw of the scene is judged from the eye it is drawn from (issue 279). at() judges the camera where the game's
+  // step left it, a frame before the draw; but a camera can be drawn from somewhere else: a film's director places it
+  // inside the draw (tools/trailer/director.js), wherever the game's step had left it (behind the player in the street,
+  // in a held world or after the game stopped the film's shot), and a second camera (a cube's, a mirror's, the rain's
+  // cover map) draws the same scene from its own place. An answer swept from the street, applied to a frame from 450 m,
+  // left the towers standing and the low blocks gone, their pale ground and their trees in the air. So at each draw of
+  // the scene, the eye of the camera drawing it: covered by the answer (within its margin, no higher), the gates stand;
+  // not covered, every gated thing is drawn for that draw alone, and the game's camera drawn from where it was not
+  // judged is distrusted for a second (the crowd's and the cars' choice, seenNext, was made for the eye at the step).
+  function hook(scene) {
+    if (hooked) return;
+    const before = scene.onBeforeRender, after = scene.onAfterRender;
+    hooked = { scene, before, after };
+    scene.onBeforeRender = function (r, sc, cam, rt) { before.call(this, r, sc, cam, rt); drawn(cam); };
+    scene.onAfterRender = function (r, sc, cam) { if (draws.pop()) close(); after.call(this, r, sc, cam); };
+  }
+  function covers(x, y, z) { return (x - ax) * (x - ax) + (y - ay) * (y - ay) <= aeps * aeps && z <= az && !indoors(x, y); }
+  function drawn(cam) {
+    let o = false;
+    if (api.live && cam && cam.matrixWorld) {
+      const E = cam.matrixWorld.elements, x = E[12], y = -E[14], z = E[13]; // (three.js has brought it up to date for this draw)
+      if (cam === eye && (Math.abs(x - px) > 0.05 || Math.abs(y - py) > 0.05 || Math.abs(z - pz) > 0.05)) skew = 30;
+      o = !covers(x, y, z);
+      if (o) api.stats.opened = (api.stats.opened || 0) + 1;
+    }
+    if (o) open();
+    draws.push(o);
+  }
+  // every gated thing shown for a draw under way (the shadow pass's casters, a draw from an eye the answer does not
+  // cover), counted: they nest (the rain's cover map draws the scene, and three.js its shadow pass inside that draw)
+  function open() { if (opens++ === 0) for (const g of hidden) g.o.layers.mask |= 1; }
+  function close() {
+    if (!opens || --opens) return;
+    if (owed) { owed = false; apply(); } // (an answer came in while they were open: applied now, not the old one put back)
+    else for (const g of hidden) g.o.layers.mask &= ~1;
+  }
 
   function onMessage(e) {
     const d = e.data;
@@ -120,6 +169,10 @@ window.OEVis = (() => {
   // once a frame, with the player's camera: follow it, ask for a sweep when the answer runs out
   function at(camera) {
     if (!worker || api.off) return;
+    eye = camera;
+    if (skew) skew--;
+    // (at() runs between draws: gates still open now were left so by a draw that never ended, an exception in it)
+    if (opens || draws.length) { opens = 0; draws.length = 0; owed = false; apply(); }
     const p = camera.position, now = performance.now(), x = p.x, y = -p.z, z = p.y;
     if (have) {
       const dt = Math.max(1e-3, (now - pt) / 1000), jump = Math.hypot(x - px, y - py, z - pz);
@@ -158,7 +211,7 @@ window.OEVis = (() => {
   // is seen. height: the thing's height (m), for how far its shadow reaches under the sun now (api.cot, set
   // by the game: the cotangent of the sun's elevation, 0 with no sun).
   function seenNext(x, y, top, height) {
-    if (!api.live) return true;
+    if (!api.live || skew) return true;
     const room = aeps - Math.max(0.3, speed * 0.1), dx = px - ax, dy = py - ay;
     if (room <= 0 || dx * dx + dy * dy > room * room || pz + Math.max(0.2, vz * 0.1) > az) return true;
     return seen(x, y, top, Math.min(40, (height || 0) * api.cot));
@@ -247,7 +300,7 @@ window.OEVis = (() => {
   // hide what the answer says cannot be seen (layer 0 off: a hidden object's children are still drawn,
   // which `visible` would not allow, and nothing else here turns layer 0 on or off)
   function apply() {
-    if (shadowOpen) return; // (the shadow pass has them all shown: shadow(false) calls back)
+    if (opens) { owed = true; return; } // (a draw under way has them all shown: applied when it ends, close())
     showAll();
     api.stats.gated = gates.length;
     if (!api.live) return;
@@ -266,10 +319,7 @@ window.OEVis = (() => {
   // The sun's shadow map needs every static caster, seen or not (a tower behind the street wall still
   // shades the street): world.js opens this round the shadow pass. The view's list of what to draw is
   // made before the shadow pass in the same render call, so it keeps the gates.
-  function shadow(on) {
-    if (on) { if (!shadowOpen) { shadowOpen = true; for (const g of hidden) g.o.layers.mask |= 1; } }
-    else if (shadowOpen) { shadowOpen = false; for (const g of hidden) g.o.layers.mask &= ~1; }
-  }
+  function shadow(on) { if (on) open(); else close(); }
   // for a harness that places the camera by hand: the next at() takes its place as a start, not a speed
   function forget() { have = false; speed = 0; vx = vy = vz = 0; }
   function hold(why, on) {

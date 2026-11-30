@@ -124,7 +124,8 @@ The static checks:
 - the packs (`buildings.bin`, `landmarks.bin`, `game.bin`, terrain, places, scene, `vis.bin`,
   `skyvis.webp` and the phone's district under `d/`) made from their JSON as it is now, and decoded
   by the browser's decoder to the same values (`pipeline/pack.py --check`, `tools/pack_check.js`);
-- the visibility sweep against exact rays (`tools/vis_unit.js`);
+- the visibility sweep against exact rays (`tools/vis_unit.js`), and every draw of the city judged from the eye it is
+  drawn from: a film's camera placed in the draw, a second camera (`tools/vis_draw_unit.js`, issue 279);
 - the frame-time governor on modelled devices (`tools/governor_unit.js`);
 - the story's guide without a browser: round a held crowd by its gap, never through a person, and in front of a player
   who runs, stops and overtakes him (`tools/guide_unit.js`);

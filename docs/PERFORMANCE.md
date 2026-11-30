@@ -316,6 +316,20 @@ get right is the occluder model, so that is what the pipeline distils:
   made before the shadow pass in the same render call, so it keeps the gates. The water's and the wet street's
   mirrors take the gates as they are: in a 2.5D city what a mirror in the ground shows of a thing can be seen
   directly too.
+- Each draw of the city is judged again from the eye it is drawn from (issue 279; `visibility.js` `hook`,
+  `drawn`, the world's `onBeforeRender` and `onAfterRender`). `OEVis.at` judges the camera where the game's step
+  left it, but a camera can be drawn from elsewhere: a film's director places it inside the draw
+  (`tools/trailer/director.js` `atmos.render`), and a second camera (a cube's, the rain's cover map) draws the same
+  scene from its own place. Filming the night promo, the game's camera had stayed behind the player in the street
+  (the world held, or the game's own shot stopped under the film's) while the frames were drawn from 200 to 600 m
+  up: a street-level answer, the towers seen and the low blocks behind the street walls hidden, was laid over the
+  air, and whole blocks were gone with their pale ground and their trees left standing. Now a draw from an eye the
+  answer does not cover (outside its margin, higher, or inside a building) draws every gated thing for that draw
+  alone, and the game's camera drawn from where it was not judged leaves the crowd's and the cars' choice
+  (`seenNext`) distrusted for 30 frames. On foot the eye drawn is the eye judged and the gates stand: 356 draws a
+  frame with them both before and after (main c0056383, 960 x 600, high, `tools/vis_check.js` over 16 stops). The
+  passes that need every caster nest and are counted (the rain's cover map opened them and three.js's shadow pass
+  inside its draw closed them early); an answer that comes in while they are open is applied when they close.
 
 No code was taken from the papers; the method is theirs, the 2.5D horizon form is the old viewshed sweep of
 terrain analysis.
@@ -326,6 +340,12 @@ is reported hidden. `tools/vis_check.js`: walks and drives each map's own footwa
 draws the same held instant with the gates and without, four ways round, from the sweep's point and from the
 edge of its margin; the two frames must match to the pixel (the page's clock is stopped for the pair, or the
 water's waves differ between any two frames).
+`tools/vis_draw_unit.js` (in `tools/check.sh`): the page's own `visibility.js` with a made-up answer, held to
+judging every draw from its own eye (the judged camera placed elsewhere in the draw, a second camera, nested passes,
+an answer during a draw, a draw that never ended). `tools/vis_air.js`: from the air, on the page's virtual clock as a
+film is made, a frame each 1/30 s: the night promo's dive, a helicopter's cruise and climb at 200 to 500 m, a hover,
+and the same flights drawn the director's way (the game's camera left in the street, the frame drawn from the
+flight); every few frames the same instant with the gates and without, which must match.
 
 What the harness measured, 960 x 600, high tier, 15:30, a mean over about 96 frames a map from a walker's eye,
 a camera behind one and a driver's (every pass of the frame: the view, the shadow map, the reflections):
