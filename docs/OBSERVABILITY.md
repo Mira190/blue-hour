@@ -145,7 +145,7 @@ them for each frame. A `jank` event carries the ledger summed over its frames:
 | Field | What |
 |---|---|
 | `gl_ms` | the wrapped calls' time in all |
-| `sync_ms`, `sync_n`, `sync_top` | the calls that wait for an answer (a program's status, log and uniforms, `getError`, `readPixels`, a sync's wait, a framebuffer's status): their time, their count, and the one that took longest, with its ms |
+| `sync_ms`, `sync_n`, `sync_top` | the calls that wait for an answer (a program's status, log and uniforms, `getError`, `readPixels`, a sync's wait, a framebuffer's status): their time, their count, and the one that took longest, with its ms; from version 14 also whose it was, the program's or shader's `SHADER_NAME` (three.js's material type or name) and its fragment shader's size, as `getProgramInfoLog (f008_body 101k) 946` |
 | `links`, `first_use`, `new_progs` | programs linked, programs whose first use three.js read (their link status asked) and programs drawn with for the first time (`useProgram`): a real GPU's driver finishes a program in its first draw (docs/PERFORMANCE.md, "The first players' stalls") |
 | `tex_mb`, `tex_ms`, `tex_top` | pictures sent (MB, ms, the largest picture's size) |
 | `buf_mb`, `buf_ms`, `mips` | buffers sent, and mipmaps made |
