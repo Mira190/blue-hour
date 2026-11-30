@@ -622,6 +622,9 @@
    goal, and the mark and the keys step aside; the dialogue has the screen's foot to itself) */
 .game-stage.story:has(.g-dialog:not([hidden]):not(.free):not(.cut)) .g-toasts { top: max(19vh, 150px); bottom: auto; } /* (not for a call said hands-free: a subtitle, under where a line said over the picture sits) */
 .game-stage.story:has(.g-dialog:not([hidden])) :is(#g-story-mark, #g-story-keys) { opacity: 0; }
+/* (the mark goes at once, never fading: it stands on the head of the one now spoken to, and the talk's camera has cut to
+   their face before half a second of fade was over, the mark over 14% of Tatsuo's face at frame 5's Stop: docs/UX.md H1) */
+.game-stage.story:is(:has(.g-dialog:not([hidden])), .talk-on) :is(#g-story-mark, .g-walk-mark) { visibility: hidden; transition: none; } /* (and the walk's mark over its people the same) */
 /* (on a phone the goal lies over the brightest part of the frame, the shop fronts across the road: a deeper scrim under it) */
 @media (max-width: 640px) { .game-stage.story #g-story-goal { background: linear-gradient(to bottom, rgba(4, 8, 18, 0.78), rgba(4, 8, 18, 0.5) 70%, transparent); } }
 

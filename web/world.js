@@ -3168,22 +3168,32 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     // (and the overdue keep to a ceiling, HARD new programs a frame, tools/frame_gl.js's cap: past CAP_WAIT all that waited came
     // in the same frame, nine or ten programs new to the screen in one on the runners, stall3's mem; past the ceiling one comes
     // in the frame after. A frame that has drawn nothing new lets one model in whole, whatever it holds)
+    // (the share is the page's frame's, every new program drawn in it counted, whoever drew it: the gate decides only the
+    // scene's draws into the frame's own targets, but a hero level's cube face (the world drawn into a picture that is kept,
+    // before the frame's own render), a shadow map, a pass and a mesh's second material draw new programs too, and when
+    // they were left out of the count the scene's draws took the whole share beside them: seven new in a frame, cap six, on
+    // the runners (mem, cross-gate and pass-room, 30 November 2026; tools/frame_gl.js names who drew each new program). And
+    // a frame is the page's (the animation frame's time), not three.js's render count, which a cube's faces and each
+    // pass's quad move on: every render call had a share of its own)
     const CAP_WAIT = 250, HARD = 6, capSince = new WeakMap();
     const capWaits = k => { const t = performance.now(), t0 = capSince.get(k); if (t0 === undefined) { capSince.set(k, t); return true; } return t - t0 < CAP_WAIT; };
-    const seen = new WeakSet(), fc = { f: -1, n: 0, cap: 0 }, capOf = new Map();
+    const seen = new WeakSet(), fc = { f: -1, n: 0, x: 0, cap: 0 }, capOf = new Map();
+    const tl = document.timeline, frameKey = () => { const t = tl && tl.currentTime; return t == null ? -1 - renderer.info.render.frame : t; };
     const fresh = mp => { if (!mp.programs) return true; for (const p of mp.programs.values()) if (seen.has(p)) return false; return true; };
-    const frameCap = () => { const f = renderer.info.render.frame; if (fc.f !== f) { fc.f = f; fc.n = 0; capOf.clear(); try { fc.cap = cap ? cap() || 0 : 0; } catch (e) { fc.cap = 0; } } return fc.cap; };
+    const frameCap = () => { const f = frameKey(); if (fc.f !== f) { if (window.__gateDbg) console.log(`gate frame ${Math.round(fc.f)} n ${fc.n} x ${fc.x} cap ${fc.cap} ${(fc.log || []).join(' ')}`); fc.log = []; fc.f = f; fc.n = 0; fc.x = 0; capOf.clear(); try { fc.cap = cap ? cap() || 0 : 0; } catch (e) { fc.cap = 0; } } return fc.cap; };
     const modelCapped = u => { // (whether a model not yet on the screen waits for the next frame's share; decided once a frame)
       let h = capOf.get(u);
       if (h !== undefined) return h;
       let k = 0; const ms = new Set();
       u.traverseVisible(o => { if (o.isMesh && o.material) for (const m of [].concat(o.material)) if (m && !ms.has(m)) { ms.add(m); if (fresh(props.get(m))) k++; } });
-      h = k > 0 && fc.n > 0 && fc.n + k > fc.cap && (capWaits(u) || fc.n + k > HARD);
-      if (!h) fc.n += k;
+      const had = fc.n + fc.x;
+      h = k > 0 && had > 0 && had + k > fc.cap && (capWaits(u) || had + k > HARD);
+      if (!h) fc.n += k; if (window.__gateDbg) fc.log.push(`m:${u.name}:${k}:${h ? 'held' : 'in'}`);
       capOf.set(u, h);
       return h;
     };
     const mark = material => { const cp = props.get(material).currentProgram; if (cp) seen.add(cp); };
+    const tally = material => { const cp = props.get(material).currentProgram; if (cp && !seen.has(cp)) { seen.add(cp); fc.x++; if (window.__gateDbg) fc.log.push('x:' + (material.name || material.type)); } }; // (a new program the gate did not decide, counted into the frame's share)
     renderer.renderBufferDirect = function (camera, sc, geometry, material, object, group) {
       if (sc === scene && material && object && !renderer.__gate.pass && own()) {
         onScreen = true;
@@ -3192,14 +3202,16 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         if (u) {
           if (!wholeOn.has(u) && modelWaits(u, camera, sc)) { n.held++; n.whole = (n.whole || 0) + 1; return; }
           if (!wholeOn.has(u) && capped && modelCapped(u)) { n.capped = (n.capped || 0) + 1; return; }
+          const counted = capOf.get(u) === false; // (its parts' new programs counted in its share this frame; a part put up later is tallied)
           wholeOn.add(u); drawn.add(object); // (the model on the screen: each of its parts drawn from now on)
-          try { return draw.call(this, camera, sc, geometry, material, object, group); } finally { mark(material); }
+          try { return draw.call(this, camera, sc, geometry, material, object, group); } finally { if (counted) mark(material); else tally(material); }
         }
+        let took = false; // (whether its new program was counted in the share deciding it; any other new program it draws is tallied)
         if (!drawn.has(object)) {
           const mp = props.get(material);
           if (mp.programs && mp.programs.size) {
             if (linking(mp)) { n.held++; return; }
-            if (capped && fresh(mp)) { if (fc.n >= fc.cap && (capWaits(object) || fc.n >= HARD)) { n.capped = (n.capped || 0) + 1; return; } fc.n++; }
+            if (capped && fresh(mp)) { const had = fc.n + fc.x; if (had >= fc.cap && (capWaits(object) || had >= HARD)) { n.capped = (n.capped || 0) + 1; return; } fc.n++; took = true; if (window.__gateDbg) fc.log.push('n:' + (material.name || material.type)); }
           }
           // (a mesh drawn for the first time with its own material, which nothing compiled: made after the frame, in this frame's
           // state, once. Not a material it is drawn with but does not own (a pass's override, a material swapped in its
@@ -3217,9 +3229,11 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
           const mp = props.get(material);
           if (mp.programs) for (const p of mp.programs.values()) if (p && p.program && !known.has(p)) { if (!ready(p)) { n.kept++; break; } }
         }
-        try { return draw.call(this, camera, sc, geometry, material, object, group); } finally { mark(material); }
+        try { return draw.call(this, camera, sc, geometry, material, object, group); } finally { if (took) mark(material); else tally(material); }
       }
-      return draw.call(this, camera, sc, geometry, material, object, group);
+      if (!material || !cap) return draw.call(this, camera, sc, geometry, material, object, group);
+      frameCap(); // (a draw the gate does not decide, a kept picture's, a shadow map's, a pass's: its new program is counted in the frame's share)
+      try { return draw.call(this, camera, sc, geometry, material, object, group); } finally { tally(material); }
     };
     // three.js's own compileAsync waits by asking each material's program isReady() every 10 ms, a round trip each: on an M3 a
     // task of 3.9 s on the title had that wait for its script (the players' long frames, 29 November 2026). Its callers (the
