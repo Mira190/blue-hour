@@ -1,52 +1,83 @@
-// Where two hero levels' paving meet, or one level's paving meets the game's own ground: the drawn top (a ray straight down
-// through what is drawn, never a person) against what the walk stands on there (nav.floorAt), every 2 cm along lines across
-// the seam, with each level's own height (h.height) and whether it says it is drawn there (h.cover). For a float or a sink
-// found by tools/guide_way.js at a level's edge (guide5 on main's run 841: the guide 6.3 cm over the ground drawn at
-// 522.41,-1074.21, where Miyamasu's planks meet SKY's forecourt).
+// Where a hero level's paving meets another level's or the game's own ground: the drawn top (a ray straight down through
+// what is drawn, never a person) against what the walk stands on there (nav.floorAt). Over each level laid on the ground
+// (one with a lift: its paving drawn over the game's ground), lines a metre apart both ways are walked at 0.25 m, and where
+// the levels that say they are drawn there (h.cover) change between two samples, every 2 cm across it. A fault is a point
+// where the walk stands more than FLOAT_M over what is drawn, or more than SINK_M under it: the guide's own bounds
+// (tools/guide_way.js). Found by guide5 on main's run 841: on f6-lift-to-tanaka the guide stood 6.3 cm over the ground at
+// 522.41,-1074.21, a slot 2 to 6 cm wide between Miyamasu's planks and SKY's forecourt where only the game's ground is
+// drawn, and both levels read their floor over it (game.js h.height).
 //   python3 -m http.server 8800 --directory web &
-//   node tools/hero_seam.js <x> <y> [half width m] [step m]   (prints the points where they differ by more than 0.03 m)
+//   node tools/hero_seam.js                     every level laid on the ground; exits 1 on a fault
+//   node tools/hero_seam.js <x> <y> [half m]    lines across one place, every 2 cm (the levels round it)
 const { chromium } = require('playwright');
-const [,, X = '522.4', Y = '-1074.2', HALF = '1.2', STEP = '0.02'] = process.argv;
+const FLOAT_M = 0.06, SINK_M = 0.08;
+const [,, X, Y, HALF = '1.2'] = process.argv;
 (async () => {
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 640, height: 400 } });
-  await p.addInitScript(() => { try { localStorage.setItem('bh-quality', 'high'); } catch (e) { /* storage blocked */ } });
-  await p.addInitScript(() => { try { localStorage.setItem('bh-walk-intro', '1'); } catch (e) { /* storage blocked */ } });
+  await p.addInitScript(() => { try { localStorage.setItem('bh-quality', 'high'); localStorage.setItem('bh-walk-intro', '1'); } catch (e) { /* storage blocked */ } });
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
-  // (the walk begun, you put at the point, and the levels round it let come: a level is fetched as you near it)
-  await p.evaluate(async ([x, y]) => {
-    const g = window.__game; if (g.lateReady) await g.lateReady();
-    g.walkStart({ t: 'blue', w: 'clear' }); if (g.dlg && g.dlg.open) g.dlg.quit();
-    const f = g.nav.floorAt(x, y, 30); g.player.x = x; g.player.y = y; g.player.z = f ? f.z : Math.max(0, g.nav.terrain(x, y));
-  }, [+X, +Y]);
-  for (let k = 0; k < 120; k++) {
-    const s = await p.evaluate(([x, y]) => { const g = window.__game; g.advance(0.1); const near = (g.G.hero || []).filter(h => h.lift && h.at && Math.hypot(x - h.at[0], y - h.at[1]) < h.r); return near.map(h => `${h.id} ${h.shown ? 'shown' : '-'} ${h.height ? 'floor' : '-'}`).join(', ') + (near.length && near.every(h => h.shown && h.height) ? ' READY' : ''); }, [+X, +Y]);
-    if (/READY$/.test(s)) break;
-    if (k % 10 === 9) console.log('waiting for the levels:', s);
-    await p.waitForTimeout(2000);
-  }
-  await p.waitForTimeout(3000);
-  const out = await p.evaluate(([x, y, half, step]) => {
+  await p.evaluate(async () => { const g = window.__game; if (g.lateReady) await g.lateReady(); g.walkStart({ t: 'blue', w: 'clear' }); if (g.dlg && g.dlg.open) g.dlg.quit(); });
+  const levels = await p.evaluate(() => (window.__game.G.hero || []).filter(h => h.lift && h.at && h.r).map(h => ({ id: h.id, at: h.at, r: h.r })));
+  // (you put at a place, and the levels laid on the ground round it let come: a level is fetched as you near it)
+  const goTo = async (x, y) => {
+    await p.evaluate(([x, y]) => { const g = window.__game, f = g.nav.floorAt(x, y, 60); g.player.x = x; g.player.y = y; g.player.z = f ? f.z : Math.max(0, g.nav.terrain(x, y)); }, [x, y]);
+    for (let k = 0; k < 150; k++) {
+      const s = await p.evaluate(([x, y]) => { const g = window.__game; g.advance(0.1); const near = (g.G.hero || []).filter(h => h.lift && h.at && Math.hypot(x - h.at[0], y - h.at[1]) < h.r); return { ready: near.length > 0 && near.every(h => h.shown && h.height), line: near.map(h => `${h.id} ${h.shown ? 'shown' : '-'}`).join(', ') }; }, [x, y]);
+      if (s.ready) return true;
+      if (k % 15 === 14) console.log(`  waiting for the levels at ${x.toFixed(0)},${y.toFixed(0)}: ${s.line}`);
+      await p.waitForTimeout(2000);
+    }
+    return false;
+  };
+  const sweep = (o) => p.evaluate(({ x0, y0, x1, y1, line, coarse, fine, FLOAT_M, SINK_M }) => {
     const g = window.__game, THREE = window.THREE, nav = g.nav, rc = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0);
-    const meshes = []; g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); });
-    const H = g.hero && g.hero(); if (H && H.group) H.group.traverse(q => { if (q.isMesh && !q.isSkinnedMesh && !meshes.includes(q)) meshes.push(q); });
-    const levels = (g.G.hero || []).filter(h => h.lift && h.at && Math.hypot(x - h.at[0], y - h.at[1]) < h.r && h.height);
-    const lines = [`levels here: ${levels.map(h => `${h.id} (lift ${h.lift}, ${h.shown ? 'shown' : 'not shown'})`).join(', ')}`];
-    let worst = 0, n = 0;
-    for (const [ux, uy] of [[1, 0], [0, 1], [0.7071, 0.7071], [0.7071, -0.7071]]) for (let o = -half; o <= half + 1e-9; o += step * 10) for (let t = -half; t <= half + 1e-9; t += step) {
-      const px = x + ux * t - uy * o, py = y + uy * t + ux * o, f = nav.floorAt(px, py, 16.6) || {};
-      if (f.z == null) continue;
-      rc.set(new THREE.Vector3(px, f.z + 0.6, -py), dn); rc.far = 1.5;
-      const hit = rc.intersectObjects(meshes, false).find(h => h.object.visible);
-      if (!hit) continue;
+    const meshes = [];
+    g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); });
+    const H = g.hero && g.hero(); if (H && H.group) H.group.traverse(q => { if (q.isMesh && !q.isSkinnedMesh && !meshes.includes(q)) { for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); } });
+    const lv = (g.G.hero || []).filter(h => h.lift && h.shown && h.height && h.cover);
+    const key = (x, y) => lv.map(h => (h.cover(x, y) ? 1 : 0)).join('');
+    const faults = []; let n = 0, worst = 0;
+    const at = (x, y) => {
+      const f = nav.floorAt(x, y, Math.max(0, nav.terrain(x, y)) + 1.5);
+      if (!f || f.z == null || f.kind !== 'ground') return;
+      rc.set(new THREE.Vector3(x, f.z + 0.6, -y), dn); rc.far = 1.5;
+      const hit = rc.intersectObjects(meshes, false)[0];
+      if (!hit) return;
       const d = f.z - hit.point.y; n++;
       if (Math.abs(d) > Math.abs(worst)) worst = d;
-      if (Math.abs(d) > 0.03 && lines.length < 60) lines.push(`${px.toFixed(3)},${py.toFixed(3)}: walk ${f.z.toFixed(3)} (${f.kind}) drawn ${hit.point.y.toFixed(3)} (${hit.object.name || (hit.object.parent && hit.object.parent.name) || '?'}) off ${d.toFixed(3)}; ${levels.map(h => `${h.id} ${h.height(px, py) == null ? '-' : h.height(px, py).toFixed(3)}${h.cover(px, py) ? ' cover' : ''}`).join(', ')}; terrain ${nav.terrain(px, py).toFixed(3)}`);
-    }
-    lines.push(`${n} points, the walk off the drawn top by ${worst.toFixed(3)} m at most`);
-    return lines.join('\n');
-  }, [+X, +Y, +HALF, +STEP]);
-  console.log(out);
+      if (d > FLOAT_M || d < -SINK_M) faults.push([+x.toFixed(3), +y.toFixed(3), +f.z.toFixed(3), +hit.point.y.toFixed(3), +d.toFixed(3), lv.filter(h => h.cover(x, y)).map(h => `${h.id} ${h.height(x, y) == null ? '-' : h.height(x, y).toFixed(3)}`).join(' ') || 'no level']);
+    };
+    // (a line walked at `coarse`; where the levels drawn there change, every `fine` across the change)
+    const walk = (ax, ay, ux, uy, len) => {
+      let pk = null;
+      for (let t = 0; t <= len + 1e-9; t += coarse) {
+        const x = ax + ux * t, y = ay + uy * t, k = key(x, y);
+        if (pk !== null && k !== pk) for (let s = t - coarse - fine * 3; s <= t + fine * 3; s += fine) at(ax + ux * s, ay + uy * s);
+        pk = k;
+      }
+    };
+    for (let y = y0; y <= y1; y += line) walk(x0, y, 1, 0, x1 - x0);
+    for (let x = x0; x <= x1; x += line) walk(x, y0, 0, 1, y1 - y0);
+    return { n, worst: +worst.toFixed(3), faults, levels: lv.map(h => h.id) };
+  }, Object.assign({ FLOAT_M, SINK_M }, o));
+  let bad = 0;
+  const report = (name, r) => {
+    const runs = []; // (faults within 0.3 m of each other are one seam)
+    for (const f of r.faults) { const q = runs.find(u => Math.hypot(u.at[0] - f[0], u.at[1] - f[1]) < 0.6); if (q) { q.n++; q.at = [f[0], f[1]]; if (Math.abs(f[4]) > Math.abs(q.worst[4])) q.worst = f; } else runs.push({ at: [f[0], f[1]], n: 1, worst: f }); }
+    console.log(`${runs.length ? 'FAIL' : 'ok  '} ${name}: ${r.n} points across the seams of ${r.levels.join(', ') || 'no level'}, the walk off what is drawn by ${r.worst} m at most${runs.length ? `; ${r.faults.length} points over the bounds in ${runs.length} places:` : ''}`);
+    for (const u of runs.slice(0, 25)) console.log(`     ${u.worst[0]},${u.worst[1]}: the walk ${u.worst[2]} over a drawn ${u.worst[3]} (${u.worst[4] > 0 ? 'on the air' : 'sunk'} ${Math.abs(u.worst[4])} m; ${u.worst[5]}), ${u.n} points`);
+    if (runs.length) bad++;
+  };
+  if (X != null) {
+    const x = +X, y = +Y, h = +HALF;
+    if (!(await goTo(x, y))) console.log('  (the levels there never came)');
+    report(`round ${x},${y}`, await sweep({ x0: x - h, y0: y - h, x1: x + h, y1: y + h, line: 0.1, coarse: 0.02, fine: 0.02 }));
+  } else for (const L of levels) {
+    if (!(await goTo(L.at[0], L.at[1]))) { console.log(`FAIL ${L.id}: the level never came`); bad++; continue; }
+    report(L.id, await sweep({ x0: L.at[0] - L.r, y0: L.at[1] - L.r, x1: L.at[0] + L.r, y1: L.at[1] + L.r, line: 1, coarse: 0.25, fine: 0.02 }));
+  }
   await b.close();
+  process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

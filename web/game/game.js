@@ -864,14 +864,19 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // (the highest of the floor's triangles under the point itself; and where none is under the point, none within a joint's
       // width either, as at the floor's edge where another level's paving meets it, the level has no floor there: the cell's
       // highest, a plank beside the point, stood the guide 7 cm over the next level's planks on SKY's forecourt, issue 190)
-      for (const e of [1e-4, 0.02]) {
+      // (the width in metres, not in parts of the triangle: 0.02 of a triangle a few metres across is several centimetres, and
+      // SKY's forecourt was read over a slot 2 to 6 cm wide where it meets Miyamasu's planks and only the game's ground lies
+      // drawn, 6 cm under it; the guide stood on the air over it, guide5 on main's run 841)
+      for (const w of [5e-5, 0.02]) {
         let best = -1e9;
+        const d = w / HC; // (the grid's units)
         for (let q = a0; q < a1; q++) {
           const o = tv[q] * 9, ax = tv9[o], ay = tv9[o + 1], bx = tv9[o + 3], by = tv9[o + 4], cx = tv9[o + 6], cy = tv9[o + 7];
           const den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
           if (Math.abs(den) < 1e-12) continue;
-          const l1 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / den, l2 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / den;
-          if (l1 >= -e && l2 >= -e && l1 + l2 <= 1 + e) best = Math.max(best, l1 * tv9[o + 2] + l2 * tv9[o + 5] + (1 - l1 - l2) * tv9[o + 8]);
+          const l1 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / den, l2 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / den, ad = Math.abs(den);
+          // (each corner's share falls from 1 to 0 across the triangle's height over the side facing it: |den| / that side)
+          if (l1 >= -d * Math.hypot(bx - cx, by - cy) / ad && l2 >= -d * Math.hypot(cx - ax, cy - ay) / ad && 1 - l1 - l2 >= -d * Math.hypot(ax - bx, ay - by) / ad) best = Math.max(best, l1 * tv9[o + 2] + l2 * tv9[o + 5] + (1 - l1 - l2) * tv9[o + 8]);
         }
         if (best > -1e8) return best;
       }
