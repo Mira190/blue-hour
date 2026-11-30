@@ -38,8 +38,12 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     const H = g.hero && g.hero(); if (H && H.group) H.group.traverse(q => { if (q.isMesh && !q.isSkinnedMesh && !meshes.includes(q)) { for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); } });
     // (each mesh's bounds in 4 m cells of the map: a ray is cast at the meshes over its point only, not the whole city's)
     const CELL = 4, idx = new Map(), bb = new THREE.Box3();
-    for (const m of meshes) { m.updateMatrixWorld(); bb.setFromObject(m, true); // (each vertex as the ray reads it: a level's mesh carried a box that did not hold its paving, and computed again from its packed numbers held nothing)
-      if (bb.isEmpty() || !isFinite(bb.min.x)) { (idx.get('big') || idx.set('big', []).get('big')).push(m); continue; } if (bb.max.x - bb.min.x > 400 || bb.max.z - bb.min.z > 400) { (idx.get('big') || idx.set('big', []).get('big')).push(m); continue; }
+    const sp = new THREE.Sphere();
+    // (by the sphere the ray itself tests a mesh by, three.js Mesh.raycast: a level's mesh carried a box that did not hold its
+    // paving, and its packed numbers give no box of their own; one with no sphere is asked by every ray)
+    for (const m of meshes) { m.updateMatrixWorld(); const s = m.geometry.boundingSphere;
+      if (!s || !isFinite(s.radius)) { (idx.get('big') || idx.set('big', []).get('big')).push(m); continue; }
+      sp.copy(s).applyMatrix4(m.matrixWorld); bb.min.set(sp.center.x - sp.radius, sp.center.y - sp.radius, sp.center.z - sp.radius); bb.max.set(sp.center.x + sp.radius, sp.center.y + sp.radius, sp.center.z + sp.radius); if (bb.max.x - bb.min.x > 400 || bb.max.z - bb.min.z > 400) { (idx.get('big') || idx.set('big', []).get('big')).push(m); continue; }
       for (let i = Math.floor(bb.min.x / CELL); i <= Math.floor(bb.max.x / CELL); i++) for (let j = Math.floor(-bb.max.z / CELL); j <= Math.floor(-bb.min.z / CELL); j++) { const k = i + ',' + j; (idx.get(k) || idx.set(k, []).get(k)).push(m); } }
     const over = (x, y) => (idx.get(Math.floor(x / CELL) + ',' + Math.floor(y / CELL)) || []).concat(idx.get('big') || []);
     const lv = (g.G.hero || []).filter(h => h.lift && h.shown && h.height && h.cover);
