@@ -54,7 +54,13 @@
    every way in is on the screen without scrolling) */
 @media (max-height: 520px) and (min-width: 560px) { .game-stage.story .gt-go { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; } .game-stage.story .gt-go > .btn { min-height: 56px; }
   /* (five ways in on one row, between a notch and the other end of a phone on its side: closer set, or their names ran out of their boxes) */
-  .game-stage.story .gt-go > .btn { padding: 10px 10px 10px 12px; column-gap: 6px; letter-spacing: 0.16em; font-size: 12.5px; } .game-stage.story .gt-go > .btn > kbd { display: none; } }
+  .game-stage.story .gt-go > .btn { padding: 10px 10px 10px 12px; column-gap: 6px; letter-spacing: 0.16em; font-size: 13px; } .game-stage.story .gt-go > .btn > kbd { display: none; }
+  /* (a way in's name no smaller than the line under it, T2: 12.5 px over the lines' 13 read as the less of the two)
+     (the walk set out on a phone on its side: the name and its line on the left, the hour, the sky and Set out on the
+     right, as the walk's own menu sets them; in one column Set out was under the screen's edge, ux_flow.js SCREENS=side) */
+  .game-stage.story .gt-card:has(> .gt-walk:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); column-gap: 32px; align-items: start; width: 100%; max-width: none; }
+  .game-stage.story .gt-card:has(> .gt-walk:not([hidden])) > * { grid-column: 1; }
+  .game-stage.story .gt-card:has(> .gt-walk:not([hidden])) > .gt-walk { grid-column: 2; grid-row: 1 / span 4; width: 100%; } }
 
 /* ---- the goal: the one thing to do now, under the Stop's minutes */
 /* (top left, as a game's objective sits: the middle of the frame is the picture's, never the text's) */
