@@ -31,10 +31,10 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     }
     return false;
   };
-  const sweep = (o) => p.evaluate(({ x0, y0, x1, y1, line, coarse, fine, FLOAT_M, SINK_M }) => {
+  const sweep = (o) => p.evaluate(({ x0, y0, x1, y1, line, coarse, fine, FLOAT_M, SINK_M, inst }) => {
     const g = window.__game, THREE = window.THREE, nav = g.nav, rc = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0);
     const meshes = [];
-    g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); });
+    g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || (q.isInstancedMesh && !inst) || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); });
     const H = g.hero && g.hero(); if (H && H.group) H.group.traverse(q => { if (q.isMesh && !q.isSkinnedMesh && !meshes.includes(q)) { for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); } });
     const lv = (g.G.hero || []).filter(h => h.lift && h.shown && h.height && h.cover);
     const key = (x, y) => lv.map(h => (h.cover(x, y) ? 1 : 0)).join('');
@@ -61,7 +61,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     for (let y = y0; y <= y1; y += line) walk(x0, y, 1, 0, x1 - x0);
     for (let x = x0; x <= x1; x += line) walk(x, y0, 0, 1, y1 - y0);
     return { n, worst: +worst.toFixed(3), faults, levels: lv.map(h => h.id) };
-  }, Object.assign({ FLOAT_M, SINK_M }, o));
+  }, Object.assign({ FLOAT_M, SINK_M, inst: !!process.env.INST }, o));
   let bad = 0;
   const report = (name, r) => {
     const runs = []; // (faults within 0.3 m of each other are one seam)
