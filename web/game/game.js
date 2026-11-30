@@ -5366,6 +5366,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // (after the first frame, issue 27: given with the loader's last programs, the umbrellas and the palette's eight programs were
   // queued ahead of the first frame's own, and on a device that compiles one at a time the first frame waited for them)
   { const give = () => { if (lib && !lib.warm) { lib.setWarm(warmFor); if (lib.warmPalette) lib.warmPalette(); } }; warm.then(() => firstFramed).then(give, give); }
+  if (OEWorld.readShare) OEWorld.readShare(() => !playing); // (the first reads' share behind the title only: world.js firstUse)
   if (weather) weather.stage = o => compileFor0(o, world, { behind: true }); // (what the weather's walk finds on the screen: its patched program compiled before the material takes it, weather.js stageWrap)
   if (lib && weather) lib.dressNew = o => weather.dress(o); // (a crowd walker's change of clothes, people.js rig.dress: the weather's patch on it before its first draw)
   if (Wd.trees && weather) Wd.trees.dressNew = o => weather.dress(o); // (and the near trees, trees.js addNear)
