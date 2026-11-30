@@ -493,7 +493,12 @@ window.OECompanion = (function () {
     function onWay() {
       const P = s.path;
       if (!P || !P.length) return s.to;
-      while (s.pi < P.length - 1 && dist(P[s.pi][0], P[s.pi][1]) < 1.2) s.pi++;
+      // (reached within 1.2 m, or gone by: beyond it along the stretch into it and the stretch out of it, within 6 m. Steered
+      // aside, round the player he passed wide of or round the crowd, he went by a point more than 1.2 m off, and it stayed
+      // the one he made for: he turned back for it and went round a whole turn, guide3 on main's run 817 and guide1 on 803)
+      const by = i => { const p = P[i], q = P[i + 1], o = P[i - 1], ex = s.x - p[0], ey = s.y - p[1];
+        return ex * ex + ey * ey < 36 && ex * (q[0] - p[0]) + ey * (q[1] - p[1]) > 0 && (!o || ex * (p[0] - o[0]) + ey * (p[1] - o[1]) > 0); };
+      while (s.pi < P.length - 1 && (dist(P[s.pi][0], P[s.pi][1]) < 1.2 || by(s.pi))) s.pi++;
       // pushed off the stretch it is on (measured to the stretch, not to its far end: a straight way's next point can be
       // thirty metres on, and was taken for being lost, the way planned again from its feet, and the dog stood still)
       const a = P[Math.max(0, s.pi - 1)], b = P[s.pi], ux = b[0] - a[0], uy = b[1] - a[1], k = Math.max(0, Math.min(1, ((s.x - a[0]) * ux + (s.y - a[1]) * uy) / (ux * ux + uy * uy || 1e-9)));
