@@ -103,7 +103,11 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
         await p.waitForFunction(() => { const e = document.getElementById('g-story-menu'); const r = e && e.getBoundingClientRect(); return e && r.width > 0 && getComputedStyle(e).visibility !== 'hidden' && !document.querySelector('.ov-skip:not([hidden])'); }, null, { timeout: 300000, polling: 500 }).catch(() => {});
         await p.waitForTimeout(1500);
         const opened = (await hit('#g-story-menu')) && (await p.waitForFunction(() => { const m = document.getElementById('g-menu'); if (!m || m.hidden) return false; const r = m.getBoundingClientRect(); return r.width > 0 && r.height > 0; } /* (not offsetParent: the pause is position: fixed, and a fixed box has none) */, null, { timeout: 30000, polling: 250 }).then(() => true, () => false));
-        if (!opened) fail(`${screen} pause: not open after ${BUDGET.pause} press from the street`); else { await look('pause'); ok(`${screen} pause: open after ${BUDGET.pause} press, measured`); }
+        if (!opened) {
+          const seen = await p.evaluate(() => ({ screen: window.__game.screen(), menuBtn: !!document.getElementById('g-story-menu'), open: [...document.querySelectorAll('.g-overlay, [id^="g-story-"]')].filter(e => !e.hidden && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden' && (e.classList.contains('on') || e.classList.contains('g-overlay'))).map(e => e.id).slice(0, 8) })).catch(() => ({}));
+          await p.screenshot({ path: `${out}/${screen}-pause-miss.png`, timeout: 60000 }).catch(() => {});
+          fail(`${screen} pause: not open after ${BUDGET.pause} press from the street (on ${JSON.stringify(seen)})`);
+        } else { await look('pause'); ok(`${screen} pause: open after ${BUDGET.pause} press, measured`); }
       });
     // the walk, from a first visit: the press, the walk's row, who you play, Set out
     await way('walk', '', [press.first, ({ hit }) => hit('#gt-walk-go'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-walk-set'), ({ hit }) => hit('#gt-walk-set')], inWalk);

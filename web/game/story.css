@@ -1342,6 +1342,13 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   .gt-who-file .line { font-size: 15px; line-height: 1.45; }
   .gt-who-file .facts { gap: 6px; padding-top: 8px; } .gt-who-file dd { font-size: 12.5px; }
   .gt-who-acts .btn { min-height: 46px; }
+  /* (the file read at the reading floor is taller than a phone held on its side: it scrolls in its column, and the
+     choice stays on the screen at its foot, as it does upright; the name of the act takes the room, the second act
+     its own width; ux_flow.js SCREENS=side found Play as Kagami under the screen's edge, issue 270) */
+  .gt-who-file { max-height: calc(100vh - max(14px, env(safe-area-inset-top)) - max(14px, env(safe-area-inset-bottom))); overflow-y: auto; overscroll-behavior: contain; align-content: start; scrollbar-width: none; }
+  .gt-who-acts { position: sticky; bottom: 0; z-index: 2; padding-top: 12px; background: linear-gradient(to top, rgba(4, 8, 18, 0.96) 72%, rgba(4, 8, 18, 0)); }
+  .game-stage.story .gt-who-acts .btn { padding-inline: 14px; gap: 10px; }
+  .game-stage.story .gt-who-acts .btn:not(.primary) { flex: 0 0 auto; }
 }
 /* the press on a phone: the name one line across, the prompt over the lower bar and clear of the home indicator */
 @media (max-width: 640px) {
