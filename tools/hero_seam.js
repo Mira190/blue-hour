@@ -36,6 +36,11 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     const meshes = [];
     g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || (q.isInstancedMesh && !inst) || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); });
     const H = g.hero && g.hero(); if (H && H.group) H.group.traverse(q => { if (q.isMesh && !q.isSkinnedMesh && !meshes.includes(q)) { for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); } });
+    // (each mesh's bounds in 4 m cells of the map: a ray is cast at the meshes over its point only, not the whole city's)
+    const CELL = 4, idx = new Map(), bb = new THREE.Box3();
+    for (const m of meshes) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); m.updateMatrixWorld(); bb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); if (bb.max.x - bb.min.x > 400 || bb.max.z - bb.min.z > 400) { (idx.get('big') || idx.set('big', []).get('big')).push(m); continue; }
+      for (let i = Math.floor(bb.min.x / CELL); i <= Math.floor(bb.max.x / CELL); i++) for (let j = Math.floor(-bb.max.z / CELL); j <= Math.floor(-bb.min.z / CELL); j++) { const k = i + ',' + j; (idx.get(k) || idx.set(k, []).get(k)).push(m); } }
+    const over = (x, y) => (idx.get(Math.floor(x / CELL) + ',' + Math.floor(y / CELL)) || []).concat(idx.get('big') || []);
     const lv = (g.G.hero || []).filter(h => h.lift && h.shown && h.height && h.cover);
     const key = (x, y) => lv.map(h => (h.cover(x, y) ? 1 : 0)).join('');
     const faults = []; let n = 0, worst = 0;
@@ -43,7 +48,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
       const f = nav.floorAt(x, y, Math.max(0, nav.terrain(x, y)) + 1.5);
       if (!f || f.z == null || f.kind !== 'ground') return;
       rc.set(new THREE.Vector3(x, f.z + 0.6, -y), dn); rc.far = 1.5;
-      const hit = rc.intersectObjects(meshes, false)[0];
+      const hit = rc.intersectObjects(over(x, y), false)[0];
       if (!hit) return;
       const d = f.z - hit.point.y; n++;
       if (Math.abs(d) > Math.abs(worst)) worst = d;
@@ -81,6 +86,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     report(`round ${x},${y}`, await sweep({ x0: x - h, y0: y - h, x1: x + h, y1: y + h, line: 0.1, coarse: 0.02, fine: 0.02 }));
   } else for (const L of levels) {
     if (!(await goTo(L.at[0], L.at[1]))) { console.log(`FAIL ${L.id}: the level never came`); bad++; continue; }
+    console.log(`  ${L.id}: its level shown, sweeping ${2 * L.r} m square`);
     report(L.id, await sweep({ x0: L.at[0] - L.r, y0: L.at[1] - L.r, x1: L.at[0] + L.r, y1: L.at[1] + L.r, line: +(process.env.LINE || 1), coarse: +(process.env.COARSE || 0.25), fine: 0.02 }));
   }
   await b.close();
