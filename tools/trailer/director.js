@@ -58,6 +58,7 @@ window.OETrailer = (function () {
 
   let G, T3, spec, shots = [], total = 0, cur = null, ov = null, sfx = null, year = 2026, date = [10, 10];
   const pose = { pos: null, look: null, roll: 0, fov: 40 };
+  let beams = null;
   let fx = null, wxKey = '', staged = [], dog = null, relic = null, stopOn = false, frameDt = 1 / 24, drawing = true;
   const struck = new Set(), fired = new Set();
 
@@ -108,7 +109,7 @@ window.OETrailer = (function () {
   function overlay() {
     const st = document.createElement('style');
     st.textContent = `
-#tr-ov { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; --paper: #f4f1ea; --amber: #ffcf8a; --cold: #bcd0ff; font-size: calc(100vh / 80); }
+#tr-ov { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; --paper: #f4f1ea; --amber: #ffcf8a; --cold: #bcd0ff; font-size: min(calc(100vh / 80), calc(100vw / 115)); } /* (the type's unit: the frame's height in a wide frame, its width in an upright one, where a title sized by the height ran off both edges) */
 #tr-ov > * { position: absolute; inset: 0; }
 #tr-black { background: #000; opacity: 0; }
 #tr-white { background: #f6f3ee; opacity: 0; mix-blend-mode: normal; }
@@ -246,6 +247,11 @@ window.OETrailer = (function () {
       // the player stands where the map is to be built round the shot, out of sight: the game shows them again each
       // frame (a shot that put them a step in front of the lens had their back filling a third of the picture)
       if (G.player.rig) G.player.rig.root.visible = false;
+      // nor the free game's objective column (objective.js beam: a 90 m cylinder of light over the free game's goal):
+      // the builder's page (?walk=1) runs the free game under the walk, where a player's walk shows no column, and it
+      // stood in the films from the street to the top of the frame (the owner's still of the upright storm)
+      if (beams === null) { beams = []; G.world.traverse(o => { const q = o.isMesh && o.geometry && o.geometry.parameters; if (q && q.radiusTop === 0.45 && q.height === 90) beams.push(o); }); }
+      for (const b of beams) b.visible = false;
       c.position.copy(pose.pos); c.up.set(0, 1, 0); c.lookAt(pose.look);
       if (pose.roll) c.rotateZ(pose.roll * RAD);
       if (c.fov !== pose.fov) { c.fov = pose.fov; c.updateProjectionMatrix(); }
