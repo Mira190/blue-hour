@@ -43,11 +43,11 @@ window.OEOnboard = (function () {
   transition: left .5s var(--ease, cubic-bezier(.16,1,.3,1)), top .5s var(--ease, cubic-bezier(.16,1,.3,1)), opacity .3s; }
 .ob-card::before, .ob-card::after { content: ""; position: absolute; width: 10px; height: 10px; border: 0 solid var(--accent, #ffb066); pointer-events: none; }
 .ob-card::before { left: -1px; top: -1px; border-width: 1px 0 0 1px; } .ob-card::after { right: -1px; bottom: -1px; border-width: 0 1px 1px 0; }
-.ob-eb { display: flex; justify-content: space-between; gap: 10px; font: 400 9.5px/1.3 var(--f-mono, "JetBrains Mono", ui-monospace, Menlo, monospace); letter-spacing: .18em; text-transform: uppercase; color: var(--muted, #8a93a3); }
+.ob-eb { display: flex; justify-content: space-between; gap: 10px; font: 400 12px/1.3 var(--f-mono, "JetBrains Mono", ui-monospace, Menlo, monospace); letter-spacing: .18em; text-transform: uppercase; color: var(--muted, #8a93a3); }
 .ob-card h3 { margin: 9px 0 6px; font: 400 17px/1.25 var(--f-display, "Zalando Sans Expanded", "Michroma", system-ui, sans-serif); letter-spacing: .02em; color: #fff; }
 .ob-card p { margin: 0; color: var(--ink-2, #c3c6cc); }
 .ob-card kbd { display: inline-block; min-width: 18px; padding: 1px 5px; margin: 0 1px; border: 1px solid var(--line-2, rgba(236, 232, 225, 0.3)); border-radius: 2px;
-  font: 400 10.5px/1.4 var(--f-mono, "JetBrains Mono", ui-monospace, Menlo, monospace); color: var(--ink, #ece8e1); text-align: center; background: rgba(236, 232, 225, 0.05); }
+  font: 400 12.5px/1.4 var(--f-mono, "JetBrains Mono", ui-monospace, Menlo, monospace); color: var(--ink, #ece8e1); text-align: center; background: rgba(236, 232, 225, 0.05); }
 .ob-dots { display: flex; gap: 5px; margin: 14px 0 12px; }
 .ob-dots i { flex: 1; height: 2px; background: rgba(236, 232, 225, 0.14); transition: background .3s; }
 .ob-dots i.on { background: var(--accent, #ffb066); }
@@ -74,9 +74,9 @@ window.OEOnboard = (function () {
 .ob-coach p { margin: 0; color: var(--ink-2, #c3c6cc); }
 .ob-coach .ob-dots { margin: 12px 0 0; }
 .ob-coach .ob-r { display: flex; align-items: center; gap: 12px; }
-.ob-coach .ob-skip { margin: -6px -6px -6px 0; padding: 6px !important; min-height: 0; border: 0; color: var(--ink-2, #c3c6cc); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(236, 232, 225, 0.3); font: 400 9.5px/1.3 var(--f-mono, "JetBrains Mono", ui-monospace, Menlo, monospace); letter-spacing: .18em; text-transform: uppercase; cursor: pointer; }
+.ob-coach .ob-skip { margin: -6px -6px -6px 0; padding: 6px !important; min-height: 0; border: 0; color: var(--ink-2, #c3c6cc); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(236, 232, 225, 0.3); font: 400 12px/1.3 var(--f-mono, "JetBrains Mono", ui-monospace, Menlo, monospace); letter-spacing: .18em; text-transform: uppercase; cursor: pointer; }
 .ob-coach kbd { display: inline-block; min-width: 18px; padding: 1px 5px; margin: 0 1px; border: 1px solid var(--line-2, rgba(236, 232, 225, 0.3)); border-radius: 2px;
-  font: 400 10.5px/1.4 var(--f-mono, "JetBrains Mono", ui-monospace, Menlo, monospace); color: var(--ink, #ece8e1); text-align: center; background: rgba(236, 232, 225, 0.05); }
+  font: 400 12.5px/1.4 var(--f-mono, "JetBrains Mono", ui-monospace, Menlo, monospace); color: var(--ink, #ece8e1); text-align: center; background: rgba(236, 232, 225, 0.05); }
 @media (max-width: 640px) { .ob-coach { top: 31vh; padding: 12px 14px 11px; } .ob-coach h3 { font-size: 15px; } .ob-coach p { font-size: 12.5px; } } /* (below the objective and the buttons) */
 @media (prefers-reduced-motion: reduce) { .ob-coach { transition: none; } }
 `;

@@ -2993,7 +2993,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       mv: undefined, mv0: undefined, trip: undefined, parking: undefined, park: undefined, wantPark: undefined,
       dodgeT: undefined, dodgeBrake: undefined, rev: undefined, vBend: undefined, nx: undefined, pv: undefined,
       exA: undefined, ex2: undefined, ex: undefined, plan: undefined, halt: undefined, q: undefined, lcT: undefined,
-      lnWait: undefined, zipTo: undefined, wallGap: undefined, wallT: undefined, atWall: undefined, narrow: undefined,
+      lnWait: undefined, zipTo: undefined, qArm: undefined, qFull: undefined, qLost: undefined, qA2: undefined, qLA: undefined, wallGap: undefined, wallT: undefined, atWall: undefined, narrow: undefined,
       narrowF: undefined, narrowIn: undefined, m4: undefined, m4At: undefined, inAhead: undefined, ps: undefined,
       pz: undefined, pst: undefined, np: undefined, xWaitT: undefined, bonnetT: undefined, waitOn: undefined,
       waitOnCar: undefined, faceGap: undefined, faceAll: undefined, faceT: undefined, faceCar: undefined,
@@ -3357,7 +3357,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       JN.forget(c);
       c.line = line; c.s = s; c.dir = dir; c.ln = 0; c.lo = side * kerbLo(line); c.off = 0; c.v = 0;
       c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.pv = null; c.rev = null; c.halt = false; c.q = false; c.mv = null;
-      c.dodgeT = 0; c.dodgeBrake = false; c.vBend = Infinity; c.lcT = 0; c.lnWait = 0; // (as a car come fresh into the traffic: respawn)
+      c.dodgeT = 0; c.dodgeBrake = false; c.vBend = Infinity; c.lcT = 0; c.lnWait = 0; c.qArm = c.qA2 = c.qLA = null; // (as a car come fresh into the traffic: respawn)
       c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity;
       c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy);
       c.park = { t }; c.parking = null; c.wantPark = 0; c.trip = -1; c.why = 'parked'; c.youBy = null; c.front = null; c.heldBy = '';
@@ -3593,6 +3593,21 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       return null;
     }
+    // car c's place in the signals' queues (junctions.js reads them afresh each frame, a.qn from a.qn1): the arm it queues
+    // at (qArm, with whether it heads that queue waiting for room or for a movement across), the scramble arm whose light
+    // holds it at the line just before (qA2), the arm whose green it loses so (qLA). Found in each of its steps and
+    // counted every frame, the frames it skips too: a car far off or out of sight steps every second or fourth frame,
+    // and counted only on its own frames the queue it stood in read empty on the others. The signals sample it on one
+    // frame (whether a turn is wanted as the last ends, a scramble's split as a turn begins), so the Scramble passed
+    // over the turn of the one-way street north of Hachiko, whose queue stands behind junction 802, and gave it its
+    // shortest green when it came: its head stood 75 s and more, and the street behind it to junction 814 (issue 276's notes)
+    function countQ(c) {
+      if (c.line < 0) return;
+      const a = c.qArm;
+      if (a) { a.qn1 = (a.qn1 || 0) + 1; if (c.qFull) a.full1 = true; if (c.qLost) a.lost1 = true; }
+      if (c.qA2) c.qA2.qn1 = (c.qA2.qn1 || 0) + 1;
+      if (c.qLA) c.qLA.lost1 = true;
+    }
     function room(c, e) {
       const m = e.m, ml = net.L[m.line], out = m.end === 0 ? 1 : -1, two = JN.lanesOf(ml) > 1, ln = c.ln && e.lanes.includes(c.ln) ? c.ln : 0;
       let free = JN.reach(e), need = 2 * c.half + 2.5, by = null, byIn = null;
@@ -3635,7 +3650,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       return hit;
     }
-    let redRuns = 0, revs = 0, laneChanges = 0, outOfRing = 0, squeezes = 0;
+    let redRuns = 0, revs = 0, laneChanges = 0, laneGaveUp = 0, laneBack = 0, laneBackHeld = 0, outOfRing = 0, squeezes = 0;
     const passAt = new Map(); // (car-seconds slowed or held by a person beside its way, by 20 m cell: 'x,y' -> [slowed, held], #276; stats())
     // ---- knots: who waits on whom, the whole traffic at once. Every car standing still names the one car it waits on:
     // the car ahead it brakes for or is held by (front), the car whose movement holds it out of a junction (xBy, from
@@ -3676,6 +3691,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (ring.some(x => (x.still || 0) < KNOT_T || x.waiveT > 0)) continue;
         let go = ring[0];
         for (const x of ring) if ((x.still || 0) > (go.still || 0)) go = x;
+        // (of two, the one whose own way ahead is clear of the other's body: let go as if the other weren't there, a car
+        // whose way runs through the other's body drives into it. One stood part way across into the next lane goes on
+        // into it, out of the way of the one behind in the lane it is leaving, which drove into its corner at 5 m/s on
+        // Meiji-dori, issue 276's notes)
+        if (ring.length === 2) {
+          const into = x => x.np > 0 && x.ps && hitAt(x.ps, x.np, x.kOn, x.kOn.half + 0.3, x.kOn.hw + x.hw + 0.1, x.pst || STEP) >= 0;
+          const other = ring[0] === go ? ring[1] : ring[0];
+          if (into(go) && !into(other)) go = other;
+        }
         const unseen = api.knotsSeen ? [] : ring.filter(x => !inView(x)); // (knotsSeen: a harness's, every knot as if in view)
         if (unseen.length && knotLog.length < 40) knotLog.push(`gone: ring of ${ring.length} (${ring.map(x => x.why).join(' ')})`);
         if (unseen.length) { const x = unseen.reduce((a, b) => ((b.still || 0) > (a.still || 0) ? b : a)); x.still = x.idle = 0; JN.forget(x); respawn(x, cx, cy, radius * 0.6); knotsGone++; continue; }
@@ -4065,8 +4089,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // often: their turns and reservations want the finer steps)
         const unseen = eye && fd > 70 && Math.abs(c.x - cx) + Math.abs(c.y - cy) > 60 && !inView(c);
         const every = !eye ? 1 : unseen && fd > 300 ? 4 : fd > FAR || unseen ? 2 : 1;
-        if (every > 1 && (tick + i) % every) { q.setFromAxisAngle(up, Math.PI - c.h); m4.compose(W(c.x, c.y, c.z), q, one); place(i, c); continue; }
+        if (every > 1 && (tick + i) % every) { countQ(c); q.setFromAxisAngle(up, Math.PI - c.h); m4.compose(W(c.x, c.y, c.z), q, one); place(i, c); continue; }
         const half = every > 1, dt = every * dt0;
+        c.qArm = c.qA2 = c.qLA = null; c.qFull = c.qLost = false; // (what it counts in the signals' queues, found again in this step: countQ)
         if (c.revBan > 0) c.revBan -= dt; // (having given up backing out, it doesn't try again for a minute: tried every 20 s, one stood backing in a junction's mouth, the junction's movements held a minute, Sydney's 461)
         if (c.rev && (c.mv || c.line < 0)) c.rev = null;
         if (c.rev && reverseStep(c, i, dt, cx, cy)) continue;
@@ -4481,7 +4506,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           if (g < gap && !(c.postPass > 0)) { gap = g; byCar = true; front = null; why = 'post'; postQ = q; }
         });
         // (postLog: the last cars stood a second for a post, where and for what: tools/junction_flow.js, #224)
-        if (why === 'post' && c.v < 0.3 && (c.postT || 0) < 1 && (c.postT || 0) + dt >= 1 && postQ) { postLog.push({ i, x: +c.x.toFixed(1), y: +c.y.toFixed(1), line: c.line, mv: c.mv ? `${c.mv.j.id} ${c.mv.a.i}>${c.mv.e.m.i}` : '', s: +c.s.toFixed(1), dir: c.dir, ln: c.ln, lo: +(c.lo || 0).toFixed(2), off: +(c.off || 0).toFixed(2), np, toLine: c.toLine == null ? null : +(+c.toLine).toFixed(1), kind: postQ.kind, at: [+postQ.x.toFixed(1), +postQ.y.toFixed(1)], r: postQ.r }); if (postLog.length > 80) postLog.shift(); }
+        if (why === 'post' && c.v < 0.3 && (c.postT || 0) < 1 && (c.postT || 0) + dt >= 1 && postQ) { postLog.push({ i, x: +c.x.toFixed(1), y: +c.y.toFixed(1), line: c.line, mv: c.mv ? `${c.mv.j.id} ${c.mv.a.i}>${c.mv.e.m.i}` : '', s: +c.s.toFixed(1), dir: c.dir, ln: c.ln, lo: +(c.lo || 0).toFixed(2), off: +(c.off || 0).toFixed(2), np, toLine: c.toLine == null ? null : +(+c.toLine).toFixed(1), kind: postQ.kind, at: [+postQ.x.toFixed(1), +postQ.y.toFixed(1)], r: postQ.r, sq: !!c.squeezing, passBy: !!c.passBy, faceSq: +(c.faceSq || 0).toFixed(1), waive: !!c.waive, h: +c.h.toFixed(2), anyLane: !!c.anyLane, rel: c.rel || '' }); if (postLog.length > 80) postLog.shift(); }
         // (stopped for one more than 10 s, a post its way runs into in a junction, say: it edges past it, #144)
         c.postT = why === 'post' && c.v < 0.3 ? (c.postT || 0) + dt : 0;
         if (c.postT > 10 && !inView(c)) { c.postT = 0; respawn(c, cx, cy, radius * 0.6); continue; } // (out of view: it leaves the traffic rather than drive through it)
@@ -4603,7 +4628,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
                 // (at a scramble's, counted in that arm's queue instead: its turn is run for its queues, and passed over with
                 // none. The cars down Dogenzaka wait for 109's fork at the line of the junction before it, 9 m short, and
                 // unseen there they stood 150 s while their turn was passed over, issue 175)
-                if (c.ex2.e && lt2 && lt2 !== 'g') { if (!a2.j.scramble) JN.want(a2); else if (toLine - c.half < 3) a2.qn1 = (a2.qn1 || 0) + 1; if (toLine - c.half < 3 && jArm.j.sig) jArm.lost1 = true; }
+                if (c.ex2.e && lt2 && lt2 !== 'g') { if (!a2.j.scramble) JN.want(a2); else if (toLine - c.half < 3) c.qA2 = a2; if (toLine - c.half < 3 && jArm.j.sig) c.qLA = jArm; }
               }
               // (in it already: its way through this junction let in, or, crossing two close junctions together, this
               // one's let in with the one just after, mv0: then a light turning red behind it, or the room beyond
@@ -4730,12 +4755,35 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // (one at a time: not while a car close by on this road is moving across itself)
             let busy = false;
             for (const j of onLine.get(c.line) || []) { const o = C[j]; if (o !== c && o.dir === c.dir && Math.abs(o.s - c.s) < ml + o.half + c.half + 6 && Math.abs(o.lo - side * JN.shiftOf(l, o.ln)) > 0.15) { busy = true; break; } }
+            // (and the car coming up behind in that lane can stop short of it: braking at 3 m/s² after half a second for an
+            // overtake, at 4 after 0.3 s for the lane its way needs, which a driver comes into more firmly: MOBIL's safety
+            // criterion, Kesting, Treiber and Helbing 2007. Moved across on its own speed's margin alone, a car was caught
+            // half way by one coming up in that lane, the two side by side, each holding the other, and one let through the
+            // other by the knots' rule: drawn inside each other on Meiji-dori, issue 276's notes. At 3 m/s² for every
+            // change, the cars bound for the lane that goes on at junction 812 waited for the lane's queue to stand still)
+            if (!busy) for (const j of onLine.get(c.line) || []) {
+              const o = C[j]; if (o === c || o.dir !== c.dir || (o.ln || 0) !== to) continue;
+              const back = (c.s - o.s) * c.dir - c.half - o.half;
+              if (back > -o.half - c.half && back < ml + Math.max(0, (o.v * o.v - c.v * c.v) / (must ? 8 : 6) + o.v * (must ? 0.3 : 0.5))) { busy = true; break; }
+            }
             if (!busy && overlaps(c, tmp.x, tmp.y, fx, fy, ml, 0.25) === 0 && peopleIn(c, tmp.x, tmp.y, fx, fy) === 0) { c.ln = to; c.lcT = 0; c.lnWait = 0; c.zipTo = null; laneChanges++; }
             // (stood 3 s waiting to move across into the lane it must be in: the next in that lane gives it the gap, as in a
             // zip merge, below where the cars ahead are found. The lane beside it crept past 2.4 m apart, never a car's
             // length, and a car in the wrong lane at junction 1978 arm 0, whose one way out leaves from the other lane,
             // stood at its line 150 s with the queue behind it, the roads check's drive to 109 among it, #198)
             else c.zipTo = must && c.lnWait > 3 && c.v < 0.6 ? to : null;
+            // (stood 6 s near its line with no gap into the lane its way out goes from: it takes a way out its own lane has,
+            // as a driver does who finds no gap, and the queue behind it moves. A car stood 60 to 100 s at junction 812's
+            // line so, a bus 337 s, the street behind it to 814 (issue 276's notes). Not a bus, which runs its line)
+            if (c.ln !== to && must && !c.bus && c.lnWait > 6 && c.v < 0.6 && jArm === arm && jEx && toLine - c.half < 8 && !jEx.lanes.includes(c.ln || 0) && !ends(c.ln || 0)) {
+              const alt = JN.exits(jArm).filter(e => e !== jEx && e.lanes.includes(c.ln || 0) && !JN.closedNow(e) && Math.abs(e.turn) < 2.4
+                && !(net.avoid && net.avoid[e.m.line]) && !(net.L[e.m.line].ow && !net.next(e.m.line, 1 - e.m.end, true)));
+              if (alt.length) {
+                const e2 = alt.reduce((p, q) => (Math.cos(q.turn) * (0.6 + 0.2 * q.m.rank) > Math.cos(p.turn) * (0.6 + 0.2 * p.m.rank) ? q : p));
+                c.ex = jEx = e2; c.plan = e2.steps.slice(1); c.nx = e2.steps[0]; c.ex2 = null;
+                c.lnWait = 0; c.zipTo = null; c.reroutes = (c.reroutes || 0) + 1; laneGaveUp++;
+              }
+            }
           } else c.zipTo = null;
         } else { c.ln = 0; c.zipTo = null; }
         // given its way across but not yet at its line, and stopped there behind a car that is not in
@@ -4809,12 +4857,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (c.boxHold > 90) { c.boxHold = 0; if (!reverse(c, 'box')) { respawn(c, cx, cy, radius * 0.6); continue; } }
         c.q = atLine || (why === 'person' && walker >= 0 && c.v < 0.5 && lineGap < gap + 4) || (byCar && c.v < 0.5 && (front != null ? !!front.q && !(front.line === c.line && front.dir !== c.dir) : why === 'you' && youQ)); // (not behind one coming the other way, queued at its own line: a wait on that is a narrow street's, turned round in the end, #283) // queueing at a junction (behind a car, or a ride, queueing there; or held by the crowd crossing at its line, not by you, who may stand there for good)
         // counted at its arm for the signals' max-pressure (junctions.js): queued, and whether the head of the queue waits for room beyond
-        if (c.q && c.lineArm && c.lineArm.j.sig && c.toLine < 80) { const a = c.lineArm; a.qn1 = (a.qn1 || 0) + 1; if (why === 'room' && c.toLine - c.half < 3) a.full1 = true; if (why === 'cross' && c.toLine - c.half < 3) a.lost1 = true; }
+        if (c.q && c.lineArm && c.lineArm.j.sig && c.toLine < 80) { c.qArm = c.lineArm; c.qFull = why === 'room' && c.toLine - c.half < 3; c.qLost = why === 'cross' && c.toLine - c.half < 3; }
         // (and one further back: behind the cars of that line's queue on the pieces before it, or at a junction without
         // signals waiting for room on the piece that leads to it. The back of the queue a scramble's green is run for:
         // seen only on the last piece of its arm, 25 m of the Scramble's east arm, a queue of eight had its green end
         // with three through, issue 175)
-        else if (c.q) { const b = queuedFor(c); if (b) b.qn1 = (b.qn1 || 0) + 1; }
+        else if (c.q) c.qArm = queuedFor(c);
+        countQ(c);
         // caught up in another car (two stopped for each other can't get out by waiting): the
         // one in front creeps on, as far as that frees it, and the other backs off (below)
         // (getting out of one never takes it into another: `caught` holds the ones it is caught up with)
@@ -5042,9 +5091,17 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           lanePos(c.line, sb, c.dir, tmp, c.off + c.lo, c.pv, c.nx ? [nl, nd] : null);
           if (overlaps(c, tmp.x, tmp.y, hx0, hy0, 0, 0, null, caught) < tangled - 1e-4 && fresh === 0 && peopleIn(c, tmp.x, tmp.y, hx0, hy0) <= peopleIn(c, c.x, c.y, hx0, hy0)) { c.s = sb; c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); }
         }
-        // held part way across to another lane: back to the one it came from (it moves across later)
+        // held part way across to another lane: back to the one it came from (it moves across later), if that lane is clear
+        // beside it. Turned back unasked, it was turned into a car come up in that lane meanwhile: the two ways crossed,
+        // the one in the lane went first by the rule for ways that cross (above), and drove into the body half in its lane;
+        // two cars stood one inside the other 3 s and more on Meiji-dori at 522,-691 (main's run 798, issue 276's notes)
         c.lnHeld = held && !back && Math.abs(c.lo - loT) > 0.15 ? (c.lnHeld || 0) + dt : 0;
-        if (c.lnHeld > 1.5 && JN.lanesOf(l) > 1 && !c.mv) { c.ln = c.ln ? 0 : 1; c.lnHeld = 0; c.lcT = 0; }
+        if (c.lnHeld > 1.5 && JN.lanesOf(l) > 1 && !c.mv) {
+          const was = c.ln ? 0 : 1;
+          lanePos(c.line, c.s, c.dir, tmp, c.off + side * JN.shiftOf(l, was), c.pv, c.nx ? [c.nx[0], c.nx[1] === 0 ? 1 : -1] : null);
+          if (overlaps(c, tmp.x, tmp.y, fx, fy, 0.5, 0.25) === 0) { c.ln = was; c.lcT = 0; laneBack++; } else laneBackHeld++;
+          c.lnHeld = 0;
+        }
         if (held) c.v = 0;
         else {
           const was = [c.line, c.s, c.dir, c.x, c.y, c.z, c.h];
@@ -5195,7 +5252,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       return added;
     }
-    return Object.assign(api, { update, review, take, footprint, reverse, canReverse, upgrade, revLog, postLog, stats: () => Object.assign(JN.stats(), { revs, redRuns, redLog, laneChanges, outOfRing, squeezes, passAt: [...passAt].sort((p, q) => q[1][0] + q[1][1] - p[1][0] - p[1][1]).slice(0, 12), knotsUndone, knotsGone, knotLog, conflicts: JN.conflicts() }) });
+    return Object.assign(api, { update, review, take, footprint, reverse, canReverse, upgrade, revLog, postLog, stats: () => Object.assign(JN.stats(), { revs, redRuns, redLog, laneChanges, laneGaveUp, laneBack, laneBackHeld, outOfRing, squeezes, passAt: [...passAt].sort((p, q) => q[1][0] + q[1][1] - p[1][0] - p[1][1]).slice(0, 12), knotsUndone, knotsGone, knotLog, conflicts: JN.conflicts() }) });
   }
 
   // ------------------------------------------------------------ text sprites (names, markers)

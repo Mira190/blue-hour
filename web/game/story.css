@@ -54,7 +54,13 @@
    every way in is on the screen without scrolling) */
 @media (max-height: 520px) and (min-width: 560px) { .game-stage.story .gt-go { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; } .game-stage.story .gt-go > .btn { min-height: 56px; }
   /* (five ways in on one row, between a notch and the other end of a phone on its side: closer set, or their names ran out of their boxes) */
-  .game-stage.story .gt-go > .btn { padding: 10px 10px 10px 12px; column-gap: 6px; letter-spacing: 0.16em; font-size: 12.5px; } .game-stage.story .gt-go > .btn > kbd { display: none; } }
+  .game-stage.story .gt-go > .btn { padding: 10px 10px 10px 12px; column-gap: 6px; letter-spacing: 0.16em; font-size: 13px; } .game-stage.story .gt-go > .btn > kbd { display: none; }
+  /* (a way in's name no smaller than the line under it, T2: 12.5 px over the lines' 13 read as the less of the two)
+     (the walk set out on a phone on its side: the name and its line on the left, the hour, the sky and Set out on the
+     right, as the walk's own menu sets them; in one column Set out was under the screen's edge, ux_flow.js SCREENS=side) */
+  .game-stage.story .gt-card:has(> .gt-walk:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); column-gap: 32px; align-items: start; width: 100%; max-width: none; }
+  .game-stage.story .gt-card:has(> .gt-walk:not([hidden])) > * { grid-column: 1; }
+  .game-stage.story .gt-card:has(> .gt-walk:not([hidden])) > .gt-walk { grid-column: 2; grid-row: 1 / span 4; width: 100%; } }
 
 /* ---- the goal: the one thing to do now, under the Stop's minutes */
 /* (top left, as a game's objective sits: the middle of the frame is the picture's, never the text's) */
@@ -1124,7 +1130,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   .game-stage.story .gt-card { gap: 13px; }
   .game-stage.story .gt-card h1 { font-size: clamp(30px, 10vw, 44px); }
   .game-stage.story .gt-card h1 small:lang(ja) { margin-top: 10px; font-size: 14px; }
-  .game-stage.story .gt-card > p { font-size: 14px; line-height: 1.5; }
+  .game-stage.story .gt-card > p { font-size: 15px; line-height: 1.5; }
 }
 /* (on a phone the title's words stand over the street's brightest screens, and BLUE HOUR read as BLUE SHIBUYA over a
    billboard: a soft shade behind the card's words, as the drop and the walk's cards have, in the same ink) */
@@ -1287,7 +1293,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 .gt-who-file .line { margin: 0; max-width: 44ch; font: 300 clamp(15px, 1.12vw, 20px)/1.62 var(--f-body); color: rgba(244, 239, 230, 0.9); }
 .gt-who-file .facts { margin: 2px 0 0; padding-top: 14px; display: grid; gap: 11px; border-top: 1px solid rgba(244, 239, 230, 0.16); }
 .gt-who-file .facts > div { display: grid; grid-template-columns: clamp(84px, 6vw, 110px) minmax(0, 1fr); gap: 14px; align-items: baseline; }
-.gt-who-file dt { font: 400 clamp(12px, 0.6vw, 11px)/1.3 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: rgba(244, 239, 230, 0.52); }
+.gt-who-file dt { font: 400 clamp(12px, 0.6vw,12px)/1.3 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: rgba(244, 239, 230, 0.52); }
 .gt-who-file dd { margin: 0; font: 300 clamp(14px, 0.95vw, 17px)/1.5 var(--f-body); color: rgba(244, 239, 230, 0.88); }
 .gt-who-file .note { margin: 2px 0 0; font: 300 italic clamp(15px, 1vw, 18px)/1.5 var(--f-body); color: rgba(255, 207, 138, 0.86); }
 .gt-who-file .note:empty { display: none; }
@@ -1326,7 +1332,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   .gt-who-file > :not(.eyebrow) { order: 2; }
   .gt-who-file h2 { margin-top: 4px; }
   .gt-who-file h2 .jp { font-size: 34px; } .gt-who-file h2 .nm { font-size: 32px; }
-  .gt-who-file .line { font-size: 14.5px; line-height: 1.55; }
+  .gt-who-file .line { font-size: 15px; line-height: 1.55; }
   .gt-who-file .facts > div { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; }
   .gt-who-file dd { font-size: 13.5px; }
   .gt-who-acts { position: sticky; bottom: 0; z-index: 2; margin: 0 -20px; padding: 18px 20px max(18px, env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(4, 8, 18, 0.97) 70%, rgba(4, 8, 18, 0)); }
@@ -1339,9 +1345,16 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   .gt-who-file { gap: 9px; }
   .gt-who-file .note { display: none; }
   .gt-who-file h2 { margin-top: 0; } .gt-who-file h2 .jp { font-size: 30px; } .gt-who-file h2 .nm { font-size: 28px; }
-  .gt-who-file .line { font-size: 13.5px; line-height: 1.45; }
+  .gt-who-file .line { font-size: 15px; line-height: 1.45; }
   .gt-who-file .facts { gap: 6px; padding-top: 8px; } .gt-who-file dd { font-size: 12.5px; }
   .gt-who-acts .btn { min-height: 46px; }
+  /* (the file read at the reading floor is taller than a phone held on its side: it scrolls in its column, and the
+     choice stays on the screen at its foot, as it does upright; the name of the act takes the room, the second act
+     its own width; ux_flow.js SCREENS=side found Play as Kagami under the screen's edge, issue 270) */
+  .gt-who-file { max-height: calc(100vh - max(14px, env(safe-area-inset-top)) - max(14px, env(safe-area-inset-bottom))); overflow-y: auto; overscroll-behavior: contain; align-content: start; scrollbar-width: none; }
+  .gt-who-acts { position: sticky; bottom: 0; z-index: 2; padding-top: 12px; background: linear-gradient(to top, rgba(4, 8, 18, 0.96) 72%, rgba(4, 8, 18, 0)); }
+  .game-stage.story .gt-who-acts .btn { padding-inline: 14px; gap: 10px; }
+  .game-stage.story .gt-who-acts .btn:not(.primary) { flex: 0 0 auto; }
 }
 /* the press on a phone: the name one line across, the prompt over the lower bar and clear of the home indicator */
 @media (max-width: 640px) {
@@ -1449,7 +1462,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   .gt-eps { padding-top: max(46px, calc(env(safe-area-inset-top, 0px) + 40px)); padding-bottom: 12px; gap: 10px; align-content: start; }
   .gt-ep { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; align-items: start; }
   .gt-ep-body { gap: 10px; }
-  .gt-ep-body .line { font-size: 13px; line-height: 1.45; }
+  .gt-ep-body .line { font-size: 15px; line-height: 1.45; }
   .game-stage.story .gt-ep .gt-go > .btn { min-height: 50px; padding-top: 8px; padding-bottom: 8px; }
   .gt-scr-back { top: max(8px, env(safe-area-inset-top, 0px)); }
   .gt-opts { padding-top: 48px; } .gt-opts-in { gap: 14px; } .gt-opts-list { gap: 12px; }
@@ -1846,17 +1859,19 @@ html.bh-leave #g-menu { pointer-events: none; }
 
 /* every control a thumb presses is at least 44 x 44 px where the pointer is a finger (docs/UX.md I3, Apple's HIG): the
    story's corner menu, the camera, the hint, the screens' Back, the pause's buttons and its close, the roll's buttons and
-   links, the last card's; the roll strip in the corner by a hit area round it, as it is drawn */
+   links, the last card's; the roll strip in the corner by a hit area round it, as it is drawn. The floor is !important: a
+   rule more particular than it took it away twice (the roll's prints, all: unset, left Chosen 30 px tall; the pause's
+   settings, min-height: 28px, its Sound 28), and a floor that a later rule can lower is not a floor (issue 270) */
 @media (pointer: coarse) {
   #g-story-menu, #g-story-cam, #g-story-hint, .gt-scr-back, #g-menu .seg button, #g-menu .btn, #g-menu label.note,
   #g-story-album button, #g-story-album a[download], #g-story-end button, #g-story-fail button, #g-story-spend button,
-  #gd .gd-tools button, #g-story-mov button, .ov-skip { min-height: 44px; box-sizing: border-box; }
+  #gd .gd-tools button, #g-story-mov button, .ov-skip { min-height: 44px !important; box-sizing: border-box; }
   #gd .gd-tools button, #g-story-mov button { align-items: center; }
-  #g-menu .x, #g-pass .x, #g-bigmap .x { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  #g-menu .x, #g-pass .x, #g-bigmap .x { min-width: 44px !important; min-height: 44px !important; display: inline-flex; align-items: center; justify-content: center; }
   #g-story-album a[download] { display: inline-flex; align-items: center; justify-content: center; }
   .gt-scr-back { align-items: center; }
   #g-story-frames::after { content: ""; position: absolute; inset: -10px -6px; }
-  .gt-who-line { min-height: 44px; align-items: center; }
+  .gt-who-line { min-height: 44px !important; align-items: center; }
 }
 
 /* a pause's buttons wrap their words inside the panel: a button kept to one line (.btn) at the type floor ran past a
@@ -1898,3 +1913,10 @@ html.bh-leave #g-menu { pointer-events: none; }
 
 /* the camera offered and not taken (story.js jobTick): the button beats brighter until it is pressed (docs/UX.md F6) */
 #g-story-cam.on.nudge:not(.up) { border-color: var(--amber); background: rgba(255, 207, 138, 0.16); box-shadow: 0 0 0 1px rgba(255, 207, 138, 0.5), 0 0 26px rgba(255, 207, 138, 0.45); }
+
+/* the file's slip under the goal, where it would lie over the goal's words (story.js placeSlip): tied to the goal's foot by
+   the layout, never by a measure that can be stale (docs/UX.md T6; three stills caught a measured slip under a grown goal) */
+@supports (anchor-name: --g) {
+  #g-story-goal { anchor-name: --story-goal; }
+  #g-story-slip.under { position-anchor: --story-goal; top: calc(anchor(--story-goal bottom) + 8px); }
+}

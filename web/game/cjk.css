@@ -93,7 +93,6 @@
 :root:is(:lang(zh), :lang(ja)) .gt-btns button#gt-act { font-size: 14px; }
 @media (max-width: 860px) { :root:is(:lang(zh), :lang(ja)) .g-quest b { font-size: 14px; } }
 @media (max-width: 860px) { :root:is(:lang(zh), :lang(ja)) .g-btns .chip-btn { font-size: 14px; } }
-@media (max-width: 860px) { :root:is(:lang(zh), :lang(ja)) .gt-card > p { font-size: 14px; } }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story .gt-card .gt-eb { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story .gt-stale { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story .gt-go > .btn { font-size: 14px; }
@@ -218,12 +217,11 @@
 :root:is(:lang(zh), :lang(ja)) .gt-who-row b { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .gt-who-file .eyebrow { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .gt-who-file .sub { font-size: max(14px, clamp(13px, 0.72vw, 13px)/1.4 var(--f-mono)); }
-:root:is(:lang(zh), :lang(ja)) .gt-who-file dt { font-size: max(14px, clamp(12px, 0.6vw, 11px)/1.3 var(--f-mono)); }
+:root:is(:lang(zh), :lang(ja)) .gt-who-file dt { font-size: max(14px, clamp(12px, 0.6vw,12px)/1.3 var(--f-mono)); }
 :root:is(:lang(zh), :lang(ja)) .gt-who-ask { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story .gt-who-acts .btn { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story .gt-who-acts .btn:not(.primary) { font-size: 14px; }
 @media (max-width: 900px) and (min-height: 521px) { :root:is(:lang(zh), :lang(ja)) .gt-who-file dd { font-size: 14px; } }
-@media (max-height: 520px) { :root:is(:lang(zh), :lang(ja)) .gt-who-file .line { font-size: 14px; } }
 @media (max-height: 520px) { :root:is(:lang(zh), :lang(ja)) .gt-who-file dd { font-size: 14px; } }
 @media (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) .game-stage.story #g-title[data-screen="press"] .gt-card .gt-eb { font-size: 14px; } }
 :root:is(:lang(zh), :lang(ja)) .gt-scr-back { font-size: 14px; }
@@ -235,7 +233,6 @@
 :root:is(:lang(zh), :lang(ja)) .gt-opts-list .field > .note { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .gt-opts-more { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .gt-opts-in > .gt-opts-credits { font-size: 14px; }
-@media (max-height: 520px) { :root:is(:lang(zh), :lang(ja)) .gt-ep-body .line { font-size: 14px; } }
 :root:is(:lang(zh), :lang(ja)) .gd-choices .look small { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story:not(.walk) #g-menu #gm-case-at { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story:not(.walk) #g-menu #gm-resume { font-size: 14px; }
