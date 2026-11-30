@@ -11,7 +11,8 @@
 //     is gone is printed so it can come off the list.
 // Stills of each screen go to out_dir (desk-<flow>-<n>.png, touch-...).
 //   python3 -m http.server 8800 --directory web &
-//   xvfb-run -a node tools/ux_flow.js out_dir            (SCREENS=desk or touch: only that one; WRITE=1: write the
+//   xvfb-run -a node tools/ux_flow.js out_dir            (SCREENS=desk or touch: only that one, side: a phone held on
+//                                                         its side, 844 x 390, not run by the checks; WRITE=1: write the
 //                                                         baseline from this run instead of judging against it)
 'use strict';
 const { chromium } = require('playwright');
@@ -35,10 +36,10 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   for (const screen of SCREENS) {
-    const touch = screen === 'touch', size = touch ? { width: 390, height: 844 } : { width: 1440, height: 900 };
+    const touch = screen !== 'desk', size = { desk: { width: 1440, height: 900 }, touch: { width: 390, height: 844 }, side: { width: 844, height: 390 } }[screen];
     found[screen] = found[screen] || {};
     // one way in, on a page of its own: what this browser keeps (seed), then the presses, each a function that presses once
-    const way = async (flow, seed, presses, done) => {
+    const way = async (flow, seed, presses, done, after) => {
       const ctx = await b.newContext({ viewport: size, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
       const p = await ctx.newPage();
       p.on('pageerror', e => fail(`${screen} ${flow}: pageerror ${String(e).slice(0, 200)}`));
@@ -49,14 +50,14 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
       await p.waitForTimeout(2500);
       const settle = async () => { await p.waitForTimeout(900); await p.evaluate(() => document.getAnimations().forEach(a => { try { if (a.effect.getComputedTiming().iterations !== Infinity) a.finish(); } catch (e) { /* */ } })); await p.waitForTimeout(200); };
       const asked = new Map(); let n = 0, miss = '';
-      const look = async () => {
+      const look = async (tag = n) => {
         await settle();
         const r = await p.evaluate(() => window.__ux());
         // (a still is for the eye, not the verdict: Playwright's screenshot waits on the page's fonts, and on a loaded runner
         // that wait ran past 30 s and the throw ended the whole check with no FAIL line, run 692)
-        await p.screenshot({ path: `${out}/${screen}-${flow}-${n}.png`, timeout: 60000 }).catch(e => console.log(`(${screen} ${flow} ${n}: no still, ${String(e.message || e).split('\n')[0].slice(0, 120)})`));
-        for (const f of r.faults) { const k = `${f.rule} ${f.what}`; if (!found[screen][k]) found[screen][k] = `${flow} ${n}: ${f.detail}`; }
-        for (const d of r.dialogs) { if (asked.has(d)) fail(`${screen} ${flow}: the same question asked twice, at press ${asked.get(d)} and ${n}: "${d.slice(0, 80)}"`); else asked.set(d, n); }
+        await p.screenshot({ path: `${out}/${screen}-${flow}-${tag}.png`, timeout: 60000 }).catch(e => console.log(`(${screen} ${flow} ${tag}: no still, ${String(e.message || e).split('\n')[0].slice(0, 120)})`));
+        for (const f of r.faults) { const k = `${f.rule} ${f.what}`; if (!found[screen][k]) found[screen][k] = `${flow} ${tag}: ${f.detail}`; }
+        for (const d of r.dialogs) { if (asked.has(d)) fail(`${screen} ${flow}: the same question asked twice, at press ${asked.get(d)} and ${tag}: "${d.slice(0, 80)}"`); else asked.set(d, tag); }
         return r;
       };
       // (a press as the hand makes it: a key, a click, or a tap where the thing is on the screen)
@@ -82,6 +83,7 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
       else if (n > BUDGET[flow]) fail(`${screen} ${flow}: ${n} presses, over its budget of ${BUDGET[flow]} (UX.md F1)`);
       else ok(`${screen} ${flow}: in after ${n} press${n === 1 ? '' : 'es'} (budget ${BUDGET[flow]})`);
       if (dialogs) fail(`${screen} ${flow}: a way in that destroys nothing asked ${dialogs} question${dialogs > 1 ? 's' : ''} that block: ${[...asked.keys()].map(d => `"${d.slice(0, 60)}"`).join(', ')} (UX.md C1, C2)`);
+      if (got && after) await after({ hit, look, p, flow });
       await ctx.close();
     };
     // (in: the title gone and the way's own street begun; a way in that has begun its opening is waited on for it, 20 s)
@@ -94,7 +96,15 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
     await way('story', '', [press.first, ({ hit }) => hit('#gt-story-go'), ({ hit }) => hit('#gt-play'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-who-go')], inStory);
     // the case taken up: the press, then Continue
     await way('cont', "localStorage.setItem('bh-player', 'W'); localStorage.setItem('bh-story-late', JSON.stringify({ fi: 2, left: 5, prints: [{ src: null, stamp: '17:14', cap: '' }, { src: null, stamp: '17:19', cap: '' }] }));",
-      [press.first, ({ hit }) => hit('#gt-cont-go'), ({ hit }) => hit('#gt-cont-go')], inStory);
+      [press.first, ({ hit }) => hit('#gt-cont-go'), ({ hit }) => hit('#gt-cont-go')], inStory,
+      // and from the street the pause, in one press, measured as the rest are (its settings' controls among them: issue 270)
+      async ({ hit, look, p }) => {
+        // (the case taken up opens on its frame's film first: the pause is the street's, so the street is waited for, up to 5 min)
+        await p.waitForFunction(() => { const e = document.getElementById('g-story-menu'); return e && e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && !document.querySelector('.ov-skip:not([hidden])'); }, null, { timeout: 300000, polling: 500 }).catch(() => {});
+        await p.waitForTimeout(1500);
+        const opened = (await hit('#g-story-menu')) && (await p.waitForFunction(() => { const m = document.getElementById('g-menu'); return m && !m.hidden && m.offsetParent; }, null, { timeout: 30000, polling: 250 }).then(() => true, () => false));
+        if (!opened) fail(`${screen} pause: not open after ${BUDGET.pause} press from the street`); else { await look('pause'); ok(`${screen} pause: open after ${BUDGET.pause} press, measured`); }
+      });
     // the walk, from a first visit: the press, the walk's row, who you play, Set out
     await way('walk', '', [press.first, ({ hit }) => hit('#gt-walk-go'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-walk-set'), ({ hit }) => hit('#gt-walk-set')], inWalk);
   }

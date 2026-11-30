@@ -20,7 +20,7 @@
 const hook = () => {
   const TEXT_MIN = 12, READ_MIN = 15, TARGET = 44;
   // (what is read, not glanced at: the dialogue's line, the story's cards and their prose, the goal, the title's lines)
-  const READ = '#gd-text, .sc-card p, .st-card p, #gq-step, .gt-line, #gt-eps .line, .g-toast';
+  const READ = '#gd-text, .sc-card p, .st-card p, #gq-step, .gt-line, #gt-eps .line, #gt-blurb, .gt-who-file .line, .g-toast'; // (tools/type_floor.py READ holds the same in the style sheets)
   // (the meanings V1 gives a word: a button that uses the word for anything else breaks it)
   const VERBS = [
     { re: /^continue\b/i, ok: '#gt-cont-go, #gt-play, #gt-walk-go, #gt-walk-cont, [data-ux="continue"]', meaning: 'back to your save' },

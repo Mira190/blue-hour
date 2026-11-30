@@ -490,7 +490,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       (document.getElementById('game') || document.body).appendChild(capEl);
     }
     const small = window.innerWidth < 560;
-    capEl.innerHTML = ja ? `<div lang="ja" style="font-size:${small ? 12 : 15}px">${ja}</div>${shown ? `<div style="opacity:0.78;font-size:${small ? 11 : 13}px">${shown}</div>` : ''}` : `<div style="font-size:${small ? 12 : 15}px">${shown}</div>`;
+    capEl.innerHTML = ja ? `<div lang="ja" style="font-size:${small ? 14 : 16}px">${ja}</div>${shown ? `<div style="opacity:0.78;font-size:${small ? 12 : 13}px">${shown}</div>` : ''}` : `<div style="font-size:${small ? 12 : 15}px">${shown}</div>`;
     capEl.style.opacity = 1;
     capT = 4 + (ja.length || en.length * 0.4) * 0.16;
   }

@@ -190,8 +190,17 @@ Findings 6 and 7 were fixed in branch `ux-hud` (issue 269). The cause: the HUD's
 On the phone and the desktop, the story's frames 1 and 2 measure no HUD over the player.
 
 These are left open, in GitHub issue #270:
-- the roll's buttons drawn smaller by the album's scale on a phone, "Chosen" at 35 px;
-- the card's line on a phone held on its side, still 13 px;
+- ~~the roll's "Chosen" at 35 px, and the pause's Sound box~~: fixed in `targets270`. The album was not scaled. The
+  touch floor (`min-height: 44px` under `pointer: coarse`) lost to rules more particular than it: the prints' buttons
+  are reset with `all: unset` (`#g-story-album li button`, which took the floor off "Chosen", 30 px), and the pause's
+  settings row set its own `min-height: 28px` (`.game-stage.story:not(.walk) #g-menu .g-settings > label.note`). A
+  floor that a later rule can lower is not a floor, so the floor's sizes are `!important` (I3). The pause is now one
+  of `tools/ux_flow.js`'s screens: opened from the street in one press and measured on both screens, against the
+  ratchet;
+- ~~the card's line on a phone held on its side, 13 px~~: fixed in `targets270`. The cause was the same in four
+  places: each screen's small-screen block fitted its read line by setting it smaller (the title's line 14 px, the who
+  file's 14.5 and 13.5, an episode's 13). All are at the reading floor, 15 px, and `tools/type_floor.py` now fails on a
+  read line (its `READ`: the same as the probe's) set under 15 px in any block;
 - ~~the who screen's portraits black on a first desktop visit (E1)~~: fixed in `who-portraits`. The two portraits are decoded while the title stands and painted at once when the screen opens.
 
 The probe skips three kinds of control:
