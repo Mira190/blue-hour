@@ -198,7 +198,15 @@ window.OECompanion = (function () {
         const L = edge(s.x + lx * EDGE_KEEP, s.y + ly * EDGE_KEEP, s.z, s.x, s.y), R = edge(s.x - lx * EDGE_KEEP, s.y - ly * EDGE_KEEP, s.z, s.x, s.y);
         if (L !== R) { const k = L ? -0.8 : 0.8; vx = vx / vl + lx * k; vy = vy / vl + ly * k; }
       }
-      const off = turn(Math.atan2(vy, vx), 5.5, dt);
+      // He turns to go on the way his looking round turned him back, unwinding it: turned round to look at you, and round
+      // again to go on, the shorter way was the same way round both times (each near half a turn, the side a hair's choice),
+      // and he went a whole turn on the spot, issue 283 (tools/guide_spin.js); an animal turns back the way it came
+      let off;
+      const want = Math.atan2(vy, vx), dw = Math.atan2(Math.sin(want - s.h), Math.cos(want - s.h)), L = s.lookTurn || 0;
+      if (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2) {
+        const way = -Math.sign(L), go = Math.sign(dw) === way ? Math.abs(dw) : 2 * Math.PI - Math.abs(dw), step = Math.min(go, 5.5 * dt);
+        s.h += way * step; s.lookTurn = L + way * step; s.goTurn = (s.goTurn || 0) + way * step; off = Math.abs(dw);
+      } else { const h0 = s.h; off = turn(want, 5.5, dt); if (Math.abs(dw) > 1.2) s.goTurn = (s.goTurn || 0) + Math.atan2(Math.sin(s.h - h0), Math.cos(s.h - h0)); if (Math.abs(dw) < 0.6) s.lookTurn = 0; }
       const v = speed * Math.max(0.25, 1 - off / 1.6);
       const step = Math.min(d, v * dt), dx = Math.cos(s.h) * step, dy = Math.sin(s.h) * step;
       if (slide) {
@@ -233,7 +241,20 @@ window.OECompanion = (function () {
     // pushed him off, and he turned back in, every frame of frame 4's Stop and after it. What he would face is kept
     // (s.want), so that when he has to step off a wall he steps to where he can face it.
     const turnStill = (to, rate, dt) => { s.want = to; const h0 = s.h, d = turn(to, rate, dt); if (wall && s.h !== h0 && !fits(s.x, s.y, s.h) && fits(s.x, s.y, h0)) s.h = h0; return d; };
-    const face = (x, y, dt) => turnStill(Math.atan2(y - s.y, x - s.x), 4, dt);
+    // (and how far his looking round has turned him, s.lookTurn, for his turn to go on to undo: see move)
+    // (and a look round of near half a turn goes back the way his last turn to go on came, s.goTurn: round to go on, then
+    // round the same way to look back again, was the other half of the whole turn, issue 283)
+    const face = (x, y, dt) => {
+      const to = Math.atan2(y - s.y, x - s.x), h0 = s.h, dd = Math.atan2(Math.sin(to - s.h), Math.cos(to - s.h)), G = s.goTurn || 0;
+      let d;
+      if (Math.abs(dd) > 2.3 && Math.abs(G) > 1.2 && Math.sign(dd) === Math.sign(G)) {
+        s.want = to; const way = -Math.sign(G), step = Math.min(2 * Math.PI - Math.abs(dd), 4 * dt), h1 = s.h + way * step;
+        if (!wall || fits(s.x, s.y, h1) || !fits(s.x, s.y, s.h)) s.h = h1;
+        s.goTurn = G + way * step; d = Math.abs(dd);
+      } else { d = turnStill(to, 4, dt); if (Math.abs(dd) < 0.3) s.goTurn = 0; }
+      s.lookTurn = Math.max(-7, Math.min(7, (s.lookTurn || 0) + Math.atan2(Math.sin(s.h - h0), Math.cos(s.h - h0))));
+      return d;
+    };
     // The player's body has the right of way over his. Each frame, whatever he is doing (leading, at heel, sitting
     // where the picture is taken from, standing where he was put), if the player's circle reaches his spine he is moved
     // off it at once, along the way out from them (as a walker steps, never into a wall); and when he was sitting or
