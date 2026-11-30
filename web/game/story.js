@@ -508,6 +508,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       goalEl.querySelector('span').textContent = goalText;
       if (fresh) { goalEl.classList.remove('new'); void goalEl.offsetWidth; goalEl.classList.add('new'); }
       goalEl.classList.add('on');
+      queueMicrotask(() => placeSlip()); // (the slip under the goal as it now stands, in the same tick: a still taken with time held after it caught the slip where the goal had been, budget3 at frame 7)
     }
     // (the goal's words as they stand on the screen, read once a frame for the marks kept out of them: a box of the words
     // themselves, not the block's padding)
@@ -1580,7 +1581,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
           : st.beat === 'job' ? (!st.jobReady ? (only ? tr('story.how.call') : tr('story.how.call_key', { key: K('E') })) : !st.cam ? (only ? tr('story.how.raise_touch') : tr('story.how.raise_key', { key: K('R') })) : tr('story.how.hold_corner'))
           : st.beat === 'ride' ? (st.inCar ? ((ctx.rideNow() || {}).arrived ? (ctx.touch ? tr('story.how.there_touch') : tr('story.how.there_key', { key: K('E') })) : (ctx.touch ? tr('story.how.skip_touch') : tr('story.how.skip_key', { key: K('F') }))) : (ctx.touch ? tr('story.how.car_touch') : tr('story.how.car_key', { key: K('E') })))
           : st.beat === 'board' ? tr(`dyn.story.how.board${dogN ? '_dog' : ''}_${ctx.touch ? 'touch' : 'key'}`, { dog: dogN, key: K('E') }) : f ? (!f.placed ? (fr.task.find && !st.lit ? tr('story.how.find_raise') : tr('story.how.stand_light')) : !st.cam ? tr('story.how.cam_hand') : !f.aimed ? (fr.task.relic ? tr('story.how.relic') : tr('story.how.turn_in')) : only ? tr('story.how.shutter_touch') : tr('story.how.shutter_key', { key: K('F') })) : '';
-        if (how !== st.how) { st.how = how; goalEl.querySelector('em').textContent = how; }
+        if (how !== st.how) { st.how = how; goalEl.querySelector('em').textContent = how; placeSlip(); }
         const hk = hunting() && st.hint < 3 && !st.mov ? `${tr(st.hint ? 'story.hint.another' : 'story.hint.a')}<i>${'●'.repeat(st.hint)}${'○'.repeat(3 - st.hint)}</i>${ctx.touch && !(ctx.padOn && ctx.padOn()) ? '' : `<kbd>${K('H')}</kbd>`}` : '';
         if (hk !== st.hk) { st.hk = hk; hintBtn.innerHTML = hk; hintBtn.classList.toggle('on', !!hk); }
       }
