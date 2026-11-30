@@ -49,7 +49,8 @@ window.OETelemetry = (function () {
     format: 'posthog',     // 'posthog' or 'jsonl'
     key: 'phc_v8YPULU9RMwSuJD4K3WYDM8KaGck9Z2XeAFdKeVRD95B',   // the project's public capture key (it only writes events)
   };
-  const VERSION = 13;  // 13: what a long frame asked of WebGL on "jank" (gl_ms, sync_ms, sync_n, sync_top, links, first_use, new_progs, tex_mb, tex_ms,
+  const VERSION = 14;  // 14: sync_top names the program or shader the longest wait was for (its SHADER_NAME and its fragment's size)
+                       // 13: what a long frame asked of WebGL on "jank" (gl_ms, sync_ms, sync_n, sync_top, links, first_use, new_progs, tex_mb, tex_ms,
                        //     tex_top, buf_mb, buf_ms, mips, gc_mb, led_n) and when it fell (at_s, seconds after the view was ready)
                        // 12: frame 1's job step by step on "story" (call, raise with framed, nudge, held)
                        // 11: the street watched ("clip", "yield", "guide_stuck": the watch below)
@@ -628,9 +629,16 @@ window.OETelemetry = (function () {
   }
   try {
     const P = WebGL2RenderingContext.prototype;
+    // (whose program or shader a wait was for: three.js puts "#define SHADER_NAME <its material's type or name>" in each shader's
+    // source; the fragment shader's name and size are kept for its program, so that a long wait names the shader to make lighter)
+    const named = new WeakMap(), src0 = P.shaderSource, att0 = P.attachShader;
+    P.shaderSource = function (sh, src) { try { const m = /#define SHADER_NAME (\S+)/.exec(src); named.set(sh, `${m ? m[1] : '?'} ${Math.round(String(src).length / 1024)}k`); } catch (e) { /* not ours to name */ } return src0.apply(this, arguments); };
+    const kb = t => parseInt(t.split(' ').pop(), 10) || 0;
+    P.attachShader = function (pr, sh) { try { const t = named.get(sh), prev = named.get(pr); if (t && (!prev || kb(t) > kb(prev))) named.set(pr, t); } catch (e) { /* not ours to name */ } return att0.apply(this, arguments); };
+    const whose = o => { const t = o && typeof o === 'object' ? named.get(o) : null; return t ? ` (${t})` : ''; };
     const timed = (name, after) => { const f = P[name]; if (typeof f !== 'function') return; P[name] = function () { const t = performance.now(), r = f.apply(this, arguments), d = performance.now() - t; led.gl += d; after(d, arguments); return r; }; };
     for (const n of ['getProgramParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getShaderParameter', 'getUniformLocation', 'getActiveUniform', 'getAttribLocation', 'getError', 'readPixels', 'getBufferSubData', 'clientWaitSync', 'finish', 'checkFramebufferStatus'])
-      timed(n, (d, a) => { led.sync += d; led.syncN++; if (d > led.syncTopMs) { led.syncTopMs = d; led.syncTop = n; } if (n === 'getProgramParameter' && a[1] === 0x8B82) led.first++; });
+      timed(n, (d, a) => { led.sync += d; led.syncN++; if (d > led.syncTopMs) { led.syncTopMs = d; led.syncTop = `${n}${whose(a[0])}`; } if (n === 'getProgramParameter' && a[1] === 0x8B82) led.first++; });
     timed('linkProgram', () => { led.links++; });
     // (programs drawn with for the first time: a real GPU's driver finishes each in that draw, world.js gate)
     const used = new WeakSet(), up = P.useProgram; P.useProgram = function (pr) { if (pr && !used.has(pr)) { used.add(pr); led.fresh++; } return up.call(this, pr); };
