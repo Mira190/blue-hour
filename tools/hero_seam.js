@@ -16,7 +16,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 640, height: 400 } });
   await p.addInitScript(() => { try { localStorage.setItem('bh-quality', 'high'); localStorage.setItem('bh-walk-intro', '1'); } catch (e) { /* storage blocked */ } });
-  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0${process.env.QUERY || ""}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
   await p.evaluate(async () => { const g = window.__game; if (g.lateReady) await g.lateReady(); g.walkStart({ t: 'blue', w: 'clear' }); if (g.dlg && g.dlg.open) g.dlg.quit(); });
   const levels = await p.evaluate(() => (window.__game.G.hero || []).filter(h => h.lift && h.at && h.r).map(h => ({ id: h.id, at: h.at, r: h.r })));
