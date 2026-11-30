@@ -10,7 +10,7 @@
 //   node tools/hero_seam.js                     every level laid on the ground; exits 1 on a fault
 //   node tools/hero_seam.js <x> <y> [half m]    lines across one place, every 2 cm (the levels round it)
 const { chromium } = require('playwright');
-const FLOAT_M = 0.06, SINK_M = 0.08;
+const FLOAT_M = 0.06, SINK_M = 0.08, JOINT = 0.025; // (the guide's bounds and his footprint: tools/guide_way.js)
 const [,, X, Y, HALF = '1.2'] = process.argv;
 (async () => {
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] });
@@ -31,7 +31,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     }
     return false;
   };
-  const sweep = (o) => p.evaluate(({ x0, y0, x1, y1, line, coarse, fine, FLOAT_M, SINK_M, inst }) => {
+  const sweep = (o) => p.evaluate(({ x0, y0, x1, y1, line, coarse, fine, FLOAT_M, SINK_M, JOINT, inst }) => {
     const g = window.__game, THREE = window.THREE, nav = g.nav, rc = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0);
     const meshes = [];
     g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || (q.isInstancedMesh && !inst) || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); });
@@ -47,8 +47,13 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     const at = (x, y) => {
       const f = nav.floorAt(x, y, Math.max(0, nav.terrain(x, y)) + 1.5);
       if (!f || f.z == null || f.kind !== 'ground') return;
-      rc.set(new THREE.Vector3(x, f.z + 0.6, -y), dn); rc.far = 1.5;
-      const hit = rc.intersectObjects(over(x, y), false)[0];
+      // (the highest top within a joint's width of the point, as tools/guide_way.js reads what a paw rests on)
+      let hit = null;
+      for (const [ox, oy] of [[0, 0], [JOINT, 0], [-JOINT, 0], [0, JOINT], [0, -JOINT]]) {
+        rc.set(new THREE.Vector3(x + ox, f.z + 0.6, -(y + oy)), dn); rc.far = 1.5;
+        const h = rc.intersectObjects(over(x + ox, y + oy), false)[0];
+        if (h && (!hit || h.point.y > hit.point.y)) hit = h;
+      }
       if (!hit) return;
       const d = f.z - hit.point.y; n++;
       if (Math.abs(d) > Math.abs(worst)) worst = d;
@@ -70,7 +75,7 @@ const [,, X, Y, HALF = '1.2'] = process.argv;
     if (faults.length) { const f = faults.reduce((a, b) => (Math.abs(b[4]) > Math.abs(a[4]) ? b : a)); const every = []; rootW.traverse(q => { if (q.isMesh && q.geometry && q.geometry.attributes.position && !q.isSkinnedMesh) every.push(q); }); rc.set(new THREE.Vector3(f[0], f[2] + 0.6, -f[1]), dn); rc.far = 1.5;
       for (const h of rc.intersectObjects(every, false)) { const chain = []; let hid = false; for (let o = h.object; o; o = o.parent) { chain.push(o.name || o.type); if (!o.visible) hid = true; } all.push(`${h.point.y.toFixed(3)} ${hid ? 'hidden' : 'shown'} ${chain.slice(0, 5).join(' < ')}`); } }
     return { n, worst: +worst.toFixed(3), faults, levels: lv.map(h => h.id), all };
-  }, Object.assign({ FLOAT_M, SINK_M, inst: !!process.env.INST }, o));
+  }, Object.assign({ FLOAT_M, SINK_M, JOINT, inst: !!process.env.INST }, o));
   let bad = 0;
   const report = (name, r) => {
     const runs = []; // (faults within 0.3 m of each other are one seam)
