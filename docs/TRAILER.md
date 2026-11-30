@@ -107,7 +107,7 @@ in E Lydian. This is a tool, not the game: none of it runs in a player's page (t
 
 ## The night promo
 
-**Walk Shibuya, after dark** (`tools/views/promo-night.json`, about 51 s with its cards): a trailer for the walk (the map a
+**Walk Shibuya, after dark** (`tools/views/promo-night.json`, 48.7 s with its cards): a trailer for the walk (the map a
 player is given with no story in it, the title's second way in), for the owner's asks of 29 November 2026: a promo of
 Shibuya's towers at night, mostly from the air, its look after the skies of Makoto Shinkai's films; then held to a
 Hollywood trailer's bar, the walk its subject, scenery and no person near the lens (the crowd only from high above).
@@ -122,12 +122,12 @@ tools/job.sh run promo -- xvfb-run -a node tools/trailer.js tools/views/promo-ni
 Three movements, from first principles: what the walk offers is to be in Shibuya at any hour, under any sky, on foot or
 from the air, so the film arrives, makes that promise in three cards, and descends into the city to the title.
 
-1. **The arrival.** No music and no words: a Yamanote train glides into Shibuya along the Scramble's east side at the
-   blue hour, seen from above the crossing, under the city's air and the wheels, a low swell rising and cut to nothing
-   for the last half beat (the hook of an earlier storyboard of the owner's, "Next Station: Shibuya", 13 November 2026).
-   A next-station caption and a synthesised announcement were tried here and taken out at the owner's word: the
-   synthetic voice stood out against a picture this quiet, and the caption box sat on the picture like a game's HUD.
-   The first hit cuts to the towers against the west's last light.
+1. **The dive.** It opens on the city at night from 500 m up, falling toward the Scramble, on the first hit; then the
+   towers against the west's last light. An arrival by train came first (the hook of an earlier storyboard of the
+   owner's, "Next Station: Shibuya") and was cut at the owner's word: from where the Yamanote line could be seen it was a
+   view from high above that did not read as premium, and nearer, by Hachiko, the station front, its billboards and the
+   buildings 30 to 50 m high on both sides of the viaduct hide a train 7 m up (stills from the square, over MAGNET and
+   along the tracks from the north, 30 November 2026).
 2. **The promise.** ANY HOUR: a time-lapse from off SHIBUYA SKY's edge down onto the Scramble, the blue hour into night,
    and the crossing from 100 m straight down. ANY SKY: a storm over QFRONT, lightning, the streets running with rain;
    the roof of Scramble Square after it. FROM THE AIR: behind the helicopter as it flies toward the towers.
