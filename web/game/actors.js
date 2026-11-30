@@ -3650,7 +3650,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       return hit;
     }
-    let redRuns = 0, revs = 0, laneChanges = 0, laneGaveUp = 0, outOfRing = 0, squeezes = 0;
+    let redRuns = 0, revs = 0, laneChanges = 0, laneGaveUp = 0, laneBack = 0, laneBackHeld = 0, outOfRing = 0, squeezes = 0;
     const passAt = new Map(); // (car-seconds slowed or held by a person beside its way, by 20 m cell: 'x,y' -> [slowed, held], #276; stats())
     // ---- knots: who waits on whom, the whole traffic at once. Every car standing still names the one car it waits on:
     // the car ahead it brakes for or is held by (front), the car whose movement holds it out of a junction (xBy, from
@@ -3691,6 +3691,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (ring.some(x => (x.still || 0) < KNOT_T || x.waiveT > 0)) continue;
         let go = ring[0];
         for (const x of ring) if ((x.still || 0) > (go.still || 0)) go = x;
+        // (of two, the one whose own way ahead is clear of the other's body: let go as if the other weren't there, a car
+        // whose way runs through the other's body drives into it. One stood part way across into the next lane goes on
+        // into it, out of the way of the one behind in the lane it is leaving, which drove into its corner at 5 m/s on
+        // Meiji-dori, issue 276's notes)
+        if (ring.length === 2) {
+          const into = x => x.np > 0 && x.ps && hitAt(x.ps, x.np, x.kOn, x.kOn.half + 0.3, x.kOn.hw + x.hw + 0.1, x.pst || STEP) >= 0;
+          const other = ring[0] === go ? ring[1] : ring[0];
+          if (into(go) && !into(other)) go = other;
+        }
         const unseen = api.knotsSeen ? [] : ring.filter(x => !inView(x)); // (knotsSeen: a harness's, every knot as if in view)
         if (unseen.length && knotLog.length < 40) knotLog.push(`gone: ring of ${ring.length} (${ring.map(x => x.why).join(' ')})`);
         if (unseen.length) { const x = unseen.reduce((a, b) => ((b.still || 0) > (a.still || 0) ? b : a)); x.still = x.idle = 0; JN.forget(x); respawn(x, cx, cy, radius * 0.6); knotsGone++; continue; }
@@ -4746,6 +4755,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // (one at a time: not while a car close by on this road is moving across itself)
             let busy = false;
             for (const j of onLine.get(c.line) || []) { const o = C[j]; if (o !== c && o.dir === c.dir && Math.abs(o.s - c.s) < ml + o.half + c.half + 6 && Math.abs(o.lo - side * JN.shiftOf(l, o.ln)) > 0.15) { busy = true; break; } }
+            // (and the car coming up behind in that lane can stop short of it, braking at 3 m/s² after half a second: MOBIL's
+            // safety criterion, Kesting, Treiber and Helbing 2007. Moved across on its own speed's margin alone, a car was
+            // caught half way by one coming up in that lane, the two side by side, each holding the other, and one let
+            // through the other by the knots' rule: drawn inside each other on Meiji-dori, issue 276's notes)
+            if (!busy) for (const j of onLine.get(c.line) || []) {
+              const o = C[j]; if (o === c || o.dir !== c.dir || (o.ln || 0) !== to) continue;
+              const back = (c.s - o.s) * c.dir - c.half - o.half;
+              if (back > -o.half - c.half && back < ml + Math.max(0, (o.v * o.v - c.v * c.v) / 6 + o.v * 0.5)) { busy = true; break; }
+            }
             if (!busy && overlaps(c, tmp.x, tmp.y, fx, fy, ml, 0.25) === 0 && peopleIn(c, tmp.x, tmp.y, fx, fy) === 0) { c.ln = to; c.lcT = 0; c.lnWait = 0; c.zipTo = null; laneChanges++; }
             // (stood 3 s waiting to move across into the lane it must be in: the next in that lane gives it the gap, as in a
             // zip merge, below where the cars ahead are found. The lane beside it crept past 2.4 m apart, never a car's
@@ -5071,9 +5089,17 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           lanePos(c.line, sb, c.dir, tmp, c.off + c.lo, c.pv, c.nx ? [nl, nd] : null);
           if (overlaps(c, tmp.x, tmp.y, hx0, hy0, 0, 0, null, caught) < tangled - 1e-4 && fresh === 0 && peopleIn(c, tmp.x, tmp.y, hx0, hy0) <= peopleIn(c, c.x, c.y, hx0, hy0)) { c.s = sb; c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); }
         }
-        // held part way across to another lane: back to the one it came from (it moves across later)
+        // held part way across to another lane: back to the one it came from (it moves across later), if that lane is clear
+        // beside it. Turned back unasked, it was turned into a car come up in that lane meanwhile: the two ways crossed,
+        // the one in the lane went first by the rule for ways that cross (above), and drove into the body half in its lane;
+        // two cars stood one inside the other 3 s and more on Meiji-dori at 522,-691 (main's run 798, issue 276's notes)
         c.lnHeld = held && !back && Math.abs(c.lo - loT) > 0.15 ? (c.lnHeld || 0) + dt : 0;
-        if (c.lnHeld > 1.5 && JN.lanesOf(l) > 1 && !c.mv) { c.ln = c.ln ? 0 : 1; c.lnHeld = 0; c.lcT = 0; }
+        if (c.lnHeld > 1.5 && JN.lanesOf(l) > 1 && !c.mv) {
+          const was = c.ln ? 0 : 1;
+          lanePos(c.line, c.s, c.dir, tmp, c.off + side * JN.shiftOf(l, was), c.pv, c.nx ? [c.nx[0], c.nx[1] === 0 ? 1 : -1] : null);
+          if (overlaps(c, tmp.x, tmp.y, fx, fy, 0.5, 0.25) === 0) { c.ln = was; c.lcT = 0; laneBack++; } else laneBackHeld++;
+          c.lnHeld = 0;
+        }
         if (held) c.v = 0;
         else {
           const was = [c.line, c.s, c.dir, c.x, c.y, c.z, c.h];
@@ -5224,7 +5250,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       return added;
     }
-    return Object.assign(api, { update, review, take, footprint, reverse, canReverse, upgrade, revLog, postLog, stats: () => Object.assign(JN.stats(), { revs, redRuns, redLog, laneChanges, laneGaveUp, outOfRing, squeezes, passAt: [...passAt].sort((p, q) => q[1][0] + q[1][1] - p[1][0] - p[1][1]).slice(0, 12), knotsUndone, knotsGone, knotLog, conflicts: JN.conflicts() }) });
+    return Object.assign(api, { update, review, take, footprint, reverse, canReverse, upgrade, revLog, postLog, stats: () => Object.assign(JN.stats(), { revs, redRuns, redLog, laneChanges, laneGaveUp, laneBack, laneBackHeld, outOfRing, squeezes, passAt: [...passAt].sort((p, q) => q[1][0] + q[1][1] - p[1][0] - p[1][1]).slice(0, 12), knotsUndone, knotsGone, knotLog, conflicts: JN.conflicts() }) });
   }
 
   // ------------------------------------------------------------ text sprites (names, markers)
