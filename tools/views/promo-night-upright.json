@@ -131,7 +131,8 @@
      69
     ],
     "vel": 0.2,
-    "from": 0.5
+    "from": 0.5,
+    "harp": true
    },
    {
     "at": "u_lapse",

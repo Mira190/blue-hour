@@ -195,11 +195,29 @@ From above the roofs a camera that looks at the horizon sees past the map's buil
 brown ground that reads as a photograph (issue 273). So the aerial shots look down, the horizon out of
 the frame, except where the horizon is the west's lit city and mountains.
 
+## The score's instruments
+
+The orchestra's parts are played by recordings where they are on the machine: the VSCO 2 Community Edition (Versilian
+Studios, CC0 1.0), fetched by `tools/trailer/fetch_samples.sh` into `~/.cache/blue-hour/VSCO-2-CE` (about 1 GB, kept out
+of the repository; `TRAILER_SAMPLES` points elsewhere). `tools/trailer/render_score.js` lists one recording a note,
+the loudest layer, and serves them to the score's page; `score.js` plays each note from the recording nearest its pitch,
+retuned, and holds it past its end by looping its middle. The parts: the strings by register (contrabass, cello section,
+viola section, violin section, all sustained with vibrato) for `strings` and, softly with the horns, for `choir`; the
+upright piano for `piano`, `motif` and `arp`, or the harp for an `arp` with `harp: true`; horns and trombones over a tuba
+for `braam`, the synthesised sub kept under them; timpani and the concert bass drum under `hit`, `boom` and `drums`; the
+glockenspiel for `bell`. The library names a note an octave low: its A3 sounds at 440 Hz (measured), so a note's MIDI
+number is 12 x (octave + 2) + its pitch class. Without the recordings, or with `score.synth: true`, every part is
+synthesised as before. The city's air, the rain, the thunder, a train, a rotor and the risers stay synthesised.
+
+Why: every instrument of the first scores was an oscillator (saws and sines through filters), and no mix makes that
+sound like an orchestra; the owner heard the score as cheap. Measured on the upright cut: the same loudness as before
+(-12.2 LUFS against -11.9), its spectrum the uneven overtones of bowed and blown instruments, not stacked sine lines.
+
 ## Licences
 
 Everything in the films is the repository's own: the map and its models (their licences are in `docs/BUILDINGS.md` and
 beside each asset; the people are Microsoft Rocketbox, MIT, `web/assets/people/LICENSE-Rocketbox.txt`), the fonts in
-`web/assets/fonts` (SIL Open Font License), and the sound, synthesised here. Nothing was downloaded for them.
+`web/assets/fonts` (SIL Open Font License), and the sound, synthesised here, except the score's recorded instruments: the VSCO 2 Community Edition, CC0 1.0 (above), fetched at render time and not redistributed in the repository.
 
 ## What is not checked
 
