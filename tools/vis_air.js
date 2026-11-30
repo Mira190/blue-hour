@@ -31,6 +31,10 @@ const FLIGHTS = {
   // own step left it: here the game's camera stays behind the player in the street, as it does while a film holds the
   // world or after the game stopped the film's shot, and the frame is drawn from the flight's pose
   film_dive: { dur: 3, film: true, pose: orbit(200, 182, 620, 260, 440, 185) },
+  // the player's own helicopter (the walk's), the game's chase camera after it: north-east at 15 m/s 300 m up (the sweep
+  // live), then west at 45 m/s 450 m up (faster than a sweep follows)
+  heli_slow: { dur: 3, heli: true, pose: line([S0[0] - 260, S0[1] - 380, 300], [S0[0] - 228, S0[1] - 342, 300]) },
+  heli_fast: { dur: 3, heli: true, pose: line([S0[0] + 300, S0[1] + 200, 450], [S0[0] + 165, S0[1] + 200, 450]) },
   film_hover: { dur: 2, film: true, pose: k => ({ eye: [S0[0] + 160, S0[1] - 520, 420], look: [S0[0] - 150, S0[1] + 700, 15] }) },
 };
 const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(FLIGHTS);
@@ -84,13 +88,25 @@ const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(FLIGHT
     const F = FLIGHTS[name], n = Math.round(F.dur * FPS), poses = [];
     for (let i = 0; i <= n; i++) poses.push(F.pose(i / n));
     // a second still on the first pose, as a film's preroll holds it, then the flight
-    const r = await p.evaluate(async ({ poses, every, keep, pre, film, stills }) => {
+    const r = await p.evaluate(async ({ poses, every, keep, pre, film, stills, heli }) => {
       const g = window.__game, A = window.__air, Rn = window.__renderer, gl = Rn.getContext(), cam = g.camera;
-      const set = q => { A.pose.pos.copy(A.W(...q.eye)); A.pose.look.copy(A.W(...q.look)); };
+      let set = q => { A.pose.pos.copy(A.W(...q.eye)); A.pose.look.copy(A.W(...q.look)); };
       // a film: the game's camera left to the game (behind the player), the draw from the pose, as the director's
       const atm = g.atmos;
       if (film && !A.film) { A.film = true; g.cine.stop(); const draw = atm.render.bind(atm); A.draw = draw; atm.render = (s, c) => { if (A.film) { c.position.copy(A.pose.pos); c.up.set(0, 1, 0); c.lookAt(A.pose.look); c.updateMatrixWorld(); } return draw(s, c); }; }
       if (!film && A.film) { A.film = false; g.cine.play(() => A.pose, 1e9, { label: 'film' }); }
+      // the helicopter: boarded on its pad once (tools/heli_night.js), then put on the flight's line each frame, heading
+      // along it at its speed, and the game's own camera left to follow it
+      if (heli && !A.heli) {
+        A.heli = true; g.cine.stop();
+        const st = g.heli.st, d = g.heli.doorAt();
+        g.player.x = d.x; g.player.y = d.y; g.player.z = st.z; g.advance(0.3); g.enterHeli();
+        for (let i = 0; i < 20 && g.player.mode !== 'heli'; i++) g.advance(0.5);
+        if (g.player.mode !== 'heli') return { error: 'not aboard the helicopter' };
+      }
+      if (!heli && A.heli) { A.heli = false; g.cine.play(() => A.pose, 1e9, { label: 'film' }); }
+      if (heli) { const q0 = poses[0], q1 = poses[poses.length - 1]; A.hv = [(q1.eye[0] - q0.eye[0]) * 30 / (poses.length - 1), (q1.eye[1] - q0.eye[1]) * 30 / (poses.length - 1)]; }
+      if (heli) { const _set = set; set = q => { _set(q); const st = g.heli.st, h = Math.atan2(A.hv[0], A.hv[1]); Object.assign(st, { x: q.eye[0], y: q.eye[1], z: q.eye[2], vx: A.hv[0], vy: A.hv[1], vz: 0, landed: false, h }); if (q === poses[0]) { g.cam.yaw = h; g.cam.snap = true; } }; }
       const frame = () => { Rn.info.reset(); if (film) atm.render(g.Wd.world, cam); else if (g.atmos && g.atmos.composer) g.atmos.composer.render(); else Rn.render(g.Wd.scene || g.Wd.world, cam); const px = new Uint8Array(4 * gl.drawingBufferWidth * gl.drawingBufferHeight); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); return { px, tris: Rn.info.render.triangles, calls: Rn.info.render.calls }; };
       const res = { frames: 0, live: 0, compared: 0, diff: 0, worst: 0, hidden: 0, hiddenMax: 0, gt: 0, ut: 0, gc: 0, uc: 0, log: [] };
       const step = () => new Promise(r => { window.__vt.step(1000 / 30); setTimeout(r, 0); });
@@ -124,7 +140,8 @@ const only = process.env.ONLY ? process.env.ONLY.split(',') : Object.keys(FLIGHT
       }
       Rn.info.autoReset = true;
       return res;
-    }, { poses, every: EVERY, keep: !!out, pre: 12, film: !!F.film, stills: !!process.env.STILLS });
+    }, { poses, every: EVERY, keep: !!out, pre: 12, film: !!F.film, stills: !!process.env.STILLS, heli: !!F.heli });
+    if (r.error) { console.log(`FAIL vis-air ${name}: ${r.error}`); bad++; continue; }
     const C = x => Math.round(x / Math.max(1, r.compared));
     if (r.diff) bad++;
     console.log(`${r.diff ? 'FAIL' : 'ok  '} vis-air ${name} ${size} ${process.env.TIER || 'high'}: ${r.frames} frames, the sweep live in ${r.live} (${r.live ? Math.round(r.hidden / r.live) : 0} meshes hidden a frame, ${r.hiddenMax} at most); ${r.compared} compared, ${r.diff} with pixels missing${r.diff ? ` (the worst ${r.worst})` : ''}; draws ${C(r.gc)} with the gates, ${C(r.uc)} without, triangles ${(C(r.gt) / 1e6).toFixed(2)}M and ${(C(r.ut) / 1e6).toFixed(2)}M`);
