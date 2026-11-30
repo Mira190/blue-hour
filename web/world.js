@@ -3247,9 +3247,15 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // mem. Under the loader they read flat out: nothing is on the screen to wait for them. onScreen: the gate has drawn the
   // scene once; readAfter: the next slice of reads, whoever's, not before)
   const FIRST_MS = 6, REST_X = 3, firstDone = new WeakSet(), toRead = new Set();
-  let reading = 0, onScreen = false, readAfter = 0;
+  // (and only behind the title: once the player is in, a person's, a level's or the guide's warm-up is waited on by what
+  // the play shows next, and the routes build at full pace, route.js; with the share in play, main's run 774 showed a far
+  // copy close up, a clip held and the guide stuck. share(): the game's word, readShare)
+  let reading = 0, onScreen = false, readAfter = 0, share = () => true;
+  const readShare = f => { share = f; };
   const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
-  const turn = async () => { while (performance.now() < readAfter) await sleep(readAfter - performance.now()); };
+  // (a turn waited for in steps of 100 ms at most, each asking the game again: a warm-up resting behind the title when the
+  // player taps comes out at once, not when its rest is over)
+  const turn = async () => { while (share() && performance.now() < readAfter) await sleep(Math.min(100, readAfter - performance.now())); };
   const rested = t0 => { const now = performance.now(); readAfter = Math.max(readAfter, now + REST_X * (now - t0)); };
   // (a program ready that the gate holds a mesh for until its first use is read: read in a task of its own, FIRST_MS at a time)
   function readSoon(p) {
@@ -3288,7 +3294,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // (now: what is drawn where the gate cannot leave it out, a post pass's quad: its reads go flat out, ahead of any frame that
   // draws it, as before the share; the frame after the tap read a pass's new variant in a frame of 4.5 s, tools/frame_gl.js)
   async function firstUse(renderer, mats, trust = false, behind = false, now = false) {
-    const paced = () => !now && (behind || onScreen);
+    const paced = () => !now && (behind || onScreen) && share();
     await sleep(0); // (a task of its own: a compile asked for from inside a frame resolved there, and its first read was the frame's)
     let left = [];
     for (const m of mats) {
@@ -3306,7 +3312,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         if (paced() && performance.now() < readAfter) { await turn(); t0 = performance.now(); if (!p.program || firstDone.has(p)) continue; }
         firstDone.add(p);
         try { p.getUniforms(); p.getAttributes(); } catch (e) { /* read on its first draw instead */ }
-        if (performance.now() - t0 > FIRST_MS) { if (paced()) rested(t0); await sleep(paced() ? readAfter - performance.now() : 0); t0 = performance.now(); }
+        if (performance.now() - t0 > FIRST_MS) { if (paced()) { rested(t0); await turn(); } else await sleep(0); t0 = performance.now(); }
       }
       left = wait;
       if (!left.length || performance.now() > until) break;
@@ -4041,5 +4047,5 @@ if (dot(vRailT, vRailT) > 0.25) { vec3 oeT = normalize(vRailT), oeV = normalize(
   // opening will show (the city's light show, which its evening reaches in the opening's first seconds) says so with
   // userData.warmFirst, and is in the first set too
   const shown = o => { for (let x = o; x; x = x.parent) if (!x.visible && !x.userData.warmFirst) return false; return true; };
-  return { load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, warm, readAsync, warmPasses, unread, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
+  return { load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
 })();
