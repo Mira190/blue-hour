@@ -42,9 +42,9 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
       for (const i of new Set(FN.near(x, y, 0, 60))) { const l = FN.L[i]; for (let s = 0; s <= l.len; s += 2) { FN.at(i, s, at); const d = Math.hypot(at.x - x, at.y - y); if (d < bd && clear(at.x, at.y)) { bd = d; k = { x: at.x, y: at.y, z: at.z }; } } }
       g.hopTo(k ? k.x : x, k ? k.y : y, k ? k.z : q ? q.z : g.player.z, 'the kerb');
       g.advance(20); // (the traffic settles round the new place: what is made in these seconds is not counted)
-      const prev = C.map(c => ({ line: c.line, x: c.x, y: c.y })), still = new Float32Array(C.length), pairT = new Map();
+      const prev = C.map(c => ({ line: c.line, x: c.x, y: c.y })), still = new Float32Array(C.length), pairT = new Map(), firstAt = new Map(), madeAt = [], hist = [];
       const posts0 = new Set(cars.postLog || []); // (the stands at a post before the watch: those after are counted)
-      const out = { at: [x, y], secs, made: 0, madeQuiet: [], busMadeOff: [], madeNear: [], inside: [], stood: [], busT: 0, busOffT: 0, busLineOffT: 0, cameIn: 0, wentOut: 0, quietT: 0, carT: 0, cars: 0, buses: 0, bound: 0, tripsEnded: 0, places: 0, fields: 0 };
+      const out = { at: [x, y], secs, made: 0, madeQuiet: [], busMadeOff: [], madeNear: [], inside: [], brief: [], stood: [], busT: 0, busOffT: 0, busLineOffT: 0, cameIn: 0, wentOut: 0, quietT: 0, carT: 0, cars: 0, buses: 0, bound: 0, tripsEnded: 0, places: 0, fields: 0 };
       const box = c => { const hx = Math.sin(c.h), hy = Math.cos(c.h); return { x: c.x, y: c.y, hx, hy, l: Math.max(0.3, c.half - 0.25), w: Math.max(0.2, c.hw - 0.25) }; };
       const sep = (A, B, ax, ay) => { // (is axis (ax, ay) a separating one?)
         const pa = Math.abs(ax * A.hx + ay * A.hy) * A.l + Math.abs(-ax * A.hy + ay * A.hx) * A.w, pb = Math.abs(ax * B.hx + ay * B.hy) * B.l + Math.abs(-ax * B.hy + ay * B.hx) * B.w;
@@ -60,8 +60,9 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
           if (c.line < 0) { was.line = -1; continue; }
           const l = L[c.line], d = Math.hypot(c.x - px, c.y - py), dWas = Math.hypot(was.x - px, was.y - py);
           const made = was.line < 0 || Math.hypot(c.x - was.x, c.y - was.y) > 40;
+          { const H = hist[i] || (hist[i] = []); H.push(`${t} s ${(+c.s).toFixed(1)} lo ${(c.lo || 0).toFixed(2)} ln ${c.ln || 0} v ${(+c.v).toFixed(1)} ${c.why || '-'}${c.waive ? ' waive' : ''}${c.passBy ? ' passBy' : ''}${c.heldBy ? ' by:' + c.heldBy : ''} lcT ${(c.lcT || 0).toFixed(1)} line ${c.line}`); if (H.length > 12) H.shift(); } // (its last 6 s, for an overlap's story)
           if (made) {
-            out.made++; still[i] = 0;
+            out.made++; still[i] = 0; madeAt[i] = t;
             if (!c.park && (l.quiet || l.wall)) out.madeQuiet.push({ t, x: +c.x.toFixed(0), y: +c.y.toFixed(0), c: l.c, bus: !!c.bus, wall: l.wall });
             if (c.bus && cars.netL.some(k => k.bus) && !l.bus) out.busMadeOff.push({ t, x: +c.x.toFixed(0), y: +c.y.toFixed(0), c: l.c });
             if (d < 120) out.madeNear.push({ t, d: +d.toFixed(0), x: +c.x.toFixed(0), y: +c.y.toFixed(0), park: !!c.park });
@@ -80,10 +81,14 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
           if (Math.abs(A.z - B.z) > 2.5 || Math.hypot(A.x - B.x, A.y - B.y) > A.half + B.half || !hit(box(A), box(B))) { pairT.delete(k); continue; }
           const s = (pairT.get(k) || 0) + DT;
           pairT.set(k, s);
-          if (s === 3.5) { const who = o => ({ kind: o.bus ? 'bus' : o.park ? 'parked' : 'car', at: [+o.x.toFixed(1), +o.y.toFixed(1)], h: +o.h.toFixed(2), line: o.line, s: +(+o.s).toFixed(1), dir: o.dir, ln: o.ln, lo: +(o.lo || 0).toFixed(2), off: +(o.off || 0).toFixed(2), v: +(+o.v).toFixed(1), why: o.why || '', mv: o.mv ? `${o.mv.j.id} ${o.mv.a.i}>${o.mv.e.m.i}` : '', rev: !!o.rev }); out.inside.push({ t, x: +A.x.toFixed(0), y: +A.y.toFixed(0), a: A.bus ? 'bus' : A.park ? 'parked' : 'car', b: B.bus ? 'bus' : B.park ? 'parked' : 'car', A: who(A), B: who(B) }); }
+          const who = o => ({ kind: o.bus ? 'bus' : o.park ? 'parked' : 'car', at: [+o.x.toFixed(1), +o.y.toFixed(1)], h: +o.h.toFixed(2), line: o.line, s: +(+o.s).toFixed(1), dir: o.dir, ln: o.ln, lo: +(o.lo || 0).toFixed(2), off: +(o.off || 0).toFixed(2), v: +(+o.v).toFixed(1), why: o.why || '', mv: o.mv ? `${o.mv.j.id} ${o.mv.a.i}>${o.mv.e.m.i}` : '', rev: !!o.rev, age: madeAt[C.indexOf(o)] != null ? +(t - madeAt[C.indexOf(o)]).toFixed(1) : null, pullOut: +(o.pullOut || 0).toFixed(1), lcT: +(o.lcT || 0).toFixed(1), zipTo: o.zipTo, front: o.front === A ? 'A' : o.front === B ? 'B' : o.front ? 'other' : null, heldBy: o.heldBy || null, waive: o.waive === A ? 'A' : o.waive === B ? 'B' : o.waive ? 'other' : null, passBy: o.passBy === A ? 'A' : o.passBy === B ? 'B' : o.passBy ? 'other' : null, kOn: o.kOn === A ? 'A' : o.kOn === B ? 'B' : o.kOn ? 'other' : null, still: +(o.still || 0).toFixed(1), lanes: cars.junctions.lanesOf(cars.netL[o.line]), shift: [0, 1].map(n => +(cars.junctions.shiftOf(cars.netL[o.line], n)).toFixed(2)) });
+          if (s === DT) firstAt.set(k, { t, A: who(A), B: who(B), hA: (hist[nearby[a]] || []).slice(), hB: (hist[nearby[b2]] || []).slice() }); // (as the two first overlapped: how they came to)
+          if (s === 1 && out.brief.length < 30) out.brief.push({ t, first: firstAt.get(k), now: { A: who(A), B: who(B) } }); // (a second inside each other: listed, not failed on)
+          if (s === 3.5) { out.inside.push({ t, x: +A.x.toFixed(0), y: +A.y.toFixed(0), a: A.bus ? 'bus' : A.park ? 'parked' : 'car', b: B.bus ? 'bus' : B.park ? 'parked' : 'car', A: who(A), B: who(B), first: firstAt.get(k) }); }
         }
       }
-      out.atPoles = (cars.postLog || []).filter(e => !posts0.has(e) && e.kind === 'signal' && Math.hypot(e.x - x, e.y - y) < 250).map(e => ({ x: e.x, y: e.y, mv: e.mv, at: e.at }));
+      out.atPoles = (cars.postLog || []).filter(e => !posts0.has(e) && e.kind === 'signal' && Math.hypot(e.x - x, e.y - y) < 250).map(e => Object.assign({}, e, { x: e.x, y: e.y, mv: e.mv, at: e.at }));
+      { const S = cars.stats(); out.lanes = { changes: S.laneChanges, gaveUp: S.laneGaveUp, back: S.laneBack, backHeld: S.laneBackHeld, knotsUndone: S.knotsUndone, knotsGone: S.knotsGone, knotLog: (S.knotLog || []).slice(-8) }; }
       out.polesInWays = cars.junctions.heads ? cars.junctions.heads.inWays : 0;
       for (let i = 0; i < Math.min(C.length, cars.active); i++) if (C[i].line >= 0) { out.cars++; if (C[i].bus) out.buses++; else { if (C[i].trip >= 0) out.bound++; out.tripsEnded += C[i].trips || 0; } }
       { const T = cars.junctions.trips && cars.junctions.trips(); if (T) { out.places = T.places.length; out.fields = T.fields ? T.fields() : 0; } }
