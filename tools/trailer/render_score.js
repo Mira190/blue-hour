@@ -7,10 +7,57 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
+// The recorded instruments (docs/TRAILER.md, "The score's instruments"): the VSCO 2 Community Edition (CC0), fetched
+// by tools/trailer/fetch_samples.sh into TRAILER_SAMPLES (~/.cache/blue-hour/VSCO-2-CE), not kept in the repository.
+// For each part, one recording a note (the loudest layer), its pitch from its name: the library names a note an octave
+// low (its A3 sounds at 440 Hz, measured), so midi = 12 * (octave + 2) + the pitch class. None there: the score is
+// synthesised as before.
+const SAMPLES = process.env.TRAILER_SAMPLES || path.join(require('os').homedir(), '.cache', 'blue-hour', 'VSCO-2-CE');
+const PC = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+const PARTS = [
+  ['violin', 'Strings/Violin Section/susVib', /_([A-G]#?)(\d)_v(\d)/], ['viola', 'Strings/Viola Section/susvib', /_([A-G]#?)(\d)_v(\d)_/],
+  ['cello', 'Strings/Cello Section/susvib', /susvib_([A-G]#?)(\d)_v(\d)/], ['bass', 'Strings/Solo Contrabass/SusVib', /_([A-G]#?)(\d)_v(\d)_rr1/],
+  ['horn', 'Brass/F Horn/sus', /_([A-G]#?)(\d)_v(\d)_1/], ['trombone', 'Brass/Tenor Trombone/sus', /_([A-G]#?)(\d)_v(\d)_1/],
+  ['tuba', 'Brass/Tuba/sus', /_([A-G]#?)(\d)_v(\d)_rr1/], ['harp', 'Strings/Harp', /KSHarp_([A-G]#?)(\d)_/], ['glock', 'Percussion/Glock', /glock_medium_([A-G]#?)(\d)/],
+];
+function sampleList() {
+  if (!fs.existsSync(SAMPLES)) return null;
+  const url = f => `http://samples.invalid/${encodeURIComponent(path.relative(SAMPLES, f))}`, out = {};
+  for (const [name, dir, re] of PARTS) {
+    const d = path.join(SAMPLES, dir);
+    if (!fs.existsSync(d)) continue;
+    const best = new Map();
+    for (const f of fs.readdirSync(d)) {
+      const m = re.exec(f);
+      if (!m) continue;
+      const note = 12 * (+m[2] + 2) + PC[m[1]], v = +(m[3] || 1), was = best.get(note);
+      if (!was || v > was.v) best.set(note, { v, f: path.join(d, f) });
+    }
+    out[name] = [...best].map(([note, q]) => ({ note, url: url(q.f) }));
+  }
+  const pd = path.join(SAMPLES, 'Keys/Upright Piano'), chart = path.join(pd, 'MappingChart.txt');
+  if (fs.existsSync(chart)) {
+    const key = Object.fromEntries(fs.readFileSync(chart, 'utf8').split('\n').map(l => l.trim().split('=')).filter(p => /^\d{3}$/.test(p[0])));
+    out.piano = fs.readdirSync(pd).map(f => /Player_dyn2_rr1_(\d{3})\.wav$/.exec(f)).filter(Boolean).map(m => ({ note: +key[m[1]], url: url(path.join(pd, m[0])) }));
+  }
+  const tp = path.join(SAMPLES, 'Percussion/Timpani');
+  if (fs.existsSync(tp)) out.timp = fs.readdirSync(tp).filter(f => /_Hit_v3_rr1_Sum\.wav$/.test(f)).map((f, i) => ({ note: i, url: url(path.join(tp, f)) }));
+  const pp = path.join(SAMPLES, 'Percussion');
+  if (fs.existsSync(pp)) out.bdrum = fs.readdirSync(pp).filter(f => /^BDrumNewhit_v6_rr[12]_Sum\.wav$/.test(f)).map((f, i) => ({ note: i, url: url(path.join(pp, f)) }));
+  for (const k of Object.keys(out)) if (!out[k].length) delete out[k];
+  return Object.keys(out).length ? out : null;
+}
+
 async function renderScore(score, shots, total, file) {
   const b = await chromium.launch({ args: ['--mute-audio'] });
   try {
     const p = await b.newPage();
+    const samples = score.synth ? null : sampleList();
+    if (samples) {
+      score = Object.assign({}, score, { samples });
+      await p.route('http://samples.invalid/**', r => r.fulfill({ path: path.join(SAMPLES, decodeURIComponent(new URL(r.request().url()).pathname.slice(1))), headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'audio/wav' } }));
+      console.log(`  score: recorded parts ${Object.entries(samples).map(([k, v]) => `${k} ${v.length}`).join(', ')}`);
+    }
     // a voice cue's file read here and handed to the page as base64 (score.js voice)
     score = Object.assign({}, score, { events: score.events.map(e => (e.kind === 'voice' && e.file ? Object.assign({}, e, { data: fs.readFileSync(path.resolve(e.file)).toString('base64') }) : e)) });
     await p.setContent('<!doctype html><title>score</title>');
