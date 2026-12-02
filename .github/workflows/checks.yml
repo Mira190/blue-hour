@@ -219,7 +219,7 @@ jobs:
         with:
           name: check-${{ strategy.job-index }}
           path: ${{ runner.temp }}/check
-          retention-days: 7
+          retention-days: 2
       - id: flaky
         if: always()
         run: '[ ! -s "$RUNNER_TEMP/check/flaky.txt" ] || echo found=1 >>"$GITHUB_OUTPUT"'
