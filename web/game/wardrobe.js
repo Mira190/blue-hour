@@ -294,7 +294,7 @@ window.OEWardrobe = (function () {
       const k = ctx.keys ? ctx.keys() : 0;
       if (k) cam.az += k * dt * 1.4;
       // (an umbrella tried open: drawn back and up a little, so that its canopy is in the frame)
-      const umbUp = tryUmb && api.which !== 'car', a = cam.h + cam.az, d = cam.dist * (portrait ? 1.22 : 1) * (umbUp ? 1.3 : 1), fx = Math.sin(a), fy = Math.cos(a);
+      const umbUp = tryUmb && api.which !== 'car', a = cam.h + cam.az, d = cam.dist * (portrait ? (api.which === 'car' ? 1.55 : 1.32) : 1) * (umbUp ? 1.3 : 1), fx = Math.sin(a), fy = Math.cos(a);
       const focus = umbUp ? cam.focus.clone().add(new THREE.Vector3(0, 0.32, 0)) : cam.focus;
       const pos = focus.clone().add(new THREE.Vector3(fx * d * Math.cos(cam.pitch), d * Math.sin(cam.pitch), -fy * d * Math.cos(cam.pitch)));
       // (not under the ground or into a wall behind: drawn in along the line to the subject until clear)
@@ -304,7 +304,7 @@ window.OEWardrobe = (function () {
       // (the point looked at moved toward the card's side, so the subject stands clear of it)
       const right = new THREE.Vector3(-fy, 0, -fx).normalize(); // (the camera's right, looking back at the subject)
       const look = focus.clone();
-      if (portrait) look.y -= d * 0.2; else look.addScaledVector(right, d * (api.which === 'car' ? 0.2 : 0.22));
+      if (portrait) look.y -= d * 0.15; else look.addScaledVector(right, d * (api.which === 'car' ? 0.2 : 0.22));
       C.lookAt(look);
       const fov = portrait ? 46 : 34;
       if (C.fov !== fov) { C.fov = fov; C.updateProjectionMatrix(); }

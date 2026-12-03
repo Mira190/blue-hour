@@ -5542,8 +5542,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // the menu's Bring your car: to the kerb nearest you, as a free ride's own car is called (and the menu put away to see it)
     { const gc = $('#gm-car'); if (gc) on(gc, 'click', () => { toggleMenu(); bringCar(); }); }
     { const gw = $('#gm-wardrobe'), gg = $('#gm-garage'); // (the wardrobe and the garage: wardrobe.js)
-      if (gw) on(gw, 'click', () => { if (wardrobeMake() && wardrobe.canOpen()) { toggleMenu(); wardrobe.open({ from: 'menu' }); } else H.toast(OEI18n.t('wardrobe.not_here')); });
-      if (gg) on(gg, 'click', () => { if (wardrobeMake() && garageHere()) { toggleMenu(); wardrobe.open({ from: 'menu', which: 'car' }); } else H.toast(OEI18n.t('wardrobe.garage.not_here')); }); }
+      if (gw) on(gw, 'click', () => { if (wardrobeMake() && wardrobe.canOpen()) { if (!$('#g-menu').hidden) toggleMenu(); wardrobe.open({ from: 'menu' }); } else H.toast(OEI18n.t('wardrobe.not_here')); });
+      if (gg) on(gg, 'click', () => { if (wardrobeMake() && garageHere()) { if (!$('#g-menu').hidden) toggleMenu(); wardrobe.open({ from: 'menu', which: 'car' }); } else H.toast(OEI18n.t('wardrobe.garage.not_here')); }); }
     // the menu's way into the story from the walk: the page again, straight into its first episode (as Play it again)
     const gs = $('#gm-story');
     if (gs) { const ep = () => { gs.querySelector('span').textContent = EP0.no ? OEI18n.t('game.menu.episode', { no: EP0.no, title: EP0.title || OEI18n.t('game.menu.the_story') }) : EP0.title || OEI18n.t('game.menu.the_story'); }; ep(); OEI18n.on(ep); on(gs, 'click', () => { try { sessionStorage.setItem('bh-story-auto', cityId); } catch (e) { /* storage blocked */ } const u = new URL(location.href); u.searchParams.delete('walk'); location.href = u.toString(); }); }

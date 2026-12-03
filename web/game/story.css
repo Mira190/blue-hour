@@ -2001,5 +2001,5 @@ html.bh-leave #g-menu { pointer-events: none; }
     background: linear-gradient(180deg, rgba(4, 8, 18, 0) 0%, rgba(4, 8, 18, 0.86) 10%, rgba(4, 8, 18, 0.95) 100%); }
   .g-fit .sub { display: none; }
   .g-fit h2 .jp { font-size: 26px; } .g-fit h2 .nm { font-size: 24px; }
-  .g-fit .gf-acts { position: sticky; bottom: 0; padding-top: 10px; background: rgba(4, 8, 18, 0.95); }
+  .g-fit .gf-acts { position: sticky; bottom: calc(-1 * max(16px, env(safe-area-inset-bottom, 0px))); margin-bottom: calc(-1 * max(16px, env(safe-area-inset-bottom, 0px))); padding: 10px 0 max(16px, env(safe-area-inset-bottom, 0px)); background: rgb(4, 8, 18); }
 }
