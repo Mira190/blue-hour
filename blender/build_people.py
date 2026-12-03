@@ -93,30 +93,33 @@ CHARACTERS = {
 # another Rocketbox body, each dressed as Tokyo dresses, and each garment a slot the player may colour (slots: what
 # the wardrobe calls each dress entry, in order: outer, inner, legs, shoes). The story keeps the two above; these are
 # loaded only when chosen. (The first two are given their slots too: a colour chosen for the jacket works on them.)
-# She: a long oatmeal knit coat over black denim (Female_Adult_14); a black down jacket for the cold and the rain over
-# a dark skirt and boots (Female_Adult_15); a dark brown leather jacket and black trousers (Female_Adult_04).
-# He: a black down jacket over dark denim (Male_Adult_06); a charcoal tweed jacket over its wine knit and dark trousers
-# (Male_Adult_03); a navy track jacket, its white stripes kept, over black (Male_Adult_10).
+# She: a long knit coat over denim (Female_Adult_14); a down jacket for the cold and the rain over a skirt and boots
+# (Female_Adult_15); a leather jacket and trousers (Female_Adult_04).
+# He: a down jacket over denim (Male_Adult_06); a tweed jacket over its wine knit and trousers (Male_Adult_03); a track
+# jacket, its white stripes kept, over track trousers (Male_Adult_10).
+# Their garments are dyed a middle grey (0.42, written out: fetch_rocketbox.py reads this table as a literal): the page colours each from the wardrobe's palette by its lightness against
+# this one, and a garment dyed near black and taken to a light colour on the page showed the picture's compression as
+# blotches. (The story's two keep their own colours, and the wardrobe offers their dark garments only dark colours.)
 OUTFITS = {
     "H_Kagami_W": {"outfit": "jacket", "slots": ["outer", "inner"]},
     "H_Kagami_M": {"outfit": "jacket", "slots": ["outer", "inner", "legs", "shoes"]},
     "H_Kagami_W_coat": {"label": "Kagami (woman), long coat", "avatar": "Adults/Female_Adult_14", "head": "Adults/Female_Adult_03",
-                        "tags": [], "dress": [["top", [0.66, 0.6, 0.51]], ["legs", [0.1, 0.1, 0.11]], ["feet", [0.09, 0.066, 0.052]]],
+                        "tags": [], "dress": [["top", [0.42, 0.42, 0.42]], ["legs", [0.42, 0.42, 0.42]], ["feet", [0.42, 0.42, 0.42]]],
                         "camera": True, "sex": "f", "outfit": "coat", "slots": ["outer", "legs", "shoes"]},
     "H_Kagami_W_down": {"label": "Kagami (woman), down jacket", "avatar": "Adults/Female_Adult_15", "head": "Adults/Female_Adult_03",
-                        "tags": [], "dress": [["top", [0.075, 0.08, 0.09]], ["legs", [0.08, 0.08, 0.09]], ["feet", [0.07, 0.06, 0.05]]],
+                        "tags": [], "dress": [["top", [0.42, 0.42, 0.42]], ["legs", [0.42, 0.42, 0.42]], ["feet", [0.42, 0.42, 0.42]]],
                         "camera": True, "sex": "f", "outfit": "down", "slots": ["outer", "legs", "shoes"]},
     "H_Kagami_W_leather": {"label": "Kagami (woman), leather jacket", "avatar": "Adults/Female_Adult_04", "head": "Adults/Female_Adult_03",
-                           "tags": [], "dress": [["top", [0.16, 0.1, 0.07]], ["legs", [0.09, 0.09, 0.1]], ["feet", [0.07, 0.06, 0.05]]],
+                           "tags": [], "dress": [["top", [0.42, 0.42, 0.42]], ["legs", [0.42, 0.42, 0.42]], ["feet", [0.42, 0.42, 0.42]]],
                            "camera": True, "sex": "f", "outfit": "leather", "slots": ["outer", "legs", "shoes"]},
     "H_Kagami_M_down": {"label": "Kagami (man), down jacket", "avatar": "Adults/Male_Adult_06", "head": "Adults/Male_Adult_10",
-                        "tags": [], "dress": [["top", [0.075, 0.08, 0.09]], ["legs", [0.1, 0.12, 0.17]], ["feet", [0.09, 0.066, 0.052]]],
+                        "tags": [], "dress": [["top", [0.42, 0.42, 0.42]], ["legs", [0.42, 0.42, 0.42]], ["feet", [0.42, 0.42, 0.42]]],
                         "camera": True, "sex": "m", "outfit": "down", "slots": ["outer", "legs", "shoes"]},
     "H_Kagami_M_tweed": {"label": "Kagami (man), tweed jacket", "avatar": "Adults/Male_Adult_03", "head": "Adults/Male_Adult_10",
-                         "tags": [], "dress": [["top", [0.27, 0.27, 0.28]], ["legs", [0.1, 0.1, 0.11]], ["feet", [0.09, 0.066, 0.052]]],
+                         "tags": [], "dress": [["top", [0.42, 0.42, 0.42]], ["legs", [0.42, 0.42, 0.42]], ["feet", [0.42, 0.42, 0.42]]],
                          "camera": True, "sex": "m", "outfit": "tweed", "slots": ["outer", "legs", "shoes"]},
     "H_Kagami_M_track": {"label": "Kagami (man), track jacket", "avatar": "Adults/Male_Adult_10", "head": None,
-                         "tags": [], "dress": [["top", [0.07, 0.09, 0.17]], ["legs", [0.08, 0.08, 0.09]], ["feet", [0.07, 0.06, 0.05]]],
+                         "tags": [], "dress": [["top", [0.42, 0.42, 0.42]], ["legs", [0.42, 0.42, 0.42]], ["feet", [0.42, 0.42, 0.42]]],
                          "camera": True, "sex": "m", "outfit": "track", "slots": ["outer", "legs", "shoes"]},
 }
 for _cid, _o in OUTFITS.items():
