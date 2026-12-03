@@ -176,6 +176,19 @@
 :root:is(:lang(zh), :lang(ja)) #g-walk-where .k { font-size: 14px; }
 @media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-car-mark span { font-size: 14px; } }
 @media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-walk-where .c { font-size: 14px; } }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .fr-top { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .fr-flag { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .fr-night { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .fr-to .fr-m { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .fr-ride { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .fr-night-t { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-fare-mark span { font-size: 14px; }
+@media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-walk-where .fr-to { font-size: 14px; } }
+@media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-fare-mark span { font-size: 14px; } }
+:root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-fares .eyebrow { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-fare-sum dt { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-fares li span { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-fare-how { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-walk-told small { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-walk-told span { font-size: max(14px, clamp(13px, 1.1vw, 16px)/1.4 var(--f-body)); }
 :root:is(:lang(zh), :lang(ja)) .g-walk-mark span { font-size: 14px; }
@@ -263,6 +276,3 @@
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-switch > span { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-switch button { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-measure .cr-measure-state { font-size: 14px; }
-/* the fares' meter and tally (fares.js): no Latin letter-spacing on Chinese and Japanese */
-:root:is(:lang(zh), :lang(ja)) #g-walk-where :is(.fr-top, .fr-ride, .fr-night-t) { letter-spacing: 0.04em; font-size: 13px; }
-:root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-fares .eyebrow, :root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-fare-sum dt { letter-spacing: 0.06em; font-size: 13px; }
