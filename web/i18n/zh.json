@@ -1399,7 +1399,6 @@
   "walk.told.views_all": "涩谷的风景已全部找到",
   "game.act.take_car": "开走这辆车",
   "game.act.drive_this": "开这辆车",
-  "game.car.taken": "司机慌忙下车，站在人行道上喊：“喂！那是我的车！”",
   "koban.who": "交番的警察",
   "koban.noticed": "被注意到了",
   "koban.watched": "被盯上了",
@@ -1417,5 +1416,14 @@
   "dyn.koban.say.firm.3": "请退后。我不会再这么客气了。",
   "dyn.koban.say.last.1": "还这样？今晚我会一直看着你的。",
   "dyn.koban.say.last.2": "我记住你的脸了。拜托，看信号灯。",
-  "dyn.koban.say.last.3": "要问路的话，来交番找我。"
+  "dyn.koban.say.last.3": "要问路的话，来交番找我。",
+  "dyn.take.ja.1": "ちょっと！それ、私の車！",
+  "dyn.take.ja.2": "えっ、何するんですか！",
+  "dyn.take.ja.3": "うそでしょ…！誰か、止めて！",
+  "dyn.take.sub.1": "喂！那是我的车！",
+  "dyn.take.sub.2": "哎，你干什么！",
+  "dyn.take.sub.3": "不会吧！谁来拦住那个人！",
+  "dyn.koban.say.take.1": "喂！那辆车不是你的。请开回来。",
+  "dyn.koban.say.take.2": "我都看见了。请把车还给司机。",
+  "dyn.koban.say.take.3": "别急。把车停回原来的地方。"
 }

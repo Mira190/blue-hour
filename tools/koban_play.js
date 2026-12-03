@@ -7,6 +7,8 @@
 //   4. back on the pavement: forgotten in under 40 s, the mark gone;
 //   5. on the carriageway between junctions, within sight: noticed as a crossing away from the crossing ('road');
 //   6. your car through a red within sight (koban.note, as game.js redLight calls it): noticed at once, no second toast;
+//   6b. a car of the traffic taken within sight (koban.note 'take', game.js takeNow): noticed at once; on foot again,
+//      forgotten within 9 s;
 //   7. far from the box, in a road: nothing.
 //   xvfb-run -a node tools/koban_play.js [out_dir] [WxH]          LANG=en|zh|ja
 const { chromium } = require('playwright');
@@ -100,6 +102,14 @@ const [W, H] = size.split('x').map(Number), phone = W < 600, tag = phone ? 'phon
   r = await p.evaluate(S => { const k = window.__game.koban(), n = document.querySelectorAll('.g-toast').length, got = k.note('red', { x: S[0] + 20, y: S[1] }); return { got, stage: k.state.stage, toast: [...document.querySelectorAll('.g-toast')].map(e => e.textContent).pop() || '', n }; }, at.S);
   if (!r.got || r.stage !== 1 || !r.toast.includes(who)) fail(`a red run in sight: ${JSON.stringify(r)}`); else ok(`a red run in sight: noticed at once ("${r.toast}")`);
   await stand(at.pave, 40);
+  // 6b. a car of the traffic taken in sight (as game.js takeNow calls it): noticed at once; out of it on foot, forgotten
+  // sooner than a walk against the light is (twice as fast, from the first second)
+  r = await p.evaluate(S => { const k = window.__game.koban(), got = k.note('take', { x: S[0] + 20, y: S[1] }); return { got, stage: k.state.stage, took: k.state.took, toast: [...document.querySelectorAll('.g-toast')].map(e => e.textContent).pop() || '' }; }, at.S);
+  if (!r.got || r.stage !== 1 || !r.took || !r.toast.includes(who)) fail(`a car taken in sight: ${JSON.stringify(r)}`); else ok(`a car taken in sight: noticed at once ("${r.toast}")`);
+  await stand(at.pave, 9);
+  r = await p.evaluate(() => ({ ...window.__game.koban().state }));
+  if (r.stage !== 0) fail(`out of the car taken, on the pavement 9 s: still noticed (${JSON.stringify(r)})`); else ok('out of the car taken: forgotten within 9 s on the pavement');
+  await stand(at.pave, 10);
   // 7. far off
   r = await p.evaluate(F => ({ got: window.__game.koban().note('red', { x: F[0], y: F[1] }), why: window.__game.koban().offence(F[0], F[1]) }), at.far);
   r.top = (await stand(at.far, 3)).top;

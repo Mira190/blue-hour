@@ -1404,7 +1404,6 @@
   "walk.told.views_all": "Every view of Shibuya found",
   "game.act.take_car": "Take this car",
   "game.act.drive_this": "Drive this car",
-  "game.car.taken": "The driver scrambles out onto the pavement: “Hey! That’s my car!”",
   "koban.who": "Officer at the koban",
   "koban.noticed": "Noticed",
   "koban.watched": "Watched",
@@ -1422,5 +1421,14 @@
   "dyn.koban.say.firm.3": "Step back, please. I won't ask so nicely again.",
   "dyn.koban.say.last.1": "Still? I'll be keeping an eye on you tonight.",
   "dyn.koban.say.last.2": "I know your face now. Please, the lights.",
-  "dyn.koban.say.last.3": "Come and see me at the box if you need the way."
+  "dyn.koban.say.last.3": "Come and see me at the box if you need the way.",
+  "dyn.take.ja.1": "ちょっと！それ、私の車！",
+  "dyn.take.ja.2": "えっ、何するんですか！",
+  "dyn.take.ja.3": "うそでしょ…！誰か、止めて！",
+  "dyn.take.sub.1": "Hey! That's my car!",
+  "dyn.take.sub.2": "Wait, what are you doing?!",
+  "dyn.take.sub.3": "You can't be serious! Someone, stop them!",
+  "dyn.koban.say.take.1": "Hey! That car isn't yours. Bring it back, please.",
+  "dyn.koban.say.take.2": "I saw that. Give the driver their car back.",
+  "dyn.koban.say.take.3": "Easy now. Leave that car where you found it."
 }

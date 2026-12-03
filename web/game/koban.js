@@ -3,7 +3,9 @@
 // at every change of the lights. Nobody is chased and nothing is lost: step out against the light, or across the
 // traffic where there is no crossing, and you are noticed. A whistle from the box, a word from the officer in the
 // corner of the screen, and a mark under the hour that says you are being watched; keep at it and the word gets firmer;
-// wait at the kerb a while and the mark fades. Your car through a red within sight of the box is noticed the same way.
+// wait at the kerb a while and the mark fades. Your car through a red within sight of the box is noticed the same way,
+// and so is a car taken from the traffic (game.js takeNow, taken.js): noticed at once, and forgotten as anything is, a
+// little sooner on foot again, and not while that car is driven hard (over CALM) within its sight.
 //
 // Nothing here draws the world: game.js gives where you are and how (mode, x, y, z), the box's place, the junctions
 // and the ground, and asks tick() each frame and note() when your car goes through a red (game.js redLight).
@@ -19,11 +21,12 @@ window.OEKoban = (function () {
   const AGAIN = 7;         // s held at the top before the officer says it a third time
   const NODE = 20;         // m round a signalled junction's node where the road is a crossing's, not a stretch to cross
   const READ = 0.2;        // s between looks (five a second is enough)
+  const CALM = 12.5;       // m/s (45 km/h): a car taken and driven faster than this in sight of the box is not forgotten
 
   function create({ spot, junctions, carriageway, facing, whistle, say, corner }) {
     if (!spot || !spot.at) return null;
     const [kx, ky] = spot.at, watch = spot.watch || 90;
-    let lvl = 0, stage = 0, quiet = 99, read = 0, why = '', top = 0, told = 0, cars = 0;
+    let lvl = 0, stage = 0, quiet = 99, read = 0, why = '', top = 0, told = 0, cars = 0, took = false;
     const st = { lvl: 0, stage: 0, why: '', told: 0 }; // (read by a harness: tools/koban_play.js)
 
     // the mark under the hour: an eye, its word, and a line that empties as you are forgotten
@@ -76,28 +79,33 @@ window.OEKoban = (function () {
       st.x = p.x; st.y = p.y;
       const near = Math.hypot(kx - p.x, ky - p.y) < watch && Math.abs((spot.z ?? p.z) - p.z) < 8;
       if ((read -= dt) <= 0) { read = READ; why = near && p.mode === 'foot' ? offence(p.x, p.y) : ''; }
-      if (why) { lvl = Math.min(1, lvl + RISE * dt); quiet = 0; } else if ((quiet += dt) > QUIET) lvl = Math.max(0, lvl - FALL * dt);
+      // (a car taken: held in mind while it is driven hard in sight; out of it on foot, let go of twice as fast)
+      const hard = took && p.mode === 'car' && p.taken && near && (p.speed || 0) > CALM, left = took && p.mode === 'foot';
+      if (why) { lvl = Math.min(1, lvl + RISE * dt); quiet = 0; } else if (hard) quiet = 0; else if ((quiet += dt) > (left ? 0 : QUIET)) lvl = Math.max(0, lvl - FALL * (left ? 2 : 1) * dt);
+      st.took = took; st.hard = hard;
       if (stage === 0 && lvl >= NOTICED) { stage = 1; speak(why || 'red'); }
       else if (stage === 1 && lvl >= WATCHED) { stage = 2; top = 0; speak('firm'); }
       else if (stage === 2 && lvl >= 0.99 && why && (top += dt) > AGAIN) { top = 0; lvl = WATCHED; speak('last'); }
-      if (stage > 0 && lvl <= 0.02) { stage = 0; lvl = 0; }
+      if (stage > 0 && lvl <= 0.02) { stage = 0; lvl = 0; took = false; }
       st.lvl = lvl; st.stage = stage; st.why = why;
       draw();
     }
 
-    // your car through a red within sight of the box (game.js redLight): noticed at once
+    // your car through a red within sight of the box (game.js redLight), or a car of the traffic taken there (game.js
+    // takeNow): noticed at once
     function note(kind, p) {
-      if (kind !== 'red' || Math.hypot(kx - p.x, ky - p.y) > watch * 1.5) return false;
+      if ((kind !== 'red' && kind !== 'take') || Math.hypot(kx - p.x, ky - p.y) > watch * (kind === 'take' ? 1.2 : 1.5)) return false;
       st.x = p.x; st.y = p.y; cars++;
       lvl = Math.max(lvl, stage ? WATCHED : NOTICED) + 1e-3; quiet = 0;
       stage = stage ? 2 : 1;
-      speak(stage > 1 ? 'firm' : 'red');
+      if (kind === 'take') { took = true; st.took = true; }
+      speak(stage > 1 ? 'firm' : kind);
       st.lvl = lvl; st.stage = stage; st.cars = cars;
       draw();
       return true;
     }
     // a new walk, or the page leaving it: forgotten
-    function clear() { lvl = 0; stage = 0; quiet = 99; why = ''; top = 0; st.lvl = 0; st.stage = 0; draw(); }
+    function clear() { lvl = 0; stage = 0; quiet = 99; why = ''; top = 0; took = false; st.lvl = 0; st.stage = 0; st.took = false; draw(); }
 
     return { tick, note, clear, state: st, offence, get at() { return spot.at; } };
   }

@@ -29,6 +29,7 @@
     "web/game/walk.js",
     "web/game/walktalk.js",
     "web/game/koban.js",
+    "web/game/taken.js",
     "web/game/tonight.js",
     "web/game/regulars.js",
     "web/game/places.js",
@@ -62,6 +63,9 @@
      "create"
     ],
     "OEStory": [
+     "create"
+    ],
+    "OETaken": [
      "create"
     ],
     "OETonight": [

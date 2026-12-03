@@ -229,10 +229,18 @@ window.OEStopFX = (function () {
       });
     }
     function release() { if (g && letGo < 0) letGo = 0; }
+    // (off while the walk is on: the air is the story's, made for its episode's opening (story.js dress) so that a Stop
+    // catches it, and the walk has no Stop. Left there, a flock and leaves with nothing to explain them hung round the
+    // walker on streets with no trees, and in a harness's held world, which advance() moves without the air, they hung
+    // still in the middle of the street; the story has it back as it was)
+    let off = false;
+    function hide(on) { off = !!on; if (amb && amb.visible === off) amb.visible = !off; }
     function tick(dt, scale, player, high = false) {
       const wdt = dt * scale, running = scale > 0.5;
       if (want && kit) air(player, { leaves: want.nl, birds: want.nb });
-      if (amb) {
+      if (amb && off) amb.visible = false;
+      else if (amb) {
+        amb.visible = true;
         if (running) amb.position.y += (player.y - amb.position.y) * Math.min(1, dt * 2); // (it comes with you up a stair; held, it stays where it hung)
         local.copy(player).sub(amb.position);
         drift += wdt;
@@ -252,7 +260,7 @@ window.OEStopFX = (function () {
     // (for the checks: where the street's own things in the air are now, each leaf or handbill off the ground and each
     // pigeon, so that a harness can see that they move once time runs again and nothing hangs: tools/story_play.js)
     const airborne = () => (amb ? [...leaves.userData.it.filter(c => c.p.y > 0.03).map(c => c.p.toArray()), ...birds.userData.it.map(b => b.p.toArray())] : []);
-    return { air, start, release, tick, dispose, warm, airborne, get on() { return !!g; } };
+    return { air, start, release, tick, hide, dispose, warm, airborne, get on() { return !!g; }, get airShown() { return !!(amb && amb.visible); } };
   }
   return { create };
 })();

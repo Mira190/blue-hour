@@ -1399,7 +1399,6 @@
   "walk.told.views_all": "渋谷の眺めをすべて見つけた",
   "game.act.take_car": "この車を奪う",
   "game.act.drive_this": "この車を運転する",
-  "game.car.taken": "運転手が慌てて歩道へ降りる。「ちょっと！私の車！」",
   "koban.who": "交番のおまわりさん",
   "koban.noticed": "見られている",
   "koban.watched": "目をつけられた",
@@ -1417,5 +1416,14 @@
   "dyn.koban.say.firm.3": "下がってください。次はこんなに優しく言いませんよ。",
   "dyn.koban.say.last.1": "まだですか？今夜はずっと見てますからね。",
   "dyn.koban.say.last.2": "顔、覚えましたよ。お願いですから、信号を。",
-  "dyn.koban.say.last.3": "道が分からなければ、交番に寄ってくださいね。"
+  "dyn.koban.say.last.3": "道が分からなければ、交番に寄ってくださいね。",
+  "dyn.take.ja.1": "ちょっと！それ、私の車！",
+  "dyn.take.ja.2": "えっ、何するんですか！",
+  "dyn.take.ja.3": "うそでしょ…！誰か、止めて！",
+  "dyn.take.sub.1": "ちょっと！それ、私の車！",
+  "dyn.take.sub.2": "えっ、何するんですか！",
+  "dyn.take.sub.3": "うそでしょ…！誰か、止めて！",
+  "dyn.koban.say.take.1": "ちょっと！その車、あなたのじゃないでしょう。戻してください。",
+  "dyn.koban.say.take.2": "見てましたよ。運転手さんに車を返してあげてください。",
+  "dyn.koban.say.take.3": "落ち着いて。車は元の場所に戻しましょう。"
 }

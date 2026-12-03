@@ -845,6 +845,14 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 .g-walk-bark { position: absolute; left: 0; top: 0; width: max-content; max-width: min(300px, 78vw); box-sizing: border-box; padding: 6px 10px 7px; border: 1px solid rgba(255, 207, 138, 0.55); border-radius: 3px; background: rgba(4, 8, 18, 0.66);
   color: var(--paper); font: 400 13px/1.3 var(--f-body); text-shadow: 0 1px 6px #000; white-space: normal; text-wrap: balance; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; will-change: transform, opacity; } /* (a call longer than its box ran out of it: it wraps, tools/ui_fit.js) */
 .g-walk-bark::after { content: ""; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-top-color: rgba(4, 8, 18, 0.66); border-bottom: 0; }
+/* the driver of a car taken on the walk (taken.js): what they call after you, in Japanese, and under it the player's own
+   language, as a subtitle; a little larger than a call-out, it is shouted */
+.g-taken-say { border-color: rgba(244, 239, 230, 0.5); text-align: center; }
+.g-taken-say span { display: block; font: 500 15px/1.3 var(--f-body); letter-spacing: 0.02em; }
+.g-taken-say small { display: block; margin-top: 3px; font: 400 12.5px/1.3 var(--f-body); color: rgba(244, 239, 230, 0.78); }
+.g-taken-say small[hidden] { display: none; }
+.g-taken-say::after { left: calc(50% + var(--ax, 0px)); }
+.game-stage:has(#g-title:not([hidden])) .g-taken-say, .game-stage:has(.g-overlay:not([hidden])) .g-taken-say, .game-stage:is(.photo, .cine) .g-taken-say { visibility: hidden; }
 /* (a corner's button lit while the walk's way in speaks of it) */
 #g-walk-acts button.hl { border-color: var(--amber); color: var(--paper); box-shadow: 0 0 0 1px var(--amber), 0 0 22px rgba(255, 207, 138, 0.45); animation: g-walk-hl 1.6s ease-in-out infinite; }
 @keyframes g-walk-hl { 50% { box-shadow: 0 0 0 1px var(--amber), 0 0 6px rgba(255, 207, 138, 0.2); } }

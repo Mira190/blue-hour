@@ -3,7 +3,13 @@
 // and C brings their own car back. Fails if:
 //   - no car of the traffic standing still is offered (Take this car) to someone at its side;
 //   - E does not put you at the wheel of a car of that model and paint, lifted out of the traffic's slot;
-//   - nobody of the crowd stands on the pavement by its door, turned to the car;
+//   - standing beside it, the whole car and its driver are not made ready before E (game.js prepCar), or E does not put
+//     you at the wheel at once, in the same step, with no wait for the car to be made;
+//   - its driver is not out of the seat on the road beside the door, calling after you in Japanese (a bubble over their
+//     head, its subtitle in English under it), then back on the pavement turned to the car (taken.js);
+//   - within sight of the koban, its officer has not noticed (koban.js note 'take'), or the mark is not forgotten once
+//     you are out of the car (the people turned to it and the horns behind are counted, not asked for: a car at the
+//     head of an empty lane has nobody behind it);
 //   - the car does not move under W, or out of it it is not offered again (Drive this car);
 //   - C does not make your own car yours again, with the taken one still standing where it was left.
 // Takes stills of the moment after, from the chase camera.
@@ -59,27 +65,47 @@ const [,, out = '/tmp/take-car', size = '1440x900', hour = 'blue'] = process.arg
     }
     return null;
   });
+  if (await p.evaluate(() => !!(window.__game.stopFx && window.__game.stopFx.airShown))) fail('on the walk, the story\'s air (its leaves and pigeons, stopfx.js) is shown'); else ok('no story\'s air on the walk');
   if (!pick) { fail('no car standing in the traffic was offered to take'); await b.close(); process.exit(1); }
   ok(`offered "${pick.text}" beside a ${pick.model} ${pick.hex}`);
-  // (the car is made and its shaders compiled before it stands in for the traffic's: frames run meanwhile)
-  await p.evaluate(() => { const g = window.__game; g.interact(); g.hold(false); });
-  await p.waitForFunction(() => window.__game.myCar().taken, null, { timeout: 60000, polling: 200 }).catch(() => {});
+  // (the car and its driver made and warmed as you came near: the page's frames run meanwhile, the world held, so that the
+  // car you stand by is still there)
+  const key = `${pick.model}|${pick.hex}|`;
+  const t0 = Date.now();
+  const ready = await p.waitForFunction(k => (window.__game.takePreps() || []).some(q => q.key.startsWith(k) && q.ready), key, { timeout: 120000, polling: 250 }).then(() => true, () => false);
+  const prep = await p.evaluate(() => window.__game.takePreps());
+  if (!ready) fail(`standing beside it, its car was not made ready (${JSON.stringify(prep)})`);
+  else ok(`made ready beside it in ${((Date.now() - t0) / 1000).toFixed(1)} s, its driver at the wheel: ${JSON.stringify(prep)}`);
   const took = await p.evaluate(at => {
     const g = window.__game;
     g.hold(true);
-    const m = g.myCar(), st = m && m.D.st;
+    const a = g.currentAction();
+    if (!a || !/take/i.test(a.text)) return { lost: a ? a.text : null };
+    g.interact();
+    const m = g.myCar(), st = m && m.D.st, now = { mode: g.player.mode, taken: !!(m && m.taken) }; // (at once: in the same step)
     const inSlot = g.cars.live.some(c => c.line >= 0 && Math.hypot(c.x - at[0], c.y - at[1]) < 0.5);
-    for (let i = 0; i < 12; i++) g.advance(0.25);
-    // (whoever of the crowd now stands within 7 m of the door, turned towards the car)
-    const near = g.crowd.P.filter(q => q.state === 'reg' && Math.hypot(q.x - st.x, q.y - st.y) < 8);
     let meshes = 0; m.C.group.traverse(o => { if (o.isMesh && o.visible) meshes++; });
-    return { mode: g.player.mode, taken: !!(m && m.taken), model: m && m.C.name, still: inSlot, near: near.length, at: st && [st.x, st.y], meshes, inWorld: !!m.C.group.parent, vis: m.C.group.visible };
+    return { now, mode: g.player.mode, taken: !!(m && m.taken), model: m && m.C.name, still: inSlot, at: st && [st.x, st.y], meshes, inWorld: !!m.C.group.parent, vis: m.C.group.visible, koban: g.koban() && { ...g.koban().state }, kd: g.koban() ? Math.hypot(g.koban().at[0] - st.x, g.koban().at[1] - st.y) : null, street: { ...g.taken().state } };
   }, pick.at);
-  if (took.mode !== 'car' || !took.taken) fail(`E did not put you at the wheel (mode ${took.mode})`);
+  if (took.lost !== undefined) fail(`by the time it was ready, the car was no longer offered ("${took.lost}")`);
+  else if (!took.now.taken || took.now.mode !== 'car') fail(`E did not put you at the wheel at once (mode ${took.now.mode})`);
   else if (took.still) fail('the traffic still has a car in the slot of the one you took');
-  else ok(`at the wheel of the ${took.model} (${took.meshes} meshes shown, in the world ${took.inWorld}, visible ${took.vis})`);
-  if (!took.near) fail('nobody stands on the pavement by the door'); else ok('its driver is out on the pavement');
+  else ok(`at the wheel of the ${took.model} at once (${took.meshes} meshes shown, in the world ${took.inWorld}, visible ${took.vis})`);
+  if (took.street) console.log(`     (the street: ${took.street.heads} turned to it, ${took.street.honks} horns behind; the koban ${took.kd != null ? took.kd.toFixed(0) + ' m off' : 'none'})`);
+  if (took.kd != null && took.kd < 90) { if (!(took.koban && took.koban.stage >= 1 && took.koban.took)) fail(`taken ${took.kd.toFixed(0)} m from the koban, its officer did not notice (${JSON.stringify(took.koban)})`); else ok('the koban\'s officer noticed'); }
+  // its driver: out of the seat, calling after you, then on the pavement turned to the car (taken.js)
+  const drv = await p.evaluate(() => {
+    const g = window.__game, T = g.taken(), out = [];
+    for (let i = 0; i < 20; i++) { g.advance(0.1); const d = T.driver; if (i === 1 || i === 6 || i === 12) out.push(d ? { phase: T.state.phase, x: +d.x.toFixed(2), y: +d.y.toFixed(2) } : null); }
+    const el = document.querySelector('.g-taken-say');
+    return { out, said: T.state.said, bubble: el ? { ja: el.querySelector('span').textContent, sub: el.querySelector('small').textContent, op: el.style.opacity } : null, phase: T.state.phase };
+  });
+  if (!drv.said || !/[\u3040-\u30ff]/.test(drv.said)) fail(`its driver did not call after you in Japanese (${JSON.stringify(drv)})`);
+  else if (!drv.bubble || drv.bubble.op !== '1' || !drv.bubble.sub) fail(`no bubble over the driver with its subtitle (${JSON.stringify(drv.bubble)})`);
+  else ok(`its driver out of the seat (${drv.out.map(o => o && o.phase).join(' > ')}), calling "${drv.bubble.ja}" / "${drv.bubble.sub}"`);
   await shot('taken');
+  const later = await p.evaluate(() => { const g = window.__game, T = g.taken(), d = T.driver, m = g.myCar().D.st; for (let i = 0; i < 30; i++) g.advance(0.1); return d ? { phase: T.state.phase, fromCar: Math.hypot(T.driver.x - m.x, T.driver.y - m.y) } : null; });
+  if (!later || later.fromCar < 1.4) fail(`its driver did not step back from the car (${JSON.stringify(later)})`); else ok(`its driver back on the pavement, ${later.fromCar.toFixed(1)} m from the car (${later.phase})`);
   const drove = await p.evaluate(() => {
     const g = window.__game, st = g.myCar().D.st, x0 = st.x, y0 = st.y;
     g.keys.add('KeyW'); for (let i = 0; i < 16; i++) g.advance(0.125); g.keys.delete('KeyW');
