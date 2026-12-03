@@ -235,6 +235,9 @@ window.OEGameRides = function (g) {
     }
     return gap;
   }
+  // a new driver for a ride's car on a new way, setting off from where the car stands (cars.js chauffeur at, issue 198);
+  // at is given to that call alone, never kept in the opts a later new way is made from
+  const takeOver = (o, rt, opts) => OECars.chauffeur(o.C, rt, Object.assign({}, opts, { at: o.drv.st }));
   // a ride (kind 'taxi' or 'hire') from a traffic car or a place on the roads, on its planned route to the pick-up
   function newRide(kind, from, pickup, plan, dest = null) {
     const tcfg = Object.assign({}, g.vlib.info.cars.liveries.taxi, ((g.G.vehicles || {}).cars || {}).taxi);
@@ -487,7 +490,7 @@ window.OEGameRides = function (g) {
     Object.assign(o, { dest, phase: 'driving', meter: 0, talkT: g.clockT + 9, t0: g.clockT });
     o.drv.leave();
     const opts = Object.assign(rideGuard(o.C), { keep: g.keepSign, from: o.inLane ? 'lane' : 'kerb', lights: g.junctions, priority: true, callFrom: 200, now: rideClock, pace: dest.id === 'story' ? STORY_PACE : 1 }); // (got back into in its lane: on from there; you in it, its green called ahead, as for one coming for you; the story's car, briskly: STORY_PACE)
-    o.drv = OECars.chauffeur(o.C, rt, opts);
+    o.drv = takeOver(o, rt, opts);
     o.drv.opts = opts; // (for a new way round a jam)
     openKerb(o); // (and where it sets you down: issue 208)
     o.inLane = o.hold = false;
@@ -498,7 +501,7 @@ window.OEGameRides = function (g) {
     const o = g.ride;
     o.phase = 'leaving'; o.t0 = g.clockT; o.hold = false;
     const pl = g.placeOf(o.drv.st), pts = pl ? g.roads.onward({ to: pl }, 260) : [];
-    if (pts.length > 1) { o.drv.leave(); o.drv = OECars.chauffeur(o.C, { pts, end: false, nodes: pts.nodes, mids: pts.mids }, Object.assign(rideGuard(o.C), { keep: g.keepSign, from: o.inLane || o.drv.st.v > 1 ? 'lane' : 'kerb', v: o.drv.st.v, lights: g.junctions, now: rideClock })); } // (left in its lane, in the traffic: on from there, not from the kerb)
+    if (pts.length > 1) { o.drv.leave(); o.drv = takeOver(o, { pts, end: false, nodes: pts.nodes, mids: pts.mids }, Object.assign(rideGuard(o.C), { keep: g.keepSign, from: o.inLane || o.drv.st.v > 1 ? 'lane' : 'kerb', v: o.drv.st.v, lights: g.junctions, now: rideClock })); } // (left in its lane, in the traffic: on from there, not from the kerb)
   }
   function leaveRide() {
     const o = g.ride;
@@ -823,7 +826,7 @@ window.OEGameRides = function (g) {
       if (T.held > 40) { // (on from where it stands, by the nearest road's lane)
         const pl = g.placeOf(st), to = o.phase === 'coming' ? o.pickup : T.rt.to, rt2 = pl && to && g.roads.route(pl, to, 6000);
         const p0 = rt2 && rt2.pts[0], p1 = rt2 && rt2.pts[Math.min(1, rt2.pts.length - 1)], clear = p0 && g.cars.footprint(p0[0], p0[1], st.z, Math.atan2(p1[0] - p0[0], p1[1] - p0[1]), o.C.half, o.C.hw, 0.1) === 0; // (not on into a car where it takes up the lane; after a minute on all the same, its driver braking for what is in its way: it stood for good, Higashiyama)
-        if (rt2 && (clear || T.held > 60)) { const opts = Object.assign({}, o.drv.opts, { from: 'lane', v: 0 }); o.drv.leave(); o.drv = OECars.chauffeur(o.C, rt2, opts); o.drv.opts = opts; o.sig = []; o.scr = []; o.qArms = []; o.turn = null; o.qT = 0; o.qAt = null; o.rerouteT = g.clockT; }
+        if (rt2 && (clear || T.held > 60)) { const opts = Object.assign({}, o.drv.opts, { from: 'lane', v: 0 }); o.drv.leave(); o.drv = takeOver(o, rt2, opts); o.drv.opts = opts; o.sig = []; o.scr = []; o.qArms = []; o.turn = null; o.qT = 0; o.qAt = null; o.rerouteT = g.clockT; }
       }
       return;
     }
@@ -840,7 +843,7 @@ window.OEGameRides = function (g) {
     // round: on by the new way, from its lane
     const opts = Object.assign({}, o.drv.opts, { from: 'lane', v: 0 });
     o.drv.leave();
-    o.drv = OECars.chauffeur(o.C, T.rt, opts);
+    o.drv = takeOver(o, T.rt, opts);
     o.drv.opts = opts;
     o.sig = []; o.scr = []; o.qArms = [];
     o.turn = null; o.qT = 0; o.qAt = null; o.rerouteT = g.clockT;
@@ -947,7 +950,7 @@ window.OEGameRides = function (g) {
           if (alt.T + 3 < o.drv.timeLeft() + left) {
             const opts = Object.assign({}, alt.opts, { from: 'lane', v: st.v });
             o.drv.leave();
-            o.drv = OECars.chauffeur(o.C, alt.rt, opts);
+            o.drv = takeOver(o, alt.rt, opts);
             o.drv.opts = opts;
             st = o.drv.st;
             o.sig = alt.sig; o.scr = alt.scr; o.scrJ = alt.scrJ; o.qArms = alt.qArms; o.rerouteT = g.clockT;
@@ -980,7 +983,7 @@ window.OEGameRides = function (g) {
         if (rt && sooner && rt.len < left + (o.phase === 'driving' ? Math.max(150, left * 0.25) : 300) && !(rt.nodes || []).some(nd => shun.has(nd.line))) {
           const opts = Object.assign({}, o.drv.opts, { from: 'lane', v: st.v });
           o.drv.leave();
-          o.drv = OECars.chauffeur(o.C, rt, opts);
+          o.drv = takeOver(o, rt, opts);
           o.drv.opts = opts;
           st = o.drv.st;
           o.sig = []; o.scr = []; o.qArms = []; o.rerouted = (o.rerouted || 0) + 1; // (the lights it was to stop at were on the old way)
@@ -1005,7 +1008,7 @@ window.OEGameRides = function (g) {
         if (rt && rt.len < left * 3 + 400 && !(rt.nodes || []).slice(0, 3).some(nd => nd.line === exitLine)) {
           const opts = Object.assign({}, o.drv.opts, { from: 'lane', v: 0 });
           o.drv.leave();
-          o.drv = OECars.chauffeur(o.C, rt, opts);
+          o.drv = takeOver(o, rt, opts);
           o.drv.opts = opts;
           st = o.drv.st;
           o.sig = []; o.scr = []; o.qArms = []; o.boxT = 0; o.rerouted = (o.rerouted || 0) + 1; o.boxRound = (o.boxRound || 0) + 1;

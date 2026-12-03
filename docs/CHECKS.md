@@ -127,6 +127,10 @@ The static checks:
 - the visibility sweep against exact rays (`tools/vis_unit.js`), and every draw of the city judged from the eye it is
   drawn from: a film's camera placed in the draw, a second camera (`tools/vis_draw_unit.js`, issue 279);
 - the frame-time governor on modelled devices (`tools/governor_unit.js`);
+- a car given a new driver (a ride setting off with you in it, pulling away once you are out, a new way round a jam, the
+  autopilot's) sets off from where it stands, never put at its new way's kerb or lane, and every such call in the game
+  gives the driver its car's place (`tools/takeover_unit.js`, issue 198; `tools/ride_people.js` watches the ride a second
+  and a half past setting you down and fails on a car moved more than its speed when a new driver takes it);
 - the story's guide without a browser: round a held crowd by its gap, never through a person, and in front of a player
   who runs, stops and overtakes him (`tools/guide_unit.js`);
 - the walk's people without a browser: their stories played in random orders with the walk's line's incident falling
