@@ -3909,6 +3909,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // out in ({ t, w }), null on the title and in the story; walkUi: its title step and its corner of the screen
   let walk = null, walkUi = null, tonight = null, regulars = null; // (regulars: the street's own people, regulars.js)
   let koban = null; // (the police box's eye on the walk: koban.js)
+  let bike = null; // (the walk's bicycle: bike.js)
+  const bikeOn = () => !!walk && !!walkUi && walkUi.walking && !cine.active && !(story && story.film); // (on the walk only, never in a case)
   let taken = null; // (a car taken on the walk: its driver and the street, taken.js)
   // a controller (pad.js): its buttons are the keys the keyboard has for them, its sticks are read in simulate, and the
   // card or panel that is up has its buttons moved through and pressed
@@ -4286,6 +4288,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (the story's map, in the story or on the walk: none of the old free game's instruments. Its survey lens, its
     // height guess, its passport, its map that sent you anywhere at once, the phone, the taxi at the kerb and the route
     // keys opened panels of a game the story is not, and the map's Travel here could take a player out of a case)
+    if (bike && bike.key(c)) return; // (the bicycle's bell, its walk beside you, an umbrella: bike.js)
     if (story && STORY_OFF.has(c)) return;
     if (c === 'KeyE' || c === 'KeyF' && !(player.mode === 'ferry' || player.mode === 'rail' || player.mode === 'ride')) interact();
     else if (c === 'KeyF' && (player.mode === 'ferry' || player.mode === 'rail')) skip = !skip;
@@ -4343,7 +4346,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     look: (dx, dy) => { cam.yawTo = cam.pitchTo = null; cam.yaw += dx * 0.006; cam.pitch = Math.max(-0.25, Math.min(1.35, cam.pitch + dy * 0.005)); cam.lastInput = clockT; },
     changed: v => { if (player.mode === 'car') H.toast(v ? OEI18n.t('game.car.mouse.on') : OEI18n.t('game.car.mouse.off')); } }) : null;
   if (touch && $('#gm-steer')) $('#gm-steer').closest('.field').hidden = true; // (a phone steers with its stick)
-  on($('#gp-alt'), 'click', () => { const a = altAction(); if (a) { A.start(); a.act(); } });
+  on($('#gp-alt'), 'click', () => { const a = (bike && bike.alt()) || altAction(); if (a) { A.start(); a.act(); } });
   // on a phone the prompt is a button too, and two fingers on the picture zoom as the wheel does
   if (touch) on($('#gp-main'), 'click', () => interact());
   function zoom(f) {
@@ -4493,6 +4496,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (here && player.vehicle.moved) return { key: 'E', text: OEI18n.t('game.act.get_off_at', { name: here.name }), act: alightRail };
       return null;
     }
+    if (player.mode === 'bike') return bike ? bike.action() : null; // (on a bicycle: off it, on it again, its bell on a phone)
     if (player.mode === 'car') return myCar.D.st.speed < 1.5 ? { key: 'E', walk: true, text: OEI18n.t('game.act.get_out'), act: exitCar } : null;
     if (player.mode === 'ride') return ride && ride.phase !== 'asking' && ride.drv.st.v < 0.5 ? { key: 'E', story: true, text: ride.phase === 'arrived' ? OEI18n.t('game.act.get_out_at', { name: ride.dest.name }) : OEI18n.t('game.act.get_out_here'), act: leaveRide } : null;
     if (player.auto) return player.auto.label ? { key: '', text: player.auto.label } : null;
@@ -4512,6 +4516,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (on the walk: a stretch of stone to sit on and watch the crossing from; perch.js)
     const ph = walk && perch && player.mode === 'foot' && perch.near(player.x, player.y, player.z);
     if (ph) return { key: 'E', walk: true, text: ph.verb, act: () => sitDown(ph) };
+    { const b = bike && player.mode === 'foot' ? bike.action() : null; if (b) return b; } // (a share cycle in its port, one you left: bike.js)
     if (fish) { // at a fishing spot (the first time, the code comes with the key press)
       const sp = fish.api ? null : fishSpot(14), a = fish.api ? fish.api.action() : sp && { key: 'E', text: OEI18n.t('game.fish.at', { name: sp.name }), act: () => fishLoad().then(api => (api ? api.start() : H.toast(OEI18n.t('game.fish.no_tackle')))) };
       if (a) return a;
@@ -5467,6 +5472,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       project: (x, y, z) => { markV.set(x, z, -y).project(camera); return markV.z > 1 || markV.z < -1 ? null : { x: (markV.x + 1) / 2 * stageW, y: (1 - markV.y) / 2 * stageH }; },
       crowd, cars, honk: (g, p) => A.honk(g, p), ground: (x, y, z) => { const f = nav.floorAt(x, y, z); return f ? f.z : null; }, clock: () => clockT,
       seen: (x, y, z) => crowd.seen(x, y, z), audible: () => (A.on && !A.muted ? (A.heard ? A.heard('near') : 1) : 0) });
+    // the walk's bicycle (bike.js; game.json walk.bikes): a share cycle from its port, ridden, rung through the crowd, walked
+    // beside you through it, stood on its stand or docked again
+    if (window.OEBike && G.walk && G.walk.bikes) bike = OEBike.create({ data: G.walk.bikes, world, W, stage, camera, cam, nav, posts, crowd, touch, player, H,
+      get A() { return A; }, blendFrom: (d, io) => blendFrom(d, io), carBoxes: (x, y, r) => carBoxes(x, y, r), k: c => k(c), clock: () => clockT, night: () => U.uNight.value,
+      project: (x, y, z) => { markV.set(x, z, -y).project(camera); return markV.z > 1 || markV.z < -1 ? null : { x: (markV.x + 1) / 2 * stageW, y: (1 - markV.y) / 2 * stageH }; },
+      on: () => bikeOn() && !dlg.open && !photo.on && !uiOpen(), hide: () => photo.on || cine.active || dlg.open });
     // the menu's Bring your car: to the kerb nearest you, as a free ride's own car is called (and the menu put away to see it)
     { const gc = $('#gm-car'); if (gc) on(gc, 'click', () => { toggleMenu(); bringCar(); }); }
     // the menu's way into the story from the walk: the page again, straight into its first episode (as Play it again)
@@ -5916,6 +5927,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         // on foot, the minimap opens out to show the car coming and the pick-up, as the app's map does
         if (player.mode === 'foot') radius = Math.max(radius, Math.min(480, 1.18 * Math.max(Math.hypot(st.x - player.x, st.y - player.y), Math.hypot(ride.pickup.x - player.x, ride.pickup.y - player.y))));
       }
+      if (bike && walk) for (const d of bike.docks()) icons.push({ kind: 'bike', x: d.x, y: d.y }); // (the share cycles' ports: bike.js)
       for (const n of npcs) if (wantsTalk(n)) icons.push({ kind: 'npc', x: n.x, y: n.y, color: '#e0a21a', pin: true });
       for (const o of sideObjectives()) icons.push({ kind: 'quest2', x: o.at[0], y: o.at[1] });
       if (ob && ob.at) icons.push({ kind: 'quest', x: ob.at[0], y: ob.at[1], pin: true });
@@ -5923,7 +5935,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       drawMini({ x: me.x, y: me.y, yaw: player.mode !== 'heli' ? cam.yaw : cam.mode === 'bird' ? heli.st.h : cam.mode === 'cockpit' ? heli.st.h - cam.lookYaw : cam.yaw, heading: player.mode === 'heli' ? heli.st.h : player.mode === 'ferry' ? player.vehicle.h : player.h,
         radius: mini.r += (radius - mini.r) * Math.min(1, dt * 2.5), route: guide.pts ? [[me.x, me.y]].concat(gold.ahead()) : null, icons, ride: rideRoute });
       if (!hud('#g-bigmap').hidden && Math.floor(clockT * 2) !== Math.floor((clockT - dt) * 2)) drawBig();
-      const a = currentAction(), alt = altAction();
+      const a = currentAction(), alt = (bike && bike.alt()) || altAction();
       hud('#g-prompt').hidden = !a && !alt;
       hud('#gp-main').hidden = !a; hud('#gp-alt').hidden = !alt;
       if (alt) { put('#gp-alt-key', alt.key); put('#gp-alt-text', alt.text); }
@@ -6096,7 +6108,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const lk = gamepad.look;
       if ((lk.x || lk.y) && player.mode === 'foot' && !photo.on && !closeup && !dlg.holds && !uiOpen()) { const ls = fpOn ? lensTurn() : 1; cam.yawTo = cam.pitchTo = null; cam.yaw += lk.x * 2.6 * dt * ls; cam.pitch = Math.max(fpOn ? -0.6 : -0.25, Math.min(fpOn ? 1.62 : 1.35, cam.pitch + lk.y * 1.7 * dt * ls)); cam.lastInput = clockT; }
     }
-    if (D.district && playing && (player.mode === 'foot' || player.mode === 'car') && !inFrame(player.x, player.y, 8)) districtEdge(); // (a phone's district: its edge, said)
+    if (D.district && playing && (player.mode === 'foot' || player.mode === 'car' || player.mode === 'bike') && !inFrame(player.x, player.y, 8)) districtEdge(); // (a phone's district: its edge, said)
     const fwd = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0) + joy.y + (gamepad ? gamepad.move.y : 0);
     const keySide = (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0);
     if (msteer) msteer.tick();
@@ -6134,6 +6146,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       liftStep(dt);
     } else if (player.mode === 'rail') {
       player.rig.animate(dt, 0, 'ground', clockT);
+    } else if (player.mode === 'bike') {
+      if (bike) bike.step(dt, held ? 0 : fwd, held ? 0 : side);
     } else if (player.mode === 'car') {
       carStep(dt, held ? 0 : fwd, held ? 0 : side);
     } else if (player.mode === 'ferry') {
@@ -6242,8 +6256,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     crowd.bodies = crowdKeep(cx, cy, false, dt);
     crowd.finder = !!(story && story.finder) && player.mode === 'foot'; // (the finder raised: the crowd gives its view room as it gives the lens behind you, actors.js lensUpdate, issue 232)
     if (regulars && (!story || (walk && walkUi.walking))) regulars.tick(dt); // (before the crowd's step: whoever is lent to a routine knows where to be)
-    if (walk && koban && walkUi.walking && !photo.on && !cine.active) koban.tick(dt, { mode: player.mode, x: player.x, y: player.y, z: player.z, taken: !!(myCar && myCar.taken && player.mode === 'car'), speed: player.mode === 'car' && myCar ? Math.abs(myCar.D.st.speed) : 0 }); // (the koban's eye on the crossing, by the world's own step: koban.js)
-    crowd.update(dt, cx, cy, clockT, player.mode === 'foot' ? player : player.mode === 'car' ? { x: player.x, y: player.y, h: player.h, speed: myCar.D.st.v, r: 1.1 } : null);
+    if (walk && koban && walkUi.walking && !photo.on && !cine.active) koban.tick(dt, { mode: player.mode, x: player.x, y: player.y, z: player.z, taken: !!(myCar && myCar.taken && player.mode === 'car'), bike: bike ? bike.offence() : '', speed: player.mode === 'car' && myCar ? Math.abs(myCar.D.st.speed) : 0 }); // (the koban's eye on the crossing, by the world's own step: koban.js)
+    if (bike) bike.tick(dt, bikeOn()); // (the bicycles in their ports, the one you ride: bike.js)
+    crowd.update(dt, cx, cy, clockT, player.mode === 'foot' ? player : player.mode === 'bike' && bike ? bike.body() : player.mode === 'car' ? { x: player.x, y: player.y, h: player.h, speed: myCar.D.st.v, r: 1.1 } : null);
     if (colonies.length) {
       const L = dayLimits();
       for (const c of colonies) c.update(dt, { min: clock.min, sunset: L.sunset, sunrise: L.sunrise }, cx, cy, U.uNight.value);
@@ -6255,7 +6270,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     benchBudget += dt * 60; // keep what the benches near the player offer up to date, about 60 a second
     if (benchBudget >= 1) { benches.refresh(benchLit, cx, cy, CR.radius_m || 450, Math.floor(benchBudget)); benchBudget -= Math.floor(benchBudget); }
     // the traffic brakes for you on foot and for your car, and swings out round a car pulled in at the kerb
-    const blockers = player.mode === 'foot' ? [player] : [];
+    const blockers = player.mode === 'foot' || player.mode === 'bike' ? [player] : [];
     for (const n of npcs) if (Math.abs(n.x - cx) < 700 && Math.abs(n.y - cy) < 700) blockers.push({ x: n.x, y: n.y, z: n.z, fixed: true }); // (they stand their ground)
     // (and the story's figures and the guide, drawn where the traffic runs: passed with room or slowly, never skimmed, #276)
     for (const f of storyFigs) if (!(f.rig && f.rig.root && !f.rig.root.visible) && Math.abs(f.x - cx) < 700 && Math.abs(f.y - cy) < 700) blockers.push({ x: f.x, y: f.y, z: f.z || 0, fixed: true, pass: true });
@@ -7237,8 +7252,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // back towards it turned the walk with the camera and the view spun round and round at 150 degrees a second, and a
     // walk across it swung the view the moment the wait ran out
     const idle = clockT - cam.lastInput;
-    if (follow != null && idle > (veh || air ? 0.9 : 1.6) && moving && !fpOn) { // (not with the camera at your eye: the lens turns only with the hand)
-      if (veh || air) cam.yaw += angDiff(follow, cam.yaw) * Math.min(1, dt * (veh ? 2.6 : 1.4 + Math.min(1.6, heli.st.speed * 0.04)));
+    const awheel = player.mode === 'bike' && !!bike && !bike.pushing;
+    if (follow != null && idle > (veh || air || awheel ? 0.9 : 1.6) && moving && !fpOn) { // (not with the camera at your eye: the lens turns only with the hand)
+      if (veh || air || awheel) cam.yaw += angDiff(follow, cam.yaw) * Math.min(1, dt * (veh ? 2.6 : awheel ? 1.8 : 1.4 + Math.min(1.6, heli.st.speed * 0.04)));
       else cam.yaw += Math.sin(angDiff(follow, cam.yaw)) * 0.9 * Math.min(1, (idle - 1.6) / 1) * Math.min(1, player.speed / 2) * Math.min(dt, 0.1);
     }
     if (cam.distTo) { cam.dist += (cam.distTo - cam.dist) * Math.min(1, dt * 2.5); if (Math.abs(cam.distTo - cam.dist) < 0.05) cam.distTo = 0; } // easing in or out
@@ -7247,7 +7263,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (in a car it stands back a little more with the speed, eased: a knock that stopped the car dead brought it in half a metre in a frame)
     cam.back = veh ? (cam.back || 0) + (Math.min(2.5, Math.abs(vs.v) * 0.05) - (cam.back || 0)) * Math.min(1, dt * 3) : 0;
     const dist = player.mode === 'heli' ? Math.max(cam.distTo ? cam.dist : 14, cam.dist) + Math.min(4, heli.st.speed * 0.08) : player.mode === 'ferry' || player.mode === 'rail' ? Math.max(25, cam.dist) : veh ? Math.max(5, cam.dist) + cam.back : cam.dist;
-    const close = player.mode === 'foot';
+    const close = player.mode === 'foot' || player.mode === 'bike';
     // (at the wheel: on the car along the ground, its bumps eased; a lag behind a moving car that is
     // eased frame by frame grows and shrinks with the frame time, and the car seems to lurch back and
     // forth in the picture whenever the frames come unevenly)
@@ -8194,7 +8210,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const flyover = { titlePose, marks: { MARK, mark }, camera: o => { flyCam = o ? { pos: W(...o.cam), look: W(...o.look), shadow: o.shadow || 600 } : null; }, restart: () => fromFlyover() };
   // the street's own people (regulars.js, issue 168): a few of the crowd with a routine the clock carries, on the walk
   if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; } }); // (the street's ground there, whatever floor you are on)
-  window.__game = { koban: () => koban, taken: () => taken, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
+  window.__game = { koban: () => koban, bike: () => bike, taken: () => taken, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },

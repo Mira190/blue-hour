@@ -372,7 +372,7 @@
    }
   },
   "traffic": {
-   "for": "What drives, flies and runs on rails: cars and their drivers, the junctions' lights, the helicopter, the trains.",
+   "for": "What drives, flies and runs on rails: cars and their drivers, the junctions' lights, the helicopter, the trains, and the walk's bicycles.",
    "files": [
     "web/game/cars.js",
     "web/game/vehicles.js",
@@ -383,7 +383,8 @@
     "web/game/trains.js",
     "web/game/pilot.js",
     "web/game/rides.js",
-    "web/game/handset.js"
+    "web/game/handset.js",
+    "web/game/bike.js"
    ],
    "checks": [
     "story",
@@ -394,6 +395,9 @@
     "OEAutopilot": [
      "turnGlyph",
      "turnText"
+    ],
+    "OEBike": [
+     "create"
     ],
     "OECars": [
      "CAR_STEP",
