@@ -147,6 +147,7 @@ function pageSide(NEAR, HOLD) {
     // skinned as the GPU skins them. Read as the fitted part's points moved by the foot's bone (the ellipsoid round the
     // shoe, its lowest points chosen in whatever pose the first frame had), a planted foot read 3 to 6 cm under the floor
     // the shoe stood on: Aoi, Sumiko, the afterimages and your own left foot, issue 157)
+    let skinned = null; // (and the fitted points kept beside the skin: the seat measure and its harness read those, seatsOf)
     if (rig.human && rig.meshes.length) {
       const feetB = rig.parts.filter(x => /Foot$/.test(x.bone.name)).map(x => x.bone);
       const under = (b, f) => { for (let q = b; q; q = q.parent) if (q === f) return true; return false; };
@@ -174,7 +175,7 @@ function pageSide(NEAR, HOLD) {
         }
         return { name: f.name, skin: band };
       });
-      if (out.length && out.every(f => f.skin.length)) return (rig.soles = out);
+      if (out.length && out.every(f => f.skin.length)) skinned = out;
     }
     const feet = rig.human ? rig.parts.filter(x => /Foot$/.test(x.bone.name)) : [null];
     rig.soles = feet.map(part => {
@@ -184,6 +185,7 @@ function pageSide(NEAR, HOLD) {
       cand.sort((a, b) => a[0] - b[0]);
       return { name: part ? part.name : 'paws', pts: cand.slice(0, part ? 10 : 24) };
     });
+    if (skinned) rig.soles.forEach((q, i) => { const k = skinned.find(f => f.name === q.name) || skinned[i]; if (k) q.skin = k.skin; });
     return rig.soles;
   };
   const frame = ctx => {
