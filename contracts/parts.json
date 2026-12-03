@@ -1220,6 +1220,23 @@
      "version"
     ]
    }
+  },
+  "pastimes": {
+   "for": "The street's pastimes on the walk: the capsule machines of Center Gai, their miniatures and the collection (docs/PASTIMES.md).",
+   "files": [
+    "web/game/gacha.js",
+    "web/game/pastimes.js"
+   ],
+   "checks": [
+    "walk",
+    "pastime"
+   ],
+   "offers": {
+    "OEGacha": [],
+    "OEPastimes": [
+     "create"
+    ]
+   }
   }
  }
 }

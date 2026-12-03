@@ -1,0 +1,7 @@
+{
+  "note": "Where the street's pastimes stand (pastimes.js, docs/PASTIMES.md). Map metres, x east and y north. The capsule machines stand at the shopfront of the corner block on the south-west side of Center Gai's mouth, where a capsule shop's machines stand in the photographs of it (Udagawacho 21, by the arch): two tiers of six against the wall, their backs to it. The game centre's door is further up the same front.",
+  "load_m": 110,
+  "front": { "a": [329.9, -969.4], "b": [303.2, -942.8], "out": 1 },
+  "gacha": { "from_m": 2.6, "cols": 6, "gap_m": 0.006, "off_m": 0.035 },
+  "centre": { "door_m": 7.4, "width_m": 1.9 }
+}
