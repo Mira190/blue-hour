@@ -57,6 +57,8 @@
 //   - on SHIBUYA SKY's roof the helicopter does not stand on its pad, cannot be boarded, does not show its keys (on a
 //     phone: Up and Down), does not climb, the corner does not say its height, or landed, nothing lets you out
 //     (NO_RIDE=1 leaves the car and the helicopter out);
+//   - at the corner block's door (home.js) the flat is not fetched, or in its hall the lift does not offer to take you up
+//     to 601 (the flat itself: tools/home_play.js);
 //   - (on a desktop) the story's last card's Walk Shibuya does not set out on the walk from a fresh page, without the
 //     title, at the hour and under the sky it was given.
 // Stills of each beat in out_dir.
@@ -1323,6 +1325,24 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     }
   }
   await pace();
+  { // home (home.js, docs/HOME.md): at the corner block's door the flat is fetched, and in its hall the lift offers to take you up
+    // (the flat itself is played by tools/home_play.js)
+    const h = await p.evaluate(async () => {
+      const g = window.__game, H = g.home && g.home();
+      if (!H) return { why: 'no home' };
+      for (let i = 0; i < 150 && !H.plan; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+      if (!H.plan) return { why: 'no plan' };
+      const o = H.plan.door_out; g.spawn([o[0], o[1] - 3]);
+      for (let i = 0; i < 400 && !H.loaded; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+      if (!H.loaded) return { why: 'not fetched at its door' };
+      const s = H.plan.spots.lift_up; Object.assign(g.player, { mode: 'foot', x: s.at[0], y: s.at[1], z: H.z6 + s.at[2], speed: 0 });
+      if (g.dlg.open && g.dlg.quit) g.dlg.quit();
+      for (let i = 0; i < 6; i++) g.frame(0.05);
+      const a = g.currentAction();
+      return { text: a ? a.text : '', room: H.room };
+    });
+    if (h.why || !/601/.test(h.text) || h.room !== 'hall') fail(`home: ${JSON.stringify(h)}`); else ok(`home: in the corner block's hall, "${h.text}"`);
+  }
   { // the camera's window in nobody's body, every frame of the walk so far, on foot, by car and in the helicopter (issue 226)
     const ci = require('./cam_intrude'), R = process.env.CAM_IN !== '1' ? { off: true } : await ci.report(p), { errs } = R.off ? { errs: [] } : ci.print(R);
     if (!R.off && (!R || R.err)) fail(`cam: the window was not measured (${R ? R.err : 'not in the page'})`);

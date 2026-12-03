@@ -1795,6 +1795,14 @@
         }
       }
     },
+    "home": {
+      "note": "The flat the one you play lives in, on the walk (docs/HOME.md; blender/build_home.py, web/game/home.js): a 1K on the sixth floor of the six-storey corner block where Center-gai opens onto the Scramble, its window and balcony on the corner cut that faces the crossing. The building is the map's (OpenStreetMap way 136690966); its use as flats over shops is not in the map's data, see the doc.",
+      "building": "w136690966",
+      "storey": 6,
+      "looks_at": [368.0, -1002.0],
+      "number": "601",
+      "load_m": 90
+    },
     "lines": [
       {
         "id": "start",

@@ -1,0 +1,144 @@
+# Home: the flat you live in
+
+Asked for by the owner in December 2026: one building near the Scramble whose inside can be entered, with the rooms
+where the one you play lives from day to day. On the walk only; never inside an episode unless the story asks for it.
+
+| What | Where |
+|---|---|
+| The building and the flat's number | `cities/shibuya/city.json` `game.home` |
+| The model, its light and its plan | `blender/build_home.py` -> `web/assets/home/home.glb`, `home.json` |
+| The page's part | `web/game/home.js` (`OEHome`), made by `web/game/game.js` on the walk |
+| Rooms inside a building, walked | `web/game/nav.js` `setRooms`, `roomAt` |
+| The sofa at the window | a seat of `web/game/perch.js`, pushed into its list while the flat is loaded |
+| The words | `web/i18n/{en,zh,ja}.json` `home.*`, `dyn.home.*` |
+| Its check | `tools/home_play.js`; the walk's beat in `tools/walk_play.js` |
+
+## What daily life in a game needs, from first principles
+
+A place is worth going back to when three things are true of it.
+
+1. **Time passes, and you have a place in it.** Blue Hour is an evening going from dusk into the night. A home gives
+   that evening a before and an after: going out, and coming back after the last train. Switching off the light,
+   drawing the curtains and laying out the futon close a day the way the city's clock closes it.
+2. **It remembers you.** The mug is where you left it, the lamp is on because you switched it on, and the curtains are
+   open because you opened them. When you come back they are as they were. That does more to make a place yours than
+   any meter.
+3. **Small things done have a body.** Putting the kettle on, the steam, taking the tea to the low table, sitting down
+   with the crossing in the window. Each takes a few seconds, changes what is drawn, and leaves something behind.
+
+**Needs**, then, but not meters. Rest, food and a wash rise with the game's clock (`home.js` `needsTick`: rest over 16
+hours, food over 7, a wash over 20) and are never drawn. They show in two quiet places: the one line said as you come in
+("A long day. The futon is in the corner."), and what the flat offers you. No warning, no penalty, no grind. Company is
+not one of them: the story's people are the city's, and a call or a visit is the story's to give when it wants one
+(an issue, `later`).
+
+**Kept:** a real Tokyo 1K; the lights (the ceiling's, the lamp, the genkan's sensor light, the bath's); the curtains;
+tea; a late bowl of noodles and the washing up; a shower; the futon laid out and slept on till the next hour, then
+folded away; the sofa at the window, which is the walk's seat by Hachiko's wall indoors (a hold of Space runs the
+night on); the lift and the building's corridor between the flat and the street.
+
+**Left out:** furnishing and decorating, money, skills, meters, visitors, more flats, a second building. Each would
+be a system; the owner's rule is the core first.
+
+## The building
+
+The six-storey block at the corner of Udagawa-cho where Center-gai opens onto the Scramble (OpenStreetMap way
+136690966: six levels, 24.1 m, its footprint in `web/data/shibuya/buildings.json`). A line of sight was taken from each
+building within 200 m of the crossing (its upper floor's facade nearest the crossing, to the crossing's middle, over
+every other building's height): this one's corner is cut at about 42 degrees and its 8.6 m face looks straight down
+the crossing, 50 m off, with nothing in between. `build_home.py` finds that face itself: of the building's edges of 6 m
+or more, the one whose outside faces `game.home.looks_at` most squarely.
+
+What the data does not say: whether its upper floors are flats. Neither OpenStreetMap nor the map's PLATEAU data
+carries the building's use here (PLATEAU's `bldg:usage` is not in the map's cache), and no listing was found with its
+view. Buildings of this kind in Udagawa-cho are commonly shops below and a few flats above. The flat is drawn as one of
+those. Checking it against PLATEAU's usage code and a photograph of the corner is an open issue.
+
+The flat's number is 601, on the sixth floor (`game.home.storey`). Its slab height is read from the building's own
+storeys in the data (ground floor 4.4 m, then 3.3 m each), so the window sits where the city's facade has a floor.
+
+## The flat
+
+A 1K as the letting agents draw one (about 25 m², research below), in the corner's frame: u along the cut, n into the
+building.
+
+- **The room**, 3.5 × 3.4 m (about seven mats) of oak-look flooring. Vinyl wall cloth in the white every listing shows.
+  A two-panel sliding window 1.8 m wide onto the balcony. A round LED ceiling light. A low two-seat sofa facing the
+  window, a pale oak low table, an oatmeal rug and a floor lamp with a linen shade. A low bookshelf (a photograph, a
+  pot plant), a closet, the air conditioner over the window wall, and the futon, folded in its corner or laid by the
+  window.
+- **The balcony**, 1.15 m deep. Frosted panels under an aluminium rail, and the partition board to the next flat (the
+  one you may break through in a fire, with its green notice). The air conditioner's outdoor unit, the hangers for a
+  laundry pole, sandals and a pot of rosemary.
+- **The corridor kitchen**: a 1.5 m counter with a stainless top, a sink, two induction rings, a range hood, a small
+  fridge with a microwave on it, and the kettle. A downlight.
+- **The unit bath**, 1.9 × 1.7 m: a moulded room 15 cm up, with a tub, a basin under a mirror cabinet, a toilet and a
+  shower on its rail. Its door is frosted.
+- **The washer's alcove**: the pan, a drum washer and a shelf of detergents.
+- **The genkan**, one step (15 cm) down at an oak nosing, on dark porcelain tile. A shoe cabinet, trainers, an umbrella
+  in its stand, and a steel front door that opens out, as Japanese front doors do.
+- **The building's corridor**: the next flat's door (602), name plates and bells, the stair's door under its green exit
+  sign, and the lift's landing.
+- **On the street**: a narrow entrance hall from the facade to the lift, floored in 600 mm stone squares, with the
+  mailboxes, the auto-lock's panel and a fig. Two glass leaves slide apart as you come up. A steel surround, a shallow
+  canopy and the name, MAISON UDAGAWA (a name of this game's own: the building has none in the data).
+
+**Research.** Tokyo 1K listings and floor plans (the agents' standard drawings, and the `宇田川町` 1K listings of
+2026): a room of 6 to 8 mats, a corridor kitchen with one or two rings, a "3-point" or separate unit bath, a washer's
+pan in the corridor, a genkan a step down, an outward-opening steel door, and a balcony with frosted panels, a fire
+partition and the air conditioner's outdoor unit. Taken as the plan's proportions and parts; no listing's photograph
+or drawing is copied.
+
+## How it is drawn
+
+**The light is baked, one channel a source.** Inside a building the sun does not reach, the scene's lights would be
+wrong, and six more scene lights would make every material in the city compile again. So Cycles bakes, into every vertex
+(a grid of 11 cm), the light each source gives it: the sky through the window, the ceiling light, the lamp, the kitchen
+and genkan downlights, the bath's light, and the building's common lights. That is eight floats a vertex (`_LIGHTA`,
+`_LIGHTB`). The page mixes them each frame by the switches and the hour (`home.js` `lights`):
+
+- the sky's channel takes the day's light, and after dark the city's own glow (warm and a little magenta, Shibuya's
+  screens over the crossing), less of either with the curtains drawn;
+- each lamp's channel is eased on and off; its shade glows with it.
+
+The bake's grain is averaged across each vertex's neighbours twice (`smooth`), which keeps gradients of a metre or more.
+Nothing random is laid over any surface. Tone changes where the material does: the stone hall's joints, the flooring's
+planks (Poly Haven's `laminate_floor_02`, CC0, as the `flooring` set of `web/assets/pbr/`), and the wall cloth's fine
+emboss (the `stucco` set's normal alone, at a quarter of its depth).
+
+**Seen from the street.** The window's glass and the entrance's glass doors stand 4 cm proud of the city's wall. Behind
+each is a portal drawn before the city, in depth only (`cutter`): the city's wall is not drawn behind the glass, and the
+room is what is seen through its window, lit as you left it. Everything indoors is drawn before the portals
+(`renderOrder` -3, the portals -2). The balcony, the frame, the canopy and the sign are lit as the city is (`ext_`
+materials).
+
+**Walked.** The rooms' floors (with their own heights: the genkan 15 cm down, the bath 15 cm up, the balcony 12 cm
+down) and their walls and furniture as prisms go to the walking grid (`nav.setRooms`). On a room's floor the building's
+own prism is not a wall; anywhere else it is, for everyone, as before. The camera's probe passes the building's prism
+from inside a room and stops at the room's walls, and the rooms' ceilings are ceilings to the lens (`nav.ceilOver`).
+Indoors the lens comes in to 2.3 m. The doors open as you come up to them (`doors.js`): the street's glass leaves, the
+front door (out, 95°), the bath's door and the window's inner panel (it slides, so the balcony is walked onto).
+
+**Built round you.** The plan (11 kB) is fetched as the walk begins; the model (1.3 MB, 67,000 vertices) only within
+90 m of the building (`load_m`), and it is let go past 135 m unless you are in the flat. Its floors leave the grid with
+it. Tested: `tools/home_play.js`; a phone's memory: `tools/mem_check.js`.
+
+## What is remembered
+
+`localStorage` `bh.home.v1`, per viewer: the ceiling light and the lamp, the curtains, the futon (folded or laid), the
+mug (on the counter or the table), the tea, the bowl, the needs and the minute they were last counted, and the visits.
+A page with storage blocked keeps it for the page.
+
+## What it sounds like
+
+The lift's hum and its chime, a thump for the futon, and the room's own reverb (`A.place('inside')`) once you are in.
+The kettle, the shower, the pot and the door have no sounds yet: every sound is made in `web/game/audio.js`, which
+another session is changing for the car's radio. Their sounds are an open issue.
+
+## Checked, and not
+
+- `tools/home_play.js`: the way in from the street, the lift both ways, the front door, every offer and what it
+  leaves, sleep to the next hour, the sofa's view, the lens kept inside the walls all the way round, the flat as left
+  after a reload, and the model let go when you walk away. Run on a desktop (1440×900) and a phone (390×844).
+- Stills on a desktop and a phone, at dusk and at night, beside a photograph of the corner.
+- Not checked: a real GPU, WebGPU, Safari or iOS. The portal's depth trick in particular is to be seen on a phone's GPU.
