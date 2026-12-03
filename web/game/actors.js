@@ -4994,16 +4994,20 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const rate = (c.parking || c.pullOut > 0 ? Math.min(1.3, 0.34 * c.v + 0.02) : Math.min(1.3, 0.4 + 0.15 * c.v)) * dt;
         // (in a box, on its movement's way: the place across the box the junction worked out for it, JN.wayOff, from the
         // arm's lane to the lane it leaves by, f of the way from the stop line it crossed; held to the place it went in at,
-        // it came out of junction 1995 into a one-way street a lane's width off its one lane, at the signal pole, issue 285)
+        // it came out of junction 1995 into a one-way street a lane's width off its one lane, at the signal pole, issue 285.
+        // Taken as it is, not eased at a lane change's rate: through a short box at speed the way crosses faster than that,
+        // and a car eased after it was 1.8 m off it as it left the box at 13 m/s, main's roads check. The way is smooth, and
+        // the car's heading turns with it)
         let wayLo = null;
-        if (keepIt && !across && JN.wayOff) {
+        if (keepIt && JN.wayOff) { // (whatever `across` says: the way crosses the middle as it must, and a car let go of it there
+          // part way was counted back from the start of its way and came out of junction 1995 1.8 m off it)
           const A = c.mv.a, E = c.mv.e, la = net.L[A.line];
           if (line === A.line && dir === (A.end ? 1 : -1)) c.boxD = A.back - (A.end ? la.len - s : s);
           else c.boxD = (c.boxD ?? 0) + Math.abs(c.v) * dt;
           wayLo = JN.wayOff(A, E, c.ln || 0, Math.min(1, Math.max(0, c.boxD / Math.max(1, JN.wayLen(A, E))))) - LANE * side;
         }
         else c.boxD = null;
-        let lo1 = back ? 0 : wayLo != null ? c.lo + Math.max(-Math.max(rate, 1.5 * dt), Math.min(Math.max(rate, 1.5 * dt), wayLo - c.lo)) : keepIt && !across ? c.lo : c.lo + Math.max(-rate, Math.min(rate, loT - c.lo));
+        let lo1 = back ? 0 : wayLo != null ? wayLo : keepIt && !across ? c.lo : c.lo + Math.max(-rate, Math.min(rate, loT - c.lo));
         const pvA = onto ? [c.line, c.dir] : dir === c.dir ? c.pv : null, nxA = onto ? nx2 : dir === c.dir && c.nx ? [nl, nd] : null;
         const sw = c.half > LONG_V && !back ? swingAt(line, s, dir, pvA, nxA) : 0; // (a bus at a tight corner: wide)
         lanePos(line, s, dir, tmp, c.off + lo1 + sw, pvA, nxA);

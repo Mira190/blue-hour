@@ -979,10 +979,15 @@ place to the far line; across a scramble it eased to the exit's lane (issue 175)
 it went in at (`keepIt`) and easing across only on the piece after. So where a two-way street turns into a one-way one whose
 lane keeps to its middle, the car came out of the box a lane's width off its way, at junction 1995 into the pole at its
 mouth. The place across a box is now one function, `junctions.js` `wayOff`, from the arm's lane to the exit's lane by how far
-along the way the car is, and both the way and the car (`actors.js`, `c.boxD`) read it. `tools/box_way.js` runs the world
-at three stands (junction 1995, the Scramble, 109) and measures every car in a box against its way, across it: main 10.8%
-of car-steps over 0.5 m off, the farthest 3.1 m; the branch 0.9% at 109's stand, under the limit of 2% and 1.2 m. It is in
-the `roads` check. The widening of `driven()` at one-way mouths (branch `pole-hold`) is not needed for this.
+along the way the car is, and both the way and the car (`actors.js`, `c.boxD`) read it. The car takes the way's place as
+it is, not eased at a lane change's rate (through a short box at 13 m/s the way crosses faster than that), and whatever the
+rule for a car straddling the middle of a two-way road says (that rule took over part way across 1995's inner piece and
+counted the car's way from its start again). `tools/box_way.js` runs the world at three stands (junction 1995, the
+Scramble, 109) and measures every car in a box against its way, across it and along it only (a bus, which swings wide and
+for which the junction sweeps 4.4 m, and a car from a lane its exit is not laid for, #144, which has no way, are counted
+apart): main 4.4% of car-steps over 0.5 m off, the farthest 1.8 m (1995's 3>1, 109's 801 and 811); the branch 0 of 26,520.
+It is in the `roads` check (2% and 1.2 m at most). The widening of `driven()` at one-way mouths (branch `pole-hold`) is
+not needed for this. `tools/mv_trace.js` follows one movement's cars step by step across their box.
 
 **The line and the stop line by 109 (251).** The street from the north to 109's fork (game.json piece 1664; the issue's
 1650 before the pieces were numbered again) had two faults, both from the survey's ground against the map's line:

@@ -39,19 +39,17 @@ const OFF = +(process.env.OFF || 0.5), SHARE = +(process.env.SHARE || 0.02), FAR
       };
       // (the distance from (x, y) to a way's line, segment by segment)
       const toWay = (W, x, y) => {
-        let best = Infinity;
+        let best = Infinity, past = false;
         for (let i = 0; i + 3 < W.length; i += 2) {
           const ax = W[i], ay = W[i + 1], bx = W[i + 2], by = W[i + 3], ux = bx - ax, uy = by - ay, uu = ux * ux + uy * uy || 1;
-          // (across the way only: past either end of it, the distance square to its first or last piece, as a car on its arm's
-          // last metre or its exit's first is by the way's ends, not off it)
-          let t = ((x - ax) * ux + (y - ay) * uy) / uu;
-          if (!(i === 0 && t < 0) && !(i + 4 >= W.length && t > 1)) t = Math.max(0, Math.min(1, t));
-          const d = Math.hypot(ax + ux * t - x, ay + uy * t - y);
-          if (d < best) best = d;
+          // (along the way only: a car whose middle is not yet at its first point or already past its last, on its arm's last
+          // metre or its exit's first, is measured by neither end; it is out of what the junction keeps clear for the way)
+          const t0 = ((x - ax) * ux + (y - ay) * uy) / uu, t = Math.max(0, Math.min(1, t0)), d = Math.hypot(ax + ux * t - x, ay + uy * t - y);
+          if (d < best) { best = d; past = (i === 0 && t0 < 0) || (i + 4 >= W.length && t0 > 1); }
         }
-        return best;
+        return past ? Infinity : best;
       };
-      const out = { steps: 0, off: 0, worst: [] };
+      const out = { steps: 0, off: 0, worst: [], noWay: 0 };
       g.hopTo(X, Y, P.z, 'the kerb'); g.advance(20); // (the traffic made round the place)
       for (let k = 0; k < SECS * 30; k++) {
         Object.assign(P, { x: X, y: Y, speed: 0 });
@@ -59,10 +57,17 @@ const OFF = +(process.env.OFF || 0.5), SHARE = +(process.env.SHARE || 0.02), FAR
         if (k < 150) continue; // (the traffic settles round the place first)
         for (const c of g.cars.live) {
           if (c.line < 0 || !inBox(c) || !c.mv.e || !c.mv.e.ways || Math.hypot(c.x - X, c.y - Y) > 120) continue;
-          const e = c.mv.e, li = Math.max(0, e.lanes ? e.lanes.indexOf(c.ln || 0) : 0), W = e.ways[li] || e.way;
+          if (c.half > 3.5) continue; // (a bus swings wide at a tight corner, actors.js swingAt, and the junction sweeps its way 4.4 m wide for it: WIDE)
+          // (a car going from a lane its exit is not laid for, as a car that found no way on from its own lane may, #144, has no
+          // way of its own: the junction holds every movement against it. Counted apart)
+          const e = c.mv.e, li = e.lanes ? e.lanes.indexOf(c.ln || 0) : 0;
+          if (li < 0) { out.noWay++; continue; }
+          const W = e.ways[li] || e.way;
           if (!W || W.length < 4) continue;
           // (the way's ends: from its arm's stop line, and the car's middle comes to it a half length later)
-          const d = Math.max(0, toWay(W, c.x, c.y) - Math.abs(c.off || 0));
+          const dw = toWay(W, c.x, c.y);
+          if (dw === Infinity) continue; // (past either end of its way)
+          const d = Math.max(0, dw - Math.abs(c.off || 0));
           out.steps++;
           if (d > OFF) {
             out.off++;
@@ -76,7 +81,7 @@ const OFF = +(process.env.OFF || 0.5), SHARE = +(process.env.SHARE || 0.02), FAR
     all.steps += r.steps; all.off += r.off; all.worst.push(...r.worst);
     const byMv = {};
     for (const w of r.worst) { const k = `j${w.j} ${w.mv}`; byMv[k] = Math.max(byMv[k] || 0, w.d); }
-    console.log(`${pl}: ${r.steps} car-steps in a box, ${r.off} over ${OFF} m off the way (${(100 * r.off / Math.max(1, r.steps)).toFixed(1)}%); the most off by movement: ${JSON.stringify(byMv)}`);
+    console.log(`${pl}: ${r.steps} car-steps in a box, ${r.off} over ${OFF} m off the way (${(100 * r.off / Math.max(1, r.steps)).toFixed(1)}%), ${r.noWay} from a lane its exit is not laid for; the most off by movement: ${JSON.stringify(byMv)}`);
   }
   all.worst.sort((a, b2) => b2.d - a.d);
   for (const w of all.worst.slice(0, 6)) console.log('  off its way:', JSON.stringify(w));
