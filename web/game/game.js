@@ -2502,11 +2502,14 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if ((prepLook -= dt) > 0) return;
     prepLook = 0.3;
     const c = !taking && carToTake(PREP_M, 2.5);
-    if (!c) return;
+    if (c) prepFor(c);
+  }
+  function prepFor(c) { // (the car c's twin made, or the one made already kept: from the walk's step, and from the offer itself)
     const k = carKey(c), have = preps.find(q => q.key === k);
     if (have) { // (made before the cast had come in: a driver for it now, warmed before it is ready again)
       have.t = clockT;
-      if (!have.driver && !have.used && (have.driver = driverFor(have.C))) { have.ready = false; have.warm = warmFor(have.driver.root, { first: true }).catch(() => {}).then(() => { have.ready = true; }); }
+      if (!have.driver && !have.used && clockT - (have.asked || 0) > 2 && (have.asked = clockT) && (have.driver = driverFor(have.C))) { // (asked again every 2 s at most)
+        have.ready = false; have.warm = warmFor(have.driver.root, { first: true }).catch(() => {}).then(() => { have.ready = true; }); }
       return;
     }
     preps.push(prepCar(c));
@@ -4511,6 +4514,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (myCar && offCar(myCar, player.x, player.y) < 2.5 && Math.abs(myCar.D.st.z - player.z) < 2) return { key: 'E', walk: true, text: OEI18n.t(myCar.taken ? 'game.act.drive_this' : 'game.act.drive'), act: enterCar };
     for (const o of leftCars) if (offCar(o, player.x, player.y) < 2.5 && Math.abs(o.D.st.z - player.z) < 2) return { key: 'E', walk: true, text: OEI18n.t(o.taken ? 'game.act.drive_this' : 'game.act.drive'), act: () => backInLeft(o) };
     const tc = !taking && carToTake();
+    if (tc) prepFor(tc); // (offered, it is being made: whatever held the steps that make it as you came near)
     if (tc) return { key: 'E', walk: true, text: OEI18n.t('game.act.take_car'), act: () => takeCar(tc) };
     if (Math.abs(heli.st.z - player.z) < 3 && (!story || heli.group.visible) && offHeli(player.x, player.y) < HELI_STEPS) return { key: 'E', walk: true, text: OEI18n.t('game.act.heli_board'), act: enterHeli }; // (a few steps from its cabin or its boom, wherever you stand round it: in at once, enterHeli)
     const st = railStation(player.x, player.y, 25, player.z);
