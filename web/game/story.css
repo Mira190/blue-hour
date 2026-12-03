@@ -1939,3 +1939,67 @@ html.bh-leave #g-menu { pointer-events: none; }
   #g-story-goal { anchor-name: --story-goal; }
   #g-story-slip.under { position-anchor: --story-goal; top: calc(anchor(--story-goal bottom) + 8px); }
 }
+
+/* ------------------------------------------------------------ the wardrobe and the garage (wardrobe.js, docs/WARDROBE.md)
+   The world held round you as in photo mode, and a card beside you in the who-you-play screen's type: the eyebrow in
+   amber mono, the name in the display face over its Japanese, the choices as hairline rows. On a desktop the card
+   stands at the right over a dark fall-off and the camera keeps you in the other two thirds; on a phone held upright it
+   is a sheet over the lower half, you above it. Everything else over the picture steps aside. */
+.game-stage.fitting > :not(#game-gl):not(#g-fit):not(.g-toasts) { visibility: hidden !important; }
+.g-fit { --fa: var(--amber, #ffcf8a); --fp: var(--paper, #f4efe6); position: absolute; z-index: 40; top: 0; right: 0; bottom: 0; width: min(440px, 40vw);
+  display: grid; align-content: start; gap: 20px; padding: max(5vh, 28px) max(3vw, 24px, env(safe-area-inset-right, 0px)) max(4vh, 24px) clamp(28px, 3vw, 48px);
+  overflow: auto; overscroll-behavior: contain; color: var(--fp);
+  background: linear-gradient(90deg, rgba(4, 8, 18, 0) 0%, rgba(4, 8, 18, 0.78) 22%, rgba(4, 8, 18, 0.92) 100%); }
+.g-fit[hidden] { display: none; }
+.g-fit:focus { outline: none; }
+.g-fit .gf-head { display: grid; gap: 10px; }
+.g-fit .eyebrow { display: flex; gap: 14px; align-items: center; font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.34em; text-transform: uppercase; color: var(--fa); }
+.g-fit .eyebrow::after { content: ""; flex: 1; height: 1px; background: rgba(244, 239, 230, 0.18); }
+.g-fit h2 { margin: 6px 0 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px clamp(12px, 1.2vw, 18px); font-weight: 200; }
+.g-fit h2 .jp { font: 500 clamp(30px, 2.8vw, 44px)/1 var(--f-jp); color: var(--fa); text-shadow: 0 0 40px rgba(255, 190, 120, 0.25); }
+.g-fit h2 .nm { font: 200 clamp(26px, 2.6vw, 42px)/1 var(--f-display); letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 0 0 50px rgba(120, 150, 255, 0.25); }
+.g-fit .sub { margin: 0; font: 300 clamp(14px, 1vw, 16px)/1.55 var(--f-body); color: rgba(244, 239, 230, 0.82); max-width: 40ch; }
+.g-fit .gf-group { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid rgba(244, 239, 230, 0.14); }
+.g-fit h3 { margin: 0; display: flex; justify-content: space-between; gap: 12px; font: 400 12px/1.3 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: rgba(244, 239, 230, 0.6); }
+.g-fit h3 em { font: 300 13px/1.3 var(--f-body); letter-spacing: 0.02em; text-transform: none; font-style: normal; color: var(--fp); }
+.g-fit .gf-outfits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.g-fit .gf-outfits button { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: baseline; min-height: 60px; padding: 12px 14px; text-align: left;
+  border: 1px solid rgba(244, 239, 230, 0.22); border-radius: 2px; background: rgba(8, 12, 22, 0.35); color: var(--fp); cursor: pointer; transition: border-color 0.3s, background 0.3s; }
+.g-fit .gf-outfits b { font: 400 11px/1 var(--f-mono); letter-spacing: 0.2em; color: rgba(244, 239, 230, 0.5); }
+.g-fit .gf-outfits span { font: 400 14px/1.2 var(--f-body); }
+.g-fit .gf-outfits small { grid-column: 2; font: 300 12px/1.35 var(--f-body); color: rgba(244, 239, 230, 0.64); }
+.g-fit .gf-outfits button:is(:hover, :focus-visible) { border-color: rgba(255, 207, 138, 0.7); outline: none; }
+.g-fit .gf-outfits button[aria-pressed="true"] { border-color: var(--fa); background: rgba(255, 207, 138, 0.08); box-shadow: 0 0 0 1px var(--fa); }
+.g-fit .gf-outfits button[aria-pressed="true"] b { color: var(--fa); }
+.g-fit .gf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.g-fit .gf-chip { position: relative; width: 36px; height: 36px; padding: 0; border: 1px solid rgba(244, 239, 230, 0.28); border-radius: 50%; background: none; cursor: pointer; transition: border-color 0.25s, transform 0.25s; }
+.g-fit .gf-chip i { position: absolute; inset: 4px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18), inset 0 -2px 3px rgba(0, 0, 0, 0.35); }
+.g-fit .gf-chip[data-none] i { background: none; border: 1px dashed rgba(244, 239, 230, 0.45); }
+.g-fit .gf-chip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.g-fit .gf-chip:is(:hover, :focus-visible) { border-color: rgba(255, 207, 138, 0.8); transform: scale(1.06); outline: none; }
+.g-fit .gf-chip[aria-pressed="true"] { border-color: var(--fa); box-shadow: 0 0 0 1px var(--fa); }
+.g-fit .gf-name { margin: 0; font: 300 14px/1.4 var(--f-body); color: var(--fp); }
+.g-fit .gf-name small { margin-left: 8px; font: 400 11.5px/1 var(--f-mono); letter-spacing: 0.16em; color: rgba(244, 239, 230, 0.56); }
+.g-fit .gf-seg { display: flex; gap: 6px; }
+.g-fit .gf-seg button, .g-fit .gf-try { flex: 1 1 0; min-height: 44px; padding: 10px 12px; border: 1px solid rgba(244, 239, 230, 0.26); border-radius: 2px; background: transparent; color: rgba(244, 239, 230, 0.82);
+  font: 400 12px/1.2 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer; }
+.g-fit .gf-seg button[aria-pressed="true"], .g-fit .gf-try[aria-pressed="true"] { border-color: var(--fa); color: var(--fa); }
+.g-fit .gf-try { justify-self: start; flex: none; }
+.g-fit .gf-plate { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.g-fit .gf-plate .pl { padding: 8px 14px; border: 2px solid #1d5a36; border-radius: 6px; background: #f3f3ec; color: #1d5a36; font: 700 16px/1.2 var(--cjk-sans), var(--f-body); letter-spacing: 0.04em; white-space: nowrap; }
+.g-fit .gf-plate input { width: 7.5em; min-height: 44px; padding: 8px 10px; border: 1px solid rgba(244, 239, 230, 0.3); border-radius: 2px; background: rgba(8, 12, 22, 0.5); color: var(--fp); font: 400 16px/1 var(--f-mono); }
+.g-fit .gf-note, .g-fit .gf-hint { margin: 0; font: 300 12.5px/1.5 var(--f-body); color: rgba(244, 239, 230, 0.6); }
+.g-fit .gf-acts { display: flex; gap: 8px; padding-top: 6px; }
+.g-fit .gf-acts .btn { flex: 1 1 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 14px 18px; border-radius: 2px; background: transparent;
+  font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.28em; text-transform: uppercase; border: 1px solid rgba(244, 239, 230, 0.32); color: rgba(244, 239, 230, 0.78); cursor: pointer; }
+.g-fit .gf-acts .btn.primary { border-color: var(--fa); color: var(--fa); }
+.g-fit .gf-acts .btn.primary:is(:hover, :focus-visible) { background: var(--fa); color: #0b1020; outline: none; }
+.g-fit .gf-acts kbd { font: inherit; opacity: 0.7; }
+@media (pointer: coarse) { .g-fit .gf-acts kbd { display: none; } }
+@media (max-width: 760px), (orientation: portrait) and (max-width: 1024px) {
+  .g-fit { top: auto; left: 0; width: auto; max-height: 50vh; max-height: 50dvh; gap: 14px; padding: 18px max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(180deg, rgba(4, 8, 18, 0) 0%, rgba(4, 8, 18, 0.86) 10%, rgba(4, 8, 18, 0.95) 100%); }
+  .g-fit .sub { display: none; }
+  .g-fit h2 .jp { font-size: 26px; } .g-fit h2 .nm { font-size: 24px; }
+  .g-fit .gf-acts { position: sticky; bottom: 0; padding-top: 10px; background: rgba(4, 8, 18, 0.95); }
+}
