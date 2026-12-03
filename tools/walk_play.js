@@ -1177,8 +1177,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         }
         return null;
       });
-      if (!fr) fail('on the walk, no taxi standing in the traffic was offered to take (fares)');
-      else {
+      if (!fr) { fail('on the walk, no taxi standing in the traffic was offered to take (fares)'); await p.evaluate(() => window.__game.hold(false)); } else {
         await p.waitForFunction(k => (window.__game.takePreps() || []).some(q => q.key === k && q.ready), fr.key, { timeout: 180000, polling: 500 }).catch(() => {});
         const r = await p.evaluate(async () => {
           const g = window.__game, F = g.fares && g.fares(), a = g.currentAction();
@@ -1192,13 +1191,15 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           const m = g.myCar(), st = m.D.st, pose = F.hailer.pose;
           Object.assign(st, { x: pose.x, y: pose.y, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0, steer: 0 }); m.C.place(pose.x, pose.y, pose.z, pose.h);
           for (let i = 0; i < 80 && !(F.passenger && F.passenger.phase === 'seat'); i++) { g.advance(0.1); await new Promise(q => setTimeout(q, 10)); }
-          g.advance(0.3);
-          const out = { meter0, sign, pass: F.passenger, said: F.state.said, sub: F.state.sub, meter: (document.querySelector('#g-walk-where .fare:not([hidden])') || {}).textContent || '', route: g.guide() };
+          for (let i = 0; i < 20 && !/\|fare\|/.test(g.guide().key || ''); i++) g.advance(0.25); // (the gold line worked out by the frames' own step)
+          const out = { meter0, sign, pass: F.passenger, said: F.state.said, sub: F.state.sub, meter: (document.querySelector('#g-walk-where .fare:not([hidden])') || {}).textContent || '', route: { key: g.guide().key } };
           g.afoot(); g.advance(0.5);
           out.after = F.passenger; out.outs = F.outs.length;
           g.bringCar(); g.advance(6); // (your own car again, for what comes after)
+          g.hold(false); // (and the world let go again: held, the next beat's hall, a hero level, never came in)
           return out;
         });
+        await p.evaluate(() => window.__game.hold(false)); // (whichever way it ended)
         if (r.why) fail(`a fare: ${r.why} (${JSON.stringify(r)})`);
         else {
           if (!(r.sign > 0) || !/空車/.test(r.meter0)) fail(`at the wheel of a taxi: roof light ${r.sign}, the corner "${r.meter0}"`);
