@@ -1659,6 +1659,7 @@
           "hint": "The highest point of SHIBUYA SKY."
         }
       ],
+      "koban": {"note": "The police box at the corner of the square, Shibuya Ekimae Koban (OSM amenity=police; the hero level's scramble_x_koban, its footprint's middle): its officer watches the crossing and notices a walk against the light within watch m (koban.js).", "at": [411.0, -1019.05], "z": 14.94, "watch": 90},
       "events_note": "Street moments on the walk (walktalk.js events): one at a time, every two or three minutes, someone of the street with a small favour to ask, walking in to where they would stand at one of event_spots, out of sight of the player and between 30 and 110 m away, and calling out (bark) when you come near; done, they walk off. kind photo: a photograph of them taken from close by, then a word of thanks; kind way: they ask the way, the answers are choices, and the right one is thanked. Unanswered for two and a half minutes, or left far behind, they go, unseen. Nothing to fail and nothing kept: the street's life, not a list.",
       "event_spots": [
         [
