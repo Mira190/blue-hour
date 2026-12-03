@@ -19,7 +19,7 @@
    }
   },
   "story": {
-   "for": "The story's engine: episodes, frames, the Stop, the dialogue and its log, the goals, the things of 1964, the walk's talk.",
+   "for": "The story's engine: episodes, frames, the Stop, the dialogue and its log, the goals, the things of 1964, the walk's talk and the city's voice on it (its screens' channel, its news, the phone's feed).",
    "files": [
     "web/game/story.js",
     "web/game/log.js",
@@ -30,6 +30,8 @@
     "web/game/walktalk.js",
     "web/game/koban.js",
     "web/game/taken.js",
+    "web/game/voice.js",
+    "web/game/feed.js",
     "web/game/tonight.js",
     "web/game/regulars.js",
     "web/game/places.js",
@@ -42,6 +44,9 @@
     "guide"
    ],
    "offers": {
+    "OEFeed": [
+     "create"
+    ],
     "OEGameModelText": [],
     "OEGameQuests": [],
     "OEKoban": [
@@ -69,6 +74,9 @@
      "create"
     ],
     "OETonight": [
+     "create"
+    ],
+    "OEVoice": [
      "create"
     ],
     "OEWalk": [
@@ -212,6 +220,7 @@
      "setClock",
      "stage",
      "sun",
+     "voice",
      "walk",
      "walkTalk",
      "world"
@@ -453,7 +462,9 @@
      "player",
      "ride",
      "rideCar",
-     "touch"
+     "touch",
+     "voice",
+     "walk"
     ],
     "web/game/pilot.js": [
      "A",

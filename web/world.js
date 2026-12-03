@@ -500,11 +500,14 @@ float ashHash(vec2 c) { return fract(sin(dot(c, vec2(41.31, 289.17))) * 15731.74
       // each site's screens are a program of their own (their count is in the shader, and three.js
       // would otherwise share one program between materials whose onBeforeCompile reads the same)
       mat.customProgramCacheKey = () => `led_screen:${n}:${m.frame_s || 4}:${m.cell_aspect || 0}`;
+      mat.userData.scrC = Cv; // (each screen's C.z and C.w are the city's channel's to set: web/game/voice.js)
       mat.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, { uScrA: { value: A }, uScrB: { value: Bv }, uScrC: { value: Cv }, uSheet: { value: new THREE.Vector4(cols, rows, cw, ch) },
-          uSync: { value: new THREE.Vector4(sc, sp, sl, m.frames || 1) }, uScrT: SCREEN.t, uScrHour: SCREEN.hour, uScrNight: LM_NIGHT });
+          uSync: { value: new THREE.Vector4(sc, sp, sl, m.frames || 1) }, uScrT: SCREEN.t, uScrHour: SCREEN.hour, uScrNight: LM_NIGHT,
+          uLive: SCREEN.live.tex, uLiveG: SCREEN.live.geo, uLiveS: SCREEN.live.scroll });
+        if (!SCREEN.live.geo.value) SCREEN.live.geo.value = new THREE.Vector4(0.5625, 0.0625, 0.0625, 7); // (made here: THREE is not there when this file loads)
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform vec4 uScrA[${n}], uScrB[${n}], uScrC[${n}], uSheet, uSync; uniform float uScrT, uScrHour, uScrNight; vec3 pScr;
+uniform vec4 uScrA[${n}], uScrB[${n}], uScrC[${n}], uSheet, uSync, uLiveG; uniform float uScrT, uScrHour, uScrNight, uLiveS; uniform sampler2D uLive; vec3 pScr;
 // the n-th clip of a playlist (a bit mask over the clips), counting round
 float scrClip(float mask, float n) {
   float found = 0.0;
@@ -525,7 +528,8 @@ vec3 scrCell(float cell, vec2 uv) {
     float F = uSync.w, D = ${(m.frame_s || 4).toFixed(2)} * F, t = uScrT + A.y, k = floor(t / D), ct = fract(t / D);
     float clip = scrClip(A.z, mod(k, A.w)), nextClip = scrClip(A.z, mod(k + 1.0, A.w));
     float st = mod(uScrT, uSync.y);
-    if (B.w > 0.5 && uSync.x >= 0.0 && st < uSync.z) { clip = uSync.x; nextClip = uSync.x; ct = st / uSync.z; }
+    bool synced = B.w > 0.5 && uSync.x >= 0.0 && st < uSync.z;
+    if (synced) { clip = uSync.x; nextClip = uSync.x; ct = st / uSync.z; }
     // the cell is cropped to the screen's shape (cover), then pushed into slowly
     float ca = ${(m.cell_aspect || 16 / 9).toFixed(4)};
     vec2 cuv = uv;
@@ -537,6 +541,26 @@ vec3 scrCell(float cell, vec2 uv) {
       vec3 c2 = scrCell(f < F - 1.0 ? clip * F + f + 1.0 : nextClip * F, cuv);
       float edge = (uv.x + 0.35 * uv.y) / 1.35;
       c = mix(c, c2, step(edge, w * 1.08 - 0.04)) + vec3(0.6) * (1.0 - smoothstep(0.0, 0.02, abs(edge - w * 1.08 + 0.04))) * step(0.01, w) * step(w, 0.99);
+    }
+    // the city's own channel on the walk (web/game/voice.js): C.z how far its wipe has come over the programme, C.w its
+    // layout (0: the channel's picture, cropped as a keyframe is; 1: the news line, scrolled along a banner). The
+    // synchronised slot keeps the screens that join it
+    if (C.z > 0.001 && !synced) {
+      vec3 lc;
+      if (C.w < 0.5) {
+        vec2 lu = 0.5 + (cuv - 0.5) / (1.0 + 0.04 * ct);
+        lc = texture2D(uLive, vec2(clamp(lu.x, 0.002, 0.998), 1.0 - (1.0 - clamp(lu.y, 0.004, 0.996)) * uLiveG.x)).rgb;
+      } else {
+        // (the line in a band across the banner's middle, as tall as shows some nine of its rows' heights of words, the
+        // channel's ground over and under it with a thin rule at each edge)
+        float band = clamp(A.x / 9.0, 0.24, 1.0), by = (uv.y - 0.5) / band + 0.5;
+        float s = mod(uLiveS + uv.x * A.x / band * uLiveG.z, uLiveG.w), row = floor(s);
+        lc = texture2D(uLive, vec2(clamp(fract(s), 0.001, 0.999), 1.0 - uLiveG.x - (row + 1.0 - clamp(by, 0.03, 0.97)) * uLiveG.y)).rgb;
+        float outBand = step(1.0, abs(by - 0.5) * 2.0), rule = (1.0 - step(0.012 / band, abs(abs(by - 0.5) * 2.0 - 1.06))) * outBand;
+        lc = mix(lc, mix(vec3(0.022, 0.035, 0.09), vec3(0.75, 0.18, 0.24), rule), outBand);
+      }
+      float edge = (uv.x + 0.35 * uv.y) / 1.35, lw = C.z * 1.08 - 0.04;
+      c = mix(c, lc, step(edge, lw)) + vec3(0.5) * (1.0 - smoothstep(0.0, 0.02, abs(edge - lw))) * step(C.z, 0.99);
     }
     float h = uScrHour, on = B.x < B.y ? step(B.x, h) * step(h, B.y) : max(step(B.x, h), step(h, B.y));
     // the LEDs: a grid of dots at the pixel pitch, seen only from close by
@@ -550,7 +574,8 @@ vec3 scrCell(float cell, vec2 uv) {
     }
   };
   // the screens' clock (seconds) and the hour, for their schedules (setSun, tick)
-  const SCREEN = { t: { value: 0 }, hour: { value: 12 } };
+  // and the city's own channel on the walk (web/game/voice.js): its picture, the picture's layout, and the news line's scroll
+  const SCREEN = { t: { value: 0 }, hour: { value: 12 }, live: { tex: { value: null }, geo: { value: null }, scroll: { value: 0 } } };
 
   // build the scene into a new THREE.Scene; the caller owns the renderer and camera
   // The edge of the model: where the open data stops, the ground, the buildings and the

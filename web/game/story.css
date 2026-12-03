@@ -878,6 +878,47 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 #g-walk-acts i.car::before { content: ""; position: absolute; left: 3px; right: 3px; top: -4px; height: 4px; box-sizing: border-box; border: 1px solid currentColor; border-bottom: 0; border-radius: 3px 3px 0 0; }
 #g-walk-acts i.car::after { content: ""; position: absolute; left: 2px; bottom: -3px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; box-shadow: 8px 0 0 currentColor; }
 #g-walk-acts button[hidden] { display: none; }
+#g-walk-acts i.phone { width: 10px; height: 15px; margin: -2px 2px; border: 1px solid currentColor; border-radius: 2px; }
+#g-walk-acts i.phone::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 1px; border-top: 1px solid currentColor; }
+/* (something new on the phone: the night's news, a comment on a photograph: voice.js) */
+#g-walk-acts button { position: relative; }
+#g-walk-acts button.g-new::after { content: ""; position: absolute; top: -4px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: #e8384f; box-shadow: 0 0 0 2px rgba(4, 8, 18, 0.7); }
+/* the phone on the walk (handset.js; its feed and news, voice.js and feed.js): the walk's glass and type, the night's news
+   running along its top */
+.game-stage.story .g-phone { top: auto; bottom: max(22px, env(safe-area-inset-bottom)); right: max(22px, env(safe-area-inset-right)); width: min(340px, calc(100% - 44px)); max-height: min(72%, calc(100% - 150px));
+  padding: 12px 14px 14px; border: 1px solid rgba(244, 239, 230, 0.2); border-top: 2px solid var(--amber); border-radius: 3px; background: rgba(4, 8, 18, 0.8); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--paper); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); font: 400 13.5px/1.4 var(--f-body); }
+.game-stage.story .g-phone header b { font: 400 12px/1 var(--f-mono); letter-spacing: 0.26em; text-transform: uppercase; color: var(--amber); }
+.game-stage.story .g-phone .x { color: rgba(244, 239, 230, 0.7); }
+.game-stage.story .g-phone .list button { border-color: rgba(244, 239, 230, 0.18); border-radius: 2px; background: rgba(244, 239, 230, 0.05); color: var(--paper); }
+.game-stage.story .g-phone .list button:is(:hover, :focus-visible) { border-color: var(--amber); outline: none; }
+.game-stage.story .g-phone .note { color: rgba(244, 239, 230, 0.64); }
+.game-stage.story .g-phone kbd { background: transparent; color: rgba(244, 239, 230, 0.8); border-color: rgba(244, 239, 230, 0.4); }
+.game-stage.story .g-phone .btn { border: 1px solid rgba(244, 239, 230, 0.3); border-radius: 2px; background: transparent; color: var(--paper); font: 400 12px/1 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; padding: 9px 12px; cursor: pointer; }
+.game-stage.story:is(.photo, .cine) .g-phone, .game-stage:has(.g-overlay:not([hidden])) .g-phone { display: none; }
+.gph-news { display: flex; gap: 8px; align-items: center; width: 100%; min-width: 0; padding: 6px 8px; border: 0; border-radius: 2px; background: rgba(232, 56, 79, 0.14); color: var(--paper); cursor: pointer; font: inherit; text-align: left; }
+.gph-news b { flex: none; padding: 4px 6px; border-radius: 2px; background: #e8384f; color: #fff; font: 600 11px/1 var(--f-mono); letter-spacing: 0.16em; }
+.gph-news span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.gph-news i { display: inline-block; padding-right: 40px; font-style: normal; font-size: 13px; animation: gph-tick 15s linear infinite; }
+@keyframes gph-tick { 0%, 18% { transform: translateX(0); } 92%, 100% { transform: translateX(-100%); } } /* (read from its start, then run off) */
+@media (prefers-reduced-motion: reduce) { .gph-news i { animation: none; } .gph-news span { white-space: normal; -webkit-mask-image: none; mask-image: none; } }
+.game-stage.story .g-phone { overflow-x: hidden; }
+.game-stage.story #gph-body { grid-template-columns: minmax(0, 1fr); }
+.game-stage:has(#g-phone:not([hidden])) #g-walk-keys { opacity: 0 !important; } /* (the keys' line under the phone, once it is up) */
+.gph-feed { display: grid; gap: 16px; }
+.gph-post { display: grid; gap: 5px; }
+.gph-post img { display: block; width: 100%; height: auto; border-radius: 2px; }
+.gph-post .meta { display: flex; justify-content: space-between; gap: 8px; font: 400 12px/1.2 var(--f-mono); letter-spacing: 0.06em; color: rgba(244, 239, 230, 0.7); }
+.gph-post .meta b { color: var(--paper); font-weight: 600; }
+.gph-post .tags { color: #9fd8ff; font-size: 12.5px; }
+.gph-post .likes { font-weight: 600; }
+.gph-post .likes i { color: #ff5c93; font-style: normal; }
+.gph-post ul, .gph-newslist { display: grid; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.gph-post li b { margin-right: 6px; color: var(--amber); font-weight: 600; }
+.gph-post li small, .gph-newslist small { display: block; color: rgba(244, 239, 230, 0.62); font-size: 12px; }
+.gph-newslist li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px solid rgba(244, 239, 230, 0.12); }
+.gph-newslist .num { font: 400 12px/1.5 var(--f-mono); color: var(--amber); }
+.gph-newslist b { display: block; font-weight: 600; }
 /* the keys, once, at the foot of the frame (the story's keys' line) */
 #g-walk-keys { position: absolute; left: 50%; bottom: max(40px, calc(env(safe-area-inset-bottom) + 40px)); transform: translateX(-50%); z-index: 6; pointer-events: none; opacity: 0; transition: opacity 0.8s ease;
   display: flex; gap: 26px; white-space: nowrap; color: var(--paper); font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; text-shadow: 0 1px 10px #000, 0 0 2px #000; }
@@ -981,6 +1022,9 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   #g-walk-where { padding-right: 150px; }
   #g-walk-where .t { font-size: 24px; }
   #g-walk-acts { flex-direction: column; align-items: flex-end; }
+  /* (the phone beside the corner's buttons, clear of the stick and the pad at the foot) */
+  .game-stage:has(#g-phone:not([hidden])) #g-walk-where { opacity: 0 !important; } /* (the corner's words under the phone, while it is up) */
+  .game-stage.story .g-phone { z-index: 7; background: rgba(4, 8, 18, 0.9); top: max(22px, env(safe-area-inset-top)); bottom: auto; right: calc(max(22px, env(safe-area-inset-right)) + 56px); width: auto; left: max(14px, env(safe-area-inset-left)); max-width: 360px; margin-left: auto; max-height: 62%; }
   #g-walk-acts button span { display: none; }
   #g-walk-acts button { padding: 11px 12px; }
   #g-walk-acts i { width: 18px; height: 13px; }
