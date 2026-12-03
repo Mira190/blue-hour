@@ -1813,6 +1813,36 @@ chased (`web/game/taken.js`, `koban.js` `note('take')`; `tools/take_car.js`, and
 cars have no door of their own to open (blender/build_vehicles.py makes the body one surface, the side glass one pane
 across both doors); until a door is cut, the driver passes through where it is.
 
+**Fares (December 2026).** A taxi taken from the traffic is a taxi you can work. At its wheel its roof light is lit for
+hire and the walk's corner shows its meter under the speed: 空車 in a vacancy light's soft red with tonight's count. Now
+and then (the first a few seconds in, then every ten to twenty) someone of the crowd walking ahead on your side, 35 to
+130 metres on, comes to the kerb where a taxi can pull in (`game.js` `kerbNear`: clear of the scramble's mouths and the
+junctions) and raises a hand for it as you come, a small amber hand and the metres over their head while they are far.
+The walker is swapped for a whole person of the same body and clothes, made and warmed out of sight first, where the
+walker was. Pull in beside them and stop: they come to the rear door on the kerb's side and get in, and say where to in
+Japanese with the words under it in the player's language. Where to is one of the places the map names inside the drive
+area (`scene.labels`: Hachiko, Center Gai, SHIBUYA109, QFRONT, Seibu, Shibuya Stream, Hikarie, Scramble Square, Cerulean
+Tower...), at least 260 m by road, each named in the player's language and said by its Japanese name. The way there is
+the walk's gold line by road (`routeline.js`, the goal `fares.goal()`), the meter turns to 賃走 in amber with the fare,
+the place, the metres and a needle, and five dots for how the ride feels in the back. The meter is the Tokyo tariff of
+November 2022: 500 yen for the first 1.096 km, 100 yen a 255 m after it, a crawl under 10 km/h counted as distance at
+100 yen a minute and 35 seconds, and from 22:00 to 05:00 a fifth more (割増). Nobody tips in Japan, so a ride's worth is
+what is done with the change: a smooth ride is paid with the next note up and the change left to you (お釣りはいいです), a
+fair one to the next 500, a rough one to the yen with a word. A bump (`game.car.bump.*`) costs a third of the comfort,
+someone hit a half; a red light run (`game.car.red_light`) costs three tenths, and within sight of the koban the
+passenger says so too, as the officer does. Hard braking, a corner taken fast and speed over 70 km/h wear it down. Stop
+within 26 m of the kerb there and they pay, get out on the pavement side and walk on along it, gone once out of sight.
+Get out with a fare in the back and they get out too, unpaid. Tonight's fares (count, takings, change kept) and who you
+have driven are kept in this browser (`localStorage` `bh-fares`, a night counted from 05:00) and listed in the walk's menu
+under tonight's timetable. Three passengers are always the same people, at their hours: Ishida, a salaryman after the
+last train (00:15 to 03:30), who goes as far as the map lets him; Sora, a musician late for soundcheck with her guitar in
+its soft case on her back (made in `fares.js`, laid on the seat beside her while she rides), bound for the live houses'
+side of the station; and Mr Kaneko (19:00 to midnight), forty years a Shibuya cabbie, who watches how you drive. Each
+remembers you the next time. Their words are `dyn.fare.*` (`tools/fare_words.py` writes them into the three languages);
+`tools/fare_play.js` plays a fare through, and a beat of `tools/walk_play.js` does it on the walk. The design is ours:
+the side job of driving fares is a loved staple of open-world city games, and nothing of any one was taken; the tariff
+is the Tokyo taxi association's published fare (a fact, no licence).
+
 **The story's air is not the walk's.** The leaves coming down and the flock going over (`stopfx.js` `air`) are made by
 the story for its episode's opening, so that a Stop catches them. The walk has no Stop, and they were left round the
 walker after the title: a flock and leaves with no tree to come from, on any street, and, in a harness's held world

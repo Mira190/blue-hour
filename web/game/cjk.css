@@ -263,3 +263,6 @@
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-switch > span { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-switch button { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-measure .cr-measure-state { font-size: 14px; }
+/* the fares' meter and tally (fares.js): no Latin letter-spacing on Chinese and Japanese */
+:root:is(:lang(zh), :lang(ja)) #g-walk-where :is(.fr-top, .fr-ride, .fr-night-t) { letter-spacing: 0.04em; font-size: 13px; }
+:root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-fares .eyebrow, :root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-fare-sum dt { letter-spacing: 0.06em; font-size: 13px; }
