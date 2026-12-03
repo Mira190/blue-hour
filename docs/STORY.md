@@ -1788,6 +1788,37 @@ Yamanote's last and first trains), the styles after the walk's stories in `web/g
 `tools/tonight_play.js` sets the clock to just before each moment, checks it happens, and takes its stills on a desktop
 and a phone.
 
+**The koban (December 2026).** The police box at the corner of the square (Shibuya Ekimae Koban, the hero level's
+`scramble_x_koban`) has an officer who watches the crossing, as the real one does at every change of the lights. On the
+walk the city now notices you a little: step into the Scramble's box while the cars have their green, or cross the
+traffic away from any signalled junction, and within 90 m of the box a pea whistle is heard from its direction, the
+officer's word comes up in the toast, and a mark under the hour says *Noticed*; keep at it and the word gets firmer and
+the mark says *Watched*, in signal red. Your car through a red within sight of the box is noticed at once, the officer's
+word in place of the car's own. Nobody is chased and nothing is lost: wait at the kerb and in about twenty seconds you
+are forgotten, the mark's hairline emptying as it goes. The walk's quiet is kept: a walker caught in the box as the walk
+ends is given the first seconds of the traffic's green, and a step off the kerb is not a whistle (`web/game/koban.js`;
+`game.json` `walk.koban`; `tools/koban_play.js` plays every case on a desktop and a phone).
+
+**A car of the traffic (December 2026).** On the walk a car standing in the traffic, at a red or in a queue, can be
+taken: E (or a tap) at its side. Within six metres of it the whole car is made out of sight with its driver at the wheel,
+one of the street's own cast, and its shaders compiled and its pictures sent at the head of the page's queue, so E swaps
+it in that frame (`game.js` `prepCar`). The driver gets out of the seat on their side onto the road by the door, turns
+round on the spot to the car, an arm up after it, and calls after you in Japanese: a bubble over their head with the
+words in the player's language under it, and the browser's Japanese voice where it has one. Then they step back to the
+kerb and watch the car go. The street notices: the people within sixteen metres turn their heads to it and those nearest
+stop a moment; the cars queued behind it in its lane give a short double toot. Within sight of the koban its officer
+notices too (a whistle, the officer's word, the mark under the hour), and the mark fades as any does, sooner once you
+are out of the car, and not while the car is driven over 45 km/h in sight of the box. Nobody is hurt and nothing is
+chased (`web/game/taken.js`, `koban.js` `note('take')`; `tools/take_car.js`, and its beat in `tools/walk_play.js`). The
+cars have no door of their own to open (blender/build_vehicles.py makes the body one surface, the side glass one pane
+across both doors); until a door is cut, the driver passes through where it is.
+
+**The story's air is not the walk's.** The leaves coming down and the flock going over (`stopfx.js` `air`) are made by
+the story for its episode's opening, so that a Stop catches them. The walk has no Stop, and they were left round the
+walker after the title: a flock and leaves with no tree to come from, on any street, and, in a harness's held world
+(`advance()` moves the world, not the air), hanging still in the middle of it. They are hidden while the walk is on
+(`stopFx.hide`), and the story has them back as they were; `tools/walk_play.js` and `tools/take_car.js` fail if they show.
+
 ### The street's own people (issue 168, November 2026)
 
 The crowd is a flow: it has no one in it. A place is remembered for the two or three people you came to recognise, so

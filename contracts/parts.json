@@ -28,6 +28,8 @@
     "web/game/stopfx.js",
     "web/game/walk.js",
     "web/game/walktalk.js",
+    "web/game/koban.js",
+    "web/game/taken.js",
     "web/game/tonight.js",
     "web/game/regulars.js",
     "web/game/places.js",
@@ -42,6 +44,9 @@
    "offers": {
     "OEGameModelText": [],
     "OEGameQuests": [],
+    "OEKoban": [
+     "create"
+    ],
     "OELog": [
      "create"
     ],
@@ -58,6 +63,9 @@
      "create"
     ],
     "OEStory": [
+     "create"
+    ],
+    "OETaken": [
      "create"
     ],
     "OETonight": [
@@ -624,6 +632,7 @@
      "trainAt",
      "tune",
      "tunes",
+     "whistle",
      "wind",
      "world",
      "x",

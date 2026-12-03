@@ -45,6 +45,9 @@
 //   - beside your car, E (or a tap on the prompt) does not put you at the wheel, the car's keys are not at the foot of the
 //     frame (on a phone: the hand brake, the horn and the view by the stick), it does not drive, the corner does not say
 //     the speed, or once stopped nothing lets you out; the menu's Bring your car does not bring it to a kerb near you;
+//   - beside a car standing in the traffic, it is not made ready as you come near, E (or a tap) does not put you at its
+//     wheel at once, its driver does not call after you in Japanese with the words under it, within sight of the koban
+//     its officer does not notice, or out of it it is not offered again (game.js takeCar, taken.js);
 //   - in SKY GATE's lobby the lift is not offered, is not watched from outside the tower as it climbs (mid-ride the
 //     camera high over the street and in no building), or does not end at the top stop;
 //   - beside Taro on SHIBUYA SKY's roof his talk's shot does not have his face in the frame over the words, or a wall or a
@@ -144,6 +147,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
   const pressFor = async (sel, fn, arg) => { await press(sel); if (!(await until(fn, arg, 20000))) { await press(sel); await until(fn, arg, 40000); } };
   const shown = (sel, ms = 20000) => until(seen, sel, ms), gone = (sel, ms = 20000) => until(new Function('s', `return !(${seen})(s)`), sel, ms);
   const title = async () => {
+    if (loadsOf(p)) expectReload(p, 'the title again'); // (a load of the play's own: said as asked for, not as a GPU process lost)
     await p.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden && getComputedStyle(t).opacity > 0.9; }, null, { timeout: 900000, polling: 500 });
     await p.waitForTimeout(2500); // (the card's parts slide in)
@@ -1098,6 +1102,56 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if (await visible('#g-menu')) fail('Bring your car: the menu stayed up');
         else if (far > 60) fail(`Bring your car: it is ${far.toFixed(0)} m away`);
         else ok(`Bring your car: at the kerb ${far.toFixed(0)} m away`);
+      }
+      // a car of the traffic taken (game.js takeCar; taken.js; docs/STORY.md "The walk", *A car of the traffic*): beside one
+      // standing still it is made ready as you come near, E (or a tap) and you are at its wheel at once, its driver out of
+      // the seat calling after you in Japanese with the words under it in the player's language, the street turned to it
+      // and the cars behind sounding their horns; within sight of the koban, its officer notices. Out of it, it is offered
+      // again; the corner's Your car brings your own back
+      // (and on the walk the story's air is not shown: its flock and leaves, made for a Stop the walk has none of, hung round
+      // the walker on streets with no trees, stopfx.js hide)
+      if (await p.evaluate(() => !!(window.__game.stopFx && window.__game.stopFx.airShown))) fail('on the walk, the story\'s air (its leaves and its flock of pigeons, stopfx.js) is shown');
+      const tk = await p.evaluate(() => {
+        const g = window.__game, P = g.player;
+        g.hold(true);
+        for (let i = 0; i < 400; i++) {
+          const cs = g.cars.live.filter(c => c.line >= 0 && !c.bus && Math.abs(c.v) < 0.3 && Math.hypot(c.x - P.x, c.y - P.y) < 250).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
+          for (const c of cs) for (const s of [1, -1]) {
+            const fx = Math.sin(c.h), fy = Math.cos(c.h), l = s * (c.hw + 0.7), x = c.x - fy * l, y = c.y + fx * l, f = g.nav.floorAt(x, y, c.z + 2);
+            if (!f || Math.abs(f.z - c.z) > 0.6) continue;
+            Object.assign(P, { x, y, z: f.z, h: c.h, speed: 0 });
+            g.advance(0.05);
+            const a = g.currentAction();
+            if (a && /take/i.test(a.text)) return { key: `${c.model}|${c.hex}|`, model: c.model, at: [c.x, c.y] };
+          }
+          g.advance(0.25);
+        }
+        return null;
+      });
+      if (!tk) { fail('on the walk, no car standing in the traffic was offered to take'); await p.evaluate(() => window.__game.hold(false)); }
+      else {
+        const ready = await p.waitForFunction(k => (window.__game.takePreps() || []).some(q => q.key.startsWith(k) && q.ready), tk.key, { timeout: 180000, polling: 500 }).then(() => true, () => false);
+        await p.evaluate(() => window.__game.hold(false));
+        if (!ready) fail(`beside a car standing in the traffic, it was not made ready (${JSON.stringify(await p.evaluate(() => window.__game.takePreps()))})`);
+        if (!(await waitPrompt(/Take this car/))) fail(`beside a car standing in the traffic, nothing offers to take it ("${await prompt()}")`);
+        else {
+          await act();
+          const at = await p.evaluate(() => { const g = window.__game, m = g.myCar(); return { mode: g.player.mode, taken: !!(m && m.taken), k: g.koban() && { ...g.koban().state }, kd: g.koban() && m ? Math.hypot(g.koban().at[0] - m.D.st.x, g.koban().at[1] - m.D.st.y) : null }; });
+          if (at.mode !== 'car' || !at.taken) fail(`E (or a tap) beside a car of the traffic: not at its wheel at once (${at.mode})`);
+          else {
+            const said = await p.waitForFunction(() => { const e = document.querySelector('.g-taken-say'); return e && e.style.opacity === '1' && /[぀-ヿ]/.test(e.textContent) ? e.textContent : null; }, null, { timeout: 60000, polling: 250 }).then(h => h.jsonValue(), () => null);
+            const st = await p.evaluate(() => ({ ...window.__game.taken().state }));
+            if (!said) fail(`taken, its driver does not call after you in Japanese with the words under it (${JSON.stringify(st)})`);
+            else ok(`a car of the traffic taken: at its wheel at once, its driver calling "${said}"; ${st.heads} turned to it, ${st.honks} horns behind`);
+            if (at.kd != null && at.kd < 90 && !(at.k && at.k.stage >= 1)) fail(`taken ${at.kd.toFixed(0)} m from the koban, its officer did not notice`);
+            await shot('7c-car-taken');
+            await p.waitForTimeout(1500);
+            await p.evaluate(() => window.__game.afoot());
+            if (!(await waitPrompt(/Drive this car/))) fail(`out of the car you took, it is not offered again ("${await prompt()}")`);
+            await p.evaluate(() => { const g = window.__game; g.bringCar(); g.advance(6); });
+            if (await p.evaluate(() => window.__game.myCar().taken)) fail('the corner\'s Your car did not bring your own car back after one taken');
+          }
+        }
       }
     }
     if (process.env.WALK_ONLY === 'car') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk car: all passed'); process.exit(errors.length ? 1 : 0); }

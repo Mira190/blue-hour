@@ -490,6 +490,25 @@ window.OEAudio = (function () {
     o.connect(g); g.connect(dst); o.start(t); o.stop(t + len + 0.05); free(o, g);
     return true;
   }
+  // A police whistle from the koban (koban.js): a pea whistle, its note about 2.9 kHz trilled by the pea at some 26 Hz,
+  // a short blast and a long one (long: two long ones, firmer). level 0..1 with distance, pan -1..1 round your head.
+  // Oscillators on the context's own thread and nothing else, as every sound here (docs/SOUND.md)
+  function whistle(level = 1, pan = 0, long = false) {
+    if (!ctx || muted || shed >= 2) return false;
+    const blasts = long ? [[0, 0.55], [0.75, 0.9]] : [[0, 0.16], [0.26, 0.6]], len = blasts[blasts.length - 1][0] + blasts[blasts.length - 1][1];
+    if (!take(len + 0.5)) return false;
+    const dst = out(0.05 * level, pan, len + 0.4, 9000, 'near'), t = ctx.currentTime + LEAD;
+    const o = ctx.createOscillator(), lfo = ctx.createOscillator(), dep = ctx.createGain(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = 2900; lfo.type = 'sine'; lfo.frequency.value = 26; dep.gain.value = 140;
+    lfo.connect(dep); dep.connect(o.frequency);
+    g.gain.value = 0; g.gain.setValueAtTime(0.0001, t);
+    for (const [a, d] of blasts) {
+      g.gain.setValueAtTime(0.0001, t + a); g.gain.linearRampToValueAtTime(1, t + a + 0.02);
+      g.gain.setValueAtTime(1, t + a + d - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+    }
+    o.connect(g); g.connect(dst); o.start(t); lfo.start(t); o.stop(t + len + 0.05); lfo.stop(t + len + 0.05); free(o, g); free(lfo, dep);
+    return true;
+  }
   // The lift's own sound, level 0..1 (0 out of it), speed 0..1 of its travel: the machine's hum up the shaft (100 Hz and
   // its octave, a little higher as it runs) and the car's fan, air through a grille. The street is not in it (mix 'lift')
   function lift(level, speed = 0) {
@@ -1822,5 +1841,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, bell, kan, thump, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, bell, kan, thump, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();

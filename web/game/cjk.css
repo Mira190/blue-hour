@@ -173,12 +173,14 @@
 :root:is(:lang(zh), :lang(ja)) #g-walk-where .q.next { font-size: max(14px, clamp(13px, 1.15vw, 15px)); }
 :root:is(:lang(zh), :lang(ja)) #g-walk-where .c { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-car-mark span { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .k { font-size: 14px; }
 @media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-car-mark span { font-size: 14px; } }
 @media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-walk-where .c { font-size: 14px; } }
 :root:is(:lang(zh), :lang(ja)) #g-walk-told small { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-walk-told span { font-size: max(14px, clamp(13px, 1.1vw, 16px)/1.4 var(--f-body)); }
 :root:is(:lang(zh), :lang(ja)) .g-walk-mark span { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .g-walk-bark { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-taken-say small { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story.walk-on .g-bubble { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story.walk-on .g-bubble b { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-walk-acts button { font-size: 14px; }

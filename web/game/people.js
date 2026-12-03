@@ -2833,6 +2833,7 @@ transformed = crowdPose(transformed, false);`);
         // (the first frame drawn whole after the far copy: the walk set to the copy's stride, the same foot forward, so the
         // swap is not a hitch in the walk; the copy's angle as its shader had it in the last frame, CROWD_POSE)
         if (r.sync) { r.sync = false; if (moving && p.animF != null && r.walkAt) { r.animate(0, pace, how, tNow); r.walkAt(U.uTime.value * p.animF + p.animO); } }
+        r.lookTarget = p.eye || null; // (turned to something the street has seen: a car taken, taken.js)
         r.animate(dtNow, pace, how, tNow);
         return;
       }

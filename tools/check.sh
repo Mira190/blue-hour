@@ -455,7 +455,9 @@ X=; command -v xvfb-run >/dev/null && X="xvfb-run -a"
 fails_of() { grep '^FAIL' "$1" 2>/dev/null | cut -c6- | sed 's/ *[(:].*//' | sort -u; }   # the failed steps' names, without their numbers
 # why a run failed, in a line: its failed steps, and what the browser said (tools/browser_watch.js: the GPU process, a lost
 # context, the page loaded again); or, from a harness that died with no step named, the error it died of (issue 49)
-why() { { grep '^FAIL\|pageerror\|^error:\|^gpu:\|^gl: \|^page:' "$1" 2>/dev/null || grep -E '^[A-Za-z]+(\.[A-Za-z]+)+: |^[A-Za-z]*Error: ' "$1" 2>/dev/null | tail -1; } | head -${2:-2} | cut -c1-160 | paste -sd ';' -; }
+# (the failed steps first, not the count a harness ends on: a walk's two page loads of its own, said with page:, stood before
+# the step that failed and were all the line showed, read as a GPU process lost three runs running, take-car-polish)
+why() { { { grep '^FAIL .*[a-z]' "$1"; grep 'pageerror\|^error:\|^gpu:\|^gl: \|^page:' "$1"; } 2>/dev/null | grep . || grep -E '^[A-Za-z]+(\.[A-Za-z]+)+: |^[A-Za-z]*Error: ' "$1" 2>/dev/null | tail -1; } | head -${2:-2} | cut -c1-160 | paste -sd ';' -; }
 twice() {   # <kind> <first log> <second log>: the verdict of the second run
   local same one two
   one=$(fails_of "$2"); two=$(fails_of "$3")
@@ -666,6 +668,10 @@ run_ride2() {
   # one guide to it, its mark over it in the picture or else its own line in the corner, the owner's stills of 27 Nov)
   if STEP=20 timeout 1800 $X node tools/car_call.js "$OUT/car-call" >"$OUT/car-call.log" 2>&1; then echo "ok   ride   $(grep -o '[0-9]* calls: median [0-9.]* m' "$OUT/car-call.log"): your car clear of every post and rail, one guide to it"
   else echo "FAIL ride   your car called: $(grep '^FAIL\|pageerror' "$OUT/car-call.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/car-call.log)"; fi
+  # (and the koban's officer on the walk, on a phone: a walk against the light in the Scramble and across the traffic
+  # noticed, then forgotten; the pavement, the walk's own phase and the far streets not; a red run in sight; koban.js)
+  if timeout 900 $X node tools/koban_play.js "$OUT/koban" 390x844 >"$OUT/koban.log" 2>&1; then echo "ok   ride   the koban: $(grep -c '^ok' "$OUT/koban.log") cases on a phone, a walk against the light noticed and forgotten"
+  else echo "FAIL ride   the koban: $(grep '^FAIL\|pageerror' "$OUT/koban.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/koban.log)"; fi
 }
 # the page on a phone's low tier (an iPhone emulated, quality.js lean) must stay inside the memory budget, so that
 # an iPhone's tab is not killed (docs/PERFORMANCE.md, "On a phone"); and at frame 5's place, where two hero levels are

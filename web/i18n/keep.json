@@ -4,6 +4,9 @@
   "ui.g.load_title.blue_hour",
   "ui.g.loader.blue_hour",
   "quest.weather_at",
-  "story.mark.m"
+  "story.mark.m",
+  "dyn.take.ja.1",
+  "dyn.take.ja.2",
+  "dyn.take.ja.3"
  ]
 }
