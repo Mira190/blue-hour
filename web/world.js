@@ -3149,7 +3149,10 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       const f = renderer.info.render.frame, k = wholeReady.get(u);
       if (k && k.f === f) return k.wait;
       let wait = false;
-      u.traverseVisible(o => { if (!wait && o.isMesh && !(o.userData && o.userData.fadeGhost) && partWaits(o, camera, sc)) wait = true; });
+      // (every part asked, not only up to the first that waits: an unmade part is queued to be made when it is asked, and
+      // stopping at the first queued one part of a model a frame, so a car of thirty parts came in thirty frames late, and
+      // at a software renderer's two frames a second it stood undrawn round the one at its wheel for a quarter of a minute)
+      u.traverseVisible(o => { if (o.isMesh && !(o.userData && o.userData.fadeGhost) && partWaits(o, camera, sc)) wait = true; });
       wholeReady.set(u, { f, wait });
       if (wholeReady.size > 4096) wholeReady.clear(); // (a frame's answers; the models of earlier frames let go)
       return wait;

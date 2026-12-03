@@ -1396,5 +1396,8 @@
   "walk.told.stories_all": "散歩の物語をすべて聞いた",
   "walk.told.story": "散歩の物語 · {n}/{of}",
   "walk.told.view": "渋谷の眺め · {n}/{of}",
-  "walk.told.views_all": "渋谷の眺めをすべて見つけた"
+  "walk.told.views_all": "渋谷の眺めをすべて見つけた",
+  "game.act.take_car": "この車を奪う",
+  "game.act.drive_this": "この車を運転する",
+  "game.car.taken": "運転手が慌てて歩道へ降りる。「ちょっと！私の車！」"
 }

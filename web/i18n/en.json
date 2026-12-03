@@ -1401,5 +1401,8 @@
   "walk.told.stories_all": "Every story of the walk told",
   "walk.told.story": "A story of the walk · {n} of {of}",
   "walk.told.view": "A view of Shibuya · {n} of {of}",
-  "walk.told.views_all": "Every view of Shibuya found"
+  "walk.told.views_all": "Every view of Shibuya found",
+  "game.act.take_car": "Take this car",
+  "game.act.drive_this": "Drive this car",
+  "game.car.taken": "The driver scrambles out onto the pavement: “Hey! That’s my car!”"
 }

@@ -1396,5 +1396,8 @@
   "walk.told.stories_all": "漫步的故事已全部听完",
   "walk.told.story": "漫步的故事 · {n}/{of}",
   "walk.told.view": "涩谷的风景 · {n}/{of}",
-  "walk.told.views_all": "涩谷的风景已全部找到"
+  "walk.told.views_all": "涩谷的风景已全部找到",
+  "game.act.take_car": "开走这辆车",
+  "game.act.drive_this": "开这辆车",
+  "game.car.taken": "司机慌忙下车，站在人行道上喊：“喂！那是我的车！”"
 }

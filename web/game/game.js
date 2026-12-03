@@ -2372,7 +2372,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (but === myCar && handGhost && handGhost.has(c)) { if (boxesMeet(b, myCar)) continue; handGhost.delete(c); } // (handed back into it: passed through until apart)
       out.push(b);
     }
-    for (const o of [myCar, ride]) if (o && o !== but && Math.hypot(stOf(o).x - x, stOf(o).y - y) < r + 5) out.push((o.D || o.drv).box());
+    for (const o of [myCar, ride, ...leftCars]) if (o && o !== but && Math.hypot(stOf(o).x - x, stOf(o).y - y) < r + 5) out.push((o.D || o.drv).box());
     if (rail && rail.trainBoxes) for (const b of rail.trainBoxes()) if (Math.abs(b.x - x) < r + b.hl && Math.abs(b.y - y) < r + b.hl) out.push(b); // (a train's bodies)
     // (and the helicopter's hull, cabin and tail boom, wherever it stands or hovers within reach, unless you are in it: a
     // walker, a guide dog and a car are kept out of it as out of a car; nothing kept anyone out of it before)
@@ -2434,6 +2434,85 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const k = kerbNear(myCar.D.st.x, myCar.D.st.y, myCar.D.st.z, 0);
     if (k) { parkMyCar(k.pose); H.toast(OEI18n.t('game.car.reset')); }
   }
+  // On the walk, a car of the traffic standing still (at a red, in a queue) is yours for the taking: E at its side and its
+  // driver is out on the pavement, startled, and you are at the wheel. The traffic's car is lifted out of its slot
+  // (cars.take, as a hailed taxi is) and a whole car of its model and paint stands where it stood. Your own car stays
+  // parked where it was (leftCars) until you are far from it, then waits out of sight; C calls it back as ever. A car you
+  // take and leave stays where you left it, and is yours again with E, until you are far from it and it goes.
+  let ownCar = null, leftCars = [], jacked = null;
+  const LEFT_GONE_M = 160;
+  function carToTake() {
+    if (!walk || player.mode !== 'foot' || player.auto || !CARS_OK || !vlib.carsFull || !myCar) return null;
+    let best = null, bd = 1.4;
+    for (const c of cars.live) {
+      if (c.line < 0 || c.bus || Math.abs(c.v) > 0.4 || Math.abs(c.z - player.z) > 2 || Math.abs(c.x - player.x) > 8 || Math.abs(c.y - player.y) > 8) continue;
+      const d = offCar({ C: { half: c.half, hw: c.hw || 0.9 }, D: { st: c } }, player.x, player.y);
+      if (d < bd) { bd = d; best = c; }
+    }
+    return best;
+  }
+  function parkLeft(o) { // (a car you leave: its lamps out, where it stands, kept off the traffic's way and yours)
+    const st = o.D.st;
+    Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0, r: 0, steer: 0 });
+    o.C.place(st.x, st.y, st.z, st.h, st.pitch || 0, st.roll || 0);
+    o.C.animate(0, { v: 0, h: st.h, steer: 0, brake: false, signal: 0, night: 0, on: false, inside: false });
+    if (!leftCars.includes(o)) leftCars.push(o);
+  }
+  // (the whole car is made out of sight and its shaders compiled before it stands in for the traffic's, as your own car is
+  // (parkLater): a car of new materials shown at once is held by the draw gate while anything else new comes into the
+  // frame (world.js, the cap), and at the wheel something always does, so the car stayed undrawn round you for as long as
+  // you drove. Until it is ready the traffic's car is held where it stands, still drawn)
+  let taking = null;
+  function takeCar(c) {
+    if (taking) return;
+    const C = OECars.car(world, vlib, c.model, { colours: { paint: c.hex, seat: c.taxi ? '#2b2d30' : '#b9ae9c' }, keep: KEEP });
+    C.group.visible = false; C.place(c.x, c.y, c.z, c.h);
+    taking = { c, C };
+    cars.stop(c);
+    const go = () => { if (taking && taking.C === C) takeNow(); };
+    warmFor(C.group).catch(() => {}).then(go);
+    setTimeout(go, 20000); // (a warm-up that never ends: taken all the same. It is paced behind the frame, a second or two on a
+    // phone and longer on a software renderer: 3 s here swapped the car in half compiled, and the gate held it undrawn round you)
+  }
+  function takeNow() {
+    const { c, C } = taking; taking = null;
+    if (player.mode !== 'foot' || c.line < 0) { C.dispose(); return; } // (gone meanwhile: a script moved you, or the traffic let it go)
+    const pose = { x: c.x, y: c.y, z: c.z, h: c.h };
+    if (pilot) pilotOff();
+    cars.take(c);
+    if (!ownCar) ownCar = myCar;
+    parkLeft(myCar); // (your own car, or the last one you took: where it stands)
+    myCar = { C, D: OECars.drive(C, nav, pose), taken: true };
+    parkMyCar(pose);
+    C.group.visible = true;
+    // (its driver, out of the door onto the pavement a few steps off, turned to watch you go; one of the crowd lent for it
+    // and given back once out of your sight: regulars.js does the same)
+    const door = doorAt(myCar, 'driver'), off = placeNear(door.x + (door.x - c.x) * 1.5, door.y + (door.y - c.y) * 1.5, c.z + 0.5, carBoxes(c.x, c.y, 12), 8);
+    if (off && crowd.enlist) {
+      const reg = { goal: { x: off[0], y: off[1], pace: 1.5, face: Math.atan2(c.x - off[0], c.y - off[1]) } };
+      const p = crowd.enlist(() => true, door.x, door.y, c.z, c.h, reg);
+      if (p) jacked = { p, t: clockT };
+    }
+    enterCar();
+    A.honk(0.35, 0.9);
+    H.toast(OEI18n.t('game.car.taken'));
+  }
+  function takenTick() {
+    if (taking) cars.stop(taking.c);
+    if (jacked && clockT - jacked.t > 6 && (!crowd.seen(jacked.p.x, jacked.p.y, jacked.p.z) || clockT - jacked.t > 90)) { crowd.dismiss(jacked.p); jacked = null; }
+    for (let i = leftCars.length - 1; i >= 0; i--) {
+      const o = leftCars[i], st = o.D.st;
+      if (o === myCar || Math.hypot(st.x - player.x, st.y - player.y) < LEFT_GONE_M) continue;
+      leftCars.splice(i, 1);
+      if (o === ownCar) o.C.group.visible = false; else o.C.dispose(); // (yours waits out of sight for C; one you took goes back to its owner)
+    }
+  }
+  function backInLeft(o) { // (E beside one you left: yours again)
+    leftCars = leftCars.filter(q => q !== o);
+    parkLeft(myCar);
+    myCar = o;
+    enterCar();
+  }
   // Your car called to the kerb nearest you (C, the walk's corner, the menu): it comes up the kerb's lane over the last
   // twenty metres, slowing as a driver pulls in, and stops beside you with a toot, rather than standing there all at once
   // (the cars that come when called in the open-world games do the same: arrive, never appear)
@@ -2441,6 +2520,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   function bringCar() {
     if (!myCar) { H.toast(OEI18n.t('game.car.not_yet')); return; }
     if (player.mode !== 'foot') { H.toast(OEI18n.t('game.car.get_out_first')); return; }
+    if (ownCar && myCar !== ownCar) { parkLeft(myCar); leftCars = leftCars.filter(q => q !== ownCar); myCar = ownCar; myCar.C.group.visible = true; } // (your own car, not one you took)
     const k = kerbNear(player.x, player.y, player.z, 2); // (beside you, a step ahead: ten metres on, it stood at the next corner, and with the scramble's mouths and the junctions kept clear it was often thirty)
     if (!k) { H.toast(OEI18n.t('game.car.no_kerb')); return; }
     const st = myCar.D.st, m = Math.round(Math.hypot(k.pose.x - player.x, k.pose.y - player.y));
@@ -2602,7 +2682,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // ------------------------------------------------------------ save (this browser only)
   const KEY = `bh-game-${cityId}`;
   function save() {
-    const car = myCar && [myCar.D.st.x, myCar.D.st.y, myCar.D.st.z, myCar.D.st.h].map(v => Math.round(v * 100) / 100);
+    const mc = ownCar || myCar, car = mc && [mc.D.st.x, mc.D.st.y, mc.D.st.z, mc.D.st.h].map(v => Math.round(v * 100) / 100); // (your own car's place, not one you took)
     try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), qs, pos: [player.x, player.y, player.z], car, clock: { y: clock.y, m: clock.m, d: clock.d, min: clock.min, scale: clock.scale, own: clock.own } })); } catch (e) { /* storage blocked */ }
   }
   function loadSave() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
@@ -4372,7 +4452,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       return { key: 'E', story: true, text: ride.kind === 'taxi' ? (again ? OEI18n.t('game.act.taxi_back') : OEI18n.t('game.act.taxi_in')) : (again ? OEI18n.t('game.act.ride_back', { name: ride.name, car: rideCar(ride) }) : OEI18n.t('game.act.ride_in', { name: ride.name, car: rideCar(ride) })), act: () => { if (ride.phase === 'leaving') backAgain(); boardRide(); } };
     }
     // (your car at the kerb and the helicopter on its pad: on the walk too, as a free ride's own car and a sim's aircraft are)
-    if (myCar && offCar(myCar, player.x, player.y) < 2.5 && Math.abs(myCar.D.st.z - player.z) < 2) return { key: 'E', walk: true, text: OEI18n.t('game.act.drive'), act: enterCar };
+    if (myCar && offCar(myCar, player.x, player.y) < 2.5 && Math.abs(myCar.D.st.z - player.z) < 2) return { key: 'E', walk: true, text: OEI18n.t(myCar.taken ? 'game.act.drive_this' : 'game.act.drive'), act: enterCar };
+    for (const o of leftCars) if (offCar(o, player.x, player.y) < 2.5 && Math.abs(o.D.st.z - player.z) < 2) return { key: 'E', walk: true, text: OEI18n.t(o.taken ? 'game.act.drive_this' : 'game.act.drive'), act: () => backInLeft(o) };
+    const tc = !taking && carToTake();
+    if (tc) return { key: 'E', walk: true, text: OEI18n.t('game.act.take_car'), act: () => takeCar(tc) };
     if (Math.abs(heli.st.z - player.z) < 3 && (!story || heli.group.visible) && offHeli(player.x, player.y) < HELI_STEPS) return { key: 'E', walk: true, text: OEI18n.t('game.act.heli_board'), act: enterHeli }; // (a few steps from its cabin or its boom, wherever you stand round it: in at once, enterHeli)
     const st = railStation(player.x, player.y, 25, player.z);
     if (st && (rail.cars.length || st.deck)) {
@@ -6031,6 +6114,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (v.phase === 'dwell') skip = false;
     }
     carsTick(dt);
+    if (ownCar || jacked || taking) takenTick();
     if (player.mode !== 'heli' && player.mode !== 'car' && player.mode !== 'ride') { player.rig.root.position.copy(W(player.x, player.y, player.z)); player.rig.root.rotation.y = Math.PI - player.h;
       // on a stair or an escalator the floor walked on is the slope under the steps: the feet are set on the tread, not in it
       // (a stair: the tread you are over, its top the slope's height at its upper edge; an escalator, whose treads are not
@@ -6099,10 +6183,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (rail && rail.trainBoxes) { // a railway, to the traffic: each body of its trains (a closed crossing is junctions.js addRail's, above)
       for (const b of rail.trainBoxes()) if (Math.abs(b.x - cx) < 700 && Math.abs(b.y - cy) < 700) cars.extra.push({ id: 'train', x: b.x, y: b.y, z: b.z, h: b.h, half: b.hl + 0.4, hw: b.hw + 0.3, v: 0, line: 0, top: b.top, soft: false, ps: null, np: 0, mv: null, live: true });
     }
-    for (const o of [myCar, ride]) if (o) {
+    for (const o of [myCar, ride, ...leftCars]) if (o) {
       // (your car with the autopilot at its wheel is read as a ride with you in it is: by its driver's own state, its way
       // ahead and its way across a junction, under its own name, so that a ride near it is still told from it)
-      const R = o === ride ? ride : pilot && !pilot.join ? pilot : null, st = R ? R.drv.st : stOf(o), id = o === ride ? 'ride' : R ? 'pilot' : 'car';
+      const R = o === ride ? ride : o === myCar && pilot && !pilot.join ? pilot : null, st = R ? R.drv.st : stOf(o), id = o === ride ? 'ride' : R ? 'pilot' : o === myCar ? 'car' : 'left';
       // (a ride on its way, stopped for a moment, is not parked: the traffic gives way to it, or not, by the rule
       // it reads of a ride on the move, as the ride reads it, never one by one rule and the other by another)
       // (on its way to you, a ride is left to its own driver as before, soft: the traffic doesn't wait on it,
@@ -6113,7 +6197,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // (turning round in the road: its way is no way ahead, so it goes to the traffic with none, and a car whose way it
       // is across waits for it, never first by the give-way rule, nor swung round it as round a parked car)
       const turning = !!R && !!R.turn;
-      blockers.push({ id, x: st.x, y: st.y, z: st.z, half: o.C.half, hw: o.C.hw, parked: !turning && Math.abs(st.v) < 0.3 && !live && (o === ride || player.mode !== 'car'), q: !!R && !!st.q, qBy: R ? st.qBy : null });
+      blockers.push({ id, x: st.x, y: st.y, z: st.z, half: o.C.half, hw: o.C.hw, parked: !turning && Math.abs(st.v) < 0.3 && !live && (o !== myCar || player.mode !== 'car'), q: !!R && !!st.q, qBy: R ? st.qBy : null });
       if (turning) {
         const gm = 0.7; // (turning round, a wide berth: a car creeping up to it at an angle touched it, Sydney, and one met a three-point turn in Shinjuku)
         cars.extra.push({ id, x: st.x, y: st.y, z: st.z, h: st.h, half: o.C.half + gm, hw: o.C.hw + gm, v: 0, line: 0, top: o.C.top, soft: false, ps: null, np: 0, mv: null, live: true });
