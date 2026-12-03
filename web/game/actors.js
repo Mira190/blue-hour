@@ -3623,13 +3623,19 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (c.qA2) c.qA2.qn1 = (c.qA2.qn1 || 0) + 1;
       if (c.qLA) c.qLA.lost1 = true;
     }
+    const ROOM_V = 2, ROOM_T = 1.5, ROOM_MAX = 6; // (m/s, s, m: the room a car driving away on the exit makes, issue 224)
     function room(c, e) {
       const m = e.m, ml = net.L[m.line], out = m.end === 0 ? 1 : -1, two = JN.lanesOf(ml) > 1, ln = c.ln && e.lanes.includes(c.ln) ? c.ln : 0;
       let free = JN.reach(e), need = 2 * c.half + 2.5, by = null, byIn = null;
       for (const j of onLine.get(m.line) || []) {
         const o = C[j];
         if (o === c || o === c.waive || o.dir !== out || (two && (o.ln || 0) !== ln)) continue;
-        const f = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back;
+        // (one driving away leaves the room it makes while this car crosses to it: ROOM_T s of its pace, as a driver behind
+        // a queue that moves off follows it into the box, and stops short of the box only for one that stands. Counted
+        // as it stood, every car of a queue waited for the one ahead to clear a car's length and more of the exit before
+        // it moved, and the Scramble's arms let a car away every 5 to 9 s, issue 224; Japan's Road Traffic Act art. 50 asks
+        // a driver not to enter where they would have to stop in the box, not to wait for a queue that moves)
+        const f = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back + ((o.v || 0) > ROOM_V ? Math.min(ROOM_MAX, o.v * ROOM_T) : 0);
         if (f < free) { free = f; by = o; }
       }
       for (const a of m.j.active) if ((a.m & 15) === m.i && (!two || (a.m >> 4) === ln) && a.c !== c && a.c !== c.waive && a.c.line !== m.line) { need += 2 * a.c.half + 2.5; byIn = byIn || a.c; }

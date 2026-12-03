@@ -9,13 +9,14 @@
 //   every cycle printed)
 // The places default to the Scramble and the foot of Dogenzaka at 109. With CHECK=1 it fails where the figures of
 // docs/ROADS.md ("The junctions' capacity") are not kept: a cycle over 130 s, a queued arm's green that passes
-// nobody, an arm that passes under a third of its queue.
+// nobody, an arm that passes under a third of its queue, a scramble's queue away at a median of more than HEAD_MAX s a car.
 const { chromium, devices } = require('playwright');
 const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock');
 const [,, city = 'shibuya', MIN = '6', ...at] = process.argv;
 const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[372, -1010], [268, -998.6]];
 const R = +(process.env.R || 45);
+const HEAD_MAX = +(process.env.HEAD_MAX || 4.5); // (s: a scramble's queue, the median between its cars as they go: issue 224)
 
 // (in the page) watch the junctions within R of (x, y) for `secs`
 function watch({ x, y, secs, R }) {
@@ -158,6 +159,12 @@ function watch({ x, y, secs, R }) {
         if (process.env.CHECK) {
           if (queued.length >= 3 && none > Math.max(1, queued.length / 4)) { bad++; console.log(`FAIL junction ${j.id} arm ${A.i}: ${none} of ${queued.length} greens with a queue passed nobody`); }
           if (queued.length >= 3 && qMean >= 2 && passQ < Math.min(qMean, 3) / 3) { bad++; console.log(`FAIL junction ${j.id} arm ${A.i}: a queue of ${f1(qMean)} and ${f1(passQ)} through a green`); }
+          // (a scramble's queue let away a car at a time with the box cleared between: the median headway between the cars of
+          // a queued green over HEAD_MAX s, where a real arm discharges at about 2 s a car once moving and the Scramble's were 5
+          // to 9 s, each car waiting for the one ahead to clear the exit before it moved, issue 224)
+          const qh = []; for (const q of queued) for (let i = 1; i < Math.min(q.in.length, Math.ceil(q.q)); i++) qh.push(q.in[i] - q.in[i - 1]);
+          qh.sort((u, v) => u - v);
+          if (j.scramble && qh.length >= 4 && qh[qh.length >> 1] > HEAD_MAX) { bad++; console.log(`FAIL junction ${j.id} arm ${A.i}: its queue away at a median ${f1(qh[qh.length >> 1])} s a car (${HEAD_MAX} at most)`); }
         }
       }
       if (j.roadT) console.log(`   standing in the carriageway in the traffic's turns: ${f1(j.roadN / j.roadT)} of the crowd at a time, ${j.roadMax} at most; where: ${Object.entries(j.inRoad || {}).sort((u, v) => v[1] - u[1]).slice(0, 6).map(([w, n]) => `${w} ${f1(n / j.roadT)}`).join('; ')}`);
