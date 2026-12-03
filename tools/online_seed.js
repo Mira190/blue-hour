@@ -11,8 +11,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const FILE = path.join(__dirname, '..', 'web/data/shibuya/online.json');
 const PORT = process.env.PORT || 8800;
-(async () => {
-  const seed = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+async function main() {
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const p = await (await b.newContext({ viewport: { width: 960, height: 600 } })).newPage();
@@ -23,9 +22,18 @@ const PORT = process.env.PORT || 8800;
   await p.waitForFunction(() => document.getElementById('game-stage').classList.contains('walk-on'), null, { timeout: 900000, polling: 1000 });
   await p.waitForFunction(() => { const h = window.__game.hero(); return h && h.levels.some(L => L.h.id === 'scramble' && L.state === 'shown'); }, null, { timeout: 600000, polling: 1000 }).catch(() => console.log('(the scramble level never said shown: measured as it is)'));
   await p.waitForTimeout(3000);
+  await run(p, { walks: process.argv.includes('--walks') });
+  await b.close();
+}
+// measured on a page already out on the walk (a harness may hand its own)
+async function run(p, opts = {}) {
+  const seed = JSON.parse(fs.readFileSync(FILE, 'utf8'));
   const got = await p.evaluate(area => {
     const g = window.__game, T = window.THREE, V = new T.Vector3(), out = { poles: [], rails: [], meshes: {} };
     const pts = { pole: [], guard: [] };
+    // (a hero level's meshes of one material are one BatchedMesh (web/batch.js): each instance its own range of the
+    // vertices and its own matrix)
+    const M = new T.Matrix4(), MW = new T.Matrix4();
     g.world.traverse(o => {
       if (!o.isMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position || !o.geometry.attributes.position.array) return;
       const m = /metal_(pole|guard)/.exec(o.name || '') || /metal_(pole|guard)/.exec((o.material && o.material.name) || '');
@@ -33,7 +41,20 @@ const PORT = process.env.PORT || 8800;
       out.meshes[o.name] = (out.meshes[o.name] || 0) + 1;
       o.updateMatrixWorld(true);
       const a = o.geometry.attributes.position;
-      for (let i = 0; i < a.count; i++) { V.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld); const x = V.x, y = -V.z, z = V.y; if (Math.hypot(x - area.at[0], y - area.at[1]) <= area.r) pts[m[1]].push([x, y, z]); }
+      // (and along every edge of a triangle, a point each 0.25 m: a rail's beam is a long box, its vertices at its ends only)
+      const I = o.geometry.index, A = new T.Vector3(), B = new T.Vector3();
+      const keep = (x, y, z) => { if (Math.hypot(x - area.at[0], y - area.at[1]) <= area.r) pts[m[1]].push([x, y, z]); };
+      const put = (v0, n, i0, ni, W) => {
+        for (let i = v0; i < v0 + n; i++) { V.fromBufferAttribute(a, i).applyMatrix4(W); keep(V.x, -V.z, V.y); }
+        if (!I) return;
+        for (let t = i0; t + 2 < i0 + ni; t += 3) for (let e = 0; e < 3; e++) {
+          A.fromBufferAttribute(a, I.getX(t + e)).applyMatrix4(W); B.fromBufferAttribute(a, I.getX(t + (e + 1) % 3)).applyMatrix4(W);
+          const L = A.distanceTo(B), k = Math.floor(L / 0.25);
+          for (let j = 1; j < k; j++) { V.lerpVectors(A, B, j / k); keep(V.x, -V.z, V.y); }
+        }
+      };
+      if (o.isBatchedMesh) { const n = o.instanceCount != null ? o.instanceCount : o._instanceInfo.length; for (let i = 0; i < n; i++) { const R = o.getGeometryRangeAt(o.getGeometryIdAt(i)); o.getMatrixAt(i, M); put(R.vertexStart, R.vertexCount, R.indexStart, R.indexCount, MW.multiplyMatrices(o.matrixWorld, M)); } }
+      else put(0, a.count, 0, I ? I.count : 0, o.matrixWorld);
     });
     const ground = (x, y, z) => { const f = g.nav.floorAt(x, y, z + 0.5); return f ? f.z : null; };
     const cell = 0.35, key = (x, y) => `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
@@ -46,8 +67,9 @@ const PORT = process.env.PORT || 8800;
     for (const c of poles.sort((a, b) => b.hi - b.lo - (a.hi - a.lo))) if (!P.some(d => Math.hypot(d.x - c.x, d.y - c.y) < 0.8)) P.push(c);
     for (const c of P) {
       const gz = ground(c.x, c.y, c.lo + 1); if (gz == null || Math.abs(gz - c.lo) > 0.6) continue;
-      // the pole's radius at sticker height, from its own vertices
-      const band = pts.pole.filter(q => Math.hypot(q[0] - c.x, q[1] - c.y) < 0.4 && q[2] > gz + 1.2 && q[2] < gz + 1.8);
+      // the pole's radius, from its own vertices of the shaft: over its footing's plate (to half a metre up, wider) and
+      // under four metres (a lamp's arm, a sign)
+      const band = pts.pole.filter(q => Math.hypot(q[0] - c.x, q[1] - c.y) < 0.3 && q[2] > gz + 0.5 && q[2] < gz + 4);
       if (band.length < 4) continue;
       const cx = band.reduce((s, q) => s + q[0], 0) / band.length, cy = band.reduce((s, q) => s + q[1], 0) / band.length;
       const r = band.reduce((s, q) => Math.max(s, Math.hypot(q[0] - cx, q[1] - cy)), 0);
@@ -68,8 +90,6 @@ const PORT = process.env.PORT || 8800;
   console.log(`measured: ${got.poles.length} poles, ${got.rails.length} rail cells (${Object.keys(got.meshes).length} meshes)`);
   // rails: the line through each cell's neighbours, an anchor every 3.5 m, faced to the footway side (the side away from the carriageway)
   const rails = got.rails, anchors = [];
-  const sideOk = await p.evaluate(list => list.map(([x, y]) => { const g = window.__game; const c = g.nav.carriageway ? g.nav.carriageway(x, y) : null; const f = g.nav.floorAt(x, y, 40); return !c && !!f; }), rails.flatMap(c => [[c.x, c.y]]).slice(0, 1));
-  void sideOk;
   const picked = [];
   for (const c of rails) {
     if (picked.some(d => Math.hypot(d.x - c.x, d.y - c.y) < 3.5)) continue;
@@ -88,6 +108,7 @@ const PORT = process.env.PORT || 8800;
     const s = side(1) >= side(-1) ? 1 : -1;
     return { face: Math.atan2(n[0] * s, n[1] * s), ok: Math.max(side(1), side(-1)) >= 2 };
   }), picked);
+  console.log(`rails: ${rails.length} cells, ${picked.length} picked, ${faced.filter(f => f.ok).length} with a footway beside`);
   picked.forEach((a, i) => { if (faced[i].ok) anchors.push({ kind: 'paper', at: [+a.x.toFixed(2), +a.y.toFixed(2), +a.top.toFixed(2)], face: +faced[i].face.toFixed(3), ground: +a.z.toFixed(2) }); });
   const polesFaced = await p.evaluate(([list, c]) => list.map(q => { const dx = c[0] - q.x, dy = c[1] - q.y; return Math.atan2(dx, dy); }), [got.poles, seed.area.at]);
   got.poles.forEach((q, i) => { const f = polesFaced[i]; anchors.push({ kind: 'sticker', at: [+(q.x + Math.sin(f) * (q.r + 0.004)).toFixed(3), +(q.y + Math.cos(f) * (q.r + 0.004)).toFixed(3), +(q.z + 1.45).toFixed(2)], face: +f.toFixed(3), r: +q.r.toFixed(3), ground: +q.z.toFixed(2) }); });
@@ -101,7 +122,7 @@ const PORT = process.env.PORT || 8800;
     n.anchor = a.id; n.at = a.at.slice();
   }
   seed.anchors = anchors;
-  if (process.argv.includes('--walks')) {
+  if (opts.walks) {
     // the crowd's walkers across the Scramble, a second at a time, for three minutes of the game's clock
     const rec = await p.evaluate(async area => {
       const g = window.__game, P = g.crowd.P, tr = new Map();
@@ -120,5 +141,7 @@ const PORT = process.env.PORT || 8800;
   }
   fs.writeFileSync(FILE, JSON.stringify(seed, null, 1).replace(/\[\n\s+([-\d.]+),\n\s+([-\d.]+),\n\s+([-\d.]+)\n\s+\]/g, '[$1, $2, $3]') + '\n');
   console.log(`wrote ${FILE}`);
-  await b.close();
-})().catch(e => { console.error(e); process.exit(1); });
+  return { anchors: anchors.length, walks: (seed.walks || []).length };
+}
+module.exports = { run };
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

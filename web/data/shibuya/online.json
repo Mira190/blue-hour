@@ -1,21 +1,736 @@
 {
  "_": "The online layer's seed for Shibuya (docs/ONLINE.md \"The seed\"): the area others' notes and walks are kept to (the hero level round the Scramble), the anchors a paper note is tied to and a sticker put on (measured from the drawn meshes by tools/online_seed.js), the notes the local backend shows beside a player's own (written here by hand: a phrase of the game's, and some a line of their own in English with Chinese and Japanese beside it), and the walks its faint walkers replay (recorded from the crowd's walkers by tools/online_seed.js --walks). Nobody in it is anyone.",
  "v": 1,
- "area": {"at": [368.0, -1012.0], "r": 92},
- "anchors": [],
+ "area": {
+  "at": [
+   368,
+   -1012
+  ],
+  "r": 92
+ },
+ "anchors": [
+  {
+   "kind": "paper",
+   "at": [383.72, -975.62, 16.04],
+   "face": -1.35,
+   "ground": 15.24,
+   "id": "r000"
+  },
+  {
+   "kind": "paper",
+   "at": [393.31, -995.82, 15.75],
+   "face": 0.08,
+   "ground": 14.95,
+   "id": "r001"
+  },
+  {
+   "kind": "paper",
+   "at": [397.33, -996.14, 15.68],
+   "face": 0.073,
+   "ground": 14.88,
+   "id": "r002"
+  },
+  {
+   "kind": "paper",
+   "at": [372.21, -954.65, 16.36],
+   "face": -1.337,
+   "ground": 15.56,
+   "id": "r003"
+  },
+  {
+   "kind": "paper",
+   "at": [373.14, -950.71, 16.44],
+   "face": -1.339,
+   "ground": 15.64,
+   "id": "r004"
+  },
+  {
+   "kind": "paper",
+   "at": [374.11, -946.59, 16.51],
+   "face": -1.339,
+   "ground": 15.72,
+   "id": "r005"
+  },
+  {
+   "kind": "paper",
+   "at": [390.27, -946.22, 16.46],
+   "face": -1.364,
+   "ground": 15.68,
+   "id": "r006"
+  },
+  {
+   "kind": "paper",
+   "at": [389.42, -950.06, 16.45],
+   "face": -1.357,
+   "ground": 15.65,
+   "id": "r007"
+  },
+  {
+   "kind": "paper",
+   "at": [388.56, -953.95, 16.42],
+   "face": 1.791,
+   "ground": 15.62,
+   "id": "r008"
+  },
+  {
+   "kind": "paper",
+   "at": [387.63, -958.09, 16.34],
+   "face": 1.792,
+   "ground": 15.54,
+   "id": "r009"
+  },
+  {
+   "kind": "paper",
+   "at": [386.78, -961.96, 16.25],
+   "face": -1.351,
+   "ground": 15.45,
+   "id": "r010"
+  },
+  {
+   "kind": "paper",
+   "at": [385.89, -965.89, 16.17],
+   "face": -1.352,
+   "ground": 15.37,
+   "id": "r011"
+  },
+  {
+   "kind": "paper",
+   "at": [385.05, -969.69, 16.15],
+   "face": -1.351,
+   "ground": 15.35,
+   "id": "r012"
+  },
+  {
+   "kind": "paper",
+   "at": [375.02, -942.72, 16.59],
+   "face": -1.34,
+   "ground": 15.8,
+   "id": "r013"
+  },
+  {
+   "kind": "paper",
+   "at": [395.34, -1012.62, 15.85],
+   "face": -3.055,
+   "ground": 15.05,
+   "id": "r014"
+  },
+  {
+   "kind": "paper",
+   "at": [391.41, -1012.27, 15.84],
+   "face": 0.09,
+   "ground": 15.04,
+   "id": "r015"
+  },
+  {
+   "kind": "paper",
+   "at": [370.01, -1026.16, 16.05],
+   "face": 1.861,
+   "ground": 15.25,
+   "id": "r016"
+  },
+  {
+   "kind": "paper",
+   "at": [368.85, -1030, 16.03],
+   "face": -1.275,
+   "ground": 15.23,
+   "id": "r017"
+  },
+  {
+   "kind": "paper",
+   "at": [367.72, -1033.78, 16],
+   "face": -1.278,
+   "ground": 15.2,
+   "id": "r018"
+  },
+  {
+   "kind": "paper",
+   "at": [418.9, -975.56, 17.02],
+   "face": -1.521,
+   "ground": 16.22,
+   "id": "r019"
+  },
+  {
+   "kind": "paper",
+   "at": [418.71, -979.46, 16.78],
+   "face": -1.522,
+   "ground": 15.98,
+   "id": "r020"
+  },
+  {
+   "kind": "paper",
+   "at": [418.51, -983.57, 16.46],
+   "face": -1.522,
+   "ground": 15.66,
+   "id": "r021"
+  },
+  {
+   "kind": "paper",
+   "at": [418.32, -987.57, 16.09],
+   "face": -1.517,
+   "ground": 15.29,
+   "id": "r022"
+  },
+  {
+   "kind": "paper",
+   "at": [418.19, -991.39, 15.85],
+   "face": 0.951,
+   "ground": 15.05,
+   "id": "r023"
+  },
+  {
+   "kind": "paper",
+   "at": [422.28, -991.52, 15.85],
+   "face": 0.003,
+   "ground": 15.05,
+   "id": "r024"
+  },
+  {
+   "kind": "paper",
+   "at": [419.28, -967.56, 17.15],
+   "face": -1.512,
+   "ground": 16.35,
+   "id": "r025"
+  },
+  {
+   "kind": "paper",
+   "at": [419.11, -971.44, 17.12],
+   "face": 1.62,
+   "ground": 16.32,
+   "id": "r026"
+  },
+  {
+   "kind": "paper",
+   "at": [423.59, -1012.98, 15.3],
+   "face": -0.085,
+   "ground": 14.49,
+   "id": "r027"
+  },
+  {
+   "kind": "paper",
+   "at": [419.52, -1013.32, 15.58],
+   "face": -0.098,
+   "ground": 14.78,
+   "id": "r028"
+  },
+  {
+   "kind": "paper",
+   "at": [415.63, -1013.58, 15.59],
+   "face": 3.134,
+   "ground": 14.79,
+   "id": "r029"
+  },
+  {
+   "kind": "paper",
+   "at": [411.5, -1013.55, 15.59],
+   "face": -3.133,
+   "ground": 14.79,
+   "id": "r030"
+  },
+  {
+   "kind": "paper",
+   "at": [405.46, -1013.5, 15.75],
+   "face": 0.082,
+   "ground": 14.95,
+   "id": "r031"
+  },
+  {
+   "kind": "paper",
+   "at": [401.32, -1013.14, 15.81],
+   "face": -3.051,
+   "ground": 15.01,
+   "id": "r032"
+  },
+  {
+   "kind": "paper",
+   "at": [426.06, -991.54, 15.53],
+   "face": 0.003,
+   "ground": 14.75,
+   "id": "r033"
+  },
+  {
+   "kind": "paper",
+   "at": [427.55, -1012.66, 15.15],
+   "face": 3.058,
+   "ground": 14.35,
+   "id": "r034"
+  },
+  {
+   "kind": "paper",
+   "at": [366.56, -1037.63, 16.04],
+   "face": 1.864,
+   "ground": 15.23,
+   "id": "r035"
+  },
+  {
+   "kind": "paper",
+   "at": [365.37, -1041.58, 16.09],
+   "face": -1.279,
+   "ground": 15.29,
+   "id": "r036"
+  },
+  {
+   "kind": "paper",
+   "at": [364.25, -1045.33, 16.15],
+   "face": -1.282,
+   "ground": 15.35,
+   "id": "r037"
+  },
+  {
+   "kind": "paper",
+   "at": [363.11, -1049.14, 16.2],
+   "face": 1.842,
+   "ground": 15.39,
+   "id": "r038"
+  },
+  {
+   "kind": "paper",
+   "at": [362.45, -1053.26, 16.2],
+   "face": -1.373,
+   "ground": 15.4,
+   "id": "r039"
+  },
+  {
+   "kind": "paper",
+   "at": [361.33, -1057.15, 16.22],
+   "face": -1.287,
+   "ground": 15.42,
+   "id": "r040"
+  },
+  {
+   "kind": "paper",
+   "at": [360.21, -1061.01, 16.25],
+   "face": -1.291,
+   "ground": 15.45,
+   "id": "r041"
+  },
+  {
+   "kind": "paper",
+   "at": [319.76, -1001.75, 15.95],
+   "face": 0.105,
+   "ground": 15.15,
+   "id": "r042"
+  },
+  {
+   "kind": "paper",
+   "at": [315.87, -1001.42, 15.98],
+   "face": 0.068,
+   "ground": 15.18,
+   "id": "r043"
+  },
+  {
+   "kind": "paper",
+   "at": [311.69, -1001.14, 15.97],
+   "face": -3.075,
+   "ground": 15.17,
+   "id": "r044"
+  },
+  {
+   "kind": "paper",
+   "at": [334.3, -1029.9, 16.15],
+   "face": -1.331,
+   "ground": 15.35,
+   "id": "r045"
+  },
+  {
+   "kind": "paper",
+   "at": [335.26, -1026, 16.14],
+   "face": -1.332,
+   "ground": 15.34,
+   "id": "r046"
+  },
+  {
+   "kind": "paper",
+   "at": [336.2, -1022.17, 16.07],
+   "face": -1.334,
+   "ground": 15.27,
+   "id": "r047"
+  },
+  {
+   "kind": "paper",
+   "at": [338, -1018.78, 15.99],
+   "face": -0.815,
+   "ground": 15.19,
+   "id": "r048"
+  },
+  {
+   "kind": "paper",
+   "at": [327.63, -1003.41, 15.92],
+   "face": 0.208,
+   "ground": 15.21,
+   "id": "r049"
+  },
+  {
+   "kind": "paper",
+   "at": [328.97, -1049.11, 16.31],
+   "face": -1.042,
+   "ground": 15.51,
+   "id": "r050"
+  },
+  {
+   "kind": "paper",
+   "at": [330.44, -1045.55, 16.27],
+   "face": -1.328,
+   "ground": 15.47,
+   "id": "r051"
+  },
+  {
+   "kind": "paper",
+   "at": [331.41, -1041.55, 16.25],
+   "face": -1.329,
+   "ground": 15.45,
+   "id": "r052"
+  },
+  {
+   "kind": "paper",
+   "at": [332.39, -1037.64, 16.2],
+   "face": -1.333,
+   "ground": 15.4,
+   "id": "r053"
+  },
+  {
+   "kind": "paper",
+   "at": [333.36, -1033.71, 16.15],
+   "face": -1.329,
+   "ground": 15.35,
+   "id": "r054"
+  },
+  {
+   "kind": "paper",
+   "at": [307.77, -1000.88, 16.01],
+   "face": 0.069,
+   "ground": 15.21,
+   "id": "r055"
+  },
+  {
+   "kind": "sticker",
+   "at": [395.548, -995.507, 16.38],
+   "face": -2.11,
+   "r": 0.151,
+   "ground": 14.93,
+   "id": "p056"
+  },
+  {
+   "kind": "sticker",
+   "at": [369.109, -965.446, 16.88],
+   "face": -3.118,
+   "r": 0.151,
+   "ground": 15.43,
+   "id": "p057"
+  },
+  {
+   "kind": "sticker",
+   "at": [388.664, -956.023, 17.06],
+   "face": -2.788,
+   "r": 0.151,
+   "ground": 15.61,
+   "id": "p058"
+  },
+  {
+   "kind": "sticker",
+   "at": [375.056, -940.138, 17.3],
+   "face": -3.044,
+   "r": 0.151,
+   "ground": 15.85,
+   "id": "p059"
+  },
+  {
+   "kind": "sticker",
+   "at": [419.045, -981.911, 17.25],
+   "face": -2.103,
+   "r": 0.152,
+   "ground": 15.8,
+   "id": "p060"
+  },
+  {
+   "kind": "sticker",
+   "at": [420.529, -955.987, 17.8],
+   "face": -2.388,
+   "r": 0.152,
+   "ground": 16.35,
+   "id": "p061"
+  },
+  {
+   "kind": "sticker",
+   "at": [411.691, -1014.131, 16.27],
+   "face": -1.522,
+   "r": 0.152,
+   "ground": 14.82,
+   "id": "p062"
+  },
+  {
+   "kind": "sticker",
+   "at": [438.478, -991.119, 15.8],
+   "face": -1.859,
+   "r": 0.151,
+   "ground": 14.35,
+   "id": "p063"
+  },
+  {
+   "kind": "sticker",
+   "at": [458.539, -1010.778, 16.71],
+   "face": -1.584,
+   "r": 0.151,
+   "ground": 15.26,
+   "id": "p064"
+  },
+  {
+   "kind": "sticker",
+   "at": [365.388, -1043.466, 16.78],
+   "face": 0.083,
+   "r": 0.151,
+   "ground": 15.33,
+   "id": "p065"
+  },
+  {
+   "kind": "sticker",
+   "at": [362.066, -1091.921, 17.22],
+   "face": 0.074,
+   "r": 0.152,
+   "ground": 15.77,
+   "id": "p066"
+  },
+  {
+   "kind": "sticker",
+   "at": [335.264, -1024.088, 16.78],
+   "face": 1.217,
+   "r": 0.152,
+   "ground": 15.33,
+   "id": "p067"
+  },
+  {
+   "kind": "sticker",
+   "at": [328.978, -1004.305, 16.68],
+   "face": 1.766,
+   "r": 0.151,
+   "ground": 15.23,
+   "id": "p068"
+  },
+  {
+   "kind": "sticker",
+   "at": [328.364, -1048.916, 16.95],
+   "face": 0.821,
+   "r": 0.152,
+   "ground": 15.5,
+   "id": "p069"
+  },
+  {
+   "kind": "sticker",
+   "at": [304.273, -982.508, 16.77],
+   "face": 2.004,
+   "r": 0.152,
+   "ground": 15.32,
+   "id": "p070"
+  },
+  {
+   "kind": "sticker",
+   "at": [297.371, -1007.005, 16.86],
+   "face": 1.641,
+   "r": 0.152,
+   "ground": 15.41,
+   "id": "p071"
+  }
+ ],
  "notes": [
-  {"id": "s-n1", "kind": "paper", "at": [372.0, -1036.0, 16.0], "phrase": "longer", "hour": 1086, "sky": "clear", "ago": 2, "counts": {"thanks": 14, "same": 6, "light": 3}},
-  {"id": "s-n2", "kind": "chalk", "at": [377.6, -1040.2, 15.3], "phrase": "waited", "text": {"en": "for an hour, by the dog", "zh": "在小狗旁边，等了一小时", "ja": "犬のそばで、一時間"}, "lang": "en", "hour": 1104, "sky": "clear", "ago": 1, "counts": {"thanks": 3, "same": 9, "light": 1}},
-  {"id": "s-n3", "kind": "sticker", "at": [384.0, -1028.0, 16.6], "phrase": "look_up", "hour": 1062, "sky": "clear", "ago": 5, "counts": {"thanks": 7, "same": 2, "light": 4}},
-  {"id": "s-n4", "kind": "paper", "at": [360.0, -1028.0, 16.0], "phrase": "late", "text": {"en": "she waited anyway", "zh": "她还是等了", "ja": "それでも待っていてくれた"}, "lang": "ja", "hour": 1131, "sky": "rain", "ago": 3, "counts": {"thanks": 2, "same": 4, "light": 6}},
-  {"id": "s-n5", "kind": "chalk", "at": [364.5, -1036.5, 15.4], "phrase": "first_time", "hour": 1079, "sky": "clear", "ago": 0, "counts": {"thanks": 5, "same": 1, "light": 8}},
-  {"id": "s-n6", "kind": "sticker", "at": [349.0, -1006.0, 16.6], "phrase": "somewhere", "hour": 1150, "sky": "overcast", "ago": 9, "counts": {"thanks": 1, "same": 11, "light": 0}},
-  {"id": "s-n7", "kind": "paper", "at": [392.0, -996.0, 16.0], "phrase": "rain", "text": {"en": "my shoes are still wet", "zh": "鞋子到现在还是湿的", "ja": "靴はまだ濡れている"}, "lang": "zh", "hour": 1172, "sky": "rain", "ago": 4, "counts": {"thanks": 6, "same": 3, "light": 2}},
-  {"id": "s-n8", "kind": "sticker", "at": [387.0, -970.0, 16.6], "phrase": "lights", "hour": 1049, "sky": "clear", "ago": 12, "counts": {"thanks": 9, "same": 5, "light": 7}},
-  {"id": "s-n9", "kind": "chalk", "at": [383.0, -1046.0, 15.4], "phrase": "all_right", "hour": 1190, "sky": "clear", "ago": 6, "counts": {"thanks": 21, "same": 0, "light": 11}},
-  {"id": "s-n10", "kind": "paper", "at": [341.0, -984.0, 16.0], "phrase": "last_train", "hour": 1418, "sky": "clear", "ago": 7, "counts": {"thanks": 4, "same": 2, "light": 1}},
-  {"id": "s-n11", "kind": "paper", "at": [376.0, -1031.0, 16.0], "phrase": "whoever", "text": {"en": "you held the umbrella over two of us", "zh": "谢谢你把伞撑到了我们两个人头上", "ja": "傘を二人の上に差してくれた人へ"}, "lang": "en", "hour": 1140, "sky": "rain", "ago": 8, "counts": {"thanks": 12, "same": 1, "light": 5}},
-  {"id": "s-n12", "kind": "chalk", "at": [356.0, -1022.0, 15.6], "phrase": "quiet", "hour": 1385, "sky": "clear", "ago": 10, "counts": {"thanks": 2, "same": 7, "light": 0}}
+  {
+   "id": "s-n1",
+   "kind": "paper",
+   "at": [367.72, -1033.78, 16],
+   "phrase": "longer",
+   "hour": 1086,
+   "sky": "clear",
+   "ago": 2,
+   "counts": {
+    "thanks": 14,
+    "same": 6,
+    "light": 3
+   },
+   "anchor": "r018"
+  },
+  {
+   "id": "s-n2",
+   "kind": "chalk",
+   "at": [377.6, -1040.2, 15.37],
+   "phrase": "waited",
+   "text": {
+    "en": "for an hour, by the dog",
+    "zh": "在小狗旁边，等了一小时",
+    "ja": "犬のそばで、一時間"
+   },
+   "lang": "en",
+   "hour": 1104,
+   "sky": "clear",
+   "ago": 1,
+   "counts": {
+    "thanks": 3,
+    "same": 9,
+    "light": 1
+   }
+  },
+  {
+   "id": "s-n3",
+   "kind": "sticker",
+   "at": [365.388, -1043.466, 16.78],
+   "phrase": "look_up",
+   "hour": 1062,
+   "sky": "clear",
+   "ago": 5,
+   "counts": {
+    "thanks": 7,
+    "same": 2,
+    "light": 4
+   },
+   "anchor": "p065"
+  },
+  {
+   "id": "s-n4",
+   "kind": "paper",
+   "at": [368.85, -1030, 16.03],
+   "phrase": "late",
+   "text": {
+    "en": "she waited anyway",
+    "zh": "她还是等了",
+    "ja": "それでも待っていてくれた"
+   },
+   "lang": "ja",
+   "hour": 1131,
+   "sky": "rain",
+   "ago": 3,
+   "counts": {
+    "thanks": 2,
+    "same": 4,
+    "light": 6
+   },
+   "anchor": "r017"
+  },
+  {
+   "id": "s-n5",
+   "kind": "chalk",
+   "at": [364.5, -1036.5, 15.18],
+   "phrase": "first_time",
+   "hour": 1079,
+   "sky": "clear",
+   "ago": 0,
+   "counts": {
+    "thanks": 5,
+    "same": 1,
+    "light": 8
+   }
+  },
+  {
+   "id": "s-n6",
+   "kind": "sticker",
+   "at": [328.978, -1004.305, 16.68],
+   "phrase": "somewhere",
+   "hour": 1150,
+   "sky": "overcast",
+   "ago": 9,
+   "counts": {
+    "thanks": 1,
+    "same": 11,
+    "light": 0
+   },
+   "anchor": "p068"
+  },
+  {
+   "id": "s-n7",
+   "kind": "paper",
+   "at": [393.31, -995.82, 15.75],
+   "phrase": "rain",
+   "text": {
+    "en": "my shoes are still wet",
+    "zh": "鞋子到现在还是湿的",
+    "ja": "靴はまだ濡れている"
+   },
+   "lang": "zh",
+   "hour": 1172,
+   "sky": "rain",
+   "ago": 4,
+   "counts": {
+    "thanks": 6,
+    "same": 3,
+    "light": 2
+   },
+   "anchor": "r001"
+  },
+  {
+   "id": "s-n8",
+   "kind": "sticker",
+   "at": [388.664, -956.023, 17.06],
+   "phrase": "lights",
+   "hour": 1049,
+   "sky": "clear",
+   "ago": 12,
+   "counts": {
+    "thanks": 9,
+    "same": 5,
+    "light": 7
+   },
+   "anchor": "p058"
+  },
+  {
+   "id": "s-n9",
+   "kind": "chalk",
+   "at": [383, -1046, 15.41],
+   "phrase": "all_right",
+   "hour": 1190,
+   "sky": "clear",
+   "ago": 6,
+   "counts": {
+    "thanks": 21,
+    "same": 0,
+    "light": 11
+   }
+  },
+  {
+   "id": "s-n10",
+   "kind": "paper",
+   "at": [327.63, -1003.41, 15.92],
+   "phrase": "last_train",
+   "hour": 1418,
+   "sky": "clear",
+   "ago": 7,
+   "counts": {
+    "thanks": 4,
+    "same": 2,
+    "light": 1
+   },
+   "anchor": "r049"
+  },
+  {
+   "id": "s-n11",
+   "kind": "paper",
+   "at": [370.01, -1026.16, 16.05],
+   "phrase": "whoever",
+   "text": {
+    "en": "you held the umbrella over two of us",
+    "zh": "谢谢你把伞撑到了我们两个人头上",
+    "ja": "傘を二人の上に差してくれた人へ"
+   },
+   "lang": "en",
+   "hour": 1140,
+   "sky": "rain",
+   "ago": 8,
+   "counts": {
+    "thanks": 12,
+    "same": 1,
+    "light": 5
+   },
+   "anchor": "r016"
+  },
+  {
+   "id": "s-n12",
+   "kind": "chalk",
+   "at": [356, -1022, 15.34],
+   "phrase": "quiet",
+   "hour": 1385,
+   "sky": "clear",
+   "ago": 10,
+   "counts": {
+    "thanks": 2,
+    "same": 7,
+    "light": 0
+   }
+  }
  ],
  "walks": []
 }

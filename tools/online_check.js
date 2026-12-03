@@ -11,13 +11,14 @@ const O = require(path.join(ROOT, 'web/game/online.js'));
 const contract = JSON.parse(fs.readFileSync(path.join(ROOT, 'contracts/online.json'), 'utf8'));
 const seed = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/data/shibuya/online.json'), 'utf8'));
 const i18n = Object.fromEntries(['en', 'zh', 'ja'].map(l => [l, JSON.parse(fs.readFileSync(path.join(ROOT, `web/i18n/${l}.json`), 'utf8'))]));
-let bad = 0;
+let bad = 0, sec = 0;
 const fail = m => { bad++; console.log(`FAIL ${m}`); };
 const ok = m => console.log(`ok   ${m}`);
 const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), m }; };
 
 (async () => {
   // ---- the contract and the code say the same
+  sec = bad;
   if (contract.version !== O.VERSION) fail(`contract version ${contract.version}, code ${O.VERSION}`);
   for (const [k, list] of [['kinds', O.KINDS], ['reactions', O.REACTIONS], ['reasons', O.REASONS], ['phrases', O.PHRASES]])
     if (JSON.stringify(contract[k]) !== JSON.stringify(list)) fail(`contract ${k} ${JSON.stringify(contract[k])} against the code's ${JSON.stringify(list)}`);
@@ -25,18 +26,21 @@ const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.ge
   const methods = ['status', 'phrases', 'postNote', 'notesNear', 'react', 'report', 'ghostsNear', 'uploadWalk', 'flush'];
   const probe = O.create({ seed, storage: mem() });
   for (const m of methods) if (typeof probe[m] !== 'function') fail(`the API has no ${m}`);
-  if (!bad) ok(`version ${O.VERSION}: the contract's lists and limits are the code's, and the API has ${methods.length} calls`);
+  if (bad === sec) ok(`version ${O.VERSION}: the contract's lists and limits are the code's, and the API has ${methods.length} calls`);
 
   // ---- every phrase in three languages, every reaction and form named
+  sec = bad;
   const keys = [...O.PHRASES.map(p => `dyn.online.phrase.${p}`), ...O.REACTIONS.map(r => `dyn.online.react.${r}`), ...O.KINDS.map(k => `dyn.online.kind.${k}`), ...O.REASONS.map(r => `dyn.online.reason.${r}`)];
   const miss = keys.filter(k => !['en', 'zh', 'ja'].every(l => i18n[l][k]));
   if (miss.length) fail(`words missing in a language: ${miss.join(', ')}`); else ok(`${keys.length} phrases, reactions, forms and reasons in English, Chinese and Japanese`);
 
   // ---- the seed
+  sec = bad;
   const anchors = new Map((seed.anchors || []).map(a => [a.id, a]));
   if (!seed.area || !Array.isArray(seed.area.at) || !(seed.area.r > 0)) fail('the seed has no area');
   for (const n of seed.notes || []) {
-    if (O.validDraft(n, { freeText: true })) fail(`seed note ${n.id}: ${O.validDraft(n, { freeText: true })}`);
+    const asDraft = Object.assign({}, n, { text: n.text ? n.text.en : '' }); // (a seed's line is in three languages: each is checked below)
+    if (O.validDraft(asDraft, { freeText: true })) fail(`seed note ${n.id}: ${O.validDraft(asDraft, { freeText: true })}`);
     if (n.kind !== 'chalk') { const a = anchors.get(n.anchor); if (!a) fail(`seed note ${n.id}: anchor ${n.anchor} not in the seed`); else if (a.kind !== n.kind) fail(`seed note ${n.id}: a ${n.kind} on a ${a.kind} anchor`); }
     if (n.text) { if (typeof n.text !== 'object' || !['en', 'zh', 'ja'].every(l => typeof n.text[l] === 'string' && n.text[l].length)) fail(`seed note ${n.id}: its line not in three languages`); else for (const l of ['en', 'zh', 'ja']) if (O.textProblem(n.text[l])) fail(`seed note ${n.id}: its ${l} line would be refused`); }
     if (Math.hypot(n.at[0] - seed.area.at[0], n.at[1] - seed.area.at[1]) > seed.area.r) fail(`seed note ${n.id} outside the area`);
@@ -47,9 +51,10 @@ const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.ge
     if (w.pts.some(q => Math.hypot(q[1] - seed.area.at[0], q[2] - seed.area.at[1]) > seed.area.r)) fail(`seed walk ${w.id} leaves the area`);
     if (w.pts.some((q, i) => i && q[0] <= w.pts[i - 1][0])) fail(`seed walk ${w.id}: time does not run on`);
   }
-  if (!bad) ok(`the seed: ${(seed.anchors || []).length} anchors, ${(seed.notes || []).length} notes, ${(seed.walks || []).length} walks, all in the area and in their forms`);
+  if (bad === sec) ok(`the seed: ${(seed.anchors || []).length} anchors, ${(seed.notes || []).length} notes, ${(seed.walks || []).length} walks, all in the area and in their forms`);
 
   // ---- the local backend
+  sec = bad;
   let t = Date.UTC(2026, 11, 3, 9);
   const st = mem(), on = O.create({ seed, storage: st, now: () => t });
   const S0 = seed.area.at;
@@ -88,18 +93,21 @@ const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.ge
   t += 31 * 86400000;
   r = await on2.notesNear(at[0], at[1], 5);
   if (r.notes.some(n => n.mine)) fail('a note of yours outlived its thirty days');
-  if (!bad) ok('the local backend: post, near, react once, report, kept, limits (3 in 10 min, one a spot a day), thirty days');
+  if (bad === sec) ok('the local backend: post, near, react once, report, kept, limits (3 in 10 min, one a spot a day), thirty days');
 
   // ---- a line of one's own
+  sec = bad;
   const fx = O.create({ seed, storage: mem(), flags: { freeText: true } });
   const lines = { 'see you at nine': true, 'call me 090 1234 5678': false, 'www.example.com': false, 'me@example.com': false, 'line: kagami77': false, '@someone': false, '<b>hi</b>': false, ['x'.repeat(49)]: false, '雨の匂いがした': true, '下次见': true };
+  let k = 0;
   for (const [s, want] of Object.entries(lines)) {
-    const res = await fx.postNote({ at: [S0[0] + Math.random() * 60, S0[1] + 40, 1], kind: 'chalk', phrase: 'quiet', text: s, lang: 'en' });
+    const res = await fx.postNote({ at: [S0[0] - 60 + 10 * k++, S0[1] + 40, 1], kind: 'chalk', phrase: 'quiet', text: s, lang: 'en' });
     if (res.ok !== want && !(want && res.error === 'rate')) fail(`a line of one's own "${s.slice(0, 20)}": ${res.ok ? 'taken' : res.error}, expected ${want ? 'taken' : 'refused'}`);
   }
-  if (!bad) ok('a line of one\'s own: off by default; links, addresses, handles, numbers, markup and long lines refused');
+  if (bad === sec) ok('a line of one\'s own: off by default; links, addresses, handles, numbers, markup and long lines refused');
 
   // ---- a walk anonymised
+  sec = bad;
   const area = seed.area, walk = [];
   for (let s = 0; s <= 150; s++) walk.push([1000 + s, area.at[0] - 60 + s * 0.9, area.at[1] + 5 * Math.sin(s / 20)]);
   const A = O.anonWalk(walk, area);
@@ -118,9 +126,10 @@ const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.ge
   r = await on.ghostsNear(area.at[0], area.at[1], 120);
   if (!r.ok || r.walks.length < Math.min(6, (seed.walks || []).length)) fail(`ghostsNear: ${r.walks && r.walks.length} walks`);
   if (r.walks.some(w => w.pts.some(q => q.length !== 3))) fail('a walk carries more than time and place');
-  if (!bad) ok(`a walk: ends cut ${25} m, clock time and fine place thrown away, the hour to the quarter; ${r.walks.length} walks near the Scramble`);
+  if (bad === sec) ok(`a walk: ends cut ${25} m, clock time and fine place thrown away, the hour to the quarter; ${r.walks.length} walks near the Scramble`);
 
   // ---- the remote client: not connected, and a server that fails
+  sec = bad;
   const rs = mem(), rem = O.create({ backend: 'remote', storage: rs, seed });
   r = await rem.postNote({ at, kind: 'chalk', phrase: 'waited', lang: 'en' });
   if (r.ok || r.error !== 'not_connected' || !r.queued || rem.status().queued !== 1) fail(`remote with no endpoint: ${JSON.stringify(r)}`);
@@ -151,7 +160,7 @@ const mem = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.ge
   r = await up.react('r1', 'thanks');
   if (r.ok || r.error !== 'rate' || r.retry !== 60 || r.queued) fail(`remote 429: ${JSON.stringify(r)}`);
   for (const e of contract.http) if (!calls.length && !e.path.startsWith('/v1/')) fail(`contract path ${e.path} not under /v1/`);
-  if (!bad) ok('the remote client: not connected answers at once and keeps writes; a server down is tried three times with back-off; 429 is a limit, not kept; paths as the contract has them');
+  if (bad === sec) ok('the remote client: not connected answers at once and keeps writes; a server down is tried three times with back-off; 429 is a limit, not kept; paths as the contract has them');
 
   console.log(bad ? `${bad} failure(s)` : 'online: all passed');
   process.exit(bad ? 1 : 0);
