@@ -1,0 +1,89 @@
+# The street's regulars who talk
+
+A short walk in a city is remembered for the two or three strangers who turned into people: the one who plays by the
+station every evening, the clerk on her break who says one dry thing, the old man and his pigeons, the girl at the corner
+who is always waiting. The walk had the crowd (a flow, nobody in it), the street's own people (`regulars.js`, walkers
+lent a routine, without a word) and the walk's people with a story to give (`walktalk.js`). Between them it lacked people
+who are just there, every night, who notice you and remember you. `web/game/locals.js` is that.
+
+## What makes a stranger feel like a person, from first principles
+
+1. **They were there before you, and will be after.** A routine by the clock and the weather that is theirs, not the
+   player's: Haru sets up at a quarter to five and plays his last song at twenty to midnight; Rie is out by the
+   vending machines from twenty to the hour to ten past, every hour of her night shift; Mr Kuze stands with his pigeons
+   from half past three until twenty to ten; Saki waits at the corner from half past four until her last train. In the
+   rain each of them does what that person would: an umbrella up, or the walk to somewhere dry.
+2. **A temperament, said and never shown.** Haru is warm and makes fun of himself; Rie is dry, tired and sharp, and
+   kind underneath; Mr Kuze is formal and wry, and lonely; Saki is bright on top and stubborn underneath. Each has a
+   few things they care about (Haru's unfinished song and his grandmother in Aomori; Rie's son, who thinks she guards
+   a castle at night; Mr Kuze's wife, whom he met at Hachiko in 1969, and the old Toyoko station; Saki's friend, who
+   moved to Osaka in September). These are their topics, told in order.
+3. **What you say matters, a little.** Each topic ends on two or three answers in the story's own box (`hud.js`
+   `dlg`, its choices). An answer moves how they feel about you a step (warmth, -3 to 3, never on screen), opens the
+   next topic only when they are warm enough, and is remembered by what it was. Two steps down and they have nothing
+   for you tonight but one cold line.
+4. **They notice the world and you.** The rain beginning, their hour (the last song, the end of a break, the last
+   train), your horn from a car near them (the pigeons go up), a photograph with them in it (Haru likes it, Rie wants it
+   deleted, Mr Kuze tells you to take the birds), a car they saw you take from the traffic, and you standing too close.
+   Each is a few words over their head (the walk's call-out), once a night, and remembered: the next talk that night
+   opens on it ("That horn was you?").
+5. **They remember you.** Within the night: a second talk is not the first ("Back already?"). Across visits, in this
+   browser only (`localStorage` `bh-locals`, per viewer, never sent anywhere): the second visit has another greeting,
+   and what you said or did last time comes back in it ("'Everyone at once.' I kept it. It's the last line now.", "You're
+   the one with the camera. I'm watching you.").
+
+## How it is built
+
+- **Made where the clock puts them, only when near.** Four times a second each routine's place is worked out (rows as
+  `regulars.js` writes them: a minute, a place, a face; `off` for indoors; `if` rain or dry; `every`/`until` for a
+  round). Within 70 m, and not in sight nearer than 40 m, they are made as the story's own figure (`game.js`
+  `storyFigure`, its character, its age, its hands' clip: `look`); beyond 95 m, or gone in once nobody sees them, they
+  are taken away again. No model is added to the page: the characters are the people's library's (`web/assets/people/`).
+  Out of reach they cost a few subtractions.
+- **Their things.** Haru's pitch (a small amp, a mic on its stand, the guitar's case open with a few coins), made of a
+  few primitives when he is made and dropped with him; in the rain only the case, under the eaves. Mr Kuze's pigeons:
+  the stopped air's pigeon (`web/assets/stop/stop.glb`, 53 KB, already built) on the ground, wings folded, pecking and
+  stepping; up and away on a horn, back once it is quiet. Loaded only when he is made.
+- **Talk.** E (or a tap) at arm's length, as every talk on the walk (`game.js` `currentAction`), a pale mark from ten
+  metres and their name from eight (the walk's word-in-passing mark, under the rules every mark keeps: `marks.js`).
+  The talk is the story's: its box, its two-shot (`talkcam.js`, found by name), the speaker's voice (`audio.js`
+  `voice`, a pitch and a breath for the old).
+- **Words.** English is the source, Chinese and Japanese beside it, in `web/i18n/{en,zh,ja}.json` under
+  `dyn.locals.<who>.<line>`. The Japanese is spoken Tokyo speech, each in their own register: Haru's casual 俺, Rie's
+  clipped women's speech, Mr Kuze's older polite ですな, Saki's teenage だよね and マジで.
+
+## Research: what was surveyed, what was adopted
+
+Surveyed for dialogue and memory that run in a browser, and for how a person chooses what to do and say:
+
+| Work | Licence | What it does | Adopted |
+|---|---|---|---|
+| ink (inkle) and its JavaScript runtime inkjs | MIT | A narrative scripting language: knots and stitches, choices, variables, and a count of how often each part was seen | The idea that a count of visits is the state: a topic told, a greeting by how often and when you were met. Not the runtime: a 150 KB dependency, and its own text format outside the page's locale files |
+| Yarn Spinner and its JavaScript runtimes (bondage.js, yarn-bound) | MIT | Nodes of dialogue with `<<set>>` variables and `visited()` | Nodes as topics; a variable per person (warmth) set by an answer and read by a condition. Not the runtime, for the same reasons |
+| "AI-driven Dynamic Dialog through Fuzzy Pattern Matching" (Elan Ruskin, GDC 2012) | a talk | Rules of facts about the world and the speaker; the line whose conditions are the most and all true is said | The greeting: every candidate line has conditions (met tonight, met before, what you did last, what you said last, warm or cold) and a score for how specific it is; the most specific true one is said (`locals.js` `greeting`) |
+| Storylets and salience (Emily Short's writing on quality-based and salience-based narrative) | essays | Small pieces of story unlocked by qualities, chosen by what is most relevant now | Topics unlocked by warmth, told in order, each once |
+| Utility AI (Dave Mark and Kevin Dill, "Improving AI Decision Modeling Through Utility Theory", GDC 2010) | a talk | Each possible act scored by its considerations, the best taken | Kept simple here: a reaction is said if you are near enough to hear it and it has not been said tonight. Room to grow into scores if the cast does more than talk |
+| Tracery (Kate Compton) | Apache-2.0 | Text generated from grammars | Not adopted: a person repeats themselves less believably than a written line; every line here is written |
+
+Nothing is copied from any of these: no code, and no text. What was taken is design, written in our own code.
+
+## Checks
+
+- `tools/locals_unit.js` (static, in `tools/check.sh`): every line in three languages and none the English unchanged;
+  each routine out at the walk's blue hour and night and in at its own hour, dry and in the rain; made near and taken
+  away far; a first talk's greeting and answers; an answer moving warmth and opening the next topic only at its
+  warmth; a closed talk leaving its topic; a second talk the same night; a second visit greeting with what was said
+  last, and with what was done last (a photograph) though nobody talked; a horn in the greeting; a cold one offering
+  nothing; the rain's umbrella; too close; a taken car; the hour; each reaction once a night.
+- `tools/locals_play.js` (the page, desktop and phone): each of the four made and drawn, their mark, the prompt, E
+  opening the talk under their name with answers, an answer replied to and kept; a photograph's word; the rain's
+  umbrella and the walk to the eaves; the page opened again greeting with the last answer. Stills of each beat.
+- `tools/walk_play.js`: on the walk, one of them talked to (the beat after the walk's own people).
+
+## Left open
+
+- Haru's music is seen and not heard: a guitar on the audio thread (a plucked string, `audio.js`, inside the phone's
+  rules of docs/SOUND.md) is its own piece of work.
+- Their faces do not move: the four characters are not in the speaking cast's `face_cast` (`pipeline/fetch_rocketbox.py`,
+  `blender/build_people.py --npcs`), which needs a Blender build.
+- Recorded voices, as for the story (docs/VOICES.md, issue 11): their lines go in the booth's script with the rest.

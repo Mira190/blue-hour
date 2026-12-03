@@ -1,0 +1,158 @@
+// The street's regulars who talk (web/game/locals.js; docs/LOCALS.md), without a browser. Fails if:
+//   - a line any of them can say (a greeting, a topic's lines, choices and replies, a word in passing, a goodbye, each
+//     reaction's bark, each memory's greeting) is missing in English, Chinese or Japanese, or is the English unchanged;
+//   - a routine does not put them out at the walk's blue hour and at its night (in the dry and in the rain), or does not
+//     take them in at their hour (Rie between breaks, Mr Kuze after twenty to ten, Haru after his last song, Saki after
+//     her last train);
+//   - near where the clock puts them they are not made, or far off they are not taken away;
+//   - a first talk does not open on their first greeting with the first topic's choices; a choice does not move how they
+//     feel and open the next topic only at its warmth; a second talk the same night is not the "again" greeting;
+//   - on a new visit (the page again, the same browser) the greeting is not the one for what you said last, or for what
+//     you did last (a photograph) when that is the more specific; a horn before you first talk is not in the greeting;
+//   - a cold one (two steps down) offers a topic, or talks more than their cold line;
+//   - the rain, the hour, a horn, a photograph, standing too close and a car you took do not each say their bark once,
+//     the rain does not put up the umbrellas of those who carry one, or a reaction is said twice in a night.
+//   node tools/locals_unit.js
+'use strict';
+const fs = require('fs'), path = require('path');
+const R = path.join(__dirname, '..');
+let fails = 0, oks = 0;
+const fail = m => { fails++; console.log(`FAIL ${m}`); }, ok = m => { oks++; if (process.env.VERBOSE) console.log(`ok   ${m}`); };
+const expect = (c, m) => (c ? ok(m) : fail(m));
+
+// a THREE that takes anything and gives itself back: the props are made but not drawn
+const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : any), apply: () => any, construct: () => any, set: () => true });
+const store = {};
+const el = () => ({ classList: { add() {}, toggle() {}, remove() {} }, appendChild() {}, setAttribute() {}, dataset: {}, style: {}, querySelector: () => el(), textContent: '' });
+global.window = global;
+global.OEI18n = require('./i18n_node')();
+global.document = { createElement: el };
+global.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } };
+eval(fs.readFileSync(path.join(R, 'web/game/locals.js'), 'utf8')); // (defines window.OELocals)
+const CAST = OELocals.CAST;
+
+// ---- the words, in all three languages
+const D = Object.fromEntries(['en', 'zh', 'ja'].map(l => [l, JSON.parse(fs.readFileSync(path.join(R, `web/i18n/${l}.json`), 'utf8'))]));
+const keep = new Set((JSON.parse(fs.readFileSync(path.join(R, 'web/i18n/keep.json'), 'utf8')).keep) || []);
+const need = [];
+for (const c of CAST) {
+  const p = `dyn.locals.${c.id}.`;
+  for (const k of ['role', 'hello', 'again', 'back', 'back.warm', 'back.cold', 'cold', 'small.any', 'small.again', 'small.rain', 'bye.any', 'bye.warm', 'bye.cold', 'bark.rain', 'bark.hour', 'bark.honk', 'bark.close', 'bark.photo', 'bark.took']) need.push(p + k);
+  for (const k of c.back) need.push(`${p}back.${k}`);
+  for (const t of c.topics) { need.push(`${p}t.${t.id}.1`); for (const ch of t.choices) need.push(`${p}t.${t.id}.c.${ch.k}`, `${p}t.${t.id}.r.${ch.k}`); }
+}
+for (const k of need) for (const l of ['en', 'zh', 'ja']) {
+  const v = D[l][k];
+  if (typeof v !== 'string' || !v.trim()) fail(`${l}: ${k} has no words`);
+  else if (l !== 'en' && v === D.en[k] && !keep.has(k)) fail(`${l}: ${k} is the English unchanged`);
+}
+// (every key of theirs in English is one the code can ask for: none left over from a line taken out)
+const asked = new Set(need);
+for (const k of Object.keys(D.en)) if (k.startsWith('dyn.locals.') && !asked.has(k) && !/\.(seen\.|back\.did_|t\.[a-z_]+\.\d|t\.[a-z_]+\.r\.[a-z_]+\.\d|bark\.photo_warm)/.test(k)) fail(`en: ${k} is asked for by nothing`);
+ok(`${need.length} lines in three languages`);
+
+// ---- a page: the clock, the sky, where you are, and the talk's box answered from a queue
+const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+let min = hm('16:55'), wet = false, me = { x: 0, y: 0, z: 0, mode: 'foot', taken: false }, inSight = false;
+const made = [];
+const figure = (a, at) => {
+  const f = { name: a.name, x: at[0], y: at[1], z: 0, to: null, gone: false, look: a.look, rig: { setLook(l) { f.lookNow = Object.assign({}, l); } },
+    walkTo(x, y) { f.to = [x, y]; }, face() {}, animate() { if (f.to) { f.x = f.to[0]; f.y = f.to[1]; f.to = null; } }, remove() { f.gone = true; } };
+  made.push(f); return f;
+};
+let said = [], answers = [];
+const ctx = () => ({ THREE: any, world: any, W: () => any, stage: el(), lean: false,
+  clock: () => min, rain: () => wet, here: () => me, figure,
+  see: () => ({ x: 10, y: 10, why: '' }), sees: () => inSight, seen: () => true, busy: () => false,
+  say: (who, f, lines, done) => { said.push({ who: who.name, lines, choices: null }); done(); },
+  ask: (who, f, lines, choices, done) => { said.push({ who: who.name, lines, choices: choices.map(c => c.k) }); const k = answers.shift(); done(k == null ? null : choices.find(c => c.k === k)); } });
+let L = OELocals.create(ctx());
+const run = (s, dt = 0.25) => { for (let t = 0; t < s; t += dt) L.tick(dt, false); };
+const st = id => L.state().find(q => q.id === id);
+const at = id => { const c = CAST.find(q => q.id === id), r = L.plan(id, min, wet); return r && !r.off ? [r.x, r.y] : null; };
+const goTo = (id, d = 2) => { const a = at(id); me = Object.assign(me, { x: a[0] + d, y: a[1] }); };
+const key = (id, k) => OEI18n.t(`dyn.locals.${id}.${k}`);
+
+// ---- the routines
+const want = { haru: ['16:55', '21:00', '23:45'], rie: ['16:55', '21:00', '00:45'], kuze: ['16:55', '21:00', '21:45'], saki: ['16:55', '21:00', '00:08'] };
+const away = { haru: ['00:00', '16:30'], rie: ['17:20', '21:20', '01:30'], kuze: ['22:00', '15:00'], saki: ['00:15', '16:00'] };
+for (const w of [false, true]) for (const c of CAST) {
+  for (const t of want[c.id]) { const p = L.plan(c.id, hm(t), w); expect(p && !p.off && Number.isFinite(p.x), `${c.id} out at ${t}${w ? ' in the rain' : ''}`); }
+  for (const t of away[c.id]) { const p = L.plan(c.id, hm(t), w); expect(!p || p.off, `${c.id} in at ${t}${w ? ' in the rain' : ''} (${JSON.stringify(p)})`); }
+}
+
+// ---- made near, taken away far
+L.begin();
+goTo('saki', 30); run(1);
+expect(st('saki').out, 'Saki made when you come within reach of where the clock puts her');
+expect(!st('haru').out || Math.hypot(st('haru').x - me.x, st('haru').y - me.y) < 95, 'nobody made out of reach');
+me.x += 400; run(1);
+expect(!st('saki').out, 'Saki taken away when you go far');
+
+// ---- a first talk, a choice, the next topic at its warmth, the same night again
+goTo('saki'); run(1);
+const n0 = L.near(me);
+expect(n0 && n0.id === 'saki', `the prompt beside Saki (${n0 && n0.id})`);
+said = []; answers = ['company']; n0.act();
+expect(said[0] && said[0].lines[0] === key('saki', 'hello'), `first talk opens on her hello (${said[0] && said[0].lines[0]})`);
+expect(said[0] && JSON.stringify(said[0].choices) === JSON.stringify(['company', 'not_coming', 'call']), 'first talk asks the first topic with its three answers');
+expect(said[1] && said[1].lines[0] === key('saki', 't.wait.r.company'), 'the answer chosen is replied to');
+let m = st('saki').mem;
+expect(m.warm === 1 && m.heard.wait === 'company' && m.last === 'company', `the answer moved her a step and is remembered (${JSON.stringify(m)})`);
+said = []; answers = ['last']; L.talk('saki');
+expect(said[0] && said[0].lines[0] === key('saki', 'again'), `a second talk tonight is "again" (${said[0] && said[0].lines[0]})`);
+expect(said[0] && said[0].choices && said[0].choices[0] === 'last', 'the second topic opens at warmth 1');
+said = []; answers = [null]; L.talk('saki');
+expect(said[0] && said[0].choices && said[0].choices.includes('message'), 'the third topic opens at warmth 2');
+expect(!('osaka' in st('saki').mem.heard), 'a talk closed with no answer leaves its topic to be asked again');
+said = []; answers = ['message']; L.talk('saki');
+expect(st('saki').mem.last === 'message' && st('saki').mem.warm === 3, 'the third answer kept');
+said = []; L.talk('saki');
+expect(said[0] && !said[0].choices && said[0].lines.length >= 2, 'with every topic told, a word in passing and a goodbye');
+
+// ---- a new visit: the page again, the same browser
+L.end(); L = OELocals.create(ctx()); L.begin(); goTo('saki'); run(1);
+said = []; L.talk('saki');
+expect(said[0] && said[0].lines[0] === key('saki', 'back.message'), `the next visit, what you said last comes back (${said[0] && said[0].lines[0]})`);
+
+// ---- reactions: a horn before talking is in the greeting; once a night each
+goTo('rie'); run(1);
+expect(st('rie').out, 'Rie out on her break at 16:55');
+L.honk(me.x, me.y); run(0.5);
+expect(st('rie').bark === key('rie', 'bark.honk'), `a horn near Rie: her word (${st('rie').bark})`);
+said = []; answers = ['served']; L.talk('rie');
+expect(said[0] && said[0].lines[0] === key('rie', 'seen.honk'), `the horn is in her greeting (${said[0] && said[0].lines[0]})`);
+run(5); L.honk(me.x, me.y); run(0.25);
+expect(st('rie').tonight.did.honk === 1, 'a second horn is not said again tonight');
+expect(st('rie').mem.warm === -2, `a horn and a rude answer: two steps down (${st('rie').mem.warm})`);
+said = []; L.talk('rie');
+expect(said[0] && !said[0].choices && said[0].lines[said[0].lines.length - 1] === key('rie', 'cold'), 'cold, she offers nothing but her cold line');
+
+// ---- a photograph, the next visit's greeting
+goTo('kuze'); run(1);
+const ph = L.photo({ sees: () => true });
+expect(ph.includes('kuze') && st('kuze').bark === key('kuze', 'bark.photo'), 'a photograph with Mr Kuze in it: his word');
+L.end(); L = OELocals.create(ctx()); L.begin(); goTo('kuze'); run(1);
+said = []; answers = ['help']; L.talk('kuze');
+expect(said[0] && said[0].lines[0] === key('kuze', 'back.did_photo'), `the next visit, the photograph comes back though you never talked (${said[0] && said[0].lines[0]})`);
+
+// ---- the rain: a word, and the umbrella up
+goTo('saki'); run(1); wet = false; run(0.5); wet = true; run(1);
+expect(st('saki').bark === key('saki', 'bark.rain') || st('saki').tonight.did.rain, 'the rain begun with Saki out: her word');
+expect(st('saki').umbrella, 'the rain puts up Saki\'s umbrella');
+wet = false; run(1);
+expect(!st('saki').umbrella, 'and down when it stops');
+
+// ---- too close, and a car you took
+goTo('haru', 0.4); min = hm('21:00'); run(1); goTo('haru', 0.4); run(2.5);
+expect(st('haru').tonight.did.close === 1, `stood too close to Haru: his word (${JSON.stringify(st('haru').tonight.did)})`);
+me.mode = 'car'; me.taken = true; goTo('haru', 8); run(0.5);
+expect(st('haru').tonight.did.took === 1, 'a car you took driven past Haru: he saw');
+me.mode = 'foot'; me.taken = false;
+
+// ---- the hour: Haru's last song, said with you near as the row begins
+goTo('haru', 3); min = hm('23:39'); run(1); min = hm('23:41'); run(1);
+expect(st('haru').tonight.did.hour === 1, 'twenty to midnight beside Haru: the last song');
+
+console.log(fails ? `${fails} failure(s), ${oks} passed` : `locals: all ${oks} passed`);
+process.exit(fails ? 1 : 0);

@@ -32,6 +32,7 @@
     "web/game/taken.js",
     "web/game/tonight.js",
     "web/game/regulars.js",
+    "web/game/locals.js",
     "web/game/places.js",
     "web/game/modeltext.js",
     "web/game/quests.js"
@@ -45,6 +46,9 @@
     "OEGameModelText": [],
     "OEGameQuests": [],
     "OEKoban": [
+     "create"
+    ],
+    "OELocals": [
      "create"
     ],
     "OELog": [
@@ -203,6 +207,7 @@
      "k",
      "life",
      "live",
+     "locals",
      "mirrorTick",
      "nav",
      "on",
