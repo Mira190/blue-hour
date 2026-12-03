@@ -54,6 +54,9 @@ const WAIT = +(process.env.WAIT || 12);
     await p.waitForFunction(() => { const S = window.__whole; return S && S.car && S.car.shown !== null; }, null, { timeout: (+(process.env.CAR_S || 40) + 60) * 1000, polling: 500 }).catch(() => {});
     const C = carReport(await p.evaluate(() => window.__whole), await p.evaluate(() => performance.now() / 1000));
     if (C.fail) errors.push(C.fail); else console.log(`ok   ${C.line}`);
+    const S2 = await p.evaluate(() => window.__whole);
+    for (const e of (S2.warm || []).slice(0, 20)) console.log(`  ${e.k}${e.first ? ' (first)' : ''} of a whole model asked at ${e.t} s, ${e.waiting} pictures waiting, done ${e.done == null ? 'not yet' : `at ${e.done} s`}${e.tex != null ? `; ${e.tex} pictures: ${e.texKinds.join(' ')}` : ''}`);
+    if (S2.car) console.log(`  your car made at ${S2.car.made.toFixed(1)} s, shown at ${S2.car.shown == null ? '-' : S2.car.shown.toFixed(1)} s`);
   }
   // CAR_SHOT=1: your car called (the walk's Your car, C) as soon as it is shown, and a still of it come to the kerb, the
   // camera turned to it: the first seconds of the walk, issue 289
@@ -64,7 +67,11 @@ const WAIT = +(process.env.WAIT || 12);
     else {
       const t1 = Date.now(); await p.click(btn).catch(() => p.evaluate(s => document.querySelector(s).click(), btn));
       await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 160 && g.carComing(); i++) g.frame(0.05); });
-      const d = await p.evaluate(() => { const g = window.__game, s = g.myCar().D.st; g.cam.yaw = Math.atan2(s.x - g.player.x, s.y - g.player.y); for (let i = 0; i < 6; i++) g.frame(0.05); return Math.hypot(s.x - g.player.x, s.y - g.player.y); });
+      // (then you put beside its driver's door, 4 m off, as tools/walk_play.js stands you to drive it, and turned to it: the
+      // still shows the car there or the kerb empty)
+      const d = await p.evaluate(() => { const g = window.__game, s = g.myCar().D.st, fx = Math.sin(s.h), fy = Math.cos(s.h), d0 = Math.hypot(s.x - g.player.x, s.y - g.player.y);
+        g.player.x = s.x - fy * 4 + fx * 2; g.player.y = s.y + fx * 4 + fy * 2; g.player.z = s.z; g.player.speed = 0; g.cam.snap = true;
+        g.cam.yaw = Math.atan2(s.x - g.player.x, s.y - g.player.y); for (let i = 0; i < 10; i++) g.frame(0.05); return d0; });
       await p.waitForTimeout(1500);
       const cs = path.join(out, `whole-${tag}-${hour}-${sky}-car-called.png`);
       await p.screenshot({ path: cs, timeout: 180000 });
