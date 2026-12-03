@@ -2497,13 +2497,21 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     p.warm = warmFor(C.group, { first: true }).catch(() => {}).then(() => { p.ready = true; });
     return p;
   }
-  function prepDrop(p) { preps = preps.filter(q => q !== p); if (!p.used) p.C.dispose(); }
+  function prepDrop(p) { preps = preps.filter(q => q !== p); if (!p.used) { if (p.driver && p.driver.root.parent) p.driver.root.parent.remove(p.driver.root); p.C.dispose(); } }
   function prepTick(dt) {
     if ((prepLook -= dt) > 0) return;
     prepLook = 0.3;
+    if (!prepCalm()) return;
     const c = !taking && carToTake(PREP_M, 2.5);
     if (c) prepFor(c);
   }
+  // (not while the page is still taking in its late parts, under a film, or within PREP_GAP s of the last made: a walk taken
+  // up from the title is on the street while the near cars, the people and the trees are still coming, and a car and a
+  // person compiled and sent at the head of the queue beside them was the step a runner's GPU process was lost on, twice;
+  // and walking along a queue of cars in a few paints made one every 0.3 s)
+  const PREP_GAP = 1.5;
+  let prepMade = -1e9;
+  const prepCalm = () => !lateBusy && !levelHold && !(hero && hero.levels.some(L => L.state === 'loading')) && !(overture && overture.active) && clockT - prepMade > PREP_GAP;
   function prepFor(c) { // (the car c's twin made, or the one made already kept: from the walk's step, and from the offer itself)
     const k = carKey(c), have = preps.find(q => q.key === k);
     if (have) { // (made before the cast had come in: a driver for it now, warmed before it is ready again)
@@ -2512,6 +2520,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         have.ready = false; have.warm = warmFor(have.driver.root, { first: true }).catch(() => {}).then(() => { have.ready = true; }); }
       return;
     }
+    if (!prepCalm()) return;
+    prepMade = clockT;
     preps.push(prepCar(c));
     while (preps.length > PREP_KEEP) prepDrop(preps.reduce((a, b) => (a.t < b.t ? a : b)));
   }
