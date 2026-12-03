@@ -956,6 +956,62 @@ junction's ways have it, is a follow-up.
 **Measured on a phone** (`tools/crowd_cost.js` 390x844): the traffic's update 1.51 and 1.68 ms a frame on main, 1.65 and
 1.64 on this branch; one layout each for the walkers and the cars.
 
+## The crowd's gate, a car's way across its box, the line by 109, and room behind a queue (December 2026)
+
+Issues 277, 285, 251 and 224, each fixed where its cause was made, each with a check that fails on its kind.
+
+**The crowd in a solid or a pole (277).** The square's walkers were gated on walls and posts (`plazaStep`), but a footway's
+walker was not: `wallFree` looked for a wall beside its line at two points only, where it was and 1.5 m ahead, every
+third step, so a thin solid between them was never seen (a walker at 1.8 m out on Hachiko Square stood with its middle in
+a hero level's fine solid every run), and the junctions' signal poles were left out of what it steered round, so the
+footways' walkers walked through them. Two moves of the square's walkers (out of the player, and apart under umbrellas)
+had no gate either. Now every step of the crowd takes the one gate (`actors.js` `intoSolid`): never deeper into a solid or
+into a post of any kind, the signal poles among them, as a gate and not a push, so that nobody beside a pole at the kerb is
+pushed out into the road; and `wallFree` samples every half metre. `tools/street_watch.js` counts walkers in a solid
+and in a post together and fails over 0.5 s a minute (it counted solids alone, at 1 s). Measured at the six places the
+issue named, 8 minutes of a phone's world each: 11 steps in a signal pole on main, 0 on the branch; at the Scramble's
+west stand alone 14 on main, 0. Walkers held at a pole now wait behind it, a few beside a car held at its light
+(`tools/walker_at_car.js`); none moves into a car.
+
+**A car off its way across a box (285).** A junction works out each movement's way across its box (`wayOf`), and keeps
+the other movements and the signal poles out of it (`driven`). Across an ordinary junction the way kept the arm's lane
+place to the far line; across a scramble it eased to the exit's lane (issue 175); and the car did neither, holding the place
+it went in at (`keepIt`) and easing across only on the piece after. So where a two-way street turns into a one-way one whose
+lane keeps to its middle, the car came out of the box a lane's width off its way, at junction 1995 into the pole at its
+mouth. The place across a box is now one function, `junctions.js` `wayOff`, from the arm's lane to the exit's lane by how far
+along the way the car is, and both the way and the car (`actors.js`, `c.boxD`) read it. `tools/box_way.js` runs the world
+at three stands (junction 1995, the Scramble, 109) and measures every car in a box against its way, across it: main 10.8%
+of car-steps over 0.5 m off, the farthest 3.1 m; the branch 0.9% at 109's stand, under the limit of 2% and 1.2 m. It is in
+the `roads` check. The widening of `driven()` at one-way mouths (branch `pole-hold`) is not needed for this.
+
+**The line and the stop line by 109 (251).** The street from the north to 109's fork (game.json piece 1664; the issue's
+1650 before the pieces were numbered again) had two faults, both from the survey's ground against the map's line:
+- the line ran 1.0 m from the surveyed east kerb with a building 1.7 m to its west. `pipeline/road_fit.py` moves a line
+  inside its kerbs, but refused any move nearer a wall than 1.6 m, so it left this one where a car's corner was over the
+  kerb. A line nearer one kerb than a lane needs, with a wall short of the other kerb, is now moved to the middle between
+  that kerb and the wall, never past it. Its `--check` found 10 vertices on four pieces (1664, 1695, 1726, 4104); the fit
+  moved 13 vertices, 1.4 m at most.
+- its stop line stood on a footway: the survey lays the footway across the street's mouth (歩道 carried over a side
+  street, the carriageway surveyed on both sides of it), and the cars at the light stood on it with three corners off the
+  drawn carriageway. `pipeline/road_width.py` now writes `fw` on a piece, how far from each end a footway laid across its
+  mouth reaches, and a junction's stop line on that arm stands behind it (`junctions.js`). Eleven pieces have one.
+
+`tools/traffic_kerb.js` (4 minutes at the Scramble): the issue's place had 26 of main's 39 car-seconds over the kerb, and
+none on the branch. What is left is a different place: a car queued inside junction 803's box on its way to Dogenzaka has
+a corner over the hero level's drawn kerb where the survey has the junction's floor (followed in its own issue).
+
+**Room behind a queue that moves (224).** A car is let into a box only with room for it beyond (`actors.js` `room`), as the
+law asks (Road Traffic Act art. 50: not into a junction where one would have to stop in it). The room was measured from
+where the car ahead stood that instant, so behind a queue driving away every car waited for it to clear a car's length and
+2.5 m of the exit before moving. A car ahead on the exit driving away at over 2 m/s now leaves the room it makes in 1.5 s
+(6 m at most), as a driver follows a moving queue into a box and stops short only for one that stands. Counted at the
+Scramble's lines (`tools/junction_flow.js`, 6 minutes): arm 0's headway 5.1 to 3.3 s and its seconds of green lost to room
+7 to 3; arm 4's 8.4 to 5.3 s. `junction_flow.js` with `CHECK=1` (the `roads` check) now fails a scramble arm whose queue
+goes at a median of more than 4.5 s a car. The issue stays open for what the count shows is left: the main arms' queues
+were 1.5 to 4.5 cars at a green's start in these minutes, so a green passes 4 to 6, and the largest loss is now a turn
+across the other main arm (`cross by 3>0`, 14 s of 6 minutes). The real junction bans right turns on every approach by day
+(the table above, one observer's timing), which the game does not; whether to adopt that is the owner's call.
+
 ## Not done, and why
 
 - **The mounds beside the streets at the embankment** are the survey's ground, left as it is by `street_ground.py`
