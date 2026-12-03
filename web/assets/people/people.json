@@ -654,6 +654,29 @@
   },
   "characters": {
    "H_Kagami_W": {
+    "outfit": "jacket",
+    "sex": "f",
+    "garments": {
+     "file": "H_Kagami_W_garments.webp",
+     "slots": [
+      {
+       "slot": "outer",
+       "colour": [
+        0.58,
+        0.48,
+        0.34
+       ]
+      },
+      {
+       "slot": "inner",
+       "colour": [
+        0.07,
+        0.07,
+        0.075
+       ]
+      }
+     ]
+    },
     "file": "H_Kagami_W.glb",
     "label": "Kagami (woman)",
     "avatar": "Professions/Business_Female_02",
@@ -746,6 +769,45 @@
     }
    },
    "H_Kagami_M": {
+    "outfit": "jacket",
+    "sex": "m",
+    "garments": {
+     "file": "H_Kagami_M_garments.webp",
+     "slots": [
+      {
+       "slot": "outer",
+       "colour": [
+        0.58,
+        0.48,
+        0.34
+       ]
+      },
+      {
+       "slot": "inner",
+       "colour": [
+        0.07,
+        0.07,
+        0.075
+       ]
+      },
+      {
+       "slot": "legs",
+       "colour": [
+        0.11,
+        0.11,
+        0.12
+       ]
+      },
+      {
+       "slot": "shoes",
+       "colour": [
+        0.09,
+        0.066,
+        0.052
+       ]
+      }
+     ]
+    },
     "file": "H_Kagami_M.glb",
     "label": "Kagami (man)",
     "avatar": "Adults/Male_Adult_07",
@@ -818,6 +880,744 @@
        0.0,
        1.2708,
        0.1708
+      ],
+      "x": [
+       1.0,
+       -0.0,
+       -0.0
+      ],
+      "y": [
+       0.0,
+       0.9848,
+       0.1736
+      ],
+      "z": [
+       0.0,
+       -0.1736,
+       0.9848
+      ]
+     }
+    }
+   },
+   "H_Kagami_W_coat": {
+    "outfit": "coat",
+    "sex": "f",
+    "garments": {
+     "file": "H_Kagami_W_coat_garments.webp",
+     "slots": [
+      {
+       "slot": "outer",
+       "colour": [
+        0.66,
+        0.6,
+        0.51
+       ]
+      },
+      {
+       "slot": "legs",
+       "colour": [
+        0.1,
+        0.1,
+        0.11
+       ]
+      },
+      {
+       "slot": "shoes",
+       "colour": [
+        0.09,
+        0.066,
+        0.052
+       ]
+      }
+     ]
+    },
+    "file": "H_Kagami_W_coat.glb",
+    "label": "Kagami (woman), long coat",
+    "avatar": "Adults/Female_Adult_14",
+    "head": "Adults/Female_Adult_03",
+    "ground_speed": {
+     "Walk": 1.214,
+     "Run": 5.379,
+     "Sprint": 5.379
+    },
+    "height_m": 1.739,
+    "triangles": 10732,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
+    "clips": [
+     "Idle",
+     "Idle_Neutral",
+     "Walk",
+     "Run",
+     "Sprint",
+     "Wave",
+     "Talk",
+     "Listen",
+     "Nod",
+     "Interact"
+    ],
+    "neck_camera": {
+     "lugs": [
+      [
+       -0.074,
+       1.2209,
+       0.1803
+      ],
+      [
+       0.074,
+       1.2209,
+       0.1803
+      ]
+     ],
+     "lens": [
+      0.0,
+      -0.6157,
+      0.788
+     ],
+     "top": [
+      0.0,
+      0.788,
+      0.6157
+     ],
+     "centre": [
+      0.0,
+      1.1938,
+      0.1743
+     ],
+     "old": {
+      "centre": [
+       0.0,
+       1.2038,
+       0.127
+      ],
+      "x": [
+       1.0,
+       -0.0,
+       -0.0
+      ],
+      "y": [
+       0.0,
+       0.9848,
+       0.1736
+      ],
+      "z": [
+       0.0,
+       -0.1736,
+       0.9848
+      ]
+     }
+    }
+   },
+   "H_Kagami_W_down": {
+    "outfit": "down",
+    "sex": "f",
+    "garments": {
+     "file": "H_Kagami_W_down_garments.webp",
+     "slots": [
+      {
+       "slot": "outer",
+       "colour": [
+        0.075,
+        0.08,
+        0.09
+       ]
+      },
+      {
+       "slot": "legs",
+       "colour": [
+        0.08,
+        0.08,
+        0.09
+       ]
+      },
+      {
+       "slot": "shoes",
+       "colour": [
+        0.07,
+        0.06,
+        0.05
+       ]
+      }
+     ]
+    },
+    "file": "H_Kagami_W_down.glb",
+    "label": "Kagami (woman), down jacket",
+    "avatar": "Adults/Female_Adult_15",
+    "head": "Adults/Female_Adult_03",
+    "ground_speed": {
+     "Walk": 1.214,
+     "Run": 5.379,
+     "Sprint": 5.379
+    },
+    "height_m": 1.739,
+    "triangles": 10584,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
+    "clips": [
+     "Idle",
+     "Idle_Neutral",
+     "Walk",
+     "Run",
+     "Sprint",
+     "Wave",
+     "Talk",
+     "Listen",
+     "Nod",
+     "Interact"
+    ],
+    "neck_camera": {
+     "lugs": [
+      [
+       -0.074,
+       1.2209,
+       0.1792
+      ],
+      [
+       0.074,
+       1.2209,
+       0.1792
+      ]
+     ],
+     "lens": [
+      0.0,
+      -0.6157,
+      0.788
+     ],
+     "top": [
+      0.0,
+      0.788,
+      0.6157
+     ],
+     "centre": [
+      0.0,
+      1.1938,
+      0.1733
+     ],
+     "old": {
+      "centre": [
+       0.0,
+       1.2038,
+       0.1278
+      ],
+      "x": [
+       1.0,
+       -0.0,
+       -0.0
+      ],
+      "y": [
+       0.0,
+       0.9848,
+       0.1736
+      ],
+      "z": [
+       0.0,
+       -0.1736,
+       0.9848
+      ]
+     }
+    }
+   },
+   "H_Kagami_W_leather": {
+    "outfit": "leather",
+    "sex": "f",
+    "garments": {
+     "file": "H_Kagami_W_leather_garments.webp",
+     "slots": [
+      {
+       "slot": "outer",
+       "colour": [
+        0.16,
+        0.1,
+        0.07
+       ]
+      },
+      {
+       "slot": "legs",
+       "colour": [
+        0.09,
+        0.09,
+        0.1
+       ]
+      },
+      {
+       "slot": "shoes",
+       "colour": [
+        0.07,
+        0.06,
+        0.05
+       ]
+      }
+     ]
+    },
+    "file": "H_Kagami_W_leather.glb",
+    "label": "Kagami (woman), leather jacket",
+    "avatar": "Adults/Female_Adult_04",
+    "head": "Adults/Female_Adult_03",
+    "ground_speed": {
+     "Walk": 1.214,
+     "Run": 5.379,
+     "Sprint": 5.379
+    },
+    "height_m": 1.74,
+    "triangles": 10704,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
+    "clips": [
+     "Idle",
+     "Idle_Neutral",
+     "Walk",
+     "Run",
+     "Sprint",
+     "Wave",
+     "Talk",
+     "Listen",
+     "Nod",
+     "Interact"
+    ],
+    "neck_camera": {
+     "lugs": [
+      [
+       -0.074,
+       1.2209,
+       0.1679
+      ],
+      [
+       0.074,
+       1.2209,
+       0.1679
+      ]
+     ],
+     "lens": [
+      0.0,
+      -0.6157,
+      0.788
+     ],
+     "top": [
+      0.0,
+      0.788,
+      0.6157
+     ],
+     "centre": [
+      0.0,
+      1.1938,
+      0.162
+     ],
+     "old": {
+      "centre": [
+       0.0,
+       1.2038,
+       0.1174
+      ],
+      "x": [
+       1.0,
+       -0.0,
+       -0.0
+      ],
+      "y": [
+       0.0,
+       0.9848,
+       0.1736
+      ],
+      "z": [
+       0.0,
+       -0.1736,
+       0.9848
+      ]
+     }
+    }
+   },
+   "H_Kagami_M_down": {
+    "outfit": "down",
+    "sex": "m",
+    "garments": {
+     "file": "H_Kagami_M_down_garments.webp",
+     "slots": [
+      {
+       "slot": "outer",
+       "colour": [
+        0.075,
+        0.08,
+        0.09
+       ]
+      },
+      {
+       "slot": "legs",
+       "colour": [
+        0.1,
+        0.12,
+        0.17
+       ]
+      },
+      {
+       "slot": "shoes",
+       "colour": [
+        0.09,
+        0.066,
+        0.052
+       ]
+      }
+     ]
+    },
+    "file": "H_Kagami_M_down.glb",
+    "label": "Kagami (man), down jacket",
+    "avatar": "Adults/Male_Adult_06",
+    "head": "Adults/Male_Adult_10",
+    "ground_speed": {
+     "Walk": 1.012,
+     "Run": 5.839,
+     "Sprint": 5.839
+    },
+    "height_m": 1.829,
+    "triangles": 8992,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
+    "clips": [
+     "Idle",
+     "Idle_Neutral",
+     "Walk",
+     "Run",
+     "Sprint",
+     "Wave",
+     "Talk",
+     "Listen",
+     "Nod",
+     "Interact"
+    ],
+    "neck_camera": {
+     "lugs": [
+      [
+       -0.074,
+       1.2879,
+       0.2173
+      ],
+      [
+       0.074,
+       1.2879,
+       0.2173
+      ]
+     ],
+     "lens": [
+      0.0,
+      -0.6157,
+      0.788
+     ],
+     "top": [
+      0.0,
+      0.788,
+      0.6157
+     ],
+     "centre": [
+      0.0,
+      1.2608,
+      0.2113
+     ],
+     "old": {
+      "centre": [
+       0.0,
+       1.2708,
+       0.1711
+      ],
+      "x": [
+       1.0,
+       -0.0,
+       -0.0
+      ],
+      "y": [
+       0.0,
+       0.9848,
+       0.1736
+      ],
+      "z": [
+       0.0,
+       -0.1736,
+       0.9848
+      ]
+     }
+    }
+   },
+   "H_Kagami_M_tweed": {
+    "outfit": "tweed",
+    "sex": "m",
+    "garments": {
+     "file": "H_Kagami_M_tweed_garments.webp",
+     "slots": [
+      {
+       "slot": "outer",
+       "colour": [
+        0.27,
+        0.27,
+        0.28
+       ]
+      },
+      {
+       "slot": "legs",
+       "colour": [
+        0.1,
+        0.1,
+        0.11
+       ]
+      },
+      {
+       "slot": "shoes",
+       "colour": [
+        0.09,
+        0.066,
+        0.052
+       ]
+      }
+     ]
+    },
+    "file": "H_Kagami_M_tweed.glb",
+    "label": "Kagami (man), tweed jacket",
+    "avatar": "Adults/Male_Adult_03",
+    "head": "Adults/Male_Adult_10",
+    "ground_speed": {
+     "Walk": 1.012,
+     "Run": 5.839,
+     "Sprint": 5.839
+    },
+    "height_m": 1.829,
+    "triangles": 9146,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
+    "clips": [
+     "Idle",
+     "Idle_Neutral",
+     "Walk",
+     "Run",
+     "Sprint",
+     "Wave",
+     "Talk",
+     "Listen",
+     "Nod",
+     "Interact"
+    ],
+    "neck_camera": {
+     "lugs": [
+      [
+       -0.074,
+       1.2879,
+       0.2308
+      ],
+      [
+       0.074,
+       1.2879,
+       0.2308
+      ]
+     ],
+     "lens": [
+      0.0,
+      -0.6157,
+      0.788
+     ],
+     "top": [
+      0.0,
+      0.788,
+      0.6157
+     ],
+     "centre": [
+      0.0,
+      1.2608,
+      0.2248
+     ],
+     "old": {
+      "centre": [
+       0.0,
+       1.2708,
+       0.1834
+      ],
+      "x": [
+       1.0,
+       -0.0,
+       -0.0
+      ],
+      "y": [
+       0.0,
+       0.9848,
+       0.1736
+      ],
+      "z": [
+       0.0,
+       -0.1736,
+       0.9848
+      ]
+     }
+    }
+   },
+   "H_Kagami_M_track": {
+    "outfit": "track",
+    "sex": "m",
+    "garments": {
+     "file": "H_Kagami_M_track_garments.webp",
+     "slots": [
+      {
+       "slot": "outer",
+       "colour": [
+        0.07,
+        0.09,
+        0.17
+       ]
+      },
+      {
+       "slot": "legs",
+       "colour": [
+        0.08,
+        0.08,
+        0.09
+       ]
+      },
+      {
+       "slot": "shoes",
+       "colour": [
+        0.07,
+        0.06,
+        0.05
+       ]
+      }
+     ]
+    },
+    "file": "H_Kagami_M_track.glb",
+    "label": "Kagami (man), track jacket",
+    "avatar": "Adults/Male_Adult_10",
+    "head": null,
+    "ground_speed": {
+     "Walk": 1.012,
+     "Run": 5.839,
+     "Sprint": 5.839
+    },
+    "height_m": 1.829,
+    "triangles": 8772,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
+    "clips": [
+     "Idle",
+     "Idle_Neutral",
+     "Walk",
+     "Run",
+     "Sprint",
+     "Wave",
+     "Talk",
+     "Listen",
+     "Nod",
+     "Interact"
+    ],
+    "neck_camera": {
+     "lugs": [
+      [
+       -0.074,
+       1.2879,
+       0.209
+      ],
+      [
+       0.074,
+       1.2879,
+       0.209
+      ]
+     ],
+     "lens": [
+      0.0,
+      -0.6157,
+      0.788
+     ],
+     "top": [
+      0.0,
+      0.788,
+      0.6157
+     ],
+     "centre": [
+      0.0,
+      1.2608,
+      0.203
+     ],
+     "old": {
+      "centre": [
+       0.0,
+       1.2708,
+       0.1589
       ],
       "x": [
        1.0,
