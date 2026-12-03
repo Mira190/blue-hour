@@ -1,5 +1,5 @@
 // The koban's eye, on the walk (docs/STORY.md "The walk", *The koban*). The police box at the corner of the square
-// (cities/shibuya/city.json game.walk.koban) has an officer on its step who watches the crossing, as the real one does
+// (cities/shibuya/city.json game.walk.koban: the middle of the hero level's scramble_x_koban, Shibuya Ekimae Koban) has an officer on its step who watches the crossing, as the real one does
 // at every change of the lights. Nobody is chased and nothing is lost: step out against the light, or across the
 // traffic where there is no crossing, and you are noticed. A whistle from the box, a word from the officer in the
 // corner of the screen, and a mark under the hour that says you are being watched; keep at it and the word gets firmer;

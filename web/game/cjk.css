@@ -173,6 +173,7 @@
 :root:is(:lang(zh), :lang(ja)) #g-walk-where .q.next { font-size: max(14px, clamp(13px, 1.15vw, 15px)); }
 :root:is(:lang(zh), :lang(ja)) #g-walk-where .c { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-car-mark span { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .k { font-size: 14px; }
 @media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-car-mark span { font-size: 14px; } }
 @media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-walk-where .c { font-size: 14px; } }
 :root:is(:lang(zh), :lang(ja)) #g-walk-told small { font-size: 14px; }
