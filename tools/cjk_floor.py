@@ -10,7 +10,7 @@ sizes (the Latin floor is 12 px, tools/type_floor.py); this writes web/game/cjk.
 import re, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-FILES = ['web/index.html', 'web/game/story.css', 'web/credits.css']
+FILES = ['web/index.html', 'web/game/story.css', 'web/game/traces.css', 'web/credits.css']
 OUT = ROOT / 'web/game/cjk.css'
 FLOOR = 14
 SIZE = re.compile(r'(?:font-size:\s*|font:\s*(?:(?:italic|normal|oblique|small-caps|bold|bolder|lighter|\d{3})\s+)*)(\d+(?:\.\d+)?)px')

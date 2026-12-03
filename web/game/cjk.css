@@ -255,6 +255,16 @@
 :root:is(:lang(zh), :lang(ja)) #g-menu .gm-snd-why { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story .g-dialog:not(.free):not(.cut) .gd-tools button { font-size: 14px; }
 @media (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) .game-stage.story .g-dialog:not(.free):not(.cut) .gd-head :is(b, span) { font-size: 14px; } }
+:root:is(:lang(zh), :lang(ja)) .game-stage .g-note-offer b { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-note header small { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-note .stamp small { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-note footer .by { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-note .rep { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-note .forms button span { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-note .forms button small { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-note label.own { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .gm-others .gm-others-sub { font-size: 14px; }
+@media (max-width: 560px) { :root:is(:lang(zh), :lang(ja)) .game-stage .g-note-offer { font-size: 14px; } }
 :root:is(:lang(zh), :lang(ja)) #g-credits :is(.eyebrow, h3) { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-ver { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-wait { font-size: 14px; }

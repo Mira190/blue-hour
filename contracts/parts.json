@@ -31,6 +31,8 @@
     "web/game/koban.js",
     "web/game/taken.js",
     "web/game/tonight.js",
+    "web/game/online.js",
+    "web/game/traces.js",
     "web/game/regulars.js",
     "web/game/places.js",
     "web/game/modeltext.js",
@@ -69,6 +71,9 @@
      "create"
     ],
     "OETonight": [
+     "create"
+    ],
+    "OETraces": [
      "create"
     ],
     "OEWalk": [

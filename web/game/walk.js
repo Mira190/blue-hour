@@ -303,7 +303,7 @@ window.OEWalk = (function () {
       acts.append(again);
       again.addEventListener('click', () => { again.disabled = true; if (ctx.anew) ctx.anew(); });
       for (const id of ['#gm-tales', '#gm-tonight']) { const e = q(id); if (e) take(e, side); }
-      for (const id of ['#gm-lang', '#gm-sound', '#gm-words', '#gm-fps', '#gm-steer']) { const e = q(id), n = e && (e.closest('.field') || e.closest('label')); if (n) take(n, opts); }
+      for (const id of ['#gm-lang', '#gm-sound', '#gm-words', '#gm-fps', '#gm-steer', '#gm-others']) { const e = q(id), n = e && (e.closest('.field') || e.closest('label')); if (n) take(n, opts); }
       menu.addEventListener('click', e => {
         const b = e.target.closest('button');
         if (!b || !menu || !menu.contains(b)) return; // (no menu: the walk put away by the press itself, its Title screen: away())

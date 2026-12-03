@@ -1,0 +1,101 @@
+{
+  "_": "The online layer's contract, version 1 (docs/ONLINE.md). web/game/online.js is its client; a server that stands behind it keeps these paths, bodies, limits and moderation hooks. Not connected: no endpoint is configured anywhere. tools/online_check.js holds the code to the lists and limits here.",
+  "version": 1,
+  "kinds": ["paper", "sticker", "chalk"],
+  "reactions": ["thanks", "same", "light"],
+  "reasons": ["unkind", "personal", "spam", "other"],
+  "phrases": ["waited", "late", "lights", "rain", "somewhere", "quiet", "look_up", "whoever", "all_right", "last_train", "first_time", "longer"],
+  "limits": {
+    "notes": [3, 600],
+    "notesDay": [8, 86400],
+    "reacts": [30, 600],
+    "walks": [4, 3600],
+    "textMax": 48,
+    "placeM": 4,
+    "keepOwn": 24,
+    "keepWalks": 6,
+    "ttlDays": 30
+  },
+  "auth": {
+    "scheme": "Bearer",
+    "token": "an anonymous token the browser makes itself (32 random base-36 characters), rotated each calendar month; never tied to an account, an address or a device fingerprint. The server keys its rate limits on it and on a salted hash of the client's network address truncated to /24 (IPv4) or /48 (IPv6), kept 24 hours.",
+    "headers": { "x-bh-api": "1", "authorization": "Bearer <token>", "content-type": "application/json" },
+    "credentials": "omit",
+    "referrerPolicy": "no-referrer"
+  },
+  "http": [
+    { "op": "notesNear", "method": "GET", "path": "/v1/places/{place}/notes", "query": { "x": "number, m east", "y": "number, m north", "r": "integer m, at most 200", "limit": "integer, at most 60" }, "ok": { "status": 200, "body": { "notes": ["#/schemas/Note"] } } },
+    { "op": "postNote", "method": "POST", "path": "/v1/places/{place}/notes", "body": "#/schemas/NoteDraft", "ok": { "status": 201, "body": { "note": "#/schemas/Note" } }, "errors": { "422": ["invalid", "text_off", "text", "held"], "409": ["here"], "429": ["rate"] } },
+    { "op": "react", "method": "POST", "path": "/v1/notes/{id}/reactions", "body": { "kind": "one of reactions" }, "ok": { "status": 200, "body": { "counts": "#/schemas/Counts" } }, "errors": { "404": ["none"], "409": ["again"], "429": ["rate"] } },
+    { "op": "report", "method": "POST", "path": "/v1/notes/{id}/reports", "body": { "reason": "one of reasons" }, "ok": { "status": 202 }, "errors": { "404": ["none"], "429": ["rate"] } },
+    { "op": "ghostsNear", "method": "GET", "path": "/v1/places/{place}/walks", "query": { "x": "number", "y": "number", "r": "integer m, at most 300", "limit": "integer, at most 12" }, "ok": { "status": 200, "body": { "walks": ["#/schemas/Walk"] } } },
+    { "op": "uploadWalk", "method": "POST", "path": "/v1/places/{place}/walks", "body": "#/schemas/WalkDraft", "ok": { "status": 202 }, "errors": { "422": ["short", "invalid"], "429": ["rate"] } }
+  ],
+  "errors": {
+    "body": { "error": "a code below", "retry_s": "seconds before trying again (429)" },
+    "codes": {
+      "invalid": "the body is not what the schema allows",
+      "text_off": "a line of one's own was sent while the place does not take them",
+      "text": "the line was refused by the filter",
+      "held": "the line waits for a person to read it before it is shown (the note is kept, unseen, for up to 24 h)",
+      "here": "one note of yours to a spot (4 m) a day",
+      "rate": "too many: see retry_s",
+      "again": "one reaction to a note from a token",
+      "none": "no such note, or it is gone",
+      "gone": "410: this version of the API is retired; the page says so and goes on without others",
+      "short": "the walk is too short once anonymised"
+    }
+  },
+  "schemas": {
+    "NoteDraft": {
+      "type": "object", "additionalProperties": false,
+      "required": ["v", "at", "kind", "phrase", "lang"],
+      "properties": {
+        "v": { "const": 1 },
+        "at": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3, "description": "m east, m north, m up, in the place's own frame (game.js world), 1 cm" },
+        "kind": { "enum": ["paper", "sticker", "chalk"] },
+        "anchor": { "type": ["string", "null"], "description": "the place's anchor (web/data/<place>/online.json anchors[].id) a paper or a sticker is on; null for chalk" },
+        "phrase": { "enum": ["waited", "late", "lights", "rain", "somewhere", "quiet", "look_up", "whoever", "all_right", "last_train", "first_time", "longer"] },
+        "text": { "type": "string", "maxLength": 48, "description": "a line of one's own; only where the place takes them" },
+        "lang": { "enum": ["en", "zh", "ja"], "description": "the language the line was written in; a phrase is read in the reader's" },
+        "hour": { "type": ["integer", "null"], "minimum": 0, "maximum": 1439, "description": "the minute of the walk's own clock it was left at, not the real time" },
+        "sky": { "type": ["string", "null"], "maxLength": 12 }
+      }
+    },
+    "Note": {
+      "type": "object",
+      "required": ["v", "id", "at", "kind", "phrase", "day", "counts"],
+      "properties": {
+        "v": { "const": 1 }, "id": { "type": "string" },
+        "at": { "$ref": "#/schemas/NoteDraft/properties/at" }, "kind": { "$ref": "#/schemas/NoteDraft/properties/kind" }, "anchor": { "type": ["string", "null"] },
+        "phrase": { "type": "string" }, "text": { "type": "string" }, "lang": { "type": "string" }, "hour": { "type": ["integer", "null"] }, "sky": { "type": ["string", "null"] },
+        "day": { "type": "integer", "description": "days since 2026-01-01 (UTC): the day, never the time of day" },
+        "counts": { "$ref": "#/schemas/Counts" },
+        "mine": { "type": "boolean", "description": "left by this token (the server answers it for the asker only)" },
+        "reacted": { "type": ["string", "null"], "description": "this token's reaction" }
+      },
+      "never": ["token", "address", "account", "device", "created_at with a time of day", "the author's walk"]
+    },
+    "Counts": { "type": "object", "properties": { "thanks": { "type": "integer" }, "same": { "type": "integer" }, "light": { "type": "integer" } } },
+    "WalkDraft": {
+      "type": "object", "additionalProperties": false, "required": ["v", "pts"],
+      "properties": {
+        "v": { "const": 1 },
+        "pts": { "type": "array", "minItems": 3, "maxItems": 241, "items": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }, "description": "[t s from 0, x m, y m]: a second apart, half a metre, inside the place's area, the first and last 25 m cut away (online.js anonWalk; the server cuts again)" },
+        "hour": { "type": ["integer", "null"], "description": "the walk's clock, to the quarter hour" },
+        "sky": { "type": ["string", "null"] }
+      }
+    },
+    "Walk": {
+      "type": "object", "required": ["v", "id", "pts", "look"],
+      "properties": { "v": { "const": 1 }, "id": { "type": "string" }, "pts": { "$ref": "#/schemas/WalkDraft/properties/pts" }, "look": { "type": "integer", "minimum": 0, "maximum": 5, "description": "drawn by the server at random: nothing of the walker's own look" }, "hour": { "type": ["integer", "null"] }, "sky": { "type": ["string", "null"] } }
+    }
+  },
+  "moderation_hooks": {
+    "before_publish": "every NoteDraft with a text: the server's filter (the client's textProblem, plus a word list and a classifier the owner chooses); a doubtful line is held (422 held) for a person",
+    "after_report": "a note with 3 reports from distinct tokens is hidden at once, pending a person; 1 report hides it from the reporter only",
+    "review_queue": "held and hidden notes, with their reasons; a moderator keeps, removes, or removes and blocks the token for 30 days",
+    "expiry": "every note goes after 30 days; a walk after 14",
+    "kill_switch": "the server answers 410 gone or an empty list for a place: the page goes on without others"
+  }
+}

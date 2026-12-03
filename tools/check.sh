@@ -42,6 +42,8 @@
 #           - no words in the page's style sheets set under the type floor, 12 CSS px (tools/type_floor.py, docs/UX.md T1);
 #           - three.js's vendored module with its fixes (pipeline/fetch_vendor.py --check);
 #           - the rules by which a check's pass is kept though a file it read changed (tools/reach_unit.py);
+#           - others on the walk: the interface as contracts/online.json has it, its limits and moderation, a walk
+#             anonymised, the remote client with no endpoint and with a server down, the seed (tools/online_check.js);
 #           - the seams between the page's parts: each asks another only for what its contract offers (tools/seams.py),
 #             and the people's models give what the page asks of them (tools/people_contract.py), and a
 #             Rocketbox look names none of its clothes' colours, which it never wears (tools/look_wear.py);
@@ -290,6 +292,9 @@ else
   for f in $( { git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u); do
     if [ "${frommain:-0}" = 1 ] && mains "$f"; then static=1; skipped=$((skipped + 1)); continue; fi
     case "$f" in
+      # (others on the walk's interface, its contract and its own harnesses: the static check; the page's part of it, online.js and
+      # traces.js, is the page's like any script: docs/ONLINE.md)
+      contracts/online.json|tools/online_check.js|tools/online_play.js|tools/online_seed.js) static=1 ;;
       # (the words in three languages: the locale files, the layer, the overlays and the play that reads them in Chinese and Japanese)
       web/i18n.js|web/i18n/*|web/game/cjk.css|tools/cjk_floor.py|tools/i18n_play.js|tools/i18n_node.js|tools/i18n_lint.py|tools/i18n_title.js|tools/i18n_check.py|cities/$MAP/i18n/*|web/data/$MAP/i18n/*|pipeline/i18n_text.py) static=1; add i18n ;;
       web/astc.js|web/astc-worker.js|tools/astc_check.js|web/bc7.js|tools/bc_check.py|tools/bc_encode.js) static=1; add astc launch mem ;;
@@ -938,6 +943,7 @@ rm -rf "$OUT/keep"
     st takeover takeover "a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)" '^FAIL|Error' node tools/takeover_unit.js
     st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js
     st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js
+    st online online "others on the walk: the interface as its contract has it, its limits, moderation, anonymised walks, the remote client offline, the seed" '^FAIL|Error' node tools/online_check.js
     st typed typed "no harness judges a line by what the box has typed of it" '^FAIL' python3 tools/typed_box_check.py
     st askonce askonce "a start-over is chosen once: no question after New walk or Start the evening again" '^FAIL' python3 tools/ask_once_check.py
     st zebras zebras "every crossing's bars widened to their cells, their paint where it was laid" '^FAIL' node tools/zebra_unit.js "$MAP"

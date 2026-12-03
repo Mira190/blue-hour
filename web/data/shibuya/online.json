@@ -1,0 +1,21 @@
+{
+ "_": "The online layer's seed for Shibuya (docs/ONLINE.md \"The seed\"): the area others' notes and walks are kept to (the hero level round the Scramble), the anchors a paper note is tied to and a sticker put on (measured from the drawn meshes by tools/online_seed.js), the notes the local backend shows beside a player's own (written here by hand: a phrase of the game's, and some a line of their own in English with Chinese and Japanese beside it), and the walks its faint walkers replay (recorded from the crowd's walkers by tools/online_seed.js --walks). Nobody in it is anyone.",
+ "v": 1,
+ "area": {"at": [368.0, -1012.0], "r": 92},
+ "anchors": [],
+ "notes": [
+  {"id": "s-n1", "kind": "paper", "at": [372.0, -1036.0, 16.0], "phrase": "longer", "hour": 1086, "sky": "clear", "ago": 2, "counts": {"thanks": 14, "same": 6, "light": 3}},
+  {"id": "s-n2", "kind": "chalk", "at": [377.6, -1040.2, 15.3], "phrase": "waited", "text": {"en": "for an hour, by the dog", "zh": "在小狗旁边，等了一小时", "ja": "犬のそばで、一時間"}, "lang": "en", "hour": 1104, "sky": "clear", "ago": 1, "counts": {"thanks": 3, "same": 9, "light": 1}},
+  {"id": "s-n3", "kind": "sticker", "at": [384.0, -1028.0, 16.6], "phrase": "look_up", "hour": 1062, "sky": "clear", "ago": 5, "counts": {"thanks": 7, "same": 2, "light": 4}},
+  {"id": "s-n4", "kind": "paper", "at": [360.0, -1028.0, 16.0], "phrase": "late", "text": {"en": "she waited anyway", "zh": "她还是等了", "ja": "それでも待っていてくれた"}, "lang": "ja", "hour": 1131, "sky": "rain", "ago": 3, "counts": {"thanks": 2, "same": 4, "light": 6}},
+  {"id": "s-n5", "kind": "chalk", "at": [364.5, -1036.5, 15.4], "phrase": "first_time", "hour": 1079, "sky": "clear", "ago": 0, "counts": {"thanks": 5, "same": 1, "light": 8}},
+  {"id": "s-n6", "kind": "sticker", "at": [349.0, -1006.0, 16.6], "phrase": "somewhere", "hour": 1150, "sky": "overcast", "ago": 9, "counts": {"thanks": 1, "same": 11, "light": 0}},
+  {"id": "s-n7", "kind": "paper", "at": [392.0, -996.0, 16.0], "phrase": "rain", "text": {"en": "my shoes are still wet", "zh": "鞋子到现在还是湿的", "ja": "靴はまだ濡れている"}, "lang": "zh", "hour": 1172, "sky": "rain", "ago": 4, "counts": {"thanks": 6, "same": 3, "light": 2}},
+  {"id": "s-n8", "kind": "sticker", "at": [387.0, -970.0, 16.6], "phrase": "lights", "hour": 1049, "sky": "clear", "ago": 12, "counts": {"thanks": 9, "same": 5, "light": 7}},
+  {"id": "s-n9", "kind": "chalk", "at": [383.0, -1046.0, 15.4], "phrase": "all_right", "hour": 1190, "sky": "clear", "ago": 6, "counts": {"thanks": 21, "same": 0, "light": 11}},
+  {"id": "s-n10", "kind": "paper", "at": [341.0, -984.0, 16.0], "phrase": "last_train", "hour": 1418, "sky": "clear", "ago": 7, "counts": {"thanks": 4, "same": 2, "light": 1}},
+  {"id": "s-n11", "kind": "paper", "at": [376.0, -1031.0, 16.0], "phrase": "whoever", "text": {"en": "you held the umbrella over two of us", "zh": "谢谢你把伞撑到了我们两个人头上", "ja": "傘を二人の上に差してくれた人へ"}, "lang": "en", "hour": 1140, "sky": "rain", "ago": 8, "counts": {"thanks": 12, "same": 1, "light": 5}},
+  {"id": "s-n12", "kind": "chalk", "at": [356.0, -1022.0, 15.6], "phrase": "quiet", "hour": 1385, "sky": "clear", "ago": 10, "counts": {"thanks": 2, "same": 7, "light": 0}}
+ ],
+ "walks": []
+}

@@ -16,7 +16,7 @@
 //     passport, the date, the clock's speed, who is played, the crowd, its hours and weathers) or a browser's own field,
 //     does not hold the hour, the sky and Continue inside its first screen, a choice of hour or sky there does not
 //     change the street, or opened out it lacks any hour, any sky, the sound, the words, the frame rate, the keys or
-//     the credits (issue 147);
+//     the credits (issue 147), or Others (docs/ONLINE.md) is not in its Options, Hidden, with nothing of it drawn or fetched;
 //   - the camera (photo mode) does not open from the walk's own button, its controls cover more of the frame than they
 //     may (a fifth on a desktop; on a phone a sixteenth with the lens's settings put away, a quarter with them out) or
 //     lie over the middle of the frame, on a phone Adjust does not bring the settings out, or a photograph of Hachiko from
@@ -522,6 +522,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           return { missing: ['#gw-clock', '#gw-menu [data-sky="snow"]', '#gw-opts #gm-sound', '#gw-opts #gm-words', '#gw-opts #gm-fps', '#gw-keys tr', '#gw-credits'].filter(q => !vis(q)), wide: document.getElementById('g-menu').scrollWidth > innerWidth + 1 }; });
         if (f.missing.length) fail(`the walk's menu, opened out, lacks ${f.missing.join(', ')}`); else ok('the menu opened out: any hour, any sky, the sound, the words, the frame rate, the keys, the credits');
         if (f.wide) fail('the walk\'s menu is wider than the screen');
+        // Others on the walk (docs/ONLINE.md; traces.js): in the Options, Hidden on a first visit, and nothing of it drawn,
+        // fetched or offered while hidden (its own play: tools/online_play.js)
+        const o = await p.evaluate(() => { const f = document.getElementById('gm-others-f'), g = window.__game, O = g.others && g.others(); return { opts: !!f && !!f.closest('#gw-opts') && f.getBoundingClientRect().height > 0, off: !!document.querySelector('#gm-others [data-o="off"][aria-pressed="true"]'), drawn: O ? O.state().drawn.length + O.state().ghosts.length : -1, fetched: performance.getEntriesByType('resource').some(e => /online\.json/.test(e.name)), offer: !!document.querySelector('#g-note-leave:not([hidden])') }; });
+        if (!o.opts) fail('the walk\'s Options have no Others'); else if (!o.off || o.drawn || o.fetched || o.offer) fail(`Others on a first visit: ${JSON.stringify(o)}`); else ok('the walk\'s Options: Others, Hidden, nothing of it drawn, fetched or offered');
       }
       await shot('6-menu-open');
       await p.evaluate(() => { for (const d of document.querySelectorAll('#gw-menu details')) d.open = false; document.getElementById('g-menu').scrollTop = 0; });
