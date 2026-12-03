@@ -143,6 +143,39 @@ function pageSide(NEAR, HOLD) {
       for (const o of rig.meshes) { const pos = o.geometry.attributes.position; let lo = Infinity, hi = -Infinity; const ys = new Float32Array(pos.count); for (let i = 0; i < pos.count; i++) { ys[i] = v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix).y; lo = Math.min(lo, ys[i]); hi = Math.max(hi, ys[i]); } const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; for (let i = 0; i < pos.count; i++) if (ys[i] < lo + (hi - lo) * 0.12) { let bi = 0, bw = -1, whole = true; const on = []; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k), j = si.getComponent(i, k); if (w > 0) { on.push([j, w]); if (!o.skeleton.bones[j]) whole = false; } if (w > bw) { bw = w; bi = j; } } if (whole) band.push([o, v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix).clone(), on, (o.skeleton.bones[bi] || {}).name || '?']); } }
       return (rig.soles = [{ name: 'paws', skin: band }]);
     }
+    // (a person: each foot's own skin, the vertices its foot and toe bones carry most, the lowest fifth of them as bound,
+    // skinned as the GPU skins them. Read as the fitted part's points moved by the foot's bone (the ellipsoid round the
+    // shoe, its lowest points chosen in whatever pose the first frame had), a planted foot read 3 to 6 cm under the floor
+    // the shoe stood on: Aoi, Sumiko, the afterimages and your own left foot, issue 157)
+    if (rig.human && rig.meshes.length) {
+      const feetB = rig.parts.filter(x => /Foot$/.test(x.bone.name)).map(x => x.bone);
+      const under = (b, f) => { for (let q = b; q; q = q.parent) if (q === f) return true; return false; };
+      const out = feetB.map(f => {
+        const band = [];
+        for (const o of rig.meshes) {
+          if (!o.visible || !o.skeleton) continue;
+          const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
+          if (!si || !sw) continue;
+          const mine = [];
+          for (let i = 0; i < pos.count; i++) {
+            let bi = -1, bw = -1, whole = true; const on = [];
+            for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k), j = si.getComponent(i, k); if (w > 0) { on.push([j, w]); if (!o.skeleton.bones[j]) whole = false; } if (w > bw) { bw = w; bi = j; } }
+            const bone = o.skeleton.bones[bi];
+            if (!whole || !bone || !under(bone, f)) continue;
+            const q = v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix).clone();
+            mine.push([q.y, [o, q, on, bone.name]]);
+          }
+          if (!mine.length) continue;
+          let lo = Infinity, hi = -Infinity; for (const [y] of mine) { lo = Math.min(lo, y); hi = Math.max(hi, y); }
+          // (the 64 lowest as bound, at most, a foot: each is skinned every frame. Every few taken along the band instead, a
+          // standing man's heel read 3.7 cm into the setts in one play and nothing in the next)
+          mine.sort((p1, p2) => p1[0] - p2[0]);
+          for (const [y, e] of mine.slice(0, 64)) if (y <= lo + (hi - lo) * 0.2) band.push(e);
+        }
+        return { name: f.name, skin: band };
+      });
+      if (out.length && out.every(f => f.skin.length)) return (rig.soles = out);
+    }
     const feet = rig.human ? rig.parts.filter(x => /Foot$/.test(x.bone.name)) : [null];
     rig.soles = feet.map(part => {
       const cand = [];
@@ -221,7 +254,12 @@ function pageSide(NEAR, HOLD) {
           // (each foot over the floor under it: on a slope or a step the floor at the body's middle is not the foot's)
           let y = Infinity;
           let at = '';
-          if (s.skin) for (const [o, q, on, bn] of s.skin) { /* (skinned from the vertex as bound, as three.js skins it: a phone repacks the geometry once loaded) */ const sk = o.skeleton; if (!on.every(([j]) => sk.bones[j])) continue; v.set(0, 0, 0); for (const [j, w] of on) v.addScaledVector(v2.copy(q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w); if (o.bindMode === 'detached') v.applyMatrix4(o.bindMatrixInverse).applyMatrix4(o.matrixWorld); /* (attached, the two cancel once fresh: bindMatrixInverse is set only at the frame drawn, and read stale it put each sole where the walker stood then, over another floor, issue 157) */ const h = v.y - floor(v.x, -v.z); if (h < y) { y = h; at = bn; } }
+          if (s.skin) { /* (skinned from the vertex as bound, as three.js skins it: a phone repacks the geometry once loaded) */
+            const lows = [];
+            for (const [o, q, on, bn] of s.skin) { const sk = o.skeleton; if (!on.every(([j]) => sk.bones[j])) continue; v.set(0, 0, 0); for (const [j, w] of on) v.addScaledVector(v2.copy(q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w); if (o.bindMode === 'detached') v.applyMatrix4(o.bindMatrixInverse).applyMatrix4(o.matrixWorld); /* (attached, the two cancel once fresh: bindMatrixInverse is set only at the frame drawn, and read stale it put each sole where the walker stood then, over another floor, issue 157) */ lows.push([v.y, v.x, v.z, bn]); }
+            lows.sort((p1, p2) => p1[0] - p2[0]); // (the floor asked under the lowest six alone: asked under every point, a person's two feet were hundreds of floor queries a frame)
+            for (const [wy, wx, wz, bn] of lows.slice(0, 6)) { const h = wy - floor(wx, -wz); if (h < y) { y = h; at = bn; } }
+          }
           else for (const [, pt, l] of s.pts) { v.copy(l).applyMatrix4(pt.bone.matrixWorld); const h = v.y - floor(v.x, -v.z); if (h < y) y = h; }
           if (y < low) { low = y; lowName = s.name; }
           if (y < -0.03) note('sunk', a.name, s.name, -y, ctx, a.x, a.y, a.z, `floor ${fz.toFixed(2)}${at ? `, under ${at}` : ''}`);

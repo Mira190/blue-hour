@@ -55,6 +55,22 @@ const WAIT = +(process.env.WAIT || 12);
     const C = carReport(await p.evaluate(() => window.__whole), await p.evaluate(() => performance.now() / 1000));
     if (C.fail) errors.push(C.fail); else console.log(`ok   ${C.line}`);
   }
+  // CAR_SHOT=1: your car called (the walk's Your car, C) as soon as it is shown, and a still of it come to the kerb, the
+  // camera turned to it: the first seconds of the walk, issue 289
+  if (on && process.env.CAR_SHOT) {
+    const btn = '#g-walk-acts [data-do="car"]';
+    const up = await p.waitForFunction(s => { const b = document.querySelector(s); return b && !b.hidden && b.getBoundingClientRect().height > 0; }, btn, { timeout: 120000, polling: 250 }).then(() => true, () => false);
+    if (!up) errors.push('CAR_SHOT: no Your car button');
+    else {
+      const t1 = Date.now(); await p.click(btn).catch(() => p.evaluate(s => document.querySelector(s).click(), btn));
+      await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 160 && g.carComing(); i++) g.frame(0.05); });
+      const d = await p.evaluate(() => { const g = window.__game, s = g.myCar().D.st; g.cam.yaw = Math.atan2(s.x - g.player.x, s.y - g.player.y); for (let i = 0; i < 6; i++) g.frame(0.05); return Math.hypot(s.x - g.player.x, s.y - g.player.y); });
+      await p.waitForTimeout(1500);
+      const cs = path.join(out, `whole-${tag}-${hour}-${sky}-car-called.png`);
+      await p.screenshot({ path: cs, timeout: 180000 });
+      console.log(`your car called ${((Date.now() - t1) / 1000).toFixed(0)} s ago, ${d.toFixed(1)} m from you: ${cs}`);
+    }
+  }
   console.log(shot);
   for (const e of errors) console.log(`FAIL ${e}`);
   await b.close();
