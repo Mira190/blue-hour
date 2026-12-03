@@ -197,6 +197,15 @@
 :root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-tonight .eyebrow { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-tonight li i { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-tonight li span { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .game-stage.story.walk.at-car .gt-btns #gt-radio { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-radio .g-radio-fq small { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-radio .g-radio-name em { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-radio .g-radio-np small { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-radio .g-radio-np em { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-radio .g-radio-dial li { font-size: 14px; }
+@media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-radio .g-radio-name span { font-size: 14px; } }
+@media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-radio .g-radio-name em { font-size: 14px; } }
+@media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-radio .g-radio-np span { font-size: 14px; } }
 :root:is(:lang(zh), :lang(ja)) #g-walk-where :is(em, .tn) { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.words-1 :is(#g-walk-told, #g-walk-tonight) small { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.words-2 :is(#g-walk-told, #g-walk-tonight) small { font-size: 14px; }
