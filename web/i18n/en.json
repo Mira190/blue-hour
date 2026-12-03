@@ -1464,5 +1464,6 @@
   "dyn.home.want.wash": "The day is still on you. A shower would be good.",
   "home.want.dishes": "The bowl is still on the table, where you left it.",
   "home.want.lit": "You left the light on.",
-  "home.want.none": "Home."
+  "home.want.none": "Home.",
+  "home.act.mirror": "Look in the mirror"
 }

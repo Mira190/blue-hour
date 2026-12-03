@@ -283,9 +283,9 @@ window.OEHome = (function () {
       const act = (text, fn) => ({ key: 'E', walk: true, home: true, text, act: fn });
       // (of the spots within reach that have something to offer as things stand, the nearest answers: the kitchen's are
       // a pace apart, and the kettle, asked first, stood in front of the rings, the sink and the bath's door)
-      const offers = n => (n === 'hob' ? !st.bowl : n === 'sink' ? !!(st.bowl || st.tea) : n === 'futon_fold' ? st.futon === 'laid' : true);
+      const offers = n => (n === 'mirror' ? !!(window.OEWardrobe && OEWardrobe.available()) : n === 'hob' ? !st.bowl : n === 'sink' ? !!(st.bowl || st.tea) : n === 'futon_fold' ? st.futon === 'laid' : true);
       const dist = n => Math.hypot(player.x - S[n].at[0], player.y - S[n].at[1]);
-      const n = ['lift_up', 'lift_down', 'switch', 'lamp', 'curtains', 'kettle', 'hob', 'sink', 'shower', 'futon', 'futon_fold']
+      const n = ['lift_up', 'lift_down', 'switch', 'lamp', 'curtains', 'kettle', 'hob', 'sink', 'shower', 'futon', 'futon_fold', 'mirror']
         .filter(q => near(S[q]) && offers(q)).sort((a, b) => dist(a) - dist(b))[0];
       if (n === 'lift_up') return act(OEI18n.t('home.act.home', { n: plan.number }), () => ride(true));
       if (n === 'lift_down') return act(OEI18n.t('home.act.street'), () => ride(false));
@@ -303,6 +303,7 @@ window.OEHome = (function () {
         if (st.futon !== 'laid') return act(OEI18n.t('home.act.futon_lay'), () => { st.futon = 'laid'; save(); show(); if (A.thump) A.thump(); });
         return act(OEI18n.t('home.act.sleep', { t: hh(nextHour()) }), () => sleep());
       }
+      if (n === 'mirror') return act(OEI18n.t('home.act.mirror'), () => { face(S.mirror); OEWardrobe.open({ from: 'mirror', at: { x: player.x, y: player.y, z: player.z, h: player.h } }); }); // (the wardrobe's own view: web/game/wardrobe.js, another part's)
       if (n === 'futon_fold') return act(OEI18n.t('home.act.futon_fold'), () => { st.futon = 'folded'; save(); show(); });
       return null;
     }

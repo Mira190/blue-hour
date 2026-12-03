@@ -565,6 +565,9 @@ def room_things():
         b = k0 + 0.01 + i * (k1 - k0 - 0.02) / 3
         cs.box(F, RU0 + 0.62, b + 0.005, 0.03, RU0 + 0.63, b + (k1 - k0 - 0.02) / 3 - 0.005, RH - 0.08, WHITEP, "plastic")
         cs.box(F, RU0 + 0.63, b + 0.04, 1.0, RU0 + 0.645, b + 0.06, 1.25, STEEL, "metal")
+    # a full-length mirror on the closet's middle door, where you see what you are wearing (the wardrobe: home.js mirror)
+    mb = k0 + 0.01 + (k1 - k0 - 0.02) / 3
+    cs.box(F, RU0 + 0.63, mb + 0.05, 0.25, RU0 + 0.636, mb + (k1 - k0 - 0.02) / 3 - 0.05, 1.85, hexc(0xb9c3c6), "mirror")
     # the air conditioner over the window wall's +u end
     ac = part("home_aircon", sub=0.08)
     ac.box(F, RU1 - 0.9, WN, 1.98, RU1 - 0.1, WN + 0.24, 2.27, hexc(0xf3f3f0), "plastic")
@@ -966,6 +969,7 @@ def plan():
         "futon_fold": {"at": world(F, RU0 + 1.4, 0.9, 0), "face": face(-U), "reach": 0.6},
         "table": {"mug": world(F, 6.52, 1.78, 0.38), "bowl": world(F, 6.85, 1.88, 0.38), "counter": world(F, RU1 - 0.3, PN + 1.08, 0.85)},
         "steam_pot": world(F, (RU1 - 0.3), PN + 0.38, 0.98), "steam_bath": world(F, RU0 + 0.9, 4.5, 1.2),
+        "mirror": {"at": world(F, RU0 + 1.25, 2.35 + (PN - 2.35) / 2, 0), "face": face(-U), "reach": 0.7},
         "sleep_lie": {"at": world(F, RU0 + 0.65, 1.35, 0.09), "face": face(N)},
     }
     sofa = {"name": "sofa", "at": world(F, 6.68, 2.92)[:2], "face": face(-N), "look": [float(v) for v in S["C"]["looks_at"]] + [S["base"] + 1.0],

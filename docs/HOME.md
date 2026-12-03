@@ -12,6 +12,7 @@ where the one you play lives from day to day. On the walk only; never inside an 
 | The sofa at the window | a seat of `web/game/perch.js`, pushed into its list while the flat is loaded |
 | The words | `web/i18n/{en,zh,ja}.json` `home.*`, `dyn.home.*` |
 | Its check | `tools/home_play.js`; the walk's beat in `tools/walk_play.js` |
+| The mirror | a spot on the closet's mirror door; it opens the wardrobe (`OEWardrobe.open`, `web/game/wardrobe.js`, branch `wardrobe`) when that part is on the page, and offers nothing otherwise |
 
 ## What daily life in a game needs, from first principles
 
@@ -39,6 +40,28 @@ night on); the lift and the building's corridor between the flat and the street.
 
 **Left out:** furnishing and decorating, money, skills, meters, visitors, more flats, a second building. Each would
 be a system; the owner's rule is the core first.
+
+## Every door: interiors as a system (the owner's scope, 3 December 2026)
+
+The owner asked that every flat in the building be enterable, and asked after shops and restaurants. Decided from first
+principles:
+
+1. **A system, not rooms.** A city of enterable rooms is made the way large open worlds make theirs: a few templates,
+   streamed in through the door (rooms and portals) only when you come near, one interior in memory at a time. Here: a
+   Tokyo 1K and 1LDK template with variants (the plan mirrored, a furniture set, the tenant's things, lit or dark, tidy or
+   lived in), seeded by the flat's number. Every door on the corridor opens into its seeded variant; 601 stays the
+   hand-finished one that remembers you. The other tenants are in or out by the game's clock (a television's glow
+   under the door, a line of text for a cooking smell, nobody answering). Never a loading screen: the next interior is
+   fetched while you walk the corridor. On a phone, one interior in memory at a time, measured (`tools/mem_check.js`).
+2. **Windows that are not entered still read as rooms** (the interior mapping of `web/interior.js`); where a window
+   has a room behind it that can be entered, the two agree (its size, its light).
+3. **Then a konbini** on the building's ground floor, as many Tokyo mansions have: one template, true to life since the
+   chains are standardised, under a brand of this game's own (no real chain's name or logo). A coffee or an onigiri
+   answers the day's needs; the door's chime, the fridges' hum, the staff's greeting in Japanese with its words under it.
+4. **Then one small eatery** nearby: a ramen or standing-soba counter with a ticket machine, sat at and eaten at.
+
+In that order, each landing only when it is finished: every check green and stills on a desktop and a phone that show
+nothing wrong. Until then each stays on its branch.
 
 ## The building
 

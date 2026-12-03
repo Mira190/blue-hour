@@ -1459,5 +1459,6 @@
   "dyn.home.want.wash": "街の一日がまだ体に残っている。シャワーを。",
   "home.want.dishes": "器は出かけた時のまま、テーブルの上に。",
   "home.want.lit": "明かりをつけたまま出かけていた。",
-  "home.want.none": "ただいま。"
+  "home.want.none": "ただいま。",
+  "home.act.mirror": "鏡を見る"
 }
