@@ -568,6 +568,7 @@
     "web/game/music.js",
     "web/game/overture.js",
     "web/game/walkcalls.js",
+    "web/game/radio.js",
     "web/film-score.js"
    ],
    "checks": [
@@ -646,6 +647,9 @@
     "OEOverture": [
      "create",
      "due"
+    ],
+    "OERadio": [
+     "create"
     ],
     "OEWalkCalls": [
      "create"

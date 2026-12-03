@@ -45,6 +45,8 @@
 //   - beside your car, E (or a tap on the prompt) does not put you at the wheel, the car's keys are not at the foot of the
 //     frame (on a phone: the hand brake, the horn and the view by the stick), it does not drive, the corner does not say
 //     the speed, or once stopped nothing lets you out; the menu's Bring your car does not bring it to a kerb near you;
+//   - at the wheel of your car its radio is not on, Z (on a phone the Radio button) does not turn it to the next station
+//     with its card or round to Off, silent, and on again, or out of the car its radio is heard as from inside (radio.js);
 //   - beside a car standing in the traffic, it is not made ready as you come near, E (or a tap) does not put you at its
 //     wheel at once, its driver does not call after you in Japanese with the words under it, within sight of the koban
 //     its officer does not notice, or out of it it is not offered again (game.js takeCar, taken.js);
@@ -1039,11 +1041,42 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           }
           else if (!/km\/h/.test(kmh)) fail(`driving, the corner does not say the speed ("${kmh}")`);
           else ok(`drove ${drove.toFixed(1)} m; the corner says "${kmh}"; the keys: "${kl.slice(0, 60)}"`);
+          // the car radio (radio.js; docs/SOUND.md "The radio"): at the wheel of your car it is on, its station's card up;
+          // Z (on a phone the Radio button) turns the dial to the next station, which plays where it has got to with its
+          // card, and round to Off, which is silent; out of the car it is heard less, through the glass (tools/radio_check.js
+          // holds the rest: every station, the level by the camera and the distance, a taken car's own station)
+          const rs = () => p.evaluate(() => { const r = window.__game.radio && window.__game.radio(); return r ? r.state : null; });
+          const radioAt = async (want, ms = 30000) => { const t0 = Date.now(); let q = null; while (Date.now() - t0 < ms) { await p.evaluate(() => window.__game.frame(0.05)); q = await rs(); if (q && want(q)) return { ok: true, q }; await p.waitForTimeout(200); } return { ok: false, q }; };
+          const dial = async () => { if (phone) await press('#gt-radio'); else await p.keyboard.press('KeyZ'); };
+          const sounding = q => q.playing && (q.src || q.el_playing) && q.level > 0.5;
+          let rq = await radioAt(sounding);
+          if (!rq.ok) fail(`at the wheel of your car the radio does not play (${JSON.stringify(rq.q)})`);
+          else {
+            const first = rq.q.id;
+            await dial();
+            rq = await radioAt(q => q.id && q.id !== first && q.cardOn && sounding(q));
+            if (!rq.ok) fail(`at the wheel, ${phone ? 'Radio' : 'Z'} did not turn the radio from ${first} to the next station with its card (${JSON.stringify(rq.q)})`);
+            else {
+              const second = rq.q.id;
+              await shot('7a-radio');
+              for (let i = 0; i < 5 && rq.q.id; i++) { await dial(); rq = await radioAt(q => !q.id || q.id !== second, 4000); }
+              const off = await radioAt(q => !q.id && !q.playing && q.cardOn, 6000);
+              if (!off.ok) fail(`turned round the dial, the radio is not Off and silent with its card saying so (${JSON.stringify(off.q)})`);
+              await dial(); rq = await radioAt(sounding);
+              if (!rq.ok) fail(`from Off, the dial does not bring a station back (${JSON.stringify(rq.q)})`);
+              else ok(`the radio at the wheel: ${first}, ${phone ? 'Radio' : 'Z'} to ${second} with its card, round to Off and silent, and on to ${rq.q.id} (${rq.q.el ? 'a media element' : 'the context'})`);
+            }
+          }
           await shot('7a-car');
           await seatsRead('at the wheel of your car');
           await hold('Space', 4); await hold('KeyS', 0.2); await p.waitForTimeout(800);
           if (!(await waitPrompt(/Get out/))) fail(`stopped at the wheel, nothing offers to get out ("${await prompt()}"): stuck in the car`);
-          else { await act(); await p.evaluate(() => window.__game.advance(0.5)); if ((await mode()) !== 'foot') fail(`Get out: still ${await mode()}`); else ok('stopped and got out'); }
+          else {
+            await act(); await p.evaluate(() => window.__game.advance(0.5)); if ((await mode()) !== 'foot') fail(`Get out: still ${await mode()}`); else ok('stopped and got out');
+            // (its radio still on in the car beside you, heard through the glass: less, and duller with a mouse; an iPhone's stops)
+            const out = await radioAt(q => q.level < 0.55 && (q.el || q.cut < 2000), 8000);
+            if (!out.ok) fail(`out of the car beside it, its radio is not heard through the glass (${JSON.stringify(out.q)})`);
+          }
         }
       }
       // the corner's Your car (C on a desktop): it pulls in at the kerb nearest you, up the kerb's lane, and stops there

@@ -1,0 +1,119 @@
+{
+ "synth": "8511f58efd9b",
+ "lufs": -18,
+ "kbps": 96,
+ "stations": [
+  {
+   "id": "avenue",
+   "freq": "82.4",
+   "colour": "#ffb37a",
+   "songs": [
+    {
+     "file": "avenue-1.mp3",
+     "seconds": 78.061,
+     "ident": 3.45,
+     "title": "Glass Avenue",
+     "by": "Sakuragaoka Lights"
+    },
+    {
+     "file": "avenue-2.mp3",
+     "seconds": 85.317,
+     "ident": 3.45,
+     "title": "Last Train, Slow Lane",
+     "by": "Hotel Lumen"
+    },
+    {
+     "file": "avenue-3.mp3",
+     "seconds": 73.157,
+     "ident": 3.45,
+     "title": "Neon in the Rain",
+     "by": "Mirror Coast"
+    }
+   ]
+  },
+  {
+   "id": "kissa",
+   "freq": "79.6",
+   "colour": "#e9c48f",
+   "songs": [
+    {
+     "file": "kissa-1.mp3",
+     "seconds": 123.514,
+     "ident": 3.65,
+     "title": "Basement, 11 p.m.",
+     "by": "Shinonome Trio"
+    },
+    {
+     "file": "kissa-2.mp3",
+     "seconds": 89.65,
+     "ident": 3.65,
+     "title": "Coffee After the Last Train",
+     "by": "The Dogenzaka Four"
+    },
+    {
+     "file": "kissa-3.mp3",
+     "seconds": 65.332,
+     "ident": 3.65,
+     "title": "Umbrella Bossa",
+     "by": "Yoru Ensemble"
+    }
+   ]
+  },
+  {
+   "id": "drizzle",
+   "freq": "85.9",
+   "colour": "#9fc3e8",
+   "songs": [
+    {
+     "file": "drizzle-1.mp3",
+     "seconds": 108.203,
+     "ident": 3.65,
+     "title": "window seat",
+     "by": "tsubu"
+    },
+    {
+     "file": "drizzle-2.mp3",
+     "seconds": 100.809,
+     "ident": 3.65,
+     "title": "puddle light",
+     "by": "hum"
+    },
+    {
+     "file": "drizzle-3.mp3",
+     "seconds": 113.817,
+     "ident": 3.65,
+     "title": "kerbside, 2 a.m.",
+     "by": "nanao"
+    }
+   ]
+  },
+  {
+   "id": "scramble",
+   "freq": "90.1",
+   "colour": "#7ee0d2",
+   "songs": [
+    {
+     "file": "scramble-1.mp3",
+     "seconds": 76.627,
+     "ident": 3.45,
+     "title": "Green Man",
+     "by": "Signal Phase"
+    },
+    {
+     "file": "scramble-2.mp3",
+     "seconds": 77.77,
+     "ident": 3.45,
+     "title": "After the Last Bus",
+     "by": "Night Grid"
+    },
+    {
+     "file": "scramble-3.mp3",
+     "seconds": 84.093,
+     "ident": 3.45,
+     "title": "Overpass",
+     "by": "Lane Change"
+    }
+   ]
+  }
+ ]
+}
