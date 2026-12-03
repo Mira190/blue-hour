@@ -275,7 +275,7 @@ window.OEGamePilot = function (g) {
         const pl = g.placeOnRoute(q), to = q.route.to, rt = pl && to && (o.crawled || 0) < 2 ? g.roads.route(pl, to, 9000, undefined, new Set([pl.line])) : null;
         if (!rt || rt.len > (q.end - q.s) * 3 + 600) { pilotOff('<b>Autopilot:</b> the road ahead is blocked. You have the wheel.', 'blocked'); return null; }
         const opts = Object.assign({}, o.drv.opts, { from: 'lane', v: q.v });
-        o.drv.leave(); o.drv = OECars.chauffeur(o.C, rt, opts); o.drv.opts = opts;
+        o.drv.leave(); o.drv = OECars.chauffeur(o.C, rt, Object.assign({}, opts, { at: o.drv.st })); o.drv.opts = opts; // (from where it stands: issue 198)
         o.sig = []; o.scr = []; o.qArms = []; o.crawled = (o.crawled || 0) + 1;
         g.H.toast(OEI18n.t('ride.pilot.slow'));
       } }
