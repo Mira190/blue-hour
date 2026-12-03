@@ -2323,7 +2323,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (!(p && vlib.carsFull) || myCar) return;
     parkMyCar(p);
     const g = myCar && myCar.C.group; // (shown once its shaders are compiled and its textures sent, not compiled in the frame that draws it)
-    if (g) { g.visible = false; warmFor(g).catch(() => {}).then(() => { g.visible = true; }); }
+    // (first: at the head of the pictures' queue, as a taken car's (prepCar), not behind the whole city's, which is a minute
+    // and more long while the walk sets out on a slow GPU: your car was not there to be called in its first minute, issue
+    // 289. Shown whole or not at all, as any model marked whole: world.js gate)
+    if (g) { g.visible = false; warmFor(g, { first: true }).catch(() => {}).then(() => { g.visible = true; }); }
   });
   function parkMyCar(pose) {
     if (pilot) pilotOff(); // (moved by the phone, the map or R: the autopilot's way is no longer its way)

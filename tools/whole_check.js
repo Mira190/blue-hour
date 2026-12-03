@@ -15,7 +15,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
-const { wholeWatch, wholeReport } = require('./whole_watch.js');
+const { wholeWatch, wholeReport, carReport } = require('./whole_watch.js');
 const [,, out = '/tmp/whole-check', size = '1440x900', hour = 'night', sky = 'clear'] = process.argv;
 const [W, H] = size.split('x').map(Number), phone = W < 600, tag = phone ? 'phone' : 'desk';
 const WAIT = +(process.env.WAIT || 12);
@@ -49,6 +49,12 @@ const WAIT = +(process.env.WAIT || 12);
   for (const l of R.lines) console.log(l);
   if (R.fail) errors.push(R.fail);
   else console.log('ok   nobody and no model drawn in part, from the page\'s start to the walk handed over and after');
+  // your own car: shown within CAR_S seconds of being made (issue 289); waited for as long as that takes
+  if (on) {
+    await p.waitForFunction(() => { const S = window.__whole; return S && S.car && S.car.shown !== null; }, null, { timeout: (+(process.env.CAR_S || 40) + 60) * 1000, polling: 500 }).catch(() => {});
+    const C = carReport(await p.evaluate(() => window.__whole), await p.evaluate(() => performance.now() / 1000));
+    if (C.fail) errors.push(C.fail); else console.log(`ok   ${C.line}`);
+  }
   console.log(shot);
   for (const e of errors) console.log(`FAIL ${e}`);
   await b.close();
