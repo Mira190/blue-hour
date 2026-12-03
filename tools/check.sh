@@ -455,7 +455,9 @@ X=; command -v xvfb-run >/dev/null && X="xvfb-run -a"
 fails_of() { grep '^FAIL' "$1" 2>/dev/null | cut -c6- | sed 's/ *[(:].*//' | sort -u; }   # the failed steps' names, without their numbers
 # why a run failed, in a line: its failed steps, and what the browser said (tools/browser_watch.js: the GPU process, a lost
 # context, the page loaded again); or, from a harness that died with no step named, the error it died of (issue 49)
-why() { { grep '^FAIL\|pageerror\|^error:\|^gpu:\|^gl: \|^page:' "$1" 2>/dev/null || grep -E '^[A-Za-z]+(\.[A-Za-z]+)+: |^[A-Za-z]*Error: ' "$1" 2>/dev/null | tail -1; } | head -${2:-2} | cut -c1-160 | paste -sd ';' -; }
+# (the failed steps first, not the count a harness ends on: a walk's two page loads of its own, said with page:, stood before
+# the step that failed and were all the line showed, read as a GPU process lost three runs running, take-car-polish)
+why() { { { grep '^FAIL .*[a-z]' "$1"; grep 'pageerror\|^error:\|^gpu:\|^gl: \|^page:' "$1"; } 2>/dev/null | grep . || grep -E '^[A-Za-z]+(\.[A-Za-z]+)+: |^[A-Za-z]*Error: ' "$1" 2>/dev/null | tail -1; } | head -${2:-2} | cut -c1-160 | paste -sd ';' -; }
 twice() {   # <kind> <first log> <second log>: the verdict of the second run
   local same one two
   one=$(fails_of "$2"); two=$(fails_of "$3")
