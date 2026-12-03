@@ -1788,6 +1788,17 @@ Yamanote's last and first trains), the styles after the walk's stories in `web/g
 `tools/tonight_play.js` sets the clock to just before each moment, checks it happens, and takes its stills on a desktop
 and a phone.
 
+**The koban (December 2026).** The police box at the corner of the square (Shibuya Ekimae Koban, the hero level's
+`scramble_x_koban`) has an officer who watches the crossing, as the real one does at every change of the lights. On the
+walk the city now notices you a little: step into the Scramble's box while the cars have their green, or cross the
+traffic away from any signalled junction, and within 90 m of the box a pea whistle is heard from its direction, the
+officer's word comes up in the toast, and a mark under the hour says *Noticed*; keep at it and the word gets firmer and
+the mark says *Watched*, in signal red. Your car through a red within sight of the box is noticed at once, the officer's
+word in place of the car's own. Nobody is chased and nothing is lost: wait at the kerb and in about twenty seconds you
+are forgotten, the mark's hairline emptying as it goes. The walk's quiet is kept: a walker caught in the box as the walk
+ends is given the first seconds of the traffic's green, and a step off the kerb is not a whistle (`web/game/koban.js`;
+`game.json` `walk.koban`; `tools/koban_play.js` plays every case on a desktop and a phone).
+
 ### The street's own people (issue 168, November 2026)
 
 The crowd is a flow: it has no one in it. A place is remembered for the two or three people you came to recognise, so
