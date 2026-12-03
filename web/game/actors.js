@@ -438,10 +438,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // it is shut to cars (pipeline/road_rules.py); nl: OSM's count of its lanes each way (road_lanes.py);
       // wall: 1 where it starts at a wall, 2 where it ends at one (a road the data runs into a building: game.js cutAtWalls);
       // cw: its carriageway's width where narrower than its class's (a channel's bank lane: inland_water.py bank_lanes)
+      // fw: [first end, last end], how far from that end the far edge of a footway laid across its mouth lies (road_width.py)
       // the road plan's (pipeline/road_plan.py, docs/ROADS.md): quiet: 1 where no way along it leads from one of the map's
       // gates to another (a cul-de-sac, a stub before a closure): no traffic is made on it and none turns in; bus: 1 on a
       // street a bus route takes; ends: what its two ends are where nothing joins them (1 a gate, 2 a dead end, 3 a closure)
-      return { pts, cum, len: cum[n - 1], v: o.v || 0, c: o.c || '', deck: o.d || null, ow: o.o || 0, i0: o.r0 != null ? o.r0 : i0, nt: o.nt || null, tl: o.tl || null, ntw: o.ntw || null, tb: o.tb || null, nl: o.nl || 0, wall: o.w || 0, cw: o.cw || 0,
+      return { pts, cum, len: cum[n - 1], v: o.v || 0, c: o.c || '', deck: o.d || null, ow: o.o || 0, i0: o.r0 != null ? o.r0 : i0, nt: o.nt || null, tl: o.tl || null, ntw: o.ntw || null, tb: o.tb || null, nl: o.nl || 0, wall: o.w || 0, cw: o.cw || 0, fw: o.fw || null,
         quiet: o.q || o.st || 0, st: o.st || 0, bus: o.b || 0, bl: o.bl || null, ends: o.e || null };
     }).filter(l => l.len > 4);
     const key = (x, y) => `${Math.round(x / 2)},${Math.round(y / 2)}`;
@@ -700,6 +701,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   // wall(x, y, z): is that inside a building's wall? posts: the lamp posts and trunks (streets.js), solid;
   // clear(x, y, z): whether someone standing there is clear of the walls (a facade the footway runs along)
   const WALL_LOOK = 1.5; // how far ahead a walker looks for a wall beside its line (m)
+  const WALL_N = 3; // (in this many steps of half a metre, besides where it is: issue 277)
   // eye: the camera: once the game is under way nobody is put where it can see (seen, below); shut(x, y): is
   // that a place nobody is put and no footway is walked into: a subway entrance's stair well while the station
   // under it is not built (the walkers hung in the air over its stairs, went in to the dead end and came out
@@ -711,7 +713,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   const SEEN_STREET = 420;
   const SEEN_NEAR = 30;  // nearer than this the camera has only to turn (m)
   function crowd(world, net, U, n, radius, makeRenderer, { benches: BN = null, ground = null, wall = null, posts: PO = null, clear = null, eye = null, shut = null, sight = wall, solidR = null } = {}) {
-    const P = [], tmp = {}, ahead = {};
+    const P = [], tmp = {}, ahead = {}, wallAt = [null, {}, {}, {}];
     for (let i = 0; i < n; i++) P.push({ line: -1, s: 0, dir: 1, speed: 1.1 + rnd() * 0.6, phase: rnd() * 6.28, side: 0.6 + rnd() * 1.2, spread: rnd() * 2 - 1, lat: null, dodge: 0, v: 0, vx: 0, vy: 0,
       pause: 0, x: 0, y: 0, z: 0, h: 0, scale: 0.92 + rnd() * 0.16, state: 'walk', mode: 'ground', seat: null, t: 0, rest: rnd() * 30,
       id: i, lead: -1, mates: null, browse: 20 + rnd() * 160, // (id: its place in P; lead, mates: its walking group; browse: seconds to a stop along the way)
@@ -1075,6 +1077,12 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     let postD = 0, postX = 0, postY = 0;
     const postAdd = o => { if (o.wall) return; const e = o.r + POST_BODY - Math.hypot(postX - o.x, postY - o.y); if (e > 0) postD += e; };
     function postDepth(x, y, z) { if (!PO) return 0; postD = 0; postX = x; postY = y; PO.near(x, y, POST_BODY, postAdd, z); return postD; }
+    // how deep a body's middle at (x, y) is in the walk's solids, graded (0 clear, 1 within 0.2 m, 2 within 0.1, 3 in it): the
+    // gate every step of the crowd takes, the square's and the footways' alike, is never deeper than it was (issue 277)
+    const solidDeep = (x, y, z) => solidR ? (solidR(x, y, z, 0.2) ? (solidR(x, y, z, 0.1) ? (solidR(x, y, z, 0.02) ? 3 : 2) : 1) : 0) : (wall && wall(x, y, z) ? 1 : 0);
+    // (and a step from (x0, y0) to (x, y) that would take a body deeper into a solid or a post, the junctions' signal poles
+    // among them: refused, as a gate and not a push, so that one beside a pole at the kerb is never pushed out into the road)
+    const intoSolid = (x0, y0, x, y, z) => postDepth(x, y, z) > postDepth(x0, y0, z) + 1e-4 || ((!clear || !clear(x, y, z)) && solidDeep(x, y, z) > solidDeep(x0, y0, z));
     // how deep (x, y) is in those benches, posts and cars' footprints and the paths the moving
     // ones are about to take, each grown by the room a walker keeps: 0 when clear
     function blocked(x, y, benches = true, posts = true) {
@@ -1243,11 +1251,17 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // walker's offset towards it no faster than a sidestep, so it closes in on a facade, never jumps
     function wallFree(q, want, hw) {
       if (!clear) return want;
-      lineAt(q.line, Math.max(0, Math.min(net.L[q.line].len, q.s + q.dir * WALL_LOOK)), ahead);
+      // (sampled every half metre from here to WALL_LOOK ahead, a body's room wide, so that nothing thin between the two ends
+      // is missed: with the two ends alone a walker at 1.8 m out on Hachiko Square stood with its middle in a hero level's
+      // fine solid between them, every run, and the footways' walkers went through the junctions' signal poles, which no
+      // sample saw: issue 277)
+      const len = net.L[q.line].len;
+      for (let k = 1; k <= WALL_N; k++) lineAt(q.line, Math.max(0, Math.min(len, q.s + q.dir * WALL_LOOK * k / WALL_N)), wallAt[k]);
+      wallAt[0] = tmp;
       const ok = lat => {
-        for (const a of [tmp, ahead]) {
+        for (const a of wallAt) {
           const hx = a.hx * q.dir, hy = a.hy * q.dir, x = a.x - hy * lat, y = a.y + hx * lat, z = ground ? ground(x, y, a) : a.z;
-          if (z == null || !clear(x, y, z)) return false;
+          if (z == null || !clear(x, y, z) || postDepth(x, y, z) > 0) return false;
         }
         return true;
       };
@@ -1913,7 +1927,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (dt > 0 && keepIn(q, player, 0.3)) {
         let ex = q.x - ko.x, ey = q.y - ko.y, e = Math.hypot(ex, ey);
         if (e < 1e-4) { ex = 1; ey = 0; e = 1; }
-        const to = ko.r + 0.34; q.x = ko.x + ex / e * to; q.y = ko.y + ey / e * to; q.rx = null;
+        const to = ko.r + 0.34, tx = ko.x + ex / e * to, ty = ko.y + ey / e * to;
+        if (!intoSolid(q.x, q.y, tx, ty, q.z)) { q.x = tx; q.y = ty; q.rx = null; } // (never out of them into a wall or a pole: issue 277)
       }
       let sp = 0;
       if (q.ph === 'wait' && !(q.lead >= 0)) { // (a mate goes when its leader does: groupSync)
@@ -2116,7 +2131,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // the asks below (its neighbours twice, the whole rigs twice, the road) would only let it take it: in 141,070 such
       // steps of a phone's frame 1 they let it take exactly that, every one. Asked every frame for everyone waiting, they
       // were a third of a phone's plazaStep; a phone's crowd update 3.28 to 2.94 ms a call there: issue 220)
-      else if (Math.abs(q.vx) + Math.abs(q.vy) < 1e-5) { q.x = nx; q.y = ny; q.kerbT = 0; }
+      else if (Math.abs(q.vx) + Math.abs(q.vy) < 1e-5) { if (!intoSolid(q.x, q.y, nx, ny, q.z)) { q.x = nx; q.y = ny; } q.kerbT = 0; }
       else {
         // and never a step inside anyone: shoulder to shoulder at the kerb (0.45 m apart, centre to
         // centre), shoulders brushing out on the crossing or squeezing through (0.32 m); a step that
@@ -2230,7 +2245,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (sm > 1e-3) {
           if (sm > cap) { sx *= cap / sm; sy *= cap / sm; }
           const nx = q.x + sx, ny = q.y + sy;
-          if (!(pz.road && pz.road(nx, ny) && !pz.road(q.x, q.y)) && !(shut && shut(nx, ny)) && keepRoom(nx, ny, 0.5) >= Math.min(0.35, keepRoom(q.x, q.y, 0.5)) && bodyClear(i, q.x, q.y, nx, ny, 0.42)) {
+          if (!(pz.road && pz.road(nx, ny) && !pz.road(q.x, q.y)) && !(shut && shut(nx, ny)) && keepRoom(nx, ny, 0.5) >= Math.min(0.35, keepRoom(q.x, q.y, 0.5)) && bodyClear(i, q.x, q.y, nx, ny, 0.42) && !intoSolid(q.x, q.y, nx, ny, q.z)) {
             q.x = nx; q.y = ny;
             if (q.T && (q.ph === 'wait' || q.lst || q.lead >= 0 || Math.hypot(q.T.x - q.x, q.T.y - q.y) < 0.6)) { q.T.x = q.x; q.T.y = q.y; }
           }
@@ -2819,7 +2834,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const ghost = p.ghost > 0, wasC = ghost ? blocked(p.x, p.y, false, false) : 0, roomK = ghost ? keepRoom(p.x, p.y, player ? Math.min(CLOSE, Math.hypot(player.x - p.x, player.y - p.y) - (player.r || 0.15)) : CLOSE) : 0;
       const ghostBad = (x, y) => blocked(x, y, false, false) > wasC + 1e-4 || keepRoom(x, y, player ? Math.min(CLOSE, Math.hypot(player.x - x, player.y - y) - (player.r || 0.15)) : CLOSE) < Math.min(0.36, roomK) - 1e-4; // (past them a shoulder close, never inside: their room is past what one of the crowd gives another)
       const room0 = closest(p.x, p.y, player), w0 = inRoad ? Math.min(NEAR_BODY, nearWhole(i, p.x, p.y, !!p.whole)) : 0; // (on a crosswalk two whole rigs no nearer than NEAR_BODY: issue 157 item 7)
-      const bad = (x, y, r) => (ghost ? ghostBad(x, y) : blocked(x, y) > was + 1e-4 || (r < lim && r < room0 - 1e-4) || (inRoad && nearWhole(i, x, y, !!p.whole) < w0 - 1e-4)); // (a hair's tolerance: stood exactly at the room from someone, every step on shaved a ten-thousandth off it and was refused, issue 85)
+      const bad = (x, y, r) => (ghost ? ghostBad(x, y) : blocked(x, y) > was + 1e-4 || (r < lim && r < room0 - 1e-4) || (inRoad && nearWhole(i, x, y, !!p.whole) < w0 - 1e-4)) || intoSolid(p.x, p.y, x, y, p.z); // (nor deeper into a solid or a post: issue 277) // (a hair's tolerance: stood exactly at the room from someone, every step on shaved a ten-thousandth off it and was refused, issue 85)
       if (dl !== 0 && bad(nx1, ny1, room1)) { // drifting across into someone it is passing: straight on instead
         const lat2 = p.lat - dl, x2 = tmp.x - nhy * lat2, y2 = tmp.y + nhx * lat2, r2 = closest(x2, y2, player);
         if (!bad(x2, y2, r2)) { p.lat = lat2; dl = 0; nx1 = x2; ny1 = y2; room1 = r2; }
@@ -2847,7 +2862,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             if (lat < -hw + 0.2 || lat > Math.max(hw, side) + 0.3) continue;
             const x = p.x - p.hy * d, y = p.y + p.hx * d;
             if (blocked(x, y) > was + 1e-4 || closest(x, y, player) < Math.min(CLOSE, room0) - 1e-4) continue;
-            if (clear && !clear(x, y, p.z)) continue;
+            if ((clear && !clear(x, y, p.z)) || intoSolid(p.x, p.y, x, y, p.z)) continue;
             p.lat = lat; p.x = x; p.y = y; p.vx = -p.hy * sg * 0.9; p.vy = p.hx * sg * 0.9;
             p.dodge = Math.max(-1.5, Math.min(1.5, p.dodge + d * 2));
             p.wait = Math.max(0, (p.wait || 0) - dt * 0.5); // (on the move: not yet a reason to turn back)
@@ -2857,7 +2872,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         else if (Math.abs(p.lat) > 0.3) { // a post, a bench or a rail at the footway's edge in the way, nobody: a step in towards its middle
           // (one walking out at the edge was wedged against one, every way it tried blocked, and stood there turning, issue 85)
           const d = -Math.sign(p.lat) * 0.9 * dt, x = p.x - p.hy * d, y = p.y + p.hx * d;
-          if (blocked(x, y) <= was + 1e-4 && closest(x, y, player) >= Math.min(CLOSE, room0) - 1e-4 && !(clear && !clear(x, y, p.z))) { p.lat += d; p.x = x; p.y = y; if (p.side * p.lat > 0) p.side = Math.sign(p.side) * Math.max(0.3, Math.min(Math.abs(p.side), Math.abs(p.lat))); } // (and keeps in from it)
+          if (blocked(x, y) <= was + 1e-4 && closest(x, y, player) >= Math.min(CLOSE, room0) - 1e-4 && !(clear && !clear(x, y, p.z)) && !intoSolid(p.x, p.y, x, y, p.z)) { p.lat += d; p.x = x; p.y = y; if (p.side * p.lat > 0) p.side = Math.sign(p.side) * Math.max(0.3, Math.min(Math.abs(p.side), Math.abs(p.lat))); } // (and keeps in from it)
         }
         if ((p.wait = (p.wait || 0) + dt) > (was > 0 ? 0.3 : p.blkO || p.oncoming ? 7 : 3)) { turn(p, 'stepping on refused'); p.wait = 0; } // (people coming the other way are passed, not turned back from: issue 85)
         return;
@@ -2873,7 +2888,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (jd > jmax) { p.x = ox + jx * jmax / jd; p.y = oy + jy * jmax / jd; }
       // and where it ends up (pulled in from a wall, or catching up) no closer to anyone than the
       // check above allowed: otherwise it stays where it was this step
-      if (jd > 1e-6 && (ghost ? ghostBad(p.x, p.y) : closest(p.x, p.y, player) < Math.min(lim, room0) - 1e-4 || blocked(p.x, p.y) > was + 1e-4)) { // (squeezing on past, as above: a post the wall pulled it in to stood it there for minutes, issue 85)
+      if (jd > 1e-6 && (ghost ? ghostBad(p.x, p.y) : closest(p.x, p.y, player) < Math.min(lim, room0) - 1e-4 || blocked(p.x, p.y) > was + 1e-4 || intoSolid(ox, oy, p.x, p.y, oz))) { // (squeezing on past, as above: a post the wall pulled it in to stood it there for minutes, issue 85)
         if (p.dir !== dir0) turn(p, 'restore');
         p.line = line0; p.s = s0; p.lat = lat0; p.hx = ohx; p.hy = ohy; p.x = ox; p.y = oy; p.z = oz; p.v = 0; p.vx = p.vy = 0;
         return;
@@ -4971,7 +4986,18 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const across = !back && !net.L[line].ow && LANE + side * (c.off + c.lo) < c.hw + 0.2;
         // (in to the kerb and out from it, only as far across as it goes forward: a third of its way, never sideways on the spot)
         const rate = (c.parking || c.pullOut > 0 ? Math.min(1.3, 0.34 * c.v + 0.02) : Math.min(1.3, 0.4 + 0.15 * c.v)) * dt;
-        let lo1 = back ? 0 : keepIt && !across ? c.lo : c.lo + Math.max(-rate, Math.min(rate, loT - c.lo));
+        // (in a box, on its movement's way: the place across the box the junction worked out for it, JN.wayOff, from the
+        // arm's lane to the lane it leaves by, f of the way from the stop line it crossed; held to the place it went in at,
+        // it came out of junction 1995 into a one-way street a lane's width off its one lane, at the signal pole, issue 285)
+        let wayLo = null;
+        if (keepIt && !across && JN.wayOff) {
+          const A = c.mv.a, E = c.mv.e, la = net.L[A.line];
+          if (line === A.line && dir === (A.end ? 1 : -1)) c.boxD = A.back - (A.end ? la.len - s : s);
+          else c.boxD = (c.boxD ?? 0) + Math.abs(c.v) * dt;
+          wayLo = JN.wayOff(A, E, c.ln || 0, Math.min(1, Math.max(0, c.boxD / Math.max(1, JN.wayLen(A, E))))) - LANE * side;
+        }
+        else c.boxD = null;
+        let lo1 = back ? 0 : wayLo != null ? c.lo + Math.max(-Math.max(rate, 1.5 * dt), Math.min(Math.max(rate, 1.5 * dt), wayLo - c.lo)) : keepIt && !across ? c.lo : c.lo + Math.max(-rate, Math.min(rate, loT - c.lo));
         const pvA = onto ? [c.line, c.dir] : dir === c.dir ? c.pv : null, nxA = onto ? nx2 : dir === c.dir && c.nx ? [nl, nd] : null;
         const sw = c.half > LONG_V && !back ? swingAt(line, s, dir, pvA, nxA) : 0; // (a bus at a tight corner: wide)
         lanePos(line, s, dir, tmp, c.off + lo1 + sw, pvA, nxA);
