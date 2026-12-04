@@ -53,12 +53,12 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
     ok(`the menu offers "${(await p.textContent('#gm-then')).trim().replace(/\s+/g, ' ')}"`);
     const tAsk = Date.now();
     await press('#gm-then');
-    if (!(await until(() => { const v = window.__game.then && window.__game.then(); return v && v.on && v.state().era === 'today'; }, null, 120000))) fail('the view did not open on today in two minutes');
+    if (!(await until(() => { const v = window.__game.thenView && window.__game.thenView(); return v && v.on && v.state().era === 'today'; }, null, 120000))) fail('the view did not open on today in two minutes');
     else {
       const early = fetched.filter(f => f[1] < tAsk);
       if (early.length) fail(`fetched before the press: ${early.map(f => f[0]).join(', ')}`);
-      ok(`open in ${((Date.now() - tAsk) / 1000).toFixed(1)} s: ${JSON.stringify(await p.evaluate(() => window.__game.then().state().built))}`);
-      const st = await p.evaluate(() => window.__game.then().state());
+      ok(`open in ${((Date.now() - tAsk) / 1000).toFixed(1)} s: ${JSON.stringify(await p.evaluate(() => window.__game.thenView().state().built))}`);
+      const st = await p.evaluate(() => window.__game.thenView().state());
       if (st.built.missed > 3) fail(`${st.built.missed} of today's dated buildings not found in the map`);
       const eras = await p.evaluate(() => [...document.querySelectorAll('#g-then .gth-line button')].map(b => b.textContent.trim()));
       if (eras.length !== 6) fail(`the line holds ${eras.length} years: ${eras.join(', ')}`); else ok(`the years: ${eras.join(' · ')}`);
@@ -70,11 +70,11 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
         const i = ['1964', '1973', '1990s', '2012', 'today', 'plan'].indexOf(id);
         if (i < 0) { fail(`no button for ${id}`); continue; }
         await press(`#g-then .gth-line button[data-i="${i}"]`);
-        if (!(await until(id => { const s = window.__game.then().state(); return s.era === id && !s.changing; }, id, 60000))) { fail(`${id}: pressed, the change did not end`); continue; }
+        if (!(await until(id => { const s = window.__game.thenView().state(); return s.era === id && !s.changing; }, id, 60000))) { fail(`${id}: pressed, the change did not end`); continue; }
         await p.waitForTimeout(+(process.env.SETTLE || 2500));
         const card = await p.evaluate(() => ['#gth-y', '#gth-h', '#gth-l', '#gth-s'].map(s => (document.querySelector(s) || {}).textContent || ''));
         if (card.some(t => !t.trim())) fail(`${id}: the card lacks a part: ${JSON.stringify(card)}`);
-        const s = await p.evaluate(() => window.__game.then().state());
+        const s = await p.evaluate(() => window.__game.thenView().state());
         if (id === '1964') gone64 = s.built.gone;
         const file = `${out}/${tag}-then-${id}.png`;
         await p.screenshot({ path: file, timeout: 120000 });
@@ -91,7 +91,7 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
         else if (phone) ok(`the phone's GPU memory with the view up: ${mv.peak} MB at the peak, ${mv.peak - m0.peak} MB over the walk's, under ${cap}`); }
       // out
       if (phone) await press('#gth-x'); else await p.keyboard.press('Escape');
-      if (!(await until(() => { const v = window.__game.then(); return v && !v.on && !document.getElementById('g-then'); }, null, 20000))) fail('Esc did not close the view');
+      if (!(await until(() => { const v = window.__game.thenView(); return v && !v.on && !document.getElementById('g-then'); }, null, 20000))) fail('Esc did not close the view');
       else {
         await p.waitForTimeout(3000);
         const m2 = await mem();
@@ -109,10 +109,10 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
         let mp = m2, grew = [];
         for (let c = 0; c < 3; c++) {
           await p.evaluate(() => window.__game.thenOpen());
-          if (!(await until(() => { const v = window.__game.then(); return v && v.on; }, null, 120000))) { fail('it did not open again'); break; }
-          await p.evaluate(() => window.__game.then().go(0)); await until(() => !window.__game.then().state().changing, null, 60000);
+          if (!(await until(() => { const v = window.__game.thenView(); return v && v.on; }, null, 120000))) { fail('it did not open again'); break; }
+          await p.evaluate(() => window.__game.thenView().go(0)); await until(() => !window.__game.thenView().state().changing, null, 60000);
           await p.keyboard.press('Escape');
-          await until(() => !window.__game.then().on, null, 20000); await p.waitForTimeout(3000);
+          await until(() => !window.__game.thenView().on, null, 20000); await p.waitForTimeout(3000);
           const mc = await mem(); grew.push([mc.heap - mp.heap, mc.geo - mp.geo, mc.tex - mp.tex]); mp = mc;
         }
         console.log(`memory: three more openings, each's growth [heap MB, geometries, textures]: ${JSON.stringify(grew)}`);

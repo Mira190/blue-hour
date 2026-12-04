@@ -18,18 +18,18 @@ const SLOW = +(process.env.SLOW || 10), FPS = +(process.env.FPS || 15), ERAS = [
   await p.goto(`http://localhost:${process.env.PORT || 8800}/`, { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => window.__game && window.__game.player && document.querySelector('.walk-on'), null, { timeout: 900000, polling: 1000 });
   await p.evaluate(() => window.__game.thenOpen());
-  await p.waitForFunction(() => { const v = window.__game.then(); return v && v.on; }, null, { timeout: 120000 });
+  await p.waitForFunction(() => { const v = window.__game.thenView(); return v && v.on; }, null, { timeout: 120000 });
   let n = 0;
   const steps = seq.split(',');
-  await p.evaluate(i => window.__game.then().go(i), ERAS.indexOf(steps[0]));
-  await p.waitForFunction(() => !window.__game.then().state().changing, null, { timeout: 60000 });
+  await p.evaluate(i => window.__game.thenView().go(i), ERAS.indexOf(steps[0]));
+  await p.waitForFunction(() => !window.__game.thenView().state().changing, null, { timeout: 60000 });
   await p.waitForTimeout(3000);
   const grab = async () => p.screenshot({ path: `${out}/f/${String(n++).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 88 });
   for (let k = 0; k < FPS; k++) await grab(); // (a second held on the first year)
   for (const id of steps.slice(1)) {
     await p.evaluate(s => { window.__thenSlow = s; }, SLOW);
-    await p.evaluate(i => window.__game.then().go(i), ERAS.indexOf(id));
-    while (await p.evaluate(() => window.__game.then().state().changing)) await grab();
+    await p.evaluate(i => window.__game.thenView().go(i), ERAS.indexOf(id));
+    while (await p.evaluate(() => window.__game.thenView().state().changing)) await grab();
     for (let k = 0; k < FPS * 1.5; k++) await grab(); // (held on the year, its card read)
   }
   await b.close();

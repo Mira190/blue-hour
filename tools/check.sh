@@ -40,6 +40,7 @@
 #           - the credits: every shipped work with its licence text, the fonts' OFL, the map's sources beside the README's,
 #             a link's picture and its tags, the version's repository, the three ways to the Credits (tools/credits_check.py);
 #           - no words in the page's style sheets set under the type floor, 12 CSS px (tools/type_floor.py, docs/UX.md T1);
+#           - no `then` on a window.__* global the harnesses await: a thenable hangs every await of it (tools/thenable_check.py);
 #           - three.js's vendored module with its fixes (pipeline/fetch_vendor.py --check);
 #           - the rules by which a check's pass is kept though a file it read changed (tools/reach_unit.py);
 #           - the seams between the page's parts: each asks another only for what its contract offers (tools/seams.py),
@@ -982,6 +983,7 @@ rm -rf "$OUT/keep"
     st credits credits - '^FAIL' python3 tools/credits_check.py "$MAP"
     st first first - '^FAIL' python3 tools/first_check.py
     st type type_floor - '^FAIL' python3 tools/type_floor.py
+    st thenable thenable - '^FAIL' python3 tools/thenable_check.py
     st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
     st seams seams - '^FAIL|Error' python3 tools/seams.py
     st people people - '^FAIL|Error' python3 tools/people_contract.py

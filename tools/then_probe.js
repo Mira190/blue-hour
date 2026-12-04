@@ -13,9 +13,9 @@ const [,, eraId = '1964', pts = '720,450', size = '1440x900', still = ''] = proc
   await p.goto(`http://localhost:${process.env.PORT || 8800}/`, { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => window.__game && window.__game.player && document.querySelector('.walk-on'), null, { timeout: 900000, polling: 1000 });
   await p.evaluate(() => window.__game.thenOpen());
-  await p.waitForFunction(() => { const v = window.__game.then(); return v && v.on; }, null, { timeout: 120000 });
-  await p.evaluate(id => window.__game.then().go(['1964', '1973', '1990s', '2012', 'today', 'plan'].indexOf(id)), eraId);
-  await p.waitForFunction(id => { const s = window.__game.then().state(); return s.era === id && !s.changing; }, eraId, { timeout: 60000 });
+  await p.waitForFunction(() => { const v = window.__game.thenView(); return v && v.on; }, null, { timeout: 120000 });
+  await p.evaluate(id => window.__game.thenView().go(['1964', '1973', '1990s', '2012', 'today', 'plan'].indexOf(id)), eraId);
+  await p.waitForFunction(id => { const s = window.__game.thenView().state(); return s.era === id && !s.changing; }, eraId, { timeout: 60000 });
   await p.waitForTimeout(2500);
   if (still) await p.screenshot({ path: still });
   if (still && process.env.NOSHADOW) { await p.evaluate(() => { const r = window.__game.renderer; r.shadowMap.enabled = false; window.__game.world.traverse(o => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); } }); }); await p.waitForTimeout(4000); await p.screenshot({ path: still.replace('.png', '-noshadow.png') }); }
