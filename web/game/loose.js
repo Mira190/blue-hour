@@ -465,11 +465,13 @@ window.OELoose = (function () {
       for (let i = crew.length - 1; i >= 0; i--) {
         const c = crew[i], t = c.t, rig = c.rig;
         let to = null, speed = 0;
+        c.age = (c.age || 0) + dt;
+        if (c.age > 75 && c.phase !== 'set') { root.remove(rig.root); crew.splice(i, 1); t.noStaff = true; continue; } // (kept from it a minute and more: given up; the board goes back out of sight)
         if (c.phase === 'out') to = [t.x, t.y];
         else if (c.phase === 'back') to = c.from;
         if (to) {
           const dx = to[0] - c.x, dy = to[1] - c.y, d = Math.hypot(dx, dy), reach = c.phase === 'out' ? 0.75 : 0.2;
-          if (d > reach) { speed = 1.2; const s = Math.min(d - reach, speed * dt); c.x += dx / d * s; c.y += dy / d * s; rig.root.rotation.y = Math.atan2(dx, -dy); }
+          if (d > reach) { speed = 1.4; const s = Math.min(d - reach, speed * dt); c.x += dx / d * s; c.y += dy / d * s; rig.root.rotation.y = Math.atan2(dx, -dy); }
           else if (c.phase === 'out') { c.phase = 'set'; c.T = 0; c.q0 = t.q.clone(); c.p0 = [t.x, t.y, t.z]; if (t.body) dropBody(t); }
           else { root.remove(rig.root); if (rig.dispose) rig.dispose(); crew.splice(i, 1); continue; }
         }
@@ -573,7 +575,8 @@ window.OELoose = (function () {
         for (const b of cars) { const ref = b.car || b.ref; if (!ref || want.size >= 6 || Math.hypot(b.x - me.x, b.y - me.y) > 24) continue; want.add(ref); let k = movers.cars.get(ref); if (!k) movers.cars.set(ref, k = carBody(b, 'traffic')); moveKin(k, b.x, b.y, b.z, b.h, dt); }
         for (const [ref, k] of movers.cars) if (!want.has(ref)) { W.removeBody(k); movers.cars.delete(ref); }
         // the heavy things your car moves: their mask takes the car's group while you drive
-        for (const t of items) if (t.body && t.K.heavy) t.body.collisionFilterMask = player.mode === 'car' ? 7 : 5;
+        // (and a thing lying flat is stepped over, not pressed along under your feet: a walker meets only what stands)
+        for (const t of items) if (t.body) t.body.collisionFilterMask = player.mode === 'car' || !(t.K.heavy || (t.fallen && t.k !== 'can' && t.k !== 'umbrella')) ? 7 : 5;
         // wet paving: a little less grip (a fifth, at its wettest)
         { const wet = wx.wet || 0; if (Math.abs(wet - gripWet) > 0.08) { gripWet = wet; for (const cm of W.contactmaterials) { const K = KINDS[cm.materials[1].name]; if (K) cm.friction = K.friction * (1 - 0.2 * wet); } } }
         // the wind on the light things: drag on the air's speed past them (near the ground about half the 10 m wind)
@@ -620,7 +623,7 @@ window.OELoose = (function () {
           while (habit.length && clockS - habit[0].s > HABIT_S) habit.shift();
           if (habit.length >= HABIT && note && note('strew', { x: t.x, y: t.y })) { st.noted++; habit.length = 0; }
         }
-        const still = !t.body || t.body.sleepState === C.Body.SLEEPING;
+        const still = !t.body || t.body.sleepState === C.Body.SLEEPING || (t.body.velocity.length() < 0.06 && t.body.angularVelocity.length() < 0.15); // (lying still, if not yet put to sleep)
         if (t.moved && still) {
           const near = Math.hypot(t.x - me.x, t.y - me.y), look = seen ? seen(t.x, t.y, t.z + 0.3) : false;
           t.rest += dt; if (look) t.restSeen += dt; else t.restSeen = 0;
