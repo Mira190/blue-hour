@@ -135,7 +135,8 @@ def face_cast():
 
 
 def main():
-    characters, clips, npc_clips, field_clips = literals("CHARACTERS", "CLIPS", "NPC_CLIPS", "FIELD_CLIPS")
+    characters, outfits, clips, npc_clips, field_clips = literals("CHARACTERS", "OUTFITS", "CLIPS", "NPC_CLIPS", "FIELD_CLIPS")
+    characters = dict(characters, **{k: v for k, v in outfits.items() if "avatar" in v})   # (Kagami's other clothes: the wardrobe's)
     if not os.path.isdir(os.path.join(DST, ".git")):
         subprocess.run(["git", "clone", "--depth", "1", "--filter=blob:none", "--no-checkout", REPO, DST], check=True)
     listing = git("ls-tree", "-r", "--name-only", "HEAD", "Assets/Avatars").split("\n")
