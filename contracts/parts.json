@@ -31,8 +31,13 @@
     "web/game/koban.js",
     "web/game/taken.js",
     "web/game/fares.js",
+    "web/game/loose.js",
+    "web/game/site.js",
     "web/game/tonight.js",
     "web/game/regulars.js",
+    "web/game/locals.js",
+    "web/game/localsvoice.js",
+    "web/game/happen.js",
     "web/game/places.js",
     "web/game/modeltext.js",
     "web/game/quests.js"
@@ -48,10 +53,22 @@
     ],
     "OEGameModelText": [],
     "OEGameQuests": [],
+    "OEHappen": [
+     "create"
+    ],
     "OEKoban": [
      "create"
     ],
+    "OELocals": [
+     "create"
+    ],
+    "OELocalsVoice": [
+     "create"
+    ],
     "OELog": [
+     "create"
+    ],
+    "OELoose": [
      "create"
     ],
     "OEPast": [
@@ -61,6 +78,9 @@
      "create"
     ],
     "OERegulars": [
+     "create"
+    ],
+    "OESite": [
      "create"
     ],
     "OEStopFX": [
@@ -148,6 +168,7 @@
     "web/game/talkcam.js",
     "web/game/perch.js",
     "web/game/photo.js",
+    "web/game/replay.js",
     "web/game/survey.js"
    ],
    "checks": [
@@ -166,6 +187,7 @@
      "turn"
     ],
     "OEGamePhoto": [],
+    "OEGameReplay": [],
     "OEGameSurvey": [],
     "OELens": [
      "ROLLOFF",
@@ -207,6 +229,7 @@
      "k",
      "life",
      "live",
+     "locals",
      "mirrorTick",
      "nav",
      "on",
@@ -218,6 +241,43 @@
      "sun",
      "walk",
      "walkTalk",
+     "world"
+    ],
+    "web/game/replay.js": [
+     "A",
+     "H",
+     "QC",
+     "U",
+     "W",
+     "Wd",
+     "atmos",
+     "camera",
+     "canvas",
+     "cars",
+     "cine",
+     "cityId",
+     "clock",
+     "closeup",
+     "crowd",
+     "dlg",
+     "fmtMin",
+     "heli",
+     "joy",
+     "k",
+     "lensBlur",
+     "live",
+     "myCar",
+     "nav",
+     "npcs",
+     "photo",
+     "player",
+     "playing",
+     "setClock",
+     "stage",
+     "story",
+     "touch",
+     "walk",
+     "weather",
      "world"
     ],
     "web/game/survey.js": [
@@ -635,6 +695,7 @@
      "step",
      "stop",
      "streetOff",
+     "strike",
      "thump",
      "thunder",
      "traffic",
