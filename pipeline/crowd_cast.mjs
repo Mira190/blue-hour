@@ -116,7 +116,8 @@ function largestCards(idx, pos, want) {
 
 async function main() {
   // (error: the simplifier's limit, relative to the model's size; hairMin: the hair cards' least share of their own triangles)
-  const [file, clipsFile, target, error = '0.2', hairMin = '0.2'] = process.argv.slice(2);
+  // (shape: the most the body and the head may move from the avatar, as a share of its size; the hair cards' own is error)
+  const [file, clipsFile, target, error = '0.2', hairMin = '0.2', shape = error] = process.argv.slice(2);
   await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
   const g = readGlb(file), clips = readGlb(clipsFile), pose = clipPose(clips, 'Idle_Neutral');
   const J = g.json, nodes = J.nodes, root = J.scenes[J.scene || 0].nodes[0];
@@ -171,7 +172,7 @@ async function main() {
     const want = Math.round(Math.max(p.kind === 'hair' ? +hairMin * T : 0, target * T / total)) * 3;
     const attrs = new Float32Array(n * 8);
     for (let i = 0; i < n; i++) attrs.set([uv[i * 2], uv[i * 2 + 1], nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2], pw[i * 2], pw[i * 2 + 1], prt[i] >= 3 && prt[i] <= 4 ? prt[i] - 3 : prt[i] % 2], i * 8);
-    let [idx, err] = MeshoptSimplifier.simplifyWithAttributes(tri, pos, 3, attrs, 8, [1.5, 1.5, 0.3, 0.3, 0.3, 1.0, 1.0, 1.0], null, Math.min(tri.length, want), +error,
+    let [idx, err] = MeshoptSimplifier.simplifyWithAttributes(tri, pos, 3, attrs, 8, [1.5, 1.5, 0.3, 0.3, 0.3, 1.0, 1.0, 1.0], null, Math.min(tri.length, want), p.kind === 'hair' ? +error : Math.min(+error, +shape),
       p.kind === 'hair' ? [] : p.kind === 'body' && +error > 0.2 ? ['Permissive'] : ['LockBorder']); // (the coarser copy: the body's seams may move, a few centimetres seen from 60 m)
     // the hair cards are loose quads, which the simplifier cannot merge: below a fifth of them (the coarser copy, issue 61),
     // the largest cards are kept, the head's painted hair showing where a small one was
