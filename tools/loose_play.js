@@ -178,6 +178,8 @@ const STILLS = process.env.STILLS === '1', ONLY = process.env.ONLY || '';
     s = await p.evaluate(() => ({ ...window.__game.site().state }));
     if (s.phase !== 'free' || !(s.lights > 0.5)) fail(`at 23:00 the crane is not left free with its lights on (${JSON.stringify(s)})`); else ok(`at 23:00 the crane left free, its red lights on (${s.lights})`);
     await still('yard-night');
+    // the crane against the night sky, from across the plaza, the view raised to it
+    if (STILLS) { await stand(ax + 30, ay + 40, ax, ay, 0.3); await p.evaluate(() => { const g = window.__game; if ('pitch' in g.cam) g.cam.pitch = -1.0; for (let k = 0; k < 20; k++) { if ('pitch' in g.cam) g.cam.pitch = -1.0; g.frame(1 / 30); } }); await still('crane-night'); note(`the crane: ${await p.evaluate(() => { const S = window.__game.site(), out = []; S.root.traverse(o => { if (o.isMesh || o.isSprite) { const e = o.matrixWorld.elements; out.push(`${o.type}:${o.visible ? 'v' : 'h'}:${e.every(Number.isFinite) ? 'ok' : 'NaN'}:${o.geometry && o.geometry.boundingSphere ? o.geometry.boundingSphere.radius.toFixed(1) : '-'}`); } }); const T = window.THREE, cam = window.__game.camera, big = []; S.root.traverse(o => { if (o.isMesh && o.geometry.boundingSphere && o.geometry.boundingSphere.radius > 20) { const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), q = c.clone().project(cam); big.push({ r: +o.geometry.boundingSphere.radius.toFixed(1), at: c.toArray().map(v => +v.toFixed(1)), screen: [q.x, q.y, q.z].map(v => +v.toFixed(2)), parent: o.parent && o.parent.type, layers: o.layers.mask, rot: o.parent.rotation.y }); } }); return JSON.stringify({ st: S.state, big }); })}`); }
   }
 
   if (!ONLY || ONLY === 'wind') {

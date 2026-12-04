@@ -199,8 +199,8 @@ window.OESite = (function () {
         const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,0.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
         for (const p of [new THREE.Vector3(J, 2.0, 0), new THREE.Vector3(-K, 2.8, 0), new THREE.Vector3(0, 9.4, 0)]) {
           const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff2a1a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
-          s.position.copy(p); s.scale.set(2.2, 2.2, 1); jib.add(s); lights.push(s);
-          const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0x3a0a08 })); lamp.position.copy(p); jib.add(lamp); s.lamp = lamp;
+          s.position.copy(p); s.scale.set(5, 5, 1); jib.add(s); lights.push(s); // (seen from the crossing, a hundred metres off: a steady point with a soft halo)
+          const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), new THREE.MeshBasicMaterial({ color: 0x3a0a08 })); lamp.position.copy(p); jib.add(lamp); s.lamp = lamp;
         }
       }
       // the hoarding's battens' light on the picture after dark: one glow each, a warm white
