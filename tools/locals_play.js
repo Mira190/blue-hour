@@ -102,7 +102,7 @@ const PORT = process.env.PORT || 8800;
   }
 
   // Haru's pitch close to: the amp, the mic on its stand and the case open at his feet, with him
-  { await outNow('haru'); await beside('haru', 50); await drawn('haru'); await beside('haru', 3.2, 0.5); await frames(30);
+  { await outNow('haru'); await beside('haru', 50); await drawn('haru'); await beside('haru', 2.2, 1.1); await p.evaluate(() => { const c = window.__game.cam; if ('pitch' in c) c.pitch = Math.max(c.pitch, 0.45); if ('dist' in c) c.dist = Math.min(c.dist, 3); }); await frames(30);
     const hk = await one('haru');
     if (!hk.kit || !hk.kitAt || Math.hypot(hk.kitAt[0] - hk.x, hk.kitAt[1] - hk.y) > 1.5 || hk.posts < 2) fail(`Haru's pitch: his things are not by him, or not solid (${JSON.stringify(hk, ['x', 'y', 'kit', 'kitAt', 'posts'])})`); else ok(`Haru's pitch: the amp, the stand and the case by him, ${hk.posts} of them solid`);
     await shot(`${hour}-haru-pitch`);

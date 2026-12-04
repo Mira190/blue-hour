@@ -38,7 +38,11 @@ who are just there, every night, who notice you and remember you. `web/game/loca
   `regulars.js` writes them: a minute, a place, a face; `off` for indoors; `if` rain or dry; `every`/`until` for a
   round). Within 70 m, and not in sight nearer than 40 m, they are made as the story's own figure (`game.js`
   `storyFigure`, its character, its age, its hands' clip: `look`); beyond 95 m, or gone in once nobody sees them, they
-  are taken away again. No model is added to the page: the characters are the people's library's (`web/assets/people/`).
+  are taken away again. They are made only once their own character has come (asked for at the head of the queue
+  meanwhile): made before, the story's figure stands someone else in for them, and that stand-in was the body you play
+  (fixed at its cause too: `game.js` `standIn` never takes a hero). Seen and near as a row begins, they come out of the
+  door the row before went in by (Rie out of the shop for her break), never out of the air. They walk by the walk's ways
+  (`route.js`), a leg at a time, and step with the world (`simulate`), held when it is held. No model is added to the page: the characters are the people's library's (`web/assets/people/`).
   Out of reach they cost a few subtractions.
 - **Their things.** Haru's pitch (a small amp, a mic on its stand, the guitar's case open with a few coins), made of a
   few primitives when he is made and dropped with him; in the rain only the case, under the eaves. Mr Kuze's pigeons:
@@ -75,9 +79,12 @@ Nothing is copied from any of these: no code, and no text. What was taken is des
   warmth; a closed talk leaving its topic; a second talk the same night; a second visit greeting with what was said
   last, and with what was done last (a photograph) though nobody talked; a horn in the greeting; a cold one offering
   nothing; the rain's umbrella; too close; a taken car; the hour; each reaction once a night.
+- `tools/locals_spots.js` (the page): every row's place on a pavement, not a carriageway, with open ground round it,
+  and every rain row's place under a roof (a ray up through the solids). `SEARCH=n` offers better places within n metres.
 - `tools/locals_play.js` (the page, desktop and phone): each of the four made and drawn, their mark, the prompt, E
   opening the talk under their name with answers, an answer replied to and kept; a photograph's word; the rain's
-  umbrella and the walk to the eaves; the page opened again greeting with the last answer. Stills of each beat.
+  umbrella and the walk to the eaves; Haru's things set down by him and solid; the page opened again greeting with the last
+  answer. Stills of each beat. Both run in `tools/check.sh`'s `ride` target, on a phone.
 - `tools/walk_play.js`: on the walk, one of them talked to (the beat after the walk's own people).
 
 ## Left open
