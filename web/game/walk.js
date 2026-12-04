@@ -302,7 +302,7 @@ window.OEWalk = (function () {
       again.innerHTML = `<span data-i18n="walk.new">${OEI18n.t('walk.new')}</span><small data-i18n="walk.new.sub">${OEI18n.t('walk.new.sub')}</small>`;
       acts.append(again);
       again.addEventListener('click', () => { again.disabled = true; if (ctx.anew) ctx.anew(); });
-      for (const id of ['#gm-tales', '#gm-tonight']) { const e = q(id); if (e) take(e, side); }
+      for (const id of ['#gm-tales', '#gm-tonight', '#gm-fares']) { const e = q(id); if (e) take(e, side); }
       for (const id of ['#gm-lang', '#gm-sound', '#gm-words', '#gm-fps', '#gm-steer']) { const e = q(id), n = e && (e.closest('.field') || e.closest('label')); if (n) take(n, opts); }
       menu.addEventListener('click', e => {
         const b = e.target.closest('button');
