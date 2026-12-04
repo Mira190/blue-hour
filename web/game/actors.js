@@ -4268,11 +4268,16 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           // offset into the lane by the direction over two steps either side; the first point kept is the front bumper
           const k0 = Math.round((Math.abs(c.s - sb) + c.half) / step);
           pk0 = k0; laneAt = lane;
+          // (in a box, on its movement's way: each point at the way's own place across it there, JN.wayOff, as the car will
+          // drive it, not at the place it has now held on ahead: the cars look for what is in their way where they will be,
+          // issue 285)
+          const wM = c.boxD != null && c.mv && c.mv.e && JN.wayOff ? c.mv : null, wLen = wM ? Math.max(1, JN.wayLen(wM.a, wM.e)) : 1, kc0 = Math.abs(c.s - sb) / step;
           for (let k = k0; k < nq && np < NPATH; k++) {
             const ka = Math.max(0, k - 2), kb = Math.min(nq - 1, k + 2);
             let hx = Q[2 * kb] - Q[2 * ka], hy = Q[2 * kb + 1] - Q[2 * ka + 1];
             const h = Math.sqrt(hx * hx + hy * hy) || 1; hx /= h; hy /= h; // (sqrt: hypot is slow)
-            P[2 * np] = Q[2 * k] - hy * lane; P[2 * np + 1] = Q[2 * k + 1] + hx * lane; PZ[np] = pathZ[k]; np++;
+            const lk = wM ? c.off + JN.wayOff(wM.a, wM.e, c.ln || 0, Math.min(1, Math.max(0, (c.boxD + (k - kc0) * step) / wLen))) : lane;
+            P[2 * np] = Q[2 * k] - hy * lk; P[2 * np + 1] = Q[2 * k + 1] + hx * lk; PZ[np] = pathZ[k]; np++;
           }
           if (np && Math.hypot(P[0] - c.x, P[1] - c.y) > c.half + step + 1) np = 0; // (it has left its line: off a swing out, say)
         }
