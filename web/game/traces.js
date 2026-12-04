@@ -236,7 +236,10 @@ window.OETraces = (function () {
       const t0 = Math.max(0, w.pts[k][0] - 12 - (ghostSeq % 3) * 4), ch = GHOST_CHARS[w.look % GHOST_CHARS.length];
       const g = { walk: w, rig: null, t: t0, end: w.pts[w.pts.length - 1][0], alpha: 0, mat: null, id: ghostSeq };
       ghosts.push(g);
-      try { await ctx.people.need(ch); } catch (e) { /* not loaded: the nearest of its kind stands in (game.js makeRig) */ }
+      // (made at once from what is loaded: a character not yet in stands in by one of its sex (game.js makeRig), and is
+      // asked for, for the next walker; a walker never waits on a download)
+      Promise.resolve().then(() => ctx.people.need(ch)).catch(() => {});
+      await null;
       if (!ghosts.includes(g)) return;
       const rig = ctx.people.make({ character: ch, clip: 'Walk' });
       if (!rig || !rig.root) { ghosts.splice(ghosts.indexOf(g), 1); return; }
