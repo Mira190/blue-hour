@@ -63,8 +63,8 @@ const st = () => H.state();
 
 // ---- rare: nothing in the first minute, then at most one at a time, a gap after
 const t0 = Date.now(); let first = null;
-for (let s = 0; s < 70 && !first; s += 0.25) { H.tick(0.25, false); if (st().kind) first = s; }
-expect(first == null, `nothing happens in the first 70 s out (${first})`);
+for (let s = 0; s < 115 && !first; s += 0.25) { H.tick(0.25, false); if (st().kind) first = s; }
+expect(first == null, `nothing happens in the first two minutes out (${first})`);
 
 // ---- outside their hour, sky or place
 min = hm('09:00'); expect(!H.when('drop'), 'no pass dropped at nine in the morning');
@@ -94,7 +94,7 @@ expect(n && /Give back/.test(n.text), `beside them, held: "${n && n.text}"`);
 said = []; saw = []; n.act();
 expect(said.length && /mine|knitted/.test(said[0][0]) && saw.includes('kind'), `given back: thanked ("${said[0] && said[0][0]}"), and the regulars near told (${saw})`);
 run(60);
-expect(!st().kind && st().wait >= 80, `done, and the next not for a while (${JSON.stringify(st())})`);
+expect(!st().kind && st().wait >= 170, `done, and the next not for a while (${JSON.stringify(st())})`);
 
 // ---- way: the visitor comes up and asks; pointed, goes to Hachiko
 me = { x: 330, y: -1000, z: 15, mode: 'foot' };

@@ -28,7 +28,7 @@ window.OEHappen = (function () {
   const hm = s => { const m = /^(\d+):(\d+)$/.exec(s); return m ? (+m[1]) * 60 + (+m[2]) : 0; };
   const night = m => (m < 240 ? m + 1440 : m);
   const inHours = (min, a, b) => { const t = night(min); return t >= night(hm(a)) && t <= night(hm(b)); };
-  const GAP = [150, 300], FIRST = 75; // (s between them; and none for the first while after setting out)
+  const GAP = [240, 480], FIRST = 120; // (s between them; and none for the first two minutes out: found, not a stream)
 
   function create(ctx) {
     const THREE = ctx.THREE;
@@ -216,10 +216,10 @@ window.OEHappen = (function () {
       const me = ctx.here(), min = ctx.clock(), wet = !!ctx.rain();
       if (wetWas === false && wet) wetAt = t; wetWas = wet;
       if (cur) { if (!busy) KINDS[cur.kind].tick(dt, me); else if (cur.f) cur.f.animate(dt); }
-      else if ((wait -= dt) <= 0 && (check -= dt) <= 0 && !ctx.busy()) {
+      else if ((wait -= dt) <= 0 && (check -= dt) <= 0 && !ctx.busy() && !window.__happenOff) { // (__happenOff: a harness that plays other beats holds them off, tools/walk_play.js)
         check = 2;
         const can = Object.keys(KINDS).filter(k => KINDS[k].when(me, min, wet));
-        if (can.length && Math.random() < 0.25) { const k = can.includes('share') ? 'share' : can.includes('wake') ? 'wake' : pick(can); start(k); }
+        if (can.length && Math.random() < 0.06) { const k = can.includes('share') ? 'share' : can.includes('wake') ? 'wake' : pick(can); start(k); }
       }
       // the bubble over whoever said it
       if (bt > 0) { bt -= dt; const p = bAt && !hide ? ctx.see(bAt[0], bAt[1], bAt[2], { pad: 40, key: 'happen' }) : null; const o = !p || p.why || bt <= 0 ? '0' : bt < 0.6 ? (bt / 0.6).toFixed(2) : '1'; if (o !== bo) { bo = o; bubble.style.opacity = o; } if (p && !p.why) bubble.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`; }

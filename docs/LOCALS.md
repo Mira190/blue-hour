@@ -71,6 +71,34 @@ Surveyed for dialogue and memory that run in a browser, and for how a person cho
 
 Nothing is copied from any of these: no code, and no text. What was taken is design, written in our own code.
 
+## Small things that happen
+
+`web/game/happen.js`. Alongside the people who remember you, a city's evening has moments that come out of who is out,
+the hour, the weather and the place, and that let you in if you want:
+
+| Moment | When and where | What you can do | What it leaves |
+|---|---|---|---|
+| A train pass (on a cold wet evening, a glove) dropped by someone passing you, who stops a few metres on and pats their pockets | 16:00 to 23:30, on foot, anywhere on the pavement | Pick it up (E), give it back (E beside them) | Their thanks; a kindness |
+| A visitor with a map asks for Hachiko | 16:00 to 22:30, 45 to 220 m from the dog | Point the way, say it is close, or say you don't know | Pointed, they go to the dog and photograph it; a kindness |
+| A few of the crowd stop for Haru's song | Haru out and dry, 17:30 to 23:20, you within 45 m | Stand and listen | His word to them |
+| The rain comes on and someone offers to share their umbrella | The first minute and a half of the rain, near the station | Take it (E) | She walks you to the station; a kindness |
+| The salaryman dozing on his feet by the station before the last train (regulars.js `last`) | 23:50 to 00:27 | Wake him (E) | He runs for the 00:33 instead of missing it; a kindness |
+
+- **Rare.** One at a time; none in the first two minutes out, then minutes apart (four to eight), and each check of what
+  is true now starts one only one time in about seventeen. A rain's umbrella and the last train come first when they can,
+  as they will not wait. The pass and the crowd at most twice a visit, the rest once.
+- **Its people** are the story's own figures (`storyFigure`), made only once their character has come and where the
+  camera is not looking, and walked by the walk's ways. Its gathering for Haru is the crowd's own walkers, lent as
+  `regulars.js` lends them (`crowd.enlist`) and given back out of sight after the song. The salaryman is `regulars.js`'s
+  own, sent for his train (`regulars.send`).
+- **What the regulars remember.** A kindness seen from within 30 m of one of them (`locals.js` `saw`) is a word from
+  them, a step warmer, their greeting that night ("I saw that. You helped that stranger."), and on the next visit what
+  they remember you by.
+- **Checked** by `tools/happen_unit.js` (static: every line in three languages; rare and in its hour, sky and place;
+  each played through) and in the page by `tools/locals_play.js` (the pass dropped, picked up and given back; the way
+  asked and answered; the few who stop for Haru), with stills. `tools/walk_play.js` holds them off
+  (`window.__happenOff`), so that a stranger walking up is no beat of its play.
+
 ## A generated word, optional and off
 
 The written lines are the game and its fallback. `web/game/localsvoice.js` is a door left in the wall: behind an
