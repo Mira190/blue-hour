@@ -1284,7 +1284,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           let hailed = false;
           for (let i = 0; i < 30 && !hailed; i++) { hailed = F.hailNow(); if (!hailed && i >= 4 && F.hailNow('near')) { const pose = F.hailer.pose, m = g.myCar(), st = m.D.st, fx = Math.sin(pose.h), fy = Math.cos(pose.h); Object.assign(st, { x: pose.x - fx * 40, y: pose.y - fy * 40, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0 }); m.C.place(st.x, st.y, st.z, st.h); hailed = true; } if (!hailed) { const st = g.myCar().D.st; g.pilotTo({ id: 'probe', name: 'probe', at: (g.destinations(st.x, st.y)[0] || { at: [st.x + 300, st.y] }).at }, { quiet: true }); g.advance(2); g.pilotOff(); } }
           for (let i = 0; i < 160 && F.hailer && F.hailer.state !== 'wait'; i++) { g.advance(0.25); await new Promise(q => setTimeout(q, 20)); }
-          if (!F.hailer) return { meter0, sign, why: 'nobody hailed' };
+          if (!F.hailer) return { meter0, sign, why: `nobody hailed (${JSON.stringify(F.state.why)} at ${Math.round(g.myCar().D.st.x)}, ${Math.round(g.myCar().D.st.y)})` };
           const m = g.myCar(), st = m.D.st, pose = F.hailer.pose;
           Object.assign(st, { x: pose.x, y: pose.y, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0, steer: 0 }); m.C.place(pose.x, pose.y, pose.z, pose.h);
           for (let i = 0; i < 80 && !(F.passenger && F.passenger.phase === 'seat'); i++) { g.advance(0.1); await new Promise(q => setTimeout(q, 10)); }

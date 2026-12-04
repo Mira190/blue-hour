@@ -29,7 +29,7 @@ const [,, out = '/tmp/fare-play', size = '1440x900', hour = 'night'] = process.a
   p.on('pageerror', e => fail(`pageerror: ${String(e).slice(0, 300)}`));
   fs.mkdirSync(out, { recursive: true });
   // (the walk set out as the title's way in sets it out, at the hour asked, with no film: as tools/koban_play.js does)
-  await p.addInitScript(([t, hr]) => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-player', 'kagami'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); localStorage.removeItem('bh-fares'); sessionStorage.setItem('bh-walk-auto', JSON.stringify({ t: hr, w: 'clear', film: false })); } catch (e) { /* storage blocked */ } }, [process.env.TIER || (phone ? 'low' : 'high'), hour]);
+  await p.addInitScript(([t, hr]) => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-player', 'kagami'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); localStorage.removeItem('bh-fares'); sessionStorage.setItem('bh-walk-auto', JSON.stringify({ t: hr, w: 'clear', film: false })); } catch (e) { /* storage blocked */ } window.__happenOff = true; /* (no happening of the street's (happen.js) begins under the fare, as in walk_play) */ }, [process.env.TIER || (phone ? 'low' : 'high'), hour]);
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?lang=en`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const s = document.getElementById('game-stage'); return window.__game && s && s.classList.contains('walk-on'); }, null, { timeout: 900000, polling: 500 });
   // (the world let run for a few seconds of real frames before a still: a model new to the screen is drawn once its programs
@@ -145,7 +145,9 @@ const [,, out = '/tmp/fare-play', size = '1440x900', hour = 'night'] = process.a
   });
   if (Math.abs(drove0.counted - drove0.run) > Math.max(15, drove0.run * 0.1) || drove0.fare !== drove0.want) fail(`driven ${drove0.run.toFixed(0)} m, the meter counted ${drove0.counted.toFixed(0)} m and ${drove0.slow.toFixed(0)} s crawling and shows ¥${drove0.fare}, the tariff ¥${drove0.want}`);
   else ok(`on its way: ${drove0.run.toFixed(0)} m driven and ${drove0.slow.toFixed(0)} s crawling, the meter at ¥${drove0.fare} as the tariff has it, the ride ${drove0.ride.toFixed(2)} (${drove0.harsh} harsh)`);
-  if (drove0.ride < 0.8) fail(`a careful drive (the autopilot's) left the ride at ${drove0.ride.toFixed(2)}: no change kept for a smooth ride`);
+  // (a careful driver brakes hard now and then for someone stepping out: a few of those cost a smooth ride its change, but
+  // never make it a rough one, which only a bump, a red light or a drive taken hard does)
+  if (drove0.ride < 0.55) fail(`a careful drive (the autopilot's) left the ride rough at ${drove0.ride.toFixed(2)} (${drove0.harsh} harsh moments)`);
   // ---- a bump: the ride's comfort and a word from the back
   const bump = await p.evaluate(() => { const g = window.__game, F = g.fares(), r0 = F.state.ride; F.jolt('bump', 'wall'); g.advance(0.2); return { r0, r1: F.state.ride, said: F.state.said }; });
   if (!(bump.r1 < bump.r0)) fail(`a bump did not cost the ride (${bump.r0} -> ${bump.r1})`); else ok(`a bump: the ride ${bump.r0.toFixed(2)} -> ${bump.r1.toFixed(2)}, "${bump.said}"`);

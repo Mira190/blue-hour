@@ -256,15 +256,29 @@ window.OEFares = (function () {
         if (who && who.suit && !kept && !/Suit|Business/.test(ch)) continue;
         cand.push({ p, along, ch, sc: -along * 0.01 + (kept && ch === kept ? 5 : 0) + Math.random() * 0.3 });
       }
-      // (the kerb found for the likeliest few only: a search along the street each, which a crowd of hundreds made a stall)
+      // (the kerb found for a few only: a search along the street each, which a crowd of hundreds made a stall. Not the
+      // likeliest few, which by the Scramble were eight people on Hachiko's square, too far from any road for a kerb, or on
+      // one stretch whose kerb is kept clear for the scramble's mouths and found 30 m down the street from them, every try
+      // failing the same way (walk_play's fare beat, December 2026). So each try is a stretch of street not tried yet (a
+      // 15 m cell), and a kerb found is kept: whoever of the crowd walks beside it, within a few metres, is the one who hails)
       cand.sort((a, b) => b.sc - a.sc);
-      const why = { near: cand.length, kerb: 0, way: 0, off: 0, stand: 0 }; st.why = why; // (for a harness: where the search ended)
-      for (const { p, ch, sc } of cand.slice(0, 8)) {
-        const k = ctx.kerbFor(p.x, p.y, p.z);
+      const why = { near: cand.length, kerb: 0, way: 0, off: 0, stand: 0, tries: 0 }; st.why = why; // (for a harness: where the search ended)
+      const tried = new Set(), used = new Set();
+      for (const q0 of cand) {
+        if (why.tries >= 12) break;
+        const cell = `${Math.round(q0.p.x / 15)},${Math.round(q0.p.y / 15)}`;
+        if (tried.has(cell)) continue;
+        tried.add(cell); why.tries++;
+        const k = ctx.kerbFor(q0.p.x, q0.p.y, q0.p.z);
         if (!k) { why.kerb++; continue; }
         if (force !== 'near' && Math.abs(ang(k.pose.h - c.h)) > 0.8) { why.way++; continue; }
-        const ox = p.x - k.pose.x, oy = p.y - k.pose.y, od = Math.hypot(ox, oy);
-        if (od > 7.5 || od < 0.8) { why.off++; continue; }
+        if (force !== 'near') { const ka = (k.pose.x - c.x) * fx + (k.pose.y - c.y) * fy; if (ka < AHEAD[0] - 10) { why.way++; continue; } } // (a kerb moved back behind the taxi: not one it can pull in at)
+        // (the one beside this kerb: the walker tried, or another of the crowd nearer it)
+        let q = null, qd = 7.5;
+        for (const r of cand) { if (used.has(r.p)) continue; const d = Math.hypot(r.p.x - k.pose.x, r.p.y - k.pose.y); if (d < qd && d > 0.8) { qd = d; q = r; } }
+        if (!q) { why.off++; continue; }
+        used.add(q.p);
+        const p = q.p, ch = q.ch, ox = p.x - k.pose.x, oy = p.y - k.pose.y;
         // (where they stand: on the pavement at the kerb, the side of the kerb the car's door opens to)
         const side = Math.sign(-ox * Math.cos(k.pose.h) + oy * Math.sin(k.pose.h)) || 1, lx = -Math.cos(k.pose.h) * side, ly = Math.sin(k.pose.h) * side;
         let stand = null;
