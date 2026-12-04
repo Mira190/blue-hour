@@ -5465,7 +5465,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (window.OETraces && window.OEOnline) others = OETraces.create({ THREE, world, camera, stage, W, seedUrl: `data/${cityId}/online.json`, online: seed => OEOnline.create({ place: cityId, seed }),
       walking: () => !!walk && walkUi.walking, player: () => ({ x: player.x, y: player.y, z: player.z, h: player.h, mode: player.mode }), clock: () => clock.min, sky: () => (weather ? weather.state.kind : 'clear'),
       ground: (x, y, z) => { const f = nav.floorAt(x, y, z); return f ? f.z : null; }, people: lib ? { make: look => makeRig(look), need: c => lib.require(c) } : null, tier: QC.name, touch,
-      key: k => (gamepad ? gamepad.label(k) : k), toast: html => H.toast(html), lang: () => OEI18n.lang });
+      key: k => (gamepad ? gamepad.label(k) : k), toast: html => H.toast(html), lang: () => OEI18n.lang, lit: sh => { if (Wd.streetLit) Wd.streetLit(sh); } });
     // the koban (koban.js; game.json walk.koban): its officer watches the crossing, and a walk against the light is noticed
     if (window.OEKoban && G.walk && G.walk.koban) koban = OEKoban.create({ spot: G.walk.koban, junctions, carriageway: (x, y) => (nav.carriageway ? nav.carriageway(x, y) : null), facing: () => cam.yaw,
       whistle: (level, pan, long) => A.whistle && A.whistle(level, pan, long), say: html => H.toast(html), corner: stage.querySelector('#g-walk-where') });

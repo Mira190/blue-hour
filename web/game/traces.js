@@ -50,10 +50,12 @@ window.OETraces = (function () {
 
     // ---- materials and the shapes they share (made once, on the first boot)
     let paperMat = null, sheet = null, stickerMat = null, paperGeo = null;
+    // (lit as the street is: the world's street lights after dark (world.js streetLit), as a person's clothes are)
+    const lit = m => { if (!ctx.lit) return m; m.onBeforeCompile = sh => ctx.lit(sh); m.customProgramCacheKey = () => 'others-lit'; return m; };
     function kit() {
     if (paperMat) return;
     paperMat = new THREE.MeshStandardMaterial({ color: 0xf1ece2, roughness: 0.86, metalness: 0, side: THREE.DoubleSide });
-    paperMat.name = 'others_paper';
+    paperMat.name = 'others_paper'; lit(paperMat);
     // a sticker sheet: four printed motifs in a row, as a street's stickers are (a moon, an umbrella, a sparrow, a seal)
     sheet = (() => {
       const c = document.createElement('canvas'); c.width = 512; c.height = 128;
@@ -73,7 +75,7 @@ window.OETraces = (function () {
       return t;
     })();
     stickerMat = new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.42, metalness: 0, transparent: true, alphaTest: 0.5 });
-    stickerMat.name = 'others_sticker';
+    stickerMat.name = 'others_sticker'; lit(stickerMat);
     // the paper: a strip folded long, tied round the rail in a knot, its two ends hanging (built once, 1 draw a note)
     paperGeo = (() => {
       const parts = [];
@@ -141,7 +143,7 @@ window.OETraces = (function () {
       } else if (n.kind === 'chalk') {
         tex = chalkTex(n);
         const m = new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-        m.name = 'others_chalk';
+        m.name = 'others_chalk'; lit(m);
         obj = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.45), m);
         obj.rotation.x = -Math.PI / 2;
         const z = ctx.ground(n.at[0], n.at[1], n.at[2] + 0.6);

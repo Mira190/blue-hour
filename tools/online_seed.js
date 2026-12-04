@@ -83,6 +83,7 @@ async function run(p, opts = {}) {
       const top = c.xs.filter(q => q[2] > c.top - 0.06); const x = top.reduce((s, q) => s + q[0], 0) / top.length, y = top.reduce((s, q) => s + q[1], 0) / top.length;
       const gz = ground(x, y, c.top - 0.6); if (gz == null) continue;
       const h = c.top - gz; if (h < 0.7 || h > 1.25) continue;
+      if (c.lo - gz < 0.2) continue; // (a post's cell: it reaches the ground; a paper is tied to the rail between the posts)
       out.rails.push({ x, y, z: gz, top: c.top });
     }
     return out;
@@ -123,7 +124,8 @@ async function run(p, opts = {}) {
   for (const n of seed.notes || []) {
     if (n.kind === 'chalk') { const f = await p.evaluate(([x, y, z]) => { const r = window.__game.nav.floorAt(x, y, z + 1); return r ? r.z : null; }, n.at); if (f != null) n.at[2] = +f.toFixed(2); continue; }
     const a = anchors.filter(q => q.kind === n.kind).sort((u, v) => Math.hypot(u.at[0] - n.at[0], u.at[1] - n.at[1]) - Math.hypot(v.at[0] - n.at[0], v.at[1] - n.at[1]))[0];
-    if (!a || Math.hypot(a.at[0] - n.at[0], a.at[1] - n.at[1]) > 6) { console.log(`note ${n.id}: no ${n.kind} anchor within 6 m of (${n.at[0]}, ${n.at[1]})`); continue; }
+    if (!a) { console.log(`FAIL note ${n.id}: no ${n.kind} anchor at all`); continue; }
+    if (Math.hypot(a.at[0] - n.at[0], a.at[1] - n.at[1]) > 6) console.log(`note ${n.id}: its ${n.kind} anchor moved ${Math.hypot(a.at[0] - n.at[0], a.at[1] - n.at[1]).toFixed(1)} m, to the nearest there is`);
     n.anchor = a.id; n.at = a.at.slice();
   }
   seed.anchors = anchors;
