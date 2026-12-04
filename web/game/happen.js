@@ -64,7 +64,7 @@ window.OEHappen = (function () {
     function finish(after = true) {
       if (!cur) return;
       if (cur.f) { cur.f.remove(); cur.f = null; }
-      if (cur.item) { ctx.world.remove(cur.item); cur.item.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); }); // (a card's faces are six materials) cur.item = null; }
+      if (cur.item) { ctx.world.remove(cur.item); cur.item.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); }); cur.item = null; } // (a card's faces are six materials, each disposed)
       if (cur.lent) for (const p of cur.lent) ctx.crowd.dismiss(p);
       done[cur.kind] = (done[cur.kind] || 0) + 1; cur = null; busy = false;
       if (after) wait = GAP[0] + Math.random() * (GAP[1] - GAP[0]);
@@ -95,7 +95,8 @@ window.OEHappen = (function () {
           if (cur.ph === 'walk') { // (dropped as they pass nearest you, at their heel)
             if (d < cur.best) cur.best = d; else if (cur.best < 7) { cur.itemAt = [f.x - Math.sin(f.yaw || 0) * 0.4, f.y - Math.cos(f.yaw || 0) * 0.4]; cur.item = item(cur.thing, cur.itemAt[0], cur.itemAt[1], f.z); cur.ph = 'dropped'; }
             if (arrived(f)) finish(false);
-          } else if (cur.ph === 'dropped' && (arrived(f) || (cur.itemAt && dist([f.x, f.y], cur.itemAt) > 5.5))) { cur.ph = 'search'; cur.st = t; f.to = null; f.way = null; f.face(f.x - 1, f.y); // (a few metres on they notice) if (f.rig && f.rig.setLook) f.rig.setLook({ clip: 'LookAround' }); bark([f.x, f.y, f.z + 2.2], T(`drop.search.${cur.thing}`)); }
+          // (dropped: a few metres on they notice, stop and pat their pockets)
+          } else if (cur.ph === 'dropped' && (arrived(f) || (cur.itemAt && dist([f.x, f.y], cur.itemAt) > 5.5))) { cur.ph = 'search'; cur.st = t; f.to = null; f.way = null; f.face(f.x - 1, f.y); if (f.rig && f.rig.setLook) f.rig.setLook({ clip: 'LookAround' }); bark([f.x, f.y, f.z + 2.2], T(`drop.search.${cur.thing}`)); }
           else if (cur.ph === 'search' && t - cur.st > 50 && !cur.held) { if (f.rig && f.rig.setLook) f.rig.setLook({ clip: null }); walk(f, unseenAt(f.x, f.y, 25) || [f.x + 20, f.y]); cur.ph = 'gone'; }
           else if (cur.ph === 'gone' && (arrived(f) || !ctx.sees(f.x, f.y, f.z + 1))) finish();
           if (d > 90) finish();
