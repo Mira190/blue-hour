@@ -564,7 +564,9 @@ window.OEVoice = (function () {
       strip = ''; // (the line drawn again with it)
       return it;
     }
-    // a photograph on the walk: news if it holds Hachiko or one of Shibuya's views, and a post on the phone's feed
+    // a photograph on the walk: news if it holds Hachiko or one of Shibuya's views, and a post on the phone's feed. Near
+    // enough is reckoned from where you stand, as the walk's views are (walktalk.js photo), not from the lens: a phone's
+    // chase camera stands further back than a desktop's
     function photo(cam) {
       if (!on()) return null;
       let subj = 'street';

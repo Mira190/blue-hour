@@ -132,12 +132,12 @@ const HOUR = process.env.HOUR || 'night', SKY = process.env.SKY || 'clear';
   await p.evaluate(() => window.__game.phoneShow(false));
 
   // 5. a photograph of Hachiko, from beside him
-  await stand(378, -1040, 374.8, -1046.4); await run(1, [378, -1040, 374.8, -1046.4]);
+  await stand(378, -1040, 374.8, -1046.4); await run(4, [378, -1040, 374.8, -1046.4]); // (the chase camera come round to him)
   await p.evaluate(() => { window.__game.cam.pitch = -0.05; window.__game.advance(0.2); });
   const post = await p.evaluate(() => { const g = window.__game; g.snapPhoto(); const f = JSON.parse(localStorage.getItem('bh-feed') || '{}'); const q = (f.posts || []).slice(-1)[0]; return q ? { subj: q.subj, img: (q.img || '').length } : null; });
   s = await st();
   if (!post) fail('a photograph on the walk is not posted to the feed');
-  else if (post.subj !== 'hachiko') fail(`a photograph of Hachiko posted as ${post.subj}`);
+  else if (post.subj !== 'hachiko') fail(`a photograph of Hachiko posted as ${post.subj} (${await p.evaluate(() => { const g = window.__game, c = g.camera.position; return `player ${g.player.x.toFixed(1)}, ${g.player.y.toFixed(1)}; lens ${c.x.toFixed(1)}, ${(-c.z).toFixed(1)}, ${c.y.toFixed(1)}`; })})`);
   else if (!post.img) fail('the post keeps no picture');
   else ok(`a photograph of Hachiko posted (${(post.img / 1024).toFixed(0)} kB of picture)`);
   if (!s.news.includes('hachiko')) fail('a photograph of Hachiko is not news'); else ok('a photograph of Hachiko: news');
