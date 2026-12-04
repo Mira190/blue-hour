@@ -37,6 +37,8 @@ window.OERegulars = (function () {
     // where they are at `min` (minutes of the day) under that sky: null when indoors; else { x, y, face, to: where they
     // are bound, or null when standing }
     function plan(r, min, wet, d) {
+      // (sent somewhere tonight, happen.js: someone woken for the last train goes for it, and is given back once there)
+      if (r.sent && r.sent.d === d) return r.sent.gone ? null : { x: r.sent.at[0], y: r.sent.at[1], face: null, to: null, pace: r.sent.pace || 1.3 };
       let t = night(min);
       const rows = r.rows.filter(q => !q.if || (q.if === 'rain') === wet);
       // (a round: the rows are one turn of it, walked again every `every` minutes until `until`)
@@ -66,6 +68,7 @@ window.OERegulars = (function () {
         const pl = plan(r, min, wet, d), far = Math.hypot(r.p.x - me.x, r.p.y - me.y);
         if (far > OUT || (!pl && !crowd.seen(r.p.x, r.p.y, r.p.z))) { give(r); continue; }
         n++;
+        if (r.sent && r.sent.d === d && !r.sent.gone && r.p.reg.there) r.sent.gone = true; // (there: gone in, given back once unseen)
         if (!pl) continue; // (indoors by the clock but in sight: they stand where they are until nobody is looking)
         const g = r.goal;
         g.x = pl.to ? pl.to[0] : pl.x; g.y = pl.to ? pl.to[1] : pl.y; g.pace = 0.9 * pl.pace; g.face = pl.face;
@@ -113,7 +116,9 @@ window.OERegulars = (function () {
     function give(r) { const p = r.p; r.p = null; if (p.dress0 != null && redress) { redress(p, p.dress0); p.dress0 = null; } crowd.dismiss(p); }
     // (for the checks: tonight's minute of each of a routine's rows under that sky, the draw of the date in it)
     const when = (id, wet) => { const r = people.find(q => q.id === id), d = day(); return r ? r.rows.filter(q => !q.if || (q.if === 'rain') === !!wet).map((q, i) => ({ t: q.t + (q.vary ? draw(d, q.seed || r.id + i, q.vary) : 0), off: q.off })) : []; };
-    return { tick, when, plan: (id, min, wet) => { const r = people.find(q => q.id === id); return r ? plan(r, min, !!wet, day()) : null; }, live: () => people.filter(r => r.p).map(r => ({ id: r.id, x: r.p.x, y: r.p.y, h: r.p.h, there: !!r.p.reg.there })), people, cap, IN, OUT };
+    // (one of them sent to a place tonight: happen.js wakes the salaryman for his train)
+    const send = (id, at, pace) => { const r = people.find(q => q.id === id); if (!r) return false; r.sent = { at, pace, d: day(), gone: false }; return true; };
+    return { tick, when, send, plan: (id, min, wet) => { const r = people.find(q => q.id === id); return r ? plan(r, min, !!wet, day()) : null; }, live: () => people.filter(r => r.p).map(r => ({ id: r.id, x: r.p.x, y: r.p.y, h: r.p.h, there: !!r.p.reg.there })), people, cap, IN, OUT };
   }
   return { create };
 })();
