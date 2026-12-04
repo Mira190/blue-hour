@@ -128,14 +128,14 @@ window.OEThen = (function () {
       g.setAttribute('bid', new THREE.BufferAttribute(A.bid, 1));
       g.setAttribute('srcCode', new THREE.BufferAttribute(A.srcCode, 1));
       g.setIndex(new THREE.BufferAttribute(A.index, 1));
-      g.computeBoundingSphere();
+      g.computeBoundingSphere(); g.userData.then = 1; // (what the view made is marked: tools/then_play.js finds none of it left once it is closed)
       const mesh = new THREE.Mesh(g, mat);
       mesh.name = 'then-buildings'; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
       // the presence of every building, a texel each (r up, g white, b a height in dm)
       const n = N + data.add.length, tw = 256, th = Math.ceil(n / tw), px = new Uint8Array(tw * th * 4);
       for (let i = 0; i < n; i++) { const hd = Math.min(65535, Math.round((i < N ? top[i] : data.add[i - N].top) * 10)); px[4 * i] = i < N ? 255 : 0; px[4 * i + 2] = hd >> 8; px[4 * i + 3] = hd & 255; }
       const tex = new THREE.DataTexture(px, tw, th, THREE.RGBAFormat, THREE.UnsignedByteType);
-      tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+      tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true; tex.userData.then = 1;
       // outside the ring, a building over its era's height is held to it (its ring of years has no record of it)
       const far = [];
       for (let i = 0; i < N; i++) if (!inRing[i] && top[i] > 31) far.push(i);
@@ -156,7 +156,7 @@ window.OEThen = (function () {
         const node = gl.scene.getObjectByName(m.node);
         if (!node) continue;
         const grp = new THREE.Group(); grp.name = `then-${m.node}`;
-        node.traverse(o => { if (o.isMesh) { const geo = o.geometry.clone().applyMatrix4(o.matrixWorld); const mm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: !!geo.attributes.color, color: geo.attributes.color ? 0xffffff : 0xb8b4aa })); mm.castShadow = mm.receiveShadow = true; grp.add(mm); } });
+        node.traverse(o => { if (o.isMesh) { const geo = o.geometry.clone().applyMatrix4(o.matrixWorld); geo.userData.then = 1; const mm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: !!geo.attributes.color, color: geo.attributes.color ? 0xffffff : 0xb8b4aa })); mm.castShadow = mm.receiveShadow = true; grp.add(mm); } });
         // (where the story's roof frame stands it: city.json, the relic "dome", its roof at 51 m, turned 20 degrees)
         grp.position.copy(W(611.85, -1051.28, 51.0)); grp.rotation.y = 20 * Math.PI / 180;
         const box = new THREE.Box3().setFromObject(grp);
@@ -244,6 +244,7 @@ window.OEThen = (function () {
           }
           const g = new THREE.BufferGeometry();
           g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3));
+          g.userData.then = 1;
           return g;
         };
         // the wheels, dark under the body
@@ -365,7 +366,7 @@ window.OEThen = (function () {
         g.font = `700 76px ${getComputedStyle(document.documentElement).getPropertyValue('--cjk-sans') || 'sans-serif'}`;
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = colour; g.shadowBlur = 14; g.fillStyle = colour;
         [...text].forEach((ch, i) => g.fillText(ch, vertical ? cw / 2 : cw * (i + 0.5), vertical ? chh * (i + 0.5) : chh / 2));
-        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; tex.push(t);
+        const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.userData.then = 1; tex.push(t);
         const w = H * cv.width / cv.height;
         const m = new THREE.Mesh(new THREE.PlaneGeometry(w, H), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.8, 1.8, 1.8), toneMapped: false, side: THREE.DoubleSide }));
         return m;
@@ -393,6 +394,7 @@ window.OEThen = (function () {
           const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, H + 0.6, 0.2), new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.7, metalness: 0.4 }));
           leg.position.copy(m.position).add(new THREE.Vector3(0, -0.3, 0)); leg.rotation.y = best.a; leg.translateZ(-0.25); grp.add(leg);
         }
+        grp.traverse(o => { if (o.geometry) o.geometry.userData.then = 1; });
         grp.visible = false;
         world.add(grp);
       }

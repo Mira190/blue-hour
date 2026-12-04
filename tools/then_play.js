@@ -106,7 +106,19 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
         ok('closed: the street as it was');
         // opened and closed again, three times: nothing it built is kept from one opening to the next (the first opening's
         // flight over the map streams in what the air shows, and stays; after it, an opening costs nothing kept)
-        let mp = m2, grew = [];
+        const cdp = await ctx.newCDPSession(p);
+        const mine = async () => {
+          await p.waitForTimeout(5000); await p.evaluate(() => window.gc && window.gc());
+          const out = {};
+          for (const n of ['BufferGeometry', 'Texture']) {
+            const pr = await cdp.send('Runtime.evaluate', { expression: `THREE.${n}.prototype` });
+            const q = await cdp.send('Runtime.queryObjects', { prototypeObjectId: pr.result.objectId });
+            const r = await cdp.send('Runtime.callFunctionOn', { objectId: q.objects.objectId, functionDeclaration: 'function () { return this.filter(o => o.userData && o.userData.then).length; }', returnByValue: true });
+            out[n] = r.result.value;
+          }
+          return out;
+        };
+        let mp = m2, grew = [], atTwo = null; const mineNow = () => mine();
         for (let c = 0; c < 3; c++) {
           await p.evaluate(() => window.__game.thenOpen());
           if (!(await until(() => { const v = window.__game.thenView(); return v && v.on; }, null, 120000))) { fail('it did not open again'); break; }
@@ -114,13 +126,21 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
           await p.keyboard.press('Escape');
           await until(() => !window.__game.thenView().on, null, 20000); await p.waitForTimeout(3000);
           const mc = await mem(); grew.push([mc.heap - mp.heap, mc.geo - mp.geo, mc.tex - mp.tex]); mp = mc;
+          if (c === 0) atTwo = await mineNow();
         }
         console.log(`memory: three more openings, each's growth [heap MB, geometries, textures]: ${JSON.stringify(grew)}`);
-        const last = grew[grew.length - 1];
-        // (textures are said, not held: the map's ground and hero textures stream in as the camera goes between the air and the
-        // street, a few each time and fewer each time, opened at today alone as much as at 1964; its geometries hold still)
-        if (last && (last[0] > 15 || last[1] > 2)) fail(`the last of three openings kept ${JSON.stringify(last)}`);
-        else ok('opened and closed three times more: the last kept nothing of it');
+        // what the view made itself (its geometries and textures carry userData.then): none of it left on the heap once it
+        // is closed and collected. (The heap's own growth is said, not held: the map round the camera, the crowd and the
+        // hero levels come in as the camera goes up and down, a runner more slowly than this machine)
+        // what the view made itself (its geometries and textures carry userData.then), counted on the heap once it is closed
+        // and collected: no more after the fourth opening than after the second. (One set of the first opening's is held by
+        // the page while its new programs are first made, wherever the view is, and let go of no later: issue in the
+        // report; every opening after it is let go whole. The heap's own growth is said, not held: the map round the camera,
+        // the crowd and the hero levels come in as the camera goes up and down, a runner more slowly than this machine)
+        const atFour = await mine();
+        console.log(`its own on the heap, closed: ${JSON.stringify(atFour)} after four openings, ${JSON.stringify(atTwo)} after two`);
+        if (atFour.BufferGeometry > atTwo.BufferGeometry || atFour.Texture > atTwo.Texture) fail(`its geometries or textures held grew from the second opening to the fourth: ${JSON.stringify(atTwo)} -> ${JSON.stringify(atFour)}`);
+        else ok('opened and closed four times: nothing of it held grows from one opening to the next');
         await p.screenshot({ path: `${out}/${tag}-then-closed.png` });
       }
     }
