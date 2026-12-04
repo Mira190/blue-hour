@@ -680,6 +680,11 @@ run_ride2() {
   # noticed, then forgotten; the pavement, the walk's own phase and the far streets not; a red run in sight; koban.js)
   if timeout 900 $X node tools/koban_play.js "$OUT/koban" 390x844 >"$OUT/koban.log" 2>&1; then echo "ok   ride   the koban: $(grep -c '^ok' "$OUT/koban.log") cases on a phone, a walk against the light noticed and forgotten"
   else echo "FAIL ride   the koban: $(grep '^FAIL\|pageerror' "$OUT/koban.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/koban.log)"; fi
+  # (and the street's pastimes on the walk, on a phone: the capsule machines at Center Gai's mouth turned by touch, a
+  # capsule opened and kept, the collection; the game centre's crane by its buttons held, its booth's sheet printed;
+  # pastimes.js, arcade.js, docs/PASTIMES.md)
+  if timeout 1800 $X node tools/pastime_play.js "$OUT/pastime" 390x844 >"$OUT/pastime.log" 2>&1; then echo "ok   ride   the pastimes on a phone: $(grep -c '^ok' "$OUT/pastime.log") cases, $(grep -o 'out of the capsule: "[^"]*"' "$OUT/pastime.log" | head -1)"
+  else echo "FAIL ride   the pastimes: $(grep '^FAIL\|pageerror' "$OUT/pastime.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pastime.log)"; fi
   # (and the street's regulars who talk, locals.js: each where their routine puts them on an open pavement, a rain row
   # under a roof; on a phone, each made, marked, talked to by a tap with answers, an answer kept, the rain, a photograph
   # and a second visit greeting with the last answer)
