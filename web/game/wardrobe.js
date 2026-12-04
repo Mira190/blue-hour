@@ -285,7 +285,10 @@ window.OEWardrobe = (function () {
       if (c) {
         const s = c.D.st;
         Object.assign(cam, { focus: V(s.x, s.y, s.z + 0.6), h: s.h, dist: 8.4, pitch: 0.17, az: 0.75 });
-      } else Object.assign(cam, { focus: V(p.x, p.y, p.z + 1.02), h: p.h, dist: 2.75, pitch: 0.05, az: 0.35 });
+      } else if (cam.mirror) Object.assign(cam, { focus: V(p.x, p.y, p.z + 1.0), h: p.h, dist: 1.05, pitch: 0.02, az: 0 });
+      // (at a mirror, in a room: the camera where the glass is, looking back at you, as you see yourself in it, and as
+      // near as the glass; drawn back as far as the fitting's on the street, it stood in the wall behind the mirror)
+      else Object.assign(cam, { focus: V(p.x, p.y, p.z + 1.02), h: p.h, dist: 2.75, pitch: 0.05, az: 0.35 });
     }
     function camera(dt) {
       if (!api.on || !cam.focus) return;
@@ -304,9 +307,9 @@ window.OEWardrobe = (function () {
       // (the point looked at moved toward the card's side, so the subject stands clear of it)
       const right = new THREE.Vector3(-fy, 0, -fx).normalize(); // (the camera's right, looking back at the subject)
       const look = focus.clone();
-      if (portrait) look.y -= d * 0.15; else look.addScaledVector(right, d * (api.which === 'car' ? 0.2 : 0.22));
+      if (portrait) look.y -= d * (cam.mirror ? 0.35 : 0.15); else look.addScaledVector(right, d * (api.which === 'car' ? 0.2 : cam.mirror ? 0.42 : 0.22));
       C.lookAt(look);
-      const fov = portrait ? 46 : 34;
+      const fov = cam.mirror ? (portrait ? 74 : 60) : portrait ? 46 : 34;
       if (C.fov !== fov) { C.fov = fov; C.updateProjectionMatrix(); }
       cam.look = look;
     }
@@ -318,7 +321,7 @@ window.OEWardrobe = (function () {
       canvas.addEventListener('pointerdown', e => { if (api.on) { cam.drag = { x: e.clientX, az: cam.az, pitch: cam.pitch, y: e.clientY }; } });
       addEventListener('pointermove', e => { if (api.on && cam.drag) { cam.az = cam.drag.az - (e.clientX - cam.drag.x) * 0.008; cam.pitch = Math.max(-0.1, Math.min(0.6, cam.drag.pitch + (e.clientY - cam.drag.y) * 0.004)); } });
       addEventListener('pointerup', () => { cam.drag = null; });
-      canvas.addEventListener('wheel', e => { if (api.on) { cam.dist = Math.max(api.which === 'car' ? 4.2 : 1.6, Math.min(api.which === 'car' ? 10 : 4.6, cam.dist * (e.deltaY > 0 ? 1.08 : 0.93))); e.preventDefault(); } }, { passive: false });
+      canvas.addEventListener('wheel', e => { if (api.on && !cam.mirror) { cam.dist = Math.max(api.which === 'car' ? 4.2 : 1.6, Math.min(api.which === 'car' ? 10 : 4.6, cam.dist * (e.deltaY > 0 ? 1.08 : 0.93))); e.preventDefault(); } }, { passive: false });
     }
     // (the line from the camera to the one fitted, kept clear of the crowd: people.js still)
     function clear() { return api.on && cam.focus ? { a: ctx.camera.position, b: cam.focus, r: api.which === 'car' ? 1.6 : 0.75 } : null; }
@@ -332,7 +335,7 @@ window.OEWardrobe = (function () {
       const which = opts.which === 'car' ? 'car' : 'clothes';
       if (api.on) { if (api.which !== which) { api.which = which; frame(); } draw(); return closing; }
       if (which === 'car' ? !ctx.canGarage() : !ctx.canFit()) { if (opts.from !== 'harness') ctx.toast(OEI18n.t(which === 'car' ? 'wardrobe.garage.not_here' : 'wardrobe.not_here')); return Promise.resolve(false); }
-      api.on = true; api.which = which; tryUmb = false;
+      api.on = true; api.which = which; tryUmb = false; cam.mirror = which === 'clothes' && opts.from === 'mirror';
       from = { pos: ctx.camera.position.clone(), fov: ctx.camera.fov };
       if (opts.at && which === 'clothes') Object.assign(ctx.player, { h: opts.at.h ?? ctx.player.h });
       frame();
