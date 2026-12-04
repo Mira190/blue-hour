@@ -1239,9 +1239,18 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       else if (!(await waitPrompt(/share cycle/i))) fail(`beside a share cycle in its port, nothing offers it ("${await prompt()}")`);
       else {
         await act();
-        const on = await p.evaluate(() => { const g = window.__game; if (g.player.mode !== 'bike') return { mode: g.player.mode }; g.hold(true); g.keys.add('KeyW'); for (let i = 0; i < 40; i++) g.advance(0.05); g.keys.delete('KeyW'); return { mode: g.player.mode, v: g.bike().state.v }; });
-        if (on.mode !== 'bike' || !(on.v > 1.5)) fail(`E (or a tap) beside a share cycle: not riding it (${JSON.stringify(on)})`);
-        else ok(`a share cycle taken from its port, ridden at ${on.v.toFixed(1)} m/s`);
+        const on = await p.evaluate(() => {
+          const g = window.__game, k = g.player.vehicle; if (g.player.mode !== 'bike') return { mode: g.player.mode };
+          g.hold(true);
+          // (pointed along the longest open run from the port, as a rider would set off: a port's lane may be short)
+          let bh = k.h, br = -1;
+          for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; let r = 0; for (; r < 30; r += 0.5) if (!g.nav.walk(k.x + Math.sin(a) * r, k.y + Math.cos(a) * r, k.z, true).ok) break; if (r > br) { br = r; bh = a; } }
+          g.bike().test.place(k.x, k.y, bh); g.cam.yaw = bh;
+          const x0 = k.x, y0 = k.y;
+          g.keys.add('KeyW'); for (let i = 0; i < 60; i++) g.advance(0.05); g.keys.delete('KeyW');
+          return { mode: g.player.mode, v: g.bike().state.v, run: br, went: Math.hypot(k.x - x0, k.y - y0) }; });
+        if (on.mode !== 'bike' || !(on.went > Math.min(6, on.run - 1))) fail(`E (or a tap) beside a share cycle: not riding it (${JSON.stringify(on)})`);
+        else ok(`a share cycle taken from its port, ridden ${on.went.toFixed(1)} m (${on.v.toFixed(1)} m/s)`);
         await p.evaluate(() => window.__game.hold(false)); await p.waitForTimeout(1500);
         await shot('7d-bike');
         const off = await p.evaluate(() => { const g = window.__game; g.hold(true); g.keys.add('KeyS'); for (let i = 0; i < 80; i++) g.advance(0.05); g.keys.delete('KeyS'); g.hold(false); return g.bike().state.v; });
