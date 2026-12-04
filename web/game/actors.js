@@ -2832,7 +2832,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // (held four and a half seconds and more, p.ghost: on through the walkers and past a post as best it can, a second or two, never into a
       // car, the player or one of those not of the crowd: nobody stands blocked for minutes, issue 85)
       const ghost = p.ghost > 0, wasC = ghost ? blocked(p.x, p.y, false, false) : 0, roomK = ghost ? keepRoom(p.x, p.y, player ? Math.min(CLOSE, Math.hypot(player.x - p.x, player.y - p.y) - (player.r || 0.15)) : CLOSE) : 0;
-      const ghostBad = (x, y) => blocked(x, y, false, false) > wasC + 1e-4 || keepRoom(x, y, player ? Math.min(CLOSE, Math.hypot(player.x - x, player.y - y) - (player.r || 0.15)) : CLOSE) < Math.min(0.36, roomK) - 1e-4; // (past them a shoulder close, never inside: their room is past what one of the crowd gives another)
+      // (and past the walkers a shoulder close, never inside them: through them, held at the Scramble round a player standing
+      // in the crossing, the ghosts stood in one another 3.38 s a minute on a phone, main's run 890; the street's watch)
+      const nearRaw = (x, y) => { let b = CLOSE; for (let k = 0; k < nn; k++) { const o = P[nbr[k]]; if (mateOf(p, o)) continue; const dx = o.x - x, dy = o.y - y; if (Math.abs(dx) < b && Math.abs(dy) < b) b = Math.min(b, Math.hypot(dx, dy)); } return b; }; // (the nearest stranger, centre to centre)
+      const roomG = ghost ? nearRaw(p.x, p.y) : 0;
+      const ghostBad = (x, y) => blocked(x, y, false, false) > wasC + 1e-4 || keepRoom(x, y, player ? Math.min(CLOSE, Math.hypot(player.x - x, player.y - y) - (player.r || 0.15)) : CLOSE) < Math.min(0.36, roomK) - 1e-4 || nearRaw(x, y) < Math.min(0.32, roomG) - 1e-4; // (past them a shoulder close, never inside: their room is past what one of the crowd gives another)
       const room0 = closest(p.x, p.y, player), w0 = inRoad ? Math.min(NEAR_BODY, nearWhole(i, p.x, p.y, !!p.whole)) : 0; // (on a crosswalk two whole rigs no nearer than NEAR_BODY: issue 157 item 7)
       const bad = (x, y, r) => (ghost ? ghostBad(x, y) : blocked(x, y) > was + 1e-4 || (r < lim && r < room0 - 1e-4) || (inRoad && nearWhole(i, x, y, !!p.whole) < w0 - 1e-4)) || intoSolid(p.x, p.y, x, y, p.z); // (nor deeper into a solid or a post: issue 277) // (a hair's tolerance: stood exactly at the room from someone, every step on shaved a ten-thousandth off it and was refused, issue 85)
       if (dl !== 0 && bad(nx1, ny1, room1)) { // drifting across into someone it is passing: straight on instead

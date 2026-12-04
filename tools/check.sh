@@ -29,6 +29,8 @@
 #             name mirrored (tools/decal_check.js);
 #           - nothing standing in a lift's street lobby, and its hall's posts and belts inside it (tools/lobby_check.py);
 #           - no hero level's paving under the game's ground, nor its grout over its stone (tools/hero_ground.mjs, issue 239);
+#           - no hero level's window layer drawn outside what the game's solids hold, where the lens could stand behind its
+#             glass (tools/hero_solid.mjs, issue 249);
 #           - the story's flight clear of the buildings, and its helicopter in every frame of its shots from one side of its
 #             way (tools/flight_clear.py, tools/flight_frames.py);
 #           - the far crowd's copy of the cast (pipeline/crowd_cast.py --check);
@@ -959,6 +961,7 @@ rm -rf "$OUT/keep"
     st signs signclear "no sign or screen behind another landmark" '^COVERED|Error' python3 tools/sign_clear.py "$MAP"
     st lobby lobby "nothing stands in a lift's lobby, its hall's posts and belts inside it" '^FAIL|Error' python3 tools/lobby_check.py "$MAP"
     st heroground heroground "no hero level's paving under the game's ground or under its own grout" '^FAIL|Error' node tools/hero_ground.mjs
+    st herosolid herosolid "every hero level's window layers within the game's solids" '^FAIL|Error' node tools/hero_solid.mjs
     st signs signs "every sign reads the right way round and faces the street" '^[^o]' python3 tools/sign_check.py "$MAP"
     st signs decals "the vehicles' names read the right way round" '^[^o]' node tools/decal_check.js
     st flight flight "the story's flight clears the buildings" 'too close|Error' python3 tools/flight_clear.py "$MAP"
