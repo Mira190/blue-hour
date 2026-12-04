@@ -5985,7 +5985,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (a phone: the roofs' kit, the stair huts, tanks and plant on them, only from a camera above the street. From the
     // street it is behind the parapets, and its instanced meshes, each over a cell of the map, were never out of view:
     // 72,000 triangles of every frame on foot. On a roof, in a lift's glass and from the helicopter the camera is up)
-    if (QC.lean && Wd.roofKit) Wd.roofKit.visible = camera.position.y - Math.max(0, nav.terrain(camera.position.x, -camera.position.z)) > 12;
+    if (QC.lean && Wd.roofKit && !(thenV && thenV.on)) Wd.roofKit.visible = camera.position.y - Math.max(0, nav.terrain(camera.position.x, -camera.position.z)) > 12;
     const held0 = renderer.__gate ? renderer.__gate.n.held + renderer.__gate.n.late : 0;
     if (atmos) atmos.render(world, camera); else renderer.render(world, camera);
     const gc0 = performance.now();

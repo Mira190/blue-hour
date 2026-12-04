@@ -38,13 +38,13 @@ LOT = 11.0              # a predecessor's lot along its plot
 
 # The eras: the year each is seen at; its street lamps (linear tint of white: mercury's blue-green white, sodium's
 # orange, the fluorescent's cool white, LED's white); its picture's grade (sat: saturation, warm: the print's warmth,
-# grain); its traffic (a mix of the body kinds then.js draws: sedan, taxi, bus, truck, three-wheeler, kei).
+# grain, lift: under 0 the film's firmer contrast, never a grey veil); its traffic (a mix of the body kinds then.js draws: sedan, taxi, bus, truck, three-wheeler, kei).
 ERAS = [
-    {"id": "1964", "year": 1964.8, "lamp": [0.78, 0.98, 1.0], "grade": {"sat": 0.62, "warm": 0.16, "grain": 0.07, "lift": 0.035},
+    {"id": "1964", "year": 1964.8, "lamp": [0.78, 0.98, 1.0], "grade": {"sat": 0.7, "warm": 0.13, "grain": 0.055, "lift": -0.045},
      "cars": {"n": 26, "mix": {"sedan64": 4, "taxi64": 4, "bus64": 2, "truck64": 2, "three": 2}}},
-    {"id": "1973", "year": 1973.9, "lamp": [0.95, 0.86, 0.72], "grade": {"sat": 0.78, "warm": 0.1, "grain": 0.045, "lift": 0.02},
+    {"id": "1973", "year": 1973.9, "lamp": [0.95, 0.86, 0.72], "grade": {"sat": 0.8, "warm": 0.1, "grain": 0.04, "lift": -0.03},
      "cars": {"n": 34, "mix": {"sedan73": 5, "taxi73": 4, "bus73": 2, "truck64": 1, "kei": 1}}},
-    {"id": "1990s", "year": 1995.5, "lamp": [1.0, 0.74, 0.46], "grade": {"sat": 0.92, "warm": 0.05, "grain": 0.025, "lift": 0.01},
+    {"id": "1990s", "year": 1995.5, "lamp": [1.0, 0.74, 0.46], "grade": {"sat": 0.93, "warm": 0.05, "grain": 0.02, "lift": -0.015},
      "cars": {"n": 40, "mix": {"sedan90": 6, "taxi90": 4, "bus90": 2, "kei": 1, "van90": 1}}},
     {"id": "2012", "year": 2012.5, "lamp": [0.98, 0.9, 0.8], "grade": {"sat": 1.0, "warm": 0.0, "grain": 0.0, "lift": 0.0},
      "cars": {"n": 40, "mix": {"sedan90": 3, "taxi90": 3, "bus90": 1, "hatch12": 3, "van90": 1}}},

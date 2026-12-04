@@ -547,7 +547,7 @@ ${ctx.touch ? '' : `<p class="gth-keys"><span><kbd>←</kbd><kbd>→</kbd> ${ESC
       if (!on) return;
       clockT += dt;
       if (from) {
-        const k = Math.min(1, (performance.now() - t0) / T_MS);
+        const k = Math.min(1, (performance.now() - t0) / (T_MS * (window.__thenSlow || 1))); // (__thenSlow: a harness films the change slower than a software renderer draws it)
         for (const m of from.moves) { const f = ease((k - m.s) / (m.e - m.s)); write(m.bid, m.u0 + (m.u1 - m.u0) * f, m.w); }
         for (const m of built.models) if (m.move) m.cur = m.move.u0 + (m.move.u1 - m.move.u0) * ease((k - m.move.s) / (m.move.e - m.move.s));
         built.tex.needsUpdate = true; models();
@@ -565,7 +565,7 @@ ${ctx.touch ? '' : `<p class="gth-keys"><span><kbd>←</kbd><kbd>→</kbd> ${ESC
       cam.position.copy(W(C[0] + Math.cos(az) * d, C[1] + Math.sin(az) * d, g + hgt));
       // (a phone held upright: the card takes the picture's lower half, so the crossing stands in its upper half, the lens
       // wider to hold it across; a landscape screen looks a little past it)
-      const tall = cam.aspect < 1, ahead = tall ? 62 : -22, fov = tall ? 56 : 42;
+      const tall = cam.aspect < 1, ahead = tall ? 30 : -22, fov = tall ? 54 : 42;
       cam.lookAt(W(C[0] + Math.cos(az) * ahead, C[1] + Math.sin(az) * ahead, g + (tall ? 0 : 6)));
       if (window.__thenProbe) window.__thenCam = cam;
       if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }

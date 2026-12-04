@@ -21,7 +21,7 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
 (async () => {
   const [w, h] = size.split('x').map(Number), phone = w < 500, tag = phone ? 'phone' : 'desk';
   fs.mkdirSync(out, { recursive: true });
-  const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--disable-gpu-watchdog', '--enable-precise-memory-info'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'];
+  const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--disable-gpu-watchdog', '--enable-precise-memory-info'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--js-flags=--expose-gc'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
   const p = await ctx.newPage();
@@ -44,7 +44,7 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
     const x = r.x + r.width / 2, y = r.y + r.height / 2;
     if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
   };
-  const mem = () => p.evaluate(() => { const g = window.__game, i = g.renderer.info.memory; return { gpu: window.__mem ? Math.round(window.__mem.sum / 1048576) : null, peak: window.__mem ? Math.round(window.__mem.peak / 1048576) : null, geo: i.geometries, tex: i.textures, heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, era: !!g.world.getObjectByName('then-buildings'), lamp: (g.world.getObjectByName('then-street') ? 1 : 0) }; });
+  const mem = () => p.evaluate(() => { if (window.gc) window.gc(); const g = window.__game, i = g.renderer.info.memory; return { gpu: window.__mem ? Math.round(window.__mem.sum / 1048576) : null, peak: window.__mem ? Math.round(window.__mem.peak / 1048576) : null, geo: i.geometries, tex: i.textures, heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, era: !!g.world.getObjectByName('then-buildings'), lamp: (g.world.getObjectByName('then-street') ? 1 : 0) }; });
   const m0 = await mem();
   // the walk's menu, by its own button
   await press('#g-walk-acts [data-do="menu"]');
