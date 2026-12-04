@@ -46,8 +46,8 @@ window.OEThen = (function () {
 @keyframes gth-in { from { opacity: 0; transform: translateY(10px); } }
 .gth-y { display: block; font: 600 46px/1 var(--f-display); letter-spacing: 0.02em; color: var(--ink); }
 .gth-h { display: block; margin-top: 10px; font: 600 16px/1.3 var(--f-body); color: var(--accent); letter-spacing: 0.01em; }
-.gth-l { margin: 8px 0 12px; font: 400 14px/1.55 var(--f-body); color: var(--ink); opacity: 0.9; }
-.gth-s { display: block; font: 400 10.5px/1.4 var(--f-mono); letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+.gth-l { margin: 8px 0 12px; font: 400 15px/1.55 var(--f-body); color: var(--ink); opacity: 0.9; }
+.gth-s { display: block; font: 400 12px/1.4 var(--f-mono); letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
 .gth-s::before { content: "— "; }
 .gth-line { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); display: flex; pointer-events: auto; }
 .gth-line::before { content: ""; position: absolute; left: 34px; right: 34px; top: 15px; height: 1px; background: var(--line); }
@@ -56,17 +56,17 @@ window.OEThen = (function () {
 .gth-line button:hover, .gth-line button:focus-visible { color: var(--ink); }
 .gth-line button[aria-checked="true"] { color: var(--ink); }
 .gth-line button[aria-checked="true"] i { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 14px var(--accent); transform: scale(1.15); }
-.gth-keys { position: absolute; right: 30px; bottom: 40px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin: 0; font: 400 11px/1.3 var(--f-mono); letter-spacing: 0.05em; color: var(--muted); }
+.gth-keys { position: absolute; right: 30px; bottom: 40px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin: 0; font: 400 12px/1.3 var(--f-mono); letter-spacing: 0.05em; color: var(--muted); }
 .gth-keys kbd { display: inline-block; min-width: 18px; margin-right: 3px; padding: 1px 4px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); font: inherit; text-align: center; }
 .g-then[data-era="plan"] .gth-h { color: #dfe4ea; }
 @media (max-width: 720px) {
   .gth-top { left: 16px; right: 16px; }
   .gth-card { left: 16px; right: 16px; width: auto; bottom: calc(86px + env(safe-area-inset-bottom)); padding: 14px 16px 12px; }
   .gth-y { font-size: 34px; }
-  .gth-l { font-size: 13px; margin: 6px 0 8px; }
+  .gth-l { font-size: 15px; line-height: 1.45; margin: 6px 0 8px; }
   .gth-line { left: 8px; right: 8px; transform: none; bottom: calc(14px + env(safe-area-inset-bottom)); justify-content: space-between; }
   .gth-line::before { left: 26px; right: 26px; }
-  .gth-line button { min-width: 0; flex: 1; padding: 30px 2px 8px; font-size: 11.5px; letter-spacing: 0.02em; }
+  .gth-line button { min-width: 0; flex: 1; padding: 30px 2px 8px; font-size: 12px; letter-spacing: 0; }
   .gth-keys { display: none; }
 }`;
   function create(ctx) {

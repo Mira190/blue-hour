@@ -30,6 +30,7 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
   p.on('pageerror', e => fail(`pageerror: ${String(e).slice(0, 240)}`));
   p.on('request', r => { if (/then\.js|then\.json/.test(r.url())) fetched.push([r.url().replace(/^.*\/web\/|^https?:\/\/[^/]+\//, ''), Date.now()]); });
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); sessionStorage.setItem('bh-walk-auto', JSON.stringify({ t: 'blue', w: 'clear' })); } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
+  await p.addInitScript(require('./gl_mem').hook); // (what WebGL was asked to hold, as tools/mem_check.js weighs it: window.__mem)
   const t0 = Date.now();
   await p.goto(`http://localhost:${process.env.PORT || 8800}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => window.__game && window.__game.player && document.querySelector('.walk-on'), null, { timeout: 900000, polling: 1000 });
@@ -43,7 +44,7 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
     const x = r.x + r.width / 2, y = r.y + r.height / 2;
     if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y);
   };
-  const mem = () => p.evaluate(() => { const g = window.__game, i = g.renderer.info.memory; return { geo: i.geometries, tex: i.textures, heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, era: !!g.world.getObjectByName('then-buildings'), lamp: (g.world.getObjectByName('then-street') ? 1 : 0) }; });
+  const mem = () => p.evaluate(() => { const g = window.__game, i = g.renderer.info.memory; return { gpu: window.__mem ? Math.round(window.__mem.sum / 1048576) : null, peak: window.__mem ? Math.round(window.__mem.peak / 1048576) : null, geo: i.geometries, tex: i.textures, heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, era: !!g.world.getObjectByName('then-buildings'), lamp: (g.world.getObjectByName('then-street') ? 1 : 0) }; });
   const m0 = await mem();
   // the walk's menu, by its own button
   await press('#g-walk-acts [data-do="menu"]');
@@ -83,6 +84,11 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
         ok(`${id}: "${card[0]} · ${card[1]}", ${s.built.gone} buildings down, mean ${mean.toFixed(0)}, ${file}`);
       }
       if (gone64 < 50) fail(`1964: only ${gone64} buildings came down`);
+      // a phone's GPU memory with the view up, through every year, against the phone's budget (tools/mem_check.js MEM_GPU)
+      { const mv = await mem(), cap = +(process.env.MEM_GPU || 270);
+        console.log(`gpu: walking ${m0.gpu} MB, through the years ${mv.gpu} MB now, ${mv.peak} MB at the peak (budget ${cap})`);
+        if (phone && mv.peak > cap) fail(`the phone's GPU memory peaked at ${mv.peak} MB with the view up, over its ${cap}`);
+        else if (phone) ok(`the phone's GPU memory with the view up: ${mv.peak} MB at the peak, ${mv.peak - m0.peak} MB over the walk's, under ${cap}`); }
       // out
       if (phone) await press('#gth-x'); else await p.keyboard.press('Escape');
       if (!(await until(() => { const v = window.__game.then(); return v && !v.on && !document.getElementById('g-then'); }, null, 20000))) fail('Esc did not close the view');
