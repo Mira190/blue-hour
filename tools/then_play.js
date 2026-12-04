@@ -95,7 +95,6 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
         // map round the camera streamed in while it looked from the air is the map's, and stays)
         const left = await p.evaluate(() => { let n = 0; window.__game.world.traverse(o => { if (/^then-/.test(o.name)) n++; }); return n + document.querySelectorAll('#g-then, #gth-css ~ #g-then').length; });
         if (left) fail(`closed, ${left} of its objects are still in the world`);
-        if (m0.heap && m2.heap - m1.heap > 20) fail(`closed, the heap grew by ${m2.heap - m1.heap} MB over the view's`);
         const back = await p.evaluate(() => ({ filter: window.__game.renderer.domElement.style.filter }));
         if (back.filter) fail(`closed, the picture keeps the era's grade: ${back.filter}`);
         ok('closed: the street as it was');
@@ -106,6 +105,7 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
           await until(() => !window.__game.then().on, null, 20000); await p.waitForTimeout(3000);
           const m3 = await mem();
           console.log(`memory: opened and closed again ${JSON.stringify(m3)}`);
+          if (m3.heap && m3.heap - m2.heap > 15) fail(`a second opening kept ${m3.heap - m2.heap} MB of the heap`);
           if (m3.geo - m2.geo > 2 || m3.tex - m2.tex > 2) fail(`a second opening kept more: geometries ${m2.geo} -> ${m3.geo}, textures ${m2.tex} -> ${m3.tex}`);
           else ok('a second opening and closing kept nothing of it');
         } else fail('it did not open a second time');

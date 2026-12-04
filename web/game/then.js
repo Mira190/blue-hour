@@ -73,7 +73,7 @@ window.OEThen = (function () {
     const { THREE, world, stage } = ctx;
     const W = (x, y, z) => new THREE.Vector3(x, z, -y);
     let on = false, data = null, busy = null, eraI = 4, from = null, t0 = 0, built = null;
-    let ui = null, held = null, drift = 0;
+    let ui = null, held = null, drift = 0, texOff = null;
     const view = { az: 0, el: 0, dist: 0, tAz: 0, tEl: 0, tDist: 0, drag: null };
 
     // ------------------------------------------------------------ the data and what is built from it
@@ -499,7 +499,7 @@ ${ctx.touch ? '' : `<p class="gth-keys"><span><kbd>←</kbd><kbd>→</kbd> ${ESC
       busy = (async () => {
         try { await load(); } catch (e) { console.warn('then: the time view could not load,', e); busy = null; return false; }
         on = true; eraI = data.eras.findIndex(e => e.id === 'today');
-        const U = ctx.Wd.U; U.uEraTex.value = built.tex; U.uEraSize.value.set(built.tw, built.th); U.uEraOn.value = 1;
+        const U = ctx.Wd.U; texOff = U.uEraTex.value; U.uEraTex.value = built.tex; U.uEraSize.value.set(built.tw, built.th); U.uEraOn.value = 1;
         world.add(built.mesh); for (const m of built.models) { world.add(m.grp); m.cur = 0; } models();
         if (window.OEVis) OEVis.hold('then', true); // (what today's towers hide is not hidden in another year)
         held = ctx.hour ? ctx.hour(ctx.blueMin) : null; // (the view is at the blue hour, when the lamps come on)
@@ -526,7 +526,8 @@ ${ctx.touch ? '' : `<p class="gth-keys"><span><kbd>←</kbd><kbd>→</kbd> ${ESC
       stage.classList.remove('then-on');
       if (ui) { ui._off(); ui.remove(); ui = null; }
       // all of it let go: the next opening loads it again
-      world.remove(built.mesh); built.mesh.geometry.dispose(); built.tex.dispose(); U.uEraTex.value = U.uEraTex.value.image ? U.uEraTex.value : U.uEraTex.value;
+      U.uEraTex.value = texOff; U.uEraSize.value.set(1, 1); // (the shader's own 1-texel texture again: the era's, disposed, would be sent to the GPU again by the next frame that binds it)
+      world.remove(built.mesh); built.mesh.geometry.dispose(); built.tex.dispose();
       for (const m of built.models) { world.remove(m.grp); m.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
       built = null;
       if (ctx.onClose) ctx.onClose();
