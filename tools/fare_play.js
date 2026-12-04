@@ -137,7 +137,8 @@ const [,, out = '/tmp/fare-play', size = '1440x900', hour = 'night'] = process.a
     const g = window.__game, F = g.fares(), d = F.passenger.dest, m = g.myCar(), st = m.D.st;
     g.pilotTo({ id: 'fare', name: d.name, at: d.end }, { quiet: true });
     const r0 = F.state.ride; let t = 0, x0 = st.x, y0 = st.y, run = 0;
-    for (; t < 90 && F.passenger; t += 0.5) { g.advance(0.5); run += Math.hypot(st.x - x0, st.y - y0); x0 = st.x; y0 = st.y; if (t % 10 === 0) await new Promise(r => setTimeout(r, 20)); if (!g.pilot() && F.passenger && F.state.left > 26) g.pilotTo({ id: 'fare', name: d.name, at: d.end }, { quiet: true }); }
+    // (and 80 m short of the place: the bump and the red light below are played with them still aboard)
+    for (; t < 90 && F.passenger && F.state.left > 80; t += 0.5) { g.advance(0.5); run += Math.hypot(st.x - x0, st.y - y0); x0 = st.x; y0 = st.y; if (t % 10 === 0) await new Promise(r => setTimeout(r, 20)); if (!g.pilot() && F.passenger && F.state.left > 26) g.pilotTo({ id: 'fare', name: d.name, at: d.end }, { quiet: true }); }
     const mid = { fare: F.state.fare, want: F.fare(F.state.run, F.state.slow, F.state.night), counted: F.state.run, slow: F.state.slow, run, ride: F.state.ride, harsh: F.state.jolts.filter(j => j === 'harsh').length };
     g.pilotOff();
     return mid;
