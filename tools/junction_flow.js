@@ -16,7 +16,7 @@ const { pinClock } = require('./pin_clock');
 const [,, city = 'shibuya', MIN = '6', ...at] = process.argv;
 const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[372, -1010], [268, -998.6]];
 const R = +(process.env.R || 45);
-const HEAD_MAX = +(process.env.HEAD_MAX || 6); // (s: a scramble's main arms' queues, pooled, the median between their cars as they go: 5 to 9 s before issue 224's room rule, 3.3 to 6.4 an arm after)
+const HEAD_MAX = +(process.env.HEAD_MAX || 6); // (s: a scramble's main arms' queues, pooled, the median between their cars as they go: 4.5 s on main, issue 224 asked about 2)
 
 // (in the page) watch the junctions within R of (x, y) for `secs`
 function watch({ x, y, secs, R }) {
