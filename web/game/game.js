@@ -2328,7 +2328,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (!(p && vlib.carsFull) || myCar) return;
     parkMyCar(p);
     const g = myCar && myCar.C.group; // (shown once its shaders are compiled and its textures sent, not compiled in the frame that draws it)
-    if (g) { g.visible = false; warmFor(g).catch(() => {}).then(() => { g.visible = true; }); }
+    // (now: at the head of the pictures' queue, before even the levels' first, as a taken car's (prepCar); not behind the
+    // whole city's, which is a minute and more long while the walk sets out on a slow GPU: your car was not there to be
+    // called in its first minute, issue 289. Shown whole or not at all, as any model marked whole: world.js gate)
+    if (g) { g.visible = false; warmFor(g, { now: true }).catch(() => {}).then(() => { g.visible = true; }); }
   });
   function parkMyCar(pose) {
     if (pilot) pilotOff(); // (moved by the phone, the map or R: the autopilot's way is no longer its way)
@@ -2499,7 +2502,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (its pictures sent at the head of the page's queue, first: in their turn they waited behind the whole city's, which is
     // sent nearest first and was a minute and more long while the walk set out, and the car the previous cut made at E stood
     // unmade round you for all of it, world.js upload)
-    p.warm = warmFor(C.group, { first: true }).catch(() => {}).then(() => { p.ready = true; });
+    p.warm = warmFor(C.group, { now: true }).catch(() => {}).then(() => { p.ready = true; });
     return p;
   }
   function prepDrop(p) { preps = preps.filter(q => q !== p); if (!p.used) { if (p.driver && p.driver.root.parent) p.driver.root.parent.remove(p.driver.root); p.C.dispose(); } }
@@ -2522,7 +2525,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (have) { // (made before the cast had come in: a driver for it now, warmed before it is ready again)
       have.t = clockT;
       if (!have.driver && !have.used && clockT - (have.asked || 0) > 2 && (have.asked = clockT) && (have.driver = driverFor(have.C))) { // (asked again every 2 s at most)
-        have.ready = false; have.warm = warmFor(have.driver.root, { first: true }).catch(() => {}).then(() => { have.ready = true; }); }
+        have.ready = false; have.warm = warmFor(have.driver.root, { now: true }).catch(() => {}).then(() => { have.ready = true; }); }
       return;
     }
     if (!prepCalm()) return;

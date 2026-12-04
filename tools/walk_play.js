@@ -66,7 +66,7 @@
 //   xvfb-run -a node tools/walk_play.js out_dir [WxH] [hour] [sky]     (390x844: a phone, by touch; hour blue|night|live, sky clear|rain)
 const { chromium } = require('playwright');
 const { landPitch } = require('./land_pitch');
-const { wholeWatch, wholeReport } = require('./whole_watch.js');
+const { wholeWatch, wholeReport, carReport } = require('./whole_watch.js');
 const { tones, flat } = require('./tone');
 const { skip, whole } = require('./draw_skip');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
@@ -1000,6 +1000,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     const haveCar = await p.waitForFunction(() => !!window.__game.myCar(), null, { timeout: 300000, polling: 1000 }).then(() => true, () => false);
     if (!haveCar) fail('no car of your own on the walk (five minutes after setting out)');
     else {
+      // (and shown within seconds of being made, not after the city's pictures: issue 289; tools/whole_watch.js)
+      { await p.waitForFunction(() => { const c = window.__game.myCar(); return c && c.C.group.visible; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
+        const C = carReport(await p.evaluate(() => window.__whole), await p.evaluate(() => performance.now() / 1000));
+        if (C.fail) fail(C.fail); else ok(C.line); }
       // beside its driver's door, at the kerb it waits at
       await p.evaluate(() => { const g = window.__game, st = g.myCar().D.st, fx = Math.sin(st.h), fy = Math.cos(st.h); g.player.x = st.x - fy * 2.1; g.player.y = st.y + fx * 2.1; g.player.z = st.z; g.player.speed = 0; });
       if (!(await waitPrompt(/Drive your car/))) fail(`beside your car on the walk, nothing offers to drive it ("${await prompt()}")`);
