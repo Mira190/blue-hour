@@ -586,7 +586,8 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (!(await until(() => window.__game.replay.on, undefined, 20000))) fail(`the walk's Replay button does not open the replay (${kept.seconds} s kept)`);
       else {
         await p.waitForTimeout(2500);
-        const r = await p.evaluate(() => { const g = window.__game, v = s => { const e = document.querySelector(s); if (!e || e.closest('[hidden]')) return false; const c = getComputedStyle(e); return e.getBoundingClientRect().height > 0 && c.visibility !== 'hidden' && +c.opacity > 0.05; }; return { t: g.replay.t, span: g.replay.span(), panel: v('.rp-panel'), corner: ['#g-walk-acts', '#g-walk-keys', '#g-walk-where'].filter(v) }; });
+        // (the panel laid out, whether or not it has faded: its controls fade after four seconds untouched, by design)
+        const r = await p.evaluate(() => { const g = window.__game, v = s => { const e = document.querySelector(s); if (!e || e.closest('[hidden]')) return false; const c = getComputedStyle(e); return e.getBoundingClientRect().height > 0 && c.visibility !== 'hidden' && +c.opacity > 0.05; }, laid = s => { const e = document.querySelector(s); return !!e && !e.closest('[hidden]') && e.getBoundingClientRect().height > 0; }; return { t: g.replay.t, span: g.replay.span(), panel: laid('.rp-panel'), corner: ['#g-walk-acts', '#g-walk-keys', '#g-walk-where'].filter(v) }; });
         if (!r.panel) fail('the replay is open without its panel');
         if (r.corner.length) fail(`over the replay: ${r.corner.join(', ')}`);
         ok(`the replay opens on ${(r.span[1] - r.span[0]).toFixed(1)} s of the walk, its panel up, the playhead at ${(r.t - r.span[0]).toFixed(1)} s`);
