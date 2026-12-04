@@ -255,15 +255,19 @@ def bands():
 
 
 def flares(F, z0, z1):
-    """the flares' plans for the band z0..z1 over 1F (the outline at its top: the glass drawn through the outlines stands
-    outside it): a list of polygons"""
+    """the flares' plans for the band z0..z1 over 1F: the outlines at its foot and at its top together, so that the glass
+    drawn through the outlines between them stands inside the solid, not outside it. (It was the outline at its top
+    alone, and the skirt and the tent narrow going up: the glass at a band's foot stood up to 1.2 m outside it, near the
+    tent's top where it narrows fastest, issue 249; tools/hero_solid.mjs.) A list of polygons"""
     polys = []
     if z1 <= OVER["z1"] + 1e-6:
         polys.append(solid_poly(F, over_curve(F)))
     else:
-        zt = z1 - 1e-3
-        polys.append(solid_poly(F, skirt_curve(F, zt)))
-        polys.append(solid_poly(F, tent_curve(zt)))
+        for curve in (skirt_curve, lambda F, z: tent_curve(z)):
+            ends = [solid_poly(F, curve(F, z)) for z in (z0 + 1e-3, z1 - 1e-3)]
+            ends = [e for e in ends if e is not None and not e.is_empty]
+            if ends:
+                polys.append(unary_union(ends).buffer(0))
     out = []
     for p in polys:
         if p is None or p.is_empty:
@@ -271,6 +275,19 @@ def flares(F, z0, z1):
         for g in getattr(p, "geoms", [p]):
             if g.area > 1.0:
                 out.append(g)
+    return out
+
+
+def cut_bands(F, near):
+    """bands() with each split where another building's solid beside the face begins or ends within it (near: [(P, za,
+    zb)], over the sea): a band is cut back from that solid only over the heights the two share. Cut whole, a band of
+    39.7 to 41.4 m was taken off the Ginza line's paid area, whose solid ends at 40.0 m, and the skirt's glass over it
+    stood 5.4 m from any solid for its 1.4 m above (issue 249; tools/hero_solid.mjs). (z0, z1) over 1F, to the decimetre"""
+    out = []
+    for z0, z1 in bands():
+        cuts = sorted({round(q - F.base, 1) for _, qa, qb in near for q in (qa, qb) if z0 + 0.15 < q - F.base < z1 - 0.15})
+        zs = [z0] + cuts + [z1]
+        out += list(zip(zs[:-1], zs[1:]))
     return out
 
 
@@ -302,13 +319,6 @@ def run(B, G=None):
     keep = hall_keep(G) if G else None
     ours = {}
     passages0 = set(B.get("passages", []))
-    keys = {(round(a * 10), round(b * 10)) for a, b in bands()}
-    # (a storey's band as the pass first wrote them, before the storeys were split: their solids taken for the new bands,
-    # the spare ones kept as slivers, their indices with them)
-    keys |= {(round(a * 10), round(b * 10)) for a, b in storeys()}
-    for k, s in enumerate(B["s"]):
-        if s[0] == bi and k in passages0 and (s[2], s[3]) in keys:   # (no solid of the tower's own has a band's heights)
-            ours.setdefault((s[2], s[3]), []).append(k)
     # what the flares stand clear of: every other building's solid near the face, by its heights
     near = []
     for k, s in enumerate(B["s"]):
@@ -320,14 +330,21 @@ def run(B, G=None):
         P = Polygon(ring_of(s)).buffer(0)
         if P.distance(Polygon([F.xy(-5, -1), F.xy(F.W + 5, -1), F.xy(F.W + 5, 14), F.xy(-5, 14)])) < 1.0:
             near.append((P, s[1] / 10 + s[2] / 10, s[1] / 10 + s[3] / 10))
+    BANDS = cut_bands(F, near)
+    # (a storey's band as the pass first wrote them, before the storeys were split, and the bands before they were cut at
+    # their neighbours' heights: their solids taken for the new bands, the spare ones kept as slivers, their indices with them)
+    keys = {(round(a * 10), round(b * 10)) for a, b in bands() + BANDS + storeys()}
+    for k, s in enumerate(B["s"]):
+        if s[0] == bi and k in passages0 and (s[2], s[3]) in keys:   # (no solid of the tower's own has a band's heights)
+            ours.setdefault((s[2], s[3]), []).append(k)
     passages = set(B.get("passages", []))
     rewritten = appended = 0
     used = set()
-    bkeys = {(round(a * 10), round(b * 10)) for a, b in bands()}
+    bkeys = {(round(a * 10), round(b * 10)) for a, b in BANDS}
     pool = sorted(k for key, ks in ours.items() if key not in bkeys for k in ks)   # (the storeys' solids of before)
     c = F.ring.representative_point()
     sliver = lambda key: [bi, g0, key[0], key[1], dm(Polygon([(c.x, c.y), (c.x + 0.3, c.y), (c.x + 0.3, c.y + 0.3), (c.x, c.y + 0.3)]))]
-    for z0, z1 in bands():
+    for z0, z1 in BANDS:
         key = (round(z0 * 10), round(z1 * 10))
         za, zb = F.base + z0, F.base + z1
         plans = []
@@ -341,7 +358,9 @@ def run(B, G=None):
                 if qa < zb and qb > za:
                     P = P.difference(Q.buffer(CLEAR))
             for g in getattr(P, "geoms", [P]):
-                if g.geom_type == "Polygon" and g.area > 5.0:   # (no slivers where the curve meets the face)
+                # (no slivers where the curve meets the face: a piece with nothing left 10 cm in from its edges. By area, 5 m2,
+                # the tent's top fifth went too, its glass 0.8 m from any solid, issue 249)
+                if g.geom_type == "Polygon" and g.area > 0.5 and not g.buffer(-0.1).is_empty:
                     plans.append(g.simplify(0.05))
         slots = list(ours.get(key, []))
         for P in plans:

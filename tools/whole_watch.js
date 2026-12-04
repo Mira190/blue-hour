@@ -10,7 +10,37 @@ function wholeWatch() {
     const g = window.__game;
     if (!g || !g.renderer || !g.world) { setTimeout(watch, 50); return; }
     const R = g.renderer, world = g.world, draw = R.renderBufferDirect, unitOf = new WeakMap(), isModel = new WeakMap();
-    const S = window.__whole = { frames: 0, draws: 0, held: 0, split: [], splitFrames: 0 };
+    const S = window.__whole = { frames: 0, draws: 0, held: 0, split: [], splitFrames: 0, car: null };
+    // (and your own car on the walk: when it was made and when first shown, in seconds of the page and frames drawn. It
+    // was kept hidden until its pictures had gone up in their turn, behind the whole city's, a minute and more on a slow
+    // GPU while the walk sets out: no car to call in its first minute, issue 289)
+    // (and where its wait goes: each upload and compile asked for a model marked whole, from asked to done, in seconds)
+    S.warm = [];
+    if (window.OEWorld && !OEWorld.__watched) {
+      OEWorld.__watched = true;
+      for (const k of ['upload', 'compile']) {
+        const f = OEWorld[k]; if (typeof f !== 'function') continue;
+        OEWorld[k] = function (r, obj) {
+          const out = f.apply(this, arguments);
+          if (obj && obj.userData && obj.userData.whole && S.warm.length < 60) {
+            const e = { k, name: obj.name || (obj.children[0] && obj.children[0].name) || '', t: +(performance.now() / 1000).toFixed(1), waiting: OEWorld.uploadStats ? OEWorld.uploadStats().waiting : null, first: !!(arguments[2] && arguments[2].first) };
+            if (k === 'upload') { const ts = new Set(); obj.traverse(o => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture && !v.isRenderTargetTexture && v.image) ts.add(v); }); e.tex = ts.size; e.texKinds = [...ts].slice(0, 12).map(t => `${t.name || t.constructor.name}:${(t.image && (t.image.width || (t.image[0] && t.image[0].width))) || '?'}`); }
+            S.warm.push(e);
+            Promise.resolve(out).then(() => { e.done = +(performance.now() / 1000).toFixed(1); });
+          }
+          return out;
+        };
+      }
+    }
+    const carWatch = setInterval(() => {
+      if (S.walkOn == null && document.getElementById('game-stage') && document.getElementById('game-stage').classList.contains('walk-on')) S.walkOn = performance.now() / 1000;
+      const c = g.myCar && g.myCar(), grp = c && c.C && c.C.group;
+      if (!grp) return;
+      const t = performance.now() / 1000, f = R.info.render.frame;
+      if (!S.car) S.car = { made: t, madeF: f, shown: null, shownF: null };
+      if (S.car.shown === null && grp.visible) { S.car.shown = t; S.car.shownF = f; }
+      if (S.car.shown !== null && S.walkOn != null) clearInterval(carWatch);
+    }, 100);
     let frame = -1, cur = new Map();
     const model = o => { // (the model a mesh is part of: the scene's child holding it, if a person or marked whole)
       if (unitOf.has(o)) return unitOf.get(o);
@@ -23,6 +53,8 @@ function wholeWatch() {
       unitOf.set(o, u);
       return u;
     };
+    // (what three.js draws nothing of: no positions, or a draw range or group of none; renderBufferDirect returns before a call)
+    const empty = (g, grp) => { if (!g) return true; const p = g.attributes && g.attributes.position, n = g.index ? g.index.count : p ? p.count : 0; return !n || g.drawRange.count === 0 || (grp && grp.count === 0); };
     const close = () => {
       let bad = false;
       for (const [u, e] of cur) if (e.held.size && e.drawn.size) {
@@ -37,6 +69,10 @@ function wholeWatch() {
       const f = R.info.render.frame;
       if (f !== frame) { if (frame >= 0) close(); frame = f; S.frames++; }
       const u = model(object), n0 = R.info.render.calls, r = draw.apply(this, arguments), drew = R.info.render.calls > n0;
+      // (a mesh with nothing to draw makes no draw call though nothing held it: a car's judge of its near and far meshes,
+      // Car_*_lod, an empty geometry whose onBeforeRender chooses them, read as held while the rest of the car drew, and
+      // the walk's check failed your car called in its first seconds as drawn in part, issue 289)
+      if (!drew && empty(geometry, group)) return r;
       S.draws++; if (!drew) S.held++;
       if (u) {
         let e = cur.get(u); if (!e) cur.set(u, e = { drawn: new Set(), held: new Set() });
@@ -55,4 +91,19 @@ function wholeReport(S) {
   for (const s of S.split.slice(0, 8)) lines.push(`  frame ${s.at}${s.walk ? ' (the walk handed over)' : ''}: ${s.name} at (${s.where.join(', ')}) drew ${s.drawn.join(', ')} and held ${s.held.join(', ')}`);
   return { lines, fail: S.splitFrames ? `${S.splitFrames} frames drew a person or a model in part (some of its meshes drawn, others held: a head with no body, issue 241)` : null };
 }
-module.exports = { wholeWatch, wholeReport };
+// your own car (issue 289): its pictures sent within CAR_UP seconds of being asked for (they waited 95 to 123 s behind the
+// levels' and the city's), and the car shown within CAR_S seconds of the walk being yours (or of being made, if later).
+// What is left between the two is its shaders' compile, a GPU's own time (30 to 60 s on a software renderer)
+const CAR_UP = +(process.env.CAR_UP || 10), CAR_S = +(process.env.CAR_S || 60);
+function carReport(S, now) {
+  const c = S && S.car;
+  if (!c) return { line: 'your car not made yet', fail: null };
+  const up = (S.warm || []).find(e => e.k === 'upload' && e.t >= c.made - 5), upS = up ? (up.done == null ? now : up.done) - up.t : null;
+  const from = Math.max(c.made, S.walkOn == null ? Infinity : S.walkOn), wait = c.shown === null ? (from === Infinity ? 0 : now - from) : Math.max(0, c.shown - from);
+  const line = `your car: made at ${c.made.toFixed(0)} s, its pictures sent in ${upS == null ? '?' : upS.toFixed(1)} s, shown ${c.shown === null ? 'not yet' : `at ${c.shown.toFixed(0)} s (${(c.shown - c.made).toFixed(0)} s after it was made)`}, the walk yours at ${S.walkOn == null ? '-' : S.walkOn.toFixed(0)} s`;
+  const fails = [];
+  if (upS != null && upS > CAR_UP) fails.push(`its pictures sent ${upS.toFixed(0)} s after they were asked for (over ${CAR_UP} s: behind the levels' and the city's, issue 289)`);
+  if (wait > CAR_S) fails.push(`not shown ${wait.toFixed(0)} s after the walk was yours (over ${CAR_S} s, issue 289)`);
+  return { line, fail: fails.length ? `your car on the walk: ${fails.join('; ')} (${line})` : null };
+}
+module.exports = { wholeWatch, wholeReport, carReport };
