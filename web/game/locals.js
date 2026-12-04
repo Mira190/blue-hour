@@ -50,8 +50,8 @@ window.OELocals = (function () {
       id: 'haru', name: 'Haru 晴', age: 26, character: 'R_Male_Adult_06_m024_brown', look: { clip: 'Drink' }, voice: { pitch: 185 }, color: '#9fd3c7',
       kit: 'busk', // (his pitch: an amp, a mic on its stand and the guitar's case open for coins: props)
       rows: [
-        { t: '16:45', at: [402.5, -1055.0], face: [385.0, -1045.0], if: 'dry' },
-        { t: '23:40', at: [402.5, -1055.0], face: [385.0, -1045.0], if: 'dry', say: 'hour' },
+        { t: '16:45', at: [392.0, -1034.0], face: [376.0, -1036.0], if: 'dry' },
+        { t: '23:40', at: [392.0, -1034.0], face: [376.0, -1036.0], if: 'dry', say: 'hour' },
         { t: '23:55', off: true, if: 'dry' },
         { t: '16:45', at: [415.0, -1036.0], face: [395.0, -1036.0], if: 'rain' }, // (under the station's eaves, the amp off)
         { t: '23:40', at: [415.0, -1036.0], face: [395.0, -1036.0], if: 'rain', say: 'hour' },
