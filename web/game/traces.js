@@ -176,7 +176,7 @@ window.OETraces = (function () {
       const me = ctx.player();
       if (!force && Math.hypot(me.x - lastFetch.x, me.y - lastFetch.y) < FETCH_M && clockS - lastFetch.t < FETCH_S) return;
       fetching = true; lastFetch = { x: me.x, y: me.y, t: clockS };
-      const r = await online.notesNear(me.x, me.y, DRAW_R + 20, { limit: 40 });
+      const r = await online.notesNear(me.x, me.y, DRAW_R + FETCH_M + 5, { limit: 60 }); // (wide enough to lay what is near you until the next fetch)
       fetching = false;
       notes = r.notes || [];
       for (const n of notes) { const d = drawn.get(n.id); if (d) d.note = n; }
@@ -441,7 +441,7 @@ ${free ? `<label class="own"><span>${esc(T('online.leave.own'))}</span><input ty
       renderUi();
       return shown;
     }
-    let was = false;
+    let was = false, laid = { x: 1e9, y: 1e9 };
     function tick(dt) {
       clockS += dt;
       const live = shown && ctx.walking();
@@ -451,6 +451,7 @@ ${free ? `<label class="own"><span>${esc(T('online.leave.own'))}</span><input ty
       if (leaveBtn && leaveBtn.parentNode !== stage.querySelector('#g-walk-acts')) acts();
       if (leaveBtn) leaveBtn.hidden = ctx.player().mode !== 'foot'; // (a note is left on foot: in a car J is the autopilot's)
       fetchNotes(false);
+      { const me = ctx.player(); if (Math.hypot(me.x - laid.x, me.y - laid.y) > 4) { laid = { x: me.x, y: me.y }; sync(); } } // (what is near laid again as you go, from the list fetched)
       offerTick();
       ghostTick(dt);
       trailTick(dt);
