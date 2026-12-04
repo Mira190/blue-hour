@@ -45,6 +45,13 @@ const ok = m => console.log('ok  ', m);
   const G = (fn, a) => p.evaluate(fn, a);
   const frames = (n = 8, dt = 0.05) => G(([n, dt]) => { for (let i = 0; i < n; i++) window.__game.frame(dt); }, [n, dt]);
   const quiet = () => G(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); });
+  // (the offer pressed without its prompt on screen: a still taken between the offer and the press runs the page's own
+  // frames, and on a slow runner the offer can be away for a moment then, so it is waited for, and if it never comes
+  // back what stood in its place is said)
+  const actNow = async () => { const r = await G(async () => { const g = window.__game; let a = null;
+    for (let i = 0; i < 100 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 60)); }
+    if (!a) return { mode: g.player.mode, at: [+g.player.x.toFixed(2), +g.player.y.toFixed(2)], cine: g.cine.active && g.cine.label, dlg: g.dlg.open, on: g.pastimes.on, arriving: g.arriving() };
+    a.act(); return null; }); if (r) fail(`the offer was gone when pressed (${JSON.stringify(r)})`); };
   const still = async name => { if (!process.env.STILLS) return; await p.waitForTimeout(700); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 85 }); };
   const phase = () => G(() => window.__game.pastimes.playing);
   // (frames played until the play is in a phase, the page's own loop running beside them)
@@ -97,7 +104,7 @@ const ok = m => console.log('ok  ', m);
   if (!/capsule|ガチャ|扭蛋/i.test(offer.text)) fail(`before a machine the offer is "${offer.text}" (${JSON.stringify(offer)})`); else ok(`before a machine: "${offer.text}"`);
 
   // ---- pressed: the bar up, the HUD's corner gone
-  if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await G(() => window.__game.currentAction().act()); }
+  if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await actNow(); }
   else await p.keyboard.press('KeyE');
   await frames(4);
   const up = await G(() => ({ on: window.__game.pastimes.on, bar: !document.getElementById('g-pastime').hidden, series: document.getElementById('gp-series').textContent, count: document.getElementById('gp-count').textContent, hud: [...document.querySelectorAll('.g-quest')].some(e => e.offsetParent) }));
@@ -159,7 +166,7 @@ const ok = m => console.log('ok  ', m);
     return { text: a ? a.text : '', a: a ? { key: a.key, walk: a.walk, story: a.story } : null, cine: g.cine.active, on: P.on }; });
   if (!/game centre|游戏中心|ゲームセンター/i.test(door.text || '')) fail(`at the game centre's door the offer is "${door.text}" (${door.why || JSON.stringify(door)})`); else ok(`at its door: "${door.text}"`);
   await still('6-door');
-  if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await G(() => window.__game.currentAction().act()); } else await p.keyboard.press('KeyE');
+  if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await actNow(); } else await p.keyboard.press('KeyE');
   let inside = false; for (let i = 0; i < 60 && !(inside = await G(() => window.__game.pastimes.covers)); i++) { await frames(2); await p.waitForTimeout(250); }
   if (!inside) fail('pressed at its door, the game centre\'s room is not drawn'); else ok('inside the game centre, its room drawn in the street\'s place');
   await p.waitForTimeout(1500); await still('7-hall');
