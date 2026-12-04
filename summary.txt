@@ -1,0 +1,36 @@
+result: cancelled
+run: https://github.com/Mira190/blue-hour/actions/runs/47312530520
+targets: static roads story1 story2 story3 budget1 budget2 budget3 walk1 walk3 walk4 mem ctx i18n ride1 ride2 walk2
+ok   voice  1623 lines the characters say, none about the data or the build
+ok   i18n     the language pick: zh-*, ja-*, en-*, the first of the system's that is one, else English
+ok   i18n     no words under 14 px in Chinese or Japanese: web/game/cjk.css as the style sheets make it
+ok   i18n     every string of the story's and the walk's data is placed as words or as not
+ok   i18n     the words in English, Chinese and Japanese: every key in all three, in step, none empty or left in English
+ok   goals  32 checks: the rules, and 1 live maps' lines played to the last stamp
+ok   pack     the packs up to date
+ok   pack     the packs decode to their JSON
+ok   bake     the set-up's fixed work baked from the packs as they are (BAKE_V 1)
+ok   vis      the sweep hides nothing an exact ray reaches
+ok   vis      every draw of the city judged from its own camera's eye: a film's camera placed in the draw, a cube's
+ok   0 kept plays' beats within their budgets
+ok   governor a device at its limit settles, gives way and comes back
+ok   guide    the guide goes round a held crowd and keeps in front of a run
+ok   guide    the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)
+ok   takeover a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)
+ok   watch    the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else
+FAIL roads   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL story1   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL story2   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL story3   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL budget1   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL budget2   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL budget3   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL walk1   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL walk3   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL walk4   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL mem   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL ctx   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL i18n   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL ride1   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL ride2   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
+FAIL walk2   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/47312530520)
