@@ -151,7 +151,7 @@ const ok = m => console.log('ok  ', m);
   const back = await G(() => ({ on: window.__game.pastimes.on, bar: !document.getElementById('g-pastime').hidden, cls: document.getElementById('game-stage').classList.contains('pastime') }));
   if (back.on || back.bar || back.cls) fail(`done, the walk was not handed back (${JSON.stringify(back)})`); else ok('done: the walk handed back');
   // ---- the game centre: its door offered, the room drawn in the street's place
-  const tapBtn = async i => { const bb = await p.locator('#gp-acts .btn').nth(i).boundingBox(); if (!bb) return false; if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
+  const tapBtn = async i => { if (i < 0 || i >= await p.locator('#gp-acts .btn').count()) return false; const bb = await p.locator('#gp-acts .btn').nth(i).boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) return false; if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
   const door = await G(async () => { const g = window.__game, P = g.pastimes, S = P.arcade && P.arcade.street(); if (!S) return { why: 'no door' };
     Object.assign(g.player, { mode: 'foot', x: S.at[0] + S.n[0] * 1.0, y: S.at[1] + S.n[1] * 1.0, h: Math.atan2(-S.n[0], -S.n[1]), speed: 0, auto: null });
     // (the shot easing back from the machine plays on the page's own frames: waited for, as a player waits)

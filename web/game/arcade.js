@@ -421,7 +421,7 @@ window.OEArcade = (function () {
       o.ui.say(o.touch ? OEI18n.t('arcade.say.claw_touch') : OEI18n.t('arcade.say.claw'));
       o.ui.buttons([{ label: '→', key: 'D', primary: true, hold: 'b1' }, { label: '↑', key: 'W', primary: true, hold: 'b2' }]);
     }
-    let hold1 = false, hold2 = false;
+    let hold1 = false, hold2 = false, tall = false;
     function win(b) {
       const k = o.keep(); k.prizes = k.prizes || {}; k.prizes[b.kind] = (k.prizes[b.kind] || 0) + 1; o.save();
       if (A.toy) A.toy('prize');
@@ -599,12 +599,13 @@ window.OEArcade = (function () {
       }
       // the camera: eased to the spot's, or for the booth's count, its own lens
       const want = b && (b.phase === 'count' || b.phase === 'drop') ? boothCam() : { pos: new THREE.Vector3(...S.eye), look: new THREE.Vector3(...S.look) };
-      if (on.spot === 'crane' && c.st.phase !== 'idle') { want.pos.set(-1.5, 1.55, -3.3); want.look.set(-2.95, 1.18, -3.3); } // (square on to the glass, the whole cabinet's inside in the frame)
+      if (on.spot === 'crane' && c.st.phase !== 'idle') { if (tall) want.pos.set(-0.85, 1.62, -3.3); else want.pos.set(-1.5, 1.55, -3.3); want.look.set(-2.95, 1.18, -3.3); } // (a phone held upright: further back, the cabinet's height in its narrow frame) // (square on to the glass, the whole cabinet's inside in the frame)
       const kk = Math.min(1, dt * 3.2);
       on.cam.pos.lerp(want.pos, kk); on.cam.look.lerp(want.look, kk);
     }
     function overlay(renderer, cam) {
       if (!on || !room || on.phase !== 'room') return;
+      tall = cam.aspect < 1;
       const C = room.cam; C.fov = cam.aspect < 1 ? 66 : 52; C.aspect = cam.aspect; C.updateProjectionMatrix();
       C.position.copy(on.cam.pos); C.lookAt(on.cam.look);
       const tm = renderer.toneMapping, ex = renderer.toneMappingExposure;
