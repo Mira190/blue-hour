@@ -13,7 +13,7 @@
 //   node -r ./tools/close_deadline.js tools/<harness>.js      CLOSE_WAIT=seconds
 'use strict';
 const { execFileSync } = require('child_process');
-const WAIT = 1000 * +(process.env.CLOSE_WAIT || 30);
+const wait = () => 1000 * +(process.env.CLOSE_WAIT || 30); // (read at each close: the preload is loaded before a harness sets it)
 function treeOf(pid) {
   let kids = [];
   try { kids = execFileSync('pgrep', ['-P', String(pid)], { encoding: 'utf8' }).split('\n').filter(Boolean).map(Number); } catch (e) { /* none */ }
@@ -35,6 +35,7 @@ function guard(b) {
   b.__closeDeadline = true;
   b.close = (...a) => new Promise(resolve => {
     let done = false;
+    const WAIT = wait();
     const t = setTimeout(() => {
       if (done) return; done = true;
       const killed = killBrowsers();
