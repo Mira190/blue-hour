@@ -30,7 +30,7 @@ const [,, JID = '1995', MV = '3>1', stand = '470,-722', SECS = '120'] = process.
         const W = c.mv.e.ways[Math.max(0, c.mv.e.lanes.indexOf(c.ln || 0))];
         let best = 9e9; for (let i = 0; i + 3 < W.length; i += 2) { const ux = W[i + 2] - W[i], uy = W[i + 3] - W[i + 1], uu = ux * ux + uy * uy || 1, t = Math.max(0, Math.min(1, ((c.x - W[i]) * ux + (c.y - W[i + 1]) * uy) / uu)); best = Math.min(best, Math.hypot(W[i] + ux * t - c.x, W[i + 1] + uy * t - c.y)); }
         const fr = c.boxD == null ? null : Math.min(1, Math.max(0, c.boxD / JN.wayLen(a, e)));
-        console.log(`MT t ${f(k / 30)} car ${g.cars.live.indexOf(c)} line ${c.line} s ${f(c.s)} dir ${c.dir} v ${f(c.v)} boxD ${f(c.boxD)} f ${f(fr)} lo ${f(c.lo)} wayLo ${fr == null ? '-' : f(JN.wayOff(a, e, c.ln || 0, fr) - 1.7)} ln ${c.ln || 0} off ${f(c.off)} fromWay ${f(best)} at ${f(c.x)},${f(c.y)} inner ${!!JN.inner(c.line)}`);
+        console.log(`MT t ${f(k / 30)} car ${g.cars.live.indexOf(c)} line ${c.line} s ${f(c.s)} dir ${c.dir} v ${f(c.v)} boxD ${f(c.boxD)} f ${f(fr)} lo ${f(c.lo)} wayLo ${fr == null ? '-' : f(JN.wayOff(a, e, c.ln || 0, fr) - 1.7)} ln ${c.ln || 0} off ${f(c.off)} fromWay ${f(best)} at ${f(c.x)},${f(c.y)} inner ${!!JN.inner(c.line)} why ${c.why} post ${(() => { let d = 9; g.posts.near(c.x, c.y, 4, q => { if (!q.wall) d = Math.min(d, Math.hypot(q.x - c.x, q.y - c.y) - q.r); }); return f(d); })()}`);
         if (c.line === e.m.line && (e.m.end ? L[c.line].len - c.s : c.s) > e.m.back + 3) n++;
       }
       if (k % 300 === 0) await new Promise(r => setTimeout(r, 0));
