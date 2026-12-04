@@ -378,8 +378,10 @@ window.OEThen = (function () {
           if (!ids.includes(id)) continue;
           const a = data.add.find(q => q.n === who);
           let ring, base, top;
-          if (a) { ring = a.ring; base = a.base; top = a.top; }
-          else { const bi = (ctx.D.B.b || []).findIndex(m => m[6] === who); if (bi < 0) continue; const s = ctx.D.B.s.find(q => q[0] === bi); if (!s) continue; ring = s[4].map(v => v / 10); base = s[1] / 10; top = built.top[bi] * (CAP(era(eraI).year) && built.top[bi] > CAP(era(eraI).year) ? CAP(era(eraI).year) / built.top[bi] : 1); }
+          // (only on a roof that stands in this era: a sign over a building not yet built would hang in the air)
+          const y = era(eraI).year, stands = bid => { const it = built.items.find(q => q.bid === bid); return !it || (it.from <= y && y < it.to); };
+          if (a) { if (!stands(built.N + data.add.indexOf(a))) continue; ring = a.ring; base = a.base; top = a.top; }
+          else { const bi = (ctx.D.B.b || []).findIndex(m => m[6] === who); if (bi < 0 || !stands(bi)) continue; const s = ctx.D.B.s.find(q => q[0] === bi); if (!s) continue; ring = s[4].map(v => v / 10); base = s[1] / 10; top = built.top[bi] * (CAP(era(eraI).year) && built.top[bi] > CAP(era(eraI).year) ? CAP(era(eraI).year) / built.top[bi] : 1); }
           // on the roof's edge nearest the crossing, facing it
           let best = null;
           for (let k = 0; k < ring.length; k += 2) { const j = (k + 2) % ring.length, mx = (ring[k] + ring[j]) / 2, my = (ring[k + 1] + ring[j + 1]) / 2, d = Math.hypot(mx - data.at[0], my - data.at[1]), L = Math.hypot(ring[j] - ring[k], ring[j + 1] - ring[k + 1]); if (L > 6 && (!best || d < best.d)) best = { d, mx, my, a: Math.atan2(ring[j + 1] - ring[k + 1], ring[j] - ring[k]) }; }
