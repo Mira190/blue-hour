@@ -104,17 +104,21 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
         const back = await p.evaluate(() => ({ filter: window.__game.renderer.domElement.style.filter }));
         if (back.filter) fail(`closed, the picture keeps the era's grade: ${back.filter}`);
         ok('closed: the street as it was');
-        // opened and closed again: nothing it built is kept from one opening to the next
-        await p.evaluate(() => window.__game.thenOpen());
-        if (await until(() => { const v = window.__game.then(); return v && v.on; }, null, 120000)) {
+        // opened and closed again, three times: nothing it built is kept from one opening to the next (the first opening's
+        // flight over the map streams in what the air shows, and stays; after it, an opening costs nothing kept)
+        let mp = m2, grew = [];
+        for (let c = 0; c < 3; c++) {
+          await p.evaluate(() => window.__game.thenOpen());
+          if (!(await until(() => { const v = window.__game.then(); return v && v.on; }, null, 120000))) { fail('it did not open again'); break; }
+          await p.evaluate(() => window.__game.then().go(0)); await until(() => !window.__game.then().state().changing, null, 60000);
           await p.keyboard.press('Escape');
           await until(() => !window.__game.then().on, null, 20000); await p.waitForTimeout(3000);
-          const m3 = await mem();
-          console.log(`memory: opened and closed again ${JSON.stringify(m3)}`);
-          if (m3.heap && m3.heap - m2.heap > 15) fail(`a second opening kept ${m3.heap - m2.heap} MB of the heap`);
-          if (m3.geo - m2.geo > 2 || m3.tex - m2.tex > 2) fail(`a second opening kept more: geometries ${m2.geo} -> ${m3.geo}, textures ${m2.tex} -> ${m3.tex}`);
-          else ok('a second opening and closing kept nothing of it');
-        } else fail('it did not open a second time');
+          const mc = await mem(); grew.push([mc.heap - mp.heap, mc.geo - mp.geo, mc.tex - mp.tex]); mp = mc;
+        }
+        console.log(`memory: three more openings, each's growth [heap MB, geometries, textures]: ${JSON.stringify(grew)}`);
+        const last = grew[grew.length - 1];
+        if (last && (last[0] > 15 || last[1] > 2 || last[2] > 2)) fail(`the last of three openings kept ${JSON.stringify(last)}`);
+        else ok('opened and closed three times more: the last kept nothing of it');
         await p.screenshot({ path: `${out}/${tag}-then-closed.png` });
       }
     }

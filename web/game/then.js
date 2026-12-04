@@ -73,7 +73,7 @@ window.OEThen = (function () {
     const { THREE, world, stage } = ctx;
     const W = (x, y, z) => new THREE.Vector3(x, z, -y);
     let on = false, data = null, busy = null, eraI = 4, from = null, t0 = 0, built = null;
-    let ui = null, held = null, drift = 0, texOff = null;
+    let ui = null, held = null, drift = 0, texOff = null, langOn = false;
     const view = { az: 0, el: 0, dist: 0, tAz: 0, tEl: 0, tDist: 0, drag: null };
 
     // ------------------------------------------------------------ the data and what is built from it
@@ -304,7 +304,7 @@ window.OEThen = (function () {
       function clear() {
         if (!grp) return;
         world.remove(grp);
-        for (const g of Object.values(groups)) { g.body.geometry.dispose(); g.lights.geometry.dispose(); }
+        for (const g of Object.values(groups)) { g.body.geometry.dispose(); g.lights.geometry.dispose(); g.body.dispose(); g.lights.dispose(); }
         if (grp.children[0]) { grp.children[0].material.dispose(); if (grp.children[1]) grp.children[1].material.dispose(); }
         for (const k of Object.keys(groups)) delete groups[k];
         cars = []; grp = null;
@@ -452,7 +452,7 @@ ${ctx.touch ? '' : `<p class="gth-keys"><span><kbd>←</kbd><kbd>→</kbd> ${ESC
       const wheel = e => { if (!on) return; view.tDist = Math.max(140, Math.min(320, view.tDist * (1 + Math.sign(e.deltaY) * 0.08))); };
       cv.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); cv.addEventListener('wheel', wheel, { passive: true });
       ui._off = () => { cv.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); cv.removeEventListener('wheel', wheel); };
-      OEI18n.on(() => { if (on) words(); });
+      if (!langOn) { langOn = true; OEI18n.on(() => { if (on && ui) words(); }); } // (once for the page: the view opened again draws its words by the same)
       return ui;
     }
     function words() {
