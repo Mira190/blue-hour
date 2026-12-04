@@ -288,6 +288,11 @@ window.OEJunctions = (function () {
       let w = 0;
       for (const [line] of deg.get(a.node)) if (line !== a.line) w = Math.max(w, wOf(L[line]));
       a.back = Math.max(3.5, Math.min(11, w / 2 + 1.8, L[a.line].len * 0.4));
+      // (and behind a footway the survey lays across the arm's mouth, l.fw (pipeline/road_width.py): a car waits at the light
+      // on the carriageway, never on the footway. By 109 the cars at the light of the street from the north stood with three
+      // corners on the footway laid across its mouth, issue 251)
+      const fw = L[a.line].fw, f = fw ? fw[a.end] : 0;
+      if (f > 0) a.back = Math.max(a.back, Math.min(L[a.line].len * 0.6, f + 0.4));
     }
     // ------------------------------------------------ signals and signs
     const near = (flat, fn) => { for (let i = 0; i + 2 < flat.length; i += 3) fn(flat[i] / 10, flat[i + 1] / 10); };
@@ -720,27 +725,43 @@ window.OEJunctions = (function () {
         Q.push(tmp.x, tmp.y);
         si += di * PSTEP;
       }
-      const n = Q.length / 2, k0 = Math.round(behind / PSTEP), k1 = Math.max(k0 + 1, n - 2), out = [], off0 = (lane + shiftOf(L[a.line], ln)) * side; // (not the two points past the far line)
-      // (across a scramble's wide box the way eases from its arm's lane to the lane of the road it leaves by, as the
-      // cars do (actors.js loT): held to the arm's place all the way, the way out of a one-way street, which keeps to
-      // the middle, ran up the middle of the two-way road it left by, 1.7 m from that road's oncoming lane, and every
-      // car from the station's front was read as crossing the cars from the north, issue 175)
-      const lm = L[e.m.line], off1 = a.j.scramble ? (lane + shiftOf(lm, lanesOf(lm) > 1 ? ln : 0)) * side : off0;
+      const n = Q.length / 2, k0 = Math.round(behind / PSTEP), k1 = Math.max(k0 + 1, n - 2), out = []; // (not the two points past the far line)
       for (let k = k0; k < Math.min(n, k1); k++) {
         const ka = Math.max(0, k - 2), kb = Math.min(n - 1, k + 2);
         let hx = Q[2 * kb] - Q[2 * ka], hy = Q[2 * kb + 1] - Q[2 * ka + 1];
         const h = Math.hypot(hx, hy) || 1; hx /= h; hy /= h;
-        // (and it keeps to its own side of the box: out to the keep side early, back towards the middle late. Eased evenly
-        // over the whole way, a car out of a one-way street (its lane in the middle) turning into a two-way road, and one from
-        // that road's lane bound for another one-way street, each came half way to the middle of the box and passed the
-        // other there 1.7 m apart: read as crossing, the Scramble's arms 1 and 4, both of the cross turn, each held the other
-        // out of its green, 9 to 21 s of it, and their queues stood 150 s, main's roads check, run 461; #224)
-        const f = Math.min(1, Math.max(0, (k - k0) / Math.max(1, k1 - 1 - k0))), sm = u => u * u * (3 - 2 * u),
-          early = off0 + (off1 - off0) * sm(Math.min(1, 2 * f)), late = off0 + (off1 - off0) * sm(Math.max(0, 2 * f - 1)),
-          off = a.j.scramble ? ((early - late) * side > 0 ? early : late) : off0 + (off1 - off0) * sm(f);
+        const off = wayOff(a, e, ln, Math.min(1, Math.max(0, (k - k0) / Math.max(1, k1 - 1 - k0))));
         out.push(Q[2 * k] - hy * off, Q[2 * k + 1] + hx * off);
       }
       return new Float32Array(out);
+    }
+    // a movement's place across its box, f of the way from its arm's stop line (0) to the far one (1): how far its lane's
+    // middle is from the road's line, + to the keep side (lane + shift, times side), the same for the way worked out above
+    // and for the car that drives it (actors.js, its lane offset in a box), so that where the junction keeps its movements
+    // apart, and the signal poles out of (driven), is where its cars are. The way eases from the arm's lane to the lane of
+    // the road it leaves by, at every junction: held to the arm's place over the box, a car turning from a two-way street
+    // into a one-way one whose one lane keeps to its middle came out of the box a lane's width off that lane and eased
+    // across only on the piece after, at junction 1995 into the signal pole at its mouth (issue 285); and across the
+    // Scramble's box the way out of a one-way street ran up the middle of the two-way road it left by, read as crossing
+    // the cars from the north (issue 175)
+    function wayOff(a, e, ln, f) {
+      const lm = L[e.m.line], off0 = (lane + shiftOf(L[a.line], ln)) * side, off1 = (lane + shiftOf(lm, lanesOf(lm) > 1 ? ln : 0)) * side, sm = u => u * u * (3 - 2 * u);
+      if (!a.j.scramble) return off0 + (off1 - off0) * sm(f);
+      // (across a scramble's wide box it keeps to its own side of the box: out to the keep side early, back towards the
+      // middle late. Eased evenly over the whole way, a car out of a one-way street (its lane in the middle) turning into a
+      // two-way road, and one from that road's lane bound for another one-way street, each came half way to the middle of
+      // the box and passed the other there 1.7 m apart: read as crossing, the Scramble's arms 1 and 4, both of the cross
+      // turn, each held the other out of its green, 9 to 21 s of it, and their queues stood 150 s, main's roads check, run
+      // 461; #224)
+      const early = off0 + (off1 - off0) * sm(Math.min(1, 2 * f)), late = off0 + (off1 - off0) * sm(Math.max(0, 2 * f - 1));
+      return (early - late) * side > 0 ? early : late;
+    }
+    // how long a movement's way is, its arm's stop line to the far one (m)
+    function wayLen(a, e) {
+      if (e.len != null) return e.len;
+      let t = a.back + e.m.back;
+      for (let i = 0; i < e.steps.length - 1; i++) t += L[e.steps[i][0]].len;
+      return (e.len = t);
     }
     // do two ways come within r of each other?
     function close(A, B, r) {
@@ -1502,7 +1523,7 @@ window.OEJunctions = (function () {
       for (let end = 0; end < 2; end++) { const a = armOf.get(line * 2 + end), j = a && a.in ? a.j.lead || a.j : null; if (j && j.scramble && j.cycle) s = Math.max(s, j.cycle - SCR_GMIN); else if (j && j.sig && !j.rail) s = Math.max(s, (j.red || RED) * (j.load || 1) + (j.amber || AMBER) + (j.allred || ALLRED)); }
       return s;
     }
-    return { J, longRed, inScramble, scrambles: J.filter(j => j.scramble), midsOn, armAt, exits, choose, setTrips: t => { trips = t; }, trips: () => trips, addRail, dropRail, rails, laneRun, setClock, shutNow, closedNow, light, arrow, walk, walkLeft, call, want, urgeWalk, armBy: (line, end) => armOf.get(line * 2 + end) || null, walkIn, RED, crossings, lanesOf, shiftOf, centred: line => centred(L[line]), mv, approach, priority, toGreen, request, enter, after, reach, wait, unwait, release, forget, update, build, stats, conflict, conflicts, inner, get heads() { return heads; } };
+    return { J, longRed, inScramble, scrambles: J.filter(j => j.scramble), midsOn, armAt, exits, choose, setTrips: t => { trips = t; }, trips: () => trips, addRail, dropRail, rails, laneRun, setClock, shutNow, closedNow, light, arrow, walk, walkLeft, call, want, urgeWalk, armBy: (line, end) => armOf.get(line * 2 + end) || null, walkIn, RED, crossings, lanesOf, shiftOf, wayOff, wayLen, centred: line => centred(L[line]), mv, approach, priority, toGreen, request, enter, after, reach, wait, unwait, release, forget, update, build, stats, conflict, conflicts, inner, get heads() { return heads; } };
   }
 
   // ------------------------------------------------------------ signal heads
