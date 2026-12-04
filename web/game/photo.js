@@ -100,6 +100,7 @@ window.OEGamePhoto = function (g) {
     g.A.shutter();
     // (a photograph someone on the walk asked for, or one of the views of Shibuya, with a small copy for the album: walktalk.js)
     if (g.walk && g.walkTalk) g.walkTalk.photo({ z: g.camera.position.y, sees: g.sees, thumb: () => { const c = document.createElement('canvas'); c.width = 320; c.height = Math.round(320 * h / Math.max(1, w)); c.getContext('2d').drawImage(g.canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.72); } });
+    if (g.walk && g.locals) g.locals.photo({ sees: g.sees }); // (the street's regulars in it notice: locals.js)
     if (g.life) { const b = g.life.day ? g.life.day.bounds() : null, gold = !!b && (Math.abs(g.clock.min - b.golden) < 50 || (g.sun.altitude < 8 && g.sun.altitude > -7)); g.life.emit('photo', { golden: gold, hour: g.sun.altitude < 0 ? 'blue hour' : 'golden hour', alt: g.sun.altitude }); }
     g.stage.classList.remove('flash'); void g.stage.offsetWidth; g.stage.classList.add('flash');
     const name = `blue-hour-${g.cityId}-${g.clock.y}${String(g.clock.m).padStart(2, '0')}${String(g.clock.d).padStart(2, '0')}-${g.fmtMin(g.clock.min).replace(':', '')}.png`;
