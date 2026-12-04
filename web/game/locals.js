@@ -48,6 +48,7 @@ window.OELocals = (function () {
   const CAST = [
     {
       id: 'haru', name: 'Haru 晴', age: 26, character: 'R_Male_Adult_06_m024_brown', look: { clip: 'Drink' }, voice: { pitch: 185 }, color: '#9fd3c7',
+      temper: 'warm, self-mocking, hopeful', cares: ['his one unfinished song about the crossing', 'the few who stop to listen', 'his grandmother in Aomori, who has never heard him play'],
       kit: 'busk', // (his pitch: an amp, a mic on its stand and the guitar's case open for coins: props)
       rows: [
         { t: '16:45', at: [392.0, -1034.0], face: [376.0, -1036.0], if: 'dry' },
@@ -67,6 +68,7 @@ window.OELocals = (function () {
     },
     {
       id: 'rie', name: 'Rie 理恵', age: 34, character: 'R_Female_Adult_08_f016', look: { clip: 'Drink', drink: 'can' }, voice: { pitch: 215 }, color: '#f2c38a',
+      temper: 'dry, tired, sharp, kind underneath', cares: ['her nine-year-old son asleep at her mother\'s', 'the regulars she knows by what they buy', 'her ten minutes of break'],
       every: 60, until: '01:15',
       rows: [ // (a night shift's breaks: out by the machines at twenty to, back to the fridges at ten past)
         { t: '16:39', at: [365.6, -967.8], off: true },
@@ -85,6 +87,7 @@ window.OELocals = (function () {
     },
     {
       id: 'kuze', name: 'Mr Kuze 久世さん', age: 79, character: 'R_Male_Adult_13_m017_grey', look: {}, voice: { pitch: 150, breath: 1 }, color: '#c9b79c',
+      temper: 'gentle, formal, wry, a little lonely', cares: ['the pigeons, one with a bad foot he calls Ippon', 'his late wife, whom he met at Hachiko in 1969', 'the old Toyoko station, gone now'],
       kit: 'birds', // (pigeons at his feet while it is dry: props)
       rows: [
         { t: '15:30', at: [366.0, -1058.0], face: [374.8, -1046.5], if: 'dry' },
@@ -119,6 +122,7 @@ window.OELocals = (function () {
       back: ['message', 'not_coming', 'different', 'keep', 'company'],
       photo: -1, honk: -1, close: -1, took: 0,
       umbrella: true,
+      temper: 'bright on top, stubborn underneath, a little defensive', cares: ['her school friend, who moved to Osaka in September', 'Fridays at this corner', 'not being the one who stops coming'],
     },
   ];
   CAST[1].umbrella = true;
@@ -387,6 +391,13 @@ window.OELocals = (function () {
         // (too close: stood within a hand's breadth of them a while, on foot and not talking)
         const d = Math.hypot(f.x - me.x, f.y - me.y);
         if (me.mode === 'foot' && !busy && d < CLOSE_M && Math.abs((me.z || 0) - f.z) < 1.5) { r.near += dt; if (r.near > CLOSE_S) { r.near = -30; react(r, 'close', r.c.close); } } else if (r.near > 0) r.near = 0; else if (r.near < 0) r.near = Math.min(0, r.near + dt);
+        // (the generated path, when open: asked as you come near someone with nothing left to tell, so that it is there by
+        // the time you talk; at most once a minute each)
+        if (ctx.voice && ctx.voice.on && d < 8 && !busy && !r.asking && !(r.gen && clockS - r.gen.at < 60) && !nextTopic(r) && mem(r).warm > -2) {
+          r.asking = true; const lang = OEI18n.lang;
+          ctx.voice.ask({ c: r.c, mem: mem(r), moment: ctx.moment ? ctx.moment() : { time: '', sky: wet ? 'rain' : 'clear', place: 'the Shibuya Scramble' }, lang })
+            .then(g => { r.asking = false; r.gen = { text: g.text, why: g.why, at: clockS, lang }; }, () => { r.asking = false; });
+        }
         // (a car you took, driven past them: they saw)
         if (me.mode === 'car' && me.taken && d < 22) react(r, 'took', r.c.took);
       }
@@ -467,7 +478,10 @@ window.OELocals = (function () {
       if (m.warm <= -2) { ctx.say(who(r), r.f, lines.concat(T(`${r.id}.cold`)), end); return true; }
       if (!tp) {
         const sm = wet && has(`${r.id}.small.rain`) ? 'small.rain' : first ? 'small.any' : 'small.again';
-        lines.push(T(`${r.id}.${has(`${r.id}.${sm}`) ? sm : 'small.any'}`));
+        // (a generated word in its place, if that path is open and one came in time and passed the guard: localsvoice.js;
+        // otherwise, always, the written one)
+        const gen = r.gen && r.gen.text && clockS - r.gen.at < 90 && r.gen.lang === OEI18n.lang ? r.gen.text : null;
+        lines.push(gen || T(`${r.id}.${has(`${r.id}.${sm}`) ? sm : 'small.any'}`)); r.said = gen ? 'generated' : 'written'; r.gen = null;
         ctx.say(who(r), r.f, lines.concat(T(`${r.id}.bye.${m.warm >= 2 ? 'warm' : m.warm <= -1 ? 'cold' : 'any'}`)), end);
         return true;
       }
@@ -521,7 +535,7 @@ window.OELocals = (function () {
       tick, near, honk, photo, begin, end, clear, talk: id => { const r = byId(id); return r ? talk(r) : false; },
       get busy() { return busy; }, get on() { return on; },
       // (for the checks: who is out and where, what they remember, and the plan of each at a minute)
-      state: () => people.map(r => ({ id: r.id, out: !!r.f, x: r.f ? r.f.x : null, y: r.f ? r.f.y : null, z: r.f ? r.f.z : null, walking: !!(r.f && r.f.to), umbrella: !!r.umb, talking: !!r.talking, kit: !!(r.kit && (r.kit.g || r.kit.birds)), kitAt: r.kit && r.kit.g ? [+r.kitAt0.toFixed(1), +r.kitAt1.toFixed(1)] : null, posts: r.kit && r.kit.posts ? r.kit.posts.length : 0, birds: !!(r.kit && r.kit.birds), mem: JSON.parse(JSON.stringify(mem(r))), tonight: JSON.parse(JSON.stringify(r.tonight)), bark: (els.get(r.id) || {}).bt > 0 ? els.get(r.id).b.textContent : '', mark: r.markWhy || '', to: r.f && r.f.to ? r.f.to.slice(0, 2).map(v => +v.toFixed(1)) : null, way: r.way ? r.way.length : 0, held: r.f ? +(r.f.held || 0).toFixed(1) : 0, character: r.f && r.f.rig ? r.f.rig.character || '' : '' })),
+      state: () => people.map(r => ({ id: r.id, out: !!r.f, x: r.f ? r.f.x : null, y: r.f ? r.f.y : null, z: r.f ? r.f.z : null, walking: !!(r.f && r.f.to), umbrella: !!r.umb, talking: !!r.talking, kit: !!(r.kit && (r.kit.g || r.kit.birds)), kitAt: r.kit && r.kit.g ? [+r.kitAt0.toFixed(1), +r.kitAt1.toFixed(1)] : null, posts: r.kit && r.kit.posts ? r.kit.posts.length : 0, birds: !!(r.kit && r.kit.birds), mem: JSON.parse(JSON.stringify(mem(r))), tonight: JSON.parse(JSON.stringify(r.tonight)), bark: (els.get(r.id) || {}).bt > 0 ? els.get(r.id).b.textContent : '', mark: r.markWhy || '', said: r.said || '', gen: r.gen ? r.gen.why || 'ready' : '', to: r.f && r.f.to ? r.f.to.slice(0, 2).map(v => +v.toFixed(1)) : null, way: r.way ? r.way.length : 0, held: r.f ? +(r.f.held || 0).toFixed(1) : 0, character: r.f && r.f.rig ? r.f.rig.character || '' : '' })),
       plan: (id, min, wet) => { const r = byId(id); return r ? plan(r, min, !!wet) : null; },
       greeting: id => { const r = byId(id); return r ? greeting(r) : null; },
       keys: () => CAST.map(c => c.id), visit: () => visit,

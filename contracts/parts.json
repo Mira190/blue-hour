@@ -33,6 +33,7 @@
     "web/game/tonight.js",
     "web/game/regulars.js",
     "web/game/locals.js",
+    "web/game/localsvoice.js",
     "web/game/places.js",
     "web/game/modeltext.js",
     "web/game/quests.js"
@@ -49,6 +50,9 @@
      "create"
     ],
     "OELocals": [
+     "create"
+    ],
+    "OELocalsVoice": [
      "create"
     ],
     "OELog": [

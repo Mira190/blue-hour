@@ -5482,6 +5482,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       clock: () => clock.min, rain: () => !!(weather && weather.state && weather.state.rain > 0.15),
       here: () => { const m = player.mode, o = m === 'car' && myCar ? myCar.D.st : m === 'heli' ? heli.st : player; return { x: o.x, y: o.y, z: o.z, mode: m, taken: !!(m === 'car' && myCar && myCar.taken) }; },
       figure: (a, at) => storyFigure(a, at),
+      // (a generated word in passing: off unless ?talkgen=mock, and then a local mock; no key, no account, no request out:
+      // localsvoice.js, docs/LOCALS.md)
+      voice: window.OELocalsVoice && /^mock(-bad)?$/.test(new URLSearchParams(location.search).get('talkgen') || '') ? OELocalsVoice.create({ backend: new URLSearchParams(location.search).get('talkgen'), words: k => OEI18n.t(`dyn.locals.${k}`) }) : null,
+      moment: () => ({ time: fmtMin(clock.min), sky: weather && weather.state ? (weather.state.rain > 0.15 ? 'rain' : weather.state.kind || 'clear') : 'clear', place: 'by the Shibuya Scramble, near Hachiko Square' }),
       route: (x, y, z, tx, ty) => { const r = ways.walk({ x, y, z }, { x: tx, y: ty }); return r ? r.pts : null; }, // (their walks by the walk's ways: route.js)
       ready: c => !!(lib && lib.tpl[c]), load: c => { if (lib && !lib.tpl[c]) { Promise.resolve(lib.require(c)).catch(e => console.warn(`${c} unavailable:`, e)); if (lib.urge) lib.urge(c); if (lib.hurry) lib.hurry(c); } }, // (asked once and kept: people.js require; to the head of the queue, as a named NPC's near you)
       see: (x, y, z, o) => marks.see(x, y, z, o), sees,

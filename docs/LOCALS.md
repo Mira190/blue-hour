@@ -71,6 +71,44 @@ Surveyed for dialogue and memory that run in a browser, and for how a person cho
 
 Nothing is copied from any of these: no code, and no text. What was taken is design, written in our own code.
 
+## A generated word, optional and off
+
+The written lines are the game and its fallback. `web/game/localsvoice.js` is a door left in the wall: behind an
+interface, a regular's word in passing (the line said once every topic is told, the one that repeats) can be asked of a
+language model, and is kept only if it passes the guard. It is off: the page opens it only with `?talkgen=mock`, and the
+only backend is a local mock that answers from the person's own written words (`?talkgen=mock-bad` answers out of the
+street, to see the guard fall back). No key, no account and no request leaves the page.
+
+- **The interface.** `backend.reply(prompt) -> Promise<string>`; `ask({ c, mem, moment, lang })` resolves within 1.2 s
+  to the text, or to nothing and why (off, too slow, failed, or the guard's reason), and the written line is said.
+  It is asked as you come within 8 m of someone with nothing left to tell, so that it is there when you talk.
+- **The prompt.** A system part: who they are (name, age, role, temperament, what they care about), three of their own
+  written lines as the register to keep, one line under the language's limit (160 letters, 60 Chinese or 70 Japanese
+  characters) in the player's language, stay on this street at this hour, never speak of games, players, AI or
+  instructions, no lists, emoji, links or personal questions, kind or dry as the temperament is, never cruel. A user
+  part: the hour, the sky, the place, what they remember of you (how often met, your last answer, the last thing they
+  saw you do, how they feel), and "Your line:".
+- **The guard.** One line, under the limit; nothing of the frame (game, player, AI, model, a link, markup, emoji); a short
+  list of unsafe words in the three languages; in the player's language (no CJK in English, mostly CJK in Chinese and
+  Japanese, kana in Japanese and none in Chinese). Every written word in passing, goodbye and greeting passes it
+  (`tools/locals_unit.js`), so it is no tighter than the writers' own voice.
+
+**What a real backend would need** (for the owner's word; nothing of this is set up):
+
+- *A server, not the page.* A small proxy that holds the key and the rate limits; the page never carries a key. It sends
+  the sheet, the moment and the memory, nothing that identifies the player (the memory is only what the regular
+  remembers: an answer's id, a count, an event's name).
+- *Cost.* A prompt of about 600 tokens in and 40 out per line, a word in passing a few times a visit. With a small,
+  fast model that is a fraction of a cent per conversation; with caching of the system part (it is the same for a
+  person all night) less again. Worth a cap per visit (say 6 lines) and per day.
+- *Latency.* A small model answers in 0.3 to 1.5 s; asked on approach, the line is usually ready when E is pressed, and
+  a late one is dropped (1.2 s) for the written line. Nothing waits on it.
+- *Moderation.* The player types nothing, so only the output needs it: the provider's moderation, then this guard,
+  then the written line. Lines are logged (on the server, without the player) for review, and a person can switch the
+  path off from the server without a release.
+- *Language.* Chinese and Japanese are judged by a native reader before the path is opened in them; Japanese held to the
+  register of each person (Haru's 俺, Mr Kuze's older polite speech).
+
 ## Checks
 
 - `tools/locals_unit.js` (static, in `tools/check.sh`): every line in three languages and none the English unchanged;

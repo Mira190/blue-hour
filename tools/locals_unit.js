@@ -171,5 +171,45 @@ me.mode = 'foot'; me.taken = false;
 goTo('haru', 3); min = hm('23:39'); run(1); min = hm('23:41'); run(1);
 expect(st('haru').tonight.did.hour === 1, 'twenty to midnight beside Haru: the last song');
 
-console.log(fails ? `${fails} failure(s), ${oks} passed` : `locals: all ${oks} passed`);
-process.exit(fails ? 1 : 0);
+// ---- the generated word (localsvoice.js): off by default; guardrails; the mock through the interface; the fallback
+eval(fs.readFileSync(path.join(R, 'web/game/localsvoice.js'), 'utf8'));
+{ const V = OELocalsVoice;
+  // every written word in passing, goodbye and greeting passes the guard in its own language (the guard is not tighter
+  // than the voice the writers gave them)
+  let n = 0;
+  for (const l of ['en', 'zh', 'ja']) for (const c of CAST) for (const k of ['small.any', 'small.again', 'small.rain', 'bye.any', 'bye.warm', 'hello', 'again']) {
+    const t = D[l][`dyn.locals.${c.id}.${k}`]; if (!t) continue; n++;
+    const g = V.guard(t, { lang: l, c }); if (!g.text) fail(`guard: the written ${l} ${c.id}.${k} is refused (${g.why}): "${t}"`);
+  }
+  ok(`guard: ${n} written lines pass`);
+  const bad = [['As an AI language model, I cannot stand here.', 'en'], ['Check www.example.com for my songs!', 'en'], ['This game is fun 🎸', 'en'],
+    ['x'.repeat(200), 'en'], ['今晚的雨很大。', 'en'], ['The rain is heavy tonight.', 'ja'], ['今晚的雨很大。', 'ja'], ['今夜は雨がひどいね。', 'zh'],
+    ['I hate you, idiot.', 'en'], ['Meet me at eleven, here is my number.', 'en'], ['Line one.\nLine two.', 'en'], ['- a list\n- of things', 'en']];
+  for (const [t, l] of bad) { const g = V.guard(t, { lang: l }); if (g.text) fail(`guard: "${t.slice(0, 40)}" (${l}) passed`); }
+  ok(`guard: ${bad.length} lines out of the street, too long, in another language, unkind or more than a line refused`);
+  const words = k => OEI18n.t(`dyn.locals.${k}`), c = CAST.find(q => q.id === 'haru');
+  const pr = V.prompt({ c, words, mem: { met: 2, warm: 2, last: 'everyone', lastDid: 'photo' }, moment: { time: '21:00', sky: 'rain', place: 'Hachiko Square' }, lang: 'ja' });
+  expect(/Japanese/.test(pr.system) && /Never mention games/.test(pr.system) && /under 70 characters/.test(pr.system) && /Haru/.test(pr.system) && /everyone/.test(pr.user) && /photograph/.test(pr.user) && /21:00/.test(pr.user) && /rain/.test(pr.user), 'the prompt: the person, their own lines, the rules, the language, the memory and the moment');
+  expect(V.create({ words }).on === false, 'no backend: the path is off');
+}
+// played through the regulars: with the mock, the word in passing is generated; with a bad backend, the written line
+const playVoice = async backend => {
+  const c0 = ctx(); c0.voice = OELocalsVoice.create({ backend, words: k => OEI18n.t(`dyn.locals.${k}`) }); c0.moment = () => ({ time: '21:00', sky: 'clear', place: 'Hachiko Square' });
+  const L4 = OELocals.create(c0); L4.begin(); min = hm('21:00'); wet = false;
+  const keepNow = store['bh-locals']; const k = JSON.parse(keepNow); k.who.kuze = { met: 1, warm: 3, heard: { birds: 'help', wife: 'worth', station: 'crossing' }, last: 'help', lastVisit: 1 }; store['bh-locals'] = JSON.stringify(k);
+  const L5 = OELocals.create(c0); L5.begin(); goTo('kuze', 2);
+  for (let i = 0; i < 4; i++) L5.tick(0.25, false);
+  await new Promise(r => setTimeout(r, 120)); L5.tick(0.25, false);
+  said = []; L5.talk('kuze');
+  const st5 = L5.state().find(q => q.id === 'kuze'); L4.end(); L5.end();
+  return { said: st5.said, line: said[0] ? said[0].lines[1] : '', stats: c0.voice.stats };
+};
+(async () => {
+  const g1 = await playVoice('mock');
+  expect(g1.said === 'generated' && g1.stats.used === 1, `with the mock, Mr Kuze's word in passing is the generated one (${JSON.stringify(g1)})`);
+  const g2 = await playVoice('mock-bad');
+  expect(g2.said === 'written' && g2.line === OEI18n.t('dyn.locals.kuze.small.any') && g2.stats.fell['out of the street'] === 1, `with a backend out of the street, the written line (${JSON.stringify(g2)})`);
+  console.log(fails ? `${fails} failure(s), ${oks} passed` : `locals: all ${oks} passed`);
+  process.exit(fails ? 1 : 0);
+})();
+
