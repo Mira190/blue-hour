@@ -439,7 +439,6 @@ window.OEHero = (function () {
         Promise.resolve(ready).catch(e => console.warn('hero warm-up:', e)).then(() => {
           if (L.root !== root) return;
           L.state = 'ready';
-          L.h.ready = true; // (its rails and carriageway as built are final: what a ride's pick-up is chosen by, rides.js railsKnown)
           console.info(`hero ${L.h.id}: ${L.mats.length} materials, ready in ${Math.round(performance.now() - t0)} ms (${Object.entries(at).map(([k, v]) => `${k} ${v}`).join(', ')})`);
         });
       }, undefined, e => { console.warn(`hero ${L.h.id} unavailable:`, e); L.state = 'failed'; });
@@ -491,7 +490,6 @@ window.OEHero = (function () {
       if (L.h._probe) { L.h._probe.rt.texture.dispose(); L.h._probe.rt.dispose(); if (L.h._probe.uv) L.h._probe.uv.dispose(); L.h._probe = null; }
       showHidden(L, true);
       L.h.shown = false; // (let go: nobody stands on its paving)
-      L.h.ready = false;
       Object.assign(L, { state: 'idle', root: null, mats: [], tubes: [], chases: [], wins: [], fine: 'idle', fineRoot: null, fineMeshes: [] });
     }
 

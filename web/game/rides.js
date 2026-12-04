@@ -148,18 +148,15 @@ window.OEGameRides = function (g) {
   // the kerb side of where it will stand, from its flank 2.2 m out over the pavement along its length, is looked at, and
   // where a rail is there the stop is brought back along its way to the first opening with its kerb side still on the
   // carriageway (as far as 25 m, never behind where it is now); none found, it stops where it was to.
-  // (a level's rails once it is ready, h.ready, hero.js: read while it was still loading they were not yet the ones built, and
-  // a ride ordered then by the Scramble was sent 24 m on to an opening the finished level does not have)
-  const railAt = (x, y) => { for (const h of g.G.hero || []) if (h.ready && h.rail && h.rail(x, y)) return true; return false; };
-  const railsAny = () => (g.G.hero || []).some(h => h.ready && h.rail);
+  const railAt = (x, y) => { for (const h of g.G.hero || []) if (h.rail && h.rail(x, y)) return true; return false; };
+  const railsAny = () => (g.G.hero || []).some(h => h.rail);
   // whether the rails at (x, y) are known: no hero level reaches there, or every one that does has been built (game.js
   // builds a level's rail cells, h.rail, as it loads round you). A pick-up chosen before then was chosen blind to them
-  const railsKnown = (x, y) => (g.G.hero || []).every(h => !h.at || !h.r || Math.hypot(x - h.at[0], y - h.at[1]) > h.r + 20 || !!(h.ready && h.rail));
-  // A ride ordered while the hero level round you was still loading chose its pick-up blind to the level's guard rails
-  // (openPlace and openKerb saw none), and came to stop with one between its door and you; where the level was in first,
-  // the same order was sent to the opening in the rail 30 m on. Which one a ride got was the race between the order and
-  // the level's load (tools/ride_rails.js: 342.6, -1025.4 on a runner, 328.2, -994.2 here, from one spot). Once the rails
-  // are built the pick-up is looked at again, and the car coming is sent on to the opening by road
+  const railsKnown = (x, y) => (g.G.hero || []).every(h => !h.at || !h.r || Math.hypot(x - h.at[0], y - h.at[1]) > h.r + 20 || !!h.rail);
+  // A ride ordered before the hero level round you has built its rails (h.rail, made as the level loads: game.js) chose
+  // its pick-up and where it pulls in blind to them (openPlace and openKerb saw none), and could come to stop with a rail
+  // between its door and you. Once the rails are built the pick-up is looked at again, and the car coming is sent on by
+  // road to the opening, and where it pulls in is looked at again too (tools/ride_rails.js reports a ride ordered blind)
   function railsLate(o, st) {
     if (!o.railBlind || o.phase !== 'coming' || !railsKnown(o.pickup.x, o.pickup.y)) return;
     const q = openPlace(o.pickup);

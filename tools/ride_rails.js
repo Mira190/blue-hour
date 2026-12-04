@@ -23,7 +23,9 @@ if (require.main === module) (async () => {
     const r = await p.evaluate(async ([x, y, hail]) => {
       const g = window.__game, R = window.__rails, st0 = g.nav.stand(x, y, g.nav.terrain(x, y) + 1.5, { rMax: 3 });
       if (!st0) return { at: [x, y], skip: 'nowhere to stand' };
-      if (g.ride()) { g.cancelRide(); g.advance(1); }
+      // (the last spot's car driven off first: one still standing within 25 m is taken back where it stands, rides.js backIn,
+      // and that ride's pick-up is wherever the last one stopped, not one chosen from here)
+      if (g.ride()) { g.cancelRide(); for (let i = 0; i < 60; i++) { g.advance(0.25); const q = g.ride(); if (!q || q.phase !== 'leaving' || Math.hypot(q.drv.st.x - st0.x, q.drv.st.y - st0.y) > 30) break; } }
       g.player.x = st0.x; g.player.y = st0.y; g.player.z = st0.z; g.player.mode = 'foot';
       g.advance(1);
       for (let i = 0; i < 60; i++) { R.levels(); g.advance(0.1); await new Promise(r => setTimeout(r, 100)); if (g.hero().state().every(L => L.state !== 'loading')) break; }
@@ -31,7 +33,7 @@ if (require.main === module) (async () => {
       if (hail) g.hail(); else g.orderRide({ id: 'test', name: 'Hachiko', at: [372.5, -1042.5] });
       const o = g.ride();
       if (!o) return { at: [x, y], skip: 'no ride came' };
-      const blindAtOrder = !!o.railBlind;
+      const blindAtOrder = !!o.railBlind, takenBack = o.phase !== 'coming'; // (takenBack: the last ride's car, still standing by, taken back where it stood: rides.js backIn)
       const hits = [], out = { at: [+st0.x.toFixed(1), +st0.y.toFixed(1)], pickup: [+o.pickup.x.toFixed(1), +o.pickup.y.toFixed(1)] };
       let t = 0;
       for (; t < 150 && g.ride() === o && o.phase === 'coming'; t += 1 / 30) {
@@ -51,13 +53,13 @@ if (require.main === module) (async () => {
       out.stop = [+c.x.toFixed(1), +c.y.toFixed(1)];
       out.door = R.across(dx + ox * 2.2, dy + oy * 2.2, dx - ox * 0.3, dy - oy * 0.3, c.z).slice(0, 2);
       out.hits = hits;
-      out.blind = { atOrder: blindAtOrder, moved: o.railMoved ?? null, loading: (g.hero().state() || []).filter(L => L.state === 'loading').map(L => L.id) }; // (the rails round the pick-up unknown when it was ordered, and whether it was sent on: rides.js railsLate)
+      out.blind = { takenBack, line: o.pickup.line, atOrder: blindAtOrder, moved: o.railMoved ?? null, loading: (g.hero().state() || []).filter(L => L.state === 'loading').map(L => L.id) }; // (the rails round the pick-up unknown when it was ordered, and whether it was sent on: rides.js railsLate)
       if (out.door.length) { const [rx, ry] = out.door[0]; out.why = { gameRail: (g.G.hero || []).some(h => h.rail && h.rail(rx, ry)), cells: (g.G.hero || []).map(h => h.railCells || 0), back: o.kerbBack || 0 }; }
       return out;
     }, [x, y, !!process.env.HAIL]);
     const fail = !r.skip && (r.hits.length || r.door.length || r.phase === 'coming');
     if (fail) bad++;
-    const cause = r.skip ? '' : r.hits.length ? 'through a rail' : r.door.length ? `rail at the door (${r.why && r.why.gameRail ? 'known to the game' : 'not known to the game'}, ordered ${r.blind.atOrder ? 'blind to the rails' : 'with the rails known'}${r.blind.moved != null ? `, sent on ${r.blind.moved} m` : ''})` : r.phase === 'coming' ? `held ${r.held ? `by ${r.held.why} ${r.held.intent}` : ''}` : '';
+    const cause = r.skip ? '' : r.hits.length ? 'through a rail' : r.door.length ? `rail at the door (${r.why && r.why.gameRail ? 'known to the game' : 'not known to the game'}, ordered ${r.blind.takenBack ? 'as the last ride taken back where it stood' : r.blind.atOrder ? 'blind to the rails' : 'with the rails known'}, pick-up on line ${r.blind.line}${r.blind.loading && r.blind.loading.length ? `, ${r.blind.loading.join(' ')} loading` : ''}${r.blind.moved != null ? `, sent on ${r.blind.moved} m` : ''})` : r.phase === 'coming' ? `held ${r.held ? `by ${r.held.why} ${r.held.intent}` : ''}` : '';
     console.log(`${fail ? 'FAIL' : r.skip ? 'skip' : 'ok  '} from ${r.at.join(', ')}: ${cause ? `${cause}; ` : ''}${r.skip || `pick-up ${r.pickup.join(', ')}, ${r.phase} after ${r.t} s, stopped at ${r.stop.join(', ')}${r.held ? `; held: ${JSON.stringify(r.held)}` : ''}${r.hits.length ? `; through a rail ${JSON.stringify(r.hits)}` : ''}${r.door.length ? `; a rail between its door and the pavement at ${JSON.stringify(r.door)} ${JSON.stringify(r.why)}` : ''}`}`);
   }
   console.log(`rails read: ${await p.evaluate(() => window.__rails.points())} points`);
