@@ -38,7 +38,10 @@ const keep = new Set((JSON.parse(fs.readFileSync(path.join(R, 'web/i18n/keep.jso
 const need = [];
 for (const c of CAST) {
   const p = `dyn.locals.${c.id}.`;
-  for (const k of ['role', 'hello', 'again', 'back', 'back.warm', 'back.cold', 'cold', 'small.any', 'small.again', 'small.rain', 'bye.any', 'bye.warm', 'bye.cold', 'bark.rain', 'bark.hour', 'bark.honk', 'bark.close', 'bark.photo', 'bark.took', 'bark.kind', 'seen.kind', 'back.did_kind']) need.push(p + k);
+  for (const k of ['role', 'hello', 'again', 'back', 'back.warm', 'back.cold', 'cold', 'small.any', 'small.again', 'small.rain', 'bye.any', 'bye.warm', 'bye.cold', 'bark.rain', 'bark.hour', 'bark.honk', 'bark.close', 'bark.photo', 'bark.took', 'bark.kind']) need.push(p + k);
+  // (every deed they can remember has its word tonight and on the next visit: Saki had none for standing too close, and a
+  // second visit's greeting fell back without the harness knowing why, ride2 of 4 December 2026)
+  for (const k of OELocals.DIDS) need.push(`${p}seen.${k}`, `${p}back.did_${k}`);
   if (c.id === 'haru') need.push(`${p}bark.crowd`);
   for (const k of c.back) need.push(`${p}back.${k}`);
   for (const t of c.topics) { need.push(`${p}t.${t.id}.1`); for (const ch of t.choices) need.push(`${p}t.${t.id}.c.${ch.k}`, `${p}t.${t.id}.r.${ch.k}`); }
@@ -50,7 +53,7 @@ for (const k of need) for (const l of ['en', 'zh', 'ja']) {
 }
 // (every key of theirs in English is one the code can ask for: none left over from a line taken out)
 const asked = new Set(need);
-for (const k of Object.keys(D.en)) if (k.startsWith('dyn.locals.') && !asked.has(k) && !/\.(seen\.|back\.did_|t\.[a-z_]+\.\d|t\.[a-z_]+\.r\.[a-z_]+\.\d|bark\.photo_warm)/.test(k)) fail(`en: ${k} is asked for by nothing`);
+for (const k of Object.keys(D.en)) if (k.startsWith('dyn.locals.') && !asked.has(k) && !/\.(t\.[a-z_]+\.\d|t\.[a-z_]+\.r\.[a-z_]+\.\d|bark\.photo_warm)/.test(k)) fail(`en: ${k} is asked for by nothing`);
 ok(`${need.length} lines in three languages`);
 
 // ---- a page: the clock, the sky, where you are, and the talk's box answered from a queue

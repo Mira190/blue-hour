@@ -41,11 +41,14 @@ window.OEHappen = (function () {
     const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     const pick = a => a[Math.floor(Math.random() * a.length)];
     // a place on the pavement `r` metres from (x, y) where the camera is not looking, or null
+    // out of sight: outside the frame, or behind something solid (a wall, a pillar, a kiosk). The frame alone left nowhere
+    // to come from on an open corner of the square, where every pavement round you is in the frame (ride2, phone, 4 Dec 2026)
+    const hidden = (X, Y, z) => !ctx.sees(X, Y, z + 1.2) || (!!ctx.seen && !ctx.seen(X, Y, z + 1.2));
     function unseenAt(x, y, r, away = null) {
       const o = away != null ? away : Math.random() * 6.283; // (every way round in turn from there, the nearest to `away` first)
       for (let k = 0; k < 24; k++) {
         const a = o + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.2618, X = x + Math.sin(a) * r, Y = y + Math.cos(a) * r, z = ctx.walkable(X, Y);
-        if (z != null && !ctx.sees(X, Y, z + 1)) return [X, Y, z];
+        if (z != null && hidden(X, Y, z)) return [X, Y, z];
       }
       return null;
     }
@@ -56,7 +59,7 @@ window.OEHappen = (function () {
       const z0 = ctx.walkable(x, y); if (z0 == null) return null;
       for (const r of [11, 14, 9, 17, 7]) for (const da of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) {
         const a = away + da, X = x + Math.sin(a) * r, Y = y + Math.cos(a) * r, z = ctx.walkable(X, Y);
-        if (z == null || Math.abs(z - z0) > 0.6 || ctx.sees(X, Y, z + 1)) continue;
+        if (z == null || Math.abs(z - z0) > 0.6 || !hidden(X, Y, z)) continue;
         let clear = true;
         for (let s = 0.8; s < r && clear; s += 0.8) { const zz = ctx.walkable(x + Math.sin(a) * s, y + Math.cos(a) * s); if (zz == null || Math.abs(zz - z0) > 0.6) clear = false; }
         if (clear) return [X, Y, z];
@@ -71,13 +74,24 @@ window.OEHappen = (function () {
       if (f) f.who = { name, role: T(`role.${cur.kind}`), alive: true, color: '#c8d3e0', voice: { pitch: cur.pitch || 200 } };
       return f;
     }
-    function walk(f, to, pace = 1.15) { f.pace = pace; const pts = ctx.route ? ctx.route(f.x, f.y, f.z, to[0], to[1]) : null; f.way = pts && pts.length > 1 ? pts.slice(1).map(q => [q[0], q[1]]) : [[to[0], to[1]]]; const q = f.way.shift(); f.walkTo(q[0], q[1], pace); }
-    function step(f, dt) { if (!f) return; if (!f.to && f.way && f.way.length) { const q = f.way.shift(); f.walkTo(q[0], q[1], f.pace || 1.15); } f.animate(dt); }
+    function walk(f, to, pace = 1.15) { f.pace = pace; f.goal = [to[0], to[1]]; f.prog = null; const pts = ctx.route ? ctx.route(f.x, f.y, f.z, to[0], to[1]) : null; f.way = pts && pts.length > 1 ? pts.slice(1).map(q => [q[0], q[1]]) : [[to[0], to[1]]]; const q = f.way.shift(); f.walkTo(q[0], q[1], pace); }
+    function step(f, dt) {
+      if (!f) return;
+      if (!f.to && f.way && f.way.length) { const q = f.way.shift(); f.walkTo(q[0], q[1], f.pace || 1.15); }
+      f.animate(dt);
+      // (held: walking and not 0.3 m further on for this long, someone in the way, you among them; read by each moment, so that
+      // nobody stands pressing on a back for ever: the pass's owner stopped behind you and never noticed, ride2 4 Dec 2026)
+      // (measured as getting nearer where they are going, not as moving: pushed round someone's shoulder they shuffle in place)
+      const goal = f.goal || f.to, dg = goal ? Math.hypot(goal[0] - f.x, goal[1] - f.y) : 0, going = !!(f.to || (f.way && f.way.length));
+      if (!going || !f.prog) f.prog = { d: dg, t: 0 }; else if (dg < f.prog.d - 0.3) f.prog = { d: dg, t: 0 }; else f.prog.t += dt;
+      f.stuck = going ? f.prog.t : 0;
+    }
     // (up to you by the walk's ways, the way asked again as you move: never through a wall)
     function toMe(f, me, pace) { if (!f.toMeAt || dist(f.toMeAt, [me.x, me.y]) > 2.5) { f.toMeAt = [me.x, me.y]; walk(f, [me.x, me.y], pace); } }
     const arrived = f => f && !f.to && !(f.way && f.way.length);
     function finish(after = true) {
       if (!cur) return;
+      log.push(`${cur.kind} ended at ${cur.ph || 'start'} after ${(cur.t || 0).toFixed(1)} s, ${t.toFixed(1)}`); if (log.length > 8) log.shift();
       if (cur.f) { cur.f.remove(); cur.f = null; }
       if (cur.item) { ctx.world.remove(cur.item); cur.item.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); }); cur.item = null; } // (a card's faces are six materials, each disposed)
       if (cur.lent) for (const p of cur.lent) ctx.crowd.dismiss(p);
@@ -96,12 +110,12 @@ window.OEHappen = (function () {
           // (every way round you in turn, from a random start: not left to chance, which missed now and then on a phone)
           let a0 = null, a1 = null;
           const o0 = Math.random() * 6.283;
-          for (let k = 0; k < 24 && !a1; k++) for (const r0 of [12, 15, 10]) {
+          for (let k = 0; k < 24 && !a1; k++) for (const r0 of [12, 15, 10, 18, 8]) {
             if (a1) break;
             const a = o0 + k * 0.2618, X0 = me.x + Math.sin(a) * r0, Y0 = me.y + Math.cos(a) * r0, z0 = ctx.walkable(X0, Y0);
-            if (z0 == null || ctx.sees(X0, Y0, z0 + 1)) continue;
+            if (z0 == null || !hidden(X0, Y0, z0)) continue;
             const away = a + Math.PI;
-            for (let j = 0; j < 9 && !a1; j++) for (const r1 of [16, 20, 13]) { const b = away + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.17, X = me.x + Math.sin(b) * r1, Y = me.y + Math.cos(b) * r1, z = ctx.walkable(X, Y); if (z != null) { a0 = [X0, Y0, z0]; a1 = [X, Y, z]; break; } }
+            for (let j = 0; j < 19 && !a1; j++) for (const r1 of [16, 20, 13, 24, 10]) { const b = away + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.17, X = me.x + Math.sin(b) * r1, Y = me.y + Math.cos(b) * r1, z = ctx.walkable(X, Y); if (z != null) { a0 = [X0, Y0, z0]; a1 = [X, Y, z]; break; } }
           }
           if (!a0 || !a1) { whyNot = !a0 ? 'nowhere out of sight to come from' : 'no pavement past you to go to'; return false; }
           cur.thing = wet && min > 18 * 60 ? 'glove' : 'pass'; cur.c = cur.thing === 'glove' ? 'R_Female_Adult_04' : 'R_Business_Male_03'; cur.pitch = cur.thing === 'glove' ? 230 : 165;
@@ -112,10 +126,10 @@ window.OEHappen = (function () {
           step(cur.f, dt);
           const f = cur.f, d = dist([f.x, f.y], [me.x, me.y]);
           if (cur.ph === 'walk') { // (dropped as they pass nearest you, at their heel)
-            if (d < cur.best) cur.best = d; else if (cur.best < 7) { cur.itemAt = [f.x - Math.sin(f.yaw || 0) * 0.4, f.y - Math.cos(f.yaw || 0) * 0.4]; cur.item = item(cur.thing, cur.itemAt[0], cur.itemAt[1], f.z); cur.ph = 'dropped'; }
+            if (d < cur.best && f.stuck < 5) cur.best = d; else if (cur.best < 7 || f.stuck >= 5) { cur.itemAt = [f.x - Math.sin(f.yaw || 0) * 0.4, f.y - Math.cos(f.yaw || 0) * 0.4]; cur.item = item(cur.thing, cur.itemAt[0], cur.itemAt[1], f.z); cur.ph = 'dropped'; }
             if (arrived(f)) finish(false);
           // (dropped: a few metres on they notice, stop and pat their pockets)
-          } else if (cur.ph === 'dropped' && (arrived(f) || (cur.itemAt && dist([f.x, f.y], cur.itemAt) > 5.5))) { cur.ph = 'search'; cur.st = t; f.to = null; f.way = null; f.face(f.x - 1, f.y); if (f.rig && f.rig.setLook) f.rig.setLook({ clip: 'LookAround' }); bark([f.x, f.y, f.z + 2.2], T(`drop.search.${cur.thing}`)); }
+          } else if (cur.ph === 'dropped' && (arrived(f) || f.stuck > 4 || (cur.itemAt && dist([f.x, f.y], cur.itemAt) > 5.5))) { cur.ph = 'search'; cur.st = t; f.to = null; f.way = null; f.face(f.x - 1, f.y); if (f.rig && f.rig.setLook) f.rig.setLook({ clip: 'LookAround' }); bark([f.x, f.y, f.z + 2.2], T(`drop.search.${cur.thing}`)); }
           else if (cur.ph === 'search' && t - cur.st > 50 && !cur.held) { if (f.rig && f.rig.setLook) f.rig.setLook({ clip: null }); walk(f, unseenAt(f.x, f.y, 25) || [f.x + 20, f.y]); cur.ph = 'gone'; }
           else if (cur.ph === 'gone' && (arrived(f) || !ctx.sees(f.x, f.y, f.z + 1))) finish();
           if (d > 90) finish();
@@ -242,7 +256,14 @@ window.OEHappen = (function () {
       t += dt;
       const me = ctx.here(), min = ctx.clock(), wet = !!ctx.rain();
       if (wetWas === false && wet) wetAt = t; wetWas = wet;
-      if (cur) { if (!busy) KINDS[cur.kind].tick(dt, me); else if (cur.f) cur.f.animate(dt); }
+      if (cur) {
+        if (!busy) KINDS[cur.kind].tick(dt, me); else if (cur.f) cur.f.animate(dt);
+        // (anyone on their way out held a long while: the moment is over, taken away where nobody sees)
+        if (cur && !busy && cur.f && /^(gone|off|going|with)$/.test(cur.ph) && cur.f.stuck > 25 && (!ctx.sees(cur.f.x, cur.f.y, cur.f.z + 1) || cur.f.stuck > 60)) finish();
+      }
+      // (one asked for that could not begin yet, nowhere out of sight to come from with the view as it was: asked again as
+      // the view moves, for twenty seconds; a camera still coming to you after a jump framed the whole corner, ride2 4 Dec)
+      else if (want && t < want.until) { if (t >= want.next) { want.next = t + 0.5; if (start(want.k)) want = null; } }
       else if ((wait -= dt) <= 0 && (check -= dt) <= 0 && !ctx.busy() && !window.__happenOff) { // (__happenOff: a harness that plays other beats holds them off, tools/walk_play.js)
         check = 2;
         const can = Object.keys(KINDS).filter(k => KINDS[k].when(me, min, wet));
@@ -252,13 +273,15 @@ window.OEHappen = (function () {
       if (bt > 0) { bt -= dt; const p = bAt && !hide ? ctx.see(bAt[0], bAt[1], bAt[2], { pad: 40, key: 'happen' }) : null; const o = !p || p.why || bt <= 0 ? '0' : bt < 0.6 ? (bt / 0.6).toFixed(2) : '1'; if (o !== bo) { bo = o; bubble.style.opacity = o; } if (p && !p.why) bubble.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`; }
       else if (bo !== '0') { bo = '0'; bubble.style.opacity = '0'; }
     }
-    let whyNot = '';
+    let whyNot = '', want = null;
+    const log = []; // (how the last few ended, for a check that missed one)
     function start(k) { whyNot = ''; cur = { kind: k, t: 0 }; if (!KINDS[k].begin(ctx.here(), ctx.clock(), !!ctx.rain())) { cur = null; return false; } return true; }
     function near(me) { if (!cur || busy || me.mode !== 'foot') return null; return KINDS[cur.kind].near(me) || null; }
     return {
       tick, near,
-      force: k => { if (cur) finish(false); wait = 0; return start(k); }, // (for the checks: one now)
+      force: k => { if (cur) finish(false); wait = 0; want = null; if (start(k)) return true; want = { k, until: t + 20, next: t }; return 'pending'; }, // (for the checks: one now, or as soon as it can begin)
       whyNot: () => whyNot,
+      log: () => log.slice(),
       when: k => KINDS[k].when(ctx.here(), ctx.clock(), !!ctx.rain()),
       end: () => { finish(false); wait = FIRST; },
       state: () => (cur ? { kind: cur.kind, ph: cur.ph, held: !!cur.held, thing: cur.thing || '', x: cur.f ? cur.f.x : cur.q ? cur.q.x : null, y: cur.f ? cur.f.y : cur.q ? cur.q.y : null, item: cur.itemAt || null, lent: cur.lent ? cur.lent.length : 0, bark: bt > 0 ? bubble.textContent : '', said: lastBark } : { kind: null, said: lastBark, wait, done: Object.assign({}, done), bark: bt > 0 ? bubble.textContent : '' }),
