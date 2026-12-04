@@ -572,8 +572,9 @@ window.OEGameReplay = function (g) {
   let grade = null;
   function open() {
     if (R.on) return true;
-    if (!allowed() || count < HZ * 2) { g.H.toast(count < HZ * 2 ? OEI18n.t('replay.too_short') : OEI18n.t('replay.not_here')); return false; }
-    if (g.photo.on || g.closeup || g.dlg.open || g.cine.active || (g.story && g.story.film)) return false;
+    if (!allowed() || count < HZ * 2) { R.why = count < HZ * 2 ? `${count} samples` : 'not the walk'; g.H.toast(count < HZ * 2 ? OEI18n.t('replay.too_short') : OEI18n.t('replay.not_here')); return false; }
+    R.why = g.photo.on ? 'photo' : g.closeup ? 'closeup' : g.dlg.open ? 'a talk' : g.cine.active ? `a shot (${g.cine.label})` : g.story && g.story.film ? 'a film' : '';
+    if (R.why) return false;
     build();
     save();
     R.on = true; R.play = true;
