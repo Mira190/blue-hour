@@ -381,6 +381,48 @@ window.OEAudio = (function () {
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
     s.connect(f); f.connect(g); g.connect(B.self); s.start(t, Math.random()); s.stop(t + 0.14); free(s, g);
   }
+  // A loose thing of the street hitting the paving or something else (loose.js; docs/LOOSE.md "Sound"): a struck
+  // body's few modes (a sine each, its own decay) over the contact's short noise, by what it is made of; on wet paving a
+  // slap of water over it and the bright modes dulled. mat: pvc (a cone, a bar, a barrier's boards, a recycling box),
+  // steel (a signboard, a barrier's legs, a scaffold's pipe), can (aluminium), card, bike (a frame and its bell), bag (a
+  // sandbag), pail (an empty plastic pail), vinyl (an umbrella); level 0..1 (the hit's speed and the distance), pan -1..1
+  const KNOCK = {
+    pvc: { m: [[420, 0.09, 1], [1130, 0.05, 0.45], [2310, 0.03, 0.2]], n: [1900, 1.2, 0.035, 0.5] },
+    steel: { m: [[360, 0.32, 0.8], [940, 0.24, 0.6], [1730, 0.17, 0.42], [2960, 0.11, 0.25]], n: [3200, 0.9, 0.025, 0.45], again: 0.045 },
+    can: { m: [[1870, 0.16, 0.7], [3080, 0.11, 0.55], [4750, 0.07, 0.4], [6200, 0.05, 0.25]], n: [6000, 1.5, 0.018, 0.4] },
+    card: { m: [[150, 0.06, 1]], n: [900, 0.8, 0.05, 0.9] },
+    bike: { m: [[290, 0.28, 0.7], [810, 0.22, 0.55], [1520, 0.15, 0.4], [2610, 0.9, 0.12]], n: [2600, 0.8, 0.04, 0.6], again: 0.06 },
+    bag: { m: [[85, 0.11, 1]], n: [480, 0.7, 0.07, 1] },
+    pail: { m: [[300, 0.07, 1], [760, 0.045, 0.5]], n: [1500, 1, 0.03, 0.45] },
+    vinyl: { m: [], n: [2800, 0.9, 0.07, 0.8] },
+  };
+  function strike(mat, level = 1, pan = 0, wet = 0) {
+    const K = KNOCK[mat] || KNOCK.pvc;
+    if (!ctx || muted || level < 0.02 || shed >= 2) return false;
+    const life = 0.5 + Math.max(0, ...K.m.map(q => q[1])) * 2, wetK = Math.max(0, Math.min(1, wet));
+    const dst = out(0.16 * Math.min(1, level), pan, life, 12000 - 6500 * wetK, 'near'), t0 = ctx.currentTime + LEAD;
+    const hit = (t, k) => {
+      for (const [f, d, a] of K.m) {
+        const o = ctx.createOscillator(), g = ctx.createGain(), fr = f * (0.94 + Math.random() * 0.12);
+        o.type = 'sine'; o.frequency.value = fr; g.gain.value = 0;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(a * k, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(dst); o.start(t); o.stop(t + d + 0.02); free(o, g);
+      }
+      const [fc, q, d, a] = K.n, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noise; f.type = 'bandpass'; f.frequency.value = fc; f.Q.value = q; g.gain.value = 0;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(a * k, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      s.connect(f); f.connect(g); g.connect(dst); s.start(t, Math.random()); s.stop(t + d + 0.02); free(s, f, g);
+    };
+    hit(t0, 1);
+    if (K.again && level > 0.25) hit(t0 + K.again * (0.8 + Math.random() * 0.5), 0.45); // (a frame's second contact: the clatter)
+    if (wetK > 0.15) { // the water on the paving thrown up: a short hiss of high noise
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), d = 0.07 + 0.08 * wetK;
+      s.buffer = noise; f.type = 'highpass'; f.frequency.value = 2400; g.gain.value = 0;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.5 * wetK, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      s.connect(f); f.connect(g); g.connect(dst); s.start(t0, Math.random()); s.stop(t0 + d + 0.02); free(s, f, g);
+    }
+    return true;
+  }
   // a little penguin's bray: a run of nasal pulses, rising and falling; level 0..1 with distance
   function penguin(level = 1) {
     if (!ctx || muted || level <= 0 || shed >= 2 || !take(1.5)) return;
@@ -1879,5 +1921,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, bell, kan, thump, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();

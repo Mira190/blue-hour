@@ -2389,7 +2389,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return out;
   }
   // the lamp posts and trunks near (x, y), for a car to hit
-  function postsNear(x, y, r) { const out = []; posts.near(x, y, r, q => out.push(q)); return out; }
+  function postsNear(x, y, r) { const out = []; posts.near(x, y, r, q => { if (!q.soft) out.push(q); }); return out; } // (not a loose thing's: your car moves it, loose.js)
   // the people near (x, y), for a car to stop for
   function peopleNear(x, y, r) {
     const out = [];
@@ -3945,6 +3945,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let walk = null, walkUi = null, tonight = null, regulars = null; // (regulars: the street's own people, regulars.js)
   let koban = null; // (the police box's eye on the walk: koban.js)
   let taken = null; // (a car taken on the walk: its driver and the street, taken.js)
+  let loose = null; // (the street's loose things and the works yard, loose.js and site.js: on the walk only)
+  let site = null;
   let fares = null; // (a taxi taken on the walk, worked: who hails it and where they go, fares.js)
   // a controller (pad.js): its buttons are the keys the keyboard has for them, its sticks are read in simulate, and the
   // card or panel that is up has its buttons moved through and pressed
@@ -5503,6 +5505,22 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // the koban (koban.js; game.json walk.koban): its officer watches the crossing, and a walk against the light is noticed
     if (window.OEKoban && G.walk && G.walk.koban) koban = OEKoban.create({ spot: G.walk.koban, junctions, carriageway: (x, y) => (nav.carriageway ? nav.carriageway(x, y) : null), facing: () => cam.yaw,
       whistle: (level, pan, long) => A.whistle && A.whistle(level, pan, long), say: html => H.toast(html), corner: stage.querySelector('#g-walk-where') });
+    // the street's loose things (loose.js; data/<map>/loose.json) and the works yard by the station (site.js): made on the
+    // walk only, drawn and simulated near you; the koban notices a habit of knocking them over
+    if (window.OELoose && G.walk) fetch(`data/${cityId}/loose.json`).then(r => (r.ok ? r.json() : null)).then(data => {
+      if (!data) return;
+      if (window.OESite && data.site) site = OESite.create({ THREE, world, data: data.site, floor: (x, y, z) => { const f = nav.floorAt(x, y, z); return f ? f.z : null; }, clock: () => clock.min, night: () => U.uNight.value, streetLit: Wd.streetLit });
+      loose = OELoose.create({ THREE, world, data, extra: site ? site.things : [],
+        floor: (x, y, z) => { const f = nav.floorAt(x, y, z); return f ? f.z : null; },
+        wall: (x, y, z) => !!nav.solid(x, y, z, 0.05),
+        road: (x, y) => (nav.carriageway ? nav.carriageway(x, y) === true : inRoad(x, y, nav.terrain(x, y), 0)),
+        posts, knock: (m, l, p, w) => !!(A.strike && A.strike(m, l, p, w)),
+        weather: () => { const S = window.OEWeather && OEWeather.S; return S && weather ? { wind: S.wind, speed: S.windSpeed, gust: S.gust, rain: weather.state.rain, wet: weather.state.wet } : null; },
+        seen: (x, y, z) => { markV.set(x, z, -y).project(camera); return Math.abs(markV.x) < 1.05 && Math.abs(markV.y) < 1.05 && markV.z < 1 && Math.hypot(camera.position.x - x, -camera.position.z - y) < 90 && !nav.col.pick(camera.position.x, -camera.position.z, camera.position.y, x, y, z + 0.2); },
+        note: (k, at) => !!(koban && koban.note(k, at)),
+        staff: () => { if (!lib || !lib.tpl) return null; const real = (realCast() || []).filter(n => lib.tpl[n] && !PLAYER_LOOKS[n]); if (!real.length) return null; const rig = makeRig({ character: real[Math.floor(Math.random() * real.length)] }); return rig && rig.root && !rig.pending ? rig : null; },
+        streetLit: Wd.streetLit });
+    }).catch(e => console.warn('loose: no list of the street\'s things', e));
     // a car taken on the walk, and the street that notices (taken.js): its driver out of the seat and calling after you,
     // the people near turned to it, the cars behind sounding their horns
     if (window.OETaken) taken = OETaken.create({ THREE, world, W, stage,
@@ -6302,6 +6320,16 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     crowd.bodies = crowdKeep(cx, cy, false, dt);
     crowd.finder = !!(story && story.finder) && player.mode === 'foot'; // (the finder raised: the crowd gives its view room as it gives the lens behind you, actors.js lensUpdate, issue 232)
     if (regulars && (!story || (walk && walkUi.walking))) regulars.tick(dt); // (before the crowd's step: whoever is lent to a routine knows where to be)
+    if (loose || site) { // (the street's loose things and the works yard: on the walk, never in an episode or on the title)
+      const on = !!(walk && walkUi.walking && !cine.active);
+      if (site) {
+        site.tick(dt, on, camera);
+        // the yard's hoarding, core and mast are solid while it stands, on the walk only (as a hero level's hoarding is)
+        if (on && !site.posts) site.posts = site.solids().map(([x, y, r, kind]) => { const q = posts.add(x, y, nav.terrain(x, y), r, kind === 'wall' ? 'lamp' : kind); if (kind === 'wall') q.wall = true; return q; });
+        else if (!on && site.posts) { for (const q of site.posts) posts.remove(q); site.posts = null; }
+      }
+      if (loose) { if (on) loose.tick(photo.on ? 0 : dt, { player, car: player.mode === 'car' && myCar ? myCar.D.box() : null, cars: carBoxes(player.x, player.y, 26), view: { x: camera.position.x, y: -camera.position.z, yaw: cam.yaw } }); else loose.hide(); }
+    }
     if (fares) { if (walk && walkUi.walking) fares.tick(dt, photo.on || cine.active || dlg.open); else if (fares.state.phase !== 'off') fares.clear(); } // (a taxi worked: fares.js)
     if (walk && koban && walkUi.walking && !photo.on && !cine.active) koban.tick(dt, { mode: player.mode, x: player.x, y: player.y, z: player.z, taken: !!(myCar && myCar.taken && player.mode === 'car'), speed: player.mode === 'car' && myCar ? Math.abs(myCar.D.st.speed) : 0 }); // (the koban's eye on the crossing, by the world's own step: koban.js)
     crowd.update(dt, cx, cy, clockT, player.mode === 'foot' ? player : player.mode === 'car' ? { x: player.x, y: player.y, h: player.h, speed: myCar.D.st.v, r: 1.1 } : null);
@@ -8260,7 +8288,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const flyover = { titlePose, marks: { MARK, mark }, camera: o => { flyCam = o ? { pos: W(...o.cam), look: W(...o.look), shadow: o.shadow || 600 } : null; }, restart: () => fromFlyover() };
   // the street's own people (regulars.js, issue 168): a few of the crowd with a routine the clock carries, on the walk
   if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; } }); // (the street's ground there, whatever floor you are on)
-  window.__game = { pastimes, koban: () => koban, taken: () => taken, fares: () => fares, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
+  window.__game = { pastimes, koban: () => koban, taken: () => taken, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },

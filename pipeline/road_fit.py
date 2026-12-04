@@ -13,7 +13,8 @@ more than SHIFT_M (the survey's and the map's accuracy together), until the lane
 both sides: a car's half width, the gutter and a hand past the outer lane's middle. A node is moved once, for every
 piece that ends on it. No vertex is moved nearer a building's wall than WALL_M: where the survey's kerb and the map's
 footprint part, the line stays where a car fits along it (a back lane moved 0.24 m nearer a wall was closed by the
-road plan's own measure). A piece with no room for its lanes at all (a street narrower than they need) is left as it is.
+road plan's own measure); and where that leaves it nearer the far kerb than the wall, it is moved to the middle between
+that kerb and the wall (issue 251). A piece with no room for its lanes at all (a street narrower than they need) is left as it is.
 A second run moves nothing.
 
     python pipeline/road_fit.py --city shibuya            # after road_width.py; then bus_lines.py, road_ground.py, pack.py (tools/road_plan.sh)
@@ -103,9 +104,22 @@ def moves(game, S, wall=None):
                 continue
             v = n * s
             if wall is not None:
-                d0, d1 = wall(pt), wall(Point(*(q + v)))
-                if d1 < WALL_M and d1 < d0:
-                    continue                       # (nearer a wall than it was: the game then finds no car fits along it)
+                # (nearer a wall than WALL_M and than it was: the game then finds no car fits along it. But a line nearer one
+                # kerb than a lane needs, with a wall short of the other kerb, is moved to the middle between that kerb and the
+                # wall, never past it: left where it was, the line by 109 ran 1.0 m from the surveyed east kerb with a
+                # building 1.7 m to its west, and the cars waiting at its light stood with three corners over the kerb,
+                # issue 251. short: the room on the side the line is moved away from)
+                d0, short = wall(pt), (l if s < 0 else r)
+                for f in np.arange(1.0, 0.0, -0.1):
+                    w1 = n * s * f
+                    d1 = wall(Point(*(q + w1)))
+                    if d1 >= WALL_M or d1 >= d0 or short + abs(s * f) <= d1 + TOL_M:
+                        break
+                else:
+                    continue
+                v = w1
+                if np.hypot(*v) < TOL_M:
+                    continue
             if k in (0, len(p) - 1):
                 at_node.setdefault((o["p"][3 * k], o["p"][3 * k + 1]), []).append((i, k, v))
             else:
