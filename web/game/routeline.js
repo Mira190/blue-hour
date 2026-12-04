@@ -1,7 +1,7 @@
 // The route to go: the gold line by the way you are going (on foot, by car, in the helicopter) and the way on foot
 // the guide leads. A part of the game cut out of game.js (tools/cut.js; docs/SEAMS.md, "The cut of game.js").
 // `g` is the rest of the game, by name. What this part asks of it:
-//   firstFramed, G, H, driveTo, gold, groundZ, heli, keepSign, myCar, nav, npcs, pilot, player, ride, roadNet, roads, rq, stepOf,
+//   fares, firstFramed, G, H, driveTo, gold, groundZ, heli, keepSign, myCar, nav, npcs, pilot, player, ride, roadNet, roads, rq, stepOf,
 //   story, waypoint, ways, wharfById
 // and what it gives back:
 //   guide, updateRoute, wayOnFoot
@@ -157,10 +157,12 @@ window.OEGameRouteLine = function (g) {
     // (and none while the dog leads: he is the way; nor to a thing to photograph, story.js kind 'frame': the way ends at the
     // standpoint and the thing is framed from there, and a line drawn on to it ran from the player's feet across the zebra)
     const storyWay = g.story && g.story.on && g.story.state.target && m === 'foot' && !g.story.guided && g.story.state.kind !== 'frame' ? g.story.state.target : null;
-    const goal = titled ? null : storyWay ? { x: storyWay[0], y: storyWay[1], z: storyWay[3] != null ? storyWay[3] : null, kind: 'waypoint' } : auto ? { x: auto.dest.at[0], y: auto.dest.at[1], z: null, kind: 'pilot' } : routeGoal(target, ob);
+    // (a fare in the back of a taxi on the walk: the way to the kerb where they are going, by road, fares.js)
+    const fareWay = !titled && !storyWay && m === 'car' && g.fares ? g.fares.goal() : null;
+    const goal = titled ? null : storyWay ? { x: storyWay[0], y: storyWay[1], z: storyWay[3] != null ? storyWay[3] : null, kind: 'waypoint' } : fareWay ? { x: fareWay[0], y: fareWay[1], z: null, kind: 'fare' } : auto ? { x: auto.dest.at[0], y: auto.dest.at[1], z: null, kind: 'pilot' } : routeGoal(target, ob);
     const here = goal && Math.hypot(goal.x - me.x, goal.y - me.y) < (m === 'heli' ? 30 : 12) && (m !== 'heli' || g.heli.st.landed);
     // (in a story no line is drawn on the ground but the story's own way: the map's routes are not the story's way, and a line that leads elsewhere is worse than none)
-    if ((g.story && !storyWay) || !goal || here || m === 'rail') { if (guide.pts) g.gold.set(null);  guide.key = ''; guide.pts = null; return; }
+    if ((g.story && !storyWay && !fareWay) || !goal || here || m === 'rail') { if (guide.pts) g.gold.set(null);  guide.key = ''; guide.pts = null; return; }
     const off = g.gold.follow(me.x, me.y, m === 'heli' ? me.z : null);
     const key = `${m}|${Math.round(goal.x)},${Math.round(goal.y)}|${goal.kind}|${m === 'ride' && g.ride ? `${g.ride.phase}${g.ride.drv.path ? (g.ride.drv.path.rid ??= ++guide.n) : ''}` : auto ? `${auto.join ? 'join' : (auto.drv.path.rid ??= ++guide.n)}` : ''}|${m === 'ferry' && me ? me.ci : ''}`;
     const stray = auto ? Infinity : { foot: 6, car: 14, heli: 70 }[m] ?? Infinity;
