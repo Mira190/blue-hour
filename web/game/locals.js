@@ -190,7 +190,7 @@ window.OELocals = (function () {
       if (DID.has(kind)) { m.lastDid = kind; m.lastDidVisit = visit; m.lastVisit = visit; } // (seen doing it: met, for the next visit's greeting, whether or not you talked)
       save();
     }
-    const DID = new Set(['photo', 'honk', 'close', 'took']); // (what is remembered as the last thing you did: not the rain or the hour, which were nobody's doing)
+    const DID = new Set(['photo', 'honk', 'close', 'took', 'kind']); // (what is remembered as the last thing you did: not the rain or the hour, which were nobody's doing)
     const clampW = w => Math.max(-3, Math.min(3, w));
     function react(r, kind, warm) {
       const me = ctx.here();
@@ -446,7 +446,7 @@ window.OELocals = (function () {
       const cand = [];
       const add = (score, key, ok = true) => { if (ok && has(`${r.id}.${key}`)) cand.push([score, key]); };
       // tonight: something they saw you do, before you came to talk
-      for (const k of ['took', 'photo', 'honk', 'close']) add(5, `seen.${k}`, !tn.talked && (tn.did[`m:${k}`] || 0) > 0);
+      for (const k of ['took', 'kind', 'photo', 'honk', 'close']) add(5, `seen.${k}`, !tn.talked && (tn.did[`m:${k}`] || 0) > 0);
       add(4, 'again', tn.talked > 0);
       // another visit: the last thing you did, or said, comes back
       const before = m.lastVisit > 0 && m.lastVisit < visit; // (met on a visit before this one: talked to, or seen doing something)
@@ -523,6 +523,14 @@ window.OELocals = (function () {
       }
       return out;
     }
+    // something they saw you do that was not to them (happen.js): a kindness to a stranger, seen from within 30 m
+    function saw(kind, x, y) {
+      const out = [];
+      for (const r of people) if (r.f && Math.hypot(r.f.x - x, r.f.y - y) < 30) { react(r, kind, kind === 'kind' ? 1 : 0); out.push(r.id); }
+      return out;
+    }
+    // a word of theirs on cue (happen.js: Haru to the few who stop for his song)
+    const sayNow = (id, key) => { const r = byId(id); return !!(r && r.f && has(`${id}.bark.${key}`) && bark(r, key, T(`${id}.bark.${key}`))); };
     function begin() {
       if (on) return;
       on = true; keep.visit = ++visit; save();
@@ -532,7 +540,7 @@ window.OELocals = (function () {
     function clear() { keep = { who: {}, visit }; save(); // (what they remember forgotten; this visit stays the one it is)
       for (const r of people) r.tonight = { talked: 0, did: {} }; }
     return {
-      tick, near, honk, photo, begin, end, clear, talk: id => { const r = byId(id); return r ? talk(r) : false; },
+      tick, near, honk, photo, saw, say: sayNow, begin, end, clear, talk: id => { const r = byId(id); return r ? talk(r) : false; },
       get busy() { return busy; }, get on() { return on; },
       // (for the checks: who is out and where, what they remember, and the plan of each at a minute)
       state: () => people.map(r => ({ id: r.id, out: !!r.f, x: r.f ? r.f.x : null, y: r.f ? r.f.y : null, z: r.f ? r.f.z : null, walking: !!(r.f && r.f.to), umbrella: !!r.umb, talking: !!r.talking, kit: !!(r.kit && (r.kit.g || r.kit.birds)), kitAt: r.kit && r.kit.g ? [+r.kitAt0.toFixed(1), +r.kitAt1.toFixed(1)] : null, posts: r.kit && r.kit.posts ? r.kit.posts.length : 0, birds: !!(r.kit && r.kit.birds), mem: JSON.parse(JSON.stringify(mem(r))), tonight: JSON.parse(JSON.stringify(r.tonight)), bark: (els.get(r.id) || {}).bt > 0 ? els.get(r.id).b.textContent : '', mark: r.markWhy || '', said: r.said || '', gen: r.gen ? r.gen.why || 'ready' : '', to: r.f && r.f.to ? r.f.to.slice(0, 2).map(v => +v.toFixed(1)) : null, way: r.way ? r.way.length : 0, held: r.f ? +(r.f.held || 0).toFixed(1) : 0, character: r.f && r.f.rig ? r.f.rig.character || '' : '' })),

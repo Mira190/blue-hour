@@ -38,7 +38,8 @@ const keep = new Set((JSON.parse(fs.readFileSync(path.join(R, 'web/i18n/keep.jso
 const need = [];
 for (const c of CAST) {
   const p = `dyn.locals.${c.id}.`;
-  for (const k of ['role', 'hello', 'again', 'back', 'back.warm', 'back.cold', 'cold', 'small.any', 'small.again', 'small.rain', 'bye.any', 'bye.warm', 'bye.cold', 'bark.rain', 'bark.hour', 'bark.honk', 'bark.close', 'bark.photo', 'bark.took']) need.push(p + k);
+  for (const k of ['role', 'hello', 'again', 'back', 'back.warm', 'back.cold', 'cold', 'small.any', 'small.again', 'small.rain', 'bye.any', 'bye.warm', 'bye.cold', 'bark.rain', 'bark.hour', 'bark.honk', 'bark.close', 'bark.photo', 'bark.took', 'bark.kind', 'seen.kind', 'back.did_kind']) need.push(p + k);
+  if (c.id === 'haru') need.push(`${p}bark.crowd`);
   for (const k of c.back) need.push(`${p}back.${k}`);
   for (const t of c.topics) { need.push(`${p}t.${t.id}.1`); for (const ch of t.choices) need.push(`${p}t.${t.id}.c.${ch.k}`, `${p}t.${t.id}.r.${ch.k}`); }
 }
@@ -143,6 +144,15 @@ expect(st('rie').tonight.did.honk === 1, 'a second horn is not said again tonigh
 expect(st('rie').mem.warm === -2, `a horn and a rude answer: two steps down (${st('rie').mem.warm})`);
 said = []; L.talk('rie');
 expect(said[0] && !said[0].choices && said[0].lines[said[0].lines.length - 1] === key('rie', 'cold'), 'cold, she offers nothing but her cold line');
+
+// ---- a kindness to a stranger seen from near (happen.js): a word, and the next talk tonight opens on it
+{ const L6 = OELocals.create(ctx()); L6.begin(); min = hm('17:45'); goTo('kuze', 3); for (let i = 0; i < 4; i++) L6.tick(0.25, false);
+  const at0 = L6.state().find(q => q.id === 'kuze');
+  const who = L6.saw('kind', at0.x + 6, at0.y);
+  expect(who.includes('kuze') && L6.state().find(q => q.id === 'kuze').bark === key('kuze', 'bark.kind'), `a kindness six metres from Mr Kuze: his word (${who})`);
+  said = []; answers = [null]; L6.talk('kuze');
+  expect(said[0] && said[0].lines[0] === key('kuze', 'seen.kind'), `and his greeting is of it (${said[0] && said[0].lines[0]})`);
+  L6.end(); }
 
 // ---- a photograph, the next visit's greeting
 goTo('kuze'); run(1);

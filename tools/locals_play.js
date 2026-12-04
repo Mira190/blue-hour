@@ -133,6 +133,61 @@ const PORT = process.env.PORT || 8800;
   await shot(`${hour}-haru-rain`);
   await p.evaluate(() => window.__game.weather.set('clear', { now: true })); await frames(20);
 
+  // the street's small happenings (happen.js), each made to happen now and played as a person would
+  if (process.env.ONLY !== 'pitch' && process.env.ONLY !== 'rain') {
+    const H = () => p.evaluate(() => window.__game.happen().state());
+    const until = (fn, arg, s = 240) => p.waitForFunction(([f, a]) => { window.__game.frame(0.05); return new Function('a', `return (${f})(a)`)(a); }, [fn.toString(), arg], { timeout: s * 1000, polling: 100 }).then(() => true, () => false);
+    // a pass dropped: stood on an open pavement, its owner passes, drops it, stops; picked up and given back
+    await p.evaluate(() => { const g = window.__game; g.setClock(g.clock.y, g.clock.m, g.clock.d, 20 * 60); g.spawn([334, -1008]); });
+    await frames(10);
+    if (!(await p.evaluate(() => window.__game.happen().force('drop')))) fail('a pass dropped: it could not begin by Saki\'s corner');
+    else {
+      // (you on their way)
+      await until(() => { const s = window.__game.happen().state(); return s.ph === 'walk'; }, null, 300);
+      await p.evaluate(() => { const g = window.__game, s = g.happen().state(); const f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); if (f && f.to) { g.spawn([(f.x + f.to[0]) / 2, (f.y + f.to[1]) / 2]); } });
+      const dropped = await until(() => window.__game.happen().state().ph === 'search', null, 120);
+      const hs = await H();
+      if (!dropped || !hs.item) fail(`a pass dropped: never dropped near you, or its owner never stopped (${JSON.stringify(hs)})`);
+      else {
+        await p.evaluate(at => { const g = window.__game; g.spawn([at[0] + 1.1, at[1] + 0.4]); const h = Math.atan2(at[0] - g.player.x, at[1] - g.player.y); g.player.h = h; g.cam.yaw = h; }, hs.item); await frames(10);
+        await shot(`${hour}-happen-dropped`);
+        const pr1 = await p.waitForFunction(() => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /Pick up/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
+        if (!pr1) fail(`beside the dropped ${hs.thing}: no prompt to pick it up ("${await prompt()}")`);
+        else {
+          await act(); await frames(4);
+          await p.evaluate(s => { const g = window.__game; g.spawn([s.x + 1.4, s.y + 0.6]); const h = Math.atan2(s.x - g.player.x, s.y - g.player.y); g.player.h = h; g.cam.yaw = h; }, await H()); await frames(6);
+          const pr2 = await p.waitForFunction(() => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /Give back/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
+          if (!pr2) fail(`picked up, beside its owner: no prompt to give it back ("${await prompt()}")`);
+          else { await act(); await frames(20); const bx = await box(); await shot(`${hour}-happen-given`); await through(); if (!bx || !/mine|knitted/.test(bx.line)) fail(`given back: no thanks (${JSON.stringify(bx)})`); else ok(`a ${hs.thing} dropped, picked up and given back: "${bx.line.slice(0, 50)}"`); }
+        }
+      }
+    }
+    await p.evaluate(() => window.__game.happen().end());
+    // the way to Hachiko asked: the visitor comes up; pointed, goes
+    await p.evaluate(() => { const g = window.__game; g.spawn([334, -1008]); }); await frames(10);
+    if (!(await p.evaluate(() => window.__game.happen().force('way')))) fail('the way asked: it could not begin by Saki\'s corner');
+    else {
+      const asked = await until(() => window.__game.happen().state().ph === 'ask', null, 300);
+      if (!asked) fail(`the way asked: the visitor never came up (${JSON.stringify(await H())})`);
+      else {
+        await shot(`${hour}-happen-way`);
+        const pr = await p.waitForFunction(() => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /visitor/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
+        if (!pr) fail(`the visitor beside you: no prompt ("${await prompt()}")`);
+        else { await act(); await toChoices(); await frames(10); await shot(`${hour}-happen-way-ask`); await choose(0); await through(); await frames(40); const w = await H(); if (w.ph !== 'going' && w.ph !== 'there') fail(`pointed the way, the visitor does not go (${JSON.stringify(w)})`); else ok(`the way to Hachiko asked, answered, and the visitor goes (${w.ph})`); }
+      }
+    }
+    await p.evaluate(() => window.__game.happen().end());
+    // a few stop for Haru's song
+    await outNow('haru'); await beside('haru', 50); await drawn('haru'); await beside('haru', 7, 0.9);
+    if (!(await p.evaluate(() => window.__game.happen().force('crowd')))) fail(`a few stop for Haru: it could not begin (${JSON.stringify(await one('haru'), ['out', 'walking'])})`);
+    else {
+      const gathered = await until(() => window.__game.happen().state().ph === 'listen', null, 300);
+      if (!gathered) fail(`a few stop for Haru: they never gathered (${JSON.stringify(await H())})`); else ok(`a few of the crowd stop for Haru's song (${(await H()).lent})`);
+      await frames(20); await shot(`${hour}-happen-crowd`);
+    }
+    await p.evaluate(() => window.__game.happen().end());
+  }
+
   // a second visit: the page again, this browser's memory
   const before = (await one('saki')).mem;
   await p.close();
