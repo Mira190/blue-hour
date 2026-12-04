@@ -42,8 +42,9 @@ window.OEHappen = (function () {
     const pick = a => a[Math.floor(Math.random() * a.length)];
     // a place on the pavement `r` metres from (x, y) where the camera is not looking, or null
     function unseenAt(x, y, r, away = null) {
+      const o = away != null ? away : Math.random() * 6.283; // (every way round in turn from there, the nearest to `away` first)
       for (let k = 0; k < 24; k++) {
-        const a = (away != null ? away + (Math.random() - 0.5) * 1.6 : Math.random() * 6.283), X = x + Math.sin(a) * r, Y = y + Math.cos(a) * r, z = ctx.walkable(X, Y);
+        const a = o + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.2618, X = x + Math.sin(a) * r, Y = y + Math.cos(a) * r, z = ctx.walkable(X, Y);
         if (z != null && !ctx.sees(X, Y, z + 1)) return [X, Y, z];
       }
       return null;
