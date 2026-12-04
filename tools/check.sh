@@ -16,6 +16,9 @@
 #             worlds (tools/watch_unit.js);
 #           - the walk's people talked to in random orders of their stories and the line's incident, each saying words
 #             (tools/walktalk_unit.js);
+#           - the street's regulars who talk (web/game/locals.js): routines by the clock and the sky, every line in the three
+#             languages, a talk's choices and the memory across visits, and each reaction said once (tools/locals_unit.js);
+#           - the street's small happenings (web/game/happen.js), each played through without a browser (tools/happen_unit.js);
 #           - every hero level's crossing bars widened to their cells with their paint where it was laid (tools/zebra_unit.js);
 #           - the building solids valid polygons on their decimetre grid (pipeline/solid_rings.py --check);
 #           - the ground graded by the method as it is: the streets level across, the lots between them stretched from
@@ -683,6 +686,11 @@ run_ride2() {
   # word as news on the banners and the phone, a photograph of Hachiko on the feed with its likes and comments, kept)
   if HOUR=night timeout 1500 $X node tools/cityvoice_play.js "$OUT/cityvoice" 390x844 >"$OUT/cityvoice.log" 2>&1; then echo "ok   ride   the city's voice: $(grep -c '^ok' "$OUT/cityvoice.log") cases on a phone at night, the channel, the news and the feed"
   else echo "FAIL ride   the city's voice: $(grep '^FAIL\|pageerror' "$OUT/cityvoice.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/cityvoice.log)"; fi
+  # (and the street's regulars who talk, locals.js: each where their routine puts them on an open pavement, a rain row
+  # under a roof; on a phone, each made, marked, talked to by a tap with answers, an answer kept, the rain, a photograph
+  # and a second visit greeting with the last answer)
+  if timeout 600 $X node tools/locals_spots.js >"$OUT/locals-spots.log" 2>&1 && timeout 1800 $X node tools/locals_play.js "$OUT/locals" 390x844 >"$OUT/locals.log" 2>&1; then echo "ok   ride   the street's regulars: $(grep -c '^ok' "$OUT/locals-spots.log") places, $(grep -c '^ok' "$OUT/locals.log") beats on a phone"
+  else echo "FAIL ride   the street's regulars: $(cat "$OUT/locals-spots.log" "$OUT/locals.log" 2>/dev/null | grep '^FAIL\|pageerror' | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/locals.log)"; fi
   # (and a fare on the walk, on a phone: a taxi of the traffic taken and lit for hire, someone hailing at the kerb, in the
   # back and where to in Japanese, the meter and the gold line, driven there and set down, paid, tonight's tally; fares.js)
   if STILLS=0 timeout 1500 $X node tools/fare_play.js "$OUT/fare" 390x844 night >"$OUT/fare.log" 2>&1; then echo "ok   ride   a fare on a phone: $(grep -o 'set down after [0-9.]* s: paid ¥[0-9]*' "$OUT/fare.log" | head -1)"
@@ -953,6 +961,8 @@ rm -rf "$OUT/keep"
     st takeover takeover "a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)" '^FAIL|Error' node tools/takeover_unit.js
     st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js
     st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js
+    st locals locals "the street's regulars: their routines, every line in three languages, what they remember and say back, each reaction once" '^FAIL' node tools/locals_unit.js
+    st happen happen "the street's small happenings: rare, in their hour and place, each played through, a kindness told to the regulars" '^FAIL' node tools/happen_unit.js
     st typed typed "no harness judges a line by what the box has typed of it" '^FAIL' python3 tools/typed_box_check.py
     st askonce askonce "a start-over is chosen once: no question after New walk or Start the evening again" '^FAIL' python3 tools/ask_once_check.py
     st zebras zebras "every crossing's bars widened to their cells, their paint where it was laid" '^FAIL' node tools/zebra_unit.js "$MAP"
