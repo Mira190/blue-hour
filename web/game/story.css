@@ -907,7 +907,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 .game-stage:has(#g-phone:not([hidden])) #g-walk-keys { opacity: 0 !important; } /* (the keys' line under the phone, once it is up) */
 .gph-feed { display: grid; gap: 16px; }
 .gph-post { display: grid; gap: 5px; }
-.gph-post img { display: block; width: 100%; height: auto; border-radius: 2px; }
+.gph-post img { display: block; width: 100%; height: auto; max-height: min(46vh, 300px); object-fit: cover; border-radius: 2px; } /* (a portrait photograph cropped, so its likes and comments show with it) */
 .gph-post .meta { display: flex; justify-content: space-between; gap: 8px; font: 400 12px/1.2 var(--f-mono); letter-spacing: 0.06em; color: rgba(244, 239, 230, 0.7); }
 .gph-post .meta b { color: var(--paper); font-weight: 600; }
 .gph-post .tags { color: #9fd8ff; font-size: 12.5px; }
