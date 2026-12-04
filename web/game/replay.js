@@ -407,7 +407,7 @@ window.OEGameReplay = function (g) {
   // you is shorter and its field of view wider, part way to the same width of street (a dolly's 38 degrees left you out of
   // a phone's frame, 18 degrees across)
   const aspect = () => (R.exporting && R.exporting.fmt === 'v' ? 9 / 16 : g.camera.aspect || 16 / 9);
-  const fit = f => { const a = aspect(); if (a >= 16 / 9) return f; const h = 2 * Math.atan(Math.tan(f * Math.PI / 360) * 16 / 9), v = 2 * Math.atan(Math.tan(h / 2) / a) * 180 / Math.PI; return Math.min(72, f + (v - f) * 0.55); };
+  const fit = f => { const a = aspect(); if (a >= 16 / 9) return f; const h = 2 * Math.atan(Math.tan(f * Math.PI / 360) * 16 / 9), v = 2 * Math.atan(Math.tan(h / 2) / a) * 180 / Math.PI; return Math.min(64, f + (v - f) * 0.35); };
   function direct(t, dt) {
     const shot = shotAt(t), cam = shot.cam, C = g.camera, lead = Math.min(1, aspect() / (16 / 9));
     subjectAt(t);

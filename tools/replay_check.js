@@ -214,7 +214,9 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
   }));
   if (given.on || /\breplay\b/.test(given.cls) || !given.panel) fail(`closed, the replay is still up (${given.cls})`); else ok('closed, the panel and the replay\'s frame are gone');
   await p.waitForTimeout(2500);
-  const goes = await p.evaluate(() => { const g = window.__game, P = g.player, a = [P.x, P.y], why = { dlg: !!g.dlg.open, cine: g.cine.active ? g.cine.label : '', mode: P.mode, auto: !!P.auto }; g.hold(true); if (g.dlg.open) g.dlg.quit(); g.advance(2, ['KeyW']); const d = Math.hypot(P.x - a[0], P.y - a[1]); g.hold(false); return { d, why }; });
+  const goes = await p.evaluate(() => { const g = window.__game, P = g.player, a = [P.x, P.y], why = { dlg: !!g.dlg.open, cine: g.cine.active ? g.cine.label : '', mode: P.mode, auto: !!P.auto, at: [+P.x.toFixed(1), +P.y.toFixed(1)], h: +P.h.toFixed(2), yaw: +g.cam.yaw.toFixed(2), ahead: g.nav.walk(P.x + Math.sin(g.cam.yaw) * 0.6, P.y + Math.cos(g.cam.yaw) * 0.6, P.z, true).ok, speed: P.speed }; g.hold(true); if (g.dlg.open) g.dlg.quit();
+    for (let k = 0; k < 16 && !g.nav.walk(P.x + Math.sin(g.cam.yaw) * 1.5, P.y + Math.cos(g.cam.yaw) * 1.5, P.z, true).ok; k++) g.cam.yaw += Math.PI / 8; // (turned to open ground: the walk kept may have ended at a wall)
+    g.advance(2, ['KeyW']); const d = Math.hypot(P.x - a[0], P.y - a[1]); g.hold(false); return { d, why }; });
   if (!(goes.d > 1)) fail(`after the replay you do not walk (${goes.d.toFixed(2)} m in 2 s: ${JSON.stringify(goes.why)})`); else ok(`after the replay the world goes on: ${goes.d.toFixed(1)} m walked in 2 s`);
   await p.screenshot({ path: `${out}/${tag}-after.png`, timeout: 180000 }).catch(() => {});
   const st2 = await p.evaluate(() => window.__game.replay.stats());
