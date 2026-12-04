@@ -1013,7 +1013,11 @@ between cars, but cars followed moving queues into boxes and were caught there w
 the roads check's drive to 109 took 321, 376 and 406 s in three of five plays (289 at most), and one stood 129 s in a
 knot in junction 938's box. With the rule off, six drives of six took 99 to 237 s, and with the box way off instead
 (the rule on) 210 to 265: the rule was taken out again. `junction_flow.js` with `CHECK=1` (the `roads` check) fails a
-scramble whose main arms' queues, pooled, go at a median of more than 6 s a car (4.5 s in four minutes without the rule).
+scramble whose main arms' queues, pooled over six minutes, go at more than 4 s a car at their lower quartile. Not
+at their median, as it first did: the headways fall in two, most cars at 1.8 to 3.8 s and a few at 10 to 26 s where a car
+waited at its green for a walker still in the box or for room on its exit, and the median of some 13 lay between the two,
+3.5 s on this machine and 7.5 s on a runner for the same commit. The fault this check is for had every car at 5 to 9 s;
+the long waits are their own causes, still open under issue 224.
 Issue 224 stays open: the main arms' queues were 1.5 to 7.7 cars at a green's start in these minutes, and the largest
 loss is a turn across the other main arm (`cross by 3>0`). The real junction bans right turns on every approach by day
 (the table above, one observer's timing), which the game does not; whether to adopt that is the owner's call.
