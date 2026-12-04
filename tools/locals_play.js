@@ -72,7 +72,7 @@ const PORT = process.env.PORT || 8800;
   // (the clock to a minute they are out by their routine: the world's own clock goes on while the page is waited for, and
   // Rie's break is half an hour in each)
   const outNow = id => p.evaluate(id => { const g = window.__game, L = g.locals(), wet = !!(g.weather && g.weather.state.rain > 0.15), c = g.clock; for (let k = 0; k < 120; k++) { const m = (c.min + k) % 1440, q = L.plan(id, m, wet); if (q && !q.off) { if (k) g.setClock(c.y, c.m, c.d, m); return m; } } return null; }, id);
-  for (const id of ['saki', 'kuze', 'haru', 'rie']) {
+  for (const id of process.env.ONLY === 'rain' ? [] : ['saki', 'kuze', 'haru', 'rie']) {
     if ((await outNow(id)) == null) { fail(`${names[id]}: out at no minute in the next two hours`); continue; }
     await beside(id, 50);
     if (!(await drawn(id))) { const ch = await p.evaluate(id => { const g = window.__game, s = g.locals().state().find(q => q.id === id), f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return f ? { character: f.character, tpl: !!(g.peopleLib.tpl || {})[f.character], rig: f.rig && f.rig.character } : null; }, id); console.log(`(${id}: ${JSON.stringify(ch)})`); fail(`${names[id]}: not made near where the clock puts them, or never drawn (${JSON.stringify(await one(id))})`); continue; }
@@ -116,7 +116,8 @@ const PORT = process.env.PORT || 8800;
   const sr = await one('saki');
   if (!sr.umbrella) fail(`the rain: Saki's umbrella is not up (${JSON.stringify(sr)})`); else ok(`the rain: Saki's umbrella up${sr.bark ? `, "${sr.bark}"` : ''}`);
   await shot(`${hour}-saki-rain`);
-  await outNow('haru'); await beside('haru', 8, 0.6); await frames(400);
+  await outNow('haru'); await beside('haru', 50); await drawn('haru'); await beside('haru', 8, 0.6);
+  for (let i = 0; i < 8; i++) { await frames(50); if (process.env.ONLY) console.log(`(haru ${JSON.stringify(await one('haru'), ['x', 'y', 'to', 'way', 'held', 'walking'])})`); }
   const hr = await one('haru'), want = await p.evaluate(() => { const g = window.__game; return g.locals().plan('haru', g.clock.min, true); });
   if (!hr.out || Math.hypot(hr.x - want.x, hr.y - want.y) > 3) fail(`the rain: Haru is not under the eaves (${JSON.stringify(hr)}, wants ${JSON.stringify(want)})`); else ok('the rain: Haru under the eaves');
   await shot(`${hour}-haru-rain`);
