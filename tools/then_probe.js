@@ -18,6 +18,7 @@ const [,, eraId = '1964', pts = '720,450', size = '1440x900', still = ''] = proc
   await p.waitForFunction(id => { const s = window.__game.then().state(); return s.era === id && !s.changing; }, eraId, { timeout: 60000 });
   await p.waitForTimeout(2500);
   if (still) await p.screenshot({ path: still });
+  if (still && process.env.NOSHADOW) { await p.evaluate(() => { const r = window.__game.renderer; r.shadowMap.enabled = false; window.__game.world.traverse(o => { if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); } }); }); await p.waitForTimeout(4000); await p.screenshot({ path: still.replace('.png', '-noshadow.png') }); }
   const r = await p.evaluate(pts => {
     const g = window.__game, T = window.THREE, cam = g.world.parent ? null : null, out = [];
     const camera = (() => { let c = null; g.world.traverse(o => { if (!c && o.isCamera) c = o; }); return c; })() || g.camera;
