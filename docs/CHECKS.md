@@ -127,6 +127,10 @@ The static checks:
 - the visibility sweep against exact rays (`tools/vis_unit.js`), and every draw of the city judged from the eye it is
   drawn from: a film's camera placed in the draw, a second camera (`tools/vis_draw_unit.js`, issue 279);
 - the frame-time governor on modelled devices (`tools/governor_unit.js`);
+- no `//` comment put into the middle of a line, cutting off the code after it (`tools/midline_comment.py`: an aside's
+  closing bracket followed by code on the same line);
+- a browser that stops answering is closed by its deadline and killed, its harness let go to its own verdict
+  (`tools/close_deadline.js`, preloaded by `tools/check.sh` into every node it starts; `tools/close_deadline_unit.js`);
 - a car given a new driver (a ride setting off with you in it, pulling away once you are out, a new way round a jam, the
   autopilot's) sets off from where it stands, never put at its new way's kerb or lane, and every such call in the game
   gives the driver its car's place (`tools/takeover_unit.js`, issue 198; `tools/ride_people.js` watches the ride a second

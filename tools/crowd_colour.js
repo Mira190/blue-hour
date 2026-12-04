@@ -51,7 +51,8 @@ const LIMIT = +(process.env.LIMIT || 28), FAR = +(process.env.FAR || 30), STEP =
       const NI = D.nearInfo ? D.nearInfo() : {}, row = { t: +((now - R.t0) / 1000).toFixed(2), who: [], near: [NI.active, NI.nNear, NI.want, NI.unloaded] }, boxes = [];
       for (let i = 0; i < Math.min(P.length, c.crowd.active); i++) {
         const q = P[i]; if (!(q.line >= 0 || q.pz) || q.rx == null || !D.shows(i)) continue;
-        const crown = q.crown || 1.6, cx = q.rx, cy = q.rz + (q.mode === 'sit' ? crown * 0.4 : crown * 0.62), cz = -q.ry;
+        // (the chest, as said above: at 0.62 of the height the box sat on the waistband, where a hand holding a phone or a can passes, and a few centimetres between the rig's pose and its far copy's read a top as the skin or trousers beside it: walker 252, R_Female_Adult_08_f016, 29 at 4.7 m on 4 December)
+        const crown = q.crown || 1.6, cx = q.rx, cy = q.rz + (q.mode === 'sit' ? crown * 0.4 : crown * 0.72), cz = -q.ry;
         const d = Math.hypot(cx - cam.position.x, cy - cam.position.y, cz - cam.position.z);
         if (d > far || (cx - cam.position.x) * fwd.x + (cy - cam.position.y) * fwd.y + (cz - cam.position.z) * fwd.z < 0.5) continue;
         v.set(cx, cy, cz).project(cam);
