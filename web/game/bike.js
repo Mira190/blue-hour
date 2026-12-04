@@ -816,7 +816,9 @@ window.OEBike = (function () {
       return false;
     }
     // you to the crowd: a body that moves at your pace, wider just after the bell (they give you room)
-    function body() { const p = g.player; return { x: p.x, y: p.y, z: p.z, h: p.h, speed: st.v, r: push ? 0.5 : 0.55 + (bellRoom > 0 ? 0.6 : 0) }; }
+    // (walking it, you and the bicycle beside you as one body: its middle between the two, as wide as both; a crowd that kept
+    // clear of you alone walked through its basket)
+    function body() { const p = g.player; if (push && me) return { x: (p.x + me.x) / 2, y: (p.y + me.y) / 2, z: p.z, h: p.h, speed: st.v, r: 0.78 }; return { x: p.x, y: p.y, z: p.z, h: p.h, speed: st.v, r: 0.55 + (bellRoom > 0 ? 0.6 : 0) }; }
     // what the koban's officer would see: an umbrella held riding, or a footway taken at a road's pace
     function offence() { if (!me || push || g.player.mode !== 'bike') return ''; return st.umb && st.v > 0.5 ? 'umbrella' : st.pave && st.v > PAVE_V + 0.6 ? 'pavement' : ''; }
     // off at once, wherever you are (the walk put away, a script that moves you)
