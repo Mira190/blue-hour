@@ -122,24 +122,64 @@ window.OEBike = (function () {
     const standable = (x, y, z) => { const w = g.nav.walk(x, y, z, false); return w.ok && Math.abs(w.z - z) < 0.25 && w.kind !== 'deck' && !(g.nav.carriageway && g.nav.carriageway(x, y) === true) ? w.z : null; };
     function fits(x, y, z, h) { // (the front wheel, the middle and the rear wheel of a bicycle at heading h with its middle at x, y)
       let zs = 0;
-      for (const s of [-0.62, 0, 0.62, 0.95]) { const w = standable(x + Math.sin(h) * s, y + Math.cos(h) * s, z); if (w == null) return null; zs += w; }
-      return zs / 3;
+      const S = [-0.62, 0, 0.62, 0.95];
+      for (const s of S) { const w = standable(x + Math.sin(h) * s, y + Math.cos(h) * s, z); if (w == null) return null; zs += w; }
+      return zs / S.length;
     }
+    // Laid on the ground found there (never a roof over it: a port's node is often mapped on a building's face, inside the
+    // footprint the map draws a little larger, where the highest floor was the roof, 12 m up). Out of the building to the
+    // nearest ground a walker stands on, the front wheels to its wall (or, standing free, away from the nearest road); across
+    // the footway where there is room to pass behind them, else along the wall, nose to tail, in a lane too narrow for both
     function row(at, n, wantStep = 0.78) {
-      const [x0, y0] = at, f = g.nav.floorAt(x0, y0, 400);
+      let [x0, y0] = at;
+      const t0 = g.nav.terrain ? g.nav.terrain(x0, y0) : 0, f = g.nav.floorAt(x0, y0, t0 + 1.5);
       if (!f) return null;
-      const z0 = f.z, wall = wallDir(x0, y0, z0);
-      // (the front wheels to the wall, a bicycle's half and a little from it; no wall near: along the way north)
-      const h = wall ? wall.a : 0, back = wall ? Math.max(0, wall.d - 1.15) : 0;
-      const cx = x0 + Math.sin(h) * back, cy = y0 + Math.cos(h) * back, ux = Math.cos(h), uy = -Math.sin(h); // (along the row)
-      const bays = [];
-      for (let k = 0; bays.length < n && k < n * 3; k++) {
-        const s = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * wantStep, x = cx + ux * s, y = cy + uy * s;
-        const z = fits(x, y, z0, h);
-        if (z != null) bays.push({ x, y, z, h, s });
+      const z0 = f.z;
+      const ok = (x, y, z) => { const w = g.nav.walk(x, y, z, false); return w.ok && Math.abs(w.z - z) < 1 ? w : null; };
+      if (!ok(x0, y0, z0)) { // (out of the building: each way out within 12 m tried, the one with room for the most bays)
+        let best = null;
+        for (let k = 0; k < 32; k++) {
+          const a = k / 32 * Math.PI * 2;
+          for (let r = 0.5; r < 12; r += 0.5) {
+            const w = ok(x0 + Math.sin(a) * r, y0 + Math.cos(a) * r, z0);
+            if (!w) continue;
+            const L = layFrom(x0 + Math.sin(a) * r, y0 + Math.cos(a) * r, w.z, a + Math.PI, n, wantStep); // (the front wheels back to the wall it came out of)
+            if (L && (!best || L.bays.length > best.L.bays.length || (L.bays.length === best.L.bays.length && r < best.r))) best = { L, r };
+            break;
+          }
+        }
+        return best ? best.L : null;
       }
-      bays.sort((a, b) => a.s - b.s);
-      return bays.length ? { x: cx, y: cy, z: z0, h, bays, wall: !!wall } : null;
+      return layFrom(x0, y0, z0, null, n, wantStep);
+    }
+    function layFrom(x0, y0, z0, h, n, wantStep) {
+      const inside = h != null;
+      const ok = (x, y, z) => { const w = g.nav.walk(x, y, z, false); return w.ok && Math.abs(w.z - z) < 1 ? w : null; };
+      const q = g.roadNet ? g.roadNet.nearest(x0, y0, 45, z0, 6) : null;
+      if (!inside) { if (q && q.d > 0.3) h = Math.atan2(x0 - q.x, y0 - q.y); else { const wall = wallDir(x0, y0, z0); h = wall ? wall.a : 0; } }
+      // the wall ahead of the front wheels (0 where there is none within 6 m), and the room behind them, across the way
+      const reach = (x, y, a, max) => { let r = 0; for (; r < max; r += 0.25) if (!ok(x + Math.sin(a) * r, y + Math.cos(a) * r, z0)) break; return r; };
+      const ahead = reach(x0, y0, h, 6), behind = reach(x0, y0, h + Math.PI, 12);
+      const wx = x0 + Math.sin(h) * (ahead < 6 ? ahead : 0), wy = y0 + Math.cos(h) * (ahead < 6 ? ahead : 0); // (at the wall's face)
+      const span = (ahead < 6 ? ahead : 0) + behind;
+      const across = ahead >= 6 || span >= 1.9 + 2.2; // (a bicycle's length and a lane for people behind it)
+      const bh = across ? h : h + Math.PI / 2, gap = across ? 1.1 : 0.45, step = across ? wantStep : 2.0, want = across ? n : Math.max(2, Math.ceil(n / 2));
+      const ux = Math.sin(bh), uy = Math.cos(bh), rx = across ? Math.cos(h) : ux, ry = across ? -Math.sin(h) : uy; // (the row's way)
+      let best = null;
+      for (const off of [0, 0.25, 0.5, 0.75, 1, 1.5]) { // (out from the wall: as close as it fits)
+        const cx = (ahead < 6 ? wx : x0) - Math.sin(h) * (gap + off), cy = (ahead < 6 ? wy : y0) - Math.cos(h) * (gap + off);
+        const bays = [];
+        for (let k = 0; bays.length < want && k < want * 4; k++) {
+          const s = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step, x = cx + rx * s, y = cy + ry * s;
+          const z = fits(x, y, z0, bh);
+          if (z != null) bays.push({ x, y, z, h: bh, s });
+        }
+        if (!best || bays.length > best.bays.length) best = { x: cx, y: cy, bays };
+        if (bays.length >= want) break;
+      }
+      if (!best || !best.bays.length) return null;
+      best.bays.sort((a, b) => a.s - b.s);
+      return { x: best.x, y: best.y, z: z0, h: bh, rx, ry, bays: best.bays, wall: ahead < 6, across, span: +span.toFixed(1), road: q ? +q.d.toFixed(1) : null };
     }
     function lay() {
       if (laid || !lib) return;
@@ -173,8 +213,8 @@ window.OEBike = (function () {
           for (const im of rackMeshes) { m1.multiplyMatrices(M, im.local); m1.multiply(rackAt); im.setMatrixAt(ri, m1); }
           ri++;
         }
-        const sign = lib.by.dock_sign.clone(true), e = d.bays[d.bays.length - 1], ux = Math.cos(d.h), uy = -Math.sin(d.h);
-        const sx = e.x + ux * 0.9, sy = e.y + uy * 0.9, sz = standable(sx, sy, e.z);
+        const sign = lib.by.dock_sign.clone(true), e = d.bays[d.bays.length - 1], ux = d.rx, uy = d.ry; // (past the row's last bay)
+        const sa = d.across ? 0.9 : 1.5, sx = e.x + ux * sa, sy = e.y + uy * sa, sz = standable(sx, sy, e.z);
         sign.position.copy(g.W(sx, sy, sz == null ? e.z : sz)); sign.rotation.y = Math.PI - d.h;
         root.add(sign); d.sign = sign;
       }
@@ -183,7 +223,7 @@ window.OEBike = (function () {
       for (const k of bikes) { k.inst = k.kind === 'share' ? si++ : mi++; k.M = poseM(k.x, k.y, k.z, k.h); setFar(farSets[k.kind], k.inst, k.M); }
       for (let i = si; i < farSets.share.n; i++) setFar(farSets.share, i, ZERO);
       st.docks = docks.length; st.bikes = bikes.length;
-      st.laid = docks.map(d => ({ id: d.d.id, at: [+d.x.toFixed(1), +d.y.toFixed(1), +d.z.toFixed(2)], h: +d.h.toFixed(2), bays: d.bays.length, wall: d.wall }));
+      st.laid = docks.map(d => ({ id: d.d.id, at: [+d.x.toFixed(1), +d.y.toFixed(1), +d.z.toFixed(2)], h: +d.h.toFixed(2), bays: d.bays.length, wall: d.wall, across: d.across, span: d.span, road: d.road }));
     }
 
     // ------------------------------------------------------------ the near copies: whole models for what is close
@@ -658,6 +698,7 @@ window.OEBike = (function () {
 
     // ------------------------------------------------------------ each frame: the parked ones near drawn whole, the lamps, the bubble
     function tick(dt, on) {
+      st.on = !!on;
       if (!on) { if (root.visible) { root.visible = false; for (const k of bikes) if (k.full && k !== me) drop(k); } if (say) { say = null; el.style.opacity = '0'; } return; }
       if (!lib) { load(); return; }
       root.visible = true;

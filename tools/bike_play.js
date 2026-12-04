@@ -41,11 +41,34 @@ const [,, out = '/tmp/bike-play', size = '1440x900', hour = 'blue', sky = 'clear
     g.hold(true);
     g.walkStart({ t: hr, w: sky });
     for (let i = 0; i < 40; i++) { g.advance(0.25); if (g.dlg.open) g.dlg.quit(); }
+    g.walkUp(); // (as the walk's own step does once it has set out: walk.js takeUp)
+    for (let i = 0; i < 8; i++) { g.advance(0.25); if (g.dlg.open) g.dlg.quit(); }
   }, [hr, sky]);
   // the ports laid out once the model is in
-  const laid = await p.waitForFunction(() => { const B = window.__game.bike(); if (!B) return 'none'; window.__game.advance(0.05); return B.state.docks > 0 ? B.state.laid : null; }, null, { timeout: 300000, polling: 1000 }).then(r => r.jsonValue(), () => null);
-  if (!laid || laid === 'none') { fail(`no port laid out (${laid})`); await b.close(); process.exit(1); }
-  for (const d of laid) ok(`port ${d.id} laid at ${d.at.join(', ')}, ${d.bays} bays, ${d.wall ? 'along its wall' : 'no wall found near'}`);
+  console.log(`     (on the walk: ${JSON.stringify(await p.evaluate(() => window.__game.bikeWhy()))})`);
+  const laid = await p.waitForFunction(() => { const B = window.__game.bike(); if (!B) return 'none'; window.__game.advance(0.05); return B.state.docks > 0 ? B.state.laid : null; }, null, { timeout: 120000, polling: 1000 }).then(r => r.jsonValue(), () => null);
+  if (!laid || laid === 'none') { fail(`no port laid out (${laid}; on the walk: ${JSON.stringify(await p.evaluate(() => window.__game.bikeWhy()))})`); await b.close(); process.exit(1); }
+  for (const d of laid) { if (d.bays < 6) fail(`port ${d.id}: ${d.bays} bays laid of 8`); else ok(`port ${d.id} laid at ${d.at.join(', ')}, ${d.bays} bays, ${d.road != null ? `square to the road ${d.road} m off` : d.wall ? 'along its wall' : 'no road or wall near'}`); }
+  // every bay on the drawn ground (a ray down through the drawn meshes, not the walking grid: AGENTS.md, issue 171)
+  const ground = await p.evaluate(() => {
+    const g = window.__game, B = g.bike(), THREE = window.THREE, rc = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0), bikes = g.world.getObjectByName('bikes');
+    rc.camera = g.camera; rc.far = 4;
+    const meshes = [];
+    g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array) return; for (let o = q; o; o = o.parent) { if (!o.visible || o === bikes) return; } meshes.push(q); });
+    const bad = [];
+    let n = 0, worst = 0;
+    for (const d of B.docks()) for (const b of d.bays) for (const s of [-0.5, 0, 0.5]) {
+      const x = b.x + Math.sin(b.h) * s, y = b.y + Math.cos(b.h) * s;
+      rc.set(new THREE.Vector3(x, b.z + 1.5, -y), dn);
+      const h = rc.intersectObjects(meshes, false)[0];
+      n++;
+      if (!h) { bad.push(`${d.d.id} nothing drawn under ${x.toFixed(1)}, ${y.toFixed(1)}`); continue; }
+      const gap = b.z - h.point.y; worst = Math.max(worst, Math.abs(gap));
+      if (Math.abs(gap) > 0.12) bad.push(`${d.d.id} bay at ${x.toFixed(1)}, ${y.toFixed(1)}: ${gap.toFixed(2)} m off the drawn ground`);
+    }
+    return { n, worst, bad: bad.slice(0, 6), nbad: bad.length };
+  });
+  if (ground.nbad) fail(`${ground.nbad} of ${ground.n} wheels of the ports' bicycles not on the drawn ground: ${ground.bad.join('; ')}`); else ok(`the ports' bicycles on the drawn ground (${ground.n} wheels, within ${ground.worst.toFixed(3)} m)`);
   const step = (n, dt = 0.05, keys = []) => p.evaluate(([n, dt, keys]) => { const g = window.__game; for (const k of keys) g.keys.add(k); for (let i = 0; i < n; i++) g.advance(dt); for (const k of keys) g.keys.delete(k); const s = g.bike().state; return { v: s.v, lean: s.lean, steer: s.steer, cad: s.cad, crank: s.crank, coast: s.coast, foot: s.foot, mode: s.mode, umb: s.umb, h: g.bike().h, x: g.player.x, y: g.player.y, ik: s.ik, pmode: g.player.mode }; }, [n, dt, keys]);
   // beside the nearest share cycle in a port
   const took = await p.evaluate(() => {
