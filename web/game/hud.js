@@ -1,5 +1,5 @@
 // HUD pieces: the minimap (heading-up, with the GPS route), the full map, the ride app's map, the
-// dialogue box (typewriter lines with a voice beep per character, Short Hike style),
+// dialogue box (typewriter lines with a voice beep per character),
 // toasts and HTML labels. The map is drawn once from the same data as the 3D scene:
 // water mask, building footprints, parks and roads.
 'use strict';
