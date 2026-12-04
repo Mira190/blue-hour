@@ -272,8 +272,8 @@ window.OEGameReplay = function (g) {
         if (jb != null && f > 0) {
           const c = (B * CC + jb) * EB, xb = cxB + crowdV.getInt16(c + 2) / 100, yb = cyB + crowdV.getInt16(c + 4) / 100;
           if (Math.abs(xb - x) + Math.abs(yb - y) < 3) { x += (xb - x) * f; y += (yb - y) * f; z += (crowdV.getInt16(c + 6) / 100 - z) * f; h += wrap(crowdV.getInt16(c + 8) / 32767 * Math.PI - h) * f; } // (one put somewhere else between the two: not slid there)
-          mixP.delete(i);
         }
+        if (jb != null) mixP.delete(i); // (in both: placed here, not again from the later sample alone)
         put(i, x, y, z, h, v, fl);
       }
       for (const [i, jb] of mixP) { const c = (B * CC + jb) * EB; put(i, cxB + crowdV.getInt16(c + 2) / 100, cyB + crowdV.getInt16(c + 4) / 100, crowdV.getInt16(c + 6) / 100, crowdV.getInt16(c + 8) / 32767 * Math.PI, crowdV.getUint8(c + 10) / 40, crowdV.getUint8(c + 11)); }
@@ -619,6 +619,7 @@ window.OEGameReplay = function (g) {
     dt = wallAt ? Math.min(0.25, Math.max(0, (now - wallAt) / 1000)) : dt; wallAt = now;
     const s = span(), shot = shotAt(R.t), sp = shot.speed || 1;
     const fdt = R.play ? dt * sp : 0;
+    if (dt > 0) R.rate = fdt / dt; // (for the harness: the playhead's pace against the wall clock this frame)
     if (R.play) {
       R.t += fdt;
       if (R.exporting && R.t >= R.outT) { R.t = R.outT; finishExport(); }

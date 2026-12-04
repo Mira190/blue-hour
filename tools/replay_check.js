@@ -34,6 +34,9 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
   p.on('pageerror', e => fail(`pageerror: ${String(e).slice(0, 300)}`));
   fs.mkdirSync(out, { recursive: true });
   const t0 = Date.now(), el = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`;
+  // (n frames of the replay drawn: a software renderer draws one every second or more at the Scramble, so a wait by the
+  // clock read the camera of the shot before)
+  const frames = n => p.evaluate(() => window.__game.replay.stats().playFrames).then(f0 => p.waitForFunction(([f, k]) => window.__game.replay.stats().playFrames >= f + k, [f0, n], { timeout: 300000, polling: 100 })).catch(() => console.log('(frames: waited five minutes)'));
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-player', 'kagami'); localStorage.setItem('bh-walk-intro', '1'); } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
@@ -97,14 +100,14 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
   if (over.length) fail(`shown over the replay: ${over.join(', ')}`); else ok('nothing of the walk\'s corner or the photo mode over it');
   // ---------------------------------------------------------------- fidelity: back at the moment marked
   const back = await p.evaluate(mark => new Promise(res => {
-    const g = window.__game, R = g.replay;
+    const g = window.__game, R = g.replay; const fr = n => new Promise(r => { const f0 = window.__game.replay.stats().playFrames, k = () => (window.__game.replay.stats().playFrames >= f0 + n ? r() : requestAnimationFrame(k)); k(); });
     R.play = false; R.t = mark.t; R.pickCam('game');
-    requestAnimationFrame(() => requestAnimationFrame(() => {
+    fr(2).then(() => {
       const P = g.crowd.P, C = g.cars.C, root = g.player.rig.root.position;
       const dp = mark.near.map(q => Math.hypot(P[q.k].x - q.x, P[q.k].y - q.y));
       const dc = mark.cars.map(q => { const m = C[q.k].m4; return m ? Math.hypot(m.elements[12] - q.x, -m.elements[14] - q.y) : 99; });
       res({ dp, dc, dme: Math.hypot(root.x - mark.me[0], root.y - mark.me[1], root.z - mark.me[2]) });
-    }));
+    });
   }), walked.mark);
   console.log(`     (back at the mark: people off by ${back.dp.map(v => v.toFixed(3))} m, cars by ${back.dc.map(v => v.toFixed(3))} m, you by ${back.dme.toFixed(3)} m)`);
   if (!back.dp.length || Math.max(...back.dp) > 0.02) fail(`played back, the people round you are not where they stood (${back.dp.map(v => v.toFixed(3))} m)`); else ok(`played back, the ${back.dp.length} people nearest you stand where they stood, within ${(Math.max(...back.dp) * 100).toFixed(1)} cm`);
@@ -115,7 +118,7 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
   const camAt = {};
   for (const c of cams) {
     await p.evaluate(([c, t]) => { const R = window.__game.replay; R.cuts.list = []; R.t = t - 2; R.pickCam(c); R.play = true; }, [c, walked.mark.t]);
-    await p.waitForTimeout(phone ? 3500 : 2500);
+    await frames(3);
     camAt[c] = await p.evaluate(() => { const g = window.__game, C = g.camera, me = g.player.rig.root.getWorldPosition(new THREE.Vector3()); return { pos: [C.position.x, C.position.y, C.position.z], fov: C.fov, d: C.position.distanceTo(me), t: g.replay.t }; });
     await p.screenshot({ path: `${out}/${tag}-cam-${c}.png`, timeout: 180000 }).catch(() => console.log(`(no still ${c})`));
     console.log(`     (${c}: ${camAt[c].d.toFixed(1)} m from you, ${camAt[c].fov.toFixed(1)} degrees, at ${camAt[c].t.toFixed(1)} s)`);
@@ -136,31 +139,28 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
   if (cover.area > lim) fail(`the replay's controls cover ${(cover.area * 100).toFixed(1)} % of the frame (at most ${lim * 100} %)`); else ok(`the controls cover ${(cover.area * 100).toFixed(1)} % of the frame`);
   if (cover.mid) fail('a control lies over the middle of the frame');
   // ---------------------------------------------------------------- a slow-motion cut: the playhead at a quarter
-  const slow = await p.evaluate(t => new Promise(res => {
-    const R = window.__game.replay;
-    R.cuts.list = []; R.play = true; R.t = t - 6; R.pickCam('orbit'); R.pickSpeed(0.25);
-    const a = R.t, w0 = performance.now();
-    setTimeout(() => res({ film: R.t - a, wall: (performance.now() - w0) / 1000, cuts: R.cuts.list.map(c => [c.cam, c.speed]) }), 3000);
-  }), walked.mark.t);
-  const rate = slow.film / slow.wall;
+  await p.evaluate(t => { const R = window.__game.replay; R.cuts.list = []; R.play = true; R.t = t - 6; R.pickCam('orbit'); R.pickSpeed(0.25); }, walked.mark.t);
+  await frames(3);
+  const slow = await p.evaluate(() => { const R = window.__game.replay; return { rate: R.rate, cuts: R.cuts.list.map(c => [c.cam, c.speed]) }; });
+  const rate = slow.rate;
   if (Math.abs(rate - 0.25) > 0.08) fail(`a quarter speed cut plays at ${rate.toFixed(2)} of the wall clock`); else ok(`a quarter speed cut plays at ${rate.toFixed(2)} of the wall clock (cuts ${JSON.stringify(slow.cuts)})`);
   // ---------------------------------------------------------------- keyed views: the Keys camera between them
   const keyed = await p.evaluate(t => new Promise(res => {
-    const g = window.__game, R = g.replay, C = g.camera;
+    const g = window.__game, R = g.replay, C = g.camera; const fr = n => new Promise(r => { const f0 = window.__game.replay.stats().playFrames, k = () => (window.__game.replay.stats().playFrames >= f0 + n ? r() : requestAnimationFrame(k)); k(); });
     R.cuts.list = []; R.cuts.keys = []; R.play = false;
     R.t = t - 4; R.pickCam('orbit');
-    requestAnimationFrame(() => requestAnimationFrame(() => {
+    fr(2).then(() => {
       R.addKey(); const k1 = C.position.clone();
       R.t = t; R.pickCam('drone');
-      requestAnimationFrame(() => requestAnimationFrame(() => {
+      return fr(2).then(() => {
         R.addKey(); const k2 = C.position.clone();
         R.cuts.list = []; R.t = t - 2; R.pickCam('keys');
-        requestAnimationFrame(() => requestAnimationFrame(() => {
+        return fr(2).then(() => {
           const m = C.position.clone();
           res({ keys: R.cuts.keys.length, d1: m.distanceTo(k1), d2: m.distanceTo(k2), span: k1.distanceTo(k2) });
-        }));
-      }));
-    }));
+        });
+      });
+    });
   }), walked.mark.t);
   if (keyed.keys !== 2 || !(keyed.d1 > 0.5 && keyed.d2 > 0.5 && keyed.d1 < keyed.span && keyed.d2 < keyed.span)) fail(`the Keys camera halfway between two keyed views is not between them (${JSON.stringify(keyed)})`);
   else ok(`the Keys camera halfway is ${keyed.d1.toFixed(1)} m from the first view and ${keyed.d2.toFixed(1)} m from the second (${keyed.span.toFixed(1)} m apart)`);
@@ -213,8 +213,8 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
   }));
   if (given.on || /\breplay\b/.test(given.cls) || !given.panel) fail(`closed, the replay is still up (${given.cls})`); else ok('closed, the panel and the replay\'s frame are gone');
   await p.waitForTimeout(2500);
-  const goes = await p.evaluate(() => { const g = window.__game, P = g.player, a = [P.x, P.y]; g.hold(true); g.advance(2, ['KeyW']); const d = Math.hypot(P.x - a[0], P.y - a[1]); g.hold(false); return { d, mode: P.mode }; });
-  if (!(goes.d > 1)) fail(`after the replay you do not walk (${goes.d.toFixed(2)} m in 2 s)`); else ok(`after the replay the world goes on: ${goes.d.toFixed(1)} m walked in 2 s`);
+  const goes = await p.evaluate(() => { const g = window.__game, P = g.player, a = [P.x, P.y], why = { dlg: !!g.dlg.open, cine: g.cine.active ? g.cine.label : '', mode: P.mode, auto: !!P.auto }; g.hold(true); if (g.dlg.open) g.dlg.quit(); g.advance(2, ['KeyW']); const d = Math.hypot(P.x - a[0], P.y - a[1]); g.hold(false); return { d, why }; });
+  if (!(goes.d > 1)) fail(`after the replay you do not walk (${goes.d.toFixed(2)} m in 2 s: ${JSON.stringify(goes.why)})`); else ok(`after the replay the world goes on: ${goes.d.toFixed(1)} m walked in 2 s`);
   await p.screenshot({ path: `${out}/${tag}-after.png`, timeout: 180000 }).catch(() => {});
   const st2 = await p.evaluate(() => window.__game.replay.stats());
   console.log(`     (playback: ${st2.playFrames} frames, ${st2.playAvgMs.toFixed(2)} ms each on average, ${st2.playMaxMs.toFixed(1)} at most)`);
