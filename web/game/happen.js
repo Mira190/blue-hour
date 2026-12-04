@@ -91,6 +91,7 @@ window.OEHappen = (function () {
     const arrived = f => f && !f.to && !(f.way && f.way.length);
     function finish(after = true) {
       if (!cur) return;
+      log.push(`${cur.kind} ended at ${cur.ph || 'start'} after ${(cur.t || 0).toFixed(1)} s, ${t.toFixed(1)}`); if (log.length > 8) log.shift();
       if (cur.f) { cur.f.remove(); cur.f = null; }
       if (cur.item) { ctx.world.remove(cur.item); cur.item.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); }); cur.item = null; } // (a card's faces are six materials, each disposed)
       if (cur.lent) for (const p of cur.lent) ctx.crowd.dismiss(p);
@@ -114,7 +115,7 @@ window.OEHappen = (function () {
             const a = o0 + k * 0.2618, X0 = me.x + Math.sin(a) * r0, Y0 = me.y + Math.cos(a) * r0, z0 = ctx.walkable(X0, Y0);
             if (z0 == null || !hidden(X0, Y0, z0)) continue;
             const away = a + Math.PI;
-            for (let j = 0; j < 9 && !a1; j++) for (const r1 of [16, 20, 13, 24, 10]) { const b = away + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.17, X = me.x + Math.sin(b) * r1, Y = me.y + Math.cos(b) * r1, z = ctx.walkable(X, Y); if (z != null) { a0 = [X0, Y0, z0]; a1 = [X, Y, z]; break; } }
+            for (let j = 0; j < 19 && !a1; j++) for (const r1 of [16, 20, 13, 24, 10]) { const b = away + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.17, X = me.x + Math.sin(b) * r1, Y = me.y + Math.cos(b) * r1, z = ctx.walkable(X, Y); if (z != null) { a0 = [X0, Y0, z0]; a1 = [X, Y, z]; break; } }
           }
           if (!a0 || !a1) { whyNot = !a0 ? 'nowhere out of sight to come from' : 'no pavement past you to go to'; return false; }
           cur.thing = wet && min > 18 * 60 ? 'glove' : 'pass'; cur.c = cur.thing === 'glove' ? 'R_Female_Adult_04' : 'R_Business_Male_03'; cur.pitch = cur.thing === 'glove' ? 230 : 165;
@@ -273,12 +274,14 @@ window.OEHappen = (function () {
       else if (bo !== '0') { bo = '0'; bubble.style.opacity = '0'; }
     }
     let whyNot = '', want = null;
+    const log = []; // (how the last few ended, for a check that missed one)
     function start(k) { whyNot = ''; cur = { kind: k, t: 0 }; if (!KINDS[k].begin(ctx.here(), ctx.clock(), !!ctx.rain())) { cur = null; return false; } return true; }
     function near(me) { if (!cur || busy || me.mode !== 'foot') return null; return KINDS[cur.kind].near(me) || null; }
     return {
       tick, near,
       force: k => { if (cur) finish(false); wait = 0; want = null; if (start(k)) return true; want = { k, until: t + 20, next: t }; return 'pending'; }, // (for the checks: one now, or as soon as it can begin)
       whyNot: () => whyNot,
+      log: () => log.slice(),
       when: k => KINDS[k].when(ctx.here(), ctx.clock(), !!ctx.rain()),
       end: () => { finish(false); wait = FIRST; },
       state: () => (cur ? { kind: cur.kind, ph: cur.ph, held: !!cur.held, thing: cur.thing || '', x: cur.f ? cur.f.x : cur.q ? cur.q.x : null, y: cur.f ? cur.f.y : cur.q ? cur.q.y : null, item: cur.itemAt || null, lent: cur.lent ? cur.lent.length : 0, bark: bt > 0 ? bubble.textContent : '', said: lastBark } : { kind: null, said: lastBark, wait, done: Object.assign({}, done), bark: bt > 0 ? bubble.textContent : '' }),
