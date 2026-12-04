@@ -386,9 +386,12 @@ window.OEBike = (function () {
     function lampPool() {
       if (pool0) return pool0;
       const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128;
-      const c = cv.getContext('2d'), gr = c.createRadialGradient(32, 112, 4, 32, 70, 70);
-      gr.addColorStop(0, 'rgba(255,236,200,0.9)'); gr.addColorStop(0.35, 'rgba(255,226,180,0.35)'); gr.addColorStop(1, 'rgba(255,220,170,0)');
-      c.fillStyle = gr; c.fillRect(0, 0, 64, 128);
+      // (an oval wholly inside the picture, nothing at its edges: a gradient that reached them drew the plane's rectangle)
+      const c = cv.getContext('2d');
+      c.translate(32, 64); c.scale(1, 2);
+      const gr = c.createRadialGradient(0, 8, 1, 0, 0, 30);
+      gr.addColorStop(0, 'rgba(255,236,200,0.85)'); gr.addColorStop(0.4, 'rgba(255,226,180,0.3)'); gr.addColorStop(1, 'rgba(255,220,170,0)');
+      c.fillStyle = gr; c.fillRect(-32, -32, 64, 64);
       const tex = new THREE.CanvasTexture(cv);
       const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
       pool0 = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 3.2), mat);
