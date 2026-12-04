@@ -1595,6 +1595,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (walk) wardrobeMake();
     const pl = PLAYER_LOOKS[playerChar], mine = !!(walk && wardrobe), want = mine ? wardrobe.hero(playerChar) : pl.character;
     const me = dressing = {};
+    if (!lib.tpl[want] && lib.hurry) lib.hurry(want); // (the one you play: its pictures at the head of the warm-up's queue, as a named NPC's near you)
     if (!lib.tpl[want]) await Promise.resolve(lib.require(want)).catch(e => console.warn(`${want} unavailable:`, e));
     if (dressing !== me) return; // (another asked for since: the last asked for is the one worn)
     const ch = lib.tpl[want] ? want : pl.character;
@@ -1615,7 +1616,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   // the walk's outfit fetched while its hour and sky are being chosen (walk.js preview), so that you set out in it: only
   // the walk's way in asks for it, so a player of the story never loads it
-  function wardrobeAhead() { if (wardrobeMake()) Promise.resolve(lib.require(wardrobe.hero(playerChar))).catch(() => {}); }
+  function wardrobeAhead() { if (wardrobeMake()) { if (lib.hurry) lib.hurry(wardrobe.hero(playerChar)); } if (wardrobe) Promise.resolve(lib.require(wardrobe.hero(playerChar))).catch(() => {}); }
   // your car as you have it on the walk, as it came in the story (cars.js restyle)
   function carStyle() {
     if (!myCar || !myCar.C.restyle) return;
