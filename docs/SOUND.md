@@ -908,10 +908,21 @@ and an ident of its own, three songs each, all made in this repository from arit
 
 | Station | Sound | Its songs | Its ident |
 |---|---|---|---|
-| AVENUE 82.4 | City pop and AOR: a tight kit, a slap bass in sixteenths, a muted funk guitar, tine keys through a chorus, brass stabs, strings in the bridge, a glide lead | *Glass Avenue*, *Last Train, Slow Lane*, *Neon in the Rain* (98 to 116 bpm; the major-seventh progressions of the idiom) | a tine chord rising into a brass hit |
-| KISSA TSUKI 79.6 | A coffee house's records down a flight of stairs: a piano trio with vibes, a little crackle | *Basement, 11 p.m.* (a ballad on brushes), *Coffee After the Last Train* (a minor blues swung, a piano solo), *Umbrella Bossa* (a nylon guitar, a cross-stick) | three notes on the vibes over a ride |
-| DRIZZLE 85.9 | Lo-fi for the rain on the glass: a worn tape (wow, flutter, saturation), a record's crackle and hiss, a soft Rhodes, a boom-bap kit laid back, a sub, a plucked string | *window seat*, *puddle light*, *kerbside, 2 a.m.* (72 to 82 bpm, sixteenths swung 58 %; each ends on a tape stop) | the tape coming up to speed under a felt chord |
-| SCRAMBLE 90.1 | Electronic from the crossing: four to the floor, a bass that the kick pumps (sidechain), stabs and arpeggios thrown into a ping-pong echo, a riser into the drop | *Green Man* (melodic, a rolling resonant bass), *After the Last Bus* (deep, offbeat bass, a shaker), *Overpass* (a night drive, half-time, a climbing bass) | an arpeggio into the echo over a sweep |
+| AVENUE 82.4 | City pop and AOR: slap and fretted basses, a muted funk guitar, tine keys through a chorus, brass, strings | *Glass Avenue*: a shuffle at 96, slap bass, a glide synth lead. *Last Train, Slow Lane*: an AOR ballad at 74 in half time, tine arpeggios, strings, the tune on an acoustic piano. *Neon in the Rain*: minor-key disco at 122, four on the floor, octave bass, string stabs, a clavinet, the tune on a brass section | a tine chord rising into a brass hit |
+| KISSA TSUKI 79.6 | A coffee house's records down a flight of stairs: a piano trio, vibes, a nylon guitar, a little crackle | *Basement, 11 p.m.*: a ballad at 66 on brushes, the tune on vibes. *Coffee After the Last Train*: a minor blues swung at 112, a piano's tune and solo. *Umbrella Bossa*: a bossa at 138, a cross-stick, the tune on the nylon guitar | three notes on the vibes over a ride |
+| DRIZZLE 85.9 | Lo-fi for the rain on the glass: a worn tape (wow, flutter, saturation), a record's crackle and hiss | *window seat*: boom-bap at 78, sixteenths swung 58 %, a Rhodes, a plucked string's tune, a tape stop. *puddle light*: jazz-hop at 90 in a minor key, a cross-stick, a double bass, a piano comping, vibes. *kerbside, 2 a.m.*: near ambient at 62, a slow pad, felt-piano chords, a heartbeat of a kick only in its middle, the tune high on a piano, a tape stop | the tape coming up to speed under a felt chord |
+| SCRAMBLE 90.1 | Electronic from the crossing: a bass the kick pumps (sidechain), stabs and arpeggios thrown into a ping-pong echo, a riser into the drop | *Green Man*: melodic at 126, a rolling resonant bass, a bright arpeggio. *After the Last Bus*: deep house at 116, offbeat bass, stabs, a shaker, darker. *Overpass*: a night drive at 104 in half time, a climbing bass, a saw lead in the echo | an arpeggio into the echo over a sweep |
+
+**One genre, songs of their own.** The owner, 4 December 2026, on AVENUE: "the first station's three songs are too
+alike". The cause was the generator, not the three songs: a station had one composer and every song went through it the
+same way, one drum pattern, one bass line, one lead, one form, tempos in a narrow band, the keys all major, only the
+chords and the seed its own (DRIZZLE's first two were as alike; KISSA and SCRAMBLE varied by feel but two of their songs
+shared a lead or stood within 10 bpm). Now each song's plan names its feel, its lead and its form (`form`: the intro's
+bars, the outro's, whether A comes back), and each station's composer plays each feel its own way, as a station's
+playlist runs from a ballad to an uptempo track within one genre. `tools/radio_files.js` holds it: two songs of a station
+differ in feel and lead and by 10 bpm or more, and their sound (`describe` in the synthesiser, kept in `stations.json`:
+onsets a second, brightness, the low end's share) is not within 15 % on all three; the old AVENUE set fails it on all its
+pairs.
 
 **What the frontier does, and what was taken.** A survey of December 2026 of what runs in a browser, and of what the
 radios of open-world games get right (no game is named or followed here; the stations, their names, their music and
@@ -939,7 +950,7 @@ sends to the reverb and an echo, a sidechain, a tape and a record where the stat
 The same seed makes the same bits. `node tools/radio_render.js` renders every song with its station's ident before it,
 four at a time (12 songs in about 40 s on four cores), brings each to -18 LUFS by EBU R128's two passes (ffmpeg's
 `loudnorm`, linear: one gain, true peak under -1.5 dBTP), and writes `web/assets/radio/<station>-<n>.mp3` (96 kb/s,
-12.3 MB for the twelve, 65 to 124 s each) and `stations.json`, the list the page reads. One loudness for every file is
+11.7 MB for the twelve, 63 to 106 s each) and `stations.json`, the list the page reads. One loudness for every file is
 what makes a turn of the dial change the music and not the level, on an iPhone too, where the level in the file is the
 level heard. `WAV=dir` keeps each render to listen to.
 

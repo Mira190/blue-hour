@@ -4,7 +4,9 @@
 //     not rendered again, the page playing what the code no longer makes;
 //   - a song's file is missing or empty, or the files together are over BUDGET_MB (a phone streams one at a time, but the
 //     site carries them all);
-//   - a station or a song has no words in English, Chinese or Japanese (dyn.radio.* in web/i18n/*.json).
+//   - a station or a song has no words in English, Chinese or Japanese (dyn.radio.* in web/i18n/*.json);
+//   - two songs of a station are alike: one feel, one lead or under 10 bpm apart in their plans, or in their sound onsets,
+//     brightness and low end all within 15 % of each other.
 //   node tools/radio_files.js          (tools/check.sh's static checks)
 'use strict';
 const fs = require('fs');
@@ -34,7 +36,23 @@ S.STATIONS.forEach((st, i) => {
   });
   if (got.songs.length !== st.songs.length) fail(`${st.id}: stations.json has ${got.songs.length} songs, the synthesiser ${st.songs.length}`);
 });
+// two songs of a station alike (the owner, 4 December 2026: "the first station's three songs are too alike"): by their
+// plans, a station's songs differ in feel, in their lead and by 10 bpm or more; by their sound, two whose onsets a second,
+// brightness and low end all lie within 15 % of each other are one song twice
+const rel = (a, b) => Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b), 1e-9);
+S.STATIONS.forEach((st, i) => {
+  const got = list.stations[i];
+  for (let a = 0; a < st.songs.length; a++) for (let b = a + 1; b < st.songs.length; b++) {
+    const x = st.songs[a], y = st.songs[b], name = `${st.id}: "${x.title}" and "${y.title}"`;
+    if (!x.feel || !y.feel || x.feel === y.feel) fail(`${name} have one feel (${x.feel || '-'})`);
+    if (!x.lead || !y.lead || x.lead === y.lead) fail(`${name} have one lead (${x.lead || '-'})`);
+    if (Math.abs(x.bpm - y.bpm) < 10) fail(`${name} are ${x.bpm} and ${y.bpm} bpm: under 10 apart`);
+    const p = got && got.songs[a] && got.songs[a].sound, q = got && got.songs[b] && got.songs[b].sound;
+    if (!p || !q) { fail(`${name}: no measure of their sound in stations.json (node tools/radio_render.js)`); continue; }
+    if (['onsets', 'bright', 'low'].every(k => rel(p[k], q[k]) < 0.15)) fail(`${name} sound alike: onsets ${p.onsets} and ${q.onsets} a second, brightness ${p.bright} and ${q.bright}, low ${p.low} and ${q.low} (all within 15 %)`);
+  }
+});
 if (list.stations.length !== S.STATIONS.length) fail(`stations.json has ${list.stations.length} stations, the synthesiser ${S.STATIONS.length}`);
 if (bytes > BUDGET_MB * 1048576) fail(`the radio's files are ${(bytes / 1048576).toFixed(1)} MB, over ${BUDGET_MB} MB`);
-console.log(bad ? `FAIL radio files: ${bad}` : `ok   radio    ${list.stations.length} stations, ${n} songs, ${(bytes / 1048576).toFixed(1)} MB, rendered from the synthesiser as it is, words in three languages`);
+console.log(bad ? `FAIL radio files: ${bad}` : `ok   radio    ${list.stations.length} stations, ${n} songs each its own, ${(bytes / 1048576).toFixed(1)} MB, rendered from the synthesiser as it is, words in three languages`);
 process.exit(bad ? 1 : 0);

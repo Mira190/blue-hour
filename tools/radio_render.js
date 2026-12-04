@@ -40,7 +40,7 @@ if (!isMainThread) {
   const file = `${id}-${i + 1}.mp3`, m = encode(tmp, path.join(OUT, file));
   if (process.env.WAV) fs.copyFileSync(tmp, path.join(process.env.WAV, `${id}-${i + 1}.wav`));
   fs.unlinkSync(tmp);
-  parentPort.postMessage({ id, i, file, seconds: +r.seconds.toFixed(3), ident: +r.ident.toFixed(3), measured: m });
+  parentPort.postMessage({ id, i, file, seconds: +r.seconds.toFixed(3), ident: +r.ident.toFixed(3), measured: m, sound: S.describe(r.L, r.R, r.ident) });
 } else {
   (async () => {
     fs.mkdirSync(OUT, { recursive: true });
@@ -62,7 +62,7 @@ if (!isMainThread) {
     const stations = S.STATIONS.map(st => {
       const mine = done.filter(d => d.id === st.id).sort((a, b) => a.i - b.i);
       if (!mine.length) return old.stations.find(o => o.id === st.id);
-      return { id: st.id, freq: st.freq, colour: st.colour, songs: mine.map(d => ({ file: d.file, seconds: d.seconds, ident: d.ident, title: st.songs[d.i].title, by: st.songs[d.i].by })) };
+      return { id: st.id, freq: st.freq, colour: st.colour, songs: mine.map(d => ({ file: d.file, seconds: d.seconds, ident: d.ident, title: st.songs[d.i].title, by: st.songs[d.i].by, sound: d.sound })) };
     }).filter(Boolean);
     const synth = require('crypto').createHash('sha1').update(fs.readFileSync(path.join(__dirname, 'radio_synth.js'))).digest('hex').slice(0, 12); // (tools/radio_files.js: rendered from the synthesiser as it is)
     fs.writeFileSync(listFile, JSON.stringify({ synth, lufs: LUFS, kbps: KBPS, stations }, null, 1) + '\n');

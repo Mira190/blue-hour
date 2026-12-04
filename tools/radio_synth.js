@@ -479,62 +479,130 @@ function clock(bpm, o = {}) {
 const STATIONS = [
   { id: 'avenue', freq: '82.4', colour: '#ffb37a', style: 'city pop and AOR after dark: a slap bass, a funk guitar, tine keys and brass',
     songs: [
-      { title: 'Glass Avenue', by: 'Sakuragaoka Lights', key: 5, bpm: 108, seed: 11,
+      { title: 'Glass Avenue', by: 'Sakuragaoka Lights', key: 5, bpm: 96, seed: 11, feel: 'funk', lead: 'synth',
         A: [[[5, 'maj7', 4]], [[4, '7', 4]], [[9, 'm7', 4]], [[7, 'm7', 2], [0, '9', 2]], [[5, 'maj7', 4]], [[4, '7b9', 4]], [[9, 'm7', 2], [7, 'm7', 2]], [[2, 'm7', 2], [7, '7sus', 2]]],
         B: [[[2, 'm7', 4]], [[7, '9', 4]], [[4, 'm7', 4]], [[9, '7', 4]], [[2, 'm7', 4]], [[7, '9', 4]], [[5, 'maj7', 2], [4, 'm7', 2]], [[2, 'm7', 2], [7, '7sus', 2]]] },
-      { title: 'Last Train, Slow Lane', by: 'Hotel Lumen', key: 3, bpm: 98, seed: 23,
+      { title: 'Last Train, Slow Lane', by: 'Hotel Lumen', key: 1, bpm: 74, seed: 23, feel: 'ballad', lead: 'piano', form: { intro: 2, outro: 4, a2: false },
         A: [[[0, 'maj9', 4]], [[9, 'm9', 4]], [[2, 'm9', 4]], [[7, '13', 4]], [[0, 'maj9', 4]], [[9, 'm9', 4]], [[5, 'maj7', 2], [7, '7sus', 2]], [[0, 'maj9', 4]]],
         B: [[[5, 'maj7', 4]], [[7, '7', 4]], [[4, 'm7', 4]], [[9, 'm7', 4]], [[2, 'm7', 4]], [[7, '7', 4]], [[5, 'maj7', 4]], [[7, '7sus', 4]]] },
-      { title: 'Neon in the Rain', by: 'Mirror Coast', key: 10, bpm: 116, seed: 37,
+      { title: 'Neon in the Rain', by: 'Mirror Coast', key: 3, bpm: 122, seed: 37, feel: 'disco', lead: 'brass', minor: true, form: { intro: 8, outro: 8, a2: true },
         A: [[[9, 'm7', 4]], [[2, 'm7', 4]], [[7, '9', 4]], [[0, 'maj7', 4]], [[5, 'maj7', 4]], [[11, 'm7b5', 2], [4, '7', 2]], [[9, 'm7', 4]], [[9, 'm7', 2], [7, '7sus', 2]]],
         B: [[[5, 'maj7', 4]], [[4, 'm7', 4]], [[2, 'm7', 4]], [[0, 'maj7', 4]], [[5, 'maj7', 4]], [[4, '7', 4]], [[9, 'm7', 2], [7, 'm7', 2]], [[2, 'm7', 2], [7, '7sus', 2]]] },
     ] },
   { id: 'kissa', freq: '79.6', colour: '#e9c48f', style: 'late-night jazz from a coffee house down a flight of stairs: a piano trio, vibes, a record',
     songs: [
-      { title: 'Basement, 11 p.m.', by: 'Shinonome Trio', key: 1, bpm: 66, seed: 41, feel: 'ballad',
+      { title: 'Basement, 11 p.m.', by: 'Shinonome Trio', key: 1, bpm: 66, seed: 41, feel: 'ballad', lead: 'vibes', form: { intro: 2, outro: 2, a2: false },
         A: [[[0, 'maj7', 4]], [[9, '7b9', 4]], [[2, 'm9', 4]], [[7, '13', 4]], [[4, 'm7', 2], [9, '7b9', 2]], [[2, 'm7', 2], [7, '7', 2]], [[0, '6', 2], [9, 'm7', 2]], [[2, 'm7', 2], [7, '7alt', 2]]],
         B: [[[5, 'maj7', 4]], [[5, 'm6', 4]], [[4, 'm7', 4]], [[9, '7b9', 4]], [[2, 'm9', 4]], [[7, '13', 4]], [[0, 'maj7', 4]], [[2, 'm7', 2], [7, '7alt', 2]]] },
-      { title: 'Coffee After the Last Train', by: 'The Dogenzaka Four', key: 0, bpm: 128, seed: 53, feel: 'swing', minor: true,
+      { title: 'Coffee After the Last Train', by: 'The Dogenzaka Four', key: 0, bpm: 112, seed: 53, feel: 'swing', lead: 'piano', minor: true,
         A: [[[0, 'm7', 4]], [[5, 'm7', 4]], [[0, 'm7', 4]], [[0, 'm7', 4]], [[5, 'm9', 4]], [[5, 'm9', 4]], [[0, 'm7', 4]], [[0, 'm7', 4]], [[8, '7', 4]], [[7, '7alt', 4]], [[0, 'm7', 2], [8, '7', 2]], [[2, 'm7b5', 2], [7, '7alt', 2]]],
         B: null },
-      { title: 'Umbrella Bossa', by: 'Yoru Ensemble', key: 7, bpm: 132, seed: 67, feel: 'bossa',
+      { title: 'Umbrella Bossa', by: 'Yoru Ensemble', key: 7, bpm: 138, seed: 67, feel: 'bossa', lead: 'guitar',
         A: [[[0, 'maj7', 4]], [[0, 'maj7', 4]], [[2, '9', 4]], [[2, '9', 4]], [[2, 'm7', 4]], [[1, '7', 4]], [[0, 'maj7', 4]], [[1, '7', 4]]],
         B: [[[5, 'maj7', 4]], [[5, 'maj7', 4]], [[6, '9', 4]], [[6, '9', 4]], [[7, 'm7', 4]], [[3, '9', 4]], [[2, 'm7', 4]], [[7, '7b9', 4]]] },
     ] },
   { id: 'drizzle', freq: '85.9', colour: '#9fc3e8', style: 'lo-fi beats for the rain on the windscreen: a worn tape, a record, a felt-soft piano',
     songs: [
-      { title: 'window seat', by: 'tsubu', key: 8, bpm: 76, seed: 71,
+      { title: 'window seat', by: 'tsubu', key: 8, bpm: 78, seed: 71, feel: 'boombap', lead: 'guitar',
         A: [[[0, 'maj9', 4]], [[7, 'm9', 4]], [[5, 'm9', 4]], [[3, 'maj7', 2], [10, '13', 2]]], B: [[[1, 'maj7', 4]], [[0, 'm7', 4]], [[10, 'm9', 4]], [[3, '7sus', 4]]] },
-      { title: 'puddle light', by: 'hum', key: 3, bpm: 82, seed: 83,
-        A: [[[2, 'm9', 4]], [[7, '13', 4]], [[0, 'maj9', 4]], [[9, 'm7', 4]]], B: [[[5, 'maj7', 4]], [[4, 'm7', 4]], [[2, 'm9', 4]], [[7, '7sus', 4]]] },
-      { title: 'kerbside, 2 a.m.', by: 'nanao', key: 5, bpm: 72, seed: 97,
+      { title: 'puddle light', by: 'hum', key: 2, bpm: 90, seed: 83, feel: 'jazzhop', lead: 'vibes', minor: true, form: { intro: 2, outro: 4, a2: true },
+        A: [[[0, 'm9', 4]], [[5, 'm9', 4]], [[10, '13', 4]], [[3, 'maj7', 4]]], B: [[[8, 'maj7', 4]], [[7, 'm7', 4]], [[0, 'm9', 4]], [[7, '7alt', 4]]] },
+      { title: 'kerbside, 2 a.m.', by: 'nanao', key: 5, bpm: 62, seed: 97, feel: 'ambient', lead: 'piano', form: { intro: 2, outro: 2, a2: false },
         A: [[[9, 'm9', 4]], [[5, 'maj9', 4]], [[2, 'm11', 4]], [[4, '7b9', 4]]], B: [[[5, 'maj7', 4]], [[7, '6', 4]], [[4, 'm7', 4]], [[9, 'm9', 4]]] },
     ] },
   { id: 'scramble', freq: '90.1', colour: '#7ee0d2', style: 'electronic from the crossing: a four-to-the-floor kick, a bass that pumps, arpeggios in the echo',
     songs: [
-      { title: 'Green Man', by: 'Signal Phase', key: 9, bpm: 124, seed: 101, kind: 'melodic',
+      { title: 'Green Man', by: 'Signal Phase', key: 9, bpm: 126, seed: 101, kind: 'melodic', feel: 'melodic', lead: 'arp',
         A: [[[0, 'm', 4]], [[8, 'M', 4]], [[3, 'M', 4]], [[10, 'M', 4]]], B: [[[5, 'm', 4]], [[8, 'M', 4]], [[3, 'M', 4]], [[7, 'M', 4]]] },
-      { title: 'After the Last Bus', by: 'Night Grid', key: 5, bpm: 122, seed: 113, kind: 'deep',
+      { title: 'After the Last Bus', by: 'Night Grid', key: 5, bpm: 116, seed: 113, kind: 'deep', feel: 'deep', lead: 'stab',
         A: [[[0, 'm9', 4]], [[0, 'm9', 4]], [[5, 'm9', 4]], [[3, 'maj7', 2], [10, '7sus', 2]]], B: [[[8, 'maj7', 4]], [[7, 'm7', 4]], [[5, 'm9', 4]], [[10, '7sus', 4]]] },
-      { title: 'Overpass', by: 'Lane Change', key: 2, bpm: 112, seed: 127, kind: 'drive',
+      { title: 'Overpass', by: 'Lane Change', key: 2, bpm: 104, seed: 127, kind: 'drive', feel: 'drive', lead: 'synth',
         A: [[[0, 'm', 4]], [[10, 'M', 4]], [[8, 'M', 4]], [[7, 'M', 4]]], B: [[[5, 'm', 4]], [[3, 'M', 4]], [[10, 'M', 4]], [[7, 'M', 4]]] },
     ] },
 ];
 
 // a song's plan: intro, A, B, A, outro; bars of four beats (A and B as written, repeated to eight bars)
-function plan(song, introBars = 4, outroBars = 4) {
+function plan(song) {
+  const F = Object.assign({ intro: 4, outro: 4, a2: true }, song.form), introBars = F.intro, outroBars = F.outro;
   const A = song.A, B = song.B || song.A;
   const pad8 = s => s.length >= 8 ? s : s.concat(s).slice(0, Math.max(8, s.length));
   const a = pad8(A), b = pad8(B), sections = [], bars = [];
   const add = (name, list) => { sections.push({ name, from: bars.length, bars: list.length }); bars.push(...list); };
-  add('intro', a.slice(0, introBars)); add('A', a); add('B', b); add('A2', a); add('outro', a.slice(0, outroBars));
+  add('intro', a.slice(0, introBars)); add('A', a); add('B', b); if (F.a2) add('A2', a); add('outro', a.concat(a).slice(0, outroBars));
   return { sections, bars };
 }
 const sect = (P, bar) => P.sections.find(s => bar >= s.from && bar < s.from + s.bars);
 
 // ---------------------------------------------------------------- AVENUE 82.4: city pop
-function avenue(M, song, t0) {
-  const T = clock(song.bpm, { start: t0, sw16: 0.53 }), key = 48 + song.key, P = plan(song), C = chordsOf(key, P.bars), beats = P.bars.length * 4;
+// A station of one genre plays more than one song: the uptempo funk with its slap bass and synth lead, the AOR ballad on a
+// piano over a half-time kit, the minor-key disco with four on the floor, octave bass and a brass lead
+function avenue(M, song, t0) { return song.feel === 'ballad' ? avenueBallad(M, song, t0) : song.feel === 'disco' ? avenueDisco(M, song, t0) : avenueFunk(M, song, t0); }
+function avenueBallad(M, song, t0) {
+  const T = clock(song.bpm, { start: t0, sw16: 0.52 }), key = 48 + song.key, P = plan(song), C = chordsOf(key, P.bars), beats = P.bars.length * 4, spb = 60 / song.bpm;
+  M.bus('drums', { gain: 0.7, rev: 0.1 }); M.bus('snare', { gain: 0.7, rev: 0.55 }); M.bus('bass', { gain: 0.8, sat: 1.2 }); M.bus('keys', { gain: 0.45, rev: 0.3, chorus: 0.5 });
+  M.bus('strings', { gain: 0.5, rev: 0.5 }); M.bus('lead', { gain: 0.7, rev: 0.32 });
+  const chAt = b => { let c = C[0]; for (const x of C) if (x.at <= b + 1e-6) c = x; return c; };
+  for (let bar = 0; bar < P.bars.length; bar++) {
+    const S = sect(P, bar), b0 = bar * 4, intro = S.name === 'intro', ch = chAt(b0), ch2 = chAt(b0 + 2), nx = chAt(b0 + 4);
+    // a half-time kit: the kick on the one and before three, the snare on three in a big room, soft eighths on the hat
+    if (!intro) for (let s = 0; s < 16; s += 2) {
+      const b = b0 + s / 4;
+      if (s === 0 || (s === 10 && bar % 2)) M.add('drums', T(b, 0.004), D.kick(0.85, 'pop'));
+      if (s === 8) M.add('snare', T(b, 0.004), D.snare(0.8));
+      M.add('drums', T(b, 0.004), D.hat(s % 4 ? 0.12 : 0.2, false, 'soft'), 0.3);
+    }
+    // the bass held, the root and the fifth, a step into the next chord
+    const r = 28 + pc(ch.root - 4) + 4, r2 = 28 + pc(ch2.root - 4) + 4;
+    M.add('bass', T(b0, 0.004), V.ebass(mtof(r), spb * 1.8, 0.85));
+    M.add('bass', T(b0 + 2, 0.004), V.ebass(mtof(ch2 !== ch ? r2 : r + 7), spb * 1.4, 0.7));
+    if (pc(nx.root) !== pc(ch2.root)) M.add('bass', T(b0 + 3.5, 0.004), V.ebass(mtof(28 + pc(nx.root - 4) + 4 - 1), spb * 0.45, 0.55));
+    // the tine piano in rising eighths over each chord; strings under it from the first verse
+    for (const [at, c] of [[0, ch], [2, ch2]]) {
+      const v = voice(null, c.iv.map(x => pc(c.root + x)), 62);
+      [0, 1, 2, 3].forEach(k => M.add('keys', T(b0 + at + k * 0.5, 0.006), V.ep(mtof(v[k % v.length] + (k === 3 ? 12 : 0)), spb * 1.6, 0.3, { bark: 0.8, long: 1.3 }), -0.3 + k * 0.15));
+    }
+    if (!intro) { const v = voice(null, ch.iv.slice(0, 4).map(x => pc(ch.root + x)), 60); v.forEach(m => M.addSt('strings', T(b0), V.pad(mtof(m), 4 * spb, 0.42, { att: 1.0, rel: 1.4, cut: 1900, det: [-5, 0, 5] }))); }
+  }
+  // the tune on an acoustic piano, held and sung
+  for (const s of P.sections) if (s.name === 'A' || s.name === 'B') {
+    const notes = melody(C, { key, scale: MAJ, from: s.from * 4, bars: s.bars, centre: s.name === 'B' ? 79 : 76, style: 'ballad', vel: 0.6, range: 8 });
+    for (const n of notes) M.add('lead', T(n.b, 0.008), V.piano(mtof(n.m), n.len * spb, n.v, { pedal: true }), 0.1);
+  }
+  return { beats, T, fx: { room: 0.88, damp: 0.42, th: 0.3, ratio: 2 } };
+}
+function avenueDisco(M, song, t0) {
+  const T = clock(song.bpm, { start: t0 }), key = 48 + song.key, P = plan(song), C = chordsOf(key, P.bars), beats = P.bars.length * 4, spb = 60 / song.bpm;
+  M.bus('drums', { gain: 0.85, rev: 0.05 }); M.bus('snare', { gain: 0.65, rev: 0.2 }); M.bus('bass', { gain: 0.8, sat: 1.5 }); M.bus('gtr', { gain: 0.3, rev: 0.1, hp: 300 });
+  M.bus('strings', { gain: 0.42, rev: 0.3 }); M.bus('clav', { gain: 0.36, rev: 0.12 }); M.bus('lead', { gain: 0.4, rev: 0.25, dly: 0.2 });
+  const chAt = b => { let c = C[0]; for (const x of C) if (x.at <= b + 1e-6) c = x; return c; };
+  for (let bar = 0; bar < P.bars.length; bar++) {
+    const S = sect(P, bar), b0 = bar * 4, intro = S.name === 'intro' && bar < 4, ch = chAt(b0);
+    // four on the floor, the clap and snare on two and four, the open hat off every beat, sixteenths on a shaker
+    for (let s = 0; s < 16; s++) {
+      const b = b0 + s / 4;
+      if (s % 4 === 0) M.add('drums', T(b), D.kick(1, 'tight'));
+      if (!intro && (s === 4 || s === 12)) { M.add('snare', T(b), D.snare(0.7)); M.add('snare', T(b), D.clap(0.5), 0.1); }
+      if (s % 4 === 2) M.add('drums', T(b), D.hat(0.42, true), 0.25);
+      else if (!intro) M.add('drums', T(b, 0.002), D.shaker(s % 2 ? 0.3 : 0.45), -0.3);
+    }
+    // the octave bass in eighths
+    if (!intro) for (let e = 0; e < 8; e++) { const c = chAt(b0 + e / 2), r = 28 + pc(c.root - 4) + 4; M.add('bass', T(b0 + e / 2), V.ebass(mtof(e % 2 ? r + 12 : r), spb * 0.42, e % 2 ? 0.75 : 0.95)); }
+    // strings stabbed off the beat, a clavinet's chop, the guitar's scratch
+    const v = voice(null, ch.iv.slice(0, 4).map(x => pc(ch.root + x)), 66);
+    if (!intro) for (const s of [6, 14]) v.forEach(m => M.addSt('strings', T(b0 + s / 4), V.pad(mtof(m), spb * 0.35, 0.6, { att: 0.015, rel: 0.25, cut: 3600, det: [-6, 0, 6] })));
+    for (const s of [2, 10, 11]) v.slice(1).forEach(m => M.add('clav', T(b0 + s / 4, 0.002), V.pluck(mtof(m), spb * 0.2, 0.6, { cut: 3200, decay: 0.05 }), -0.35));
+    if (!intro) for (let s = 1; s < 16; s += 2) v.slice(1, 3).forEach((m, i) => M.add('gtr', T(b0 + s / 4) + i * 0.004, V.string(mtof(m + 12), 0.05, 0.5, { mute: true, bright: 0.8 }), 0.45));
+    if (S.from === bar && S.name !== 'intro') M.add('drums', T(b0), D.crash(0.45), -0.4);
+  }
+  // the tune on a brass section, its octave under it
+  for (const s of P.sections) if (s.name === 'A' || s.name === 'B' || s.name === 'A2') {
+    const notes = melody(C, { key, scale: MAJ, from: s.from * 4, bars: s.bars, centre: s.name === 'B' ? 74 : 71, style: 'pop', vel: 0.75 });
+    for (const n of notes) { M.add('lead', T(n.b), V.brass(mtof(n.m), n.len * spb, n.v), 0.1); M.add('lead', T(n.b), V.brass(mtof(n.m - 12), n.len * spb, n.v * 0.6), -0.1); }
+  }
+  return { beats, T, fx: { dly: 0.5 * spb, room: 0.7, damp: 0.35, th: 0.22, ratio: 2.6 } };
+}
+function avenueFunk(M, song, t0) {
+  const T = clock(song.bpm, { start: t0, sw16: 0.6 }), key = 48 + song.key, P = plan(song), C = chordsOf(key, P.bars), beats = P.bars.length * 4;
   M.bus('drums', { gain: 0.9, rev: 0.06 }); M.bus('snare', { gain: 0.75, rev: 0.32 }); M.bus('bass', { gain: 0.85, sat: 1.4 }); M.bus('gtr', { gain: 0.32, rev: 0.12, hp: 250 });
   M.bus('keys', { gain: 0.5, rev: 0.18, chorus: 0.6, trem: 4.5 }); M.bus('brass', { gain: 0.38, rev: 0.22 }); M.bus('strings', { gain: 0.5, rev: 0.4 }); M.bus('lead', { gain: 0.42, rev: 0.25, dly: 0.25 });
   const chAt = b => { let c = C[0]; for (const x of C) if (x.at <= b + 1e-6) c = x; return c; };
@@ -547,7 +615,7 @@ function avenue(M, song, t0) {
       if ([0, 7, 10].includes(s) || (s === 14 && bar % 2)) M.add('drums', T(b, 0.002), D.kick(s === 0 ? 1 : 0.8, 'tight'));
       if (s === 4 || s === 12) M.add('snare', T(b, 0.002), D.snare(0.9));
       if (fillBar && s >= 13) M.add('snare', T(b), D.snare(0.35 + 0.15 * (s - 12)), -0.2);
-      if (!intro || bar >= 2) M.add('drums', T(b, 0.003), D.hat(s % 2 ? 0.22 : s % 4 ? 0.35 : 0.45, s === 6 && bar % 2 === 1), 0.3);
+      if ((!intro || bar >= 2) && s % 2 === 0) M.add('drums', T(b, 0.003), D.hat(s % 4 ? 0.3 : 0.42, s === 6 && bar % 2 === 1), 0.3); // (a shuffle's eighths)
     }
     if (S.from === bar && S.name !== 'intro') M.add('drums', T(b0), D.crash(0.5), -0.4);
     // bass: root, octave and fifth in sixteenths, a ghost before the next, an approach a semitone off the next chord's root
@@ -586,7 +654,7 @@ function avenue(M, song, t0) {
 // ---------------------------------------------------------------- KISSA TSUKI 79.6: jazz
 function kissa(M, song, t0) {
   const feel = song.feel, sw = feel === 'swing' ? 0.64 : feel === 'ballad' ? 0.6 : 0.5, T = clock(song.bpm, { start: t0, sw8: sw }), key = 48 + song.key;
-  const P = plan(song, feel === 'swing' ? 4 : 4, 4), C = chordsOf(key, P.bars), beats = P.bars.length * 4, scale = song.minor ? DOR : MAJ;
+  const P = plan(song), C = chordsOf(key, P.bars), beats = P.bars.length * 4, scale = song.minor ? DOR : MAJ;
   M.bus('kit', { gain: 0.55, rev: 0.12 }); M.bus('bass', { gain: 0.9, rev: 0.05 }); M.bus('piano', { gain: 0.75, rev: 0.16 }); M.bus('vibes', { gain: 0.55, rev: 0.24 }); M.bus('gtr', { gain: 0.6, rev: 0.12 });
   const chAt = b => { let c = C[0]; for (const x of C) if (x.at <= b + 1e-6) c = x; return c; };
   const spb = 60 / song.bpm;
@@ -628,11 +696,11 @@ function kissa(M, song, t0) {
   }
   // the tune on the vibes (the bossa's and the ballad's) or the piano (the blues); the blues's second chorus a solo
   for (const s of P.sections) if (s.name !== 'intro' && s.name !== 'outro') {
-    const lead = feel === 'swing' ? 'piano' : 'vibes';
+    const lead = song.lead || (feel === 'swing' ? 'piano' : 'vibes');
     let notes;
     if (feel === 'swing' && s.name === 'B') notes = solo(C, { key, scale, from: s.from * 4, bars: s.bars, centre: 74 });
     else notes = melody(C, { key, scale, from: s.from * 4, bars: s.bars, centre: feel === 'ballad' ? 76 : 77, style: feel === 'ballad' ? 'ballad' : feel === 'swing' ? 'swing' : 'sparse', vel: 0.75, range: 8 });
-    for (const n of notes) M.add(lead, T(n.b, 0.006), lead === 'vibes' ? V.vibes(mtof(n.m), n.len * spb, n.v) : V.piano(mtof(n.m), n.len * spb, n.v * 0.75), 0.2);
+    for (const n of notes) M.add(lead === 'guitar' ? 'gtr' : lead, T(n.b, 0.006), lead === 'vibes' ? V.vibes(mtof(n.m), n.len * spb, n.v) : lead === 'guitar' ? V.string(mtof(n.m - 12), n.len * spb, n.v * 0.9, { bright: 0.45, t60: 1.6, damp: 0.5, body: 1400 }) : V.piano(mtof(n.m), n.len * spb, n.v * 0.75), 0.2); // (the bossa's on the nylon guitar, an octave down)
   }
   return { beats, T, fx: { room: 0.62, damp: 0.55, th: 0.3, ratio: 1.8, lp: 9500, vinyl: 0.5 } };
 }
@@ -654,7 +722,57 @@ function solo(chords, { key, scale, from, bars, centre }) {
 }
 
 // ---------------------------------------------------------------- DRIZZLE 85.9: lo-fi
-function drizzle(M, song, t0) {
+function drizzle(M, song, t0) { return song.feel === 'jazzhop' ? drizzleJazz(M, song, t0) : song.feel === 'ambient' ? drizzleAmbient(M, song, t0) : drizzleBoom(M, song, t0); }
+// the jazz-hop: straight sixteenths, a cross-stick for a snare, a double bass, a piano comping, the tune on vibes
+function drizzleJazz(M, song, t0) {
+  const T = clock(song.bpm, { start: t0, sw16: 0.54 }), key = 48 + song.key, P = plan(song), C = chordsOf(key, P.bars), beats = P.bars.length * 4, spb = 60 / song.bpm;
+  M.bus('drums', { gain: 0.75, lp: 8000, sat: 1.4 }); M.bus('bass', { gain: 0.95 }); M.bus('keys', { gain: 0.55, rev: 0.18, lp: 5200 }); M.bus('melody', { gain: 0.5, rev: 0.28, lp: 6500 });
+  const chAt = b => { let c = C[0]; for (const x of C) if (x.at <= b + 1e-6) c = x; return c; };
+  for (let bar = 0; bar < P.bars.length; bar++) {
+    const S = sect(P, bar), b0 = bar * 4, intro = S.name === 'intro', ch = chAt(b0);
+    if (!intro) for (let s = 0; s < 16; s++) {
+      const b = b0 + s / 4;
+      if ([0, 6, 11].includes(s) || (s === 8 && bar % 2)) M.add('drums', T(b, 0.006), D.kick(s ? 0.7 : 0.95, 'boom'));
+      if (s === 4 || s === 12) M.add('drums', T(b, 0.004), D.rim(0.7), -0.15);
+      if (s === 12) M.add('drums', T(b, 0.004), D.brush(0.35), 0.2);
+      M.add('drums', T(b, 0.006), D.hat(s % 4 === 0 ? 0.26 : s % 2 ? 0.1 : 0.18, false, 'soft'), 0.3);
+    }
+    // the bass: the root on the one, the fifth or an approach on three
+    const r = 33 + pc(ch.root - 9), nx = chAt(b0 + 4);
+    M.add('bass', T(b0, 0.006), V.upright(mtof(r), spb * 1.7, 0.85));
+    M.add('bass', T(b0 + 2.5, 0.006), V.upright(mtof(pc(nx.root) !== pc(ch.root) ? 33 + pc(nx.root - 9) - 1 : r + 7), spb * 1.2, 0.7));
+    // the piano: the chord on the one, pushed again before three
+    const v = voice(null, ch.iv.slice(1).map(x => pc(ch.root + x)), 62);
+    for (const [at, len, vel] of [[0, 1.6, 0.34], [2.5, 1.2, 0.26]]) v.forEach((m, i) => M.add('keys', T(b0 + at, 0.01) + i * 0.008, V.piano(mtof(m), len * spb, vel), -0.2 + i * 0.1));
+  }
+  for (const s of P.sections) if (s.name === 'B' || s.name === 'A2') {
+    const notes = melody(C, { key, scale: DOR, from: s.from * 4, bars: s.bars, centre: 77, style: 'swing', vel: 0.65 });
+    for (const n of notes) M.add('melody', T(n.b, 0.01), V.vibes(mtof(n.m), n.len * spb, n.v), 0.25);
+  }
+  return { beats, T, fx: { room: 0.68, damp: 0.55, th: 0.28, ratio: 2, tape: { wow: 0.6, lp: 6500 }, vinyl: 0.7, lp: 12000, fadeIn: 1.5 } };
+}
+// near ambient: no beat for the most part, a slow pad and long chords on a felt piano, a sub, the tune high and sparse;
+// a heartbeat of a kick and a rim only in its middle
+function drizzleAmbient(M, song, t0) {
+  const T = clock(song.bpm, { start: t0 }), key = 48 + song.key, P = plan(song), C = chordsOf(key, P.bars), beats = P.bars.length * 4, spb = 60 / song.bpm;
+  M.bus('pad', { gain: 0.55, rev: 0.6 }); M.bus('keys', { gain: 0.55, rev: 0.45, lp: 3200, trem: 2.2 }); M.bus('bass', { gain: 0.75 }); M.bus('drums', { gain: 0.5, lp: 4000, rev: 0.25 });
+  M.bus('melody', { gain: 0.5, rev: 0.55, lp: 6000 });
+  const chAt = b => { let c = C[0]; for (const x of C) if (x.at <= b + 1e-6) c = x; return c; };
+  for (let bar = 0; bar < P.bars.length; bar++) {
+    const S = sect(P, bar), b0 = bar * 4, ch = chAt(b0);
+    const v = voice(null, ch.iv.map(x => pc(ch.root + x)), 60);
+    v.forEach(m => M.addSt('pad', T(b0), V.pad(mtof(m), 4 * spb, 0.42, { att: 2.2, rel: 2.5, cut: 1300, det: [-9, -3, 3, 9] })));
+    v.slice(1).forEach((m, i) => M.add('keys', T(b0, 0.02) + i * 0.09, V.ep(mtof(m + 12), 3.6 * spb, 0.26, { bark: 0.4, long: 2 }), -0.3 + i * 0.2));
+    M.add('bass', T(b0), V.sub(mtof(36 + pc(ch.root)), 3.8 * spb, 0.6));
+    if (S.name === 'B') { M.add('drums', T(b0), D.kick(0.6, 'boom')); if (bar % 2) M.add('drums', T(b0 + 2), D.rim(0.35), 0.2); }
+  }
+  for (const s of P.sections) if (s.name === 'A' || s.name === 'B') {
+    const notes = melody(C, { key, scale: [0, 2, 4, 7, 9], from: s.from * 4, bars: s.bars, centre: 81, style: 'sparse', vel: 0.45, range: 7 });
+    for (const n of notes) M.add('melody', T(n.b, 0.02), V.piano(mtof(n.m), n.len * spb, n.v, { pedal: true }), 0.3);
+  }
+  return { beats, T, fx: { room: 0.92, damp: 0.6, th: 0.32, ratio: 1.8, tape: { wow: 1.4, lp: 4500 }, vinyl: 1.2, lp: 9000, fadeIn: 3 }, tapeStop: true };
+}
+function drizzleBoom(M, song, t0) {
   const T = clock(song.bpm, { start: t0, sw16: 0.58 }), key = 48 + song.key, P = plan(song), C = chordsOf(key, P.bars), beats = P.bars.length * 4, spb = 60 / song.bpm;
   M.bus('drums', { gain: 0.8, lp: 7000, sat: 1.6 }); M.bus('keys', { gain: 0.62, rev: 0.2, trem: 3.2, lp: 3800 }); M.bus('bass', { gain: 0.9 }); M.bus('melody', { gain: 0.42, rev: 0.3, dly: 0.2, lp: 5000 });
   const chAt = b => { let c = C[0]; for (const x of C) if (x.at <= b + 1e-6) c = x; return c; };
@@ -693,7 +811,7 @@ function scramble(M, song, t0) {
   const A = song.A.concat(song.A), B = song.B.concat(song.B), bars = [...A, ...A, ...B, ...A.concat(A).slice(0, 8), ...A.slice(0, 4)];
   const secs = [{ name: 'intro', from: 0, bars: 8 }, { name: 'build', from: 8, bars: 8 }, { name: 'break', from: 16, bars: 8 }, { name: 'drop', from: 24, bars: 8 }, { name: 'outro', from: 32, bars: 4 }];
   const C = chordsOf(key, bars), beats = bars.length * 4, drive = song.kind === 'drive', deep = song.kind === 'deep';
-  M.bus('kick', { gain: 1 }); M.bus('drums', { gain: 0.55, rev: 0.06 }); M.bus('bass', { gain: 0.75, sc: 0.8 }); M.bus('chords', { gain: 0.42, rev: 0.25, dly: 0.35, sc: 0.7 });
+  M.bus('kick', { gain: 1 }); M.bus('drums', { gain: 0.55, rev: 0.06, lp: deep ? 5200 : 0 }); M.bus('bass', { gain: 0.75, sc: 0.8 }); M.bus('chords', { gain: 0.42, rev: 0.25, dly: 0.35, sc: 0.7 });
   M.bus('pad', { gain: 0.45, rev: 0.35, sc: 0.6 }); M.bus('arp', { gain: 0.34, rev: 0.2, dly: 0.45, sc: 0.4 }); M.bus('fx', { gain: 0.35, rev: 0.4 });
   const chAt = b => { let c = C[0]; for (const x of C) if (x.at <= b + 1e-6) c = x; return c; };
   for (let bar = 0; bar < bars.length; bar++) {
@@ -703,9 +821,9 @@ function scramble(M, song, t0) {
       const four = drive ? s === 0 || s === 8 || (s === 10 && bar % 2) : s % 4 === 0;
       if (!brk && four) { M.add('kick', T(b), D.kick(1, 'house')); M.kicks.push(T(b)); }
       if (brk && bar >= S.from + 6 && s % 2 === 0) M.add('drums', T(b), D.snare(0.2 + 0.5 * ((bar - S.from - 6) * 8 + s / 2) / 16, 'pop'), 0); // (the roll into the drop)
-      if (!brk && (drive ? s === 4 || s === 12 : s === 4 || s === 12) && bar >= 4) M.add('drums', T(b), drive ? D.snare(0.8) : D.clap(0.8), 0);
+      if (!brk && (drive ? s === 8 : s === 4 || s === 12) && bar >= 4) M.add('drums', T(b), drive ? D.snare(0.85) : D.clap(0.8), 0); // (the drive's in half time)
       if (!brk && s % 4 === 2) M.add('drums', T(b), D.hat(0.5, true), 0.2);
-      if (!brk && bar >= 2 && s % 4 !== 2) M.add('drums', T(b, 0.002), deep ? D.shaker(s % 2 ? 0.35 : 0.5) : D.hat(s % 2 ? 0.18 : 0.3), -0.25);
+      if (!brk && bar >= 2 && s % 4 !== 2 && (!deep || s % 2 === 0)) M.add('drums', T(b, 0.002), deep ? D.shaker(0.42) : D.hat(s % 2 ? 0.18 : 0.3), -0.25); // (the deep one's shaker in eighths)
       // the bass: on the offbeats (deep), rolling sixteenths (melodic), eighths that climb the octave (the drive)
       if (S.name !== 'intro' && !brk) {
         if (deep && s % 4 === 2) M.add('bass', T(b), V.acid(mtof(r + (s === 14 && bar % 2 ? 12 : 0)), spb * 0.35, 0.8, { cut: 700, res: 1.4, subOct: 0.6 }));
@@ -722,11 +840,17 @@ function scramble(M, song, t0) {
     // the arpeggio: up the chord in sixteenths, an octave over, from the build
     if ((S.name === 'build' && !deep) || brk || S.name === 'drop') {
       const tones = ch.iv.slice(0, 3).map(x => 69 + pc(ch.root + x - 69 + 120)).concat([69 + pc(ch.root - 69 + 120) + 12]);
-      for (let s = 0; s < 16; s++) { const m = tones[[0, 1, 2, 3, 2, 1, 2, 3][s % 8]] + (drive && s >= 8 ? 0 : 0); M.add('arp', T(b0 + s / 4), V.pluck(mtof(m), spb * 0.22, s % 4 ? 0.55 : 0.75, { cut: brk ? 1500 + 300 * (bar - S.from) : 3800 }), s % 2 ? 0.35 : -0.35); }
+      for (let s = 0; s < 16; s++) { const m = tones[[0, 1, 2, 3, 2, 1, 2, 3][s % 8]] + (drive && s >= 8 ? 0 : 0); M.add('arp', T(b0 + s / 4), V.pluck(mtof(m), spb * 0.22, s % 4 ? 0.55 : 0.75, { cut: brk ? 1500 + 300 * (bar - S.from) : song.kind === 'melodic' ? 5600 : 3800 }), s % 2 ? 0.35 : -0.35); }
     }
     if (S.from === bar && (S.name === 'drop' || S.name === 'build')) M.add('fx', T(b0), D.crash(0.8, 3), 0);
     if (bar === secs[2].from + 4) M.add('fx', T(b0), D.riser(0.6, 4 * 4 * spb), 0);
   }
+  // the drive's lead: a saw line over the break's end and the drop, in the echo
+  if (drive) { M.bus('lead', { gain: 0.38, rev: 0.25, dly: 0.35, sc: 0.3 }); let last = 0;
+    for (const sx of secs.filter(q => q.name === 'drop' || q.name === 'break')) {
+      const notes = melody(C, { key, scale: MIN, from: sx.from * 4, bars: sx.bars, centre: 74, style: 'sparse', vel: 0.7 });
+      for (const n of notes) { M.add('lead', T(n.b), V.lead(mtof(n.m), n.len * spb, n.v, { from: last ? mtof(last) : 0, saw: 0.85, cut: 3400 }), 0); last = n.m; }
+    } }
   return { beats, T, fx: { dly: 0.75 * spb, dlyFb: 0.42, room: 0.82, damp: 0.3, th: 0.24, ratio: 3 } };
 }
 
@@ -783,8 +907,7 @@ function render(stationId, index) {
   const bars = stationId === 'scramble' ? 36 : (() => { const p = plan(song); return p.bars.length; })();
   const seconds = bars * 4 * 60 / song.bpm + 3.5;
   const M = Mix(seconds), out = comp(M, song, 0);
-  const fadeOut = stationId === 'drizzle' ? 0.2 : 4;
-  const m = master(M, Object.assign({}, out.fx, { fadeOut }));
+  const m = master(M, Object.assign({}, out.fx, { fadeOut: out.tapeStop ? 0.2 : 4 }));
   if (out.tapeStop) vary(m.L, m.R, m.L.length - sec(1.6), 1.6, false);
   // the ident, then the song
   const n = I.L.length + sec(gap) + m.L.length, L = new Float32Array(n), Rr = new Float32Array(n);
@@ -800,4 +923,20 @@ function renderIdent(id) {
   return { L, R: Rr, seconds: o.seconds };
 }
 
-module.exports = { SR, STATIONS, render, renderIdent };
+// What a song sounds like, in three numbers, from its samples (the song after its ident): how many onsets a second (the
+// rise of its sixteenths and its kicks: tempo and how busy), how bright (zero crossings a second, in thousands) and how
+// much of it is low (below 150 Hz). tools/radio_files.js holds two songs of a station apart by these and by their plans
+function describe(L, Rr, from = 0) {
+  const n = L.length, hop = Math.round(SR * 0.01), lp = onePole(150);
+  let zc = 0, prev = 0, lo = 0, all = 0, onsets = 0, eLast = 0, eMean = 0, frames = 0, acc = 0, k = 0;
+  for (let i = Math.round(from * SR); i < n; i++) {
+    const x = (L[i] + Rr[i]) * 0.5, l = lp(x);
+    if ((x >= 0) !== (prev >= 0)) zc++; prev = x;
+    lo += l * l; all += x * x; acc += x * x; k++;
+    if (k === hop) { const e = acc / hop; eMean += (e - eMean) * 0.02; if (e > 2.2 * eLast && e > 0.6 * eMean && e > 1e-6) onsets++; eLast = e; acc = 0; k = 0; frames++; }
+  }
+  const secs = frames * hop / SR;
+  return { onsets: +(onsets / secs).toFixed(2), bright: +(zc / secs / 1000).toFixed(2), low: +(lo / Math.max(all, 1e-12)).toFixed(3) };
+}
+
+module.exports = { SR, STATIONS, render, renderIdent, describe };
