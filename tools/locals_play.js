@@ -111,13 +111,16 @@ const PORT = process.env.PORT || 8800;
 
   // the rain: Saki's umbrella up, Haru to the eaves
   await outNow('saki'); await beside('saki', 6, 0.6); await frames(10);
+  const shut = await p.evaluate(() => { const m = document.getElementById('g-menu'), out = { menu: !!(m && !m.hidden), photo: !!window.__game.photo.on }; if (out.photo) window.__game.photoMode(false); if (out.menu) window.__game.toggleMenu(); return out; });
+  if (shut.menu || shut.photo) console.log(`(after the photograph: ${JSON.stringify(shut)}, put away)`);
   await p.evaluate(() => { const g = window.__game; g.weather.set('rain', { now: true }); });
+  await p.waitForFunction(() => { const g = window.__game; g.frame(0.05); return g.weather.state.rain > 0.15; }, null, { timeout: 120000, polling: 200 }).catch(() => fail('the rain never came'));
   await frames(60);
   const sr = await one('saki');
   if (!sr.umbrella) fail(`the rain: Saki's umbrella is not up (${JSON.stringify(sr)})`); else ok(`the rain: Saki's umbrella up${sr.bark ? `, "${sr.bark}"` : ''}`);
   await shot(`${hour}-saki-rain`);
   await outNow('haru'); await beside('haru', 50); await drawn('haru'); await beside('haru', 8, 0.6);
-  for (let i = 0; i < 8; i++) { await frames(50); if (process.env.ONLY) console.log(`(haru ${JSON.stringify(await one('haru'), ['x', 'y', 'to', 'way', 'held', 'walking'])})`); }
+  for (let i = 0; i < 14; i++) { await frames(50); if (process.env.ONLY) console.log(`(haru ${JSON.stringify(await one('haru'), ['x', 'y', 'to', 'way', 'held', 'walking'])})`); }
   const hr = await one('haru'), want = await p.evaluate(() => { const g = window.__game; return g.locals().plan('haru', g.clock.min, true); });
   if (!hr.out || Math.hypot(hr.x - want.x, hr.y - want.y) > 3) fail(`the rain: Haru is not under the eaves (${JSON.stringify(hr)}, wants ${JSON.stringify(want)})`); else ok('the rain: Haru under the eaves');
   await shot(`${hour}-haru-rain`);
