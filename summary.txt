@@ -1,0 +1,133 @@
+result: failure
+run: https://github.com/Mira190/blue-hour/actions/runs/47226554670
+targets: static audio walk1 walk3 walk4 look mem ctx story1 story2 story3 budget1 budget2 budget3 i18n ride1 ride2 launch
+ok   audio  12 reverbs as a phone hears them, each within its tolerance of the whole convolution
+ok   audio  the graph as small once every one-shot has sounded as before (139 nodes), none begun before the audio thread can take it up
+ok   audio  the sound gives up voices, the room and the street's beds when a phone clicks, and takes them back
+ok   audio  the probe counts a held clock (3/3/3, worst 257 ms), a clock that stays behind once (84 ms lost), and nothing on a true one
+ok   audio  the street's guard: held through a touch and let go, given up on a break of 100 ms or two of 25, asked again by the Sound switch, off on the next page after two give-ups
+ok   audio  the element's probe: a held main thread counts no stall, a clock that falls behind and stays counts one, a tune played to its end none
+ok   audio  every tune a phone plays alone peaks under -1 dBFS, none clipped, and the files it plays carry no broadband noise
+ok   audio  a phone's opening asks nothing of Web Audio: no context until the film is over, its music on one element at a time without a stall under a main thread throttled 6 times, no context running while the late parts came in, the context made at the first touch after it
+ok   audio  the walk's opening: a phone's opening asks nothing of Web Audio: no context until the film is over, its music on one element at a time without a stall under a main thread throttled 6 times, no context running while the late parts came in, the context made at the first touch after it
+ok   audio  as an iPhone: convolvers: 17, their responses 4410 to 11025 frames (the limit 12288), one context, no worklet
+ok   audio  8 places in their ranges, the Stop silent of the moving world
+ok   audio  as a touch screen: 8 places in their ranges, the Stop silent of the moving world
+ok   audio  as an iPhone touched first on the title: one piece of music at a time in the opening
+(kept by its files alone: no count of the functions audio ran)
+time: audio 1227 s; 20 min of checks in 20 min of the wall
+ok   budget1 frames 1 to 4 played as a phone plays them; played in 348 s
+ok   budget1 5 beats within the phone budget
+note budget1 hitches, recorded: title p99 43 ms, longest 43; frame 1 p99 54 ms, longest 214; frame 2 p99 47 ms, longest 159; frame 3 p99 39 ms, longest 115; frame 4 p99 36 ms, longest 192
+time: budget1 366 s; 6 min of checks in 6 min of the wall
+ok   budget2 frames 5 and 6 played as a phone plays them, from a case left at frame 5; played in 274 s
+ok   budget2 3 beats within the phone budget
+note budget2 hitches, recorded: title p99 356 ms, longest 356; frame 5 p99 53 ms, longest 294; frame 6 p99 80 ms, longest 279
+time: budget2 302 s; 5 min of checks in 5 min of the wall
+ok   budget3 frame 7 and the last card played as a phone plays them, from a case left at frame 7; played in 138 s
+ok   budget3 2 beats within the phone budget
+note budget3 hitches, recorded: title p99 209 ms, longest 209; frame 7 p99 50 ms, longest 200
+time: budget3 155 s; 3 min of checks in 3 min of the wall
+ok   ctx    22 steps of a lost context at the story's beats and on the walk, desktop and phone
+time: ctx 761 s; 13 min of checks in 13 min of the wall
+ok   i18n   i18n play: title, options, talk, goal and pause in zh and ja, on both screens: no missing word, nothing past its frame
+(kept by its files alone: no count of the functions i18n ran)
+time: i18n 788 s; 13 min of checks in 13 min of the wall
+ok   launch 39 steps: a cache of the commit before, a start that fails, a case of another story, storage full, the page's own keys (stills in /home/runner/work/_temp/check/launch)
+(not kept: no request of launch in the server's log)
+time: launch 537 s; 9 min of checks in 9 min of the wall
+ok   look   kept from its pass at main's 8a0c57d4, 2026-11-29 00:14, 22 s saved: what changed since cannot reach it: 1 file main's as main has it (CHECK_CACHE=0 plays it again)
+ok   mem    GPU peak 240 MB (30.1 MB under its 270), 294 at the end after a collection heap
+ok   mem    layouts: the walkers 1, the cars 1 (3 at most)
+ok   mem    textures 347 MB at a desktop's title with its pictures in blocks, 164 packed
+ok   mem    a lost context on a phone counts as a death at once, once
+ok   mem    12 steps of a phone's lost context and its next load
+ok   mem    a killed page loads a level lighter next time with the measurements off
+ok   mem    47 frames of the title, the tap and frame 1 within the caps (links of 300 ms): no link waited on, no readiness asked, no first use read, no link made in a frame; at most 6 programs new to the screen a frame, 57.54 MB of pictur
+ok   order    map: the guide's routes built after the first frame (76.7 s after it)
+ok   bake     map: the bake is what the page computes (it computed it in 2615 ms)
+ok   order    district: the guide's routes built after the first frame (9.2 s after it)
+ok   bake     district: the bake is what the page computes (it computed it in 853 ms)
+time: mem 855 s; 14 min of checks in 14 min of the wall
+ok   ride   no car in a person along frame 6's ride; mean 17.0 km/h moving
+time: ride1 502 s; 8 min of checks in 8 min of the wall
+ok   ride   12 rides ordered round the Scramble pulled in clear of the drawn rails
+ok   ride   33 drives at the rails, none through one
+ok   ride   13 road decks in the drive area, 595 drives, 0 faults: your car on them or held out of them
+ok   ride   16 calls: median 9.9 m: your car clear of every post and rail, one guide to it
+ok   ride   the koban: 12 cases on a phone, a walk against the light noticed and forgotten
+(kept by its files alone: no count of the functions ride2 ran)
+time: ride2 1727 s; 29 min of checks in 29 min of the wall
+ok   voice  1623 lines the characters say, none about the data or the build
+ok   i18n     the language pick: zh-*, ja-*, en-*, the first of the system's that is one, else English
+FAIL i18n     FAIL web/game/cjk.css is not as the style sheets make it: python3 tools/cjk_floor.py --write   (see /home/runner/work/_temp/check/cjkfloor.log)
+ok   i18n     every string of the story's and the walk's data is placed as words or as not
+ok   i18n     the words in English, Chinese and Japanese: every key in all three, in step, none empty or left in English
+ok   goals  32 checks: the rules, and 1 live maps' lines played to the last stamp
+ok   pack     the packs up to date
+ok   pack     the packs decode to their JSON
+ok   bake     the set-up's fixed work baked from the packs as they are (BAKE_V 1)
+ok   vis      the sweep hides nothing an exact ray reaches
+ok   vis      every draw of the city judged from its own camera's eye: a film's camera placed in the draw, a cube's
+ok   0 kept plays' beats within their budgets
+ok   governor a device at its limit settles, gives way and comes back
+ok   guide    the guide goes round a held crowd and keeps in front of a run
+ok   guide    the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)
+ok   watch    the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else
+ok   walktalk everyone on the walk talked to in any order says words, and the line's person speaks once up
+ok   typed    no harness judges a line by what the box has typed of it
+ok   askonce  a start-over is chosen once: no question after New walk or Start the evening again
+ok   zebras   every crossing's bars widened to their cells, their paint where it was laid
+ok   rings    the solids valid on their grid
+ok   shibuya: roads over 15 % across 2278 of 367115 m (surveyed 21867), creases over 15 % 505 (surveyed 3268), off a 20 m mean 4.66 cm
+shibuya: road plan ok: 4905 pieces, 26 closed, 444 quiet, 1203 bus streets; ends {'gate': 230, 'dead end': 323, 'closure': 2}
+road widths: 565 pieces carry the surveyed carriageway (41.4 km), 67 single track
+ok   roads    the planned area's ground and every hero level's as the survey has them, every lane inside its kerbs
+bus lines: 51 lines on 308 pieces, each along its one-ways
+road routes: 4 places, every drive between them inside the planned area
+ok   roads    no building stands on a road the survey has: a deck or a bridge over it stands off the ground
+ok   levels   no building stands in a train's way: the Yamanote Line's envelope outside the stations' boxes
+ok   roads    your car's first drive leads on, and every street open to it in the area is one a car can use
+ok slopes: 7862 paved cells steeper than 15% (the budget is 8000)
+ok   float    every landmark stands on something
+ok   signs    no sign or screen behind another landmark
+ok   lobby    nothing stands in a lift's lobby, its hall's posts and belts inside it
+ok   heroground no hero level's paving under the game's ground or under its own grout
+ok   signs    every sign reads the right way round and faces the street
+ok   signs    the vehicles' names read the right way round
+ok   flight   the story's flight clears the buildings
+ok   flight   the story's flight in every frame of its shots, from one side of it and clear of the buildings
+ok: 73 pairs of places in the story of shibuya; 0 inside each other, 2 sharing a ring
+ok   bounds   the planned area's edge as the story's and the walk's places give it
+ok   far crowd: a copy of each of the 17 cast members (crowd_cast.glb)
+ok   meshopt 130 models compressed
+ok   parts    the parts of the shared models up to date
+ok   audio    9 uses of what runs off the audio thread, each where it is allowed
+ok   skin     every CPU skin reads a fresh bind (8 mentions of bindMatrixInverse)
+ok   pmrem: every sky-light map made by the world's generator, its blur target let go
+ok   5 opening scores a phone plays from a file, each up to date
+ok   radio    4 stations, 12 songs, 12.3 MB, rendered from the synthesiser as it is, words in three languages
+ok   credits  9 works with their licences, the fonts' OFL, the map's sources, the link's picture and the version
+ok   first.json: every file the preload asks for is there
+FAIL type     FAIL type     4 font sizes under the floor, 12 px for words and 15 for what is read (docs/UX.md T1; python3 tools/type_floor.py --write raises the fir   (see /home/runner/work/_temp/check/type_floor.log)
+ok   reach    a pass is kept only where the change cannot reach it
+ok   seams    12 parts, 102 globals, 277 names asked across a seam: each one offered by its part's contract
+ok   people   40 models in use give what the page asks of them: joints, clips, materials, faces, their height and their feet
+ok   look_wear 14 Rocketbox looks name no clothes' colour their character does not wear, and the crowd wears none of theirs
+ok   vendor   three.js carries its fixes (an ImageBitmap made smaller sent unturned)
+time: static 83 s; 1 min of checks in 1 min of the wall
+ok   story1 frames 1 to 4 played from the title to frame 4's print; played in 502 s
+ok   story1 5 beats within the desktop budget
+time: story1 531 s; 9 min of checks in 9 min of the wall
+ok   story2 frames 5 and 6 played from a case left at frame 5; played in 325 s
+ok   story2 3 beats within the desktop budget
+time: story2 358 s; 6 min of checks in 6 min of the wall
+ok   story3 frame 7 and the last card played from a case left at frame 7; played in 174 s
+ok   story3 2 beats within the desktop budget
+time: story3 204 s; 3 min of checks in 3 min of the wall
+ok   walk   46 beats on a desktop's page, its first part, 4 ways in within their presses: two ways in, the hour and the sky, out with no story
+time: walk1 1130 s; 19 min of checks in 19 min of the wall
+ok   walk   18 beats on a desktop's page, its second part: two ways in, the hour and the sky, out with no story
+time: walk3 1194 s; 20 min of checks in 20 min of the wall
+ok   walk   25 beats on a desktop's page, its third part: two ways in, the hour and the sky, out with no story
+time: walk4 670 s; 11 min of checks in 11 min of the wall
