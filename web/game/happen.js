@@ -77,9 +77,14 @@ window.OEHappen = (function () {
       drop: {
         when: (me, min, wet) => me.mode === 'foot' && inHours(min, '16:00', '23:30') && !(done.drop >= 2),
         begin(me, min, wet) {
-          const a0 = unseenAt(me.x, me.y, 14); if (!a0) return false;
-          const away = Math.atan2(me.x - a0[0], me.y - a0[1]), a1 = (() => { for (let k = 0; k < 12; k++) { const a = away + (Math.random() - 0.5) * 0.8, X = me.x + Math.sin(a) * 18, Y = me.y + Math.cos(a) * 18, z = ctx.walkable(X, Y); if (z != null) return [X, Y, z]; } return null; })();
-          if (!a1) return false;
+          // (from out of sight behind you to somewhere past you, on the pavement both ends: a few tried)
+          let a0 = null, a1 = null;
+          for (let k = 0; k < 6 && !a1; k++) {
+            a0 = unseenAt(me.x, me.y, 11 + Math.random() * 6); if (!a0) continue;
+            const away = Math.atan2(me.x - a0[0], me.y - a0[1]);
+            for (let j = 0; j < 16 && !a1; j++) { const a = away + (Math.random() - 0.5) * 1.4, r = 12 + Math.random() * 10, X = me.x + Math.sin(a) * r, Y = me.y + Math.cos(a) * r, z = ctx.walkable(X, Y); if (z != null) a1 = [X, Y, z]; }
+          }
+          if (!a0 || !a1) return false;
           cur.thing = wet && min > 18 * 60 ? 'glove' : 'pass'; cur.c = cur.thing === 'glove' ? 'R_Female_Adult_04' : 'R_Business_Male_03'; cur.pitch = cur.thing === 'glove' ? 230 : 165;
           cur.from = a0; cur.to = a1; cur.ph = 'make'; return true;
         },
@@ -154,8 +159,9 @@ window.OEHappen = (function () {
           cur.st = t; cur.ph = 'gather'; return true;
         },
         tick(dt, me) {
-          const there = cur.goals.filter((o, i) => cur.lent[i] && cur.lent[i].reg === o && o.there).length;
-          if (cur.ph === 'gather' && there >= Math.min(3, cur.lent.length)) { cur.ph = 'listen'; cur.st = t; if (ctx.locals.say) ctx.locals.say('haru', 'crowd'); }
+          // (gathered: most of them within a step of their places; one held behind another's back is still listening)
+          const there = cur.goals.filter((o, i) => cur.lent[i] && cur.lent[i].reg === o && (o.there || Math.hypot(cur.lent[i].x - o.goal.x, cur.lent[i].y - o.goal.y) < 0.8)).length;
+          if (cur.ph === 'gather' && there >= Math.max(2, Math.ceil(cur.lent.length * 0.6))) { cur.ph = 'listen'; cur.st = t; if (ctx.locals.say) ctx.locals.say('haru', 'crowd'); }
           if ((cur.ph === 'listen' && t - cur.st > 150) || (cur.ph === 'gather' && t - cur.st > 120)) { // (the song done: they drift off the way they came, and go back to the crowd out of sight)
             for (const o of cur.goals) { const a = Math.random() * 6.283; o.goal = { x: o.goal.x + Math.sin(a) * 18, y: o.goal.y + Math.cos(a) * 18, face: null, pace: 0.9 }; }
             cur.ph = 'leave'; cur.st = t;

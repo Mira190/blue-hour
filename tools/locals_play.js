@@ -198,8 +198,9 @@ const PORT = process.env.PORT || 8800;
     await beside('saki', 1.7, 0.3); await frames(6);
     await act(); await frames(20);
     const bx = await box();
-    const want2 = await p.evaluate(k => OEI18n.t(`dyn.locals.saki.back.${k}`), before.last);
-    if (!bx || bx.line !== want2) fail(`a second visit: Saki's greeting is "${bx && bx.line}", not the one for "${before.last}" ("${want2}")`); else ok(`a second visit: Saki remembers "${before.last}": "${bx.line.slice(0, 60)}"`);
+    // (what she remembers you by: the last thing she saw you do, if it was on that visit, before the last thing you said)
+    const want2 = await p.evaluate(m => OEI18n.t(`dyn.locals.saki.back.${m.lastDid && m.lastDidVisit === m.lastVisit ? `did_${m.lastDid}` : m.last}`), before);
+    if (!bx || bx.line !== want2) fail(`a second visit: Saki's greeting is "${bx && bx.line}", not the one for what she remembers ("${want2}")`); else ok(`a second visit: Saki remembers you: "${bx.line.slice(0, 60)}"`);
     await shot(`${hour}-saki-visit2`);
     await through();
   } else fail('a second visit: Saki never drawn');
