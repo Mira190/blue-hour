@@ -151,9 +151,12 @@ jobs:
           # (the runner's image lists Microsoft's package repository, which nothing here installs from; its index once came
           # back 403, "no longer signed", and apt's update stopped the shard before any check ran, run 468)
           { sudo grep -ls 'packages.microsoft.com' /etc/apt/sources.list.d/* || true; } | xargs -r sudo rm -f
-          npm install -g "playwright@$PLAYWRIGHT"
-          npx playwright install --with-deps chromium
-          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri fonts-noto-cjk
+          # (a package mirror that stops answering held a shard here for over an hour, twice in a row, December 2026: each
+          # install is given ten minutes and tried again, three times, rather than waiting out the job's limit)
+          again() { for n in 1 2 3; do timeout 600 "$@" && return 0; echo "::warning::$* stopped or failed (try $n), again"; sleep 10; done; return 1; }
+          again npm install -g "playwright@$PLAYWRIGHT"
+          again npx playwright install --with-deps chromium
+          again sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri fonts-noto-cjk
       # (a renderer that does not come up is asked again without the shaders kept from earlier runs, whatever kept them
       # wrong; SwiftShader is slow but plays, while a browser with no WebGL at all fails every check in it, so the shard
       # stops here, in seconds, and does not wait out a check's timeout)
