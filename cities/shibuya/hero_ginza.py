@@ -314,12 +314,98 @@ class Station:
             G.fine.box("ginza_white", c, (self.u, self.v), (0.08, 0.06, ztop - self.zf - 0.05))
 
 
+class Envelope:
+    """The station's measures without Blender (Station's own: _station(), the deck, the band, the frames' feet and the M),
+    for its solids."""
+    def __init__(self):
+        from shapely.geometry import LineString
+        self.S, self.main, self.allp, self.o, self.u, self.v = _station()
+        g = min(gr for _, gr in self.S)
+        self.zs = g + UNDERSIDE
+        self.z0 = self.zs + EDGE_UP
+        self.zf = self.z0 + BAND
+        cv = [(np.asarray(q) - self.o) @ self.v for q in self.main[0].exterior.coords]
+        self.W = float(np.percentile(cv, 90))
+        mid = self.o + self.v * self.W / 2
+        cut = LineString([mid - self.u * 200, mid + self.u * 200]).intersection(self.allp.buffer(0.5))
+        us = [(np.asarray(q) - self.o) @ self.u for g_ in getattr(cut, "geoms", [cut]) for q in g_.coords]
+        self.ua, self.ub = min(us), max(us)
+
+    P = Station.P
+    profile = Station.profile
+
+
+STEP = 1.0   # the roof's solids: a band a metre high
+
+
+def boxes():
+    """The roof's solids (issue 249): game.hero[].boxes [x, y, heading of the length from north toward east, half length,
+    half width, z bottom, z top], walls of the collision world that nothing draws (game.js), as SKY's roof's benches are.
+    The city's box under the station is capped at the frames' feet (pipeline/stations.py TOP), so that its flat top 15 m
+    over the deck does not stand through the arches; and nothing held the roof drawn over it: its glass up the frames'
+    feet and its panels over the crowns, 8.6 m of it, stood 1 to 18 m from any solid, and the camera, which keeps its lens
+    off the solids alone, could be put inside the station's roof from Scramble Square's roof or the air
+    (tools/hero_solid.mjs). A band a metre high from the feet to the crowns, each the M's width at the band's foot (where
+    it is widest: the glass between the bands inside the solid), along the 44 spans; over the valley two, one each side."""
+    E = Envelope()
+    prof = E.profile()
+    bs, zs = np.array([b for b, _ in prof]), np.array([z for _, z in prof])
+    L0 = E.ua + 0.3
+    L1 = min(E.ub - 0.3, L0 + SPANS * SPAN)
+    hd = math.atan2(E.u[0], E.u[1])
+    grid = np.linspace(bs[0], bs[-1], int((bs[-1] - bs[0]) / 0.05) + 1)
+    zg = np.interp(grid, bs, zs)
+    out = []
+    h = E.zf
+    while h < zs.max() - 0.05:
+        h1 = min(h + STEP, zs.max())
+        on = zg >= h - 1e-6
+        k = 0
+        while k < len(grid):
+            if not on[k]:
+                k += 1
+                continue
+            j = k
+            while j + 1 < len(grid) and on[j + 1]:
+                j += 1
+            b0, b1 = grid[k], grid[j]
+            if b1 - b0 > 0.2:
+                c = E.P((L0 + L1) / 2, (b0 + b1) / 2, 0)
+                out.append([round(float(c[0]), 2), round(float(c[1]), 2), round(hd, 4), round((L1 - L0) / 2, 2), round((b1 - b0) / 2, 2),
+                            round(h, 2), round(h1, 2)])
+            k = j + 1
+        h = h1
+    return out
+
+
 def build(K):
     """(geo, atlas, materials, meta) for blender/build_hero.py."""
     L = Station(K)
     geo, atlas = L.build()
     c = L.P((L.ua + L.ub) / 2, L.W / 2, 0)
     meta = {"id": ID, "at": [round(float(c[0]), 2), round(float(c[1]), 2)], "r": round((L.ub - L.ua) / 2 + 8, 1), "z": round(L.zs, 2),
-            "glb": f"hero/{ID}.glb", "bake_gain": 1.0, "cell": 40.0, "fine_cell": 30.0, "sky_rays": 16, "sky_reach": 6.0, "sky_strength": 1.0}
+            "glb": f"hero/{ID}.glb", "bake_gain": 1.0, "cell": 40.0, "fine_cell": 30.0, "sky_rays": 16, "sky_reach": 6.0, "sky_strength": 1.0,
+            "boxes": boxes()}
     print("game.hero:", json.dumps({"at": meta["at"], "r": meta["r"], "z": meta["z"]}))
     return geo, atlas, materials(), meta
+
+
+if __name__ == "__main__" and "--boxes" in sys.argv:
+    # (the roof's solids alone, without Blender, written into city.json's own lines as hero_skyroof.py's are; then
+    # pipeline/game_text.py and pipeline/pack.py)
+    import re
+    B = boxes()
+    path = os.path.join(HERE, "city.json")
+    text = open(path, encoding="utf-8").read()
+    at = text.index('"id": "%s",' % ID)
+    note = text.index('"note":', at)
+    ind = re.search(r"\n( *)\"note\":", text[at:note + 8]).group(1)
+    head, body = text[:at], text[at:note]
+    body = re.sub(r'\n *"boxes(_note)?": .*,(?=\n)', "", body)
+    lines = (f'{ind}"boxes": {json.dumps(B)},\n'
+             f'{ind}"boxes_note": "The roof\'s solids, which nothing draws (cities/shibuya/hero_ginza.py boxes, game.js; issue 249): a band a '
+             "metre high from the frames' feet to their crowns, each the M's width at its foot, along the 44 spans. [x, y, heading of its "
+             'length from north toward east, half length, half width, z bottom, z top].",\n')
+    body = body[:body.rstrip(" ").rfind("\n") + 1] + lines + ind
+    open(path, "w", encoding="utf-8").write(head + body + text[note:])
+    print(f"{len(B)} boxes into {path}")
