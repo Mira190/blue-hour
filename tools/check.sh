@@ -677,6 +677,10 @@ run_ride2() {
   # noticed, then forgotten; the pavement, the walk's own phase and the far streets not; a red run in sight; koban.js)
   if timeout 900 $X node tools/koban_play.js "$OUT/koban" 390x844 >"$OUT/koban.log" 2>&1; then echo "ok   ride   the koban: $(grep -c '^ok' "$OUT/koban.log") cases on a phone, a walk against the light noticed and forgotten"
   else echo "FAIL ride   the koban: $(grep '^FAIL\|pageerror' "$OUT/koban.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/koban.log)"; fi
+  # (and a fare on the walk, on a phone: a taxi of the traffic taken and lit for hire, someone hailing at the kerb, in the
+  # back and where to in Japanese, the meter and the gold line, driven there and set down, paid, tonight's tally; fares.js)
+  if STILLS=0 timeout 1500 $X node tools/fare_play.js "$OUT/fare" 390x844 night >"$OUT/fare.log" 2>&1; then echo "ok   ride   a fare on a phone: $(grep -o 'set down after [0-9.]* s: paid ¥[0-9]*' "$OUT/fare.log" | head -1)"
+  else echo "FAIL ride   a fare: $(grep '^FAIL\|pageerror' "$OUT/fare.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/fare.log)"; fi
 }
 # the page on a phone's low tier (an iPhone emulated, quality.js lean) must stay inside the memory budget, so that
 # an iPhone's tab is not killed (docs/PERFORMANCE.md, "On a phone"); and at frame 5's place, where two hero levels are
