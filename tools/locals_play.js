@@ -140,6 +140,9 @@ const PORT = process.env.PORT || 8800;
     // a pass dropped: stood on an open pavement, its owner passes, drops it, stops; picked up and given back
     await p.evaluate(() => { const g = window.__game; g.setClock(g.clock.y, g.clock.m, g.clock.d, 20 * 60); g.spawn([339, -1014]); }); // (by Saki's corner, not on her: stood on, she remembers you too close)
     await frames(10);
+    // (the camera brought to you first: put down by a teleport, it was still coming from the last place, far off, and had the
+    // whole corner in its frame, so the pass's owner had nowhere out of sight to come from; a walk never jumps)
+    await p.evaluate(() => { const g = window.__game, h = g.player.h; g.cam.yaw = h; for (let i = 0; i < 60; i++) g.frame(0.05); });
     if (!(await p.evaluate(() => window.__game.happen().force('drop')))) fail(`a pass dropped: it could not begin by Saki's corner (${await p.evaluate(() => window.__game.happen().whyNot())}; at ${await p.evaluate(() => [Math.round(window.__game.player.x), Math.round(window.__game.player.y)])})`);
     else {
       // (you on their way)
