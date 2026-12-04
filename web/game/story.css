@@ -926,6 +926,9 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 #g-walk-acts i.car::before { content: ""; position: absolute; left: 3px; right: 3px; top: -4px; height: 4px; box-sizing: border-box; border: 1px solid currentColor; border-bottom: 0; border-radius: 3px 3px 0 0; }
 #g-walk-acts i.car::after { content: ""; position: absolute; left: 2px; bottom: -3px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; box-shadow: 8px 0 0 currentColor; }
 #g-walk-acts button[hidden] { display: none; }
+/* (five of them, the walk's car, camera, replay, phone and menu: named in a row they need some 950 px beside the corner's
+   420, so on a narrower desktop they are their marks and keys alone, their names in their titles and the foot's line) */
+@media (max-width: 1439px) and (pointer: fine) { #g-walk-acts button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } #g-walk-acts button { gap: 8px; padding: 10px 11px; } }
 #g-walk-acts i.phone { width: 10px; height: 15px; margin: -2px 2px; border: 1px solid currentColor; border-radius: 2px; }
 #g-walk-acts i.phone::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 1px; border-top: 1px solid currentColor; }
 /* (something new on the phone: the night's news, a comment on a photograph: voice.js) */
