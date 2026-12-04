@@ -1160,6 +1160,67 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         }
       }
     }
+    // a fare (fares.js; docs/STORY.md "The walk", *Fares*): a taxi of the traffic taken, its roof light lit for hire and
+    // the corner's meter saying so; someone at the kerb ahead raises a hand, and pulled in beside them they get into the
+    // back and say where to in Japanese with the words under it, the meter running at ¥500 and the gold line by road;
+    // out of the car with them in it, they get out too (tools/fare_play.js plays the whole fare, the drive and the pay)
+    if (process.env.NO_RIDE !== '1') {
+      const fr = await p.evaluate(async () => {
+        const g = window.__game, P = g.player;
+        g.hold(true);
+        if (P.mode !== 'foot') g.afoot();
+        for (let i = 0; i < 400; i++) {
+          const cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && Math.abs(c.v) < 0.3 && Math.hypot(c.x - P.x, c.y - P.y) < 400).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
+          for (const c of cs) for (const s of [1, -1]) {
+            const fx = Math.sin(c.h), fy = Math.cos(c.h), l = s * (c.hw + 0.7), x = c.x - fy * l, y = c.y + fx * l, f = g.nav.floorAt(x, y, c.z + 2);
+            if (!f || Math.abs(f.z - c.z) > 0.6) continue;
+            Object.assign(P, { x, y, z: f.z, h: c.h, speed: 0 });
+            g.advance(0.05);
+            const a = g.currentAction();
+            if (a && /take/i.test(a.text)) return { key: `${c.model}|${c.hex}|1` };
+          }
+          g.advance(0.25);
+        }
+        return null;
+      });
+      if (!fr) { fail('on the walk, no taxi standing in the traffic was offered to take (fares)'); await p.evaluate(() => window.__game.hold(false)); } else {
+        await p.waitForFunction(k => (window.__game.takePreps() || []).some(q => q.key === k && q.ready), fr.key, { timeout: 180000, polling: 500 }).catch(() => {});
+        const r = await p.evaluate(async () => {
+          const g = window.__game, F = g.fares && g.fares(), a = g.currentAction();
+          if (!F || !a || !/take/i.test(a.text)) return { why: a ? a.text : 'no prompt' };
+          a.act();
+          for (let i = 0; i < 300 && g.player.mode !== 'car'; i++) { g.advance(0.05); await new Promise(q => setTimeout(q, 200)); } // (taken once its car is made: takeCar waits on the warm-up)
+          if (g.player.mode !== 'car') return { why: 'not at the wheel of the taxi a minute after E' };
+          g.advance(1.5);
+          const meter0 = (document.querySelector('#g-walk-where .fare:not([hidden])') || {}).textContent || '', sign = g.myCar().C.mats.Sign.emissiveIntensity;
+          let hailed = false;
+          for (let i = 0; i < 30 && !hailed; i++) { hailed = F.hailNow(); if (!hailed && i >= 4 && F.hailNow('near')) { const pose = F.hailer.pose, m = g.myCar(), st = m.D.st, fx = Math.sin(pose.h), fy = Math.cos(pose.h); Object.assign(st, { x: pose.x - fx * 40, y: pose.y - fy * 40, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0 }); m.C.place(st.x, st.y, st.z, st.h); hailed = true; } if (!hailed) { const st = g.myCar().D.st; g.pilotTo({ id: 'probe', name: 'probe', at: (g.destinations(st.x, st.y)[0] || { at: [st.x + 300, st.y] }).at }, { quiet: true }); g.advance(2); g.pilotOff(); } }
+          for (let i = 0; i < 160 && F.hailer && F.hailer.state !== 'wait'; i++) { g.advance(0.25); await new Promise(q => setTimeout(q, 20)); }
+          if (!F.hailer) return { meter0, sign, why: 'nobody hailed' };
+          const m = g.myCar(), st = m.D.st, pose = F.hailer.pose;
+          Object.assign(st, { x: pose.x, y: pose.y, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0, steer: 0 }); m.C.place(pose.x, pose.y, pose.z, pose.h);
+          for (let i = 0; i < 80 && !(F.passenger && F.passenger.phase === 'seat'); i++) { g.advance(0.1); await new Promise(q => setTimeout(q, 10)); }
+          for (let i = 0; i < 20 && !/\|fare\|/.test(g.guide().key || ''); i++) g.advance(0.25); // (the gold line worked out by the frames' own step)
+          const out = { meter0, sign, pass: F.passenger, said: F.state.said, sub: F.state.sub, meter: (document.querySelector('#g-walk-where .fare:not([hidden])') || {}).textContent || '', route: { key: g.guide().key } };
+          g.afoot(); g.advance(0.5);
+          out.after = F.passenger; out.outs = F.outs.length;
+          g.bringCar(); g.advance(6); // (your own car again, for what comes after)
+          g.hold(false); // (and the world let go again: held, the next beat's hall, a hero level, never came in)
+          return out;
+        });
+        await p.evaluate(() => { const g = window.__game; if (g.player.mode === 'car') g.afoot(); if (g.myCar() && g.myCar().taken) { g.bringCar(); g.advance(6); } g.hold(false); }); // (whichever way it ended: on foot, your own car back, the world let go)
+        if (r.why) fail(`a fare: ${r.why} (${JSON.stringify(r)})`);
+        else {
+          if (!(r.sign > 0) || !/空車/.test(r.meter0)) fail(`at the wheel of a taxi: roof light ${r.sign}, the corner "${r.meter0}"`);
+          if (!r.pass || r.pass.phase !== 'seat') fail(`stopped beside someone hailing, they did not get in (${JSON.stringify(r.pass)})`);
+          else if (!/[぀-ヿ一-龯]/.test(r.said || '') || !r.sub) fail(`a fare: where to not said in Japanese with English under it ("${r.said}" / "${r.sub}")`);
+          else if (!/賃走/.test(r.meter) || !/¥500/.test(r.meter) || !/\|fare\|/.test(r.route.key)) fail(`a fare: the meter "${r.meter}", the line ${JSON.stringify(r.route)}`);
+          else ok(`a fare: in the back to ${r.pass.dest.name}, "${r.said}" / "${r.sub}", the meter "${r.meter}"`);
+          if (r.after) fail('out of the taxi with a fare in the back, they stayed in it');
+          await shot('7d-fare');
+        }
+      }
+    }
     if (process.env.WALK_ONLY === 'car') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk car: all passed'); process.exit(errors.length ? 1 : 0); }
     // SKY GATE: in its hall (a hero level open to the sky: its floor, its two lifts and their shaft), E or a tap takes the
     // lift, watched from outside the tower as it climbs (game.js rideLift; the owner found the ride in the dark odd and the
