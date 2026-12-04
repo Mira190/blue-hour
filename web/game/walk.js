@@ -294,7 +294,7 @@ window.OEWalk = (function () {
       // (what the page keeps one of: your car and the way into the story, with their handlers; the stories and tonight,
       // which game.js fills; the sound, the frame rate and the words)
       const acts = menu.querySelector('.gw-acts'), side = menu.querySelector('.gw-side'), opts = menu.querySelector('#gw-opts .gw-fold-in');
-      for (const id of ['#gm-car', '#gm-story', '#gm-title']) { const e = q(id); if (e) { homes.push([e, e.parentNode, e.nextSibling, e.classList.contains('primary')]); e.classList.remove('primary'); acts.appendChild(e); } }
+      for (const id of ['#gm-car', '#gm-then', '#gm-story', '#gm-title']) { const e = q(id); if (e) { homes.push([e, e.parentNode, e.nextSibling, e.classList.contains('primary')]); e.classList.remove('primary'); acts.appendChild(e); } }
       // (New walk, beside the title screen: one row that says what it replaces; pressed, the page opens again on a new
       // walk's hour and sky, Back on it leaving nothing changed but the walk already let go. Asked twice before)
       const again = document.createElement('button');

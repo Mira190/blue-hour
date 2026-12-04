@@ -1438,6 +1438,34 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return f.slice(0, cast / 2).concat(m.slice(0, cast - Math.min(f.length, cast / 2)));
   };
   let crowdDraw = null; // the crowd's renderer (people.js), for umbrellas in the rain
+  // Shibuya through the years (then.js; docs/PAST.md): the walk's time view, its script fetched the first time it is asked
+  // for and nothing of it before. While it is up it has the camera and the keys; the world goes on under it
+  let thenV = null, thenAsk = null;
+  function thenOpen() {
+    const make = () => {
+      if (!thenV) thenV = OEThen.create({ THREE, world, renderer, stage, touch, D, Wd, camera, audio: A, roads: () => G.paths.road || [],
+        terrain: (x, y) => Math.max(0, nav.terrain(x, y)), blueMin: walkHour('blue'),
+        // today's traffic, trains, helicopter, your car and you: put away in another era, back in today's
+        street: show => {
+          for (const m of [cars.mesh, ...Object.values(cars.fleet || {}).flat()]) if (m) m.visible = show;
+          for (const o of world.children) if (/^train-/.test(o.name)) o.visible = show;
+          if (heli && heli.group) heli.group.visible = show;
+          if (myCar && myCar.C && myCar.C.body) myCar.C.body.visible = show;
+        },
+        // the view's hour (the blue hour, as the lamps come on), and the clock given back as it was
+        hour: min => {
+          if (min == null) { if (thenAsk) { Object.assign(clock, thenAsk); thenAsk = null; applySun(); } return clock.min; }
+          if (!thenAsk) thenAsk = { min: clock.min, frozen: clock.frozen };
+          clock.min = min; clock.frozen = true; applySun(); return clock.min;
+        },
+        onClose: () => { player.rig.root.visible = true; } });
+      player.rig.root.visible = false;
+      thenV.open().then(ok => { if (!ok) player.rig.root.visible = true; });
+    };
+    if (window.OEThen) return make();
+    const sc = document.createElement('script'); sc.src = 'game/then.js'; sc.onload = make; sc.onerror = () => console.warn('then.js is unavailable');
+    document.head.appendChild(sc);
+  }
   // the stair wells of the subway's entrances (the landmarks' ground clips marked "well"): the crowd is not put
   // in one and does not walk the stub of footway that ends in it, for as long as the station under it cannot be
   // entered (nothing to stand on down the stairs: the walkers hung in the air over them). An entrance that is
@@ -4201,7 +4229,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   let heliWait = null; // (and before it: on its pad, seen, { then: E beside it gets you in, idle: its rotor turning over } (story ctx board)
   let storyMusic = null; // (the score under the story: music.js, started with the first scene)
-  let joy = { x: 0, y: 0 }, touchLift = 0, uiOpen = () => (window.OEMetro && OEMetro.isOpen()) || !$('#g-menu').hidden || !$('#g-bigmap').hidden || !$('#g-pass').hidden || !$('#g-title').hidden || !!(life && life.open) || !!(fish && fish.api && fish.api.logOpen());
+  let joy = { x: 0, y: 0 }, touchLift = 0, uiOpen = () => !!(thenV && thenV.on) || (window.OEMetro && OEMetro.isOpen()) || !$('#g-menu').hidden || !$('#g-bigmap').hidden || !$('#g-pass').hidden || !$('#g-title').hidden || !!(life && life.open) || !!(fish && fish.api && fish.api.logOpen());
   const k = c => keys.has(c);
   on(window, 'keydown', e => {
     // (typing in a field is the field's; on the title's options, its checkbox lets Esc and up and down through to the screen)
@@ -4246,6 +4274,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       }
       return;
     }
+    if (thenV && thenV.on) { thenV.key(c); return; } // (the time view: the years by the arrows, Esc out; then.js)
     if (photo.on) { // photo mode: move with WASD (read in photoCamera), Enter saves, Esc or O leaves
       if (c === 'Enter') snapPhoto(); else if (c === 'Escape' || c === 'KeyO') photoMode(false);
       return;
@@ -5469,6 +5498,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       seen: (x, y, z) => crowd.seen(x, y, z), audible: () => (A.on && !A.muted ? (A.heard ? A.heard('near') : 1) : 0) });
     // the menu's Bring your car: to the kerb nearest you, as a free ride's own car is called (and the menu put away to see it)
     { const gc = $('#gm-car'); if (gc) on(gc, 'click', () => { toggleMenu(); bringCar(); }); }
+    { const gt = $('#gm-then'); if (gt) on(gt, 'click', () => { toggleMenu(); thenOpen(); }); } // (Shibuya through the years: then.js)
     // the menu's way into the story from the walk: the page again, straight into its first episode (as Play it again)
     const gs = $('#gm-story');
     if (gs) { const ep = () => { gs.querySelector('span').textContent = EP0.no ? OEI18n.t('game.menu.episode', { no: EP0.no, title: EP0.title || OEI18n.t('game.menu.the_story') }) : EP0.title || OEI18n.t('game.menu.the_story'); }; ep(); OEI18n.on(ep); on(gs, 'click', () => { try { sessionStorage.setItem('bh-story-auto', cityId); } catch (e) { /* storage blocked */ } const u = new URL(location.href); u.searchParams.delete('walk'); location.href = u.toString(); }); }
@@ -5792,7 +5822,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (player.mode !== 'heli' && !simHold) nav.prefetch(player.x, player.y); // the landmarks' fine collision ahead of the walker or the car, a few ms a frame (held by a harness: advance() lays them, below)
     if (Math.floor(clockT) !== Math.floor(clockT - dt)) groundLod(player.mode === 'heli' ? heli.st.x : player.x, player.mode === 'heli' ? heli.st.y : player.y);
     if (titleOn && titleYaw != null && !simHold) { titleT += dt; titleYaw = openingHere() ? openingView().yaw + OPENING.sway * Math.sin(titleT * 0.06) : DISTRICT ? titleYaw0 + 0.3 * Math.sin(titleT * 0.05) : titleYaw + dt * 0.05; }
-    if (simHold) { /* (held by a harness: the camera too, which the traffic reads, what is in view; advance() moves it) */ } else if (photo.on) photoCamera(dt); else if (closeup && !titleOn) closeupCamera(dt); else updateCamera(dt, titleOn);
+    if (simHold && !(thenV && thenV.on)) { /* (held by a harness: the camera too, which the traffic reads, what is in view; advance() moves it) */ } else if (thenV && thenV.on) thenV.camera(dt, camera); else if (photo.on) photoCamera(dt); else if (closeup && !titleOn) closeupCamera(dt); else updateCamera(dt, titleOn);
     if (!titleOn) lensGuard(); // (whichever camera it was, its window in nobody: issue 226)
     if (photo.on && crowdDraw && crowdDraw.still) crowdDraw.still(); // (a photograph's crowd: everyone near enough to be seen drawn whole, the world held: issue 174)
     placeNightFill();
@@ -8200,6 +8230,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },
      get story() { return story; }, storyLog, gamepad, makeGuide, guideMade: () => guideMade, GUIDE_BODY, npcLoad: n => npcLoad(n), held: () => simHold, turnRide: () => { if (!ride) return 'no ride'; if (ride.turn) return 'turning'; ride.turnNo = ''; turnRound(ride, 0, true); return ride.turn ? 'turning' : ride.turnNo || 'not turned'; }, governor: gov, glFound, pxScale: () => gov.scale, walkTalk: () => walkTalk, carComing: () => !!carCome, walkCalls, npcsReady, lateReady, late, neon, mirror, busy, cityNoise: () => CITY_NOISE, soundPlace: () => sndPlace, sound: () => (SND ? { junction: sndJ ? sndJ.id : null, walk: !!(sndJ && sndJ.arms.some(a => junctions.walk(a))), near: sndCount } : null), crowdAuto: v => { crowdAuto = v !== false; if (!crowdAuto) crowd.want = null; applyDensity(); }, t: () => clockT, overture: () => overture, frame: dt => { simulate(dt); updateCamera(dt, false); }, deckPlan, roadsNow, arriving: () => !!arriving, settleArrival, musterScramble, opening: () => OPENING, openingHere, startTour, welcome, onboard: OEOnboard, route: { get mode() { return routeMode; }, set: setRouteMode, peek: peekRoute, PEEK: ROUTE_PEEK }, vlib, peopleLib: lib, posts, junctions, rideEta: () => (ride ? eta(ride) : 0), flyover, Wd, colonies, flocks, dayLimits, footNet, crowdNet, travelTo, travelGroups, standFor, seenNow, bodyOf, B, landmarks, GAIT, toggleMap, scene, mapPins: () => bigPins, mapChips: () => bigChips.map(c => ({ x0: c[0], y0: c[1], x1: c[2], y1: c[3], id: c[4].id })), region, mapView: () => ({ z: mapZ.z, cx: mapZ.cx, cy: mapZ.cy, names: bigNames.slice(), picked: !mapPop.hidden }), benches, sunWant, benchTalk, advance, nextView, viewBlend, COCKPIT, cockpitGlass, atmos, nightFill, dlg, cine, photo, photoMode, snapPhoto, hopTo, craneIn, live, VP, viewshed, survey, renderPassport, guess, guessStart, guessCheck, completeQuest, LINES, ls, tracked, cycleTrack, openLines, lastDock: () => lastDock, waypoint: w => { waypoint = w; }, player, myCar: () => myCar, ride: () => ride, rideSeat, kerbAction, hail, orderRide, cancelRide, boardRide, leaveRide, skipRide, enterCar, exitCar, bringCar, resetCar, destinations, roads, carBoxes, phoneShow, KEEP, heli, heliBlock, heliHome: () => heliHome, heliFree: () => heliFree, heliHomeWhy: () => heliHomeWhy, heliHomeLast: () => heliHomeLast, helipads: G.helipads, fer, rail, trains, npcs, crowd, cars, nav, clock, setClock, qs: () => qs, quest, step, completeStep, talkTo, board, alight, boardRail, alightRail, railStation, interact, enterHeli, exitHeli, heliCoach: () => coachHeli, spawn, objective, lens, camera, cam, DSM, G, ways, gold, guide: () => guide, roadNet, currentAction, keys, lifts, rideLift, liftRide: () => liftRide, doors, room: () => room, liftCar, deckOf, deckStand, places, lookAt, framePhoto, trackNear, care, weather, crowdDraw: () => crowdDraw, life };
   // (for the walk's line and its checks, tools/walk_line.js and tools/walk_play.js: on a line of their own)
+  Object.assign(window.__game, { then: () => thenV, thenOpen: () => thenOpen() }); // (the walk's time view, for the harnesses: tools/then_play.js)
   Object.assign(window.__game, { npcById: id => npcById(id), npcMove: (...q) => npcMove(...q), walkLine: () => (walkTalk && walkTalk.line ? walkTalk.line() : null),
     // (for tools/talk_shot.js: one of the map's people says lines to you as the walk's talks are said, in the box and the
     // conversation's camera, whatever the walk's stories stand at)

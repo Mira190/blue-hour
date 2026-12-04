@@ -549,6 +549,10 @@ window.OEBuildings = (function () {
       uGlyphs: { value: new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1) }, uGlyphOn: { value: 0 },
       // round each hero level, the zone where the aerial photograph is never a roof's colour (the game sets it: game.js ZONE)
       uZone: U.uZone || { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) },
+      // the walk's time view (game/then.js): each building's presence in the era looked at, a texel a building by its
+      // bid (r: how far up out of the ground, 0 gone; g: drawn as a white model, a plan; b, a: its height in dm). Off
+      // (uEraOn 0) the shader reads nothing of it
+      uEraTex: U.uEraTex || { value: new THREE.DataTexture(new Uint8Array([255, 0, 0, 0]), 1, 1) }, uEraOn: U.uEraOn || { value: 0 }, uEraSize: U.uEraSize || { value: new THREE.Vector2(1, 1) },
     });
     U.uGlyphs.value.needsUpdate = true;
     // the words on the signs (pipeline/sign_glyphs.py); until they load, or if they don't, the
@@ -570,8 +574,16 @@ window.OEBuildings = (function () {
   attribute vec2 fac; attribute vec4 inf; attribute vec3 ext; attribute float bid; attribute float srcCode;
   uniform vec4 uGrid[16]; uniform vec4 uLook[16]; uniform float uNudge;
   varying vec2 vFac; varying vec4 vInf; varying vec3 vExt; varying float vBid; varying float vSrc;
-  varying vec3 vWPos; varying vec3 vWNrm; varying vec4 vGrid; varying vec4 vLook;`)
+  varying vec3 vWPos; varying vec3 vWNrm; varying vec4 vGrid; varying vec4 vLook;
+  uniform sampler2D uEraTex; uniform float uEraOn; uniform vec2 uEraSize; varying float vEraWhite;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
+  float oeGone = 0.0; vEraWhite = 0.0;
+  if (uEraOn > 0.5) { // (the time view: sunk into the ground by what is left of it to rise; gone, not drawn)
+    float eb = floor(bid + 0.5);
+    vec4 era = texture2D(uEraTex, (vec2(mod(eb, uEraSize.x), floor(eb / uEraSize.x)) + 0.5) / uEraSize);
+    transformed.y -= (1.0 - era.r) * ((era.b * 65280.0 + era.a * 255.0) * 0.1 + 1.0);
+    oeGone = step(era.r, 0.002); vEraWhite = era.g;
+  }
   vFac = fac; vInf = vec4(inf.x, inf.y * 0.01, inf.z * 0.01, inf.w / 65535.0);
   vExt = vec3(ext.x / 65535.0, ext.y, ext.z); vBid = bid; vSrc = srcCode;
   vColor.rgb *= vColor.rgb; // colours are stored as square roots
@@ -584,7 +596,8 @@ window.OEBuildings = (function () {
         // building is drawn a tiny share of its distance nearer the camera (along the view ray, so
         // it stays where it is on screen), its own share, and one of the two always wins.
         .replace('#include <project_vertex>', `#include <project_vertex>
-  gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - uNudge * fract(bid * 0.618034)), 1.0);`);
+  gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - uNudge * fract(bid * 0.618034)), 1.0);
+  if (oeGone > 0.5) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);`);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
   uniform float uNight; uniform float uSel; uniform float uMode; uniform vec3 uC0; uniform vec3 uC1; uniform vec3 uC2;
@@ -592,7 +605,7 @@ window.OEBuildings = (function () {
   float photoZone(vec3 wp) { float z = 0.0; for (int i = 0; i < 8; i++) z = max(z, uZone[i].w * (1.0 - smoothstep(uZone[i].z - 110.0, uZone[i].z, distance(wp.xz, uZone[i].xy)))); return z; }
   uniform float uHour; uniform sampler2D uPhoto; uniform float uPhotoOn; uniform vec4 uFrame; uniform float uSigns; uniform float uCoolHomes; uniform sampler2D uGlyphs; uniform float uGlyphOn;
   varying vec2 vFac; varying vec4 vInf; varying vec3 vExt; varying float vBid; varying float vSrc;
-  varying vec3 vWPos; varying vec3 vWNrm; varying vec4 vGrid; varying vec4 vLook;
+  varying vec3 vWPos; varying vec3 vWNrm; varying vec4 vGrid; varying vec4 vLook; varying float vEraWhite;
   ${photoGrade || 'vec3 photoGrade(vec3 c) { return c; }'}
   ${night || 'vec3 streetLight(vec3 wp) { return vec3(0.0); }'}
   ${pool ? `#define OE_POOL\n${pool.glsl}` : ''}
@@ -1053,7 +1066,11 @@ window.OEBuildings = (function () {
     diffuseColor.rgb = mix(diffuseColor.rgb, vSrc < 0.5 ? uC0 : (vSrc < 1.5 ? uC1 : (vSrc < 2.5 ? uC2 : vec3(0.8))), uMode);
     emitB *= 1.0 - uMode; metalB *= 1.0 - uMode; roughB = mix(roughB, 0.85, uMode); glass *= 1.0 - uMode;
   }
-  if (abs(bidI - uSel) < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.42, 0.12), 0.6);`)
+  if (abs(bidI - uSel) < 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.42, 0.12), 0.6);
+  if (vEraWhite > 0.0) { // (a plan, in the time view: a white model of what is to come, its windows unlit)
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.81, 0.82), vEraWhite);
+    emitB *= 1.0 - 0.9 * vEraWhite; metalB *= 1.0 - vEraWhite; roughB = mix(roughB, 0.55, vEraWhite); glass *= 1.0 - vEraWhite;
+  }`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor = roughB;`)
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>

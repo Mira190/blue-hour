@@ -56,16 +56,16 @@ window.OENight = (function () {
 // heads (uNightTop: their heads' height, the highest but a few, and 10 m), and a surface or a person high over a lit
 // street does not take its light: on SHIBUYA SKY's roof, 229 m up, whoever stood over the lit street at the tower's
 // north foot was lit orange by its lamps, and so was the deck round them (the owner's report, November 2026)
-const GLSL = `uniform sampler2D uNightMap; uniform vec4 uNightXf; uniform float uNightOn, uGlowOn, uNightTop; uniform vec3 uGlowCol;
+const GLSL = `uniform sampler2D uNightMap; uniform vec4 uNightXf; uniform float uNightOn, uGlowOn, uNightTop; uniform vec3 uGlowCol, uLampTint;
 vec3 streetLight(vec3 wp) {
   if (uNightOn <= 0.0 || wp.y > uNightTop + 25.0) return vec3(0.0);
   vec2 uv = vec2((wp.x - uNightXf.x) * uNightXf.z, (-wp.z - uNightXf.y) * uNightXf.w);
   vec4 c = texture2D(uNightMap, uv); vec3 g = texture2D(uNightMap, uv, 6.0).rgb; // the pools and the screens, and the district's glow
-  return (c.rgb * c.rgb + 0.4 * g * g + c.a * c.a * uGlowCol * uGlowOn) * ${VMAX.toFixed(1)} * uNightOn * (1.0 - smoothstep(uNightTop, uNightTop + 25.0, wp.y));
+  return ((c.rgb * c.rgb + 0.4 * g * g) * uLampTint + c.a * c.a * uGlowCol * uGlowOn) * ${VMAX.toFixed(1)} * uNightOn * (1.0 - smoothstep(uNightTop, uNightTop + 25.0, wp.y));
 }`;
   // the uniforms that GLSL reads; world.js shares them with every material it patches
   const uniforms = () => ({ uNightMap: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uNightXf: { value: new THREE.Vector4(0, 0, 1, 1) }, uNightOn: { value: 0 }, uNightTop: { value: 1e5 },
-    uGlowOn: { value: 0 }, uGlowCol: { value: new THREE.Vector3(1, 1, 1) } });
+    uGlowOn: { value: 0 }, uGlowCol: { value: new THREE.Vector3(1, 1, 1) }, uLampTint: { value: new THREE.Vector3(1, 1, 1) } }); // (uLampTint: the lamps of another era, the time view: game/then.js)
 
   // the edge haze (world.js) on an additive light: fog mixes towards the haze, a light just fades
   const FOG_FRAG = `#include <fog_fragment>
@@ -646,6 +646,17 @@ void main() {
     let glowScale = 1;
     const api = {
       setGlowScale(v) { glowScale = v; },
+      // the street's lamps in another era's colour (the walk's time view, game/then.js): their pools on the street and
+      // their points, a tint of their own colour; [1, 1, 1] gives them back as they are
+      tint(rgb) {
+        NU.uLampTint.value.set(rgb[0], rgb[1], rgb[2]);
+        const col = lampPts && lampPts.attributes.color;
+        if (!col) return;
+        if (!lampPts.userData.own) lampPts.userData.own = col.array.slice();
+        const own = lampPts.userData.own;
+        for (let i = 0; i < own.length; i++) col.array[i] = own[i] * rgb[i % 3];
+        col.needsUpdate = true;
+      },
       group, lamps: nL, generated: nGen, foot: nFoot - nRoad, spots, cars: nT,
       // every lamp's head (three.js x, y, z triples), colour (linear, at white's luminance) and brightness: what
       // the inland water reflects (inland.js glints)
