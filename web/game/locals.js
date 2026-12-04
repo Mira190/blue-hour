@@ -103,7 +103,7 @@ window.OELocals = (function () {
       photo: 0, honk: -1, close: 0, took: -1,
     },
     {
-      id: 'saki', name: 'Saki 咲', age: 17, character: 'R_Female_Adult_15_f013', look: { clip: 'Phone' }, voice: { pitch: 255 }, color: '#f5a3b8',
+      id: 'saki', name: 'Saki 咲', age: 19, character: 'R_Female_Adult_15_f013', look: { clip: 'Phone' }, voice: { pitch: 255 }, color: '#f5a3b8',
       rows: [
         { t: '16:30', at: [334.0, -1008.0], face: [360.0, -1000.0], if: 'dry' },
         { t: '16:30', at: [348.5, -981.5], face: [358.0, -995.0], if: 'rain' }, // (under the eaves across the corner)

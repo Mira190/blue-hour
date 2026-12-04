@@ -51,7 +51,7 @@ const PORT = process.env.PORT || 8800;
     const g = window.__game, Lc = g.locals(), s = Lc.state().find(q => q.id === id), pl = Lc.plan(id, g.clock.min, !!(g.weather && g.weather.state.rain > 0.15));
     const x0 = s.out ? s.x : pl.x, y0 = s.out ? s.y : pl.y, f = pl && pl.face ? Math.atan2(pl.face[0] - x0, pl.face[1] - y0) : 0, a = f + side;
     g.spawn([x0 + Math.sin(a) * d, y0 + Math.cos(a) * d]);
-    const h = Math.atan2(x0 - g.player.x, y0 - g.player.y); g.player.h = h; g.cam.yaw = h + (d > 3 ? 0.3 : 0); // (a little to one side: the player's own back is not between the eye and them)
+    const h = Math.atan2(x0 - g.player.x, y0 - g.player.y); g.player.h = h; g.cam.yaw = h + (d > 3 ? 0.15 : 0); // (a little to one side: the player's own back is not between the eye and them)
     for (let i = 0; i < 4; i++) g.frame(0.05);
     return [Math.round(g.player.x * 10) / 10, Math.round(g.player.y * 10) / 10];
   }, [id, d, side]);
@@ -78,7 +78,7 @@ const PORT = process.env.PORT || 8800;
     if (!(await drawn(id))) { const ch = await p.evaluate(id => { const g = window.__game, s = g.locals().state().find(q => q.id === id), f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return f ? { character: f.character, tpl: !!(g.peopleLib.tpl || {})[f.character], rig: f.rig && f.rig.character } : null; }, id); console.log(`(${id}: ${JSON.stringify(ch)})`); fail(`${names[id]}: not made near where the clock puts them, or never drawn (${JSON.stringify(await one(id))})`); continue; }
     const s0 = await one(id);
     ok(`${names[id]} out at (${s0.x.toFixed(1)}, ${s0.y.toFixed(1)}, ${s0.z.toFixed(2)})`);
-    await beside(id, 6, 0.5); await frames(20);
+    await beside(id, 6, 0.1); await frames(20);
     await shot(`${hour}-${id}-stands`);
     // (its opacity eased by the page's own frames: waited for)
     const mk = await p.waitForFunction(id => { window.__game.frame(0.05); const e = document.querySelector(`.g-locals .g-walk-mark[data-id="local:${id}"]`); return e && +getComputedStyle(e).opacity > 0.2; }, id, { timeout: 30000, polling: 250 }).then(() => true, () => false);

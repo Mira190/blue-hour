@@ -16,8 +16,8 @@ who are just there, every night, who notice you and remember you. `web/game/loca
 2. **A temperament, said and never shown.** Haru is warm and makes fun of himself; Rie is dry, tired and sharp, and
    kind underneath; Mr Kuze is formal and wry, and lonely; Saki is bright on top and stubborn underneath. Each has a
    few things they care about (Haru's unfinished song and his grandmother in Aomori; Rie's son, who thinks she guards
-   a castle at night; Mr Kuze's wife, whom he met at Hachiko in 1969, and the old Toyoko station; Saki's friend, who
-   moved to Osaka in September). These are their topics, told in order.
+   a castle at night; Mr Kuze's wife, whom he met at Hachiko in 1969, and the old Toyoko station; Saki's friend from school, who
+   moved to Osaka for university in September; Saki is nineteen, in her first year in Tokyo). These are their topics, told in order.
 3. **What you say matters, a little.** Each topic ends on two or three answers in the story's own box (`hud.js`
    `dlg`, its choices). An answer moves how they feel about you a step (warmth, -3 to 3, never on screen), opens the
    next topic only when they are warm enough, and is remembered by what it was. Two steps down and they have nothing
