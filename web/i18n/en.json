@@ -1597,9 +1597,6 @@
     "other": "Tonight · {n} fares · {yen}"
   },
   "fare.meter.none": "Look for a raised hand at the kerb",
-  "fare.toast.to": "<b>To {dest}</b> · {km} km by road",
-  "fare.toast.paid_tip": "<b>Paid {paid}</b> · the change, {tip}, is yours",
-  "fare.toast.paid": "<b>Paid {paid}</b>",
   "fare.menu.title": "Tonight's fares",
   "fare.menu.n": "Fares",
   "fare.menu.yen": "Takings",

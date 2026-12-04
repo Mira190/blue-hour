@@ -249,7 +249,7 @@ window.OEFares = (function () {
       for (const p of ctx.crowd.P) {
         if (p.line < 0 || p.state !== 'walk' || p.seat || p.reg || p.lead >= 0 || p.mates || p.pz || Math.abs(p.z - c.z) > 2.5) continue;
         const dx = p.x - c.x, dy = p.y - c.y, along = dx * fx + dy * fy, across = -dx * fy + dy * fx;
-        if (along < AHEAD[0] || along > AHEAD[1] || Math.abs(across) > 14) continue;
+        if (force === 'near' ? Math.hypot(dx, dy) > 160 : along < AHEAD[0] || along > AHEAD[1] || Math.abs(across) > 14) continue; // ('near': a harness, anyone at a kerb within reach, the taxi then set behind them)
         const ch = p.look && p.look.character;
         if (!ch) continue;
         if (want && (/^W_|Female|_W$/.test(ch) ? 'W' : 'M') !== want) continue;
@@ -262,7 +262,7 @@ window.OEFares = (function () {
       for (const { p, ch, sc } of cand.slice(0, 8)) {
         const k = ctx.kerbFor(p.x, p.y, p.z);
         if (!k) { why.kerb++; continue; }
-        if (Math.abs(ang(k.pose.h - c.h)) > 0.8) { why.way++; continue; }
+        if (force !== 'near' && Math.abs(ang(k.pose.h - c.h)) > 0.8) { why.way++; continue; }
         const ox = p.x - k.pose.x, oy = p.y - k.pose.y, od = Math.hypot(ox, oy);
         if (od > 7.5 || od < 0.8) { why.off++; continue; }
         // (where they stand: on the pavement at the kerb, the side of the kerb the car's door opens to)
@@ -378,7 +378,6 @@ window.OEFares = (function () {
       f.talkT = 14 + Math.random() * 8;
       st.phase = 'ride'; st.dest = f.dest.name; st.fare = FLAG; st.ride = 1; st.left = Math.hypot(f.end[0] - t.st.x, f.end[1] - t.st.y); st.road = f.len; st.jolts.length = 0;
       lastV = Math.abs(t.st.v || 0); accS = latS = 0;
-      if (ctx.toast) ctx.toast(OEI18n.t('fare.toast.to', { dest: esc(f.dest.name), km: (f.len / 1000).toFixed(1) }));
     }
     const sayOver = t => [t.st.x, t.st.y, t.st.z + (t.C.top || 1.5) + 0.45];
 
@@ -412,7 +411,8 @@ window.OEFares = (function () {
       // or the fare to the yen and a word. A good ride paid to the note exactly leaves no change to keep: a thank-you)
       const bye = P && P.lines.bye && p.mood !== 'rough', mood = p.mood !== 'rough' && p.tip === 0 ? 'thanks' : p.mood;
       say(f.who, bye ? 'bye' : mood, () => sayOver(t), bye ? book.met[f.who] : null, { tip: yen(p.tip) });
-      if (ctx.toast) ctx.toast(p.tip > 0 ? OEI18n.t('fare.toast.paid_tip', { paid: yen(p.paid), tip: yen(p.tip) }) : OEI18n.t('fare.toast.paid', { paid: yen(p.paid) }));
+      // (no toast: the meter says what was paid and the change kept, and the bubble what they said; a toast laid over the
+      // bubble where a phone's corner pushes it down)
       alight(t, true);
     }
     // out at the kerb on their side, and away along the pavement
@@ -517,7 +517,7 @@ window.OEFares = (function () {
     OEI18n.on(() => { shown = ''; menuSync(); });
 
     // (for a harness: someone hailing now, the nearest that can, wherever the countdown is)
-    function hailNow() { const t = ctx.taxi(); if (!t || fareOn) return false; if (hail) dropHail(); return findHailer(t, true); }
+    function hailNow(how = true) { const t = ctx.taxi(); if (!t || fareOn) return false; if (hail) dropHail(); return findHailer(t, how); }
     return {
       tick, jolt, clear, state: st, menuSync, menuHtml, hailNow, fare, pay,
       goal: () => (fareOn && fareOn.phase === 'seat' && fareOn.end ? fareOn.end : null),

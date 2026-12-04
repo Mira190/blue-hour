@@ -82,6 +82,9 @@ const [,, out = '/tmp/fare-play', size = '1440x900', hour = 'night'] = process.a
     const g = window.__game, F = g.fares(), st = g.myCar().D.st;
     for (let i = 0; i < 40; i++) {
       if (F.hailNow()) break;
+      // (nobody walking ahead on this street, as on a phone's thinner crowd: anyone at a kerb within reach, and the taxi set
+      // 40 m behind them in that lane, coming up to them as a driver would)
+      if (i >= 4 && F.hailNow('near')) { const h = F.hailer, pose = h.pose, m = g.myCar(), fx = Math.sin(pose.h), fy = Math.cos(pose.h); Object.assign(st, { x: pose.x - fx * 40, y: pose.y - fy * 40, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0 }); m.C.place(st.x, st.y, st.z, st.h); g.player.x = st.x; g.player.y = st.y; break; }
       g.pilotTo && g.pilotTo({ id: 'probe', name: 'probe', at: g.destinations(st.x, st.y).map(d => d.at)[0] || [st.x + 300, st.y] }, { quiet: true });
       g.advance(2);
       g.pilotOff && g.pilotOff();

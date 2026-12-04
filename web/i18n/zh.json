@@ -1588,9 +1588,6 @@
     "other": "今晚 · {n} 单 · {yen}"
   },
   "fare.meter.none": "留意路边招手的人",
-  "fare.toast.to": "<b>前往{dest}</b> · 车程 {km} 公里",
-  "fare.toast.paid_tip": "<b>收到 {paid}</b> · 零钱 {tip} 归你",
-  "fare.toast.paid": "<b>收到 {paid}</b>",
   "fare.menu.title": "今晚的载客",
   "fare.menu.n": "单数",
   "fare.menu.yen": "营收",

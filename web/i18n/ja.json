@@ -1588,9 +1588,6 @@
     "other": "今夜 · {n}組 · {yen}"
   },
   "fare.meter.none": "歩道で手を挙げる人を探して",
-  "fare.toast.to": "<b>{dest}まで</b> · 道のり {km} km",
-  "fare.toast.paid_tip": "<b>{paid} お支払い</b> · お釣り {tip} はあなたに",
-  "fare.toast.paid": "<b>{paid} お支払い</b>",
   "fare.menu.title": "今夜の営業",
   "fare.menu.n": "組数",
   "fare.menu.yen": "売上",
