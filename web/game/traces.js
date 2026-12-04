@@ -77,8 +77,10 @@ window.OETraces = (function () {
     // the paper: a strip folded long, tied round the rail in a knot, its two ends hanging (built once, 1 draw a note)
     paperGeo = (() => {
       const parts = [];
-      const knot = new THREE.BoxGeometry(0.06, 0.04, 0.05); knot.translate(0, -0.006, 0); parts.push(knot);
-      for (const s of [-1, 1]) { const t = new THREE.PlaneGeometry(0.034, 0.12, 1, 3); t.translate(0, -0.07, 0); t.rotateZ(s * 0.28); t.rotateY(s * 0.35); t.translate(s * 0.012, -0.012, 0.012 * s); parts.push(t); }
+      // (an omikuji's strip folded long and knotted: some 4 cm across the knot, its ends 16 cm, a hand's length, so that
+      // it reads at a few metres as the paper it is; the rail's own top runs through the knot)
+      const knot = new THREE.BoxGeometry(0.075, 0.05, 0.06); knot.translate(0, -0.008, 0); parts.push(knot);
+      for (const s of [-1, 1]) { const t = new THREE.PlaneGeometry(0.042, 0.16, 1, 3); t.translate(0, -0.095, 0); t.rotateZ(s * 0.28); t.rotateY(s * 0.35); t.translate(s * 0.012, -0.012, 0.012 * s); parts.push(t); }
       return merge(THREE, parts);
     })();
     }
@@ -87,9 +89,9 @@ window.OETraces = (function () {
     const drawn = new Map(); // id -> { note, obj, tex }
     let notes = [], lastFetch = { x: 1e9, y: 1e9, t: -1e9 }, clockS = 0, fetching = false;
     function stickerGeo(r, cell) {
-      const th = Math.min(2.2, 0.085 / Math.max(0.03, r)), g = new THREE.CylinderGeometry(r + 0.0035, r + 0.0035, 0.085, 14, 1, true, -th / 2, th);
+      const th = Math.min(2.4, 0.1 / Math.max(0.03, r)), g = new THREE.CylinderGeometry(r + 0.0035, r + 0.0035, 0.1, 14, 1, true, -th / 2, th);
       const uv = g.attributes.uv, pos = g.attributes.position;
-      for (let i = 0; i < uv.count; i++) { const a = Math.atan2(pos.getX(i), pos.getZ(i)); const u = 0.5 + (a / th) * Math.min(1, th * (r + 0.0035) / 0.085); uv.setXY(i, (cell + Math.max(0, Math.min(1, u))) / 4, uv.getY(i)); }
+      for (let i = 0; i < uv.count; i++) { const a = Math.atan2(pos.getX(i), pos.getZ(i)); const u = 0.5 + (a / th) * Math.min(1, th * (r + 0.0035) / 0.1); uv.setXY(i, (cell + Math.max(0, Math.min(1, u))) / 4, uv.getY(i)); }
       return g;
     }
     function chalkTex(n) {
@@ -221,7 +223,8 @@ window.OETraces = (function () {
       const P = w.pts; let j = 0;
       while (j < P.length - 2 && P[j + 1][0] < t) j++;
       const A = P[j], B = P[j + 1] || A, s = B[0] > A[0] ? Math.max(0, Math.min(1, (t - A[0]) / (B[0] - A[0]))) : 0;
-      return { x: A[1] + (B[1] - A[1]) * s, y: A[2] + (B[2] - A[2]) * s, h: Math.atan2(B[1] - A[1], B[2] - A[2]), v: B[0] > A[0] ? Math.hypot(B[1] - A[1], B[2] - A[2]) / (B[0] - A[0]) : 0 };
+      return { x: A[1] + (B[1] - A[1]) * s, y: A[2] + (B[2] - A[2]) * s, h: Math.hypot(B[1] - A[1], B[2] - A[2]) > 0.05 ? Math.atan2(B[1] - A[1], B[2] - A[2]) : null, // (standing: the way it last faced)
+        v: B[0] > A[0] ? Math.hypot(B[1] - A[1], B[2] - A[2]) / (B[0] - A[0]) : 0 };
     }
     async function spawn() {
       const me = ctx.player();
@@ -264,9 +267,9 @@ window.OETraces = (function () {
         const z = ctx.ground(p.x, p.y, (g.z != null ? g.z : me.z) + 0.8);
         if (z != null) g.z = z;
         g.rig.root.position.copy(ctx.W(p.x, p.y, g.z != null ? g.z : me.z));
-        g.h = g.h == null ? p.h : g.h + Math.atan2(Math.sin(p.h - g.h), Math.cos(p.h - g.h)) * Math.min(1, dt * 5);
-        g.rig.root.rotation.y = Math.PI - g.h;
-        if (g.rig.animate) g.rig.animate(dt, Math.max(0.6, Math.min(1.8, p.v || 1.2)), 'ground', clockS);
+        if (p.h != null) g.h = g.h == null ? p.h : g.h + Math.atan2(Math.sin(p.h - g.h), Math.cos(p.h - g.h)) * Math.min(1, dt * 5);
+        g.rig.root.rotation.y = Math.PI - (g.h || 0);
+        if (g.rig.animate) g.rig.animate(dt, p.v > 0.2 ? Math.min(1.8, p.v) : 0, 'ground', clockS);
       }
     }
 

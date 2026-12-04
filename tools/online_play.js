@@ -39,6 +39,8 @@ const PORT = process.env.PORT || 8800;
   const visible = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e || e.hidden || e.closest('[hidden]')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }, sel);
   const press = async sel => { const l = p.locator(sel).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); const r = await l.boundingBox(); if (!r) return fail(`${sel}: not on screen to press`); if (phone) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); else await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await p.waitForTimeout(400); };
   const stand = (x, y, face) => p.evaluate(([x, y, face]) => { const g = window.__game; g.player.x = x; g.player.y = y; const f = g.nav.floorAt(x, y, g.nav.terrain(x, y) + 1.5); if (f) g.player.z = f.z; g.player.h = face; g.player.speed = 0; g.cam.yaw = face; g.cam.pitch = 0.12; g.advance(0.4); }, [x, y, face]);
+  // (for a still: the player a step to the side of what is looked at, the camera turned to it over her shoulder)
+  const lookAt = (at, down = 0.22) => p.evaluate(([x, y, z, down]) => { const g = window.__game; g.cam.yaw = Math.atan2(x - g.player.x, y - g.player.y); g.cam.pitch = down; g.advance(0.1); }, [at[0], at[1], at[2], down]);
   const steps = s => p.evaluate(async s => { const g = window.__game; for (let i = 0; i < s * 10; i++) { g.frame(0.1); if (i % 10 === 9) await new Promise(r => setTimeout(r, 0)); } }, s);
 
   // ---- out on the walk at once, a first visit
@@ -72,7 +74,8 @@ const PORT = process.env.PORT || 8800;
   const paper = seed.notes.find(n => n.kind === 'paper' && n.anchor), anchor = paper && seed.anchors.find(a => a.id === paper.anchor);
   if (!anchor) { fail('the seed has no paper note on an anchor'); await b.close(); process.exit(1); }
   // (stand a metre and a half off the rail on its footway side, facing it)
-  await stand(anchor.at[0] + Math.sin(anchor.face) * 1.5, anchor.at[1] + Math.cos(anchor.face) * 1.5, anchor.face + Math.PI);
+  await stand(anchor.at[0] + Math.sin(anchor.face) * 1.4 + Math.cos(anchor.face) * 0.9, anchor.at[1] + Math.cos(anchor.face) * 1.4 - Math.sin(anchor.face) * 0.9, anchor.face + Math.PI);
+  await lookAt(anchor.at);
   await until(() => { const o = window.__game.others(); return o && o.state().drawn.length > 0; }, null, 60000);
   await steps(3);
   s = await st();
@@ -134,7 +137,7 @@ const PORT = process.env.PORT || 8800;
   }
   // leave a note where you stand
   const spot = seed.anchors.find(a => a.kind === 'sticker' && !seed.notes.some(n => n.anchor === a.id)) || seed.anchors.find(a => a.kind === 'sticker');
-  await stand(spot.at[0] + Math.sin(spot.face) * 1.0, spot.at[1] + Math.cos(spot.face) * 1.0, spot.face + Math.PI);
+  await stand(spot.at[0] + Math.sin(spot.face) * 1.2 + Math.cos(spot.face) * 0.8, spot.at[1] + Math.cos(spot.face) * 1.2 - Math.sin(spot.face) * 0.8, spot.face + Math.PI);
   if (phone) await press('#g-note-leave'); else { await p.keyboard.press('KeyJ'); await p.waitForTimeout(400); }
   const lv = await p.evaluate(() => { const c = document.getElementById('g-note'); return c && !c.hidden && c.dataset.mode === 'leave' ? { forms: [...c.querySelectorAll('.forms button:not(:disabled)')].map(b => b.dataset.form), phrases: c.querySelectorAll('.phrases button').length, own: !!c.querySelector('.own input') } : null; });
   if (!lv) fail('Leave a note opens no card');
@@ -150,7 +153,7 @@ const PORT = process.env.PORT || 8800;
   const mine = await p.evaluate(() => window.__game.others().notesNow().filter(n => n.mine).map(n => ({ id: n.id, kind: n.kind, anchor: n.anchor })));
   if (!mine.length || mine[0].kind !== 'sticker' || !s.drawn.some(d => d.id === mine[0].id)) fail(`the note left is not drawn (${JSON.stringify(mine)})`);
   else ok(`left: a sticker on ${mine[0].anchor}, drawn`);
-  await p.evaluate(([x, y]) => { const g = window.__game; g.cam.yaw = Math.atan2(x - g.player.x, y - g.player.y); g.cam.pitch = 0.02; g.advance(0.1); }, spot.at);
+  await lookAt(spot.at, 0.05);
   await steps(0.5);
   await shot('8-left');
   // hidden again: nothing left
