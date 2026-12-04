@@ -9,13 +9,14 @@
 //   every cycle printed)
 // The places default to the Scramble and the foot of Dogenzaka at 109. With CHECK=1 it fails where the figures of
 // docs/ROADS.md ("The junctions' capacity") are not kept: a cycle over 130 s, a queued arm's green that passes
-// nobody, an arm that passes under a third of its queue.
+// nobody, an arm that passes under a third of its queue, a scramble's main arms' queues away at a median of more than HEAD_MAX s a car, pooled.
 const { chromium, devices } = require('playwright');
 const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock');
 const [,, city = 'shibuya', MIN = '6', ...at] = process.argv;
 const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[372, -1010], [268, -998.6]];
 const R = +(process.env.R || 45);
+const HEAD_MAX = +(process.env.HEAD_MAX || 6); // (s: a scramble's main arms' queues, pooled, the median between their cars as they go: 5 to 9 s before issue 224's room rule, 3.3 to 6.4 an arm after)
 
 // (in the page) watch the junctions within R of (x, y) for `secs`
 function watch({ x, y, secs, R }) {
@@ -148,6 +149,7 @@ function watch({ x, y, secs, R }) {
       console.log(`junction ${j.id} at ${j.at}${j.scramble ? ' (scramble)' : ''}: ${cyc.length} cycles, mean ${f1(mean(lens))} s, longest ${f1(Math.max(0, ...lens))} s; green ${[0, 1, 2, 3].filter(ph => share[ph] > 0).map(ph => `${NAME[ph]} ${f1(mean(cyc.map(c => c.g[ph])))} s (${Math.round(share[ph] * 100)}%)`).join(', ')}`);
       if (process.env.CYCLES) for (const c of cyc) console.log(`   cycle ${f1(c.len)} s: ${c.g.map((v, ph) => `${NAME[ph]} ${f1(v)}`).join(', ')}`);
       const perHour = 3600 / Math.max(1, mean(lens));
+      const mainQh = [];
       for (const A of j.arms) {
         const G = A.greens, n = G.reduce((s, q) => s + q.in.length, 0), queued = G.filter(q => q.q > 0), none = queued.filter(q => !q.in.length).length;
         const heads = []; for (const q of G) for (let i = 1; i < q.in.length; i++) heads.push(q.in[i] - q.in[i - 1]);
@@ -158,10 +160,16 @@ function watch({ x, y, secs, R }) {
         if (process.env.CHECK) {
           if (queued.length >= 3 && none > Math.max(1, queued.length / 4)) { bad++; console.log(`FAIL junction ${j.id} arm ${A.i}: ${none} of ${queued.length} greens with a queue passed nobody`); }
           if (queued.length >= 3 && qMean >= 2 && passQ < Math.min(qMean, 3) / 3) { bad++; console.log(`FAIL junction ${j.id} arm ${A.i}: a queue of ${f1(qMean)} and ${f1(passQ)} through a green`); }
+          // (a scramble's queue let away a car at a time with the box cleared between: the median headway between the cars of
+          // a queued green over HEAD_MAX s, where a real arm discharges at about 2 s a car once moving and the Scramble's were 5
+          // to 9 s, each car waiting for the one ahead to clear the exit before it moved, issue 224)
+          const qh = []; for (const q of queued) for (let i = 1; i < Math.min(q.in.length, Math.ceil(q.q)); i++) qh.push(q.in[i] - q.in[i - 1]);
+          if (j.scramble && A.phase === 0) mainQh.push(...qh); // (pooled over its main arms below: an arm's few cars a green read alone are a few seconds either way)
         }
       }
       if (j.roadT) console.log(`   standing in the carriageway in the traffic's turns: ${f1(j.roadN / j.roadT)} of the crowd at a time, ${j.roadMax} at most; where: ${Object.entries(j.inRoad || {}).sort((u, v) => v[1] - u[1]).slice(0, 6).map(([w, n]) => `${w} ${f1(n / j.roadT)}`).join('; ')}`);
       if (j.people) console.log(`   stood for people: ${Object.entries(j.people).sort((u, v) => v[1] - u[1]).slice(0, 8).map(([w, t]) => `${w}${Math.round(t)} s`).join('; ')}`);
+      if (process.env.CHECK && j.scramble && mainQh.length >= 8) { mainQh.sort((u, v) => u - v); const md = mainQh[mainQh.length >> 1]; console.log(`   its main arms' queues away at a median ${f1(md)} s a car (${mainQh.length} headways; ${HEAD_MAX} at most)`); if (md > HEAD_MAX) { bad++; console.log(`FAIL junction ${j.id}: its main arms' queues away at a median ${f1(md)} s a car (${HEAD_MAX} at most)`); } }
       if (process.env.CHECK && cyc.length && Math.max(...lens) > 130) { bad++; console.log(`FAIL junction ${j.id}: a cycle of ${f1(Math.max(...lens))} s (130 at most)`); }
     }
   }
