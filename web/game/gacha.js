@@ -404,7 +404,7 @@ window.OEGacha = (function () {
     add(g, rbox(0.4, 0.42, 0.012, 0.004, 1), std(0x0c0e12, 0.3), 0, 0.62, -0.17);                    // the window's back, dark
     // the window: the card at its top, the pile of capsules under it, behind clear acrylic
     const tex = cardTex || card(series, renderer, name);
-    const cardM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0 });
+    const cardM = tex.userData.mat || (tex.userData.mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0 })); // (one for each card: the machines of a series share it)
     add(g, geo('card', () => new THREE.PlaneGeometry(0.39, 0.305)), cardM, 0, 0.675, 0.17);
     const pile = new THREE.InstancedMesh(geo('cap', () => new THREE.SphereGeometry(0.0325, 14, 10)), new THREE.MeshPhysicalMaterial({ roughness: 0.25, clearcoat: 0.8 }), 30);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
@@ -427,18 +427,41 @@ window.OEGacha = (function () {
     for (let i = 0; i < 3; i++) add(g, rbox(0.004, 0.032, 0.006, 0.0015, 1), black, -0.135 + i * 0.035, 0.27, 0.2135);
     add(g, cyl(0.045, 0.05, 0.02, 32), steel, 0.065, 0.255, 0.215, Math.PI / 2);
     // the crank, turned clockwise as you face it: a bar across a hub and a knob at its end
-    const crank = new THREE.Group(); crank.position.set(0.065, 0.255, 0.228); g.add(crank);
+    const crank = new THREE.Group(); crank.name = 'crank'; crank.position.set(0.065, 0.255, 0.228); g.add(crank);
     add(crank, cyl(0.02, 0.02, 0.012, 20), steel, 0, 0, 0, Math.PI / 2);
     add(crank, rbox(0.11, 0.022, 0.014, 0.007, 2), steel, 0, 0, 0.004);
     add(crank, cyl(0.011, 0.013, 0.028, 14), black, 0.045, 0, 0.018, Math.PI / 2);
     // the chute: a dark mouth, its flap hung from the top edge, swung in to take out a capsule
     add(g, rbox(0.17, 0.11, 0.06, 0.012, 2), std(0x23262c, 0.6), -0.02, 0.085, 0.185);
-    const flap = new THREE.Group(); flap.position.set(-0.02, 0.14, 0.218); g.add(flap);
+    const flap = new THREE.Group(); flap.name = 'flap'; flap.position.set(-0.02, 0.14, 0.218); g.add(flap);
     add(flap, rbox(0.15, 0.1, 0.006, 0.006, 1), clear(0xb4bcc6, 0.22), 0, -0.05, 0);
     add(g, rbox(0.44, 0.03, 0.4, 0.006, 1), black, 0, 0.015, 0);
     g.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
     return { group: g, crank, flap, out: new THREE.Vector3(-0.02, 0.07, 0.19), card: cardM };
   }
 
-  return { SERIES, KINDS, seriesOf, draw, mini, capsule, unit, card, shot, lit };
+  // a row of machines drawn in a few draws: every part that does not move (all but the cranks, the flaps and the piles)
+  // merged by material into one mesh each, in the frame of `root` (which must stand at the origin, unturned)
+  function merge(root) {
+    root.updateMatrixWorld(true);
+    const by = new Map(), gone = [];
+    root.traverse(m => {
+      if (!m.isMesh || m.isInstancedMesh || Array.isArray(m.material)) return;
+      for (let a = m.parent; a && a !== root; a = a.parent) if (a.name === 'crank' || a.name === 'flap') return;
+      let geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(k)) geo.deleteAttribute(k);
+      if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+      geo.applyMatrix4(m.matrixWorld);
+      const l = by.get(m.material) || []; l.push(geo); by.set(m.material, l); gone.push(m);
+    });
+    for (const m of gone) m.parent.remove(m);
+    const out = [];
+    for (const [mat, list] of by) {
+      const geo = THREE.BufferGeometryUtils.mergeGeometries(list, false); list.forEach(q => q.dispose());
+      if (!geo) continue;
+      const mm = new THREE.Mesh(geo, mat); mm.castShadow = !mat.transparent; mm.receiveShadow = true; mm.name = 'gacha_row'; root.add(mm); out.push(mm);
+    }
+    return out;
+  }
+  return { SERIES, KINDS, seriesOf, draw, mini, capsule, unit, card, shot, lit, merge };
 })();

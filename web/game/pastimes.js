@@ -95,7 +95,8 @@ window.OEPastimes = (function () {
       under.position.copy(W(mid[0] + front.n[0] * 0.36, mid[1] + front.n[1] * 0.36, z0 + 1.945)); under.rotation.y = ry; root.add(under);
       pool = new THREE.Mesh(new THREE.PlaneGeometry(span + 1.6, 2.6), new THREE.MeshBasicMaterial({ map: poolTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffe7c4, opacity: 0 }));
       pool.rotation.set(-Math.PI / 2, 0, ry); pool.position.copy(W(mid[0] + front.n[0] * 1.1, mid[1] + front.n[1] * 1.1, z0 + 0.025)); pool.renderOrder = 1; root.add(pool);
-      root.traverse(m => { if (m.isMesh && !m.material.transparent) m.castShadow = m.castShadow || false; });
+      OEGacha.merge(root); // (a dozen machines in a few draws: a phone draws this front from the Scramble)
+      root.traverse(m => { if (m.isMesh && m.name !== 'gacha_row') m.castShadow = false; });
       // the game centre's door, further up the front
       if (arcade && places.centre) { const a0 = front.at(places.centre.door_m), dd = depth ? depth.door : 0, at = [a0[0] + front.n[0] * dd, a0[1] + front.n[1] * dd], zd = floorZ(at[0] + front.n[0] * 0.6, at[1] + front.n[1] * 0.6); arcade.exterior(root, at, front.n, front.d, zd == null ? z0 : zd, W); }
       o.scene.add(root);
