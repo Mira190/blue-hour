@@ -353,10 +353,15 @@ window.OELoose = (function () {
     }
     function moveKin(b, x, y, z, h, dt) {
       const nx = x, ny = z, nz = -y;
-      // (its speed from where it was: a jump further than it could move in the frame is a move made by the game, a seat or a
+      // (its speed from where the game had it last frame, never from its own position: the step moves a kinematic body on by
+      // its speed, so read back it is already about where the game puts it next, and the speed taken from it came out near
+      // nothing every other frame: a walker who pushed one frame in two, and slipped through a shop's board one try in
+      // five (walk4, 4 December). A jump further than it could move in the frame is a move made by the game, a seat or a
       // place set, not a run, and carries no speed into what it lands beside)
-      if (b.placed && dt > 0) { b.velocity.set((nx - b.position.x) / dt, (ny - b.position.y) / dt, (nz - b.position.z) / dt); if (b.velocity.length() > (b.who === 'me' ? 9 : 36)) b.velocity.set(0, 0, 0); } else b.velocity.set(0, 0, 0);
-      b.position.set(nx, ny, nz); b.quaternion.setFromEuler(0, Math.PI - (h || 0), 0); b.placed = true;
+      const L = b.last;
+      if (L && dt > 0) { b.velocity.set((nx - L[0]) / dt, (ny - L[1]) / dt, (nz - L[2]) / dt); if (b.velocity.length() > (b.who === 'me' ? 9 : 36)) b.velocity.set(0, 0, 0); } else if (!L) b.velocity.set(0, 0, 0);
+      b.last = [nx, ny, nz];
+      b.position.set(nx, ny, nz); b.quaternion.setFromEuler(0, Math.PI - (h || 0), 0);
       b.aabbNeedsUpdate = true;
     }
 
@@ -471,7 +476,8 @@ window.OELoose = (function () {
         else if (c.phase === 'back') to = c.from;
         if (to) {
           const dx = to[0] - c.x, dy = to[1] - c.y, d = Math.hypot(dx, dy), reach = c.phase === 'out' ? 0.75 : 0.2;
-          if (d > reach) { speed = 1.4; const s = Math.min(d - reach, speed * dt); c.x += dx / d * s; c.y += dy / d * s; rig.root.rotation.y = Math.atan2(dx, -dy); }
+          // (with a margin: walked to exactly its reach, rounding left it a hair outside and it crept on by ever smaller steps)
+          if (d > reach + 0.03) { speed = 1.4; const s = Math.min(d - reach, speed * dt); c.x += dx / d * s; c.y += dy / d * s; rig.root.rotation.y = Math.atan2(dx, -dy); }
           else if (c.phase === 'out') { c.phase = 'set'; c.T = 0; c.q0 = t.q.clone(); c.p0 = [t.x, t.y, t.z]; if (t.body) dropBody(t); }
           else { root.remove(rig.root); if (rig.dispose) rig.dispose(); crew.splice(i, 1); continue; }
         }
@@ -576,7 +582,13 @@ window.OELoose = (function () {
         for (const [ref, k] of movers.cars) if (!want.has(ref)) { W.removeBody(k); movers.cars.delete(ref); }
         // the heavy things your car moves: their mask takes the car's group while you drive
         // (and a thing lying flat is stepped over, not pressed along under your feet: a walker meets only what stands)
-        for (const t of items) if (t.body) t.body.collisionFilterMask = player.mode === 'car' || !(t.K.heavy || (t.fallen && t.k !== 'can' && t.k !== 'umbrella')) ? 7 : 5;
+        // (once stepped over it stays so until it stands again or lies still: let back in while your feet are in it, the
+        // solver threw it clear at once, metres off)
+        for (const t of items) if (t.body) {
+          if (t.fallen && t.k !== 'can' && t.k !== 'umbrella') t.over = true;
+          else if (t.over && (t.tilt < 30 || t.body.sleepState === C.Body.SLEEPING) && Math.hypot(t.x - player.x, t.y - player.y) > t.K.r + 0.4) t.over = false;
+          t.body.collisionFilterMask = player.mode === 'car' || !(t.K.heavy || t.over) ? 7 : 5;
+        }
         // wet paving: a little less grip (a fifth, at its wettest)
         { const wet = wx.wet || 0; if (Math.abs(wet - gripWet) > 0.08) { gripWet = wet; for (const cm of W.contactmaterials) { const K = KINDS[cm.materials[1].name]; if (K) cm.friction = K.friction * (1 - 0.2 * wet); } } }
         // the wind on the light things: drag on the air's speed past them (near the ground about half the 10 m wind)
@@ -593,6 +605,13 @@ window.OELoose = (function () {
         acc += dt; let n = 0;
         while (acc >= STEP && n < 3) { W.step(STEP); acc -= STEP; n++; }
         if (n === 3) acc = 0;
+        // nothing goes faster across the ground than what moved it could make it: a walker kicks a thing on at most at about
+        // twice its pace, a car at about its speed and a half; the rest of a speed after a step is the solver's push out of
+        // an overlap, not a blow, and is taken away (the fall under gravity is left as it is)
+        let fast = 0;
+        for (const k of [movers.me, movers.car, ...movers.cars.values()]) if (k && k.collisionFilterMask) fast = Math.max(fast, Math.hypot(k.velocity.x, k.velocity.z) * (k.who === 'me' ? 2 : 1.5));
+        const cap = Math.max(3, fast + 1.5) + Math.hypot(ax, az);
+        for (const t of items) { const b = t.body; if (!b) continue; const v = Math.hypot(b.velocity.x, b.velocity.z); if (v > cap) { b.velocity.x *= cap / v; b.velocity.z *= cap / v; st.capped = (st.capped || 0) + 1; } }
         const ms = performance.now() - t0; st.stepMs = lerp(st.stepMs, ms, 0.1); st.stepMax = Math.max(st.stepMax * 0.995, ms);
         // the bars let go of a cone that tips
         for (const t of items) if (t.joints) { const tipped = t.joints.some(j => { const c = j.cone.body; if (!c) return true; v3.set(0, 1, 0).applyQuaternion(new THREE.Quaternion(c.quaternion.x, c.quaternion.y, c.quaternion.z, c.quaternion.w)); return v3.y < 0.85; }); if (tipped) { for (const j of t.joints) W.removeConstraint(j); t.joints = null; } }
@@ -651,7 +670,7 @@ window.OELoose = (function () {
     // (for the harness: a push as a hand's, and every thing put home at once)
     function push(id, fx, fy, up = 0) { const t = items.find(q => q.id === id); if (!t || !t.body) return false; t.body.wakeUp(); t.body.applyImpulse(new C.Vec3(fx, up, -fy), t.body.position.vadd(new C.Vec3(0, 0.5, 0))); t.touch = clockS; t.by = 'me'; return true; }
     function home() { for (const t of items) { if (t.body) dropBody(t); if (!t.spawn) putHome(t, t.z); } }
-    return { tick, hide, push, home, add, state: st, get physics() { return C ? { W, C } : null; }, root, items };
+    return { tick, hide, push, home, add, state: st, get crew() { return crew.map(c => ({ id: c.t.id, phase: c.phase, x: +c.x.toFixed(1), y: +c.y.toFixed(1), to: [+c.t.x.toFixed(1), +c.t.y.toFixed(1)], age: +(c.age || 0).toFixed(1) })); }, get physics() { return C ? { W, C } : null; }, root, items };
   }
   return { create, KINDS };
 })();

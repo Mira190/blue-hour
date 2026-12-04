@@ -42,6 +42,14 @@ this system's budget.
 - You on foot are a kinematic capsule (three spheres); your car and up to six cars of the traffic near you are
   kinematic boxes moved where the game puts them, their speed given, so what they meet is pushed as by a real mass.
 - The step is a fixed 60 Hz, three steps a frame at most.
+- A mover's speed is taken from where the game had it the frame before, never read back from the body: the step moves a
+  kinematic body on by its own speed, so read back it was already where the game would put it next, and the speed came
+  out near nothing every other frame. A walker pushed one frame in two and went through a shop's board about one try in
+  five (walk4 on the runners, twice on 4 December). `tools/loose_play.js` now walks through the board six times and fails
+  on any try that leaves it, throws it, or finds the walker's collider below half its pace.
+- Nothing is sent across the ground faster than what moved it could: about twice a walker's pace, a car's speed and a
+  half, plus the wind. What is over that after a step is the solver pushing a thing out of an overlap, not a blow. A thing
+  lying flat stays stepped over until it stands again or lies still, so it is never let back in under your feet.
 
 ## How they behave
 

@@ -102,10 +102,41 @@ const STILLS = process.env.STILLS === '1', ONLY = process.env.ONLY || '';
     if ((s.hits || 0) <= hits0) fail('its fall made no sound (no hit counted)'); else ok(`its fall heard: ${(s.hits || 0) - hits0} hits${s.knocks > k0 ? `, ${s.knocks - k0} sounded` : ' (the page has no sound here)'}`);
     if (STILLS) await stand(side[0], side[1], t.x, t.y, 0.3);
     await still('board-fallen');
+    // the same walk through it, again and again (BOARD_TRIES, 6): moved every time, never thrown, and the walker's collider
+    // as fast as the walker at every frame of it (its speed once read back from the step itself, it pushed one frame in two
+    // and a board stood through one try in five: walk4 on the runners, 4 December)
+    { const N = +(process.env.BOARD_TRIES || 6); let bad0 = 0;
+      for (let n = 0; n < N; n++) {
+        await p.evaluate(() => window.__game.loose().home());
+        await stand(from[0], from[1], B.at[0], B.at[1], 1.5);
+        for (let k = 0; k < 20 && !(await thing('board1')).body; k++) await stand(from[0], from[1], B.at[0], B.at[1], 0.5);
+        const r = await p.evaluate(([x, y, fx, fy]) => {
+          const g = window.__game, pl = g.player, L = g.loose(), t = L.items.find(q => q.id === 'board1'), me = L.physics.W.bodies.find(q => q.who === 'me');
+          if (!t.body) return { err: 'no body' };
+          let slow = 0, frames = 0;
+          for (let k = 0; k < 75; k++) {
+            const tx = x - fx * 1.6, ty = y - fy * 1.6, dx = tx - pl.x, dy = ty - pl.y, d = Math.hypot(dx, dy);
+            const going = d > 0.2; if (d > 0.05) { pl.x += dx / d * Math.min(d, 2.6 / 30); pl.y += dy / d * Math.min(d, 2.6 / 30); }
+            g.advance(1 / 30);
+            if (going && k > 1) { frames++; if (me.velocity.length() < 1.3) slow++; }
+          }
+          return { moved: t.moved, off: Math.hypot(t.x - t.home.x, t.y - t.home.y), tilt: t.tilt, slow, frames };
+        }, [B.at[0], B.at[1], fx, fy]);
+        const no = r.err || !r.moved || r.off > 4 || r.slow;
+        if (no) { bad0++; fail(`walked through again (try ${n + 1} of ${N}): ${JSON.stringify(r)}`); }
+      }
+      if (!bad0) ok(`walked through ${N} times more: moved every time, never thrown, the walker's collider at its pace every frame`);
+      await p.evaluate(() => window.__game.loose().home());
+      await stand(from[0], from[1], B.at[0], B.at[1], 1);
+      // (knocked over once more, for the shop's staff)
+      await walkTo(B.at[0] - fx * 1.6, B.at[1] - fy * 1.6, 3.5, 2.6);
+      await walkTo(from[0], from[1], 2.5, 1.4);
+      t = await thing('board1');
+    }
     if (t.fallen && S.door) {
       let r = null;
       for (let k = 0; k < 40 && !r; k++) { await stand(from[0], from[1], B.at[0], B.at[1], 1); const q = await thing('board1'), st = await L(); if (st.righted > s.righted) r = { q, k }; if (k === 6) await still('board-staff'); }
-      if (!r) { const q = await thing('board1'); fail(`nobody from the shop set it right in 40 s (staffT ${q.staffT}, noStaff ${q.noStaff})`); } else ok(`someone from the shop came out and set it right, ${r.k + 1} s after`);
+      if (!r) { const q = await thing('board1'); fail(`nobody from the shop set it right in 40 s (staffT ${q.staffT}, noStaff ${q.noStaff}, crew ${JSON.stringify(await p.evaluate(() => window.__game.loose().crew))}, board at ${[q.x, q.y].map(v => v.toFixed(1))})`); } else ok(`someone from the shop came out and set it right, ${r.k + 1} s after`);
     }
   }
 
