@@ -665,7 +665,7 @@ run_ride2() {
   # (and the cars that come for you from twelve kerbs round the Scramble, Hachiko, the station and Miyamasu, against the
   # rails, bollards and posts as drawn: none drives through one or stops behind one, issue 208's second half)
   if timeout 900 $X node tools/ride_rails.js >"$OUT/ride-rails.log" 2>&1; then echo "ok   ride   $(grep -c '^ok' "$OUT/ride-rails.log") rides ordered round the Scramble pulled in clear of the drawn rails"
-  else echo "FAIL ride   $(grep '^FAIL\|pageerror' "$OUT/ride-rails.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/ride-rails.log)"; fi
+  else echo "FAIL ride   $(grep '^FAIL\|pageerror' "$OUT/ride-rails.log" | head -3 | cut -c1-420 | paste -sd ';' -)   (see $OUT/ride-rails.log)"; fi # (420: the reason, its pick-up and where it stopped, which 160 cut off)
   # (and your own car driven at the hero levels' guard rails, every other 3 m of them: it stops at each, as at a wall)
   if timeout 1200 $X node tools/car_rail.js scramble,miyamasu 2 >"$OUT/car-rail.log" 2>&1; then echo "$(grep '^ok' "$OUT/car-rail.log" | sed 's/^ok   car_rail:/ok   ride  /')"
   else echo "FAIL ride   $(grep '^FAIL\|pageerror\|Error' "$OUT/car-rail.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/car-rail.log)"; fi

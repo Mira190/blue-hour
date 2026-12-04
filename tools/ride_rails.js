@@ -31,6 +31,7 @@ if (require.main === module) (async () => {
       if (hail) g.hail(); else g.orderRide({ id: 'test', name: 'Hachiko', at: [372.5, -1042.5] });
       const o = g.ride();
       if (!o) return { at: [x, y], skip: 'no ride came' };
+      const blindAtOrder = !!o.railBlind;
       const hits = [], out = { at: [+st0.x.toFixed(1), +st0.y.toFixed(1)], pickup: [+o.pickup.x.toFixed(1), +o.pickup.y.toFixed(1)] };
       let t = 0;
       for (; t < 150 && g.ride() === o && o.phase === 'coming'; t += 1 / 30) {
@@ -50,12 +51,14 @@ if (require.main === module) (async () => {
       out.stop = [+c.x.toFixed(1), +c.y.toFixed(1)];
       out.door = R.across(dx + ox * 2.2, dy + oy * 2.2, dx - ox * 0.3, dy - oy * 0.3, c.z).slice(0, 2);
       out.hits = hits;
+      out.blind = { atOrder: blindAtOrder, moved: o.railMoved ?? null, loading: (g.hero().state() || []).filter(L => L.state === 'loading').map(L => L.id) }; // (the rails round the pick-up unknown when it was ordered, and whether it was sent on: rides.js railsLate)
       if (out.door.length) { const [rx, ry] = out.door[0]; out.why = { gameRail: (g.G.hero || []).some(h => h.rail && h.rail(rx, ry)), cells: (g.G.hero || []).map(h => h.railCells || 0), back: o.kerbBack || 0 }; }
       return out;
     }, [x, y, !!process.env.HAIL]);
     const fail = !r.skip && (r.hits.length || r.door.length || r.phase === 'coming');
     if (fail) bad++;
-    console.log(`${fail ? 'FAIL' : r.skip ? 'skip' : 'ok  '} from ${r.at.join(', ')}: ${r.skip || `pick-up ${r.pickup.join(', ')}, ${r.phase} after ${r.t} s, stopped at ${r.stop.join(', ')}${r.held ? `; held: ${JSON.stringify(r.held)}` : ''}${r.hits.length ? `; through a rail ${JSON.stringify(r.hits)}` : ''}${r.door.length ? `; a rail between its door and the pavement at ${JSON.stringify(r.door)} ${JSON.stringify(r.why)}` : ''}`}`);
+    const cause = r.skip ? '' : r.hits.length ? 'through a rail' : r.door.length ? `rail at the door (${r.why && r.why.gameRail ? 'known to the game' : 'not known to the game'}, ordered ${r.blind.atOrder ? 'blind to the rails' : 'with the rails known'}${r.blind.moved != null ? `, sent on ${r.blind.moved} m` : ''})` : r.phase === 'coming' ? `held ${r.held ? `by ${r.held.why} ${r.held.intent}` : ''}` : '';
+    console.log(`${fail ? 'FAIL' : r.skip ? 'skip' : 'ok  '} from ${r.at.join(', ')}: ${cause ? `${cause}; ` : ''}${r.skip || `pick-up ${r.pickup.join(', ')}, ${r.phase} after ${r.t} s, stopped at ${r.stop.join(', ')}${r.held ? `; held: ${JSON.stringify(r.held)}` : ''}${r.hits.length ? `; through a rail ${JSON.stringify(r.hits)}` : ''}${r.door.length ? `; a rail between its door and the pavement at ${JSON.stringify(r.door)} ${JSON.stringify(r.why)}` : ''}`}`);
   }
   console.log(`rails read: ${await p.evaluate(() => window.__rails.points())} points`);
   await b.close();

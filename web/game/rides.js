@@ -149,6 +149,31 @@ window.OEGameRides = function (g) {
   // where a rail is there the stop is brought back along its way to the first opening with its kerb side still on the
   // carriageway (as far as 25 m, never behind where it is now); none found, it stops where it was to.
   const railAt = (x, y) => { for (const h of g.G.hero || []) if (h.rail && h.rail(x, y)) return true; return false; };
+  // whether the rails at (x, y) are known: no hero level reaches there, or every one that does has been built (game.js
+  // builds a level's rail cells, h.rail, as it loads round you). A pick-up chosen before then was chosen blind to them
+  const railsKnown = (x, y) => (g.G.hero || []).every(h => !h.at || !h.r || Math.hypot(x - h.at[0], y - h.at[1]) > h.r + 20 || !!h.rail);
+  // A ride ordered while the hero level round you was still loading chose its pick-up blind to the level's guard rails
+  // (openPlace and openKerb saw none), and came to stop with one between its door and you; where the level was in first,
+  // the same order was sent to the opening in the rail 30 m on. Which one a ride got was the race between the order and
+  // the level's load (tools/ride_rails.js: 342.6, -1025.4 on a runner, 328.2, -994.2 here, from one spot). Once the rails
+  // are built the pick-up is looked at again, and the car coming is sent on to the opening by road
+  function railsLate(o, st) {
+    if (!o.railBlind || o.phase !== 'coming' || !railsKnown(o.pickup.x, o.pickup.y)) return;
+    const q = openPlace(o.pickup);
+    if (q && q !== o.pickup) {
+      const pl = placeOnRoute(st), rt = pl && g.roads.route(pl, q, 6000);
+      if (!rt && st.end - st.s > 20) return; // (nowhere on its way it can turn from yet, in a junction: asked again next frame)
+      o.railBlind = false;
+      if (rt && o.drv.opts) {
+        const opts = Object.assign({}, o.drv.opts, { from: st.v > 0.5 ? 'lane' : o.drv.opts.from, v: st.v });
+        o.drv.leave();
+        o.drv = takeOver(o, rt, opts);
+        o.drv.opts = opts;
+        o.pickup = q; o.sig = []; o.scr = []; o.qArms = []; o.railMoved = q.moved || 0;
+      }
+    } else o.railBlind = false;
+    openKerb(o); // (and where it pulls in at its end, as the rails now say)
+  }
   const rq0 = {}, rq1 = {};
   function railBeside(o, end) {
     const st = o.drv.st, e0 = st.end, sh = st.shift;
@@ -253,6 +278,7 @@ window.OEGameRides = function (g) {
     o.drv = OECars.chauffeur(C, plan.rt, opts);
     o.drv.opts = opts; // (for a new route round a jam)
     openKerb(o); // (at an opening in the kerb's rail: issue 208)
+    o.railBlind = !railsKnown(pickup.x, pickup.y); // (chosen before the rails round it were built: looked at again once they are, railsLate)
     o.T0 = plan.T; o.sig = plan.sig; o.scr = plan.scr || []; o.scrJ = plan.scrJ || []; o.qArms = plan.qArms; // (the lights it is to stop at near you, s along its route)
     let look = driverLook();
     o.driver = g.makeRig(look, {});
@@ -1045,7 +1071,9 @@ window.OEGameRides = function (g) {
     return st;
   }
   function rideStep(dt, night) {
-    const o = g.ride, st = driverStep(o, dt);
+    const o = g.ride;
+    railsLate(o, o.drv.st);
+    const st = driverStep(o, dt);
     o.C.place(st.x, st.y, st.z, st.h, st.pitch, 0);
     o.C.animate(dt, { v: st.v, h: st.h, steer: st.steer, brake: st.brake, signal: st.signal, hazard: o.phase === 'waiting' || o.phase === 'arrived', night: Math.max(night, 0.45 * OECars.weather.lamps), on: true,
       inside: g.player.vehicle === o && g.cam.mode === 'cabin', near: st.gap,
