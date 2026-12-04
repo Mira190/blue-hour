@@ -1372,7 +1372,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // Kagami's) before the crowd's, at its own size (the crowd's run large)
   const sexOf = c => (/^W_|Female|_W$/.test(c) ? 'W' : 'M');
   function standIn(look) {
-    const want = sexOf(look.character), have = Object.keys(lib.tpl), rank = c => (sexOf(c) === want ? 0 : 4) + (/^R_/.test(c) ? 0 : /^H_/.test(c) ? 1 : 2);
+    // (never the one you play, H_: the heroes are your own body, and a stranger standing in as it was your twin on the
+    // street, the walk's regulars' still of 4 December 2026. Nobody of the right kind in yet: the drawn person of actors.js)
+    const want = sexOf(look.character), have = Object.keys(lib.tpl).filter(c => !/^H_/.test(c)), rank = c => (sexOf(c) === want ? 0 : 4) + (/^R_/.test(c) ? 0 : 2);
     const c = have.sort((a, b) => rank(a) - rank(b))[0];
     return c && Object.assign({}, look, { character: c, scale: /^W_/.test(c) ? 0.91 : /^M_/.test(c) ? 0.96 : 1 });
   }
