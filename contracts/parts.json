@@ -31,6 +31,8 @@
     "web/game/koban.js",
     "web/game/taken.js",
     "web/game/fares.js",
+    "web/game/loose.js",
+    "web/game/site.js",
     "web/game/tonight.js",
     "web/game/regulars.js",
     "web/game/places.js",
@@ -55,6 +57,9 @@
     "OELog": [
      "create"
     ],
+    "OELoose": [
+     "create"
+    ],
     "OEPast": [
      "create"
     ],
@@ -62,6 +67,9 @@
      "create"
     ],
     "OERegulars": [
+     "create"
+    ],
+    "OESite": [
      "create"
     ],
     "OEStopFX": [
@@ -635,6 +643,7 @@
      "step",
      "stop",
      "streetOff",
+     "strike",
      "thump",
      "thunder",
      "traffic",

@@ -197,12 +197,15 @@ window.OEStreets = (function () {
           if (g) for (const p of g) if (Math.abs(p.x - x) < r + p.r && Math.abs(p.y - y) < r + p.r && (z == null || Math.abs(p.z - z) < 2.5)) fn(p);
         }
       },
-      // a circle of radius r with its foot at z, out of every post it overlaps: { x, y, hit }
+      // a circle of radius r with its foot at z, out of every post it overlaps: { x, y, hit }. A soft post (a loose
+      // thing of the street, loose.js: a cone, a shop's board) is stepped round by the crowd and the traffic, who ask
+      // near(), but pushes nobody out: you walk into it, and it is the thing that moves
       pushOut(x, y, r, z = null) {
         let hit = null;
         for (let it = 0; it < 2; it++) {
           let moved = false;
           api.near(x, y, r, p => {
+            if (p.soft) return;
             const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), m = p.r + r - d;
             if (m <= 0) return;
             if (d > 1e-6) { x += dx / d * m; y += dy / d * m; } else x += m;
