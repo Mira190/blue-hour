@@ -897,7 +897,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 .game-stage.story .g-phone .btn { border: 1px solid rgba(244, 239, 230, 0.3); border-radius: 2px; background: transparent; color: var(--paper); font: 400 12px/1 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; padding: 9px 12px; cursor: pointer; }
 .game-stage.story:is(.photo, .cine) .g-phone, .game-stage:has(.g-overlay:not([hidden])) .g-phone { display: none; }
 .gph-news { display: flex; gap: 8px; align-items: center; width: 100%; min-width: 0; padding: 6px 8px; border: 0; border-radius: 2px; background: rgba(232, 56, 79, 0.14); color: var(--paper); cursor: pointer; font: inherit; text-align: left; }
-.gph-news b { flex: none; padding: 4px 6px; border-radius: 2px; background: #e8384f; color: #fff; font: 600 11px/1 var(--f-mono); letter-spacing: 0.16em; }
+.gph-news b { flex: none; padding: 4px 6px; border-radius: 2px; background: #e8384f; color: #fff; font: 600 12px/1 var(--f-mono); letter-spacing: 0.16em; }
 .gph-news span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
 .gph-news i { display: inline-block; padding-right: 40px; font-style: normal; font-size: 13px; animation: gph-tick 15s linear infinite; }
 @keyframes gph-tick { 0%, 18% { transform: translateX(0); } 92%, 100% { transform: translateX(-100%); } } /* (read from its start, then run off) */
