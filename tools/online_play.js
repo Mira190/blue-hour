@@ -41,6 +41,9 @@ const PORT = process.env.PORT || 8800;
   const stand = (x, y, face) => p.evaluate(([x, y, face]) => { const g = window.__game; g.player.x = x; g.player.y = y; const f = g.nav.floorAt(x, y, g.nav.terrain(x, y) + 1.5); if (f) g.player.z = f.z; g.player.h = face; g.player.speed = 0; g.cam.yaw = face; g.cam.pitch = 0.12; g.advance(0.4); }, [x, y, face]);
   // (for a still: the player a step to the side of what is looked at, the camera turned to it over her shoulder)
   const lookAt = (at, down = 0.22) => p.evaluate(([x, y, z, down]) => { const g = window.__game; g.cam.yaw = Math.atan2(x - g.player.x, y - g.player.y); g.cam.pitch = down; g.advance(0.1); }, [at[0], at[1], at[2], down]);
+  // (the menu's Continue, pressed again when the menu has not gone in ten seconds: a press taken while the Options laid
+  // themselves out again after a choice landed beside the button)
+  const resume = async () => { for (let k = 0; k < 3; k++) { await press('#gw-continue'); if (await until(() => document.getElementById('g-menu').hidden, null, 10000)) return true; } fail('the walk\'s menu does not shut on Continue'); return false; };
   const steps = s => p.evaluate(async s => { const g = window.__game; for (let i = 0; i < s * 10; i++) { g.frame(0.1); if (i % 10 === 9) await new Promise(r => setTimeout(r, 0)); } }, s);
 
   // ---- out on the walk at once, a first visit
@@ -66,8 +69,7 @@ const PORT = process.env.PORT || 8800;
   await p.locator('#gm-others-f').scrollIntoViewIfNeeded().catch(() => {});
   await shot('1-menu-others');
   await press('#gm-others [data-o="on"]');
-  await press('#gw-continue');
-  await p.waitForTimeout(600);
+  await resume();
 
   // ---- shown: by Hachiko, the seed's notes and a walker of another evening
   const seed = await p.evaluate(() => fetch('data/shibuya/online.json').then(r => r.json()));
@@ -165,7 +167,7 @@ const PORT = process.env.PORT || 8800;
   await press('#g-walk-acts [data-do="menu"]');
   await p.evaluate(() => { const d = document.getElementById('gw-opts'); if (d) d.open = true; });
   await press('#gm-others [data-o="off"]');
-  await press('#gw-continue');
+  await resume();
   await steps(1);
   s = await st();
   const left = await p.evaluate(() => { const o = window.__game.others(); return { root: o.root.visible, kids: o.root.children.length, offer: !document.getElementById('g-note-offer').hidden, card: !document.getElementById('g-note').hidden, btn: !!document.querySelector('#g-walk-acts #g-note-leave') }; });
