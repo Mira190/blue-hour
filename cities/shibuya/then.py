@@ -267,20 +267,20 @@ def main():
     # ---- the plans (cities/shibuya/today.json sites; docs/PAST.md): drawn white, as a model of what is to come
     today = json.load(open(os.path.join(ROOT, "cities", "shibuya", "today.json"), encoding="utf8"))
     base_at = lambda x, y: min((b["base"] for b in B if b["geom"].distance(Polygon([(x - 1, y - 1), (x + 1, y - 1), (x + 1, y + 1), (x - 1, y + 1)])) < 30), default=15.0)
-    PLAN_H = {"Shibuya Upper West Project": 164.8, "Dogenzaka 2-chome South": 120.0, "MITAKE Link Park": 120.0}
+    PLAN_H = {"Shibuya Upper West Project": (155.7, 2029), "Dogenzaka 2-chome South": (155.0, 2027)}  # (MITAKE Link Park: no height found; not drawn)
     for s in today["sites"]:
         nm = next((k for k in PLAN_H if s["name"].startswith(k)), None)
         if not nm:
             continue
         pg = Polygon(s["ring"]).buffer(0)
         c = pg.centroid
-        add.append(building(nm, ring_of(pg, 0), base_at(c.x, c.y), PLAN_H[nm], 4.2, "glass", "#e9e8e4", "#e9e8e4", 2027, None, plan=True))
+        add.append(building(nm, ring_of(pg, 0), base_at(c.x, c.y), PLAN_H[nm][0], 4.2, "glass", "#e9e8e4", "#e9e8e4", PLAN_H[nm][1], None, plan=True))
     # Scramble Square's West and Central buildings, on the Toyoko store's West and South buildings' plots (2027 on)
     keep = Polygon(json.load(open(os.path.join(ROOT, "cities", "shibuya", "city.json"), encoding="utf8"))["today"]["keep"][0]["ring"])
     w = keep.intersection(box(350, -1110, 460, -1050)).buffer(-1)
     cen = keep.intersection(box(350, -1175, 460, -1110)).buffer(-1)
-    add.append(building("Shibuya Scramble Square, West building", ring_of(w, 15), 15.0, 76.0, 4.4, "glass", "#e9e8e4", "#e9e8e4", 2027, None, plan=True))
-    add.append(building("Shibuya Scramble Square, Central building", ring_of(cen, 15), 15.0, 61.0, 4.4, "glass", "#e9e8e4", "#e9e8e4", 2027, None, plan=True))
+    add.append(building("Shibuya Scramble Square, West building", ring_of(w, 15), 15.0, 76.0, 4.4, "glass", "#e9e8e4", "#e9e8e4", 2031, None, plan=True))
+    add.append(building("Shibuya Scramble Square, Central building", ring_of(cen, 15), 15.0, 61.0, 4.4, "glass", "#e9e8e4", "#e9e8e4", 2031, None, plan=True))
     # ---- the landmark meshes (landmarks.json) by name: the years they stood; a mesh none names stands in every era
     lm = [
         ["^scramble_x_paint$", 1973, None, "the scramble's paint: diagonal crossing from 1973"],
