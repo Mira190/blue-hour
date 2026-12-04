@@ -258,6 +258,9 @@ window.OEHappen = (function () {
         // (anyone on their way out held a long while: the moment is over, taken away where nobody sees)
         if (cur && !busy && cur.f && /^(gone|off|going|with)$/.test(cur.ph) && cur.f.stuck > 25 && (!ctx.sees(cur.f.x, cur.f.y, cur.f.z + 1) || cur.f.stuck > 60)) finish();
       }
+      // (one asked for that could not begin yet, nowhere out of sight to come from with the view as it was: asked again as
+      // the view moves, for twenty seconds; a camera still coming to you after a jump framed the whole corner, ride2 4 Dec)
+      else if (want && t < want.until) { if (t >= want.next) { want.next = t + 0.5; if (start(want.k)) want = null; } }
       else if ((wait -= dt) <= 0 && (check -= dt) <= 0 && !ctx.busy() && !window.__happenOff) { // (__happenOff: a harness that plays other beats holds them off, tools/walk_play.js)
         check = 2;
         const can = Object.keys(KINDS).filter(k => KINDS[k].when(me, min, wet));
@@ -267,12 +270,12 @@ window.OEHappen = (function () {
       if (bt > 0) { bt -= dt; const p = bAt && !hide ? ctx.see(bAt[0], bAt[1], bAt[2], { pad: 40, key: 'happen' }) : null; const o = !p || p.why || bt <= 0 ? '0' : bt < 0.6 ? (bt / 0.6).toFixed(2) : '1'; if (o !== bo) { bo = o; bubble.style.opacity = o; } if (p && !p.why) bubble.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`; }
       else if (bo !== '0') { bo = '0'; bubble.style.opacity = '0'; }
     }
-    let whyNot = '';
+    let whyNot = '', want = null;
     function start(k) { whyNot = ''; cur = { kind: k, t: 0 }; if (!KINDS[k].begin(ctx.here(), ctx.clock(), !!ctx.rain())) { cur = null; return false; } return true; }
     function near(me) { if (!cur || busy || me.mode !== 'foot') return null; return KINDS[cur.kind].near(me) || null; }
     return {
       tick, near,
-      force: k => { if (cur) finish(false); wait = 0; return start(k); }, // (for the checks: one now)
+      force: k => { if (cur) finish(false); wait = 0; want = null; if (start(k)) return true; want = { k, until: t + 20, next: t }; return 'pending'; }, // (for the checks: one now, or as soon as it can begin)
       whyNot: () => whyNot,
       when: k => KINDS[k].when(ctx.here(), ctx.clock(), !!ctx.rain()),
       end: () => { finish(false); wait = FIRST; },

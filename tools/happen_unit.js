@@ -105,7 +105,8 @@ expect(!st().kind && st().wait >= 170, `done, and the next not for a while (${JS
   const H2 = mk((x, y) => x > 335), H3 = mk(() => true);
   min = hm('20:00');
   expect(H2.force('drop'), `all in the frame, some of it behind a wall: a pass may be dropped (${H2.whyNot()})`);
-  expect(!H3.force('drop') && /out of sight/.test(H3.whyNot()), `all in the frame and nothing hides: none, and it says why (${H3.whyNot()})`);
+  const r3 = H3.force('drop'), w3 = H3.whyNot(); for (let q = 0; q < 25; q += 0.25) H3.tick(0.25, false);
+  expect(r3 === 'pending' && H3.state().kind !== 'drop' && /out of sight/.test(w3), `all in the frame and nothing hides: asked again for twenty seconds, none, and it says why (${r3}, ${w3})`);
   H2.end(); H3.end(); }
 
 // ---- held in the way: the pass's owner, unable to get past you, still drops it and stops to look; one on their way out held
