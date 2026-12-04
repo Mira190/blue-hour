@@ -11,7 +11,7 @@
 //          whoGate() -> false while who you play is still to be chosen (it asks), preview(spec): the street behind the
 //          title at that hour and under that sky, restore(): the title's own evening again, start(spec): set out,
 //          clock() -> { m, d, min }, sky() -> 'clear' | 'rain' | ..., where() -> { name, native } of the area you are
-//          in, key(k) -> the key's sign (a pad's while one is in the hand), menu(), photo(),
+//          in, key(k) -> the key's sign (a pad's while one is in the hand), menu(), photo(), replay() (replay.js),
 //          dress({ t } | { w } | { min }): the street at that hour, under that sky or at that minute, from the menu,
 //          ride() -> { mode: 'foot' | 'car' | 'heli' | ..., kmh, up (m above the ground), rotor (0..1) } }
 'use strict';
@@ -160,8 +160,8 @@ window.OEWalk = (function () {
     acts.id = 'g-walk-acts';
     // (your car first: called to the kerb nearest you, it is the one way about the walk that is not in the street to be
     // found, and in the menu alone nobody found it: the owner, November 2026)
-    acts.innerHTML = `${ctx.car ? `<button type="button" data-do="car" title="${OEI18n.t('walk.acts.car_title')}" data-i18n-attr="title:walk.acts.car_title"><i class="car" aria-hidden="true"></i><span data-i18n="walk.car">${OEI18n.t('walk.car')}</span>${ctx.touch ? '' : `<kbd>${ctx.key('C')}</kbd>`}</button>` : ''}<button type="button" data-do="photo"><i class="cam" aria-hidden="true"></i><span data-i18n="walk.acts.photo">${OEI18n.t('walk.acts.photo')}</span>${ctx.touch ? '' : '<kbd>O</kbd>'}</button><button type="button" data-do="menu"><i class="menu" aria-hidden="true"></i><span data-i18n="walk.acts.menu">${OEI18n.t('walk.acts.menu')}</span>${ctx.touch ? '' : '<kbd>Esc</kbd>'}</button>`;
-    acts.addEventListener('click', e => { const b = e.target.closest('button[data-do]'); if (!b) return; e.stopPropagation(); ({ car: ctx.car, photo: ctx.photo, menu: ctx.menu })[b.dataset.do](); });
+    acts.innerHTML = `${ctx.car ? `<button type="button" data-do="car" title="${OEI18n.t('walk.acts.car_title')}" data-i18n-attr="title:walk.acts.car_title"><i class="car" aria-hidden="true"></i><span data-i18n="walk.car">${OEI18n.t('walk.car')}</span>${ctx.touch ? '' : `<kbd>${ctx.key('C')}</kbd>`}</button>` : ''}<button type="button" data-do="photo"><i class="cam" aria-hidden="true"></i><span data-i18n="walk.acts.photo">${OEI18n.t('walk.acts.photo')}</span>${ctx.touch ? '' : '<kbd>O</kbd>'}</button>${ctx.replay ? `<button type="button" data-do="replay"><i class="replay" aria-hidden="true"></i><span data-i18n="walk.acts.replay">${OEI18n.t('walk.acts.replay')}</span>${ctx.touch ? '' : '<kbd>U</kbd>'}</button>` : ''}<button type="button" data-do="menu"><i class="menu" aria-hidden="true"></i><span data-i18n="walk.acts.menu">${OEI18n.t('walk.acts.menu')}</span>${ctx.touch ? '' : '<kbd>Esc</kbd>'}</button>`;
+    acts.addEventListener('click', e => { const b = e.target.closest('button[data-do]'); if (!b) return; e.stopPropagation(); ({ car: ctx.car, photo: ctx.photo, replay: ctx.replay, menu: ctx.menu })[b.dataset.do](); });
     const carBtn = acts.querySelector('[data-do="car"]');
     acts.addEventListener('pointerdown', e => e.stopPropagation());
     const keys = document.createElement('div');
@@ -182,7 +182,7 @@ window.OEWalk = (function () {
         : `<span>${K('Space')}${OEI18n.t('walk.keys.climb')}</span><span>${K('Shift')}${OEI18n.t('walk.keys.descend')}</span><span>${K('W')}${K('S')}${OEI18n.t('walk.keys.fly')}</span><span>${K('A')}${K('D')}${OEI18n.t('walk.keys.turn')}</span><span>${K('V')}${OEI18n.t('walk.keys.view')}</span><span>${K('E')}${OEI18n.t('walk.keys.get_out_landed')}</span>`;
       return ctx.touch
         ? OEI18n.t('walk.keys.foot_touch') // (one line: the corner's buttons say what they are, and the office's call lights your car's: two lines of capitals lay over the crowd for sixteen seconds, issue 146)
-        : `<span>${K('W')}${K('A')}${K('S')}${K('D')}${OEI18n.t('walk.keys.walk')}</span><span>${K('Shift')}${OEI18n.t('walk.keys.run')}</span><span>${K('E')}${OEI18n.t('walk.keys.talk')}</span><span>${K('C')}${OEI18n.t('walk.keys.car')}</span><span>${K('O')}${OEI18n.t('walk.keys.photo')}</span><span>${K('Esc')}${OEI18n.t('walk.keys.menu')}</span>`;
+        : `<span>${K('W')}${K('A')}${K('S')}${K('D')}${OEI18n.t('walk.keys.walk')}</span><span>${K('Shift')}${OEI18n.t('walk.keys.run')}</span><span>${K('E')}${OEI18n.t('walk.keys.talk')}</span><span>${K('C')}${OEI18n.t('walk.keys.car')}</span><span>${K('O')}${OEI18n.t('walk.keys.photo')}</span>${ctx.replay ? `<span>${K('U')}${OEI18n.t('walk.keys.replay')}</span>` : ''}<span>${K('Esc')}${OEI18n.t('walk.keys.menu')}</span>`;
     };
     function begin() {
       ctx.stage.classList.add('walk-on');
