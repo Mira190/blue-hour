@@ -187,7 +187,7 @@ window.OEGameReplay = function (g) {
 
   // ------------------------------------------------------------ what the replay writes, kept so it can be put back
   const saved = { crowd: null, cars: null, npcs: null, root: null, car: null, heli: null, uTime: 0, clock: null, trim: null, camNear: 0 };
-  const CF = ['x', 'y', 'z', 'h', 'v', 'av', 'moving', 'mode', 'rx', 'ry', 'rz', 'gx', 'gy'];
+  const CF = ['x', 'y', 'z', 'h', 'v', 'av', 'moving', 'mode', 'rx', 'ry', 'rz', 'gx', 'gy', 'line'];
   function save() {
     const cw = g.crowd;
     saved.crowd = cw && cw.P ? cw.P.map(p => CF.map(f => p[f])) : null;
@@ -370,8 +370,8 @@ window.OEGameReplay = function (g) {
         if (!best || score > best.score) best = { kind, pos: got, score };
         if (score > dist * 0.95) break;
       }
-    } else { // the drone: behind and up, 32 m above the street, drifting forward over the shot
-      const want = new V(s.pos.x - fx * 26, s.pos.y + 32, s.pos.z - fz * 26);
+    } else { // the drone: behind and up, 22 m above the street and 32 m back (from straight over, the street's trees hid you), drifting forward over the shot
+      const want = new V(s.pos.x - fx * 32, s.pos.y + 22, s.pos.z - fz * 32);
       best = { kind, pos: clearFrom(hd, want, new V()), drift: new V(fx, 0.04, fz).multiplyScalar(1.6) };
     }
     c.anchor = best;
@@ -487,14 +487,15 @@ window.OEGameReplay = function (g) {
           <button type="button" class="rp-chip" data-do="key"></button>
           <button type="button" class="rp-chip" data-do="in"></button><button type="button" class="rp-chip" data-do="outmark"></button>
           <button type="button" class="rp-chip" data-do="bars" aria-pressed="true"></button>
-          <button type="button" class="rp-chip" data-do="clear"></button>
         </div>
         <p class="rp-note"></p>
       </div>
       <div class="rp-sheet" hidden></div>`;
     g.stage.appendChild(el);
     for (const k of ['bars', 'panel', 'track', 'in', 'marks', 'head', 't', 'cams', 'speeds', 'note', 'sheet', 'eyebrow', 'clock']) ui[k] = el.querySelector(`.rp-${k}`);
-    ui.cams.innerHTML = CAMS.map((c, i) => `<button type="button" class="rp-chip" data-cam="${c}" role="radio" aria-checked="false"><span data-l></span>${g.touch ? '' : `<kbd>${i + 1}</kbd>`}</button>`).join('');
+    ui.cams.innerHTML = CAMS.map((c, i) => `<button type="button" class="rp-chip" data-cam="${c}" role="radio" aria-checked="false"><span data-l></span>${g.touch ? '' : `<kbd>${i + 1}</kbd>`}</button>`).join('') + '<button type="button" class="rp-chip rp-clear" data-do="clear"></button>';
+    // (the controls fade while it plays and nobody touches anything; a move, a key or a touch brings them back)
+    for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) window.addEventListener(ev, () => { touchedAt = performance.now(); if (el && el.classList.contains('rp-idle')) el.classList.remove('rp-idle'); }, { passive: true, capture: true });
     ui.speeds.innerHTML = [0.25, 0.5, 1, 2].map(s => `<button type="button" data-speed="${s}" aria-pressed="false">${s === 0.25 ? '¼' : s === 0.5 ? '½' : s}×</button>`).join('');
     el.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || !el.contains(b)) return;
@@ -554,13 +555,15 @@ window.OEGameReplay = function (g) {
   }
   function pickSpeed(s) { addCut(null, s); words(); }
   function step(dir, big) { const s = span(); R.t = clamp(R.t + dir * (big ? 5 : 1), s[0], s[1]); }
-  let lastWords = '';
+  let lastWords = '', touchedAt = 0;
+  const IDLE_MS = 4000;
   function tick() { // the panel's moving parts, each frame
     const s = span(), w = Math.max(1e-3, s[1] - s[0]);
     ui.head.style.left = `${(100 * (R.t - s[0]) / w).toFixed(2)}%`;
     ui.t.textContent = `−${Math.max(0, s[1] - R.t).toFixed(1)} s`;
     find(R.t);
     ui.clock.textContent = g.fmtMin(hv(H_MIN, at.f));
+    el.classList.toggle('rp-idle', R.play && ui.sheet.hidden && performance.now() - touchedAt > IDLE_MS);
     const sh = shotAt(R.t), sig = `${sh.cam}|${sh.speed}|${R.play}|${R.fstop}`; // (the words again only when what they say changed)
     if (sig !== lastWords) { lastWords = sig; words(); }
     // the bars: the frame cut to 2.39:1, as a film's
@@ -573,11 +576,12 @@ window.OEGameReplay = function (g) {
   function open() {
     if (R.on) return true;
     if (!allowed() || count < HZ * 2) { R.why = count < HZ * 2 ? `${count} samples` : 'not the walk'; g.H.toast(count < HZ * 2 ? OEI18n.t('replay.too_short') : OEI18n.t('replay.not_here')); return false; }
+    if (g.cine.active && g.cine.label === 'crane') g.cine.skip(); // (the camera still easing back to you: it is there at once)
     R.why = g.photo.on ? 'photo' : g.closeup ? 'closeup' : g.dlg.open ? 'a talk' : g.cine.active ? `a shot (${g.cine.label})` : g.story && g.story.film ? 'a film' : '';
     if (R.why) return false;
     build();
     save();
-    R.on = true; R.play = true;
+    R.on = true; R.play = true; wallAt = 0; touchedAt = performance.now();
     const s = span();
     if (!cut.list.length && !cut.keys.length) { R.inT = Math.max(s[0], s[1] - 15); R.outT = s[1]; R.cam0 = 'game'; R.cam = 'game'; }
     R.inT = clamp(R.inT, s[0], s[1]); R.outT = clamp(R.outT || s[1], R.inT, s[1]);
@@ -606,8 +610,13 @@ window.OEGameReplay = function (g) {
     g.cine.play(OECine.mix(() => from, () => g.live, k => OECine.ease.smooth(k)), 0.9, { label: 'crane' });
   }
   // a frame of the replay: the playhead on by the film's time, the world written, the camera directed
+  let wallAt = 0;
   function frame(dt) {
     if (!R.on) return;
+    // (the film's time by the wall clock, not the game's step, which is held to 0.05 s a frame: on a device drawing fewer
+    // than twenty frames a second the replay, and its film, played slower than it was lived. A slow frame is a longer step)
+    const now = performance.now();
+    dt = wallAt ? Math.min(0.25, Math.max(0, (now - wallAt) / 1000)) : dt; wallAt = now;
     const s = span(), shot = shotAt(R.t), sp = shot.speed || 1;
     const fdt = R.play ? dt * sp : 0;
     if (R.play) {
