@@ -100,6 +100,7 @@
 #           (PLAYER=M SLIP=3,5,6,7 CHOOSE=3:0,4:0 SPEND=5 BACKTO=3). Both on main's full tier only, a runner each
 #   walk1, walk3, walk2, guide1, guide3, guide4, guide5, guide2  the walk's desktop page in two halves and its phone's, the guide's legs in four parts and his body: a runner each
 #   ride1, ride2  frame 6's ride (ride1), and the called cars at the rails and the posts (ride2): ride in two, a runner each
+#   then          the walk's time view (web/game/then.js): its years on a desktop and a phone, its memory let go (tools/then_play.js)
 #   game    the free game's long scenario (tools/game_check.js: walk, talk, helicopter, car, taxi, trains). It was
 #           written for the game before the story and has not been run since the cut-back, so it runs by name only.
 # Prints one line per check and the time each took, and exits 1 if any failed. Logs and stills go to $CHECK_OUT.
@@ -132,7 +133,7 @@ PORT=${PORT:-8870}
 OUT=${CHECK_OUT:-/tmp/oe-check}
 TIER=${CHECK_TIER:-fast}
 # the browser checks, in the order they run: the quick ones first, so that a failure there is known in minutes
-KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
+KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 roads then story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
 ALL="i18n look hold launch story storyp storyl budget guide walk ride roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
 plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # On a session's machine a run is a job of the machine, not a child of the shell that asked for it (tools/job.sh;
@@ -170,7 +171,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 180 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 290 ;; ride1) echo 150 ;; ride2) echo 150 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 180 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 290 ;; then) echo 900 ;; ride1) echo 150 ;; ride2) echo 150 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -325,6 +326,8 @@ else
       web/data/$MAP/landmarks.*|web/data/$MAP/game.*|web/data/$MAP/setup.bin) static=1; page; add ride ;;
       web/*.glb|web/*.webp|web/*.png|web/*.jpg|web/*.jpeg|web/*.avif|web/*.ktx2) static=1; asset "$f" ;;
       web/*.mp3|web/*.ogg|web/*.m4a|web/*.wav) static=1; add audio; asset "$f" ;;
+      # (the walk's time view: its script, its data and their maker, its play; and the facade shader and the lamps it drives)
+      web/game/then.js|web/data/$MAP/then.json|cities/$MAP/then.py|tools/then_play.js|web/buildings.js|web/night.js) static=1; case $f in web/buildings.js|web/night.js) page ;; esac; add then ;;
       web/*|cities/$MAP/city.json) static=1; page ;;   # (tools/story_play.js reads the city's story from city.json itself)
       tools/*.js) static=1; harness "$f" ;;
       # (the builders' sources: the page sees only what they write under web/, which is in the diff once it is built)
@@ -646,6 +649,13 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
 # (in two parts, a runner each where the plan splits it, CHECK_SPLIT: the four plays in a row had grown to 29 to 53
 # minutes on main's runners by 27 November, the slowest shard, and a branch's ride was cancelled past 40 with no line
 # printed; issue 250)
+run_then() {   # the walk's time view (then.js, docs/PAST.md): its six years on a desktop and a phone, nothing loaded before it is asked for, its memory let go
+  local s
+  for s in 1440x900 390x844; do
+    if timeout 1500 $X node tools/then_play.js "$OUT/then" $s >"$OUT/then-$s.log" 2>&1; then echo "ok   then   $s: $(grep -c '^ok' "$OUT/then-$s.log") beats, $(grep -o 'open in [0-9.]* s' "$OUT/then-$s.log" | head -1)"
+    else echo "FAIL then   $s: $(grep '^FAIL' "$OUT/then-$s.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/then-$s.log)"; fi
+  done
+}
 run_ride() { run_ride1; run_ride2; }
 run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way
   if CHROME_LOG="$OUT/ride-chrome.log" DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} LIMIT=2400 timeout 3000 $X node tools/ride_people.js "$OUT/ride" 800x500 >"$OUT/ride.log" 2>&1; then echo "ok   ride   no car in a person along frame 6's ride; $(grep -o 'mean [0-9.]* km/h moving' "$OUT/ride.log" | head -1)"

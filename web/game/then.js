@@ -28,7 +28,7 @@ window.OEThen = (function () {
   // the view's own look: the story's tokens (index.html :root), its eyebrow and its amber; the year large in the display
   // face, the line under it in the body's, where it is from in the mono's. The rest of the walk's interface is put away
   const CSS = `
-.game-stage.then-on :is(.g-quest, .g-right, .g-reticle, .g-prompt, .g-labels, .g-vhud, .g-lens, .g-touch, .g-dialog, #g-walk-where, #g-walk-acts, #g-walk-keys, #g-walk-told, .g-toast, .g-marks) { display: none !important; }
+.game-stage.then-on :is(.g-quest, .g-right, .g-reticle, .g-prompt, .g-labels, .g-vhud, .g-lens, .g-touch, .g-dialog, #g-walk-where, #g-walk-acts, #g-walk-keys, #g-walk-told, .g-toast, .g-marks, .g-chatter, .g-bubble) { display: none !important; }
 .g-then { position: absolute; inset: 0; z-index: 30; pointer-events: none; color: var(--ink); font-family: var(--f-body); }
 .g-then .gth-grain { position: absolute; inset: -50%; opacity: 0; pointer-events: none; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -563,9 +563,12 @@ ${ctx.touch ? '' : `<p class="gth-keys"><span><kbd>←</kbd><kbd>→</kbd> ${ESC
       const C = data.at, g = ctx.terrain(C[0], C[1]), az = view.az + sway, push = from ? 1 - 0.04 * Math.sin(Math.PI * Math.min(1, (performance.now() - t0) / T_MS)) : 1;
       const d = view.dist * push, hgt = d * (0.78 + view.el); // (about 38 degrees down: the crossing over the roofs between)
       cam.position.copy(W(C[0] + Math.cos(az) * d, C[1] + Math.sin(az) * d, g + hgt));
-      cam.lookAt(W(C[0] - Math.cos(az) * 22, C[1] - Math.sin(az) * 22, g + 6));
+      // (a phone held upright: the card takes the picture's lower half, so the crossing stands in its upper half, the lens
+      // wider to hold it across; a landscape screen looks a little past it)
+      const tall = cam.aspect < 1, ahead = tall ? 62 : -22, fov = tall ? 56 : 42;
+      cam.lookAt(W(C[0] + Math.cos(az) * ahead, C[1] + Math.sin(az) * ahead, g + (tall ? 0 : 6)));
       if (window.__thenProbe) window.__thenCam = cam;
-      if (cam.fov !== 42) { cam.fov = 42; cam.updateProjectionMatrix(); }
+      if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
     }
     return {
       open, close, key, camera, go, get on() { return on; },
