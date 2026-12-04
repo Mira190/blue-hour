@@ -17,6 +17,8 @@
 //     does not hold the hour, the sky and Continue inside its first screen, a choice of hour or sky there does not
 //     change the street, or opened out it lacks any hour, any sky, the sound, the words, the frame rate, the keys or
 //     the credits (issue 147);
+//   - the walk's Replay button does not open the replay with its panel and nothing of the walk's corner over it, or Done
+//     does not give the street back (replay.js; tools/replay_check.js plays it whole);
 //   - the camera (photo mode) does not open from the walk's own button, its controls cover more of the frame than they
 //     may (a fifth on a desktop; on a phone a sixteenth with the lens's settings put away, a quarter with them out) or
 //     lie over the middle of the frame, on a phone Adjust does not bring the settings out, or a photograph of Hachiko from
@@ -587,6 +589,25 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // a software renderer's next frame can be seconds after photo mode is left)
     await until(() => { const g = window.__game; return !g.photo.on && !g.cine.active; }, undefined, 120000);
     await p.waitForTimeout(800);
+    { // the replay (replay.js; docs/REPLAY.md): the walk's own button opens the last of the walk, played back with the world
+      // held, its panel up and nothing of the walk's corner over it; Done gives the street back (tools/replay_check.js plays it whole)
+      const kept = await p.evaluate(() => window.__game.replay.stats());
+      await press('#g-walk-acts [data-do="replay"]');
+      if (!(await until(() => window.__game.replay.on, undefined, 20000))) fail(`the walk's Replay button does not open the replay (${kept.seconds} s kept)`);
+      else {
+        await p.waitForTimeout(2500);
+        // (the panel laid out, whether or not it has faded: its controls fade after four seconds untouched, by design)
+        const r = await p.evaluate(() => { const g = window.__game, v = s => { const e = document.querySelector(s); if (!e || e.closest('[hidden]')) return false; const c = getComputedStyle(e); return e.getBoundingClientRect().height > 0 && c.visibility !== 'hidden' && +c.opacity > 0.05; }, laid = s => { const e = document.querySelector(s); return !!e && !e.closest('[hidden]') && e.getBoundingClientRect().height > 0; }; return { t: g.replay.t, span: g.replay.span(), panel: laid('.rp-panel'), corner: ['#g-walk-acts', '#g-walk-keys', '#g-walk-where'].filter(v) }; });
+        if (!r.panel) fail('the replay is open without its panel');
+        if (r.corner.length) fail(`over the replay: ${r.corner.join(', ')}`);
+        ok(`the replay opens on ${(r.span[1] - r.span[0]).toFixed(1)} s of the walk, its panel up, the playhead at ${(r.t - r.span[0]).toFixed(1)} s`);
+        await shot('7r-replay');
+        await press('.rp-top [data-do="done"]');
+        if (!(await until(() => { const g = window.__game; return !g.replay.on && !g.cine.active; }, undefined, 120000))) fail('Done does not close the replay');
+        else ok('Done closes the replay and gives the street back');
+        await p.waitForTimeout(800);
+      }
+    }
     { // (the menu's album: Hachiko as his picture)
       await press('#g-walk-acts [data-do="menu"]'); await shown('#g-menu');
       const album = await p.evaluate(() => [...document.querySelectorAll('#gm-tales .gm-album li')].map(l => `${l.dataset.f}${l.querySelector('img') ? 'p' : ''}`));
