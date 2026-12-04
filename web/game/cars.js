@@ -1361,7 +1361,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     return changed ? Object.assign({}, route, { pts, nodes, mids, len: pts.reduce((s, q, i) => s + (i ? Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0) }) : route;
   }
   const WALKER = { walker: true, x: 0, y: 0, v: 0 }; // (what a chauffeur stops for when it is a person on its way)
-  function chauffeur(C, route, { keep = 1, from = 'lane', v = 0, cruise = 15, hurry = null, solid = null, makeWay = null, wedge = WEDGE_GIVE, lights = null, priority = false, now = null, strict = false, id = 'ride', people = null, callFrom = 0, pace = 1, kerbFit = null } = {}) {
+  function chauffeur(C, route, { keep = 1, from = 'lane', v = 0, cruise = 15, hurry = null, solid = null, makeWay = null, wedge = WEDGE_GIVE, lights = null, priority = false, now = null, strict = false, id = 'ride', people = null, callFrom = 0, pace = 1, kerbFit = null, at = null } = {}) {
     // (strict: the autopilot of your own car, always in your sight: its guard against stepping into a car reads its
     // body as it is turned, not only as its way is, so that creeping on out of a tangle it never clips one on a bend.
     // id: its name among the traffic's blockers, game.js: a car that stands for it is not one stopped for good)
@@ -1436,6 +1436,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       let k = L0;
       if (end) k += (kerbEnd - L0) * smooth(st.end - 24, st.end - 4, s);
       if (from === 'kerb') k += (kerbStart - L0) * (1 - smooth(0, 12, s));
+      if (startOff) k += startOff * (1 - smooth(startS, startS + 12, s));
       return k;
     }
     const pa = {}, pb = {};
@@ -1456,9 +1457,25 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       st.end = clamp(e, st.s, P.len);
       kerbEnd = fitKerb(st.end, kerbOf(P.pos(st.end, q2).c, q2.cw));
     }
-    st.lat = lat(0);
-    pose(0, q, st.lat);
+    // at: where the car stands when a new driver takes it over on a new way (a ride setting off with you in it, or
+    // pulling away when you are set down, or a new way round a jam). It sets off from there and eases to its lane or its
+    // kerb as it goes, never put at once where the new way's kerb or lane is: the kerb taken again from the new way is
+    // not where the car pulled in (kerbFit, a rail's opening, a shorter end), and the car stood still at Hachiko slid
+    // sideways onto the crowd waiting at the kerb (issue 198). Only where the new way starts at the car (within 4 m along).
+    let startOff = 0, startS = 0;
+    if (at && at.x != null) {
+      P.at(0, pk, 3);
+      const along = (at.x - pk.x) * pk.hx + (at.y - pk.y) * pk.hy;
+      if (Math.abs(along) < 4) {
+        const s0 = clamp(along, 0, P.len), k0 = lat(s0); P.at(s0, pk, Math.max(3, 3 * Math.abs(k0) + 0.5));
+        const off = (at.x - pk.x) * -pk.hy + (at.y - pk.y) * pk.hx;
+        if (Math.abs(off) < 10) { startOff = off * keep - k0; startS = st.s = s0; }
+      }
+    }
+    st.lat = lat(st.s);
+    pose(st.s, q, st.lat);
     st.x = q.x; st.y = q.y; st.z = q.z; st.h = Math.atan2(q.hx, q.hy);
+    if (startOff && at.h != null && Math.abs(angDiff(at.h, st.h)) < 1.2) st.h = at.h; // (and faces as it stood: it turns to its way by its steering)
     // the gap (bumper to bumper) to the first of the others in the lane ahead. A car stopped in the
     // lane (o.v about 0, o.still) is passed: the driver swings out towards the centre line round
     // it (st.pass, eased into st.shift) instead of waiting behind it for good, but not while a car
