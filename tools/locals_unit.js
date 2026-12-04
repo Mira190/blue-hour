@@ -4,7 +4,8 @@
 //   - a routine does not put them out at the walk's blue hour and at its night (in the dry and in the rain), or does not
 //     take them in at their hour (Rie between breaks, Mr Kuze after twenty to ten, Haru after his last song, Saki after
 //     her last train);
-//   - near where the clock puts them they are not made, or far off they are not taken away;
+//   - near where the clock puts them they are not made, or far off they are not taken away, or they are made before their
+//     own character has come (the stand-in was the player's own body);
 //   - a first talk does not open on their first greeting with the first topic's choices; a choice does not move how they
 //     feel and open the next topic only at its warmth; a second talk the same night is not the "again" greeting;
 //   - on a new visit (the page again, the same browser) the greeting is not the one for what you said last, or for what
@@ -88,6 +89,14 @@ expect(st('saki').out, 'Saki made when you come within reach of where the clock 
 expect(!st('haru').out || Math.hypot(st('haru').x - me.x, st('haru').y - me.y) < 95, 'nobody made out of reach');
 me.x += 400; run(1);
 expect(!st('saki').out, 'Saki taken away when you go far');
+
+// ---- never made as somebody else: until their own character has come, nobody, and the character asked for
+{ const asked = [], c0 = ctx(); c0.ready = () => false; c0.load = c => asked.push(c);
+  const L2 = OELocals.create(c0); L2.begin(); const m0 = made.length; goTo('saki', 30);
+  for (let i = 0; i < 8; i++) L2.tick(0.25, false);
+  expect(made.length === m0 && !L2.state().find(q => q.id === 'saki').out, 'Saki not made before her character has come (no stand-in)');
+  expect(asked.includes(CAST.find(q => q.id === 'saki').character), 'her character asked for while she waits to be made');
+  L2.end(); }
 
 // ---- a first talk, a choice, the next topic at its warmth, the same night again
 goTo('saki'); run(1);

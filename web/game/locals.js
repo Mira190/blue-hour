@@ -342,6 +342,9 @@ window.OELocals = (function () {
           r.wet = wet;
           r.plan = pl;
           if (!r.f) {
+            // (made only once their own character has come: asked for at the head of the queue meanwhile. Made before, the
+            // story's figure stands someone else in for them, and the stand-in was the player's own body, a twin of you)
+            if (at && d < IN && ctx.ready && !ctx.ready(r.c.character)) { if (ctx.load) ctx.load(r.c.character); continue; }
             if (at && d < IN && (d > SEEN_IN || !ctx.sees(at[0], at[1], (me.z || 0) + 1))) make(r, pl);
             continue;
           }
