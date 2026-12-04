@@ -40,7 +40,7 @@ const [,, out = '/tmp/ride-people', size = '1440x900'] = process.argv;
   // the watch: each frame, each car (an oriented box) against each person (a body 0.22 m round), on one level
   await p.evaluate(railsInPage);
   await p.evaluate(() => {
-    const g = window.__game, W = window.__ridePeople = { frames: 0, hits: [], worst: {}, rideV: 0, rideT: 0, rideM: 0, was: new Map() };
+    const g = window.__game, W = window.__ridePeople = { frames: 0, hits: [], slides: [], worst: {}, rideV: 0, rideT: 0, rideM: 0, was: new Map() };
     const inBox = (c, half, hw, x, y, r) => { const fx = Math.sin(c.h), fy = Math.cos(c.h), dx = x - c.x, dy = y - c.y; return Math.abs(dx * fx + dy * fy) < half + r && Math.abs(-dx * fy + dy * fx) < hw + r; };
     let last = performance.now();
     const tick = () => { requestAnimationFrame(tick); const now = performance.now(), dt = Math.min(0.5, (now - last) / 1000); last = now; check(dt); };
@@ -72,6 +72,10 @@ const [,, out = '/tmp/ride-people', size = '1440x900'] = process.argv;
           held: c.heldBy || '', mv: !!c.mv, sq: !!c.squeezing, pw: +(c.pw || 0).toFixed(1), bus: !!c.bus, line: c.line, walker: { state: q.state || '', ph: q.ph || '', pz: !!q.pz, v: +(q.v || 0).toFixed(2), line: q.line, sq: +(q.squeeze || 0).toFixed(1), ej: !!q.ejected } });
       }
       if (ride) rails(ride, dt);
+      // (a new driver taken over by the ride's car, setting off with you in it, pulling away when you are set down or a new
+      // way round a jam, puts the car where it stood: a driver that started from its new way's kerb slid the car standing
+      // at Hachiko sideways onto the crowd waiting at the kerb, issue 198. Any such slide over 0.15 m is a fault: W.slides)
+      if (ride) { const s = ride.drv.st, w = W.rideAt; if (w && w.ride === ride && w.st !== s) { const d = Math.hypot(s.x - w.x, s.y - w.y); if (d > 0.15 + (w.v + s.v) * dt && W.slides.length < 12) W.slides.push({ t: +g.t().toFixed(1), phase: ride.phase, d: +d.toFixed(2), was: [+w.x.toFixed(2), +w.y.toFixed(2)], now: [+s.x.toFixed(2), +s.y.toFixed(2)], v: +(s.v || 0).toFixed(1) }); } W.rideAt = { ride, st: s, x: s.x, y: s.y, v: s.v || 0 }; }
       for (const [, c] of cars) W.was.set(c, { x: c.x, y: c.y, h: c.h });
       for (const [, q] of people) W.was.set(q, { x: q.x, y: q.y });
     }
@@ -175,7 +179,7 @@ const [,, out = '/tmp/ride-people', size = '1440x900'] = process.argv;
         if (/to be there now/.test(stop.how) || !/You are there/.test(stop.how)) errors.push(`arrived, the goal line still says "${stop.how}"`); } // (the car where it sets you down, at Hachiko, once the view has come down onto it: the page's own frames, which move the world's clock the hop runs on and the chase camera it hands over to; a step of the harness moves neither)
       if (s.ride && s.ride.phase === 'arrived') await p.keyboard.press('KeyE'); // (out only where it sets you down: 'Get out here' is offered all the way)
     }
-    if (rode && s.mode === 'foot') { ended = 'arrived'; break; }
+    if (rode && s.mode === 'foot') { await p.evaluate(() => window.__rpStep(45)); ended = 'arrived'; break; } // (and watched a second and a half on, as the car you got out of pulls away from beside you: a new driver takes it, issue 198)
     // (the car on its way to you stood still five minutes of the game's own clock, 9000 of its frames: not a light's red,
     // which is two minutes at most, but a standstill, and said at once with what holds it, not after the play's limit.
     // Main's ride on f69bd7d8 gave way at (531, -995.8) for 40 minutes of a runner, #235)
@@ -202,7 +206,7 @@ const [,, out = '/tmp/ride-people', size = '1440x900'] = process.argv;
     console.log(`passage: ${r.frames} frames walked, ${r.bad.length} with the lens over or through its ceiling`);
     if (r.bad.length) errors.push(`the lens over or through the passage's ceiling in ${r.bad.length} frames`);
   }
-  const W = await p.evaluate(() => { const W = window.__ridePeople; W.was = null; return W; });
+  const W = await p.evaluate(() => { const W = window.__ridePeople; W.was = null; W.rideAt = null; return W; });
   console.log('frames watched', W.frames, '| ride driving', W.rideT.toFixed(1), 's,', W.rideM.toFixed(0), 'm, mean', (W.rideM / Math.max(1, W.rideT) * 3.6).toFixed(1), 'km/h moving, top', (W.rideV * 3.6).toFixed(1), 'km/h');
   console.log('ride from boarding to setting down', (W.driveT || 0).toFixed(1), 's, stopped', (W.stopT || 0).toFixed(1), 's (not counting the cut on)', W.cut != null ? `; held still, cut on to its stop ${W.cut.toFixed(1)} s in` : '; never cut on');
   if (process.env.PIN) console.log('pinned', W.pinned || 0, 'at the stop; set down', JSON.stringify(W.setAt || null));
@@ -212,9 +216,10 @@ const [,, out = '/tmp/ride-people', size = '1440x900'] = process.argv;
   console.log('rails', W.railPts ? `${W.railPts} points of the levels' rails and posts;` : '(no rails read: no hero level shown);', Object.keys(W.rail).length ? `the ride through them ${JSON.stringify(W.rail)} steps` : 'the ride clear of them');
   for (const x of W.railHits) console.log('  rail', JSON.stringify(x));
   console.log('overlaps', JSON.stringify(W.worst));
+  console.log('new drivers under the ride', W.slides.length ? `put it elsewhere: ${JSON.stringify(W.slides)}` : 'set off from where it stood');
   for (const x of W.hits) console.log('  ', JSON.stringify(x));
   console.log('ride', ended, errors.length ? `| ${errors.join(' | ').slice(0, 600)}` : ''); // (what failed, said: the page's errors and the ride's own, which were counted as "page errors" and never named)
   await b.close();
-  const bad = Object.keys(W.worst).length > 0 || Object.keys(W.rail).length > 0 || ended !== 'arrived' || errors.length > 0 || (+process.env.PIN > 0 && !(W.pinned > 0 && W.setAt));
+  const bad = Object.keys(W.worst).length > 0 || W.slides.length > 0 || Object.keys(W.rail).length > 0 || ended !== 'arrived' || errors.length > 0 || (+process.env.PIN > 0 && !(W.pinned > 0 && W.setAt));
   process.exit(bad ? 1 : 0);
 })();
