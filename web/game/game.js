@@ -5652,6 +5652,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       ready: c => !!(lib && lib.tpl[c]), load: c => { if (lib && !lib.tpl[c]) { Promise.resolve(lib.require(c)).catch(e => console.warn(`${c} unavailable:`, e)); if (lib.urge) lib.urge(c); if (lib.hurry) lib.hurry(c); } },
       route: (x, y, z, tx, ty) => { const r = ways.walk({ x, y, z }, { x: tx, y: ty }); return r ? r.pts : null; },
       see: (x, y, z, o) => marks.see(x, y, z, o), sees,
+      seen: (x, y, z) => { const c = camera.position; return !nav.col.pick(c.x, -c.z, c.y, x, y, z); }, // (nothing solid between the eye and it)
       // (a place on the pavement to stand: walkable on its floor, not a carriageway)
       walkable: (x, y) => { const t0 = nav.terrain(x, y), f = nav.floorAt(x, y, t0 + 1.5), z = f ? f.z : t0, w = nav.walk(x, y, z + 0.6, true); return w.ok && Math.abs(w.z - z) < 0.3 && (!nav.carriageway || nav.carriageway(x, y) === false) ? z : null; },
       busy: () => dlg.open || cine.active || photo.on || !!closeup || !!(locals && locals.busy),

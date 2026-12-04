@@ -98,6 +98,16 @@ expect(said.length && /mine|knitted/.test(said[0][0]) && saw.includes('kind'), `
 run(60);
 expect(!st().kind && st().wait >= 170, `done, and the next not for a while (${JSON.stringify(st())})`);
 
+// ---- out of sight is behind something too: on an open corner where every pavement is in the frame, the pass's owner
+// still comes from behind a wall (seen() false), and from nowhere where all is in sight and nothing hides
+{ const mk = (seen) => OEHappen.create({ THREE: any, world: any, W: () => any, stage: el(), clock: () => min, rain: () => false, here: () => ({ x: 330, y: -1000, z: 15, mode: 'foot' }), figure,
+    ready: () => true, route: (x, y, z, tx, ty) => [[x, y, z], [tx, ty, z]], see: () => ({ x: 1, y: 1, why: '' }), sees: () => true, seen, walkable: () => 15, busy: () => false, locals, regulars, crowd, say() {}, ask() {} });
+  const H2 = mk((x, y) => x > 335), H3 = mk(() => true);
+  min = hm('20:00');
+  expect(H2.force('drop'), `all in the frame, some of it behind a wall: a pass may be dropped (${H2.whyNot()})`);
+  expect(!H3.force('drop') && /out of sight/.test(H3.whyNot()), `all in the frame and nothing hides: none, and it says why (${H3.whyNot()})`);
+  H2.end(); H3.end(); }
+
 // ---- way: the visitor comes up and asks; pointed, goes to Hachiko
 me = { x: 330, y: -1000, z: 15, mode: 'foot' };
 expect(H.force('way'), 'the way asked: begun');

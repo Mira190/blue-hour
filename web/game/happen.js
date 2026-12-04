@@ -41,11 +41,14 @@ window.OEHappen = (function () {
     const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     const pick = a => a[Math.floor(Math.random() * a.length)];
     // a place on the pavement `r` metres from (x, y) where the camera is not looking, or null
+    // out of sight: outside the frame, or behind something solid (a wall, a pillar, a kiosk). The frame alone left nowhere
+    // to come from on an open corner of the square, where every pavement round you is in the frame (ride2, phone, 4 Dec 2026)
+    const hidden = (X, Y, z) => !ctx.sees(X, Y, z + 1.2) || (!!ctx.seen && !ctx.seen(X, Y, z + 1.2));
     function unseenAt(x, y, r, away = null) {
       const o = away != null ? away : Math.random() * 6.283; // (every way round in turn from there, the nearest to `away` first)
       for (let k = 0; k < 24; k++) {
         const a = o + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.2618, X = x + Math.sin(a) * r, Y = y + Math.cos(a) * r, z = ctx.walkable(X, Y);
-        if (z != null && !ctx.sees(X, Y, z + 1)) return [X, Y, z];
+        if (z != null && hidden(X, Y, z)) return [X, Y, z];
       }
       return null;
     }
@@ -56,7 +59,7 @@ window.OEHappen = (function () {
       const z0 = ctx.walkable(x, y); if (z0 == null) return null;
       for (const r of [11, 14, 9, 17, 7]) for (const da of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) {
         const a = away + da, X = x + Math.sin(a) * r, Y = y + Math.cos(a) * r, z = ctx.walkable(X, Y);
-        if (z == null || Math.abs(z - z0) > 0.6 || ctx.sees(X, Y, z + 1)) continue;
+        if (z == null || Math.abs(z - z0) > 0.6 || !hidden(X, Y, z)) continue;
         let clear = true;
         for (let s = 0.8; s < r && clear; s += 0.8) { const zz = ctx.walkable(x + Math.sin(a) * s, y + Math.cos(a) * s); if (zz == null || Math.abs(zz - z0) > 0.6) clear = false; }
         if (clear) return [X, Y, z];
@@ -96,12 +99,12 @@ window.OEHappen = (function () {
           // (every way round you in turn, from a random start: not left to chance, which missed now and then on a phone)
           let a0 = null, a1 = null;
           const o0 = Math.random() * 6.283;
-          for (let k = 0; k < 24 && !a1; k++) for (const r0 of [12, 15, 10]) {
+          for (let k = 0; k < 24 && !a1; k++) for (const r0 of [12, 15, 10, 18, 8]) {
             if (a1) break;
             const a = o0 + k * 0.2618, X0 = me.x + Math.sin(a) * r0, Y0 = me.y + Math.cos(a) * r0, z0 = ctx.walkable(X0, Y0);
-            if (z0 == null || ctx.sees(X0, Y0, z0 + 1)) continue;
+            if (z0 == null || !hidden(X0, Y0, z0)) continue;
             const away = a + Math.PI;
-            for (let j = 0; j < 9 && !a1; j++) for (const r1 of [16, 20, 13]) { const b = away + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.17, X = me.x + Math.sin(b) * r1, Y = me.y + Math.cos(b) * r1, z = ctx.walkable(X, Y); if (z != null) { a0 = [X0, Y0, z0]; a1 = [X, Y, z]; break; } }
+            for (let j = 0; j < 9 && !a1; j++) for (const r1 of [16, 20, 13, 24, 10]) { const b = away + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.17, X = me.x + Math.sin(b) * r1, Y = me.y + Math.cos(b) * r1, z = ctx.walkable(X, Y); if (z != null) { a0 = [X0, Y0, z0]; a1 = [X, Y, z]; break; } }
           }
           if (!a0 || !a1) { whyNot = !a0 ? 'nowhere out of sight to come from' : 'no pavement past you to go to'; return false; }
           cur.thing = wet && min > 18 * 60 ? 'glove' : 'pass'; cur.c = cur.thing === 'glove' ? 'R_Female_Adult_04' : 'R_Business_Male_03'; cur.pitch = cur.thing === 'glove' ? 230 : 165;
