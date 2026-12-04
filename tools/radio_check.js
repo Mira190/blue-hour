@@ -155,7 +155,7 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
   // stepped back; someone talking to you takes them out
   await dial();
   const ears = await until(q => q.ears && sounding(q) && q.cardOn, 60000);
-  if (!ears.ok) fail(`on foot, ${phone ? 'Radio' : 'Z'} does not put the earphones in with a station playing (${JSON.stringify(ears.q)})`);
+  if (!ears.ok) fail(`on foot, ${phone ? 'Radio' : 'Z'} does not put the earphones in with a station playing (${JSON.stringify(ears.q)}; ${JSON.stringify(await p.evaluate(() => { const g = window.__game, e = document.getElementById('gt-radio'), b = e && e.getBoundingClientRect(), t = b && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return { mode: g.player.mode, auto: !!g.player.auto, dlg: g.dlg.open, cine: g.cine.active, stage: document.getElementById('game-stage').className, top: t ? `${t.tagName}#${t.id}` : null, fares: g.fares && g.fares() ? g.fares().state.phase : null }; }))})`);
   else {
     ok(`on foot: the earphones in, ${ears.q.id} at ${ears.q.level}${ears.q.el ? '' : ` up to ${ears.q.cut} Hz`}`);
     await p.waitForTimeout(500); await p.screenshot({ path: path.join(OUT, 'radio-earphones.png') });
