@@ -35,6 +35,7 @@ const PORT = process.env.PORT || 8800;
     const p = await ctx.newPage();
     p.on('pageerror', e => fail(`pageerror: ${String(e).slice(0, 300)}`));
     p.on('crash', () => { console.log('the page crashed'); process.exit(1); });
+    p.on('console', m => { if (/unavailable|locals/i.test(m.text())) console.log(`(page: ${m.text().slice(0, 200)})`); });
     await p.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await p.waitForFunction(() => { const s = document.getElementById('game-stage'); return s && s.classList.contains('walk-on'); }, null, { timeout: 900000, polling: 500 });
     return p;
@@ -74,14 +75,16 @@ const PORT = process.env.PORT || 8800;
   for (const id of ['saki', 'kuze', 'haru', 'rie']) {
     if ((await outNow(id)) == null) { fail(`${names[id]}: out at no minute in the next two hours`); continue; }
     await beside(id, 30);
-    if (!(await drawn(id))) { fail(`${names[id]}: not made near where the clock puts them, or never drawn (${JSON.stringify(await one(id))})`); continue; }
+    if (!(await drawn(id))) { const ch = await p.evaluate(id => { const g = window.__game, s = g.locals().state().find(q => q.id === id), f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return f ? { character: f.character, tpl: !!(g.peopleLib.tpl || {})[f.character], rig: f.rig && f.rig.character } : null; }, id); console.log(`(${id}: ${JSON.stringify(ch)})`); fail(`${names[id]}: not made near where the clock puts them, or never drawn (${JSON.stringify(await one(id))})`); continue; }
     const s0 = await one(id);
     ok(`${names[id]} out at (${s0.x.toFixed(1)}, ${s0.y.toFixed(1)}, ${s0.z.toFixed(2)})`);
     await beside(id, 6, 0.5); await frames(20);
     await shot(`${hour}-${id}-stands`);
-    const mk = await p.evaluate(id => { const e = document.querySelector(`.g-locals .g-walk-mark[data-id="local:${id}"]`); return e ? +getComputedStyle(e).opacity : -1; }, id);
-    if (!(mk > 0.2)) fail(`${names[id]}: no mark over them at six metres (opacity ${mk})`); else ok(`${names[id]}: a pale mark at six metres`);
+    // (its opacity eased by the page's own frames: waited for)
+    const mk = await p.waitForFunction(id => { window.__game.frame(0.05); const e = document.querySelector(`.g-locals .g-walk-mark[data-id="local:${id}"]`); return e && +getComputedStyle(e).opacity > 0.2; }, id, { timeout: 30000, polling: 250 }).then(() => true, () => false);
+    if (!mk) fail(`${names[id]}: no mark over them at six metres (${(await one(id)).mark})`); else ok(`${names[id]}: a pale mark at six metres`);
     await outNow(id); await beside(id, 1.7, 0.3); await frames(6);
+    await p.waitForFunction(n => { window.__game.frame(0.05); const m = document.getElementById('g-prompt'), t = document.getElementById('gp-text'); return m && !m.hidden && t && t.textContent.includes(n); }, names[id], { timeout: 30000, polling: 250 }).catch(() => {});
     const pr = await prompt();
     if (!new RegExp(names[id]).test(pr)) { fail(`${names[id]}: at arm's length the prompt is "${pr}"`); continue; }
     await act(); await frames(30);

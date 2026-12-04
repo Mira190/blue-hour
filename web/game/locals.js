@@ -393,10 +393,12 @@ window.OELocals = (function () {
         } else if (e.bo !== '0') { e.bo = '0'; e.b.style.opacity = '0'; }
         // the mark: pale, a word in passing, from MARK_M; the name from NAME_M
         let o = '0';
+        r.markWhy = !f ? 'not made' : hide ? 'hidden' : busy || r.talking ? 'talk' : me.mode !== 'foot' ? me.mode : e.bt > 0 ? 'bark' : 'far';
         if (f && !hide && !busy && !r.talking && me.mode === 'foot' && e.bt <= 0) {
           const d = Math.hypot(f.x - me.x, f.y - me.y);
           if (d < MARK_M && Math.abs((me.z || 0) - f.z) < 4 && willTalk(r)) {
             const p = ctx.see(f.x, f.y, f.z + 2.05, { pad: 16, self: f, key: `lmark:${r.id}` });
+            r.markWhy = p ? p.why || '' : 'behind the eye';
             if (p && !p.why) {
               const nm = d < NAME_M ? `${nameOf(r)} · ${T(`${r.id}.role`)}` : '';
               if (e.n !== nm) { e.n = nm; e.m.querySelector('span').textContent = nm; e.m.classList.toggle('named', !!nm); }
@@ -503,7 +505,7 @@ window.OELocals = (function () {
       tick, near, honk, photo, begin, end, clear, talk: id => { const r = byId(id); return r ? talk(r) : false; },
       get busy() { return busy; }, get on() { return on; },
       // (for the checks: who is out and where, what they remember, and the plan of each at a minute)
-      state: () => people.map(r => ({ id: r.id, out: !!r.f, x: r.f ? r.f.x : null, y: r.f ? r.f.y : null, z: r.f ? r.f.z : null, walking: !!(r.f && r.f.to), umbrella: !!r.umb, talking: !!r.talking, kit: !!(r.kit && (r.kit.g || r.kit.birds)), birds: !!(r.kit && r.kit.birds), mem: JSON.parse(JSON.stringify(mem(r))), tonight: JSON.parse(JSON.stringify(r.tonight)), bark: (els.get(r.id) || {}).bt > 0 ? els.get(r.id).b.textContent : '' })),
+      state: () => people.map(r => ({ id: r.id, out: !!r.f, x: r.f ? r.f.x : null, y: r.f ? r.f.y : null, z: r.f ? r.f.z : null, walking: !!(r.f && r.f.to), umbrella: !!r.umb, talking: !!r.talking, kit: !!(r.kit && (r.kit.g || r.kit.birds)), birds: !!(r.kit && r.kit.birds), mem: JSON.parse(JSON.stringify(mem(r))), tonight: JSON.parse(JSON.stringify(r.tonight)), bark: (els.get(r.id) || {}).bt > 0 ? els.get(r.id).b.textContent : '', mark: r.markWhy || '', character: r.f && r.f.rig ? r.f.rig.character || '' : '' })),
       plan: (id, min, wet) => { const r = byId(id); return r ? plan(r, min, !!wet) : null; },
       greeting: id => { const r = byId(id); return r ? greeting(r) : null; },
       keys: () => CAST.map(c => c.id), visit: () => visit,
