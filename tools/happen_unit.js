@@ -55,9 +55,10 @@ let haru = { id: 'haru', out: true, walking: false, x: 392, y: -1034, z: 15 };
 let last = null;
 const locals = { saw: (k, x, y) => saw.push(k), say: (id, k) => cued.push(`${id}.${k}`), state: () => [haru], plan: () => ({ face: [376, -1036] }) };
 const regulars = { live: () => (last ? [last] : []), send: (id, at) => { sent.push([id, at]); return true; } };
+let walkOk = () => 15;
 const H = OEHappen.create({ THREE: any, world: any, W: () => any, stage: el(), clock: () => min, rain: () => wet, here: () => me, figure,
   ready: () => true, route: (x, y, z, tx, ty) => [[x, y, z], [tx, ty, z]], see: () => ({ x: 1, y: 1, why: '' }), sees: () => false,
-  walkable: () => 15, busy: () => false, locals, regulars, crowd,
+  walkable: (x, y) => walkOk(x, y), busy: () => false, locals, regulars, crowd,
   say: (who, f, lines, done) => { said.push(lines); done(); }, ask: (who, f, lines, choices, done) => { said.push(lines); const k = answers.shift(); done(choices.find(c => c.k === k) || null); } });
 const run = (s, dt = 0.25) => { for (let t = 0; t < s; t += dt) H.tick(dt, false); };
 const st = () => H.state();
@@ -111,14 +112,19 @@ expect(Math.hypot(fv.x - HACH()[0], fv.y - HACH()[1]) < 6, `pointed, they went t
 run(60);
 
 // ---- crowd: a few of the crowd lent to stand for Haru's song, turned to him, then given back
+// (the pavement only west of x 398 and south of y -1028: every one lent comes along a line that is pavement all the way)
+walkOk = (x, y) => (x < 398 && y < -1028 ? 15 : null);
 me = { x: 395, y: -1030, z: 15, mode: 'foot' }; lent.length = 0; cued = [];
 expect(H.force('crowd'), 'a few stop for Haru: begun');
 expect(lent.length >= 3 && lent.every(p => p.reg && Math.hypot(p.reg.goal.x - haru.x, p.reg.goal.y - haru.y) < 3.6), `three to five of the crowd lent, their places round him (${lent.length})`);
+{ const clear = p => { const g = p.reg.goal, d = Math.hypot(g.x - p.x, g.y - p.y); for (let s = 0; s <= d; s += 0.4) if (walkOk(p.x + (g.x - p.x) * s / d, p.y + (g.y - p.y) * s / d) == null) return false; return true; };
+  expect(lent.every(clear), `every one lent sets off along a line that is pavement all the way to their place (${lent.map(p => [p.x.toFixed(0), p.y.toFixed(0)]).join(' ')})`); }
 for (const p of lent) { p.reg.there = true; }
 run(1);
 expect(st().ph === 'listen' && cued.includes('haru.crowd'), `gathered: Haru says so (${st().ph}, ${cued})`);
 run(160);
 expect(lent.every(p => p.back), 'after the song, every one given back to the crowd');
+walkOk = () => 15;
 
 // ---- share: the rain comes on; the offer, taken, walks you to the station
 me = { x: 380, y: -1010, z: 15, mode: 'foot' }; wet = false; run(1); wet = true; run(0.5);

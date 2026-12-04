@@ -2989,8 +2989,11 @@ transformed = crowdPose(transformed, false);`);
     // a still, so here, every frame it is held, the people are chosen again for where the camera is now, stillNear of
     // them (24 on a phone, 40 on a desktop), and placed as they stand, with no time passing. Whoever stands within LENS
     // of the camera is left out of the picture whole, as in play (game.js lensClear). In play nothing changes
-    const LENS = 1.1;
-    function still() {
+    // clear: { a, b, r } (world points): nobody drawn whole within r of the line from a to b, the fitting's line from its
+    // camera to the one being fitted (wardrobe.js)
+    const LENS = 1.1, cq = new THREE.Vector3(), cab = new THREE.Vector3();
+    const offLine = (C, x, y, z) => { cab.subVectors(C.b, C.a); const t = Math.max(0, Math.min(1, cq.set(x, y, z).sub(C.a).dot(cab) / Math.max(1e-6, cab.lengthSq()))); return cq.set(x, y, z).distanceTo(cab.multiplyScalar(t).add(C.a)); };
+    function still(clear = null) {
       if (!stillNear || !lastBegin || !camera) return;
       camera.updateMatrixWorld(); // (the camera as it is now, for who is in the frame: moved this frame and not yet drawn, its matrices were the last view's)
       stillMade = 0;
@@ -3002,6 +3005,7 @@ transformed = crowdPose(transformed, false);`);
         if (p.line < 0 && !p.pz) continue;
         place(i, p, p.state !== 'sit' && !!p.moving);
         if (active.has(i) && Math.hypot(p.rx - camera.position.x, p.ry + camera.position.z, p.rz + 1 - camera.position.y) < LENS) hide(i, true);
+        else if (clear && offLine(clear, p.rx, p.rz + 1, -p.ry) < clear.r) hide(i, true);
       }
       end();
     }
