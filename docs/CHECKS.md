@@ -136,6 +136,9 @@ The static checks:
 - the walk's people without a browser: their stories played in random orders with the walk's line's incident falling
   anywhere in them, everyone with something to say talked to after each step, each talk lines of words, and the line's
   person given her first part to say once she is on her feet, whatever story is under way (`tools/walktalk_unit.js`);
+- the street's regulars who talk: their routines, every line in three languages, a talk's answers and the memory
+  across visits, each reaction once (`tools/locals_unit.js`); in the page, in `ride`, their places and their talks on a
+  phone (`tools/locals_spots.js`, `tools/locals_play.js`; docs/LOCALS.md);
 - the building solids valid on their decimetre grid (`pipeline/solid_rings.py --check`);
 - the ground graded by the method as it is, its roads' cross-falls and creases within their limits
   (`pipeline/street_ground.py --check`: lost from the script in a merge of 18 November 2026, after which the map

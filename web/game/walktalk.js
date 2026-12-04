@@ -421,8 +421,8 @@ window.OEWalkTalk = (function () {
     // ask (a photograph of them, the way somewhere), put where they would stand at one of event_spots, out of the player's
     // sight and between 30 and 110 m away, so that they are found, not seen arriving. One at a time; nothing to fail and
     // nothing kept. Unanswered for two and a half minutes, or left far behind, they go, unseen; a favour asked and walked
-    // away from lapses the same way. As an open world's random encounters (Red Dead Redemption 2's strangers on the road,
-    // GTA's random events, Yakuza's street events), in the walk's own small scale.
+    // away from lapses the same way. As an open world's chance meetings with strangers on the road, in the walk's own small
+    // scale.
     const events = (ctx.data && ctx.data.events) || [], spots = (ctx.data && ctx.data.event_spots) || [];
     const rnd = ctx.rand || Math.random;
     let ev = null, evNext = 75 + rnd() * 45, evLast = null, evDone = 0;

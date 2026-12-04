@@ -59,6 +59,8 @@
 //   - on SHIBUYA SKY's roof the helicopter does not stand on its pad, cannot be boarded, does not show its keys (on a
 //     phone: Up and Down), does not climb, the corner does not say its height, or landed, nothing lets you out
 //     (NO_RIDE=1 leaves the car and the helicopter out);
+//   - beside Saki at the Scramble's corner (one of the street's regulars, locals.js) no Talk to Saki, or her talk has no
+//     answers, or the one chosen is not kept;
 //   - (on a desktop) the story's last card's Walk Shibuya does not set out on the walk from a fresh page, without the
 //     title, at the hour and under the sky it was given.
 // Stills of each beat in out_dir.
@@ -133,6 +135,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
   if (process.env.CAM_IN === '1') await require('./cam_intrude').install(p); // (CAM_IN=1: the camera's window in nobody's body, on foot, by car and in the helicopter, issue 226; off by default, the walk check being near its time cap)
   await p.addInitScript(() => { window.__probeOnly = 'seats'; }); await clipProbe.install(p); // (the probe's seat measure alone: tools/clip_probe.js)
   await p.addInitScript(wholeWatch); // (nobody drawn in part: tools/whole_watch.js, issue 241)
+  await p.addInitScript(() => { window.__happenOff = true; }); // (the street's small happenings held off: a stranger walking up mid-beat is no beat of this play's; tools/locals_play.js and tools/happen_unit.js play them)
   await p.addInitScript(require('./talk_face').hook); // (no talk's speaker under the words or the HUD: tools/talk_face.js)
   if (process.env.UX) await p.addInitScript(require('./ux_probe').hook); // (UX=file: each still's screen measured against docs/UX.md's rules, tools/ux_probe.js)
   if (process.env.LENSGUARD === '0') await p.addInitScript(() => { window.__lensGuardOff = true; }); // (the game's lens guard off, to weigh its cost)
@@ -991,6 +994,38 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
                 if (!off) fail('Ren thanked, he does not walk off (no clear way 14 or 26 m from his corner)');
                 else ok(`a street moment: Ren asks the way ("${chs[0].slice(1, 40)}" chosen), is thanked, and walks off`);
               }
+            }
+          }
+        }
+      }
+    }
+    // one of the street's regulars who talk (web/game/locals.js; docs/LOCALS.md): Saki at the Scramble's corner, out by
+    // her routine at the walk's hours. Within ten metres her pale mark, at arm's length Talk to Saki; E (or a tap) opens her
+    // talk in the story's box with answers; the first answer chosen is replied to and kept in this browser
+    // (tools/locals_play.js plays all four, the rain, a photograph and a second visit)
+    if (PART !== 3) {
+      const near = d => p.evaluate(d => { const g = window.__game, L = g.locals && g.locals(); if (!L) return null; const s = L.state().find(q => q.id === 'saki'), pl = L.plan('saki', g.clock.min, !!(g.weather && g.weather.state.rain > 0.15)); if (!pl || pl.off) return 'in'; const x0 = s.out ? s.x : pl.x, y0 = s.out ? s.y : pl.y; g.spawn([x0 + d * 0.6, y0 - d * 0.8]); const h = Math.atan2(x0 - g.player.x, y0 - g.player.y); g.player.h = h; g.cam.yaw = h; for (let i = 0; i < 4; i++) g.frame(0.05); return 'out'; }, d);
+      const was = await near(30);
+      if (was == null) fail('no regulars on the walk (locals.js)');
+      else if (was === 'in') ok('the street\'s regulars: Saki is not out at this hour by her routine');
+      else {
+        const drawnS = await p.waitForFunction(() => { const g = window.__game; g.frame(0.05); const s = g.locals().state().find(q => q.id === 'saki'); if (!s.out) return false; const f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return !!(f && g.peopleLib && g.peopleLib.tpl && g.peopleLib.tpl[f.character]); }, null, { timeout: 600000, polling: 500 }).then(() => true, () => false);
+        if (!drawnS) fail('the street\'s regulars: Saki never made or drawn near where the clock puts her');
+        else {
+          await near(1.7);
+          if (!(await waitPrompt(/Talk to Saki/))) fail(`beside Saki, no Talk to Saki ("${await prompt()}")`);
+          else {
+            await act(); await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 30; i++) g.frame(0.05); });
+            const nm = await p.evaluate(() => { const b = document.getElementById('gd'); return b && !b.hidden ? document.getElementById('gd-name').textContent : ''; });
+            const has = await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 60 && g.dlg.open && !g.dlg.hasChoices; i++) { g.dlg.next(false); for (let k = 0; k < 3; k++) g.frame(0.05); await new Promise(r => setTimeout(r, 0)); } return g.dlg.hasChoices; });
+            if (!/Saki/.test(nm) || !has) fail(`Saki's talk: the box says "${nm}", answers ${has ? 'up' : 'not up'}`);
+            else {
+              await shot('locals-saki');
+              if (phone) await press('#gd-choices button'); else await p.keyboard.press('Digit1');
+              await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 60 && g.dlg.open; i++) { g.dlg.next(false); g.frame(0.05); await new Promise(r => setTimeout(r, 0)); } });
+              const m = await p.evaluate(() => window.__game.locals().state().find(q => q.id === 'saki').mem);
+              if (!m || !m.heard || !m.heard.wait) fail(`Saki's answer is not kept (${JSON.stringify(m)})`);
+              else ok(`the street's regulars: Saki's talk, "${m.heard.wait}" answered and kept (warmth ${m.warm})`);
             }
           }
         }
