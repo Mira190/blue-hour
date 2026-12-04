@@ -77,6 +77,10 @@ function table() {
     const g = window.__game, A = window.OEAudio, an = window.__an, buf = window.__buf, pinFn = pinSrc ? new Function('g', pinSrc) : null;
     const TR = (g.G && g.G.trains && g.G.trains.tracks) || [];
     const nearest = e => { let best = null, bd = Infinity; for (const t of TR) for (let i = 0; i < t.p.length; i += 3) { const x = t.p[i] / 10, y = t.p[i + 1] / 10, z = t.p[i + 2] / 10 + 1.5, d = Math.hypot(x - e.x, y - e.y, z - e.z); if (d < bd) { bd = d; best = { x, y, z, d }; } } return best; };
+    // (the ear is the camera: read only once it has come to where the player is. Got into the car straight from the
+    // helicopter on the roof, the chase camera was still on its way in when the reading began, and the car's rail bus
+    // read -75 one run and -78.7 the next, past the row's floor, as far as the camera had come: 4 December 2026)
+    { let was = null; for (let k = 0; k < 120; k++) { if (pinFn) pinFn(g); g.advance(0.1); const c = g.camera.position; if (was && Math.hypot(c.x - was[0], c.y - was[1], c.z - was[2]) < 0.02) break; was = [c.x, c.y, c.z]; } }
     const pw = {}, lo = {}; let n = 0, t0 = performance.now(), last = t0, railLow = 0, railAll = 0, railHigh = 0, tr = null;
     while (performance.now() - t0 < sec * 1000) {
       if (pinFn) pinFn(g);

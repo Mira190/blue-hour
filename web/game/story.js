@@ -1741,7 +1741,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       get setUp() { return Object.keys(st).filter(k => /^set\d+$/.test(k) && st[k]).length; }, // (how many pieces of it are up: tools/walk_play.js)
       release() {
         if (st.phase !== 'done') return false;
-        st.released = true; endEl.classList.remove('in'); later(1200, () => endEl.classList.remove('on')); ctx.beacon(null); // (the card fades off the street, as it came on) if (ctx.board) ctx.board(null);
+        st.released = true; endEl.classList.remove('in'); later(1200, () => endEl.classList.remove('on')); ctx.beacon(null); if (ctx.board) ctx.board(null); // (the card fades off the street, as it came on)
         if (document.activeElement && endEl.contains(document.activeElement)) document.activeElement.blur();
         return true;
       },

@@ -665,7 +665,7 @@ window.OEOverture = (function () {
     }
 
     // ------------------------------------------------------------ the score (film-score.js, rendered offline and played)
-    let audio = null, scoreBuf = null, scoreSrc = null, scoreFor = null;
+    let audio = null, scoreBuf = null, scoreSrc = null, scoreFor = null, scoreWait = 0;
     function loadScript(src) {
       return new Promise((ok, no) => { if (window.OEFilmScore) return ok(); const el = document.createElement('script'); el.src = window.OEV ? window.OEV(src) : src; el.onload = ok; el.onerror = no; document.head.appendChild(el); });
     }
@@ -713,6 +713,10 @@ window.OEOverture = (function () {
     }
     function startScore(offset = 0) {
       if (!scoreBuf || (window.OEAudio && OEAudio.muted)) return;
+      // (the loading cue let go for this score, still fading on the context: begun once it has gone, joined where the film is
+      // then, never one piece of music under another: game.js cueOut, as audio.js tune does a phone's)
+      { const gone = window.OEAudio && OEAudio.musicGoneAt ? OEAudio.musicGoneAt - performance.now() : 0;
+        if (gone > 0 && !scoreBuf.blob && !scoreBuf.file) { if (!scoreWait) scoreWait = setTimeout(() => { scoreWait = 0; if (active && !scoreSrc) startScore(Math.max(offset, t)); }, gone + 30); return; } }
       if (scoreBuf.blob || scoreBuf.file) { scoreSrc = OEAudio.tune(scoreBuf, { at: () => (active && t > offset ? t : offset) }); return; } // (begun once the tune before it has faded out: joined where the film is then, audio.js tune)
       try {
         // on the game's own context and its music bus (docs/SOUND.md): a second context made here, after the touch that
