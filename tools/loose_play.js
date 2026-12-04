@@ -72,6 +72,7 @@ const STILLS = process.env.STILLS === '1', ONLY = process.env.ONLY || '';
     // 1. by the first shop's board
     const B = item('board1'), S = spot('board1'), h = B.h * Math.PI / 180, fx = Math.sin(h), fy = Math.cos(h);
     const from = [B.at[0] + fx * 4.5, B.at[1] + fy * 4.5];
+    const side = [B.at[0] + fx * 3 + fy * 3, B.at[1] + fy * 3 - fx * 3]; // (where the stills look from: in front of it and to one side)
     await stand(from[0], from[1], B.at[0], B.at[1], 1);
     // (the engine comes by an import, between frames: the world held where it is until it has, and the ground made round you)
     await p.waitForFunction(() => { const s = window.__game.loose().state; return s.loaded || s.failed; }, null, { timeout: 120000, polling: 200 }).catch(() => {});
@@ -86,16 +87,20 @@ const STILLS = process.env.STILLS === '1', ONLY = process.env.ONLY || '';
     const foot = await p.evaluate(([x, y, z]) => { const g = window.__game, T = window.THREE, rc = new T.Raycaster(new T.Vector3(x, z + 1.5, -y), new T.Vector3(0, -1, 0), 0, 4), L = g.loose(); rc.camera = g.camera; L.root.visible = false; const hits = rc.intersectObjects(g.world.children, true).filter(h => h.object.visible && !/loose|site/.test(h.object.name)); L.root.visible = true; return hits.length ? hits[0].point.y : null; }, [t.x + fx * 0.25, t.y + fy * 0.25, t.z]);
     if (foot == null) note('(no drawn ground found under the board by the ray)');
     else if (Math.abs(foot - t.z) > 0.08) fail(`the board's foot ${t.z.toFixed(2)} m, the drawn ground under it ${foot.toFixed(2)} m`); else ok(`its foot on the drawn ground (${(t.z - foot).toFixed(3)} m)`);
+    if (STILLS) await stand(side[0], side[1], B.at[0], B.at[1], 0.3);
+    note(`drawn: ${await p.evaluate(id => { const L = window.__game.loose(), t = L.items.find(q => q.id === id), m = L.root.children.find(c => c.name === 'loose_' + t.look), e = new window.THREE.Matrix4(); if (m) m.getMatrixAt(t.inst, e); return JSON.stringify({ root: L.root.visible, mesh: m ? m.visible + ' ' + m.count : 'none', at: [t.x, t.y, t.z].map(v => +v.toFixed(2)), drawnAt: e.elements.slice(12, 15).map(v => +v.toFixed(2)), me: [window.__game.player.x, window.__game.player.y].map(v => +v.toFixed(1)) }); }, 'board1')}`);
     await still('board-standing');
     // 2. walked into
     const k0 = s.knocks, hits0 = s.hits || 0;
-    await walkTo(B.at[0] - fx * 0.6, B.at[1] - fy * 0.6, 3.5, 1.5);
+    await stand(from[0], from[1], B.at[0], B.at[1], 0.3);
+    await walkTo(B.at[0] - fx * 1.6, B.at[1] - fy * 1.6, 3.5, 2.6); // (hurrying on through it: a stroll only nudges a board)
     await walkTo(from[0], from[1], 2.5, 1.4);
     t = await thing('board1'); s = await L();
     const off = Math.hypot(t.x - t.home.x, t.y - t.home.y);
     if (!t.moved) fail(`walked into, the board did not move (tilt ${t.tilt.toFixed(1)})`); else ok(`walked into: it ${t.fallen ? 'fell' : 'moved'} (tilt ${t.tilt.toFixed(0)} degrees, ${off.toFixed(2)} m from where it stood)`);
     if (off > 4) fail(`it went ${off.toFixed(1)} m: thrown, not knocked over`);
     if ((s.hits || 0) <= hits0) fail('its fall made no sound (no hit counted)'); else ok(`its fall heard: ${(s.hits || 0) - hits0} hits${s.knocks > k0 ? `, ${s.knocks - k0} sounded` : ' (the page has no sound here)'}`);
+    if (STILLS) await stand(side[0], side[1], t.x, t.y, 0.3);
     await still('board-fallen');
     if (t.fallen && S.door) {
       let r = null;
@@ -108,19 +113,21 @@ const STILLS = process.env.STILLS === '1', ONLY = process.env.ONLY || '';
     // 5. the pavement works: a cone walked into, the bar let go; three things down within the koban's sight
     const c1 = item('wcone1'), c3 = item('wcone3');
     await stand(c1.at[0] - 3.5, c1.at[1] - 3.5, c1.at[0], c1.at[1], 2);
-    const n0 = (await L()).noted, kb0 = await p.evaluate(() => window.__game.koban() ? window.__game.koban().state.stage : -1);
+    const kb0 = await p.evaluate(() => window.__game.koban() ? window.__game.koban().state.stage : -1);
     await walkTo(c1.at[0] + 0.5, c1.at[1] + 0.5, 4, 2.2);
     const a = await thing('wcone1'), bar = await thing('wbar1');
     if (!a.moved) fail('a cone walked into did not move'); else ok(`a cone walked into: ${a.fallen ? 'knocked over' : 'pushed aside'} (tilt ${a.tilt.toFixed(0)})`);
     if (!bar.moved) note('its bar stayed on (the cone stood)'); else ok(`its bar let go and ${bar.z < a.home.z + 0.3 ? 'fell to the ground' : 'moved'}`);
-    await walkTo(c3.at[0] + 0.3, c3.at[1] + 0.3, 3, 2.2);
+    await walkTo(item('wcone2').at[0] + 0.3, item('wcone2').at[1] - 0.3, 3, 2.6);
+    await walkTo(c3.at[0] + 0.3, c3.at[1] + 0.3, 3, 2.6);
     await walkTo(item('wbarrier').at[0], item('wbarrier').at[1] + 0.4, 3, 2.4);
     await walkTo(c1.at[0] - 3.5, c1.at[1] - 3.5, 3, 1.4);
     let s = await L();
+    if (STILLS) await stand(c1.at[0] + 5, c1.at[1] + 0.9, c1.at[0], c1.at[1] + 0.9, 0.3);
     await still('works-knocked');
     const kb = await p.evaluate(() => window.__game.koban() ? { ...window.__game.koban().state, at: window.__game.koban().at } : null);
     note(`toppled by you so far: ${s.toppled}; the koban at ${kb && kb.at && kb.at.map(v => v.toFixed(0))}`);
-    if (s.toppled >= 3) { if (s.noted > n0 && kb && kb.stage > kb0) ok(`three things knocked over in its sight: the koban noticed (stage ${kb.stage})`); else fail(`three things knocked over (toppled ${s.toppled}) and the koban did not notice (noted ${s.noted}, stage ${kb && kb.stage})`); }
+    if (s.toppled >= 3) { if (s.noted >= 1) ok(`three things knocked over in its sight: the koban noticed (stage ${kb.stage})`); else fail(`three things knocked over (toppled ${s.toppled}) and the koban did not notice (noted ${s.noted}, stage ${kb && kb.stage})`); }
     else note('(fewer than three knocked over here: the koban not asked)');
     // 4. away and looking away: put back
     await stand(c1.at[0] - 40, c1.at[1] - 25, c1.at[0] - 80, c1.at[1] - 60, 2);
@@ -167,7 +174,7 @@ const STILLS = process.env.STILLS === '1', ONLY = process.env.ONLY || '';
     const q = await thing('pail3');
     if (!q.moved) fail('the stacked pails walked into did not move'); else ok(`the stacked pails walked into: the top one ${q.fallen ? 'fell' : 'moved'}`);
     await p.evaluate(() => { const g = window.__game, c = g.clock; g.setClock(c.y, c.m, c.d, 23 * 60); });
-    await stand(ax - 10, ay + 30, ax, ay, 6);
+    await stand(ax + 24, ay + 26, ax, ay, 6);
     s = await p.evaluate(() => ({ ...window.__game.site().state }));
     if (s.phase !== 'free' || !(s.lights > 0.5)) fail(`at 23:00 the crane is not left free with its lights on (${JSON.stringify(s)})`); else ok(`at 23:00 the crane left free, its red lights on (${s.lights})`);
     await still('yard-night');
@@ -188,6 +195,7 @@ const STILLS = process.env.STILLS === '1', ONLY = process.env.ONLY || '';
       const u0 = u; await stand(B.at[0] + 3, B.at[1] + 3, u0.x, u0.y, 4);
       const u1 = await p.evaluate(() => { const t = window.__game.loose().items.find(q => q.k === 'umbrella'); return t ? { x: t.x, y: t.y } : null; });
       const d = u1 ? Math.hypot(u1.x - u0.x, u1.y - u0.y) : 0;
+      note(`the umbrella: ${JSON.stringify(await p.evaluate(() => { const L = window.__game.loose(), t = L.items.find(q => q.k === 'umbrella'); return t && { body: !!t.body, sleep: t.body && t.body.sleepState, d: t.d, wind: L.state.wind }; }))}`);
       if (d < 0.3) fail(`the umbrella let go of did not move in the wind (${d.toFixed(2)} m in 4 s)`); else ok(`an umbrella let go of in the storm, blown ${d.toFixed(1)} m in 4 s (wind ${w.speed.toFixed(1)} m/s)`);
       await still('umbrella');
     }

@@ -39,7 +39,7 @@
 //   - beside the end of Hachiko's wall nothing offers to sit and watch the crossing, or seated the camera does not stand
 //     behind your shoulder framing the scramble, a drag does not turn it (and left alone it does not come back), the
 //     time-lapse held (Space; on a phone its button) does not run the clock fast, or E (or a tap) does not stand you up
-//     (perch.js; WALK_ONLY=sit stops after this; WALK_ONLY=film after the walk's opening, its length in seconds and timed by the clock: issue 229);
+//     (perch.js; WALK_ONLY=sit stops after this; WALK_ONLY=loose after the street's loose things' beat, below; WALK_ONLY=film after the walk's opening, its length in seconds and timed by the clock: issue 229);
 //   - on foot the corner has no Your car button, or pressed, the car does not pull in at a kerb near you; the walk's menu
 //     does not list the walk's stories;
 //   - beside your car, E (or a tap on the prompt) does not put you at the wheel, the car's keys are not at the foot of the
@@ -1155,6 +1155,34 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       }
     }
     if (process.env.WALK_ONLY === 'car') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk car: all passed'); process.exit(errors.length ? 1 : 0); }
+    // the street's loose things (loose.js, docs/LOOSE.md): on foot by a shop's A-frame board on Center-gai, the physics
+    // loaded as you near it, the board given its body and standing; walked through in a hurry, it is moved, its fall
+    // heard; and the works yard by the station's east exit built, its crane by the clock (tools/loose_play.js has the rest)
+    {
+      await p.evaluate(() => { const g = window.__game; if (g.player.mode !== 'foot' && g.afoot) g.afoot(); });
+      const B = await p.evaluate(() => { const L = window.__game.loose && window.__game.loose(); const t = L && L.items.find(q => q.id === 'board1'); return t ? { x: t.home.x, y: t.home.y, h: t.home.h } : null; });
+      if (!B) fail('on the walk, no loose things (loose.js) or no shop board on Center-gai');
+      else {
+        const fx = Math.sin(B.h), fy = Math.cos(B.h), put = (x, y, s) => p.evaluate(([x, y, s]) => { const g = window.__game, pl = g.player, f = g.nav.floorAt(x, y, g.nav.terrain(x, y) + 1.5); for (let k = 0; k < s * 30; k++) { pl.x = x; pl.y = y; if (f) pl.z = f.z; g.advance(1 / 30); } }, [x, y, s]);
+        await put(B.x + fx * 4, B.y + fy * 4, 1);
+        await p.waitForFunction(() => { const s = window.__game.loose().state; return s.loaded || s.failed; }, null, { timeout: 120000, polling: 250 }).catch(() => {});
+        for (let k = 0; k < 20 && !(await p.evaluate(() => window.__game.loose().items.find(q => q.id === 'board1').body)); k++) await put(B.x + fx * 4, B.y + fy * 4, 0.5);
+        const r = await p.evaluate(([x, y, fx, fy]) => {
+          const g = window.__game, pl = g.player, L = g.loose(), t = L.items.find(q => q.id === 'board1'), h0 = L.state.hits;
+          if (!t.body) return { err: `no body (${L.state.failed || 'the physics not in'})` };
+          const still = !t.moved;
+          for (let k = 0; k < 75; k++) { const tx = x - fx * 1.6, ty = y - fy * 1.6, dx = tx - pl.x, dy = ty - pl.y, d = Math.hypot(dx, dy); if (d > 0.05) { pl.x += dx / d * Math.min(d, 2.6 / 30); pl.y += dy / d * Math.min(d, 2.6 / 30); } g.advance(1 / 30); }
+          return { still, moved: t.moved, tilt: t.tilt, hits: L.state.hits - h0, step: L.state.stepMs };
+        }, [B.x, B.y, fx, fy]);
+        if (r.err) fail(`the shop board on the walk: ${r.err}`);
+        else if (!r.still || !r.moved || !r.hits) fail(`the shop board on the walk: standing ${r.still}, moved when walked through ${r.moved}, its hits ${r.hits}`);
+        else ok(`a shop board on the walk walked into: moved (tilt ${r.tilt.toFixed(0)}), heard (${r.hits} hits), the physics' step ${r.step.toFixed(2)} ms`);
+        await shot('7l-loose-board');
+      }
+      const yard = await p.evaluate(() => { const g = window.__game, S = g.site && g.site(); if (!S) return null; const pl = g.player; pl.x = 475; pl.y = -1028; for (let k = 0; k < 60; k++) g.advance(1 / 30); return { ...S.state }; });
+      if (!yard || !yard.built) fail(`the works yard by the station's east exit is not built 22 m from it (${JSON.stringify(yard)})`); else ok(`the works yard built, its crane ${yard.phase} (slew ${yard.slew} degrees)`);
+    }
+    if (process.env.WALK_ONLY === 'loose') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk loose: all passed'); process.exit(errors.length ? 1 : 0); }
     // SKY GATE: in its hall (a hero level open to the sky: its floor, its two lifts and their shaft), E or a tap takes the
     // lift, watched from outside the tower as it climbs (game.js rideLift; the owner found the ride in the dark odd and the
     // tower climbed from outside the better, November 2026), out at the top stop

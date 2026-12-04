@@ -100,7 +100,7 @@ window.OEKoban = (function () {
       lvl = Math.max(lvl, stage ? WATCHED : NOTICED) + 1e-3; quiet = 0;
       stage = stage ? 2 : 1;
       if (kind === 'take') { took = true; st.took = true; }
-      speak(stage > 1 ? 'firm' : kind);
+      speak(stage > 1 && kind !== 'strew' ? 'firm' : kind); // (things knocked over: its own words, not a walker's at the kerb)
       st.lvl = lvl; st.stage = stage; st.cars = cars;
       draw();
       return true;

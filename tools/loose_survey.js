@@ -37,12 +37,13 @@ const [X0, Y0, X1, Y1] = boxArg.split(',').map(Number), STEP = +stepArg;
         const [x, y] = it.at, f = nav.floorAt(x, y, nav.terrain(x, y) + 1.5), z = f ? f.z : null;
         const wall = z != null && nav.solid(x, y, z + 0.6, 0.15), road = nav.carriageway ? nav.carriageway(x, y) : null;
         let gap = 99; for (let a = 0; a < 6.283; a += 0.26) for (let r = 0.2; r < 3; r += 0.1) if (z != null && nav.solid(x + Math.cos(a) * r, y + Math.sin(a) * r, z + 0.6, 0.02)) { gap = Math.min(gap, r); break; }
-        out.push({ id: it.id || it.k, k: it.k, z: z == null ? null : +z.toFixed(2), wall, road, wallGap: +gap.toFixed(1) });
+        let post = null; if (z != null) window.__game.nav.posts.near(x, y, 0.45, q => { if (!q.soft && !q.loose && !post) post = q.kind; }, z); // (a lamp, a trunk, a planter's rail, a hero level's hoarding)
+        out.push({ id: it.id || it.k, k: it.k, z: z == null ? null : +z.toFixed(2), wall, road, wallGap: +gap.toFixed(1), post, kind: f && f.kind });
       }
       return out;
     }, [...(things.spots || []).flatMap(s => s.items), ...((things.site && things.site.things) || [])]);
     let bad = 0;
-    for (const r of report) { const no = r.z == null || r.wall; if (no) bad++; console.log(`${no ? 'BAD ' : 'ok  '} ${r.id} ${r.k} z ${r.z} wall ${r.wall} road ${r.road} nearest wall ${r.wallGap} m`); }
+    for (const r of report) { const no = r.z == null || r.wall || r.post; if (no) bad++; console.log(`${no ? 'BAD ' : 'ok  '} ${r.id} ${r.k} z ${r.z} wall ${r.wall} road ${r.road} nearest wall ${r.wallGap} m${r.post ? `, in a ${r.post}` : ''} (${r.kind})`); }
     console.log(bad ? `${bad} things stand where nothing can` : 'every thing stands on the walk\'s ground');
   }
   await b.close();

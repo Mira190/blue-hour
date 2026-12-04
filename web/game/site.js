@@ -100,11 +100,11 @@ window.OESite = (function () {
         for (const [ex, ey] of [[x0, y0], [x1, y1]]) { const z = gz(ex, ey); for (let k = 0; k < 6; k++) hb.box(0.12, 0.5, 0.12, k % 2 ? '#f4f4f2' : '#1f8a4c', new THREE.Matrix4().makeTranslation(...V(ex, ey, z + 0.25 + k * 0.5).toArray())); }
         // the picture: one sheet along the run's street face, a little proud of the panels
         if (run.art) {
-          const zm = gz((x0 + x1) / 2, (y0 + y1) / 2), g = new THREE.PlaneGeometry(L - 0.3, 2.4);
-          const mid = V((x0 + x1) / 2 + nx * 0.025, (y0 + y1) / 2 + ny * 0.025, zm + 1.55);
+          const zm = gz((x0 + x1) / 2, (y0 + y1) / 2), g = new THREE.PlaneGeometry(L - 0.12, 2.86); // (printed the panels' full height, as a site's sheet is)
+          const mid = V((x0 + x1) / 2 + nx * 0.025, (y0 + y1) / 2 + ny * 0.025, zm + 1.5);
           const yaw = Math.atan2(nx, -ny); // (the plane's +z to the street side)
           g.applyMatrix4(new THREE.Matrix4().compose(mid, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(1, 1, 1)));
-          const uv = g.attributes.uv, span = run.art; // (which part of the picture: [u0, u1])
+          const uv = g.attributes.uv, span = run.art.map(u => u * 2.4 / 2.86); // (which part of the picture: [u0, u1], its 4:1 kept at the sheet's height)
           for (let i = 0; i < uv.count; i++) uv.setX(i, lerp(span[0], span[1], uv.getX(i)));
           artParts.push(g);
           // and its battens: an LED bar on an arm over the picture every 4 m, lit after dark

@@ -310,7 +310,7 @@ window.OELoose = (function () {
       t.q.setFromAxisAngle(up, Math.PI - t.home.h);
       if (t.on) { // (a bar: lying across the tops of the two cones it joins, or a thing stacked on another)
         const a = items.find(q => q.id === t.on[0]), b = t.on[1] ? items.find(q => q.id === t.on[1]) : null;
-        if (a && b) { t.x = (a.home.x + b.home.x) / 2; t.y = (a.home.y + b.home.y) / 2; t.z = Math.max(homeZ(a, zh), homeZ(b, zh)) + 0.72; t.q.setFromAxisAngle(up, Math.atan2(b.home.y - a.home.y, b.home.x - a.home.x)); }
+        if (a && b) { t.x = (a.home.x + b.home.x) / 2; t.y = (a.home.y + b.home.y) / 2; t.home.x = t.x; t.home.y = t.y; t.z = Math.max(homeZ(a, zh), homeZ(b, zh)) + 0.72; t.q.setFromAxisAngle(up, Math.atan2(b.home.y - a.home.y, b.home.x - a.home.x)); }
       }
       t.moved = false; t.fallen = false; t.rest = 0; t.restSeen = 0; t.tilt = 0; t.staffT = 0; t.noStaff = false;
     }
@@ -339,7 +339,7 @@ window.OELoose = (function () {
         // you and your car: kinematic, moved where the game puts them (their speed given so that what they meet is pushed)
         const me = movers.me = new C.Body({ type: C.Body.KINEMATIC, mass: 0 });
         me.addShape(new C.Sphere(0.24), new C.Vec3(0, 0.32, 0)); me.addShape(new C.Sphere(0.24), new C.Vec3(0, 0.82, 0)); me.addShape(new C.Sphere(0.2), new C.Vec3(0, 1.3, 0));
-        me.collisionFilterGroup = 2; me.collisionFilterMask = 1; me.who = 'me';
+        me.collisionFilterGroup = 2; me.collisionFilterMask = 1; me.who = 'me'; me.allowSleep = false; // (a mover meets only the things: never the ground or the posts, which would cost a narrowphase every step for nothing; and never asleep, or a sleeping thing it walks into would not be met)
         W.addBody(me);
         st.loaded = true;
       }).catch(e => { st.failed = String(e && e.message || e); console.warn('loose: the physics did not load', e); });
@@ -348,12 +348,14 @@ window.OELoose = (function () {
     function carBody(box, who) {
       const b = new C.Body({ type: C.Body.KINEMATIC, mass: 0 });
       b.addShape(new C.Box(new C.Vec3(box.hw, Math.max(0.3, (box.top - 0.15) / 2), box.hl)), new C.Vec3(0, 0.15 + Math.max(0.3, (box.top - 0.15) / 2), 0));
-      b.collisionFilterGroup = 2; b.collisionFilterMask = 1; b.who = who; b.dims = [box.hl, box.hw, box.top];
+      b.collisionFilterGroup = 2; b.collisionFilterMask = 1; b.who = who; b.dims = [box.hl, box.hw, box.top]; b.allowSleep = false;
       W.addBody(b); return b;
     }
     function moveKin(b, x, y, z, h, dt) {
       const nx = x, ny = z, nz = -y;
-      if (b.placed && dt > 0) { b.velocity.set((nx - b.position.x) / dt, (ny - b.position.y) / dt, (nz - b.position.z) / dt); if (b.velocity.length() > 40) b.velocity.set(0, 0, 0); } else b.velocity.set(0, 0, 0);
+      // (its speed from where it was: a jump further than it could move in the frame is a move made by the game, a seat or a
+      // place set, not a run, and carries no speed into what it lands beside)
+      if (b.placed && dt > 0) { b.velocity.set((nx - b.position.x) / dt, (ny - b.position.y) / dt, (nz - b.position.z) / dt); if (b.velocity.length() > (b.who === 'me' ? 9 : 36)) b.velocity.set(0, 0, 0); } else b.velocity.set(0, 0, 0);
       b.position.set(nx, ny, nz); b.quaternion.setFromEuler(0, Math.PI - (h || 0), 0); b.placed = true;
       b.aabbNeedsUpdate = true;
     }
@@ -381,15 +383,15 @@ window.OELoose = (function () {
       const body = new C.Body({ mass: 0, material: groundMat });
       body.addShape(shape);
       body.position.set(x0, 0, -y0); body.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
-      body.collisionFilterGroup = 1; body.collisionFilterMask = 1;
-      if (field) W.removeBody(field.body);
+      body.collisionFilterGroup = 4; body.collisionFilterMask = 1; // (the fixed world: group 4, met by the things only)
+      if (field) { W.removeBody(field.body); if (field.posts) W.removeBody(field.posts); }
       W.addBody(body);
       field = { cx: b.cx, cy: b.cy, body, H: b.H, n }; st.field++; st.fieldMs = +b.ms.toFixed(1);
       building = null;
-      // the posts within it (lamp posts, trunks): fixed cylinders
-      for (const p of field.posts || []) W.removeBody(p);
-      field.posts = [];
-      if (posts) posts.near(b.cx, b.cy, HALF, p => { if (p.soft || p.loose) return; const s = new C.Body({ mass: 0, material: groundMat }); s.addShape(new C.Cylinder(p.r, p.r, 4, 8)); s.position.set(p.x, p.z + 2, -p.y); W.addBody(s); field.posts.push(s); });
+      // the posts within it (lamp posts, trunks, the yard's hoarding): one fixed body of square columns, each the post's width
+      const pb = new C.Body({ mass: 0, material: groundMat });
+      if (posts) posts.near(b.cx, b.cy, HALF, p => { if (p.soft || p.loose) return; pb.addShape(new C.Box(new C.Vec3(p.r, 2, p.r)), new C.Vec3(p.x - b.cx, p.z + 2, -(p.y - b.cy))); });
+      if (pb.shapes.length) { pb.position.set(b.cx, 0, -b.cy); pb.collisionFilterGroup = 4; pb.collisionFilterMask = 1; W.addBody(pb); field.posts = pb; }
     }
     const inField = (x, y, m = 1) => field && Math.abs(x - field.cx) < HALF - m && Math.abs(y - field.cy) < HALF - m;
 
@@ -400,7 +402,7 @@ window.OELoose = (function () {
       v3.set(0, K.com, 0).applyQuaternion(t.q);
       b.position.set(t.x + v3.x, t.z + v3.y, -t.y + v3.z);
       b.quaternion.set(t.q.x, t.q.y, t.q.z, t.q.w);
-      b.collisionFilterGroup = 1; b.collisionFilterMask = K.heavy ? 1 : 3; // (a walker does not shove a sandbag: your car does, its group added while you drive)
+      b.collisionFilterGroup = 1; b.collisionFilterMask = K.heavy ? 5 : 7; // (the things, the movers, the fixed world; a walker does not shove a sandbag: your car does, its group added while you drive)
       b.thing = t;
       b.addEventListener('collide', e => hit(t, e));
       W.addBody(b);
@@ -418,7 +420,8 @@ window.OELoose = (function () {
       const a = items.find(q => q.id === t.on[0]), b = items.find(q => q.id === t.on[1]);
       if (!a || !b || !a.body || !b.body) return;
       const top = 0.7 - a.K.com;
-      t.joints = [[a, -0.97], [b, 0.97]].map(([c, u]) => {
+      const half = Math.min(0.97, Math.hypot(b.home.x - a.home.x, b.home.y - a.home.y) / 2); // (its rings where the cones stand: never pulled apart from the first step)
+      t.joints = [[a, -half], [b, half]].map(([c, u]) => {
         const j = new C.PointToPointConstraint(c.body, new C.Vec3(0, top, 0), t.body, new C.Vec3(u, 0, 0), 60);
         W.addConstraint(j); j.cone = c; return j;
       });
@@ -485,10 +488,10 @@ window.OELoose = (function () {
 
     // ------------------------------------------------ the wind's things: an umbrella let go of in a gust
     function umbrellaChance(dt, me) {
-      if (!(wx.rain > 0.15) || !((wx.speed || 0) > 4.5) || items.some(t => t.k === 'umbrella' && !t.gone) || Math.random() > dt / 25) return;
+      if (!(wx.rain > 0.15) || !((wx.speed || 0) > 4.5) || items.some(t => t.k === 'umbrella' && !t.gone) || Math.random() > dt / 15) return;
       const w = Math.hypot(wx.wind.x, wx.wind.z) || 1, ux = -wx.wind.x / w, uy = wx.wind.z / w; // (map frame: upwind is against where it blows to)
-      for (let k = 0; k < 6; k++) {
-        const d = 10 + Math.random() * 8, sx = me.x + ux * d + (Math.random() - 0.5) * 6, sy = me.y + uy * d + (Math.random() - 0.5) * 6, f = floor(sx, sy, me.z + 1);
+      for (let k = 0; k < 16; k++) {
+        const d = 6 + Math.random() * 6, sx = me.x + ux * d + (Math.random() - 0.5) * 6, sy = me.y + uy * d + (Math.random() - 0.5) * 6, f = floor(sx, sy, me.z + 1);
         if (f == null || wall(sx, sy, f + 0.6) || Math.abs(f - me.z) > 1.5 || (road && road(sx, sy))) continue;
         const t = add({ k: 'umbrella', at: [sx, sy], h: Math.random() * 360, spawn: true, life: 90 });
         if (!t) return;
@@ -534,7 +537,7 @@ window.OELoose = (function () {
       for (const t of items) if (t.body || (t.moved && !t.gone)) reach = Math.min(reach, Math.hypot(t.x - me.x, t.y - me.y));
       const wantPhys = reach < NEAR + 8;
       if (wantPhys && !C && !st.failed) load();
-      if (C && !wantPhys && (field || building)) { for (const t of items) if (t.body) dropBody(t); if (field) { W.removeBody(field.body); for (const p of field.posts || []) W.removeBody(p); } field = null; building = null; }
+      if (C && !wantPhys && (field || building)) { for (const t of items) if (t.body) dropBody(t); if (field) { W.removeBody(field.body); if (field.posts) W.removeBody(field.posts); } field = null; building = null; }
       if (C && wantPhys) {
         if (!field && !building) startField(me.x, me.y, me.z);
         else if (field && !building && Math.hypot(me.x - field.cx, me.y - field.cy) > RECENTRE) startField(me.x, me.y, me.z);
@@ -546,8 +549,17 @@ window.OELoose = (function () {
         for (const t of items) {
           if (t.gone) continue;
           const d = Math.hypot(t.x - me.x, t.y - me.y);
-          if (!t.body && d < NEAR && inField(t.x, t.y, 2) && t.staffT >= 0 && !crew.some(c => c.t === t)) makeBody(t);
-          else if (t.body && (d > FAR || !inField(t.x, t.y, 1))) dropBody(t);
+          // (a bar on its cones waits for both of theirs, so that it is held from its first step and does not fall off their tops)
+          const held = t.k === 'bar' && t.on && t.on[1] && !t.moved && t.on.some(id => { const c = items.find(q => q.id === id); return !c || !c.body; });
+          if (!t.body && !held && d < NEAR && inField(t.x, t.y, 2) && t.staffT >= 0 && !crew.some(c => c.t === t)) makeBody(t);
+          else if (t.body && (d > FAR || !inField(t.x, t.y, 1))) {
+            // out of reach while still moving: never left hanging where it was. A thing the wind brought goes; any other
+            // comes to rest on the ground where it is, lying down if it was falling (and goes home once it is unseen)
+            const awake = t.body.sleepState !== C.Body.SLEEPING;
+            dropBody(t);
+            if (t.spawn) t.gone = true;
+            else if (awake) { const f = floor(t.x, t.y, t.z + 1); if (f != null && t.z > f + 0.05) { t.z = f + (t.tilt > 30 ? Math.min(0.2, t.K.r * 0.5) : 0); if (t.tilt > 30) t.q.setFromEuler(new THREE.Euler(Math.PI / 2, Math.random() * 6.28, 0, 'YXZ')); } }
+          }
         }
         for (const t of items) if (t.k === 'bar' && t.body && !t.joints && !t.moved && t.on) { const a = items.find(q => q.id === t.on[0]), b = items.find(q => q.id === t.on[1]); if (a && a.body && b && b.body && !a.moved && !b.moved) bind(t); }
         // you, your car and the traffic near you
@@ -561,11 +573,12 @@ window.OELoose = (function () {
         for (const b of cars) { const ref = b.car || b.ref; if (!ref || want.size >= 6 || Math.hypot(b.x - me.x, b.y - me.y) > 24) continue; want.add(ref); let k = movers.cars.get(ref); if (!k) movers.cars.set(ref, k = carBody(b, 'traffic')); moveKin(k, b.x, b.y, b.z, b.h, dt); }
         for (const [ref, k] of movers.cars) if (!want.has(ref)) { W.removeBody(k); movers.cars.delete(ref); }
         // the heavy things your car moves: their mask takes the car's group while you drive
-        for (const t of items) if (t.body && t.K.heavy) t.body.collisionFilterMask = player.mode === 'car' ? 3 : 1;
+        for (const t of items) if (t.body && t.K.heavy) t.body.collisionFilterMask = player.mode === 'car' ? 7 : 5;
         // wet paving: a little less grip (a fifth, at its wettest)
-        if (Math.abs(wet - gripWet) > 0.08) { gripWet = wet; for (const cm of W.contactmaterials) { const K = KINDS[cm.materials[1].name]; if (K) cm.friction = K.friction * (1 - 0.2 * wet); } }
+        { const wet = wx.wet || 0; if (Math.abs(wet - gripWet) > 0.08) { gripWet = wet; for (const cm of W.contactmaterials) { const K = KINDS[cm.materials[1].name]; if (K) cm.friction = K.friction * (1 - 0.2 * wet); } } }
         // the wind on the light things: drag on the air's speed past them (near the ground about half the 10 m wind)
-        const ax = wx.wind.x * 0.55, az = wx.wind.z * 0.55, wet = wx.wet || 0;
+        const ax = wx.wind.x * 0.55, az = wx.wind.z * 0.55;
+        st.wind = +Math.hypot(ax, az).toFixed(1);
         for (const t of items) {
           const b = t.body;
           if (!b) continue;
