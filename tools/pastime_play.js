@@ -214,7 +214,7 @@ const ok = m => console.log('ok  ', m);
   const outside = await G(() => ({ on: window.__game.pastimes.on, covers: window.__game.pastimes.covers }));
   if (outside.on || outside.covers) fail(`the game centre did not let you out (${JSON.stringify(outside)})`); else ok('out of the game centre, on the street');
   // ---- walked away: let go
-  const gone = await G(async () => { const g = window.__game, P = g.pastimes, F = P.front(); g.spawn([F.mid[0] + F.n[0] * 40 + 140, F.mid[1] - 120]); for (let i = 0; i < 60 && P.loaded; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 50)); } return !P.loaded; });
+  const gone = await G(async () => { const g = window.__game, P = g.pastimes, F = P.front(); g.spawn([F.mid[0] + F.n[0] * 40 + 140, F.mid[1] - 120]); for (let i = 0; i < 300 && P.loaded; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); } return !P.loaded; }); // (let go on the page's own frames: waited for in real time)
   if (!gone) fail('walked away, the shopfront was not let go'); else ok('walked away, the shopfront let go');
   await b.close();
   console.log(errors.length ? `${errors.length} failure(s)` : 'pastimes: all passed');

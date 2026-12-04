@@ -73,7 +73,7 @@
 .gp-fade.on { opacity: 1; }
 .gp-acts .gp-hold { min-width: 76px; min-height: 52px; font-size: 22px; touch-action: none; user-select: none; -webkit-user-select: none; }
 /* the photo-sticker sheet: the four shots in their frame, stamps put where they are tapped */
-.gp-sheet { position: absolute; right: max(24px, 5vw); top: 50%; transform: translateY(-50%); height: min(78%, 720px); aspect-ratio: 860 / 1180; pointer-events: auto; box-shadow: var(--shadow); }
+.gp-sheet { position: absolute; right: max(24px, 5vw); top: 24px; height: min(calc(100% - 172px), 720px); /* (clear of the bar at the foot of the frame) */ aspect-ratio: 860 / 1180; pointer-events: auto; box-shadow: var(--shadow); }
 .gp-sheet[hidden] { display: none; }
 .gp-sheet canvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
 @media (max-width: 640px) {

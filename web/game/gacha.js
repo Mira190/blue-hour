@@ -432,7 +432,12 @@ window.OEGacha = (function () {
     add(crank, rbox(0.11, 0.022, 0.014, 0.007, 2), steel, 0, 0, 0.004);
     add(crank, cyl(0.011, 0.013, 0.028, 14), black, 0.045, 0, 0.018, Math.PI / 2);
     // the chute: a dark mouth, its flap hung from the top edge, swung in to take out a capsule
-    add(g, rbox(0.17, 0.11, 0.06, 0.012, 2), std(0x23262c, 0.6), -0.02, 0.085, 0.185);
+    // (a hollow: its back, its floor and its two cheeks, so the capsule that rolls up to the flap is seen through it)
+    const mouth = std(0x23262c, 0.6), lip = std(0x34383f, 0.45);
+    add(g, rbox(0.17, 0.11, 0.008, 0.003, 1), mouth, -0.02, 0.085, 0.148);
+    add(g, rbox(0.17, 0.008, 0.07, 0.003, 1), mouth, -0.02, 0.03, 0.183);
+    for (const sx of [-1, 1]) add(g, rbox(0.008, 0.11, 0.07, 0.003, 1), lip, -0.02 + sx * 0.081, 0.085, 0.183);
+    add(g, rbox(0.17, 0.008, 0.07, 0.003, 1), lip, -0.02, 0.14, 0.183);
     const flap = new THREE.Group(); flap.name = 'flap'; flap.position.set(-0.02, 0.14, 0.218); g.add(flap);
     add(flap, rbox(0.15, 0.1, 0.006, 0.006, 1), clear(0xb4bcc6, 0.22), 0, -0.05, 0);
     add(g, rbox(0.44, 0.03, 0.4, 0.006, 1), black, 0, 0.015, 0);
