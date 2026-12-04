@@ -403,8 +403,13 @@ window.OEGameReplay = function (g) {
     return best;
   }
   // the camera at time t: its place, where it looks and its field of view, into the camera
+  // the frame being filmed: a vertical film's, else the screen's. A shot is framed for it: in a tall frame its lead ahead of
+  // you is shorter and its field of view wider, part way to the same width of street (a dolly's 38 degrees left you out of
+  // a phone's frame, 18 degrees across)
+  const aspect = () => (R.exporting && R.exporting.fmt === 'v' ? 9 / 16 : g.camera.aspect || 16 / 9);
+  const fit = f => { const a = aspect(); if (a >= 16 / 9) return f; const h = 2 * Math.atan(Math.tan(f * Math.PI / 360) * 16 / 9), v = 2 * Math.atan(Math.tan(h / 2) / a) * 180 / Math.PI; return Math.min(72, f + (v - f) * 0.55); };
   function direct(t, dt) {
-    const shot = shotAt(t), cam = shot.cam, C = g.camera;
+    const shot = shotAt(t), cam = shot.cam, C = g.camera, lead = Math.min(1, aspect() / (16 / 9));
     subjectAt(t);
     headAt.copy(subj.pos).add(tv.set(0, subj.mode === 'car' ? 1.0 : subj.mode === 'heli' ? 1.5 : 1.45, 0));
     let fov = 50;
@@ -427,7 +432,7 @@ window.OEGameReplay = function (g) {
       if (cam === 'orbit') {
         const a = subj.h + Math.PI * 0.75 + (t - shot.t) * (2 * Math.PI / 28), d = subj.mode === 'car' ? 9 : 6.5;
         clearFrom(sm, camTo.set(sm.x + Math.sin(a) * d, sm.y + 1.1, sm.z - Math.cos(a) * d), C.position);
-        look.copy(sm); fov = 42;
+        look.copy(sm); fov = fit(42);
       } else if (cam === 'long') {
         const A = anchorOf(shot, 'long');
         C.position.copy(A.pos); look.copy(sm);
@@ -438,11 +443,11 @@ window.OEGameReplay = function (g) {
         const fx = hl > 0.05 ? hx / hl : Math.sin(subj.h), fz = hl > 0.05 ? hz / hl : -Math.cos(subj.h);
         const side = shot.side || (shot.side = dollySide(sm, fx, fz));
         clearFrom(sm, camTo.set(sm.x - fz * 4.5 * side - fx * 1.2, sm.y - 0.45, sm.z + fx * 4.5 * side - fz * 1.2), C.position);
-        look.copy(sm).add(tv.set(fx * 1.4, -0.15, fz * 1.4)); fov = 38;
+        look.copy(sm).add(tv.set(fx * 1.4 * lead, -0.15, fz * 1.4 * lead)); fov = fit(38);
       } else if (cam === 'drone') {
         const A = anchorOf(shot, 'drone');
         C.position.copy(A.pos).addScaledVector(A.drift, t - shot.t);
-        look.copy(sm); fov = 52;
+        look.copy(sm); fov = fit(52);
       }
       C.up.set(0, 1, 0);
       C.lookAt(look);

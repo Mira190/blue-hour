@@ -62,6 +62,9 @@
 .rp-video { display: block; width: 100%; max-height: 46vh; object-fit: contain; background: #000; border: 1px solid rgba(244, 239, 230, 0.16); }
 .g-replay.rp-busy .rp-panel, .g-replay.rp-busy .rp-top { opacity: 0.25; pointer-events: none; }
 
+/* under the replay: nothing of the walk's corner (at once, not over its fade) and no stick over the picture */
+.game-stage.replay :is(#g-walk-where, #g-walk-acts, #g-walk-keys, #g-walk-tonight, #g-walk-told, .g-touch, .g-walk-marks) { opacity: 0 !important; visibility: hidden !important; transition: none !important; pointer-events: none !important; }
+
 /* the walk's own corner: the replay's sign, two triangles turned back */
 #g-walk-acts i.replay { width: 14px; height: 10px; background: currentColor; clip-path: polygon(0 50%, 50% 0, 50% 50%, 100% 0, 100% 100%, 50% 50%, 50% 100%); }
 
@@ -70,6 +73,7 @@
   .rp-top { top: max(12px, env(safe-area-inset-top, 0px)); }
   .rp-btn { min-height: 40px; padding: 0 14px; }
   .rp-clock { font-size: 18px; }
+  .rp-top .rp-eyebrow { display: none; } /* (on a phone the hour alone between Done and Make a film) */
   .rp-panel { width: 100%; left: 0; transform: none; bottom: 0; padding: 10px max(12px, env(safe-area-inset-left, 0px)) max(10px, env(safe-area-inset-bottom, 0px)); border-width: 1px 0 0; gap: 7px; }
   .rp-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .rp-row::-webkit-scrollbar { display: none; }
