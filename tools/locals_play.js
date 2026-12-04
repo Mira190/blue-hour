@@ -138,7 +138,7 @@ const PORT = process.env.PORT || 8800;
     const H = () => p.evaluate(() => window.__game.happen().state());
     const until = (fn, arg, s = 240) => p.waitForFunction(([f, a]) => { window.__game.frame(0.05); return new Function('a', `return (${f})(a)`)(a); }, [fn.toString(), arg], { timeout: s * 1000, polling: 100 }).then(() => true, () => false);
     // a pass dropped: stood on an open pavement, its owner passes, drops it, stops; picked up and given back
-    await p.evaluate(() => { const g = window.__game; g.setClock(g.clock.y, g.clock.m, g.clock.d, 20 * 60); g.spawn([334, -1008]); });
+    await p.evaluate(() => { const g = window.__game; g.setClock(g.clock.y, g.clock.m, g.clock.d, 20 * 60); g.spawn([339, -1014]); }); // (by Saki's corner, not on her: stood on, she remembers you too close)
     await frames(10);
     if (!(await p.evaluate(() => window.__game.happen().force('drop')))) fail(`a pass dropped: it could not begin by Saki's corner (${await p.evaluate(() => window.__game.happen().whyNot())}; at ${await p.evaluate(() => [Math.round(window.__game.player.x), Math.round(window.__game.player.y)])})`);
     else {
@@ -164,7 +164,7 @@ const PORT = process.env.PORT || 8800;
     }
     await p.evaluate(() => window.__game.happen().end());
     // the way to Hachiko asked: the visitor comes up; pointed, goes
-    await p.evaluate(() => { const g = window.__game; g.spawn([334, -1008]); }); await frames(10);
+    await p.evaluate(() => { const g = window.__game; g.spawn([339, -1014]); }); await frames(10);
     if (!(await p.evaluate(() => window.__game.happen().force('way')))) fail('the way asked: it could not begin by Saki\'s corner');
     else {
       const asked = await until(() => window.__game.happen().state().ph === 'ask', null, 300);
@@ -200,6 +200,7 @@ const PORT = process.env.PORT || 8800;
     const bx = await box();
     // (what she remembers you by: the last thing she saw you do, if it was on that visit, before the last thing you said)
     const want2 = await p.evaluate(m => OEI18n.t(`dyn.locals.saki.back.${m.lastDid && m.lastDidVisit === m.lastVisit ? `did_${m.lastDid}` : m.last}`), before);
+    if (/^dyn\./.test(want2)) fail(`a second visit: Saki has no word for what she remembers (${want2})`);
     if (!bx || bx.line !== want2) fail(`a second visit: Saki's greeting is "${bx && bx.line}", not the one for what she remembers ("${want2}")`); else ok(`a second visit: Saki remembers you: "${bx.line.slice(0, 60)}"`);
     await shot(`${hour}-saki-visit2`);
     await through();
