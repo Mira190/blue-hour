@@ -536,7 +536,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       await press('#gm-wardrobe');
       if (!(await until(() => { const w = window.__game.wardrobe(); return !!w && w.on && !document.getElementById('g-fit').hidden; }, undefined, 20000))) fail('the menu\'s Wardrobe does not open the fitting');
       else {
-        const want = await p.evaluate(() => { const sex = /^H_Kagami_M/.test(window.__game.player.rig.character) ? 'M' : 'W'; return { sex, hero: sex === 'W' ? 'H_Kagami_W_coat' : 'H_Kagami_M_tweed', id: sex === 'W' ? 'coat' : 'tweed' }; });
+        const want = await p.evaluate(() => { const sex = window.__game.playing() === 'M' ? 'M' : 'W'; // (whom you play, as the game has it: the rig may still be the last one while the chosen one comes) return { sex, hero: sex === 'W' ? 'H_Kagami_W_coat' : 'H_Kagami_M_tweed', id: sex === 'W' ? 'coat' : 'tweed' }; });
         await press(`#g-fit [data-k="outfit"] [data-v="${want.id}"]`);
         if (!(await until(h => window.__game.player.rig.character === h && !!window.__game.player.rig.wardrobe, want.hero, 120000))) fail(`the fitting: ${want.hero} chosen on its card is not worn (${await p.evaluate(() => window.__game.player.rig.character)})`);
         else {
