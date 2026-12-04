@@ -133,7 +133,7 @@ window.OEThen = (function () {
       mesh.name = 'then-buildings'; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
       // the presence of every building, a texel each (r up, g white, b a height in dm)
       const n = N + data.add.length, tw = 256, th = Math.ceil(n / tw), px = new Uint8Array(tw * th * 4);
-      for (let i = 0; i < n; i++) { const hd = Math.min(65535, Math.round((i < N ? top[i] : data.add[i - N].top) * 10)); px[4 * i] = 255; px[4 * i + 2] = hd >> 8; px[4 * i + 3] = hd & 255; }
+      for (let i = 0; i < n; i++) { const hd = Math.min(65535, Math.round((i < N ? top[i] : data.add[i - N].top) * 10)); px[4 * i] = i < N ? 255 : 0; px[4 * i + 2] = hd >> 8; px[4 * i + 3] = hd & 255; }
       const tex = new THREE.DataTexture(px, tw, th, THREE.RGBAFormat, THREE.UnsignedByteType);
       tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
       // outside the ring, a building over its era's height is held to it (its ring of years has no record of it)
@@ -420,7 +420,7 @@ window.OEThen = (function () {
       const y = era(eraI).year, past = !back && data.eras[eraI].id !== 'today' && data.eras[eraI].id !== 'plan';
       world.traverse(o => { if (o.isMesh && o.userData.thenVis !== undefined && back) { o.visible = o.userData.thenVis; delete o.userData.thenVis; } });
       if (!back) landmarks(y);
-      for (const o of world.children) if (o.name === 'hero') { if (o.userData.thenVis === undefined) o.userData.thenVis = o.visible; o.visible = past ? false : o.userData.thenVis; if (back) delete o.userData.thenVis; }
+      for (const o of world.children) if (/^hero/.test(o.name)) { if (o.userData.thenVis === undefined) o.userData.thenVis = o.visible; o.visible = past ? false : o.userData.thenVis; if (back) delete o.userData.thenVis; }
       const rk = ctx.Wd.roofKit; if (rk) { if (rk.userData.thenVis === undefined) rk.userData.thenVis = rk.visible; rk.visible = past ? false : rk.userData.thenVis; if (back) delete rk.userData.thenVis; }
       // the towers' red warning lights: none in an era its towers were not built in
       const ng = ctx.Wd.night && ctx.Wd.night.group;
