@@ -6212,7 +6212,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }
     carsTick(dt);
     if (walk || ownCar || jacked || taking) takenTick(dt); // (and the cars to take made ready as you come near them)
-    if (player.mode !== 'heli' && player.mode !== 'car' && player.mode !== 'ride') { player.rig.root.position.copy(W(player.x, player.y, player.z)); player.rig.root.rotation.y = Math.PI - player.h;
+    if (player.mode !== 'heli' && player.mode !== 'car' && player.mode !== 'ride' && player.mode !== 'bike') { player.rig.root.position.copy(W(player.x, player.y, player.z)); // (on a bicycle the rider is posed in its frame: bike.js) player.rig.root.rotation.y = Math.PI - player.h;
       // on a stair or an escalator the floor walked on is the slope under the steps: the feet are set on the tread, not in it
       // (a stair: the tread you are over, its top the slope's height at its upper edge; an escalator, whose treads are not
       // modelled moving: most of a riser up)

@@ -144,7 +144,7 @@ window.OEBike = (function () {
             const w = ok(x0 + Math.sin(a) * r, y0 + Math.cos(a) * r, z0);
             if (!w) continue;
             const L = layFrom(x0 + Math.sin(a) * r, y0 + Math.cos(a) * r, w.z, a + Math.PI, n, wantStep); // (the front wheels back to the wall it came out of)
-            if (L && (!best || L.bays.length > best.L.bays.length || (L.bays.length === best.L.bays.length && r < best.r))) best = { L, r };
+            if (L && (!best || (Math.min(6, L.bays.length) > Math.min(6, best.L.bays.length)) || (Math.min(6, L.bays.length) === Math.min(6, best.L.bays.length) && r < best.r))) best = { L, r }; // (the nearest way out with room for six)
             break;
           }
         }
@@ -168,11 +168,13 @@ window.OEBike = (function () {
       let best = null;
       for (const off of [0, 0.25, 0.5, 0.75, 1, 1.5]) { // (out from the wall: as close as it fits)
         const cx = (ahead < 6 ? wx : x0) - Math.sin(h) * (gap + off), cy = (ahead < 6 ? wy : y0) - Math.cos(h) * (gap + off);
-        const bays = [];
-        for (let k = 0; bays.length < want && k < want * 4; k++) {
-          const s = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step, x = cx + rx * s, y = cy + ry * s;
+        // (one unbroken row out from the middle each way, as a port's rack is: a bay that does not fit ends that side)
+        const bays = [], open = [true, true];
+        for (let i = 0; bays.length < want && (open[0] || open[1]) && i < want; i++) for (const side of [0, 1]) {
+          if (!open[side] || bays.length >= want || (i === 0 && side)) continue;
+          const s = (side ? -1 : 1) * i * step, x = cx + rx * s, y = cy + ry * s;
           const z = fits(x, y, z0, bh);
-          if (z != null) bays.push({ x, y, z, h: bh, s });
+          if (z != null) bays.push({ x, y, z, h: bh, s }); else open[side] = false;
         }
         if (!best || bays.length > best.bays.length) best = { x: cx, y: cy, bays };
         if (bays.length >= want) break;
@@ -308,16 +310,29 @@ window.OEBike = (function () {
       if (seated) {
         // the hips on the saddle: the root moved so that the hip joint stands over the saddle's top, a little behind it
         rr.updateMatrixWorld(true);
-        P.seat.getWorldPosition(tgt).addScaledVector(upW, 0.09).addScaledVector(fwdW, -0.04);
+        P.seat.getWorldPosition(tgt).addScaledVector(upW, 0.055).addScaledVector(fwdW, 0.03); // (the hip joint a hand over the saddle's top, sat on its wide back)
         B.hips.getWorldPosition(v1);
         rr.position.add(rr.parent.worldToLocal(v2.copy(tgt)).sub(rr.parent.worldToLocal(v3.copy(v1))));
         rr.updateMatrixWorld(true);
         // the back over the bars: a mamachari sits you up, a little more over them as you push
-        const lean = 0.2 + 0.12 * clamp(cadence, 0, 1);
+        const lean = 0.12 + 0.1 * clamp(cadence, 0, 1);
         keep(B.abd); keep(B.chest); keep(B.head);
-        turnWorld(B.abd || B.chest, rightW, lean * 0.55);
-        if (B.chest && B.abd) turnWorld(B.chest, rightW, lean * 0.45);
-        if (B.head) turnWorld(B.head, rightW, -lean * 0.8); // (the eyes on the way ahead)
+        turnWorld(B.abd || B.chest, rightW, -lean * 0.55); // (about the right hand's axis, a negative turn bows forward)
+        if (B.chest && B.abd) turnWorld(B.chest, rightW, -lean * 0.45);
+        // (and further over the bars until the hands reach the grips: a rider's arms are a little bent, never stretched)
+        let more = 0;
+        for (let i = 0; i < 6; i++) {
+          let over = 0;
+          for (const [u, l, w, grip] of [[B.al, B.fal, B.wl, P.gl], [B.ar, B.far, B.wr, P.gr]]) {
+            const L = u.getWorldPosition(v1).distanceTo(l.getWorldPosition(v2)) + l.getWorldPosition(v2).distanceTo(w.getWorldPosition(v3));
+            over = Math.max(over, grip.getWorldPosition(v2).distanceTo(u.getWorldPosition(v1)) - 0.94 * L);
+          }
+          if (over < 0.01 || more > 0.4) break; // (a mamachari is ridden sitting up: the arms straighten before the back bows far)
+          const a = Math.min(0.15, over * 1.6); more += a;
+          turnWorld(B.abd || B.chest, rightW, -a);
+        }
+        st.reachLean = more;
+        if (B.head) turnWorld(B.head, rightW, (lean + more) * 0.8); // (the eyes on the way ahead)
         // the feet on the pedals, the knees forward and a little out; a foot down on the ground at a stop
         for (const [u, l, f, p, s] of [[B.ul, B.ll, B.fl, P.pl, 1], [B.ur, B.lr, B.fr, P.pr, -1]]) {
           if (s === 1 && footDown > 0.01) {
@@ -458,6 +473,18 @@ window.OEBike = (function () {
       return best;
     }
     function mount(k, ride = true) {
+      // (out of its bay as anyone takes one: wheeled back out of the rack and turned round, to ride away from the wall)
+      if (k.where === 'dock') {
+        k.x -= Math.sin(k.h) * 1.3; k.y -= Math.cos(k.h) * 1.3; const f = g.nav.floorAt(k.x, k.y, k.z + 0.5); if (f) k.z = f.z;
+        // (and pointed the most open way: of sixteen, the longest clear run, the way back from the rack first)
+        let bh = ang(k.h + Math.PI), br = -1;
+        for (let i = 0; i < 16; i++) {
+          const a = ang(k.h + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8);
+          let r = 0; for (; r < 12; r += 0.5) if (!g.nav.walk(k.x + Math.sin(a) * r, k.y + Math.cos(a) * r, k.z, true).ok) break;
+          if (r > br + 1.5) { br = r; bh = a; }
+        }
+        k.h = bh;
+      }
       if (k.bay) { k.bay.bike = null; k.bay = null; k.dock = null; }
       if (k.where === 'dock') st.gave = 0;
       if (!k.full) { k.full = near(k.kind); setFar(farSets[k.kind], k.inst, ZERO); }

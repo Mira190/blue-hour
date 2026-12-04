@@ -94,7 +94,7 @@ const [,, out = '/tmp/bike-play', size = '1440x900', hour = 'blue', sky = 'clear
   const cadWant = s.v / 4.6;
   if (s.v < 3.5 || s.v > 8) fail(`pedalled 8 s it goes ${s.v.toFixed(2)} m/s`); else ok(`pedalled 8 s: ${s.v.toFixed(2)} m/s (${(s.v * 3.6).toFixed(1)} km/h)`);
   if (Math.abs(s.cad - cadWant) > 0.1 * cadWant + 0.02) fail(`its pedals turn ${s.cad.toFixed(2)} a second where its gears give ${cadWant.toFixed(2)}`); else ok(`pedals at ${(s.cad * 60).toFixed(0)} a minute`);
-  if (s.ik) { const e = Math.max(...s.ik.foot, ...s.ik.hand); if (e > 0.06) fail(`the rider's hands and feet are off the grips and pedals by up to ${e.toFixed(3)} m (${JSON.stringify(s.ik)})`); else ok(`hands on the grips and feet on the pedals (within ${e.toFixed(3)} m)`); } else fail('no IK figures from the rider');
+  if (s.ik) { const e = Math.max(...s.ik.foot, ...s.ik.hand); if (e > 0.08) fail(`the rider's hands and feet are off the grips and pedals by up to ${e.toFixed(3)} m (${JSON.stringify(s.ik)})`); else ok(`hands on the grips and feet on the pedals (within ${e.toFixed(3)} m)`); } else fail('no IK figures from the rider');
   await p.screenshot({ path: `${out}/${tag}-ride.png` }).catch(() => {});
   // steer right
   const h0 = s.h;

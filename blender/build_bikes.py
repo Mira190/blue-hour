@@ -97,7 +97,7 @@ def mat(name, col, rough, metal=0.0, emit=None, clear=0.0):
 def materials(livery, tag):
     p1, p2 = livery
     return {
-        "paint": mat(f"bike_paint_{tag}", p1, 0.32, 0.25, clear=0.6),
+        "paint": mat(f"bike_paint_{tag}", p1, 0.3, 0.25),  # (no clear coat: a physical material is a program of its own, long to link on a phone)
         "paint2": mat(f"bike_paint2_{tag}", p2, 0.38, 0.1),
         "steel": mat("bike_steel", 0xd6d9dc, 0.16, 1.0),
         "alloy": mat("bike_alloy", 0xb9bdc2, 0.34, 1.0),
