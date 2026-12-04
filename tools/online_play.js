@@ -85,6 +85,9 @@ const PORT = process.env.PORT || 8800;
   const missing = near.filter(n => !drawnIds.has(n.id));
   if (missing.length) fail(`shown: ${missing.length} of the seed's notes within 50 m not drawn (${missing.map(n => n.id).join(', ')})`);
   else ok(`shown: ${s.drawn.length} notes drawn near you (${['paper', 'sticker', 'chalk'].map(k => `${s.drawn.filter(d => d.kind === k).length} ${k}`).join(', ')})`);
+  // the corner's row with Leave a note in it: each of its buttons the topmost thing at its middle (as tools/walk_play.js asks)
+  const over = await p.evaluate(() => [...document.querySelectorAll('#g-walk-acts button')].map(b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e && b.contains(e) ? null : `${b.id || b.dataset.do} under ${e ? e.id || e.tagName : 'nothing'}`; }).filter(Boolean));
+  if (over.length) fail(`the corner's buttons with Leave a note: ${over.join('; ')}`); else ok('the corner\'s row: Leave a note among its buttons, each one pressable');
   // each where it belongs: a paper and a sticker at its anchor, chalk on the floor
   const placed = await p.evaluate(() => { const g = window.__game, o = g.others(), out = []; for (const d of o.state().drawn) { const n = o.notesNow().find(q => q.id === d.id); if (!n) continue; if (n.kind === 'chalk') { const f = g.nav.floorAt(d.at[0], d.at[1], d.at[2] + 0.5); out.push({ id: d.id, kind: n.kind, off: f ? Math.abs(d.at[2] - f.z - 0.006) : 9 }); } else out.push({ id: d.id, kind: n.kind, off: Math.hypot(d.at[0] - n.at[0], d.at[1] - n.at[1]) }); } return out; });
   const astray = placed.filter(q => q.off > (q.kind === 'chalk' ? 0.05 : q.kind === 'sticker' ? 0.25 : 0.5));
@@ -165,7 +168,7 @@ const PORT = process.env.PORT || 8800;
   await press('#gw-continue');
   await steps(1);
   s = await st();
-  const left = await p.evaluate(() => { const o = window.__game.others(); return { root: o.root.visible, kids: o.root.children.length, offer: !document.getElementById('g-note-offer').hidden, card: !document.getElementById('g-note').hidden, btn: !!document.getElementById('g-note-leave') && !document.getElementById('g-note-leave').hidden }; });
+  const left = await p.evaluate(() => { const o = window.__game.others(); return { root: o.root.visible, kids: o.root.children.length, offer: !document.getElementById('g-note-offer').hidden, card: !document.getElementById('g-note').hidden, btn: !!document.querySelector('#g-walk-acts #g-note-leave') }; });
   if (s.on || left.root || left.kids || left.offer || left.card || left.btn) fail(`hidden again, left over: ${JSON.stringify(left)}`); else ok('hidden again: nothing drawn, offered or in the corner');
   // kept through a new page, and nothing of it in the story: shown again, then the story from its title
   await p.evaluate(() => localStorage.setItem('bh-others', '1'));
@@ -174,7 +177,7 @@ const PORT = process.env.PORT || 8800;
   const inStory = await until(() => { const g = window.__game; return g && g.story && g.story.state && g.story.state.phase && g.story.state.phase !== 'dressed' && document.getElementById('g-title').hidden; }, null, 900000);
   if (!inStory) console.log('(the story did not begin from its title here: its isolation read from the title instead)');
   await p.waitForTimeout(3000);
-  const story = await p.evaluate(() => { const o = window.__game.others(); return o ? { live: o.state().live, root: o.root.visible, drawn: o.state().drawn.length, offer: !document.getElementById('g-note-offer').hidden, btn: !!document.getElementById('g-note-leave') && !document.getElementById('g-note-leave').hidden } : null; });
+  const story = await p.evaluate(() => { const o = window.__game.others(); return o ? { live: o.state().live, root: o.root.visible, drawn: o.state().drawn.length, offer: !document.getElementById('g-note-offer').hidden, btn: !!document.querySelector('#g-walk-acts #g-note-leave') } : null; });
   if (story && (story.live || story.root || story.drawn || story.offer || story.btn)) fail(`in the story with Others kept shown, something of it: ${JSON.stringify(story)}`);
   else ok(`in the story (${inStory ? 'begun' : 'its title'}), with Others kept shown: nothing of it`);
   const kept = await p.evaluate(() => { try { return JSON.parse(localStorage.getItem('bh-online-v1')).notes.length; } catch (e) { return 0; } });

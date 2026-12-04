@@ -312,16 +312,19 @@ window.OETraces = (function () {
         leaveBtn.type = 'button'; leaveBtn.id = 'g-note-leave'; leaveBtn.className = 'g-note-act';
         leaveBtn.addEventListener('click', e => { e.stopPropagation(); leave(); });
       }
-      if (leaveBtn.parentNode !== a) a.insertBefore(leaveBtn, a.firstChild);
-      leaveBtn.innerHTML = `<i class="note" aria-hidden="true"></i><span>${esc(T('online.leave'))}</span>${ctx.touch ? '' : `<kbd>${esc(ctx.key('J'))}</kbd>`}`;
-      leaveBtn.hidden = !(shown && ctx.walking());
+      leaveBtn.innerHTML = `<i class="note" aria-hidden="true"></i><span>${esc(OEI18n.t('online.leave'))}</span>${ctx.touch ? '' : `<kbd>${esc(ctx.key('J'))}</kbd>`}`;
+      // (in the corner's row only while it is offered: a button kept there hidden is still one of the row's, to whatever
+      // lays the row out or reads it, tools/walk_play.js "something unseen lies over the walk's buttons")
+      const want = shown && ctx.walking() && ctx.player().mode === 'foot';
+      if (want && leaveBtn.parentNode !== a) a.insertBefore(leaveBtn, a.firstChild);
+      else if (!want && leaveBtn.parentNode) leaveBtn.remove();
     }
     // the menu's choice: Others, hidden or shown (walk.js takes the field into the walk's Options)
     const field = document.createElement('div');
     field.className = 'field gm-others'; field.id = 'gm-others-f';
     const host = document.querySelector('#g-menu .g-panel');
     function renderField() {
-      field.innerHTML = `<span class="note">${esc(T('online.menu.label'))}</span><div class="seg" id="gm-others" role="radiogroup"><button type="button" data-o="off" aria-pressed="${!shown}">${esc(T('online.menu.off'))}</button><button type="button" data-o="on" aria-pressed="${shown}">${esc(T('online.menu.on'))}</button></div><small class="gm-others-sub">${esc(T('online.menu.sub'))}</small>`;
+      field.innerHTML = `<span class="note">${esc(OEI18n.t('online.menu.label'))}</span><div class="seg" id="gm-others" role="radiogroup"><button type="button" data-o="off" aria-pressed="${!shown}">${esc(OEI18n.t('online.menu.off'))}</button><button type="button" data-o="on" aria-pressed="${shown}">${esc(OEI18n.t('online.menu.on'))}</button></div><small class="gm-others-sub">${esc(OEI18n.t('online.menu.sub'))}</small>`;
     }
     renderField();
     if (host) host.appendChild(field);
@@ -329,21 +332,21 @@ window.OETraces = (function () {
 
     function ago(day) {
       const d = Math.max(0, window.OEOnline ? OEOnline.dayOf(Date.now()) - day : 0);
-      return d === 0 ? T('online.read.today') : d === 1 ? T('online.read.yesterday') : T('online.read.days', { n: d });
+      return d === 0 ? OEI18n.t('online.read.today') : d === 1 ? OEI18n.t('online.read.yesterday') : OEI18n.t('online.read.days', { n: d });
     }
     function readHtml(n) {
       const own = textOf(n);
       const meta = [T(`dyn.online.kind.${n.kind}`), n.hour != null ? hm(n.hour) : '', n.sky ? T(`dyn.walk.sky.${['clear', 'overcast', 'fog', 'drizzle', 'rain', 'storm', 'snow'].includes(n.sky) ? n.sky : 'clear'}`) : '', ago(n.day)].filter(Boolean).join(' · ');
       const stamps = OEOnline.REACTIONS.map(k => `<button type="button" class="stamp${n.reacted === k ? ' on' : ''}" data-react="${k}" ${n.reacted ? 'disabled' : ''} aria-label="${esc(T(`dyn.online.react.${k}`))}"><b aria-hidden="true">${SEAL[k]}</b><span>${esc(T(`dyn.online.react.${k}`))}</span><small class="num">${n.counts[k] || 0}</small></button>`).join('');
-      return `<div class="in"><header><small>${esc(meta)}</small><button type="button" class="x" data-do="close" aria-label="${esc(T('online.close'))}">×</button></header>
+      return `<div class="in"><header><small>${esc(meta)}</small><button type="button" class="x" data-do="close" aria-label="${esc(OEI18n.t('online.close'))}">×</button></header>
 <p class="ph">${esc(T(`dyn.online.phrase.${n.phrase}`))}</p>${own ? `<p class="own" lang="${esc(typeof n.text === 'object' ? ctx.lang() : n.lang)}">${esc(own)}</p>` : ''}
-${n.mine ? `<p class="mine">${esc(T('online.read.mine'))}</p>` : `<div class="stamps" role="group" aria-label="${esc(T('online.read.leave_stamp'))}">${stamps}</div>`}
-<footer>${n.mine ? '' : `<button type="button" class="rep" data-do="report">${esc(T('online.report.ask'))}</button>`}<span class="by">${esc(T('online.read.anon'))}</span></footer></div>`;
+${n.mine ? `<p class="mine">${esc(OEI18n.t('online.read.mine'))}</p>` : `<div class="stamps" role="group" aria-label="${esc(OEI18n.t('online.read.leave_stamp'))}">${stamps}</div>`}
+<footer>${n.mine ? '' : `<button type="button" class="rep" data-do="report">${esc(OEI18n.t('online.report.ask'))}</button>`}<span class="by">${esc(OEI18n.t('online.read.anon'))}</span></footer></div>`;
     }
     function reportHtml(n) {
-      return `<div class="in"><header><small>${esc(T('online.report.title'))}</small><button type="button" class="x" data-do="close" aria-label="${esc(T('online.close'))}">×</button></header>
-<p class="sub">${esc(T('online.report.sub'))}</p><div class="reasons">${OEOnline.REASONS.map(r => `<button type="button" data-reason="${r}">${esc(T(`dyn.online.reason.${r}`))}</button>`).join('')}</div>
-<footer><button type="button" class="rep" data-do="back">${esc(T('online.back'))}</button></footer></div>`;
+      return `<div class="in"><header><small>${esc(OEI18n.t('online.report.title'))}</small><button type="button" class="x" data-do="close" aria-label="${esc(OEI18n.t('online.close'))}">×</button></header>
+<p class="sub">${esc(OEI18n.t('online.report.sub'))}</p><div class="reasons">${OEOnline.REASONS.map(r => `<button type="button" data-reason="${r}">${esc(T(`dyn.online.reason.${r}`))}</button>`).join('')}</div>
+<footer><button type="button" class="rep" data-do="back">${esc(OEI18n.t('online.back'))}</button></footer></div>`;
     }
     function here() {
       const me = ctx.player(), opts = [];
@@ -357,12 +360,12 @@ ${n.mine ? `<p class="mine">${esc(T('online.read.mine'))}</p>` : `<div class="st
     }
     function leaveHtml(L) {
       const free = online.flags.freeText;
-      return `<div class="in"><header><small>${esc(T('online.leave.title'))}</small><button type="button" class="x" data-do="close" aria-label="${esc(T('online.close'))}">×</button></header>
-<div class="forms" role="radiogroup" aria-label="${esc(T('online.leave.form'))}">${['paper', 'sticker', 'chalk'].map(k => { const o = L.opts.find(q => q.kind === k); return `<button type="button" data-form="${k}" aria-pressed="${L.form === k}" ${o ? '' : 'disabled'}><span>${esc(T(`dyn.online.kind.${k}`))}</span><small>${esc(o ? T(`dyn.online.form.${k}`) : T('online.leave.none'))}</small></button>`; }).join('')}</div>
-<div class="phrases" role="radiogroup" aria-label="${esc(T('online.leave.words'))}">${online.phrases().map(p => `<button type="button" data-phrase="${p}" aria-pressed="${L.phrase === p}">${esc(T(`dyn.online.phrase.${p}`))}</button>`).join('')}</div>
-${free ? `<label class="own"><span>${esc(T('online.leave.own'))}</span><input type="text" maxlength="${online.limits.textMax}" value="${esc(L.text || '')}" autocomplete="off" spellcheck="false"></label>` : ''}
-<p class="sub">${esc(L.msg || T('online.leave.sub'))}</p>
-<footer><button type="button" class="btn primary" data-do="post" ${L.phrase ? '' : 'disabled'}>${esc(T('online.leave.go'))}</button><button type="button" class="btn" data-do="close">${esc(T('online.leave.not_now'))}</button></footer></div>`;
+      return `<div class="in"><header><small>${esc(OEI18n.t('online.leave.title'))}</small><button type="button" class="x" data-do="close" aria-label="${esc(OEI18n.t('online.close'))}">×</button></header>
+<div class="forms" role="radiogroup" aria-label="${esc(OEI18n.t('online.leave.form'))}">${['paper', 'sticker', 'chalk'].map(k => { const o = L.opts.find(q => q.kind === k); return `<button type="button" data-form="${k}" aria-pressed="${L.form === k}" ${o ? '' : 'disabled'}><span>${esc(T(`dyn.online.kind.${k}`))}</span><small>${esc(o ? T(`dyn.online.form.${k}`) : OEI18n.t('online.leave.none'))}</small></button>`; }).join('')}</div>
+<div class="phrases" role="radiogroup" aria-label="${esc(OEI18n.t('online.leave.words'))}">${online.phrases().map(p => `<button type="button" data-phrase="${p}" aria-pressed="${L.phrase === p}">${esc(T(`dyn.online.phrase.${p}`))}</button>`).join('')}</div>
+${free ? `<label class="own"><span>${esc(OEI18n.t('online.leave.own'))}</span><input type="text" maxlength="${online.limits.textMax}" value="${esc(L.text || '')}" autocomplete="off" spellcheck="false"></label>` : ''}
+<p class="sub">${esc(L.msg || OEI18n.t('online.leave.sub'))}</p>
+<footer><button type="button" class="btn primary" data-do="post" ${L.phrase ? '' : 'disabled'}>${esc(OEI18n.t('online.leave.go'))}</button><button type="button" class="btn" data-do="close">${esc(OEI18n.t('online.leave.not_now'))}</button></footer></div>`;
     }
     function renderUi() {
       renderField();
@@ -395,13 +398,13 @@ ${free ? `<label class="own"><span>${esc(T('online.leave.own'))}</span><input ty
       if (b.dataset.reason && reading) {
         const id = reading.n.id; await online.report(id, b.dataset.reason);
         notes = notes.filter(q => q.id !== id); drop(id); close();
-        ctx.toast(esc(T('online.report.done')));
+        ctx.toast(esc(OEI18n.t('online.report.done')));
         return;
       }
       if (b.dataset.react && reading && !reading.n.reacted) {
         const r = await online.react(reading.n.id, b.dataset.react);
         if (r.ok) { reading.n = Object.assign({}, reading.n, { reacted: b.dataset.react, counts: r.counts }); const i = notes.findIndex(q => q.id === reading.n.id); if (i >= 0) notes[i] = reading.n; }
-        else if (r.error === 'rate') ctx.toast(esc(T('online.err.rate')));
+        else if (r.error === 'rate') ctx.toast(esc(OEI18n.t('dyn.online.err.rate')));
         renderUi();
         return;
       }
@@ -411,10 +414,10 @@ ${free ? `<label class="own"><span>${esc(T('online.leave.own'))}</span><input ty
         const o = leaving.opts.find(q => q.kind === leaving.form) || leaving.opts[leaving.opts.length - 1];
         const i = card.querySelector('.own input'); const text = i ? i.value.trim() : '';
         const r = await online.postNote({ at: o.at, kind: o.kind, anchor: o.anchor, phrase: leaving.phrase, text, lang: ctx.lang(), hour: ctx.clock(), sky: ctx.sky() });
-        if (!r.ok) { leaving.msg = T(`online.err.${['rate', 'here', 'text', 'text_off'].includes(r.error) ? r.error : 'failed'}`); return renderUi(); }
+        if (!r.ok) { leaving.msg = T(`dyn.online.err.${['rate', 'here', 'text', 'text_off'].includes(r.error) ? r.error : 'failed'}`); return renderUi(); }
         if (o.face != null) r.note.face = o.face;
         notes.unshift(r.note); sync(); close();
-        ctx.toast(esc(T('online.left', { time: hm(ctx.clock()) })));
+        ctx.toast(esc(OEI18n.t('online.left', { time: hm(ctx.clock()) })));
       }
     });
     card.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
@@ -433,7 +436,7 @@ ${free ? `<label class="own"><span>${esc(T('online.leave.own'))}</span><input ty
       if (me.mode === 'foot') for (const d of drawn.values()) { const n = d.note, a = n.anchor && anchors.get(n.anchor), at = a ? a.at : n.at; const dist = Math.hypot(at[0] - me.x, at[1] - me.y); if (dist < bd && Math.abs((a && a.ground != null ? a.ground : n.at[2]) - me.z) < 1.2) { bd = dist; best = n; } }
       if (best !== nearest) {
         nearest = best;
-        if (best) offer.innerHTML = `<span>${esc(T(`dyn.online.near.${best.kind}`))}</span><b>${esc(T('online.read.go'))}</b>${ctx.touch ? '' : `<kbd>${esc(ctx.key('U'))}</kbd>`}`;
+        if (best) offer.innerHTML = `<span>${esc(T(`dyn.online.near.${best.kind}`))}</span><b>${esc(OEI18n.t('online.read.go'))}</b>${ctx.touch ? '' : `<kbd>${esc(ctx.key('U'))}</kbd>`}`;
       }
       offer.hidden = !best || !!reading || !!leaving;
     }
@@ -446,15 +449,14 @@ ${free ? `<label class="own"><span>${esc(T('online.leave.own'))}</span><input ty
       renderUi();
       return shown;
     }
-    let was = false, laid = { x: 1e9, y: 1e9 };
+    let was = false, wasFoot = null, laid = { x: 1e9, y: 1e9 };
     function tick(dt) {
       clockS += dt;
       const live = shown && ctx.walking();
       root.visible = live;
       if (live !== was) { was = live; acts(); if (!live) { close(); offer.hidden = true; for (const g of ghosts.slice()) unspawn(g); sendTrail(); } else { boot(); fetchNotes(true); } }
       if (!live) return;
-      if (leaveBtn && leaveBtn.parentNode !== stage.querySelector('#g-walk-acts')) acts();
-      if (leaveBtn) leaveBtn.hidden = ctx.player().mode !== 'foot'; // (a note is left on foot: in a car J is the autopilot's)
+      { const foot = ctx.player().mode === 'foot'; if (foot !== wasFoot) { wasFoot = foot; acts(); } } // (a note is left on foot: in a car J is the autopilot's)
       fetchNotes(false);
       { const me = ctx.player(); if (Math.hypot(me.x - laid.x, me.y - laid.y) > 4) { laid = { x: me.x, y: me.y }; sync(); } } // (what is near laid again as you go, from the list fetched)
       offerTick();
