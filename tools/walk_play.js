@@ -1182,7 +1182,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const r = await p.evaluate(async () => {
           const g = window.__game, F = g.fares && g.fares(), a = g.currentAction();
           if (!F || !a || !/take/i.test(a.text)) return { why: a ? a.text : 'no prompt' };
-          a.act(); g.advance(1.5);
+          a.act();
+          for (let i = 0; i < 300 && g.player.mode !== 'car'; i++) { g.advance(0.05); await new Promise(q => setTimeout(q, 200)); } // (taken once its car is made: takeCar waits on the warm-up)
+          if (g.player.mode !== 'car') return { why: 'not at the wheel of the taxi a minute after E' };
+          g.advance(1.5);
           const meter0 = (document.querySelector('#g-walk-where .fare:not([hidden])') || {}).textContent || '', sign = g.myCar().C.mats.Sign.emissiveIntensity;
           let hailed = false;
           for (let i = 0; i < 30 && !hailed; i++) { hailed = F.hailNow(); if (!hailed) { const st = g.myCar().D.st; g.pilotTo({ id: 'probe', name: 'probe', at: (g.destinations(st.x, st.y)[0] || { at: [st.x + 300, st.y] }).at }, { quiet: true }); g.advance(2); g.pilotOff(); } }
@@ -1199,7 +1202,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           g.hold(false); // (and the world let go again: held, the next beat's hall, a hero level, never came in)
           return out;
         });
-        await p.evaluate(() => window.__game.hold(false)); // (whichever way it ended)
+        await p.evaluate(() => { const g = window.__game; if (g.player.mode === 'car') g.afoot(); if (g.myCar() && g.myCar().taken) { g.bringCar(); g.advance(6); } g.hold(false); }); // (whichever way it ended: on foot, your own car back, the world let go)
         if (r.why) fail(`a fare: ${r.why} (${JSON.stringify(r)})`);
         else {
           if (!(r.sign > 0) || !/空車/.test(r.meter0)) fail(`at the wheel of a taxi: roof light ${r.sign}, the corner "${r.meter0}"`);
