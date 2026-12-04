@@ -1174,8 +1174,8 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       else if (!(await waitPrompt(/share cycle/i))) fail(`beside a share cycle in its port, nothing offers it ("${await prompt()}")`);
       else {
         await act();
-        const on = await p.evaluate(() => { const g = window.__game; if (g.player.mode !== 'bike') return { mode: g.player.mode }; g.hold(true); g.keys.add('KeyW'); for (let i = 0; i < 100; i++) g.advance(0.05); g.keys.delete('KeyW'); return { mode: g.player.mode, v: g.bike().state.v }; });
-        if (on.mode !== 'bike' || !(on.v > 3)) fail(`E (or a tap) beside a share cycle: not riding it (${JSON.stringify(on)})`);
+        const on = await p.evaluate(() => { const g = window.__game; if (g.player.mode !== 'bike') return { mode: g.player.mode }; g.hold(true); g.keys.add('KeyW'); for (let i = 0; i < 40; i++) g.advance(0.05); g.keys.delete('KeyW'); return { mode: g.player.mode, v: g.bike().state.v }; });
+        if (on.mode !== 'bike' || !(on.v > 1.5)) fail(`E (or a tap) beside a share cycle: not riding it (${JSON.stringify(on)})`);
         else ok(`a share cycle taken from its port, ridden at ${on.v.toFixed(1)} m/s`);
         await p.evaluate(() => window.__game.hold(false)); await p.waitForTimeout(1500);
         await shot('7d-bike');

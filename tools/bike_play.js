@@ -99,28 +99,37 @@ const [,, out = '/tmp/bike-play', size = '1440x900', hour = 'blue', sky = 'clear
   });
   if (took.none || took.noroom || took.offer !== undefined) { fail(`no share cycle offered beside a port (${JSON.stringify(took)})`); await b.close(); process.exit(1); }
   if (took.mode !== 'bike') fail(`E did not put you on the bicycle (mode ${took.mode})`); else ok(`"${took.text}": on it`);
+  // each phase begins pointed along the longest open run from where the bicycle is (a plaza is twenty metres across)
+  const aim = () => p.evaluate(() => { const g = window.__game, B = g.bike(), k = g.player.vehicle; let bh = k.h, br = -1;
+    for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; let r = 0; for (; r < 40; r += 0.5) if (!g.nav.walk(k.x + Math.sin(a) * r, k.y + Math.cos(a) * r, k.z, true).ok) break; if (r > br) { br = r; bh = a; } }
+    B.test.place(k.x, k.y, bh); g.cam.yaw = bh; return br; });
   // ride: away from the wall, then pedal
   await step(10);
-  let s = await step(160, 0.05, ['KeyW']);
+  const run0 = await aim();
+  let s = await step(70, 0.05, ['KeyW']);
   const cadWant = s.v / 4.6;
-  if (s.v < 3.5 || s.v > 8) fail(`pedalled 8 s it goes ${s.v.toFixed(2)} m/s (${JSON.stringify(await p.evaluate(() => { const g = window.__game, k = g.player.vehicle, W = (x, y) => { const w = g.nav.walk(x, y, k.z, true); return w.ok ? 'ok' : w.why; }; const ring = []; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; ring.push(W(k.x + Math.sin(a) * 0.6, k.y + Math.cos(a) * 0.6)); } return { why: g.bike().state.why, at: [k.x, k.y, k.z, k.h].map(v => +v.toFixed(2)), here: W(k.x, k.y), ring, fl: g.nav.floorAt(k.x, k.y, k.z + 0.5) }; }))})`); else ok(`pedalled 8 s: ${s.v.toFixed(2)} m/s (${(s.v * 3.6).toFixed(1)} km/h)`);
+  if (s.v < 3.5 || s.v > 8) fail(`pedalled 3.5 s (${run0} m of open ground ahead) it goes ${s.v.toFixed(2)} m/s (${JSON.stringify(await p.evaluate(() => { const g = window.__game, k = g.player.vehicle, W = (x, y) => { const w = g.nav.walk(x, y, k.z, true); return w.ok ? 'ok' : w.why; }; const ring = []; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; ring.push(W(k.x + Math.sin(a) * 0.6, k.y + Math.cos(a) * 0.6)); } return { why: g.bike().state.why, at: [k.x, k.y, k.z, k.h].map(v => +v.toFixed(2)), here: W(k.x, k.y), ring, fl: g.nav.floorAt(k.x, k.y, k.z + 0.5) }; }))})`); else ok(`pedalled 3.5 s: ${s.v.toFixed(2)} m/s (${(s.v * 3.6).toFixed(1)} km/h)`);
   if (Math.abs(s.cad - cadWant) > 0.1 * cadWant + 0.02) fail(`its pedals turn ${s.cad.toFixed(2)} a second where its gears give ${cadWant.toFixed(2)}`); else ok(`pedals at ${(s.cad * 60).toFixed(0)} a minute`);
   if (s.ik) { const e = Math.max(...s.ik.foot, ...s.ik.hand); if (e > 0.08) fail(`the rider's hands and feet are off the grips and pedals by up to ${e.toFixed(3)} m (${JSON.stringify(s.ik)})`); else ok(`hands on the grips and feet on the pedals (within ${e.toFixed(3)} m)`); } else fail('no IK figures from the rider');
   await p.screenshot({ path: `${out}/${tag}-ride.png` }).catch(() => {});
   // steer right
+  await aim(); await step(30, 0.05, ['KeyW']);
+  s = await step(1);
   const h0 = s.h;
-  s = await step(30, 0.05, ['KeyW', 'KeyD']);
+  s = await step(20, 0.05, ['KeyW', 'KeyD']);
   const want = Math.atan(s.v * s.v * Math.tan(s.steer + 0.35 * 0) / 1.08 / 9.81);
-  if (!(s.h - h0 > 0.2)) fail(`steered right it did not turn right (${(s.h - h0).toFixed(2)} rad)`); else ok(`turned right ${((s.h - h0) * 57.3).toFixed(0)} degrees in 1.5 s`);
+  if (!(s.h - h0 > 0.2)) fail(`steered right it did not turn right (${(s.h - h0).toFixed(2)} rad)`); else ok(`turned right ${((s.h - h0) * 57.3).toFixed(0)} degrees in 1 s`);
   if (!(s.lean > 0.05)) fail(`it did not lean into the turn (${s.lean.toFixed(3)})`); else ok(`leant ${(s.lean * 57.3).toFixed(1)} degrees into it (a steady turn's ${(want * 57.3).toFixed(1)})`);
   await p.screenshot({ path: `${out}/${tag}-turn.png` }).catch(() => {});
   // coast
-  s = await step(6, 0.05, ['KeyW']);
+  await aim();
+  s = await step(30, 0.05, ['KeyW']);
   const c0 = s.crank;
   s = await step(20);
   if (!s.coast || Math.abs(s.crank - c0) > 1.2) fail(`coasting, the pedals went on turning (${(s.crank - c0).toFixed(2)} rad)`); else ok(`coasting: the pedals stop (${(s.crank - c0).toFixed(2)} rad), the freewheel ticks`);
   // brake from about 4.5 m/s
-  s = await step(80, 0.05, ['KeyW']);
+  await aim();
+  s = await step(50, 0.05, ['KeyW']);
   const x0 = s.x, y0 = s.y, v0 = s.v;
   s = await step(80, 0.05, ['KeyS']);
   const d = Math.hypot(s.x - x0, s.y - y0);
@@ -150,6 +159,7 @@ const [,, out = '/tmp/bike-play', size = '1440x900', hour = 'blue', sky = 'clear
   if (!bell.r || bell.n !== 1) fail(`B did not ring the bell (${JSON.stringify(bell)})`); else ok('B rings the bell');
   // walk it: X once stopped
   await step(80, 0.05, ['KeyS']);
+  await aim();
   await p.evaluate(() => window.__game.bike().key('KeyX'));
   s = await step(60, 0.05, ['KeyW']);
   if (s.mode !== 'push' || s.v > 1.45 || s.v < 0.8) fail(`X did not put you beside it walking it (${s.mode}, ${s.v.toFixed(2)} m/s)`); else ok(`walking it at ${s.v.toFixed(2)} m/s`);
