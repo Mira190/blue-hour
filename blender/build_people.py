@@ -89,6 +89,44 @@ CHARACTERS = {
                                          ["legs", [0.11, 0.11, 0.12]], ["feet", [0.09, 0.066, 0.052], [0.15, 0.106, 0.086]]], "camera": True,
                    "sex": "m"},
 }
+# Kagami's other clothes, for the walk's wardrobe (web/game/wardrobe.js, docs/WARDROBE.md): the same face and hair on
+# another Rocketbox body, each dressed as Tokyo dresses, and each garment a slot the player may colour (slots: what
+# the wardrobe calls each dress entry, in order: outer, inner, legs, shoes). The story keeps the two above; these are
+# loaded only when chosen. (The first two are given their slots too: a colour chosen for the jacket works on them.)
+# She: a long knit coat over denim (Female_Adult_14); a down jacket for the cold and the rain over a skirt and boots
+# (Female_Adult_15); a leather jacket and trousers (Female_Adult_04).
+# He: a down jacket over denim (Male_Adult_06); a tweed jacket over its wine knit and trousers (Male_Adult_03); a track
+# jacket, its white stripes kept, over track trousers (Male_Adult_10).
+# Their garments are dyed a middle grey (0.42, written out: fetch_rocketbox.py reads this table as a literal): the page colours each from the wardrobe's palette by its lightness against
+# this one, and a garment dyed near black and taken to a light colour on the page showed the picture's compression as
+# blotches. (The story's two keep their own colours, and the wardrobe offers their dark garments only dark colours.)
+OUTFITS = {
+    "H_Kagami_W": {"outfit": "jacket", "slots": ["outer", "inner"]},
+    "H_Kagami_M": {"outfit": "jacket", "slots": ["outer", "inner", "legs", "shoes"]},
+    "H_Kagami_W_coat": {"label": "Kagami (woman), long coat", "avatar": "Adults/Female_Adult_14", "head": "Adults/Female_Adult_03",
+                        "tags": [], "dress": [["top", [0.42, 0.42, 0.42]], ["legs", [0.42, 0.42, 0.42]], ["feet", [0.42, 0.42, 0.42]]],
+                        "camera": True, "sex": "f", "outfit": "coat", "slots": ["outer", "legs", "shoes"]},
+    "H_Kagami_W_down": {"label": "Kagami (woman), down jacket", "avatar": "Adults/Female_Adult_15", "head": "Adults/Female_Adult_03",
+                        "tags": [], "dress": [["top", [0.42, 0.42, 0.42]], ["legs", [0.42, 0.42, 0.42]], ["feet", [0.42, 0.42, 0.42]]],
+                        "camera": True, "sex": "f", "outfit": "down", "slots": ["outer", "legs", "shoes"]},
+    "H_Kagami_W_leather": {"label": "Kagami (woman), leather jacket", "avatar": "Adults/Female_Adult_04", "head": "Adults/Female_Adult_03",
+                           "tags": [], "dress": [["top", [0.42, 0.42, 0.42]], ["legs", [0.42, 0.42, 0.42]], ["feet", [0.42, 0.42, 0.42]]],
+                           "camera": True, "sex": "f", "outfit": "leather", "slots": ["outer", "legs", "shoes"]},
+    "H_Kagami_M_down": {"label": "Kagami (man), down jacket", "avatar": "Adults/Male_Adult_06", "head": "Adults/Male_Adult_10",
+                        "tags": [], "dress": [["top", [0.42, 0.42, 0.42]], ["legs", [0.42, 0.42, 0.42]], ["feet", [0.42, 0.42, 0.42]]],
+                        "camera": True, "sex": "m", "outfit": "down", "slots": ["outer", "legs", "shoes"]},
+    "H_Kagami_M_tweed": {"label": "Kagami (man), tweed jacket", "avatar": "Adults/Male_Adult_03", "head": "Adults/Male_Adult_10",
+                         "tags": [], "dress": [["top", [0.42, 0.42, 0.42]], ["legs", [0.42, 0.42, 0.42]], ["feet", [0.42, 0.42, 0.42]]],
+                         "camera": True, "sex": "m", "outfit": "tweed", "slots": ["outer", "legs", "shoes"]},
+    "H_Kagami_M_track": {"label": "Kagami (man), track jacket", "avatar": "Adults/Male_Adult_10", "head": None,
+                         "tags": [], "dress": [["top", [0.42, 0.42, 0.42]], ["legs", [0.42, 0.42, 0.42]], ["feet", [0.42, 0.42, 0.42]]],
+                         "camera": True, "sex": "m", "outfit": "track", "slots": ["outer", "legs", "shoes"]},
+}
+for _cid, _o in OUTFITS.items():
+    if _cid in CHARACTERS:
+        CHARACTERS[_cid].update(_o)
+    else:
+        CHARACTERS[_cid] = _o
 
 # the NPCs' clips: the main characters' gestures (NPC_BASE, in every NPC's file), and what an NPC
 # does while it waits (city.json look.clip; in a sex's file when one of its NPCs uses it)
@@ -894,6 +932,7 @@ def dress(mesh, part, colour, seed=None, flat=0.4):
     middle = group({"top": {"Bip01 Spine", "Bip01 Spine1", "Bip01 Spine2"}, "legs": {"Bip01 L Thigh", "Bip01 R Thigh"}, "feet": DRESS_BONES["feet"],
                     "chest": {"Bip01 Spine1", "Bip01 Spine2"}}[part])
     weight = lambda i, gs: sum(g.weight for g in vs[i].groups if g.group in gs)
+    got = None   # (the texels taken, 0 to 1: the garment's share of each, for the wardrobe's map, garment_map)
     for slot in mesh.material_slots:
         mat = slot.material
         node = mat and mat.name.endswith("_body") and base_image(mat)
@@ -924,6 +963,33 @@ def dress(mesh, part, colour, seed=None, flat=0.4):
             shade = shade ** flat
         px[..., :3] = px[..., :3] * (1 - m[..., None]) + np.clip(np.array(colour) * shade, 0, 1) * m[..., None]
         put_pixels(node.image, px)
+        got = m if got is None else np.maximum(got, m)
+    return got
+
+
+def garment_map(cid, spec, taken, out, px=512):
+    """The wardrobe's map of a main character's clothes (web/game/wardrobe.js): a picture in the body's UVs whose four
+    channels are the share of each texel that is the garment of each dress entry, in order (red the first, the outer
+    layer; then green, blue, and alpha as one less the fourth's share), a later entry taking its texels from an earlier one. The page colours a garment
+    again by the ratio of a texel's lightness to its dress colour's, so its folds and weave stay as dress() left them.
+    Written lossless (WebP), beside the model; None for a character with no slots."""
+    from PIL import Image
+    slots = spec.get("slots")
+    if not slots or not any(t is not None for t in taken):
+        return None
+    shape = next(t.shape for t in taken if t is not None)
+    print(f"  {cid}: garments " + ", ".join("-" if t is None else f"{float((t > 0.5).mean()):.3f}" for t in taken))
+    g = np.zeros(shape + (4,), np.float32)
+    for i, t in enumerate(taken[:4]):
+        if t is None:
+            continue
+        g[..., :i] *= (1 - t[..., None])
+        g[..., i] = np.maximum(g[..., i], t)
+    g[..., 3] = 1 - g[..., 3]   # (the fourth as its complement: a texel of alpha 0 loses its colour in a WebP and in a browser's upload)
+    img = Image.fromarray((np.flipud(np.clip(g, 0, 1)) * 255 + 0.5).astype(np.uint8), "RGBA").resize((px, px), Image.BILINEAR)
+    name = f"{cid}_garments.webp"
+    img.save(os.path.join(out, name), "WEBP", lossless=True, exact=True)
+    return {"file": name, "slots": [{"slot": s, "colour": [round(c, 3) for c in spec["dress"][i][1]]} for i, s in enumerate(slots[:4])]}
 
 
 def neck_camera(arm, mesh):
@@ -2113,8 +2179,7 @@ def main():
         rig, mesh = import_avatar(spec["avatar"])
         retouch(cid, rig, mesh, spec.get("head"), spec.get("tags", []))
         DRESSED.clear()
-        for part, colour, *seed in spec.get("dress", []):
-            dress(mesh, part, colour, *seed)
+        taken = [dress(mesh, part, colour, *seed) for part, colour, *seed in spec.get("dress", [])]
         cam = neck_camera(rig, mesh) if spec.get("camera") else None
         rig.name = f"{cid}_Rig"
         speeds = animate(rig, spec["sex"])
@@ -2140,7 +2205,8 @@ def main():
             height = round(max((mesh.matrix_world @ v.co).z for v in mesh.data.vertices), 3)
             add_face(cid, rig, mesh, spec.get("head") or spec["avatar"])
             export(rig, os.path.join(out, f"{cid}.glb"))
-            heroes[cid] = {"file": f"{cid}.glb", "label": spec["label"], "avatar": spec["avatar"], "head": spec.get("head"), "ground_speed": speeds,
+            gm = garment_map(cid, spec, taken, out)
+            heroes[cid] = {**({"outfit": spec["outfit"], "sex": spec["sex"], "garments": gm} if gm else {}),"file": f"{cid}.glb", "label": spec["label"], "avatar": spec["avatar"], "head": spec.get("head"), "ground_speed": speeds,
                            "height_m": height, "triangles": tris, "face": sorted(FACE_KEYS),
                            "clips": [t.name for t in rig.animation_data.nla_tracks], **({"neck_camera": cam} if cam else {})}
     if not args.no_export:

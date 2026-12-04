@@ -17,6 +17,8 @@
 //     does not hold the hour, the sky and Continue inside its first screen, a choice of hour or sky there does not
 //     change the street, or opened out it lacks any hour, any sky, the sound, the words, the frame rate, the keys or
 //     the credits (issue 147);
+//   - the walk's menu's Wardrobe does not open the fitting (wardrobe.js), an outfit chosen on its card is not worn, a
+//     colour chosen is not on its garment, or Done does not give the street back;
 //   - the walk's Replay button does not open the replay with its panel and nothing of the walk's corner over it, or Done
 //     does not give the street back (replay.js; tools/replay_check.js plays it whole);
 //   - the camera (photo mode) does not open from the walk's own button, its controls cover more of the frame than they
@@ -534,6 +536,29 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       await p.evaluate(() => { for (const d of document.querySelectorAll('#gw-menu details')) d.open = false; document.getElementById('g-menu').scrollTop = 0; });
       await press('#gw-continue'); await gone('#g-menu');
       if (await visible('#g-menu')) fail('the menu\'s Continue does not shut it (off the screen, or under something)');
+      // the wardrobe, from the walk's menu (wardrobe.js): the fitting opens with the street held, an outfit chosen on its
+      // card is worn, a colour chosen is on its garment, and Done gives the street back
+      await press('#g-walk-acts [data-do="menu"]'); await shown('#g-menu');
+      await p.locator('#gm-wardrobe').scrollIntoViewIfNeeded().catch(() => {});
+      await press('#gm-wardrobe');
+      if (!(await until(() => { const w = window.__game.wardrobe(); return !!w && w.on && !document.getElementById('g-fit').hidden; }, undefined, 20000))) fail('the menu\'s Wardrobe does not open the fitting');
+      else {
+        const want = await p.evaluate(() => { const sex = window.__game.playing() === 'M' ? 'M' : 'W'; return { sex, hero: sex === 'W' ? 'H_Kagami_W_coat' : 'H_Kagami_M_tweed', id: sex === 'W' ? 'coat' : 'tweed' }; });
+        await press(`#g-fit [data-k="outfit"] [data-v="${want.id}"]`);
+        if (!(await until(h => window.__game.player.rig.character === h && !!window.__game.player.rig.wardrobe, want.hero, 120000))) fail(`the fitting: ${want.hero} chosen on its card is not worn (${await p.evaluate(() => window.__game.player.rig.character)})`);
+        else {
+          await p.locator('#g-fit [data-k="outer"] [data-v="navy"]').scrollIntoViewIfNeeded().catch(() => {});
+          await press('#g-fit [data-k="outer"] [data-v="navy"]');
+          const on = await p.evaluate(() => { const m = window.__game.player.rig.wardrobe[0]; return m ? m.userData.garm.uOn.value.x : 0; });
+          if (!on) fail('the fitting: navy chosen for the outer layer is not on it'); else ok(`the fitting: ${want.hero} worn, its outer layer navy`);
+          await p.waitForTimeout(1500); await shot('6-wardrobe');
+        }
+        await p.locator('#gf-done').scrollIntoViewIfNeeded().catch(() => {});
+        await press('#gf-done');
+        if (!(await until(() => { const g = window.__game; return !g.wardrobe().on && !g.cine.active && !document.getElementById('game-stage').classList.contains('fitting'); }, undefined, 120000))) fail('the fitting\'s Done does not give the street back');
+        else ok('the fitting\'s Done gives the street back');
+        await p.evaluate(() => { const g = window.__game, w = g.wardrobe(); for (const x of ['W', 'M']) w.set(x, 'outfit', 'jacket'); localStorage.removeItem('bh.wardrobe.v1'); return g.dressPlayer(); }); // (the rest of the walk in the jacket, as its stills were taken)
+      }
     }
     // the camera, by Hachiko and facing him: the photograph is the first of the views of Shibuya (walktalk.js views), its
     // name put up over the street and its picture in the menu's album

@@ -294,7 +294,7 @@ window.OEWalk = (function () {
       // (what the page keeps one of: your car and the way into the story, with their handlers; the stories and tonight,
       // which game.js fills; the sound, the frame rate and the words)
       const acts = menu.querySelector('.gw-acts'), side = menu.querySelector('.gw-side'), opts = menu.querySelector('#gw-opts .gw-fold-in');
-      for (const id of ['#gm-car', '#gm-story', '#gm-title']) { const e = q(id); if (e) { homes.push([e, e.parentNode, e.nextSibling, e.classList.contains('primary')]); e.classList.remove('primary'); acts.appendChild(e); } }
+      for (const id of ['#gm-car', '#gm-wardrobe', '#gm-garage', '#gm-story', '#gm-title']) { const e = q(id); if (e) { homes.push([e, e.parentNode, e.nextSibling, e.classList.contains('primary')]); e.classList.remove('primary'); acts.appendChild(e); } }
       // (New walk, beside the title screen: one row that says what it replaces; pressed, the page opens again on a new
       // walk's hour and sky, Back on it leaving nothing changed but the walk already let go. Asked twice before)
       const again = document.createElement('button');
@@ -334,6 +334,7 @@ window.OEWalk = (function () {
       range.value = String(Math.round(c.min)); range.style.setProperty('--at', `${(c.min / 1439 * 100).toFixed(2)}%`);
       menu.querySelector('#gw-clock-v').textContent = ctx.fmt(c.min);
       const car = menu.querySelector('#gm-car'); if (car) car.hidden = !ctx.car || r.mode !== 'foot';
+      for (const id of ['#gm-wardrobe', '#gm-garage']) { const b = menu.querySelector(id); if (b) b.hidden = r.mode !== 'foot' || (id === '#gm-garage' && !ctx.car); } // (the wardrobe and the garage on foot: wardrobe.js)
     }
     // a story of the walk put away (walktalk.js): its name over the street for a few seconds, and how many are told
     const told = document.createElement('div');
