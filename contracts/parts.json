@@ -42,7 +42,8 @@
     "web/game/happen.js",
     "web/game/places.js",
     "web/game/modeltext.js",
-    "web/game/quests.js"
+    "web/game/quests.js",
+    "web/game/wardrobe.js"
    ],
    "checks": [
     "story",
@@ -107,6 +108,9 @@
      "create"
     ],
     "OEWalkTalk": [
+     "create"
+    ],
+    "OEWardrobe": [
      "create"
     ]
    },
