@@ -3914,6 +3914,27 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let koban = null; // (the police box's eye on the walk: koban.js)
   let taken = null; // (a car taken on the walk: its driver and the street, taken.js)
   let radio = null; // (the car radio, on the walk only: radio.js)
+  // The earphones put in and taken out (radio.js on foot): the right hand up to the ear, the buds in (or out) at the top of
+  // the reach, and down again, in a second; laid over the walk or the stand by the arm's hold (people.js rig.hold, with
+  // rig.holdW its share), the buds hung on the head where its own ears are (people.js earbuds)
+  let earsShown = false, earG = null;
+  const earV = new THREE.Vector3(), earO = new THREE.Vector3();
+  function earTick(dt) {
+    const rig = player.rig, want = !!(radio && radio.ears) && player.mode === 'foot';
+    if (!rig.earAt || player.mode !== 'foot') { if (earG) { earG = null; rig.hold = null; rig.holdW = null; } earsShown = want; return; }
+    if (want !== earsShown && !earG) earG = { t: 0, put: want, swapped: false };
+    if (!earG) return;
+    earG.t += dt;
+    const u = earG.t / 1.05, ease = x => x * x * (3 - 2 * x), w = u < 0.38 ? ease(u / 0.38) : u < 0.62 ? 1 : ease(Math.max(0, 1 - (u - 0.62) / 0.38));
+    if (!earG.swapped && u >= 0.5) { earG.swapped = true; earsShown = earG.put; } // (in, or out, as the fingers are at the ear)
+    if (u >= 1 || !rig.earAt(0, earV)) { earG = null; rig.hold = null; rig.holdW = null; earsShown = want; return; }
+    const o = rig.earOut(0), f = rig.earOut(1);
+    if (!o || !f) { earG = null; rig.hold = null; rig.holdW = null; earsShown = want; return; }
+    // (the fist under the ear and a little out and forward, the forearm rising to it, so that the fingers, which reach past
+    // the fist, are at the bud: aimed at the ear itself, the open hand stood over the head like a wave)
+    const fwd = earO.crossVectors(f.set(0, 1, 0), o).normalize(); // (up × the right ear's out: the way the face looks)
+    rig.hold = earV.addScaledVector(o, 0.045).addScaledVector(fwd, 0.03).add(f.set(0, -0.1, 0)).clone(); rig.holdW = w;
+  }
   // a controller (pad.js): its buttons are the keys the keyboard has for them, its sticks are read in simulate, and the
   // card or panel that is up has its buttons moved through and pressed
   const padOpen = () => (window.OECredits && OECredits.open() ? OECredits.el : null) || [['#g-story-log', 'on'], ['#g-story-fail', 'on'], ['#g-story-spend', 'on'], ['#g-story-end', 'on'], ['#g-story-album', 'on']].map(([q, c]) => { const e = $(q); return e && e.classList.contains(c) ? e : null; }).find(Boolean)
@@ -5862,10 +5883,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // the menu has it too
     if (player.rig.setLook) {
       const s = story && story.on && story.state, holds = !!s && (s.fi > 0 || (s.phase === 'stop' && /^(shoot|shown|failed)$/.test(s.beat)) || s.phase === 'after');
-      if (player.rig.oldCam !== holds) {
-        const h = lib && lib.heroes && lib.heroes[player.rig.character];
-        player.rig.oldCam = holds;
-        player.rig.setLook({ acc: holds ? ['camera1964'] : null, neckcam: (h && h.neck_camera) || null });
+      if (player.rig.oldCam !== holds || player.rig.earsOn !== earsShown) {
+        const h = lib && lib.heroes && lib.heroes[player.rig.character], acc = [];
+        player.rig.oldCam = holds; player.rig.earsOn = earsShown;
+        if (holds) acc.push('camera1964');
+        if (earsShown) acc.push('earbuds'); // (the radio's earphones, on foot on the walk: earTick)
+        player.rig.setLook({ acc: acc.length ? acc : null, neckcam: (h && h.neck_camera) || null });
       }
     }
     storyHeliDrop(); // (a story's helicopter, put away and out of sight, let go: storyHeliAway)
@@ -6254,6 +6277,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const inCar = player.mode === 'car' && !!myCar && player.vehicle === myCar, st = myCar && myCar.D.st, away = st ? Math.hypot(st.x - player.x, st.y - player.y, (st.z || 0) - (player.z || 0)) : 1e9;
       const car = walk && walkUi && walkUi.walking && myCar && (inCar || (player.mode === 'foot' && away < 34)) ? myCar : null;
       const foot = !!(walk && walkUi && walkUi.walking && player.mode === 'foot' && !player.auto); // (earphones: on foot on the walk; out when someone talks to you or a film or a story's moment takes the screen)
+      earTick(dt);
       radio.tick(dt, { car, inside: inCar, view: cam.mode, camDist: cam.dist || 7.5, away, foot, talk: dlg.open || cine.active || !!closeup || !!(story && story.film) || !!(overture && overture.active), hush: photo.on || dlg.open || cine.active || !$('#g-menu').hidden });
     }
     if (walk && koban && walkUi.walking && !photo.on && !cine.active) koban.tick(dt, { mode: player.mode, x: player.x, y: player.y, z: player.z, taken: !!(myCar && myCar.taken && player.mode === 'car'), speed: player.mode === 'car' && myCar ? Math.abs(myCar.D.st.speed) : 0 }); // (the koban's eye on the crossing, by the world's own step: koban.js)

@@ -142,6 +142,8 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
   }
   const stdMat = hex => MAT[hex] || (MAT[hex] = hex === 'clear' ? vinylMaterial()
     : new THREE.MeshStandardMaterial({ color: lin(hex), roughness: 0.75, metalness: 0, side: THREE.DoubleSide }));
+  // (the earphones' plastics: glossier than the clothes' stdMat)
+  const budMat = (hex, rough) => MAT[`bud${hex}`] || (MAT[`bud${hex}`] = new THREE.MeshStandardMaterial({ color: lin(hex), roughness: rough, metalness: 0 }));
   // an open umbrella's canopy: eight panels over a cone, open underneath (the apex up)
   // (a metre across, as a convenience store's 60 cm umbrella is open: UMB_R; UMB_H from its rim to its tip)
   const UMB_R = 0.5, UMB_H = 0.22;
@@ -231,6 +233,32 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
       M(geo('chat2', () => new THREE.CylinderGeometry(0.1, 0.122, 0.05, 18)), '#f4f1ea', h.clone().add(V3(0, 0.12, 0))),
       M(geo('chat3', () => new THREE.CylinderGeometry(0.078, 0.1, 0.05, 18)), '#d9262c', h.clone().add(V3(0, 0.17, 0))),
       M(geo('chat4', () => new THREE.SphereGeometry(0.03, 8, 6)), '#f4f1ea', h.clone().add(V3(0, 0.38, 0)))] },
+    // earphones, a pair of wireless buds (radio.js, on foot on the walk): each a glossy shell in the bowl of the ear, its
+    // stem down along the jaw and a little forward, a dark grille on the outside and a soft grey tip into the ear. Placed
+    // from the head's own mesh (ears, below: where this head's ears are), not fitted from a general head, so every
+    // character's sit in its own ears; exact: built where they belong, no head's fit laid over them
+    earbuds: { bone: 'Head', exact: true, build: (M, h, c, look, real, ref, ears) => {
+      if (!ears) return [];
+      const out = [], shell = budMat('#f2f1ed', 0.24), tip = budMat('#b5b9be', 0.55), grille = budMat('#6b6f75', 0.5), metal = budMat('#c4c8cc', 0.32);
+      // (a shell of 19 mm by 15, its soft tip turned into the ear, a stem 23 mm long and a little flat, a metal end to it)
+      const bud = geo('bud', () => new THREE.SphereGeometry(0.0094, 20, 14).scale(0.8, 0.95, 1));
+      const tipG = geo('budtip', () => new THREE.SphereGeometry(0.0052, 14, 10).scale(0.7, 1, 1));
+      const stem = geo('budstem', () => new THREE.CylinderGeometry(0.0029, 0.0033, 0.023, 16).scale(0.82, 1, 1));
+      const capG = geo('budcap', () => new THREE.CylinderGeometry(0.0029, 0.0029, 0.0016, 16).scale(0.82, 1, 1));
+      const slot = geo('budslot', () => new THREE.SphereGeometry(0.0011, 10, 8).scale(0.4, 1.7, 1));
+      for (const e of ears) {
+        if (e.covered) continue;
+        const o = e.out, P = e.at, sgn = Math.sign(o.x) || 1, put = (g, m, at, q) => { const x = new THREE.Mesh(g, m); x.position.copy(at); if (q) x.quaternion.copy(q); x.castShadow = false; x.userData.earbud = true; out.push(x); };
+        // (the stem hangs down and leans forward to the jaw and a little out, as a bud sits in an ear)
+        const lean = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.34, 0, sgn * 0.12));
+        put(bud, shell, P.clone().addScaledVector(o, 0.002));
+        put(tipG, tip, P.clone().addScaledVector(o, -0.0055).add(V3(0, 0.0005, 0.0015)));
+        put(slot, grille, P.clone().addScaledVector(o, 0.0083).add(V3(0, 0.0042, 0.0045)), lean);
+        put(stem, shell, P.clone().add(V3(0, -0.0165, 0.0054)).addScaledVector(o, 0.0022), lean);
+        put(capG, metal, P.clone().add(V3(0, -0.0272, 0.0094)).addScaledVector(o, 0.0034), lean);
+      }
+      return out;
+    } },
     glasses: { bone: 'Head', build: (M, h) => {
       const r = geo('gl', () => new THREE.TorusGeometry(0.032, 0.004, 6, 14));
       return [M(r, '#161616', h.clone().add(V3(-0.045, 0.035, 0.172))), M(r, '#161616', h.clone().add(V3(0.045, 0.035, 0.172))),
@@ -1405,6 +1433,53 @@ ${PAT_GLSL}`)
       const r = p(bone.Bip01_REye), l = p(bone.Bip01_LEye);
       headFit = { s: V3(1.1 * r.distanceTo(l) / 0.09, 1.05, 0.8), mid: r.add(l).multiplyScalar(0.5).add(V3(0, -0.03, -0.105)) };
     }
+    // Where this head's ears are (for the earphones), read once from its own skin, as it is built: the head's mesh (its material *_head,
+    // not the hair's cards) a little under the eyes and behind them, each side's farthest point out, the rim of the ear;
+    // the bud sits just in from that rim, in the bowl, at the rim's middle height. { at, out } a side,
+    // in the figure's own space (as ref), or null for a head that is not a real one
+    let earsAt;
+    const earsOf = () => {
+      if (earsAt !== undefined) return earsAt;
+      earsAt = null;
+      if (!bone.Bip01_REye || !bone.Bip01_LEye) return null;
+      const p = b => V3(0, 0, 0).setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(mInv, b.matrixWorld));
+      const r = p(bone.Bip01_REye), l = p(bone.Bip01_LEye), mid = r.clone().add(l).multiplyScalar(0.5), side = V3(0, 0, 0).subVectors(r, l).setY(0).normalize();
+      const fwd = V3(0, 1, 0).cross(side).normalize(); // (which way the face looks: eyes in front of the ears)
+      const pts = [[], []], low = [[], []], v = V3(0, 0, 0), rel = new THREE.Matrix4();
+      model.traverse(o => {
+        if (!o.isMesh || !o.material || !/_head$/.test(o.material.name || '')) return;
+        const pa = o.geometry.attributes.position; if (!pa) return;
+        if (!o.isSkinnedMesh) rel.multiplyMatrices(mInv, o.matrixWorld);
+        for (let i = 0; i < pa.count; i++) {
+          v.fromBufferAttribute(pa, i); if (!o.isSkinnedMesh) v.applyMatrix4(rel);
+          const dy = v.y - mid.y, dz = v.clone().sub(mid).dot(fwd), dx = v.clone().sub(mid).dot(side);
+          if (dz > -0.045 || dz < -0.16 || Math.abs(dx) < 0.045) continue;
+          if (dy >= -0.065 && dy <= 0.01) pts[dx > 0 ? 0 : 1].push([dx, v.clone()]);
+          else if (dy >= -0.13 && dy <= -0.085) low[dx > 0 ? 0 : 1].push(Math.abs(dx)); // (under the ear, at the jaw)
+        }
+      });
+      if (!pts[0].length || !pts[1].length) return null;
+      earsAt = pts.map((q, k) => {
+        const sgn = k === 0 ? 1 : -1, far = Math.max(...q.map(a => Math.abs(a[0]))), rim = q.filter(a => Math.abs(a[0]) > far - 0.008).map(a => a[1]);
+        const c = rim.reduce((s, a) => s.add(a), V3(0, 0, 0)).multiplyScalar(1 / rim.length), out = side.clone().multiplyScalar(sgn);
+        const at = c.clone().addScaledVector(out, -0.0025).addScaledVector(fwd, 0.010).add(V3(0, -0.010, 0)); // (its back in the bowl of the ear, its shell standing out of it a little: tools/earbud_shot.js measures it against the drawn head)
+        // (an ear stands out of a narrower jaw; hair that covers it, a bob, carries on down past it nearly as wide. Covered,
+        // the bud is in the ear under the hair, as it is in life, and nothing of it is drawn: drawn on the hair it was a
+        // bud stuck on a wig, through its strands)
+        const covered = low[k].filter(x => x > far - 0.012).length >= 4;
+        return { at, out, covered };
+      });
+      return earsAt;
+    };
+    earsOf(); // (now, in the reference pose the figure is built in, as ref and headFit are: asked first later, the figure has
+    // been placed in the world and walks, its bones no longer the frame its skin's vertices are in, and nothing was found)
+    // where an ear is in the world as the figure stands now (k 0 or 1: which side), for the hand that puts a bud in
+    rig.earAt = (k, out = V3(0, 0, 0)) => {
+      const e = earsOf(); if (!e || !bones.Head || !ref.Head) return null;
+      return out.copy(e[k].at).applyMatrix4(ref.Head.inv).applyMatrix4(bones.Head.matrixWorld);
+    };
+    rig.earsCovered = () => { const e = earsOf(); return e ? e.map(q => q.covered) : null; }; // (tools/earbud_shot.js)
+    rig.earOut = k => { const e = earsOf(); return e ? e[k].out.clone().transformDirection(model.matrixWorld) : null; };
     let accKey = '', accObjs = [];
     const mk = (g, hex, pos, scale, turn, rotZ) => {
       const m = new THREE.Mesh(g, stdMat(hex));
@@ -1430,10 +1505,10 @@ ${PAT_GLSL}`)
         if (!a || !ref[bn]) continue;
         const grp = new THREE.Group();
         const anchor = ref[bn].pos.clone();
-        const fit = bn === 'Head' && headFit;
+        const fit = bn === 'Head' && headFit && !a.exact;
         if (fit) anchor.copy(fit.mid);
         else if (bn === 'Head') { anchor.y += 0.11; anchor.z -= 0.05; }   // the middle of the head
-        for (const m of a.build(mk, anchor, grip[bn], look, !!headFit, ref)) {
+        for (const m of a.build(mk, anchor, grip[bn], look, !!headFit, ref, a.exact ? earsOf() : null)) {
           if (fit) { m.position.sub(anchor).multiply(fit.s).add(anchor); m.scale.multiply(fit.s); }
           grp.add(m);
         }
@@ -2027,7 +2102,7 @@ ${PAT_GLSL}`)
     rig.clipName = () => (cur ? cur.getClip().name : null); // (the clip it plays now: tools/crowd_still.js reads it)
     // something held out in the right hand: rig.hold is where the fist goes (a point in the world, or null), and
     // rig.fist(out) where the wrist is as posed
-    rig.hold = null;
+    rig.hold = null; rig.holdW = null;
     rig.fist = out => (reaches ? arms[1].wr.getWorldPosition(out) : null);
     // speed in m/s, mode 'ground' | 'air' | 'sit' | 'talk'; t is the game clock. Seated, the
     // root is where the feet rest: thighs forward, shins down, the hips a chair's height above it
@@ -2070,7 +2145,12 @@ ${PAT_GLSL}`)
       headBack();
       mixer.update(dt);
       if (mode === 'sit') seat();
-      else if (rig.hold && reaches) holdUmbrella(rig.hold);
+      else if (rig.hold && reaches) {
+        holdUmbrella(rig.hold);
+        // (holdW under 1: only that share of the way from the clip's arm to the hold, as a gesture rises and falls; the
+        // clip's arm is armHeld, put back before the mixer runs as ever)
+        if (rig.holdW != null && rig.holdW < 1 && armHeld) { const a = arms[1], w = Math.max(0, rig.holdW); a.ua.quaternion.copy(sq2.copy(armHeld[0]).slerp(a.ua.quaternion, w)); a.la.quaternion.copy(sq2.copy(armHeld[1]).slerp(a.la.quaternion, w)); }
+      }
       else if (umbUp) umbLay();
       if (mode !== 'sit' && mode !== 'air' && OPT.clearArms) armsClear(dt);
       // the walk cycle as a phase, two steps per cycle (footsteps)

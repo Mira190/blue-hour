@@ -969,7 +969,20 @@ Radio button) put the earphones in at your own station and turn round the statio
 dry (0.85 of the level, no low-pass), the street stepped back by about 7 dB (the world's bus, `audio.js` `radioLevel`'s
 `street`) but there; the card says Earphones under the frequency. They come out by themselves, with a card that says so,
 when someone talks to you, a film or a closer look takes the screen, or you get into a car (whose radio then plays). On a
-phone they are the same media element. Not yet: a visible model of them, or the gesture of putting them in.
+phone they are the same media element.
+
+*Their model and the gesture* (`people.js` `earbuds`, `game.js` `earTick`). A pair of wireless buds, made in three.js: a
+glossy shell of 19 by 15 mm, a soft grey tip into the ear, a small grille slot, a slightly flat stem of 23 mm leaning
+forward to the jaw and a metal end. They are hung on the head where that head's own ears are, read once from its skin as
+it is built (the head's mesh a little under and behind the eyes, each side's farthest point out, the rim; the bud just in
+from it, in the bowl), not fitted from a general head; `tools/earbud_shot.js` holds each bud's middle within -6 to 12 mm
+of the drawn skin. An ear covered by hair (a bob: the head's shell carries on down past the ear nearly as wide, where an
+open ear stands out of a narrower jaw) has its bud in it under the hair and nothing of it drawn: drawn on the hair it was a
+bud stuck on a wig through its strands. So on Kagami as a man they are seen, on Kagami as a woman, under her bob, they are
+not, as in life. Putting them in or taking them out is a gesture of a second: the right hand rises (the arm's hold that
+holds an umbrella, `rig.hold`, by a share `rig.holdW` that rises and falls), the fingers reach the ear, the buds appear or
+go as they are there, and the hand comes down. `tools/earbud_shot.js` (desktop and phone, both people) takes the gesture
+at its three moments and each head close from both sides and in front.
 
 **On a phone.** On any touch screen the radio is a media element's (`audio.js` `tune`, `?radio=el|web` to pick), as a
 phone's music is ("A phone's music"): the system's own player decodes the file in another process, a few seconds ahead,
