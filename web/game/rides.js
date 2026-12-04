@@ -148,10 +148,13 @@ window.OEGameRides = function (g) {
   // the kerb side of where it will stand, from its flank 2.2 m out over the pavement along its length, is looked at, and
   // where a rail is there the stop is brought back along its way to the first opening with its kerb side still on the
   // carriageway (as far as 25 m, never behind where it is now); none found, it stops where it was to.
-  const railAt = (x, y) => { for (const h of g.G.hero || []) if (h.rail && h.rail(x, y)) return true; return false; };
+  // (a level's rails once it is ready, h.ready, hero.js: read while it was still loading they were not yet the ones built, and
+  // a ride ordered then by the Scramble was sent 24 m on to an opening the finished level does not have)
+  const railAt = (x, y) => { for (const h of g.G.hero || []) if (h.ready && h.rail && h.rail(x, y)) return true; return false; };
+  const railsAny = () => (g.G.hero || []).some(h => h.ready && h.rail);
   // whether the rails at (x, y) are known: no hero level reaches there, or every one that does has been built (game.js
   // builds a level's rail cells, h.rail, as it loads round you). A pick-up chosen before then was chosen blind to them
-  const railsKnown = (x, y) => (g.G.hero || []).every(h => !h.at || !h.r || Math.hypot(x - h.at[0], y - h.at[1]) > h.r + 20 || !!h.rail);
+  const railsKnown = (x, y) => (g.G.hero || []).every(h => !h.at || !h.r || Math.hypot(x - h.at[0], y - h.at[1]) > h.r + 20 || !!(h.ready && h.rail));
   // A ride ordered while the hero level round you was still loading chose its pick-up blind to the level's guard rails
   // (openPlace and openKerb saw none), and came to stop with one between its door and you; where the level was in first,
   // the same order was sent to the opening in the rail 30 m on. Which one a ride got was the race between the order and
@@ -204,9 +207,9 @@ window.OEGameRides = function (g) {
     return false;
   }
   // a car set off standing at that kerb (planOn: from 'kerb', pulled in) would stand in its rail
-  const railStart = pl => !pl.v && !!g.nav.carriageway && (g.G.hero || []).some(h => h.rail) && railAtKerb(pl.line, pl.s, pl.dir);
+  const railStart = pl => !pl.v && !!g.nav.carriageway && railsAny() && railAtKerb(pl.line, pl.s, pl.dir);
   function openPlace(pl) {
-    if (!pl || !g.nav.carriageway || !(g.G.hero || []).some(h => h.rail) || !railAtKerb(pl.line, pl.s, pl.dir)) return pl;
+    if (!pl || !g.nav.carriageway || !railsAny() || !railAtKerb(pl.line, pl.s, pl.dir)) return pl;
     const len = g.roadNet.L[pl.line].len;
     for (let d = 1.5; d <= 40; d += 1.5) for (const sg of [-1, 1]) {
       const s = pl.s + sg * d * pl.dir;
@@ -227,7 +230,7 @@ window.OEGameRides = function (g) {
   }
   function openKerb(o) {
     const st = o.drv.st, e0 = st.end;
-    if (!(g.G.hero || []).some(h => h.rail) || !railBeside(o, e0)) return;
+    if (!railsAny() || !railBeside(o, e0)) return;
     for (let d = 1.5; d <= 25 && e0 - d > st.s + 12; d += 1.5) if (!railBeside(o, e0 - d)) { st.end = e0 - d; o.kerbBack = d; return; }
   }
   // the first person along a driver's way (cars.js chauffeur people: ps, np points step apart from its bumper): how far
