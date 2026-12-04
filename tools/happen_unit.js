@@ -16,6 +16,7 @@ const R = path.join(__dirname, '..');
 let fails = 0, oks = 0;
 const fail = m => { fails++; console.log(`FAIL ${m}`); }, ok = () => { oks++; };
 const expect = (c, m) => (c ? ok(m) : fail(m));
+// (materials as arrays, as the pass's card has: disposed each)
 const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : any), apply: () => any, construct: () => any, set: () => true });
 const el = () => ({ classList: { add() {}, toggle() {}, remove() {} }, appendChild() {}, setAttribute() {}, dataset: {}, style: {}, querySelector: () => el(), textContent: '' });
 global.window = global;
