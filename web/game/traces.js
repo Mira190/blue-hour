@@ -77,8 +77,8 @@ window.OETraces = (function () {
     // the paper: a strip folded long, tied round the rail in a knot, its two ends hanging (built once, 1 draw a note)
     paperGeo = (() => {
       const parts = [];
-      const knot = new THREE.BoxGeometry(0.05, 0.032, 0.034); knot.translate(0, -0.006, 0); parts.push(knot);
-      for (const s of [-1, 1]) { const t = new THREE.PlaneGeometry(0.028, 0.085, 1, 3); t.translate(0, -0.05, 0); t.rotateZ(s * 0.28); t.rotateY(s * 0.35); t.translate(s * 0.012, -0.012, 0.012 * s); parts.push(t); }
+      const knot = new THREE.BoxGeometry(0.06, 0.04, 0.05); knot.translate(0, -0.006, 0); parts.push(knot);
+      for (const s of [-1, 1]) { const t = new THREE.PlaneGeometry(0.034, 0.12, 1, 3); t.translate(0, -0.07, 0); t.rotateZ(s * 0.28); t.rotateY(s * 0.35); t.translate(s * 0.012, -0.012, 0.012 * s); parts.push(t); }
       return merge(THREE, parts);
     })();
     }

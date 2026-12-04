@@ -104,9 +104,14 @@ async function run(p, opts = {}) {
   // the side a person stands on: the side whose ground is a footway, not a carriageway
   const faced = await p.evaluate(list => list.map(a => {
     const g = window.__game, n = [-a.along[1], a.along[0]];
-    const side = s => { const x = a.x + n[0] * 0.7 * s, y = a.y + n[1] * 0.7 * s; const c = g.nav.carriageway ? g.nav.carriageway(x, y) : null; const f = g.nav.floorAt(x, y, a.z + 0.5); return (c ? 0 : 2) + (f && Math.abs(f.z - a.z) < 0.4 ? 1 : 0); };
+    // (what is drawn under each side, a metre and two out: paving, setts or tactile strips a footway; asphalt a road,
+    // whether or not the walk's grid calls it a carriageway: a taxi lane by Hachiko Square is not one)
+    const T = window.THREE, rc = new T.Raycaster(), dn = new T.Vector3(0, -1, 0);
+    const grounds = []; g.world.traverse(o => { if (o.isMesh && /ground_(paver|sett|tact|asphalt)/.test(o.name || '')) grounds.push(o); });
+    const under = (x, y) => { rc.set(new T.Vector3(x, a.z + 2, -y), dn); rc.far = 4; const h = rc.intersectObjects(grounds, false)[0]; return h ? (/asphalt/.test(h.object.name) ? -1 : 1) : 0; };
+    const side = s => { let k = 0; for (const d of [1, 2]) { const x = a.x + n[0] * d * s, y = a.y + n[1] * d * s; const c = g.nav.carriageway ? g.nav.carriageway(x, y) : null; const f = g.nav.floorAt(x, y, a.z + 0.5); k += (c ? 0 : 2) + (f && Math.abs(f.z - a.z) < 0.4 ? 1 : 0) + 2 * under(x, y); } return k; };
     const s = side(1) >= side(-1) ? 1 : -1;
-    return { face: Math.atan2(n[0] * s, n[1] * s), ok: Math.max(side(1), side(-1)) >= 2 };
+    return { face: Math.atan2(n[0] * s, n[1] * s), ok: Math.max(side(1), side(-1)) >= 4 };
   }), picked);
   console.log(`rails: ${rails.length} cells, ${picked.length} picked, ${faced.filter(f => f.ok).length} with a footway beside`);
   picked.forEach((a, i) => { if (faced[i].ok) anchors.push({ kind: 'paper', at: [+a.x.toFixed(2), +a.y.toFixed(2), +a.top.toFixed(2)], face: +faced[i].face.toFixed(3), ground: +a.z.toFixed(2) }); });
@@ -123,11 +128,11 @@ async function run(p, opts = {}) {
   }
   seed.anchors = anchors;
   if (opts.walks) {
-    // the crowd's walkers across the Scramble, a second at a time, for three minutes of the game's clock
+    // the crowd's walkers across the Scramble, a second at a time, for four minutes of the game's clock
     const rec = await p.evaluate(async area => {
       const g = window.__game, P = g.crowd.P, tr = new Map();
-      for (let s = 0; s < 180; s++) {
-        for (let k = 0; k < 20; k++) g.frame(0.05);
+      for (let s = 0; s < 240; s++) {
+        g.advance(1); // (the world stepped a second, nothing drawn)
         for (let i = 0; i < g.crowd.active; i++) { const q = P[i]; if (q.state !== 'walk' || Math.hypot(q.x - area.at[0], q.y - area.at[1]) > area.r - 5) continue; let t = tr.get(q); if (!t) tr.set(q, t = []); t.push([s, Math.round(q.x * 2) / 2, Math.round(q.y * 2) / 2]); }
         if (s % 10 === 9) await new Promise(r => setTimeout(r, 0));
       }
