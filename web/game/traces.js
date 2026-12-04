@@ -196,7 +196,7 @@ window.OETraces = (function () {
       m.onBeforeCompile = sh => {
         sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
           { vec3 nv = normalize(normal); float rim = 1.0 - abs(dot(nv, normalize(vViewPosition)));
-            gl_FragColor.rgb += vec3(0.55, 0.68, 0.9) * pow(rim, 2.2) * 0.9;
+            gl_FragColor.rgb += vec3(0.6, 0.72, 0.95) * pow(rim, 2.0) * 1.25;
             gl_FragColor.a *= 0.42 + 0.58 * pow(rim, 1.4); }`);
       };
       return m;
@@ -267,7 +267,7 @@ window.OETraces = (function () {
         // (in as it comes, out as it goes: three seconds each, and fainter close to you, as a reflection is)
         const want = Math.min(1, (g.t - (g.t0 != null ? g.t0 : (g.t0 = g.t))) / 3, left / 3) * Math.min(1, Math.max(0.35, (far - 1.2) / 4));
         g.alpha += (want - g.alpha) * Math.min(1, dt * 3);
-        g.mat.opacity = 0.34 * g.alpha;
+        g.mat.opacity = 0.42 * g.alpha; // (under half opaque: seen as glass is, among the crowd and through it)
         g.rig.root.visible = g.alpha > 0.01;
         const z = ctx.ground(p.x, p.y, (g.z != null ? g.z : me.z) + 0.8);
         if (z != null) g.z = z;

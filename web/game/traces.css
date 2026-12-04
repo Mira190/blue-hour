@@ -65,9 +65,14 @@
   .g-note .in { padding: 16px 16px 14px; }
   .g-note .ph { font-size: 22px; }
   .g-note .own { font-size: 22px; }
-  .g-note .forms { grid-template-columns: 1fr; }
-  .g-note .forms button { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .g-note .forms button small { margin-top: 0; }
-  .g-note .phrases { grid-template-columns: 1fr; }
-  .game-stage .g-note-offer { bottom: max(150px, calc(env(safe-area-inset-bottom) + 140px)); font-size: 13px; }
+  /* (a phone's card holds its Leave it on the first screen: the forms in a row by their names, the phrases in two
+     columns, the buttons kept at the foot while the phrases scroll) */
+  .g-note .forms { gap: 6px; }
+  .g-note .forms button { padding: 9px 8px; }
+  .g-note .forms button small { display: none; }
+  .g-note .phrases { gap: 5px; }
+  .g-note .phrases button { font-size: 14px; padding: 8px 9px; }
+  .g-note[data-mode="leave"] footer { position: sticky; bottom: -14px; margin: 14px -16px -14px; padding: 12px 16px 14px; background: rgba(4, 8, 18, 0.92); }
+  /* (over the stick's own line, which teaches the thumbs at the foot of a phone's frame) */
+  .game-stage .g-note-offer { bottom: max(236px, calc(env(safe-area-inset-bottom) + 224px)); font-size: 13px; }
 }

@@ -57,7 +57,7 @@ or a post within reach; chalk always), the twelve phrases, and, only where `flag
 
 ### Walkers of other evenings
 
-A figure of the crowd's own people, drawn as glass: a cool tint, faint (a third of opaque at most), brighter at the
+A figure of the crowd's own people, drawn as glass: a cool tint, faint (under half opaque), brighter at the
 edges where the body turns from the eye, a depth pass of its own first so that the glass shows its nearest face and
 never an arm through a body. It walks a recorded path across the Scramble, fades in over three seconds as it comes
 and out as it goes, and is fainter still within a few metres of you, as a reflection in a shop window is. At most three

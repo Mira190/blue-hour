@@ -4,7 +4,7 @@
 //     offered while it is hidden (the seed not asked for, no note, no walker, no Leave a note);
 //   - shown, the place's seed is not fetched, the notes near Hachiko are not drawn where they belong (a paper within
 //     4 cm of its rail's anchor, a sticker on its post, chalk on the floor), or no walker of another evening comes and
-//     is drawn as glass (faint: under 0.35 opaque, never more);
+//     is drawn as glass (faint: under 0.45 opaque, never more);
 //   - beside a paper note the line at the foot of the frame does not offer it, Read (U, or a tap) does not open its
 //     card with the phrase in the page's language, a stamp is not taken once (and refused a second time), or Report
 //     does not hide it;
@@ -125,7 +125,7 @@ const PORT = process.env.PORT || 8800;
     if (!glass) fail(`no walker of another evening came in 24 s by the crossing (${JSON.stringify(s.ghosts)})`);
     else {
       const op = await p.evaluate(() => { const o = window.__game.others(); let max = 0, depth = 0; o.root.traverse(q => { if (q.isMesh && q.material && q.material.name === 'others_glass') max = Math.max(max, q.material.opacity); if (q.isMesh && q.name === 'others_glass_depth') depth++; }); return { max, depth }; });
-      if (op.max > 0.35) fail(`a walker drawn at ${op.max.toFixed(2)} opaque`);
+      if (op.max > 0.45) fail(`a walker drawn at ${op.max.toFixed(2)} opaque`);
       else if (!op.depth) fail('a walker drawn without its depth pass');
       else ok(`a walker of another evening: ${glass.length} in sight, glass at ${op.max.toFixed(2)}, its depth pass first`);
       // (turned to the nearest, for its still)
