@@ -94,7 +94,8 @@ window.OEKoban = (function () {
     // your car through a red within sight of the box (game.js redLight), or a car of the traffic taken there (game.js
     // takeNow): noticed at once
     function note(kind, p) {
-      if ((kind !== 'red' && kind !== 'take') || Math.hypot(kx - p.x, ky - p.y) > watch * (kind === 'take' ? 1.2 : 1.5)) return false;
+      // (strew: a habit of knocking the street's things over within its sight, loose.js)
+      if ((kind !== 'red' && kind !== 'take' && kind !== 'strew') || Math.hypot(kx - p.x, ky - p.y) > watch * (kind === 'take' ? 1.2 : 1.5)) return false;
       st.x = p.x; st.y = p.y; cars++;
       lvl = Math.max(lvl, stage ? WATCHED : NOTICED) + 1e-3; quiet = 0;
       stage = stage ? 2 : 1;

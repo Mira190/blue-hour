@@ -1425,5 +1425,8 @@
   "dyn.take.sub.3": "不会吧！谁来拦住那个人！",
   "dyn.koban.say.take.1": "喂！那辆车不是你的。请开回来。",
   "dyn.koban.say.take.2": "我都看见了。请把车还给司机。",
-  "dyn.koban.say.take.3": "别急。把车停回原来的地方。"
+  "dyn.koban.say.take.3": "别急。把车停回原来的地方。",
+  "dyn.koban.say.strew.1": "请别把街上的东西弄倒。",
+  "dyn.koban.say.strew.2": "这已经是你撞倒的第三样了。走路小心点。",
+  "dyn.koban.say.strew.3": "那些东西总得有人去扶起来的。"
 }
