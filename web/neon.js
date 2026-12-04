@@ -381,6 +381,10 @@ vec3 oePool(vec3 wp, vec3 nv) { return oePoolAt(wp) * saturate(0.5 + 0.5 * dot(n
       const c = cm[Math.min(cm.length - 1, clip * F + Math.floor(ct * F))];
       if (!c) return null;
       const on = s.on < s.off ? hour >= s.on && hour <= s.off : hour >= s.on || hour <= s.off;
+      // (the city's own channel over the programme, on the walk: its picture's mean colour, as far as its wipe has come;
+      // not in the synchronised slot, which keeps its screens: web/game/voice.js, world.js "led_screen")
+      const lv = info.clock.live && info.clock.live.of ? info.clock.live.of(m, s.id) : null;
+      if (lv && lv.k > 0 && !(s.sync > 0.5 && sc >= 0 && st < sl)) return tmp.copy(c).lerp(lv.col, lv.k).multiplyScalar(on ? s.bright * (2.4 + (1 - 2.4) * night) : 0);
       return tmp.copy(c).multiplyScalar(on ? s.bright * (2.4 + (1 - 2.4) * night) : 0);
     }
     if (screens.length && Wd.night && Wd.night.setGlowScale) Wd.night.setGlowScale(0.3);

@@ -1,7 +1,7 @@
 // handset.js: a part of the game cut out of game.js (tools/cut.js; docs/SEAMS.md, "The cut of game.js").
 // `g` is the rest of the game, by name. What this part asks of it:
 //   $, H, base, bringCar, cancelRide, clockT, destinations, eta, fmtSec, life, myCar, on, orderRide, player, ride,
-//   rideCar, touch
+//   rideCar, touch, voice, walk
 // and what it gives back:
 //   phone, phoneRender, phoneShow, rideMapFrame, rideOn
 'use strict';
@@ -35,15 +35,19 @@ window.OEGameHandset = function (g) {
     phone.map.hidden = !(phone.view === 'ride' && rideOn());
     if (phone.view === 'home') {
       g.$('#gph-title').textContent = tr('phone.title');
-      html = (phone.note && g.clockT - phone.noteT < 8 ? `<p class="note">${phone.note}</p>` : '') // (why the ride just ordered isn't coming)
-        + `<div class="list">${item(tr('phone.ride.order'), rideOn() ? tr(g.ride.phase === 'coming' ? 'phone.ride.coming' : g.ride.phase === 'waiting' ? 'phone.ride.waiting' : 'phone.ride.taking', { name: g.ride.name }) : tr('phone.ride.order_note'), () => phoneShow(rideOn() ? 'ride' : 'where'))}`
-        + `${g.myCar ? item(tr('phone.car.bring'), tr('phone.car.away', { m: Math.round(Math.hypot(g.myCar.D.st.x - g.player.x, g.myCar.D.st.y - g.player.y)) }), () => { g.bringCar(); phoneShow(false); }) : ''}${g.life && g.life.phone ? g.life.phone.home(item, phoneShow) : ''}</div>`
-        + `<p class="note">${tr(g.touch ? 'phone.hail_touch' : 'phone.hail_key')}</p>`;
+      html = (g.voice ? g.voice.phone.line() : '') // (the night's news along the top, on the walk: voice.js)
+        + (phone.note && g.clockT - phone.noteT < 8 ? `<p class="note">${phone.note}</p>` : '') // (why the ride just ordered isn't coming)
+        + `<div class="list">${g.walk ? '' : item(tr('phone.ride.order'), rideOn() ? tr(g.ride.phase === 'coming' ? 'phone.ride.coming' : g.ride.phase === 'waiting' ? 'phone.ride.waiting' : 'phone.ride.taking', { name: g.ride.name }) : tr('phone.ride.order_note'), () => phoneShow(rideOn() ? 'ride' : 'where'))}`
+        + `${g.myCar ? item(tr('phone.car.bring'), tr('phone.car.away', { m: Math.round(Math.hypot(g.myCar.D.st.x - g.player.x, g.myCar.D.st.y - g.player.y)) }), () => { g.bringCar(); phoneShow(false); }) : ''}${g.life && g.life.phone ? g.life.phone.home(item, phoneShow) : ''}${g.voice ? g.voice.phone.home(item, phoneShow) : ''}</div>`
+        + (g.walk ? '' : `<p class="note">${tr(g.touch ? 'phone.hail_touch' : 'phone.hail_key')}</p>`); // (on the walk no ride is ordered: its taxis are the traffic's)
     } else if (phone.view === 'where') {
       g.$('#gph-title').textContent = tr('phone.where.title');
       const list = g.destinations(g.player.x, g.player.y);
       html = `<div class="list">${list.map(d => item(d.name, d.note, () => phoneShow(g.orderRide(d) ? 'ride' : 'home'))).join('')}</div>`
         + `<div class="row"><button class="btn" data-back>${tr('phone.back')}</button></div>`;
+    } else if (g.voice && g.voice.phone.view(phone.view)) { // the feed of your photographs and the night's news (voice.js, feed.js)
+      g.$('#gph-title').textContent = g.voice.phone.title(phone.view);
+      html = g.voice.phone.render(phone.view);
     } else if (g.life && g.life.phone && g.life.phone.view(phone.view)) { // the hub's own pages (phone.js)
       g.$('#gph-title').textContent = g.life.phone.title(phone.view);
       html = g.life.phone.render(phone.view);
@@ -77,6 +81,7 @@ window.OEGameHandset = function (g) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.hasAttribute('data-back')) phoneShow('home');
+    else if (b.hasAttribute('data-news')) phoneShow('news');
     else if (phone.acts[+b.dataset.k]) phone.acts[+b.dataset.k]();
   });
   g.on(g.$('#gph-close'), 'click', () => phoneShow(false));
