@@ -287,7 +287,7 @@
 
 /* ---- the one thing the map still offers (a lift to ride): its key and its words, on the picture */
 .game-stage.story .g-prompt { border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; color: var(--paper); font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; text-shadow: 0 1px 10px #000, 0 0 2px #000; }
-.game-stage.story .g-prompt #gp-alt { display: none; }
+.game-stage.story .g-prompt #gp-alt:not(.walk-ok) { display: none; } /* (the walk's bicycle keeps its second button: bike.js alt) */
 /* (its key as the story's other keys are drawn: a thin outline in the line's paper, the letter crisp, no shadow. It was
    the old game's filled amber block with its dark letter, and the line's black shadow laid over that letter blurred it
    into a dark smudge: the owner, at SKY GATE's lift, November 2026) */

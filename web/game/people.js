@@ -1585,6 +1585,7 @@ ${PAT_GLSL}`)
     // hands go to either side of it. A main character's bones are found by their names on the old
     // rigs (alias, people.json "heroes.bones").
     const B = name => bone[THREE.PropertyBinding.sanitizeNodeName(alias(name))]; // the loader drops the dots: Foot.L is FootL
+    rig.joint = n => B(n) || null; // (a bone by its logical name, for a pose laid over the clip from outside: bike.js, which puts it back before the next animate)
     const legs = ['L', 'R'].map(side => ({ ul: B('UpperLeg.' + side), ll: B('LowerLeg.' + side), ft: B('Foot.' + side), shin: 0, y0: 0 }));
     for (const l of legs) l.hangs = !!l.ft && l.ft.parent === l.ll;
     // The walk set to a point of its stride (issue 174): someone taken over from their far copy steps on with the foot the
