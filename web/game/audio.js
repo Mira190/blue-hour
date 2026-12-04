@@ -96,7 +96,7 @@ window.OEAudio = (function () {
     // the world's five buses, by what a sound is and so by what a place does to it (mix(), below): each a level and a
     // low-pass into the world's bus
     for (const k of BUSES) { const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.707; g.connect(lp); lp.connect(master); B[k] = g; busOut[k] = lp; }
-    mixNow = null; mixLin = null; liftCh = null; roadCh = null; tickAt = 0;
+    mixNow = null; mixLin = null; liftCh = null; roadCh = null; bikeCh = null; tickAt = 0;
     room = null; sbus = null; mbus = null; verbs.length = 0; placeNow = null; irs = {}; tape = null; deck = null; ready = Promise.resolve();
     for (const k of Object.keys(ch)) delete ch[k];
     place('open');
@@ -617,6 +617,49 @@ window.OEAudio = (function () {
       roadCh = { v, f };
     }
     ramp(roadCh.v.gain, Math.min(1, level) * 0.11, 0.3); ramp(roadCh.f.frequency, 170 + 150 * Math.min(1, level), 0.3);
+  }
+  // A bicycle under you (bike.js, asked every frame while you have one): the tyres on the ground (low noise, and on a wet
+  // street a hiss over it), the chain over the ring as you pedal (a narrow band that follows the cadence), the freewheel's
+  // ratchet as you coast (a square wave's edges through a high-pass: a click at each pawl, tick a second), and the band
+  // brake's squeal when it bites wet. All on the audio thread: oscillators, filters and gains (docs/SOUND.md).
+  // v 0..1 (to 7 m/s), cad turns of the pedals a second, tick clicks a second, wet 0..1, brake 0..1
+  let bikeCh = null;
+  function bike(v, cad = 0, tick = 0, wet = 0, brake = 0) {
+    if (!ctx) return;
+    if (!bikeCh) {
+      if (!(v > 0.01) || muted) return;
+      const tn = noiseSource(), tl = ctx.createBiquadFilter(), tv = ctx.createGain();
+      tl.type = 'lowpass'; tl.frequency.value = 300; tl.Q.value = 0.5; tv.gain.value = 0;
+      tn.connect(tl); tl.connect(tv); tv.connect(B.self);
+      const wn = noiseSource(), wb = ctx.createBiquadFilter(), wv = ctx.createGain();
+      wb.type = 'bandpass'; wb.frequency.value = 2600; wb.Q.value = 0.8; wv.gain.value = 0;
+      wn.connect(wb); wb.connect(wv); wv.connect(B.self);
+      const cn = noiseSource(), cb = ctx.createBiquadFilter(), cv = ctx.createGain(), cm = ctx.createOscillator(), cmg = ctx.createGain();
+      cb.type = 'bandpass'; cb.frequency.value = 1400; cb.Q.value = 3; cv.gain.value = 0;
+      cm.type = 'sine'; cm.frequency.value = 2; cmg.gain.value = 0; cm.connect(cmg); cmg.connect(cv.gain); cm.start();
+      cn.connect(cb); cb.connect(cv); cv.connect(B.self);
+      const fo = ctx.createOscillator(), fh = ctx.createBiquadFilter(), fv = ctx.createGain();
+      fo.type = 'square'; fo.frequency.value = 10; fh.type = 'highpass'; fh.frequency.value = 3800; fh.Q.value = 0.7; fv.gain.value = 0;
+      fo.connect(fh); fh.connect(fv); fv.connect(B.self); fo.start();
+      const so = ctx.createOscillator(), sl = ctx.createOscillator(), slg = ctx.createGain(), sv = ctx.createGain();
+      so.type = 'triangle'; so.frequency.value = 1850; sl.type = 'sine'; sl.frequency.value = 7; slg.gain.value = 30; sv.gain.value = 0;
+      sl.connect(slg); slg.connect(so.frequency); so.connect(sv); sv.connect(B.self); so.start(); sl.start();
+      bikeCh = { tv, tl, wv, wb, cv, cb, cm, cmg, fo, fv, sv };
+    }
+    const c = bikeCh;
+    ramp(c.tv.gain, 0.05 * v + 0.03 * v * v, 0.15); ramp(c.tl.frequency, 180 + 520 * v, 0.2);
+    ramp(c.wv.gain, 0.022 * wet * Math.min(1, v * 2), 0.2); ramp(c.wb.frequency, 1800 + 2200 * v, 0.3);
+    const ch = cad > 0.05 ? Math.min(1, cad) : 0;
+    ramp(c.cv.gain, 0.006 * ch, 0.12); ramp(c.cmg.gain, 0.004 * ch, 0.12); ramp(c.cm.frequency, Math.max(0.5, cad * 2), 0.1); ramp(c.cb.frequency, 1100 + 600 * ch, 0.2);
+    ramp(c.fo.frequency, Math.max(1, tick / 2), 0.05); ramp(c.fv.gain, tick > 1 ? 0.012 * Math.min(1, tick / 30) : 0, 0.06);
+    ramp(c.sv.gain, brake > 0.3 && wet > 0.3 && v > 0.15 ? 0.008 * brake * wet : 0, 0.08);
+  }
+  // the bell on the bars: a thumb's flick, the striker on the dome twice, quick (ちりんちりん): a few partials that do
+  // not sit in a harmonic series, as a struck dome's do, the higher dying first
+  function bikeBell() {
+    if (!ctx || muted) return;
+    duckFor(0.3);
+    for (const d of [0, 0.11]) setTimeout(() => { blip(3150, 0.55, 'sine', 0.05, true, 20000, 'self'); blip(4420, 0.32, 'sine', 0.026, true, 20000, 'self'); blip(7230, 0.16, 'sine', 0.012, true, 20000, 'self'); blip(2280, 0.7, 'sine', 0.014, true, 20000, 'self'); }, d * 1000);
   }
   // a car's indicator while it is on (asked every frame): the relay's tick and its tock, 85 a minute
   function indicator(on) {
@@ -1921,5 +1964,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();

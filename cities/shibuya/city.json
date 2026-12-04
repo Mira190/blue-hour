@@ -1659,6 +1659,70 @@
           "hint": "The highest point of SHIBUYA SKY."
         }
       ],
+      "bikes": {
+        "note": "The walk's bicycles: the share cycles' ports round the station, each under its place's name and the scheme's own number, and the stands where the neighbourhood's own mamachari stand locked. Each is set out along the street it stands on, the front wheels to the wall (docs/BIKE.md).",
+        "docks": [
+          {
+            "id": "osm11040587244",
+            "name": "SoftBank Shibuya ソフトバンク渋谷",
+            "ref": "S-01",
+            "at": [188.0, -935.7],
+            "bays": 8
+          },
+          {
+            "id": "osm11436145674",
+            "name": "Tip.X Tokyo Shibuya ティップ.クロス TOKYO 渋谷",
+            "ref": "M3-09",
+            "at": [253.2, -779.4],
+            "bays": 8
+          },
+          {
+            "id": "osm11436145750",
+            "name": "Shibuya Mark City 渋谷マークシティ",
+            "ref": "M3-01",
+            "at": [60.2, -1200.3],
+            "bays": 8
+          }
+        ],
+        "parking": [
+          {
+            "id": "osm3369975047",
+            "at": [83.7, -1206.1],
+            "n": 5,
+            "covered": false
+          },
+          {
+            "id": "osm6593179763",
+            "at": [535.8, -881.8],
+            "n": 5,
+            "covered": false
+          },
+          {
+            "id": "osm6593179773",
+            "at": [533.1, -783.2],
+            "n": 5,
+            "covered": true
+          },
+          {
+            "id": "osm6593179775",
+            "at": [534.6, -849.2],
+            "n": 5,
+            "covered": true
+          },
+          {
+            "id": "osm6593256685",
+            "at": [537.4, -935.0],
+            "n": 5,
+            "covered": false
+          },
+          {
+            "id": "osm6593256706",
+            "at": [533.6, -821.4],
+            "n": 5,
+            "covered": true
+          }
+        ]
+      },
       "koban": {"at": [411.0, -1019.05], "z": 14.94, "watch": 90},
       "events_note": "Street moments on the walk (walktalk.js events): one at a time, every two or three minutes, someone of the street with a small favour to ask, walking in to where they would stand at one of event_spots, out of sight of the player and between 30 and 110 m away, and calling out (bark) when you come near; done, they walk off. kind photo: a photograph of them taken from close by, then a word of thanks; kind way: they ask the way, the answers are choices, and the right one is thanked. Unanswered for two and a half minutes, or left far behind, they go, unseen. Nothing to fail and nothing kept: the street's life, not a list.",
       "event_spots": [

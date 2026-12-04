@@ -56,6 +56,8 @@
 //     camera high over the street and in no building), or does not end at the top stop;
 //   - beside Taro on SHIBUYA SKY's roof his talk's shot does not have his face in the frame over the words, or a wall or a
 //     body stands before it;
+//   - beside a share cycle in its port E (or a tap) does not put you on it riding, or stopped, the second button (X) does
+//     not put you beside it walking it and then stand it (bike.js; NO_BIKE=1 leaves it out);
 //   - on SHIBUYA SKY's roof Taro does not ask for the crossing from the helicopter (or a photograph from the roof on foot
 //     is taken for it), or over the crossing in the helicopter a photograph of it is not;
 //   - on SHIBUYA SKY's roof the helicopter does not stand on its pad, cannot be boarded, does not show its keys (on a
@@ -1307,6 +1309,49 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           if (r.after) fail('out of the taxi with a fare in the back, they stayed in it');
           await shot('7d-fare');
         }
+      }
+    }
+    // the walk's bicycle (bike.js; docs/BIKE.md): beside a share cycle in its port E (or a tap) puts you on it, it rides,
+    // and stopped, the second button (X) puts you beside it walking it and then stands it where you are
+    if (!process.env.NO_BIKE) {
+      const bk = await p.evaluate(() => {
+        const g = window.__game, B = g.bike && g.bike(), P = g.player;
+        if (!B) return { none: 'no bike' };
+        g.hold(true);
+        for (let i = 0; i < 200 && !B.state.docks; i++) g.advance(0.1);
+        const k = B.test.bikes().filter(q => q.where === 'dock').sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
+        if (!k) return { none: `${B.state.docks} ports, no share cycle in one` };
+        for (const s of [-0.8, 0.8, -1.1, 1.1]) { const x = k.x + Math.cos(k.h) * s, y = k.y - Math.sin(k.h) * s, f = g.nav.floorAt(x, y, k.z + 1); if (f && Math.abs(f.z - k.z) < 0.4) { Object.assign(P, { x, y, z: f.z, h: k.h, speed: 0 }); g.advance(0.05); return { at: [x, y] }; } }
+        return { none: 'no room beside it' };
+      });
+      await p.evaluate(() => window.__game.hold(false));
+      if (bk.none) fail(`on the walk, no share cycle to take (${bk.none})`);
+      else if (!(await waitPrompt(/share cycle/i))) fail(`beside a share cycle in its port, nothing offers it ("${await prompt()}")`);
+      else {
+        await act();
+        const on = await p.evaluate(() => {
+          const g = window.__game, k = g.player.vehicle; if (g.player.mode !== 'bike') return { mode: g.player.mode };
+          g.hold(true);
+          // (pointed along the longest open run from the port, as a rider would set off: a port's lane may be short)
+          let bh = k.h, br = -1;
+          for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; let r = 0; for (; r < 30; r += 0.5) if (!g.nav.walk(k.x + Math.sin(a) * r, k.y + Math.cos(a) * r, k.z, true).ok) break; if (r > br) { br = r; bh = a; } }
+          g.bike().test.place(k.x, k.y, bh); g.cam.yaw = bh;
+          const x0 = k.x, y0 = k.y;
+          g.keys.add('KeyW'); for (let i = 0; i < 60; i++) g.advance(0.05); g.keys.delete('KeyW');
+          return { mode: g.player.mode, v: g.bike().state.v, run: br, went: Math.hypot(k.x - x0, k.y - y0) }; });
+        if (on.mode !== 'bike' || !(on.went > Math.min(6, on.run - 1))) fail(`E (or a tap) beside a share cycle: not riding it (${JSON.stringify(on)})`);
+        else ok(`a share cycle taken from its port, ridden ${on.went.toFixed(1)} m (${on.v.toFixed(1)} m/s)`);
+        await p.evaluate(() => window.__game.hold(false)); await p.waitForTimeout(1500);
+        await shot('7d-bike');
+        const off = await p.evaluate(() => { const g = window.__game; g.hold(true); g.keys.add('KeyS'); for (let i = 0; i < 80; i++) g.advance(0.05); g.keys.delete('KeyS'); g.hold(false); return g.bike().state.v; });
+        if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyX');
+        await p.waitForTimeout(300);
+        const walking = await p.evaluate(() => window.__game.bike().state.mode);
+        if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyX');
+        await p.waitForTimeout(300);
+        const after = await p.evaluate(() => window.__game.player.mode);
+        if (walking !== 'push' || after !== 'foot') fail(`stopped (${off.toFixed(2)} m/s), the second button did not walk it and then stand it (${walking}, then ${after})`);
+        else ok('stopped, walked beside you, then stood on its stand');
       }
     }
     if (process.env.WALK_ONLY === 'car') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk car: all passed'); process.exit(errors.length ? 1 : 0); }

@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOPS = ("title", "local_name", "water_name", "greeting", "blurb", "smalltalk", "lines", "regulars", "visitors", "overture",
         "story", "walk", "tonight", "npcs", "quests", "travel", "helipads", "areas")
 # whole keys that are never words: ids, references, builders' notes, what the code reads
-SKIP = set("""id note perches_note views_note events_note character clip skin hair drink by if not is key type ease from to at
+SKIP = set("""id ref note perches_note views_note events_note character clip skin hair drink by if not is key type ease from to at
 look lookFrom lookTo guide guideEase npc cast model kind light weather palette style score voice air finale_shot hush_shot
 title_shot highlight cues focus answer proof crosses turn rain_on lost lost_q_id wear sex until seed of place where_id band
 romaji kana left right_area crowd_at signal guides shots_at order_id giver stamp_id type_ steps_type surface spot flock
