@@ -42,11 +42,11 @@ ok();
 // ---- a world: the clock, the sky, you, people made, a crowd to lend, the regulars
 const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 let min = hm('20:00'), wet = false, me = { x: 330, y: -1000, z: 15, mode: 'foot' }, said = [], answers = [], saw = [], cued = [], sent = [];
-const figs = []; let blocked = false; // (blocked: nobody walks a step, someone in the way of each)
+const figs = []; let blocked = false, jitter = false; // (blocked: nobody walks a step, someone in the way of each)
 const figure = (a, at) => {
   const f = { name: a.name, x: at[0], y: at[1], z: 15, yaw: 0, to: null, look: a.look, rig: { setLook(l) { f.lookNow = l; } },
     walkTo(x, y, v = 1.15) { f.to = [x, y, v]; }, face() {}, remove() { f.gone = true; },
-    animate(dt) { if (!f.to || blocked) return; const dx = f.to[0] - f.x, dy = f.to[1] - f.y, d = Math.hypot(dx, dy), s = f.to[2] * dt; if (d <= s) { f.x = f.to[0]; f.y = f.to[1]; f.to = null; } else { f.x += dx / d * s; f.y += dy / d * s; f.yaw = Math.atan2(dx, dy); } } };
+    animate(dt) { if (f.to && jitter) { f.jx = -(f.jx || 0.4); f.x += f.jx; return; } if (!f.to || blocked) return; const dx = f.to[0] - f.x, dy = f.to[1] - f.y, d = Math.hypot(dx, dy), s = f.to[2] * dt; if (d <= s) { f.x = f.to[0]; f.y = f.to[1]; f.to = null; } else { f.x += dx / d * s; f.y += dy / d * s; f.yaw = Math.atan2(dx, dy); } } };
   figs.push(f); return f;
 };
 const lent = [];
@@ -115,6 +115,10 @@ expect(!st().kind && st().wait >= 170, `done, and the next not for a while (${JS
   expect(H.force('drop'), 'held: begun'); run(1); blocked = true; run(12);
   expect(st().ph === 'search' && st().item, `held from the start: dropped where they stand and looking for it (${st().ph})`);
   blocked = false; H.end();
+  // (pushed round a shoulder they shuffle back and forth half a metre: still held)
+  expect(H.force('drop'), 'held, shuffling: begun'); run(1); jitter = true; run(12); jitter = false;
+  expect(st().ph === 'search' && st().item, `held and shuffling in place: dropped and looking for it (${st().ph})`);
+  H.end();
   // (in sight all the while, so not taken away for being out of it: only the hold ends it)
   const Hs = OEHappen.create({ THREE: any, world: any, W: () => any, stage: el(), clock: () => min, rain: () => false, here: () => me, figure,
     ready: () => true, route: (x, y, z, tx, ty) => [[x, y, z], [tx, ty, z]], see: () => ({ x: 1, y: 1, why: '' }), sees: () => true, seen: () => false, walkable: () => 15, busy: () => false, locals, regulars, crowd, say() {}, ask() {} });

@@ -161,7 +161,7 @@ const PORT = process.env.PORT || 8800;
           await act(); await frames(4);
           await p.evaluate(s => { const g = window.__game; g.spawn([s.x + 1.4, s.y + 0.6]); const h = Math.atan2(s.x - g.player.x, s.y - g.player.y); g.player.h = h; g.cam.yaw = h; }, await H()); await frames(6);
           const pr2 = await p.waitForFunction(() => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /Give back/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
-          if (!pr2) fail(`picked up, beside its owner: no prompt to give it back ("${await prompt()}")`);
+          if (!pr2) fail(`picked up, beside its owner: no prompt to give it back ("${await prompt()}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game, s = g.happen().state(); return { s, you: [g.player.x, g.player.y].map(v => +v.toFixed(1)), mode: g.player.mode, d: s.x != null ? +Math.hypot(s.x - g.player.x, s.y - g.player.y).toFixed(2) : null, action: (g.currentAction() || {}).text || '' }; }))})`);
           else { await act(); await frames(20); const bx = await box(); await shot(`${hour}-happen-given`); await through(); if (!bx || !/mine|knitted/.test(bx.line)) fail(`given back: no thanks (${JSON.stringify(bx)})`); else ok(`a ${hs.thing} dropped, picked up and given back: "${bx.line.slice(0, 50)}"`); }
         }
       }

@@ -74,15 +74,17 @@ window.OEHappen = (function () {
       if (f) f.who = { name, role: T(`role.${cur.kind}`), alive: true, color: '#c8d3e0', voice: { pitch: cur.pitch || 200 } };
       return f;
     }
-    function walk(f, to, pace = 1.15) { f.pace = pace; const pts = ctx.route ? ctx.route(f.x, f.y, f.z, to[0], to[1]) : null; f.way = pts && pts.length > 1 ? pts.slice(1).map(q => [q[0], q[1]]) : [[to[0], to[1]]]; const q = f.way.shift(); f.walkTo(q[0], q[1], pace); }
+    function walk(f, to, pace = 1.15) { f.pace = pace; f.goal = [to[0], to[1]]; f.prog = null; const pts = ctx.route ? ctx.route(f.x, f.y, f.z, to[0], to[1]) : null; f.way = pts && pts.length > 1 ? pts.slice(1).map(q => [q[0], q[1]]) : [[to[0], to[1]]]; const q = f.way.shift(); f.walkTo(q[0], q[1], pace); }
     function step(f, dt) {
       if (!f) return;
       if (!f.to && f.way && f.way.length) { const q = f.way.shift(); f.walkTo(q[0], q[1], f.pace || 1.15); }
       f.animate(dt);
       // (held: walking and not 0.3 m further on for this long, someone in the way, you among them; read by each moment, so that
       // nobody stands pressing on a back for ever: the pass's owner stopped behind you and never noticed, ride2 4 Dec 2026)
-      if (!f.prog || !f.to) f.prog = { x: f.x, y: f.y, t: 0 }; else if (Math.hypot(f.x - f.prog.x, f.y - f.prog.y) > 0.3) f.prog = { x: f.x, y: f.y, t: 0 }; else f.prog.t += dt;
-      f.stuck = f.to ? f.prog.t : 0;
+      // (measured as getting nearer where they are going, not as moving: pushed round someone's shoulder they shuffle in place)
+      const goal = f.goal || f.to, dg = goal ? Math.hypot(goal[0] - f.x, goal[1] - f.y) : 0, going = !!(f.to || (f.way && f.way.length));
+      if (!going || !f.prog) f.prog = { d: dg, t: 0 }; else if (dg < f.prog.d - 0.3) f.prog = { d: dg, t: 0 }; else f.prog.t += dt;
+      f.stuck = going ? f.prog.t : 0;
     }
     // (up to you by the walk's ways, the way asked again as you move: never through a wall)
     function toMe(f, me, pace) { if (!f.toMeAt || dist(f.toMeAt, [me.x, me.y]) > 2.5) { f.toMeAt = [me.x, me.y]; walk(f, [me.x, me.y], pace); } }
