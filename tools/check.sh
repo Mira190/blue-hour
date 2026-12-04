@@ -686,6 +686,11 @@ run_ride2() {
   # word as news on the banners and the phone, a photograph of Hachiko on the feed with its likes and comments, kept)
   if HOUR=night timeout 1500 $X node tools/cityvoice_play.js "$OUT/cityvoice" 390x844 >"$OUT/cityvoice.log" 2>&1; then echo "ok   ride   the city's voice: $(grep -c '^ok' "$OUT/cityvoice.log") cases on a phone at night, the channel, the news and the feed"
   else echo "FAIL ride   the city's voice: $(grep '^FAIL\|pageerror' "$OUT/cityvoice.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/cityvoice.log)"; fi
+  # (and the street's pastimes on the walk, on a phone: the capsule machines at Center Gai's mouth turned by touch, a
+  # capsule opened and kept, the collection; the game centre's crane by its buttons held, its booth's sheet printed;
+  # pastimes.js, arcade.js, docs/PASTIMES.md)
+  if timeout 1800 $X node tools/pastime_play.js "$OUT/pastime" 390x844 >"$OUT/pastime.log" 2>&1; then echo "ok   ride   the pastimes on a phone: $(grep -c '^ok' "$OUT/pastime.log") cases, $(grep -o 'out of the capsule: "[^"]*"' "$OUT/pastime.log" | head -1)"
+  else echo "FAIL ride   the pastimes: $(grep '^FAIL\|pageerror' "$OUT/pastime.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pastime.log)"; fi
   # (and the street's regulars who talk, locals.js: each where their routine puts them on an open pavement, a rain row
   # under a roof; on a phone, each made, marked, talked to by a tap with answers, an answer kept, the rain, a photograph
   # and a second visit greeting with the last answer)
