@@ -199,6 +199,7 @@ const PORT = process.env.PORT || 8800;
     await act(); await frames(20);
     const bx = await box();
     // (what she remembers you by: the last thing she saw you do, if it was on that visit, before the last thing you said)
+    // (every deed she can remember has its line now, OELocals.DIDS and tools/locals_unit.js: one without is a fault, said so)
     const want2 = await p.evaluate(m => OEI18n.t(`dyn.locals.saki.back.${m.lastDid && m.lastDidVisit === m.lastVisit ? `did_${m.lastDid}` : m.last}`), before);
     if (/^dyn\./.test(want2)) fail(`a second visit: Saki has no word for what she remembers (${want2})`);
     if (!bx || bx.line !== want2) fail(`a second visit: Saki's greeting is "${bx && bx.line}", not the one for what she remembers ("${want2}")`); else ok(`a second visit: Saki remembers you: "${bx.line.slice(0, 60)}"`);

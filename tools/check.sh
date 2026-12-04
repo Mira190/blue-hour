@@ -624,7 +624,7 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   local ok=1
   # (issue 175, docs/ROADS.md "The junctions' capacity": the Scramble counted at its stop lines for four minutes: no cycle
   # over 130 s, no green that passes nobody of a queue, no arm that passes under a third of its queue)
-  if ! GAME_TIME=${GAME_TIME:-17:57} CHECK=1 timeout 1200 $X node tools/junction_flow.js "$MAP" 4 372,-1010 >"$OUT/roads-flow.log" 2>&1; then ok=0; echo "FAIL roads  the Scramble's flow: $(grep '^FAIL\|pageerror' "$OUT/roads-flow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-flow.log)"; fi
+  if ! GAME_TIME=${GAME_TIME:-17:57} CHECK=1 timeout 1500 $X node tools/junction_flow.js "$MAP" 6 372,-1010 >"$OUT/roads-flow.log" 2>&1; then ok=0; echo "FAIL roads  the Scramble's flow: $(grep '^FAIL\|pageerror' "$OUT/roads-flow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-flow.log)"; fi
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1500 $X node tools/road_traffic_watch.js "$MAP" 3 >"$OUT/roads-watch.log" 2>&1; then ok=0; echo "FAIL roads  the traffic: $(grep '^FAIL\|pageerror' "$OUT/roads-watch.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-watch.log)"; fi
   # (the street watched as a player's page watches it, at the Scramble and the signals within 120 m, the player on a kerb and
   # in the carriageway, on a desktop's page and a phone's: no vehicle moving into a person, walkers in a wall under 1 s a minute, walkers in
