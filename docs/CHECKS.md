@@ -160,6 +160,11 @@ The static checks:
   239: SKY GATE's hall let the ground and its grout over its stone; issue 262: the Scramble's paving lay up to 45 cm
   under the ground where the rail's bed was graded, Miyamasu's 15 cm, and Miyamasu's grout covered 81 m2 of its planks).
   `DUMP=cells.json` writes every faulty cell with the mesh on top;
+- no hero level's window layer (`*_win_*`, the glass a level draws over a building's face) more than 0.6 m outside what
+  the game's solids hold at its height: the buildings' solids, the landmarks' 2 m cells and the levels' own boxes, as nav
+  holds them (`tools/hero_solid.mjs`, from the models and the data, a few seconds; issue 249: Scramble Square's tent and
+  skirt stood up to 5.4 m outside their solids, the Ginza line's roof 18 m, and the lens could be put behind the glass).
+  `DUMP=1` prints every point; `tools/solid_at.js "x,y,z;..."` asks the page's own nav at points, to check a reading;
 - the story's flight: its way clear of the buildings (`tools/flight_clear.py`), and its seven shots as a storyboard,
   on a desktop and a phone: the helicopter in the picture, the lens turning no faster than twelve degrees a second,
   every camera on one side of its way, out of the buildings and with none between it and the helicopter

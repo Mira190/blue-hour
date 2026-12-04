@@ -3421,7 +3421,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // a frame each. ?wq=fifo keeps the old order, to measure against.
   const sent = new WeakSet(), queue = [], WQ_FIFO = /[?&]wq=fifo\b/.test(location.search);
   let pumping = false, seq = 0, from = null, upN = 0, upSlots = 0;
-  const wqStats = { 0: [], 0.5: [], 1: [], 2: [] }; // (0.5: a character the crowd's pick waits on, people.js lib.urge)
+  const wqStats = { "-1": [], 0: [], 0.5: [], 1: [], 2: [] }; // (-1: what the player is about to touch, upload now; 0.5: a character the crowd's pick waits on, people.js lib.urge)
   const later = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 16));
   // How much one frame's slot sends (issue 261): pictures until their texels pass a budget, or UP_MS of the page's own
   // time has gone in the calls. Not the idle time the browser gives: in a busy game there is none, every slot is the one
@@ -3477,7 +3477,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   function uploadStats() {
     const q = (v, f) => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return Math.round(s[Math.min(s.length - 1, Math.floor(f * s.length))]); };
     const out = { waiting: queue.length, fifo: WQ_FIFO, sent: upN, slots: upSlots };
-    for (const c of [0, 0.5, 1, 2]) { const v = wqStats[c]; out[c] = { n: v.length, p50: q(v, 0.5), p90: q(v, 0.9), max: q(v, 1) }; }
+    for (const c of [-1, 0, 0.5, 1, 2]) { const v = wqStats[c]; out[c] = { n: v.length, p50: q(v, 0.5), p90: q(v, 0.9), max: q(v, 1) }; }
     return out;
   }
   function textures(obj) {
@@ -3520,7 +3520,10 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   const onGPU = (renderer, tex) => { try { return !!renderer.properties.get(tex).__webglTexture; } catch (e) { return true; } };
   function upload(renderer, obj, opts) {
     if (!renderer || !renderer.initTexture || !obj) return Promise.resolve();
-    const first = !!(opts && opts.first), cls = first ? 0 : opts && opts.cls != null ? opts.cls : 1;
+    // (now: what the player is about to touch, in seconds: your car called, a car taken and its driver. Before even the
+    // levels' first: those are first too, two hundred pictures and more as the walk sets out, and a picture raised into their
+    // class took its turn after all of them, as raised last. Your car's one picture of 64 texels waited 95 s, issue 289)
+    const now = !!(opts && opts.now), first = now || !!(opts && opts.first), cls = now ? -1 : first ? 0 : opts && opts.cls != null ? opts.cls : 1;
     let at = opts && opts.at;
     if (!at && !first) try { const v = obj.getWorldPosition(_v3 || (_v3 = new THREE.Vector3())); if (obj.parent) at = { x: v.x, y: v.y, z: v.z }; } catch (e) { /* no place */ }
     const waits = [], head = [];
