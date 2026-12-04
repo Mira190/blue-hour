@@ -139,6 +139,11 @@ const FIST = 0.11;
   }
   const closed = await p.evaluate(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' })); const wd = window.__game.wardrobe(); if (wd.on) wd.close(); return { on: wd.on, fitting: document.getElementById('game-stage').classList.contains('fitting') }; });
   if (closed.on || closed.fitting) fail('the fitting did not close'); else ok('the fitting closes');
+  // ---- photo mode: what you wear is in the photograph
+  await p.evaluate(() => { const g = window.__game; if (g.photoMode) g.photoMode(true); });
+  await still('photo', 5000);
+  const ph = await p.evaluate(() => { const g = window.__game; const r = g.player.rig; const o = { on: g.photo.on, ch: r.character, seen: r.root.visible }; if (g.photoMode) g.photoMode(false); return o; });
+  if (!ph.on || !/^H_Kagami_[WM]_/.test(ph.ch) || !ph.seen) fail(`photo mode: ${JSON.stringify(ph)}`); else ok(`photo mode: ${ph.ch} in the picture`);
   // ---- the garage, beside your car
   if (process.env.WARDROBE_CAR !== '0') {
     await p.waitForFunction(() => { const g = window.__game; return g.vlib.carsFull && g.myCar(); }, null, { timeout: 600000, polling: 1000 }).catch(() => {});
@@ -169,8 +174,15 @@ const FIST = 0.11;
       if (after.paint !== '#1b3a87' || after.rim !== '#b39a63' || after.glass !== 0.76 || !after.plate) fail(`the garage's choices are not on the car: ${JSON.stringify(after)}`);
       else ok(`WR Blue Pearl on gold, dark glass, plate ${after.text} on the car: ${JSON.stringify(after)}`);
       await still('garage-blue', 5000);
-      // (from the kerb, close on the plate at the back)
       await p.evaluate(() => { const wd = window.__game.wardrobe(); wd.close(); });
+      // (at the wheel, in what you wear: the chase camera, and from beside the door)
+      const inCar = await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 30 && g.cine.active; i++) g.advance(0.1); if (g.enterCar) g.enterCar(); for (let i = 0; i < 20; i++) g.advance(0.1); return g.player.mode; });
+      if (inCar !== 'car') console.log(`     (not at the wheel: ${inCar})`);
+      else {
+        await still('car-seat', 5000);
+        const room = await p.evaluate(() => { const g = window.__game, c = g.myCar(); return c.C.clearance(g.player.rig, 'driver'); });
+        if (room < 0) fail(`at the wheel of your car the head is ${(-room * 100).toFixed(1)} cm through the roof`); else ok(`at the wheel: ${(room * 100).toFixed(1)} cm under the roof (${await p.evaluate(() => window.__game.player.rig.character)})`);
+      }
     }
   }
   console.log(`seat room: ${JSON.stringify(seatRoom.map(([h, r]) => [h, +(r * 100).toFixed(1)]))}`);
