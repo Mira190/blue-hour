@@ -335,6 +335,44 @@ window.OEAudio = (function () {
   // your horn; another driver's at a gain (its distance) and a pitch (a bus's is lower)
   function honk(gain = 1, pitch = 1, fc = 20000) { if (gain <= 0.01) return; blip(415 * pitch, 0.32, 'square', 0.045 * gain, false, fc); blip(523 * pitch, 0.32, 'square', 0.035 * gain, false, fc); }
   function shutter() { sfx('shutter'); } // (the photo mode's: the story's camera, below)
+  // the street's pastimes (pastimes.js): a capsule machine's coins, its crank's ratchet, the capsule's fall and roll, its
+  // twist and pop, the miniature's little chord; the crane's motor and claw, the booth's countdown. Short notes and noise
+  // on the street's own bus, nothing kept running (docs/SOUND.md, "Every sound on the audio thread")
+  function toyKnock(t, f, q, dur, vol, type = 'bandpass') {
+    const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(B.self); s.start(t, Math.random()); s.stop(t + dur + 0.02); free(s, g);
+  }
+  function toyNote(t, f, dur, vol, type = 'sine', f1 = 0) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+    g.gain.value = 0; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(B.self); o.start(t); o.stop(t + dur + 0.02); free(o, g);
+  }
+  function toy(name, v = 1) {
+    if (!ctx || muted || !take(0.3)) return;
+    const t = ctx.currentTime + LEAD;
+    switch (name) {
+      case 'coin': toyNote(t, 3150 * v, 0.09, 0.05, 'sine'); toyNote(t + 0.004, 4730 * v, 0.06, 0.025, 'sine'); toyKnock(t, 6000, 2, 0.03, 0.03, 'highpass'); toyKnock(t + 0.07, 1800, 4, 0.05, 0.04); break; // a coin into the slot, onto the others
+      case 'ratchet': toyKnock(t, 3400 * v, 6, 0.018, 0.09); toyNote(t, 1150 * v, 0.02, 0.025, 'square'); break; // the crank's pawl over a tooth
+      case 'catch': toyKnock(t, 2100, 3, 0.05, 0.1); toyNote(t, 420, 0.06, 0.05, 'triangle'); break; // the turn's end: the cam lets a capsule go
+      case 'clunk': toyNote(t, 150, 0.16, 0.16 * v, 'sine', 90); toyKnock(t, 900, 1, 0.12, 0.12 * v, 'lowpass'); toyKnock(t + 0.002, 2600, 5, 0.04, 0.05 * v); break; // plastic onto plastic, down the chute
+      case 'roll': for (let i = 0; i < 6; i++) toyKnock(t + i * 0.045 + Math.random() * 0.01, 1500 + Math.random() * 600, 3, 0.03, 0.03 * v * (1 - i / 7)); break;
+      case 'flap': toyKnock(t, 1300, 2, 0.05, 0.06); toyNote(t, 260, 0.05, 0.03, 'triangle'); break;
+      case 'twist': toyNote(t, 720, 0.16, 0.022, 'sawtooth', 1150); toyKnock(t, 4200, 8, 0.12, 0.02); break; // the halves turned on their seam
+      case 'pop': toyNote(t, 520, 0.07, 0.12, 'sine', 160); toyKnock(t, 2400, 1.2, 0.05, 0.08); break;
+      case 'new': [1046.5, 1318.5, 1568, 2093].forEach((f, k) => toyNote(t + k * 0.075, f, 0.55 - k * 0.06, 0.04, 'triangle')); break; // one you did not have
+      case 'rare': [1568, 2093, 2637, 3136, 4186].forEach((f, k) => { toyNote(t + k * 0.06, f, 0.9, 0.035, 'triangle'); toyNote(t + k * 0.06 + 0.01, f * 1.5, 0.5, 0.012, 'sine'); }); break;
+      case 'again': toyNote(t, 880, 0.3, 0.035, 'triangle'); toyNote(t + 0.09, 659, 0.35, 0.03, 'triangle'); break; // one you had
+      case 'set': [784, 988, 1175, 1568, 1976, 2349].forEach((f, k) => toyNote(t + k * 0.09, f, 0.8, 0.035, 'triangle')); break; // a set completed
+      case 'motor': toyNote(t, 95 * v, 0.14, 0.03, 'sawtooth'); toyKnock(t, 300 * v, 2, 0.12, 0.02); break; // the crane's gantry, a step of it
+      case 'claw': toyNote(t, 210, 0.22, 0.05, 'square', 140); toyKnock(t, 800, 2, 0.2, 0.05); break; // its jaws closing
+      case 'prize': [1318.5, 1568, 2093, 2637].forEach((f, k) => toyNote(t + k * 0.09, f, 0.6, 0.04, 'square')); break; // the chute's bell
+      case 'beep': toyNote(t, 1760 * v, 0.08, 0.05, 'square'); break; // the booth's count
+      default: break;
+    }
+  }
   function thump() { // a rubber stamp on paper: a short low knock and a slap of noise
     if (!ctx || muted) return;
     blip(95, 0.18, 'sine', 0.22);
@@ -1883,5 +1921,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, bell, kan, thump, strike, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();
