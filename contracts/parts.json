@@ -30,6 +30,7 @@
     "web/game/walktalk.js",
     "web/game/koban.js",
     "web/game/taken.js",
+    "web/game/fares.js",
     "web/game/loose.js",
     "web/game/site.js",
     "web/game/tonight.js",
@@ -44,6 +45,9 @@
     "guide"
    ],
    "offers": {
+    "OEFares": [
+     "create"
+    ],
     "OEGameModelText": [],
     "OEGameQuests": [],
     "OEKoban": [
@@ -357,6 +361,7 @@
      "G",
      "H",
      "driveTo",
+     "fares",
      "firstFramed",
      "gold",
      "groundZ",
@@ -479,6 +484,7 @@
      "driveTo",
      "driverStep",
      "eta",
+     "fares",
      "handGhost",
      "handGhostT",
      "junctions",
@@ -704,6 +710,7 @@
      "toast"
     ],
     "OEI18n": [
+     "has",
      "lang",
      "name",
      "on",
