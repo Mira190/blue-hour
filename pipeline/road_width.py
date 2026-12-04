@@ -14,6 +14,12 @@ cities/<id>/road_surface.json) has the carriageway itself, kerb to kerb. This me
                 survey and OpenStreetMap promise), so a width is never more than puts the band's edge OFF_M past
                 the nearer kerb; and where the survey's carriageway is a forecourt or a terminal's apron and not
                 a street (wider than ONE_WAY_MAX or TWO_WAY_MAX), the piece is a lane across it of that width.
+  "fw": [a, b]  a footway the survey carries across the street's mouth (歩道 laid over the mouth of a side street, the
+                carriageway surveyed on both sides of it) within FW_REACH_M of the piece's first end (a) or its last
+                (b): how far from that end its far edge lies, in metres, 0 where there is none. A junction's stop line
+                on that arm stands behind it (web/game/junctions.js), so that a car waiting at the light is on the
+                carriageway and not on the footway: by 109 the cars at the light of the street from the north stood
+                with three corners on the footway laid across its mouth (issue 251).
   "st": 1       a single track: two ways drive it and it is under TWO_WAY_M wide, so two cars do not pass. It
                 is driven down its middle, and the traffic is not made on it or turned into it
                 (web/game/junctions.js, actors.js).
@@ -51,6 +57,8 @@ TWO_WAY_M = 5.2     # under this two cars do not pass (two lanes' middles 1.3 m 
 OFF_M = 1.5         # the band's edge may lie this far past the nearer kerb: the survey's and the map's accuracy together
 ONE_WAY_MAX, TWO_WAY_MAX = 14.0, 26.0   # wider than a street of its kind: an apron, a forecourt
 DECK_M = 3.0        # a piece this far over the ground is on a deck: the survey's surface there is another road's
+FW_REACH_M = 18.0   # a footway across a piece's mouth this near its end is one its stop line stands behind
+FW_MAX_M = 10.0     # longer along the piece than this, a footway is not one laid across a mouth
 
 
 def pts_of(o):
@@ -139,16 +147,54 @@ def measure(roads, geo, ground=None):
     return out
 
 
+def footways(roads, geo):
+    """[[a, b] or None, ...]: for each piece, how far from each end the far edge of a surveyed footway across its mouth lies."""
+    car = shapely.union(geo["carriage"], geo["cross"])
+    shapely.prepare(car)
+    walk = geo["walk"]
+    shapely.prepare(walk)
+    out = []
+    for o in roads:
+        p = pts_of(o)
+        if len(p) < 2 or o.get("x") or o.get("d") or o.get("j") or o.get("c") == "motorway":
+            out.append(None)
+            continue
+        line = LineString(p[:, :2])
+        if not geo["area"].contains(line):
+            out.append(None)
+            continue
+        fw = [0.0, 0.0]
+        hit = line.intersection(walk)
+        for g in getattr(hit, "geoms", [hit]):
+            if g.is_empty or g.geom_type != "LineString" or g.length < 0.5 or g.length > FW_MAX_M:
+                continue
+            a, b = sorted((line.project(Point(g.coords[0])), line.project(Point(g.coords[-1]))))
+            pa, pb = line.interpolate(max(0.0, a - 1.0)), line.interpolate(min(line.length, b + 1.0))
+            if not (shapely.contains_xy(car, pa.x, pa.y) and shapely.contains_xy(car, pb.x, pb.y)):
+                continue   # (a footway the piece runs along or ends on, not one laid across its carriageway)
+            if b <= FW_REACH_M:
+                fw[0] = max(fw[0], round(b, 1))
+            if line.length - a <= FW_REACH_M:
+                fw[1] = max(fw[1], round(line.length - a, 1))
+        out.append(fw if any(fw) else None)
+    return out
+
+
 def widths(game, geo, ground=None):
     """The keys each piece is to carry ({} for one the survey does not have), and the report."""
     roads = game["paths"]["road"]
     m = measure(roads, geo, ground)
+    fws = footways(roads, geo)
     keys, rep = [], {"pieces": len(roads), "measured": 0, "measured_m": 0.0, "unmeasured_m": 0.0, "single_track": 0, "off_m": [],
                      "by_class": {}}
-    for o, r in zip(roads, m):
+    rep["footways"] = 0
+    for o, r, fw in zip(roads, m, fws):
         p = pts_of(o)
         line = LineString(p[:, :2]) if len(p) > 1 else None
         k = {}
+        if fw:
+            k["fw"] = fw
+            rep["footways"] += 1
         if r is None or line is None:
             if line is not None and geo["area"].contains(line):
                 rep["unmeasured_m"] += line.length
@@ -181,7 +227,7 @@ def widths(game, geo, ground=None):
     return keys, rep
 
 
-OWN = ("cw", "st")
+OWN = ("cw", "st", "fw")
 
 
 def apply(game, keys, kept=()):
@@ -231,7 +277,7 @@ def main():
     json.dump(game, open(gp, "w"), separators=(",", ":"))   # as game_data.py writes it
     json.dump(rep, open(C.file("road_width.json"), "w", encoding="utf8"), indent=1, ensure_ascii=False)
     print(f"road widths: {rep['measured']} of {rep['pieces']} pieces measured ({rep['measured_m'] / 1000:.1f} km; {rep['unmeasured_m'] / 1000:.1f} km in the "
-          f"survey's area keep their class's), {rep['single_track']} single track; {n} changed")
+          f"survey's area keep their class's), {rep['single_track']} single track, {rep['footways']} with a footway across a mouth; {n} changed")
     for c, v in sorted(rep["by_class"].items(), key=lambda kv: -kv[1]["class_m"]):
         print(f"  {c:13s} class {v['class_m']:>2} m   surveyed {v['p10']:.1f} / {v['median']:.1f} / {v['p90']:.1f} m (p10, median, p90)   {v['km']} km")
 
