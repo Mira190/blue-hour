@@ -303,7 +303,7 @@ window.OEHome = (function () {
         if (st.futon !== 'laid') return act(OEI18n.t('home.act.futon_lay'), () => { st.futon = 'laid'; save(); show(); if (A.thump) A.thump(); });
         return act(OEI18n.t('home.act.sleep', { t: hh(nextHour()) }), () => sleep());
       }
-      if (n === 'mirror') return act(OEI18n.t('home.act.mirror'), () => { face(S.mirror); OEWardrobe.open({ from: 'mirror', at: { x: player.x, y: player.y, z: player.z, h: player.h } }); }); // (the wardrobe's own view: web/game/wardrobe.js, another part's)
+      if (n === 'mirror') return act(OEI18n.t('home.act.mirror'), () => { player.x = S.mirror.at[0]; player.y = S.mirror.at[1]; player.z = z6 + S.mirror.at[2]; player.speed = 0; face(S.mirror); OEWardrobe.open({ from: 'mirror', at: { x: player.x, y: player.y, z: player.z, h: player.h } }); }); // (the wardrobe's own view: web/game/wardrobe.js, another part's)
       if (n === 'futon_fold') return act(OEI18n.t('home.act.futon_fold'), () => { st.futon = 'folded'; save(); show(); });
       return null;
     }
