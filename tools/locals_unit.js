@@ -57,7 +57,7 @@ const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 let min = hm('16:55'), wet = false, me = { x: 0, y: 0, z: 0, mode: 'foot', taken: false }, inSight = false;
 const made = [];
 const figure = (a, at) => {
-  const f = { name: a.name, x: at[0], y: at[1], z: 0, to: null, gone: false, look: a.look, rig: { setLook(l) { f.lookNow = Object.assign({}, l); } },
+  const f = { name: a.name, x: at[0], y: at[1], at0: at.slice(), z: 0, to: null, gone: false, look: a.look, rig: { setLook(l) { f.lookNow = Object.assign({}, l); } },
     walkTo(x, y) { f.to = [x, y]; }, face() {}, animate() { if (f.to) { f.x = f.to[0]; f.y = f.to[1]; f.to = null; } }, remove() { f.gone = true; } };
   made.push(f); return f;
 };
@@ -97,6 +97,13 @@ expect(!st('saki').out, 'Saki taken away when you go far');
   expect(made.length === m0 && !L2.state().find(q => q.id === 'saki').out, 'Saki not made before her character has come (no stand-in)');
   expect(asked.includes(CAST.find(q => q.id === 'saki').character), 'her character asked for while she waits to be made');
   L2.end(); }
+
+// ---- seen and near as a break begins: out of the door, not out of the air
+{ const L3 = OELocals.create(ctx()); L3.begin(); inSight = true; const m0 = min; min = hm('17:41'); goTo('rie', 12);
+  for (let i = 0; i < 4; i++) L3.tick(0.25, false);
+  const f = made.slice().reverse().find(q => q.name.startsWith('Rie')), door = CAST.find(q => q.id === 'rie').rows.find(q => q.off).at;
+  expect(L3.state().find(q => q.id === 'rie').out && f && Math.hypot(f.at0[0] - door[0], f.at0[1] - door[1]) < 0.01, `in sight twelve metres off, Rie comes out of the shop's door (${f && f.at0})`);
+  L3.end(); inSight = false; min = m0; }
 
 // ---- a first talk, a choice, the next topic at its warmth, the same night again
 goTo('saki'); run(1);

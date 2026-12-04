@@ -148,7 +148,8 @@ window.OELocals = (function () {
       if (k < 0) return null;
       const a = rows[k];
       if (a.off) return { off: true, at: a.at, row: rows.indexOf(a), say: a.say };
-      return { x: a.at[0], y: a.at[1], face: a.face, row: rows.indexOf(a), say: a.say, at: a.at };
+      let door = null; for (let i = k - 1; i >= 0 && !door; i--) if (rows[i].off && rows[i].at) door = rows[i].at;
+      return { x: a.at[0], y: a.at[1], face: a.face, row: rows.indexOf(a), say: a.say, at: a.at, door };
     }
 
     // ---- the night's state (this page): a talk under way, the barks
@@ -309,13 +310,20 @@ window.OELocals = (function () {
     }
 
     // ---- made and taken away
-    function make(r, pl) {
+    function make(r, pl, from = null) {
       const a = { character: r.c.character, name: r.c.name, alive: true, age: r.c.age, look: Object.assign({}, r.c.look) };
-      const f = ctx.figure(a, [pl.x, pl.y]);
+      const f = ctx.figure(a, from || [pl.x, pl.y]);
       if (!f) return;
-      r.f = f; r.kitAt0 = NaN; r.goal = pl.at;
-      if (pl.face) f.face(pl.face[0], pl.face[1]);
+      r.f = f; r.kitAt0 = NaN; r.goal = pl.at; r.way = null;
+      if (from) go(r, pl.at); else if (pl.face) f.face(pl.face[0], pl.face[1]);
       r.umb = false;
+    }
+    // walked to a place by the walk's ways (route.js), a leg at a time: straight, the eaves' pillar stood in the way
+    function go(r, to) {
+      const f = r.f, pts = ctx.route ? ctx.route(f.x, f.y, f.z, to[0], to[1]) : null;
+      r.way = pts && pts.length > 1 ? pts.slice(1).map(q => [q[0], q[1]]) : [[to[0], to[1]]];
+      const l = r.way[r.way.length - 1]; if (Math.hypot(l[0] - to[0], l[1] - to[1]) > 0.3) r.way.push([to[0], to[1]]);
+      const q = r.way.shift(); f.walkTo(q[0], q[1], 1.05);
     }
     function drop(r) {
       kitDrop(r);
@@ -346,17 +354,19 @@ window.OELocals = (function () {
             // story's figure stands someone else in for them, and the stand-in was the player's own body, a twin of you)
             if (at && d < IN && ctx.ready && !ctx.ready(r.c.character)) { if (ctx.load) ctx.load(r.c.character); continue; }
             if (at && d < IN && (d > SEEN_IN || !ctx.sees(at[0], at[1], (me.z || 0) + 1))) make(r, pl);
+            // (and in sight, near: out of the door they went in by, as Rie comes out for her break with you by the machines)
+            else if (at && d < IN && pl.door) make(r, pl, pl.door);
             continue;
           }
           const fd = Math.hypot(r.f.x - me.x, r.f.y - me.y);
           if (fd > OUT && !r.talking) { drop(r); continue; }
           if (!at) { // (gone in, or home: walked to where the row says, and taken away once nobody sees them)
-            if (pl && pl.at && r.goal !== pl.at && !r.talking) { r.goal = pl.at; r.f.walkTo(pl.at[0], pl.at[1], 1.1); }
+            if (pl && pl.at && r.goal !== pl.at && !r.talking) { r.goal = pl.at; go(r, pl.at); }
             if (!r.talking && (!ctx.sees(r.f.x, r.f.y, r.f.z + 1) || (pl && pl.at && !r.f.to && Math.hypot(r.f.x - pl.at[0], r.f.y - pl.at[1]) < 0.7 && fd > 6))) drop(r);
             continue;
           }
           // (walked to a row's place when the row's place changes: once; where they were put near it, a step off for someone in the way, they stay)
-          if (!r.talking && r.goal !== pl.at) { r.goal = pl.at; if (Math.hypot(r.f.x - at[0], r.f.y - at[1]) > 1.0) r.f.walkTo(at[0], at[1], 1.05); }
+          if (!r.talking && r.goal !== pl.at) { r.goal = pl.at; if (Math.hypot(r.f.x - at[0], r.f.y - at[1]) > 1.0) go(r, at); }
         }
       }
       // each frame: the figures, their props, the reactions, the marks and the barks
@@ -365,6 +375,8 @@ window.OELocals = (function () {
         const f = r.f;
         if (!f.to && !r.talking && r.plan && r.plan.face && !(r.lookUntil > clockS) && !r.faced) { f.face(r.plan.face[0], r.plan.face[1]); r.faced = true; }
         if (f.to) r.faced = false;
+        if (!f.to && r.way && r.way.length && !r.talking) { const q = r.way.shift(); f.walkTo(q[0], q[1], 1.05); } // (the next leg)
+        if (r.talking) r.way = null;
         if (r.lookUntil > clockS && !f.to) { f.face(me.x, me.y); r.faced = false; }
         // (the umbrella: up in the rain for those who carry one, down again when it stops)
         const umb = wet && !!r.c.umbrella;
@@ -503,7 +515,8 @@ window.OELocals = (function () {
       for (const r of people) { r.tonight = { talked: 0, did: {} }; r.wet = null; r.row = -1; }
     }
     function end() { on = false; busy = false; for (const r of people) { r.talking = false; drop(r); } }
-    function clear() { keep = { who: {}, visit: 0 }; visit = 0; save(); for (const r of people) r.tonight = { talked: 0, did: {} }; }
+    function clear() { keep = { who: {}, visit }; save(); // (what they remember forgotten; this visit stays the one it is)
+      for (const r of people) r.tonight = { talked: 0, did: {} }; }
     return {
       tick, near, honk, photo, begin, end, clear, talk: id => { const r = byId(id); return r ? talk(r) : false; },
       get busy() { return busy; }, get on() { return on; },

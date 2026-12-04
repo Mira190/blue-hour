@@ -74,7 +74,7 @@ const PORT = process.env.PORT || 8800;
   const outNow = id => p.evaluate(id => { const g = window.__game, L = g.locals(), wet = !!(g.weather && g.weather.state.rain > 0.15), c = g.clock; for (let k = 0; k < 120; k++) { const m = (c.min + k) % 1440, q = L.plan(id, m, wet); if (q && !q.off) { if (k) g.setClock(c.y, c.m, c.d, m); return m; } } return null; }, id);
   for (const id of ['saki', 'kuze', 'haru', 'rie']) {
     if ((await outNow(id)) == null) { fail(`${names[id]}: out at no minute in the next two hours`); continue; }
-    await beside(id, 30);
+    await beside(id, 50);
     if (!(await drawn(id))) { const ch = await p.evaluate(id => { const g = window.__game, s = g.locals().state().find(q => q.id === id), f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return f ? { character: f.character, tpl: !!(g.peopleLib.tpl || {})[f.character], rig: f.rig && f.rig.character } : null; }, id); console.log(`(${id}: ${JSON.stringify(ch)})`); fail(`${names[id]}: not made near where the clock puts them, or never drawn (${JSON.stringify(await one(id))})`); continue; }
     const s0 = await one(id);
     ok(`${names[id]} out at (${s0.x.toFixed(1)}, ${s0.y.toFixed(1)}, ${s0.z.toFixed(2)})`);
@@ -127,7 +127,7 @@ const PORT = process.env.PORT || 8800;
   await p.close();
   p = await open();
   await p.waitForFunction(() => { const g = window.__game, S = g.junctions.scrambles; if (g.nav.carriageway && S.some(j => g.nav.carriageway(j.x, j.y) !== null)) return true; g.advance(0.5); return false; }, null, { timeout: 1200000, polling: 1000 }).catch(() => {});
-  await outNow('saki'); await beside('saki', 30);
+  await outNow("saki"); await beside("saki", 50);
   if (await drawn('saki')) {
     await beside('saki', 1.7, 0.3); await frames(6);
     await act(); await frames(20);
