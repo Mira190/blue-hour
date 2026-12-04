@@ -255,7 +255,9 @@ Gaussian's; 1 is noise. The seam is the largest difference of 60 ms windows from
 
 - `tools/audio_thread_check.py` reads `web/` and fails on an AudioWorklet, a ScriptProcessorNode, a ConvolverNode, an
   AudioContext made, or a media element's or stream's sound anywhere but the one place each is allowed, with the reason
-  it is allowed there (the desktop's tape; `reverb()`; the offline renders; the one context);
+  it is allowed there (the desktop's tape; `reverb()`; the offline renders; the one context). A stream taken *out* of the
+  context (`createMediaStreamDestination`) is allowed once: the walk's replay making a film with the street's sound, on a
+  desktop only; a phone's film is silent and says so (`replay.js` `canSound`; docs/REPLAY.md);
 - `tools/phone_audio.js` plays the page as an iPhone (its user agent, touch, a phone's viewport, the loading screen
   touched for sound): the opening shot by shot, then a Stop and its choir, a frame found, every room and the live score,
   and fails on a convolver on the live context longer than the realtime limit, a second context, a worklet, the deck or the
