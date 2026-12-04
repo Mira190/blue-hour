@@ -133,6 +133,8 @@ const PORT = process.env.PORT || 8800;
       await p.evaluate(([x, y]) => { const g = window.__game; g.cam.yaw = Math.atan2(x - g.player.x, y - g.player.y); g.advance(0.1); }, g0.at);
       await steps(0.5);
       await shot('6-walker');
+      const px = await p.evaluate(() => { const o = window.__game.others(), out = []; o.root.traverse(q => { if (/^others_walker_/.test(q.name)) { const v = q.getWorldPosition(new THREE.Vector3()); v.y += 0.9; v.project(window.__game.camera); if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && v.z < 1) out.push([Math.round((v.x + 1) / 2 * innerWidth), Math.round((1 - v.y) / 2 * innerHeight)]); } }); return out; });
+      console.log(`(the walkers in the still 6-walker, at their middle: ${JSON.stringify(px)} px)`);
     }
   }
   // leave a note where you stand
