@@ -3020,7 +3020,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       why: undefined, youBy: undefined, front: undefined, who: undefined, heldBy: undefined, pw: undefined,
       sg: undefined, vWas: undefined, hWas: undefined, youT: undefined, toLine: undefined, lineEx: undefined,
       wallChk: undefined, wbT: undefined, wbCar: undefined, boxT: undefined, mvT: undefined, nearT: undefined,
-      roomT: undefined, bl: undefined, rx: undefined, ry: undefined, rel: undefined, dropT: undefined,
+      roomT: undefined, gapA: undefined, bl: undefined, rx: undefined, ry: undefined, rel: undefined, dropT: undefined,
       pit: undefined, rol: undefined, xBy: undefined, roomBy: undefined, waive: undefined, waiveT: undefined, kM: undefined, kOn: undefined });
     if (I) {
       // (with only the far models come yet, vehicles.js cars: 'later', each stands in for the nearer two until upgrade())
@@ -3635,7 +3635,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // as it stood, every car of a queue waited for the one ahead to clear a car's length and more of the exit before
         // it moved, and the Scramble's arms let a car away every 5 to 9 s, issue 224; Japan's Road Traffic Act art. 50 asks
         // a driver not to enter where they would have to stop in the box, not to wait for a queue that moves)
-        const f = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back + ((o.v || 0) > ROOM_V ? Math.min(ROOM_MAX, o.v * ROOM_T) : 0);
+        // (and no more than it can still go before it stops itself: its gap to what is ahead of it, and its own next stop line.
+        // Counted at its pace alone, a car followed a queue into a box as the queue came to a red just beyond, and stood in the
+        // box: main's roads check found a drive stood 150 s behind such a car at junction 938, issue 224)
+        const f = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back + ((o.v || 0) > ROOM_V ? Math.max(0, Math.min(ROOM_MAX, o.v * ROOM_T, (o.gapA ?? Infinity) - 2.6, o.toLine != null ? o.toLine - o.half - 0.5 : Infinity)) : 0);
         if (f < free) { free = f; by = o; }
       }
       for (const a of m.j.active) if ((a.m & 15) === m.i && (!two || (a.m >> 4) === ln) && a.c !== c && a.c !== c.waive && a.c.line !== m.line) { need += 2 * a.c.half + 2.5; byIn = byIn || a.c; }
@@ -4910,6 +4913,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // Helbing 2000): the gap it wants grows with its speed and with how fast it closes, so it starts to
         // brake early and gently for a queue or a red line seen from 40 m, rather than at the last moment at
         // 8 m/s² as the limit above alone did. Never faster than that limit: only earlier, softer braking
+        c.gapA = gap; // (what is ahead of it, bumper to it: the room it can make for one following it, room())
         let dv = Math.max(-8 * dt, Math.min(3 * dt, want - c.v));
         if (gap < 40 && !(tangled > 0 && !behind)) {
           const ld = front || leadX, vl = ld ? (ld.v || 0) * (Math.sin(ld.h) * fx + Math.cos(ld.h) * fy) : 0;

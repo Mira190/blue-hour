@@ -1009,10 +1009,14 @@ a corner over the hero level's drawn kerb where the survey has the junction's fl
 law asks (Road Traffic Act art. 50: not into a junction where one would have to stop in it). The room was measured from
 where the car ahead stood that instant, so behind a queue driving away every car waited for it to clear a car's length and
 2.5 m of the exit before moving. A car ahead on the exit driving away at over 2 m/s now leaves the room it makes in 1.5 s
-(6 m at most), as a driver follows a moving queue into a box and stops short only for one that stands. Counted at the
+(6 m at most), and no more than it can still go before it stops itself (its gap ahead, its own next stop line), as a
+driver follows a moving queue into a box and stops short only for one that stands or is about to. Counted at its pace
+alone, a car followed a queue into junction 938 as the queue met a red just beyond, and a drive of the roads check stood
+150 s behind it on the runners. Counted at the
 Scramble's lines (`tools/junction_flow.js`, 6 minutes): arm 0's headway 5.1 to 3.3 s and its seconds of green lost to room
-7 to 3; arm 4's 8.4 to 5.3 s. `junction_flow.js` with `CHECK=1` (the `roads` check) now fails a scramble arm whose queue
-goes at a median of more than 4.5 s a car. The issue stays open for what the count shows is left: the main arms' queues
+7 to 3; arm 4's 8.4 to 5.3 s. `junction_flow.js` with `CHECK=1` (the `roads` check) now fails a scramble whose main arms' queues,
+pooled, go at a median of more than 6 s a car (3.5 s in four minutes on the branch; an arm read alone, a few cars a
+green, is a few seconds either way). The issue stays open for what the count shows is left: the main arms' queues
 were 1.5 to 4.5 cars at a green's start in these minutes, so a green passes 4 to 6, and the largest loss is now a turn
 across the other main arm (`cross by 3>0`, 14 s of 6 minutes). The real junction bans right turns on every approach by day
 (the table above, one observer's timing), which the game does not; whether to adopt that is the owner's call.
