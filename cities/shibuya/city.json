@@ -1660,7 +1660,7 @@
         }
       ],
       "bikes": {
-        "note": "The walk's bicycles (web/game/bike.js, docs/BIKE.md), written by pipeline/bikes.py from OSM's detail round the scramble: docks, the share cycles' ports (amenity=bicycle_rental: their place's name, the scheme's own reference, never the operator's brand); parking, stands of the neighbourhood's own locked mamachari (amenity=bicycle_parking nodes). The page lays each out on the ground it finds.",
+        "note": "The walk's bicycles: the share cycles' ports round the station, each under its place's name and the scheme's own number, and the stands where the neighbourhood's own mamachari stand locked. Each is set out along the street it stands on, the front wheels to the wall (docs/BIKE.md).",
         "docks": [
           {
             "id": "osm11040587244",
