@@ -17,6 +17,8 @@
 //     does not hold the hour, the sky and Continue inside its first screen, a choice of hour or sky there does not
 //     change the street, or opened out it lacks any hour, any sky, the sound, the words, the frame rate, the keys or
 //     the credits (issue 147);
+//   - the walk's menu does not offer Shibuya through the years, or its script is loaded before it is asked for (the view's own
+//     play: tools/then_play.js);
 //   - the camera (photo mode) does not open from the walk's own button, its controls cover more of the frame than they
 //     may (a fifth on a desktop; on a phone a sixteenth with the lens's settings put away, a quarter with them out) or
 //     lie over the middle of the frame, on a phone Adjust does not bring the settings out, or a photograph of Hachiko from

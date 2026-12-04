@@ -294,7 +294,7 @@ def main():
         ["^scramble_x_(dark|print|atlas|alu|fin|skin|light|shop|panel|glass|frame|gate|clap|bk_|guard|tactile|pass_|station|koban|red_lamp|tread|riser|tile)", 2019, None, "today's fronts round the crossing (the hero level's landmark parts)"],
         ["^scramble_x_koban$", 2008, None, "the koban"],
         # today's signs and their backs, merged over the whole map (landmarks.json): before 2012 none of them
-        ["^sign_back$", 2012, None, "today's signs' backs"], ["^p5_deck_", 2019, None, "the west deck's stairs and walk"], ["^p5_steel_dark$", 2012, None, "today's signs' frames"], ["^p5_lit_atlas$", 2012, None, "today's lit signs"],
+        ["^sign_back$", 2012, None, "today's signs' backs"], ["^scramble_x_jr_steel$", 1999, None, "the steel of the roofs' hoardings round the crossing, merged with the railway bridge's (landmarks.json): before QFRONT, none of it"], ["^p5_deck_", 2019, None, "the west deck's stairs and walk"], ["^p5_steel_dark$", 2012, None, "today's signs' frames"], ["^p5_lit_atlas$", 2012, None, "today's lit signs"],
     ]
     models = [{"node": "dome", "n": "Tokyu Bunka Kaikan and the Gotoh Planetarium", "from": 1956, "to": 2003}]
     out = {"note": "Shibuya through the years (cities/shibuya/then.py; docs/PAST.md)", "at": list(AT), "r": R,

@@ -26,7 +26,7 @@ const [,, eraId = '1964', pts = '720,450', size = '1440x900', still = ''] = proc
     for (const s of pts.split(' ')) {
       const [x, y] = s.split(',').map(Number);
       rc.setFromCamera(new T.Vector2(x / W * 2 - 1, 1 - y / H * 2), window.__thenCam || camera);
-      const hits = rc.intersectObjects(g.world.children, true).filter(q => q.object.visible);
+      const hits = rc.intersectObjects(g.world.children, true).filter(q => { for (let o = q.object; o; o = o.parent) if (!o.visible) return false; return true; }); // (what is drawn: none of a hidden group's)
       const q = hits[0];
       if (!q) { out.push([s, 'nothing']); continue; }
       const o = q.object, bid = o.geometry && o.geometry.attributes.bid && q.face ? o.geometry.attributes.bid.getX(q.face.a) : null;

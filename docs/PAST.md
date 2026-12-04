@@ -230,3 +230,72 @@ built after 1973 (1975), and over 31 m after the 1980s began (1985); one of 13 m
 era. Where today's building was not yet built, a predecessor stands on its plot, cut into lots of about 11 m along
 the plot's long side, two to four storeys of the era's mortar and tile, and from 1975 (where today's came later) four to
 eight. These are liberties in their form: the photographs give the grain of the street, not each house.
+
+## The years, as recorded
+
+| What | Years | Drawn |
+|---|---|---|
+| Tokyu Toyoko department store, East building | November 1934 to 31 March 2013 | added: Scramble Square's site, its north part, 34 m; a rooftop sign of the time |
+| Tokyu Toyoko line's ground terminal | to 15 March 2013 | added: a low shed on Scramble Square's site, its south part |
+| Tokyu Kaikan (the store's West building) | four storeys 1938; eleven storeys, 43 m, 15 November 1954; closed 2020 | the map's own (kept standing: city.json `today.keep`); gone in the plans |
+| The store's South building | 1970 to 2020 | the map's own; gone in the plans |
+| Tokyu Bunka Kaikan and the Gotoh Planetarium | 1 December 1956 to 30 June 2003 | the story's model (`past.glb` `dome`) |
+| Shibuya Hikarie | 26 April 2012 | the map's own |
+| Tokyu Plaza Shibuya | 13 June 1965 to 22 March 2015 | added: on Shibuya Fukuras's plot, 41 m (its height not recorded: a liberty) |
+| Shibuya Fukuras | 5 December 2019 | the map's own |
+| Seibu Shibuya, A and B buildings | 19 April 1968 (closed 30 September 2026; the buildings stand) | the map's own |
+| SHIBUYA109 | 28 April 1979 | the map's own |
+| 109-② (MAGNET by SHIBUYA109 since 2018) | 30 October 1987; 109 Forum Vision on it, Shibuya's first big screen, October 1987 | the map's own |
+| The Minegishi Building | 1960 to 1997 (QFRONT built on its corner) | added: seven storeys (its height not recorded: a liberty) |
+| QFRONT | 17 December 1999 | the map's own and its landmark |
+| Shibuya Mark City | 7 April 2000 | the map's own |
+| Cerulean Tower | 2001 | the map's own |
+| Shibuya Stream | 13 September 2018 | the map's own |
+| Shibuya Scramble Square, East | 1 November 2019, 229.7 m | the map's own |
+| Shibuya Sakura Stage | November 2023 (its tower July 2024) | the map's own |
+| Shibuya AXSH | 8 July 2024 | the map's own |
+| Shuto Expressway Route 3 over Route 246 | Shibuya section opened 1 October 1964 | the era's cars use it from 1964 |
+| Dogenzaka 2-chome South | end of February 2027, 155 m | white, from the plans |
+| Shibuya Upper West Project | FY2029, 155.7 m | white |
+| Shibuya Scramble Square, Central and West | FY2031, about 61 m and 76 m | white |
+| The station's redevelopment | to be finished in 2034 (Hachiko square and five plazas) | the plans' card |
+
+Not drawn: MITAKE Link Park (no height found), Shibuya 2-chome West (outside the ring; reported for 2035), PARCO
+(outside the ring). Not found: the day in 1973 the diagonal crossing was painted (the year only, in every source), the
+year of the station-front koban's present building (`lm` keeps it from 2008, an estimate).
+
+## Liberties of the time view
+
+- The heights of today's buildings of no record are read by the rule above, not each from a record; the predecessors'
+  lots, storeys and colours are the era's grain, not each house.
+- The East building and the Toyoko terminal are drawn on Scramble Square's site cut in two by a line; their own
+  outlines are not recorded in our sources.
+- Today's landmark meshes are merged across the map by material (landmarks.json), so some are put away whole in an
+  era: the steel of the roofs' hoardings round the crossing goes before 1999 with the railway bridge's steel, which
+  was there; today's signs and their backs go before 2012 everywhere.
+- The crowd is tonight's in every era. The lamps' colour is the era's everywhere, not lamp by lamp (Shibuya's own lamp
+  types by year are not recorded; mercury lamps were installed for the 1964 Olympics, high-pressure sodium came in from
+  the 1960s on the main roads, mercury lamps were banned from 2020 and LED is the national standard).
+- The signs on the roofs are words of the time (百貨店, 映画, 名店街, カメラ, 時計, 駅前), not anyone's name or mark.
+- The view is at the blue hour of the walk's evening whatever the hour of the walk; closed, the clock is given back.
+
+## Sources of the time view
+
+- GSI (Geospatial Information Authority of Japan) orthophotographs, tiles `ort_old10` (1961 to 1969), `gazo1` (1974 to
+  1978), `gazo4` (1988 to 1990) and `ort` (latest), cyberjapandata.gsi.go.jp (出典：国土地理院; the GSI's terms of use,
+  compatible with CC BY 4.0): the grain of each era round the crossing, read through `then_aerial.py`. Not in the
+  repository: the tool fetches them into `data/raw/shibuya/gsi/`.
+- ja.wikipedia (read December 2026; CC BY-SA 4.0, facts only): 東急百貨店東横店, 東急文化会館, 東急プラザ, 渋谷フクラス,
+  西武の店舗一覧, 109 (商業施設), QFRONT, 渋谷マークシティ, セルリアンタワー, 渋谷ヒカリエ, 渋谷ストリーム,
+  渋谷スクランブルスクエア, Shibuya Sakura Stage, 渋谷アクシュ, 渋谷キャスト, 渋谷ソラスタ, MIYASHITA PARK, 渋谷パルコ,
+  渋谷スクランブル交差点, 忠犬ハチ公, 東急東横線, 東京メトロ銀座線, 東京都電車, 都営トロリーバス, 東急玉川線,
+  首都高速3号渋谷線, 渋谷アッパー・ウエスト・プロジェクト, 渋谷駅.
+- Tokyu Corporation: its history (tokyu.co.jp/history), and its news releases of 30 May 2023 and 12 March 2025 on the
+  station's redevelopment. Tokyo Metropolitan Government, Bureau of Urban Development, the Shibuya redevelopment pages
+  (toshiseibi.metro.tokyo.lg.jp). Impress Watch (2019, 2025), Senken Shimbun (May 2025), Nikkei (on Seibu's closing,
+  2026), Fashionsnap (26 November 2026), shibuyabunka.com (the screens), trafficnews.jp (the trams), Hitachi Hyoron
+  1964/01 (the Olympics' mercury lamps). Read for facts; nothing reproduced.
+- Freely licensed photographs of the place in its years, looked at for the stills' comparison (none in the
+  repository): Wikimedia Commons *Shibuya Station.1963* (GSI aerial, credit line), *1952 Shibuya* (public domain),
+  *Tokyo 1970-04-7*, *-9*, *-10* (Szilas, CC0), *Shibuya Crossing at Night (1992-10 by sodai gomi)* (CC BY 2.0),
+  *1 shibuya crossing 2012* (chensiyuan, GFDL / CC BY-SA).
