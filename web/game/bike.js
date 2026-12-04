@@ -119,7 +119,7 @@ window.OEBike = (function () {
       }
       return best == null ? null : { a: best, d: bd };
     }
-    const standable = (x, y, z) => { const w = g.nav.walk(x, y, z, false); return w.ok && Math.abs(w.z - z) < 0.25 && w.kind !== 'deck' && !(g.nav.carriageway && g.nav.carriageway(x, y) === true) ? w.z : null; };
+    const standable = (x, y, z) => { const w = g.nav.walk(x, y, z, true); return w.ok && Math.abs(w.z - z) < 0.25 && w.kind !== 'deck' && !(g.nav.carriageway && g.nav.carriageway(x, y) === true) ? w.z : null; };
     function fits(x, y, z, h) { // (the front wheel, the middle and the rear wheel of a bicycle at heading h with its middle at x, y)
       let zs = 0;
       const S = [-0.62, 0, 0.62, 0.95];
@@ -135,7 +135,7 @@ window.OEBike = (function () {
       const t0 = g.nav.terrain ? g.nav.terrain(x0, y0) : 0, f = g.nav.floorAt(x0, y0, t0 + 1.5);
       if (!f) return null;
       const z0 = f.z;
-      const ok = (x, y, z) => { const w = g.nav.walk(x, y, z, false); return w.ok && Math.abs(w.z - z) < 1 ? w : null; };
+      const ok = (x, y, z) => { const w = g.nav.walk(x, y, z, true); return w.ok && Math.abs(w.z - z) < 1 ? w : null; };
       if (!ok(x0, y0, z0)) { // (out of the building: each way out within 12 m tried, the one with room for the most bays)
         let best = null;
         for (let k = 0; k < 32; k++) {
@@ -154,7 +154,7 @@ window.OEBike = (function () {
     }
     function layFrom(x0, y0, z0, h, n, wantStep) {
       const inside = h != null;
-      const ok = (x, y, z) => { const w = g.nav.walk(x, y, z, false); return w.ok && Math.abs(w.z - z) < 1 ? w : null; };
+      const ok = (x, y, z) => { const w = g.nav.walk(x, y, z, true); return w.ok && Math.abs(w.z - z) < 1 ? w : null; };
       const q = g.roadNet ? g.roadNet.nearest(x0, y0, 45, z0, 6) : null;
       if (!inside) { if (q && q.d > 0.3) h = Math.atan2(x0 - q.x, y0 - q.y); else { const wall = wallDir(x0, y0, z0); h = wall ? wall.a : 0; } }
       // the wall ahead of the front wheels (0 where there is none within 6 m), and the room behind them, across the way
@@ -310,7 +310,7 @@ window.OEBike = (function () {
       if (seated) {
         // the hips on the saddle: the root moved so that the hip joint stands over the saddle's top, a little behind it
         rr.updateMatrixWorld(true);
-        P.seat.getWorldPosition(tgt).addScaledVector(upW, 0.055).addScaledVector(fwdW, 0.03); // (the hip joint a hand over the saddle's top, sat on its wide back)
+        P.seat.getWorldPosition(tgt).addScaledVector(upW, 0.055 - 0.09 * footDown).addScaledVector(fwdW, 0.03 + 0.07 * footDown); // (the hip joint a hand over the saddle's top; at a stop slid forward off it, a foot to the ground)
         B.hips.getWorldPosition(v1);
         rr.position.add(rr.parent.worldToLocal(v2.copy(tgt)).sub(rr.parent.worldToLocal(v3.copy(v1))));
         rr.updateMatrixWorld(true);
@@ -475,7 +475,11 @@ window.OEBike = (function () {
     function mount(k, ride = true) {
       // (out of its bay as anyone takes one: wheeled back out of the rack and turned round, to ride away from the wall)
       if (k.where === 'dock') {
-        k.x -= Math.sin(k.h) * 1.3; k.y -= Math.cos(k.h) * 1.3; const f = g.nav.floorAt(k.x, k.y, k.z + 0.5); if (f) k.z = f.z;
+        // (back as far as 1.3 m while the ground lets it: in a lane barely wider than a bicycle, less)
+        const free = (x, y) => g.nav.walk(x, y, k.z, true).ok;
+        let back = 0;
+        for (let r = 0.1; r <= 1.3; r += 0.1) { if (!free(k.x - Math.sin(k.h) * r, k.y - Math.cos(k.h) * r)) break; back = r; }
+        k.x -= Math.sin(k.h) * back; k.y -= Math.cos(k.h) * back; const f = g.nav.floorAt(k.x, k.y, k.z + 0.5); if (f) k.z = f.z;
         // (and pointed the most open way: of sixteen, the longest clear run, the way back from the rack first)
         let bh = ang(k.h + Math.PI), br = -1;
         for (let i = 0; i < 16; i++) {
@@ -598,7 +602,7 @@ window.OEBike = (function () {
       // wobble's own sway, and a foot down at a stop
       const leanWant = Math.atan(st.v * st.v * kNow / G) - wob * 0.05;
       footDown = clamp(footDown + (st.v < 0.25 && pedal < 0.05 ? dt * 2.5 : -dt * 4), 0, 1);
-      const target = clamp(leanWant, -LEAN_MAX, LEAN_MAX) * (1 - footDown) - 0.11 * footDown;
+      const target = clamp(leanWant, -LEAN_MAX, LEAN_MAX) * (1 - footDown) - 0.14 * footDown;
       const acc = 46 * (target - st.lean) - 10 * leanV;
       leanV += acc * dt; st.lean += leanV * dt;
       st.steer = steer - 0.35 * (target - st.lean) * clamp(st.v / 3, 0, 1); // (and the countersteer that starts a lean, seen at the bars)
@@ -630,7 +634,7 @@ window.OEBike = (function () {
       const nx = p.x + Math.sin(p.h) * p.speed * dt, ny = p.y + Math.cos(p.h) * p.speed * dt;
       const w = g.nav.walk(nx, ny, p.z, true);
       const rx = Math.cos(p.h), ry = -Math.sin(p.h);
-      const bx = nx + rx * 0.58 - Math.sin(p.h) * 0.36, by = ny + ry * 0.58 - Math.cos(p.h) * 0.36, wb = g.nav.walk(bx, by, p.z + 0.3, false);
+      const bx = nx + rx * 0.52 - Math.sin(p.h) * 0.3, by = ny + ry * 0.52 - Math.cos(p.h) * 0.3, wb = g.nav.walk(bx, by, p.z + 0.3, false);
       if (w.ok && wb.ok && Math.abs(wb.z - w.z) < 0.4) { p.x = nx; p.y = ny; p.z = w.z; me.x = bx; me.y = by; me.z = wb.z; }
       else p.speed = 0;
       me.h = p.h;
@@ -652,6 +656,7 @@ window.OEBike = (function () {
       // the front wheel's ground, half a bicycle ahead
       const fx = nx + Math.sin(k.h) * 0.6, fy = ny + Math.cos(k.h) * 0.6, wf = g.nav.walk(fx, fy, k.z, true);
       const strip = q => q && q.ok && !(q.kind === 'ground' || q.kind === 'deck' || q.kind === 'pier' || q.kind === 'promenade' || q.kind === 'landmark' || q.kind === 'roof');
+      st.why = !w.ok ? 'mid:' + w.why : !wf.ok ? 'front:' + wf.why : strip(wf) ? 'steps' : '';
       if (!w.ok || !wf.ok || strip(wf)) {
         if (st.v > 2.2 && g.A && g.A.thump) g.A.thump();
         if (strip(wf) && clockT() - stairT > 6) { stairT = clockT(); toast(OEI18n.t('bike.steps')); }
