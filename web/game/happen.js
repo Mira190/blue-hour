@@ -75,7 +75,15 @@ window.OEHappen = (function () {
       return f;
     }
     function walk(f, to, pace = 1.15) { f.pace = pace; const pts = ctx.route ? ctx.route(f.x, f.y, f.z, to[0], to[1]) : null; f.way = pts && pts.length > 1 ? pts.slice(1).map(q => [q[0], q[1]]) : [[to[0], to[1]]]; const q = f.way.shift(); f.walkTo(q[0], q[1], pace); }
-    function step(f, dt) { if (!f) return; if (!f.to && f.way && f.way.length) { const q = f.way.shift(); f.walkTo(q[0], q[1], f.pace || 1.15); } f.animate(dt); }
+    function step(f, dt) {
+      if (!f) return;
+      if (!f.to && f.way && f.way.length) { const q = f.way.shift(); f.walkTo(q[0], q[1], f.pace || 1.15); }
+      f.animate(dt);
+      // (held: walking and not 0.3 m further on for this long, someone in the way, you among them; read by each moment, so that
+      // nobody stands pressing on a back for ever: the pass's owner stopped behind you and never noticed, ride2 4 Dec 2026)
+      if (!f.prog || !f.to) f.prog = { x: f.x, y: f.y, t: 0 }; else if (Math.hypot(f.x - f.prog.x, f.y - f.prog.y) > 0.3) f.prog = { x: f.x, y: f.y, t: 0 }; else f.prog.t += dt;
+      f.stuck = f.to ? f.prog.t : 0;
+    }
     // (up to you by the walk's ways, the way asked again as you move: never through a wall)
     function toMe(f, me, pace) { if (!f.toMeAt || dist(f.toMeAt, [me.x, me.y]) > 2.5) { f.toMeAt = [me.x, me.y]; walk(f, [me.x, me.y], pace); } }
     const arrived = f => f && !f.to && !(f.way && f.way.length);
@@ -115,10 +123,10 @@ window.OEHappen = (function () {
           step(cur.f, dt);
           const f = cur.f, d = dist([f.x, f.y], [me.x, me.y]);
           if (cur.ph === 'walk') { // (dropped as they pass nearest you, at their heel)
-            if (d < cur.best) cur.best = d; else if (cur.best < 7) { cur.itemAt = [f.x - Math.sin(f.yaw || 0) * 0.4, f.y - Math.cos(f.yaw || 0) * 0.4]; cur.item = item(cur.thing, cur.itemAt[0], cur.itemAt[1], f.z); cur.ph = 'dropped'; }
+            if (d < cur.best && f.stuck < 5) cur.best = d; else if (cur.best < 7 || f.stuck >= 5) { cur.itemAt = [f.x - Math.sin(f.yaw || 0) * 0.4, f.y - Math.cos(f.yaw || 0) * 0.4]; cur.item = item(cur.thing, cur.itemAt[0], cur.itemAt[1], f.z); cur.ph = 'dropped'; }
             if (arrived(f)) finish(false);
           // (dropped: a few metres on they notice, stop and pat their pockets)
-          } else if (cur.ph === 'dropped' && (arrived(f) || (cur.itemAt && dist([f.x, f.y], cur.itemAt) > 5.5))) { cur.ph = 'search'; cur.st = t; f.to = null; f.way = null; f.face(f.x - 1, f.y); if (f.rig && f.rig.setLook) f.rig.setLook({ clip: 'LookAround' }); bark([f.x, f.y, f.z + 2.2], T(`drop.search.${cur.thing}`)); }
+          } else if (cur.ph === 'dropped' && (arrived(f) || f.stuck > 4 || (cur.itemAt && dist([f.x, f.y], cur.itemAt) > 5.5))) { cur.ph = 'search'; cur.st = t; f.to = null; f.way = null; f.face(f.x - 1, f.y); if (f.rig && f.rig.setLook) f.rig.setLook({ clip: 'LookAround' }); bark([f.x, f.y, f.z + 2.2], T(`drop.search.${cur.thing}`)); }
           else if (cur.ph === 'search' && t - cur.st > 50 && !cur.held) { if (f.rig && f.rig.setLook) f.rig.setLook({ clip: null }); walk(f, unseenAt(f.x, f.y, 25) || [f.x + 20, f.y]); cur.ph = 'gone'; }
           else if (cur.ph === 'gone' && (arrived(f) || !ctx.sees(f.x, f.y, f.z + 1))) finish();
           if (d > 90) finish();
@@ -245,7 +253,11 @@ window.OEHappen = (function () {
       t += dt;
       const me = ctx.here(), min = ctx.clock(), wet = !!ctx.rain();
       if (wetWas === false && wet) wetAt = t; wetWas = wet;
-      if (cur) { if (!busy) KINDS[cur.kind].tick(dt, me); else if (cur.f) cur.f.animate(dt); }
+      if (cur) {
+        if (!busy) KINDS[cur.kind].tick(dt, me); else if (cur.f) cur.f.animate(dt);
+        // (anyone on their way out held a long while: the moment is over, taken away where nobody sees)
+        if (cur && !busy && cur.f && /^(gone|off|going|with)$/.test(cur.ph) && cur.f.stuck > 25 && (!ctx.sees(cur.f.x, cur.f.y, cur.f.z + 1) || cur.f.stuck > 60)) finish();
+      }
       else if ((wait -= dt) <= 0 && (check -= dt) <= 0 && !ctx.busy() && !window.__happenOff) { // (__happenOff: a harness that plays other beats holds them off, tools/walk_play.js)
         check = 2;
         const can = Object.keys(KINDS).filter(k => KINDS[k].when(me, min, wet));

@@ -42,11 +42,11 @@ ok();
 // ---- a world: the clock, the sky, you, people made, a crowd to lend, the regulars
 const hm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
 let min = hm('20:00'), wet = false, me = { x: 330, y: -1000, z: 15, mode: 'foot' }, said = [], answers = [], saw = [], cued = [], sent = [];
-const figs = [];
+const figs = []; let blocked = false; // (blocked: nobody walks a step, someone in the way of each)
 const figure = (a, at) => {
   const f = { name: a.name, x: at[0], y: at[1], z: 15, yaw: 0, to: null, look: a.look, rig: { setLook(l) { f.lookNow = l; } },
     walkTo(x, y, v = 1.15) { f.to = [x, y, v]; }, face() {}, remove() { f.gone = true; },
-    animate(dt) { if (!f.to) return; const dx = f.to[0] - f.x, dy = f.to[1] - f.y, d = Math.hypot(dx, dy), s = f.to[2] * dt; if (d <= s) { f.x = f.to[0]; f.y = f.to[1]; f.to = null; } else { f.x += dx / d * s; f.y += dy / d * s; f.yaw = Math.atan2(dx, dy); } } };
+    animate(dt) { if (!f.to || blocked) return; const dx = f.to[0] - f.x, dy = f.to[1] - f.y, d = Math.hypot(dx, dy), s = f.to[2] * dt; if (d <= s) { f.x = f.to[0]; f.y = f.to[1]; f.to = null; } else { f.x += dx / d * s; f.y += dy / d * s; f.yaw = Math.atan2(dx, dy); } } };
   figs.push(f); return f;
 };
 const lent = [];
@@ -107,6 +107,21 @@ expect(!st().kind && st().wait >= 170, `done, and the next not for a while (${JS
   expect(H2.force('drop'), `all in the frame, some of it behind a wall: a pass may be dropped (${H2.whyNot()})`);
   expect(!H3.force('drop') && /out of sight/.test(H3.whyNot()), `all in the frame and nothing hides: none, and it says why (${H3.whyNot()})`);
   H2.end(); H3.end(); }
+
+// ---- held in the way: the pass's owner, unable to get past you, still drops it and stops to look; one on their way out held
+// a long while is taken away, the moment over (the owner stood behind the player and never noticed: ride2, 4 Dec 2026)
+{ H.end(); min = hm('20:00'); me = { x: 330, y: -1000, z: 15, mode: 'foot' };
+  expect(H.force('drop'), 'held: begun'); run(1); blocked = true; run(12);
+  expect(st().ph === 'search' && st().item, `held from the start: dropped where they stand and looking for it (${st().ph})`);
+  blocked = false; H.end();
+  // (in sight all the while, so not taken away for being out of it: only the hold ends it)
+  const Hs = OEHappen.create({ THREE: any, world: any, W: () => any, stage: el(), clock: () => min, rain: () => false, here: () => me, figure,
+    ready: () => true, route: (x, y, z, tx, ty) => [[x, y, z], [tx, ty, z]], see: () => ({ x: 1, y: 1, why: '' }), sees: () => true, seen: () => false, walkable: () => 15, busy: () => false, locals, regulars, crowd, say() {}, ask() {} });
+  const rs = s2 => { for (let q = 0; q < s2; q += 0.25) Hs.tick(0.25, false); };
+  expect(Hs.force('drop'), 'held on the way out: begun'); rs(1); blocked = true; rs(12); blocked = false; rs(52);
+  const ph0 = Hs.state().ph; blocked = true; rs(70);
+  expect(ph0 === 'gone' && !Hs.state().kind, `held on their way out, in sight: the moment over after a minute (${ph0} then ${Hs.state().kind})`);
+  blocked = false; Hs.end(); }
 
 // ---- way: the visitor comes up and asks; pointed, goes to Hachiko
 me = { x: 330, y: -1000, z: 15, mode: 'foot' };
