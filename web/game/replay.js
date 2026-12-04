@@ -334,8 +334,8 @@ window.OEGameReplay = function (g) {
     return s || { t: span()[0], cam: R.cam0 || 'game', speed: 1, first: true };
   }
   function addCut(cam, speed) {
-    const t = R.t;
-    cut.list = cut.list.filter(c => Math.abs(c.t - t) > 0.25);
+    const t = R.t, here = cut.list.find(c => Math.abs(c.t - t) <= 0.25);
+    if (here) { if (cam) { here.cam = cam; here.anchor = null; here.side = 0; } if (speed) here.speed = speed; marks(); return; } // (a cut already here: the camera or the pace changed on it)
     const prev = shotAt(t);
     cut.list.push({ t, cam: cam || prev.cam, speed: speed || prev.speed || 1 });
     cut.list.sort((a, b) => a.t - b.t);
@@ -358,22 +358,47 @@ window.OEGameReplay = function (g) {
     return out.multiplyScalar(1 / n);
   }
   const subjS = { pos: new V(), h: 0 };
+  // how much of the line from a to b (world) passes through the street's trees' crowns, each a cylinder from where its
+  // leaves begin to its top (trees.js trunks, crowns): nav.clearFraction holds the buildings, not the trees, and the
+  // drone over a street of zelkovas saw their leaves and not you
+  let treeList = null;
+  function treeHits(a, b) {
+    if (!treeList) {
+      const T = g.Wd && g.Wd.trees, TR = T && T.trunks ? T.trunks() : [], CW = T && T.crowns ? T.crowns() : [];
+      treeList = [];
+      for (let i = 0, j = 0; i < TR.length; i += 4, j += 3) if (CW.length > j + 2) treeList.push([TR[i], TR[i + 1], TR[i + 2] + CW[j], TR[i + 2] + CW[j + 2], CW[j + 1]]);
+    }
+    let hits = 0;
+    const ax = a.x, ay = -a.z, az = a.y, bx = b.x, by = -b.z, bz = b.y, x0 = Math.min(ax, bx) - 12, x1 = Math.max(ax, bx) + 12, y0 = Math.min(ay, by) - 12, y1 = Math.max(ay, by) + 12;
+    for (const [x, y, zb, zt, r] of treeList) {
+      if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+      for (let k = 1; k < 24; k++) { // (not the last few steps: a figure under a tree is seen through its own leaves or not at all)
+        const t = k / 24;
+        if (t > 0.94) break;
+        const px = ax + (bx - ax) * t, py = ay + (by - ay) * t, pz = az + (bz - az) * t;
+        if (pz > zb && pz < zt && (px - x) * (px - x) + (py - y) * (py - y) < r * r) { hits++; break; }
+      }
+    }
+    return hits;
+  }
   function anchorOf(c, kind) { // a shot's fixed place, chosen once at its cut from the subject then, for the long lens and the drone
     if (c.anchor && c.anchor.kind === kind) return c.anchor;
     const s = subjectAt(c.t, { pos: new V(), h: 0 }), hd = s.pos.clone().add(new V(0, 1.5, 0));
     const fx = Math.sin(s.h), fz = -Math.cos(s.h);
+    // the candidates, best first: the long lens 55 to 90 m off ahead of the subject and to a side, at the height of a first
+    // floor; the drone behind and up, 22 to 34 m over the street and 24 to 32 m back. Taken: the first clear of the
+    // buildings and the trees, else the one that sees most
+    const cand = kind === 'long'
+      ? [[0.45, 70, 7], [-0.45, 70, 7], [0.8, 60, 9], [-0.8, 60, 9], [0.2, 90, 12], [-0.2, 90, 12], [1.3, 55, 6], [-1.3, 55, 6]]
+      : [[Math.PI, 32, 22], [Math.PI - 0.6, 32, 22], [Math.PI + 0.6, 32, 22], [Math.PI, 24, 34], [Math.PI - 1.2, 28, 26], [Math.PI + 1.2, 28, 26], [Math.PI / 2, 26, 30], [-Math.PI / 2, 26, 30]];
     let best = null;
-    if (kind === 'long') { // 55 to 90 m off ahead of the subject and to a side, at the height of a first floor: the most clear
-      for (const [bear, dist, hgt] of [[0.45, 70, 7], [-0.45, 70, 7], [0.8, 60, 9], [-0.8, 60, 9], [0.2, 90, 12], [-0.2, 90, 12], [1.3, 55, 6], [-1.3, 55, 6]]) {
-        const a = s.h + bear, want = new V(s.pos.x + Math.sin(a) * dist, s.pos.y + hgt, s.pos.z - Math.cos(a) * dist);
-        const got = clearFrom(hd, want, new V()), score = got.distanceTo(hd);
-        if (!best || score > best.score) best = { kind, pos: got, score };
-        if (score > dist * 0.95) break;
-      }
-    } else { // the drone: behind and up, 22 m above the street and 32 m back (from straight over, the street's trees hid you), drifting forward over the shot
-      const want = new V(s.pos.x - fx * 32, s.pos.y + 22, s.pos.z - fz * 32);
-      best = { kind, pos: clearFrom(hd, want, new V()), drift: new V(fx, 0.04, fz).multiplyScalar(1.6) };
+    for (const [bear, dist, hgt] of cand) {
+      const a = s.h + bear, want = new V(s.pos.x + Math.sin(a) * dist, s.pos.y + hgt, s.pos.z - Math.cos(a) * dist);
+      const got = clearFrom(hd, want, new V()), seen = got.distanceTo(hd) / dist, leaves = treeHits(got, hd), score = seen - 0.5 * leaves;
+      if (!best || score > best.score) best = { kind, pos: got, score, leaves };
+      if (seen > 0.95 && !leaves) break;
     }
+    if (kind === 'drone') { const dx = hd.x - best.pos.x, dz = hd.z - best.pos.z, l = Math.hypot(dx, dz) || 1; best.drift = new V(dx / l, 0.04, dz / l).multiplyScalar(1.6); } // (drifting in towards you)
     c.anchor = best;
     return best;
   }

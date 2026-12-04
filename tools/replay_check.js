@@ -200,8 +200,9 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
     if (!phone && !film.sound) console.log('     (the street\'s sound was not running in this browser: the film is silent, as it should be then)');
     // its frames: the title card, then the cut
     try {
-      for (const [n, at] of [['card', 1.2], ['cut', 2.6]]) execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.min(at, Math.max(0, dur - 0.2))), '-i', file, '-frames:v', '1', `${out}/${tag}-film-${n}.png`]);
-      ok('the film\'s frames taken (the title card at 1.2 s, the long lens after the cut)');
+      // (at its share of the film: a software renderer's film runs longer than the three seconds it shows, frame by frame)
+      for (const [n, k] of [['card', 0.4], ['cut', 0.92]]) execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String((dur * k).toFixed(2)), '-i', file, '-frames:v', '1', `${out}/${tag}-film-${n}.png`]);
+      ok('the film\'s frames taken (the title card at two fifths of it, the long lens after the cut at its end)');
     } catch (e) { console.log(`     (no frames from the film: ${String(e).slice(0, 120)})`); }
   }
   // ---------------------------------------------------------------- closed: the world given back
