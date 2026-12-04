@@ -199,7 +199,10 @@ const PORT = process.env.PORT || 8800;
     await act(); await frames(20);
     const bx = await box();
     // (what she remembers you by: the last thing she saw you do, if it was on that visit, before the last thing you said)
-    const want2 = await p.evaluate(m => OEI18n.t(`dyn.locals.saki.back.${m.lastDid && m.lastDidVisit === m.lastVisit ? `did_${m.lastDid}` : m.last}`), before);
+    // (and, as the page's salience rule has it, only where she has a line for it: she has none for some things you did, for
+    // standing close by her among them, and then the next thing she remembers, what you said. Expecting the deed's line
+    // whatever, this check failed when the last thing done was standing close, which only the timing of the walk decides)
+    const want2 = await p.evaluate(m => { const has = k => OEI18n.t(k) !== k, did = `dyn.locals.saki.back.did_${m.lastDid}`; return OEI18n.t(m.lastDid && m.lastDidVisit === m.lastVisit && has(did) ? did : `dyn.locals.saki.back.${m.last}`); }, before);
     if (!bx || bx.line !== want2) fail(`a second visit: Saki's greeting is "${bx && bx.line}", not the one for what she remembers ("${want2}")`); else ok(`a second visit: Saki remembers you: "${bx.line.slice(0, 60)}"`);
     await shot(`${hour}-saki-visit2`);
     await through();

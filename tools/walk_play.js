@@ -1372,10 +1372,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           if (!t.body) return { err: `no body (${L.state.failed || 'the physics not in'})` };
           const still = !t.moved;
           for (let k = 0; k < 75; k++) { const tx = x - fx * 1.6, ty = y - fy * 1.6, dx = tx - pl.x, dy = ty - pl.y, d = Math.hypot(dx, dy); if (d > 0.05) { pl.x += dx / d * Math.min(d, 2.6 / 30); pl.y += dy / d * Math.min(d, 2.6 / 30); } g.advance(1 / 30); }
-          return { still, moved: t.moved, tilt: t.tilt, hits: L.state.hits - h0, step: L.state.stepMs };
+          return { still, moved: t.moved, tilt: t.tilt, hits: L.state.hits - h0, step: L.state.stepMs, off: Math.hypot(t.x - t.home.x, t.y - t.home.y) };
         }, [B.x, B.y, fx, fy]);
         if (r.err) fail(`the shop board on the walk: ${r.err}`);
-        else if (!r.still || !r.moved || !r.hits) fail(`the shop board on the walk: standing ${r.still}, moved when walked through ${r.moved}, its hits ${r.hits}`);
+        else if (!r.still || !r.moved || !r.hits || r.off > 4) fail(`the shop board on the walk: standing ${r.still}, moved when walked through ${r.moved} (${r.off.toFixed(1)} m), its hits ${r.hits}`);
         else ok(`a shop board on the walk walked into: moved (tilt ${r.tilt.toFixed(0)}), heard (${r.hits} hits), the physics' step ${r.step.toFixed(2)} ms`);
         await shot('7l-loose-board');
       }
