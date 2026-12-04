@@ -78,13 +78,17 @@ window.OEHappen = (function () {
         when: (me, min, wet) => me.mode === 'foot' && inHours(min, '16:00', '23:30') && !(done.drop >= 2),
         begin(me, min, wet) {
           // (from out of sight behind you to somewhere past you, on the pavement both ends: a few tried)
+          // (every way round you in turn, from a random start: not left to chance, which missed now and then on a phone)
           let a0 = null, a1 = null;
-          for (let k = 0; k < 6 && !a1; k++) {
-            a0 = unseenAt(me.x, me.y, 11 + Math.random() * 6); if (!a0) continue;
-            const away = Math.atan2(me.x - a0[0], me.y - a0[1]);
-            for (let j = 0; j < 16 && !a1; j++) { const a = away + (Math.random() - 0.5) * 1.4, r = 12 + Math.random() * 10, X = me.x + Math.sin(a) * r, Y = me.y + Math.cos(a) * r, z = ctx.walkable(X, Y); if (z != null) a1 = [X, Y, z]; }
+          const o0 = Math.random() * 6.283;
+          for (let k = 0; k < 24 && !a1; k++) for (const r0 of [12, 15, 10]) {
+            if (a1) break;
+            const a = o0 + k * 0.2618, X0 = me.x + Math.sin(a) * r0, Y0 = me.y + Math.cos(a) * r0, z0 = ctx.walkable(X0, Y0);
+            if (z0 == null || ctx.sees(X0, Y0, z0 + 1)) continue;
+            const away = a + Math.PI;
+            for (let j = 0; j < 9 && !a1; j++) for (const r1 of [16, 20, 13]) { const b = away + (j % 2 ? 1 : -1) * Math.ceil(j / 2) * 0.17, X = me.x + Math.sin(b) * r1, Y = me.y + Math.cos(b) * r1, z = ctx.walkable(X, Y); if (z != null) { a0 = [X0, Y0, z0]; a1 = [X, Y, z]; break; } }
           }
-          if (!a0 || !a1) return false;
+          if (!a0 || !a1) { whyNot = !a0 ? 'nowhere out of sight to come from' : 'no pavement past you to go to'; return false; }
           cur.thing = wet && min > 18 * 60 ? 'glove' : 'pass'; cur.c = cur.thing === 'glove' ? 'R_Female_Adult_04' : 'R_Business_Male_03'; cur.pitch = cur.thing === 'glove' ? 230 : 165;
           cur.from = a0; cur.to = a1; cur.ph = 'make'; return true;
         },
@@ -232,11 +236,13 @@ window.OEHappen = (function () {
       if (bt > 0) { bt -= dt; const p = bAt && !hide ? ctx.see(bAt[0], bAt[1], bAt[2], { pad: 40, key: 'happen' }) : null; const o = !p || p.why || bt <= 0 ? '0' : bt < 0.6 ? (bt / 0.6).toFixed(2) : '1'; if (o !== bo) { bo = o; bubble.style.opacity = o; } if (p && !p.why) bubble.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`; }
       else if (bo !== '0') { bo = '0'; bubble.style.opacity = '0'; }
     }
-    function start(k) { cur = { kind: k, t: 0 }; if (!KINDS[k].begin(ctx.here(), ctx.clock(), !!ctx.rain())) { cur = null; return false; } return true; }
+    let whyNot = '';
+    function start(k) { whyNot = ''; cur = { kind: k, t: 0 }; if (!KINDS[k].begin(ctx.here(), ctx.clock(), !!ctx.rain())) { cur = null; return false; } return true; }
     function near(me) { if (!cur || busy || me.mode !== 'foot') return null; return KINDS[cur.kind].near(me) || null; }
     return {
       tick, near,
       force: k => { if (cur) finish(false); wait = 0; return start(k); }, // (for the checks: one now)
+      whyNot: () => whyNot,
       when: k => KINDS[k].when(ctx.here(), ctx.clock(), !!ctx.rain()),
       end: () => { finish(false); wait = FIRST; },
       state: () => (cur ? { kind: cur.kind, ph: cur.ph, held: !!cur.held, thing: cur.thing || '', x: cur.f ? cur.f.x : cur.q ? cur.q.x : null, y: cur.f ? cur.f.y : cur.q ? cur.q.y : null, item: cur.itemAt || null, lent: cur.lent ? cur.lent.length : 0, bark: bt > 0 ? bubble.textContent : '', said: lastBark } : { kind: null, said: lastBark, wait, done: Object.assign({}, done), bark: bt > 0 ? bubble.textContent : '' }),

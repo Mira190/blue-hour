@@ -140,7 +140,7 @@ const PORT = process.env.PORT || 8800;
     // a pass dropped: stood on an open pavement, its owner passes, drops it, stops; picked up and given back
     await p.evaluate(() => { const g = window.__game; g.setClock(g.clock.y, g.clock.m, g.clock.d, 20 * 60); g.spawn([334, -1008]); });
     await frames(10);
-    if (!(await p.evaluate(() => window.__game.happen().force('drop')))) fail('a pass dropped: it could not begin by Saki\'s corner');
+    if (!(await p.evaluate(() => window.__game.happen().force('drop')))) fail(`a pass dropped: it could not begin by Saki's corner (${await p.evaluate(() => window.__game.happen().whyNot())}; at ${await p.evaluate(() => [Math.round(window.__game.player.x), Math.round(window.__game.player.y)])})`);
     else {
       // (you on their way)
       await until(() => { const s = window.__game.happen().state(); return s.ph === 'walk'; }, null, 300);
