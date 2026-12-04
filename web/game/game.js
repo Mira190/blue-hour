@@ -4632,13 +4632,14 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // word in passing; walktalk.js)
     if (bn && walk && walkTalk && !walkTalk.busy && !waitRun && player.mode === 'foot' && walkTalk.waits(bn.id)) return { key: 'E', walk: true, text: walkTalk.waits(bn.id), act: () => walkTalk.wait(bn) };
     if (bn && walk && walkTalk && !walkTalk.busy && walkTalk.helps(bn.id)) return { key: 'E', walk: true, text: walkTalk.helps(bn.id), act: () => walkTalk.help(bn) };
+    // (on the walk: a small happening's turn for you, a thing to pick up or give back, a stranger asking; happen.js). Before a
+    // passer-by's word, so that the press offered for the pass at your feet is never taken by someone walking past)
+    const hp = walk && happen && !(walkTalk && walkTalk.busy) && happen.near(player);
+    if (hp) return { key: 'E', walk: true, text: hp.text, act: hp.act };
     if (bn && walk && walkTalk && !walkTalk.busy && !bn.rig.pending && walkTalk.want(bn.id)) return { key: 'E', walk: true, text: OEI18n.t('game.act.talk', { name: OEI18n.lang === 'en' ? bn.name.replace(/\s*[\u3000-\u9fff\uff00-\uffef].*$/, '') : OEI18n.name(bn.name) }), act: () => walkTalk.talk(bn) };
     // (on the walk: a stretch of stone to sit on and watch the crossing from; perch.js)
     const pa = walk && pastimes && pastimes.action(); // (a capsule machine within reach, facing it: pastimes.js)
     if (pa) return pa;
-    // (on the walk: a small happening's turn for you, a thing to pick up or give back, a stranger asking; happen.js)
-    const hp = walk && happen && !(walkTalk && walkTalk.busy) && happen.near(player);
-    if (hp) return { key: 'E', walk: true, text: hp.text, act: hp.act };
     // (on the walk: one of the street's regulars, a word with them; locals.js)
     const lc = walk && locals && !(walkTalk && walkTalk.busy) && locals.near(player);
     if (lc) return { key: 'E', walk: true, text: lc.text, act: lc.act };
@@ -5665,6 +5666,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       ready: c => !!(lib && lib.tpl[c]), load: c => { if (lib && !lib.tpl[c]) { Promise.resolve(lib.require(c)).catch(e => console.warn(`${c} unavailable:`, e)); if (lib.urge) lib.urge(c); if (lib.hurry) lib.hurry(c); } },
       route: (x, y, z, tx, ty) => { const r = ways.walk({ x, y, z }, { x: tx, y: ty }); return r ? r.pts : null; },
       see: (x, y, z, o) => marks.see(x, y, z, o), sees,
+      seen: (x, y, z) => { const c = camera.position; return !nav.col.pick(c.x, -c.z, c.y, x, y, z); }, // (nothing solid between the eye and it)
       // (a place on the pavement to stand: walkable on its floor, not a carriageway)
       walkable: (x, y) => { const t0 = nav.terrain(x, y), f = nav.floorAt(x, y, t0 + 1.5), z = f ? f.z : t0, w = nav.walk(x, y, z + 0.6, true); return w.ok && Math.abs(w.z - z) < 0.3 && (!nav.carriageway || nav.carriageway(x, y) === false) ? z : null; },
       busy: () => dlg.open || cine.active || photo.on || !!closeup || !!(locals && locals.busy),
