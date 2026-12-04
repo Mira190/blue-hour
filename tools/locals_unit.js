@@ -64,7 +64,7 @@ const figure = (a, at) => {
 let said = [], answers = [];
 const ctx = () => ({ THREE: any, world: any, W: () => any, stage: el(), lean: false,
   clock: () => min, rain: () => wet, here: () => me, figure,
-  see: () => ({ x: 10, y: 10, why: '' }), sees: () => inSight, seen: () => true, busy: () => false,
+  see: () => ({ x: 10, y: 10, why: '' }), sees: () => inSight, seen: () => true, busy: () => false, post: () => ({}), unpost() {},
   say: (who, f, lines, done) => { said.push({ who: who.name, lines, choices: null }); done(); },
   ask: (who, f, lines, choices, done) => { said.push({ who: who.name, lines, choices: choices.map(c => c.k) }); const k = answers.shift(); done(k == null ? null : choices.find(c => c.k === k)); } });
 let L = OELocals.create(ctx());
@@ -161,6 +161,7 @@ expect(!st('saki').umbrella, 'and down when it stops');
 
 // ---- too close, and a car you took
 goTo('haru', 0.4); min = hm('21:00'); run(1); goTo('haru', 0.4); run(2.5);
+{ const h = st('haru'); expect(h.kitAt && Math.hypot(h.kitAt[0] - h.x, h.kitAt[1] - h.y) < 1.5 && h.posts >= 2, `Haru's things set down by him and solid (${JSON.stringify([h.x, h.y, h.kitAt, h.posts])})`); }
 expect(st('haru').tonight.did.close === 1, `stood too close to Haru: his word (${JSON.stringify(st('haru').tonight.did)})`);
 me.mode = 'car'; me.taken = true; goTo('haru', 8); run(0.5);
 expect(st('haru').tonight.did.took === 1, 'a car you took driven past Haru: he saw');

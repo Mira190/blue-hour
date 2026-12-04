@@ -295,7 +295,7 @@ window.OELocals = (function () {
         const P = g.userData.parts, standing = !r.f.to;
         g.visible = standing;
         for (const k of ['amp', 'grille', 'pole', 'mic', 'head', 'lining']) P[k].visible = !wet;
-        if (standing && r.plan && r.plan.at && (Math.abs(r.kitAt0 - r.plan.at[0]) > 0.1 || Math.abs(r.kitAt1 - r.plan.at[1]) > 0.1)) {
+        if (standing && r.plan && r.plan.at && !(Math.abs(r.kitAt0 - r.plan.at[0]) <= 0.1 && Math.abs(r.kitAt1 - r.plan.at[1]) <= 0.1)) { // (written so that the first, NaN, places them: a NaN compares false either way)
           const h = r.plan.face ? Math.atan2(r.plan.face[0] - r.f.x, r.plan.face[1] - r.f.y) : 0, X = r.f.x, Y = r.f.y, Z = r.f.z;
           g.position.copy(ctx.W(X, Y, Z)); g.rotation.y = Math.PI - h; r.kitAt0 = r.plan.at[0]; r.kitAt1 = r.plan.at[1]; // (his front the props' +z, as a person's rig is turned)
           // (and solid: the amp and the case a place of their own, as a person's, so that nobody walks through them; under the
@@ -521,7 +521,7 @@ window.OELocals = (function () {
       tick, near, honk, photo, begin, end, clear, talk: id => { const r = byId(id); return r ? talk(r) : false; },
       get busy() { return busy; }, get on() { return on; },
       // (for the checks: who is out and where, what they remember, and the plan of each at a minute)
-      state: () => people.map(r => ({ id: r.id, out: !!r.f, x: r.f ? r.f.x : null, y: r.f ? r.f.y : null, z: r.f ? r.f.z : null, walking: !!(r.f && r.f.to), umbrella: !!r.umb, talking: !!r.talking, kit: !!(r.kit && (r.kit.g || r.kit.birds)), birds: !!(r.kit && r.kit.birds), mem: JSON.parse(JSON.stringify(mem(r))), tonight: JSON.parse(JSON.stringify(r.tonight)), bark: (els.get(r.id) || {}).bt > 0 ? els.get(r.id).b.textContent : '', mark: r.markWhy || '', to: r.f && r.f.to ? r.f.to.slice(0, 2).map(v => +v.toFixed(1)) : null, way: r.way ? r.way.length : 0, held: r.f ? +(r.f.held || 0).toFixed(1) : 0, character: r.f && r.f.rig ? r.f.rig.character || '' : '' })),
+      state: () => people.map(r => ({ id: r.id, out: !!r.f, x: r.f ? r.f.x : null, y: r.f ? r.f.y : null, z: r.f ? r.f.z : null, walking: !!(r.f && r.f.to), umbrella: !!r.umb, talking: !!r.talking, kit: !!(r.kit && (r.kit.g || r.kit.birds)), kitAt: r.kit && r.kit.g ? [+r.kitAt0.toFixed(1), +r.kitAt1.toFixed(1)] : null, posts: r.kit && r.kit.posts ? r.kit.posts.length : 0, birds: !!(r.kit && r.kit.birds), mem: JSON.parse(JSON.stringify(mem(r))), tonight: JSON.parse(JSON.stringify(r.tonight)), bark: (els.get(r.id) || {}).bt > 0 ? els.get(r.id).b.textContent : '', mark: r.markWhy || '', to: r.f && r.f.to ? r.f.to.slice(0, 2).map(v => +v.toFixed(1)) : null, way: r.way ? r.way.length : 0, held: r.f ? +(r.f.held || 0).toFixed(1) : 0, character: r.f && r.f.rig ? r.f.rig.character || '' : '' })),
       plan: (id, min, wet) => { const r = byId(id); return r ? plan(r, min, !!wet) : null; },
       greeting: id => { const r = byId(id); return r ? greeting(r) : null; },
       keys: () => CAST.map(c => c.id), visit: () => visit,

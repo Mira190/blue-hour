@@ -72,7 +72,7 @@ const PORT = process.env.PORT || 8800;
   // (the clock to a minute they are out by their routine: the world's own clock goes on while the page is waited for, and
   // Rie's break is half an hour in each)
   const outNow = id => p.evaluate(id => { const g = window.__game, L = g.locals(), wet = !!(g.weather && g.weather.state.rain > 0.15), c = g.clock; for (let k = 0; k < 120; k++) { const m = (c.min + k) % 1440, q = L.plan(id, m, wet); if (q && !q.off) { if (k) g.setClock(c.y, c.m, c.d, m); return m; } } return null; }, id);
-  for (const id of process.env.ONLY === 'rain' ? [] : ['saki', 'kuze', 'haru', 'rie']) {
+  for (const id of process.env.ONLY ? [] : ['saki', 'kuze', 'haru', 'rie']) {
     if ((await outNow(id)) == null) { fail(`${names[id]}: out at no minute in the next two hours`); continue; }
     await beside(id, 50);
     if (!(await drawn(id))) { const ch = await p.evaluate(id => { const g = window.__game, s = g.locals().state().find(q => q.id === id), f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return f ? { character: f.character, tpl: !!(g.peopleLib.tpl || {})[f.character], rig: f.rig && f.rig.character } : null; }, id); console.log(`(${id}: ${JSON.stringify(ch)})`); fail(`${names[id]}: not made near where the clock puts them, or never drawn (${JSON.stringify(await one(id))})`); continue; }
@@ -100,6 +100,13 @@ const PORT = process.env.PORT || 8800;
     const m = (await one(id)).mem;
     if (!m || !Object.keys(m.heard).length) fail(`${names[id]}: the answer is not remembered (${JSON.stringify(m)})`); else ok(`${names[id]}: answered "${Object.values(m.heard)[0]}", replied "${br ? br.line.slice(0, 50) : ''}", warmth ${m.warm}`);
   }
+
+  // Haru's pitch close to: the amp, the mic on its stand and the case open at his feet, with him
+  { await outNow('haru'); await beside('haru', 50); await drawn('haru'); await beside('haru', 3.2, 0.5); await frames(30);
+    const hk = await one('haru');
+    if (!hk.kit || !hk.kitAt || Math.hypot(hk.kitAt[0] - hk.x, hk.kitAt[1] - hk.y) > 1.5 || hk.posts < 2) fail(`Haru's pitch: his things are not by him, or not solid (${JSON.stringify(hk, ['x', 'y', 'kit', 'kitAt', 'posts'])})`); else ok(`Haru's pitch: the amp, the stand and the case by him, ${hk.posts} of them solid`);
+    await shot(`${hour}-haru-pitch`);
+    if (process.env.ONLY === 'pitch') { await b.close(); console.log(bad ? `${bad} failure(s)` : 'pitch: all passed'); process.exit(bad ? 1 : 0); } }
 
   // the photograph: Mr Kuze in it, his word over his head
   await beside('kuze', 5, 0.4); await frames(10);
