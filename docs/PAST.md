@@ -172,3 +172,61 @@ model, as geometry.
   photograph of the open river at the station was found.
 - OpenStreetMap (ODbL), `cities/shibuya/scramble_osm.json`: the footprints of Shibuya Hikarie and Shibuya Scramble
   Square, Meiji-dori, Inari Bridge.
+
+# Shibuya through the years: the walk's time view
+
+On the walk only (the story's own camera and its things of 1964, above, are not touched): the walk's menu offers
+**Shibuya through the years** (`#gm-then`). It puts the walk's interface away and stands a camera over the Scramble at
+the blue hour, with a line of years under the picture: **1964, 1973, the 1990s, 2012, today and the plans**. A year
+pressed (or the arrow keys, or 1 to 6) brings down, in turn, what was not yet built or was already gone, and raises what
+stood, in the order it came; the lamps take their colour, the traffic its years, a few signs of the time stand on the
+roofs, and a card says one thing true of the year and where that is from. A drag turns the camera round the crossing;
+Esc (a phone's ×) gives the street back.
+
+| What | Where |
+|---|---|
+| The view | `web/game/then.js` (`OEThen`), fetched by `game.js` `thenOpen` the first time it is asked for |
+| Its data | `web/data/shibuya/then.json`, written by `python3 cities/shibuya/then.py`; fetched when the view opens |
+| The evidence it was read from | `python3 cities/shibuya/then_aerial.py out_dir`: the GSI orthophotographs of each era with the map's buildings drawn over them, numbered |
+| A building's presence in an era | `web/buildings.js`, the facade shader's `uEraTex` (a texel a building by its bid: up out of the ground 0..1, white, height); off (`uEraOn` 0) it reads nothing |
+| The lamps' colour | `web/night.js`, `uLampTint` and `api.tint(rgb)` |
+| Its words | `then.*` and `dyn.then.<era>.{y,h,line,src}` in `web/i18n/{en,zh,ja}.json` |
+| Its check | `tools/then_play.js` (desktop and phone), and the walk's beat in `tools/walk_play.js` |
+
+## How it is drawn
+
+- **Today's buildings** are the map's own. Each that did not stand in every era is dated in `then.py` (`KNOWN`, from
+  the sources below, else the rule below), and in an era before it or after it the facade shader sinks it into its own
+  ground (the ground hides it as it goes) and, gone, does not draw it at all. Nothing is built again for this: one
+  texture of 4 bytes a building (about 200 KB), written as the change plays.
+- **What is gone, what stood before today's buildings, and the plans** are rows in buildings.json's own form, built
+  by the city's own geometry (`buildings-geo.js`) when the view opens, and drawn by the city's own facade material: lit,
+  windowed and signed at night as today's are. Plans are drawn as a white model (the same shader, `g` of the texel):
+  what is to come, not what is there.
+- **The Tokyu Bunka Kaikan and its dome** (1956 to 2003) are the story's own model, `past.glb` `dome`, stood where the
+  story's roof frame stands it, in ordinary colour rather than the story's print.
+- **Outside the ring** of 300 m round the crossing, a building is held to its era's height: 31 m in 1964 (the law's
+  limit, below), 45 m in 1973; the far city beyond the map is drawn at 0.45 of its height before 1980, and the towers'
+  red warning lights are out before 1980.
+- **Today's things that are not of the era** are put away: the hero level round the crossing (today's fronts, signs
+  and screens), the landmark meshes `then.json` `lm` names (QFRONT's, SHIBUYA SKY's, the big screens, the scramble's
+  paint before 1973), the roofs' kit, today's traffic, trains, the helicopter and your car. The crowd stays: from 150
+  m its people are nobody's in particular.
+- **The street of each era** (`then.js` street): cars of the era's shapes and liveries, original and unbranded, on the
+  map's roads round the crossing, keeping left, stopping for the crossing's lights (the scramble's all-walk phase from
+  1973), a third fewer on a phone. The expressway over Route 246 carries none before 1971.
+- **The lamps** (`then.py` `ERAS[].lamp`): 1964 mercury's blue-white, 1973 the first sodium among mercury and
+  fluorescent, the 1990s sodium's orange, 2012 a mix towards white, today LED's white.
+- **The picture** (`grade`): a little colour and warmth taken from the years before 2012 and a fine grain added, as
+  their colour film had it; the plans a touch cooler. The canvas is filtered; today has no filter.
+
+## How each building's years are known
+
+`then.py` `KNOWN` names each building of record by its OpenStreetMap way, with the year it opened (and, of what is gone,
+the year it went). Of the rest, the rule of the height limit: until the 1963 amendment of the Building Standard Law
+(and in most of the city until 1970) a building stood no higher than 31 m, and the 1961 to 1969 orthophotographs show
+the blocks round the crossing two to four storeys high, so a building of today over 13 m with no record is taken as
+built after 1973 (1975), and over 31 m after the 1980s began (1985); one of 13 m or less is taken to have stood in every
+era. Where today's building was not yet built, a predecessor stands on its plot, cut into lots of about 11 m along
+the plot's long side, two to four storeys of the era's mortar and tile, and from 1975 (where today's came later) four to
+eight. These are liberties in their form: the photographs give the grain of the street, not each house.

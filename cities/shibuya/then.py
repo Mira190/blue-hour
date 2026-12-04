@@ -73,6 +73,17 @@ KNOWN = {
     "w1350895889": (2015, None, "the station's new south exit"),
     "w138594103": (2022, None, "Terrace Shibuya Mitake"),
     "w1391515604": (1987, None, "Seibu's parking building"),
+    "w521438304": (2018, None, "Shibuya Stream"),
+    "w1238520570": (2023, None, "Shibuya Sakura Stage, Central building"),
+    "w139107565": (2023, None, "Park Axis Sakuragaoka West (Shibuya Sakura Stage)"),
+    "w139107563": (2023, None, "Park Axis Sakuragaoka South (Shibuya Sakura Stage)"),
+    "w55441040": (2001, None, "Cerulean Tower"),
+    "w680254745": (2019, None, "Shibuya Solasta"),
+    "w1243122188": (2020, None, "MIYASHITA PARK"),
+    "w209462774": (2017, None, "Shibuya Cast"),
+    "w55441047": (1976, None, "Shibuya Cross Tower"),
+    "w140493157": (1998, None, "Shibuya Infos Tower"),
+    "w93182025": (1994, None, "Yebisu Garden Place"),
     "w136692138": (1987, None, "Seibu Loft"),
 }
 # today's buildings of the station that stood in 1964 (the map keeps them: city.json today.keep): by their centre
@@ -117,11 +128,12 @@ def load():
         if g.is_empty or g.area < 4:
             continue
         c = g.centroid
-        if math.hypot(c.x - AT[0], c.y - AT[1]) > R:
-            continue
         osm = d["b"][bi][6]
+        ring = math.hypot(c.x - AT[0], c.y - AT[1]) <= R
+        if not ring and osm not in KNOWN:
+            continue  # (outside the ring, only a tower of record: the rest are held to their era's height, then.js)
         key = osm if osm and osm_count[osm] == 1 else centre(o["big"][1])
-        out.append({"bi": bi, "key": key, "osm": osm, "name": d["b"][bi][0], "geom": g, "top": o["top"], "base": o["base"], "c": (c.x, c.y)})
+        out.append({"bi": bi, "key": key, "osm": osm, "name": d["b"][bi][0], "geom": g, "top": o["top"], "base": o["base"], "c": (c.x, c.y), "ring": ring})
     return out
 
 
@@ -209,7 +221,7 @@ def main():
         if f is None and t is None:
             continue
         city.append([b["key"], f, t])
-        if f is None or f <= 1964 or how.startswith("the JR") or how.startswith("the Shibunishi") or b["osm"] in ("w617560918", "w55588118", "w204091879", "w623977152"):
+        if f is None or f <= 1964 or not b["ring"] or how.startswith("the JR") or how.startswith("the Shibunishi") or b["osm"] in ("w617560918", "w55588118", "w204091879", "w623977152", "w136691386"):
             continue  # stood in 1964, or its plot is drawn by `add` below (the station's own, the Tokyu buildings')
         # what stood on its plot before it: low lots in 1964; where it came after the 1970s, the 1970s' taller ones
         for i, p in enumerate(lots(b["geom"])):
@@ -234,6 +246,12 @@ def main():
     x0, y0, x1, y1 = g.bounds
     east = g.intersection(box(x0, y0 + 0.42 * (y1 - y0), x1, y1)).buffer(-1.5)
     add.append(building("Tokyu Toyoko department store, East building", ring_of(east, base), base, 34.0, 4.6, "retail", "#cfc7b4", "#77756f", 1934, 2013, sign="toyoko"))
+    # the Minegishi Building (1960), on QFRONT's corner until QFRONT was built in 1999: a bank on its ground floor and
+    # the Shibuya Takarazuka theatre in it; seven storeys (its height is not recorded: as the 1992 photograph has it)
+    g, base = site("w136691386")
+    add.append(building("Minegishi Building", ring_of(g.buffer(-0.6), base), base, 7 * 3.6 + 0.6, 3.6, "retail", "#cdc6b6", "#76746f", 1960, 1997, sign="minegishi"))
+    for i, p in enumerate(lots(g)):
+        add.append(building("", ring_of(p, base), base, (2 + int(h(f"mg{i}") * 2)) * 3.2 + 0.6, 3.2, "mixed", WALLS[1964][i % 5], "#7d7b76", 1900, 1960))
     # the Toyoko line's terminal, at its south: a long low shed over the platforms on the viaduct (1964 to 2013)
     south = g.intersection(box(x0, y0, x1, y0 + 0.40 * (y1 - y0))).buffer(-2.5)
     add.append(building("Tokyu Toyoko line terminal", ring_of(south, base), base, 14.0, 7.0, "industrial", "#c9c6bd", "#d9d6cc", 1934, 2013, roof_shape="round"))

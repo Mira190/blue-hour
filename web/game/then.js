@@ -168,7 +168,7 @@ window.OEThen = (function () {
 
     // ------------------------------------------------------------ what an era shows
     const era = i => data.eras[i];
-    const CAP = y => (y < 1970 ? 31 : y < 1980 ? 45 : null); // (outside the ring: the law's 31 m until 1963, then the first towers, beyond the view's ring)
+    const CAP = y => (y < 1970 ? 31 : y < 1980 ? 45 : y < 2000 ? 100 : null); // (outside the ring, a tower of no record: the law's 31 m until 1963, then the first towers; the towers over 100 m round Shibuya are of record, then.py KNOWN)
     function target(i) { // the presence of every changing building in era i: Map bid -> [up 0..1, white]
       const y = era(i).year, out = new Map(), cap = CAP(y);
       for (const it of built.items) out.set(it.bid, [it.from <= y && y < it.to ? 1 : 0, it.plan ? 1 : 0, it]);
@@ -286,7 +286,7 @@ window.OEThen = (function () {
         const want = Math.round(e.cars.n * (ctx.touch ? 0.6 : 1));
         const list = []; for (let i = 0; i < want; i++) list.push(pick());
         const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.25 }), lightMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-        const routes = N.pieces.filter(pc => !(e.year < 1971 && /motorway/.test(pc.c)));
+        const routes = N.pieces.filter(pc => !(e.year < 1964.75 && /motorway/.test(pc.c))); // (the expressway's Shibuya section opened on 1 October 1964)
         for (const k of new Set(list)) {
           const n = list.filter(q => q === k).length, m = model(k);
           const body = new THREE.InstancedMesh(m.body, bodyMat, n), lights = new THREE.InstancedMesh(m.lights, lightMat, n);
@@ -449,7 +449,7 @@ ${ctx.touch ? '' : `<p class="gth-keys"><span><kbd>←</kbd><kbd>→</kbd> ${ESC
       const down = e => { if (!on || e.target !== cv) return; view.drag = { x: e.clientX, y: e.clientY, az: view.tAz, el: view.tEl }; };
       const move = e => { if (!on || !view.drag) return; view.tAz = view.drag.az - (e.clientX - view.drag.x) * 0.005; view.tEl = Math.max(-0.25, Math.min(0.3, view.drag.el + (e.clientY - view.drag.y) * 0.003)); drift = 0; };
       const up = () => { view.drag = null; };
-      const wheel = e => { if (!on) return; view.tDist = Math.max(150, Math.min(330, view.tDist * (1 + Math.sign(e.deltaY) * 0.08))); };
+      const wheel = e => { if (!on) return; view.tDist = Math.max(140, Math.min(320, view.tDist * (1 + Math.sign(e.deltaY) * 0.08))); };
       cv.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); cv.addEventListener('wheel', wheel, { passive: true });
       ui._off = () => { cv.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); cv.removeEventListener('wheel', wheel); };
       OEI18n.on(() => { if (on) words(); });
@@ -504,7 +504,7 @@ ${ctx.touch ? '' : `<p class="gth-keys"><span><kbd>←</kbd><kbd>→</kbd> ${ESC
         if (window.OEVis) OEVis.hold('then', true); // (what today's towers hide is not hidden in another year)
         held = ctx.hour ? ctx.hour(ctx.blueMin) : null; // (the view is at the blue hour, when the lamps come on)
         makeUi(); ui.hidden = false; stage.classList.add('then-on');
-        const C = data.at; view.az = view.tAz = Math.atan2(0.78, -0.62); view.el = view.tEl = 0; view.dist = view.tDist = 235; drift = 0;
+        const C = data.at; view.az = view.tAz = Math.atan2(0.78, -0.62); view.el = view.tEl = 0; view.dist = view.tDist = 215; drift = 0;
         void C;
         today(false); grade(era(eraI), era(eraI), 1); words();
         busy = null;
@@ -560,9 +560,10 @@ ${ctx.touch ? '' : `<p class="gth-keys"><span><kbd>←</kbd><kbd>→</kbd> ${ESC
       const s = Math.min(1, dt * 2.2);
       view.az += (view.tAz - view.az) * s; view.el += (view.tEl - view.el) * s; view.dist += (view.tDist - view.dist) * s;
       const C = data.at, g = ctx.terrain(C[0], C[1]), az = view.az + sway, push = from ? 1 - 0.04 * Math.sin(Math.PI * Math.min(1, (performance.now() - t0) / T_MS)) : 1;
-      const d = view.dist * push, hgt = d * (0.42 + view.el);
+      const d = view.dist * push, hgt = d * (0.78 + view.el); // (about 38 degrees down: the crossing over the roofs between)
       cam.position.copy(W(C[0] + Math.cos(az) * d, C[1] + Math.sin(az) * d, g + hgt));
-      cam.lookAt(W(C[0] - Math.cos(az) * 30, C[1] - Math.sin(az) * 30, g + 12));
+      cam.lookAt(W(C[0] - Math.cos(az) * 22, C[1] - Math.sin(az) * 22, g + 6));
+      if (window.__thenProbe) window.__thenCam = cam;
       if (cam.fov !== 42) { cam.fov = 42; cam.updateProjectionMatrix(); }
     }
     return {

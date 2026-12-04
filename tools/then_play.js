@@ -16,6 +16,7 @@
 //   xvfb-run -a node tools/then_play.js out_dir [WxH]        (390x844: a phone, by touch)
 const { chromium } = require('playwright');
 const fs = require('fs');
+const { tones, flat } = require('./tone');
 const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
 (async () => {
   const [w, h] = size.split('x').map(Number), phone = w < 500, tag = phone ? 'phone' : 'desk';
@@ -60,7 +61,7 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
       if (st.built.missed > 3) fail(`${st.built.missed} of today's dated buildings not found in the map`);
       const eras = await p.evaluate(() => [...document.querySelectorAll('#g-then .gth-line button')].map(b => b.textContent.trim()));
       if (eras.length !== 6) fail(`the line holds ${eras.length} years: ${eras.join(', ')}`); else ok(`the years: ${eras.join(' · ')}`);
-      const m1 = await mem();
+      let m1 = await mem();
       console.log(`memory: walking ${JSON.stringify(m0)}, the view open ${JSON.stringify(m1)}`);
       const order = (process.env.ERAS || '1964,1973,1990s,2012,plan,today').split(',');
       let gone64 = 0;
@@ -76,7 +77,8 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
         if (id === '1964') gone64 = s.built.gone;
         const file = `${out}/${tag}-then-${id}.png`;
         await p.screenshot({ path: file, timeout: 120000 });
-        const mean = await p.evaluate(async () => { const c = window.__game.renderer.domElement, x = document.createElement('canvas'); x.width = 64; x.height = 40; const g = x.getContext('2d'); g.drawImage(c, 0, 0, 64, 40); const d = g.getImageData(0, 0, 64, 40).data; let s = 0; for (let k = 0; k < d.length; k += 4) s += (d[k] + d[k + 1] + d[k + 2]) / 3; return s / (d.length / 4); });
+        const t = await tones(p, fs.readFileSync(file)), mean = t.mean;
+        const why = flat(t); if (why) fail(`${id}: ${why}`);
         if (mean < 6 || mean > 235) fail(`${id}: the picture's mean is ${mean.toFixed(0)}`);
         ok(`${id}: "${card[0]} · ${card[1]}", ${s.built.gone} buildings down, mean ${mean.toFixed(0)}, ${file}`);
       }
@@ -89,11 +91,24 @@ const [,, out = '/tmp/then-play', size = '1440x900'] = process.argv;
         const m2 = await mem();
         console.log(`memory: closed ${JSON.stringify(m2)}`);
         if (m2.era) fail('closed, its buildings are still in the world');
-        if (m2.geo - m0.geo > 4 || m2.tex - m0.tex > 4) fail(`closed, the GPU keeps more than it did: geometries ${m0.geo} -> ${m2.geo}, textures ${m0.tex} -> ${m2.tex}`);
-        if (m0.heap && m2.heap - m0.heap > 40) fail(`closed, the heap is ${m2.heap - m0.heap} MB over the walk's`);
+        // (what it built, counted by what the renderer holds of its own: its meshes are gone from the world above; the
+        // map round the camera streamed in while it looked from the air is the map's, and stays)
+        const left = await p.evaluate(() => { let n = 0; window.__game.world.traverse(o => { if (/^then-/.test(o.name)) n++; }); return n + document.querySelectorAll('#g-then, #gth-css ~ #g-then').length; });
+        if (left) fail(`closed, ${left} of its objects are still in the world`);
+        if (m0.heap && m2.heap - m1.heap > 20) fail(`closed, the heap grew by ${m2.heap - m1.heap} MB over the view's`);
         const back = await p.evaluate(() => ({ filter: window.__game.renderer.domElement.style.filter }));
         if (back.filter) fail(`closed, the picture keeps the era's grade: ${back.filter}`);
         ok('closed: the street as it was');
+        // opened and closed again: nothing it built is kept from one opening to the next
+        await p.evaluate(() => window.__game.thenOpen());
+        if (await until(() => { const v = window.__game.then(); return v && v.on; }, null, 120000)) {
+          await p.keyboard.press('Escape');
+          await until(() => !window.__game.then().on, null, 20000); await p.waitForTimeout(3000);
+          const m3 = await mem();
+          console.log(`memory: opened and closed again ${JSON.stringify(m3)}`);
+          if (m3.geo - m2.geo > 2 || m3.tex - m2.tex > 2) fail(`a second opening kept more: geometries ${m2.geo} -> ${m3.geo}, textures ${m2.tex} -> ${m3.tex}`);
+          else ok('a second opening and closing kept nothing of it');
+        } else fail('it did not open a second time');
         await p.screenshot({ path: `${out}/${tag}-then-closed.png` });
       }
     }

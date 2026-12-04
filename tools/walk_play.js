@@ -491,6 +491,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (m.native.length) fail(`the walk's menu has a browser's own field: ${m.native.join(', ')}`);
       if (m.first.length) fail(`the walk's menu: not inside its first screen: ${m.first.join(', ')}`);
       if (m.story && !m.old.length && !m.native.length && !m.first.length) ok(`the menu "${m.head}": "${(await p.textContent('#gm-story')).trim()}", the hour, the sky and Continue in its first screen, nothing of the map's panel`);
+      // Shibuya through the years (then.js): offered in the walk's menu, and nothing of it loaded until it is pressed (its
+      // own play, years and stills: tools/then_play.js)
+      { const t = await p.evaluate(() => { const e = document.querySelector('#gw-menu #gm-then'); return { offered: !!e && !!e.offsetParent && e.getBoundingClientRect().height > 0, loaded: !!window.OEThen || [...document.scripts].some(x => /then\.js/.test(x.src)) }; });
+        if (!t.offered) fail('the walk\'s menu does not offer Shibuya through the years'); else if (t.loaded) fail('the time view\'s script was loaded before it was asked for'); else ok('the menu offers Shibuya through the years, and nothing of it is loaded yet'); }
       {
         const was = await p.evaluate(() => ({ min: window.__game.clock.min, t: (document.querySelector('#gw-menu [data-k="t"] [aria-checked="true"]') || { dataset: {} }).dataset.v || null, w: (document.querySelector('#gw-menu [data-k="w"] [aria-checked="true"]') || { dataset: {} }).dataset.v || null }));
         const other = await p.evaluate(() => { const b = document.querySelector('#gw-menu [data-k="t"] [aria-checked="false"]:not([data-v="live"])'); return b ? { v: b.dataset.v, at: b.querySelector('small').textContent } : null; });
