@@ -8,6 +8,7 @@
 //     followed by the next with its name on the card;
 //   - with a mouse, the chase camera does not hear it a little less and duller than the cabin; out of the car beside it,
 //     it is not heard through the glass (less, and with a mouse dull); thirty-odd metres off it is not let go;
+//   - on foot the dial does not put the earphones in with a station playing, or a talk does not take them out;
 //   - a car of the traffic has no station of its own: over many cars, a taxi's driver had KISSA or AVENUE on most often,
 //     and some had nothing; every station is some car's;
 //   - the radio playing holds more than RADIO_MB (40 on a phone, 90 on a desktop) over the browser with it off;
@@ -113,8 +114,8 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
     r = await until(q => q.id === want && q.cardOn && (want ? sounding(q) : !q.playing), 30000);
     if (!r.ok) { fail(`the dial at ${want || 'Off'}: ${JSON.stringify(r.q)}`); }
     else {
-      await p.waitForTimeout(700);
-      const card = await p.evaluate(() => { const e = document.getElementById('g-radio'), b = e.getBoundingClientRect(); return { fq: e.querySelector('.g-radio-fq b').textContent, name: e.querySelector('.g-radio-name span').textContent, song: e.querySelector('.g-radio-np span').textContent, op: +getComputedStyle(e).opacity, box: [b.left, b.top, b.right, b.bottom].map(Math.round) }; });
+      await p.evaluate(() => window.__game.radio().card(true)); await p.waitForTimeout(700); // (shown again for its still: on a software renderer its seconds can have run out by now)
+      const card = await p.evaluate(() => { const e = document.getElementById('g-radio'), b = e.getBoundingClientRect(); return { why: [document.getElementById('game-stage').className, ...[...document.querySelectorAll('.g-overlay:not([hidden])')].map(o => o.id), e.className].join(' | '), fq: e.querySelector('.g-radio-fq b').textContent, name: e.querySelector('.g-radio-name span').textContent, song: e.querySelector('.g-radio-np span').textContent, op: +getComputedStyle(e).opacity, box: [b.left, b.top, b.right, b.bottom].map(Math.round) }; });
       if (card.op < 0.9 || card.box[2] > W || card.box[3] > H || card.box[0] < 0) fail(`the card at ${want || 'Off'} is not wholly on the screen (${JSON.stringify(card)})`);
       if (want && (!card.fq || !card.song)) fail(`the card at ${want} has no frequency or no song (${JSON.stringify(card)})`);
       seen.push(`${card.fq} ${card.name}${card.song ? ` "${card.song}"` : ''}`);
@@ -150,6 +151,18 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
   await p.evaluate(() => { const g = window.__game, s = g.myCar().D.st; g.player.x = s.x + 40; g.player.y = s.y; g.advance(0.2); });
   const gone = (await until(q => !q.playing, 20000)).q;
   if (gone.playing) fail(`forty metres from the car its radio is still played (${JSON.stringify(gone)})`); else ok('forty metres off: let go');
+  // on foot, the earphones: Z (on a phone the Radio button) puts them in at your station, heard close and dry, the street
+  // stepped back; someone talking to you takes them out
+  await dial();
+  const ears = await until(q => q.ears && sounding(q) && q.cardOn, 60000);
+  if (!ears.ok) fail(`on foot, ${phone ? 'Radio' : 'Z'} does not put the earphones in with a station playing (${JSON.stringify(ears.q)})`);
+  else {
+    ok(`on foot: the earphones in, ${ears.q.id} at ${ears.q.level}${ears.q.el ? '' : ` up to ${ears.q.cut} Hz`}`);
+    await p.waitForTimeout(500); await p.screenshot({ path: path.join(OUT, 'radio-earphones.png') });
+    await p.evaluate(() => window.__game.radio().tick(0.05, { foot: true, talk: true })); // (as the game's tick says when a talk opens: dlg.open)
+    const outE = await until(q => !q.ears && !q.playing, 20000);
+    if (!outE.ok) fail(`a talk opened, the earphones are not taken out (${JSON.stringify(outE.q)})`); else ok('a talk opened: the earphones out, the street again');
+  }
   // a car of the traffic: its driver's station
   const pick = await p.evaluate(() => {
     const rd = window.__game.radio(), ids = ['avenue', 'kissa', 'drizzle', 'scramble'], n = { taxi: {}, car: {} };

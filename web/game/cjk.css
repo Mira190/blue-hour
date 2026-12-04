@@ -197,7 +197,7 @@
 :root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-tonight .eyebrow { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-tonight li i { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-tonight li span { font-size: 14px; }
-:root:is(:lang(zh), :lang(ja)) .game-stage.story.walk.at-car .gt-btns #gt-radio { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .game-stage.story.walk.walk-on:not(.at-heli):not(.riding) .gt-btns #gt-radio, :root:is(:lang(zh), :lang(ja)) .game-stage.story.walk.at-car .gt-btns #gt-radio { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-radio .g-radio-fq small { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-radio .g-radio-name em { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-radio .g-radio-np small { font-size: 14px; }

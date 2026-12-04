@@ -1428,7 +1428,7 @@
   "dyn.koban.say.take.3": "落ち着いて。車は元の場所に戻しましょう。",
   "ui.gt.radio": "ラジオ",
   "ui.g.menu.radio": "ラジオ",
-  "ui.g.menu.z_radio": "<kbd>Z</kbd> 次の局、<kbd>Shift</kbd> <kbd>Z</kbd> 前の局、一周するとオフ：散歩中、車の中で",
+  "ui.g.menu.z_radio": "<kbd>Z</kbd> 次の局、<kbd>Shift</kbd> <kbd>Z</kbd> 前の局、一周するとオフ：散歩中、車の中で。歩いているときは同じキーでイヤホンを着け、オフで外す",
   "radio.off": "ラジオ オフ",
   "radio.off_line": "街の音とエンジンだけ",
   "radio.off_short": "オフ",
@@ -1465,5 +1465,9 @@
   "dyn.radio.scramble.2.title": "最終バスのあとで",
   "dyn.radio.scramble.2.by": "ナイト・グリッド",
   "dyn.radio.scramble.3.title": "オーバーパス",
-  "dyn.radio.scramble.3.by": "レーン・チェンジ"
+  "dyn.radio.scramble.3.by": "レーン・チェンジ",
+  "radio.ears": "イヤホン",
+  "radio.ears_out": "イヤホンを外した",
+  "radio.ears_out_line": "街の音が戻る",
+  "walk.keys.ears": "イヤホン"
 }

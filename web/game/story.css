@@ -977,7 +977,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
    the frequency large in the station's colour, its name and its line, the song on now, and at a turn of the dial the
    dial itself, every station and Off, the one tuned lit */
 .gt-btns #gt-radio { display: none; }
-.game-stage.story.walk.at-car .gt-btns #gt-radio { display: block; font-size: 12px; letter-spacing: 0.02em; }
+.game-stage.story.walk.walk-on:not(.at-heli):not(.riding) .gt-btns #gt-radio, .game-stage.story.walk.at-car .gt-btns #gt-radio { display: block; font-size: 12px; letter-spacing: 0.02em; }
 .gt-btns #gt-radio[aria-pressed="true"] { color: var(--paper, #f4efe6); border-color: var(--radio, var(--accent)); background: var(--hud); box-shadow: inset 0 0 0 1px var(--radio, var(--accent)); }
 #g-radio { position: absolute; right: max(28px, env(safe-area-inset-right)); top: 132px; z-index: 7; width: 336px; box-sizing: border-box; padding: 16px 18px 14px 22px; pointer-events: none;
   display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 12px; align-items: end; color: var(--ink);

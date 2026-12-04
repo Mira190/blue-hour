@@ -4295,6 +4295,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     else if (c === 'KeyN') phoneShow(phone.el.hidden ? undefined : false);
     else if (c === 'KeyH' && player.mode === 'car') A.honk();
     else if (c === 'KeyZ' && player.mode === 'car' && walk && radio) radio.next(e.shiftKey ? -1 : 1); // (the radio's dial, round to off: radio.js)
+    else if (c === 'KeyZ' && player.mode === 'foot' && walk && radio) radio.foot(e.shiftKey ? -1 : 1); // (on foot the earphones: in, round the stations, out at Off)
     else if (c === 'KeyV' && (player.mode === 'car' || player.mode === 'ride')) { cam.mode = cam.mode === 'cabin' ? 'chase' : 'cabin'; cam.lastInput = -10; if (cam.mode === 'cabin') cam.pitch = 0.2; }
     else if (c === 'KeyV' && onTrain()) nextView();
     else if (c === 'KeyR' && player.mode === 'car') resetCar();
@@ -4391,7 +4392,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     hold('#gt-run', () => { if (player.mode === 'car') { pilotAsk(); return; } keys.has('ShiftLeft') ? keys.delete('ShiftLeft') : keys.add('ShiftLeft'); $('#gt-run').setAttribute('aria-pressed', String(keys.has('ShiftLeft'))); });
     hold('#gt-cam', () => { if (player.mode === 'car' || player.mode === 'ride') cam.mode = cam.mode === 'cabin' ? 'chase' : 'cabin'; else nextView(); });
     hold('#gt-lens', () => (player.mode === 'car' ? assistToggle() : lens()));
-    if ($('#gt-radio')) hold('#gt-radio', () => { if (radio && player.mode === 'car' && walk) radio.next(1); }); // (the radio's dial, a tap a station, round to off)
+    if ($('#gt-radio')) hold('#gt-radio', () => { if (radio && walk) { if (player.mode === 'car') radio.next(1); else if (player.mode === 'foot') radio.foot(1); } }); // (the radio's dial, a tap a station, round to off)
   }
   let nearXing = null; // (the closed level crossing you stand at)
   let skip = false, waitFerry = null, lastDock = null, lastBoard = null, waitRail = null; // (waitRail: the station whose next train you are waiting for, the railway's clock run fast)
@@ -6249,7 +6250,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (radio) { // (the car radio: the car you drive, or the one you last drove, heard through its glass as you walk off; never in the story)
       const inCar = player.mode === 'car' && !!myCar && player.vehicle === myCar, st = myCar && myCar.D.st, away = st ? Math.hypot(st.x - player.x, st.y - player.y, (st.z || 0) - (player.z || 0)) : 1e9;
       const car = walk && walkUi && walkUi.walking && myCar && (inCar || (player.mode === 'foot' && away < 34)) ? myCar : null;
-      radio.tick(dt, { car, inside: inCar, view: cam.mode, camDist: cam.dist || 7.5, away, hush: photo.on || dlg.open || cine.active || !$('#g-menu').hidden });
+      const foot = !!(walk && walkUi && walkUi.walking && player.mode === 'foot' && !player.auto); // (earphones: on foot on the walk; out when someone talks to you or a film or a story's moment takes the screen)
+      radio.tick(dt, { car, inside: inCar, view: cam.mode, camDist: cam.dist || 7.5, away, foot, talk: dlg.open || cine.active || !!closeup || !!(story && story.film) || !!(overture && overture.active), hush: photo.on || dlg.open || cine.active || !$('#g-menu').hidden });
     }
     if (walk && koban && walkUi.walking && !photo.on && !cine.active) koban.tick(dt, { mode: player.mode, x: player.x, y: player.y, z: player.z, taken: !!(myCar && myCar.taken && player.mode === 'car'), speed: player.mode === 'car' && myCar ? Math.abs(myCar.D.st.speed) : 0 }); // (the koban's eye on the crossing, by the world's own step: koban.js)
     crowd.update(dt, cx, cy, clockT, player.mode === 'foot' ? player : player.mode === 'car' ? { x: player.x, y: player.y, h: player.h, speed: myCar.D.st.v, r: 1.1 } : null);

@@ -1428,7 +1428,7 @@
   "dyn.koban.say.take.3": "别急。把车停回原来的地方。",
   "ui.gt.radio": "电台",
   "ui.g.menu.radio": "电台",
-  "ui.g.menu.z_radio": "<kbd>Z</kbd> 下一个电台，<kbd>Shift</kbd> <kbd>Z</kbd> 上一个，转一圈到关闭：漫步时在车里",
+  "ui.g.menu.z_radio": "<kbd>Z</kbd> 下一个电台，<kbd>Shift</kbd> <kbd>Z</kbd> 上一个，转一圈到关闭：漫步时在车里；步行时同样的键戴上耳机，转到关闭即摘下",
   "radio.off": "电台已关",
   "radio.off_line": "只剩街声与引擎",
   "radio.off_short": "关",
@@ -1465,5 +1465,9 @@
   "dyn.radio.scramble.2.title": "末班巴士之后",
   "dyn.radio.scramble.2.by": "夜之网格",
   "dyn.radio.scramble.3.title": "高架桥",
-  "dyn.radio.scramble.3.by": "变道"
+  "dyn.radio.scramble.3.by": "变道",
+  "radio.ears": "耳机",
+  "radio.ears_out": "摘下耳机",
+  "radio.ears_out_line": "街声回来了",
+  "walk.keys.ears": "耳机"
 }

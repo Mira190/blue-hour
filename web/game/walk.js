@@ -182,7 +182,7 @@ window.OEWalk = (function () {
         : `<span>${K('Space')}${OEI18n.t('walk.keys.climb')}</span><span>${K('Shift')}${OEI18n.t('walk.keys.descend')}</span><span>${K('W')}${K('S')}${OEI18n.t('walk.keys.fly')}</span><span>${K('A')}${K('D')}${OEI18n.t('walk.keys.turn')}</span><span>${K('V')}${OEI18n.t('walk.keys.view')}</span><span>${K('E')}${OEI18n.t('walk.keys.get_out_landed')}</span>`;
       return ctx.touch
         ? OEI18n.t('walk.keys.foot_touch') // (one line: the corner's buttons say what they are, and the office's call lights your car's: two lines of capitals lay over the crowd for sixteen seconds, issue 146)
-        : `<span>${K('W')}${K('A')}${K('S')}${K('D')}${OEI18n.t('walk.keys.walk')}</span><span>${K('Shift')}${OEI18n.t('walk.keys.run')}</span><span>${K('E')}${OEI18n.t('walk.keys.talk')}</span><span>${K('C')}${OEI18n.t('walk.keys.car')}</span><span>${K('O')}${OEI18n.t('walk.keys.photo')}</span><span>${K('Esc')}${OEI18n.t('walk.keys.menu')}</span>`;
+        : `<span>${K('W')}${K('A')}${K('S')}${K('D')}${OEI18n.t('walk.keys.walk')}</span><span>${K('Shift')}${OEI18n.t('walk.keys.run')}</span><span>${K('E')}${OEI18n.t('walk.keys.talk')}</span><span>${K('C')}${OEI18n.t('walk.keys.car')}</span><span>${K('O')}${OEI18n.t('walk.keys.photo')}</span><span>${K('Z')}${OEI18n.t('walk.keys.ears')}</span><span>${K('Esc')}${OEI18n.t('walk.keys.menu')}</span>`;
     };
     function begin() {
       ctx.stage.classList.add('walk-on');

@@ -29,7 +29,7 @@ window.OERadio = (function () {
     let list = null, loading = null; // (the stations' list, fetched the first time a car is near)
     const load = () => loading || (loading = fetch(BASE + 'stations.json').then(r => r.json()).then(j => { list = j.stations; return list; }).catch(() => { loading = null; return null; }));
     let mine = -2; try { const v = localStorage.getItem(KEY); if (v != null) mine = +v; } catch (e) { /* no storage */ }
-    const S = { car: null, si: -1, level: 0, cut: 18000, playing: false, shown: 0, stopAt: 0, retry: 0, inside: false, announce: false };
+    const S = { car: null, si: -1, level: 0, cut: 18000, playing: false, shown: 0, stopAt: 0, retry: 0, inside: false, announce: false, ears: false, earsOut: false };
 
     // ---- the station's clock: where it is now, its song and how far into it
     function liveAt(si) {
@@ -39,7 +39,11 @@ window.OERadio = (function () {
       return { j, at: x };
     }
     // ---- which station a car has: yours what you chose; a taken car's what its driver had on
+    // Earphones (on foot on the walk): the same stations, heard close and dry, the street stepped back but there; your
+    // own station, as your car's; taken out when someone talks to you or the story takes the screen
+    const EAR = { ears: true, radio: null };
     function stationOf(car) {
+      if (car === EAR) return (EAR.radio = EAR.radio != null && EAR.radio >= 0 ? EAR.radio : mine >= 0 ? mine : 0);
       if (car.radio != null) return car.radio;
       if (!car.taken) return (car.radio = mine === -2 ? 0 : clamp(mine, -1, list.length - 1));
       const r = (hash(String(car.key || '') + (car.taxi ? 'taxi' : '')) % 1000) / 1000;
@@ -142,8 +146,10 @@ window.OERadio = (function () {
       el.dataset.st = st ? st.id : 'off';
       el.style.setProperty('--radio', st ? st.colour : 'rgba(236, 232, 225, 0.5)');
       el.querySelector('.g-radio-fq b').textContent = st ? st.freq : '—';
-      el.querySelector('.g-radio-name span').textContent = st ? t(`dyn.radio.${st.id}.name`, st.id.toUpperCase()) : OEI18n.t('radio.off');
-      el.querySelector('.g-radio-name em').textContent = st ? t(`dyn.radio.${st.id}.tag`, '') : OEI18n.t('radio.off_line');
+      el.querySelector('.g-radio-fq small').textContent = S.car === EAR || S.earsOut ? OEI18n.t('radio.ears') : 'FM';
+      el.classList.toggle('ears', S.car === EAR || !!S.earsOut);
+      el.querySelector('.g-radio-name span').textContent = st ? t(`dyn.radio.${st.id}.name`, st.id.toUpperCase()) : S.earsOut ? OEI18n.t('radio.ears_out') : OEI18n.t('radio.off');
+      el.querySelector('.g-radio-name em').textContent = st ? t(`dyn.radio.${st.id}.tag`, '') : S.earsOut ? OEI18n.t('radio.ears_out_line') : OEI18n.t('radio.off_line');
       el.querySelector('.g-radio-np small').textContent = song ? OEI18n.t('radio.now') : '';
       el.querySelector('.g-radio-np span').textContent = song ? t(`dyn.radio.${st.id}.${j + 1}.title`, song.title) : '';
       el.querySelector('.g-radio-np em').textContent = song ? t(`dyn.radio.${st.id}.${j + 1}.by`, song.by) : '';
@@ -161,14 +167,15 @@ window.OERadio = (function () {
       if (!list || !S.car) return false;
       const n = list.length + 1, cur = S.si < 0 ? list.length : S.si, to = ((cur + dir) % n + n) % n, si = to === list.length ? -1 : to;
       S.car.radio = si; tuneTo(si);
-      if (!S.car.taken) { mine = si; try { localStorage.setItem(KEY, String(si)); } catch (e) { /* no storage */ } }
+      if (S.car === EAR && si < 0) { S.ears = false; S.earsOut = true; EAR.radio = null; card(true); S.earsOut = false; return true; } // (round to Off: the earphones out)
+      if (!S.car.taken && !(S.car === EAR && si < 0)) { mine = si; try { localStorage.setItem(KEY, String(si)); } catch (e) { /* no storage */ } }
       card(true);
       return true;
     }
     function tuneTo(si) {
       S.si = si;
       if (si < 0) { silence(); return; }
-      if (S.level <= 0.001 && !S.inside) return; // (not heard: begun when it is)
+      if (S.level <= 0.001 && !S.inside && S.car !== EAR) return; // (not heard: begun when it is)
       const L = liveAt(si); play(si, L.j, L.at, true);
     }
 
@@ -177,26 +184,30 @@ window.OERadio = (function () {
     // inside: at the wheel; view: 'cabin' | 'chase'; camDist: the camera's metres from the car; away: the ear's metres
     // from it on foot; hush: a menu, a photograph or a card over the street
     function tick(dt, o) {
-      const car = o && o.car;
+      o = o || {};
+      if (S.ears && (o.inside || !o.foot)) S.ears = false; // (into a car, its radio; off the street, nothing)
+      if (S.ears && o.talk) { S.ears = false; S.earsOut = true; S.si = -1; silence(); card(true); S.earsOut = false; } // (someone talks to you, or the story: out)
+      const car = S.ears ? EAR : o.car;
       if (car && !list) { load(); return; }
       if (!list) return;
       if (car !== S.car) {
         S.car = car;
         const si = car ? stationOf(car) : -1;
         if (si !== S.si) { silence(); S.si = si; } // (another car, another station: begun below once it is heard)
-        if (car && o.inside) card(true);
+        if (car && (o.inside || car === EAR)) card(true);
       }
-      S.inside = !!(car && o.inside);
+      S.inside = !!(car && o.inside && car !== EAR);
       // the level: at the wheel in the cabin all of it; from the chase camera a little less and a little duller; out of
       // the car through the glass, dull, and gone some thirty metres off
       let L = 0, cut = 18000;
-      if (car && S.si >= 0) {
+      if (car === EAR && S.si >= 0) { L = o.hush ? 0.25 : 0.85; cut = 18000; }
+      else if (car && S.si >= 0) {
         if (o.inside) { const k = o.view === 'cabin' ? 0 : clamp((o.camDist - 1.5) / 8, 0, 1); L = 1 - 0.22 * k; cut = 18000 * Math.pow(7500 / 18000, k); }
         else { const d = o.away || 0; L = 0.5 * Math.pow(clamp(1 - d / 30, 0, 1), 2); cut = 650 + 900 * clamp(1 - d / 12, 0, 1); }
         if (o.hush) L *= 0.25;
       }
       // (an iPhone's element plays at the file's level: out of the car it stops rather than play at full through the glass)
-      if (EL && !A.canVolume && !S.inside) L = 0;
+      if (EL && !A.canVolume && !S.inside && car !== EAR) L = 0;
       S.level += (L - S.level) * Math.min(1, dt * 6);
       if (Math.abs(S.level - L) < 0.002) S.level = L;
       S.cut = cut;
@@ -215,7 +226,7 @@ window.OERadio = (function () {
         if (tn && tn.el && !tn.dead && (tn.el.ended || (tn.el.duration > 0 && tn.el.currentTime >= tn.el.duration - 0.06))) { P.t = null; tn.stop(0); ended(); }
         else if (tn && tn.dead && S.playing) { P.t = null; S.playing = false; S.retry = performance.now() + 3000; } // (let go by another tune: begun again where the station is, in a while)
       }
-      if (A.radioLevel) A.radioLevel(EL ? 0 : S.level, S.cut, 1 - 0.85 * clamp(S.level, 0, 1));
+      if (A.radioLevel) A.radioLevel(EL ? 0 : S.level, S.cut, 1 - 0.85 * clamp(S.level, 0, 1), car === EAR ? 1 - 0.55 * clamp(S.level, 0, 1) : 1); // (with earphones the street steps back, about 7 dB)
       if (cardT > 0 && (cardT -= dt) <= 0) el.classList.remove('on');
     }
 
@@ -224,10 +235,13 @@ window.OERadio = (function () {
       // (for the harnesses: the station a car would have, without keeping it; the song now playing taken to its end)
       stationFor: car => (list ? stationOf(Object.assign({}, car, { radio: null })) : null),
       toEnd() { if (EL) { const e = P.t && P.t.el; if (e && e.duration > 1) e.currentTime = e.duration - 0.4; } else if (P.src) { try { P.src.stop(); } catch (e) { /* not begun */ } } },
+      // the dial on foot: the earphones in at your station, then round the stations to Off, which takes them out
+      foot(dir = 1) { if (!list) { load().then(() => list && this.foot(dir)); return; } if (!S.ears) { S.ears = true; S.car = null; return; } next(dir); },
+      get ears() { return S.ears; },
       get on() { return S.si >= 0 && S.playing && S.level > 0.01; },
       get station() { return list && S.si >= 0 ? list[S.si].id : null; },
       // (for the harnesses: what is heard and from where; tools/radio_check.js)
-      get state() { return { si: S.si, id: list && S.si >= 0 ? list[S.si].id : null, song: P.j, playing: S.playing, level: +S.level.toFixed(3), cut: Math.round(S.cut), inside: !!S.inside, el: EL, cardOn: el.classList.contains('on'), shown: S.shown, el_playing: !!(P.t && P.t.playing), src: !!P.src, stations: list ? list.length : 0,
+      get state() { return { ears: S.ears, si: S.si, id: list && S.si >= 0 ? list[S.si].id : null, song: P.j, playing: S.playing, level: +S.level.toFixed(3), cut: Math.round(S.cut), inside: !!S.inside, el: EL, cardOn: el.classList.contains('on'), shown: S.shown, el_playing: !!(P.t && P.t.playing), src: !!P.src, stations: list ? list.length : 0,
         join: P.join ? { song: P.join.song, at: +P.join.at.toFixed(2), liveSong: P.join.live.j, live: +P.join.live.at.toFixed(2) } : null,
         pos: EL ? (P.t && P.t.el ? +P.t.el.currentTime.toFixed(2) : null) : (P.src && A.ctx ? +(A.ctx.currentTime - P.t0).toFixed(2) : null), live: list && S.si >= 0 ? +liveAt(S.si).at.toFixed(2) : null, liveSong: list && S.si >= 0 ? liveAt(S.si).j : null }; },
     };

@@ -1594,7 +1594,7 @@ window.OEAudio = (function () {
         ...P.log.slice(-4)].join('\n');
     }, 250);
   }
-  function stop() { want = false; probeStop(); if (hRun) { clearInterval(hRun); hRun = null; } hs = []; xr = []; oBase = null; o3 = []; if (ctx) { ctx.close(); ctx = null; live = 0; shedHit = []; shedAt = -1e9; if (!SHED_SET) shed = 0; mbus = null; mduck = null; rbus = null; tape = null; deck = null; screenBed = null; trafficCh.length = 0; trainCh.length = 0; } }
+  function stop() { want = false; probeStop(); if (hRun) { clearInterval(hRun); hRun = null; } hs = []; xr = []; oBase = null; o3 = []; if (ctx) { ctx.close(); ctx = null; live = 0; shedHit = []; shedAt = -1e9; if (!SHED_SET) shed = 0; mbus = null; mduck = null; rbus = null; rStreet = 1; tape = null; deck = null; screenBed = null; trafficCh.length = 0; trainCh.length = 0; } }
   // for the score (game/music.js): the context it plays on, and a bus into the mix (ducked under dialogue, muted with
   // everything else, not braked: the score is not the street's)
   let mbus = null;
@@ -1615,9 +1615,12 @@ window.OEAudio = (function () {
     return rbus;
   }
   // the radio's level and its low-pass, eased (a tenth of a second); score: the score's level under it, eased slower
-  function radioLevel(level, cutoff, score = 1) {
+  // street: the world's bus under earphones (1 otherwise; set only as it changes, so that nothing else's hold on it is fought)
+  let rStreet = 1;
+  function radioLevel(level, cutoff, score = 1, street = 1) {
     if (!ctx) return;
     const t = ctx.currentTime;
+    if (master && Math.abs(street - rStreet) > 0.01) { rStreet = street; master.gain.setTargetAtTime(street, t, 0.3); }
     if (rbus && rbus.context === ctx) { rbus.gain.setTargetAtTime(level, t, 0.1); rlp.frequency.setTargetAtTime(cutoff, t, 0.1); }
     if (mduck && mduck.context === ctx) mduck.gain.setTargetAtTime(score, t, 0.5);
   }

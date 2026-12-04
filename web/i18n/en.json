@@ -1433,7 +1433,7 @@
   "dyn.koban.say.take.3": "Easy now. Leave that car where you found it.",
   "ui.gt.radio": "Radio",
   "ui.g.menu.radio": "Radio",
-  "ui.g.menu.z_radio": "<kbd>Z</kbd> the next station, <kbd>Shift</kbd> <kbd>Z</kbd> the one before, round to off: in a car on the walk",
+  "ui.g.menu.z_radio": "<kbd>Z</kbd> the next station, <kbd>Shift</kbd> <kbd>Z</kbd> the one before, round to off: in a car on the walk; on foot the same keys put your earphones in, and Off takes them out",
   "radio.off": "Radio off",
   "radio.off_line": "Only the street, and the engine",
   "radio.off_short": "Off",
@@ -1470,5 +1470,9 @@
   "dyn.radio.scramble.2.title": "After the Last Bus",
   "dyn.radio.scramble.2.by": "Night Grid",
   "dyn.radio.scramble.3.title": "Overpass",
-  "dyn.radio.scramble.3.by": "Lane Change"
+  "dyn.radio.scramble.3.by": "Lane Change",
+  "radio.ears": "Earphones",
+  "radio.ears_out": "Earphones out",
+  "radio.ears_out_line": "The street again",
+  "walk.keys.ears": "earphones"
 }

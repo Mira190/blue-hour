@@ -964,6 +964,13 @@ level heard. `WAV=dir` keeps each render to listen to.
   phone where the loading cue's bed would come in for a page at its limit, it does not while the radio plays.
 - *A line of dialogue* is heard over the radio as over the score: the radio's bus goes into the duck.
 
+**Earphones, on foot.** On the walk, on foot, the same keys (Z, Shift Z, a pad's right and left, on a touch screen the
+Radio button) put the earphones in at your own station and turn round the stations; Off takes them out. Heard close and
+dry (0.85 of the level, no low-pass), the street stepped back by about 7 dB (the world's bus, `audio.js` `radioLevel`'s
+`street`) but there; the card says Earphones under the frequency. They come out by themselves, with a card that says so,
+when someone talks to you, a film or a closer look takes the screen, or you get into a car (whose radio then plays). On a
+phone they are the same media element. Not yet: a visible model of them, or the gesture of putting them in.
+
 **On a phone.** On any touch screen the radio is a media element's (`audio.js` `tune`, `?radio=el|web` to pick), as a
 phone's music is ("A phone's music"): the system's own player decodes the file in another process, a few seconds ahead,
 whatever the page does, and nothing of it is the page's audio thread's. One tune at a time: the radio's song lets the
