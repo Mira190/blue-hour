@@ -69,3 +69,13 @@
   .gp-set ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .gp-coll { width: calc(100% - 16px); padding: 14px; }
 }
+.gp-fade { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 0.45s ease; pointer-events: none; }
+.gp-fade.on { opacity: 1; }
+.gp-acts .gp-hold { min-width: 76px; min-height: 52px; font-size: 22px; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* the photo-sticker sheet: the four shots in their frame, stamps put where they are tapped */
+.gp-sheet { position: absolute; right: max(24px, 5vw); top: 50%; transform: translateY(-50%); height: min(78%, 720px); aspect-ratio: 860 / 1180; pointer-events: auto; box-shadow: var(--shadow); }
+.gp-sheet[hidden] { display: none; }
+.gp-sheet canvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+@media (max-width: 640px) {
+  .gp-sheet { right: 50%; top: 10px; transform: translateX(50%); height: auto; width: min(78%, 340px); }
+}

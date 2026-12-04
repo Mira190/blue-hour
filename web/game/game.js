@@ -5968,7 +5968,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // 72,000 triangles of every frame on foot. On a roof, in a lift's glass and from the helicopter the camera is up)
     if (QC.lean && Wd.roofKit) Wd.roofKit.visible = camera.position.y - Math.max(0, nav.terrain(camera.position.x, -camera.position.z)) > 12;
     const held0 = renderer.__gate ? renderer.__gate.n.held + renderer.__gate.n.late : 0;
-    if (atmos) atmos.render(world, camera); else renderer.render(world, camera);
+    if (pastimes && pastimes.covers) { /* (inside the game centre: its room is the frame, drawn below; the street is not drawn under it) */ } else if (atmos) atmos.render(world, camera); else renderer.render(world, camera);
     if (pastimes) pastimes.overlay(renderer, camera); // (a capsule's opening, drawn over the frame in its own little studio)
     const gc0 = performance.now();
     glCheck(now); // (on the first frame it waits for the GPU to draw it: the first draw of each program is where a driver finishes it)

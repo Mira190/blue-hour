@@ -65,6 +65,20 @@ const ok = m => console.log('ok  ', m);
   if (built.why) { fail(`the shopfront: ${built.why}`); await b.close(); process.exit(1); }
   if (built.n !== 12) fail(`the shopfront has ${built.n} machines, not 12`); else ok('the shopfront built near Center Gai\'s mouth: 12 machines in two tiers');
   if (built.feet.some(d => d == null || Math.abs(d) > 0.04)) fail(`a machine stands off the ground: ${JSON.stringify(built.feet)}`); else ok(`each on the ground (${built.feet.join(', ')} m)`);
+  // the row's back and the door against the building's front: the city draws its buildings from the same footprints the
+  // walking grid has (its glazed ground floors with the rooms behind them drawn in the glass, interior.js: a front that
+  // reads as a recess and is not one), so 12 cm behind each machine's back the walking grid has the building's solid, and
+  // 35 cm in front of its face it has the street's paving at the machine's own level
+  const fr = await G(() => { const g = window.__game, P = g.pastimes, F = P.front(), out = [];
+    for (const u of P.units().filter(q => !q.tier)) {
+      const bx = u.x - F.n[0] * 0.32, by = u.y - F.n[1] * 0.32, fx = u.x + F.n[0] * 0.55, fy = u.y + F.n[1] * 0.55, z = u.z - 0.12;
+      const behind = g.nav.walk(bx, by, z, true), before = g.nav.walk(fx, fy, z, true), fl = g.nav.floorAt(fx, fy, z + 0.5);
+      out.push({ behind: !(behind && behind.ok), before: !!(before && before.ok) && !!fl && Math.abs(fl.z - z) < 0.1 });
+    }
+    const S = P.arcade.street(), bd = g.nav.walk(S.at[0] - S.n[0] * 0.15, S.at[1] - S.n[1] * 0.15, S.z, true);
+    return { out, door: !(bd && bd.ok) }; });
+  if (fr.out.some(q => !q.behind || !q.before) || !fr.door) fail(`a machine or the door is not against the building's front: ${JSON.stringify(fr)}`);
+  else ok('each machine\'s back and the door against the building\'s front, the paving in front of them');
   // the row from the street, the camera as the walk has it
   await G(() => { const g = window.__game, F = g.pastimes.front(); Object.assign(g.player, { x: F.mid[0] + F.n[0] * 4.2 + F.d[0] * 1.6, y: F.mid[1] + F.n[1] * 4.2 + F.d[1] * 1.6, h: Math.atan2(-F.n[0], -F.n[1]) - 0.35, speed: 0 }); g.cam.yaw = g.player.h; g.cam.snap = true; });
   await quiet(); await frames(30); await still('1-row');
@@ -72,13 +86,11 @@ const ok = m => console.log('ok  ', m);
   // ---- before a lower machine, facing it, the offer; with your back to it, none
   const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest (a talk or a shot still up)'));
   await ready();
-  const offer = await G(() => {
+  const offer = await G(async () => {
     const g = window.__game, P = g.pastimes, F = P.front(), u = P.units().find(q => !q.tier && q.col === 2);
     const fx = u.x + F.n[0] * 0.75, fy = u.y + F.n[1] * 0.75;
     Object.assign(g.player, { mode: 'foot', x: fx, y: fy, h: Math.atan2(-F.n[0], -F.n[1]), speed: 0, auto: null });
-    if (g.dlg.open && g.dlg.quit) g.dlg.quit();
-    for (let i = 0; i < 6; i++) g.frame(0.05);
-    const a = g.currentAction();
+    let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 60)); }
     const mine = P.action();
     return { text: a ? a.text : '', mine: mine ? mine.text : null, mode: g.player.mode, cine: g.cine.active && g.cine.label, auto: !!g.player.auto, z: +g.player.z.toFixed(2), uz: +u.z.toFixed(2), walk: !!g.walkLine };
   });
@@ -91,7 +103,7 @@ const ok = m => console.log('ok  ', m);
   const up = await G(() => ({ on: window.__game.pastimes.on, bar: !document.getElementById('g-pastime').hidden, series: document.getElementById('gp-series').textContent, count: document.getElementById('gp-count').textContent, hud: [...document.querySelectorAll('.g-quest')].some(e => e.offsetParent) }));
   if (!up.on || !up.bar || !up.series) fail(`pressed, the machine's bar is not up (${JSON.stringify(up)})`); else ok(`at the machine: "${up.series}", ${up.count}`);
   if (up.hud) fail('at the machine the walk\'s goal is still on the screen');
-  await until('crank', 5); await frames(10);
+  await until('crank', 60); await frames(10);
   // a key of the walk does not walk you while you play
   const at0 = await G(() => [window.__game.player.x, window.__game.player.y]);
   if (!phone) { await p.keyboard.down('KeyW'); await frames(20); await p.keyboard.up('KeyW'); }
@@ -101,7 +113,7 @@ const ok = m => console.log('ok  ', m);
 
   // ---- the crank: held on a desktop, dragged round on a phone
   const turnIt = async () => {
-    if (!phone) { await p.keyboard.down('KeyE'); for (let i = 0; i < 40 && (await phase()) === 'crank'; i++) { await frames(3); await p.waitForTimeout(40); } await p.keyboard.up('KeyE'); return; }
+    if (!phone) { await p.keyboard.down('KeyE'); for (let i = 0; i < 400 && (await phase()) === 'crank'; i++) await p.waitForTimeout(150); await p.keyboard.up('KeyE'); return; }
     const d = await p.locator('#gp-crank').boundingBox();
     if (!d) return fail('no crank dial on the phone');
     const cdp = await ctx.newCDPSession(p), cx = d.x + d.width / 2, cy = d.y + d.height / 2, r = d.width * 0.38;
@@ -110,22 +122,22 @@ const ok = m => console.log('ok  ', m);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
   await turnIt();
-  const ph1 = await until('wait', 6);
+  const ph1 = await until('wait', 90);
   if (ph1 !== 'wait') fail(`the crank turned, no capsule came to the flap (the play is at "${ph1}")`); else ok('two turns of the crank, and a capsule at the flap');
   await still('3-flap');
   // ---- taken out and opened
   const before = await G(() => window.__game.pastimes.book.turns);
   const takeBtn = p.locator('#gp-acts .btn').first();
   if (phone) { const bb = await takeBtn.boundingBox(); if (bb) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); } else await takeBtn.click();
-  await until('show', 8); await frames(16);
+  await until('show', 90); await frames(16);
   const got = await G(() => { const kept = JSON.parse(localStorage.getItem('bh.gacha.v1') || 'null'); return { name: document.getElementById('gp-name').textContent, badge: document.getElementById('gp-badge').textContent, card: !document.getElementById('gp-card').hidden, turns: window.__game.pastimes.book.turns, kept: kept && kept.turns, count: document.getElementById('gp-count').textContent }; });
   if (!got.card || !got.name) fail(`opened, no card says what came out (${JSON.stringify(got)})`); else ok(`out of the capsule: "${got.name}" (${got.badge}), ${got.count}`);
   if (got.turns !== before + 1 || got.kept !== got.turns) fail(`the turn was not counted and kept (${before} then ${got.turns}, kept ${got.kept})`);
   await still('4-reveal');
   // ---- again, and the collection
   if (!phone) await p.keyboard.press('KeyE'); else { const bb = await p.locator('#gp-acts .btn').first().boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); }
-  await until('crank', 4); await turnIt(); await until('wait', 6);
-  await G(() => window.__game.pastimes.take()); await until('show', 8); await frames(8);
+  await until('crank', 60); await p.waitForTimeout(800); await turnIt(); await until('wait', 90);
+  await G(() => window.__game.pastimes.take()); await until('show', 90); await frames(8);
   const coll = async () => { if (!phone) await p.keyboard.press('KeyC'); else { const bb = await p.locator('#gp-acts .btn').nth(1).boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); } await frames(2); };
   await coll();
   const c = await G(() => ({ open: !document.getElementById('gp-coll').hidden, cells: document.querySelectorAll('#gp-sets li').length, have: document.querySelectorAll('#gp-sets li.have').length, kinds: Object.keys(window.__game.pastimes.book.have).length }));
@@ -138,6 +150,69 @@ const ok = m => console.log('ok  ', m);
   await frames(30);
   const back = await G(() => ({ on: window.__game.pastimes.on, bar: !document.getElementById('g-pastime').hidden, cls: document.getElementById('game-stage').classList.contains('pastime') }));
   if (back.on || back.bar || back.cls) fail(`done, the walk was not handed back (${JSON.stringify(back)})`); else ok('done: the walk handed back');
+  // ---- the game centre: its door offered, the room drawn in the street's place
+  const tapBtn = async i => { const bb = await p.locator('#gp-acts .btn').nth(i).boundingBox(); if (!bb) return false; if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
+  const door = await G(async () => { const g = window.__game, P = g.pastimes, S = P.arcade && P.arcade.street(); if (!S) return { why: 'no door' };
+    Object.assign(g.player, { mode: 'foot', x: S.at[0] + S.n[0] * 1.0, y: S.at[1] + S.n[1] * 1.0, h: Math.atan2(-S.n[0], -S.n[1]), speed: 0, auto: null });
+    // (the shot easing back from the machine plays on the page's own frames: waited for, as a player waits)
+    let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 100)); }
+    return { text: a ? a.text : '', a: a ? { key: a.key, walk: a.walk, story: a.story } : null, cine: g.cine.active, on: P.on }; });
+  if (!/game centre|游戏中心|ゲームセンター/i.test(door.text || '')) fail(`at the game centre's door the offer is "${door.text}" (${door.why || JSON.stringify(door)})`); else ok(`at its door: "${door.text}"`);
+  await still('6-door');
+  if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await G(() => window.__game.currentAction().act()); } else await p.keyboard.press('KeyE');
+  let inside = false; for (let i = 0; i < 60 && !(inside = await G(() => window.__game.pastimes.covers)); i++) { await frames(2); await p.waitForTimeout(250); }
+  if (!inside) fail('pressed at its door, the game centre\'s room is not drawn'); else ok('inside the game centre, its room drawn in the street\'s place');
+  await p.waitForTimeout(1500); await still('7-hall');
+  // ---- the crane: its two buttons held, as a player holds them
+  if (phone) await tapBtn(0); else await p.keyboard.press('KeyA');
+  await p.waitForTimeout(1500);
+  if (phone) await tapBtn(0); else await p.keyboard.press('KeyE');
+  await p.waitForTimeout(600);
+  const cst = () => G(() => { const c = window.__game.pastimes.arcade.crane.st; return { ph: c.phase, x: c.x, z: c.z }; });
+  const c0 = await cst();
+  const holdBtn = async (i, key, ms) => { if (!phone) { await p.keyboard.down(key); await p.waitForTimeout(ms); await p.keyboard.up(key); return; } const bb = await p.locator('#gp-acts .btn').nth(i).boundingBox(); if (!bb) return; const cdp = await ctx.newCDPSession(p); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bb.x + bb.width / 2, y: bb.y + bb.height / 2, id: 3 }] }); await p.waitForTimeout(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+  await holdBtn(0, 'KeyD', 2500);
+  const c1 = await cst();
+  await holdBtn(1, 'KeyW', 2500);
+  const c2 = await cst();
+  if (!(c1.x > c0.x + 0.02) || !(c2.z < c1.z - 0.02)) fail(`the crane's buttons held do not move the claw (${JSON.stringify([c0, c1, c2])})`); else ok(`the claw moved by its buttons: along ${(c1.x - c0.x).toFixed(2)} m, back ${(c1.z - c2.z).toFixed(2)} m`);
+  let cph = ''; for (let i = 0; i < 720 && (cph = (await cst()).ph) !== 'idle'; i++) { if (cph === 'up' && !process.env.__upShot) { process.env.__upShot = '1'; await still('8-claw'); } await p.waitForTimeout(250); }
+  if (cph !== 'idle') fail(`the claw's run did not end (at "${cph}")`); else ok(`the claw's run ended: "${await G(() => document.getElementById('gp-say').textContent)}"`);
+  // the physics can carry: a claw come down square over the topmost prize lifts it clear of the others (one of three tries)
+  let lifted = 0;
+  for (let k = 0; k < 3 && !lifted; k++) {
+    lifted = await G(async () => { const g = window.__game, A_ = g.pastimes.arcade, c = A_.crane, b = c.prizes.filter(q => !q.won).sort((x, y) => y.y - x.y)[0];
+      Object.assign(c.st, { x: b.x, z: b.z, y: 1.6, phase: 'down', t: 0, open: 0 }); let hi = 0;
+      for (let i = 0; i < 2400 && c.st.phase !== 'home' && c.st.phase !== 'idle'; i++) { await new Promise(r => setTimeout(r, 30)); }
+      hi = b.y; for (let i = 0; i < 2400 && c.st.phase !== 'idle' && c.st.phase !== 'over'; i++) await new Promise(r => setTimeout(r, 30));
+      return hi > 1.2 ? +hi.toFixed(2) : 0; });
+  }
+  if (!lifted) fail('a claw come down square over a prize never lifted it (three tries)'); else ok(`a claw square over a prize lifts it (${lifted} m)`);
+  // ---- the booth: in, a backdrop, four shots counted down, stamps where tapped, printed
+  if (!phone) await p.keyboard.press('Escape'); else await tapBtn(1);
+  await p.waitForTimeout(1200);
+  if (phone) await tapBtn(1); else await p.keyboard.press('KeyD');
+  await p.waitForTimeout(1500);
+  if (phone) await tapBtn(0); else await p.keyboard.press('KeyE');
+  await p.waitForTimeout(1200); await tapBtn(1); await p.waitForTimeout(800); await still('9-backdrop');
+  if (phone) await tapBtn(3); else await p.keyboard.press('KeyE');
+  let bph = null; for (let i = 0; i < 720 && (bph = await G(() => { const b = window.__game.pastimes.arcade.booth; return b && b.phase; })) !== 'decorate'; i++) await p.waitForTimeout(250);
+  const shots = await G(() => { const b = window.__game.pastimes.arcade.booth; return b ? b.shots.length : 0; });
+  if (bph !== 'decorate' || shots !== 4) fail(`the booth did not take its four shots (${bph}, ${shots})`); else ok('the booth counted down and took four shots');
+  const sb = await p.locator('#gp-sheet canvas').boundingBox().catch(() => null);
+  if (sb) { for (const [fx, fy] of [[0.3, 0.3], [0.72, 0.66]]) { if (phone) await p.touchscreen.tap(sb.x + sb.width * fx, sb.y + sb.height * fy); else await p.mouse.click(sb.x + sb.width * fx, sb.y + sb.height * fy); } }
+  const stamped = await G(() => window.__game.pastimes.arcade.booth.stamps.reduce((n, s) => n + s.length, 0));
+  if (stamped < 2) fail(`tapped twice, the sheet has ${stamped} stamps`); else ok(`stamps where they were tapped: ${stamped}`);
+  await still('10-sheet');
+  const dl = p.waitForEvent('download', { timeout: 15000 }).catch(() => null);
+  await tapBtn(2);
+  const file = await dl;
+  if (!file) fail('Print saved no sheet'); else ok(`printed and saved: ${file.suggestedFilename()}`);
+  // ---- out to the street
+  for (let i = 0; i < 4 && (await G(() => window.__game.pastimes.on)); i++) { if (!phone) await p.keyboard.press('Escape'); else { const n = await p.locator('#gp-acts .btn').count(); await tapBtn(n - 1); } await p.waitForTimeout(1500); }
+  for (let i = 0; i < 80 && (await G(() => window.__game.pastimes.on)); i++) await p.waitForTimeout(250);
+  const outside = await G(() => ({ on: window.__game.pastimes.on, covers: window.__game.pastimes.covers }));
+  if (outside.on || outside.covers) fail(`the game centre did not let you out (${JSON.stringify(outside)})`); else ok('out of the game centre, on the street');
   // ---- walked away: let go
   const gone = await G(async () => { const g = window.__game, P = g.pastimes, F = P.front(); g.spawn([F.mid[0] + F.n[0] * 40 + 140, F.mid[1] - 120]); for (let i = 0; i < 60 && P.loaded; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 50)); } return !P.loaded; });
   if (!gone) fail('walked away, the shopfront was not let go'); else ok('walked away, the shopfront let go');

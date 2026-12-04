@@ -57,6 +57,8 @@
 //   - on SHIBUYA SKY's roof the helicopter does not stand on its pad, cannot be boarded, does not show its keys (on a
 //     phone: Up and Down), does not climb, the corner does not say its height, or landed, nothing lets you out
 //     (NO_RIDE=1 leaves the car and the helicopter out);
+//   - at Center Gai's mouth the capsule machines' shopfront is not built, or facing a machine nothing offers to turn it
+//     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
 //   - (on a desktop) the story's last card's Walk Shibuya does not set out on the walk from a fresh page, without the
 //     title, at the hour and under the sky it was given.
 // Stills of each beat in out_dir.
@@ -1323,6 +1325,22 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     }
   }
   await pace();
+  { // the street's pastimes (pastimes.js, docs/PASTIMES.md): at Center Gai's mouth the capsule machines built, and one offered
+    const m = await p.evaluate(async () => {
+      const g = window.__game, P = g.pastimes;
+      if (!P) return { why: 'no pastimes' };
+      for (let i = 0; i < 150 && !P.front(); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+      const F = P.front(); if (!F) return { why: 'no places' };
+      g.spawn([F.mid[0] + F.n[0] * 5, F.mid[1] + F.n[1] * 5]);
+      for (let i = 0; i < 400 && !P.loaded; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+      if (!P.loaded) return { why: 'not built near the shopfront' };
+      const u = P.units().find(q => !q.tier);
+      Object.assign(g.player, { mode: 'foot', x: u.x + F.n[0] * 0.75, y: u.y + F.n[1] * 0.75, h: Math.atan2(-F.n[0], -F.n[1]), speed: 0, auto: null });
+      let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+      return { text: a ? a.text : '', n: P.units().length };
+    });
+    if (m.why || m.n !== 12 || !m.text) fail(`pastimes: ${JSON.stringify(m)}`); else ok(`pastimes: at Center Gai's mouth, "${m.text}"`);
+  }
   { // the camera's window in nobody's body, every frame of the walk so far, on foot, by car and in the helicopter (issue 226)
     const ci = require('./cam_intrude'), R = process.env.CAM_IN !== '1' ? { off: true } : await ci.report(p), { errs } = R.off ? { errs: [] } : ci.print(R);
     if (!R.off && (!R || R.err)) fail(`cam: the window was not measured (${R ? R.err : 'not in the page'})`);

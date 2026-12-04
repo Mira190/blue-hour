@@ -26,6 +26,13 @@ window.OEPastimes = (function () {
     let places = null, pending = false, failed = false, root = null, units = [], front = null, fascia = null, pool = null;
     let play = null, collOpen = false, ui = null;
     const book = load();
+    // the game centre further up the same front (arcade.js): its door in this module's shopfront, its room its own
+    const arcade = window.OEArcade ? OEArcade.create({ player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, keep: () => book, save,
+      ui: { say: t_ => say(t_), buttons: l => buttons(l), head: (a, b) => { uiMake(); ui.$('gp-series').textContent = a; ui.$('gp-count').textContent = b; },
+        fade: v => { uiMake(); ui.fade.classList.toggle('on', !!v); },
+        mode: v => { uiMake(); ui.el.hidden = !v; ui.$('gp-card').hidden = true; ui.crank.hidden = true; o.stage.classList.toggle('pastime', !!v); if (v && o.keysClear) o.keysClear(); if (v) { held.clear(); arcadeFrom = { pos: o.camera.position.clone(), look: o.look().clone() }; } } },
+      done: () => { const S = arcade.street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.2, y: S.at[1] + S.n[1] * 1.2, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && arcadeFrom) o.ended({ pos: o.camera.position.clone(), look: arcadeShot ? arcadeShot.look.clone() : o.look().clone() }); arcadeShot = null; } }) : null;
+    let arcadeFrom = null, arcadeShot = null;
 
     // ------------------------------------------------------------------ what this browser keeps
     function load() {
@@ -49,6 +56,11 @@ window.OEPastimes = (function () {
       front.mid = front.at(mid);
     }
     const floorZ = (x, y) => { const f = nav.floorAt(x, y, Math.max(0, nav.terrain(x, y)) + 1.2); return f ? f.z : null; };
+    // where the shop's front is drawn, out from the footprint's line (places.json `drawn`, metres; negative: set back).
+    // The row and the door stand against what is drawn, not the footprint alone: tools/pastime_play.js holds the drawn
+    // front to it with rays level with the paving through the city's own meshes (AGENTS.md, "The walking grid is not the
+    // picture"). At Center Gai's mouth the hero level's glazed shopfront is drawn on the footprint's line.
+    const depth = { get row() { return (places && places.drawn && places.drawn.row) || 0; }, get door() { return (places && places.drawn && places.drawn.door) || 0; } };
     function build() {
       const G = places.gacha, w = 0.44 + G.gap_m;
       const z0 = floorZ(...front.at(G.from_m + G.cols * w / 2));
@@ -59,7 +71,7 @@ window.OEPastimes = (function () {
       const cards = OEGacha.SERIES.map((s, i) => OEGacha.card(s, o.renderer, names[i]));
       units = [];
       for (let c = 0; c < G.cols; c++) {
-        const s = G.from_m + (c + 0.5) * w, [x, y] = front.at(s), off = G.off_m + 0.2;
+        const s = G.from_m + (c + 0.5) * w, [x, y] = front.at(s), off = G.off_m + 0.2 + (depth ? depth.row : 0);
         const px = x + front.n[0] * off, py = y + front.n[1] * off;
         for (let tier = 0; tier < 2; tier++) {
           const si = (c + tier) % 2, ser = OEGacha.SERIES[si], u = OEGacha.unit(ser, o.renderer, names[si], cards[si]);
@@ -74,15 +86,18 @@ window.OEPastimes = (function () {
         plinth.position.copy(W(px, py, z0 + 0.06)); plinth.rotation.y = units[units.length - 1].group.rotation.y; plinth.receiveShadow = true; root.add(plinth);
       }
       // the fascia over the row: the shop's lit sign, and the light it throws on the paving
-      const span = G.cols * w, mid = front.at(G.from_m + span / 2), ry = units[0].group.rotation.y;
+      const span = G.cols * w, mid0 = front.at(G.from_m + span / 2), dr = depth ? depth.row : 0, mid = [mid0[0] + front.n[0] * dr, mid0[1] + front.n[1] * dr], ry = units[0].group.rotation.y;
       const sign = signTex();
       fascia = new THREE.Mesh(new THREE.BoxGeometry(span + 0.3, 0.34, 0.12), [0, 1, 2, 3].map(() => new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.5 })).concat([new THREE.MeshStandardMaterial({ map: sign, emissiveMap: sign, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.4 }), new THREE.MeshStandardMaterial({ color: 0x15171b })]));
-      fascia.position.copy(W(mid[0] + front.n[0] * 0.3, mid[1] + front.n[1] * 0.3, z0 + 2.55)); fascia.rotation.y = ry; root.add(fascia);
+      fascia.position.copy(W(mid[0] + front.n[0] * 0.25, mid[1] + front.n[1] * 0.25, z0 + 2.12)); fascia.rotation.y = ry; root.add(fascia); // (a header standing on the top tier's roof, at the row's own face)
+      const post = new THREE.Mesh(new THREE.BoxGeometry(span + 0.3, 0.12, 0.36), fascia.material[0]); post.position.copy(W(mid[0] + front.n[0] * 0.2, mid[1] + front.n[1] * 0.2, z0 + 1.92)); post.rotation.y = ry; root.add(post);
       const under = new THREE.Mesh(new THREE.BoxGeometry(span + 0.3, 0.02, 0.5), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xfff1dc, emissiveIntensity: 0.8 }));
-      under.position.copy(W(mid[0] + front.n[0] * 0.45, mid[1] + front.n[1] * 0.45, z0 + 2.37)); under.rotation.y = ry; root.add(under);
+      under.position.copy(W(mid[0] + front.n[0] * 0.36, mid[1] + front.n[1] * 0.36, z0 + 1.945)); under.rotation.y = ry; root.add(under);
       pool = new THREE.Mesh(new THREE.PlaneGeometry(span + 1.6, 2.6), new THREE.MeshBasicMaterial({ map: poolTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xffe7c4, opacity: 0 }));
       pool.rotation.set(-Math.PI / 2, 0, ry); pool.position.copy(W(mid[0] + front.n[0] * 1.1, mid[1] + front.n[1] * 1.1, z0 + 0.025)); pool.renderOrder = 1; root.add(pool);
       root.traverse(m => { if (m.isMesh && !m.material.transparent) m.castShadow = m.castShadow || false; });
+      // the game centre's door, further up the front
+      if (arcade && places.centre) { const a0 = front.at(places.centre.door_m), dd = depth ? depth.door : 0, at = [a0[0] + front.n[0] * dd, a0[1] + front.n[1] * dd], zd = floorZ(at[0] + front.n[0] * 0.6, at[1] + front.n[1] * 0.6); arcade.exterior(root, at, front.n, front.d, zd == null ? z0 : zd, W); }
       o.scene.add(root);
       if (o.compile) o.compile(root);
       return true;
@@ -108,6 +123,7 @@ window.OEPastimes = (function () {
       if (!root) return;
       if (play) stop(true);
       root.traverse(m => { if (m.isMesh) { m.geometry.dispose(); for (const q of [].concat(m.material)) { if (q.map && q.map.isCanvasTexture) q.map.dispose(); } } });
+      if (arcade) arcade.letGo();
       o.scene.remove(root); root = null; units = []; fascia = pool = null;
     }
 
@@ -154,13 +170,14 @@ window.OEPastimes = (function () {
           <h3 id="gp-name"></h3>
           <p id="gp-note"></p>
         </div>
+        <div class="gp-fade" id="gp-fade"></div>
         <div class="g-hud gp-coll" id="gp-coll" hidden role="dialog" aria-modal="true">
           <div class="gp-coll-head"><span class="eyebrow" id="gp-coll-eb"></span><h3 id="gp-coll-t"></h3><span class="mono" id="gp-coll-n"></span><button class="btn" id="gp-coll-x"></button></div>
           <div class="gp-sets" id="gp-sets"></div>
         </div>`;
       o.stage.appendChild(el);
       const $ = id => el.querySelector('#' + id);
-      ui = { el, $, crank: $('gp-crank'), acts: $('gp-acts') };
+      ui = { el, $, crank: $('gp-crank'), acts: $('gp-acts'), fade: $('gp-fade') };
       // the crank, dragged round on a phone or with the mouse: only clockwise turns it (the ratchet holds it the other way)
       let last = null;
       const at = e => { const r = ui.crank.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)); };
@@ -180,10 +197,12 @@ window.OEPastimes = (function () {
       for (const b of list) {
         const e = document.createElement('button');
         e.className = b.primary ? 'btn primary' : 'btn'; e.innerHTML = b.label + (b.key && !o.touch ? ` <kbd>${b.key}</kbd>` : '');
-        e.addEventListener('click', ev => { ev.stopPropagation(); A.start && A.start(); b.act(); });
-        if (b.hold) { // (held: the crank turned for you, as a key held turns it)
-          e.addEventListener('pointerdown', ev => { if (play) play.held = true; e.setPointerCapture(ev.pointerId); });
-          for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) e.addEventListener(ev, () => { if (play) play.held = false; });
+        if (b.act) e.addEventListener('click', ev => { ev.stopPropagation(); A.start && A.start(); b.act(); });
+        if (b.hold) { // (held: the crank turned for you, as a key held turns it; or a crane's button, held as long as it moves)
+          const set = v => { if (typeof b.hold === 'string') { if (arcade) arcade.hold(b.hold, v); } else if (play) play.held = v; };
+          e.addEventListener('pointerdown', ev => { A.start && A.start(); set(true); e.setPointerCapture(ev.pointerId); });
+          for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(ev, () => set(false));
+          e.classList.add('gp-hold');
         }
         ui.acts.appendChild(e);
       }
@@ -206,6 +225,7 @@ window.OEPastimes = (function () {
     }
     function action() {
       if (!o.isWalk() || player.mode !== 'foot') return null;
+      if (arcade && !play && !collOpen && arcade.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('arcade.act.enter'), act: () => arcade.enter() };
       const u = near(player.x, player.y, player.z);
       if (!u) return null;
       return { key: 'E', walk: true, text: OEI18n.t('gacha.act.play', { series: OEI18n.t(`dyn.gacha.series.${u.series.id}`), price: `¥${u.series.price}` }), act: () => start(u) };
@@ -299,7 +319,7 @@ window.OEPastimes = (function () {
       p.ang = 0; p.push = 0; p.u.crank.rotation.z = 0; ui.$('gp-turn-k').style.transform = 'scaleX(0)';
       p.u.flap.rotation.x = 0;
       pay(p.u);
-      p.phase = 'crank'; p.t = 1;
+      p.phase = 'crank'; p.t = 1; ui.crank.hidden = false;
     }
     function stop(now) {
       const p = play; if (!p) return;
@@ -322,6 +342,7 @@ window.OEPastimes = (function () {
       const el = ui.$('gp-coll');
       el.hidden = !collOpen;
       ui.el.hidden = !(collOpen || play);
+      if (play && play.phase === 'show') ui.$('gp-card').hidden = collOpen; // (the card under the collection would show through its edge)
       if (!collOpen) return;
       if (!play) o.stage.classList.add('pastime');
       ui.$('gp-coll-eb').textContent = OEI18n.t('gacha.coll.eyebrow');
@@ -354,6 +375,7 @@ window.OEPastimes = (function () {
     // ------------------------------------------------------------------ keys while you play (the game hands them over)
     const held = new Set();
     function key(code, down) {
+      if (arcade && arcade.on) return arcade.key(code, down);
       if (down) held.add(code); else held.delete(code);
       if (!down) { if (code === 'KeyE' || code === 'Space') { if (play) play.held = false; } return true; }
       if (collOpen) { if (code === 'Escape' || code === 'KeyC') collection(false); return true; }
@@ -384,6 +406,7 @@ window.OEPastimes = (function () {
       OEGacha.lit(0.08 + night * 0.55);
       if (fascia) fascia.material[4].emissiveIntensity = 0.35 + night * 1.0;
       if (pool) pool.material.opacity = night * 0.35;
+      if (arcade) arcade.update(dt, night);
       // nobody walks into the machines: you, kept in front of their row
       if (!play && player.mode === 'foot') {
         for (const u of units) {
@@ -442,6 +465,13 @@ window.OEPastimes = (function () {
     // the shot while you play: crouched before the machine, the crank and the window in the frame; down to the chute for
     // the capsule; eased in from wherever the camera was
     function camera(dt, aspect) {
+      if (arcade && arcade.on) { // (going in or coming out: the door, from a step back; in the room the street is not drawn)
+        const S = arcade.street(); if (!S) return null;
+        const tgt = { pos: W(S.at[0] + S.n[0] * 3.2, S.at[1] + S.n[1] * 3.2, S.z + 1.7), look: W(S.at[0], S.at[1], S.z + 1.3) };
+        if (!arcadeShot) arcadeShot = { pos: (arcadeFrom ? arcadeFrom.pos : tgt.pos).clone(), look: (arcadeFrom ? arcadeFrom.look : tgt.look).clone() };
+        const k = Math.min(1, dt * 4); arcadeShot.pos.lerp(tgt.pos, k); arcadeShot.look.lerp(tgt.look, k);
+        return { pos: arcadeShot.pos, look: arcadeShot.look, fov: 50, near: 0.1, me: false };
+      }
       if (!play) return null;
       const p = play, u = p.u, f = unitFront(u), n = front.n;
       // (the whole machine in the frame, its card, its crank and its chute, a little from the right as you crouch to it; for
@@ -457,6 +487,7 @@ window.OEPastimes = (function () {
     }
     // after the frame: the studio, drawn over it with the frame's projection (its own lights, its own little scene)
     function overlay(renderer, cam) {
+      if (arcade && arcade.on) { arcade.overlay(renderer, cam); return; }
       if (!play || !studio || !(studio.held || studio.mini) || studio.veil.material.opacity <= 0) return;
       const S = studio;
       S.cam.fov = cam.fov; S.cam.aspect = cam.aspect; S.cam.near = 0.01; S.cam.far = 10; S.cam.updateProjectionMatrix();
@@ -467,8 +498,8 @@ window.OEPastimes = (function () {
     }
     return {
       update, action, camera, overlay, key, tap, collection,
-      get on() { return !!play || collOpen; }, get playing() { return play ? play.phase : null; }, get loaded() { return !!root; }, get places() { return places; },
-      get book() { return book; }, units: () => units, front: () => front, start, take, stop, crankTo: a => play && crankTo(a),
+      get on() { return !!play || collOpen || !!(arcade && arcade.on); }, get covers() { return !!(arcade && arcade.covers); }, arcade, get playing() { return play ? play.phase : null; }, get loaded() { return !!root; }, get places() { return places; },
+      get book() { return book; }, get depth() { return depth; }, units: () => units, front: () => front, start, take, stop, crankTo: a => play && crankTo(a),
     };
   }
   return { create };
