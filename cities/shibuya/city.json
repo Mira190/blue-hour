@@ -2046,6 +2046,8 @@
         "glow": [0.24, 1.5],
         "low_k": 0.25,
         "hide": [],
+        "boxes": [[547.08, -1051.02, -1.9049, 55.0, 10.55, 26.5, 27.5], [547.08, -1051.02, -1.9049, 55.0, 10.5, 27.5, 28.5], [547.08, -1051.02, -1.9049, 55.0, 10.45, 28.5, 29.5], [547.08, -1051.02, -1.9049, 55.0, 10.3, 29.5, 30.5], [547.08, -1051.02, -1.9049, 55.0, 10.15, 30.5, 31.5], [547.08, -1051.02, -1.9049, 55.0, 9.85, 31.5, 32.5], [547.08, -1051.02, -1.9049, 55.0, 9.55, 32.5, 33.5], [547.08, -1051.02, -1.9049, 55.0, 8.9, 33.5, 34.5], [548.96, -1056.46, -1.9049, 55.0, 2.25, 34.5, 35.1], [545.19, -1045.59, -1.9049, 55.0, 2.25, 34.5, 35.1]],
+        "boxes_note": "The roof's solids, which nothing draws (cities/shibuya/hero_ginza.py boxes, game.js; issue 249): a band a metre high from the frames' feet to their crowns, each the M's width at its foot, along the 44 spans. [x, y, heading of its length from north toward east, half length, half width, z bottom, z top].",
         "note": "The Ginza line's Shibuya station (2020) over Meiji-dori: the white cladding of its deck's edge, the glazed band over it and the roof of M-shaped white frames every 2.5 m, 44 spans over 110 m, glass up their feet and white panels over the crowns, the gables in glass (cities/shibuya/hero_ginza.py, docs/HERO.md \"The Ginza line's station\", issue 57). Its finest parts (the frames' sides and feet, the light mullions, the glazing bars, the joints) are its fine model, never fetched on a phone. The city's box under it is capped at the frames' feet (pipeline/stations.py TOP). Plain materials, no picture: fetched wherever the story walks, since it is seen from frame 5 under it, from up and down Meiji-dori, from Scramble Square's roof and from the air."
       },
       {
