@@ -49,6 +49,20 @@ window.OEHappen = (function () {
       }
       return null;
     }
+    // where a lent walker comes from to stand at (x, y): a lent walker walks straight (actors.js regStep), so a point out of
+    // sight from which the whole line to (x, y) is pavement on its level, out along `away` first and then either side of
+    // it. Taken anywhere out of sight, they set off from behind the station's pillars and never came (ride2, 4 Dec 2026)
+    function lineTo(x, y, away) {
+      const z0 = ctx.walkable(x, y); if (z0 == null) return null;
+      for (const r of [11, 14, 9, 17, 7]) for (const da of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) {
+        const a = away + da, X = x + Math.sin(a) * r, Y = y + Math.cos(a) * r, z = ctx.walkable(X, Y);
+        if (z == null || Math.abs(z - z0) > 0.6 || ctx.sees(X, Y, z + 1)) continue;
+        let clear = true;
+        for (let s = 0.8; s < r && clear; s += 0.8) { const zz = ctx.walkable(x + Math.sin(a) * s, y + Math.cos(a) * s); if (zz == null || Math.abs(zz - z0) > 0.6) clear = false; }
+        if (clear) return [X, Y, z];
+      }
+      return null;
+    }
     // someone of the moment, made once their character has come (null until then: asked for meanwhile)
     function person(c, at, look) {
       if (ctx.ready && !ctx.ready(c)) { if (ctx.load) ctx.load(c); return null; }
@@ -148,7 +162,7 @@ window.OEHappen = (function () {
         },
       },
       crowd: {
-        when: (me, min, wet) => { const h = ctx.locals && ctx.locals.state().find(q => q.id === 'haru'); return !wet && h && h.out && !h.walking && inHours(min, '17:30', '23:20') && Math.hypot(h.x - me.x, h.y - me.y) < 45 && ctx.crowd && ctx.crowd.enlist && !(done.crowd >= 2); },
+        when: (me, min, wet) => { const h = ctx.locals && ctx.locals.state().find(q => q.id === 'haru'); return me.mode === 'foot' && !wet && h && h.out && !h.walking && inHours(min, '17:30', '23:20') && Math.hypot(h.x - me.x, h.y - me.y) < 45 && ctx.crowd && ctx.crowd.enlist && !(done.crowd >= 2); },
         begin(me) {
           const h = ctx.locals.state().find(q => q.id === 'haru'), pl = ctx.locals.plan('haru', ctx.clock(), false), face = pl && pl.face ? Math.atan2(pl.face[0] - h.x, pl.face[1] - h.y) : 0;
           cur.at = [h.x, h.y, h.z]; cur.lent = []; cur.goals = [];
@@ -157,7 +171,7 @@ window.OEHappen = (function () {
             const a = face + (i - (n - 1) / 2) * 0.42, r = 2.7 + (i % 2) * 0.6, x = h.x + Math.sin(a) * r, y = h.y + Math.cos(a) * r;
             if (ctx.walkable(x, y) == null) continue;
             const o = { goal: { x, y, face: Math.atan2(h.x - x, h.y - y), pace: 0.8 }, there: false };
-            const from = unseenAt(x, y, 16 + Math.random() * 6); if (!from) continue;
+            const from = lineTo(x, y, Math.atan2(x - h.x, y - h.y)); if (!from) continue; // (walked to their place straight, as a lent walker walks: from out of sight along a clear line)
             const p = ctx.crowd.enlist(() => true, from[0], from[1], from[2], 0, o);
             if (p) { cur.lent.push(p); cur.goals.push(o); }
           }
@@ -166,9 +180,10 @@ window.OEHappen = (function () {
         },
         tick(dt, me) {
           // (gathered: most of them within a step of their places; one held behind another's back is still listening)
-          const there = cur.goals.filter((o, i) => cur.lent[i] && cur.lent[i].reg === o && (o.there || Math.hypot(cur.lent[i].x - o.goal.x, cur.lent[i].y - o.goal.y) < 0.8)).length;
-          if (cur.ph === 'gather' && there >= Math.max(2, Math.ceil(cur.lent.length * 0.6))) { cur.ph = 'listen'; cur.st = t; if (ctx.locals.say) ctx.locals.say('haru', 'crowd'); }
-          if ((cur.ph === 'listen' && t - cur.st > 150) || (cur.ph === 'gather' && t - cur.st > 120)) { // (the song done: they drift off the way they came, and go back to the crowd out of sight)
+          const there = cur.goals.filter((o, i) => cur.lent[i] && cur.lent[i].reg === o && (o.there || Math.hypot(cur.lent[i].x - o.goal.x, cur.lent[i].y - o.goal.y) < 1.0)).length;
+          // (gathered when most are at their places; or, the song's start not waited for past a minute and a half, when any one is)
+          if (cur.ph === 'gather' && (there >= Math.max(2, Math.ceil(cur.lent.length * 0.6)) || (there >= 1 && t - cur.st > 90))) { cur.ph = 'listen'; cur.st = t; if (ctx.locals.say) ctx.locals.say('haru', 'crowd'); }
+          if ((cur.ph === 'listen' && t - cur.st > 150) || (cur.ph === 'gather' && t - cur.st > 180)) { // (the song done: they drift off the way they came, and go back to the crowd out of sight)
             for (const o of cur.goals) { const a = Math.random() * 6.283; o.goal = { x: o.goal.x + Math.sin(a) * 18, y: o.goal.y + Math.cos(a) * 18, face: null, pace: 0.9 }; }
             cur.ph = 'leave'; cur.st = t;
           }
