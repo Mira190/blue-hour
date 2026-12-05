@@ -113,7 +113,13 @@ faces are their footprints, as the city draws them.
 - `pipeline/finds.py` checks the list's shape (ids, kinds, places, a stand and a source for each) and copies it into
   `game.json`; `pipeline/district.py` keeps those inside the phone's district.
 - `tools/walk_play.js` has the notebook's beat: a thing noticed on the walk, the slip, the notebook opened and closed.
-- Stills of a dozen finds at day, dusk and night on a desktop and a phone, on a contact sheet: `tools/finds_shots.sh`.
+- Stills of a dozen finds at day, dusk and night on a desktop and a phone, on a contact sheet: `tools/finds_shots.sh`
+  (each as it was noticed from its stand, the chase camera turned to it; rows: 13:00, 17:20, 22:00).
+
+![A desktop's stills, the first six: Hachiko's lid, DOG・EN・SAKA, the hydrant, KUMO 1, KUMO 4 under たばこ, three stickers deep](images/finds-1440x900-a.jpg)
+![A desktop's stills, the next six: the torii, the fox, Love Letter Alley, the koban's notice, the enamel sign, the mitten](images/finds-1440x900-b.jpg)
+![A phone's stills, the first six](images/finds-390x844-a.jpg)
+![A phone's stills, the next six](images/finds-390x844-b.jpg)
 
 ## Adopted, and licences
 
