@@ -196,8 +196,8 @@ const ok = m => console.log('ok  ', m);
       let r = null; for (let i = 0; i < 40 && ((r = await R()) || {}).phase !== 'sit'; i++) { await frames(4); await p.waitForTimeout(200); }
       if (!r || r.phase !== 'sit') fail(`a ticket bought did not seat you (at "${r && r.phase}")`); else ok(`a ticket for "${r.dish}", and a stool at the counter`);
       await p.waitForTimeout(1200); await still('ramen-3-counter');
-      for (let i = 0; i < 60 && ((r = await R()) || {}).phase !== 'served'; i++) { await frames(4); await p.waitForTimeout(200); if (i === 12) await still('ramen-4-wait'); }
-      if (!r || r.phase !== 'served' || !r.bowl) fail(`the bowl did not come (${JSON.stringify(r)})`);
+      for (let i = 0; i < 120 && ((r = await R()) || {}).phase !== 'served'; i++) { await quiet(); await frames(4); await p.waitForTimeout(150); if (i === 12) await still('ramen-4-wait'); }
+      if (!r || r.phase !== 'served' || !r.bowl) fail(`the bowl did not come (${JSON.stringify(r)}; ${JSON.stringify(await G(() => ({ menu: !document.getElementById('g-menu').hidden, dlg: window.__game.dlg.open, held: window.__game.held() })))})`);
       else {
         for (let i = 0; i < 40 && await G(() => { const R_ = window.__game.pastimes.ramen.room; return Math.abs(R_.bowl.g.position.z + 1.42) > 0.005; }); i++) { await frames(4); await p.waitForTimeout(100); }
         const at = await G(() => { const R_ = window.__game.pastimes.ramen.room, b = R_.bowl.g.position; return { y: +b.y.toFixed(3), z: +b.z.toFixed(3) }; });

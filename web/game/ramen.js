@@ -593,7 +593,7 @@ window.OERamen = (function () {
     return {
       exterior, near, enter, leave, update, overlay, key, letGo, buy, eat, finish,
       get on() { return !!on; }, get covers() { return !!on && !!room && on.phase !== 'enter'; }, get phase() { return on ? on.phase : null; },
-      get state() { return on ? { nbHip: room && room.nb && room.nb.joint && room.nb.joint('Hips') ? +room.nb.joint('Hips').getWorldPosition(new THREE.Vector3()).y.toFixed(2) : null, phase: on.phase, dish: on.dish && on.dish.id, bites: on.bites, said: on.said ? on.saidN ?? -1 : null, chef: !!(room && room.chef), neighbour: !!(room && room.nb), bowl: !!(room && room.bowl && room.bowl.g.visible), rain: !!(room && room.dropM.opacity > 0) } : null; },
+      get state() { return on ? { nbHip: room && room.nb && room.nb.joint && room.nb.joint('Hips') ? +room.nb.joint('Hips').getWorldPosition(new THREE.Vector3()).y.toFixed(2) : null, phase: on.phase, t: +on.t.toFixed(1), dish: on.dish && on.dish.id, bites: on.bites, said: on.said ? on.saidN ?? -1 : null, chef: !!(room && room.chef), neighbour: !!(room && room.nb), bowl: !!(room && room.bowl && room.bowl.g.visible), rain: !!(room && room.dropM.opacity > 0) } : null; },
       get book() { return book; }, get ext() { return ext; }, get room() { return room; },
       street: () => (ext ? { at: ext.at, n: ext.n, z: ext.z } : null), menu: MENU,
     };
