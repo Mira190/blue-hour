@@ -12,7 +12,7 @@
 // Stills of each screen go to out_dir (desk-<flow>-<n>.png, touch-...).
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/ux_flow.js out_dir            (SCREENS=desk or touch: only that one, side: a phone held on
-//                                                         its side, 844 x 390, not run by the checks; WRITE=1: write the
+//                                                         its side, 844 x 390, not run by the checks; ONLY=slip: the slip's way alone; WRITE=1: write the
 //                                                         baseline from this run instead of judging against it)
 'use strict';
 const { chromium } = require('playwright');
@@ -93,9 +93,9 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
     const begun = p => p.evaluate(() => document.getElementById('g-title').hidden);
     const press = { first: ({ key }) => key('Space') };
     // the story, from a first visit: the press, the story's row, Begin, who you play (a portrait, then its button)
-    await way('story', '', [press.first, ({ hit }) => hit('#gt-story-go'), ({ hit }) => hit('#gt-play'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-who-go')], inStory);
+    if (process.env.ONLY !== 'slip') await way('story', '', [press.first, ({ hit }) => hit('#gt-story-go'), ({ hit }) => hit('#gt-play'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-who-go')], inStory);
     // the case taken up: the press, then Continue
-    await way('cont', "localStorage.setItem('bh-player', 'W'); localStorage.setItem('bh-story-late', JSON.stringify({ fi: 2, left: 5, prints: [{ src: null, stamp: '17:14', cap: '' }, { src: null, stamp: '17:19', cap: '' }] }));",
+    if (process.env.ONLY !== 'slip') await way('cont', "localStorage.setItem('bh-player', 'W'); localStorage.setItem('bh-story-late', JSON.stringify({ fi: 2, left: 5, prints: [{ src: null, stamp: '17:14', cap: '' }, { src: null, stamp: '17:19', cap: '' }] }));",
       [press.first, ({ hit }) => hit('#gt-cont-go'), ({ hit }) => hit('#gt-cont-go')], inStory,
       // and from the street the pause, in one press, measured as the rest are (its settings' controls among them: issue 270)
       async ({ hit, look, p }) => {
@@ -116,7 +116,36 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
         } else { await look('pause'); ok(`${screen} pause: open after ${BUDGET.pause} press, measured`); }
       });
     // the walk, from a first visit: the press, the walk's row, who you play, Set out
-    await way('walk', '', [press.first, ({ hit }) => hit('#gt-walk-go'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-walk-set'), ({ hit }) => hit('#gt-walk-set')], inWalk);
+    if (process.env.ONLY !== 'slip') await way('walk', '', [press.first, ({ hit }) => hit('#gt-walk-go'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-walk-set'), ({ hit }) => hit('#gt-walk-set')], inWalk);
+    // the file's slip under the goal, on its way in and out (docs/UX.md T6): sampled every 40 ms, it never comes over the
+    // goal's box. Its way from above ran down through the goal, and three runs of the story caught it half way, at the
+    // runner's pace only (835, 869, 1042); here the way itself is played, on the page's style sheets, at any pace
+    {
+      const ctx = await b.newContext({ viewport: size, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+      const p = await ctx.newPage();
+      await p.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+      await p.waitForFunction(() => [...document.styleSheets].some(s => (s.href || '').includes('story.css')) && document.getElementById('game-stage'), null, { timeout: 120000, polling: 250 });
+      const r = await p.evaluate(async () => {
+        const st = document.getElementById('game-stage'); st.classList.add('story');
+        const mk = (id, html) => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; st.appendChild(e); return e; };
+        const goal = mk('g-story-goal', '<small>Blue hour · frame 7 of 7</small><span>Find the woman who has waited at this corner every year, and give her the sentence the boy wrote.</span><em>Follow the ring.</em>');
+        goal.classList.add('on');
+        const slip = mk('g-story-slip', '<small>Entered in the file</small><p>You gave her the sentence the boy wrote.</p>');
+        await new Promise(r => setTimeout(r, 300));
+        // (as story.js places it: where it will stand set with no way to it, then shown)
+        slip.style.transition = 'none'; slip.classList.add('under'); void slip.offsetWidth; slip.style.transition = '';
+        let worst = 1e9;
+        // (the slip's own transitions held and stepped through, 25 ms at a time: a sampler on the clock missed the way on a
+        // busy page, as the story's checks did on a fast one)
+        const sample = () => { const A = slip.getAnimations(); A.forEach(a => a.pause()); for (let t = 0; t <= 600; t += 25) { A.forEach(a => { a.currentTime = t; }); const q = slip.getBoundingClientRect(); if (+getComputedStyle(slip).opacity >= 0.3) worst = Math.min(worst, q.top - goal.getBoundingClientRect().bottom); } A.forEach(a => a.finish()); };
+        slip.classList.add('on'); sample(); slip.classList.remove('on'); sample();
+        return Math.round(worst);
+      }).catch(e => `error ${String(e).slice(0, 120)}`);
+      if (typeof r !== 'number') fail(`${screen} slip: ${r}`);
+      else if (r < 0) fail(`${screen} slip: on its way in or out the file's slip came ${-r} px over the goal (docs/UX.md T6)`);
+      else ok(`${screen} slip: under the goal, its way in and out keeps ${r} px clear of it`);
+      await ctx.close();
+    }
   }
   await b.close();
   // the ratchet: what is found against what main had

@@ -225,7 +225,13 @@ Not yet audited at the time of writing:
   - a blocking question on a way that destroys nothing, or a question asked twice (C1, C2);
   - a verb out of its meaning (V1, V2);
   - a key named on a phone (I1);
-  - anything the probe finds that `tools/ux_baseline.json` does not list.
+  - anything the probe finds that `tools/ux_baseline.json` does not list;
+  - the file's slip coming over the goal on its way in or out. Its way from above ran down through the goal's words
+    when it stood under the goal. Three runs of the story caught it half way (835, 869, 1042), only at a runner's pace.
+    So the way itself is held: the slip's transitions are stepped through, and a slip under the goal comes in and goes
+    from the side.
+
+  It also opens the pause after the case taken up. `SCREENS=side` plays the ways in on a phone held on its side.
 
   The baseline is a ratchet: it holds what main had when the rule was written. Faults may only come off it, and the tool
   says which have gone (`WRITE=1` writes it again, and a change that adds a line to it explains why in its commit).
