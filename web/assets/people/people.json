@@ -3202,91 +3202,126 @@
    128,
    192
   ],
+  "picture": "linear, gutter filled",
   "characters": {
    "R_Business_Female_01_f011": {
-    "triangles": 1214,
+    "triangles": 1816,
     "coarse_triangles": 334,
-    "height_m": 1.735
+    "height_m": 1.735,
+    "wound_against": 0.0,
+    "shape_error": 0.0199
    },
    "R_Business_Male_03": {
-    "triangles": 1190,
+    "triangles": 1614,
     "coarse_triangles": 328,
-    "height_m": 1.817
+    "height_m": 1.817,
+    "wound_against": 0.0,
+    "shape_error": 0.02
    },
    "R_Business_Male_06_m017": {
-    "triangles": 1070,
+    "triangles": 1350,
     "coarse_triangles": 319,
-    "height_m": 1.814
+    "height_m": 1.814,
+    "wound_against": 0.0,
+    "shape_error": 0.0199
    },
    "R_Female_Adult_01_khaki": {
-    "triangles": 1342,
+    "triangles": 1684,
     "coarse_triangles": 339,
-    "height_m": 1.735
+    "height_m": 1.735,
+    "wound_against": 0.0,
+    "shape_error": 0.0199
    },
    "R_Female_Adult_04": {
-    "triangles": 2362,
+    "triangles": 2728,
     "coarse_triangles": 394,
-    "height_m": 1.768
+    "height_m": 1.768,
+    "wound_against": 0.0,
+    "shape_error": 0.0199
    },
    "R_Female_Adult_05_f011": {
-    "triangles": 1210,
+    "triangles": 1676,
     "coarse_triangles": 334,
-    "height_m": 1.735
+    "height_m": 1.735,
+    "wound_against": 0.0,
+    "shape_error": 0.0199
    },
    "R_Female_Adult_08_f016": {
-    "triangles": 1290,
+    "triangles": 1390,
     "coarse_triangles": 356,
-    "height_m": 1.737
+    "height_m": 1.737,
+    "wound_against": 0.0,
+    "shape_error": 0.02
    },
    "R_Female_Adult_11": {
-    "triangles": 1360,
+    "triangles": 2086,
     "coarse_triangles": 338,
-    "height_m": 1.735
+    "height_m": 1.735,
+    "wound_against": 0.0,
+    "shape_error": 0.0199
    },
    "R_Female_Adult_13_f016": {
-    "triangles": 1292,
+    "triangles": 1526,
     "coarse_triangles": 359,
-    "height_m": 1.737
+    "height_m": 1.737,
+    "wound_against": 0.0,
+    "shape_error": 0.02
    },
    "R_Female_Adult_15_f011_brown": {
-    "triangles": 1208,
+    "triangles": 1652,
     "coarse_triangles": 333,
-    "height_m": 1.735
+    "height_m": 1.735,
+    "wound_against": 0.0,
+    "shape_error": 0.02
    },
    "R_Male_Adult_01": {
-    "triangles": 1190,
+    "triangles": 1424,
     "coarse_triangles": 339,
-    "height_m": 1.813
+    "height_m": 1.814,
+    "wound_against": 0.0,
+    "shape_error": 0.02
    },
    "R_Male_Adult_02_m017": {
-    "triangles": 1070,
+    "triangles": 1268,
     "coarse_triangles": 319,
-    "height_m": 1.814
+    "height_m": 1.814,
+    "wound_against": 0.0,
+    "shape_error": 0.0199
    },
    "R_Male_Adult_04_m017": {
-    "triangles": 1072,
+    "triangles": 1554,
     "coarse_triangles": 320,
-    "height_m": 1.814
+    "height_m": 1.814,
+    "wound_against": 0.0,
+    "shape_error": 0.0199
    },
    "R_Male_Adult_06": {
-    "triangles": 1172,
+    "triangles": 1412,
     "coarse_triangles": 351,
-    "height_m": 1.829
+    "height_m": 1.829,
+    "wound_against": 0.0,
+    "shape_error": 0.0199
    },
    "R_Male_Adult_11_m017": {
-    "triangles": 1069,
+    "triangles": 1305,
     "coarse_triangles": 321,
-    "height_m": 1.814
+    "height_m": 1.814,
+    "wound_against": 0.0,
+    "shape_error": 0.0199
    },
    "R_Male_Adult_12": {
-    "triangles": 1000,
+    "triangles": 1218,
     "coarse_triangles": 298,
-    "height_m": 1.804
+    "height_m": 1.804,
+    "wound_against": 0.0,
+    "shape_error": 0.0199
    },
    "R_Male_Adult_18_m008": {
-    "triangles": 1170,
+    "triangles": 1352,
     "coarse_triangles": 339,
-    "height_m": 1.818
+    "height_m": 1.818,
+    "wound_against": 0.0,
+    "shape_error": 0.0199
    }
   }
  }

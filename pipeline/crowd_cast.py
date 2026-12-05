@@ -39,16 +39,24 @@ import subprocess
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PEOPLE = os.path.join(ROOT, "web", "assets", "people")
 TRIANGLES = 1000
+# the most the copy's body and head may move from the avatar's as they are simplified, as a share of its size (3.5 cm of
+# a person). The simplifier stops at TRIANGLES or here, whichever comes first. Allowed 0.2 (35 cm), as the hair cards are,
+# a dress over bare legs could not be brought down to its share without the legs and the arms: R_Female_Adult_11's copy
+# came out at 0.196 with neither, a dark dress standing on two boots, and the rest of the cast at 0.02 to 0.06, a jacket's
+# hem and the hands a few centimetres from where the whole figure has them (tools/far_tone.js: at 0.03 a hip still read
+# 20 to 25 levels darker far off; at 0.02 every band is within 12). A quarter more triangles in the copies than at 0.06
+SHAPE = 0.02
 # the coarser copy past COARSE_M (people.js crowdRenderer): a walker 60 m off is about 35 px tall on a phone, and its 1,000 to
 # 1,400 triangles were one for every three pixels (issue 61). The simplifier's error is let up to half the figure's size, and
 # the hair cards, loose quads it cannot merge, are cut to the largest of them (crowd_cast.mjs largestCards)
 COARSE = (300, 0.5, 0.06)          # target triangles, error, the hair cards' least share
 BODY, HEAD = 128, 64
+PICTURE = "linear, gutter filled"   # (how the pictures are made: far_copy, shrink and fill_gutter; --check holds a build made before)
 CELL = (BODY, BODY + HEAD)          # w, h: the body over the head and the hair cards side by side
 KEEP = 204   # (as blender/build_people.py KEEP)
 HIGH_CAST = 20   # (as web/game/game.js HIGH_CAST)
@@ -122,16 +130,90 @@ def sample(im, uv):
     return a[y, x]
 
 
+def to_linear(a):
+    return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+
+
+def to_srgb(a):
+    a = np.clip(a, 0, 1)
+    return np.where(a <= 0.0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - 0.055)
+
+
+def islands(size, uv, idx):
+    """The texels a picture's triangles cover (its UV islands), at the picture's size."""
+    w, h = size
+    m = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(m)
+    U = np.clip(uv, 0, 1) * (w, h)
+    for t in idx:
+        d.polygon([tuple(U[k]) for k in t], fill=255)
+    return np.asarray(m) > 0
+
+
+def fill_gutter(c, known):
+    """The texels outside the islands given the colour of the islands nearest them (push-pull: each level of a pyramid
+    of the known texels' mean fills the holes of the one above it). c: h x w x n, linear; known: h x w bool."""
+    levels = [(c * known[..., None], known.astype(np.float64))]
+    while min(levels[-1][1].shape) > 1:
+        cs, ws = levels[-1]
+        h, w = ws.shape
+        ph, pw = h % 2, w % 2
+        if ph or pw:
+            cs = np.pad(cs, ((0, ph), (0, pw), (0, 0)))
+            ws = np.pad(ws, ((0, ph), (0, pw)))
+        levels.append((cs[0::2, 0::2] + cs[1::2, 0::2] + cs[0::2, 1::2] + cs[1::2, 1::2], ws[0::2, 0::2] + ws[1::2, 0::2] + ws[0::2, 1::2] + ws[1::2, 1::2]))
+    cs, ws = levels[-1]
+    col = cs / np.maximum(ws, 1e-9)[..., None]
+    for cs, ws in reversed(levels[:-1]):
+        h, w = ws.shape
+        up = np.repeat(np.repeat(col, 2, 0), 2, 1)[:h, :w]
+        col = np.where(ws[..., None] > 0, cs / np.maximum(ws, 1e-9)[..., None], up)
+    return np.where(known[..., None], c, col)
+
+
+def shrink(a, size):
+    """A picture made smaller in linear light (a: h x w x 4 in 0..1, colour in sRGB, alpha linear): the mean of a cloth's
+    light and dark texels as the GPU's own filtering takes it. Made smaller in sRGB the mean comes out darker, the
+    more so the more the cloth's texels differ (a weave, a print, the folds painted into it)."""
+    lin = np.concatenate([to_linear(a[..., :3]), a[..., 3:]], 2).astype(np.float32)
+    out = np.stack([np.asarray(Image.fromarray(lin[..., k], "F").resize(size, Image.LANCZOS)) for k in range(4)], 2)
+    out = np.clip(out, 0, 1)
+    out[..., :3] = to_srgb(out[..., :3])
+    return Image.fromarray(np.round(out * 255).astype(np.uint8), "RGBA")
+
+
+def facing(P, N, I):
+    """Each triangle wound to face the way its corners' normals do. The avatar is wound as its normals face (all of it),
+    but the simplifier's collapses fold some of what it keeps over (a skirt's front, a leg under a hem, a collar: 2 to 15%
+    of a body's area): a triangle that faces in while its normals face out. The near walker is drawn from both sides
+    (the avatars' materials are double-sided) and the far copy from its front only, as a closed figure is, so a folded
+    triangle was culled where it faced the camera and drawn where it faced away: the far copy showed the inside of its
+    own back, lit from behind, through its front, darker in the same hue, and a dress with no legs under it
+    (tools/far_tone.js, R_Female_Adult_11)."""
+    fn = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
+    flip = (fn * N[I].sum(1)).sum(1) < 0
+    I = I.copy()
+    I[flip] = I[flip][:, [0, 2, 1]]
+    return I
+
+
+def wound_against(P, N, I):
+    """The share of a mesh's area wound against its normals (facing, above; pipeline/crowd_cast.py --check)."""
+    fn = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
+    a = np.linalg.norm(fn, axis=1)
+    return float(a[(fn * N[I].sum(1)).sum(1) < 0].sum() / max(a.sum(), 1e-12))
+
+
 def far_copy(name, sex, coarse=False):
     g = json.loads(subprocess.run(["node", os.path.join(ROOT, "pipeline", "crowd_cast.mjs"), os.path.join(PEOPLE, f"{name}.glb"),
-                                   os.path.join(PEOPLE, f"R_clips_{sex}.glb"), *map(str, COARSE if coarse else (TRIANGLES,))],
+                                   os.path.join(PEOPLE, f"R_clips_{sex}.glb"), *map(str, COARSE if coarse else (TRIANGLES, 0.2, 0.2, SHAPE))],
                                   check=True, capture_output=True, text=True).stdout)
     ims = images(os.path.join(PEOPLE, f"{name}.glb"))
     by = {p["kind"]: p for p in g["parts"]}
     cell = Image.new("RGBA", CELL, (0, 0, 0, 255))
     # (rect: x, y, w, h in the cell's pixels)
     rects = {"body": (0, 0, BODY, BODY), "head": (0, BODY, HEAD, HEAD), "hair": (HEAD, BODY, HEAD, HEAD)}
-    pos, nrm, uv, part, pw, idx = [], [], [], [], [], []
+    pos, nrm, uv, part, pw, idx, worn, moved = [], [], [], [], [], [], [], []
     # a body whose picture marks its skin in its alpha (build_people.py skin_mask: KEEP, cloth 255) carries the mark into
     # the cell, where the head and the hair are marked too: the crowd's change of clothes leaves all three as they are
     # (people.js DRESS). The cards' cut-out stays under the cut-off (0.4) where it was under half.
@@ -145,7 +227,7 @@ def far_copy(name, sex, coarse=False):
         P = np.array(p["pos"], np.float32).reshape(-1, 3)
         N = np.array(p["nrm"], np.float32).reshape(-1, 3)
         U = np.array(p["uv"], np.float32).reshape(-1, 2)
-        I = np.array(p["idx"], np.int64).reshape(-1, 3)
+        I = facing(P, N, np.array(p["idx"], np.int64).reshape(-1, 3))
         if kind == "hair":
             # the cards' tone against the hair painted on the head under them (people.js matchHair), and the cut-out's
             # hidden texels in the cards' own mean colour, so the smaller pictures' edges don't darken
@@ -165,23 +247,36 @@ def far_copy(name, sex, coarse=False):
                     if not 0.8 < k < 1.2:
                         a[..., :3] *= min(1.6, max(0.7, k))
                         mean *= min(1.6, max(0.7, k))
-            a[~opaque, :3] = mean
+            # (and the hidden texels given the colour of the cards nearest them, as the body's gutter is, below)
+            a[..., :3] = to_srgb(fill_gutter(to_linear(a[..., :3]), opaque & islands(src.size, U, I)) if opaque.any() else np.broadcast_to(mean, a[..., :3].shape))
             if masked:
                 a[..., 3] *= KEEP / 255
-            src = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), "RGBA")
             # lit as one head of hair: every normal out from the middle of the cards; both sides drawn
             mid = (P.min(0) + P.max(0)) / 2
             N = (P - mid) / np.maximum(1e-6, np.linalg.norm(P - mid, axis=1, keepdims=True))
             I = np.concatenate([I, I[:, [0, 2, 1]]])
-        elif not (masked and kind == "body"):
-            src = src.copy()
-            src.putalpha(KEEP if masked else 255)
-        cell.paste(src.resize((w, h), Image.LANCZOS), (x0, y0))
+        else:
+            # The gutter between a picture's UV islands (the texels no triangle shows: black, or a darker tone than the
+            # cloth) filled from the islands, before the picture is made smaller. A 1,024 px picture made 128 px (and 64 px
+            # on a phone, people.js) mixes some 16 texels across into each of the far copy's, and the gutter's dark ran into
+            # every island's edge: a sleeve, a strap or a collar, mostly edge, was drawn darker far off than near, and the
+            # whole figure a few to 25 levels darker in the same hue (tools/far_tone.py). The same mixing goes on in the
+            # GPU's smaller mip levels as the copy goes away
+            a = np.asarray(src, dtype=np.float32) / 255
+            if not (masked and kind == "body"):
+                a[..., 3] = (KEEP if masked else 255) / 255
+            known = islands(src.size, U, I)
+            a = np.concatenate([to_srgb(fill_gutter(to_linear(a[..., :3]), known)), fill_gutter(a[..., 3:], known)], 2)
+        cell.paste(shrink(a, (w, h)), (x0, y0))
+        if kind != "hair":   # (the hair cards are drawn from both sides: crowd_cast doubles them)
+            worn.append(wound_against(P, N, I))
+            moved.append(p["error"])
         base = sum(len(q) for q in pos)
         pos.append(P); nrm.append(N); part.append(np.array(p["part"], np.uint8)); pw.append(np.array(p["pw"], np.float32).reshape(-1, 2)); idx.append(I + base)
         uv.append(np.stack([(x0 + np.clip(U[:, 0], 0, 1) * w) / CELL[0], (y0 + np.clip(U[:, 1], 0, 1) * h) / CELL[1]], 1))
     return {"pos": np.concatenate(pos), "nrm": np.concatenate(nrm), "uv": np.concatenate(uv), "part": np.concatenate(part), "pw": np.concatenate(pw),
-            "idx": np.concatenate(idx), "pivots": {**g["pivots"], **({"mask": 1} if masked else {})}, "cell": cell}
+            "idx": np.concatenate(idx), "pivots": {**g["pivots"], **({"mask": 1} if masked else {})}, "cell": cell,
+            "against": max(worn or [0]), "moved": max(moved or [0])}
 
 
 class GLB:
@@ -235,7 +330,19 @@ def main():
         if set(names) - have or not os.path.exists(os.path.join(PEOPLE, "crowd_cast.glb")):
             print(f"FAIL crowd_cast.glb has no far copy of {sorted(set(names) - have)}: python3 pipeline/crowd_cast.py")
             return 1
-        print(f"ok   far crowd: a copy of each of the {len(names)} cast members (crowd_cast.glb)")
+        # (and each copy wound as its normals face, the coarser one too: facing, above. Drawn from its front only, a
+        # triangle folded over by the simplifier is a hole onto the inside of the copy's own back)
+        cc = info.get("crowd_cast", {})
+        chars = cc.get("characters", {})
+        bad = {n: c.get("wound_against") for n, c in chars.items() if c.get("wound_against") is None or c["wound_against"] > 0.001}
+        # (and none of the copies' bodies moved further from the avatar than SHAPE: a limb simplified away)
+        far = {n: c.get("shape_error") for n, c in chars.items() if c.get("shape_error") is None or c["shape_error"] > SHAPE * 1.01}
+        if bad or far or cc.get("picture") != PICTURE:
+            why = (f"copies wound against their normals (share of area) {bad}" if bad else f"copies whose body moved more than {SHAPE} of their size {far}" if far
+                   else "its pictures made before the gutter was filled and shrunk in linear light")
+            print(f"FAIL crowd_cast.glb: {why}: python3 pipeline/crowd_cast.py")
+            return 1
+        print(f"ok   far crowd: a copy of each of the {len(names)} cast members (crowd_cast.glb), each wound as its normals face and within {SHAPE} of its avatar's shape, its picture shrunk in linear light")
         return 0
     glb, nodes, meshes, mats, texs, imgs, chars = GLB(), [], [], [], [], [], {}
     for name in names:
@@ -264,7 +371,8 @@ def main():
             meshes.append({"name": mesh_name, "primitives": [{"attributes": attrs, "indices": ind, "material": len(mats) - 1}],
                            "extras": {**f["pivots"], "height_m": round(h, 3)}})
             nodes.append({"name": mesh_name, "mesh": len(meshes) - 1, "extras": {**f["pivots"], "height_m": round(h, 3)}})
-        chars[name] = {"triangles": len(f["idx"]), "coarse_triangles": len(g["idx"]), "height_m": round(h, 3)}
+        chars[name] = {"triangles": len(f["idx"]), "coarse_triangles": len(g["idx"]), "height_m": round(h, 3),
+                       "wound_against": round(max(f["against"], g["against"]), 4), "shape_error": round(f["moved"], 4)}
         print(f"{name:34s} {c['triangles']:6d} -> {len(f['idx']):5d} triangles, {len(g['idx']):4d} coarse, {h:.2f} m")
     out = os.path.join(PEOPLE, "crowd_cast.glb")
     glb.write(out, {"asset": {"version": "2.0", "generator": "open-earth-3d pipeline/crowd_cast.py"},
@@ -277,7 +385,7 @@ def main():
         "note": "The far crowd: a simplified copy of each NPC the live cities' crowds cast, stood in Idle_Neutral, and a coarser one "
                 "past people.js COARSE_M (<name>~coarse), with one "
                 f"{CELL[0]}x{CELL[1]} picture a character (pipeline/crowd_cast.py; people.js crowdRenderer). Pivots: [height, forward], m.",
-        "file": "crowd_cast.glb", "cell": list(CELL), "characters": chars}
+        "file": "crowd_cast.glb", "cell": list(CELL), "picture": PICTURE, "characters": chars}
     json.dump(info, open(path, "w", encoding="utf-8"), indent=1)
     print(f"wrote {out} ({os.path.getsize(out) / 1e3:.0f} kB, {len(names)} characters)")
 
