@@ -87,7 +87,9 @@
 #   touch   the free game played by touch on a phone's page (tools/touch_check.js);
 #   astc    the device-side ASTC encoder against a real decoder (tools/astc_check.js), and the BC7 and BC5 one (tools/bc_check.py);
 #   hold    every avatar the street casts through every clip it holds something in: no forearm, hand or held thing inside
-#           its own torso, and no jerk from moving it out (tools/hold_check.js); when the people or their models change;
+#           its own torso, and no jerk from moving it out (tools/hold_check.js); a phone's crowd from far copy to whole
+#           (tools/crowd_colour.js MODE=swap); and every cast member's far copy beside their whole figure, at three
+#           distances, day, dusk, night and wet, on a phone and a desktop (tools/far_tone.js); when the people change;
 #   launch  what a player who comes back meets (tools/launch_check.js, issue 116): the site as two commits, the second
 #           loaded in a browser whose cache holds the first, and every file it used the second's; a start that fails
 #           saying so on a desktop and a phone; a case kept by another build of the story not taken up; storage full;
@@ -178,7 +180,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 180 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -302,6 +304,8 @@ else
       web/i18n.js|web/i18n/*|web/game/cjk.css|tools/cjk_floor.py|tools/i18n_play.js|tools/i18n_node.js|tools/i18n_lint.py|tools/i18n_title.js|tools/i18n_check.py|cities/$MAP/i18n/*|web/data/$MAP/i18n/*|pipeline/i18n_text.py) static=1; add i18n ;;
       web/astc.js|web/astc-worker.js|tools/astc_check.js|web/bc7.js|tools/bc_check.py|tools/bc_encode.js) static=1; add astc launch mem ;;
       web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold ;;   # (the arms out of the body over the clips)
+      # (the far copies against the whole people: how the crowd's far copies are built, and the weather that wets both)
+      web/game/weather.js|tools/far_tone.js|tools/crowd_colour.js|pipeline/crowd_cast.py|pipeline/crowd_cast.mjs) static=1; [ "${f#web}" != "$f" ] && page; add hold ;;
       # (how the page is loaded, kept and published: issue 116)
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch ;;
@@ -851,6 +855,14 @@ run_hold() {   # every cast avatar through every held clip: no limb in its own t
   # desktop's, MODE=swap node tools/crowd_colour.js 1440x900, waits some eight minutes on a software renderer for its cast)
   if MODE=swap timeout 900 $X node tools/crowd_colour.js 390x844 >"$OUT/crowd_colour.log" 2>&1; then echo "ok   hold   $(tail -1 "$OUT/crowd_colour.log" | sed 's/^ok: //') (a phone)"
   else echo "FAIL hold   $(grep 'CHANGE\|^FAIL' "$OUT/crowd_colour.log" | head -2 | cut -c1-150 | paste -sd ';' -)   (see $OUT/crowd_colour.log)"; fi
+  # (and every cast member's far copy against their whole figure, set in front of the camera at three distances, at day,
+  # dusk and night and on a wet street, a phone's tier and a desktop's: one tone, band by band. A far copy wound inside
+  # out, simplified out of its legs, its picture shrunk darker or wetted as paving is, December 2026: tools/far_tone.js)
+  local sz
+  for sz in 390x844 1440x900; do
+    if timeout 1800 $X node tools/far_tone.js $sz >"$OUT/far_tone_$sz.log" 2>&1; then echo "ok   hold   $(tail -1 "$OUT/far_tone_$sz.log" | sed 's/^ok: //')"
+    else echo "FAIL hold   $(grep '^FAIL' "$OUT/far_tone_$sz.log" | head -2 | cut -c1-150 | paste -sd ';' -)   (see $OUT/far_tone_$sz.log)"; fi
+  done
 }
 run_astc() {   # SwiftShader decodes ASTC; Mesa's llvmpipe offers none, so without a display
   # (and a desktop's BC7 and BC5, web/bc7.js, against Pillow's decoder: every layout it writes, a sky without a band, this project's pictures)

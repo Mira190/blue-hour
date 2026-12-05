@@ -175,7 +175,9 @@ The static checks:
   every camera on one side of its way, out of the buildings and with none between it and the helicopter
   (`tools/flight_frames.py`). How it flies in the page, frame by frame, and where it
   sets you and the dog down: `tools/heli_flight.js` (a browser, on its own: half an hour on a software renderer);
-- the far crowd's copy of every cast member (`pipeline/crowd_cast.py --check`);
+- the far crowd's copy of every cast member, wound as its normals face, within 0.02 of its avatar's shape and its
+  picture shrunk in linear light (`pipeline/crowd_cast.py --check`; docs/LOOK.md "The far copy in the whole figure's
+  tone"; the copies beside the whole people in the game: `tools/far_tone.js`, in the `hold` target);
 - every shared model meshopt-compressed, and the parts the page loads before and after playable
   as their model splits now (`pipeline/meshopt_glb.mjs --check`, `pipeline/meshopt.py split`).
 
