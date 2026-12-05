@@ -128,6 +128,14 @@ window.OEAudio = (function () {
   // the street's continuous sounds, each made the first time it is asked to be heard (until then a call that would set
   // it to silence does nothing)
   const BEDS = {
+    // water in a flat (home.js): noise through a band that the use shapes, a shower behind its door, a tap, a kettle
+    // coming to the boil, a pot on a ring (homeWater); in the near bus, close to you
+    water() {
+      const n = noiseSource(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.8; lp.type = 'lowpass'; lp.frequency.value = 6000; g.gain.value = 0;
+      n.connect(bp); bp.connect(lp); lp.connect(g); g.connect(B.near || B.self);
+      return { bp, lp, g };
+    },
     // rotor: band-passed noise chopped at the blade-pass rate
     rotor() {
       const rn = noiseSource(), bp = ctx.createBiquadFilter(), rg = ctx.createGain(), chop = ctx.createOscillator(), cg = ctx.createGain(), rv = ctx.createGain();
@@ -448,6 +456,19 @@ window.OEAudio = (function () {
       o.connect(f); f.connect(g); g.connect(B.near); o.start(a); o.stop(a + 0.3); free(o, g);
     }
   }
+  // a flat's water (home.js), each frame while it runs: kind 'shower' (behind its door: the band's top taken off), 'tap',
+  // 'kettle' (k: how near the boil, 0..1: a low rumble rising to a hiss), 'pot' (a simmer); level 0 lets it fall away
+  const WATER = { shower: [2600, 0.6, 1700, 0.045], tap: [1900, 1.1, 7000, 0.03], kettle: [420, 1.4, 5000, 0.02], pot: [260, 2.2, 1400, 0.03] };
+  function homeWater(kind, level, k = 0) {
+    const c = ctx && bed('water', level > 0.001);
+    if (!c) return;
+    const w = WATER[kind] || WATER.tap, f = kind === 'kettle' ? w[0] + 1900 * k * k : w[0];
+    ramp(c.bp.frequency, f, 0.3); ramp(c.bp.Q, w[1], 0.3); ramp(c.lp.frequency, w[2], 0.3);
+    ramp(c.g.gain, level * w[3] * (kind === 'kettle' ? 0.4 + 0.9 * k : 1), 0.35);
+  }
+  // a kettle's switch clicking off, a steel front door's latch and its weight as it closes (home.js)
+  function click() { blip(1700, 0.025, 'square', 0.02, true, 6000); }
+  function latch() { blip(2300, 0.02, 'square', 0.015, true, 5000); setTimeout(() => blip(95, 0.16, 'sine', 0.12, true), 40); }
   function chime() { [660, 880, 1320].forEach((f, i) => setTimeout(() => blip(f, 0.35, 'sine', 0.07), i * 110)); }
   // a tram's foot gong, struck twice ("ding ding")
   // a level crossing's electronic bell, one stroke: 700 and 750 Hz together, cut off short (130 strokes a minute, rail.js)
@@ -1964,5 +1985,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, homeWater, click, latch, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();

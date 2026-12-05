@@ -43,13 +43,13 @@ facades. Here is how they do it.
 | Streets GL (open source) | 12 shapes. A CGAL straight skeleton for hipped, gabled and mansard; oriented-bounding-box profiles for the rest; flat when the shape is untagged | Material texture sets. 4 m windows stretched to fit each wall run (runs break at 30° corners). Rows from the level count. Noise-lit windows | Source code, [github.com/StrandedKitty/streets-gl](https://github.com/StrandedKitty/streets-gl) |
 | OSM2World (open source) | About 20 shapes: one ridge through the bounding box plus a heightfield, so no skeleton | Textured or modelled windows | Source code, [github.com/tordanik/OSM2World](https://github.com/tordanik/OSM2World) |
 | Mapbox Standard | Roof shapes classified by computer vision from footprints and aerial imagery | Windows, roofs and ground floors in about 8 cities | [Mapbox blog](https://mapbox.com/blog/detailed-architecture-and-new-design-flexibility-enhance-the-latest-release-of-mapbox-standard); method not public |
-| Microsoft Flight Simulator (Blackshark.ai) | Footprints, heights and roof types by ML on aerial imagery | Facades from location and context | [Press coverage](https://techcrunch.com/2020/08/17/meet-the-startup-that-helped-microsoft-build-the-world-of-flight-simulator) only |
+| A world-scale flight simulator (Blackshark.ai) | Footprints, heights and roof types by ML on aerial imagery | Facades from location and context | [Press coverage](https://techcrunch.com/2020/08/17/meet-the-startup-that-helped-microsoft-build-the-world-of-flight-simulator) only |
 | Google, Apple | Photogrammetric meshes, or buildings modelled by contractors | — | Not procedural |
 
 What this project took from them:
 - A straight skeleton for roofs, with hip ends turned into gables, as in Streets GL.
 - Window bays fitted to each wall run between sharp corners, as in Streets GL.
-- Roof shape inferred where it is not mapped, like Mapbox and Microsoft Flight Simulator. Here the inference uses published, measured priors rather than a hidden model, and is scored against the roofs that mappers did record.
+- Roof shape inferred where it is not mapped, like Mapbox and the world-scale flight simulators. Here the inference uses published, measured priors rather than a hidden model, and is scored against the roofs that mappers did record.
 - Facades evaluated as a split grammar in the shader: margins, repeated bays and floors, then sill, window and head. This is the grammar of [Müller et al. 2006](https://doi.org/10.1145/1141911.1141931) and [Wonka et al. 2003](https://doi.org/10.1145/882262.882324).
 - Interior mapping ([van Dongen 2008](https://www.proun-game.com/Oogst3D/CODING/InteriorMapping/InteriorMapping.pdf)): each window shows a room, from a ray cast in the pixel shader.
 
@@ -445,7 +445,7 @@ Outside the frame the GSI photo stays, with a 20 m blend at the frame's edge. Wh
 ## 8. What is next
 
 - **More measured roofs.** Osaka's 2020 CityGML is LOD1 only and Tokyo's vector tiles carry heights, not roof faces. Newer PLATEAU releases with LOD2 for those wards would replace their inferred roofs the same way.
-- **A roof classifier on imagery.** Inputs: footprint shape, class and height, plus luminance asymmetry across the ridge in the aerial photo. Training data: about 5,800 mapped roofs in Greater Sydney, and Kyoto's 79,889 measured roofs. This is what Mapbox and Microsoft Flight Simulator do, but here it would be scored like everything else.
+- **A roof classifier on imagery.** Inputs: footprint shape, class and height, plus luminance asymmetry across the ridge in the aerial photo. Training data: about 5,800 mapped roofs in Greater Sydney, and Kyoto's 79,889 measured roofs. This is what Mapbox and the world-scale flight simulators do, but here it would be scored like everything else.
 - **Rendering on r186.** Cascaded shadow maps (`CSM`), and screen-space ambient occlusion (`GTAOPass` or N8AO). The baked openness term covers ambient light at street scale today.
 - **Sydney terrace street parapets.** These hide the roof on about 40% of Victorian terraces. Also rake overhangs on two-plane gables.
 - **Headless test renders.** These use SwiftShader. Its software shadow filtering shows dotted shadow edges that a GPU does not.

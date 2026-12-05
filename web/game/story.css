@@ -1956,7 +1956,7 @@ html.bh-leave #g-menu { pointer-events: none; }
   .game-stage.story .g-dialog:not(.free):not(.cut) .gd-head { gap: 9px; }
   .game-stage.story .g-dialog:not(.free):not(.cut) .gd-head :is(b, span) { font-size: 12px; }
 }
-/* A talk is a conversation mode (The Witcher 3, Red Dead Redemption 2, The Last of Us Part II: the HUD gives way while
+/* A talk is a conversation mode (as in the story-driven open worlds and third-person games: the HUD gives way while
    someone speaks): where you are, the hour, the goal, the walk's line and the buttons fade out while a talk's shot frames
    a face (game.js marks the stage talk-on), and come back when it closes; the walk's menu stays as one small mark at the
    corner. A call, said hands-free or holding you on the line, has no face to frame and keeps them. A print still developing (story.js showPrint, 6.4 s; the words of a frame begin

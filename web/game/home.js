@@ -30,7 +30,7 @@ window.OEHome = (function () {
     const { nav, W, player, cam, A, H } = o;
     const st = load();
     let plan = null, root = null, pending = false, failed = false, z6 = 0, doors = null, roomNow = null, lastRoom = null;
-    let busy = null, dipEl = null, lift = null, sat = null, steams = [];
+    let waterKind = null, busy = null, dipEl = null, lift = null, sat = null, steams = [];
     const parts = {}; // nodes by name
     const k = { ceiling: st.lights.ceiling ? 1 : 0, lamp: st.lights.lamp ? 1 : 0, kitchen: 0, bath: 0, curtains: st.curtains, kettle: 0 };
     const U = { uHA: { value: new THREE.Vector4() }, uHB: { value: new THREE.Vector4() }, uHSky: { value: new THREE.Color() } };
@@ -310,18 +310,18 @@ window.OEHome = (function () {
     // a ritual: you turn to it, it takes its time (a few seconds of the page's), what it leaves is kept
     function ritual(kind, s, secs, end, start, stop) {
       face(s);
-      busy = { kind, label: OEI18n.t('dyn.home.busy.' + kind) };
+      busy = { kind, label: OEI18n.t('dyn.home.busy.' + kind), t0: performance.now(), secs };
       if (start) start();
       if (kind === 'tea') { steams[0].at = null; k.kettle = 1; setTimeout(() => { const a = plan.spots.kettle.item; steams[2].at = [a[0] - 0.02, a[1] - 0.3, a[2] + 0.22]; steams[2].want = 1; }, 3500); }
       setTimeout(() => {
         busy = null; k.kettle = 0; if (stop) stop();
-        if (kind === 'tea') steams[2].want = 0;
+        if (kind === 'tea') { steams[2].want = 0; if (A.click) A.click(); } // (the kettle's switch, off as it boils)
         end(); save(); show();
         H.toast(`<b>${OEI18n.t('dyn.home.done.' + kind)}</b>`);
       }, secs * 1000);
     }
     function shower() {
-      busy = { kind: 'shower', label: '' };
+      busy = { kind: 'shower', label: '', t0: performance.now(), secs: 4 };
       dip(OEI18n.t('home.dip.shower'), 2.2, () => { st.needs.wash = 0; save(); steams[1].want = 1; standAt(plan.spots.shower); setTimeout(() => (steams[1].want = 0), 45000); }, () => { busy = null; });
     }
     function sleep() {
@@ -358,7 +358,17 @@ window.OEHome = (function () {
         // (a close lens indoors: the room is 3.4 m deep; out again, over your shoulder as on the street)
         if (cam && player.mode === 'foot') { if ((inNow || name === 'corridor' || name === 'hall') && !(was && (INSIDE.has(was) || was === 'corridor' || was === 'hall'))) cam.distTo = 2.3; else if (!name) cam.distTo = o.FOOT.dist; }
       }
-      if (doors) doors.update(dt, [player.mode === 'foot' ? player : null]);
+      if (doors) {
+        doors.update(dt, [player.mode === 'foot' ? player : null]);
+        const fd = doors.doors.find(d => d.id === 'front'); // (the steel door's latch as it comes to, heard from either side)
+        if (fd) { if (fd.k > 0.5) fd.was = true; else if (fd.was && fd.k === 0) { fd.was = false; if (A.latch && Math.hypot(player.x - fd.at[0], player.y - fd.at[1]) < 8) A.latch(); } }
+      }
+      // the water a ritual runs: the shower behind its door, the tap at the sink, the kettle coming to the boil, the pot
+      if (A.homeWater) {
+        const b = busy, q = b && b.secs ? Math.min(1, (performance.now() - b.t0) / (b.secs * 1000)) : 0;
+        const kind = b && { shower: 'shower', dishes: 'tap', tea: 'kettle', noodles: 'pot' }[b.kind];
+        if (kind) { A.homeWater(kind, 1, q); waterKind = kind; } else if (waterKind) { A.homeWater(waterKind, 0); waterKind = null; }
+      }
       liftPose(dt);
       lights(dt);
       for (const s of steams) s.update(dt);

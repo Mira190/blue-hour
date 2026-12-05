@@ -92,26 +92,53 @@ S = site()
 DX, DY = S["D"]
 U = np.array([S["E"][0] - DX, S["E"][1] - DY]) / S["cut"]
 N = np.array([-U[1], U[0]])  # into the building (the ring is counter-clockwise)
-SV = np.array([DX - S["P"][0], DY - S["P"][1]]); SV /= np.linalg.norm(SV)  # along the street side, towards the cut
-MV = np.array([-SV[1], SV[0]])  # into the building from the street side
 H6 = S["z6"] - S["base"]  # the sixth floor over the street, near enough (the street's own height is the page's)
 HALL = -(H6 + 0.15)  # the entrance hall's floor under the sixth floor's: the model's h is from the sixth floor
 
 
-def F(u, n, h):  # the corner's frame -> the model's (x east, y north, z up; origin at the cut's south end, 6F floor)
-    p = U * u + N * n
+# The plan is drawn with its flat's +u wall at u = 7.95 + 0.2 (RU1, below); UOFF slides it along the cut so that that wall
+# meets the cut's far end, whatever the cut's length: the flat keeps to the corner, the corridor and the lift behind it
+UOFF = 7.95 + 0.2 - S["cut"]
+
+
+def F(u, n, h):  # the corner's frame -> the model's (x east, y north, z up; origin at the cut's south end, the flat's floor)
+    p = U * (u - UOFF) + N * n
     return (p[0], p[1], h)
 
 
-# the lift: over the entrance, which is ENTRANCE_M along the street side from the cut's corner
-LIFT6 = (-0.4, 8.85)  # (u, n) of the middle of its sixth-floor door
-_l = U * LIFT6[0] + N * (LIFT6[1] + 0.7)  # the shaft's middle, 0.7 m behind its door
-HALL_S0 = float(np.dot(_l, SV))  # where on the street side the hall's axis meets it (s from the corner D, < 0)
-HALL_M1 = float(np.dot(_l, MV)) - 0.7  # the hall's depth to its lift door
+# the lift, behind the flat's corridor; the entrance hall runs to it straight in from the street, through the face of the
+# building that the lift stands squarely behind (its foot inside that face's length by a metre each side), the nearest such
+LIFT6 = (-0.4, 8.85)  # (u, n) of the middle of the lift's door on the flat's floor
+_l = U * (LIFT6[0] - UOFF) + N * (LIFT6[1] + 0.7)  # the shaft's middle, 0.7 m behind its door (from the origin D)
+
+
+def street_side():
+    ring = [np.array(p) - np.array(S["D"]) for p in S["ring"]]
+    best = None
+    for i in range(len(ring)):
+        a, b = ring[i], ring[(i + 1) % len(ring)]
+        L = float(np.linalg.norm(b - a))
+        if L < 3 or (np.allclose(a + np.array(S["D"]), S["D"]) and np.allclose(b + np.array(S["D"]), S["E"])):
+            continue
+        sv = (b - a) / L
+        mv = np.array([-sv[1], sv[0]])  # (the ring counter-clockwise: in, to the left)
+        t, d = float(np.dot(_l - a, sv)), float(np.dot(_l - a, mv))
+        if 1.0 <= t <= L - 1.0 and d > 2.0 and (best is None or d < best[0]):
+            best = (d, a, sv, mv, t)
+    if best is None:
+        sys.exit(f"build_home: no face of {S['C']['building']} has the lift squarely behind it")
+    return best[1:]
+
+
+SA, SV, MV, HALL_S0 = street_side()
+HALL_M1 = float(np.dot(_l - SA, MV)) - 0.7  # the hall's depth to its lift door
+
+
+MAILBOXES = (0.12, min(2.3, HALL_M1 - 0.15)) if HALL_M1 < 2.6 else (1.1, 2.3)  # (m from, to along the -s wall)
 
 
 def Hf(s, m, h):  # the street side's frame: s across the hall from its axis, m in from the facade
-    p = SV * (HALL_S0 + s) + MV * m
+    p = SA + SV * (HALL_S0 + s) + MV * m
     return (p[0], p[1], h)
 
 
@@ -210,6 +237,54 @@ class Part:
                     self.F.append((c, k, k + 1) if up else (c, k + 1, k))
                     self.M.append(mi)
 
+    def rbox(self, fr, a0, b0, h0, a1, b1, h1, col, mat, r=0.02, sag=0.0, skip=""):
+        """A box in a frame with its edges rounded to r: a cushion, a futon, a table's top, a door's edge. Its top sinks by sag
+        in the middle, where it has been sat or slept on, and comes back to its edges; the part is welded where its faces
+        meet, so it shades as one surface (Part.obj), soft where r is large and a bevel that catches the light where small."""
+        self.weld = True
+        r = max(1e-4, min(r, (a1 - a0) / 2 - 1e-4, (b1 - b0) / 2 - 1e-4, (h1 - h0) / 2 - 1e-4))
+        ia, ib, ih = (a0 + r, a1 - r), (b0 + r, b1 - r), (h0 + r, h1 - r)
+        sub = self.sub or 0.2
+
+        def axis(lo, hi):  # samples along an edge: four within r of each end, for the arc, and the flat between
+            m = [lo + r * k / 4 for k in range(5)] + [hi - r * k / 4 for k in range(5)]
+            n = max(1, int(math.ceil((hi - lo - 2 * r) / sub)))
+            m += [lo + r + (hi - lo - 2 * r) * k / n for k in range(n + 1)]
+            return sorted(set(round(v, 7) for v in m))
+
+        def shape(a, b, h):
+            ca, cb, ch = min(max(a, ia[0]), ia[1]), min(max(b, ib[0]), ib[1]), min(max(h, ih[0]), ih[1])
+            d = np.array([a - ca, b - cb, h - ch])
+            L = float(np.linalg.norm(d))
+            if L > 1e-9:
+                a, b, h = ca + d[0] / L * r, cb + d[1] / L * r, ch + d[2] / L * r
+            if sag and h > ih[0]:
+                ta, tb = (a - a0) / (a1 - a0), (b - b0) / (b1 - b0)
+                h -= sag * (max(0.0, math.sin(math.pi * ta) * math.sin(math.pi * tb)) ** 0.7) * (h - h0) / (h1 - h0)
+            return np.array(fr(a, b, h))
+
+        A, Bv, Hv = axis(a0, a1), axis(b0, b1), axis(h0, h1)
+        faces = {  # (u samples, v samples, point(u, v), name): each face's outward side by its order
+            "bottom": (A, Bv, lambda u, v: (u, v, h0), True), "top": (A, Bv, lambda u, v: (u, v, h1), False),
+            "-b": (A, Hv, lambda u, v: (u, b0, v), False), "+b": (A, Hv, lambda u, v: (u, b1, v), True),
+            "-a": (Bv, Hv, lambda u, v: (a0, u, v), True), "+a": (Bv, Hv, lambda u, v: (a1, u, v), False),
+        }
+        mi = self.mat(mat)
+        c = lin(col)
+        for name, (us, vs, pt, flip) in faces.items():
+            if name in skip:
+                continue
+            base = len(self.V)
+            for v in vs:
+                for u in us:
+                    self.V.append(shape(*pt(u, v))); self.C.append(c); self.UV.append((u, v))
+            nu = len(us)
+            for j in range(len(vs) - 1):
+                for i in range(nu - 1):
+                    k = base + j * nu + i
+                    q = (k, k + 1, k + nu + 1, k + nu)
+                    self.F.append(q[::-1] if flip else q); self.M.append(mi)
+
     def obj(self):
         if not self.F:
             return None
@@ -229,6 +304,11 @@ class Part:
             p.use_smooth = True
         for m in self.mats:
             me.materials.append(MATS[m]())
+        if getattr(self, "weld", False):  # (a rounded part: its faces' seams joined, so the arcs shade as one surface)
+            import bmesh
+            bm = bmesh.new(); bm.from_mesh(me)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+            bm.to_mesh(me); bm.free()
         ob = bpy.data.objects.new(self.name, me)
         ob.location = self.pivot
         bpy.context.collection.objects.link(ob)
@@ -324,11 +404,13 @@ BAL = -1.15                # the balcony's outer edge
 GH, CF, BF = -0.15, -0.15, -0.12   # floors: genkan, the building's corridor, the balcony
 
 
-def wall_run(p, fr, a0, b0, a1, b1, h0, h1, col, mat, inward, gaps=()):
+def wall_run(p, fr, a0, b0, a1, b1, h0, h1, col, mat, inside, gaps=()):
     """The inside face of a wall from (a0, b0) to (a1, b1) in a frame, h0 to h1, with openings (t0, t1, hb, ht) along it
-    (t in metres from its start); `inward`: the side its face looks to, +1 to the left of the run, -1 to the right."""
+    (t in metres from its start), facing `inside`, a point (a, b) in the room it bounds. (A side given by hand, left or
+    right of the run, was wrong for most of the flat's walls: they faced out, and from inside the city showed through.)"""
     L = math.hypot(a1 - a0, b1 - b0)
     da, db = (a1 - a0) / L, (b1 - b0) / L
+    right = (inside[0] - a0) * db - (inside[1] - b0) * da > 0  # (a quad (t0, t1 along the run, then up) faces its right)
     at = lambda t, h: fr(a0 + da * t, b0 + db * t, h)
     cuts = sorted(gaps)
     spans = []  # (t0, t1, hlo, hhi) pieces of wall
@@ -345,7 +427,7 @@ def wall_run(p, fr, a0, b0, a1, b1, h0, h1, col, mat, inward, gaps=()):
         spans.append((t, L, h0, h1))
     for t0, t1, lo, hi in spans:
         q = [at(t0, lo), at(t1, lo), at(t1, hi), at(t0, hi)]
-        p.quad(q if inward < 0 else q[::-1], col, mat)
+        p.quad(q if right else q[::-1], col, mat)
 
 
 def flat():
@@ -361,18 +443,19 @@ def flat():
     sh.quad([F(KU - 0.1, PN, KH), F(KU - 0.1, GN1, KH), F(RU1, GN1, KH), F(RU1, PN, KH)], CEIL, "ceiling")
     sh.box(F, RU0, PN, KH, RU1, PN + 0.1, RH, CEIL, "ceiling", skip="top+b")  # the bulkhead over the partition
     # the room's walls (the window wall with its opening; the curtain box over it)
-    wall_run(sh, F, RU0, WN, RU1, WN, 0, RH, WHITE_CLOTH, "wall", -1, gaps=[(WIN[0] - RU0, WIN[1] - RU0, 0, WIN[2])])
-    wall_run(sh, F, RU1, WN, RU1, PN, 0, RH, WHITE_CLOTH, "wall", -1)
-    wall_run(sh, F, RU0, PN, RU0, WN, 0, RH, WHITE_CLOTH, "wall", -1)
-    wall_run(sh, F, RU1, PN, RU0, PN, 0, KH, WHITE_CLOTH, "wall", -1, gaps=[(RU1 - RD[1], RU1 - RD[0], 0, 2.0)])
+    wall_run(sh, F, RU0, WN, RU1, WN, 0, RH, WHITE_CLOTH, "wall", ((RU0 + RU1) / 2, (WN + PN) / 2), gaps=[(WIN[0] - RU0, WIN[1] - RU0, 0, WIN[2])])
+    wall_run(sh, F, RU1, WN, RU1, PN, 0, RH, WHITE_CLOTH, "wall", ((RU0 + RU1) / 2, (WN + PN) / 2))
+    wall_run(sh, F, RU0, PN, RU0, WN, 0, RH, WHITE_CLOTH, "wall", ((RU0 + RU1) / 2, (WN + PN) / 2))
+    wall_run(sh, F, RU1, PN, RU0, PN, 0, KH, WHITE_CLOTH, "wall", ((RU0 + RU1) / 2, (WN + PN) / 2), gaps=[(RU1 - RD[1], RU1 - RD[0], 0, 2.0)])
+    wall_run(sh, F, RU1, PN + 0.1, KU - 0.1, PN + 0.1, 0, KH, WHITE_CLOTH, "wall", ((KU + RU1) / 2, (PN + GN1) / 2), gaps=[(RU1 - RD[1], RU1 - RD[0], 0, 2.0)])  # (its kitchen side)
     # reveal of the window: the wall's thickness round the opening
     for u in WIN[:2]:
         sh.quad([F(u, 0.0, 0), F(u, WN, 0), F(u, WN, WIN[2]), F(u, 0.0, WIN[2])] if u == WIN[0] else [F(u, WN, 0), F(u, 0.0, 0), F(u, 0.0, WIN[2]), F(u, WN, WIN[2])], WHITE_CLOTH, "wall")
     sh.quad([F(WIN[0], 0.0, WIN[2]), F(WIN[0], WN, WIN[2]), F(WIN[1], WN, WIN[2]), F(WIN[1], 0.0, WIN[2])], WHITE_CLOTH, "wall")
     # the kitchen corridor and genkan
-    wall_run(sh, F, RU1, PN, RU1, GN1, GH, KH, WHITE_CLOTH, "wall", -1)
-    wall_run(sh, F, KU, GN1, KU, PN + 0.1, GH, KH, WHITE_CLOTH, "wall", -1, gaps=[(GN1 - BD[1], GN1 - BD[0], 0, 2.0), (GN1 - 6.25, GN1 - 5.5, 0, 2.0)])
-    wall_run(sh, F, KU, GN1, RU1, GN1, GH, KH, WHITE_CLOTH, "wall", 1, gaps=[(FD[0] - KU, FD[1] - KU, GH, 2.0 + GH)])
+    wall_run(sh, F, RU1, PN, RU1, GN1, GH, KH, WHITE_CLOTH, "wall", ((KU + RU1) / 2, (PN + GN1) / 2))
+    wall_run(sh, F, KU, GN1, KU, PN + 0.1, GH, KH, WHITE_CLOTH, "wall", ((KU + RU1) / 2, (PN + GN1) / 2), gaps=[(GN1 - BD[1], GN1 - BD[0], 0, 2.0), (GN1 - 6.25, GN1 - 5.5, 0, 2.0)])
+    wall_run(sh, F, KU, GN1, RU1, GN1, GH, KH, WHITE_CLOTH, "wall", ((KU + RU1) / 2, (PN + GN1) / 2), gaps=[(FD[0] - KU, FD[1] - KU, GH, 2.0 + GH)])
     # skirting, 6 cm, round the room and the corridor
     for (a0, b0, a1, b1) in [(RU0, WN, WIN[0], WN), (WIN[1], WN, RU1, WN)]:
         sh.box(F, a0, b0, 0, a1, b0 + 0.012, 0.06, WHITE_CLOTH, "plastic", skip="bottom-b")
@@ -428,8 +511,9 @@ def pleats(p, fr, a0, a1, b, h0, h1, col, mat, depth=0.045, n=None):
     for j in range(rows):
         for i in range(k):
             q = base + j * (k + 1) + i
-            p.F.append((q, q + 1, q + k + 2, q + k + 1)); p.M.append(mi)
-            p.F.append((q, q + k + 1, q + k + 2, q + 1)); p.M.append(mi)  # (both sides: seen from the room and the street)
+            # (one face, towards the room: the page draws it from both sides, home.js. Two faces on the same vertices
+            # gave each vertex a normal of nothing, and the bake read no light on the curtains: black, the owner's still)
+            p.F.append((q, q + k + 1, q + k + 2, q + 1) if a1 > a0 else (q, q + 1, q + k + 2, q + k + 1)); p.M.append(mi)
 
 
 def curtains():
@@ -497,29 +581,30 @@ def room_things():
     cu_, cn_ = (RU0 + RU1) / 2, (WN + PN) / 2
     cl.cyl(F, cu_, cn_, RH - 0.1, RH - 0.02, 0.29, (1, 1, 1), "lamp_ceiling", seg=40, r1=0.27)
     cl.cyl(F, cu_, cn_, RH - 0.02, RH, 0.3, hexc(0xdedbd5), "plastic", seg=40, cap=False)
-    # the sofa: two seats, low, a warm grey weave, oak feet; facing the window
-    so = part("home_sofa", sub=0.08)
+    # the sofa: a low two-seater in a warm grey weave on oak feet, facing the window (1.45 m by 0.78, its seat 0.42 m up:
+    # the size of the small sofas sold for a 1K). Its cushions are rounded and sunk a little where they are sat on
+    so = part("home_sofa", sub=0.06)
     s0, s1, d0, d1 = 5.95, 7.4, 2.6, 3.38
-    so.box(F, s0 + 0.12, d0 + 0.05, 0.1, s1 - 0.12, d1, 0.3, SOFA, "fabric")         # the base
-    for a, b in ((s0 + 0.12, (s0 + s1) / 2 - 0.005), ((s0 + s1) / 2 + 0.005, s1 - 0.12)):
-        so.box(F, a, d0, 0.3, b, d1 - 0.18, 0.42, SOFA, "fabric")                      # the seat cushions
-        so.box(F, a, d1 - 0.2, 0.3, b, d1 - 0.04, 0.76, SOFA, "fabric")                # the back cushions
-    so.box(F, s0, d0 + 0.05, 0.1, s0 + 0.12, d1, 0.56, SOFA, "fabric")                # the arms
-    so.box(F, s1 - 0.12, d0 + 0.05, 0.1, s1, d1, 0.56, SOFA, "fabric")
+    so.rbox(F, s0 + 0.13, d0 + 0.06, 0.1, s1 - 0.13, d1, 0.31, SOFA, "fabric", r=0.03)               # the base
+    for a, b in ((s0 + 0.13, (s0 + s1) / 2 - 0.004), ((s0 + s1) / 2 + 0.004, s1 - 0.13)):
+        so.rbox(F, a, d0, 0.29, b, d1 - 0.17, 0.44, SOFA, "fabric", r=0.055, sag=0.022)            # the seat cushions
+        so.rbox(F, a, d1 - 0.23, 0.33, b, d1 - 0.03, 0.8, SOFA, "fabric", r=0.075, sag=0.012)      # the back cushions
+    for a0_, a1_ in ((s0, s0 + 0.13), (s1 - 0.13, s1)):
+        so.rbox(F, a0_, d0 + 0.04, 0.1, a1_, d1, 0.58, SOFA, "fabric", r=0.06)                     # the arms
     for a in (s0 + 0.05, s1 - 0.08):
         for b in (d0 + 0.1, d1 - 0.08):
-            so.box(F, a, b, 0.0, a + 0.03, b + 0.03, 0.1, OAK, "oak")
+            so.rbox(F, a, b, 0.0, a + 0.035, b + 0.035, 0.105, OAK, "oak", r=0.008)                 # its feet
     # a throw over the left arm, a cushion in the right corner
-    so.box(F, s0 - 0.01, d0 + 0.2, 0.25, s0 + 0.14, d0 + 0.62, 0.575, hexc(0x9a6b4f), "linen")
-    so.box(F, s1 - 0.36, d1 - 0.32, 0.42, s1 - 0.14, d1 - 0.16, 0.66, hexc(0xc9bfa9), "linen")
-    # the low table, pale oak
+    so.rbox(F, s0 - 0.012, d0 + 0.18, 0.24, s0 + 0.145, d0 + 0.64, 0.6, hexc(0x9a6b4f), "linen", r=0.03)
+    so.rbox(F, s1 - 0.4, d1 - 0.36, 0.42, s1 - 0.13, d1 - 0.2, 0.7, hexc(0xc9bfa9), "linen", r=0.07, sag=0.01)
+    # the low table, pale oak: a top 3 cm thick with eased edges, four square legs
     tb = part("home_table", sub=0.08)
     t0, t1, e0, e1 = 6.2, 7.15, 1.6, 2.1
-    tb.box(F, t0, e0, 0.35, t1, e1, 0.38, OAK_PALE, "oak")
+    tb.rbox(F, t0, e0, 0.35, t1, e1, 0.38, OAK_PALE, "oak", r=0.008)
     for a in (t0 + 0.04, t1 - 0.08):
         for b in (e0 + 0.04, e1 - 0.08):
-            tb.box(F, a, b, 0.0, a + 0.04, b + 0.04, 0.35, OAK_PALE, "oak")
-    tb.box(F, t0 + 0.12, e0 + 0.08, 0.38, t0 + 0.34, e0 + 0.24, 0.395, hexc(0x2f3b45), "paper")  # a paperback, face down
+            tb.rbox(F, a, b, 0.0, a + 0.04, b + 0.04, 0.352, OAK_PALE, "oak", r=0.004)
+    tb.rbox(F, t0 + 0.12, e0 + 0.08, 0.38, t0 + 0.34, e0 + 0.24, 0.396, hexc(0x2f3b45), "paper", r=0.003)  # a paperback, face down
     # the rug, oatmeal wool
     rg = part("home_rug", sub=0.12)
     rg.box(F, 5.8, 1.25, 0.0, 7.6, 2.7, 0.008, RUG, "fabric", skip="bottom")
@@ -530,40 +615,55 @@ def room_things():
     lp.cyl(F, lu, ln, 0.025, 1.3, 0.012, OAK, "oak", seg=10)
     lp.cyl(F, lu, ln, 1.25, 1.55, 0.19, (1, 0.96, 0.88), "lamp_lamp", seg=32, cap=False)
     lp.cyl(F, lu, ln, 1.252, 1.548, 0.188, (1, 0.96, 0.88), "lamp_lamp", seg=32, cap=False)  # (its inside)
-    # a low bookshelf along the +u wall, books and a plant on it
+    # a writing desk under the window's +u end, where the daylight falls on it, and its chair; a laptop shut on it, a notebook
+    dk = part("home_desk", sub=0.08)
+    k0_, k1_ = 0.35, 1.35
+    dk.rbox(F, RU1 - 0.55, k0_, 0.70, RU1, k1_, 0.725, OAK, "oak", r=0.006)
+    for b in (k0_ + 0.03, k1_ - 0.05):
+        dk.rbox(F, RU1 - 0.52, b, 0.0, RU1 - 0.5, b + 0.02, 0.7, hexc(0x2b2b2b), "metal", r=0.004)
+        dk.rbox(F, RU1 - 0.04, b, 0.0, RU1 - 0.02, b + 0.02, 0.7, hexc(0x2b2b2b), "metal", r=0.004)
+    dk.rbox(F, RU1 - 0.5, k0_ + 0.05, 0.725, RU1 - 0.17, k0_ + 0.55, 0.742, hexc(0x8d9095), "metal", r=0.006)  # the laptop
+    dk.rbox(F, RU1 - 0.45, k0_ + 0.65, 0.725, RU1 - 0.24, k0_ + 0.95, 0.735, hexc(0x3b4a5a), "paper", r=0.004)  # a notebook
+    ch = part("home_chair", sub=0.06)
+    ca0, cb0 = RU1 - 0.98, k0_ + 0.3
+    ch.rbox(F, ca0, cb0, 0.42, ca0 + 0.42, cb0 + 0.4, 0.45, OAK, "oak", r=0.012)          # the seat
+    ch.rbox(F, ca0, cb0, 0.45, ca0 + 0.025, cb0 + 0.4, 0.82, OAK, "oak", r=0.01)          # the back, on the side away from the desk
+    for a in (ca0 + 0.02, ca0 + 0.37):
+        for b in (cb0 + 0.02, cb0 + 0.35):
+            ch.rbox(F, a, b, 0.0, a + 0.03, b + 0.03, 0.42, OAK, "oak", r=0.006)
+    # a low bookshelf along the +u wall beyond the desk, books and a plant on it
     bs = part("home_shelf", sub=0.08)
-    b0, b1 = 0.7, 2.05
-    bs.box(F, RU1 - 0.32, b0, 0.0, RU1, b1, 0.03, OAK, "oak")
-    bs.box(F, RU1 - 0.32, b0, 0.72, RU1, b1, 0.75, OAK, "oak")
-    bs.box(F, RU1 - 0.32, b0, 0.36, RU1, b1, 0.38, OAK, "oak")
-    for b in (b0, (b0 + b1) / 2 - 0.01, b1 - 0.02):
-        bs.box(F, RU1 - 0.32, b, 0.03, RU1, b + 0.02, 0.72, OAK, "oak")
+    b0, b1 = 1.45, 2.2
+    for z0_, z1_ in ((0.0, 0.03), (0.36, 0.38), (0.72, 0.75)):
+        bs.rbox(F, RU1 - 0.32, b0, z0_, RU1, b1, z1_, OAK, "oak", r=0.004)
+    for b in (b0, b1 - 0.02):
+        bs.rbox(F, RU1 - 0.32, b, 0.03, RU1, b + 0.02, 0.72, OAK, "oak", r=0.004)
     spines = [0x6b4a3a, 0x2f4858, 0xc8b99a, 0x8c2f2f, 0x3d5a40, 0xe4ddd0, 0x5a5a66, 0xb9864a, 0x1f2a33, 0xd7c8a8]
     for row, (z0, top) in enumerate(((0.03, 0.36), (0.38, 0.72))):
         b = b0 + 0.04
         k = row * 3
-        while b < b1 - 0.1:
+        while b < b1 - 0.08:
             w = 0.018 + 0.008 * ((k * 5) % 4)
             hgt = 0.2 + 0.03 * ((k * 7) % 4) - (0.04 if row else 0)
             if (k % 11) == 6:
                 b += 0.12; k += 1; continue  # (a gap where a few books are out)
             bs.box(F, RU1 - 0.28, b, z0, RU1 - 0.06, b + w, z0 + hgt, hexc(spines[k % len(spines)]), "paper")
             b += w + 0.003; k += 1
-    bs.cyl(F, RU1 - 0.16, b1 - 0.25, 0.75, 0.88, 0.07, hexc(0xd8d4cc), "ceramic", seg=16, r1=0.08)
+    bs.cyl(F, RU1 - 0.16, b1 - 0.22, 0.75, 0.88, 0.07, hexc(0xd8d4cc), "ceramic", seg=16, r1=0.08)
     pl = part("home_plant", sub=0.2)
     for i in range(11):
         a = i * 2.39996
         r = 0.02 + 0.05 * ((i * 3) % 4) / 3
-        pl.box(F, RU1 - 0.16 + math.cos(a) * r - 0.025, b1 - 0.25 + math.sin(a) * r - 0.012, 0.88, RU1 - 0.16 + math.cos(a) * r + 0.025, b1 - 0.25 + math.sin(a) * r + 0.012, 0.9 + 0.09 * ((i * 5) % 4) / 3, hexc(0x557552), "leaf")
-    bs.box(F, RU1 - 0.24, b0 + 0.15, 0.75, RU1 - 0.06, b0 + 0.17, 0.96, hexc(0x2d2a26), "wood")    # a framed photograph, leant
-    bs.box(F, RU1 - 0.235, b0 + 0.171, 0.765, RU1 - 0.065, b0 + 0.172, 0.945, hexc(0x8fa3b1), "paper")
+        pl.box(F, RU1 - 0.16 + math.cos(a) * r - 0.025, b1 - 0.22 + math.sin(a) * r - 0.012, 0.88, RU1 - 0.16 + math.cos(a) * r + 0.025, b1 - 0.22 + math.sin(a) * r + 0.012, 0.9 + 0.09 * ((i * 5) % 4) / 3, hexc(0x557552), "leaf")
+    bs.box(F, RU1 - 0.24, b0 + 0.06, 0.75, RU1 - 0.06, b0 + 0.08, 0.96, hexc(0x2d2a26), "wood")    # a framed photograph, leant
+    bs.box(F, RU1 - 0.235, b0 + 0.081, 0.765, RU1 - 0.065, b0 + 0.082, 0.945, hexc(0x8fa3b1), "paper")
     # the closet on the -u wall, white doors on a pale frame
     cs = part("home_closet", sub=0.1)
     k0, k1 = 2.35, PN
     cs.box(F, RU0, k0, 0.0, RU0 + 0.62, k1, RH - 0.05, WHITEP, "plastic", skip="-a")
     for i in range(3):
         b = k0 + 0.01 + i * (k1 - k0 - 0.02) / 3
-        cs.box(F, RU0 + 0.62, b + 0.005, 0.03, RU0 + 0.63, b + (k1 - k0 - 0.02) / 3 - 0.005, RH - 0.08, WHITEP, "plastic")
+        cs.rbox(F, RU0 + 0.615, b + 0.005, 0.03, RU0 + 0.635, b + (k1 - k0 - 0.02) / 3 - 0.005, RH - 0.08, WHITEP, "plastic", r=0.004)
         cs.box(F, RU0 + 0.63, b + 0.04, 1.0, RU0 + 0.645, b + 0.06, 1.25, STEEL, "metal")
     # a full-length mirror on the closet's middle door, where you see what you are wearing (the wardrobe: home.js mirror)
     mb = k0 + 0.01 + (k1 - k0 - 0.02) / 3
@@ -580,19 +680,19 @@ def room_things():
     for u in (RU0 + 0.3, RU1 - 0.3):
         sw.box(F, u - 0.035, WN, 0.22, u + 0.035, WN + 0.01, 0.34, WHITEP, "plastic")
     # the futon: folded in its corner by day, laid out by the window at night (two nodes, home.js shows one)
-    ff = part("home_futon_folded", sub=0.08)
+    ff = part("home_futon_folded", sub=0.06)
     f0, f1, g0, g1 = RU0 + 0.08, RU0 + 0.78, 1.62, 2.3
-    ff.box(F, f0, g0, 0.0, f1, g1, 0.09, FUTON, "linen")
-    ff.box(F, f0 + 0.02, g0 + 0.02, 0.09, f1 - 0.02, g1 - 0.02, 0.15, FUTON, "linen")
-    ff.box(F, f0 + 0.01, g0 + 0.01, 0.15, f1 - 0.01, g1 - 0.01, 0.31, COVER, "linen")
-    ff.box(F, f0 + 0.1, g0 + 0.15, 0.31, f0 + 0.55, g0 + 0.45, 0.4, hexc(0xf1eee6), "linen")
-    fl = part("home_futon_laid", sub=0.08)
+    ff.rbox(F, f0, g0, 0.0, f1, g1, 0.1, FUTON, "linen", r=0.04)                               # the shikibuton, in three
+    ff.rbox(F, f0 + 0.01, g0 + 0.01, 0.095, f1 - 0.01, g1 - 0.01, 0.19, FUTON, "linen", r=0.04)
+    ff.rbox(F, f0 + 0.005, g0 + 0.005, 0.185, f1 - 0.005, g1 - 0.005, 0.33, COVER, "linen", r=0.06, sag=0.012)  # the kakebuton on it
+    ff.rbox(F, f0 + 0.1, g0 + 0.14, 0.325, f0 + 0.56, g0 + 0.46, 0.42, hexc(0xf1eee6), "linen", r=0.045, sag=0.015)  # the pillow
+    fl = part("home_futon_laid", sub=0.06)
     fu0, fu1, fn0, fn1 = RU0 + 0.15, RU0 + 1.15, 0.42, 2.42
-    fl.box(F, fu0, fn0, 0.0, fu1, fn1, 0.08, FUTON, "linen")                    # the shikibuton
-    fl.box(F, fu0 + 0.2, fn0 + 0.05, 0.08, fu1 - 0.2, fn0 + 0.38, 0.17, hexc(0xf1eee6), "linen")  # the pillow, at the window end
-    # the kakebuton, turned back from the pillow, its edge soft
-    fl.box(F, fu0 - 0.04, fn0 + 0.55, 0.08, fu1 + 0.04, fn1 + 0.04, 0.16, COVER, "linen")
-    fl.box(F, fu0 - 0.04, fn0 + 0.45, 0.08, fu1 + 0.04, fn0 + 0.6, 0.2, hexc(0x7d8c97), "linen")
+    fl.rbox(F, fu0, fn0, 0.0, fu1, fn1, 0.085, FUTON, "linen", r=0.035, sag=0.01)             # the shikibuton, 1 m by 2
+    fl.rbox(F, fu0 + 0.22, fn0 + 0.06, 0.07, fu1 - 0.22, fn0 + 0.38, 0.18, hexc(0xf1eee6), "linen", r=0.05, sag=0.03)  # the pillow, at the window end
+    # the kakebuton over it, turned back from the pillow in a soft roll
+    fl.rbox(F, fu0 - 0.04, fn0 + 0.6, 0.07, fu1 + 0.04, fn1 + 0.04, 0.15, COVER, "linen", r=0.04, sag=0.02)
+    fl.rbox(F, fu0 - 0.04, fn0 + 0.46, 0.07, fu1 + 0.04, fn0 + 0.66, 0.2, hexc(0x7d8c97), "linen", r=0.07)
     # the mug, and the bowl that comes with a late supper (where they were left: home.js)
     mg = part("home_mug", sub=0.03)
     mg.cyl(F, 0, 0, 0.0, 0.095, 0.042, hexc(0xe7e1d3), "ceramic", seg=24)
@@ -666,10 +766,10 @@ def unit_bath():
     fl = 0.15
     b.box(F, u0, n0, 0.0, u1, n1, fl, FRP, "plastic", skip="bottom")
     # its panels and ceiling (a unit bath is one moulded room set inside the flat's)
-    wall_run(b, F, u0, n0, u1, n0, fl, BH, FRP, "plastic", -1)
-    wall_run(b, F, u1, n1, u0, n1, fl, BH, FRP, "plastic", -1)
-    wall_run(b, F, u0, n1, u0, n0, fl, BH, FRP, "plastic", -1)
-    wall_run(b, F, u1, n0, u1, n1, fl, BH, FRP, "plastic", -1, gaps=[(BD[0] - n0, BD[1] - n0, fl, 1.95)])
+    wall_run(b, F, u0, n0, u1, n0, fl, BH, FRP, "plastic", ((u0 + u1) / 2, (n0 + n1) / 2))
+    wall_run(b, F, u1, n1, u0, n1, fl, BH, FRP, "plastic", ((u0 + u1) / 2, (n0 + n1) / 2))
+    wall_run(b, F, u0, n1, u0, n0, fl, BH, FRP, "plastic", ((u0 + u1) / 2, (n0 + n1) / 2))
+    wall_run(b, F, u1, n0, u1, n1, fl, BH, FRP, "plastic", ((u0 + u1) / 2, (n0 + n1) / 2), gaps=[(BD[0] - n0, BD[1] - n0, fl, 1.95)])
     b.quad([F(u0, n0, BH), F(u0, n1, BH), F(u1, n1, BH), F(u1, n0, BH)], hexc(0xf4f1ea), "plastic")
     # the tub along the -u wall
     b.box(F, u0, n0, fl, u0 + 0.72, n0 + 1.15, fl + 0.5, hexc(0xf6f2ea), "ceramic", skip="bottom")
@@ -727,12 +827,12 @@ def corridor():
     c.quad([F(a0, b0, h1), F(a0, b1, h1), F(a1, b1, h1), F(a1, b0, h1)], hexc(0xe6e3dc), "ceiling")
     paint = hexc(0xdcd6ca)
     # its -n side: the flats' front wall (ours with its door, the next one's with its own)
-    wall_run(c, F, a0, b0, KU - 0.1, b0, h0, h1, paint, "wall", 1, gaps=[(2.6 - a0, 3.45 - a0, h0, h0 + 2.0)])
-    wall_run(c, F, KU - 0.1, b0, a1, b0, h0, h1, paint, "wall", 1, gaps=[(FD[0] - KU + 0.1, FD[1] - KU + 0.1, h0, h0 + 2.04)])
+    wall_run(c, F, a0, b0, KU - 0.1, b0, h0, h1, paint, "wall", ((a0 + a1) / 2, (b0 + b1) / 2), gaps=[(2.6 - a0, 3.45 - a0, h0, h0 + 2.0)])
+    wall_run(c, F, KU - 0.1, b0, a1, b0, h0, h1, paint, "wall", ((a0 + a1) / 2, (b0 + b1) / 2), gaps=[(FD[0] - KU + 0.1, FD[1] - KU + 0.1, h0, h0 + 2.04)])
     c.box(F, FD[0] - 0.04, GN1 + 0.15, h0, FD[1] + 0.04, b0, h0 + 2.04, ALU_DARK, "metal", skip="-b")  # our door's reveal
-    wall_run(c, F, a1, b1, a0, b1, h0, h1, paint, "wall", 1, gaps=[(a1 - LIFT6[0] - 0.45, a1 - LIFT6[0] + 0.45, h0, h0 + 2.05)])
-    wall_run(c, F, a0, b1, a0, b0, h0, h1, paint, "wall", 1, gaps=[(0.25, 1.15, h0, h0 + 2.0)])
-    wall_run(c, F, a1, b0, a1, b1, h0, h1, paint, "wall", 1)
+    wall_run(c, F, a1, b1, a0, b1, h0, h1, paint, "wall", ((a0 + a1) / 2, (b0 + b1) / 2), gaps=[(a1 - LIFT6[0] - 0.45, a1 - LIFT6[0] + 0.45, h0, h0 + 2.05)])
+    wall_run(c, F, a0, b1, a0, b0, h0, h1, paint, "wall", ((a0 + a1) / 2, (b0 + b1) / 2), gaps=[(0.25, 1.15, h0, h0 + 2.0)])
+    wall_run(c, F, a1, b0, a1, b1, h0, h1, paint, "wall", ((a0 + a1) / 2, (b0 + b1) / 2))
     # a dado of grey laminate along both sides, scuffed by nobody
     for bb, sgn in ((b0, 1), (b1, -1)):
         c.box(F, a0, bb if sgn > 0 else bb - 0.01, h0, a1, bb + 0.01 if sgn > 0 else bb, h0 + 0.1, hexc(0x6c6a66), "plastic")
@@ -819,16 +919,16 @@ def hall():
     for s, inward in ((-hw, -1), (hw, 1)):
         a, b = (s, 0), (s, m1)
         if inward < 0:
-            wall_run(p, Hf, s, m1, s, 0, h0, h0 + 1.0, wain, "stone", -1)
-            wall_run(p, Hf, s, m1, s, 0, h0 + 1.0, hc, hexc(0xe7e3da), "wall", -1)
+            wall_run(p, Hf, s, m1, s, 0, h0, h0 + 1.0, wain, "stone", (0.0, m1 / 2))
+            wall_run(p, Hf, s, m1, s, 0, h0 + 1.0, hc, hexc(0xe7e3da), "wall", (0.0, m1 / 2))
         else:
-            wall_run(p, Hf, s, 0, s, m1, h0, h0 + 1.0, wain, "stone", -1)
-            wall_run(p, Hf, s, 0, s, m1, h0 + 1.0, hc, hexc(0xe7e3da), "wall", -1)
-    wall_run(p, Hf, -hw, m1, hw, m1, h0, hc, hexc(0xe7e3da), "wall", 1, gaps=[(hw - 0.45, hw + 0.45, h0, h0 + 2.05)])
-    wall_run(p, Hf, hw, 0.04, -hw, 0.04, h0, hc, hexc(0xe7e3da), "wall", 1, gaps=[(hw - 0.8, hw + 0.8, h0, h0 + 2.2)])
+            wall_run(p, Hf, s, 0, s, m1, h0, h0 + 1.0, wain, "stone", (0.0, m1 / 2))
+            wall_run(p, Hf, s, 0, s, m1, h0 + 1.0, hc, hexc(0xe7e3da), "wall", (0.0, m1 / 2))
+    wall_run(p, Hf, -hw, m1, hw, m1, h0, hc, hexc(0xe7e3da), "wall", (0.0, m1 / 2), gaps=[(hw - 0.45, hw + 0.45, h0, h0 + 2.05)])
+    wall_run(p, Hf, hw, 0.04, -hw, 0.04, h0, hc, hexc(0xe7e3da), "wall", (0.0, m1 / 2), gaps=[(hw - 0.8, hw + 0.8, h0, h0 + 2.2)])
     # the mailboxes: four rows of three, grey steel, each a slot and a name card
     mb = part("home_mailboxes", sub=0.1)
-    ma, mb1 = 1.1, 2.3
+    ma, mb1 = MAILBOXES  # (along the -s wall, as deep as the hall allows)
     mb.box(Hf, -hw, ma, h0 + 0.85, -hw + 0.34, mb1, h0 + 1.75, hexc(0x77787a), "metal")
     for r in range(4):
         for k in range(3):
@@ -840,17 +940,19 @@ def hall():
     # the auto-lock's panel on the other side, by the door
     mb.box(Hf, hw - 0.12, 0.5, h0 + 1.0, hw, 0.78, h0 + 1.45, STEEL, "steel")
     mb.box(Hf, hw - 0.125, 0.55, h0 + 1.3, hw - 0.12, 0.73, h0 + 1.42, hexc(0x123044), "screen")
-    # a fig in a pot at the far end
-    mb.cyl(Hf, hw - 0.3, m1 - 0.4, h0, h0 + 0.4, 0.17, hexc(0x2e2e2e), "ceramic", seg=20, r1=0.19)
+    # a fig in a pot at the far end, where the hall is deep enough to keep it clear of the lift's doors
+    if m1 >= 2.6:
+      mb.cyl(Hf, hw - 0.3, m1 - 0.4, h0, h0 + 0.4, 0.17, hexc(0x2e2e2e), "ceramic", seg=20, r1=0.19)
     leaf = part("home_hall_plant", sub=0.2)
-    for i in range(16):
+    for i in range(16 if m1 >= 2.6 else 0):
         a = i * 2.39996
         r = 0.05 + 0.12 * ((i * 3) % 5) / 4
         z = h0 + 0.9 + 0.6 * ((i * 7) % 8) / 7
         leaf.box(Hf, hw - 0.3 + math.cos(a) * r - 0.06, m1 - 0.4 + math.sin(a) * r - 0.04, z, hw - 0.3 + math.cos(a) * r + 0.06, m1 - 0.4 + math.sin(a) * r + 0.04, z + 0.015, hexc(0x3f5c3a), "leaf")
-    leaf.cyl(Hf, hw - 0.3, m1 - 0.4, h0 + 0.4, h0 + 1.3, 0.012, hexc(0x5c4632), "wood", seg=6)
+    if m1 >= 2.6:
+        leaf.cyl(Hf, hw - 0.3, m1 - 0.4, h0 + 0.4, h0 + 1.3, 0.012, hexc(0x5c4632), "wood", seg=6)
     # the downlights
-    for m in np.arange(1.0, m1, 1.8):
+    for m in (np.arange(1.0, m1, 1.8) if m1 > 1.6 else [m1 / 2]):
         dl = part("home_lamp_common", sub=0.05)
         dl.cyl(Hf, 0, m, hc - 0.004, hc - 0.002, 0.06, (1, 1, 1), "lamp_common", seg=18)
     # the lift: its doors, frame, button and number
@@ -933,14 +1035,14 @@ def plan():
         wbox(F, CU0 - 0.2, CN1, RU1 + 0.2, CN1 + 0.2, -0.3, RH), wbox(F, CU0 - 0.2, CN0, CU0, CN1, -0.3, RH),
         # what stands in the flat
         wbox(F, 5.95, 2.62, 7.4, 3.38, 0, 0.8), wbox(F, 6.2, 1.6, 7.15, 2.1, 0, 0.8), wbox(F, RU1 - 0.6, PN + 0.2, RU1, PN + 2.3, 0, 1.5),
-        wbox(F, RU1 - 0.32, 0.7, RU1, 2.05, 0, 0.8), wbox(F, RU0, 2.35, RU0 + 0.62, PN, 0, RH), wbox(F, 7.62, 2.38, 7.82, 2.58, 0, 1.5),
+        wbox(F, RU1 - 0.55, 0.35, RU1, 1.35, 0, 0.8), wbox(F, RU1 - 0.98, 0.65, RU1 - 0.56, 1.05, 0, 0.8), wbox(F, RU1 - 0.32, 1.45, RU1, 2.2, 0, 0.8), wbox(F, RU0, 2.35, RU0 + 0.62, PN, 0, RH), wbox(F, 7.62, 2.38, 7.82, 2.58, 0, 1.5),
         wbox(F, KU, GN0 + 0.05, KU + 0.36, GN1 - 0.05, GH, GH + 0.95),
         wbox(F, RU0, PN + 0.1, RU0 + 0.72, PN + 1.25, 0.15, 0.8),  # the tub
         # the hall: its sides, its end, the facade either side of the doors, the mailboxes
         wbox(Hf, -1.15, -0.4, -0.95, HALL_M1, HALL - 0.3, HALL + 2.6), wbox(Hf, 0.95, -0.4, 1.15, HALL_M1, HALL - 0.3, HALL + 2.6),
         wbox(Hf, -1.15, HALL_M1, 1.15, HALL_M1 + 0.2, HALL - 0.3, HALL + 2.6),
         wbox(Hf, -1.4, -0.1, -0.82, 0.1, HALL - 0.3, HALL + 2.6), wbox(Hf, 0.82, -0.1, 1.4, 0.1, HALL - 0.3, HALL + 2.6),
-        wbox(Hf, -0.95, 1.1, -0.6, 2.3, HALL, HALL + 1.8),
+        wbox(Hf, -0.95, MAILBOXES[0], -0.6, MAILBOXES[1], HALL, HALL + 1.8),
     ]
     rel = lambda p: [round(p[0] - DX, 3), round(p[1] - DY, 3)]
     fw = world(F, (FD[0] + FD[1]) / 2, GN1 + 0.1, GH)
@@ -956,7 +1058,7 @@ def plan():
         # E within reach of `at` (on its floor), facing `face` (x east, y north) while it is done
         "lift_up": {"at": world(Hf, 0.0, HALL_M1 - 0.6, HALL), "face": face(MV), "reach": 1.2},
         "lift_down": {"at": world(F, LIFT6[0], CN1 - 0.6, CF), "face": face(N), "reach": 1.2},
-        "arrive6": {"at": world(F, LIFT6[0] + 1.0, (CN0 + CN1) / 2, CF), "face": face(U)},  # (out of the lift and turned along the corridor to the door: the lens behind you, down the corridor's length)
+        "arrive6": {"at": world(F, LIFT6[0] + 2.2, (CN0 + CN1) / 2, CF), "face": face(U)},  # (out of the lift and turned along the corridor to the door: the lens behind you, down the corridor's length)
         "arrive1": {"at": world(Hf, 0.0, HALL_M1 - 0.6, HALL), "face": face(-MV)},
         "switch": {"at": world(F, RU1 - 0.45, PN - 0.35, 0), "face": face(N), "reach": 0.9},
         "lamp": {"at": world(F, 7.55, 2.2, 0), "face": face(U), "reach": 0.7},
@@ -1096,14 +1198,36 @@ def main():
     print(f"  {os.path.relpath(path, ROOT)}: {os.path.getsize(path) / 1e3:.0f} kB")
 
 
+def fits(P):
+    """Every indoor floor of the plan inside the building's footprint (the balcony and the hall's step out to the street
+    are outside it by design): a building that cannot hold the plan fails the build, not the page."""
+    from shapely.geometry import Polygon
+    foot = Polygon(S["ring"]).buffer(0.25)
+    bad = []
+    for f in P["floors"]:
+        if f["name"] in ("balcony", "hall"):
+            continue
+        r = f["ring"]
+        q = Polygon([(r[i], r[i + 1]) for i in range(0, len(r), 2)])
+        out = q.difference(foot).area
+        if out > 0.05:
+            bad.append(f"{f['name']} {out:.2f} m2 outside")
+    w = [p for p in P["walls"]]
+    if bad:
+        sys.exit("build_home: the plan does not fit " + S["C"]["building"] + ": " + "; ".join(bad))
+
+
 def write_plan():
     P = plan()
+    fits(P)
     meta = {
         "_": "The flat and the way to it (blender/build_home.py; docs/HOME.md). Rings are the map's x, y in metres; every h is "
              "over the sixth floor's finished floor, which the page sets from the street's height at the door: "
              "z6 = street + street_to_6f.",
         "building": S["C"]["building"], "origin": [round(DX, 3), round(DY, 3)], "street_to_6f": round(-HALL, 3),
-        "z6_data": round(S["z6"], 3), "door_out": world(Hf, 0.0, -1.0, HALL)[:2], "load_m": S["C"].get("load_m", 90),
+        "z6_data": round(S["z6"], 3), "door_out": world(Hf, 0.0, -1.0, HALL)[:2],
+        "entrance": {"a": world(Hf, -1.0, 0.0, HALL)[:2], "b": world(Hf, 1.0, 0.0, HALL)[:2],
+                     "_": "the street door's opening, with its surround: a street's shopfront leaves it open (cities/shibuya/streets.py)"}, "load_m": S["C"].get("load_m", 90),
         "channels": CHANNELS, "number": S["C"].get("number", "601"), **P,
     }
     json.dump(meta, open(os.path.join(OUT, "home.json"), "w"), ensure_ascii=False, indent=1)

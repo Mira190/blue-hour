@@ -82,7 +82,7 @@ called on. "Flow" means `tools/ux_flow.js` judges it across a way in. "Eye" mean
 | F3 | The pause opens on Resume, and the same input that opened it closes it (Esc, Start, the menu button). | Apple HIG, Game controls ("the Menu button opens settings or pauses"); XAG 108 (pause any time) | eye |
 | F4 | Text advances at the player's pace. No UI time limit unless it is the story's own (a question someone waits on). | XAG 116; GAG, *Allow players to progress through text prompts at their own pace* | eye |
 | F5 | What was chosen is remembered: who you play, the word size, sound, the hour and the sky. Nothing chosen once is asked again the next visit. | GAG, *Ensure that all settings are saved/remembered* | flow (a second visit asks nothing) |
-| F6 | Exposition runs over play, never in front of it. Once the street is the player's, the moment's action (the camera, a step) is theirs within 25 s, and whatever is still being said goes on while they act. | the first players, 29 November: seven of twelve sessions left during the office's 40-second call, which kept the camera down; RDR2 and God of War talk while you ride or walk | `tools/story_play.js` (the job's camera within 25 s) |
+| F6 | Exposition runs over play, never in front of it. Once the street is the player's, the moment's action (the camera, a step) is theirs within 25 s, and whatever is still being said goes on while they act. | the first players, 29 November: seven of twelve sessions left during the office's 40-second call, which kept the camera down; story-driven open worlds and action games talk while you ride or walk | `tools/story_play.js` (the job's camera within 25 s) |
 
 ### Input: prompts and controls
 
@@ -108,8 +108,8 @@ called on. "Flow" means `tools/ux_flow.js` judges it across a way in. "Eye" mean
 
 | id | rule | source | held by |
 |---|---|---|---|
-| H1 | No HUD over a face. In a talk, nothing over the speaker's face. In play, no prompt, caption or toast over the player's head or body. | God of War (2018) and The Last of Us Part II: the frame is kept for faces, with prompts at the screen's edges; the owner's iPhone, 28 November | `tools/talk_face.js` (talks); probe (over-player: on foot, no HUD over 3% of the player's box on the screen, a call said hands-free included) |
-| H2 | The HUD shows only what the moment needs: the goal, then what can be done now. Controls hints fade after they are used. | RDR2 (HUD density down to off), Ghost of Tsushima (the Guiding Wind in place of a minimap and markers); XAG 109 (the objective can be reviewed at any time) | eye |
+| H1 | No HUD over a face. In a talk, nothing over the speaker's face. In play, no prompt, caption or toast over the player's head or body. | Third-person story-driven action games: the frame is kept for faces, with prompts at the screen's edges; the owner's iPhone, 28 November | `tools/talk_face.js` (talks); probe (over-player: on foot, no HUD over 3% of the player's box on the screen, a call said hands-free included) |
+| H2 | The HUD shows only what the moment needs: the goal, then what can be done now. Controls hints fade after they are used. | Open-world games with HUD density down to off, or a wind that guides in place of a minimap and markers; XAG 109 (the objective can be reviewed at any time) | eye |
 | H3 | The goal can always be read again: a press brings back the current goal and the way. | XAG 109; GAG, reminder of objectives | eye |
 | H4 | Phone safe areas: nothing pressable or read lies under the notch, the Dynamic Island or the home bar. | Apple HIG, Layout ("Guides and safe areas") | `tools/ui_fit.js` |
 
@@ -117,7 +117,7 @@ called on. "Flow" means `tools/ux_flow.js` judges it across a way in. "Eye" mean
 
 | id | rule | source | held by |
 |---|---|---|---|
-| E1 | Loading shows progress that moves and a line that says what is coming. A screen never opens on empty boxes waiting for their pictures. | XAG 112; Death Stranding and Spider-Man (loading hidden behind play, a line while waiting) | eye; probe (future) |
+| E1 | Loading shows progress that moves and a line that says what is coming. A screen never opens on empty boxes waiting for their pictures. | XAG 112; open-world action games (loading hidden behind play, a line while waiting) | eye; probe (future) |
 | E2 | An error says what happened and what the player can do, in the game's own words, never a browser's. A lost WebGL context is taken up where it was. | XAG 115 | `tools/lost_check.js`, `tools/ctx_beats.js` |
 
 ## The audit, 28 November 2026 (main ca236af)
@@ -251,10 +251,10 @@ Not yet audited at the time of writing:
   Game controls (touch controls, thumb reach, the glyphs of the controller in use).
 - Material Design, Confirmation & acknowledgement (m1.material.io/patterns/confirmation-acknowledgement.html).
 - Nielsen Norman Group, *Confirmation dialogs can prevent user errors, if not overused* (nngroup.com/articles/confirmation-dialog/).
-- The Last of Us Part II, accessibility features (blog.playstation.com, 9 June 2020): presets, holds as toggles,
+- A story-driven action game's accessibility features (blog.playstation.com, 9 June 2020): presets, holds as toggles,
   subtitles with speaker names and backgrounds, navigation assistance.
-- God of War (2018): one unbroken camera, a minimal HUD (press coverage, 2017).
-- Red Dead Redemption 2: HUD density cycled down to off, a cinematic camera, contextual prompts.
-- Ghost of Tsushima: the Guiding Wind in place of a waypoint and a minimap (GDC 2021, Rockenbeck; GDC Vault 1027399).
-- Marvel's Spider-Man: skip for puzzles and QTEs, backgrounds for subtitles and the HUD (Insomniac support).
-- Death Stranding: studied for its loading and save cues; no primary source found, so nothing here rests on it.
+- A mythological action game (2018): one unbroken camera, a minimal HUD (press coverage, 2017).
+- A frontier-western open world: HUD density cycled down to off, a cinematic camera, contextual prompts.
+- A samurai open world: a guiding wind in place of a waypoint and a minimap (GDC 2021, Rockenbeck; GDC Vault 1027399).
+- A superhero open world: skip for puzzles and QTEs, backgrounds for subtitles and the HUD (its studio's support pages).
+- A courier open world: studied for its loading and save cues; no primary source found, so nothing here rests on it.

@@ -49,7 +49,7 @@ principles:
 1. **A system, not rooms.** A city of enterable rooms is made the way large open worlds make theirs: a few templates,
    streamed in through the door (rooms and portals) only when you come near, one interior in memory at a time. Here: a
    Tokyo 1K and 1LDK template with variants (the plan mirrored, a furniture set, the tenant's things, lit or dark, tidy or
-   lived in), seeded by the flat's number. Every door on the corridor opens into its seeded variant; 601 stays the
+   lived in), seeded by the flat's number. Every door on the corridor opens into its seeded variant; 801 stays the
    hand-finished one that remembers you. The other tenants are in or out by the game's clock (a television's glow
    under the door, a line of text for a cooking smell, nobody answering). Never a loading screen: the next interior is
    fetched while you walk the corridor. On a phone, one interior in memory at a time, measured (`tools/mem_check.js`).
@@ -65,20 +65,28 @@ nothing wrong. Until then each stays on its branch.
 
 ## The building
 
-The six-storey block at the corner of Udagawa-cho where Center-gai opens onto the Scramble (OpenStreetMap way
-136690966: six levels, 24.1 m, its footprint in `web/data/shibuya/buildings.json`). A line of sight was taken from each
-building within 200 m of the crossing (its upper floor's facade nearest the crossing, to the crossing's middle, over
-every other building's height): this one's corner is cut at about 42 degrees and its 8.6 m face looks straight down
-the crossing, 50 m off, with nothing in between. `build_home.py` finds that face itself: of the building's edges of 6 m
-or more, the one whose outside faces `game.home.looks_at` most squarely.
+An eight-storey block of shops and flats on Bunkamura-dori, Udagawa-cho (OpenStreetMap way 136691382, the map's
+`いちご渋谷文化村通りビル`; PLATEAU 13113-bldg-138: usage 413, shops with flats, 8 storeys, 31.0 m). The flat is 801, on the
+top floor, two flats a floor beside the lift (801 and 802).
 
-What the data does not say: whether its upper floors are flats. Neither OpenStreetMap nor the map's PLATEAU data
-carries the building's use here (PLATEAU's `bldg:usage` is not in the map's cache), and no listing was found with its
-view. Buildings of this kind in Udagawa-cho are commonly shops below and a few flats above. The flat is drawn as one of
-those. Checking it against PLATEAU's usage code and a photograph of the corner is an open issue.
+How it was chosen, from the data:
 
-The flat's number is 601, on the sixth floor (`game.home.storey`). Its slab height is read from the building's own
-storeys in the data (ground floor 4.4 m, then 3.3 m each), so the window sits where the city's facade has a floor.
+1. **A line of sight from every building within 200 m of the crossing** (from its upper floor's face nearest the
+   crossing, over every other building's height). The best was the six-storey corner block where Center-gai opens
+   onto the Scramble (way 136690966), its corner cut square to the crossing 50 m off, and the flat was first built
+   there.
+2. **PLATEAU's use of that building** (the 2025 Shibuya CityGML, read by range requests with `pipeline/rangezip.py`;
+   mesh 53393595): 13113-bldg-1695, usage 402, commercial, 4 storeys. No flats. It could not stay there.
+3. **Every building of flats within 320 m** (usage 411, 412 or 413, four storeys or more; meshes 53393585, -86, -95,
+   -96), and from each face of each, at its top floor: how much of the crossing (37 points within 25 m of its middle),
+   Q-Front's screen and the Scramble Square tower it sees. None sees the crossing's middle: the Scramble is ringed by
+   commercial blocks. 13113-bldg-138 sees the most: Q-Front's screen down Bunkamura-dori, the tower's crown, and a
+   little of the crossing's western edge. The flat's window and balcony are on that face, 213 m from the crossing.
+
+`build_home.py` finds the face itself (`game.home.looks_at`), slides the plan along it to fit (`UOFF`), finds the face
+the lift stands squarely behind for the street door (`street_side`), and stops the build if any indoor floor lies
+outside the footprint (`fits`). The street dresser leaves that door open in its ground-floor shop window
+(`cities/shibuya/streets.py` `doors`, from `home.json` `entrance`): a shop window drawn across a door is a wall.
 
 ## The flat
 
@@ -142,7 +150,7 @@ from inside a room and stops at the room's walls, and the rooms' ceilings are ce
 Indoors the lens comes in to 2.3 m. The doors open as you come up to them (`doors.js`): the street's glass leaves, the
 front door (out, 95°), the bath's door and the window's inner panel (it slides, so the balcony is walked onto).
 
-**Built round you.** The plan (11 kB) is fetched as the walk begins; the model (1.3 MB, 67,000 vertices) only within
+**Built round you.** The plan (11 kB) is fetched as the walk begins; the model (2.4 MB, 101,000 vertices) only within
 90 m of the building (`load_m`), and it is let go past 135 m unless you are in the flat. Its floors leave the grid with
 it. Tested: `tools/home_play.js`; a phone's memory: `tools/mem_check.js`.
 
@@ -154,9 +162,27 @@ A page with storage blocked keeps it for the page.
 
 ## What it sounds like
 
-The lift's hum and its chime, a thump for the futon, and the room's own reverb (`A.place('inside')`) once you are in.
-The kettle, the shower, the pot and the door have no sounds yet: every sound is made in `web/game/audio.js`, which
-another session is changing for the car's radio. Their sounds are an open issue.
+Made in `web/game/audio.js`, on the audio thread like every sound of the page: one water bed (noise through a band the
+use shapes: the shower behind its door with its top taken off, the tap at the sink, the kettle rising from a rumble to a
+hiss as it comes to the boil, a pot's simmer; `homeWater`), the kettle's switch clicking off (`click`), the steel front
+door's latch and its weight as it comes to (`latch`), the lift's hum and chime, a thump for the futon, and the room's
+own reverb once you are in (`A.place('inside')`). No new context, worklet or convolution.
+
+## Three faults found in the stills, and their causes
+
+- **The flat's walls faced out.** `wall_run` took the side a wall faces as a flag set by hand, and it was set the wrong
+  way for the room, the kitchen, the bath and the hall: from inside their faces were culled and the city showed through
+  the building. A wall now faces a point inside the room it bounds; the partition has its kitchen face, which was never
+  built. The curtains were built with two faces on one set of vertices, which gave each vertex no normal and the bake no
+  light: they read black. One face now, drawn from both sides.
+- **The lens went through the kitchen's wall.** The chase camera treats an obstacle as thin (a post, a sign) when lines
+  either side of the way are clear; indoors those lines start inside the building's prism, which a sweep starting in a
+  solid does not meet, so every wall of the flat passed as thin. Inside the flat and its building nothing is thin, and
+  the hemmed-in turn (which swung the lens to the face in the 1.4 m corridor on a phone) does not run there either
+  (`web/game/game.js` `camHome`). `tools/home_play.js` turns the lens round at every spot of the flat, not only the room.
+- **A phone could not open the front door.** The building was named in the plan by its index in the map's packs; a phone
+  plays the district's packs, numbered apart, so the index named another building there and the flat's own stayed solid.
+  It is named by its OpenStreetMap id (`nav.setRooms({ osm })`).
 
 ## Checked, and not
 

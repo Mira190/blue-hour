@@ -58,10 +58,10 @@ How others do it, and what was adopted:
   cleaner): demand enters and leaves at the edges cut by the network's boundary, and parts of the network that are
   not strongly connected to it are removed before any vehicle is routed. Adopted: every loose end is classed, the
   ends at the edge are the gates, and a piece is open to traffic only if a way along it leads from a gate to a gate.
-- **Open-world games.** The Grand Theft Auto games' path nodes carry flags (a node can be switched off, marked a
+- **Open-world games.** The large city sandbox games' path nodes carry flags (a node can be switched off, marked a
   dead end, or closed to ambient traffic), ambient vehicles are created on nodes out of the camera's sight in a band
   ahead of the player and removed behind, and roads are closed with what a city closes them with: barriers, works,
-  a police line. Cities: Skylines feeds its traffic through "outside connections" at the map's edge, and its
+  a police line. A city-building game feeds its traffic through "outside connections" at the map's edge, and its
   well-known jams come from dead ends and missing links, which its traffic tools flag. Adopted: vehicles made only
   on open streets in the ring out of sight; a closed street is named in the data with its reason so that it can be
   dressed and read from the junction before it; quiet streets take no ambient traffic. Nothing of any game's look or
@@ -209,8 +209,8 @@ How others do it, and what was adopted:
 - **Width from tags** (OpenStreetMap's `width`, `lanes`; osm2streets, A/B Street): lanes times a nominal lane.
   Not adopted: 925 of 6,283 ways here carry `lanes` and almost none `width`, and a nominal lane is the class table
   again.
-- **Transit in open-world and simulation games** (Cities: Skylines' lines, which are ordered stops with a path
-  between; GTFS `shapes.txt`; the Grand Theft Auto games' buses, which run fixed node routes): a bus belongs to a
+- **Transit in open-world and simulation games** (a city-building game's lines, which are ordered stops with a path
+  between; GTFS `shapes.txt`; the city sandbox games' buses, which run fixed node routes): a bus belongs to a
   line and the line is an ordered path. Adopted. Nothing of any game's data or look is used.
 
 ### The width (`pipeline/road_width.py`)

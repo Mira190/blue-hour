@@ -29,6 +29,8 @@ const ok = m => console.log('ok  ', m);
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
   await ctx.addInitScript(() => { try { localStorage.setItem('bh-onboard', '1'); } catch (e) { /* storage blocked */ } });
+  // (every toast as it is shown, kept: a toast is gone again in a few seconds of the page's clock)
+  await ctx.addInitScript(() => { window.__toasts = []; new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.textContent) window.__toasts.push(n.textContent); }).observe(document, { childList: true, subtree: true }); });
   let p = await ctx.newPage();
   const watch = pg => { pg.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300))); pg.on('console', m => { if (m.type() === 'error' || /flat/i.test(m.text())) console.log('console:', m.text().slice(0, 300)); }); };
   watch(p);
@@ -120,7 +122,8 @@ const ok = m => console.log('ok  ', m);
   // ---- up in the lift
   await standAt('lift_up', 0.3);
   const up = await prompt();
-  if (!/Up to 601/.test(up)) fail(`at the lift, "${up}"`); else ok(`at the lift: "${up}"`);
+  const NUM = await G(() => window.__game.home().plan.number);
+  if (!new RegExp(`Up to ${NUM}`).test(up)) fail(`at the lift, "${up}"`); else ok(`at the lift: "${up}"`);
   await press();
   await idle(); await p.waitForTimeout(1500);
   await frames(30);
@@ -132,21 +135,26 @@ const ok = m => console.log('ok  ', m);
     // (from the corridor's middle, a step out from the door, facing it: n points from the door to the lift, so -n)
     Object.assign(g.player, { x: d.at[0] + n[0] * 0.95, y: d.at[1] + n[1] * 0.95, z: H.z6 - 0.15, h: Math.atan2(-n[0], -n[1]), mode: 'foot', speed: 0 }); g.cam.yaw = g.player.h; g.cam.snap = true; for (let i = 0; i < 4; i++) g.frame(0.05); });
   const dopen = await walkOn(6, await G(() => window.__game.player.h));
-  const toast = await p.waitForFunction(() => { const t = [...document.querySelectorAll('#g-toasts *')].map(e => e.textContent).join(' | '); return /601/.test(t) && t; }, null, { timeout: 8000, polling: 200 }).then(h => h.jsonValue()).catch(() => '');
+  const toast = await p.waitForFunction(n => { const t = (window.__toasts || []).filter(x => x.length < 200 && x.includes(n)).slice(-1)[0]; return t || false; }, NUM, { timeout: 8000, polling: 200 }).then(h => h.jsonValue()).catch(() => '');
   if (!['genkan', 'kitchen', 'room'].includes(dopen.room)) fail(`walking at the flat's door did not take you in (${JSON.stringify(dopen)})`); else ok(`in at the door (${dopen.room})`);
-  if (!/601/.test(toast)) fail(`coming in said nothing ("${toast.slice(0, 200)}")`); else ok(`coming in: "${toast.slice(0, 120)}"`);
-  // ---- the lens kept inside the flat's walls, turned all the way round in the room
+  if (!new RegExp(NUM).test(toast)) fail(`coming in said nothing ("${toast.slice(0, 200)}")`); else ok(`coming in: "${toast.slice(0, 120)}"`);
+  // ---- the lens kept inside the flat's walls, turned all the way round at every spot of the flat and the building
+  // (the room's middle alone was looked at, and the lens left the flat by the kitchen: the corridor is 1.5 m wide)
   const lens = await G(() => {
-    const g = window.__game, H = g.home(), s = H.plan.spots.curtains, bad = [];
-    Object.assign(g.player, { x: s.at[0] - s.face[0] * 1.6, y: s.at[1] - s.face[1] * 1.6, z: H.z6, mode: 'foot', speed: 0 });
-    for (let a = 0; a < 16; a++) {
-      g.cam.yaw = a / 16 * Math.PI * 2; g.cam.lastInput = g.t(); for (let i = 0; i < 12; i++) g.frame(0.05);
-      const c = g.camera.position, x = c.x, y = -c.z, z = c.y, r = g.nav.roomAt(x, y, z - 1.2, -2.6, 0.3);
-      if (!r || z > r.ceil - 0.05) bad.push({ yaw: +(a / 16 * 360).toFixed(0), x: +x.toFixed(2), y: +y.toFixed(2), z: +(z - H.z6).toFixed(2), r: r && r.name });
+    const g = window.__game, H = g.home(), S = H.plan.spots, bad = [];
+    const at = [['room', S.curtains.at, -1.6, S.curtains.face], ...['hob', 'kettle', 'sink', 'shower', 'futon', 'switch', 'lamp', 'mirror', 'lift_down', 'arrive6', 'lift_up'].filter(n => S[n]).map(n => [n, S[n].at, 0, S[n].face || [0, 1]])];
+    for (const [name, p, back, f] of at) {
+      Object.assign(g.player, { x: p[0] + f[0] * back, y: p[1] + f[1] * back, z: H.z6 + p[2], mode: 'foot', speed: 0, auto: null });
+      for (let a = 0; a < 16; a++) {
+        g.cam.yaw = a / 16 * Math.PI * 2; g.cam.lastInput = g.t(); for (let i = 0; i < 12; i++) g.frame(0.05);
+        const c = g.camera.position, x = c.x, y = -c.z, z = c.y, r = g.nav.roomAt(x, y, z - 1.2, -2.6, 0.3);
+        const street = name === 'lift_up' && !r && g.nav.buildingId(x, y) < 0 && Math.abs(z - (H.z6 + p[2]) - 1.6) < 2; // (in the hall the lens may stand out on the pavement, through the street door behind you)
+        if ((!r && !street) || (r && z > r.ceil - 0.05)) bad.push({ at: name, yaw: +(a / 16 * 360).toFixed(0), x: +x.toFixed(2), y: +y.toFixed(2), z: +(z - H.z6).toFixed(2), r: r && r.name, me: g.nav.roomAt(g.player.x, g.player.y, g.player.z, -0.6, 0.6)?.name });
+      }
     }
     return bad;
   });
-  if (lens.length) fail(`turned round in the room, the lens left the flat ${lens.length} of 16 times: ${JSON.stringify(lens.slice(0, 4))}`); else ok('the lens stays inside the walls');
+  if (lens.length) fail(`turned round at the flat's spots, the lens left the flat ${lens.length} times: ${JSON.stringify(lens.slice(0, 6))}`); else ok('the lens stays inside the walls at every spot');
   // ---- what can be done where
   const st = () => G(() => JSON.parse(JSON.stringify(window.__game.home().state)));
   const want = async (spot, re, what) => { await standAt(spot); const t = await prompt(); if (!re.test(t)) { fail(`${what}: at ${spot}, "${t}"`); return false; } await press(); return true; };

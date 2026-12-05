@@ -8,7 +8,7 @@
 A map of Tokyo (Tokyo as maps): Sangenjaya to Shibuya, Harajuku, Yoyogi Park and Meiji
 Jingu. It is the real city first: Overture's footprints at the heights Project PLATEAU surveyed, on
 GSI's laser-scanned bare earth, under the real sun. On top of that sit the places a game made famous,
-ten years on: Shibuya's scramble, Center Gai and Sangenjaya's backstreets are the streets *Persona 5*
+ten years on: Shibuya's scramble, Center Gai and Sangenjaya's backstreets are the streets a Japanese role-playing game
 (2016) redrew as its Tokyo. This note records how those places were built, from what, and what is not
 known. Every number comes from the scripts in `pipeline/` and `analysis/` run with `--city shibuya`;
 outputs are in `cities/shibuya/analysis/`.
@@ -217,8 +217,8 @@ the roof's west and north edges, into a channel walled in glass and open to the 
 
 ## 5. A game's Tokyo, as it is
 
-*Persona 5* drew its Tokyo from these streets and renamed some of them: Sangenjaya
-became Yongen-Jaya, and Center Gai became Central Street. The model keeps the real
+A Japanese role-playing game drew its Tokyo from these streets and renamed some of them: Sangenjaya
+became its hero's home town under another name, and Center Gai became Central Street. The model keeps the real
 names and the real geometry, and leaves out what belongs to the game: no
 characters, logos, invented shops or interface. What is built:
 
@@ -240,8 +240,8 @@ characters, logos, invented shops or interface. What is built:
 
 ### 5b. Sangenjaya, planned as a pilgrimage
 
-People come to Sangenjaya's triangle for one thing: to stand where *Persona 5* (Atlus, 2016) set
-Yongen-Jaya. So the district is planned from the pilgrim's walk, not from the map: each stop is a real
+People come to Sangenjaya's triangle for one thing: to stand where a Japanese role-playing game (2016) set
+its hero's home town. So the district is planned from the pilgrim's walk, not from the map: each stop is a real
 place as it stands, offered from the angle the game framed it, with what has changed since said plainly.
 The game is the reason and the framing; none of its art, names, logos or characters is drawn.
 
@@ -469,10 +469,10 @@ PLATEAU」.
 
 | Work | What it gets right | What it changes | Here |
 |---|---|---|---|
-| *Ghostwire: Tokyo* (Tango Gameworks, 2022) | Hand-built with no existing assets; the depth of the street wall, alleys, dense signs, wet night reflections ([Automaton](https://automaton-media.com/en/news/20230823-20986/), [Game Informer](https://gameinformer.com/feature/2022/12/30/exploring-shibuya-with-tango-gameworks)) | Gave up an exact copy early, blends Tokyo, frozen at August 2020 | The measured street, as it stands in November 2026 |
-| *The World Ends with You* (2007) and *NEO* (2021) | The scramble and Hachiko keep their names; every place scouted ([RPG Site](https://www.rpgsite.net/interview/12116-neo-the-world-ends-with-you-interview-discussing-creation-and-localization-with-the-team-behind-the-revived-cult-classic)) | Compressed, distorted perspective, 109 renamed 104 | True scale; the sign density comes from where the signs are |
-| *Persona 5* (2016) | Center Gai and the station as hubs; the screens as a story device | Compressed hub maps, brands replaced | The screens play invented programmes at their published sizes |
-| *Jet Set Radio* (2000, 2002) | The spirit: colour, graffiti, music | Caricatures | |
+| A supernatural action game set in Shibuya (2022) | Hand-built with no existing assets; the depth of the street wall, alleys, dense signs, wet night reflections ([Automaton](https://automaton-media.com/en/news/20230823-20986/), an interview with its developers in Game Informer, December 2022) | Gave up an exact copy early, blends Tokyo, frozen at August 2020 | The measured street, as it stands in November 2026 |
+| A Shibuya action role-playing game (2007) and its sequel (2021) | The scramble and Hachiko keep their names; every place scouted ([RPG Site](https://www.rpgsite.net/interview/12116-neo-the-world-ends-with-you-interview-discussing-creation-and-localization-with-the-team-behind-the-revived-cult-classic)) | Compressed, distorted perspective, 109 renamed 104 | True scale; the sign density comes from where the signs are |
+| A Tokyo role-playing game (2016) | Center Gai and the station as hubs; the screens as a story device | Compressed hub maps, brands replaced | The screens play invented programmes at their published sizes |
+| A graffiti skating game set in a stylised Tokyo (2000, 2002) | The spirit: colour, graffiti, music | Caricatures | |
 | バーチャル渋谷 (cluster, 2020) | The station front for events; real advertisers on virtual screens ([MoguLive](https://www.moguravr.com/?p=134953)) | Built in a month; no sign of PLATEAU | |
 | Nimikko's *Shibuya* for Unreal | 1:1 scale, 750+ signs with fictional brands, 2-3k triangles an asset ([forum](https://forums.unrealengine.com/t/nimikko-shibuya-game-ready-environment/2578085)) | Its own layout | The same discipline: fictional brands, cheap assets, many of them |
 
@@ -562,7 +562,7 @@ sends you there at the end.
 
 The people are original characters. None stands for a real shop's staff.
 
-What the game took from *Persona 5*, and what it does instead:
+What the game took from that role-playing game, and what it does instead:
 - **Neighbourhoods with names.** Walking into one puts its name up as Tokyo's
   platforms sign theirs (駅名標): the name, its reading, the line's colour band
   and the stations either side. Four areas: Shibuya, Sangenjaya, Harajuku and
@@ -651,13 +651,10 @@ python blender/build_scene.py --city shibuya
   [June 2025](https://commons.wikimedia.org/wiki/File:In_and_around_Shibuya_Station_2025_June_15_various_04.jpg) (Nesnad, CC BY 4.0). Read for the layout, nothing copied.
 - CROSSING LIGHT: [enjoytokyo](https://www.enjoytokyo.jp/article/202710/), [nippon.com](https://www.nippon.com/en/articles/-/17056),
   [Impress Watch](https://www.watch.impress.co.jp/docs/news/1214693.html).
-- *Persona 5*'s Tokyo and the real places: [Kotaku](https://kotaku.com/persona-5s-in-game-locations-compared-to-the-real-world-1787125885),
-  [TheGamer](https://www.thegamer.com/persona-5-locations-visit-real-world-counterparts/),
-  [Megami Tensei Wiki: Yongen-Jaya](https://megatenwiki.com/wiki/Yongen-Jaya),
-  [rinblog: Sangenjaya](https://rinblog.org/en/p5r-seichi-sangenjaya-en/) (photographs of June 2025).
-- Sangenjaya's stops, photographed beside the game's: [maruko30, part 1](https://maruko30.com/entry/persona5-jyunrei-01) and
-  [part 2](https://maruko30.com/entry/persona5-jyunrei-02) (2024), [animecosplayjapan](https://animecosplayjapan.com/?p=3049) (addresses, 2024),
-  [zukkazu](https://zukkazu.com/persona-5-holy-land-pilgrimage/) (2019), [Source Gaming](https://sourcegaming.info/2017/04/09/persona-5-yongenjaya-in-real-life) (2017),
+- The game's Tokyo and the real places: Kotaku (2016), TheGamer, a fan wiki's page on the hero's home town,
+  rinblog on Sangenjaya (photographs of June 2025).
+- Sangenjaya's stops, photographed beside the game's: maruko30, parts 1 and 2 (2024), [animecosplayjapan](https://animecosplayjapan.com/?p=3049) (addresses, 2024),
+  zukkazu (2019), Source Gaming (2017),
   [linkle24](https://linkle24.hatenablog.com/entry/2016/11/06/223804) (2016), [tsunagu Japan](https://www.tsunagujapan.com/wow_02105-3b6a9908-9ab9-46d8-a44b-5b675883ccc7/).
   The places' positions and names: Overture Maps places, release 2026-10-21 (CDLA Permissive 2.0 and ODbL, as their sources).
   Sangenjaya Cinema and its blade: [pias-202](https://ameblo.jp/pias-202/entry-12849924892.html) (2024), [TV Tokyo, 2013](https://www.tv-tokyo.co.jp/adomachi/backnumber/20130511/89894.html);

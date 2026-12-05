@@ -391,7 +391,7 @@ void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c) * 4.0; if (d > 1
       if (st.scripted) { place(); V.animate(dt, st, nav); return; }
       const ready = st.rotor > 0.9;
       // controls: forward thrust along the heading, yaw, climb; the assists do the rest (issue 335). The
-      // flight is assisted, as the helicopters of open-world games fly (GTA V's, Just Cause's) and as a
+      // flight is assisted, as the helicopters of open-world games fly and as a
       // pilot flies a coordinated turn: the way it goes follows the nose (the sideways slip dies away in
       // a quarter of a second, rather than the old drift on ice), let go of the stick and it comes to a
       // hover in about three seconds (it coasted for ten), back on it while going forward and it brakes
