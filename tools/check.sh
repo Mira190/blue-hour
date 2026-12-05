@@ -106,7 +106,7 @@
 #           solution said aloud and the lecturer named, frame 5 spent, and frame 3 gone back into from the last card
 #           (PLAYER=M SLIP=3,5,6,7 CHOOSE=3:0,4:0 SPEND=5 BACKTO=3). Both on main's full tier only, a runner each
 #   walk1, walk3, walk2, guide1, guide3, guide4, guide5, guide2  the walk's desktop page in two halves and its phone's, the guide's legs in four parts and his body: a runner each
-#   ride1, ride2  frame 6's ride (ride1), and the called cars at the rails and the posts, the koban and the city's voice (ride2): ride in two, a runner each
+#   ride1-3 frame 6's ride (ride1), and the called cars at the rails and the posts, the koban and the city's voice (ride2), the walk's purse, its machines and its shop on a desktop and a phone (ride3, tools/purse_play.js): ride in three, a runner each
 #   game    the free game's long scenario (tools/game_check.js: walk, talk, helicopter, car, taxi, trains). It was
 #           written for the game before the story and has not been run since the cut-back, so it runs by name only.
 # Prints one line per check and the time each took, and exits 1 if any failed. Logs and stills go to $CHECK_OUT.
@@ -139,7 +139,7 @@ PORT=${PORT:-8870}
 OUT=${CHECK_OUT:-/tmp/oe-check}
 TIER=${CHECK_TIER:-fast}
 # the browser checks, in the order they run: the quick ones first, so that a failure there is known in minutes
-KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
+KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
 ALL="i18n look hold launch story storyp storyl budget guide walk ride roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
 plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # On a session's machine a run is a job of the machine, not a child of the shell that asked for it (tools/job.sh;
@@ -180,7 +180,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride3) echo 1500 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -366,8 +366,8 @@ if [ $plan -eq 1 ]; then   # the targets of this run, each one an argument to th
     # walk a runner for each page, and the guide one for his ways and one for his body: no runner the long pole)
     # (and the story whole on a runner of its own: a case carried in one page from frame 4 to 5 and from 6 to 7, which the
     # fast tier, playing the parts, no longer plays before landing)
-    if [ "${CHECK_SPLIT:-0}" = 1 ]; then case $k in story) echo story1; echo story2; echo story3; echo story ;; budget) echo budget1; echo budget2; echo budget3; echo budget; echo budgetm1; echo budgetm2; echo budgetm3 ;; budgetm) echo budgetm1; echo budgetm2; echo budgetm3 ;; walk) echo walk1; echo walk3; echo walk4; echo walk2 ;; guide) echo guide1; echo guide3; echo guide4; echo guide5; echo guide2 ;; ride) echo ride1; echo ride2 ;; *) echo "$k" ;; esac
-    elif [ "${CHECK_SPLIT:-0}" = parts ]; then case $k in guide) echo guide1; echo guide3; echo guide4; echo guide5; echo guide2 ;; budgetm) echo budgetm1; echo budgetm2; echo budgetm3 ;; ride) echo ride1; echo ride2 ;; *) echo "$k" ;; esac
+    if [ "${CHECK_SPLIT:-0}" = 1 ]; then case $k in story) echo story1; echo story2; echo story3; echo story ;; budget) echo budget1; echo budget2; echo budget3; echo budget; echo budgetm1; echo budgetm2; echo budgetm3 ;; budgetm) echo budgetm1; echo budgetm2; echo budgetm3 ;; walk) echo walk1; echo walk3; echo walk4; echo walk2 ;; guide) echo guide1; echo guide3; echo guide4; echo guide5; echo guide2 ;; ride) echo ride1; echo ride2; echo ride3 ;; *) echo "$k" ;; esac
+    elif [ "${CHECK_SPLIT:-0}" = parts ]; then case $k in guide) echo guide1; echo guide3; echo guide4; echo guide5; echo guide2 ;; budgetm) echo budgetm1; echo budgetm2; echo budgetm3 ;; ride) echo ride1; echo ride2; echo ride3 ;; *) echo "$k" ;; esac
     else echo "$k"; fi
   done | awk '!seen[$0]++'   # (each target once: budgetm came both from a change to story_play.js and from the budget's split, two runners played it, and the passes' job read the two files the download joined as one, 19:15 on 24 November)
   exit 0
@@ -460,6 +460,26 @@ PORT0=$PORT
 # traffic follows the hour, so a run does not depend on when it is started
 export GAME_TIME=${GAME_TIME:-2026-11-02T10:00}
 X=; command -v xvfb-run >/dev/null && X="xvfb-run -a"
+# A step stopped at its time limit says so, into the log its FAIL is read from. Stopped, timeout ends xvfb-run, X goes
+# with it, the browser closes and the harness's last word is "Target page, context or browser has been closed": main's
+# runs 1061 and 1073 read that as a dead browser, while far_tone's desktop page had run its 1800 s out. So every
+# `timeout N ... node ...` here adds the line, wherever its output goes.
+# And a limit is for a step that hangs, not a judge of the machine's speed. GitHub's runners are of two kinds, an Intel
+# Xeon 6975P and an AMD EPYC 7763, and Mesa's llvmpipe draws a page about 1.4 times slower on the second: hold took
+# 2030 to 2090 s on the Intel runners of main's runs 1046 to 1059 and ran its desktop far_tone out of 1800 s on the AMD
+# ones of 1061 and 1073, ride2 3051 s on one and 4189 s on the other. So the limits, sized on the first, are scaled by
+# CHECK_SLOW (1.6 on an EPYC, 1 elsewhere; set it to say otherwise).
+if [ -z "${CHECK_SLOW:-}" ]; then CHECK_SLOW=1; grep -qm1 'AMD EPYC' /proc/cpuinfo 2>/dev/null && CHECK_SLOW=1.6; fi
+timeout() {
+  local lim=$1; shift
+  [[ $lim =~ ^[0-9]+$ ]] && lim=$(awk -v n="$lim" -v s="$CHECK_SLOW" 'BEGIN { printf "%d", n * s + 0.5 }')
+  command timeout "$lim" "$@"; local rc=$?
+  if [ $rc -eq 124 ] && [[ " $* " == *" node "* ]]; then
+    local js; js=$(printf '%s\n' "$@" | grep -m1 '\.js$')
+    echo "FAIL stopped at its time limit of $lim s (${js:-the step}): not a finding about the page; the step is slower than its limit"
+  fi
+  return $rc
+}
 
 # A change that breaks something breaks the same step every time. So when the clip or the game check fails it is run
 # a second time, and the run fails only on a step that failed both times (or on a run that named none: a crash, a
@@ -663,7 +683,14 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
 # (in two parts, a runner each where the plan splits it, CHECK_SPLIT: the four plays in a row had grown to 29 to 53
 # minutes on main's runners by 27 November, the slowest shard, and a branch's ride was cancelled past 40 with no line
 # printed; issue 250)
-run_ride() { run_ride1; run_ride2; }
+run_ride() { run_ride1; run_ride2; run_ride3; }
+run_ride3() {   # the walk's purse: its drink machines, the station's card machine and the corner shop, on a desktop and on a phone (docs/PURSE.md)
+  local sz
+  for sz in 1440x900 390x844; do
+    if timeout 1800 $X node tools/purse_play.js "$OUT/purse-$sz" $sz >"$OUT/purse-$sz.log" 2>&1; then echo "ok   ride   the walk's purse on $sz: $(grep -c '^ok' "$OUT/purse-$sz.log") cases, $(grep -o 'the card paid [0-9]*' "$OUT/purse-$sz.log" | head -1), a rice ball, a top-up"
+    else echo "FAIL ride   the walk's purse on $sz: $(grep '^FAIL\|pageerror' "$OUT/purse-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/purse-$sz.log)"; fi
+  done
+}
 run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way
   if CHROME_LOG="$OUT/ride-chrome.log" DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} LIMIT=2400 timeout 3000 $X node tools/ride_people.js "$OUT/ride" 800x500 >"$OUT/ride.log" 2>&1; then echo "ok   ride   no car in a person along frame 6's ride; $(grep -o 'mean [0-9.]* km/h moving' "$OUT/ride.log" | head -1)"
   else echo "FAIL ride   $(grep '^overlaps\|^ride \|pageerror' "$OUT/ride.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/ride.log)"; fi
@@ -991,6 +1018,7 @@ rm -rf "$OUT/keep"
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
     st take take "every harness that takes a car of the traffic asks the prompt which car it offers (main's walk4: the car in the next lane taken for the taxi)" '^FAIL|Error' python3 tools/take_check.py
+    st answers answers "every harness answers in the dialogue box through tools/answer.js, past hud.js's 350 ms guard (main's walk2, Nagi then Saki)" '^FAIL|Error' python3 tools/answer_check.py
     st takeover takeover "a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)" '^FAIL|Error' node tools/takeover_unit.js
     st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js
     st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js

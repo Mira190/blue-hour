@@ -667,6 +667,9 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     const clipsOf = sex => lib.loading[`clips:${sex}`] || (lib.loading[`clips:${sex}`] = Promise.all([get(NP.clips[sex].file),
       NP.field && NP.field[sex] ? get(NP.field[sex].file).catch(() => null) : null]).then(([g, f]) => (f ? g.animations.concat(f.animations.filter(a => a.name === 'Run')) : g.animations)));
     const speedsOf = sex => Object.assign({}, NP.field && NP.field[sex] ? NP.field[sex].ground_speed : null, NP.clips[sex].ground_speed);
+    // (the NPCs' clips of a sex, for a gesture the main characters' own file lacks: the walk's can from a machine, drunk
+    // with the NPCs' Drink on the same skeleton, rig.borrow; sex 'f' or 'm')
+    lib.gestures = sex => (NP.clips && NP.clips[sex] ? clipsOf(sex) : Promise.resolve([]));
     // (a load asked for again: one that never answered (a request dropped, a server that went quiet) is fetched afresh,
     // game.js npcLoad; one that came is kept)
     // (and fetched as a request of its own: three.js's loader joins a request for a file to one still on its way, and the
@@ -1672,6 +1675,7 @@ ${PAT_GLSL}`)
     // hands go to either side of it. A main character's bones are found by their names on the old
     // rigs (alias, people.json "heroes.bones").
     const B = name => bone[THREE.PropertyBinding.sanitizeNodeName(alias(name))]; // the loader drops the dots: Foot.L is FootL
+    rig.borrow = clips => { for (const c of clips || []) if (c && !act[c.name]) act[c.name] = mixer.clipAction(c); }; // (clips of the same skeleton from another file: lib.gestures)
     rig.joint = n => B(n) || null; // (a bone by its logical name, for a pose laid over the clip from outside: bike.js, which puts it back before the next animate)
     const legs = ['L', 'R'].map(side => ({ ul: B('UpperLeg.' + side), ll: B('LowerLeg.' + side), ft: B('Foot.' + side), shin: 0, y0: 0 }));
     for (const l of legs) l.hangs = !!l.ft && l.ft.parent === l.ll;
