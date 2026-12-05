@@ -1,0 +1,179 @@
+{
+ "synth": "2c7fa7258618",
+ "lufs": -18,
+ "kbps": 96,
+ "stations": [
+  {
+   "id": "avenue",
+   "freq": "82.4",
+   "colour": "#ffb37a",
+   "songs": [
+    {
+     "file": "avenue-1.mp3",
+     "seconds": 86.95,
+     "ident": 3.45,
+     "title": "Glass Avenue",
+     "by": "Sakuragaoka Lights",
+     "sound": {
+      "onsets": 6.37,
+      "bright": 1.72,
+      "low": 0.549
+     }
+    },
+    {
+     "file": "avenue-2.mp3",
+     "seconds": 78.301,
+     "ident": 3.45,
+     "title": "Last Train, Slow Lane",
+     "by": "Hotel Lumen",
+     "sound": {
+      "onsets": 4.5,
+      "bright": 0.74,
+      "low": 0.543
+     }
+    },
+    {
+     "file": "avenue-3.mp3",
+     "seconds": 85.639,
+     "ident": 3.45,
+     "title": "Neon in the Rain",
+     "by": "Mirror Coast",
+     "sound": {
+      "onsets": 6.97,
+      "bright": 2.1,
+      "low": 0.581
+     }
+    }
+   ]
+  },
+  {
+   "id": "kissa",
+   "freq": "79.6",
+   "colour": "#e9c48f",
+   "songs": [
+    {
+     "file": "kissa-1.mp3",
+     "seconds": 79.877,
+     "ident": 3.65,
+     "title": "Basement, 11 p.m.",
+     "by": "Shinonome Trio",
+     "sound": {
+      "onsets": 1.35,
+      "bright": 1.04,
+      "low": 0.538
+     }
+    },
+    {
+     "file": "kissa-2.mp3",
+     "seconds": 101.436,
+     "ident": 3.65,
+     "title": "Coffee After the Last Train",
+     "by": "The Dogenzaka Four",
+     "sound": {
+      "onsets": 3.99,
+      "bright": 0.87,
+      "low": 0.628
+     }
+    },
+    {
+     "file": "kissa-3.mp3",
+     "seconds": 62.802,
+     "ident": 3.65,
+     "title": "Umbrella Bossa",
+     "by": "Yoru Ensemble",
+     "sound": {
+      "onsets": 4.99,
+      "bright": 1,
+      "low": 0.628
+     }
+    }
+   ]
+  },
+  {
+   "id": "drizzle",
+   "freq": "85.9",
+   "colour": "#9fc3e8",
+   "songs": [
+    {
+     "file": "drizzle-1.mp3",
+     "seconds": 105.612,
+     "ident": 3.65,
+     "title": "window seat",
+     "by": "tsubu",
+     "sound": {
+      "onsets": 3.83,
+      "bright": 0.42,
+      "low": 0.625
+     }
+    },
+    {
+     "file": "drizzle-2.mp3",
+     "seconds": 87.15,
+     "ident": 3.65,
+     "title": "puddle light",
+     "by": "hum",
+     "sound": {
+      "onsets": 7.8,
+      "bright": 0.77,
+      "low": 0.699
+     }
+    },
+    {
+     "file": "drizzle-3.mp3",
+     "seconds": 84.569,
+     "ident": 3.65,
+     "title": "kerbside, 2 a.m.",
+     "by": "nanao",
+     "sound": {
+      "onsets": 0.53,
+      "bright": 0.43,
+      "low": 0.589
+     }
+    }
+   ]
+  },
+  {
+   "id": "scramble",
+   "freq": "90.1",
+   "colour": "#7ee0d2",
+   "songs": [
+    {
+     "file": "scramble-1.mp3",
+     "seconds": 75.521,
+     "ident": 3.45,
+     "title": "Green Man",
+     "by": "Signal Phase",
+     "sound": {
+      "onsets": 4.81,
+      "bright": 1.09,
+      "low": 0.705
+     }
+    },
+    {
+     "file": "scramble-2.mp3",
+     "seconds": 81.433,
+     "ident": 3.45,
+     "title": "After the Last Bus",
+     "by": "Night Grid",
+     "sound": {
+      "onsets": 4.9,
+      "bright": 0.8,
+      "low": 0.709
+     }
+    },
+    {
+     "file": "scramble-3.mp3",
+     "seconds": 90.027,
+     "ident": 3.45,
+     "title": "Overpass",
+     "by": "Lane Change",
+     "sound": {
+      "onsets": 5.91,
+      "bright": 1.59,
+      "low": 0.635
+     }
+    }
+   ]
+  }
+ ]
+}

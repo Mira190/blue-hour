@@ -902,6 +902,128 @@ peak over -8 dBFS (`UNDER=1`: as it plays over the loading cue). Now: largest ri
 (from -47 to -39 dBFS), loudest second -22 dBFS at the title, peak -12 dBFS.
 
 
+## The radio
+
+On the walk, a car has a radio (`web/game/radio.js`). Never in a story episode: the game asks for it only on the walk,
+only for the car you drive or the one you have just stepped out of. Four stations, each a sound of the city at night
+and an ident of its own, three songs each, all made in this repository from arithmetic: no sample, no recording, no voice.
+
+| Station | Sound | Its songs | Its ident |
+|---|---|---|---|
+| AVENUE 82.4 | City pop and AOR: slap and fretted basses, a muted funk guitar, tine keys through a chorus, brass, strings | *Glass Avenue*: a shuffle at 96, slap bass, a glide synth lead. *Last Train, Slow Lane*: an AOR ballad at 74 in half time, tine arpeggios, strings, the tune on an acoustic piano. *Neon in the Rain*: minor-key disco at 122, four on the floor, octave bass, string stabs, a clavinet, the tune on a brass section | a tine chord rising into a brass hit |
+| KISSA TSUKI 79.6 | A coffee house's records down a flight of stairs: a piano trio, vibes, a nylon guitar, a little crackle | *Basement, 11 p.m.*: a ballad at 66 on brushes, the tune on vibes. *Coffee After the Last Train*: a minor blues swung at 112, a piano's tune and solo. *Umbrella Bossa*: a bossa at 138, a cross-stick, the tune on the nylon guitar | three notes on the vibes over a ride |
+| DRIZZLE 85.9 | Lo-fi for the rain on the glass: a worn tape (wow, flutter, saturation), a record's crackle and hiss | *window seat*: boom-bap at 78, sixteenths swung 58 %, a Rhodes, a plucked string's tune, a tape stop. *puddle light*: jazz-hop at 90 in a minor key, a cross-stick, a double bass, a piano comping, vibes. *kerbside, 2 a.m.*: near ambient at 62, a slow pad, felt-piano chords, a heartbeat of a kick only in its middle, the tune high on a piano, a tape stop | the tape coming up to speed under a felt chord |
+| SCRAMBLE 90.1 | Electronic from the crossing: a bass the kick pumps (sidechain), stabs and arpeggios thrown into a ping-pong echo, a riser into the drop | *Green Man*: melodic at 126, a rolling resonant bass, a bright arpeggio. *After the Last Bus*: deep house at 116, offbeat bass, stabs, a shaker, darker. *Overpass*: a night drive at 104 in half time, a climbing bass, a saw lead in the echo | an arpeggio into the echo over a sweep |
+
+**One genre, songs of their own.** The owner, 4 December 2026, on AVENUE: "the first station's three songs are too
+alike". The cause was the generator, not the three songs: a station had one composer and every song went through it the
+same way, one drum pattern, one bass line, one lead, one form, tempos in a narrow band, the keys all major, only the
+chords and the seed its own (DRIZZLE's first two were as alike; KISSA and SCRAMBLE varied by feel but two of their songs
+shared a lead or stood within 10 bpm). Now each song's plan names its feel, its lead and its form (`form`: the intro's
+bars, the outro's, whether A comes back), and each station's composer plays each feel its own way, as a station's
+playlist runs from a ballad to an uptempo track within one genre. `tools/radio_files.js` holds it: two songs of a station
+differ in feel and lead and by 10 bpm or more, and their sound (`describe` in the synthesiser, kept in `stations.json`:
+onsets a second, brightness, the low end's share) is not within 15 % on all three; the old AVENUE set fails it on all its
+pairs.
+
+**What the frontier does, and what was taken.** A survey of December 2026 of what runs in a browser, and of what the
+radios of open-world games get right (no game is named or followed here; the stations, their names, their music and
+their look are this project's own):
+
+| Work | Licence | Taken here |
+|---|---|---|
+| Tone.js | MIT | The designs of three of its voices, written again: the two-operator FM voice (the tine piano), a sine whose pitch falls (the kicks), inharmonic squares through a band-pass (the hats, the ride). Not used as a library: the songs are rendered ahead, and the page needs no synth to play them |
+| Freeverb (Jezar at Dreampoint) | public domain | The reverb: eight damped combs and four allpasses a side, its published tunings |
+| Karplus and Strong (1983) | a paper | The guitars and the plucked melody |
+| Zavalishin, *The Art of VA Filter Design* (2012) | a book | The state-variable filter every voice's tone goes through |
+| Välimäki and Huovilainen, polyBLEP (2007) | a paper | Saws and squares without aliasing |
+| Strudel (TidalCycles in the browser) | AGPL-3.0 | Looked at for its patterns of rhythm; not adopted (its licence, and a live engine on a phone's main thread) |
+| Elementary Audio, Glicol, Gibber | MIT | Looked at; not adopted: each is a live engine, and a phone's music must not be the page's thread's (above) |
+| WebAudioFont, soundfont-player and the FluidR3 sound font | GPL-3.0; MIT with CC-BY-3.0 samples | Not adopted: recorded samples, a download of megabytes per instrument, and a licence on the samples |
+| ZzFXM | MIT | Not adopted: a tracker for tiny games; its voices are too thin for a station |
+
+**How they are made.** `tools/radio_synth.js` is a small synthesiser in Node: every voice a loop over a Float32Array
+(a two-operator FM piano, an acoustic piano of stretched partials in pairs, vibes with the motor's tremolo, a plucked
+double bass, an electric bass and a slap, a sub, a resonant saw bass, a detuned-saw pad, a brass stab, a glide lead, a
+pluck, a Karplus-Strong string; kick, snare, clap, hats, ride, brushes, cross-stick, shaker, crash, riser), each song
+written by a composer per station (progressions of the idiom, a groove per instrument, a melody of a two-bar motif said,
+answered and closed on a chord tone, a jazz solo of running eighths with chord tones on the beat), mixed on buses with
+sends to the reverb and an echo, a sidechain, a tape and a record where the station has them, and a glue compressor.
+The same seed makes the same bits. `node tools/radio_render.js` renders every song with its station's ident before it,
+four at a time (12 songs in about 40 s on four cores), brings each to -18 LUFS by EBU R128's two passes (ffmpeg's
+`loudnorm`, linear: one gain, true peak under -1.5 dBTP), and writes `web/assets/radio/<station>-<n>.mp3` (96 kb/s,
+11.7 MB for the twelve, 63 to 106 s each) and `stations.json`, the list the page reads. One loudness for every file is
+what makes a turn of the dial change the music and not the level, on an iPhone too, where the level in the file is the
+level heard. `WAV=dir` keeps each render to listen to.
+
+**How it is heard.**
+
+- *A station is live.* Each has its own clock through its songs (an offset of its own on the wall's clock): a turn of
+  the dial joins a song where the station has got to, and a station left and found again has moved on.
+- *A car keeps its station.* Your own car what you last chose (kept in this browser, `bh-radio`; AVENUE the first
+  time). A car taken from the traffic what its driver had on, by the car (`stationFor`): a taxi's driver KISSA most
+  often, then AVENUE or DRIZZLE, now and then nothing; any other car any station, now and then nothing.
+- *The dial.* Z the next station, Shift Z the one before, round to Off and on again; on a touch screen the Radio button
+  at the wheel (a tap a station); on a pad right and left. A card comes up at the right edge (on a phone under the walk's
+  corner): the frequency large in the station's colour, its name and its line, the song on now with a small meter, and at
+  a turn of the dial the dial itself, every station and Off. A new song brings the card without the dial. With a mouse a
+  breath of band-passed noise sounds between two stations.
+- *Where the ear is.* At the wheel from the cabin, all of it; from the chase camera a little less (to -2 dB at 9.5 m)
+  and duller (its low-pass from 18 to 7.5 kHz as the camera draws back): the car is heard from outside. Out of the car,
+  through the glass: half the level and under a low-pass of 650 to 1550 Hz beside it, falling as the square of the way
+  left to thirty metres; let go 1.5 s after it is no longer heard, and its buffer with it.
+- *The score steps back.* While the radio is heard, the score's bus (music.js, after its own bus: `mduck`) goes down by
+  as much as 85 % of the radio's level, eased over half a second; on the walk the score has mostly let go already. On a
+  phone where the loading cue's bed would come in for a page at its limit, it does not while the radio plays.
+- *A line of dialogue* is heard over the radio as over the score: the radio's bus goes into the duck.
+
+**Earphones, on foot.** On the walk, on foot, the same keys (Z, Shift Z, a pad's right and left, on a touch screen the
+Radio button) put the earphones in at your own station and turn round the stations; Off takes them out. Heard close and
+dry (0.85 of the level, no low-pass), the street stepped back by about 7 dB (the world's bus, `audio.js` `radioLevel`'s
+`street`) but there; the card says Earphones under the frequency. They come out by themselves, with a card that says so,
+when someone talks to you, a film or a closer look takes the screen, or you get into a car (whose radio then plays). On a
+phone they are the same media element.
+
+*Their model and the gesture* (`people.js` `earbuds`, `game.js` `earTick`). A pair of wireless buds, made in three.js: a
+glossy shell of 19 by 15 mm, a soft grey tip into the ear, a small grille slot, a slightly flat stem of 23 mm leaning
+forward to the jaw and a metal end. They are hung on the head where that head's own ears are, read once from its skin as
+it is built (the head's mesh a little under and behind the eyes, each side's farthest point out, the rim; the bud just in
+from it, in the bowl), not fitted from a general head; `tools/earbud_shot.js` holds each bud's middle within -6 to 12 mm
+of the drawn skin. An ear covered by hair (a bob: the head's shell carries on down past the ear nearly as wide, where an
+open ear stands out of a narrower jaw) has its bud in it under the hair and nothing of it drawn: drawn on the hair it was a
+bud stuck on a wig through its strands. So on Kagami as a man they are seen, on Kagami as a woman, under her bob, they are
+not, as in life. Putting them in or taking them out is a gesture of a second: the right hand rises (the arm's hold that
+holds an umbrella, `rig.hold`, by a share `rig.holdW` that rises and falls), the fingers reach the ear, the buds appear or
+go as they are there, and the hand comes down. `tools/earbud_shot.js` (desktop and phone, both people) takes the gesture
+at its three moments and each head close from both sides and in front.
+
+**On a phone.** On any touch screen the radio is a media element's (`audio.js` `tune`, `?radio=el|web` to pick), as a
+phone's music is ("A phone's music"): the system's own player decodes the file in another process, a few seconds ahead,
+whatever the page does, and nothing of it is the page's audio thread's. One tune at a time: the radio's song lets the
+loading cue's bed go, and a station turned lets the last song go over 1.2 s. Its volume is the radio's to set where the
+browser lets it (Android); where it does not (an iPhone), the file's level is the level, the chase camera is heard as the
+cabin, and the radio stops when you step out rather than play at full through the glass. A file is streamed by the
+element, not decoded whole: measured on a bare page with the radio alone (`tools/radio_check.js`, Chromium as a phone),
+the browser holds 7 to 9 MB more with a station playing than with it off. With a mouse one song at a time is decoded on
+the context, and the next fifteen seconds before the end, begun on the same sample as the last one ends (no gap, as a
+station has none): 26 to 36 MB more while one song plays, 64 MB in the fifteen seconds that hold two (a 124 s song is
+about 48 MB of samples at 48 kHz); all of it let go when the radio is. A song joined is put where the station's clock is
+once it is ready to play, not where it was when asked: a slow decode or a slow load joins the next song if the station
+has got there (an element is put there by a seek, which the host must answer with byte ranges: GitHub Pages and Vercel
+do, python's `http.server` does not, so `tools/radio_check.js` serves the page itself).
+
+**Checked.** `tools/radio_check.js` (desktop 1440×900, phone 390×844; `HOUR=night|blue|live`) measures the radio's memory
+by itself, then plays it at the wheel: on with its card, round the dial through every station and Off with a still of
+the card at each, a station joined where its clock is, a song taken to its end followed by the next with its card, the
+cabin against the chase camera, out of the car beside it and forty metres off, and a taken car's station over 800 cars.
+`node tools/radio_files.js` (with the static checks) holds the list and the files to the synthesiser: the same stations
+and songs, rendered from the synthesiser as it is now (its hash in `stations.json`), every station and song with its
+words in three languages, the files under 16 MB together. `tools/walk_play.js` has its beat at the wheel of your car (on, the dial to the next with its card, round
+to Off and on again, heard through the glass once out). `python3 tools/audio_thread_check.py` holds that the radio adds
+nothing that waits on another thread (no new element: the pool's three; no node outside the context's own). Not checked:
+heard on an iPhone's speaker or any real device; Safari; how the radio sits against the street at every place (it is
+mixed at -18 LUFS and the street ducks for nothing).
+
 ## Listened to
 
 Issue 7: the sound had been checked by level and timing, cue by cue, and never heard through. It is now recorded

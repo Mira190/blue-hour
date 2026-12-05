@@ -32,7 +32,7 @@ window.OEPad = (function () {
     const move = { x: 0, y: 0 }, look = { x: 0, y: 0 };
     // (sent where a key pressed is: the focused element, or the body. Sent to the window itself, every listener on the window
     // ran whatever stopped it, as the target's own: B closed the roll and the game's Escape opened the pause menu under it)
-    const key = (code, k) => { const at = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body; for (const t of ['keydown', 'keyup']) at.dispatchEvent(new KeyboardEvent(t, { code, key: k || code, bubbles: true, cancelable: true })); };
+    const key = (code, k, shift = false) => { const at = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body; for (const t of ['keydown', 'keyup']) at.dispatchEvent(new KeyboardEvent(t, { code, key: k || code, shiftKey: shift, bubbles: true, cancelable: true })); };
     const sign = b => SIGNS[kind][b] || b;
     // the prompts: every kbd that names a key the pad has shows the pad's sign while the pad is in the hand
     function signs() {
@@ -72,6 +72,7 @@ window.OEPad = (function () {
         if (choices && choices.length) return cycle(choices, dir);
         if (b === 'UP') return key('KeyH', 'h'); // (nothing open: up on the d-pad asks for a hint, where a place is to be found)
         if (b === 'DOWN') return key('KeyC', 'c'); // (and down calls your car, on the walk)
+        if (b === 'RIGHT' || b === 'LEFT') return key('KeyZ', b === 'RIGHT' ? 'z' : 'Z', b === 'LEFT'); // (and right and left turn a car's radio, on the walk: radio.js)
         return;
       }
       if (b === 'A') {
