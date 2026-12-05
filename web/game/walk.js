@@ -173,7 +173,7 @@ window.OEWalk = (function () {
     const K = k => `<kbd>${ctx.key(k)}</kbd>`;
     const keyLine = (m = 'foot') => {
       if (m === 'car') return ctx.touch ? OEI18n.t('walk.keys.car_touch')
-        : `<span>${K('W')}${K('S')}${OEI18n.t('walk.keys.drive')}</span><span>${K('A')}${K('D')}${OEI18n.t('walk.keys.steer')}</span>${ctx.mouseSteer && ctx.mouseSteer() ? `<span>${OEI18n.t('walk.keys.mouse')}</span>` : ''}<span>${K('Space')}${OEI18n.t('walk.keys.hand_brake')}</span><span>${K('H')}${OEI18n.t('walk.keys.horn')}</span><span>${K('V')}${OEI18n.t('walk.keys.view')}</span><span>${K('E')}${OEI18n.t('walk.keys.get_out')}</span>`;
+        : `<span>${K('W')}${K('S')}${OEI18n.t('walk.keys.drive')}</span><span>${K('A')}${K('D')}${OEI18n.t('walk.keys.steer')}</span>${ctx.mouseSteer && ctx.mouseSteer() ? `<span>${OEI18n.t('walk.keys.mouse')}</span>` : ''}<span>${K('Space')}${OEI18n.t('walk.keys.hand_brake')}</span><span>${K('H')}${OEI18n.t('walk.keys.horn')}</span><span>${K('Z')}${OEI18n.t('walk.keys.radio')}</span><span>${K('V')}${OEI18n.t('walk.keys.view')}</span><span>${K('E')}${OEI18n.t('walk.keys.get_out')}</span>`;
       if (m === 'wait') return ctx.touch ? OEI18n.t('walk.keys.wait_touch') // (waiting with someone on the wall: nothing to hold, walktalk.js wait)
         : `<span>${OEI18n.t('walk.keys.night_passes')}</span><span>${K('E')}${OEI18n.t('walk.keys.stand_up')}</span>`;
       if (m === 'seat') return ctx.touch ? OEI18n.t('walk.keys.seat_touch') // (on a perch: game.js, perch.js)
@@ -182,7 +182,7 @@ window.OEWalk = (function () {
         : `<span>${K('Space')}${OEI18n.t('walk.keys.climb')}</span><span>${K('Shift')}${OEI18n.t('walk.keys.descend')}</span><span>${K('W')}${K('S')}${OEI18n.t('walk.keys.fly')}</span><span>${K('A')}${K('D')}${OEI18n.t('walk.keys.turn')}</span><span>${K('V')}${OEI18n.t('walk.keys.view')}</span><span>${K('E')}${OEI18n.t('walk.keys.get_out_landed')}</span>`;
       return ctx.touch
         ? OEI18n.t('walk.keys.foot_touch') // (one line: the corner's buttons say what they are, and the office's call lights your car's: two lines of capitals lay over the crowd for sixteen seconds, issue 146)
-        : `<span>${K('W')}${K('A')}${K('S')}${K('D')}${OEI18n.t('walk.keys.walk')}</span><span>${K('Shift')}${OEI18n.t('walk.keys.run')}</span><span>${K('E')}${OEI18n.t('walk.keys.talk')}</span><span>${K('C')}${OEI18n.t('walk.keys.car')}</span><span>${K('O')}${OEI18n.t('walk.keys.photo')}</span>${ctx.replay ? `<span>${K('U')}${OEI18n.t('walk.keys.replay')}</span>` : ''}<span>${K('Esc')}${OEI18n.t('walk.keys.menu')}</span>`;
+        : `<span>${K('W')}${K('A')}${K('S')}${K('D')}${OEI18n.t('walk.keys.walk')}</span><span>${K('Shift')}${OEI18n.t('walk.keys.run')}</span><span>${K('E')}${OEI18n.t('walk.keys.talk')}</span><span>${K('C')}${OEI18n.t('walk.keys.car')}</span><span>${K('O')}${OEI18n.t('walk.keys.photo')}</span><span>${K('Z')}${OEI18n.t('walk.keys.ears')}</span>${ctx.replay ? `<span>${K('U')}${OEI18n.t('walk.keys.replay')}</span>` : ''}<span>${K('Esc')}${OEI18n.t('walk.keys.menu')}</span>`;
     };
     function begin() {
       ctx.stage.classList.add('walk-on');
