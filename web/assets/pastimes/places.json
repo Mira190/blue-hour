@@ -39,7 +39,7 @@
       "out": 1
     },
     "door_m": 9.0,
-    "load_m": 90,
+    "load_m": 60,
     "drawn": {
       "door": 0.1
     }
@@ -57,7 +57,7 @@
       "out": 1
     },
     "door_m": 3.4,
-    "load_m": 80,
+    "load_m": 50,
     "drawn": {
       "door": 0.0
     }
