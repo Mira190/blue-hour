@@ -416,10 +416,17 @@ window.OEArcade = (function () {
     function cranePlay() {
       const c = room.crane;
       if (c.st.phase !== 'idle' && c.st.phase !== 'over') return;
+      if (!paid(100, 'crane')) return;
       if (A.toy) { A.toy('coin'); setTimeout(() => A.toy && A.toy('beep', 1.2), 220); }
       Object.assign(c.st, { phase: 'ready', t: 0, open: 0, y: TOP, x: HOLE.x0 + 0.13, z: HOLE.z1 - 0.13 });
       o.ui.say(o.touch ? OEI18n.t('arcade.say.claw_touch') : OEI18n.t('arcade.say.claw'));
       o.ui.buttons([{ label: '→', key: 'D', primary: true, hold: 'b1' }, { label: '↑', key: 'W', primary: true, hold: 'b2' }]);
+    }
+    // a go paid in coins from the walk's purse (pastimes.js coins, purse.js); short, said so and the go not given
+    function paid(y, what) {
+      if (!o.pay || o.pay(y, what)) return true;
+      o.ui.say(OEI18n.t('arcade.say.short', { price: `¥${y}` }));
+      return false;
     }
     let hold1 = false, hold2 = false, tall = false;
     function win(b) {
@@ -446,6 +453,7 @@ window.OEArcade = (function () {
       o.ui.buttons([{ label: OEI18n.t('arcade.btn.shoot', { price: '¥400' }), key: 'E', primary: true, act: boothIn }, { label: OEI18n.t('arcade.btn.back'), key: 'Esc', act: () => to('hall') }]);
     }
     function boothIn() {
+      if (!paid(400, 'booth')) return;
       on.booth = { phase: 'drop', drop: 0, shots: [], n: 0, t: 0, frame: 0, stamps: [[], [], [], []], stamp: 0 };
       if (A.toy) A.toy('coin');
       // you, inside, facing its lens
@@ -560,6 +568,7 @@ window.OEArcade = (function () {
       if (room) sheetUi(false);
     }
     function out() {
+      { const P = o.purse && o.purse(); if (P) P.hide(); }
       on = null; o.ui.fade(false); o.ui.mode(false);
       if (o.done) o.done();
     }
