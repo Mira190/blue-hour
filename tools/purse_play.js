@@ -58,7 +58,15 @@ const ok = m => console.log('ok  ', m);
     let bb = null; for (let k = 0; k < 20 && !(bb = await loc.boundingBox().catch(() => null)); k++) { await quiet(); await p.waitForTimeout(250); }
     if (!bb) return fail(`no button ${text || i} on the bar to be seen (${await G(() => { const e = document.getElementById('g-pastime'); const V = window.__game.pastimes.vending; return `bar ${e && e.hidden ? 'hidden' : 'shown'}, machine ${V.playing}, its play ended ${JSON.stringify(V.ended)}, stage ${document.querySelector('.game-stage').className}: ` + [...document.querySelectorAll('#gp-acts .btn')].map(e => e.textContent).join(' | '); })})`);
     if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
-    else await loc.click({ timeout: 8000 }).catch(async e => { console.log('(a click covered, given to the button itself:', String(e).split('\n').slice(-4).map(l => l.trim()).join(' / ').slice(0, 400), ')'); await loc.evaluate(el => el.click()); });
+    else {
+      // (one click, given where a person's would land: what is under the button's middle is asked first, and a cover is a
+      // failure named. Playwright's own click waits on a busy page for the button to be 'stable' and for the click to
+      // settle, timed out after it had clicked, and a second try pressed whatever button had taken the first's place:
+      // the card tapped, or Leave, main's run 47488801476)
+      const hit = await loc.evaluate(el => { const r = el.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && (t === el || el.contains(t)) ? null : (t ? `${t.tagName.toLowerCase()}#${t.id}.${String(t.className).replace(/\s+/g, '.')}` : 'nothing'); });
+      if (hit) return fail(`the button ${text || i} is covered by ${hit}`);
+      await loc.evaluate(el => el.click());
+    }
   };
   const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest'));
   // to a place on the map, on foot, facing a way, and frames until what is wanted there is built
