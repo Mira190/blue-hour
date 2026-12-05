@@ -480,7 +480,7 @@ window.OEPastimes = (function () {
     let shotNow = null;
     function update(dt) {
       const walk = o.isWalk();
-      if (!walk) { if (root) letGo(); if (vending) vending.letGo(); if (shopRoot) shopLetGo(); for (const q of sites) siteGo(q); return; }
+      if (!walk) { if (root) letGo(); if (vending) vending.letGo('the walk ended'); if (shopRoot) shopLetGo(); for (const q of sites) siteGo(q); return; }
       if (!places && !pending && !failed) fetchPlaces();
       if (!shops && !shopsPending) fetchShops();
       if (places) sitesTick(dt, 1 - (o.daylight ? o.daylight() : 0));

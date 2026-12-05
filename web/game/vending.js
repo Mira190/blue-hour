@@ -354,9 +354,9 @@ window.OEVending = (function () {
       return mats;
     }
 
-    function letGo() {
+    function letGo(why = 'let go') {
       if (!root) return;
-      if (play) stop(true);
+      if (play) stop(true, why);
       root.traverse(m => { if (m.isMesh) m.geometry.dispose(); });
       for (const u of units) for (const m of u.lips || []) { if (m.map) m.map.dispose(); m.dispose(); }
       o.scene.remove(root); root = null; units = []; placed = new Set();
@@ -470,7 +470,7 @@ window.OEVending = (function () {
       o.ui.head(tr('vend.name'), u.hot ? tr('vend.season.hot') : tr('vend.season.cold'));
       o.ui.say(tr('vend.say.pick'));
       o.ui.buttons(cs.map((c, i) => ({ label: `<span class="gpv-dot ${c.hot ? 'hot' : 'cold'}"></span>${tr(`dyn.vend.drink.${c.id}`)} <span class="num">${yen(c.price)}</span>`, key: String(i + 1), act: () => pick(c) }))
-        .concat([{ label: tr('vend.btn.leave'), key: 'Esc', act: () => stop() }]));
+        .concat([{ label: tr('vend.btn.leave'), key: 'Esc', act: () => stop(false, 'Leave') }]));
     }
     function pick(c) {
       if (!play || play.phase !== 'pick') return;
@@ -515,7 +515,7 @@ window.OEVending = (function () {
       const c = play.pick, hot = c.hot, u = play.u;
       if (play.can) { u.drop.remove(play.can.m); play.can.m.geometry.dispose(); play.can = null; }
       u.flap.rotation.x = 0;
-      stop();
+      stop(false, 'taken');
       // drunk where you stand: the Drink clip and the can in your hand (game.js playerDrink); the ring pull's hiss
       if (o.drink && o.drink(hot ? 30 : 24, DRINKS[DI[c.id]].kind === 'pet' ? 'can' : 'can')) setTimeout(() => A.toy && A.toy('pull'), 1200);
       if (o.toast) o.toast(tr(hot ? 'vend.toast.hot' : 'vend.toast.cold', { drink: tr(`dyn.vend.drink.${c.id}`) }));
@@ -528,7 +528,7 @@ window.OEVending = (function () {
       o.ui.say(tr('vend.charge.say', { card: yen(b.card) }));
       const steps = [1000, 2000, 3000, 5000].filter(y => y <= b.cash && b.card + y <= max);
       o.ui.buttons(steps.map((y, i) => ({ label: tr('vend.charge.btn', { yen: yen(y) }), key: String(i + 1), primary: i === 0, act: () => topUp(y) }))
-        .concat([{ label: tr('vend.btn.leave'), key: 'Esc', act: () => stop() }]));
+        .concat([{ label: tr('vend.btn.leave'), key: 'Esc', act: () => stop(false, 'Leave') }]));
       if (!steps.length) o.ui.say(tr(b.card + 1000 > max ? 'vend.charge.full' : 'vend.charge.nocash', { card: yen(b.card) }));
     }
     function topUp(y) {
@@ -538,8 +538,11 @@ window.OEVending = (function () {
       if (A.toy) { A.toy('cash'); setTimeout(() => A.toy && A.toy('tap'), 900); }
       setTimeout(() => { if (play && play.phase === 'charge') { chargeMenu(); o.ui.say(tr('vend.charge.done', { yen: yen(y), card: yen(r.card) })); } }, 1000);
     }
-    function stop(now) {
+    // (why the play ended, kept for a harness: tools/purse_play.js says it when a play ends that it did not end)
+    let ended = null;
+    function stop(now, why = 'stop') {
       const p0 = play; if (!p0) return;
+      ended = { why, phase: p0.phase, at: performance.now() };
       if (p0.can) { p0.u.drop.remove(p0.can.m); p0.can.m.geometry.dispose(); }
       if (p0.u.flap) p0.u.flap.rotation.x = 0;
       play = null;
@@ -551,7 +554,7 @@ window.OEVending = (function () {
     }
     function key(code, down) {
       if (!play || !down) return !!play;
-      if (code === 'Escape') { if (play.phase === 'pay') menu(); else if (play.phase === 'pick' || play.phase === 'charge' || play.phase === 'wait') stop(); return true; }
+      if (code === 'Escape') { if (play.phase === 'pay') menu(); else if (play.phase === 'pick' || play.phase === 'charge' || play.phase === 'wait') stop(false, 'Escape'); return true; }
       const n = /^Digit(\d)$/.exec(code);
       if (play.phase === 'pick' && n && play.list[+n[1] - 1]) { pick(play.list[+n[1] - 1]); return true; }
       if (play.phase === 'charge' && n) { const b = [...document.querySelectorAll('#gp-acts .btn')][+n[1] - 1]; if (b) b.click(); return true; }
@@ -566,7 +569,7 @@ window.OEVending = (function () {
       if (!sites) return;
       const c0 = sites.reduce((b, s) => Math.min(b, Math.hypot(player.x - s.at[0], player.y - s.at[1])), Infinity);
       if (!root && c0 < load) build();
-      else if (root && c0 > load * 1.5 && !play) letGo();
+      else if (root && c0 > load * 1.5 && !play) letGo('far');
       if (!root) return;
       if ((retryT -= dt) <= 0) { retryT = 0.5; place(); }
       // the glow: the window's board and the header always lit (they are, day and night), more as the evening darkens;
@@ -622,7 +625,7 @@ window.OEVending = (function () {
     return {
       update, action, camera, key, start, stop, take, pick: i => play && play.list && pick(play.list[i]), pay, topUp,
       sites: s => { sites = s.sites || []; load = s.load_m || 90; },
-      get on() { return !!play; }, get playing() { return play ? play.phase : null; }, get loaded() { return !!root; },
+      get on() { return !!play; }, get playing() { return play ? play.phase : null; }, get ended() { return ended; }, get loaded() { return !!root; },
       units: () => units, get play() { return play; }, letGo,
     };
   }
