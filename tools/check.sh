@@ -460,6 +460,26 @@ PORT0=$PORT
 # traffic follows the hour, so a run does not depend on when it is started
 export GAME_TIME=${GAME_TIME:-2026-11-02T10:00}
 X=; command -v xvfb-run >/dev/null && X="xvfb-run -a"
+# A step stopped at its time limit says so, into the log its FAIL is read from. Stopped, timeout ends xvfb-run, X goes
+# with it, the browser closes and the harness's last word is "Target page, context or browser has been closed": main's
+# runs 1061 and 1073 read that as a dead browser, while far_tone's desktop page had run its 1800 s out. So every
+# `timeout N ... node ...` here adds the line, wherever its output goes.
+# And a limit is for a step that hangs, not a judge of the machine's speed. GitHub's runners are of two kinds, an Intel
+# Xeon 6975P and an AMD EPYC 7763, and Mesa's llvmpipe draws a page about 1.4 times slower on the second: hold took
+# 2030 to 2090 s on the Intel runners of main's runs 1046 to 1059 and ran its desktop far_tone out of 1800 s on the AMD
+# ones of 1061 and 1073, ride2 3051 s on one and 4189 s on the other. So the limits, sized on the first, are scaled by
+# CHECK_SLOW (1.6 on an EPYC, 1 elsewhere; set it to say otherwise).
+if [ -z "${CHECK_SLOW:-}" ]; then CHECK_SLOW=1; grep -qm1 'AMD EPYC' /proc/cpuinfo 2>/dev/null && CHECK_SLOW=1.6; fi
+timeout() {
+  local lim=$1; shift
+  [[ $lim =~ ^[0-9]+$ ]] && lim=$(awk -v n="$lim" -v s="$CHECK_SLOW" 'BEGIN { printf "%d", n * s + 0.5 }')
+  command timeout "$lim" "$@"; local rc=$?
+  if [ $rc -eq 124 ] && [[ " $* " == *" node "* ]]; then
+    local js; js=$(printf '%s\n' "$@" | grep -m1 '\.js$')
+    echo "FAIL stopped at its time limit of $lim s (${js:-the step}): not a finding about the page; the step is slower than its limit"
+  fi
+  return $rc
+}
 
 # A change that breaks something breaks the same step every time. So when the clip or the game check fails it is run
 # a second time, and the run fails only on a step that failed both times (or on a run that named none: a crash, a
