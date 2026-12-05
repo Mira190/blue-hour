@@ -656,15 +656,22 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const g = window.__game, F = g.finds; if (!F) return { why: 'no notebook' };
         const f = F.list().find(q => q.id === 'hachiko_lid'); if (!f) return { why: 'no hachiko_lid' };
         g.spawn(f.stand.slice(0, 2), undefined, f.at.slice(0, 2));
-        for (let i = 0; i < 160 && !F.found()[f.id]; i++) {
-          const L = F.live().find(q => q.id === f.id);
-          if (L) { g.cam.yaw = Math.atan2(L.at[0] - g.player.x, L.at[1] - g.player.y); g.cam.pitch = 0.75; g.cam.yawTo = g.cam.pitchTo = null; g.cam.lastInput = 1e9; }
-          g.frame(0.05); g.marks.frame(); F.update(0.05); if (g.dlg.holds && g.dlg.quit) g.dlg.quit();
-          if (i % 20 === 19) await new Promise(r => setTimeout(r, 30));
+        // (the view turned to it as a hand would, from above her shoulder or a little to one side of her: straight behind her
+        // at some pitches her own body stands between the lens and the lid, as finds_play.js sweeps them)
+        const why = [];
+        for (const [pitch, off] of [[1.05, 0], [0.75, 0.12], [0.75, -0.12], [1.3, 0], [0.4, 0.12]]) {
+          for (let i = 0; i < 60 && !F.found()[f.id]; i++) {
+            const L = F.live().find(q => q.id === f.id);
+            if (L) { g.cam.yaw = Math.atan2(L.at[0] - g.player.x, L.at[1] - g.player.y) + off; g.cam.pitch = pitch; g.cam.yawTo = g.cam.pitchTo = null; g.cam.lastInput = 1e9; }
+            g.frame(0.05); g.marks.frame(); F.update(0.05); if (g.dlg.holds && g.dlg.quit) g.dlg.quit();
+            if (i % 20 === 19) await new Promise(r => setTimeout(r, 30));
+          }
+          if (F.found()[f.id]) break;
+          const L = F.live().find(q => q.id === f.id); why.push(`${pitch}/${off}: ${L ? L.why || L.held : 'not made'}${F.lookWhy() ? ` (${F.lookWhy()})` : ''}`);
         }
         g.cam.lastInput = -10;
         const sl = document.getElementById('g-find-slip');
-        return { found: !!F.found()[f.id], slip: !!sl && sl.classList.contains('on') && sl.textContent };
+        return { found: !!F.found()[f.id], slip: !!sl && sl.classList.contains('on') && sl.textContent, why: why.join('; ') };
       });
       if (nb.why || !nb.found) fail(`the notebook: Hachiko's manhole cover not noticed when looked at from beside it (${JSON.stringify(nb)})`);
       else if (!nb.slip) fail('the notebook: a thing noticed and no slip at the corner');
