@@ -46,7 +46,7 @@ const STAND = +(process.env.STAND || 8), AWAY = (process.env.AWAY || '600,-600')
         const [hj, hi] = HEAD; const a = JN.J.find(x => x.id === hj).arms[hi];
         const c = g.cars.live.find(c => c.line >= 0 && c.lineArm === a && c.toLine - c.half < 3);
         const J1 = c && c.ex2 && c.ex2.a ? c.ex2.a.j : null;
-        console.log(`JAM HEAD t ${t.toFixed(0)} ` + (c ? desc(c) + ` ex2 ${c.ex2 && c.ex2.a ? 'j' + c.ex2.a.j.id + ':' + c.ex2.a.i + '>' + (c.ex2.e ? c.ex2.e.m.line : '-') + ' lt2 ' + JN.light(c.ex2.a, c.ex2.e) : '-'}` + (J1 ? ` | j${J1.id} ph ${J1.ph} st ${J1.st} t ${f1(J1.t)} busy ${J1.busy} arm1 phase ${c.ex2.a.phase} qn [${J1.arms.map(a => (a.qn || 0) + (a.qnX ? "+" + a.qnX : ""))}] urged ${J1.urged != null}` : '') : 'none'));
+        console.log(`JAM HEAD t ${t.toFixed(0)} ` + (c ? desc(c) + ` ex2 ${c.ex2 && c.ex2.a ? 'j' + c.ex2.a.j.id + ':' + c.ex2.a.i + '>' + (c.ex2.e ? c.ex2.e.m.line : '-') + ' lt2 ' + JN.light(c.ex2.a, c.ex2.e) : '-'}` + (J1 ? ` | j${J1.id} ph ${J1.ph} st ${J1.st} t ${f1(J1.t)} busy ${J1.busy} arm1 phase ${c.ex2.a.phase} qn [${J1.arms.map(a => (a.qn || 0) + (a.qnX ? "+" + a.qnX : ""))}] urged ${J1.urged != null}` + ` || j${c.lineArm.j.id} ph ${c.lineArm.j.ph} st ${c.lineArm.j.st} t ${f1(c.lineArm.j.t)} arm ${c.lineArm.i} phase ${c.lineArm.phase} lt ${JN.light(c.lineArm, c.lineEx)} nxt ${c.lineArm.j.nxt} gEnd ${f1(c.lineArm.j.gEnd)} lead ${c.ex2.a.j.lead ? c.ex2.a.j.lead.id : '-'} leadPh ${c.ex2.a.j.leadPh}` : '') : 'none'));
       }
       for (const c of g.cars.live) {
         if (!inB(c)) { st.delete(c); continue; }

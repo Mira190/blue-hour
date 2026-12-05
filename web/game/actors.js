@@ -4673,7 +4673,15 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
                 if (!c.ex2 || c.ex2.a !== a2) c.ex2 = { a: a2, e: JN.choose(a2, c.hw, c.half, tripOf(c), c.bus, c) };
                 const lt2 = JN.light(a2, c.ex2.e);
                 if (!c.ex2.e || !(lt2 == null || lt2 === 'g') || a2.sign === 'stop') go = false;
-                else if (!room(c, c.ex2.e)) { go = false; noRoom = true; } // (no room beyond the second: another way out after 5 s, as for the first's, below; Shinjuku's 1103 arm 0 stood 198 s for room past 1105, #331)
+                else if (!room(c, c.ex2.e)) {
+                  go = false; noRoom = true;
+                  // (and its claim on the room is on the second junction's way out, where the room is wanting: claimed only on
+                  // the first's, it was never seen by the cars that took that room, and a bus at 109's fork, too long to wait
+                  // between 803 and 800, stood 150 to 165 s while the cars from 800's other arm filled the road to the Scramble
+                  // each time it came free, issue 276's notes. As for one way out, below: after 15 s it has the next place)
+                  const m2 = c.ex2.e.m;
+                  if (toLine - c.half < 2.5 && c.v < 0.6) { if (m2.rwC !== c && !(m2.rwC && m2.rwC.line >= 0 && t - m2.rwSeen < 1)) { m2.rwC = c; m2.rwT = t; } if (m2.rwC === c) m2.rwSeen = t; }
+                } // (no room beyond the second: another way out after 5 s, as for the first's, below; Shinjuku's 1103 arm 0 stood 198 s for room past 1105, #331)
                 if (c.ex2.e && lt2 && lt2 !== 'g') light2 = true;
                 // (held at this line by the next one's light: a call for its phase, as if at its line, and the time
                 // counted lost on this green, junctions.js; a 6 s green at Shinjuku's 1105 went by on 1103's red, #264)
