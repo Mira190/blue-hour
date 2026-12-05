@@ -40,7 +40,7 @@ const phone = VW < 600;
     await stand(u.x + u.n[0] * 5.5 + u.d[0] * 2.2, u.y + u.n[1] * 5.5 + u.d[1] * 2.2, face - 0.32); await settle(); await p.screenshot({ path: `${out}/${tag}-1-machines.jpg`, quality: 88 });
     await stand(u.x + u.n[0] * 1.6 + u.d[0] * 0.7, u.y + u.n[1] * 1.6 + u.d[1] * 0.7, face - 0.2); await settle(); await p.screenshot({ path: `${out}/${tag}-2-close.jpg`, quality: 88 });
     // you, drinking a can before them (game.js playerDrink: the NPCs' Drink clip on your rig), seen from the side
-    await stand(u.x + u.n[0] * 1.3, u.y + u.n[1] * 1.3, face + Math.PI); await G(() => window.__game.drink(20, 'can'));
+    await stand(u.x + u.n[0] * 1.3, u.y + u.n[1] * 1.3, face + Math.PI); await G(() => window.__game.drink(20, 'can')); await wait(() => window.__game.player.rig.clipName && window.__game.player.rig.clipName() === 'Drink');
     await G(([u, face]) => { const g = window.__game; g.cam.yaw = face + Math.PI + 2.2; g.cam.pitch = -0.05; g.cam.snap = true; }, [u, face]);
     await settle(60); await p.screenshot({ path: `${out}/${tag}-2b-drink.jpg`, quality: 88 });
     // the shop's front

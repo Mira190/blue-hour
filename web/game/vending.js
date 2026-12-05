@@ -99,13 +99,27 @@ window.OEVending = (function () {
       sph.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
       if (sph.distanceToPoint(c) < 3) list.push(m);
     });
-    for (const hz of [0.6, 1.4]) for (const da of [-0.3, 0, 0.3]) {
+    // (and the wall's direction from the drawn face too: the grid's cells step a wall that runs across them, and a pair
+    // stood on the grid's line stood ten degrees off the shutters behind it, the owner's daylight still of 5 December)
+    const pts = { '-1': [], '0': [], '1': [] };
+    for (const hz of [0.6, 1.4]) for (const da of [-0.9, 0, 0.9]) {
       const ox = S.at[0] + S.n[0] * 0.25 + S.d[0] * da, oy = S.at[1] + S.n[1] * 0.25 + S.d[1] * da;
       ray.set(new THREE.Vector3(ox, S.z + hz, -oy), new THREE.Vector3(-S.n[0], 0, S.n[1])); ray.far = 1.45;
       const h = ray.intersectObjects(list, false)[0];
-      if (h) hits.push(h.distance - 0.25);
+      if (h) { const k = h.distance - 0.25; hits.push(k); pts[String(Math.sign(da))].push([ox - S.n[0] * (k + 0.25), oy - S.n[1] * (k + 0.25), k]); }
     }
-    if (hits.length >= 2) { hits.sort((a, b) => a - b); const k = hits[Math.floor(hits.length / 2)]; if (k > 0.02 && k < 1.2) { S.at = [S.at[0] - S.n[0] * k, S.at[1] - S.n[1] * k]; S.drawn = +k.toFixed(2); } }
+    if (hits.length >= 2) {
+      const mid = (a) => (a.length ? [a.reduce((s, q) => s + q[0], 0) / a.length, a.reduce((s, q) => s + q[1], 0) / a.length, Math.min(...a.map(q => q[2]))] : null);
+      const L = mid(pts['-1']), C = mid(pts['0']), R = mid(pts['1']);
+      // a straight wall: the two ends' hits within 15 cm of the line through them at the middle; else the grid's direction kept
+      if (L && R && Math.abs(L[2] - R[2]) < 0.6) {
+        const dx = R[0] - L[0], dy = R[1] - L[1], len = Math.hypot(dx, dy);
+        const straight = !C || Math.abs((C[0] - L[0]) * (-dy / len) + (C[1] - L[1]) * (dx / len)) < 0.15;
+        if (len > 1 && straight) { const d = [dx / len, dy / len]; let n = [-d[1], d[0]]; if (n[0] * S.n[0] + n[1] * S.n[1] < 0) n = [-n[0], -n[1]]; S.n = n; S.d = [n[1], -n[0]]; }
+      }
+      const W0 = C || L || R, k = W0 ? W0[2] : null;
+      if (W0 && k > 0.02 && k < 1.2) { const px = S.at[0], py = S.at[1], t = (px - W0[0]) * S.n[0] + (py - W0[1]) * S.n[1]; S.at = [px - S.n[0] * t, py - S.n[1] * t]; S.drawn = +k.toFixed(2); }
+    }
     return S;
   }
 

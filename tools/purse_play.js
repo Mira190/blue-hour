@@ -90,7 +90,10 @@ const ok = m => console.log('ok  ', m);
         const o = new THREE.Vector3(u.x + u.n[0] * (u.dims.d / 2 - 0.05), u.z + 1.2, -(u.y + u.n[1] * (u.dims.d / 2 - 0.05)));
         ray.set(o, new THREE.Vector3(-u.n[0], 0, u.n[1])); ray.far = 3;
         const hit = ray.intersectObjects(meshes, false).find(q => !/vend/.test(q.object.name));
-        out.push({ h: +h.toFixed(3), foot: fl ? +(u.z - fl.z).toFixed(3) : null, behind: !(behind && behind.ok), wall: hit ? +(hit.distance - (u.dims.d - 0.05)).toFixed(2) : null });
+        // square to the wall: two rays 0.4 m each side of the middle; the difference of their lengths is the machine's turn off it
+        const side = sg => { const oo = o.clone().add(new THREE.Vector3(u.d[0] * 0.4 * sg, 0, -u.d[1] * 0.4 * sg)); ray.set(oo, new THREE.Vector3(-u.n[0], 0, u.n[1])); const q = ray.intersectObjects(meshes, false).find(q => !/vend/.test(q.object.name)); return q ? q.distance : null; };
+        const l = side(-1), r = side(1), turn = l != null && r != null ? +(Math.atan2(r - l, 0.8) * 180 / Math.PI).toFixed(1) : null;
+        out.push({ h: +h.toFixed(3), foot: fl ? +(u.z - fl.z).toFixed(3) : null, behind: !(behind && behind.ok), wall: hit ? +(hit.distance - (u.dims.d - 0.05)).toFixed(2) : null, turn });
       }
       return out;
     });
@@ -99,6 +102,7 @@ const ok = m => console.log('ok  ', m);
       if (built.some(q => Math.abs(q.h - 1.83) > 0.03)) fail(`a machine is not 1830 mm high: ${JSON.stringify(built)}`); else ok(`${built.length} machines, ${built[0].h} m high`);
       if (built.some(q => q.foot == null || Math.abs(q.foot) > 0.05)) fail(`a machine stands off the ground: ${JSON.stringify(built)}`);
       if (built.some(q => !q.behind)) fail(`a machine's back is not against the walking grid's wall: ${JSON.stringify(built)}`);
+      if (built.some(q => q.turn == null || Math.abs(q.turn) > 3)) fail(`a machine is not square to its wall (more than 3 degrees off): ${JSON.stringify(built)}`); else ok(`each square to its wall (${built.map(q => q.turn).join(', ')} degrees)`);
       if (built.some(q => q.wall == null || q.wall > 0.12 || q.wall < -0.05)) fail(`the drawn wall is not at a machine's back: ${JSON.stringify(built)}`); else ok(`each against the drawn wall (${built.map(q => q.wall).join(', ')} m behind its back)`);
     }
     await ready();
@@ -127,8 +131,9 @@ const ok = m => console.log('ok  ', m);
     await frames(30);
     const drunk = await G(() => { const r = window.__game.player.rig; return { on: window.__game.pastimes.vending.on, clip: r && r.look ? r.look.clip : null, can: (() => { let c = false; r.root.traverse(m => { if (/can/i.test(m.name || '') || (m.geometry && /can/i.test(m.geometry.name || ''))) c = true; }); return c; })() }; });
     if (drunk.on) fail('taken, the machine does not hand the walk back'); else ok('the walk handed back');
-    const clip = await G(() => { const r = window.__game.player.rig; return r.cur ? r.cur : (r.look && r.look.clip) || null; });
-    ok(`drinking: ${JSON.stringify(drunk)} ${clip || ''}`);
+    let clip = null; for (let i = 0; i < 120 && clip !== 'Drink'; i++) { clip = await G(() => { const r = window.__game.player.rig; return r.clipName ? r.clipName() : null; }); if (clip !== 'Drink') await p.waitForTimeout(150); }
+    if (clip !== 'Drink') fail(`taken, you do not drink it: the rig plays ${clip} (${JSON.stringify(drunk)})`); else ok(`drinking: the Drink clip on your rig, ${drunk.can ? 'a can in your hand' : 'no can drawn'}`);
+    if (!drunk.can) fail('drinking, no can in your hand');
     await G(() => { const g = window.__game, h = g.player.h; g.cam.yaw = h + Math.PI * 0.85; g.cam.snap = true; }); await frames(40); await still('5-drink');
     await frames(80);
     if (await plate()) { await p.waitForTimeout(2500); if (await plate()) fail('the purse\'s plate stays after the machine'); }
