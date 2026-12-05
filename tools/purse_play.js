@@ -56,17 +56,36 @@ const ok = m => console.log('ok  ', m);
     const loc = text ? p.locator('#gp-acts .btn', { hasText: text }).first() : p.locator('#gp-acts .btn').nth(i);
     await quiet(); // (the office's call at the walk's start, its box over the bar on a slow runner)
     let bb = null; for (let k = 0; k < 20 && !(bb = await loc.boundingBox().catch(() => null)); k++) { await quiet(); await p.waitForTimeout(250); }
-    if (!bb) return fail(`no button ${text || i} on the bar to be seen (${await G(() => { const e = document.getElementById('g-pastime'); return `bar ${e && e.hidden ? 'hidden' : 'shown'}, stage ${document.querySelector('.game-stage').className}: ` + [...document.querySelectorAll('#gp-acts .btn')].map(e => e.textContent).join(' | '); })})`);
+    if (!bb) return fail(`no button ${text || i} on the bar to be seen (${await G(() => { const e = document.getElementById('g-pastime'); const V = window.__game.pastimes.vending; return `bar ${e && e.hidden ? 'hidden' : 'shown'}, machine ${V.playing}, its play ended ${JSON.stringify(V.ended)}, stage ${document.querySelector('.game-stage').className}: ` + [...document.querySelectorAll('#gp-acts .btn')].map(e => e.textContent).join(' | '); })})`);
     if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
-    else await loc.click({ timeout: 8000 }).catch(async e => { console.log('(a click covered, given to the button itself:', String(e).split('\n')[0].slice(0, 160), ')'); await loc.evaluate(el => el.click()); });
+    else {
+      // (one click, given where a person's would land: what is under the button's middle is asked first, and a cover is a
+      // failure named. Playwright's own click waits on a busy page for the button to be 'stable' and for the click to
+      // settle, timed out after it had clicked, and a second try pressed whatever button had taken the first's place:
+      // the card tapped, or Leave, main's run 47488801476)
+      const hit = await loc.evaluate(el => { const r = el.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && (t === el || el.contains(t)) ? null : (t ? `${t.tagName.toLowerCase()}#${t.id}.${String(t.className).replace(/\s+/g, '.')}` : 'nothing'); });
+      if (hit) return fail(`the button ${text || i} is covered by ${hit}`);
+      await loc.evaluate(el => el.click());
+    }
   };
   const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest'));
   // to a place on the map, on foot, facing a way, and frames until what is wanted there is built
   const goTo = (x, y, h) => G(([x, y, h]) => { const g = window.__game; Object.assign(g.player, { mode: 'foot', x, y, h, speed: 0, auto: null }); g.cam.yaw = h; g.cam.snap = true; }, [x, y, h]);
+  // (the offer waited for, and the camera's ease back from the last machine over: a tap on the prompt in that shot is not
+  // taken, and the harness teleports where a person walks for a minute)
   const actNow = async want => { const r = await G(async w => { const g = window.__game; let a = null;
-    for (let i = 0; i < 120 && !((a = g.currentAction()) && new RegExp(w, 'i').test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); }
+    for (let i = 0; i < 160 && !((a = g.currentAction()) && new RegExp(w, 'i').test(a.text) && !g.cine.active); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); }
     return a ? a.text : null; }, want); return r; };
-  const pressAct = async () => { if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) { await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
+  // the offer pressed: E on a desktop, a tap on its prompt on a phone; then waited for until what it opens is open (on
+  // a slow runner a phone's tap on the prompt can come before the prompt has its new offer, and opened nothing: then the
+  // offer is taken as the game has it, and said)
+  const opened = () => G(() => { const pa = window.__game.pastimes; return !!(pa.vending.on || pa.konbini.on); });
+  const pressAct = async () => {
+    await pressOnce();
+    for (let i = 0; i < 40 && !(await opened()); i++) { await frames(1); await p.waitForTimeout(150); }
+    if (!(await opened())) { console.log('(the press opened nothing: the offer taken as the game has it)'); await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); await frames(4); }
+  };
+  const pressOnce = async () => { if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) { await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
 
   // ---- the purse, as the walk starts
   const p0 = await G(() => { const P = window.__game.purse(); if (!P) return null; return { b: P.balance(), kept: !!localStorage.getItem('bh.purse.v1'), card: P.card.no }; });
@@ -126,7 +145,7 @@ const ok = m => console.log('ok  ', m);
     for (let i = 0; i < 300 && (await G(() => window.__game.pastimes.vending.playing)) !== 'wait'; i++) { await frames(1); await p.waitForTimeout(150); } // (the machine plays in the page's own loop: waited for in the wall clock's time)
     const b1 = await bal();
     if (b1.card !== b0.card - price || b1.cash !== b0.cash) fail(`the card tapped for ${price}: ${JSON.stringify(b0)} -> ${JSON.stringify(b1)}`); else ok(`the card paid ${price} (${b0.card} -> ${b1.card})`);
-    { const ph = await G(() => window.__game.pastimes.vending.playing); if (ph !== 'wait') fail(`no can came to the bin (the machine is at "${ph}")`); else ok('a can in the bin'); }
+    { const ph = await G(() => window.__game.pastimes.vending.playing); if (ph !== 'wait') fail(`no can came to the bin (the machine is at "${ph}", its play ended: ${JSON.stringify(await G(() => window.__game.pastimes.vending.ended))}, the walk ${await G(() => !!window.__game.walkStart && document.querySelector('.game-stage').className)})`); else ok('a can in the bin'); }
     await still('4-bin');
     await press(0); // (take it)
     for (let i = 0; i < 200 && (await G(() => window.__game.pastimes.vending.on)); i++) { await frames(1); await p.waitForTimeout(150); }

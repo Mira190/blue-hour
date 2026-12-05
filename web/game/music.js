@@ -210,6 +210,7 @@ window.OEMusic = (function () {
     const seed = (opts.seed >>> 0) || 0x0e3d5c0e, persist = opts.persist !== false;
     let rng = prng(seed);
     let ctx = null, own = false, N = null, timer = null, offline = false;
+    let tidy = false; // (a song's render lets each note go as it ends: its tail is silent, so when it goes changes no sample)
     let vol = opts.volume != null ? clamp(+opts.volume || 0, 0, 1) : loadVolume();
     let st = normalise(DEFAULTS, null);
     // the sequencer: the programme playing, the bar being written, the phrase and its chord
@@ -287,7 +288,7 @@ window.OEMusic = (function () {
     }
     // a finished note leaves the graph (not offline: there the render runs ahead of these events,
     // and a node unhooked at a moment that varies would make two renders differ in their last bits)
-    function done(src, last) { if (offline) return; src.onended = () => { try { last.disconnect(); } catch (e) { /* the context closed */ } }; }
+    function done(src, last) { if (offline && !tidy) return; src.onended = () => { try { last.disconnect(); } catch (e) { /* the context closed */ } }; }
     // a struck note: up in `a` (never a click), down 60 dB in `d`
     function struck(g, t, a, peak, d) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(peak * 0.001, t + a + d); g.gain.linearRampToValueAtTime(0, t + a + d + 0.04); }
     function held(g, t, a, peak, dur, r) { const h = Math.max(a, dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setValueAtTime(peak, t + h); g.gain.linearRampToValueAtTime(0, t + h + r); }
@@ -365,6 +366,36 @@ window.OEMusic = (function () {
         o.frequency.setValueAtTime(f * 1.08, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
         struck(g, t, 0.008, vel, 0.36);
         if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan || 0; g.connect(p); p.connect(b.in); done(o, p); } else { g.connect(b.in); done(o, g); }
+      },
+      // a song's kit, soft as the score is (the karaoke box's backing tracks, song() below): a kick that sinks, brushes on
+      // a snare, a closed hat of high noise
+      kick(b, t, m, dur, vel) {
+        const g = gain(), o = osc('sine', 110, t, t + 0.45, g);
+        o.frequency.setValueAtTime(118, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.12);
+        struck(g, t, 0.004, vel, 0.32); g.connect(b.in); done(o, g);
+      },
+      snare(b, t, m, dur, vel) {
+        const g = gain(), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 0.6;
+        const s = noiseSrc(t, 0.3, bp); bp.connect(g); struck(g, t, 0.006, vel, 0.2);
+        const h = gain(), o = osc('triangle', 196, t, t + 0.12, h); struck(h, t, 0.003, vel * 0.35, 0.07); h.connect(b.in);
+        g.connect(b.in); done(s, g); done(o, h);
+      },
+      hat(b, t, m, dur, vel) {
+        const g = gain(), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6500; hp.Q.value = 0.5;
+        const s = noiseSrc(t, 0.12, hp); hp.connect(g); struck(g, t, 0.002, vel, dur > 0.3 ? 0.18 : 0.05); g.connect(b.in); done(s, g);
+      },
+      // a guide voice, as a karaoke track carries one under the singer: two saws a few cents apart through the formants of
+      // an open "ah" (650 and 1100 Hz), a vibrato that comes in on a held note, a soft onset that scoops to the pitch
+      vox(b, t, m, dur, vel) {
+        const f = mtof(m), a = Math.min(0.07, dur * 0.3), r = 0.14, end = t + Math.max(a, dur) + r + 0.05, g = gain(), mix = gain(), lg = gain();
+        mix.gain.value = 0.5;
+        const o1 = osc('sawtooth', f, t, end, mix), o2 = osc('sawtooth', f, t, end, mix); o2.detune.value = 9; o1.detune.value = -4;
+        for (const o of [o1, o2]) { o.frequency.setValueAtTime(f * 0.97, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06); }
+        osc('sine', 5.2, t, end, lg); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(dur > 0.5 ? f * 0.012 : 0, t + Math.min(dur, 0.6)); lg.connect(o1.frequency); lg.connect(o2.frequency);
+        const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), g2 = gain(); f1.type = f2.type = 'bandpass';
+        f1.frequency.value = 650; f1.Q.value = 3; f2.frequency.value = 1100; f2.Q.value = 4; g2.gain.value = 0.6;
+        mix.connect(f1); mix.connect(f2); f1.connect(g); f2.connect(g2); g2.connect(g);
+        held(g, t, a, vel, dur, r); g.connect(b.in); done(o1, g);
       },
     };
 
@@ -624,12 +655,70 @@ window.OEMusic = (function () {
       for (const e of queue) if (e[0] < seconds) emit(e);
       queue = [];
     }
+    // a fixed score, written whole on an offline context (song() below): the karaoke box's songs, each its chords, its
+    // tune and its feel, played by the score's own voices through its own room
+    function score(off, S) {
+      ctx = off; offline = true; tidy = true;
+      build(off, off.destination);
+      N.out.gain.value = 1;
+      const lv = { pad: 0.42, keys: 0.62, lead: 0.62, bass: 0.95, drums: 0.9, felt: 0.5 };
+      for (const k in lv) N.bus[k].in.gain.value = S.solo && k !== S.solo ? 0 : lv[k]; // (solo: one layer alone, for tools/song_check.js)
+      N.bus.drums.lp.frequency.value = 9000; N.tone.frequency.value = N.tone2.frequency.value = 7600; N.wet.gain.value = S.solo ? 0 : 1.1;
+      // (each note kept as an event and made only when the render nears it, song() below: a graph of every note of a
+      // song at once is processed whole from its first sample, and took a phone's render ten times as long)
+      const ev = [], Q = new Proxy({}, { get: (_, v) => (b, t, ...rest) => ev.push([t, () => V[v](b, t, ...rest)]) });
+      const T = beat => beatTime(S, beat), spb = 60 / S.bpm, root = S.root, style = S.style || 'ballad', bar = 4;
+      const tones = (semi, q) => { // the chord's tones over its root, a 7th or a 9th where it names one
+        const Q = { maj: [0, 4, 7], m: [0, 3, 7], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], sus: [0, 5, 7, 10], add9: [0, 4, 7, 14], m9: [0, 3, 7, 10, 14] }[q] || [0, 4, 7];
+        return Q.map(x => x + semi);
+      };
+      let prev = null;
+      for (const [b0, semi, q] of S.chords) {
+        const t = T(b0 * bar), len = bar * spb, pcs = tones(semi, q).map(x => ((x % 12) + 12) % 12);
+        // the pad and the keys voiced near middle C, each tone to the nearest of the last chord's (voice-led)
+        const centre = 60 + (root % 12 > 6 ? root % 12 - 12 : root % 12);
+        const v = voiceLead(prev, pcs.map(pc => (pc + root) % 12), centre); prev = v;
+        for (const m of v) Q.pad(N.bus.pad, t, m, len * 0.98, 0.045);
+        const r0 = root - 24 + (((semi % 12) + 12) % 12) - (((semi % 12) + 12) % 12 > 7 ? 12 : 0); // (the bass's root, in the octave under the voice)
+        if (style !== 'shuffle') Q.sub(N.bus.bass, t, r0, spb * (style === 'pop' ? 0.45 : 1.6), 0.2);
+        for (let k = 0; k < 4; k++) {
+          const tb = b0 * bar + k;
+          if (style === 'ballad') {
+            if (k === 0 || k === 2) for (const m of v) Q.ep(N.bus.keys, T(tb), m, spb * 1.8, 0.05);
+            Q.felt(N.bus.felt, T(tb + 0.5), v[(k + 1) % v.length] + 12, spb, 0.03);
+            if (k === 2) Q.sub(N.bus.bass, T(tb), r0 + 7, spb, 0.14);
+            if (k === 0) Q.kick(N.bus.drums, T(tb), 0, 0, 0.5); if (k === 2) Q.kick(N.bus.drums, T(tb + 0.5), 0, 0, 0.3);
+            if (k === 1 || k === 3) Q.snare(N.bus.drums, T(tb), 0, 0, 0.12);
+            Q.hat(N.bus.drums, T(tb), 0, 0.1, 0.018); Q.hat(N.bus.drums, T(tb + 0.5), 0, 0.1, 0.012);
+          } else if (style === 'shuffle') {
+            if (k === 1 || k === 3) for (const m of v) Q.ep(N.bus.keys, T(tb), m, spb * 0.6, 0.05);
+            if (k === 2) for (const m of v) Q.ep(N.bus.keys, T(tb + 0.5), m, spb * 0.4, 0.035);
+            Q.sub(N.bus.bass, T(tb), r0 + [0, 7, 12, 7][k], spb * 0.8, 0.16);
+            if (k === 0 || k === 2) Q.kick(N.bus.drums, T(tb), 0, 0, 0.45);
+            if (k === 1 || k === 3) Q.snare(N.bus.drums, T(tb), 0, 0, 0.14);
+            Q.hat(N.bus.drums, T(tb), 0, 0.1, 0.02); Q.hat(N.bus.drums, T(tb + 0.5), 0, 0.1, 0.014);
+          } else { // pop: eighths in the keys and the bass, four on the floor under a backbeat
+            for (const e of [0, 0.5]) { Q.ep(N.bus.keys, T(tb + e), v[(k * 2 + (e ? 1 : 0)) % v.length] + 12, spb * 0.45, 0.035); if (k || e) Q.sub(N.bus.bass, T(tb + e), r0, spb * 0.4, 0.15); }
+            if (k === 0) for (const m of v) Q.ep(N.bus.keys, T(tb), m, spb * 1.5, 0.04);
+            Q.kick(N.bus.drums, T(tb), 0, 0, 0.5);
+            if (k === 1 || k === 3) Q.snare(N.bus.drums, T(tb), 0, 0, 0.17);
+            Q.hat(N.bus.drums, T(tb + 0.5), 0, k === 3 ? 0.4 : 0.1, 0.024); Q.hat(N.bus.drums, T(tb), 0, 0.1, 0.012);
+          }
+        }
+      }
+      // the tune, sung by the guide voice
+      for (const [b, semi, len] of S.notes) Q.vox(N.bus.lead, T(b), root + semi, Math.max(0.12, (T(b + len) - T(b)) * 0.92), 0.1);
+      // the song's last chord rung out by the felt piano
+      const last = S.chords[S.chords.length - 1];
+      if (last) for (const m of (prev || [])) Q.felt(N.bus.felt, T((S.bars) * bar), m, spb * 4, 0.05);
+      return ev.sort((a, b) => a[0] - b[0]);
+    }
     return {
       start, stop, set, sting, volume, describe, impulse, // (impulse: the score's room, for tools/reverb_check.js)
       get playing() { return !!ctx && !!timer; },
       get off() { return vol === 0; },
       get state() { return Object.assign({}, st); },
-      _render: render,
+      _render: render, _song: score,
     };
   }
 
@@ -677,5 +766,29 @@ window.OEMusic = (function () {
     }
     return { stop, made };
   }
-  return { create, bounce, loop, describe, slots: SLOTS, palettes: PALETTES, stings: STING_KINDS, modes: TRAVEL };
+  // A song's beat on its clock (seconds from the render's start): SONG_LEAD of silence first, and a shuffle's off-beat
+  // eighths late, at two thirds of the beat. The karaoke box's lyrics and marks are read from the same clock (karaoke.js)
+  const SONG_LEAD = 0.4;
+  function beatTime(S, beat) {
+    const spb = 60 / S.bpm, w = Math.floor(beat), f = beat - w;
+    const sw = S.swing ? (f < 0.5 ? f * (2 / 3) / 0.5 : 2 / 3 + (f - 0.5) * (1 / 3) / 0.5) : f;
+    return SONG_LEAD + (w + sw) * spb;
+  }
+  // A fixed score rendered offline: S = { bpm, root (MIDI), style 'ballad' | 'shuffle' | 'pop', swing, bars, chords:
+  // [[bar, semitones over the root, quality]], notes: [[beat, semitones over the root, beats]] }. Deterministic, at full
+  // volume; the buffer plays on the audio thread (a desktop) or as a phone's tune (audio.js tune, docs/SOUND.md)
+  function song(S, sampleRate = 44100) {
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OC) return Promise.reject(new Error('no OfflineAudioContext'));
+    const seconds = beatTime(S, S.bars * 4) + 3.5;
+    const off = new OC(2, Math.ceil(seconds * sampleRate), sampleRate);
+    const ev = create({ volume: 1, persist: false, seed: 0x5096 })._song(off, S), STEP = 2;
+    let i = 0;
+    const feed = upto => { while (i < ev.length && ev[i][0] < upto) ev[i++][1](); };
+    feed(STEP + 0.5);
+    if (off.suspend) for (let t = STEP; t < seconds - 0.1; t += STEP) off.suspend(t).then(() => { feed(t + STEP + 0.5); off.resume(); });
+    else feed(Infinity); // (an old Safari's offline context cannot be suspended: every note at once)
+    return off.startRendering();
+  }
+  return { create, bounce, loop, describe, song, beatTime, slots: SLOTS, palettes: PALETTES, stings: STING_KINDS, modes: TRAVEL };
 })();
