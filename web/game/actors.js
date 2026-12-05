@@ -588,9 +588,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   }
   // ------------------------------------------------------------ benches: places to sit
   // Each bench is a smart object in the sense of Unreal's Smart Objects (find, claim, use,
-  // release), placed from open data the way GTA V places its scenario points: two seats, a
+  // release), placed from open data the way a large city sandbox game places its scenario points: two seats, a
   // facing, and the point on a footway where a walker leaves the path for it. It advertises
-  // sun or shade, as objects advertise what they offer in The Sims; game.js keeps `lit` up to
+  // sun or shade, as objects advertise what they offer in a life-simulation game; game.js keeps `lit` up to
   // date and decides how much that matters today.
   function benches(flat, net, nav) {
     const list = [], byLine = new Map(), tmp = {};

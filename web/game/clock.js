@@ -6,7 +6,7 @@
 'use strict';
 window.OEGameClock = function (g) {
   // ------------------------------------------------------------ clock: the place's own time, now, running in real time
-  // unless the player picks another hour or speed (the menu: 30 times real time as in GTA, 120, or paused)
+  // unless the player picks another hour or speed (the menu: 30 times real time as in the city sandbox games, 120, or paused)
   const clock = { y: g.CITY.year || new Date().getFullYear(), m: 3, d: 21, min: 600, scale: 1, frozen: false, own: false };
   // the traffic's rules by the hour (junctions.js: turns banned and streets shut at some hours) go by this clock
   let dowKey = '', dow = 0;

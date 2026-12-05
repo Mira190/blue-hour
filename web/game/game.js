@@ -2071,6 +2071,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return wardrobe;
   }
   const perch = window.OEPerch ? OEPerch.create({ G, floorAt: (x, y) => { const f = nav.floorAt(x, y, Math.max(0, nav.terrain(x, y)) + 1); return f ? f.z : null; } }) : null;
+  // the flat you live in, on the walk (home.js, docs/HOME.md): fetched as you come near its building, kept as you left it
+  let home = null;
+  const homeMake = () => { if (!home && window.OEHome) home = OEHome.create({ scene: world, compile: obj => compileFor0(obj).catch?.(() => {}), nav, W, player, cam, FOOT, A, H, perch, clock: () => clock, setClock: (...a) => setClock(...a), isWalk: () => !!walk, daylight: () => (sun ? Math.max(0, Math.min(1, (sun.altitude + 6) / 14)) : 0), quality: QC.lean ? 'low' : 'high' }); return home; };
   // the street's pastimes on the walk: the capsule machines at Center Gai's mouth (pastimes.js, gacha.js; docs/PASTIMES.md)
   const pastimes = window.OEPastimes ? OEPastimes.create({ scene: world, renderer, nav, W, player, A, H, stage, touch, get camera() { return camera; }, look: () => live.look, isWalk: () => !!walk, keysClear: () => keys.clear(),
     daylight: () => (sun ? Math.max(0, Math.min(1, (sun.altitude + 6) / 14)) : 0), compile: obj => { try { renderer.compile(obj, camera); } catch (e) { /* compiled as it is drawn */ } },
@@ -2205,10 +2208,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // Your car waits at the kerb near the start (game.vehicles.car: { model, colour, accent, seat }; the supercar unless a city says) and
   // stays where you leave it; the phone brings it to you. Raise your hand at the kerb (Y) and a
   // taxi pulls in: the nearest free one coming your way, or one from round the corner. Or order
-  // a ride on the phone (N), as GTA VI's Ryde Me app does: say where first, and a private-hire
+  // a ride on the phone (N), as the ride apps of the city sandbox games do: say where first, and a private-hire
   // car comes to your side of the street. You get in the back (a taxi driver asks where to), and
   // the driver takes you by road, talking about what you pass, as a local would. F skips
-  // the trip, as in GTA V. Whichever it is arrives within half a minute: it sets out from a
+  // the trip, as those games do. Whichever it is arrives within half a minute: it sets out from a
   // street chosen so the trip, timed by driving it in a dry run, takes 14 to 25 s, and it drives
   // briskly while it is well out of your sight. The phone shows it coming as a ride app does: the
   // car on the map moving along its route to the pick-up, and the time it will take.
@@ -4648,6 +4651,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (player.mode === 'car') return myCar.D.st.speed < 1.5 ? { key: 'E', walk: true, text: OEI18n.t('game.act.get_out'), act: exitCar } : null;
     if (player.mode === 'ride') return ride && ride.phase !== 'asking' && ride.drv.st.v < 0.5 ? { key: 'E', story: true, text: ride.phase === 'arrived' ? OEI18n.t('game.act.get_out_at', { name: ride.dest.name }) : OEI18n.t('game.act.get_out_here'), act: leaveRide } : null;
     if (player.auto) return player.auto.label ? { key: '', text: player.auto.label } : null;
+    const ha = walk && home && home.action(); // (at home: its switches, its kettle, its futon, its lift; home.js)
+    if (ha) return ha;
     let bn = null, bd = 3.2;
     // (within reach, 3.2 m, and on your level: the prompt is offered only at arm's length, never across the street, and in
     // the frame or not, as someone beside you on a phone held upright is out of its narrow frame. A ray through the solids
@@ -4892,7 +4897,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // to the pilot's door (round the nose from the far side) and a climb onto the skid and into the seat, posed from the
   // walk and the sitting clips with nothing of its own for the climb: seconds of nothing between the key and the seat;
   // on a phone the camera was pressed into the hull as you climbed, and from behind the tail the walk round never got
-  // to the door at all. The games whose climb in is shown (GTA) have a captured clip for each door of each machine and
+  // to the door at all. The games whose climb in is shown have a captured clip for each door of each machine and
   // fit the hands to it; without one, the cut hidden in a move of the camera is what reads as getting in. Out the same
   // way: on your feet beside the door, the view coming down to you there, the door swinging shut behind you.
   const HALF_PI = Math.PI / 2, HELI_STEPS = 4;
@@ -5068,9 +5073,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const { bigCanvas, mapPop, toggleMap, toggleMenu, togglePass } = OEGameMenus({ get $() { return $; }, get $$() { return $$; }, get drawBig() { return drawBig; }, get menuSync() { return menuSync; }, get on() { return on; }, get picked() { return picked; }, set picked(v) { picked = v; }, get renderPassport() { return renderPassport; }, get parkTitle() { return parkTitle; }, get story() { return story; }, get storyLog() { return storyLog; }, get tonight() { return tonight; }, set tonight(v) { tonight = v; }, get travelKey() { return travelKey; }, set travelKey(v) { travelKey = v; }, get walk() { return walk; }, set walk(v) { walk = v; }, get walkTalk() { return walkTalk; }, get walkUi() { return walkUi; }, set walkUi(v) { walkUi = v; } });
 
   // ------------------------------------------------------------ map travel
-  // Any time, from the map, as Genshin Impact's and Breath of the Wild's maps let you: to the city's
+  // Any time, from the map, as the open-world games' maps let you: to the city's
   // landmarks (scene.labels), its travel points, trig stations and wharves, your car, the start, or
-  // any spot you pick, the way Flight Simulator's world map drops you anywhere. On foot, in your car
+  // any spot you pick, the way a flight simulator's world map drops you anywhere. On foot, in your car
   // (it comes along to a kerb there) or in a taxi (it lets you out). A landmark is framed on arrival
   // as Google Earth's fly-to frames a place: you stand back from it by about its height, on a spot
   // with a clear line of sight to its upper part through the 2 m surface model, lit from behind you
@@ -6359,7 +6364,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const held = dlg.holds || !!closeup || cine.label === 'hop' || cine.label === 'survey' || cine.label === 'closer' || (cine.active && cine.label === 'overture') || !!(story && story.film);
     const angling = !!fish && !!fish.api && fish.api.on(); // standing with a line out: the rod has the keys
     if (player.mode === 'foot' && angling) { player.speed = 0; gaitChip(player.walking ? 'walk' : 'run'); player.rig.animate(dt, 0, 'ground', clockT); }
-    else if (player.mode === 'foot') { const bw = bounds && playing && !held && !player.auto ? bounds.walk(dt, player, cam, fwd, side) : null; walkStep(dt, held ? 0 : bw ? bw.fwd : fwd, held ? 0 : bw ? bw.side : side); if (bw) bounds.walkHold(player, dt, (x, y) => nav.walk(x, y, player.z, true).ok); } // (the planned area's edge: bounds.js)
+    else if (player.mode === 'foot') { const bw = bounds && playing && !held && !player.auto && !(home && home.free()) ? bounds.walk(dt, player, cam, fwd, side) : null; walkStep(dt, held ? 0 : bw ? bw.fwd : fwd, held ? 0 : bw ? bw.side : side); if (bw) bounds.walkHold(player, dt, (x, y) => nav.walk(x, y, player.z, true).ok); } // (the planned area's edge: bounds.js)
     else if (player.mode === 'heli') {
       const lift = (k('Space') ? 1 : 0) - (k('KeyC') || k('ShiftLeft') || k('ShiftRight') ? 1 : 0) + touchLift;
       const events = [];
@@ -6628,6 +6633,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const calm = active && !dlg.open && !uiOpen() && phone.el.hidden && !photo.on && !document.querySelector('[data-hush]:not([hidden])');
       places.update(dt, player.x, player.y, player.z, active, calm);
     }
+    if (walk && homeMake()) {
+      home.update(dt);
+      const hr = home.inside() ? { name: home.room } : null;
+      if (!(doors && doors.doors.length) && !!hr !== !!room) { room = hr; if (window.OEVis) OEVis.hold('room', !!hr); } // (indoors: the room's sound, A.place)
+    } else if (home) home.update(dt);
     if (doors && doors.doors.length) {
       // (you open them: the locals stand or sit where they are, and one at a table near the door
       // mustn't hold it open)
@@ -7638,8 +7648,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       return 1;
     };
     // (what of that is solid: all of it but the leaves, for the lens never to stand behind it, below)
-    const solidCut = (a, b) => { const f = nav.clearFraction(a, b); return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && thin(a, b) ? 1 : f, wallCut(a, b), ceilCut(a, b)); };
-    const clear = player.mode === 'lift' ? () => 1 : (a, b) => { const f = nav.clearFraction(a, b), g = leafy.length ? leaves(a, b) : 1; return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && !air && thin(a, b) ? 1 : f, g, wallCut(a, b), ceilCut(a, b)); };
+    // (in the flat and its building, home.js, nothing is thin: every way the lens is stopped is a wall, and thin()'s lines
+    // either side of the way start inside the building's prism, which a sweep that starts in a solid does not meet; the lens
+    // went through the kitchen's wall and looked down at the street from outside the building)
+    const camHome = !!(home && home.room);
+    const solidCut = (a, b) => { const f = nav.clearFraction(a, b); return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && !camHome && thin(a, b) ? 1 : f, wallCut(a, b), ceilCut(a, b)); };
+    const clear = player.mode === 'lift' ? () => 1 : (a, b) => { const f = nav.clearFraction(a, b), g = leafy.length ? leaves(a, b) : 1; return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && !air && !camHome && thin(a, b) ? 1 : f, g, wallCut(a, b), ceilCut(a, b)); };
     const orbit = (lift, out) => { const pitch = Math.min(1.35, cam.pitch + lift), cp = Math.cos(pitch); return out.set(camTarget.x - Math.sin(cam.yaw) * cp * dist, camTarget.y + Math.sin(pitch) * dist, camTarget.z + Math.cos(cam.yaw) * cp * dist); };
     // (and on foot, low among the people since issue 71, over whoever stands in the line from the lens to your head: the
     // lowest lift clear of the walls that is clear of them too, up to CROWD_LIFT; past that the view waits for them to
@@ -7673,7 +7687,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const seek = !!cam.seek, hemmed = want.f < 0.5 || want.lift >= 0.8 || (seek && want.lift > 0.3);
     const chose = !!cam.hand && Math.abs(angDiff(cam.yaw, cam.hand.yaw)) < 0.25 && Math.hypot(player.x - cam.hand.x, player.y - cam.hand.y) < 2;
     cam.seek = false;
-    if (close && player.mode === 'foot' && !fpOn && hemmed && (seek || (cam.yawTo == null && !cine.active && !chose && clockT - cam.lastInput > 1))) {
+    // (not in the flat's rooms and its building's corridor, home.js: there every way the lens could turn to is a wall, and in a
+    // corridor 1.4 m wide the open side it found was the one in front of you, the frame your face from a hand away on a phone)
+    if (close && player.mode === 'foot' && !fpOn && hemmed && !camHome && (seek || (cam.yawTo == null && !cine.active && !chose && clockT - cam.lastInput > 1))) {
       cam.hem = (cam.hem || 0) + dt;
       if (seek || jumped || cam.hem > 0.3) {
         const yaw0 = cam.yaw, first = angDiff(player.h, yaw0) < 0 ? -1 : 1, LOW = [0, 0.15, 0.3]; // (towards behind where you face first: you look where you go)
@@ -8486,7 +8502,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },
-     get story() { return story; }, storyLog, gamepad, makeGuide, guideMade: () => guideMade, GUIDE_BODY, npcLoad: n => npcLoad(n), held: () => simHold, turnRide: () => { if (!ride) return 'no ride'; if (ride.turn) return 'turning'; ride.turnNo = ''; turnRound(ride, 0, true); return ride.turn ? 'turning' : ride.turnNo || 'not turned'; }, governor: gov, glFound, pxScale: () => gov.scale, walkTalk: () => walkTalk, carComing: () => !!carCome, walkCalls, npcsReady, lateReady, late, neon, mirror, busy, cityNoise: () => CITY_NOISE, soundPlace: () => sndPlace, sound: () => (SND ? { junction: sndJ ? sndJ.id : null, walk: !!(sndJ && sndJ.arms.some(a => junctions.walk(a))), near: sndCount } : null), crowdAuto: v => { crowdAuto = v !== false; if (!crowdAuto) crowd.want = null; applyDensity(); }, t: () => clockT, overture: () => overture, frame: dt => { simulate(dt); updateCamera(dt, false); }, deckPlan, roadsNow, arriving: () => !!arriving, settleArrival, musterScramble, opening: () => OPENING, openingHere, startTour, welcome, onboard: OEOnboard, route: { get mode() { return routeMode; }, set: setRouteMode, peek: peekRoute, PEEK: ROUTE_PEEK }, vlib, peopleLib: lib, posts, junctions, rideEta: () => (ride ? eta(ride) : 0), flyover, Wd, colonies, flocks, dayLimits, footNet, crowdNet, travelTo, travelGroups, standFor, seenNow, bodyOf, B, landmarks, GAIT, toggleMap, scene, mapPins: () => bigPins, mapChips: () => bigChips.map(c => ({ x0: c[0], y0: c[1], x1: c[2], y1: c[3], id: c[4].id })), region, mapView: () => ({ z: mapZ.z, cx: mapZ.cx, cy: mapZ.cy, names: bigNames.slice(), picked: !mapPop.hidden }), benches, sunWant, benchTalk, advance, nextView, viewBlend, COCKPIT, cockpitGlass, atmos, nightFill, dlg, cine, photo, photoMode, snapPhoto, hopTo, craneIn, live, VP, viewshed, survey, renderPassport, guess, guessStart, guessCheck, completeQuest, LINES, ls, tracked, cycleTrack, openLines, lastDock: () => lastDock, waypoint: w => { waypoint = w; }, player, myCar: () => myCar, ride: () => ride, rideSeat, kerbAction, hail, orderRide, cancelRide, boardRide, leaveRide, skipRide, enterCar, exitCar, bringCar, resetCar, destinations, roads, carBoxes, phoneShow, KEEP, heli, heliBlock, heliHome: () => heliHome, heliFree: () => heliFree, heliHomeWhy: () => heliHomeWhy, heliHomeLast: () => heliHomeLast, helipads: G.helipads, fer, rail, trains, npcs, crowd, cars, nav, clock, setClock, qs: () => qs, quest, step, completeStep, talkTo, board, alight, boardRail, alightRail, railStation, interact, enterHeli, exitHeli, heliCoach: () => coachHeli, spawn, objective, lens, camera, cam, DSM, G, ways, gold, guide: () => guide, roadNet, currentAction, keys, lifts, rideLift, liftRide: () => liftRide, doors, room: () => room, liftCar, deckOf, deckStand, places, lookAt, framePhoto, trackNear, care, weather, crowdDraw: () => crowdDraw, life };
+     get story() { return story; }, storyLog, gamepad, makeGuide, guideMade: () => guideMade, GUIDE_BODY, npcLoad: n => npcLoad(n), held: () => simHold, turnRide: () => { if (!ride) return 'no ride'; if (ride.turn) return 'turning'; ride.turnNo = ''; turnRound(ride, 0, true); return ride.turn ? 'turning' : ride.turnNo || 'not turned'; }, governor: gov, glFound, pxScale: () => gov.scale, walkTalk: () => walkTalk, carComing: () => !!carCome, walkCalls, npcsReady, lateReady, late, neon, mirror, busy, cityNoise: () => CITY_NOISE, soundPlace: () => sndPlace, sound: () => (SND ? { junction: sndJ ? sndJ.id : null, walk: !!(sndJ && sndJ.arms.some(a => junctions.walk(a))), near: sndCount } : null), crowdAuto: v => { crowdAuto = v !== false; if (!crowdAuto) crowd.want = null; applyDensity(); }, t: () => clockT, overture: () => overture, frame: dt => { simulate(dt); updateCamera(dt, false); }, deckPlan, roadsNow, arriving: () => !!arriving, settleArrival, musterScramble, opening: () => OPENING, openingHere, startTour, welcome, onboard: OEOnboard, route: { get mode() { return routeMode; }, set: setRouteMode, peek: peekRoute, PEEK: ROUTE_PEEK }, vlib, peopleLib: lib, posts, junctions, rideEta: () => (ride ? eta(ride) : 0), flyover, Wd, colonies, flocks, dayLimits, footNet, crowdNet, travelTo, travelGroups, standFor, seenNow, bodyOf, B, landmarks, GAIT, toggleMap, scene, mapPins: () => bigPins, mapChips: () => bigChips.map(c => ({ x0: c[0], y0: c[1], x1: c[2], y1: c[3], id: c[4].id })), region, mapView: () => ({ z: mapZ.z, cx: mapZ.cx, cy: mapZ.cy, names: bigNames.slice(), picked: !mapPop.hidden }), benches, sunWant, benchTalk, advance, nextView, viewBlend, COCKPIT, cockpitGlass, atmos, nightFill, dlg, cine, photo, photoMode, snapPhoto, hopTo, craneIn, live, VP, viewshed, survey, renderPassport, guess, guessStart, guessCheck, completeQuest, LINES, ls, tracked, cycleTrack, openLines, lastDock: () => lastDock, waypoint: w => { waypoint = w; }, player, myCar: () => myCar, ride: () => ride, rideSeat, kerbAction, hail, orderRide, cancelRide, boardRide, leaveRide, skipRide, enterCar, exitCar, bringCar, resetCar, destinations, roads, carBoxes, phoneShow, KEEP, heli, heliBlock, heliHome: () => heliHome, heliFree: () => heliFree, heliHomeWhy: () => heliHomeWhy, heliHomeLast: () => heliHomeLast, helipads: G.helipads, fer, rail, trains, npcs, crowd, cars, nav, clock, setClock, qs: () => qs, quest, step, completeStep, talkTo, board, alight, boardRail, alightRail, railStation, interact, enterHeli, exitHeli, heliCoach: () => coachHeli, spawn, objective, lens, camera, cam, DSM, G, ways, gold, guide: () => guide, roadNet, currentAction, keys, lifts, rideLift, liftRide: () => liftRide, doors, room: () => room, liftCar, home: () => home, deckOf, deckStand, places, lookAt, framePhoto, trackNear, care, weather, crowdDraw: () => crowdDraw, life };
   // (for the walk's line and its checks, tools/walk_line.js and tools/walk_play.js: on a line of their own)
   window.__game.replay = replay; // (tools/replay_check.js)
   Object.assign(window.__game, { npcById: id => npcById(id), npcMove: (...q) => npcMove(...q), walkLine: () => (walkTalk && walkTalk.line ? walkTalk.line() : null),

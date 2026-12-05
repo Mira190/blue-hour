@@ -65,6 +65,8 @@
 //   - on SHIBUYA SKY's roof the helicopter does not stand on its pad, cannot be boarded, does not show its keys (on a
 //     phone: Up and Down), does not climb, the corner does not say its height, or landed, nothing lets you out
 //     (NO_RIDE=1 leaves the car and the helicopter out);
+//   - at the flat's building's door (home.js) the flat is not fetched, or in its hall the lift does not offer to take you up
+//     to the flat (the flat itself: tools/home_play.js);
 //   - at Center Gai's mouth the capsule machines' shopfront is not built, or facing a machine nothing offers to turn it
 //     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
 //   - beside Saki at the Scramble's corner (one of the street's regulars, locals.js) no Talk to Saki, or her talk has no
@@ -1584,6 +1586,24 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     }
   }
   await pace();
+  { // home (home.js, docs/HOME.md): at its building's door the flat is fetched, and in its hall the lift offers to take you up
+    // (the flat itself is played by tools/home_play.js)
+    const h = await p.evaluate(async () => {
+      const g = window.__game, H = g.home && g.home();
+      if (!H) return { why: 'no home' };
+      for (let i = 0; i < 150 && !H.plan; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+      if (!H.plan) return { why: 'no plan' };
+      const o = H.plan.door_out; g.spawn([o[0], o[1] - 3]);
+      for (let i = 0; i < 400 && !H.loaded; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+      if (!H.loaded) return { why: 'not fetched at its door' };
+      const s = H.plan.spots.lift_up; Object.assign(g.player, { mode: 'foot', x: s.at[0], y: s.at[1], z: H.z6 + s.at[2], speed: 0 });
+      if (g.dlg.open && g.dlg.quit) g.dlg.quit();
+      for (let i = 0; i < 6; i++) g.frame(0.05);
+      const a = g.currentAction();
+      return { text: a ? a.text : '', room: H.room, n: H.plan.number };
+    });
+    if (h.why || !h.text.includes(h.n) || h.room !== 'hall') fail(`home: ${JSON.stringify(h)}`); else ok(`home: in the building's hall, "${h.text}"`);
+  }
   { // the street's pastimes (pastimes.js, docs/PASTIMES.md): at Center Gai's mouth the capsule machines built, and one offered
     const m = await p.evaluate(async () => {
       const g = window.__game, P = g.pastimes;

@@ -174,7 +174,7 @@ raising the pitch before pulling in. Modes switch by code paths, not by blends.
   target already gives the subject.
 - **Damping when occluded,** so the camera doesn't pop when a lamp post or a
   hanger passes between it and the player.
-- **Photo mode,** as in Marvel's Spider-Man (added in patch 1.04). Freeze the
+- **Photo mode,** as in a superhero open world (added in a patch after release). Freeze the
   simulation, free the camera within a radius, set the date and time, and keep the
   real shadows. Nothing else can show the exact sun on a real place, so this fits
   the project well. The share card can carry the sun position and the time.
@@ -209,8 +209,8 @@ What the survey found (design only; no code taken):
   near-clipping-plane intersect the avatar" (keep a gap, or fade the avatar); #12, an
   occluder from behind pulls in rather than swings; #14 and #16, distance and pitch go
   together, so a short arm is not a steep one.
-- **Fading the character the lens is near** is common in shipped games (Super Mario
-  Odyssey's dots, seen and described by others; Unreal's `DitherTemporalAA` recipe). No
+- **Fading the character the lens is near** is common in shipped games (a 3D platformer's
+  dots, seen and described by others; Unreal's `DitherTemporalAA` recipe). No
   primary source gives distances. This game decided the other way for people near the lens
   (issue 129, `people.js`): a person is in the picture whole or out of it whole, with no fade
   in any person's material. So the last resort here is the same whole take-out, and no new
@@ -314,7 +314,7 @@ target, which is a small IK.
 
 ## 5. Crowds and traffic
 
-**Unreal's City Sample** (*The Matrix Awakens*):
+**Unreal's City Sample** (Epic's city demo):
 - **Mass and ZoneGraph.** Crowds and traffic both run on Mass, an entity system.
   They move along ZoneGraph lanes, a light corridor graph. Spawners for crowds,
   intersections, traffic and parked cars place agents along the lanes.
@@ -325,16 +325,16 @@ target, which is a small IK.
   Crowd (velocity sampling biased towards the desired direction), one or the other.
   Unity and Godot (RVO2) avoid with reciprocal velocity obstacles too.
 
-**GTA V** fills its streets from **scenario points**. Points such as
+**The large city sandbox games** fill their streets from **scenario points**. Points such as
 `PROP_HUMAN_SEAT_BENCH`, `WORLD_HUMAN_SMOKING` and `WORLD_HUMAN_DRINKING` carry:
 - a ped model set;
 - a time window;
 - a probability and a radius;
 - how long the ped stays.
 
-Scenario density is a separate knob from ambient walkers. **The Sims** puts the
+Scenario density is a separate knob from ambient walkers. **A life-simulation game** puts the
 choice in the objects. Each object *advertises* which needs it satisfies, the
-advertisement weakens with distance, and a Sim picks what makes it happiest
+advertisement weakens with distance, and a person picks what makes it happiest
 (Forbus and Wright, 2001). **Unreal's Smart Objects** formalise the same idea:
 find, claim, use, release.
 
@@ -412,7 +412,7 @@ people sit.
 - **Trees.** Bench shade counts buildings and landmarks. The trees are in
   `places.json` and could be added as shade.
 - **Density by place and time.** Make the 450 m spawn radius an "active area" in
-  the sense of Left 4 Dead's director, which populates the areas around the players
+  the sense of a cooperative shooter's director, which populates the areas around the players
   and deletes wanderers that leave. Weight spawns by footfall: more at Circular
   Quay at 8:30 and 17:30, and on the Opera House steps at sunset.
 
@@ -463,7 +463,7 @@ the best one.
 
 The best structures to borrow are the ones that turn real places into goals:
 
-- **Viewpoints** (*Assassin's Creed*): climbing a viewpoint and synchronising
+- **Viewpoints** (the historical open-world games): climbing a viewpoint and synchronising
   unfogs that part of the map. Sydney has real ones:
   - the Pylon Lookout;
   - Observatory Hill;
@@ -473,11 +473,11 @@ The best structures to borrow are the ones that turn real places into goals:
   Here the reveal can be the actual **viewshed**: ray-cast the surface model from
   the viewpoint and unfog exactly the cells you can see. That is the same code as
   the sun meter, with the viewpoint in place of the sun.
-- **A career** (*Microsoft Flight Simulator 2024*): a certification tree, flights
+- **A career** (a world-scale flight simulator, 2024): a certification tree, flights
   earning XP and reputation, and difficulty-rated missions. Here: surveyor grades.
   The ferry helm, helicopter landings and the sun-access checks become licences
   with a score, as the docking score already is.
-- **A director** (*Left 4 Dead*): it paces play by tracking each player's intensity.
+- **A director** (a cooperative zombie shooter): it paces play by tracking each player's intensity.
   There is no combat here, but a director can schedule the city's real rhythms:
   - the ferry horn on departure;
   - buskers at Circular Quay;
@@ -574,12 +574,12 @@ more.
 | 3 | ✅ Crowd avoidance on lanes, and around the player | RVO, Detour Crowd | `actors.js` | done |
 | 4 | Interaction scoring with line of sight | Lyra, EQS | `game.js` → `interact.js` | S |
 | 5 | Input actions, mapping contexts, gamepad, hold to exit | Enhanced Input | `input.js` | S–M |
-| 6 | ✅ Benches as smart objects, with real facings, sitting and a sun-aware choice. Still to do: viewpoints, bus stops, café seating and tree shade. | GTA scenarios, The Sims, Smart Objects | `actors.js`, `people.js`, `game.js` | done; the rest M |
+| 6 | ✅ Benches as smart objects, with real facings, sitting and a sun-aware choice. Still to do: viewpoints, bus stops, café seating and tree shade. | city sandbox scenarios, life-simulation objects, Smart Objects | `actors.js`, `people.js`, `game.js` | done; the rest M |
 | 7 | Fixed timestep and a module split | Unreal framework, physics sub-stepping | `game.js` | M |
 | 8 | NPC routines over the day | StateTree, AI Perception | `npc.js`, `city.json` | M |
 | 9 | Quests as tag conditions | Gameplay Tags | `quests.js`, `city.json` | M |
 | 10 | Speed blend, foot IK on steps, turn in place | Blend spaces, Control Rig, distance matching | `people.js` | M |
-| 11 | Viewpoints with a real viewshed, and photo mode | Assassin's Creed, Spider-Man | `game.js`, `sun.js`, `hud.js` | M |
+| 11 | Viewpoints with a real viewshed, and photo mode | historical open worlds, a superhero open world | `game.js`, `sun.js`, `hud.js` | M |
 | 12 | Camera rigs per mode, blended, with a dialogue rig | Gameplay Cameras, Cinemachine | `camera.js` | M |
 | 13 | Landmark collision on the meshes | CMC against complex collision | `collision.js` | M |
 | 14 | three.js upgrade with import maps | — | all of `web/` | L |
@@ -625,25 +625,20 @@ Checked in October 2026. Unreal's online documentation serves 5.8.
   [Cinemachine Deoccluder](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/CinemachineDeoccluder.html).
 - Source SDK 2013: [movement code](https://github.com/ValveSoftware/source-sdk-2013/tree/master/src/game/shared),
   [licence](https://github.com/ValveSoftware/source-sdk-2013/blob/master/LICENSE).
-- GTA V scenario points, from community tools (Rockstar publishes no documentation):
+- A city sandbox game's scenario points, from community tools (its maker publishes no documentation):
   [CodeWalker types](https://github.com/dexyfex/CodeWalker/blob/master/CodeWalker.Core/GameFiles/MetaTypes/MetaTypes.cs),
-  [scenario list](https://github.com/DurtyFree/gta-v-data-dumps/blob/master/scenariosCompact.json).
-- The Sims: Forbus and Wright,
-  [Some notes on programming objects in The Sims](https://qrg.northwestern.edu/papers/Files/Programming_Objects_in_The_Sims.pdf).
-- Left 4 Dead: Booth,
-  [The AI Systems of Left 4 Dead](https://steamcdn-a.akamaihd.net/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf).
-- Assassin's Creed viewpoints:
-  [Ubisoft](https://www.ubisoft.com/en-us/game/assassins-creed/news/6ogkWkxq1HusqpqGtQvCpn/assassins-creed-shadows-summer-roadmap-update).
-  Spider-Man photo mode:
-  [PlayStation Blog](https://blog.playstation.com/2018/09/07/marvels-spider-man-swings-into-stores/).
+  and a community scenario list.
+- A life-simulation game's objects: Forbus and Wright, notes on programming its objects (Northwestern University, 2001).
+- A cooperative shooter's director: Booth, on its AI systems (Valve, 2009).
+- Viewpoints in the historical open worlds: their maker's roadmap notes.
+  A superhero open world's photo mode: PlayStation Blog, 7 September 2018.
 - Climate for the bench choice, monthly mean daily maximum temperatures from the
   Bureau of Meteorology:
   [Sydney (Observatory Hill) 066062](https://www.bom.gov.au/climate/averages/tables/cw_066062.shtml),
   1859–2020;
   [Melbourne (Olympic Park) 086338](https://www.bom.gov.au/climate/averages/tables/cw_086338.shtml),
   since 2013. That is a short record, but it is the current central-Melbourne station.
-- Microsoft Flight Simulator 2024 career:
-  [Xbox Wire](https://news.xbox.com/en-us/2024/11/15/microsoft-flight-simulator-2024-creating-career-mode-for-all-players/).
+- A world-scale flight simulator's career mode: Xbox Wire, 15 November 2024.
 - Libraries:
   [recast-navigation-js](https://github.com/isaac-mason/recast-navigation-js),
   [Rapier character controller](https://rapier.rs/docs/user_guides/javascript/character_controller),

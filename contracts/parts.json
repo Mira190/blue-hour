@@ -43,7 +43,8 @@
     "web/game/places.js",
     "web/game/modeltext.js",
     "web/game/quests.js",
-    "web/game/wardrobe.js"
+    "web/game/wardrobe.js",
+    "web/game/home.js"
    ],
    "checks": [
     "story",
@@ -60,6 +61,9 @@
     "OEGameModelText": [],
     "OEGameQuests": [],
     "OEHappen": [
+     "create"
+    ],
+    "OEHome": [
      "create"
     ],
     "OEKoban": [
@@ -1150,7 +1154,10 @@
     "OEOutposts": [
      "list"
     ],
-    "OEPbr": [],
+    "OEPbr": [
+     "apply",
+     "load"
+    ],
     "OEQuays": [],
     "OESmallStats": [],
     "OEStreets": [

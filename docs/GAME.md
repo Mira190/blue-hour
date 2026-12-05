@@ -205,7 +205,7 @@ car stopped in the lane sounds the horn after five seconds, not before.
   on the way (held up in a jam, say), the taxi stands in its lane while you are
   beside it: <kbd>E</kbd>, <kbd>Y</kbd> or a ride ordered on the phone gets you
   back into it, where you were going offered first, rather than another taxi.
-- **A ride:** order one on the phone (<kbd>N</kbd>), as GTA VI's Ryde Me app does.
+- **A ride:** order one on the phone (<kbd>N</kbd>), as the ride-hailing app of a 2026 city sandbox game does.
   Choose where to go first, and a private-hire car sets out for the nearest kerb.
   The phone shows it as a ride app does: a map framed on the car, the pick-up
   and you, with the route it still has to drive, the car moving along it, the
@@ -266,7 +266,7 @@ coming the other way. While the car coming for you is out of your sight (more th
 40 m off and off the screen, or more than 120 m off), neither the traffic nor the
 lights hold it up, so it comes in good time, as it would in a game; in your sight
 it queues, stops at the lights and never steps further into another car. On the way they talk about what you are passing, as the people on the
-footways do: what that building is, and how tall. <kbd>F</kbd> skips the trip, as in GTA V: the camera
+footways do: what that building is, and how tall. <kbd>F</kbd> skips the trip, as in the city sandbox games: the camera
 rises, crosses the city and comes down behind the car at the kerb. The traffic
 keeps to the city's side of the road: the left in Australia, Japan and Hong
 Kong, and the right in Paris, where the cars are left-hand drive.
@@ -389,7 +389,7 @@ lines in any order and a report back.
 - **Shibuya:** cross the scramble to Aoi and back to Hachiko, read the arch over Center Gai, take the
   lift up SHIBUYA SKY, ride the escalator up the north edge onto the roof, stand at SKY EDGE and ride
   down the west edge facing Shinjuku.
-- **Sangenjaya:** the backstreets a game called Yongen-Jaya, a snack bar's front, the bathhouse,
+- **Sangenjaya:** the backstreets a game gave another name, a snack bar's front, the bathhouse,
   and the triangle after dark.
 - **Your Name** (Shinjuku): climb the 52 steps of Suga Shrine's 男坂 and read an ema.
 - **Shinjuku:** Kabukicho's arch after dark.
@@ -502,34 +502,34 @@ listed at the end.
 
 | Game | What we took | What this does that it can't |
 |---|---|---|
-| **Microsoft Flight Simulator** | Hand-built landmarks over generated filler; an assisted helicopter, since players find hovering hard. | Its buildings are generated, and it shipped errors that open data can contain. A two-storey building tagged as 212 floors in OpenStreetMap reached the sim as a Melbourne monolith. Sydney's Harbour Bridge was a flat auto-generated span until World Update VII. Here every height has a source, outliers are capped, the towers are checked against published heights, and the bridge is built to its published geometry. |
-| **Sketchbook** (three.js sandbox) | Assisted helicopter flight: the rotor cancels gravity so it hovers with no input, levels itself, damps drift and spools up before take-off, and <kbd>E</kbd> to use. Its walk to the door instead of teleporting in was taken and then let go: without a captured clip for the climb, the walk round and the climb clipped into the hull on a phone and could not reach the door from behind the tail, so <kbd>E</kbd> puts you in the seat at once, the camera's move carrying it, as Battlefield and PUBG Mobile do ("Getting in", below). | Its world is an empty sandbox. Here the world is a real city with things to do. |
-| **GTA V** | A clock running 30 times real time, so a day lasts 48 minutes. A minimap with a GPS route along the street network, which in a car keeps to the roads. A waypoint you click on the map. A crowd and traffic density setting. Hailing a taxi at the kerb, telling the driver where to go, and skipping the trip. A view from the driver's seat. | Its city is a caricature. Here the streets, wharves and sun are real, the traffic keeps to the city's side of the road at Overture speed limits, and crowds keep left as Australians do. |
-| **GTA VI** (trailers and previews; it comes out on 19 November 2026) | Ryde Me, the ride-hailing app on the phone: say where, and a car comes for you. Cars with interiors you can see into, and bodies that move on their springs. | Its taxi driver can talk to you on the way. Here what the driver says is a fact about the street you are on, worked out from the model. |
-| **Red Dead Redemption 2** (the cinematic camera on a waypoint), **Final Fantasy XV** (the Regalia's Auto, with Ignis at the wheel) | A waypoint on the map, one button, and the ride goes there by road while the camera cuts between film shots; touching the controls gives it back at once. Auto and Manual as two ways to use one car, with the time to each place shown. | Their roads are empty enough to follow a line. Here the car is in the traffic: it queues, waits at the lights and gives way by the same rules as every other car, and its screen says what it is doing and why. |
-| **Arcade racers** (Need for Speed, Burnout, Forza Horizon) | Handling for fun rather than a tyre model: speed-sensitive steering, grip of about 1 g that bends the car's path round to where it points, a handbrake drift, a view that widens with speed, and an engine note that climbs through the gears. | They are set on closed roads. Here you drive the real streets, among traffic that keeps to its lane. |
-| **Ship Simulator Extremes** | Docking as the skill moment: the ferry runs on autopilot across open water, then you bring her alongside and are scored. | Reviewers found its long cruises boring. Here the open-water legs can be skipped, and docking is optional. |
-| **Assassin's Creed Discovery Tour** | Guided learning by place: each stop is a person who explains what is in front of you, with "behind the data" honesty. | Its narration was called dry. Here the lines are short and come from the model, such as the share of Martin Place in sun on 21 June at 12:30, computed while you stand there. |
-| **Mini Tokyo 3D** (MIT; three.js on a map) and **Densha de GO!** | From Mini Tokyo 3D: every train of a line drawn on its real track from a timetable, as a function of the clock. From Densha de GO!: the station as the place where the railway is felt, with its chime, its announcement and the melody before the doors close. Ideas only; no code or assets. | Mini Tokyo 3D draws trains as coloured boxes on a map seen from above. Here you stand on the platform: the cars have their doors and liveries, and you hear them pass. |
-| **A Short Hike, Animal Crossing** | One-breath dialogue lines that you can finish with a tap, a voice beep pitched per character, and small tasks with small rewards (passport stamps). | Their worlds are invented. Here a favour is a fact about a real place. |
-| **Assassin's Creed viewpoints** | Climb to a high point, and the camera turns once round you while the names fill in. | Its viewpoints reveal what designers placed there. Here what is named is what is in sight from that spot: a line of sight through the model to each roof, with the source of each height. |
-| **GTA V character switch** | The fast-travel camera goes up, across the city and down onto the player, instead of cutting. | Its sky camera hides streaming. Here it keeps the city in one piece, and the cruise height clears the tallest roof on the route. |
+| **A world-scale flight simulator** | Hand-built landmarks over generated filler; an assisted helicopter, since players find hovering hard. | Its buildings are generated, and it shipped errors that open data can contain. A two-storey building tagged as 212 floors in OpenStreetMap reached the sim as a Melbourne monolith. Sydney's Harbour Bridge was a flat auto-generated span until World Update VII. Here every height has a source, outliers are capped, the towers are checked against published heights, and the bridge is built to its published geometry. |
+| **Sketchbook** (three.js sandbox) | Assisted helicopter flight: the rotor cancels gravity so it hovers with no input, levels itself, damps drift and spools up before take-off, and <kbd>E</kbd> to use. Its walk to the door instead of teleporting in was taken and then let go: without a captured clip for the climb, the walk round and the climb clipped into the hull on a phone and could not reach the door from behind the tail, so <kbd>E</kbd> puts you in the seat at once, the camera's move carrying it, as the large-scale shooters and the phone battle-royale games do ("Getting in", below). | Its world is an empty sandbox. Here the world is a real city with things to do. |
+| **A large city sandbox game (2013)** | A clock running 30 times real time, so a day lasts 48 minutes. A minimap with a GPS route along the street network, which in a car keeps to the roads. A waypoint you click on the map. A crowd and traffic density setting. Hailing a taxi at the kerb, telling the driver where to go, and skipping the trip. A view from the driver's seat. | Its city is a caricature. Here the streets, wharves and sun are real, the traffic keeps to the city's side of the road at Overture speed limits, and crowds keep left as Australians do. |
+| **Its sequel** (trailers and previews; it comes out on 19 November 2026) | The ride-hailing app on the phone: say where, and a car comes for you. Cars with interiors you can see into, and bodies that move on their springs. | Its taxi driver can talk to you on the way. Here what the driver says is a fact about the street you are on, worked out from the model. |
+| **A frontier-western open world** (the cinematic camera on a waypoint), **a road-trip role-playing game** (the car's Auto, with a companion at the wheel) | A waypoint on the map, one button, and the ride goes there by road while the camera cuts between film shots; touching the controls gives it back at once. Auto and Manual as two ways to use one car, with the time to each place shown. | Their roads are empty enough to follow a line. Here the car is in the traffic: it queues, waits at the lights and gives way by the same rules as every other car, and its screen says what it is doing and why. |
+| **Arcade racers** (the street, crash and open-world racing series) | Handling for fun rather than a tyre model: speed-sensitive steering, grip of about 1 g that bends the car's path round to where it points, a handbrake drift, a view that widens with speed, and an engine note that climbs through the gears. | They are set on closed roads. Here you drive the real streets, among traffic that keeps to its lane. |
+| **A ship simulator** | Docking as the skill moment: the ferry runs on autopilot across open water, then you bring her alongside and are scored. | Reviewers found its long cruises boring. Here the open-water legs can be skipped, and docking is optional. |
+| **A historical open world's educational tour mode** | Guided learning by place: each stop is a person who explains what is in front of you, with "behind the data" honesty. | Its narration was called dry. Here the lines are short and come from the model, such as the share of Martin Place in sun on 21 June at 12:30, computed while you stand there. |
+| **Mini Tokyo 3D** (MIT; three.js on a map) and **a Japanese train-driving game** | From Mini Tokyo 3D: every train of a line drawn on its real track from a timetable, as a function of the clock. From the train-driving game: the station as the place where the railway is felt, with its chime, its announcement and the melody before the doors close. Ideas only; no code or assets. | Mini Tokyo 3D draws trains as coloured boxes on a map seen from above. Here you stand on the platform: the cars have their doors and liveries, and you hear them pass. |
+| **Small exploration and life-simulation games** | One-breath dialogue lines that you can finish with a tap, a voice beep pitched per character, and small tasks with small rewards (passport stamps). | Their worlds are invented. Here a favour is a fact about a real place. |
+| **The historical open worlds' viewpoints** | Climb to a high point, and the camera turns once round you while the names fill in. | Its viewpoints reveal what designers placed there. Here what is named is what is in sight from that spot: a line of sight through the model to each roof, with the source of each height. |
+| **A city sandbox game's character switch** | The fast-travel camera goes up, across the city and down onto the player, instead of cutting. | Its sky camera hides streaming. Here it keeps the city in one piece, and the cruise height clears the tallest roof on the route. |
 | **Game Accessibility Guidelines, `prefers-reduced-motion`, app coach marks** | Camera moves that never spin or whip (a capped turn and pitch rate, a level horizon, no reversal), skippable at once, and a cut for players who ask for less motion. A first-run tour that points at one control at a time and can be skipped. | The arrival and the hops are measured frame by frame against those limits (`tools/arrival_shot.js`), and the tour runs once across every map rather than once per map. |
-| **Genshin Impact, Breath of the Wild, Flight Simulator's world map** | Travel from the map at any time, to a named place or (Flight Simulator) to any spot you pick. | Their travel points are unlocked by finding them, and they drop you on a waypoint. Here every landmark is open from the start, as a sightseer would want, and you arrive placed to see it. |
+| **The open-world fantasy games' maps, a flight simulator's world map** | Travel from the map at any time, to a named place or (the flight simulator) to any spot you pick. | Their travel points are unlocked by finding them, and they drop you on a waypoint. Here every landmark is open from the start, as a sightseer would want, and you arrive placed to see it. |
 | **Google Earth's fly-to** | Arriving framed on the place: back from it by its size, looking at it. | Its camera floats free. Here the arrival is a spot you can stand on, picked by a line of sight through the city's surface model and its trees, with the sun behind you. |
-| **GeoGuessr** | A guess scored against the answer. | Here the answer has error bars and the score shows them. For an estimated height, a good eye can be as good as the data. |
-| **Breath of the Wild** | After a short prologue, the main quests open together and can be done in any order. | Its quests end in invented places. Here each line ends in a fact about a real one. A step from one line completes while you follow another, because both are a position, a time or a sun angle in the same model. |
-| **Ghost of Tsushima photo mode** | The world holds still, and you change the time of day and the lens. | Its light is art-directed. Here the sun for the time you choose is the computed one, and the saved picture's caption says when and how high it was. |
+| **A geography guessing game** | A guess scored against the answer. | Here the answer has error bars and the score shows them. For an estimated height, a good eye can be as good as the data. |
+| **An open-world fantasy adventure (2017)** | After a short prologue, the main quests open together and can be done in any order. | Its quests end in invented places. Here each line ends in a fact about a real one. A step from one line completes while you follow another, because both are a position, a time or a sun angle in the same model. |
+| **A samurai open world's photo mode** | The world holds still, and you change the time of day and the lens. | Its light is art-directed. Here the sun for the time you choose is the computed one, and the saved picture's caption says when and how high it was. |
 | **Bruno Simon's portfolio, slowroads, Streets GL** | Instanced crowds, cars and street furniture. Detail only near the player. A hint to lower the density when the frame rate drops. | Streets GL needs a discrete GPU. This runs on a phone, with lower density there. |
-| **GTA V's scenario points, The Sims, Unreal's Smart Objects and Detour Crowd** | Benches as places to sit. Each has two seats that a passer-by claims, walks to, sits on and leaves, and each advertises what it offers. Walkers look a few seconds ahead and step aside for each other and for you. | Their people pick seats by script or by invented needs. Here they pick by the sun the model computes. At 12:30 on the winter solstice every sitter around Martin Place is on a sunny bench, though only 55% of the benches there are in sun. On a January afternoon, 92% of the benches are in sun but only 21% of the sitters. |
-| **Persona 5** | A city told district by district, each a few streets drawn closely: Shibuya's crossing, a quiet residential neighbourhood, Shinjuku at night. A district's name comes up as you arrive. Passers-by talk among themselves and you catch a line as you pass. Things to examine with one button: a vending machine, a sign, a shop front. | Its Tokyo is renamed and redrawn. Here the names are the real ones and the streets are measured. The arrival card is drawn like Tokyo's own platform signs (駅名標), with the line's colour and the stations either side. The day in parts, the ranks and the calendar came later, learned from its design ([Daily life](#daily-life-the-day-the-diary-bonds-skills-and-jobs)): here the calendar is the real one, the clock is the real sun, nothing has a deadline, and the people are our own. No combat. Persona's characters and art are not used. |
+| **City sandbox scenario points, life-simulation objects, Unreal's Smart Objects and Detour Crowd** | Benches as places to sit. Each has two seats that a passer-by claims, walks to, sits on and leaves, and each advertises what it offers. Walkers look a few seconds ahead and step aside for each other and for you. | Their people pick seats by script or by invented needs. Here they pick by the sun the model computes. At 12:30 on the winter solstice every sitter around Martin Place is on a sunny bench, though only 55% of the benches there are in sun. On a January afternoon, 92% of the benches are in sun but only 21% of the sitters. |
+| **A Tokyo role-playing game (2016)** | A city told district by district, each a few streets drawn closely: Shibuya's crossing, a quiet residential neighbourhood, Shinjuku at night. A district's name comes up as you arrive. Passers-by talk among themselves and you catch a line as you pass. Things to examine with one button: a vending machine, a sign, a shop front. | Its Tokyo is renamed and redrawn. Here the names are the real ones and the streets are measured. The arrival card is drawn like Tokyo's own platform signs (駅名標), with the line's colour and the stations either side. The day in parts, the ranks and the calendar came later, learned from its design ([Daily life](#daily-life-the-day-the-diary-bonds-skills-and-jobs)): here the calendar is the real one, the clock is the real sun, nothing has a deadline, and the people are our own. No combat. Its characters and art are not used. |
 | **Unreal Engine** | The CharacterMovementComponent's capsule sweep: slide along a wall, stop in a corner, push out of anything you start inside, step up what is low enough. The SpringArm's probe sphere for the camera. Re-written from the documentation, since the engine's code can't be copied into an open project. | Its collision is whatever the level designer built. Here it is the published footprints, so walking into a wall tests the open data. [docs/ENGINES.md](ENGINES.md) is the full study of what else to take from Unreal and other engines. |
-| **Unreal's City Sample (Mass traffic and crowd), GTA V's road nodes** | Street furniture placed by rule from the road network, a set distance behind the kerb, and registered as obstacles the traffic and the crowd keep clear of; a lane that never lets a car move into another, and a place to wait off a busy berth or junction. Ideas only: no code or assets taken. | Their furniture is generated. Here it is mapped (OpenStreetMap's lamps, benches and trees), so it is moved only as far as it must be out of the road as the game draws it, and left out where no kerb is near (`web/streets.js`, `pipeline/kerbside.py`). |
-| **Half-Life 2, The Last of Us, GTA V's enterable interiors** | Doors that open as you walk up to them, with no key to press, timed so they are open before you reach them; a room's name as you step in; seated people at their tables and in the pews. Ideas only: no code or assets taken. | Their rooms are designed. Here a room is the real one behind a real facade: St Peter's, Williams Cottage and the Skyline restaurant are drawn inside the shells measured from LiDAR, with their real doors and windows, and the restaurant's glass looks out over the lake as it is. |
+| **Unreal's City Sample (Mass traffic and crowd), city sandbox road nodes** | Street furniture placed by rule from the road network, a set distance behind the kerb, and registered as obstacles the traffic and the crowd keep clear of; a lane that never lets a car move into another, and a place to wait off a busy berth or junction. Ideas only: no code or assets taken. | Their furniture is generated. Here it is mapped (OpenStreetMap's lamps, benches and trees), so it is moved only as far as it must be out of the road as the game draws it, and left out where no kerb is near (`web/streets.js`, `pipeline/kerbside.py`). |
+| **Story-driven shooters' and action games' enterable interiors** | Doors that open as you walk up to them, with no key to press, timed so they are open before you reach them; a room's name as you step in; seated people at their tables and in the pews. Ideas only: no code or assets taken. | Their rooms are designed. Here a room is the real one behind a real facade: St Peter's, Williams Cottage and the Skyline restaurant are drawn inside the shells measured from LiDAR, with their real doors and windows, and the restaurant's glass looks out over the lake as it is. |
 | **Tesla FSD** (AI Day 2021 and 2022: the planning talks) | The planner run for every car round it, not only for itself: each car's way ahead is known and read by the others, and where two ways meet one asserts and the other yields, by the same rule read from both sides, rather than both reacting to what is in front of them. A car that can no longer stop goes; one in the junction goes before one coming. Ideas only (its software is proprietary). | It learns from fleet video; here every car's intent is exact (its route, its movement through the junction), so nothing has to be guessed from a camera. |
 | **Baidu Apollo** (EM planner, Apache-2.0), **SUMO** (EPL-2.0), **A/B Street** (Apache-2.0), **Autonomous Intersection Management** (Dresner and Stone) | Apollo: another car's way projected onto your own as the stretch it blocks, and a go-first or yield decision on it. SUMO and A/B Street: keep the box clear (no car into a junction whose way across is blocked or whose exit has no room), and break a deadlock by someone backing off, never by driving through. AIM: a reservation for the way across, which `junctions.js` already makes. Re-written from the papers and documentation; no code taken. | They simulate traffic for planners to study. Here the same rules drive the taxi you are sitting in. |
 | **Real traffic control and dispatch**: SCATS (Sydney), SCOOT (UK), Japan's UTMS/MODERATO and VICS, max-pressure control, Uber's and DiDi's dispatch | SCATS's and actuated signals' gap-out (already here); max-pressure: serve the phase whose queues are longest and not blocked beyond; VICS: congestion shared with every navigator, so a ride goes round a jam; the box-junction rule (the UK's rule 174, Japan's Road Traffic Act article 50): no car in without room beyond. Algorithms from the papers; the systems themselves are proprietary. | They run real cities from loop detectors; here every queue is known exactly, so the controller needs no detector model. |
-| **Breath of the Wild** (its Pro HUD), **Ghost of Tsushima**, **GTA V**, **Genshin Impact**, **Red Dead Redemption 2** | What stays on screen is what is read at a glance: the objective, the minimap, the clock and the prompt for what is in reach. Everything else is one press away and off the picture: GTA and Red Dead keep the phone, the map and the journal on keys and in the pause menu, Genshin folds its row of icons away while you move, and Zelda's Pro HUD and Tsushima show nothing that is not needed now. So the HUD keeps two buttons, the map and the menu; the passport, the diary, photo mode, the phone and the districts fold behind a "more" button (their keys work either way, and a dot on it says a message is waiting), and the walking hint shows for four seconds when the gait changes and then goes. | Those games teach their keys once and hide them; a page on the web is also played by touch, where a button is the only way in, so the folded buttons stay one tap away rather than behind a pause menu. |
+| **Open-world adventure, action and fantasy games** (minimal HUD modes among them) | What stays on screen is what is read at a glance: the objective, the minimap, the clock and the prompt for what is in reach. Everything else is one press away and off the picture: the city sandbox and the western keep the phone, the map and the journal on keys and in the pause menu, a fantasy open world folds its row of icons away while you move, and the minimal HUD modes show nothing that is not needed now. So the HUD keeps two buttons, the map and the menu; the passport, the diary, photo mode, the phone and the districts fold behind a "more" button (their keys work either way, and a dot on it says a message is waiting), and the walking hint shows for four seconds when the gait changes and then goes. | Those games teach their keys once and hide them; a page on the web is also played by touch, where a button is the only way in, so the folded buttons stay one tap away rather than behind a pause menu. |
 
 ## How it works
 
@@ -1828,9 +1828,9 @@ Sydney's traffic stood still a third of the time.
     pedestrian-only phase; Ginza 4-chome, Akihabara's Chuo-dori and Ikebukuro's
     east exit (on Meiji-dori), for which neither a source nor a mapped diagonal
     was found; Ueno, Roppongi and Jinbocho have none either.
-  - *From games and research.* Persona 5 and The World Ends with You make the
+  - *From games and research.* The Tokyo and Shibuya role-playing games make the
     scramble a set piece, with the crowd as silhouettes or flat figures that
-    part for you; Ghostwire: Tokyo empties it. Here the crowd is people who keep
+    part for you; a supernatural action game set in Shibuya empties it. Here the crowd is people who keep
     the signals. The crossing behaviour follows Helbing and Molnár's social forces
     (repulsion between bodies, a small sidestep bias that makes lanes form); the
     ShibuyaSocial model, learnt from 8K video of this crossing, and Zanlungo,
@@ -2366,7 +2366,7 @@ quality tier runs a third of the cars.
   - **Helicopter:** the assisted model, with collisions against buildings and
     landmark solids. It slides along a wall it meets at a glancing angle and
     bounces off a hard hit. The flight handles the way the helicopters of
-    open-world games do (GTA V, Just Cause), the way a pilot flies a
+    open-world games do, the way a pilot flies a
     coordinated turn (issue 335; `vehicles.js` `helicopter`, measured by
     `tools/heli_feel.js`, filmed by `tools/heli_film.js`):
     - the way it goes follows the nose: the sideways slip dies away in a
@@ -2427,17 +2427,17 @@ quality tier runs a third of the cars.
     you. `tools/heli_board_shot.js` films both from beside the door, the far
     side and behind the tail, on a desktop and a phone, and says when the
     walker or the camera was inside the hull.
-    It was once GTA's way: a walk round to the pilot's door (round the nose
+    It was once the city sandbox games' way: a walk round to the pilot's door (round the nose
     from the far side), the door opening, a step onto the skid and a slide into
     the seat. Without a clip of its own for the climb (it was posed from the
     walk and the sitting clips), it showed what it lacked: on a phone the
     camera was pressed into the hull as you climbed, from behind the tail the
     walk round never reached the door, and from the far side it was five
     seconds of walking between the key and the seat. What was looked at
-    (November 2026): GTA V walks you to the nearest door and plays a captured
-    entry clip for that door of that machine, and GTA VI fits those clips to
+    (November 2026): a city sandbox game walks you to the nearest door and plays a captured
+    entry clip for that door of that machine, and its sequel fits those clips to
     the car's geometry, its door and its seat (a squeeze in where there is no
-    room); the shooters and the phone games (Battlefield, PUBG Mobile, whose
+    room); the large-scale shooters and the phone battle-royale games (whose
     buttons are *Drive* and *Get in*) put you in the seat at once and let the
     camera's move carry it. Without a captured clip for each door, the second
     is what reads as getting in, and it is what the cars here already did.
@@ -2563,7 +2563,7 @@ quality tier runs a third of the cars.
     surface model under it.
 - **The whole city on the big map** (`region` in `web/game/game.js`): a city drawn as maps
   of its own (a metro group in `cities/index.json`: Kyoto, Tokyo) is one world on the big
-  map, as the world maps of Genshin Impact, Breath of the Wild and Ghost of Tsushima are:
+  map, as the world maps of the open-world fantasy and samurai games are:
   the entry point you chose is no commitment, because the map always shows where else you
   can go. Zoom out past this map, or press "All of Kyoto" over its corner, and the other
   districts are where they really are: each map's frame (`frame_m` in `cities.json`, written
@@ -3006,13 +3006,13 @@ drop or into the water.
 We looked at what navigates a 3D world in a browser before building this:
 Recast/Detour (zlib licence) and its WebAssembly build recast-navigation-js
 (MIT), three-pathfinding (MIT), PathFinding.js (MIT) and ngraph.path (MIT), with
-GTA V's GPS, the ground guide lines of Marvel's Spider-Man and Watch Dogs, and the
+a city sandbox game's GPS, the ground guide lines of the superhero and hacker open worlds, and the
 "highway in the sky" of flight displays for the look. A navmesh baked for tens of
 square kilometres of city would be slow to make in a browser and would duplicate
 the game's collision, which is already exact; so the network here is the mapped
 data, proved walkable by that collision, and no library code was taken. From the
-games: the line on the ground with chevrons that run the way to go (Spider-Man,
-Watch Dogs), the route that keeps to the roads in a car (GTA V), and for the
+games: the line on the ground with chevrons that run the way to go (the superhero
+and hacker open worlds), the route that keeps to the roads in a car (the city sandbox), and for the
 helicopter a line ahead in the air rather than a pointer.
 
 ## The vehicles
@@ -3767,43 +3767,32 @@ deadlock or a meeting at a shared berth takes to show.
   and [access rules](https://docs.overturemaps.org/schema/reference/transportation/types/access_rules)
   (a heading-scoped denial is a one-way street). Data © OpenStreetMap contributors (ODbL), via Overture.
 
-- Persona 5's Tokyo and the real places: [Kotaku](https://kotaku.com/persona-5s-in-game-locations-compared-to-the-real-world-1787125885),
-  [TheGamer](https://www.thegamer.com/persona-5-locations-visit-real-world-counterparts/),
-  [Megami Tensei Wiki: Yongen-Jaya](https://megatenwiki.com/wiki/Yongen-Jaya).
+- The Tokyo role-playing game's Tokyo and the real places: Kotaku (2016), TheGamer, and a fan wiki's page on the
+  hero's home town.
 - Unreal Engine's CharacterMovementComponent and SpringArm: see
   [ENGINES.md](ENGINES.md#sources).
 
-- Microsoft Flight Simulator buildings and the Melbourne tower:
+- A world-scale flight simulator's buildings and the Melbourne tower:
   [TechCrunch](https://techcrunch.com/2020/08/17/meet-the-startup-that-helped-microsoft-build-the-world-of-flight-simulator),
-  [The Register](https://www.theregister.com/2020/08/20/flight_simulator_bing_fawkner_tower/).
-- The Sydney World Update and the earlier flat bridge:
-  [UploadVR](https://uploadvr.com/microsoft-flight-simulator-world-update-australia/).
-- Helicopters in the 40th Anniversary Edition:
-  [VGC](https://www.videogameschronicle.com/news/microsoft-flight-simulators-40th-anniversary-update-adds-helicopters-and-gliders).
-- GeoFS: [instructions](https://www.geo-fs.com/pages/instructions.php).
+  The Register (20 August 2020).
+- The Sydney World Update and the earlier flat bridge: UploadVR.
+- Helicopters in its 40th anniversary update: VGC.
+- A browser flight simulator: its instructions.
 - Sketchbook: [source](https://github.com/swift502/Sketchbook) (`Helicopter.ts`, `Character.ts`).
-- GTA VI's Ryde Me app and its cars:
-  [allthings.how](https://allthings.how/gta-6-ryde-me-how-the-taxi-app-handles-fast-travel-in-leonida/),
-  [Beebom](https://beebom.com/gta-6-taxi-app-lets-you-fast-travel-around-leonida/),
-  [Jalopnik](https://www.jalopnik.com/2246099/gta-6-race-track-new-details/).
-- GTA V time scale:
-  [alt:V docs](https://docs.altv.mp/gta/articles/references/time-and-date.html).
-- GTA V GPS: [Grand Theft Wiki](https://www.grandtheftwiki.com/GPS).
-- Ship Simulator Extremes:
-  [SimFlight](https://www.simflight.com/2010/09/22/ship-simulator-extremes-demo-release/),
-  [Armchair General review](https://armchairgeneral.com/ship-simulator-extremes-pc-game-review.htm).
-- Assassin's Creed Discovery Tour:
-  [Push Square](https://www.pushsquare.com/news/2018/02/hands_on_assassins_creed_origins_discovery_tour_is_a_thoughtful_and_interesting_addition).
-- A Short Hike dialogue: [comparison](https://vghpe.github.io/posts/compare-dilalogue).
-- Animal Crossing favours: [Nookipedia](https://nookipedia.com/wiki/Favor).
+- A 2026 city sandbox game's ride-hailing app and its cars: allthings.how, Beebom and Jalopnik (previews, 2026).
+- Its predecessor's time scale: the alt:V multiplayer platform's documentation.
+- Its predecessor's GPS: a fan wiki.
+- A ship simulator: SimFlight (22 September 2010) and Armchair General's review.
+- A historical open world's educational tour mode: Push Square (February 2018).
+- A small exploration game's dialogue: [comparison](https://vghpe.github.io/posts/compare-dilalogue).
+- A life-simulation game's favours: a fan wiki.
 - slowroads: [web.dev](https://web.dev/slow-roads/).
 - Streets GL: [source](https://github.com/strandedkitty/streets-gl).
 - Tesla FSD planning: AI Day 2021
   ([video](https://www.youtube.com/watch?v=j0z4FweCy4M), planning from about 1:13:00) and AI Day 2022
   ([video](https://www.youtube.com/watch?v=ODSJsviD_SU), interaction search from about 1:04:00).
-- Red Dead Redemption 2's cinematic camera riding to a waypoint:
-  [GameSpot](https://gamespot.com/articles/red-dead-2-guide-heres-how-to-set-your-horse-to-fo/1100-6462864/).
-  Final Fantasy XV's Auto and Manual driving: [Fextralife](https://finalfantasyxv.wiki.fextralife.com/Regalia).
+- A frontier-western open world's cinematic camera riding to a waypoint: GameSpot's guide.
+  A road-trip role-playing game's Auto and Manual driving: a fan wiki.
 - Pure pursuit (the autopilot's steering onto its lane): R. C. Coulter, *Implementation of the Pure Pursuit
   Path Tracking Algorithm*, CMU-RI-TR-92-01, 1992
   ([Robotics Institute](https://www.ri.cmu.edu/publications/implementation-of-the-pure-pursuit-path-tracking-algorithm/)).
@@ -3826,11 +3815,11 @@ deadlock or a meeting at a shared berth takes to show.
 
 **Daily life** (issue #357; read for their design, nothing taken from their art, characters or music):
 
-- Persona 5 Royal's confidants, ranks and abilities: [GGRecon](https://ggrecon.com/guides/persona-5-royal-confidant-guide-igor-fool); who is free on which days and in which weather: [ClutchPoints](https://clutchpoints.com/gaming/sadayo-kawakami-confidant-guide); the five social stats and the ranks they gate: [Push Square](https://www.pushsquare.com/guides/persona-5-royal-confidants-guide-where-to-find-all-confidants-and-how-to-rank-up-fast); rain as a bonus: [RPG Site](https://www.rpgsite.net/feature/13328-persona-5-royal-stats-guide-increase-knowledge-guts-proficiency-kindness-and-charm-fast); part-time jobs: [RPG Site](https://www.rpgsite.net/feature/5481-persona-5-royal-jobs-guide-part-time-job-list-unlocks); the rain arrangement of its night theme: [Megami Tensei Wiki](https://megatenwiki.com/wiki/Persona_5_Original_Soundtrack).
-- Its interface as "graphical entertainment", one key colour and lines that lead the eye: Masayoshi Suto, via [Siliconera](https://www.siliconera.com/?p=668266); how hard its menus were to make readable: Katsura Hashino, via [PC Gamer](https://www.pcgamer.com/games/rpg/persona-series-director-says-atluss-flashy-menus-are-actually-really-annoying-to-design).
-- The calendar as pressure: [Vice](https://vice.com/en/article/persona-5-is-the-most-stressful-game-ive-played-in-years), [Gamers with Glasses](https://www.gamerswithglasses.com/features/take-your-time-scheduling-life-in-the-persona-series); the mobile game that dropped it: [PC Gamer](https://www.pcgamer.com/games/rpg/persona-5-the-phantom-x-had-a-hard-time-doing-away-with-the-series-iconic-calendar-system-it-was-very-difficult-to-convince-the-team).
-- Yakuza's substories, found by walking into them: [TheSixthAxis](https://www.thesixthaxis.com/2018/10/16/the-yakuza-series-greatest-strength-is-the-people-you-meet-on-the-street/); their tone budgeted: [Automaton](https://automaton-media.com/en/interviews/like-a-dragon-infinite-wealths-sicko-snap-was-created-to-solve-a-very-real-problem-during-development/).
-- Shenmue's schedules: [PC Gamer](https://pcgamer.com/the-secret-lives-of-shenmues-npcs); the wait it lacked: [Push Square](https://www.pushsquare.com/news/2018/04/shenmue_i_and_ii_will_not_add_time_skip_to_the_first_game); its jobs: [Kotaku](https://kotaku.com/shenmues-much-hated-forklifts-feel-revolutionary-today-1833817433).
-- A Short Hike: "Crafting a Tiny Open World", [GDC 2020](https://gdcvault.com/play/1026613/Independent-Games-Summit-Crafting-A); rewards that make exploring more than travelling: [GamesRadar](https://www.gamesradar.com/games/open-world/some-open-world-games-can-make-it-feel-like-youre-not-really-exploring-youre-just-traveling-a-short-hike-creator-says-finding-unique-ways-of-rewarding-players-is-key-which-dark-souls-and-breath-of-the-wild-nailed). Alba: [Game Informer](https://gameinformer.com/review/alba-a-wildlife-adventure/alba-a-wildlife-adventure-review-a-good-deed).
-- GeoGuessr's ladder of real knowledge: [GeoTips](https://geotips.net/). Pokémon GO's daily bonus and weather: [Niantic](https://niantic.helpshift.com/hc/en/6-pokemon-go/faq/105-daily-bonuses/), [Pokémon](https://www.pokemon.com/uk/strategy/work-with-weather-in-pokemon-go). Animal Crossing's hours and dated events: [Nookipedia](https://nookipedia.com/wiki/Event/New_Horizons). Wordle: [Pocket Gamer](https://www.pocketgamer.biz/news/78481/gdc-josh-wardle-shares-his-incorrect-tips-for-wordles-success/).
+- A Tokyo role-playing game's bonds, ranks and abilities, who is free on which days and in which weather, the five social stats and the ranks they gate, rain as a bonus, and part-time jobs: players' guides (GGRecon, ClutchPoints, Push Square, RPG Site); the rain arrangement of its night theme: a fan wiki.
+- Its interface as "graphical entertainment", one key colour and lines that lead the eye: Masayoshi Suto, via [Siliconera](https://www.siliconera.com/?p=668266); how hard its menus were to make readable: Katsura Hashino, via PC Gamer.
+- The calendar as pressure: Vice, Gamers with Glasses; the mobile game of the series that dropped it: PC Gamer.
+- A Tokyo crime saga's side stories, found by walking into them: TheSixthAxis (16 October 2018); their tone budgeted: an interview with its developers in Automaton.
+- An open-town adventure's schedules (1999): PC Gamer; the wait it lacked: Push Square (April 2018); its jobs: Kotaku.
+- A small exploration game: "Crafting a Tiny Open World", [GDC 2020](https://gdcvault.com/play/1026613/Independent-Games-Summit-Crafting-A); rewards that make exploring more than travelling: its creator in GamesRadar. A wildlife adventure game: Game Informer's review.
+- A geography guessing game's ladder of real knowledge: [GeoTips](https://geotips.net/). A location-based phone game's daily bonus and weather: its maker's help pages. A life-simulation game's hours and dated events: a fan wiki. A daily word game: its creator's GDC talk, via Pocket Gamer.
 - The calendars' dates: each event in `cities/<id>/life.json` carries its own `source`.

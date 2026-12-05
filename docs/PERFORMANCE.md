@@ -260,7 +260,7 @@ Sydney's game on foot, high tier, 1440 x 900: **3.75 → 3.14 million triangles*
 The stills from the air at day, dusk and night, on a desktop and a phone, show the far trees with their leaves,
 species colours and light, where the hulls were smooth green domes.
 
-Adopted from: octahedral impostors (Ryan Brucks, for Fortnite) and
+Adopted from: octahedral impostors (Ryan Brucks, at Epic) and
 [agargaro/octahedral-impostor](https://github.com/agargaro/octahedral-impostor) (MIT) for the idea; no code was
 taken. A tree is near enough to round that three heights and a mirror do here instead of an octahedral grid.
 
@@ -277,7 +277,7 @@ reach scaled to nothing); the buildings' cells are 0.89 million of the view (0.7
 hiding buildings alone is worth a twentieth of Shibuya's frame; the crowd and the cars are the prize, and
 they need the instance compaction of issue 352 before a hidden walker stops costing its vertices.
 
-**Tried first, not adopted: a set per cell, computed offline** (the potentially visible set of Quake, Teller
+**Tried first, not adopted: a set per cell, computed offline** (the potentially visible set of the early first-person shooters, Teller
 and Sequin 1991; for cities, Wonka, Wimmer and Schmalstieg 2000, "Visibility preprocessing with occluder
 fusion for urban walkthroughs"). For it to be conservative for a whole 64 m viewer cell, the occluders must be
 shrunk by the spacing of the eye points sampled in the cell, and the cell's answer is the union over all of
@@ -1030,15 +1030,15 @@ pays for and a player cannot tell apart from a picture.
 How games handle the distance:
 
 - **Impostors.** A far object becomes a quad showing a picture of it baked from many directions
-  (octahedral impostors, Ryan Brucks for Fortnite; SpeedTree's billboard LOD). The three.js library
+  (octahedral impostors, Ryan Brucks at Epic; SpeedTree's billboard LOD). The three.js library
   [agargaro/octahedral-impostor](https://github.com/agargaro/octahedral-impostor) draws a forest of
   200,000 trees with a meshoptimizer LOD from 15 to 100 m and impostors beyond; the
   [cinevva write-up (2026)](https://app.cinevva.com/blog/2026-05-04-open-world-browser-part-19-imposters) found
   hemi-octahedral grids stop the flicker at the poles. Licence to be checked before any code is taken.
 - **Hierarchical LOD.** Unreal's World Partition merges a far cell's meshes into one proxy with baked
-  textures; GTA V chains LOD and "SLOD" models, with night lights as sprites at range.
+  textures; the large city sandbox games chain LOD and "SLOD" models, with night lights as sprites at range.
 - **Backdrops.** Games with a bounded playable area paint or bake what lies beyond it into cards or a
-  sky dome (the city skyline in Persona 5's Tokyo, the far ranges in Genshin Impact's regions). This
+  sky dome (the city skyline round a Tokyo role-playing game's hub maps, the far ranges round an open-world fantasy game's regions). This
   game already does it for the land past the model's frame (`farland.js`: terrain and land cover from
   open data, lit and hazed with the scene). Inside the frame the helicopter reaches everywhere, so a
   backdrop there has to be distance-based, which is an impostor or an HLOD.
@@ -1720,7 +1720,7 @@ houses past 1.5 km are the aerial photograph instead of boxes, a thin band under
 lit windows there by night. On the ground it cannot be seen. The medium and high tiers and the model viewer
 build the map whole as before (the viewer picks a building from the one geometry).
 
-No code was taken for this. The method is what open worlds do (Unreal's World Partition and its HLODs, GTA V's
+No code was taken for this. The method is what open worlds do (Unreal's World Partition and its HLODs, the city sandbox games'
 LOD chain: "Far geometry" above); the levels are this project's own.
 
 **What the page kept after the GPU had it.** `tools/canvas_mem.js <city>` lists the 2D canvases, decoded
