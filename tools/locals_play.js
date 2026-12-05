@@ -13,6 +13,7 @@
 // answers, the rain, the photograph's word, and Haru's pitch at night.
 //   xvfb-run -a node tools/locals_play.js [out_dir] [WxH] [blue|night]
 const { chromium } = require('playwright');
+const { answer } = require('./answer'); // (an answer chosen as a player does, past hud.js's guard: tools/answer.js)
 const fs = require('fs');
 const [,, OUT = '/tmp/locals', size = '1440x900', hour = 'blue'] = process.argv;
 const [W, H] = size.split('x').map(Number), phone = W < 600, tag = phone ? 'phone' : 'desk';
@@ -60,7 +61,7 @@ const PORT = process.env.PORT || 8800;
   const box = () => p.evaluate(() => { const b = document.getElementById('gd'); return b && !b.hidden ? { name: document.getElementById('gd-name').textContent, line: (window.__game.dlg.line || {}).text || '', choices: [...document.querySelectorAll('#gd-choices button')].map(e => e.textContent) } : null; });
   const toChoices = () => p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 80 && g.dlg.open && !g.dlg.hasChoices; i++) { g.dlg.next(false); for (let k = 0; k < 3; k++) g.frame(0.05); await new Promise(r => setTimeout(r, 0)); } return g.dlg.hasChoices; });
   const through = () => p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 80 && g.dlg.open; i++) { g.dlg.next(false); g.frame(0.05); await new Promise(r => setTimeout(r, 0)); } return g.dlg.open; });
-  const choose = async k => { if (phone) { const bt = p.locator('#gd-choices button').nth(k); const r = await bt.boundingBox(); if (r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } else await p.keyboard.press(`Digit${k + 1}`); await p.waitForTimeout(500); };
+  const choose = async k => { if (!(await answer(p, k, { phone }))) fail(`answer ${k + 1}: pressed three times and never taken`); await p.waitForTimeout(500); }; // (past hud.js's guard: tools/answer.js)
   // made, and drawn as themselves (their character come): the page's own frames, waited for
   const drawn = id => p.waitForFunction(id => { const g = window.__game; g.frame(0.05); const s = g.locals().state().find(q => q.id === id); if (!s.out) return false; const f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return !!(f && f.rig && g.peopleLib && g.peopleLib.tpl && g.peopleLib.tpl[f.character]); }, id, { timeout: 600000, polling: 500 }).then(() => true, () => false);
 
