@@ -85,8 +85,8 @@ vest); the story asks for its cast as the game opens.
 - **The living of tonight** (`cast`: Mrs Hayase, Mr Tanaka) are not touched.
 
 What was learnt from, not copied: the double exposure of film and of the cinema's dissolves, where the second image is
-added to the first and only its light shows (the screen blend of compositing); *Return of the Obra Dinn* (2018) and
-*Ghost Trick* (2010) for the dead as a held moment that is read rather than feared; past.js's own silver print. The
+added to the first and only its light shows (the screen blend of compositing); a deduction game set on a ghost ship and
+a puzzle game played by a ghost for the dead as a held moment that is read rather than feared; past.js's own silver print. The
 blending is three.js's `CustomBlending` (MIT).
 
 **What the cast cannot show.** The avatars are of today: there is no 1964 among them. Sumiko is a fair-haired

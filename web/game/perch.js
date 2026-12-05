@@ -68,7 +68,7 @@ window.OEPerch = (function () {
       // (and on a tall screen further back and higher, so that the whole of you sits in its lower corner and the crossing
       // fills the rest: close in, a phone's frame was your back from the shoulders, cut off at its edge)
       const tall = Math.max(0, Math.min(1, (1.6 - aspect) / 1.15));
-      const c = p.cam || {}, back = (c.back ?? BACK) + 1.0 * tall, side = c.side ?? SIDE, up = (c.up ?? HIGH) + 0.6 * tall;
+      const c = p.cam || {}, back = (c.back ?? BACK) + (c.tall_back ?? 1.0) * tall, side = c.side ?? SIDE, up = (c.up ?? HIGH) + (c.tall_up ?? 0.6) * tall; // (a seat indoors keeps its tripod inside its walls: tall_back, tall_up)
       // someone sitting with you (p.with, game.js waitWith): the two of you from in front, a little to the side and at the
       // height of your faces, the bed's lantern and Hachiko behind you, as a film frames two people waiting; from behind,
       // the lantern on the bed stood in front of one or the other from every side the tripod could take

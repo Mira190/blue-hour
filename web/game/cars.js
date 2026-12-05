@@ -8,7 +8,7 @@
 // lights when braking and the indicators when pulling in; the body leans on its springs.
 // Where traffic keeps right the cabin is mirrored, so the wheel is on the left.
 //
-// Handling: arcade, as racing games and GTA do it rather than a tyre model. The heading
+// Handling: arcade, as racing games and city sandbox games do it rather than a tyre model. The heading
 // follows the steering at the rate the speed and the wheelbase give, and the tyres then pull
 // the velocity round to the heading, up to what they can grip: a car taken into a bend too
 // fast slides wide, and the handbrake lets the tail step out into a drift. Steering lightens

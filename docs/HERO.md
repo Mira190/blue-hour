@@ -540,8 +540,8 @@ the level is fetched round the player, as behind the title. `tools/level_wait.js
 The chase camera on foot stood 7.5 m behind the head at 0.36 rad, its eye 4.3 m over the street: in every walk
 the paving filled two thirds of the picture, and the fronts' signs and screens and the deep blue sky over them, what
 makes the Scramble at 17:14 itself, were cut off at the top. Third-person games set in a dense street keep the eye
-near the shoulder with the horizon in the upper third (Like a Dragon's Kamurocho, Marvel's Spider-Man on foot, The
-Last of Us Part II); a crowd reads from inside it. Taken from them is the framing only, nothing of their look.
+near the shoulder with the horizon in the upper third (a Tokyo crime saga's red-light district, a superhero open world on foot, a
+story-driven third-person action game); a crowd reads from inside it. Taken from them is the framing only, nothing of their look.
 
 - `web/game/game.js` `FOOT`: 5.5 m back at 0.17 rad, the eye about 2.5 m up. 0.17 rad is the angle that puts the
   horizon on the upper third of a 55 degree frame (`atan(tan(27.5)/3)`); every place that set the camera on foot (the
@@ -1523,10 +1523,10 @@ Learned from, never copied (no look, asset or layout of theirs is used):
 
 | Work | What it does at street level | Adopted here |
 |---|---|---|
-| *Like a Dragon* / *Yakuza*, Kamurocho (Ryu Ga Gotoku Studio; Dragon Engine) | Kabukicho itself, reduced to a few blocks; reusable pieces built round the multi-tenant *zakkyo* building, one tenant a floor; an engine made "for a nighttime mecca", its lighting set per time of day after measuring Kabukicho's lamps ([80.lv](https://80.lv/articles/like-a-dragon-devs-on-the-effective-reuse-of-kamuroch-map-assets), [Automaton](https://automaton-media.com/en/news/like-a-dragon-graphics-switch-to-the-dragon-engine-was-a-big-part-of-the-series-graphical-evolution-devs-say/)) | A front made of the same few parts (shop front, floors, stack) varied per building; a small, dense level rather than a large thin one; light set by the hour |
-| *Ghostwire: Tokyo* (Tango Gameworks, UE 4.27) | City blocks as level units with merged materials and batch-built LODs; landmarks by hand; rain's wetness as global material parameters; ray-traced reflections, with screen-space ones smearing on wet streets ([4Gamer, CEDEC 2022](https://www.4gamer.net/games/514/G051472/20220607065/), [Unreal Engine](https://www.unrealengine.com/developer-interviews/ghostwire-taps-into-the-charm-of-tokyo-to-deliver-a-compelling-experience)) | One model per level, merged by material (40 draw calls for the street); wetness from the weather's global state (`weather.js`); planar rather than screen-space reflection for a flat street (`mirror.js`) |
-| *Cyberpunk 2077* (CD Projekt Red) | Buildings and adverts placed by hand; decals over low texture density; props of known size to set the scale; colours grouped so the eye can rest ([80.lv](https://80.lv/articles/interview-how-cyberpunk-2077-s-night-city-was-built-almost-entirely-by-hand/)) | Stains, manholes and grates as decals over the paving; vending machines, crates, bicycles and cones at their real sizes; the signs' colours by trade, not at random |
-| *Marvel's Spider-Man* and *Spider-Man 2* (Insomniac) | Buildings from shared kits; windows widely thought to be interior-mapped in the first, real interiors ray-traced in the second ([GDC](https://gdcvault.com/play/1026495), [Game Developer](https://gamedeveloper.com/programming/interior-mapping-rendering-real-rooms-without-geometry)) | Windows show rooms (a drawn room per window from a set of 16, lit or dark); parallax interior mapping is now shared in `web/interior.js` |
+| A Tokyo crime-saga series' fictional red-light district | Kabukicho itself, reduced to a few blocks; reusable pieces built round the multi-tenant *zakkyo* building, one tenant a floor; an engine made "for a nighttime mecca", its lighting set per time of day after measuring Kabukicho's lamps (interviews with its developers, 80.lv and Automaton) | A front made of the same few parts (shop front, floors, stack) varied per building; a small, dense level rather than a large thin one; light set by the hour |
+| A supernatural action game set in Shibuya (UE 4.27) | City blocks as level units with merged materials and batch-built LODs; landmarks by hand; rain's wetness as global material parameters; ray-traced reflections, with screen-space ones smearing on wet streets ([4Gamer, CEDEC 2022](https://www.4gamer.net/games/514/G051472/20220607065/), a developer interview on Unreal Engine's site) | One model per level, merged by material (40 draw calls for the street); wetness from the weather's global state (`weather.js`); planar rather than screen-space reflection for a flat street (`mirror.js`) |
+| A futuristic open-world role-playing game | Buildings and adverts placed by hand; decals over low texture density; props of known size to set the scale; colours grouped so the eye can rest (an interview on how its city was built almost entirely by hand, 80.lv) | Stains, manholes and grates as decals over the paving; vending machines, crates, bicycles and cones at their real sizes; the signs' colours by trade, not at random |
+| A superhero open world in New York and its sequel | Buildings from shared kits; windows widely thought to be interior-mapped in the first, real interiors ray-traced in the second ([GDC](https://gdcvault.com/play/1026495), [Game Developer](https://gamedeveloper.com/programming/interior-mapping-rendering-real-rooms-without-geometry)) | Windows show rooms (a drawn room per window from a set of 16, lit or dark); parallax interior mapping is now shared in `web/interior.js` |
 | UE5 *City Sample* (Epic) | Shape-grammar buildings from modular kits (corner, wall, entrance modules), street decals and props as meshes, light from sun, sky and emissive surfaces ([Epic](https://dev.epicgames.com/documentation/unreal-engine/city-sample-project-unreal-engine-demonstration)) | The front as a grammar (street floor, floors, parapet, stack); emissive surfaces as the night's light, baked |
 
 In a browser (three.js r186, `WebGLRenderer`):
@@ -1554,25 +1554,25 @@ which the kit's `win*` materials can take too.
 None of the studios below published assets that can be used. What was taken from them is the way
 they build a city, not how their cities look.
 
-- **Like a Dragon / Yakuza (Kamurocho).** One small district built at very high density, every
+- **A Tokyo crime-saga series (its red-light district).** One small district built at very high density, every
   frontage its own. Taken: the level's scope. One room is finished to the bar; the rest of the
   map is left as the open-data model.
-- **Marvel's Spider-Man 2 (Insomniac).** Modular building kits, and fake interiors behind windows
+- **A superhero open world's sequel.** Modular building kits, and fake interiors behind windows
   drawn with cubemaps.
   - Taken: the facade as a kit. One bay, opening and storey grammar is applied to the measured
     outline, so the station follows OpenStreetMap/PLATEAU's footprint instead of a hand layout.
   - Interior mapping is already in `web/buildings.js` for the generic buildings. The station's
     windows are real openings: a 0.45 m deep reveal, a sash and glass, with a share lit after dark,
     and behind the glass a room drawn by interior mapping (`web/interior.js`, below).
-- **UE5 City Sample (The Matrix Awakens).** Rule-built buildings from kits, with detail by LOD.
+- **UE5 City Sample (Epic's city demo).** Rule-built buildings from kits, with detail by LOD.
   Taken: detail by tier. The finest meshes (sashes, reveals, kerbs) carry `detail` and are not
   drawn on the low tier.
-- **Cyberpunk 2077, Ghostwire: Tokyo.** Layered materials, grime at the foot of walls, wet streets
+- **A futuristic open-world role-playing game, a supernatural action game set in Shibuya.** Layered materials, grime at the foot of walls, wet streets
   that reflect. Taken:
   - weathering at the foot of each wall in the PBR shader (`grime_m`);
   - the wet-street mirror already in `web/mirror.js`, which the plaza's paving takes because it
     is `street_lit` paving.
-- **GTA V.** Hand-made LOD chains, decals and props. Taken: street furniture as instanced props,
+- **A large city sandbox game.** Hand-made LOD chains, decals and props. Taken: street furniture as instanced props,
   one draw call per part (`landmarks.json` `props`).
 
 In the browser:

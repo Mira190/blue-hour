@@ -266,7 +266,7 @@ window.OEHud = (function () {
   // was being said, and the question with it.
   // A call is said hands-free (opts.free): its lines run along the foot of the frame and pass by themselves at the pace
   // they are read (a press passes one sooner), and the player walks and looks while it is said, as a phone call in an
-  // open-world game is taken (the radio of Firewatch, the calls of Marvel's Spider-Man and GTA V: never a stop to listen).
+  // open-world game is taken (a radio on the walk, calls in the ear while you swing or drive: never a stop to listen).
   // cut(): a line cut off where it stands (the world stopped under it), the call gone without its ending.
   function dialogue(audio) {
     const box = $('#gd'), nameEl = $('#gd-name'), roleEl = $('#gd-role'), textEl = $('#gd-text'), choicesEl = $('#gd-choices'), hint = $('#gd-hint');

@@ -6,8 +6,8 @@
 // (material solid: false, web/game/nav.js), so the doorway is always open to the collision world; what
 // a person sees is the leaf swinging on its hinges (a church's oak door, a cottage's plank door) or
 // sliding aside (a restaurant's automatic glass), timed so that it is open before anyone walking up
-// reaches it, and shutting again a moment after they have gone through: the way Half-Life 2's and The
-// Last of Us's proximity doors read, without a key to press.
+// reaches it, and shutting again a moment after they have gone through: a door that answers your coming
+// up to it, without a key to press. (The flat's doors too: web/game/home.js, docs/HOME.md.)
 //   doors:     [{id, name, at: [x, y, z], reach, time, leaves: [{meshes: [...], hinge: [x, y], deg} |
 //              {meshes: [...], slide: [dx, dy]}]}]: at, the doorway's middle at its sill; reach (m),
 //              how near someone must come; time (s), how long it takes to open; frames: [{name, a, b, t, z0, z1, top}],
