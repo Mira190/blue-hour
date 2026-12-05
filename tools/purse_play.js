@@ -71,8 +71,10 @@ const ok = m => console.log('ok  ', m);
   const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest'));
   // to a place on the map, on foot, facing a way, and frames until what is wanted there is built
   const goTo = (x, y, h) => G(([x, y, h]) => { const g = window.__game; Object.assign(g.player, { mode: 'foot', x, y, h, speed: 0, auto: null }); g.cam.yaw = h; g.cam.snap = true; }, [x, y, h]);
+  // (the offer waited for, and the camera's ease back from the last machine over: a tap on the prompt in that shot is not
+  // taken, and the harness teleports where a person walks for a minute)
   const actNow = async want => { const r = await G(async w => { const g = window.__game; let a = null;
-    for (let i = 0; i < 120 && !((a = g.currentAction()) && new RegExp(w, 'i').test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); }
+    for (let i = 0; i < 160 && !((a = g.currentAction()) && new RegExp(w, 'i').test(a.text) && !g.cine.active); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); }
     return a ? a.text : null; }, want); return r; };
   // the offer pressed: E on a desktop, a tap on its prompt on a phone; then waited for until what it opens is open (on
   // a slow runner a phone's tap on the prompt can come before the prompt has its new offer, and opened nothing: then the
