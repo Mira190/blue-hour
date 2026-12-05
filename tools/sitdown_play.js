@@ -73,6 +73,7 @@ const ok = m => console.log('ok  ', m);
         if (!m.isMesh || mine.has(m) || m.isSkinnedMesh || (m.material && m.material.transparent) || !m.geometry || !m.geometry.attributes.position) return;
         for (let o = m; o; o = o.parent) if (!o.visible) return;
         if (m.geometry.attributes.position.array) meshes.push(m);
+        else if (m.geometry.boundingSphere && !isFinite(m.geometry.boundingSphere.radius)) cells = true;
         else if (m.geometry.boundingBox) gone.push(new T.Box3().copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));
         else if (m.geometry.boundingSphere && !isFinite(m.geometry.boundingSphere.radius)) cells = true; // (the city's buildings drawn from their footprints by a shader: buildings-cells, bounded by nothing)
         else if (m.geometry.boundingSphere) { const sp = m.geometry.boundingSphere.clone().applyMatrix4(m.matrixWorld); gone.push(new T.Box3().setFromCenterAndSize(sp.center, new T.Vector3(1, 1, 1).multiplyScalar(sp.radius * 2))); }
@@ -154,13 +155,16 @@ const ok = m => console.log('ok  ', m);
           }
           if (s.line >= 1 && !words) {
             words = await G(() => ({ jp: document.getElementById('gk-jp').textContent, tr: document.getElementById('gk-tr').textContent, next: document.getElementById('gk-next').textContent }));
-            mic = await G(() => { const k = window.__game.pastimes.karaoke, r = k.room; if (!r || !r.mic) return null; const T = window.THREE, me = r.s.getObjectByName('Bip01_Head'); if (!me) return { why: 'no head' }; const h = me.getWorldPosition(new T.Vector3()), m = r.mic.getWorldPosition(new T.Vector3()); return { d: +h.distanceTo(m).toFixed(3), dy: +(m.y - h.y).toFixed(3) }; });
+            mic = await G(() => { const k = window.__game.pastimes.karaoke, r = k.room; if (!r || !r.mic) return null; const T = window.THREE, me = r.s.getObjectByName('Bip01_Head'); if (!me) return { why: 'no head' }; const h = me.getWorldPosition(new T.Vector3()), m = r.mic.getWorldPosition(new T.Vector3());
+              let umb = 0; r.s.traverse(o => { if (o.userData && o.userData.canopy) { let v = true; for (let q = o; q; q = q.parent) if (!q.visible) v = false; if (v) umb++; } }); // (an open umbrella brought in from the rain)
+              return { d: +h.distanceTo(m).toFixed(3), dy: +(m.y - h.y).toFixed(3), umb }; });
           }
           if (process.env.STILLS && s.line >= 0 && s.line !== sungAt[sungAt.length - 1] && [0, 1, 2, 4, 7].includes(s.line)) { sungAt.push(s.line); await still(`karaoke-3-line${s.line}`); shots++; }
           await p.waitForTimeout(8);
         }
         if (!words || !/[぀-ヿ一-鿿]/.test(words.jp) || !words.tr || !words.next) fail(`the song's words are not on the screen (${JSON.stringify(words)})`); else ok(`the words: "${words.jp}" / "${words.tr}", then "${words.next}"`);
-        if (!mic || mic.why || !(mic.d < 0.32)) fail(`your figure does not hold the mic to its mouth (${JSON.stringify(mic)})`); else ok(`the mic held at the mouth: ${mic.d} m from the head's bone`);
+        if (mic && mic.umb) fail(`your figure in the room still holds the umbrella it walked in under (${mic.umb})`);
+        if (!mic || mic.why || !(mic.d < 0.2)) fail(`your figure does not hold the mic to its mouth (${JSON.stringify(mic)})`); else ok(`the mic held at the mouth: ${mic.d} m from the head's bone`);
         for (let i = 0; i < 80 && (k = await K()).phase !== 'score'; i++) { await frames(4); await p.waitForTimeout(250); }
         const L = k.last;
         if (k.phase !== 'score' || !L) fail(`the song did not end in a score (at "${k.phase}")`);

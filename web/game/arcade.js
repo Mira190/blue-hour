@@ -393,6 +393,7 @@ window.OEArcade = (function () {
         if (!src || !THREE.SkeletonUtils) return;
         const me = THREE.SkeletonUtils.clone(src);
         me.position.set(0, 0, 0); me.rotation.set(0, 0, 0); me.visible = true; me.traverse(m => { m.visible = true; if (m.isMesh) m.frustumCulled = false; });
+        me.traverse(m => { if (m.children.some(c => c.userData && c.userData.canopy)) m.visible = false; }); // (an umbrella opened against the street's rain is left at the door)
         const holder = new THREE.Group(); holder.add(me); room.s.add(holder); room.me = holder;
         const head = me.getObjectByName('Bip01_Head'); holder.userData.head = head; holder.userData.head0 = head ? head.quaternion.clone() : null;
       } catch (e) { console.warn('The game centre could not dress you:', e); }

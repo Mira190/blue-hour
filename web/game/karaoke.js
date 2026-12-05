@@ -302,6 +302,8 @@ window.OEKaraoke = (function () {
         if (!src || !THREE.SkeletonUtils) return;
         const me = THREE.SkeletonUtils.clone(src);
         me.position.set(0, 0, 0); me.rotation.set(0, 0, 0); me.visible = true; me.traverse(m => { m.visible = true; if (m.isMesh) m.frustumCulled = false; });
+        // (an umbrella opened against the street's rain is left at the door: its accessory, the group that holds a canopy)
+        me.traverse(m => { if (m.children.some(c => c.userData && c.userData.canopy)) m.visible = false; });
         const holder = new THREE.Group(); holder.add(me); room.s.add(holder);
         const bone = n => me.getObjectByName(n.replace(/ /g, '_')) || me.getObjectByName(n);
         const B = {}; for (const n of ['Bip01 Pelvis', 'Bip01 Spine', 'Bip01 Spine1', 'Bip01 Spine2', 'Bip01 Neck', 'Bip01 Head', 'Bip01 R UpperArm', 'Bip01 R Forearm', 'Bip01 R Hand', 'Bip01 L UpperArm', 'Bip01 L Forearm', 'Bip01 L Hand', 'Bip01 L Thigh', 'Bip01 L Calf', 'Bip01 L Foot', 'Bip01 R Thigh', 'Bip01 R Calf', 'Bip01 R Foot']) B[n.slice(6).replace(/ /g, '')] = bone(n);
