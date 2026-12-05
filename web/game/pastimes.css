@@ -79,6 +79,48 @@
 @media (max-width: 640px) {
   .gp-sheet { right: 50%; top: 10px; transform: translateX(50%); height: auto; width: min(78%, 340px); }
 }
+/* the karaoke box (web/game/karaoke.js): the song's words over the room, Japanese wiped as it is sung with its line in the
+   page's language under it, the next line waiting; the marks coming to the ring; the score at the end */
+.game-stage.karaoke-on .gp-say, .game-stage.karaoke-on .gp-head { display: none; }
+.g-karaoke { position: absolute; inset: 0; z-index: 4; pointer-events: none; --sung: #ff8cc2; --gold: #ffd27e; }
+.game-stage.karaoke-on .g-karaoke { pointer-events: auto; touch-action: manipulation; }
+.g-karaoke[hidden] { display: none; }
+.gk-top { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); display: grid; gap: 8px; justify-items: center; }
+.gk-top .eyebrow { font-size: 14px; color: var(--ink-2); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.gk-time { display: block; width: 100%; height: 2px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+.gk-time b { display: block; height: 100%; background: var(--sung); transform-origin: left; transform: scaleX(0); }
+.gk-lane { position: absolute; left: 50%; bottom: 252px; transform: translateX(-50%); width: min(560px, calc(100% - 40px)); height: 40px; }
+.gk-lane::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.28) 20%, rgba(255, 255, 255, 0.12) 90%, rgba(255, 255, 255, 0)); }
+.gk-ring { position: absolute; left: 12%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.72); box-shadow: 0 0 14px rgba(255, 140, 194, 0.35); }
+.gk-ring.hit { animation: gk-hit 0.45s var(--ease) both; }
+.gk-ring.soft { animation: gk-soft 0.4s var(--ease) both; }
+@keyframes gk-hit { 30% { transform: scale(1.35); border-color: var(--gold); box-shadow: 0 0 28px rgba(255, 210, 126, 0.85); } }
+@keyframes gk-soft { 30% { transform: scale(1.15); border-color: var(--sung); box-shadow: 0 0 18px rgba(255, 140, 194, 0.6); } }
+.gk-marks { position: absolute; left: 12%; right: 0; top: 50%; height: 0; container-type: inline-size; }
+.gk-marks i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, 0.55); will-change: transform; transition: background 0.2s, opacity 0.4s; }
+.gk-marks i.got { background: var(--gold); box-shadow: 0 0 16px rgba(255, 210, 126, 0.9); }
+.gk-marks i.near { background: var(--sung); }
+.gk-marks i.gone { opacity: 0.25; }
+.gk-words { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); width: min(820px, calc(100% - 28px)); text-align: center; display: grid; gap: 6px;
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.75)); }
+.gk-jp { margin: 0; font: 700 clamp(26px, 4.2vw, 44px)/1.25 "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; letter-spacing: 0.04em; min-height: 1.25em; }
+.gk-jp span { --k: 0%; background: linear-gradient(90deg, var(--sung) var(--k), #ffffff var(--k)); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0.5px rgba(20, 10, 40, 0.35); }
+.gk-jp span.got { background: linear-gradient(90deg, var(--gold) var(--k), #ffffff var(--k)); -webkit-background-clip: text; background-clip: text; }
+.gk-tr { margin: 0; font: 400 16px/1.45 var(--f-serif); color: var(--ink); min-height: 1.45em; text-wrap: balance; }
+.gk-next { margin: 4px 0 0; font: 500 18px/1.3 "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif; color: rgba(255, 255, 255, 0.55); min-height: 1.3em; }
+.gk-score { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(460px, calc(100% - 40px)); padding: 22px 24px 20px; display: grid; gap: 10px; justify-items: center; text-align: center;
+  background: radial-gradient(ellipse at 50% 40%, rgba(20, 12, 36, 0.88), rgba(8, 6, 16, 0.7) 70%, rgba(8, 6, 16, 0)); animation: gp-in2 0.7s var(--ease) both; }
+.gk-score[hidden] { display: none; }
+.gk-score b { white-space: nowrap; font: 300 clamp(40px, 9vw, 60px)/1 var(--f-display); letter-spacing: 0.02em; color: var(--gold); text-shadow: 0 0 28px rgba(255, 210, 126, 0.45); }
+.gk-score p { margin: 0; font: 400 17px/1.55 var(--f-serif); color: var(--ink); text-wrap: pretty; }
+.gk-score .mono { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-2); }
+@keyframes gp-in2 { from { opacity: 0; transform: translate(-50%, -46%); } }
+@media (max-width: 600px) {
+  .gk-lane { bottom: 236px; }
+  .gk-words { bottom: 118px; }
+  .gk-tr { font-size: 15px; }
+  .gk-next { font-size: 15px; }
+}
 /* The walk's purse (web/game/purse.js, docs/PURSE.md): its balance shown only while it matters, at a machine, a counter or
    a fare's payment. A plate of the HUD's glass at the frame's right edge: the card's own little face (YŪ, the evening's
    indigo going to the dusk's amber along its edge), the card's balance and the cash's under it, and what changed. */

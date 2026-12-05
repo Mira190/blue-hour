@@ -725,6 +725,12 @@ run_ride2() {
   # pastimes.js, arcade.js, docs/PASTIMES.md)
   if timeout 1800 $X node tools/pastime_play.js "$OUT/pastime" 390x844 >"$OUT/pastime.log" 2>&1; then echo "ok   ride   the pastimes on a phone: $(grep -c '^ok' "$OUT/pastime.log") cases, $(grep -o 'out of the capsule: "[^"]*"' "$OUT/pastime.log" | head -1)"
   else echo "FAIL ride   the pastimes: $(grep '^FAIL\|pageerror' "$OUT/pastime.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pastime.log)"; fi
+  # (and the rooms up the street, karaoke.js and ramen.js: the karaoke box's songs rendered as the box renders them, each
+  # line's note where its lyric is; then both rooms played through on a desktop by the keys and on a phone by touch, a
+  # song sung by keeping time to its score, a bowl bought, served and eaten; docs/PASTIMES.md)
+  if timeout 300 node tools/song_check.js >"$OUT/song.log" 2>&1 && timeout 1800 $X node tools/sitdown_play.js "$OUT/sitdown" 1440x900 >"$OUT/sitdown.log" 2>&1 && timeout 1800 $X node tools/sitdown_play.js "$OUT/sitdown-phone" 390x844 >"$OUT/sitdown-phone.log" 2>&1
+  then echo "ok   ride   the karaoke box and the ramen counter: $(grep -c '^ok' "$OUT/song.log") songs, $(grep -c '^ok' "$OUT/sitdown.log") cases on a desktop and $(grep -c '^ok' "$OUT/sitdown-phone.log") on a phone, $(grep -o 'the score: [0-9.]* points' "$OUT/sitdown-phone.log" | head -1)"
+  else echo "FAIL ride   the karaoke box and the ramen counter: $(cat "$OUT/song.log" "$OUT/sitdown.log" "$OUT/sitdown-phone.log" 2>/dev/null | grep '^FAIL\|pageerror' | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/sitdown.log)"; fi
   # (and the street's regulars who talk, locals.js: each where their routine puts them on an open pavement, a rain row
   # under a roof; on a phone, each made, marked, talked to by a tap with answers, an answer kept, the rain, a photograph
   # and a second visit greeting with the last answer)
