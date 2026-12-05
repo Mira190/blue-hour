@@ -2071,6 +2071,17 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return wardrobe;
   }
   const perch = window.OEPerch ? OEPerch.create({ G, floorAt: (x, y) => { const f = nav.floorAt(x, y, Math.max(0, nav.terrain(x, y)) + 1); return f ? f.z : null; } }) : null;
+  // one of the city's people for a room of the walk's (ramen.js: the cook, the neighbour): of the crowd's own cast, as
+  // visitors are; null until its body has come. A look this body cannot wear (accessories with no bone of theirs to hang on)
+  // passes to the next of the cast; none can wear it, one of them as they are
+  function roomPerson(sex, k, extra) {
+    undressed = undressed || new Set();
+    visitCast = visitCast || realCast() || [];
+    const l = visitCast.filter(c => lib && lib.npcs[c] && lib.npcs[c].sex === sex && !(extra && undressed.has(c))); if (!l.length) return extra ? roomPerson(sex, k) : null;
+    const c = l[k % l.length]; if (!lib.tpl[c]) { lib.require(c); return null; }
+    let rig = null;
+    try { rig = makeRig(Object.assign({ character: c, clip: 'Idle' }, extra || {})); } catch (e) { undressed.add(c); return null; } // (a look this body cannot wear, its accessories with no bone of theirs to hang on: the next of the cast, a frame later)
+    return rig && !rig.pending ? rig : null; }
   // the flat you live in, on the walk (home.js, docs/HOME.md): fetched as you come near its building, kept as you left it
   let home = null;
   const homeMake = () => { if (!home && window.OEHome) home = OEHome.create({ scene: world, compile: obj => compileFor0(obj).catch?.(() => {}), nav, W, player, cam, FOOT, A, H, perch, clock: () => clock, setClock: (...a) => setClock(...a), isWalk: () => !!walk, daylight: () => (sun ? Math.max(0, Math.min(1, (sun.altitude + 6) / 14)) : 0), quality: QC.lean ? 'low' : 'high' }); return home; };
@@ -2088,7 +2099,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   const pastimes = window.OEPastimes ? OEPastimes.create({ scene: world, renderer, nav, W, player, A, H, stage, touch, purse: purseOf, drink: (secs, what) => playerDrink(secs, what), month: () => clock.m, wet: () => !!(weather && /rain|drizzle|storm/.test(weather.state.kind)), umbrella: () => wardrobeMake(), sex: () => playerChar, get people() { return lib ? { make: look => makeRig(look), need: c => lib.require(c), loaded: () => Object.keys(lib.tpl) } : null; }, get camera() { return camera; }, look: () => live.look, isWalk: () => !!walk, keysClear: () => keys.clear(),
     daylight: () => (sun ? Math.max(0, Math.min(1, (sun.altitude + 6) / 14)) : 0), compile: obj => { try { renderer.compile(obj, camera); } catch (e) { /* compiled as it is drawn */ } },
+    rain: () => (weather && weather.state ? weather.state.rain : 0),
+    pmrem: () => ({ gen: Wd.pmrem, spare: Wd.envSpare }), // (a room's reflections made by the world's own generator: karaoke.js env)
+    person: (sex, k, extra) => roomPerson(sex, k, extra),
     ended: from => cine.play(OECine.mix(() => from, () => live, k => OECine.ease.smooth(k)), 0.9, { label: 'crane' }) }) : null;
+  let undressed = null; // (the cast members a room's person could not be dressed as: pastimes.js person)
   let pastimeLens = null; // (the lens while you play at one: its field of view and near plane, from pastimes.camera)
   let perchFov = 0;
   // the people a place keeps (visitors.js, issues 112 and 171): a few anonymous people where the place puts them, at the
@@ -6099,7 +6114,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (sndCueOut && street) { sndCueOut = false; cueOut(); }
         if (sndBed && street) { sndBed.stop(3); sndBed = null; }
         else if (sndBed && stopNow) { sndBed.stop(0); sndBed = null; } // (time held: the music is time's, and a bed of it is the walk's tune, out of the graph and so never braked; it stops under the Stop's cue)
-        else if (!sndBed && !cue && !stopNow && !(radio && radio.on) && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
+        else if (!sndBed && !cue && !stopNow && !(radio && radio.on) && !(pastimes && pastimes.music) && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
       }
     } else if (sndQuiet) { // (a phone's context is made once the opening's film is over, or two seconds into a start that has none: audio.js quiet)
       const film = !!(overture && overture.active); if (film) sndQuiet = 2;
@@ -6517,8 +6532,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (regulars && (!story || (walk && walkUi.walking))) regulars.tick(dt); // (before the crowd's step: whoever is lent to a routine knows where to be)
     if (radio) { // (the car radio: the car you drive, or the one you last drove, heard through its glass as you walk off; never in the story)
       const inCar = player.mode === 'car' && !!myCar && player.vehicle === myCar, st = myCar && myCar.D.st, away = st ? Math.hypot(st.x - player.x, st.y - player.y, (st.z || 0) - (player.z || 0)) : 1e9;
-      const car = walk && walkUi && walkUi.walking && myCar && (inCar || (player.mode === 'foot' && away < 34)) ? myCar : null;
-      const foot = !!(walk && walkUi && walkUi.walking && player.mode === 'foot' && !player.auto); // (earphones: on foot on the walk; out when someone talks to you or a film or a story's moment takes the screen)
+      const room = !!(pastimes && pastimes.covers); // (up in the karaoke box or at the ramen counter: the street's car and your earphones left outside, pastimes.js)
+      const car = !room && walk && walkUi && walkUi.walking && myCar && (inCar || (player.mode === 'foot' && away < 34)) ? myCar : null;
+      const foot = !room && !!(walk && walkUi && walkUi.walking && player.mode === 'foot' && !player.auto); // (earphones: on foot on the walk; out when someone talks to you or a film or a story's moment takes the screen)
       earTick(dt);
       radio.tick(dt, { car, inside: inCar, view: cam.mode, camDist: cam.dist || 7.5, away, foot, talk: dlg.open || cine.active || !!closeup || !!(story && story.film) || !!(overture && overture.active), hush: photo.on || dlg.open || cine.active || !$('#g-menu').hidden });
     }

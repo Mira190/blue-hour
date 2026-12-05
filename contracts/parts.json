@@ -733,8 +733,10 @@
     ],
     "OEFilmScore": [],
     "OEMusic": [
+     "beatTime",
      "create",
-     "loop"
+     "loop",
+     "song"
     ],
     "OEOverture": [
      "create",
@@ -1326,6 +1328,8 @@
    "files": [
     "web/game/gacha.js",
     "web/game/arcade.js",
+    "web/game/karaoke.js",
+    "web/game/ramen.js",
     "web/game/pastimes.js",
     "web/game/purse.js",
     "web/game/vending.js",
@@ -1338,6 +1342,7 @@
    "offers": {
     "OEArcade": [],
     "OEGacha": [],
+    "OEKaraoke": [],
     "OEKonbini": [],
     "OEPastimes": [
      "create"
@@ -1345,6 +1350,7 @@
     "OEPurse": [
      "create"
     ],
+    "OERamen": [],
     "OEVending": []
    }
   }

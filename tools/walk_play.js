@@ -71,6 +71,8 @@
 //     to the flat (the flat itself: tools/home_play.js);
 //   - at Center Gai's mouth the capsule machines' shopfront is not built, or facing a machine nothing offers to turn it
 //     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
+//   - at the karaoke box's door on Center Gai and the ramen shop's on the lane off it, a door is not built or does not offer
+//     to go in (karaoke.js, ramen.js; played through: tools/sitdown_play.js);
 //   - beside Saki at the Scramble's corner (one of the street's regulars, locals.js) no Talk to Saki, or her talk has no
 //     answers, or the one chosen is not kept;
 //   - (on a desktop) the story's last card's Walk Shibuya does not set out on the walk from a fresh page, without the
@@ -1301,7 +1303,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           const cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && Math.abs(c.v) < 0.3 && Math.hypot(c.x - P.x, c.y - P.y) < 400).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
           for (const c of cs) for (const s of [1, -1]) {
             const fx = Math.sin(c.h), fy = Math.cos(c.h), l = s * (c.hw + 0.7), x = c.x - fy * l, y = c.y + fx * l, f = g.nav.floorAt(x, y, c.z + 2);
-            if (!f || Math.abs(f.z - c.z) > 0.6) continue;
+            if (!f || Math.abs(f.z - c.z) > 0.6) continue; if (g.cars.live.some(o => o !== c && o.line >= 0 && Math.abs(o.v) < 0.5 && Math.hypot(o.x - x, o.y - y) < (o.half || 2.3) + 2.2)) continue; // (another car standing as near: E takes the nearest, game.js carToTake, and took a car that was not the taxi, walk4 on main, run 1061)
             Object.assign(P, { x, y, z: f.z, h: c.h, speed: 0 });
             g.advance(0.05);
             const a = g.currentAction();
@@ -1319,6 +1321,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           a.act();
           for (let i = 0; i < 300 && g.player.mode !== 'car'; i++) { g.advance(0.05); await new Promise(q => setTimeout(q, 200)); } // (taken once its car is made: takeCar waits on the warm-up)
           if (g.player.mode !== 'car') return { why: 'not at the wheel of the taxi a minute after E' };
+          if (!g.myCar().taxi) return { why: 'E took a car that is not a taxi' };
           g.advance(1.5);
           const meter0 = (document.querySelector('#g-walk-where .fare:not([hidden])') || {}).textContent || '', sign = g.myCar().C.mats.Sign.emissiveIntensity;
           let hailed = false;
@@ -1649,6 +1652,26 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       return { text: a ? a.text : '', n: P.units().length };
     });
     if (m.why || m.n !== 12 || !m.text) fail(`pastimes: ${JSON.stringify(m)}`); else ok(`pastimes: at Center Gai's mouth, "${m.text}"`);
+  }
+  { // the rooms up the street (karaoke.js, ramen.js; docs/PASTIMES.md): the karaoke box's door and the ramen shop's, each built as
+    // you come near and offering to go in (played through: tools/sitdown_play.js)
+    const m = await p.evaluate(async () => {
+      const g = window.__game, P = g.pastimes, out = {};
+      if (!P || !P.sites) return { why: 'no rooms' };
+      for (const id of ['karaoke', 'ramen']) {
+        let q = P.sites().find(s => s.id === id);
+        for (let i = 0; i < 150 && !(q && q.at); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); q = P.sites().find(s => s.id === id); }
+        if (!q || !q.at) { out[id] = 'no place'; continue; }
+        g.spawn([q.at[0] + q.n[0] * 5, q.at[1] + q.n[1] * 5]);
+        for (let i = 0; i < 400 && !(q = P.sites().find(s => s.id === id)).built; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+        if (!q.built) { out[id] = 'not built'; continue; }
+        Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 1.0, y: q.at[1] + q.n[1] * 1.0, h: Math.atan2(-q.n[0], -q.n[1]), speed: 0, auto: null });
+        let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+        out[id] = a ? a.text : '';
+      }
+      return out;
+    });
+    if (m.why || !/karaoke/i.test(m.karaoke || '') || !/ramen/i.test(m.ramen || '')) fail(`the rooms up the street: ${JSON.stringify(m)}`); else ok(`the rooms up the street: "${m.karaoke}", "${m.ramen}"`);
   }
   { // the camera's window in nobody's body, every frame of the walk so far, on foot, by car and in the helicopter (issue 226)
     const ci = require('./cam_intrude'), R = process.env.CAM_IN !== '1' ? { off: true } : await ci.report(p), { errs } = R.off ? { errs: [] } : ci.print(R);
