@@ -4623,7 +4623,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           if (!c.mv || c.mv.a !== jArm) {
             JN.approach(c, jArm, JN.mv(c, jEx), Math.max(0, toLine - c.half) / Math.max(c.v, 2));
             if (toLine < c.half + 4 + c.v * c.v / 6) {
-              let go = lt == null || lt === 'g' || (lt === 'y' && !stop);
+              let go = lt == null || lt === 'g' || (lt === 'y' && !stop); c.gw = ''; // (DEBUG)
               if (toLine - c.half < -1) { c.overWhy = `${c.rel || ''} ${c.why} v ${c.v.toFixed(1)} toLine ${(toLine - c.half).toFixed(1)} lane ${c.ln} lo ${c.lo.toFixed(1)} lt ${lt}`; JN.enter(c, jArm, jEx, t, true); c.mv.via = [c.line]; go = false; } // already over the line: in the junction, so through it
               if (go && jArm.sign === 'stop' && !c.halt) go = false;
               let noRoom = false;
@@ -4640,14 +4640,19 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               // junction's box with its nose at the scramble's line, and the road it shares stood behind it)
               if (go && !pair && JN.reach(jEx) < 2 * c.half + 1) { const q = JN.after(jEx, 2 * c.half + 3); if (q && jArm.j.lead === q.j && jArm.phase !== jArm.j.leadPh) { go = false; noRoom = true; } }
               const through = pair && !(onLine.get(jEx.m.line) || []).some(j => C[j] !== c && C[j].dir === (jEx.m.end === 0 ? 1 : -1));
-              if (go && !through && !room(c, jEx)) { go = false; noRoom = true; }
+              if (go && !through && !room(c, jEx)) { go = false; noRoom = true; c.gw = 'room'; }
               // (the room on a way out is the longest waiting's: a car at its line 15 s for room on this way out, from
               // another arm, has the next place there. At 109's fork each place on the 29 m to the Scramble was taken by
               // the cars down Dogenzaka as it came free, and Bunkamura-dori's stood at a green 179 s, issue 204. The claim
               // is kept only while its car still waits for room: one that has room and waits on something else holds nobody)
               { const m = jEx.m, atLine = toLine - c.half < 2.5 && c.v < 0.6;
-                if (noRoom && atLine) { if (m.rwC !== c && !(m.rwC && m.rwC.line >= 0 && t - m.rwSeen < 1)) { m.rwC = c; m.rwT = t; } if (m.rwC === c) m.rwSeen = t; }
-                else if (go && m.rwC && m.rwC !== c && m.rwC.line >= 0 && t - m.rwSeen < 1 && t - m.rwT > 15 && m.rwC.lineArm !== jArm) { go = false; noRoom = true; } }
+                // (kept while it waits at its line for this way out for the movement across it too, not only for room: at 109's fork
+                // the turn from 803's arm 2 into 1649 waited by turns for room there and for the cars of arm 1 going straight into it,
+                // each change of reason dropped its claim and began the 15 s again, and arm 1 sent 47 cars onto 1649 in 8 minutes to
+                // arm 2's 5; its queue, the roads check's start 4 among it, stood for minutes, issue 286)
+                const waits = noRoom || (go && c.why === 'cross' && c.xBy && c.xBy.mv && c.xBy.mv.e.m === m);
+                if (waits && atLine) { if (m.rwC !== c && !(m.rwC && m.rwC.line >= 0 && t - m.rwSeen < 1)) { m.rwC = c; m.rwT = t; } if (m.rwC === c) m.rwSeen = t; }
+                else if (go && m.rwC && m.rwC !== c && m.rwC.line >= 0 && t - m.rwSeen < 1 && t - m.rwT > 15 && m.rwC.lineArm !== jArm) { go = false; noRoom = true; c.gw = 'claim:' + (m.rwC.lineArm ? m.rwC.lineArm.j.id + ':' + m.rwC.lineArm.i : '?'); } }
               let narrowOut = false;
               if (go && narrowComing(c, jEx)) { go = false; noRoom = narrowOut = true; } // (and after 5 s, another way out, as for room, below)
               // keep the box clear: not in while its way across is blocked by a ride or your car standing in the
@@ -4659,7 +4664,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               // 6.1% of the time in Shibuya against 4.8%.) Looked at four times a second while it waits, not every frame
               if (go && np && (c.boxT || 0) < 12 && !((c.wbT = (c.wbT || 0) - dt) > 0)) { c.wbT = 0.25; c.wbCar = wayBlocked(c, jArm, toLine, P, np, step); }
               const wb = go && np && (c.boxT || 0) < 12 ? c.wbCar : null;
-              if (wb) { go = false; c.boxT = (c.boxT || 0) + dt; } else if (!go || toLine - c.half > 4) c.boxT = 0;
+              if (wb) { go = false; c.gw = 'box'; c.boxT = (c.boxT || 0) + dt; } else if (!go || toLine - c.half > 4) c.boxT = 0;
               // (in a lane its movement can't go from, or still moving across: it waits; but not one still
               // holding its way through the junction behind, whose place in the road stays as it went in
               // by until it is clear of that one: forced over its line there onto a piece too short to wait
@@ -4672,8 +4677,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               if (a2) {
                 if (!c.ex2 || c.ex2.a !== a2) c.ex2 = { a: a2, e: JN.choose(a2, c.hw, c.half, tripOf(c), c.bus, c) };
                 const lt2 = JN.light(a2, c.ex2.e);
-                if (!c.ex2.e || !(lt2 == null || lt2 === 'g') || a2.sign === 'stop') go = false;
-                else if (!room(c, c.ex2.e)) { go = false; noRoom = true; } // (no room beyond the second: another way out after 5 s, as for the first's, below; Shinjuku's 1103 arm 0 stood 198 s for room past 1105, #331)
+                if (!c.ex2.e || !(lt2 == null || lt2 === 'g') || a2.sign === 'stop') { go = false; c.gw = 'ex2:' + a2.j.id + ':' + a2.i + ' ' + lt2; }
+                else if (!room(c, c.ex2.e)) { go = false; noRoom = true; c.gw = 'room2'; } // (no room beyond the second: another way out after 5 s, as for the first's, below; Shinjuku's 1103 arm 0 stood 198 s for room past 1105, #331)
                 if (c.ex2.e && lt2 && lt2 !== 'g') light2 = true;
                 // (held at this line by the next one's light: a call for its phase, as if at its line, and the time
                 // counted lost on this green, junctions.js; a 6 s green at Shinjuku's 1105 went by on 1103's red, #264)

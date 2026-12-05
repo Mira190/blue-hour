@@ -632,7 +632,15 @@ window.OEJunctions = (function () {
       for (let ln = 0; ln < (two ? 2 : 1); ln++) if (a.exits.length && !a.exits.some(e => e.lanes.includes(ln))) {
         const e = a.exits.reduce((p, q) => (Math.abs(q.turn) < Math.abs(p.turn) ? q : p));
         e.lanes = e.lanes.concat(ln).sort();
-        if (e.lanes.length > 1 && !(lanesOf(L[e.m.line]) > 1 && L[e.m.line].len + laneRun(e.m.line, 1 - e.m.end) >= 60)) e.lanes = [ln]; // (no room for two side by side beyond: this lane's alone)
+        // (no room for two side by side beyond: this lane's alone, unless that leaves the other lane with no way on. Lane by lane,
+        // the second's way on was the first's narrowed to the second alone, and 51 arms on the map had a lane with no way on:
+        // junction 800's arm 2, 8 m from 803, sent its one way on from lane 1 while the cars came into it in lane 0, which
+        // could not move across in 8 m, and its queue filled the piece back into 803, issue 286. Both lanes keep it then, and
+        // their cars go into the one lane beyond in turn, as the movements across a box are ordered)
+        if (e.lanes.length > 1 && !(lanesOf(L[e.m.line]) > 1 && L[e.m.line].len + laneRun(e.m.line, 1 - e.m.end) >= 60)) {
+          const strand = e.lanes.some(x => x !== ln && !a.exits.some(f => f !== e && f.lanes.includes(x)));
+          if (!strand) e.lanes = [ln];
+        }
       }
       a.lanes = two && a.exits.some(e => e.lanes.includes(1)) ? 2 : 1;
       return a.exits;
