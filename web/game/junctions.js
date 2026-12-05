@@ -694,8 +694,19 @@ window.OEJunctions = (function () {
       const mainHere = (a.rank || 0) >= RANK.tertiary, mainOut = !near && mainHere && ex.some(e => e.m.rank >= RANK.tertiary);
       const w = ex.map((e, i) => { const v = Math.max(0.15, (1 + 1.6 * Math.cos(e.turn)) * (0.6 + 0.2 * e.m.rank)) * (mainOut && e.m.rank < RANK.tertiary ? 0.2 : 1) * (near ? (near[i] < Infinity ? Math.exp(-(near[i] + jamOf(i) - (J0 ? jBest : best)) / 64) : 1e-3) : J0 ? Math.exp(-(jamOf(i) - jBest) / 64) : 1); sum += v; return v; });
       let r = rnd() * sum;
-      for (let i = 0; i < ex.length; i++) if ((r -= w[i]) < 0) return ex[i];
-      return ex[ex.length - 1];
+      for (let i = 0; i < ex.length; i++) if ((r -= w[i]) < 0) return adopt(ex[i]);
+      return adopt(ex[ex.length - 1]);
+      // (a bus that goes on by a way its own line does not run takes up the line that does, as it was meant to above ("one
+      // that goes on from here"): its number kept, it ran another line's way counted off its own, 136 s for a bus of line 12
+      // whose way on from 813 the bus lines' data does not carry, and main's roads check read 20.6% of the buses' time off
+      // their lines against under 20, run 1061)
+      function adopt(e) {
+        if (bus && car && net.busLines && e) {
+          const way = e.m.end ? -1 : 1, l = L[e.m.line];
+          if (!(car.bl >= 0 && lineOn(l, way, car.bl) === car.bl)) { const k = lineOn(l, way, -1); if (k >= 0) car.bl = k; }
+        }
+        return e;
+      }
     }
     // ------------------------------------------------ movements: their ways across, and the stop lines
     // A movement's way: points PSTEP apart in its lane, from its arm's stop line along the pieces

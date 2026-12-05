@@ -4611,7 +4611,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           // behind, as one pushed over a line there and out onto a short piece before this one: it
           // can't change lanes while it holds that, and waiting for the lane there held that
           // junction, and the queue behind it at a green, for good)
-          if ((!c.mv || c.mv.j !== jArm.j) && !jEx.lanes.includes(c.ln || 0) && toLine - c.half < 20) {
+          // (not a bus, which runs its line: it keeps to the way its line takes and moves across into the lane for it, given the
+          // gap by the car behind there (zipTo, below). Sent the way its lane had, it left its line: j813's turn into 1675 from
+          // the lane that goes on to 812 only from the other, main's roads check 20.6% off their lines against under 20, run 1061)
+          if (!c.bus && (!c.mv || c.mv.j !== jArm.j) && !jEx.lanes.includes(c.ln || 0) && toLine - c.half < 20) {
             const alt0 = JN.exits(jArm).filter(e => e.lanes.includes(c.ln || 0)), alt1 = alt0.filter(e => !JN.closedNow(e)), alt = alt1.length ? alt1 : alt0; // (not one closed at this hour)
             if (alt.length) {
               const e2 = alt[Math.floor(rnd() * alt.length)];
@@ -4698,7 +4701,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
                 // there is one (the traffic wanders, so any way will do). A queue that waits for room behind a queue
                 // that waits for room, round a block and back, is a ring that never moves: Shibuya's station streets
                 // had a car stand 220 s at its line so. Taking another way out breaks the ring, as drivers do
-                c.roomT = noRoom && toLine - c.half < 2.5 && c.v < 0.6 && !c.mv ? (c.roomT || 0) + dt : 0;
+                c.roomT = noRoom && toLine - c.half < 2.5 && c.v < 0.6 && !c.mv && !c.bus ? (c.roomT || 0) + dt : 0; // (a bus waits for room on its line)
                 if (c.roomT > 5) {
                   c.roomT = 0; c.ex2 = null; // (its way across the junction just after chosen again too)
                   // (as JN.choose weighs them: ahead before a turn, a main road before a lane; never a turn back, a road
@@ -4795,7 +4798,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           if (c.noL1 > 0) c.noL1 -= dt;
           let to = c.ln || 0, must = false;
           if (wrong(to) && !wrong(1 - to)) { to = 1 - to; must = true; }
-          else if (wrong(to) && jArm && jEx && arm === jArm && !jEx.lanes.includes(to)) { // (neither will do: another way on from the lane it is in)
+          else if (!c.bus && wrong(to) && jArm && jEx && arm === jArm && !jEx.lanes.includes(to)) { // (neither will do: another way on from the lane it is in)
             const alt0 = JN.exits(jArm).filter(e => e.lanes.includes(to)), alt1 = alt0.filter(e => !JN.closedNow(e)), alt = alt1.length ? alt1 : alt0; // (not one closed at this hour)
             if (alt.length) { const e2 = alt[Math.floor(rnd() * alt.length)]; c.ex = jEx = e2; c.plan = e2.steps.slice(1); c.nx = e2.steps[0]; }
           }
