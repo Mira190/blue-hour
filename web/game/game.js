@@ -4692,7 +4692,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     for (const o of leftCars) if (offCar(o, player.x, player.y) < 2.5 && Math.abs(o.D.st.z - player.z) < 2) return { key: 'E', walk: true, text: OEI18n.t(o.taken ? 'game.act.drive_this' : 'game.act.drive'), act: () => backInLeft(o) };
     const tc = !taking && carToTake();
     if (tc) prepFor(tc); // (offered, it is being made: whatever held the steps that make it as you came near)
-    if (tc) return { key: 'E', walk: true, text: OEI18n.t('game.act.take_car'), act: () => takeCar(tc) };
+    if (tc) return { key: 'E', walk: true, text: OEI18n.t('game.act.take_car'), car: tc, act: () => takeCar(tc) }; // (car: the one it offers, the nearest; a harness beside a taxi asks it is the taxi)
     if (Math.abs(heli.st.z - player.z) < 3 && (!story || heli.group.visible) && offHeli(player.x, player.y) < HELI_STEPS) return { key: 'E', walk: true, text: OEI18n.t('game.act.heli_board'), act: enterHeli }; // (a few steps from its cabin or its boom, wherever you stand round it: in at once, enterHeli)
     const st = railStation(player.x, player.y, 25, player.z);
     if (st && (rail.cars.length || st.deck)) {
