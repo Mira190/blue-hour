@@ -62,7 +62,7 @@
 #g-find-slip b { display: block; font: 600 22px/1.2 var(--f-hand); color: #1d2a4a; }
 #g-find-slip span { display: block; margin-top: 6px; font: 400 12px/1.4 var(--f-mono); letter-spacing: 0.16em; color: rgba(43, 33, 24, 0.7); }
 #g-find-slip kbd { padding: 1px 4px; border: 1px solid rgba(43, 33, 24, 0.5); border-radius: 2px; font: inherit; }
-@media (pointer: coarse), (max-width: 640px) { #g-find-slip { top: auto; bottom: max(190px, calc(env(safe-area-inset-bottom) + 190px)); right: 50%; transform: translate(50%, 30px); } #g-find-slip.on { transform: translate(50%, 0) rotate(0.6deg); } }
+@media (pointer: coarse), (max-width: 640px) { #g-find-slip { top: auto; bottom: max(250px, calc(env(safe-area-inset-bottom) + 250px)); right: 50%; transform: translate(50%, 30px); } #g-find-slip.on { transform: translate(50%, 0) rotate(0.6deg); } }
 /* the notebook's mark in the walk's corner: a bound book, its elastic down the side */
 #g-walk-acts i.book { width: 12px; height: 15px; margin: -2px 1px; border: 1px solid currentColor; border-radius: 1px 2px 2px 1px; }
 #g-walk-acts i.book::after { content: ""; position: absolute; right: 2px; top: -1px; bottom: -1px; border-right: 1px solid currentColor; }
