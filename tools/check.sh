@@ -460,6 +460,18 @@ PORT0=$PORT
 # traffic follows the hour, so a run does not depend on when it is started
 export GAME_TIME=${GAME_TIME:-2026-11-02T10:00}
 X=; command -v xvfb-run >/dev/null && X="xvfb-run -a"
+# A step stopped at its time limit says so, into the log its FAIL is read from. Stopped, timeout ends xvfb-run, X goes
+# with it, the browser closes and the harness's last word is "Target page, context or browser has been closed": main's
+# runs 1061 and 1073 read that as a dead browser, while far_tone's desktop page had run its 1800 s out. So every
+# `timeout N ... node ...` here adds the line, wherever its output goes.
+timeout() {
+  command timeout "$@"; local rc=$?
+  if [ $rc -eq 124 ] && [[ " $* " == *" node "* ]]; then
+    local js; js=$(printf '%s\n' "$@" | grep -m1 '\.js$')
+    echo "FAIL stopped at its time limit of $1 s (${js:-the step}): not a finding about the page; the step is slower than its limit"
+  fi
+  return $rc
+}
 
 # A change that breaks something breaks the same step every time. So when the clip or the game check fails it is run
 # a second time, and the run fails only on a step that failed both times (or on a run that named none: a crash, a
