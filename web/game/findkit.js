@@ -88,8 +88,8 @@ window.OEFindKit = (function () {
     g.fillStyle = '#000'; g.fillRect(0, 0, n, n);
     g.fillStyle = '#fff'; g.strokeStyle = '#fff';
     // the frame: a flat ring a little higher than the lid's field
-    if (spec.round) { g.fillStyle = '#d8d8d8'; g.beginPath(); g.arc(C, C, R * 0.995, 0, Math.PI * 2); g.fill(); g.fillStyle = '#000'; g.beginPath(); g.arc(C, C, R * 0.9, 0, Math.PI * 2); g.fill(); g.fillStyle = '#404040'; g.beginPath(); g.arc(C, C, R * 0.885, 0, Math.PI * 2); g.fill(); }
-    else { g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, n, n); g.fillStyle = '#000'; g.fillRect(n * 0.05, n * 0.05, n * 0.9, n * 0.9); g.fillStyle = '#404040'; g.fillRect(n * 0.06, n * 0.06, n * 0.88, n * 0.88); }
+    if (spec.round) { g.fillStyle = '#8a8a8a'; g.beginPath(); g.arc(C, C, R * 0.995, 0, Math.PI * 2); g.fill(); g.fillStyle = '#000'; g.beginPath(); g.arc(C, C, R * 0.9, 0, Math.PI * 2); g.fill(); g.fillStyle = '#404040'; g.beginPath(); g.arc(C, C, R * 0.885, 0, Math.PI * 2); g.fill(); }
+    else { g.fillStyle = '#8a8a8a'; g.fillRect(0, 0, n, n); g.fillStyle = '#000'; g.fillRect(n * 0.05, n * 0.05, n * 0.9, n * 0.9); g.fillStyle = '#404040'; g.fillRect(n * 0.06, n * 0.06, n * 0.88, n * 0.88); }
     g.fillStyle = '#fff'; g.strokeStyle = '#fff';
     if (art === 'sewer23' || art === 'dogs5') {
       // the field: blossoms in a ring and at the middle, ginkgo leaves between, gulls over them; a cap at the centre
@@ -146,9 +146,11 @@ window.OEFindKit = (function () {
     const paint = spec.paint ? new THREE.Color(spec.paint) : null, gold = new THREE.Color('#b8923e');
     for (let i = 0; i < n * n; i++) {
       const h = hd[i * 4] / 255, x = i % n, y = (i / n) | 0, r = Math.hypot(x - n / 2, y - n / 2) / (n / 2);
-      let cr = 0.11 + 0.17 * h, cgg = 0.105 + 0.165 * h, cb = 0.1 + 0.16 * h, ro = 0.86 - 0.42 * h, me = 0.15 + 0.55 * h;
-      if (paint) { const keep = 1 - Math.max(0, (h - 0.55) / 0.45) * 0.75; cr = cr * (1 - keep) + paint.r * 0.55 * keep; cgg = cgg * (1 - keep) + paint.g * 0.55 * keep; cb = cb * (1 - keep) + paint.b * 0.55 * keep; me *= 1 - keep; ro = ro * (1 - keep) + 0.7 * keep; }
-      if (spec.gold && r < 0.255) { cr = gold.r * (0.6 + 0.4 * h); cgg = gold.g * (0.6 + 0.4 * h); cb = gold.b * (0.6 + 0.4 * h); me = 0.95; ro = 0.32 + 0.2 * (1 - h); }
+      // (cast iron in a street: dark, oxidised in the hollows, the raised tops polished a shade lighter and smoother by
+      // shoes; a little metal on the tops only. Lighter or more metallic, it read as a silver plate in daylight)
+      let cr = 0.034 + 0.05 * h, cgg = 0.032 + 0.047 * h, cb = 0.03 + 0.044 * h, ro = 0.9 - 0.32 * h, me = 0.05 + 0.3 * h;
+      if (paint) { const keep = 1 - Math.max(0, (h - 0.55) / 0.45) * 0.75; cr = cr * (1 - keep) + paint.r * 0.42 * keep; cgg = cgg * (1 - keep) + paint.g * 0.42 * keep; cb = cb * (1 - keep) + paint.b * 0.42 * keep; me *= 1 - keep; ro = ro * (1 - keep) + 0.75 * keep; }
+      if (spec.gold && r < 0.255) { cr = gold.r * (0.35 + 0.3 * h); cgg = gold.g * (0.35 + 0.3 * h); cb = gold.b * (0.35 + 0.3 * h); me = 0.85; ro = 0.4 + 0.2 * (1 - h); }
       const s = v => Math.round(Math.pow(Math.min(1, v), 1 / 2.2) * 255);
       cd[i * 4] = s(cr); cd[i * 4 + 1] = s(cgg); cd[i * 4 + 2] = s(cb); cd[i * 4 + 3] = 255;
       rd[i * 4] = 0; rd[i * 4 + 1] = Math.round(ro * 255); rd[i * 4 + 2] = Math.round(me * 255); rd[i * 4 + 3] = 255;
@@ -268,11 +270,11 @@ window.OEFindKit = (function () {
     g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
     if (how === 'row') { g.font = `700 ${Math.round(h * 0.6)}px ${JPM}`; g.fillText(word, w * 0.5, h * 0.55); }
     else { g.font = `800 ${Math.round(h * 0.7)}px ${JPM}`; g.fillText(word, w * 0.5, h * 0.55); }
-    g.strokeStyle = ink; g.lineWidth = h * 0.04; g.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h - h * 0.12);
+    g.globalAlpha = 0.45; g.strokeStyle = ink; g.lineWidth = h * 0.03; g.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h - h * 0.12); g.globalAlpha = 1; // (the sign's painted edge, as faint as its letters)
     // (the overcoat thinned in vertical runs, as rain runs down a wall: the letters show through more where it ran)
     const r = rnd(hash(word)), o = g.getImageData(0, 0, w, h), d = o.data, runs = [];
     for (let x = 0; x < w; x++) runs.push(0.35 + 0.25 * Math.sin(x / w * 23 + r() * 0.3) * Math.sin(x / w * 7.1));
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; d[i + 3] = Math.round(d[i + 3] * Math.max(0.12, Math.min(0.6, runs[x] + 0.12 * (y / h)))); }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; d[i + 3] = Math.round(d[i + 3] * Math.max(0.08, Math.min(0.34, runs[x] * 0.55 + 0.1 * (y / h)))); }
     g.putImageData(o, 0, 0);
   }
   function enamel(g, w, h) { // a Showa enamel sign: a mosquito coil's, nailed to the board wall, chipped to black iron at its corners and nail holes
@@ -364,12 +366,17 @@ window.OEFindKit = (function () {
   // her head to you when you come close, and when you stop and look at her she shuts her eyes slowly, as a cat does to
   // say it is at ease.
   function coat(n, seed) {
+    // (a calico's coat: white with a few large patches of orange and black, soft-edged where the hair of two colours
+    // meets, mostly on the back, the head and the tail; the belly and the chest white. The spheres' UVs run round each
+    // part (u) and from its top to its bottom (v), so the patches are wide ovals across u, kept above v = 0.3)
     const c = canvas(n, n / 2), g = c.getContext('2d'), r = rnd(seed);
-    g.fillStyle = '#ebe5d8'; g.fillRect(0, 0, n, n / 2);
-    const patch = (col, k) => { g.fillStyle = col; for (let i = 0; i < k; i++) { const x = r() * n, y = r() * n * 0.32, rx = n * (0.05 + r() * 0.08), ry = n * (0.04 + r() * 0.06); g.beginPath(); g.ellipse(x, y, rx, ry, r() * 3, 0, 7); g.fill(); g.beginPath(); g.ellipse((x + n * 0.5) % n, y, rx * 0.8, ry * 0.8, r() * 3, 0, 7); g.fill(); } };
-    patch('#c47a3c', 5); patch('#2b2421', 4); // (patches on the back and the head; the belly and the paws white: v < 0.32 on the spheres' tops)
-    // the fur's grain: fine strokes along the body, which a light raking across it shows
-    g.globalAlpha = 0.08; for (let i = 0; i < n * 6; i++) { const x = r() * n, y = r() * n / 2; g.strokeStyle = r() < 0.5 ? '#000' : '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + n * 0.004, y + n * 0.012); g.stroke(); }
+    g.fillStyle = '#ece6da'; g.fillRect(0, 0, n, n / 2);
+    g.filter = `blur(${Math.round(n / 90)}px)`;
+    const patch = (col, k) => { g.fillStyle = col; for (let i = 0; i < k; i++) { const x = r() * n, y = n * 0.5 * (0.05 + r() * 0.22), rx = n * (0.09 + r() * 0.08), ry = n * (0.05 + r() * 0.04); for (const dx of [0, n, -n]) { g.beginPath(); g.ellipse(x + dx, y, rx, ry, 0, 0, 7); g.fill(); } } };
+    patch('#c9803f', 3); patch('#2c2522', 2);
+    g.filter = 'none';
+    // the fur's grain: fine short strokes along the hair, faint, which a light raking across it shows
+    g.globalAlpha = 0.05; for (let i = 0; i < n * 5; i++) { const x = r() * n, y = r() * n / 2; g.strokeStyle = r() < 0.5 ? '#000' : '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + n * 0.008); g.stroke(); }
     g.globalAlpha = 1;
     return c;
   }
@@ -468,7 +475,7 @@ window.OEFindKit = (function () {
   // ------------------------------------------------------------------ the shrine's gate and things on the street
   function makeTorii(f) { // a small vermilion torii of an Inari: two posts, the black-capped kasagi over a straight nuki, the gakuzuka
     const geos = [], group = new THREE.Group(), H = f.hgt || 2.4, Wd = f.wid || 1.5;
-    const red = new THREE.MeshStandardMaterial({ color: 0xc8341f, roughness: 0.55 }), black = new THREE.MeshStandardMaterial({ color: 0x1a1716, roughness: 0.5 });
+    const red = new THREE.MeshStandardMaterial({ color: 0xa82612, roughness: 0.62 }), black = new THREE.MeshStandardMaterial({ color: 0x1a1716, roughness: 0.5 });
     const add = (g, m, x, y, z) => { geos.push(g); const o = new THREE.Mesh(g, m); o.position.set(x, y, z); group.add(o); return o; };
     for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.075, 0.085, H, 16), red, s * Wd / 2, H / 2, 0); add(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 16), black, s * Wd / 2, 0.08, 0); }
     add(new THREE.BoxGeometry(Wd + 0.5, 0.11, 0.17), red, 0, H - 0.05, 0);

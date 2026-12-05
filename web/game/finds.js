@@ -119,7 +119,7 @@ window.OEFinds = (function () {
     function noticed(f, img) {
       const had = book.found[f.id];
       if (had && (!img || had.img)) return false;
-      const c = o.clock(), w = o.where(...(f.at || f.post));
+      const c = o.clock(), w = f.where || o.where(); // (the place's own name, a key of the words: dyn.finds.place)
       book.found[f.id] = had ? Object.assign(had, { img }) : { t: Date.now(), min: Math.round(c.min), d: c.d, m: c.m, sky: o.sky(), where: w, img: img || '' };
       save();
       const L = live.get(f.id); if (L) L.held = 0;
@@ -188,7 +188,7 @@ window.OEFinds = (function () {
       const P = el.querySelector('.gb-page');
       if (!page) { P.innerHTML = `<p class="gb-blank">${esc(OEI18n.t('finds.book.first'))}</p>`; return; }
       const f = list.find(q => q.id === page), e = book.found[page], i = ids.indexOf(page);
-      const when = `${String(Math.floor(e.min / 60) % 24).padStart(2, '0')}:${String(e.min % 60).padStart(2, '0')}`, wh = e.where ? `${e.where.name}${e.where.native ? ` ${e.where.native}` : ''}` : '';
+      const when = `${String(Math.floor(e.min / 60) % 24).padStart(2, '0')}:${String(e.min % 60).padStart(2, '0')}`, wh = typeof e.where === 'string' ? t(`dyn.finds.place.${e.where}`) : e.where ? `${e.where.name}${e.where.native ? ` ${e.where.native}` : ''}` : '';
       const pic = e.img ? `<figure class="gb-photo"><img src="${e.img}" alt=""><i class="tape" aria-hidden="true"></i></figure>` : `<figure class="gb-sketch">${sketch(f)}<figcaption>${esc(OEI18n.t('finds.book.no_photo'))}</figcaption></figure>`;
       P.innerHTML = `<header><small>${esc(t(`dyn.finds.group.${groupOf(f)}`))} · ${String(i + 1).padStart(2, '0')}</small><h3>${esc(t(`dyn.finds.${page}.name`))}</h3></header>${pic}<p class="gb-note">${esc(t(`dyn.finds.${page}.note`))}</p>
 <p class="gb-when">${esc(wh)} · ${esc(OEI18n.t('finds.book.date', { d: e.d, month: t(`dyn.walk.month.${e.m}`) }))} · ${when}${e.sky && e.sky !== 'clear' ? ` · ${esc(t(`dyn.walk.anysky.${e.sky}`))}` : ''}</p>

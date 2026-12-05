@@ -2267,5 +2267,15 @@
   "dyn.finds.mitten.name": "柵の上の手袋",
   "dyn.finds.mitten.note": "小さな赤い手袋が片方、拾った人が柵の上に置いていった。持ち主が帰り道に気づくように、目の高さに。",
   "dyn.finds.tomare.name": "路面の「とまれ」",
-  "dyn.finds.tomare.note": "路地が交わるところの路面に、縦長の三文字。走ってくる運転手に読めるよう引き伸ばしてある。歩いて見ると、ずいぶん大きい。"
+  "dyn.finds.tomare.note": "路地が交わるところの路面に、縦長の三文字。走ってくる運転手に読めるよう引き伸ばしてある。歩いて見ると、ずいぶん大きい。",
+  "dyn.finds.place.hachiko": "ハチ公前広場",
+  "dyn.finds.place.scramble": "スクランブル交差点",
+  "dyn.finds.place.dogenzaka": "道玄坂",
+  "dyn.finds.place.centergai": "センター街",
+  "dyn.finds.place.udagawa": "宇田川町",
+  "dyn.finds.place.inokashira": "井の頭通り",
+  "dyn.finds.place.spainzaka": "スペイン坂",
+  "dyn.finds.place.nonbei": "のんべい横丁",
+  "dyn.finds.place.hyakkendana": "百軒店",
+  "dyn.finds.place.stream": "渋谷ストリームのそば"
 }

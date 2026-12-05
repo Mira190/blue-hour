@@ -2267,5 +2267,15 @@
   "dyn.finds.mitten.name": "栏杆上的手套",
   "dyn.finds.mitten.note": "一只小小的红手套，被捡到的人放在护栏顶上，齐眼高，好让主人回来时一眼看见。",
   "dyn.finds.tomare.name": "写在路上的\"停\"",
-  "dyn.finds.tomare.note": "小巷汇入另一条路的地方，路面上写着三个瘦长的字，拉长了好让司机开过来时看清。走路看，它们大得出奇。"
+  "dyn.finds.tomare.note": "小巷汇入另一条路的地方，路面上写着三个瘦长的字，拉长了好让司机开过来时看清。走路看，它们大得出奇。",
+  "dyn.finds.place.hachiko": "八公广场",
+  "dyn.finds.place.scramble": "全向十字路口",
+  "dyn.finds.place.dogenzaka": "道玄坂",
+  "dyn.finds.place.centergai": "中心街",
+  "dyn.finds.place.udagawa": "宇田川町",
+  "dyn.finds.place.inokashira": "井之头大道",
+  "dyn.finds.place.spainzaka": "西班牙坂",
+  "dyn.finds.place.nonbei": "呑兵卫横丁",
+  "dyn.finds.place.hyakkendana": "百轩店",
+  "dyn.finds.place.stream": "涩谷溪流旁"
 }
