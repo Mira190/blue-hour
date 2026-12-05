@@ -66,19 +66,23 @@ const ok = m => console.log('ok  ', m);
       const behind = g.nav.walk(q.at[0] - q.n[0] * 0.15, q.at[1] - q.n[1] * 0.15, q.z, true), before = g.nav.walk(q.at[0] + q.n[0] * 0.6, q.at[1] + q.n[1] * 0.6, q.z, true);
       // the drawn front: a ray from 6 m out (from the street: a ray that starts inside a drawn building finds no face of it),
       // level with the paving at knee and head height, along -n through the city's meshes (not the door's own), the nearest
-      const T = window.THREE, rc = new T.Raycaster(), hits = [], names = [], gone = [];
+      const T = window.THREE, rc = new T.Raycaster(), hits = [], names = [], gone = []; let cells = false;
       const mine = new Set(); g.world.traverse(m => { if (/^pastime_/.test(m.name)) m.traverse(c => mine.add(c)); });
       // (a mesh whose positions live on the GPU only, as the city's own buildings do once sent, is kept as its box: tools/drawn_seat.js)
       const meshes = []; g.world.traverse(m => {
         if (!m.isMesh || mine.has(m) || m.isSkinnedMesh || (m.material && m.material.transparent) || !m.geometry || !m.geometry.attributes.position) return;
         for (let o = m; o; o = o.parent) if (!o.visible) return;
-        if (m.geometry.attributes.position.array) meshes.push(m); else if (m.geometry.boundingBox) gone.push(new T.Box3().copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));
+        if (m.geometry.attributes.position.array) meshes.push(m);
+        else if (m.geometry.boundingBox) gone.push(new T.Box3().copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));
+        else if (m.geometry.boundingSphere && !isFinite(m.geometry.boundingSphere.radius)) cells = true; // (the city's buildings drawn from their footprints by a shader: buildings-cells, bounded by nothing)
+        else if (m.geometry.boundingSphere) { const sp = m.geometry.boundingSphere.clone().applyMatrix4(m.matrixWorld); gone.push(new T.Box3().setFromCenterAndSize(sp.center, new T.Vector3(1, 1, 1).multiplyScalar(sp.radius * 2))); }
+        else { try { gone.push(new T.Box3().setFromObject(m)); } catch (e) { /* nothing to bound it by */ } }
       });
       for (const [along, h] of [[-0.6, 0.6], [0, 1.6], [0.6, 0.6], [0, 2.4]]) {
         const x = q.at[0] + q.n[0] * 6 + q.d[0] * along, y = q.at[1] + q.n[1] * 6 + q.d[1] * along;
         rc.set(new T.Vector3(x, q.z + h, -y), new T.Vector3(-q.n[0], 0, q.n[1])); rc.far = 9;
         const hit = rc.intersectObjects(meshes, false)[0];
-        const hb = new T.Vector3(), blind = !hit && gone.some(bx => rc.ray.intersectBox(bx, hb) && hb.distanceTo(rc.ray.origin) < 9);
+        const hb = new T.Vector3(), blind = !hit && (cells && behind && !behind.ok) || !hit && gone.some(bx => rc.ray.intersectBox(bx, hb) && hb.distanceTo(rc.ray.origin) < 9);
         hits.push(hit ? +(6 - hit.distance).toFixed(2) : blind ? 'gpu' : null); if (hit && !names.includes(hit.object.name)) names.push(hit.object.name || hit.object.type);
       }
       let walkable = null; for (let k = 0; k <= 30 && walkable == null; k++) { const w = g.nav.walk(q.at[0] + q.n[0] * k * 0.1, q.at[1] + q.n[1] * k * 0.1, q.z, true); if (w && w.ok) walkable = +(k * 0.1).toFixed(1); }
@@ -89,11 +93,17 @@ const ok = m => console.log('ok  ', m);
     if (d.foot == null || Math.abs(d.foot) > 0.04) fail(`the ${tag}'s door stands off the ground (${d.foot} m)`); else ok(`its sill on the paving (${d.foot} m)`);
     if (!d.behind || !(d.walkable != null && d.walkable <= 0.9)) fail(`the ${tag}'s door is not against its building as walked (${JSON.stringify(d)})`); else ok(`against its building as walked: the solid behind it, the paving from ${d.walkable} m out`);
     const near = d.drawn.filter(v => typeof v === 'number');
-    if (d.drawn.every(v => v === 'gpu')) ok('on its front as drawn: a building of the city drawn from the same footprint the walking grid has (its positions on the GPU only)');
+    if (d.drawn.every(v => v === 'gpu')) ok('on its front as drawn: a building of the city drawn by its shader from the same footprint the walking grid has a solid for');
     else if (!near.length || near.some(v => v > 0.25) || near.every(v => v < -0.25)) fail(`the ${tag}'s door is not on its building's front as drawn (the front ${JSON.stringify(d.drawn)} m out from the door: ${d.names.join(', ')})`); else ok(`on its front as drawn (the front ${d.drawn.join(', ')} m from it: ${d.names.join(', ')})`);
     // from the street, a step back, the camera as the walk has it
     await G(id => { const g = window.__game, q = g.pastimes.sites().find(s => s.id === id); Object.assign(g.player, { x: q.at[0] + q.n[0] * 2.6 + q.d[0] * 1.4, y: q.at[1] + q.n[1] * 2.6 + q.d[1] * 1.4, h: Math.atan2(-q.n[0], -q.n[1]) - 0.45, speed: 0 }); g.cam.yaw = g.player.h; g.cam.snap = true; }, id);
-    await quiet(); await frames(30); await still(`${tag}-1-door`);
+    await quiet(); await frames(30);
+    // (the still from a held shot of the door, 3.4 m out and to one side: the walk's own camera in a narrow lane is pulled in
+    // to the player's back by the walls)
+    await G(id => { const g = window.__game, T = window.THREE, q = g.pastimes.sites().find(s => s.id === id), W = (x, y, z) => new T.Vector3(x, z, -y);
+      const pos = W(q.at[0] + q.n[0] * 3.4 + q.d[0] * 1.6, q.at[1] + q.n[1] * 3.4 + q.d[1] * 1.6, q.z + 1.6), look = W(q.at[0] + q.d[0] * 0.3, q.at[1] + q.d[1] * 0.3, q.z + 1.7);
+      g.cine.play(() => ({ pos, look }), 2, { label: 'door-still' }); }, id);
+    await frames(6); await still(`${tag}-1-door`); await G(() => window.__game.cine.skip && window.__game.cine.skip());
     await ready();
     const offer = await G(async id => {
       const g = window.__game, q = g.pastimes.sites().find(s => s.id === id);
@@ -200,7 +210,7 @@ const ok = m => console.log('ok  ', m);
         const said = await G(() => document.getElementById('gp-say').textContent);
         if (!r || r.phase !== 'thanks' || r.bites !== 4) fail(`four bites did not end the meal (${JSON.stringify(r)})`); else ok(`four bites, and the cook's thanks: "${said}"`);
         if (r && r.chef) ok('the cook at his pots, one of the city\'s people'); else console.log('note the cook\'s body had not come');
-        if (r && r.neighbour && r.said == null) fail('the person on the next stool said nothing'); else if (r && r.neighbour) ok(`the person on the next stool said line ${r.said}`);
+        if (r && r.neighbour && r.said == null) fail('the person on the next stool said nothing'); else if (r && r.neighbour) ok(`the person on the next stool said line ${r.said} (their hips ${r.nbHip} m up, the stool's top 0.66 m)`);
         await still('ramen-8-thanks');
         const kept = await G(() => JSON.parse(localStorage.getItem('bh.ramen.v1') || 'null'));
         if (!kept || kept.bowls !== 1) fail(`the bowl was not kept in this browser (${JSON.stringify(kept)})`);

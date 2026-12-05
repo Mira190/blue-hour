@@ -111,7 +111,7 @@
 .gk-score { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(460px, calc(100% - 40px)); padding: 22px 24px 20px; display: grid; gap: 10px; justify-items: center; text-align: center;
   background: radial-gradient(ellipse at 50% 40%, rgba(20, 12, 36, 0.88), rgba(8, 6, 16, 0.7) 70%, rgba(8, 6, 16, 0)); animation: gp-in2 0.7s var(--ease) both; }
 .gk-score[hidden] { display: none; }
-.gk-score b { font: 300 64px/1 var(--f-display); letter-spacing: 0.02em; color: var(--gold); text-shadow: 0 0 28px rgba(255, 210, 126, 0.45); }
+.gk-score b { white-space: nowrap; font: 300 clamp(40px, 9vw, 60px)/1 var(--f-display); letter-spacing: 0.02em; color: var(--gold); text-shadow: 0 0 28px rgba(255, 210, 126, 0.45); }
 .gk-score p { margin: 0; font: 400 17px/1.55 var(--f-serif); color: var(--ink); text-wrap: pretty; }
 .gk-score .mono { font-size: 13px; letter-spacing: 0.12em; color: var(--ink-2); }
 @keyframes gp-in2 { from { opacity: 0; transform: translate(-50%, -46%); } }

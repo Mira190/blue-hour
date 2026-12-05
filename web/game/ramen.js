@@ -132,10 +132,11 @@ window.OERamen = (function () {
     }
     // half an egg, marinated: its white gone the colour of the tare outside, its yolk jammy in the cut
     if (dish.egg) {
-      const egg = new THREE.Group(); egg.position.set(-0.045, brothTop + 0.006, 0.035); egg.rotation.set(-Math.PI / 2 + 0.25, 0, 0.5); g.add(egg);
-      const shell = mesh(new THREE.SphereGeometry(0.02, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), std(0xc9955a, 0.35, 0, { side: THREE.DoubleSide }), 0, 0, 0, egg); shell.scale.set(1, 1.35, 1);
+      // (lying on its back in the broth, the cut face up and tipped a little toward you)
+      const egg = new THREE.Group(); egg.position.set(-0.05, brothTop + 0.004, 0.03); egg.rotation.set(0.35, 0.5, 0.12); g.add(egg);
+      const shell = mesh(new THREE.SphereGeometry(0.02, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), std(0xc9955a, 0.35, 0, { side: THREE.DoubleSide }), 0, 0, 0, egg); shell.scale.set(1, 0.75, 1.35);
       const cut = tex(128, 128, (c, w, h) => { c.fillStyle = '#f7f1e2'; c.beginPath(); c.arc(64, 64, 63, 0, 7); c.fill(); const y = c.createRadialGradient(64, 60, 2, 64, 64, 36); y.addColorStop(0, '#f58a10'); y.addColorStop(0.55, '#f6a12a'); y.addColorStop(0.85, '#f2b54a'); y.addColorStop(1, 'rgba(242,190,90,0)'); c.fillStyle = y; c.beginPath(); c.arc(64, 64, 38, 0, 7); c.fill(); c.strokeStyle = '#d9a466'; c.lineWidth = 3; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.stroke(); });
-      const face = mesh(new THREE.CircleGeometry(0.02, 32), std(0xffffff, 0.25, 0, { map: cut, clearcoat: 0 }), 0, 0, 0, egg); face.rotation.x = -Math.PI / 2; face.scale.set(1, 1.35, 1);
+      const face = mesh(new THREE.CircleGeometry(0.02, 32), std(0xffffff, 0.25, 0, { map: cut }), 0, 0.0005, 0, egg); face.rotation.x = -Math.PI / 2; face.scale.set(1, 1.35, 1);
     }
     // nori: a sheet at the back of the bowl, standing against the rim, its fibres and its sheen
     const noriT = tex(128, 192, (c, w, h) => { c.fillStyle = '#16201a'; c.fillRect(0, 0, w, h); const r = rnd(3); for (let i = 0; i < 500; i++) { c.fillStyle = r() > 0.5 ? 'rgba(40,64,44,0.5)' : 'rgba(8,12,10,0.5)'; c.fillRect(r() * w, r() * h, 1 + r() * 4, 1); } });
@@ -322,7 +323,7 @@ window.OERamen = (function () {
       mesh(box(3.9, 0.85, 0.7), steelM, -0.05, 0.425, -2.55, s);
       const pots = [];
       for (const [x, r, h] of [[-1.2, 0.24, 0.48], [-0.55, 0.2, 0.36], [0.55, 0.3, 0.22]]) {
-        const pt = mesh(new THREE.CylinderGeometry(r, r * 0.97, h, 40, 1, true), std(0xa8acb2, 0.38, 0.95, { side: THREE.DoubleSide }), x, 0.88 + h / 2, -2.55, s);
+        const pt = mesh(new THREE.CylinderGeometry(r, r * 0.97, h, 40, 1, true), std(0xb4b8be, 0.42, 0.6, { side: THREE.DoubleSide }), x, 0.88 + h / 2, -2.55, s);
         mesh(new THREE.TorusGeometry(r, 0.012, 8, 40), steelM, x, 0.88 + h, -2.55, s).rotation.x = Math.PI / 2;
         const top = mesh(new THREE.CircleGeometry(r - 0.01, 40), std(x > 0 ? 0xd8d2c0 : 0x8a5a2a, 0.15, 0, { transparent: true, opacity: 0.95 }), x, 0.88 + h - 0.05, -2.55, s); top.rotation.x = -Math.PI / 2;
         const sg = new THREE.Group(); sg.position.set(x, 0.88 + h - 0.04, -2.55); s.add(sg);
@@ -537,13 +538,13 @@ window.OERamen = (function () {
     // rain on the window if it rains); the bowl set down from above; each bite close; between bites the shots in turn
     function shot() {
       const p = on.phase, sx = SEAT.x, bz = -1.42, back = tall ? 0.15 : 0;
-      if (p === 'machine' || p === 'ticket') return { pos: V(0.9, 1.45, -0.2 + back), look: V(1.5, 0.95, -0.4) };
+      if (p === 'machine' || p === 'ticket') return { pos: V(0.15, 1.42, -0.05 + back), look: V(1.45, 0.92, -0.42) };
       const rain = room.dropM.opacity > 0;
       if (p === 'sit') {
         const k = on.t;
         if (k < 1.8) return { pos: V(sx - 0.05, 1.25, -0.55 + back), look: V(sx - 0.3, 1.3, -2.4) };          // sat: the counter, the cook beyond it
         if (k < 3.6) return { pos: V(-0.3, 1.25, -1.4), look: V(-0.85, 1.25, -2.4), cut: k < 1.85 };        // the cook's back, his steam
-        return rain ? { pos: V(-1.55, 1.45, -0.95), look: V(-2.1, 1.55, -0.85), cut: k < 3.65 } : { pos: V(-1.0, 1.35, -1.55), look: V(-1.2, 1.25, -2.55), cut: k < 3.65 }; // the rain on the pane, or the stock pot
+        return rain ? { pos: V(-1.55, 1.45, -0.95), look: V(-2.1, 1.55, -0.85), cut: k < 3.65 } : { pos: V(-0.55, 1.5, -1.15 + back), look: V(-1.2, 1.15, -2.55), cut: k < 3.65 }; // the rain on the pane, or the stock pot
       }
       const bp = room.bowl ? room.bowl.g.position : V(sx, 1.0, bz);
       if (p === 'served') return { pos: V(bp.x + 0.02, bp.y + 0.42 + back, bp.z + 0.22 + back), look: V(bp.x, bp.y + 0.05, bp.z), cut: on.t < 0.05 }; // (from above, the bowl filling the frame)
@@ -585,7 +586,7 @@ window.OERamen = (function () {
     return {
       exterior, near, enter, leave, update, overlay, key, letGo, buy, eat, finish,
       get on() { return !!on; }, get covers() { return !!on && !!room && on.phase !== 'enter'; }, get phase() { return on ? on.phase : null; },
-      get state() { return on ? { phase: on.phase, dish: on.dish && on.dish.id, bites: on.bites, said: on.said ? on.saidN ?? -1 : null, chef: !!(room && room.chef), neighbour: !!(room && room.nb), bowl: !!(room && room.bowl && room.bowl.g.visible), rain: !!(room && room.dropM.opacity > 0) } : null; },
+      get state() { return on ? { nbHip: room && room.nb && room.nb.joint && room.nb.joint('Hips') ? +room.nb.joint('Hips').getWorldPosition(new THREE.Vector3()).y.toFixed(2) : null, phase: on.phase, dish: on.dish && on.dish.id, bites: on.bites, said: on.said ? on.saidN ?? -1 : null, chef: !!(room && room.chef), neighbour: !!(room && room.nb), bowl: !!(room && room.bowl && room.bowl.g.visible), rain: !!(room && room.dropM.opacity > 0) } : null; },
       get book() { return book; }, get ext() { return ext; }, get room() { return room; },
       street: () => (ext ? { at: ext.at, n: ext.n, z: ext.z } : null), menu: MENU,
     };

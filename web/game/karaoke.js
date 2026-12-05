@@ -303,7 +303,8 @@ window.OEKaraoke = (function () {
         const bone = n => me.getObjectByName(n.replace(/ /g, '_')) || me.getObjectByName(n);
         const B = {}; for (const n of ['Bip01 Pelvis', 'Bip01 Spine', 'Bip01 Spine1', 'Bip01 Spine2', 'Bip01 Neck', 'Bip01 Head', 'Bip01 R UpperArm', 'Bip01 R Forearm', 'Bip01 R Hand', 'Bip01 L UpperArm', 'Bip01 L Forearm', 'Bip01 L Hand', 'Bip01 L Thigh', 'Bip01 L Calf', 'Bip01 L Foot', 'Bip01 R Thigh', 'Bip01 R Calf', 'Bip01 R Foot']) B[n.slice(6).replace(/ /g, '')] = bone(n);
         const base = new Map(); me.traverse(b => { if (b.isBone) base.set(b, b.quaternion.clone()); });
-        room.me = { holder, me, B, base, ok: !!(B.RHand && B.RForearm && B.RUpperArm && B.Head) };
+        const fingers = []; me.traverse(b => { if (b.isBone && /R_Finger[1-4]$/.test(b.name)) fingers.push(b); });
+        room.me = { holder, me, B, base, fingers, ok: !!(B.RHand && B.RForearm && B.RUpperArm && B.Head) };
       } catch (e) { console.warn('The karaoke box could not dress you:', e); }
     }
     // a bone turned so that the way to its child points along dir (world): whatever the rig's axes are
@@ -367,6 +368,18 @@ window.OEKaraoke = (function () {
       const m = room.mic, toMouth = mouth.clone().sub(hp).normalize();
       m.position.copy(hp).addScaledVector(toMouth, 0.085); // (the handle in the fist, the head above it toward the mouth)
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), toMouth);
+      // the fingers closed round the handle: each joint of each finger aimed a little past the handle's middle, so the
+      // chain wraps it (the copy's hands are open as the clip left them)
+      const grip = hp.clone().addScaledVector(toMouth, 0.03);
+      for (const f of F.fingers) {
+        let b = f, k = 0;
+        while (b && b.children.find(c => c.isBone) && k < 3) {
+          const c = b.children.find(c => c.isBone); b.updateWorldMatrix(true, false);
+          const bp = b.getWorldPosition(new THREE.Vector3()), axis = grip.clone().sub(bp);
+          aim(b, c, axis.addScaledVector(fwd.clone().cross(toMouth).normalize(), -0.02 * (k + 1)).addScaledVector(up, -0.01 * k));
+          b = c; k++;
+        }
+      }
       if (on && on.song) { // (the tambourine from the table into the left hand while a song plays)
         B.LHand.updateWorldMatrix(true, false);
         const T = room.tamb; if (T.parent !== room.s) room.s.add(T);
@@ -649,7 +662,7 @@ window.OEKaraoke = (function () {
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     function shot() {
       const f = SING, me = V(f.x, 0, f.z);
-      if (on.phase === 'menu' || on.phase === 'cue') return { pos: tall ? V(0.98, 1.22, -0.72) : V(1.0, 1.12, -0.95), look: tall ? V(0.3, 0.62, -2.0) : V(0.3, 0.7, -2.15) }; // (from the sofa, down on the table: the tablet, the tambourine, the screen beyond)
+      if (on.phase === 'menu' || on.phase === 'cue') return { pos: tall ? V(0.92, 1.25, -0.7) : V(0.92, 1.18, -0.85), look: tall ? V(0.4, 0.5, -1.9) : V(0.38, 0.58, -2.0) }; // (from the sofa, down on the table: the tablet, the tambourine, the screen beyond)
       if (on.phase === 'score' || !on.song) return { pos: tall ? V(0.9, 1.4, -0.2) : V(0.95, 1.3, -0.35), look: V(-0.2, 1.2, -2.6) };
       const S = on.song, i = Math.max(0, S.line), kind = S.T < (S.lines[0] ? S.lines[0].t0 - 0.9 : 0) ? 'open' : ['back', 'front', 'side', 'front', 'wide', 'front', 'back', 'close'][i % 8];
       const cut = kind !== on.kind; on.kind = kind;
