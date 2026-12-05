@@ -6514,7 +6514,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     for (const o of [myCar, ride, ...leftCars]) if (o) {
       // (your car with the autopilot at its wheel is read as a ride with you in it is: by its driver's own state, its way
       // ahead and its way across a junction, under its own name, so that a ride near it is still told from it)
-      const R = o === ride ? ride : o === myCar && pilot && !pilot.join ? pilot : null, st = R ? R.drv.st : stOf(o), id = o === ride ? 'ride' : R ? 'pilot' : o === myCar ? 'car' : 'left';
+      const R = o === ride ? ride : o === myCar && pilot && !pilot.join ? pilot : null, st = R ? R.drv.st : stOf(o), id = o === ride ? 'ride' : R || (o === myCar && pilot) ? 'pilot' : o === myCar ? 'car' : 'left'; // (the autopilot pulling out from the kerb is the autopilot to the traffic too: knots see it, #286)
       // (a ride on its way, stopped for a moment, is not parked: the traffic gives way to it, or not, by the rule
       // it reads of a ride on the move, as the ride reads it, never one by one rule and the other by another)
       // (on its way to you, a ride is left to its own driver as before, soft: the traffic doesn't wait on it,

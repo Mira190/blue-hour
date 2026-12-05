@@ -226,8 +226,16 @@ window.OEGamePilot = function (g) {
     const q = {};
     o.drv.poseAt(Math.min(len, at.s + 5 + Math.abs(st.v)), q);
     const aim = { x: st.x, y: st.y, z: st.z, h: Math.hypot(q.x - st.x, q.y - st.y) > 0.5 ? Math.atan2(q.x - st.x, q.y - st.y) : st.h };
-    const lead = leadOf(aim, 5, 0.1), blocked = !!lead && lead.gap < 3.5;
-    o.joinWhy = blocked ? `${lead.what} ${lead.gap.toFixed(1)} m ahead` : `${at.dist.toFixed(1)} m off the lane, turned ${at.dh.toFixed(2)}`;
+    const lead = leadOf(aim, 5, 0.1);
+    // (and a car of the traffic beside its way, standing in the lane it pulls out into: it waits for the gap, as a driver
+    // looking over a shoulder does, never noses its body into that car's. Pulled out into the queue standing on line 1651
+    // for junction 803, the autopilot's car went 1.6 to 2.6 m into a car there, each held by the other, and gave up joining
+    // after 16 s: the roads check's drive from 239,-972 blocked in 4 of 6 plays on main, issue 286. Deeper than where it
+    // stands, so that one set down touching a car can still pull away from it)
+    const C = g.myCar.C, f = 1.2, fx = Math.sin(aim.h), fy = Math.cos(aim.h);
+    const beside = g.cars.footprint ? g.cars.footprint(st.x + fx * f, st.y + fy * f, st.z, aim.h, C.half, C.hw, 0.3) > g.cars.footprint(st.x, st.y, st.z, st.h, C.half, C.hw, 0.3) + 0.01 : false;
+    const blocked = (!!lead && lead.gap < 3.5) || beside;
+    o.joinWhy = lead && lead.gap < 3.5 ? `${lead.what} ${lead.gap.toFixed(1)} m ahead` : beside ? 'a car beside its way' : `${at.dist.toFixed(1)} m off the lane, turned ${at.dh.toFixed(2)}`;
     return OEAutopilot.join(st, o.drv.poseAt, len, at, blocked);
   }
   // a step of the autopilot. Returns true (it has driven the car this step), the pedals for the car's own
