@@ -64,10 +64,13 @@ window.OEVending = (function () {
     if (z == null) { const t0 = nav.terrain(x, y), f = nav.floorAt(x, y, t0 + 1.2); z = f ? f.z : t0; }
     const free = (px, py) => { const w = nav.walk(px, py, z + 0.05, true); return w && w.ok && Math.abs((w.z != null ? w.z : z) - z) < 0.35; };
     if (!free(x, y)) return null;
-    const hit = a => { const c = Math.cos(a), s = Math.sin(a); for (let r = 0.04; r < 3; r += 0.04) if (!free(x + c * r, y + s * r)) return r; return null; };
+    const hit = a => { const c = Math.cos(a), s = Math.sin(a); for (let r = 0.04; r < 3; r += 0.04) if (!free(x + c * r, y + s * r)) return r; return null; }; // (4 cm steps: the wall's line to the centimetre)
+    // (36 rays, then the best one's neighbours every 2 degrees: a seat was asked of the grid 90 rays at a time every half
+    // second while a site waited for its drawn wall, and ride2's car_rail ran past its time beside the Udagawa machine)
     let best = null;
-    for (let i = 0; i < 90; i++) { const a = i * Math.PI / 45, r = hit(a); if (r != null && (!best || r < best.r)) best = { a, r }; }
+    for (let i = 0; i < 36; i++) { const a = i * Math.PI / 18, r = hit(a); if (r != null && (!best || r < best.r)) best = { a, r }; }
     if (!best) return null;
+    for (let k = -4; k <= 4; k++) { if (!k) continue; const a = best.a + k * Math.PI / 90, r = hit(a); if (r != null && r < best.r) best = { a, r }; }
     const pts = [];
     for (const da of [-0.5, -0.35, 0.35, 0.5]) { const a = best.a + da, r = hit(a); if (r != null && r < best.r * 1.8 + 0.2) pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
     let d = [-Math.sin(best.a), Math.cos(best.a)];
@@ -374,9 +377,14 @@ window.OEVending = (function () {
         if ((s.kind !== 'vend' && s.kind !== 'charge') || placed.has(s.id)) continue;
         const dist = Math.hypot(player.x - s.at[0], player.y - s.at[1]);
         if (dist > load) continue;
+        // (a site not stood yet is asked again with a growing wait, 0.5 s to 8 s: a seat costs a few thousand questions of
+        // the grid and a pass over the scene, and a site 12 to 90 m off whose drawn wall was not in was asked twice a second)
+        const now = performance.now();
+        if (s.nextTry && now < s.nextTry) continue;
         const S = seatDrawn(nav, o.scene, s.at[0], s.at[1]);
-        if (!S) { if (dist < 25 && !s.warned) { s.warned = true; console.warn('A drink machine has no wall to stand against:', s.id); } continue; }
-        if (S.drawn == null && dist > 12) continue; // (the city's meshes there not in yet: stood on the grid's stepped line it stood turned off the wall; asked again until you are near)
+        const again = () => { s.tries = (s.tries || 0) + 1; s.nextTry = now + Math.min(8000, 500 * Math.pow(2, s.tries)); };
+        if (!S) { again(); if (dist < 25 && !s.warned) { s.warned = true; console.warn('A drink machine has no wall to stand against:', s.id); } continue; }
+        if (S.drawn == null && dist > 12 && (s.tries || 0) < 6) { again(); continue; } // (the city's meshes there not in yet: stood on the grid's stepped line it stood turned off the wall; asked again until you are near)
         placed.add(s.id);
         const n = s.kind === 'charge' ? 1 : s.n || 1, dims = s.kind === 'charge' ? CHG : DIM;
         for (let i = 0; i < n; i++) {
