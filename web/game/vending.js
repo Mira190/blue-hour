@@ -324,7 +324,7 @@ window.OEVending = (function () {
         glass: new THREE.MeshStandardMaterial({ color: 0xdfe8ee, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.12, depthWrite: false }),
         pay: glow(t.pay, 0.12), pad: std(0x18324f, 0.3, 0.2, { emissive: 0x6cc4ff, emissiveIntensity: 0.4 }), metal: std(0xb8bcc2, 0.35, 0.85),
         btn: std(0x1b1b1d, 0.4, 0, { emissive: 0xffd9a0, emissiveIntensity: 0.6 }), bin: std(0x0b0c0e, 0.9),
-        flap: new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.6, depthWrite: false }),
+        flap: new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.45, depthWrite: false }), // (smoked, the can seen behind it)
         binLabel: new THREE.MeshBasicMaterial({ map: tex(256, 40, (g, w, h) => { g.fillStyle = '#f0ede6'; g.font = `600 26px ${JP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('取り出し口', w / 2, h / 2); }), transparent: true }),
         recycle: std(0x2d5a8a, 0.5, 0.1), recycleLabel: new THREE.MeshStandardMaterial({ map: t.recycle, roughness: 0.6 }),
         steel: std(0xc9cfd6, 0.35, 0.6), station: glow(t.station, 0.35),
@@ -548,7 +548,7 @@ window.OEVending = (function () {
       // the lamps and the reader; the pool on the paving only once it is dark enough to see it
       const M = mats;
       M.board.emissiveIntensity = 0.55 + night * 0.75; M.header.emissiveIntensity = 0.3 + night * 0.7; M.inside.emissiveIntensity = 0.2 + night * 0.45;
-      M.shelf.emissiveIntensity = 0.1 + night * 0.35; M.labels.emissiveIntensity = 0.08 + night * 0.3; M.btn.emissiveIntensity = 0.5 + night * 0.6;
+      M.shelf.emissiveIntensity = 0.1 + night * 0.35; M.labels.emissiveIntensity = 0.14 + night * 0.42; M.btn.emissiveIntensity = 0.5 + night * 0.6; // (the dummies lit from the window's own lamps, as the photographs have them)
       M.pay.emissiveIntensity = 0.08 + night * 0.25; M.station.emissiveIntensity = 0.35 + night * 0.5; M.pool.opacity = Math.max(0, night - 0.25) * 0.42;
       const waiting = play && (play.phase === 'pay' || play.phase === 'charge');
       M.pad.emissiveIntensity = 0.35 + night * 0.3 + (waiting ? 0.9 + 0.5 * Math.sin(performance.now() / 160) : 0);

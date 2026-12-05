@@ -172,6 +172,7 @@ The deposit is left out.
 | JR East's IC card rules | facts | the ¥20,000 limit, the top-up steps |
 | The price surveys of 2025–26 (nippon.com, pricey.jp, financial-field.com) | facts | the prices |
 | Time Out Tokyo on the April 2026 taxi tariff | facts | a follow-up: the fares are still the 2022 tariff |
+| A photograph of three drink machines on a Shibuya street at night, Vitor Nisida (Flickr 52742792375, found through Openverse, `tools/photos.py`) | public domain mark | the checking still: the window's three lit rows high in the front, the payment column at the window's right, the wide dark bin low down, the cool light on the paving; never a texture |
 | OpenStreetMap (Overpass API) | ODbL | the shop's site; the absence of drink machines round the crossing in the data |
 | A sinks-and-faucets survey of game economies (1kx), and a GDC talk on sink design | read only | the design: one small source you choose (fares), one fixed source (the ATM, once a day), small everyday sinks, nothing that grows |
 | A CC0 Japanese vending machine on BlendSwap, and CC-BY ones on Sketchfab | CC0 / CC-BY | nothing: modelled here at the measured size instead, lighter and in the page's own materials |

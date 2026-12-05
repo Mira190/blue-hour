@@ -195,7 +195,7 @@ const ok = m => console.log('ok  ', m);
       // the umbrella: the wardrobe's clear one
       await G(() => { const w = window.__game.wardrobe(); w.set(window.__game.playing(), 'umb', 'none'); });
       for (let i = 0; i < 60 && (await G(() => window.__game.pastimes.konbini.buying)); i++) await p.waitForTimeout(150); // (the counter free again)
-      await G(() => window.__game.pastimes.konbini.buy(3)); await frames(4); await press(0);
+      await G(() => window.__game.pastimes.konbini.buy(3)); await frames(4); await press(1); // (cash: the card was emptied above)
       for (let i = 0; i < 40; i++) { await frames(2); await p.waitForTimeout(50); }
       const um = await G(() => window.__game.wardrobe().umbrella(window.__game.playing()));
       if (um !== 'clear') fail(`the umbrella bought is not the wardrobe's clear one (${um})`); else ok('an umbrella bought: the wardrobe\'s clear one');
