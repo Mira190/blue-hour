@@ -370,6 +370,18 @@ window.OEAudio = (function () {
       case 'claw': toyNote(t, 210, 0.22, 0.05, 'square', 140); toyKnock(t, 800, 2, 0.2, 0.05); break; // its jaws closing
       case 'prize': [1318.5, 1568, 2093, 2637].forEach((f, k) => toyNote(t + k * 0.09, f, 0.6, 0.04, 'square')); break; // the chute's bell
       case 'beep': toyNote(t, 1760 * v, 0.08, 0.05, 'square'); break; // the booth's count
+      // the walk's purse (purse.js, vending.js, konbini.js): a card's tap, a can's fall and its pull, a till, a shop's door
+      case 'tap': toyNote(t, 2093, 0.11, 0.06, 'sine'); toyNote(t, 4186, 0.05, 0.012, 'sine'); break; // the reader's one short note: read, paid
+      case 'tapno': toyNote(t, 1568, 0.09, 0.05, 'sine'); toyNote(t + 0.13, 1568, 0.09, 0.05, 'sine'); break; // twice, lower: not enough on it
+      case 'vend': toyNote(t, 70, 0.5, 0.03, 'sawtooth', 62); toyKnock(t, 420, 1.5, 0.45, 0.02, 'lowpass'); break; // the column's motor letting one go
+      case 'can': toyNote(t, 120, 0.2, 0.18 * v, 'sine', 70); toyKnock(t, 700, 1, 0.16, 0.14 * v, 'lowpass'); toyNote(t + 0.003, 1870, 0.14, 0.03 * v, 'sine'); toyNote(t + 0.01, 3080, 0.09, 0.015 * v, 'sine'); toyKnock(t + 0.21, 650, 1.2, 0.1, 0.07 * v, 'lowpass'); break; // down the chute onto the flap's foot, and its roll
+      case 'flapm': toyKnock(t, 1100, 2, 0.06, 0.06); toyNote(t, 210, 0.06, 0.03, 'triangle'); break; // the bin's flap, pushed in
+      case 'pull': toyKnock(t, 5200, 1.4, 0.04, 0.08, 'highpass'); toyKnock(t + 0.03, 3600, 0.8, 0.32, 0.05, 'highpass'); toyNote(t, 2900, 0.02, 0.02, 'square'); break; // the ring pull: a click and its hiss
+      case 'cash': for (let i = 0; i < 3; i++) { toyNote(t + i * 0.09, 3150 * (1 + i * 0.03), 0.08, 0.04, 'sine'); toyKnock(t + i * 0.09 + 0.05, 1800, 4, 0.04, 0.03); } break; // coins in, one by one
+      case 'change': for (let i = 0; i < 4; i++) toyKnock(t + 0.05 + i * 0.05 + Math.random() * 0.02, 2600 + Math.random() * 900, 5, 0.06, 0.05); break; // the change down into the cup
+      case 'till': toyNote(t, 2637, 0.07, 0.04, 'square'); toyNote(t + 0.09, 2637, 0.07, 0.03, 'square'); toyKnock(t + 0.2, 300, 1, 0.15, 0.05, 'lowpass'); break; // the scanner, and the drawer
+      case 'scan': toyNote(t, 3520, 0.06, 0.035, 'square'); break; // a barcode read
+      case 'door': [659.3, 523.3].forEach((f, k) => { toyNote(t + k * 0.32, f, 1.1, 0.05, 'sine'); toyNote(t + k * 0.32, f * 2.01, 0.6, 0.012, 'sine'); }); break; // a shop door's sensor chime: two soft notes, down a third
       default: break;
     }
   }
