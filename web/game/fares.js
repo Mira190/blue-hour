@@ -421,6 +421,9 @@ window.OEFares = (function () {
       st.paid = p.paid; st.tip = p.tip; st.mood = p.mood;
       book.n++; book.yen += p.paid; book.tips += p.tip; book.best = Math.max(book.best, p.paid); book.all = { n: (book.all.n || 0) + 1, yen: (book.all.yen || 0) + p.paid };
       keep(); menuSync();
+      // (the fare into the walk's purse, in the notes and coins it was paid in, the change kept with it; its balance shown
+      // for the moment the money changes hands: purse.js)
+      { const P = ctx.purse && ctx.purse(); if (P && p.paid > 0) { P.show({ for: 5, which: 'cash' }); P.earn(p.paid, 'fare', 'cash'); } }
       // (their own goodbye, someone always the same and not put out; else what the ride was worth: the change kept, the coins,
       // or the fare to the yen and a word. A good ride paid to the note exactly leaves no change to keep: a thank-you)
       const bye = P && P.lines.bye && p.mood !== 'rough', mood = p.mood !== 'rough' && p.tip === 0 ? 'thanks' : p.mood;

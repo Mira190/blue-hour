@@ -62,6 +62,8 @@
 //     not put you beside it walking it and then stand it (bike.js; NO_BIKE=1 leaves it out);
 //   - on SHIBUYA SKY's roof Taro does not ask for the crossing from the helicopter (or a photograph from the roof on foot
 //     is taken for it), or over the crossing in the helicopter a photograph of it is not;
+//   - at the drink machines 45 m into Center Gai nothing offers a drink, the card is not charged its price, no can comes to
+//     the bin, or taken it does not hand the walk back (vending.js, purse.js; tools/purse_play.js has the rest);
 //   - on SHIBUYA SKY's roof the helicopter does not stand on its pad, cannot be boarded, does not show its keys (on a
 //     phone: Up and Down), does not climb, the corner does not say its height, or landed, nothing lets you out
 //     (NO_RIDE=1 leaves the car and the helicopter out);
@@ -84,6 +86,7 @@ const { skip, whole } = require('./draw_skip');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
 const pacing = require('./pacing_watch'); // (nobody of the crowd walks to and fro: issue 168)
 const fs = require('fs');
+const { answer } = require('./answer'); // (an answer chosen as a player does, past hud.js's guard: tools/answer.js)
 const clipProbe = require('./clip_probe'); // (seated in your car and in the helicopter: the seat, the floor, the roof and the limbs against the vehicle's own model, issue 157)
 const { drawnSeat } = require('./drawn_seat'); // (the seated sat on something drawn, not on the walking grid: issue 171)
 const { measure: umbrellaHeld } = require('./umbrella_held'); // (in the rain: every umbrella held, issue 165)
@@ -1080,7 +1083,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             if (!/Saki/.test(nm) || !has) fail(`Saki's talk: the box says "${nm}", answers ${has ? 'up' : 'not up'}`);
             else {
               await shot('locals-saki');
-              if (phone) await press('#gd-choices button'); else await p.keyboard.press('Digit1');
+              if (!(await answer(p, 0, { phone }))) fail('Saki\'s talk: her first answer pressed three times and never taken');
               await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 60 && g.dlg.open; i++) { g.dlg.next(false); g.frame(0.05); await new Promise(r => setTimeout(r, 0)); } });
               const m = await p.evaluate(() => window.__game.locals().state().find(q => q.id === 'saki').mem);
               if (!m || !m.heard || !m.heard.wait) fail(`Saki's answer is not kept (${JSON.stringify(m)})`);
@@ -1416,6 +1419,33 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       }
       const yard = await p.evaluate(() => { const g = window.__game, S = g.site && g.site(); if (!S) return null; const pl = g.player; pl.x = 475; pl.y = -1028; for (let k = 0; k < 60; k++) g.advance(1 / 30); return { ...S.state }; });
       if (!yard || !yard.built) fail(`the works yard by the station's east exit is not built 22 m from it (${JSON.stringify(yard)})`); else ok(`the works yard built, its crane ${yard.phase} (slew ${yard.slew} degrees)`);
+    }
+    // the walk's purse (purse.js, vending.js; docs/PURSE.md; tools/purse_play.js has the rest): a can from the drink
+    // machines 45 m into Center Gai, the card tapped for its price, the can taken from the bin and the walk handed back
+    {
+      const r = await p.evaluate(async () => {
+        const g = window.__game, P = g.purse && g.purse(), pa = g.pastimes;
+        if (!P) return { err: 'no purse on the walk' };
+        for (let i = 0; i < 100 && !pa.shops; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 80)); }
+        const S = pa.shops && pa.shops.sites.find(s => s.id === 'centergai'); if (!S) return { err: 'no site centergai in shops.json' };
+        Object.assign(g.player, { mode: 'foot', x: S.at[0] + 2, y: S.at[1] + 2, speed: 0, auto: null });
+        let u = null; for (let i = 0; i < 240 && !(u = pa.vending.units().find(q => q.kind === 'vend' && q.site === 'centergai')); i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 60)); }
+        if (!u) return { err: 'no drink machine built at Center Gai' };
+        const b0 = P.balance();
+        Object.assign(g.player, { x: u.x + u.n[0] * (u.dims.d / 2 + 0.7), y: u.y + u.n[1] * (u.dims.d / 2 + 0.7), h: Math.atan2(-u.n[0], -u.n[1]) });
+        let a = null; for (let i = 0; i < 80 && !((a = g.currentAction()) && /drink|饮料|飲み物/i.test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); }
+        if (!a || !/drink|饮料|飲み物/i.test(a.text)) return { err: `before the machine the offer is "${a ? a.text : ''}"` };
+        a.act(); for (let i = 0; i < 10; i++) g.frame(0.05);
+        pa.vending.pick(0); const price = pa.vending.play.pick.price; pa.vending.pay('card');
+        for (let i = 0; i < 300 && pa.vending.playing !== 'wait'; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 150)); } // (the machine plays in the page's own loop: the wall clock's time)
+        const ph = pa.vending.playing; pa.vending.take();
+        for (let i = 0; i < 200 && pa.vending.on; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 150)); }
+        const b1 = P.balance();
+        return { price, paid: b0.card - b1.card, ph, back: !pa.vending.on };
+      });
+      if (r.err) fail(`the walk's purse: ${r.err}`);
+      else if (r.paid !== r.price || r.ph !== 'wait' || !r.back) fail(`a can from the machine at Center Gai: ${JSON.stringify(r)}`);
+      else ok(`a can from the machine at Center Gai: the card tapped for ¥${r.price}, the can taken, the walk handed back`);
     }
     if (process.env.WALK_ONLY === 'loose') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk loose: all passed'); process.exit(errors.length ? 1 : 0); }
     // SKY GATE: in its hall (a hero level open to the sky: its floor, its two lifts and their shaft), E or a tap takes the
