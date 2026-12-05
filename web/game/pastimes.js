@@ -67,6 +67,7 @@ window.OEPastimes = (function () {
     function shopBuild() {
       if (!konbini || !shopSite) return;
       const S = OEVending.seatDrawn(nav, o.scene, shopSite.at[0], shopSite.at[1]);
+      if (S && S.drawn == null && Math.hypot(player.x - shopSite.at[0], player.y - shopSite.at[1]) > 12) { shopRetry = 0.5; return; } // (the drawn front not in yet: asked again)
       if (!S) { shopRetry = 0.5; if (Math.hypot(player.x - shopSite.at[0], player.y - shopSite.at[1]) < 25 && !shopSite.warned) { shopSite.warned = true; console.warn('The shop has no front to stand on'); } return; } // (its ground not loaded yet: asked again in half a second)
       const at = [S.at[0] + S.d[0] * (shopSite.shift || 0), S.at[1] + S.d[1] * (shopSite.shift || 0)];
       shopRoot = new THREE.Group(); shopRoot.name = 'konbini_root';

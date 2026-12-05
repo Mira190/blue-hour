@@ -33,14 +33,14 @@ window.OEVending = (function () {
   const DRINKS = [
     { id: 'black', kind: 'can', price: 150, hot: true, cold: true, c: ['#141518', '#c9a56a'], jp: 'ブラック', en: 'BLACK' },
     { id: 'aulait', kind: 'can', price: 150, hot: true, cold: true, c: ['#e9dcc4', '#6b4a2e'], jp: 'カフェオレ', en: 'CAFÉ AU LAIT' },
-    { id: 'greentea', kind: 'pet', price: 200, hot: true, cold: true, c: ['#2f6a3a', '#e8efe0'], jp: '緑茶', en: 'GREEN TEA' },
-    { id: 'barley', kind: 'pet', price: 180, hot: false, cold: true, c: ['#b5793a', '#f6ead6'], jp: '麦茶', en: 'BARLEY TEA' },
-    { id: 'water', kind: 'pet', price: 140, hot: false, cold: true, c: ['#d8ecf6', '#2b6c9e'], jp: '天然水', en: 'WATER' },
+    { id: 'greentea', kind: 'pet', price: 200, hot: true, cold: true, c: ['#1f7a3a', '#f2f6ea'], jp: '緑茶', en: 'GREEN TEA' },
+    { id: 'barley', kind: 'pet', price: 180, hot: false, cold: true, c: ['#c27a2c', '#fbefd8'], jp: '麦茶', en: 'BARLEY TEA' },
+    { id: 'water', kind: 'pet', price: 140, hot: false, cold: true, c: ['#cfe9fb', '#1c62b0'], jp: '天然水', en: 'WATER' },
     { id: 'milktea', kind: 'pet', price: 170, hot: true, cold: true, c: ['#e7cfae', '#7a2f2a'], jp: 'ミルクティー', en: 'MILK TEA' },
-    { id: 'soda', kind: 'can', price: 160, hot: false, cold: true, c: ['#9fd8ea', '#1d4f8f'], jp: 'サイダー', en: 'SODA' },
-    { id: 'corn', kind: 'can', price: 150, hot: true, cold: false, c: ['#f2c94c', '#9c5a1a'], jp: 'コーンスープ', en: 'CORN SOUP' },
+    { id: 'soda', kind: 'can', price: 160, hot: false, cold: true, c: ['#7fd0f0', '#123f9a'], jp: 'サイダー', en: 'SODA' },
+    { id: 'corn', kind: 'can', price: 150, hot: true, cold: false, c: ['#f7c62a', '#a5480f'], jp: 'コーンスープ', en: 'CORN SOUP' },
     { id: 'cocoa', kind: 'can', price: 150, hot: true, cold: false, c: ['#5a3322', '#f1d9b8'], jp: 'ココア', en: 'COCOA' },
-    { id: 'sports', kind: 'pet', price: 200, hot: false, cold: true, c: ['#eef3f8', '#2a5fb4'], jp: 'スポーツドリンク', en: 'SPORTS' },
+    { id: 'sports', kind: 'pet', price: 200, hot: false, cold: true, c: ['#e9f2fb', '#1f58c8'], jp: 'スポーツドリンク', en: 'SPORTS' },
   ];
   const DI = Object.fromEntries(DRINKS.map((d, i) => [d.id, i]));
   // the hot months: the operators change a row to hot as October cools, and back as April warms (docs/PURSE.md)
@@ -118,7 +118,7 @@ window.OEVending = (function () {
         if (len > 1 && straight) { const d = [dx / len, dy / len]; let n = [-d[1], d[0]]; if (n[0] * S.n[0] + n[1] * S.n[1] < 0) n = [-n[0], -n[1]]; S.n = n; S.d = [n[1], -n[0]]; }
       }
       const W0 = C || L || R, k = W0 ? W0[2] : null;
-      if (W0 && k > 0.02 && k < 1.2) { const px = S.at[0], py = S.at[1], t = (px - W0[0]) * S.n[0] + (py - W0[1]) * S.n[1]; S.at = [px - S.n[0] * t, py - S.n[1] * t]; S.drawn = +k.toFixed(2); }
+      if (W0 && k > -0.1 && k < 1.2) { const px = S.at[0], py = S.at[1], t = (px - W0[0]) * S.n[0] + (py - W0[1]) * S.n[1]; S.at = [px - S.n[0] * t, py - S.n[1] * t]; S.drawn = +k.toFixed(2); }
     }
     return S;
   }
@@ -374,6 +374,7 @@ window.OEVending = (function () {
         if (dist > load) continue;
         const S = seatDrawn(nav, o.scene, s.at[0], s.at[1]);
         if (!S) { if (dist < 25 && !s.warned) { s.warned = true; console.warn('A drink machine has no wall to stand against:', s.id); } continue; }
+        if (S.drawn == null && dist > 12) continue; // (the city's meshes there not in yet: stood on the grid's stepped line it stood turned off the wall; asked again until you are near)
         placed.add(s.id);
         const n = s.kind === 'charge' ? 1 : s.n || 1, dims = s.kind === 'charge' ? CHG : DIM;
         for (let i = 0; i < n; i++) {
@@ -561,9 +562,9 @@ window.OEVending = (function () {
       // the glow: the window's board and the header always lit (they are, day and night), more as the evening darkens;
       // the lamps and the reader; the pool on the paving only once it is dark enough to see it
       const M = mats;
-      M.board.emissiveIntensity = 0.55 + night * 0.75; M.header.emissiveIntensity = 0.3 + night * 0.7; M.inside.emissiveIntensity = 0.2 + night * 0.45;
-      M.shelf.emissiveIntensity = 0.1 + night * 0.35; M.labels.emissiveIntensity = 0.14 + night * 0.42; M.btn.emissiveIntensity = 0.5 + night * 0.6; // (the dummies lit from the window's own lamps, as the photographs have them)
-      M.pay.emissiveIntensity = 0.08 + night * 0.25; M.station.emissiveIntensity = 0.35 + night * 0.5; M.pool.opacity = Math.max(0, night - 0.25) * 0.42;
+      M.board.emissiveIntensity = 0.8 + night * 1.0; M.header.emissiveIntensity = 0.5 + night * 0.8; M.inside.emissiveIntensity = 0.2 + night * 0.45;
+      M.shelf.emissiveIntensity = 0.1 + night * 0.35; M.labels.emissiveIntensity = 0.22 + night * 0.55; M.btn.emissiveIntensity = 0.5 + night * 0.6; // (the dummies lit from the window's own lamps, as the photographs have them)
+      M.pay.emissiveIntensity = 0.08 + night * 0.25; M.station.emissiveIntensity = 0.35 + night * 0.5; M.pool.opacity = Math.max(0, night - 0.25) * 0.52;
       const waiting = play && (play.phase === 'pay' || play.phase === 'charge');
       M.pad.emissiveIntensity = 0.35 + night * 0.3 + (waiting ? 0.9 + 0.5 * Math.sin(performance.now() / 160) : 0);
       for (const u of units) if (u.lips) for (const m of u.lips) m.emissiveIntensity = 0.25 + night * 0.55;

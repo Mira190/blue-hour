@@ -117,7 +117,7 @@ window.OEKonbini = (function () {
     let doorBy = false;
     function night(k) {
       if (!ext) return;
-      ext.glassM.emissiveIntensity = 0.55 + k * 0.55; ext.fasc.material[4].emissiveIntensity = 0.5 + k * 0.8; ext.pool.material.opacity = Math.max(0, k - 0.2) * 0.45;
+      ext.glassM.emissiveIntensity = 0.75 + k * 0.85; ext.fasc.material[4].emissiveIntensity = 0.55 + k * 0.85; ext.pool.material.opacity = Math.max(0, k - 0.2) * 0.55; // (a shop's front at night is the brightest thing on its street, as the photographs have it)
     }
 
     // ---------------------------------------------------------------- the counter (a scene of its own)
