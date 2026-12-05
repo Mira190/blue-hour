@@ -1111,7 +1111,11 @@ window.OEGameRides = function (g) {
       if (o.phase === 'driving' && g.player.vehicle === o && o.dest && o.dest.id === 'story') { o.driveT = (o.driveT || 0) + dt; if (!g.cine.active && o.stillT > STORY_HELD * (st.s > 8 ? 1 : 4)) { o.stillT = 0; o.cut = o.driveT; skipRide(); } }
       if (o.phase === 'driving' && st.done) {
         o.phase = 'arrived';
-        const fare = g.life ? g.life.fare(o.meter, o.kind) : '';
+        // (a taxi is paid at the door: the meter's fare (fares.js, the city's tariff), from the walk's purse, the card first as
+        // a Tokyo taxi's reader takes it; short of it, the driver waves it away. A car sent for you is paid for already)
+        let fare = g.life ? g.life.fare(o.meter, o.kind) : '';
+        const P = o.kind === 'taxi' && window.OEFares && g.purse && g.purse();
+        if (P) { const y = OEFares.fare(o.meter, 0, false); P.show({ for: 6 }); const r = P.spend(y, 'taxi'); fare = OEI18n.t(r.ok ? (r.by === 'card' ? 'purse.fare.card' : 'purse.fare.cash') : 'purse.fare.waved', { yen: P.yen(y) }); if (r.ok && r.by === 'card' && g.A.toy) g.A.toy('tap'); }
         if (g.life) g.life.emit('ride', { kind: o.kind === 'taxi' ? 'taxi' : 'cab', to: o.dest.name, m: o.meter });
         g.H.toast(OEI18n.t('ride.trip.here', { name: o.name, dest: o.dest.name, km: (o.meter / 1000).toFixed(1), fare }));
         g.A.chime();

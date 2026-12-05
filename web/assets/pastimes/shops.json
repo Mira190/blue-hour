@@ -1,0 +1,66 @@
+{
+  "note": "Where the walk's machines and its corner shop stand (vending.js, konbini.js, pastimes.js; docs/PURSE.md). Map metres, x east and y north. Each site is a point on the pavement, 0.6 m out from the wall; the machine or the shop's front is stood against the wall nearest it on the walking grid (vending.js seat()), and tools/purse_play.js holds the drawn wall to it. Placed by tools/purse_sites.js: a straight wall the width wanted, the pavement free 1.2 m before it, no carriageway. The shop is at OpenStreetMap's convenience store on Center Gai (node 1669745918, ODbL), drawn as this game's own shop. OpenStreetMap has no drink machine within 150 m of the crossing (docs/PURSE.md, 'Where they stand'): the machines stand where the city's commonly do, against a side wall of a side street off the hero level and at the head of a lane, in pairs with a recycling box at the end; to be checked against photographs of the places. The card machine stands at the station's front by the Hachiko gate (game.json walk wall gate). kind: vend (n machines side by side, their liveries), charge (the station's top-up machine), konbini (the shop's front: its door 0.8 m left of the point). shift: metres along the wall from the point; out: metres further out from it.",
+  "load_m": 90,
+  "sites": [
+    {
+      "id": "centergai",
+      "kind": "vend",
+      "at": [
+        286.03,
+        -937.83
+      ],
+      "n": 2,
+      "livery": [
+        "red",
+        "white"
+      ],
+      "seed": 0,
+      "recycle": "right"
+    },
+    {
+      "id": "udagawa",
+      "kind": "vend",
+      "at": [
+        298.96,
+        -978.78
+      ],
+      "n": 1,
+      "livery": [
+        "blue"
+      ],
+      "seed": 4,
+      "recycle": "right"
+    },
+    {
+      "id": "dogenzaka",
+      "kind": "vend",
+      "at": [
+        295.67,
+        -1120.34
+      ],
+      "n": 2,
+      "livery": [
+        "white",
+        "blue"
+      ],
+      "seed": 2,
+      "recycle": "left"
+    },
+    {
+      "id": "hachiko_gate",
+      "kind": "charge",
+      "at": [
+        411.31,
+        -1055.1
+      ]
+    },
+    {
+      "id": "akari",
+      "kind": "konbini",
+      "at": [
+        229.29,
+        -910.94
+      ]
+    }
+  ]
+}
