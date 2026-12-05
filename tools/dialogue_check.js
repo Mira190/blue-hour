@@ -6,6 +6,7 @@
 //   xvfb-run -a node tools/dialogue_check.js out_dir [WxH]       (390x844: a phone, by touch)
 const { chromium } = require('playwright');
 const fs = require('fs');
+const { answer } = require('./answer'); // (an answer chosen as a player does, past hud.js's guard)
 const [,, out = '/tmp/dialogue-check', size = '1440x900'] = process.argv;
 (async () => {
   const [w, h] = size.split('x').map(Number), phone = w < 500;
@@ -59,7 +60,7 @@ const [,, out = '/tmp/dialogue-check', size = '1440x900'] = process.argv;
   // the answer, and the log
   // (on a desktop by the arrows: the hand on the first answer, then the second, ringed by an outline and not only by its
   // colour; E gives it)
-  if (phone) await p.tap('#gd-choices button[data-k="1"]');
+  if (phone) await answer(p, 1, { phone });
   else {
     await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(150);
     const on = await p.evaluate(() => { const f = document.activeElement; return f && f.closest('#gd-choices') ? { k: f.dataset.k, ring: getComputedStyle(f).outlineStyle } : null; });
