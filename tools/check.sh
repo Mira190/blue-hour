@@ -87,7 +87,9 @@
 #   touch   the free game played by touch on a phone's page (tools/touch_check.js);
 #   astc    the device-side ASTC encoder against a real decoder (tools/astc_check.js), and the BC7 and BC5 one (tools/bc_check.py);
 #   hold    every avatar the street casts through every clip it holds something in: no forearm, hand or held thing inside
-#           its own torso, and no jerk from moving it out (tools/hold_check.js); when the people or their models change;
+#           its own torso, and no jerk from moving it out (tools/hold_check.js); a phone's crowd from far copy to whole
+#           (tools/crowd_colour.js MODE=swap); and every cast member's far copy beside their whole figure, at three
+#           distances, day, dusk, night and wet, on a phone and a desktop (tools/far_tone.js); when the people change;
 #   launch  what a player who comes back meets (tools/launch_check.js, issue 116): the site as two commits, the second
 #           loaded in a browser whose cache holds the first, and every file it used the second's; a start that fails
 #           saying so on a desktop and a phone; a case kept by another build of the story not taken up; storage full;
@@ -104,7 +106,7 @@
 #           solution said aloud and the lecturer named, frame 5 spent, and frame 3 gone back into from the last card
 #           (PLAYER=M SLIP=3,5,6,7 CHOOSE=3:0,4:0 SPEND=5 BACKTO=3). Both on main's full tier only, a runner each
 #   walk1, walk3, walk2, guide1, guide3, guide4, guide5, guide2  the walk's desktop page in two halves and its phone's, the guide's legs in four parts and his body: a runner each
-#   ride1, ride2  frame 6's ride (ride1), and the called cars at the rails and the posts (ride2): ride in two, a runner each
+#   ride1, ride2  frame 6's ride (ride1), and the called cars at the rails and the posts, the koban and the city's voice (ride2): ride in two, a runner each
 #   game    the free game's long scenario (tools/game_check.js: walk, talk, helicopter, car, taxi, trains). It was
 #           written for the game before the story and has not been run since the cut-back, so it runs by name only.
 # Prints one line per check and the time each took, and exits 1 if any failed. Logs and stills go to $CHECK_OUT.
@@ -162,6 +164,9 @@ mkdir -p "$OUT"
 # main's passes, for the checks this clone has no pass of (tools/check_cache.py passes): asked for once a run, and gone without when the remote does not answer
 [ -z "${CI:-}" ] && [ "${CHECK_SHARED:-1}" != 0 ] && [ $plan -eq 0 ] && timeout 20 git fetch -q origin check-passes 2>/dev/null
 export NODE_PATH=${NODE_PATH:-$(npm root -g 2>/dev/null)}
+# (every node a check starts: a browser that will not close is killed at its deadline, and the harness goes on to its own
+# verdict, not to the check's timeout: ride2's car_rail said ok and was killed at 1200 s, 4 December 2026. tools/close_deadline.js)
+case " ${NODE_OPTIONS:-} " in *close_deadline.js*) ;; *) export NODE_OPTIONS="--require $PWD/tools/close_deadline.js ${NODE_OPTIONS:-}" ;; esac
 # (macOS has no timeout: there a check runs for as long as it takes)
 command -v timeout >/dev/null || timeout() { shift; "$@"; }
 
@@ -175,7 +180,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 180 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 290 ;; ride1) echo 150 ;; ride2) echo 150 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -299,6 +304,8 @@ else
       web/i18n.js|web/i18n/*|web/game/cjk.css|tools/cjk_floor.py|tools/i18n_play.js|tools/i18n_node.js|tools/i18n_lint.py|tools/i18n_title.js|tools/i18n_check.py|cities/$MAP/i18n/*|web/data/$MAP/i18n/*|pipeline/i18n_text.py) static=1; add i18n ;;
       web/astc.js|web/astc-worker.js|tools/astc_check.js|web/bc7.js|tools/bc_check.py|tools/bc_encode.js) static=1; add astc launch mem ;;
       web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold ;;   # (the arms out of the body over the clips)
+      # (the far copies against the whole people: how the crowd's far copies are built, and the weather that wets both)
+      web/game/weather.js|tools/far_tone.js|tools/crowd_colour.js|pipeline/crowd_cast.py|pipeline/crowd_cast.mjs) static=1; [ "${f#web}" != "$f" ] && page; add hold ;;
       # (how the page is loaded, kept and published: issue 116)
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch ;;
@@ -313,6 +320,8 @@ else
       # (and the phone's walk for the crowd: there it found what the desktop's did not, a walker pacing on line 2334, #236,
       # and a head in a neighbour's canopy, #238, and a fix to the crowd on the fast tier was not played against it)
       web/game/game.js) static=1; page; add ride ;;
+      # (the city's voice on the walk: the screens' channel, the news, the phone's feed; played on a phone at night in ride)
+      web/game/voice.js|web/game/feed.js|web/game/handset.js|tools/cityvoice_check.py) static=1; [ "${f#tools}" = "$f" ] && page; add ride ;;
       web/game/junctions.js|web/game/trips.js|web/game/rides.js|web/game/pilot.js|web/game/autopilot.js|cities/$MAP/road_plan.json|cities/$MAP/road_measured.json|cities/$MAP/roads_osm.json|pipeline/road_plan.py|cities/$MAP/rail.py|cities/$MAP/road_surface.json|cities/$MAP/bus_lines.json|pipeline/road_width.py|pipeline/road_survey.py|pipeline/bus_lines.py|pipeline/road_routes.py) static=1; [ "${f#web}" != "$f" ] && page; add roads ;;   # (the road plan and what drives by it)
       web/game/companion.js|web/game/route.js|web/game/story.js|tools/guide_way.js|tools/guide_own.js|tools/guide_body.js|web/assets/animals/*) static=1; [ "${f#tools}" = "$f" ] && page; add guide; [ "$f" = web/game/story.js ] && add launch ;;   # (the guide, the ways, the marks; the story's save)
       # The people's models, their clips and their index, behind their contract (contracts/people.json, held by
@@ -622,7 +631,7 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   local ok=1
   # (issue 175, docs/ROADS.md "The junctions' capacity": the Scramble counted at its stop lines for four minutes: no cycle
   # over 130 s, no green that passes nobody of a queue, no arm that passes under a third of its queue)
-  if ! GAME_TIME=${GAME_TIME:-17:57} CHECK=1 timeout 1200 $X node tools/junction_flow.js "$MAP" 4 372,-1010 >"$OUT/roads-flow.log" 2>&1; then ok=0; echo "FAIL roads  the Scramble's flow: $(grep '^FAIL\|pageerror' "$OUT/roads-flow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-flow.log)"; fi
+  if ! GAME_TIME=${GAME_TIME:-17:57} CHECK=1 timeout 1500 $X node tools/junction_flow.js "$MAP" 6 372,-1010 >"$OUT/roads-flow.log" 2>&1; then ok=0; echo "FAIL roads  the Scramble's flow: $(grep '^FAIL\|pageerror' "$OUT/roads-flow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-flow.log)"; fi
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1500 $X node tools/road_traffic_watch.js "$MAP" 3 >"$OUT/roads-watch.log" 2>&1; then ok=0; echo "FAIL roads  the traffic: $(grep '^FAIL\|pageerror' "$OUT/roads-watch.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-watch.log)"; fi
   # (the street watched as a player's page watches it, at the Scramble and the signals within 120 m, the player on a kerb and
   # in the carriageway, on a desktop's page and a phone's: no vehicle moving into a person, walkers in a wall under 1 s a minute, walkers in
@@ -663,7 +672,7 @@ run_ride2() {
   # (and the cars that come for you from twelve kerbs round the Scramble, Hachiko, the station and Miyamasu, against the
   # rails, bollards and posts as drawn: none drives through one or stops behind one, issue 208's second half)
   if timeout 900 $X node tools/ride_rails.js >"$OUT/ride-rails.log" 2>&1; then echo "ok   ride   $(grep -c '^ok' "$OUT/ride-rails.log") rides ordered round the Scramble pulled in clear of the drawn rails"
-  else echo "FAIL ride   $(grep '^FAIL\|pageerror' "$OUT/ride-rails.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/ride-rails.log)"; fi
+  else echo "FAIL ride   $(grep '^FAIL\|pageerror' "$OUT/ride-rails.log" | head -3 | cut -c1-420 | paste -sd ';' -)   (see $OUT/ride-rails.log)"; fi # (420: the reason, its pick-up and where it stopped, which 160 cut off)
   # (and your own car driven at the hero levels' guard rails, every other 3 m of them: it stops at each, as at a wall)
   if timeout 1200 $X node tools/car_rail.js scramble,miyamasu 2 >"$OUT/car-rail.log" 2>&1; then echo "$(grep '^ok' "$OUT/car-rail.log" | sed 's/^ok   car_rail:/ok   ride  /')"
   else echo "FAIL ride   $(grep '^FAIL\|pageerror\|Error' "$OUT/car-rail.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/car-rail.log)"; fi
@@ -680,6 +689,15 @@ run_ride2() {
   # noticed, then forgotten; the pavement, the walk's own phase and the far streets not; a red run in sight; koban.js)
   if timeout 900 $X node tools/koban_play.js "$OUT/koban" 390x844 >"$OUT/koban.log" 2>&1; then echo "ok   ride   the koban: $(grep -c '^ok' "$OUT/koban.log") cases on a phone, a walk against the light noticed and forgotten"
   else echo "FAIL ride   the koban: $(grep '^FAIL\|pageerror' "$OUT/koban.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/koban.log)"; fi
+  # (and the city's voice on the walk, on a phone at night: the screens' channel in its turns, a car taken and the koban's
+  # word as news on the banners and the phone, a photograph of Hachiko on the feed with its likes and comments, kept)
+  if HOUR=night timeout 1500 $X node tools/cityvoice_play.js "$OUT/cityvoice" 390x844 >"$OUT/cityvoice.log" 2>&1; then echo "ok   ride   the city's voice: $(grep -c '^ok' "$OUT/cityvoice.log") cases on a phone at night, the channel, the news and the feed"
+  else echo "FAIL ride   the city's voice: $(grep '^FAIL\|pageerror' "$OUT/cityvoice.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/cityvoice.log)"; fi
+  # (and the street's pastimes on the walk, on a phone: the capsule machines at Center Gai's mouth turned by touch, a
+  # capsule opened and kept, the collection; the game centre's crane by its buttons held, its booth's sheet printed;
+  # pastimes.js, arcade.js, docs/PASTIMES.md)
+  if timeout 1800 $X node tools/pastime_play.js "$OUT/pastime" 390x844 >"$OUT/pastime.log" 2>&1; then echo "ok   ride   the pastimes on a phone: $(grep -c '^ok' "$OUT/pastime.log") cases, $(grep -o 'out of the capsule: "[^"]*"' "$OUT/pastime.log" | head -1)"
+  else echo "FAIL ride   the pastimes: $(grep '^FAIL\|pageerror' "$OUT/pastime.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pastime.log)"; fi
   # (and the street's regulars who talk, locals.js: each where their routine puts them on an open pavement, a rain row
   # under a roof; on a phone, each made, marked, talked to by a tap with answers, an answer kept, the rain, a photograph
   # and a second visit greeting with the last answer)
@@ -713,6 +731,10 @@ run_mem() {
   # renderer too: every picture packed, none left under the floor, the textures held under MAX_TEX; docs/PERFORMANCE.md)
   if MAX_TEX=${MAX_TEX:-400} timeout 900 $X node tools/load_tex.js '?tex=bc7' >"$OUT/load_tex.log" 2>&1; then echo "ok   mem    $(grep -o 'textures [0-9]* MB' "$OUT/load_tex.log" | head -1) at a desktop's title with its pictures in blocks, $(grep -o '"packed":[0-9]*' "$OUT/load_tex.log" | cut -d: -f2) packed"
   else echo "FAIL mem    $(grep '^FAIL\|page errors' "$OUT/load_tex.log" | head -2 | cut -c1-160 | paste -sd ';' -)   (see $OUT/load_tex.log)"; fi
+  # (a browser that stops answering is closed at its deadline and killed: tools/close_deadline.js, which every node a check
+  # starts has preloaded; here, where a browser is, since the static checks' runner has none)
+  if timeout 120 node tools/close_deadline_unit.js >"$OUT/closing.log" 2>&1; then echo "ok   mem    $(tail -1 "$OUT/closing.log" | sed 's/^ok: //')"
+  else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/closing.log" | head -2 | cut -c1-150 | paste -sd ';' -)   (see $OUT/closing.log)"; fi
   # (a phone's lost WebGL context counts as a death at once: the next load is a level lighter, tools/lost_check.js)
   if timeout 300 $X node tools/lost_check.js >"$OUT/lost.log" 2>&1; then echo "ok   mem    a lost context on a phone counts as a death at once, once"
   else echo "FAIL mem    $(grep '^FAIL' "$OUT/lost.log" | head -2 | cut -c1-160 | paste -sd ';' -)   (see $OUT/lost.log)"; fi
@@ -833,6 +855,14 @@ run_hold() {   # every cast avatar through every held clip: no limb in its own t
   # desktop's, MODE=swap node tools/crowd_colour.js 1440x900, waits some eight minutes on a software renderer for its cast)
   if MODE=swap timeout 900 $X node tools/crowd_colour.js 390x844 >"$OUT/crowd_colour.log" 2>&1; then echo "ok   hold   $(tail -1 "$OUT/crowd_colour.log" | sed 's/^ok: //') (a phone)"
   else echo "FAIL hold   $(grep 'CHANGE\|^FAIL' "$OUT/crowd_colour.log" | head -2 | cut -c1-150 | paste -sd ';' -)   (see $OUT/crowd_colour.log)"; fi
+  # (and every cast member's far copy against their whole figure, set in front of the camera at three distances, at day,
+  # dusk and night and on a wet street, a phone's tier and a desktop's: one tone, band by band. A far copy wound inside
+  # out, simplified out of its legs, its picture shrunk darker or wetted as paving is, December 2026: tools/far_tone.js)
+  local sz
+  for sz in 390x844 1440x900; do
+    if timeout 1800 $X node tools/far_tone.js $sz >"$OUT/far_tone_$sz.log" 2>&1; then echo "ok   hold   $(tail -1 "$OUT/far_tone_$sz.log" | sed 's/^ok: //')"
+    else echo "FAIL hold   $(grep '^FAIL' "$OUT/far_tone_$sz.log" | head -2 | cut -c1-150 | paste -sd ';' -)   (see $OUT/far_tone_$sz.log)"; fi
+  done
 }
 run_astc() {   # SwiftShader decodes ASTC; Mesa's llvmpipe offers none, so without a display
   # (and a desktop's BC7 and BC5, web/bc7.js, against Pillow's decoder: every layout it writes, a sky without a band, this project's pictures)
@@ -952,6 +982,7 @@ rm -rf "$OUT/keep"
     st governor governor "a device at its limit settles, gives way and comes back" '^FAIL' node tools/governor_unit.js
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
+    st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
     st takeover takeover "a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)" '^FAIL|Error' node tools/takeover_unit.js
     st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js
     st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js
@@ -995,6 +1026,7 @@ rm -rf "$OUT/keep"
     st type type_floor - '^FAIL' python3 tools/type_floor.py
     st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
     st seams seams - '^FAIL|Error' python3 tools/seams.py
+    st cityvoice cityvoice "the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network" '^FAIL|Error' python3 tools/cityvoice_check.py
     st people people - '^FAIL|Error' python3 tools/people_contract.py
     st people look_wear - '^FAIL|Error' python3 tools/look_wear.py
     st vendor vendor "three.js carries its fixes (an ImageBitmap made smaller sent unturned)" '^FAIL|Error' python3 pipeline/fetch_vendor.py --check

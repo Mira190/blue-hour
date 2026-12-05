@@ -1511,7 +1511,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           else if (v.still > 0.001 || moved > 0.05) { errors.push(`frame ${s.fi + 1}: the roof's first view does not hold still: the lens moved ${v.still.toFixed(4)} m over five frames given no time, ${moved.toFixed(3)} m in five seconds standing`); console.log(errors[errors.length - 1]); }
           else console.log(`frame ${s.fi + 1} board: from behind the shoulder (the lens ${v.over} m over your feet), the helicopter at ${v.x}, ${v.y} in the frame; five seconds standing, the lens moved ${moved.toFixed(3)} m`);
         }
-        await goTo(h.at, 8); await frames(4); // (on its floor: the pad stands over the deck round it) await p.evaluate(() => { const g = window.__game; g.cam.yaw = g.player.h; g.cam.pitch = 0.3; });
+        await goTo(h.at, 8); await frames(4); await p.evaluate(() => { const g = window.__game; g.cam.yaw = g.player.h; g.cam.pitch = 0.3; }); // (on its floor: the pad stands over the deck round it)
         const act = await p.evaluate(() => { const a = window.__game.currentAction(); return a ? a.text : null; });
         if (act !== 'Get in the helicopter') { errors.push(`frame ${s.fi + 1}: 8 m from the helicopter E is "${act}"`); console.log(errors[errors.length - 1]); }
         await frames(4); await snap(`${s.fi + 1}-board-near`);

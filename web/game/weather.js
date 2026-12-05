@@ -606,7 +606,10 @@ void main() {
           if (!m || !m.isMeshStandardMaterial || m.userData.oeWeather || m.userData.oeDry || m.userData.oeStaged) continue;
           if ((m.transparent && !m.userData.oeDecal) || m.depthWrite === false || m.side === THREE.BackSide || m.emissiveIntensity > 1.2 || m.transmission > 0) { m.userData.oeDry = true; continue; }
           const card = /-far$/.test(o.name || '') && o.isInstancedMesh && m.alphaTest > 0; // (a far tree's card)
-          const [opts, key] = o.isSkinnedMesh ? [{ porous: 0.12, gloss: '0.15', person: true }, 'person'] : [{ porous: 0.26, gloss: '0.4', card }, card ? 'card' : 'dress'];
+          // (a person: the near walkers, skinned, and the crowd's far copies and dolls, instanced, which people.js marks. Told
+          // apart by isSkinnedMesh alone, a far copy was wetted as paving is, twice as dark again and glossier, and every
+          // walker went darker in the same hue as they went away in the rain: tools/far_tone.js)
+          const [opts, key] = o.isSkinnedMesh || o.userData.person ? [{ porous: 0.12, gloss: '0.15', person: true }, 'person'] : [{ porous: 0.26, gloss: '0.4', card }, card ? 'card' : 'dress'];
           if (staged) stageWrap(m, opts, key, o); else wrap(m, opts, key);
           n++;
         }

@@ -30,6 +30,9 @@
 //          state(), people, at(id) }
 'use strict';
 window.OELocals = (function () {
+  // what is remembered of you as the last thing you did: each regular has a word for each of them tonight (seen.<k>) and
+  // on the next visit (back.did_<k>); tools/locals_unit.js holds that every one has both
+  const DIDS = ['photo', 'honk', 'close', 'took', 'kind'];
   const KEEP = 'bh-locals';
   const IN = 70, OUT = 95, SEEN_IN = 40; // (m: made within IN of where the clock puts them, never in sight nearer than SEEN_IN; taken away beyond OUT)
   const MARK_M = 10, NAME_M = 8, TALK_M = 3.2; // (as the walk's word in passing: walktalk.js CHAT_M, NAME_M; and the prompt at arm's length)
@@ -190,7 +193,7 @@ window.OELocals = (function () {
       if (DID.has(kind)) { m.lastDid = kind; m.lastDidVisit = visit; m.lastVisit = visit; } // (seen doing it: met, for the next visit's greeting, whether or not you talked)
       save();
     }
-    const DID = new Set(['photo', 'honk', 'close', 'took', 'kind']); // (what is remembered as the last thing you did: not the rain or the hour, which were nobody's doing)
+    const DID = new Set(DIDS); // (what is remembered as the last thing you did: not the rain or the hour, which were nobody's doing)
     const clampW = w => Math.max(-3, Math.min(3, w));
     function react(r, kind, warm) {
       const me = ctx.here();
@@ -550,5 +553,5 @@ window.OELocals = (function () {
       people,
     };
   }
-  return { create, CAST };
+  return { create, CAST, DIDS };
 })();

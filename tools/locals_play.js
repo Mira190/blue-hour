@@ -138,9 +138,13 @@ const PORT = process.env.PORT || 8800;
     const H = () => p.evaluate(() => window.__game.happen().state());
     const until = (fn, arg, s = 240) => p.waitForFunction(([f, a]) => { window.__game.frame(0.05); return new Function('a', `return (${f})(a)`)(a); }, [fn.toString(), arg], { timeout: s * 1000, polling: 100 }).then(() => true, () => false);
     // a pass dropped: stood on an open pavement, its owner passes, drops it, stops; picked up and given back
-    await p.evaluate(() => { const g = window.__game; g.setClock(g.clock.y, g.clock.m, g.clock.d, 20 * 60); g.spawn([334, -1008]); });
+    await p.evaluate(() => { const g = window.__game; g.setClock(g.clock.y, g.clock.m, g.clock.d, 20 * 60); g.spawn([339, -1014]); }); // (by Saki's corner, not on her: stood on, she remembers you too close)
     await frames(10);
-    if (!(await p.evaluate(() => window.__game.happen().force('drop')))) fail(`a pass dropped: it could not begin by Saki's corner (${await p.evaluate(() => window.__game.happen().whyNot())}; at ${await p.evaluate(() => [Math.round(window.__game.player.x), Math.round(window.__game.player.y)])})`);
+    // (the camera brought to you first: put down by a teleport, it was still coming from the last place, far off, and had the
+    // whole corner in its frame, so the pass's owner had nowhere out of sight to come from; a walk never jumps)
+    await p.evaluate(() => { const g = window.__game, h = g.player.h; g.cam.yaw = h; for (let i = 0; i < 60; i++) g.frame(0.05); });
+    await p.evaluate(() => window.__game.happen().force('drop'));
+    if (!(await until(() => window.__game.happen().state().kind === 'drop', null, 60))) fail(`a pass dropped: it could not begin by Saki's corner (${await p.evaluate(() => window.__game.happen().whyNot())}; ended ${JSON.stringify(await p.evaluate(() => window.__game.happen().log()))}; now ${JSON.stringify(await H())}; ${JSON.stringify(await p.evaluate(() => { const g = window.__game, nav = g.nav, me = g.player, cam = g.camera, c = { at: [Math.round(me.x), Math.round(me.y)], cam: [cam.position.x, -cam.position.z, cam.position.y].map(v => Math.round(v)), mode: me.mode, walk: 0, outFrame: 0, behind: 0 }; cam.updateMatrixWorld(); const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (let k = 0; k < 24; k++) for (const r of [12, 15, 10, 18, 8]) { const a = k * 0.2618, X = me.x + Math.sin(a) * r, Y = me.y + Math.cos(a) * r, t0 = nav.terrain(X, Y), f = nav.floorAt(X, Y, t0 + 1.5), z = f ? f.z : t0, w = nav.walk(X, Y, z + 0.6, true); if (!(w.ok && Math.abs(w.z - z) < 0.3 && nav.carriageway(X, Y) === false)) continue; c.walk++; if (!fr.containsPoint(new THREE.Vector3(X, z + 1.2, -Y))) c.outFrame++; if (nav.col.pick(cam.position.x, -cam.position.z, cam.position.y, X, Y, z + 1.2)) c.behind++; } return c; }))})`);
     else {
       // (you on their way)
       await until(() => { const s = window.__game.happen().state(); return s.ph === 'walk'; }, null, 300);
@@ -155,16 +159,18 @@ const PORT = process.env.PORT || 8800;
         if (!pr1) fail(`beside the dropped ${hs.thing}: no prompt to pick it up ("${await prompt()}")`);
         else {
           await act(); await frames(4);
+          const took = await H();
+          if (!took.held) fail(`the press offered "Pick up" did not pick it up (now "${await prompt()}", dialogue ${JSON.stringify(await box())}; ${JSON.stringify(took)})`);
           await p.evaluate(s => { const g = window.__game; g.spawn([s.x + 1.4, s.y + 0.6]); const h = Math.atan2(s.x - g.player.x, s.y - g.player.y); g.player.h = h; g.cam.yaw = h; }, await H()); await frames(6);
           const pr2 = await p.waitForFunction(() => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /Give back/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
-          if (!pr2) fail(`picked up, beside its owner: no prompt to give it back ("${await prompt()}")`);
+          if (!pr2 && took.held) fail(`picked up, beside its owner: no prompt to give it back ("${await prompt()}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game, s = g.happen().state(); return { s, you: [g.player.x, g.player.y].map(v => +v.toFixed(1)), mode: g.player.mode, d: s.x != null ? +Math.hypot(s.x - g.player.x, s.y - g.player.y).toFixed(2) : null, action: (g.currentAction() || {}).text || '' }; }))})`);
           else { await act(); await frames(20); const bx = await box(); await shot(`${hour}-happen-given`); await through(); if (!bx || !/mine|knitted/.test(bx.line)) fail(`given back: no thanks (${JSON.stringify(bx)})`); else ok(`a ${hs.thing} dropped, picked up and given back: "${bx.line.slice(0, 50)}"`); }
         }
       }
     }
     await p.evaluate(() => window.__game.happen().end());
     // the way to Hachiko asked: the visitor comes up; pointed, goes
-    await p.evaluate(() => { const g = window.__game; g.spawn([334, -1008]); }); await frames(10);
+    await p.evaluate(() => { const g = window.__game; g.spawn([339, -1014]); }); await frames(10);
     if (!(await p.evaluate(() => window.__game.happen().force('way')))) fail('the way asked: it could not begin by Saki\'s corner');
     else {
       const asked = await until(() => window.__game.happen().state().ph === 'ask', null, 300);
@@ -199,7 +205,9 @@ const PORT = process.env.PORT || 8800;
     await act(); await frames(20);
     const bx = await box();
     // (what she remembers you by: the last thing she saw you do, if it was on that visit, before the last thing you said)
+    // (every deed she can remember has its line now, OELocals.DIDS and tools/locals_unit.js: one without is a fault, said so)
     const want2 = await p.evaluate(m => OEI18n.t(`dyn.locals.saki.back.${m.lastDid && m.lastDidVisit === m.lastVisit ? `did_${m.lastDid}` : m.last}`), before);
+    if (/^dyn\./.test(want2)) fail(`a second visit: Saki has no word for what she remembers (${want2})`);
     if (!bx || bx.line !== want2) fail(`a second visit: Saki's greeting is "${bx && bx.line}", not the one for what she remembers ("${want2}")`); else ok(`a second visit: Saki remembers you: "${bx.line.slice(0, 60)}"`);
     await shot(`${hour}-saki-visit2`);
     await through();

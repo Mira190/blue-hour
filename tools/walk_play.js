@@ -17,6 +17,10 @@
 //     does not hold the hour, the sky and Continue inside its first screen, a choice of hour or sky there does not
 //     change the street, or opened out it lacks any hour, any sky, the sound, the words, the frame rate, the keys or
 //     the credits (issue 147);
+//   - the walk's menu's Wardrobe does not open the fitting (wardrobe.js), an outfit chosen on its card is not worn, a
+//     colour chosen is not on its garment, or Done does not give the street back;
+//   - the walk's Replay button does not open the replay with its panel and nothing of the walk's corner over it, or Done
+//     does not give the street back (replay.js; tools/replay_check.js plays it whole);
 //   - the camera (photo mode) does not open from the walk's own button, its controls cover more of the frame than they
 //     may (a fifth on a desktop; on a phone a sixteenth with the lens's settings put away, a quarter with them out) or
 //     lie over the middle of the frame, on a phone Adjust does not bring the settings out, or a photograph of Hachiko from
@@ -54,11 +58,15 @@
 //     camera high over the street and in no building), or does not end at the top stop;
 //   - beside Taro on SHIBUYA SKY's roof his talk's shot does not have his face in the frame over the words, or a wall or a
 //     body stands before it;
+//   - beside a share cycle in its port E (or a tap) does not put you on it riding, or stopped, the second button (X) does
+//     not put you beside it walking it and then stand it (bike.js; NO_BIKE=1 leaves it out);
 //   - on SHIBUYA SKY's roof Taro does not ask for the crossing from the helicopter (or a photograph from the roof on foot
 //     is taken for it), or over the crossing in the helicopter a photograph of it is not;
 //   - on SHIBUYA SKY's roof the helicopter does not stand on its pad, cannot be boarded, does not show its keys (on a
 //     phone: Up and Down), does not climb, the corner does not say its height, or landed, nothing lets you out
 //     (NO_RIDE=1 leaves the car and the helicopter out);
+//   - at Center Gai's mouth the capsule machines' shopfront is not built, or facing a machine nothing offers to turn it
+//     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
 //   - beside Saki at the Scramble's corner (one of the street's regulars, locals.js) no Talk to Saki, or her talk has no
 //     answers, or the one chosen is not kept;
 //   - (on a desktop) the story's last card's Walk Shibuya does not set out on the walk from a fresh page, without the
@@ -532,6 +540,29 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       await p.evaluate(() => { for (const d of document.querySelectorAll('#gw-menu details')) d.open = false; document.getElementById('g-menu').scrollTop = 0; });
       await press('#gw-continue'); await gone('#g-menu');
       if (await visible('#g-menu')) fail('the menu\'s Continue does not shut it (off the screen, or under something)');
+      // the wardrobe, from the walk's menu (wardrobe.js): the fitting opens with the street held, an outfit chosen on its
+      // card is worn, a colour chosen is on its garment, and Done gives the street back
+      await press('#g-walk-acts [data-do="menu"]'); await shown('#g-menu');
+      await p.locator('#gm-wardrobe').scrollIntoViewIfNeeded().catch(() => {});
+      await press('#gm-wardrobe');
+      if (!(await until(() => { const w = window.__game.wardrobe(); return !!w && w.on && !document.getElementById('g-fit').hidden; }, undefined, 20000))) fail('the menu\'s Wardrobe does not open the fitting');
+      else {
+        const want = await p.evaluate(() => { const sex = window.__game.playing() === 'M' ? 'M' : 'W'; return { sex, hero: sex === 'W' ? 'H_Kagami_W_coat' : 'H_Kagami_M_tweed', id: sex === 'W' ? 'coat' : 'tweed' }; });
+        await press(`#g-fit [data-k="outfit"] [data-v="${want.id}"]`);
+        if (!(await until(h => window.__game.player.rig.character === h && !!window.__game.player.rig.wardrobe, want.hero, 120000))) fail(`the fitting: ${want.hero} chosen on its card is not worn (${await p.evaluate(() => window.__game.player.rig.character)})`);
+        else {
+          await p.locator('#g-fit [data-k="outer"] [data-v="navy"]').scrollIntoViewIfNeeded().catch(() => {});
+          await press('#g-fit [data-k="outer"] [data-v="navy"]');
+          const on = await p.evaluate(() => { const m = window.__game.player.rig.wardrobe[0]; return m ? m.userData.garm.uOn.value.x : 0; });
+          if (!on) fail('the fitting: navy chosen for the outer layer is not on it'); else ok(`the fitting: ${want.hero} worn, its outer layer navy`);
+          await p.waitForTimeout(1500); await shot('6-wardrobe');
+        }
+        await p.locator('#gf-done').scrollIntoViewIfNeeded().catch(() => {});
+        await press('#gf-done');
+        if (!(await until(() => { const g = window.__game; return !g.wardrobe().on && !g.cine.active && !document.getElementById('game-stage').classList.contains('fitting'); }, undefined, 120000))) fail('the fitting\'s Done does not give the street back');
+        else ok('the fitting\'s Done gives the street back');
+        await p.evaluate(() => { const g = window.__game, w = g.wardrobe(); for (const x of ['W', 'M']) w.set(x, 'outfit', 'jacket'); localStorage.removeItem('bh.wardrobe.v1'); return g.dressPlayer(); }); // (the rest of the walk in the jacket, as its stills were taken)
+      }
     }
     // the camera, by Hachiko and facing him: the photograph is the first of the views of Shibuya (walktalk.js views), its
     // name put up over the street and its picture in the menu's album
@@ -575,6 +606,13 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (!view || !view.found) fail('a photograph of Hachiko from beside him is not among the views of Shibuya');
       else if (!view.pic) fail('Hachiko found, but no picture of him kept for the album');
       else ok('a photograph of Hachiko: the first of the views of Shibuya, with its picture');
+      // (and the city's voice: the photograph posted to the phone's feed with his name, and the crossing's channel told:
+      // voice.js, feed.js; tools/cityvoice_play.js plays the rest)
+      const cv = await p.evaluate(() => { const v = window.__game.voice && window.__game.voice(); let f = null; try { f = JSON.parse(localStorage.getItem('bh-feed') || 'null'); } catch (e) { f = null; } const q = f && f.posts && f.posts[f.posts.length - 1]; return { on: !!v, news: v ? v.state.news : [], subj: q ? q.subj : null }; });
+      if (!cv.on) fail('the walk has no city\'s voice (voice.js)');
+      else if (cv.subj !== 'hachiko') fail(`the photograph of Hachiko is not on the phone's feed as his (${cv.subj})`);
+      else if (!cv.news.includes('hachiko')) fail('the photograph of Hachiko is not news on the crossing\'s channel');
+      else ok('the photograph of Hachiko: on the phone\'s feed, and news on the crossing\'s channel');
     }
     if (phone) await press('#ph-done'); else await p.keyboard.press('Escape');
     // (the camera cranes back to the chase view, 0.9 s of the game's frames, many seconds of a software renderer's; the
@@ -582,6 +620,25 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // a software renderer's next frame can be seconds after photo mode is left)
     await until(() => { const g = window.__game; return !g.photo.on && !g.cine.active; }, undefined, 120000);
     await p.waitForTimeout(800);
+    { // the replay (replay.js; docs/REPLAY.md): the walk's own button opens the last of the walk, played back with the world
+      // held, its panel up and nothing of the walk's corner over it; Done gives the street back (tools/replay_check.js plays it whole)
+      const kept = await p.evaluate(() => window.__game.replay.stats());
+      await press('#g-walk-acts [data-do="replay"]');
+      if (!(await until(() => window.__game.replay.on, undefined, 20000))) fail(`the walk's Replay button does not open the replay (${kept.seconds} s kept)`);
+      else {
+        await p.waitForTimeout(2500);
+        // (the panel laid out, whether or not it has faded: its controls fade after four seconds untouched, by design)
+        const r = await p.evaluate(() => { const g = window.__game, v = s => { const e = document.querySelector(s); if (!e || e.closest('[hidden]')) return false; const c = getComputedStyle(e); return e.getBoundingClientRect().height > 0 && c.visibility !== 'hidden' && +c.opacity > 0.05; }, laid = s => { const e = document.querySelector(s); return !!e && !e.closest('[hidden]') && e.getBoundingClientRect().height > 0; }; return { t: g.replay.t, span: g.replay.span(), panel: laid('.rp-panel'), corner: ['#g-walk-acts', '#g-walk-keys', '#g-walk-where'].filter(v) }; });
+        if (!r.panel) fail('the replay is open without its panel');
+        if (r.corner.length) fail(`over the replay: ${r.corner.join(', ')}`);
+        ok(`the replay opens on ${(r.span[1] - r.span[0]).toFixed(1)} s of the walk, its panel up, the playhead at ${(r.t - r.span[0]).toFixed(1)} s`);
+        await shot('7r-replay');
+        await press('.rp-top [data-do="done"]');
+        if (!(await until(() => { const g = window.__game; return !g.replay.on && !g.cine.active; }, undefined, 120000))) fail('Done does not close the replay');
+        else ok('Done closes the replay and gives the street back');
+        await p.waitForTimeout(800);
+      }
+    }
     { // (the menu's album: Hachiko as his picture)
       await press('#g-walk-acts [data-do="menu"]'); await shown('#g-menu');
       const album = await p.evaluate(() => [...document.querySelectorAll('#gm-tales .gm-album li')].map(l => `${l.dataset.f}${l.querySelector('img') ? 'p' : ''}`));
@@ -1262,7 +1319,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           let hailed = false;
           for (let i = 0; i < 30 && !hailed; i++) { hailed = F.hailNow(); if (!hailed && i >= 4 && F.hailNow('near')) { const pose = F.hailer.pose, m = g.myCar(), st = m.D.st, fx = Math.sin(pose.h), fy = Math.cos(pose.h); Object.assign(st, { x: pose.x - fx * 40, y: pose.y - fy * 40, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0 }); m.C.place(st.x, st.y, st.z, st.h); hailed = true; } if (!hailed) { const st = g.myCar().D.st; g.pilotTo({ id: 'probe', name: 'probe', at: (g.destinations(st.x, st.y)[0] || { at: [st.x + 300, st.y] }).at }, { quiet: true }); g.advance(2); g.pilotOff(); } }
           for (let i = 0; i < 160 && F.hailer && F.hailer.state !== 'wait'; i++) { g.advance(0.25); await new Promise(q => setTimeout(q, 20)); }
-          if (!F.hailer) return { meter0, sign, why: 'nobody hailed' };
+          if (!F.hailer) return { meter0, sign, why: `nobody hailed (${JSON.stringify(F.state.why)} at ${Math.round(g.myCar().D.st.x)}, ${Math.round(g.myCar().D.st.y)})` };
           const m = g.myCar(), st = m.D.st, pose = F.hailer.pose;
           Object.assign(st, { x: pose.x, y: pose.y, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0, steer: 0 }); m.C.place(pose.x, pose.y, pose.z, pose.h);
           for (let i = 0; i < 80 && !(F.passenger && F.passenger.phase === 'seat'); i++) { g.advance(0.1); await new Promise(q => setTimeout(q, 10)); }
@@ -1287,6 +1344,49 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         }
       }
     }
+    // the walk's bicycle (bike.js; docs/BIKE.md): beside a share cycle in its port E (or a tap) puts you on it, it rides,
+    // and stopped, the second button (X) puts you beside it walking it and then stands it where you are
+    if (!process.env.NO_BIKE) {
+      const bk = await p.evaluate(() => {
+        const g = window.__game, B = g.bike && g.bike(), P = g.player;
+        if (!B) return { none: 'no bike' };
+        g.hold(true);
+        for (let i = 0; i < 200 && !B.state.docks; i++) g.advance(0.1);
+        const k = B.test.bikes().filter(q => q.where === 'dock').sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y))[0];
+        if (!k) return { none: `${B.state.docks} ports, no share cycle in one` };
+        for (const s of [-0.8, 0.8, -1.1, 1.1]) { const x = k.x + Math.cos(k.h) * s, y = k.y - Math.sin(k.h) * s, f = g.nav.floorAt(x, y, k.z + 1); if (f && Math.abs(f.z - k.z) < 0.4) { Object.assign(P, { x, y, z: f.z, h: k.h, speed: 0 }); g.advance(0.05); return { at: [x, y] }; } }
+        return { none: 'no room beside it' };
+      });
+      await p.evaluate(() => window.__game.hold(false));
+      if (bk.none) fail(`on the walk, no share cycle to take (${bk.none})`);
+      else if (!(await waitPrompt(/share cycle/i))) fail(`beside a share cycle in its port, nothing offers it ("${await prompt()}")`);
+      else {
+        await act();
+        const on = await p.evaluate(() => {
+          const g = window.__game, k = g.player.vehicle; if (g.player.mode !== 'bike') return { mode: g.player.mode };
+          g.hold(true);
+          // (pointed along the longest open run from the port, as a rider would set off: a port's lane may be short)
+          let bh = k.h, br = -1;
+          for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; let r = 0; for (; r < 30; r += 0.5) if (!g.nav.walk(k.x + Math.sin(a) * r, k.y + Math.cos(a) * r, k.z, true).ok) break; if (r > br) { br = r; bh = a; } }
+          g.bike().test.place(k.x, k.y, bh); g.cam.yaw = bh;
+          const x0 = k.x, y0 = k.y;
+          g.keys.add('KeyW'); for (let i = 0; i < 60; i++) g.advance(0.05); g.keys.delete('KeyW');
+          return { mode: g.player.mode, v: g.bike().state.v, run: br, went: Math.hypot(k.x - x0, k.y - y0) }; });
+        if (on.mode !== 'bike' || !(on.went > Math.min(6, on.run - 1))) fail(`E (or a tap) beside a share cycle: not riding it (${JSON.stringify(on)})`);
+        else ok(`a share cycle taken from its port, ridden ${on.went.toFixed(1)} m (${on.v.toFixed(1)} m/s)`);
+        await p.evaluate(() => window.__game.hold(false)); await p.waitForTimeout(1500);
+        await shot('7d-bike');
+        const off = await p.evaluate(() => { const g = window.__game; g.hold(true); g.keys.add('KeyS'); for (let i = 0; i < 80; i++) g.advance(0.05); g.keys.delete('KeyS'); g.hold(false); return g.bike().state.v; });
+        if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyX');
+        await p.waitForTimeout(300);
+        const walking = await p.evaluate(() => window.__game.bike().state.mode);
+        if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyX');
+        await p.waitForTimeout(300);
+        const after = await p.evaluate(() => window.__game.player.mode);
+        if (walking !== 'push' || after !== 'foot') fail(`stopped (${off.toFixed(2)} m/s), the second button did not walk it and then stand it (${walking}, then ${after})`);
+        else ok('stopped, walked beside you, then stood on its stand');
+      }
+    }
     if (process.env.WALK_ONLY === 'car') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk car: all passed'); process.exit(errors.length ? 1 : 0); }
     // the street's loose things (loose.js, docs/LOOSE.md): on foot by a shop's A-frame board on Center-gai, the physics
     // loaded as you near it, the board given its body and standing; walked through in a hurry, it is moved, its fall
@@ -1305,10 +1405,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           if (!t.body) return { err: `no body (${L.state.failed || 'the physics not in'})` };
           const still = !t.moved;
           for (let k = 0; k < 75; k++) { const tx = x - fx * 1.6, ty = y - fy * 1.6, dx = tx - pl.x, dy = ty - pl.y, d = Math.hypot(dx, dy); if (d > 0.05) { pl.x += dx / d * Math.min(d, 2.6 / 30); pl.y += dy / d * Math.min(d, 2.6 / 30); } g.advance(1 / 30); }
-          return { still, moved: t.moved, tilt: t.tilt, hits: L.state.hits - h0, step: L.state.stepMs };
+          return { still, moved: t.moved, tilt: t.tilt, hits: L.state.hits - h0, step: L.state.stepMs, off: Math.hypot(t.x - t.home.x, t.y - t.home.y) };
         }, [B.x, B.y, fx, fy]);
         if (r.err) fail(`the shop board on the walk: ${r.err}`);
-        else if (!r.still || !r.moved || !r.hits) fail(`the shop board on the walk: standing ${r.still}, moved when walked through ${r.moved}, its hits ${r.hits}`);
+        else if (!r.still || !r.moved || !r.hits || r.off > 4) fail(`the shop board on the walk: standing ${r.still}, moved when walked through ${r.moved} (${r.off.toFixed(1)} m), its hits ${r.hits}`);
         else ok(`a shop board on the walk walked into: moved (tilt ${r.tilt.toFixed(0)}), heard (${r.hits} hits), the physics' step ${r.step.toFixed(2)} ms`);
         await shot('7l-loose-board');
       }
@@ -1484,6 +1584,22 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     }
   }
   await pace();
+  { // the street's pastimes (pastimes.js, docs/PASTIMES.md): at Center Gai's mouth the capsule machines built, and one offered
+    const m = await p.evaluate(async () => {
+      const g = window.__game, P = g.pastimes;
+      if (!P) return { why: 'no pastimes' };
+      for (let i = 0; i < 150 && !P.front(); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+      const F = P.front(); if (!F) return { why: 'no places' };
+      g.spawn([F.mid[0] + F.n[0] * 5, F.mid[1] + F.n[1] * 5]);
+      for (let i = 0; i < 400 && !P.loaded; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+      if (!P.loaded) return { why: 'not built near the shopfront' };
+      const u = P.units().find(q => !q.tier);
+      Object.assign(g.player, { mode: 'foot', x: u.x + F.n[0] * 0.75, y: u.y + F.n[1] * 0.75, h: Math.atan2(-F.n[0], -F.n[1]), speed: 0, auto: null });
+      let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+      return { text: a ? a.text : '', n: P.units().length };
+    });
+    if (m.why || m.n !== 12 || !m.text) fail(`pastimes: ${JSON.stringify(m)}`); else ok(`pastimes: at Center Gai's mouth, "${m.text}"`);
+  }
   { // the camera's window in nobody's body, every frame of the walk so far, on foot, by car and in the helicopter (issue 226)
     const ci = require('./cam_intrude'), R = process.env.CAM_IN !== '1' ? { off: true } : await ci.report(p), { errs } = R.off ? { errs: [] } : ci.print(R);
     if (!R.off && (!R || R.err)) fail(`cam: the window was not measured (${R ? R.err : 'not in the page'})`);

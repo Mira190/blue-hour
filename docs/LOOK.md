@@ -578,6 +578,32 @@ Considered and not taken: octahedral impostors (a picture per view angle: 8 to 1
 and a flat card where the crowd's shadows and night lights need a body), and the near walkers' skinned clips on
 every walker (a skeleton a person: the cost the instancing exists to avoid).
 
+**The far copy in the whole figure's tone** (December 2026). Passers-by changed tone as they went away: their far copy
+was drawn darker than their whole figure, in the same hue (`tools/crowd_colour.js` MODE=swap failed on and off, 29
+against 28, on whichever walker stood near the camera). The light was not the cause: the copy and the whole figure take
+the one shader (`litMaterial`, the street's light and the cast's key, rim and sheen), and taking away the normal map,
+the shadows, the sky's reflection or the change of clothes from both moved nothing. Set beside each other in the game,
+every cast member at three distances, the far copies were wrong in four ways, each made where the copy is made:
+- **wound inside out where the simplifier folded it.** The avatar is wound as its normals face, all of it; the
+  simplifier's collapses fold 2 to 15% of a body over (a skirt's front, a leg under a hem). The whole figure is drawn
+  from both sides (the avatars' materials are double-sided) and the copy from its front only, so a folded triangle was
+  culled where it faced the camera: the copy showed the inside of its own back through its front, lit from behind.
+  `crowd_cast.py` `facing` winds each triangle as its corners' normals face (none against now, from 2 to 15%);
+- **simplified out of its legs.** The simplifier stopped at its triangle count or an error of 0.2 of the figure (35 cm),
+  and a dress over bare legs could only be brought down by taking the legs and the arms: `R_Female_Adult_11`'s copy was
+  a dark dress on two boots. The body and the head now stop at 0.02 (`SHAPE`, 3.5 cm), the hair cards at 0.2 as before: a
+  fifth more triangles in the copies, the coarser copies past 60 m as they were;
+- **its picture shrunk darker.** The avatar's 1,024 px colour map was made 128 px in sRGB, where the mean of a cloth's
+  light and dark texels comes out darker (1 to 4 levels of lightness, never lighter), with the darker gutter between the
+  picture's islands mixed into their edges. It is now shrunk in linear light, as the GPU filters it, after the gutter
+  is filled from the islands (push-pull); the same holds the GPU's smaller mip levels at their edges;
+- **wetted as paving is.** The weather tells a person from a thing by `isSkinnedMesh` (`weather.js` `dress`), and the
+  far copies are instanced: in the rain a copy went 26% darker where a person goes 12%, glossier, and took the whole
+  snow. `people.js` marks the crowd's meshes as people (`userData.person`) and the weather reads it.
+`tools/far_tone.js` holds it: every cast member set down facing the camera at 5, 12 and 25 m, whole and as its far copy
+in the same clothes, at day, dusk, night and on a wet street, on a phone and a desktop, read band by band (legs, hips,
+chest, head) from the frame as drawn; `crowd_cast.py --check` holds the winding, the shape and the picture's method.
+
 **Where they are** (`game.crowd.places`, issue 494). One number for a whole map (the pool over `radius_m`, about
 0.0008 walkers a square metre) left the busiest square of a city as empty as its back streets: at 12:30 nobody
 stood within 32 m of the player at Tokyo's or Sydney's start. Three causes, three changes:

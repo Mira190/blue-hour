@@ -197,6 +197,16 @@
 :root:is(:lang(zh), :lang(ja)) .game-stage.story.walk-on .g-bubble { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story.walk-on .g-bubble b { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-walk-acts button { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .game-stage.story .g-phone { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .game-stage.story .g-phone header b { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .game-stage.story .g-phone .btn { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .gph-news b { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .gph-news i { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .gph-post .meta { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .gph-post .tags { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .gph-post ul, :root:is(:lang(zh), :lang(ja)) .gph-newslist { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .gph-post li small, :root:is(:lang(zh), :lang(ja)) .gph-newslist small { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .gph-newslist .num { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-walk-keys { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story :is(.g-overlay, .g-photo) .btn.primary { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.walk .gm-tales .eyebrow { font-size: 14px; }
@@ -277,6 +287,15 @@
 :root:is(:lang(zh), :lang(ja)) #g-menu .gm-snd-why { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .game-stage.story .g-dialog:not(.free):not(.cut) .gd-tools button { font-size: 14px; }
 @media (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) .game-stage.story .g-dialog:not(.free):not(.cut) .gd-head :is(b, span) { font-size: 14px; } }
+:root:is(:lang(zh), :lang(ja)) .g-fit .eyebrow { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-fit h3 { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-fit h3 em { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-fit .gf-outfits b { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-fit .gf-outfits small { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-fit .gf-name small { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-fit .gf-seg button, :root:is(:lang(zh), :lang(ja)) .g-fit .gf-try { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-fit .gf-note, :root:is(:lang(zh), :lang(ja)) .g-fit .gf-hint { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .g-fit .gf-acts .btn { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits :is(.eyebrow, h3) { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-ver { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-credits .cr-wait { font-size: 14px; }

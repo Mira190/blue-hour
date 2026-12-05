@@ -638,6 +638,14 @@ def cut_game(G, P, scene, R, city):
         keep = [g for g in vs["groups"] if inr(g["at"])]
         cut["visitors"] = [g["id"] for g in vs["groups"] if g not in keep]
         out["visitors"] = dict(vs, groups=keep)
+    # ---- the walk's bicycles (game.walk.bikes, bike.js): the ports and the stands inside
+    wk = G.get("walk")
+    if wk and wk.get("bikes"):
+        b = wk["bikes"]
+        docks = [d for d in b.get("docks", []) if inr(d["at"])]
+        parking = [q for q in b.get("parking", []) if inr(q["at"])]
+        cut["bikes"] = [d["id"] for d in b.get("docks", []) + b.get("parking", []) if d not in docks and d not in parking]
+        out["walk"] = dict(out.get("walk", wk), bikes=dict(b, docks=docks, parking=parking))
     npcs = {n["id"] for n in out.get("npcs", [])}
     spots = {s["id"] for s in out.get("spots", [])}
     flocks = {f.get("id") for f in out.get("flocks", [])}
