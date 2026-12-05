@@ -129,6 +129,8 @@ The static checks:
 - the frame-time governor on modelled devices (`tools/governor_unit.js`);
 - no `//` comment put into the middle of a line, cutting off the code after it (`tools/midline_comment.py`: an aside's
   closing bracket followed by code on the same line);
+- every harness answers in the dialogue box through `tools/answer.js` (`tools/answer_check.py`): hud.js takes no tap on
+  an answer in its first 350 ms, and a harness that tapped at once left the talk open (main's walk2: Nagi, then Saki);
 - a car given a new driver (a ride setting off with you in it, pulling away once you are out, a new way round a jam, the
   autopilot's) sets off from where it stands, never put at its new way's kerb or lane, and every such call in the game
   gives the driver its car's place (`tools/takeover_unit.js`, issue 198; `tools/ride_people.js` watches the ride a second

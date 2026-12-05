@@ -86,6 +86,7 @@ const { skip, whole } = require('./draw_skip');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
 const pacing = require('./pacing_watch'); // (nobody of the crowd walks to and fro: issue 168)
 const fs = require('fs');
+const { answer } = require('./answer'); // (an answer chosen as a player does, past hud.js's guard: tools/answer.js)
 const clipProbe = require('./clip_probe'); // (seated in your car and in the helicopter: the seat, the floor, the roof and the limbs against the vehicle's own model, issue 157)
 const { drawnSeat } = require('./drawn_seat'); // (the seated sat on something drawn, not on the walking grid: issue 171)
 const { measure: umbrellaHeld } = require('./umbrella_held'); // (in the rain: every umbrella held, issue 165)
@@ -1082,7 +1083,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             if (!/Saki/.test(nm) || !has) fail(`Saki's talk: the box says "${nm}", answers ${has ? 'up' : 'not up'}`);
             else {
               await shot('locals-saki');
-              if (phone) await press('#gd-choices button'); else await p.keyboard.press('Digit1');
+              if (!(await answer(p, 0, { phone }))) fail('Saki\'s talk: her first answer pressed three times and never taken');
               await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 60 && g.dlg.open; i++) { g.dlg.next(false); g.frame(0.05); await new Promise(r => setTimeout(r, 0)); } });
               const m = await p.evaluate(() => window.__game.locals().state().find(q => q.id === 'saki').mem);
               if (!m || !m.heard || !m.heard.wait) fail(`Saki's answer is not kept (${JSON.stringify(m)})`);
