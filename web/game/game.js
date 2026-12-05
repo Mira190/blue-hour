@@ -1756,9 +1756,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const real = npcPut(n, lib.require(name).catch(e => console.warn(`${name} unavailable:`, e)).then(() => npcLook(n)));
     return Promise.race([real.then(() => 'in'), new Promise(r => setTimeout(() => r('late'), NPC_WAIT * 1000))]).then(w => {
       if (w !== 'late' || !n.rig.pending) return;
-      n.loadLate = (n.loadLate || 0) + 1; console.warn(`${name}: not come in ${NPC_WAIT} s; asked for again`);
-      if (lib.forget) lib.forget(name);
-      n.loading = null; // (asked again by the stream: npcStream)
+      if (!lib.forget || lib.forget(name)) { n.loadLate = (n.loadLate || 0) + 1; console.warn(`${name}: not come in ${NPC_WAIT} s; asked for again`); } // (only a request gone quiet: one still coming is waited on, people.js forget)
+      n.loading = null; // (asked again by the stream: npcStream, or the same load waited on again)
     });
   })());
   // (a rig for look, once it comes, put in n's place)

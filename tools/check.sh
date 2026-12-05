@@ -934,6 +934,13 @@ run_one() {   # <check> [lane]
   local o0 w peak; o0=$(oom_kills); mkdir -p "$OUT/mem"; [ -e "$OUT/mem/run-$k" ] || echo "0 0" >"$OUT/mem/run-$k"
   mem_watch "$BASHPID" "$OUT/mem/run-$k" & w=$!
   res=$("run_$k")
+  # (and a model asked for again past three times while it played: a load that was only slow fetched and parsed again beside
+  # itself, until the browser fell over, main's hold and ride2 on run 47473961199; people.js forget asks again only for a
+  # request gone quiet)
+  if [ -n "$started" ]; then
+    local storm; storm=$(tail -n +"$(( ${n0:-0} + 1 ))" "$OUT/server-$lane.log" 2>/dev/null | grep -o 'GET [^ ]*?again=[0-9]*' | sed 's/^GET //; s/?again=/ /' | awk '$2 > 3' | sort -k2 -n | tail -2 | paste -sd ';' -)
+    [ -n "$storm" ] && res="$res"$'\n'"FAIL $k   a model asked for again past three times as it played ($storm): a slow load fetched beside itself (people.js forget)"
+  fi
   kill "$w" 2>/dev/null; wait "$w" 2>/dev/null; peak=$(cut -d' ' -f2 "$OUT/mem/run-$k" 2>/dev/null); rm -f "$OUT/mem/run-$k"
   # A check that failed while the system killed a process for memory failed on the machine, not on its page: its result
   # is set aside and it is played again alone once the others are done (below), where a failure is its own
