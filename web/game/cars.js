@@ -140,6 +140,7 @@ window.OECars = (function () {
     // environment in newer three.js, and the lacquer's share is kept apart there)
     const coatSky = +THREE.REVISION >= 150 ? '\n#ifdef USE_CLEARCOAT\n  clearcoatSpecularIndirect *= uSky;\n#endif' : '';
     if (lining) mat.side = THREE.DoubleSide;
+    mat.userData.uni = uni; // (the paint's flip and weave changed in place: restyle, below)
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, uni);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color;\nvarying float vAO;\nvarying vec3 vObjP;\nvarying vec3 vObjN;')
@@ -434,8 +435,86 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     // warmFor, so the far copy's program is ready before the first time it is drawn, not compiled in that frame)
     let farMs = 0;
     if (!farOff) { const t0 = performance.now(); farMesh[0] = makeFar(GRIDS[0]); farMesh[1] = makeFar(GRIDS[1]); farMs = performance.now() - t0; }
+    // Your own car as you have it (wardrobe.js, the garage): { paint: { hex, metal, rough, flip, weave }, rim, tint, plate }.
+    // Its own materials changed in place (each car has its own set, materials()), so no other car changes and no program
+    // is compiled but the plate's, once; its far copies made again in its new colours. Anything left out stays as it is.
+    // paint.weave: the body's carbon under the lacquer (the supercar's own), or a painted body over the carbon's aero.
+    let plateMat = null, orig = null;
+    function restyle(o) {
+      const P0 = mats.Paint, u0 = P0.userData.uni;
+      if (!orig) orig = { paint: { hex: '#' + P0.color.clone().convertLinearToSRGB().getHexString(), metal: P0.metalness, rough: P0.roughness, weave: u0 && u0.uWeave.value ? 1000 / u0.uWeave.value : 0, flip: u0 && u0.uFlipOn.value ? '#' + u0.uFlip.value.clone().convertLinearToSRGB().getHexString() : null },
+        rim: mats.Alloy ? { hex: '#' + mats.Alloy.color.clone().convertLinearToSRGB().getHexString(), rough: mats.Alloy.roughness, metal: mats.Alloy.metalness } : null, rimR: { hex: '#' + mats.Rim.color.clone().convertLinearToSRGB().getHexString(), rough: mats.Rim.roughness, metal: mats.Rim.metalness }, tint: mats.Glass.opacity };
+      if (o === null) { // (as it came: the story's car)
+        restyle({ paint: orig.paint, rim: orig.rim, tint: orig.tint });
+        if (!orig.rim) mats.Rim.color.copy(lin(orig.rimR.hex)), (mats.Rim.roughness = orig.rimR.rough), (mats.Rim.metalness = orig.rimR.metal);
+        if (plateMat) g.traverse(m => { if (m.isMesh && m.material === plateMat) m.material = mats.Plate; });
+        return;
+      }
+      const { paint, rim, tint, plate } = o || {};
+      if (plate && plateMat) g.traverse(m => { if (m.isMesh && m.material === mats.Plate) m.material = plateMat; });
+      if (paint) {
+        const P = mats.Paint, u = P.userData.uni;
+        P.color.copy(lin(paint.hex)); P.metalness = paint.metal || 0; P.roughness = paint.rough ?? 0.3;
+        if (u) { u.uWeave.value = paint.weave ? 1000 / paint.weave : 0; u.uFlipOn.value = paint.flip ? 1 : 0; if (paint.flip) u.uFlip.value.copy(lin(paint.flip)); }
+      }
+      if (rim && mats.Alloy) mats.Alloy.color.copy(lin(rim.hex)), (mats.Alloy.roughness = rim.rough ?? 0.32), (mats.Alloy.metalness = rim.metal ?? 0.95);
+      if (rim && mats.Rim) mats.Rim.color.copy(lin(rim.hex)), (mats.Rim.roughness = rim.rough ?? 0.3), (mats.Rim.metalness = rim.metal ?? 0.9);
+      if (tint != null) mats.Glass.opacity = tint;
+      if (plate) plateDraw(plate);
+      for (let k = 0; k < farMesh.length; k++) { // (the far copies again, in the colours the car has now)
+        const m = farMesh[k];
+        if (!m) continue;
+        const vis = m.visible;
+        body.remove(m); m.geometry.dispose();
+        const i = own.indexOf(m.geometry); if (i >= 0) own.splice(i, 1);
+        farMesh[k] = makeFar(GRIDS[k]); farMesh[k].visible = vis;
+      }
+    }
+    // the plate's face as a picture (plate: a canvas, drawn by the caller): laid over each plate's own rectangle as it
+    // faces out, its corners found from its vertices (the model's plates carry no UVs). The plate's material becomes the
+    // car's own copy, with a program of its own (oe-car-plate)
+    function plateDraw(canvas) {
+      if (!plateMat) {
+        const rects = [];
+        g.traverse(o => {
+          if (!o.isMesh || o.material !== mats.Plate) return;
+          const P = o.geometry.attributes.position;
+          for (const side of [1, -1]) {
+            const r = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z: 0, n: 0 };
+            for (let i = 0; i < P.count; i++) {
+              if (Math.sign(P.getZ(i)) !== side) continue;
+              r.x0 = Math.min(r.x0, P.getX(i)); r.x1 = Math.max(r.x1, P.getX(i)); r.y0 = Math.min(r.y0, P.getY(i)); r.y1 = Math.max(r.y1, P.getY(i)); r.z += P.getZ(i); r.n++;
+            }
+            if (r.n) rects.push(new THREE.Vector4(r.x0, r.y0, r.x1 - r.x0, side * (r.y1 - r.y0)));
+          }
+          o.material = plateMat || (plateMat = mats.Plate.clone());
+          plateMat.userData = Object.assign({}, mats.Plate.userData);
+        });
+        if (!plateMat) return;
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.anisotropy = 4;
+        if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace; else tex.encoding = THREE.sRGBEncoding;
+        const own0 = mats.Plate.onBeforeCompile, front = rects.find(r => r.w > 0) || rects[0], back = rects.find(r => r.w < 0) || front;
+        plateMat.userData.tex = tex;
+        plateMat.onBeforeCompile = (sh, r) => {
+          own0(sh, r);
+          sh.uniforms.uPlate = { value: tex }; sh.uniforms.uPlateF = { value: front }; sh.uniforms.uPlateB = { value: back };
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uPlate;\nuniform vec4 uPlateF;\nuniform vec4 uPlateB;')
+            .replace('#include <map_fragment>', `#include <map_fragment>
+{ // (each plate's face read from where it is on the plate, the way it faces: the front's and the back's read left to right from outside)
+  vec4 R = vObjP.z > 0.0 ? uPlateF : uPlateB;
+  vec2 pu = vec2((vObjP.x - R.x) / R.z, (vObjP.y - R.y) / abs(R.w));
+  if (vObjP.z > 0.0) pu.x = 1.0 - pu.x;
+  if (abs(vObjN.z) > 0.5 && pu.x > 0.0 && pu.x < 1.0 && pu.y > 0.0 && pu.y < 1.0) diffuseColor.rgb = texture2D(uPlate, pu).rgb;
+}`);
+        };
+        plateMat.customProgramCacheKey = () => 'oe-car-plate';
+        plateMat.needsUpdate = true;
+      } else plateMat.userData.tex.needsUpdate = true;
+    }
     let spin = 0, blink = 0, pitch = 0, roll = 0, pv = 0, ph = 0;
     const api = {
+      restyle: o => restyle(o),
       far: () => ({ far: isFar, triangles: farMesh.map(m => (m ? m.geometry.index.count / 3 : 0)), ms: Math.round(farMs) }), // (for the harnesses)
       group: g, body, name, info: M, half, hw, top: M.height_m, wheelbase: wb, seats, mats, lamp: null,
       // put it at (x, y, z) heading h, tilted by the ground under it (pitch: nose down, roll: left side up)
@@ -1361,7 +1440,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     return changed ? Object.assign({}, route, { pts, nodes, mids, len: pts.reduce((s, q, i) => s + (i ? Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0) }) : route;
   }
   const WALKER = { walker: true, x: 0, y: 0, v: 0 }; // (what a chauffeur stops for when it is a person on its way)
-  function chauffeur(C, route, { keep = 1, from = 'lane', v = 0, cruise = 15, hurry = null, solid = null, makeWay = null, wedge = WEDGE_GIVE, lights = null, priority = false, now = null, strict = false, id = 'ride', people = null, callFrom = 0, pace = 1, kerbFit = null } = {}) {
+  function chauffeur(C, route, { keep = 1, from = 'lane', v = 0, cruise = 15, hurry = null, solid = null, makeWay = null, wedge = WEDGE_GIVE, lights = null, priority = false, now = null, strict = false, id = 'ride', people = null, callFrom = 0, pace = 1, kerbFit = null, at = null } = {}) {
     // (strict: the autopilot of your own car, always in your sight: its guard against stepping into a car reads its
     // body as it is turned, not only as its way is, so that creeping on out of a tangle it never clips one on a bend.
     // id: its name among the traffic's blockers, game.js: a car that stands for it is not one stopped for good)
@@ -1436,6 +1515,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       let k = L0;
       if (end) k += (kerbEnd - L0) * smooth(st.end - 24, st.end - 4, s);
       if (from === 'kerb') k += (kerbStart - L0) * (1 - smooth(0, 12, s));
+      if (startOff) k += startOff * (1 - smooth(startS, startS + 12, s));
       return k;
     }
     const pa = {}, pb = {};
@@ -1456,9 +1536,25 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       st.end = clamp(e, st.s, P.len);
       kerbEnd = fitKerb(st.end, kerbOf(P.pos(st.end, q2).c, q2.cw));
     }
-    st.lat = lat(0);
-    pose(0, q, st.lat);
+    // at: where the car stands when a new driver takes it over on a new way (a ride setting off with you in it, or
+    // pulling away when you are set down, or a new way round a jam). It sets off from there and eases to its lane or its
+    // kerb as it goes, never put at once where the new way's kerb or lane is: the kerb taken again from the new way is
+    // not where the car pulled in (kerbFit, a rail's opening, a shorter end), and the car stood still at Hachiko slid
+    // sideways onto the crowd waiting at the kerb (issue 198). Only where the new way starts at the car (within 4 m along).
+    let startOff = 0, startS = 0;
+    if (at && at.x != null) {
+      P.at(0, pk, 3);
+      const along = (at.x - pk.x) * pk.hx + (at.y - pk.y) * pk.hy;
+      if (Math.abs(along) < 4) {
+        const s0 = clamp(along, 0, P.len), k0 = lat(s0); P.at(s0, pk, Math.max(3, 3 * Math.abs(k0) + 0.5));
+        const off = (at.x - pk.x) * -pk.hy + (at.y - pk.y) * pk.hx;
+        if (Math.abs(off) < 10) { startOff = off * keep - k0; startS = st.s = s0; }
+      }
+    }
+    st.lat = lat(st.s);
+    pose(st.s, q, st.lat);
     st.x = q.x; st.y = q.y; st.z = q.z; st.h = Math.atan2(q.hx, q.hy);
+    if (startOff && at.h != null && Math.abs(angDiff(at.h, st.h)) < 1.2) st.h = at.h; // (and faces as it stood: it turns to its way by its steering)
     // the gap (bumper to bumper) to the first of the others in the lane ahead. A car stopped in the
     // lane (o.v about 0, o.still) is passed: the driver swings out towards the centre line round
     // it (st.pass, eased into st.shift) instead of waiting behind it for good, but not while a car

@@ -19,7 +19,7 @@
    }
   },
   "story": {
-   "for": "The story's engine: episodes, frames, the Stop, the dialogue and its log, the goals, the things of 1964, the walk's talk.",
+   "for": "The story's engine: episodes, frames, the Stop, the dialogue and its log, the goals, the things of 1964, the walk's talk and the city's voice on it (its screens' channel, its news, the phone's feed).",
    "files": [
     "web/game/story.js",
     "web/game/log.js",
@@ -30,11 +30,20 @@
     "web/game/walktalk.js",
     "web/game/koban.js",
     "web/game/taken.js",
+    "web/game/voice.js",
+    "web/game/feed.js",
+    "web/game/fares.js",
+    "web/game/loose.js",
+    "web/game/site.js",
     "web/game/tonight.js",
     "web/game/regulars.js",
+    "web/game/locals.js",
+    "web/game/localsvoice.js",
+    "web/game/happen.js",
     "web/game/places.js",
     "web/game/modeltext.js",
     "web/game/quests.js",
+    "web/game/wardrobe.js",
     "web/game/home.js"
    ],
    "checks": [
@@ -43,15 +52,33 @@
     "guide"
    ],
    "offers": {
+    "OEFares": [
+     "create"
+    ],
+    "OEFeed": [
+     "create"
+    ],
     "OEGameModelText": [],
     "OEGameQuests": [],
+    "OEHappen": [
+     "create"
+    ],
     "OEHome": [
      "create"
     ],
     "OEKoban": [
      "create"
     ],
+    "OELocals": [
+     "create"
+    ],
+    "OELocalsVoice": [
+     "create"
+    ],
     "OELog": [
+     "create"
+    ],
+    "OELoose": [
      "create"
     ],
     "OEPast": [
@@ -61,6 +88,9 @@
      "create"
     ],
     "OERegulars": [
+     "create"
+    ],
+    "OESite": [
      "create"
     ],
     "OEStopFX": [
@@ -75,10 +105,16 @@
     "OETonight": [
      "create"
     ],
+    "OEVoice": [
+     "create"
+    ],
     "OEWalk": [
      "create"
     ],
     "OEWalkTalk": [
+     "create"
+    ],
+    "OEWardrobe": [
      "create"
     ]
    },
@@ -148,6 +184,7 @@
     "web/game/talkcam.js",
     "web/game/perch.js",
     "web/game/photo.js",
+    "web/game/replay.js",
     "web/game/survey.js"
    ],
    "checks": [
@@ -166,6 +203,7 @@
      "turn"
     ],
     "OEGamePhoto": [],
+    "OEGameReplay": [],
     "OEGameSurvey": [],
     "OELens": [
      "ROLLOFF",
@@ -207,6 +245,7 @@
      "k",
      "life",
      "live",
+     "locals",
      "mirrorTick",
      "nav",
      "on",
@@ -216,8 +255,46 @@
      "setClock",
      "stage",
      "sun",
+     "voice",
      "walk",
      "walkTalk",
+     "world"
+    ],
+    "web/game/replay.js": [
+     "A",
+     "H",
+     "QC",
+     "U",
+     "W",
+     "Wd",
+     "atmos",
+     "camera",
+     "canvas",
+     "cars",
+     "cine",
+     "cityId",
+     "clock",
+     "closeup",
+     "crowd",
+     "dlg",
+     "fmtMin",
+     "heli",
+     "joy",
+     "k",
+     "lensBlur",
+     "live",
+     "myCar",
+     "nav",
+     "npcs",
+     "photo",
+     "player",
+     "playing",
+     "setClock",
+     "stage",
+     "story",
+     "touch",
+     "walk",
+     "weather",
      "world"
     ],
     "web/game/survey.js": [
@@ -353,6 +430,7 @@
      "G",
      "H",
      "driveTo",
+     "fares",
      "firstFramed",
      "gold",
      "groundZ",
@@ -376,7 +454,7 @@
    }
   },
   "traffic": {
-   "for": "What drives, flies and runs on rails: cars and their drivers, the junctions' lights, the helicopter, the trains.",
+   "for": "What drives, flies and runs on rails: cars and their drivers, the junctions' lights, the helicopter, the trains, and the walk's bicycles.",
    "files": [
     "web/game/cars.js",
     "web/game/vehicles.js",
@@ -387,7 +465,8 @@
     "web/game/trains.js",
     "web/game/pilot.js",
     "web/game/rides.js",
-    "web/game/handset.js"
+    "web/game/handset.js",
+    "web/game/bike.js"
    ],
    "checks": [
     "story",
@@ -398,6 +477,9 @@
     "OEAutopilot": [
      "turnGlyph",
      "turnText"
+    ],
+    "OEBike": [
+     "create"
     ],
     "OECars": [
      "CAR_STEP",
@@ -457,7 +539,9 @@
      "player",
      "ride",
      "rideCar",
-     "touch"
+     "touch",
+     "voice",
+     "walk"
     ],
     "web/game/pilot.js": [
      "A",
@@ -475,6 +559,7 @@
      "driveTo",
      "driverStep",
      "eta",
+     "fares",
      "handGhost",
      "handGhostT",
      "junctions",
@@ -629,6 +714,7 @@
      "step",
      "stop",
      "streetOff",
+     "strike",
      "thump",
      "thunder",
      "traffic",
@@ -699,6 +785,7 @@
      "toast"
     ],
     "OEI18n": [
+     "has",
      "lang",
      "name",
      "on",
@@ -1225,6 +1312,25 @@
     "OE_VERSION": [
      "release",
      "version"
+    ]
+   }
+  },
+  "pastimes": {
+   "for": "The street's pastimes on the walk: the capsule machines of Center Gai, their miniatures and the collection, and the game centre's crane and photo-sticker booth (docs/PASTIMES.md).",
+   "files": [
+    "web/game/gacha.js",
+    "web/game/arcade.js",
+    "web/game/pastimes.js"
+   ],
+   "checks": [
+    "walk",
+    "ride"
+   ],
+   "offers": {
+    "OEArcade": [],
+    "OEGacha": [],
+    "OEPastimes": [
+     "create"
     ]
    }
   }

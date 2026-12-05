@@ -3,7 +3,8 @@
 // at every change of the lights. Nobody is chased and nothing is lost: step out against the light, or across the
 // traffic where there is no crossing, and you are noticed. A whistle from the box, a word from the officer in the
 // corner of the screen, and a mark under the hour that says you are being watched; keep at it and the word gets firmer;
-// wait at the kerb a while and the mark fades. Your car through a red within sight of the box is noticed the same way,
+// wait at the kerb a while and the mark fades. On a bicycle (bike.js) an umbrella held as you ride, which Tokyo's rules forbid,
+// and a footway taken at a road's pace are noticed the same way. Your car through a red within sight of the box is noticed the same way,
 // and so is a car taken from the traffic (game.js takeNow, taken.js): noticed at once, and forgotten as anything is, a
 // little sooner on foot again, and not while that car is driven hard (over CALM) within its sight.
 //
@@ -78,7 +79,9 @@ window.OEKoban = (function () {
     function tick(dt, p) {
       st.x = p.x; st.y = p.y;
       const near = Math.hypot(kx - p.x, ky - p.y) < watch && Math.abs((spot.z ?? p.z) - p.z) < 8;
-      if ((read -= dt) <= 0) { read = READ; why = near && p.mode === 'foot' ? offence(p.x, p.y) : ''; }
+      // (on a bicycle: an umbrella held riding, a footway at a road's pace, or the scramble's box against the light, as on
+      // foot; a bicycle on the carriageway is where it should be: bike.js offence)
+      if ((read -= dt) <= 0) { read = READ; why = !near ? '' : p.mode === 'foot' ? offence(p.x, p.y) : p.mode === 'bike' ? p.bike || (offence(p.x, p.y) === 'box' ? 'box' : '') : ''; }
       // (a car taken: held in mind while it is driven hard in sight; out of it on foot, let go of twice as fast)
       const hard = took && p.mode === 'car' && p.taken && near && (p.speed || 0) > CALM, left = took && p.mode === 'foot';
       if (why) { lvl = Math.min(1, lvl + RISE * dt); quiet = 0; } else if (hard) quiet = 0; else if ((quiet += dt) > (left ? 0 : QUIET)) lvl = Math.max(0, lvl - FALL * (left ? 2 : 1) * dt);
@@ -94,12 +97,13 @@ window.OEKoban = (function () {
     // your car through a red within sight of the box (game.js redLight), or a car of the traffic taken there (game.js
     // takeNow): noticed at once
     function note(kind, p) {
-      if ((kind !== 'red' && kind !== 'take') || Math.hypot(kx - p.x, ky - p.y) > watch * (kind === 'take' ? 1.2 : 1.5)) return false;
+      // (strew: a habit of knocking the street's things over within its sight, loose.js)
+      if ((kind !== 'red' && kind !== 'take' && kind !== 'strew') || Math.hypot(kx - p.x, ky - p.y) > watch * (kind === 'take' ? 1.2 : 1.5)) return false;
       st.x = p.x; st.y = p.y; cars++;
       lvl = Math.max(lvl, stage ? WATCHED : NOTICED) + 1e-3; quiet = 0;
       stage = stage ? 2 : 1;
       if (kind === 'take') { took = true; st.took = true; }
-      speak(stage > 1 ? 'firm' : kind);
+      speak(stage > 1 && kind !== 'strew' ? 'firm' : kind); // (things knocked over: its own words, not a walker's at the kerb)
       st.lvl = lvl; st.stage = stage; st.cars = cars;
       draw();
       return true;

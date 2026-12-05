@@ -1,5 +1,5 @@
 // HUD pieces: the minimap (heading-up, with the GPS route), the full map, the ride app's map, the
-// dialogue box (typewriter lines with a voice beep per character, Short Hike style),
+// dialogue box (typewriter lines with a voice beep per character),
 // toasts and HTML labels. The map is drawn once from the same data as the 3D scene:
 // water mask, building footprints, parks and roads.
 'use strict';
@@ -167,6 +167,12 @@ window.OEHud = (function () {
     } else if (ic.kind === 'npc') {
       g.fillStyle = col; g.beginPath(); g.arc(0, 0, 6, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#fff'; g.font = '800 10px "Public Sans", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ic.label || '!', 0, 0.5);
+    } else if (ic.kind === 'bike') { // a share cycles' port (bike.js): a teal disc with a bicycle in white, two wheels and a frame
+      g.fillStyle = '#1f6f73'; g.strokeStyle = '#ffffff'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(0, 0, 7, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.strokeStyle = '#ffffff'; g.lineWidth = 1.1;
+      g.beginPath(); g.arc(-2.8, 1.4, 2.2, 0, Math.PI * 2); g.moveTo(5, 1.4); g.arc(2.8, 1.4, 2.2, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.moveTo(-2.8, 1.4); g.lineTo(-0.6, -1.6); g.lineTo(1.9, -1.6); g.lineTo(2.8, 1.4); g.moveTo(-0.6, -1.6); g.lineTo(0.2, 1.4); g.lineTo(1.9, -1.6); g.stroke();
     } else if (ic.kind === 'quest2') { // where a line you are not tracking leads
       g.fillStyle = '#ffffff'; g.strokeStyle = css('--sun'); g.lineWidth = 1.8;
       g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3 : 6.5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();

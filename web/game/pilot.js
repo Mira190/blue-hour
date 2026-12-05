@@ -1,7 +1,7 @@
 // The autopilot of your own car (J) and the driver assists (I, K): the taxis' driver at your own wheel, the lane kept
 // and the distance held. A part of the game cut out of game.js (tools/cut.js; docs/SEAMS.md, "The cut of game.js").
 // `g` is the rest of the game, by name. What this part asks of it:
-//   A, G, H, U, angDiff, boxesMeet, cam, cars, clockT, crowd, destinations, dlg, driveTo, driverStep, eta,
+//   A, G, H, U, angDiff, boxesMeet, cam, cars, clockT, crowd, destinations, dlg, driveTo, driverStep, eta, fares,
 //   handGhost, handGhostT, junctions, k, keepSign, myCar, nav, npcs, pilot, pilotEnd, placeOnRoute, player, reduced,
 //   ride, rideClock, rideGuard, rideStep, roadNet, roads, rq, save, scene, waypoint
 // and what it gives back:
@@ -275,7 +275,7 @@ window.OEGamePilot = function (g) {
         const pl = g.placeOnRoute(q), to = q.route.to, rt = pl && to && (o.crawled || 0) < 2 ? g.roads.route(pl, to, 9000, undefined, new Set([pl.line])) : null;
         if (!rt || rt.len > (q.end - q.s) * 3 + 600) { pilotOff('<b>Autopilot:</b> the road ahead is blocked. You have the wheel.', 'blocked'); return null; }
         const opts = Object.assign({}, o.drv.opts, { from: 'lane', v: q.v });
-        o.drv.leave(); o.drv = OECars.chauffeur(o.C, rt, opts); o.drv.opts = opts;
+        o.drv.leave(); o.drv = OECars.chauffeur(o.C, rt, Object.assign({}, opts, { at: o.drv.st })); o.drv.opts = opts; // (from where it stands: issue 198)
         o.sig = []; o.scr = []; o.qArms = []; o.crawled = (o.crawled || 0) + 1;
         g.H.toast(OEI18n.t('ride.pilot.slow'));
       } }
@@ -317,7 +317,7 @@ window.OEGamePilot = function (g) {
       g.myCar.C.place(st.x, st.y, st.z, st.h, st.pitch, st.roll);
       if (g.pilot && !mine) pilotOff();
       const drvSt = g.pilot && !g.pilot.join ? g.pilot.drv.st : null; // (the autopilot signals as a driver does: out of the kerb, into it, round a car)
-      g.myCar.C.animate(dt, { v: mine ? st.v : 0, h: st.h, steer: st.steer, brake: mine && (st.brake || (Math.abs(st.v) < 0.3 && g.k('KeyS'))), signal: drvSt ? drvSt.signal || 0 : 0, night: Math.max(night, 0.45 * OECars.weather.lamps), on: mine, inside: mine && g.cam.mode === 'cabin' });
+      g.myCar.C.animate(dt, { v: mine ? st.v : 0, h: st.h, steer: st.steer, brake: mine && (st.brake || (Math.abs(st.v) < 0.3 && g.k('KeyS'))), signal: drvSt ? drvSt.signal || 0 : 0, night: Math.max(night, 0.45 * OECars.weather.lamps), on: mine, inside: mine && g.cam.mode === 'cabin', sign: !!(mine && g.myCar.taxi && g.fares && g.fares.sign()) }); // (a taxi you took: its roof light lit for hire, fares.js)
     }
     if (g.ride) g.rideStep(dt, night);
     youAtLights(dt);

@@ -96,7 +96,7 @@ window.OEAudio = (function () {
     // the world's five buses, by what a sound is and so by what a place does to it (mix(), below): each a level and a
     // low-pass into the world's bus
     for (const k of BUSES) { const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.707; g.connect(lp); lp.connect(master); B[k] = g; busOut[k] = lp; }
-    mixNow = null; mixLin = null; liftCh = null; roadCh = null; tickAt = 0;
+    mixNow = null; mixLin = null; liftCh = null; roadCh = null; bikeCh = null; tickAt = 0;
     room = null; sbus = null; mbus = null; verbs.length = 0; placeNow = null; irs = {}; tape = null; deck = null; ready = Promise.resolve();
     for (const k of Object.keys(ch)) delete ch[k];
     place('open');
@@ -335,6 +335,44 @@ window.OEAudio = (function () {
   // your horn; another driver's at a gain (its distance) and a pitch (a bus's is lower)
   function honk(gain = 1, pitch = 1, fc = 20000) { if (gain <= 0.01) return; blip(415 * pitch, 0.32, 'square', 0.045 * gain, false, fc); blip(523 * pitch, 0.32, 'square', 0.035 * gain, false, fc); }
   function shutter() { sfx('shutter'); } // (the photo mode's: the story's camera, below)
+  // the street's pastimes (pastimes.js): a capsule machine's coins, its crank's ratchet, the capsule's fall and roll, its
+  // twist and pop, the miniature's little chord; the crane's motor and claw, the booth's countdown. Short notes and noise
+  // on the street's own bus, nothing kept running (docs/SOUND.md, "Every sound on the audio thread")
+  function toyKnock(t, f, q, dur, vol, type = 'bandpass') {
+    const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noise; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(B.self); s.start(t, Math.random()); s.stop(t + dur + 0.02); free(s, g);
+  }
+  function toyNote(t, f, dur, vol, type = 'sine', f1 = 0) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+    g.gain.value = 0; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(B.self); o.start(t); o.stop(t + dur + 0.02); free(o, g);
+  }
+  function toy(name, v = 1) {
+    if (!ctx || muted || !take(0.3)) return;
+    const t = ctx.currentTime + LEAD;
+    switch (name) {
+      case 'coin': toyNote(t, 3150 * v, 0.09, 0.05, 'sine'); toyNote(t + 0.004, 4730 * v, 0.06, 0.025, 'sine'); toyKnock(t, 6000, 2, 0.03, 0.03, 'highpass'); toyKnock(t + 0.07, 1800, 4, 0.05, 0.04); break; // a coin into the slot, onto the others
+      case 'ratchet': toyKnock(t, 3400 * v, 6, 0.018, 0.09); toyNote(t, 1150 * v, 0.02, 0.025, 'square'); break; // the crank's pawl over a tooth
+      case 'catch': toyKnock(t, 2100, 3, 0.05, 0.1); toyNote(t, 420, 0.06, 0.05, 'triangle'); break; // the turn's end: the cam lets a capsule go
+      case 'clunk': toyNote(t, 150, 0.16, 0.16 * v, 'sine', 90); toyKnock(t, 900, 1, 0.12, 0.12 * v, 'lowpass'); toyKnock(t + 0.002, 2600, 5, 0.04, 0.05 * v); break; // plastic onto plastic, down the chute
+      case 'roll': for (let i = 0; i < 6; i++) toyKnock(t + i * 0.045 + Math.random() * 0.01, 1500 + Math.random() * 600, 3, 0.03, 0.03 * v * (1 - i / 7)); break;
+      case 'flap': toyKnock(t, 1300, 2, 0.05, 0.06); toyNote(t, 260, 0.05, 0.03, 'triangle'); break;
+      case 'twist': toyNote(t, 720, 0.16, 0.022, 'sawtooth', 1150); toyKnock(t, 4200, 8, 0.12, 0.02); break; // the halves turned on their seam
+      case 'pop': toyNote(t, 520, 0.07, 0.12, 'sine', 160); toyKnock(t, 2400, 1.2, 0.05, 0.08); break;
+      case 'new': [1046.5, 1318.5, 1568, 2093].forEach((f, k) => toyNote(t + k * 0.075, f, 0.55 - k * 0.06, 0.04, 'triangle')); break; // one you did not have
+      case 'rare': [1568, 2093, 2637, 3136, 4186].forEach((f, k) => { toyNote(t + k * 0.06, f, 0.9, 0.035, 'triangle'); toyNote(t + k * 0.06 + 0.01, f * 1.5, 0.5, 0.012, 'sine'); }); break;
+      case 'again': toyNote(t, 880, 0.3, 0.035, 'triangle'); toyNote(t + 0.09, 659, 0.35, 0.03, 'triangle'); break; // one you had
+      case 'set': [784, 988, 1175, 1568, 1976, 2349].forEach((f, k) => toyNote(t + k * 0.09, f, 0.8, 0.035, 'triangle')); break; // a set completed
+      case 'motor': toyNote(t, 95 * v, 0.14, 0.03, 'sawtooth'); toyKnock(t, 300 * v, 2, 0.12, 0.02); break; // the crane's gantry, a step of it
+      case 'claw': toyNote(t, 210, 0.22, 0.05, 'square', 140); toyKnock(t, 800, 2, 0.2, 0.05); break; // its jaws closing
+      case 'prize': [1318.5, 1568, 2093, 2637].forEach((f, k) => toyNote(t + k * 0.09, f, 0.6, 0.04, 'square')); break; // the chute's bell
+      case 'beep': toyNote(t, 1760 * v, 0.08, 0.05, 'square'); break; // the booth's count
+      default: break;
+    }
+  }
   function thump() { // a rubber stamp on paper: a short low knock and a slap of noise
     if (!ctx || muted) return;
     blip(95, 0.18, 'sine', 0.22);
@@ -342,6 +380,48 @@ window.OEAudio = (function () {
     s.buffer = noise; f.type = 'lowpass'; f.frequency.value = 1400; g.gain.value = 0;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
     s.connect(f); f.connect(g); g.connect(B.self); s.start(t, Math.random()); s.stop(t + 0.14); free(s, g);
+  }
+  // A loose thing of the street hitting the paving or something else (loose.js; docs/LOOSE.md "Sound"): a struck
+  // body's few modes (a sine each, its own decay) over the contact's short noise, by what it is made of; on wet paving a
+  // slap of water over it and the bright modes dulled. mat: pvc (a cone, a bar, a barrier's boards, a recycling box),
+  // steel (a signboard, a barrier's legs, a scaffold's pipe), can (aluminium), card, bike (a frame and its bell), bag (a
+  // sandbag), pail (an empty plastic pail), vinyl (an umbrella); level 0..1 (the hit's speed and the distance), pan -1..1
+  const KNOCK = {
+    pvc: { m: [[420, 0.09, 1], [1130, 0.05, 0.45], [2310, 0.03, 0.2]], n: [1900, 1.2, 0.035, 0.5] },
+    steel: { m: [[360, 0.32, 0.8], [940, 0.24, 0.6], [1730, 0.17, 0.42], [2960, 0.11, 0.25]], n: [3200, 0.9, 0.025, 0.45], again: 0.045 },
+    can: { m: [[1870, 0.16, 0.7], [3080, 0.11, 0.55], [4750, 0.07, 0.4], [6200, 0.05, 0.25]], n: [6000, 1.5, 0.018, 0.4] },
+    card: { m: [[150, 0.06, 1]], n: [900, 0.8, 0.05, 0.9] },
+    bike: { m: [[290, 0.28, 0.7], [810, 0.22, 0.55], [1520, 0.15, 0.4], [2610, 0.9, 0.12]], n: [2600, 0.8, 0.04, 0.6], again: 0.06 },
+    bag: { m: [[85, 0.11, 1]], n: [480, 0.7, 0.07, 1] },
+    pail: { m: [[300, 0.07, 1], [760, 0.045, 0.5]], n: [1500, 1, 0.03, 0.45] },
+    vinyl: { m: [], n: [2800, 0.9, 0.07, 0.8] },
+  };
+  function strike(mat, level = 1, pan = 0, wet = 0) {
+    const K = KNOCK[mat] || KNOCK.pvc;
+    if (!ctx || muted || level < 0.02 || shed >= 2) return false;
+    const life = 0.5 + Math.max(0, ...K.m.map(q => q[1])) * 2, wetK = Math.max(0, Math.min(1, wet));
+    const dst = out(0.16 * Math.min(1, level), pan, life, 12000 - 6500 * wetK, 'near'), t0 = ctx.currentTime + LEAD;
+    const hit = (t, k) => {
+      for (const [f, d, a] of K.m) {
+        const o = ctx.createOscillator(), g = ctx.createGain(), fr = f * (0.94 + Math.random() * 0.12);
+        o.type = 'sine'; o.frequency.value = fr; g.gain.value = 0;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(a * k, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(dst); o.start(t); o.stop(t + d + 0.02); free(o, g);
+      }
+      const [fc, q, d, a] = K.n, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noise; f.type = 'bandpass'; f.frequency.value = fc; f.Q.value = q; g.gain.value = 0;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(a * k, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      s.connect(f); f.connect(g); g.connect(dst); s.start(t, Math.random()); s.stop(t + d + 0.02); free(s, f, g);
+    };
+    hit(t0, 1);
+    if (K.again && level > 0.25) hit(t0 + K.again * (0.8 + Math.random() * 0.5), 0.45); // (a frame's second contact: the clatter)
+    if (wetK > 0.15) { // the water on the paving thrown up: a short hiss of high noise
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), d = 0.07 + 0.08 * wetK;
+      s.buffer = noise; f.type = 'highpass'; f.frequency.value = 2400; g.gain.value = 0;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.5 * wetK, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      s.connect(f); f.connect(g); g.connect(dst); s.start(t0, Math.random()); s.stop(t0 + d + 0.02); free(s, f, g);
+    }
+    return true;
   }
   // a little penguin's bray: a run of nasal pulses, rising and falling; level 0..1 with distance
   function penguin(level = 1) {
@@ -537,6 +617,49 @@ window.OEAudio = (function () {
       roadCh = { v, f };
     }
     ramp(roadCh.v.gain, Math.min(1, level) * 0.11, 0.3); ramp(roadCh.f.frequency, 170 + 150 * Math.min(1, level), 0.3);
+  }
+  // A bicycle under you (bike.js, asked every frame while you have one): the tyres on the ground (low noise, and on a wet
+  // street a hiss over it), the chain over the ring as you pedal (a narrow band that follows the cadence), the freewheel's
+  // ratchet as you coast (a square wave's edges through a high-pass: a click at each pawl, tick a second), and the band
+  // brake's squeal when it bites wet. All on the audio thread: oscillators, filters and gains (docs/SOUND.md).
+  // v 0..1 (to 7 m/s), cad turns of the pedals a second, tick clicks a second, wet 0..1, brake 0..1
+  let bikeCh = null;
+  function bike(v, cad = 0, tick = 0, wet = 0, brake = 0) {
+    if (!ctx) return;
+    if (!bikeCh) {
+      if (!(v > 0.01) || muted) return;
+      const tn = noiseSource(), tl = ctx.createBiquadFilter(), tv = ctx.createGain();
+      tl.type = 'lowpass'; tl.frequency.value = 300; tl.Q.value = 0.5; tv.gain.value = 0;
+      tn.connect(tl); tl.connect(tv); tv.connect(B.self);
+      const wn = noiseSource(), wb = ctx.createBiquadFilter(), wv = ctx.createGain();
+      wb.type = 'bandpass'; wb.frequency.value = 2600; wb.Q.value = 0.8; wv.gain.value = 0;
+      wn.connect(wb); wb.connect(wv); wv.connect(B.self);
+      const cn = noiseSource(), cb = ctx.createBiquadFilter(), cv = ctx.createGain(), cm = ctx.createOscillator(), cmg = ctx.createGain();
+      cb.type = 'bandpass'; cb.frequency.value = 1400; cb.Q.value = 3; cv.gain.value = 0;
+      cm.type = 'sine'; cm.frequency.value = 2; cmg.gain.value = 0; cm.connect(cmg); cmg.connect(cv.gain); cm.start();
+      cn.connect(cb); cb.connect(cv); cv.connect(B.self);
+      const fo = ctx.createOscillator(), fh = ctx.createBiquadFilter(), fv = ctx.createGain();
+      fo.type = 'square'; fo.frequency.value = 10; fh.type = 'highpass'; fh.frequency.value = 3800; fh.Q.value = 0.7; fv.gain.value = 0;
+      fo.connect(fh); fh.connect(fv); fv.connect(B.self); fo.start();
+      const so = ctx.createOscillator(), sl = ctx.createOscillator(), slg = ctx.createGain(), sv = ctx.createGain();
+      so.type = 'triangle'; so.frequency.value = 1850; sl.type = 'sine'; sl.frequency.value = 7; slg.gain.value = 30; sv.gain.value = 0;
+      sl.connect(slg); slg.connect(so.frequency); so.connect(sv); sv.connect(B.self); so.start(); sl.start();
+      bikeCh = { tv, tl, wv, wb, cv, cb, cm, cmg, fo, fv, sv };
+    }
+    const c = bikeCh;
+    ramp(c.tv.gain, 0.05 * v + 0.03 * v * v, 0.15); ramp(c.tl.frequency, 180 + 520 * v, 0.2);
+    ramp(c.wv.gain, 0.022 * wet * Math.min(1, v * 2), 0.2); ramp(c.wb.frequency, 1800 + 2200 * v, 0.3);
+    const ch = cad > 0.05 ? Math.min(1, cad) : 0;
+    ramp(c.cv.gain, 0.006 * ch, 0.12); ramp(c.cmg.gain, 0.004 * ch, 0.12); ramp(c.cm.frequency, Math.max(0.5, cad * 2), 0.1); ramp(c.cb.frequency, 1100 + 600 * ch, 0.2);
+    ramp(c.fo.frequency, Math.max(1, tick / 2), 0.05); ramp(c.fv.gain, tick > 1 ? 0.012 * Math.min(1, tick / 30) : 0, 0.06);
+    ramp(c.sv.gain, brake > 0.3 && wet > 0.3 && v > 0.15 ? 0.008 * brake * wet : 0, 0.08);
+  }
+  // the bell on the bars: a thumb's flick, the striker on the dome twice, quick (ちりんちりん): a few partials that do
+  // not sit in a harmonic series, as a struck dome's do, the higher dying first
+  function bikeBell() {
+    if (!ctx || muted) return;
+    duckFor(0.3);
+    for (const d of [0, 0.11]) setTimeout(() => { blip(3150, 0.55, 'sine', 0.05, true, 20000, 'self'); blip(4420, 0.32, 'sine', 0.026, true, 20000, 'self'); blip(7230, 0.16, 'sine', 0.012, true, 20000, 'self'); blip(2280, 0.7, 'sine', 0.014, true, 20000, 'self'); }, d * 1000);
   }
   // a car's indicator while it is on (asked every frame): the relay's tick and its tock, 85 a minute
   function indicator(on) {
@@ -1841,5 +1964,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, bell, kan, thump, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();

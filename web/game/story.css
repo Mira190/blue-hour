@@ -186,6 +186,9 @@
 /* ---- what the player said, written on to the file as it is said, in the file's own hand and pen (story.js filed) */
 #g-story-slip { position: absolute; top: max(18px, env(safe-area-inset-top)); right: 18px; z-index: 11; width: min(360px, calc(100% - 36px)); padding: 13px 16px 15px; color: #2b2118; background: #c8a877 linear-gradient(180deg, rgba(255, 244, 220, 0.16), rgba(60, 36, 12, 0.1)); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); transform: translateY(-140%) rotate(0.6deg); opacity: 0; transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.4s ease; pointer-events: none; }
 #g-story-slip.on { transform: rotate(0.6deg); opacity: 1; }
+/* (under the goal it comes in and goes from the screen's side, at the height it stands at: from above, its way ran down
+   through the goal's words, and three runs caught it half way, the goal over the slip, runs 835, 869 and 1042) */
+#g-story-slip.under:not(.on) { transform: translateX(calc(100% + 24px)) rotate(0.6deg); }
 #g-story-slip small { display: block; margin-bottom: 8px; font: 400 12px/1 var(--f-mono); letter-spacing: 0.34em; text-transform: uppercase; color: #5a2a22; }
 #g-story-slip p { margin: 0; min-height: 2.6em; font: 450 21px/1.28 var(--f-hand); letter-spacing: 0.005em; color: #1d2a4a; }
 /* ---- seen through: the card, and the frame taken up again (story.js failed) */
@@ -287,7 +290,7 @@
 
 /* ---- the one thing the map still offers (a lift to ride): its key and its words, on the picture */
 .game-stage.story .g-prompt { border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; color: var(--paper); font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; text-shadow: 0 1px 10px #000, 0 0 2px #000; }
-.game-stage.story .g-prompt #gp-alt { display: none; }
+.game-stage.story .g-prompt #gp-alt:not(.walk-ok) { display: none; } /* (the walk's bicycle keeps its second button: bike.js alt) */
 /* (its key as the story's other keys are drawn: a thin outline in the line's paper, the letter crisp, no shadow. It was
    the old game's filled amber block with its dark letter, and the line's black shadow laid over that letter blurred it
    into a dark smudge: the owner, at SKY GATE's lift, November 2026) */
@@ -798,6 +801,54 @@
 @media (prefers-reduced-motion: reduce) { #g-walk-where .k.new { animation: none; } #g-walk-where .k b s { transition: none; } }
 @media (pointer: coarse), (max-width: 640px) { #g-car-mark span { font-size: 12px; padding: 7px 11px; } #g-walk-where .c { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { #g-walk-where .c.new { animation: none; } #g-walk-where .c .dir, #g-car-mark { transition: none; } }
+/* A taxi worked on the walk (fares.js): its meter under the speed, as a Tokyo meter's plate reads. 空車 (for hire) in the
+   soft red of a vacancy light, with tonight's count; 賃走 (hired) in the walk's amber, the fare large in the corner's
+   display type, where to with its needle, and five dots for how the ride feels in the back; 割増 at night. A hairline box,
+   the night's glass behind it, never a dashboard */
+#g-walk-where .fare { --fr: #ff8f80; display: grid; gap: 8px; width: max-content; min-width: 210px; max-width: 100%; box-sizing: border-box; margin: 14px 0 0; padding: 10px 13px 11px 12px; border: 1px solid color-mix(in srgb, var(--fr) 55%, transparent); border-radius: 3px; background: rgba(4, 8, 18, 0.6); box-shadow: 0 0 18px rgba(0, 0, 0, 0.35); color: var(--paper); text-shadow: 0 1px 8px #000; }
+#g-walk-where .fare[hidden], #g-walk-where .fare [hidden] { display: none; }
+#g-walk-where .fare[data-s="hired"], #g-walk-where .fare[data-s="paid"] { --fr: var(--amber); }
+#g-walk-where .fare.new { animation: g-car-in 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+#g-walk-where .fare p { margin: 0; }
+#g-walk-where .fr-top { display: flex; align-items: center; gap: 10px; font: 400 12px/1 var(--f-mono); letter-spacing: 0.26em; text-transform: uppercase; color: rgba(244, 239, 230, 0.72); }
+#g-walk-where .fr-flag { flex: none; padding: 4px 6px 3px; border-radius: 2px; background: var(--fr); color: #0b1020; font: 600 13px/1 var(--cjk-sans, sans-serif); letter-spacing: 0.08em; text-shadow: none; box-shadow: 0 0 12px color-mix(in srgb, var(--fr) 45%, transparent); }
+#g-walk-where .fr-night { padding: 3px 5px 2px; border: 1px solid var(--fr); border-radius: 2px; font: 500 12px/1 var(--cjk-sans, sans-serif); font-style: normal; letter-spacing: 0.06em; color: var(--fr); }
+#g-walk-where .fr-yen b { display: block; font: 200 clamp(30px, 3vw, 38px)/1 var(--f-display); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; color: var(--fr); text-shadow: 0 0 16px color-mix(in srgb, var(--fr) 35%, transparent), 0 1px 12px #000; }
+#g-walk-where .fr-to { display: flex; align-items: baseline; gap: 0; max-width: 32ch; font: 400 14px/1.3 var(--f-body); }
+#g-walk-where .fr-to .fr-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#g-walk-where .fr-to .fr-m { flex: none; margin-left: 12px; font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--fr); font-variant-numeric: tabular-nums; }
+#g-walk-where .fr-to .dir { flex: none; align-self: center; width: 0; height: 0; margin: 0 10px 0 1px; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 9px solid var(--fr); transform-origin: 50% 60%; transition: transform 0.18s linear; filter: drop-shadow(0 1px 3px #000); }
+#g-walk-where .fr-ride { display: flex; align-items: center; gap: 10px; font: 400 12px/1 var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; color: rgba(244, 239, 230, 0.72); }
+#g-walk-where .fr-dots { display: inline-flex; gap: 4px; }
+#g-walk-where .fr-dots i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--fr) 70%, transparent); transition: background 0.3s ease; }
+#g-walk-where .fr-dots i.on { background: var(--fr); }
+#g-walk-where .fr-night-t { font: 400 12px/1.4 var(--f-mono); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(244, 239, 230, 0.72); }
+/* someone at the kerb with a hand up for your taxi: a raised hand and the metres, in the walk's amber, over their head */
+#g-fare-mark { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; will-change: transform; }
+#g-fare-mark.on { opacity: 1; }
+#g-fare-mark span { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; transform: translate(-50%, calc(-100% - 8px)); padding: 5px 9px 5px 8px; border: 1px solid var(--amber); border-radius: 3px; background: rgba(18, 12, 4, 0.72); box-shadow: 0 0 14px rgba(255, 207, 138, 0.35); white-space: nowrap; font: 500 12.5px/1 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--amber); font-variant-numeric: tabular-nums; animation: g-fare-wave 2.4s ease-in-out infinite; }
+#g-fare-mark span::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -6px; border: 6px solid transparent; border-top: 7px solid var(--amber); border-bottom: 0; }
+#g-fare-mark b { font-weight: 500; }
+/* (the hand: a palm and four fingers up, drawn in the mark's own line) */
+#g-fare-mark i.hand { position: relative; display: inline-block; flex: none; width: 9px; height: 8px; margin-top: 7px; border: 1px solid currentColor; border-radius: 1px 1px 4px 4px; }
+#g-fare-mark i.hand::before { content: ""; position: absolute; left: -1px; bottom: 7px; width: 1px; height: 6px; background: currentColor; box-shadow: 2.6px -1px 0 currentColor, 5.2px -1.3px 0 currentColor, 7.8px -0.6px 0 currentColor; }
+#g-fare-mark i.hand::after { content: ""; position: absolute; left: -4px; top: 0; width: 4px; height: 1px; background: currentColor; transform: rotate(-38deg); transform-origin: 100% 50%; }
+@keyframes g-fare-wave { 0%, 100% { box-shadow: 0 0 14px rgba(255, 207, 138, 0.3); } 50% { box-shadow: 0 0 20px rgba(255, 207, 138, 0.6); } }
+.game-stage:has(#g-title:not([hidden])) #g-fare-mark, .game-stage:has(.g-overlay:not([hidden])) #g-fare-mark, .game-stage:is(.photo, .cine) #g-fare-mark { visibility: hidden; }
+@media (pointer: coarse), (max-width: 640px) { #g-walk-where .fare { min-width: 0; padding: 9px 11px 10px; gap: 7px; } #g-walk-where .fr-yen b { font-size: 30px; } #g-walk-where .fr-to { font-size: 13.5px; max-width: 26ch; } #g-fare-mark span { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { #g-walk-where .fare.new, #g-fare-mark span { animation: none; } #g-walk-where .fr-to .dir, #g-fare-mark { transition: none; } }
+/* tonight's fares in the walk's menu, under tonight's timetable: three figures in a row and the people who are always the same */
+.game-stage.walk .gm-fares { margin-top: 22px; }
+.game-stage.walk .gm-fares .eyebrow { display: block; margin-bottom: 10px; font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: var(--amber); }
+.game-stage.walk .gm-fare-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.game-stage.walk .gm-fare-sum div { padding: 8px 10px; border: 1px solid rgba(244, 239, 230, 0.16); border-radius: 2px; background: rgba(4, 8, 18, 0.45); }
+.game-stage.walk .gm-fare-sum dt { font: 400 12px/1 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: rgba(244, 239, 230, 0.6); }
+.game-stage.walk .gm-fare-sum dd { margin: 6px 0 0; font: 300 20px/1 var(--f-display); font-variant-numeric: tabular-nums; color: var(--paper); }
+.game-stage.walk .gm-fares ol { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.game-stage.walk .gm-fares li { display: grid; gap: 3px; padding-left: 14px; border-left: 1px solid var(--amber); }
+.game-stage.walk .gm-fares li b { font: 400 14px/1.3 var(--f-body); color: var(--paper); }
+.game-stage.walk .gm-fares li span { font: 400 12.5px/1.4 var(--f-body); color: rgba(244, 239, 230, 0.66); }
+.game-stage.walk .gm-fare-how { margin: 0; font: 400 12.5px/1.45 var(--f-body); color: rgba(244, 239, 230, 0.6); }
 .game-stage:has(#g-title:not([hidden])) #g-car-mark, .game-stage:has(.g-overlay:not([hidden])) #g-car-mark, .game-stage:is(.photo, .cine) #g-car-mark { visibility: hidden; }
 /* (and so does a station's announcement, trains.js, whose caption stood over the talk's own words) */
 body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
@@ -878,6 +929,50 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 #g-walk-acts i.car::before { content: ""; position: absolute; left: 3px; right: 3px; top: -4px; height: 4px; box-sizing: border-box; border: 1px solid currentColor; border-bottom: 0; border-radius: 3px 3px 0 0; }
 #g-walk-acts i.car::after { content: ""; position: absolute; left: 2px; bottom: -3px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; box-shadow: 8px 0 0 currentColor; }
 #g-walk-acts button[hidden] { display: none; }
+/* (five of them, the walk's car, camera, replay, phone and menu: named in a row they need some 950 px beside the corner's
+   420, so on a narrower desktop they are their marks and keys alone, their names in their titles and the foot's line) */
+@media (max-width: 1439px) and (pointer: fine) { #g-walk-acts button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } #g-walk-acts button { gap: 8px; padding: 10px 11px; } }
+#g-walk-acts i.phone { width: 10px; height: 15px; margin: -2px 2px; border: 1px solid currentColor; border-radius: 2px; }
+#g-walk-acts i.phone::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 1px; border-top: 1px solid currentColor; }
+/* (something new on the phone: the night's news, a comment on a photograph: voice.js) */
+#g-walk-acts button { position: relative; }
+#g-walk-acts button.g-new::after { content: ""; position: absolute; top: -4px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: #e8384f; box-shadow: 0 0 0 2px rgba(4, 8, 18, 0.7); }
+/* the phone on the walk (handset.js; its feed and news, voice.js and feed.js): the walk's glass and type, the night's news
+   running along its top */
+.game-stage.story .g-phone { top: auto; bottom: max(22px, env(safe-area-inset-bottom)); right: max(22px, env(safe-area-inset-right)); width: min(340px, calc(100% - 44px)); max-height: min(72%, calc(100% - 150px));
+  padding: 12px 14px 14px; border: 1px solid rgba(244, 239, 230, 0.2); border-top: 2px solid var(--amber); border-radius: 3px; background: rgba(4, 8, 18, 0.8); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--paper); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); font: 400 13.5px/1.4 var(--f-body); }
+.game-stage.story .g-phone header b { font: 400 12px/1 var(--f-mono); letter-spacing: 0.26em; text-transform: uppercase; color: var(--amber); }
+.game-stage.story .g-phone .x { color: rgba(244, 239, 230, 0.7); }
+.game-stage.story .g-phone .list button { border-color: rgba(244, 239, 230, 0.18); border-radius: 2px; background: rgba(244, 239, 230, 0.05); color: var(--paper); }
+.game-stage.story .g-phone .list button:is(:hover, :focus-visible) { border-color: var(--amber); outline: none; }
+.game-stage.story .g-phone .note { color: rgba(244, 239, 230, 0.64); }
+.game-stage.story .g-phone kbd { background: transparent; color: rgba(244, 239, 230, 0.8); border-color: rgba(244, 239, 230, 0.4); }
+.game-stage.story .g-phone .btn { border: 1px solid rgba(244, 239, 230, 0.3); border-radius: 2px; background: transparent; color: var(--paper); font: 400 12px/1 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; padding: 9px 12px; cursor: pointer; }
+.game-stage.story:is(.photo, .cine) .g-phone, .game-stage:has(.g-overlay:not([hidden])) .g-phone { display: none; }
+.gph-news { display: flex; gap: 8px; align-items: center; width: 100%; min-width: 0; padding: 6px 8px; border: 0; border-radius: 2px; background: rgba(232, 56, 79, 0.14); color: var(--paper); cursor: pointer; font: inherit; text-align: left; }
+.gph-news b { flex: none; padding: 4px 6px; border-radius: 2px; background: #e8384f; color: #fff; font: 600 12px/1 var(--f-mono); letter-spacing: 0.16em; }
+.gph-news span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.gph-news i { display: inline-block; padding-right: 40px; font-style: normal; font-size: 13px; animation: gph-tick 15s linear infinite; }
+@keyframes gph-tick { 0%, 18% { transform: translateX(0); } 92%, 100% { transform: translateX(-100%); } } /* (read from its start, then run off) */
+@media (prefers-reduced-motion: reduce) { .gph-news i { animation: none; } .gph-news span { white-space: normal; -webkit-mask-image: none; mask-image: none; } }
+.game-stage.story .g-phone { overflow-x: hidden; }
+.game-stage.story #gph-body { grid-template-columns: minmax(0, 1fr); }
+.game-stage:has(#g-phone:not([hidden])) #g-walk-keys { opacity: 0 !important; } /* (the keys' line under the phone, once it is up) */
+.gph-feed { display: grid; gap: 16px; }
+.gph-post { display: grid; gap: 5px; }
+.gph-post img { display: block; width: 100%; height: auto; max-height: min(46vh, 300px); object-fit: cover; border-radius: 2px; } /* (a portrait photograph cropped, so its likes and comments show with it) */
+.gph-post .meta { display: flex; justify-content: space-between; gap: 8px; font: 400 12px/1.2 var(--f-mono); letter-spacing: 0.06em; color: rgba(244, 239, 230, 0.7); }
+.gph-post .meta b { color: var(--paper); font-weight: 600; }
+.gph-post .tags { color: #9fd8ff; font-size: 12.5px; }
+.gph-post .likes { font-weight: 600; }
+.gph-post .likes i { color: #ff5c93; font-style: normal; }
+.gph-post ul, .gph-newslist { display: grid; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.gph-post li b { margin-right: 6px; color: var(--amber); font-weight: 600; }
+.gph-post li small, .gph-newslist small { display: block; color: rgba(244, 239, 230, 0.62); font-size: 12px; }
+.gph-newslist li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px solid rgba(244, 239, 230, 0.12); }
+.gph-newslist .num { font: 400 12px/1.5 var(--f-mono); color: var(--amber); }
+.gph-newslist b { display: block; font-weight: 600; }
 /* the keys, once, at the foot of the frame (the story's keys' line) */
 #g-walk-keys { position: absolute; left: 50%; bottom: max(40px, calc(env(safe-area-inset-bottom) + 40px)); transform: translateX(-50%); z-index: 6; pointer-events: none; opacity: 0; transition: opacity 0.8s ease;
   display: flex; gap: 26px; white-space: nowrap; color: var(--paper); font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; text-shadow: 0 1px 10px #000, 0 0 2px #000; }
@@ -981,6 +1076,9 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   #g-walk-where { padding-right: 150px; }
   #g-walk-where .t { font-size: 24px; }
   #g-walk-acts { flex-direction: column; align-items: flex-end; }
+  /* (the phone beside the corner's buttons, clear of the stick and the pad at the foot) */
+  .game-stage:has(#g-phone:not([hidden])) #g-walk-where { opacity: 0 !important; } /* (the corner's words under the phone, while it is up) */
+  .game-stage.story .g-phone { z-index: 7; background: rgba(4, 8, 18, 0.9); top: max(22px, env(safe-area-inset-top)); bottom: auto; right: calc(max(22px, env(safe-area-inset-right)) + 56px); width: auto; left: max(14px, env(safe-area-inset-left)); max-width: 360px; margin-left: auto; max-height: 62%; }
   #g-walk-acts button span { display: none; }
   #g-walk-acts button { padding: 11px 12px; }
   #g-walk-acts i { width: 18px; height: 13px; }
@@ -1938,4 +2036,68 @@ html.bh-leave #g-menu { pointer-events: none; }
 @supports (anchor-name: --g) {
   #g-story-goal { anchor-name: --story-goal; }
   #g-story-slip.under { position-anchor: --story-goal; top: calc(anchor(--story-goal bottom) + 8px); }
+}
+
+/* ------------------------------------------------------------ the wardrobe and the garage (wardrobe.js, docs/WARDROBE.md)
+   The world held round you as in photo mode, and a card beside you in the who-you-play screen's type: the eyebrow in
+   amber mono, the name in the display face over its Japanese, the choices as hairline rows. On a desktop the card
+   stands at the right over a dark fall-off and the camera keeps you in the other two thirds; on a phone held upright it
+   is a sheet over the lower half, you above it. Everything else over the picture steps aside. */
+.game-stage.fitting > :not(#game-gl):not(#g-fit):not(.g-toasts) { visibility: hidden !important; }
+.g-fit { --fa: var(--amber, #ffcf8a); --fp: var(--paper, #f4efe6); position: absolute; z-index: 40; top: 0; right: 0; bottom: 0; width: min(440px, 40vw);
+  display: grid; align-content: start; gap: 20px; padding: max(5vh, 28px) max(3vw, 24px, env(safe-area-inset-right, 0px)) max(4vh, 24px) clamp(28px, 3vw, 48px);
+  overflow: auto; overscroll-behavior: contain; color: var(--fp);
+  background: linear-gradient(90deg, rgba(4, 8, 18, 0) 0%, rgba(4, 8, 18, 0.78) 22%, rgba(4, 8, 18, 0.92) 100%); }
+.g-fit[hidden] { display: none; }
+.g-fit:focus { outline: none; }
+.g-fit .gf-head { display: grid; gap: 10px; }
+.g-fit .eyebrow { display: flex; gap: 14px; align-items: center; font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.34em; text-transform: uppercase; color: var(--fa); }
+.g-fit .eyebrow::after { content: ""; flex: 1; height: 1px; background: rgba(244, 239, 230, 0.18); }
+.g-fit h2 { margin: 6px 0 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px clamp(12px, 1.2vw, 18px); font-weight: 200; }
+.g-fit h2 .jp { font: 500 clamp(30px, 2.8vw, 44px)/1 var(--f-jp); color: var(--fa); text-shadow: 0 0 40px rgba(255, 190, 120, 0.25); }
+.g-fit h2 .nm { font: 200 clamp(26px, 2.6vw, 42px)/1 var(--f-display); letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 0 0 50px rgba(120, 150, 255, 0.25); }
+.g-fit .sub { margin: 0; font: 300 clamp(14px, 1vw, 16px)/1.55 var(--f-body); color: rgba(244, 239, 230, 0.82); max-width: 40ch; }
+.g-fit .gf-group { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid rgba(244, 239, 230, 0.14); }
+.g-fit h3 { margin: 0; display: flex; justify-content: space-between; gap: 12px; font: 400 12px/1.3 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: rgba(244, 239, 230, 0.6); }
+.g-fit h3 em { font: 300 13px/1.3 var(--f-body); letter-spacing: 0.02em; text-transform: none; font-style: normal; color: var(--fp); }
+.g-fit .gf-outfits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.g-fit .gf-outfits button { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: baseline; min-height: 60px; padding: 12px 14px; text-align: left;
+  border: 1px solid rgba(244, 239, 230, 0.22); border-radius: 2px; background: rgba(8, 12, 22, 0.35); color: var(--fp); cursor: pointer; transition: border-color 0.3s, background 0.3s; }
+.g-fit .gf-outfits b { font: 400 13px/1 var(--f-mono); letter-spacing: 0.2em; color: rgba(244, 239, 230, 0.5); }
+.g-fit .gf-outfits span { font: 400 14px/1.2 var(--f-body); }
+.g-fit .gf-outfits small { grid-column: 2; font: 300 12px/1.35 var(--f-body); color: rgba(244, 239, 230, 0.64); }
+.g-fit .gf-outfits button:is(:hover, :focus-visible) { border-color: rgba(255, 207, 138, 0.7); outline: none; }
+.g-fit .gf-outfits button[aria-pressed="true"] { border-color: var(--fa); background: rgba(255, 207, 138, 0.08); box-shadow: 0 0 0 1px var(--fa); }
+.g-fit .gf-outfits button[aria-pressed="true"] b { color: var(--fa); }
+.g-fit .gf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.g-fit .gf-chip { position: relative; width: 36px; height: 36px; padding: 0; border: 1px solid rgba(244, 239, 230, 0.28); border-radius: 50%; background: none; cursor: pointer; transition: border-color 0.25s, transform 0.25s; }
+.g-fit .gf-chip i { position: absolute; inset: 4px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18), inset 0 -2px 3px rgba(0, 0, 0, 0.35); }
+.g-fit .gf-chip[data-none] i { background: none; border: 1px dashed rgba(244, 239, 230, 0.45); }
+.g-fit .gf-chip span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.g-fit .gf-chip:is(:hover, :focus-visible) { border-color: rgba(255, 207, 138, 0.8); transform: scale(1.06); outline: none; }
+.g-fit .gf-chip[aria-pressed="true"] { border-color: var(--fa); box-shadow: 0 0 0 1px var(--fa); }
+.g-fit .gf-name { margin: 0; font: 300 14px/1.4 var(--f-body); color: var(--fp); }
+.g-fit .gf-name small { margin-left: 8px; font: 400 13px/1 var(--f-mono); letter-spacing: 0.16em; color: rgba(244, 239, 230, 0.56); }
+.g-fit .gf-seg { display: flex; gap: 6px; }
+.g-fit .gf-seg button, .g-fit .gf-try { flex: 1 1 0; min-height: 44px; padding: 10px 12px; border: 1px solid rgba(244, 239, 230, 0.26); border-radius: 2px; background: transparent; color: rgba(244, 239, 230, 0.82);
+  font: 400 12px/1.2 var(--f-mono); letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer; }
+.g-fit .gf-seg button[aria-pressed="true"], .g-fit .gf-try[aria-pressed="true"] { border-color: var(--fa); color: var(--fa); }
+.g-fit .gf-try { justify-self: start; flex: none; }
+.g-fit .gf-plate { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.g-fit .gf-plate .pl { padding: 8px 14px; border: 2px solid #1d5a36; border-radius: 6px; background: #f3f3ec; color: #1d5a36; font: 700 16px/1.2 var(--cjk-sans), var(--f-body); letter-spacing: 0.04em; white-space: nowrap; }
+.g-fit .gf-plate input { width: 7.5em; min-height: 44px; padding: 8px 10px; border: 1px solid rgba(244, 239, 230, 0.3); border-radius: 2px; background: rgba(8, 12, 22, 0.5); color: var(--fp); font: 400 16px/1 var(--f-mono); }
+.g-fit .gf-note, .g-fit .gf-hint { margin: 0; font: 300 12.5px/1.5 var(--f-body); color: rgba(244, 239, 230, 0.6); }
+.g-fit .gf-acts { display: flex; gap: 8px; padding-top: 6px; }
+.g-fit .gf-acts .btn { flex: 1 1 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 14px 18px; border-radius: 2px; background: transparent;
+  font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.28em; text-transform: uppercase; border: 1px solid rgba(244, 239, 230, 0.32); color: rgba(244, 239, 230, 0.78); cursor: pointer; }
+.g-fit .gf-acts .btn.primary { border-color: var(--fa); color: var(--fa); }
+.g-fit .gf-acts .btn.primary:is(:hover, :focus-visible) { background: var(--fa); color: #0b1020; outline: none; }
+.g-fit .gf-acts kbd { font: inherit; opacity: 0.7; }
+@media (pointer: coarse) { .g-fit .gf-acts kbd { display: none; } }
+@media (max-width: 760px), (orientation: portrait) and (max-width: 1024px) {
+  .g-fit { top: auto; left: 0; width: auto; max-height: 50vh; max-height: 50dvh; gap: 14px; padding: 18px max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    background: linear-gradient(180deg, rgba(4, 8, 18, 0) 0%, rgba(4, 8, 18, 0.86) 10%, rgba(4, 8, 18, 0.95) 100%); }
+  .g-fit .sub { display: none; }
+  .g-fit h2 .jp { font-size: 26px; } .g-fit h2 .nm { font-size: 24px; }
+  .g-fit .gf-acts { position: sticky; bottom: calc(-1 * max(16px, env(safe-area-inset-bottom, 0px))); margin-bottom: calc(-1 * max(16px, env(safe-area-inset-bottom, 0px))); padding: 10px 0 max(16px, env(safe-area-inset-bottom, 0px)); background: rgb(4, 8, 18); }
 }

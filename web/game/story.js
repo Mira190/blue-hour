@@ -383,7 +383,9 @@ window.OEStory = (function () {
       if (kind === 'said') {
         const p = slip.querySelector('p'); clearInterval(slipT); let i = 0;
         slip.querySelector('small').textContent = tr(wrong ? 'story.file.entered_struck' : strikes ? 'story.file.struck_entered' : 'story.file.entered'); slip.classList.toggle('wrong', wrong);
-        p.textContent = ''; slip.classList.add('on'); placeSlip();
+        // (placed before it is shown, so that it comes in on the way of the place it will stand at: under the goal, from the
+        // side, never down through the goal's words, story.css)
+        p.textContent = ''; slip.style.transition = 'none'; placeSlip(true); void slip.offsetWidth; slip.style.transition = ''; slip.classList.add('on'); placeSlip();
         slipT = setInterval(() => { p.textContent = text.slice(0, ++i); if (i >= text.length) { clearInterval(slipT); later(3600, () => { if (p.textContent === text) slip.classList.remove('on'); }); } }, 30);
       }
     }
@@ -522,7 +524,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     // setter or observer can leave it where a goal used to end. Three times a still caught it stale under a goal that had
     // grown: a tick's order, a goal unfolding, a held still. Elsewhere the old measure stands)
     const ANCHOR = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('anchor-name: --g');
-    const placeSlip = () => { if (!slip.classList.contains('on')) return; /* (going, it fades where it stood) */ let top = '', under = false; if (goalEl.classList.contains('on')) { const g = goalEl.getBoundingClientRect(), right = goalEl.closest('.words-solid') ? g.right : goalBox().right; if (g.height > 0 && slip.getBoundingClientRect().left < right) { under = true; top = `${Math.round(Math.max(g.bottom, goalBox(true).bottom) + 8)}px`; } } slip.classList.toggle('under', under); if (ANCHOR) top = ''; if (slip.style.top !== top) slip.style.top = top; };
+    const placeSlip = (coming) => { if (!coming && !slip.classList.contains('on')) return; /* (going, it fades where it stood) */ let top = '', under = false; if (goalEl.classList.contains('on')) { const g = goalEl.getBoundingClientRect(), right = goalEl.closest('.words-solid') ? g.right : goalBox().right; if (g.height > 0 && ctx.stage.getBoundingClientRect().left + slip.offsetLeft < right) { /* (where it stands, not where it is drawn: its way in and out moves the drawing) */ under = true; top = `${Math.round(Math.max(g.bottom, goalBox(true).bottom) + 8)}px`; } } slip.classList.toggle('under', under); if (ANCHOR) top = ''; if (slip.style.top !== top) slip.style.top = top; };
     // (and again whenever the goal's box changes size, between the story's ticks too: a goal that grew or unfolded after the
     // slip was placed, with time held for a still, reached over it, main's run 720 at frame 7 on a phone)
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => placeSlip()).observe(goalEl);
@@ -1741,7 +1743,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       get setUp() { return Object.keys(st).filter(k => /^set\d+$/.test(k) && st[k]).length; }, // (how many pieces of it are up: tools/walk_play.js)
       release() {
         if (st.phase !== 'done') return false;
-        st.released = true; endEl.classList.remove('in'); later(1200, () => endEl.classList.remove('on')); ctx.beacon(null); // (the card fades off the street, as it came on) if (ctx.board) ctx.board(null);
+        st.released = true; endEl.classList.remove('in'); later(1200, () => endEl.classList.remove('on')); ctx.beacon(null); if (ctx.board) ctx.board(null); // (the card fades off the street, as it came on)
         if (document.activeElement && endEl.contains(document.activeElement)) document.activeElement.blur();
         return true;
       },
