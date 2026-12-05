@@ -148,7 +148,7 @@ window.OEFindKit = (function () {
       const h = hd[i * 4] / 255, x = i % n, y = (i / n) | 0, r = Math.hypot(x - n / 2, y - n / 2) / (n / 2);
       // (cast iron in a street: dark, oxidised in the hollows, the raised tops polished a shade lighter and smoother by
       // shoes; a little metal on the tops only. Lighter or more metallic, it read as a silver plate in daylight)
-      let cr = 0.034 + 0.05 * h, cgg = 0.032 + 0.047 * h, cb = 0.03 + 0.044 * h, ro = 0.9 - 0.32 * h, me = 0.05 + 0.3 * h;
+      let cr = 0.065 + 0.1 * h, cgg = 0.062 + 0.095 * h, cb = 0.058 + 0.088 * h, ro = 0.9 - 0.3 * h, me = 0.04 + 0.18 * h; // (sRGB about 72 in the hollows to 108 on the tops: darker than pale paving, never black; too dark, the relief was lost at night)
       if (paint) { const keep = 1 - Math.max(0, (h - 0.55) / 0.45) * 0.75; cr = cr * (1 - keep) + paint.r * 0.42 * keep; cgg = cgg * (1 - keep) + paint.g * 0.42 * keep; cb = cb * (1 - keep) + paint.b * 0.42 * keep; me *= 1 - keep; ro = ro * (1 - keep) + 0.75 * keep; }
       if (spec.gold && r < 0.255) { cr = gold.r * (0.35 + 0.3 * h); cgg = gold.g * (0.35 + 0.3 * h); cb = gold.b * (0.35 + 0.3 * h); me = 0.85; ro = 0.4 + 0.2 * (1 - h); }
       const s = v => Math.round(Math.pow(Math.min(1, v), 1 / 2.2) * 255);
@@ -156,7 +156,7 @@ window.OEFindKit = (function () {
       rd[i * 4] = 0; rd[i * 4 + 1] = Math.round(ro * 255); rd[i * 4 + 2] = Math.round(me * 255); rd[i * 4 + 3] = 255;
     }
     cg.putImageData(ci, 0, 0); rgc.putImageData(ri, 0, 0);
-    const map = texOf(col), nmap = normalOf(hc, n / 512 * 5), rmap = texOf(rough, false);
+    const map = texOf(col), nmap = normalOf(hc, n / 512 * 7), rmap = texOf(rough, false);
     const mat = new THREE.MeshStandardMaterial({ map, normalMap: nmap, roughnessMap: rmap, metalnessMap: rmap, roughness: 1, metalness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const d = spec.d, t = 0.012;
     // a lid set flush in the paving, its top a few millimetres proud of it as the frame's casting stands

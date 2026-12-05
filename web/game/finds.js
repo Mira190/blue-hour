@@ -233,7 +233,7 @@ window.OEFinds = (function () {
       // (for a harness: what is made, how long the eye has rested on each, and whether it would be seen now)
       live: () => [...live.values()].map(L => ({ id: L.f.id, held: +L.held.toFixed(2), at: [+L.m.at.x.toFixed(3), +(-L.m.at.z).toFixed(3), +L.m.at.y.toFixed(3)], seen: seen(L, false), why: why(L), group: L.m.group })),
       lookWhy: () => o.canLook(),
-      list: () => list.slice(),
+      list: () => list.slice(), ofHour: id => { const f = list.find(q => q.id === id); return !!f && ofHour(f); }, // (a thing of the day or the night: whether it is made at this hour)
       forget() { book = { v: V, found: {} }; save(); },
     };
   }

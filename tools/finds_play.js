@@ -12,7 +12,8 @@
 //     on the grid (8-way steps of 0.8 m, each a place a walker stands, with room, no step over 0.45 m) joins the stand
 //     to the walk's start;
 //   - not noticeable: with the chase camera turned to it from the stand (the hand's yaw, the pitches a hand reaches),
-//     the game's own frames do not notice it within three seconds: nothing written in the notebook, no chime's slip;
+//     the game's own frames do not notice it within three seconds: nothing written in the notebook, no chime's slip; or
+//     noticed, and a ray from the lens to it meets something drawn first (inside a shopfront, behind a sign);
 //   - one thing is photographed instead (photo mode's shot): its page does not take the photograph;
 //   - the notebook (J; on a phone the corner's button) does not open with a page for each thing noticed, the count,
 //     a page's name, photograph or sketch, note and when; Esc does not close it; the browser does not keep them
@@ -61,9 +62,10 @@ const ok = m => console.log('ok  ', m);
   let hourNow = '';
   // (CLOCK=minutes: the whole visit at that minute of the evening, for stills; a thing of another hour is left out)
   const CLOCK = process.env.CLOCK ? +process.env.CLOCK : null;
+  const skipped = new Set();
   if (CLOCK != null) { await G(m => { const g = window.__game; g.setClock(g.clock.y, g.clock.m, g.clock.d, m); for (let i = 0; i < 4; i++) g.frame(0.05); }, CLOCK); hourNow = 'fixed'; }
   for (const f of todo) {
-    if (CLOCK != null && f.hour && (f.hour === 'day') !== (CLOCK > 6 * 60 && CLOCK < 16 * 60 + 30)) { console.log(`(${f.id}: of the ${f.hour}, left out at this hour)`); continue; }
+    if (CLOCK != null && f.hour && !(await G(id => window.__game.finds.ofHour(id), f.id))) { console.log(`(${f.id}: of the ${f.hour}, left out at this hour)`); skipped.add(f.id); continue; }
     if (CLOCK == null && (f.hour || '') !== hourNow && f.hour) {
       hourNow = f.hour;
       await G(h => { const g = window.__game; g.setClock(g.clock.y, g.clock.m, g.clock.d, h === 'day' ? 12 * 60 : 22 * 60 + 30); }, f.hour);
@@ -108,6 +110,11 @@ const ok = m => console.log('ok  ', m);
         const [nx, ny] = f.n, tx = -ny, ty = nx, P = window.OEFindKit.PRINT[f.art], hw = P.w * 0.4, hh = P.h * 0.4;
         for (const [s, q] of [[0, 0], [hw, hh], [-hw, hh], [hw, -hh], [-hw, -hh]]) { const d = along(f.at[0] + nx * 0.3 + tx * s, f.at[1] + ny * 0.3 + ty * s, f.at[2] + q, -nx, -ny); r.gaps.push(typeof d !== 'number' ? d : +(d - 0.3).toFixed(4)); }
         r.how = 'face';
+        { // (and not behind glass: a pane between the street and the face it is measured on puts it inside a window)
+          const panes = []; g.world.traverse(q => { if (!q.isMesh || own.has(q) || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array) return; for (let o = q; o; o = o.parent) if (!o.visible) return; const m = [].concat(q.material)[0]; if (m && m.transparent) panes.push(q); });
+          rc.set(W(f.at[0] + nx * 0.6, f.at[1] + ny * 0.6, f.at[2]), new THREE.Vector3(-nx, 0, ny)); rc.far = 0.6;
+          const hp = rc.intersectObjects(panes, false)[0]; if (hp) r.glass = +(0.6 - hp.distance).toFixed(3);
+        }
         if (r.gaps.every(v => v == null) && !window.__finds_phone) { // (a city building, which keeps no vertices: its footprint is its face)
           const solid = (dx, dy) => !g.nav.free(f.at[0] + dx, f.at[1] + dy, f.at[2] - 0.1, f.at[2] + 0.1, 0.03);
           r.how = 'footprint'; r.front = solid(nx * 0.09, ny * 0.09); r.behind = solid(-nx * 0.09, -ny * 0.09);
@@ -120,6 +127,7 @@ const ok = m => console.log('ok  ', m);
       return r;
     }, f);
     const TOL = f.kind === 'cover' || (f.kind === 'print' && f.place === 'ground') ? [-0.012, 0.012] : f.place === 'wall' ? [-0.004, 0.02] : f.place === 'pole' && !f.carrier ? [-0.006, 0.008] : [-0.03, 0.03];
+    if (touch.glass != null) fail(`${f.id}: behind glass, a pane ${touch.glass} m in front of the face it is on`);
     if (touch.how === 'footprint') {
       if (touch.front || !touch.behind) fail(`${f.id}: not on a drawn face (a building's footprint: solid 9 cm in front ${touch.front}, 9 cm behind ${touch.behind})`);
       else ok(`${f.id}: on a building's face (its footprint, as the city draws it)`);
@@ -187,7 +195,14 @@ const ok = m => console.log('ok  ', m);
             g.cam.yaw = yaw; g.cam.pitch = pitch; g.cam.yawTo = g.cam.pitchTo = null; g.cam.lastInput = 1e9;
             g.frame(0.05); g.marks.frame(); g.finds.update(0.05); // (what the page's own loop does after its simulation: marks.frame, then finds.update)
             if (g.dlg.holds && g.dlg.quit) g.dlg.quit(); // (a passer-by's word that holds you: not what is being checked)
-            if (g.finds.found()[f.id]) return { pitch, off, frames: i + 1 };
+            if (g.finds.found()[f.id]) { // (and seen in the picture: a ray from the lens to it through what is drawn reaches it, so it is not inside a shopfront or behind one)
+              const THREE = window.THREE, L = g.finds.live().find(q => q.id === f.id), own = new Set(); L.group.traverse(o => own.add(o));
+              const ms = []; g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || own.has(q) || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array) return; for (let o = q; o; o = o.parent) if (!o.visible) return; const m = [].concat(q.material)[0]; if (m && m.transparent && !m.depthWrite) return; ms.push(q); });
+              const to = new THREE.Vector3(L.at[0], L.at[2], -L.at[1]), from = g.camera.position.clone(), d = from.distanceTo(to), rc = new THREE.Raycaster(from, to.clone().sub(from).normalize(), 0, d - 0.06);
+              const h = rc.intersectObjects(ms, false)[0];
+              const nm = o => { const n = []; for (let q = o; q && n.length < 2; q = q.parent) if (q.name) n.push(q.name); return n.join('<'); };
+              return { pitch, off, frames: i + 1, hid: h ? `${nm(h.object) || 'a mesh'} ${(d - h.distance).toFixed(2)} m before it` : '' };
+            }
             if (i === 8) { const L = g.finds.live().find(q => q.id === f.id); if (!L || !L.seen) break; }
           }
           const L = g.finds.live().find(q => q.id === f.id); tried.push(`${pitch}/${off}:${L ? `${L.held}${L.why ? ` ${L.why}` : ''}` : '-'}${g.finds.lookWhy() ? ` (no look: ${g.finds.lookWhy()})` : ''}`);
@@ -196,6 +211,7 @@ const ok = m => console.log('ok  ', m);
       return { why: tried.join(' ') };
     }, f);
     if (seen.why) fail(`${f.id}: not noticed with the camera turned to it from its stand (pitch/yaw: held s) ${seen.why}`);
+    else if (seen.hid) fail(`${f.id}: noticed, and hidden in the picture: ${seen.hid} (inside or behind something drawn)`);
     else { ok(`${f.id}: noticed by looking (pitch ${seen.pitch}, ${seen.frames} frames)`); if (process.env.STILLS) await p.screenshot({ path: `${out}/${f.id}.jpg`, quality: 85 }); }
   }
 
@@ -233,7 +249,7 @@ const ok = m => console.log('ok  ', m);
   const kept = await G(() => { try { return JSON.parse(localStorage.getItem('bh-notebook')); } catch (e) { return null; } });
   if (!kept || kept.v !== 1 || Object.keys(kept.found || {}).length !== found) fail(`the browser does not keep the notebook (${JSON.stringify(kept && { v: kept.v, n: Object.keys(kept.found || {}).length })} for ${found})`);
   else ok(`kept in this browser: bh-notebook v1, ${found} pages`);
-  const want = todo.filter(f => !(CLOCK != null && f.hour && (f.hour === 'day') !== (CLOCK > 6 * 60 && CLOCK < 16 * 60 + 30))).length;
+  const want = todo.filter(f => !skipped.has(f.id)).length;
   if (found < want) fail(`${found} of ${want} things noticed`); else ok(`all ${want} things noticed`);
 
   await b.close();
