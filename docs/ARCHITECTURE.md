@@ -998,7 +998,7 @@ was spread over the whole Reserve's outline before (#315).
 | Work | What it does | Taken |
 | --- | --- | --- |
 | [al-ro, *Grass*](https://al-ro.github.io/projects/grass) | 100,000 instanced blades, each a strip of triangles bent and swayed in the vertex shader | The idea that the sway belongs in the vertex shader, which trees.js already does; not the per-blade geometry: it suits a mown lawn seen close, and costs by area, where susuki stands in clumps over a few hectares |
-| Ghost of Tsushima's grass (GDC 2021, Sucker Punch) | Blades generated on the GPU per tile, with wind and LOD | As above: a field of blades is the next step for lawns, not for tall clumps |
+| An open-world samurai game's grass (GDC 2021) | Blades generated on the GPU per tile, with wind and LOD | As above: a field of blades is the next step for lawns, not for tall clumps |
 | SpeedTree-style card clumps (as in most games' tall grass and reeds) | Cards with a painted spray of blades round a base, instanced, with LOD and impostors | Adopted: the shared trees' own pipeline (instancing, wind, seasons, quality tiers, far impostors) with a blade-card cell per grass |
 | Three.js Grassworks (commercial), CK42BB's procedural grass (licence not confirmed) | Instanced blade fields for three.js with LOD | Not used: no code or assets taken |
 

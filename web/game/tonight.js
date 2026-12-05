@@ -1,5 +1,5 @@
 // Tonight: the walk's night as a timetable you can see happen (docs/STORY.md "Tonight"). The open worlds that change by
-// the hour (Red Dead Redemption 2's and Ghost of Tsushima's, the Yakuza series' city at night) keep a few things to a
+// the hour (a frontier western's, a samurai island's, a Tokyo crime saga's city at night) keep a few things to a
 // time and let the player find them; a Tokyo evening has its own: the searchlights on the roof, the shutters coming
 // down, the screens going dark, the last train. Each happens by the walk's own clock (game.js clock), whatever hour the
 // player chose or set it to, and comes round again when the clock is set back: what is shown is worked out from the

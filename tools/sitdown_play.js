@@ -31,7 +31,7 @@ const ok = m => console.log('ok  ', m);
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--autoplay-policy=no-user-gesture-required'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
-  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('sd-once')) { sessionStorage.setItem('sd-once', '1'); localStorage.removeItem('bh.karaoke.v1'); localStorage.removeItem('bh.ramen.v1'); } } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
+  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('sd-once')) { sessionStorage.setItem('sd-once', '1'); localStorage.removeItem('bh.karaoke.v1'); localStorage.removeItem('bh.ramen.v1'); localStorage.removeItem('bh.purse.v1'); } } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   const p = await ctx.newPage();
   p.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error' || /karaoke|ramen/i.test(m.text())) console.log('console:', m.text().slice(0, 300)); });
@@ -173,6 +173,8 @@ const ok = m => console.log('ok  ', m);
           if (!(L.sung >= pressed * 0.5) || !pressed) fail(`keeping time sang ${L.sung} notes of ${pressed} pressed for`); else ok(`keeping time: ${pressed} presses sang ${L.sung} of ${L.of} notes`);
           if (!(L.shown >= 60) || !line.shown || !line.line) fail(`the score: ${JSON.stringify([L, line])}`); else ok(`the score: ${line.pts}, "${line.line}"`);
           const kept = await G(() => JSON.parse(localStorage.getItem('bh.karaoke.v1') || 'null'));
+          const paid = await G(() => { const P = window.__game.purse && window.__game.purse(); return P ? P.history(5).filter(h => /karaoke/.test(JSON.stringify(h))).length : -1; });
+          if (paid === 0) fail('the half hour was not paid from the purse'); else if (paid > 0) ok('the half hour paid from the walk\'s purse');
           if (!kept || kept.sung !== 1) fail(`the song was not kept in this browser (${JSON.stringify(kept)})`);
         }
         await still('karaoke-4-score');
@@ -217,6 +219,8 @@ const ok = m => console.log('ok  ', m);
         if (r && r.neighbour && r.said == null) fail('the person on the next stool said nothing'); else if (r && r.neighbour) ok(`the person on the next stool said line ${r.said} (their hips ${r.nbHip} m up, the stool's top 0.66 m)`);
         await still('ramen-8-thanks');
         const kept = await G(() => JSON.parse(localStorage.getItem('bh.ramen.v1') || 'null'));
+        const paid = await G(() => { const P = window.__game.purse && window.__game.purse(); return P ? P.history(5).filter(h => /ramen/.test(JSON.stringify(h))).length : -1; });
+        if (paid === 0) fail('the ticket was not paid from the purse'); else if (paid > 0) ok('the ticket paid in cash from the walk\'s purse');
         if (!kept || kept.bowls !== 1) fail(`the bowl was not kept in this browser (${JSON.stringify(kept)})`);
         await press('KeyE', 0);
       }

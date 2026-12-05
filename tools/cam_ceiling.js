@@ -62,7 +62,11 @@ async function run(p, place) {
       if (place.built) {
         const B = place.built, cx = c.x, cy = -c.z;
         let d = Infinity;
-        for (let i = 1; i < B.way.length; i++) { const [ax, ay] = B.way[i - 1], [bx, by] = B.way[i], L2 = (bx - ax) ** 2 + (by - ay) ** 2, t = Math.max(0, Math.min(1, ((cx - ax) * (bx - ax) + (cy - ay) * (by - ay)) / L2)); d = Math.min(d, Math.hypot(ax + (bx - ax) * t - cx, ay + (by - ay) * t - cy)); }
+        // (its mouths cut square: past the first point of its way or the last there is no ceiling. Measured to the way with its
+        // ends clamped, a lens trailing 1.9 m outside the west mouth behind a player walking in read as in the corridor
+        // 3.25 m over its floor, main's ride1 at 29a8d4fa and 6b4f8a58, 4 December 2026)
+        const n = B.way.length - 1;
+        for (let i = 1; i <= n; i++) { const [ax, ay] = B.way[i - 1], [bx, by] = B.way[i], L2 = (bx - ax) ** 2 + (by - ay) ** 2, u = ((cx - ax) * (bx - ax) + (cy - ay) * (by - ay)) / L2; if ((i === 1 && u < 0) || (i === n && u > 1)) continue; const t = Math.max(0, Math.min(1, u)); d = Math.min(d, Math.hypot(ax + (bx - ax) * t - cx, ay + (by - ay) * t - cy)); }
         if (d < B.w / 2 && c.y > pl.z + B.h + 0.05) { frames.push(1); bad.push({ phase, x: +pl.x.toFixed(1), y: +pl.y.toFixed(1), z: +pl.z.toFixed(2), cam: c.toArray().map(v => +v.toFixed(2)), why: `in the passage's corridor ${(c.y - pl.z).toFixed(2)} m over the floor, its ceiling at ${B.h} (as built)` }); return; }
       }
       // the lens behind a wall (issue 217), read with the game's own solids (nav.clearFraction: the buildings' cells, the

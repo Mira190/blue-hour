@@ -72,7 +72,7 @@ a lonely evening in a crowd, and a little warmth found in a small thing. Nothing
   machines (`places.json` `karaoke`). A narrow steel door whose glass shows the stair going up, lit warm from the landing;
   the box's name in light over it (カラオケ 月あかり, this game's own); a sign that hangs out over the street and is read
   from along it (a crescent, カラオケ in pink, 3F), as the street's karaoke signs hang; a chalked stand on the paving: 30分
-  ¥550, a drink with it, おひとり様歓迎. ¥550 is paid from the walk's purse where it keeps one (`create({ purse })`).
+  ¥550, a drink with it, おひとり様歓迎. ¥550 is paid from the walk's purse (purse.js, docs/PURSE.md), by the card or in cash.
 - **The room**: a scene of its own, drawn in the street's place (`covers`), 2.6 by 3.2 m. A striped paper on the walls, a
   carpet of a small regular figure, an L of burgundy vinyl buttoned in channels, a lacquered table with the tablet you
   choose on, a glass of oolong with ice, the second mic in its cradle, the drinks card, the tambourine; the screen and its
@@ -122,7 +122,7 @@ A narrow shop on the lane that runs north off Center Gai's bend, opposite Seibu'
   lamp, the bowls stacked on a shelf; paper pendants over the counter; the window at the counter's end on the lane, a
   vending machine's glow across it, the evening's rain on its pane when it rains (drops that sit and drops that run).
 - **The ticket**: the machine inside the door. 中華そば ¥850, 味玉中華そば ¥1,000, チャーシュー麺 ¥1,200, from the
-  purse where the walk keeps one. The ticket drops, you take the fourth stool and hand it over the counter.
+  walk's purse in cash, as a ticket machine takes it (purse.js). The ticket drops, you take the fourth stool and hand it over the counter.
 - **The people**: the cook at his pots with his back to you (one of the crowd's cast, a white band round his head and a
   navy apron: people.js's own accessories), and on the stool to your left someone of the city, seated as the walk's
   seated people are (`rig.seatH`). Both are made by game.js's `person()` hook from the crowd's loaded cast.
@@ -185,7 +185,4 @@ length, its level, no sample past 0.9, each line's first note within 60 ms of it
 
 - The karaoke box has three songs; a song of a duet (the second mic) and a key change by the tablet are not built.
 - The ramen shop's cook does not reach into his pots: he moves along his bench in his idle clip.
-- The walk's purse (a branch of its own when this was built): the machines, the karaoke box and the ramen shop are free
-  until the walk keeps yen; each spends through `create({ purse })` once it does. Before that: the machines are free until the walk keeps yen (the taxi fares branch counts fares, it has no purse
-  to spend from yet). `create({ purse })` takes one with `spend(yen, what)`.
 - The room is not walked: you are set at its three places (the hall, the crane, the booth) and move between them.

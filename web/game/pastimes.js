@@ -27,12 +27,26 @@ window.OEPastimes = (function () {
     let play = null, collOpen = false, ui = null;
     const book = load();
     // the game centre further up the same front (arcade.js): its door in this module's shopfront, its room its own
-    const arcade = window.OEArcade ? OEArcade.create({ player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, keep: () => book, save,
+    const arcade = window.OEArcade ? OEArcade.create({ player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, keep: () => book, save, pay: (y, what) => coins(y, what), purse: () => o.purse && o.purse(),
       ui: { say: t_ => say(t_), buttons: l => buttons(l), head: (a, b) => { uiMake(); ui.$('gp-series').textContent = a; ui.$('gp-count').textContent = b; },
         fade: v => { uiMake(); ui.fade.classList.toggle('on', !!v); },
         mode: v => { uiMake(); ui.el.hidden = !v; ui.$('gp-card').hidden = true; ui.crank.hidden = true; o.stage.classList.toggle('pastime', !!v); if (v && o.keysClear) o.keysClear(); if (v) { held.clear(); arcadeFrom = { pos: o.camera.position.clone(), look: o.look().clone() }; } } },
       done: () => { const S = arcade.street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.2, y: S.at[1] + S.n[1] * 1.2, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && arcadeFrom) o.ended({ pos: o.camera.position.clone(), look: arcadeShot ? arcadeShot.look.clone() : o.look().clone() }); arcadeShot = null; } }) : null;
     let arcadeFrom = null, arcadeShot = null;
+    // the walk's purchases (docs/PURSE.md): the drink machines and the station's card machine (vending.js), and the corner
+    // shop's counter (konbini.js), placed by shops.json; their words and buttons on this module's bar, as the game centre's
+    const barUi = (room) => ({ say: t_ => say(t_), buttons: l => buttons(l), head: (a, b) => { uiMake(); ui.$('gp-series').textContent = a; ui.$('gp-count').textContent = b; },
+      fade: v => { uiMake(); ui.fade.classList.toggle('on', !!v); },
+      mode: v => { uiMake(); ui.el.hidden = !v; ui.$('gp-card').hidden = true; ui.crank.hidden = true; o.stage.classList.toggle('pastime', !!v); if (v && o.keysClear) o.keysClear(); if (v) { held.clear(); if (room) arcadeFrom = { pos: o.camera.position.clone(), look: o.look().clone() }; } } });
+    const vending = window.OEVending ? OEVending.create({ scene: o.scene, renderer: o.renderer, nav, W, player, A, touch: o.touch, purse: () => o.purse && o.purse(), drink: (s_, w_) => o.drink && o.drink(s_, w_),
+      month: () => (o.month ? o.month() : 12), toast: h => o.H && o.H.toast(h), camera: () => o.camera, look: () => o.look(), ui: barUi(false), compile: o.compile,
+      done: from => { if (o.ended) o.ended(from); } }) : null;
+    const konbini = window.OEKonbini ? OEKonbini.create({ player, A, touch: o.touch, purse: () => o.purse && o.purse(), drink: (s_, w_) => o.drink && o.drink(s_, w_), month: () => (o.month ? o.month() : 12),
+      wardrobe: () => (o.umbrella ? o.umbrella() : null), sex: () => (o.sex ? o.sex() : 'W'), get people() { return o.people || null; }, toast: h => o.H && o.H.toast(h), ui: barUi(true),
+      done: () => { const S = konbini.street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.3, y: S.at[1] + S.n[1] * 1.3, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && arcadeFrom) o.ended({ pos: o.camera.position.clone(), look: arcadeShot ? arcadeShot.look.clone() : o.look().clone() }); arcadeShot = null; } }) : null;
+    let shops = null, shopsPending = false, shopRoot = null, shopSite = null, shopRetry = 0;
+    // the room you are in, if any: the game centre's or the shop's
+    const roomOn = () => (arcade && arcade.on ? arcade : konbini && konbini.on ? konbini : sites.map(q => q.mod).find(m => m.on) || null);
     // the rooms up the street: the karaoke box on Center Gai and the ramen counter on the lane off it (karaoke.js,
     // ramen.js), each a door on the street and a scene of its own behind it, as the game centre is; each built when the
     // walk comes within its own load_m of its door and let go past half as far again (places.json `karaoke`, `ramen`)
@@ -45,7 +59,6 @@ window.OEPastimes = (function () {
     if (window.OEKaraoke) karaoke = OEKaraoke.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, ui: roomUi(), done: roomDone(() => karaoke) });
     if (window.OERamen) ramen = OERamen.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => ramen) });
     const sites = [['karaoke', karaoke], ['ramen', ramen]].filter(([, m]) => m).map(([id, mod]) => ({ id, mod, front: null, root: null }));
-    const roomOn = () => (arcade && arcade.on ? arcade : sites.map(q => q.mod).find(m => m.on) || null);
     function siteFront(q) { // (a door's place on its front: the footprint's edge, `drawn` out from it, the floor in front of it)
       const sp = places[q.id]; if (!sp) return null;
       const a = sp.front.a, b = sp.front.b, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), d = [dx / L, dy / L], n = sp.front.out > 0 ? [d[1], -d[0]] : [-d[1], d[0]];
@@ -81,6 +94,29 @@ window.OEPastimes = (function () {
     function save() { try { localStorage.setItem(KEY, JSON.stringify(book)); } catch (e) { /* storage blocked: kept for this page */ } }
 
     // ------------------------------------------------------------------ the shopfront, built as you come near
+    function fetchShops() {
+      shopsPending = true;
+      fetch('assets/pastimes/shops.json').then(r => r.json()).then(s => { shops = s; if (vending) vending.sites(s); shopSite = (s.sites || []).find(q => q.kind === 'konbini') || null; })
+        .catch(e => { shops = { sites: [] }; console.warn('The walk\'s machines and shop are unavailable:', e); });
+    }
+    // the shop's front, built as you come near (its door and fascia in the city's scene, its counter a room of its own)
+    function shopBuild() {
+      if (!konbini || !shopSite) return;
+      const S = OEVending.seatDrawn(nav, o.scene, shopSite.at[0], shopSite.at[1]);
+      if (S && S.drawn == null && Math.hypot(player.x - shopSite.at[0], player.y - shopSite.at[1]) > 12 && (shopSite.tries = (shopSite.tries || 0) + 1) < 6) { shopRetry = Math.min(8, 0.5 * Math.pow(2, shopSite.tries)); return; } // (the drawn front not in yet: asked again, with a growing wait)
+      if (!S) { shopRetry = Math.min(8, 0.5 * Math.pow(2, (shopSite.tries = (shopSite.tries || 0) + 1))); if (Math.hypot(player.x - shopSite.at[0], player.y - shopSite.at[1]) < 25 && !shopSite.warned) { shopSite.warned = true; console.warn('The shop has no front to stand on'); } return; } // (its ground not loaded yet: asked again in half a second)
+      const at = [S.at[0] + S.d[0] * (shopSite.shift || 0), S.at[1] + S.d[1] * (shopSite.shift || 0)];
+      shopRoot = new THREE.Group(); shopRoot.name = 'konbini_root';
+      const z = floorZ(at[0] + S.n[0] * 0.8, at[1] + S.n[1] * 0.8);
+      konbini.exterior(shopRoot, at, S.n, S.d, z == null ? S.z : z, W);
+      o.scene.add(shopRoot); if (o.compile) o.compile(shopRoot);
+    }
+    function shopLetGo() {
+      if (!shopRoot) return;
+      if (konbini.on) return;
+      shopRoot.traverse(m => { if (m.isMesh) m.geometry.dispose(); });
+      konbini.letGo(); o.scene.remove(shopRoot); shopRoot = null;
+    }
     function fetchPlaces() {
       pending = true;
       fetch('assets/pastimes/places.json').then(r => r.json()).then(p => { pending = false; places = p; frontOf(p); })
@@ -263,6 +299,8 @@ window.OEPastimes = (function () {
     }
     function action() {
       if (!o.isWalk() || player.mode !== 'foot') return null;
+      if (konbini && !play && !collOpen && !roomOn() && konbini.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('konbini.act.enter'), act: () => konbini.enter() };
+      { const v = vending && !play && !collOpen && !roomOn() && !vending.on ? vending.action() : null; if (v) return v; }
       if (arcade && !play && !collOpen && arcade.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('arcade.act.enter'), act: () => arcade.enter() };
       if (!play && !collOpen) for (const q of sites) if (q.root && !roomOn() && q.mod.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: q.id === 'karaoke' ? OEI18n.t('karaoke.act.enter', { price: `¥${q.mod.price}` }) : OEI18n.t('ramen.act.enter'), act: () => q.mod.enter() };
       const u = near(player.x, player.y, player.z);
@@ -283,14 +321,20 @@ window.OEPastimes = (function () {
       pay(u);
     }
     function count() { const s = play.u.series, n = s.kinds.filter(k => book.have[k]).length; ui.$('gp-count').textContent = OEI18n.t('gacha.count', { n, of: s.kinds.length }); }
-    // the coins: from the walk's purse where the walk keeps one, else the machine takes the game's own (no purse yet)
+    // the coins: from the walk's purse (purse.js), coins only, as the street's machines take; its balance shown while you play
     function pay(u) {
-      const P = o.purse && o.purse();
-      if (P && P.spend && !P.spend(u.series.price, 'gacha')) { say(OEI18n.t('gacha.say.short', { price: `¥${u.series.price}` })); buttons([{ label: OEI18n.t('gacha.btn.leave'), key: 'Esc', act: () => stop() }]); play.phase = 'broke'; return; }
+      if (!coins(u.series.price, 'gacha')) { say(OEI18n.t('gacha.say.short', { price: `¥${u.series.price}` })); buttons([{ label: OEI18n.t('gacha.btn.leave'), key: 'Esc', act: () => stop() }]); play.phase = 'broke'; return; }
       [0, 0.16, 0.3].forEach((d, i) => setTimeout(() => A.toy && A.toy('coin', 1 + i * 0.03), 250 + d * 1000));
       play.phase = 'in'; play.t = 0;
       say((o.touch ? OEI18n.t('gacha.say.turn_touch') : OEI18n.t('gacha.say.turn')));
       buttons([{ label: OEI18n.t('gacha.btn.turn'), key: 'E', primary: true, hold: true, act: () => {} }, { label: OEI18n.t('gacha.btn.collection'), key: 'C', act: () => collection(true) }, { label: OEI18n.t('gacha.btn.leave'), key: 'Esc', act: () => stop() }]);
+    }
+    // a price paid in coins from the walk's purse, or not: the purse's plate shows what is left (a page with no purse plays free)
+    function coins(y, what) {
+      const P = o.purse && o.purse();
+      if (!P) return true;
+      P.show({ which: 'cash' });
+      return P.spend(y, what, { by: 'cash' }).ok;
     }
     function crankTo(a) {
       const p = play, before = Math.floor(p.ang / TOOTH);
@@ -366,6 +410,7 @@ window.OEPastimes = (function () {
       if (p.cap && p.cap.group.parent) { p.cap.group.parent.remove(p.cap.group); }
       p.u.crank.rotation.z = 0; p.u.flap.rotation.x = 0;
       play = null; held.clear();
+      { const P = o.purse && o.purse(); if (P) P.hide(); }
       if (ui) { ui.el.hidden = true; ui.$('gp-card').hidden = true; }
       collection(false);
       o.stage.classList.remove('pastime');
@@ -380,7 +425,7 @@ window.OEPastimes = (function () {
       collOpen = !!open;
       const el = ui.$('gp-coll');
       el.hidden = !collOpen;
-      ui.el.hidden = !(collOpen || play);
+      ui.el.hidden = !(collOpen || play || roomOn() || (vending && vending.on));
       if (play && play.phase === 'show') ui.$('gp-card').hidden = collOpen; // (the card under the collection would show through its edge)
       if (!collOpen) return;
       if (!play) o.stage.classList.add('pastime');
@@ -415,6 +460,8 @@ window.OEPastimes = (function () {
     const held = new Set();
     function key(code, down) {
       if (arcade && arcade.on) return arcade.key(code, down);
+      if (konbini && konbini.on) return konbini.key(code, down);
+      if (vending && vending.on) return vending.key(code, down);
       { const r = roomOn(); if (r) return r.key(code, down); }
       if (down) held.add(code); else held.delete(code);
       if (!down) { if (code === 'KeyE' || code === 'Space') { if (play) play.held = false; } return true; }
@@ -433,9 +480,19 @@ window.OEPastimes = (function () {
     let shotNow = null;
     function update(dt) {
       const walk = o.isWalk();
-      if (!walk) { if (root) letGo(); for (const q of sites) siteGo(q); return; }
+      if (!walk) { if (root) letGo(); if (vending) vending.letGo(); if (shopRoot) shopLetGo(); for (const q of sites) siteGo(q); return; }
       if (!places && !pending && !failed) fetchPlaces();
+      if (!shops && !shopsPending) fetchShops();
       if (places) sitesTick(dt, 1 - (o.daylight ? o.daylight() : 0));
+      { // the machines and the shop (docs/PURSE.md): built as you come near, glowing as the evening darkens
+        const nk = 1 - (o.daylight ? o.daylight() : 0);
+        if (vending) vending.update(dt, nk);
+        if (konbini && shopSite) {
+          const ds = Math.hypot(player.x - shopSite.at[0], player.y - shopSite.at[1]), L = (shops && shops.load_m) || 90;
+          if (!shopRoot && ds < L && (shopRetry -= dt) <= 0) shopBuild(); else if (shopRoot && ds > L * 1.5) shopLetGo();
+          if (shopRoot || konbini.on) konbini.update(dt, nk);
+        }
+      }
       if (!front) return;
       const d = Math.hypot(player.x - front.mid[0], player.y - front.mid[1]);
       if (!root && d < places.load_m) build();
@@ -506,15 +563,17 @@ window.OEPastimes = (function () {
     // the shot while you play: crouched before the machine, the crank and the window in the frame; down to the chute for
     // the capsule; eased in from wherever the camera was
     function camera(dt, aspect) {
-      { const r = roomOn(); if (r && r !== arcade) { // (the karaoke box's or the ramen shop's door, going in or coming out, as the game centre's below)
+      { const r = roomOn(); if (r && r !== arcade && r !== konbini) { // (the karaoke box's or the ramen shop's door, going in or coming out, as the game centre's below)
         const S = r.street(); if (!S) return null;
         const tgt = { pos: W(S.at[0] + S.n[0] * 3.0, S.at[1] + S.n[1] * 3.0, S.z + 1.65), look: W(S.at[0], S.at[1], S.z + 1.5) };
         if (!roomShot) roomShot = { pos: (roomFrom ? roomFrom.pos : tgt.pos).clone(), look: (roomFrom ? roomFrom.look : tgt.look).clone() };
         const k = Math.min(1, dt * 4); roomShot.pos.lerp(tgt.pos, k); roomShot.look.lerp(tgt.look, k);
         return { pos: roomShot.pos, look: roomShot.look, fov: 50, near: 0.1, me: false };
       } }
-      if (arcade && arcade.on) { // (going in or coming out: the door, from a step back; in the room the street is not drawn)
-        const S = arcade.street(); if (!S) return null;
+      if (vending && vending.on) return vending.camera(dt, aspect);
+      const R = roomOn();
+      if (R) { // (going in or coming out: the door, from a step back; in the room the street is not drawn)
+        const S = R.street(); if (!S) return null;
         const tgt = { pos: W(S.at[0] + S.n[0] * 3.2, S.at[1] + S.n[1] * 3.2, S.z + 1.7), look: W(S.at[0], S.at[1], S.z + 1.3) };
         if (!arcadeShot) arcadeShot = { pos: (arcadeFrom ? arcadeFrom.pos : tgt.pos).clone(), look: (arcadeFrom ? arcadeFrom.look : tgt.look).clone() };
         const k = Math.min(1, dt * 4); arcadeShot.pos.lerp(tgt.pos, k); arcadeShot.look.lerp(tgt.look, k);
@@ -536,6 +595,7 @@ window.OEPastimes = (function () {
     // after the frame: the studio, drawn over it with the frame's projection (its own lights, its own little scene)
     function overlay(renderer, cam) {
       if (arcade && arcade.on) { arcade.overlay(renderer, cam); return; }
+      if (konbini && konbini.on) { konbini.overlay(renderer, cam); return; }
       { const r = roomOn(); if (r) { r.overlay(renderer, cam); return; } }
       if (!play || !studio || !(studio.held || studio.mini) || studio.veil.material.opacity <= 0) return;
       const S = studio;
@@ -547,7 +607,7 @@ window.OEPastimes = (function () {
     }
     return {
       update, action, camera, overlay, key, tap, collection,
-      get on() { return !!play || collOpen || !!roomOn(); }, get covers() { const r = roomOn(); return !!(r && r.covers); }, arcade, karaoke, ramen, sites: () => sites.map(q => ({ id: q.id, built: !!q.root, at: q.front && q.front.at, n: q.front && q.front.n, d: q.front && q.front.d, z: q.z })),
+      get on() { return !!play || collOpen || !!roomOn() || !!(vending && vending.on); }, get covers() { const r = roomOn(); return !!(r && r.covers); }, arcade, vending, konbini, karaoke, ramen, get shops() { return shops; }, sites: () => sites.map(q => ({ id: q.id, built: !!q.root, at: q.front && q.front.at, n: q.front && q.front.n, d: q.front && q.front.d, z: q.z })),
       get music() { return !!(karaoke && karaoke.song && karaoke.song.audio === 'tune'); }, get playing() { return play ? play.phase : null; }, get loaded() { return !!root; }, get places() { return places; },
       get book() { return book; }, get depth() { return depth; }, units: () => units, front: () => front, start, take, stop, crankTo: a => play && crankTo(a),
     };

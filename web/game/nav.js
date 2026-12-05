@@ -19,6 +19,8 @@ window.OENav = (function () {
 
   function create(D, DSM) {
     const G = D.G, T = D.quays ? D.quays.raise(D.T) : D.T; // the ground as drawn: level up to a quay's wall
+    let roomFloors = [], roomCol = null; // rooms inside a building (setRooms, below)
+    const roomBids = new Set();
     const inland = D.inland || null; // inland water (inland.js): walkers stop at a channel's railing and a pond's edge
     // ---------------------------------------------------------- water (5 m, packed bits)
     const bytesOf = b => (typeof b === 'string' ? Uint8Array.from(atob(b), c => c.charCodeAt(0)) : b); // (bytes from game.bin, base64 from game.json)
@@ -882,10 +884,11 @@ window.OENav = (function () {
       return f;
     }
     function ceilOver(x, y, z) {
+      const rc = roomFloors.length ? roomCeil(x, y, z) : null;
       const c = Math.floor((x - x0) / TILE), r = Math.floor((y1 - y) / TILE);
-      if (c < 0 || r < 0 || c >= TNX || r >= TNY) return null;
-      const f = ceilTile(r * TNX + c);
-      return f ? f(x, y, z) : null;
+      if (c < 0 || r < 0 || c >= TNX || r >= TNY) return rc;
+      const f = ceilTile(r * TNX + c), t = f ? f(x, y, z) : null;
+      return rc === null ? t : t === null ? rc : Math.min(t, rc);
     }
     function trisNear(x, y) {
       const c = Math.floor((x - x0) / TILE), r = Math.floor((y1 - y) / TILE);
@@ -1017,7 +1020,46 @@ window.OENav = (function () {
     // floor, raised, so is the rest of what it stands on)
     // (on a sunken promenade's floor, all of them: its walls hold the walker in, and a shed mapped across the wall's
     // line, Kyoto's w229155098 at a flight's foot, stands on the street above)
-    const passes = (z, onDeck, sunk = false) => i => col.tagOf(i) === BUILDING && (sunk || col.zhiOf(i) <= z + STEP || (onDeck && underDeck[i] === 1));
+    // (and on a room's floor inside a building, home.js: that building, whose prism is the room's outside; its own walls,
+    // setRooms, stand in for it)
+    const passes = (z, onDeck, sunk = false, inRoom = false) => i => col.tagOf(i) === BUILDING && (sunk || col.zhiOf(i) <= z + STEP || (onDeck && underDeck[i] === 1) || (inRoom && roomBids.has(col.idOf(i))));
+    // ---------------------------------------------------------- rooms inside a building (home.js, docs/HOME.md)
+    // A building drawn and solid as a prism, with rooms inside it that can be walked: their floors at their own heights
+    // ({ring: [x, y, ...], z, ceil}), and their walls and what stands in them as prisms of their own ({ring, z0, z1}) in a
+    // collision world apart, which walk, slide and the camera's probe read. Standing on a room's floor, the building it is
+    // in (bid) is not a wall; everywhere else it is, as before. setRooms(null) takes them away.
+    const inPoly = (r, x, y) => {
+      let inside = false;
+      for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+        if ((r[i + 1] > y) !== (r[j + 1] > y) && x < r[j] + (y - r[j + 1]) / (r[i + 1] - r[j + 1]) * (r[i] - r[j])) inside = !inside;
+      return inside;
+    };
+    function setRooms(R) {
+      roomFloors = []; roomCol = null; roomBids.clear();
+      if (!R) return;
+      // (named by the map's own id for it, OpenStreetMap's, never by its place in the pack: a phone plays the district's
+      // packs, numbered apart from the whole map's, and an index from the one named another building in the other)
+      const osm = new Set(R.osm || []), BB = (D.B && D.B.b) || [];
+      if (osm.size) for (let i = 0; i < BB.length; i++) if (BB[i] && osm.has(BB[i][6])) roomBids.add(i);
+      roomFloors = (R.floors || []).map(f => Object.assign({}, f, { box: f.ring.reduce((b, v, i) => { const k = i % 2; b[k] = Math.min(b[k], v); b[k + 2] = Math.max(b[k + 2], v); return b; }, [Infinity, Infinity, -Infinity, -Infinity]) }));
+      if ((R.walls || []).length) {
+        roomCol = OECollision.create(2);
+        for (const w of R.walls) roomCol.add([w.ring], w.z0, w.z1, LFINE, -1);
+        roomCol.build();
+      }
+    }
+    // the room floor (x, y) is over, of those within reach of z: [lo, hi] about it ({z, ceil, name}, or null)
+    function roomAt(x, y, z, lo = -STEP, hi = STEP) {
+      let best = null;
+      for (const f of roomFloors) {
+        if (x < f.box[0] || x > f.box[2] || y < f.box[1] || y > f.box[3] || f.z > z + hi || f.z < z + lo || !inPoly(f.ring, x, y)) continue;
+        if (!best || f.z > best.z) best = f;
+      }
+      return best;
+    }
+    function roomCeil(x, y, z) { const f = roomAt(x, y, z, -2.6, 0.3); return f && f.ceil > z ? f.ceil : null; }
+    // what the camera's probe passes: the room's own building, where the lens's target stands in one of its rooms
+    const roomSkip = i => col.tagOf(i) === BUILDING && roomBids.has(col.idOf(i));
     // building top at (x, y), or -Infinity where there is no building
     function buildingTop(x, y) {
       const k = cellOf(x, y);
@@ -1177,6 +1219,9 @@ window.OENav = (function () {
       // cells keep MARGIN inside its edge, and a walker who comes up to the edge steps onto it
       const lt = landmarkFloor(x, y, z + STEP);
       if (lt > -Infinity) take(lt, 'landmark');
+      // (a room's floor is what is stood on where it is drawn, though the ground the building stands on runs a few
+      // centimetres over it there: the street under the entrance hall rises 2 cm across its depth, home.js)
+      if (roomFloors.length) { const rf = roomAt(x, y, z, -DROP); if (rf && (best === null || rf.z > best - 0.15)) { best = Math.max(best === null ? -Infinity : best, rf.z); kind = 'room'; } }
       return best === null ? null : { z: best, kind };
     }
     const isDeck = kind => kind !== 'ground' && kind !== 'pier' && kind !== 'roof' && kind !== 'landmark' && kind !== 'promenade';
@@ -1201,7 +1246,8 @@ window.OENav = (function () {
         if (Math.abs(interp(s.us, s.zs, u) - z) < 0.4) return { ok: false, why: 'wall' };
       }
       if (OP && f.kind === 'ground') { const o = OP.at(G, x, y); if (o && OP.blocked(o, x, y)) return { ok: false, why: 'wall' }; } // (a building there, or the far land's edge)
-      if (col.overlap(x, y, R, f.z + KNEE, f.z + HEAD, passes(f.z, isDeck(f.kind), f.kind === 'promenade'))) return { ok: false, why: 'wall' };
+      if (col.overlap(x, y, R, f.z + KNEE, f.z + HEAD, passes(f.z, isDeck(f.kind), f.kind === 'promenade', f.kind === 'room'))) return { ok: false, why: 'wall' };
+      if (roomCol && f.kind === 'room' && roomCol.overlap(x, y, R, f.z + KNEE, f.z + HEAD)) return { ok: false, why: 'wall' }; // (a room's wall, setRooms)
       if (fence && fence.overlap(x, y, R, f.z + KNEE, f.z + HEAD)) return { ok: false, why: 'fence' }; // (a guard rail: addFences)
       // into the body of a strip from beside it (off the strip): its slab, from its surface down its thickness, between
       // knee and head (the 2 m cells' slabs top out at a steep strip's lowest point, so that one climbs it: SHIBUYA
@@ -1345,9 +1391,10 @@ window.OENav = (function () {
     // in `movers` (the traffic, which sets it) and the lamp posts and trunks in `posts`
     // (streets.js, which game.js sets): {x, y, hit}
     function slide(x, y, z, dx, dy) {
-      const f = floorAt(x, y, z), skip = passes(z, !!f && isDeck(f.kind), !!f && f.kind === 'promenade');
+      const f = floorAt(x, y, z), skip = passes(z, !!f && isDeck(f.kind), !!f && f.kind === 'promenade', !!f && f.kind === 'room');
       if (f && f.kind === 'landmark' && f.z > z) z = f.z; // stepping up onto a landmark's floor: the body clears its edge
       const m = col.slide(x, y, dx, dy, R, z + KNEE, z + HEAD, skip);
+      if (roomCol && f && f.kind === 'room') { const q = roomCol.slide(x, y, m.x - x, m.y - y, R, z + KNEE, z + HEAD); m.x = q.x; m.y = q.y; if (q.hit) m.hit = true; } // (a room's walls, setRooms)
       if (fence) { const q = fence.slide(x, y, m.x - x, m.y - y, R, z + KNEE, z + HEAD); if (q.hit && !col.overlap(q.x, q.y, R, z + KNEE, z + HEAD, skip)) { m.x = q.x; m.y = q.y; m.hit = true; } else if (q.hit) { m.x = x; m.y = y; m.hit = true; } }
       if (panes.length) { const q = paneOut(x, y, m.x, m.y, z); if (q) { m.x = q[0]; m.y = q[1]; m.hit = true; } }
       let o = m;
@@ -1371,7 +1418,7 @@ window.OENav = (function () {
       if (!near) return false;
       const f = floorAt(x, y, z + 0.3), fz = f ? f.z : z;
       if (coarseOnly && solidCell(k, fz + KNEE, fz + HEAD) && triHit(x, y, r, fz + KNEE, fz + HEAD)) return true; // (a landmark's 2 m cell, and then its triangles, withoutFine)
-      return col.overlap(x, y, r, fz + KNEE, fz + HEAD, passes(fz, !!f && isDeck(f.kind), !!f && f.kind === 'promenade'));
+      return col.overlap(x, y, r, fz + KNEE, fz + HEAD, passes(fz, !!f && isDeck(f.kind), !!f && f.kind === 'promenade', !!f && f.kind === 'room'));
     }
     function solidCell(k, za, zb) { const l = solid0.get(k); if (!l) return false; for (let i = 0; i < l.length; i += 2) if (l[i] < zb && l[i + 1] > za) return true; return false; }
     // push a circle of radius r whose bottom is at z out of the walls it overlaps, between knee
@@ -1379,7 +1426,7 @@ window.OENav = (function () {
     function push(x, y, z, r, top = HEAD) {
       const f = floorAt(x, y, z);
       if (f && f.kind === 'landmark' && f.z > z) z = f.z;
-      return col.depenetrate(x, y, r, z + KNEE, z + top, passes(z, !!f && isDeck(f.kind), !!f && f.kind === 'promenade'));
+      return col.depenetrate(x, y, r, z + KNEE, z + top, passes(z, !!f && isDeck(f.kind), !!f && f.kind === 'promenade', !!f && f.kind === 'room'));
     }
     // lowest height a flying or floating body may occupy at (x, y): what is directly below
     function groundBelow(x, y, z) {
@@ -1473,7 +1520,10 @@ window.OENav = (function () {
     // how far along the segment a -> b (three.js world coordinates) the camera probe gets
     // before touching a building, a landmark or a deck's slab: a fraction 0..1, or 1 when clear
     function clearFraction(a, b) {
-      const f = Math.min(col.sweepSphere(a.x, -a.z, a.y, b.x, -b.z, b.y, PROBE), camTris.length ? camHit(a.x, -a.z, a.y, b.x, -b.z, b.y) : 1);
+      // (from inside a room, setRooms, through its building's prism to its own walls)
+      const inR = roomFloors.length && roomAt(a.x, -a.z, a.y, -2.6, 0.3), skip = inR ? roomSkip : undefined;
+      let f = Math.min(col.sweepSphere(a.x, -a.z, a.y, b.x, -b.z, b.y, PROBE, skip), camTris.length ? camHit(a.x, -a.z, a.y, b.x, -b.z, b.y) : 1);
+      if (roomCol) f = Math.min(f, roomCol.sweepSphere(a.x, -a.z, a.y, b.x, -b.z, b.y, PROBE));
       if (!decks.length && !upperSlabs.length) return f;
       // a deck's slab, and the body of a slab over a city's fine walking level (a patch's "upper": from its
       // soffit, clear_m over the floor, to its top), which a gap in the meshes drawn round it (a
@@ -1491,7 +1541,7 @@ window.OENav = (function () {
     // (a guard rail in a circle of radius r between zlo and zhi: what a car set down at the kerb asks, game.js parkClear,
     // so that your car called to the kerb is not set down with a rail through it)
     const fenceHit = (x, y, r, zlo, zhi) => !!fence && fence.overlap(x, y, r, zlo, zhi);
-    const api = { addFences, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
+    const api = { addFences, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
     return api;
   }
   // a ceiling's cells from triangles [[x, y, z] x 3] (local metres) over the square (ax, ay) to + n * cell: each cell keeps the

@@ -488,7 +488,9 @@ window.OEKaraoke = (function () {
     function enter() {
       if (on) return;
       const P = o.purse && o.purse();
-      if (P && P.spend && !P.spend(PRICE, 'karaoke')) { o.ui.mode(true); o.ui.head(OEI18n.t('karaoke.name'), ''); o.ui.say(OEI18n.t('karaoke.say.short', { price: `¥${PRICE}` })); o.ui.buttons([{ label: OEI18n.t('karaoke.btn.out'), key: 'Esc', act: () => o.ui.mode(false) }]); return; }
+      if (P && P.show) P.show({}); // (paid at the counter at the stair's top: by the card or in cash, as the walk's purse has it, purse.js)
+      const paid = P && P.spend ? P.spend(PRICE, 'karaoke') : true;
+      if (!(paid === true || (paid && paid.ok))) { o.ui.mode(true); o.ui.head(OEI18n.t('karaoke.name'), ''); o.ui.say(OEI18n.t('karaoke.say.short', { price: `¥${PRICE}` })); o.ui.buttons([{ label: OEI18n.t('karaoke.btn.out'), key: 'Esc', act: () => o.ui.mode(false) }]); return; }
       fetchSongs();
       on = { phase: 'enter', t: 0, cam: null, song: null, shot: 0 };
       o.ui.mode(true); o.ui.fade(true);

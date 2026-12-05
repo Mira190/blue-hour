@@ -229,15 +229,37 @@ def facing(a, b, n):
     return (a, b) if np.array([f[1], -f[0]]) @ n > 0 else (b, a)
 
 
+def doors():
+    """The street doors a front must leave open: the flat's entrance (web/assets/home/home.json "entrance", written by
+    blender/build_home.py), as [(a, b)] in the local frame. A shop window drawn across a door is a wall to the walker."""
+    import json
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "web", "assets", "home", "home.json")
+    try:
+        e = json.load(open(path))["entrance"]
+        return [(np.array(e["a"], float), np.array(e["b"], float))]
+    except (OSError, KeyError, ValueError):
+        return []
+
+
 def shopfront(K, a, b, n, g, z1=3.25):
     a, b = facing(a, b, n)
     L = float(np.linalg.norm(b - a))
     if L < 2.5:
         return
     f = (b - a) / L
-    p, q = a + f * 0.3 + n * 0.07, b - f * 0.3 + n * 0.07
-    K["st_shop"].quad(np.array([*p, g + 0.05]), np.array([*q, g + 0.05]), np.array([*q, g + z1]), np.array([*p, g + z1]),
-                     [[0, 0], [L - 0.6, 0], [L - 0.6, z1], [0, z1]])
+    # the window's spans along the face, 0.3 m in from each end, less any door on this face (within 0.6 m of its line)
+    spans = [(0.3, L - 0.3)]
+    for da, db in doors():
+        ta, tb = sorted(((da - a) @ f, (db - a) @ f))
+        off = max(abs((da - a) @ n), abs((db - a) @ n))
+        if off > 0.6 or tb < 0.3 or ta > L - 0.3:
+            continue
+        spans = [s_ for s0, s1 in spans for s_ in ((s0, min(s1, ta)), (max(s0, tb), s1)) if s_[1] - s_[0] > 0.8]
+    for t0, t1 in spans:
+        p, q = a + f * t0 + n * 0.07, a + f * t1 + n * 0.07
+        K["st_shop"].quad(np.array([*p, g + 0.05]), np.array([*q, g + 0.05]), np.array([*q, g + z1]), np.array([*p, g + z1]),
+                         [[t0 - 0.3, 0], [t1 - 0.3, 0], [t1 - 0.3, z1], [t0 - 0.3, z1]])
 
 
 # ---------------------------------------------------------------- the fronts

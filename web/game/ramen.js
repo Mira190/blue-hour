@@ -426,7 +426,9 @@ window.OERamen = (function () {
     function buy(i) {
       if (!on || on.phase !== 'machine') return;
       const m = MENU[i], P = o.purse && o.purse();
-      if (P && P.spend && !P.spend(m.yen, 'ramen')) { o.ui.say(OEI18n.t('ramen.say.short', { price: `¥${m.yen}` })); return; }
+      if (P && P.show) P.show({ which: 'cash' }); // (a ticket machine takes notes and coins, as the street's do: purse.js)
+      const paid = P && P.spend ? P.spend(m.yen, 'ramen', { by: 'cash' }) : true;
+      if (!(paid === true || (paid && paid.ok))) { o.ui.say(OEI18n.t('ramen.say.short', { price: `¥${m.yen}` })); return; }
       on.dish = m; on.phase = 'ticket'; on.t = 0;
       if (A.toy) { A.toy('coin'); setTimeout(() => A.toy && A.toy('coin', 1.04), 140); setTimeout(() => A.toy && A.toy('ticket'), 420); }
       room.ticket.visible = true;
