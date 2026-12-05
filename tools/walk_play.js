@@ -1301,7 +1301,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           const cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && Math.abs(c.v) < 0.3 && Math.hypot(c.x - P.x, c.y - P.y) < 400).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
           for (const c of cs) for (const s of [1, -1]) {
             const fx = Math.sin(c.h), fy = Math.cos(c.h), l = s * (c.hw + 0.7), x = c.x - fy * l, y = c.y + fx * l, f = g.nav.floorAt(x, y, c.z + 2);
-            if (!f || Math.abs(f.z - c.z) > 0.6) continue;
+            if (!f || Math.abs(f.z - c.z) > 0.6) continue; if (g.cars.live.some(o => o !== c && o.line >= 0 && Math.abs(o.v) < 0.5 && Math.hypot(o.x - x, o.y - y) < (o.half || 2.3) + 2.2)) continue; // (another car standing as near: E takes the nearest, game.js carToTake, and took a car that was not the taxi, walk4 on main, run 1061)
             Object.assign(P, { x, y, z: f.z, h: c.h, speed: 0 });
             g.advance(0.05);
             const a = g.currentAction();
@@ -1319,7 +1319,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           a.act();
           for (let i = 0; i < 300 && g.player.mode !== 'car'; i++) { g.advance(0.05); await new Promise(q => setTimeout(q, 200)); } // (taken once its car is made: takeCar waits on the warm-up)
           if (g.player.mode !== 'car') return { why: 'not at the wheel of the taxi a minute after E' };
-          if (!g.myCar().taxi) return { why: 'at the wheel of a car that is not a taxi' };
+          if (!g.myCar().taxi) return { why: 'E took a car that is not a taxi' };
           g.advance(1.5);
           const meter0 = (document.querySelector('#g-walk-where .fare:not([hidden])') || {}).textContent || '', sign = g.myCar().C.mats.Sign.emissiveIntensity;
           let hailed = false;
