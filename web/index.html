@@ -1162,6 +1162,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
           <tr class="gk-case"><td><kbd>H</kbd></td><td data-i18n="ui.g.menu.a_hint_while_you">A hint, while you look for the place a frame is taken from</td></tr>
           <tr class="gk-case"><td><kbd>Tab</kbd> · <kbd>L</kbd></td><td data-i18n="ui.g.menu.the_roll_the_frames">The roll: the frames taken, and the file · the log: everything said tonight, to read again</td></tr>
           <tr class="gk-walk"><td data-i18n="ui.g.menu.car">Car</td><td data-i18n-html="ui.g.menu.w_s_drive_brake"><kbd>W</kbd>/<kbd>S</kbd> drive, brake, reverse, <kbd>A</kbd>/<kbd>D</kbd> steer, <kbd>Space</kbd> hand brake, <kbd>H</kbd> horn, <kbd>V</kbd> from the seat, <kbd>R</kbd> back on the road, <kbd>E</kbd> get out once stopped<span class="gk-mouse">; with mouse steering on, click the picture and the mouse steers, the right button held looks round, <kbd>Esc</kbd> lets go</span></td></tr>
+          <tr class="gk-walk"><td data-i18n="ui.g.menu.radio">Radio</td><td data-i18n-html="ui.g.menu.z_radio"><kbd>Z</kbd> the next station, <kbd>Shift</kbd> <kbd>Z</kbd> the one before, round to off: in a car on the walk; on foot the same keys put your earphones in, and Off takes them out</td></tr>
           <tr class="gk-walk"><td data-i18n="ui.g.menu.helicopter">Helicopter</td><td data-i18n-html="ui.g.menu.space_climb_shift_or"><kbd>Space</kbd> climb, <kbd>Shift</kbd> or <kbd>C</kbd> descend, <kbd>W</kbd>/<kbd>S</kbd> fly and slow, <kbd>A</kbd>/<kbd>D</kbd> turn, <kbd>V</kbd> the view, <kbd>E</kbd> get out once landed</td></tr>
           <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td data-i18n-html="ui.g.menu.in_a_conversation_put">In a conversation: put the hand on an answer, then <kbd>E</kbd> or <kbd>↵</kbd> to give it (or its number)</td></tr>
           <tr class="gk-free"><td><kbd>Y</kbd> · <kbd>N</kbd></td><td data-i18n="ui.g.menu.raise_your_hand_at">Raise your hand at the kerb for a taxi · the phone: order a ride, bring your car</td></tr>
@@ -1251,7 +1252,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
     <div class="g-touch" id="g-touch" hidden>
       <div id="gt-joy" aria-label="Move" data-i18n-attr="aria-label:ui.gt.joy.move"><div id="gt-knob"></div></div>
       <div class="gt-btns"><button id="gt-lens" data-i18n="ui.gt.lens.lens">Lens</button><button id="gt-cam" data-i18n="ui.gt.cam.view">View</button><button id="gt-run" aria-pressed="false" data-i18n="ui.gt.run.run">Run</button>
-        <button id="gt-down" data-i18n="ui.gt.down.down">Down</button><button id="gt-jump" data-i18n="ui.gt.jump.jump">Jump</button><button id="gt-act">E</button></div>
+        <button id="gt-radio" data-i18n="ui.gt.radio">Radio</button><button id="gt-down" data-i18n="ui.gt.down.down">Down</button><button id="gt-jump" data-i18n="ui.gt.jump.jump">Jump</button><button id="gt-act">E</button></div>
     </div>
     <div class="loader" id="g-loader" role="status"><div>
       <span class="wm" aria-hidden="true" data-i18n-html="ui.g.loader.blue_hour">BLUE <b>HOUR</b></span>
@@ -1406,6 +1407,7 @@ window.dispatchEvent(new Event('three-ready'));
 <script src="game/loose.js"></script>
 <script src="game/site.js"></script>
 <script src="game/taken.js"></script>
+<script src="game/radio.js"></script>
 <script src="game/bike.js"></script>
 <script src="game/fares.js"></script>
 <script src="game/feed.js"></script>

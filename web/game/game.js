@@ -1627,16 +1627,18 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (walk && wardrobe) { myCar.C.restyle(wardrobe.carStyle()); myCar.styled = true; }
     else if (myCar.styled) { myCar.C.restyle(null); myCar.styled = false; }
   }
+  let earsShown = false, earG = null; // (the radio's earphones in, and their gesture under way: earTick, below)
   function playerAcc() { // (what the one you play carries: the camera of 1964 in the story, the wardrobe's umbrella on the walk)
   if (player.rig.setLook) {
     const s = story && story.on && story.state, holds = !!s && (s.fi > 0 || (s.phase === 'stop' && /^(shoot|shown|failed)$/.test(s.beat)) || s.phase === 'after');
     // (and on the walk, the umbrella the wardrobe gives you, up in the rain on foot under the sky, or tried at the fitting)
-    const umb = !holds && walk && wardrobe && player.mode === 'foot' && (playerRain || fitUmb) ? wardrobe.umbrella(playerChar) : null, want = holds ? 'cam' : umb ? `umb:${umb}` : '';
+    const umb = !holds && walk && wardrobe && player.mode === 'foot' && (playerRain || fitUmb) ? wardrobe.umbrella(playerChar) : null, want = (holds ? 'cam' : umb ? `umb:${umb}` : '') + (earsShown ? '+ears' : '');
     if (player.rig.oldCam !== want) {
-      const h = lib && lib.heroes && lib.heroes[player.rig.character];
-      if (umb && /^umb:/.test(player.rig.oldCam || '')) player.rig.setLook({ acc: null }); // (another colour: hung again)
+      const h = lib && lib.heroes && lib.heroes[player.rig.character], acc = holds ? ['camera1964'] : umb ? ['umbrella_open'] : [];
+      if (umb && /^umb:/.test(player.rig.oldCam || '') && !(player.rig.oldCam || '').startsWith(`umb:${umb}`)) player.rig.setLook({ acc: null }); // (another colour: hung again)
       player.rig.oldCam = want;
-      player.rig.setLook({ acc: holds ? ['camera1964'] : umb ? ['umbrella_open'] : null, umbrella: umb || undefined, neckcam: (h && h.neck_camera) || null });
+      if (earsShown) acc.push('earbuds'); // (the radio's earphones, on foot on the walk: earTick)
+      player.rig.setLook({ acc: acc.length ? acc : null, umbrella: umb || undefined, neckcam: (h && h.neck_camera) || null });
     }
   }
   }
@@ -2627,7 +2629,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     cars.take(c);
     if (!ownCar) ownCar = myCar;
     parkLeft(myCar); // (your own car, or the last one you took: where it stands)
-    myCar = { C, D: OECars.drive(C, nav, pose), taken: true, taxi: !!c.taxi }; // (a taxi: yours to work, its roof light lit for hire: fares.js)
+    myCar = { C, D: OECars.drive(C, nav, pose), taken: true, key: carKey(c), taxi: !!c.taxi }; // (key: the station its driver had on, radio.js; a taxi: yours to work, its roof light lit for hire: fares.js)
     parkMyCar(pose);
     C.group.visible = true;
     // (its driver out of the seat onto the road beside the door, then back to the pavement a step or two off, turned to
@@ -4022,6 +4024,29 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let loose = null; // (the street's loose things and the works yard, loose.js and site.js: on the walk only)
   let site = null;
   let fares = null; // (a taxi taken on the walk, worked: who hails it and where they go, fares.js)
+  let radio = null; // (the car radio, on the walk only: radio.js)
+  // The earphones put in and taken out (radio.js on foot): the right hand up to the ear, the buds in (or out) at the top of
+  // the reach, and down again, in a second; laid over the walk or the stand by the arm's hold (people.js rig.hold, with
+  // rig.holdW its share), the buds hung on the head where its own ears are (people.js earbuds)
+  const earV = new THREE.Vector3(), earO = new THREE.Vector3();
+  function earTick(dt) {
+    const rig = player.rig, want = !!(radio && radio.ears) && player.mode === 'foot';
+    if (!rig.earAt || player.mode !== 'foot') { if (earG) { earG = null; rig.hold = null; rig.holdW = null; } earsShown = want; return; }
+    // (with the umbrella up in the right hand, no reach to the ear: the umbrella would go with it; the buds simply go in)
+    if (want !== earsShown && /^umb:/.test(rig.oldCam || '')) { if (earG) { earG = null; rig.hold = null; rig.holdW = null; } earsShown = want; return; }
+    if (want !== earsShown && !earG) earG = { t: 0, put: want, swapped: false };
+    if (!earG) return;
+    earG.t += dt;
+    const u = earG.t / 1.05, ease = x => x * x * (3 - 2 * x), w = u < 0.38 ? ease(u / 0.38) : u < 0.62 ? 1 : ease(Math.max(0, 1 - (u - 0.62) / 0.38));
+    if (!earG.swapped && u >= 0.5) { earG.swapped = true; earsShown = earG.put; } // (in, or out, as the fingers are at the ear)
+    if (u >= 1 || !rig.earAt(0, earV)) { earG = null; rig.hold = null; rig.holdW = null; earsShown = want; return; }
+    const o = rig.earOut(0), f = rig.earOut(1);
+    if (!o || !f) { earG = null; rig.hold = null; rig.holdW = null; earsShown = want; return; }
+    // (the fist under the ear and a little out and forward, the forearm rising to it, so that the fingers, which reach past
+    // the fist, are at the bud: aimed at the ear itself, the open hand stood over the head like a wave)
+    const fwd = earO.crossVectors(f.set(0, 1, 0), o).normalize(); // (up × the right ear's out: the way the face looks)
+    rig.hold = earV.addScaledVector(o, 0.045).addScaledVector(fwd, 0.03).add(f.set(0, -0.1, 0)).clone(); rig.holdW = w;
+  }
   // a controller (pad.js): its buttons are the keys the keyboard has for them, its sticks are read in simulate, and the
   // card or panel that is up has its buttons moved through and pressed
   const padOpen = () => (window.OECredits && OECredits.open() ? OECredits.el : null) || [['#g-story-log', 'on'], ['#g-story-fail', 'on'], ['#g-story-spend', 'on'], ['#g-story-end', 'on'], ['#g-story-album', 'on']].map(([q, c]) => { const e = $(q); return e && e.classList.contains(c) ? e : null; }).find(Boolean)
@@ -4410,6 +4435,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     else if (c === 'KeyY') hail();
     else if (c === 'KeyN') phoneShow(phone.el.hidden ? undefined : false);
     else if (c === 'KeyH' && player.mode === 'car') { A.honk(); if (walk && locals && myCar) locals.honk(myCar.D.st.x, myCar.D.st.y); } // (and the regulars near enough to hear it: locals.js)
+    else if (c === 'KeyZ' && player.mode === 'car' && walk && radio) radio.next(e.shiftKey ? -1 : 1); // (the radio's dial, round to off: radio.js)
+    else if (c === 'KeyZ' && player.mode === 'foot' && walk && radio) radio.foot(e.shiftKey ? -1 : 1); // (on foot the earphones: in, round the stations, out at Off)
     else if (c === 'KeyV' && (player.mode === 'car' || player.mode === 'ride')) { cam.mode = cam.mode === 'cabin' ? 'chase' : 'cabin'; cam.lastInput = -10; if (cam.mode === 'cabin') cam.pitch = 0.2; }
     else if (c === 'KeyV' && onTrain()) nextView();
     else if (c === 'KeyR' && player.mode === 'car') resetCar();
@@ -4511,6 +4538,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     hold('#gt-run', () => { if (player.mode === 'car') { pilotAsk(); return; } keys.has('ShiftLeft') ? keys.delete('ShiftLeft') : keys.add('ShiftLeft'); $('#gt-run').setAttribute('aria-pressed', String(keys.has('ShiftLeft'))); });
     hold('#gt-cam', () => { if (player.mode === 'car' || player.mode === 'ride') cam.mode = cam.mode === 'cabin' ? 'chase' : 'cabin'; else nextView(); });
     hold('#gt-lens', () => (player.mode === 'car' ? assistToggle() : lens()));
+    if ($('#gt-radio')) hold('#gt-radio', () => { if (radio && walk) { if (player.mode === 'car') radio.next(1); else if (player.mode === 'foot') radio.foot(1); } }); // (the radio's dial, a tap a station, round to off)
   }
   let nearXing = null; // (the closed level crossing you stand at)
   let skip = false, waitFerry = null, lastDock = null, lastBoard = null, waitRail = null; // (waitRail: the station whose next train you are waiting for, the railway's clock run fast)
@@ -5629,6 +5657,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }).catch(e => console.warn('loose: no list of the street\'s things', e));
     // a car taken on the walk, and the street that notices (taken.js): its driver out of the seat and calling after you,
     // the people near turned to it, the cars behind sounding their horns
+    if (window.OERadio && walkUi) radio = OERadio.create({ A, stage, touch }); // (the car radio, on the walk: radio.js)
     if (window.OETaken) taken = OETaken.create({ THREE, world, W, stage,
       project: (x, y, z) => { markV.set(x, z, -y).project(camera); return markV.z > 1 || markV.z < -1 ? null : { x: (markV.x + 1) / 2 * stageW, y: (1 - markV.y) / 2 * stageH }; },
       crowd, cars, honk: (g, p) => A.honk(g, p), ground: (x, y, z) => { const f = nav.floorAt(x, y, z); return f ? f.z : null; }, clock: () => clockT,
@@ -6054,7 +6083,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (sndCueOut && street) { sndCueOut = false; cueOut(); }
         if (sndBed && street) { sndBed.stop(3); sndBed = null; }
         else if (sndBed && stopNow) { sndBed.stop(0); sndBed = null; } // (time held: the music is time's, and a bed of it is the walk's tune, out of the graph and so never braked; it stops under the Stop's cue)
-        else if (!sndBed && !cue && !stopNow && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
+        else if (!sndBed && !cue && !stopNow && !(radio && radio.on) && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
       }
     } else if (sndQuiet) { // (a phone's context is made once the opening's film is over, or two seconds into a start that has none: audio.js quiet)
       const film = !!(overture && overture.active); if (film) sndQuiet = 2;
@@ -6469,6 +6498,13 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     crowd.bodies = crowdKeep(cx, cy, false, dt);
     crowd.finder = !!(story && story.finder) && player.mode === 'foot'; // (the finder raised: the crowd gives its view room as it gives the lens behind you, actors.js lensUpdate, issue 232)
     if (regulars && (!story || (walk && walkUi.walking))) regulars.tick(dt); // (before the crowd's step: whoever is lent to a routine knows where to be)
+    if (radio) { // (the car radio: the car you drive, or the one you last drove, heard through its glass as you walk off; never in the story)
+      const inCar = player.mode === 'car' && !!myCar && player.vehicle === myCar, st = myCar && myCar.D.st, away = st ? Math.hypot(st.x - player.x, st.y - player.y, (st.z || 0) - (player.z || 0)) : 1e9;
+      const car = walk && walkUi && walkUi.walking && myCar && (inCar || (player.mode === 'foot' && away < 34)) ? myCar : null;
+      const foot = !!(walk && walkUi && walkUi.walking && player.mode === 'foot' && !player.auto); // (earphones: on foot on the walk; out when someone talks to you or a film or a story's moment takes the screen)
+      earTick(dt);
+      radio.tick(dt, { car, inside: inCar, view: cam.mode, camDist: cam.dist || 7.5, away, foot, talk: dlg.open || cine.active || !!closeup || !!(story && story.film) || !!(overture && overture.active), hush: photo.on || dlg.open || cine.active || !$('#g-menu').hidden });
+    }
     // (and those who talk, by the world's own step as the crowd is: held when the world is held, at its pace on a slow frame.
     // In the page's loop they walked a step a drawn frame, and on a software renderer stood still: locals.js)
     if (walk && happen && walkUi.walking) happen.tick(dt, !hud('#g-title').hidden || !hud('#g-menu').hidden || photo.on || dlg.open || cine.active || !!closeup); // (the street's small happenings: happen.js)
@@ -8264,6 +8300,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     vehicleHudFill();
     const at = player.mode === 'car' || player.mode === 'heli' ? player.mode : ''; // (at the wheel or the stick: the walk's phone buttons for each, story.css)
     if (at !== atWas) { stage.classList.toggle('at-car', at === 'car'); stage.classList.toggle('at-heli', at === 'heli'); atWas = at; }
+    stage.classList.toggle('at-bike', player.mode === 'bike'); // (on a bicycle: no radio's button, radio.js)
     if (!touch) return;
     // a passenger (in a taxi, aboard a ferry or a train, on a seat) has nowhere to walk: the stick, Jump, Run and Lens
     // are put away, the readout takes the width of the screen over one row of buttons (View, Skip, E), and the
@@ -8445,7 +8482,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const flyover = { titlePose, marks: { MARK, mark }, camera: o => { flyCam = o ? { pos: W(...o.cam), look: W(...o.look), shadow: o.shadow || 600 } : null; }, restart: () => fromFlyover() };
   // the street's own people (regulars.js, issue 168): a few of the crowd with a routine the clock carries, on the walk
   if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; } }); // (the street's ground there, whatever floor you are on)
-  window.__game = { pastimes, playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
+  window.__game = { pastimes, playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },
