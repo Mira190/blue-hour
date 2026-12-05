@@ -462,7 +462,7 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     const L = new THREE.GLTFLoader();
     L.oeTex = false; // (a phone's pictures in ASTC blocks, tex.js: packed below, once an NPC's have been made smaller)
     const packed = root => (window.OETex && OETex.stats.on ? OETex.packObject(root) : null);
-    const get = u => new Promise((res, rej) => L.load(base + u, res, null, rej));
+    const get = (u, prog) => new Promise((res, rej) => L.load(base + u, res, prog || null, rej)); // (prog: its bytes as they come, lib.heard)
     const info = await fetchJSON(base + 'people.json');
     // the far crowd's copies of the scanned cast (pipeline/crowd_cast.py, issue 475): none, and the far crowd is the dolls
     const CC = info.crowd_cast, castFile = CC && !/[?&]farcast=off/.test(location.search) ? get(CC.file).catch(e => { console.warn('crowd_cast', e); return null; }) : null;
@@ -679,7 +679,19 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     // warm-up begun, shown. For the checks: tools/crowd_whole.js, issue 261)
     lib.stream = Object.create(null);
     const stamp = (name, k) => { const T = lib.stream[name] || (lib.stream[name] = {}); if (T[k] == null) T[k] = Math.round(performance.now()); };
-    lib.forget = name => { if (!lib.tpl[name]) { delete lib.loading[name]; lib.again[name] = (lib.again[name] || 0) + 1; } };
+    // (asked for again only where the request has gone quiet: no byte of it for HEARD_QUIET ms and not all of it in. A file
+    // that came, or is coming, is being parsed and warmed, slowly on a slow machine, and is waited on: asked again, it was
+    // fetched, parsed and held beside the first, and on a slow runner the same six people were fetched thirty times over
+    // until the browser fell over (main's hold and ride2, run 47473961199: "the browser has been closed"). true: asked again)
+    const HEARD_QUIET = 20000;
+    lib.heard = Object.create(null);
+    const hear = name => e => { const h = lib.heard[name] || (lib.heard[name] = {}); h.t = performance.now(); h.all = !!(e && e.total && e.loaded >= e.total); };
+    lib.forget = name => {
+      if (lib.tpl[name]) return false;
+      const h = lib.heard[name];
+      if (h && (h.all || performance.now() - h.t < HEARD_QUIET)) return false;
+      delete lib.loading[name]; delete lib.heard[name]; lib.again[name] = (lib.again[name] || 0) + 1; return true;
+    };
     const fresh = (name, file) => (lib.again[name] ? `${file}?again=${lib.again[name]}` : file);
     // (someone named waiting on this character, a person of the story or the walk you meet: its pictures sent at the head of
     // the upload queue (world.js upload, first), ahead of the crowd's and the levels', from now or as soon as it is warming.
@@ -730,11 +742,11 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
       const h = lib.heroes[name], c = lib.npcs[name];
       if (lib.parked[name]) return (lib.loading[name] = rewarm(name));
       if (c) {
-        return lib.loading[name] || (stamp(name, 'ask'), lib.loading[name] = Promise.all([get(fresh(name, c.file)).then(g => (stamp(name, 'glb'), g)), clipsOf(c.sex)]).then(([g, clips]) =>
+        return lib.loading[name] || (stamp(name, 'ask'), lib.loading[name] = Promise.all([get(fresh(name, c.file), hear(name)).then(g => (stamp(name, 'glb'), g)), clipsOf(c.sex)]).then(([g, clips]) =>
           ready(name, { scene: g.scene, textured: true, clips, speeds: speedsOf(c.sex), bones: NP.bones || {}, mask: !!c.mask }, true)));
       }
       if (!h) return plain(name);
-      return lib.loading[name] || (lib.loading[name] = get(fresh(name, h.file)).then(g =>
+      return lib.loading[name] || (lib.loading[name] = get(fresh(name, h.file), hear(name)).then(g =>
         ready(name, { scene: g.scene, textured: true, clips: g.animations, speeds: h.ground_speed, bones: H.bones || {} })));
     };
     return lib;

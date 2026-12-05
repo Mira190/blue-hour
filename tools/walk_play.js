@@ -1258,7 +1258,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             Object.assign(P, { x, y, z: f.z, h: c.h, speed: 0 });
             g.advance(0.05);
             const a = g.currentAction();
-            if (a && /take/i.test(a.text)) return { key: `${c.model}|${c.hex}|`, model: c.model, at: [c.x, c.y] };
+            if (a && a.car === c) return { key: `${c.model}|${c.hex}|`, model: c.model, at: [c.x, c.y] }; // (the prompt offers the nearest car: this one, not one in the next lane)
           }
           g.advance(0.25);
         }
@@ -1307,7 +1307,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             Object.assign(P, { x, y, z: f.z, h: c.h, speed: 0 });
             g.advance(0.05);
             const a = g.currentAction();
-            if (a && /take/i.test(a.text)) return { key: `${c.model}|${c.hex}|1` };
+            if (a && a.car === c) return { key: `${c.model}|${c.hex}|1` }; // (the taxi itself offered, not the car in the next lane, nearer: run 47473961199's walk4 took that and nobody hailed it)
           }
           g.advance(0.25);
         }
@@ -1317,7 +1317,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         await p.waitForFunction(k => (window.__game.takePreps() || []).some(q => q.key === k && q.ready), fr.key, { timeout: 180000, polling: 500 }).catch(() => {});
         const r = await p.evaluate(async () => {
           const g = window.__game, F = g.fares && g.fares(), a = g.currentAction();
-          if (!F || !a || !/take/i.test(a.text)) return { why: a ? a.text : 'no prompt' };
+          if (!F || !a || !a.car || !a.car.taxi) return { why: a ? `${a.text}${a.car ? ' (not a taxi)' : ''}` : 'no prompt' };
           a.act();
           for (let i = 0; i < 300 && g.player.mode !== 'car'; i++) { g.advance(0.05); await new Promise(q => setTimeout(q, 200)); } // (taken once its car is made: takeCar waits on the warm-up)
           if (g.player.mode !== 'car') return { why: 'not at the wheel of the taxi a minute after E' };
