@@ -4462,6 +4462,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // bonnet of a car it waited on in turn, then swung out round it, Sydney's queue at a red light, #317)
             const reachB = c.bonnetT > 6 && (b.v || xo && xo.v || 0) < 0.3 ? 0.6 : 4;
             if (a > 0 && a < c.half + b.half + reachB && Math.abs(w) < c.hw + (b.hw || 0.9) + 0.2 && a - b.half - c.half < gap) { gap = Math.max(0, a - b.half - c.half); byCar = true; front = null; why = 'you'; youBy = b.id + ' across its bonnet'; }
+            // (and stood 3 s right up against it, its body in contact with yours: it backs off a little. It waited for you to
+            // move on, as a ride or your car will, but held by its body you could not: your car on the autopilot stood 95 to
+            // 117 s in junction 938's box across car 58's bonnet, each waiting on the other, and the roads check's drive to 109
+            // went over its time in both tries, main's run 1042)
+            if (c.bonnetT > 3 && c.v < 0.3 && a > 0 && a - b.half - c.half < 0.4 && Math.abs(w) < c.hw + (b.hw || 0.9) + 0.2) backOff(c, 1.5);
             continue;
           }
           const dx = b.x - c.x, dy = b.y - c.y, a = dx * fx + dy * fy, w = -dx * fy + dy * fx;
