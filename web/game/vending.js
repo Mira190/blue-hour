@@ -86,7 +86,8 @@ window.OEVending = (function () {
   // meshes; the nearest drawn surface within 1.2 m is the wall, and the seat moves onto it. Our own things are not walls
   const OURS = /^(vending_root|konbini_root|pastimes)$/;
   function seatDrawn(nav, scene, x, y, z) {
-    const S = seat(nav, x, y, z);
+    // (a grid not in yet where it is asked, on a phone's district as the walk begins, throws: not yet, asked again later)
+    let S = null; try { S = seat(nav, x, y, z); } catch (e) { return null; }
     if (!S || !scene || !THREE.Raycaster) return S;
     const ray = new THREE.Raycaster(), hits = [];
     const ours = o => { for (let a = o; a; a = a.parent) if (OURS.test(a.name || '')) return true; return false; };
@@ -105,7 +106,8 @@ window.OEVending = (function () {
     for (const hz of [0.6, 1.4]) for (const da of [-0.9, 0, 0.9]) {
       const ox = S.at[0] + S.n[0] * 0.25 + S.d[0] * da, oy = S.at[1] + S.n[1] * 0.25 + S.d[1] * da;
       ray.set(new THREE.Vector3(ox, S.z + hz, -oy), new THREE.Vector3(-S.n[0], 0, S.n[1])); ray.far = 1.45;
-      const h = ray.intersectObjects(list, false)[0];
+      const all = []; for (const m of list) { try { m.raycast(ray, all); } catch (e) { /* (a mesh whose geometry is not in yet: not a wall this time) */ } }
+      all.sort((a, b) => a.distance - b.distance); const h = all[0];
       if (h) { const k = h.distance - 0.25; hits.push(k); pts[String(Math.sign(da))].push([ox - S.n[0] * (k + 0.25), oy - S.n[1] * (k + 0.25), k]); }
     }
     if (hits.length >= 2) {

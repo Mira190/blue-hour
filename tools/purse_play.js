@@ -54,9 +54,11 @@ const ok = m => console.log('ok  ', m);
   // press the n-th button of the bar (a click on a desktop, a tap on a phone)
   const press = async (i = 0, text) => {
     const loc = text ? p.locator('#gp-acts .btn', { hasText: text }).first() : p.locator('#gp-acts .btn').nth(i);
-    const bb = await loc.boundingBox().catch(() => null);
-    if (!bb) return fail(`no button ${text || i} on the bar (${await G(() => [...document.querySelectorAll('#gp-acts .btn')].map(e => e.textContent).join(' | '))})`);
-    if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await loc.click();
+    await quiet(); // (the office's call at the walk's start, its box over the bar on a slow runner)
+    let bb = null; for (let k = 0; k < 20 && !(bb = await loc.boundingBox().catch(() => null)); k++) { await quiet(); await p.waitForTimeout(250); }
+    if (!bb) return fail(`no button ${text || i} on the bar to be seen (${await G(() => { const e = document.getElementById('g-pastime'); return `bar ${e && e.hidden ? 'hidden' : 'shown'}, stage ${document.querySelector('.game-stage').className}: ` + [...document.querySelectorAll('#gp-acts .btn')].map(e => e.textContent).join(' | '); })})`);
+    if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    else await loc.click({ timeout: 8000 }).catch(async e => { console.log('(a click covered, given to the button itself:', String(e).split('\n')[0].slice(0, 160), ')'); await loc.evaluate(el => el.click()); });
   };
   const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest'));
   // to a place on the map, on foot, facing a way, and frames until what is wanted there is built

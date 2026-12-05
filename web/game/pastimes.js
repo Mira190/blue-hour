@@ -388,7 +388,7 @@ window.OEPastimes = (function () {
       collOpen = !!open;
       const el = ui.$('gp-coll');
       el.hidden = !collOpen;
-      ui.el.hidden = !(collOpen || play);
+      ui.el.hidden = !(collOpen || play || roomOn() || (vending && vending.on));
       if (play && play.phase === 'show') ui.$('gp-card').hidden = collOpen; // (the card under the collection would show through its edge)
       if (!collOpen) return;
       if (!play) o.stage.classList.add('pastime');
