@@ -128,6 +128,14 @@ window.OEAudio = (function () {
   // the street's continuous sounds, each made the first time it is asked to be heard (until then a call that would set
   // it to silence does nothing)
   const BEDS = {
+    // water in a flat (home.js): noise through a band that the use shapes, a shower behind its door, a tap, a kettle
+    // coming to the boil, a pot on a ring (homeWater); in the near bus, close to you
+    water() {
+      const n = noiseSource(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.8; lp.type = 'lowpass'; lp.frequency.value = 6000; g.gain.value = 0;
+      n.connect(bp); bp.connect(lp); lp.connect(g); g.connect(B.near || B.self);
+      return { bp, lp, g };
+    },
     // rotor: band-passed noise chopped at the blade-pass rate
     rotor() {
       const rn = noiseSource(), bp = ctx.createBiquadFilter(), rg = ctx.createGain(), chop = ctx.createOscillator(), cg = ctx.createGain(), rv = ctx.createGain();
@@ -460,6 +468,19 @@ window.OEAudio = (function () {
       o.connect(f); f.connect(g); g.connect(B.near); o.start(a); o.stop(a + 0.3); free(o, g);
     }
   }
+  // a flat's water (home.js), each frame while it runs: kind 'shower' (behind its door: the band's top taken off), 'tap',
+  // 'kettle' (k: how near the boil, 0..1: a low rumble rising to a hiss), 'pot' (a simmer); level 0 lets it fall away
+  const WATER = { shower: [2600, 0.6, 1700, 0.045], tap: [1900, 1.1, 7000, 0.03], kettle: [420, 1.4, 5000, 0.02], pot: [260, 2.2, 1400, 0.03] };
+  function homeWater(kind, level, k = 0) {
+    const c = ctx && bed('water', level > 0.001);
+    if (!c) return;
+    const w = WATER[kind] || WATER.tap, f = kind === 'kettle' ? w[0] + 1900 * k * k : w[0];
+    ramp(c.bp.frequency, f, 0.3); ramp(c.bp.Q, w[1], 0.3); ramp(c.lp.frequency, w[2], 0.3);
+    ramp(c.g.gain, level * w[3] * (kind === 'kettle' ? 0.4 + 0.9 * k : 1), 0.35);
+  }
+  // a kettle's switch clicking off, a steel front door's latch and its weight as it closes (home.js)
+  function click() { blip(1700, 0.025, 'square', 0.02, true, 6000); }
+  function latch() { blip(2300, 0.02, 'square', 0.015, true, 5000); setTimeout(() => blip(95, 0.16, 'sine', 0.12, true), 40); }
   function chime() { [660, 880, 1320].forEach((f, i) => setTimeout(() => blip(f, 0.35, 'sine', 0.07), i * 110)); }
   // a tram's foot gong, struck twice ("ding ding")
   // a level crossing's electronic bell, one stroke: 700 and 750 Hz together, cut off short (130 strokes a minute, rail.js)
@@ -1417,6 +1438,9 @@ window.OEAudio = (function () {
   // device, ?session=auto|playback|ambient the audio session's type (ambient: with the ringer's switch, as the context is).
   const TUNE = ((/[?&]music=(el|web)\b/.exec(location.search) || [])[1] || (IOS ? 'el' : 'web')) === 'el';
   const SESSION = (/[?&]session=(auto|playback|ambient)\b/.exec(location.search) || [])[1] || 'ambient';
+  // The car radio (radio.js) is music too: on any touch screen it is a media element's, as a phone's music is, and with a
+  // mouse the context's, through its own bus (radioBus, below). ?radio=el or ?radio=web picks either, for the tools
+  const RADIO_EL = ((/[?&]radio=(el|web)\b/.exec(location.search) || [])[1] || (TUNE || TOUCH ? 'el' : 'web')) === 'el';
   let quietOn = false, unlocked = false, canVolume = true;
   const pool = [], tunes = [];
   function tuneWav(chs, rate, gain = 1) { // two channels of floats as a 16-bit WAV behind a blob: URL
@@ -1427,7 +1451,7 @@ window.OEAudio = (function () {
     return { url: URL.createObjectURL(new Blob([head, pcm], { type: 'audio/wav' })), seconds: n / rate, blob: true };
   }
   function tuneUnlock() { // in a touch: each element begun once, on its tune if one waits for it, else on a moment of silence
-    if (!TUNE || unlocked) return;
+    if (!(TUNE || RADIO_EL) || unlocked) return;
     unlocked = true;
     try { if (navigator.audioSession && SESSION !== 'auto') navigator.audioSession.type = SESSION; } catch (e) { /* an older Safari */ }
     const hush = tuneWav([new Float32Array(480)], 8000);
@@ -1440,7 +1464,7 @@ window.OEAudio = (function () {
       else { el.src = hush.url; el.play().then(() => { if (el.src === hush.url) el.pause(); }, () => {}); }
     }
     setTimeout(() => URL.revokeObjectURL(hush.url), 4000);
-    probeStart(); probeNote('music: elements begun in a touch');
+    if (TUNE) { probeStart(); probeNote('music: elements begun in a touch'); }
   }
   // tune(src, { loop, at }): src a file's URL or tuneWav()'s, at seconds or a function giving them when it begins; returns
   // { stop(fadeSeconds), playing, el }. Null where the
@@ -1452,7 +1476,7 @@ window.OEAudio = (function () {
   // film's score where the film is)
   const HAND = 1.2;
   function tune(src, opts = {}) {
-    if (!TUNE) return null;
+    if (!TUNE && !(opts.radio && RADIO_EL)) return null; // (the radio's on a touch screen whatever plays the score: radio.js)
     const url = typeof src === 'string' ? src : src.url;
     const t = { el: null, dead: false, base: null, late: false, asked: performance.now(),
       go() {
@@ -1485,7 +1509,7 @@ window.OEAudio = (function () {
   }
   function tuneNext() { if (!muted && !document.hidden) for (const q of tunes) if (!q.dead && !q.el) q.go(); }
   function tuneSync() { // the Sound switch, and a page put away or seen again
-    if (!TUNE || !unlocked) return;
+    if (!(TUNE || RADIO_EL) || !unlocked) return;
     const on = !muted && !document.hidden;
     for (const t of tunes) { if (t.dead) continue; if (!t.el) { if (on) t.go(); } else if (on && t.el.paused) t.el.play().catch(() => {}); else if (!on && !t.el.paused) t.el.pause(); }
   }
@@ -1726,14 +1750,35 @@ window.OEAudio = (function () {
         ...P.log.slice(-4)].join('\n');
     }, 250);
   }
-  function stop() { want = false; probeStop(); if (hRun) { clearInterval(hRun); hRun = null; } hs = []; xr = []; oBase = null; o3 = []; if (ctx) { ctx.close(); ctx = null; live = 0; shedHit = []; shedAt = -1e9; if (!SHED_SET) shed = 0; mbus = null; tape = null; deck = null; screenBed = null; trafficCh.length = 0; trainCh.length = 0; } }
+  function stop() { want = false; probeStop(); if (hRun) { clearInterval(hRun); hRun = null; } hs = []; xr = []; oBase = null; o3 = []; if (ctx) { ctx.close(); ctx = null; live = 0; shedHit = []; shedAt = -1e9; if (!SHED_SET) shed = 0; mbus = null; mduck = null; rbus = null; rStreet = 1; tape = null; deck = null; screenBed = null; trafficCh.length = 0; trainCh.length = 0; } }
   // for the score (game/music.js): the context it plays on, and a bus into the mix (ducked under dialogue, muted with
   // everything else, not braked: the score is not the street's)
   let mbus = null;
   function musicBus() {
     if (!ctx) return null;
-    if (!mbus || mbus.context !== ctx) { mbus = ctx.createGain(); mbus.connect(duck); }
+    if (!mbus || mbus.context !== ctx) { mduck = ctx.createGain(); mduck.connect(duck); mbus = ctx.createGain(); mbus.connect(mduck); }
     return mbus;
+  }
+  // ------------------------------------------------------------ the car radio (radio.js; docs/SOUND.md "The radio")
+  // With a mouse a station's song is a buffer on the context, through a gain (how far the ear is from the car) and a
+  // low-pass (what stands between: the cabin's glass and steel), into the duck, so that a line of dialogue is heard over it
+  // as over the score. On a touch screen the song is a media element's (tune) and only its volume is the radio's to set.
+  // While it plays the score steps back (mduck: the score's own bus after it)
+  let rbus = null, rlp = null, mduck = null;
+  function radioBus() {
+    if (!ctx) return null;
+    if (!rbus || rbus.context !== ctx) { rlp = ctx.createBiquadFilter(); rlp.type = 'lowpass'; rlp.Q.value = 0.6; rlp.frequency.value = 18000; rbus = ctx.createGain(); rbus.gain.value = 0; rbus.connect(rlp); rlp.connect(duck); }
+    return rbus;
+  }
+  // the radio's level and its low-pass, eased (a tenth of a second); score: the score's level under it, eased slower
+  // street: the world's bus under earphones (1 otherwise; set only as it changes, so that nothing else's hold on it is fought)
+  let rStreet = 1;
+  function radioLevel(level, cutoff, score = 1, street = 1) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (master && Math.abs(street - rStreet) > 0.01) { rStreet = street; master.gain.setTargetAtTime(street, t, 0.3); }
+    if (rbus && rbus.context === ctx) { rbus.gain.setTargetAtTime(level, t, 0.1); rlp.frequency.setTargetAtTime(cutoff, t, 0.1); }
+    if (mduck && mduck.context === ctx) mduck.gain.setTargetAtTime(score, t, 0.5);
   }
   // ------------------------------------------------------------ the story's own sound (story.js)
   // A bus of its own, past the world's: the Stop brakes the street, and what the story says and does in a
@@ -1976,5 +2021,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, homeWater, click, latch, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();

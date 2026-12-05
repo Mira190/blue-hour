@@ -61,16 +61,16 @@ studied, what makes each one work, and what Blue Hour adopts. Nothing of their l
 
 | Work | What makes it work | What Blue Hour takes |
 |---|---|---|
-| *Return of the Obra Dinn* (2018) | Deduction from frozen moments; the game never tells you that you are right until several answers agree | The Stop is a frozen moment you read for evidence. A photograph is how you commit to an answer, and the double exposure is the confirmation |
-| *Her Story* (2015), *Immortality* (2022) | The player assembles the truth out of order; testimony that is sincere and still wrong | Each afterimage tells only what they knew at their hour. Nobody lies outright except one; the truth is in where the accounts do not fit |
-| *Outer Wilds* (2019) | A short fixed span; the only thing you carry forward is what you know | One evening, forty minutes. Nothing is levelled up; what you keep is the roll and the file |
-| *Ace Attorney* (2001–) | One contradiction per testimony, broken by presenting one piece of evidence; a reversal every case | Tatsuo is cross-examined: the player picks, from his own statements, the one the roll will not let stand and the print that breaks it, and neither is named for them; Mr Tanaka trusts you only when shown his pitch. Every frame ends turned over |
-| *Ghost Trick* (2010) | A last reveal about who someone is that makes every earlier scene mean something else, with every clue shown in plain sight | Sumiko is alive: revealed in frame 7, planted in the first Stop (*You came late*, in an old woman's voice) |
-| *Disco Elysium* (2019) | The detective's own reason for being there is part of the case | Who hired you, why at 17:14, and why you, of all people, take jobs on the tenth of October |
-| *Firewatch* (2016) | A voice on the radio carries a life the player has walked away from | Kagami's sister: the office's word in the first minute, a message in the middle, a call on the last card |
-| *428: Shibuya Scramble* (2008) | Shibuya itself as the board; hour stamps; "to be continued" as a weapon | Real hours on every print, the district as the map of the case, every frame ending on a question |
-| *Life is Strange* (2015) | A photograph as the hinge of time; an ending that is one act, not a boss | The last frame is one photograph, and taking it is the ending |
-| *Paranormasight* (2023), *AI: The Somnium Files* (2019) | Local history turned into the engine of the mystery | 1964 Shibuya is not set dressing: each real fact is a clue (section 4) |
+| A deduction game set on a ghost ship (2018) | Deduction from frozen moments; the game never tells you that you are right until several answers agree | The Stop is a frozen moment you read for evidence. A photograph is how you commit to an answer, and the double exposure is the confirmation |
+| Found-footage mystery games (2015, 2022) | The player assembles the truth out of order; testimony that is sincere and still wrong | Each afterimage tells only what they knew at their hour. Nobody lies outright except one; the truth is in where the accounts do not fit |
+| A time-loop exploration game (2019) | A short fixed span; the only thing you carry forward is what you know | One evening, forty minutes. Nothing is levelled up; what you keep is the roll and the file |
+| A courtroom adventure series (2001–) | One contradiction per testimony, broken by presenting one piece of evidence; a reversal every case | Tatsuo is cross-examined: the player picks, from his own statements, the one the roll will not let stand and the print that breaks it, and neither is named for them; Mr Tanaka trusts you only when shown his pitch. Every frame ends turned over |
+| A puzzle mystery played by a ghost (2010) | A last reveal about who someone is that makes every earlier scene mean something else, with every clue shown in plain sight | Sumiko is alive: revealed in frame 7, planted in the first Stop (*You came late*, in an old woman's voice) |
+| A literary detective role-playing game (2019) | The detective's own reason for being there is part of the case | Who hired you, why at 17:14, and why you, of all people, take jobs on the tenth of October |
+| A first-person wilderness mystery (2016) | A voice on the radio carries a life the player has walked away from | Kagami's sister: the office's word in the first minute, a message in the middle, a call on the last card |
+| A Shibuya mystery visual novel (2008) | Shibuya itself as the board; hour stamps; "to be continued" as a weapon | Real hours on every print, the district as the map of the case, every frame ending on a question |
+| An episodic time-rewind adventure (2015) | A photograph as the hinge of time; an ending that is one act, not a boss | The last frame is one photograph, and taking it is the ending |
+| Japanese mystery adventure games (2019, 2023) | Local history turned into the engine of the mystery | 1964 Shibuya is not set dressing: each real fact is a clue (section 4) |
 | K. Higashino, *The Devotion of Suspect X* (2005) | A howdunit whose last turn is not who did it but what someone gave up, and for whom | Two people each took the other's guilt on themselves and kept silent for sixty-two years, each for the same reason |
 | A. Christie; the Knox and Van Dine rules | Fair play: every clue before the reader, the answer the least expected of the people already met | Section 9: every answer is shown at least a frame before it is needed |
 | Short serial dramas (vertical dramas, 2022–) | A hook in the first thirty seconds, one reversal per episode, an ending on the worst possible second, a secret identity paid off late, feeling stated plainly | The shape of every frame: a hook, one task, one reversal, a question. No frame over six minutes |
@@ -500,14 +500,14 @@ colours and what it carries before its face, and to look like Tokyo in October:
 
 **Who you play is chosen before the story begins.** The choice was only in the pause menu, which a player opens
 after the story has begun, if at all: nearly everyone played the woman without knowing there was a choice. What the
-games that have one lead played as either sex do: *Assassin's Creed Odyssey* (2018) asks right after New Game, the two
-leads side by side at full length, and the choice is final; *Valhalla* (2020) asks there too, and lets it be changed at
-any time after; *Mass Effect* (2007), *Cyberpunk 2077* (2020) and *Hogwarts Legacy* (2023) open a full character
-creator at that moment, which a fixed person like Kagami does not need; *Pokemon* (1996) asks inside the fiction, in its
-first scene. Adopted: Odyssey's moment and Valhalla's freedom, in the story's own interface. On the title, over its one
+games that have one lead played as either sex do: a historical open world (2018) asks right after New Game, the two
+leads side by side at full length, and the choice is final; its sequel (2020) asks there too, and lets it be changed at
+any time after; role-playing games from 2007 to 2023 open a full character
+creator at that moment, which a fixed person like Kagami does not need; a monster-collecting game (1996) asks inside the fiction, in its
+first scene. Adopted: the first one's moment and its sequel's freedom, in the story's own interface. On the title, over its one
 button, two portraits of Kagami filmed in the game at the same kerb, light and lens (`tools/views/kagami.json`,
 `tools/key_shot.js` `who`), so that the choice is between the two people and nothing else. The first time nothing is
-chosen for the player, not even a cursor resting on one (as Odyssey's does, with a press to confirm): the title says
+chosen for the player, not even a cursor resting on one (as that historical open world's does, with a press to confirm): the title says
 *Choose one to begin*, the button is dimmed, and every way on from the title (the button, Enter, a tap, a pad's A,
 Continue, the evening again, a frame of a closed case gone back into) asks instead (*Choose who you play, then
 begin*), until one is chosen. The arrows or the d-pad move between the two; after that the choice stands, marked on
@@ -553,11 +553,11 @@ once, all the size of a card. Worked from first principles rather than from any 
 - **A player who has been here before is not asked again.** The choice stands, named under the menu's list (*Playing as
   Kagami, a man · Change*), and the press is one key.
 
-What the games that do this well do, and what was taken. *Death Stranding* (2019) and *Ghost of Tsushima* (2020) open on
-their world alive behind the name and one prompt to press, nothing else; *The Last of Us Part II* (2020) keeps its menu a
-short list of type over a live scene. *Assassin's Creed Odyssey* (2018) shows its two leads side by side at full length
-right after New Game. *Mass Effect 2* (2010) introduces each of its people by a dossier: a picture beside a short file.
-Adopted: the live world with only the name and a prompt; the menu as a list over the scene; Odyssey's two leads side by
+What the games that do this well do, and what was taken. Open-world action games of 2019 and 2020 open on
+their world alive behind the name and one prompt to press, nothing else; a story-driven action game (2020) keeps its menu a
+short list of type over a live scene. A historical open world (2018) shows its two leads side by side at full length
+right after New Game. A space role-playing game (2010) introduces each of its people by a dossier: a picture beside a short file.
+Adopted: the live world with only the name and a prompt; the menu as a list over the scene; the two leads side by
 side at the moment of New Game; a dossier beside the picture; and the film's letterbox at the start, drawn back as play
 begins. Nothing of those games' look, words or assets is used; the screens are the story's own (its viewfinder's type,
 the sodium amber of a street lamp against the blue hour, `story.css` "the title in three screens").
@@ -568,21 +568,21 @@ changed, so the press got no answer from the world, and the menu's name and list
 frame, the screens the press had centred. The owner remembered other games with the options on the left, details on the
 right and a dark background, and asked for that to be weighed critically against a better design if there was one.
 
-- *What was found.* Santa Monica Studio's GDC 2023 talk on *God of War Ragnarök*'s interface: while the menus are
-  navigated "the camera zooms in or pulls back" with the menu or item, so the player knows where to look; Kratos was moved
+- *What was found.* A GDC 2023 talk on a mythological action game's interface: while the menus are
+  navigated "the camera zooms in or pulls back" with the menu or item, so the player knows where to look; the hero was moved
   to the side of the frame because the earlier game's menus covered him, and buttons not being chosen were hidden to give
-  him room. *The Last of Us Part II*'s menu scene follows the story's progress (the fog-bound boat, the beach after the
-  end; a later patch fixed a scene that "may not correctly match" progress). *Dragon Age: Inquisition*'s menu is a scene
+  him room. A story-driven action game's menu scene follows the story's progress (the fog-bound boat, the beach after the
+  end; a later patch fixed a scene that "may not correctly match" progress). A fantasy role-playing game's menu is a scene
   that its New Game sets off. Microsoft's Xbox Accessibility Guideline 114: every screen under the menu keeps a way back.
 - *The press is a promise, the menu a place to read.* Two jobs, so two frames. The press stays centred and low, looking
   up past the screens. Pressed, as the score comes in, the camera stands up, steps back and steps aside (`game.js`
   `MARK`: 1.4 m up, 6 m back, 4 m to the left) and turns so that the screens go to the frame's upper right third, and
-  the crossing and its crowd come into the frame: the subject moved aside for the list, as Kratos was. Upright on a phone
+  the crossing and its crowd come into the frame: the subject moved aside for the list, as that talk's hero was. Upright on a phone
   the frame is a third as wide and the tower fills it, so the camera goes 2.2 m up and 10 m back and the tower's crown
   and screens stand at the top, over the list. (Further back on a desktop, 10 m, a street lamp came into the left of
   the frame and through the name; 3 m back, the tower's crown was cut by the frame's top.)
   The screens behind the menu (who you play, the story, options) take it 2 m further in, and Back brings it out again,
-  Ragnarök's zoom by depth. Each move is two critically damped springs in a row, so it sets off and settles gently and a
+  the talk's zoom by depth. Each move is two critically damped springs in a row, so it sets off and settles gently and a
   press made mid-move turns it round without a jolt; reduced motion cuts. The crane down to your shoulder starts from
   wherever the mark has left the camera (`craneIn` reads `titleLook`), so setting out is one move.
 - *Left list, right details, dark: where each belongs.* A details panel earns its place where there is something to
@@ -596,7 +596,7 @@ right and a dark background, and asked for that to be weighed critically against
   would spend the one thing the title has that type does not.
 - *Considered, not done.* The camera turning to what the hand is on (the crossing for the walk, the kerb for the story):
   a move for every press of a key is motion that says nothing; the camera answers decisions, not the cursor. The menu's
-  street following the story's progress, as *The Last of Us Part II*'s does: once there is more than one episode.
+  street following the story's progress, as that story-driven action game's does: once there is more than one episode.
 
 Design only: nothing of those games' look, words or code is used. Checked by `tools/title_marks.js` (each screen's
 frame, the move settling without overshoot, Back undoing it, and no jump where the crane takes over).
@@ -639,7 +639,7 @@ the map's sources as the pipeline wrote them (`scene.json` `sources`), the third
 licences (`web/credits.json`), what was made for the story, what the page measures and why with its switch, and the
 build's version. A game's credits scroll past; these are read, so they are a page that scrolls under the reader's hand.
 
-Taken from story games of that kind (the *Uncharted* and *The Last of Us* games among them): Continue first when there is
+Taken from story games of that kind (the story-driven third-person action games among them): Continue first when there is
 something to continue, a chapter select opened from the menu with each chapter named and its progress shown, and a
 question before a new game overwrites a save. Nothing of their look or words is used.
 
@@ -657,16 +657,16 @@ its swing round behind a walk, its ease towards the goal, its lift over a wall. 
 view had been pitched (a player saw a wall's upper floors, and no lamp). Now, as the photography games and the aim of
 third-person games do it:
 - the lens has an aim of its own, from your eye (taken at your feet, 1.56 m up, eased over steps, never the animated
-  head), and moves only with your hand: no sway, no breathing, no drift (Xbox accessibility guideline 117; The Last of
-  Us Part II's camera sway is an option to turn off; mouse smoothing and camera moves the player did not make are listed
+  head), and moves only with your hand: no sway, no breathing, no drift (Xbox accessibility guideline 117; a story-driven
+  action game's camera sway is an option to turn off; mouse smoothing and camera moves the player did not make are listed
   causes of motion sickness, Game Accessibility Guidelines);
 - it comes up in 0.28 s (a shooter's aim is 0.25 to 0.38 s), the view swinging from where it was to the eye and you no
   longer drawn once it is at your face; onto the thing the frame is of, at its height, when that is within 100 degrees of
   where you were looking, a turn onto it taking a quarter second more for each quarter turn so that it is never a
-  whip; behind you, the view is not spun round, and the arrow on the frame lines points to it (Fatal Frame's filament
+  whip; behind you, the view is not spun round, and the arrow on the frame lines points to it (a camera-ghost horror game's filament
   points the way to a ghost; aim assists snap only to what is near the aim);
 - it comes up at an eye's own angle, 40 degrees (a 35 mm lens), and the ring then turns to the frame's own lens
-  (`task.lens`) in about a second, as a hand would (Fatal Frame II's camera comes up at a neutral lens; zoom is the
+  (`task.lens`) in about a second, as a hand would (a camera-ghost horror game's camera comes up at a neutral lens; zoom is the
   player's, by the wheel);
 - the hand turns a long lens less, by the ratio of its angle to the eye's (Rainbow Six Siege scales its aim so); the
   walk with the camera up is a walk;
@@ -687,8 +687,8 @@ Shibuya · 10 October · 17:14); the lights change. The story's name falls later
 
 **The Stop has to be seen to be believed.** A street that merely stands still looks like a
 photograph of a street. What the best held moments on screen have in common (the camera moving
-through hanging debris in *The Matrix*, the kitchen in *X-Men: Days of Future Past*, Bend Time in
-*Dishonored*, the frozen storm in *Life is Strange*, the stutters of *Quantum Break*) is evidence
+through hanging debris in *The Matrix*, the kitchen in *X-Men: Days of Future Past*, time stopped in
+a stealth game, the frozen storm in a time-rewind adventure, the stutters of a time-bending shooter) is evidence
 of motion interrupted, at every depth, that the viewer then moves through. So (`web/game/stopfx.js`):
 
 - time is braked, not cut: the world slows to nothing over most of a second, and a tone falls away
@@ -756,7 +756,7 @@ a pan no faster than a frame's width in about seven seconds (RED, panning speed)
 action (Videomaker; the 180-degree rule); shots of three to five seconds and more for a calm sequence (Bordwell,
 Intensified Continuity); a camera that turns at a bounded rate, looks ahead of what moves and is never rolled
 (Haigh-Hutchinson, GDC 2005; Nesky, 50 Game Camera Mistakes, GDC 2014); a fixed camera locked on the aircraft for
-what turns further than a follow can (Microsoft Flight Simulator's drone); and the helicopter's own way of flying,
+what turns further than a follow can (a flight simulator's drone camera); and the helicopter's own way of flying,
 its takeoff, flare and pedal turn (FAA Helicopter Flying Handbook; copters.com; Transport Canada TP 4818). Its way is
 checked against the map's own buildings (`tools/flight_clear.py`, which reads the path), how it sits frame by frame and
 where it sets you and the dog down by `tools/heli_flight.js` (its tail once shook on an uneven frame rate, and you and
@@ -900,12 +900,12 @@ and the menu, three small icons. The map without the story (`?walk=1`, a tool fo
 the old free game's six buttons (Lens, View, Run, Guess, Jump, E); they are not the game's, and stills meant to show
 the game are taken on the game's own page (`tools/foot_cam.js` and `tools/story_play.js`).
 
-What it is taken from (design only; nothing of their look, words or code): the *Horizon* games' vantages, where the
-old world's picture stands over the land only from one marked spot; the *Fatal Frame* (*Project Zero*) games, whose
+What it is taken from (design only; nothing of their look, words or code): a post-apocalyptic open world's vantages, where the
+old world's picture stands over the land only from one marked spot; the camera-ghost horror games, whose
 camera alone sees what is gone and whose first capture is taught one step at a time, with the finder answering each;
-the landmark photographs of *Marvel's Spider-Man* (2018), whose finder says when the thing is framed; the paintings of
-*Elden Ring*, whose reward stands only where the picture was painted; and the contextual prompts of *God of War*
-(2018) and *The Last of Us Part II*, shown when the action is possible and withdrawn once it is learnt. From first
+the landmark photographs of a superhero open world (2018), whose finder says when the thing is framed; the paintings of
+a dark-fantasy open world, whose reward stands only where the picture was painted; and the contextual prompts of the
+story-driven action games of 2018 and 2020, shown when the action is possible and withdrawn once it is learnt. From first
 principles: a rule the world breaks once (the thing seen off the place) cannot be learnt from the world again, so the
 world keeps the rule before any card explains it.
 
@@ -930,9 +930,9 @@ the order is only the job (`order` on the episode; `web/game/story.js` `order`).
 
 **The title, once** (the owner, 28 November 2026: the name coming up in the first Stop was abrupt, the story begun by
 then with the call and the job, and the name fallen already once in the film). The big narrative openings play their
-hook through and name the game at the act break, once, over a held or wide picture, with music: *The Last of Us* after
-its prologue, *Uncharted 4* after its first chapters, *Red Dead Redemption 2* as the gang rides out of the snow,
-*Ghost of Tsushima* as you ride on after the beach, *Death Stranding* after its cold open (their design only). The
+hook through and name the game at the act break, once, over a held or wide picture, with music: the story-driven action
+games after their prologues or first chapters, a frontier western as the gang rides out of the snow,
+a samurai open world as you ride on after the beach, a courier open world after its cold open (their design only). The
 first frame is ours: the film, the order, the call, the job, the Stop, Sumiko, the print. So the name falls where it
 resolves. Time runs again, the office comes back on the line (*Kagami? …Kagami. You dropped off the line*), and once
 that line has passed, BLUE HOUR with ブルーアワー under it comes up low and small over the live crossing at the hour,
@@ -1007,10 +1007,10 @@ principles, a place to be found has to be:
 - one fact with its words: `tools/find_probe.js` plays the frame to its camera and takes stills from where the world
   stops, from the standpoint and from points given, with what the finder says at each, and after a hint asked for.
 
-Learnt from games that hide a place in a picture or a word: the paintings of *Elden Ring*, found by standing where they
-were painted; the memories of *Breath of the Wild*, photographs matched to the land; the treasure maps of *Red Dead
-Redemption 2*, drawings of a view. And from games that trust the player to look before they are helped: *The Witness*
-and *Return of the Obra Dinn* give no hints at all, and the *Professor Layton* games give theirs only when asked, three
+Learnt from games that hide a place in a picture or a word: the paintings of a dark-fantasy open world, found by standing where they
+were painted; the memories of an open-world fantasy adventure, photographs matched to the land; the treasure maps of a
+frontier western, drawings of a view. And from games that trust the player to look before they are helped: an island
+puzzle game and a ghost-ship deduction game give no hints at all, and a series of puzzle adventures gives its hints only when asked, three
 to a puzzle, each saying more than the last. In each the clue is the place's own and the answer is given on the spot. Nothing of theirs is copied; the split-image line is a camera's own (the focusing screens of the 1950s
 and the rangefinders' coincident images).
 
@@ -1074,10 +1074,10 @@ the second frame's goal. Read against what the openings of the big narrative gam
 
 | What they do | The work it is taken from (design only) | What Blue Hour did | What it does now |
 |---|---|---|---|
-| Show the ordinary world under the player's own feet before it breaks: a strangeness is measured against a normal the player has walked | *The Last of Us* (2013), the evening at home before the outbreak; *Life is Strange* (2015), the classroom before the rewind; *Control* (2019), the lobby before the Oldest House turns | One second of the street, then the Stop. A held crowd means little to a player who never walked a running one, and the doc's own rule (*a street that merely stands still looks like a photograph of a street*) asks for that contrast | Half a minute to a minute of the live Scramble under the player's control while the office talks: the lights, the crowd crossing round them, the sound |
-| Give the player a goal before the inciting incident, so that it interrupts *their* plan | Most mission openings; *Control* again, a job that is not the job; the interest curve (Schell, *The Art of Game Design*): a hook, then rising interest, never a valley without a pull out of it | The job was read on a card and then explained after the first frame was over | The goal and the mark come with the call's first word: *The north-west kerb, across the road. One photograph of it, at 17:14* |
-| Let the player's own act cause the incident | *Life is Strange*, the hand raised in the washroom; rule 4 of this story, *a camera is raised to her corner at the hour, as his was* | The world stopped by itself, a second after a card | The player raises their own camera to her corner; held on it a moment, the world stops **in the finder**: the brake, the ring and the hanging leaves are seen through the lens, then the camera comes down for the Stop's turn round you and the title |
-| Carry exposition while the player moves; never a silence with nothing to do after a peak | *Firewatch* (2016), the radio while you walk; *Marvel's Spider-Man* (2018) and *GTA V* (2013), calls taken hands-free while you travel; *Half-Life 2* (2004), walk-and-talk | Ten seconds of nothing after the first print, then a call that held the walk | The call is before the Stop, hands-free (`hud.js` dialogue `free`: subtitles at the foot of the frame, passing by themselves at reading pace, E passing one sooner, the street's keys and the stick still the player's). After the first print the second frame's goal comes as time runs (2.2 s, as every other frame), with the after-lines over it |
+| Show the ordinary world under the player's own feet before it breaks: a strangeness is measured against a normal the player has walked | A story-driven survival game (2013), the evening at home before the outbreak; a time-rewind adventure (2015), the classroom before the rewind; a supernatural office thriller (2019), the lobby before the building turns | One second of the street, then the Stop. A held crowd means little to a player who never walked a running one, and the doc's own rule (*a street that merely stands still looks like a photograph of a street*) asks for that contrast | Half a minute to a minute of the live Scramble under the player's control while the office talks: the lights, the crowd crossing round them, the sound |
+| Give the player a goal before the inciting incident, so that it interrupts *their* plan | Most mission openings; the office thriller again, a job that is not the job; the interest curve (Schell, *The Art of Game Design*): a hook, then rising interest, never a valley without a pull out of it | The job was read on a card and then explained after the first frame was over | The goal and the mark come with the call's first word: *The north-west kerb, across the road. One photograph of it, at 17:14* |
+| Let the player's own act cause the incident | The time-rewind adventure, the hand raised in the washroom; rule 4 of this story, *a camera is raised to her corner at the hour, as his was* | The world stopped by itself, a second after a card | The player raises their own camera to her corner; held on it a moment, the world stops **in the finder**: the brake, the ring and the hanging leaves are seen through the lens, then the camera comes down for the Stop's turn round you and the title |
+| Carry exposition while the player moves; never a silence with nothing to do after a peak | A first-person wilderness mystery (2016), the radio while you walk; a superhero open world (2018) and a city sandbox game (2013), calls taken hands-free while you travel; a story-driven first-person shooter (2004), walk-and-talk | Ten seconds of nothing after the first print, then a call that held the walk | The call is before the Stop, hands-free (`hud.js` dialogue `free`: subtitles at the foot of the frame, passing by themselves at reading pace, E passing one sooner, the street's keys and the stick still the player's). After the first print the second frame's goal comes as time runs (2.2 s, as every other frame), with the after-lines over it |
 | Let the strange cut into the ordinary | The dropped call, the radio gone dead | The Stop came between nothing and nothing | The Stop cuts the office off mid-word (`dlg.cut`); as time runs again the office is back on the line, one line hands-free: *Kagami? …Kagami. You dropped off the line. Ring me when you have it.* Nobody else saw the crossing stop |
 
 So the first frame plays:
@@ -1111,8 +1111,8 @@ without the job. `tools/opening_play.js` plays it on a desktop and a phone and f
 A case left unfinished says so on the title, with a second button to start the evening again.
 
 **The mark says what it is of.** One mark in the frame and one light in the street, and their shape says what is
-asked, the way a quest marker and an interaction prompt are told apart in *The Witcher 3*, *Ghost of Tsushima*
-and *Death Stranding* (shape and colour first, words second; nothing copied from them):
+asked, the way a quest marker and an interaction prompt are told apart in the open-world role-playing,
+samurai and courier games (shape and colour first, words second; nothing copied from them):
 
 | Kind | In the frame | Reads | The light |
 |---|---|---|---|
@@ -1151,7 +1151,7 @@ until `game.js` `updateRoute` left the kind `frame` out; `tools/story_play.js` h
 net under him: he is a dog, and the player may not be following). Someone to talk to is marked *Talk* only when
 near (12 m) and in sight (`ctx.seen`, a ray against the collision world): a speech mark across a wall 116 m off
 said only that someone stood behind it. He rides a lift at the player's side, and is not lost at the bottom and
-found at the top. Learnt from *Ico*, *The Last Guardian* and *Firewatch*, where a companion or the place itself
+found at the top. Learnt from the companion adventures of the 2000s and 2010s and a wilderness mystery, where a companion or the place itself
 carries the way; nothing of theirs is copied. `tools/story_play.js` fails a frame in which he leads and the
 way is shown twice.
 
@@ -1215,14 +1215,14 @@ play and their makers' accounts (what is adopted is in the last column; nothing 
 
 | Work | How the way is shown | Taken |
 |---|---|---|
-| *Dead Space* (2008, 2023) | The locator: a line along the floor down the navigation mesh's path to the goal, on a button | The way is the walkable route, never the straight line |
-| *Fable II* | A golden trail of breadcrumbs along the path, always on | The gold line on the paving, and that it is the same route as everything else |
-| *Red Dead Redemption 2*, *Marvel's Spider-Man* | A waypoint, and a GPS route along the roads on the minimap; the distance shown is the route's | Metres along the way, not as the crow flies |
-| *The Last of Us Part II* | No marker; companions lead, light and paint lead; *navigation assistance* turns the camera along the critical path, not at the goal | The companion leads; any pointer points down the path |
-| *Uncharted 4* | Environmental leading (light, colour, a climbable edge); a hint turns the camera to the next step | The next step, not the end |
-| *Ghost of Tsushima* | The guiding wind toward the goal; foxes and birds that lead to a place | A creature that leads (Hachi); a straight pointer only where the land is open |
-| *Death Stranding* | The scanner reads the ground; the route is planned on the map and shown as a line | A way that knows the ground |
-| *Horizon* | A compass marker and its distance, straight-line | Its fault in a city: a straight pointer is wrong wherever a block stands between |
+| A science-fiction horror game (2008, 2023) | The locator: a line along the floor down the navigation mesh's path to the goal, on a button | The way is the walkable route, never the straight line |
+| A fantasy role-playing game (2008) | A golden trail of breadcrumbs along the path, always on | The gold line on the paving, and that it is the same route as everything else |
+| A frontier western, a superhero open world | A waypoint, and a GPS route along the roads on the minimap; the distance shown is the route's | Metres along the way, not as the crow flies |
+| A story-driven action game (2020) | No marker; companions lead, light and paint lead; *navigation assistance* turns the camera along the critical path, not at the goal | The companion leads; any pointer points down the path |
+| A treasure-hunting action game (2016) | Environmental leading (light, colour, a climbable edge); a hint turns the camera to the next step | The next step, not the end |
+| A samurai open world | The guiding wind toward the goal; foxes and birds that lead to a place | A creature that leads (Hachi); a straight pointer only where the land is open |
+| A courier open world | The scanner reads the ground; the route is planned on the map and shown as a line | A way that knows the ground |
+| A post-apocalyptic open world | A compass marker and its distance, straight-line | Its fault in a city: a straight pointer is wrong wherever a block stands between |
 
 From first principles: a sign answers the question the player is asking at that moment, which is *which way do I go
 now?*, and the true answer is the direction of the next turn of the walkable way, not the bearing of the goal. In open
@@ -1283,11 +1283,11 @@ as a switch when it has no warning, when everyone changes in the same instant, w
 it lands on no beat of the story; a cut hides all four instead of mending them, and this story pays for a cut more than
 most: the frames run on in one evening with no cut between them, the only thing that bends time in it is the Stop (a
 sky hurried past in a few seconds would be a second one), and the crossing blooming into umbrellas is the picture of the
-place, not a seam to hide. Games that do this well in their engines (*Red Dead Redemption 2*'s storms, *Death
-Stranding*'s timefall, *Ghost of Tsushima*'s wind as a cue, the walk-and-talks of *The Last of Us Part II*) give the
+place, not a seam to hide. Games that do this well in their engines (a frontier western's storms, a courier
+game's time-ageing rain, a samurai game's wind as a cue, the walk-and-talks of a story-driven action game) give the
 weather a warning, a first touch and a spread through the people, and let a big change happen while the player is
-listening to someone, so that it is seen when they look up; games that set their weather by the chapter (*Yakuza*,
-*Persona 5*'s calendar) cut between days, which this evening has not. Adopted, in the design only: the cloud lowers over
+listening to someone, so that it is seen when they look up; games that set their weather by the chapter (a Tokyo crime
+saga, a Tokyo role-playing game's calendar) cut between days, which this evening has not. Adopted, in the design only: the cloud lowers over
 half a minute as the frame begins, while the player crosses to her (`rain_on: "meet"` on the frame, `story.js` `rain`;
 the birds go and the leaves lift with it); her first word brings the first drops, and the rain builds over half a minute
 while the street darkens as it wets; each of the crowd puts an umbrella up in their own moment, a few at the first drops
@@ -1378,15 +1378,15 @@ from what a player wants of it, not from the old free game this map once had:
   dog is already on his way home, and the same night goes on round you, at its hour and under its sky. Only the way from
   the walk into the story opens the page again, straight into the first episode, as *Play it again* does.
 
-What the games that have one do, and what was taken. *Assassin's Creed Origins*' Discovery Tour (2018) is a way in of
-its own beside the campaign: the whole world to wander, with its quests, combat and time limits taken out. *Mafia:
-Definitive Edition*'s Free Ride (2020) is chosen from the main menu, and in it the hour and the weather are the
-player's, where the story's missions fix both. The *Yakuza* series' Premium Adventure (*Yakuza 0*, 2015, among others) is
+What the games that have one do, and what was taken. A historical open world's educational tour mode (2018) is a way in of
+its own beside the campaign: the whole world to wander, with its quests, combat and time limits taken out. A gangster
+remake's free-roam mode (2020) is chosen from the main menu, and in it the hour and the weather are the
+player's, where the story's missions fix both. A Tokyo crime saga's free-roam mode after the story (2015, among others) is
 the city after the story, free to roam with the story's world left as it was. Flight simulators ask the hour and the
 weather before a free flight. And the long unnarrated walks through Tokyo filmed for the web, at night, in the rain, are
-what a walk here is for. Adopted: Discovery Tour's separate way in, with the story's goals and its clock taken out;
-Free Ride's hour and sky chosen before setting out and changed in the menu after; Premium Adventure's walk after the
-story, from the place the story ends, without a lock (Yakuza opens it only after the end; this walk has nothing of the
+what a walk here is for. Adopted: the tour mode's separate way in, with the story's goals and its clock taken out;
+the free-roam mode's hour and sky chosen before setting out and changed in the menu after; the crime saga's walk after the
+story, from the place the story ends, without a lock (that series opens it only after the end; this walk has nothing of the
 case in it to keep back); the flight simulator's choice made over the live view. Nothing of those games' look or words is
 used.
 
@@ -1441,10 +1441,10 @@ first principles:
 
 What was taken, and from where (design only; nothing of their look, words or code): the opening that comes down from a
 whole city to a few people in it (*West Side Story*, 1961, which opens looking straight down on Manhattan and comes
-down into one playground; *Grand Theft Auto V*, 2013, whose change of character drops from the map's height to one
+down into one playground; a city sandbox game, 2013, whose change of character drops from the map's height to one
 person in the street); the unbroken flight of the FPV drone one-takes (*Right Up Our Alley*, 2021, one flight through a
 whole building); the fly-to of web maps and globes for its pace (above; the idea, from the paper, not code); and the
-viewpoints of the *Assassin's Creed* games, from which the city round you is shown and its places put on your map, for
+viewpoints of the historical open-world games, from which the city round you is shown and its places put on your map, for
 the names. On the page: `cities/shibuya/city.json` `game.walk.overture`, `web/game/overture.js` (`fly`, `marks`, guide
 `none`, the title's `style: card`, `{tokens}` the game fills, the hold for the level), `web/game/game.js` (`startWalk`,
 `walkFilmMake`). `tools/walk_open.js` takes a still of each shot and checks the camera's clearance over the roofs and
@@ -1453,7 +1453,7 @@ from the trees' crowns (`FILM=1`: the whole film with its score); `tools/walk_pl
 **The title's ways in, one list (November 2026).** On a phone the walk's button stood taller than the episode's (its
 second line wrapped under it), and on a desktop the title's ways in were three widths and three looks: an amber one, a
 paper one, a grey one. The owner asked how a AAA game sets this, and for the walk first while the episodes are being
-finished. A main menu in a game of that kind (*The Last of Us Part II*, *Ghost of Tsushima*, among others) is one list
+finished. A main menu in a game of that kind (the story-driven action and open-world games of 2020, among others) is one list
 over the live scene: every entry in one type and size, one under another, one entry selected from the start and the
 selection the only thing lit, moved by the arrows or the d-pad and pressed by Enter or A. Adopted (`story.css` "the
 title's ways in", `walk.js`, `game.js` `titleLead`): the ways in are one list, every row the same width and height and
@@ -1497,12 +1497,12 @@ principles rather than from the old free game's panels:
 - *The story keeps none of it.* In an episode nothing but the story's own rides are offered (`currentAction`: an action
   marked `walk` passes on the walk only).
 
-What the games that do this do, and what was taken (design only; nothing of their look, words or code): *Grand Theft
-Auto V*'s one key to get into whatever stands beside you and out again anywhere, and its aircraft that wait on pads and
+What the games that do this do, and what was taken (design only; nothing of their look, words or code): a city sandbox
+game's one key to get into whatever stands beside you and out again anywhere, and its aircraft that wait on pads and
 roofs (the pad on the roof, adopted; taking anyone else's car, not: this is a calm walk, and a camera's owner does not
-steal); *Mafia: Definitive Edition*'s Free Ride and *Cyberpunk 2077*'s own car called to you (adopted as Bring your car);
-*Red Dead Redemption 2*'s horse that comes when whistled but is otherwise where you left it (the car stays where it is
-parked); *Forza Horizon*'s and the flight simulators' instruments reduced to what the moment needs (one line under the
+steal); a gangster remake's free-roam mode and a futuristic role-playing game's own car called to you (adopted as Bring your car);
+a frontier western's horse that comes when whistled but is otherwise where you left it (the car stays where it is
+parked); an open-world racer's and the flight simulators' instruments reduced to what the moment needs (one line under the
 hour); the contextual prompts already used by the story (shown when the action is possible).
 
 **The walk's menu and its camera (issue 147, November 2026).** The launch review of the walk (issue 134) found its
@@ -1533,7 +1533,7 @@ and a player who did not open the menu never learnt the car would come. Now it i
 top right (*Your car*, with C on a keyboard; on a phone its icon over the camera's), shown whenever you are on foot, and
 C is in the keys' line as you set out. Called, it does not appear at the kerb: it comes up the kerb's lane over the last
 twenty metres, in at 30 km/h and slowing evenly, and stops beside you with a toot (`game.js` `bringCar`, `carComing`),
-as the cars that come when called in *Cyberpunk 2077* and *Mafia* arrive rather than appear. Where there is no room to
+as the cars that come when called in the open-world role-playing and gangster games arrive rather than appear. Where there is no room to
 come from (traffic there, a wall), it stands at the kerb at once, as before. Mr Oda's story (below) sends you to it.
 
 **People with something to say (November 2026).** The owner asked for the walk to have people to talk to, with stories,
@@ -1606,7 +1606,7 @@ and a speech mark over those who can talk, as the big open-world games do. Worke
   passport; E beside them now reads them on the walk too, without the passport's stamp.
 - *A photographer's list: the views of Shibuya.* Photography is the trade of the one you play and the walk's own verb, so
   besides the stories the walk keeps a list of six views to find with the camera, as an open world keeps its landmarks
-  to photograph (*Marvel's Spider-Man*'s, *Ghost of Tsushima*'s vistas): Hachiko, the Center Gai arch, 109 at the fork,
+  to photograph (a superhero open world's landmarks, a samurai open world's vistas): Hachiko, the Center Gai arch, 109 at the fork,
   SHIBUYA SKY from the street, the scramble from SKY EDGE and the GEO COMPASS (`game.json` `walk.views`). Each is found
   the first time a photograph has it in frame from where it is seen (from beside the statue, from the street for the
   tower, from the roof's edge for the crossing), with its name over the street (*A view of Shibuya · 2 of 6*) and a
@@ -1614,8 +1614,8 @@ and a speech mark over those who can talk, as the big open-world games do. Worke
   each found view as its own picture with when it was taken, each still to find as a dark frame with where to look.
   Nothing is owed: no view gates a story, and none is on a map.
 - *The street's own moments (November 2026, the owner's asking).* Every two or three minutes on foot, someone of the
-  street has a small favour to ask, as an open world's random encounters come to you on the road (*Red Dead Redemption
-  2*'s strangers, GTA's random events, the *Yakuza* series' street events): Chloe and Sam from Melbourne want their
+  street has a small favour to ask, as an open world's random encounters come to you on the road (a frontier
+  western's strangers, a city sandbox's random events, a Tokyo crime saga's street events): Chloe and Sam from Melbourne want their
   picture taken with the crossing behind them, Mrs Endo one of herself for a grandson who says she never sends him any,
   Ren asks whether SHIBUYA SKY is this way, and Chloe and Sam where the famous dog is (`game.json` `walk.events`). Each
   walks in to where they would stand at one of three corners of the crossing (`event_spots`), from a dozen metres off
@@ -1632,8 +1632,8 @@ and a speech mark over those who can talk, as the big open-world games do. Worke
 showing what there is to do, then called away by someone else, leaving you free. Reviewed against what the best open
 worlds do and against this story:
 
-- *What is right in it:* a welcome inside the world rather than a card of instructions (the diegetic opening of *Red
-  Dead Redemption 2*, *GTA V*'s first calls, *Marvel's Spider-Man*'s voice in the ear), a person's warmth before the
+- *What is right in it:* a welcome inside the world rather than a card of instructions (the diegetic opening of a
+  frontier western, a city sandbox's first calls, a superhero open world's voice in the ear), a person's warmth before the
   freedom, and an exit that hands you to the street.
 - *What would cost the story:* *you came late* is the story's own first line, Sumiko's, the hook the whole case turns
   on, and a friend saying it first on the walk wears it out; Kagami has no friend in the story (the arc is a person who
@@ -1658,14 +1658,14 @@ worlds do and against this story:
   The warmth is the office giving the one who is always *out on a job* an evening, which is Kagami's arc touched once,
   lightly, without a word of the case.
 
-What the games that do this do, and what was taken (design only; nothing of their look, words or code): the *Yakuza* /
-*Like a Dragon* series' substories, short comic or touching stories in two or three beats met in the street, which
-teach the city's pastimes; *Red Dead Redemption 2*'s strangers, met where they live, whose stories go on when you come
-back; *The Witcher 3*'s and *Ghost of Tsushima*'s marks over whoever has something for you, which appear as you near
-them rather than on a map; *Persona 5*'s and *The World Ends with You*'s Shibuya, where the crowd's own words float over
+What the games that do this do, and what was taken (design only; nothing of their look, words or code): a Tokyo crime
+saga's substories, short comic or touching stories in two or three beats met in the street, which
+teach the city's pastimes; a frontier western's strangers, met where they live, whose stories go on when you come
+back; the open-world role-playing and samurai games' marks over whoever has something for you, which appear as you near
+them rather than on a map; the Tokyo and Shibuya role-playing games' Shibuya, where the crowd's own words float over
 it as you pass. Adopted: a story in parts met in the street, each part one thing to do with what the walk already has;
 a mark that shows only near and fades by distance; the corner's one line for what was asked; the menu's list of the
-stories with a word on where to look (*Yakuza*'s substory list, *Ghost of Tsushima*'s Tales); the overheard words over
+stories with a word on where to look (the crime saga's substory list, the samurai game's tales); the overheard words over
 the crowd. Not adopted: a map of marks, rewards, or a mark over every passer-by (the crossing has hundreds,
 and a mark on each says nothing).
 
@@ -1712,10 +1712,10 @@ way), `web/game/walk.js` (the corner's line, the told card, your car's button). 
 its end, takes Taro's photograph from the helicopter over the crossing, and calls the car from the corner.
 
 **Somewhere to sit (November 2026).** There was no bench within 150 m of the crossing, and sitting existed only for a
-theatre's seats the map does not have. The best open worlds give the player places to stop and look: *Red Dead
-Redemption 2*'s benches and camp seats, where the camera stands back and the world goes on round you; *Ghost of
-Tsushima*'s haiku spots and vistas, a seat with a framed view and the head free to look round it; the *Yakuza* series'
-places to stop in Kamurocho, where watching the street is the thing to do. Worked from first principles: the crossing
+theatre's seats the map does not have. The best open worlds give the player places to stop and look: a frontier
+western's benches and camp seats, where the camera stands back and the world goes on round you; a samurai
+open world's haiku spots and vistas, a seat with a framed view and the head free to look round it; a Tokyo crime saga's
+places to stop in its red-light district, where watching the street is the thing to do. Worked from first principles: the crossing
 is a show that repeats every two minutes (the crowd gathers at the kerbs, the lights turn, everyone goes at once), and
 the place to watch it from is where the people of Shibuya watch it, at ground level from Hachiko Square.
 
@@ -1741,8 +1741,8 @@ the place to watch it from is where the people of Shibuya watch it, at ground le
 - *Out again at once.* E or a tap on *Stand up*, and you are on the square where you stood.
 
 What was taken (design only; nothing of those games' look, words or code): the bench's sit action with the camera
-pulled back to frame the world (*Red Dead Redemption 2*); the seat with a composed view and free look, recentring when
-left alone (*Ghost of Tsushima*); watching the street as a pastime in itself (*Yakuza*). Not taken: a rest that heals or
+pulled back to frame the world (a frontier western); the seat with a composed view and free look, recentring when
+left alone (a samurai open world); watching the street as a pastime in itself (a Tokyo crime saga). Not taken: a rest that heals or
 saves, or a cut to black. On the page: `web/game/perch.js` (the seats, the shot, the time-lapse), `web/game/game.js`
 (`sitDown`, `standUp` with a perch, its action, its camera branch); `tools/walk_play.js` sits on the wall, checks
 the shot, the drag, the time-lapse and the crossing's all-walk from the seat, and stands (`WALK_ONLY=sit` for that
@@ -1773,9 +1773,9 @@ bought by advertisers rather than kept to a clock (shunkosha.co.jp, 2026-04-08; 
 half minutes stays); a meeting crowd at Hachiko on the hour and a rush before the last trains, for which no count was
 found. Seibu Shibuya's A and B wings closed for good on 30 September 2026, and Tokyu's department stores before it.
 
-How it is told, from the open worlds whose towns keep hours (design only, nothing of their look or words): *Red Dead
-Redemption 2*'s and *Ghost of Tsushima*'s worlds that change by the hour without saying so, and the *Yakuza* series'
-Kamurocho, whose night has its own places and people; *Animal Crossing*'s and *Majora's Mask*'s shops that close and
+How it is told, from the open worlds whose towns keep hours (design only, nothing of their look or words): a frontier
+western's and a samurai game's worlds that change by the hour without saying so, and a Tokyo crime saga's
+red-light district, whose night has its own places and people; the life-simulation and time-loop adventure games' shops that close and
 events kept to a clock the player learns. Adopted: the world does it by itself, from its own systems; a quiet word a few
 minutes before, in the walk's corner, under the date in its mono, never over the storyline's line and never more than
 one (*CROSSING LIGHT · 20:00 · SHIBUYA SKY's roof*, then *Now · ...*); its name over the street as it begins, as a story
@@ -1894,20 +1894,19 @@ routines' own doing, by where and when they are written. The beat budgets and a 
 (`tools/check.sh budget`, `mem`). A phone keeps the routines whose every place is in its district (`district.py`).
 
 **How games do it, and what was taken.** Learned from their design, nothing copied:
-- *The Legend of Zelda: Majora's Mask*: each scheduled person's script takes the day and the time and returns where
+- A three-day time-loop adventure (2000): each scheduled person's script takes the day and the time and returns where
   they are and what they do; a schedule is a pure function of the clock. Taken: `plan(clock, sky)`.
-  (zeldawiki.wiki, "MM Schedule"; the decompilation project's notes on its schedule scripts.)
-- *Stardew Valley*: one schedule per person in a data file, each entry a time, a place, a facing and an animation,
+  (A fan wiki's page on its schedules; the decompilation project's notes on its schedule scripts.)
+- A farming life-simulation game: one schedule per person in a data file, each entry a time, a place, a facing and an animation,
   with variants chosen by the day and the rain. Taken: the row (time, place, facing), and the rain variant (`if`).
-  (stardewvalleywiki.com, "Modding:NPC data".)
-- *Oblivion and Skyrim*: AI process levels by distance; an actor out of the player's cell moves by elapsed time along
-  its way, not by its navigation mesh. Taken: out of reach, place from time alone. (cs.uesp.net, "GetProcessLevel".)
-- *Assassin's Creed Unity*: "AI recycling", a pool of full people swapped onto cheap crowd members near the player.
-  Taken: a routine borrows a crowd walker, it does not bring a body of its own. (GDC 2015, "Massive Crowd on
-  Assassin's Creed Unity".)
+  (Its wiki's modding page on its people's data.)
+- The open-world fantasy role-playing games of 2006 and 2011: AI process levels by distance; an actor out of the player's cell moves by elapsed time along
+  its way, not by its navigation mesh. Taken: out of reach, place from time alone. (Their construction set's wiki, "GetProcessLevel".)
+- A historical open world set in revolutionary Paris: "AI recycling", a pool of full people swapped onto cheap crowd members near the player.
+  Taken: a routine borrows a crowd walker, it does not bring a body of its own. (GDC 2015, on its massive crowd.)
 - *Unreal's Mass*: levels of detail with a hard count per level. Taken: a cap on those lent at once.
-- *Shenmue*: shops and people run by the in-game clock. A place made of a few recurring people is the lesson of
-  Majora's Mask's Clock Town and Shenmue's Dobuita alike.
+- An open-town adventure (1999): shops and people run by the in-game clock. A place made of a few recurring people is the lesson of
+  the time-loop adventure's town and that adventure's neighbourhood alike.
 
 **What Shibuya's evening holds, and from where.** Station attendants and the Hachiko exit's koban (gotokyo.org); the
 statue as the meeting place, and the queue to photograph it (gotokyo.org, japantravel.com); buskers moved on by the
@@ -2014,8 +2013,8 @@ first was to be found from the words. What was wrong, and is mended:
 The owner asked for the plot, the words, the hints and the places to be checked from first principles against the
 best detective games. What a detective story owes its player, in one line each, and what failed it:
 
-1. **The player draws the conclusion; the story confirms it.** Obra Dinn never says *you are right* until the player
-   has said it; Ace Attorney's witness says the contradiction only after it is presented. Here the answer to two of
+1. **The player draws the conclusion; the story confirms it.** The ghost-ship deduction game never says *you are right* until the player
+   has said it; a courtroom adventure's witness says the contradiction only after it is presented. Here the answer to two of
    Sumiko's three questions was recited before she asked: Tatsuo said *he thought she had done it* and *she said nothing
    for sixty, because she thought he had done it for her*; the words over frame 5's picture and its note in the file
    said *each of them believed the other had done it, and kept silent*; Akira said *I thought: she has done it*. The
@@ -2066,8 +2065,8 @@ best detective games. What a detective story owes its player, in one line each, 
    line.
 5. **What held.** One question per frame, answered by a print and turned over (the false solution at frame 3, the boots
    at 4, the brother at 5); a liar broken by evidence presented (Tatsuo, the roof's print); failure that costs the minute
-   and is seen; hints asked for, three, each saying more, the second inside the fiction (the dog), as *Professor Layton*
-   does; places found from things in the street and from the roll itself (frame 6), and one by geometry (frame 7); the
+   and is seen; hints asked for, three, each saying more, the second inside the fiction (the dog), as the puzzle adventures
+   do; places found from things in the street and from the roll itself (frame 6), and one by geometry (frame 7); the
    player's own words kept and answered (the accusation struck through); the opening shot planting the last reveal (the
    living voice of *you came late*).
 
@@ -2187,7 +2186,7 @@ a picture, if they do not meet a step apart near the middle of the print, or if 
 
 The owner asked whether the play could be raised without adding a system: the story has one verb, the camera, so the
 way up is for each act of it, and each answer, to carry more of the player's own judgement. The proposal put was to
-answer by presenting evidence against testimony, as *Ace Attorney* does, instead of choosing one of three sentences.
+answer by presenting evidence against testimony, as the courtroom adventures do, instead of choosing one of three sentences.
 It was tested against what a deduction owes its player. (The other, the last frame taken as the two meet, is the
 section above.)
 
@@ -2197,7 +2196,7 @@ and a wrong answer points at what to look at again; and nothing on the screen gi
 
 | Where | What it asked | What failed |
 |---|---|---|
-| 5, Tatsuo | *He says he was in the cut all afternoon, minding the pumps. Tell him what the roof saw*, then a print | The question named both the lie and the evidence. The story's one liar, and the one place *Ace Attorney* was promised, asked nothing |
+| 5, Tatsuo | *He says he was in the cut all afternoon, minding the pumps. Tell him what the roof saw*, then a print | The question named both the lie and the evidence. The story's one liar, and the one place a courtroom adventure's cross-examination was promised, asked nothing |
 | 7, Sumiko | a print, then one of three sentences, for each of three questions | The question named the print (*show me where it changed hands*), the print gave the sentence (the foreman's own frame, then *the foreman, her brother*), and the right sentence was the long, specific one. Two of the three were things a witness had said outright: a test of memory dressed as a deduction |
 
 **Evidence against testimony fits a liar, and the story has one.** Contradiction is the strongest deduction a game
@@ -2229,9 +2228,9 @@ Not taken, and why: answering Sumiko with a line chosen from the log (*present a
 into finding a sentence in a hundred, and it loses the one inference: nobody says that Akira believed she had done it,
 so no line can be presented for it.
 
-Learnt from (design only; nothing of their look, characters or text is used): *Ace Attorney* (2001–), the
-cross-examination, a statement pressed and evidence presented, judged as a pair; *Return of the Obra Dinn* (2018) and
-*The Case of the Golden Idol* (2022), a conclusion made by naming people from a list of everyone rather than choosing
+Learnt from (design only; nothing of their look, characters or text is used): a courtroom adventure series (2001–), the
+cross-examination, a statement pressed and evidence presented, judged as a pair; a ghost-ship deduction game (2018) and
+a fill-in-the-blanks deduction game (2022), a conclusion made by naming people from a list of everyone rather than choosing
 an author's sentence. `tools/story_play.js` presses Tatsuo's statements and names Sumiko's answers as a player who knows
 them would (state `want`), with a still of each list; `SLIP=5` and `SLIP=7` answer them wrongly until the one asked sees
 through the player.
@@ -2244,9 +2243,9 @@ sample, seven players begun and two at the last card, but they said where it hur
 The engaged time overstated it: an open dialogue or any moment of a Stop counted as engaged with nobody at the keys, so a
 box left open for half an hour read as half an hour of play. Now only what is watched with no hand on anything counts
 without input (the Stop falling, the dog's film, a flight, a call; `web/telemetry.js`), and the rest as everywhere else.
-Learnt from (design only; nothing of their look, characters, words or code is used): *Ace Attorney* (2001–), *The Case
-of the Golden Idol* (2022), *Return of the Obra Dinn* (2018), *L.A. Noire* (2011), the *Telltale* adventures (2012–),
-*Firewatch* (2016), *Journey* (2012), *The Last Guardian* (2016) and *Ghost of Tsushima* (2020).
+Learnt from (design only; nothing of their look, characters, words or code is used): the detective, courtroom and
+deduction games of 2001 to 2022, the episodic choice adventures of the 2010s, and the wordless and companion-led
+adventures and open worlds of 2012 to 2020.
 
 **The summation is never lost (frame 7).** The two players who reached it were seen through eight times between them:
 two wrong answers and the frame was taken up again from her kerb, the crossing, her five lines and every question before
@@ -2254,10 +2253,10 @@ the one that was missed. What the best detective games do with a wrong answer:
 
 | Work | A wrong answer | The evidence while answering |
 |---|---|---|
-| *Ace Attorney* | costs a share of a penalty bar, and the judge says why it is wrong; only an empty bar ends the trial | the Court Record is open on the desk while evidence is presented |
-| *The Case of the Golden Idol* | costs nothing but time; the game says how many of a scene's blanks are wrong when few are | the notes and every scene's clues are on the same screen as the blanks |
-| *Return of the Obra Dinn* | is never confirmed alone: the book says *correct* only when three fates hold together, so a guess cannot be checked one at a time | the logbook, the crew list and every memory are at hand |
-| *L.A. Noire* | an accusation of a lie needs the evidence from the notebook; a wrong one loses the line of questioning, not the case | the notebook, always |
+| A courtroom adventure | costs a share of a penalty bar, and the judge says why it is wrong; only an empty bar ends the trial | the Court Record is open on the desk while evidence is presented |
+| A fill-in-the-blanks deduction game | costs nothing but time; the game says how many of a scene's blanks are wrong when few are | the notes and every scene's clues are on the same screen as the blanks |
+| A ghost-ship deduction game | is never confirmed alone: the book says *correct* only when three fates hold together, so a guess cannot be checked one at a time | the logbook, the crew list and every memory are at hand |
+| A 1940s detective game | an accusation of a lie needs the evidence from the notebook; a wrong one loses the line of questioning, not the case | the notebook, always |
 
 Adopted: the case is the player's to argue, so nothing of it is played twice for one answer. A wrong answer is answered
 for what was said, as before (*I tore free and ran, and left him on his feet*), and costs something the player can see:
@@ -2267,7 +2266,7 @@ The second wrong answer on one question says more (`wrong2`: where to look, in h
 answers it when the roll is laid out (*look again*), as a judge would point at the record. The third, and she says it
 herself (`told`): the case goes on, and the file and the last card keep that she had to (*She answered one question
 herself*). A right answer is written down too, and when all three are settled the file says in one line that they hold
-together, and how many were the player's own (Obra Dinn's confirmation, given once the whole case stands). The roll and
+together, and how many were the player's own (the ghost-ship game's confirmation, given once the whole case stands). The roll and
 the file are at hand from inside every question: one more answer, *The roll and the file*, opens them over it, and
 closing them asks the same question again, the name already given kept if it was the print being asked for
 (`atHand`). Kept: the name first and then the print, judged as a pair, so that a guesser of seven names and as many
@@ -2278,9 +2277,9 @@ who has waited sixty-two years, and her patience is the story's subject, not a m
 stopping and reaching her. In the stills of a first play the reason is plain: the view after the dog's entrance looks
 north across the crossing, and she is thirty metres off at the far kerb behind a hundred people standing exactly as
 still as she does; the one thing that told her from them was that she turns her head. The goal said *Walk to her*, and
-the dog led, but a player has to see where before they follow. *Journey* puts a light on the mountain and never says a
-word about it; level designers lead the eye with a clear line through a crowded frame; *The Last Guardian* and *Ghost of
-Tsushima* show the way with something of the world (the creature's gaze, the wind) instead of a marker. Adopted, with no
+the dog led, but a player has to see where before they follow. A wordless desert pilgrimage puts a light on the mountain and never says a
+word about it; level designers lead the eye with a clear line through a crowded frame; a companion adventure and a samurai
+open world show the way with something of the world (the creature's gaze, the wind) instead of a marker. Adopted, with no
 word added: under the flash of the Stop, where nobody is seen to move, the held crowd stands out of a lane from you to
 her a little wider than two people walking abreast (`story.js` `stop`, `ctx.clear`), so that she stands at the end of an
 open line through the crossing and the dog runs down it; and she has the halation an old exposure has round its
@@ -2291,7 +2290,7 @@ has the same.
 **The question the detective waits on (frame 3, after its print).** One player sat half an hour in this beat; the page
 recorded the roll being opened in it. After the print the detective asks the player to say it was her, or not: a choice
 with no right answer and no time, the first time the story asks the player to commit, and it sends them to the roll to
-weigh it, with the question waiting under the roll and nothing on the screen to say so. The *Telltale* adventures treat
+weigh it, with the question waiting under the roll and nothing on the screen to say so. The episodic choice adventures treat
 silence as an answer: the choice has a visible time, and saying nothing is remembered like anything said. Adopted: he
 waits thirty seconds (`wait_s`), shown as a hairline under the answers running down, held while the roll, the log or the
 menu is open; when it has run out the player has said nothing, which he answers as *not yet* (`silent`: *You say
@@ -2300,7 +2299,7 @@ over a waiting question closes on *Back to the question*.
 
 **The office's call (frame 1, after the first Stop).** Five long lines, about seven minutes a player, one of them for
 twenty-five minutes before reloading the page: a call is a thing heard, and it waited on a key at every line.
-*Firewatch*'s radio talk runs on by itself at the pace it is spoken, and is still the game's whole story. Adopted: three
+A wilderness mystery's radio talk runs on by itself at the pace it is spoken, and is still the game's whole story. Adopted: three
 lines with the same facts (who Kagami is to the office, the kerb, the client and his hour, the word on the plan, the
 sister), and every call (the prologue, a frame's message, the call before the helicopter) goes on by itself once a line
 is whole, after the time it takes to read it (`hud.js` `dialogue`, `auto`); a key or a tap still goes on at once, and
@@ -2390,15 +2389,15 @@ claim was not confirmed against a source in this session it is marked *from memo
 
 | Work or source | What it does | What is taken |
 |---|---|---|
-| *Return of the Obra Dinn* (2018) ([PC Gamer's review](https://www.pcgamer.com/uk/return-of-the-obra-dinn-review/)) | The tool's first use is the first story beat: the watch comes up at the first body, shows a death, and points to the next | The first print is the hook. Everything said before it is in its way |
-| *The Case of the Golden Idol* (2022) ([its developer on testing](https://www.gamedeveloper.com/road-to-igf-2023/-the-case-of-the-golden-idol-i-used-frequent-testing-to-improve-its-mystery-solving)) | A first case that is one frozen moment, solved in minutes; the complex ones frustrated testers until it was tested often | Frame 1 asks one small thing and answers it; issue 14's five players are the measure |
-| *Firewatch* (2016) ([its writer](https://www.gamedeveloper.com/design/writing-i-firewatch-i-and-capturing-the-beauty-of-being-alone)) | Who you are is given as a few choices, not as lines listened to | What Sumiko tells before the camera is in the hand is cut to what puts it there |
-| *Half-Life 2* (2004) ([The Escapist](https://www.escapistmagazine.com/half-life-2-pick-up-the-can/)) | "Pick up that can": a character's demand teaches the control | The walk's camera is taught by someone who needs a photograph taken |
-| *Yakuza 0* and the series' substories ([its director](https://www.pcgamer.com/games/rpg/like-a-dragon-series-director-sums-up-why-sidequests-are-essential-to-a-great-rpg-with-a-single-metaphor-a-good-main-dish-alone-will-not-earn-you-a-michelin-star)); *Red Dead Redemption*'s ambient events ([GameSpot](https://www.gamespot.com/articles/red-dead-redemption-exclusive-qanda/1100-6249985)) | An incident already under way in the street, seen before any prompt; walking on is an answer too | The walk's opening is seen, not found; a walker who does nothing is not held |
-| *TOEM* (2021) ([its makers](https://gamingtrend.com/feature/interviews/toem-interview/)); *Season* (2023); *Umurangi Generation* (2020) | The camera's use is a favour for a person; a photograph is the story's verb, never an extra | The first thing the walk's camera is for is her photograph, in the first two minutes |
+| A ghost-ship deduction game (2018) (PC Gamer's review) | The tool's first use is the first story beat: the watch comes up at the first body, shows a death, and points to the next | The first print is the hook. Everything said before it is in its way |
+| A fill-in-the-blanks deduction game (2022) (its developer on testing, Game Developer, Road to the IGF 2023) | A first case that is one frozen moment, solved in minutes; the complex ones frustrated testers until it was tested often | Frame 1 asks one small thing and answers it; issue 14's five players are the measure |
+| A first-person wilderness mystery (2016) (its writer, in Game Developer) | Who you are is given as a few choices, not as lines listened to | What Sumiko tells before the camera is in the hand is cut to what puts it there |
+| A story-driven first-person shooter (2004) (The Escapist) | "Pick up that can": a character's demand teaches the control | The walk's camera is taught by someone who needs a photograph taken |
+| A Tokyo crime saga's prequel and the series' substories (its director, in PC Gamer); a frontier western's ambient events (an interview in GameSpot) | An incident already under way in the street, seen before any prompt; walking on is an answer too | The walk's opening is seen, not found; a walker who does nothing is not held |
+| Photography adventure games of 2020 to 2023 (one maker's interview, Gaming Trend) | The camera's use is a favour for a person; a photograph is the story's verb, never an extra | The first thing the walk's camera is for is her photograph, in the first two minutes |
 | *Before Sunrise* (1995); *After Hours* (1985) ([Ebert](https://www.rogerebert.com/reviews/after-hours-1985-1)); *Collateral*, *Victoria*, *Tokyo Godfathers* (from memory) | An encounter nobody chose, a small favour, a clock everyone can read (a train), and a last image that answers the first | The line is carried by the night's own timetable and ends at the 0:33; its last photograph answers its first |
 | G. Loewenstein, *The Psychology of Curiosity* (1994) | Curiosity is a gap in what one already knows: it needs some knowledge to form | Show the thing that cannot be so, then speak. A print first, then her story as its answer |
-| Hitchcock to Truffaut (suspense and surprise); Parker and Stone (*therefore* and *but*, never *and then*); J. Schell's interest curve; the *Left 4 Dead* director's build, peak, relax; kishōtenketsu | Tell the audience what to wait for; join beats by cause; rest between peaks | Each of the line's beats is caused by the one before (*therefore* she asks; *but* she is leaving) and names the hour of the next |
+| Hitchcock to Truffaut (suspense and surprise); Parker and Stone (*therefore* and *but*, never *and then*); J. Schell's interest curve; a cooperative shooter's director's build, peak, relax; kishōtenketsu | Tell the audience what to wait for; join beats by cause; rest between peaks | Each of the line's beats is caused by the one before (*therefore* she asks; *but* she is leaving) and names the hour of the next |
 | R. McKee (the inciting incident happens on screen, early, to the protagonist); B. Snyder (an early kind act puts us on someone's side); Darley and Latané on bystanders (all from memory) | One person addressed directly helps; a crowd does not | The crowd goes round her; the prompt is the player's alone |
 | Numbers: a talk listed at GDC, *The Sticky Science of New*, says most free-to-play players are lost in the first minutes; a narrative game's public figures show about 79% reaching its first chapter's end | | Three of eight past frame 1 is far under what a first chapter should keep |
 
@@ -2447,7 +2446,7 @@ own promise (*somebody turns to look at you*) is paid at about minute four.
 
 | # | Change | Why | State |
 |---|---|---|---|
-| 1 | Before the camera is in the hand she says only what puts it there (six lines: *You came late*; whom she was not waiting for; what he said of the hour; the boy; *take it*; *raise it to my corner*). The lift and the glove, the night train, the tickets and the family's match are said **after** the first print, as the answer to the board with his name on it | The print opens the gap her story fills (Loewenstein; *Obra Dinn*). Every fact stays in frame 1, so section 9's fair play is unchanged | **Built** (`cities/shibuya/city.json` frame 1 `afterimage.lines` and `task.lines`) |
+| 1 | Before the camera is in the hand she says only what puts it there (six lines: *You came late*; whom she was not waiting for; what he said of the hour; the boy; *take it*; *raise it to my corner*). The lift and the glove, the night train, the tickets and the family's match are said **after** the first print, as the answer to the board with his name on it | The print opens the gap her story fills (Loewenstein; the ghost-ship deduction game). Every fact stays in frame 1, so section 9's fair play is unchanged | **Built** (`cities/shibuya/city.json` frame 1 `afterimage.lines` and `task.lines`) |
 | 2 | The camera is taught by its goals alone; the card of four steps goes | It is taught twice, and the goals already say each step at the moment it is done | Proposed; the default is to cut the card |
 | 3 | Nothing between the Stop and the walk to her but the dog | The hook is the Stop; each thing after it and before her spends it | Built: the name is out of the Stop altogether and falls once as the first frame resolves (*The title, once*, 28 November 2026) |
 | 4 | Kagami's own stake as an act in frame 1 or 2 (the phone taken out and the sister's call let ring, by the player's hand), not only a call heard | Principle 1 for the one person the player is | Proposed; a choice of taste |
@@ -2538,7 +2537,7 @@ plays it again. Read as a player meets it, the numbers from `walktalk.js` and `g
 | Street moments | 75 to 120 s on foot after the walk's start, then 120 to 200 s after each; not while the walk's line has the street (the incident to come, her down, her story under way, the wait, the gate) | Someone 30 to 110 m off and out of sight asks a photograph or the way; unanswered for 150 s, or left 160 m (asked, 70 m) behind, they go unseen | Nothing | Begun afresh |
 
 *The walk's structure and the corner's rule* (the owner's decision, 28 November 2026), as open worlds keep a main thread
-among side tales (Red Dead Redemption 2's strangers, Yakuza's substories, Ghost of Tsushima's tales; their design only).
+among side tales (a frontier western's strangers, a Tokyo crime saga's substories, a samurai open world's tales; their design only).
 The walk's line is the spine: it happens to you as you set out, and its clock is her train. The other five are free
 stories, open in any order once her first words are said: until then the incident and she hold the street, one thing at
 a time, and the givers have only their word in waiting. Each free story opens with words that stand alone; a story that
@@ -2667,13 +2666,13 @@ The owner was stuck twice in one evening: on frame 4's glass, not seeing that a 
 5's cross-examination, where two wrong answers send the frame back to its beginning. Surveyed before changing either
 (design only; nothing of their look, characters or text is used):
 
-| Game | Wrong, and stuck | Taken, or not |
+| Kind of game | Wrong, and stuck | Taken, or not |
 |---|---|---|
-| *Ace Attorney* (2001–) | Pressing a statement is free and is how the player learns; only evidence presented wrongly costs, one of five marks. *The Great Ace Attorney Chronicles* adds a Story Mode that presents the right evidence itself | Taken: a statement that stands is answered in his own words and struck off for the next try. Not taken: five marks (the question has four statements) and a mode that plays itself |
-| *Return of the Obra Dinn* (2018) | Nothing is ever failed; fates are confirmed three at a time, so a guess is not told right or wrong alone | Its principle is kept: guessing must cost. Here the cost was the frame taken up again, after two; since issue 93 it is a card, a line in the file against the player and a minute of the Stop, and the question asked again |
-| *The Case of the Golden Idol* (2022) | Hints exist, are limited, and are behind a warning and a small task, so that they are asked for on purpose | Already the rule here (a hint is asked for, never given). What was wrong was that the offer was not seen |
-| *L.A. Noire* (2011) | A case goes on whatever is answered; reviewers faulted that it was rarely clear why a mistake was a mistake | Taken as a warning: `near`, below |
-| *Professor Layton* (2007–) | Three hints to a puzzle, each saying more, bought by the player | Already here |
+| A courtroom adventure series (2001–) | Pressing a statement is free and is how the player learns; only evidence presented wrongly costs, one of five marks. A later collection in the series adds a Story Mode that presents the right evidence itself | Taken: a statement that stands is answered in his own words and struck off for the next try. Not taken: five marks (the question has four statements) and a mode that plays itself |
+| A ghost-ship deduction game (2018) | Nothing is ever failed; fates are confirmed three at a time, so a guess is not told right or wrong alone | Its principle is kept: guessing must cost. Here the cost was the frame taken up again, after two; since issue 93 it is a card, a line in the file against the player and a minute of the Stop, and the question asked again |
+| A fill-in-the-blanks deduction game (2022) | Hints exist, are limited, and are behind a warning and a small task, so that they are asked for on purpose | Already the rule here (a hint is asked for, never given). What was wrong was that the offer was not seen |
+| A 1940s detective game (2011) | A case goes on whatever is answered; reviewers faulted that it was rarely clear why a mistake was a mistake | Taken as a warning: `near`, below |
+| A puzzle adventure series (2007–) | Three hints to a puzzle, each saying more, bought by the player | Already here |
 
 What was changed:
 
@@ -2689,7 +2688,7 @@ What was changed:
 - Failing after two counted wrong answers is unchanged: a guesser still fails. (What failing costs changed with issue
   93: *Seen through, and asked again*, above.)
 
-Sources read: the *Return of the Obra Dinn* article on Wikipedia and Film Stories' "Exploring Return of the Obra Dinn's
-rule of three"; PC Gamer's guide to *The Great Ace Attorney Chronicles* (Story Mode) and StrategyWiki's *Ace Attorney*
-gameplay pages (the five marks); reviews of *The Case of the Golden Idol* at waytoomany.games and Softpedia (the gated
-hints); Screen Rant and TechCrunch on *L.A. Noire*'s interrogations.
+Sources read: the ghost-ship deduction game's article on Wikipedia and Film Stories' essay on its rule of three; PC
+Gamer's guide to the courtroom series' later collection (Story Mode) and StrategyWiki's gameplay pages on the series
+(the five marks); reviews of the fill-in-the-blanks deduction game at waytoomany.games and Softpedia (the gated
+hints); Screen Rant and TechCrunch on the 1940s detective game's interrogations.

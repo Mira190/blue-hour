@@ -1627,16 +1627,18 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (walk && wardrobe) { myCar.C.restyle(wardrobe.carStyle()); myCar.styled = true; }
     else if (myCar.styled) { myCar.C.restyle(null); myCar.styled = false; }
   }
+  let earsShown = false, earG = null; // (the radio's earphones in, and their gesture under way: earTick, below)
   function playerAcc() { // (what the one you play carries: the camera of 1964 in the story, the wardrobe's umbrella on the walk)
   if (player.rig.setLook) {
     const s = story && story.on && story.state, holds = !!s && (s.fi > 0 || (s.phase === 'stop' && /^(shoot|shown|failed)$/.test(s.beat)) || s.phase === 'after');
     // (and on the walk, the umbrella the wardrobe gives you, up in the rain on foot under the sky, or tried at the fitting)
-    const umb = !holds && walk && wardrobe && player.mode === 'foot' && (playerRain || fitUmb) ? wardrobe.umbrella(playerChar) : null, want = holds ? 'cam' : umb ? `umb:${umb}` : '';
+    const umb = !holds && walk && wardrobe && player.mode === 'foot' && (playerRain || fitUmb) ? wardrobe.umbrella(playerChar) : null, want = (holds ? 'cam' : umb ? `umb:${umb}` : '') + (earsShown ? '+ears' : '');
     if (player.rig.oldCam !== want) {
-      const h = lib && lib.heroes && lib.heroes[player.rig.character];
-      if (umb && /^umb:/.test(player.rig.oldCam || '')) player.rig.setLook({ acc: null }); // (another colour: hung again)
+      const h = lib && lib.heroes && lib.heroes[player.rig.character], acc = holds ? ['camera1964'] : umb ? ['umbrella_open'] : [];
+      if (umb && /^umb:/.test(player.rig.oldCam || '') && !(player.rig.oldCam || '').startsWith(`umb:${umb}`)) player.rig.setLook({ acc: null }); // (another colour: hung again)
       player.rig.oldCam = want;
-      player.rig.setLook({ acc: holds ? ['camera1964'] : umb ? ['umbrella_open'] : null, umbrella: umb || undefined, neckcam: (h && h.neck_camera) || null });
+      if (earsShown) acc.push('earbuds'); // (the radio's earphones, on foot on the walk: earTick)
+      player.rig.setLook({ acc: acc.length ? acc : null, umbrella: umb || undefined, neckcam: (h && h.neck_camera) || null });
     }
   }
   }
@@ -2069,6 +2071,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return wardrobe;
   }
   const perch = window.OEPerch ? OEPerch.create({ G, floorAt: (x, y) => { const f = nav.floorAt(x, y, Math.max(0, nav.terrain(x, y)) + 1); return f ? f.z : null; } }) : null;
+  // the flat you live in, on the walk (home.js, docs/HOME.md): fetched as you come near its building, kept as you left it
+  let home = null;
+  const homeMake = () => { if (!home && window.OEHome) home = OEHome.create({ scene: world, compile: obj => compileFor0(obj).catch?.(() => {}), nav, W, player, cam, FOOT, A, H, perch, clock: () => clock, setClock: (...a) => setClock(...a), isWalk: () => !!walk, daylight: () => (sun ? Math.max(0, Math.min(1, (sun.altitude + 6) / 14)) : 0), quality: QC.lean ? 'low' : 'high' }); return home; };
   // the street's pastimes on the walk: the capsule machines at Center Gai's mouth (pastimes.js, gacha.js; docs/PASTIMES.md)
   // the walk's purse (purse.js, docs/PURSE.md): a transit card and a little cash, made the first time the walk asks; the story never shows it
   const purseOf = () => (walk && window.OEPurse ? OEPurse.create({ stage, A, touch }) : null);
@@ -2214,10 +2219,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // Your car waits at the kerb near the start (game.vehicles.car: { model, colour, accent, seat }; the supercar unless a city says) and
   // stays where you leave it; the phone brings it to you. Raise your hand at the kerb (Y) and a
   // taxi pulls in: the nearest free one coming your way, or one from round the corner. Or order
-  // a ride on the phone (N), as GTA VI's Ryde Me app does: say where first, and a private-hire
+  // a ride on the phone (N), as the ride apps of the city sandbox games do: say where first, and a private-hire
   // car comes to your side of the street. You get in the back (a taxi driver asks where to), and
   // the driver takes you by road, talking about what you pass, as a local would. F skips
-  // the trip, as in GTA V. Whichever it is arrives within half a minute: it sets out from a
+  // the trip, as those games do. Whichever it is arrives within half a minute: it sets out from a
   // street chosen so the trip, timed by driving it in a dry run, takes 14 to 25 s, and it drives
   // briskly while it is well out of your sight. The phone shows it coming as a ride app does: the
   // car on the map moving along its route to the pick-up, and the time it will take.
@@ -2638,7 +2643,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     cars.take(c);
     if (!ownCar) ownCar = myCar;
     parkLeft(myCar); // (your own car, or the last one you took: where it stands)
-    myCar = { C, D: OECars.drive(C, nav, pose), taken: true, taxi: !!c.taxi }; // (a taxi: yours to work, its roof light lit for hire: fares.js)
+    myCar = { C, D: OECars.drive(C, nav, pose), taken: true, key: carKey(c), taxi: !!c.taxi }; // (key: the station its driver had on, radio.js; a taxi: yours to work, its roof light lit for hire: fares.js)
     parkMyCar(pose);
     C.group.visible = true;
     // (its driver out of the seat onto the road beside the door, then back to the pavement a step or two off, turned to
@@ -4033,6 +4038,29 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let loose = null; // (the street's loose things and the works yard, loose.js and site.js: on the walk only)
   let site = null;
   let fares = null; // (a taxi taken on the walk, worked: who hails it and where they go, fares.js)
+  let radio = null; // (the car radio, on the walk only: radio.js)
+  // The earphones put in and taken out (radio.js on foot): the right hand up to the ear, the buds in (or out) at the top of
+  // the reach, and down again, in a second; laid over the walk or the stand by the arm's hold (people.js rig.hold, with
+  // rig.holdW its share), the buds hung on the head where its own ears are (people.js earbuds)
+  const earV = new THREE.Vector3(), earO = new THREE.Vector3();
+  function earTick(dt) {
+    const rig = player.rig, want = !!(radio && radio.ears) && player.mode === 'foot';
+    if (!rig.earAt || player.mode !== 'foot') { if (earG) { earG = null; rig.hold = null; rig.holdW = null; } earsShown = want; return; }
+    // (with the umbrella up in the right hand, no reach to the ear: the umbrella would go with it; the buds simply go in)
+    if (want !== earsShown && /^umb:/.test(rig.oldCam || '')) { if (earG) { earG = null; rig.hold = null; rig.holdW = null; } earsShown = want; return; }
+    if (want !== earsShown && !earG) earG = { t: 0, put: want, swapped: false };
+    if (!earG) return;
+    earG.t += dt;
+    const u = earG.t / 1.05, ease = x => x * x * (3 - 2 * x), w = u < 0.38 ? ease(u / 0.38) : u < 0.62 ? 1 : ease(Math.max(0, 1 - (u - 0.62) / 0.38));
+    if (!earG.swapped && u >= 0.5) { earG.swapped = true; earsShown = earG.put; } // (in, or out, as the fingers are at the ear)
+    if (u >= 1 || !rig.earAt(0, earV)) { earG = null; rig.hold = null; rig.holdW = null; earsShown = want; return; }
+    const o = rig.earOut(0), f = rig.earOut(1);
+    if (!o || !f) { earG = null; rig.hold = null; rig.holdW = null; earsShown = want; return; }
+    // (the fist under the ear and a little out and forward, the forearm rising to it, so that the fingers, which reach past
+    // the fist, are at the bud: aimed at the ear itself, the open hand stood over the head like a wave)
+    const fwd = earO.crossVectors(f.set(0, 1, 0), o).normalize(); // (up × the right ear's out: the way the face looks)
+    rig.hold = earV.addScaledVector(o, 0.045).addScaledVector(fwd, 0.03).add(f.set(0, -0.1, 0)).clone(); rig.holdW = w;
+  }
   // a controller (pad.js): its buttons are the keys the keyboard has for them, its sticks are read in simulate, and the
   // card or panel that is up has its buttons moved through and pressed
   const padOpen = () => (window.OECredits && OECredits.open() ? OECredits.el : null) || [['#g-story-log', 'on'], ['#g-story-fail', 'on'], ['#g-story-spend', 'on'], ['#g-story-end', 'on'], ['#g-story-album', 'on']].map(([q, c]) => { const e = $(q); return e && e.classList.contains(c) ? e : null; }).find(Boolean)
@@ -4421,6 +4449,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     else if (c === 'KeyY') hail();
     else if (c === 'KeyN') phoneShow(phone.el.hidden ? undefined : false);
     else if (c === 'KeyH' && player.mode === 'car') { A.honk(); if (walk && locals && myCar) locals.honk(myCar.D.st.x, myCar.D.st.y); } // (and the regulars near enough to hear it: locals.js)
+    else if (c === 'KeyZ' && player.mode === 'car' && walk && radio) radio.next(e.shiftKey ? -1 : 1); // (the radio's dial, round to off: radio.js)
+    else if (c === 'KeyZ' && player.mode === 'foot' && walk && radio) radio.foot(e.shiftKey ? -1 : 1); // (on foot the earphones: in, round the stations, out at Off)
     else if (c === 'KeyV' && (player.mode === 'car' || player.mode === 'ride')) { cam.mode = cam.mode === 'cabin' ? 'chase' : 'cabin'; cam.lastInput = -10; if (cam.mode === 'cabin') cam.pitch = 0.2; }
     else if (c === 'KeyV' && onTrain()) nextView();
     else if (c === 'KeyR' && player.mode === 'car') resetCar();
@@ -4522,6 +4552,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     hold('#gt-run', () => { if (player.mode === 'car') { pilotAsk(); return; } keys.has('ShiftLeft') ? keys.delete('ShiftLeft') : keys.add('ShiftLeft'); $('#gt-run').setAttribute('aria-pressed', String(keys.has('ShiftLeft'))); });
     hold('#gt-cam', () => { if (player.mode === 'car' || player.mode === 'ride') cam.mode = cam.mode === 'cabin' ? 'chase' : 'cabin'; else nextView(); });
     hold('#gt-lens', () => (player.mode === 'car' ? assistToggle() : lens()));
+    if ($('#gt-radio')) hold('#gt-radio', () => { if (radio && walk) { if (player.mode === 'car') radio.next(1); else if (player.mode === 'foot') radio.foot(1); } }); // (the radio's dial, a tap a station, round to off)
   }
   let nearXing = null; // (the closed level crossing you stand at)
   let skip = false, waitFerry = null, lastDock = null, lastBoard = null, waitRail = null; // (waitRail: the station whose next train you are waiting for, the railway's clock run fast)
@@ -4631,6 +4662,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (player.mode === 'car') return myCar.D.st.speed < 1.5 ? { key: 'E', walk: true, text: OEI18n.t('game.act.get_out'), act: exitCar } : null;
     if (player.mode === 'ride') return ride && ride.phase !== 'asking' && ride.drv.st.v < 0.5 ? { key: 'E', story: true, text: ride.phase === 'arrived' ? OEI18n.t('game.act.get_out_at', { name: ride.dest.name }) : OEI18n.t('game.act.get_out_here'), act: leaveRide } : null;
     if (player.auto) return player.auto.label ? { key: '', text: player.auto.label } : null;
+    const ha = walk && home && home.action(); // (at home: its switches, its kettle, its futon, its lift; home.js)
+    if (ha) return ha;
     let bn = null, bd = 3.2;
     // (within reach, 3.2 m, and on your level: the prompt is offered only at arm's length, never across the street, and in
     // the frame or not, as someone beside you on a phone held upright is out of its narrow frame. A ray through the solids
@@ -4875,7 +4908,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // to the pilot's door (round the nose from the far side) and a climb onto the skid and into the seat, posed from the
   // walk and the sitting clips with nothing of its own for the climb: seconds of nothing between the key and the seat;
   // on a phone the camera was pressed into the hull as you climbed, and from behind the tail the walk round never got
-  // to the door at all. The games whose climb in is shown (GTA) have a captured clip for each door of each machine and
+  // to the door at all. The games whose climb in is shown have a captured clip for each door of each machine and
   // fit the hands to it; without one, the cut hidden in a move of the camera is what reads as getting in. Out the same
   // way: on your feet beside the door, the view coming down to you there, the door swinging shut behind you.
   const HALF_PI = Math.PI / 2, HELI_STEPS = 4;
@@ -5051,9 +5084,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const { bigCanvas, mapPop, toggleMap, toggleMenu, togglePass } = OEGameMenus({ get $() { return $; }, get $$() { return $$; }, get drawBig() { return drawBig; }, get menuSync() { return menuSync; }, get on() { return on; }, get picked() { return picked; }, set picked(v) { picked = v; }, get renderPassport() { return renderPassport; }, get parkTitle() { return parkTitle; }, get story() { return story; }, get storyLog() { return storyLog; }, get tonight() { return tonight; }, set tonight(v) { tonight = v; }, get travelKey() { return travelKey; }, set travelKey(v) { travelKey = v; }, get walk() { return walk; }, set walk(v) { walk = v; }, get walkTalk() { return walkTalk; }, get walkUi() { return walkUi; }, set walkUi(v) { walkUi = v; } });
 
   // ------------------------------------------------------------ map travel
-  // Any time, from the map, as Genshin Impact's and Breath of the Wild's maps let you: to the city's
+  // Any time, from the map, as the open-world games' maps let you: to the city's
   // landmarks (scene.labels), its travel points, trig stations and wharves, your car, the start, or
-  // any spot you pick, the way Flight Simulator's world map drops you anywhere. On foot, in your car
+  // any spot you pick, the way a flight simulator's world map drops you anywhere. On foot, in your car
   // (it comes along to a kerb there) or in a taxi (it lets you out). A landmark is framed on arrival
   // as Google Earth's fly-to frames a place: you stand back from it by about its height, on a spot
   // with a clear line of sight to its upper part through the 2 m surface model, lit from behind you
@@ -5640,6 +5673,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }).catch(e => console.warn('loose: no list of the street\'s things', e));
     // a car taken on the walk, and the street that notices (taken.js): its driver out of the seat and calling after you,
     // the people near turned to it, the cars behind sounding their horns
+    if (window.OERadio && walkUi) radio = OERadio.create({ A, stage, touch }); // (the car radio, on the walk: radio.js)
     if (window.OETaken) taken = OETaken.create({ THREE, world, W, stage,
       project: (x, y, z) => { markV.set(x, z, -y).project(camera); return markV.z > 1 || markV.z < -1 ? null : { x: (markV.x + 1) / 2 * stageW, y: (1 - markV.y) / 2 * stageH }; },
       crowd, cars, honk: (g, p) => A.honk(g, p), ground: (x, y, z) => { const f = nav.floorAt(x, y, z); return f ? f.z : null; }, clock: () => clockT,
@@ -6065,7 +6099,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (sndCueOut && street) { sndCueOut = false; cueOut(); }
         if (sndBed && street) { sndBed.stop(3); sndBed = null; }
         else if (sndBed && stopNow) { sndBed.stop(0); sndBed = null; } // (time held: the music is time's, and a bed of it is the walk's tune, out of the graph and so never braked; it stops under the Stop's cue)
-        else if (!sndBed && !cue && !stopNow && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
+        else if (!sndBed && !cue && !stopNow && !(radio && radio.on) && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
       }
     } else if (sndQuiet) { // (a phone's context is made once the opening's film is over, or two seconds into a start that has none: audio.js quiet)
       const film = !!(overture && overture.active); if (film) sndQuiet = 2;
@@ -6342,7 +6376,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const held = dlg.holds || !!closeup || cine.label === 'hop' || cine.label === 'survey' || cine.label === 'closer' || (cine.active && cine.label === 'overture') || !!(story && story.film);
     const angling = !!fish && !!fish.api && fish.api.on(); // standing with a line out: the rod has the keys
     if (player.mode === 'foot' && angling) { player.speed = 0; gaitChip(player.walking ? 'walk' : 'run'); player.rig.animate(dt, 0, 'ground', clockT); }
-    else if (player.mode === 'foot') { const bw = bounds && playing && !held && !player.auto ? bounds.walk(dt, player, cam, fwd, side) : null; walkStep(dt, held ? 0 : bw ? bw.fwd : fwd, held ? 0 : bw ? bw.side : side); if (bw) bounds.walkHold(player, dt, (x, y) => nav.walk(x, y, player.z, true).ok); } // (the planned area's edge: bounds.js)
+    else if (player.mode === 'foot') { const bw = bounds && playing && !held && !player.auto && !(home && home.free()) ? bounds.walk(dt, player, cam, fwd, side) : null; walkStep(dt, held ? 0 : bw ? bw.fwd : fwd, held ? 0 : bw ? bw.side : side); if (bw) bounds.walkHold(player, dt, (x, y) => nav.walk(x, y, player.z, true).ok); } // (the planned area's edge: bounds.js)
     else if (player.mode === 'heli') {
       const lift = (k('Space') ? 1 : 0) - (k('KeyC') || k('ShiftLeft') || k('ShiftRight') ? 1 : 0) + touchLift;
       const events = [];
@@ -6481,6 +6515,13 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     crowd.bodies = crowdKeep(cx, cy, false, dt);
     crowd.finder = !!(story && story.finder) && player.mode === 'foot'; // (the finder raised: the crowd gives its view room as it gives the lens behind you, actors.js lensUpdate, issue 232)
     if (regulars && (!story || (walk && walkUi.walking))) regulars.tick(dt); // (before the crowd's step: whoever is lent to a routine knows where to be)
+    if (radio) { // (the car radio: the car you drive, or the one you last drove, heard through its glass as you walk off; never in the story)
+      const inCar = player.mode === 'car' && !!myCar && player.vehicle === myCar, st = myCar && myCar.D.st, away = st ? Math.hypot(st.x - player.x, st.y - player.y, (st.z || 0) - (player.z || 0)) : 1e9;
+      const car = walk && walkUi && walkUi.walking && myCar && (inCar || (player.mode === 'foot' && away < 34)) ? myCar : null;
+      const foot = !!(walk && walkUi && walkUi.walking && player.mode === 'foot' && !player.auto); // (earphones: on foot on the walk; out when someone talks to you or a film or a story's moment takes the screen)
+      earTick(dt);
+      radio.tick(dt, { car, inside: inCar, view: cam.mode, camDist: cam.dist || 7.5, away, foot, talk: dlg.open || cine.active || !!closeup || !!(story && story.film) || !!(overture && overture.active), hush: photo.on || dlg.open || cine.active || !$('#g-menu').hidden });
+    }
     // (and those who talk, by the world's own step as the crowd is: held when the world is held, at its pace on a slow frame.
     // In the page's loop they walked a step a drawn frame, and on a software renderer stood still: locals.js)
     if (walk && happen && walkUi.walking) happen.tick(dt, !hud('#g-title').hidden || !hud('#g-menu').hidden || photo.on || dlg.open || cine.active || !!closeup); // (the street's small happenings: happen.js)
@@ -6604,6 +6645,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const calm = active && !dlg.open && !uiOpen() && phone.el.hidden && !photo.on && !document.querySelector('[data-hush]:not([hidden])');
       places.update(dt, player.x, player.y, player.z, active, calm);
     }
+    if (walk && homeMake()) {
+      home.update(dt);
+      const hr = home.inside() ? { name: home.room } : null;
+      if (!(doors && doors.doors.length) && !!hr !== !!room) { room = hr; if (window.OEVis) OEVis.hold('room', !!hr); } // (indoors: the room's sound, A.place)
+    } else if (home) home.update(dt);
     if (doors && doors.doors.length) {
       // (you open them: the locals stand or sit where they are, and one at a table near the door
       // mustn't hold it open)
@@ -7614,8 +7660,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       return 1;
     };
     // (what of that is solid: all of it but the leaves, for the lens never to stand behind it, below)
-    const solidCut = (a, b) => { const f = nav.clearFraction(a, b); return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && thin(a, b) ? 1 : f, wallCut(a, b), ceilCut(a, b)); };
-    const clear = player.mode === 'lift' ? () => 1 : (a, b) => { const f = nav.clearFraction(a, b), g = leafy.length ? leaves(a, b) : 1; return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && !air && thin(a, b) ? 1 : f, g, wallCut(a, b), ceilCut(a, b)); };
+    // (in the flat and its building, home.js, nothing is thin: every way the lens is stopped is a wall, and thin()'s lines
+    // either side of the way start inside the building's prism, which a sweep that starts in a solid does not meet; the lens
+    // went through the kitchen's wall and looked down at the street from outside the building)
+    const camHome = !!(home && home.room);
+    const solidCut = (a, b) => { const f = nav.clearFraction(a, b); return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && !camHome && thin(a, b) ? 1 : f, wallCut(a, b), ceilCut(a, b)); };
+    const clear = player.mode === 'lift' ? () => 1 : (a, b) => { const f = nav.clearFraction(a, b), g = leafy.length ? leaves(a, b) : 1; return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && !air && !camHome && thin(a, b) ? 1 : f, g, wallCut(a, b), ceilCut(a, b)); };
     const orbit = (lift, out) => { const pitch = Math.min(1.35, cam.pitch + lift), cp = Math.cos(pitch); return out.set(camTarget.x - Math.sin(cam.yaw) * cp * dist, camTarget.y + Math.sin(pitch) * dist, camTarget.z + Math.cos(cam.yaw) * cp * dist); };
     // (and on foot, low among the people since issue 71, over whoever stands in the line from the lens to your head: the
     // lowest lift clear of the walls that is clear of them too, up to CROWD_LIFT; past that the view waits for them to
@@ -7649,7 +7699,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const seek = !!cam.seek, hemmed = want.f < 0.5 || want.lift >= 0.8 || (seek && want.lift > 0.3);
     const chose = !!cam.hand && Math.abs(angDiff(cam.yaw, cam.hand.yaw)) < 0.25 && Math.hypot(player.x - cam.hand.x, player.y - cam.hand.y) < 2;
     cam.seek = false;
-    if (close && player.mode === 'foot' && !fpOn && hemmed && (seek || (cam.yawTo == null && !cine.active && !chose && clockT - cam.lastInput > 1))) {
+    // (not in the flat's rooms and its building's corridor, home.js: there every way the lens could turn to is a wall, and in a
+    // corridor 1.4 m wide the open side it found was the one in front of you, the frame your face from a hand away on a phone)
+    if (close && player.mode === 'foot' && !fpOn && hemmed && !camHome && (seek || (cam.yawTo == null && !cine.active && !chose && clockT - cam.lastInput > 1))) {
       cam.hem = (cam.hem || 0) + dt;
       if (seek || jumped || cam.hem > 0.3) {
         const yaw0 = cam.yaw, first = angDiff(player.h, yaw0) < 0 ? -1 : 1, LOW = [0, 0.15, 0.3]; // (towards behind where you face first: you look where you go)
@@ -8276,6 +8328,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     vehicleHudFill();
     const at = player.mode === 'car' || player.mode === 'heli' ? player.mode : ''; // (at the wheel or the stick: the walk's phone buttons for each, story.css)
     if (at !== atWas) { stage.classList.toggle('at-car', at === 'car'); stage.classList.toggle('at-heli', at === 'heli'); atWas = at; }
+    stage.classList.toggle('at-bike', player.mode === 'bike'); // (on a bicycle: no radio's button, radio.js)
     if (!touch) return;
     // a passenger (in a taxi, aboard a ferry or a train, on a seat) has nowhere to walk: the stick, Jump, Run and Lens
     // are put away, the readout takes the width of the screen over one row of buttons (View, Skip, E), and the
@@ -8457,11 +8510,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const flyover = { titlePose, marks: { MARK, mark }, camera: o => { flyCam = o ? { pos: W(...o.cam), look: W(...o.look), shadow: o.shadow || 600 } : null; }, restart: () => fromFlyover() };
   // the street's own people (regulars.js, issue 168): a few of the crowd with a routine the clock carries, on the walk
   if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; } }); // (the street's ground there, whatever floor you are on)
-  window.__game = { pastimes, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
+  window.__game = { pastimes, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },
-     get story() { return story; }, storyLog, gamepad, makeGuide, guideMade: () => guideMade, GUIDE_BODY, npcLoad: n => npcLoad(n), held: () => simHold, turnRide: () => { if (!ride) return 'no ride'; if (ride.turn) return 'turning'; ride.turnNo = ''; turnRound(ride, 0, true); return ride.turn ? 'turning' : ride.turnNo || 'not turned'; }, governor: gov, glFound, pxScale: () => gov.scale, walkTalk: () => walkTalk, carComing: () => !!carCome, walkCalls, npcsReady, lateReady, late, neon, mirror, busy, cityNoise: () => CITY_NOISE, soundPlace: () => sndPlace, sound: () => (SND ? { junction: sndJ ? sndJ.id : null, walk: !!(sndJ && sndJ.arms.some(a => junctions.walk(a))), near: sndCount } : null), crowdAuto: v => { crowdAuto = v !== false; if (!crowdAuto) crowd.want = null; applyDensity(); }, t: () => clockT, overture: () => overture, frame: dt => { simulate(dt); updateCamera(dt, false); }, deckPlan, roadsNow, arriving: () => !!arriving, settleArrival, musterScramble, opening: () => OPENING, openingHere, startTour, welcome, onboard: OEOnboard, route: { get mode() { return routeMode; }, set: setRouteMode, peek: peekRoute, PEEK: ROUTE_PEEK }, vlib, peopleLib: lib, posts, junctions, rideEta: () => (ride ? eta(ride) : 0), flyover, Wd, colonies, flocks, dayLimits, footNet, crowdNet, travelTo, travelGroups, standFor, seenNow, bodyOf, B, landmarks, GAIT, toggleMap, scene, mapPins: () => bigPins, mapChips: () => bigChips.map(c => ({ x0: c[0], y0: c[1], x1: c[2], y1: c[3], id: c[4].id })), region, mapView: () => ({ z: mapZ.z, cx: mapZ.cx, cy: mapZ.cy, names: bigNames.slice(), picked: !mapPop.hidden }), benches, sunWant, benchTalk, advance, nextView, viewBlend, COCKPIT, cockpitGlass, atmos, nightFill, dlg, cine, photo, photoMode, snapPhoto, hopTo, craneIn, live, VP, viewshed, survey, renderPassport, guess, guessStart, guessCheck, completeQuest, LINES, ls, tracked, cycleTrack, openLines, lastDock: () => lastDock, waypoint: w => { waypoint = w; }, player, myCar: () => myCar, ride: () => ride, rideSeat, kerbAction, hail, orderRide, cancelRide, boardRide, leaveRide, skipRide, enterCar, exitCar, bringCar, resetCar, destinations, roads, carBoxes, phoneShow, KEEP, heli, heliBlock, heliHome: () => heliHome, heliFree: () => heliFree, heliHomeWhy: () => heliHomeWhy, heliHomeLast: () => heliHomeLast, helipads: G.helipads, fer, rail, trains, npcs, crowd, cars, nav, clock, setClock, qs: () => qs, quest, step, completeStep, talkTo, board, alight, boardRail, alightRail, railStation, interact, enterHeli, exitHeli, heliCoach: () => coachHeli, spawn, objective, lens, camera, cam, DSM, G, ways, gold, guide: () => guide, roadNet, currentAction, keys, lifts, rideLift, liftRide: () => liftRide, doors, room: () => room, liftCar, deckOf, deckStand, places, lookAt, framePhoto, trackNear, care, weather, crowdDraw: () => crowdDraw, life };
+     get story() { return story; }, storyLog, gamepad, makeGuide, guideMade: () => guideMade, GUIDE_BODY, npcLoad: n => npcLoad(n), held: () => simHold, turnRide: () => { if (!ride) return 'no ride'; if (ride.turn) return 'turning'; ride.turnNo = ''; turnRound(ride, 0, true); return ride.turn ? 'turning' : ride.turnNo || 'not turned'; }, governor: gov, glFound, pxScale: () => gov.scale, walkTalk: () => walkTalk, carComing: () => !!carCome, walkCalls, npcsReady, lateReady, late, neon, mirror, busy, cityNoise: () => CITY_NOISE, soundPlace: () => sndPlace, sound: () => (SND ? { junction: sndJ ? sndJ.id : null, walk: !!(sndJ && sndJ.arms.some(a => junctions.walk(a))), near: sndCount } : null), crowdAuto: v => { crowdAuto = v !== false; if (!crowdAuto) crowd.want = null; applyDensity(); }, t: () => clockT, overture: () => overture, frame: dt => { simulate(dt); updateCamera(dt, false); }, deckPlan, roadsNow, arriving: () => !!arriving, settleArrival, musterScramble, opening: () => OPENING, openingHere, startTour, welcome, onboard: OEOnboard, route: { get mode() { return routeMode; }, set: setRouteMode, peek: peekRoute, PEEK: ROUTE_PEEK }, vlib, peopleLib: lib, posts, junctions, rideEta: () => (ride ? eta(ride) : 0), flyover, Wd, colonies, flocks, dayLimits, footNet, crowdNet, travelTo, travelGroups, standFor, seenNow, bodyOf, B, landmarks, GAIT, toggleMap, scene, mapPins: () => bigPins, mapChips: () => bigChips.map(c => ({ x0: c[0], y0: c[1], x1: c[2], y1: c[3], id: c[4].id })), region, mapView: () => ({ z: mapZ.z, cx: mapZ.cx, cy: mapZ.cy, names: bigNames.slice(), picked: !mapPop.hidden }), benches, sunWant, benchTalk, advance, nextView, viewBlend, COCKPIT, cockpitGlass, atmos, nightFill, dlg, cine, photo, photoMode, snapPhoto, hopTo, craneIn, live, VP, viewshed, survey, renderPassport, guess, guessStart, guessCheck, completeQuest, LINES, ls, tracked, cycleTrack, openLines, lastDock: () => lastDock, waypoint: w => { waypoint = w; }, player, myCar: () => myCar, ride: () => ride, rideSeat, kerbAction, hail, orderRide, cancelRide, boardRide, leaveRide, skipRide, enterCar, exitCar, bringCar, resetCar, destinations, roads, carBoxes, phoneShow, KEEP, heli, heliBlock, heliHome: () => heliHome, heliFree: () => heliFree, heliHomeWhy: () => heliHomeWhy, heliHomeLast: () => heliHomeLast, helipads: G.helipads, fer, rail, trains, npcs, crowd, cars, nav, clock, setClock, qs: () => qs, quest, step, completeStep, talkTo, board, alight, boardRail, alightRail, railStation, interact, enterHeli, exitHeli, heliCoach: () => coachHeli, spawn, objective, lens, camera, cam, DSM, G, ways, gold, guide: () => guide, roadNet, currentAction, keys, lifts, rideLift, liftRide: () => liftRide, doors, room: () => room, liftCar, home: () => home, deckOf, deckStand, places, lookAt, framePhoto, trackNear, care, weather, crowdDraw: () => crowdDraw, life };
   // (for the walk's line and its checks, tools/walk_line.js and tools/walk_play.js: on a line of their own)
   window.__game.replay = replay; // (tools/replay_check.js)
   Object.assign(window.__game, { npcById: id => npcById(id), npcMove: (...q) => npcMove(...q), walkLine: () => (walkTalk && walkTalk.line ? walkTalk.line() : null),

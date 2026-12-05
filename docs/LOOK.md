@@ -27,7 +27,7 @@ Before building, we looked at what renders in a browser on ordinary hardware in 
 | [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) | a progressive path tracer for three.js scenes | MIT | Not in the game: a reference renderer for checking a grade against ground truth, too slow for play. |
 | three.js `RectAreaLight` with [linearly transformed cosines](https://eheitz.github.io/research_ltc/) (Heitz, Dupuy, Hill and Neubelt, SIGGRAPH 2016) | analytic area lights: the right spread, falloff and specular shape for a rectangle of light | MIT (three.js and its LTC tables) | **Adopted** (`web/neon.js`): each big screen near the camera is an area light in the colour it is playing. |
 | three.js `Reflector` (planar reflection with an oblique clip plane, Lengyel) | a mirror drawn from a mirrored camera | MIT | **Adopted** in its mechanism (`web/mirror.js`): the mirrored camera and its texture matrix, sampled by the ground's own materials in the puddles, with a clipping plane in place of the oblique near plane. |
-| Screen-space planar reflections (Far Cry 5's, Unity URP SSPR) | a planar reflection by scattering the frame along the mirror | various | Not adopted: it needs compute or atomics that WebGL 2 lacks. |
+| Screen-space planar reflections (an open-world shooter's, Unity URP SSPR) | a planar reflection by scattering the frame along the mirror | various | Not adopted: it needs compute or atomics that WebGL 2 lacks. |
 | Light probes (three.js `LightProbe`, irradiance volumes) | baked indirect light | MIT | Not needed yet: the scramble's indirect light at night is mostly the screens' and the shopfronts', which the area lights and the light card carry directly. |
 | [Poly Haven](https://polyhaven.com) scanned PBR textures (asphalt, worn concrete) | photographed surfaces: colour, normal and roughness of real asphalt and paving | CC0 1.0 | **Adopted** (`pipeline/surfaces.py`, `web/surface.js`): packed into one image each (luminance over the mean, roughness, normal) and sampled in metres on the ground at eye level, so a street up close has real aggregate, tar cracks and wheel polish instead of a procedural grain. |
 | Texture bombing / anti-tiling (Inigo Quilez, [*texture repetition*](https://iquilezles.org/articles/texturerepetition/), technique 3) | two offset lookups of a tile blended by a noise, so a repeated texture shows no grid | MIT (the article's shader code) | **Adopted** (`web/surface.js`): the scanned surface is sampled twice at offsets a noise picks across the street and blended, so the 3 m tile does not read as a repeating blotch; value noise stands in for its noise texture. |
@@ -42,16 +42,16 @@ licence could not be read, it says so.
 | Work | What it does | Licence | Here |
 |---|---|---|---|
 | three.js `Sky` cloud layer (`examples/jsm/objects/Sky.js`, r186) | one layer of 2D gradient noise in the sky's shader: a four-octave fbm and a coverage sample (five noise calls, about twenty lattice hashes a pixel), Beer-powder shade, a Henyey-Greenstein silver lining | MIT | **Replaced** (`web/clouds.js`): its place in the dome's shader, its coverage and density uniforms and its forward lobe are kept; the shapes and the light are new. |
-| Schneider and Vos, [*The Real-time Volumetric Cloudscapes of Horizon Zero Dawn*](https://www.advances.realtimerendering.com/s2015/The%20Real-time%20Volumetric%20Cloudscapes%20of%20Horizon%20-%20Zero%20Dawn%20-%20ARTR.pdf) (SIGGRAPH 2015) | Perlin-Worley noise for cumulus shapes, the Beer-powder term, a ray march of up to 64 samples | slides, no code | **Adopted in its noise only**: the texture's billow channel is a Perlin field with Worley heads on it. No march: a phone cannot pay for one in the sky. |
+| Schneider and Vos, the real-time volumetric cloudscapes of an open-world action game (SIGGRAPH 2015, Advances in Real-Time Rendering) | Perlin-Worley noise for cumulus shapes, the Beer-powder term, a ray march of up to 64 samples | slides, no code | **Adopted in its noise only**: the texture's billow channel is a Perlin field with Worley heads on it. No march: a phone cannot pay for one in the sky. |
 | [takram three-geospatial](https://github.com/takram-design-engineering/three-geospatial) (three-clouds, three-atmosphere) | volumetric clouds and Bruneton's precomputed scattering for three.js | MIT | Not adopted: a ray march and several targets of its own. |
 | Shadertoy's cloud shaders (ray-marched volumes) | volumetric noise marched per pixel | CC BY-NC-SA 3.0 unless a shader says otherwise (from the headers of copies; Shadertoy's own terms could not be opened) | Not read for code and not adopted: the licence is non-commercial, and a march is too dear. |
 | Hosek and Wilkie, [*An Analytic Model for Full Spectral Sky-Dome Radiance*](https://cgg.mff.cuni.cz/projects/SkylightModelling/) (2012) | a better fit than Preetham at sunset and in haze | the reference code is BSD 3-clause (as carried in Blender; not read here) | Not adopted now: the dome keeps Preetham with the hour's hue laid over it (golden hour, the blue hour, the night), which is where a painted sky departs from a measured one anyway. |
 | Bruneton, [precomputed atmospheric scattering](https://github.com/ebruneton/precomputed_atmospheric_scattering); Hillaire, [*A Scalable and Production Ready Sky and Atmosphere*](https://github.com/sebh/UnrealEngineSkyAtmosphere) (EGSR 2020) | look-up tables for the whole atmosphere | BSD 3-clause; MIT | Not adopted: the tables are a render of their own at set-up and on a change of weather; no WebGL 2 port of Hillaire's was found. |
 | Mitchell, [*Volumetric Light Scattering as a Post-Process*](https://developer.nvidia.com/gpugems/gpugems3/part-ii-light-and-shadows/chapter-13-volumetric-light-scattering-post-process) (GPU Gems 3, ch. 13) | light shafts: samples summed along the screen ray from a pixel to the light | book text | **Adopted** in the lens pass (`web/lens.js` `OE_SHAFTS`), without its occlusion pass: the bright sky is the light, 6 taps (4 on the medium tier, none on the low), jittered per pixel. |
 | three.js `GodRaysShader`, [pmndrs `GodRaysEffect`](https://github.com/pmndrs/postprocessing), [three-good-godrays](https://github.com/Ameobea/three-good-godrays) | shafts as three blur passes, as a render of the light into its own target (60 samples), or as a march of the shadow map | MIT; zlib; zlib-style | Not adopted: each is one or more passes or renders. |
-| Jimenez, [*Next Generation Post Processing in Call of Duty: Advanced Warfare*](https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare/) (SIGGRAPH 2014) | interleaved gradient noise | slides | **Adopted** (already the motion blur's): the shafts' taps are offset by it, so six read as haze. |
+| Jimenez, next-generation post-processing for a first-person shooter (SIGGRAPH 2014, iryoku.com) | interleaved gradient noise | slides | **Adopted** (already the motion blur's): the shafts' taps are offset by it, so six read as haze. |
 | [Khronos PBR Neutral](https://github.com/KhronosGroup/ToneMapping) | the tone curve the title's lens is built on | Apache-2.0 | Kept. The look is laid on it as a split tone, a lift and a vibrance, not as another curve. |
-| AgX (Sobotka; three.js `AgXToneMapping`), [Narkowicz's ACES fit](https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/), Uchimura's Gran Turismo curve ([glsl-tone-map](https://github.com/dmnsgn/glsl-tone-map)) | other LUT-free curves | MIT (three.js); CC0 or MIT; MIT | Not adopted: a second curve would part the game from the title screen and the films, which share this one. |
+| AgX (Sobotka; three.js `AgXToneMapping`), [Narkowicz's ACES fit](https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/), Uchimura's racing-game curve ([glsl-tone-map](https://github.com/dmnsgn/glsl-tone-map)) | other LUT-free curves | MIT (three.js); CC0 or MIT; MIT | Not adopted: a second curve would part the game from the title screen and the films, which share this one. |
 | [Tony McMapface](https://github.com/h3r2tic/tony-mc-mapface) | a display transform shipped as a LUT | MIT or Apache-2.0 | Not adopted: a LUT is a texture and a fetch more a pixel. |
 | [HYG star database](https://codeberg.org/astronexus/hyg) | 119,614 stars | CC BY-SA 4.0 | Not adopted: the bright stars here are a hand list of 41 and the rest are scattered towards the galactic plane; the Milky Way is drawn from the clouds' own noise. |
 
@@ -74,8 +74,8 @@ or asset of any film or game was used, and none is imitated shot for shot:
 - Rain is an event: puddles that mirror the street's lights, drops and rings drawn as shapes
   ([Shinkai, JAXA's, no. 80](https://global.jaxa.jp/activity/pr/jaxas/no080/01.html)). Here: already the weather's
   and the wet street's work; the sky under rain is now a sheet with form in it rather than white.
-- Nothing was found from the makers on how Genshin Impact, Breath of the Wild or Sky draw their clouds, nor on
-  Persona 5's colour design; what circulates is fans' reconstruction. Persona 5 is a reference for design in
+- Nothing was found from the makers on how the stylised open-world and social adventure games draw their clouds, nor on
+  the colour design of the Tokyo role-playing game; what circulates is fans' reconstruction. That game is a reference for design in
   [GAME.md](GAME.md)'s work, never for this picture.
 
 ## What was built
@@ -328,7 +328,7 @@ and the camera's motion blur as it cranes in. In play there is neither. Both rea
 pass drawn only while they are on.
 
 The motion blur takes 12 taps along each pixel's motion, offset per pixel by interleaved gradient
-noise (Jimenez, *Next Generation Post Processing in Call of Duty: Advanced Warfare*, SIGGRAPH 2014),
+noise (Jimenez, on next-generation post-processing for a first-person shooter, SIGGRAPH 2014),
 so its steps dissolve into a fine grain instead of standing as copies. Its streak is held to 1.2% of
 the frame. A sample further off than the pixel itself is weighted down, so a far surface doesn't
 smear over a near one (the background-over-foreground rule of McGuire et al., *A Reconstruction
@@ -391,8 +391,8 @@ the middle of what they leave above them (the log's `panel`). `WORDS=2` plays wi
 the start, for a late start (`FROM=3 UPTO=4`).
 
 Learnt from, not copied: film grammar's coverage of a dialogue (master, singles, reverse; the line of action);
-the dialogue cameras of *Mass Effect* (2007) and *The Witcher 3* (2015), which cut between a small set of
-framings chosen per line and keep the axis; *Kentucky Route Zero* and *Disco Elysium* for when not to move the
+the dialogue cameras of the cinematic role-playing games, which cut between a small set of
+framings chosen per line and keep the axis; the slow, literary adventure games for when not to move the
 camera at all (a voice on the telephone keeps the street).
 
 ### The words of a talk, and the HUD that gives way (`web/game/hud.js`, `web/game/story.css`, `tools/talk_face.js`)
@@ -412,10 +412,10 @@ What the guidelines say, and what was taken:
   https://gameaccessibilityguidelines.com/if-any-subtitles-captions-are-used-present-them-in-a-clear-easy-to-read-way/):
   40 characters a line and two lines, a solid or semi-opaque background, at the bottom with no other UI overlapping, mixed
   case. Taken: the line in mixed case on a soft dark band, nothing else over it.
-- *The Last of Us Part II* (its accessibility options, naughtydog.com): subtitles with names, a darkened background, a
-  direction mark for a speaker off the screen. *Red Dead Redemption 2* and *The Witcher 3*: the HUD steps back for a
-  conversation and the camera cuts between a few framings chosen per line, the axis kept (the Witcher 3's GDC 2016 talk
-  on its dialogue system, gdcvault.com/play/1022988; the pipeline set its cameras from the script). Taken: the talk is a
+- A story-driven action game's accessibility options: subtitles with names, a darkened background, a
+  direction mark for a speaker off the screen. The story-driven open worlds: the HUD steps back for a
+  conversation and the camera cuts between a few framings chosen per line, the axis kept (an open-world role-playing
+  game's GDC 2016 talk on its dialogue system, gdcvault.com/play/1022988; the pipeline set its cameras from the script). Taken: the talk is a
   conversation mode, and the HUD gives way.
 - Film grammar for a close-up (headroom, the eye line on the upper third, lead room; Wikipedia's "Headroom" and "Lead
   room") and for a frame held upright (the eyes about 30% from the top, the lower quarter kept for captions). Taken: on a

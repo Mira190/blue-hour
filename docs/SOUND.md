@@ -12,14 +12,14 @@ browser on a phone.
 
 | Practice | Where it comes from | Taken here |
 |---|---|---|
-| Time slowed as sound: the world's audio pitched and filtered down with the clock, a held tail under it | Max Payne's bullet time, Quantum Break's time stutters, Superhot, Returnal; the DJ's and producer's "tape stop" | **The Stop** (below): the street's own sound braked from a ring buffer at the story's clock, k² |
+| Time slowed as sound: the world's audio pitched and filtered down with the clock, a held tail under it | Action games' bullet time and time stutters, a shooter where time moves only when you move; the DJ's and producer's "tape stop" | **The Stop** (below): the street's own sound braked from a ring buffer at the story's clock, k² |
 | A "freeze" of the last moment as a cloud of grains | Granular synthesis (Curtis Roads, *Microsound*, MIT Press 2001); Mutable Instruments Clouds' freeze (firmware MIT licence); PaulStretch (GPL-2) | The held shimmer: grains of the frozen ring. The idea only; no code was copied from either |
-| Layered one-shots: transient, body, tail, each its own layer | Standard practice in AAA sound design (Rob Bridgett, *Game Audio Mixing*, 2021; GDC talks on Uncharted and The Last of Us) | Every story cue (`sfx`): a millisecond of filtered noise for the strike, a sine resonance for the body, the room or the mechanism for the tail |
+| Layered one-shots: transient, body, tail, each its own layer | Standard practice in AAA sound design (Rob Bridgett, *Game Audio Mixing*, 2021; GDC talks on story-driven third-person action games) | Every story cue (`sfx`): a millisecond of filtered noise for the strike, a sine resonance for the body, the room or the mechanism for the tail |
 | Procedural sound from physical behaviour | Andy Farnell, *Designing Sound* (MIT Press, 2010) | The shutter as the mechanism's sequence, the strap's creak as stick-slip, the ratchet's teeth |
 | A convolution reverb per space, swapped as the player moves | Frostbite, Wwise's Reflect and convolution, Unreal's submix reverbs; the impulse response as exponentially decaying noise (J. A. Moorer, "About this reverberation business", 1979) | Four rooms (open crossing, the viaduct, inside, the deck at 230 m), impulse responses made at start from noise, crossfaded in 0.3 s. Tone.js (MIT) renders its reverb's IR the same way |
 | On a phone, algorithmic late reverb after a convolved head | Moorer 1979 (early reflections, then low-passed combs); M. R. Schroeder, "Natural sounding artificial reverberation" (1962); mobile game engines' algorithmic reverbs (Wwise RoomVerb, FMOD's) | `reverb()` on a touch screen: the head convolved, the tail from six combs a side fitted to the response (Every sound on the audio thread). A feedback delay network (Jot and Chaigne, 1991) and swaying delays (J. Dattorro, "Effect Design", 1997) were tried and measured, and dropped. The ideas only: no code was taken |
 | HRTF spatialisation of point sources | Wwise and FMOD's 3D panners, Steam Audio (Apache-2.0), Resonance Audio (Apache-2.0) | Web Audio's own HRTF `PannerNode` for the walk signals' calls with a mouse; a stereo pan on a touch screen. Resonance Audio and Omnitone (ambisonics, Apache-2.0) were considered and not adopted: a dependency and a cost a phone does not need for a handful of sources |
-| Ducking (sidechain) of ambience and score under dialogue | Wwise auto-ducking and HDR audio (DICE's Battlefield) | The street and the score step back 8 dB under each line of dialogue and the preface's type (25 ms in), released half a second after it. It was 5 dB, which left the ticks under the score: "Listened to", below |
+| Ducking (sidechain) of ambience and score under dialogue | Wwise auto-ducking and HDR audio (DICE's) | The street and the score step back 8 dB under each line of dialogue and the preface's type (25 ms in), released half a second after it. It was 5 dB, which left the ticks under the score: "Listened to", below |
 | A sound's path to the ear: attenuation by distance, the air's loss of the highs, occlusion by what stands between, read by rays at a slower rate than the frame and eased | Unreal's Sound Attenuation (its air absorption low-pass and its occlusion trace, volume and low-pass, interpolated); Wwise's obstruction and occlusion and Spatial Audio's diffraction round edges; Steam Audio's air absorption (Apache-2.0: three bands' exponential loss a metre, 0.0002, 0.0017 and 0.0182); ISO 9613-1 (the air) and 9613-2 (a barrier's loss); Bullington's single knife edge (ITU-R P.526) | **Distance, the air and what stands between** (below): each street sound heard from where it is made, through the air, with the height in it; the middle band's loss and the high band's as one low-pass; the line to the ear read against the collision world and the ground, the edge that most lengthens the way round it taken as the one it bends over, and ISO 9613-2's loss for that path difference, muffled with it. The ideas and the published coefficients only: no code was taken |
 | Several points for a long source | Wwise's multi-position emitters, Unreal's spread and its focus | A train heard from its nearest car and from whichever of its cars the air and the city leave the most of |
 | Loudness targets | ITU-R BS.1770-4 (K-weighting, gating), EBU R128; the Audio Standards Working Group's ASWG-R001 for games (−24 LUFS ±2 at home, −18 on a phone) | `tools/sound_render.js` measures every cue's peak, its loudest 400 ms (momentary) and its gated integrated loudness, with BS.1770's filters |
@@ -67,7 +67,7 @@ too? How would a AAA game do it?" Four layers were sounding in a held street: th
 theme, about 20 dB over the braked street), the choir, the tape's shimmer for as long as time was held, and on a phone
 whose frames had fallen under 18 fps for eight seconds the loading cue's piano (`cue-phone.mp3`, a media element outside
 the graph, so never braked); and the player's own steps were braked with the street, so walking through a Stop was
-silent. What games do (Quantum Break's stutters, Superhot, Returnal; film's "subjective silence") is take the world's
+silent. What games do (time stutters and bullet time in action games; film's "subjective silence") is take the world's
 sound away and leave the protagonist's. So now:
 
 - the score is out within half a second (`music.js`: every layer to nothing, no note written while held) and comes
@@ -573,7 +573,7 @@ and low-pass.
 |---|---|---|
 | A mix per place: buses by kind of sound, their levels and filters set by the listener's state | Wwise's states over bus volume and low-pass, FMOD's snapshots, Unreal's sound mixes and interior volumes (all proprietary; their documented design only) | `audio.js` `mix(place, up)`: five buses in the world's bus, six places |
 | A loudness window: what is far under the loudest thing at the listener is not played | DICE's HDR audio (Frostbite, GDC 2009) | In the cabin and the lift the street's buses are shut, not merely lowered: under a rotor nothing of the city is audible |
-| A city heard from height | W. Meyerson's 39-storey tower (USDA Forest Service, 1977): low floors hear the street below, high floors a wide area; Benocci and others, *Noise Mapping* 2020 (a balloon over Milan: 3 to 9 dB between 20 and 150 m); Insomniac's GDC 2019 talk on Spider-Man's New York (the city falls away and calms as you rise; known here from summaries of it, not the talk) | From 25 to 150 m over the street the `near` and `rail` buses fall to nothing and the `city` bus rises: 229 m up the city is its far events alone, late and dulled (its bed of low noise, the "one sound" this row once took from Meyerson, was taken out on 24 November 2026) |
+| A city heard from height | W. Meyerson's 39-storey tower (USDA Forest Service, 1977): low floors hear the street below, high floors a wide area; Benocci and others, *Noise Mapping* 2020 (a balloon over Milan: 3 to 9 dB between 20 and 150 m); a GDC 2019 talk on a superhero open world's New York (the city falls away and calms as you rise; known here from summaries of it, not the talk) | From 25 to 150 m over the street the `near` and `rail` buses fall to nothing and the `city` bus rises: 229 m up the city is its far events alone, late and dulled (its bed of low noise, the "one sound" this row once took from Meyerson, was taken out on 24 November 2026) |
 | The air | ISO 9613-1 at 20 C, 70 %: 1.1 dB a kilometre at 250 Hz, 5.0 at 1 kHz, 9.0 at 2 kHz, 23 at 4 kHz, 78 at 8 kHz. Over 229 m that is 1 dB at 1 kHz and 5 at 4 kHz: the air is not what dulls a roof, the geometry is | A far event's level and low-pass (`far`); the roof's dullness is the mix, not an air filter |
 | Sound is late | 343 m a second: 0.67 s from the street to the deck, 2 s from 700 m | `far(kind, d)` begins d / 343 s after it is asked for |
 | A railway bridge | Thompson, *Railway Noise and Vibration* (2009), ch. 11; Liu, Thompson and others, *J. Sound Vib.* 2020: a bridge is about 5 dB (concrete) to 10 dB (steel) louder than plain track, the concrete's sound under 200 Hz, the steel's 200 Hz to 1 kHz | Under the deck the `rail` bus is 3 dB up through a low-pass at 300 Hz, the deck's drum and each axle's boom reach to 70 m, and the wheels' edge is a fifth of what it is beside the viaduct |
@@ -716,7 +716,7 @@ The ear is most sensitive, and least forgiving of a sound with no grain, from 2 
 What games with a name for their weather do (their published talks and their middleware's documentation; the design
 only): the rain is layers mixed by intensity and distance, a far wash that is low and soft, a near surface layer, and
 the near drops as discrete impacts on what you can see, never one hiss turned up (Wwise's and FMOD's layered
-ambiences; the GDC talks on Red Dead Redemption 2's and The Last of Us Part II's weather); the wind is a low body of air
+ambiences; the GDC talks on the weather of story-driven open-world and action games); the wind is a low body of air
 moved slowly by gusts, its whistle a separate emitter at an edge or a railing (Audiokinetic's SoundSeed Air Wind, with
 its deflectors). Both sit under the scene, not in front of it.
 
@@ -813,11 +813,11 @@ again; it played on unchanged through a Stop; and nothing in it knew when the ca
 
 | Practice | Where it comes from | Taken here |
 |---|---|---|
-| A theme that is assembled by the player's progress | *Outer Wilds* (A. Prahlow): each traveller found adds an instrument to one tune | The theme is five notes. The score knows two of them before the first frame and one more for each frame taken; a print's sting (`note`) is the note just earned |
-| Leitmotif, and a second theme derived from the first | Film practice since Wagner; J. Williams; *The Last of Us* (G. Santaolalla): very few notes, one instrument | Hers: G♯ E D♯ C♯ E in C♯ minor (the overture's motif, and the five syllables of 遅かったね). His is hers upside down. Played together they move in contrary motion and end on one note: two people who mirrored each other for sixty years |
-| Spotting: silence and stillness are scored | W. Murch on film sound; *Return of the Obra Dinn* (L. Pope): music only at the memory, cut dead after | No percussion anywhere. In a Stop the whole score goes inside half a second: pulse, chord and theme are time's. The story's own sound (the choir, the glass, the player's steps) is what is left |
+| A theme that is assembled by the player's progress | An exploration game's score (A. Prahlow): each traveller found adds an instrument to one tune | The theme is five notes. The score knows two of them before the first frame and one more for each frame taken; a print's sting (`note`) is the note just earned |
+| Leitmotif, and a second theme derived from the first | Film practice since Wagner; J. Williams; a story-driven action game's score (G. Santaolalla): very few notes, one instrument | Hers: G♯ E D♯ C♯ E in C♯ minor (the overture's motif, and the five syllables of 遅かったね). His is hers upside down. Played together they move in contrary motion and end on one note: two people who mirrored each other for sixty years |
+| Spotting: silence and stillness are scored | W. Murch on film sound; a deduction game's score (L. Pope): music only at the memory, cut dead after | No percussion anywhere. In a Stop the whole score goes inside half a second: pulse, chord and theme are time's. The story's own sound (the choir, the glass, the player's steps) is what is left |
 | Vertical layers switched by game state, changes on the bar line | iMUSE (LucasArts, 1991); Wwise and FMOD interactive music | Already how `music.js` works (a bus a layer, changes on the bar line); the Stop alone does not wait for the bar |
-| Stingers at story beats, in key and made of the theme | *Ace Attorney* (the turn of a cross-examination), *Disco Elysium* | `turn` (a print settles a question; the world runs on after a reversal), `doubt` (frame 3's false solution: her first three notes with two of them a semitone flat), `meet`, `found` |
+| Stingers at story beats, in key and made of the theme | Courtroom and detective games (the turn of a cross-examination) | `turn` (a print settles a question; the world runs on after a reversal), `doubt` (frame 3's false solution: her first three notes with two of them a semitone flat), `meet`, `found` |
 | One major chord, kept for the end | T. Newman, J. Hisaishi: a minor score that earns one resolution | `meet` ends on E major, the chord on the note the two lines meet on. Nothing else in the score is major |
 
 Nothing was copied from any of these: the notes, the voices and the code are ours.
@@ -901,6 +901,128 @@ of more than 8 dB from one second to the next, a 50 ms window more than 12 dB ov
 peak over -8 dBFS (`UNDER=1`: as it plays over the loading cue). Now: largest rise 7.5 dB at the very start
 (from -47 to -39 dBFS), loudest second -22 dBFS at the title, peak -12 dBFS.
 
+
+## The radio
+
+On the walk, a car has a radio (`web/game/radio.js`). Never in a story episode: the game asks for it only on the walk,
+only for the car you drive or the one you have just stepped out of. Four stations, each a sound of the city at night
+and an ident of its own, three songs each, all made in this repository from arithmetic: no sample, no recording, no voice.
+
+| Station | Sound | Its songs | Its ident |
+|---|---|---|---|
+| AVENUE 82.4 | City pop and AOR: slap and fretted basses, a muted funk guitar, tine keys through a chorus, brass, strings | *Glass Avenue*: a shuffle at 96, slap bass, a glide synth lead. *Last Train, Slow Lane*: an AOR ballad at 74 in half time, tine arpeggios, strings, the tune on an acoustic piano. *Neon in the Rain*: minor-key disco at 122, four on the floor, octave bass, string stabs, a clavinet, the tune on a brass section | a tine chord rising into a brass hit |
+| KISSA TSUKI 79.6 | A coffee house's records down a flight of stairs: a piano trio, vibes, a nylon guitar, a little crackle | *Basement, 11 p.m.*: a ballad at 66 on brushes, the tune on vibes. *Coffee After the Last Train*: a minor blues swung at 112, a piano's tune and solo. *Umbrella Bossa*: a bossa at 138, a cross-stick, the tune on the nylon guitar | three notes on the vibes over a ride |
+| DRIZZLE 85.9 | Lo-fi for the rain on the glass: a worn tape (wow, flutter, saturation), a record's crackle and hiss | *window seat*: boom-bap at 78, sixteenths swung 58 %, a Rhodes, a plucked string's tune, a tape stop. *puddle light*: jazz-hop at 90 in a minor key, a cross-stick, a double bass, a piano comping, vibes. *kerbside, 2 a.m.*: near ambient at 62, a slow pad, felt-piano chords, a heartbeat of a kick only in its middle, the tune high on a piano, a tape stop | the tape coming up to speed under a felt chord |
+| SCRAMBLE 90.1 | Electronic from the crossing: a bass the kick pumps (sidechain), stabs and arpeggios thrown into a ping-pong echo, a riser into the drop | *Green Man*: melodic at 126, a rolling resonant bass, a bright arpeggio. *After the Last Bus*: deep house at 116, offbeat bass, stabs, a shaker, darker. *Overpass*: a night drive at 104 in half time, a climbing bass, a saw lead in the echo | an arpeggio into the echo over a sweep |
+
+**One genre, songs of their own.** The owner, 4 December 2026, on AVENUE: "the first station's three songs are too
+alike". The cause was the generator, not the three songs: a station had one composer and every song went through it the
+same way, one drum pattern, one bass line, one lead, one form, tempos in a narrow band, the keys all major, only the
+chords and the seed its own (DRIZZLE's first two were as alike; KISSA and SCRAMBLE varied by feel but two of their songs
+shared a lead or stood within 10 bpm). Now each song's plan names its feel, its lead and its form (`form`: the intro's
+bars, the outro's, whether A comes back), and each station's composer plays each feel its own way, as a station's
+playlist runs from a ballad to an uptempo track within one genre. `tools/radio_files.js` holds it: two songs of a station
+differ in feel and lead and by 10 bpm or more, and their sound (`describe` in the synthesiser, kept in `stations.json`:
+onsets a second, brightness, the low end's share) is not within 15 % on all three; the old AVENUE set fails it on all its
+pairs.
+
+**What the frontier does, and what was taken.** A survey of December 2026 of what runs in a browser, and of what the
+radios of open-world games get right (no game is named or followed here; the stations, their names, their music and
+their look are this project's own):
+
+| Work | Licence | Taken here |
+|---|---|---|
+| Tone.js | MIT | The designs of three of its voices, written again: the two-operator FM voice (the tine piano), a sine whose pitch falls (the kicks), inharmonic squares through a band-pass (the hats, the ride). Not used as a library: the songs are rendered ahead, and the page needs no synth to play them |
+| Freeverb (Jezar at Dreampoint) | public domain | The reverb: eight damped combs and four allpasses a side, its published tunings |
+| Karplus and Strong (1983) | a paper | The guitars and the plucked melody |
+| Zavalishin, *The Art of VA Filter Design* (2012) | a book | The state-variable filter every voice's tone goes through |
+| Välimäki and Huovilainen, polyBLEP (2007) | a paper | Saws and squares without aliasing |
+| Strudel (TidalCycles in the browser) | AGPL-3.0 | Looked at for its patterns of rhythm; not adopted (its licence, and a live engine on a phone's main thread) |
+| Elementary Audio, Glicol, Gibber | MIT | Looked at; not adopted: each is a live engine, and a phone's music must not be the page's thread's (above) |
+| WebAudioFont, soundfont-player and the FluidR3 sound font | GPL-3.0; MIT with CC-BY-3.0 samples | Not adopted: recorded samples, a download of megabytes per instrument, and a licence on the samples |
+| ZzFXM | MIT | Not adopted: a tracker for tiny games; its voices are too thin for a station |
+
+**How they are made.** `tools/radio_synth.js` is a small synthesiser in Node: every voice a loop over a Float32Array
+(a two-operator FM piano, an acoustic piano of stretched partials in pairs, vibes with the motor's tremolo, a plucked
+double bass, an electric bass and a slap, a sub, a resonant saw bass, a detuned-saw pad, a brass stab, a glide lead, a
+pluck, a Karplus-Strong string; kick, snare, clap, hats, ride, brushes, cross-stick, shaker, crash, riser), each song
+written by a composer per station (progressions of the idiom, a groove per instrument, a melody of a two-bar motif said,
+answered and closed on a chord tone, a jazz solo of running eighths with chord tones on the beat), mixed on buses with
+sends to the reverb and an echo, a sidechain, a tape and a record where the station has them, and a glue compressor.
+The same seed makes the same bits. `node tools/radio_render.js` renders every song with its station's ident before it,
+four at a time (12 songs in about 40 s on four cores), brings each to -18 LUFS by EBU R128's two passes (ffmpeg's
+`loudnorm`, linear: one gain, true peak under -1.5 dBTP), and writes `web/assets/radio/<station>-<n>.mp3` (96 kb/s,
+11.7 MB for the twelve, 63 to 106 s each) and `stations.json`, the list the page reads. One loudness for every file is
+what makes a turn of the dial change the music and not the level, on an iPhone too, where the level in the file is the
+level heard. `WAV=dir` keeps each render to listen to.
+
+**How it is heard.**
+
+- *A station is live.* Each has its own clock through its songs (an offset of its own on the wall's clock): a turn of
+  the dial joins a song where the station has got to, and a station left and found again has moved on.
+- *A car keeps its station.* Your own car what you last chose (kept in this browser, `bh-radio`; AVENUE the first
+  time). A car taken from the traffic what its driver had on, by the car (`stationFor`): a taxi's driver KISSA most
+  often, then AVENUE or DRIZZLE, now and then nothing; any other car any station, now and then nothing.
+- *The dial.* Z the next station, Shift Z the one before, round to Off and on again; on a touch screen the Radio button
+  at the wheel (a tap a station); on a pad right and left. A card comes up at the right edge (on a phone under the walk's
+  corner): the frequency large in the station's colour, its name and its line, the song on now with a small meter, and at
+  a turn of the dial the dial itself, every station and Off. A new song brings the card without the dial. With a mouse a
+  breath of band-passed noise sounds between two stations.
+- *Where the ear is.* At the wheel from the cabin, all of it; from the chase camera a little less (to -2 dB at 9.5 m)
+  and duller (its low-pass from 18 to 7.5 kHz as the camera draws back): the car is heard from outside. Out of the car,
+  through the glass: half the level and under a low-pass of 650 to 1550 Hz beside it, falling as the square of the way
+  left to thirty metres; let go 1.5 s after it is no longer heard, and its buffer with it.
+- *The score steps back.* While the radio is heard, the score's bus (music.js, after its own bus: `mduck`) goes down by
+  as much as 85 % of the radio's level, eased over half a second; on the walk the score has mostly let go already. On a
+  phone where the loading cue's bed would come in for a page at its limit, it does not while the radio plays.
+- *A line of dialogue* is heard over the radio as over the score: the radio's bus goes into the duck.
+
+**Earphones, on foot.** On the walk, on foot, the same keys (Z, Shift Z, a pad's right and left, on a touch screen the
+Radio button) put the earphones in at your own station and turn round the stations; Off takes them out. Heard close and
+dry (0.85 of the level, no low-pass), the street stepped back by about 7 dB (the world's bus, `audio.js` `radioLevel`'s
+`street`) but there; the card says Earphones under the frequency. They come out by themselves, with a card that says so,
+when someone talks to you, a film or a closer look takes the screen, or you get into a car (whose radio then plays). On a
+phone they are the same media element.
+
+*Their model and the gesture* (`people.js` `earbuds`, `game.js` `earTick`). A pair of wireless buds, made in three.js: a
+glossy shell of 19 by 15 mm, a soft grey tip into the ear, a small grille slot, a slightly flat stem of 23 mm leaning
+forward to the jaw and a metal end. They are hung on the head where that head's own ears are, read once from its skin as
+it is built (the head's mesh a little under and behind the eyes, each side's farthest point out, the rim; the bud just in
+from it, in the bowl), not fitted from a general head; `tools/earbud_shot.js` holds each bud's middle within -6 to 12 mm
+of the drawn skin. An ear covered by hair (a bob: the head's shell carries on down past the ear nearly as wide, where an
+open ear stands out of a narrower jaw) has its bud in it under the hair and nothing of it drawn: drawn on the hair it was a
+bud stuck on a wig through its strands. So on Kagami as a man they are seen, on Kagami as a woman, under her bob, they are
+not, as in life. Putting them in or taking them out is a gesture of a second: the right hand rises (the arm's hold that
+holds an umbrella, `rig.hold`, by a share `rig.holdW` that rises and falls), the fingers reach the ear, the buds appear or
+go as they are there, and the hand comes down. `tools/earbud_shot.js` (desktop and phone, both people) takes the gesture
+at its three moments and each head close from both sides and in front.
+
+**On a phone.** On any touch screen the radio is a media element's (`audio.js` `tune`, `?radio=el|web` to pick), as a
+phone's music is ("A phone's music"): the system's own player decodes the file in another process, a few seconds ahead,
+whatever the page does, and nothing of it is the page's audio thread's. One tune at a time: the radio's song lets the
+loading cue's bed go, and a station turned lets the last song go over 1.2 s. Its volume is the radio's to set where the
+browser lets it (Android); where it does not (an iPhone), the file's level is the level, the chase camera is heard as the
+cabin, and the radio stops when you step out rather than play at full through the glass. A file is streamed by the
+element, not decoded whole: measured on a bare page with the radio alone (`tools/radio_check.js`, Chromium as a phone),
+the browser holds 7 to 9 MB more with a station playing than with it off. With a mouse one song at a time is decoded on
+the context, and the next fifteen seconds before the end, begun on the same sample as the last one ends (no gap, as a
+station has none): 26 to 36 MB more while one song plays, 64 MB in the fifteen seconds that hold two (a 124 s song is
+about 48 MB of samples at 48 kHz); all of it let go when the radio is. A song joined is put where the station's clock is
+once it is ready to play, not where it was when asked: a slow decode or a slow load joins the next song if the station
+has got there (an element is put there by a seek, which the host must answer with byte ranges: GitHub Pages and Vercel
+do, python's `http.server` does not, so `tools/radio_check.js` serves the page itself).
+
+**Checked.** `tools/radio_check.js` (desktop 1440×900, phone 390×844; `HOUR=night|blue|live`) measures the radio's memory
+by itself, then plays it at the wheel: on with its card, round the dial through every station and Off with a still of
+the card at each, a station joined where its clock is, a song taken to its end followed by the next with its card, the
+cabin against the chase camera, out of the car beside it and forty metres off, and a taken car's station over 800 cars.
+`node tools/radio_files.js` (with the static checks) holds the list and the files to the synthesiser: the same stations
+and songs, rendered from the synthesiser as it is now (its hash in `stations.json`), every station and song with its
+words in three languages, the files under 16 MB together. `tools/walk_play.js` has its beat at the wheel of your car (on, the dial to the next with its card, round
+to Off and on again, heard through the glass once out). `python3 tools/audio_thread_check.py` holds that the radio adds
+nothing that waits on another thread (no new element: the pool's three; no node outside the context's own). Not checked:
+heard on an iPhone's speaker or any real device; Safari; how the radio sits against the street at every place (it is
+mixed at -18 LUFS and the street ducks for nothing).
 
 ## Listened to
 

@@ -588,9 +588,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   }
   // ------------------------------------------------------------ benches: places to sit
   // Each bench is a smart object in the sense of Unreal's Smart Objects (find, claim, use,
-  // release), placed from open data the way GTA V places its scenario points: two seats, a
+  // release), placed from open data the way a large city sandbox game places its scenario points: two seats, a
   // facing, and the point on a footway where a walker leaves the path for it. It advertises
-  // sun or shade, as objects advertise what they offer in The Sims; game.js keeps `lit` up to
+  // sun or shade, as objects advertise what they offer in a life-simulation game; game.js keeps `lit` up to
   // date and decides how much that matters today.
   function benches(flat, net, nav) {
     const list = [], byLine = new Map(), tmp = {};
@@ -3020,7 +3020,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       wallHold: undefined, boxHold: undefined, caught: undefined, tangleT: undefined, brk: undefined,
       still: undefined, ax: undefined, ay: undefined, idle: undefined, narrowT: undefined, narrowCarT: undefined,
       narrowTries: undefined, narrowRevS: undefined, revT: undefined, inHeld: undefined, behindT: undefined,
-      squeezing: undefined, postHeld: undefined, boSpent: undefined, lnHeld: undefined, zebraT: undefined,
+      squeezing: undefined, postHeld: undefined, boSpent: undefined, lnHeld: undefined, zebraT: undefined, youKnotAt: undefined,
       why: undefined, youBy: undefined, front: undefined, who: undefined, heldBy: undefined, pw: undefined,
       sg: undefined, vWas: undefined, hWas: undefined, youT: undefined, toLine: undefined, lineEx: undefined,
       wallChk: undefined, wbT: undefined, wbCar: undefined, boxT: undefined, mvT: undefined, nearT: undefined,
@@ -3687,6 +3687,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // sight one of them leaves the traffic instead (respawn). SUMO undoes a deadlock so, by the vehicle that has waited
     // longest (its time-to-teleport); here it is found the moment it closes, not after minutes. Every half second, O(n).
     const KNOT_T = 6, WAIVE_T = 8;
+    let knotClock = 0;
+    const youStill = new Map(); // (your car on the autopilot and a ride: how long each has stood, read every half second by knots)
     let knotT = 0, knotsUndone = 0, knotsGone = 0, knotMark = 0;
     const knotLog = [];
     const waitsOn = c => {
@@ -3728,6 +3730,29 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         go.waive = go.kOn; go.waiveT = WAIVE_T; knotsUndone++;
         if (go.why === 'car' || go.why === 'held' || go.why === 'narrow') { go.passBy = go.kOn; go.passFace = true; go.faceSq = 5; }
         if (knotLog.length < 40) knotLog.push(`undone: ring of ${ring.length} (${ring.map(x => x.why + (x.why === 'room' && x.lineArm ? '@' + x.lineArm.j.id + ':' + x.lineArm.i : '')).join(' ')}), the car stood ${(go.still || 0).toFixed(0)} s goes`);
+      }
+      // a knot through your car on the autopilot, or a ride: stood KNOT_T * 2 and more, not queued at a line, with a car of the
+      // traffic stood KNOT_T waiting on it (on its way, across its bonnet) a car's length off. Your car waits on that car in
+      // turn, wedged against it or braked for it, and never goes through a car; the traffic never backs out for you, which
+      // will move on. So the car of the traffic stood longest gets a fresh backing off (boSpent) and backs a metre or two,
+      // never into a car, a person or you (backOff, and its step below), in a junction's box too. Your car on the autopilot
+      // stood 95 to 117 s in junction 938's box so, wedged against a car that had spent its backing off, with another behind
+      // you, and handed the car back after 110 s in 1 of 12 plays: main's run 1042, #286
+      knotClock += 0.5;
+      for (const o of api.extra) {
+        if (o.id !== 'pilot' && o.id !== 'ride') continue;
+        const k = o.id, was = youStill.get(k) || 0, now = (o.v || 0) < 0.3 && !o.q ? was + 0.5 : 0;
+        youStill.set(k, now);
+        if (now < KNOT_T * 2) continue;
+        let go = null;
+        for (const c of live) {
+          if (c.line < 0 || c.why !== 'you' || !c.youBy || !c.youBy.startsWith(k + ' ') || c.v >= 0.3 || (c.still || 0) < KNOT_T || knotClock - (c.youKnotAt ?? -99) < WAIVE_T) continue;
+          if (Math.hypot(c.x - o.x, c.y - o.y) > c.half + o.half + 3) continue;
+          if (!go || (c.still || 0) > (go.still || 0)) go = c;
+        }
+        if (!go) continue;
+        go.boSpent = 0; go.youKnotAt = knotClock; // (once a while: not asked again for WAIVE_T s, while it has its go)
+        if (backOff(go, 2)) { knotsUndone++; if (knotLog.length < 40) knotLog.push(`undone: ring through ${k} (${go.youBy}), the car stood ${(go.still || 0).toFixed(0)} s backs off`); }
       }
     }
     const redLog = []; // (the last few cars over a crossing's line on red, how: tools/traffic_why.js)

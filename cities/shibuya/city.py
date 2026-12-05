@@ -1370,11 +1370,11 @@ def landmark_assets(out_dir, scene):
 ATLAS_KEYS = ["ema_front"] + [f"ema_w{i}" for i in range(len(WISHES))] + [f"ema_pink{i}" for i in range(len(PINKS))]
 
 
-# ---------------------------------------------------------------- Persona 5's Tokyo: Shibuya, Yongen-Jaya, Shinjuku
+# ---------------------------------------------------------------- a game's Tokyo: Shibuya, Sangenjaya, Shinjuku
 #
-# Persona 5 (Atlus, 2016) drew its Tokyo from real streets: Station Square is Hachiko Square, Central
-# Street is Center Gai, the hideout is the passage over the scramble that holds Okamoto Taro's mural,
-# Yongen-Jaya is Sangenjaya's backstreets (the front of Café Leblanc is the snack bar New Marina's; the
+# A Japanese role-playing game (2016) drew its Tokyo from real streets: its station square is Hachiko Square, its central
+# street is Center Gai, the hideout is the passage over the scramble that holds Okamoto Taro's mural,
+# its hero's home town is Sangenjaya's backstreets (the front of its café is the snack bar New Marina's; the
 # bathhouse is Chiyo-no-yu, the supermarket Hanamasa), and Shinjuku's red-light district is Kabukicho.
 # The model is the real city; the game's places are those streets as they are in 2026. Nothing of the
 # game's art is copied: no characters, logos or invented shops; the Aoi-gaeru train car that stood on
@@ -1843,7 +1843,7 @@ def districts_finalize(ctx):
         _, mid, n, L = facing_edges(Polygon(fr["ring"]), node)[0]
         lm["s109"] = {"at": [round(float(mid[0]), 2), round(float(mid[1]), 2)], "normal": [round(float(n[0]), 4), round(float(n[1]), 4)],
                       "z1": round(fr["ground_m"] + fr["top_m"] - 1.0, 1)}
-    # Yongen-Jaya: Chiyo-no-yu, Hanamasa, the snack bar New Marina and the cafe upstairs next door
+    # Sangenjaya: Chiyo-no-yu, Hanamasa, the snack bar New Marina and the cafe upstairs next door
     streets = [r["geom"] for r in roads if r["class"] not in ("footway",)]
     shops = {}
     for nm, key in ((CHIYO, "chiyo"), (HANAMASA, "hanamasa")):

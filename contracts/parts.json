@@ -43,7 +43,8 @@
     "web/game/places.js",
     "web/game/modeltext.js",
     "web/game/quests.js",
-    "web/game/wardrobe.js"
+    "web/game/wardrobe.js",
+    "web/game/home.js"
    ],
    "checks": [
     "story",
@@ -61,6 +62,9 @@
     "OEGameModelText": [],
     "OEGameQuests": [],
     "OEHappen": [
+     "create"
+    ],
+    "OEHome": [
      "create"
     ],
     "OEKoban": [
@@ -655,6 +659,7 @@
     "web/game/music.js",
     "web/game/overture.js",
     "web/game/walkcalls.js",
+    "web/game/radio.js",
     "web/film-score.js"
    ],
    "checks": [
@@ -734,6 +739,9 @@
     "OEOverture": [
      "create",
      "due"
+    ],
+    "OERadio": [
+     "create"
     ],
     "OEWalkCalls": [
      "create"
@@ -1148,7 +1156,10 @@
     "OEOutposts": [
      "list"
     ],
-    "OEPbr": [],
+    "OEPbr": [
+     "apply",
+     "load"
+    ],
     "OEQuays": [],
     "OESmallStats": [],
     "OEStreets": [

@@ -10,20 +10,20 @@ This page records how games do it, what was adopted, and how it works here (`web
 These were surveyed from wikis, guides and players' reports (developers say little about their edges). Each line names a
 source; anything not confirmed is said to be so.
 
-| Game | On foot, by car or boat, in the air | How it is said |
+| Kind of game | On foot, by car or boat, in the air | How it is said |
 |---|---|---|
-| GTA V | Out at sea a boat's or plane's engine fails, and a swimmer meets a shark ([sportskeeda](https://www.sportskeeda.com/gta/pacific-ocean)). Aircraft have a ceiling near 2,470 m: they climb a few metres over it and sink back ([gta.wiki](https://gta.wiki/w/Ceiling_Height_Limit)). Fort Zancudo's airspace: a radio warning first, then stars and jets ([gta.wiki](https://gta.wiki/wiki/Fort_Zancudo)) | All in the world: an engine, the radio, no text over the picture |
-| GTA III, Vice City, IV | Bridges closed until an island opens: a bombed bridge, a hurricane warning with barricades, police cars across the bridges for a terror alert ([grandtheftwiki](https://www.grandtheftwiki.com/Closed_Bridges)) | A reason in the place. Vice City's barricades still had an invisible wall behind them |
-| San Andreas | No reason given: crossing early brings four stars | Punishment, not a reason: the least liked |
-| Cyberpunk 2077 | "Now leaving Night City" signs, then a prompt to turn back; driven on, the screen breaks into static and you are back inside. Closed areas have roadblocks and "You can't go here yet" ([gamepressure](https://www.gamepressure.com/cyberpunk-2077/is-it-possible-to-leav-the-world-map/zee063)) | A sign in the world first, a line on the screen next, a hidden reset last |
-| Battlefield | Outside the combat area a countdown of 3 to 15 s; in Battlefield 1 the picture drains to grey and the announcer orders you back ([fandom](https://battlefield.fandom.com/wiki/Boundary)) | The interface, with a voice |
-| Far Cry 3, 6, Primal | Leaving a mission's area: "Leaving mission area", and the mission is failed ([primagames](https://primagames.com/eguides/far-cry-3-with-interactive-map-eguide/walkthrough/the-main-campaign/the-south-island), [Steam](https://steamcommunity.com/app/371660/discussions/0/405693392912566444)). A countdown there is not confirmed | The interface: players dislike it |
-| Red Dead Redemption 2 | Arthur in New Austin: bounty hunters, then a marksman's single shot (players' reports, [Steam](https://steamcommunity.com/app/1174180/discussions/0/1750142582990153464)) | In the world, but a death |
-| Breath of the Wild | An invisible wall at the world's edge, and "You can't go any farther" ([destructoid](https://destructoid.com/?p=252655)) | A wall with a line: the plainest |
-| Ghost of Tsushima | No waypoints: the Guiding Wind blows towards the goal ([pushsquare](https://www.pushsquare.com/news/2020/04/ps4_exclusive_ghost_of_tsushima_wont_have_waypoints_telling_you_where_to_go)). The island's regions open with the story. The sea's edge is not confirmed | Steering, not a fence |
-| Marvel's Spider-Man | Manhattan alone, the rivers round it; players swam out "until the map disappeared" ([kotaku](https://kotaku.com/spider-man-one-month-later-1829603233)). The exact edge is not confirmed | Geography |
-| Microsoft Flight Simulator | No edge: the whole planet is streamed ([TechCrunch](https://techcrunch.com/2020/08/17/meet-the-startup-that-helped-microsoft-build-the-world-of-flight-simulator)) | None needed |
-| Forza Horizon 4 and 5, Ace Combat 7, The Witcher 3 | Players report invisible walls and resets (Forza), mission lines (Ace Combat) and sea edges (The Witcher). None was confirmed from a primary source | |
+| A large city sandbox game (2013) | Out at sea a boat's or plane's engine fails, and a swimmer meets a shark (a players' guide). Aircraft have a ceiling near 2,470 m: they climb a few metres over it and sink back (a fan wiki). A military base's airspace: a radio warning first, then stars and jets (a fan wiki) | All in the world: an engine, the radio, no text over the picture |
+| Earlier games of the same series | Bridges closed until an island opens: a bombed bridge, a hurricane warning with barricades, police cars across the bridges for a terror alert (a fan wiki) | A reason in the place. One game's barricades still had an invisible wall behind them |
+| Another game of that series | No reason given: crossing early brings four stars | Punishment, not a reason: the least liked |
+| A futuristic open-world role-playing game | "Now leaving" the city's signs, then a prompt to turn back; driven on, the screen breaks into static and you are back inside. Closed areas have roadblocks and "You can't go here yet" (a players' guide) | A sign in the world first, a line on the screen next, a hidden reset last |
+| A large-scale military shooter series | Outside the combat area a countdown of 3 to 15 s; in its First World War game the picture drains to grey and the announcer orders you back (a fan wiki) | The interface, with a voice |
+| An open-world shooter series | Leaving a mission's area: "Leaving mission area", and the mission is failed (a players' guide, [Steam](https://steamcommunity.com/app/371660/discussions/0/405693392912566444)). A countdown there is not confirmed | The interface: players dislike it |
+| A frontier-western open world | The hero in a region closed to him: bounty hunters, then a marksman's single shot (players' reports, [Steam](https://steamcommunity.com/app/1174180/discussions/0/1750142582990153464)) | In the world, but a death |
+| An open-world fantasy adventure (2017) | An invisible wall at the world's edge, and "You can't go any farther" ([destructoid](https://destructoid.com/?p=252655)) | A wall with a line: the plainest |
+| An open-world samurai game | No waypoints: a guiding wind blows towards the goal (press, April 2020). The island's regions open with the story. The sea's edge is not confirmed | Steering, not a fence |
+| A superhero open world | Manhattan alone, the rivers round it; players swam out "until the map disappeared" (press, a month after release). The exact edge is not confirmed | Geography |
+| A world-scale flight simulator | No edge: the whole planet is streamed ([TechCrunch](https://techcrunch.com/2020/08/17/meet-the-startup-that-helped-microsoft-build-the-world-of-flight-simulator)) | None needed |
+| An open-world racing series, an air-combat game, an open-world role-playing game | Players report invisible walls and resets (the racer), mission lines (the air-combat game) and sea edges (the role-playing game). None was confirmed from a primary source | |
 
 What reads as part of the world, from these:
 
@@ -32,13 +32,13 @@ What reads as part of the world, from these:
 2. **Steps, not a stop**: the sign before the line, the radio before anything happens. Never straight to a hard stop.
 3. **One signal per kind of edge, said the same way each time**, and said before it matters.
 4. **A soft ceiling**: the aircraft climbs a little over it and sinks back.
-5. **Turned back, not stopped or killed.** The invisible wall (Breath of the Wild) and the death (Red Dead's
-   marksman, GTA's shark) are what players complain of.
-6. **Any reset is hidden** (Cyberpunk's static), and puts the player somewhere sensible. Better still, none.
-7. **Steer before you fence** (the Guiding Wind), so the edge is seldom met.
+5. **Turned back, not stopped or killed.** The invisible wall (the fantasy adventure) and the death (the western's
+   marksman, the sandbox's shark) are what players complain of.
+6. **Any reset is hidden** (the futuristic city's static), and puts the player somewhere sensible. Better still, none.
+7. **Steer before you fence** (the guiding wind), so the edge is seldom met.
 
-No code or art was taken from any of these. What was taken is the design: GTA's and Cyberpunk's reason in the place,
-GTA's radio and soft ceiling, and the turn back rather than a wall.
+No code or art was taken from any of these. What was taken is the design: the city sandbox's and the futuristic city's reason in the place,
+the city sandbox's radio and soft ceiling, and the turn back rather than a wall.
 
 ## What was adopted
 
@@ -52,8 +52,8 @@ GTA's radio and soft ceiling, and the turn back rather than a wall.
   (x 190 to 683, y -1282 to -857): 0.14 km², the car's kerb 90 m from its edge. Until 27 November 2026 this was the
   edge itself.
 - **The drive area is wider** (the owner, 27 November 2026: "I drove off from the start and soon it wouldn't let me go
-  on"). An open world keeps its story's streets small and finished and gives the car a district: GTA's and
-  Spider-Man's story missions are played a few blocks wide in a city the car crosses in minutes. So the ground's edge
+  on"). An open world keeps its story's streets small and finished and gives the car a district: the city sandbox's and
+  the superhero open world's story missions are played a few blocks wide in a city the car crosses in minutes. So the ground's edge
   (`game.bounds.ground`) is now the drive area: `game.drive_area` gives starting corners, an octagon of about 1.2 by
   1.25 km round the Scramble, and `bounds.py` `drive_area()` slides each edge along its normal, up to 90 m, to where
   the city's streets cross it least: every street that crosses it costs by its class (a car meets the edge at speed on
@@ -89,7 +89,7 @@ GTA's radio and soft ceiling, and the turn back rather than a wall.
   traffic still driving up to the barriers from the far side and a car parked inside the works: "This road says it's
   closed, so why is a pile of cars coming through?". The shut streets kept the cars inside from crossing, but nothing
   kept the cars beyond from being made there, and a drawn closure that traffic ignores reads as a broken one. The
-  answer the owner chose is the open world's (GTA V's mainland, Forza Horizon, Spider-Man's Manhattan): no sign where
+  answer the owner chose is the open world's (the city sandbox's mainland, the open-world racer's, the superhero's Manhattan): no sign where
   you cannot go; the roads and their traffic run on past the edge, and the crowd walks on past it; only you are turned
   back, softly, as below. The streets that cross it are left out of your routes, a ride's and the autopilot's
   (`l.edge`, `cars.js` `route`), and are open to the traffic (`bounds.js` `closeRoads`); the crossings are found, unseen,
