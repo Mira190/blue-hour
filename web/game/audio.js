@@ -378,6 +378,10 @@ window.OEAudio = (function () {
       case 'claw': toyNote(t, 210, 0.22, 0.05, 'square', 140); toyKnock(t, 800, 2, 0.2, 0.05); break; // its jaws closing
       case 'prize': [1318.5, 1568, 2093, 2637].forEach((f, k) => toyNote(t + k * 0.09, f, 0.6, 0.04, 'square')); break; // the chute's bell
       case 'beep': toyNote(t, 1760 * v, 0.08, 0.05, 'square'); break; // the booth's count
+      case 'tamb': for (let k = 0; k < 3; k++) { toyKnock(t + k * 0.011, 7200 + k * 900, 5, 0.09 + k * 0.03, 0.028 * v * (1 - k * 0.25)); toyNote(t + k * 0.011, 5400 + k * 410, 0.06, 0.006 * v, 'sine'); } toyKnock(t, 420, 1.5, 0.04, 0.03 * v, 'lowpass'); break; // the karaoke box's tambourine: its jingles and the skin
+      case 'ticket': toyNote(t, 980, 0.05, 0.03, 'square'); toyKnock(t + 0.05, 2600, 3, 0.25, 0.03); toyKnock(t + 0.32, 1800, 2, 0.04, 0.05); break; // a ramen shop's ticket machine: the button, the print, the ticket dropped
+      case 'bowl': toyNote(t, 330, 0.5, 0.05, 'sine', 300); toyNote(t, 1260, 0.35, 0.012, 'sine'); toyKnock(t, 1100, 2, 0.05, 0.08); break; // the bowl set on the wooden counter
+      case 'slurp': toyKnock(t, 1600, 1.2, 0.35, 0.03, 'bandpass'); toyKnock(t + 0.12, 2400, 1.4, 0.22, 0.02, 'bandpass'); break; // noodles, and a breath of the broth
       // the walk's purse (purse.js, vending.js, konbini.js): a card's tap, a can's fall and its pull, a till, a shop's door
       case 'tap': toyNote(t, 2093, 0.11, 0.06, 'sine'); toyNote(t, 4186, 0.05, 0.012, 'sine'); break; // the reader's one short note: read, paid
       case 'tapno': toyNote(t, 1568, 0.09, 0.05, 'sine'); toyNote(t + 0.13, 1568, 0.09, 0.05, 'sine'); break; // twice, lower: not enough on it
