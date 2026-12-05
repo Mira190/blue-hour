@@ -638,6 +638,12 @@ def cut_game(G, P, scene, R, city):
         keep = [g for g in vs["groups"] if inr(g["at"])]
         cut["visitors"] = [g["id"] for g in vs["groups"] if g not in keep]
         out["visitors"] = dict(vs, groups=keep)
+    # ---- the field notebook's small things (game.finds, finds.js): those whose place is inside
+    fd = G.get("finds")
+    if fd and fd.get("list"):
+        keep = [f for f in fd["list"] if inr(f.get("at") or f.get("post"))]
+        cut["finds"] = [f["id"] for f in fd["list"] if f not in keep]
+        out["finds"] = dict(fd, list=keep)
     # ---- the walk's bicycles (game.walk.bikes, bike.js): the ports and the stands inside
     wk = G.get("walk")
     if wk and wk.get("bikes"):
