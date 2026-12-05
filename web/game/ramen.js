@@ -383,14 +383,17 @@ window.OERamen = (function () {
     // loading); the cook stands at his pots with his back to you, a band round his head; the neighbour sits a stool
     // along, facing the counter as you do
     function people() {
+      try { peopleNow(); } catch (e) { console.warn('ramen: the shop\'s people could not be made', e); room.chef = room.chef || false; room.nb = room.nb || false; }
+    }
+    function peopleNow() {
       if (!o.person) return;
-      if (!room.chef) {
+      if (room.chef == null) {
         const r = o.person('m', 3, { acc: ['hachimaki', 'apron'], apron: '#1d2a4a' }); // (a white band round his head, a navy apron)
         if (r && !r.pending) {
           room.chef = r; room.s.add(r.root); r.root.position.set(-0.85, 0, -2.05); r.root.rotation.y = Math.PI;
         }
       }
-      if (!room.nb && on && on.who !== false) {
+      if (room.nb == null && on && on.who !== false) {
         const r = o.person(on.who === 'm' ? 'm' : 'f', 7 + book.bowls);
         if (r && !r.pending) {
           room.nb = r; room.s.add(r.root); r.root.position.set(SEAT.x - 0.55, 0, SEAT.z); r.root.rotation.y = Math.PI; // (the stool to your left, facing the counter)
@@ -466,6 +469,7 @@ window.OERamen = (function () {
       if (!on || on.phase === 'leave') return;
       if (on.dish && on.bites) { book.bowls++; book.last = new Date().toISOString().slice(0, 10); save(); }
       on.phase = 'thanks'; on.t = 0;
+      o.ui.head(OEI18n.t('ramen.name'), OEI18n.t(`dyn.ramen.dish.${on.dish ? on.dish.id : 'shoyu'}`)); // (the cook speaks now, not the person beside you)
       o.ui.say(OEI18n.t('dyn.ramen.chef.thanks'));
       o.ui.buttons([{ label: OEI18n.t('ramen.btn.out'), key: 'E', primary: true, act: leave }]);
     }
@@ -530,6 +534,7 @@ window.OERamen = (function () {
       // the neighbour's word, once, after the second bite
       if (on.bites === 2 && !on.said && room.nb) { on.said = true; const n = (book.bowls + (on.who === 'm' ? 3 : 0)) % 5; o.ui.head(OEI18n.t('ramen.neighbour'), ''); o.ui.say(OEI18n.t(`dyn.ramen.neighbour.${n}`)); on.saidN = n; }
       else if (on.bites === 2 && !on.said) { on.said = true; o.ui.say(OEI18n.t('dyn.ramen.chef.quiet')); }
+      if (on.bites === 3) { o.ui.head(OEI18n.t('ramen.name'), OEI18n.t(`dyn.ramen.dish.${on.dish.id}`)); o.ui.say(''); } // (the word said, the bowl again)
       if (on.bites >= 4) { finish(); return; }
       eatButtons();
     }

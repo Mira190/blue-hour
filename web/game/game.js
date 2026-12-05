@@ -2071,17 +2071,25 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return wardrobe;
   }
   const perch = window.OEPerch ? OEPerch.create({ G, floorAt: (x, y) => { const f = nav.floorAt(x, y, Math.max(0, nav.terrain(x, y)) + 1); return f ? f.z : null; } }) : null;
+  // one of the city's people for a room of the walk's (ramen.js: the cook, the neighbour): of the crowd's own cast, as
+  // visitors are; null until its body has come. A look this body cannot wear (accessories with no bone of theirs to hang on)
+  // passes to the next of the cast; none can wear it, one of them as they are
+  function roomPerson(sex, k, extra) {
+    undressed = undressed || new Set();
+    visitCast = visitCast || realCast() || [];
+    const l = visitCast.filter(c => lib && lib.npcs[c] && lib.npcs[c].sex === sex && !(extra && undressed.has(c))); if (!l.length) return extra ? roomPerson(sex, k) : null;
+    const c = l[k % l.length]; if (!lib.tpl[c]) { lib.require(c); return null; }
+    let rig = null;
+    try { rig = makeRig(Object.assign({ character: c, clip: 'Idle' }, extra || {})); } catch (e) { undressed.add(c); return null; } // (a look this body cannot wear, its accessories with no bone of theirs to hang on: the next of the cast, a frame later)
+    return rig && !rig.pending ? rig : null; }
   // the street's pastimes on the walk: the capsule machines at Center Gai's mouth (pastimes.js, gacha.js; docs/PASTIMES.md)
   const pastimes = window.OEPastimes ? OEPastimes.create({ scene: world, renderer, nav, W, player, A, H, stage, touch, get camera() { return camera; }, look: () => live.look, isWalk: () => !!walk, keysClear: () => keys.clear(),
     daylight: () => (sun ? Math.max(0, Math.min(1, (sun.altitude + 6) / 14)) : 0), compile: obj => { try { renderer.compile(obj, camera); } catch (e) { /* compiled as it is drawn */ } },
     rain: () => (weather && weather.state ? weather.state.rain : 0),
     pmrem: () => ({ gen: Wd.pmrem, spare: Wd.envSpare }), // (a room's reflections made by the world's own generator: karaoke.js env)
-    person: (sex, k, extra) => { // (one of the city's people for a room of the walk's, ramen.js: of the crowd's own cast, as visitors are; null until its body has come)
-      visitCast = visitCast || realCast() || [];
-      const l = visitCast.filter(c => lib && lib.npcs[c] && lib.npcs[c].sex === sex); if (!l.length) return null;
-      const c = l[k % l.length]; if (!lib.tpl[c]) { lib.require(c); return null; }
-      const rig = makeRig(Object.assign({ character: c, clip: 'Idle' }, extra || {})); return rig && !rig.pending ? rig : null; },
+    person: (sex, k, extra) => roomPerson(sex, k, extra),
     ended: from => cine.play(OECine.mix(() => from, () => live, k => OECine.ease.smooth(k)), 0.9, { label: 'crane' }) }) : null;
+  let undressed = null; // (the cast members a room's person could not be dressed as: pastimes.js person)
   let pastimeLens = null; // (the lens while you play at one: its field of view and near plane, from pastimes.camera)
   let perchFov = 0;
   // the people a place keeps (visitors.js, issues 112 and 171): a few anonymous people where the place puts them, at the
