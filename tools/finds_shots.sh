@@ -2,12 +2,12 @@
 # Stills of a dozen of the field notebook's things (docs/FINDS.md), on a desktop (1440x900) and a phone (390x844), at
 # day, at dusk and at night, each as it was noticed from its stand, on one contact sheet. Played as a job (AGENTS.md):
 #   tools/job.sh run shots -- tools/finds_shots.sh [out]
-# Writes out/<size>-<hour>/<id>.jpg, and out/sheet.jpg (tools/contact_sheet.py).
+# Writes out/<size>-<hour>/<id>.jpg, and out/sheet-<size>.jpg (tools/contact_sheet.py). SIZES=390x844: one size alone.
 set -u
 OUT=${1:-/tmp/finds-shots}
 IDS=${IDS:-hachiko_lid,dogensaka_lo,sewer23,hydrant,kumo1,kumo4,layers,cat_day,cat_night,inari_torii,inari_fox,koibumi,koban_lost,ghost_ryokan,enamel,mitten}
 mkdir -p "$OUT"
-for sz in 1440x900 390x844; do
+for sz in ${SIZES:-1440x900 390x844}; do
   for h in day:780 dusk:1040 night:1320; do
     d="$OUT/$sz-${h%%:*}"; mkdir -p "$d"
     STILLS=1 ONLY="$IDS" CLOCK="${h#*:}" xvfb-run -a node tools/finds_play.js "$d" "$sz" >"$d.log" 2>&1
