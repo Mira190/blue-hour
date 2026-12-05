@@ -33,6 +33,43 @@ window.OEPastimes = (function () {
         mode: v => { uiMake(); ui.el.hidden = !v; ui.$('gp-card').hidden = true; ui.crank.hidden = true; o.stage.classList.toggle('pastime', !!v); if (v && o.keysClear) o.keysClear(); if (v) { held.clear(); arcadeFrom = { pos: o.camera.position.clone(), look: o.look().clone() }; } } },
       done: () => { const S = arcade.street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.2, y: S.at[1] + S.n[1] * 1.2, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && arcadeFrom) o.ended({ pos: o.camera.position.clone(), look: arcadeShot ? arcadeShot.look.clone() : o.look().clone() }); arcadeShot = null; } }) : null;
     let arcadeFrom = null, arcadeShot = null;
+    // the rooms up the street: the karaoke box on Center Gai and the ramen counter on the lane off it (karaoke.js,
+    // ramen.js), each a door on the street and a scene of its own behind it, as the game centre is; each built when the
+    // walk comes within its own load_m of its door and let go past half as far again (places.json `karaoke`, `ramen`)
+    let roomFrom = null, roomShot = null;
+    const roomUi = () => ({ say: t_ => say(t_), buttons: l => buttons(l), head: (a, b) => { uiMake(); ui.$('gp-series').textContent = a; ui.$('gp-count').textContent = b; },
+      fade: v => { uiMake(); ui.fade.classList.toggle('on', !!v); },
+      mode: v => { uiMake(); ui.el.hidden = !v; ui.$('gp-card').hidden = true; ui.crank.hidden = true; o.stage.classList.toggle('pastime', !!v); if (v && o.keysClear) o.keysClear(); if (v) { held.clear(); if (!roomFrom) roomFrom = { pos: o.camera.position.clone(), look: o.look().clone() }; } else roomFrom = null; } });
+    const roomDone = get => () => { const S = get().street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.3, y: S.at[1] + S.n[1] * 1.3, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && roomShot) o.ended({ pos: o.camera.position.clone(), look: roomShot.look.clone() }); roomShot = null; roomFrom = null; };
+    let karaoke = null, ramen = null;
+    if (window.OEKaraoke) karaoke = OEKaraoke.create({ player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, ui: roomUi(), done: roomDone(() => karaoke) });
+    if (window.OERamen) ramen = OERamen.create({ player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => ramen) });
+    const sites = [['karaoke', karaoke], ['ramen', ramen]].filter(([, m]) => m).map(([id, mod]) => ({ id, mod, front: null, root: null }));
+    const roomOn = () => (arcade && arcade.on ? arcade : sites.map(q => q.mod).find(m => m.on) || null);
+    function siteFront(q) { // (a door's place on its front: the footprint's edge, `drawn` out from it, the floor in front of it)
+      const sp = places[q.id]; if (!sp) return null;
+      const a = sp.front.a, b = sp.front.b, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), d = [dx / L, dy / L], n = sp.front.out > 0 ? [d[1], -d[0]] : [-d[1], d[0]];
+      const dr = (sp.drawn && sp.drawn.door) || 0, at = [a[0] + d[0] * sp.door_m + n[0] * dr, a[1] + d[1] * sp.door_m + n[1] * dr];
+      return { at, d, n, load: sp.load_m || 90 };
+    }
+    function sitesTick(dt, night) {
+      for (const q of sites) {
+        if (!q.front) q.front = siteFront(q);
+        const F = q.front; if (!F) continue;
+        const dd = Math.hypot(player.x - F.at[0], player.y - F.at[1]);
+        if (!q.root && dd < F.load) {
+          const z = floorZ(F.at[0] + F.n[0] * 0.6, F.at[1] + F.n[1] * 0.6);
+          if (z != null) { q.root = new THREE.Group(); q.root.name = `pastime_${q.id}`; q.mod.exterior(q.root, F.at, F.n, F.d, z, W); q.z = z; o.scene.add(q.root); if (o.compile) o.compile(q.root); }
+        } else if (q.root && dd > F.load * 1.5 && !q.mod.on) siteGo(q);
+        if (q.root) q.mod.update(dt, night);
+      }
+    }
+    function siteGo(q) {
+      if (!q.root) return;
+      q.mod.letGo();
+      q.root.traverse(m => { if (m.isMesh) { m.geometry.dispose(); for (const x of [].concat(m.material)) { if (x.map && x.map.isCanvasTexture) x.map.dispose(); } } });
+      o.scene.remove(q.root); q.root = null;
+    }
 
     // ------------------------------------------------------------------ what this browser keeps
     function load() {
@@ -227,6 +264,7 @@ window.OEPastimes = (function () {
     function action() {
       if (!o.isWalk() || player.mode !== 'foot') return null;
       if (arcade && !play && !collOpen && arcade.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('arcade.act.enter'), act: () => arcade.enter() };
+      if (!play && !collOpen) for (const q of sites) if (q.root && !roomOn() && q.mod.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: q.id === 'karaoke' ? OEI18n.t('karaoke.act.enter', { price: `¥${q.mod.price}` }) : OEI18n.t('ramen.act.enter'), act: () => q.mod.enter() };
       const u = near(player.x, player.y, player.z);
       if (!u) return null;
       return { key: 'E', walk: true, text: OEI18n.t('gacha.act.play', { series: OEI18n.t(`dyn.gacha.series.${u.series.id}`), price: `¥${u.series.price}` }), act: () => start(u) };
@@ -377,6 +415,7 @@ window.OEPastimes = (function () {
     const held = new Set();
     function key(code, down) {
       if (arcade && arcade.on) return arcade.key(code, down);
+      { const r = roomOn(); if (r) return r.key(code, down); }
       if (down) held.add(code); else held.delete(code);
       if (!down) { if (code === 'KeyE' || code === 'Space') { if (play) play.held = false; } return true; }
       if (collOpen) { if (code === 'Escape' || code === 'KeyC') collection(false); return true; }
@@ -394,8 +433,9 @@ window.OEPastimes = (function () {
     let shotNow = null;
     function update(dt) {
       const walk = o.isWalk();
-      if (!walk) { if (root) letGo(); return; }
+      if (!walk) { if (root) letGo(); for (const q of sites) siteGo(q); return; }
       if (!places && !pending && !failed) fetchPlaces();
+      if (places) sitesTick(dt, 1 - (o.daylight ? o.daylight() : 0));
       if (!front) return;
       const d = Math.hypot(player.x - front.mid[0], player.y - front.mid[1]);
       if (!root && d < places.load_m) build();
@@ -466,6 +506,13 @@ window.OEPastimes = (function () {
     // the shot while you play: crouched before the machine, the crank and the window in the frame; down to the chute for
     // the capsule; eased in from wherever the camera was
     function camera(dt, aspect) {
+      { const r = roomOn(); if (r && r !== arcade) { // (the karaoke box's or the ramen shop's door, going in or coming out, as the game centre's below)
+        const S = r.street(); if (!S) return null;
+        const tgt = { pos: W(S.at[0] + S.n[0] * 3.0, S.at[1] + S.n[1] * 3.0, S.z + 1.65), look: W(S.at[0], S.at[1], S.z + 1.5) };
+        if (!roomShot) roomShot = { pos: (roomFrom ? roomFrom.pos : tgt.pos).clone(), look: (roomFrom ? roomFrom.look : tgt.look).clone() };
+        const k = Math.min(1, dt * 4); roomShot.pos.lerp(tgt.pos, k); roomShot.look.lerp(tgt.look, k);
+        return { pos: roomShot.pos, look: roomShot.look, fov: 50, near: 0.1, me: false };
+      } }
       if (arcade && arcade.on) { // (going in or coming out: the door, from a step back; in the room the street is not drawn)
         const S = arcade.street(); if (!S) return null;
         const tgt = { pos: W(S.at[0] + S.n[0] * 3.2, S.at[1] + S.n[1] * 3.2, S.z + 1.7), look: W(S.at[0], S.at[1], S.z + 1.3) };
@@ -489,6 +536,7 @@ window.OEPastimes = (function () {
     // after the frame: the studio, drawn over it with the frame's projection (its own lights, its own little scene)
     function overlay(renderer, cam) {
       if (arcade && arcade.on) { arcade.overlay(renderer, cam); return; }
+      { const r = roomOn(); if (r) { r.overlay(renderer, cam); return; } }
       if (!play || !studio || !(studio.held || studio.mini) || studio.veil.material.opacity <= 0) return;
       const S = studio;
       S.cam.fov = cam.fov; S.cam.aspect = cam.aspect; S.cam.near = 0.01; S.cam.far = 10; S.cam.updateProjectionMatrix();
@@ -499,7 +547,8 @@ window.OEPastimes = (function () {
     }
     return {
       update, action, camera, overlay, key, tap, collection,
-      get on() { return !!play || collOpen || !!(arcade && arcade.on); }, get covers() { return !!(arcade && arcade.covers); }, arcade, get playing() { return play ? play.phase : null; }, get loaded() { return !!root; }, get places() { return places; },
+      get on() { return !!play || collOpen || !!roomOn(); }, get covers() { const r = roomOn(); return !!(r && r.covers); }, arcade, karaoke, ramen, sites: () => sites.map(q => ({ id: q.id, built: !!q.root, at: q.front && q.front.at, n: q.front && q.front.n, d: q.front && q.front.d, z: q.z })),
+      get music() { return !!(karaoke && karaoke.song && karaoke.song.audio === 'tune'); }, get playing() { return play ? play.phase : null; }, get loaded() { return !!root; }, get places() { return places; },
       get book() { return book; }, get depth() { return depth; }, units: () => units, front: () => front, start, take, stop, crankTo: a => play && crankTo(a),
     };
   }

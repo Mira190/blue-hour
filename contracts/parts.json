@@ -726,8 +726,10 @@
     ],
     "OEFilmScore": [],
     "OEMusic": [
+     "beatTime",
      "create",
-     "loop"
+     "loop",
+     "song"
     ],
     "OEOverture": [
      "create",
@@ -1309,10 +1311,12 @@
    }
   },
   "pastimes": {
-   "for": "The street's pastimes on the walk: the capsule machines of Center Gai, their miniatures and the collection, and the game centre's crane and photo-sticker booth (docs/PASTIMES.md).",
+   "for": "The street's pastimes on the walk: the capsule machines of Center Gai, their miniatures and the collection, the game centre's crane and photo-sticker booth, the karaoke box and the ramen counter (docs/PASTIMES.md).",
    "files": [
     "web/game/gacha.js",
     "web/game/arcade.js",
+    "web/game/karaoke.js",
+    "web/game/ramen.js",
     "web/game/pastimes.js"
    ],
    "checks": [
@@ -1322,9 +1326,11 @@
    "offers": {
     "OEArcade": [],
     "OEGacha": [],
+    "OEKaraoke": [],
     "OEPastimes": [
      "create"
-    ]
+    ],
+    "OERamen": []
    }
   }
  }

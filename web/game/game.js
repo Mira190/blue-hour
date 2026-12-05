@@ -2072,6 +2072,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the street's pastimes on the walk: the capsule machines at Center Gai's mouth (pastimes.js, gacha.js; docs/PASTIMES.md)
   const pastimes = window.OEPastimes ? OEPastimes.create({ scene: world, renderer, nav, W, player, A, H, stage, touch, get camera() { return camera; }, look: () => live.look, isWalk: () => !!walk, keysClear: () => keys.clear(),
     daylight: () => (sun ? Math.max(0, Math.min(1, (sun.altitude + 6) / 14)) : 0), compile: obj => { try { renderer.compile(obj, camera); } catch (e) { /* compiled as it is drawn */ } },
+    rain: () => (weather && weather.state ? weather.state.rain : 0),
+    person: (sex, k, extra) => { // (one of the city's people for a room of the walk's, ramen.js: of the crowd's own cast, as visitors are; null until its body has come)
+      visitCast = visitCast || realCast() || [];
+      const l = visitCast.filter(c => lib && lib.npcs[c] && lib.npcs[c].sex === sex); if (!l.length) return null;
+      const c = l[k % l.length]; if (!lib.tpl[c]) { lib.require(c); return null; }
+      const rig = makeRig(Object.assign({ character: c, clip: 'Idle' }, extra || {})); return rig && !rig.pending ? rig : null; },
     ended: from => cine.play(OECine.mix(() => from, () => live, k => OECine.ease.smooth(k)), 0.9, { label: 'crane' }) }) : null;
   let pastimeLens = null; // (the lens while you play at one: its field of view and near plane, from pastimes.camera)
   let perchFov = 0;
@@ -6054,7 +6060,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (sndCueOut && street) { sndCueOut = false; cueOut(); }
         if (sndBed && street) { sndBed.stop(3); sndBed = null; }
         else if (sndBed && stopNow) { sndBed.stop(0); sndBed = null; } // (time held: the music is time's, and a bed of it is the walk's tune, out of the graph and so never braked; it stops under the Stop's cue)
-        else if (!sndBed && !cue && !stopNow && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
+        else if (!sndBed && !cue && !stopNow && !(pastimes && pastimes.music) && (A.gaveUp || A.streetOff || (sndHeldAt && now - sndHeldAt > 8000)) && now - sndFilmAt > 2500) sndBed = A.tune('assets/story/late/cue-phone.mp3', { loop: true }); // (or held for long: a phone at its limit hears music, not nothing; never in a Stop, where silence is meant)
       }
     } else if (sndQuiet) { // (a phone's context is made once the opening's film is over, or two seconds into a start that has none: audio.js quiet)
       const film = !!(overture && overture.active); if (film) sndQuiet = 2;
