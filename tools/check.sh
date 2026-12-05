@@ -1024,6 +1024,7 @@ rm -rf "$OUT/keep"
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
     st take take "every harness that takes a car of the traffic asks the prompt which car it offers (main's walk4: the car in the next lane taken for the taxi)" '^FAIL|Error' python3 tools/take_check.py
+    st warmclk warmclk "a warm-up waited on is given up on the wall's clock, not the world's (main's walk4: a hailer dropped still warming)" '^FAIL|Error' python3 tools/warm_clock_check.py
     st answers answers "every harness answers in the dialogue box through tools/answer.js, past hud.js's 350 ms guard (main's walk2, Nagi then Saki)" '^FAIL|Error' python3 tools/answer_check.py
     st takeover takeover "a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)" '^FAIL|Error' node tools/takeover_unit.js
     st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js
