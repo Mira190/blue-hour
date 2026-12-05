@@ -294,7 +294,7 @@ window.OEFares = (function () {
       rig.root.visible = false;
       ctx.world.add(rig.root);
       if (who && who.case) { const gc = guitarCase(THREE); rig.root.add(gc); gc.position.set(0.02, 1.08, -0.2); gc.rotation.set(0.12, 0, 0.32); rig.caseObj = gc; } // (on the back, slung from the shoulder)
-      hail = { rig, p, pose, stand, who: who ? who.id : 'any', x: p.x, y: p.y, z: p.z, h: p.h, t0: ctx.clock(), waveT: 0, state: 'warm', ready: false, ch: p.look.character, deep: /^M_|Male/.test(p.look.character) };
+      hail = { rig, p, pose, stand, who: who ? who.id : 'any', x: p.x, y: p.y, z: p.z, h: p.h, t0: ctx.clock(), wall0: performance.now(), waveT: 0, state: 'warm', ready: false, ch: p.look.character, deep: /^M_|Male/.test(p.look.character) };
       const w = ctx.warm ? ctx.warm(rig.root) : Promise.resolve();
       w.catch(() => {}).then(() => { if (hail && hail.rig === rig) hail.ready = true; });
       setTimeout(() => { if (hail && hail.rig === rig) hail.ready = true; }, 15000);
@@ -342,7 +342,9 @@ window.OEFares = (function () {
 
     function hailTick(dt, t) {
       const h = hail, now = ctx.clock();
-      if (h.state === 'warm') { if (h.ready) hailIn(); else if (now - h.t0 > 20) dropHail(); return; }
+      // (the warm-up is waited on the wall's clock, as its own 15 s fallback is: the world's clock outran it where frames come
+      // in big steps, a slow machine or a harness, and a hailer still warming was dropped before the fallback could come)
+      if (h.state === 'warm') { if (h.ready) hailIn(); else if (performance.now() - h.wall0 > 20000) dropHail(); return; }
       if (!t) { dropHail(true); return; }
       const c = t.st, fx = Math.sin(c.h), fy = Math.cos(c.h), along = (h.x - c.x) * fx + (h.y - c.y) * fy, m = Math.hypot(h.x - c.x, h.y - c.y);
       let speed = 0;
