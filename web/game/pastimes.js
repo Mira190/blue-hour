@@ -442,7 +442,7 @@ window.OEPastimes = (function () {
     let shotNow = null;
     function update(dt) {
       const walk = o.isWalk();
-      if (!walk) { if (root) letGo(); if (vending) vending.letGo(); if (shopRoot) shopLetGo(); return; }
+      if (!walk) { if (root) letGo(); if (vending) vending.letGo('the walk ended'); if (shopRoot) shopLetGo(); return; }
       if (!places && !pending && !failed) fetchPlaces();
       if (!shops && !shopsPending) fetchShops();
       { // the machines and the shop (docs/PURSE.md): built as you come near, glowing as the evening darkens

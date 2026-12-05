@@ -56,7 +56,7 @@ const ok = m => console.log('ok  ', m);
     const loc = text ? p.locator('#gp-acts .btn', { hasText: text }).first() : p.locator('#gp-acts .btn').nth(i);
     await quiet(); // (the office's call at the walk's start, its box over the bar on a slow runner)
     let bb = null; for (let k = 0; k < 20 && !(bb = await loc.boundingBox().catch(() => null)); k++) { await quiet(); await p.waitForTimeout(250); }
-    if (!bb) return fail(`no button ${text || i} on the bar to be seen (${await G(() => { const e = document.getElementById('g-pastime'); return `bar ${e && e.hidden ? 'hidden' : 'shown'}, stage ${document.querySelector('.game-stage').className}: ` + [...document.querySelectorAll('#gp-acts .btn')].map(e => e.textContent).join(' | '); })})`);
+    if (!bb) return fail(`no button ${text || i} on the bar to be seen (${await G(() => { const e = document.getElementById('g-pastime'); const V = window.__game.pastimes.vending; return `bar ${e && e.hidden ? 'hidden' : 'shown'}, machine ${V.playing}, its play ended ${JSON.stringify(V.ended)}, stage ${document.querySelector('.game-stage').className}: ` + [...document.querySelectorAll('#gp-acts .btn')].map(e => e.textContent).join(' | '); })})`);
     if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
     else await loc.click({ timeout: 8000 }).catch(async e => { console.log('(a click covered, given to the button itself:', String(e).split('\n')[0].slice(0, 160), ')'); await loc.evaluate(el => el.click()); });
   };
@@ -126,7 +126,7 @@ const ok = m => console.log('ok  ', m);
     for (let i = 0; i < 300 && (await G(() => window.__game.pastimes.vending.playing)) !== 'wait'; i++) { await frames(1); await p.waitForTimeout(150); } // (the machine plays in the page's own loop: waited for in the wall clock's time)
     const b1 = await bal();
     if (b1.card !== b0.card - price || b1.cash !== b0.cash) fail(`the card tapped for ${price}: ${JSON.stringify(b0)} -> ${JSON.stringify(b1)}`); else ok(`the card paid ${price} (${b0.card} -> ${b1.card})`);
-    { const ph = await G(() => window.__game.pastimes.vending.playing); if (ph !== 'wait') fail(`no can came to the bin (the machine is at "${ph}")`); else ok('a can in the bin'); }
+    { const ph = await G(() => window.__game.pastimes.vending.playing); if (ph !== 'wait') fail(`no can came to the bin (the machine is at "${ph}", its play ended: ${JSON.stringify(await G(() => window.__game.pastimes.vending.ended))}, the walk ${await G(() => !!window.__game.walkStart && document.querySelector('.game-stage').className)})`); else ok('a can in the bin'); }
     await still('4-bin');
     await press(0); // (take it)
     for (let i = 0; i < 200 && (await G(() => window.__game.pastimes.vending.on)); i++) { await frames(1); await p.waitForTimeout(150); }
