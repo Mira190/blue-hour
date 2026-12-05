@@ -1,5 +1,5 @@
 // Steering your car with the mouse: a setting, off by default (the menu's Steering, `bh-mouse-steer` in this browser), as
-// the PC's open-world driving games offer it beside the keys (GTA V's mouse steering among them). Off, the mouse is the
+// the PC's open-world driving games offer it beside the keys. Off, the mouse is the
 // camera, as on foot: drag to look round, and the camera comes back behind the car a moment after.
 //
 // On, and at the wheel of your car: a click into the picture takes the pointer lock, and from then the mouse's sideways

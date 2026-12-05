@@ -1894,6 +1894,14 @@
         }
       }
     },
+    "home": {
+      "note": "The flat the one you play lives in, on the walk (docs/HOME.md; blender/build_home.py, web/game/home.js): a 1K on the top (eighth) floor of an eight-storey block of shops and flats on Bunkamura-dori (OpenStreetMap way 136691382; PLATEAU 13113-bldg-138, usage 413, shops with flats), its window and balcony on the face that looks down the street to Q-Front's screen and the Scramble Square tower. The corner block on the crossing first chosen is commercial in PLATEAU (13113-bldg-1695, usage 402); no building of flats within 240 m sees the crossing itself (the survey in the doc).",
+      "building": "w136691382",
+      "storey": 8,
+      "looks_at": [368.0, -1002.0],
+      "number": "801",
+      "load_m": 90
+    },
     "lines": [
       {
         "id": "start",

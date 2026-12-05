@@ -969,7 +969,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     // afterimage cannot see a photograph: what the print shows is told him, from the roll.
     // A statement the roll fairly seems to break and does not (`near`: nailed boots on the stair against *nobody from my
     // gang went up on any roof*) is answered and struck off and costs nothing: a player who reasoned to it is not told
-    // they guessed (what L.A. Noire's interrogations were faulted for: a mistake that is not shown to be one).
+    // they guessed (what a detective game's interrogations were faulted for: a mistake that is not shown to be one).
     //   { q, press: [{ say, no, near }], lie: index, show: the second line, frame: n, wrong_print, right, help, fail }
     function cross(m, w, q, done) {
       const gone = struck(q), said = q.press.map((o, i) => ({ k: i, text: `<span class="said">“${esc(o.say)}”</span>` })).filter(o => !gone.s.has(o.k));
