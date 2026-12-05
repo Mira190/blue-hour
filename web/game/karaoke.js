@@ -58,9 +58,10 @@ window.OEKaraoke = (function () {
   }
 
   // a room's light as its surfaces see it reflected (metal, glaze, vinyl): a dark box with a few soft panels of the room's
-  // own colours, prefiltered once (PMREM) when the room is made. Each panel: [colour, strength, the way it lies]
-  function env(renderer, panels) {
-    if (!renderer || !THREE.PMREMGenerator) return null;
+  // own colours, prefiltered once when the room is made, by the world's own generator (world.js pmrem, whose blur target
+  // is let go once a map is made: envSpare, tools/pmrem_check.py). Each panel: [colour, strength, the way it lies]
+  function env(P, panels) {
+    if (!P || !P.gen) return null;
     try {
       const sc = new THREE.Scene(), box = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), new THREE.MeshBasicMaterial({ color: 0x0b0a0e, side: THREE.BackSide }));
       sc.add(box);
@@ -68,9 +69,10 @@ window.OEKaraoke = (function () {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }));
         const v = new THREE.Vector3(...d).normalize(); m.position.copy(v).multiplyScalar(4.6); m.lookAt(0, 0, 0); sc.add(m);
       }
-      const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(sc, 0.04);
-      pm.dispose(); sc.traverse(m => m.isMesh && (m.geometry.dispose(), m.material.dispose()));
-      return rt.texture;
+      const rt = P.gen.fromScene(sc, 0.04);
+      if (P.spare) P.spare(rt);
+      sc.traverse(m => m.isMesh && (m.geometry.dispose(), m.material.dispose()));
+      return rt;
     } catch (e) { return null; }
   }
   function create(o) {
@@ -174,7 +176,8 @@ window.OEKaraoke = (function () {
     function makeRoom() {
       const s = new THREE.Scene(); s.background = new THREE.Color(0x05040a);
       const hemi = new THREE.HemisphereLight(0xc9c0e8, 0x3a2028, 0.75); s.add(hemi);
-      s.environment = env(o.renderer, [[0x7a5cff, 2.2, [-1, 1, 0]], [0xff5fa8, 1.8, [1, 1, 0]], [0x9fb8ff, 2.5, [0, 0.3, -1]], [0xffe2bc, 3, [0, 1, 0.3]]]);
+      const envRT = env(o.pmrem && o.pmrem(), [[0x7a5cff, 2.2, [-1, 1, 0]], [0xff5fa8, 1.8, [1, 1, 0]], [0x9fb8ff, 2.5, [0, 0.3, -1]], [0xffe2bc, 3, [0, 1, 0.3]]]);
+      if (envRT) s.environment = envRT.texture;
       const fill = new THREE.PointLight(0xffd2b0, 1.4, 4, 1.8); fill.position.set(0.9, 1.7, -0.5); s.add(fill); // (the sofa's side: a warm fill on faces turned to the room)
       const cam = new THREE.PerspectiveCamera(50, 1, 0.03, 30);
       // the walls: a printed paper of fine stripes, charcoal on charcoal (its only change of tone is the print's)
@@ -287,7 +290,7 @@ window.OEKaraoke = (function () {
       // the mic you sing with, and where it is held
       const mic = micMake(0x24262c);
       s.add(mic);
-      return { s, cam, coveM, coveL, scrL, neonL, hemi, down, screenTex, screenM, tabScreen, tabM, tamb, tamb0: { p: tamb.position.clone(), r: tamb.rotation.clone(), parent: table }, jingles, mic, rainC, rainM, outside };
+      return { s, envRT, cam, coveM, coveL, scrL, neonL, hemi, down, screenTex, screenM, tabScreen, tabM, tamb, tamb0: { p: tamb.position.clone(), r: tamb.rotation.clone(), parent: table }, jingles, mic, rainC, rainM, outside };
     }
 
     // ---------------------------------------------------------------- you, in the room: a copy of your own figure
@@ -699,6 +702,7 @@ window.OEKaraoke = (function () {
     }
     function letGo() {
       if (on && on.song) finish(true);
+      if (room && room.envRT) room.envRT.dispose();
       if (room) { room.s.traverse(m => { if (m.isMesh) { m.geometry.dispose(); for (const q of [].concat(m.material)) { if (q.map && q.map.isCanvasTexture) q.map.dispose(); q.dispose(); } } }); room = null; }
       if (ui) ui.el.hidden = true;
       ext = null; on = null;

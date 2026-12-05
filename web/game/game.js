@@ -2073,6 +2073,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const pastimes = window.OEPastimes ? OEPastimes.create({ scene: world, renderer, nav, W, player, A, H, stage, touch, get camera() { return camera; }, look: () => live.look, isWalk: () => !!walk, keysClear: () => keys.clear(),
     daylight: () => (sun ? Math.max(0, Math.min(1, (sun.altitude + 6) / 14)) : 0), compile: obj => { try { renderer.compile(obj, camera); } catch (e) { /* compiled as it is drawn */ } },
     rain: () => (weather && weather.state ? weather.state.rain : 0),
+    pmrem: () => ({ gen: Wd.pmrem, spare: Wd.envSpare }), // (a room's reflections made by the world's own generator: karaoke.js env)
     person: (sex, k, extra) => { // (one of the city's people for a room of the walk's, ramen.js: of the crowd's own cast, as visitors are; null until its body has come)
       visitCast = visitCast || realCast() || [];
       const l = visitCast.filter(c => lib && lib.npcs[c] && lib.npcs[c].sex === sex); if (!l.length) return null;

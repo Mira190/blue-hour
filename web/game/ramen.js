@@ -273,7 +273,8 @@ window.OERamen = (function () {
     function makeRoom() {
       const s = new THREE.Scene(); s.background = new THREE.Color(0x0a0806);
       s.add(new THREE.HemisphereLight(0xffe6cc, 0x3a2418, 0.35));
-      if (window.OEKaraoke && OEKaraoke.env) s.environment = OEKaraoke.env(o.renderer, [[0xffc98a, 2.4, [0, 1, 0.2]], [0xf1f4ff, 1.6, [0, 0.8, -1]], [0xb8c8ff, 0.6, [-1, 0.2, 0.3]], [0xffd9a0, 1.0, [1, 0.3, 0.6]]]); // (the pendants, the hood's lamp, the window, the door: what the steel and the glaze mirror)
+      const envRT = window.OEKaraoke && OEKaraoke.env ? OEKaraoke.env(o.pmrem && o.pmrem(), [[0xffc98a, 2.4, [0, 1, 0.2]], [0xf1f4ff, 1.6, [0, 0.8, -1]], [0xb8c8ff, 0.6, [-1, 0.2, 0.3]], [0xffd9a0, 1.0, [1, 0.3, 0.6]]]) : null; // (the pendants, the hood's lamp, the window, the door: what the steel and the glaze mirror)
+      if (envRT) s.environment = envRT.texture;
       const cam = new THREE.PerspectiveCamera(45, 1, 0.01, 30);
       // the walls: plaster, warm white, and in the kitchen white tile in courses, its grout the only change of tone
       const plaster = std(0xc9bba3, 0.9);
@@ -376,7 +377,7 @@ window.OERamen = (function () {
       mach.rotation.y = -Math.PI / 2;
       const ticket = mesh(new THREE.PlaneGeometry(0.06, 0.035), std(0xfff8e6, 0.8, 0, { side: THREE.DoubleSide }), 1.49, 0.2, -0.4, s); ticket.visible = false;
       // the bowl's place: the shelf, then before you
-      return { s, cam, pots, pend, kitchenL, dropM, runM, runs, mach, machM, ticket, bowl: null, bowlSteam: null, chef: null, nb: null, sticks: null };
+      return { s, envRT, cam, pots, pend, kitchenL, dropM, runM, runs, mach, machM, ticket, bowl: null, bowlSteam: null, chef: null, nb: null, sticks: null };
     }
     // the cook and the neighbour: two of the city's people, made when the shop is (or a frame or two after, their bodies
     // loading); the cook stands at his pots with his back to you, a band round his head; the neighbour sits a stool
@@ -580,6 +581,7 @@ window.OERamen = (function () {
       return true;
     }
     function letGo() {
+      if (room && room.envRT) room.envRT.dispose();
       if (room) { room.s.traverse(m => { if (m.isMesh) { m.geometry.dispose(); } }); for (const r of [room.chef, room.nb]) if (r && r.root) room.s.remove(r.root); room = null; }
       ext = null; on = null;
     }

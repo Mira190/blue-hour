@@ -42,8 +42,8 @@ window.OEPastimes = (function () {
       mode: v => { uiMake(); ui.el.hidden = !v; ui.$('gp-card').hidden = true; ui.crank.hidden = true; o.stage.classList.toggle('pastime', !!v); if (v && o.keysClear) o.keysClear(); if (v) { held.clear(); if (!roomFrom) roomFrom = { pos: o.camera.position.clone(), look: o.look().clone() }; } else roomFrom = null; } });
     const roomDone = get => () => { const S = get().street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.3, y: S.at[1] + S.n[1] * 1.3, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && roomShot) o.ended({ pos: o.camera.position.clone(), look: roomShot.look.clone() }); roomShot = null; roomFrom = null; };
     let karaoke = null, ramen = null;
-    if (window.OEKaraoke) karaoke = OEKaraoke.create({ player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, ui: roomUi(), done: roomDone(() => karaoke) });
-    if (window.OERamen) ramen = OERamen.create({ player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => ramen) });
+    if (window.OEKaraoke) karaoke = OEKaraoke.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, ui: roomUi(), done: roomDone(() => karaoke) });
+    if (window.OERamen) ramen = OERamen.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => ramen) });
     const sites = [['karaoke', karaoke], ['ramen', ramen]].filter(([, m]) => m).map(([id, mod]) => ({ id, mod, front: null, root: null }));
     const roomOn = () => (arcade && arcade.on ? arcade : sites.map(q => q.mod).find(m => m.on) || null);
     function siteFront(q) { // (a door's place on its front: the footprint's edge, `drawn` out from it, the floor in front of it)
