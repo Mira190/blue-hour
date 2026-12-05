@@ -1648,8 +1648,12 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     if (!(+process.env.BACKTO > 1)) { // the last card's Walk Shibuya: the walk (walk.js) taken up where the case ended, in the same night, on the same page
       await p.evaluate(() => { window.__samePage = true; document.querySelector('#g-story-end button.go').click(); });
       // (the card goes 1.2 s after the walk is taken up, by the page's own timer; on a software renderer the walk's first
-      // frames can hold the page's thread past a fixed wait, so wait for the card to go, ten seconds at most)
-      await p.waitForFunction(() => { const e = document.getElementById('g-story-end'), s = document.getElementById('game-stage'); return !e.classList.contains('on') && s.classList.contains('walk-on'); }, null, { timeout: 10000, polling: 250 }).catch(() => {});
+      // frames can hold the page's thread past a fixed wait, so wait for the card to go. Ten seconds were not enough on a
+      // slow runner's phone page (budgetm3, run 47473961199, its drawn frames 3.8 s each): the timer is the page's, the
+      // wait the wall's, so the wall is given a minute and the time it took is said)
+      const goT0 = Date.now();
+      await p.waitForFunction(() => { const e = document.getElementById('g-story-end'), s = document.getElementById('game-stage'); return !e.classList.contains('on') && s.classList.contains('walk-on'); }, null, { timeout: 60000, polling: 250 }).catch(() => {});
+      console.log(`the last card went ${((Date.now() - goT0) / 1000).toFixed(1)} s after Walk Shibuya`);
       await p.waitForTimeout(500);
       const look = () => p.evaluate(() => { const g = window.__game, s = document.getElementById('game-stage'), c = g.clock, pad = n => String(n).padStart(2, '0');
         return { same: !!window.__samePage, on: s.classList.contains('walk-on'), card: document.getElementById('g-story-end').classList.contains('on'), title: !document.getElementById('g-title').hidden,

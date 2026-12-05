@@ -71,7 +71,7 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
             if (d >= 150 && dWas < 150) out.wentOut++;
           }
           out.carT += DT; if (l.quiet && !c.park) out.quietT += DT;
-          if (c.bus) { out.busT += DT; if (!l.bus) out.busOffT += DT; if (cars.netL.some(k => k.bl) && !(c.bl >= 0 && OEJunctions.lineOn(l, c.dir, c.bl) === c.bl)) out.busLineOffT += DT; }
+          if (c.bus) { out.busT += DT; if (!l.bus) out.busOffT += DT; if (cars.netL.some(k => k.bl) && !(c.bl >= 0 && OEJunctions.lineOn(l, c.dir, c.bl) === c.bl)) { out.busLineOffT += DT; const key = `${i}|${c.bl}|${c.line}`, o = (out.busLineOff || (out.busLineOff = {}))[key] || (out.busLineOff[key] = { bus: i, bl: c.bl, line: c.line, c: l.c, dir: c.dir, on: l.bl || null, t0: t, secs: 0, x: +c.x.toFixed(0), y: +c.y.toFixed(0), v: 0 }); o.secs += DT; o.v = Math.max(o.v, +(+c.v).toFixed(1)); } } // (which bus, on which piece, off its line: to read a failure by)
           if (d < 250 && !c.park && !(c.dwell > 0)) { still[i] = c.v < 0.15 ? still[i] + DT : 0; if (still[i] === 150) { const f = c.front, fi = f ? C.indexOf(f) : -1; out.stood.push({ t, i, x: +c.x.toFixed(0), y: +c.y.toFixed(0), c: l.c, bus: !!c.bus, why: c.why || '', by: c.heldBy || '', mv: c.mv ? c.mv.j.id : null, at: c.lineArm ? c.lineArm.j.id : null, front: f ? { i: fi, x: +(f.x || 0).toFixed(0), y: +(f.y || 0).toFixed(0), why: f.why || '', bus: !!f.bus, mv: f.mv ? f.mv.j.id : null, park: !!f.park, frontIsMe: f.front === c, mine: fi < 0 } : null }); } }
           if (d < 200) nearby.push(i);
           was.line = c.line; was.x = c.x; was.y = c.y;
@@ -95,6 +95,7 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
       return out;
     }, { x, y, secs: +MIN * 60 });
     const share = r.busT ? r.busOffT / r.busT : 0;
+    if (r.busLineOff) r.busLineOff = Object.values(r.busLineOff).sort((u, w) => w.secs - u.secs).slice(0, 12);
     console.log(JSON.stringify(r));
     const checks = [
       [r.madeQuiet.length === 0, `no vehicle made on a quiet street or at a wall (${r.madeQuiet.length} of ${r.made} made)`],
