@@ -716,6 +716,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         } else A.fall(0);
       }
     }
+    const here = () => (data && o.isWalk() && player.mode === 'foot' ? where(player.x, player.y) : null);
     // the first time you stand in a place: its page in the notebook, when the notebook is on the page
     function entered(w) {
       if (found[w.id]) return;
@@ -726,9 +727,11 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
     return {
       update,
       get data() { return data; },
-      get sound() { return inside ? { verb: inside.id === 'nonbei' ? 'lane' : 'culvert', mix: inside.id === 'nonbei' ? 'lane' : 'river' } : null; },
-      get inside() { return inside; },
-      get narrow() { return !!(inside && inside.lane === 'east'); }, // (a lane two metres wide: the camera takes nothing in it for thin, game.js camHome)
+      // (where you stand, read when asked: update runs with the page's drawn frames, and the sound and the camera, which ask
+      // on every step of the world, heard and framed the street's for the steps between them)
+      get sound() { const w = here(); return w ? { verb: w.id === 'nonbei' ? 'lane' : 'culvert', mix: w.id === 'nonbei' ? 'lane' : 'river' } : null; },
+      get inside() { return here(); },
+      get narrow() { const w = here(); return !!(w && w.lane === 'east'); }, // (a lane two metres wide: the camera takes nothing in it for thin, game.js camHome)
       live: () => Object.keys(live).filter(k => k[0] !== '_'),
       root: id => (live[id] ? live[id].root : null),
       where, U, found: () => Object.assign({}, found),
