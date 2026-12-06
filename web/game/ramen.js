@@ -343,7 +343,7 @@ window.OERamen = (function () {
       for (const [x, r, h] of [[-1.2, 0.24, 0.48], [-0.55, 0.2, 0.36], [0.55, 0.3, 0.22]]) {
         const pt = mesh(new THREE.CylinderGeometry(r, r * 0.97, h, 40, 1, true), std(0xb4b8be, 0.42, 0.6, { side: THREE.DoubleSide }), x, 0.88 + h / 2, -2.55, s);
         mesh(new THREE.TorusGeometry(r, 0.012, 8, 40), steelM, x, 0.88 + h, -2.55, s).rotation.x = Math.PI / 2;
-        const top = mesh(new THREE.CircleGeometry(r - 0.01, 40), std(x > 0 ? 0xd8d2c0 : 0x8a5a2a, 0.15, 0, { transparent: true, opacity: 0.95 }), x, 0.88 + h - 0.05, -2.55, s); top.rotation.x = -Math.PI / 2;
+        const top = mesh(new THREE.CircleGeometry(r - 0.01, 40), std(x > 0 ? 0xa9b6b8 : 0x8a5a2a, x > 0 ? 0.08 : 0.15, 0, { transparent: true, opacity: x > 0 ? 0.88 : 0.95 }), x, 0.88 + h - 0.05, -2.55, s); top.rotation.x = -Math.PI / 2;
         const sg = new THREE.Group(); sg.position.set(x, 0.88 + h - 0.04, -2.55); s.add(sg);
         pots.push(steam(sg, 16, r * 0.8, 0.8, 3.2));
       }
@@ -532,7 +532,7 @@ window.OERamen = (function () {
         c.fillStyle = '#2a2420'; c.font = `700 ${m.id === 'chashu' ? 21 : 24}px ${JPS}`; c.fillText({ shoyu: '中華そば', tamago: '味玉そば', chashu: 'チャーシュー' }[m.id], w / 2, 76);
         c.fillStyle = '#7a1c1c'; c.font = `700 26px ${JPS}`; c.fillText(`¥${m.yen}`, w / 2, 124);
       }));
-      R.basketM = std(0x9aa0a8, 0.45, 0.85, { side: THREE.DoubleSide });
+      R.basketM = std(0xc4c8ce, 0.4, 0.55, { side: THREE.DoubleSide });
       for (const b of R.baskets) {
         b.g = new THREE.Group(); b.g.position.set(b.x, 1.24, -2.55); g.add(b.g);
         mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.13, 16, 1, true), R.basketM, 0, 0, 0, b.g);
@@ -690,7 +690,7 @@ window.OERamen = (function () {
     function rushShot() {
       const R = on.rush;
       // from the bench's end, over the boiler and the bowls to the counter, the shelf and the door where the line waits
-      if (tall) return { pos: V(1.9, 1.95, -2.92), look: V(0.85, 0.55, -1.75) };
+      if (tall) return { pos: V(2.05, 1.98, -2.95), look: V(0.65, 0.72, -1.95) }; // (a phone held upright: from over the bench's end, down on the boiler and the bowls, the counter and the line beyond)
       return { pos: V(1.98, 1.85, -2.9), look: V(0.6, 0.62, -1.6) };
     }
     function rushState() {
