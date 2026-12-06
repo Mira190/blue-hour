@@ -39,6 +39,13 @@ def check(fd):
             bad.append(f"{i}: stand [x, y], where a walker stands to see it")
         if not f.get("src"):
             bad.append(f"{i}: src, what says such a thing is there")
+    for f in fd.get("stamps", []):
+        i = f.get("id")
+        if not i or i in seen:
+            bad.append(f"{i}: no id, or one given twice")
+        seen.add(i)
+        if not (isinstance(f.get("at"), list) and len(f["at"]) == 3 and f.get("stamp") and f.get("stand") and f.get("src")):
+            bad.append(f"{i}: a stamp stand's at [x, y, z], stamp, stand and src")
     return bad
 
 
