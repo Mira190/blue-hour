@@ -537,8 +537,15 @@ window.OENonbei = (function () {
       const C = CAST[c.id];
       if (c.rig != null || !o.person) return;
       let r = null;
+      const used = new Set((on.seated || []).filter(q => q !== c && q.rig).map(q => q.rig.character)); // (two people of one night never one body,
+      if (window.OELocals) for (const L of OELocals.CAST) if (!(C.look && C.look.character === L.character)) used.add(L.character); // and a stranger never in a regular's)
       try { r = o.person(C.sex, C.k + book.nights, C.look || null); } catch (e) { console.warn('nonbei: no body for', c.id, e); r = false; }
-      if (!r && (c.tries = (c.tries || 0) + 1) > 160 && C.look) { try { r = o.person(C.sex, C.k + 3); } catch (e) { r = false; } } // (their own character did not come: one of the cast stands for them)
+      for (let j = 1; j < 8 && r && !r.pending && used.has(r.character) && !C.look; j++) { try { r = o.person(C.sex, C.k + book.nights + j); } catch (e) { r = false; } }
+      // (their own character not come in about thirty seconds of frames: one of the cast stands for them, never one who sat
+      // on a stool earlier tonight)
+      if (!r && (c.tries = (c.tries || 0) + 1) > 600 && C.look) {
+        for (let j = 1; j < 12 && !r; j++) { let q = null; try { q = o.person(C.sex, C.k + 3 * j + c.seat); } catch (e) { q = false; } if (q && !q.pending && !used.has(q.character)) r = q; }
+      }
       if (r && !r.pending) {
         c.rig = r; room.s.add(r.root);
         r.root.position.set(SEATS[c.seat], 0, 0.55 + 0.05); r.root.rotation.y = Math.PI; // (on the stool, facing the counter)
@@ -1030,7 +1037,7 @@ window.OENonbei = (function () {
       get state() {
         if (!on) return null;
         const c = on.c;
-        return { phase: on.phase, n: on.n, of: on.list.length, who: c && c.id, seat: c && c.seat, body: !!(c && c.rig), warm: c ? c.warm : null, made: on.made && on.made.kind, quality: on.quality, temp: on.made && on.made.temp ? Math.round(on.made.temp) : null,
+        return { phase: on.phase, n: on.n, of: on.list.length, who: c && c.id, seat: c && c.seat, body: !!(c && c.rig), char: c && c.rig ? c.rig.character : null, warm: c ? c.warm : null, made: on.made && on.made.kind, quality: on.quality, temp: on.made && on.made.temp ? Math.round(on.made.temp) : null,
           level: room ? +room.tools.liq.scale.y.toFixed(4) : null, takings: on.takings, tips: on.tips, trains: on.trained, shutter: ext ? +ext.open.toFixed(2) : null, lit: ext ? +ext.lit.toFixed(2) : null, rain: !!(room && room.dropM.opacity > 0),
           hip: c && c.rig && c.rig.joint && c.rig.joint('Hips') ? +c.rig.joint('Hips').getWorldPosition(new THREE.Vector3()).y.toFixed(2) : null };
       },

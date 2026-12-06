@@ -114,7 +114,7 @@ const ok = m => console.log('ok  ', m);
 
   // ---- the night, step by step: whatever the bar asks, a person's answer; a step with nothing to press is a dead end
   const t0 = Date.now();
-  const phases = []; let st = null, last = '', same = 0, seen = { arrive: new Set(), served: {}, quality: {}, asked: {}, body: {}, hip: {} }, stills = new Set(), trains = 0, pressed = 0;
+  const phases = []; let st = null, last = '', same = 0, seen = { char: {}, arrive: new Set(), served: {}, quality: {}, asked: {}, body: {}, hip: {} }, stills = new Set(), trains = 0, pressed = 0;
   const shot = async (k, name) => { if (!stills.has(k)) { stills.add(k); await still(name); } };
   for (let step = 0; step < 4000; step++) {
     if (process.env.UPTO && await G(n => { const s_ = window.__game.pastimes.bar.state; return s_ && s_.phase === 'wait' && s_.n >= n; }, +process.env.UPTO)) await G(() => window.__game.pastimes.bar.close());
@@ -124,7 +124,7 @@ const ok = m => console.log('ok  ', m);
     if (st.phase !== (phases[phases.length - 1] || '')) phases.push(st.phase);
     const key = `${st.phase}|${st.who}|${B.join('/')}`;
     if (key === last) same++; else { same = 0; last = key; }
-    if (st.who) { seen.arrive.add(st.who); if (st.body) seen.body[st.who] = true; if (st.hip != null) seen.hip[st.who] = st.hip; }
+    if (st.who) { seen.arrive.add(st.who); if (st.char) seen.char[st.who] = st.char; if (st.body) seen.body[st.who] = true; if (st.hip != null) seen.hip[st.who] = st.hip; }
     trains = Math.max(trains, st.trains);
     if (st.phase === 'shutter') { await shot('shutter', 'bar-2-shutter'); }
     if (st.phase === 'lantern') { if (!(st.shutter > 0.95)) fail(`the shutter did not go up (${st.shutter})`); else if (!stills.has('up')) { stills.add('up'); ok('the shutter rolled up'); } await shot('lantern', 'bar-3-shutter-up'); }
@@ -172,6 +172,11 @@ const ok = m => console.log('ok  ', m);
     if (seen.body[w]) { if (!(seen.hip[w] > 0.6 && seen.hip[w] < 1.05)) fail(`${w} does not sit on the stool (hips ${seen.hip[w]} m up, the stool 0.66)`); else ok(`${w} on the stool, as one of the city's people (hips ${seen.hip[w]} m up)`); }
     else console.log(`note ${w}'s body had not come`);
   }
+  { const bodies = Object.values(seen.char), dup = bodies.filter((c, i) => bodies.indexOf(c) !== i);
+    if (dup.length) fail(`two customers of one night in one body: ${JSON.stringify(seen.char)}`); else ok(`each customer their own body: ${JSON.stringify(seen.char)}`);
+    const regs = await G(() => (window.OELocals ? OELocals.CAST.map(c => c.character) : []));
+    for (const w of ['tamura', 'michiko', 'ren']) if (seen.char[w] && regs.includes(seen.char[w])) fail(`${w}, a stranger, sat in the body of one of the street's regulars (${seen.char[w]})`);
+    for (const [w, ch] of [['kuze', 'R_Male_Adult_13_m017_grey'], ['haru', 'R_Male_Adult_06_m024_brown']]) if (seen.char[w] && seen.char[w] !== ch) console.log(`note ${w} sat as ${seen.char[w]}, his own body (${ch}) not come`); }
   if (people.filter(w => seen.quality[w] === 'good').length < 2) fail(`drinks made at their marks came out off: ${JSON.stringify(seen.quality)}`);
   if (!trains) fail('no train went by in the night'); else ok(`${trains} train${trains > 1 ? 's' : ''} by on the embankment`);
   const end = await G(() => { const P = window.__game.purse && window.__game.purse(), h = P ? P.history(5).filter(x => /bar/.test(JSON.stringify(x))) : null; return { paid: h ? h.map(x => x.d) : null, book: JSON.parse(localStorage.getItem('bh.bar.v1') || 'null') }; });

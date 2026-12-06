@@ -113,7 +113,9 @@ Haru's last line).
 
 The regulars come in as themselves (game.js `roomPerson` with `extra.character`: Mr Kuze's and Haru's own Rocketbox
 characters, Mr Kuze at the story's old scale), seated as the walk's seated people are (`rig.seatH`, the stool 0.66 m up).
-The strangers are of the crowd's cast. Where a regular's own body does not come, one of the cast sits for them.
+The strangers are of the crowd's cast, never in the body of one of locals.js's regulars and never two of one night in
+one body. Where a regular's own body has not come in about thirty seconds, one of the cast sits for them, under the
+same rule. `tools/bar_play.js` holds both.
 
 ### The story's world, without spoiling it
 
