@@ -271,7 +271,11 @@ window.OEPursuit = (function () {
     function ringFor(c, who = null) {
       const min = ctx.minute(), due = CLIENTS.filter(q => within(min, q.from, q.to));
       const cl = who ? CLIENTS.find(q => q.id === who) : pick(due.filter(q => !(book.clients[q.id] || {}).done).length ? due.filter(q => !(book.clients[q.id] || {}).done) : due);
-      ring = { c, client: cl || CLIENTS[2], t: OFFER.hold };
+      ring = { c, client: cl || CLIENTS[2], t: OFFER.hold, C: null, warm: false };
+      // the taxi's own model made now, while the phone rings, hidden and compiled: a car is drawn whole or not at all (world.js
+      // gate, issue 241), and one made as you said yes stood invisible under its driver and passenger for the seconds its
+      // programs took to link (the stills of 6 December)
+      { const r = ring; r.C = ctx.car('Car_Taxi', c.hex); r.C.group.visible = false; Promise.resolve(ctx.warm ? ctx.warm(r.C.group) : null).catch(() => {}).then(() => { r.warm = true; }); }
       st.offers++; st.phase = 'ring'; st.kind = 'tail'; st.client = ring.client.id;
       if (ctx.A && ctx.A.chime) ctx.A.chime();
       ev('ring', { client: ring.client.id });
@@ -281,7 +285,7 @@ window.OEPursuit = (function () {
       if (!ring) return;
       ring.t -= dt;
       const c = ring.c;
-      if (ring.t <= 0 || c.line < 0 || ctx.me().mode !== 'car') { ring = null; if (!job) st.phase = 'off'; offerT = OFFER.every[0] + Math.random() * (OFFER.every[1] - OFFER.every[0]); }
+      if (ring.t <= 0 || c.line < 0 || ctx.me().mode !== 'car') { if (ring.C) ring.C.dispose(); ring = null; if (!job) st.phase = 'off'; offerT = OFFER.every[0] + Math.random() * (OFFER.every[1] - OFFER.every[0]); }
     }
     function answer() {
       if (!ring) return;
@@ -292,16 +296,17 @@ window.OEPursuit = (function () {
       const lines = [T(`call.${id}.1`, { car }), T(`call.${id}.2`, { car })];
       st.phase = 'call';
       ctx.ask(who, lines, [{ text: OEI18n.t('pursuit.choice.follow'), id: 'yes' }, { text: OEI18n.t('pursuit.choice.no'), id: 'no' }], ch => {
-        if (!ch || ch.id !== 'yes') { st.phase = 'off'; ev('declined'); offerT = OFFER.every[1]; return; }
-        if (!startTail(c, r.client)) { st.phase = 'off'; ctx.toast(T('tail.gone_before')); offerT = OFFER.every[0]; }
+        if (!ch || ch.id !== 'yes') { if (r.C) r.C.dispose(); st.phase = 'off'; ev('declined'); offerT = OFFER.every[1]; return; }
+        if (!startTail(c, r.client, r.C)) { if (r.C) r.C.dispose(); st.phase = 'off'; ctx.toast(T('tail.gone_before')); offerT = OFFER.every[0]; }
       });
     }
-    function startTail(c, client) {
+    function startTail(c, client, made = null) {
       if (job || !c || c.line < 0) return false;
       const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z };
       const way = wayFrom(from, TAIL.trip, null);
       if (!way) { ev('noway'); return false; }
-      const C = ctx.car('Car_Taxi', c.hex);
+      const C = made || ctx.car('Car_Taxi', c.hex);
+      C.group.visible = true;
       const o = { chase: true, kind: 'tail', C, hex: c.hex, model: 'Car_Taxi', phase: 'driving', t0: ctx.clock(), drv: null };
       drive(o, way.rt, from, 13);
       Object.assign(o.drv.st, { x: c.x, y: c.y, z: c.z, h: c.h });
@@ -646,7 +651,7 @@ window.OEPursuit = (function () {
     }
     return {
       tick, action, jolt, cars, clear, state: st, book: () => book,
-      get job() { return job; }, get ringing() { return !!ring; },
+      get job() { return job; }, get ringing() { return !!ring; }, get ready() { return !!(ring && ring.warm); },
       offer: () => { const c = taxiAhead(); return c ? ringFor(c) : false; }, answer,
       start: (kind, opt = {}) => (kind === 'snatch' ? snatchNow(true) && (opt.chase === false || (giveChase(), true)) : false),
       taxiAhead, tierOf, scoreOf, TAIL, SNATCH, person, // (person: someone cast as the game casts them, for a harness)

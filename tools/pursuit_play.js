@@ -119,9 +119,11 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     await pp('clear');
     const at = await pp('behindTaxi', 30);
     if (!at) { fail(`${label}: no taxi of the traffic on the move to set your car behind`); return null; }
-    const r = await p.evaluate(() => {
+    const r = await p.evaluate(async () => {
       const g = window.__game, S = g.pursuit();
       if (!S.offer()) return { why: 'the phone did not ring with the taxi ahead' };
+      for (let i = 0; i < 40 && !S.ready; i++) await new Promise(r => setTimeout(r, 250)); // (its taxi made and compiled while it rings, as a player takes a moment to answer)
+      if (!S.ready) return { why: 'the taxi to follow was not made ready while the phone rang' };
       g.advance(0.1);
       const a = g.currentAction();
       if (!a || !/phone/i.test(a.text)) return { why: `E offers "${a ? a.text : 'nothing'}" with the phone ringing` };
