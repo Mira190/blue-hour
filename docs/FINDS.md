@@ -36,8 +36,23 @@ page are the reward.
   the cloud raining on it. Each page's line says where the arrow points.
 - **The cat's two hours.** The day's cat is made only while the sun is up enough (`daylight` over a quarter), the
   night's only after; the night's page says it is almost sure it is her: the same calico coat, the same cut ear.
+- **The station stamps.** Japan's stations keep a commemorative stamp (記念スタンプ) at the gate, a rubber stamp in a
+  box on a small stand with its ink pad beside it. Five stand at the real ways in round the Scramble, each line's own,
+  1.3 m in front of the stand (`game.finds.stamps`): JR's Hachiko gate (OSM `train_station_entrance` ハチ公口), the Keio
+  Inokashira line's way in from the Hachiko side by Mark City's passage (its own gate is upstairs in Mark City, which the
+  walk does not enter), the Ginza line's ground-level way in on the Hikarie side, the Toyoko and Fukutoshin lines' exit
+  C3 by Shibuya Stream, and the Den-en-toshi and Hanzomon lines' exit A6a by the Scramble. Within 1.6 m, facing it, on
+  foot: E (a phone's main button) presses it; the notebook opens on its stamp page with the print in the line's ink,
+  mottled and turned a little as a hand presses it, the day under it. Each design is the game's own, drawn in
+  `findkit.js` `stampArt` from what the place is known for, never a railway's own stamp or mark: an Akita by the Hachiko
+  gate (JR green, a circle), a hydrangea (Keio purple, a flower), the viaduct the Ginza line runs in on (its orange, an
+  arch), the river at Stream under the 1964 terminal's round roof (Toyoko red, a square), the crossing over the line
+  underground (Den-en-toshi blue, an octagon). A stamp pressed again keeps its first day.
+- **The capsule toys.** The notebook's second tab reads the capsule machines' own record (`bh.gacha.v1`, `gacha.js`,
+  read only): each series, its twelve as capsules, the ones you have in their colours with the day of the first and
+  how many, the rest as an empty capsule and a question mark in pencil.
 - **Kept in this browser**, versioned: `localStorage` `bh-notebook` = `{ v: 1, found: { id: { t, min, d, m, sky,
-  where, img } } }`. A thing taken out of the map since is not shown; a store that is full lets the oldest photograph
+  where, img } }, stamps: { id: { t, min, d, m, rot } } }`. A thing taken out of the map since is not shown; a store that is full lets the oldest photograph
   go first and keeps its page. A version that is not this one starts a new notebook rather than misread an old one.
 
 ## The things
@@ -110,6 +125,9 @@ faces are their footprints, as the city draws them.
   foot (its stand not a place a walker stands, out of its reach, or no walk on the grid from it to the walk's start),
   one not noticed with the chase camera turned to it, a photographed one whose page did not take the photograph, a thing
   of the day made at night, the notebook not opening whole, not closing, or not kept.
+- The same run goes to each stamp's stand: its foot on the drawn ground, the stand reachable on foot, the offer on
+  screen, E or the main button pressed, the stamp page open with its print shown; and the capsule page with a record
+  laid in (three of twelve, one twice).
 - `pipeline/finds.py` checks the list's shape (ids, kinds, places, a stand and a source for each) and copies it into
   `game.json`; `pipeline/district.py` keeps those inside the phone's district.
 - `tools/walk_play.js` has the notebook's beat: a thing noticed on the walk, the slip, the notebook opened and closed.
@@ -132,4 +150,6 @@ faces are their footprints, as the city draws them.
 | Every reference listed above | consulted for what is there and its size; nothing of theirs is copied | — |
 
 No other game's look was taken. The KUMO stickers, the slap tag's name, the paste-up and the ghost signs' words are
-this game's own.
+this game's own, and so
+are the five station stamps: drawn from what each place is known for, never a railway's stamp, mark or lettering.
+OpenStreetMap's station entrances (ODbL) placed the stands.

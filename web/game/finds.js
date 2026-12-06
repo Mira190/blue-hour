@@ -32,7 +32,9 @@ window.OEFinds = (function () {
 
   function create(o) {
     const list = (o.data && o.data.list) || [], loadM = (o.data && o.data.load_m) || 45;
+    const stamps = (o.data && o.data.stamps) || []; // (the stations' stamp stands: { id, stamp, at, h, stand, src })
     const live = new Map(); // id -> { f, m (findkit's), held (s), seen }
+    const stands = new Map(); // a stamp stand made round you: id -> { f, m }
     let book = load(), ui = null, open = false, page = null, slip = null, slipT = 0, frameN = 0;
     const V3 = new THREE.Vector3(), V4 = new THREE.Vector3();
 
@@ -40,10 +42,11 @@ window.OEFinds = (function () {
     function load() {
       let s = null;
       try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* storage blocked */ }
-      if (!s || typeof s !== 'object' || s.v !== V || typeof s.found !== 'object') return { v: V, found: {} };
-      const found = {};
+      if (!s || typeof s !== 'object' || s.v !== V || typeof s.found !== 'object') return { v: V, found: {}, stamps: {} };
+      const found = {}, st = {};
       for (const [id, e] of Object.entries(s.found)) if (list.some(f => f.id === id) && e && typeof e.t === 'number') found[id] = e; // (a thing taken out of the map since is not shown)
-      return { v: V, found };
+      for (const [id, e] of Object.entries(s.stamps || {})) if (stamps.some(f => f.stamp === id) && e && typeof e.t === 'number') st[id] = e; // (the stamps pressed: an optional part of version 1)
+      return { v: V, found, stamps: st };
     }
     function save() {
       for (;;) {
@@ -59,13 +62,18 @@ window.OEFinds = (function () {
     const ofHour = f => { if (!f.hour) return true; const dl = o.daylight(); return f.hour === 'day' ? dl > 0.25 : dl <= 0.25; };
     function near(f) { const e = o.eye(); const a = f.at || f.post; return Math.hypot(a[0] - e[0], a[1] - e[1]); }
     function update(dt) {
-      if (!o.isWalk()) { if (live.size) for (const id of [...live.keys()]) letGo(id); return; }
+      if (!o.isWalk()) { if (live.size) for (const id of [...live.keys()]) letGo(id); for (const S of stands.values()) { o.scene.remove(S.m.group); S.m.dispose(); } stands.clear(); return; }
       frameN++;
       // (who is near is asked every tenth frame: a few dozen distances)
       if (frameN % 10 === 1) for (const f of list) {
         const d = near(f), L = live.get(f.id), want = d < loadM && ofHour(f);
         if (want && !L) { const m = OEFindKit.make(f, { px: o.low ? 256 : 512 }); if (m) { o.scene.add(m.group); live.set(f.id, { f, m, held: 0 }); } }
         else if (L && (d > loadM * 1.5 || !ofHour(f))) letGo(f.id);
+      }
+      if (frameN % 10 === 6) for (const f of stamps) { // (the stamp stands, made and let go the same way)
+        const d = near(f), S = stands.get(f.id);
+        if (d < loadM && !S) { const m = OEFindKit.make(Object.assign({ kind: 'stamp', place: 'stand' }, f), { px: o.low ? 256 : 512 }); if (m) { o.scene.add(m.group); stands.set(f.id, { f, m }); } }
+        else if (S && d > loadM * 1.5) { o.scene.remove(S.m.group); S.m.dispose(); stands.delete(f.id); }
       }
       const eyeW = o.camera.position, ctx = { eye: eyeW, held: false };
       const looking = o.canLook() === '';
@@ -136,6 +144,69 @@ window.OEFinds = (function () {
       slipT = 5;
     }
 
+    // ------------------------------------------------------------------ the stations' stamps
+    // (a stand within reach, in front of you and facing it: E, or a tap on the prompt, presses its stamp in the notebook)
+    function action(p) {
+      if (!o.isWalk() || !p || p.mode !== 'foot') return null;
+      let best = null, bd = 1.6;
+      for (const S of stands.values()) {
+        const f = S.f, dx = f.at[0] - p.x, dy = f.at[1] - p.y, d = Math.hypot(dx, dy);
+        if (d > bd || Math.abs((p.z ?? f.at[2]) - f.at[2]) > 1) continue;
+        if (d > 0.3 && (Math.sin(p.h) * dx + Math.cos(p.h) * dy) / d < 0.2) continue; // (in front of you)
+        best = f; bd = d;
+      }
+      if (!best) return null;
+      const had = book.stamps[best.stamp];
+      return { key: 'E', walk: true, text: OEI18n.t(had ? 'finds.stamp.again' : 'finds.stamp.act', { line: t(`dyn.finds.stamp.${best.stamp}`) }), act: () => press(best.stamp) };
+    }
+    function press(id) {
+      const c = o.clock();
+      if (!book.stamps[id]) { book.stamps[id] = { t: Date.now(), min: Math.round(c.min), d: c.d, m: c.m, rot: +((Math.random() - 0.5) * 0.12).toFixed(3) }; save(); }
+      if (o.A && o.A.noted) o.A.noted();
+      fresh = id; page = '@stamps'; toggle(true); page = '@stamps'; make().classList.add('reading'); draw(); // (on a phone, one page at a time: the stamp page itself, its print coming up)
+      return true;
+    }
+    let fresh = null; // (the stamp just pressed: its print comes up as ink does)
+    // a print of a stamp as rubber leaves it: the design in its ink, the ink thinner where the rubber met the paper
+    // less (a fine grain of the paper's tooth, and one edge a little lighter, as a stamp pressed by hand is rarely level)
+    const prints = new Map();
+    function printOf(id) {
+      if (prints.has(id)) return prints.get(id);
+      const n = 360, art = OEFindKit.stampArt(id, n), c = document.createElement('canvas'); c.width = c.height = n;
+      const g = c.getContext('2d'); g.drawImage(art, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = OEFindKit.STAMPS[id].ink; g.fillRect(0, 0, n, n);
+      const im = g.getImageData(0, 0, n, n), d = im.data; let h = OEFindKit.hash(id);
+      const rnd = () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; };
+      const tilt = rnd() * Math.PI * 2, tx = Math.cos(tilt), ty = Math.sin(tilt);
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4; if (!d[i + 3]) continue; const side = 0.82 + 0.18 * (0.5 + 0.5 * ((x / n - 0.5) * tx + (y / n - 0.5) * ty) * 2); d[i + 3] = Math.round(d[i + 3] * Math.min(1, side) * (rnd() < 0.08 ? 0.45 : 0.92)); }
+      g.putImageData(im, 0, 0);
+      const url = c.toDataURL('image/png'); prints.set(id, url); return url;
+    }
+    function stampsPage() {
+      const ids = Object.keys(OEFindKit.STAMPS), n = ids.filter(i => book.stamps[i]).length;
+      const cells = ids.map(id => {
+        const e = book.stamps[id], name = esc(t(`dyn.finds.stamp.${id}`));
+        if (!e) return `<li class="gb-stamp empty"><i aria-hidden="true"></i><span>${name}</span></li>`;
+        const when = `${esc(OEI18n.t('finds.book.date', { d: e.d, month: t(`dyn.walk.month.${e.m}`) }))}`;
+        return `<li class="gb-stamp${fresh === id ? ' fresh' : ''}"><img src="${printOf(id)}" alt="" style="transform: rotate(${e.rot}rad)"><span>${name}</span><small>${when}</small></li>`;
+      }).join('');
+      fresh = null;
+      return `<header><small>${esc(OEI18n.t('finds.book.stamps'))}</small><h3>${esc(OEI18n.t('finds.book.stamps_count', { n, of: ids.length }))}</h3></header><ol class="gb-stamps">${cells}</ol><p class="gb-note">${esc(OEI18n.t(n >= ids.length ? 'finds.book.stamps_all' : 'finds.book.stamps_note'))}</p>`;
+    }
+    // the capsule toys, as the machines at Center Gai's mouth keep them in this browser (pastimes.js, bh.gacha.v1): a
+    // capsule drawn for each kind of its series, the ones you have in their colours with how many, the rest in pencil
+    function gachaPage() {
+      let g = null; try { g = JSON.parse(localStorage.getItem('bh.gacha.v1') || 'null'); } catch (e) { /* storage blocked */ }
+      const have = (g && g.have) || {}, first = (g && g.first) || {};
+      const S = window.OEGacha ? OEGacha.SERIES : [];
+      const total = S.reduce((q, s) => q + s.kinds.length, 0), owned = S.reduce((q, s) => q + s.kinds.filter(k => have[k]).length, 0);
+      const cap = (col, on) => `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 20a14 14 0 0 1 28 0z" fill="${on ? col : 'none'}" stroke="currentColor" stroke-width="1.4"/><path d="M6 20a14 14 0 0 0 28 0z" fill="${on ? 'rgba(255,255,255,0.55)' : 'none'}" stroke="currentColor" stroke-width="1.4"/><path d="M5 20h30" stroke="currentColor" stroke-width="1.4"/></svg>`;
+      const rows = S.map(s => `<section class="gb-series"><b>${esc(t(`dyn.gacha.series.${s.id}`))}</b><span lang="ja">${esc(t(`dyn.gacha.series.${s.id}.jp`))}</span><ol>${s.kinds.map((k, i) => {
+        const n = have[k] || 0, col = '#' + s.caps[i % s.caps.length].toString(16).padStart(6, '0');
+        return `<li class="${n ? '' : 'empty'}${s.rare === k ? ' rare' : ''}">${cap(col, !!n)}<span>${n ? esc(t(`dyn.gacha.kind.${k}`)) : '?'}</span>${n > 1 ? `<small>× ${n}</small>` : n && first[k] ? `<small>${esc(first[k].slice(5).replace('-', '/'))}</small>` : ''}</li>`;
+      }).join('')}</ol></section>`).join('');
+      return `<header><small>${esc(OEI18n.t('finds.book.gacha'))}</small><h3>${esc(OEI18n.t('finds.book.stamps_count', { n: owned, of: total }))}</h3></header>${rows}<p class="gb-note">${esc(OEI18n.t(owned ? 'finds.book.gacha_note' : 'finds.book.gacha_none'))}</p>`;
+    }
+
     // ------------------------------------------------------------------ photo mode's shot
     // (every thing in the frame, big enough in it: its page takes the photograph, a copy 480 wide)
     function photo(canvas) {
@@ -182,10 +253,16 @@ window.OEFinds = (function () {
       el.querySelector('.gb-back').textContent = OEI18n.t('finds.book.back');
       el.querySelector('.gb-back').hidden = !o.touch;
       const L = el.querySelector('.gb-list');
-      L.innerHTML = ids.map((id, i) => `<li><button type="button" data-id="${id}" aria-current="${id === page}"><i>${String(i + 1).padStart(2, '0')}</i><span>${esc(t(`dyn.finds.${id}.name`))}</span></button></li>`).join('');
+      const sn = Object.keys(book.stamps).length, gq = (() => { try { const g = JSON.parse(localStorage.getItem('bh.gacha.v1') || 'null'); return g && g.have ? Object.keys(g.have).filter(k => g.have[k]).length : 0; } catch (e) { return 0; } })();
+      const extra = `<li class="gb-tab"><button type="button" data-id="@stamps" aria-current="${page === '@stamps'}"><i>◎</i><span>${esc(OEI18n.t('finds.book.stamps'))}</span><em>${sn} / ${stamps.length}</em></button></li>`
+        + (window.OEGacha ? `<li class="gb-tab"><button type="button" data-id="@gacha" aria-current="${page === '@gacha'}"><i>◒</i><span>${esc(OEI18n.t('finds.book.gacha'))}</span><em>${gq} / ${OEGacha.KINDS.length}</em></button></li>` : '');
+      L.innerHTML = extra + ids.map((id, i) => `<li><button type="button" data-id="${id}" aria-current="${id === page}"><i>${String(i + 1).padStart(2, '0')}</i><span>${esc(t(`dyn.finds.${id}.name`))}</span></button></li>`).join('');
       el.querySelector('.gb-more').textContent = n >= list.length ? OEI18n.t('finds.book.all') : n ? OEI18n.t('finds.book.more') : OEI18n.t('finds.book.empty');
-      if (!page || !book.found[page]) page = ids[ids.length - 1] || null;
+      if (!page || (page[0] !== '@' && !book.found[page])) page = ids[ids.length - 1] || null;
       const P = el.querySelector('.gb-page');
+      for (const b of L.querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.id === page));
+      if (page === '@stamps') { P.innerHTML = stampsPage(); return; }
+      if (page === '@gacha') { P.innerHTML = gachaPage(); return; }
       if (!page) { P.innerHTML = `<p class="gb-blank">${esc(OEI18n.t('finds.book.first'))}</p>`; return; }
       const f = list.find(q => q.id === page), e = book.found[page], i = ids.indexOf(page);
       const when = `${String(Math.floor(e.min / 60) % 24).padStart(2, '0')}:${String(e.min % 60).padStart(2, '0')}`, wh = typeof e.where === 'string' ? t(`dyn.finds.place.${e.where}`) : e.where ? `${e.where.name}${e.where.native ? ` ${e.where.native}` : ''}` : '';
@@ -214,7 +291,7 @@ window.OEFinds = (function () {
       const el = make();
       open = on; el.hidden = !on; el.classList.remove('reading');
       o.stage.classList.toggle('book-on', on);
-      if (on) { page = null; draw(); const c = el.querySelector('.gb-close'); if (c) c.focus({ preventScroll: true }); }
+      if (on) { if (!(page && page[0] === '@' && fresh)) page = null; draw(); const c = el.querySelector('.gb-close'); if (c) c.focus({ preventScroll: true }); }
       return open;
     }
     function key(code) { // (while it is open: the arrows turn its pages, J or Esc close it)
@@ -226,7 +303,9 @@ window.OEFinds = (function () {
     OEI18n.on(() => { if (open) draw(); });
 
     return {
-      update, photo, key, open: toggle, letGo,
+      update, photo, key, open: toggle, letGo, action, press,
+      stamps: () => Object.assign({}, book.stamps), stands: () => [...stands.values()].map(S => ({ id: S.f.id, stamp: S.f.stamp, group: S.m.group })), standList: () => stamps.slice(),
+      show: p => { page = p; if (!open) { fresh = p === '@stamps' ? fresh : null; toggle(true); } page = p; make().classList.add('reading'); draw(); }, // (a page by its id, or @stamps, @gacha)
       get isOpen() { return open; },
       get count() { return Object.keys(book.found).length; }, total: list.length,
       found: () => Object.assign({}, book.found),
@@ -234,7 +313,7 @@ window.OEFinds = (function () {
       live: () => [...live.values()].map(L => ({ id: L.f.id, held: +L.held.toFixed(2), at: [+L.m.at.x.toFixed(3), +(-L.m.at.z).toFixed(3), +L.m.at.y.toFixed(3)], seen: seen(L, false), why: why(L), group: L.m.group })),
       lookWhy: () => o.canLook(),
       list: () => list.slice(), ofHour: id => { const f = list.find(q => q.id === id); return !!f && ofHour(f); }, // (a thing of the day or the night: whether it is made at this hour)
-      forget() { book = { v: V, found: {} }; save(); },
+      forget() { book = { v: V, found: {}, stamps: {} }; save(); },
     };
   }
   return { create, KEY, V, DWELL };
