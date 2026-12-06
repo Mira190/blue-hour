@@ -193,6 +193,10 @@ The check found the jumper standing 1.15 m over the drawn H on Sakura Stage's ro
   deck is drawn (none for a pitched roof, a walked deck, a low part, a ring too small to inset, or the lighter set).
   The drawing uses it, and nav's building solid ends at that deck. The coping's ring, a few centimetres of the roof's
   edge, is no longer a wall to the walk.
+- **Not under a landmark's deck.** A roof whose deck a landmark furnishes keeps its top: SHIBUYA SKY on Scramble Square.
+  There the walk stands on the landmark's floor and the solid's top that meets it. The first fix dropped that roof too,
+  and story1 found frame 4's player held 50 m from the guide behind a 1.5 m step. nav reads its landmark cells at the
+  roof's middle and eight points out towards its corners.
 - **The check.** `tools/air_play.js` lands on two roofs with marks and reads the feet against the drawn meshes,
   instanced ones included, since the painted mark is the roof kit's.
 
