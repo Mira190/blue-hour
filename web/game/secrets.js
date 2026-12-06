@@ -264,6 +264,14 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
       });
       // each bar's front
       const ajar = d.bars.findIndex((b, i) => b.lane === 'west' && i >= 4); // (a door left ajar: the west lane's middle)
+      // what the lens stops at (nav.setCamSolids): a prism over a stretch [s0, s1] of a front, from e0 to e1 out of it,
+      // between two heights over the lane
+      const cams = [];
+      const camBox = (b, z0f, s0, s1, e0, e1, z0, z1) => {
+        const ax = b.a[0], ay = b.a[1], L = Math.hypot(b.b[0] - ax, b.b[1] - ay), tx = (b.b[0] - ax) / L, ty = (b.b[1] - ay) / L, nx = b.n[0], ny = b.n[1];
+        const q = (s, e) => [ax + tx * s + nx * e, ay + ty * s + ny * e];
+        cams.push({ ring: [...q(s0, e0), ...q(s1, e0), ...q(s1, e1), ...q(s0, e1)], z0: z0f + z0, z1: z0f + z1 });
+      };
       d.bars.forEach((b, bi) => {
         const R = rnd(b.seed + 1), G = b.lane === 'west' ? geo.frontW : geo.front;
         const ax = b.a[0], ay = b.a[1], bx = b.b[0], by = b.b[1], L = Math.hypot(bx - ax, by - ay), tx = (bx - ax) / L, ty = (by - ay) / L, nx = b.n[0], ny = b.n[1];
@@ -296,8 +304,10 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         }
         // the eave (庇): a tin canopy over the fronts, 0.5 m out, falling to its edge
         const eaveCol = R() < 0.5 ? [0.33, 0.33, 0.32] : [0.3, 0.12, 0.08];
-        geo.metal.quad(P(0, 0.02, eave + 0.1), P(L, 0.02, eave + 0.1), P(L, 0.5, eave - 0.02), P(0, 0.5, eave - 0.02), [nx * 0.24, ny * 0.24, 0.97], eaveCol);
+        geo.front.quad(P(0, 0.02, eave + 0.1), P(L, 0.02, eave + 0.1), P(L, 0.5, eave - 0.02), P(0, 0.5, eave - 0.02), [nx * 0.24, ny * 0.24, 0.97], eaveCol.map(v => v * 1.5), uvOf([CELL.boards[0], CELL.boards[1], CELL.boards[0] + (CELL.boards[2] - CELL.boards[0]) * L / 1.2, CELL.boards[3]])); // (corrugated tin: its ribs down the slope, 15 cm apart)
         geo.metal.quad(P(0, 0.5, eave - 0.02), P(L, 0.5, eave - 0.02), P(L, 0.5, eave - 0.07), P(0, 0.5, eave - 0.07), Nn, eaveCol.map(v => v * 0.8));
+        camBox(b, z0, 0, L, 0, 0.52, eave - 0.1, eave + 0.14);
+        if (hTop > eave + 0.2) camBox(b, z0, 0, L, -0.3, 0.2, eave, hTop); // (and the upper floor's front, with its units and window frames)
         geo.metal.quad(P(L, 0.02, eave + 0.08), P(0, 0.02, eave + 0.08), P(0, 0.5, eave - 0.04), P(L, 0.5, eave - 0.04), [0, 0, -1], eaveCol.map(v => v * 0.5));
         // the ground floor: posts at its ends, a board below the glass, the glass lit from the room, the door
         const wood = [0.16, 0.1, 0.06].map(v => v * (0.85 + R() * 0.3)), doorW = 0.86, doorAt = R() < 0.5 ? 0.12 : L - 0.12 - doorW;
@@ -341,6 +351,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         if (open && R() < 0.8) {
           const k = Math.floor(R() * 6), cell = CELL.noren(k), nz1 = dz1 - 0.04, nz0 = nz1 - (R() < 0.5 ? 0.5 : 0.85), pw = (doorW - 0.04) / 3;
           geo.metal.tube([P(doorAt - 0.06, 0.17, nz1 + 0.02), P(doorAt + doorW + 0.06, 0.17, nz1 + 0.02)], 0.012, [0.12, 0.1, 0.08]);
+          camBox(b, z0, doorAt - 0.08, doorAt + doorW + 0.08, 0, 0.24, nz0 - 0.05, eave);
           for (let j = 0; j < 3; j++) {
             const s0 = doorAt + 0.02 + j * pw + 0.012, s1 = s0 + pw - 0.024, cu0 = cell[0] + (cell[2] - cell[0]) * j / 3, cu1 = cell[0] + (cell[2] - cell[0]) * (j + 1) / 3;
             geo.cloth.quad(P(s0, 0.16, nz0), P(s1, 0.16, nz0), P(s1, 0.16, nz1), P(s0, 0.16, nz1), Nn, [1, 1, 1], uvOf([cu0, cell[1], cu1, cell[3]]));
@@ -350,6 +361,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         if (open) {
           const side = doorAt < L / 2 ? doorAt + doorW + 0.32 : doorAt - 0.32, lz = eave - 0.52, cell = CELL.lantern(R() < 0.15 ? 4 : Math.floor(R() * 4)), white = cell[0] >= 4 * 204 / ATLAS;
           const c = P(side, 0.36, lz), rr = 0.17 + R() * 0.04, hh = 0.26 + R() * 0.06, seg = low ? 8 : 12;
+          camBox(b, z0, side - rr - 0.05, side + rr + 0.05, 0, 0.36 + rr + 0.05, lz - hh - 0.08, eave);
           for (let j = 0; j < seg; j++) {
             const a0 = j / seg * Math.PI * 2, a1 = (j + 1) / seg * Math.PI * 2;
             for (let r = 0; r < 4; r++) {
@@ -372,6 +384,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         if (R() < 0.55 && hTop > eave + 1.2) {
           const k = Math.floor(R() * 8), s = doorAt < L / 2 ? L - 0.25 : 0.25, sz = eave + 0.35, h = Math.min(0.95, hTop - eave - 0.5);
           const c = P(s, 0.34, sz + h / 2), cell = CELL.sign(k);
+          camBox(b, z0, s - 0.1, s + 0.1, 0, 0.62, sz - 0.05, sz + h + 0.05);
           geo.metal.box(P(s, 0.06, sz + h / 2), [tx * 0.03, ty * 0.03, 0], [nx * 0.06, ny * 0.06, 0], [0, 0, 0.04], [0.15, 0.15, 0.15]);
           const hw = 0.24, th = 0.06; // (a box 0.48 out from the wall, 0.12 thick: its two faces read up and down the lane)
           for (const sg of [1, -1]) {
@@ -381,6 +394,23 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
           }
           geo.metal.box(c, [tx * (th - 0.012), ty * (th - 0.012), 0], [nx * (hw + 0.012), ny * (hw + 0.012), 0], [0, 0, h / 2 + 0.012], [0.12, 0.11, 0.1]); // (its frame and edges: a little inside its faces, which stand clear of it)
           lamps.push({ p: P(s, 0.34, sz + h / 2), c: LAMP.sign, i: 0.35, r0: 0.4 });
+        }
+        // what stands at a bar's foot: a stack of empty crates by the wall, a potted plant by the door (kept within
+        // 0.4 m of the front: the lane is two metres wide)
+        if (R() < 0.4) {
+          const s0 = doorAt < L / 2 ? L - 0.4 : 0.4, col = R() < 0.5 ? [0.62, 0.45, 0.06] : [0.08, 0.2, 0.45], n2 = 1 + Math.floor(R() * 3);
+          camBox(b, z0, s0 - 0.25, s0 + 0.25, 0, 0.4, 0, n2 * 0.31 + 0.02);
+          for (let k = 0; k < n2; k++) {
+            const zc = 0.155 + k * 0.31;
+            geo.metal.box(P(s0, 0.2, zc), [tx * 0.23, ty * 0.23, 0], [nx * 0.17, ny * 0.17, 0], [0, 0, 0.15], col);
+            geo.metal.box(P(s0, 0.2, zc + 0.15), [tx * 0.2, ty * 0.2, 0], [nx * 0.14, ny * 0.14, 0], [0, 0, 0.005], [0.05, 0.05, 0.05]); // (its open top, dark)
+          }
+        }
+        if (R() < 0.35) {
+          const s0 = doorAt < L / 2 ? doorAt + doorW + 0.25 : doorAt - 0.25;
+          geo.metal.box(P(s0, 0.18, 0.16), [tx * 0.14, ty * 0.14, 0], [nx * 0.14, ny * 0.14, 0], [0, 0, 0.16], [0.38, 0.18, 0.1]);
+          camBox(b, z0, s0 - 0.25, s0 + 0.25, 0, 0.42, 0, 0.7);
+          for (let k = 0; k < 5; k++) { const a = k * 1.26 + R(), r = 0.08 + R() * 0.06; geo.cloth.box(P(s0 + Math.cos(a) * r, 0.18 + Math.sin(a) * r, 0.42 + R() * 0.2), [tx * 0.09, ty * 0.09, 0.03], [nx * 0.09, ny * 0.09, -0.03], [0.02, -0.02, 0.1], [0.07, 0.16, 0.05]); }
         }
         // the meter by the door
         if (R() < 0.6) geo.metal.box(P(doorAt < L / 2 ? doorAt + doorW + 0.14 : doorAt - 0.14, 0.09, 1.85), [tx * 0.1, ty * 0.1, 0], [nx * 0.05, ny * 0.05, 0], [0, 0, 0.13], [0.72, 0.72, 0.68]);
@@ -422,6 +452,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
       }
       root.userData.tex = [tex]; root.userData.mats = Object.values(mats);
       root.userData.lanterns = lamps.filter(l => l.lantern).length;
+      root.userData.cams = cams;
       root.userData.bars = d.bars.length;
       return root;
     }
@@ -489,12 +520,12 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
       const [c0, c1] = d.cascade;
       for (let s = c0; s < c1; s += 2.0) {
         const s1 = Math.min(c1, s + 1.96);
-        geo.wall.quad(P(s, tW, z0 - 0.2), P(s1, tW, z0 - 0.2), P(s1, tW, z1), P(s, tW, z1), inW, [0.11, 0.105, 0.1], [s / 2, 0, s1 / 2, 0, s1 / 2, 1, s / 2, 1]); // (the dark stone)
+        geo.wall.quad(P(s, tW, z0 - 0.2), P(s1, tW, z0 - 0.2), P(s1, tW, z1), P(s, tW, z1), inW, [0.16, 0.15, 0.14], [s / 2, 0, s1 / 2, 0, s1 / 2, 1, s / 2, 1]); // (the dark stone)
         geo.lip.box(P((s + s1) / 2, tW - side * 0.06, z1 + 0.04), [ux * (s1 - s) / 2, uy * (s1 - s) / 2, 0], [vx * 0.08, vy * 0.08, 0], [0, 0, 0.04], [0.62, 0.63, 0.64]);
         geo.film.quad(P(s + 0.02, tF, z0), P(s1 - 0.02, tF, z0), P(s1 - 0.02, tF, z1), P(s + 0.02, tF, z1), inW, [1, 1, 1], [s, 0, s1, 0, s1, z1 - z0, s, z1 - z0]);
         geo.foam.quad(P(s, tF - side * 0.05, water + 0.02), P(s1, tF - side * 0.05, water + 0.02), P(s1, tF - side * 0.7, water + 0.015), P(s, tF - side * 0.7, water + 0.015), [0, 0, 1], [1, 1, 1], [s, 0, s1, 0, s1, 1, s, 1]);
         // the uplight at its foot: a line of warm light along the stone, at the water's edge
-        lamps.push({ p: P((s + s1) / 2, tF - side * 0.25, water + 0.15), c: LAMP.up, i: 1.6, r0: 0.45 });
+        lamps.push({ p: P((s + s1) / 2, tF - side * 0.25, water + 0.15), c: LAMP.up, i: 4.0, r0: 0.45 });
       }
       // what the falling water's light gives the culvert's mouth and its roof, and the opposite wall
       for (const [k, g] of Object.entries(geo)) if (g.n && k !== 'cutter') g.light(lamps);
@@ -502,7 +533,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         wall: litMat(U, { rough: 0.85 }), tunnel: tunnelMat(), lip: litMat(U, { rough: 0.25, metal: 0.8 }),
         film: filmMat(), foam: foamMat(), cutter: new THREE.MeshBasicMaterial({ colorWrite: false }),
       };
-      if (window.OEPbr) OEPbr.load().then(() => { if (!live.river) return; OEPbr.apply(mats.wall, { set: 'concrete_pavers', tile_m: [3, 3], vary: 0, normal: 0.4 }, { small: true }); mats.wall.map = null; mats.wall.needsUpdate = true; }).catch(() => {});
+      if (window.OEPbr) OEPbr.load().then(() => { if (!live.river) return; OEPbr.apply(mats.wall, { set: 'concrete_pavers', tile_m: [3, 3], vary: 0, normal: 0.4 }, { small: true }); mats.wall.map = null; mats.wall.color.setRGB(1, 1, 1); mats.wall.needsUpdate = true; // (its relief only: the colour is the vertices', and apply() divides it by the map's mean, which with the map taken off left the concrete twice as bright) }).catch(() => {});
       for (const [k, g] of Object.entries(geo)) {
         if (!g.n) continue;
         const m = new THREE.Mesh(g.build(), mats[k]); m.name = 'secret_river_' + k; m.matrixAutoUpdate = false; m.updateMatrix();
@@ -522,6 +553,11 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
       m.onBeforeCompile = sh => {
         own(sh); sh.uniforms.uT = U.uT; sh.uniforms.uMouth = { value: new THREE.Vector4(...live._river.head, ...live._river.u) }; sh.uniforms.uWater = { value: live._river.water };
         sh.fragmentShader = sh.fragmentShader.replace('uniform float uLamp;', 'uniform float uLamp; uniform float uT; uniform vec4 uMouth; uniform float uWater;')
+          .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { // (the sky and the sun do not reach under the plaza: the city's light falls away into the box, its own does not)
+    float sIn = dot(vec2(vSW.x, -vSW.z) - uMouth.xy, uMouth.zw), occ = 0.3 * clamp(exp(sIn * 0.55), 0.0, 1.0);
+    reflectedLight.directDiffuse *= occ; reflectedLight.indirectDiffuse *= occ; reflectedLight.directSpecular *= occ; reflectedLight.indirectSpecular *= occ;
+  }`)
           .replace('totalEmissiveRadiance += diffuseColor.rgb * lampL;', `{
     vec2 p = vec2(vSW.x, -vSW.z), m = uMouth.xy, u = uMouth.zw;
     float s = dot(p - m, u), up = clamp((vSW.y - uWater) / 3.0, 0.0, 1.0);
@@ -541,7 +577,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
     function filmMat() {
       const m = new THREE.ShaderMaterial({
         uniforms: { uT: U.uT, uLamp: U.uLamp, uDay: U.uNightW },
-        transparent: true, depthWrite: false,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
         vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: `uniform float uT; uniform float uLamp; uniform float uDay; varying vec2 vUv;
           float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
@@ -565,7 +601,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
     function foamMat() {
       return new THREE.ShaderMaterial({
         uniforms: { uT: U.uT, uLamp: U.uLamp, uDay: U.uNightW },
-        transparent: true, depthWrite: false,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
         vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: `uniform float uT; uniform float uLamp; uniform float uDay; varying vec2 vUv;
           float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5); }
@@ -589,11 +625,13 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
       const root = BUILD[id](d);
       o.scene.add(root);
       if (o.compile) o.compile(root);
+      if (root.userData.cams && nav.setCamSolids) nav.setCamSolids('secret_' + id, root.userData.cams);
       live[id] = { root, d };
     }
     function letGo(id) {
       const L = live[id]; if (!L) return;
       o.scene.remove(L.root);
+      if (nav.setCamSolids) nav.setCamSolids('secret_' + id, null);
       L.root.traverse(q => { if (q.isMesh) q.geometry.dispose(); });
       for (const m of L.root.userData.mats || []) m.dispose();
       for (const t2 of L.root.userData.tex || []) t2.dispose();

@@ -16,10 +16,10 @@
 //   - walked away, a place is not let go.
 // STILLS=1: stills of each place into out/ (the lane's mouth, inside it, the train going by, the door ajar; the plaza's
 // rail over the mouth, the mouth from the walk, the falling water).
-//   xvfb-run -a node tools/secrets_play.js [out] [WxH] [hour]
+//   xvfb-run -a node tools/secrets_play.js [out] [WxH] [blue|night|live]
 const { chromium } = require('playwright');
 const fs = require('fs');
-const [,, out = '/tmp/secrets-play', size = '1440x900', hour = '19:10'] = process.argv;
+const [,, out = '/tmp/secrets-play', size = '1440x900', hour = 'blue'] = process.argv; // (hour: the walk's, blue, night or live)
 const [VW, VH] = size.split('x').map(Number);
 const phone = VW < 600;
 const errors = [];
@@ -54,6 +54,7 @@ const ok = m => console.log('ok  ', m);
   // (the walk's ways are built while the title shows, and finished once you play: route.js)
   await p.waitForFunction(() => { const g = window.__game; g.frame(0.05); return g.ways && g.ways.ready; }, null, { timeout: 600000, polling: 500 });
   if (!D) { fail('the hidden places\' data did not load'); await b.close(); process.exit(1); }
+  console.log('clock', JSON.stringify(await G(() => { const g = window.__game; return { m: g.clock.m, d: g.clock.d, min: g.clock.min, lamp: +g.secrets.U.uLamp.value.toFixed(2) }; })));
   ok(`the data: ${D.nonbei.bars.length} bars in Nonbei's lanes, the river's head at ${D.river.head}`);
   // the stick (a phone) or W (a desktop), held as a person holds it
   let cdp = null;
@@ -125,17 +126,17 @@ const ok = m => console.log('ok  ', m);
   // (to a metre short of the lane's mouth, on the footway by the tracks)
   const camCheck = async (label) => {
     const r = await G(label => {
-      const g = window.__game, T = window.THREE, rc = new T.Raycaster(), me = g.player, mine = [];
-      for (const id of g.secrets.live()) g.secrets.root(id).traverse(q => { if (q.isMesh && q.material.colorWrite !== false) mine.push(q); });
+      // (the drawn world: every mesh drawn and opaque, not a person; the lens's line from the head through any of them is
+      // the lens through a wall, an eave, a sign: the drawn meshes decide, never the walking grid's raster)
+      const g = window.__game, T = window.THREE, rc = new T.Raycaster(), me = g.player, drawn = [];
+      g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array || q.material.transparent || q.material.colorWrite === false) return; for (let o = q; o; o = o.parent) if (!o.visible) return; drawn.push(q); });
       const bad = [];
       for (let a = 0; a < 16; a++) for (const pitch of [-0.35, 0.05, 0.6]) {
         g.cam.yaw = a / 16 * Math.PI * 2; g.cam.pitch = pitch; g.cam.lastInput = g.t();
         for (let i = 0; i < 10; i++) g.frame(0.05);
-        const c = g.camera.position, x = c.x, y = -c.z, z = c.y, head = new T.Vector3(me.x, me.z + 1.6, -me.y);
-        const bid = g.nav.buildingId(x, y), top = g.nav.buildingTop(x, y);
-        if (bid >= 0 && z < top - 0.05) bad.push({ at: label, yaw: a * 22.5, pitch, why: 'lens in a building', x: +x.toFixed(2), y: +y.toFixed(2), z: +z.toFixed(2) });
+        const c = g.camera.position, head = new T.Vector3(me.x, me.z + 1.6, -me.y);
         const dir = c.clone().sub(head), L = dir.length();
-        if (L > 0.2) { rc.set(head, dir.normalize()); rc.far = L; const h = rc.intersectObjects(mine, false)[0]; if (h) bad.push({ at: label, yaw: a * 22.5, pitch, why: `through ${h.object.name}`, d: +h.distance.toFixed(2) }); }
+        if (L > 0.2) { rc.set(head, dir.normalize()); rc.far = L; const h = rc.intersectObjects(drawn, false)[0]; if (h) bad.push({ at: label, yaw: a * 22.5, pitch, why: `through ${h.object.name || 'the city'}`, d: +h.distance.toFixed(2), lens: +L.toFixed(2) }); }
       }
       g.cam.pitch = 0.05;
       return bad;
@@ -241,12 +242,12 @@ const ok = m => console.log('ok  ', m);
   await camCheck('river stand');
   if (process.env.STILLS) {
     // from the walk, looking back up the channel at the mouth
-    await face(R.head[0], R.head[1], -0.25); await still('river-mouth');
+    await face(R.head[0], R.head[1], 0.42); await still('river-mouth');
     // from the plaza's edge over the mouth, looking down the channel at the falling water
     const over = [R.head[0] - R.u[0] * 1.2 + R.v[0] * R.side * 1.5, R.head[1] - R.u[1] * 1.2 + R.v[1] * R.side * 1.5];
     await G(([x, y]) => { const g = window.__game, me = g.player, f = g.nav.floorAt(x, y, g.nav.terrain(x, y) + 1); Object.assign(me, { x, y, z: f ? f.z : g.nav.terrain(x, y), mode: 'foot', speed: 0 }); for (let i = 0; i < 4; i++) g.frame(0.05); }, over);
     await camCheck('river plaza');
-    await face(R.head[0] + R.u[0] * 30, R.head[1] + R.u[1] * 30, -0.3); await still('river-down');
+    await face(R.head[0] + R.u[0] * 30, R.head[1] + R.u[1] * 30, 0.5); await still('river-down');
   }
   // walked away from both: let go
   const gone = await G(async () => { const g = window.__game; g.spawn([376.9, -1013.1]); for (let i = 0; i < 40; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 30)); } return g.secrets.live(); });
