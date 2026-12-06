@@ -232,7 +232,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       const mid = await p.evaluate(() => { const g = window.__game; if (g.player.mode !== 'car') g.enterCar(); for (let i = 0; i < 30; i++) { window.__pp.follow(16); g.advance(0.1); } return window.__pp.read(); });
       if (!/追跡/.test(mid.panel)) fail(`snatch: the corner's panel says "${mid.panel}"`); else ok(`snatch: the corner says "${mid.panel}"`);
       await shot('3-chase');
-      const r = await playOn('snatch car', 'window.__pp.follow(S.job.o.drv.st.t2 = (S.job.o.drv.st.t2 || 16) - 0.4, 2.6)', 200);
+      const r = await playOn('snatch car', 'window.__pp.follow(S.job.o.drv.st.t2 = (S.job.o.drv.st.t2 || 16) - 0.4, 3.2)', 200);
       if (judge('snatch, cut off by car', r, 'won:caught')) {
         const paid = await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 30; i++) { g.advance(0.1); await new Promise(r => setTimeout(r, 60)); } const k = JSON.parse(localStorage.getItem('bh.pursuit.v1') || '{}'); return { said: g.dlg.line ? g.dlg.line.text : '', kept: k.snatch, purse: g.purse && g.purse() ? g.purse().history(3) : null }; });
         if (!paid.said) fail('snatch: caught, but the owner said nothing');
