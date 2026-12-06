@@ -52,6 +52,8 @@ const ok = m => console.log('ok  ', m);
   const tapBtn = async i => { const L = p.locator('#gp-acts .btn'); for (let k = 0; k < 60 && (await L.count()) <= i; k++) await p.waitForTimeout(250); if (i < 0 || i >= await L.count()) return false; // (a button is tapped once it is there to see)
      const bb = await L.nth(i).boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) return false; await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
   const press = async (key, btn) => { if (phone && btn != null) { if (!(await tapBtn(btn))) fail(`no button ${btn} to tap for ${key}`); } else await p.keyboard.press(key); await frames(2); };
+  // (on a phone the prompt is tapped once it says what it offers: a person reads it first)
+  const promptFor = async re => { if (phone) { let t = ''; for (let i = 0; i < 40; i++) { t = await G(() => { const e = document.getElementById('g-prompt'); return e && !e.hidden && e.offsetParent ? e.textContent : ''; }); if (re.test(t)) break; await frames(2); await p.waitForTimeout(250); } if (!re.test(t)) fail(`the phone's prompt says "${t}"`); } await prompt(); };
   const prompt = async () => { if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) { await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
   const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest (a talk or a shot still up)'));
   const offerAt = (x, y, h) => G(async ([x, y, h]) => {
@@ -88,7 +90,7 @@ const ok = m => console.log('ok  ', m);
     if (!/busk|路上|街头/i.test(offer)) fail(`at the pitch, the offer is "${offer}"`);
     else {
       ok(`at the pitch: "${offer}"`);
-      await prompt(); await frames(10);
+      await promptFor(/busk|路上|街头/i); await frames(10);
       const B = () => G(() => window.__game.pastimes.busk.state);
       let st = await B();
       for (let i = 0; i < 40 && !(st && st.phase === 'choose'); i++) { await p.waitForTimeout(250); st = await B(); }
@@ -122,7 +124,7 @@ const ok = m => console.log('ok  ', m);
       await press('Escape', 2); // pack up
       for (let i = 0; i < 30 && (st = await B()) && st.phase !== 'pack'; i++) { await frames(2); await p.waitForTimeout(200); }
       await frames(6);
-      const after = await G(() => { const g = window.__game, f = g.voice() && g.voice().feed, b = window.OEPerform.book(); return { posts: f ? f.posts().filter(q => q.kind === 'clip').length : -1, fans: b.fans, clips: b.clips.length, say: document.getElementById('gp-say').textContent }; });
+      const after = await G(() => { const g = window.__game, f = g.voice() && g.voice().feed, b = window.OEPerform.book(), say = document.getElementById('gp-say'); return { posts: f ? f.posts().filter(q => q.kind === 'clip').length : -1, fans: b.fans, clips: b.clips.length, say: say ? say.textContent : '' }; });
       if (!(after.posts >= 1) || !(after.fans > 0)) fail(`packing up did not post the clip or bring followers (${JSON.stringify(after)})`); else ok(`packed up: "${after.say}"; the clip on the feed, ${after.fans} following tonight`);
       await press('KeyE', 0);
       for (let i = 0; i < 40 && await G(() => window.__game.pastimes.on); i++) { await frames(4); await p.waitForTimeout(150); }
@@ -169,7 +171,7 @@ const ok = m => console.log('ok  ', m);
       if (!/live|ライブ|演出/i.test(offer)) fail(`before the live house the offer is "${offer}"`);
       else {
         ok(`before its door: "${offer}"`);
-        await prompt();
+        await promptFor(/live|ライブ|演出/i);
         let inside = false; for (let i = 0; i < 60 && !(inside = await G(() => window.__game.pastimes.covers)); i++) { await frames(2); await p.waitForTimeout(250); }
         if (!inside) fail('pressed at the live house\'s door, its room is not drawn');
         else {
