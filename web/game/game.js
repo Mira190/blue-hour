@@ -7710,7 +7710,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (in the flat and its building, home.js, nothing is thin: every way the lens is stopped is a wall, and thin()'s lines
     // either side of the way start inside the building's prism, which a sweep that starts in a solid does not meet; the lens
     // went through the kitchen's wall and looked down at the street from outside the building)
-    const camHome = !!(home && home.room);
+    const camHome = !!(home && home.room) || !!(secrets && secrets.narrow); // (and in a lane two metres wide, secrets.js: an eave half a metre deep passed for thin)
     const solidCut = (a, b) => { const f = nav.clearFraction(a, b); return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && !camHome && thin(a, b) ? 1 : f, wallCut(a, b), ceilCut(a, b)); };
     const clear = player.mode === 'lift' ? () => 1 : (a, b) => { const f = nav.clearFraction(a, b), g = leafy.length ? leaves(a, b) : 1; return Math.min(f < 0.97 && (1 - f) * a.distanceTo(b) > 1.5 && !air && !camHome && thin(a, b) ? 1 : f, g, wallCut(a, b), ceilCut(a, b)); };
     const orbit = (lift, out) => { const pitch = Math.min(1.35, cam.pitch + lift), cp = Math.cos(pitch); return out.set(camTarget.x - Math.sin(cam.yaw) * cp * dist, camTarget.y + Math.sin(pitch) * dist, camTarget.z + Math.cos(cam.yaw) * cp * dist); };

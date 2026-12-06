@@ -650,7 +650,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
     function where(x, y) {
       if (!data) return null;
       const n = data.places.nonbei;
-      for (const L of n.lanes) for (let k = 0; k < L.line.length - 1; k++) if (segDist(x, y, L.line[k], L.line[k + 1]) < L.w / 2 + 0.25) return { id: 'nonbei', lane: L.id };
+      for (const L of n.lanes) for (let k = 0; k < L.line.length - 1; k++) if (segDist(x, y, L.line[k], L.line[k + 1]) < L.w / 2 + 0.6) return { id: 'nonbei', lane: L.id }; // (the lane's line is OpenStreetMap's, not always its middle)
       const r = data.places.river, s = (x - r.head[0]) * r.u[0] + (y - r.head[1]) * r.u[1], tt = (x - r.head[0]) * r.v[0] + (y - r.head[1]) * r.v[1];
       if (s > -4 && s < r.cascade[1] + 4 && tt * r.side > r.w / 2 - 0.5 && tt * r.side < r.w / 2 + 5.5) return { id: 'river' };
       if (s > -5 && s < 1.5 && Math.abs(tt) < r.w / 2 + 1) return { id: 'river' };
@@ -728,6 +728,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
       get data() { return data; },
       get sound() { return inside ? { verb: inside.id === 'nonbei' ? 'lane' : 'culvert', mix: inside.id === 'nonbei' ? 'lane' : 'river' } : null; },
       get inside() { return inside; },
+      get narrow() { return !!(inside && inside.lane === 'east'); }, // (a lane two metres wide: the camera takes nothing in it for thin, game.js camHome)
       live: () => Object.keys(live).filter(k => k[0] !== '_'),
       root: id => (live[id] ? live[id].root : null),
       where, U, found: () => Object.assign({}, found),
