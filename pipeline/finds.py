@@ -11,8 +11,9 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KINDS = {"cover", "print", "cat", "beast", "torii", "mitten", "rail"}
-PLACES = {"ground", "wall", "pole", "stand"}
+KINDS = {"cover", "print", "cat", "beast", "torii", "mitten", "rail", "place"}
+# ("area": a hidden place that is the page itself, stood in rather than looked at: secrets.js notes it, docs/SECRETS.md)
+PLACES = {"ground", "wall", "pole", "stand", "area"}
 
 
 def check(fd):
