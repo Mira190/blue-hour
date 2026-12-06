@@ -49,8 +49,11 @@ const ok = m => console.log('ok  ', m);
   const quiet = () => G(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); });
   const still = async name => { if (!process.env.STILLS) return; await p.waitForTimeout(400); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 85 }); };
   const W = await G(() => ({ w: innerWidth, h: innerHeight }));
-  const tapBtn = async i => { const L = p.locator('#gp-acts .btn'); for (let k = 0; k < 60 && (await L.count()) <= i; k++) await p.waitForTimeout(250); if (i < 0 || i >= await L.count()) return false; // (a button is tapped once it is there to see)
-     const bb = await L.nth(i).boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) return false; await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
+  const tapBtn = async i => { // (a button tapped once it is there to see, in the middle of its box)
+    const el = p.locator('#gp-acts .btn').nth(i);
+    if (!(await el.waitFor({ state: 'visible', timeout: 20000 }).then(() => true).catch(() => false))) { console.log('the bar:', await G(() => { const a = document.getElementById('gp-acts'); return a ? `${a.children.length} buttons, ${a.offsetParent ? 'shown' : 'not shown'}: ${a.textContent.slice(0, 80)}` : 'no #gp-acts'; })); return false; }
+    const bb = await el.boundingBox().catch(() => null); if (!bb) return false;
+    await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
   const press = async (key, btn) => { if (phone && btn != null) { if (!(await tapBtn(btn))) fail(`no button ${btn} to tap for ${key}`); } else await p.keyboard.press(key); await frames(2); };
   // (on a phone the prompt is tapped once it says what it offers: a person reads it first)
   const promptFor = async re => { if (phone) { let t = ''; for (let i = 0; i < 40; i++) { t = await G(() => { const e = document.getElementById('g-prompt'); return e && !e.hidden && e.offsetParent ? e.textContent : ''; }); if (re.test(t)) break; await frames(2); await p.waitForTimeout(250); } if (!re.test(t)) fail(`the phone's prompt says "${t}"`); } await prompt(); };

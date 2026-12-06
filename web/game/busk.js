@@ -378,7 +378,8 @@ window.OEBusk = (function () {
       P.turn(B.Spine, fr.fwd, sway);
       const nod = Math.pow(Math.max(0, Math.cos((beat % 1) * Math.PI * 2)), 6) * 0.05;
       P.turn(B.Head, fr.right, -nod + 0.04);
-      const K = on.kit, band = on.band || 'voice';
+      const K = on.kit, band = on.band;
+      if (!band) return; // (choosing what to play: stood, the hands as they hang)
       const chest = F.holder.position.clone().add(on.root.position).addScaledVector(fr.up, 1.28);
       const inRoot = v => v.clone().sub(on.root.position);
       if (band === 'guitar' && K && K.inst) {
