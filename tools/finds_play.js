@@ -118,9 +118,9 @@ const ok = m => console.log('ok  ', m);
       g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || own.has(q) || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; const m = [].concat(q.material)[0]; if (m && m.transparent && !m.depthWrite) return; if (q.geometry.attributes.position.array) meshes.push(q); else if (q.geometry.boundingBox) gone.push(new THREE.Box3().copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld)); });
       const blind = (h) => { const p = new THREE.Vector3(); return gone.some(bx => rc.ray.intersectBox(bx, p) && p.distanceTo(rc.ray.origin) < (h ? h.distance : rc.far)); };
       const W = (x, y, z) => new THREE.Vector3(x, z, -y);
-      const down = (x, y, z) => { rc.set(W(x, y, z + 0.5), new THREE.Vector3(0, -1, 0)); rc.far = 1.5; const h = rc.intersectObjects(meshes, false)[0]; if (blind(h)) return 'blind'; return h ? +(z - h.point.y).toFixed(4) : null; }; // (+: the thing over what is drawn under it; -: under it)
+      const down = (x, y, z) => { rc.set(W(x, y, z + 0.5), new THREE.Vector3(0, -1, 0)); rc.far = 1.5; const h = rc.intersectObjects(meshes, false)[0]; if (blind(h)) return 'blind'; if (h && r.met.length < 3) { const nm = []; for (let o = h.object; o && o !== g.world && nm.length < 3; o = o.parent) if (o.name) nm.push(o.name); r.met.push(`${nm.join('<') || h.object.type}@${h.point.y.toFixed(3)}`); } return h ? +(z - h.point.y).toFixed(4) : null; }; // (+: the thing over what is drawn under it; -: under it; r.met: what the first rays met, named in a failure)
       const along = (x, y, z, dx, dy, far = 0.6) => { rc.set(W(x, y, z), new THREE.Vector3(dx, 0, -dy).normalize()); rc.far = far; const h = rc.intersectObjects(meshes, false)[0]; if (h && blind(h)) return 'blind'; return h ? +h.distance.toFixed(4) : null; };
-      const r = { gaps: [], how: '' };
+      const r = { gaps: [], how: '', met: [] };
       if (f.place === 'ground' || f.place === 'stand') {
         const h = (f.h || 0) * D2R, fw = [Math.sin(h), Math.cos(h)], sd = [Math.cos(h), -Math.sin(h)];
         let pts = [[0, 0]];
@@ -161,8 +161,8 @@ const ok = m => console.log('ok  ', m);
       ok(`${f.id}: what it is on cannot be read on a phone (its meshes let their vertices go once drawn): the desktop's run measures it (${touch.how}: ${JSON.stringify(touch.gaps)})`);
     } else {
       const bad = touch.gaps.filter(v => typeof v !== 'number' || v < TOL[0] || v > TOL[1]);
-      if (bad.length) fail(`${f.id}: ${touch.gaps.some(v => typeof v !== 'number') ? 'nothing drawn under or behind part of it' : touch.gaps.some(v => v > TOL[1]) ? 'floating' : 'buried'} (${touch.how}: ${JSON.stringify(touch.gaps)} m, allowed ${TOL.join(' to ')})`);
-      else ok(`${f.id}: on what is drawn (${touch.how}: ${touch.gaps.join(', ')} m)`);
+      if (bad.length) fail(`${f.id}: ${touch.gaps.some(v => typeof v !== 'number') ? 'nothing drawn under or behind part of it' : touch.gaps.some(v => v > TOL[1]) ? 'floating' : 'buried'} (${touch.how}: ${JSON.stringify(touch.gaps)} m, allowed ${TOL.join(' to ')}${touch.met && touch.met.length ? `; met ${touch.met.join(' ')}` : ''})`);
+      else ok(`${f.id}: on what is drawn (${touch.how}: ${touch.gaps.join(', ')} m${process.env.MET ? `; met ${touch.met.join(' ')}` : ''})`);
     }
 
     // ---- reached on foot: its stand on the walking grid, within its reach, and joined to the walk's start
