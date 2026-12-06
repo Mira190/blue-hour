@@ -5766,8 +5766,18 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       places: farePlaces, route: (from, x, y) => driveTo(from, x, y), place: (x, y, z) => roads.place(x, y, 30, keepSign, z),
       car: (model, hex) => OECars.car(world, vlib, model, { colours: { paint: hex, seat: '#2b2d30' }, keep: KEEP }),
       guard: C => rideGuard(C), step: (o, dt) => driverStep(o, dt), keep: keepSign, junctions,
-      look: want => { const names = lib ? Object.keys(lib.tpl).filter(n => !PLAYER_LOOKS[n] && lib.info.characters[n] && (!want || (/^W_|Female|_W$/.test(n) ? 'W' : 'M') === want)) : []; return names.length ? OEPeople.randomLook(lib, names[Math.floor(Math.random() * names.length)], CR.style) : null; },
-      rig: look => makeRig(look, {}), warm: o => warmFor(o, { first: true }), describe: o => rideCar(o),
+      // (someone of the crowd's characters: one loaded, or else the look of one of the crowd walking now, its character asked
+      // for so that the next is the real one; makeRig stands in for one not loaded yet, as for a hailer: fares.js)
+      look: want => {
+        const fit = n => !/^H_/.test(n) && (!want || sexOf(n) === want);
+        const names = lib ? Object.keys(lib.tpl).filter(n => fit(n) && lib.info.characters[n]) : [];
+        if (names.length) return OEPeople.randomLook(lib, names[Math.floor(Math.random() * names.length)], CR.style);
+        const ps = crowd.P.filter(q => q.look && q.look.character && fit(q.look.character)), q = ps[Math.floor(Math.random() * ps.length)];
+        if (!q) return null;
+        if (lib && lib.require && !lib.tpl[q.look.character]) Promise.resolve(lib.require(q.look.character)).catch(() => {});
+        return Object.assign({}, q.look, { clip: null });
+      },
+      ready: c => !!(lib && c && lib.tpl[c]), rig: look => makeRig(look, {}), warm: o => warmFor(o, { first: true }), describe: o => rideCar(o),
       kerbFor: (x, y, z) => kerbNear(x, y, z, 0, 14), floor: (x, y, z) => { const f = nav.floorAt(x, y, z); return f ? f.z : null; },
       carriageway: (x, y) => !!(nav.carriageway && nav.carriageway(x, y) === true), crowd, bike: () => bike, purse: purseOf, koban: () => koban,
       ask: (who, lines, choices, done) => { A.start(); talkLine(who, choices); dlg.show(who, lines, choices, done); },

@@ -867,8 +867,8 @@ window.OEBike = (function () {
           R.foot = foot; R.groundZ = z;
           const was = laidOn, kept = keepSt();
           laidOn = R.laid; other = R;
-          try { pose(P, true, clamp(v / 6, 0.2, 1)); } finally { other = null; laidOn = was; Object.assign(st, kept); }
-          return true;
+          try { R.ok = riderBones().ok; if (R.ok) pose(P, true, clamp(v / 6, 0.2, 1)); } finally { other = null; laidOn = was; Object.assign(st, kept); }
+          return R.ok; // (false: a rig with no bones to pose, a stand-in figure)
         },
         remove() { R.gone = true; const was = laidOn; laidOn = R.laid; undo(); laidOn = was; if (R.P && R.P.obj.parent) R.P.obj.parent.remove(R.P.obj); R.P = null; },
       };

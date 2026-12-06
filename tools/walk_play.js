@@ -75,6 +75,8 @@
 //     to go in (karaoke.js, ramen.js; played through: tools/sitdown_play.js);
 //   - beside Saki at the Scramble's corner (one of the street's regulars, locals.js) no Talk to Saki, or her talk has no
 //     answers, or the one chosen is not kept;
+//   - at the wheel behind a taxi of the traffic on the move, the phone does not ring, E does not answer it, the call has no
+//     choices, or followed the taxi the corner has no 尾行 panel with the metres to it and five dots (pursuit.js);
 //   - (on a desktop) the story's last card's Walk Shibuya does not set out on the walk from a fresh page, without the
 //     title, at the hour and under the sky it was given.
 // Stills of each beat in out_dir.

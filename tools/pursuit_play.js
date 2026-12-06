@@ -35,7 +35,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?lang=en`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const s = document.getElementById('game-stage'); return window.__game && s && s.classList.contains('walk-on'); }, null, { timeout: 900000, polling: 500 });
   const STILLS = process.env.STILLS !== '0';
-  const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), play = k => !ONLY.length || ONLY.includes(k); // (ONLY=tail,bumper,reds,letgo,car,foot,rammed,hurt,gone,let)
+  const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), play = k => !ONLY.length || ONLY.includes(k); // (ONLY=tailshot,tail,bumper,reds,letgo,car,foot,rammed,hurt,gone,let)
   const shot = async (n, secs = 3000) => {
     if (!STILLS) return;
     await p.evaluate(() => window.__game.hold(false));
@@ -182,6 +182,11 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     }
   }
   {
+    // (stills only: a taxi followed for a few seconds in the chase view, then let go)
+    const s = play('tailshot') && ONLY.includes('tailshot') && await tailStart('tail, a still');
+    if (s) { await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 40; i++) { window.__pp.follow(24); g.advance(0.1); } }); await shot('1-tail'); ok(`tail followed for a still (${s.name})`); await pp('clear'); }
+  }
+  {
     const s = play('bumper') && await tailStart('tail, on its bumper');
     if (s) { const r = await playOn('bumper', 'window.__pp.follow(5.5)', 120); if (judge('tail, sat on its bumper', r, 'lost:made')) ok(`tail on its bumper: made in ${r.t} s`); }
   }
@@ -198,19 +203,20 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   // you on foot near a kerb with people, and the snatch made to happen ahead of you
   async function snatchStart(label, chase = true) {
     await pp('clear');
-    const r = await p.evaluate(([chase]) => {
+    const r = await p.evaluate(async ([chase]) => {
       const g = window.__game, S = g.pursuit(), P = g.player;
       window.__pp.home();
-      for (let i = 0; i < 120; i++) {
+      for (let i = 0; i < 90; i++) { // (a rider is one of the crowd's characters loaded: asked for, and come in its own time)
         if (S.start('snatch', { chase: false })) break;
         g.advance(0.25);
+        await new Promise(r => setTimeout(r, 700));
       }
       if (!S.job) return { why: `no snatch could be made near you (${S.state.miss})` };
       { const o = S.job.o.drv.st; g.cam.yaw = Math.atan2(o.x - P.x, o.y - P.y); } // (turned to the cry, as anyone would)
       g.advance(0.1);
       const a = g.currentAction();
       if (!a || !/chase/i.test(a.text)) return { why: `E offers "${a ? a.text : 'nothing'}" after the snatch` };
-      if (chase) a.act();
+      if (chase) { a.act(); for (let i = 0; i < 20; i++) g.advance(0.2); } // (and away from the kerb: the cyclist some 20 m off before you are after them)
       return { said: S.state.said, sub: S.state.sub, tier: S.state.tier, trip: S.state.trip, dest: S.state.dest };
     }, [chase]);
     if (r.why) { fail(`${label}: ${r.why}`); return null; }
@@ -239,7 +245,10 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     // on foot: stood in its way, ahead in its lane; it stops for you, and you take hold of the carrier
     const s = play('foot') && await snatchStart('snatch, on foot');
     if (s) {
-      const r = await playOn('snatch foot', `{ if (g.player.mode === 'car') g.exitCar(); const st = S.job.o.drv.st, q = {}; if (!window.__ahead) { S.job.o.drv.path.at(Math.min(st.end - 2, st.s + 14), q); window.__ahead = [q.x, q.y, q.z]; } const a = window.__ahead, d = Math.hypot(st.x - a[0], st.y - a[1]); const t = d > 2.5 || Math.abs(st.v) > 0.5 ? a : [st.x, st.y]; const P = g.player, dx = t[0] - P.x, dy = t[1] - P.y, l = Math.hypot(dx, dy); if (l > 1.2) { P.x += dx / l * Math.min(l - 1.2, 0.5); P.y += dy / l * Math.min(l - 1.2, 0.5); } P.z = a[2]; }`, 200);
+      const r = await playOn('snatch foot', `{ if (g.player.mode === 'car') g.exitCar(); const st = S.job.o.drv.st, P = g.player, q = {};
+        if (!window.__ahead) { const h = {}; S.job.o.drv.path.at(st.s, h); const ox = st.x - h.x, oy = st.y - h.y; S.job.o.drv.path.at(Math.min(st.end - 2, st.s + 16), q); window.__ahead = [q.x + ox, q.y + oy, q.z]; Object.assign(P, { x: q.x + ox, y: q.y + oy, z: q.z, speed: 0 }); } /* (in its lane, where it rides: as far off the line as it is now) */
+        if (Math.abs(st.v) < 0.5) { const dx = st.x - P.x, dy = st.y - P.y, l = Math.hypot(dx, dy); if (l > 1.3) { P.x += dx / l * Math.min(l - 1.3, 0.4); P.y += dy / l * Math.min(l - 1.3, 0.4); } }
+        g.cam.yaw = Math.atan2(st.x - P.x, st.y - P.y); }`, 200);
       await p.evaluate(() => { window.__ahead = null; });
       if (judge('snatch, stood in its way on foot', r, 'won:caught')) ok(`snatch caught on foot in ${r.t} s`);
     }

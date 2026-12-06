@@ -178,10 +178,11 @@ window.OEPursuit = (function () {
     }
 
     // ---- people: a rig of the crowd's characters, sat in a car or stood on the street
-    function person(want) {
+    function person(want, real = false) { // (real: one of the crowd's characters loaded, never a stand-in: a rider posed by its bones)
       for (let k = 0; k < 4; k++) {
         const look = ctx.look(want);
         if (!look) return null;
+        if (real && !(ctx.ready && ctx.ready(look.character))) continue;
         const rig = ctx.rig(look);
         if (!rig || !rig.root || rig.pending) continue;
         rig.want = want;
@@ -408,8 +409,8 @@ window.OEPursuit = (function () {
         for (const r of [1.9, 2.4, 1.6, 2.9]) { const sx = k.pose.x + lx * r, sy = k.pose.y + ly * r, z = ctx.floor(sx, sy, p.z + 0.8); if (z != null && Math.abs(z - p.z) < 0.45 && !ctx.carriageway(sx, sy)) { stand = [sx, sy, z]; break; } }
         if (!stand) { why.stand++; continue; }
         const victim = ctx.rig(Object.assign({}, p.look, { clip: null }));
-        const thief = person('M');
-        if (!victim || !victim.root || victim.pending || !thief) { drop(thief); why.cast++; continue; }
+        const thief = person('M', true) || person(null, true);
+        if (!victim || !victim.root || victim.pending || !thief) { drop(thief); why.cast++; why.castBy = !victim ? 'victim none' : !victim.root ? 'victim no root' : victim.pending ? 'victim pending' : `thief: ${st.miss}`; continue; }
         const R = B.rider(thief, 'mama');
         if (!R.ready) { R.remove(); drop(thief); st.miss = 'bike loading'; return false; } // (the bicycles' model asked for: the next try)
         // the walker swapped for the one robbed, where they were (as fares.js swaps a hailer)
@@ -601,7 +602,7 @@ window.OEPursuit = (function () {
         if (endT > 0 && (endT -= dt) <= 0) { endT = 0; if (!job) st.phase = 'off'; }
       }
       bubble(dt, hide);
-      if ((panelT -= dt) <= 0) { panelT = 0.2; panelTick(); }
+      { const now = performance.now(); if (now - panelT > 200) { panelT = now; panelTick(); } } // (five times a second of the wall's clock: a world held still still shows where you are)
     }
     let panelT = 0;
     function crowdThrough(o) {
@@ -646,7 +647,7 @@ window.OEPursuit = (function () {
       get job() { return job; }, get ringing() { return !!ring; },
       offer: () => { const c = taxiAhead(); return c ? ringFor(c) : false; }, answer,
       start: (kind, opt = {}) => (kind === 'snatch' ? snatchNow(true) && (opt.chase === false || (giveChase(), true)) : false),
-      taxiAhead, tierOf, scoreOf, TAIL, SNATCH,
+      taxiAhead, tierOf, scoreOf, TAIL, SNATCH, person, // (person: someone cast as the game casts them, for a harness)
     };
   }
   return { create, tierOf, scoreOf };
