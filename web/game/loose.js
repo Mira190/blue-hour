@@ -608,10 +608,21 @@ window.OELoose = (function () {
         // nothing goes faster across the ground than what moved it could make it: a walker kicks a thing on at most at about
         // twice its pace, a car at about its speed and a half; the rest of a speed after a step is the solver's push out of
         // an overlap, not a blow, and is taken away (the fall under gravity is left as it is)
-        let fast = 0;
-        for (const k of [movers.me, movers.car, ...movers.cars.values()]) if (k && k.collisionFilterMask) fast = Math.max(fast, Math.hypot(k.velocity.x, k.velocity.z) * (k.who === 'me' ? 2 : 1.5));
-        const cap = Math.max(3, fast + 1.5) + Math.hypot(ax, az);
-        for (const t of items) { const b = t.body; if (!b) continue; const v = Math.hypot(b.velocity.x, b.velocity.z); if (v > cap) { b.velocity.x *= cap / v; b.velocity.z *= cap / v; st.capped = (st.capped || 0) + 1; } }
+        // (each thing by the movers within reach of it, not the fastest anywhere: a car passing on the street 20 m off let a
+        // board the walker pushed go at the car's speed, and the solver's push out of an overlap threw it 9.5 m, main's walk2)
+        const ks = [movers.me, movers.car, ...movers.cars.values()].filter(k => k && k.collisionFilterMask);
+        const wind = Math.hypot(ax, az);
+        for (const t of items) {
+          const b = t.body; if (!b) continue;
+          let fast = 0;
+          for (const k of ks) {
+            const reach = (k.dims ? Math.hypot(k.dims[0], k.dims[1]) : 0.3) + (t.K.r || 0.5) + 1;
+            if (Math.hypot(k.position.x - b.position.x, k.position.z - b.position.z) < reach) fast = Math.max(fast, Math.hypot(k.velocity.x, k.velocity.z) * (k.who === 'me' ? 2 : 1.5));
+          }
+          t.capHold = Math.max(Math.max(3, fast + 1.5), (t.capHold || 0) - 25 * dt); // (what a blow allowed it, let go over half a second: a thing a car struck flies on out of its reach)
+          const cap = t.capHold + wind, v = Math.hypot(b.velocity.x, b.velocity.z);
+          if (v > cap) { b.velocity.x *= cap / v; b.velocity.z *= cap / v; st.capped = (st.capped || 0) + 1; }
+        }
         const ms = performance.now() - t0; st.stepMs = lerp(st.stepMs, ms, 0.1); st.stepMax = Math.max(st.stepMax * 0.995, ms);
         // the bars let go of a cone that tips
         for (const t of items) if (t.joints) { const tipped = t.joints.some(j => { const c = j.cone.body; if (!c) return true; v3.set(0, 1, 0).applyQuaternion(new THREE.Quaternion(c.quaternion.x, c.quaternion.y, c.quaternion.z, c.quaternion.w)); return v3.y < 0.85; }); if (tipped) { for (const j of t.joints) W.removeConstraint(j); t.joints = null; } }

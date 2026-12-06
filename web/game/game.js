@@ -2107,8 +2107,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the field notebook on the walk: the street's small things, noticed by looking or photographed (finds.js, findkit.js; docs/FINDS.md)
   const finds = window.OEFinds && G.finds ? OEFinds.create({ data: G.finds, scene: world, stage, touch, low: QC.name === 'low' || !!touch, A, get camera() { return camera; }, get marks() { return marks; },
     // (the walk yours, not its opening's film: made then, its pictures and programs went in among the load's and your car's,
-    // and each thing made at once, outside the page's queue; so each is warmed as a car is, in the queue, and shown when in)
-    isWalk: () => !!walk && playing && stage.classList.contains('walk-on'), warm: obj => warmFor(obj), eye: () => [camera.position.x, -camera.position.z],
+    // and each thing made at once, outside the page's queue; so each is warmed as a car is, at the queue's head (now: what you are
+    // about to look at; behind the city's and the crowd's pictures, class 1, the lid waited minutes on a phone), and shown when in)
+    isWalk: () => !!walk && playing && stage.classList.contains('walk-on'), warm: obj => warmFor(obj, { now: true }), eye: () => [camera.position.x, -camera.position.z],
     // (what keeps the eye from noticing: '' when nothing does; a harness reads the word, finds.lookWhy)
     canLook: () => (!walk || !playing ? 'off' : !(player.mode === 'foot' || player.mode === 'seat' || player.mode === 'bike') ? player.mode : photo.on ? 'photo' : dlg.holds ? 'dialogue' : cine.active && cine.label !== 'crane' ? `cine ${cine.label}` : closeup ? 'closeup' : uiOpen() ? 'ui' : pastimes && pastimes.on ? 'pastime' : overture && overture.active ? 'overture' : ''),
     head: () => [player.x, player.y, player.z + 1.6],
