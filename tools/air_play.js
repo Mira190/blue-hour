@@ -50,9 +50,10 @@ const [,, out = '/tmp/air-play', size = '1440x900', hour = 'blue', sky = 'clear'
 
   // a frame drawn now, the world let run a moment (what is near the camera loaded: the map is built round the player)
   const settle = async (ms = 2500) => { await p.evaluate(() => window.__game.hold(false)); await p.waitForTimeout(ms); await p.evaluate(() => window.__game.hold(true)); };
-  // the drawn meshes under or along a ray, the walk's own pieces and the jumper left out (tools/drawn_seat.js)
+  // the drawn meshes under or along a ray, the walk's own pieces and the jumper left out (tools/drawn_seat.js); instanced
+  // ones too: a roof's painted H or R is the roof kit's, and is what the feet stand on
   const DRAWN_SRC = `(() => { const g = window.__game, THREE = window.THREE, skip = new Set(); for (const n of ['parachute', 'air-gates', 'air-mark']) { const o = g.world.getObjectByName(n); if (o) skip.add(o); } skip.add(g.player.rig.root); if (g.heli && g.heli.group) skip.add(g.heli.group);
-    const meshes = [], gone = []; g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) { if (!o.visible || skip.has(o)) return; } if (q.material && (q.material.blending === THREE.AdditiveBlending || q.material.transparent && q.material.depthWrite === false)) return; if (q.geometry.attributes.position.array) meshes.push(q); else if (q.geometry.boundingBox) gone.push(new THREE.Box3().copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld)); }); return { meshes, gone }; })()`;
+    const meshes = [], gone = []; g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) { if (!o.visible || skip.has(o)) return; } if (q.material && (q.material.blending === THREE.AdditiveBlending || q.material.transparent && q.material.depthWrite === false)) return; if (q.geometry.attributes.position.array) meshes.push(q); else if (q.geometry.boundingBox) gone.push(new THREE.Box3().copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld)); }); return { meshes, gone }; })()`;
   await p.evaluate(s => { window.__airDrawn = s; }, DRAWN_SRC);
   // (the air steady and the same every run: a moderate wind at 10 m, the course's own gusts over it; WIND=x,y m/s)
   const WIND = (process.env.WIND || '1.9,-1.6').split(',').map(Number);
@@ -78,14 +79,18 @@ const [,, out = '/tmp/air-play', size = '1440x900', hour = 'blue', sky = 'clear'
     // through its middle; the collective holds the gate's height
     const fly = await p.evaluate(async ([id, process_env_DEBUG]) => {
       const g = window.__game, A = g.air(), h = g.heli.st, C = A.course, ad = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-      const log = [], bumps = [], cams = [];
+      const log = [], bumps = [], cams = [], unanswered = [];
       const mode = { gate: -1, thru: false };
       let last = -1, stuck = 0, tGate = 0, inside = 0, worstIn = null;
       const THREE = window.THREE, rc = new THREE.Raycaster();
       const D = eval(window.__airDrawn);
       for (let step = 0; step < 20000 && A.on; step++) {
         const i = A.state.next, G = C.gates[i];
-        if (i !== last) { log.push({ gate: i, t: +tGate.toFixed(1), at: [h.x, h.y, h.z].map(v => +v.toFixed(0)) }); last = i; tGate = 0; }
+        if (i !== last) {
+          // (each gate passed: its tower's light answers, blinking, and the next roof's beam swings down across the way)
+          if (last >= 0) { const L = A.lamps(), was = L.find(q => q.gate === last), nx = L.find(q => q.gate === i); if (!was || !(was.blink > 0) || !nx || !nx.across) unanswered.push({ gate: last + 1, was, nx }); }
+          log.push({ gate: i, t: +tGate.toFixed(1), at: [h.x, h.y, h.z].map(v => +v.toFixed(0)) }); last = i; tGate = 0;
+        }
         const n = G.n, ax = G.at[0] - n[0] * 40, ay = G.at[1] - n[1] * 40;
         const along = (h.x - G.at[0]) * n[0] + (h.y - G.at[1]) * n[1];
         // (to the approach point 40 m before the gate on its way first; from within 10 m of it, on through the middle;
@@ -125,7 +130,7 @@ const [,, out = '/tmp/air-play', size = '1440x900', hour = 'blue', sky = 'clear'
         }
       }
       g.stick(0, 0, 0);
-      return { done: A.state.done, passes: A.state.passes, missed: A.state.missed, log, stuck, inside, worstIn, cams: cams.slice(0, 5), ncams: cams.length, lamps: A.lamps(), best: A.best(id), splits: A.state.splits };
+      return { unanswered, done: A.state.done, passes: A.state.passes, missed: A.state.missed, log, stuck, inside, worstIn, cams: cams.slice(0, 5), ncams: cams.length, lamps: A.lamps(), best: A.best(id), splits: A.state.splits };
     }, [id, !!process.env.DEBUG]).catch(e => ({ err: String(e) }));
     const res = fly;
     if (res.err) { fail(`${id}: ${res.err}`); continue; }
@@ -136,8 +141,8 @@ const [,, out = '/tmp/air-play', size = '1440x900', hour = 'blue', sky = 'clear'
     if (res.inside) fail(`${id}: the helicopter inside a solid for ${res.inside} steps, first at ${res.worstIn}`); else if (res.done) ok(`${id}: never inside a building`);
     if (res.ncams) fail(`${id}: the camera behind something drawn ${res.ncams} times: ${JSON.stringify(res.cams)}`); else if (res.done) ok(`${id}: the camera clear of what is drawn at every gate`);
     if (res.done && !(res.best > 0)) fail(`${id}: no best time kept (${res.best})`); else if (res.done) ok(`${id}: best ${res.best} s kept`);
-    const answered = res.lamps ? res.lamps.length : 0;
-    if (!answered) fail(`${id}: no searchlight was made`);
+    if (res.unanswered && res.unanswered.length) fail(`${id}: a gate passed and its light not answering, or the next beam not swung down: ${JSON.stringify(res.unanswered.slice(0, 2))}`);
+    else if (res.done) ok(`${id}: every light answered as its gate was passed, and the next beam swung down across the way`);
   }
 
   // ------------------------------------------------------------ the jumps: each onto its mark, and one flown away from its mark

@@ -371,7 +371,7 @@ void main() {
     return { tick, wind, alt, key, menu, start, stop, at, best, courses, fmt, pinWind: w => { windPin = w; },
       get on() { return !!C; }, get course() { return C; }, state: st, get time() { return st.t0 == null ? null : flyT - st.t0; },
       // (for the harnesses: the lamps as they stand)
-      lamps: () => (lamps || []).map(L => ({ gate: L.gate, a: +L.a.toFixed(3), aim: L.aim.toArray().map(v => +v.toFixed(3)), blink: +L.blink.toFixed(2), visible: L.group.visible })) };
+      lamps: () => (lamps || []).map(L => ({ gate: L.gate, a: +L.a.toFixed(3), across: L.aTo === 1, aim: L.aim.toArray().map(v => +v.toFixed(3)), blink: +L.blink.toFixed(2), visible: L.group.visible })) };
   }
   return { create };
 })();

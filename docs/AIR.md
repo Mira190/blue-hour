@@ -179,6 +179,23 @@ thread"):
   with the speed), and the fabric's flutter (a band of noise beaten by a slow oscillator, faster as the wing is worked).
 - **The rotor.** As before; it is heard from where you are once you have jumped, going home.
 
+## Found on the way: the walk's floor on a parapeted roof
+
+The check found the jumper standing 1.15 m over the drawn H on Sakura Stage's roof. Seibu's roof agreed to 6 cm.
+
+- **The cause.** A flat roof with a parapet is drawn with its deck the parapet's height under the solid's top, with
+  the coping round it (`web/buildings-geo.js`, by style: 0.5 to 1.3 m). The walk's solid for the building
+  (`web/game/nav.js`) ended at the solid's top. So on every such roof the walk's floor was the coping's height.
+- **What it affected.** A walker on a roof, the helicopter's skids set down on one (`vehicles.js` skidFloor reads
+  `nav.groundBelow`), and a jumper all stood on the air over the drawn deck. That is every parapeted flat roof on the
+  desktop's set; the phone's lighter set draws no parapet, and was not affected.
+- **The fix.** One rule now decides both: `OEBuildingsGeo.parapetOf(B, si, small)` gives how far under the top the
+  deck is drawn (none for a pitched roof, a walked deck, a low part, a ring too small to inset, or the lighter set).
+  The drawing uses it, and nav's building solid ends at that deck. The coping's ring, a few centimetres of the roof's
+  edge, is no longer a wall to the walk.
+- **The check.** `tools/air_play.js` lands on two roofs with marks and reads the feet against the drawn meshes,
+  instanced ones included, since the painted mark is the roof kit's.
+
 ## Only over the hero level
 
 The courses and the marks are kept within 380 m of the hero level's middle (docs/HERO.md: the drawn ground runs 320 m

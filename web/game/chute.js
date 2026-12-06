@@ -376,7 +376,8 @@ window.OEChute = (function () {
       if (J) {
         const T = J.target.at, tz = T.length > 2 ? T[2] : null;
         d = Math.hypot(st.x - T[0], st.y - T[1]);
-        const level = tz == null ? Math.abs(st.z - g.nav.groundBelow(T[0], T[1], st.z + 1)) < 1.5 : Math.abs(st.z - tz) < 1.5;
+        // (on the mark's own roof or ground: the walk's floor there, which is the drawn deck, nav.js; the data's z is its solid's top)
+        const level = Math.abs(st.z - g.nav.groundBelow(T[0], T[1], Math.max(st.z, tz == null ? st.z : tz) + 1)) < 1.5;
         on = level && d <= J.r;
         if (!level) d = null; // (not on the mark's roof or its ground at all: no distance to it)
       }

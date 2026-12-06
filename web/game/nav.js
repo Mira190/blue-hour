@@ -962,7 +962,14 @@ window.OENav = (function () {
       }
       return z < base ? Math.max(z, base - 4) - 0.2 : base;
     };
-    for (const s of shown) col.add(s, footOf(s), (s[1] + s[3]) / 10, BUILDING, s[0], 10, 4); // (its rings in decimetres, s[4...])
+    // (its top where its roof is drawn: a flat roof with a parapet is drawn with its deck the parapet's height under the
+    // solid's top, the coping round it, buildings-geo.js parapetOf; the walk's solid ends at that deck, and what stands on
+    // the roof, a walker, a helicopter's skids, a jumper, stands on the deck drawn, not 1 to 1.2 m over it on the coping's
+    // height, docs/AIR.md. The coping itself is not a wall here: its ring is a few centimetres of the roof's edge)
+    const GEOB = window.OEBuildingsGeo, SMALL = !!(window.OEQuality && OEQuality.city && OEQuality.city().small);
+    const siOf = new Map(); D.B.s.forEach((s, i) => siOf.set(s, i));
+    const roofDrop = s => (GEOB && GEOB.parapetOf ? GEOB.parapetOf(D.B, siOf.get(s), SMALL) : 0);
+    for (const s of shown) col.add(s, footOf(s), (s[1] + s[3]) / 10 - roofDrop(s), BUILDING, s[0], 10, 4); // (its rings in decimetres, s[4...])
     // the posts a canopy (an arcade, a gate: pipeline/arcades.py) stands on, as buildings.js draws them
     const PH = OEBuildings.POST / 2;
     const passages = new Set((D.B.passages || []).map(i => D.B.s[i])); // (a building over a road through it stands on no posts: pipeline/road_passages.py)
