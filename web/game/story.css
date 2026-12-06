@@ -823,6 +823,34 @@
 #g-walk-where .fr-dots i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--fr) 70%, transparent); transition: background 0.3s ease; }
 #g-walk-where .fr-dots i.on { background: var(--fr); }
 #g-walk-where .fr-night-t { font: 400 12px/1.4 var(--f-mono); letter-spacing: 0.22em; text-transform: uppercase; color: rgba(244, 239, 230, 0.72); }
+/* a pursuit (pursuit.js): the fare's panel in the walk's corner, its own colour: 尾行 (tailing) in the walk's cool blue, 追跡
+   (a chase) in the fare's warm red, the result in amber; what you are after, the arrow and metres to it, the five dots of
+   being noticed, and the seconds out of sight. The one cue on screen: nothing floats over the car or the rider */
+#g-walk-where .chase { --ch: #9fc4ff; display: grid; gap: 8px; width: max-content; min-width: 210px; max-width: 100%; box-sizing: border-box; margin: 14px 0 0; padding: 10px 13px 11px 12px; border: 1px solid color-mix(in srgb, var(--ch) 55%, transparent); border-radius: 3px; background: rgba(4, 8, 18, 0.6); box-shadow: 0 0 18px rgba(0, 0, 0, 0.35); color: var(--paper); text-shadow: 0 1px 8px #000; }
+#g-walk-where .chase[data-s="snatch"] { --ch: #ff8f80; }
+#g-walk-where .chase[data-s="won"] { --ch: var(--amber); }
+#g-walk-where .chase[data-s="lost"], #g-walk-where .chase[data-s="let"] { --ch: rgba(244, 239, 230, 0.55); }
+#g-walk-where .chase[hidden], #g-walk-where .chase [hidden] { display: none; }
+#g-walk-where .chase.new { animation: g-car-in 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+#g-walk-where .chase p { margin: 0; }
+#g-walk-where .ch-top { display: flex; align-items: center; gap: 10px; font: 400 12px/1 var(--f-mono); letter-spacing: 0.26em; text-transform: uppercase; color: rgba(244, 239, 230, 0.72); }
+#g-walk-where .ch-flag { flex: none; padding: 4px 6px 3px; border-radius: 2px; background: var(--ch); color: #0b1020; font: 600 13px/1 var(--cjk-sans, sans-serif); letter-spacing: 0.08em; text-shadow: none; box-shadow: 0 0 12px color-mix(in srgb, var(--ch) 45%, transparent); }
+#g-walk-where .ch-tier { margin-left: auto; padding: 3px 5px 2px; border: 1px solid color-mix(in srgb, var(--ch) 70%, transparent); border-radius: 2px; font: 400 11px/1 var(--f-mono); font-style: normal; letter-spacing: 0.18em; color: var(--ch); }
+#g-walk-where .ch-tier:empty { display: none; }
+#g-walk-where .ch-to { display: flex; align-items: baseline; gap: 0; max-width: 32ch; font: 400 14px/1.3 var(--f-body); }
+#g-walk-where .ch-to .ch-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#g-walk-where .ch-to .ch-m { flex: none; margin-left: 12px; font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ch); font-variant-numeric: tabular-nums; }
+#g-walk-where .ch-to .dir { flex: none; align-self: center; width: 0; height: 0; margin: 0 10px 0 1px; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 9px solid var(--ch); transform-origin: 50% 60%; transition: transform 0.18s linear; filter: drop-shadow(0 1px 3px #000); }
+#g-walk-where .ch-sus { display: flex; align-items: center; gap: 10px; font: 400 12px/1 var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; color: rgba(244, 239, 230, 0.72); }
+#g-walk-where .ch-dots { display: inline-flex; gap: 4px; }
+#g-walk-where .ch-dots i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ch) 70%, transparent); transition: background 0.3s ease; }
+#g-walk-where .ch-dots i.on { background: var(--ch); }
+#g-walk-where .ch-lost { font: 400 12px/1.4 var(--f-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--ch); animation: g-chase-lost 1s ease-in-out infinite alternate; }
+#g-walk-where .ch-res { font: 400 13px/1.4 var(--f-body); max-width: 32ch; color: rgba(244, 239, 230, 0.86); }
+@keyframes g-chase-lost { from { opacity: 1; } to { opacity: 0.45; } }
+@media (pointer: coarse), (max-width: 640px) { #g-walk-where .chase { min-width: 0; padding: 9px 11px 10px; gap: 7px; } #g-walk-where .ch-to { font-size: 13.5px; max-width: 26ch; } }
+@media (prefers-reduced-motion: reduce) { #g-walk-where .chase.new, #g-walk-where .ch-lost { animation: none; } #g-walk-where .ch-to .dir { transition: none; } }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .ch-top { font-size: 14px; }
 /* someone at the kerb with a hand up for your taxi: a raised hand and the metres, in the walk's amber, over their head */
 #g-fare-mark { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; will-change: transform; }
 #g-fare-mark.on { opacity: 1; }

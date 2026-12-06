@@ -619,7 +619,7 @@ window.OEGameRides = function (g) {
     // (and the helicopter set down on the road: there for as long as it stands there, gone round where there is room, else waited for)
     const hb = g.heliBlock();
     if (hb && Math.abs(hb.x - st.x) < 60 && Math.abs(hb.y - st.y) < 60) out.push({ x: hb.x, y: hb.y, h: hb.h, half: hb.half, hw: hb.hw, v: 0, still: true, stay: true });
-    if (g.player.mode === 'foot' && o.phase !== 'coming') out.push(g.player);
+    if ((g.player.mode === 'foot' || (g.player.mode === 'bike' && o.chase)) && o.phase !== 'coming') out.push(g.player); // (and you on a bicycle, to a car you chase: pursuit.js)
     return out;
   }
   // A ride stuck in a queue on the piece of road it is on (#199): there is no way round a queue there, so

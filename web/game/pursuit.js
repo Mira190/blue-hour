@@ -1,0 +1,653 @@
+// Pursuits, on the walk (docs/PURSUIT.md): two challenges of following and catching, in a detective's evening at the
+// Scramble, never in the story's episodes. Nobody is hurt and nothing is rammed: a pursuit is won by judgement, the
+// distance kept, the moment taken, and lost as soon as anyone is put in danger.
+//
+//  - Tail a taxi. Driving on the walk, now and then your phone rings with a taxi just ahead of you: someone (a mother
+//    whose son said he was at cram school, an old man whose wife said she was at her sister's, an editor whose bag went
+//    off in the wrong car) asks you to follow it. It is the traffic's own taxi, taken out of the traffic (cars.js take)
+//    and driven on by the rides' own driver (cars.js chauffeur, rides.js driverStep): the same lanes, the same lights,
+//    the same stop for anyone in its way. Keep it in sight without sitting on its bumper: its driver's suspicion rises
+//    when you are close behind it as it moves, and when you run a red behind it (game.js redLight), and falls as you
+//    hang back. Out of sight too long, it is gone; suspicion full, it has seen you. It pulls in where it was going, and
+//    whoever was in the back gets out: be near enough to see who, and the one who called you hears what you saw.
+//  - Catch a phone snatcher. At a kerb near you someone's phone is snatched by a cyclist, who rides off along the road.
+//    Give chase by car, on a bicycle (bike.js) or on foot. The cyclist is ridden by the same driver as the taxi, on a
+//    bicycle's footprint and a bicycle's pace (bike.js rider: the street's own mamachari, its rider posed on it as you
+//    are), and keeps the lights: on foot you catch them at a red, or stand in their way and they stop (the driver stops
+//    for anyone on its way). Draw level and cut them off at a walking pace's difference, and they put a foot down and
+//    hand the phone over. Touch the bicycle at speed, or anyone of the crowd, and the chase is over. Driven hard within
+//    the koban's sight, the officer notices (koban.js note 'reckless').
+//
+// Difficulty in tiers (1 to 3), from what is true when a pursuit starts: the hour (after 20:00 the streets are darker),
+// the rain, and the traffic round you. A tier changes how long the target may be out of sight, how far away it is lost,
+// how fast the cyclist rides and how quickly suspicion rises; and it multiplies the score. Best times and scores are kept
+// in this browser (localStorage bh.pursuit.v1).
+//
+// One cue on screen, in the story's own tokens: a panel in the walk's corner under the hour (story.css .chase), as the
+// fare's meter is: what you are after, the arrow and the metres to it, the suspicion as five dots, the seconds out of
+// sight. No mark floats over the target: the target is the real car or the real rider, and the camera keeps it.
+//
+// Nothing here knows the map or draws the city: game.js gives the traffic, the roads, the driver's step, a car's model,
+// a person, the purse, the koban and the dialogue, and asks tick() each frame.
+//
+//   create({ THREE, world, W, stage, corner(), project(x, y, z) -> {x, y} | null, seen(x, y, z) -> in view, unhidden,
+//            on() -> the walk is being walked, busy() -> a talk, a film or the camera is up, me() -> { mode, x, y, z, h,
+//            v, half, hw } (you, or your car), clock(), minute(), rain() -> 0..1, cars (actors.js traffic), traffic(x, y)
+//            -> cars near, places(x, y) -> [{ name, ja, at }], route(from, x, y) -> a route by road | null,
+//            place(x, y, z) -> a place on the roads { line, s, dir, x, y, z } | null, car(model, hex) -> a cars.js car,
+//            guard(C) -> a driver's guard (rides.js rideGuard), step(o, dt) (rides.js driverStep), keep, junctions,
+//            look(want) -> a crowd character's look | null, rig(look) -> a rig, warm(object3d), describe(o) -> "the green
+//            taxi", kerbFor(x, y, z), floor(x, y, z), carriageway(x, y), crowd, bike() -> bike.js | null, purse(),
+//            koban(), ask(who, lines, choices, done), toast(html), yaw(), A, night() })
+//   tick(dt, hide)  each frame on the walk
+//   action() -> { key, text, act } | null   what E does now (answer the phone, give chase)
+//   jolt(kind, what)  'red' (you ran a red), 'bump' (what: person, car, ...)
+//   cars() -> the pursued vehicles, for the traffic to see (game.js cars.extra)
+//   offer(kind) / start(kind)  a harness: the phone rung now, the snatch now ('tail' | 'snatch')
+//   clear(), state, book()
+'use strict';
+window.OEPursuit = (function () {
+  const KEEP = 'bh.pursuit.v1';
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const ang = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const night = m => (m < 240 ? m + 1440 : m);
+  // tailing: within CLOSE m of it on the move its driver starts to wonder, within BUMPER m he is sure; out of sight (or
+  // beyond FAR m) for UNSEEN s it is gone. Suspicion rises at RISE a second at the edge of BUMPER, more inside it; a red run
+  // behind it adds RED; it falls at FALL a second while you hang back. A trip of TRIP m by road, to a place the map names
+  const TAIL = { close: 15, bumper: 7, unseen: [15, 12, 9], far: [130, 115, 95], rise: [0.09, 0.12, 0.15], inside: [0.22, 0.28, 0.35], still: 0.03, fall: 0.06, red: 0.35, trip: [380, 1400], reveal: 12, see: 75 };
+  // the snatch: the cyclist's pace by tier (m/s; a city bicycle ridden hard is 6 to 8), out of sight UNSEEN s or beyond FAR
+  // m and they are gone, as after LIMIT s; caught within REACH m beside or ahead of them by car (FOOT on foot, at a crawl
+  // of theirs), rammed within RAM m of your car's body at speed
+  const SNATCH = { v: [6.0, 7.0, 8.0], unseen: [13, 10, 8], far: [150, 130, 115], limit: 200, reach: 5.5, ride: 2.6, foot: 1.9, crawl: 3.5, ram: 0.45, closing: 4.5, thanks: 1000, trip: [450, 1600], offer: 10 };
+  const OFFER = { first: 40, every: [120, 260], hold: 14 };     // s on the walk before the phone first rings with a taxi ahead; between; how long it rings
+  const SNATCH_AT = { first: 75, every: [160, 320] };          // s before a snatch can first happen near you; between
+  const AHEAD = [16, 75];                                        // m ahead of your car a taxi to be followed is offered
+  const DENSE = 22;                                              // cars within 150 m: heavy traffic
+  const CLIENTS = [ // who rings, the hours they ring at, the body of the one in the back
+    { id: 'mother', from: '17:30', to: '23:30', want: 'M' },
+    { id: 'husband', from: '16:00', to: '01:30', want: 'W' },
+    { id: 'editor', from: '00:00', to: '23:59', want: 'M' },
+  ];
+  const hm = s => { const m = /^(\d+):(\d+)$/.exec(s); return m ? (+m[1]) * 60 + (+m[2]) : 0; };
+  const within = (min, a, b) => { const t = night(min), A = night(hm(a)), B = night(hm(b)); return A <= B ? t >= A && t <= B : t >= A || t <= B; };
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const T = (k, v) => OEI18n.t(`dyn.pursuit.${k}`, v);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  // the tier, from what is true now: the hour, the rain, the traffic round you
+  function tierOf({ minute, rain, traffic }) {
+    const why = [];
+    if (night(minute) >= 20 * 60 && night(minute) < 29 * 60) why.push('night');
+    if (rain > 0.15) why.push('rain');
+    if (traffic >= DENSE) why.push('traffic');
+    return { n: 1 + Math.min(2, why.length), why };
+  }
+  // the score: what the tier is worth, and how well it went (the least suspicion and the most time in sight for a tail;
+  // the quickest catch for a snatch)
+  function scoreOf(kind, tier, r) {
+    const m = [1, 1.5, 2.2][tier - 1] || 1;
+    if (kind === 'tail') return Math.round(m * (500 + 350 * (1 - clamp(r.peak, 0, 1)) + 250 * clamp(r.inSight, 0, 1)));
+    return Math.round(m * (500 + 600 * clamp(1 - r.t / SNATCH.limit, 0, 1)));
+  }
+
+  function create(ctx) {
+    const { THREE, W } = ctx;
+    const st = { phase: 'off', kind: '', tier: 0, why: [], sus: 0, peak: 0, lostT: 0, d: 0, t: 0, inSight: 0, result: '', reason: '', client: '', said: '', sub: '',
+      offers: 0, snatches: 0, won: 0, lost: 0, score: 0, best: null, events: [], hit: null, dead: 0 }; // (read by a harness: tools/pursuit_play.js, tools/walk_play.js)
+    let job = null;       // the pursuit under way: { kind, o (the vehicle pursued), ... }
+    const gone = [];      // what a pursuit left behind, taken away once nobody sees it: { o, rig, bike, t0 }
+    let offerT = OFFER.first, snatchT = SNATCH_AT.first, ring = null, endT = 0;
+    let book = { v: 1, tail: { n: 0, won: 0, best: 0, bestT: 0 }, snatch: { n: 0, won: 0, best: 0, bestT: 0 }, clients: {} };
+    try { const k = JSON.parse(localStorage.getItem(KEEP) || 'null'); if (k && k.v === 1) book = Object.assign(book, k); } catch (e) { /* storage blocked */ }
+    const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(book)); } catch (e) { /* storage blocked */ } };
+    const ev = (k, x = {}) => { st.events.push(Object.assign({ k, t: +ctx.clock().toFixed(1) }, x)); if (st.events.length > 40) st.events.shift(); };
+
+    // ---- the bubble over whoever speaks on the street (the walk's call-out, as fares.js has it)
+    const el = document.createElement('div');
+    el.className = 'g-walk-bark g-taken-say g-chase-say'; el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<span lang="ja"></span><small></small>';
+    (ctx.stage || document.body).appendChild(el);
+    let sayT = -1, sayAt = null;
+    function say(ja, sub, at) {
+      el.querySelector('span').textContent = ja; const sm = el.querySelector('small'); sm.textContent = OEI18n.lang === 'ja' ? '' : sub; sm.hidden = !sm.textContent;
+      sayT = 4.5; sayAt = at; st.said = ja; st.sub = sub;
+    }
+    function bubble(dt, hide) {
+      if (sayT < 0) return;
+      sayT -= dt;
+      const a = typeof sayAt === 'function' ? sayAt() : sayAt, at = a ? ctx.project(a[0], a[1], a[2]) : null, on = sayT > 0 && !!at && !hide;
+      if (at) { const half = (el.offsetWidth || 200) / 2, sw = ctx.stage ? ctx.stage.clientWidth : innerWidth, x = clamp(at.x, half + 8, sw - half - 8); el.style.transform = `translate3d(${(x - half).toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translateY(-100%)`; }
+      el.style.opacity = on ? '1' : '0';
+      if (sayT <= 0) sayT = -1;
+    }
+
+    // ---- the panel in the walk's corner: what you are after, the way to it, the suspicion, the seconds out of sight
+    let panel = null, shown = '', dirShown = null;
+    function panelEl() {
+      if (panel && panel.isConnected) return panel;
+      const c = ctx.corner && ctx.corner();
+      if (!c) return null;
+      panel = document.createElement('div');
+      panel.className = 'chase'; panel.hidden = true;
+      panel.innerHTML = '<p class="ch-top"><b class="ch-flag" lang="ja"></b><span class="ch-word"></span><i class="ch-tier"></i></p>'
+        + '<p class="ch-to"><b class="dir" aria-hidden="true"></b><span class="ch-name"></span><span class="ch-m"></span></p>'
+        + '<p class="ch-sus"><span class="ch-k"></span><span class="ch-dots"><i></i><i></i><i></i><i></i><i></i></span></p>'
+        + '<p class="ch-lost" hidden></p><p class="ch-res" hidden></p>';
+      const g = c.querySelector('.fare') || c.querySelector('.g');
+      if (g) g.after(panel); else c.appendChild(panel);
+      return panel;
+    }
+    function panelTick() {
+      const m = panelEl();
+      if (!m) return;
+      const on = !!job || endT > 0;
+      if (on) {
+        const kind = job ? job.kind : st.kind, flag = kind === 'tail' ? '尾行' : '追跡';
+        let word = '', to = '', left = '', dots = 0, lost = '', res = '';
+        if (job) {
+          word = kind === 'tail' ? OEI18n.t('pursuit.word.tail') : OEI18n.t('pursuit.word.snatch');
+          to = job.name || '';
+          const p = targetAt();
+          if (p) left = `${Math.max(5, Math.round(st.d / 5) * 5)} m`;
+          dots = kind === 'tail' ? Math.round(clamp(st.sus, 0, 1) * 5) : 0;
+          if (st.lostT > 1.5) lost = OEI18n.t('pursuit.lost', { s: Math.max(0, Math.ceil(job.unseen - st.lostT)) });
+        } else {
+          word = st.result === 'won' ? T(`won.${st.kind}`) : OEI18n.t('pursuit.over');
+          res = st.result === 'won' ? OEI18n.t('pursuit.result', { time: fmt(st.t), score: st.score }) + (st.best ? ` · ${OEI18n.t('pursuit.best', { score: st.best })}` : '') : T(`end.${st.reason}`);
+        }
+        const tier = st.tier ? OEI18n.t('pursuit.tier', { n: st.tier }) : '';
+        const key = [flag, word, to, left, dots, lost, res, tier, kind, OEI18n.lang].join('|');
+        if (key !== shown) {
+          m.dataset.s = job ? kind : st.result;
+          m.querySelector('.ch-flag').textContent = flag; m.querySelector('.ch-word').textContent = word;
+          const ti = m.querySelector('.ch-tier'); ti.textContent = tier; ti.title = st.why.map(w => T(`why.${w}`)).join(', ');
+          const tp = m.querySelector('.ch-to'); tp.hidden = !job; tp.querySelector('.ch-name').textContent = to; tp.querySelector('.ch-m').textContent = left;
+          const sp = m.querySelector('.ch-sus'); sp.hidden = !(job && kind === 'tail'); sp.querySelector('.ch-k').textContent = OEI18n.t('pursuit.sus');
+          [...sp.querySelectorAll('.ch-dots i')].forEach((d, i) => d.classList.toggle('on', i < dots));
+          const lp = m.querySelector('.ch-lost'); lp.hidden = !lost; lp.textContent = lost;
+          const rp = m.querySelector('.ch-res'); rp.hidden = !res; rp.textContent = res;
+          shown = key;
+        }
+        const p = job && targetAt();
+        if (p && ctx.yaw) { // (the way to it, turned as you turn: the corner's arrow, as the fare's)
+          const me = ctx.me(), deg = Math.round(((Math.atan2(p.x - me.x, p.y - me.y) - ctx.yaw()) * 180 / Math.PI % 360 + 540) % 360 - 180);
+          if (dirShown == null || Math.abs(deg - dirShown) >= 3) { m.querySelector('.ch-to .dir').style.transform = `rotate(${deg}deg)`; dirShown = deg; }
+        }
+      }
+      if (m.hidden === on) { m.hidden = !on; if (on) { m.classList.remove('new'); void m.offsetWidth; m.classList.add('new'); } }
+    }
+
+    // ---- people: a rig of the crowd's characters, sat in a car or stood on the street
+    function person(want) {
+      for (let k = 0; k < 4; k++) {
+        const look = ctx.look(want);
+        if (!look) return null;
+        const rig = ctx.rig(look);
+        if (!rig || !rig.root || rig.pending) continue;
+        rig.want = want;
+        return rig;
+      }
+      st.miss = `nobody to cast (${want || 'anyone'})`;
+      return null;
+    }
+    // someone sat in a car's seat: a few of the crowd's characters tried, as a ride's driver is (one too tall for the roof
+    // passed over for the next), nobody rather than a head through it
+    function sitIn(C, seat, want) {
+      for (let k = 0; k < 5; k++) { const rig = person(want); if (!rig) return null; if (seatIn(C, rig, seat)) return rig; }
+      return null;
+    }
+    function seatIn(C, rig, seat) {
+      C.sit(rig, seat);
+      if (seat === 'driver' && C.clearance && C.clearance(rig, seat) < 0) { if (rig.root.parent) rig.root.parent.remove(rig.root); return false; } // (too tall for the roof at the wheel, as rides.js asks it: the next one; the back seat sits anyone, as fares.js does)
+      return true;
+    }
+    const drop = rig => { if (rig && rig.root && rig.root.parent) rig.root.parent.remove(rig.root); };
+    function placeRig(o) {
+      const z = ctx.floor(o.x, o.y, o.z + 0.6);
+      if (z != null && Math.abs(z - o.z) < 1) o.z = z;
+      o.rig.root.position.copy(W(o.x, o.y, o.z));
+      o.rig.root.rotation.y = Math.PI - o.h;
+    }
+    function stepTo(o, tx, ty, dt, pace = 1.3) {
+      const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
+      if (d < 0.05) return 0;
+      const s = Math.min(d, pace * dt);
+      o.x += dx / d * s; o.y += dy / d * s;
+      o.h += ang(Math.atan2(dx, dy) - o.h) * Math.min(1, dt * 7);
+      return dt > 0 ? s / dt : 0;
+    }
+
+    // ---- where the pursued is, and how far from you
+    function targetAt() { if (!job) return null; const s = job.o.drv.st; return { x: s.x, y: s.y, z: s.z, h: s.h, v: s.v }; }
+    function tierNow() {
+      const me = ctx.me();
+      return tierOf({ minute: ctx.minute(), rain: ctx.rain(), traffic: ctx.traffic(me.x, me.y) });
+    }
+    // a flight away from you: a place the map names, a trip of `trip` m by road from `from`, the farthest from you first
+    function wayFrom(from, trip, awayFrom) {
+      const list = (ctx.places(from.x, from.y) || []).map(d => ({ d, far: awayFrom ? Math.hypot(d.at[0] - awayFrom.x, d.at[1] - awayFrom.y) : Math.random() * 100 }));
+      list.sort((a, b) => b.far - a.far + (Math.random() - 0.5) * 60);
+      for (const q of list) {
+        const rt = ctx.route(from, q.d.at[0], q.d.at[1]);
+        if (rt && rt.pts && rt.pts.length > 1 && rt.len >= trip[0] && rt.len <= trip[1]) return { rt, dest: q.d };
+      }
+      return null;
+    }
+    function drive(o, rt, from, cruise) {
+      const opts = Object.assign(ctx.guard(o.C), { keep: ctx.keep, from: from.kerb ? 'kerb' : 'lane', v: from.v || 0, lights: ctx.junctions, priority: false, now: ctx.clock, cruise, id: 'chase' });
+      if (o.drv && o.drv.leave) o.drv.leave();
+      o.drv = OECars.chauffeur(o.C, rt, Object.assign({}, opts, o.drv ? { at: o.drv.st } : {}));
+      o.drv.opts = opts;
+      o.phase = 'driving'; o.pickup = rt.to;
+    }
+
+    // ================================================================ tail a taxi
+    // a taxi of the traffic just ahead of your car, in view, on the move or at a light, which can be followed somewhere
+    function taxiAhead() {
+      const me = ctx.me();
+      if (me.mode !== 'car') return null;
+      const fx = Math.sin(me.h), fy = Math.cos(me.h);
+      let best = null;
+      for (const c of ctx.cars.live) {
+        if (!c.taxi || c.line < 0 || c.park) continue;
+        const dx = c.x - me.x, dy = c.y - me.y, along = dx * fx + dy * fy, across = Math.abs(-dx * fy + dy * fx);
+        if (along < AHEAD[0] || along > AHEAD[1] || across > 14 || Math.abs(c.z - me.z) > 3) continue;
+        if (Math.abs(ang(c.h - me.h)) > 1.0) continue; // (going your way)
+        if (!ctx.seen(c.x, c.y, c.z + 1.2)) continue;
+        if (!best || along < best.along) best = { c, along };
+      }
+      return best ? best.c : null;
+    }
+    function offerTick(dt) {
+      if (job || ring || ctx.busy()) return;
+      if ((offerT -= dt) > 0) return;
+      const c = taxiAhead();
+      if (!c) { offerT = 1.5; return; }
+      ringFor(c);
+    }
+    function ringFor(c, who = null) {
+      const min = ctx.minute(), due = CLIENTS.filter(q => within(min, q.from, q.to));
+      const cl = who ? CLIENTS.find(q => q.id === who) : pick(due.filter(q => !(book.clients[q.id] || {}).done).length ? due.filter(q => !(book.clients[q.id] || {}).done) : due);
+      ring = { c, client: cl || CLIENTS[2], t: OFFER.hold };
+      st.offers++; st.phase = 'ring'; st.kind = 'tail'; st.client = ring.client.id;
+      if (ctx.A && ctx.A.chime) ctx.A.chime();
+      ev('ring', { client: ring.client.id });
+      return true;
+    }
+    function ringTick(dt) {
+      if (!ring) return;
+      ring.t -= dt;
+      const c = ring.c;
+      if (ring.t <= 0 || c.line < 0 || ctx.me().mode !== 'car') { ring = null; if (!job) st.phase = 'off'; offerT = OFFER.every[0] + Math.random() * (OFFER.every[1] - OFFER.every[0]); }
+    }
+    function answer() {
+      if (!ring) return;
+      const r = ring, c = r.c, id = r.client.id;
+      ring = null;
+      const car = ctx.describe({ hex: c.hex, model: 'Car_Taxi' });
+      const who = { name: T(`who.${id}`) };
+      const lines = [T(`call.${id}.1`, { car }), T(`call.${id}.2`, { car })];
+      st.phase = 'call';
+      ctx.ask(who, lines, [{ text: OEI18n.t('pursuit.choice.follow'), id: 'yes' }, { text: OEI18n.t('pursuit.choice.no'), id: 'no' }], ch => {
+        if (!ch || ch.id !== 'yes') { st.phase = 'off'; ev('declined'); offerT = OFFER.every[1]; return; }
+        if (!startTail(c, r.client)) { st.phase = 'off'; ctx.toast(T('tail.gone_before')); offerT = OFFER.every[0]; }
+      });
+    }
+    function startTail(c, client) {
+      if (job || !c || c.line < 0) return false;
+      const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z };
+      const way = wayFrom(from, TAIL.trip, null);
+      if (!way) { ev('noway'); return false; }
+      const C = ctx.car('Car_Taxi', c.hex);
+      const o = { chase: true, kind: 'tail', C, hex: c.hex, model: 'Car_Taxi', phase: 'driving', t0: ctx.clock(), drv: null };
+      drive(o, way.rt, from, 13);
+      Object.assign(o.drv.st, { x: c.x, y: c.y, z: c.z, h: c.h });
+      ctx.cars.take(c);
+      o.driver = sitIn(C, 'driver', null);
+      o.back = sitIn(C, 'rear_left', client.want) || sitIn(C, 'rear_left', null);
+      if (o.back && ctx.warm) ctx.warm(o.back.root);
+      const tr = tierNow();
+      job = { kind: 'tail', o, client: client.id, dest: way.dest, name: ctx.describe({ hex: c.hex, model: 'Car_Taxi' }), t0: ctx.clock(), unseen: TAIL.unseen[tr.n - 1], far: TAIL.far[tr.n - 1], seenT: 0, allT: 0, out: null };
+      Object.assign(st, { phase: 'tail', kind: 'tail', tier: tr.n, why: tr.why, sus: 0, peak: 0, lostT: 0, t: 0, inSight: 0, result: '', reason: '', client: client.id, dest: way.dest.name, trip: Math.round(way.rt.len), hit: null, dead: 0 });
+      book.tail.n++; keep();
+      ev('tail', { client: client.id, dest: way.dest.name, trip: Math.round(way.rt.len), tier: tr.n });
+      ctx.toast(`<b>${OEI18n.t('pursuit.word.tail')}</b><span>${T('tail.go', { car: job.name })}</span>`);
+      return true;
+    }
+    function tailTick(dt) {
+      const o = job.o, s = o.drv.st, me = ctx.me();
+      job.allT += dt; st.t = ctx.clock() - job.t0;
+      if (job.out) return revealTick(dt);
+      const d = Math.hypot(s.x - me.x, s.y - me.y); st.d = d;
+      const seen = d < job.far && ctx.seen(s.x, s.y, s.z + 1.2);
+      if (seen) { job.seenT += dt; st.lostT = Math.max(0, st.lostT - dt * 3); } else st.lostT += dt;
+      st.inSight = job.seenT / Math.max(0.01, job.allT);
+      // suspicion: close behind it as it moves, more on its bumper; close at a stop only a little (a queue at a light
+      // puts anyone behind it); hanging back lets it go
+      const T2 = st.tier - 1, moving = Math.abs(s.v) > 2;
+      if (me.mode === 'car' && d < TAIL.close) {
+        if (!moving) st.sus += TAIL.still * dt;
+        else if (d < TAIL.bumper) st.sus += TAIL.inside[T2] * dt;
+        else st.sus += TAIL.rise[T2] * (1 - (d - TAIL.bumper) / (TAIL.close - TAIL.bumper)) * dt;
+      } else st.sus -= TAIL.fall * dt;
+      st.sus = clamp(st.sus, 0, 1); st.peak = Math.max(st.peak, st.sus);
+      if (st.sus >= 1) return end('lost', 'made');
+      if (st.lostT > job.unseen) return end('lost', 'gone');
+      if (me.mode !== 'car') { job.foot = (job.foot || 0) + dt; if (job.foot > 25) return end('lost', 'left'); } else job.foot = 0;
+      if (s.done) alight();
+    }
+    // pulled in where it was going: whoever was in the back gets out on the kerb's side and walks off along the pavement
+    function alight() {
+      const o = job.o, s = o.drv.st, C = o.C;
+      const fx = Math.sin(s.h), fy = Math.cos(s.h), lx = -fy, ly = fx; // (left of the car)
+      let side = 0;
+      for (const sg of [1, -1]) { const x = s.x + lx * sg * (C.hw + 1.4), y = s.y + ly * sg * (C.hw + 1.4); if (!ctx.carriageway(x, y) && ctx.floor(x, y, s.z + 0.8) != null) { side = sg; break; } }
+      if (!side) side = ctx.keep > 0 ? 1 : -1;
+      const door = [s.x + lx * side * (C.hw + 0.5) - fx * 0.6, s.y + ly * side * (C.hw + 0.5) - fy * 0.6], kerb = [s.x + lx * side * (C.hw + 1.6), s.y + ly * side * (C.hw + 1.6)];
+      const on = [kerb[0] + fx * 3 + lx * side * 3, kerb[1] + fy * 3 + ly * side * 3];
+      let rig = o.back;
+      if (rig) { drop(rig); rig.root.scale.setScalar(1); rig.legRake = rig.reach = null; ctx.world.add(rig.root); }
+      else rig = person(job.client ? (CLIENTS.find(q => q.id === job.client) || {}).want : null);
+      o.back = null;
+      const z1 = ctx.floor(kerb[0], kerb[1], s.z + 0.8);
+      job.out = rig ? { rig, x: door[0], y: door[1], z: s.z, h: Math.atan2(lx * side, ly * side), path: [kerb, on], wait: 1.2, z1: z1 != null ? z1 : s.z, t: 0, seen: false } : { rig: null, x: kerb[0], y: kerb[1], z: s.z, h: 0, path: [], wait: 0, t: 0, seen: false };
+      st.phase = 'reveal';
+      ev('arrived', { at: [+s.x.toFixed(1), +s.y.toFixed(1)] });
+    }
+    function revealTick(dt) {
+      const p = job.out, me = ctx.me();
+      p.t += dt;
+      let speed = 0;
+      if (p.rig) {
+        if ((p.wait -= dt) < 0 && p.path.length) { speed = stepTo(p, p.path[0][0], p.path[0][1], dt); if (p.z1 != null) p.z = p.z1; if (!speed) p.path.shift(); }
+        placeRig(p);
+        p.rig.animate(dt, speed, 'ground', ctx.clock());
+      }
+      const d = Math.hypot(p.x - me.x, p.y - me.y); st.d = d;
+      if (p.t > 0.8 && d < TAIL.see && ctx.seen(p.x, p.y, p.z + 1.3)) { p.seenT = (p.seenT || 0) + dt; if (p.seenT > 0.6) return end('won', 'seen'); }
+      if (p.t > TAIL.reveal) return end('lost', 'missed');
+    }
+
+    // ================================================================ catch a phone snatcher
+    function snatchTick(dt) {
+      if (job || ring || ctx.busy()) return;
+      if ((snatchT -= dt) > 0) return;
+      snatchT = 3; // (tried again in a few seconds where nothing fits now)
+      if (Math.random() < 0.6 && !snatchNow()) return;
+    }
+    // someone of the crowd at a kerb in view ahead of you, a cyclist at the kerb beside them, and a way away from you
+    function snatchNow(force = false) {
+      if (job) return false;
+      const B = ctx.bike && ctx.bike();
+      if (!B || !B.rider) { st.miss = 'nobike'; return false; }
+      const me = ctx.me(), fx = Math.sin(me.h), fy = Math.cos(me.h);
+      const cand = [];
+      for (const p of ctx.crowd.P) {
+        if (p.line < 0 || p.state !== 'walk' || p.seat || p.reg || p.lead >= 0 || p.mates || p.pz || Math.abs(p.z - me.z) > 3) continue;
+        const dx = p.x - me.x, dy = p.y - me.y, d = Math.hypot(dx, dy), along = dx * fx + dy * fy;
+        if (d < 14 || d > (force ? 90 : 60) || (along < 0 && !force)) continue;
+        if (!p.look || !p.look.character) continue;
+        cand.push({ p, d });
+      }
+      cand.sort((a, b) => a.d - b.d);
+      const tried = new Set(), why = { near: cand.length, kerb: 0, seen: 0, road: 0, way: 0, stand: 0, cast: 0 };
+      for (const { p } of cand) {
+        const cell = `${Math.round(p.x / 15)},${Math.round(p.y / 15)}`;
+        if (tried.has(cell) || tried.size >= 10) continue;
+        tried.add(cell);
+        const k = ctx.kerbFor(p.x, p.y, p.z);
+        if (!k) { why.kerb++; continue; }
+        if (!force && !ctx.seen(k.pose.x, k.pose.y, k.pose.z + 1)) { why.seen++; continue; } // (made to happen, by a harness: wherever you look)
+        const pl = ctx.place(k.pose.x, k.pose.y, k.pose.z);
+        if (!pl) { why.road++; continue; }
+        const way = wayFrom(pl, SNATCH.trip, me);
+        if (!way) { why.way++; continue; }
+        // where the one robbed stands: the pavement beside the kerb
+        const ox = p.x - k.pose.x, oy = p.y - k.pose.y, side = Math.sign(-ox * Math.cos(k.pose.h) + oy * Math.sin(k.pose.h)) || 1, lx = -Math.cos(k.pose.h) * side, ly = Math.sin(k.pose.h) * side;
+        let stand = null;
+        for (const r of [1.9, 2.4, 1.6, 2.9]) { const sx = k.pose.x + lx * r, sy = k.pose.y + ly * r, z = ctx.floor(sx, sy, p.z + 0.8); if (z != null && Math.abs(z - p.z) < 0.45 && !ctx.carriageway(sx, sy)) { stand = [sx, sy, z]; break; } }
+        if (!stand) { why.stand++; continue; }
+        const victim = ctx.rig(Object.assign({}, p.look, { clip: null }));
+        const thief = person('M');
+        if (!victim || !victim.root || victim.pending || !thief) { drop(thief); why.cast++; continue; }
+        const R = B.rider(thief, 'mama');
+        if (!R.ready) { R.remove(); drop(thief); st.miss = 'bike loading'; return false; } // (the bicycles' model asked for: the next try)
+        // the walker swapped for the one robbed, where they were (as fares.js swaps a hailer)
+        const reg = { goal: { x: p.x, y: p.y, face: null, pace: 0 } };
+        if (ctx.crowd.enlist(q => q === p, p.x, p.y, p.z, p.h, reg) === p) ctx.crowd.dismiss(p); else p.line = -1;
+        ctx.world.add(victim.root); ctx.world.add(thief.root);
+        const C = { half: 0.9, hw: 0.35, top: 1.75, wheelbase: 1.08, seats: {}, bike: true };
+        const o = { chase: true, kind: 'snatch', C, phase: 'driving', t0: ctx.clock(), drv: null, rider: R, rig: thief, lean: 0, steer: 0, foot: 1 };
+        const tr = tierNow();
+        drive(o, way.rt, Object.assign({}, pl, { kerb: true, v: 2.5 }), SNATCH.v[tr.n - 1]);
+        const vi = { rig: victim, x: stand[0], y: stand[1], z: stand[2], h: Math.atan2(-lx, -ly), t: 0 };
+        placeRig(vi);
+        job = { kind: 'snatch', o, victim: vi, dest: way.dest, name: OEI18n.t('pursuit.name.cyclist'), t0: ctx.clock(), offerT: SNATCH.offer, chasing: false, unseen: SNATCH.unseen[tr.n - 1], far: SNATCH.far[tr.n - 1], tier: tr, seenT: 0, allT: 0 };
+        Object.assign(st, { phase: 'snatch', kind: 'snatch', tier: tr.n, why: tr.why, sus: 0, peak: 0, lostT: 0, t: 0, inSight: 0, result: '', reason: '', client: '', dest: way.dest.name, trip: Math.round(way.rt.len), hit: null, dead: 0 });
+        st.snatches++;
+        say('ひったくり！', T('snatch.cry'), () => [vi.x, vi.y, vi.z + 2.0]);
+        if (ctx.A && ctx.A.whistle) ctx.A.whistle(0.4, 0, false);
+        ev('snatch', { at: [+stand[0].toFixed(1), +stand[1].toFixed(1)], trip: Math.round(way.rt.len), tier: tr.n });
+        return true;
+      }
+      st.miss = `no kerb: ${JSON.stringify(why)}`; return false;
+    }
+    function giveChase() {
+      if (!job || job.kind !== 'snatch' || job.chasing) return;
+      job.chasing = true; job.t0 = ctx.clock(); st.phase = 'chase';
+      book.snatch.n++; keep();
+      ev('chase', { mode: ctx.me().mode });
+      ctx.toast(`<b>${OEI18n.t('pursuit.word.snatch')}</b><span>${T('snatch.go')}</span>`);
+    }
+    function chaseTick(dt) {
+      const o = job.o, s = o.drv.st, me = ctx.me(), vi = job.victim;
+      vi.t += dt;
+      if (vi.rig) { placeRig(vi); vi.rig.animate(dt, 0, 'ground', ctx.clock()); }
+      const d = Math.hypot(s.x - me.x, s.y - me.y); st.d = d;
+      if (!job.chasing) {
+        if ((job.offerT -= dt) <= 0) { ev('let go'); return end('let', 'let'); }
+        return;
+      }
+      if (job.caught) return caughtTick(dt);
+      job.allT += dt; st.t = ctx.clock() - job.t0;
+      const seen = d < job.far && ctx.seen(s.x, s.y, s.z + 1.0);
+      if (seen) { job.seenT += dt; st.lostT = Math.max(0, st.lostT - dt * 3); } else st.lostT += dt;
+      st.inSight = job.seenT / Math.max(0.01, job.allT);
+      if (st.lostT > job.unseen || st.t > SNATCH.limit) return end('lost', 'gone');
+      // a way on when this one runs out, away from you again
+      if (s.end - s.s < 25 && !job.onward) {
+        job.onward = true;
+        const pl = ctx.place(s.x, s.y, s.z);
+        const way = pl && wayFrom(Object.assign(pl, { v: s.v }), [200, 1600], me);
+        if (way) { drive(o, way.rt, { v: s.v }, o.drv.opts.cruise); job.onward = false; ev('onward', { trip: Math.round(way.rt.len) }); }
+      }
+      if (s.done) return end('lost', 'gone');
+      // where you are against them: along their heading (ahead +) and across it
+      const fx = Math.sin(s.h), fy = Math.cos(s.h), dx = me.x - s.x, dy = me.y - s.y, along = dx * fx + dy * fy, across = Math.abs(-dx * fy + dy * fx);
+      if (me.mode === 'car') {
+        // your car's body against the bicycle: inside it and moving, a hit
+        const hx = Math.sin(me.h), hy = Math.cos(me.h), lx2 = (s.x - me.x) * hx + (s.y - me.y) * hy, ly2 = Math.abs(-(s.x - me.x) * hy + (s.y - me.y) * hx);
+        if (Math.abs(lx2) < me.half + SNATCH.ram && ly2 < me.hw + SNATCH.ram && Math.abs(me.v - s.v) > 1.5) { st.hit = { what: 'bicycle', v: +Math.abs(me.v).toFixed(1) }; return end('lost', 'rammed'); }
+        if (d < SNATCH.reach && along > -1.0 && across < 4.5 && Math.abs(me.v - s.v) < SNATCH.closing) return catchIt('car');
+        if (Math.abs(me.v) > 16.7) { job.fastT = (job.fastT || 0) + dt; const K = ctx.koban && ctx.koban(); if (K && job.fastT > 2 && ctx.clock() - (job.kobanT || -99) > 12) { job.kobanT = ctx.clock(); if (K.note('reckless', { x: me.x, y: me.y })) ev('koban'); } } else job.fastT = 0;
+      } else if (me.mode === 'bike') {
+        if (d < SNATCH.ride && along > -0.8) return catchIt('bike');
+      } else if (me.mode === 'foot') {
+        if (d < SNATCH.foot && Math.abs(s.v) < SNATCH.crawl) return catchIt('foot');
+      }
+    }
+    function catchIt(how) {
+      const o = job.o;
+      job.caught = { how, t: 0, said: false };
+      o.hold = true;
+      st.phase = 'caught';
+      ev('caught', { how, t: +st.t.toFixed(1) });
+      if (ctx.A && ctx.A.thump) ctx.A.thump();
+      const s = o.drv.st;
+      say('すみません…', T('snatch.sorry'), () => [s.x, s.y, s.z + 2.1]);
+    }
+    function caughtTick(dt) {
+      const c = job.caught;
+      c.t += dt;
+      if (c.t > 2.2 && !c.said) {
+        c.said = true;
+        const P = ctx.purse && ctx.purse();
+        if (P) { P.show({ for: 5, which: 'cash' }); P.earn(SNATCH.thanks, 'thanks', 'cash'); }
+        end('won', 'caught');
+        ctx.ask({ name: T('who.owner') }, [T('snatch.thanks.1'), T('snatch.thanks.2', { yen: `¥${SNATCH.thanks.toLocaleString('en-US')}` })], null, () => {});
+      }
+    }
+
+    // ================================================================ the end of a pursuit, either way
+    function end(result, reason) {
+      const j = job;
+      if (!j) return;
+      job = null;
+      st.result = result; st.reason = reason; st.phase = 'end';
+      endT = 7;
+      const k = j.kind === 'tail' ? 'tail' : 'snatch';
+      if (result === 'won') {
+        st.won++;
+        const sc = scoreOf(k, st.tier, { peak: st.peak, inSight: st.inSight, t: st.t });
+        st.score = sc;
+        const b = book[k]; b.won++;
+        if (sc > (b.best || 0)) b.best = sc;
+        if (!b.bestT || st.t < b.bestT) b.bestT = +st.t.toFixed(1);
+        st.best = b.best;
+        if (k === 'tail') { const c = book.clients[j.client] || (book.clients[j.client] = { done: 0 }); c.done = (c.done || 0) + 1; }
+        keep();
+        if (ctx.A && ctx.A.chime) ctx.A.chime();
+      } else if (result === 'lost') { st.lost++; st.score = 0; }
+      ev('end', { result, reason, t: +st.t.toFixed(1), score: st.score, tier: st.tier });
+      // the words that close it
+      if (k === 'tail') {
+        if (result === 'won') {
+          const lines = [T(`reveal.${j.client}`), T(`payoff.${j.client}.1`), T(`payoff.${j.client}.2`)];
+          setTimeout(() => ctx.ask({ name: T(`who.${j.client}`) }, lines, null, () => {}), 1600);
+        } else ctx.toast(`<b>${OEI18n.t('pursuit.word.tail')}</b><span>${T(`end.${reason}`)}</span>`);
+      } else if (result !== 'won' && reason !== 'let') ctx.toast(`<b>${OEI18n.t('pursuit.word.snatch')}</b><span>${T(`end.${reason}`)}</span>`);
+      if (reason === 'let') endT = 0;
+      // what it leaves: the vehicle driven on (or stood, caught) until nobody sees it, the people walking off
+      gone.push({ o: j.o, t0: ctx.clock(), victim: j.victim || null, out: j.out || null, stand: !!j.caught });
+      offerT = OFFER.every[0] + Math.random() * (OFFER.every[1] - OFFER.every[0]);
+      snatchT = SNATCH_AT.every[0] + Math.random() * (SNATCH_AT.every[1] - SNATCH_AT.every[0]);
+    }
+    function goneTick(dt) {
+      for (let i = gone.length - 1; i >= 0; i--) {
+        const g = gone[i], o = g.o, s = o.drv.st, a = ctx.clock() - g.t0;
+        if (!s.done && !g.stand) stepVehicle(o, dt); else s.v = 0, drawVehicle(o, dt);
+        if (g.victim && g.victim.rig) { const v = g.victim; if (!v.walk) v.walk = [[v.x + Math.sin(v.h + Math.PI / 2) * 20, v.y + Math.cos(v.h + Math.PI / 2) * 20]]; let sp = 0; if (a > 3 && v.walk.length) { sp = stepTo(v, v.walk[0][0], v.walk[0][1], dt); if (!sp) v.walk.shift(); } placeRig(v); v.rig.animate(dt, sp, 'ground', ctx.clock()); }
+        if (g.out && g.out.rig) { const p = g.out; let sp = 0; if (p.path.length) { sp = stepTo(p, p.path[0][0], p.path[0][1], dt); if (!sp) p.path.shift(); } placeRig(p); p.rig.animate(dt, sp, 'ground', ctx.clock()); }
+        const unseen = !ctx.seen(s.x, s.y, s.z + 1);
+        if ((a > 4 && unseen && (!g.victim || !ctx.seen(g.victim.x, g.victim.y, g.victim.z + 1)) && (!g.out || !g.out.rig || !ctx.seen(g.out.x, g.out.y, g.out.z + 1))) || a > 90) {
+          dispose(o); if (g.victim) drop(g.victim.rig); if (g.out) drop(g.out.rig);
+          gone.splice(i, 1);
+        }
+      }
+    }
+    function dispose(o) {
+      if (o.drv && o.drv.leave) o.drv.leave();
+      if (o.rider) o.rider.remove();
+      drop(o.rig); drop(o.driver); drop(o.back);
+      if (o.C && o.C.dispose) o.C.dispose();
+    }
+
+    // ---- the pursued vehicle's step: the rides' driver on its way, then drawn where it is
+    function stepVehicle(o, dt) {
+      const prev = o.drv.st.s;
+      ctx.step(o, dt);
+      const s = o.drv.st;
+      // a dead end, out of sight: stood 30 s without getting on, it is moved on its way (as a ride late for you is: rides.js)
+      if (s.s - prev > 0.05 || o.hold) o.stillT = 0; else o.stillT = (o.stillT || 0) + dt;
+      if (o.stillT > 30 && !ctx.seen(s.x, s.y, s.z + 1) && s.end - s.s > 30) { o.drv.jump(s.s + 20); o.stillT = 0; st.dead++; ev('unstuck'); }
+      drawVehicle(o, dt);
+    }
+    function drawVehicle(o, dt) {
+      const s = o.drv.st;
+      if (o.C.bike) {
+        const R = o.rider;
+        if (!R) return;
+        R.undo();
+        o.rig.animate(dt, 0, 'ground', ctx.clock());
+        const want = clamp(Math.atan(s.v * s.v * Math.tan(clamp(s.steer || 0, -0.6, 0.6)) / (o.C.wheelbase * 9.81)), -0.5, 0.5); // (the lean a steady turn balances: bike.js)
+        o.lean += (want - o.lean) * Math.min(1, dt * 4);
+        o.foot = clamp(o.foot + (Math.abs(s.v) < 0.4 ? dt * 2.5 : -dt * 4), 0, 1);
+        o.steer += (clamp((s.steer || 0) * 0.6, -0.5, 0.5) - o.steer) * Math.min(1, dt * 6);
+        R.place(s.x, s.y, s.z, s.h, Math.abs(s.v), o.steer, o.lean * (1 - o.foot) - 0.12 * o.foot, dt, o.foot);
+        return;
+      }
+      const night = ctx.night ? ctx.night() : 0;
+      o.C.place(s.x, s.y, s.z, s.h, s.pitch, 0);
+      o.C.animate(dt, { v: s.v, h: s.h, steer: s.steer, brake: s.brake, signal: s.signal, hazard: !!s.done, night: Math.max(night, 0.45 * OECars.weather.lamps), on: true, inside: false, near: s.gap, sign: false });
+      if (o.driver) o.driver.animate(dt, 0, 'sit', ctx.clock());
+      if (o.back) o.back.animate(dt, 0, 'sit', ctx.clock());
+    }
+
+    // ================================================================ each frame
+    function tick(dt, hide) {
+      if (!ctx.on()) { if (job || ring || gone.length) clear(); panelTick(); return; }
+      if (dt > 0) {
+        ringTick(dt);
+        const me = ctx.me();
+        if (!job && !ring) { if (me.mode === 'car') offerTick(dt); snatchTick(dt); }
+        if (job) {
+          if (!(job.kind === 'tail' && job.out)) stepVehicle(job.o, dt); else drawVehicle(job.o, dt);
+          // nobody of the crowd inside the pursued's body while it moves (the driver stops for them: this is the record a
+          // harness reads, never a rule the game leans on)
+          crowdThrough(job.o);
+          if (job && job.kind === 'tail') tailTick(dt); else if (job) chaseTick(dt);
+        }
+        goneTick(dt);
+        if (endT > 0 && (endT -= dt) <= 0) { endT = 0; if (!job) st.phase = 'off'; }
+      }
+      bubble(dt, hide);
+      if ((panelT -= dt) <= 0) { panelT = 0.2; panelTick(); }
+    }
+    let panelT = 0;
+    function crowdThrough(o) {
+      const s = o.drv.st;
+      if (Math.abs(s.v) < 1) return;
+      const fx = Math.sin(s.h), fy = Math.cos(s.h), C = o.C;
+      for (let i = 0, n = Math.min(ctx.crowd.active, ctx.crowd.P.length); i < n; i++) {
+        const p = ctx.crowd.P[i];
+        if (p.line < 0 && !p.pz) continue;
+        if (Math.abs(p.x - s.x) > 4 || Math.abs(p.y - s.y) > 4 || Math.abs(p.z - s.z) > 2) continue;
+        const dx = p.x - s.x, dy = p.y - s.y, a = dx * fx + dy * fy, b = -dx * fy + dy * fx;
+        if (Math.abs(a) < C.half - 0.1 && Math.abs(b) < C.hw - 0.05) { st.through = (st.through || 0) + 1; ev('through', { at: [+p.x.toFixed(1), +p.y.toFixed(1)], v: +s.v.toFixed(1) }); return; }
+      }
+    }
+
+    function action() {
+      if (ring && ctx.me().mode === 'car') return { key: 'E', walk: true, text: OEI18n.t('pursuit.act.answer'), act: answer };
+      if (job && job.kind === 'snatch' && !job.chasing && job.offerT > 0) return { key: 'E', walk: true, text: OEI18n.t('pursuit.act.chase'), act: giveChase };
+      return null;
+    }
+    function jolt(kind, what) {
+      if (!job) return;
+      if (kind === 'red' && job.kind === 'tail' && !job.out && st.d < 80) { st.sus = clamp(st.sus + TAIL.red, 0, 1); st.peak = Math.max(st.peak, st.sus); ev('red'); if (st.sus >= 1) end('lost', 'made'); }
+      if (kind === 'bump' && what === 'person' && job.kind === 'snatch' && job.chasing && !job.caught) { st.hit = { what: 'person' }; end('lost', 'hurt'); }
+      if (kind === 'bump' && what === 'car' && job.kind === 'tail' && !job.out && st.d < 8) { st.sus = 1; st.peak = 1; end('lost', 'made'); }
+    }
+    function cars() {
+      const out = [];
+      if (job) out.push(job.o);
+      for (const g of gone) out.push(g.o);
+      return out;
+    }
+    function clear() {
+      ring = null;
+      if (job) { dispose(job.o); if (job.victim) drop(job.victim.rig); if (job.out) drop(job.out.rig); job = null; }
+      for (const g of gone) { dispose(g.o); if (g.victim) drop(g.victim.rig); if (g.out) drop(g.out.rig); }
+      gone.length = 0; endT = 0; sayT = -1; el.style.opacity = '0';
+      st.phase = 'off';
+    }
+    return {
+      tick, action, jolt, cars, clear, state: st, book: () => book,
+      get job() { return job; }, get ringing() { return !!ring; },
+      offer: () => { const c = taxiAhead(); return c ? ringFor(c) : false; }, answer,
+      start: (kind, opt = {}) => (kind === 'snatch' ? snatchNow(true) && (opt.chase === false || (giveChase(), true)) : false),
+      taxiAhead, tierOf, scoreOf, TAIL, SNATCH,
+    };
+  }
+  return { create, tierOf, scoreOf };
+})();

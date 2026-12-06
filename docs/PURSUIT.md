@@ -1,0 +1,98 @@
+# Pursuits on the walk
+
+Two challenges of following and catching, on the walk only (never in the story's episodes): **tail a taxi** and
+**catch a phone snatcher**. `web/game/pursuit.js` (`OEPursuit`), wired in `web/game/game.js`; played by
+`tools/pursuit_play.js` (in `tools/check.sh`'s `ride` target) and a beat in `tools/walk_play.js`.
+
+## Why these two, for this game
+
+Blue Hour is a detective story at the Scramble, quiet in tone, with no violence. A chase in most games is a contest of
+speed and damage; here neither fits. What a detective does in a city at night is *follow* (keep someone in sight
+without being seen) and, rarely, *stop* someone (by judgement and position, never by force). So:
+
+- **Tailing** is a test of distance kept: not too close, not too far, through the same traffic and lights the target
+  keeps. The tension is the band between being seen and losing it.
+- **The snatch** is a test of position: draw level, get ahead, take the moment when the cyclist has to stop (a red, a
+  person in the road, your car across their line). Contact is failure. Hurting anyone ends it at once.
+
+Both end in a small story payoff rather than a number alone: in the tail, whoever gets out of the taxi and what the
+caller makes of it (three callers, written in English, Chinese and Japanese); in the snatch, the owner's thanks and a
+note into the purse.
+
+## What was surveyed, and what was taken
+
+Design references (ideas only; no code or assets taken, so no licence applies):
+
+- **Tailing missions in open-world games**, as catalogued under the "stalking mission" trope (TV Tropes, *Stalking
+  Mission*; *Visibility Meter*). The common faults are an instant failure for being a little too close, and an
+  unreadable meter. Adopted: a suspicion meter that rises with closeness and falls when you hang back (never an
+  instant fail for distance alone), a separate out-of-sight timer with the seconds shown, and one readable panel.
+- **Stealth readability** (Game Developer, *Examining the essential building blocks of stealth play*; a sniping devlog
+  on suspicion meters that players misread). Adopted: the meter as five dots in the corner, the same token as the
+  fare's ride-comfort dots, and the lost timer as a plain count of seconds.
+- **Catch-up and "rubber banding"** in racing AI (Black Rock's GDC Europe talk on *Pure*; Game Developer, *Rubber
+  banding as a design requirement*; *Game AI Pro*, ch. 38, racing AI architecture). Rubber banding makes a chase feel
+  fake. Rejected: the cyclist and the taxi are never sped up or slowed to suit you. Difficulty comes only from honest
+  conditions (the hour, the rain, the traffic), set when a pursuit starts.
+- **Steering behaviours** (Craig Reynolds, *Steering Behaviors for Autonomous Characters*, GDC 1999: pursue and
+  evade). Considered and not used for the fleeing rider: a free-steering evader leaves the lanes and ignores the
+  lights. Instead the fleeing rider uses the game's own road driver (`cars.js` `chauffeur`, driven by `rides.js`
+  `driverStep`) on a way chosen *away from you* among the places the map names, chained when it runs out. It keeps the
+  lanes and the lights and stops for anyone in its way, which is what makes the chase fair: on foot you win at a red, or
+  by standing in its road.
+- **Browser work.** No open-source three.js chase with pursue/evade AI under a usable licence was found (searches of
+  three.js forums, itch.io and GitHub, December 2026); the nearest (racing AIs on a fixed line) solve a different
+  problem. Everything here is the project's own.
+
+## How it plays
+
+**Tail a taxi.** Driving on the walk, every few minutes, when a taxi of the traffic is 16 to 75 m ahead of your car,
+going your way and in view, your phone rings (E: *Answer the phone*). The caller (who rings depends on the hour) names
+the car by its colour and asks you to follow it. Choose *I'll follow it* and the traffic's taxi is taken out of the
+traffic (`actors.js` `take`) and driven on, a passenger in its back, to a place the map names 380 to 1400 m away by road.
+
+- Suspicion rises within 15 m of it while it moves (faster within 7 m, its bumper), a little while it stands at a light
+  with you close behind, and by 0.35 for each red you run behind it (`game.js` `redLight` passes it on). A bump into it
+  fills it. It falls at 0.06 a second when you hang back. Full: the driver has seen you, and it is over.
+- Out of sight (in the camera's view and not behind a solid, within 95 to 130 m) for 9 to 15 seconds: lost.
+- When it pulls in, the passenger gets out on the kerb's side and walks off. See them (in view, within 75 m) and the
+  caller hears what you saw: the reveal and two lines of payoff.
+
+**Catch a phone snatcher.** Now and then, near you, someone of the crowd at a kerb in view has their phone snatched by a
+cyclist pulling out from the kerb beside them: a cry (ひったくり！ with the player's language under it) and E: *Give
+chase* for ten seconds. The cyclist rides the street's own mamachari (`bike.js` `rider`: the bicycle model and the
+player's IK, posed over their own clip and taken off before their next animate), at 6 to 8 m/s by tier.
+
+- Caught by car: within 5.5 m, level with or ahead of them, at no more than 4.5 m/s difference. On a bicycle: within
+  2.6 m, level or ahead. On foot: within 1.9 m while they crawl (under 3.5 m/s), at a red or stopped for you in the road.
+- Lost: your car's body touches the bicycle at a speed difference over 1.5 m/s (*rammed*); any bump with a person
+  (*hurt*); out of sight 8 to 13 s, beyond 115 to 150 m, or 200 s gone (*gone*). Driven over 60 km/h for two seconds
+  within the koban's watch, the officer notices (`koban.js` note `reckless`).
+- Caught: they put a foot down and hand it over; the owner thanks you and presses ¥1,000 on you (`purse.js` earn,
+  'thanks').
+
+**Tiers.** One tier per condition true when it starts (after 20:00, rain over 0.15, 22 or more cars within 150 m), from
+1 to 3. A tier shortens the out-of-sight time and the losing distance, quickens suspicion and the cyclist, and
+multiplies the score (1, 1.5, 2.2). Scores and best times are kept in `localStorage` `bh.pursuit.v1`.
+
+**The one cue.** A panel in the walk's corner, under the fare's meter where there is one (`story.css` `.chase`): 尾行
+or 追跡 in the panel's flag, what you are after, the arrow and metres to it, the five dots of suspicion, the seconds out
+of sight, then the result and the best score. Nothing floats over the target.
+
+## Safety
+
+The pursued are driven by the same driver the rides use: they stop for anyone of the crowd, the walk's people and you
+on foot (and on a bicycle, for a pursuit), and the traffic reads them as it reads a ride (`game.js` `cars.extra`, id
+`chase`). `tools/pursuit_play.js` records any of the crowd inside a pursued body while it moves and fails on it, and on
+a pursued vehicle that stood 30 s and had to be moved on (a dead end).
+
+## Sources
+
+- TV Tropes, *Stalking Mission*: https://tvtropes.org/pmwiki/pmwiki.php/Main/StalkingMission
+- TV Tropes, *Visibility Meter*: https://tvtropes.org/pmwiki/pmwiki.php/Main/VisibilityMeter
+- Game Developer, *Examining the essential building blocks of stealth play*: https://gamedeveloper.com/design/examining-the-essential-building-blocks-of-stealth-play
+- Riker, *Through the Scope: refining risk and reward* (devlog): https://riker.itch.io/ikeelya/devlog/703204/through-the-scope-refining-risk-and-reward-in-our-sniping-scenarios
+- MCV, Black Rock Studio on rubber banding: https://www.mcvuk.com/development-news/black-rock-studio-blasts-arubber-bandinga/
+- Game Developer, *Rubber banding as a design requirement*: https://gamedeveloper.com/design/rubber-banding-as-a-design-requirement
+- Game AI Pro, ch. 38, *An Architecture Overview for AI in Racing Games*: https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter38_An_Architecture_Overview_for_AI_in_Racing_Games.pdf
+- C. Reynolds, *Steering Behaviors for Autonomous Characters* (GDC 1999)
