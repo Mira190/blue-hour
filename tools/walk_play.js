@@ -1404,14 +1404,15 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         let c = null;
         for (let i = 0; i < 300 && !c; i++) {
           for (const q of g.cars.live) {
-            if (q.line < 0 || !q.taxi || q.v < 4 || Math.hypot(q.x - P.x, q.y - P.y) > 350) continue;
+            if (q.line < 0 || !q.taxi || q.v < 3 || Math.hypot(q.x - P.x, q.y - P.y) > 500) continue;
             const fx = Math.sin(q.h), fy = Math.cos(q.h), x = q.x - fx * 30, y = q.y - fy * 30, f = g.nav.floorAt(x, y, q.z + 2);
             if (!f || Math.abs(f.z - q.z) > 0.8 || (g.nav.carriageway && g.nav.carriageway(x, y) !== true) || g.cars.live.some(o => o !== q && o.line >= 0 && Math.hypot(o.x - x, o.y - y) < 6)) continue;
             if (P.mode !== 'car') g.enterCar();
             const m = g.myCar(), st = m.D.st;
             Object.assign(st, { x, y, z: f.z, h: q.h, vx: fx * q.v, vy: fy * q.v, v: q.v, speed: q.v, r: 0, steer: 0 }); m.C.place(x, y, f.z, q.h); Object.assign(P, { x, y, z: f.z, h: q.h });
-            g.advance(0.05);
-            if (S.taxiAhead() === q) { c = q; break; }
+            // (a second behind it at its pace, the chase camera come round behind your car: it eases after a car set down)
+            for (let k = 0; k < 10 && q.line >= 0; k++) { const x2 = q.x - Math.sin(q.h) * 30, y2 = q.y - Math.cos(q.h) * 30; Object.assign(st, { x: x2, y: y2, h: q.h, v: q.v, speed: q.v, vx: Math.sin(q.h) * q.v, vy: Math.cos(q.h) * q.v }); m.C.place(x2, y2, st.z, q.h); Object.assign(P, { x: x2, y: y2, h: q.h }); g.cam.yaw = q.h; g.advance(0.1); }
+            if (q.line >= 0 && S.taxiAhead() === q) { c = q; break; }
           }
           if (!c) g.advance(0.25);
         }

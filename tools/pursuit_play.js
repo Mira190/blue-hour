@@ -179,7 +179,13 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       const mid = await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 30; i++) { window.__pp.follow(28); g.advance(0.1); } return window.__pp.read(); });
       if (!/尾行/.test(mid.panel) || !/\d+ m/.test(mid.panel)) fail(`tail: the corner's panel says "${mid.panel}"`); else ok(`tail: the corner says "${mid.panel}"`);
       await shot('1-tail');
+      // (the harness sets your car down along the taxi's way, through lights that have turned red since the taxi went: a
+      // driver tailing by the book waits there instead and comes up again, which the harness does not play, so those reds
+      // are counted and not passed on; the case of reds run behind it is played below)
+      await p.evaluate(() => { const S = window.__game.pursuit(), j = S.jolt; window.__reds = 0; window.__jolt0 = j; S.jolt = (k, w) => (k === 'red' ? void window.__reds++ : j(k, w)); });
       const r = await playOn('tail', 'window.__pp.follow(Math.abs(S.job.o.drv.st.v) < 1 ? 13 : 28)');
+      const reds = await p.evaluate(() => { const S = window.__game.pursuit(); S.jolt = window.__jolt0; return window.__reds; });
+      console.log(`     (reds the harness set your car through, not counted: ${reds})`);
       if (judge('tail, followed at 28 m', r, 'won:seen')) {
         const after = await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 30 && !g.dlg.open; i++) { g.advance(0.1); await new Promise(r => setTimeout(r, 100)); } const l = g.dlg.line; const k = JSON.parse(localStorage.getItem('bh.pursuit.v1') || '{}'); return { said: l ? l.text : '', who: l && l.npc ? l.npc.name : '', kept: k.tail }; });
         if (!after.said) fail('tail: won, but nobody told what you saw'); else ok(`tail won in ${r.t} s, ${r.score} points, peak suspicion kept low: "${after.said.slice(0, 90)}" (${after.who})`);
@@ -203,7 +209,8 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   }
   {
     const s = play('letgo') && await tailStart('tail, let go');
-    if (s) { const r = await playOn('gone', 'const st = g.myCar().D.st; Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 })', 200); if (judge('tail, let go of', r, 'lost:gone')) ok(`tail let go of: gone in ${r.t} s`); }
+    if (s) { const r = await playOn('gone', "{ const m = g.myCar(), st = m.D.st, s = S.job.o.drv.st; if (!window.__away) { const q = {}; S.job.o.drv.path.at(0, q); const h = s.h + Math.PI; window.__away = 1; for (let d = 160; d > 40; d -= 20) { const x = q.x - Math.sin(s.h) * d, y = q.y - Math.cos(s.h) * d, f = g.nav.floorAt(x, y, q.z + 3); if (f) { Object.assign(st, { x, y, z: f.z, h }); m.C.place(x, y, f.z, h); Object.assign(g.player, { x, y, z: f.z, h }); g.cam.yaw = h; break; } } } Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); }", 200);
+      await p.evaluate(() => { window.__away = 0; }); if (judge('tail, let go of', r, 'lost:gone')) ok(`tail let go of: gone in ${r.t} s`); }
   }
 
   // ================================================================ catch a snatcher

@@ -637,11 +637,11 @@ window.OEPursuit = (function () {
     }
     function jolt(kind, what) {
       if (!job) return;
-      if (kind === 'red' && job.kind === 'tail' && !job.out && st.d < 80) { st.sus = clamp(st.sus + TAIL.red, 0, 1); st.peak = Math.max(st.peak, st.sus); ev('red'); if (st.sus >= 1) end('lost', 'made'); }
+      if (kind === 'red' && job.kind === 'tail' && !job.out && st.d < 80) { st.sus = clamp(st.sus + TAIL.red, 0, 1); st.peak = Math.max(st.peak, st.sus); ev('red'); if (st.sus >= 1) end('lost', 'made'); return; } // (each way out returns: the job is gone once ended)
       if (kind === 'bump' && what === 'person' && job.kind === 'snatch' && job.chasing && !job.caught) { st.hit = { what: 'person' }; end('lost', 'hurt'); return; }
       // (your car into the bicycle: the cars' own bump, the bicycle a body of the traffic's to your car, game.js cars.extra)
-      if (kind === 'bump' && what === 'car' && job.kind === 'snatch' && job.chasing && !job.caught && st.d < 4) { st.hit = { what: 'bicycle' }; end('lost', 'rammed'); }
-      if (kind === 'bump' && what === 'car' && job.kind === 'tail' && !job.out && st.d < 8) { st.sus = 1; st.peak = 1; end('lost', 'made'); }
+      if (kind === 'bump' && what === 'car' && job.kind === 'snatch' && job.chasing && !job.caught && st.d < 4) { st.hit = { what: 'bicycle' }; end('lost', 'rammed'); return; }
+      if (kind === 'bump' && what === 'car' && job.kind === 'tail' && !job.out && st.d < 8) { st.sus = 1; st.peak = 1; end('lost', 'made'); return; }
     }
     function cars() {
       const out = [];
