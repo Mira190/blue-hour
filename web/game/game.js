@@ -70,7 +70,10 @@ window.OpenEarthGame = async function game(cityId) {
   }
   // (false: it has played, and is not begun again. On the context, when it will have gone: A.musicGoneAt, which a film's
   // score waits on, so that the loading cue never sounds under it: overture.js startScore, as a phone's one tune at a time)
-  const cueOut = (fade = 5) => { if (cue) { const ms = cue.stop(fade); if (!A.tunes && ms > 0) A.musicGoneAt = performance.now() + ms; cue = false; } };
+  // (and one not begun yet is not begun: cue null where the context waits on a touch, and A.made began it later under
+  // whatever had let it go, the opening's score or the story's: two pieces of music at once, now and then, as which came
+  // first in the touch. tools/phone_audio.js FIRST=title)
+  const cueOut = (fade = 5) => { if (cue) { const ms = cue.stop(fade); if (!A.tunes && ms > 0) A.musicGoneAt = performance.now() + ms; cue = false; } else if (cue === null) cue = false; };
   const loadMsg = OEWorld.loadLine('g-'); // (index.html #g-load-msg, #g-load-bar and #g-load-stage)
   // a step of the load, by name, for the telemetry's note of where a page that died was (telemetry.js prev_stage)
   const loadStep = name => { try { performance.mark('oe:step', { detail: { view: 'game', city: cityId, step: name } }); } catch (e) { /* no User Timing */ } };
@@ -5347,7 +5350,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       // rendered with its own bed because there was no cue yet (film-score.js plan.under); and a phone's score always has
       // its own, its music being one element at a time (audio.js tune). One piece of music: the opening's own, and the cue
       // let go before it sounds, faded out as the score's first second swells in from silence)
-      if (filmIt && cue && overture.scorePlan && !overture.scorePlan().under) cueOut(1.2); // (let go over a hand's 1.2 s, as a phone's tune is: the score begins once it has gone)
+      // (cueOut lets a cue not begun yet go too: begun in the same touch after the film, it sounded under the score)
+      if (filmIt && overture.scorePlan && !overture.scorePlan().under) cueOut(1.2); // (let go over a hand's 1.2 s, as a phone's tune is: the score begins once it has gone)
       if (filmIt && overture.play(then)) { renderPassport(); return; }
       if (!R && openingHere()) { // (#110: the opening shot, the scramble's walk turning green as it comes down)
         const j = junctions.J.find(q => q.scramble && Math.hypot(q.x - player.x, q.y - player.y) < 80);
