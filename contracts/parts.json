@@ -1346,7 +1346,10 @@
    "offers": {
     "OEArcade": [],
     "OEBusk": [],
-    "OEGacha": [],
+    "OEGacha": [
+     "KINDS",
+     "SERIES"
+    ],
     "OEKaraoke": [],
     "OEKonbini": [],
     "OELive": [],
