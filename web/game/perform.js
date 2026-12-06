@@ -33,7 +33,7 @@ window.OEPerform = (function () {
   }
   // the next note to come (seconds from T), for a harness and for the hint
   // the next few notes to come (seconds from T): a harness presses them as a person would, each on its time
-  function ahead(notes, T, n = 6) { return notes.filter(q => !q.got && q.t > T - 0.05).map(q => q.t - T).sort((a, b) => a - b).slice(0, n); }
+  function ahead(notes, T, n = 10) { return notes.filter(q => !q.got && q.t > T - 0.05).map(q => q.t - T).sort((a, b) => a - b).slice(0, n); }
   function next(notes, T) { let b = null; for (const n of notes) if (!n.got && n.t > T - NEAR && (!b || n.t < b.t)) b = n; return b ? b.t - T : null; }
   // a lane in el: its marks coming from the right to the ring, gone a beat after it
   function lane(el) {

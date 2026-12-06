@@ -58,7 +58,7 @@ const ok = m => console.log('ok  ', m);
     let a = null; for (let i = 0; i < 200 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 50)); }
     return a ? a.text : '';
   }, [x, y, h]);
-  // a song through: each note pressed for as it comes to the ring (Space; on a phone a tap in the frame's upper part)
+  // a song through, the game's own loop running it (no frames stepped here: a software renderer's frame takes a second): each note pressed for as it comes to the ring (Space; on a phone a tap in the frame's upper part)
   async function sing(get, tag, shots) {
     let pressed = 0, words = null, s = null, lines = new Set();
     for (let i = 0; i < 5000; i++) {
@@ -67,7 +67,7 @@ const ok = m => console.log('ok  ', m);
       // (the next note's time read from the song's clock, then a press timed to it as a person's would be: on the beat)
       if (s.ahead && s.ahead.length && s.ahead[0] < 1.2) { // (the notes of the next second or so, each pressed on its time, on the wall's clock from this reading)
         const t0 = Date.now();
-        for (const dt of s.ahead.filter(x => x < 1.6)) { const wait = dt * 1000 - (Date.now() - t0) - 15; if (wait < -120) continue; if (wait > 0) await p.waitForTimeout(wait); if (phone) await p.touchscreen.tap(W.w / 2, W.h * 0.3); else await p.keyboard.press('Space'); pressed++; }
+        for (const dt of s.ahead.filter(x => x < 3)) { const wait = dt * 1000 - (Date.now() - t0) - 15; if (wait < -120) continue; if (wait > 0) await p.waitForTimeout(wait); if (phone) await p.touchscreen.tap(W.w / 2, W.h * 0.3); else await p.keyboard.press('Space'); pressed++; }
         continue;
       }
       if (s.line >= 1 && !words) words = await G(() => { const jp = document.querySelector('.g-karaoke:not([hidden]) .gk-jp'), tr = document.querySelector('.g-karaoke:not([hidden]) .gk-tr'); return { jp: jp ? jp.textContent : '', tr: tr ? tr.textContent : '' }; });
@@ -106,7 +106,7 @@ const ok = m => console.log('ok  ', m);
         let sg = null; for (let i = 0; i < 100 && !(sg = await G(() => window.__game.pastimes.busk.song)); i++) { await frames(2); await p.waitForTimeout(250); }
         if (!sg) { fail(`song ${n} did not start (at ${JSON.stringify(await B())})`); break; }
         ok(`song ${n} started: "${sg.id}", ${sg.n} notes, its music ${sg.audio ? `played as a ${sg.audio}` : 'not heard (no sound in this browser)'}`);
-        const r = await sing(() => { const B = window.__game.pastimes.busk; window.__game.frame(0.016); return B.phase === 'play' ? B.song : null; }, `busk-2-song${n}`, n === 1 ? [1, 4] : null);
+        const r = await sing(() => { const B = window.__game.pastimes.busk; return B.phase === 'play' ? B.song : null; }, `busk-2-song${n}`, n === 1 ? [1, 4] : null);
         if (n === 1) { if (!r.words || !/[぀-ヿ一-鿿]/.test(r.words.jp) || !r.words.tr) fail(`the busk's words are not on the screen (${JSON.stringify(r.words)})`); else ok(`the words: "${r.words.jp}" / "${r.words.tr}"`); }
         for (let i = 0; i < 60 && (st = await B()) && st.phase === 'play'; i++) { await frames(4); await p.waitForTimeout(200); }
         for (let i = 0; i < 8 && !(await B()).there; i++) await frames(10, 0.1); // (a moment between songs, as a player would take: those coming reach their places)
@@ -187,7 +187,7 @@ const ok = m => console.log('ok  ', m);
               if (!(moved > 0.03)) fail(`your figure on the stage does not dance (its hand moved ${moved.toFixed(3)} m)`); else ok(`dancing on your mark: the hand moved ${moved.toFixed(2)} m between beats`);
               ok(`the room's sticks: ${bb.up} of ${bb.N} up`);
             }
-            const r = await sing(() => { const L = window.__game.pastimes.live; window.__game.frame(0.016); return L.phase === 'song' ? L.song : null; }, `live-3-song${n}`, [0, 2, 4, 5]);
+            const r = await sing(() => { const L = window.__game.pastimes.live; return L.phase === 'song' ? L.song : null; }, `live-3-song${n}`, [0, 2, 4, 5]);
             if (!r.pressed) fail(`the live's song ${n}: nothing pressed for`);
             for (let i = 0; i < 60 && (st = await Lv()) && st.phase === 'song'; i++) { await frames(4); await p.waitForTimeout(200); }
             if (n < 3) { if (st.phase !== 'mc') fail(`after song ${n} the live is at "${st.phase}"`); await press('KeyE', 0); }
@@ -212,6 +212,7 @@ const ok = m => console.log('ok  ', m);
     const v = await G(async () => {
       const g = window.__game, V = g.voice(); if (!V) return { why: 'no voice' };
       if (!V.stageClip) return { why: 'no clip booked', screen: !!window.OEPerform.book().screen };
+      if (g.walkUp) g.walkUp(); // (the walk's own corner and channel taken up, as from the title: tools/cityvoice_play.js)
       g.spawn([368, -990]); for (let i = 0; i < 20; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 30)); }
       // (out of the screens' synchronised slot, as tools/cityvoice_play.js waits, then the channel's turn on Q'S EYE)
       for (let i = 0; i < 400; i++) { const t = g.Wd.screens.clock.t.value % 150; if (t > 22 && t < 120) break; g.advance(0.5); }

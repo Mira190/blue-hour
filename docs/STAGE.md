@@ -44,8 +44,9 @@ streets the walk already has.
   - The walk's own figure is hidden while you play (`pastimes.js` camera `me: false`).
 - **The street answers.**
   - Two passers-by stop at the first song. One more stops for each line mostly sung, up to seven (four on a phone).
-  - They are the crowd's own walkers, lent with `crowd.enlist` as `happen.js` lends them to Haru, and each comes from
-    out of sight along a clear line.
+  - They are the crowd's own walkers, lent with `crowd.enlist` as `happen.js` lends them to Haru. Each comes from the
+    stream going past, 5 to 10 m off and out of sight where anywhere is, along a clear line, so that they arrive within
+    a few seconds of the line that brought them.
   - One in three holds a phone up to film, one in three takes a photo.
   - At a song's end they clap. A few throw a coin (10, 50, 100 or, rarely, 500 yen), which arcs into the case.
   - When you pack up, the coins go into the purse as cash (`purse.js` `earn`).
