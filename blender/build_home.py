@@ -401,6 +401,7 @@ FD = (7.0, 7.85)           # the front door's opening along u
 RD = (6.55, 7.35)          # the room's sliding door
 BD = (4.0, 4.65)           # the bath's door along n
 BAL = -1.15                # the balcony's outer edge
+CLOSET = 2.35              # the closet's front edge along n (it runs to the partition)
 GH, CF, BF = -0.15, -0.15, -0.12   # floors: genkan, the building's corridor, the balcony
 
 
@@ -581,85 +582,9 @@ def room_things():
     cu_, cn_ = (RU0 + RU1) / 2, (WN + PN) / 2
     cl.cyl(F, cu_, cn_, RH - 0.1, RH - 0.02, 0.29, (1, 1, 1), "lamp_ceiling", seg=40, r1=0.27)
     cl.cyl(F, cu_, cn_, RH - 0.02, RH, 0.3, hexc(0xdedbd5), "plastic", seg=40, cap=False)
-    # the sofa: a low two-seater in a warm grey weave on oak feet, facing the window (1.45 m by 0.78, its seat 0.42 m up:
-    # the size of the small sofas sold for a 1K). Its cushions are rounded and sunk a little where they are sat on
-    so = part("home_sofa", sub=0.06)
-    s0, s1, d0, d1 = 5.95, 7.4, 2.6, 3.38
-    so.rbox(F, s0 + 0.13, d0 + 0.06, 0.1, s1 - 0.13, d1, 0.31, SOFA, "fabric", r=0.03)               # the base
-    for a, b in ((s0 + 0.13, (s0 + s1) / 2 - 0.004), ((s0 + s1) / 2 + 0.004, s1 - 0.13)):
-        so.rbox(F, a, d0, 0.29, b, d1 - 0.17, 0.44, SOFA, "fabric", r=0.055, sag=0.022)            # the seat cushions
-        so.rbox(F, a, d1 - 0.23, 0.33, b, d1 - 0.03, 0.8, SOFA, "fabric", r=0.075, sag=0.012)      # the back cushions
-    for a0_, a1_ in ((s0, s0 + 0.13), (s1 - 0.13, s1)):
-        so.rbox(F, a0_, d0 + 0.04, 0.1, a1_, d1, 0.58, SOFA, "fabric", r=0.06)                     # the arms
-    for a in (s0 + 0.05, s1 - 0.08):
-        for b in (d0 + 0.1, d1 - 0.08):
-            so.rbox(F, a, b, 0.0, a + 0.035, b + 0.035, 0.105, OAK, "oak", r=0.008)                 # its feet
-    # a throw over the left arm, a cushion in the right corner
-    so.rbox(F, s0 - 0.012, d0 + 0.18, 0.24, s0 + 0.145, d0 + 0.64, 0.6, hexc(0x9a6b4f), "linen", r=0.03)
-    so.rbox(F, s1 - 0.4, d1 - 0.36, 0.42, s1 - 0.13, d1 - 0.2, 0.7, hexc(0xc9bfa9), "linen", r=0.07, sag=0.01)
-    # the low table, pale oak: a top 3 cm thick with eased edges, four square legs
-    tb = part("home_table", sub=0.08)
-    t0, t1, e0, e1 = 6.2, 7.15, 1.6, 2.1
-    tb.rbox(F, t0, e0, 0.35, t1, e1, 0.38, OAK_PALE, "oak", r=0.008)
-    for a in (t0 + 0.04, t1 - 0.08):
-        for b in (e0 + 0.04, e1 - 0.08):
-            tb.rbox(F, a, b, 0.0, a + 0.04, b + 0.04, 0.352, OAK_PALE, "oak", r=0.004)
-    tb.rbox(F, t0 + 0.12, e0 + 0.08, 0.38, t0 + 0.34, e0 + 0.24, 0.396, hexc(0x2f3b45), "paper", r=0.003)  # a paperback, face down
-    # the rug, oatmeal wool
-    rg = part("home_rug", sub=0.12)
-    rg.box(F, 5.8, 1.25, 0.0, 7.6, 2.7, 0.008, RUG, "fabric", skip="bottom")
-    # the floor lamp: an oak stem, a linen drum shade (its own light)
-    lp = part("home_lamp_floor", sub=0.08)
-    lu, ln = 7.72, 2.48
-    lp.cyl(F, lu, ln, 0.0, 0.025, 0.14, hexc(0x2b2b2b), "metal", seg=20)
-    lp.cyl(F, lu, ln, 0.025, 1.3, 0.012, OAK, "oak", seg=10)
-    lp.cyl(F, lu, ln, 1.25, 1.55, 0.19, (1, 0.96, 0.88), "lamp_lamp", seg=32, cap=False)
-    lp.cyl(F, lu, ln, 1.252, 1.548, 0.188, (1, 0.96, 0.88), "lamp_lamp", seg=32, cap=False)  # (its inside)
-    # a writing desk under the window's +u end, where the daylight falls on it, and its chair; a laptop shut on it, a notebook
-    dk = part("home_desk", sub=0.08)
-    k0_, k1_ = 0.35, 1.35
-    dk.rbox(F, RU1 - 0.55, k0_, 0.70, RU1, k1_, 0.725, OAK, "oak", r=0.006)
-    for b in (k0_ + 0.03, k1_ - 0.05):
-        dk.rbox(F, RU1 - 0.52, b, 0.0, RU1 - 0.5, b + 0.02, 0.7, hexc(0x2b2b2b), "metal", r=0.004)
-        dk.rbox(F, RU1 - 0.04, b, 0.0, RU1 - 0.02, b + 0.02, 0.7, hexc(0x2b2b2b), "metal", r=0.004)
-    dk.rbox(F, RU1 - 0.5, k0_ + 0.05, 0.725, RU1 - 0.17, k0_ + 0.55, 0.742, hexc(0x8d9095), "metal", r=0.006)  # the laptop
-    dk.rbox(F, RU1 - 0.45, k0_ + 0.65, 0.725, RU1 - 0.24, k0_ + 0.95, 0.735, hexc(0x3b4a5a), "paper", r=0.004)  # a notebook
-    ch = part("home_chair", sub=0.06)
-    ca0, cb0 = RU1 - 0.98, k0_ + 0.3
-    ch.rbox(F, ca0, cb0, 0.42, ca0 + 0.42, cb0 + 0.4, 0.45, OAK, "oak", r=0.012)          # the seat
-    ch.rbox(F, ca0, cb0, 0.45, ca0 + 0.025, cb0 + 0.4, 0.82, OAK, "oak", r=0.01)          # the back, on the side away from the desk
-    for a in (ca0 + 0.02, ca0 + 0.37):
-        for b in (cb0 + 0.02, cb0 + 0.35):
-            ch.rbox(F, a, b, 0.0, a + 0.03, b + 0.03, 0.42, OAK, "oak", r=0.006)
-    # a low bookshelf along the +u wall beyond the desk, books and a plant on it
-    bs = part("home_shelf", sub=0.08)
-    b0, b1 = 1.45, 2.2
-    for z0_, z1_ in ((0.0, 0.03), (0.36, 0.38), (0.72, 0.75)):
-        bs.rbox(F, RU1 - 0.32, b0, z0_, RU1, b1, z1_, OAK, "oak", r=0.004)
-    for b in (b0, b1 - 0.02):
-        bs.rbox(F, RU1 - 0.32, b, 0.03, RU1, b + 0.02, 0.72, OAK, "oak", r=0.004)
-    spines = [0x6b4a3a, 0x2f4858, 0xc8b99a, 0x8c2f2f, 0x3d5a40, 0xe4ddd0, 0x5a5a66, 0xb9864a, 0x1f2a33, 0xd7c8a8]
-    for row, (z0, top) in enumerate(((0.03, 0.36), (0.38, 0.72))):
-        b = b0 + 0.04
-        k = row * 3
-        while b < b1 - 0.08:
-            w = 0.018 + 0.008 * ((k * 5) % 4)
-            hgt = 0.2 + 0.03 * ((k * 7) % 4) - (0.04 if row else 0)
-            if (k % 11) == 6:
-                b += 0.12; k += 1; continue  # (a gap where a few books are out)
-            bs.box(F, RU1 - 0.28, b, z0, RU1 - 0.06, b + w, z0 + hgt, hexc(spines[k % len(spines)]), "paper")
-            b += w + 0.003; k += 1
-    bs.cyl(F, RU1 - 0.16, b1 - 0.22, 0.75, 0.88, 0.07, hexc(0xd8d4cc), "ceramic", seg=16, r1=0.08)
-    pl = part("home_plant", sub=0.2)
-    for i in range(11):
-        a = i * 2.39996
-        r = 0.02 + 0.05 * ((i * 3) % 4) / 3
-        pl.box(F, RU1 - 0.16 + math.cos(a) * r - 0.025, b1 - 0.22 + math.sin(a) * r - 0.012, 0.88, RU1 - 0.16 + math.cos(a) * r + 0.025, b1 - 0.22 + math.sin(a) * r + 0.012, 0.9 + 0.09 * ((i * 5) % 4) / 3, hexc(0x557552), "leaf")
-    bs.box(F, RU1 - 0.24, b0 + 0.06, 0.75, RU1 - 0.06, b0 + 0.08, 0.96, hexc(0x2d2a26), "wood")    # a framed photograph, leant
-    bs.box(F, RU1 - 0.235, b0 + 0.081, 0.765, RU1 - 0.065, b0 + 0.082, 0.945, hexc(0x8fa3b1), "paper")
     # the closet on the -u wall, white doors on a pale frame
     cs = part("home_closet", sub=0.1)
-    k0, k1 = 2.35, PN
+    k0, k1 = CLOSET, PN
     cs.box(F, RU0, k0, 0.0, RU0 + 0.62, k1, RH - 0.05, WHITEP, "plastic", skip="-a")
     for i in range(3):
         b = k0 + 0.01 + i * (k1 - k0 - 0.02) / 3
@@ -679,20 +604,6 @@ def room_things():
     sw.box(F, RU1 - 0.065, PN - 0.016, 1.17, RU1 - 0.095, PN - 0.012, 1.25, hexc(0xe8e7e2), "plastic")
     for u in (RU0 + 0.3, RU1 - 0.3):
         sw.box(F, u - 0.035, WN, 0.22, u + 0.035, WN + 0.01, 0.34, WHITEP, "plastic")
-    # the futon: folded in its corner by day, laid out by the window at night (two nodes, home.js shows one)
-    ff = part("home_futon_folded", sub=0.06)
-    f0, f1, g0, g1 = RU0 + 0.08, RU0 + 0.78, 1.62, 2.3
-    ff.rbox(F, f0, g0, 0.0, f1, g1, 0.1, FUTON, "linen", r=0.04)                               # the shikibuton, in three
-    ff.rbox(F, f0 + 0.01, g0 + 0.01, 0.095, f1 - 0.01, g1 - 0.01, 0.19, FUTON, "linen", r=0.04)
-    ff.rbox(F, f0 + 0.005, g0 + 0.005, 0.185, f1 - 0.005, g1 - 0.005, 0.33, COVER, "linen", r=0.06, sag=0.012)  # the kakebuton on it
-    ff.rbox(F, f0 + 0.1, g0 + 0.14, 0.325, f0 + 0.56, g0 + 0.46, 0.42, hexc(0xf1eee6), "linen", r=0.045, sag=0.015)  # the pillow
-    fl = part("home_futon_laid", sub=0.06)
-    fu0, fu1, fn0, fn1 = RU0 + 0.15, RU0 + 1.15, 0.42, 2.42
-    fl.rbox(F, fu0, fn0, 0.0, fu1, fn1, 0.085, FUTON, "linen", r=0.035, sag=0.01)             # the shikibuton, 1 m by 2
-    fl.rbox(F, fu0 + 0.22, fn0 + 0.06, 0.07, fu1 - 0.22, fn0 + 0.38, 0.18, hexc(0xf1eee6), "linen", r=0.05, sag=0.03)  # the pillow, at the window end
-    # the kakebuton over it, turned back from the pillow in a soft roll
-    fl.rbox(F, fu0 - 0.04, fn0 + 0.6, 0.07, fu1 + 0.04, fn1 + 0.04, 0.15, COVER, "linen", r=0.04, sag=0.02)
-    fl.rbox(F, fu0 - 0.04, fn0 + 0.46, 0.07, fu1 + 0.04, fn0 + 0.66, 0.2, hexc(0x7d8c97), "linen", r=0.07)
     # the mug, and the bowl that comes with a late supper (where they were left: home.js)
     mg = part("home_mug", sub=0.03)
     mg.cyl(F, 0, 0, 0.0, 0.095, 0.042, hexc(0xe7e1d3), "ceramic", seg=24)
@@ -1034,8 +945,8 @@ def plan():
         wbox(F, CU0 - 0.2, CN0 - 0.02, RU0 - 0.2, CN0, -0.3, RH),
         wbox(F, CU0 - 0.2, CN1, RU1 + 0.2, CN1 + 0.2, -0.3, RH), wbox(F, CU0 - 0.2, CN0, CU0, CN1, -0.3, RH),
         # what stands in the flat
-        wbox(F, 5.95, 2.62, 7.4, 3.38, 0, 0.8), wbox(F, 6.2, 1.6, 7.15, 2.1, 0, 0.8), wbox(F, RU1 - 0.6, PN + 0.2, RU1, PN + 2.3, 0, 1.5),
-        wbox(F, RU1 - 0.55, 0.35, RU1, 1.35, 0, 0.8), wbox(F, RU1 - 0.98, 0.65, RU1 - 0.56, 1.05, 0, 0.8), wbox(F, RU1 - 0.32, 1.45, RU1, 2.2, 0, 0.8), wbox(F, RU0, 2.35, RU0 + 0.62, PN, 0, RH), wbox(F, 7.62, 2.38, 7.82, 2.58, 0, 1.5),
+        # (the room's furniture is the player's, placed by the page: web/game/furnish.js hands its own to the grid)
+        wbox(F, RU1 - 0.6, PN + 0.2, RU1, PN + 2.3, 0, 1.5), wbox(F, RU0, CLOSET, RU0 + 0.62, PN, 0, RH),
         wbox(F, KU, GN0 + 0.05, KU + 0.36, GN1 - 0.05, GH, GH + 0.95),
         wbox(F, RU0, PN + 0.1, RU0 + 0.72, PN + 1.25, 0.15, 0.8),  # the tub
         # the hall: its sides, its end, the facade either side of the doors, the mailboxes
@@ -1061,22 +972,30 @@ def plan():
         "arrive6": {"at": world(F, LIFT6[0] + 2.2, (CN0 + CN1) / 2, CF), "face": face(U)},  # (out of the lift and turned along the corridor to the door: the lens behind you, down the corridor's length)
         "arrive1": {"at": world(Hf, 0.0, HALL_M1 - 0.6, HALL), "face": face(-MV)},
         "switch": {"at": world(F, RU1 - 0.45, PN - 0.35, 0), "face": face(N), "reach": 0.9},
-        "lamp": {"at": world(F, 7.55, 2.2, 0), "face": face(U), "reach": 0.7},
         "curtains": {"at": world(F, (WIN[0] + WIN[1]) / 2, 0.75, 0), "face": face(-N), "reach": 0.9},
         "kettle": {"at": world(F, RU1 - 0.95, PN + 1.0, 0), "face": face(U), "reach": 0.8, "item": world(F, RU1 - 0.3, PN + 1.08, 0.85)},
         "hob": {"at": world(F, RU1 - 0.95, PN + 0.45, 0), "face": face(U), "reach": 0.55},
         "sink": {"at": world(F, RU1 - 0.95, PN + 1.4, 0), "face": face(U), "reach": 0.5},
         "shower": {"at": world(F, KU + 0.4, (BD[0] + BD[1]) / 2, 0), "face": face(-U), "reach": 0.7},
-        "futon": {"at": world(F, RU0 + 0.95, 2.0, 0), "face": face(-U), "reach": 0.8},
-        "futon_fold": {"at": world(F, RU0 + 1.4, 0.9, 0), "face": face(-U), "reach": 0.6},
-        "table": {"mug": world(F, 6.52, 1.78, 0.38), "bowl": world(F, 6.85, 1.88, 0.38), "counter": world(F, RU1 - 0.3, PN + 1.08, 0.85)},
+        "table": {"counter": world(F, RU1 - 0.3, PN + 1.08, 0.85)},  # (the mug and the bowl on the counter; on a table once one is placed: furnish.js)
         "steam_pot": world(F, (RU1 - 0.3), PN + 0.38, 0.98), "steam_bath": world(F, RU0 + 0.9, 4.5, 1.2),
         "mirror": {"at": world(F, RU0 + 1.25, 2.35 + (PN - 2.35) / 2, 0), "face": face(-U), "reach": 0.7},
-        "sleep_lie": {"at": world(F, RU0 + 0.65, 1.35, 0.09), "face": face(N)},
     }
-    sofa = {"name": "sofa", "at": world(F, 6.68, 2.92)[:2], "face": face(-N), "look": [float(v) for v in S["C"]["looks_at"]] + [S["base"] + 1.0],
+    sofa = {"name": "sofa", "look": [float(v) for v in S["C"]["looks_at"]] + [S["base"] + 1.0],
             "seat": 0.42, "rake": 0.15, "cam": {"back": 0.5, "side": 0.12, "up": 1.55, "tall_back": 0.0, "tall_up": 0.1}}  # (straight behind the seat and over the head: the window ahead, you at the foot of the frame, nothing for perch.js to swing the aim round for)
-    return dict(floors=floors, walls=walls, doors=doors, spots=spots, sofa=sofa)
+    # the room as the furnishing sees it (web/game/furnish.js, docs/FURNISH.md): its corner at the window wall's -u end, its
+    # axes, its size, and in its own metres (a along u, b in from the window wall) what is built in and what must stay clear
+    mid = (WIN[0] + WIN[1]) / 2
+    room = {"o": world(F, RU0, WN)[:2], "u": face(U), "n": face(N), "w": round(RU1 - RU0, 3), "d": round(PN - WN, 3), "h": RH,
+            "fixed": [{"id": "closet", "r": [0.0, round(CLOSET - WN, 3), 0.62, round(PN - WN, 3)], "h": RH},
+                      {"id": "aircon", "r": [round(RU1 - 0.9 - RU0, 3), 0.0, round(RU1 - 0.1 - RU0, 3), 0.24], "z": [1.98, 2.27]}],
+            "clear": [{"id": "door", "r": [round(RD[0] - RU0 - 0.05, 3), round(PN - WN - 0.7, 3), round(RD[1] - RU0 + 0.05, 3), round(PN - WN, 3)]},
+                      {"id": "window", "r": [round(mid - 0.05 - RU0, 3), 0.0, round(WIN[1] - RU0, 3), 0.55]},
+                      {"id": "closet", "r": [0.62, round(CLOSET - WN, 3), 1.12, round(PN - WN, 3)]},
+                      {"id": "switch", "r": [round(RU1 - 0.6 - RU0, 3), round(PN - WN - 0.5, 3), round(RU1 - RU0, 3), round(PN - WN, 3)]}],
+            "window": [round(WIN[0] - RU0, 3), round(WIN[1] - RU0, 3), WIN[2]], "sill": 0.0,
+            "walls": {"window": "b0", "partition": "b1", "closet": "a0", "far": "a1"}}
+    return dict(floors=floors, walls=walls, doors=doors, spots=spots, sofa=sofa, room=room)
 
 
 # ---- the light: baked by Cycles into the vertices, one channel a source -----------------------------------------------
@@ -1119,6 +1038,8 @@ def bake(obs, samples):
         for c in CHANNELS:
             o.data.color_attributes.new(f"b_{c}", "FLOAT_COLOR", "POINT")
     for c in CHANNELS:
+        if c == "lamp":
+            continue  # (the room's lamps are the player's, lit by the page where they stand: furnish.js; the channel stays, dark)
         em.inputs["Strength"].default_value = 1.0 if c == "sky" else 0.0
         for k, m in emit_mats.items():
             if m:
@@ -1138,7 +1059,8 @@ def bake(obs, samples):
         vals = []
         for c in CHANNELS:
             a = np.zeros(n * 4)
-            me.color_attributes[f"b_{c}"].data.foreach_get("color", a)
+            if c != "lamp":
+                me.color_attributes[f"b_{c}"].data.foreach_get("color", a)
             a = a.reshape(n, 4)[:, :3]
             vals.append(a @ np.array([0.2126, 0.7152, 0.0722]))
         vals = smooth(me, np.array(vals).T)

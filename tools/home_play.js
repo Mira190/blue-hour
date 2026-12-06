@@ -52,7 +52,7 @@ const ok = m => console.log('ok  ', m);
   const frames = (n = 8, dt = 0.05) => G(([n, dt]) => { for (let i = 0; i < n; i++) window.__game.frame(dt); }, [n, dt]);
   // stand at a spot of the plan, facing it (z from its floor)
   const standAt = (name, back = 0) => G(([name, back]) => {
-    const g = window.__game, H = g.home(), s = H.plan.spots[name];
+    const g = window.__game, H = g.home(), s = H.spot(name); // (the plan's, or the furniture's where it stands: home.js spotsNow)
     const [fx, fy] = s.face || [0, 1];
     Object.assign(g.player, { mode: 'foot', x: s.at[0] - fx * back, y: s.at[1] - fy * back, z: H.z6 + s.at[2], h: Math.atan2(fx, fy), speed: 0, vz: 0, auto: null });
     g.cam.yaw = g.player.h; g.cam.snap = true;
@@ -141,7 +141,7 @@ const ok = m => console.log('ok  ', m);
   // ---- the lens kept inside the flat's walls, turned all the way round at every spot of the flat and the building
   // (the room's middle alone was looked at, and the lens left the flat by the kitchen: the corridor is 1.5 m wide)
   const lens = await G(() => {
-    const g = window.__game, H = g.home(), S = H.plan.spots, bad = [];
+    const g = window.__game, H = g.home(), S = Object.fromEntries(['curtains', 'hob', 'kettle', 'sink', 'shower', 'futon', 'switch', 'lamp', 'mirror', 'lift_down', 'arrive6', 'lift_up'].map(n => [n, H.spot(n)])), bad = [];
     const at = [['room', S.curtains.at, -1.6, S.curtains.face], ...['hob', 'kettle', 'sink', 'shower', 'futon', 'switch', 'lamp', 'mirror', 'lift_down', 'arrive6', 'lift_up'].filter(n => S[n]).map(n => [n, S[n].at, 0, S[n].face || [0, 1]])];
     for (const [name, p, back, f] of at) {
       Object.assign(g.player, { x: p[0] + f[0] * back, y: p[1] + f[1] * back, z: H.z6 + p[2], mode: 'foot', speed: 0, auto: null });

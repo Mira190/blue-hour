@@ -1,7 +1,7 @@
 // What a player who comes back meets (issue 116; docs/CHECKS.md "A load is of one commit"). The site is published
 // many times a day, so every one of these is met by somebody:
 //
-//   keys   the page's storage keys are its own (bh-*): none of the project it was split from is read or written in
+//   keys   the page's storage keys are its own (bh-*, and the walk's pastimes' bh.*.v1): none of the project it was split from is read or written in
 //          web/, and a visit's old keys are copied once.
 //   start  a start that fails says so, on a desktop and a phone: a script that does not arrive, an error before the
 //          first frame after which the loader stands still, a browser without import maps, a pack that stalls

@@ -45,7 +45,9 @@
     "web/game/modeltext.js",
     "web/game/quests.js",
     "web/game/wardrobe.js",
-    "web/game/home.js"
+    "web/game/home.js",
+    "web/game/furnish.js",
+    "web/game/furnikit.js"
    ],
    "checks": [
     "story",
@@ -60,6 +62,8 @@
     "OEFeed": [
      "create"
     ],
+    "OEFurniKit": [],
+    "OEFurnish": [],
     "OEGameModelText": [],
     "OEGameQuests": [],
     "OEHappen": [
@@ -1331,7 +1335,7 @@
    }
   },
   "pastimes": {
-   "for": "The street's pastimes on the walk: the capsule machines of Center Gai, their miniatures and the collection, and the game centre's crane and photo-sticker booth (docs/PASTIMES.md); and the walk's purse, its drink machines, the station's card machine and the corner shop's counter (docs/PURSE.md); and a night behind the counter of a bar in Nonbei Yokocho (docs/BAR.md).",
+   "for": "The street's pastimes on the walk: the capsule machines of Center Gai, their miniatures and the collection, and the game centre's crane and photo-sticker booth (docs/PASTIMES.md); and the walk's purse, its drink machines, the station's card machine and the corner shop's counter (docs/PURSE.md); and a night behind the counter of a bar in Nonbei Yokocho (docs/BAR.md); and a night shift behind the corner shop's counter (docs/SHIFT.md).",
    "files": [
     "web/game/gacha.js",
     "web/game/arcade.js",
@@ -1341,7 +1345,9 @@
     "web/game/pastimes.js",
     "web/game/purse.js",
     "web/game/vending.js",
-    "web/game/konbini.js"
+    "web/game/konbini.js",
+    "web/game/goods.js",
+    "web/game/shift.js"
    ],
    "checks": [
     "walk",
@@ -1351,8 +1357,10 @@
     "OEArcade": [],
     "OEGacha": [
      "KINDS",
-     "SERIES"
+     "SERIES",
+     "mini"
     ],
+    "OEGoods": [],
     "OEKaraoke": [],
     "OEKonbini": [],
     "OENonbei": [],
@@ -1363,6 +1371,7 @@
      "create"
     ],
     "OERamen": [],
+    "OEShift": [],
     "OEVending": []
    }
   },
