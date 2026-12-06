@@ -155,6 +155,12 @@ the noren comes in, he finishes what is left on the rail himself, pays you ¥1,0
 (purse.js `earn`, in cash) and puts the staff's own bowl in front of you at your stool, on the house. The number of
 closings helped and bowls served is kept (`bh.ramen.v1` `rush`, `served`).
 
+## The bar in Nonbei Yokocho
+
+A night's work behind the counter of a six-seat bar in the lane by the tracks: the shutter, the lantern, four customers
+served and listened to, a train, last orders and the envelope into the purse (`web/game/nonbei.js`, made and placed
+here as the two rooms above are, `places.json` `bar`). Its own page: docs/BAR.md.
+
 ## What was looked at first
 
 | What | Where it came from (licence) | What was taken |
