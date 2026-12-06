@@ -241,6 +241,7 @@
      "closeup",
      "closeupEnd",
      "dlg",
+     "finds",
      "fmtMin",
      "gcHold",
      "joy",
@@ -1355,6 +1356,23 @@
     ],
     "OERamen": [],
     "OEVending": []
+   }
+  },
+  "finds": {
+   "for": "The field notebook on the walk: the street's small things (manhole covers, stickers, the cat, the shrine's fox, the old city's marks), made round you, noticed by looking or photographed, and the notebook's pages (docs/FINDS.md).",
+   "files": [
+    "web/game/findkit.js",
+    "web/game/finds.js"
+   ],
+   "checks": [
+    "walk",
+    "finds"
+   ],
+   "offers": {
+    "OEFindKit": [],
+    "OEFinds": [
+     "create"
+    ]
    }
   }
  }
