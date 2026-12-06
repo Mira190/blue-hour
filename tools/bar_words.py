@@ -151,8 +151,8 @@ W = {
                                 '他把钱如数放在吧台上，点点头。“晚安。”拉门在小巷那边合上。',
                                 'ちょうどの代金を置いて、会釈。「おやすみなさい」戸が路地のほうで閉まる。'),
 
-    # ---- a woman in a camel coat, waiting for a friend she last drank with here thirty years ago
-    'dyn.bar.michiko.name': ('A woman in a camel coat', '穿驼色大衣的女人', 'キャメルのコートの女性'),
+    # ---- a woman watching the door, waiting for a friend she last drank with here thirty years ago
+    'dyn.bar.michiko.name': ('A woman watching the door', '望着门的女人', '戸を見ている女性'),
     'dyn.bar.michiko.hello': ("“Good evening. Is this… yes, it's still here. May I sit where I can see the door?”",
                               '“晚上好。这里是……对，还在呢。我能坐在看得见门的位子吗？”',
                               '「こんばんは。ここ……ああ、まだあったのね。戸が見える席、いいかしら」'),
@@ -194,9 +194,9 @@ W = {
     'dyn.bar.michiko.bye.warm': ('At the door she turns back. “Thank you for waiting with me.”',
                                  '走到门口，她回过头。“谢谢你陪我一起等。”',
                                  '戸口で振り返る。「一緒に待ってくれて、ありがとう」'),
-    'dyn.bar.michiko.bye.cool': ('She pays, tightens her scarf and goes out into the lane without looking at the door again.',
-                                 '她付了钱，围紧围巾，走进小巷，再没回头看那扇门。',
-                                 '支払いを済ませ、マフラーを締め直して、もう戸を振り返らずに路地へ出ていく。'),
+    'dyn.bar.michiko.bye.cool': ('She pays, buttons her collar and goes out into the lane without looking at the door again.',
+                                 '她付了钱，扣好领口，走进小巷，再没回头看那扇门。',
+                                 '支払いを済ませ、襟元のボタンを留めて、もう戸を振り返らずに路地へ出ていく。'),
 
     # ---- Ren, twenty-three, a delivery rider off his last shift
     'dyn.bar.ren.name': ('Ren, a delivery rider', '外卖骑手阿莲', '配達員のレン'),

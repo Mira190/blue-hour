@@ -427,13 +427,13 @@ window.OENonbei = (function () {
       }
       // the lamps: a white paper lantern over the counter's middle, two bulbs in enamel shades at its ends; their light
       // warm and low, the walls going dark into the corners
-      const shadeM = new THREE.MeshStandardMaterial({ color: 0xe6d6b8, emissive: 0xffa850, emissiveIntensity: 0.3, roughness: 0.9, side: THREE.DoubleSide });
+      const shadeM = new THREE.MeshStandardMaterial({ color: 0x6a5a48, emissive: 0xffb060, emissiveIntensity: 0.55, roughness: 0.95 }); // (one-sided: the bulb inside lights only the paper's inner face, which is not drawn; the paper glows by its own light, as lit paper reads)
       const pend = new THREE.Group(); pend.position.set(-0.15, H_, 0.05); s.add(pend);
       mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.2, 6), std(0x111111), 0, -0.1, 0, pend);
       const paper = mesh(lanternGeo(0.13, 0.3), shadeM, 0, -0.36, 0, pend); // (hung short, over the heads at the counter)
       for (const y of [0.17, -0.17]) mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 16), std(0x1a1a1a, 0.6), 0, y, 0, paper);
       const lamps = [];
-      { const L = new THREE.PointLight(0xffb060, 4.2, 4.5, 2); L.position.set(0, -0.6, 0); pend.add(L); lamps.push(L); } // (the light under the lantern's foot, not inside its paper)
+      { const L = new THREE.PointLight(0xffb060, 4.2, 4.5, 2); L.position.set(0, -0.36, 0); pend.add(L); lamps.push(L); } // (the bulb at the lantern's heart)
       const enamel = std(0x1d2a22, 0.35, 0.3, { side: THREE.DoubleSide });
       for (const x of [-1.05, 0.85]) {
         mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.4, 6), std(0x111111), x, H_ - 0.2, -0.12, s);
