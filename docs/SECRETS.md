@@ -91,6 +91,32 @@ SKY is the story's already), and a deep station stair. Each wants its own hero-l
   the nearest point of the wall, its hiss lost as you stand back; the culvert's room (2.4 s, low, its first reflections
   the channel's width apart); the street's mix pulled back.
 
+## The river could not be seen: its banks were left over the walk
+
+The first stills from the riverside walk showed a concrete wall to the shoulder with a rail on it, and nothing of the
+river. Measured: the Shibuya River's banks stood a median 1.0 m over the walk beside them at Shibuya Stream (92 % of
+the points over 0.5 m) and 0.4 m along its long stretch to Ebisu (44 %); the Meguro River's were level with its walks.
+**The cause**: `pipeline/inland_water.py` takes a channel's bank from the ground beside it as it stood when the step ran,
+and the streets were graded afterwards (`pipeline/street_ground.py`); nothing tied the two together again, so the coping
+and the rail stood where the ground had been. **The fix, at the step**: `python pipeline/inland_water.py --city shibuya
+--relevel` works every walled channel's levels again from the ground as it is now, with the step's own rule (its
+outlines kept: the raw Overture extract they came from is not in the repository), and moves each water with its lower
+bank. After it the Stream's stretch is +0.05 m at the median and the long one +0.22 m. **The check**:
+`tools/inland_check.py`, among the static checks, fails a walled channel whose bank stands a median 0.3 m or more over
+the walk beside it, or more than a third of it over 0.5 m; it names the command that mends it. Reach: all five walled
+channels of the map were re-levelled (the Meguro River moved +0.03 m at the median, the Shibuya River's four stretches
+-0.98, +0.48, +0.13 and -0.26 m); none of the story's frames looks at them.
+
+## The camera in a lane two metres wide
+
+Turned round in the east lane, the chase camera went through the lanterns, the eaves and the signs: the walk's camera
+stops at what the collision world holds, and a part's dressing was not in it. `nav.setCamSolids(key, prisms)` is the
+general answer: a part hands the camera what it hangs over the walker (here each eave, lantern, noren, sign, upper front
+and the crates and pots at the bars' feet, as prisms with a 12 cm margin) while it is built, and takes it back when it
+is let go; `nav.clearFraction` reads it as it reads a room's walls. In the east lane the lens also comes in to the
+shoulder (2.4 m), as the flat's corridor brings it. `tools/secrets_play.js` reads the lens against the drawn meshes, as
+`tools/cam_ceiling.js` does, and `cam_ceiling.js` walks both lanes and the riverside walk once they are built.
+
 ## Built round you
 
 The data (16 KB) once the walk starts; a place's meshes within its `load_m` (Nonbei 75 m, the river 80 m), let go
@@ -126,3 +152,16 @@ the floor drawn, the culvert's frame on the channel's head wall and the falling 
 (rays through the drawn meshes, never the walking grid); the lens turned 16 ways at three pitches at four points along
 each lane and at the river's head, never inside a building and never through an eave, a sign or a wire; both let go
 back at the Scramble. `tools/walk_play.js` has a beat at Nonbei's mouth.
+
+## Not yet
+
+- **Photographs beside the stills.** Wikimedia Commons refused this session's requests (rate-limited), so the stills
+  were not set beside freely licensed photographs of the two places; the places were checked against the sources listed
+  above, as read. To be done from a machine that can reach Commons.
+- **The falling water** reads at night from the plaza's end, faintly from the walk; its sheet is a shader on a plane, and
+  a real one has depth at its lip and spray at its foot. The culvert's interior is a dark box, not modelled to its
+  ribs.
+- **The lanes** have no people of their own (the crowd walks them) and no voices behind the doors but a glass set
+  down; a bar to sit in would be a room of `pastimes.js`'s kind.
+- **The rest of the four candidates**: a landing over the Scramble at the blue hour and a deep station stair.
+- **A real GPU, Safari and iOS** were not tried; the stills are a software renderer's.
