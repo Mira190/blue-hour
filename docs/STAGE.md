@@ -200,6 +200,8 @@ beat goes on"; artscouncil-tokyo.jp (Heaven Artist).
   - in the evening when it is dry, a busk is set up and begun, someone comes to listen, and the walk is handed back;
   - the live house's door offers.
 - `tools/sitdown_play.js` still plays the karaoke box, which now uses the shared lane.
+- `tools/page_probe.js` keeps one page open on the walk and runs each script put in its folder, for looking into a
+  fault step by step without loading the map again (five minutes a load on a session's machine).
 
 ## Not done here
 
