@@ -21,7 +21,7 @@
 //   OEShift.create({ room, A, ui, purse(), people, person(sex, k), month(), wet(), clock(), setClock(...), touch, done() })
 'use strict';
 window.OEShift = (function () {
-  const KEY = 'bh.shift.v1';
+  const KEY = 'bh-shift-v1';
   const START = 22 * 60, END = 29 * 60;           // ten at night to five in the morning, minutes from the evening's midnight
   const WAGE = { base: 1300, night: 1.25 };       // a Center Gai shop's nights: ¥1,300 an hour by day, the legal 25% after ten
   const RATE = { idle: 2.2, wait: 9, busy: 0.18 }; // the shift's minutes a second: the shop empty, Wait pressed, serving

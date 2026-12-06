@@ -164,7 +164,7 @@ A few lines in the player's voice, made from what happened. Each line is a key u
 
 ## What this browser keeps
 
-`localStorage` `bh.shift.v1`: `{ v: 1, nights, paid, met: { who: times }, notes: [{ t, pay, served }] }`. The night
+`localStorage` `bh-shift-v1`: `{ v: 1, nights, paid, met: { who: times }, notes: [{ t, pay, served }] }`. The night
 reads `bh-locals` (locals.js) only to know whether Rie has met you.
 
 ## The goods

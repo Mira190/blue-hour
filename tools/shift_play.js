@@ -9,7 +9,7 @@
 //     fewer than all of the night's people are served;
 //   - the shelves the rush and the delivery emptied are not filled and faced;
 //   - at the end the pay is not the hours at the night rate (¥1,300 x 1.25), not paid into the purse as cash, the night
-//     not kept in this browser (bh.shift.v1), the note empty, the walk not handed back, or its clock not five the next
+//     not kept in this browser (bh-shift-v1), the note empty, the walk not handed back, or its clock not five the next
 //     morning;
 //   - fewer than half of the night's people came in a body of the crowd's cast;
 //   - the page reports an error.
@@ -29,7 +29,7 @@ const ok = m => console.log('ok  ', m);
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
-  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('sh-once')) { sessionStorage.setItem('sh-once', '1'); for (const k of ['bh.shift.v1', 'bh.purse.v1']) localStorage.removeItem(k); } } catch (e) { /* none */ } }, process.env.TIER || 'high');
+  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('sh-once')) { sessionStorage.setItem('sh-once', '1'); for (const k of ['bh-shift-v1', 'bh.purse.v1']) localStorage.removeItem(k); } } catch (e) { /* none */ } }, process.env.TIER || 'high');
   const p = await ctx.newPage();
   p.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error' || /shift|konbini|goods/i.test(m.text())) console.log('console:', m.text().slice(0, 300)); });
@@ -122,7 +122,7 @@ const ok = m => console.log('ok  ', m);
     await p.waitForTimeout(200);
   }
   for (let i = 0; i < 120 && (await G(() => window.__game.pastimes.konbini.on)); i++) { await frames(2); await p.waitForTimeout(200); if (process.env.DEBUG) console.log('  shop:', await G(() => window.__game.pastimes.konbini.phase)); }
-  const end = await G(() => { const g = window.__game, K = g.pastimes.konbini; let kept = null; try { kept = JSON.parse(localStorage.getItem('bh.shift.v1')); } catch (e) { /* none */ } return { on: K.on, clock: g.clock ? { min: g.clock.min, d: g.clock.d } : null, bal: g.purse().balance(), kept, hist: g.purse().history(3) }; });
+  const end = await G(() => { const g = window.__game, K = g.pastimes.konbini; let kept = null; try { kept = JSON.parse(localStorage.getItem('bh-shift-v1')); } catch (e) { /* none */ } return { on: K.on, clock: g.clock ? { min: g.clock.min, d: g.clock.d } : null, bal: g.purse().balance(), kept, hist: g.purse().history(3) }; });
   const st = (await G(() => window.__shiftLast || null));
   console.log(`  the night took ${((Date.now() - t0) / 60000).toFixed(1)} min here, ${iters} looks`);
   if (end.on) fail(`at the end the walk is not handed back (the shop at ${await G(() => window.__game.pastimes.konbini.phase)})`);
