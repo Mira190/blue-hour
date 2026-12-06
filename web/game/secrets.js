@@ -277,7 +277,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
       d.bars.forEach((b, bi) => {
         const R = rnd(b.seed + 1), G = b.lane === 'west' ? geo.frontW : geo.front;
         const ax = b.a[0], ay = b.a[1], bx = b.b[0], by = b.b[1], L = Math.hypot(bx - ax, by - ay), tx = (bx - ax) / L, ty = (by - ay) / L, nx = b.n[0], ny = b.n[1];
-        const z0 = zf[bi], top = b.top, open = bi === ajar || R() < 0.78, eave = 2.45 + R() * 0.15;
+        const z0 = zf[bi], top = b.top, open = bi === ajar || R() < 0.78, eave = (b.lane_dressed ? 2.72 : 2.45) + R() * 0.12; // (higher where the bar's lanterns hang under them, nonbei.js: 2.2 to 2.45 m)
         const P = (s, e, z) => [ax + tx * s + nx * e, ay + ty * s + ny * e, z0 + z];
         const T = [tx, ty, 0], Nn = [nx, ny, 0];
         // the upper floor's cladding: boards, painted tin, or mortar, from over the eave to the roof
