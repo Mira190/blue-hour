@@ -30,7 +30,7 @@ const ok = m => console.log('ok  ', m);
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('bh-onboard', '1'); localStorage.removeItem('bh.secrets.v1'); localStorage.removeItem('bh-notebook'); } catch (e) { /* storage blocked */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('bh-onboard', '1'); localStorage.removeItem('bh-secrets'); localStorage.removeItem('bh-notebook'); } catch (e) { /* storage blocked */ } });
   // (stills at the desktop tier: a software renderer picks the low one for itself)
   if (process.env.STILLS && !phone) await ctx.addInitScript(() => { try { localStorage.setItem('bh-quality', 'high'); } catch (e) { /* storage blocked */ } });
   const p = await ctx.newPage();

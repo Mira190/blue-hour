@@ -238,8 +238,8 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
     let data = null, pending = false, failed = false, t = 0, inside = null, found = loadFound();
     const live = {};      // id -> { root, dispose(), tick(dt) }
     const U = { uLamp: { value: 0 }, uGlow: { value: 0 }, uTrA: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uTrB: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uTrZ: { value: new THREE.Vector2(0, 0) }, uT: { value: 0 }, uNightW: { value: 0 } };
-    function loadFound() { try { return JSON.parse(localStorage.getItem('bh.secrets.v1') || '{}') || {}; } catch (e) { return {}; } }
-    function saveFound() { try { localStorage.setItem('bh.secrets.v1', JSON.stringify(found)); } catch (e) { /* storage blocked: kept for this page */ } }
+    function loadFound() { try { return JSON.parse(localStorage.getItem('bh-secrets') || '{}') || {}; } catch (e) { return {}; } }
+    function saveFound() { try { localStorage.setItem('bh-secrets', JSON.stringify(found)); } catch (e) { /* storage blocked: kept for this page */ } }
 
     function fetchData() {
       pending = true;
