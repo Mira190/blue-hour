@@ -503,6 +503,108 @@ window.OEFindKit = (function () {
     return { group, size: L, dispose: () => { for (const g of geos) g.dispose(); steel.dispose(); head.dispose(); } };
   }
 
+
+  // ------------------------------------------------------------------ the stations' stamps (docs/FINDS.md "The stamp rally")
+  // Japan's stations keep a commemorative stamp at a stand by the gate, and walkers carry a book to press them in. Five,
+  // one for each line's way in round the crossing, each this game's own design: a shape, a motif of the place, the line's
+  // name and the station's, in one colour of ink, as a rubber stamp is. Nothing of any railway's own artwork or mark.
+  const STAMPS = {
+    jr: { ink: '#2c6e3f', shape: 'circle', jp: '渋谷駅 ハチ公口', en: 'SHIBUYA', motif: 'hachiko' },
+    keio: { ink: '#6b3d8f', shape: 'flower', jp: '井の頭線 渋谷', en: 'INOKASHIRA LINE', motif: 'hydrangea' },
+    ginza: { ink: '#c0561d', shape: 'arch', jp: '銀座線 渋谷', en: 'GINZA LINE', motif: 'viaduct' },
+    toyoko: { ink: '#a3192f', shape: 'square', jp: '東横線 渋谷', en: 'TOYOKO LINE', motif: 'river' },
+    dentoshi: { ink: '#1f5b96', shape: 'octagon', jp: '田園都市線・半蔵門線 渋谷', en: 'DEN-EN-TOSHI · HANZOMON', motif: 'crossing' },
+  };
+  // draw a stamp's design in black on a transparent canvas of n x n (the print and the stand's sample both take it)
+  function stampArt(id, n) {
+    const S = STAMPS[id], c = canvas(n, n), g = c.getContext('2d'), C = n / 2;
+    g.strokeStyle = g.fillStyle = '#000'; g.lineJoin = 'round'; g.lineCap = 'round';
+    const lw = n * 0.018;
+    // the border, by shape: a double line, as a stamp's rim is cut
+    const border = (inset, w) => {
+      g.lineWidth = w; g.beginPath();
+      const r = C - inset;
+      if (S.shape === 'circle') g.arc(C, C, r, 0, 7);
+      else if (S.shape === 'square') round(g, inset, inset, n - 2 * inset, n - 2 * inset, n * 0.06);
+      else if (S.shape === 'octagon') { for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; g.lineTo(C + Math.cos(a) * r, C + Math.sin(a) * r); } g.closePath(); }
+      else if (S.shape === 'arch') { g.moveTo(inset, n - inset); g.lineTo(inset, C * 0.9); g.arc(C, C * 0.9, r, Math.PI, 0); g.lineTo(n - inset, n - inset); g.closePath(); }
+      else { for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, rr = r * (0.93 + 0.07 * Math.cos(a * 6)); g.lineTo(C + Math.cos(a) * rr, C + Math.sin(a) * rr); } g.closePath(); } // a flower's scalloped edge
+      g.stroke();
+    };
+    border(n * 0.03, lw * 1.6); border(n * 0.075, lw * 0.7);
+    g.save();
+    // the motif, in the middle third
+    const m = S.motif;
+    if (m === 'hachiko') { // an Akita standing, as the statue does: deep chest, long muzzle, ears up and pricked, the tail curled over the back
+      const s = n / 300; g.translate(C - 4 * s, C + 2 * s);
+      g.beginPath(); g.moveTo(-46 * s, -6 * s); g.quadraticCurveTo(-40 * s, -20 * s, -10 * s, -16 * s); g.lineTo(40 * s, -14 * s); g.quadraticCurveTo(54 * s, -12 * s, 52 * s, 4 * s); g.lineTo(48 * s, 14 * s); g.lineTo(-30 * s, 18 * s); g.quadraticCurveTo(-48 * s, 14 * s, -46 * s, -6 * s); g.fill(); // body
+      g.beginPath(); g.moveTo(-40 * s, -10 * s); g.lineTo(-54 * s, -38 * s); g.lineTo(-40 * s, -46 * s); g.lineTo(-28 * s, -20 * s); g.fill(); // neck
+      g.beginPath(); g.ellipse(-50 * s, -46 * s, 15 * s, 11 * s, -0.2, 0, 7); g.fill(); // head
+      g.beginPath(); g.moveTo(-60 * s, -50 * s); g.lineTo(-86 * s, -42 * s); g.lineTo(-84 * s, -36 * s); g.lineTo(-58 * s, -38 * s); g.fill(); // the long muzzle
+      g.beginPath(); g.moveTo(-50 * s, -54 * s); g.lineTo(-48 * s, -76 * s); g.lineTo(-40 * s, -54 * s); g.fill(); // ear, pricked
+      g.beginPath(); g.moveTo(-42 * s, -54 * s); g.lineTo(-36 * s, -72 * s); g.lineTo(-32 * s, -52 * s); g.fill();
+      for (const [x, k] of [[-38, 0], [-26, 1], [30, 0], [42, 1]]) { g.fillRect(x * s, 12 * s, 7 * s, (36 - k * 2) * s); g.fillRect((x - 2) * s, (46 - k * 2) * s, 10 * s, 4 * s); } // legs and paws
+      g.lineWidth = 8 * s; g.beginPath(); g.arc(46 * s, -26 * s, 11 * s, Math.PI * 0.85, Math.PI * 2.35); g.stroke(); // the curled tail over the back
+      g.lineWidth = 3 * s; g.beginPath(); g.moveTo(-96 * s, 56 * s); g.lineTo(96 * s, 56 * s); g.stroke(); // the plinth's line
+    } else if (m === 'hydrangea') {
+      const r = n * 0.035;
+      for (let i = 0; i < 19; i++) { const a = i * 2.399, d = Math.sqrt(i) * r * 1.35, x = C + Math.cos(a) * d, y = C - n * 0.04 + Math.sin(a) * d; for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x + Math.cos(k * Math.PI / 2) * r * 0.45, y + Math.sin(k * Math.PI / 2) * r * 0.45, r * 0.42, r * 0.32, k * Math.PI / 2, 0, 7); g.fill(); } }
+      g.lineWidth = lw; g.beginPath(); g.moveTo(n * 0.24, n * 0.66); g.lineTo(n * 0.76, n * 0.66); g.stroke(); // the track
+      g.fillRect(n * 0.3, n * 0.6, n * 0.4, n * 0.05); // two cars, low
+    } else if (m === 'viaduct') {
+      g.lineWidth = lw * 1.2;
+      for (let i = 0; i < 3; i++) { const x = n * (0.22 + i * 0.2); g.beginPath(); g.moveTo(x, n * 0.66); g.lineTo(x, n * 0.52); g.arc(x + n * 0.1, n * 0.52, n * 0.1, Math.PI, 0); g.lineTo(x + n * 0.2, n * 0.66); g.stroke(); }
+      g.fillRect(n * 0.18, n * 0.38, n * 0.64, n * 0.035); // the deck
+      round(g, n * 0.3, n * 0.27, n * 0.32, n * 0.1, n * 0.03); g.fill(); // a car, coming out of the building
+      g.clearRect(n * 0.34, n * 0.29, n * 0.05, n * 0.04); g.clearRect(n * 0.42, n * 0.29, n * 0.05, n * 0.04); g.clearRect(n * 0.5, n * 0.29, n * 0.05, n * 0.04);
+    } else if (m === 'river') {
+      g.lineWidth = lw * 1.1;
+      for (let i = 0; i < 3; i++) { g.beginPath(); for (let x = n * 0.2; x <= n * 0.8; x += 2) g.lineTo(x, n * (0.6 + i * 0.06) + Math.sin(x / n * 26) * n * 0.012); g.stroke(); }
+      g.beginPath(); g.moveTo(n * 0.26, n * 0.5); g.lineTo(n * 0.26, n * 0.38); g.quadraticCurveTo(C, n * 0.2, n * 0.74, n * 0.38); g.lineTo(n * 0.74, n * 0.5); g.stroke(); // the old terminal's round roof
+      for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(n * (0.33 + i * 0.085), n * 0.42, n * 0.022, n * 0.035, 0, 0, 7); g.stroke(); } // its eye-shaped windows
+    } else if (m === 'crossing') {
+      g.save(); g.translate(C, C - n * 0.02); g.rotate(Math.PI / 4);
+      for (let i = -3; i <= 3; i++) g.fillRect(i * n * 0.045 - n * 0.015, -n * 0.18, n * 0.03, n * 0.12);
+      for (let i = -3; i <= 3; i++) g.fillRect(-n * 0.18, i * n * 0.045 - n * 0.015, n * 0.12, n * 0.03);
+      g.restore();
+      g.lineWidth = lw * 0.8; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(C, n * 0.62, n * (0.06 + i * 0.04), Math.PI, 0); g.stroke(); } // the line underground, its rings
+    }
+    g.restore();
+    // the words: the line and the station round the top and bottom, a date box left blank for the print's
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    // (the words kept inside the rim: a round or eight-sided stamp is narrower at its top and foot than across its middle)
+    const narrow = S.shape === 'circle' || S.shape === 'octagon' || S.shape === 'flower';
+    g.font = `800 ${Math.round(n * (S.jp.length > 9 ? 0.054 : 0.068))}px ${JP}`; g.fillText(S.jp, C, S.shape === 'arch' ? n * 0.78 : narrow ? n * 0.235 : n * 0.2, n * (narrow ? 0.6 : S.shape === 'arch' ? 0.66 : 0.78));
+    g.font = `700 ${Math.round(n * 0.038)}px "JetBrains Mono", monospace`; g.fillText(S.en, C, S.shape === 'arch' ? n * 0.86 : narrow ? n * 0.8 : n * 0.86, n * (narrow ? 0.56 : 0.72));
+    return c;
+  }
+  // the stand: a steel pedestal with a sloped top, the stamp in its box on a chain, the ink pad, and over it a card with
+  // the stamp's print and 記念スタンプ, as stations keep them
+  function makeStampStand(f, q) {
+    const geos = [], mats = [], group = new THREE.Group();
+    const steel = new THREE.MeshStandardMaterial({ color: 0x9da3a8, roughness: 0.4, metalness: 0.8 }), wood = new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.65 }), black = new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.6 }), pad = new THREE.MeshStandardMaterial({ color: 0x232327, roughness: 0.95 });
+    mats.push(steel, wood, black, pad);
+    const add = (g, m, x, y, z, rx = 0) => { geos.push(g); const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.x = rx; group.add(o); return o; };
+    add(new THREE.CylinderGeometry(0.2, 0.22, 0.02, 24), steel, 0, 0.01, 0); // the foot
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 12), steel, 0, 0.46, 0);  // the post
+    const top = add(new THREE.BoxGeometry(0.5, 0.025, 0.36), steel, 0, 0.93, 0, -0.2); // the sloped top
+    add(new THREE.BoxGeometry(0.14, 0.05, 0.11), wood, -0.12, 0.965, 0.01, -0.2);       // the stamp's box
+    add(new THREE.CylinderGeometry(0.018, 0.022, 0.07, 12), black, -0.12, 1.02, 0.01);   // its handle
+    add(new THREE.BoxGeometry(0.12, 0.02, 0.09), pad, 0.12, 0.955, 0.0, -0.2);          // the pad
+    // the card: the stamp's print on cream card, held over the top on a frame
+    const sc = canvas(q.px, Math.round(q.px * 1.25)), sg = sc.getContext('2d'), W2 = sc.width, H2 = sc.height;
+    sg.fillStyle = '#f3ecd9'; sg.fillRect(0, 0, W2, H2);
+    sg.fillStyle = '#20201f'; sg.font = `800 ${Math.round(W2 * 0.1)}px ${JP}`; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText('記念スタンプ', W2 / 2, H2 * 0.09);
+    const art = stampArt(f.stamp, Math.round(W2 * 0.82)), tint = canvas(art.width, art.height), tg = tint.getContext('2d');
+    tg.drawImage(art, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = STAMPS[f.stamp].ink; tg.fillRect(0, 0, art.width, art.height);
+    sg.drawImage(tint, W2 * 0.09, H2 * 0.2);
+    const ctex = texOf(sc), cmat = new THREE.MeshStandardMaterial({ map: ctex, roughness: 0.85 }); mats.push(cmat);
+    const card = add(new THREE.PlaneGeometry(0.3, 0.375), cmat, 0, 1.32, -0.12);
+    add(new THREE.BoxGeometry(0.32, 0.395, 0.012), steel, 0, 1.32, -0.127);
+    add(new THREE.CylinderGeometry(0.008, 0.008, 0.25, 8), steel, 0, 1.03, -0.13);
+    void top; void card;
+    return { group, size: 0.6, focus: new THREE.Vector3(0, 1.1, 0), dispose: () => { for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); ctex.dispose(); } };
+  }
   // ------------------------------------------------------------------ placing
   function make(f, q) {
     let m = null;
@@ -512,6 +614,7 @@ window.OEFindKit = (function () {
     else if (f.kind === 'torii') m = makeTorii(f, q);
     else if (f.kind === 'mitten') m = makeMitten(f, q);
     else if (f.kind === 'rail') m = makeRail(f, q);
+    else if (f.kind === 'stamp') m = makeStampStand(f, q);
     else m = makePrint(f, q);
     if (!m) return null;
     const g = m.group, at = new THREE.Vector3();
@@ -536,8 +639,8 @@ window.OEFindKit = (function () {
     g.name = `find_${f.id}`;
     g.updateMatrixWorld(true);
     if (m.focus) at.copy(g.localToWorld(m.focus.clone()));
-    g.traverse(o => { if (o.isMesh) { o.castShadow = f.kind === 'cat' || f.kind === 'beast' || f.kind === 'torii'; o.receiveShadow = true; o.userData.find = f.id; } });
+    g.traverse(o => { if (o.isMesh) { o.castShadow = f.kind === 'cat' || f.kind === 'beast' || f.kind === 'torii' || f.kind === 'stamp'; o.receiveShadow = true; o.userData.find = f.id; } });
     return { group: g, at, n, size: f.size || m.size, tick: m.tick || null, dispose: m.dispose };
   }
-  return { make, COVER, PRINT, hash };
+  return { make, COVER, PRINT, STAMPS, stampArt, hash };
 })();
