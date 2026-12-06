@@ -195,6 +195,24 @@ const ok = m => console.log('ok  ', m);
     return bad;
   }, N.bars);
   if (fronts.length) fail(`bars' fronts off their rows' faces: ${JSON.stringify(fronts.slice(0, 5))}`); else ok(`every bar's front on its row's face (${N.bars.length})`);
+  // the bar's own lane (docs/BAR.md, nonbei.js) hangs its neighbours' sign boxes on the west row's fronts: each on the
+  // front as drawn (a ray from it towards the row meets the wall within 0.3 m), not in the air in front of it
+  const signs = await G(() => {
+    const g = window.__game, T = window.THREE, rc = new T.Raycaster(), lane = g.world.getObjectByName('bar_lane');
+    if (!lane) return null;
+    const walls = []; g.world.traverse(q => { if (q.isMesh && /secret_nonbei_front|secret_nonbei_wood/.test(q.name)) walls.push(q); });
+    const out = [];
+    lane.updateMatrixWorld(true);
+    lane.traverse(q => {
+      if (!q.isMesh || !q.geometry || !q.geometry.parameters || q.geometry.parameters.height == null || Math.abs(q.geometry.parameters.height - 0.42) > 0.01 || q.geometry.parameters.depth == null) return;
+      const w = q.getWorldPosition(new T.Vector3()); rc.set(w, new T.Vector3(1, 0, 0)); rc.far = 3;
+      const h = rc.intersectObjects(walls, false)[0];
+      out.push({ at: [+w.x.toFixed(2), +(-w.z).toFixed(2)], d: h ? +h.distance.toFixed(2) : null });
+    });
+    return out;
+  });
+  if (signs === null) ok('(the bar\'s lane not built here)');
+  else { const off = signs.filter(q => q.d == null || q.d > 0.3); if (off.length) fail(`the bar's sign boxes off the west row's fronts: ${JSON.stringify(off.slice(0, 4))} of ${signs.length}`); else ok(`the bar's ${signs.length} sign boxes on the west row's fronts`); }
   const feet = await G(() => { const g = window.__game, me = g.player; return [me.x, me.y, me.z]; });
   const under = (await drawnDown([feet], 1.0))[0];
   if (!under.length || Math.abs(under[0].z - feet[2]) > 0.08) fail(`the walker's feet are off the floor drawn (${feet[2].toFixed(3)} over ${JSON.stringify(under)})`); else ok('the walker\'s feet on the floor drawn');
