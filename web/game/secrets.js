@@ -533,7 +533,9 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         wall: litMat(U, { rough: 0.85 }), tunnel: tunnelMat(), lip: litMat(U, { rough: 0.25, metal: 0.8 }),
         film: filmMat(), foam: foamMat(), cutter: new THREE.MeshBasicMaterial({ colorWrite: false }),
       };
-      if (window.OEPbr) OEPbr.load().then(() => { if (!live.river) return; OEPbr.apply(mats.wall, { set: 'concrete_pavers', tile_m: [3, 3], vary: 0, normal: 0.4 }, { small: true }); mats.wall.map = null; mats.wall.color.setRGB(1, 1, 1); mats.wall.needsUpdate = true; // (its relief only: the colour is the vertices', and apply() divides it by the map's mean, which with the map taken off left the concrete twice as bright) }).catch(() => {});
+      // (the concrete's relief only: the colour is the vertices', and apply() divides it by the map's mean, which with the
+      // map taken off left the concrete twice as bright)
+      if (window.OEPbr) OEPbr.load().then(() => { if (!live.river) return; OEPbr.apply(mats.wall, { set: 'concrete_pavers', tile_m: [3, 3], vary: 0, normal: 0.4 }, { small: true }); mats.wall.map = null; mats.wall.color.setRGB(1, 1, 1); mats.wall.needsUpdate = true; }).catch(() => {});
       for (const [k, g] of Object.entries(geo)) {
         if (!g.n) continue;
         const m = new THREE.Mesh(g.build(), mats[k]); m.name = 'secret_river_' + k; m.matrixAutoUpdate = false; m.updateMatrix();
