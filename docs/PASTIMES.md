@@ -24,8 +24,10 @@ named after a real shop, maker or brand: the shop's fascia says カプセルト�
 - **The machine** (`gacha.js` `unit`): the common form of the type, 44 × 40 × 86 cm: a clear window with the series'
   card at its top and a pile of capsules under it, a steel coin plate with three slots and the price, a crank, a chute
   with a hinged flap. Twelve machines share one geometry for each shape.
-- **The play** (`pastimes.js`): E (or a tap) facing a lower machine. The coins go in (from the walk's purse where the
-  walk keeps one: `o.purse`, not yet; else the play is free), the crank is turned two full turns, clockwise, against
+- **The play** (`pastimes.js`): E (or a tap) facing a lower machine. ¥300 goes in, in coins from the walk's purse
+  (`purse.js`, docs/PURSE.md: the machines take coins only, the card's line dimmed on the purse's plate). Short of
+  coins, the machine is not turned and says so, and Again is not given either (it once set the crank going whatever
+  the coins said: `pay` now answers, and `tools/pastime_play.js` plays Again with ¥200 left). Then the crank is turned two full turns, clockwise, against
   its ratchet (a click every 30 degrees): E held, or the dial dragged round on a phone or with the mouse, an
   anticlockwise drag holding as a ratchet holds. The turn's end lets a capsule go: it falls under gravity down the
   chute, bounces twice and rolls to the flap. Take it out: the capsule comes to the lens, the halves twist on their

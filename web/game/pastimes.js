@@ -327,11 +327,12 @@ window.OEPastimes = (function () {
     function count() { const s = play.u.series, n = s.kinds.filter(k => book.have[k]).length; ui.$('gp-count').textContent = OEI18n.t('gacha.count', { n, of: s.kinds.length }); }
     // the coins: from the walk's purse (purse.js), coins only, as the street's machines take; its balance shown while you play
     function pay(u) {
-      if (!coins(u.series.price, 'gacha')) { say(OEI18n.t('gacha.say.short', { price: `¥${u.series.price}` })); buttons([{ label: OEI18n.t('gacha.btn.leave'), key: 'Esc', act: () => stop() }]); play.phase = 'broke'; return; }
+      if (!coins(u.series.price, 'gacha')) { say(OEI18n.t('gacha.say.short', { price: `¥${u.series.price}` })); buttons([{ label: OEI18n.t('gacha.btn.leave'), key: 'Esc', act: () => stop() }]); play.phase = 'broke'; ui.crank.hidden = true; return false; }
       [0, 0.16, 0.3].forEach((d, i) => setTimeout(() => A.toy && A.toy('coin', 1 + i * 0.03), 250 + d * 1000));
       play.phase = 'in'; play.t = 0;
       say((o.touch ? OEI18n.t('gacha.say.turn_touch') : OEI18n.t('gacha.say.turn')));
       buttons([{ label: OEI18n.t('gacha.btn.turn'), key: 'E', primary: true, hold: true, act: () => {} }, { label: OEI18n.t('gacha.btn.collection'), key: 'C', act: () => collection(true) }, { label: OEI18n.t('gacha.btn.leave'), key: 'Esc', act: () => stop() }]);
+      return true;
     }
     // a price paid in coins from the walk's purse, or not: the purse's plate shows what is left (a page with no purse plays free)
     function coins(y, what) {
@@ -405,7 +406,9 @@ window.OEPastimes = (function () {
       ui.$('gp-card').hidden = true;
       p.ang = 0; p.push = 0; p.u.crank.rotation.z = 0; ui.$('gp-turn-k').style.transform = 'scaleX(0)';
       p.u.flap.rotation.x = 0;
-      pay(p.u);
+      // (another turn only if it was paid: short of coins, the machine stays as it is and says so, pay above. Again set
+      // the crank going whatever pay said, and a player with no coins turned it for nothing)
+      if (!pay(p.u)) return;
       p.phase = 'crank'; p.t = 1; ui.crank.hidden = false;
     }
     function stop(now) {
