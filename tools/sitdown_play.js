@@ -229,6 +229,69 @@ const ok = m => console.log('ok  ', m);
     }
   }
 
+  // ================================================================ the closing rush at the ramen counter
+  // (after half past nine the machine offers a hand to the master: tickets faster than one cook keeps up with for a minute
+  // and a half; played by the bench's buttons, keys 1 to 5 on a desktop and taps on a phone, each step the one a quick
+  // cook would take next (ramen.js rushState().hint); then the wage into the purse and the staff's bowl)
+  if (process.env.ONLY === 'rush') { // (its own run: check.sh's ride3, on a desktop and a phone)
+    await G(() => { const g = window.__game; g.setClock(g.clock.y, g.clock.m, g.clock.d, 22 * 60 + 30); });
+    if (await door('ramen', /ramen|ラーメン|拉面/i, 'rush')) {
+      const R = () => G(() => window.__game.pastimes.ramen.state);
+      for (let i = 0; i < 80 && ((await R()) || {}).phase !== 'machine'; i++) await p.waitForTimeout(250);
+      await p.waitForTimeout(600);
+      const menu = await G(() => [...document.querySelectorAll('#gp-acts .btn')].map(e => e.textContent));
+      const ri = menu.findIndex(t => /closing|打烊|閉店/i.test(t));
+      if (ri < 0) fail(`at half past ten the machine does not offer the closing rush (${JSON.stringify(menu)})`);
+      else {
+        ok(`at half past ten the machine offers: "${menu[ri].replace(/\s*\d$/, '')}"`);
+        const cash0 = await G(() => { const P = window.__game.purse && window.__game.purse(); return P ? P.balance().cash : null; });
+        await press(`Digit${ri + 1}`, ri);
+        let r = null; for (let i = 0; i < 40 && ((r = await R()) || {}).phase !== 'rush'; i++) { await frames(2); await p.waitForTimeout(150); }
+        if (!r || r.phase !== 'rush') fail(`chosen, the rush did not begin (at "${r && r.phase}")`);
+        else {
+          ok('behind the counter: the rush begun');
+          const acts = ['noodles', 'tare', 'broth', 'lift', 'serve'], did = {};
+          let shots = 0;
+          const t0w = Date.now();
+          for (let i = 0; i < 6000 && Date.now() - t0w < 25 * 60000; i++) {
+            // (the page's frames played until there is a step to take, up to two seconds of the rush, in one call)
+            r = await G(() => { const g = window.__game, rm = g.pastimes.ramen; for (let k = 0; k < 40; k++) { const st = rm.state; if (!st || st.phase !== 'rush' || st.rush.hint) return st; g.frame(0.05); } return rm.state; });
+            if (!r || r.phase !== 'rush') break;
+            const h = r.rush.hint;
+            if (h) { const k = acts.indexOf(h); await press(`Digit${k + 1}`, k); did[h] = (did[h] || 0) + 1; }
+            await quiet(); await frames(1); await p.waitForTimeout(20);
+            if (process.env.RUSH_SECS && r.rush.t > +process.env.RUSH_SECS) break;
+            if (process.env.STILLS && shots < 3 && r.rush.t > [12, 40, 70][shots]) { await still(`rush-${shots + 1}`); shots++; }
+          }
+          r = await R();
+          const S = r && r.rush, said = await G(() => document.getElementById('gp-say').textContent);
+          if (!r || r.phase !== 'rushdone' || !S) fail(`the rush did not close (${JSON.stringify(r)})`);
+          else {
+            ok(`the rush: ${S.tickets} tickets in ${S.t} s, ${S.served} bowls served, the line at most ${S.maxQ}, the master's nod ${S.nods} times and his glance ${S.glances}; each step pressed: ${JSON.stringify(did)}`);
+            if (S.tickets < 14) fail(`only ${S.tickets} tickets came off the machine`);
+            if (S.served < 4) fail(`only ${S.served} bowls served by a cook taking each next step`);
+            if (S.maxQ < 2) fail('the tickets never came faster than they were served (the line was never two)');
+            if (!S.nods) fail('the master never nodded at a good bowl');
+            if (!said) fail('the master said nothing at closing');
+            const cash1 = await G(() => { const P = window.__game.purse && window.__game.purse(); return P ? P.balance().cash : null; });
+            if (cash0 != null && cash1 - cash0 !== 1000) fail(`the hour was not paid into the purse (${cash0} then ${cash1})`); else ok(`closing: "${said}", the hour paid (¥${cash1 - cash0})`);
+            await still('rush-4-closed');
+            await press('KeyE', 0);
+            for (let i = 0; i < 80 && ((r = await R()) || {}).phase !== 'served'; i++) { await quiet(); await frames(4); await p.waitForTimeout(150); }
+            if (!r || r.phase !== 'served' || !r.bowl) fail(`the staff's bowl did not come (${JSON.stringify(r)})`);
+            else {
+              const cash2 = await G(() => { const P = window.__game.purse && window.__game.purse(); return P ? P.balance().cash : null; });
+              if (cash2 !== cash1) fail(`the staff's bowl was charged (${cash1} then ${cash2})`); else ok('the staff\'s bowl in front of you, on the house');
+              await still('rush-5-makanai');
+            }
+          }
+        }
+      }
+      if (await G(() => window.__game.pastimes.on)) await G(() => window.__game.pastimes.ramen.leave());
+      await outBack('ramen shop after the rush');
+    }
+  }
+
   // ---- walked away: the doors let go
   const gone = await G(async () => {
     const g = window.__game, P = g.pastimes, q = P.sites()[0];

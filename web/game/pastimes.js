@@ -58,7 +58,7 @@ window.OEPastimes = (function () {
     const roomDone = get => () => { const S = get().street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.3, y: S.at[1] + S.n[1] * 1.3, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && roomShot) o.ended({ pos: o.camera.position.clone(), look: roomShot.look.clone() }); roomShot = null; roomFrom = null; };
     let karaoke = null, ramen = null, bar = null;
     if (window.OEKaraoke) karaoke = OEKaraoke.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, ui: roomUi(), done: roomDone(() => karaoke) });
-    if (window.OERamen) ramen = OERamen.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => ramen) });
+    if (window.OERamen) ramen = OERamen.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, clock: o.clock, ui: roomUi(), done: roomDone(() => ramen) });
     // and a night behind the counter of a bar in Nonbei Yokocho, by the tracks (nonbei.js, docs/BAR.md)
     if (window.OENonbei) bar = OENonbei.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => bar) });
     const sites = [['karaoke', karaoke], ['ramen', ramen], ['bar', bar]].filter(([, m]) => m).map(([id, mod]) => ({ id, mod, front: null, root: null }));
