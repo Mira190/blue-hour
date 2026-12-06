@@ -1398,6 +1398,9 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const g = window.__game, S = g.pursuit && g.pursuit(), P = g.player;
         if (!S) return { why: 'no pursuits on the walk' };
         g.hold(true); S.clear();
+        const was = { mode: P.mode, x: P.x, y: P.y, z: P.z, h: P.h }, car = g.myCar() ? Object.assign({}, g.myCar().D.st) : null;
+        // (and given back as it was, on foot where you stood, your car where it stood: the beats after this one begin from there)
+        const back = () => { S.clear(); if (P.mode === 'car' && was.mode !== 'car') { const st = g.myCar().D.st; Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); g.exitCar(); } if (car) { const m = g.myCar(); Object.assign(m.D.st, car, { vx: 0, vy: 0, v: 0, speed: 0 }); m.C.place(car.x, car.y, car.z, car.h); } Object.assign(P, { x: was.x, y: was.y, z: was.z, h: was.h, speed: 0 }); g.advance(0.1); };
         let c = null;
         for (let i = 0; i < 300 && !c; i++) {
           for (const q of g.cars.live) {
@@ -1412,20 +1415,20 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           }
           if (!c) g.advance(0.25);
         }
-        if (!c) return { why: 'no taxi on the move to set your car behind' };
-        if (!S.offer()) return { why: 'the phone did not ring with a taxi ahead' };
+        if (!c) { back(); return { why: 'no taxi on the move to set your car behind' }; }
+        if (!S.offer()) { back(); return { why: 'the phone did not ring with a taxi ahead' }; }
         g.advance(0.1);
         const a = g.currentAction(), prompt = a ? a.text : '';
-        if (!a || !/phone/i.test(prompt)) return { why: `E offers "${prompt}" with the phone ringing` };
+        if (!a || !/phone/i.test(prompt)) { back(); return { why: `E offers "${prompt}" with the phone ringing` }; }
         a.act();
         for (let i = 0; i < 40 && g.dlg.open && !g.dlg.hasChoices; i++) { g.dlg.next(); g.advance(0.1); }
-        if (!g.dlg.hasChoices) return { why: 'the call has no choices' };
+        if (!g.dlg.hasChoices) { back(); return { why: 'the call has no choices' }; }
         g.dlg.choose(0);
         for (let i = 0; i < 20; i++) g.advance(0.2);
         const e = document.querySelector('#g-walk-where .chase'), panel = e && !e.hidden ? e.textContent.replace(/\s+/g, ' ') : '';
         const tail = { prompt, panel, job: !!S.job, dots: e ? e.querySelectorAll('.ch-dots i').length : 0 };
-        S.clear();
-        return { tail };
+        back();
+        return { tail, mode: P.mode };
       });
       await p.evaluate(() => window.__game.hold(false));
       if (pu.why) fail(`pursuits: ${pu.why}`);
