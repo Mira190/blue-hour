@@ -50,7 +50,7 @@ const ok = m => console.log('ok  ', m);
   const still = async name => { if (!process.env.STILLS) return; await p.waitForTimeout(400); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 85 }); };
   const W = await G(() => ({ w: innerWidth, h: innerHeight }));
   const tapBtn = async i => { // (a button tapped once it is there to see, in the middle of its box)
-    const el = p.locator('#gp-acts .btn').nth(i);
+    const el = i < 0 ? p.locator('#gp-acts .btn').last() : p.locator('#gp-acts .btn').nth(i); // (-1: the last, the way out)
     if (!(await el.waitFor({ state: 'visible', timeout: 20000 }).then(() => true).catch(() => false))) { console.log('the bar:', await G(() => { const a = document.getElementById('gp-acts'); return a ? `${a.children.length} buttons, ${a.offsetParent ? 'shown' : 'not shown'}: ${a.textContent.slice(0, 80)}` : 'no #gp-acts'; })); return false; }
     const bb = await el.boundingBox().catch(() => null); if (!bb) return false;
     await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
@@ -124,7 +124,7 @@ const ok = m => console.log('ok  ', m);
       st = await B();
       if (!(st && st.peak >= 1)) fail(`nobody stopped to listen (${JSON.stringify(st)})`); else ok(`${st.peak} stopped to listen; ${st.coins} coins thrown`);
       await still('busk-3-crowd');
-      await press('Escape', 2); // pack up
+      await press('Escape', -1); // pack up
       for (let i = 0; i < 30 && (st = await B()) && st.phase !== 'pack'; i++) { await frames(2); await p.waitForTimeout(200); }
       await frames(6);
       const after = await G(() => { const g = window.__game, f = g.voice() && g.voice().feed, b = window.OEPerform.book(), say = document.getElementById('gp-say'); return { posts: f ? f.posts().filter(q => q.kind === 'clip').length : -1, fans: b.fans, clips: b.clips.length, say: say ? say.textContent : '' }; });
