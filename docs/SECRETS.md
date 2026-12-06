@@ -58,6 +58,11 @@ SKY is the story's already), and a deep station stair. Each wants its own hero-l
   out over the eave (袖看板) read up and down the lane; the upper floor in vertical boards, painted corrugated tin or
   mortar, with a small window (a third lit), an air conditioner's outdoor unit on its bracket and an electricity meter.
   Wires sag across the east lane overhead.
+- **Beside the bar** (docs/BAR.md, `web/game/nonbei.js`): the six-seat bar you can mind for a night has its own front on
+  the middle block's west face. My fronts leave its 2.3 m of frontage to it (`pipeline/hidden.py` reads its place from
+  `web/assets/pastimes/places.json` and cuts the face into bars either side of it), and in that lane its string of paper
+  lanterns, its neighbours' sign boxes and the gate's board are the lane's: my bars there hang no lantern and no lit sign
+  of their own, keep their lanterns' light on the fronts, and hand the camera a strip along the row where the bar's hang.
 - **The door ajar**: one bar in the west row has its door slid half open, and behind it a room a metre and a half deep:
   the counter and its top, two red stool tops, a shelf of bottles, the menu in paper strips on the back wall (焼鳥 ¥200,
   もつ煮 ¥500 ...), a bare bulb. Now and then, near it, a glass is set down on the counter (`audio.js glass`).

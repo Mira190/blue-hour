@@ -308,6 +308,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         geo.front.quad(P(0, 0.02, eave + 0.1), P(L, 0.02, eave + 0.1), P(L, 0.5, eave - 0.02), P(0, 0.5, eave - 0.02), [nx * 0.24, ny * 0.24, 0.97], eaveCol.map(v => v * 1.5), uvOf([CELL.boards[0], CELL.boards[1], CELL.boards[0] + (CELL.boards[2] - CELL.boards[0]) * L / 1.2, CELL.boards[3]])); // (corrugated tin: its ribs down the slope, 15 cm apart)
         geo.metal.quad(P(0, 0.5, eave - 0.02), P(L, 0.5, eave - 0.02), P(L, 0.5, eave - 0.07), P(0, 0.5, eave - 0.07), Nn, eaveCol.map(v => v * 0.8));
         camBox(b, z0, 0, L, 0, 0.52, eave - 0.1, eave + 0.14);
+        if (b.lane_dressed) camBox(b, z0, 0, L, 0, 0.72, 1.25, eave); // (the bar's lanterns and its neighbours' sign boxes along this row, nonbei.js)
         if (hTop > eave + 0.2) camBox(b, z0, 0, L, -0.3, 0.36, eave, hTop); // (and the upper floor's front, with its units and window frames)
         geo.metal.quad(P(L, 0.02, eave + 0.08), P(0, 0.02, eave + 0.08), P(0, 0.5, eave - 0.04), P(L, 0.5, eave - 0.04), [0, 0, -1], eaveCol.map(v => v * 0.5));
         // the ground floor: posts at its ends, a board below the glass, the glass lit from the room, the door
@@ -362,8 +363,10 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         if (open) {
           const side = doorAt < L / 2 ? doorAt + doorW + 0.32 : doorAt - 0.32, lz = eave - 0.52, cell = CELL.lantern(R() < 0.15 ? 4 : Math.floor(R() * 4)), white = cell[0] >= 4 * 204 / ATLAS;
           const c = P(side, 0.36, lz), rr = 0.17 + R() * 0.04, hh = 0.26 + R() * 0.06, seg = low ? 8 : 12;
-          camBox(b, z0, side - rr - 0.05, side + rr + 0.05, 0, 0.36 + rr + 0.05, lz - hh - 0.08, eave);
-          for (let j = 0; j < seg; j++) {
+          // (in the lane the bar dresses, docs/BAR.md, its lanterns hang along the fronts: this one gives its light, and
+          // the bar's string of them is what is drawn)
+          if (!b.lane_dressed) camBox(b, z0, side - rr - 0.05, side + rr + 0.05, 0, 0.36 + rr + 0.05, lz - hh - 0.08, eave);
+          for (let j = 0; j < (b.lane_dressed ? 0 : seg); j++) {
             const a0 = j / seg * Math.PI * 2, a1 = (j + 1) / seg * Math.PI * 2;
             for (let r = 0; r < 4; r++) {
               const e0 = -1 + r / 2, e1 = -1 + (r + 1) / 2, w0 = Math.sqrt(1 - e0 * e0 * 0.82), w1 = Math.sqrt(1 - e1 * e1 * 0.82);
@@ -375,14 +378,14 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
               geo.paper.quad(at(a0, e0, w0), at(a1, e0, w0), at(a1, e1, w1), at(a0, e1, w1), nm, [1, 1, 1], [u0, va(e0), u1, va(e0), u1, va(e1), u0, va(e1)]);
             }
           }
-          geo.metal.box([c[0], c[1], c[2] + hh + 0.025], [tx * rr * 0.45, ty * rr * 0.45, 0], [nx * rr * 0.45, ny * rr * 0.45, 0], [0, 0, 0.025], [0.04, 0.035, 0.03]);
-          geo.metal.box([c[0], c[1], c[2] - hh - 0.02], [tx * rr * 0.45, ty * rr * 0.45, 0], [nx * rr * 0.45, ny * rr * 0.45, 0], [0, 0, 0.02], [0.04, 0.035, 0.03]);
-          geo.wire.tube([[c[0], c[1], c[2] + hh + 0.05], P(side, 0.36, eave - 0.01)], 0.004, [0.05, 0.05, 0.05], 3);
+          if (!b.lane_dressed) geo.metal.box([c[0], c[1], c[2] + hh + 0.025], [tx * rr * 0.45, ty * rr * 0.45, 0], [nx * rr * 0.45, ny * rr * 0.45, 0], [0, 0, 0.025], [0.04, 0.035, 0.03]);
+          if (!b.lane_dressed) geo.metal.box([c[0], c[1], c[2] - hh - 0.02], [tx * rr * 0.45, ty * rr * 0.45, 0], [nx * rr * 0.45, ny * rr * 0.45, 0], [0, 0, 0.02], [0.04, 0.035, 0.03]);
+          if (!b.lane_dressed) geo.wire.tube([[c[0], c[1], c[2] + hh + 0.05], P(side, 0.36, eave - 0.01)], 0.004, [0.05, 0.05, 0.05], 3);
           (b.lane === 'west' ? lampsW : lamps).push({ p: c, c: white ? LAMP.white : LAMP.red, i: 0.9, r0: 0.3, lantern: true });
           if (b.lane === 'west') lamps.push(lampsW[lampsW.length - 1]);
         }
         // the lit sign over the eave (袖看板), standing out from the wall, read down the lane, at some of the bars
-        if (R() < 0.55 && hTop > eave + 1.2) {
+        if (R() < 0.55 && hTop > eave + 1.2 && !b.lane_dressed) {
           const k = Math.floor(R() * 8), s = doorAt < L / 2 ? L - 0.25 : 0.25, sz = eave + 0.35, h = Math.min(0.95, hTop - eave - 0.5);
           const c = P(s, 0.34, sz + h / 2), cell = CELL.sign(k);
           camBox(b, z0, s - 0.1, s + 0.1, 0, 0.62, sz - 0.05, sz + h + 0.05);

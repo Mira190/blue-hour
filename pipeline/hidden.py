@@ -41,6 +41,7 @@ FLOOR_M = 1.8    # the lane's slab, laid in bays this long (its joints)
 # the width of a lane: the east one clear between its fronts (photographs: two people pass side on); the west one the
 # strip of the walkway along the viaduct in front of its row
 LANE_W = {"west": 3.2, "east": 1.9}
+TAKEN_HALF = 1.2  # half the frontage another part's front takes (the bar's is 2.3 m: docs/BAR.md)
 BAY_M = 2.7      # a bar's front: Nonbei's are two to three metres (gltjp.com 10870: "about forty bars")
 # the bars' names, this game's own (none is a real bar's): what is written on a lantern or a lit sign
 NAMES = ["とり安", "酒処 灯", "ひさご", "鈴蘭", "なみき", "呑処 ゆき", "千鳥", "おかめ", "かすみ", "小町", "やまびこ",
@@ -92,20 +93,46 @@ def nonbei(G, B, game):
                     faces.append({"lane": lane, "osm": osm, "bid": bid, "a": [round(a[0], 2), round(a[1], 2)],
                                   "b": [round(b[0], 2), round(b[1], 2)], "n": [round(nx, 4), round(ny, 4)],
                                   "base": round(base, 2), "top": round(base + top, 2)})
+    # what another part builds on a face: a pastime's own front (web/assets/pastimes/places.json: the bar of docs/BAR.md
+    # on the middle block's west face), its frontage left to it, the face cut into bars either side of it
+    places = json.load(open(os.path.join(ROOT, "web", "assets", "pastimes", "places.json"), encoding="utf8"))
+    taken = []
+    for pid, P in places.items():
+        F = P.get("front") if isinstance(P, dict) else None
+        if not F or P.get("door_m") is None:
+            continue
+        (fa, fb), dm = (F["a"], F["b"]), P["door_m"]
+        FL = math.hypot(fb[0] - fa[0], fb[1] - fa[1])
+        door = (fa[0] + (fb[0] - fa[0]) * dm / FL, fa[1] + (fb[1] - fa[1]) * dm / FL)
+        taken.append((pid, door, TAKEN_HALF))
     # each face cut into bars' fronts, south to north along its lane, each with its own name and how it is kept
     bars = []
     for f in sorted(faces, key=lambda f: (f["lane"], min(f["a"][1], f["b"][1]))):
         a, b = f["a"], f["b"]
         L = math.hypot(b[0] - a[0], b[1] - a[1])
-        k = max(1, round(L / BAY_M))
-        f["bays"] = k
-        for j in range(k):
-            t0, t1 = j / k, (j + 1) / k
+        tx, ty = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+        spans, cut = [(0.0, L)], []
+        for pid, door, half in taken:
+            s = (door[0] - a[0]) * tx + (door[1] - a[1]) * ty
+            off = abs((door[0] - a[0]) * ty - (door[1] - a[1]) * tx)
+            if off < 0.4 and -half < s < L + half:
+                cut.append(pid)
+                spans = [q for s0, s1 in spans for q in ((s0, min(s1, s - half)), (max(s0, s + half), s1)) if q[1] - q[0] > 0.6]
+        if cut:
+            f["taken"] = cut
+        f["bays"] = 0
+        pieces = []
+        for s0, s1 in spans:
+            k = max(1, round((s1 - s0) / BAY_M))
+            f["bays"] += k
+            pieces += [(s0 + (s1 - s0) * j / k, s0 + (s1 - s0) * (j + 1) / k) for j in range(k)]
+        for j, (u0, u1) in enumerate(pieces):
+            t0, t1 = u0 / L, u1 / L
             pa = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0]
             pb = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]
             g = [round(G.at(*pa), 3), round(G.at(*pb), 3)]
             rng = (rng * 1103515245 + 12345 + j * 7919) % 2147483648
-            bars.append({"lane": f["lane"], "a": [round(v, 3) for v in pa], "b": [round(v, 3) for v in pb], "n": f["n"],
+            bars.append({"lane": f["lane"], "lane_dressed": f["lane"] == "west", "a": [round(v, 3) for v in pa], "b": [round(v, 3) for v in pb], "n": f["n"],
                          "ground": g, "top": f["top"], "name": NAMES[len(bars) % len(NAMES)], "seed": rng % 100000})
     # the lanes' floors: each lane's line widened to LANE_W plus a hand, and its height along it; laid in bays of
     # FLOOR_M, each only where no hero level draws its own ground (inside its circle the level paves the lane: the
