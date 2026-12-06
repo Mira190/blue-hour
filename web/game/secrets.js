@@ -307,7 +307,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         geo.front.quad(P(0, 0.02, eave + 0.1), P(L, 0.02, eave + 0.1), P(L, 0.5, eave - 0.02), P(0, 0.5, eave - 0.02), [nx * 0.24, ny * 0.24, 0.97], eaveCol.map(v => v * 1.5), uvOf([CELL.boards[0], CELL.boards[1], CELL.boards[0] + (CELL.boards[2] - CELL.boards[0]) * L / 1.2, CELL.boards[3]])); // (corrugated tin: its ribs down the slope, 15 cm apart)
         geo.metal.quad(P(0, 0.5, eave - 0.02), P(L, 0.5, eave - 0.02), P(L, 0.5, eave - 0.07), P(0, 0.5, eave - 0.07), Nn, eaveCol.map(v => v * 0.8));
         camBox(b, z0, 0, L, 0, 0.52, eave - 0.1, eave + 0.14);
-        if (hTop > eave + 0.2) camBox(b, z0, 0, L, -0.3, 0.2, eave, hTop); // (and the upper floor's front, with its units and window frames)
+        if (hTop > eave + 0.2) camBox(b, z0, 0, L, -0.3, 0.36, eave, hTop); // (and the upper floor's front, with its units and window frames)
         geo.metal.quad(P(L, 0.02, eave + 0.08), P(0, 0.02, eave + 0.08), P(0, 0.5, eave - 0.04), P(L, 0.5, eave - 0.04), [0, 0, -1], eaveCol.map(v => v * 0.5));
         // the ground floor: posts at its ends, a board below the glass, the glass lit from the room, the door
         const wood = [0.16, 0.1, 0.06].map(v => v * (0.85 + R() * 0.3)), doorW = 0.86, doorAt = R() < 0.5 ? 0.12 : L - 0.12 - doorW;

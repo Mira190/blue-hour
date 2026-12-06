@@ -129,7 +129,7 @@ const ok = m => console.log('ok  ', m);
       // (the drawn world: every mesh drawn and opaque, not a person; the lens's line from the head through any of them is
       // the lens through a wall, an eave, a sign: the drawn meshes decide, never the walking grid's raster)
       const g = window.__game, T = window.THREE, rc = new T.Raycaster(), me = g.player, drawn = [];
-      g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array || q.material.transparent || q.material.colorWrite === false) return; for (let o = q; o; o = o.parent) if (!o.visible) return; drawn.push(q); });
+      g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array || q.material.transparent || q.material.alphaTest > 0 || /_rail$/.test(q.name) || q.material.colorWrite === false) return; for (let o = q; o; o = o.parent) if (!o.visible) return; drawn.push(q); }); // (a railing's bars, or a see-through panel, are seen through: not a wall)
       const bad = [];
       for (let a = 0; a < 16; a++) for (const pitch of [-0.35, 0.05, 0.6]) {
         g.cam.yaw = a / 16 * Math.PI * 2; g.cam.pitch = pitch; g.cam.lastInput = g.t();
