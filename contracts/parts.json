@@ -71,6 +71,7 @@
      "create"
     ],
     "OELocals": [
+     "CAST",
      "create"
     ],
     "OELocalsVoice": [
@@ -1325,13 +1326,14 @@
    }
   },
   "pastimes": {
-   "for": "The street's pastimes on the walk: the capsule machines of Center Gai, their miniatures and the collection, and the game centre's crane and photo-sticker booth (docs/PASTIMES.md); and the walk's purse, its drink machines, the station's card machine and the corner shop's counter (docs/PURSE.md); and the way from the street to the stage, a busk at a pitch, the followers and the live house off Center Gai (docs/STAGE.md).",
+   "for": "The street's pastimes on the walk: the capsule machines of Center Gai, their miniatures and the collection, and the game centre's crane and photo-sticker booth (docs/PASTIMES.md); and the walk's purse, its drink machines, the station's card machine and the corner shop's counter (docs/PURSE.md); and a night behind the counter of a bar in Nonbei Yokocho (docs/BAR.md); and the way from the street to the stage, a busk at a pitch, the followers and the live house off Center Gai (docs/STAGE.md).",
    "files": [
     "web/game/gacha.js",
     "web/game/arcade.js",
     "web/game/perform.js",
     "web/game/karaoke.js",
     "web/game/ramen.js",
+    "web/game/nonbei.js",
     "web/game/busk.js",
     "web/game/livehouse.js",
     "web/game/pastimes.js",
@@ -1353,6 +1355,7 @@
     "OEKaraoke": [],
     "OEKonbini": [],
     "OELive": [],
+    "OENonbei": [],
     "OEPastimes": [
      "create"
     ],

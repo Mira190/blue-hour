@@ -73,7 +73,7 @@
 //     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
 //   - the field notebook: Hachiko's manhole cover looked at from beside it is not noticed, no slip comes, or the walk's
 //     notebook button does not open it with its page, or it does not close (finds.js; every thing: tools/finds_play.js);
-//   - at the karaoke box's door on Center Gai and the ramen shop's on the lane off it, a door is not built or does not offer
+//   - at the karaoke box's door on Center Gai, the ramen shop's on the lane off it and the bar's in Nonbei Yokocho, a door is not built or does not offer
 //     to go in (karaoke.js, ramen.js; played through: tools/sitdown_play.js);
 //   - at the busker's pitch by Haru's nothing offers to busk in the evening when it is dry (or something does in the rain),
 //     the guitar is not set out or the song does not begin, nobody comes to listen, or packing up does not hand the walk
@@ -1692,12 +1692,12 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     });
     if (m.why || m.n !== 12 || !m.text) fail(`pastimes: ${JSON.stringify(m)}`); else ok(`pastimes: at Center Gai's mouth, "${m.text}"`);
   }
-  { // the rooms up the street (karaoke.js, ramen.js; docs/PASTIMES.md): the karaoke box's door and the ramen shop's, each built as
-    // you come near and offering to go in (played through: tools/sitdown_play.js)
+  { // the rooms up the street (karaoke.js, ramen.js, nonbei.js; docs/PASTIMES.md, docs/BAR.md): the karaoke box's door, the ramen shop's and the bar's in Nonbei Yokocho, each built as
+    // you come near and offering to go in (played through: tools/sitdown_play.js, tools/bar_play.js)
     const m = await p.evaluate(async () => {
       const g = window.__game, P = g.pastimes, out = {};
       if (!P || !P.sites) return { why: 'no rooms' };
-      for (const id of ['karaoke', 'ramen']) {
+      for (const id of ['karaoke', 'ramen', 'bar']) {
         let q = P.sites().find(s => s.id === id);
         for (let i = 0; i < 150 && !(q && q.at); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); q = P.sites().find(s => s.id === id); }
         if (!q || !q.at) { out[id] = 'no place'; continue; }
@@ -1710,7 +1710,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       }
       return out;
     });
-    if (m.why || !/karaoke/i.test(m.karaoke || '') || !/ramen/i.test(m.ramen || '')) fail(`the rooms up the street: ${JSON.stringify(m)}`); else ok(`the rooms up the street: "${m.karaoke}", "${m.ramen}"`);
+    if (m.why || !/karaoke/i.test(m.karaoke || '') || !/ramen/i.test(m.ramen || '') || !/bar/i.test(m.bar || '')) fail(`the rooms up the street: ${JSON.stringify(m)}`); else ok(`the rooms up the street: "${m.karaoke}", "${m.ramen}", and in Nonbei Yokocho "${m.bar}"`);
   }
   { // from the street to the stage (busk.js, livehouse.js; docs/STAGE.md): both pitches found on open pavement; at the one by
     // Haru's, in the evening and dry, a busk offered, the guitar set out in your figure's hands and the first song begun,
