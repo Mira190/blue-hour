@@ -103,7 +103,7 @@ const ok = m => console.log('ok  ', m);
       const g = window.__game, a = f.at || f.post;
       g.spawn(f.stand.slice(0, 2), undefined, a.slice(0, 2));
       let L = null;
-      for (let i = 0; i < 160; i++) { g.frame(0.05); g.marks.frame(); g.finds.update(0.05); await new Promise(r => setTimeout(r, 30)); L = g.finds.live().find(q => q.id === f.id); if (L && i > 40) break; }
+      for (let i = 0, w0 = Date.now(); i < 160 || (L && !L.ready && Date.now() - w0 < 60000); i++) { g.frame(0.05); g.marks.frame(); g.finds.update(0.05); await new Promise(r => setTimeout(r, 30)); L = g.finds.live().find(q => q.id === f.id); if (L && L.ready && i > 40) break; } // (made, then shown once warmed through the page's queue: waited on by the wall's clock)
       return L ? { at: L.at } : null;
     }, f);
     if (!made) { fail(`${f.id}: not made at its stand ${JSON.stringify(f.stand)}`); continue; }
@@ -206,7 +206,7 @@ const ok = m => console.log('ok  ', m);
             }
             if (i === 8) { const L = g.finds.live().find(q => q.id === f.id); if (!L || !L.seen) break; }
           }
-          const L = g.finds.live().find(q => q.id === f.id); tried.push(`${pitch}/${off}:${L ? `${L.held}${L.why ? ` ${L.why}` : ''}` : '-'}${g.finds.lookWhy() ? ` (no look: ${g.finds.lookWhy()})` : ''}`);
+          const L = g.finds.live().find(q => q.id === f.id); tried.push(`${pitch}/${off}:${L ? `${L.ready ? "" : "(not shown yet) "}${L.held}${L.why ? ` ${L.why}` : ''}` : '-'}${g.finds.lookWhy() ? ` (no look: ${g.finds.lookWhy()})` : ''}`);
         }
       }
       return { why: tried.join(' ') };
