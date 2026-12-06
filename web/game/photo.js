@@ -1,7 +1,7 @@
 // photo.js: a part of the game cut out of game.js (tools/cut.js; docs/SEAMS.md, "The cut of game.js").
 // `g` is the rest of the game, by name. What this part asks of it:
 //   $, A, BASE_FOV, CITY, H, MONTHS, RAD, S, Wd, atmos, camera, canvas, cine, cityId, clock, closeup, closeupEnd,
-//   dlg, fmtMin, gcHold, joy, k, life, live, mirrorTick, nav, on, player, renderer, sees, setClock, stage, sun,
+//   dlg, finds, fmtMin, gcHold, joy, k, life, live, mirrorTick, nav, on, player, renderer, sees, setClock, stage, sun,
 //   voice, walk, walkTalk, world
 // and what it gives back:
 //   lensBlur, photo, photoCamera, photoMode, photoSync, snapPhoto
@@ -86,6 +86,7 @@ window.OEGamePhoto = function (g) {
     if (film) g_.filter = 'contrast(1.07) saturate(1.14) hue-rotate(-9deg) brightness(1.05)';
     g_.drawImage(g.canvas, 0, 0);
     g_.filter = 'none';
+    if (g.walk && g.finds) g.finds.photo(out); // (the notebook's things in the frame, the photograph on their pages before its caption: finds.js)
     const loc = g.S.utcToLocal(g.S.localToUtc(g.clock.y, g.clock.m, g.clock.d, g.clock.min)), fs = Math.max(12, Math.round(h * 0.017)), pad = Math.round(fs * 0.9);
     const lines = [OEI18n.t('tour.photo.caption', { place: g.CITY.place || g.CITY.name, d: g.clock.d, month: OEI18n.t(`dyn.walk.mon.${g.clock.m}`), year: g.clock.y, time: g.fmtMin(g.clock.min), zone: loc.zone, alt: g.sun.altitude.toFixed(1), film: film ? ` · ${film.name.toLowerCase()}` : '' }),
       'Blue Hour · buildings and streets © OpenStreetMap contributors, via Overture Maps'];
