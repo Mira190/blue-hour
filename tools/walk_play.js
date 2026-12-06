@@ -1487,10 +1487,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     }
     // the night shift (shift.js, konbini.js; docs/SHIFT.md; tools/shift_play.js has the whole night): at the corner
     // shop's staff door the shift offered, clocked in, the first of the night served at the till, clocked out early and
-    // paid into the purse for the quarter hours worked, the walk handed back
+    // paid into the purse by the minute worked, the walk handed back at the hour it had
     {
       const r = await p.evaluate(async () => {
-        const g = window.__game, P = g.purse && g.purse(), pa = g.pastimes, K = pa.konbini, step = async (n = 1) => { for (let i = 0; i < n; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 40)); } };
+        const g = window.__game, was = [g.clock.y, g.clock.m, g.clock.d, g.clock.min], P = g.purse && g.purse(), pa = g.pastimes, K = pa.konbini, step = async (n = 1) => { for (let i = 0; i < n; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 40)); } };
         if (!P || !K) return { err: 'no purse or no shop on the walk' };
         const S = pa.shops && pa.shops.sites.find(q => q.kind === 'konbini'); if (!S) return { err: 'no shop in shops.json' };
         Object.assign(g.player, { mode: 'foot', x: S.at[0] - 4, y: S.at[1] - 6, speed: 0, auto: null });
@@ -1507,7 +1507,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const served = sh.state().served; sh.end();
         for (let i = 0; i < 400 && K.shift; i++) { const w = K.shift && K.shift.want(); if (K.shift && w >= 0 && !K.shift.busy) K.shift.press(w); await step(); }
         for (let i = 0; i < 200 && K.on; i++) await step();
-        return { covers, served, paid: P.balance().cash - c0, back: !K.on };
+        // (the shift set the walk's clock to ten at night and handed it back at the minute it ended: the beats after this one
+        // were written for the hour the walk had, so it is given back, as the beats before do with clockWas)
+        const back = !K.on; g.setClock(...was); await step(4);
+        return { covers, served, paid: P.balance().cash - c0, back };
       });
       if (r.err) fail(`the night shift: ${r.err}`);
       else if (!r.covers || r.served < 1 || !(r.paid > 0) || !r.back) fail(`the night shift: ${JSON.stringify(r)}`);
