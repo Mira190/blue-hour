@@ -6208,8 +6208,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       drawMini({ x: me.x, y: me.y, yaw: player.mode !== 'heli' ? cam.yaw : cam.mode === 'bird' ? heli.st.h : cam.mode === 'cockpit' ? heli.st.h - cam.lookYaw : cam.yaw, heading: player.mode === 'heli' ? heli.st.h : player.mode === 'ferry' ? player.vehicle.h : player.h,
         radius: mini.r += (radius - mini.r) * Math.min(1, dt * 2.5), route: guide.pts ? [[me.x, me.y]].concat(gold.ahead()) : null, icons, ride: rideRoute });
       if (!hud('#g-bigmap').hidden && Math.floor(clockT * 2) !== Math.floor((clockT - dt) * 2)) drawBig();
-      const bikeAlt = bike && bike.alt(), a = currentAction(), alt = bikeAlt || (walk && home && !furnishing() && home.alt()) || altAction();
-      hud('#gp-alt').classList.toggle('walk-ok', !!bikeAlt);
+      const bikeAlt = bike && bike.alt(), homeAlt = walk && home && !furnishing() && home.alt(), a = currentAction(), alt = bikeAlt || homeAlt || altAction();
+      hud('#gp-alt').classList.toggle('walk-ok', !!(bikeAlt || homeAlt)); // (the walk's own second buttons: the bicycle's, and arranging the flat, home.js alt)
       hud('#g-prompt').hidden = !a && !alt;
       hud('#gp-main').hidden = !a; hud('#gp-alt').hidden = !alt;
       if (alt) { put('#gp-alt-key', alt.key); put('#gp-alt-text', alt.text); }

@@ -115,7 +115,7 @@ const ok = m => console.log('ok  ', m);
   await checkDrawn('the room as you moved in');
 
   // ---- "Arrange the room": offered, and taken as a player takes it
-  const alt = await G(() => { const g = window.__game, a = g.home().alt(); for (let i = 0; i < 4; i++) g.frame(0.05); const el = document.querySelector('#gp-alt'); return { a: a && a.text, shown: el && !el.hidden && el.textContent }; });
+  const alt = await G(() => { const g = window.__game, a = g.home().alt(); for (let i = 0; i < 4; i++) g.frame(0.05); const el = document.querySelector('#gp-alt'), r = el && el.getBoundingClientRect(); return { a: a && a.text, shown: el && !el.hidden && getComputedStyle(el).display !== 'none' && r.width > 0 && el.textContent }; }); // (seen, not only unhidden: the walk hides a second button that is not its own)
   if (!alt.a || !alt.shown || !/Arrange/.test(alt.shown)) fail(`"Arrange the room" not offered in the room (${JSON.stringify(alt)})`); else ok(`offered: ${alt.shown.trim()}`);
   // (once the walk's arrival and its first call have let go, as a player waits for them)
   await p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => {});
@@ -128,6 +128,17 @@ const ok = m => console.log('ok  ', m);
 
   // where a point of the room (a, b, h) is on the screen
   const screenOf = (a, b_, h = 0) => G(([a, b, h]) => { const g = window.__game, F = g.home().furnish, [x, y] = F.toWorld(a, b), v = new THREE.Vector3(x, g.home().z6 + h, -y).project(g.camera), r = document.querySelector('.game-stage, #g-stage, canvas').getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height, v.z]; }, [a, b_, h]);
+  // where a point is on the screen, the view turned first (as a player turns it) until it is clear of the top line and the bar
+  const aim = async (a, b_, h = 0) => {
+    for (let k = 0; k < 4; k++) {
+      const q = await screenOf(a, b_, h);
+      const bars = await G(() => { const t = document.querySelector('.fu-top').getBoundingClientRect(), b = document.querySelector('.fu-bar').getBoundingClientRect(); return [t.bottom, b.top]; });
+      if (q[2] < 1 && q[0] > 12 && q[0] < VW - 12 && q[1] > bars[0] + 8 && q[1] < bars[1] - 8) return q;
+      await G(() => { const F = window.__game.home().furnish; if (F.held) F.settle(false); });
+      await press('Turn the view'); await frames(30);
+    }
+    return screenOf(a, b_, h);
+  };
   const item = kind => G(k => { const it = window.__game.home().furnish.state.items.find(i => i.kind === k && !i.stored); return it ? JSON.parse(JSON.stringify(it)) : null; }, kind);
   let cdp = null;
   async function drag(from, to, steps = 12) { // a press, a drag, a release: the mouse, or one finger
@@ -146,7 +157,7 @@ const ok = m => console.log('ok  ', m);
   const tTo = await G(() => { const F = window.__game.home().furnish, it = F.state.items.find(i => i.kind === 'lowtable' && !i.stored), a0 = it.a, b0 = it.b; let best = null;
     for (let d = 0.4; d <= 0.7 && !best; d += 0.1) for (let k = 0; k < 16 && !best; k++) { const an = k / 16 * Math.PI * 2; it.a = Math.round((a0 + Math.cos(an) * d) / 0.05) * 0.05; it.b = Math.round((b0 + Math.sin(an) * d) / 0.05) * 0.05; if (!F.why(it)) best = [it.a, it.b]; }
     it.a = a0; it.b = b0; return best || [a0 + 0.5, b0]; });
-  const sFrom = await screenOf(t0.a, t0.b, 0.37), sTo = await screenOf(tTo[0], tTo[1], 0.37);
+  const sFrom = await aim(t0.a, t0.b, 0.37), sTo = await screenOf(tTo[0], tTo[1], 0.37);
   await drag(sFrom, sTo);
   const t1 = await item('lowtable');
   const moved = Math.hypot(t1.a - t0.a, t1.b - t0.b), off = Math.hypot(t1.a - tTo[0], t1.b - tTo[1]);
@@ -157,7 +168,7 @@ const ok = m => console.log('ok  ', m);
   const R = await G(() => window.__game.home().furnish.room);
   const sofa = await item('sofa');
   for (const [label, to] of [['through the window wall', [1.2, -0.6]], ['through the far wall', [R.w + 0.5, 1.2]], ['onto the sofa', [sofa.a, sofa.b]], ['into the doorway', [(R.clear[0].r[0] + R.clear[0].r[2]) / 2, R.d - 0.25]]]) {
-    const a = await item('lowtable'), sf = await screenOf(a.a, a.b, 0.37), st_ = await screenOf(to[0], to[1], 0.37);
+    const a = await item('lowtable'), sf = await aim(a.a, a.b, 0.37), st_ = await screenOf(to[0], to[1], 0.37);
     if (st_[2] > 1 || st_[0] < 0 || st_[1] < 0 || st_[0] > VW || st_[1] > VH) { // (off the screen from here: dragged as far as the screen's edge towards it)
       st_[0] = Math.max(4, Math.min(VW - 4, st_[0])); st_[1] = Math.max(4, Math.min(VH - 4, st_[1]));
     }
@@ -170,7 +181,7 @@ const ok = m => console.log('ok  ', m);
   }
   // ---- turned a quarter by its button, then put down
   {
-    const a = await item('lowtable'), sf = await screenOf(a.a, a.b, 0.37);
+    const a = await item('lowtable'), sf = await aim(a.a, a.b, 0.37);
     if (!phone) { await p.mouse.click(sf[0], sf[1]); } else { await p.touchscreen.tap(sf[0], sf[1]); }
     await frames(4);
     if ((await held()).held !== 'lowtable') fail(`a tap on the table did not pick it up (${JSON.stringify(await held())})`);
@@ -196,7 +207,7 @@ const ok = m => console.log('ok  ', m);
   }
   // ---- the sofa recoloured
   {
-    const s = await item('sofa'), sf = await screenOf(s.a, s.b, 0.45);
+    const s = await item('sofa'), sf = await aim(s.a, s.b, 0.45);
     if (!phone) await p.mouse.click(sf[0], sf[1]); else await p.touchscreen.tap(sf[0], sf[1]);
     await frames(4);
     const h = await held();
@@ -210,7 +221,7 @@ const ok = m => console.log('ok  ', m);
   }
   // ---- a piece put away, and taken out again; an undo
   {
-    const c = await item('chair'), sf = await screenOf(c.a, c.b, 0.45);
+    const c = await item('chair'), sf = await aim(c.a, c.b, 0.45);
     if (!phone) await p.mouse.click(sf[0], sf[1]); else await p.touchscreen.tap(sf[0], sf[1]);
     await frames(4);
     if ((await held()).held !== 'chair') fail(`a tap on the chair took ${(await held()).held}`);
@@ -223,7 +234,7 @@ const ok = m => console.log('ok  ', m);
     const back = await item('chair');
     if (!back) fail('the chair taken out of the closet is not in the room'); else ok(`the chair out of the closet at (${back.a.toFixed(2)}, ${back.b.toFixed(2)})`);
     const before = await G(() => JSON.stringify(window.__game.home().furnish.state.items));
-    const s = await item('desk'), sf2 = await screenOf(s.a, s.b, 0.73);
+    const s = await item('desk'), sf2 = await aim(s.a, s.b, 0.73);
     if (!phone) await p.mouse.click(sf2[0], sf2[1]); else await p.touchscreen.tap(sf2[0], sf2[1]);
     await frames(4); await press('Put away');
     await press('Undo');
@@ -246,19 +257,20 @@ const ok = m => console.log('ok  ', m);
     const L = await G(() => { const g = window.__game, H = g.home(), F = H.furnish, R = F.room, it = F.state.items.find(i => i.kind === 'lamp' && !i.stored), da = R.w / 2 - it.a, db = R.d / 2 - it.b, k = 0.55 / Math.hypot(da, db), [x, y] = F.toWorld(it.a + da * k, it.b + db * k); /* (a step from the lamp towards the room's middle) */ Object.assign(g.player, { x, y, z: H.z6, mode: 'foot', speed: 0, h: Math.atan2(-da, -db) }); for (let i = 0; i < 6; i++) g.frame(0.05); const a = g.currentAction(); return { text: a && a.text, c0: H.furnish.spots.lamps().filter(l => l.lit).length }; });
     if (!L.text || !/lamp/i.test(L.text)) fail(`beside the lamp, offered: ${L.text}`);
     else {
-      await p.keyboard.press('KeyE'); if (phone) await G(() => { const a = window.__game.currentAction(); if (a && /lamp/i.test(a.text)) a.act(); });
+      if (phone) await p.tap('#gp-main'); else await p.keyboard.press('KeyE'); // (on a phone the prompt itself, tapped)
       await frames(20);
       const lit = await G(() => window.__game.home().furnish.spots.lamps().filter(l => l.lit).length);
       if (lit === L.c0) fail(`beside the lamp, "${L.text}" pressed: ${lit} lamps lit before and after`); else ok(`beside the lamp: "${L.text}", ${L.c0} lamps lit before, ${lit} after`);
     }
   }
   if (process.env.STILLS) {
-    for (const [name, t] of [['dusk', hour], ['night', '22:30']]) {
-      await G(t => { const g = window.__game, [h, m] = t.split(':').map(Number), c = g.clock ? g.clock() : null; if (g.setClock) { const d = new Date(); g.setClock(d.getFullYear(), d.getMonth() + 1, d.getDate(), h * 60 + m); } }, t);
-      await G(() => { const g = window.__game, H = g.home(), s = H.plan.spots.switch; Object.assign(g.player, { x: s.at[0], y: s.at[1], z: H.z6, h: Math.atan2(-s.face[0], -s.face[1]), mode: 'foot', speed: 0 }); g.cam.yaw = g.player.h; g.cam.pitch = 0.12; g.cam.snap = true; });
-      await still(`room-door-${name}-${phone ? 'phone' : 'desk'}`);
+    for (const [name, t] of [['dusk', '16:40'], ['night', '22:30']]) {
+      await G(t => { const g = window.__game, [h, m] = t.split(':').map(Number), c = g.clock; g.setClock(c.y, c.m, c.d, h * 60 + m); for (let i = 0; i < 10; i++) g.frame(0.05); }, t);
+      // (the room from the door's side and from the window's: the arranging view, turned half round)
       await G(() => window.__game.home().furnish.open()); await frames(12);
-      await still(`room-arrange-${name}-${phone ? 'phone' : 'desk'}`);
+      await still(`room-${name}-a-${phone ? 'phone' : 'desk'}`);
+      await G(() => { const F = window.__game.home().furnish; F.view.want += Math.PI; F.view.yaw = F.view.want; }); await frames(12);
+      await still(`room-${name}-b-${phone ? 'phone' : 'desk'}`);
       await G(() => window.__game.home().furnish.close()); await frames(4);
     }
   }

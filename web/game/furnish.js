@@ -348,7 +348,7 @@ window.OEFurnish = (function () {
 
     // ---------------------------------------------------------------- the lamps: their light into the shader, their shades lit
     const LAMPC = [1.0, 0.66, 0.38]; // (2700 K, linear)
-    const POWER = 2.4;
+    const POWER = 1.5;
     function lamps(dt) {
       const list = placed().filter(i => live.get(i.id) && live.get(i.id).kit.light).slice(0, MAXLAMPS);
       for (let n = 0; n < MAXLAMPS; n++) {
@@ -358,7 +358,7 @@ window.OEFurnish = (function () {
         const [x, y] = toWorld(it.a, it.b), sh = new THREE.Color(OEFurniKit.PAL.shade[it.col] || 0xeee4d2), e = smooth(L.k);
         o.U.uHLp.value[n].copy(W(x, y, z6() + elev(it) + L.kit.light.y));
         o.U.uHLc.value[n].set(LAMPC[0] * (0.7 + 0.3 * sh.r), LAMPC[1] * (0.7 + 0.3 * sh.g), LAMPC[2] * (0.6 + 0.4 * sh.b)).multiplyScalar(POWER * L.kit.light.k * e);
-        L.group.traverse(m => { if (m.isMesh && m.material.userData.shade) m.material.emissive.setRGB(LAMPC[0], LAMPC[1] * 1.05, LAMPC[2] * 1.1).multiply(sh).multiplyScalar(0.9 * e); });
+        L.group.traverse(m => { if (m.isMesh && m.material.userData.shade) m.material.emissive.setRGB(LAMPC[0], LAMPC[1] * 1.05, LAMPC[2] * 1.1).multiply(sh).multiplyScalar(0.6 * e); });
       }
     }
 
@@ -427,7 +427,7 @@ window.OEFurnish = (function () {
       view.yaw += Math.max(-dt * 5, Math.min(dt * 5, wrap(view.want - view.yaw)));
       const T = [R.w / 2, R.d / 2], dir = [Math.cos(view.yaw), Math.sin(view.yaw)];
       let reach = 3;
-      for (const k of [0, 1]) if (Math.abs(dir[k]) > 1e-4) { const lim = dir[k] > 0 ? ([R.w, R.d][k] - 0.16 - T[k]) / dir[k] : (0.16 - T[k]) / dir[k]; reach = Math.min(reach, lim); }
+      for (const k of [0, 1]) if (Math.abs(dir[k]) > 1e-4) { const lo = k === 1 ? 0.5 : 0.16; /* (off the window wall by the curtains' depth and more: they hang there) */ const lim = dir[k] > 0 ? ([R.w, R.d][k] - 0.16 - T[k]) / dir[k] : (lo - T[k]) / dir[k]; reach = Math.min(reach, lim); }
       const ca = T[0] + dir[0] * reach, cb = T[1] + dir[1] * reach, [cx, cy] = toWorld(ca, cb), [tx, ty] = toWorld(T[0] - dir[0] * 0.35, T[1] - dir[1] * 0.35);
       const portrait = aspect < 1;
       return { pos: W(cx, cy, z6() + R.h - 0.18), look: W(tx, ty, z6() + 0.1), fov: portrait ? 84 : 66, near: 0.05, me: false };
@@ -730,7 +730,7 @@ window.OEFurnish = (function () {
     function dispose() { for (const id of [...live.keys()]) drop(id); if (keepsakes) { keepsakes.parent && keepsakes.parent.remove(keepsakes); keepsakes = null; keepKey = ''; } probe = null; floorVerts = null; if (on) close(); }
     sync();
     return {
-      update, open, close, key, lens, dispose, spots, sync, save,
+      update, open, close, key, lens, dispose, spots, sync, save, view,
       get on() { return !!on; }, get held() { return on && on.sel; }, get why() { return on && on.why; },
       get state() { return st; }, get room() { return R; }, live, why: it => why(it), foot, corners, toWorld, toRoom, local2room, buy, takeOut, store, back, select, settle, moveTo, turn, after, catalogue, recolour,
       shadeAt: shade, pick, under,

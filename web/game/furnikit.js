@@ -66,14 +66,14 @@ window.OEFurniKit = (function () {
   // a seeded walk, so a texture is the same on every page (no Math.random: the grain is the tree's, not a dice's)
   const rng = s => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
   // wood: growth rings cut along the board, a little denser in the latewood; light, the colour is the material's
-  const grain = () => canvasTex('grain', 256, (g, n) => {
+  const grain = () => canvasTex('grain', 512, (g, n) => {
     g.fillStyle = '#fff'; g.fillRect(0, 0, n, n);
     const r = rng(7);
-    for (let y = 0; y < n; y += 1) {
-      const k = Math.sin(y * 0.19 + Math.sin(y * 0.031) * 3) * 0.5 + 0.5, late = Math.pow(k, 6);
-      g.fillStyle = `rgba(120,84,50,${0.05 + late * 0.16})`; g.fillRect(0, y, n, 1);
+    for (let y = 0; y < n; y += 1) { // (the rings, a few millimetres apart, the latewood a shade darker)
+      const k = Math.sin(y * 0.55 + Math.sin(y * 0.013) * 6) * 0.5 + 0.5, late = Math.pow(k, 8);
+      g.fillStyle = `rgba(120,84,50,${0.015 + late * 0.06})`; g.fillRect(0, y, n, 1);
     }
-    for (let i = 0; i < 60; i++) { const y = r() * n, w = 0.6 + r() * 1.2; g.fillStyle = 'rgba(110,76,44,0.07)'; g.fillRect(0, y, n, w); } // (fine lines: the pores along the board)
+    for (let i = 0; i < 90; i++) { const y = r() * n, w = 0.5 + r() * 0.8; g.fillStyle = 'rgba(110,76,44,0.035)'; g.fillRect(0, y, n, w); } // (the pores along the board)
   }, 2);
   // cloth: a plain weave at about 1.5 mm a thread
   const weave = () => canvasTex('weave', 128, (g, n) => {
@@ -197,14 +197,14 @@ window.OEFurniKit = (function () {
   const merge = list => { const g = THREE.BufferGeometryUtils.mergeGeometries(list.map(q => (q.index ? q.toNonIndexed() : q)), false); list.forEach(q => q.dispose()); return g; };
 
   // ------------------------------------------------------------------ materials (one a part of a piece; furnish.js lights them)
-  // look: roughness, metalness, a texture, how many to the metre, both faces
+  // look: roughness, metalness, a texture (its scale is its own: uvs are in metres), both faces
   const LOOK = {
-    wood: { rough: 0.55, tex: grain, rep: 2.2 }, oak: { rough: 0.55, tex: grain, rep: 2.2 },
-    cloth: { rough: 0.97, tex: weave, rep: 1 }, cover: { rough: 0.95, tex: weave, rep: 1 }, linen: { rough: 0.96, tex: weave, rep: 1 },
-    stripe: { rough: 0.95, tex: stripe, rep: 1 }, kasuri: { rough: 0.95, tex: kasuri, rep: 1 },
+    wood: { rough: 0.55, tex: grain }, oak: { rough: 0.55, tex: grain },
+    cloth: { rough: 0.97, tex: weave }, cover: { rough: 0.95, tex: weave }, linen: { rough: 0.96, tex: weave },
+    stripe: { rough: 0.95, tex: stripe }, kasuri: { rough: 0.95, tex: kasuri },
     metal: { rough: 0.32, metal: 0.85 }, chrome: { rough: 0.12, metal: 1 }, pot: { rough: 0.28 }, leaf: { rough: 0.55, side: 2 }, soil: { rough: 1 },
-    shade: { rough: 0.9, side: 2, lamp: true }, paper: { rough: 0.85 }, dark: { rough: 0.4 }, vinyl: { rough: 0.25 }, rush: { rough: 0.9, tex: rush, rep: 1 }, rug: { rough: 0.98, tex: weave, rep: 1 },
-    grille: { rough: 0.95, tex: weave, rep: 1 },
+    shade: { rough: 0.9, side: 2, lamp: true }, paper: { rough: 0.85 }, dark: { rough: 0.4 }, vinyl: { rough: 0.25 }, rush: { rough: 0.9, tex: rush }, rug: { rough: 0.98, tex: weave },
+    grille: { rough: 0.95, tex: weave },
   };
   function material(key, hex) {
     const L = LOOK[key] || { rough: 0.6 };
@@ -394,18 +394,18 @@ window.OEFurniKit = (function () {
     if (s === 'plain') { // a glazed ceramic gourd, a linen drum
       add(P, 'pot', lathe([[0, 0], [0.06, 0.005], [0.075, 0.07], [0.05, 0.17], [0.018, 0.22], [0.012, 0.25], [0, 0.25]], 0, 0));
       add(P, 'shade', cyl(0, h - 0.19, 0, 0.13, 0.11, 0.19, 28, true));
-      return { light: { y: h - 0.1, k: 0.55 } };
+      return { light: { y: h - 0.1, k: 0.3 } };
     }
     if (s === 'mid') { // a brass mushroom: a dome of amber glass on a slender stem
       add(P, 'metal', cyl(0, 0, 0, 0.08, 0.08, 0.015, 24));
       add(P, 'metal', cyl(0, 0.015, 0, 0.008, 0.008, h - 0.13, 8));
       add(P, 'shade', lathe([[0.15, 0], [0.145, 0.04], [0.12, 0.085], [0.07, 0.115], [0, 0.125]].map(([r, y]) => [r, y + h - 0.125]), 0, 0, 32));
-      return { light: { y: h - 0.07, k: 0.5 } };
+      return { light: { y: h - 0.07, k: 0.28 } };
     }
     // showa: a washi globe on a turned foot
     add(P, 'wood', lathe([[0, 0], [0.07, 0], [0.07, 0.02], [0.03, 0.04], [0.02, 0.06], [0, 0.06]], 0, 0, 24));
     add(P, 'shade', lathe(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI; return [Math.sin(a) * 0.13, 0.06 + 0.14 - Math.cos(a) * 0.14]; }), 0, 0, 28));
-    return { light: { y: 0.2, k: 0.5 } };
+    return { light: { y: 0.2, k: 0.28 } };
   };
 
   B.plant = (s, P, D) => {

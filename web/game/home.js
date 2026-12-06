@@ -162,7 +162,7 @@ window.OEHome = (function () {
     // no shadow but the bake's shade round each piece, furnish.js shade)
     vec3 hN = inverseTransformDirection(normal, viewMatrix);
     for (int i = 0; i < 4; i++) { vec3 hD = uHLp[i] - vHW; float d2 = dot(hD, hD); vec3 hl = hD * inversesqrt(max(d2, 1e-4));
-      hIrr += uHLc[i] * (max(dot(hN, hl), 0.0) / (d2 + 0.06) + 0.2 / (1.0 + d2 * 0.5)); }
+      hIrr += uHLc[i] * (max(dot(hN, hl), 0.0) / (d2 + 0.35) + 0.14 / (1.0 + d2 * 0.5)); } // (+0.35: a shade 40 cm across is not a point; it spreads its light near it)
     float hL = dot(hIrr, vec3(0.2126, 0.7152, 0.0722));
     reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular *= 0.0;
     reflectedLight.indirectDiffuse = diffuseColor.rgb * hIrr;
