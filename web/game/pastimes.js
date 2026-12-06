@@ -59,7 +59,7 @@ window.OEPastimes = (function () {
     if (window.OEKaraoke) karaoke = OEKaraoke.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, ui: roomUi(), done: roomDone(() => karaoke) });
     if (window.OERamen) ramen = OERamen.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => ramen) });
     // and a night behind the counter of a bar in Nonbei Yokocho, by the tracks (nonbei.js, docs/BAR.md)
-    if (window.OENonbei) bar = OENonbei.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => bar) });
+    if (window.OENonbei) bar = OENonbei.create({ nav, pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => bar) });
     const sites = [['karaoke', karaoke], ['ramen', ramen], ['bar', bar]].filter(([, m]) => m).map(([id, mod]) => ({ id, mod, front: null, root: null }));
     function siteFront(q) { // (a door's place on its front: the footprint's edge, `drawn` out from it, the floor in front of it)
       const sp = places[q.id]; if (!sp) return null;
