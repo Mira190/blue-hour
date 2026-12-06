@@ -141,6 +141,16 @@ open, their cloths and their lanterns are drawn from a seed. The culvert's openi
 water's extent along the wall (31 m) are estimates from photographs; no drawing of either was found. The menu's
 prices are typical of the lanes, not any bar's.
 
+## Stills
+
+Each sheet: Nonbei's mouth from the walkway, the door ajar, the west row, the east lane; the river's mouth from the
+walk, the channel from the walk at the plaza's end (`tools/secrets_play.js` with `STILLS=1`, a software renderer).
+
+| | Blue hour | Night |
+|---|---|---|
+| Desktop (1440×900) | ![](images/secrets-1440x900-blue.jpg) | ![](images/secrets-1440x900-night.jpg) |
+| Phone (390×844) | ![](images/secrets-390x844-blue.jpg) | ![](images/secrets-390x844-night.jpg) |
+
 ## Checked by
 
 `tools/secrets_play.js` (desktop 1440×900 and phone 390×844; `STILLS=1` for stills; `ONLY=river` for the river alone):
