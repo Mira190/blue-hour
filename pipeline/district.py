@@ -643,7 +643,9 @@ def cut_game(G, P, scene, R, city):
     if fd and fd.get("list"):
         keep = [f for f in fd["list"] if inr(f.get("at") or f.get("post"))]
         cut["finds"] = [f["id"] for f in fd["list"] if f not in keep]
-        out["finds"] = dict(fd, list=keep)
+        stamps = [f for f in fd.get("stamps", []) if inr(f.get("at"))]
+        cut["finds"] += [f["id"] for f in fd.get("stamps", []) if f not in stamps]
+        out["finds"] = dict(fd, list=keep, stamps=stamps)
     # ---- the walk's bicycles (game.walk.bikes, bike.js): the ports and the stands inside
     wk = G.get("walk")
     if wk and wk.get("bikes"):

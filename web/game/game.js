@@ -4719,6 +4719,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (on the walk: a stretch of stone to sit on and watch the crossing from; perch.js)
     const pa = walk && pastimes && pastimes.action(); // (a capsule machine within reach, facing it: pastimes.js)
     if (pa) return pa;
+    const fa = walk && finds && finds.action(player); // (a station's stamp stand within reach: the notebook's stamp, finds.js)
+    if (fa) return fa;
     // (on the walk: one of the street's regulars, a word with them; locals.js)
     const lc = walk && locals && !(walkTalk && walkTalk.busy) && locals.near(player);
     if (lc) return { key: 'E', walk: true, text: lc.text, act: lc.act };

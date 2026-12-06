@@ -1344,7 +1344,10 @@
    ],
    "offers": {
     "OEArcade": [],
-    "OEGacha": [],
+    "OEGacha": [
+     "KINDS",
+     "SERIES"
+    ],
     "OEKaraoke": [],
     "OEKonbini": [],
     "OENonbei": [],
