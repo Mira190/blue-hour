@@ -228,7 +228,9 @@ window.OEPursuit = (function () {
     function wayFrom(from, trip, awayFrom) {
       const list = (ctx.places(from.x, from.y) || []).map(d => ({ d, far: awayFrom ? Math.hypot(d.at[0] - awayFrom.x, d.at[1] - awayFrom.y) : Math.random() * 100 }));
       list.sort((a, b) => b.far - a.far + (Math.random() - 0.5) * 60);
+      let tries = 0;
       for (const q of list) {
+        if (++tries > 6) break; // (a search by road each: a few, never every place the map names, in one frame)
         const rt = ctx.route(from, q.d.at[0], q.d.at[1]);
         if (rt && rt.pts && rt.pts.length > 1 && rt.len >= trip[0] && rt.len <= trip[1]) return { rt, dest: q.d };
       }
