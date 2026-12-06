@@ -2120,7 +2120,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let pastimeLens = null; // (the lens while you play at one: its field of view and near plane, from pastimes.camera)
   // the field notebook on the walk: the street's small things, noticed by looking or photographed (finds.js, findkit.js; docs/FINDS.md)
   const finds = window.OEFinds && G.finds ? OEFinds.create({ data: G.finds, scene: world, stage, touch, low: QC.name === 'low' || !!touch, A, get camera() { return camera; }, get marks() { return marks; },
-    isWalk: () => !!walk && playing, eye: () => [camera.position.x, -camera.position.z],
+    // (the walk yours, not its opening's film: made then, Hachiko's things went to the GPU among the load's pictures and
+    // your car's, main's walk2. Made one a look (finds.js) and drawn at once, their few pictures sent at their first draw: put
+    // in the page's queue instead, at its head they came before the hero level's own and it was shown late, and behind them
+    // they waited minutes on a phone; tools/whole_watch.js findsReport holds the first)
+    isWalk: () => !!walk && playing && stage.classList.contains('walk-on'), eye: () => [camera.position.x, -camera.position.z],
     // (what keeps the eye from noticing: '' when nothing does; a harness reads the word, finds.lookWhy)
     canLook: () => (!walk || !playing ? 'off' : !(player.mode === 'foot' || player.mode === 'seat' || player.mode === 'bike') ? player.mode : photo.on ? 'photo' : dlg.holds ? 'dialogue' : cine.active && cine.label !== 'crane' ? `cine ${cine.label}` : closeup ? 'closeup' : uiOpen() ? 'ui' : pastimes && pastimes.on ? 'pastime' : overture && overture.active ? 'overture' : ''),
     head: () => [player.x, player.y, player.z + 1.6],

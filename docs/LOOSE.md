@@ -47,8 +47,13 @@ this system's budget.
   out near nothing every other frame. A walker pushed one frame in two and went through a shop's board about one try in
   five (walk4 on the runners, twice on 4 December). `tools/loose_play.js` now walks through the board six times and fails
   on any try that leaves it, throws it, or finds the walker's collider below half its pace.
-- Nothing is sent across the ground faster than what moved it could: about twice a walker's pace, a car's speed and a
-  half, plus the wind. What is over that after a step is the solver pushing a thing out of an overlap, not a blow. A thing
+- Nothing is sent across the ground faster than what moved it could. A walker, ten times a thing's weight and more,
+  gives it at most (1 + its bounce) times the walker's pace; a car its speed and a half. The wind's speed is added only
+  for what the wind can carry (an umbrella, a can, a card: drag over mass above 0.1). Each thing is held to the movers
+  within reach of it, not the fastest anywhere, and keeps what a blow allowed it for half a second. What is over that
+  after a step is the solver pushing a thing out of an overlap, not a blow. (At twice the pace, plus the wind, and by
+  the fastest mover within 24 m, a car passing included, a 7 kg board the walker pushed went at 9 m/s on wet paving and
+  slid 5 to 9.5 m: main's walk2 at night in the rain, December 2026. `SKY=rain HOUR=night tools/loose_play.js` plays it.) A thing
   lying flat stays stepped over until it stands again or lies still, so it is never let back in under your feet.
 
 ## How they behave

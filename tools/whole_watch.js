@@ -32,6 +32,14 @@ function wholeWatch() {
         };
       }
     }
+    // (and what the walk's notebook makes, and when: nothing of the walk's is made before the walk is yours. Made in its
+    // opening's film, the notebook's things went to the GPU among the load's pictures and your car's, main's walk2)
+    S.finds = [];
+    if (window.OEFindKit && !OEFindKit.__watched) {
+      OEFindKit.__watched = true;
+      const mk = OEFindKit.make;
+      OEFindKit.make = function (f) { const t0 = performance.now(), out = mk.apply(this, arguments); if (S.finds.length < 80) { const st = document.getElementById('game-stage'); S.finds.push({ id: f && f.id, t: +(t0 / 1000).toFixed(1), ms: Math.round(performance.now() - t0), on: !!(st && st.classList.contains('walk-on')) }); } return out; }; // (on: the walk yours as it was made, read then: the watch's own clock comes late in a long frame)
+    }
     const carWatch = setInterval(() => {
       if (S.walkOn == null && document.getElementById('game-stage') && document.getElementById('game-stage').classList.contains('walk-on')) S.walkOn = performance.now() / 1000;
       const c = g.myCar && g.myCar(), grp = c && c.C && c.C.group;
@@ -106,4 +114,11 @@ function carReport(S, now) {
   if (wait > CAR_S) fails.push(`not shown ${wait.toFixed(0)} s after the walk was yours (over ${CAR_S} s, issue 289)`);
   return { line, fail: fails.length ? `your car on the walk: ${fails.join('; ')} (${line})` : null };
 }
-module.exports = { wholeWatch, wholeReport, carReport };
+// the walk's notebook: nothing made before the walk is yours, and what is made, one at a time (finds.js)
+function findsReport(S) {
+  const F = (S && S.finds) || [], on = S && S.walkOn;
+  const early = F.filter(e => !e.on);
+  const line = `the notebook's things made: ${F.length}${F.length ? ` (first at ${F[0].t} s, the longest ${Math.max(...F.map(e => e.ms))} ms)` : ''}, the walk yours at ${on == null ? '-' : on.toFixed(0)} s`;
+  return { line, fail: early.length ? `the notebook made ${early.length} thing(s) before the walk was yours (${early.slice(0, 5).map(e => `${e.id} at ${e.t} s`).join(', ')}): its pictures and programs went in among the load's (${line})` : null };
+}
+module.exports = { wholeWatch, wholeReport, carReport, findsReport };
