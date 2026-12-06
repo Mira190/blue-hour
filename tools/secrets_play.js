@@ -136,7 +136,7 @@ const ok = m => console.log('ok  ', m);
         for (let i = 0; i < 10; i++) g.frame(0.05);
         const c = g.camera.position, head = new T.Vector3(me.x, me.z + 1.6, -me.y);
         const dir = c.clone().sub(head), L = dir.length();
-        if (L > 0.2) { rc.set(head, dir.normalize()); rc.far = L; const h = rc.intersectObjects(drawn, false)[0]; if (h) bad.push({ at: label, yaw: a * 22.5, pitch, why: `through ${h.object.name || 'the city'}`, d: +h.distance.toFixed(2), lens: +L.toFixed(2) }); }
+        if (L > 0.2) { rc.set(head, dir.normalize()); rc.far = L; const h = rc.intersectObjects(drawn, false)[0]; if (h) bad.push({ at: label, yaw: a * 22.5, pitch, why: `through ${h.object.name || 'the city'}`, d: +h.distance.toFixed(2), lens: +L.toFixed(2), hit: [+h.point.x.toFixed(2), +(-h.point.z).toFixed(2), +(h.point.y - me.z).toFixed(2)], me: [+me.x.toFixed(2), +me.y.toFixed(2)] }); }
       }
       g.cam.pitch = 0.05;
       return bad;

@@ -270,7 +270,8 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
       const camBox = (b, z0f, s0, s1, e0, e1, z0, z1) => {
         const ax = b.a[0], ay = b.a[1], L = Math.hypot(b.b[0] - ax, b.b[1] - ay), tx = (b.b[0] - ax) / L, ty = (b.b[1] - ay) / L, nx = b.n[0], ny = b.n[1];
         const q = (s, e) => [ax + tx * s + nx * e, ay + ty * s + ny * e];
-        cams.push({ ring: [...q(s0, e0), ...q(s1, e0), ...q(s1, e1), ...q(s0, e1)], z0: z0f + z0, z1: z0f + z1 });
+        const m = 0.12; // (a margin round the thing: the probe's sphere grazed an eave's outer edge and the lens got past it)
+        cams.push({ ring: [...q(s0 - m, e0), ...q(s1 + m, e0), ...q(s1 + m, e1 + m), ...q(s0 - m, e1 + m)], z0: z0f + z0 - m, z1: z0f + z1 + m });
       };
       d.bars.forEach((b, bi) => {
         const R = rnd(b.seed + 1), G = b.lane === 'west' ? geo.frontW : geo.front;
