@@ -707,7 +707,7 @@ window.OEChute = (function () {
       if (!g.on()) return false;
       if (c === 'KeyJ' && canJump()) { jumpFromHeli(armed); return true; }
       if (c === 'KeyG' && onDeck()) { g.menu(); return true; }
-      if (st.phase && c === 'Space') return true;
+      if (st.phase && (c === 'Space' || c === 'KeyJ' || c === 'KeyG')) return true; // (in the air: no notebook, no menu)
       return false;
     }
     function tick(dt) {

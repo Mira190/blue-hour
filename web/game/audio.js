@@ -382,6 +382,27 @@ window.OEAudio = (function () {
       case 'ticket': toyNote(t, 980, 0.05, 0.03, 'square'); toyKnock(t + 0.05, 2600, 3, 0.25, 0.03); toyKnock(t + 0.32, 1800, 2, 0.04, 0.05); break; // a ramen shop's ticket machine: the button, the print, the ticket dropped
       case 'bowl': toyNote(t, 330, 0.5, 0.05, 'sine', 300); toyNote(t, 1260, 0.35, 0.012, 'sine'); toyKnock(t, 1100, 2, 0.05, 0.08); break; // the bowl set on the wooden counter
       case 'slurp': toyKnock(t, 1600, 1.2, 0.35, 0.03, 'bandpass'); toyKnock(t + 0.12, 2400, 1.4, 0.22, 0.02, 'bandpass'); break; // noodles, and a breath of the broth
+      // the bar in Nonbei Yokocho (nonbei.js): ice into a glass, the spoon round it, a pour, the soda's fizz, a rolled
+      // shutter, a lantern lit, a sliding door and its bell, a towel, a dish and a flask set down, a train on the embankment
+      case 'ice': toyNote(t, 2480 * v, 0.12, 0.035, 'sine'); toyNote(t + 0.003, 3710 * v, 0.08, 0.018, 'sine'); toyKnock(t, 5200 * v, 4, 0.05, 0.06); toyKnock(t + 0.06, 3900 * v, 6, 0.04, 0.025); break; // a cube onto glass and onto the cube under it
+      case 'stir': for (let i = 0; i < 10; i++) { toyKnock(t + i * 0.13, 4400 * v + (i % 2) * 600, 9, 0.05, 0.012); if (i % 3 === 0) toyNote(t + i * 0.13 + 0.05, 2700 * v, 0.06, 0.008, 'sine'); } break; // the spoon's back round the glass, the ice turning
+      case 'pour': for (let i = 0; i < 7; i++) toyKnock(t + i * 0.09, 900 * v + i * 40, 2.5, 0.16, 0.022 * (1 - i / 9), 'bandpass'); break; // the bottle's glug, settling into a pour
+      case 'fizz': for (let i = 0; i < 16; i++) toyKnock(t + i * 0.07 + Math.random() * 0.03, 6800 + Math.random() * 2400, 1.5, 0.08, 0.012 * (1 - i / 20), 'highpass'); toyKnock(t, 1200, 1, 0.6, 0.02, 'bandpass'); break; // the soda down the spoon, its fizz rising
+      case 'shutter': for (let i = 0; i < 18; i++) toyKnock(t + i * 0.12 * v, 1500 + (i % 3) * 220, 2.5, 0.08, 0.035, 'bandpass'); toyNote(t, 70, 2.2 * v, 0.03, 'sawtooth', 60); toyKnock(t + 2.15 * v, 600, 1.5, 0.3, 0.08, 'lowpass'); break; // the slats rattling round the drum, its stop
+      case 'lamp': toyKnock(t, 3200, 3, 0.03, 0.03); toyNote(t + 0.04, 60, 0.18, 0.012, 'square'); break; // the lantern's switch, and the bulb's small hum as it comes on
+      case 'slide': toyKnock(t, 700, 1.2, 0.45, 0.04, 'bandpass'); toyKnock(t + 0.38, 1400, 3, 0.06, 0.05); break; // a wooden door on its runner, home in its frame
+      case 'bell': [1760, 2217].forEach((f, k) => { toyNote(t + k * 0.11, f, 0.9, 0.03, 'sine'); toyNote(t + k * 0.11, f * 2.76, 0.4, 0.006, 'sine'); }); break; // the small bell on the door
+      case 'towel': toyKnock(t, 2200, 0.8, 0.12, 0.02, 'bandpass'); toyKnock(t + 0.05, 600, 1, 0.08, 0.03, 'lowpass'); break; // a hot towel set on its tray
+      case 'dish': toyNote(t, 1480, 0.25, 0.03, 'sine'); toyNote(t, 2350, 0.18, 0.012, 'sine'); toyKnock(t, 1100, 2, 0.04, 0.06); break; // a small plate on the wooden counter
+      case 'set': toyKnock(t, 900, 2, 0.05, 0.07); toyNote(t, 3100, 0.14, 0.014, 'sine'); break; // a glass set down before someone
+      case 'dip': toyKnock(t, 800, 1, 0.3, 0.03, 'lowpass'); toyKnock(t + 0.1, 2600, 2, 0.2, 0.012); break; // the flask into the hot water
+      case 'drip': for (let i = 0; i < 3; i++) toyNote(t + i * 0.16, 1900 + i * 120, 0.05, 0.015, 'sine', 1300); break; // the flask lifted, its drops shaken off
+      case 'train': { // a train on the embankment beside the lane: the rumble swelling and going, the wheels over the rail's joints
+        if (!take(7)) break;
+        for (let i = 0; i < 14; i++) { const k = Math.sin(Math.PI * (i + 0.5) / 14); toyKnock(t + i * 0.45, 90 + k * 40, 0.8, 0.9, 0.07 * k * v, 'lowpass'); }
+        for (let i = 0; i < 9; i++) { const k = Math.sin(Math.PI * (i + 0.5) / 9), tt = t + 0.6 + i * 0.62; toyKnock(tt, 260, 2, 0.12, 0.05 * k * v, 'lowpass'); toyKnock(tt + 0.16, 240, 2, 0.12, 0.045 * k * v, 'lowpass'); toyKnock(tt + 0.05, 5200, 8, 0.05, 0.006 * k, 'bandpass'); } // (ga-tan, go-ton; and the glasses on the shelf answering)
+        break;
+      }
       // the walk's purse (purse.js, vending.js, konbini.js): a card's tap, a can's fall and its pull, a till, a shop's door
       case 'tap': toyNote(t, 2093, 0.11, 0.06, 'sine'); toyNote(t, 4186, 0.05, 0.012, 'sine'); break; // the reader's one short note: read, paid
       case 'tapno': toyNote(t, 1568, 0.09, 0.05, 'sine'); toyNote(t + 0.13, 1568, 0.09, 0.05, 'sine'); break; // twice, lower: not enough on it
@@ -486,6 +507,8 @@ window.OEAudio = (function () {
   function click() { blip(1700, 0.025, 'square', 0.02, true, 6000); }
   function latch() { blip(2300, 0.02, 'square', 0.015, true, 5000); setTimeout(() => blip(95, 0.16, 'sine', 0.12, true), 40); }
   function chime() { [660, 880, 1320].forEach((f, i) => setTimeout(() => blip(f, 0.35, 'sine', 0.07), i * 110)); }
+  // a thing noticed and written in the notebook (finds.js): two soft glass notes, a fifth apart, and nothing louder than the street
+  function noted() { blip(1568, 1.1, 'sine', 0.03); blip(4704, 0.3, 'sine', 0.004); setTimeout(() => { blip(2349, 1.4, 'sine', 0.024); blip(7047, 0.25, 'sine', 0.003); }, 150); }
   // a tram's foot gong, struck twice ("ding ding")
   // a level crossing's electronic bell, one stroke: 700 and 750 Hz together, cut off short (130 strokes a minute, rail.js)
   function kan(vol = 1) { if (vol > 0.01) { blip(700, 0.2, 'triangle', 0.09 * vol); blip(750, 0.2, 'triangle', 0.09 * vol); blip(1450, 0.08, 'sine', 0.02 * vol); } }
@@ -2059,5 +2082,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, canopy, crack, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, homeWater, click, latch, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, canopy, crack, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, click, latch, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();
