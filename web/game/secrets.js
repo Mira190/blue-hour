@@ -271,7 +271,8 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         const ax = b.a[0], ay = b.a[1], L = Math.hypot(b.b[0] - ax, b.b[1] - ay), tx = (b.b[0] - ax) / L, ty = (b.b[1] - ay) / L, nx = b.n[0], ny = b.n[1];
         const q = (s, e) => [ax + tx * s + nx * e, ay + ty * s + ny * e];
         const m = 0.12; // (a margin round the thing: the probe's sphere grazed an eave's outer edge and the lens got past it)
-        cams.push({ ring: [...q(s0 - m, e0), ...q(s1 + m, e0), ...q(s1 + m, e1 + m), ...q(s0 - m, e1 + m)], z0: z0f + z0 - m, z1: z0f + z1 + m });
+        // (and never down into a walker's head height: a probe that starts inside a prism does not see it)
+        cams.push({ ring: [...q(s0 - m, e0), ...q(s1 + m, e0), ...q(s1 + m, e1 + m), ...q(s0 - m, e1 + m)], z0: z0f + Math.max(z0 - 0.04, Math.min(z0, 1.85)), z1: z0f + z1 + m });
       };
       d.bars.forEach((b, bi) => {
         const R = rnd(b.seed + 1), G = b.lane === 'west' ? geo.frontW : geo.front;
@@ -308,7 +309,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         geo.front.quad(P(0, 0.02, eave + 0.1), P(L, 0.02, eave + 0.1), P(L, 0.5, eave - 0.02), P(0, 0.5, eave - 0.02), [nx * 0.24, ny * 0.24, 0.97], eaveCol.map(v => v * 1.5), uvOf([CELL.boards[0], CELL.boards[1], CELL.boards[0] + (CELL.boards[2] - CELL.boards[0]) * L / 1.2, CELL.boards[3]])); // (corrugated tin: its ribs down the slope, 15 cm apart)
         geo.metal.quad(P(0, 0.5, eave - 0.02), P(L, 0.5, eave - 0.02), P(L, 0.5, eave - 0.07), P(0, 0.5, eave - 0.07), Nn, eaveCol.map(v => v * 0.8));
         camBox(b, z0, 0, L, 0, 0.52, eave - 0.1, eave + 0.14);
-        if (b.lane_dressed) camBox(b, z0, 0, L, 0, 0.72, 1.25, eave); // (the bar's lanterns and its neighbours' sign boxes along this row, nonbei.js)
+        if (b.lane_dressed) camBox(b, z0, 0, L, 0, 0.4, 1.95, eave); // (the bar's lanterns along this row, nonbei.js, hung 2.0 m up and 0.4 m out)
         if (hTop > eave + 0.2) camBox(b, z0, 0, L, -0.3, 0.36, eave, hTop); // (and the upper floor's front, with its units and window frames)
         geo.metal.quad(P(L, 0.02, eave + 0.08), P(0, 0.02, eave + 0.08), P(0, 0.5, eave - 0.04), P(L, 0.5, eave - 0.04), [0, 0, -1], eaveCol.map(v => v * 0.5));
         // the ground floor: posts at its ends, a board below the glass, the glass lit from the room, the door
@@ -361,7 +362,7 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
         }
         // the lantern: a red paper lantern (or a white one) hung from the eave by the door, lit at the open bars
         if (open) {
-          const side = doorAt < L / 2 ? doorAt + doorW + 0.32 : doorAt - 0.32, lz = eave - 0.52, cell = CELL.lantern(R() < 0.15 ? 4 : Math.floor(R() * 4)), white = cell[0] >= 4 * 204 / ATLAS;
+          const side = doorAt < L / 2 ? doorAt + doorW + 0.32 : doorAt - 0.32, lz = eave - 0.4, cell = CELL.lantern(R() < 0.15 ? 4 : Math.floor(R() * 4)), white = cell[0] >= 4 * 204 / ATLAS;
           const c = P(side, 0.36, lz), rr = 0.17 + R() * 0.04, hh = 0.26 + R() * 0.06, seg = low ? 8 : 12;
           // (in the lane the bar dresses, docs/BAR.md, its lanterns hang along the fronts: this one gives its light, and
           // the bar's string of them is what is drawn)
