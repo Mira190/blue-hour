@@ -1617,15 +1617,18 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         // menu, a light check is started from it, its line and the first gate's lamp come on, and G again leaves it
         // (tools/air_play.js flies the courses and the jumps; NO_AIR=1 leaves this out)
         if (!process.env.NO_AIR) {
+          // (the photographs from the helicopter just taken: the lens put away first, as a player does, then the prompt waited for)
+          await p.evaluate(() => { const g = window.__game; if (g.photo && g.photo.on) g.photoMode(false); });
+          const offered = await p.waitForFunction(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); return m && !m.hidden && t && /air|空/i.test(t.textContent); }, null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
           const alt = await p.evaluate(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); return m && !m.hidden && t ? t.textContent : ''; });
-          if (!/air|空/i.test(alt)) fail(`at the stick on the walk, the second button does not offer the air challenges ("${alt}")`);
+          if (!offered) fail(`at the stick on the walk, the second button does not offer the air challenges ("${alt}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game; return { mode: g.player.mode, why: g.bikeWhy(), photo: !!(g.photo && g.photo.on), dlg: g.dlg.open, air: !!g.air() }; }))})`);
           else {
             if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyG');
             await p.waitForTimeout(500);
             const menu = await p.evaluate(() => { const g = window.__game; return { open: g.dlg.open, n: document.querySelectorAll('#gd-choices button').length }; });
             if (!menu.open || menu.n < 4) fail(`G at the stick: no menu of the light checks and jumps (${JSON.stringify(menu)})`);
             else {
-              if (phone) await press('#gd-choices button'); else await p.keyboard.press('Digit1');
+              if (!(await answer(p, 0, { phone }))) fail('the light check in the menu: the answer not taken');
               await p.waitForTimeout(600);
               const on = await p.evaluate(() => { const A = window.__game.air(), el = document.getElementById('g-air'); return { course: A.state.course, next: A.state.next, line: el && !el.hidden ? el.textContent : '', lamps: A.lamps().filter(l => l.visible).length }; });
               if (on.course !== 'station' || !on.line || !on.lamps) fail(`a light check chosen from the menu: not started, or its line or lamps not shown (${JSON.stringify(on)})`);
