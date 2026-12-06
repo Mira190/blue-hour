@@ -103,6 +103,9 @@ const ok = m => console.log('ok  ', m);
   });
   if (!/capsule|ガチャ|扭蛋/i.test(offer.text)) fail(`before a machine the offer is "${offer.text}" (${JSON.stringify(offer)})`); else ok(`before a machine: "${offer.text}"`);
 
+  // (the walk's purse, purse.js: the machines take coins only, docs/PURSE.md)
+  const cash = () => G(() => { const P = window.__game.purse && window.__game.purse(); return P ? P.balance().cash : null; });
+  const cash0 = await cash();
   // ---- pressed: the bar up, the HUD's corner gone
   if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await actNow(); }
   else await p.keyboard.press('KeyE');
@@ -111,6 +114,7 @@ const ok = m => console.log('ok  ', m);
   if (!up.on || !up.bar || !up.series) fail(`pressed, the machine's bar is not up (${JSON.stringify(up)})`); else ok(`at the machine: "${up.series}", ${up.count}`);
   if (up.hud) fail('at the machine the walk\'s goal is still on the screen');
   await until('crank', 60); await frames(10);
+  { const c1 = await cash(); if (cash0 == null || c1 !== cash0 - 300) fail(`a turn did not take ¥300 in coins from the purse (${cash0} then ${c1})`); else ok(`a turn paid in coins: ¥${cash0} to ¥${c1}`); }
   // a key of the walk does not walk you while you play
   const at0 = await G(() => [window.__game.player.x, window.__game.player.y]);
   if (!phone) { await p.keyboard.down('KeyW'); await frames(20); await p.keyboard.up('KeyW'); }
@@ -157,6 +161,29 @@ const ok = m => console.log('ok  ', m);
   await frames(30);
   const back = await G(() => ({ on: window.__game.pastimes.on, bar: !document.getElementById('g-pastime').hidden, cls: document.getElementById('game-stage').classList.contains('pastime') }));
   if (back.on || back.bar || back.cls) fail(`done, the walk was not handed back (${JSON.stringify(back)})`); else ok('done: the walk handed back');
+  // ---- short of coins: Again is not given, and says so (the purse's coins taken down to ¥500: one turn paid, then ¥200
+  // left for Again; given back after. Again once set the crank going whatever the coins, a turn for nothing)
+  {
+    const took = await G(() => { const P = window.__game.purse(), c = P.balance().cash, y = Math.max(0, c - 500); if (y) P.spend(y, 'harness', { by: 'cash' }); return y; });
+    const t0 = await G(() => window.__game.pastimes.book.turns), c0 = await cash();
+    await G(async () => { const g = window.__game, P = g.pastimes, F = P.front(), u = P.units().find(q => !q.tier && q.col === 3);
+      Object.assign(g.player, { mode: 'foot', x: u.x + F.n[0] * 0.75, y: u.y + F.n[1] * 0.75, h: Math.atan2(-F.n[0], -F.n[1]), speed: 0, auto: null });
+      let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 60)); } });
+    if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await G(() => window.__game.currentAction().act()); } else await p.keyboard.press('KeyE');
+    await until('crank', 60); await p.waitForTimeout(800); await turnIt(); await until('wait', 90);
+    await G(() => window.__game.pastimes.take()); await until('show', 90); await frames(8);
+    const t1 = await G(() => window.__game.pastimes.book.turns), c0b = await cash();
+    if (!phone) await p.keyboard.press('KeyE'); else { const bb = await p.locator('#gp-acts .btn').first().boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); }
+    await p.waitForTimeout(1500);
+    if (!phone) { await p.keyboard.down('KeyE'); await p.waitForTimeout(2500); await p.keyboard.up('KeyE'); }
+    const sh = await G(() => ({ ph: window.__game.pastimes.playing, say: document.getElementById('gp-say').textContent, dial: !document.getElementById('gp-crank').hidden, turns: window.__game.pastimes.book.turns }));
+    const c1 = await cash();
+    if (t1 !== t0 + 1 || c0b !== c0 - 300 || sh.ph !== 'broke' || !/¥300/.test(sh.say) || sh.dial || sh.turns !== t1 || c1 !== c0b) fail(`short of coins, Again was not held (${JSON.stringify(sh)}, turns ${t0} ${t1}, cash ${c0} ${c0b} ${c1})`); else ok(`¥200 left, Again held: "${sh.say}", nothing taken, no turn given`);
+    await still('5b-short');
+    if (!phone) await p.keyboard.press('Escape'); else { const bb = await p.locator('#gp-acts .btn').first().boundingBox().catch(() => null); if (bb) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); }
+    await p.waitForTimeout(1500);
+    await G(y => { if (y) window.__game.purse().earn(y, 'harness'); }, took);
+  }
   // ---- the game centre: its door offered, the room drawn in the street's place
   const tapBtn = async i => { if (i < 0 || i >= await p.locator('#gp-acts .btn').count()) return false; const bb = await p.locator('#gp-acts .btn').nth(i).boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) return false; if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
   const door = await G(async () => { const g = window.__game, P = g.pastimes, S = P.arcade && P.arcade.street(); if (!S) return { why: 'no door' };

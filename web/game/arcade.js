@@ -558,7 +558,10 @@ window.OEArcade = (function () {
       // (saved now, inside the press, as the photo mode saves: a download started later can be blocked)
       const a = document.createElement('a');
       try { a.href = c.toDataURL('image/png'); a.download = name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { /* the sheet stays on the screen */ }
-      const k = o.keep(); k.sheets = (k.sheets || 0) + 1; o.save();
+      const k = o.keep(); k.sheets = (k.sheets || 0) + 1;
+      // (a small copy of the sheet kept, a few kilobytes, for the shelf at home: furnish.js keepsakes)
+      try { const q = document.createElement('canvas'); q.width = 180; q.height = Math.round(180 * c.height / c.width); q.getContext('2d').drawImage(c, 0, 0, q.width, q.height); k.sheetImg = q.toDataURL('image/jpeg', 0.8); } catch (e) { /* a sheet that cannot be read back stays off the shelf */ }
+      o.save();
       b.phase = 'printed';
       o.ui.say(OEI18n.t('arcade.say.printed', { name }));
       o.ui.buttons([{ label: OEI18n.t('arcade.btn.again', { price: '¥400' }), key: 'E', primary: true, act: () => { sheetUi(false); boothIn(); } }, { label: OEI18n.t('arcade.btn.back'), key: 'Esc', act: () => { sheetUi(false); to('booth'); } }]);

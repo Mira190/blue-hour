@@ -69,6 +69,8 @@
 //     (NO_RIDE=1 leaves the car and the helicopter out);
 //   - at the flat's building's door (home.js) the flat is not fetched, or in its hall the lift does not offer to take you up
 //     to the flat (the flat itself: tools/home_play.js);
+//   - in room 801 nothing offers to arrange it, arranging does not open, or a piece turned and put down leaves any piece
+//     where it may not be (furnish.js; played through by pointer and touch: tools/furnish_play.js);
 //   - at Center Gai's mouth the capsule machines' shopfront is not built, or facing a machine nothing offers to turn it
 //     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
 //   - the field notebook: Hachiko's manhole cover looked at from beside it is not noticed, no slip comes, or the walk's
@@ -1705,6 +1707,28 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       return { text: a ? a.text : '', room: H.room, n: H.plan.number };
     });
     if (h.why || !h.text.includes(h.n) || h.room !== 'hall') fail(`home: ${JSON.stringify(h)}`); else ok(`home: in the building's hall, "${h.text}"`);
+  }
+  { // room 801 furnished (furnish.js, docs/FURNISH.md): in the room "Arrange the room" is offered and opens, a piece picked up
+    // and turned a quarter is put down where it may be or goes back, and every piece is where it may be after (played by
+    // pointer and touch, every piece against what is drawn: tools/furnish_play.js)
+    const f = await p.evaluate(() => {
+      const g = window.__game, H = g.home && g.home();
+      if (!H || !H.loaded) return { why: 'the flat not loaded' };
+      const s = H.plan.spots.curtains;
+      Object.assign(g.player, { mode: 'foot', x: s.at[0] - s.face[0] * 1.3, y: s.at[1] - s.face[1] * 1.3, z: H.z6, speed: 0, vz: 0, auto: null });
+      if (g.dlg.open && g.dlg.quit) g.dlg.quit();
+      for (let i = 0; i < 6; i++) g.frame(0.05);
+      const F = H.furnish, a = H.alt();
+      if (!F || !a) return { why: 'nothing offers to arrange the room', room: H.room, furnish: !!F };
+      a.act(); for (let i = 0; i < 6; i++) g.frame(0.05);
+      if (!F.on) return { why: 'arranging did not open' };
+      const it = F.state.items.find(i => i.kind === 'sofa' && !i.stored), r0 = it.r;
+      F.select(it); F.turn(it, Math.PI / 2); F.after(it); F.settle(false);
+      const bad = F.state.items.filter(i => !i.stored && F.why(i)).map(i => i.kind);
+      F.close(); for (let i = 0; i < 4; i++) g.frame(0.05);
+      return { text: a.text, turned: Math.abs(it.r - r0) > 0.01, bad, on: F.on };
+    });
+    if (f.why || f.bad.length || f.on) fail(`furnish: ${JSON.stringify(f)}`); else ok(`furnish: "${f.text}", the sofa ${f.turned ? 'turned a quarter' : 'back where it was'}, every piece where it may be`);
   }
   { // the street's pastimes (pastimes.js, docs/PASTIMES.md): at Center Gai's mouth the capsule machines built, and one offered
     const m = await p.evaluate(async () => {
