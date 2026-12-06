@@ -12,6 +12,7 @@ where the one you play lives from day to day. On the walk only; never inside an 
 | The sofa at the window | a seat of `web/game/perch.js`, pushed into its list while the flat is loaded |
 | The words | `web/i18n/{en,zh,ja}.json` `home.*`, `dyn.home.*` |
 | Its check | `tools/home_play.js`; the walk's beat in `tools/walk_play.js` |
+| The furniture | `web/game/furnish.js`, `web/game/furnikit.js` (docs/FURNISH.md): placed by the player, solid to the walk, lit by the bake where it stands |
 | The mirror | a spot on the closet's mirror door; it opens the wardrobe (`OEWardrobe.open`, `web/game/wardrobe.js`, branch `wardrobe`) when that part is on the page, and offers nothing otherwise |
 
 ## What daily life in a game needs, from first principles
@@ -38,8 +39,9 @@ tea; a late bowl of noodles and the washing up; a shower; the futon laid out and
 folded away; the sofa at the window, which is the walk's seat by Hachiko's wall indoors (a hold of Space runs the
 night on); the lift and the building's corridor between the flat and the street.
 
-**Left out:** furnishing and decorating, money, skills, meters, visitors, more flats, a second building. Each would
-be a system; the owner's rule is the core first.
+**Left out:** skills, meters, visitors, more flats, a second building. Each would be a system; the owner's rule is the
+core first. **Since added:** furnishing (docs/FURNISH.md, December 2026): the room's furniture is the player's, bought
+from the purse, placed, moved and recoloured, and the room lit by the lamps placed in it.
 
 ## Every door: interiors as a system (the owner's scope, 3 December 2026)
 
@@ -94,10 +96,10 @@ A 1K as the letting agents draw one (about 25 m², research below), in the corne
 building.
 
 - **The room**, 3.5 × 3.4 m (about seven mats) of oak-look flooring. Vinyl wall cloth in the white every listing shows.
-  A two-panel sliding window 1.8 m wide onto the balcony. A round LED ceiling light. A low two-seat sofa facing the
-  window, a pale oak low table, an oatmeal rug and a floor lamp with a linen shade. A low bookshelf (a photograph, a
-  pot plant), a closet, the air conditioner over the window wall, and the futon, folded in its corner or laid by the
-  window.
+  A two-panel sliding window 1.8 m wide onto the balcony. A round LED ceiling light, a closet with a mirror on its middle
+  door, the air conditioner over the window wall. The furniture is the player's (docs/FURNISH.md): as you move in, a
+  futon folded by the closet, a low two-seat sofa, a pale oak low table on an oatmeal rug, a floor lamp with a linen
+  shade, a desk under the window's far end with its chair, and an oak shelf with a pothos on it.
 - **The balcony**, 1.15 m deep. Frosted panels under an aluminium rail, and the partition board to the next flat (the
   one you may break through in a fire, with its green notice). The air conditioner's outdoor unit, the hangers for a
   laundry pole, sandals and a pot of rosemary.
@@ -150,7 +152,8 @@ from inside a room and stops at the room's walls, and the rooms' ceilings are ce
 Indoors the lens comes in to 2.3 m. The doors open as you come up to them (`doors.js`): the street's glass leaves, the
 front door (out, 95°), the bath's door and the window's inner panel (it slides, so the balcony is walked onto).
 
-**Built round you.** The plan (11 kB) is fetched as the walk begins; the model (2.4 MB, 101,000 vertices) only within
+**Built round you.** The plan (12 kB) is fetched as the walk begins; the model (1.1 MB, 54,000 vertices, the furniture
+made on the page: docs/FURNISH.md) only within
 90 m of the building (`load_m`), and it is let go past 135 m unless you are in the flat. Its floors leave the grid with
 it. Tested: `tools/home_play.js`; a phone's memory: `tools/mem_check.js`.
 

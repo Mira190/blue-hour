@@ -1,0 +1,51 @@
+/* Arranging the flat (web/game/furnish.js, docs/FURNISH.md): the line at the top that says what is in your hand and
+   why it cannot go where it is, the bar of what can be done with it (its colours, turn, put away, put down), and the
+   catalogue. In the story's tokens (web/index.html :root): glass and hairlines, the amber accent, the display face for
+   names. Text that may be Chinese or Japanese is 14 px or more (docs/I18N.md "Type"); every control a phone is given is
+   48 px or more (the platforms' touch targets: docs/FURNISH.md "Research"). */
+.g-furnish { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.g-furnish[hidden] { display: none; }
+.g-furnish :is(button, .fu-hit, .fu-cat) { pointer-events: auto; }
+.fu-hit { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+.fu-hit:active { cursor: grabbing; }
+.fu-top { position: absolute; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); width: min(640px, calc(100% - 32px)); padding: 10px 16px 11px; display: grid; gap: 4px; }
+.fu-say { margin: 0; min-height: 1.5em; font: 400 15px/1.5 var(--f-body); color: var(--ink-2); text-wrap: pretty; }
+.fu-say b { font-weight: 500; color: var(--ink); }
+.fu-say .mono { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.fu-say .fu-bad { color: #ffb4a0; font-weight: 500; }
+.fu-say kbd { font-size: 12px; }
+.fu-bar { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(720px, calc(100% - 32px)); padding: 12px 14px; display: grid; gap: 10px; }
+.fu-sw:empty { display: none; }
+.fu-sw { display: flex; flex-wrap: wrap; gap: 8px; }
+.fu-dot { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--c); cursor: pointer; padding: 0; box-shadow: inset 0 0 0 2px rgba(6, 10, 18, 0.55); }
+.fu-dot.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fu-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.fu-acts .btn kbd { font-size: 12px; margin-right: 4px; color: var(--muted); }
+.fu-acts .btn.primary kbd { color: var(--accent-ink); opacity: 0.75; }
+/* the catalogue: the second-hand shop's, by style; what is put away in the closet taken out again for nothing */
+.fu-cat { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(920px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow: auto; padding: 18px 20px 20px;
+  display: grid; gap: 14px; background: var(--hud-solid); }
+.fu-cat[hidden] { display: none; }
+.fu-cat-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 2px 16px; }
+.fu-cat-head h3 { margin: 0; font: 400 24px/1.2 var(--f-display); letter-spacing: 0.05em; grid-column: 1; }
+.fu-cat-head .mono { grid-column: 1; font-size: 12px; letter-spacing: 0.12em; color: var(--muted); }
+.fu-cat-head .btn { grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+.fu-styles { display: flex; gap: 8px; flex-wrap: wrap; }
+.fu-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.fu-list li { border: 1px solid var(--line); padding: 10px 12px 12px; display: grid; gap: 4px; align-content: start; background: rgba(236, 232, 225, 0.025); }
+.fu-list li b { font: 400 17px/1.25 var(--f-display); letter-spacing: 0.04em; color: var(--ink); }
+.fu-list li .mono { font-size: 12px; letter-spacing: 0.1em; color: var(--muted); }
+.fu-list li p { margin: 0; font: 400 14px/1.5 var(--f-serif); color: var(--ink-2); text-wrap: pretty; }
+.fu-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.fu-row .btn { padding: 8px 12px; font-size: 14px; }
+.fu-row .btn.dim { opacity: 0.55; }
+.oe-touch .fu-acts .btn, .oe-touch .fu-row .btn, .oe-touch .fu-cat-head .btn, .oe-touch .fu-styles .chip-btn { min-height: 48px; }
+.oe-touch .fu-dot { width: 40px; height: 40px; }
+@media (max-width: 600px) {
+  .fu-bar { padding: 10px; gap: 8px; }
+  .fu-acts { justify-content: stretch; }
+  .fu-acts .btn { flex: 1 1 calc(50% - 8px); padding: 10px 8px; }
+  .fu-sw { justify-content: center; }
+  .fu-list { grid-template-columns: 1fr; }
+  .fu-cat { padding: 14px; }
+}
