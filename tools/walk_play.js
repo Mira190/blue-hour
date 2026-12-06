@@ -69,9 +69,13 @@
 //     (NO_RIDE=1 leaves the car and the helicopter out);
 //   - at the flat's building's door (home.js) the flat is not fetched, or in its hall the lift does not offer to take you up
 //     to the flat (the flat itself: tools/home_play.js);
+//   - in room 801 nothing offers to arrange it, arranging does not open, or a piece turned and put down leaves any piece
+//     where it may not be (furnish.js; played through by pointer and touch: tools/furnish_play.js);
 //   - at Center Gai's mouth the capsule machines' shopfront is not built, or facing a machine nothing offers to turn it
 //     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
-//   - at the karaoke box's door on Center Gai and the ramen shop's on the lane off it, a door is not built or does not offer
+//   - the field notebook: Hachiko's manhole cover looked at from beside it is not noticed, no slip comes, or the walk's
+//     notebook button does not open it with its page, or it does not close (finds.js; every thing: tools/finds_play.js);
+//   - at the karaoke box's door on Center Gai, the ramen shop's on the lane off it and the bar's in Nonbei Yokocho, a door is not built or does not offer
 //     to go in (karaoke.js, ramen.js; played through: tools/sitdown_play.js);
 //   - beside Saki at the Scramble's corner (one of the street's regulars, locals.js) no Talk to Saki, or her talk has no
 //     answers, or the one chosen is not kept;
@@ -654,6 +658,39 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       await shot('7e-album');
       await press('#gw-continue'); await gone('#g-menu');
       await p.evaluate(() => { const t = window.__game.walkTalk(); if (t) t.reset(); });
+    }
+    { // the field notebook (finds.js; docs/FINDS.md): a thing of the street noticed by looking at it a while, its slip at the
+      // corner, and the notebook from the walk's own button with its page; tools/finds_play.js visits every thing
+      const nb = await p.evaluate(async () => {
+        const g = window.__game, F = g.finds; if (!F) return { why: 'no notebook' };
+        const f = F.list().find(q => q.id === 'hachiko_lid'); if (!f) return { why: 'no hachiko_lid' };
+        g.spawn(f.stand.slice(0, 2), undefined, f.at.slice(0, 2));
+        // (the view turned to it as a hand would, from above her shoulder or a little to one side of her: straight behind her
+        // at some pitches her own body stands between the lens and the lid, as finds_play.js sweeps them)
+        const why = [];
+        for (const [pitch, off] of [[1.05, 0], [0.75, 0.12], [0.75, -0.12], [1.3, 0], [0.4, 0.12]]) {
+          for (let i = 0; i < 60 && !F.found()[f.id]; i++) {
+            const L = F.live().find(q => q.id === f.id);
+            if (L) { g.cam.yaw = Math.atan2(L.at[0] - g.player.x, L.at[1] - g.player.y) + off; g.cam.pitch = pitch; g.cam.yawTo = g.cam.pitchTo = null; g.cam.lastInput = 1e9; }
+            g.frame(0.05); g.marks.frame(); F.update(0.05); if (g.dlg.holds && g.dlg.quit) g.dlg.quit();
+            if (i % 20 === 19) await new Promise(r => setTimeout(r, 30));
+          }
+          if (F.found()[f.id]) break;
+          const L = F.live().find(q => q.id === f.id); why.push(`${pitch}/${off}: ${L ? L.why || L.held : 'not made'}${F.lookWhy() ? ` (${F.lookWhy()})` : ''}`);
+        }
+        g.cam.lastInput = -10;
+        const sl = document.getElementById('g-find-slip');
+        return { found: !!F.found()[f.id], slip: !!sl && sl.classList.contains('on') && sl.textContent, why: why.join('; ') };
+      });
+      if (nb.why || !nb.found) fail(`the notebook: Hachiko's manhole cover not noticed when looked at from beside it (${JSON.stringify(nb)})`);
+      else if (!nb.slip) fail('the notebook: a thing noticed and no slip at the corner');
+      else { ok(`the notebook: Hachiko's manhole cover noticed by looking, its slip "${nb.slip.slice(0, 60)}"`); await shot('7n-noticed'); }
+      await press('#g-walk-acts [data-do="book"]'); await shown('#g-book');
+      const pg = await p.evaluate(() => { const e = document.getElementById('g-book'), P = e.querySelector('.gb-page'); return { open: !e.hidden, n: e.querySelectorAll('.gb-list li:not(.gb-tab) button').length, h3: (P.querySelector('h3') || {}).textContent || '', note: (P.querySelector('.gb-note') || {}).textContent || '' }; });
+      if (!pg.open || pg.n < 1) fail(`the notebook does not open from the walk's button with a page (${JSON.stringify(pg)})`);
+      else { if (phone) { await press('#g-book .gb-list li:not(.gb-tab) button'); await p.waitForTimeout(400); } ok(`the notebook opens from the walk's button: ${pg.n} page(s)`); await shot('7n-notebook'); }
+      if (phone) await press('#g-book .gb-close'); else await p.keyboard.press('Escape');
+      await gone('#g-book');
     }
     // somewhere to sit and watch the crossing (perch.js; docs/STORY.md "The walk", *Somewhere to sit*): beside the end of
     // Hachiko's wall, E (or a tap on the prompt) sits you on it; seated, the camera stands behind your shoulder and frames
@@ -1450,6 +1487,37 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       else if (r.paid !== r.price || r.ph !== 'wait' || !r.back) fail(`a can from the machine at Center Gai: ${JSON.stringify(r)}`);
       else ok(`a can from the machine at Center Gai: the card tapped for ¥${r.price}, the can taken, the walk handed back`);
     }
+    // the night shift (shift.js, konbini.js; docs/SHIFT.md; tools/shift_play.js has the whole night): at the corner
+    // shop's staff door the shift offered, clocked in, the first of the night served at the till, clocked out early and
+    // paid into the purse by the minute worked, the walk handed back at the hour it had
+    {
+      const r = await p.evaluate(async () => {
+        const g = window.__game, was = [g.clock.y, g.clock.m, g.clock.d, g.clock.min], P = g.purse && g.purse(), pa = g.pastimes, K = pa.konbini, step = async (n = 1) => { for (let i = 0; i < n; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 40)); } };
+        if (!P || !K) return { err: 'no purse or no shop on the walk' };
+        const S = pa.shops && pa.shops.sites.find(q => q.kind === 'konbini'); if (!S) return { err: 'no shop in shops.json' };
+        Object.assign(g.player, { mode: 'foot', x: S.at[0] - 4, y: S.at[1] - 6, speed: 0, auto: null });
+        for (let i = 0; i < 240 && !K.ext; i++) await step();
+        if (!K.ext) return { err: 'the shop\'s front is not built' };
+        const e = K.ext; Object.assign(g.player, { x: e.staff[0] + e.n[0], y: e.staff[1] + e.n[1], h: Math.atan2(-e.n[0], -e.n[1]) });
+        let a = null; for (let i = 0; i < 80 && !((a = g.currentAction()) && /shift|夜班|夜勤/i.test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await step(); }
+        if (!a || !/shift|夜班|夜勤/i.test(a.text)) return { err: `at the staff door the offer is "${a ? a.text : ''}"` };
+        const c0 = P.balance().cash; a.act();
+        for (let i = 0; i < 80 && !K.shift; i++) await step();
+        const sh = K.shift; if (!sh) return { err: 'clocked in, no shift' };
+        sh.speed = 4; const covers = pa.covers;
+        for (let i = 0; i < 1500 && sh.state().served < 1; i++) { const w = sh.want(); if (w >= 0 && !sh.busy) sh.press(w); await step(); }
+        const served = sh.state().served; sh.end();
+        for (let i = 0; i < 400 && K.shift; i++) { const w = K.shift && K.shift.want(); if (K.shift && w >= 0 && !K.shift.busy) K.shift.press(w); await step(); }
+        for (let i = 0; i < 200 && K.on; i++) await step();
+        // (the shift set the walk's clock to ten at night and handed it back at the minute it ended: the beats after this one
+        // were written for the hour the walk had, so it is given back, as the beats before do with clockWas)
+        const back = !K.on; g.setClock(...was); await step(4);
+        return { covers, served, paid: P.balance().cash - c0, back };
+      });
+      if (r.err) fail(`the night shift: ${r.err}`);
+      else if (!r.covers || r.served < 1 || !(r.paid > 0) || !r.back) fail(`the night shift: ${JSON.stringify(r)}`);
+      else ok(`the night shift: clocked in at the staff door, ${r.served} served, out early with ¥${r.paid}, the walk handed back`);
+    }
     if (process.env.WALK_ONLY === 'loose') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk loose: all passed'); process.exit(errors.length ? 1 : 0); }
     // SKY GATE: in its hall (a hero level open to the sky: its floor, its two lifts and their shaft), E or a tap takes the
     // lift, watched from outside the tower as it climbs (game.js rideLift; the owner found the ride in the dark odd and the
@@ -1637,6 +1705,28 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     });
     if (h.why || !h.text.includes(h.n) || h.room !== 'hall') fail(`home: ${JSON.stringify(h)}`); else ok(`home: in the building's hall, "${h.text}"`);
   }
+  { // room 801 furnished (furnish.js, docs/FURNISH.md): in the room "Arrange the room" is offered and opens, a piece picked up
+    // and turned a quarter is put down where it may be or goes back, and every piece is where it may be after (played by
+    // pointer and touch, every piece against what is drawn: tools/furnish_play.js)
+    const f = await p.evaluate(() => {
+      const g = window.__game, H = g.home && g.home();
+      if (!H || !H.loaded) return { why: 'the flat not loaded' };
+      const s = H.plan.spots.curtains;
+      Object.assign(g.player, { mode: 'foot', x: s.at[0] - s.face[0] * 1.3, y: s.at[1] - s.face[1] * 1.3, z: H.z6, speed: 0, vz: 0, auto: null });
+      if (g.dlg.open && g.dlg.quit) g.dlg.quit();
+      for (let i = 0; i < 6; i++) g.frame(0.05);
+      const F = H.furnish, a = H.alt();
+      if (!F || !a) return { why: 'nothing offers to arrange the room', room: H.room, furnish: !!F };
+      a.act(); for (let i = 0; i < 6; i++) g.frame(0.05);
+      if (!F.on) return { why: 'arranging did not open' };
+      const it = F.state.items.find(i => i.kind === 'sofa' && !i.stored), r0 = it.r;
+      F.select(it); F.turn(it, Math.PI / 2); F.after(it); F.settle(false);
+      const bad = F.state.items.filter(i => !i.stored && F.why(i)).map(i => i.kind);
+      F.close(); for (let i = 0; i < 4; i++) g.frame(0.05);
+      return { text: a.text, turned: Math.abs(it.r - r0) > 0.01, bad, on: F.on };
+    });
+    if (f.why || f.bad.length || f.on) fail(`furnish: ${JSON.stringify(f)}`); else ok(`furnish: "${f.text}", the sofa ${f.turned ? 'turned a quarter' : 'back where it was'}, every piece where it may be`);
+  }
   { // the street's pastimes (pastimes.js, docs/PASTIMES.md): at Center Gai's mouth the capsule machines built, and one offered
     const m = await p.evaluate(async () => {
       const g = window.__game, P = g.pastimes;
@@ -1653,12 +1743,12 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     });
     if (m.why || m.n !== 12 || !m.text) fail(`pastimes: ${JSON.stringify(m)}`); else ok(`pastimes: at Center Gai's mouth, "${m.text}"`);
   }
-  { // the rooms up the street (karaoke.js, ramen.js; docs/PASTIMES.md): the karaoke box's door and the ramen shop's, each built as
-    // you come near and offering to go in (played through: tools/sitdown_play.js)
+  { // the rooms up the street (karaoke.js, ramen.js, nonbei.js; docs/PASTIMES.md, docs/BAR.md): the karaoke box's door, the ramen shop's and the bar's in Nonbei Yokocho, each built as
+    // you come near and offering to go in (played through: tools/sitdown_play.js, tools/bar_play.js)
     const m = await p.evaluate(async () => {
       const g = window.__game, P = g.pastimes, out = {};
       if (!P || !P.sites) return { why: 'no rooms' };
-      for (const id of ['karaoke', 'ramen']) {
+      for (const id of ['karaoke', 'ramen', 'bar']) {
         let q = P.sites().find(s => s.id === id);
         for (let i = 0; i < 150 && !(q && q.at); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); q = P.sites().find(s => s.id === id); }
         if (!q || !q.at) { out[id] = 'no place'; continue; }
@@ -1671,7 +1761,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       }
       return out;
     });
-    if (m.why || !/karaoke/i.test(m.karaoke || '') || !/ramen/i.test(m.ramen || '')) fail(`the rooms up the street: ${JSON.stringify(m)}`); else ok(`the rooms up the street: "${m.karaoke}", "${m.ramen}"`);
+    if (m.why || !/karaoke/i.test(m.karaoke || '') || !/ramen/i.test(m.ramen || '') || !/bar/i.test(m.bar || '')) fail(`the rooms up the street: ${JSON.stringify(m)}`); else ok(`the rooms up the street: "${m.karaoke}", "${m.ramen}", and in Nonbei Yokocho "${m.bar}"`);
   }
   { // the camera's window in nobody's body, every frame of the walk so far, on foot, by car and in the helicopter (issue 226)
     const ci = require('./cam_intrude'), R = process.env.CAM_IN !== '1' ? { off: true } : await ci.report(p), { errs } = R.off ? { errs: [] } : ci.print(R);
