@@ -138,6 +138,23 @@ A narrow shop on the lane that runs north off Center Gai's bend, opposite Seibu'
   the next stool may say one line; the fourth is the broth; then the cook's thanks and the street. Bowls eaten are kept
   (`bh.ramen.v1`).
 
+### The closing rush
+
+From half past nine until one the machine has a fourth button: help the master at closing (ramen.js `rushStart`). You
+stand behind the counter at the bench's end, over the boiler and its three baskets, the bowls and the shelf, the counter
+and the door beyond, and for a minute and a half tickets come off the machine faster than one cook keeps up with (24,
+closer and closer: seven seconds apart at first, three at the end). Each bowl is a chain of five steps, a button each
+(keys 1 to 5 on a desktop, the bar's buttons on a phone): noodles into a basket (they want five to ten seconds in the
+boiling water, past thirteen they go soft), a bowl with its tare, the broth ladled over it, the basket that has been in
+longest lifted, drained and folded into the oldest bowl with its broth, the toppings laid on and the bowl put up on the
+shelf, where its customer takes it to a stool. There is no timer and no score on the screen: the tickets wait on the
+rail over the shelf (one left past twenty seconds curls its corner), the people who came in before the noren was taken
+down stand inside the door until their bowl goes up, and the master nods at a good bowl in good time or glances over
+for a soft one, a hard one or a long wait, with a word now and then. A slow bowl or a soft one costs nothing. At the end
+the noren comes in, he finishes what is left on the rail himself, pays you ¥1,000 for the hour into the walk's purse
+(purse.js `earn`, in cash) and puts the staff's own bowl in front of you at your stool, on the house. The number of
+closings helped and bowls served is kept (`bh.ramen.v1` `rush`, `served`).
+
 ## What was looked at first
 
 | What | Where it came from (licence) | What was taken |
@@ -146,6 +163,7 @@ A narrow shop on the lane that runs north off Center Gai's bend, opposite Seibu'
 | The colour wipe of a sung line | The karaoke machines' convention; ASS subtitles' `\k` karaoke timing as libass renders it (ISC) | A syllable's wipe from its note's start to its end, the next line waiting. Drawn with CSS (`background-clip: text`) and on the room's screen with a canvas clip |
 | Timing windows that forgive | Rhythm games' hit windows, e.g. osu!'s judgement windows (MIT) | Two windows, generous (0.16 s and 0.32 s), no miss counted against you: the game's tone, not a test |
 | The audio's clock as the master clock | Chris Wilson, "A tale of two clocks" (web.dev; text CC BY 4.0, code Apache 2.0) | The song's time read from the context (or the tune's element) and the frames slewed to it. The song is written ahead on an offline context instead of scheduled live, so a busy page cannot drop a note |
+| A rush of orders a cook cannot keep up with | Kitchen rush games, from the cafeteria and diner management games of the 2000s to the cooperative kitchens of the 2010s (design only) | Orders as chains of short steps at stations, more orders than hands, and pressure read from the room (the queue, the tickets) rather than from a timer bar; the master's nod as the only judgement. No failure state, after this game's tone |
 | Soft steam | Soft particles (Lorach, NVIDIA 2007; Wolfire's notes, 2010) | Sprites with a soft round falloff, no depth writes, growing and fading as they rise; no depth-buffer fade (the bowl's steam is drawn over a dark ground in its own scene) |
 
 ## Built round you
@@ -178,7 +196,9 @@ meshes find its front within 25 cm of the door); its offer; the karaoke box's ro
 its words on the screen in Japanese with the page's line under them, the mic at your figure's mouth, the notes sung by
 keeping time (Space, or a tap), the score of sixty or more and its line, kept; the ramen shop's machine, a ticket, the
 stool, the bowl on the counter before you, four bites, the neighbour's word, the cook's thanks, kept; the walk handed
-back by each door; both let go when you walk away. `tools/song_check.js`: each song rendered as the box renders it, its
+back by each door; at half past ten, the closing rush played by a cook who takes each next step (`rushState().hint`): at
+least fourteen tickets, four bowls served, a line of two, the master's nod, his word at closing, ¥1,000 into the purse, and the
+staff's bowl not charged; both let go when you walk away. `tools/song_check.js`: each song rendered as the box renders it, its
 length, its level, no sample past 0.9, each line's first note within 60 ms of its lyric, and every line translated.
 
 ## Not yet

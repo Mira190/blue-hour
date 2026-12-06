@@ -684,11 +684,16 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
 # minutes on main's runners by 27 November, the slowest shard, and a branch's ride was cancelled past 40 with no line
 # printed; issue 250)
 run_ride() { run_ride1; run_ride2; run_ride3; }
-run_ride3() {   # the walk's purse: its drink machines, the station's card machine and the corner shop, on a desktop and on a phone (docs/PURSE.md)
+run_ride3() {   # the walk's purse: its drink machines, the station's card machine and the corner shop, on a desktop and on a phone (docs/PURSE.md); the ramen counter's closing rush (docs/PASTIMES.md)
   local sz
   for sz in 1440x900 390x844; do
     if timeout 1800 $X node tools/purse_play.js "$OUT/purse-$sz" $sz >"$OUT/purse-$sz.log" 2>&1; then echo "ok   ride   the walk's purse on $sz: $(grep -c '^ok' "$OUT/purse-$sz.log") cases, $(grep -o 'the card paid [0-9]*' "$OUT/purse-$sz.log" | head -1), a rice ball, a top-up"
     else echo "FAIL ride   the walk's purse on $sz: $(grep '^FAIL\|pageerror' "$OUT/purse-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/purse-$sz.log)"; fi
+  done  # (and the ramen counter's closing rush, ramen.js: tickets off the machine faster than one cook keeps up with, played
+  # through at half past ten by the bench's keys on a desktop and its buttons on a phone; the wage into the purse)
+  for sz in 1440x900 390x844; do
+    if ONLY=rush timeout 2400 $X node tools/sitdown_play.js "$OUT/rush-$sz" $sz >"$OUT/rush-$sz.log" 2>&1; then echo "ok   ride   the ramen rush on $sz: $(grep -o '[0-9]* tickets in [0-9.]* s, [0-9]* bowls served' "$OUT/rush-$sz.log" | head -1), the hour paid"
+    else echo "FAIL ride   the ramen rush on $sz: $(grep '^FAIL\|pageerror' "$OUT/rush-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/rush-$sz.log)"; fi
   done
 }
 run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way
