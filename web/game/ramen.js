@@ -518,7 +518,8 @@ window.OERamen = (function () {
     const RUSH_ACTS = ['noodles', 'tare', 'broth', 'lift', 'serve'];
     const SLOT = [0.95, 1.2, 1.45, 1.7];                                         // the bench's places for bowls (x)
     const BASKET = [0.42, 0.55, 0.68];                                           // the boiler's three baskets (x)
-    const rushOpen = () => { const m = o.clock ? o.clock() : null; if (m == null) return false; const h = ((m % 1440) + 1440) % 1440; return h >= 21 * 60 + 30 || h < 60; };
+    const rushOpen = () => { const c = o.clock ? o.clock() : null, m = c == null ? null : typeof c === 'number' ? c : c.min; if (m == null) return false; // (the walk's clock, as the shop's night shift reads it: game.js clock, .min in minutes)
+      const h = ((m % 1440) + 1440) % 1440; return h >= 21 * 60 + 30 || h < 60; };
     function rushStart() {
       if (!on || on.phase !== 'machine') return;
       on.phase = 'rush'; on.t = 0;
