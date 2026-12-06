@@ -1756,9 +1756,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const real = npcPut(n, lib.require(name).catch(e => console.warn(`${name} unavailable:`, e)).then(() => npcLook(n)));
     return Promise.race([real.then(() => 'in'), new Promise(r => setTimeout(() => r('late'), NPC_WAIT * 1000))]).then(w => {
       if (w !== 'late' || !n.rig.pending) return;
-      n.loadLate = (n.loadLate || 0) + 1; console.warn(`${name}: not come in ${NPC_WAIT} s; asked for again`);
-      if (lib.forget) lib.forget(name);
-      n.loading = null; // (asked again by the stream: npcStream)
+      if (!lib.forget || lib.forget(name)) { n.loadLate = (n.loadLate || 0) + 1; console.warn(`${name}: not come in ${NPC_WAIT} s; asked for again`); } // (only a request gone quiet: one still coming is waited on, people.js forget)
+      n.loading = null; // (asked again by the stream: npcStream, or the same load waited on again)
     });
   })());
   // (a rig for look, once it comes, put in n's place)
@@ -4729,7 +4728,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     for (const o of leftCars) if (offCar(o, player.x, player.y) < 2.5 && Math.abs(o.D.st.z - player.z) < 2) return { key: 'E', walk: true, text: OEI18n.t(o.taken ? 'game.act.drive_this' : 'game.act.drive'), act: () => backInLeft(o) };
     const tc = !taking && carToTake();
     if (tc) prepFor(tc); // (offered, it is being made: whatever held the steps that make it as you came near)
-    if (tc) return { key: 'E', walk: true, text: OEI18n.t('game.act.take_car'), act: () => takeCar(tc) };
+    if (tc) return { key: 'E', walk: true, text: OEI18n.t('game.act.take_car'), car: tc, act: () => takeCar(tc) }; // (car: the one it offers, the nearest; a harness beside a taxi asks it is the taxi)
     if (Math.abs(heli.st.z - player.z) < 3 && (!story || heli.group.visible) && offHeli(player.x, player.y) < HELI_STEPS) return { key: 'E', walk: true, text: OEI18n.t('game.act.heli_board'), act: enterHeli }; // (a few steps from its cabin or its boom, wherever you stand round it: in at once, enterHeli)
     const st = railStation(player.x, player.y, 25, player.z);
     if (st && (rail.cars.length || st.deck)) {

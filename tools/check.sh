@@ -980,6 +980,13 @@ run_one() {   # <check> [lane]
   local o0 w peak; o0=$(oom_kills); mkdir -p "$OUT/mem"; [ -e "$OUT/mem/run-$k" ] || echo "0 0" >"$OUT/mem/run-$k"
   mem_watch "$BASHPID" "$OUT/mem/run-$k" & w=$!
   res=$("run_$k")
+  # (and a model asked for again past three times while it played: a load that was only slow fetched and parsed again beside
+  # itself, until the browser fell over, main's hold and ride2 on run 47473961199; people.js forget asks again only for a
+  # request gone quiet)
+  if [ -n "$started" ]; then
+    local storm; storm=$(tail -n +"$(( ${n0:-0} + 1 ))" "$OUT/server-$lane.log" 2>/dev/null | grep -o 'GET [^ ]*?again=[0-9]*' | sed 's/^GET //; s/?again=/ /' | awk '$2 > 3' | sort -k2 -n | tail -2 | paste -sd ';' -)
+    [ -n "$storm" ] && res="$res"$'\n'"FAIL $k   a model asked for again past three times as it played ($storm): a slow load fetched beside itself (people.js forget)"
+  fi
   kill "$w" 2>/dev/null; wait "$w" 2>/dev/null; peak=$(cut -d' ' -f2 "$OUT/mem/run-$k" 2>/dev/null); rm -f "$OUT/mem/run-$k"
   # A check that failed while the system killed a process for memory failed on the machine, not on its page: its result
   # is set aside and it is played again alone once the others are done (below), where a failure is its own
@@ -1029,6 +1036,8 @@ rm -rf "$OUT/keep"
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
+    st take take "every harness that takes a car of the traffic asks the prompt which car it offers (main's walk4: the car in the next lane taken for the taxi)" '^FAIL|Error' python3 tools/take_check.py
+    st warmclk warmclk "a warm-up waited on is given up on the wall's clock, not the world's (main's walk4: a hailer dropped still warming)" '^FAIL|Error' python3 tools/warm_clock_check.py
     st answers answers "every harness answers in the dialogue box through tools/answer.js, past hud.js's 350 ms guard (main's walk2, Nagi then Saki)" '^FAIL|Error' python3 tools/answer_check.py
     st takeover takeover "a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)" '^FAIL|Error' node tools/takeover_unit.js
     st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js

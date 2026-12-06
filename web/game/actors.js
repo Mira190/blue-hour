@@ -5181,6 +5181,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             if (c.wj) JN.unwait(c);
           }
           if (line === c.line && dir !== c.dir) { JN.forget(c); c.v = Math.min(c.v, 1.5); } // turned round (slowly: never at speed)
+          // (a bus onto a piece its line does not run, where its line ended (a terminal, the edge of what the lines were read
+          // over, junctions.js choose): it takes up the line the piece runs its way, as the choice of the exit meant. Left
+          // with its old line, it was off its line to the roads' watch till the next junction, two buses 150 s of 900 in a
+          // queue at 262, -1004: main's red 20.6%, December 2026)
+          if (c.bus && c.bl != null && line !== c.line && net.busLines) { const k = OEJunctions.lineOn(net.L[line], dir, c.bl); if (k >= 0) c.bl = k; }
           c.line = line; c.s = s; c.dir = dir; c.lo = lo1; c.ln = lnNow;
           c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = h;
           const rWas = c.half > LONG_V ? [c.rx, c.ry] : null;

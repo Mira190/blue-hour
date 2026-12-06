@@ -60,7 +60,7 @@ const [,, out = '/tmp/fare-play', size = '1440x900', hour = 'night'] = process.a
         Object.assign(P, { x, y, z: f.z, h: c.h, speed: 0 });
         g.advance(0.05);
         const a = g.currentAction();
-        if (a && /take/i.test(a.text)) return { key: `${c.model}|${c.hex}|1`, at: [c.x, c.y] };
+        if (a && a.car === c) return { key: `${c.model}|${c.hex}|1`, at: [c.x, c.y] }; // (the taxi itself offered, not a nearer car in the next lane)
       }
       g.advance(0.25);
     }
@@ -69,7 +69,7 @@ const [,, out = '/tmp/fare-play', size = '1440x900', hour = 'night'] = process.a
   if (!pick) { fail('no taxi standing in the traffic was offered to take'); await b.close(); process.exit(1); }
   const ready = await p.waitForFunction(k => (window.__game.takePreps() || []).some(q => q.key === k && q.ready), pick.key, { timeout: 180000, polling: 500 }).then(() => true, () => false);
   if (!ready) fail(`beside a taxi standing in the traffic, it was not made ready (${JSON.stringify(await p.evaluate(() => window.__game.takePreps()))})`);
-  const took = await p.evaluate(() => { const g = window.__game, a = g.currentAction(); if (!a || !/take/i.test(a.text)) return { why: a ? a.text : 'no prompt' }; a.act(); g.advance(0.5); const m = g.myCar(); return { mode: g.player.mode, taxi: !!(m && m.taxi) }; });
+  const took = await p.evaluate(() => { const g = window.__game, a = g.currentAction(); if (!a || !a.car || !a.car.taxi) return { why: a ? `${a.text}${a.car ? ' (not a taxi)' : ''}` : 'no prompt' }; a.act(); g.advance(0.5); const m = g.myCar(); return { mode: g.player.mode, taxi: !!(m && m.taxi) }; });
   if (took.mode !== 'car' || !took.taxi) { fail(`E beside a taxi of the traffic: not at the wheel of a taxi (${JSON.stringify(took)})`); await b.close(); process.exit(1); }
   ok('a taxi of the traffic taken: at its wheel');
   // ---- for hire: the roof light, the corner's meter

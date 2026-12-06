@@ -58,7 +58,7 @@ const [,, out = '/tmp/take-car', size = '1440x900', hour = 'blue'] = process.arg
           Object.assign(P, { x, y, z: f.z, h: c.h, speed: 0 });
           g.advance(0.05);
           const a = g.currentAction();
-          if (a && /take/i.test(a.text) && Math.abs(c.v) < 0.4) return { model: c.model, hex: c.hex, at: [c.x, c.y], text: a.text, d: Math.hypot(c.x - P.x, c.y - P.y) };
+          if (a && a.car === c && Math.abs(c.v) < 0.4) return { model: c.model, hex: c.hex, at: [c.x, c.y], text: a.text, d: Math.hypot(c.x - P.x, c.y - P.y) };
         }
       }
       g.advance(0.25);
@@ -80,7 +80,7 @@ const [,, out = '/tmp/take-car', size = '1440x900', hour = 'blue'] = process.arg
     const g = window.__game;
     g.hold(true);
     const a = g.currentAction();
-    if (!a || !/take/i.test(a.text)) return { lost: a ? a.text : null };
+    if (!a || !a.car) return { lost: a ? a.text : null };
     g.interact();
     const m = g.myCar(), st = m && m.D.st, now = { mode: g.player.mode, taken: !!(m && m.taken) }; // (at once: in the same step)
     const inSlot = g.cars.live.some(c => c.line >= 0 && Math.hypot(c.x - at[0], c.y - at[1]) < 0.5);

@@ -1293,7 +1293,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             Object.assign(P, { x, y, z: f.z, h: c.h, speed: 0 });
             g.advance(0.05);
             const a = g.currentAction();
-            if (a && /take/i.test(a.text)) return { key: `${c.model}|${c.hex}|`, model: c.model, at: [c.x, c.y] };
+            if (a && a.car === c) return { key: `${c.model}|${c.hex}|`, model: c.model, at: [c.x, c.y] }; // (the prompt offers the nearest car: this one, not one in the next lane)
           }
           g.advance(0.25);
         }
@@ -1342,7 +1342,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             Object.assign(P, { x, y, z: f.z, h: c.h, speed: 0 });
             g.advance(0.05);
             const a = g.currentAction();
-            if (a && /take/i.test(a.text)) return { key: `${c.model}|${c.hex}|1` };
+            if (a && a.car === c) return { key: `${c.model}|${c.hex}|1` }; // (the taxi itself offered, not the car in the next lane, nearer: run 47473961199's walk4 took that and nobody hailed it)
           }
           g.advance(0.25);
         }
@@ -1352,7 +1352,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         await p.waitForFunction(k => (window.__game.takePreps() || []).some(q => q.key === k && q.ready), fr.key, { timeout: 180000, polling: 500 }).catch(() => {});
         const r = await p.evaluate(async () => {
           const g = window.__game, F = g.fares && g.fares(), a = g.currentAction();
-          if (!F || !a || !/take/i.test(a.text)) return { why: a ? a.text : 'no prompt' };
+          if (!F || !a || !a.car || !a.car.taxi) return { why: a ? `${a.text}${a.car ? ' (not a taxi)' : ''}` : 'no prompt' };
           a.act();
           for (let i = 0; i < 300 && g.player.mode !== 'car'; i++) { g.advance(0.05); await new Promise(q => setTimeout(q, 200)); } // (taken once its car is made: takeCar waits on the warm-up)
           if (g.player.mode !== 'car') return { why: 'not at the wheel of the taxi a minute after E' };
@@ -1361,7 +1361,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           const meter0 = (document.querySelector('#g-walk-where .fare:not([hidden])') || {}).textContent || '', sign = g.myCar().C.mats.Sign.emissiveIntensity;
           let hailed = false;
           for (let i = 0; i < 30 && !hailed; i++) { hailed = F.hailNow(); if (!hailed && i >= 4 && F.hailNow('near')) { const pose = F.hailer.pose, m = g.myCar(), st = m.D.st, fx = Math.sin(pose.h), fy = Math.cos(pose.h); Object.assign(st, { x: pose.x - fx * 40, y: pose.y - fy * 40, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0 }); m.C.place(st.x, st.y, st.z, st.h); hailed = true; } if (!hailed) { const st = g.myCar().D.st; g.pilotTo({ id: 'probe', name: 'probe', at: (g.destinations(st.x, st.y)[0] || { at: [st.x + 300, st.y] }).at }, { quiet: true }); g.advance(2); g.pilotOff(); } }
-          for (let i = 0; i < 160 && F.hailer && F.hailer.state !== 'wait'; i++) { g.advance(0.25); await new Promise(q => setTimeout(q, 20)); }
+          for (let i = 0, w0 = Date.now(); F.hailer && F.hailer.state !== 'wait' && (i < 160 || (F.hailer.state === 'warm' && Date.now() - w0 < 30000)); i++) { g.advance(0.25); await new Promise(q => setTimeout(q, 20)); } // (a hailer still warming waited on the wall's clock, as the page waits on it)
           if (!F.hailer) return { meter0, sign, why: `nobody hailed (${JSON.stringify(F.state.why)} at ${Math.round(g.myCar().D.st.x)}, ${Math.round(g.myCar().D.st.y)})` };
           const m = g.myCar(), st = m.D.st, pose = F.hailer.pose;
           Object.assign(st, { x: pose.x, y: pose.y, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0, steer: 0 }); m.C.place(pose.x, pose.y, pose.z, pose.h);
