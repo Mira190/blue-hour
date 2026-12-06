@@ -109,7 +109,7 @@ const ok = m => console.log('ok  ', m);
     if (!made) { fail(`${f.id}: not made at its stand ${JSON.stringify(f.stand)}`); continue; }
 
     // ---- floating or buried: against the drawn meshes, the thing's own left out
-    const touch = await G(f => {
+    const touchOf = () => G(f => {
       const g = window.__game, THREE = window.THREE, rc = new THREE.Raycaster(), D2R = Math.PI / 180;
       const L = g.finds.live().find(q => q.id === f.id), own = new Set(); L.group.traverse(o => own.add(o));
       // (the drawn meshes that keep their vertices, and the boxes of those that let them go once drawn, as a phone does:
@@ -152,6 +152,13 @@ const ok = m => console.log('ok  ', m);
       }
       return r;
     }, f);
+    // (measured twice, three seconds of the world apart: a ground that comes in finer after the first, the walk's near
+    // tiles, moved under dogensaka_lo by 6 cm, and a pass on the coarse one held only while the fine one came late)
+    const touch0 = await touchOf();
+    await G(async () => { const g = window.__game; for (let i = 0; i < 60; i++) { g.frame(0.05); g.finds.update(0.05); await new Promise(r => setTimeout(r, 30)); } });
+    const touch = await touchOf();
+    const moved = touch.gaps.map((v, i) => typeof v === 'number' && typeof touch0.gaps[i] === 'number' ? Math.abs(v - touch0.gaps[i]) : 0).reduce((m, v) => Math.max(m, v), 0);
+    if (moved > 0.01) console.log(`note ${f.id}: what is drawn under it moved ${moved.toFixed(3)} m while it stood there (${JSON.stringify(touch0.gaps)} then ${JSON.stringify(touch.gaps)}): measured on the second`);
     const TOL = f.kind === 'cover' || (f.kind === 'print' && f.place === 'ground') ? [-0.012, 0.012] : f.place === 'wall' ? [-0.004, 0.02] : f.place === 'pole' && !f.carrier ? [-0.006, 0.008] : [-0.03, 0.03];
     if (touch.glass != null) fail(`${f.id}: behind glass, a pane ${touch.glass} m in front of the face it is on`);
     if (touch.how === 'footprint') {
