@@ -73,6 +73,8 @@
 //     where it may not be (furnish.js; played through by pointer and touch: tools/furnish_play.js);
 //   - at Center Gai's mouth the capsule machines' shopfront is not built, or facing a machine nothing offers to turn it
 //     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
+//   - the field notebook: Hachiko's manhole cover looked at from beside it is not noticed, no slip comes, or the walk's
+//     notebook button does not open it with its page, or it does not close (finds.js; every thing: tools/finds_play.js);
 //   - at the karaoke box's door on Center Gai and the ramen shop's on the lane off it, a door is not built or does not offer
 //     to go in (karaoke.js, ramen.js; played through: tools/sitdown_play.js);
 //   - beside Saki at the Scramble's corner (one of the street's regulars, locals.js) no Talk to Saki, or her talk has no
@@ -656,6 +658,39 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       await shot('7e-album');
       await press('#gw-continue'); await gone('#g-menu');
       await p.evaluate(() => { const t = window.__game.walkTalk(); if (t) t.reset(); });
+    }
+    { // the field notebook (finds.js; docs/FINDS.md): a thing of the street noticed by looking at it a while, its slip at the
+      // corner, and the notebook from the walk's own button with its page; tools/finds_play.js visits every thing
+      const nb = await p.evaluate(async () => {
+        const g = window.__game, F = g.finds; if (!F) return { why: 'no notebook' };
+        const f = F.list().find(q => q.id === 'hachiko_lid'); if (!f) return { why: 'no hachiko_lid' };
+        g.spawn(f.stand.slice(0, 2), undefined, f.at.slice(0, 2));
+        // (the view turned to it as a hand would, from above her shoulder or a little to one side of her: straight behind her
+        // at some pitches her own body stands between the lens and the lid, as finds_play.js sweeps them)
+        const why = [];
+        for (const [pitch, off] of [[1.05, 0], [0.75, 0.12], [0.75, -0.12], [1.3, 0], [0.4, 0.12]]) {
+          for (let i = 0; i < 60 && !F.found()[f.id]; i++) {
+            const L = F.live().find(q => q.id === f.id);
+            if (L) { g.cam.yaw = Math.atan2(L.at[0] - g.player.x, L.at[1] - g.player.y) + off; g.cam.pitch = pitch; g.cam.yawTo = g.cam.pitchTo = null; g.cam.lastInput = 1e9; }
+            g.frame(0.05); g.marks.frame(); F.update(0.05); if (g.dlg.holds && g.dlg.quit) g.dlg.quit();
+            if (i % 20 === 19) await new Promise(r => setTimeout(r, 30));
+          }
+          if (F.found()[f.id]) break;
+          const L = F.live().find(q => q.id === f.id); why.push(`${pitch}/${off}: ${L ? L.why || L.held : 'not made'}${F.lookWhy() ? ` (${F.lookWhy()})` : ''}`);
+        }
+        g.cam.lastInput = -10;
+        const sl = document.getElementById('g-find-slip');
+        return { found: !!F.found()[f.id], slip: !!sl && sl.classList.contains('on') && sl.textContent, why: why.join('; ') };
+      });
+      if (nb.why || !nb.found) fail(`the notebook: Hachiko's manhole cover not noticed when looked at from beside it (${JSON.stringify(nb)})`);
+      else if (!nb.slip) fail('the notebook: a thing noticed and no slip at the corner');
+      else { ok(`the notebook: Hachiko's manhole cover noticed by looking, its slip "${nb.slip.slice(0, 60)}"`); await shot('7n-noticed'); }
+      await press('#g-walk-acts [data-do="book"]'); await shown('#g-book');
+      const pg = await p.evaluate(() => { const e = document.getElementById('g-book'), P = e.querySelector('.gb-page'); return { open: !e.hidden, n: e.querySelectorAll('.gb-list button').length, h3: (P.querySelector('h3') || {}).textContent || '', note: (P.querySelector('.gb-note') || {}).textContent || '' }; });
+      if (!pg.open || pg.n < 1) fail(`the notebook does not open from the walk's button with a page (${JSON.stringify(pg)})`);
+      else { if (phone) { await press('#g-book .gb-list button'); await p.waitForTimeout(400); } ok(`the notebook opens from the walk's button: ${pg.n} page(s)`); await shot('7n-notebook'); }
+      if (phone) await press('#g-book .gb-close'); else await p.keyboard.press('Escape');
+      await gone('#g-book');
     }
     // somewhere to sit and watch the crossing (perch.js; docs/STORY.md "The walk", *Somewhere to sit*): beside the end of
     // Hachiko's wall, E (or a tap on the prompt) sits you on it; seated, the camera stands behind your shoulder and frames

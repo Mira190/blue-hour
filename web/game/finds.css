@@ -1,0 +1,71 @@
+/* The field notebook (finds.js; docs/FINDS.md "The notebook"). The story's own paper and hand, extended: the file's
+   kraft and Caveat (SIL OFL), what is printed in the mono's spaced capitals, the graphite of a soft pencil and the
+   blue-black of a fountain pen (story.css "the file"). A notebook held open over the street, which runs on dimmed
+   behind it: on the left its index, the things in the order you found them; on the right the page, your photograph
+   taped in or the pencil's sketch where you took none, your line about it, and where and when. */
+#g-book { position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); background: rgba(3, 5, 10, 0.66); animation: gb-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes gb-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+#g-book .gb-in { --graphite: #2a1f16; --pen: #1d2a4a; --kraft: #c8a877; position: relative; display: grid; grid-template-columns: minmax(220px, 0.8fr) minmax(300px, 1.2fr); width: min(980px, 100%); max-height: min(680px, 100%); color: var(--graphite);
+  background: var(--kraft) linear-gradient(180deg, rgba(255, 244, 220, 0.16), rgba(60, 36, 12, 0.1)); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(60, 36, 12, 0.18); transform: rotate(-0.3deg); }
+/* (the spine: the two pages' fold, a shade either side of it as paper curves into a binding) */
+#g-book .gb-in::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(40% - 1px); width: 26px; margin-left: -13px; pointer-events: none; background: linear-gradient(90deg, rgba(60, 36, 12, 0), rgba(60, 36, 12, 0.18) 48%, rgba(30, 18, 6, 0.32) 50%, rgba(60, 36, 12, 0.14) 52%, rgba(60, 36, 12, 0)); }
+#g-book section { min-height: 0; overflow: auto; padding: 26px 30px 26px; scrollbar-width: thin; scrollbar-color: rgba(60, 36, 12, 0.35) transparent; }
+#g-book .gb-index header { display: grid; gap: 6px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid rgba(43, 33, 24, 0.45); }
+#g-book small { font: 400 12px/1.2 var(--f-mono); letter-spacing: 0.36em; text-transform: uppercase; color: #5a2a22; }
+#g-book .gb-count { font: 600 24px/1.1 var(--f-hand); }
+#g-book .gb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+#g-book .gb-list button { display: grid; grid-template-columns: 2.1em 1fr; gap: 10px; align-items: baseline; width: 100%; padding: 5px 6px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: 450 19px/1.22 var(--f-hand); }
+#g-book .gb-list i { font: 400 12px/1 var(--f-mono); font-style: normal; letter-spacing: 0.1em; color: rgba(43, 33, 24, 0.6); }
+#g-book .gb-list button[aria-current="true"] { background: rgba(255, 244, 220, 0.28); box-shadow: inset 2px 0 0 #6a2c22; }
+#g-book .gb-list button:is(:hover, :focus-visible) { background: rgba(255, 244, 220, 0.2); outline: none; }
+#g-book .gb-more { margin: 14px 0 0; font: 450 18px/1.3 var(--f-hand); color: rgba(42, 31, 22, 0.7); }
+#g-book .gb-page { display: grid; align-content: start; gap: 14px; }
+#g-book .gb-page header { display: grid; gap: 6px; }
+#g-book .gb-page h3 { margin: 0; font: 600 28px/1.12 var(--f-hand); color: var(--graphite); }
+/* (a photograph taped in: a print's white border, a slight turn, a strip of masking tape over its top edge) */
+#g-book .gb-photo { position: relative; margin: 2px auto 0; padding: 7px 7px 9px; width: min(100%, 440px); background: #f4f0e6; box-shadow: 0 6px 18px rgba(30, 18, 6, 0.35); transform: rotate(0.8deg); }
+#g-book .gb-photo img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: #1a1d26; }
+#g-book .gb-photo .tape { position: absolute; left: 50%; top: -9px; width: 96px; height: 22px; margin-left: -48px; background: rgba(232, 222, 196, 0.82); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); transform: rotate(-2deg); }
+#g-book .gb-sketch { margin: 0; display: grid; justify-items: center; gap: 4px; color: rgba(42, 31, 22, 0.78); }
+#g-book .gb-sketch svg { width: min(100%, 300px); height: auto; background: rgba(255, 244, 220, 0.18); box-shadow: inset 0 0 0 1px rgba(60, 36, 12, 0.2); }
+#g-book .gb-sketch figcaption { font: 400 12px/1.4 var(--f-mono); letter-spacing: 0.2em; text-transform: uppercase; color: rgba(43, 33, 24, 0.6); }
+#g-book .gb-note { margin: 0; font: 450 21px/1.32 var(--f-hand); color: var(--pen); letter-spacing: 0.005em; }
+#g-book .gb-when { margin: 0; font: 400 12px/1.6 var(--f-mono); letter-spacing: 0.14em; color: rgba(43, 33, 24, 0.72); }
+#g-book .gb-blank { margin: 40px 0 0; font: 450 21px/1.35 var(--f-hand); color: rgba(42, 31, 22, 0.75); }
+#g-book nav { display: flex; gap: 8px; justify-content: flex-end; }
+#g-book nav button, #g-book .gb-close, #g-book .gb-back { min-width: 44px; min-height: 40px; padding: 8px 12px; border: 1px solid rgba(43, 33, 24, 0.45); border-radius: 2px; background: transparent; color: var(--graphite); cursor: pointer; font: 400 12px/1 var(--f-mono); letter-spacing: 0.26em; text-transform: uppercase; }
+#g-book nav button { font: 500 22px/1 var(--f-hand); letter-spacing: 0; }
+#g-book :is(nav button, .gb-close, .gb-back):is(:hover, :focus-visible) { background: #6a2c22; border-color: #6a2c22; color: #f4efe6; outline: none; }
+#g-book .gb-close { position: absolute; right: 14px; top: -54px; display: inline-flex; gap: 10px; align-items: center; color: rgba(244, 239, 230, 0.86); border-color: rgba(244, 239, 230, 0.35); background: rgba(4, 8, 18, 0.45); }
+#g-book .gb-close kbd { padding: 3px 5px; border: 1px solid rgba(244, 239, 230, 0.45); border-radius: 2px; font: inherit; letter-spacing: 0.04em; }
+#g-book .gb-back { position: absolute; left: 14px; top: -54px; color: rgba(244, 239, 230, 0.86); border-color: rgba(244, 239, 230, 0.35); background: rgba(4, 8, 18, 0.45); }
+/* the street's words under it go: a notebook is read, not played over */
+.game-stage.book-on :is(.g-toasts, .g-prompt, #g-walk-keys, #g-walk-told, #g-find-slip, .g-touch) { visibility: hidden; }
+/* on a phone: one page at a time, the index first; a find chosen opens its page, Back returns to the index */
+@media (max-width: 720px) {
+  #g-book { padding-top: max(76px, calc(env(safe-area-inset-top) + 64px)); align-items: start; }
+  #g-book .gb-in { grid-template-columns: 1fr; max-height: calc(100% - 10px); transform: none; }
+  #g-book .gb-in::before { display: none; }
+  #g-book .gb-page { display: none; }
+  #g-book.reading .gb-page { display: grid; }
+  #g-book.reading .gb-index { display: none; }
+  #g-book section { padding: 20px 20px 22px; }
+  #g-book .gb-page h3 { font-size: 26px; }
+  #g-book .gb-note { font-size: 20px; }
+  #g-book .gb-list button { font-size: 20px; padding: 8px 6px; }
+}
+/* the slip as a thing is noticed: a corner of the notebook's paper comes in from the side, its name in the hand */
+#g-find-slip { position: absolute; right: max(22px, env(safe-area-inset-right)); top: 96px; z-index: 8; width: min(320px, calc(100% - 44px)); padding: 12px 16px 13px; color: #2b2118; background: #c8a877 linear-gradient(180deg, rgba(255, 244, 220, 0.16), rgba(60, 36, 12, 0.1)); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+  transform: translateX(calc(100% + 40px)) rotate(0.6deg); opacity: 0; transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.4s ease; pointer-events: none; }
+#g-find-slip.on { transform: rotate(0.6deg); opacity: 1; }
+#g-find-slip small { display: block; margin-bottom: 6px; font: 400 12px/1 var(--f-mono); letter-spacing: 0.32em; text-transform: uppercase; color: #5a2a22; }
+#g-find-slip b { display: block; font: 600 22px/1.2 var(--f-hand); color: #1d2a4a; }
+#g-find-slip span { display: block; margin-top: 6px; font: 400 12px/1.4 var(--f-mono); letter-spacing: 0.16em; color: rgba(43, 33, 24, 0.7); }
+#g-find-slip kbd { padding: 1px 4px; border: 1px solid rgba(43, 33, 24, 0.5); border-radius: 2px; font: inherit; }
+/* (on a phone: above the walk's key line, and narrow enough to keep clear of the buttons at the screen's edges, the radio's among them) */
+@media (pointer: coarse), (max-width: 640px) { #g-find-slip { top: auto; width: min(270px, calc(100% - 120px)); bottom: max(250px, calc(env(safe-area-inset-bottom) + 250px)); right: 50%; transform: translate(50%, 30px); } #g-find-slip.on { transform: translate(50%, 0) rotate(0.6deg); } }
+/* the notebook's mark in the walk's corner: a bound book, its elastic down the side */
+#g-walk-acts i.book { width: 12px; height: 15px; margin: -2px 1px; border: 1px solid currentColor; border-radius: 1px 2px 2px 1px; }
+#g-walk-acts i.book::after { content: ""; position: absolute; right: 2px; top: -1px; bottom: -1px; border-right: 1px solid currentColor; }
+@media (pointer: coarse), (max-width: 640px) { #g-walk-acts i.book { width: 14px; height: 18px; } }
+@media (prefers-reduced-motion: reduce) { #g-book { animation: none; } #g-find-slip { transition: none; } }
