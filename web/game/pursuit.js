@@ -54,7 +54,7 @@ window.OEPursuit = (function () {
   // tailing: within CLOSE m of it on the move its driver starts to wonder, within BUMPER m he is sure; out of sight (or
   // beyond FAR m) for UNSEEN s it is gone. Suspicion rises at RISE a second at the edge of BUMPER, more inside it; a red run
   // behind it adds RED; it falls at FALL a second while you hang back. A trip of TRIP m by road, to a place the map names
-  const TAIL = { close: 15, bumper: 7, unseen: [15, 12, 9], far: [130, 115, 95], rise: [0.09, 0.12, 0.15], inside: [0.22, 0.28, 0.35], still: 0.03, fall: 0.06, red: 0.35, trip: [380, 1400], reveal: 12, see: 75 };
+  const TAIL = { close: 15, bumper: 7, unseen: [15, 12, 9], far: [130, 115, 95], rise: [0.09, 0.12, 0.15], inside: [0.22, 0.28, 0.35], still: 0.03, fall: 0.06, red: 0.35, trip: [380, 1400], reveal: 16, see: 75 };
   // the snatch: the cyclist's pace by tier (m/s; a city bicycle ridden hard is 6 to 8), out of sight UNSEEN s or beyond FAR
   // m and they are gone, as after LIMIT s; caught within REACH m beside or ahead of them by car (FOOT on foot, at a crawl
   // of theirs), rammed within RAM m of your car's body at speed
@@ -224,6 +224,10 @@ window.OEPursuit = (function () {
     }
 
     // ---- where the pursued is, and how far from you
+    // (seen from where you sit or stand, your eyes, not from the camera behind you: under the JR viaduct the chase camera,
+    // held under its deck, looked at a taxi 28 m ahead through the deck's edge and counted it out of sight; on the screen it
+    // must be too, the camera's frame)
+    const eye = me => [me.x, me.y, me.z + (me.mode === 'car' ? 1.25 : 1.55)];
     function targetAt() { if (!job) return null; const s = job.o.drv.st; return { x: s.x, y: s.y, z: s.z, h: s.h, v: s.v }; }
     function tierNow() {
       const me = ctx.me();
@@ -332,7 +336,7 @@ window.OEPursuit = (function () {
       job.allT += dt; st.t = ctx.clock() - job.t0;
       if (job.out) return revealTick(dt);
       const d = Math.hypot(s.x - me.x, s.y - me.y); st.d = d;
-      const seen = d < NEAR || (d < job.far && ctx.seen(s.x, s.y, s.z + 1.2));
+      const seen = d < NEAR || (d < job.far && ctx.seen(s.x, s.y, s.z + 1.2, eye(me)));
       if (seen) { job.seenT += dt; st.lostT = Math.max(0, st.lostT - dt * 3); } else st.lostT += dt;
       st.inSight = job.seenT / Math.max(0.01, job.allT);
       // suspicion: close behind it as it moves, more on its bumper; close at a stop only a little (a queue at a light
@@ -377,7 +381,7 @@ window.OEPursuit = (function () {
         p.rig.animate(dt, speed, 'ground', ctx.clock());
       }
       const d = Math.hypot(p.x - me.x, p.y - me.y); st.d = d;
-      if (p.t > 0.8 && d < TAIL.see && ctx.seen(p.x, p.y, p.z + 1.3)) { p.seenT = (p.seenT || 0) + dt; if (p.seenT > 0.6) return end('won', 'seen'); }
+      if (p.t > 0.8 && (d < NEAR || (d < TAIL.see && ctx.seen(p.x, p.y, p.z + 1.3, eye(me))))) { p.seenT = (p.seenT || 0) + dt; if (p.seenT > 0.6) return end('won', 'seen'); }
       if (p.t > TAIL.reveal) return end('lost', 'missed');
     }
 
@@ -463,7 +467,7 @@ window.OEPursuit = (function () {
       }
       if (job.caught) return caughtTick(dt);
       job.allT += dt; st.t = ctx.clock() - job.t0;
-      const seen = d < NEAR || (d < job.far && ctx.seen(s.x, s.y, s.z + 1.0));
+      const seen = d < NEAR || (d < job.far && ctx.seen(s.x, s.y, s.z + 1.0, eye(me)));
       if (seen) { job.seenT += dt; st.lostT = Math.max(0, st.lostT - dt * 3); } else st.lostT += dt;
       st.inSight = job.seenT / Math.max(0.01, job.allT);
       if (st.lostT > job.unseen || st.t > SNATCH.limit) return end('lost', 'gone');

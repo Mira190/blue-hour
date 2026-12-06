@@ -63,7 +63,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       behindTaxi(back) {
         const P = g.player, S = g.pursuit();
         for (let i = 0; i < 400; i++) {
-          const cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && c.v > 3 && Math.hypot(c.x - P.x, c.y - P.y) < 500);
+          const cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && c.v > (i < 150 ? 3 : 1) && Math.hypot(c.x - P.x, c.y - P.y) < 600);
           for (const c of cs) {
             const fx = Math.sin(c.h), fy = Math.cos(c.h), x = c.x - fx * back, y = c.y - fy * back, f = g.nav.floorAt(x, y, c.z + 2);
             if (!f || Math.abs(f.z - c.z) > 0.8 || (g.nav.carriageway && g.nav.carriageway(x, y) !== true)) continue;
@@ -86,8 +86,8 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         const S = g.pursuit(), j = S.job;
         if (!j) return false;
         const D = j.o.drv, s = D.st, m = g.myCar(), st = m.D.st, q = {};
-        if (s.s - back < 0 && back > 0) return true; // (not yet `back` m along its way: your car stays where it was, behind it, rather than set down at its way's start beside it)
-        const at = s.s - back;
+        if (s.s - back < 0 && back > 0 && Math.hypot(st.x - s.x, st.y - s.y) < 60) return true; // (not yet `back` m along its way: your car stays where it was, behind it, rather than set down at its way's start beside it)
+        const at = Math.max(0, s.s - back);
         D.path.at(at, q);
         const h = Math.atan2(q.hx, q.hy), lx = Math.cos(h), ly = -Math.sin(h);
         // (where it rides across its way, as far off the line as it is now; a car beside it on the side away from its kerb)
@@ -183,7 +183,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       // driver tailing by the book waits there instead and comes up again, which the harness does not play, so those reds
       // are counted and not passed on; the case of reds run behind it is played below)
       await p.evaluate(() => { const S = window.__game.pursuit(), j = S.jolt; window.__reds = 0; window.__jolt0 = j; S.jolt = (k, w) => (k === 'red' ? void window.__reds++ : j(k, w)); });
-      const r = await playOn('tail', 'window.__pp.follow(Math.abs(S.job.o.drv.st.v) < 1 ? 13 : 28)');
+      const r = await playOn('tail', 'window.__pp.follow(Math.abs(S.job.o.drv.st.v) < 1 ? (S.job.out ? 9 : 13) : 28)');
       const reds = await p.evaluate(() => { const S = window.__game.pursuit(); S.jolt = window.__jolt0; return window.__reds; });
       console.log(`     (reds the harness set your car through, not counted: ${reds})`);
       if (judge('tail, followed at 28 m', r, 'won:seen')) {
@@ -269,7 +269,12 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   }
   {
     const s = play('rammed') && await snatchStart('snatch, rammed');
-    if (s) { const r = await playOn('rammed', "{ if (g.player.mode !== 'car') g.enterCar(); window.__pp.follow(1.4); const st = g.myCar().D.st; st.v = st.speed = S.job.o.drv.st.v + 6; }", 60); if (judge('snatch, rammed', r, 'lost:rammed')) ok(`snatch rammed: over in ${r.t} s`); }
+    if (s) {
+      // (set 7 m behind it at its pace and 6 m/s more, then left to the car's own step: into the bicycle)
+      const r = await playOn('rammed', "{ if (g.player.mode !== 'car') g.enterCar(); if (!window.__ram) { window.__ram = 1; window.__pp.follow(7); const st = g.myCar().D.st, v = S.job.o.drv.st.v + 6; Object.assign(st, { v, speed: v, vx: Math.sin(st.h) * v, vy: Math.cos(st.h) * v }); } }", 60);
+      await p.evaluate(() => { window.__ram = 0; });
+      if (judge('snatch, rammed', r, 'lost:rammed')) ok(`snatch rammed: over in ${r.t} s`);
+    }
   }
   {
     const s = play('hurt') && await snatchStart('snatch, someone hit');
