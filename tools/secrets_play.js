@@ -86,14 +86,14 @@ const ok = m => console.log('ok  ', m);
         if (!isFinite(g.camera.position.x) || !isFinite(me.x) || !isFinite(me.z)) return { ok: false, why: 'not finite', me: [me.x, me.y, me.z, me.h, me.mode], cam: [g.cam.yaw, g.cam.pitch, g.cam.dist], wp: way[k], k, i };
         const d = Math.hypot(to[0] - me.x, to[1] - me.y);
         if (d < 1.2) return { ok: true, at: [me.x, me.y, me.z], secs: i / 20 };
-        if (d < best - 0.3) { best = d; still = 0; } else if (++still > 200) {
-          // (held up: a crowd at the kerb, a car across the crossing. Asked again from here, as a player looks again for a way)
+        if (d < best - 0.3) { best = d; still = 0; } else if (++still > 800) { // (40 s: a red light and the traffic over the crossing
+          //  before it, and the crowd at the kerb. Then asked again from here, as a player looks again for a way)
           const r2 = (tries++ < 3) && g.ways.walk({ x: me.x, y: me.y, z: me.z }, { x: to[0], y: to[1] });
           if (!r2) {
             // (what holds the walker: the step ahead towards the next point, as the walk tests it, and what is there)
             const [wx, wy] = way[k], a = Math.atan2(wx - me.x, wy - me.y), ax = me.x + Math.sin(a) * 0.5, ay = me.y + Math.cos(a) * 0.5, f = g.nav.floorAt(ax, ay, me.z + 0.5);
             const w = g.nav.walk(ax, ay, me.z, true);
-            return { ok: false, why: 'stuck', at: [me.x, me.y, me.z], d, k, n: way.length, next: way[k], ahead: { floor: f && [f.kind, +f.z.toFixed(2)], walk: w && (w.ok || w.why || w) }, mode: me.mode, near: way.slice(Math.max(0, k - 2), k + 3) };
+            return { why: 'stuck', ahead: { floor: f && [f.kind, +f.z.toFixed(2)], walk: w && (w.ok || w.why || w) }, at: [+me.x.toFixed(1), +me.y.toFixed(1), +me.z.toFixed(2)], next: way[k], ok: false, d, k, n: way.length, mode: me.mode, near: way.slice(Math.max(0, k - 2), k + 3) };
           }
           way = r2.pts.map(q => (Array.isArray(q) ? [q[0], q[1]] : [q.x, q.y])); k = 1; still = 0; best = d;
         }
