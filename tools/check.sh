@@ -726,9 +726,15 @@ run_ride3() {   # the walk's purse: its drink machines, the station's card machi
     else echo "FAIL ride   a night at the bar on $sz: $(grep '^FAIL\|pageerror' "$OUT/bar-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/bar-$sz.log)"; fi
   done
 }
-run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way
+run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way; and the ramen counter's closing rush (beside the short ride: ride2 and ride3 are long)
   if CHROME_LOG="$OUT/ride-chrome.log" DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} LIMIT=2400 timeout 3000 $X node tools/ride_people.js "$OUT/ride" 800x500 >"$OUT/ride.log" 2>&1; then echo "ok   ride   no car in a person along frame 6's ride; $(grep -o 'mean [0-9.]* km/h moving' "$OUT/ride.log" | head -1)"
   else echo "FAIL ride   $(grep '^overlaps\|^ride \|pageerror' "$OUT/ride.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/ride.log)"; fi
+  # (and the ramen counter's closing rush, ramen.js: tickets off the machine faster than one cook keeps up with, played
+  # through at half past ten by the bench's keys on a desktop and its buttons on a phone; the wage into the purse)
+  for sz in 1440x900 390x844; do
+    if ONLY=rush timeout 2400 $X node tools/sitdown_play.js "$OUT/rush-$sz" $sz >"$OUT/rush-$sz.log" 2>&1; then echo "ok   ride   the ramen rush on $sz: $(grep -o '[0-9]* tickets in [0-9.]* s, [0-9]* bowls served' "$OUT/rush-$sz.log" | head -1), the hour paid"
+    else echo "FAIL ride   the ramen rush on $sz: $(grep '^FAIL\|pageerror' "$OUT/rush-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/rush-$sz.log)"; fi
+  done
 }
 run_ride2() {
   # (and the cars that come for you from twelve kerbs round the Scramble, Hachiko, the station and Miyamasu, against the
@@ -1066,6 +1072,8 @@ rm -rf "$OUT/keep"
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
+    st rails rail_step "a ride looks for the guard rails every half rail cell or closer (ride2: a rail's end between two looks, across the door's way out)" '^FAIL|Error' python3 tools/rail_step.py
+    st dupkeys dupkeys "no part's option given twice in one .create(): the second replaces the first (the night shift's clock replaced by the ramen rush's minutes)" '^FAIL|Error' python3 tools/dup_keys.py
     st take take "every harness that takes a car of the traffic asks the prompt which car it offers (main's walk4: the car in the next lane taken for the taxi)" '^FAIL|Error' python3 tools/take_check.py
     st warmclk warmclk "a warm-up waited on is given up on the wall's clock, not the world's (main's walk4: a hailer dropped still warming)" '^FAIL|Error' python3 tools/warm_clock_check.py
     st answers answers "every harness answers in the dialogue box through tools/answer.js, past hud.js's 350 ms guard (main's walk2, Nagi then Saki)" '^FAIL|Error' python3 tools/answer_check.py

@@ -34,6 +34,7 @@ window.OERamen = (function () {
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
     return t;
   };
+  const TEX = tex, DATATEX = dataTex; // (a bowl's pictures, made once a page and shared by every bowl: bowl() below)
   const mesh = (geo, mat, x = 0, y = 0, z = 0, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (parent) parent.add(m); return m; };
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
   const std = (c, r = 0.6, m = 0, more) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: m }, more || {}));
@@ -44,6 +45,11 @@ window.OERamen = (function () {
   // ------------------------------------------------------------------ the bowl, from a hand's length (metres; its foot at 0)
   // what it holds is set by the dish: an egg or not, two slices of pork or five
   function bowl(dish) {
+    // (the closing rush puts a dozen bowls up in a minute and a half: their pictures and their noodles' strands are made
+    // once and shared, keyed by what draws them)
+    const SH = bowl.shared || (bowl.shared = {});
+    const tex = (w, h, fn, rep) => { const k = `t${w}x${h}${fn}`; return SH[k] || (SH[k] = TEX(w, h, fn, rep)); };
+    const dataTex = (w, h, fn, rep) => { const k = `d${w}x${h}${fn}`; return SH[k] || (SH[k] = DATATEX(w, h, fn, rep)); };
     const g = new THREE.Group(); g.name = 'ramen_bowl';
     const R = rnd(7);
     // the bowl: a profile turned (outer wall up from the foot ring, over the rim, back down inside), a white glaze, the
@@ -103,7 +109,7 @@ window.OERamen = (function () {
     // the noodles: thin wavy strands, a few dozen, lifting out of the broth where they lie folded over each other
     const noodleM = std(0xe2b85a, 0.38, 0, { emissive: 0x2a1a00, emissiveIntensity: 0.12 });
     const strands = [];
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < (SH.noodles ? 0 : 46); i++) {
       const pts = [], a0 = R() * Math.PI * 2, r0 = 0.015 + R() * 0.07, len = 8 + Math.floor(R() * 6);
       for (let k = 0; k < len; k++) {
         const a = a0 + k * (0.32 + R() * 0.12), r = clamp(r0 + Math.sin(k * 1.3 + i) * 0.02, 0.006, 0.088);
@@ -112,7 +118,8 @@ window.OERamen = (function () {
       strands.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), len * 6, 0.0021, 6, false));
     }
     const merge = THREE.BufferGeometryUtils && (THREE.BufferGeometryUtils.mergeGeometries || THREE.BufferGeometryUtils.mergeBufferGeometries);
-    const noodles = merge ? [mesh(merge(strands), noodleM, 0, 0, 0, g)] : strands.map(s => mesh(s, noodleM, 0, 0, 0, g));
+    if (!SH.noodles) SH.noodles = merge ? [merge(strands)] : strands;
+    const noodles = SH.noodles.map(s => mesh(s, noodleM, 0, 0, 0, g));
     noodles.forEach(n => { n.name = 'noodles'; });
     // the pork: rolled belly, sliced: a round of pink-brown meat with the fat in a spiral, its edge browned
     const porkT = tex(256, 256, (c, w, h) => {
@@ -155,7 +162,15 @@ window.OERamen = (function () {
     for (let i = 0; i < 40; i++) { const a = 1.9 + R() * 1.4, r = 0.02 + R() * 0.06; e.set(Math.PI / 2 + (R() - 0.5) * 0.8, R() * 3, 0); m4.compose(new THREE.Vector3(Math.cos(a) * r, brothTop + 0.003 + R() * 0.003, Math.sin(a) * r), q.setFromEuler(e), one); negi.setMatrixAt(i, m4); negi.setColorAt(i, new THREE.Color(i % 3 ? 0x86c650 : 0xe7f0c8)); }
     g.add(negi);
     g.traverse(m => { if (m.isMesh) m.castShadow = true; });
-    return { g, broth, brothM, rippleN, noodles, porks, brothTop };
+    // the stages a bowl goes through behind the counter (the closing rush): empty, the tare in its foot, the broth, the
+    // noodles folded in, the toppings laid on. A bowl served to a stool is made at its last stage
+    const tare = mesh(new THREE.CircleGeometry(0.03, 24), std(0x2a1206, 0.15, 0, { clearcoat: 1 }), 0, 0.019, 0, g); tare.rotation.x = -Math.PI / 2; tare.visible = false;
+    const tops = [];
+    g.traverse(m => { if (m !== g && m.parent === g && m !== B && m !== broth && m !== tare && !noodles.includes(m)) tops.push(m); });
+    const stage = n => { tare.visible = n === 1; broth.visible = n >= 2; for (const m of noodles) m.visible = n >= 3; for (const m of tops) m.visible = n >= 4; };
+    // (the shared strands outlive any one bowl: what a bowl's leaving disposes is its own; ramen.js out())
+    for (const m of noodles) m.userData.shared = true;
+    return { g, broth, brothM, rippleN, noodles, porks, brothTop, tops, tare, stage };
   }
 
   // the steam: soft rounds that rise from a disc, spread and fade; a few dozen sprites, each its own life
@@ -298,6 +313,8 @@ window.OERamen = (function () {
       const frontM = std(0x4a2f1c, 0.65);
       mesh(box(3.9, 0.05, 0.42), boardM, -0.05, 0.98, -1.4, s);        // the counter's top, before you
       mesh(box(3.9, 0.95, 0.06), frontM, -0.05, 0.475, -1.2, s);        // its front, at your knees
+      mesh(box(3.9, 1.06, 0.05), frontM, -0.05, 0.53, -1.6, s);         // its back, the kitchen's side: the knees of those at the counter are under it, not in the kitchen
+      mesh(box(3.9, 0.03, 0.42), frontM, -0.05, 0.015, -1.4, s);
       mesh(box(3.9, 0.04, 0.24), boardM, -0.05, 1.18, -1.66, s);        // the shelf the bowls are put up on
       mesh(box(3.9, 0.2, 0.04), frontM, -0.05, 1.08, -1.6, s);
       // the stools: a red vinyl seat on a chrome post, seven of them
@@ -326,7 +343,7 @@ window.OERamen = (function () {
       for (const [x, r, h] of [[-1.2, 0.24, 0.48], [-0.55, 0.2, 0.36], [0.55, 0.3, 0.22]]) {
         const pt = mesh(new THREE.CylinderGeometry(r, r * 0.97, h, 40, 1, true), std(0xb4b8be, 0.42, 0.6, { side: THREE.DoubleSide }), x, 0.88 + h / 2, -2.55, s);
         mesh(new THREE.TorusGeometry(r, 0.012, 8, 40), steelM, x, 0.88 + h, -2.55, s).rotation.x = Math.PI / 2;
-        const top = mesh(new THREE.CircleGeometry(r - 0.01, 40), std(x > 0 ? 0xd8d2c0 : 0x8a5a2a, 0.15, 0, { transparent: true, opacity: 0.95 }), x, 0.88 + h - 0.05, -2.55, s); top.rotation.x = -Math.PI / 2;
+        const top = mesh(new THREE.CircleGeometry(r - 0.01, 40), std(x > 0 ? 0xa9b6b8 : 0x8a5a2a, x > 0 ? 0.08 : 0.15, 0, { transparent: true, opacity: x > 0 ? 0.88 : 0.95 }), x, 0.88 + h - 0.05, -2.55, s); top.rotation.x = -Math.PI / 2;
         const sg = new THREE.Group(); sg.position.set(x, 0.88 + h - 0.04, -2.55); s.add(sg);
         pots.push(steam(sg, 16, r * 0.8, 0.8, 3.2));
       }
@@ -334,7 +351,7 @@ window.OERamen = (function () {
       mesh(box(3.6, 0.5, 0.8), steelM, -0.1, 2.3, -2.6, s);
       mesh(box(3.6, 0.04, 0.06), glow(0xf4f1ea, 1.6), -0.1, 2.04, -2.25, s); // the hood's lamp, a cool white over the work
       const kitchenL = new THREE.PointLight(0xf1f4ff, 1.8, 3.5, 1.8); kitchenL.position.set(-0.2, 1.95, -2.4); s.add(kitchenL);
-      const shelf = new THREE.Group(); s.add(shelf);
+      const shelf = new THREE.Group(); s.add(shelf); shelf.name = 'bowl_shelf';
       mesh(box(1.2, 0.03, 0.3), boardM, 1.4, 1.62, -2.85, shelf);
       for (let k = 0; k < 4; k++) for (let j = 0; j < 4; j++) mesh(new THREE.CylinderGeometry(0.1, 0.05, 0.075, 24), std(0xf4f0e8, 0.25, 0, { clearcoat: 1 }), 0.95 + k * 0.28, 1.675 + j * 0.06, -2.85, shelf);
       // the pendants over the counter: three shades of warm paper, the light they give
@@ -420,8 +437,10 @@ window.OERamen = (function () {
       o.ui.head(OEI18n.t('ramen.name'), OEI18n.t('ramen.machine'));
       o.ui.say(OEI18n.t('ramen.say.machine'));
       const list = MENU.map((m, i) => ({ label: `${OEI18n.t(`dyn.ramen.dish.${m.id}`)} · ¥${m.yen}`, key: String(i + 1), primary: i === 0, act: () => buy(i) }));
+      if (rushOpen()) list.push({ label: OEI18n.t('ramen.btn.rush'), key: '4', act: rushStart });
       list.push({ label: OEI18n.t('ramen.btn.out'), key: 'Esc', act: leave });
       o.ui.buttons(list);
+      if (rushOpen()) o.ui.say(OEI18n.t('ramen.say.machine_late'));
     }
     function buy(i) {
       if (!on || on.phase !== 'machine') return;
@@ -437,7 +456,7 @@ window.OERamen = (function () {
     function sit() {
       on.phase = 'sit'; on.t = 0; room.ticket.visible = false;
       o.ui.head(OEI18n.t('ramen.name'), OEI18n.t(`dyn.ramen.dish.${on.dish.id}`));
-      o.ui.say(OEI18n.t('ramen.say.order', { dish: OEI18n.t(`dyn.ramen.dish.${on.dish.id}`) }));
+      o.ui.say(on.free ? OEI18n.t('dyn.ramen.chef.makanai') : OEI18n.t('ramen.say.order', { dish: OEI18n.t(`dyn.ramen.dish.${on.dish.id}`) }));
       o.ui.buttons([]);
       // the bowl, made now (its geometry is a few dozen strands), up on the shelf until it is set down before you
       const b = bowl(on.dish); room.bowl = b; room.s.add(b.g);
@@ -480,10 +499,213 @@ window.OERamen = (function () {
       on.phase = 'leave'; on.t = 0; o.ui.fade(true); o.ui.buttons([]); o.ui.say('');
     }
     function out() {
-      if (room && room.bowl) { room.s.remove(room.bowl.g); room.bowl.g.traverse(m => m.isMesh && m.geometry.dispose()); room.bowl = null; }
+      if (room && room.bowl) { room.s.remove(room.bowl.g); room.bowl.g.traverse(m => m.isMesh && !m.userData.shared && m.geometry.dispose()); room.bowl = null; }
       if (room && room.sticks) { room.s.remove(room.sticks.g); room.sticks = null; }
       on = null; o.ui.fade(false); o.ui.mode(false);
       if (o.done) o.done();
+    }
+
+    // ---------------------------------------------------------------- the closing rush
+    // The last hour before the shop shuts (from half past nine until one), the master lets you help: tickets come off
+    // the machine faster than one cook keeps up with, for a minute and a half. Each order is a chain at the bench: the
+    // noodles into a basket in the boiler (they want five to ten seconds), a bowl with its tare, the broth over it, the
+    // noodles lifted, drained and folded in, the toppings laid on and the bowl put up on the shelf for its stool. No
+    // timer and no score: the line inside the door, the tickets waiting on the rail (a ticket left long curls), and the
+    // master's nod or his glance say how it goes; a slow bowl or a soft one costs nothing. At the end he pays you for
+    // the hour (purse.js earn) and puts a bowl in front of you, the staff's own.
+    const RUSH = { len: 90, last: 115, cook: [5, 10], soft: 13, wage: 1000,
+      at: [1, 7, 12, 17, 22, 27, 31, 35, 39, 43, 47, 50, 53, 56, 59, 62, 65, 68, 71, 74, 77, 80, 83, 86] }; // (seconds: when each ticket comes off the machine: closer and closer)
+    const RUSH_ACTS = ['noodles', 'tare', 'broth', 'lift', 'serve'];
+    const SLOT = [0.95, 1.2, 1.45, 1.7];                                         // the bench's places for bowls (x)
+    const BASKET = [0.42, 0.55, 0.68];                                           // the boiler's three baskets (x)
+    const rushOpen = () => { const c = o.clock ? o.clock() : null, m = c == null ? null : typeof c === 'number' ? c : c.min; if (m == null) return false; // (the walk's clock, as the shop's night shift reads it: game.js clock, .min in minutes)
+      const h = ((m % 1440) + 1440) % 1440; return h >= 21 * 60 + 30 || h < 60; };
+    function rushStart() {
+      if (!on || on.phase !== 'machine') return;
+      on.phase = 'rush'; on.t = 0;
+      const R = on.rush = { t: 0, next: 0, orders: [], baskets: BASKET.map(x => ({ x, full: false, t: 0, up: 0 })), served: 0, nods: 0, glances: 0, maxQ: 0, said: 0, closing: false, wait: [] };
+      // the rush's own things: a rail of tickets over the shelf, three baskets in the boiler, the people waiting at the door
+      const g = R.g = new THREE.Group(); g.name = 'ramen_rush'; room.s.add(g);
+      const steel = std(0xb8bcc2, 0.3, 0.9);
+      mesh(box(1.6, 0.012, 0.02), steel, 0.95, 1.62, -1.72, g);
+      R.ticketTex = MENU.map(m => tex(128, 160, (c, w, h) => {
+        c.fillStyle = '#fbf6e8'; c.fillRect(0, 0, w, h); c.fillStyle = '#1b3f73'; c.fillRect(0, 0, w, 26); c.fillStyle = '#fff'; c.font = `700 18px ${JPS}`; c.textAlign = 'center'; c.fillText('食券', w / 2, 19);
+        c.fillStyle = '#2a2420'; c.font = `700 ${m.id === 'chashu' ? 21 : 24}px ${JPS}`; c.fillText({ shoyu: '中華そば', tamago: '味玉そば', chashu: 'チャーシュー' }[m.id], w / 2, 76);
+        c.fillStyle = '#7a1c1c'; c.font = `700 26px ${JPS}`; c.fillText(`¥${m.yen}`, w / 2, 124);
+      }));
+      R.basketM = std(0xc4c8ce, 0.4, 0.55, { side: THREE.DoubleSide });
+      for (const b of R.baskets) {
+        b.g = new THREE.Group(); b.g.position.set(b.x, 1.24, -2.55); g.add(b.g);
+        mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.13, 16, 1, true), R.basketM, 0, 0, 0, b.g);
+        mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.34, 6), steel, 0.04, 0.13, 0.12, b.g).rotation.x = 0.95;
+        const nd = new THREE.Group(); nd.visible = false; b.g.add(nd); b.nd = nd;
+        for (let i = 0; i < 7; i++) { const pts = []; for (let k = 0; k < 7; k++) pts.push(new THREE.Vector3(Math.sin(k * 1.9 + i) * 0.03, -0.05 + k * 0.012, Math.cos(k * 1.4 + i * 2) * 0.03)); mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 0.0021, 5), std(0xe2b85a, 0.4), 0, 0, 0, nd); }
+        const sg = new THREE.Group(); sg.position.set(b.x, 1.12, -2.55); g.add(sg); b.steam = steam(sg, 8, 0.05, 1.2, 1.6); b.steam.k = 0.4;
+      }
+      // the people who came in before the noren is taken down: four of the city's own, at the door, then on a stool
+      R.people = [0, 1, 2, 3].map(k => ({ k, rig: null, at: null, sit: -1, gone: 0 }));
+      // (the stacked bowls' shelf stands where you stand to work, and the evening's neighbour has gone home)
+      const sh = room.s.getObjectByName('bowl_shelf'); if (sh) sh.visible = false;
+      if (room.nb) room.nb.root.visible = false;
+      o.ui.head(OEI18n.t('ramen.name'), OEI18n.t('ramen.rush.head'));
+      o.ui.say(OEI18n.t('dyn.ramen.chef.rush_start'));
+      rushButtons();
+      if (A.toy) A.toy('flap');
+    }
+    function rushButtons() {
+      const touchKeys = o.touch;
+      o.ui.buttons(RUSH_ACTS.map((a, i) => ({ label: OEI18n.t(`dyn.ramen.rush.${a}`), key: touchKeys ? null : String(i + 1), primary: false, act: () => rushAct(a) })));
+    }
+    // the order the bench is working on for each step: the oldest that wants it
+    const waiting = R => R.orders.filter(q => !q.done);
+    function rushAct(a) {
+      const R = on && on.rush; if (!R || on.phase !== 'rush') return null;
+      const W = waiting(R);
+      let did = null;
+      // (the noodles are the bench's, not a ticket's: a basket is filled while bowls will want it, and the one in longest goes
+      // into the oldest bowl that has its broth)
+      const want = W.filter(q => q.stage < 3).length - R.baskets.filter(x => x.full).length;
+      if (a === 'noodles') {
+        const b = R.baskets.find(x => !x.full);
+        if (b && want > 0) { b.full = true; b.t = 0; did = W.find(q => q.stage < 3); if (A.toy) A.toy('tebo'); }
+      } else if (a === 'tare') {
+        const q = W.find(x => !x.bowl), slot = SLOT.findIndex((x, si) => !R.orders.some(y => !y.done && y.bowl && y.slot === si));
+        if (q && slot >= 0) {
+          const b = bowl(q.dish); b.stage(1); b.g.position.set(SLOT[slot], 0.85, -2.33); b.g.scale.setScalar(0.9); R.g.add(b.g);
+          q.bowl = b; q.slot = slot; q.stage = 1; did = q; if (A.toy) A.toy('bowl', 0.6);
+        }
+      } else if (a === 'broth') {
+        const q = W.find(x => x.bowl && x.stage === 1);
+        if (q) { q.stage = 2; q.bowl.stage(2); did = q; if (A.toy) A.toy('ladle'); }
+      } else if (a === 'lift') {
+        const b = R.baskets.filter(x => x.full).sort((x, y) => y.t - x.t)[0], q = W.find(x => x.stage === 2);
+        if (b && q) {
+          const t = b.t; q.cook = t < RUSH.cook[0] ? 'hard' : t > RUSH.soft ? 'soft' : 'good';
+          b.full = false; b.up = 0.6; q.stage = 3; q.bowl.stage(3); did = q;
+          if (A.toy) A.toy('tebo', 1.3);
+        }
+      } else if (a === 'serve') {
+        const q = W.find(x => x.stage === 3);
+        if (q) { q.stage = 4; q.bowl.stage(4); q.servedAt = R.t; q.done = true; R.served++; did = q; if (A.toy) A.toy('bowl'); react(q); }
+      }
+      if (!did && A.toy) A.toy('flap', 0.6); // (nothing to do at that station yet: a knock of the ladle on the rim, no more)
+      return did ? { act: a, order: did.n } : null;
+    }
+    // the master's word: a nod for a good bowl in good time, a glance for a soft one or a long wait; a line now and then
+    function react(q) {
+      const R = on.rush, waited = q.servedAt - q.t0;
+      if (q.cook === 'good' && waited < 30) { R.nods++; R.nodT = 1.2; if (R.said < 3 && R.nods % 3 === 1) { R.said++; o.ui.say(OEI18n.t('dyn.ramen.chef.rush_good')); } }
+      else { R.glances++; R.glanceT = 1.4; if (R.said < 4) { R.said++; o.ui.say(OEI18n.t(q.cook === 'soft' ? 'dyn.ramen.chef.rush_soft' : q.cook === 'hard' ? 'dyn.ramen.chef.rush_hard' : 'dyn.ramen.chef.rush_slow')); } }
+    }
+    function rushTick(dt) {
+      const R = on.rush; if (!R) return;
+      R.t += dt;
+      if (on.phase === 'rush') {
+        // the tickets off the machine, and the person each is for at the door
+        while (R.next < RUSH.at.length && R.t >= RUSH.at[R.next]) {
+          const dish = MENU[[0, 1, 0, 2, 1, 0, 0, 1, 2, 0, 1, 0, 0, 2, 1, 0, 1, 0, 2, 0, 0, 1, 0, 1][R.next % 24]];
+          const q = { n: R.next, dish, t0: R.t, done: false, stage: 0, noodles: null, bowl: null, slot: -1, cook: null };
+          const tk = mesh(new THREE.PlaneGeometry(0.06, 0.075), new THREE.MeshStandardMaterial({ map: R.ticketTex[MENU.indexOf(dish)], roughness: 0.8, side: THREE.DoubleSide }), 0, 0, 0, R.g);
+          q.ticket = tk; R.orders.push(q); R.next++;
+          if (A.toy) A.toy('ticket');
+        }
+        if (R.t > RUSH.len && (waiting(R).length === 0 || R.t > RUSH.last)) rushEnd();
+      }
+      // the rail: each waiting ticket clipped in order, its corner curling as it waits
+      const W = waiting(R);
+      W.forEach((q, i) => { const tk = q.ticket; if (!tk) return; tk.position.set(1.65 - i * 0.075, 1.575, -1.73); tk.rotation.set(Math.min(0.9, Math.max(0, R.t - q.t0 - 20) * 0.04), Math.PI, Math.sin(R.t * 2 + i) * 0.01); }); // (read from the kitchen's side; a ticket left long curls its corner up)
+      for (const q of R.orders) if (q.done && q.ticket) { R.g.remove(q.ticket); q.ticket.geometry.dispose(); q.ticket = null; }
+      // the baskets: down in the boiling water while their noodles cook, up and draining when lifted
+      for (const b of R.baskets) {
+        if (b.full) b.t += dt;
+        b.up = Math.max(0, (b.up || 0) - dt);
+        const y = b.full ? 1.12 + Math.sin(R.t * 9 + b.x * 20) * 0.003 : 1.24 + (b.up > 0 ? 0.08 : 0);
+        b.g.position.y += (y - b.g.position.y) * Math.min(1, dt * 8);
+        b.nd.visible = b.full || b.up > 0.2;
+        b.steam.k = b.full ? 0.6 + Math.min(1, b.t / RUSH.cook[1]) * 0.6 : 0.25;
+        b.steam.tick(dt, R.t);
+      }
+      // the bowls on the bench, and the served ones going up on the shelf and away to their stools
+      for (const q of R.orders) {
+        if (!q.bowl) continue;
+        if (q.done) {
+          const k = Math.min(1, (R.t - q.servedAt) / 0.8), g = q.bowl.g;
+          g.position.set(SLOT[q.slot] - k * 0.4, 0.85 + k * 0.35, -2.33 + k * 0.67);
+          if (R.t - q.servedAt > 2.2) { R.g.remove(g); g.traverse(m => m.isMesh && !m.userData.shared && m.geometry.dispose()); q.bowl = null; seatOne(); }
+        }
+      }
+      // the line at the door: who is waiting, standing; who has their bowl, on a stool
+      const queue = W.length; R.maxQ = Math.max(R.maxQ, queue);
+      peopleRush(dt, queue);
+      // the master: his nod (his head down and up), his glance (his head turned to you and back)
+      R.nodT = Math.max(0, (R.nodT || 0) - dt); R.glanceT = Math.max(0, (R.glanceT || 0) - dt);
+    }
+    function peopleRush(dt, queue) {
+      const R = on.rush;
+      for (const p of R.people) {
+        if (!p.rig && o.person) { const r = o.person(p.k % 2 ? 'm' : 'f', 11 + p.k * 3); if (r && !r.pending) { p.rig = r; R.g.add(r.root); r.root.visible = false; } }
+        if (!p.rig) continue;
+        const r = p.rig;
+        if (p.sit >= 0 && R.t - p.sitT > 24) p.sit = -1; // (a bowl eaten: they pay their thanks and go; the next in through the noren may look like them)
+        if (p.sit >= 0) { r.root.visible = true; r.root.position.set(-1.6 + p.sit * 0.55, 0, SEAT.z); r.root.rotation.y = Math.PI; r.legRake = 0.15; r.seatH = SEAT.h; r.animate(dt, 0, 'sit', R.t + p.k); continue; }
+        r.legRake = null; r.seatH = null;
+        const i = R.people.filter(q => q.rig && q.sit < 0).indexOf(p);
+        const show = i >= 0 && i < Math.min(queue, 3);
+        r.root.visible = show;
+        if (show) { r.root.position.set(0.95 - i * 0.5, 0, -0.32); r.root.rotation.y = Math.PI + 0.25; r.animate(dt, 0, 'ground', R.t + p.k); }
+      }
+    }
+    function seatOne() { // (the front of the line to a free stool as their bowl goes up; the fourth stool is yours, kept for after)
+      const R = on.rush, p = R.people.find(q => q.sit < 0 && q.rig && q.rig.root.visible); if (!p) return;
+      const used = new Set(R.people.map(q => q.sit)), free = [5, 1, 6, 0].find(i => !used.has(i)); // (the third stool is the evening's neighbour's, kept)
+      if (free != null) { p.sit = free; p.sitT = R.t; }
+    }
+    function rushEnd() {
+      const R = on.rush; if (!R || on.phase !== 'rush') return;
+      on.phase = 'rushdone'; on.t = 0;
+      // the noren in; what is left on the rail the master finishes himself; the hour paid
+      for (const q of waiting(R)) { q.done = true; q.servedAt = R.t; if (q.bowl) { q.bowl.stage(4); if (q.slot < 0) q.slot = 0; } }
+      const P = o.purse && o.purse();
+      R.paid = 0;
+      if (P && P.earn) { const e = P.earn(RUSH.wage, 'ramen-rush', 'cash'); if (e && e.ok) R.paid = RUSH.wage; if (P.show) P.show({ which: 'cash' }); }
+      book.rush = (book.rush || 0) + 1; book.served = (book.served || 0) + R.served; save();
+      o.ui.head(OEI18n.t('ramen.name'), OEI18n.t('ramen.rush.closed'));
+      o.ui.say(OEI18n.t(R.served >= 8 ? 'dyn.ramen.chef.rush_end_a' : R.served >= 4 ? 'dyn.ramen.chef.rush_end_b' : 'dyn.ramen.chef.rush_end_c', { n: R.served, wage: `¥${RUSH.wage.toLocaleString('en-US')}` }));
+      o.ui.buttons([{ label: OEI18n.t('ramen.btn.makanai'), key: 'E', primary: true, act: makanai }, { label: OEI18n.t('ramen.btn.out'), key: 'Esc', act: leave }]);
+      if (A.toy) A.toy('set');
+    }
+    function makanai() { // the staff's own bowl, at your stool: the meal as a customer has it, on the house
+      if (!on || on.phase !== 'rushdone') return;
+      rushClear();
+      on.dish = MENU[1]; on.free = true;
+      sit();
+    }
+    function rushClear() {
+      const R = on && on.rush; if (!R) return;
+      for (const p of R.people) if (p.rig) R.g.remove(p.rig.root);
+      R.g.traverse(m => m.isMesh && !m.userData.shared && m.geometry.dispose());
+      room.s.remove(R.g); on.rush = null;
+      const sh = room.s.getObjectByName('bowl_shelf'); if (sh) sh.visible = true;
+      if (room.nb) room.nb.root.visible = true;
+    }
+    function rushShot() {
+      const R = on.rush;
+      // from the bench's end, over the boiler and the bowls to the counter, the shelf and the door where the line waits
+      if (tall) return { pos: V(2.05, 1.98, -2.95), look: V(0.65, 0.72, -1.95) }; // (a phone held upright: from over the bench's end, down on the boiler and the bowls, the counter and the line beyond)
+      return { pos: V(1.98, 1.85, -2.9), look: V(0.6, 0.62, -1.6) };
+    }
+    function rushState() {
+      const R = on.rush, W = waiting(R);
+      // (what a quick cook would do now: the harness plays by it; the oldest order that wants a step, and the step)
+      const cooking = R.baskets.filter(x => x.full).sort((x, y) => y.t - x.t)[0], want = W.filter(q => q.stage < 3).length - R.baskets.filter(x => x.full).length;
+      let hint = null;
+      if (W.some(q => q.stage === 3)) hint = 'serve';
+      else if (cooking && cooking.t >= RUSH.cook[0] && W.some(q => q.stage === 2)) hint = 'lift';
+      else if (W.some(q => q.stage === 1)) hint = 'broth';
+      else if (W.some(q => !q.bowl) && SLOT.some((x, i) => !R.orders.some(y => !y.done && y.bowl && y.slot === i))) hint = 'tare';
+      else if (want > 0 && R.baskets.some(x => !x.full)) hint = 'noodles';
+      return { t: +R.t.toFixed(1), tickets: R.next, waiting: W.length, served: R.served, nods: R.nods, glances: R.glances, maxQ: R.maxQ, hint, paid: R.paid || 0,
+        line: R.people.filter(p => p.rig && p.rig.root.visible && p.sit < 0).length, seated: R.people.filter(p => p.sit >= 0).length, curled: W.filter(q => q.ticket && q.ticket.rotation.x < -0.1).length };
     }
 
     // ---------------------------------------------------------------- each frame
@@ -500,9 +722,22 @@ window.OERamen = (function () {
       people();
       if (on.phase === 'ticket' && on.t > 1.6) sit();
       if (on.phase === 'sit' && on.t > 5.5) serve();
+      if (on.rush) rushTick(dt);
       // the cook at his pots, his cloth on his head; the neighbour on the next stool
       const tt = T;
-      if (room.chef) { room.chef.animate(dt, 0, 'ground', tt); room.chef.root.position.x = -0.85 + Math.sin(tt * 0.35) * 0.35; } // (he moves along his bench, pot to pot)
+      if (room.chef) {
+        const c = room.chef, head = c.head || (c.joint && c.joint('Head'));
+        if (head && c._headQ) head.quaternion.copy(c._headQ); // (the clip's pose put back before the clip plays: the nod is laid over it each frame, never added to it)
+        c.animate(dt, 0, 'ground', tt);
+        const Rr = on.rush;
+        c.root.position.x = Rr ? -0.75 + Math.sin(tt * 0.5) * 0.25 : -0.85 + Math.sin(tt * 0.35) * 0.35; // (he moves along his bench, pot to pot)
+        const want = Rr && (Rr.nodT > 0 || Rr.glanceT > 0) ? Math.atan2(1.95 - c.root.position.x, -2.88 + 2.05) : Math.PI; // (turned to you to nod or to look; else to his pots)
+        c.root.rotation.y += (want - c.root.rotation.y) * Math.min(1, dt * 6);
+        if (head) {
+          c._headQ = (c._headQ || new THREE.Quaternion()).copy(head.quaternion);
+          if (Rr && Rr.nodT > 0) { const k = Math.sin(Math.min(1, (1.2 - Rr.nodT) / 0.9) * Math.PI * 2) * 0.22; head.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.max(0, k))); }
+        }
+      }
       if (room.nb) room.nb.animate(dt, 0, 'sit', tt + 3);
       for (const p of room.pots) p.tick(dt, tt);
       if (room.bowlSteam) room.bowlSteam.tick(dt, tt);
@@ -546,6 +781,7 @@ window.OERamen = (function () {
     // rain on the window if it rains); the bowl set down from above; each bite close; between bites the shots in turn
     function shot() {
       const p = on.phase, sx = SEAT.x, bz = -1.42, back = tall ? 0.15 : 0;
+      if (p === 'rush' || p === 'rushdone') return rushShot();
       if (p === 'machine' || p === 'ticket') return { pos: V(0.15, 1.42, -0.05 + back), look: V(1.45, 0.92, -0.42) };
       const rain = room.dropM.opacity > 0;
       if (p === 'sit') {
@@ -582,7 +818,9 @@ window.OERamen = (function () {
     }
     function key(code, down) {
       if (!on || !down) return true;
-      if (on.phase === 'machine') { if (/^(Digit|Numpad)[1-3]$/.test(code)) buy(+code.slice(-1) - 1); else if (code === 'KeyE' || code === 'Enter') buy(0); else if (code === 'Escape') leave(); return true; }
+      if (on.phase === 'machine') { if (/^(Digit|Numpad)[1-3]$/.test(code)) buy(+code.slice(-1) - 1); else if (/^(Digit|Numpad)4$/.test(code) && rushOpen()) rushStart(); else if (code === 'KeyE' || code === 'Enter') buy(0); else if (code === 'Escape') leave(); return true; }
+      if (on.phase === 'rush') { const i = /^(Digit|Numpad)([1-5])$/.exec(code); if (i) rushAct(RUSH_ACTS[+i[2] - 1]); return true; }
+      if (on.phase === 'rushdone') { if (code === 'KeyE' || code === 'Enter') makanai(); else if (code === 'Escape') leave(); return true; }
       if (on.phase === 'served' || on.phase === 'eat') { if (code === 'KeyE' || code === 'Space' || code === 'Enter') eat(); else if (code === 'Escape') finish(); return true; }
       if (on.phase === 'thanks') { if (code === 'KeyE' || code === 'Enter' || code === 'Escape') leave(); return true; }
       return true;
@@ -595,7 +833,8 @@ window.OERamen = (function () {
     return {
       exterior, near, enter, leave, update, overlay, key, letGo, buy, eat, finish,
       get on() { return !!on; }, get covers() { return !!on && !!room && on.phase !== 'enter'; }, get phase() { return on ? on.phase : null; },
-      get state() { return on ? { nbHip: room && room.nb && room.nb.joint && room.nb.joint('Hips') ? +room.nb.joint('Hips').getWorldPosition(new THREE.Vector3()).y.toFixed(2) : null, phase: on.phase, t: +on.t.toFixed(1), dish: on.dish && on.dish.id, bites: on.bites, said: on.said ? on.saidN ?? -1 : null, chef: !!(room && room.chef), neighbour: !!(room && room.nb), bowl: !!(room && room.bowl && room.bowl.g.visible), rain: !!(room && room.dropM.opacity > 0) } : null; },
+      get state() { return on ? { nbHip: room && room.nb && room.nb.joint && room.nb.joint('Hips') ? +room.nb.joint('Hips').getWorldPosition(new THREE.Vector3()).y.toFixed(2) : null, phase: on.phase, t: +on.t.toFixed(1), dish: on.dish && on.dish.id, bites: on.bites, said: on.said ? on.saidN ?? -1 : null, chef: !!(room && room.chef), neighbour: !!(room && room.nb), bowl: !!(room && room.bowl && room.bowl.g.visible), rain: !!(room && room.dropM.opacity > 0), rush: on.rush ? rushState() : null } : null; },
+      rushAct: a => rushAct(a), rushOpen: () => rushOpen(),
       get book() { return book; }, get ext() { return ext; }, get room() { return room; },
       street: () => (ext ? { at: ext.at, n: ext.n, z: ext.z } : null), menu: MENU,
     };

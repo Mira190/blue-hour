@@ -90,7 +90,7 @@
 //   xvfb-run -a node tools/walk_play.js out_dir [WxH] [hour] [sky]     (390x844: a phone, by touch; hour blue|night|live, sky clear|rain)
 const { chromium } = require('playwright');
 const { landPitch } = require('./land_pitch');
-const { wholeWatch, wholeReport, carReport } = require('./whole_watch.js');
+const { wholeWatch, wholeReport, carReport, findsReport } = require('./whole_watch.js');
 const { tones, flat } = require('./tone');
 const { skip, whole } = require('./draw_skip');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
@@ -669,6 +669,8 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const g = window.__game, F = g.finds; if (!F) return { why: 'no notebook' };
         const f = F.list().find(q => q.id === 'hachiko_lid'); if (!f) return { why: 'no hachiko_lid' };
         g.spawn(f.stand.slice(0, 2), undefined, f.at.slice(0, 2));
+        // (made as you come near, and shown once its pictures and programs are in through the page's queue: waited on by the wall's clock)
+        for (const w0 = Date.now(); !(F.live().find(q => q.id === f.id) || {}).ready && Date.now() - w0 < 60000;) { g.frame(0.05); F.update(0.05); await new Promise(r => setTimeout(r, 50)); }
         // (the view turned to it as a hand would, from above her shoulder or a little to one side of her: straight behind her
         // at some pitches her own body stands between the lens and the lid, as finds_play.js sweeps them)
         const why = [];
@@ -1144,6 +1146,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       { await p.waitForFunction(() => { const c = window.__game.myCar(); return c && c.C.group.visible; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
         const C = carReport(await p.evaluate(() => window.__whole), await p.evaluate(() => performance.now() / 1000));
         if (C.fail) fail(C.fail); else ok(C.line); }
+      { const F = findsReport(await p.evaluate(() => window.__whole)); if (F.fail) fail(F.fail); else ok(F.line); }
       // beside its driver's door, at the kerb it waits at
       await p.evaluate(() => { const g = window.__game, st = g.myCar().D.st, fx = Math.sin(st.h), fy = Math.cos(st.h); g.player.x = st.x - fy * 2.1; g.player.y = st.y + fx * 2.1; g.player.z = st.z; g.player.speed = 0; });
       if (!(await waitPrompt(/Drive your car/))) fail(`beside your car on the walk, nothing offers to drive it ("${await prompt()}")`);
