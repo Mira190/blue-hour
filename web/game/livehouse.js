@@ -105,7 +105,7 @@ window.OELive = (function () {
       const env = OEKaraoke.env(o.pmrem && o.pmrem(), [[0xff7ab8, 2.2, [0, 0.4, -1]], [0x6fd4ff, 1.6, [-1, 0.6, 0]], [0xffe1b0, 1.2, [0, 1, 0.4]]]);
       if (env) { s.environment = env.texture; R.envRT = env; }
       mesh(new THREE.PlaneGeometry(10, 15).rotateX(-Math.PI / 2), floorM, 0, 0, -3, s);
-      mesh(new THREE.PlaneGeometry(10, 15).rotateX(Math.PI / 2), wallM, 0, 3.8, -3, s);
+      mesh(new THREE.PlaneGeometry(10, 15).rotateX(Math.PI / 2), std(0x040405, 1), 0, 3.8, -3, s); // (the ceiling: black, as a live house's is, so the wash does not light it)
       for (const sx of [-1, 1]) mesh(new THREE.PlaneGeometry(15, 3.8).rotateY(-sx * Math.PI / 2), wallM, sx * 5, 1.9, -3, s);
       mesh(new THREE.PlaneGeometry(10, 3.8).rotateY(Math.PI), wallM, 0, 1.9, 4.5, s);
       // the stage: its deck 60 cm up, its black skirt, the white tape of the spike marks
@@ -406,7 +406,7 @@ window.OELive = (function () {
       const drift = ((S.T % 6) / 6) * 0.3;
       switch (kind) {
         case 'crowd': return { pos: V(-1.2 + drift, 2.5, 2.4 + back), look: V(SPOT.x, STAGE_H + 1.1, SPOT.z), cut }; // (from the back over the room's sticks)
-        case 'close': return { pos: V(SPOT.x + 0.9 - drift, STAGE_H + 1.45, SPOT.z + 1.9 + back * 0.6), look: me, cut };
+        case 'close': return { pos: V(SPOT.x + 0.9 - drift, STAGE_H + 1.45, SPOT.z + 1.55), look: me, cut }; // (from the stage's lip, never back into the front row: on a tall screen the wider lens takes the room)
         case 'rev': return { pos: V(SPOT.x - 0.6, STAGE_H + 1.75, SPOT.z - 1.6 - back * 0.3), look: V(0, 1.4, 1.5), cut }; // (from behind you, over the stage, to the room: the shot of the night)
         case 'side': return { pos: V(3.6, STAGE_H + 0.9, STAGE_Z + 0.4 + back * 0.3), look: V(SPOT.x, STAGE_H + 1.3, SPOT.z + 0.4), cut };
         default: return { pos: V(3.4 - drift, 3.0, 3.8 + back), look: V(0, 1.2, STAGE_Z - 1.2), cut };

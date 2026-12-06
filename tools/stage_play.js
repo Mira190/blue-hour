@@ -167,9 +167,9 @@ const ok = m => console.log('ok  ', m);
       const near = d.drawn.filter(v => typeof v === 'number');
       if (!near.length) ok('its front drawn by the city\'s shader from the footprint the walking grid has (no mesh to ray)');
       else if (near.some(v => v > 0.25) || near.every(v => v < -0.25)) fail(`the live house's door is not on its building's front as drawn (${JSON.stringify(d.drawn)})`); else ok(`on its front as drawn (${near.join(', ')} m)`);
-      // (the still of the door: the lane is narrow, so from across it, not from inside the block opposite)
-      await G(q => { const g = window.__game, T = window.THREE, W = (x, y, z) => new T.Vector3(x, z, -y); const pos = W(q.at[0] + q.n[0] * 2.4 + q.d[0] * 1.8, q.at[1] + q.n[1] * 2.4 + q.d[1] * 1.8, q.z + 1.55), look = W(q.at[0] - q.d[0] * 0.2, q.at[1] - q.d[1] * 0.2, q.z + 1.4); g.cine.play(() => ({ pos, look }), 2, { label: 'door-still' }); }, q);
-      await frames(6); await still('live-1-door'); await G(() => window.__game.cine.skip && window.__game.cine.skip()); await ready();
+      // (the still of the door: from where a person stands in the lane, 2.5 m off it, through the walk's own camera)
+      await G(q => { const g = window.__game; Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 2.5 + q.d[0] * 0.6, y: q.at[1] + q.n[1] * 2.5 + q.d[1] * 0.6, h: Math.atan2(-q.n[0], -q.n[1]) - 0.2, speed: 0 }); g.cam.yaw = g.player.h; g.cam.snap = true; }, q);
+      await frames(30); await still('live-1-door'); await ready(); await G(() => window.__game.cine.skip && window.__game.cine.skip()); await ready();
       const offer = await offerAt(q.at[0] + q.n[0] * 1.0, q.at[1] + q.n[1] * 1.0, Math.atan2(-q.n[0], -q.n[1]));
       if (!/live|ライブ|演出/i.test(offer)) fail(`before the live house the offer is "${offer}"`);
       else {
