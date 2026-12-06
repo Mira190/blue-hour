@@ -689,27 +689,27 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
 # minutes on main's runners by 27 November, the slowest shard, and a branch's ride was cancelled past 40 with no line
 # printed; issue 250)
 run_ride() { run_ride1; run_ride2; run_ride3; }
-run_ride3() {   # the walk's purse: its drink machines, the station's card machine and the corner shop, on a desktop and on a phone (docs/PURSE.md); the ramen counter's closing rush (docs/PASTIMES.md)
+run_ride3() {   # the walk's purse: its drink machines, the station's card machine and the corner shop, on a desktop and on a phone (docs/PURSE.md)
   local sz
   for sz in 1440x900 390x844; do
     if timeout 1800 $X node tools/purse_play.js "$OUT/purse-$sz" $sz >"$OUT/purse-$sz.log" 2>&1; then echo "ok   ride   the walk's purse on $sz: $(grep -c '^ok' "$OUT/purse-$sz.log") cases, $(grep -o 'the card paid [0-9]*' "$OUT/purse-$sz.log" | head -1), a rice ball, a top-up"
     else echo "FAIL ride   the walk's purse on $sz: $(grep '^FAIL\|pageerror' "$OUT/purse-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/purse-$sz.log)"; fi
-  done  # (and the ramen counter's closing rush, ramen.js: tickets off the machine faster than one cook keeps up with, played
-  # through at half past ten by the bench's keys on a desktop and its buttons on a phone; the wage into the purse)
-  for sz in 1440x900 390x844; do
-    if ONLY=rush timeout 2400 $X node tools/sitdown_play.js "$OUT/rush-$sz" $sz >"$OUT/rush-$sz.log" 2>&1; then echo "ok   ride   the ramen rush on $sz: $(grep -o '[0-9]* tickets in [0-9.]* s, [0-9]* bowls served' "$OUT/rush-$sz.log" | head -1), the hour paid"
-    else echo "FAIL ride   the ramen rush on $sz: $(grep '^FAIL\|pageerror' "$OUT/rush-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/rush-$sz.log)"; fi
-  done
-  # (and a night behind the counter in Nonbei Yokocho, paid into the purse: the shutter, the lantern, four customers served
+  done  # (and a night behind the counter in Nonbei Yokocho, paid into the purse: the shutter, the lantern, four customers served
   # and listened to, a train, last orders and the envelope, with no dead end, by the keys and by touch; nonbei.js, docs/BAR.md)
   for sz in 1440x900 390x844; do
     if timeout 1800 $X node tools/bar_play.js "$OUT/bar-$sz" $sz >"$OUT/bar-$sz.log" 2>&1; then echo "ok   ride   a night at the bar on $sz: $(grep -c '^ok' "$OUT/bar-$sz.log") cases, $(grep -o '[0-9] customers' "$OUT/bar-$sz.log" | head -1), $(grep -o 'paid into the walk.s purse: ¥[0-9]*' "$OUT/bar-$sz.log" | head -1)"
     else echo "FAIL ride   a night at the bar on $sz: $(grep '^FAIL\|pageerror' "$OUT/bar-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/bar-$sz.log)"; fi
   done
 }
-run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way
+run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way; and the ramen counter's closing rush (beside the short ride: ride2 and ride3 are long)
   if CHROME_LOG="$OUT/ride-chrome.log" DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} LIMIT=2400 timeout 3000 $X node tools/ride_people.js "$OUT/ride" 800x500 >"$OUT/ride.log" 2>&1; then echo "ok   ride   no car in a person along frame 6's ride; $(grep -o 'mean [0-9.]* km/h moving' "$OUT/ride.log" | head -1)"
   else echo "FAIL ride   $(grep '^overlaps\|^ride \|pageerror' "$OUT/ride.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/ride.log)"; fi
+  # (and the ramen counter's closing rush, ramen.js: tickets off the machine faster than one cook keeps up with, played
+  # through at half past ten by the bench's keys on a desktop and its buttons on a phone; the wage into the purse)
+  for sz in 1440x900 390x844; do
+    if ONLY=rush timeout 2400 $X node tools/sitdown_play.js "$OUT/rush-$sz" $sz >"$OUT/rush-$sz.log" 2>&1; then echo "ok   ride   the ramen rush on $sz: $(grep -o '[0-9]* tickets in [0-9.]* s, [0-9]* bowls served' "$OUT/rush-$sz.log" | head -1), the hour paid"
+    else echo "FAIL ride   the ramen rush on $sz: $(grep '^FAIL\|pageerror' "$OUT/rush-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/rush-$sz.log)"; fi
+  done
 }
 run_ride2() {
   # (and the cars that come for you from twelve kerbs round the Scramble, Hachiko, the station and Miyamasu, against the
