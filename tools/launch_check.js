@@ -1,7 +1,7 @@
 // What a player who comes back meets (issue 116; docs/CHECKS.md "A load is of one commit"). The site is published
 // many times a day, so every one of these is met by somebody:
 //
-//   keys   the page's storage keys are its own (bh-*): none of the project it was split from is read or written in
+//   keys   the page's storage keys are its own (bh-*, and the walk's pastimes' bh.*.v1): none of the project it was split from is read or written in
 //          web/, and a visit's old keys are copied once.
 //   start  a start that fails says so, on a desktop and a phone: a script that does not arrive, an error before the
 //          first frame after which the loader stands still, a browser without import maps, a pack that stalls
@@ -111,8 +111,7 @@ function keys() {
     if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'data' && e.name !== 'assets') scan(f); continue; }
     if (!/\.(js|html)$/.test(e.name)) continue;
     const text = fs.readFileSync(f, 'utf8');
-    // every key given to the storage as a literal, and every constant the files name a key by (the page's own are bh-*, and
-    // the walk's versioned stores bh.*: bh.gacha.v1, bh.purse.v1, bh.home.v1, bh.home.furnish; finds.js reads the first as a literal)
+    // every key given to the storage as a literal, and every constant the files name a key by
     for (const m of text.matchAll(/(?:local|session)Storage\.(?:get|set|remove)Item\(\s*(['"`])([^'"`$]*)/g)) if (!/^bh[-.]/.test(m[2])) bad.push(`${path.relative(ROOT, f)}: ${m[2]}`);
     for (const m of text.matchAll(/\b(?:[A-Z_]*KEY|KEEP|WORDS|ALIVE|CLOSED)\b\s*=\s*(?:\(?\w*\)?\s*=>\s*)?(['"`])(oe3d-|oe-)/g)) bad.push(`${path.relative(ROOT, f)}: ${m[0].slice(0, 40)}`);
   } };
