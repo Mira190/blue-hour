@@ -68,9 +68,8 @@ window.OEFinds = (function () {
       let made = false;
       if (frameN % 10 === 1) for (const f of list) {
         const d = near(f), L = live.get(f.id), want = d < loadM && ofHour(f);
-        // (one made a look, and shown once its pictures and programs are in, through the page's queue: o.warm. Made all at
-        // once and drawn at once, Hachiko's five held the page's thread a quarter second and more and went to the GPU
-        // outside the queue, while your car's one picture waited in it: main's walk2, December 2026)
+        // (one made a look: made all at once, Hachiko's five held the page's thread a quarter second and more, main's walk2,
+        // December 2026. o.warm, if given, is waited on before it is shown; the game gives none: game.js says why)
         if (want && !L) { if (made) continue; made = true; const m = OEFindKit.make(f, { px: o.low ? 256 : 512 }); if (m) { const L2 = { f, m, held: 0, ready: !o.warm }; if (o.warm) { m.group.visible = false; Promise.resolve(o.warm(m.group)).catch(() => {}).then(() => { L2.ready = true; m.group.visible = true; }); } o.scene.add(m.group); live.set(f.id, L2); } }
         else if (L && (d > loadM * 1.5 || !ofHour(f))) letGo(f.id);
       }
