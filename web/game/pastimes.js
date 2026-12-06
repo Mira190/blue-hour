@@ -42,7 +42,8 @@ window.OEPastimes = (function () {
       month: () => (o.month ? o.month() : 12), toast: h => o.H && o.H.toast(h), camera: () => o.camera, look: () => o.look(), ui: barUi(false), compile: o.compile,
       done: from => { if (o.ended) o.ended(from); } }) : null;
     const konbini = window.OEKonbini ? OEKonbini.create({ player, A, touch: o.touch, purse: () => o.purse && o.purse(), drink: (s_, w_) => o.drink && o.drink(s_, w_), month: () => (o.month ? o.month() : 12),
-      wardrobe: () => (o.umbrella ? o.umbrella() : null), sex: () => (o.sex ? o.sex() : 'W'), get people() { return o.people || null; }, toast: h => o.H && o.H.toast(h), ui: barUi(true),
+      wardrobe: () => (o.umbrella ? o.umbrella() : null), sex: () => (o.sex ? o.sex() : 'W'), get people() { return o.people || null; }, person: (sx, k, e) => (o.person ? o.person(sx, k, e) : null),
+      wet: () => !!(o.wet && o.wet()), clock: () => (o.clock ? o.clock() : null), setClock: (...a) => o.setClock && o.setClock(...a), toast: h => o.H && o.H.toast(h), ui: barUi(true),
       done: () => { const S = konbini.street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.3, y: S.at[1] + S.n[1] * 1.3, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && arcadeFrom) o.ended({ pos: o.camera.position.clone(), look: arcadeShot ? arcadeShot.look.clone() : o.look().clone() }); arcadeShot = null; } }) : null;
     let shops = null, shopsPending = false, shopRoot = null, shopSite = null, shopRetry = 0;
     // the room you are in, if any: the game centre's or the shop's
@@ -57,7 +58,7 @@ window.OEPastimes = (function () {
     const roomDone = get => () => { const S = get().street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.3, y: S.at[1] + S.n[1] * 1.3, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && roomShot) o.ended({ pos: o.camera.position.clone(), look: roomShot.look.clone() }); roomShot = null; roomFrom = null; };
     let karaoke = null, ramen = null, bar = null;
     if (window.OEKaraoke) karaoke = OEKaraoke.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, ui: roomUi(), done: roomDone(() => karaoke) });
-    if (window.OERamen) ramen = OERamen.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => ramen) });
+    if (window.OERamen) ramen = OERamen.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, clock: o.clock, ui: roomUi(), done: roomDone(() => ramen) });
     // and a night behind the counter of a bar in Nonbei Yokocho, by the tracks (nonbei.js, docs/BAR.md)
     if (window.OENonbei) bar = OENonbei.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => bar) });
     const sites = [['karaoke', karaoke], ['ramen', ramen], ['bar', bar]].filter(([, m]) => m).map(([id, mod]) => ({ id, mod, front: null, root: null }));
@@ -302,6 +303,7 @@ window.OEPastimes = (function () {
     function action() {
       if (!o.isWalk() || player.mode !== 'foot') return null;
       if (konbini && !play && !collOpen && !roomOn() && konbini.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('konbini.act.enter'), act: () => konbini.enter() };
+      if (konbini && !play && !collOpen && !roomOn() && konbini.nearStaff(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('shift.act.in'), act: () => konbini.clockIn() };
       { const v = vending && !play && !collOpen && !roomOn() && !vending.on ? vending.action() : null; if (v) return v; }
       if (arcade && !play && !collOpen && arcade.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('arcade.act.enter'), act: () => arcade.enter() };
       if (!play && !collOpen) for (const q of sites) if (q.root && !roomOn() && q.mod.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: q.id === 'karaoke' ? OEI18n.t('karaoke.act.enter', { price: `¥${q.mod.price}` }) : q.id === 'bar' ? OEI18n.t('bar.act.enter') : OEI18n.t('ramen.act.enter'), act: () => q.mod.enter() };
@@ -325,11 +327,12 @@ window.OEPastimes = (function () {
     function count() { const s = play.u.series, n = s.kinds.filter(k => book.have[k]).length; ui.$('gp-count').textContent = OEI18n.t('gacha.count', { n, of: s.kinds.length }); }
     // the coins: from the walk's purse (purse.js), coins only, as the street's machines take; its balance shown while you play
     function pay(u) {
-      if (!coins(u.series.price, 'gacha')) { say(OEI18n.t('gacha.say.short', { price: `¥${u.series.price}` })); buttons([{ label: OEI18n.t('gacha.btn.leave'), key: 'Esc', act: () => stop() }]); play.phase = 'broke'; return; }
+      if (!coins(u.series.price, 'gacha')) { say(OEI18n.t('gacha.say.short', { price: `¥${u.series.price}` })); buttons([{ label: OEI18n.t('gacha.btn.leave'), key: 'Esc', act: () => stop() }]); play.phase = 'broke'; ui.crank.hidden = true; return false; }
       [0, 0.16, 0.3].forEach((d, i) => setTimeout(() => A.toy && A.toy('coin', 1 + i * 0.03), 250 + d * 1000));
       play.phase = 'in'; play.t = 0;
       say((o.touch ? OEI18n.t('gacha.say.turn_touch') : OEI18n.t('gacha.say.turn')));
       buttons([{ label: OEI18n.t('gacha.btn.turn'), key: 'E', primary: true, hold: true, act: () => {} }, { label: OEI18n.t('gacha.btn.collection'), key: 'C', act: () => collection(true) }, { label: OEI18n.t('gacha.btn.leave'), key: 'Esc', act: () => stop() }]);
+      return true;
     }
     // a price paid in coins from the walk's purse, or not: the purse's plate shows what is left (a page with no purse plays free)
     function coins(y, what) {
@@ -403,7 +406,9 @@ window.OEPastimes = (function () {
       ui.$('gp-card').hidden = true;
       p.ang = 0; p.push = 0; p.u.crank.rotation.z = 0; ui.$('gp-turn-k').style.transform = 'scaleX(0)';
       p.u.flap.rotation.x = 0;
-      pay(p.u);
+      // (another turn only if it was paid: short of coins, the machine stays as it is and says so, pay above. Again set
+      // the crank going whatever pay said, and a player with no coins turned it for nothing)
+      if (!pay(p.u)) return;
       p.phase = 'crank'; p.t = 1; ui.crank.hidden = false;
     }
     function stop(now) {

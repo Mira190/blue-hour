@@ -110,7 +110,9 @@
 #           solution said aloud and the lecturer named, frame 5 spent, and frame 3 gone back into from the last card
 #           (PLAYER=M SLIP=3,5,6,7 CHOOSE=3:0,4:0 SPEND=5 BACKTO=3). Both on main's full tier only, a runner each
 #   walk1, walk3, walk2, guide1, guide3, guide4, guide5, guide2  the walk's desktop page in two halves and its phone's, the guide's legs in four parts and his body: a runner each
-#   ride1-3 frame 6's ride (ride1), and the called cars at the rails and the posts, the koban and the city's voice (ride2), the walk's purse, its machines and its shop on a desktop and a phone and a night at the bar in Nonbei Yokocho paid into it (ride3, tools/purse_play.js, tools/bar_play.js): ride in three, a runner each
+#   flat    room 801 furnished by the pointer and by touch: placed, moved, refused, bought, recoloured, put away, undone and
+#           kept, every piece read from its drawn meshes against the walls and the others (tools/furnish_play.js), on a desktop and a phone
+#   ride1-3 frame 6's ride (ride1), and the called cars at the rails and the posts, the koban and the city's voice (ride2), the walk's purse, its machines and its shop on a desktop and a phone, a night at the bar in Nonbei Yokocho paid into it and a whole night shift behind the shop's counter (ride3, tools/purse_play.js, tools/bar_play.js, tools/shift_play.js): ride in three, a runner each
 #   finds   the field notebook on the walk (docs/FINDS.md): every thing of game.finds visited from its stand at its hour, on a
 #           desktop and a phone, on what is drawn (not floating, not buried), reached on foot, noticed with the camera turned
 #           to it, one photographed; the notebook opened, read, closed and kept (tools/finds_play.js)
@@ -146,8 +148,8 @@ PORT=${PORT:-8870}
 OUT=${CHECK_OUT:-/tmp/oe-check}
 TIER=${CHECK_TIER:-fast}
 # the browser checks, in the order they run: the quick ones first, so that a failure there is known in minutes
-KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 finds air roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
-ALL="i18n look hold launch story storyp storyl budget guide walk ride air roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
+KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 flat finds air roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
+ALL="i18n look hold launch story storyp storyl budget guide walk ride flat air roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
 plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # On a session's machine a run is a job of the machine, not a child of the shell that asked for it (tools/job.sh;
 # docs/CHECKS.md, "A run is a job"): the shell tool stops what it started after 10 to 60 minutes, and a change to the
@@ -187,7 +189,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride3) echo 2700 ;; finds) echo 2400 ;; air) echo 1500 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; air) echo 1500 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -326,7 +328,9 @@ else
       web/game/decks.js) static=1; page; add ride ;;   # (the bridges and ramps a car climbs and is held out of: tools/deck_drive.js)
       # (and the phone's walk for the crowd: there it found what the desktop's did not, a walker pacing on line 2334, #236,
       # and a head in a neighbour's canopy, #238, and a fix to the crowd on the fast tier was not played against it)
-      web/game/game.js) static=1; page; add ride ;;
+      # (the flat and its furniture, placed and played on a desktop and a phone: docs/HOME.md, docs/FURNISH.md)
+      web/game/home.js|web/game/furnish.js|web/game/furnikit.js|web/game/furnish.css|web/assets/home/*|tools/furnish_play.js|tools/home_play.js) static=1; [ "${f#tools}" = "$f" ] && page; add flat ;;
+      web/game/game.js) static=1; page; add ride flat ;;
       # (the city's voice on the walk: the screens' channel, the news, the phone's feed; played on a phone at night in ride)
       web/game/voice.js|web/game/feed.js|web/game/handset.js|tools/cityvoice_check.py) static=1; [ "${f#tools}" = "$f" ] && page; add ride ;;
       # (the walk's air challenges: the helicopter's courses and the parachute, their data and their harness; docs/AIR.md)
@@ -692,6 +696,13 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   [ $ok -eq 1 ] && echo "ok   roads  no traffic made on a quiet street, at a wall or in sight, buses on their lines, every car bound somewhere and nearer it at each turn, none inside another; the Scramble's cycle within 130 s and its queues passed; 109 reached from three starts and the Scramble crossed back, each within its time"
   return 0
 }
+run_flat() {   # room 801 furnished: pieces placed, moved, refused, bought, recoloured, put away and kept, against what is drawn, on a desktop and a phone (docs/FURNISH.md)
+  local sz
+  for sz in 1440x900 390x844; do
+    if timeout 1500 $X node tools/furnish_play.js "$OUT/furnish-$sz" $sz >"$OUT/furnish-$sz.log" 2>&1; then echo "ok   flat   furnished on $sz: $(grep -c '^ok' "$OUT/furnish-$sz.log") cases, none through a wall or in another as drawn, kept"
+    else echo "FAIL flat   furnished on $sz: $(grep '^FAIL\|pageerror' "$OUT/furnish-$sz.log" | head -3 | cut -c1-180 | paste -sd ';' -)   (see $OUT/furnish-$sz.log)"; fi
+  done
+}
 # (in two parts, a runner each where the plan splits it, CHECK_SPLIT: the four plays in a row had grown to 29 to 53
 # minutes on main's runners by 27 November, the slowest shard, and a branch's ride was cancelled past 40 with no line
 # printed; issue 250)
@@ -701,6 +712,9 @@ run_ride3() {   # the walk's purse: its drink machines, the station's card machi
   for sz in 1440x900 390x844; do
     if timeout 1800 $X node tools/purse_play.js "$OUT/purse-$sz" $sz >"$OUT/purse-$sz.log" 2>&1; then echo "ok   ride   the walk's purse on $sz: $(grep -c '^ok' "$OUT/purse-$sz.log") cases, $(grep -o 'the card paid [0-9]*' "$OUT/purse-$sz.log" | head -1), a rice ball, a top-up"
     else echo "FAIL ride   the walk's purse on $sz: $(grep '^FAIL\|pageerror' "$OUT/purse-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/purse-$sz.log)"; fi
+    # (and a whole night shift behind the shop's counter, from the staff door at ten to the morning: docs/SHIFT.md)
+    if timeout 1500 $X node tools/shift_play.js "$OUT/shift-$sz" $sz >"$OUT/shift-$sz.log" 2>&1; then echo "ok   ride   the night shift on $sz: $(grep -c '^ok' "$OUT/shift-$sz.log") cases, $(grep -o 'paid ¥[0-9]*' "$OUT/shift-$sz.log" | head -1), $(grep -o '[0-9]* visits served' "$OUT/shift-$sz.log" | head -1)"
+    else echo "FAIL ride   the night shift on $sz: $(grep '^FAIL\|pageerror' "$OUT/shift-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/shift-$sz.log)"; fi
   done
   # (and a night behind the counter in Nonbei Yokocho, paid into the purse: the shutter, the lantern, four customers served
   # and listened to, a train, last orders and the envelope, with no dead end, by the keys and by touch; nonbei.js, docs/BAR.md)
@@ -718,9 +732,15 @@ run_air() {
     else echo "FAIL air    the walk's air challenges on $sz: $(grep '^FAIL\|pageerror' "$OUT/air-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/air-$sz.log)"; fi
   done
 }
-run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way
+run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way; and the ramen counter's closing rush (beside the short ride: ride2 and ride3 are long)
   if CHROME_LOG="$OUT/ride-chrome.log" DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} LIMIT=2400 timeout 3000 $X node tools/ride_people.js "$OUT/ride" 800x500 >"$OUT/ride.log" 2>&1; then echo "ok   ride   no car in a person along frame 6's ride; $(grep -o 'mean [0-9.]* km/h moving' "$OUT/ride.log" | head -1)"
   else echo "FAIL ride   $(grep '^overlaps\|^ride \|pageerror' "$OUT/ride.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/ride.log)"; fi
+  # (and the ramen counter's closing rush, ramen.js: tickets off the machine faster than one cook keeps up with, played
+  # through at half past ten by the bench's keys on a desktop and its buttons on a phone; the wage into the purse)
+  for sz in 1440x900 390x844; do
+    if ONLY=rush timeout 2400 $X node tools/sitdown_play.js "$OUT/rush-$sz" $sz >"$OUT/rush-$sz.log" 2>&1; then echo "ok   ride   the ramen rush on $sz: $(grep -o '[0-9]* tickets in [0-9.]* s, [0-9]* bowls served' "$OUT/rush-$sz.log" | head -1), the hour paid"
+    else echo "FAIL ride   the ramen rush on $sz: $(grep '^FAIL\|pageerror' "$OUT/rush-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/rush-$sz.log)"; fi
+  done
 }
 run_ride2() {
   # (and the cars that come for you from twelve kerbs round the Scramble, Hachiko, the station and Miyamasu, against the
@@ -1058,6 +1078,7 @@ rm -rf "$OUT/keep"
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
+    st dupkeys dupkeys "no part's option given twice in one .create(): the second replaces the first (the night shift's clock replaced by the ramen rush's minutes)" '^FAIL|Error' python3 tools/dup_keys.py
     st take take "every harness that takes a car of the traffic asks the prompt which car it offers (main's walk4: the car in the next lane taken for the taxi)" '^FAIL|Error' python3 tools/take_check.py
     st warmclk warmclk "a warm-up waited on is given up on the wall's clock, not the world's (main's walk4: a hailer dropped still warming)" '^FAIL|Error' python3 tools/warm_clock_check.py
     st answers answers "every harness answers in the dialogue box through tools/answer.js, past hud.js's 350 ms guard (main's walk2, Nagi then Saki)" '^FAIL|Error' python3 tools/answer_check.py

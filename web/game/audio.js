@@ -381,6 +381,8 @@ window.OEAudio = (function () {
       case 'tamb': for (let k = 0; k < 3; k++) { toyKnock(t + k * 0.011, 7200 + k * 900, 5, 0.09 + k * 0.03, 0.028 * v * (1 - k * 0.25)); toyNote(t + k * 0.011, 5400 + k * 410, 0.06, 0.006 * v, 'sine'); } toyKnock(t, 420, 1.5, 0.04, 0.03 * v, 'lowpass'); break; // the karaoke box's tambourine: its jingles and the skin
       case 'ticket': toyNote(t, 980, 0.05, 0.03, 'square'); toyKnock(t + 0.05, 2600, 3, 0.25, 0.03); toyKnock(t + 0.32, 1800, 2, 0.04, 0.05); break; // a ramen shop's ticket machine: the button, the print, the ticket dropped
       case 'bowl': toyNote(t, 330, 0.5, 0.05, 'sine', 300); toyNote(t, 1260, 0.35, 0.012, 'sine'); toyKnock(t, 1100, 2, 0.05, 0.08); break; // the bowl set on the wooden counter
+      case 'tebo': toyKnock(t, 900 * v, 1.2, 0.35, 0.05, 'lowpass'); toyKnock(t + 0.04, 2400, 0.8, 0.25, 0.025); break; // a basket of noodles into the boiling water, or lifted out and shaken
+      case 'ladle': toyKnock(t, 700, 1.5, 0.5, 0.04, 'bandpass'); toyNote(t, 520, 0.08, 0.015, 'sine', 380); break; // broth ladled over the tare
       case 'slurp': toyKnock(t, 1600, 1.2, 0.35, 0.03, 'bandpass'); toyKnock(t + 0.12, 2400, 1.4, 0.22, 0.02, 'bandpass'); break; // noodles, and a breath of the broth
       // the bar in Nonbei Yokocho (nonbei.js): ice into a glass, the spoon round it, a pour, the soda's fizz, a rolled
       // shutter, a lantern lit, a sliding door and its bell, a towel, a dish and a flask set down, a train on the embankment
@@ -414,6 +416,17 @@ window.OEAudio = (function () {
       case 'change': for (let i = 0; i < 4; i++) toyKnock(t + 0.05 + i * 0.05 + Math.random() * 0.02, 2600 + Math.random() * 900, 5, 0.06, 0.05); break; // the change down into the cup
       case 'till': toyNote(t, 2637, 0.07, 0.04, 'square'); toyNote(t + 0.09, 2637, 0.07, 0.03, 'square'); toyKnock(t + 0.2, 300, 1, 0.15, 0.05, 'lowpass'); break; // the scanner, and the drawer
       case 'scan': toyNote(t, 3520, 0.06, 0.035, 'square'); break; // a barcode read
+      // the night shift behind the counter (shift.js, docs/SHIFT.md): the time clock, the microwave, the oden, the bag, the drawer, the shelf
+      case 'punch': toyKnock(t, 900, 1.5, 0.06, 0.14); toyNote(t, 140, 0.12, 0.12, 'sine', 80); toyKnock(t + 0.09, 2400, 3, 0.05, 0.08); toyKnock(t + 0.2, 600, 1, 0.08, 0.1, 'lowpass'); break; // the card in, the print's ka-chunk
+      case 'micro_door': toyKnock(t, 1500, 2, 0.04, 0.07 * v); toyNote(t, 260, 0.05, 0.04 * v, 'triangle'); break; // its door's latch
+      case 'hum': toyNote(t, 100, 3.4, 0.025, 'sawtooth', 98); toyNote(t, 200, 3.4, 0.008, 'sine'); toyKnock(t, 240, 2, 3.4, 0.006, 'lowpass'); break; // the magnetron's hum under the fan
+      case 'ding': toyNote(t, 1975.5, 1.4, 0.05, 'sine'); toyNote(t, 3951, 0.5, 0.012, 'sine'); toyNote(t + 0.003, 2960, 0.8, 0.01, 'sine'); break; // done: one bell
+      case 'ladle': toyKnock(t, 900 * v, 1.2, 0.18, 0.05, 'bandpass'); toyKnock(t + 0.05, 2200, 1.5, 0.12, 0.025, 'bandpass'); toyNote(t, 380, 0.05, 0.02, 'sine', 300); break; // a piece let into the cup, the broth after it
+      case 'lid': toyKnock(t, 2600, 3, 0.04, 0.05); toyNote(t, 900, 0.04, 0.02, 'triangle'); break; // the cup's lid pressed on
+      case 'bag': for (let i = 0; i < 4; i++) toyKnock(t + i * 0.035 + Math.random() * 0.02, 5200 + Math.random() * 2400, 1.1, 0.06, 0.02 * v, 'highpass'); break; // film opened, a thing into it
+      case 'drawer': toyKnock(t, 420, 1.2, 0.22, 0.05 * v, 'lowpass'); toyKnock(t + 0.24, 1400, 2, 0.05, 0.09 * v); toyNote(t + 0.24, 180, 0.08, 0.06 * v, 'sine'); break; // the till's drawer out on its runners, home
+      case 'shelf': toyKnock(t, 2000 * v, 3, 0.03, 0.05); toyNote(t, 620 * v, 0.04, 0.02, 'triangle'); break; // one set in its place
+      case 'faced': [523.3, 659.3, 784, 1046.5].forEach((f, k) => toyNote(t + k * 0.06, f, 0.7 - k * 0.1, 0.03, 'sine')); break; // a shelf faced: four soft notes up
       case 'door': [659.3, 523.3].forEach((f, k) => { toyNote(t + k * 0.32, f, 1.1, 0.05, 'sine'); toyNote(t + k * 0.32, f * 2.01, 0.6, 0.012, 'sine'); }); break; // a shop door's sensor chime: two soft notes, down a third
       default: break;
     }

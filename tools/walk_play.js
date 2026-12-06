@@ -71,6 +71,8 @@
 //     (NO_RIDE=1 leaves the car and the helicopter out);
 //   - at the flat's building's door (home.js) the flat is not fetched, or in its hall the lift does not offer to take you up
 //     to the flat (the flat itself: tools/home_play.js);
+//   - in room 801 nothing offers to arrange it, arranging does not open, or a piece turned and put down leaves any piece
+//     where it may not be (furnish.js; played through by pointer and touch: tools/furnish_play.js);
 //   - at Center Gai's mouth the capsule machines' shopfront is not built, or facing a machine nothing offers to turn it
 //     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
 //   - the field notebook: Hachiko's manhole cover looked at from beside it is not noticed, no slip comes, or the walk's
@@ -1487,6 +1489,37 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       else if (r.paid !== r.price || r.ph !== 'wait' || !r.back) fail(`a can from the machine at Center Gai: ${JSON.stringify(r)}`);
       else ok(`a can from the machine at Center Gai: the card tapped for ¥${r.price}, the can taken, the walk handed back`);
     }
+    // the night shift (shift.js, konbini.js; docs/SHIFT.md; tools/shift_play.js has the whole night): at the corner
+    // shop's staff door the shift offered, clocked in, the first of the night served at the till, clocked out early and
+    // paid into the purse by the minute worked, the walk handed back at the hour it had
+    {
+      const r = await p.evaluate(async () => {
+        const g = window.__game, was = [g.clock.y, g.clock.m, g.clock.d, g.clock.min], P = g.purse && g.purse(), pa = g.pastimes, K = pa.konbini, step = async (n = 1) => { for (let i = 0; i < n; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 40)); } };
+        if (!P || !K) return { err: 'no purse or no shop on the walk' };
+        const S = pa.shops && pa.shops.sites.find(q => q.kind === 'konbini'); if (!S) return { err: 'no shop in shops.json' };
+        Object.assign(g.player, { mode: 'foot', x: S.at[0] - 4, y: S.at[1] - 6, speed: 0, auto: null });
+        for (let i = 0; i < 240 && !K.ext; i++) await step();
+        if (!K.ext) return { err: 'the shop\'s front is not built' };
+        const e = K.ext; Object.assign(g.player, { x: e.staff[0] + e.n[0], y: e.staff[1] + e.n[1], h: Math.atan2(-e.n[0], -e.n[1]) });
+        let a = null; for (let i = 0; i < 80 && !((a = g.currentAction()) && /shift|夜班|夜勤/i.test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await step(); }
+        if (!a || !/shift|夜班|夜勤/i.test(a.text)) return { err: `at the staff door the offer is "${a ? a.text : ''}"` };
+        const c0 = P.balance().cash; a.act();
+        for (let i = 0; i < 80 && !K.shift; i++) await step();
+        const sh = K.shift; if (!sh) return { err: 'clocked in, no shift' };
+        sh.speed = 4; const covers = pa.covers;
+        for (let i = 0; i < 1500 && sh.state().served < 1; i++) { const w = sh.want(); if (w >= 0 && !sh.busy) sh.press(w); await step(); }
+        const served = sh.state().served; sh.end();
+        for (let i = 0; i < 400 && K.shift; i++) { const w = K.shift && K.shift.want(); if (K.shift && w >= 0 && !K.shift.busy) K.shift.press(w); await step(); }
+        for (let i = 0; i < 200 && K.on; i++) await step();
+        // (the shift set the walk's clock to ten at night and handed it back at the minute it ended: the beats after this one
+        // were written for the hour the walk had, so it is given back, as the beats before do with clockWas)
+        const back = !K.on; g.setClock(...was); await step(4);
+        return { covers, served, paid: P.balance().cash - c0, back };
+      });
+      if (r.err) fail(`the night shift: ${r.err}`);
+      else if (!r.covers || r.served < 1 || !(r.paid > 0) || !r.back) fail(`the night shift: ${JSON.stringify(r)}`);
+      else ok(`the night shift: clocked in at the staff door, ${r.served} served, out early with ¥${r.paid}, the walk handed back`);
+    }
     if (process.env.WALK_ONLY === 'loose') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk loose: all passed'); process.exit(errors.length ? 1 : 0); }
     // SKY GATE: in its hall (a hero level open to the sky: its floor, its two lifts and their shaft), E or a tap takes the
     // lift, watched from outside the tower as it climbs (game.js rideLift; the owner found the ride in the dark odd and the
@@ -1714,6 +1747,28 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       return { text: a ? a.text : '', room: H.room, n: H.plan.number };
     });
     if (h.why || !h.text.includes(h.n) || h.room !== 'hall') fail(`home: ${JSON.stringify(h)}`); else ok(`home: in the building's hall, "${h.text}"`);
+  }
+  { // room 801 furnished (furnish.js, docs/FURNISH.md): in the room "Arrange the room" is offered and opens, a piece picked up
+    // and turned a quarter is put down where it may be or goes back, and every piece is where it may be after (played by
+    // pointer and touch, every piece against what is drawn: tools/furnish_play.js)
+    const f = await p.evaluate(() => {
+      const g = window.__game, H = g.home && g.home();
+      if (!H || !H.loaded) return { why: 'the flat not loaded' };
+      const s = H.plan.spots.curtains;
+      Object.assign(g.player, { mode: 'foot', x: s.at[0] - s.face[0] * 1.3, y: s.at[1] - s.face[1] * 1.3, z: H.z6, speed: 0, vz: 0, auto: null });
+      if (g.dlg.open && g.dlg.quit) g.dlg.quit();
+      for (let i = 0; i < 6; i++) g.frame(0.05);
+      const F = H.furnish, a = H.alt();
+      if (!F || !a) return { why: 'nothing offers to arrange the room', room: H.room, furnish: !!F };
+      a.act(); for (let i = 0; i < 6; i++) g.frame(0.05);
+      if (!F.on) return { why: 'arranging did not open' };
+      const it = F.state.items.find(i => i.kind === 'sofa' && !i.stored), r0 = it.r;
+      F.select(it); F.turn(it, Math.PI / 2); F.after(it); F.settle(false);
+      const bad = F.state.items.filter(i => !i.stored && F.why(i)).map(i => i.kind);
+      F.close(); for (let i = 0; i < 4; i++) g.frame(0.05);
+      return { text: a.text, turned: Math.abs(it.r - r0) > 0.01, bad, on: F.on };
+    });
+    if (f.why || f.bad.length || f.on) fail(`furnish: ${JSON.stringify(f)}`); else ok(`furnish: "${f.text}", the sofa ${f.turned ? 'turned a quarter' : 'back where it was'}, every piece where it may be`);
   }
   { // the street's pastimes (pastimes.js, docs/PASTIMES.md): at Center Gai's mouth the capsule machines built, and one offered
     const m = await p.evaluate(async () => {
