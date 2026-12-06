@@ -390,6 +390,8 @@ window.OEAudio = (function () {
       case 'tamb': for (let k = 0; k < 3; k++) { toyKnock(t + k * 0.011, 7200 + k * 900, 5, 0.09 + k * 0.03, 0.028 * v * (1 - k * 0.25)); toyNote(t + k * 0.011, 5400 + k * 410, 0.06, 0.006 * v, 'sine'); } toyKnock(t, 420, 1.5, 0.04, 0.03 * v, 'lowpass'); break; // the karaoke box's tambourine: its jingles and the skin
       case 'ticket': toyNote(t, 980, 0.05, 0.03, 'square'); toyKnock(t + 0.05, 2600, 3, 0.25, 0.03); toyKnock(t + 0.32, 1800, 2, 0.04, 0.05); break; // a ramen shop's ticket machine: the button, the print, the ticket dropped
       case 'bowl': toyNote(t, 330, 0.5, 0.05, 'sine', 300); toyNote(t, 1260, 0.35, 0.012, 'sine'); toyKnock(t, 1100, 2, 0.05, 0.08); break; // the bowl set on the wooden counter
+      case 'tebo': toyKnock(t, 900 * v, 1.2, 0.35, 0.05, 'lowpass'); toyKnock(t + 0.04, 2400, 0.8, 0.25, 0.025); break; // a basket of noodles into the boiling water, or lifted out and shaken
+      case 'ladle': toyKnock(t, 700, 1.5, 0.5, 0.04, 'bandpass'); toyNote(t, 520, 0.08, 0.015, 'sine', 380); break; // broth ladled over the tare
       case 'slurp': toyKnock(t, 1600, 1.2, 0.35, 0.03, 'bandpass'); toyKnock(t + 0.12, 2400, 1.4, 0.22, 0.02, 'bandpass'); break; // noodles, and a breath of the broth
       // the bar in Nonbei Yokocho (nonbei.js): ice into a glass, the spoon round it, a pour, the soda's fizz, a rolled
       // shutter, a lantern lit, a sliding door and its bell, a towel, a dish and a flask set down, a train on the embankment

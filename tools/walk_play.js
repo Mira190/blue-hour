@@ -69,6 +69,8 @@
 //     (NO_RIDE=1 leaves the car and the helicopter out);
 //   - at the flat's building's door (home.js) the flat is not fetched, or in its hall the lift does not offer to take you up
 //     to the flat (the flat itself: tools/home_play.js);
+//   - in room 801 nothing offers to arrange it, arranging does not open, or a piece turned and put down leaves any piece
+//     where it may not be (furnish.js; played through by pointer and touch: tools/furnish_play.js);
 //   - at Center Gai's mouth the capsule machines' shopfront is not built, or facing a machine nothing offers to turn it
 //     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
 //   - the field notebook: Hachiko's manhole cover looked at from beside it is not noticed, no slip comes, or the walk's
@@ -87,7 +89,7 @@
 //   xvfb-run -a node tools/walk_play.js out_dir [WxH] [hour] [sky]     (390x844: a phone, by touch; hour blue|night|live, sky clear|rain)
 const { chromium } = require('playwright');
 const { landPitch } = require('./land_pitch');
-const { wholeWatch, wholeReport, carReport } = require('./whole_watch.js');
+const { wholeWatch, wholeReport, carReport, findsReport } = require('./whole_watch.js');
 const { tones, flat } = require('./tone');
 const { skip, whole } = require('./draw_skip');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
@@ -666,6 +668,8 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const g = window.__game, F = g.finds; if (!F) return { why: 'no notebook' };
         const f = F.list().find(q => q.id === 'hachiko_lid'); if (!f) return { why: 'no hachiko_lid' };
         g.spawn(f.stand.slice(0, 2), undefined, f.at.slice(0, 2));
+        // (made as you come near, and shown once its pictures and programs are in through the page's queue: waited on by the wall's clock)
+        for (const w0 = Date.now(); !(F.live().find(q => q.id === f.id) || {}).ready && Date.now() - w0 < 60000;) { g.frame(0.05); F.update(0.05); await new Promise(r => setTimeout(r, 50)); }
         // (the view turned to it as a hand would, from above her shoulder or a little to one side of her: straight behind her
         // at some pitches her own body stands between the lens and the lid, as finds_play.js sweeps them)
         const why = [];
@@ -747,7 +751,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           // (the hands in the lap, over the stone's top 0.4 m above the feet: hung straight down from a standing clip they went into it)
           if (s.hand != null && s.hand < 0.44) fail(`seated, your hand is ${s.hand} m over your feet: in the stone, not in your lap`);
           else if (s.hand != null) ok(`seated, the hands in the lap (${s.hand} m over the feet)`);
-          for (const r of await p.evaluate(drawnSeat, { rigs: 'player' })) { if (r.ok === null) console.log(`(${r.who}: what is drawn under them cannot be read here: this device let go of its vertices)`); else if (!r.ok) fail(`seated, you are not on anything drawn (${JSON.stringify(r.under)}${r.over && r.over.length ? `; over the feet: ${[...new Set(r.over)].join('; ')}` : ''})`); else ok(`seated on the drawn stone (hips ${r.under.pelvis} m over it)`); }
+          for (const r of await p.evaluate(drawnSeat, { rigs: 'player' })) { if (r.ok === null) console.log(`(${r.who}: what is drawn under them cannot be read here: this device let go of its vertices)`); else if (!r.ok) fail(`seated, you are not on anything drawn (${JSON.stringify(r.under)})`); else ok(`seated on the drawn stone (hips ${r.under.pelvis} m over it)`); }
           if (!(await waitPrompt(/Stand up/))) fail(`seated, nothing offers to stand up ("${await prompt()}")`);
           await shot('4f-sit');
           // a drag turns the head (on a phone a finger, by touch)
@@ -1141,6 +1145,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       { await p.waitForFunction(() => { const c = window.__game.myCar(); return c && c.C.group.visible; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
         const C = carReport(await p.evaluate(() => window.__whole), await p.evaluate(() => performance.now() / 1000));
         if (C.fail) fail(C.fail); else ok(C.line); }
+      { const F = findsReport(await p.evaluate(() => window.__whole)); if (F.fail) fail(F.fail); else ok(F.line); }
       // beside its driver's door, at the kerb it waits at
       await p.evaluate(() => { const g = window.__game, st = g.myCar().D.st, fx = Math.sin(st.h), fy = Math.cos(st.h); g.player.x = st.x - fy * 2.1; g.player.y = st.y + fx * 2.1; g.player.z = st.z; g.player.speed = 0; });
       if (!(await waitPrompt(/Drive your car/))) fail(`beside your car on the walk, nothing offers to drive it ("${await prompt()}")`);
@@ -1705,6 +1710,28 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       return { text: a ? a.text : '', room: H.room, n: H.plan.number };
     });
     if (h.why || !h.text.includes(h.n) || h.room !== 'hall') fail(`home: ${JSON.stringify(h)}`); else ok(`home: in the building's hall, "${h.text}"`);
+  }
+  { // room 801 furnished (furnish.js, docs/FURNISH.md): in the room "Arrange the room" is offered and opens, a piece picked up
+    // and turned a quarter is put down where it may be or goes back, and every piece is where it may be after (played by
+    // pointer and touch, every piece against what is drawn: tools/furnish_play.js)
+    const f = await p.evaluate(() => {
+      const g = window.__game, H = g.home && g.home();
+      if (!H || !H.loaded) return { why: 'the flat not loaded' };
+      const s = H.plan.spots.curtains;
+      Object.assign(g.player, { mode: 'foot', x: s.at[0] - s.face[0] * 1.3, y: s.at[1] - s.face[1] * 1.3, z: H.z6, speed: 0, vz: 0, auto: null });
+      if (g.dlg.open && g.dlg.quit) g.dlg.quit();
+      for (let i = 0; i < 6; i++) g.frame(0.05);
+      const F = H.furnish, a = H.alt();
+      if (!F || !a) return { why: 'nothing offers to arrange the room', room: H.room, furnish: !!F };
+      a.act(); for (let i = 0; i < 6; i++) g.frame(0.05);
+      if (!F.on) return { why: 'arranging did not open' };
+      const it = F.state.items.find(i => i.kind === 'sofa' && !i.stored), r0 = it.r;
+      F.select(it); F.turn(it, Math.PI / 2); F.after(it); F.settle(false);
+      const bad = F.state.items.filter(i => !i.stored && F.why(i)).map(i => i.kind);
+      F.close(); for (let i = 0; i < 4; i++) g.frame(0.05);
+      return { text: a.text, turned: Math.abs(it.r - r0) > 0.01, bad, on: F.on };
+    });
+    if (f.why || f.bad.length || f.on) fail(`furnish: ${JSON.stringify(f)}`); else ok(`furnish: "${f.text}", the sofa ${f.turned ? 'turned a quarter' : 'back where it was'}, every piece where it may be`);
   }
   { // the street's pastimes (pastimes.js, docs/PASTIMES.md): at Center Gai's mouth the capsule machines built, and one offered
     const m = await p.evaluate(async () => {

@@ -65,10 +65,13 @@ window.OEFinds = (function () {
       if (!o.isWalk()) { if (live.size) for (const id of [...live.keys()]) letGo(id); for (const S of stands.values()) { o.scene.remove(S.m.group); S.m.dispose(); } stands.clear(); return; }
       frameN++;
       // (who is near is asked every tenth frame: a few dozen distances)
+      let made = false;
       if (frameN % 10 === 1) for (const f of list) {
         if (f.kind === 'place') continue; // (a hidden place is the place itself: secrets.js notes it as you stand in it)
         const d = near(f), L = live.get(f.id), want = d < loadM && ofHour(f);
-        if (want && !L) { const m = OEFindKit.make(f, { px: o.low ? 256 : 512 }); if (m) { o.scene.add(m.group); live.set(f.id, { f, m, held: 0 }); } }
+        // (one made a look: made all at once, Hachiko's five held the page's thread a quarter second and more, main's walk2,
+        // December 2026. o.warm, if given, is waited on before it is shown; the game gives none: game.js says why)
+        if (want && !L) { if (made) continue; made = true; const m = OEFindKit.make(f, { px: o.low ? 256 : 512 }); if (m) { const L2 = { f, m, held: 0, ready: !o.warm }; if (o.warm) { m.group.visible = false; Promise.resolve(o.warm(m.group)).catch(() => {}).then(() => { L2.ready = true; m.group.visible = true; }); } o.scene.add(m.group); live.set(f.id, L2); } }
         else if (L && (d > loadM * 1.5 || !ofHour(f))) letGo(f.id);
       }
       if (frameN % 10 === 6) for (const f of stamps) { // (the stamp stands, made and let go the same way)
@@ -79,6 +82,7 @@ window.OEFinds = (function () {
       const eyeW = o.camera.position, ctx = { eye: eyeW, held: false };
       const looking = o.canLook() === '';
       for (const L of live.values()) {
+        if (!L.ready) continue; // (not shown yet: nothing to notice)
         const ok = looking && !book.found[L.f.id] && seen(L, false);
         L.held = ok ? L.held + dt : Math.max(0, L.held - dt * 2);
         if (L.m.tick) { ctx.held = L.held > 0.4 || (book.found[L.f.id] && looking && seen(L, false, true)); L.m.tick(dt, ctx); }
@@ -215,7 +219,7 @@ window.OEFinds = (function () {
       const got = [];
       let img = null;
       for (const L of live.values()) {
-        if (!seen(L, true)) continue;
+        if (!L.ready || !seen(L, true)) continue;
         if (book.found[L.f.id] && book.found[L.f.id].img) continue;
         if (img === null) { try { const c = document.createElement('canvas'), w = 480; c.width = w; c.height = Math.round(w * canvas.height / Math.max(1, canvas.width)); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); img = c.toDataURL('image/jpeg', 0.7); } catch (e) { img = ''; } }
         if (noticed(L.f, img)) got.push(L.f.id);
@@ -315,7 +319,7 @@ window.OEFinds = (function () {
       get count() { return Object.keys(book.found).length; }, total: list.length,
       found: () => Object.assign({}, book.found),
       // (for a harness: what is made, how long the eye has rested on each, and whether it would be seen now)
-      live: () => [...live.values()].map(L => ({ id: L.f.id, held: +L.held.toFixed(2), at: [+L.m.at.x.toFixed(3), +(-L.m.at.z).toFixed(3), +L.m.at.y.toFixed(3)], seen: seen(L, false), why: why(L), group: L.m.group })),
+      live: () => [...live.values()].map(L => ({ id: L.f.id, ready: !!L.ready, held: +L.held.toFixed(2), at: [+L.m.at.x.toFixed(3), +(-L.m.at.z).toFixed(3), +L.m.at.y.toFixed(3)], seen: seen(L, false), why: why(L), group: L.m.group })),
       lookWhy: () => o.canLook(),
       list: () => list.slice(), ofHour: id => { const f = list.find(q => q.id === id); return !!f && ofHour(f); }, // (a thing of the day or the night: whether it is made at this hour)
       forget() { book = { v: V, found: {}, stamps: {} }; save(); },

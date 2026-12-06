@@ -44,7 +44,9 @@
     "web/game/modeltext.js",
     "web/game/quests.js",
     "web/game/wardrobe.js",
-    "web/game/home.js"
+    "web/game/home.js",
+    "web/game/furnish.js",
+    "web/game/furnikit.js"
    ],
    "checks": [
     "story",
@@ -59,6 +61,8 @@
     "OEFeed": [
      "create"
     ],
+    "OEFurniKit": [],
+    "OEFurnish": [],
     "OEGameModelText": [],
     "OEGameQuests": [],
     "OEHappen": [
@@ -1348,7 +1352,8 @@
     "OEArcade": [],
     "OEGacha": [
      "KINDS",
-     "SERIES"
+     "SERIES",
+     "mini"
     ],
     "OEGoods": [],
     "OEKaraoke": [],
