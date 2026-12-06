@@ -60,6 +60,8 @@ const ok = m => console.log('ok  ', m);
   let cdp = null;
   const hold = async on => {
     if (!phone) { await p.keyboard[on ? 'down' : 'up']('KeyW'); return; }
+    // (the stick is on the screen once nothing is over the walk: a word said, the notebook's slip coming in)
+    await p.waitForFunction(() => { const e = document.getElementById('gt-joy'); const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return e && e.getBoundingClientRect().width > 0; }, null, { timeout: 60000, polling: 250 }).catch(() => {});
     const j = await p.locator('#gt-joy').boundingBox();
     if (!j) return fail('no stick on the phone');
     if (!cdp) cdp = await ctx.newCDPSession(p);
