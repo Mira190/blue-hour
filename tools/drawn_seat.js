@@ -18,12 +18,14 @@ function drawnSeat(o) {
   // it is on the GPU, and a ray through one of those threw)
   const meshes = [], gone = [];
   g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; if (q.geometry.attributes.position.array) meshes.push(q); else { if (!q.geometry.boundingBox) return; gone.push(new THREE.Box3().copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld)); } });
-  let blind = false;
+  let blind = false, over = [];
   const gap = (w, from) => {
     rc.set(new THREE.Vector3(w.x, w.y + from, w.z), dn);
     const h = rc.intersectObjects(meshes, false)[0], hit = new THREE.Vector3();
     // (a mesh let go of over the ray, above what it hit: what is drawn there cannot be read on this device)
     if (gone.some(bx => rc.ray.intersectBox(bx, hit) && hit.distanceTo(rc.ray.origin) < (h ? h.distance : rc.far))) blind = true;
+    // (what it met, when that stands over the joint: said with the failure, so a run on a runner says what it was)
+    if (h && w.y - h.point.y < 0) { let q = h.object; const path = []; while (q && path.length < 4) { path.push(q.name || q.type); q = q.parent; } over.push(path.join(' < ')); }
     return h ? +(w.y - h.point.y).toFixed(3) : null;
   };
   const bones = rig => { const b = {}; rig.model.traverse(q => { if (q.isBone) { const m = /(Pelvis|L_Thigh|R_Thigh|L_Calf|R_Calf|L_Foot|R_Foot)$/.exec(q.name); if (m && !b[m[1]]) b[m[1]] = q.getWorldPosition(new THREE.Vector3()); } }); return b; };
@@ -41,7 +43,7 @@ function drawnSeat(o) {
     under.feet = [b.L_Foot, b.R_Foot].map(f => (f ? gap(f, 0.3) : null)); // (each ankle over the drawn ground: about 0.08 m, as standing)
     const ok = under.pelvis != null && under.pelvis >= 0.04 && under.pelvis <= 0.25 && [under.thighL, under.thighR].some(t => t != null && t >= -0.05 && t <= 0.3) // (one may hang: the seat on Hachiko's wall is taken across its corner)
       && under.feet.every(f => f == null || (f > 0 && f < 0.16));
-    const r = { who, pelvis: [+b.Pelvis.x.toFixed(2), +(-b.Pelvis.z).toFixed(2), +b.Pelvis.y.toFixed(2)], under, ok: blind && !ok ? null : ok };
+    const r = { over: over.splice(0), who, pelvis: [+b.Pelvis.x.toFixed(2), +(-b.Pelvis.z).toFixed(2), +b.Pelvis.y.toFixed(2)], under, ok: blind && !ok ? null : ok };
     blind = false;
     return r;
   });

@@ -747,7 +747,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           // (the hands in the lap, over the stone's top 0.4 m above the feet: hung straight down from a standing clip they went into it)
           if (s.hand != null && s.hand < 0.44) fail(`seated, your hand is ${s.hand} m over your feet: in the stone, not in your lap`);
           else if (s.hand != null) ok(`seated, the hands in the lap (${s.hand} m over the feet)`);
-          for (const r of await p.evaluate(drawnSeat, { rigs: 'player' })) { if (r.ok === null) console.log(`(${r.who}: what is drawn under them cannot be read here: this device let go of its vertices)`); else if (!r.ok) fail(`seated, you are not on anything drawn (${JSON.stringify(r.under)})`); else ok(`seated on the drawn stone (hips ${r.under.pelvis} m over it)`); }
+          for (const r of await p.evaluate(drawnSeat, { rigs: 'player' })) { if (r.ok === null) console.log(`(${r.who}: what is drawn under them cannot be read here: this device let go of its vertices)`); else if (!r.ok) fail(`seated, you are not on anything drawn (${JSON.stringify(r.under)}${r.over && r.over.length ? `; over the feet: ${[...new Set(r.over)].join('; ')}` : ''})`); else ok(`seated on the drawn stone (hips ${r.under.pelvis} m over it)`); }
           if (!(await waitPrompt(/Stand up/))) fail(`seated, nothing offers to stand up ("${await prompt()}")`);
           await shot('4f-sit');
           // a drag turns the head (on a phone a finger, by touch)
