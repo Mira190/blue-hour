@@ -552,7 +552,8 @@ window.OEChute = (function () {
       const ph = st.phase, hx = Math.sin(st.h), hy = Math.cos(st.h);
       const under = ph === 'canopy' || ph === 'landed' || (ph === 'open' && st.open > 0.5);
       // free fall: above and behind, looking down past you; under the canopy: behind and a little below the wing, the way ahead
-      const back = under ? 10 : 5.2, up = under ? 1.4 : 2.6; // (under the canopy: a little below the wing, which fills the top of the picture)
+      // (under the canopy: a little below the wing, which fills the top of the picture; a phone's tall frame stands further back to keep it)
+      const tall = (g.camera.aspect || 1.6) < 1, back = under ? (tall ? 14 : 10) : 5.2, up = under ? (tall ? 0.6 : 1.4) : 2.6;
       const T = st.jump && st.jump.target.at;
       camAt.copy(g.W(st.x, st.y, st.z + (under ? 2.4 : 0.8)));
       camWant.copy(g.W(st.x - hx * back, st.y - hy * back, st.z + up + (ph === 'landed' ? -1.2 : 0)));
@@ -653,6 +654,8 @@ window.OEChute = (function () {
     function hudTick(dt) {
       if (!el || el.hidden) return;
       hudT += dt; if (hudT < 0.1) return; hudT = 0;
+      // (a phone's narrow frame: under the walk's corner as it stands now, which grows a line at night and for a goal)
+      if (g.stage.clientWidth <= 600) { const c = g.stage.querySelector('#g-walk-where'); const r = c && !c.hidden ? c.getBoundingClientRect() : null, s0 = g.stage.getBoundingClientRect(); el.style.top = r && r.height ? `${Math.round(r.bottom - s0.top + 14)}px` : ''; } else el.style.top = '';
       const J = st.jump;
       el.querySelector('small').textContent = `${OEI18n.t('air.kicker_jump')}${J ? ' · ' + OEI18n.t(`dyn.air.jump.${J.id}`) : ''}`;
       const phase = OEI18n.t(`dyn.air.phase.${st.phase}`);

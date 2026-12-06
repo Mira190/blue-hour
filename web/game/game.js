@@ -5747,7 +5747,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const project = (x, y, z) => { markV.set(x, z, -y).project(camera); return markV.z > 1 || markV.z < -1 ? null : { x: (markV.x + 1) / 2 * stageW, y: (1 - markV.y) / 2 * stageH }; };
       const sky = (G.helipads || []).find(p => p.id === 'sky-pad');
       const common = { data: G.walk.air, world, W, stage, camera, nav, touch, player, heli, H, dlg, project, get A() { return A; }, k: c => k(c), clock: () => clockT, night: () => U.uNight.value,
-        weather: () => OEWeather.S, purse: purseOf, on: () => bikeOn() && !photo.on && !uiOpen(), hidden: () => photo.on || cine.active || dlg.open };
+        weather: () => OEWeather.S, purse: purseOf, on: () => !!walk && !!walkUi && walkUi.walking && !(cine.active && cine.label !== 'crane') && !(story && story.film) && !photo.on && !uiOpen(), // (the walk's, as bikeOn, but not held by the camera's ease back from a photograph, the crane) hidden: () => photo.on || cine.active || dlg.open };
       chute = OEChute.create(Object.assign({}, common, { leaveHeli: () => heliLeft(), menu: () => air && air.menu(),
         deck: (x, y, z) => !!sky && Math.hypot(x - sky.at[0], y - sky.at[1]) < 45 && z > sky.at[2] - 25, landed: () => save() }));
       air = OEAerial.create(Object.assign({}, common, { jumps: () => chute.jumps() }));

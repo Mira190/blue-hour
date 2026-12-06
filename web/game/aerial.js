@@ -295,6 +295,8 @@ void main() {
       const G = gateOf(st.next);
       if (hudT > 0.1) {
         hudT = 0;
+        // (a phone's narrow frame: under the walk's corner as it stands now, which grows a line at night and for a goal)
+        if (g.stage.clientWidth <= 600) { const c = g.stage.querySelector('#g-walk-where'); const r = c && !c.hidden ? c.getBoundingClientRect() : null, s0 = g.stage.getBoundingClientRect(); el.style.top = r && r.height ? `${Math.round(r.bottom - s0.top + 14)}px` : ''; } else el.style.top = '';
         el.querySelector('small').textContent = `${OEI18n.t('air.kicker')} · ${OEI18n.t(`dyn.air.course.${C.id}`)}`;
         el.querySelector('.g-air-line').textContent = st.t0 == null ? OEI18n.t('air.hud.first') : OEI18n.t('air.hud.gate', { i: st.next + 1, n: C.gates.length, t: fmt(flyT - st.t0) });
         const b = best(C.id);
