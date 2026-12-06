@@ -149,3 +149,8 @@
 .gpu-d.go { animation: gpu-d 2.4s var(--ease) both; }
 @keyframes gpu-d { 0% { opacity: 0; transform: translateY(-6px); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0.0; } }
 @media (max-width: 600px) { .g-purse { top: calc(max(12px, env(safe-area-inset-top)) + 58px); right: max(12px, env(safe-area-inset-right)); padding: 8px 12px 8px 8px; } }
+/* the night shift's tally (shift.js, docs/SHIFT.md): the collector's card's place and look, the night's pay on its badge,
+   and the few lines in your own voice set in the story's serif */
+.gs-tally { width: min(380px, calc(100% - 64px)); background: linear-gradient(90deg, rgba(6, 10, 18, 0.92), rgba(6, 10, 18, 0.84)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.gs-tally .gs-note { color: var(--ink); font-style: italic; border-top: 1px solid var(--line); padding-top: 10px; }
+@media (max-width: 600px) { .gs-tally { left: 16px; right: 16px; width: auto; top: 16px; transform: none; max-height: calc(100% - 300px); overflow: auto; animation: none; } }

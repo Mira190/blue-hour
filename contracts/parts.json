@@ -1333,7 +1333,9 @@
     "web/game/pastimes.js",
     "web/game/purse.js",
     "web/game/vending.js",
-    "web/game/konbini.js"
+    "web/game/konbini.js",
+    "web/game/goods.js",
+    "web/game/shift.js"
    ],
    "checks": [
     "walk",
@@ -1342,6 +1344,7 @@
    "offers": {
     "OEArcade": [],
     "OEGacha": [],
+    "OEGoods": [],
     "OEKaraoke": [],
     "OEKonbini": [],
     "OEPastimes": [
@@ -1351,6 +1354,7 @@
      "create"
     ],
     "OERamen": [],
+    "OEShift": [],
     "OEVending": []
    }
   }

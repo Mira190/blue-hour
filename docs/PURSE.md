@@ -151,6 +151,8 @@ The deposit is left out.
     on foot. It is set even where you had chosen none.
   - What you bought is had outside. The coffee is drunk where you stand (the Drink clip, with the cup). A rice ball is
     eaten on the step.
+- **The staff door.** In the front's right bay, a steel door marked STAFF ONLY: the night shift's way in (docs/SHIFT.md).
+  The room behind the counter is the same room, one model, with a staff side.
 - **The ATM.** Once a calendar day, ¥5,000 from your own account (`bh.purse.atm`).
 
 ## Taxis
@@ -221,4 +223,5 @@ No other game is named or copied. The card, the operator, the drinks and the sho
 - Move the fares to the April 2026 tariff.
 - Show a purse's history on the walk's menu.
 - A paper receipt at the station's machine.
-- The rest of a shop's counter: oden in winter, the hot case's things.
+- The rest of the customer's side of the counter: oden in winter (the pot and its wells are in the room now, built for
+  the night shift, docs/SHIFT.md), the hot case's things.

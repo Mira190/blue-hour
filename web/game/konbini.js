@@ -79,9 +79,16 @@ window.OEKonbini = (function () {
       const dx = -0.8;
       mesh(box(W2 + 0.2, 0.1, 0.12), alu, 0, H + 0.05, 0, g);
       mesh(box(W2 + 0.2, 0.08, 0.14), dark, 0, 0.04, 0.0, g);
-      for (const x of [-W2 / 2, dx - DW / 2, dx + DW / 2, W2 / 2]) mesh(box(0.07, H, 0.1), alu, x, H / 2, 0, g);
+      const SD = 1.85, SW = 0.8; // (the staff door in the front's right bay: steel, 0.8 m, its own small sign)
+      for (const x of [-W2 / 2, dx - DW / 2, dx + DW / 2, SD - SW / 2 - 0.03, W2 / 2]) mesh(box(0.07, H, 0.1), alu, x, H / 2, 0, g);
       // the window right of the door, the glass left of it (the magazine rack's place)
-      const r0 = dx + DW / 2, r1 = W2 / 2, l0 = -W2 / 2, l1 = dx - DW / 2;
+      const r0 = dx + DW / 2, r1 = SD - SW / 2 - 0.03, l0 = -W2 / 2, l1 = dx - DW / 2;
+      { // the staff door: a painted steel leaf, its lever, the plate that says who it is for
+        const sd = mesh(box(SW, H - 0.08, 0.04), std(0x8d939a, 0.45, 0.6), SD, (H - 0.08) / 2, 0.0, g); sd.name = 'konbini_staff_door';
+        mesh(box(0.12, 0.025, 0.04), alu, SD - SW / 2 + 0.12, 1.02, 0.04, g);
+        const pl = tex(256, 96, (c, w, h) => { c.fillStyle = '#f3ede1'; c.fillRect(0, 0, w, h); c.fillStyle = '#22252b'; c.font = `700 30px ${LAT}`; c.textAlign = 'center'; c.fillText('STAFF ONLY', w / 2, 40); c.font = `700 26px ${JP}`; c.fillText('従業員専用', w / 2, 78); });
+        mesh(new THREE.PlaneGeometry(0.34, 0.13), new THREE.MeshStandardMaterial({ map: pl, emissiveMap: pl, emissive: 0xffffff, emissiveIntensity: 0.25 }), SD, 1.55, 0.025, g);
+      }
       mesh(new THREE.PlaneGeometry(r1 - r0 - 0.07, H - 0.12), glassM, (r0 + r1) / 2, H / 2 + 0.02, 0.0, g);
       mesh(new THREE.PlaneGeometry(l1 - l0 - 0.07, H - 0.12), glassM, (l0 + l1) / 2, H / 2 + 0.02, 0.0, g);
       const back = mesh(new THREE.PlaneGeometry(DW, H), glassM, dx, H / 2, -0.06, g); back.name = 'konbini_door_back';
@@ -105,13 +112,19 @@ window.OEKonbini = (function () {
       const pool = mesh(new THREE.PlaneGeometry(W2 + 1.4, 3.2), new THREE.MeshBasicMaterial({ map: pc, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xf4f6ff, opacity: 0 }), 0, 0.025, 1.6, g);
       pool.rotation.x = -Math.PI / 2; pool.renderOrder = 1;
       doors = OEDoors.create({ G: { doors: [{ id: 'konbini', at: [0, 0, 0], reach: 0.01, time: 0.5, leaves: leaves.map((l, i) => ({ meshes: [l.name], slide: [(i ? 1 : -1) * DW / 2 * 0.95, 0] })) }] }, world: g });
-      ext = { g, at: [at[0] + d[0] * dx, at[1] + d[1] * dx], n, d, z, glassM, fasc, pool, W, wall: at, w: W2 };
+      ext = { g, at: [at[0] + d[0] * dx, at[1] + d[1] * dx], staff: [at[0] + d[0] * SD, at[1] + d[1] * SD], n, d, z, glassM, fasc, pool, W, wall: at, w: W2 };
       g.traverse(m => { if (m.isMesh && !m.material.transparent) m.receiveShadow = true; });
     }
     function near(x, y, z) {
       if (!ext || on) return false;
       const rx = x - ext.at[0], ry = y - ext.at[1], out = rx * ext.n[0] + ry * ext.n[1], along = rx * ext.d[0] + ry * ext.d[1];
       return out > 0 && out < 2.2 && Math.abs(along) < 1.1 && Math.abs(z - ext.z) < 1.2;
+    }
+    // the staff door in the front's right bay: the night shift's way in (shift.js)
+    function nearStaff(x, y, z) {
+      if (!ext || on || !window.OEShift) return false;
+      const rx = x - ext.staff[0], ry = y - ext.staff[1], out = rx * ext.n[0] + ry * ext.n[1], along = rx * ext.d[0] + ry * ext.d[1];
+      return out > 0 && out < 1.8 && Math.abs(along) < 0.7 && Math.abs(z - ext.z) < 1.2;
     }
     // you, coming close: the door slides for anyone in front of it (OEDoors), and its chime once you go in
     let doorBy = false;
@@ -182,11 +195,23 @@ window.OEKonbini = (function () {
       for (let k = 0; k < 4; k++) mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.09, 14), std(0xf5f2ec, 0.6), -0.45, 0.05 + k * 0.012, 0.1, cof);
       // the chilled shelf at your left: the rice balls in their triangles of film, the nori showing
       const chill = new THREE.Group(); chill.position.set(-3.6, 0, -1.6); chill.rotation.y = Math.PI / 2; s.add(chill);
-      mesh(box(2.2, 1.9, 0.6), std(0xdadde1, 0.4, 0.2), 0, 0.95, -0.3, chill);
+      { // (an open case, as a shop's chilled shelf is: its back, its sides, its top with the lamp, its base; what is on its shelves in sight)
+        const cm = std(0xdadde1, 0.4, 0.2);
+        mesh(box(2.2, 1.9, 0.04), cm, 0, 0.95, -0.58, chill); mesh(box(2.2, 0.12, 0.6), cm, 0, 1.84, -0.3, chill); mesh(box(2.2, 0.4, 0.6), std(CHAR, 0.5, 0.1), 0, 0.2, -0.3, chill);
+        for (const x of [-1.1, 1.1]) mesh(box(0.04, 1.9, 0.6), cm, x, 0.95, -0.3, chill);
+      }
       mesh(box(2.2, 0.1, 0.02), glow(0xffffff, 1.0), 0, 1.82, 0.02, chill);
       const ongT = tex(128, 128, (c, w, h) => { c.fillStyle = '#f7f4ec'; c.beginPath(); c.moveTo(w / 2, 6); c.lineTo(w - 6, h - 6); c.lineTo(6, h - 6); c.fill(); c.fillStyle = '#1b2a1f'; c.fillRect(w * 0.3, h * 0.55, w * 0.4, h * 0.4); c.fillStyle = '#d65a3a'; c.fillRect(w * 0.42, h * 0.62, w * 0.16, 8); });
       const ongM = new THREE.MeshStandardMaterial({ map: ongT, transparent: true, roughness: 0.4 });
-      for (const y of [0.55, 0.95, 1.35]) { mesh(box(2.1, 0.02, 0.5), std(0xf0f1f3, 0.3), 0, y, -0.25, chill); for (let k = 0; k < 14; k++) { const q = mesh(new THREE.PlaneGeometry(0.11, 0.11), ongM, -0.95 + k * 0.146, y + 0.07, -0.02, chill); q.rotation.x = -0.25; } }
+      // (the rice balls themselves, at their size (goods.js), stood on their edge and leaning back as a shop sets them out:
+      // one shelf's row a few draws, each slot its own place so the shift can empty and fill them)
+      const chillSlots = [];
+      if (window.OEGoods) {
+        const rows = [['onigiri_salmon', 0.55], ['onigiri_tuna', 0.95], ['onigiri_salmon', 1.35]];
+        const sets = { onigiri_salmon: OEGoods.many('onigiri_salmon', 40), onigiri_tuna: OEGoods.many('onigiri_tuna', 20) }, used = { onigiri_salmon: 0, onigiri_tuna: 0 };
+        for (const [id, y] of rows) { mesh(box(2.1, 0.02, 0.5), std(0xf0f1f3, 0.3), 0, y, -0.25, chill); for (let k = 0; k < 20; k++) chillSlots.push({ id, set: sets[id], i: used[id]++, x: -0.95 + k * 0.1, y: y + 0.03, z: -0.16, lean: -1.05 }); // (laid back on the shelf, face up to whoever looks down at it, as a shop sets them) }
+        for (const k in sets) chill.add(sets[k].g);
+      } else for (const y of [0.55, 0.95, 1.35]) { mesh(box(2.1, 0.02, 0.5), std(0xf0f1f3, 0.3), 0, y, -0.25, chill); for (let k = 0; k < 14; k++) { const q = mesh(new THREE.PlaneGeometry(0.11, 0.11), ongM, -0.95 + k * 0.146, y + 0.07, -0.02, chill); q.rotation.x = -0.25; } }
       // the umbrellas by the door at your right: clear vinyl, furled, in their stand
       const umb = new THREE.Group(); umb.position.set(3.4, 0, -0.6); s.add(umb);
       mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 20, 1, true), std(0x9aa0a8, 0.4, 0.6, { side: THREE.DoubleSide }), 0, 0.25, 0, umb);
@@ -201,7 +226,9 @@ window.OEKonbini = (function () {
       // a bag of what you bought, set on the counter by the clerk
       const bag = new THREE.Group(); bag.position.set(-0.15, 0.975, -1.35); bag.visible = false; s.add(bag);
       mesh(box(0.22, 0.26, 0.12), new THREE.MeshStandardMaterial({ color: 0xf8f8f6, roughness: 0.7, transparent: true, opacity: 0.92 }), 0, 0.13, 0, bag);
-      return { s, cam, till, disp, reader, cup, bag, cof, umb };
+      const R = { s, cam, till, disp, reader, cup, bag, cof, umb, chill, chillSlots };
+      staffSide(R);
+      return R;
     }
     // the till's customer display: the total in green on black, drawn again as it changes
     function makeDisplay() {
@@ -210,6 +237,151 @@ window.OEKonbini = (function () {
       const mat = new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.9 });
       const show = (a, b) => { const g = c.getContext('2d'); g.fillStyle = '#071008'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#7dffa0'; g.font = `600 26px ${JP}`; g.textBaseline = 'middle'; g.fillText(a || '', 12, 28); g.textAlign = 'right'; g.font = `700 38px ${LAT}`; g.fillText(b || '', 244, 66); g.textAlign = 'left'; tx.needsUpdate = true; };
       show('いらっしゃいませ', '');
+      return { mat, show };
+    }
+    // ---------------------------------------------------------------- the staff side (docs/SHIFT.md): what a night shift
+    // sees from behind the counter, built with the room so that the shop is one model whichever side of it you stand
+    // (the front's glass and the street beyond it, the shelf of drinks and noodles to keep faced, the microwave on the back
+    // counter, the oden pot in its season, the time clock by the door to the back, the till's drawer)
+    const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new THREE.Vector3(), one3 = new THREE.Vector3(1, 1, 1);
+    // a slot's matrix: its place, pushed back by `off` metres, turned by `rot`, leaning by its lean (null: empty)
+    function slotSet(q, off = 0, rot = 0, lift = 0) {
+      if (off == null) { q.set.set(q.i, null); return; }
+      tmpE.set(q.lean || 0, rot, 0); tmpQ.setFromEuler(tmpE); tmpV.set(q.x, q.y + lift, q.z - off);
+      q.set.set(q.i, tmpM.compose(tmpV, tmpQ, one3));
+    }
+    function staffSide(R) {
+      const s = R.s;
+      // the back counter under the numbered shelves: a worktop at 900 mm, its doors in the shop's charcoal
+      mesh(box(2.9, 0.04, 0.5), std(0xe9e4da, 0.35), -0.75, 0.9, -2.95, s);
+      mesh(box(2.9, 0.88, 0.48), std(CHAR, 0.55, 0.1), -0.75, 0.44, -2.95, s);
+      // the microwave: a commercial one, stainless, the window in its door, the lamp inside, the plate that turns
+      const mw = new THREE.Group(); mw.position.set(-1.45, 0.92, -2.92); s.add(mw);
+      mesh(box(0.52, 0.32, 0.42), std(0xc4c9ce, 0.35, 0.35), 0, 0.16, 0, mw);
+      const inner = mesh(box(0.34, 0.24, 0.36), new THREE.MeshStandardMaterial({ color: 0x1c1d20, emissive: 0xffd9a0, emissiveIntensity: 0.0, side: THREE.BackSide }), -0.06, 0.16, 0.01, mw);
+      const plate = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.008, 28), std(0xe8eef0, 0.1, 0, { transparent: true, opacity: 0.6 }), -0.06, 0.05, 0.01, mw);
+      const mdoor = new THREE.Group(); mdoor.position.set(-0.26, 0.16, 0.212); mw.add(mdoor);
+      mesh(box(0.4, 0.29, 0.02), std(0xb4bac0, 0.35, 0.35), 0.2, 0, 0, mdoor);
+      mesh(new THREE.PlaneGeometry(0.28, 0.18), new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.55 }), 0.19, 0, 0.011, mdoor);
+      mesh(box(0.02, 0.2, 0.03), std(0x2b2e34, 0.4, 0.3), 0.37, 0, 0.025, mdoor);
+      const mpanel = mesh(new THREE.PlaneGeometry(0.08, 0.22), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x7dffa0, emissiveIntensity: 0.0 }), 0.2, 0.16, 0.212, mw);
+      // the oden pot on the counter, left of the till: stainless, six wells of broth, what simmers in each (its season:
+      // September to February, as the chains have it; out of season its place is bare)
+      const od = new THREE.Group(); od.position.set(-0.55, 0.975, -1.52); s.add(od);
+      const potM = std(0xc9ced3, 0.32, 0.35); // (brushed stainless: the room has no reflections to give a mirror metal, so little of it)
+      mesh(box(0.46, 0.13, 0.34), potM, 0, 0.065, 0, od);
+      const broth = mesh(new THREE.PlaneGeometry(0.44, 0.32), std(0x9c6a2a, 0.08, 0, { emissive: 0x3a2208, emissiveIntensity: 0.4 }), 0, 0.118, 0, od); broth.rotation.x = -Math.PI / 2;
+      for (const x of [-0.075, 0.075]) mesh(box(0.004, 0.03, 0.32), potM, x, 0.11, 0, od);
+      mesh(box(0.44, 0.03, 0.004), potM, 0, 0.11, 0, od);
+      const piece = {}, pieces = [];
+      { const daikon = std(0xc89a5a, 0.5), egg = std(0x8a5a2a, 0.35), konbu = std(0x2c3a22, 0.5), chik = std(0xb57a3c, 0.6), kon = std(0x6f6a66, 0.6);
+        piece.daikon = () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.028, 18), daikon); return m; };
+        piece.egg = () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 10), egg); m.scale.set(1, 1.25, 1); return m; };
+        piece.konbu = () => { const m = new THREE.Mesh(new THREE.TorusKnotGeometry(0.014, 0.005, 32, 6, 2, 3), konbu); return m; };
+        piece.chikuwa = () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.09, 14, 1, true), chik); m.rotation.z = Math.PI / 2; m.material.side = THREE.DoubleSide; return m; };
+        piece.konnyaku = () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.014, 3), kon); return m; };
+      }
+      const WELLS = [['daikon', -0.15, -0.08], ['egg', 0, -0.08], ['konbu', 0.15, -0.08], ['chikuwa', -0.15, 0.08], ['konnyaku', 0, 0.08], ['daikon', 0.15, 0.08]];
+      for (const [id, x, z] of WELLS) for (let k = 0; k < 4; k++) { const m = piece[id](); m.position.set(x + ((k % 2) - 0.5) * 0.06, 0.112, z + (Math.floor(k / 2) - 0.5) * 0.06); m.rotation.y = k * 1.3; od.add(m); pieces.push({ id, m }); }
+      const ladle = new THREE.Group(); ladle.position.set(0.2, 0.15, 0.12); od.add(ladle);
+      mesh(new THREE.SphereGeometry(0.035, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), std(0xc9ced3, 0.3, 0.35, { side: THREE.DoubleSide }), 0, 0, 0, ladle);
+      const lh = mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.3, 8), std(0xc9ced3, 0.3, 0.35), 0, 0.14, -0.05, ladle); lh.rotation.x = -0.4;
+      const odenCup = new THREE.Group(); odenCup.position.set(-0.2, 0.975, -1.36); odenCup.visible = false; s.add(odenCup);
+      if (window.OEGoods) odenCup.add(OEGoods.make('oden'));
+      // the till's drawer, under the till: slides out toward the clerk, its trays of coins and the notes' clips
+      const drawer = new THREE.Group(); drawer.position.set(0, -0.06, -0.02); R.till.add(drawer);
+      mesh(box(0.4, 0.07, 0.36), std(0x2b2e34, 0.4, 0.3), 0, 0, 0, drawer);
+      for (let k = 0; k < 6; k++) mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.01, 14), std([0xd7c06a, 0xc9ccd0, 0xb07a4a, 0xc9ccd0, 0xd7c06a, 0xd8d8d8][k], 0.3, 0.9), -0.16 + k * 0.064, 0.036, -0.1, drawer);
+      for (let k = 0; k < 3; k++) mesh(box(0.11, 0.01, 0.06), std([0x8aa89a, 0xa48a6a, 0xa7a2b8][k], 0.8), -0.12 + k * 0.12, 0.036, 0.06, drawer);
+      // the time clock by the door to the back, its rack of cards beside it
+      const tc = new THREE.Group(); tc.position.set(3.38, 1.3, -3.25); // (right of the door to the back, clear of the numbered shelves) s.add(tc);
+      mesh(box(0.24, 0.3, 0.14), std(0xd9dbde, 0.4, 0.2), 0, 0, 0.07, tc);
+      const tcScr = makeTcScreen(); mesh(new THREE.PlaneGeometry(0.16, 0.06), tcScr.mat, 0, 0.08, 0.141, tc);
+      mesh(box(0.16, 0.012, 0.03), std(0x22252b, 0.5), 0, -0.04, 0.142, tc);
+      const rack = new THREE.Group(); rack.position.set(3.68, 1.25, -3.27); s.add(rack);
+      mesh(box(0.2, 0.42, 0.03), std(0xb9bec4, 0.35, 0.6), 0, 0, 0, rack);
+      for (let k = 0; k < 6; k++) mesh(box(0.085, 0.16, 0.002), std(0xf1ede2, 0.8), (k % 2) * 0.09 - 0.045, 0.12 - Math.floor(k / 2) * 0.13, 0.02, rack);
+      const card = mesh(box(0.085, 0.16, 0.002), std(0xf1ede2, 0.8), 0.045, 0.12, 0.022, rack); card.name = 'konbini_timecard';
+      // the staff's board beside them: the month's rota, the notices pinned up, the apron on its hook
+      const board = tex(512, 384, (c, w, h) => {
+        c.fillStyle = '#b48a5a'; c.fillRect(0, 0, w, h); c.fillStyle = '#c69c69'; for (let k = 0; k < 220; k++) c.fillRect((k * 71) % w, (k * 37) % h, 3, 2);
+        c.fillStyle = '#fbfaf6'; c.fillRect(24, 22, 250, 330); c.fillStyle = '#22252b'; c.font = `700 22px ${JP}`; c.fillText('12月 シフト表', 40, 54);
+        for (let r = 0; r < 12; r++) { c.fillStyle = r % 2 ? '#eef0f2' : '#fbfaf6'; c.fillRect(32, 70 + r * 22, 234, 20); c.fillStyle = '#5a5f66'; c.font = `500 13px ${LAT}`; c.fillText(String(r + 1), 38, 85 + r * 22); for (let k = 0; k < 6; k++) if ((r * 5 + k * 3) % 4) { c.fillStyle = ['#e39a3b', '#6fa8e0', '#9ccf8a'][(r + k) % 3]; c.fillRect(70 + k * 32, 74 + r * 22, 26, 12); } }
+        c.fillStyle = '#fff6c8'; c.fillRect(300, 30, 180, 120); c.fillStyle = '#22252b'; c.font = `700 18px ${JP}`; c.fillText('おでん 9月から', 314, 64); c.font = `500 15px ${JP}`; c.fillText('鍋の水位 チェック', 314, 94); c.fillText('レジ袋 3円・5円', 314, 120);
+        c.fillStyle = '#f3ede1'; c.fillRect(300, 180, 180, 150); c.fillStyle = '#c0392b'; c.font = `700 18px ${JP}`; c.fillText('深夜 ワンオペ注意', 314, 214); c.fillStyle = '#22252b'; c.font = `500 15px ${JP}`; c.fillText('納品 3:10頃', 314, 244); c.fillText('始発 4:49', 314, 270); c.fillText('前出し 毎時', 314, 296);
+        for (const [x, y] of [[150, 26], [390, 34], [390, 184]]) { c.fillStyle = '#c0392b'; c.beginPath(); c.arc(x, y, 6, 0, 6.3); c.fill(); }
+      });
+      mesh(new THREE.PlaneGeometry(0.8, 0.6), std(0xffffff, 0.85, 0, { map: board }), 4.12, 1.45, -3.27, s);
+      { const ap = new THREE.Group(); ap.position.set(1.85, 1.85, -3.24); s.add(ap); mesh(box(0.06, 0.02, 0.05), std(0xb9bec4, 0.35, 0.4), 0, 0.02, 0, ap);
+        const apM = std(AMBER, 0.85, 0, { side: THREE.DoubleSide }); const body = mesh(new THREE.PlaneGeometry(0.42, 0.62), apM, 0, -0.3, 0.02, ap); body.rotation.x = -0.05; mesh(new THREE.PlaneGeometry(0.42, 0.04), std(CHAR, 0.6), 0, -0.07, 0.025, ap); }
+      // the front, seen from behind the counter: glass from wall to wall in its frames, the door, the magazine rack under
+      // the window, and the street beyond it at night (a picture of the city's own lights, not drawn: it is the street's
+      // look from inside, blurred by the glass's reflections, as a shop's front is at night)
+      const FZ = 1.95, alu = std(0xb9bec4, 0.35, 0.8);
+      const street = tex(1024, 384, (c, w, h) => {
+        const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b1220'); gr.addColorStop(0.55, '#141b2a'); gr.addColorStop(0.7, '#1a1a22'); gr.addColorStop(1, '#0d0f14'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+        // (the buildings across the lane: their faces dark, their windows and signs lit in a few warm and cool colours)
+        for (let b = 0; b < 9; b++) { const x0 = b * 118 - 20, bw = 100 + (b % 3) * 14; c.fillStyle = ['#161c29', '#1b2130', '#131824'][b % 3]; c.fillRect(x0, 40 + (b % 4) * 12, bw, 230);
+          for (let r = 0; r < 9; r++) for (let k = 0; k < 4; k++) if ((b * 7 + r * 3 + k * 5) % 5 < 2) { c.fillStyle = ['rgba(255,214,150,0.55)', 'rgba(190,220,255,0.4)', 'rgba(255,240,220,0.35)'][(b + r + k) % 3]; c.fillRect(x0 + 10 + k * 22, 60 + r * 22, 14, 10); } }
+        const signs = [['#ff6a5a', 'ラーメン'], ['#6ad4ff', 'カラオケ'], ['#ffd25a', '居酒屋'], ['#b58cff', 'BAR'], ['#7dffa0', '薬']];
+        signs.forEach(([col, t], k) => { const x = 60 + k * 200, y = 110 + (k % 2) * 60; c.shadowColor = col; c.shadowBlur = 24; c.fillStyle = col; c.fillRect(x, y, 26, 92); c.shadowBlur = 0; c.fillStyle = '#10131a'; c.font = `700 18px ${JP}`; for (let i = 0; i < t.length; i++) c.fillText(t[i], x + 4, y + 22 + i * 20); });
+        // (the lane's paving, wet or dry, the lights laid on it)
+        c.fillStyle = '#222630'; c.fillRect(0, 280, w, 104);
+        for (let k = 0; k < 14; k++) { c.fillStyle = `rgba(${200 + (k * 13) % 55},${160 + (k * 29) % 80},${120 + (k * 41) % 120},0.18)`; c.fillRect(k * 76 + 10, 290, 16, 90); }
+        c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(0, 280, w, 3);
+        // (all of it seen through glass and the shop's own reflection in it, at a few metres: out of focus, as a photograph from inside has it)
+        const k = document.createElement('canvas'); k.width = w; k.height = h; k.getContext('2d').drawImage(c.canvas, 0, 0);
+        c.clearRect(0, 0, w, h); c.filter = 'blur(5px)'; c.drawImage(k, 0, 0); c.filter = 'none';
+        for (let i = 0; i < 46; i++) { const x = (i * 211) % w, y = 60 + (i * 89) % 230, r = 4 + (i % 4) * 3; const gr = c.createRadialGradient(x, y, 0, x, y, r); const col = ['255,210,150', '180,215,255', '255,150,120', '200,255,210'][i % 4]; gr.addColorStop(0, `rgba(${col},0.55)`); gr.addColorStop(1, `rgba(${col},0)`); c.fillStyle = gr; c.fillRect(x - r, y - r, r * 2, r * 2); }
+      });
+      const back = mesh(new THREE.PlaneGeometry(12, 4.5), new THREE.MeshBasicMaterial({ map: street, toneMapped: false, color: 0x7c8290 }), 0, 1.6, FZ + 2.4, s); back.rotation.y = Math.PI;
+      const pane = new THREE.MeshStandardMaterial({ color: 0xdfe7ee, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.12, depthWrite: false });
+      const DX = -0.8, DW = 1.7;
+      for (const x of [-4.5, -2.6, DX - DW / 2, DX + DW / 2, 1.3, 2.9, 4.5]) mesh(box(0.07, 2.7, 0.1), alu, x, 1.35, FZ, s);
+      mesh(box(9, 0.1, 0.12), alu, 0, 2.55, FZ, s); mesh(box(9, 0.08, 0.14), std(CHAR, 0.5), 0, 0.04, FZ, s);
+      const gl = mesh(new THREE.PlaneGeometry(9, 2.5), pane, 0, 1.3, FZ + 0.01, s); gl.rotation.y = Math.PI;
+      const fleaves = [];
+      for (const sx of [-1, 1]) { const l = new THREE.Group(); l.position.set(DX + sx * DW / 4, 0, FZ - 0.05); s.add(l); mesh(box(0.04, 2.45, 0.04), alu, -sx * (DW / 4 - 0.02), 1.23, 0, l); mesh(new THREE.PlaneGeometry(DW / 2 - 0.05, 0.06), new THREE.MeshBasicMaterial({ color: AMBER }), 0, 1.3, -0.01, l).rotation.y = Math.PI; fleaves.push({ g: l, x0: l.position.x, sx }); }
+      // the rain on the glass: streaks that run, shown when it rains (opacity from the shift's weather)
+      const rainT = tex(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); for (let k = 0; k < 70; k++) { const x = (k * 53) % w, y = (k * 97) % h, l = 18 + (k % 5) * 12; const gr = c.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, 'rgba(220,235,255,0)'); gr.addColorStop(1, 'rgba(220,235,255,0.55)'); c.fillStyle = gr; c.fillRect(x, y, 1.5, l); c.fillStyle = 'rgba(230,240,255,0.6)'; c.beginPath(); c.arc(x + 0.7, y + l, 1.8, 0, 6.3); c.fill(); } });
+      rainT.wrapS = rainT.wrapT = THREE.RepeatWrapping; rainT.repeat.set(5, 1.6);
+      const rainG = mesh(new THREE.PlaneGeometry(9, 2.5), new THREE.MeshBasicMaterial({ map: rainT, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), 0, 1.3, FZ - 0.02, s); rainG.rotation.y = Math.PI;
+      // the magazine rack under the window right of the door: low, its covers in rows
+      const mag = tex(512, 128, (c, w, h) => { for (let k = 0; k < 16; k++) { c.fillStyle = ['#d9534f', '#f0ad4e', '#5bc0de', '#e8e2d0', '#6c5ce7', '#2d3436', '#fd79a8', '#55efc4'][k % 8]; c.fillRect(k * 32 + 2, 4, 28, h - 8); c.fillStyle = 'rgba(255,255,255,0.8)'; c.fillRect(k * 32 + 5, 10, 20, 6); } });
+      const mr = mesh(box(3.0, 0.9, 0.35), [std(0xcfd3d8, 0.5), std(0xcfd3d8, 0.5), std(0xcfd3d8, 0.5), std(0xcfd3d8, 0.5), std(0xcfd3d8, 0.5), std(0xffffff, 0.6, 0, { map: mag })], 2.6, 0.45, FZ - 0.28, s); mr.rotation.y = Math.PI;
+      // the sign for a wet floor, set by the door when it rains
+      const wet = new THREE.Group(); wet.position.set(DX + 0.9, 0, FZ - 0.6); wet.visible = false; s.add(wet);
+      const wetT = tex(128, 192, (c, w, h) => { c.fillStyle = '#f4c20d'; c.fillRect(0, 0, w, h); c.fillStyle = '#111'; c.font = `800 22px ${JP}`; c.textAlign = 'center'; c.fillText('足元注意', w / 2, 40); c.beginPath(); c.moveTo(w / 2, 60); c.lineTo(w / 2 + 34, 120); c.lineTo(w / 2 - 34, 120); c.closePath(); c.lineWidth = 6; c.stroke(); c.font = `800 18px ${LAT}`; c.fillText('CAUTION', w / 2, 160); });
+      for (const sg of [-1, 1]) { const p = mesh(new THREE.PlaneGeometry(0.3, 0.6), std(0xffffff, 0.5, 0, { map: wetT, side: THREE.DoubleSide }), 0, 0.3, sg * 0.1, wet); p.rotation.x = sg * 0.17; }
+      // the gondola: an island shelf 1.8 m long and 1350 mm high facing the counter, four shelves of what a night sells
+      // (500 ml bottles of tea and water, of soda and milk tea, the cups of noodles, the crisps), each slot its place
+      const gon = new THREE.Group(); gon.position.set(-2.25, 0, 0.75); gon.rotation.y = Math.PI; s.add(gon);
+      const gw = 1.8, gm = std(0xe8eaed, 0.45, 0.2);
+      mesh(box(gw, 1.35, 0.06), gm, 0, 0.675, -0.2, gon); mesh(box(gw, 0.1, 0.45), std(CHAR, 0.5), 0, 0.05, 0, gon);
+      for (const x of [-gw / 2, gw / 2]) mesh(box(0.03, 1.35, 0.45), gm, x, 0.675, 0, gon);
+      const shelfSlots = [], sets = {};
+      const ROWS = [{ y: 0.1, ids: ['crisps'], w: 0.19 }, { y: 0.45, ids: ['noodles'], w: 0.105 }, { y: 0.8, ids: ['tea', 'water'], w: 0.075 }, { y: 1.12, ids: ['soda', 'milktea'], w: 0.075 }];
+      for (const r of ROWS) {
+        mesh(box(gw - 0.04, 0.02, 0.4), gm, 0, r.y, 0, gon);
+        const strip = mesh(box(gw - 0.04, 0.035, 0.005), std(0xf6f2e6, 0.5), 0, r.y - 0.005, 0.2, gon); strip.name = 'price_strip';
+        const n = Math.floor((gw - 0.08) / r.w), per = Math.ceil(n / r.ids.length);
+        for (let k = 0; k < n; k++) {
+          const id = r.ids[Math.min(r.ids.length - 1, Math.floor(k / per))];
+          if (window.OEGoods && !sets[id]) { sets[id] = OEGoods.many(id, 24); gon.add(sets[id].g); sets[id].used = 0; }
+          if (sets[id]) shelfSlots.push({ id, set: sets[id], i: sets[id].used++, x: -gw / 2 + 0.04 + r.w * (k + 0.5), y: r.y + 0.01, z: 0.14, row: ROWS.indexOf(r) });
+        }
+      }
+      for (const q of shelfSlots) slotSet(q, 0, 0);
+      for (const q of R.chillSlots) slotSet(q, 0, 0);
+      Object.assign(R, { micro: { g: mw, inner, plate, door: mdoor, panel: mpanel }, oden: { g: od, pieces, piece, cup: odenCup, ladle, broth }, drawer, tc: { g: tc, scr: tcScr, card, rack }, front: { leaves: fleaves, rain: rainG, rainT, wet, back }, gon, shelfSlots, slotSet });
+    }
+    // the time clock's little screen: the time and the day in green
+    function makeTcScreen() {
+      const c = document.createElement('canvas'); c.width = 192; c.height = 72;
+      const tx = new THREE.CanvasTexture(c); if ('colorSpace' in tx) tx.colorSpace = THREE.SRGBColorSpace; else tx.encoding = THREE.sRGBEncoding;
+      const mat = new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0.8 });
+      const show = (a) => { const g = c.getContext('2d'); g.fillStyle = '#0c140e'; g.fillRect(0, 0, 192, 72); g.fillStyle = '#8dffb0'; g.font = `700 40px ${LAT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(a || '', 96, 38); tx.needsUpdate = true; };
+      show('--:--');
       return { mat, show };
     }
     // the clerk: one of the crowd's cast, in the shop's apron, behind the till
@@ -241,6 +413,13 @@ window.OEKonbini = (function () {
       if (A.toy) A.toy('door');
       o.ui.fade(true); o.ui.head(tr('konbini.name'), ''); o.ui.say(''); o.ui.buttons([]);
     }
+    // the night shift (shift.js, docs/SHIFT.md): in by the staff door, the room the same room, you behind its counter
+    let shift = null;
+    function clockIn() {
+      if (on || !window.OEShift) return;
+      on = { phase: 'enter', t: 0, shift: true, spot: 'counter', bought: [] };
+      o.ui.mode(true); o.ui.fade(true); o.ui.head(tr('shift.name'), ''); o.ui.say(''); o.ui.buttons([]);
+    }
     const SPOTS = {
       counter: { eye: [0.25, 1.6, 0.45], look: [0.3, 1.22, -2.0] },
       coffee: { eye: [1.35, 1.45, -0.55], look: [1.55, 1.2, -1.5] },
@@ -250,6 +429,12 @@ window.OEKonbini = (function () {
     };
     function inside() {
       if (!room) room = makeRoom();
+      if (on.shift) {
+        on.phase = 'shift'; o.ui.fade(false);
+        shift = OEShift.create({ room, A, ui: o.ui, purse: P, people: o.people, person: o.person, month: o.month, wet: o.wet, clock: o.clock, setClock: o.setClock, touch: o.touch,
+          done: () => { shift = null; leave(); } });
+        return;
+      }
       clerkMake();
       on.phase = 'room'; on.t = 0; on.cam = { pos: new THREE.Vector3(...SPOTS.counter.eye), look: new THREE.Vector3(...SPOTS.counter.look) };
       o.ui.fade(false);
@@ -346,6 +531,7 @@ window.OEKonbini = (function () {
       on.t += dt;
       if (on.phase === 'enter' && on.t > 0.55) inside();
       if (on.phase === 'leave' && on.t > 0.5) { out(); return; }
+      if (on.phase === 'shift') { if (shift) shift.update(dt); return; }
       if (!room || on.phase !== 'room') return;
       // the clerk: the idle of someone at a till, a few words as they scan and thank you
       if (clerk) { on.talkT = Math.max(0, (on.talkT || 0) - dt); clerk.animate(dt, 0, on.talkT > 0 ? 'talk' : 'ground', on.t); }
@@ -359,6 +545,7 @@ window.OEKonbini = (function () {
       on.cam.pos.lerp(new THREE.Vector3(...S.eye), kk); on.cam.look.lerp(new THREE.Vector3(...S.look), kk);
     }
     function overlay(renderer, cam) {
+      if (on && on.phase === 'shift' && shift && room) { shift.overlay(renderer, cam); return; }
       if (!on || !room || on.phase !== 'room') return;
       const C = room.cam; C.fov = cam.aspect < 1 ? 68 : 50; C.aspect = cam.aspect; C.updateProjectionMatrix();
       const pos = on.cam.pos.clone(); if (cam.aspect < 1) pos.z += 0.35; // (a phone held upright: a step back, the till and the clerk in its narrow frame)
@@ -370,6 +557,7 @@ window.OEKonbini = (function () {
     }
     function key(code, down) {
       if (down) keys.add(code); else keys.delete(code);
+      if (on && on.phase === 'shift' && shift) return shift.key(code, down);
       if (!on || !down || on.phase !== 'room') return true;
       const n = /^Digit(\d)$/.exec(code);
       if (on.spot === 'counter' && !on.buy && n && GOODS[+n[1] - 1]) { buy(GOODS[+n[1] - 1]); return true; }
@@ -382,11 +570,11 @@ window.OEKonbini = (function () {
     }
     function letGo() {
       if (room) { room.s.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); room = null; }
-      clerk = null; ext = null; doors = null; on = null;
+      clerk = null; ext = null; doors = null; on = null; shift = null;
     }
     return {
-      exterior, near, enter, leave, update, overlay, key, letGo, buy: i => buy(GOODS[i]), pay, atm,
-      get on() { return !!on; }, get covers() { return !!on && on.phase === 'room'; }, get spot() { return on ? on.spot : null; }, get buying() { return on && on.buy ? on.buy.phase : null; },
+      exterior, near, nearStaff, clockIn, enter, leave, update, overlay, key, letGo, buy: i => buy(GOODS[i]), pay, atm,
+      get on() { return !!on; }, get covers() { return !!on && (on.phase === 'room' || on.phase === 'shift'); }, get shift() { return shift; }, get phase() { return on ? `${on.phase} ${on.t.toFixed(2)}` : null; }, get room() { return room; }, get spot() { return on ? on.spot : null; }, get buying() { return on && on.buy ? on.buy.phase : null; },
       get ext() { return ext; }, get clerk() { return clerk; }, get clerkWhy() { return clerkWhy; }, street: () => (ext ? { at: ext.at, n: ext.n, z: ext.z } : null),
     };
   }
