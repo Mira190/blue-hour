@@ -59,6 +59,32 @@ const ok = m => console.log('ok  ', m);
   // the hour each is visited at: those of no hour at the walk's, then the day's, then the night's
   const todo = list.filter(f => !ONLY || ONLY.includes(f.id)).sort((a, b) => ['', 'day', 'night'].indexOf(a.hour || '') - ['', 'day', 'night'].indexOf(b.hour || ''));
   const PHOTO = todo.find(f => f.id === 'sewer23') ? 'sewer23' : null;
+  const reachOf = (f, start) => G(([f, start]) => {
+      const g = window.__game, nav = g.nav, a = f.at || f.post;
+      const st = nav.stand(f.stand[0], f.stand[1], nav.terrain(f.stand[0], f.stand[1]) + 1, { rMax: 0.6 });
+      if (!st) return { why: 'the stand is not a place a walker stands' };
+      const dz = (f.at ? f.at[2] : f.z) - st.z, d = Math.hypot(a[0] - st.x, a[1] - st.y, dz);
+      if (d > (f.see || 5)) return { why: `the stand is ${d.toFixed(1)} m from it, its reach ${f.see}` };
+      // a walk on the grid from the stand to the start (A*: 8-way steps of 0.8 m)
+      const S = 0.8, key = (i, j) => `${i},${j}`, gx = start[0], gy = start[1], open = [[0, 0, 0, st.z]], best = new Map([[key(0, 0), 0]]);
+      const h = (i, j) => Math.hypot(st.x + i * S - gx, st.y + j * S - gy);
+      let n = 0;
+      while (open.length && n < 160000) {
+        let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][2] < open[bi][2]) bi = k;
+        const [i, j, , z] = open.splice(bi, 1)[0]; n++;
+        const x = st.x + i * S, y = st.y + j * S;
+        if (Math.hypot(x - gx, y - gy) < 2) return { ok: true, steps: n, d: +d.toFixed(2) };
+        const c0 = best.get(key(i, j));
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const ni = i + di, nj = j + dj, k = key(ni, nj), w = nav.walk(st.x + ni * S, st.y + nj * S, z, true);
+          if (!w.ok || Math.abs(w.z - z) > 0.45 || !nav.room(st.x + ni * S, st.y + nj * S, w.z, 0.2)) continue;
+          const c = c0 + S * Math.hypot(di, dj);
+          if (best.has(k) && best.get(k) <= c) continue;
+          best.set(k, c); open.push([ni, nj, c + h(ni, nj), w.z]);
+        }
+      }
+      return { why: open.length ? `no way found in ${n} steps` : `no way: the walk from its stand ends after ${n} steps` };
+    }, [f, start]);
   let hourNow = '';
   // (CLOCK=minutes: the whole visit at that minute of the evening, for stills; a thing of another hour is left out)
   const CLOCK = process.env.CLOCK ? +process.env.CLOCK : null;
@@ -140,32 +166,7 @@ const ok = m => console.log('ok  ', m);
     }
 
     // ---- reached on foot: its stand on the walking grid, within its reach, and joined to the walk's start
-    const reach = await G(([f, start]) => {
-      const g = window.__game, nav = g.nav, a = f.at || f.post;
-      const st = nav.stand(f.stand[0], f.stand[1], nav.terrain(f.stand[0], f.stand[1]) + 1, { rMax: 0.6 });
-      if (!st) return { why: 'the stand is not a place a walker stands' };
-      const dz = (f.at ? f.at[2] : f.z) - st.z, d = Math.hypot(a[0] - st.x, a[1] - st.y, dz);
-      if (d > (f.see || 5)) return { why: `the stand is ${d.toFixed(1)} m from it, its reach ${f.see}` };
-      // a walk on the grid from the stand to the start (A*: 8-way steps of 0.8 m)
-      const S = 0.8, key = (i, j) => `${i},${j}`, gx = start[0], gy = start[1], open = [[0, 0, 0, st.z]], best = new Map([[key(0, 0), 0]]);
-      const h = (i, j) => Math.hypot(st.x + i * S - gx, st.y + j * S - gy);
-      let n = 0;
-      while (open.length && n < 160000) {
-        let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][2] < open[bi][2]) bi = k;
-        const [i, j, , z] = open.splice(bi, 1)[0]; n++;
-        const x = st.x + i * S, y = st.y + j * S;
-        if (Math.hypot(x - gx, y - gy) < 2) return { ok: true, steps: n, d: +d.toFixed(2) };
-        const c0 = best.get(key(i, j));
-        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-          const ni = i + di, nj = j + dj, k = key(ni, nj), w = nav.walk(st.x + ni * S, st.y + nj * S, z, true);
-          if (!w.ok || Math.abs(w.z - z) > 0.45 || !nav.room(st.x + ni * S, st.y + nj * S, w.z, 0.2)) continue;
-          const c = c0 + S * Math.hypot(di, dj);
-          if (best.has(k) && best.get(k) <= c) continue;
-          best.set(k, c); open.push([ni, nj, c + h(ni, nj), w.z]);
-        }
-      }
-      return { why: open.length ? `no way found in ${n} steps` : `no way: the walk from its stand ends after ${n} steps` };
-    }, [f, start]);
+    const reach = await reachOf(f, start);
     if (!reach.ok) fail(`${f.id}: unreachable on foot: ${reach.why}`); else ok(`${f.id}: reached on foot (stand ${reach.d} m from it; a way to the start in ${reach.steps} steps)`);
 
     // ---- noticed: the chase camera turned to it, the game's own frames
@@ -215,6 +216,47 @@ const ok = m => console.log('ok  ', m);
     else { ok(`${f.id}: noticed by looking (pitch ${seen.pitch}, ${seen.frames} frames)`); if (process.env.STILLS) await p.screenshot({ path: `${out}/${f.id}.jpg`, quality: 85 }); }
   }
 
+  // ---- the stations' stamps: each stand on what is drawn, reached on foot, and pressed (E, or a tap on the prompt on a
+  // phone), its print on the notebook's stamp page
+  const standList = CLOCK == null ? await G(() => window.__game.finds.standList()) : [];
+  for (const f of standList.filter(q => !ONLY || ONLY.includes(q.id))) {
+    await quiet();
+    const made = await G(async f => {
+      const g = window.__game; g.spawn(f.stand.slice(0, 2), undefined, f.at.slice(0, 2));
+      for (let i = 0; i < 120; i++) { g.frame(0.05); g.marks.frame(); g.finds.update(0.05); await new Promise(r => setTimeout(r, 25)); if (i > 30 && g.finds.stands().some(q => q.id === f.id)) break; }
+      const S = g.finds.stands().find(q => q.id === f.id); if (!S) return null;
+      const THREE = window.THREE, rc = new THREE.Raycaster(), own = new Set(); S.group.traverse(o => own.add(o));
+      const ms = [], gone = []; g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || own.has(q) || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; const m = [].concat(q.material)[0]; if (m && m.transparent && !m.depthWrite) return; if (q.geometry.attributes.position.array) ms.push(q); else if (q.geometry.boundingBox) gone.push(new THREE.Box3().copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld)); });
+      const gaps = []; for (const [dx, dy] of [[0, 0], [0.15, 0], [-0.15, 0], [0, 0.15], [0, -0.15]]) { rc.set(new THREE.Vector3(f.at[0] + dx, f.at[2] + 0.5, -(f.at[1] + dy)), new THREE.Vector3(0, -1, 0)); rc.far = 1.5; const h = rc.intersectObjects(ms, false)[0], pt = new THREE.Vector3(); if (gone.some(b => rc.ray.intersectBox(b, pt) && pt.distanceTo(rc.ray.origin) < (h ? h.distance : 1.5))) gaps.push('blind'); else gaps.push(h ? +(f.at[2] - h.point.y).toFixed(4) : null); }
+      return { gaps };
+    }, f);
+    if (!made) { fail(`${f.id}: the stamp stand is not made at its stand ${JSON.stringify(f.stand)}`); continue; }
+    if (phone && made.gaps.some(v => typeof v !== 'number')) ok(`${f.id}: what it stands on cannot be read on a phone: the desktop's run measures it`);
+    else if (made.gaps.some(v => typeof v !== 'number' || v < -0.03 || v > 0.03)) fail(`${f.id}: the stand ${made.gaps.some(v => typeof v === 'number' && v > 0.03) ? 'floats' : made.gaps.some(v => typeof v !== 'number') ? 'has nothing drawn under it' : 'is sunk'} (${JSON.stringify(made.gaps)} m)`);
+    else ok(`${f.id}: the stand on what is drawn (${made.gaps.join(', ')} m)`);
+    const r = await reachOf(Object.assign({ see: 2.2 }, f), start);
+    if (!r.ok) fail(`${f.id}: unreachable on foot: ${r.why}`); else ok(`${f.id}: reached on foot (a way to the start in ${r.steps} steps)`);
+    // the offer, and the press as a player makes it
+    const offer = await G(async f => { const g = window.__game; g.player.h = Math.atan2(f.at[0] - g.player.x, f.at[1] - g.player.y); for (let i = 0; i < 20; i++) { g.frame(0.05); g.finds.update(0.05); if (g.dlg.holds && g.dlg.quit) g.dlg.quit(); const a = g.currentAction(); if (a && /stamp|印章|スタンプ/i.test(a.text)) return a.text; await new Promise(q => setTimeout(q, 20)); } const a = g.currentAction(); return a ? `other: ${a.text}` : null; }, f);
+    if (!offer || offer.startsWith('other')) { fail(`${f.id}: no stamp offered at the stand (${offer})`); continue; }
+    if (process.env.STILLS) await p.screenshot({ path: `${out}/${f.id}-stand.jpg`, quality: 85 }); // (the stand, before it is pressed)
+    if (phone) await p.locator('#gp-main').tap().catch(() => G(() => window.__game.currentAction().act()));
+    else await p.keyboard.press('KeyE');
+    await p.waitForTimeout(900);
+    const got = await G(id => { const g = window.__game, e = document.getElementById('g-book'); const P = e && e.querySelector('.gb-page'); return { kept: !!g.finds.stamps()[id], open: !!e && !e.hidden, print: !!(P && getComputedStyle(P).display !== 'none' && P.querySelector('.gb-stamp img')), n: P ? P.querySelectorAll('.gb-stamp img').length : 0 }; }, f.stamp);
+    if (!got.kept || !got.open || !got.print) fail(`${f.id}: pressed, and ${!got.kept ? 'not kept' : !got.open ? 'the notebook did not open' : 'no print on the stamp page'} (${JSON.stringify(got)})`);
+    else { ok(`${f.id}: "${offer}" pressed: its print on the stamp page (${got.n} prints)`); if (process.env.STILLS) await p.screenshot({ path: `${out}/${f.id}.jpg`, quality: 85 }); }
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  }
+  // ---- the capsule toys' page reads what the machines keep in this browser (pastimes.js, bh.gacha.v1)
+  if (CLOCK == null && (!ONLY || ONLY.includes('gacha'))) {
+    const gp = await G(() => { const g = window.__game; localStorage.setItem('bh.gacha.v1', JSON.stringify({ have: { dog: 1, taxi: 2, cat: 1 }, turns: 4, first: { dog: '2026-12-05', taxi: '2026-12-05', cat: '2026-12-06' }, done: {} })); g.finds.show('@gacha'); const P = document.querySelector('#g-book .gb-page'); const on = [...P.querySelectorAll('.gb-series li:not(.empty)')].map(l => l.textContent); return { on, twice: /× 2/.test(P.textContent), empty: P.querySelectorAll('.gb-series li.empty').length }; });
+    if (gp.on.length !== 3 || !gp.twice || gp.empty !== 9) fail(`the capsule page does not read the machines' record: ${JSON.stringify(gp)}`); else ok(`the capsule page: 3 of 12 in their colours, the taxi × 2, 9 in pencil`);
+    if (process.env.STILLS) await p.screenshot({ path: `${out}/gacha.jpg`, quality: 85 });
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    await G(() => localStorage.removeItem('bh.gacha.v1'));
+  }
+
   // ---- out of its hour: the day's cat is not made at night, nor the night's by day
   if (!ONLY && CLOCK == null) {
     const gate = await G(async () => {
@@ -233,13 +275,14 @@ const ok = m => console.log('ok  ', m);
   if (phone) await p.locator('#g-walk-acts [data-do="book"]').tap().catch(e => fail('the corner\'s notebook button: ' + String(e).slice(0, 120)));
   else await p.keyboard.press('KeyJ');
   await p.waitForTimeout(800);
-  const book = await G(() => { const e = document.getElementById('g-book'); if (!e || e.hidden) return null; return { n: e.querySelectorAll('.gb-list button').length, count: e.querySelector('.gb-count').textContent, h3: (e.querySelector('.gb-page h3') || {}).textContent || '', note: (e.querySelector('.gb-note') || {}).textContent || '', when: (e.querySelector('.gb-when') || {}).textContent || '', pic: !!e.querySelector('.gb-photo img, .gb-sketch svg') }; });
+  const book = await G(() => { const e = document.getElementById('g-book'); if (!e || e.hidden) return null; return { n: e.querySelectorAll('.gb-list li:not(.gb-tab) button').length, count: e.querySelector('.gb-count').textContent, h3: (e.querySelector('.gb-page h3') || {}).textContent || '', note: (e.querySelector('.gb-note') || {}).textContent || '', when: (e.querySelector('.gb-when') || {}).textContent || '', pic: !!e.querySelector('.gb-photo img, .gb-sketch svg') }; });
   if (!book) fail('the notebook did not open');
   else if (book.n !== found) fail(`the notebook has ${book.n} pages for ${found} things noticed`);
   else ok(`the notebook opens: ${book.count}, ${book.n} pages`);
-  if (book) {
-    if (phone) { await p.locator('#g-book .gb-list button').first().tap(); await p.waitForTimeout(500); }
-    else { await p.locator('#g-book .gb-list button').first().click(); await p.waitForTimeout(400); }
+  if (book && !book.n) { await p.keyboard.press('Escape'); await p.waitForTimeout(300); } // (no page of a find to read: a run of the stamps alone)
+  if (book && book.n) {
+    if (phone) { await p.locator('#g-book .gb-list li:not(.gb-tab) button').first().tap(); await p.waitForTimeout(500); }
+    else { await p.locator('#g-book .gb-list li:not(.gb-tab) button').first().click(); await p.waitForTimeout(400); }
     const pg = await G(() => { const e = document.getElementById('g-book'); const P = e.querySelector('.gb-page'); return { shown: getComputedStyle(P).display !== 'none', h3: (P.querySelector('h3') || {}).textContent || '', note: (P.querySelector('.gb-note') || {}).textContent || '', when: (P.querySelector('.gb-when') || {}).textContent || '', pic: !!P.querySelector('.gb-photo img, .gb-sketch svg') }; });
     if (!pg.shown || !pg.h3 || !pg.note || !pg.when || !pg.pic || /dyn\.|finds\./.test(pg.h3 + pg.note)) fail(`a page is not whole: ${JSON.stringify(pg).slice(0, 300)}`); else ok(`a page: "${pg.h3}" with its note, its picture and when (${pg.when})`);
     await p.screenshot({ path: `${out}/notebook.jpg`, quality: 85 });
