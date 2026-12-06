@@ -92,12 +92,12 @@ const [,, out = '/tmp/fare-play', size = '1440x900', hour = 'night'] = process.a
     if (!F.hailer) return { none: true, why: F.state.why, car: [st.x, st.y, st.h], walkers: g.crowd.P.filter(q => q.line >= 0).length };
     for (let i = 0; i < 160 && F.hailer && F.hailer.state !== 'wait'; i++) { g.advance(0.25); await new Promise(r => setTimeout(r, 30)); }
     const hh = F.hailer;
-    return hh && { ...hh, on: g.nav.carriageway ? g.nav.carriageway(hh.x, hh.y) : null, d: Math.hypot(hh.x - st.x, hh.y - st.y) };
+    return hh && { ...hh, rehails: F.state.rehails || 0, on: g.nav.carriageway ? g.nav.carriageway(hh.x, hh.y) : null, d: Math.hypot(hh.x - st.x, hh.y - st.y) };
   });
   if (!hail || hail.none) { fail(`at the wheel of a taxi for hire, nobody of the crowd ahead comes to the kerb to hail it (${JSON.stringify(hail)})`); await b.close(); process.exit(1); }
   if (hail.state !== 'wait') fail(`someone hailing never reached the kerb (${hail.state})`);
   if (hail.on === true) fail('someone hailing stands on the carriageway, not the pavement');
-  ok(`someone hailing ${hail.d.toFixed(0)} m ahead, at the kerb (${hail.who})`);
+  ok(`someone hailing ${hail.d.toFixed(0)} m ahead, at the kerb (${hail.who}${hail.rehails ? `, the kerb asked again ${hail.rehails} time(s): the first walker gone in the warm-up` : ''})`);
   // ---- pulled in beside them (the car set at the kerb there), stopped: in the back, and where to
   await p.evaluate(() => {
     const g = window.__game, F = g.fares(), m = g.myCar(), st = m.D.st, pose = F.hailer.pose;
