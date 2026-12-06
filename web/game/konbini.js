@@ -209,7 +209,7 @@ window.OEKonbini = (function () {
       if (window.OEGoods) {
         const rows = [['onigiri_salmon', 0.55], ['onigiri_tuna', 0.95], ['onigiri_salmon', 1.35]];
         const sets = { onigiri_salmon: OEGoods.many('onigiri_salmon', 40), onigiri_tuna: OEGoods.many('onigiri_tuna', 20) }, used = { onigiri_salmon: 0, onigiri_tuna: 0 };
-        for (const [id, y] of rows) { mesh(box(2.1, 0.02, 0.5), std(0xf0f1f3, 0.3), 0, y, -0.25, chill); for (let k = 0; k < 20; k++) chillSlots.push({ id, set: sets[id], i: used[id]++, x: -0.95 + k * 0.1, y: y + 0.03, z: -0.16, lean: -1.05 }); // (laid back on the shelf, face up to whoever looks down at it, as a shop sets them) }
+        for (const [id, y] of rows) { mesh(box(2.1, 0.02, 0.5), std(0xf0f1f3, 0.3), 0, y, -0.25, chill); for (let k = 0; k < 20; k++) chillSlots.push({ id, set: sets[id], i: used[id]++, x: -0.95 + k * 0.1, y: y + 0.03, z: -0.16, lean: -1.05 }); } // (laid back on the shelf, face up to whoever looks down at it, as a shop sets them)
         for (const k in sets) chill.add(sets[k].g);
       } else for (const y of [0.55, 0.95, 1.35]) { mesh(box(2.1, 0.02, 0.5), std(0xf0f1f3, 0.3), 0, y, -0.25, chill); for (let k = 0; k < 14; k++) { const q = mesh(new THREE.PlaneGeometry(0.11, 0.11), ongM, -0.95 + k * 0.146, y + 0.07, -0.02, chill); q.rotation.x = -0.25; } }
       // the umbrellas by the door at your right: clear vinyl, furled, in their stand
@@ -294,7 +294,7 @@ window.OEKonbini = (function () {
       for (let k = 0; k < 6; k++) mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.01, 14), std([0xd7c06a, 0xc9ccd0, 0xb07a4a, 0xc9ccd0, 0xd7c06a, 0xd8d8d8][k], 0.3, 0.9), -0.16 + k * 0.064, 0.036, -0.1, drawer);
       for (let k = 0; k < 3; k++) mesh(box(0.11, 0.01, 0.06), std([0x8aa89a, 0xa48a6a, 0xa7a2b8][k], 0.8), -0.12 + k * 0.12, 0.036, 0.06, drawer);
       // the time clock by the door to the back, its rack of cards beside it
-      const tc = new THREE.Group(); tc.position.set(3.38, 1.3, -3.25); // (right of the door to the back, clear of the numbered shelves) s.add(tc);
+      const tc = new THREE.Group(); tc.position.set(3.38, 1.3, -3.25); s.add(tc); // (right of the door to the back, clear of the numbered shelves)
       mesh(box(0.24, 0.3, 0.14), std(0xd9dbde, 0.4, 0.2), 0, 0, 0.07, tc);
       const tcScr = makeTcScreen(); mesh(new THREE.PlaneGeometry(0.16, 0.06), tcScr.mat, 0, 0.08, 0.141, tc);
       mesh(box(0.16, 0.012, 0.03), std(0x22252b, 0.5), 0, -0.04, 0.142, tc);
