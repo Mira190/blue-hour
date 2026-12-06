@@ -65,7 +65,11 @@ const ok = m => console.log('ok  ', m);
       s = await G(get);
       if (!s) break;
       // (the next note's time read from the song's clock, then a press timed to it as a person's would be: on the beat)
-      if (s.next != null && s.next < 0.45 && s.next > -0.1) { if (s.next > 0.02) await p.waitForTimeout(Math.max(0, s.next * 1000 - 20)); if (phone) await p.touchscreen.tap(W.w / 2, W.h * 0.3); else await p.keyboard.press('Space'); pressed++; await p.waitForTimeout(60); continue; }
+      if (s.ahead && s.ahead.length && s.ahead[0] < 1.2) { // (the notes of the next second or so, each pressed on its time, on the wall's clock from this reading)
+        const t0 = Date.now();
+        for (const dt of s.ahead.filter(x => x < 1.6)) { const wait = dt * 1000 - (Date.now() - t0) - 15; if (wait < -120) continue; if (wait > 0) await p.waitForTimeout(wait); if (phone) await p.touchscreen.tap(W.w / 2, W.h * 0.3); else await p.keyboard.press('Space'); pressed++; }
+        continue;
+      }
       if (s.line >= 1 && !words) words = await G(() => { const jp = document.querySelector('.g-karaoke:not([hidden]) .gk-jp'), tr = document.querySelector('.g-karaoke:not([hidden]) .gk-tr'); return { jp: jp ? jp.textContent : '', tr: tr ? tr.textContent : '' }; });
       if (shots && s.line >= 0 && !lines.has(s.line) && shots.includes(s.line)) { lines.add(s.line); await still(`${tag}-line${s.line}`); }
       await p.waitForTimeout(8);
@@ -105,6 +109,7 @@ const ok = m => console.log('ok  ', m);
         const r = await sing(() => { const B = window.__game.pastimes.busk; window.__game.frame(0.016); return B.phase === 'play' ? B.song : null; }, `busk-2-song${n}`, n === 1 ? [1, 4] : null);
         if (n === 1) { if (!r.words || !/[぀-ヿ一-鿿]/.test(r.words.jp) || !r.words.tr) fail(`the busk's words are not on the screen (${JSON.stringify(r.words)})`); else ok(`the words: "${r.words.jp}" / "${r.words.tr}"`); }
         for (let i = 0; i < 60 && (st = await B()) && st.phase === 'play'; i++) { await frames(4); await p.waitForTimeout(200); }
+        for (let i = 0; i < 8 && !(await B()).there; i++) await frames(10, 0.1); // (a moment between songs, as a player would take: those coming reach their places)
         const L = st && st.last;
         if (!L || !r.pressed || L.sung < r.pressed * 0.5) fail(`song ${n}: keeping time sang ${L && L.sung} of ${r.pressed} pressed for`); else ok(`song ${n}: ${r.pressed} presses sang ${L.sung} of ${L.of} notes; ${L.crowd} listening${st.haru ? ', Haru playing along' : ''}`);
       }
@@ -208,12 +213,13 @@ const ok = m => console.log('ok  ', m);
       const g = window.__game, V = g.voice(); if (!V) return { why: 'no voice' };
       if (!V.stageClip) return { why: 'no clip booked', screen: !!window.OEPerform.book().screen };
       g.spawn([368, -990]); for (let i = 0; i < 20; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 30)); }
-      V.force('stage');
-      for (let i = 0; i < 400 && V.state.page !== 'stage'; i++) { g.frame(0.1); await new Promise(r => setTimeout(r, 10)); }
-      for (let i = 0; i < 30; i++) { g.frame(0.1); await new Promise(r => setTimeout(r, 10)); }
-      return { page: V.state.page, drawn: V.state.drawn, shown: V.stageClip.shown };
+      // (out of the screens' synchronised slot, as tools/cityvoice_play.js waits, then the channel's turn on Q'S EYE)
+      for (let i = 0; i < 400; i++) { const t = g.Wd.screens.clock.t.value % 150; if (t > 22 && t < 120) break; g.advance(0.5); }
+      V.force('stage', { screen: 0 });
+      for (let i = 0; i < 8; i++) { g.advance(0.5); await new Promise(r => setTimeout(r, 10)); }
+      return { page: V.state.page, drawn: V.state.drawn, shown: V.stageClip.shown, on: V.state.live.includes(0) };
     });
-    if (v.page !== 'stage') fail(`the big screen does not show the live's clip (${JSON.stringify(v)})`); else ok(`the crossing's big screen shows the live's clip (drawn ${v.drawn} times)`);
+    if (v.page !== 'stage' || !v.on) fail(`the big screen does not show the live's clip (${JSON.stringify(v)})`); else ok(`the crossing's big screen shows the live's clip (drawn ${v.drawn} times)`);
     if (process.env.STILLS) { await G(() => { const g = window.__game, T = window.THREE; const pos = new T.Vector3(352, 6, 1010), look = new T.Vector3(395, 22, 1035); g.cine.play(() => ({ pos, look }), 3, { label: 'screen-still' }); }); await frames(10); await still('screen-1-clip'); }
   }
 

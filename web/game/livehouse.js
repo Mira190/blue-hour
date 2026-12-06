@@ -441,7 +441,7 @@ window.OELive = (function () {
     return {
       exterior, near, enter, leave, update, overlay, key, letGo, press, next,
       get on() { return !!on; }, get covers() { return !!on && !!room && on.phase !== 'enter'; }, get phase() { return on ? on.phase : null; },
-      get song() { const S = on && on.song; return S ? { id: S.s.id, T: S.T, line: S.line, hits: S.hits, n: S.notes.length, end: S.end, audio: S.src.length ? 'buffer' : S.tune ? 'tune' : null, next: P.next(S.notes, P.songNow(S, A)) } : null; },
+      get song() { const S = on && on.song; return S ? { id: S.s.id, T: S.T, line: S.line, hits: S.hits, n: S.notes.length, end: S.end, audio: S.src.length ? 'buffer' : S.tune ? 'tune' : null, next: P.next(S.notes, P.songNow(S, A)), ahead: P.ahead(S.notes, P.songNow(S, A)) } : null; },
       get last() { return on ? on.last : null; }, get state() { return on ? { phase: on.phase, i: on.i, crowd: on.crowd, shots: on.shots.length, warm: on.warm, figure: !!(room && room.me && room.me.ok), last: on.last || null } : null; },
       get room() { return room; }, get ext() { return ext; },
       street: () => (ext ? { at: ext.at, n: ext.n, z: ext.z } : null), price: 0, COLOURS,

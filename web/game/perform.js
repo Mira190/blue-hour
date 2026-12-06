@@ -32,6 +32,8 @@ window.OEPerform = (function () {
     return { n: best, k: bd <= IN ? 1 : 0.6, dt: +(T - best.t).toFixed(3) };
   }
   // the next note to come (seconds from T), for a harness and for the hint
+  // the next few notes to come (seconds from T): a harness presses them as a person would, each on its time
+  function ahead(notes, T, n = 6) { return notes.filter(q => !q.got && q.t > T - 0.05).map(q => q.t - T).sort((a, b) => a - b).slice(0, n); }
   function next(notes, T) { let b = null; for (const n of notes) if (!n.got && n.t > T - NEAR && (!b || n.t < b.t)) b = n; return b ? b.t - T : null; }
   // a lane in el: its marks coming from the right to the ring, gone a beat after it
   function lane(el) {
@@ -309,6 +311,8 @@ window.OEPerform = (function () {
     const b = book(), k = nightOf(clockNow);
     if (!b.night) { b.night = k; save(); return 0; }
     if (k === b.night) return 0;
+    const day = x => { const m = /^(\d+)-(\d+)-(\d+)$/.exec(x); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) : NaN; };
+    if (!(day(k) > day(b.night))) { b.night = k; save(); return 0; } // (the walk set to an earlier evening: no night has passed)
     return passNight(k);
   }
   function passNight(k) {
@@ -330,7 +334,7 @@ window.OEPerform = (function () {
     return add;
   }
   return {
-    IN, NEAR, LEAD, judge, next, lane, pressAt, songNow, learn,
+    IN, NEAR, LEAD, judge, next, ahead, lane, pressAt, songNow, learn,
     figure, restore, aim, reach, turn, frame, stand, grip,
     guitar, keyboard, micStand, amp, caseOpen, headset,
     MOVES, moveAt, dance,
