@@ -85,7 +85,8 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         const S = g.pursuit(), j = S.job;
         if (!j) return false;
         const D = j.o.drv, s = D.st, m = g.myCar(), st = m.D.st, q = {};
-        const at = Math.max(0, s.s - back);
+        if (s.s - back < 0 && back > 0) return true; // (not yet `back` m along its way: your car stays where it was, behind it, rather than set down at its way's start beside it)
+        const at = s.s - back;
         D.path.at(at, q);
         const h = Math.atan2(q.hx, q.hy), lx = Math.cos(h), ly = -Math.sin(h);
         const x = q.x + lx * side, y = q.y + ly * side;
