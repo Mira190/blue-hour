@@ -69,3 +69,29 @@
 #g-walk-acts i.book::after { content: ""; position: absolute; right: 2px; top: -1px; bottom: -1px; border-right: 1px solid currentColor; }
 @media (pointer: coarse), (max-width: 640px) { #g-walk-acts i.book { width: 14px; height: 18px; } }
 @media (prefers-reduced-motion: reduce) { #g-book { animation: none; } #g-find-slip { transition: none; } }
+/* the index's two pages over the finds: the stations' stamps and the capsule toys, each with its count */
+#g-book .gb-tab button { grid-template-columns: 2.1em 1fr auto; }
+#g-book .gb-tab em { font: 400 12px/1 var(--f-mono); font-style: normal; letter-spacing: 0.1em; color: rgba(43, 33, 24, 0.7); }
+#g-book .gb-tab:last-of-type { margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed rgba(43, 33, 24, 0.35); }
+/* the stamp page: a print in its ink for each line pressed, a pencil ring for those to come; the print just pressed
+   comes up as ink does on paper */
+#g-book .gb-stamps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
+#g-book .gb-stamp { display: grid; justify-items: center; gap: 4px; text-align: center; }
+#g-book .gb-stamp img { width: 100%; max-width: 132px; aspect-ratio: 1; mix-blend-mode: multiply; }
+#g-book .gb-stamp.empty i { width: 100%; max-width: 132px; aspect-ratio: 1; border: 1.5px dashed rgba(43, 33, 24, 0.4); border-radius: 50%; }
+#g-book .gb-stamp span { font: 450 16px/1.2 var(--f-hand); }
+#g-book .gb-stamp small { font-size: 12px; letter-spacing: 0.12em; }
+#g-book .gb-stamp.fresh img { animation: gb-ink 1.1s ease-out both; }
+@keyframes gb-ink { 0% { opacity: 0; filter: blur(3px); transform: scale(1.06); } 35% { opacity: 0.9; filter: blur(0.6px); } 100% { opacity: 1; filter: none; } }
+/* the capsule page: a series a row, a capsule drawn for each kind, those you have in their colour */
+#g-book .gb-series { display: grid; gap: 6px; }
+#g-book .gb-series > b { font: 600 20px/1.2 var(--f-hand); }
+#g-book .gb-series > span { font-size: 13px; color: rgba(43, 33, 24, 0.7); }
+#g-book .gb-series ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+#g-book .gb-series li { display: grid; justify-items: center; gap: 2px; text-align: center; font: 450 15px/1.15 var(--f-hand); }
+#g-book .gb-series li svg { width: 40px; height: 40px; color: rgba(43, 33, 24, 0.75); }
+#g-book .gb-series li.empty { color: rgba(43, 33, 24, 0.45); }
+#g-book .gb-series li.rare svg { filter: drop-shadow(0 0 0.5px #8a6a1d); }
+#g-book .gb-series li small { font: 400 12px/1 var(--f-mono); letter-spacing: 0.08em; }
+@media (max-width: 720px) { #g-book .gb-series ol { grid-template-columns: repeat(3, 1fr); } #g-book .gb-stamps { grid-template-columns: repeat(2, 1fr); } }
+@media (prefers-reduced-motion: reduce) { #g-book .gb-stamp.fresh img { animation: none; } }
