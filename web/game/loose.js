@@ -617,10 +617,13 @@ window.OELoose = (function () {
           let fast = 0;
           for (const k of ks) {
             const reach = (k.dims ? Math.hypot(k.dims[0], k.dims[1]) : 0.3) + (t.K.r || 0.5) + 1;
-            if (Math.hypot(k.position.x - b.position.x, k.position.z - b.position.z) < reach) fast = Math.max(fast, Math.hypot(k.velocity.x, k.velocity.z) * (k.who === 'me' ? 2 : 1.5));
+            // (a walker, ten times a thing's weight and more, gives it at most its own pace and the thing's bounce on it: (1 + e)
+            // times the pace. At twice the pace and the wind besides, a 7 kg board the walker pushed went at 9 m/s on wet
+            // paving, the cap the solver's push out of the overlap reached, and slid 5 m: main's walk2, night and rain)
+            if (Math.hypot(k.position.x - b.position.x, k.position.z - b.position.z) < reach) fast = Math.max(fast, Math.hypot(k.velocity.x, k.velocity.z) * (k.who === 'me' ? 1 + (t.K.bounce || 0) : 1.5));
           }
           t.capHold = Math.max(Math.max(3, fast + 1.5), (t.capHold || 0) - 25 * dt); // (what a blow allowed it, let go over half a second: a thing a car struck flies on out of its reach)
-          const cap = t.capHold + wind, v = Math.hypot(b.velocity.x, b.velocity.z);
+          const cap = t.capHold + (t.K.light || t.K.drag / t.K.mass > 0.1 ? wind : 0), v = Math.hypot(b.velocity.x, b.velocity.z); // (the wind's speed only for what it can carry: an umbrella, a can, a card)
           if (v > cap) { b.velocity.x *= cap / v; b.velocity.z *= cap / v; st.capped = (st.capped || 0) + 1; }
         }
         const ms = performance.now() - t0; st.stepMs = lerp(st.stepMs, ms, 0.1); st.stepMax = Math.max(st.stepMax * 0.995, ms);
