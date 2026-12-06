@@ -968,7 +968,21 @@ window.OENav = (function () {
     // height, docs/AIR.md. The coping itself is not a wall here: its ring is a few centimetres of the roof's edge)
     const GEOB = window.OEBuildingsGeo, SMALL = !!(window.OEQuality && OEQuality.city && OEQuality.city().small);
     const siOf = new Map(); D.B.s.forEach((s, i) => siOf.set(s, i));
-    const roofDrop = s => (GEOB && GEOB.parapetOf ? GEOB.parapetOf(D.B, siOf.get(s), SMALL) : 0);
+    // (a roof whose deck a landmark furnishes, SHIBUYA SKY's on Scramble Square, is stood on at the landmark's floor and the
+    // solid's top that meets it: no drop there, or its deck's floor stood 1.5 m under the landmark's, a step no walker
+    // climbs, and frame 4's player was held 50 m from the guide. Read where a landmark's solid stands on the roof: at its
+    // middle and eight points out towards its corners)
+    const lmOnRoof = s => {
+      const r = s[4], n = r.length / 2, zt = (s[1] + s[3]) / 10;
+      let cx = 0, cy = 0;
+      for (let k = 0; k < n; k++) { cx += r[2 * k] / 10; cy += r[2 * k + 1] / 10; }
+      cx /= n; cy /= n;
+      const pts = [[cx, cy]];
+      for (let q = 0; q < 8; q++) { const k = Math.floor(q * n / 8); pts.push([(cx + r[2 * k] / 10) / 2, (cy + r[2 * k + 1] / 10) / 2]); }
+      for (const [x, y] of pts) { const l = solid0.get(cellOf(x, y)); if (l) for (let i = 0; i < l.length; i += 2) if (l[i] <= zt + 2 && l[i + 1] >= zt - 0.5) return true; }
+      return false;
+    };
+    const roofDrop = s => { const d = GEOB && GEOB.parapetOf ? GEOB.parapetOf(D.B, siOf.get(s), SMALL) : 0; return d && !lmOnRoof(s) ? d : 0; };
     for (const s of shown) col.add(s, footOf(s), (s[1] + s[3]) / 10 - roofDrop(s), BUILDING, s[0], 10, 4); // (its rings in decimetres, s[4...])
     // the posts a canopy (an arcade, a gate: pipeline/arcades.py) stands on, as buildings.js draws them
     const PH = OEBuildings.POST / 2;
