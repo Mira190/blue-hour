@@ -1,0 +1,241 @@
+// The field notebook, on the walk (docs/FINDS.md). Round the Scramble and its streets are a few dozen small things a
+// walker in Shibuya notices if they look: the art on a manhole cover, a sticker on the back of a sign, a cat on the
+// stone, an Inari's fox in its red bib, a plate the 1964 city left. None is marked. Nothing pulses or glows. You notice
+// one by looking at it from close (the camera's gaze resting on it, near enough to see it), or by taking a photograph
+// of it in photo mode, and it is written into the notebook: a page for each, your photograph on it if you took one, a
+// line in your own voice, and where and when you found it. A quiet chime and the page are the reward.
+//
+//   - Made round you (findkit.js): a thing is made when the walk comes within load_m of it and let go beyond half as
+//     far again (docs/PERFORMANCE.md "What is not seen costs nothing"). A thing of the day or of the night is made only
+//     at its hour (the cat by day on Hachiko's stone, by night on a wall in Nonbei Yokocho).
+//   - Noticed by looking: within its reach `see` (a thing's own, by its size), its face towards the eye, near the
+//     middle of the frame, big enough on the screen to be read, nothing between (marks.js see: the walls, your own
+//     body), held there DWELL seconds; a glance that passes does not count. On a phone the same, the middle of the
+//     frame being where the thumbs turn the view.
+//   - Photographed: photo mode's shot (photo.js snapPhoto) takes every thing in frame big enough to be read in the
+//     photograph, and puts the photograph on its page (a smaller copy of the frame, kept in this browser).
+//   - Kept in this browser, versioned (KEY, V): { v, found: { id: { t, min, d, m, sky, where, img } } }. A full store
+//     lets the oldest photograph go first, its page kept.
+//
+//   create({ data: game.finds, scene, camera (getter), marks, stage, touch, low, A, isWalk(), canLook(), clock(),
+//            sky(), where(x, y), daylight(), eye() })
+//   .update(dt)   each frame on the walk; .photo(canvas) from photo mode's shot; .open(on) the notebook (J, its button)
+'use strict';
+window.OEFinds = (function () {
+  const KEY = 'bh-notebook', V = 1;
+  const DWELL = 1.1;      // s the eye rests on a thing before it is noticed (A-Frame's fuse is 1.5 s; a walker's glance is shorter)
+  const MIDDLE = 0.42;    // of the frame's half-width and half-height round its middle: where the eye rests
+  const LEGIBLE = 0.009;  // the least share of the frame's height a thing takes to be read: an 8 cm sticker 8 m from the chase camera, about 8 px of 900
+  const PHOTO_MID = 0.85, PHOTO_LEGIBLE = 0.008;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const t = (k, o) => OEI18n.t(k, o);
+
+  function create(o) {
+    const list = (o.data && o.data.list) || [], loadM = (o.data && o.data.load_m) || 45;
+    const live = new Map(); // id -> { f, m (findkit's), held (s), seen }
+    let book = load(), ui = null, open = false, page = null, slip = null, slipT = 0, frameN = 0;
+    const V3 = new THREE.Vector3(), V4 = new THREE.Vector3();
+
+    // ------------------------------------------------------------------ what this browser keeps
+    function load() {
+      let s = null;
+      try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* storage blocked */ }
+      if (!s || typeof s !== 'object' || s.v !== V || typeof s.found !== 'object') return { v: V, found: {} };
+      const found = {};
+      for (const [id, e] of Object.entries(s.found)) if (list.some(f => f.id === id) && e && typeof e.t === 'number') found[id] = e; // (a thing taken out of the map since is not shown)
+      return { v: V, found };
+    }
+    function save() {
+      for (;;) {
+        try { localStorage.setItem(KEY, JSON.stringify(book)); return true; } catch (e) {
+          const withImg = Object.values(book.found).filter(q => q.img).sort((a, b) => a.t - b.t);
+          if (!withImg.length) return false;
+          withImg[0].img = ''; // (the oldest photograph lets go first; its page is kept)
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------ made round you, at its hour
+    const ofHour = f => { if (!f.hour) return true; const dl = o.daylight(); return f.hour === 'day' ? dl > 0.25 : dl <= 0.25; };
+    function near(f) { const e = o.eye(); const a = f.at || f.post; return Math.hypot(a[0] - e[0], a[1] - e[1]); }
+    function update(dt) {
+      if (!o.isWalk()) { if (live.size) for (const id of [...live.keys()]) letGo(id); return; }
+      frameN++;
+      // (who is near is asked every tenth frame: a few dozen distances)
+      if (frameN % 10 === 1) for (const f of list) {
+        const d = near(f), L = live.get(f.id), want = d < loadM && ofHour(f);
+        if (want && !L) { const m = OEFindKit.make(f, { px: o.low ? 256 : 512 }); if (m) { o.scene.add(m.group); live.set(f.id, { f, m, held: 0 }); } }
+        else if (L && (d > loadM * 1.5 || !ofHour(f))) letGo(f.id);
+      }
+      const eyeW = o.camera.position, ctx = { eye: eyeW, held: false };
+      const looking = o.canLook() === '';
+      for (const L of live.values()) {
+        const ok = looking && !book.found[L.f.id] && seen(L, false);
+        L.held = ok ? L.held + dt : Math.max(0, L.held - dt * 2);
+        if (L.m.tick) { ctx.held = L.held > 0.4 || (book.found[L.f.id] && looking && seen(L, false, true)); L.m.tick(dt, ctx); }
+        if (L.held >= DWELL) noticed(L.f, null);
+      }
+      if (slipT > 0 && (slipT -= dt) <= 0 && slip) slip.classList.remove('on');
+    }
+    function letGo(id) { const L = live.get(id); if (!L) return; o.scene.remove(L.m.group); L.m.dispose(); live.delete(id); }
+
+    const P = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), probe = m => P.copy(m.at).addScaledVector(m.n || UP, m.n && m.n.y < 0.5 ? 0.35 : 0.15); // (a wall's solid in the walking grid may stand a little proud of its drawn face)
+    const headTo = v => { const h = o.head ? o.head() : null; return h ? Math.hypot(v.x - h[0], -v.z - h[1], v.y - h[2]) : o.camera.position.distanceTo(v); };
+    // is the thing seen: near enough, facing the eye, near the frame's middle, big enough, and nothing between?
+    function seen(L, photo, loose = false) {
+      const cam = o.camera, f = L.f, m = L.m;
+      const d = cam.position.distanceTo(m.at), reach = (f.see || 5) * (photo ? 2.5 : 1);
+      // (near enough: the walker's own head, in the third person, for the eye's resting; the photograph's lens for a shot)
+      if ((photo ? d : headTo(m.at)) > reach || d < 0.15) return false;
+      if (m.n) { V3.copy(cam.position).sub(m.at).normalize(); if (V3.dot(m.n) < (f.place === 'ground' ? 0.25 : 0.2)) return false; }
+      V4.copy(m.at).project(cam);
+      if (V4.z > 1 || V4.z < -1) return false;
+      const mid = photo ? PHOTO_MID : loose ? 0.8 : MIDDLE;
+      if (Math.abs(V4.x) > mid || Math.abs(V4.y) > mid) return false;
+      const share = m.size / (d * 2 * Math.tan(cam.fov * Math.PI / 360));
+      if (share < (photo ? PHOTO_LEGIBLE : LEGIBLE)) return false;
+      if (o.marks) { // (the walls, and your own body between: marks.js, the rules every mark of the page keeps)
+        const q = probe(m); // (a point just off the face: on it, the ray would end inside the solid it is on)
+        const r = o.marks.see(q.x, -q.z, q.y, { key: photo ? null : `find:${f.id}`, people: false, pad: 4 });
+        if (r && (r.why === 'solid' || r.why === 'body' || r.why === 'behind')) return false;
+      }
+      return true;
+    }
+
+    // (why a thing is not seen now, for a harness: the first test it fails)
+    function why(L) {
+      const cam = o.camera, f = L.f, m = L.m, d = cam.position.distanceTo(m.at);
+      if (headTo(m.at) > (f.see || 5)) return `far ${headTo(m.at).toFixed(1)}`;
+      if (m.n) { V3.copy(cam.position).sub(m.at).normalize(); const c = V3.dot(m.n); if (c < (f.place === 'ground' ? 0.25 : 0.2)) return `edge-on ${c.toFixed(2)}`; }
+      V4.copy(m.at).project(cam);
+      if (Math.abs(V4.x) > MIDDLE || Math.abs(V4.y) > MIDDLE || V4.z > 1) return `off the middle ${V4.x.toFixed(2)},${V4.y.toFixed(2)}`;
+      const share = m.size / (d * 2 * Math.tan(cam.fov * Math.PI / 360));
+      if (share < LEGIBLE) return `small ${share.toFixed(3)}`;
+      if (o.marks) { const q = probe(m), r = o.marks.see(q.x, -q.z, q.y, { people: false, pad: 4 }); if (r && r.why) return `marks ${r.why}`; }
+      return '';
+    }
+
+    // ------------------------------------------------------------------ noticed: the chime, the slip, the page
+    function noticed(f, img) {
+      const had = book.found[f.id];
+      if (had && (!img || had.img)) return false;
+      const c = o.clock(), w = f.where || o.where(); // (the place's own name, a key of the words: dyn.finds.place)
+      book.found[f.id] = had ? Object.assign(had, { img }) : { t: Date.now(), min: Math.round(c.min), d: c.d, m: c.m, sky: o.sky(), where: w, img: img || '' };
+      save();
+      const L = live.get(f.id); if (L) L.held = 0;
+      if (!had) { if (o.A && o.A.noted) o.A.noted(); tell(f); }
+      if (open) draw();
+      return true;
+    }
+    // the slip at the corner: the notebook's paper, what it was in your hand, and the count
+    function tell(f) {
+      if (!slip) { slip = document.createElement('div'); slip.id = 'g-find-slip'; slip.setAttribute('role', 'status'); o.stage.append(slip); }
+      const n = Object.keys(book.found).length;
+      slip.innerHTML = `<small>${esc(OEI18n.t('finds.slip', { n, of: list.length }))}</small><b>${esc(t(`dyn.finds.${f.id}.name`))}</b>${o.touch ? '' : `<span>${OEI18n.t('finds.slip_key', { key: '<kbd>J</kbd>' })}</span>`}`;
+      slip.classList.remove('on'); void slip.offsetWidth; slip.classList.add('on');
+      slipT = 5;
+    }
+
+    // ------------------------------------------------------------------ photo mode's shot
+    // (every thing in the frame, big enough in it: its page takes the photograph, a copy 480 wide)
+    function photo(canvas) {
+      if (!o.isWalk()) return [];
+      const got = [];
+      let img = null;
+      for (const L of live.values()) {
+        if (!seen(L, true)) continue;
+        if (book.found[L.f.id] && book.found[L.f.id].img) continue;
+        if (img === null) { try { const c = document.createElement('canvas'), w = 480; c.width = w; c.height = Math.round(w * canvas.height / Math.max(1, canvas.width)); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); img = c.toDataURL('image/jpeg', 0.7); } catch (e) { img = ''; } }
+        if (noticed(L.f, img)) got.push(L.f.id);
+      }
+      return got;
+    }
+
+    // ------------------------------------------------------------------ the notebook
+    const KINDS = ['cover', 'print', 'cat', 'shrine', 'past', 'koban', 'sign', 'street'];
+    const groupOf = f => f.group || (f.kind === 'cover' ? 'cover' : f.kind === 'cat' ? 'cat' : 'street');
+    function make() {
+      if (ui) return ui;
+      const el = document.createElement('div');
+      el.id = 'g-book'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'gb-title');
+      el.innerHTML = `<div class="gb-in"><section class="gb-index"><header><small id="gb-title"></small><b class="gb-count"></b></header><ol class="gb-list"></ol><p class="gb-more"></p></section>
+<section class="gb-page" aria-live="polite"></section>
+<button type="button" class="gb-close"><span></span>${o.touch ? '' : '<kbd>J</kbd>'}</button><button type="button" class="gb-back" hidden></button></div>`;
+      o.stage.append(el);
+      el.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) { if (e.target === el) toggle(false); return; }
+        if (b.classList.contains('gb-close')) toggle(false);
+        else if (b.classList.contains('gb-back')) { el.classList.remove('reading'); }
+        else if (b.dataset.id) { page = b.dataset.id; el.classList.add('reading'); draw(); }
+        else if (b.dataset.go) { const ids = order(); const i = ids.indexOf(page); page = ids[(i + +b.dataset.go + ids.length) % ids.length]; draw(); }
+      });
+      el.addEventListener('pointerdown', e => e.stopPropagation());
+      ui = el;
+      return el;
+    }
+    const order = () => list.filter(f => book.found[f.id]).sort((a, b) => book.found[a.id].t - book.found[b.id].t).map(f => f.id);
+    function draw() {
+      const el = make(), ids = order(), n = ids.length;
+      el.querySelector('#gb-title').textContent = OEI18n.t('finds.book.title');
+      el.querySelector('.gb-count').textContent = OEI18n.t('finds.book.count', { n, of: list.length });
+      el.querySelector('.gb-close span').textContent = OEI18n.t('finds.book.close');
+      el.querySelector('.gb-back').textContent = OEI18n.t('finds.book.back');
+      el.querySelector('.gb-back').hidden = !o.touch;
+      const L = el.querySelector('.gb-list');
+      L.innerHTML = ids.map((id, i) => `<li><button type="button" data-id="${id}" aria-current="${id === page}"><i>${String(i + 1).padStart(2, '0')}</i><span>${esc(t(`dyn.finds.${id}.name`))}</span></button></li>`).join('');
+      el.querySelector('.gb-more').textContent = n >= list.length ? OEI18n.t('finds.book.all') : n ? OEI18n.t('finds.book.more') : OEI18n.t('finds.book.empty');
+      if (!page || !book.found[page]) page = ids[ids.length - 1] || null;
+      const P = el.querySelector('.gb-page');
+      if (!page) { P.innerHTML = `<p class="gb-blank">${esc(OEI18n.t('finds.book.first'))}</p>`; return; }
+      const f = list.find(q => q.id === page), e = book.found[page], i = ids.indexOf(page);
+      const when = `${String(Math.floor(e.min / 60) % 24).padStart(2, '0')}:${String(e.min % 60).padStart(2, '0')}`, wh = typeof e.where === 'string' ? t(`dyn.finds.place.${e.where}`) : e.where ? `${e.where.name}${e.where.native ? ` ${e.where.native}` : ''}` : '';
+      const pic = e.img ? `<figure class="gb-photo"><img src="${e.img}" alt=""><i class="tape" aria-hidden="true"></i></figure>` : `<figure class="gb-sketch">${sketch(f)}<figcaption>${esc(OEI18n.t('finds.book.no_photo'))}</figcaption></figure>`;
+      P.innerHTML = `<header><small>${esc(t(`dyn.finds.group.${groupOf(f)}`))} · ${String(i + 1).padStart(2, '0')}</small><h3>${esc(t(`dyn.finds.${page}.name`))}</h3></header>${pic}<p class="gb-note">${esc(t(`dyn.finds.${page}.note`))}</p>
+<p class="gb-when">${esc(wh)} · ${esc(OEI18n.t('finds.book.date', { d: e.d, month: t(`dyn.walk.month.${e.m}`) }))} · ${when}${e.sky && e.sky !== 'clear' ? ` · ${esc(t(`dyn.walk.anysky.${e.sky}`))}` : ''}</p>
+<nav>${n > 1 ? `<button type="button" data-go="-1" aria-label="${esc(OEI18n.t('finds.book.prev'))}">‹</button><button type="button" data-go="1" aria-label="${esc(OEI18n.t('finds.book.next'))}">›</button>` : ''}</nav>`;
+      for (const b of L.querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.id === page));
+    }
+    // a pencil sketch of the kind, for a page without a photograph: a few lines in the notebook's graphite
+    function sketch(f) {
+      const s = '<svg viewBox="0 0 200 140" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#gb-pencil)">';
+      const k = f.kind, a = f.art || '';
+      let d = '';
+      if (k === 'cover') d = f.round === false || a === 'hachiko' || a === 'ntt' ? '<rect x="62" y="32" width="76" height="76" rx="2"/><rect x="70" y="40" width="60" height="60"/><path d="M84 80q8-14 22-8q10 4 14-6"/>' : '<circle cx="100" cy="70" r="46"/><circle cx="100" cy="70" r="40"/><circle cx="100" cy="70" r="10"/><path d="M78 48l6 6M118 46l-4 7M70 82l8-2M128 84l-8-3M98 104l2-8"/>';
+      else if (k === 'cat') d = '<path d="M52 108q0-34 40-40q28-2 48 10q14 10 14 30z"/><path d="M60 74q-6-18 4-26l6 12q8-4 16 0l4-14q8 10 2 26"/><path d="M154 106q22-4 22-22"/><path d="M72 66h4M84 66h4"/>';
+      else if (k === 'beast') d = '<rect x="72" y="96" width="56" height="26"/><path d="M84 96q-2-30 12-44q-2-14 6-18q4 8 2 16q10 10 6 46"/><path d="M110 70q16-6 16-28"/>';
+      else if (k === 'torii') d = '<path d="M50 40q50-8 100 0M56 50h88M66 50v74M134 50v74M60 64h80M100 40v24"/>';
+      else if (k === 'mitten') d = '<path d="M80 110v-50q0-16 16-16q18 0 18 18v48zM114 74q14-4 14 8t-14 8"/><path d="M78 110h38"/>';
+      else if (k === 'rail') d = '<path d="M40 120l40-90M100 120l40-90M48 104h60M58 82h58M68 60h56"/>';
+      else d = '<rect x="58" y="36" width="84" height="68" rx="3"/><path d="M70 54h60M70 66h48M70 78h56M70 90h36"/>';
+      return `${s}${d}</g><defs><filter id="gb-pencil"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="${OEFindKit.hash(f.id) % 97}"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter></defs></svg>`;
+    }
+    function toggle(on = !open) {
+      if (on === open) return open;
+      const el = make();
+      open = on; el.hidden = !on; el.classList.remove('reading');
+      o.stage.classList.toggle('book-on', on);
+      if (on) { page = null; draw(); const c = el.querySelector('.gb-close'); if (c) c.focus({ preventScroll: true }); }
+      return open;
+    }
+    function key(code) { // (while it is open: the arrows turn its pages, J or Esc close it)
+      if (!open) return false;
+      if (code === 'Escape' || code === 'KeyJ') { toggle(false); return true; }
+      if (code === 'ArrowRight' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowUp') { const ids = order(); if (ids.length) { const i = ids.indexOf(page), s = /Right|Down/.test(code) ? 1 : -1; page = ids[(i + s + ids.length) % ids.length]; draw(); } return true; }
+      return true;
+    }
+    OEI18n.on(() => { if (open) draw(); });
+
+    return {
+      update, photo, key, open: toggle, letGo,
+      get isOpen() { return open; },
+      get count() { return Object.keys(book.found).length; }, total: list.length,
+      found: () => Object.assign({}, book.found),
+      // (for a harness: what is made, how long the eye has rested on each, and whether it would be seen now)
+      live: () => [...live.values()].map(L => ({ id: L.f.id, held: +L.held.toFixed(2), at: [+L.m.at.x.toFixed(3), +(-L.m.at.z).toFixed(3), +L.m.at.y.toFixed(3)], seen: seen(L, false), why: why(L), group: L.m.group })),
+      lookWhy: () => o.canLook(),
+      list: () => list.slice(), ofHour: id => { const f = list.find(q => q.id === id); return !!f && ofHour(f); }, // (a thing of the day or the night: whether it is made at this hour)
+      forget() { book = { v: V, found: {} }; save(); },
+    };
+  }
+  return { create, KEY, V, DWELL };
+})();
