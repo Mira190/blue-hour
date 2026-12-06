@@ -1,7 +1,7 @@
 // What a player who comes back meets (issue 116; docs/CHECKS.md "A load is of one commit"). The site is published
 // many times a day, so every one of these is met by somebody:
 //
-//   keys   the page's storage keys are its own (bh-*): none of the project it was split from is read or written in
+//   keys   the page's storage keys are its own (bh-*, and the walk's pastimes' bh.*.v1): none of the project it was split from is read or written in
 //          web/, and a visit's old keys are copied once.
 //   start  a start that fails says so, on a desktop and a phone: a script that does not arrive, an error before the
 //          first frame after which the loader stands still, a browser without import maps, a pack that stalls
@@ -112,11 +112,11 @@ function keys() {
     if (!/\.(js|html)$/.test(e.name)) continue;
     const text = fs.readFileSync(f, 'utf8');
     // every key given to the storage as a literal, and every constant the files name a key by
-    for (const m of text.matchAll(/(?:local|session)Storage\.(?:get|set|remove)Item\(\s*(['"`])([^'"`$]*)/g)) if (!m[2].startsWith('bh-')) bad.push(`${path.relative(ROOT, f)}: ${m[2]}`);
+    for (const m of text.matchAll(/(?:local|session)Storage\.(?:get|set|remove)Item\(\s*(['"`])([^'"`$]*)/g)) if (!/^bh[-.]/.test(m[2])) bad.push(`${path.relative(ROOT, f)}: ${m[2]}`);
     for (const m of text.matchAll(/\b(?:[A-Z_]*KEY|KEEP|WORDS|ALIVE|CLOSED)\b\s*=\s*(?:\(?\w*\)?\s*=>\s*)?(['"`])(oe3d-|oe-)/g)) bad.push(`${path.relative(ROOT, f)}: ${m[0].slice(0, 40)}`);
   } };
   scan(WEB);
-  check(!bad.length, `every storage key in web/ is the page's own, bh-* (${bad.length ? bad.slice(0, 4).join('; ') : 'none of the old project\'s'})`);
+  check(!bad.length, `every storage key in web/ is the page's own, bh-* or bh.* (${bad.length ? bad.slice(0, 4).join('; ') : 'none of the old project\'s'})`);
 }
 async function keysMoved(b, S) {
   const ctx = await b.newContext(SCREENS.desktop), p = await ctx.newPage();
