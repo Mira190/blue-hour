@@ -118,9 +118,7 @@ Every thing is set on what the player sees. `tools/finds_survey.js` asks the dra
 under a point (a ray down through the meshes), a face along a heading, a top under a height, a post's middle and radius
 (sixteen rays in at the height a sticker is put); the numbers in `game.finds` are its answers. The hero level's meshes
 keep their vertices and are asked directly; the city's buildings do not (the page lets them go once drawn), and their
-faces are their footprints, as the city draws them. A ground is asked once the walk's near tiles are in: the first answer at a spot can be a
-coarser ground that a finer one replaces seconds later (6 cm under DOG・EN・SAKA's lower cover, December 2026), so
-`tools/finds_play.js` measures each thing twice, three seconds apart, and judges it on the second.
+faces are their footprints, as the city draws them.
 
 ## Checks
 
