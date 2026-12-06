@@ -70,7 +70,7 @@ Three rounds of the towers round the station, a gate at each tower's warning lig
   helicopter's cabin crosses its plane, going the course's way, within its radius. Wide of it (within four radii) it is
   not passed, the screen says by how much, and the gate must be flown again: a missed gate never ends the run.
 - **The clock** runs from the first gate to the last. The best time of each course is kept in this browser
-  (`localStorage` `oe.air.best`). The first finished round of a course is paid for as the light check it is: the
+  (`localStorage` `bh-air-best`). The first finished round of a course is paid for as the light check it is: the
   building managers pay ¥3,000 for the report, and ¥500 for a faster one (the purse, docs/PURSE.md).
 - **On the screen.** The round's line sits at the top in the story's goal style: the kicker, the light it is on, the
   time and the best. A sight in the viewfinder's corners stands round the next gate's lit width, with its distance; out
@@ -133,7 +133,7 @@ is offered over 150 m.
 - **The landing.** On the walk's ground or a roof (nav.floorAt), with the walk's own solids holding you off walls on the
   way. It is soft under 2 m/s down and 4 m/s across, and rough otherwise: a parachute landing fall, the knees deep. It is
   scored by how far from the mark's middle the feet came down, and only on the mark's own roof or ground. A rough
-  landing counts 2 m more. The best of each jump is kept (`oe.air.jumps`). The first landing on a mark pays ¥2,000, and
+  landing counts 2 m more. The best of each jump is kept (`bh-air-jumps`). The first landing on a mark pays ¥2,000, and
   a better one ¥300. The canopy settles forward onto the ground and is gathered up.
 - **The mark's lights.** A pad's square has 16 green perimeter lights round its edge, as a helipad's touchdown area is
   lit. The paint is roofkit's. The crossing's middle has a pool of light from a rooftop spot, brightest at its rim as a

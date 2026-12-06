@@ -37,7 +37,7 @@ window.OEChute = (function () {
   const POLAR = [[0, 10.0, 4.0], [0.25, 6.7, 3.55], [0.5, 4.7, 2.75], [0.75, 2.9, 3.0], [1, 1.0, 5.2]];
   const YAW = 1.4;                         // rad/s at a full toggle turn
   const SOFT_DOWN = 2.0, SOFT_ACROSS = 4.0;
-  const BEST_KEY = 'oe.air.jumps';
+  const BEST_KEY = 'bh-air-jumps';
   const PAY_FIRST = 2000, PAY_BEST = 300;
   const LINE = 5.6;                        // m: the harness to the canopy's underside
   const SPAN = 8.2, CHORD = 2.6, CELLS = 9; // a nine-cell wing of some 21 m² (230 sq ft)

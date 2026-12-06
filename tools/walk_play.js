@@ -1654,7 +1654,9 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if (!process.env.NO_AIR) {
           // (the photographs from the helicopter just taken: the lens put away first, as a player does, then the prompt waited for)
           await p.evaluate(() => { const g = window.__game; if (g.photo && g.photo.on) g.photoMode(false); });
-          const offered = await p.waitForFunction(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); return m && !m.hidden && t && /air|空/i.test(t.textContent); }, null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
+          // (and there to be pressed: shown, and the topmost thing at its middle. While the camera's crane eases back from the
+          // photograph the stage hides the prompt, and a tap at it then fell through to the canvas: walk2, 6 December)
+          const offered = await p.waitForFunction(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); if (!(m && !m.hidden && t && /air|空/i.test(t.textContent))) return false; const r = m.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && m.contains(top); }, null, { timeout: 60000, polling: 250 }).then(() => true, () => false);
           const alt = await p.evaluate(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); return m && !m.hidden && t ? t.textContent : ''; });
           if (!offered) fail(`at the stick on the walk, the second button does not offer the air challenges ("${alt}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game; return { mode: g.player.mode, why: g.bikeWhy(), photo: !!(g.photo && g.photo.on), dlg: g.dlg.open, air: !!g.air() }; }))})`);
           else {
@@ -1666,7 +1668,13 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             await p.evaluate(() => { const d = window.__game.dlg; if (d.open && !d.hasChoices) d.next(false, true); });
             await p.waitForFunction(() => document.querySelectorAll('#gd-choices button').length >= 4, null, { timeout: 30000, polling: 250 }).catch(() => {});
             const menu = await p.evaluate(() => { const g = window.__game; return { open: g.dlg.open, n: document.querySelectorAll('#gd-choices button').length }; });
-            if (!menu.open || menu.n < 4) { fail(`G at the stick: no menu of the light checks and jumps (${JSON.stringify(menu)})`); await p.evaluate(() => window.__game.dlg.quit()); }
+            if (!menu.open || menu.n < 4) {
+              // (why: what the second button's providers answer now, and whether the menu opens when its action is called)
+              const why = await p.evaluate(() => { const g = window.__game, b = g.bike && g.bike(), c = g.chute(), a = g.air(), alt = f => { try { const r = f && f.alt(); return r ? `${r.key} ${r.text}` : null; } catch (e) { return String(e); } };
+                const r = { bike: alt(b), chute: alt(c), air: alt(a), mode: g.player.mode, held: g.held(), photo: !!(g.photo && g.photo.on) }; const x = a && a.alt(); if (x) { x.act(); r.direct = g.dlg.open; g.dlg.quit(); } return r; });
+              fail(`G at the stick: no menu of the light checks and jumps (${JSON.stringify(menu)}; ${JSON.stringify(why)})`);
+              await p.evaluate(() => window.__game.dlg.quit());
+            }
             else {
               if (!(await answer(p, 0, { phone }))) fail('the light check in the menu: the answer not taken');
               await p.waitForTimeout(600);

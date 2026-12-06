@@ -31,7 +31,7 @@ const [,, out = '/tmp/air-play', size = '1440x900', hour = 'blue', sky = 'clear'
   p.on('pageerror', e => fail(`pageerror: ${String(e).slice(0, 300)}`));
   p.on('console', m => { if (m.type() === 'error' && /aerial|chute|air/i.test(m.text())) console.log(`     (page: ${m.text().slice(0, 200)})`); });
   fs.mkdirSync(out, { recursive: true });
-  await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-player', 'kagami'); localStorage.setItem('bh-walk-intro', '1'); localStorage.removeItem('oe.air.best'); localStorage.removeItem('oe.air.jumps'); } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
+  await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-player', 'kagami'); localStorage.setItem('bh-walk-intro', '1'); localStorage.removeItem('bh-air-best'); localStorage.removeItem('bh-air-jumps'); } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
   const hr = { day: 'noon', blue: 'blue', night: 'night', dusk: 'blue' }[hour] || hour;

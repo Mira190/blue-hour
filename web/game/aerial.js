@@ -17,7 +17,7 @@
 //   returns { tick(dt), wind(st), action(), alt(), key(code), menu(), start(id), stop(), state, best(id), courses }
 'use strict';
 window.OEAerial = (function () {
-  const BEST_KEY = 'oe.air.best';
+  const BEST_KEY = 'bh-air-best';
   const PAY_FIRST = 3000, PAY_BEST = 500;   // yen: a round's report, and a faster one
   const BEAM_LEN = 260;                     // m: how far a beam is drawn past its gate
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
