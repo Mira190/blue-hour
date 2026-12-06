@@ -70,7 +70,7 @@ const ok = m => console.log('ok  ', m);
         for (const dt of s.ahead.filter(x => x < 3)) { const wait = dt * 1000 - (Date.now() - t0) - 15; if (wait < -120) continue; if (wait > 0) await p.waitForTimeout(wait); if (phone) await p.touchscreen.tap(W.w / 2, W.h * 0.3); else await p.keyboard.press('Space'); pressed++; }
         continue;
       }
-      if (s.line >= 1 && !words) words = await G(() => { const jp = document.querySelector('.g-karaoke:not([hidden]) .gk-jp'), tr = document.querySelector('.g-karaoke:not([hidden]) .gk-tr'); return { jp: jp ? jp.textContent : '', tr: tr ? tr.textContent : '' }; });
+      if (s.line >= 1 && !(words && words.jp)) words = await G(tag => { const k = /^busk/.test(tag) ? 'gb' : 'gl', jp = document.getElementById(`${k}-jp`), tr = document.getElementById(`${k}-tr`); return { jp: jp ? jp.textContent : '', tr: tr ? tr.textContent : '' }; }, tag);
       if (shots && s.line >= 0 && !lines.has(s.line) && shots.includes(s.line)) { lines.add(s.line); await still(`${tag}-line${s.line}`); }
       await p.waitForTimeout(8);
     }
