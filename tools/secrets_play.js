@@ -132,8 +132,10 @@ const ok = m => console.log('ok  ', m);
       g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array || q.material.transparent || q.material.alphaTest > 0 || /_rail$/.test(q.name) || q.material.colorWrite === false) return; for (let o = q; o; o = o.parent) if (!o.visible) return; drawn.push(q); }); // (a railing's bars, or a see-through panel, are seen through: not a wall)
       const bad = [];
       for (let a = 0; a < 16; a++) for (const pitch of [-0.35, 0.05, 0.6]) {
-        g.cam.yaw = a / 16 * Math.PI * 2; g.cam.pitch = pitch; g.cam.lastInput = g.t();
-        for (let i = 0; i < 10; i++) g.frame(0.05);
+        // (where the lens comes to rest for that view: snapped there as a cut puts it, then settled; on its way between two
+        // views it eases, which is the view turning, not where it stands)
+        g.cam.yaw = a / 16 * Math.PI * 2; g.cam.pitch = pitch; g.cam.lastInput = g.t(); g.cam.snap = true;
+        for (let i = 0; i < 16; i++) g.frame(0.05);
         const c = g.camera.position, head = new T.Vector3(me.x, me.z + 1.6, -me.y);
         const dir = c.clone().sub(head), L = dir.length();
         if (L > 0.2) { rc.set(head, dir.normalize()); rc.far = L; const h = rc.intersectObjects(drawn, false)[0]; if (h) bad.push({ at: label, yaw: a * 22.5, pitch, why: `through ${h.object.name || 'the city'}`, d: +h.distance.toFixed(2), lens: +L.toFixed(2), hit: [+h.point.x.toFixed(2), +(-h.point.z).toFixed(2), +(h.point.y - me.z).toFixed(2)], me: [+me.x.toFixed(2), +me.y.toFixed(2)] }); }
