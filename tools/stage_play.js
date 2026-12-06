@@ -231,7 +231,11 @@ const ok = m => console.log('ok  ', m);
       return { page: V.state.page, drawn: V.state.drawn, shown: V.stageClip.shown, on: V.state.live.includes(0) };
     });
     if (v.page !== 'stage' || !v.on) fail(`the big screen does not show the live's clip (${JSON.stringify(v)})`); else ok(`the crossing's big screen shows the live's clip (drawn ${v.drawn} times)`);
-    if (process.env.STILLS) { await G(() => { const g = window.__game, T = window.THREE; const pos = new T.Vector3(352, 6, 1010), look = new T.Vector3(395, 22, 1035); g.cine.play(() => ({ pos, look }), 3, { label: 'screen-still' }); }); await frames(10); await still('screen-1-clip'); }
+    if (process.env.STILLS) { // (the channel's own picture, and Q'S EYE from the crossing: the screen it is on)
+      const u = await G(() => window.__game.voice().canvas().toDataURL('image/jpeg', 0.85)); fs.writeFileSync(`${out}/screen-0-page.jpg`, Buffer.from(u.split(',')[1], 'base64'));
+      await G(() => { const g = window.__game, T = window.THREE, S = g.Wd.screens, m = S && (S.meshes || S.list || [])[0]; const at = m && m.getWorldPosition ? m.getWorldPosition(new T.Vector3()) : new T.Vector3(342, 24, 973); const pos = new T.Vector3(at.x + 30, 4, at.z + 32), look = at.clone(); g.cine.play(() => ({ pos, look }), 3, { label: 'screen-still' }); });
+      await frames(10); await still('screen-1-clip');
+    }
   }
 
   console.log(errors.length ? `FAIL ${errors.length} problems` : 'ok   stage: all cases');
