@@ -182,7 +182,7 @@ void main() {
       useLamp(0, true);
       if (c.gates.length > 1) useLamp(1, false);
       g.H.toast(OEI18n.t('air.course.on', { name: OEI18n.t(`dyn.air.course.${id}`), n: c.gates.length }));
-      hud(true);
+      hud(true); hudT = 1; hudTick(0); // (its line written at once, not at the next frame's tick)
       return true;
     }
     function stop(quiet = false) {
@@ -336,6 +336,7 @@ void main() {
       for (const j of jumps) opts.push(j);
       if (C) opts.push({ text: OEI18n.t('air.menu.leave'), leave: true });
       opts.push({ text: OEI18n.t('air.menu.not_now') });
+      if (g.dlg.open) g.dlg.quit(); // (a line said in passing, its own timer running, closed first: it closed the menu that took its place)
       g.dlg.show({ name: OEI18n.t('air.menu.name'), role: OEI18n.t('air.menu.role'), color: '#ffb066', pitch: 190 }, [OEI18n.t(inHeli() ? 'air.menu.ask' : 'air.menu.ask_foot')], opts,
         c => { if (!c) return; if (c.course) { if (inHeli()) start(c.course); else g.H.toast(OEI18n.t('air.menu.need_heli')); } else if (c.leave) stop(); else if (c.jump) c.jump(); });
     }

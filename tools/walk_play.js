@@ -1658,10 +1658,15 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           const alt = await p.evaluate(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); return m && !m.hidden && t ? t.textContent : ''; });
           if (!offered) fail(`at the stick on the walk, the second button does not offer the air challenges ("${alt}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game; return { mode: g.player.mode, why: g.bikeWhy(), photo: !!(g.photo && g.photo.on), dlg: g.dlg.open, air: !!g.air() }; }))})`);
           else {
+            await p.waitForFunction(() => !window.__game.dlg.open, null, { timeout: 15000, polling: 250 }).catch(() => {}); // (a line said in passing let pass first)
             if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyG');
             await p.waitForTimeout(500);
+            // (its line typed out first, then the answers; the world held here types nothing, so the line is passed as a key or
+            // a tap passes it, hud.js next)
+            await p.evaluate(() => { const d = window.__game.dlg; if (d.open && !d.hasChoices) d.next(false, true); });
+            await p.waitForFunction(() => document.querySelectorAll('#gd-choices button').length >= 4, null, { timeout: 30000, polling: 250 }).catch(() => {});
             const menu = await p.evaluate(() => { const g = window.__game; return { open: g.dlg.open, n: document.querySelectorAll('#gd-choices button').length }; });
-            if (!menu.open || menu.n < 4) fail(`G at the stick: no menu of the light checks and jumps (${JSON.stringify(menu)})`);
+            if (!menu.open || menu.n < 4) { fail(`G at the stick: no menu of the light checks and jumps (${JSON.stringify(menu)})`); await p.evaluate(() => window.__game.dlg.quit()); }
             else {
               if (!(await answer(p, 0, { phone }))) fail('the light check in the menu: the answer not taken');
               await p.waitForTimeout(600);

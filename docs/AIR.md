@@ -22,6 +22,10 @@ The city stays real. Every gate and every mark is a thing that exists over Shibu
 | The look on the screen | `web/game/pastimes.css` `.g-air*` |
 | The check | `tools/air_play.js` (`tools/check.sh air`, a desktop and a phone), its beat in `tools/walk_play.js`; the stills `tools/air_shot.js` |
 
+![The courses and a jump from the air at dusk and at night, on a desktop (tools/air_shot.js)](images/air-stills.jpg)
+
+![The same on a phone, at dusk and at night](images/air-stills-phone.jpg)
+
 ## Keys
 
 | | Desktop | Phone |
