@@ -1485,6 +1485,37 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       else if (r.paid !== r.price || r.ph !== 'wait' || !r.back) fail(`a can from the machine at Center Gai: ${JSON.stringify(r)}`);
       else ok(`a can from the machine at Center Gai: the card tapped for ¥${r.price}, the can taken, the walk handed back`);
     }
+    // the night shift (shift.js, konbini.js; docs/SHIFT.md; tools/shift_play.js has the whole night): at the corner
+    // shop's staff door the shift offered, clocked in, the first of the night served at the till, clocked out early and
+    // paid into the purse by the minute worked, the walk handed back at the hour it had
+    {
+      const r = await p.evaluate(async () => {
+        const g = window.__game, was = [g.clock.y, g.clock.m, g.clock.d, g.clock.min], P = g.purse && g.purse(), pa = g.pastimes, K = pa.konbini, step = async (n = 1) => { for (let i = 0; i < n; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 40)); } };
+        if (!P || !K) return { err: 'no purse or no shop on the walk' };
+        const S = pa.shops && pa.shops.sites.find(q => q.kind === 'konbini'); if (!S) return { err: 'no shop in shops.json' };
+        Object.assign(g.player, { mode: 'foot', x: S.at[0] - 4, y: S.at[1] - 6, speed: 0, auto: null });
+        for (let i = 0; i < 240 && !K.ext; i++) await step();
+        if (!K.ext) return { err: 'the shop\'s front is not built' };
+        const e = K.ext; Object.assign(g.player, { x: e.staff[0] + e.n[0], y: e.staff[1] + e.n[1], h: Math.atan2(-e.n[0], -e.n[1]) });
+        let a = null; for (let i = 0; i < 80 && !((a = g.currentAction()) && /shift|夜班|夜勤/i.test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await step(); }
+        if (!a || !/shift|夜班|夜勤/i.test(a.text)) return { err: `at the staff door the offer is "${a ? a.text : ''}"` };
+        const c0 = P.balance().cash; a.act();
+        for (let i = 0; i < 80 && !K.shift; i++) await step();
+        const sh = K.shift; if (!sh) return { err: 'clocked in, no shift' };
+        sh.speed = 4; const covers = pa.covers;
+        for (let i = 0; i < 1500 && sh.state().served < 1; i++) { const w = sh.want(); if (w >= 0 && !sh.busy) sh.press(w); await step(); }
+        const served = sh.state().served; sh.end();
+        for (let i = 0; i < 400 && K.shift; i++) { const w = K.shift && K.shift.want(); if (K.shift && w >= 0 && !K.shift.busy) K.shift.press(w); await step(); }
+        for (let i = 0; i < 200 && K.on; i++) await step();
+        // (the shift set the walk's clock to ten at night and handed it back at the minute it ended: the beats after this one
+        // were written for the hour the walk had, so it is given back, as the beats before do with clockWas)
+        const back = !K.on; g.setClock(...was); await step(4);
+        return { covers, served, paid: P.balance().cash - c0, back };
+      });
+      if (r.err) fail(`the night shift: ${r.err}`);
+      else if (!r.covers || r.served < 1 || !(r.paid > 0) || !r.back) fail(`the night shift: ${JSON.stringify(r)}`);
+      else ok(`the night shift: clocked in at the staff door, ${r.served} served, out early with ¥${r.paid}, the walk handed back`);
+    }
     if (process.env.WALK_ONLY === 'loose') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk loose: all passed'); process.exit(errors.length ? 1 : 0); }
     // SKY GATE: in its hall (a hero level open to the sky: its floor, its two lifts and their shaft), E or a tap takes the
     // lift, watched from outside the tower as it climbs (game.js rideLift; the owner found the ride in the dark odd and the

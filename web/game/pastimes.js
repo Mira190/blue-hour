@@ -42,7 +42,8 @@ window.OEPastimes = (function () {
       month: () => (o.month ? o.month() : 12), toast: h => o.H && o.H.toast(h), camera: () => o.camera, look: () => o.look(), ui: barUi(false), compile: o.compile,
       done: from => { if (o.ended) o.ended(from); } }) : null;
     const konbini = window.OEKonbini ? OEKonbini.create({ player, A, touch: o.touch, purse: () => o.purse && o.purse(), drink: (s_, w_) => o.drink && o.drink(s_, w_), month: () => (o.month ? o.month() : 12),
-      wardrobe: () => (o.umbrella ? o.umbrella() : null), sex: () => (o.sex ? o.sex() : 'W'), get people() { return o.people || null; }, toast: h => o.H && o.H.toast(h), ui: barUi(true),
+      wardrobe: () => (o.umbrella ? o.umbrella() : null), sex: () => (o.sex ? o.sex() : 'W'), get people() { return o.people || null; }, person: (sx, k, e) => (o.person ? o.person(sx, k, e) : null),
+      wet: () => !!(o.wet && o.wet()), clock: () => (o.clock ? o.clock() : null), setClock: (...a) => o.setClock && o.setClock(...a), toast: h => o.H && o.H.toast(h), ui: barUi(true),
       done: () => { const S = konbini.street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.3, y: S.at[1] + S.n[1] * 1.3, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && arcadeFrom) o.ended({ pos: o.camera.position.clone(), look: arcadeShot ? arcadeShot.look.clone() : o.look().clone() }); arcadeShot = null; } }) : null;
     let shops = null, shopsPending = false, shopRoot = null, shopSite = null, shopRetry = 0;
     // the room you are in, if any: the game centre's or the shop's
@@ -302,6 +303,7 @@ window.OEPastimes = (function () {
     function action() {
       if (!o.isWalk() || player.mode !== 'foot') return null;
       if (konbini && !play && !collOpen && !roomOn() && konbini.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('konbini.act.enter'), act: () => konbini.enter() };
+      if (konbini && !play && !collOpen && !roomOn() && konbini.nearStaff(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('shift.act.in'), act: () => konbini.clockIn() };
       { const v = vending && !play && !collOpen && !roomOn() && !vending.on ? vending.action() : null; if (v) return v; }
       if (arcade && !play && !collOpen && arcade.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('arcade.act.enter'), act: () => arcade.enter() };
       if (!play && !collOpen) for (const q of sites) if (q.root && !roomOn() && q.mod.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: q.id === 'karaoke' ? OEI18n.t('karaoke.act.enter', { price: `¥${q.mod.price}` }) : q.id === 'bar' ? OEI18n.t('bar.act.enter') : OEI18n.t('ramen.act.enter'), act: () => q.mod.enter() };
