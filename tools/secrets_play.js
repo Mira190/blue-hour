@@ -161,7 +161,7 @@ const ok = m => console.log('ok  ', m);
     const r = await walkTo(to, 120);
     if (!r.ok) { fail(`up Nonbei's ${name} lane: ${JSON.stringify(r)}`); return; }
     ok(`walked up the ${name} lane (${r.secs.toFixed(0)} s)`);
-    const w = await G(() => ({ inside: window.__game.secrets.inside, sound: window.__game.secrets.sound }));
+    const w = await G(() => { const g = window.__game, me = g.player; for (let i = 0; i < 4; i++) g.frame(0.05); return { inside: g.secrets.inside, sound: g.secrets.sound, me: [+me.x.toFixed(2), +me.y.toFixed(2), me.mode], at: g.secrets.where(me.x, me.y) }; });
     if (!w.inside || w.inside.id !== 'nonbei') fail(`in the ${name} lane the game does not know where you are (${JSON.stringify(w)})`);
     else if (!w.sound || w.sound.verb !== 'lane' || w.sound.mix !== 'lane') fail(`in the ${name} lane the sound is not the lane's (${JSON.stringify(w.sound)})`);
     else ok(`in the ${name} lane: its room and its mix`);
