@@ -592,8 +592,8 @@ ${tr ? 'uniform vec4 uTrA[3]; uniform vec4 uTrB[3]; uniform vec2 uTrZ;' : ''}`)
             float top = smoothstep(4.6, 4.2, y), foot = smoothstep(0.0, 0.5, y);
             float lit = mix(0.12 * uDay, 1.0, uLamp) * (0.35 + 0.65 * exp(-y * 0.55));
             vec3 c = mix(vec3(0.55, 0.62, 0.66) * uDay * 0.6, vec3(1.0, 0.82, 0.6), uLamp) * lit;
-            float a = (0.08 + 0.5 * streak) * top * foot;
-            gl_FragColor = vec4(c * (0.4 + 1.2 * streak), a);
+            float a = (0.2 + 0.65 * streak) * top * foot;
+            gl_FragColor = vec4(c * (0.7 + 1.8 * streak), a);
             #include <tonemapping_fragment>
             #include <${THREE.REVISION >= 154 ? 'colorspace_fragment' : 'encodings_fragment'}>
           }`,
