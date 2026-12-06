@@ -684,10 +684,6 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   [ $ok -eq 1 ] && echo "ok   roads  no traffic made on a quiet street, at a wall or in sight, buses on their lines, every car bound somewhere and nearer it at each turn, none inside another; the Scramble's cycle within 130 s and its queues passed; 109 reached from three starts and the Scramble crossed back, each within its time"
   return 0
 }
-# (in two parts, a runner each where the plan splits it, CHECK_SPLIT: the four plays in a row had grown to 29 to 53
-# minutes on main's runners by 27 November, the slowest shard, and a branch's ride was cancelled past 40 with no line
-# printed; issue 250)
-run_ride() { run_ride1; run_ride2; run_ride3; }
 run_flat() {   # room 801 furnished: pieces placed, moved, refused, bought, recoloured, put away and kept, against what is drawn, on a desktop and a phone (docs/FURNISH.md)
   local sz
   for sz in 1440x900 390x844; do
@@ -695,6 +691,10 @@ run_flat() {   # room 801 furnished: pieces placed, moved, refused, bought, reco
     else echo "FAIL flat   furnished on $sz: $(grep '^FAIL\|pageerror' "$OUT/furnish-$sz.log" | head -3 | cut -c1-180 | paste -sd ';' -)   (see $OUT/furnish-$sz.log)"; fi
   done
 }
+# (in two parts, a runner each where the plan splits it, CHECK_SPLIT: the four plays in a row had grown to 29 to 53
+# minutes on main's runners by 27 November, the slowest shard, and a branch's ride was cancelled past 40 with no line
+# printed; issue 250)
+run_ride() { run_ride1; run_ride2; run_ride3; }
 run_ride3() {   # the walk's purse: its drink machines, the station's card machine and the corner shop, on a desktop and on a phone (docs/PURSE.md)
   local sz
   for sz in 1440x900 390x844; do

@@ -733,7 +733,7 @@ window.OEFurnish = (function () {
       update, open, close, key, lens, dispose, spots, sync, save, view,
       get on() { return !!on; }, get held() { return on && on.sel; }, get why() { return on && on.why; },
       get state() { return st; }, get room() { return R; }, live, why: it => why(it), foot, corners, toWorld, toRoom, local2room, buy, takeOut, store, back, select, settle, moveTo, turn, after, catalogue, recolour,
-      shadeAt: shade, pick, under,
+      shadeAt: shade, pick, under, get keepsakes() { return keepsakes ? keepsakes.children.length : 0; },
     };
   }
   return { create, KEY, V, migrate };

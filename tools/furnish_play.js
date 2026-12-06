@@ -14,6 +14,7 @@
 //   - an undo does not give back the room as it was;
 //   - done, the pieces are not solid to the walk (a step into the table is refused), or a lamp switched off from beside
 //     it still lights the room;
+//   - three capsule miniatures in the collection (bh.gacha.v1) do not stand on the open shelf;
 //   - the page opened again does not have the room as it was left.
 // STILLS=1: the arranging view and the furnished room from the door and the window, at the hour given and at night.
 //   xvfb-run -a node tools/furnish_play.js [out] [WxH] [hour]
@@ -67,7 +68,8 @@ const ok = m => console.log('ok  ', m);
   const G = (fn, a) => p.evaluate(fn, a);
   const frames = (n = 6) => G(n => { for (let i = 0; i < n; i++) window.__game.frame(0.05); }, n);
   const still = async name => { if (!process.env.STILLS) return; await frames(8); await p.waitForTimeout(500); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 85 }); };
-  await G(() => { try { localStorage.removeItem('bh.home.furnish'); } catch (e) { /* storage blocked */ } });
+  // (a clean room, and three capsule miniatures in the collection, as the street's machines keep it: they stand on the shelf)
+  await G(() => { try { localStorage.removeItem('bh.home.furnish'); const g = JSON.parse(localStorage.getItem('bh.gacha.v1') || '{}'); g.have = Object.assign(g.have || {}, { dog: 1, taxi: 1, cat: 1 }); localStorage.setItem('bh.gacha.v1', JSON.stringify(g)); } catch (e) { /* storage blocked */ } });
   const R0 = await inRoom(p);
   if (!R0 || !R0.loaded) { fail(`the flat was not loaded (${JSON.stringify(R0)})`); await b.close(); process.exit(1); }
   if (R0.room !== 'room' || !R0.furnish) fail(`not in the room, or no furniture (${JSON.stringify(R0)})`); else ok('in room 801, furnished');
@@ -113,6 +115,8 @@ const ok = m => console.log('ok  ', m);
   });
   const checkDrawn = async label => { const d = await drawn(); if (d.bad.length || d.logic.length) fail(`${label}: ${d.bad.concat(d.logic.map(x => x.join(' '))).slice(0, 6).join('; ')}`); else ok(`${label}: ${d.n} pieces, none through a wall or in another, as drawn`); return d; };
   await checkDrawn('the room as you moved in');
+  const ks = await G(() => window.__game.home().furnish.keepsakes);
+  if (ks < 3) fail(`the shelf holds ${ks} keepsakes, not the three capsule miniatures collected`); else ok(`the shelf holds ${ks} keepsakes (three capsule miniatures)`);
 
   // ---- "Arrange the room": offered, and taken as a player takes it
   const alt = await G(() => { const g = window.__game, a = g.home().alt(); for (let i = 0; i < 4; i++) g.frame(0.05); const el = document.querySelector('#gp-alt'), r = el && el.getBoundingClientRect(); return { a: a && a.text, shown: el && !el.hidden && getComputedStyle(el).display !== 'none' && r.width > 0 && el.textContent }; }); // (seen, not only unhidden: the walk hides a second button that is not its own)
