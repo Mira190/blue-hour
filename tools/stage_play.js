@@ -64,7 +64,8 @@ const ok = m => console.log('ok  ', m);
     for (let i = 0; i < 5000; i++) {
       s = await G(get);
       if (!s) break;
-      if (s.next != null && s.next < 0.05 && s.next > -0.12) { if (phone) await p.touchscreen.tap(W.w / 2, W.h * 0.3); else await p.keyboard.press('Space'); pressed++; }
+      // (the next note's time read from the song's clock, then a press timed to it as a person's would be: on the beat)
+      if (s.next != null && s.next < 0.45 && s.next > -0.1) { if (s.next > 0.02) await p.waitForTimeout(Math.max(0, s.next * 1000 - 20)); if (phone) await p.touchscreen.tap(W.w / 2, W.h * 0.3); else await p.keyboard.press('Space'); pressed++; await p.waitForTimeout(60); continue; }
       if (s.line >= 1 && !words) words = await G(() => { const jp = document.querySelector('.g-karaoke:not([hidden]) .gk-jp'), tr = document.querySelector('.g-karaoke:not([hidden]) .gk-tr'); return { jp: jp ? jp.textContent : '', tr: tr ? tr.textContent : '' }; });
       if (shots && s.line >= 0 && !lines.has(s.line) && shots.includes(s.line)) { lines.add(s.line); await still(`${tag}-line${s.line}`); }
       await p.waitForTimeout(8);

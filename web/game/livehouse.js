@@ -101,7 +101,7 @@ window.OELive = (function () {
     function makeRoom() {
       const s = new THREE.Scene(); s.background = new THREE.Color(0x020203); s.fog = new THREE.FogExp2(0x0a0810, 0.035);
       const R = { s, cam: new THREE.PerspectiveCamera(50, 1.6, 0.05, 60) };
-      const wallM = std(0x0d0d10, 0.92), floorM = std(0x141317, 0.55, 0.1), stageM = std(0x0c0c0e, 0.4, 0.05), trussM = std(0x2a2b30, 0.4, 0.8);
+      const wallM = std(0x0d0d10, 0.92), floorM = std(0x141317, 0.55, 0.1), stageM = std(0x070708, 0.75, 0.05), trussM = std(0x2a2b30, 0.4, 0.8);
       const env = OEKaraoke.env(o.pmrem && o.pmrem(), [[0xff7ab8, 2.2, [0, 0.4, -1]], [0x6fd4ff, 1.6, [-1, 0.6, 0]], [0xffe1b0, 1.2, [0, 1, 0.4]]]);
       if (env) { s.environment = env.texture; R.envRT = env; }
       mesh(new THREE.PlaneGeometry(10, 15).rotateX(-Math.PI / 2), floorM, 0, 0, -3, s);
@@ -138,23 +138,24 @@ window.OELive = (function () {
         R.heads.push({ head, cone, lens, bm, ph: i * 0.9, side: i % 2 });
       }
       // the light: a dim house light, the front wash on you, the back light in the song's colour, a wash over the room
-      s.add(new THREE.HemisphereLight(0x2a2440, 0x050407, 0.25));
+      s.add(new THREE.HemisphereLight(0x2a2440, 0x050407, 0.08));
       const front = new THREE.SpotLight(0xffe7cf, 40, 18, 0.32, 0.6, 1.6); front.position.set(0, 3.4, 1.5); front.target.position.set(SPOT.x, 1.2, SPOT.z); s.add(front, front.target);
       const back = new THREE.SpotLight(0xff7ab8, 60, 14, 0.6, 0.7, 1.6); back.position.set(0, 3.3, STAGE_Z - 3.2); back.target.position.set(0, 0.8, STAGE_Z + 1.5); s.add(back, back.target);
-      const room = new THREE.PointLight(0x6fd4ff, 6, 12, 1.8); room.position.set(0, 3.2, -1.5); s.add(room);
+      const room = new THREE.PointLight(0x6fd4ff, 2, 12, 1.8); room.position.set(0, 3.4, 1.0); s.add(room); // (a low wash over the room's heads)
       Object.assign(R, { front, back, roomL: room });
       // the room: a hundred-odd people, standing close, backlit by the stage (seen from the stage they are shapes and the
       // light they hold); a body and a head each, and an arm raised with its stick, waved on the beat
       const N = o.touch ? 70 : 110;
-      const body = new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.2, 0.75, 4, 10) : new THREE.CylinderGeometry(0.2, 0.2, 1.1, 10);
-      body.translate(0, 0.95, 0); const head = new THREE.SphereGeometry(0.115, 12, 10).translate(0, 1.62, 0);
-      const merged = THREE.BufferGeometryUtils && THREE.BufferGeometryUtils.mergeGeometries ? THREE.BufferGeometryUtils.mergeGeometries([body.toNonIndexed(), head.toNonIndexed()]) : body;
-      const crowdM = std(0x17151b, 0.8, 0, { envMapIntensity: 0.4 });
+      // (a standing person turned on a lathe: legs, hips, waist, chest, shoulders, neck, head; flattened front to back, as
+      // a body is; from the stage, backlit, the eye reads the outline and the light held over it, not a face)
+      const prof = [[0, 0.07], [0.11, 0.075], [0.45, 0.1], [0.8, 0.15], [0.92, 0.175], [1.05, 0.15], [1.25, 0.175], [1.38, 0.2], [1.44, 0.17], [1.47, 0.06], [1.52, 0.055], [1.56, 0.085], [1.63, 0.1], [1.7, 0.095], [1.76, 0.07], [1.79, 0.0]].map(([y, r]) => new THREE.Vector2(r, y));
+      const merged = new THREE.LatheGeometry(prof, 12); merged.scale(1.12, 1, 0.72); merged.computeVertexNormals();
+      const crowdM = std(0x060508, 0.95, 0, { envMapIntensity: 0.1 }); // (dark clothes, backlit: an outline and the light held over it)
       R.people = new THREE.InstancedMesh(merged, crowdM, N); R.people.frustumCulled = false; s.add(R.people);
-      const armG = new THREE.CylinderGeometry(0.045, 0.04, 0.62, 6).translate(0, 0.31, 0);
+      const armG = new THREE.CylinderGeometry(0.03, 0.042, 0.62, 6).translate(0, 0.31, 0);
       R.arms = new THREE.InstancedMesh(armG, crowdM, N); R.arms.frustumCulled = false; s.add(R.arms);
       const stickG = new THREE.CylinderGeometry(0.016, 0.016, 0.24, 6).translate(0, 0.74, 0);
-      R.stickM = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
+      R.stickM = new THREE.MeshBasicMaterial({ color: 0xbbbbbb, fog: false });
       R.sticks = new THREE.InstancedMesh(stickG, R.stickM, N); R.sticks.frustumCulled = false; s.add(R.sticks);
       const spr = tex(64, 64, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
       const gp = new Float32Array(N * 3), gc = new Float32Array(N * 3), gg = new THREE.BufferGeometry();
@@ -186,7 +187,7 @@ window.OELive = (function () {
         a.compose(sh, q, sc); R.arms.setMatrixAt(i, a); R.sticks.setMatrixAt(i, a);
         const tip = new THREE.Vector3(0, 0.78, 0).applyQuaternion(q).multiplyScalar(c.s).add(sh);
         gp[i * 3] = tip.x; gp[i * 3 + 1] = up ? tip.y : -9; gp[i * 3 + 2] = tip.z;
-        stickCol.copy(c.white ? wh : col).multiplyScalar(up ? 1 : 0);
+        stickCol.copy(c.white ? wh : col).multiplyScalar(up ? 0.55 : 0); // (the glow added over the frame: kept under white so the colour stays the colour)
         gc[i * 3] = stickCol.r; gc[i * 3 + 1] = stickCol.g; gc[i * 3 + 2] = stickCol.b;
         R.sticks.setColorAt(i, up ? (c.white ? wh : col) : new THREE.Color(0x111111));
       }
@@ -286,7 +287,7 @@ window.OELive = (function () {
     }
     function press(at) {
       const S = on && on.song; if (!S || on.phase !== 'song') return null;
-      const b = P.book(), j = P.judge(S.notes, P.pressAt(S.T, at, b.lean));
+      const b = P.book(), j = P.judge(S.notes, P.pressAt(P.songNow(S, A), at, b.lean));
       if (!j) return null;
       j.n.got = j.k; S.credit += j.k; S.hits++; S.lastHit = S.T; S.pulse = Math.max(S.pulse, j.k);
       on.warm = Math.min(1, on.warm + 0.03 * j.k); b.lean = P.learn(b.lean, j.dt);
@@ -349,6 +350,7 @@ window.OELive = (function () {
       if (S && on.phase === 'song') {
         S.T += dt;
         const c = clock(); if (c != null && Math.abs(c - S.T) > 0.04) S.T = c;
+        S.atMs = performance.now();
         beat = (S.T - OEMusic.beatTime(S.sc, 0)) / (60 / S.sc.bpm);
         let li = -1; for (let i = 0; i < S.lines.length; i++) if (S.T >= S.lines[i].t0 - 0.9) li = i;
         if (li !== S.line) { S.line = li; words(); if ((on.i === 0 && li === 2) || (on.i === 2 && li === 4) || (on.i === 1 && li === 5)) on.wantShot = true; }
@@ -363,14 +365,14 @@ window.OELive = (function () {
       } else if (on.phase === 'bow') { move = on.t < 2.5 ? 'bow' : 'wave'; energy = 1; beat = on.t * 2; }
       else if (on.phase === 'wings' || on.phase === 'cue') move = 'step';
       // you: in the wings before the first song, on your mark after
-      const at = on.phase === 'wings' || (on.phase === 'cue' && on.i === 0) ? new THREE.Vector3(3.3, STAGE_H, STAGE_Z - 2.2) : new THREE.Vector3(SPOT.x, STAGE_H, SPOT.z);
+      const at = on.phase === 'wings' || (on.phase === 'cue' && on.i === 0) ? new THREE.Vector3(2.5, STAGE_H, STAGE_Z - 1.3) : new THREE.Vector3(SPOT.x, STAGE_H, SPOT.z); // (in the wings: stage right, before the amp stack)
       const dz = room.me ? P.dance(room.me, at, on.phase === 'wings' ? -Math.PI / 2 : 0, on.phase === 'wings' || (on.phase === 'cue' && on.i === 0) ? 'step' : move, beat, on.phase === 'wings' ? 0.2 : energy) : null;
       // the light: the back light and the beams in the song's colour, on the beat; the room's sticks in yours
       const b = P.book(), mine = b.colour || COLOURS.sky, onBeat = Math.pow(Math.max(0, Math.cos(((beat % 1) + 1) % 1 * Math.PI * 2)), 6), pulse = S ? S.pulse : 0;
       const bar = Math.floor(beat / 8), hues = [mine, '#ff7ab8', '#9d7bff', '#ffb36b'], hc = new THREE.Color(S || on.phase === 'bow' ? hues[((bar % 4) + 4) % 4] : '#40304a');
       room.back.color.copy(hc); room.back.intensity = (S ? 40 : 14) + onBeat * 50 * energy + pulse * 30;
       room.front.intensity = on.phase === 'wings' ? 6 : 34 + pulse * 10;
-      room.roomL.color.copy(new THREE.Color(mine)); room.roomL.intensity = 3 + onBeat * 3 * energy;
+      room.roomL.color.copy(new THREE.Color(mine)); room.roomL.intensity = 0.8 + onBeat * 1.6 * energy;
       room.logoM.emissiveIntensity = 1.0 + onBeat * 0.8;
       for (const h of room.heads) {
         const sw = Math.sin(beat * Math.PI / 4 + h.ph) * 0.45 * (S ? 1 : 0.3);
@@ -395,7 +397,7 @@ window.OELive = (function () {
     const V = (x, y, z) => new THREE.Vector3(x, y, z);
     function shot(S) {
       const me = V(SPOT.x, STAGE_H + 1.35, SPOT.z), back = tall ? 1.2 : 0;
-      if (on.phase === 'wings' || (on.phase === 'cue' && on.i === 0)) return { pos: V(4.6, STAGE_H + 1.6, STAGE_Z - 3.6 - back * 0.5), look: V(0, 1.2, STAGE_Z + 2) }; // (from the wings: the room beyond the stage's edge)
+      if (on.phase === 'wings' || (on.phase === 'cue' && on.i === 0)) return { pos: V(4.5, STAGE_H + 1.65, STAGE_Z - 2.0 - back * 0.3), look: V(-0.8, 1.3, STAGE_Z + 2.6) }; // (from the wing, past you, the room beyond the stage's edge)
       if (on.phase === 'bow') return { pos: V(0, STAGE_H + 1.5, STAGE_Z - 3.2), look: V(0, 1.3, 2.5) };
       if (!S) return { pos: V(0, 2.4, 3.6 + back * 0.4), look: V(0, 1.5, STAGE_Z - 1.5) };
       const bars2 = Math.floor(Math.max(0, (S.T - OEMusic.beatTime(S.sc, 0)) / (60 / S.sc.bpm)) / 8);
@@ -439,7 +441,7 @@ window.OELive = (function () {
     return {
       exterior, near, enter, leave, update, overlay, key, letGo, press, next,
       get on() { return !!on; }, get covers() { return !!on && !!room && on.phase !== 'enter'; }, get phase() { return on ? on.phase : null; },
-      get song() { const S = on && on.song; return S ? { id: S.s.id, T: S.T, line: S.line, hits: S.hits, n: S.notes.length, end: S.end, audio: S.src.length ? 'buffer' : S.tune ? 'tune' : null, next: P.next(S.notes, S.T) } : null; },
+      get song() { const S = on && on.song; return S ? { id: S.s.id, T: S.T, line: S.line, hits: S.hits, n: S.notes.length, end: S.end, audio: S.src.length ? 'buffer' : S.tune ? 'tune' : null, next: P.next(S.notes, P.songNow(S, A)) } : null; },
       get last() { return on ? on.last : null; }, get state() { return on ? { phase: on.phase, i: on.i, crowd: on.crowd, shots: on.shots.length, warm: on.warm, figure: !!(room && room.me && room.me.ok), last: on.last || null } : null; },
       get room() { return room; }, get ext() { return ext; },
       street: () => (ext ? { at: ext.at, n: ext.n, z: ext.z } : null), price: 0, COLOURS,

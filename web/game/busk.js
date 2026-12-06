@@ -112,7 +112,7 @@ window.OEBusk = (function () {
       if (band === 'guitar') { kit.inst = P.guitar(); root.add(kit.inst); }
       if (band === 'keys') { kit.inst = P.keyboard(); kit.inst.position.copy(at(0.42, 0)); kit.inst.rotation.y = -h; root.add(kit.inst); }
       if (band === 'voice') { kit.inst = P.micStand(1.5); kit.inst.position.copy(at(0.3, 0)); kit.inst.rotation.y = -h; root.add(kit.inst); }
-      if (band !== 'voice') { kit.mic = P.micStand(1.52); kit.mic.position.copy(at(0.3, -0.02)); kit.mic.rotation.y = -h; root.add(kit.mic); }
+      if (band !== 'voice') { kit.mic = P.micStand(1.52); kit.mic.position.copy(at(0.34, 0.08)); kit.mic.rotation.y = -h; root.add(kit.mic); }
       on.kit = kit;
       if (o.compile) o.compile(root);
       if (A.toy) A.toy('flap');
@@ -198,7 +198,7 @@ window.OEBusk = (function () {
     function press(at) {
       const S = on && on.song; if (!S || on.phase !== 'play') return null;
       S.strum = 1;
-      const b = P.book(), T = P.pressAt(S.T, at, b.lean), j = P.judge(S.notes, T);
+      const b = P.book(), T = P.pressAt(P.songNow(S, A), at, b.lean), j = P.judge(S.notes, T);
       if (!j) return null;
       j.n.got = j.k; S.credit += j.k; S.hits++; S.lastHit = S.T; S.pulse = Math.max(S.pulse, j.k);
       on.warm = Math.min(1, on.warm + 0.05 * j.k);
@@ -226,11 +226,11 @@ window.OEBusk = (function () {
     // ---------------------------------------------------------------- the street answers: listeners, coins
     function startFrom(x, y, ang) { // (a walker comes from out of sight, along a clear line to their place)
       const C = o.crowd();
-      for (let d = 30; d >= 12; d -= 3) {
+      for (let d = 16; d >= 8; d -= 2) { // (near enough to come within a few seconds, out of sight round the plaza's people)
         const sx = x + Math.sin(ang) * d, sy = y + Math.cos(ang) * d, z = o.walkable(sx, sy);
         if (z != null && !C.seen(sx, sy, z + 1)) return [sx, sy, z];
       }
-      const sx = x + Math.sin(ang) * 26, sy = y + Math.cos(ang) * 26, z = o.walkable(sx, sy);
+      const sx = x + Math.sin(ang) * 12, sy = y + Math.cos(ang) * 12, z = o.walkable(sx, sy);
       return z == null ? null : [sx, sy, z];
     }
     function gather(n) {
@@ -239,10 +239,11 @@ window.OEBusk = (function () {
       for (let i = 0; i < n && on.crowd.length < max; i++) {
         const j = on.crowd.length, side = (j % 2 ? 1 : -1) * Math.ceil(j / 2), a = p.h + side * 0.36 + (Math.random() - 0.5) * 0.1, r = 2.9 + (j % 3) * 0.55;
         const x = p.x + Math.sin(a) * r, y = p.y + Math.cos(a) * r;
-        if (o.walkable(x, y) == null) continue;
+        if (o.walkable(x, y) == null) { on.why = 'no paving at a listener\'s place'; continue; }
         const reg = { goal: { x, y, face: Math.atan2(p.x - x, p.y - y), pace: 0.85 }, there: false, clip: j % 3 === 1 ? 'Phone' : j % 3 === 2 ? 'Photo' : null };
-        const from = startFrom(x, y, Math.atan2(x - p.x, y - p.y)); if (!from) continue;
+        const from = startFrom(x, y, Math.atan2(x - p.x, y - p.y)); if (!from) { on.why = 'no way for a listener to come'; continue; }
         const q = C.enlist(() => true, from[0], from[1], from[2], 0, reg);
+        if (!q) on.why = 'nobody in the crowd to lend';
         if (q) on.crowd.push({ q, reg, there: false, tossed: false, at: [x, y] });
       }
     }
@@ -309,6 +310,7 @@ window.OEBusk = (function () {
       o.stage.classList.remove('stage-on');
       const last = { packed: !early, yen: on.yen, songs: on.songs, reach: on.reach || 0, haru: on.haru, peak: on.peak || 0, band: on.band, pitch: on.p.id };
       Object.assign(player, { x: on.p.x, y: on.p.y, h: on.p.h, speed: 0 });
+      if (player.rig) player.rig.root.visible = true; // (your own figure back where the copy played)
       const from = on.cam ? { pos: on.cam.pos.clone(), look: on.cam.look.clone() } : null;
       on = null; lastSet = last;
       o.ui.mode(false);
@@ -338,6 +340,7 @@ window.OEBusk = (function () {
       if (S && on.phase === 'play') {
         S.T += dt;
         const c = clock(); if (c != null && Math.abs(c - S.T) > 0.04) S.T = c;
+        S.atMs = performance.now();
         const spb = 60 / S.sc.bpm; beat = (S.T - OEMusic.beatTime(S.sc, 0)) / spb; S.beat = beat;
         const L = S.lines; let li = -1; for (let i = 0; i < L.length; i++) if (S.T >= L[i].t0 - 0.9) li = i;
         if (li !== S.line) {
@@ -380,13 +383,13 @@ window.OEBusk = (function () {
       const inRoot = v => v.clone().sub(on.root.position);
       if (band === 'guitar' && K && K.inst) {
         const g = K.inst; // (slung across the body: its middle before the right hip, the neck up to the left)
-        const c = chest.clone().addScaledVector(fr.up, -0.27).addScaledVector(fr.right, 0.06).addScaledVector(fr.fwd, 0.15);
+        const c = chest.clone().addScaledVector(fr.up, -0.33).addScaledVector(fr.right, 0.07).addScaledVector(fr.fwd, 0.1); // (its back against the belly: the body's middle 10 cm out, a little to the right)
         g.position.copy(inRoot(c));
         g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fr.right.clone().negate(), fr.up.clone(), fr.fwd.clone()));
         g.rotateZ(0.4);
         g.updateMatrixWorld(true);
         const chordFret = [0.44, 0.5, 0.38, 0.47][Math.floor(beat / 4) & 3];
-        const neckP = g.localToWorld(new THREE.Vector3(chordFret, 0, 0.03));
+        const neckP = g.localToWorld(new THREE.Vector3(chordFret, -0.04, -0.015)); // (the wrist under and behind the neck, the fingers over it)
         P.reach(B.LUpperArm, B.LForearm, B.LHand, neckP, fr.up.clone().negate().addScaledVector(fr.right, -0.6));
         const sp = g.localToWorld(new THREE.Vector3(-0.02, (strum - 0.5) * 0.09 + Math.sin(beat * Math.PI * 2) * 0.03, 0.06));
         P.reach(B.RUpperArm, B.RForearm, B.RHand, sp, fr.up.clone().negate().addScaledVector(fr.right, 0.7).addScaledVector(fr.fwd, -0.3));
@@ -419,7 +422,7 @@ window.OEBusk = (function () {
       switch (kind) {
         case 'open': return { pos: at(5.2 + back, 1.6 + drift, 1.75), look: at(0.6, 0, 1.1), cut };
         case 'back': return { pos: at(-1.4 - back * 0.4, -0.7, 1.72), look: at(4, 0.3, 1.2), cut }; // (over your shoulder to the ones who stopped, the street behind them)
-        case 'low': return { pos: at(1.25 + back * 0.4, -0.55 + drift * 0.5, 0.72), look: me.clone().add(V(0, -0.15, 0)), cut };
+        case 'low': return { pos: at(1.7 + back * 0.4, -0.75 + drift * 0.5, 0.95), look: me.clone().add(V(0, -0.2, 0)), cut };
         case 'wide': return { pos: at(7 + back, -2.5 - drift, 2.6), look: at(1.5, 0, 0.9), cut };
         case 'side': return { pos: at(1.2, 2.3 + back * 0.5, 1.45), look: me, cut };
         default: return { pos: at(2.4 + back - drift * 0.5, 0.35, 1.48), look: me, cut };
@@ -452,8 +455,8 @@ window.OEBusk = (function () {
     return {
       action, update, camera, overlay, key, letGo, press, choose, setup, pack, end, render,
       get on() { return !!on; }, get phase() { return on ? on.phase : null; }, get pitches() { if (!pitches && o.walkable) pitches = findPitches(); return pitches; },
-      get state() { return on ? { phase: on.phase, band: on.band, songs: on.songs, crowd: on.crowd.length, there: on.crowd.filter(c => c.there).length, peak: on.peak || 0, coins: on.coins.length, yen: on.yen, haru: on.haru, shot: !!on.shot, last: on.last, figure: !!(on.F && on.F.ok), kit: on.kit ? Object.keys(on.kit) : [] } : null; },
-      get song() { const S = on && on.song; return S ? { id: S.s.id, T: S.T, line: S.line, hits: S.hits, n: S.n, end: S.end, audio: S.src.length ? 'buffer' : S.tune ? 'tune' : null, next: P.next(S.notes, S.T) } : null; },
+      get state() { return on ? { phase: on.phase, band: on.band, songs: on.songs, crowd: on.crowd.length, there: on.crowd.filter(c => c.there).length, peak: on.peak || 0, coins: on.coins.length, yen: on.yen, haru: on.haru, shot: !!on.shot, last: on.last, why: on.why || '', figure: !!(on.F && on.F.ok), kit: on.kit ? Object.keys(on.kit) : [] } : null; },
+      get song() { const S = on && on.song; return S ? { id: S.s.id, T: S.T, line: S.line, hits: S.hits, n: S.n, end: S.end, audio: S.src.length ? 'buffer' : S.tune ? 'tune' : null, next: P.next(S.notes, P.songNow(S, A)) } : null; },
       get songs() { return songs; }, get last() { return lastSet; }, get figure() { return on && on.F; }, get kit() { return on && on.kit; },
     };
   }

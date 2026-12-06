@@ -50,11 +50,19 @@ window.OEPerform = (function () {
     L.clear = () => { marks.innerHTML = ''; L.notes = []; };
     return L;
   }
-  // a press's time on the song's clock: the clock read this frame, less how long ago (on the page's clock) the press was
-  // made, less the lean the player has shown (a positive lean: presses come late)
+  // a press's time on the song's clock: the clock read now (the audio's own where it plays, else the frame's advanced by
+  // the time since that frame), less how long ago (on the page's clock) the press was made, less the lean the player has
+  // shown (a positive lean: presses come late). A frame can be 100 ms old on a slow device: the song's time at the last
+  // frame is not the time of the press
   function pressAt(T, stamp, lean) {
     const ago = stamp ? clamp((performance.now() - stamp) / 1000, 0, 0.25) : 0;
     return T - ago - (lean || 0);
+  }
+  // the song's clock now: audio (a buffer started at t0 on the context, or a tune's element), else frames
+  function songNow(S, A) {
+    if (S.src && S.src.length && A.ctx && A.ctx.state === 'running') return A.ctx.currentTime - S.t0;
+    if (S.tune && S.tune.el && !S.tune.el.paused) return S.tune.el.currentTime;
+    return S.T + (S.atMs ? (performance.now() - S.atMs) / 1000 : 0);
   }
   function learn(lean, dt) { return clamp((lean || 0) * 0.85 + dt * 0.15 * 0.6, -0.09, 0.09); } // (a little of each press's error, never more than 90 ms)
 
@@ -322,7 +330,7 @@ window.OEPerform = (function () {
     return add;
   }
   return {
-    IN, NEAR, LEAD, judge, next, lane, pressAt, learn,
+    IN, NEAR, LEAD, judge, next, lane, pressAt, songNow, learn,
     figure, restore, aim, reach, turn, frame, stand, grip,
     guitar, keyboard, micStand, amp, caseOpen, headset,
     MOVES, moveAt, dance,
