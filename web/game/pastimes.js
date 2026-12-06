@@ -53,7 +53,7 @@ window.OEPastimes = (function () {
     let roomFrom = null, roomShot = null;
     const roomUi = () => ({ say: t_ => say(t_), buttons: l => buttons(l), head: (a, b) => { uiMake(); ui.$('gp-series').textContent = a; ui.$('gp-count').textContent = b; },
       fade: v => { uiMake(); ui.fade.classList.toggle('on', !!v); },
-      mode: v => { uiMake(); ui.el.hidden = !v; ui.$('gp-card').hidden = true; ui.crank.hidden = true; o.stage.classList.toggle('pastime', !!v); if (v && o.keysClear) o.keysClear(); if (v) { held.clear(); if (!roomFrom) roomFrom = { pos: o.camera.position.clone(), look: o.look().clone() }; } else roomFrom = null; } });
+      mode: v => { uiMake(); ui.el.hidden = !v; ui.$('gp-card').hidden = true; ui.crank.hidden = true; o.stage.classList.toggle('pastime', !!v); if (v && o.keysClear) o.keysClear(); if (v) { held.clear(); if (!roomFrom) roomFrom = { pos: o.camera.position.clone(), look: o.look().clone() }; } else { roomFrom = null; const P = o.purse && o.purse(); if (P && P.hide) P.hide(); } } }); // (the walk handed back: the purse's plate a room put up goes with its bar, docs/PURSE.md "Shown only while it matters")
     const roomDone = get => () => { const S = get().street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.3, y: S.at[1] + S.n[1] * 1.3, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && roomShot) o.ended({ pos: o.camera.position.clone(), look: roomShot.look.clone() }); roomShot = null; roomFrom = null; };
     let karaoke = null, ramen = null, live = null, busk = null;
     if (window.OEKaraoke) karaoke = OEKaraoke.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, ui: roomUi(), done: roomDone(() => karaoke) });

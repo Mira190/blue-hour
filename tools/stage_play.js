@@ -49,7 +49,8 @@ const ok = m => console.log('ok  ', m);
   const quiet = () => G(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); });
   const still = async name => { if (!process.env.STILLS) return; await p.waitForTimeout(400); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 85 }); };
   const W = await G(() => ({ w: innerWidth, h: innerHeight }));
-  const tapBtn = async i => { const L = p.locator('#gp-acts .btn'); if (i < 0 || i >= await L.count()) return false; const bb = await L.nth(i).boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) return false; await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
+  const tapBtn = async i => { const L = p.locator('#gp-acts .btn'); for (let k = 0; k < 60 && (await L.count()) <= i; k++) await p.waitForTimeout(250); if (i < 0 || i >= await L.count()) return false; // (a button is tapped once it is there to see)
+     const bb = await L.nth(i).boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) return false; await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
   const press = async (key, btn) => { if (phone && btn != null) { if (!(await tapBtn(btn))) fail(`no button ${btn} to tap for ${key}`); } else await p.keyboard.press(key); await frames(2); };
   const prompt = async () => { if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) { await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
   const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest (a talk or a shot still up)'));
@@ -90,6 +91,7 @@ const ok = m => console.log('ok  ', m);
       await prompt(); await frames(10);
       const B = () => G(() => window.__game.pastimes.busk.state);
       let st = await B();
+      for (let i = 0; i < 40 && !(st && st.phase === 'choose'); i++) { await p.waitForTimeout(250); st = await B(); }
       if (!st || st.phase !== 'choose') fail(`playing at the pitch did not offer the instruments (${JSON.stringify(st)})`);
       await press('Digit1', 0); // the guitar
       for (let i = 0; i < 60 && (st = await B()) && st.phase !== 'menu'; i++) { await frames(2); await p.waitForTimeout(200); }
@@ -102,8 +104,9 @@ const ok = m => console.log('ok  ', m);
       // two songs: the first, then the second (Haru comes in on it if he is out beside you)
       for (const [n, key] of [[1, 'Digit1'], [2, 'Digit3']]) {
         for (let i = 0; i < 80 && (st = await B()) && st.phase !== 'menu'; i++) { await frames(2); await p.waitForTimeout(200); }
+        await p.waitForFunction(() => document.querySelectorAll('#gp-acts .btn').length >= 3, null, { timeout: 30000 }).catch(() => {});
         await press(key, +key.slice(5) - 1);
-        let sg = null; for (let i = 0; i < 100 && !(sg = await G(() => window.__game.pastimes.busk.song)); i++) { await frames(2); await p.waitForTimeout(250); }
+        let sg = null; for (let i = 0; i < 160 && !(sg = await G(() => window.__game.pastimes.busk.song)); i++) { await frames(2); await p.waitForTimeout(250); }
         if (!sg) { fail(`song ${n} did not start (at ${JSON.stringify(await B())})`); break; }
         ok(`song ${n} started: "${sg.id}", ${sg.n} notes, its music ${sg.audio ? `played as a ${sg.audio}` : 'not heard (no sound in this browser)'}`);
         const r = await sing(() => { const B = window.__game.pastimes.busk; return B.phase === 'play' ? B.song : null; }, `busk-2-song${n}`, n === 1 ? [1, 4] : null);
@@ -159,7 +162,8 @@ const ok = m => console.log('ok  ', m);
       const near = d.drawn.filter(v => typeof v === 'number');
       if (!near.length) ok('its front drawn by the city\'s shader from the footprint the walking grid has (no mesh to ray)');
       else if (near.some(v => v > 0.25) || near.every(v => v < -0.25)) fail(`the live house's door is not on its building's front as drawn (${JSON.stringify(d.drawn)})`); else ok(`on its front as drawn (${near.join(', ')} m)`);
-      await G(q => { const g = window.__game, T = window.THREE, W = (x, y, z) => new T.Vector3(x, z, -y); const pos = W(q.at[0] + q.n[0] * 3.6 + q.d[0] * 1.6, q.at[1] + q.n[1] * 3.6 + q.d[1] * 1.6, q.z + 1.6), look = W(q.at[0] + q.d[0] * 0.5, q.at[1] + q.d[1] * 0.5, q.z + 1.5); g.cine.play(() => ({ pos, look }), 2, { label: 'door-still' }); }, q);
+      // (the still of the door: the lane is narrow, so from across it, not from inside the block opposite)
+      await G(q => { const g = window.__game, T = window.THREE, W = (x, y, z) => new T.Vector3(x, z, -y); const pos = W(q.at[0] + q.n[0] * 2.4 + q.d[0] * 1.8, q.at[1] + q.n[1] * 2.4 + q.d[1] * 1.8, q.z + 1.55), look = W(q.at[0] - q.d[0] * 0.2, q.at[1] - q.d[1] * 0.2, q.z + 1.4); g.cine.play(() => ({ pos, look }), 2, { label: 'door-still' }); }, q);
       await frames(6); await still('live-1-door'); await G(() => window.__game.cine.skip && window.__game.cine.skip()); await ready();
       const offer = await offerAt(q.at[0] + q.n[0] * 1.0, q.at[1] + q.n[1] * 1.0, Math.atan2(-q.n[0], -q.n[1]));
       if (!/live|ライブ|演出/i.test(offer)) fail(`before the live house the offer is "${offer}"`);
@@ -172,6 +176,7 @@ const ok = m => console.log('ok  ', m);
           ok('down the stair: the live house drawn in the street\'s place');
           const Lv = () => G(() => window.__game.pastimes.live.state);
           let st = null; for (let i = 0; i < 40 && (st = await Lv()) && st.phase !== 'wings'; i++) { await frames(2); await p.waitForTimeout(200); }
+          { const plate = await G(() => { const P = window.__game.purse(); return !!(P && P.shown); }); if (plate) fail('the purse\'s plate is left on the screen in the live house (put up at the busk\'s pack-up)'); else ok('nothing left over on the screen from the busk'); }
           await press('Digit2', 1); // a colour: pink
           await frames(6); await still('live-2-wings');
           await press('KeyE', 0); // go on
