@@ -63,7 +63,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       behindTaxi(back) {
         const P = g.player, S = g.pursuit();
         for (let i = 0; i < 400; i++) {
-          const cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && c.v > 4 && Math.hypot(c.x - P.x, c.y - P.y) < 350);
+          const cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && c.v > 3 && Math.hypot(c.x - P.x, c.y - P.y) < 500);
           for (const c of cs) {
             const fx = Math.sin(c.h), fy = Math.cos(c.h), x = c.x - fx * back, y = c.y - fy * back, f = g.nav.floorAt(x, y, c.z + 2);
             if (!f || Math.abs(f.z - c.z) > 0.8 || (g.nav.carriageway && g.nav.carriageway(x, y) !== true)) continue;
@@ -73,8 +73,9 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
             Object.assign(st, { x, y, z: f.z, h: c.h, vx: fx * c.v, vy: fy * c.v, v: c.v, speed: c.v, r: 0, steer: 0 });
             m.C.place(x, y, f.z, c.h);
             Object.assign(P, { x, y, z: f.z, h: c.h });
-            g.advance(0.05);
-            if (S.taxiAhead() === c) return { c: [c.x, c.y], v: c.v };
+            // (a second behind it at its pace, so that the chase camera has come round behind your car: it eases after a car set down)
+            for (let k = 0; k < 10 && c.line >= 0; k++) { const fx2 = Math.sin(c.h), fy2 = Math.cos(c.h), x2 = c.x - fx2 * back, y2 = c.y - fy2 * back; Object.assign(st, { x: x2, y: y2, h: c.h, vx: fx2 * c.v, vy: fy2 * c.v, v: c.v, speed: c.v }); m.C.place(x2, y2, st.z, c.h); Object.assign(P, { x: x2, y: y2, h: c.h }); g.cam.yaw = c.h; g.advance(0.1); }
+            if (c.line >= 0 && S.taxiAhead() === c) return { c: [c.x, c.y], v: c.v };
           }
           g.advance(0.25);
         }
@@ -89,7 +90,10 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         const at = s.s - back;
         D.path.at(at, q);
         const h = Math.atan2(q.hx, q.hy), lx = Math.cos(h), ly = -Math.sin(h);
-        const x = q.x + lx * side, y = q.y + ly * side;
+        // (where it rides across its way, as far off the line as it is now; a car beside it on the side away from its kerb)
+        const here = {}; D.path.at(s.s, here); const hh = Math.atan2(here.hx, here.hy), off = (s.x - here.x) * Math.cos(hh) - (s.y - here.y) * Math.sin(hh);
+        const sg = side ? (off > 0 ? -1 : 1) : 0, lat = off + sg * side;
+        const x = q.x + lx * lat, y = q.y + ly * lat;
         Object.assign(st, { x, y, z: q.z, h, vx: Math.sin(h) * s.v, vy: Math.cos(h) * s.v, v: s.v, speed: s.v, r: 0, steer: 0 });
         m.C.place(x, y, q.z, h);
         Object.assign(g.player, { x, y, z: q.z, h });
@@ -175,7 +179,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       const mid = await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 30; i++) { window.__pp.follow(28); g.advance(0.1); } return window.__pp.read(); });
       if (!/尾行/.test(mid.panel) || !/\d+ m/.test(mid.panel)) fail(`tail: the corner's panel says "${mid.panel}"`); else ok(`tail: the corner says "${mid.panel}"`);
       await shot('1-tail');
-      const r = await playOn('tail', 'window.__pp.follow(28)');
+      const r = await playOn('tail', 'window.__pp.follow(Math.abs(S.job.o.drv.st.v) < 1 ? 13 : 28)');
       if (judge('tail, followed at 28 m', r, 'won:seen')) {
         const after = await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 30 && !g.dlg.open; i++) { g.advance(0.1); await new Promise(r => setTimeout(r, 100)); } const l = g.dlg.line; const k = JSON.parse(localStorage.getItem('bh.pursuit.v1') || '{}'); return { said: l ? l.text : '', who: l && l.npc ? l.npc.name : '', kept: k.tail }; });
         if (!after.said) fail('tail: won, but nobody told what you saw'); else ok(`tail won in ${r.t} s, ${r.score} points, peak suspicion kept low: "${after.said.slice(0, 90)}" (${after.who})`);

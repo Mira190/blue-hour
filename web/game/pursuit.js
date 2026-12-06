@@ -63,6 +63,11 @@ window.OEPursuit = (function () {
   const SNATCH_AT = { first: 75, every: [160, 320] };          // s before a snatch can first happen near you; between
   const AHEAD = [16, 75];                                        // m ahead of your car a taxi to be followed is offered
   const DENSE = 22;                                              // cars within 150 m: heavy traffic
+  const NEAR = 12;                                               // m: within this it is in sight whatever the frame holds (beside you, out of a phone's narrow frame, it is still seen through the side window)
+  // (never begun by itself in a browser driven by a harness: a snatch that came of its own accord took E from the share
+  // cycle under walk_play's bicycle beat. A harness that wants them sets window.__pursuitOn; tools/pursuit_play.js begins
+  // its own with offer() and start())
+  const ownAccord = () => !(typeof navigator !== 'undefined' && navigator.webdriver && !window.__pursuitOn);
   const CLIENTS = [ // who rings, the hours they ring at, the body of the one in the back
     { id: 'mother', from: '17:30', to: '23:30', want: 'M' },
     { id: 'husband', from: '16:00', to: '01:30', want: 'W' },
@@ -327,7 +332,7 @@ window.OEPursuit = (function () {
       job.allT += dt; st.t = ctx.clock() - job.t0;
       if (job.out) return revealTick(dt);
       const d = Math.hypot(s.x - me.x, s.y - me.y); st.d = d;
-      const seen = d < job.far && ctx.seen(s.x, s.y, s.z + 1.2);
+      const seen = d < NEAR || (d < job.far && ctx.seen(s.x, s.y, s.z + 1.2));
       if (seen) { job.seenT += dt; st.lostT = Math.max(0, st.lostT - dt * 3); } else st.lostT += dt;
       st.inSight = job.seenT / Math.max(0.01, job.allT);
       // suspicion: close behind it as it moves, more on its bumper; close at a stop only a little (a queue at a light
@@ -458,7 +463,7 @@ window.OEPursuit = (function () {
       }
       if (job.caught) return caughtTick(dt);
       job.allT += dt; st.t = ctx.clock() - job.t0;
-      const seen = d < job.far && ctx.seen(s.x, s.y, s.z + 1.0);
+      const seen = d < NEAR || (d < job.far && ctx.seen(s.x, s.y, s.z + 1.0));
       if (seen) { job.seenT += dt; st.lostT = Math.max(0, st.lostT - dt * 3); } else st.lostT += dt;
       st.inSight = job.seenT / Math.max(0.01, job.allT);
       if (st.lostT > job.unseen || st.t > SNATCH.limit) return end('lost', 'gone');
@@ -597,7 +602,7 @@ window.OEPursuit = (function () {
       if (dt > 0) {
         ringTick(dt);
         const me = ctx.me();
-        if (!job && !ring) { if (me.mode === 'car') offerTick(dt); snatchTick(dt); }
+        if (!job && !ring && ownAccord()) { if (me.mode === 'car') offerTick(dt); snatchTick(dt); }
         if (job) {
           if (!(job.kind === 'tail' && job.out)) stepVehicle(job.o, dt); else drawVehicle(job.o, dt);
           // nobody of the crowd inside the pursued's body while it moves (the driver stops for them: this is the record a
@@ -633,7 +638,9 @@ window.OEPursuit = (function () {
     function jolt(kind, what) {
       if (!job) return;
       if (kind === 'red' && job.kind === 'tail' && !job.out && st.d < 80) { st.sus = clamp(st.sus + TAIL.red, 0, 1); st.peak = Math.max(st.peak, st.sus); ev('red'); if (st.sus >= 1) end('lost', 'made'); }
-      if (kind === 'bump' && what === 'person' && job.kind === 'snatch' && job.chasing && !job.caught) { st.hit = { what: 'person' }; end('lost', 'hurt'); }
+      if (kind === 'bump' && what === 'person' && job.kind === 'snatch' && job.chasing && !job.caught) { st.hit = { what: 'person' }; end('lost', 'hurt'); return; }
+      // (your car into the bicycle: the cars' own bump, the bicycle a body of the traffic's to your car, game.js cars.extra)
+      if (kind === 'bump' && what === 'car' && job.kind === 'snatch' && job.chasing && !job.caught && st.d < 4) { st.hit = { what: 'bicycle' }; end('lost', 'rammed'); }
       if (kind === 'bump' && what === 'car' && job.kind === 'tail' && !job.out && st.d < 8) { st.sus = 1; st.peak = 1; end('lost', 'made'); }
     }
     function cars() {
