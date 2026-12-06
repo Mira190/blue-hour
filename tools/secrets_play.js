@@ -143,7 +143,9 @@ const ok = m => console.log('ok  ', m);
     }, label);
     camBad.push(...r);
   };
-  if (ONLY !== 'river') {
+  // (ONLY=leg: only the walk from the end of Nonbei's east lane to the river's head, the longest leg)
+  if (ONLY === 'leg') await G(L => { const g = window.__game; g.spawn([L[0][0] + (L[1][0] - L[0][0]) * 0.85, L[0][1] + (L[1][1] - L[0][1]) * 0.85]); for (let i = 0; i < 20; i++) g.frame(0.05); }, [D.nonbei.lanes[1].line[0], D.nonbei.lanes[1].line[D.nonbei.lanes[1].line.length - 1]]);
+  if (!ONLY) {
   const toMouth = await walkTo([mouth[0], mouth[1] - 1.2]);
   if (!toMouth.ok) fail(`from the walk's start ${start.map(v => v.toFixed(1))} the way to Nonbei's west lane was not walked: ${JSON.stringify(toMouth)}`);
   else ok(`walked from the walk's start to Nonbei's west lane in ${toMouth.secs.toFixed(0)} s (${toMouth.way} points)`);

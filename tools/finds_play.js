@@ -57,7 +57,8 @@ const ok = m => console.log('ok  ', m);
   if (!list) { fail('no notebook: window.__game.finds is missing'); await b.close(); process.exit(1); }
   const start = await G(() => { const s = window.__game.G ? window.__game.G.start : null; return s ? s.at : null; }) || [376.9, -1013.1];
   // the hour each is visited at: those of no hour at the walk's, then the day's, then the night's
-  const todo = list.filter(f => !ONLY || ONLY.includes(f.id)).sort((a, b) => ['', 'day', 'night'].indexOf(a.hour || '') - ['', 'day', 'night'].indexOf(b.hour || ''));
+  // (a hidden place's page is the place itself, noted by standing in it: secrets.js, held by tools/secrets_play.js)
+  const todo = list.filter(f => f.kind !== 'place' && (!ONLY || ONLY.includes(f.id))).sort((a, b) => ['', 'day', 'night'].indexOf(a.hour || '') - ['', 'day', 'night'].indexOf(b.hour || ''));
   const PHOTO = todo.find(f => f.id === 'sewer23') ? 'sewer23' : null;
   let hourNow = '';
   // (CLOCK=minutes: the whole visit at that minute of the evening, for stills; a thing of another hour is left out)
