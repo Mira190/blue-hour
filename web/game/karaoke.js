@@ -20,7 +20,7 @@
 window.OEKaraoke = (function () {
   const KEY = 'bh.karaoke.v1';
   const PRICE = 550;                       // half an hour and a drink, a weekday evening's price for one
-  const IN = 0.16, NEAR = 0.32;            // a press within IN of a note sings it; within NEAR, softly
+  const NEAR = 0.32;                      // a press within NEAR of a note sings it (perform.js judge: within its IN, brightly)
   const smooth = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const tex = (w, h, fn, rep) => {
@@ -469,7 +469,7 @@ window.OEKaraoke = (function () {
         <div class="gk-score" id="gk-score" hidden><span class="eyebrow" id="gk-score-eb"></span><b id="gk-points"></b><p id="gk-line"></p><span class="mono" id="gk-best"></span></div>`;
       o.stage.appendChild(el);
       const $ = id => el.querySelector('#' + id);
-      ui = { el, $, marks: $('gk-marks'), ring: $('gk-ring') };
+      ui = { el, $, marks: $('gk-marks'), ring: $('gk-ring'), lane: OEPerform.lane($('gk-lane')) }; // (the lane and its judging shared with a busk and the live house: perform.js)
       // a tap anywhere on the song sings (a phone's whole screen is the button: nothing to aim at)
       el.addEventListener('pointerdown', e => { if (on && on.song && on.phase === 'sing') { e.preventDefault(); if (A.start) A.start(); sing(); } });
       return ui;
@@ -537,7 +537,7 @@ window.OEKaraoke = (function () {
       }
       uiMake(); ui.el.hidden = false; ui.$('gk-score').hidden = true; ui.marks.innerHTML = '';
       ui.$('gk-song').textContent = titled(s);
-      S.dots = L.flatMap(l => l.notes.map(n => { const d = document.createElement('i'); ui.marks.appendChild(d); n.dot = d; return n; }));
+      S.dots = ui.lane.set(L.flatMap(l => l.notes));
       o.ui.mode(true); o.ui.say(''); o.ui.head('', '');
       o.ui.buttons([{ label: OEI18n.t('karaoke.btn.sing'), key: o.touch ? null : 'E', primary: true, act: () => sing() }, { label: OEI18n.t('karaoke.btn.stop'), key: 'Esc', act: () => finish(true) }]);
       o.stage.classList.add('karaoke-on');
@@ -553,17 +553,15 @@ window.OEKaraoke = (function () {
     // is only a shake of the tambourine
     function sing() {
       const S = on && on.song; if (!S || on.phase !== 'sing') return null;
-      let best = null, bd = NEAR;
-      for (const n of S.dots) { if (n.got) continue; const d = Math.abs(n.t - S.T); if (d < bd) { bd = d; best = n; } }
+      const j = OEPerform.judge(S.dots, S.T);
       S.shake = 1;
-      if (A.toy) A.toy('tamb', best ? 1 : 0.7);
-      if (!best) return null;
-      const k = bd <= IN ? 1 : 0.6;
+      if (A.toy) A.toy('tamb', j ? 1 : 0.7);
+      if (!j) return null;
+      const k = j.k, best = j.n;
       best.got = k; S.credit += k; S.hits++;
       S.warm = Math.min(1, S.warm + 0.35 * k); S.pulse = Math.max(S.pulse, k);
-      if (best.dot) best.dot.className = k === 1 ? 'got' : 'near';
-      ui.ring.classList.remove('hit', 'soft'); void ui.ring.offsetWidth; ui.ring.classList.add(k === 1 ? 'hit' : 'soft');
-      return { dt: +(S.T - best.t).toFixed(3), k };
+      ui.lane.hit(k, best);
+      return { dt: j.dt, k };
     }
     function finish(early) {
       const S = on && on.song; if (!S) return;
@@ -621,13 +619,7 @@ window.OEKaraoke = (function () {
         if (li !== S.line) { S.line = li; words(); }
         wipe();
         // the marks: each note's dot coming in from the right to the ring, gone a beat after it
-        const lead = 2.4;
-        for (const n of S.dots) {
-          const x = (n.t - S.T) / lead;
-          if (x > 1.05 || x < -0.25) { if (n.dot.style.display !== 'none') n.dot.style.display = 'none'; continue; }
-          n.dot.style.display = ''; n.dot.style.transform = `translateX(${(x * 100).toFixed(2)}cqw)`;
-          if (!n.got && x < -0.1 && !n.dot.className) n.dot.className = 'gone';
-        }
+        ui.lane.draw(S.T);
         ui.$('gk-time').style.transform = `scaleX(${clamp(S.T / S.end, 0, 1)})`;
         S.warm = Math.max(0, S.warm - dt * 0.35); S.pulse = Math.max(0, S.pulse - dt * 2.5); S.shake = Math.max(0, S.shake - dt * 5);
         sing01 = L.some(l => S.T >= l.t0 - 0.2 && S.T <= l.t1 - 0.3) ? 1 : 0;
