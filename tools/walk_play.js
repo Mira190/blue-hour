@@ -60,6 +60,8 @@
 //     body stands before it;
 //   - beside a share cycle in its port E (or a tap) does not put you on it riding, or stopped, the second button (X) does
 //     not put you beside it walking it and then stand it (bike.js; NO_BIKE=1 leaves it out);
+//   - at the helicopter's stick the second button does not offer the air challenges, their menu, a light check started
+//     from it with its line and lamps, and left again (aerial.js; NO_AIR=1 leaves it out);
 //   - on SHIBUYA SKY's roof Taro does not ask for the crossing from the helicopter (or a photograph from the roof on foot
 //     is taken for it), or over the crossing in the helicopter a photograph of it is not;
 //   - at the drink machines 45 m into Center Gai nothing offers a drink, the card is not charged its price, no can comes to
@@ -1610,6 +1612,31 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             if (!r.why.sees) { miss++; console.log(`  (${i + 1}: the crossing is not in the photograph: ${JSON.stringify(r.why)})`); }
           }
           (miss ? fail : ok)(`${N - miss} of ${N} more photographs from the helicopter have the crossing in them (AIR_WAIT=${W})`);
+        }
+        // the air challenges at the stick (aerial.js, chute.js; docs/AIR.md): the second button (G) names them and opens their
+        // menu, a light check is started from it, its line and the first gate's lamp come on, and G again leaves it
+        // (tools/air_play.js flies the courses and the jumps; NO_AIR=1 leaves this out)
+        if (!process.env.NO_AIR) {
+          const alt = await p.evaluate(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); return m && !m.hidden && t ? t.textContent : ''; });
+          if (!/air|空/i.test(alt)) fail(`at the stick on the walk, the second button does not offer the air challenges ("${alt}")`);
+          else {
+            if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyG');
+            await p.waitForTimeout(500);
+            const menu = await p.evaluate(() => { const g = window.__game; return { open: g.dlg.open, n: document.querySelectorAll('#gd-choices button').length }; });
+            if (!menu.open || menu.n < 4) fail(`G at the stick: no menu of the light checks and jumps (${JSON.stringify(menu)})`);
+            else {
+              if (phone) await press('#gd-choices button'); else await p.keyboard.press('Digit1');
+              await p.waitForTimeout(600);
+              const on = await p.evaluate(() => { const A = window.__game.air(), el = document.getElementById('g-air'); return { course: A.state.course, next: A.state.next, line: el && !el.hidden ? el.textContent : '', lamps: A.lamps().filter(l => l.visible).length }; });
+              if (on.course !== 'station' || !on.line || !on.lamps) fail(`a light check chosen from the menu: not started, or its line or lamps not shown (${JSON.stringify(on)})`);
+              else ok(`a light check started from the stick: "${on.line.slice(0, 60)}", ${on.lamps} searchlights up`);
+              await shot('7c-air');
+              if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyG');
+              await p.waitForTimeout(400);
+              const left = await p.evaluate(() => window.__game.air().state.course);
+              if (left) fail(`G again during a light check did not leave it (${left})`); else ok('and left again');
+            }
+          }
         }
         await p.evaluate(was => { const g = window.__game, s = g.heli.st; Object.assign(s, { x: was.x, y: was.y, z: was.z }); for (const k of ['vx', 'vy', 'vz', 'speed']) if (k in s) s[k] = 0; g.frame(0.05); }, back);
         await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 60 && !g.heli.st.landed; i++) g.advance(0.5, ['KeyC']); g.advance(1); });

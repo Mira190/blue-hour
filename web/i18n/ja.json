@@ -2471,5 +2471,9 @@
   "dyn.air.phase.fall": "自由落下",
   "dyn.air.phase.open": "開傘中",
   "dyn.air.phase.canopy": "キャノピー飛行",
-  "dyn.air.phase.landed": "着地"
+  "dyn.air.phase.landed": "着地",
+  "walk.keys.chute_touch": "ボタンで開傘、その後フレア · スティックで旋回、手前でブレーキ",
+  "walk.keys.open_flare": "開傘、そしてフレア",
+  "walk.keys.brakes": "ブレーキ",
+  "walk.keys.track": "トラック"
 }

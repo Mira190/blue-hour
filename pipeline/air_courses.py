@@ -37,11 +37,11 @@ FROM_M = 100.0        # night.json aviation.from_m: the towers that carry warnin
 
 # (tower ways in the order flown; r the gate's radius: the difficulty; wind: the course's own gusts over the weather's)
 COURSES = [
-    {"id": "station", "tier": 1, "r": 18.0, "gust": 0.0, "par": 95,
+    {"id": "station", "tier": 1, "r": 18.0, "gust": 0.0,
      "towers": ["w617560918", "w204091879", "w521438304", "w1200029947", "w55588118", "w87250190"]},
-    {"id": "hill", "tier": 2, "r": 13.0, "gust": 0.5, "par": 110,
+    {"id": "hill", "tier": 2, "r": 13.0, "gust": 0.5,
      "towers": ["w1031373713", "w204091879", "w617560918", "w55588118", "w87250190", "w1246201081"]},
-    {"id": "crowns", "tier": 3, "r": 9.0, "gust": 1.0, "par": 150,
+    {"id": "crowns", "tier": 3, "r": 9.0, "gust": 1.0,
      "towers": ["w1031373713", "w204091879", "w617560918", "w521438304", "w55441040", "w1200029947", "w55588118",
                 "w54500467", "w1246201081"]},
 ]
@@ -223,7 +223,7 @@ def main():
             if math.dist(gates[i]["at"], gates[i + 1]["at"]) < 40:
                 bad.append(f"{C['id']} gates {i + 1} and {i + 2} under 40 m apart")
         L = sum(math.dist(gates[i]["at"], gates[i + 1]["at"]) for i in range(len(gates) - 1))
-        courses.append({"id": C["id"], "tier": C["tier"], "gust": C["gust"], "par": C["par"], "len": round(L), "gates": gates})
+        courses.append({"id": C["id"], "tier": C["tier"], "gust": C["gust"], "len": round(L), "gates": gates})
         print(f"air_courses: {C['id']}: {len(gates)} gates, {L:.0f} m, from {min(g['at'][2] for g in gates):.0f} to {max(g['at'][2] for g in gates):.0f} m up")
 
     # the jumps' targets

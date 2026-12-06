@@ -2471,5 +2471,9 @@
   "dyn.air.phase.fall": "自由落体",
   "dyn.air.phase.open": "开伞中",
   "dyn.air.phase.canopy": "伞下飞行",
-  "dyn.air.phase.landed": "已着陆"
+  "dyn.air.phase.landed": "已着陆",
+  "walk.keys.chute_touch": "按钮开伞，开伞后拉刹 · 摇杆转向，往后拉刹车",
+  "walk.keys.open_flare": "开伞，再拉刹",
+  "walk.keys.brakes": "刹车",
+  "walk.keys.track": "前冲滑行"
 }

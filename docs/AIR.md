@@ -52,9 +52,12 @@ Three rounds of the towers round the station, a gate at each tower's warning lig
   margin (a Viterbi search over the candidates). It fails, and writes nothing, where a gate has no room, a way meets a
   wall, two gates stand under 40 m apart, or a gate lies more than 380 m from the hero level's middle.
 - **Its lamp.** A searchlight on that roof corner (a drum on a yoke, its lens lit) shines from the light through the
-  gate's middle and on into the sky. Its shaft is a cone, as wide at the gate as the gate's lit middle. It is drawn as
-  a volumetric spotlight is: brightest along its axis, fading at its edges as seen side-on and along its length. By day
-  it is faint, at dusk and at night it is what you fly by, and in the rain the drops light it more.
+  gate's middle and on into the sky. Its shaft is a searchlight's, under two degrees across: a metre or so wide where it
+  crosses the way, some nine at its far end. A first try drew it as wide as the gate, and seen near its axis it was a
+  grey veil over half the picture. The gate is the air round the shaft there: its sight on the screen is as wide as the
+  gate, and a pass anywhere inside it counts. The shaft is drawn as a volumetric spotlight is: brightest along its axis,
+  fading at its edges as seen side-on and along its length. By day it is faint, at dusk and at night it is what you fly
+  by, and in the rain the drops light it more.
 - **The next and the one after.** The gate to fly has its beam swung down across your way. The one after shows its beam
   pointing up into the sky, dimmer, so the player always sees two ahead. Passed, the tower's warning light answers: it
   blinks four times, with a white flash at the first, as a lamp under test does. Then the beam swings back up into the
@@ -107,13 +110,22 @@ is offered over 150 m.
   | three quarters | 2.9 | 3.0 |
   | full | 1.0 | 5.2 |
 
-  The airspeed lags the setting: the wing surges and settles over a second or two. A toggle turn (one side down) yaws it
-  up to 1.4 rad/s (a full turn in about 4.5 s at full flight). A turn sinks it more, and the jumper swings out under it,
-  banked by the turn: tan(bank) = speed × turn rate / g. The way over the ground is the wing's airspeed plus the
-  weather's wind, which is stronger with height.
-- **The flare.** Both toggles down fast from full flight turns the airspeed the wing has in hand into lift: it sinks
-  less by the surplus airspeed. For a second or two it barely comes down, and then it sinks as at full brakes. Flared at
-  about twice the body's height, it lands softly. Flared too high, you drop.
+  The airspeed lags the setting: it gathers over about 2.2 s, and bleeds off faster the deeper the brakes, whose drag it
+  is (1.2 s with none, 0.5 s at full brakes). The sink is the table's at the setting's own airspeed, divided by
+  (airspeed / the setting's airspeed)²: the wing's lift goes as the square of its speed, its lift coefficient set by
+  the brakes. So with speed in hand it is held up (the flare, and the surge when the brakes go down from full flight),
+  and with less it dives when the brakes are let up, to at most a third more sink.
+  - A toggle turn (one side down) yaws it up to 1.4 rad/s (a full turn in about 4.5 s at full flight). A turn sinks it
+    more, and the jumper swings out under it, banked by the turn: tan(bank) = speed × turn rate / g.
+  - The way over the ground is the wing's airspeed plus the weather's wind, which is stronger with height.
+  - A canopy that brushes a wall is swung off along it and fills again: turned away, its airspeed knocked down to 3 to
+    6 m/s but never to a stall. A first try stalled it against the glass, and it slid down Scramble Square's facade at
+    the full brakes' sink.
+- **The flare.** Both toggles down fast from full flight turn the airspeed the wing has in hand into lift. For a
+  second or two it barely comes down, and then it sinks as at full brakes. The timing is the skill:
+  - begun 2 to 3 m over the ground (about 0.65 s from it at the final's sink), it lands under 2 m/s down and 3.5 across;
+  - begun higher, it drops; lower, it lands hard.
+  Tuned offline against the USFS's 1 to 2 s of float.
 - **The landing.** On the walk's ground or a roof (nav.floorAt), with the walk's own solids holding you off walls on the
   way. It is soft under 2 m/s down and 4 m/s across, and rough otherwise: a parachute landing fall, the knees deep. It is
   scored by how far from the mark's middle the feet came down, and only on the mark's own roof or ground. A rough
@@ -212,13 +224,21 @@ No other game's look, names or designs were copied.
 
 ## What it was checked with, and what was not
 
-- `tools/air_play.js`, run by `tools/check.sh air` on a desktop and a phone. It flies each course gate to gate on a
-  steady hand through the course's wind, and fails on:
+- `tools/air_play.js`, run by `tools/check.sh air` on a desktop and a phone. The wind is pinned so that every run
+  flies the same air (2.5 m/s at 10 m from the north-west for the courses; `WIND=x,y`). It flies each course gate to
+  gate on a steady hand through that wind and the course's gusts, and fails on:
   - a gate not reached, not counted, or counted out of order;
   - the helicopter inside a building;
   - the camera behind something drawn near a gate;
   - a best time not kept.
-- It also jumps onto each mark and once away from one, and fails on:
+- It also jumps onto each mark and once away from one, and fails on the list below.
+  - The marks are flown for in still air. The jump leaves from the side whose glide line to the mark is clear (of
+    eight bearings, the one that stays 6 m over every roof longest), 400 m out, and pulls 300 m over the mark.
+  - Under the canopy a homing hand chooses its brakes every half second by flying the next minute ahead for eight
+    settings. It lets them up 35 m over the mark and flares 0.65 s from the ground.
+  - The wind's own work is checked apart: in a pinned wind the canopy's way over the ground must be its airspeed
+    plus the wind at its height.
+  - A first harness flew patterns into the wind and missed. The pilot was not the thing under test.
   - a landing off its ring or not soft;
   - one counted on the mark when it was not;
   - feet that sink or float more than 0.15 m against the drawn meshes (a ray down, as tools/drawn_seat.js);

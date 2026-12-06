@@ -152,7 +152,7 @@
 
 /* ---- the walk's air challenges (aerial.js, chute.js; docs/AIR.md): the round's line, as the story's goal is set, and the
    next gate's sight, its corners as the viewfinder's */
-.g-air { position: absolute; left: 50%; top: max(18px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 6; min-width: 220px; max-width: min(92vw, 420px);
+.g-air { position: absolute; left: 50%; top: calc(max(18px, env(safe-area-inset-top)) + 64px); transform: translateX(-50%); z-index: 6; min-width: 220px; max-width: min(92vw, 420px);
   box-sizing: border-box; padding: 0 18px; text-align: center; pointer-events: none; color: var(--ink); }
 .g-air.new { animation: g-air-in 0.9s var(--ease) both; }
 @keyframes g-air-in { 0% { opacity: 0; transform: translate(-50%, -8px); } 100% { opacity: 1; transform: translateX(-50%); } }

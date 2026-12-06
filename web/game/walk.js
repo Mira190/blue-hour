@@ -178,6 +178,8 @@ window.OEWalk = (function () {
         : `<span>${OEI18n.t('walk.keys.night_passes')}</span><span>${K('E')}${OEI18n.t('walk.keys.stand_up')}</span>`;
       if (m === 'seat') return ctx.touch ? OEI18n.t('walk.keys.seat_touch') // (on a perch: game.js, perch.js)
         : `<span>${OEI18n.t('walk.keys.drag_look')}</span><span>${K('Space')}${OEI18n.t('walk.keys.hold_evening')}</span><span>${K('E')}${OEI18n.t('walk.keys.stand_up')}</span>`;
+      if (m === 'chute') return ctx.touch ? OEI18n.t('walk.keys.chute_touch') // (a jump: chute.js)
+        : `<span>${K('Space')}${OEI18n.t('walk.keys.open_flare')}</span><span>${K('A')}${K('D')}${OEI18n.t('walk.keys.turn')}</span><span>${K('S')}${OEI18n.t('walk.keys.brakes')}</span><span>${K('W')}${OEI18n.t('walk.keys.track')}</span>`;
       if (m === 'heli') return ctx.touch ? OEI18n.t('walk.keys.heli_touch')
         : `<span>${K('Space')}${OEI18n.t('walk.keys.climb')}</span><span>${K('Shift')}${OEI18n.t('walk.keys.descend')}</span><span>${K('W')}${K('S')}${OEI18n.t('walk.keys.fly')}</span><span>${K('A')}${K('D')}${OEI18n.t('walk.keys.turn')}</span><span>${K('V')}${OEI18n.t('walk.keys.view')}</span><span>${K('E')}${OEI18n.t('walk.keys.get_out_landed')}</span>`;
       return ctx.touch
@@ -204,7 +206,7 @@ window.OEWalk = (function () {
       const r = ctx.ride ? ctx.ride() : { mode: 'foot' };
       const g = r.mode === 'car' ? `${Math.round(r.kmh)} km/h` : r.mode === 'heli' ? (r.rotor < 0.9 ? OEI18n.t('walk.hud.rotor', { pct: Math.round(r.rotor * 100) }) : OEI18n.t('walk.hud.heli', { kmh: Math.round(r.kmh), up: Math.round(r.up) })) : '';
       if (force || g !== shown.g) { const e = hud.querySelector('.g'); e.textContent = g; e.hidden = !g; }
-      if (r.mode !== mode && (r.mode === 'foot' || r.mode === 'car' || r.mode === 'heli' || r.mode === 'seat' || r.mode === 'wait')) { // (in or out: the keys for what you are in now, the first time on this walk)
+      if (r.mode !== mode && (r.mode === 'foot' || r.mode === 'car' || r.mode === 'heli' || r.mode === 'chute' || r.mode === 'seat' || r.mode === 'wait')) { // (in or out: the keys for what you are in now, the first time on this walk)
         mode = r.mode;
         if (!taught.has(mode)) { taught.add(mode); keys.innerHTML = keyLine(mode); keys.classList.add('on'); keysT = 0; walked = 0; lastXY = null; }
         else keys.classList.remove('on');

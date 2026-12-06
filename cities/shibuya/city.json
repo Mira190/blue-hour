@@ -1732,7 +1732,6 @@
             "id": "station",
             "tier": 1,
             "gust": 0.0,
-            "par": 95,
             "len": 518,
             "gates": [
               {
@@ -1789,7 +1788,6 @@
             "id": "hill",
             "tier": 2,
             "gust": 0.5,
-            "par": 110,
             "len": 761,
             "gates": [
               {
@@ -1846,7 +1844,6 @@
             "id": "crowns",
             "tier": 3,
             "gust": 1.0,
-            "par": 150,
             "len": 1108,
             "gates": [
               {

@@ -2485,5 +2485,9 @@
   "dyn.air.phase.fall": "Free fall",
   "dyn.air.phase.open": "Opening",
   "dyn.air.phase.canopy": "Under canopy",
-  "dyn.air.phase.landed": "Down"
+  "dyn.air.phase.landed": "Down",
+  "walk.keys.chute_touch": "The button opens the canopy, then flares · the stick turns, pulled back it brakes",
+  "walk.keys.open_flare": "open, then flare",
+  "walk.keys.brakes": "brakes",
+  "walk.keys.track": "track"
 }

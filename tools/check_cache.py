@@ -54,6 +54,7 @@ HARNESS = {
     'clip': ['tools/clip_check.js'], 'gl': ['tools/gl_error_probe.js', 'tools/sampler_probe.js'],
     'touch': ['tools/touch_check.js'], 'astc': ['tools/astc_check.js'], 'hold': ['tools/hold_check.js', 'tools/hold_depth.js', 'tools/crowd_colour.js', 'tools/far_tone.js'], 'game': ['tools/game_check.js'],
     'launch': ['tools/launch_check.js'],
+    'air': ['tools/air_play.js'],
     'i18n': ['tools/i18n_play.js', 'tools/talk_face.js'],
 }
 EXTRA = {k: ['cities/shibuya/city.json'] for k in ('story', 'story1', 'story2', 'story3', 'budget', 'budget1', 'budget2', 'budget3', 'budgetm', 'budgetm1', 'budgetm2', 'budgetm3', 'storyp', 'storyl')}  # (story_play.js reads it)

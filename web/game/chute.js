@@ -551,7 +551,7 @@ window.OEChute = (function () {
       const ph = st.phase, hx = Math.sin(st.h), hy = Math.cos(st.h);
       const under = ph === 'canopy' || ph === 'landed' || (ph === 'open' && st.open > 0.5);
       // free fall: above and behind, looking down past you; under the canopy: behind and a little below the wing, the way ahead
-      const back = under ? 9.5 : 6.5, up = under ? 3.2 : 4.5;
+      const back = under ? 10 : 5.2, up = under ? 1.4 : 2.6; // (under the canopy: a little below the wing, which fills the top of the picture)
       const T = st.jump && st.jump.target.at;
       camAt.copy(g.W(st.x, st.y, st.z + (under ? 2.4 : 0.8)));
       camWant.copy(g.W(st.x - hx * back, st.y - hy * back, st.z + up + (ph === 'landed' ? -1.2 : 0)));
@@ -563,8 +563,10 @@ window.OEChute = (function () {
       // (and above what is under the lens)
       const gz = g.nav.groundBelow(st.x - hx * back, st.y - hy * back, -camPos.z);
       if (camPos.y < gz + 1.2) camPos.y = gz + 1.2;
-      camLook.copy(g.W(st.x + hx * (under ? 14 : 4), st.y + hy * (under ? 14 : 4), st.z + (under ? -3 : -8)));
-      if (T && ph !== 'landed') { const tz = T.length > 2 ? T[2] : st.ground; v3.copy(g.W(T[0], T[1], tz)); camLook.lerp(v3, under ? 0.18 : 0.3); }
+      camLook.copy(g.W(st.x + hx * (under ? 20 : 4), st.y + hy * (under ? 20 : 4), st.z + (under ? 1.5 : -8)));
+      // (in free fall the look leans towards the mark below; under the canopy the view keeps its way ahead, the mark in it by
+      // the line's sight: pulled towards a mark 300 m off and 240 m below, it looked down past the wing)
+      if (T && ph !== 'landed' && !under) { const tz = T.length > 2 ? T[2] : st.ground; v3.copy(g.W(T[0], T[1], tz)); camLook.lerp(v3, 0.3); }
       return { pos: camPos, look: camLook };
     }
 
@@ -622,6 +624,28 @@ window.OEChute = (function () {
       }
       el.hidden = !on;
       if (on) { el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); }
+      if (!sight) {
+        sight = document.createElement('div'); sight.className = 'g-air-sight'; sight.hidden = true;
+        sight.innerHTML = '<i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><b></b>';
+        g.stage.appendChild(sight);
+      }
+      if (!on) sight.hidden = true;
+    }
+    // the mark's sight: the viewfinder's corners round its ring, with how far it is (as a gate's, aerial.js)
+    let sight = null;
+    function sightTick() {
+      const J = st.jump;
+      if (!sight) return;
+      if (!J || !st.phase || st.phase === 'landed' || (g.hidden && g.hidden())) { sight.hidden = true; return; }
+      const T = J.target.at, tz = T.length > 2 ? T[2] : st.ground, p = g.project(T[0], T[1], tz);
+      const W = g.stage.clientWidth, H = g.stage.clientHeight;
+      if (!p || p.x < 0 || p.x > W || p.y < 0 || p.y > H) { sight.hidden = true; return; }
+      const f = H / 2 / Math.tan(g.camera.fov * Math.PI / 360), cd = g.camera.position.distanceTo(v2.copy(g.W(T[0], T[1], tz)));
+      const half = clamp(J.r * f / Math.max(1, cd), 12, Math.min(W, H) * 0.4);
+      sight.hidden = false;
+      sight.style.transform = `translate(${(p.x - half).toFixed(1)}px, ${(p.y - half).toFixed(1)}px)`;
+      sight.style.width = sight.style.height = `${(2 * half).toFixed(1)}px`;
+      sight.querySelector('b').textContent = `${Math.round(Math.hypot(T[0] - st.x, T[1] - st.y, tz - st.z))} m`;
     }
     function hudLanded() { /* (the toast says it; the line holds the landing until you stand) */ }
     let hudT = 0;
@@ -691,6 +715,7 @@ window.OEChute = (function () {
       if (st.landing && !st.phase && marks && marks.visible && P().mode === 'foot' && g.clock() - (st.landedAt || 0) > 20) markLights(null);
       marksTick();
       hudTick(dt);
+      sightTick();
     }
     // (for harnesses and the game: whatever is armed, and the jump's state)
     return { tick, step, camera, jumpFromHeli, jumpFromDeck, deploy, action: () => null, alt, key, jumps, arm, best,

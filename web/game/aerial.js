@@ -38,17 +38,16 @@ void main() {
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
-  const BEAM_FRAG = `uniform vec3 uC; uniform float uA, uLen, uGate;
+  const BEAM_FRAG = `uniform vec3 uC; uniform float uA, uLen;
 varying float vAlong; varying vec3 vN; varying vec3 vW;
 #include <common>
 #include <fog_pars_fragment>
 void main() {
   vec3 v = normalize(cameraPosition - vW);
-  float side = pow(abs(dot(vN, v)), 1.6);
+  float side = pow(abs(dot(vN, v)), 3.0); // (soft at its edges: a shaft of lit haze, not a tube)
   float along = vAlong * uLen;
-  float fall = exp(-along / (uLen * 0.42)) * smoothstep(0.0, 6.0, along);
-  float gate = 1.0 + 0.6 * exp(-pow((along - uGate) / 6.0, 2.0));
-  float a = uA * side * fall * gate;
+  float fall = exp(-along / (uLen * 0.42)) * smoothstep(0.0, 6.0, along) * (1.0 - vAlong) * (1.0 - vAlong); // (to nothing at its far end)
+  float a = uA * side * fall;
   gl_FragColor = vec4(uC * a, 1.0);
   #include <fog_fragment>
   gl_FragColor.rgb *= a > 0.0 ? 1.0 : 0.0;
@@ -88,7 +87,7 @@ void main() {
       const lensM = new THREE.MeshBasicMaterial({ color: 0xfff4e0 });
       for (let k = 0; k < 3; k++) {
         const L = { gate: -1, aim: V().set(0, 1, 0), to: V().set(0, 1, 0), a: 0, aTo: 0, blink: 0, swing: 0 };
-        const geo = new THREE.CylinderGeometry(0.5, 1, 1, 28, 1, true);
+        const geo = new THREE.CylinderGeometry(0.02, 1, 1, 20, 1, true);
         geo.translate(0, -0.5, 0); // (its lens at the origin, the shaft down -y, turned to its aim)
         const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uC: { value: new THREE.Color(1.0, 0.93, 0.82) }, uA: { value: 0 }, uLen: { value: 100 }, uGate: { value: 30 } }]),
           vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true, toneMapped: false });
@@ -149,14 +148,15 @@ void main() {
         if (ang > 1e-4) { v1.crossVectors(L.aim, L.to); if (v1.lengthSq() < 1e-10) v1.set(1, 0, 0); v1.normalize(); L.aim.applyAxisAngle(v1, step).normalize(); }
         L.a += (L.aTo - L.a) * Math.min(1, dt * 1.6);
         const G = gateOf(L.gate);
-        const len = (L.shaft.material.uniforms.uGate.value || 30) + BEAM_LEN, half = G ? G.r * 0.62 : 8;
-        // the cone's spread: as wide at its gate as the gate's lit middle (a beam's width read as the gate)
-        const R = half * len / Math.max(8, L.shaft.material.uniforms.uGate.value);
+        const len = (L.shaft.material.uniforms.uGate.value || 30) + BEAM_LEN;
+        // the cone's spread: a searchlight's, under two degrees (a shaft a metre or so across where it crosses the way, some
+        // nine at its far end); the gate is the air round it there, its sight on the screen as wide as the gate
+        const R = 0.3 + len * 0.032;
         L.shaft.scale.set(R, len, R);
         L.shaft.quaternion.setFromUnitVectors(DOWN, L.aim);
         L.shaft.material.uniforms.uLen.value = len;
         // by day a searchlight's shaft is only faint; at dusk and night it is what the city sees; in rain the drops light it
-        L.shaft.material.uniforms.uA.value = L.a * (0.07 + 0.33 * night) * (1 + 0.6 * rain) * (0.92 + 0.08 * Math.sin(t * 7.3 + L.gate));
+        L.shaft.material.uniforms.uA.value = L.a * (0.08 + 0.42 * night) * (1 + 0.6 * rain) * (0.92 + 0.08 * Math.sin(t * 7.3 + L.gate));
         L.drum.quaternion.setFromUnitVectors(v2.set(0, 0, 1), L.aim);
         // the warning light: steady red; answering, it blinks four times and a white flash goes with the first
         const blinkOn = L.blink > 0 ? (Math.floor(L.blink * 4) % 2 === 0 ? 1 : 0.08) : 1;
@@ -358,7 +358,17 @@ void main() {
       if (C) hudTick(dt);
     }
 
-    return { tick, wind, alt, key, menu, start, stop, best, courses, fmt, pinWind: w => { windPin = w; },
+    // (for harnesses and stills: the course stood at gate k, the gates before it flown, its lamps as a flight leaves them)
+    function at(k) {
+      if (!C) return false;
+      st.next = k; if (st.t0 == null) st.t0 = flyT;
+      if (lamps) for (const L of lamps) if (L.gate !== k && L.gate !== k + 1) { L.aTo = 0; L.a = 0; L.gate = -1; L.group.visible = false; }
+      const L0 = useLamp(k, true); L0.aim.copy(L0.to); L0.a = 1;
+      if (k + 1 < C.gates.length) { const L1 = useLamp(k + 1, false); L1.aim.copy(L1.to); L1.a = L1.aTo; }
+      lastPos = null;
+      return true;
+    }
+    return { tick, wind, alt, key, menu, start, stop, at, best, courses, fmt, pinWind: w => { windPin = w; },
       get on() { return !!C; }, get course() { return C; }, state: st, get time() { return st.t0 == null ? null : flyT - st.t0; },
       // (for the harnesses: the lamps as they stand)
       lamps: () => (lamps || []).map(L => ({ gate: L.gate, a: +L.a.toFixed(3), aim: L.aim.toArray().map(v => +v.toFixed(3)), blink: +L.blink.toFixed(2), visible: L.group.visible })) };
