@@ -322,7 +322,6 @@ window.OEPastimes = (function () {
       { const v = vending && !play && !collOpen && !roomOn() && !vending.on ? vending.action() : null; if (v) return v; }
       if (arcade && !play && !collOpen && arcade.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('arcade.act.enter'), act: () => arcade.enter() };
       if (!play && !collOpen) for (const q of sites) if (q.root && !roomOn() && q.mod.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: q.id === 'karaoke' ? OEI18n.t('karaoke.act.enter', { price: `¥${q.mod.price}` }) : q.id === 'bar' ? OEI18n.t('bar.act.enter') : q.id === 'live' ? OEI18n.t(window.OEPerform && OEPerform.book().live.invited ? 'live.act.enter' : 'live.act.look') : OEI18n.t('ramen.act.enter'), act: () => q.mod.enter() };
-      { const b = busk && !play && !collOpen && !roomOn() ? busk.action() : null; if (b) return b; }
       const u = near(player.x, player.y, player.z);
       if (!u) return null;
       return { key: 'E', walk: true, text: OEI18n.t('gacha.act.play', { series: OEI18n.t(`dyn.gacha.series.${u.series.id}`), price: `¥${u.series.price}` }), act: () => start(u) };
@@ -629,7 +628,8 @@ window.OEPastimes = (function () {
       renderer.autoClear = was;
     }
     return {
-      update, action, camera, overlay, key, tap, collection,
+      update, action, camera, buskAction: () => (o.isWalk() && busk && !play && !collOpen && !roomOn() ? busk.action() : null), // (asked last of the walk's offers, game.js: a busk never takes the press of something else there)
+      overlay, key, tap, collection,
       get on() { return !!play || collOpen || !!roomOn() || !!(vending && vending.on); }, get covers() { const r = roomOn(); return !!(r && r.covers); }, arcade, vending, konbini, karaoke, ramen, bar, live, busk, get shops() { return shops; }, sites: () => sites.map(q => ({ id: q.id, built: !!q.root, at: q.front && q.front.at, n: q.front && q.front.n, d: q.front && q.front.d, z: q.z })),
       get music() { return !!(karaoke && karaoke.song && karaoke.song.audio === 'tune'); }, get playing() { return play ? play.phase : null; }, get loaded() { return !!root; }, get places() { return places; },
       get book() { return book; }, get depth() { return depth; }, units: () => units, front: () => front, start, take, stop, crankTo: a => play && crankTo(a),

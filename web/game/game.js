@@ -4791,6 +4791,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }
     const la = life && life.action(); // a shop's counter, an event, a job's hand-over (life.js)
     if (la) return la;
+    // (last but a passer-by's hello, which a busy plaza would always have: a busker's pitch you stand on, pastimes.js busk; anything else there is offered first, a pass dropped at
+    // your feet by the Scramble's corner was not picked up for the busk's offer, 6 December 2026)
+    { const bk = walk && pastimes && pastimes.buskAction && player.mode === 'foot' ? pastimes.buskAction() : null; if (bk) return bk; }
     const pi = crowd.nearest(player.x, player.y, 2.4);
     if (pi >= 0) return { key: 'E', text: OEI18n.t('game.act.hello'), act: () => {
       const p = crowd.P[pi];

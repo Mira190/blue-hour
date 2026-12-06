@@ -29,6 +29,10 @@ streets the walk already has.
   - Each is the nearest open paving to its point that also has 2.5 m of paving in front for the case and the
     listeners (`findPitches`, the same `walkable` test as `happen.js`).
 - **When.** On foot, from 16:30 to 23:40. Never in the rain: an amp and a guitar do not go out in it.
+- **Never in the way.** The busk is offered only on the pitch itself (2.2 m), and after every other offer the walk has
+  there (a pass dropped at your feet, someone to talk to, a car, a stamp stand): only a passer-by's hello comes after it.
+  On this branch's runs a pass dropped by the corner pitch was not picked up because the busk took the press; this is
+  why. `tools/locals_play.js` plays that pass.
   - Busking at Hachiko is not permitted. The police move performers on as an obstruction under the Road Traffic Act
     (Japan Times, 2002). Tokyo's Heaven Artist licence covers only designated parks and facilities.
   - So a set is short: three songs at most, then "better to stop before the koban notices".

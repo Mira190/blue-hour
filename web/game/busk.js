@@ -22,7 +22,7 @@
 'use strict';
 window.OEBusk = (function () {
   const HOURS = [16 * 60 + 30, 23 * 60 + 40];
-  const NEAR_M = 3.2;                 // within this of a pitch, it is offered
+  const NEAR_M = 2.2;                 // on the pitch, it is offered (not merely near it: the street's own moments go on round it)
   const MAX = { high: 7, touch: 4 };  // listeners at most
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const smooth = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
