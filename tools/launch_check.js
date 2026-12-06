@@ -111,12 +111,13 @@ function keys() {
     if (e.isDirectory()) { if (e.name !== 'vendor' && e.name !== 'data' && e.name !== 'assets') scan(f); continue; }
     if (!/\.(js|html)$/.test(e.name)) continue;
     const text = fs.readFileSync(f, 'utf8');
-    // every key given to the storage as a literal, and every constant the files name a key by
-    for (const m of text.matchAll(/(?:local|session)Storage\.(?:get|set|remove)Item\(\s*(['"`])([^'"`$]*)/g)) if (!m[2].startsWith('bh-')) bad.push(`${path.relative(ROOT, f)}: ${m[2]}`);
+    // every key given to the storage as a literal, and every constant the files name a key by (the page's own are bh-*, and
+    // the walk's versioned stores bh.*: bh.gacha.v1, bh.purse.v1, bh.home.v1, bh.home.furnish; finds.js reads the first as a literal)
+    for (const m of text.matchAll(/(?:local|session)Storage\.(?:get|set|remove)Item\(\s*(['"`])([^'"`$]*)/g)) if (!/^bh[-.]/.test(m[2])) bad.push(`${path.relative(ROOT, f)}: ${m[2]}`);
     for (const m of text.matchAll(/\b(?:[A-Z_]*KEY|KEEP|WORDS|ALIVE|CLOSED)\b\s*=\s*(?:\(?\w*\)?\s*=>\s*)?(['"`])(oe3d-|oe-)/g)) bad.push(`${path.relative(ROOT, f)}: ${m[0].slice(0, 40)}`);
   } };
   scan(WEB);
-  check(!bad.length, `every storage key in web/ is the page's own, bh-* (${bad.length ? bad.slice(0, 4).join('; ') : 'none of the old project\'s'})`);
+  check(!bad.length, `every storage key in web/ is the page's own, bh-* or bh.* (${bad.length ? bad.slice(0, 4).join('; ') : 'none of the old project\'s'})`);
 }
 async function keysMoved(b, S) {
   const ctx = await b.newContext(SCREENS.desktop), p = await ctx.newPage();
