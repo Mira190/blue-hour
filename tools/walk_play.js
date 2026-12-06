@@ -686,9 +686,9 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       else if (!nb.slip) fail('the notebook: a thing noticed and no slip at the corner');
       else { ok(`the notebook: Hachiko's manhole cover noticed by looking, its slip "${nb.slip.slice(0, 60)}"`); await shot('7n-noticed'); }
       await press('#g-walk-acts [data-do="book"]'); await shown('#g-book');
-      const pg = await p.evaluate(() => { const e = document.getElementById('g-book'), P = e.querySelector('.gb-page'); return { open: !e.hidden, n: e.querySelectorAll('.gb-list button').length, h3: (P.querySelector('h3') || {}).textContent || '', note: (P.querySelector('.gb-note') || {}).textContent || '' }; });
+      const pg = await p.evaluate(() => { const e = document.getElementById('g-book'), P = e.querySelector('.gb-page'); return { open: !e.hidden, n: e.querySelectorAll('.gb-list li:not(.gb-tab) button').length, h3: (P.querySelector('h3') || {}).textContent || '', note: (P.querySelector('.gb-note') || {}).textContent || '' }; });
       if (!pg.open || pg.n < 1) fail(`the notebook does not open from the walk's button with a page (${JSON.stringify(pg)})`);
-      else { if (phone) { await press('#g-book .gb-list button'); await p.waitForTimeout(400); } ok(`the notebook opens from the walk's button: ${pg.n} page(s)`); await shot('7n-notebook'); }
+      else { if (phone) { await press('#g-book .gb-list li:not(.gb-tab) button'); await p.waitForTimeout(400); } ok(`the notebook opens from the walk's button: ${pg.n} page(s)`); await shot('7n-notebook'); }
       if (phone) await press('#g-book .gb-close'); else await p.keyboard.press('Escape');
       await gone('#g-book');
     }
