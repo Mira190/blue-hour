@@ -1752,10 +1752,15 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       const L = S.data.places.nonbei.lanes.find(q => q.id === 'west'), a = L.line[0], b = L.line[1], x = a[0] + (b[0] - a[0]) * 0.4, y = a[1] + (b[1] - a[1]) * 0.4;
       g.spawn([x, y]);
       for (let i = 0; i < 300 && !S.live().includes('nonbei'); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
-      Object.assign(g.player, { mode: 'foot', x, y, speed: 0, auto: null });
-      for (let i = 0; i < 6; i++) g.frame(0.05);
-      const root = S.root('nonbei');
-      return { built: S.live().includes('nonbei'), inside: S.inside && S.inside.id, sound: S.sound && S.sound.verb, lanterns: root ? root.userData.lanterns : 0, lamp: +S.U.uLamp.value.toFixed(2), glow: +S.U.uGlow.value.toFixed(2) };
+      // (stood there on foot until the game has counted you in the lane: from your car, the walk's third part, the first
+      // frames after a spawn still settle where you are)
+      for (let i = 0; i < 100 && !(S.inside && S.inside.id === 'nonbei'); i++) {
+        if (g.dlg.open && g.dlg.quit) g.dlg.quit();
+        Object.assign(g.player, { mode: 'foot', x, y, speed: 0, auto: null });
+        g.frame(0.05); if (i % 10 === 9) await new Promise(r => setTimeout(r, 0));
+      }
+      const root = S.root('nonbei'), me = g.player;
+      return { built: S.live().includes('nonbei'), inside: S.inside && S.inside.id, sound: S.sound && S.sound.verb, lanterns: root ? root.userData.lanterns : 0, lamp: +S.U.uLamp.value.toFixed(2), glow: +S.U.uGlow.value.toFixed(2), me: [+me.x.toFixed(1), +me.y.toFixed(1), me.mode], at: S.where(x, y) };
     });
     if (m.why || !m.built || m.inside !== 'nonbei' || m.sound !== 'lane' || m.lanterns < 10 || (m.lamp > 0.5 && m.glow < 0.8)) fail(`Nonbei Yokocho: ${JSON.stringify(m)}`);
     else ok(`Nonbei Yokocho: built, in the west lane with its sound, ${m.lanterns} lanterns (glow ${m.glow})`);
