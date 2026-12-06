@@ -1693,9 +1693,17 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           const alt = await p.evaluate(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); return m && !m.hidden && t ? t.textContent : ''; });
           if (!offered) fail(`at the stick on the walk, the second button does not offer the air challenges ("${alt}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game; return { mode: g.player.mode, why: g.bikeWhy(), photo: !!(g.photo && g.photo.on), dlg: g.dlg.open, air: !!g.air() }; }))})`);
           else {
-            await p.waitForFunction(() => !window.__game.dlg.open, null, { timeout: 15000, polling: 250 }).catch(() => {}); // (a line said in passing let pass first)
-            if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyG');
-            await p.waitForTimeout(500);
+            // (pressed as a player presses it: when the box is free and the button there; a line or a call that takes the box as
+            // the menu opens is let pass, and the button pressed again, three times at most: on a runner, Taro's errand moving
+            // on after the photograph took the box from the menu within half a second)
+            for (let k = 0; k < 3; k++) {
+              await p.waitForFunction(() => !window.__game.dlg.open, null, { timeout: 15000, polling: 250 }).catch(() => {});
+              await p.waitForFunction(() => { const m = document.getElementById('gp-alt'); if (!m || m.hidden) return false; const r = m.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && m.contains(top); }, null, { timeout: 30000, polling: 250 }).catch(() => {});
+              if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyG');
+              const up = await p.waitForFunction(() => { const d = window.__game.dlg; return d.open && /air|空|light|灯/i.test((document.getElementById('gd-name') || document.body).textContent + (d.line ? d.line.text : '')); }, null, { timeout: 3000, polling: 100 }).then(() => true, () => false);
+              if (up) break;
+              console.log(`(the air menu not up after press ${k + 1}: ${JSON.stringify(await p.evaluate(() => ({ open: window.__game.dlg.open, line: window.__game.dlg.line })))})`);
+            }
             // (its line typed out first, then the answers; the world held here types nothing, so the line is passed as a key or
             // a tap passes it, hud.js next)
             await p.evaluate(() => { const d = window.__game.dlg; if (d.open && !d.hasChoices) d.next(false, true); });
