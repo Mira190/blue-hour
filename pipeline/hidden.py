@@ -38,7 +38,9 @@ LANES = {
     "east": [[456.0, -966.0], [456.4, -954.0], [457.0, -946.3], [458.0, -931.0], [458.3, -924.0]],
 }
 FLOOR_M = 1.8    # the lane's slab, laid in bays this long (its joints)
-LANE_W = 1.9     # the clear width of a lane between its fronts (photographs: two people pass side on)
+# the width of a lane: the east one clear between its fronts (photographs: two people pass side on); the west one the
+# strip of the walkway along the viaduct in front of its row
+LANE_W = {"west": 3.2, "east": 1.9}
 BAY_M = 2.7      # a bar's front: Nonbei's are two to three metres (gltjp.com 10870: "about forty bars")
 # the bars' names, this game's own (none is a real bar's): what is written on a lantern or a lit sign
 NAMES = ["とり安", "酒処 灯", "ひさご", "鈴蘭", "なみき", "呑処 ゆき", "千鳥", "おかめ", "かすみ", "小町", "やまびこ",
@@ -111,7 +113,7 @@ def nonbei(G, B, game):
     heroes = [(h["at"][0], h["at"][1], h["r"]) for h in game.get("hero", []) if h.get("at") and h.get("r")]
     lanes, floor = [], []
     for name, line in LANES.items():
-        lanes.append({"id": name, "line": line, "w": LANE_W, "z": [round(G.at(*p), 3) for p in line]})
+        lanes.append({"id": name, "line": line, "w": LANE_W[name], "z": [round(G.at(*p), 3) for p in line]})
         for k in range(len(line) - 1):
             a, b = line[k], line[k + 1]
             n = max(1, math.ceil(math.hypot(b[0] - a[0], b[1] - a[1]) / FLOOR_M))
