@@ -2074,6 +2074,16 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // visitors are; null until its body has come. A look this body cannot wear (accessories with no bone of theirs to hang on)
   // passes to the next of the cast; none can wear it, one of them as they are
   function roomPerson(sex, k, extra) {
+    // (someone of the street come in as themselves, extra.character: the bar's regulars, nonbei.js, of locals.js's cast;
+    // null until their own body has come, and one of the cast for them if the library has no such character)
+    if (extra && extra.character) {
+      const c = extra.character, rest = Object.assign({}, extra); delete rest.character; delete rest.scale;
+      if (!lib || !(lib.npcs[c] || lib.heroes[c] || lib.info.characters[c])) return roomPerson(sex, k, Object.keys(rest).length ? rest : undefined);
+      if (!lib.tpl[c]) { lib.require(c); return null; }
+      let rig = null;
+      try { rig = makeRig(Object.assign({ clip: 'Idle' }, extra)); } catch (e) { return null; }
+      return rig && !rig.pending ? rig : null;
+    }
     undressed = undressed || new Set();
     visitCast = visitCast || realCast() || [];
     const l = visitCast.filter(c => lib && lib.npcs[c] && lib.npcs[c].sex === sex && !(extra && undressed.has(c))); if (!l.length) return extra ? roomPerson(sex, k) : null;
@@ -2107,8 +2117,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the field notebook on the walk: the street's small things, noticed by looking or photographed (finds.js, findkit.js; docs/FINDS.md)
   const finds = window.OEFinds && G.finds ? OEFinds.create({ data: G.finds, scene: world, stage, touch, low: QC.name === 'low' || !!touch, A, get camera() { return camera; }, get marks() { return marks; },
     // (the walk yours, not its opening's film: made then, its pictures and programs went in among the load's and your car's,
-    // and each thing made at once, outside the page's queue; so each is warmed as a car is, in the queue, and shown when in)
-    isWalk: () => !!walk && playing && stage.classList.contains('walk-on'), warm: obj => warmFor(obj), eye: () => [camera.position.x, -camera.position.z],
+    // and each thing made at once, outside the page's queue; so each is warmed as a car is, at the queue's head (now: what you are
+    // about to look at; behind the city's and the crowd's pictures, class 1, the lid waited minutes on a phone), and shown when in)
+    isWalk: () => !!walk && playing && stage.classList.contains('walk-on'), warm: obj => warmFor(obj, { now: true }), eye: () => [camera.position.x, -camera.position.z],
     // (what keeps the eye from noticing: '' when nothing does; a harness reads the word, finds.lookWhy)
     canLook: () => (!walk || !playing ? 'off' : !(player.mode === 'foot' || player.mode === 'seat' || player.mode === 'bike') ? player.mode : photo.on ? 'photo' : dlg.holds ? 'dialogue' : cine.active && cine.label !== 'crane' ? `cine ${cine.label}` : closeup ? 'closeup' : uiOpen() ? 'ui' : pastimes && pastimes.on ? 'pastime' : overture && overture.active ? 'overture' : ''),
     head: () => [player.x, player.y, player.z + 1.6],

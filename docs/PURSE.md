@@ -29,6 +29,8 @@ shows any of it: its episodes keep their own world.
 - **Where money comes from and where it goes.** Each source and each spend is small and easy to read.
   - It comes from the fares you drive (`fares.js` `arrive`): what the passenger paid, change kept and all, paid in as
     cash.
+  - It comes from a night's work behind the counter in Nonbei Yokocho (`nonbei.js`, docs/BAR.md): the mama's envelope,
+    ¥6,000, and what a customer leaves for you, paid in as cash.
   - It also comes from the shop's ATM: once a day, ¥5,000 from your own account, so a player who never drives a taxi is
     never stuck.
   - It goes on everyday things. Before this branch the capsule machines were free and the fares were a tally with
