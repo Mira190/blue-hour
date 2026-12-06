@@ -4047,6 +4047,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let voice = null, phoneBtn = null; // (the city's voice on the walk: its screens' own channel, the night's news, the phone's feed: voice.js, feed.js)
   let koban = null; // (the police box's eye on the walk: koban.js)
   let bike = null; // (the walk's bicycle: bike.js)
+  let air = null, chute = null; // (the walk's air challenges: the helicopter's courses, aerial.js, and the parachute, chute.js)
   const bikeOn = () => !!walk && !!walkUi && walkUi.walking && !cine.active && !(story && story.film); // (on the walk only, never in a case)
   let taken = null; // (a car taken on the walk: its driver and the street, taken.js)
   let loose = null; // (the street's loose things and the works yard, loose.js and site.js: on the walk only)
@@ -4456,6 +4457,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // height guess, its passport, its map that sent you anywhere at once, the phone, the taxi at the kerb and the route
     // keys opened panels of a game the story is not, and the map's Travel here could take a player out of a case)
     if (bike && bike.key(c)) return; // (the bicycle's bell, its walk beside you, an umbrella: bike.js)
+    if (chute && chute.key(c)) return; // (the parachute: jump, open, flare; its roof's menu: chute.js)
+    if (air && air.key(c)) return; // (the helicopter's courses: aerial.js)
     if (story && STORY_OFF.has(c) && !(c === 'KeyN' && walk && voice)) return; // (the phone on the walk: its feed and the night's news, voice.js)
     if (c === 'KeyE' || c === 'KeyF' && !(player.mode === 'ferry' || player.mode === 'rail' || player.mode === 'ride')) interact();
     else if (c === 'KeyF' && (player.mode === 'ferry' || player.mode === 'rail')) skip = !skip;
@@ -4518,7 +4521,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     look: (dx, dy) => { cam.yawTo = cam.pitchTo = null; cam.yaw += dx * 0.006; cam.pitch = Math.max(-0.25, Math.min(1.35, cam.pitch + dy * 0.005)); cam.lastInput = clockT; },
     changed: v => { if (player.mode === 'car') H.toast(v ? OEI18n.t('game.car.mouse.on') : OEI18n.t('game.car.mouse.off')); } }) : null;
   if (touch && $('#gm-steer')) $('#gm-steer').closest('.field').hidden = true; // (a phone steers with its stick)
-  on($('#gp-alt'), 'click', () => { const a = (bike && bike.alt()) || altAction(); if (a) { A.start(); a.act(); } });
+  on($('#gp-alt'), 'click', () => { const a = (bike && bike.alt()) || (chute && chute.alt()) || (air && air.alt()) || altAction(); if (a) { A.start(); a.act(); } });
   // on a phone the prompt is a button too, and two fingers on the picture zoom as the wheel does
   if (touch) on($('#gp-main'), 'click', () => interact());
   function zoom(f) {
@@ -4673,6 +4676,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       return null;
     }
     if (player.mode === 'bike') return bike ? bike.action() : null; // (on a bicycle: off it, on it again, its bell on a phone)
+    if (player.mode === 'chute') return null; // (in the air: its keys are the parachute's, chute.js alt)
     if (player.mode === 'car') return myCar.D.st.speed < 1.5 ? { key: 'E', walk: true, text: OEI18n.t('game.act.get_out'), act: exitCar } : null;
     if (player.mode === 'ride') return ride && ride.phase !== 'asking' && ride.drv.st.v < 0.5 ? { key: 'E', story: true, text: ride.phase === 'arrived' ? OEI18n.t('game.act.get_out_at', { name: ride.dest.name }) : OEI18n.t('game.act.get_out_here'), act: leaveRide } : null;
     if (player.auto) return player.auto.label ? { key: '', text: player.auto.label } : null;
@@ -4998,6 +5002,20 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (inside) viewBlend.t = 1; else blendFrom(0.8, true);
     A.thump();
     save();
+  }
+  // Out of the helicopter's door in the air (a jump, chute.js): you leave it in the hover, and its own pilot flies it home
+  // to its pad, over every roof on the way, as when it is called back from a street (heliHomeStep, from its climb)
+  function heliLeft() {
+    if (coachHeli && coachHeli.active) coachHeli.end();
+    player.rig.root.scale.setScalar(1); player.rig.reach = null;
+    const st = heli.st;
+    st.doorTo = 0;
+    if (!HELI_HOME) return;
+    const p = HELI_HOME.at, L = Math.hypot(p[0] - st.x, p[1] - st.y), ux = (p[0] - st.x) / (L || 1), uy = (p[1] - st.y) / (L || 1);
+    let top = Math.max(st.z, p[2]);
+    for (let s = 0; s <= L; s += 4) for (const w of [-16, -8, 0, 8, 16]) { const x = st.x + ux * s - uy * w, y = st.y + uy * s + ux * w; top = Math.max(top, nav.groundBelow(x, y, 2000)); }
+    heliHome = { phase: 'up', t: 4, cruise: Math.max(st.z, top + 25), bear: Math.atan2(ux, uy), v: 0, x0: st.x, y0: st.y, z0: st.z - 10, path: [] };
+    st.on = true; st.scripted = true; st.landed = false;
   }
   // the first flight in this browser (any map): a short coach, a step at a time, each ticked off as you do
   // it (onboard.js): wait for the rotor, climb, fly and turn, come down and land. Out before the end, it
@@ -5698,6 +5716,17 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       get A() { return A; }, blendFrom: (d, io) => blendFrom(d, io), carBoxes: (x, y, r) => carBoxes(x, y, r), k: c => k(c), clock: () => clockT, night: () => U.uNight.value,
       project: (x, y, z) => { markV.set(x, z, -y).project(camera); return markV.z > 1 || markV.z < -1 ? null : { x: (markV.x + 1) / 2 * stageW, y: (1 - markV.y) / 2 * stageH }; },
       on: () => bikeOn() && !dlg.open && !photo.on && !uiOpen(), hide: () => photo.on || cine.active || dlg.open });
+    // the walk's air challenges (aerial.js, chute.js; game.json walk.air, docs/AIR.md): a round of the towers' warning
+    // lights flown against the clock, and a parachute jump from the helicopter or SKY's roof onto a painted mark
+    if (window.OEAerial && window.OEChute && G.walk && G.walk.air) {
+      const project = (x, y, z) => { markV.set(x, z, -y).project(camera); return markV.z > 1 || markV.z < -1 ? null : { x: (markV.x + 1) / 2 * stageW, y: (1 - markV.y) / 2 * stageH }; };
+      const sky = (G.helipads || []).find(p => p.id === 'sky-pad');
+      const common = { data: G.walk.air, world, W, stage, camera, nav, touch, player, heli, H, dlg, project, get A() { return A; }, k: c => k(c), clock: () => clockT, night: () => U.uNight.value,
+        weather: () => OEWeather.S, purse: purseOf, on: () => bikeOn() && !photo.on && !uiOpen(), hidden: () => photo.on || cine.active || dlg.open };
+      chute = OEChute.create(Object.assign({}, common, { leaveHeli: () => heliLeft(), menu: () => air && air.menu(),
+        deck: (x, y, z) => !!sky && Math.hypot(x - sky.at[0], y - sky.at[1]) < 45 && z > sky.at[2] - 25, landed: () => save() }));
+      air = OEAerial.create(Object.assign({}, common, { jumps: () => chute.jumps() }));
+    }
     // the street's regulars who talk (locals.js; docs/LOCALS.md): four people with a routine by the clock and the sky, a
     // temper, a few things they care about and a memory of you, in the story's own box, camera and voices
     if (window.OELocals) locals = OELocals.create({ THREE, world, W, stage, lean: !!QC.lean,
@@ -6204,7 +6233,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       drawMini({ x: me.x, y: me.y, yaw: player.mode !== 'heli' ? cam.yaw : cam.mode === 'bird' ? heli.st.h : cam.mode === 'cockpit' ? heli.st.h - cam.lookYaw : cam.yaw, heading: player.mode === 'heli' ? heli.st.h : player.mode === 'ferry' ? player.vehicle.h : player.h,
         radius: mini.r += (radius - mini.r) * Math.min(1, dt * 2.5), route: guide.pts ? [[me.x, me.y]].concat(gold.ahead()) : null, icons, ride: rideRoute });
       if (!hud('#g-bigmap').hidden && Math.floor(clockT * 2) !== Math.floor((clockT - dt) * 2)) drawBig();
-      const bikeAlt = bike && bike.alt(), a = currentAction(), alt = bikeAlt || altAction();
+      const bikeAlt = (bike && bike.alt()) || (chute && chute.alt()) || (air && air.alt()), a = currentAction(), alt = bikeAlt || altAction();
       hud('#gp-alt').classList.toggle('walk-ok', !!bikeAlt);
       hud('#g-prompt').hidden = !a && !alt;
       hud('#gp-main').hidden = !a; hud('#gp-alt').hidden = !alt;
@@ -6312,7 +6341,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // quite still there. Where the street's sounds are lost below the roof's edge (audio.js reach), the wind is what
     // the deck is heard as, as a game's rooftop is
     const upM = Math.max(0, fz - Math.max(0, nav.terrain(fx, fy) || 0)), upK = Math.pow(Math.max(10, upM) / 10, 0.3), highK = smoothK(40, 200, upM);
-    if (A.wind && player.mode !== 'heli') A.wind(titleOn ? 0 : Math.max(Math.max(0, Math.min(1, (wS.windSpeed * upK - 4.5) / 14)), 0.34 * highK) * (inside ? 0.35 : closed ? 0 : 1), wS.gust); // (none in a lift or a room)
+    if (A.wind && player.mode !== 'heli' && player.mode !== 'chute') A.wind(titleOn ? 0 : Math.max(Math.max(0, Math.min(1, (wS.windSpeed * upK - 4.5) / 14)), 0.34 * highK) * (inside ? 0.35 : closed ? 0 : 1), wS.gust); // (none in a lift or a room)
   }
   // whose face moves this frame (faceWho, read by faceAfter as each is posed): the one whose line is being said, looking
   // at the player; the player, looking back at them (or with the camera close); and the nearest FACE_NEAR others within FACE_R of the camera, at
@@ -6394,7 +6423,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     else if (player.mode === 'heli') {
       const lift = (k('Space') ? 1 : 0) - (k('KeyC') || k('ShiftLeft') || k('ShiftRight') ? 1 : 0) + touchLift;
       const events = [];
-      const hin = { fwd: Math.max(-1, Math.min(1, fwd)), turn: Math.max(-1, Math.min(1, side)), lift: Math.max(-1, Math.min(1, lift)) };
+      const hin = { fwd: Math.max(-1, Math.min(1, fwd)), turn: Math.max(-1, Math.min(1, side)), lift: Math.max(-1, Math.min(1, lift)), wind: air ? air.wind(heli.st) : null }; // (wind: a course's air, aerial.js)
       heli.update(dt, bounds && playing ? bounds.fly(dt, heli.st, hin) : hin, events); // (turned back in an arc at the air's edge: bounds.js)
       if (D.district) { // a phone's district (pipeline/district.py): the helicopter keeps to it, and to the streets still built just past its edge
         const hs = heli.st, bx = Math.max(FRAME.x0 - DISTRICT_AIR, Math.min(FRAME.x1 + DISTRICT_AIR, hs.x)), by = Math.max(FRAME.y0 - DISTRICT_AIR, Math.min(FRAME.y1 + DISTRICT_AIR, hs.y));
@@ -6421,6 +6450,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       player.rig.animate(dt, 0, 'ground', clockT);
     } else if (player.mode === 'bike') {
       if (bike) bike.step(dt, held ? 0 : fwd, held ? 0 : side);
+    } else if (player.mode === 'chute') {
+      if (chute) chute.step(dt, held ? 0 : Math.max(-1, Math.min(1, fwd)), held ? 0 : Math.max(-1, Math.min(1, side))); // (the jumper and the wing posed and placed there: chute.js)
     } else if (player.mode === 'car') {
       carStep(dt, held ? 0 : fwd, held ? 0 : side);
     } else if (player.mode === 'ferry') {
@@ -6485,7 +6516,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }
     carsTick(dt);
     if (walk || ownCar || jacked || taking) takenTick(dt); // (and the cars to take made ready as you come near them)
-    if (player.mode !== 'heli' && player.mode !== 'car' && player.mode !== 'ride' && player.mode !== 'bike') { player.rig.root.position.copy(W(player.x, player.y, player.z)); player.rig.root.rotation.y = Math.PI - player.h; // (on a bicycle the rider is posed in its frame: bike.js)
+    if (player.mode !== 'heli' && player.mode !== 'car' && player.mode !== 'ride' && player.mode !== 'bike' && player.mode !== 'chute') { player.rig.root.position.copy(W(player.x, player.y, player.z)); player.rig.root.rotation.y = Math.PI - player.h; // (on a bicycle the rider is posed in its frame: bike.js)
       // on a stair or an escalator the floor walked on is the slope under the steps: the feet are set on the tread, not in it
       // (a stair: the tread you are over, its top the slope's height at its upper edge; an escalator, whose treads are not
       // modelled moving: most of a riser up)
@@ -6555,6 +6586,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (walk && koban && walkUi.walking && !photo.on && !cine.active) koban.tick(dt, { mode: player.mode, x: player.x, y: player.y, z: player.z, taken: !!(myCar && myCar.taken && player.mode === 'car'), bike: bike ? bike.offence() : '', speed: player.mode === 'car' && myCar ? Math.abs(myCar.D.st.speed) : 0 }); // (the koban's eye on the crossing, by the world's own step: koban.js)
     if (voice) voice.tick(dt, phoneBtn || (phoneBtn = stage.querySelector('#g-walk-acts [data-do="phone"]'))); // (the crossing's screens give way to the city's own channel now and then: voice.js)
     if (bike) bike.tick(dt, bikeOn()); // (the bicycles in their ports, the one you ride: bike.js)
+    if (air) air.tick(dt); // (a course's lamps, its gates passed, its line: aerial.js)
+    if (chute) chute.tick(dt); // (a jump's mark lit, its line: chute.js)
     crowd.update(dt, cx, cy, clockT, player.mode === 'foot' ? player : player.mode === 'bike' && bike ? bike.body() : player.mode === 'car' ? { x: player.x, y: player.y, h: player.h, speed: myCar.D.st.v, r: 1.1 } : null);
     if (colonies.length) {
       const L = dayLimits();
@@ -7519,6 +7552,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       camTarget.copy(eye); camSmooth.copy(eye);
       player.rig.root.visible = photo.on; // (through your own eyes: your hard hat is not in them)
       return;
+    }
+    if (player.mode === 'chute' && chute) { // a jump: behind the jumper, the wing and the mark in the picture (chute.js camera)
+      const s = chute.camera(dt);
+      if (s) { eye.copy(s.pos); live.pos.copy(eye); live.look.copy(s.look); live.half = 520; camTarget.copy(eye); camSmooth.copy(eye); player.rig.root.visible = true; return; }
     }
     let tx, ty, tz, follow;
     // (in the helicopter it looks a little ahead into a turn, as a chase camera leads a vehicle round a bend)
@@ -8525,7 +8562,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const flyover = { titlePose, marks: { MARK, mark }, camera: o => { flyCam = o ? { pos: W(...o.cam), look: W(...o.look), shadow: o.shadow || 600 } : null; }, restart: () => fromFlyover() };
   // the street's own people (regulars.js, issue 168): a few of the crowd with a routine the clock carries, on the walk
   if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; } }); // (the street's ground there, whatever floor you are on)
-  window.__game = { pastimes, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
+  window.__game = { pastimes, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },

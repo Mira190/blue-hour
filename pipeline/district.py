@@ -646,6 +646,14 @@ def cut_game(G, P, scene, R, city):
         parking = [q for q in b.get("parking", []) if inr(q["at"])]
         cut["bikes"] = [d["id"] for d in b.get("docks", []) + b.get("parking", []) if d not in docks and d not in parking]
         out["walk"] = dict(out.get("walk", wk), bikes=dict(b, docks=docks, parking=parking))
+    # ---- the walk's air challenges (game.walk.air, aerial.js and chute.js): a course whose every gate is inside, a jump
+    # whose target is
+    if wk and wk.get("air"):
+        ar = wk["air"]
+        courses = [c for c in ar.get("courses", []) if all(inr(g["at"]) for g in c["gates"])]
+        jumps = [j for j in ar.get("jumps", []) if inr(j["target"]["at"])]
+        cut["air"] = [c["id"] for c in ar.get("courses", []) if c not in courses] + [j["id"] for j in ar.get("jumps", []) if j not in jumps]
+        out["walk"] = dict(out.get("walk", wk), air=dict(ar, courses=courses, jumps=jumps))
     npcs = {n["id"] for n in out.get("npcs", [])}
     spots = {s["id"] for s in out.get("spots", [])}
     flocks = {f.get("id") for f in out.get("flocks", [])}
