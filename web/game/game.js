@@ -2083,7 +2083,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return rig && !rig.pending ? rig : null; }
   // the flat you live in, on the walk (home.js, docs/HOME.md): fetched as you come near its building, kept as you left it
   let home = null;
-  const homeMake = () => { if (!home && window.OEHome) home = OEHome.create({ scene: world, compile: obj => compileFor0(obj).catch?.(() => {}), nav, W, player, cam, FOOT, A, H, perch, clock: () => clock, setClock: (...a) => setClock(...a), isWalk: () => !!walk, daylight: () => (sun ? Math.max(0, Math.min(1, (sun.altitude + 6) / 14)) : 0), quality: QC.lean ? 'low' : 'high' }); return home; };
+  const furnishing = () => !!(home && home.furnish && home.furnish.on); // (arranging the flat: furnish.js)
+  const homeMake = () => { if (!home && window.OEHome) home = OEHome.create({ scene: world, compile: obj => compileFor0(obj).catch?.(() => {}), nav, W, player, cam, FOOT, A, H, perch, clock: () => clock, setClock: (...a) => setClock(...a), isWalk: () => !!walk, daylight: () => (sun ? Math.max(0, Math.min(1, (sun.altitude + 6) / 14)) : 0), quality: QC.lean ? 'low' : 'high', purse: () => purseOf(), stage, touch: !!touch, camera: () => camera }); return home; };
   // the street's pastimes on the walk: the capsule machines at Center Gai's mouth (pastimes.js, gacha.js; docs/PASTIMES.md)
   // the walk's purse (purse.js, docs/PURSE.md): a transit card and a little cash, made the first time the walk asks; the story never shows it
   const purseOf = () => (walk && window.OEPurse ? OEPurse.create({ stage, A, touch }) : null);
@@ -4374,6 +4375,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (window.OEMetro && OEMetro.isOpen()) return; // the subway map has the keys (metro.js)
     if (pastimes && pastimes.on && !e.repeat && pastimes.key(e.code, true)) { e.preventDefault(); return; } // (at a capsule machine: its keys, pastimes.js)
     if (pastimes && pastimes.on) { e.preventDefault(); return; }
+    if (furnishing()) { if (!e.repeat) home.furnish.key(e.code, true); e.preventDefault(); return; } // (arranging the flat: its keys, furnish.js)
     const c = e.code;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(c)) e.preventDefault();
     if (e.repeat) { keys.add(c); return; }
@@ -4469,6 +4471,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     else if (c === 'KeyV' && onTrain()) nextView();
     else if (c === 'KeyR' && player.mode === 'car') resetCar();
     else if (c === 'KeyJ' && player.mode === 'car') pilotAsk(e.shiftKey);
+    else if (c === 'KeyI' && walk && home && home.alt()) home.alt().act(); // (in the flat's room: arrange it, home.js alt)
     else if (c === 'KeyI' && player.mode === 'car') assistToggle('lane');
     else if (c === 'KeyK' && player.mode === 'car') assistToggle('cruise');
     else if (c === 'KeyQ') lens();
@@ -4488,7 +4491,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     else if (c === 'KeyR' && player.mode === 'foot') unstuck();
     else if (c === 'KeyX' && player.mode === 'foot') { player.walking = !player.walking; H.toast(player.walking ? OEI18n.t('game.gait.walking') : OEI18n.t('game.gait.running')); }
   });
-  on(window, 'keyup', e => { keys.delete(e.code); if (pastimes && pastimes.on) pastimes.key(e.code, false); });
+  on(window, 'keyup', e => { keys.delete(e.code); if (pastimes && pastimes.on) pastimes.key(e.code, false); if (furnishing()) home.furnish.key(e.code, false); });
   on(window, 'blur', () => keys.clear());
   let drag = null;
   on(canvas, 'pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId }; if (!document.pointerLockElement) canvas.setPointerCapture(e.pointerId); // (none under the pointer lock of mouse steering: the browser refuses it there, and the line threw before the rest)
@@ -4518,7 +4521,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     look: (dx, dy) => { cam.yawTo = cam.pitchTo = null; cam.yaw += dx * 0.006; cam.pitch = Math.max(-0.25, Math.min(1.35, cam.pitch + dy * 0.005)); cam.lastInput = clockT; },
     changed: v => { if (player.mode === 'car') H.toast(v ? OEI18n.t('game.car.mouse.on') : OEI18n.t('game.car.mouse.off')); } }) : null;
   if (touch && $('#gm-steer')) $('#gm-steer').closest('.field').hidden = true; // (a phone steers with its stick)
-  on($('#gp-alt'), 'click', () => { const a = (bike && bike.alt()) || altAction(); if (a) { A.start(); a.act(); } });
+  on($('#gp-alt'), 'click', () => { const a = (bike && bike.alt()) || (walk && home && home.alt()) || altAction(); if (a) { A.start(); a.act(); } });
   // on a phone the prompt is a button too, and two fingers on the picture zoom as the wheel does
   if (touch) on($('#gp-main'), 'click', () => interact());
   function zoom(f) {
@@ -4652,6 +4655,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   function currentActionAny() {
     if (closeup) return { key: 'E', text: OEI18n.t('game.act.step_back'), act: closeupEnd };
     if (pastimes && pastimes.on) return null; // (at a capsule machine: its own bar says what to do)
+    if (furnishing()) return null; // (arranging the flat: its own bar)
     if (dlg.open || uiOpen() || cine.active || OEOnboard.active()) return null; // nothing to start while the tour is showing
     // a story's helicopter on its pad: E beside it and you are in (story ctx board), before anyone near it is talked to
     if (heliWait && heliWait.then && player.mode === 'foot' && Math.hypot(heli.st.x - player.x, heli.st.y - player.y) < HELI_REACH && Math.abs(heli.st.z - player.z) < 4) return { key: 'E', story: true, text: OEI18n.t('game.act.heli_in'), act: () => { const w = heliWait; heliWait = null; A.thump(); w.then(); } };
@@ -6204,7 +6208,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       drawMini({ x: me.x, y: me.y, yaw: player.mode !== 'heli' ? cam.yaw : cam.mode === 'bird' ? heli.st.h : cam.mode === 'cockpit' ? heli.st.h - cam.lookYaw : cam.yaw, heading: player.mode === 'heli' ? heli.st.h : player.mode === 'ferry' ? player.vehicle.h : player.h,
         radius: mini.r += (radius - mini.r) * Math.min(1, dt * 2.5), route: guide.pts ? [[me.x, me.y]].concat(gold.ahead()) : null, icons, ride: rideRoute });
       if (!hud('#g-bigmap').hidden && Math.floor(clockT * 2) !== Math.floor((clockT - dt) * 2)) drawBig();
-      const bikeAlt = bike && bike.alt(), a = currentAction(), alt = bikeAlt || altAction();
+      const bikeAlt = bike && bike.alt(), a = currentAction(), alt = bikeAlt || (walk && home && !furnishing() && home.alt()) || altAction();
       hud('#gp-alt').classList.toggle('walk-ok', !!bikeAlt);
       hud('#g-prompt').hidden = !a && !alt;
       hud('#gp-main').hidden = !a; hud('#gp-alt').hidden = !alt;
@@ -7493,6 +7497,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       live.half = 170;
       camTarget.copy(eye); camSmooth.copy(eye);
       return;
+    }
+    if (furnishing()) { // arranging the flat: the room seen from high in it, turned about its middle (furnish.js lens)
+      const s = home.furnish.lens(dt, camera.aspect || 1.6);
+      if (s) { eye.copy(s.pos); live.pos.copy(eye); live.look.copy(s.look); live.half = 170; camTarget.copy(eye); camSmooth.copy(eye); player.rig.root.visible = s.me; pastimeLens = s; return; }
     }
     if (pastimes && pastimes.on) { // at a capsule machine: crouched before it (pastimes.js camera)
       const s = pastimes.camera(dt, camera.aspect || 1.6);

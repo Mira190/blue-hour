@@ -15,8 +15,10 @@
 //     you come in, and the offers, are where they show. Small rituals answer them: tea, a late bowl of noodles and
 //     the washing up, a shower, the futon laid out and slept on till the next hour, the sofa at the window.
 //   - Remembered per viewer (localStorage): the lights, the curtains, the futon, where the mug and the bowl were left.
+//   - Furnished by the player (furnish.js, docs/FURNISH.md): the room's pieces are theirs to place; the flat's offers (the
+//     futon, the lamps, the table, the sofa's seat) follow them, and the placed lamps light the room in the same shader.
 //
-//   create({ scene, nav, W, player, cam, FOOT, A, H, perch, clock, setClock, isWalk, daylight, quality })
+//   create({ scene, nav, W, player, cam, FOOT, A, H, perch, clock, setClock, isWalk, daylight, quality, purse, stage, touch, camera })
 'use strict';
 window.OEHome = (function () {
   const KEY = 'bh.home.v1';
@@ -33,7 +35,9 @@ window.OEHome = (function () {
     let waterKind = null, busy = null, dipEl = null, lift = null, sat = null, steams = [];
     const parts = {}; // nodes by name
     const k = { ceiling: st.lights.ceiling ? 1 : 0, lamp: st.lights.lamp ? 1 : 0, kitchen: 0, bath: 0, curtains: st.curtains, kettle: 0 };
-    const U = { uHA: { value: new THREE.Vector4() }, uHB: { value: new THREE.Vector4() }, uHSky: { value: new THREE.Color() } };
+    const U = { uHA: { value: new THREE.Vector4() }, uHB: { value: new THREE.Vector4() }, uHSky: { value: new THREE.Color() },
+      uHLp: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uHLc: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) } }; // (the lamps you placed: furnish.js)
+    let fu = null; // the furniture (furnish.js), made with the model
 
     // ---------------------------------------------------------------- what is remembered
     function load() {
@@ -61,7 +65,7 @@ window.OEHome = (function () {
       const n = st.needs, top = Object.entries(n).sort((a, b) => b[1] - a[1])[0];
       if (top[1] > 0.62) return OEI18n.t('dyn.home.want.' + top[0]);
       if (st.bowl) return OEI18n.t('home.want.dishes');
-      if (st.lights.ceiling || st.lights.lamp) return OEI18n.t('home.want.lit');
+      if (st.lights.ceiling || (fu && fu.spots.any())) return OEI18n.t('home.want.lit');
       return OEI18n.t('home.want.none');
     }
 
@@ -84,18 +88,37 @@ window.OEHome = (function () {
       root.traverse(m => { if (m.name) parts[m.name] = m; if (m.isMesh) dress(m); });
       o.scene.add(root);
       if (o.compile) o.compile(root); // (its programs made before it is first drawn, not in the frame that draws it)
-      nav.setRooms({ osm: [plan.building], floors: plan.floors.map(f => ({ name: f.name, ring: f.ring, z: z6 + f.h, ceil: z6 + f.ceil })), walls: plan.walls.map(w => ({ ring: w.ring, z0: z6 + w.h0, z1: z6 + w.h1 })) });
+      // (the furniture, the player's own: a fault in it is said and leaves the flat as it is, unfurnished, never without its floors)
+      if (window.OEFurnish && window.OEFurniKit && plan.room) try { fu = OEFurnish.create({ plan, root, get z6() { return z6; }, W, nav, U, bake, home: st, purse: o.purse, A, H, stage: o.stage, touch: o.touch, camera: o.camera, player, changed: furnished }); } catch (e) { console.error('The flat\'s furniture is unavailable:', e); fu = null; }
+      rooms();
       doors = OEDoors.create({ G: { doors: plan.doors.map(d => Object.assign({}, d, { at: [d.at[0], d.at[1], z6 + d.at[2]] })), interiors: [] }, world: root });
-      // the sofa, a seat at the window (perch.js): its own tripod a step behind it, inside the room
-      const s = plan.sofa;
-      sat = { perch: true, home: true, name: 'sofa', at: s.at, face: s.face, h: Math.atan2(s.face[0], s.face[1]), look: s.look, cam: s.cam, rake: s.rake, seat: s.seat, get verb() { return OEI18n.t('home.act.sofa'); }, z: z6 }; // (z: the floor its feet are on, which perch.js would look for at the street's height)
-      if (o.perch) o.perch.list.push(sat);
+      furnished();
       steams = [steam(plan.spots.steam_pot), steam(plan.spots.steam_bath, 1.6), steam(null, 0.35)];
+      show();
+    }
+    // the walking grid: the plan's floors and walls, and the furniture as it stands (furnish.js spots.walls)
+    function rooms() {
+      const walls = plan.walls.map(w => ({ ring: w.ring, z0: z6 + w.h0, z1: z6 + w.h1 })).concat(fu ? fu.spots.walls() : []);
+      nav.setRooms({ osm: [plan.building], floors: plan.floors.map(f => ({ name: f.name, ring: f.ring, z: z6 + f.h, ceil: z6 + f.ceil })), walls });
+    }
+    // the furniture placed or moved: the grid again, and the sofa's seat at the window where the sofa is now (perch.js: its
+    // own tripod a step behind it, looking at the crossing when it faces the window, along its own front when it does not)
+    function furnished() {
+      if (!root) return;
+      rooms();
+      const s = fu && fu.spots.sofa(), P = plan.sofa;
+      if (o.perch && sat) { const i = o.perch.list.indexOf(sat); if (i >= 0) o.perch.list.splice(i, 1); sat = null; }
+      if (s) {
+        const look = s.toWindow ? P.look : [s.at[0] + s.face[0] * 4, s.at[1] + s.face[1] * 4, z6 + 1.1];
+        sat = { perch: true, home: true, name: 'sofa', at: s.at, face: s.face, h: Math.atan2(s.face[0], s.face[1]), look, cam: P.cam, rake: P.rake, seat: s.seat, get verb() { return OEI18n.t('home.act.sofa'); }, z: z6 }; // (z: the floor its feet are on, which perch.js would look for at the street's height)
+        if (o.perch) o.perch.list.push(sat);
+      }
       show();
     }
     function letGo() {
       if (!root) return;
-      if (o.perch) { const i = o.perch.list.indexOf(sat); if (i >= 0) o.perch.list.splice(i, 1); }
+      if (o.perch && sat) { const i = o.perch.list.indexOf(sat); if (i >= 0) o.perch.list.splice(i, 1); }
+      if (fu) { fu.dispose(); fu = null; }
       nav.setRooms(null);
       for (const s of steams) s.dispose();
       root.traverse(m => { if (m.isMesh) { m.geometry.dispose(); for (const q of [].concat(m.material)) { for (const v of Object.values(q)) if (v && v.isTexture) v.dispose(); q.dispose(); } } });
@@ -129,12 +152,17 @@ window.OEHome = (function () {
     function bake(mat) {
       mat.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, U);
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _lighta; attribute vec4 _lightb; varying vec4 vHA; varying vec4 vHB;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHA = _lighta; vHB = _lightb;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uHA; uniform vec4 uHB; uniform vec3 uHSky; varying vec4 vHA; varying vec4 vHB;\n' +
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _lighta; attribute vec4 _lightb; varying vec4 vHA; varying vec4 vHB; varying vec3 vHW;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHA = _lighta; vHB = _lightb; vHW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uHA; uniform vec4 uHB; uniform vec3 uHSky; varying vec4 vHA; varying vec4 vHB; varying vec3 vHW; uniform vec3 uHLp[4]; uniform vec3 uHLc[4];\n' +
           `uniform vec3 uHC1; uniform vec3 uHC2; uniform vec3 uHC3; uniform vec3 uHC4; uniform vec3 uHC5;`)
           .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   { vec3 hIrr = uHSky * vHA.x * uHA.x + uHC1 * vHA.y * uHA.y + uHC2 * vHA.z * uHA.z + uHC3 * vHA.w * uHA.w + uHC4 * vHB.x * uHB.x + uHC5 * vHB.y * uHB.y;
+    // (the placed lamps: each a point of light, what faces it lit by it and the rest by its light off the walls and ceiling;
+    // no shadow but the bake's shade round each piece, furnish.js shade)
+    vec3 hN = inverseTransformDirection(normal, viewMatrix);
+    for (int i = 0; i < 4; i++) { vec3 hD = uHLp[i] - vHW; float d2 = dot(hD, hD); vec3 hl = hD * inversesqrt(max(d2, 1e-4));
+      hIrr += uHLc[i] * (max(dot(hN, hl), 0.0) / (d2 + 0.06) + 0.2 / (1.0 + d2 * 0.5)); }
     float hL = dot(hIrr, vec3(0.2126, 0.7152, 0.0722));
     reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular *= 0.0;
     reflectedLight.indirectDiffuse = diffuseColor.rgb * hIrr;
@@ -180,12 +208,12 @@ window.OEHome = (function () {
     const lerp = (a, b, q) => a + (b - a) * q;
     function show() {
       if (!root) return;
-      const S = plan.spots;
-      if (parts.home_futon_laid) parts.home_futon_laid.visible = st.futon === 'laid';
-      if (parts.home_futon_folded) parts.home_futon_folded.visible = st.futon !== 'laid';
+      const S = plan.spots, tb = fu && fu.spots.table();
+      if (fu) fu.sync(false); // (the futon laid or folded, as st.futon has it)
       const put = (node, w) => { if (node && w) node.position.copy(W(w[0], w[1], z6 + w[2])).sub(root.position); };
-      put(parts.home_mug, st.mug === 'table' ? S.table.mug : S.table.counter);
-      if (parts.home_bowl) { parts.home_bowl.visible = !!st.bowl; put(parts.home_bowl, S.table.bowl); }
+      // (the mug and the bowl on the low table, or the desk, where one is placed; on the counter where none is)
+      put(parts.home_mug, st.mug === 'table' && tb ? tb.mug : S.table.counter);
+      if (parts.home_bowl) { parts.home_bowl.visible = !!st.bowl; put(parts.home_bowl, tb ? tb.bowl : S.table.counter.map((v, i) => (i === 1 ? v - 0.35 : v))); }
       put(parts.home_kettle, S.kettle.item.map((v, i) => (i === 0 ? v - 0.02 : i === 1 ? v - 0.3 : v)));
     }
     function curtains(q) {
@@ -199,7 +227,6 @@ window.OEHome = (function () {
       const day = o.daylight(), inside = roomNow && INSIDE.has(roomNow.name);
       const ease = (key, want, s = 0.25) => { k[key] += Math.max(-dt / s, Math.min(dt / s, want - k[key])); };
       ease('ceiling', st.lights.ceiling ? 1 : 0, 0.18);
-      ease('lamp', st.lights.lamp ? 1 : 0, 0.35);
       ease('kitchen', st.lights.ceiling || (busy && /tea|noodles|dishes/.test(busy.kind)) || (inside && roomNow.name === 'genkan' && day < 0.5) ? 1 : 0, 0.3);
       ease('bath', (busy && busy.kind === 'shower') || (roomNow && roomNow.name === 'bath') || (steams[1] && steams[1].want > 0) ? 1 : 0, 0.2);
       ease('curtains', st.curtains, 1.4);
@@ -208,8 +235,9 @@ window.OEHome = (function () {
       // magenta over the crossing), less of either with the curtains drawn
       const glow = (1 - day) * 0.06, cur = 1 - 0.55 * smooth(k.curtains);
       U.uHSky.value.setRGB(lerp(0.9, 1.0, day) * day * 0.95 + glow * 1.25, lerp(0.95, 1.0, day) * day * 0.95 + glow * 0.82, day * 1.0 + glow * 1.05).multiplyScalar(EXPOSE * 1.6 * cur);
-      U.uHA.value.set(1, k.ceiling * EXPOSE, k.lamp * EXPOSE, k.kitchen * EXPOSE);
+      U.uHA.value.set(1, k.ceiling * EXPOSE, 0, k.kitchen * EXPOSE); // (the lamps' channel dark: the lamps are the furniture's, furnish.js lamps)
       U.uHB.value.set(k.bath * EXPOSE, EXPOSE * lerp(1, 0.6, day), 0, 0);
+      if (fu) fu.update(dt);
       root.traverse(m => {
         const l = m.isMesh && m.material.userData && m.material.userData.lamp;
         if (!l) return;
@@ -276,21 +304,35 @@ window.OEHome = (function () {
     function face(s) { player.h = Math.atan2(s.face[0], s.face[1]); }
     function nextHour() { const c = o.clock(); return Math.floor(c.min / 60) + 1; }
     const hh = h => `${String(h % 24).padStart(2, '0')}:00`;
+    // the spots as things stand: the plan's, and the furniture's where it is placed (furnish.js spots): the nearest lamp's
+    // switch, the bed's or the futon's side, the futon's foot to fold it, the table the mug and the bowl go on
+    function spotsNow() {
+      const S = Object.assign({}, plan.spots, { table: Object.assign({}, plan.spots.table) });
+      if (!fu) return S;
+      const L = fu.spots.lamps().sort((a, b) => Math.hypot(player.x - a.at[0], player.y - a.at[1]) - Math.hypot(player.x - b.at[0], player.y - b.at[1]))[0];
+      if (L) S.lamp = L; else delete S.lamp;
+      const bed = fu.spots.bed();
+      delete S.futon; delete S.futon_fold;
+      if (bed) { S.futon = bed; if (bed.kind === 'futon' && bed.fold) S.futon_fold = bed.fold; }
+      const tb = fu.spots.table();
+      if (tb) Object.assign(S.table, tb);
+      return S;
+    }
     function action() {
       if (!root || player.mode !== 'foot') return null;
       if (busy) return busy.label ? { key: '', walk: true, text: busy.label } : null;
-      const S = plan.spots;
+      const S = spotsNow();
       const act = (text, fn) => ({ key: 'E', walk: true, home: true, text, act: fn });
       // (of the spots within reach that have something to offer as things stand, the nearest answers: the kitchen's are
       // a pace apart, and the kettle, asked first, stood in front of the rings, the sink and the bath's door)
-      const offers = n => (n === 'mirror' ? !!(window.OEWardrobe && OEWardrobe.available()) : n === 'hob' ? !st.bowl : n === 'sink' ? !!(st.bowl || st.tea) : n === 'futon_fold' ? st.futon === 'laid' : true);
-      const dist = n => Math.hypot(player.x - S[n].at[0], player.y - S[n].at[1]);
+      const offers = n => (n === 'mirror' ? !!(window.OEWardrobe && OEWardrobe.available()) : n === 'hob' ? !st.bowl : n === 'sink' ? !!(st.bowl || st.tea) : n === 'futon_fold' ? st.futon === 'laid' : n === 'kettle' ? !(st.tea && st.mug === 'counter' && !S.table.mug) : true);
+      const dist = n => Math.hypot(player.x - S[n].at[0], player.y - S[n].at[1]) - (n === 'lamp' ? 0.2 : 0); // (a lamp's cord switch, nearer than what is behind it)
       const n = ['lift_up', 'lift_down', 'switch', 'lamp', 'curtains', 'kettle', 'hob', 'sink', 'shower', 'futon', 'futon_fold', 'mirror']
         .filter(q => near(S[q]) && offers(q)).sort((a, b) => dist(a) - dist(b))[0];
       if (n === 'lift_up') return act(OEI18n.t('home.act.home', { n: plan.number }), () => ride(true));
       if (n === 'lift_down') return act(OEI18n.t('home.act.street'), () => ride(false));
       if (n === 'switch') return act(st.lights.ceiling ? OEI18n.t('home.act.lights_off') : OEI18n.t('home.act.lights_on'), () => { st.lights.ceiling = !st.lights.ceiling; tick(); save(); });
-      if (n === 'lamp') return act(st.lights.lamp ? OEI18n.t('home.act.lamp_off') : OEI18n.t('home.act.lamp_on'), () => { st.lights.lamp = !st.lights.lamp; tick(); save(); });
+      if (n === 'lamp') return act(S.lamp.lit ? OEI18n.t('home.act.lamp_off') : OEI18n.t('home.act.lamp_on'), () => { fu.spots.toggle(S.lamp.it); st.lights.lamp = fu.spots.any(); tick(); save(); });
       if (n === 'curtains') return act(st.curtains ? OEI18n.t('home.act.curtains_open') : OEI18n.t('home.act.curtains_close'), () => { st.curtains = st.curtains ? 0 : 1; save(); });
       if (n === 'kettle') {
         if (st.tea && st.mug === 'counter') return act(OEI18n.t('home.act.tea_take'), () => { st.mug = 'table'; save(); show(); steams[2].at = S.table.mug.slice(); steams[2].at[2] += 0.1; steams[2].want = 1; setTimeout(() => (steams[2].want = 0), 90000); });
@@ -300,7 +342,7 @@ window.OEHome = (function () {
       if (n === 'sink') return act(OEI18n.t('home.act.dishes'), () => ritual('dishes', S.sink, 4, () => { st.bowl = ''; st.tea = false; st.mug = 'counter'; }));
       if (n === 'shower') return act(OEI18n.t('home.act.shower'), () => shower());
       if (n === 'futon') {
-        if (st.futon !== 'laid') return act(OEI18n.t('home.act.futon_lay'), () => { st.futon = 'laid'; save(); show(); if (A.thump) A.thump(); });
+        if (S.futon.kind === 'futon' && st.futon !== 'laid') return act(OEI18n.t('home.act.futon_lay'), () => { st.futon = 'laid'; save(); show(); if (A.thump) A.thump(); });
         return act(OEI18n.t('home.act.sleep', { t: hh(nextHour()) }), () => sleep());
       }
       if (n === 'mirror') return act(OEI18n.t('home.act.mirror'), () => { player.x = S.mirror.at[0]; player.y = S.mirror.at[1]; player.z = z6 + S.mirror.at[2]; player.speed = 0; face(S.mirror); OEWardrobe.open({ from: 'mirror', at: { x: player.x, y: player.y, z: player.z, h: player.h } }); }); // (the wardrobe's own view: web/game/wardrobe.js, another part's)
@@ -330,7 +372,7 @@ window.OEHome = (function () {
       dip(OEI18n.t('home.dip.sleep', { t: hh(h) }), 2.4, () => {
         o.setClock(c.y, c.m, c.d, h * 60);
         st.needs.rest = Math.max(0, st.needs.rest - 0.55); st.at = minutes(); save();
-        standAt({ at: plan.spots.futon.at, face: plan.spots.futon.face });
+        const b = spotsNow().futon; if (b) standAt({ at: b.at, face: b.face });
       }, () => { busy = null; H.toast(`<b>${OEI18n.t('home.done.sleep', { t: hh(h) })}</b>`); });
     }
 
@@ -381,7 +423,12 @@ window.OEHome = (function () {
       const o = plan.door_out;
       return Math.hypot(player.x - o[0], player.y - o[1]) < 2.5 && Math.abs(player.z - (z6 - plan.street_to_6f)) < 1;
     }
-    return { update, action, letGo, free, get loaded() { return !!root; }, get room() { return roomNow && roomNow.name; }, inside: () => !!(roomNow && INSIDE.has(roomNow.name)), get state() { return st; }, get plan() { return plan; }, get z6() { return z6; }, get busy() { return busy; }, k, parts };
+    // the second offer in the room: to arrange it (furnish.js), I on a keyboard, its own button on a phone
+    function alt() {
+      if (!fu || fu.on || busy || player.mode !== 'foot' || !(roomNow && roomNow.name === 'room')) return null;
+      return { key: 'I', walk: true, home: true, text: OEI18n.t('home.act.arrange'), act: () => fu.open() };
+    }
+    return { update, action, alt, letGo, free, spot: n => (root ? spotsNow()[n] : null), get furnish() { return fu; }, get loaded() { return !!root; }, get room() { return roomNow && roomNow.name; }, inside: () => !!(roomNow && INSIDE.has(roomNow.name)), get state() { return st; }, get plan() { return plan; }, get z6() { return z6; }, get busy() { return busy; }, k, parts };
   }
   return { create };
 })();
