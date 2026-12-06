@@ -408,7 +408,7 @@ window.OELive = (function () {
         case 'crowd': return { pos: V(-1.2 + drift, 2.5, 2.4 + back), look: V(SPOT.x, STAGE_H + 1.1, SPOT.z), cut }; // (from the back over the room's sticks)
         case 'close': return { pos: V(SPOT.x + 0.9 - drift, STAGE_H + 1.45, SPOT.z + 1.55), look: me, cut }; // (from the stage's lip, never back into the front row: on a tall screen the wider lens takes the room)
         case 'rev': return { pos: V(SPOT.x - 0.6, STAGE_H + 1.75, SPOT.z - 1.6 - back * 0.3), look: V(0, 1.4, 1.5), cut }; // (from behind you, over the stage, to the room: the shot of the night)
-        case 'side': return { pos: V(3.6, STAGE_H + 0.9, STAGE_Z + 0.4 + back * 0.3), look: V(SPOT.x, STAGE_H + 1.3, SPOT.z + 0.4), cut };
+        case 'side': return { pos: V(2.3, STAGE_H + 1.55, SPOT.z + 1.1), look: V(SPOT.x - 0.4, STAGE_H + 1.25, SPOT.z - 0.2), cut }; // (on the stage, past the monitors, not through them)
         default: return { pos: V(3.4 - drift, 3.0, 3.8 + back), look: V(0, 1.2, STAGE_Z - 1.2), cut };
       }
     }
