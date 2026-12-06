@@ -73,7 +73,7 @@
 //     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
 //   - the field notebook: Hachiko's manhole cover looked at from beside it is not noticed, no slip comes, or the walk's
 //     notebook button does not open it with its page, or it does not close (finds.js; every thing: tools/finds_play.js);
-//   - at the karaoke box's door on Center Gai and the ramen shop's on the lane off it, a door is not built or does not offer
+//   - at the karaoke box's door on Center Gai, the ramen shop's on the lane off it and the bar's in Nonbei Yokocho, a door is not built or does not offer
 //     to go in (karaoke.js, ramen.js; played through: tools/sitdown_play.js);
 //   - beside Saki at the Scramble's corner (one of the street's regulars, locals.js) no Talk to Saki, or her talk has no
 //     answers, or the one chosen is not kept;
@@ -1737,12 +1737,12 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     });
     if (m.why || m.n !== 12 || !m.text) fail(`pastimes: ${JSON.stringify(m)}`); else ok(`pastimes: at Center Gai's mouth, "${m.text}"`);
   }
-  { // the rooms up the street (karaoke.js, ramen.js; docs/PASTIMES.md): the karaoke box's door and the ramen shop's, each built as
-    // you come near and offering to go in (played through: tools/sitdown_play.js)
+  { // the rooms up the street (karaoke.js, ramen.js, nonbei.js; docs/PASTIMES.md, docs/BAR.md): the karaoke box's door, the ramen shop's and the bar's in Nonbei Yokocho, each built as
+    // you come near and offering to go in (played through: tools/sitdown_play.js, tools/bar_play.js)
     const m = await p.evaluate(async () => {
       const g = window.__game, P = g.pastimes, out = {};
       if (!P || !P.sites) return { why: 'no rooms' };
-      for (const id of ['karaoke', 'ramen']) {
+      for (const id of ['karaoke', 'ramen', 'bar']) {
         let q = P.sites().find(s => s.id === id);
         for (let i = 0; i < 150 && !(q && q.at); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); q = P.sites().find(s => s.id === id); }
         if (!q || !q.at) { out[id] = 'no place'; continue; }
@@ -1755,7 +1755,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       }
       return out;
     });
-    if (m.why || !/karaoke/i.test(m.karaoke || '') || !/ramen/i.test(m.ramen || '')) fail(`the rooms up the street: ${JSON.stringify(m)}`); else ok(`the rooms up the street: "${m.karaoke}", "${m.ramen}"`);
+    if (m.why || !/karaoke/i.test(m.karaoke || '') || !/ramen/i.test(m.ramen || '') || !/bar/i.test(m.bar || '')) fail(`the rooms up the street: ${JSON.stringify(m)}`); else ok(`the rooms up the street: "${m.karaoke}", "${m.ramen}", and in Nonbei Yokocho "${m.bar}"`);
   }
   { // the camera's window in nobody's body, every frame of the walk so far, on foot, by car and in the helicopter (issue 226)
     const ci = require('./cam_intrude'), R = process.env.CAM_IN !== '1' ? { off: true } : await ci.report(p), { errs } = R.off ? { errs: [] } : ci.print(R);
