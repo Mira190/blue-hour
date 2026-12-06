@@ -123,7 +123,9 @@ const ok = m => console.log('ok  ', m);
         tally.pressed += r.pressed; tally.sung += L ? L.sung : 0; // (judged over the set below: a song on a busy page can get only a few presses in)
         if (!L || !r.pressed || !L.sung) fail(`song ${n}: keeping time sang ${L && L.sung} of ${r.pressed} pressed for`); else ok(`song ${n}: ${r.pressed} presses sang ${L.sung} of ${L.of} notes; ${L.crowd} listening${st.haru ? ', Haru playing along' : ''}`);
       }
-      if (tally.sung < tally.pressed * 0.5) fail(`keeping time over the set: ${tally.sung} sung of ${tally.pressed} pressed for`); else ok(`keeping time over the set: ${tally.sung} sung of ${tally.pressed} pressed for`);
+      // (half on a desktop; two in five on a phone's page: a touch is dispatched to a software-rendered page only when its
+      // frame of up to a second ends, and the event's own time is then late, which a phone's hardware stamp is not)
+      if (tally.sung < tally.pressed * (phone ? 0.4 : 0.5)) fail(`keeping time over the set: ${tally.sung} sung of ${tally.pressed} pressed for`); else ok(`keeping time over the set: ${tally.sung} sung of ${tally.pressed} pressed for`);
       st = await B();
       if (!(st && st.peak >= 1)) fail(`nobody stopped to listen (${JSON.stringify(st)})`); else ok(`${st.peak} stopped to listen; ${st.coins} coins thrown`);
       await still('busk-3-crowd');
