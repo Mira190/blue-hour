@@ -651,7 +651,10 @@ nothing. So since 27 November the same checks run there before landing too:
   the branch (committed: the runners check a commit, not a tree), waits for that ref and prints its lines, each shard
   as it ends and the run's address while it waits (GitHub's public API, two requests every two minutes). It exits as
   the run did, and stamps a pass. A commit already checked is answered at once. Static only, it runs here, in half a
-  minute.
+  minute. A run cancelled before its result was written (a `workflow_dispatch` of one target on the same branch shares
+  its concurrency group and cancels it) leaves no ref, and pushing the same commit starts no other: the wait says so
+  and fails at once (7 December 2026: a wait went on 66 minutes on a run cancelled in its first), rather than waiting
+  out its 150 minutes. Run it again from its page, or commit again.
 - **What stays here:** a run of named targets (`tools/check.sh walk3`), `CHECK_REMOTE=0`, and a run with `CHECK_TIER`,
   `CHECK_FULL`, `CHECK_BASE` or `CHECK_CACHE=0`, which the runners would not be told of. These play as before, with
   the memory admission below.

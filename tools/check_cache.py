@@ -54,6 +54,7 @@ HARNESS = {
     'clip': ['tools/clip_check.js'], 'gl': ['tools/gl_error_probe.js', 'tools/sampler_probe.js'],
     'touch': ['tools/touch_check.js'], 'astc': ['tools/astc_check.js'], 'hold': ['tools/hold_check.js', 'tools/hold_depth.js', 'tools/crowd_colour.js', 'tools/far_tone.js'], 'game': ['tools/game_check.js'],
     'launch': ['tools/launch_check.js'],
+    'air': ['tools/air_play.js'],
     'flat': ['tools/furnish_play.js'],
     'i18n': ['tools/i18n_play.js', 'tools/talk_face.js'],
 }

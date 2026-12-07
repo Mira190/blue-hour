@@ -81,6 +81,10 @@
 #           itself is held with the static checks (pipeline/road_plan.py --check)
 #   ride    frame 6's car taken from where the flight sets you down to Hachiko, every car checked against every person
 #           on every step: never one standing in someone (tools/ride_people.js); when the drivers, the cars or the crowd change;
+#   air     the walk's air challenges on a desktop and a phone (tools/air_play.js, docs/AIR.md): each helicopter course flown
+#           gate to gate through its wind (no gate missed, never in a building, the camera clear of what is drawn, its best
+#           kept), each parachute jump landed on its mark and one away from it, the feet on the drawn meshes, the wind's drift
+#           and the jumper's pose held; when the air challenges, the helicopter or their harness change;
 #   clip    what passes through what in the free game, ?walk=1 (tools/clip_check.js);
 #   gl      the map as an ordinary device opens it: no WebGL call refused, and every material drawn on a GPU with
 #           sixteen texture units (tools/gl_error_probe.js, tools/sampler_probe.js);
@@ -150,8 +154,8 @@ PORT=${PORT:-8870}
 OUT=${CHECK_OUT:-/tmp/oe-check}
 TIER=${CHECK_TIER:-fast}
 # the browser checks, in the order they run: the quick ones first, so that a failure there is known in minutes
-KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 flat finds secrets pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
-ALL="i18n look hold launch story storyp storyl budget guide walk ride flat roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
+KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 flat finds secrets air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
+ALL="i18n look hold launch story storyp storyl budget guide walk ride flat air roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
 plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # On a session's machine a run is a job of the machine, not a child of the shell that asked for it (tools/job.sh;
 # docs/CHECKS.md, "A run is a job"): the shell tool stops what it started after 10 to 60 minutes, and a change to the
@@ -191,7 +195,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 1500 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -335,6 +339,9 @@ else
       web/game/game.js) static=1; page; add ride flat pursuit ;;
       # (the city's voice on the walk: the screens' channel, the news, the phone's feed; played on a phone at night in ride)
       web/game/voice.js|web/game/feed.js|web/game/handset.js|tools/cityvoice_check.py) static=1; [ "${f#tools}" = "$f" ] && page; add ride ;;
+      # (the walk's air challenges: the helicopter's courses and the parachute, their data and their harness; docs/AIR.md)
+      web/game/aerial.js|web/game/chute.js|tools/air_play.js) static=1; [ "${f#web}" != "$f" ] && page; add air ;;
+      web/game/vehicles.js) static=1; page; add air ;;   # (the helicopter flown, and carried by a course's wind)
       web/game/junctions.js|web/game/trips.js|web/game/rides.js|web/game/pilot.js|web/game/autopilot.js|cities/$MAP/road_plan.json|cities/$MAP/road_measured.json|cities/$MAP/roads_osm.json|pipeline/road_plan.py|cities/$MAP/rail.py|cities/$MAP/road_surface.json|cities/$MAP/bus_lines.json|pipeline/road_width.py|pipeline/road_survey.py|pipeline/bus_lines.py|pipeline/road_routes.py) static=1; [ "${f#web}" != "$f" ] && page; add roads; [ "$f" = web/game/rides.js ] && add pursuit ;;   # (the road plan and what drives by it; the rides' driver drives the pursued)
       web/game/companion.js|web/game/route.js|web/game/story.js|tools/guide_way.js|tools/guide_own.js|tools/guide_body.js|web/assets/animals/*) static=1; [ "${f#tools}" = "$f" ] && page; add guide; [ "$f" = web/game/story.js ] && add launch ;;   # (the guide, the ways, the marks; the story's save)
       # The people's models, their clips and their index, behind their contract (contracts/people.json, held by
@@ -427,17 +434,22 @@ remote() {
     [ "$waited" -gt "${CHECK_REMOTE_WAIT:-9000}" ] && { echo "FAIL remote  no result from the runners in $((waited / 60)) min: see https://github.com/$slug/actions?query=branch%3A$br"; exit 1; }
     # (each shard as it ends, from the public API: two requests every two minutes, and nothing lost when it does not answer)
     if [ $((waited % 120)) -lt 20 ]; then
-      line=$(curl -s -m 15 "https://api.github.com/repos/$slug/actions/runs?head_sha=$sha&per_page=1" | python3 -c '
+      line=$(curl -s -m 15 "https://api.github.com/repos/$slug/actions/runs?head_sha=$sha&event=push&per_page=1" | python3 -c '
 import json, sys, urllib.request
 try:
     r = json.load(sys.stdin)["workflow_runs"][0]
     j = json.load(urllib.request.urlopen(r["jobs_url"] + "?per_page=100", timeout=15))["jobs"]
 except Exception: sys.exit(0)
 print(r["html_url"])
+if r["status"] == "completed": print("RUN:%s" % r["conclusion"])
 for x in j:
     if x["status"] == "completed" and x["name"] not in ("plan", "result", "report", "passes"):
         print("%s %s" % (x["name"], x["conclusion"]))' 2>/dev/null)
-      for l in $(echo "$line" | tail -n +2 | tr ' ' ':'); do is_in "$l" "$seen" || { echo "... ${l%%:*} ${l#*:} on its runner, $((waited / 60)) min in" >&2; seen="$seen $l"; }; done
+      # (a run cancelled before its result was written leaves none, and a push of the same commit starts no other: a
+      # dispatch on the branch shares the run's concurrency group and cancels it. Said, rather than waited on for hours)
+      if echo "$line" | grep -q '^RUN:' && ! git ls-remote --exit-code origin "refs/checks/$sha" >/dev/null 2>&1; then
+        echo "FAIL remote  the runners' run for ${sha:0:8} ended $(echo "$line" | sed -n 's/^RUN://p') with no result (a dispatch or a push to $br cancels it): run it again from $(echo "$line" | head -1) (Re-run all jobs), or commit again, then tools/check.sh"; exit 1; fi
+      for l in $(echo "$line" | tail -n +2 | grep -v '^RUN:' | tr ' ' ':'); do is_in "$l" "$seen" || { echo "... ${l%%:*} ${l#*:} on its runner, $((waited / 60)) min in" >&2; seen="$seen $l"; }; done
       [ -n "$line" ] && [ -z "${said_url:-}" ] && { echo "... the run: $(echo "$line" | head -1)" >&2; said_url=1; }
     fi
     sleep 20
@@ -725,6 +737,15 @@ run_ride3() {   # the walk's purse: its drink machines, the station's card machi
   for sz in 1440x900 390x844; do
     if timeout 1800 $X node tools/bar_play.js "$OUT/bar-$sz" $sz >"$OUT/bar-$sz.log" 2>&1; then echo "ok   ride   a night at the bar on $sz: $(grep -c '^ok' "$OUT/bar-$sz.log") cases, $(grep -o '[0-9] customers' "$OUT/bar-$sz.log" | head -1), $(grep -o 'paid into the walk.s purse: ¥[0-9]*' "$OUT/bar-$sz.log" | head -1)"
     else echo "FAIL ride   a night at the bar on $sz: $(grep '^FAIL\|pageerror' "$OUT/bar-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/bar-$sz.log)"; fi
+  done
+}
+# the walk's air challenges (docs/AIR.md): every helicopter course flown gate to gate through its wind, and each parachute
+# jump landed on its mark and off it, against the drawn meshes; on a desktop and a phone
+run_air() {
+  local sz
+  for sz in 1440x900 390x844; do
+    if timeout 1800 $X node tools/air_play.js "$OUT/air-$sz" $sz blue clear >"$OUT/air-$sz.log" 2>&1; then echo "ok   air    the walk's air challenges on $sz: $(grep -c ' gates flown in ' "$OUT/air-$sz.log") courses flown, $(grep -c ': on the mark,' "$OUT/air-$sz.log") jumps on their marks, the feet on what is drawn"
+    else echo "FAIL air    the walk's air challenges on $sz: $(grep '^FAIL\|pageerror' "$OUT/air-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/air-$sz.log)"; fi
   done
 }
 run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way; and the ramen counter's closing rush (beside the short ride: ride2 and ride3 are long)
@@ -1122,6 +1143,7 @@ rm -rf "$OUT/keep"
     st herosolid herosolid "every hero level's window layers within the game's solids" '^FAIL|Error' node tools/hero_solid.mjs
     st signs signs "every sign reads the right way round and faces the street" '^[^o]' python3 tools/sign_check.py "$MAP"
     st signs decals "the vehicles' names read the right way round" '^[^o]' node tools/decal_check.js
+    st flight air_courses "the walk's air courses as the map gives them: every gate with room, every way between clear, all over the hero level" '^air_courses: FAIL|Error' python3 pipeline/air_courses.py --city "$MAP" --check
     st flight flight "the story's flight clears the buildings" 'too close|Error' python3 tools/flight_clear.py "$MAP"
     st flight flight_frames "the story's flight in every frame of its shots, from one side of it and clear of the buildings" '^FAIL|Error' python3 tools/flight_frames.py "$MAP"
     st stands standpoints - '^FAIL|Error' python3 tools/standpoints.py "$MAP"
