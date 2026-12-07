@@ -38,6 +38,7 @@ city.json water.inland:
   skip              names left out
 """
 import base64
+import sys
 import json
 import os
 
@@ -744,7 +745,65 @@ def bank_lanes(C, bodies):
     return n
 
 
+def relevel(C, dry=False):
+    """The walled channels' levels worked again from the ground as it is now, their outlines kept (--relevel).
+
+    A channel's bank is the ground just outside its walls as this step read it when it ran; the streets have been graded
+    since (pipeline/street_ground.py), and the Shibuya River's banks were left standing a median 0.6 to 1.0 m over the
+    walk beside them, its coping and rail a wall two metres high that nobody could see over (docs/SECRETS.md). The
+    raw extract this step reads its outlines from is not kept in the repository, so this reads them from scene.json:
+    each ring point's bank by line_body's rule (the 60th percentile of the ground 3, 5 and 8 m outside it, on its own
+    side), smoothed along its wall over SMOOTH_M, at most BANK_RISE_M over the lowest bank across from it; its water
+    moved as that lowest bank moved. tools/inland_check.py holds every walled bank to the ground beside it."""
+    scene_path = os.path.join(C.out, "scene.json")
+    scene = json.load(open(scene_path, encoding="utf8"))
+    inl = scene.get("inland")
+    if not inl:
+        print("inland water: none")
+        return
+    at, cell = grid(C)
+    moved = []
+    for b in inl["bodies"]:
+        if b["kind"] != "walled" or b.get("terrace"):
+            continue
+        R = [np.asarray(r, float).reshape(-1, 2) for r in b["rings"]]
+        poly = Polygon(R[0], R[1:])
+        width = 2 * max(poly.area / max(poly.length / 2, 1e-6), 1.0) + 2.0   # (the channel's width, and a margin)
+        new = []
+        for pts in R:
+            n = len(pts)
+            raw = np.empty(n)
+            for i, (x, y) in enumerate(pts):
+                tx, ty = pts[(i + 1) % n] - pts[(i - 1) % n]
+                L = np.hypot(tx, ty) or 1.0
+                nx, ny = ty / L, -tx / L
+                if poly.contains(Point(x + 0.4 * nx, y + 0.4 * ny)):
+                    nx, ny = -nx, -ny
+                vals = [float(at(x + o * nx, y + o * ny)) for o in (3.0, 5.0, 8.0)]
+                raw[i] = np.percentile(vals, 60)
+            seg = np.hypot(*np.diff(np.vstack([pts, pts[:1]]), axis=0).T)
+            st = np.concatenate([[0.0], np.cumsum(seg[:-1])])
+            new.append(smooth_along(st, raw, SMOOTH_M))
+        lo_new = across_min([r for r in R], new, width)
+        lo_old = across_min([r for r in R], [np.asarray(z, float) for z in b["bz"]], width)
+        bz = [np.minimum(z, lo + BANK_RISE_M) for z, lo in zip(new, lo_new)]
+        wz = [np.asarray(w, float) + (ln - lo) for w, ln, lo in zip(b["wz"], lo_new, lo_old)]
+        d = np.concatenate([z - np.asarray(o, float) for z, o in zip(bz, b["bz"])])
+        moved.append((b["name"], len(d), float(np.median(d)), float(d.min()), float(d.max())))
+        b["bz"] = [[round(float(v), 2) for v in z] for z in bz]
+        b["wz"] = [[round(float(v), 2) for v in w] for w in wz]
+    for name, n, med, lo, hi in moved:
+        print(f"inland water: {name} ({n} points) banks moved {med:+.2f} m at the median ({lo:+.2f} to {hi:+.2f})")
+    if not dry:
+        json.dump(scene, open(scene_path, "w"), separators=(",", ":"))
+
+
 def main():
+    if "--relevel" in sys.argv:
+        sys.argv.remove("--relevel")
+        C, _ = city_args(__doc__.splitlines()[0])
+        relevel(C)
+        return
     C, _ = city_args(__doc__.splitlines()[0])
     build(C)
 
