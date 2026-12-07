@@ -149,6 +149,42 @@
 .gpu-d.go { animation: gpu-d 2.4s var(--ease) both; }
 @keyframes gpu-d { 0% { opacity: 0; transform: translateY(-6px); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0.0; } }
 @media (max-width: 600px) { .g-purse { top: calc(max(12px, env(safe-area-inset-top)) + 58px); right: max(12px, env(safe-area-inset-right)); padding: 8px 12px 8px 8px; } }
+
+/* ---- the walk's air challenges (aerial.js, chute.js; docs/AIR.md): the round's line, as the story's goal is set, and the
+   next gate's sight, its corners as the viewfinder's */
+.g-air { position: absolute; left: 50%; top: calc(max(18px, env(safe-area-inset-top)) + 64px); transform: translateX(-50%); z-index: 6; min-width: 220px; max-width: min(92vw, 420px);
+  box-sizing: border-box; padding: 0 18px; text-align: center; pointer-events: none; color: var(--ink); }
+.g-air.new { animation: g-air-in 0.9s var(--ease) both; }
+@keyframes g-air-in { 0% { opacity: 0; transform: translate(-50%, -8px); } 100% { opacity: 1; transform: translateX(-50%); } }
+.g-air small { display: block; font: 400 12px/1 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: var(--sun-soft); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-air small::after { content: ""; display: block; width: 28px; height: 1px; margin: 10px auto 10px; background: rgba(255, 207, 138, 0.7); }
+.g-air .g-air-line { display: block; font: 400 clamp(16px, 1.6vw, 19px)/1.35 var(--f-body); font-variant-numeric: tabular-nums; text-shadow: 0 1px 14px rgba(0, 0, 0, 0.9); }
+.g-air .g-air-best { display: block; margin-top: 4px; font: 400 12px/1.3 var(--f-mono); letter-spacing: 0.08em; color: var(--muted); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9); font-variant-numeric: tabular-nums; }
+.g-air .g-air-wind { display: none; }
+.g-chute .g-air-wind { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font: 400 12px/1 var(--f-mono); letter-spacing: 0.08em; color: var(--ink); text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9); }
+.g-chute .g-air-wind i { display: inline-block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 13px solid var(--sun-soft); transition: transform 0.3s var(--ease); }
+.g-air-sight { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; will-change: transform; }
+.g-air-sight .c { position: absolute; width: 14px; height: 14px; border: 0 solid rgba(255, 207, 138, 0.92); filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.7)); }
+.g-air-sight .tl { left: 0; top: 0; border-left-width: 1.5px; border-top-width: 1.5px; }
+.g-air-sight .tr { right: 0; top: 0; border-right-width: 1.5px; border-top-width: 1.5px; }
+.g-air-sight .bl { left: 0; bottom: 0; border-left-width: 1.5px; border-bottom-width: 1.5px; }
+.g-air-sight .br { right: 0; bottom: 0; border-right-width: 1.5px; border-bottom-width: 1.5px; }
+.g-air-sight b { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); font: 500 12px/1 var(--f-mono); letter-spacing: 0.06em; color: var(--ink); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.g-air-sight.out .c { width: 8px; height: 8px; }
+.g-air-done { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; text-align: center; color: var(--ink); }
+.g-air-done.new { animation: g-air-done 6s var(--ease) both; }
+@keyframes g-air-done { 0% { opacity: 0; transform: translate(-50%, -40%); } 8% { opacity: 1; transform: translate(-50%, -50%); } 85% { opacity: 1; } 100% { opacity: 0; } }
+.g-air-done small { display: block; font: 400 12px/1 var(--f-mono); letter-spacing: 0.34em; text-transform: uppercase; color: var(--sun-soft); }
+.g-air-done span { display: block; margin-top: 12px; font: 400 15px/1.3 var(--f-body); color: var(--muted); }
+.g-air-done strong { display: block; margin-top: 6px; font: 300 clamp(40px, 6vw, 64px)/1 var(--f-display); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7); }
+.g-air-done em { display: block; margin-top: 10px; font: 400 12px/1 var(--f-mono); font-style: normal; letter-spacing: 0.2em; text-transform: uppercase; color: var(--good); }
+/* (a phone's narrow frame: the round's line under the walk's corner, clear of its clock and of the buttons down the right) */
+@media (max-width: 600px) {
+  .g-air { left: max(16px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + 236px); transform: none; text-align: left; padding: 0; min-width: 0; max-width: calc(100vw - 110px); }
+  .g-air small::after { margin: 8px 0 8px; }
+  .g-air.new { animation-name: g-air-in-left; }
+  @keyframes g-air-in-left { 0% { opacity: 0; transform: translateY(-8px); } 100% { opacity: 1; transform: none; } }
+}
 /* the night shift's tally (shift.js, docs/SHIFT.md): the collector's card's place and look, the night's pay on its badge,
    and the few lines in your own voice set in the story's serif */
 .gs-tally { width: min(380px, calc(100% - 64px)); background: linear-gradient(90deg, rgba(6, 10, 18, 0.92), rgba(6, 10, 18, 0.84)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }

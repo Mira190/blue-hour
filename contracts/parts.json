@@ -1401,6 +1401,25 @@
      "create"
     ]
    }
+  },
+  "air": {
+   "for": "The walk's air challenges: the helicopter's courses through the towers' warning lights, and the parachute's jumps onto the city's painted marks (docs/AIR.md).",
+   "files": [
+    "web/game/aerial.js",
+    "web/game/chute.js"
+   ],
+   "checks": [
+    "walk",
+    "air"
+   ],
+   "offers": {
+    "OEAerial": [
+     "create"
+    ],
+    "OEChute": [
+     "create"
+    ]
+   }
   }
  }
 }
