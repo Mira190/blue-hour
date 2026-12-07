@@ -154,14 +154,17 @@ const PORT = process.env.PORT || 8800;
       const hs = await H();
       if (!dropped || !hs.item) fail(`a pass dropped: never dropped near you, or its owner never stopped (${JSON.stringify(hs)})`);
       else {
-        await p.evaluate(at => { const g = window.__game; g.spawn([at[0] + 1.1, at[1] + 0.4]); const h = Math.atan2(at[0] - g.player.x, at[1] - g.player.y); g.player.h = h; g.cam.yaw = h; }, hs.item); await frames(10);
+        // (0.6 m from it, on the side away from its owner: within the 1.4 m it is offered at with a passer-by's shoulder to
+        // spare. Set down at 1.17 m, a passer-by's shoulder, 0.55 m (game.js, people are solid), put you out of reach between
+        // the prompt and the press: you 1.65 m from the pass, ride2, December 2026)
+        await p.evaluate(([at, s]) => { const g = window.__game, ox = at[0] - (s.x ?? at[0] - 1), oy = at[1] - (s.y ?? at[1]), od = Math.hypot(ox, oy) || 1; g.spawn([at[0] + ox / od * 0.6, at[1] + oy / od * 0.6]); const h = Math.atan2(at[0] - g.player.x, at[1] - g.player.y); g.player.h = h; g.cam.yaw = h; }, [hs.item, hs]); await frames(10);
         await shot(`${hour}-happen-dropped`);
         const pr1 = await p.waitForFunction(() => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /Pick up/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
         if (!pr1) fail(`beside the dropped ${hs.thing}: no prompt to pick it up ("${await prompt()}")`);
         else {
           await act(); await frames(4);
           const took = await H();
-          if (!took.held) fail(`the press offered "Pick up" did not pick it up (now "${await prompt()}", dialogue ${JSON.stringify(await box())}; ${JSON.stringify(took)})`);
+          if (!took.held) fail(`the press offered "Pick up" did not pick it up (now "${await prompt()}", dialogue ${JSON.stringify(await box())}; ${JSON.stringify(took)}; ${JSON.stringify(await p.evaluate(at => { const g = window.__game, pl = g.player, s = g.happen().state(); return { you: [+pl.x.toFixed(2), +pl.y.toFixed(2)], mode: pl.mode, toItem: +Math.hypot(pl.x - at[0], pl.y - at[1]).toFixed(2), toOwner: s.x != null ? +Math.hypot(pl.x - s.x, pl.y - s.y).toFixed(2) : null, busy: g.happen().busy }; }, hs.item))})`);
           await p.evaluate(s => { const g = window.__game; g.spawn([s.x + 1.4, s.y + 0.6]); const h = Math.atan2(s.x - g.player.x, s.y - g.player.y); g.player.h = h; g.cam.yaw = h; }, await H()); await frames(6);
           const pr2 = await p.waitForFunction(() => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /Give back/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
           if (!pr2 && took.held) fail(`picked up, beside its owner: no prompt to give it back ("${await prompt()}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game, s = g.happen().state(); return { s, you: [g.player.x, g.player.y].map(v => +v.toFixed(1)), mode: g.player.mode, d: s.x != null ? +Math.hypot(s.x - g.player.x, s.y - g.player.y).toFixed(2) : null, action: (g.currentAction() || {}).text || '' }; }))})`);

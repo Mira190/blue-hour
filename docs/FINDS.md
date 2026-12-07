@@ -47,7 +47,9 @@ page are the reward.
   `findkit.js` `stampArt` from what the place is known for, never a railway's own stamp or mark: an Akita by the Hachiko
   gate (JR green, a circle), a hydrangea (Keio purple, a flower), the viaduct the Ginza line runs in on (its orange, an
   arch), the river at Stream under the 1964 terminal's round roof (Toyoko red, a square), the crossing over the line
-  underground (Den-en-toshi blue, an octagon). A stamp pressed again keeps its first day.
+  underground (Den-en-toshi blue, an octagon). A stamp pressed again keeps its first day. A stand is made as a thing is: only once the walk
+  is yours (never in its opening's film), one a look, and drawn at once, its pictures sent at its
+  first draw (`tools/whole_watch.js` `findsReport` fails on one made before the walk is yours).
 - **The capsule toys.** The notebook's second tab reads the capsule machines' own record (`bh.gacha.v1`, `gacha.js`,
   read only): each series, its twelve as capsules, the ones you have in their colours with the day of the first and
   how many, the rest as an empty capsule and a question mark in pencil.
