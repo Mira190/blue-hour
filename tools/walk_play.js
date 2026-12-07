@@ -60,6 +60,8 @@
 //     body stands before it;
 //   - beside a share cycle in its port E (or a tap) does not put you on it riding, or stopped, the second button (X) does
 //     not put you beside it walking it and then stand it (bike.js; NO_BIKE=1 leaves it out);
+//   - at the helicopter's stick the second button does not offer the air challenges, their menu, a light check started
+//     from it with its line and lamps, and left again (aerial.js; NO_AIR=1 leaves it out);
 //   - on SHIBUYA SKY's roof Taro does not ask for the crossing from the helicopter (or a photograph from the roof on foot
 //     is taken for it), or over the crossing in the helicopter a photograph of it is not;
 //   - at the drink machines 45 m into Center Gai nothing offers a drink, the card is not charged its price, no can comes to
@@ -1691,6 +1693,59 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             if (!r.why.sees) { miss++; console.log(`  (${i + 1}: the crossing is not in the photograph: ${JSON.stringify(r.why)})`); }
           }
           (miss ? fail : ok)(`${N - miss} of ${N} more photographs from the helicopter have the crossing in them (AIR_WAIT=${W})`);
+        }
+        // the air challenges at the stick (aerial.js, chute.js; docs/AIR.md): the second button (G) names them and opens their
+        // menu, a light check is started from it, its line and the first gate's lamp come on, and G again leaves it
+        // (tools/air_play.js flies the courses and the jumps; NO_AIR=1 leaves this out)
+        if (!process.env.NO_AIR) {
+          // (the photographs from the helicopter just taken: the lens put away first, as a player does, then the prompt waited for)
+          await p.evaluate(() => { const g = window.__game; if (g.photo && g.photo.on) g.photoMode(false); });
+          // (and there to be pressed: shown, and the topmost thing at its middle. While the camera's crane eases back from the
+          // photograph the stage hides the prompt, and a tap at it then fell through to the canvas: walk2, 6 December)
+          const offered = await p.waitForFunction(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); if (!(m && !m.hidden && t && /air|空/i.test(t.textContent))) return false; const r = m.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && m.contains(top); }, null, { timeout: 60000, polling: 250 }).then(() => true, () => false);
+          const alt = await p.evaluate(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); return m && !m.hidden && t ? t.textContent : ''; });
+          if (!offered) fail(`at the stick on the walk, the second button does not offer the air challenges ("${alt}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game; return { mode: g.player.mode, why: g.bikeWhy(), photo: !!(g.photo && g.photo.on), dlg: g.dlg.open, air: !!g.air() }; }))})`);
+          else {
+            // (pressed as a player presses it: when the box is free and the button there; a line or a call that takes the box as
+            // the menu opens is let pass, and the button pressed again, three times at most: on a runner, Taro's errand moving
+            // on after the photograph took the box from the menu within half a second)
+            for (let k = 0; k < 3; k++) {
+              await p.waitForFunction(() => !window.__game.dlg.open, null, { timeout: 15000, polling: 250 }).catch(() => {});
+              await p.waitForFunction(() => { const m = document.getElementById('gp-alt'); if (!m || m.hidden) return false; const r = m.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && m.contains(top); }, null, { timeout: 30000, polling: 250 }).catch(() => {});
+              if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyG');
+              const up = await p.waitForFunction(() => { const d = window.__game.dlg; return d.open && /air|空|light|灯/i.test((document.getElementById('gd-name') || document.body).textContent + (d.line ? d.line.text : '')); }, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
+              if (up) break;
+              console.log(`(the air menu not up after press ${k + 1}: ${JSON.stringify(await p.evaluate(() => ({ open: window.__game.dlg.open, line: window.__game.dlg.line })))})`);
+            }
+            // (its line typed out first, then the answers; the world held here types nothing, so the line is passed as a key or
+            // a tap passes it, hud.js next)
+            await p.evaluate(() => { const d = window.__game.dlg; if (d.open && !d.hasChoices) d.next(false, true); });
+            await p.waitForFunction(() => document.querySelectorAll('#gd-choices button').length >= 4, null, { timeout: 30000, polling: 250 }).catch(() => {});
+            const menu = await p.evaluate(() => { const g = window.__game; return { open: g.dlg.open, n: document.querySelectorAll('#gd-choices button').length }; });
+            if (!menu.open || menu.n < 4) {
+              // (why: what the second button's providers answer now, and whether the menu opens when its action is called)
+              const why = await p.evaluate(() => { const g = window.__game, b = g.bike && g.bike(), c = g.chute(), a = g.air(), alt = f => { try { const r = f && f.alt(); return r ? `${r.key} ${r.text}` : null; } catch (e) { return String(e); } };
+                const r = { bike: alt(b), chute: alt(c), air: alt(a), mode: g.player.mode, held: g.held(), photo: !!(g.photo && g.photo.on) }; const x = a && a.alt(); if (x) { x.act(); r.direct = g.dlg.open; g.dlg.quit(); } return r; });
+              fail(`G at the stick: no menu of the light checks and jumps (${JSON.stringify(menu)}; ${JSON.stringify(why)})`);
+              await p.evaluate(() => window.__game.dlg.quit());
+            }
+            else {
+              // (judged by what it did, the course started: on a slow runner the press was taken while answer()'s own
+              // confirmation timed out, and its second try waited for a button the taken answer had put away)
+              const took = await answer(p, 0, { phone, tries: 1, timeout: 60000 }).catch(() => false);
+              const started = await p.waitForFunction(() => window.__game.air().state.course === 'station', null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
+              if (!started) fail(`the light check in the menu: the answer not taken (${took})`);
+              await p.waitForTimeout(600);
+              const on = await p.evaluate(() => { const A = window.__game.air(), el = document.getElementById('g-air'); return { course: A.state.course, next: A.state.next, line: el && !el.hidden ? el.textContent : '', lamps: A.lamps().filter(l => l.visible).length }; });
+              if (on.course !== 'station' || !on.line || !on.lamps) fail(`a light check chosen from the menu: not started, or its line or lamps not shown (${JSON.stringify(on)})`);
+              else ok(`a light check started from the stick: "${on.line.slice(0, 60)}", ${on.lamps} searchlights up`);
+              await shot('7c-air');
+              if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyG');
+              await p.waitForTimeout(400);
+              const left = await p.evaluate(() => window.__game.air().state.course);
+              if (left) fail(`G again during a light check did not leave it (${left})`); else ok('and left again');
+            }
+          }
         }
         await p.evaluate(was => { const g = window.__game, s = g.heli.st; Object.assign(s, { x: was.x, y: was.y, z: was.z }); for (const k of ['vx', 'vy', 'vz', 'speed']) if (k in s) s[k] = 0; g.frame(0.05); }, back);
         await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 60 && !g.heli.st.landed; i++) g.advance(0.5, ['KeyC']); g.advance(1); });

@@ -416,7 +416,10 @@ void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c) * 4.0; if (d > 1
       const vzTarget = lift * 8;
       st.vz += (vzTarget - st.vz) * Math.min(1, dt * 3.5);
       if (!st.on && !st.landed) st.vz -= 6 * dt; // no power: settle
-      let nx = st.x + st.vx * dt, ny = st.y + st.vy * dt, nz = Math.min(900, st.z + st.vz * dt);
+      // the air it flies in, moving (inp.wind {x, y, z} m/s: the walk's air challenges, aerial.js): it carries the
+      // helicopter over the ground as it flies, and bumps it up and down in a gust; not on its skids
+      const air = inp.wind && !(st.landed && lift <= 0) ? inp.wind : null;
+      let nx = st.x + (st.vx + (air ? air.x : 0)) * dt, ny = st.y + (st.vy + (air ? air.y : 0)) * dt, nz = Math.min(900, st.z + (st.vz + (air ? air.z || 0 : 0)) * dt);
       const m = nav.col.slide(st.x, st.y, nx - st.x, ny - st.y, 3.2, st.z + 0.3, st.z + 3.6);
       if (m.hit) { // sideways into something: slide along it, losing the speed into it (a hard hit bounces off)
         const vn = st.vx * m.hit.nx + st.vy * m.hit.ny;

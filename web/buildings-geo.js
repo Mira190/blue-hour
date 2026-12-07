@@ -111,6 +111,25 @@
   function hash1(n) { let x = (n * 2654435761) >>> 0; x ^= x >>> 16; x = Math.imul(x, 0x45d9f3b) >>> 0; x ^= x >>> 16; return x / 4294967296; }
 
   // inward mitre offset of a ring (flat x, y metres; outer anticlockwise, holes clockwise); null if it folds
+  // How far under a solid's top its flat roof's deck is drawn: the parapet round a deck (solid, below), or 0 where its
+  // top is the roof (a pitched roof, a deck people walk, a low part, a lighter set's plain cap, a ring too small to be
+  // inset). One rule for what is drawn and for what is stood on: the walk's floor on a roof is this deck (nav.js; a
+  // jumper, a helicopter's skids and a walker stood on the coping's height, 1 to 1.2 m over the drawn deck: docs/AIR.md)
+  const parapetH = (style, s) => (PARAPET[style] && s[3] - s[2] >= 50 ? PARAPET[style] : 0);
+  function styleOf(B, bi) {
+    const m = B.b[bi], hasStyle = (B.fields || []).some(f => /^style\b/.test(f)), own = hasStyle && m[10] != null;
+    return own ? (typeof m[10] === 'number' ? (B.styles || STYLES)[m[10]] : m[10]) : guessStyle(m);
+  }
+  let drawnRoofs = null; // (per buildings.json: its pitched roofs and walked decks)
+  function parapetOf(B, si, small = false) {
+    if (small) return 0;
+    if (!drawnRoofs || drawnRoofs.B !== B) drawnRoofs = { B, pitched: new Set((B.r || []).map(r => r[0])), decks: new Set(B.decks || []) };
+    if (drawnRoofs.pitched.has(si) || drawnRoofs.decks.has(si)) return 0;
+    const s = B.s[si], par = parapetH(styleOf(B, s[0]), s);
+    if (!par) return 0;
+    for (let j = 4; j < s.length; j++) if (!inset(s[j].map(q => q / 10), 0.3)) return 0;
+    return par;
+  }
   function inset(r, d) {
     const n = r.length / 2, out = new Array(r.length);
     for (let k = 0; k < n; k++) {
@@ -645,7 +664,7 @@
       else if (s[2] > 0) cap(rings, zb, bi, soffitC, K_SOFFIT, 0, true);
       if (r) { roof(r, g0, bi); return; }
       // flat roof: a parapet round a deck that shows the aerial photo, where the building is big enough
-      const par = PARAPET[P.style] && s[3] - s[2] >= 50 ? PARAPET[P.style] : 0;
+      const par = parapetH(P.style, s); // (parapetOf: the same rule, for what is stood on)
       let inner = null;
       if (par && !small) {
         inner = rings.map(rr => inset(rr, 0.3));
@@ -741,7 +760,7 @@
     return [...set];
   }
 
-  const api = { build, colourNames, canopyPosts, POST, PIER, CANOPY_HIGH, PLATFORM_ROOF, STYLES, SI, GRID, LOOK, REGION_GRID, STOREY, STOREY_MAX, PARAPET, ROOF_MAT, CURVED,
+  const api = { build, colourNames, canopyPosts, parapetOf, POST, PIER, CANOPY_HIGH, PLATFORM_ROOF, STYLES, SI, GRID, LOOK, REGION_GRID, STOREY, STOREY_MAX, PARAPET, ROOF_MAT, CURVED,
     K_FACADE, K_WALL, K_ROOF, K_DECK, K_TRIM, K_SOFFIT, hash1, guessStyle, inset };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OEBuildingsGeo = api;
