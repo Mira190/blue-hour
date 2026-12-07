@@ -645,9 +645,13 @@ window.OEPursuit = (function () {
       if (kind === 'red' && job.kind === 'tail' && !job.out && st.d < 80) { st.sus = clamp(st.sus + TAIL.red, 0, 1); st.peak = Math.max(st.peak, st.sus); ev('red'); if (st.sus >= 1) end('lost', 'made'); return; } // (each way out returns: the job is gone once ended)
       if (kind === 'bump' && what === 'person' && job.kind === 'snatch' && job.chasing && !job.caught) { st.hit = { what: 'person' }; end('lost', 'hurt'); return; }
       // (your car into the bicycle: the cars' own bump, the bicycle a body of the traffic's to your car, game.js cars.extra)
-      if (kind === 'bump' && what === 'car' && job.kind === 'snatch' && job.chasing && !job.caught && st.d < 4) { st.hit = { what: 'bicycle' }; end('lost', 'rammed'); return; }
-      if (kind === 'bump' && what === 'car' && job.kind === 'tail' && !job.out && st.d < 8) { st.sus = 1; st.peak = 1; end('lost', 'made'); return; }
+      if (kind === 'bump' && what === 'car' && job.kind === 'snatch' && job.chasing && !job.caught && touched()) { st.hit = { what: 'bicycle' }; end('lost', 'rammed'); return; }
+      if (kind === 'bump' && what === 'car' && job.kind === 'tail' && !job.out && touched()) { st.sus = 1; st.peak = 1; end('lost', 'made'); return; }
     }
+    // your car's step touched the pursued's body (game.js carBoxes onHit): a bump this frame was into it, not into a car of
+    // the traffic queued beside it (which, counted by distance, blew a tail in a jam: the runners, 7 December)
+    function touch(o) { o.touchT = ctx.clock(); }
+    const touched = () => !!(job && job.o.touchT != null && ctx.clock() - job.o.touchT < 0.5);
     function cars() {
       const out = [];
       if (job) out.push(job.o);
@@ -662,7 +666,7 @@ window.OEPursuit = (function () {
       st.phase = 'off';
     }
     return {
-      tick, action, jolt, cars, clear, state: st, book: () => book,
+      tick, action, jolt, touch, cars, clear, state: st, book: () => book,
       get job() { return job; }, get ringing() { return !!ring; }, get ready() { return !!(ring && ring.warm); },
       offer: () => { const c = taxiAhead(); return c ? ringFor(c) : false; }, answer,
       start: (kind, opt = {}) => (kind === 'snatch' ? snatchNow(true) && (opt.chase === false || (giveChase(), true)) : false),
