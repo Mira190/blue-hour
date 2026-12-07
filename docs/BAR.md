@@ -165,7 +165,7 @@ you are in it (`covers`). It is made when you go in and kept until the front is 
 `tools/bar_play.js` (desktop and phone, `STILLS=1` for stills, `SKY=rain`, `UPTO=n` for a short night): the door built,
 on the paving, against its building as walked and as drawn; the lane's lanterns hung; the offer; the shutter up; the
 lantern lit; the bar drawn in the street's place; every step of the night offers something to press (a step that
-offers nothing for 120 looks is a dead end); four customers in, seated (their hips on the stool), each given a towel and
+offers nothing for 60 s of the bar's own clock is a dead end; the harness steps that clock itself, `pastimes.update`, since the page moves a room only from its drawn frames, and fails if it stands still); four customers in, seated (their hips on the stool), each given a towel and
 a dish, served a highball poured to its lines or sake lifted at the warmth asked, told how it came out, asked two
 choices, and gone; a train; the envelope paid into the purse; the night kept; the walk handed back with the shutter
 down; the bar let go when you walk away. In `tools/check.sh`'s `ride3`, beside the purse's own play.

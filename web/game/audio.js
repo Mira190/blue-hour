@@ -136,6 +136,15 @@ window.OEAudio = (function () {
       n.connect(bp); bp.connect(lp); lp.connect(g); g.connect(B.near || B.self);
       return { bp, lp, g };
     },
+    // water falling down the river's wall into the channel (secrets.js, the Shibuya River's head): a splash low in the
+    // body and a hiss of the sheet on the stone, from where the wall is (fall)
+    fall() {
+      const n = noiseSource(), lo = ctx.createBiquadFilter(), hi = ctx.createBiquadFilter(), gl = ctx.createGain(), gh = ctx.createGain(), g = ctx.createGain(), pan = ctx.createStereoPanner();
+      lo.type = 'bandpass'; lo.frequency.value = 420; lo.Q.value = 0.7; hi.type = 'highpass'; hi.frequency.value = 2600;
+      gl.gain.value = 1; gh.gain.value = 0.35; g.gain.value = 0;
+      n.connect(lo); lo.connect(gl); gl.connect(g); n.connect(hi); hi.connect(gh); gh.connect(g); g.connect(pan); pan.connect(B.near || B.self);
+      return { g, gh, hi, pan };
+    },
     // rotor: band-passed noise chopped at the blade-pass rate
     rotor() {
       const rn = noiseSource(), bp = ctx.createBiquadFilter(), rg = ctx.createGain(), chop = ctx.createOscillator(), cg = ctx.createGain(), rv = ctx.createGain();
@@ -517,6 +526,16 @@ window.OEAudio = (function () {
     ramp(c.g.gain, level * w[3] * (kind === 'kettle' ? 0.4 + 0.9 * k : 1), 0.35);
   }
   // a kettle's switch clicking off, a steel front door's latch and its weight as it closes (home.js)
+  // the falling water at the river's head (secrets.js): level 0..1 by how near, pan by where, close: how much of its hiss
+  // reaches you (the sheet's highs are lost round the wall's lip as you stand back from the rail)
+  function fall(level, pan = 0, close = 1) {
+    const c = ctx && bed('fall', level > 0.001);
+    if (!c) return;
+    ramp(c.g.gain, level * 0.05, 0.4); ramp(c.pan.pan, Math.max(-1, Math.min(1, pan)) * 0.7, 0.3);
+    ramp(c.gh.gain, 0.12 + 0.3 * close, 0.4); ramp(c.hi.frequency, 1800 + 1400 * close, 0.4);
+  }
+  // a glass set down on a bar's counter behind a door ajar (secrets.js): two partials that ring a moment, quiet
+  function glass(vol = 1) { if (vol > 0.01) { blip(2630, 0.4, 'sine', 0.012 * vol, false, 9000); blip(4170, 0.22, 'sine', 0.005 * vol, false, 9000); blip(6950, 0.08, 'sine', 0.002 * vol, false, 9000); } }
   function click() { blip(1700, 0.025, 'square', 0.02, true, 6000); }
   function latch() { blip(2300, 0.02, 'square', 0.015, true, 5000); setTimeout(() => blip(95, 0.16, 'sine', 0.12, true), 40); }
   function chime() { [660, 880, 1320].forEach((f, i) => setTimeout(() => blip(f, 0.35, 'sine', 0.07), i * 110)); }
@@ -594,6 +613,10 @@ window.OEAudio = (function () {
     roof: { near: [-60, 1500], rail: [-60, 400], weather: [0, 20000], self: [0, 20000], city: [-2, 2500] },
     heli: { near: [-60, 800], rail: [-60, 300], weather: [-8, 1800], self: [8, 20000], city: [-40, 300] },
     car: { near: [-12, 900], rail: [-14, 350], weather: [-6, 2500], self: [-5, 20000], city: [-14, 700] },
+    // in a lane of Nonbei Yokocho: the Scramble round the corner of a row of bars, the trains over the fence as they are
+    lane: { near: [-9, 2400], rail: [0, 20000], weather: [-2, 12000], self: [0, 20000], city: [-12, 1500] },
+    // at the river's head under the towers: the street up over the bank, the water close
+    river: { near: [-7, 3000], rail: [-6, 2000], weather: [-1, 14000], self: [0, 20000], city: [-10, 1800] },
   };
   let mixNow = null, mixLin = null, liftCh = null, roadCh = null, tickAt = 0;
   function mix(place, up = 0) {
@@ -1149,6 +1172,12 @@ window.OEAudio = (function () {
     viaduct: { rt: 1.9, wet: 0.35, pre: 0.004, dark: 1800, er: [[0.009, 0.7], [0.014, -0.6], [0.021, 0.5], [0.028, -0.45], [0.036, 0.4], [0.045, -0.3]] },
     inside: { rt: 0.7, wet: 0.25, pre: 0.003, dark: 4000, er: [[0.006, 0.6], [0.011, -0.5], [0.017, 0.4], [0.024, -0.3]] },
     roof: { rt: 0.4, wet: 0.05, pre: 0.02, dark: 6000, er: [[0.06, 0.2]] },
+    // a lane of bars two metres wide (secrets.js, Nonbei Yokocho): the two fronts give back a step at 5.5 ms and again
+    // and again, a flutter, and the open sky over it lets the rest go (docs/SECRETS.md)
+    lane: { rt: 0.55, wet: 0.3, pre: 0.002, dark: 3500, er: [[0.0055, 0.55], [0.011, -0.42], [0.0165, 0.33], [0.022, -0.25], [0.0275, 0.19], [0.033, -0.14]] },
+    // the river's head between its walls, five metres down, and the culvert's mouth under you: concrete that rings low
+    // and long (the channel 8 m wide, 23 ms across and back; the box going on into the dark)
+    culvert: { rt: 2.4, wet: 0.32, pre: 0.006, dark: 1400, er: [[0.023, 0.55], [0.046, -0.4], [0.069, 0.32], [0.092, -0.24], [0.14, 0.18]] },
   };
   let irs = {}, placeNow = null;
   const verbs = [];
@@ -2061,5 +2090,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, click, latch, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, fall, glass, click, latch, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();

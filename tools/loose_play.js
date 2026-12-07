@@ -15,7 +15,7 @@
 //      browser's own throttling of the page's main thread, as tools/beat_count.js does);
 //   9. never in the story: on the title nothing of it is drawn.
 // Stills (STILLS=1) of the board before and after, the pavement works knocked about, and the yard by day and night.
-//   xvfb-run -a node tools/loose_play.js [out_dir] [WxH]        HOUR=blue|day|night  CPU_SLOW=4  ONLY=yard
+//   xvfb-run -a node tools/loose_play.js [out_dir] [WxH]        HOUR=blue|day|night  SKY=clear|rain  CPU_SLOW=4  ONLY=yard
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [,, OUT = '/tmp/loose', size = '1440x900'] = process.argv;
@@ -32,12 +32,12 @@ const STILLS = process.env.STILLS === '1', ONLY = process.env.ONLY || '';
   p.on('pageerror', e => fail(`pageerror: ${String(e).slice(0, 300)}`));
   p.on('console', m => { const t = m.text(); if (/loose|site\.js|cannon/i.test(t) && m.type() !== 'log') console.log(`console ${m.type()}: ${t.slice(0, 200)}`); });
   p.on('crash', () => { console.log('the page crashed'); process.exit(1); });
-  await p.addInitScript(([tier, hour]) => {
+  await p.addInitScript(([tier, hour, sky]) => {
     try {
       localStorage.setItem('bh-quality', tier); localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); localStorage.setItem('bh-walk-intro', '1');
-      sessionStorage.setItem('bh-walk-auto', JSON.stringify({ t: hour, w: 'clear', film: false }));
+      sessionStorage.setItem('bh-walk-auto', JSON.stringify({ t: hour, w: sky, film: false }));
     } catch (e) { /* storage blocked */ }
-  }, [process.env.TIER || (phone ? 'low' : 'high'), process.env.HOUR || 'blue']);
+  }, [process.env.TIER || (phone ? 'low' : 'high'), process.env.HOUR || 'blue', process.env.SKY || 'clear']); // (SKY=rain: the walk's own check plays the board wet, at night in the rain)
   await p.goto(`http://localhost:${process.env.PORT || 8800}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   // 9. on the title: nothing of it
   await p.waitForFunction(() => !!window.__game, null, { timeout: 600000, polling: 500 }).catch(() => {});
@@ -113,14 +113,16 @@ const STILLS = process.env.STILLS === '1', ONLY = process.env.ONLY || '';
         const r = await p.evaluate(([x, y, fx, fy]) => {
           const g = window.__game, pl = g.player, L = g.loose(), t = L.items.find(q => q.id === 'board1'), me = L.physics.W.bodies.find(q => q.who === 'me');
           if (!t.body) return { err: 'no body' };
-          let slow = 0, frames = 0;
+          let slow = 0, frames = 0, vmax = 0, vat = -1, vgap = 0;
           for (let k = 0; k < 75; k++) {
             const tx = x - fx * 1.6, ty = y - fy * 1.6, dx = tx - pl.x, dy = ty - pl.y, d = Math.hypot(dx, dy);
             const going = d > 0.2; if (d > 0.05) { pl.x += dx / d * Math.min(d, 2.6 / 30); pl.y += dy / d * Math.min(d, 2.6 / 30); }
             g.advance(1 / 30);
             if (going && k > 1) { frames++; if (me.velocity.length() < 1.3) slow++; }
+            if (t.body) { const v = Math.hypot(t.body.velocity.x, t.body.velocity.z); if (v > vmax) { vmax = v; vat = k; vgap = Math.hypot(t.x - pl.x, t.y - pl.y); } }
           }
-          return { moved: t.moved, off: Math.hypot(t.x - t.home.x, t.y - t.home.y), tilt: t.tilt, slow, frames };
+          // (and where it went fastest, for a failure: its speed, the frame, how far from the walker then, and the wind)
+          return { moved: t.moved, off: Math.hypot(t.x - t.home.x, t.y - t.home.y), tilt: t.tilt, slow, frames, vmax: +vmax.toFixed(2), vat, vgap: +vgap.toFixed(2), wind: L.state.wind, capped: L.state.capped || 0 };
         }, [B.at[0], B.at[1], fx, fy]);
         const no = r.err || !r.moved || r.off > 4 || r.slow;
         if (no) { bad0++; fail(`walked through again (try ${n + 1} of ${N}): ${JSON.stringify(r)}`); }

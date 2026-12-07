@@ -150,6 +150,7 @@ window.OEGameRides = function (g) {
   // carriageway (as far as 25 m, never behind where it is now); none found, it stops where it was to.
   const railAt = (x, y) => { for (const h of g.G.hero || []) if (h.rail && h.rail(x, y)) return true; return false; };
   const railsAny = () => (g.G.hero || []).some(h => h.rail);
+  const RAIL_STEP = 0.25; // (half a rail cell, game.js HC 0.5: no cell a rail crosses falls between two looks)
   // whether the rails at (x, y) are known: no hero level reaches there, or every one that does has been built (game.js
   // builds a level's rail cells, h.rail, as it loads round you). A pick-up chosen before then was chosen blind to them
   const railsKnown = (x, y) => (g.G.hero || []).every(h => !h.at || !h.r || Math.hypot(x - h.at[0], y - h.at[1]) > h.r + 20 || !!h.rail);
@@ -186,7 +187,9 @@ window.OEGameRides = function (g) {
     // car brought back to it stood on the zebra with the walk's crowd round it)
     if (end !== e0 && g.SCR_AT.length) { const pl = g.placeOf({ x: rq0.x, y: rq0.y, z: rq0.z, h: Math.atan2(fx, fy) }); if (!pl || [-1, 0, 1].some(k => g.inScramble(pl.line, pl.s + k * (o.C.half + 2)))) return true; }
     if (end !== e0 && g.nav.carriageway) for (const u of [-o.C.half, o.C.half]) if (g.nav.carriageway(rq0.x + fx * u + nx * o.C.hw, rq0.y + fy * u + ny * o.C.hw) === false) return true;
-    for (let u = -o.C.half + 0.4; u <= o.C.half - 0.4 + 1e-6; u += (o.C.half - 0.4) / 2) for (let w = o.C.hw + 0.1; w <= o.C.hw + 2.2; w += 0.25)
+    // (looked at every RAIL_STEP m along and across: a rail's cells are half a metre, game.js HC, and a rail's end turned in
+    // to the kerb is one cell wide; looked at every 0.95 m along, a car stopped with one across its door's way out)
+    for (let u = -o.C.half + 0.4; u <= o.C.half - 0.4 + 1e-6; u += RAIL_STEP) for (let w = o.C.hw + 0.1; w <= o.C.hw + 2.3; w += RAIL_STEP)
       if (railAt(rq0.x + fx * u + nx * w, rq0.y + fy * u + ny * w)) return true;
     return false;
   }
@@ -200,7 +203,7 @@ window.OEGameRides = function (g) {
     let kc = null;
     for (let w = 1; w <= 15 && kc == null; w += 0.25) if (g.nav.carriageway(pq.x + nx * w, pq.y + ny * w) === false) kc = w;
     // (from its lane out: by Hachiko the carriageway drawn runs on past the rail)
-    for (let u = -2; u <= 2; u += 1) for (let w = 1; w <= (kc ?? 6) + 2; w += 0.25) if (railAt(pq.x + fx * u + nx * w, pq.y + fy * u + ny * w)) return true;
+    for (let u = -2; u <= 2; u += RAIL_STEP) for (let w = 1; w <= (kc ?? 6) + 2; w += RAIL_STEP) if (railAt(pq.x + fx * u + nx * w, pq.y + fy * u + ny * w)) return true;
     return false;
   }
   // a car set off standing at that kerb (planOn: from 'kerb', pulled in) would stand in its rail

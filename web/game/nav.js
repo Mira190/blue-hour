@@ -1498,6 +1498,20 @@ window.OENav = (function () {
         camTris.push([v[0], [0, 1, 2].map(k => v[1][k] - v[0][k]), [0, 1, 2].map(k => v[2][k] - v[0][k]), lo, hi]);
       }
     }
+    // the camera alone stops at these too: what a part draws over a walker that is not solid to the walk (secrets.js: the
+    // bars' eaves, lanterns, signs and the things at their feet), as prisms { ring: [x, y, ...], z0, z1 } in sets by
+    // key, handed in while the part is built and taken back (null) when it is let go. Held at the street's distance,
+    // the lens went through them, and nothing in the collision world said so (docs/SECRETS.md)
+    const camSets = new Map();
+    let camCol = null;
+    function setCamSolids(key, list) {
+      if (list && list.length) camSets.set(key, list); else camSets.delete(key);
+      camCol = null;
+      if (!camSets.size) return;
+      camCol = OECollision.create(2);
+      for (const L of camSets.values()) for (const w of L) camCol.add([w.ring], w.z0, w.z1, LFINE, -1);
+      camCol.build();
+    }
     // the fraction of the segment (local x, y, z) a -> b before the probe meets one of camTris, or 1
     function camHit(ax, ay, az, bx, by, bz) {
       const d = [bx - ax, by - ay, bz - az], len = Math.hypot(d[0], d[1], d[2]) || 1;
@@ -1524,6 +1538,7 @@ window.OENav = (function () {
       const inR = roomFloors.length && roomAt(a.x, -a.z, a.y, -2.6, 0.3), skip = inR ? roomSkip : undefined;
       let f = Math.min(col.sweepSphere(a.x, -a.z, a.y, b.x, -b.z, b.y, PROBE, skip), camTris.length ? camHit(a.x, -a.z, a.y, b.x, -b.z, b.y) : 1);
       if (roomCol) f = Math.min(f, roomCol.sweepSphere(a.x, -a.z, a.y, b.x, -b.z, b.y, PROBE));
+      if (camCol) f = Math.min(f, camCol.sweepSphere(a.x, -a.z, a.y, b.x, -b.z, b.y, PROBE));
       if (!decks.length && !upperSlabs.length) return f;
       // a deck's slab, and the body of a slab over a city's fine walking level (a patch's "upper": from its
       // soffit, clear_m over the floor, to its top), which a gap in the meshes drawn round it (a
@@ -1541,7 +1556,7 @@ window.OENav = (function () {
     // (a guard rail in a circle of radius r between zlo and zhi: what a car set down at the kerb asks, game.js parkClear,
     // so that your car called to the kerb is not set down with a rail through it)
     const fenceHit = (x, y, r, zlo, zhi) => !!fence && fence.overlap(x, y, r, zlo, zhi);
-    const api = { addFences, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
+    const api = { addFences, setCamSolids, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
     return api;
   }
   // a ceiling's cells from triangles [[x, y, z] x 3] (local metres) over the square (ax, ay) to + n * cell: each cell keeps the

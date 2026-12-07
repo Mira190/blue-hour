@@ -17,6 +17,11 @@ const PLACES = [
     // (and as built, where a phone has let go of what is drawn: scramble.py HACHIKO_EXIT, its bends, its width and its clear
     // height over its floor; a lens inside its corridor higher than that is through its ceiling)
     built: { way: [[420.2, -1027.8], [424.7, -1023.7], [432.4, -1022.0], [441.0, -1021.1]], w: 5.6, h: 3.2 } },
+  // the hidden places (secrets.js, docs/SECRETS.md), each once it is built round you: Nonbei Yokocho's two lanes under the
+  // bars' eaves, signs and wires (web/assets/secrets/secrets.json's lines), and the riverside walk to the river's head
+  { id: 'nonbei-east', secret: 'nonbei', way: [[456.0, -966.0], [456.4, -954.0], [457.0, -946.3], [458.0, -931.0], [458.3, -924.0]] },
+  { id: 'nonbei-west', secret: 'nonbei', way: [[448.6, -966.5], [450.6, -924.0]] },
+  { id: 'river-head', secret: 'river', way: [[635.7, -1254.8], [627.3, -1246.2], [618.9, -1237.6], [613.3, -1231.9]] },
 ];
 // and the class (SCAN=0 leaves it out): every place within these circles where a walker stands under something drawn
 // within 5 m over their head (a ray up through what is drawn, not the game's own reading), spots at least 8 m apart,
@@ -118,6 +123,8 @@ async function run(p, place) {
     go(a[0], a[1], Math.atan2(b[0] - a[0], b[1] - a[1]));
     g.advance(1.5);
     for (let i = 0; i < 40 && g.arriving && g.arriving(); i++) { g.settleArrival(); g.advance(0.1); }
+    // (a hidden place: its data fetched and its meshes built round you before the walk through it)
+    if (place.secret && g.secrets) for (let i = 0; i < 200 && !g.secrets.live().includes(place.secret); i++) { g.advance(0.05); await new Promise(r => setTimeout(r, 50)); }
     if (g.cine.active) g.cine.skip();
     go(a[0], a[1], Math.atan2(b[0] - a[0], b[1] - a[1])); g.advance(0.3);
     // the hero levels round the way in and shown (and their fine parts): what the player sees

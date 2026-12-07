@@ -77,6 +77,9 @@
 //     notebook button does not open it with its page, or it does not close (finds.js; every thing: tools/finds_play.js);
 //   - at the karaoke box's door on Center Gai, the ramen shop's on the lane off it and the bar's in Nonbei Yokocho, a door is not built or does not offer
 //     to go in (karaoke.js, ramen.js; played through: tools/sitdown_play.js);
+//   - at Nonbei Yokocho's west lane (secrets.js) the lanes are not built, or standing in the lane the game does not know it,
+//     its sound is not the lane's, or its lanterns are not lit after dark (the hidden places played through:
+//     tools/secrets_play.js);
 //   - beside Saki at the Scramble's corner (one of the street's regulars, locals.js) no Talk to Saki, or her talk has no
 //     answers, or the one chosen is not kept;
 //   - at the wheel behind a taxi of the traffic on the move, the phone does not ring, E does not answer it, the call has no
@@ -88,7 +91,7 @@
 //   xvfb-run -a node tools/walk_play.js out_dir [WxH] [hour] [sky]     (390x844: a phone, by touch; hour blue|night|live, sky clear|rain)
 const { chromium } = require('playwright');
 const { landPitch } = require('./land_pitch');
-const { wholeWatch, wholeReport, carReport } = require('./whole_watch.js');
+const { wholeWatch, wholeReport, carReport, findsReport } = require('./whole_watch.js');
 const { tones, flat } = require('./tone');
 const { skip, whole } = require('./draw_skip');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
@@ -667,6 +670,8 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const g = window.__game, F = g.finds; if (!F) return { why: 'no notebook' };
         const f = F.list().find(q => q.id === 'hachiko_lid'); if (!f) return { why: 'no hachiko_lid' };
         g.spawn(f.stand.slice(0, 2), undefined, f.at.slice(0, 2));
+        // (made as you come near, and shown once its pictures and programs are in through the page's queue: waited on by the wall's clock)
+        for (const w0 = Date.now(); !(F.live().find(q => q.id === f.id) || {}).ready && Date.now() - w0 < 60000;) { g.frame(0.05); F.update(0.05); await new Promise(r => setTimeout(r, 50)); }
         // (the view turned to it as a hand would, from above her shoulder or a little to one side of her: straight behind her
         // at some pitches her own body stands between the lens and the lid, as finds_play.js sweeps them)
         const why = [];
@@ -1142,6 +1147,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       { await p.waitForFunction(() => { const c = window.__game.myCar(); return c && c.C.group.visible; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
         const C = carReport(await p.evaluate(() => window.__whole), await p.evaluate(() => performance.now() / 1000));
         if (C.fail) fail(C.fail); else ok(C.line); }
+      { const F = findsReport(await p.evaluate(() => window.__whole)); if (F.fail) fail(F.fail); else ok(F.line); }
       // beside its driver's door, at the kerb it waits at
       await p.evaluate(() => { const g = window.__game, st = g.myCar().D.st, fx = Math.sin(st.h), fy = Math.cos(st.h); g.player.x = st.x - fy * 2.1; g.player.y = st.y + fx * 2.1; g.player.z = st.z; g.player.speed = 0; });
       if (!(await waitPrompt(/Drive your car/))) fail(`beside your car on the walk, nothing offers to drive it ("${await prompt()}")`);
@@ -1541,7 +1547,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // paid into the purse by the minute worked, the walk handed back at the hour it had
     {
       const r = await p.evaluate(async () => {
-        const g = window.__game, was = [g.clock.y, g.clock.m, g.clock.d, g.clock.min], P = g.purse && g.purse(), pa = g.pastimes, K = pa.konbini, step = async (n = 1) => { for (let i = 0; i < n; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 40)); } };
+        const g = window.__game, was = [g.clock.y, g.clock.m, g.clock.d, g.clock.min], P = g.purse && g.purse(), pa = g.pastimes, K = pa.konbini, step = async (n = 1) => { for (let i = 0; i < n; i++) { g.frame(0.05); pa.update(0.05); await new Promise(q => setTimeout(q, 40)); } }; // (the shop stepped as the world is: a room runs on the page's drawn frames, game.js frame -> pastimes.update, not on __game.frame)
         if (!P || !K) return { err: 'no purse or no shop on the walk' };
         const S = pa.shops && pa.shops.sites.find(q => q.kind === 'konbini'); if (!S) return { err: 'no shop in shops.json' };
         Object.assign(g.player, { mode: 'foot', x: S.at[0] - 4, y: S.at[1] - 6, speed: 0, auto: null });
@@ -1811,6 +1817,29 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       return out;
     });
     if (m.why || !/karaoke/i.test(m.karaoke || '') || !/ramen/i.test(m.ramen || '') || !/bar/i.test(m.bar || '')) fail(`the rooms up the street: ${JSON.stringify(m)}`); else ok(`the rooms up the street: "${m.karaoke}", "${m.ramen}", and in Nonbei Yokocho "${m.bar}"`);
+  }
+  { // a hidden place (secrets.js; docs/SECRETS.md): Nonbei Yokocho's lanes, built as you come near, known as you stand in
+    // one, heard as the lane; walked to from the walk's start and the river's head too: tools/secrets_play.js
+    const m = await p.evaluate(async () => {
+      const g = window.__game, S = g.secrets;
+      if (!S) return { why: 'no hidden places' };
+      for (let i = 0; i < 200 && !S.data; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+      if (!S.data) return { why: 'no data' };
+      const L = S.data.places.nonbei.lanes.find(q => q.id === 'west'), a = L.line[0], b = L.line[1], x = a[0] + (b[0] - a[0]) * 0.4, y = a[1] + (b[1] - a[1]) * 0.4;
+      g.spawn([x, y]);
+      for (let i = 0; i < 300 && !S.live().includes('nonbei'); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+      // (stood there on foot until the game has counted you in the lane: from your car, the walk's third part, the first
+      // frames after a spawn still settle where you are)
+      for (let i = 0; i < 100 && !(S.inside && S.inside.id === 'nonbei'); i++) {
+        if (g.dlg.open && g.dlg.quit) g.dlg.quit();
+        Object.assign(g.player, { mode: 'foot', x, y, speed: 0, auto: null });
+        g.frame(0.05); if (i % 10 === 9) await new Promise(r => setTimeout(r, 0));
+      }
+      const root = S.root('nonbei'), me = g.player;
+      return { built: S.live().includes('nonbei'), inside: S.inside && S.inside.id, sound: S.sound && S.sound.verb, lanterns: root ? root.userData.lanterns : 0, lamp: +S.U.uLamp.value.toFixed(2), glow: +S.U.uGlow.value.toFixed(2), me: [+me.x.toFixed(1), +me.y.toFixed(1), me.mode], at: S.where(x, y) };
+    });
+    if (m.why || !m.built || m.inside !== 'nonbei' || m.sound !== 'lane' || m.lanterns < 10 || (m.lamp > 0.5 && m.glow < 0.8)) fail(`Nonbei Yokocho: ${JSON.stringify(m)}`);
+    else ok(`Nonbei Yokocho: built, in the west lane with its sound, ${m.lanterns} lanterns (glow ${m.glow})`);
   }
   { // the camera's window in nobody's body, every frame of the walk so far, on foot, by car and in the helicopter (issue 226)
     const ci = require('./cam_intrude'), R = process.env.CAM_IN !== '1' ? { off: true } : await ci.report(p), { errs } = R.off ? { errs: [] } : ci.print(R);

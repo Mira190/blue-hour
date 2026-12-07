@@ -1391,6 +1391,21 @@
      "create"
     ]
    }
+  },
+  "secrets": {
+   "for": "The hidden places on the walk: Nonbei Yokocho's lanes and the Shibuya River's head, built round you, lit by their own lamps, heard as the place, found by standing in them (docs/SECRETS.md).",
+   "files": [
+    "web/game/secrets.js"
+   ],
+   "checks": [
+    "walk",
+    "secrets"
+   ],
+   "offers": {
+    "OESecrets": [
+     "create"
+    ]
+   }
   }
  }
 }
