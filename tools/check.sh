@@ -421,17 +421,22 @@ remote() {
     [ "$waited" -gt "${CHECK_REMOTE_WAIT:-9000}" ] && { echo "FAIL remote  no result from the runners in $((waited / 60)) min: see https://github.com/$slug/actions?query=branch%3A$br"; exit 1; }
     # (each shard as it ends, from the public API: two requests every two minutes, and nothing lost when it does not answer)
     if [ $((waited % 120)) -lt 20 ]; then
-      line=$(curl -s -m 15 "https://api.github.com/repos/$slug/actions/runs?head_sha=$sha&per_page=1" | python3 -c '
+      line=$(curl -s -m 15 "https://api.github.com/repos/$slug/actions/runs?head_sha=$sha&event=push&per_page=1" | python3 -c '
 import json, sys, urllib.request
 try:
     r = json.load(sys.stdin)["workflow_runs"][0]
     j = json.load(urllib.request.urlopen(r["jobs_url"] + "?per_page=100", timeout=15))["jobs"]
 except Exception: sys.exit(0)
 print(r["html_url"])
+if r["status"] == "completed": print("RUN:%s" % r["conclusion"])
 for x in j:
     if x["status"] == "completed" and x["name"] not in ("plan", "result", "report", "passes"):
         print("%s %s" % (x["name"], x["conclusion"]))' 2>/dev/null)
-      for l in $(echo "$line" | tail -n +2 | tr ' ' ':'); do is_in "$l" "$seen" || { echo "... ${l%%:*} ${l#*:} on its runner, $((waited / 60)) min in" >&2; seen="$seen $l"; }; done
+      # (a run cancelled before its result was written leaves none, and a push of the same commit starts no other: a
+      # dispatch on the branch shares the run's concurrency group and cancels it. Said, rather than waited on for hours)
+      if echo "$line" | grep -q '^RUN:' && ! git ls-remote --exit-code origin "refs/checks/$sha" >/dev/null 2>&1; then
+        echo "FAIL remote  the runners' run for ${sha:0:8} ended $(echo "$line" | sed -n 's/^RUN://p') with no result (a dispatch or a push to $br cancels it): run it again from $(echo "$line" | head -1) (Re-run all jobs), or commit again, then tools/check.sh"; exit 1; fi
+      for l in $(echo "$line" | tail -n +2 | grep -v '^RUN:' | tr ' ' ':'); do is_in "$l" "$seen" || { echo "... ${l%%:*} ${l#*:} on its runner, $((waited / 60)) min in" >&2; seen="$seen $l"; }; done
       [ -n "$line" ] && [ -z "${said_url:-}" ] && { echo "... the run: $(echo "$line" | head -1)" >&2; said_url=1; }
     fi
     sleep 20
