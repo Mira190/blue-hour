@@ -805,7 +805,8 @@
      "on",
      "overlay",
      "ready",
-     "t"
+     "t",
+     "weight"
     ],
     "OEMarks": [
      "create"
