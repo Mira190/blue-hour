@@ -83,7 +83,7 @@ window.OEPerform = (function () {
       const base = new Map(); me.traverse(b => { if (b.isBone) base.set(b, b.quaternion.clone()); });
       const p0 = B.Pelvis ? B.Pelvis.position.clone() : null;
       const fingers = { R: [], L: [] }; me.traverse(b => { if (b.isBone) { const m = /([RL])_Finger[1-4]$/.exec(b.name) || /([RL]) Finger[1-4]$/.exec(b.name); if (m) fingers[m[1]].push(b); } });
-      return { holder, me, B, base, p0, fingers, ok: !!(B.RHand && B.RForearm && B.RUpperArm && B.LHand && B.Head) };
+      return { holder, me, B, base, p0, fingers, src, ok: !!(B.RHand && B.RForearm && B.RUpperArm && B.LHand && B.Head) };
     } catch (e) { console.warn('perform: the figure could not be copied', e); return null; }
   }
   function restore(F) { for (const [b, q] of F.base) b.quaternion.copy(q); if (F.p0 && F.B.Pelvis) F.B.Pelvis.position.copy(F.p0); }

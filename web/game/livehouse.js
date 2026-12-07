@@ -366,6 +366,7 @@ window.OELive = (function () {
       else if (on.phase === 'wings' || on.phase === 'cue') move = 'step';
       // you: in the wings before the first song, on your mark after
       const at = on.phase === 'wings' || (on.phase === 'cue' && on.i === 0) ? new THREE.Vector3(2.5, STAGE_H, STAGE_Z - 1.3) : new THREE.Vector3(SPOT.x, STAGE_H, SPOT.z); // (in the wings: stage right, before the amp stack)
+      if (room.me && player.rig && player.rig.root && room.me.src !== player.rig.root) figure(); // (yours swapped while you were down here: copied again, as the busk does)
       const dz = room.me ? P.dance(room.me, at, on.phase === 'wings' ? -Math.PI / 2 : 0, on.phase === 'wings' || (on.phase === 'cue' && on.i === 0) ? 'step' : move, beat, on.phase === 'wings' ? 0.2 : energy) : null;
       // the light: the back light and the beams in the song's colour, on the beat; the room's sticks in yours
       const b = P.book(), mine = b.colour || COLOURS.sky, onBeat = Math.pow(Math.max(0, Math.cos(((beat % 1) + 1) % 1 * Math.PI * 2)), 6), pulse = S ? S.pulse : 0;

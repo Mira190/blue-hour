@@ -70,13 +70,15 @@ const ok = m => console.log('ok  ', m);
     for (let i = 0; i < 5000; i++) {
       s = await G(get);
       if (!s) break;
+      // (the words read once a line is up, before the presses: on a slow page the notes come so close that the loop below
+      // never left its presses to look)
+      if (s.line >= 1 && !(words && words.jp)) words = await G(tag => { const k = /^busk/.test(tag) ? 'gb' : 'gl', jp = document.getElementById(`${k}-jp`), tr = document.getElementById(`${k}-tr`); return { jp: jp ? jp.textContent : '', tr: tr ? tr.textContent : '' }; }, tag);
       // (the next note's time read from the song's clock, then a press timed to it as a person's would be: on the beat)
       if (s.ahead && s.ahead.length && s.ahead[0] < 1.2) { // (the notes of the next second or so, each pressed on its time, on the wall's clock from this reading)
         const t0 = Date.now();
         for (const dt of s.ahead.filter(x => x < 3)) { const wait = dt * 1000 - (Date.now() - t0) - 15; if (wait < -120) continue; if (wait > 0) await p.waitForTimeout(wait); if (phone) await p.touchscreen.tap(W.w / 2, W.h * 0.3); else await p.keyboard.press('Space'); pressed++; }
         continue;
       }
-      if (s.line >= 1 && !(words && words.jp)) words = await G(tag => { const k = /^busk/.test(tag) ? 'gb' : 'gl', jp = document.getElementById(`${k}-jp`), tr = document.getElementById(`${k}-tr`); return { jp: jp ? jp.textContent : '', tr: tr ? tr.textContent : '' }; }, tag);
       if (shots && s.line >= 0 && !lines.has(s.line) && shots.includes(s.line)) { lines.add(s.line); await still(`${tag}-line${s.line}`); }
       await p.waitForTimeout(8);
     }
@@ -105,6 +107,11 @@ const ok = m => console.log('ok  ', m);
       await frames(4);
       const hands = await G(() => { const g = window.__game, B = g.pastimes.busk, F = B.figure, K = B.kit, T = window.THREE; if (!F || !K || !K.inst) return null; K.inst.updateMatrixWorld(true); const L = F.B.LHand.getWorldPosition(new T.Vector3()), R = F.B.RHand.getWorldPosition(new T.Vector3()), neck = K.inst.localToWorld(new T.Vector3(0.45, 0, 0.03)), hole = K.inst.localToWorld(new T.Vector3(-0.02, 0, 0.06)); return { l: +L.distanceTo(neck).toFixed(3), r: +R.distanceTo(hole).toFixed(3), y: +(hole.y - g.player.rig.root.getWorldPosition(new T.Vector3()).y).toFixed(2) }; });
       if (!hands || !(hands.l < 0.12) || !(hands.r < 0.16)) fail(`the guitar is not in your figure's hands (${JSON.stringify(hands)})`); else ok(`the guitar in your hands: the left hand ${hands.l} m from the neck, the right ${hands.r} m from the sound hole`);
+      // yours swapped while you stand at the pitch (the walk can begin on a stand-in while your model comes in, and a slow
+      // runner's busk once began on it: a copy with no bones, the guitar left on the ground): the figure is copied again
+      const sw = await G(async () => { const g = window.__game, was = g.playing(); await g.playAs(was === 'W' ? 'M' : 'W'); for (let i = 0; i < 20; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 50)); } const B = g.pastimes.busk, F = B.figure, K = B.kit, T = window.THREE; if (!F || !K || !K.inst) return { was, now: g.playing(), none: true }; K.inst.updateMatrixWorld(true); const L = F.B.LHand.getWorldPosition(new T.Vector3()), neck = K.inst.localToWorld(new T.Vector3(0.45, 0, 0.03)); return { was, now: g.playing(), same: F.src === g.player.rig.root, ok: F.ok, l: +L.distanceTo(neck).toFixed(3) }; });
+      if (sw.now === sw.was) ok(`(your figure not swapped: ${sw.was} is the only one here)`);
+      else if (!sw.same || !sw.ok || !(sw.l < 0.12)) fail(`yours swapped at the pitch, the figure there did not follow (${JSON.stringify(sw)})`); else ok(`yours swapped at the pitch (${sw.was} to ${sw.now}): the figure copied again, the guitar still in its hands (${sw.l} m)`);
       await still('busk-1-pitch');
       // two songs: the first, then the second (Haru comes in on it if he is out beside you)
       const tally = { pressed: 0, sung: 0 };

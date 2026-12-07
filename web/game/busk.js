@@ -357,6 +357,9 @@ window.OEBusk = (function () {
         sing = L.some(l => S.T >= l.t0 - 0.2 && S.T <= l.t1 - 0.3) ? 1 : 0;
         if (S.T > S.end) finish(false);
       }
+      // (your figure copied again when yours is swapped: the walk can begin on a stand-in while your model comes in, and a
+      // copy of the stand-in has no bones to hold a guitar with)
+      { const src = player.rig && player.rig.root; if (src && on.F && on.F.src !== src) { on.root.remove(on.F.holder); on.F = P.figure(src, on.root); if (on.F && o.compile) o.compile(on.F.holder); } }
       if (on.F) pose(beat, sing, S ? S.strum : 0, S ? S.T : on.t);
       if (on.kit && on.kit.amp) on.kit.amp.userData.lamp.visible = !!S;
       shotStep(dt, S);
