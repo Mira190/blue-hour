@@ -6458,6 +6458,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (perch && perch.seat) { // (each frame: a figure swapped in while you sit, its model come late, sits on the stone too)
         const l = perch.lap(); player.rig.legRake = perch.seat.rake; player.rig.seatH = perch.seat.seat; player.rig.reach = l ? W(...l) : null; // (the hands in the lap, not down through the stone)
       }
+      // (the body set where it sits and the way it faces before the legs are laid: the legs are laid along the root's own
+      // turn, and the root is otherwise placed after the pose, below, so the legs went the way the last frame faced: on the
+      // runners, out behind over the bed's soil while the body faced the crossing)
+      player.rig.root.position.copy(W(player.x, player.y, player.z)); player.rig.root.rotation.y = Math.PI - player.h;
       player.rig.animate(dt, 0, 'sit', clockT);
     } else if (player.mode === 'lift') {
       liftStep(dt);
