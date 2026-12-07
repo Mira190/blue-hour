@@ -2069,6 +2069,11 @@ ${PAT_GLSL}`)
       rig.seatFw = [+fw.x.toFixed(2), +fw.z.toFixed(2)]; // (the way the legs were laid, last: a harness reads it, tools/drawn_seat.js)
       // with the feet back where the clip has them, the shin's length and the ankle's height
       for (const l of legs) { l.y0 = l.ft.getWorldPosition(sa).y; l.shin = sa.distanceTo(l.ll.getWorldPosition(sb)); }
+      // (laid again in the same frame until the thighs' slope settles: worked out for the next frame only, the first frame
+      // seated stood the hips at a chair's height, sunk to 2 cm over a wall's top, and a world held there kept them so)
+      for (let pass = 0; pass < 4; pass++) {
+      if (pass) { bendBack(); feetBack(); model.position.y = 0; root.updateWorldMatrix(false, true); }
+      const was = rig.thighDown || 0;
       let drop = 0;
       for (const l of legs) {
         bend(l.ul); bend(l.ll);
@@ -2095,6 +2100,8 @@ ${PAT_GLSL}`)
         model.updateMatrixWorld(true);
         const h = bones.Hips.getWorldPosition(sa).y - root.getWorldPosition(sb).y, L = legs[0].ul.getWorldPosition(sa).distanceTo(legs[0].ll.getWorldPosition(sb));
         if (L > 0.2) rig.thighDown = Math.asin(Math.min(0.7, Math.max(0, Math.sin(rig.thighDown || 0) + (rig.seatH + HIP_OVER - h) / L)));
+      }
+      if (rig.seatH == null || Math.abs((rig.thighDown || 0) - was) < 0.005) break;
       }
       if (!rig.reach || !reaches) return;
       // hands on the wheel: each elbow a little down and out from halfway, the hand at the rim
