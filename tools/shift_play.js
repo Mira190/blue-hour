@@ -100,7 +100,10 @@ const ok = m => console.log('ok  ', m);
     // stills of the beats, once each
     const beat = s.spot === 'micro' ? '3-microwave' : s.spot === 'oden' ? '4-oden' : s.spot === 'shelf' ? '6-shelf' : s.spot === 'chill' ? '7-chill' : s.keys.includes('0') ? '5-change' : s.cur && s.cur.phase === 'counter' && s.cur.total > 0 ? '2-till' : s.phase === 'end' ? '8-clock-out' : null;
     if (beat && !shots.has(beat)) { if (s.spot !== lastSpot) { lastSpot = s.spot; spotAt = Date.now(); } if (Date.now() - spotAt > 1500 || beat === '5-change' || beat === '8-clock-out') { shots.add(beat); await still(beat); } }
-    if (s.busy || s.want < 0) { await p.waitForTimeout(250); continue; }
+    // (the shop is stepped by the harness: a room runs on the frames the page draws (game.js frame -> pastimes.update), not
+    // on __game.frame, and a slow runner draws few, so the night stood nearly still against DEAD's wall-time limit. Its own
+    // clock is what DEAD reads: s.min is in the signature, and a night whose clock stands still is a dead end)
+    if (s.busy || s.want < 0) { await G(() => { const pa = window.__game.pastimes; for (let k = 0; k < 5; k++) pa.update(0.05); }); await p.waitForTimeout(60); continue; }
     // twice, a mistake on purpose: the students' bag too small, and a coin too many in someone's change
     if (!wrongBag && s.cur && s.cur.id === 'students' && /^[123]$/.test(s.keys[0]) && s.keys.length === 3 && s.want > 0) {
       wrongBag = true; const w0 = s.st.wrong; await press(0); await p.waitForTimeout(400);
