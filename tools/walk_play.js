@@ -1703,7 +1703,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
               await p.waitForFunction(() => !window.__game.dlg.open, null, { timeout: 15000, polling: 250 }).catch(() => {});
               await p.waitForFunction(() => { const m = document.getElementById('gp-alt'); if (!m || m.hidden) return false; const r = m.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && m.contains(top); }, null, { timeout: 30000, polling: 250 }).catch(() => {});
               if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyG');
-              const up = await p.waitForFunction(() => { const d = window.__game.dlg; return d.open && /air|空|light|灯/i.test((document.getElementById('gd-name') || document.body).textContent + (d.line ? d.line.text : '')); }, null, { timeout: 3000, polling: 100 }).then(() => true, () => false);
+              const up = await p.waitForFunction(() => { const d = window.__game.dlg; return d.open && /air|空|light|灯/i.test((document.getElementById('gd-name') || document.body).textContent + (d.line ? d.line.text : '')); }, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
               if (up) break;
               console.log(`(the air menu not up after press ${k + 1}: ${JSON.stringify(await p.evaluate(() => ({ open: window.__game.dlg.open, line: window.__game.dlg.line })))})`);
             }
@@ -1720,7 +1720,11 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
               await p.evaluate(() => window.__game.dlg.quit());
             }
             else {
-              if (!(await answer(p, 0, { phone }))) fail('the light check in the menu: the answer not taken');
+              // (judged by what it did, the course started: on a slow runner the press was taken while answer()'s own
+              // confirmation timed out, and its second try waited for a button the taken answer had put away)
+              const took = await answer(p, 0, { phone, tries: 1, timeout: 60000 }).catch(() => false);
+              const started = await p.waitForFunction(() => window.__game.air().state.course === 'station', null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
+              if (!started) fail(`the light check in the menu: the answer not taken (${took})`);
               await p.waitForTimeout(600);
               const on = await p.evaluate(() => { const A = window.__game.air(), el = document.getElementById('g-air'); return { course: A.state.course, next: A.state.next, line: el && !el.hidden ? el.textContent : '', lamps: A.lamps().filter(l => l.visible).length }; });
               if (on.course !== 'station' || !on.line || !on.lamps) fail(`a light check chosen from the menu: not started, or its line or lamps not shown (${JSON.stringify(on)})`);
