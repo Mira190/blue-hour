@@ -174,12 +174,20 @@ function table() {
     const f = g.nav.floorAt(380, -1028, 400); g.player.x = 380; g.player.y = -1028; g.player.z = f ? f.z : g.nav.terrain(380, -1028);
     // (the car brought to the kerb here first, by the viaduct where the row's range was set: it waits elsewhere since
     // the first drive moved it, game.start.car, and was heard from 97 m off the trains, docs/ROADS.md)
-    g.advance(0.2); g.bringCar(); for (let t = 0; t < 12 && g.carComing(); t += 0.5) g.advance(0.5);
+    // (facing one way, and waited on until it has pulled in. The car comes to the kerb a step ahead of where you face
+    // (game.js bringCar, kerbNear), and the harness left you facing wherever the last place had: the car stood 20 to 40 m
+    // off, a different kerb each run, and the rail bus read 3 dB apart as the viaduct was nearer or further, -75.1 and
+    // -78.4 past the row's floor, December 2026. So you face south down the street, and the car is got into once there)
+    g.player.h = Math.PI; g.cam.yaw = g.player.h;
+    g.advance(0.2); g.bringCar(); let t = 0; for (; t < 90 && g.carComing(); t += 0.5) g.advance(0.5);
+    const m = g.myCar();
+    if (!m || g.carComing()) return `the car brought to the kerb is ${m ? 'still coming' : 'nowhere'} after ${t} s`;
+    window.__carAt = `the car brought to the kerb at ${m.D.st.x.toFixed(1)}, ${m.D.st.y.toFixed(1)} after ${t} s`;
     g.advance(0.2); g.enterCar(); g.advance(0.2);
     return g.player.mode;
   });
   if (car !== 'car') fail(`could not get into the car (${car})`);
-  else judge('car', 'car', await listen(null, SEC + 2, SEC));
+  else { console.log(`(${await p.evaluate(() => window.__carAt)})`); judge('car', 'car', await listen(null, SEC + 2, SEC)); }
   await p.evaluate(() => { const g = window.__game; if (g.afoot) g.afoot(); });
   // 9. the Stop, at Hachiko with a train passing: nothing of the moving world past the tape
   const live = await listen(foot(440, -1080), SEC + 2, 2);

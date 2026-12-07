@@ -1078,6 +1078,7 @@ rm -rf "$OUT/keep"
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
+    st rails rail_step "a ride looks for the guard rails every half rail cell or closer (ride2: a rail's end between two looks, across the door's way out)" '^FAIL|Error' python3 tools/rail_step.py
     st dupkeys dupkeys "no part's option given twice in one .create(): the second replaces the first (the night shift's clock replaced by the ramen rush's minutes)" '^FAIL|Error' python3 tools/dup_keys.py
     st take take "every harness that takes a car of the traffic asks the prompt which car it offers (main's walk4: the car in the next lane taken for the taxi)" '^FAIL|Error' python3 tools/take_check.py
     st warmclk warmclk "a warm-up waited on is given up on the wall's clock, not the world's (main's walk4: a hailer dropped still warming)" '^FAIL|Error' python3 tools/warm_clock_check.py

@@ -294,7 +294,7 @@ window.OEFares = (function () {
       rig.root.visible = false;
       ctx.world.add(rig.root);
       if (who && who.case) { const gc = guitarCase(THREE); rig.root.add(gc); gc.position.set(0.02, 1.08, -0.2); gc.rotation.set(0.12, 0, 0.32); rig.caseObj = gc; } // (on the back, slung from the shoulder)
-      hail = { rig, p, pose, stand, who: who ? who.id : 'any', x: p.x, y: p.y, z: p.z, h: p.h, t0: ctx.clock(), wall0: performance.now(), waveT: 0, state: 'warm', ready: false, ch: p.look.character, deep: /^M_|Male/.test(p.look.character) };
+      hail = { rig, p, pose, stand, force, who: who ? who.id : 'any', x: p.x, y: p.y, z: p.z, h: p.h, t0: ctx.clock(), wall0: performance.now(), waveT: 0, state: 'warm', ready: false, ch: p.look.character, deep: /^M_|Male/.test(p.look.character) };
       const w = ctx.warm ? ctx.warm(rig.root) : Promise.resolve();
       w.catch(() => {}).then(() => { if (hail && hail.rig === rig) hail.ready = true; });
       setTimeout(() => { if (hail && hail.rig === rig) hail.ready = true; }, 15000);
@@ -304,7 +304,11 @@ window.OEFares = (function () {
     // swapped in for the walker it was, where it was, the frame it is ready (the walker given back to the crowd elsewhere)
     function hailIn() {
       const h = hail, p = h.p;
-      if (p.line < 0 || p.state !== 'walk' || p.reg) { dropHail(); return; } // (gone meanwhile: lent to a routine, off the street)
+      // (gone meanwhile: onto the Scramble, sat down, off the street or lent to a routine. The warm-up waits on the wall's
+      // clock, seconds on a slow machine, and the walker chosen at its start walks on through it; dropped there and nobody
+      // else asked, the taxi drove on past a street of people and none raised a hand (ride2's fare, now and then). So the
+      // kerb is asked again once, for whoever walks beside it now)
+      if (p.line < 0 || p.state !== 'walk' || p.reg) { const t = ctx.taxi(), again = !h.again; dropHail(); st.rehails = (st.rehails || 0) + 1; if (again && t && findHailer(t, h.force) && hail) hail.again = true; return; }
       h.x = p.x; h.y = p.y; h.z = p.z; h.h = p.h;
       // (lent and given straight back, the crowd's own way of taking a walker off the street to be put somewhere else out
       // of sight; one the crowd will not lend here, in sight and near the camera, is taken off its line as a walker that
