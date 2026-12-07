@@ -45,6 +45,9 @@ const ok = m => console.log('ok  ', m);
   const G = (fn, a) => p.evaluate(fn, a);
   const frames = (n = 8, dt = 0.05) => G(([n, dt]) => { for (let i = 0; i < n; i++) window.__game.frame(dt); }, [n, dt]);
   const quiet = () => G(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); });
+  // the bar's own time stepped from here (pastimes.update, which the page calls only from its drawn frames: __game.frame does
+  // not move a room's clock, and a slow runner draws slowly), n steps of dt; returns the bar's clock
+  const tick = (n = 10, dt = 0.05) => G(([n, dt]) => { const P = window.__game.pastimes; for (let i = 0; i < n; i++) P.update(dt); const s_ = P.bar.state; return s_ ? s_.clock : null; }, [n, dt]);
   const still = async name => { if (!process.env.STILLS) return; await frames(3, 0.03); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 85 }); };
   const btns = () => G(() => [...document.querySelectorAll('#gp-acts .btn')].map(e => e.textContent.trim()));
   const tapBtn = async i => { const L = p.locator('#gp-acts .btn'); if (i < 0 || i >= await L.count()) return false; const bb = await L.nth(i).boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) return false; if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await L.nth(i).click(); return true; };
@@ -113,7 +116,7 @@ const ok = m => console.log('ok  ', m);
   await prompt();
 
   // ---- the night, step by step: whatever the bar asks, a person's answer; a step with nothing to press is a dead end
-  const t0 = Date.now();
+  const t0 = Date.now(); let stood = 0, lastClock = -1, clock0 = null;
   const phases = []; let st = null, last = '', same = 0, seen = { char: {}, arrive: new Set(), served: {}, quality: {}, asked: {}, body: {}, hip: {} }, stills = new Set(), trains = 0, pressed = 0;
   const shot = async (k, name) => { if (!stills.has(k)) { stills.add(k); await still(name); } };
   for (let step = 0; step < 4000; step++) {
@@ -138,14 +141,14 @@ const ok = m => console.log('ok  ', m);
     // the pours: started by a press, stopped by a press at the line (frames stepped here, as a steady hand)
     if ((st.phase === 'whisky' || st.phase === 'soda') && B.length === 1 && /Stop|停|止/.test(B[0])) {
       const want = st.phase === 'whisky' ? 0.042 + (st.who === 'ren' ? -0.006 : 0) : 0.128;
-      for (let i = 0; i < 1200; i++) { const s_ = await S(); if (!s_ || s_.phase !== st.phase || s_.level >= want) break; await p.waitForTimeout(25); } // (on the page's own clock, as a hand watches the line)
+      await G(([ph, want]) => { const P = window.__game.pastimes; for (let k = 0; k < 2000; k++) { const s_ = P.bar.state; if (!s_ || s_.phase !== ph || s_.level >= want) return; P.update(0.02); } }, [st.phase, want]); // (the bar's own clock stepped until the line, as a hand watches it)
       await press(0); pressed++;
       if (st.phase === 'soda') await shot(`soda-${st.who}`, `bar-7-${st.n}-pour`);
       continue;
     }
     if (st.phase === 'warm') { // (lifted when the warmth asked is reached: its name on the bar's line)
       const want = await G(() => { const B_ = window.__game.pastimes.bar, w = B_.CAST[B_.state.who].kan, K = B_.KAN, i = K.findIndex(k => k[1] === w); return [K[i][0], (K[i + 1] || [99])[0]]; });
-      for (let i = 0; i < 1200; i++) { const s_ = await S(); if (!s_ || s_.phase !== 'warm' || s_.temp >= want[0] + 1) break; await p.waitForTimeout(40); }
+      await G(t => { const P = window.__game.pastimes; for (let k = 0; k < 2000; k++) { const s_ = P.bar.state; if (!s_ || s_.phase !== 'warm' || s_.temp >= t) return; P.update(0.02); } }, want[0] + 1);
       await shot(`warm-${st.who}`, `bar-7-${st.n}-warm`);
       await press(0); pressed++; continue;
     }
@@ -153,13 +156,16 @@ const ok = m => console.log('ok  ', m);
       // (an answer: the first on even customers, the last on odd, so both ways of leaving are played)
       const i = st.phase === 'ask' ? (st.n % 2 ? B.length - 1 : 0) : 0;
       await press(i); pressed++;
-      await frames(4, 0.05); await p.waitForTimeout(phone ? 120 : 60);
+      await tick(4, 0.05); await frames(1);
       continue;
     }
     // nothing to press: a moment of the bar's own (a door, a pour, the train); stepped on, and a dead end if it lasts
-    await frames(10, 0.05); await p.waitForTimeout(40);
-    if (same > 120) { fail(`a dead end at "${st.phase}" (${st.who || 'no one'}): nothing to press for ${same} looks`); break; }
-    if (Date.now() - t0 > 25 * 60e3) { fail(`the night took over 25 minutes (at "${st.phase}")`); break; }
+    const c = await tick(10, 0.05); await frames(1);
+    // (bounded by the bar's own clock, never the wall's: a slow runner plays the same night, only slower)
+    if (clock0 == null) clock0 = c;
+    if (c === lastClock) { if (++stood > 3) { fail(`the bar's clock stands at ${c} s (at "${st.phase}")`); break; } } else { stood = 0; lastClock = c; }
+    if (same > 120) { fail(`a dead end at "${st.phase}" (${st.who || 'no one'}): nothing to press for ${same} looks, ${(same * 0.5).toFixed(0)} s of the bar's clock`); break; }
+    if (c - clock0 > 1500) { fail(`the night ran past 1,500 s of the bar's own clock (at "${st.phase}")`); break; }
   }
   const t1 = ((Date.now() - t0) / 1000).toFixed(0);
   console.log('phases:', phases.slice(0, 40).join(' '));

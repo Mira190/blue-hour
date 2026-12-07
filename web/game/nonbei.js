@@ -1038,7 +1038,7 @@ window.OENonbei = (function () {
       get state() {
         if (!on) return null;
         const c = on.c;
-        return { phase: on.phase, n: on.n, of: on.list.length, who: c && c.id, seat: c && c.seat, body: !!(c && c.rig), char: c && c.rig ? c.rig.character : null, warm: c ? c.warm : null, made: on.made && on.made.kind, quality: on.quality, temp: on.made && on.made.temp ? Math.round(on.made.temp) : null,
+        return { clock: +TT.toFixed(2), phase: on.phase, n: on.n, of: on.list.length, who: c && c.id, seat: c && c.seat, body: !!(c && c.rig), char: c && c.rig ? c.rig.character : null, warm: c ? c.warm : null, made: on.made && on.made.kind, quality: on.quality, temp: on.made && on.made.temp ? Math.round(on.made.temp) : null,
           level: room ? +room.tools.liq.scale.y.toFixed(4) : null, takings: on.takings, tips: on.tips, trains: on.trained, shutter: ext ? +ext.open.toFixed(2) : null, lit: ext ? +ext.lit.toFixed(2) : null, rain: !!(room && room.dropM.opacity > 0),
           hip: c && c.rig && c.rig.joint && c.rig.joint('Hips') ? +c.rig.joint('Hips').getWorldPosition(new THREE.Vector3()).y.toFixed(2) : null };
       },
