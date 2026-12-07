@@ -45,6 +45,7 @@ function drawnSeat(o) {
     under.feet = [b.L_Foot, b.R_Foot].map(f => (f ? gap(f, 0.3) : null)); // (each ankle over the drawn ground: about 0.08 m, as standing)
     const ok = under.pelvis != null && under.pelvis >= 0.04 && under.pelvis <= 0.25 && [under.thighL, under.thighR].some(t => t != null && t >= -0.05 && t <= 0.3) // (one may hang: the seat on Hachiko's wall is taken across its corner)
       && under.feet.every(f => f == null || (f > 0 && f < 0.16));
+    under.who = rig.character || null; // (which body: a late model swapped in is another)
     if (!ok) { under.met = hits.slice(); under.at = { pelvis: [+b.Pelvis.x.toFixed(2), +(-b.Pelvis.z).toFixed(2)], feet: [b.L_Foot, b.R_Foot].map(f => f && [+f.x.toFixed(2), +(-f.z).toFixed(2), +f.y.toFixed(2)]), root: [+rig.root.position.x.toFixed(2), +(-rig.root.position.z).toFixed(2), +rig.root.position.y.toFixed(2)], yaw: +(rig.root.rotation.y * 180 / Math.PI).toFixed(0) }; }
     hits = [];
     const r = { who, pelvis: [+b.Pelvis.x.toFixed(2), +(-b.Pelvis.z).toFixed(2), +b.Pelvis.y.toFixed(2)], under, ok: blind && !ok ? null : ok };
