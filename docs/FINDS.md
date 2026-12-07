@@ -38,7 +38,7 @@ page are the reward.
   night's only after; the night's page says it is almost sure it is her: the same calico coat, the same cut ear.
 - **The station stamps.** Japan's stations keep a commemorative stamp (記念スタンプ) at the gate, a rubber stamp in a
   box on a small stand with its ink pad beside it. Five stand at the real ways in round the Scramble, each line's own,
-  1.3 m in front of the stand (`game.finds.stamps`): JR's Hachiko gate (OSM `train_station_entrance` ハチ公口), the Keio
+  where you stand to press it 0.8 m in front, within arm's reach (`game.finds.stamps`; `pipeline/finds.py` holds it to 0.5 to 1.0 m, the press being offered within 1.6 m and a passer-by's shoulder moving you up to 0.55 m): JR's Hachiko gate (OSM `train_station_entrance` ハチ公口), the Keio
   Inokashira line's way in from the Hachiko side by Mark City's passage (its own gate is upstairs in Mark City, which the
   walk does not enter), the Ginza line's ground-level way in on the Hikarie side, the Toyoko and Fukutoshin lines' exit
   C3 by Shibuya Stream, and the Den-en-toshi and Hanzomon lines' exit A6a by the Scramble. Within 1.6 m, facing it, on
