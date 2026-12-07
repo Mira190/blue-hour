@@ -45,7 +45,9 @@ function drawnSeat(o) {
     under.feet = [b.L_Foot, b.R_Foot].map(f => (f ? gap(f, 0.3) : null)); // (each ankle over the drawn ground: about 0.08 m, as standing)
     const ok = under.pelvis != null && under.pelvis >= 0.04 && under.pelvis <= 0.25 && [under.thighL, under.thighR].some(t => t != null && t >= -0.05 && t <= 0.3) // (one may hang: the seat on Hachiko's wall is taken across its corner)
       && under.feet.every(f => f == null || (f > 0 && f < 0.16));
-    if (!ok) under.met = hits.slice(); hits = [];
+    under.who = rig.character || null; // (which body: a late model swapped in is another)
+    if (!ok) { under.met = hits.slice(); under.at = { pelvis: [+b.Pelvis.x.toFixed(2), +(-b.Pelvis.z).toFixed(2)], feet: [b.L_Foot, b.R_Foot].map(f => f && [+f.x.toFixed(2), +(-f.z).toFixed(2), +f.y.toFixed(2)]), root: [+rig.root.position.x.toFixed(2), +(-rig.root.position.z).toFixed(2), +rig.root.position.y.toFixed(2)], yaw: +(rig.root.rotation.y * 180 / Math.PI).toFixed(0), fw: rig.seatFw || null, ikFeet: rig.joint ? ['Foot.L', 'Foot.R'].map(n => { const j = rig.joint(n); if (!j) return null; const v = j.getWorldPosition(new THREE.Vector3()); return [+v.x.toFixed(2), +(-v.z).toFixed(2), +v.y.toFixed(2), j.name]; }) : null, parent: rig.root.parent ? rig.root.parent.name || rig.root.parent.type : null, rake: rig.legRake, down: rig.thighDown, seatH: rig.seatH, model: rig.model && rig.model.uuid.slice(0, 6), bonesIn: !!(b.Pelvis && rig.model && (() => { let f = false; rig.model.traverse(q => { if (q.isBone && /Pelvis$/.test(q.name) && q.getWorldPosition(new THREE.Vector3()).distanceTo(b.Pelvis) < 1e-6) f = true; }); return f; })()) }; }
+    hits = [];
     const r = { who, pelvis: [+b.Pelvis.x.toFixed(2), +(-b.Pelvis.z).toFixed(2), +b.Pelvis.y.toFixed(2)], under, ok: blind && !ok ? null : ok };
     blind = false;
     return r;

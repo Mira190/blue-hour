@@ -2656,7 +2656,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (have) { // (made before the cast had come in: a driver for it now, warmed before it is ready again)
       have.t = clockT;
       if (!have.driver && !have.used && clockT - (have.asked || 0) > 2 && (have.asked = clockT) && (have.driver = driverFor(have.C))) { // (asked again every 2 s at most)
-        have.ready = false; have.warm = warmFor(have.driver.root, { now: true }).catch(() => {}).then(() => { have.ready = true; }); }
+        warmFor(have.driver.root, { now: true }).catch(() => {}); } // (the car stays ready: a driver come late is drawn a few frames late, as one made at E is, rather than the car held back from E while he warms)
       return;
     }
     if (!prepCalm()) return;
