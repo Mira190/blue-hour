@@ -84,7 +84,7 @@ of sight, then the result and the best score. Nothing floats over the target.
 The pursued are driven by the same driver the rides use: they stop for anyone of the crowd, the walk's people and you
 on foot (and on a bicycle, for a pursuit), and the traffic reads them as it reads a ride (`game.js` `cars.extra`, id
 `chase`). `tools/pursuit_play.js` records any of the crowd inside a pursued body while it moves and fails on it, and on
-a pursued vehicle that stood 30 s and had to be moved on (a dead end).
+a pursued vehicle that stood 45 s, at no red light, and had to be moved on (a dead end).
 
 ## Sources
 

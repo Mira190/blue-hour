@@ -9,7 +9,7 @@
 //   - no taxi of the traffic ahead of your car is offered by the phone, or answering does not open the call with its two
 //     choices, or following does not take the taxi out of the traffic and drive it on with someone in its back seat;
 //   - the corner shows no panel (尾行 / 追跡), no metres to the target, or the tail's five dots of suspicion;
-//   - a pursuit ends any other way than the one played for, or never ends (a dead end: the pursued stood 30 s and was
+//   - a pursuit ends any other way than the one played for, or never ends (a dead end: the pursued stood 45 s, at no red, and was
 //     moved on, st.dead), or the pursued drove through anyone of the crowd (st.through) or stood in one;
 //   - a win is not scored and kept in this browser (localStorage bh.pursuit.v1), or the snatch's thanks not paid into the
 //     purse, or the tail's payoff not said;
@@ -99,6 +99,17 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         Object.assign(g.player, { x, y, z: q.z, h });
         return true;
       },
+      // a driver tailing it: 28 m back on the move, closing to 13 m behind it in a queue or at a light (9 m once it pulls in),
+      // the gap eased a metre a step as a driver eases it, and never under 10 m in a straight line while it moves
+      tailing() {
+        const j = g.pursuit().job; if (!j) return;
+        const s = j.o.drv.st, m = g.myCar().D.st, want = Math.abs(s.v) < 4.2 ? (j.out ? 9 : 13) : 28;
+        let back = window.__back == null ? 28 : window.__back;
+        back += Math.max(-1, Math.min(1, want - back));
+        if (Math.abs(s.v) >= 4.2 && Math.hypot(s.x - m.x, s.y - m.y) < 10) back = Math.max(back, 14);
+        window.__back = back;
+        window.__pp.follow(back);
+      },
       // a pursuit's record: its state and what the corner shows
       read() {
         const S = g.pursuit(), st = S.state, e = document.querySelector('#g-walk-where .chase');
@@ -183,8 +194,8 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       // driver tailing by the book waits there instead and comes up again, which the harness does not play, so those reds
       // are counted and not passed on; the case of reds run behind it is played below)
       await p.evaluate(() => { const S = window.__game.pursuit(), j = S.jolt; window.__reds = 0; window.__jolt0 = j; S.jolt = (k, w) => (k === 'red' ? void window.__reds++ : j(k, w)); });
-      const r = await playOn('tail', 'window.__pp.follow(Math.abs(S.job.o.drv.st.v) < 4.2 ? (S.job.out ? 9 : 13) : 28)');
-      const reds = await p.evaluate(() => { const S = window.__game.pursuit(); S.jolt = window.__jolt0; return window.__reds; });
+      const r = await playOn('tail', 'window.__pp.tailing()');
+      const reds = await p.evaluate(() => { const S = window.__game.pursuit(); S.jolt = window.__jolt0; window.__back = null; return window.__reds; });
       console.log(`     (reds the harness set your car through, not counted: ${reds})`);
       if (judge('tail, followed at 28 m', r, 'won:seen')) {
         const after = await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 30 && !g.dlg.open; i++) { g.advance(0.1); await new Promise(r => setTimeout(r, 100)); } const l = g.dlg.line; const k = JSON.parse(localStorage.getItem('bh.pursuit.v1') || '{}'); return { said: l ? l.text : '', who: l && l.npc ? l.npc.name : '', kept: k.tail }; });
