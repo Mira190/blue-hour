@@ -100,13 +100,13 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         return true;
       },
       // a driver tailing it: 28 m back on the move, closing to 13 m behind it in a queue or at a light (9 m once it pulls in),
-      // the gap eased a metre a step as a driver eases it, and never under 10 m in a straight line while it moves
+      // the gap eased a metre a step as a driver eases it, and never under 12 m in a straight line while it moves
       tailing() {
         const j = g.pursuit().job; if (!j) return;
         const s = j.o.drv.st, m = g.myCar().D.st, want = Math.abs(s.v) < 4.2 ? (j.out ? 9 : 13) : 28;
         let back = window.__back == null ? 28 : window.__back;
         back += Math.max(-1, Math.min(1, want - back));
-        if (Math.abs(s.v) >= 4.2 && Math.hypot(s.x - m.x, s.y - m.y) < 10) back = Math.max(back, 14);
+        if (Math.abs(s.v) >= 4.2) { const q = {}; for (let k = 0; k < 20; k++) { j.o.drv.path.at(Math.max(0, s.s - back), q); if (Math.hypot(s.x - q.x, s.y - q.y) >= 12 || s.s - back <= 0) break; back += 2; } } // (on a bend 14 m along its way can be 7 m across the corner: the gap held in a straight line)
         window.__back = back;
         window.__pp.follow(back);
       },
