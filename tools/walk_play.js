@@ -77,6 +77,9 @@
 //     notebook button does not open it with its page, or it does not close (finds.js; every thing: tools/finds_play.js);
 //   - at the karaoke box's door on Center Gai, the ramen shop's on the lane off it and the bar's in Nonbei Yokocho, a door is not built or does not offer
 //     to go in (karaoke.js, ramen.js; played through: tools/sitdown_play.js);
+//   - at Nonbei Yokocho's west lane (secrets.js) the lanes are not built, or standing in the lane the game does not know it,
+//     its sound is not the lane's, or its lanterns are not lit after dark (the hidden places played through:
+//     tools/secrets_play.js);
 //   - beside Saki at the Scramble's corner (one of the street's regulars, locals.js) no Talk to Saki, or her talk has no
 //     answers, or the one chosen is not kept;
 //   - (on a desktop) the story's last card's Walk Shibuya does not set out on the walk from a fresh page, without the
@@ -1502,7 +1505,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // paid into the purse by the minute worked, the walk handed back at the hour it had
     {
       const r = await p.evaluate(async () => {
-        const g = window.__game, was = [g.clock.y, g.clock.m, g.clock.d, g.clock.min], P = g.purse && g.purse(), pa = g.pastimes, K = pa.konbini, step = async (n = 1) => { for (let i = 0; i < n; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 40)); } };
+        const g = window.__game, was = [g.clock.y, g.clock.m, g.clock.d, g.clock.min], P = g.purse && g.purse(), pa = g.pastimes, K = pa.konbini, step = async (n = 1) => { for (let i = 0; i < n; i++) { g.frame(0.05); pa.update(0.05); await new Promise(q => setTimeout(q, 40)); } }; // (the shop stepped as the world is: a room runs on the page's drawn frames, game.js frame -> pastimes.update, not on __game.frame)
         if (!P || !K) return { err: 'no purse or no shop on the walk' };
         const S = pa.shops && pa.shops.sites.find(q => q.kind === 'konbini'); if (!S) return { err: 'no shop in shops.json' };
         Object.assign(g.player, { mode: 'foot', x: S.at[0] - 4, y: S.at[1] - 6, speed: 0, auto: null });
@@ -1772,6 +1775,29 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       return out;
     });
     if (m.why || !/karaoke/i.test(m.karaoke || '') || !/ramen/i.test(m.ramen || '') || !/bar/i.test(m.bar || '')) fail(`the rooms up the street: ${JSON.stringify(m)}`); else ok(`the rooms up the street: "${m.karaoke}", "${m.ramen}", and in Nonbei Yokocho "${m.bar}"`);
+  }
+  { // a hidden place (secrets.js; docs/SECRETS.md): Nonbei Yokocho's lanes, built as you come near, known as you stand in
+    // one, heard as the lane; walked to from the walk's start and the river's head too: tools/secrets_play.js
+    const m = await p.evaluate(async () => {
+      const g = window.__game, S = g.secrets;
+      if (!S) return { why: 'no hidden places' };
+      for (let i = 0; i < 200 && !S.data; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+      if (!S.data) return { why: 'no data' };
+      const L = S.data.places.nonbei.lanes.find(q => q.id === 'west'), a = L.line[0], b = L.line[1], x = a[0] + (b[0] - a[0]) * 0.4, y = a[1] + (b[1] - a[1]) * 0.4;
+      g.spawn([x, y]);
+      for (let i = 0; i < 300 && !S.live().includes('nonbei'); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+      // (stood there on foot until the game has counted you in the lane: from your car, the walk's third part, the first
+      // frames after a spawn still settle where you are)
+      for (let i = 0; i < 100 && !(S.inside && S.inside.id === 'nonbei'); i++) {
+        if (g.dlg.open && g.dlg.quit) g.dlg.quit();
+        Object.assign(g.player, { mode: 'foot', x, y, speed: 0, auto: null });
+        g.frame(0.05); if (i % 10 === 9) await new Promise(r => setTimeout(r, 0));
+      }
+      const root = S.root('nonbei'), me = g.player;
+      return { built: S.live().includes('nonbei'), inside: S.inside && S.inside.id, sound: S.sound && S.sound.verb, lanterns: root ? root.userData.lanterns : 0, lamp: +S.U.uLamp.value.toFixed(2), glow: +S.U.uGlow.value.toFixed(2), me: [+me.x.toFixed(1), +me.y.toFixed(1), me.mode], at: S.where(x, y) };
+    });
+    if (m.why || !m.built || m.inside !== 'nonbei' || m.sound !== 'lane' || m.lanterns < 10 || (m.lamp > 0.5 && m.glow < 0.8)) fail(`Nonbei Yokocho: ${JSON.stringify(m)}`);
+    else ok(`Nonbei Yokocho: built, in the west lane with its sound, ${m.lanterns} lanterns (glow ${m.glow})`);
   }
   { // the camera's window in nobody's body, every frame of the walk so far, on foot, by car and in the helicopter (issue 226)
     const ci = require('./cam_intrude'), R = process.env.CAM_IN !== '1' ? { off: true } : await ci.report(p), { errs } = R.off ? { errs: [] } : ci.print(R);
