@@ -21,6 +21,7 @@ const audit = rootSel => {
     for (const b of r.getClientRects()) {
       if (b.width < 1 || b.height < 1) continue;
       const name = (el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : '')) + ' "' + t.slice(0, 28) + '"';
+      const settling = e0 => { for (let e = e0; e; e = e.parentElement) if (e.getAnimations && e.getAnimations().some(x => x.playState === 'running' && x.effect && x.effect.getComputedTiming().iterations !== Infinity)) return true; return false; };
       const moving = (() => { for (let e = el; e; e = e.parentElement) if (e.getAnimations && e.getAnimations().some(x => x.playState === 'running')) return true; return false; })(); // (sliding in or out: judged where it comes to rest)
       if ((moving || el.closest('[class*="ov-"], .ov, #g-overture')) && (b.left < -1.5 || b.right > W + 1.5)) break; // (the opening's own captions drive their slide in by script)
       if (b.left < -1.5 || b.right > W + 1.5) { bad.push(`past the screen: ${name} (${Math.round(b.left)}..${Math.round(b.right)} of ${W})`); break; }
@@ -31,6 +32,10 @@ const audit = rootSel => {
         if (a.scrollHeight > a.clientHeight + 2 && (s.overflowY === 'auto' || s.overflowY === 'scroll')) break; // (scrolls: what is below is reached by scrolling, not cut)
         const ox = Math.min(b.right, q.right) - Math.max(b.left, q.left), oy = Math.min(b.bottom, q.bottom) - Math.max(b.top, q.top);
         if (ox <= 0 || oy <= 0) continue; // (wholly outside its frame: put away, not cut)
+        // (a box still folding or opening, a finite transition on it or under it, is judged where it comes to rest: the goal's
+        // words fold under its line after their reading time, max-height to nothing over 0.6 s, story.js foldArm, and a
+        // still taken in that half second was a goal 'clipped by span', ja-desk on main at 68518019)
+        if (settling(el)) break;
         if (b.right > q.right + 1.5 || b.left < q.left - 1.5 || b.bottom > q.bottom + 1.5 || b.top < q.top - 1.5) { bad.push(`clipped by ${a.id ? '#' + a.id : a.tagName.toLowerCase() + '.' + String(a.className).split(' ')[0]}: ${name}`); clipped = true; break; }
       }
       if (clipped) break;

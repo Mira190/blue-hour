@@ -492,7 +492,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     let foldT = 0;
     const foldArm = (text, again = 0) => {
       clearTimeout(foldT);
-      const at = [ctx.player.x, ctx.player.y], ms = Math.max(4000, 250 * String(text).split(/\s+/).length);
+      const at = [ctx.player.x, ctx.player.y], ms = Math.max(4000, 250 * OEI18n.weight(text) / 6); // (a quarter second for each six letters of English, a word with its space: counted by spaces, a Chinese or Japanese sentence was one word)
       foldT = setTimeout(() => {
         if (goalText !== text) return;
         const moved = Math.hypot(ctx.player.x - at[0], ctx.player.y - at[1]) > 1.5;
