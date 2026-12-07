@@ -7,6 +7,7 @@ inside it). Runs again to no change.
 """
 import argparse
 import json
+import math
 import os
 import sys
 
@@ -46,6 +47,13 @@ def check(fd):
         seen.add(i)
         if not (isinstance(f.get("at"), list) and len(f["at"]) == 3 and f.get("stamp") and f.get("stand") and f.get("src")):
             bad.append(f"{i}: a stamp stand's at [x, y, z], stamp, stand and src")
+        else:
+            # (where you stand to press it: within arm's reach, 0.5 to 1.0 m in front. It is offered within 1.6 m (finds.js
+            # action), and a passer-by's shoulder moves you up to 0.55 m (game.js, people are solid): stood 1.3 m off,
+            # stamp_ginza's press was not offered, you 2.24 m from it, December 2026)
+            d = math.hypot(f["stand"][0] - f["at"][0], f["stand"][1] - f["at"][1])
+            if not 0.5 <= d <= 1.0:
+                bad.append(f"{i}: its stand is {d:.2f} m from it; a stamp is pressed from 0.5 to 1.0 m in front")
     return bad
 
 
