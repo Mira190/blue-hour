@@ -223,7 +223,7 @@ const ok = m => console.log('ok  ', m);
     await quiet();
     const made = await G(async f => {
       const g = window.__game; g.spawn(f.stand.slice(0, 2), undefined, f.at.slice(0, 2));
-      for (let i = 0; i < 120; i++) { g.frame(0.05); g.marks.frame(); g.finds.update(0.05); await new Promise(r => setTimeout(r, 25)); if (i > 30 && g.finds.stands().some(q => q.id === f.id)) break; }
+      for (let i = 0, w0 = Date.now(); i < 120 || (g.finds.stands().some(q => q.id === f.id && !q.ready) && Date.now() - w0 < 60000); i++) { g.frame(0.05); g.marks.frame(); g.finds.update(0.05); await new Promise(r => setTimeout(r, 25)); if (i > 30 && g.finds.stands().some(q => q.id === f.id && q.ready)) break; } // (made, then shown once warmed through the page's queue: waited on by the wall's clock)
       const S = g.finds.stands().find(q => q.id === f.id); if (!S) return null;
       const THREE = window.THREE, rc = new THREE.Raycaster(), own = new Set(); S.group.traverse(o => own.add(o));
       const ms = [], gone = []; g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || own.has(q) || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; const m = [].concat(q.material)[0]; if (m && m.transparent && !m.depthWrite) return; if (q.geometry.attributes.position.array) ms.push(q); else if (q.geometry.boundingBox) gone.push(new THREE.Box3().copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld)); });

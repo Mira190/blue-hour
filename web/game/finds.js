@@ -73,9 +73,11 @@ window.OEFinds = (function () {
         if (want && !L) { if (made) continue; made = true; const m = OEFindKit.make(f, { px: o.low ? 256 : 512 }); if (m) { const L2 = { f, m, held: 0, ready: !o.warm }; if (o.warm) { m.group.visible = false; Promise.resolve(o.warm(m.group)).catch(() => {}).then(() => { L2.ready = true; m.group.visible = true; }); } o.scene.add(m.group); live.set(f.id, L2); } }
         else if (L && (d > loadM * 1.5 || !ofHour(f))) letGo(f.id);
       }
+      let madeS = false;
       if (frameN % 10 === 6) for (const f of stamps) { // (the stamp stands, made and let go the same way)
         const d = near(f), S = stands.get(f.id);
-        if (d < loadM && !S) { const m = OEFindKit.make(Object.assign({ kind: 'stamp', place: 'stand' }, f), { px: o.low ? 256 : 512 }); if (m) { o.scene.add(m.group); stands.set(f.id, { f, m }); } }
+        // (as the things: one made a look, hidden until its pictures and programs are in through the page's queue)
+        if (d < loadM && !S) { if (madeS) continue; madeS = true; const m = OEFindKit.make(Object.assign({ kind: 'stamp', place: 'stand' }, f), { px: o.low ? 256 : 512 }); if (m) { const S2 = { f, m, ready: !o.warm }; if (o.warm) { m.group.visible = false; Promise.resolve(o.warm(m.group)).catch(() => {}).then(() => { S2.ready = true; m.group.visible = true; }); } o.scene.add(m.group); stands.set(f.id, S2); } }
         else if (S && d > loadM * 1.5) { o.scene.remove(S.m.group); S.m.dispose(); stands.delete(f.id); }
       }
       const eyeW = o.camera.position, ctx = { eye: eyeW, held: false };
@@ -154,6 +156,7 @@ window.OEFinds = (function () {
       if (!o.isWalk() || !p || p.mode !== 'foot') return null;
       let best = null, bd = 1.6;
       for (const S of stands.values()) {
+        if (!S.ready) continue; // (not shown yet: nothing to press)
         const f = S.f, dx = f.at[0] - p.x, dy = f.at[1] - p.y, d = Math.hypot(dx, dy);
         if (d > bd || Math.abs((p.z ?? f.at[2]) - f.at[2]) > 1) continue;
         if (d > 0.3 && (Math.sin(p.h) * dx + Math.cos(p.h) * dy) / d < 0.2) continue; // (in front of you)
@@ -308,7 +311,7 @@ window.OEFinds = (function () {
 
     return {
       update, photo, key, open: toggle, letGo, action, press,
-      stamps: () => Object.assign({}, book.stamps), stands: () => [...stands.values()].map(S => ({ id: S.f.id, stamp: S.f.stamp, group: S.m.group })), standList: () => stamps.slice(),
+      stamps: () => Object.assign({}, book.stamps), stands: () => [...stands.values()].map(S => ({ id: S.f.id, stamp: S.f.stamp, ready: !!S.ready, group: S.m.group })), standList: () => stamps.slice(),
       show: p => { page = p; if (!open) { fresh = p === '@stamps' ? fresh : null; toggle(true); } page = p; make().classList.add('reading'); draw(); }, // (a page by its id, or @stamps, @gacha)
       get isOpen() { return open; },
       get count() { return Object.keys(book.found).length; }, total: list.length,
