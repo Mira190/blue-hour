@@ -2066,6 +2066,7 @@ ${PAT_GLSL}`)
       feetBack();
       root.updateWorldMatrix(true, true); // the parents too: in a moving car they have moved since they were drawn
       fw.set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(sq));
+      rig.seatFw = [+fw.x.toFixed(2), +fw.z.toFixed(2)]; // (the way the legs were laid, last: a harness reads it, tools/drawn_seat.js)
       // with the feet back where the clip has them, the shin's length and the ankle's height
       for (const l of legs) { l.y0 = l.ft.getWorldPosition(sa).y; l.shin = sa.distanceTo(l.ll.getWorldPosition(sb)); }
       let drop = 0;
