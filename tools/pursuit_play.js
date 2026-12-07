@@ -183,7 +183,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       // driver tailing by the book waits there instead and comes up again, which the harness does not play, so those reds
       // are counted and not passed on; the case of reds run behind it is played below)
       await p.evaluate(() => { const S = window.__game.pursuit(), j = S.jolt; window.__reds = 0; window.__jolt0 = j; S.jolt = (k, w) => (k === 'red' ? void window.__reds++ : j(k, w)); });
-      const r = await playOn('tail', 'window.__pp.follow(Math.abs(S.job.o.drv.st.v) < 1 ? (S.job.out ? 9 : 13) : 28)');
+      const r = await playOn('tail', 'window.__pp.follow(Math.abs(S.job.o.drv.st.v) < 4.2 ? (S.job.out ? 9 : 13) : 28)');
       const reds = await p.evaluate(() => { const S = window.__game.pursuit(); S.jolt = window.__jolt0; return window.__reds; });
       console.log(`     (reds the harness set your car through, not counted: ${reds})`);
       if (judge('tail, followed at 28 m', r, 'won:seen')) {

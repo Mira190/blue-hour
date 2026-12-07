@@ -63,6 +63,7 @@ window.OEPursuit = (function () {
   const SNATCH_AT = { first: 75, every: [160, 320] };          // s before a snatch can first happen near you; between
   const AHEAD = [16, 75];                                        // m ahead of your car a taxi to be followed is offered
   const DENSE = 22;                                              // cars within 150 m: heavy traffic
+  const CRAWL = 4.2;                                             // m/s (15 km/h): under it the taxi is in a queue, not driving
   const NEAR = 12;                                               // m: within this it is in sight whatever the frame holds (beside you, out of a phone's narrow frame, it is still seen through the side window)
   // (never begun by itself in a browser driven by a harness: a snatch that came of its own accord took E from the share
   // cycle under walk_play's bicycle beat. A harness that wants them sets window.__pursuitOn; tools/pursuit_play.js begins
@@ -341,7 +342,7 @@ window.OEPursuit = (function () {
       st.inSight = job.seenT / Math.max(0.01, job.allT);
       // suspicion: close behind it as it moves, more on its bumper; close at a stop only a little (a queue at a light
       // puts anyone behind it); hanging back lets it go
-      const T2 = st.tier - 1, moving = Math.abs(s.v) > 2;
+      const T2 = st.tier - 1, moving = Math.abs(s.v) > CRAWL; // (in a crawling queue everyone is close behind someone: only on the move does it look like following)
       if (me.mode === 'car' && d < TAIL.close) {
         if (!moving) st.sus += TAIL.still * dt;
         else if (d < TAIL.bumper) st.sus += TAIL.inside[T2] * dt;
