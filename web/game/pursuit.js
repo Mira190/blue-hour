@@ -51,10 +51,11 @@ window.OEPursuit = (function () {
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const ang = a => Math.atan2(Math.sin(a), Math.cos(a));
   const night = m => (m < 240 ? m + 1440 : m);
-  // tailing: within CLOSE m of it on the move its driver starts to wonder, within BUMPER m he is sure; out of sight (or
+  // tailing: under GAP s behind it on the move its driver starts to wonder, under TIGHT s (or within BUMPER m) he is
+  // sure; within CLOSE m at a stop, a little; out of sight (or
   // beyond FAR m) for UNSEEN s it is gone. Suspicion rises at RISE a second at the edge of BUMPER, more inside it; a red run
   // behind it adds RED; it falls at FALL a second while you hang back. A trip of TRIP m by road, to a place the map names
-  const TAIL = { close: 15, bumper: 7, unseen: [15, 12, 9], far: [130, 115, 95], rise: [0.09, 0.12, 0.15], inside: [0.22, 0.28, 0.35], still: 0.03, fall: 0.06, red: 0.35, trip: [380, 1400], reveal: 16, see: 75 };
+  const TAIL = { close: 15, bumper: 5, gap: 1.5, tight: 0.7, unseen: [15, 12, 9], far: [130, 115, 95], rise: [0.09, 0.12, 0.15], inside: [0.22, 0.28, 0.35], still: 0.03, fall: 0.06, red: 0.35, trip: [380, 1400], reveal: 16, see: 75 };
   // the snatch: the cyclist's pace by tier (m/s; a city bicycle ridden hard is 6 to 8), out of sight UNSEEN s or beyond FAR
   // m and they are gone, as after LIMIT s; caught within REACH m beside or ahead of them by car (FOOT on foot, at a crawl
   // of theirs), rammed within RAM m of your car's body at speed
@@ -343,11 +344,13 @@ window.OEPursuit = (function () {
       // suspicion: close behind it as it moves, more on its bumper; close at a stop only a little (a queue at a light
       // puts anyone behind it); hanging back lets it go
       const T2 = st.tier - 1, moving = Math.abs(s.v) > CRAWL; // (in a crawling queue everyone is close behind someone: only on the move does it look like following)
-      if (me.mode === 'car' && d < TAIL.close) {
-        if (!moving) st.sus += TAIL.still * dt;
-        else if (d < TAIL.bumper) st.sus += TAIL.inside[T2] * dt;
-        else st.sus += TAIL.rise[T2] * (1 - (d - TAIL.bumper) / (TAIL.close - TAIL.bumper)) * dt;
-      } else st.sus -= TAIL.fall * dt;
+      // (on the move, close is a time, as drivers judge a car on their tail: under GAP s behind it, and on its bumper under
+      // TIGHT s or inside BUMPER m; 13 m behind a taxi at 5 m/s is a queue's gap, at 12 m/s it is following)
+      const gapT = d / Math.max(1, Math.abs(s.v));
+      if (me.mode === 'car' && d < TAIL.close && !moving) st.sus += TAIL.still * dt;
+      else if (me.mode === 'car' && moving && (gapT < TAIL.tight || d < TAIL.bumper)) st.sus += TAIL.inside[T2] * dt;
+      else if (me.mode === 'car' && moving && gapT < TAIL.gap) st.sus += TAIL.rise[T2] * (1 - (gapT - TAIL.tight) / (TAIL.gap - TAIL.tight)) * dt;
+      else st.sus -= TAIL.fall * dt;
       st.sus = clamp(st.sus, 0, 1); st.peak = Math.max(st.peak, st.sus);
       if (st.sus >= 1) return end('lost', 'made');
       if (st.lostT > job.unseen) return end('lost', 'gone');

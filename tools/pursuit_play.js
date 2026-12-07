@@ -241,7 +241,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       g.advance(0.1);
       const a = g.currentAction();
       if (!a || !/chase/i.test(a.text)) return { why: `E offers "${a ? a.text : 'nothing'}" after the snatch` };
-      if (chase) { a.act(); for (let i = 0; i < 20; i++) g.advance(0.2); } // (and away from the kerb: the cyclist some 20 m off before you are after them)
+      if (chase) { a.act(); for (let i = 0; i < 60 && S.job && S.job.o.drv.st.s < 25; i++) g.advance(0.2); } // (and away from the kerb: the cyclist 25 m along its way before you are after them)
       return { said: S.state.said, sub: S.state.sub, tier: S.state.tier, trip: S.state.trip, dest: S.state.dest };
     }, [chase]);
     if (r.why) { fail(`${label}: ${r.why}`); return null; }
@@ -271,7 +271,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     const s = play('foot') && await snatchStart('snatch, on foot');
     if (s) {
       const r = await playOn('snatch foot', `{ if (g.player.mode === 'car') g.exitCar(); const st = S.job.o.drv.st, P = g.player, q = {};
-        if (!window.__ahead) { const h = {}; S.job.o.drv.path.at(st.s, h); const ox = st.x - h.x, oy = st.y - h.y; S.job.o.drv.path.at(Math.min(st.end - 2, st.s + 16), q); window.__ahead = [q.x + ox, q.y + oy, q.z]; Object.assign(P, { x: q.x + ox, y: q.y + oy, z: q.z, speed: 0 }); } /* (in its lane, where it rides: as far off the line as it is now) */
+        if (window.__ahead && Math.abs(st.v) > 0.5 && Math.hypot(st.x - window.__ahead[0], st.y - window.__ahead[1]) > 30) window.__ahead = null; /* (it went another way: stood in its way again) */ if (!window.__ahead) { const h = {}; S.job.o.drv.path.at(st.s, h); const ox = st.x - h.x, oy = st.y - h.y; S.job.o.drv.path.at(Math.min(st.end - 2, st.s + 16), q); window.__ahead = [q.x + ox, q.y + oy, q.z]; Object.assign(P, { x: q.x + ox, y: q.y + oy, z: q.z, speed: 0 }); } /* (in its lane, where it rides: as far off the line as it is now) */
         if (Math.abs(st.v) < 0.5) { const dx = st.x - P.x, dy = st.y - P.y, l = Math.hypot(dx, dy); if (l > 1.3) { P.x += dx / l * Math.min(l - 1.3, 0.4); P.y += dy / l * Math.min(l - 1.3, 0.4); } }
         g.cam.yaw = Math.atan2(st.x - P.x, st.y - P.y); }`, 200);
       await p.evaluate(() => { window.__ahead = null; });
