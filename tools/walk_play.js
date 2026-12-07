@@ -1498,7 +1498,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // paid into the purse by the minute worked, the walk handed back at the hour it had
     {
       const r = await p.evaluate(async () => {
-        const g = window.__game, was = [g.clock.y, g.clock.m, g.clock.d, g.clock.min], P = g.purse && g.purse(), pa = g.pastimes, K = pa.konbini, step = async (n = 1) => { for (let i = 0; i < n; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 40)); } };
+        const g = window.__game, was = [g.clock.y, g.clock.m, g.clock.d, g.clock.min], P = g.purse && g.purse(), pa = g.pastimes, K = pa.konbini, step = async (n = 1) => { for (let i = 0; i < n; i++) { g.frame(0.05); pa.update(0.05); await new Promise(q => setTimeout(q, 40)); } }; // (the shop stepped as the world is: a room runs on the page's drawn frames, game.js frame -> pastimes.update, not on __game.frame)
         if (!P || !K) return { err: 'no purse or no shop on the walk' };
         const S = pa.shops && pa.shops.sites.find(q => q.kind === 'konbini'); if (!S) return { err: 'no shop in shops.json' };
         Object.assign(g.player, { mode: 'foot', x: S.at[0] - 4, y: S.at[1] - 6, speed: 0, auto: null });
