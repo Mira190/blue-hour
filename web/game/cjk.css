@@ -182,6 +182,14 @@
 :root:is(:lang(zh), :lang(ja)) #g-walk-where .fr-to .fr-m { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-walk-where .fr-ride { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) #g-walk-where .fr-night-t { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .ch-top { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .ch-flag { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .ch-tier { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .ch-to .ch-m { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .ch-sus { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .ch-lost { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) #g-walk-where .ch-res { font-size: 14px; }
+@media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-walk-where .ch-to { font-size: 14px; } }
 :root:is(:lang(zh), :lang(ja)) #g-fare-mark span { font-size: 14px; }
 @media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-walk-where .fr-to { font-size: 14px; } }
 @media (pointer: coarse), (max-width: 640px) { :root:is(:lang(zh), :lang(ja)) #g-fare-mark span { font-size: 14px; } }

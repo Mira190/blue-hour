@@ -249,7 +249,8 @@ window.OEBike = (function () {
     }
 
     // ------------------------------------------------------------ the rider: two-bone IK over the idle clip, taken off before the next
-    const laidOn = []; // [bone, the clip's quaternion]
+    let laidOn = []; // [bone, the clip's quaternion] (another rider's own list swapped in while it is posed: rider)
+    let other = null; // (another rider being posed: rider(), pursuit.js)
     const keep = b => { if (!b) return; for (const l of laidOn) if (l[0] === b) return; laidOn.push([b, b.quaternion.clone()]); };
     function undo() { for (let i = laidOn.length - 1; i >= 0; i--) laidOn[i][0].quaternion.copy(laidOn[i][1]); laidOn.length = 0; }
     function aim(b, child, dir) { // turn b so that the way to child lies along dir (world)
@@ -289,12 +290,14 @@ window.OEBike = (function () {
     }
     let bones = null;
     function riderBones() {
-      const r = g.player.rig, J = n => (r.joint ? r.joint(n) : null);
+      const r = other ? other.rig : g.player.rig, J = n => (r.joint ? r.joint(n) : null);
       if (bones && bones.rig === r) return bones;
+      if (other && other.bones && other.bones.rig === r) return other.bones;
       bones = { rig: r, hips: J('Hips'), abd: J('Abdomen'), chest: J('Chest'), head: J('Head'),
         ul: J('UpperLeg.L'), ll: J('LowerLeg.L'), fl: J('Foot.L'), ur: J('UpperLeg.R'), lr: J('LowerLeg.R'), fr: J('Foot.R'),
         al: J('UpperArm.L'), fal: J('LowerArm.L'), wl: J('Wrist.L'), ar: J('UpperArm.R'), far: J('LowerArm.R'), wr: J('Wrist.R') };
       bones.ok = !!(bones.hips && bones.ul && bones.ll && bones.fl && bones.ur && bones.lr && bones.fr && bones.al && bones.fal && bones.wl && bones.ar && bones.far && bones.wr);
+      if (other) { other.bones = bones; bones = null; return other.bones; }
       return bones;
     }
     const fwdW = V(), upW = V(), rightW = V(), tgt = V(), pole = V();
@@ -302,7 +305,7 @@ window.OEBike = (function () {
     function pose(P, seated, cadence) {
       const B = riderBones();
       if (!B.ok) return;
-      const rig = g.player.rig, rr = rig.root;
+      const rig = other ? other.rig : g.player.rig, rr = rig.root, fd = other ? other.foot : footDown, gz0 = other ? other.groundZ : st.groundZ;
       P.obj.updateMatrixWorld(true);
       P.obj.getWorldQuaternion(q1);
       fwdW.set(0, 0, 1).applyQuaternion(q1); upW.set(0, 1, 0).applyQuaternion(q1); rightW.set(-1, 0, 0).applyQuaternion(q1);
@@ -310,7 +313,7 @@ window.OEBike = (function () {
       if (seated) {
         // the hips on the saddle: the root moved so that the hip joint stands over the saddle's top, a little behind it
         rr.updateMatrixWorld(true);
-        P.seat.getWorldPosition(tgt).addScaledVector(upW, 0.055 - 0.09 * footDown).addScaledVector(fwdW, 0.03 + 0.07 * footDown); // (the hip joint a hand over the saddle's top; at a stop slid forward off it, a foot to the ground)
+        P.seat.getWorldPosition(tgt).addScaledVector(upW, 0.055 - 0.09 * fd).addScaledVector(fwdW, 0.03 + 0.07 * fd); // (the hip joint a hand over the saddle's top; at a stop slid forward off it, a foot to the ground)
         B.hips.getWorldPosition(v1);
         rr.position.add(rr.parent.worldToLocal(v2.copy(tgt)).sub(rr.parent.worldToLocal(v3.copy(v1))));
         rr.updateMatrixWorld(true);
@@ -335,15 +338,15 @@ window.OEBike = (function () {
         if (B.head) turnWorld(B.head, rightW, (lean + more) * 0.8); // (the eyes on the way ahead)
         // the feet on the pedals, the knees forward and a little out; a foot down on the ground at a stop
         for (const [u, l, f, p, s] of [[B.ul, B.ll, B.fl, P.pl, 1], [B.ur, B.lr, B.fr, P.pr, -1]]) {
-          if (s === 1 && footDown > 0.01) {
+          if (s === 1 && fd > 0.01) {
             p.getWorldPosition(v2);
-            const gz = g.W(0, 0, st.groundZ).y;
+            const gz = g.W(0, 0, gz0).y;
             tgt.copy(P.obj.position).addScaledVector(rightW, -0.34).addScaledVector(fwdW, 0.12); tgt.y = gz + 0.09;
-            tgt.lerpVectors(v2.addScaledVector(upW, 0.08), tgt, ease(footDown));
+            tgt.lerpVectors(v2.addScaledVector(upW, 0.08), tgt, ease(fd));
           } else p.getWorldPosition(tgt).addScaledVector(upW, 0.075).addScaledVector(fwdW, -0.025);
           pole.copy(fwdW).addScaledVector(rightW, -0.25 * s).addScaledVector(upW, 0.2);
           ik.foot[s === 1 ? 0 : 1] = +limb(u, l, f, tgt, pole).toFixed(4);
-          if (s === 1) st.footGap = footDown > 0.9 ? Math.abs(f.getWorldPosition(v1).y - g.W(0, 0, st.groundZ).y - 0.09) : null;
+          if (s === 1) st.footGap = fd > 0.9 ? Math.abs(f.getWorldPosition(v1).y - g.W(0, 0, gz0).y - 0.09) : null;
           keep(f); // (the foot flat on the pedal, its toe forward)
           const toe = f.children.find(c => c.isBone);
           if (toe) aim(f, toe, v1.copy(fwdW).addScaledVector(upW, -0.18).normalize());
@@ -352,7 +355,7 @@ window.OEBike = (function () {
       // the hands on the grips (an umbrella in the right one, up over the head)
       for (const [u, l, w, grip, s] of [[B.al, B.fal, B.wl, P.gl, 1], [B.ar, B.far, B.wr, P.gr, -1]]) {
         if (!seated && s === 1) continue; // (walking it: the right hand on the near grip, the left free)
-        if (s === -1 && st.umb && seated) {
+        if (s === -1 && st.umb && seated && !other) {
           (B.chest || B.abd || B.hips).getWorldPosition(tgt).addScaledVector(rightW, 0.18).addScaledVector(fwdW, 0.22).addScaledVector(upW, 0.12);
           umbAt.copy(tgt);
         } else grip.getWorldPosition(tgt).addScaledVector(fwdW, -0.02).addScaledVector(upW, 0.015);
@@ -832,7 +835,46 @@ window.OEBike = (function () {
     // (a harness's way to one: tools/bike_play.js)
     const test = { near: () => near1(30), docks: () => docks, bikes: () => bikes, mount: k => mount(k, true), place: (x, y, h) => { if (me) { const f = g.nav.floorAt(x, y, me.z + 2); me.x = x; me.y = y; me.z = f ? f.z : me.z; me.h = h; } } };
     Object.defineProperty(st, 'mode', { get: () => (me ? (push ? 'push' : 'ride') : '') });
-    return { tick, step, action, alt, key, body, offence, clear, state: st, test, docks: () => docks, get riding() { return !!me; }, get pushing() { return !!me && push; }, get h() { return me ? me.h : 0; } };
+    // ------------------------------------------------------------ another rider (pursuit.js: the one who snatched a phone)
+    // A bicycle of the street's with someone else on it, posed as you are: the same IK over the clip, their own list of
+    // turns laid on, taken off before their rig's next animate (undo, AGENTS.md "A pose laid over an animation"). The
+    // bicycle is drawn whole, in the world (not under the ports' root, which is hidden off the walk's bicycles).
+    function rider(rig, kind = 'mama') {
+      const R = { rig, foot: 0, groundZ: 0, laid: [], P: null, bones: null, crank: 0.3, gone: false };
+      const keepSt = () => ({ ik: st.ik, reachLean: st.reachLean, footGap: st.footGap });
+      load();
+      return {
+        get ready() { return !!lib && !!(lib.by && lib.by[kind]); },
+        get obj() { return R.P ? R.P.obj : null; },
+        undo() { const was = laidOn; laidOn = R.laid; undo(); laidOn = was; },
+        // the bicycle at x, y, z heading h at speed v, steered and leant; foot: 0 riding .. 1 a foot down at a stop
+        place(x, y, z, h, v, steer, lean, dt, foot = 0) {
+          if (R.gone || !lib || !lib.by[kind]) return false;
+          if (!R.P) { R.P = whole(kind); g.world.add(R.P.obj); }
+          const P = R.P;
+          P.obj.position.copy(g.W(x, y, z));
+          P.obj.quaternion.setFromAxisAngle(v1.set(0, 1, 0), Math.PI - h);
+          q2.setFromAxisAngle(v1.set(0, 0, 1), lean); P.obj.quaternion.multiply(q2);
+          if (P.steer) P.steer.quaternion.setFromAxisAngle(P.axis, -steer);
+          const roll = v * dt / R_WHEEL;
+          if (P.wf) P.wf.rotation.x += roll; if (P.wr) P.wr.rotation.x += roll;
+          if (v > 0.3 && foot < 0.5) R.crank += v / DEV * Math.PI * 2 * dt;
+          if (P.crank) P.crank.rotation.x = R.crank;
+          if (P.pl) P.pl.rotation.x = -R.crank + 0.15 * Math.sin(R.crank); if (P.pr) P.pr.rotation.x = -R.crank - 0.15 * Math.sin(R.crank);
+          stood(P, true);
+          const night = g.night ? g.night() : 0;
+          if (P.lens) P.lens.emissiveIntensity = night > 0.25 ? clamp((night - 0.25) / 0.4, 0, 1) * (0.45 + 0.55 * clamp(v / 3, 0, 1)) * 6 : 0;
+          R.foot = foot; R.groundZ = z;
+          const was = laidOn, kept = keepSt();
+          laidOn = R.laid; other = R;
+          try { R.ok = riderBones().ok; if (R.ok) pose(P, true, clamp(v / 6, 0.2, 1)); } finally { other = null; laidOn = was; Object.assign(st, kept); }
+          return R.ok; // (false: a rig with no bones to pose, a stand-in figure)
+        },
+        remove() { R.gone = true; const was = laidOn; laidOn = R.laid; undo(); laidOn = was; if (R.P && R.P.obj.parent) R.P.obj.parent.remove(R.P.obj); R.P = null; },
+      };
+    }
+
+    return { tick, step, action, alt, key, body, offence, clear, rider, state: st, test, docks: () => docks, get riding() { return !!me; }, get pushing() { return !!me && push; }, get h() { return me ? me.h : 0; } };
   }
   return { create };
 })();

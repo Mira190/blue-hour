@@ -98,12 +98,12 @@ window.OEKoban = (function () {
     // takeNow): noticed at once
     function note(kind, p) {
       // (strew: a habit of knocking the street's things over within its sight, loose.js)
-      if ((kind !== 'red' && kind !== 'take' && kind !== 'strew') || Math.hypot(kx - p.x, ky - p.y) > watch * (kind === 'take' ? 1.2 : 1.5)) return false;
+      if ((kind !== 'red' && kind !== 'take' && kind !== 'strew' && kind !== 'reckless') || Math.hypot(kx - p.x, ky - p.y) > watch * (kind === 'take' ? 1.2 : 1.5)) return false; // (reckless: a chase driven hard within its sight, pursuit.js)
       st.x = p.x; st.y = p.y; cars++;
       lvl = Math.max(lvl, stage ? WATCHED : NOTICED) + 1e-3; quiet = 0;
       stage = stage ? 2 : 1;
       if (kind === 'take') { took = true; st.took = true; }
-      speak(stage > 1 && kind !== 'strew' ? 'firm' : kind); // (things knocked over: its own words, not a walker's at the kerb)
+      speak(stage > 1 && kind !== 'strew' && kind !== 'reckless' ? 'firm' : kind); // (things knocked over: its own words, not a walker's at the kerb)
       st.lvl = lvl; st.stage = stage; st.cars = cars;
       draw();
       return true;

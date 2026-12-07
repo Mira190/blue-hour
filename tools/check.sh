@@ -116,6 +116,9 @@
 #   finds   the field notebook on the walk (docs/FINDS.md): every thing of game.finds visited from its stand at its hour, on a
 #           desktop and a phone, on what is drawn (not floating, not buried), reached on foot, noticed with the camera turned
 #           to it, one photographed; the notebook opened, read, closed and kept (tools/finds_play.js)
+#   pursuit the pursuits on the walk (docs/PURSUIT.md): a taxi tailed and a phone snatcher chased, each to a win and to every
+#           way of losing, on a desktop in the rain at dusk and on a phone at night; no dead end, nobody inside a pursued body
+#           (tools/pursuit_play.js)
 #   secrets the hidden places on the walk (docs/SECRETS.md): Nonbei Yokocho's lanes and the Shibuya River's head walked to
 #           from the walk's start on the walk's own ways, on a desktop and a phone: built as you come, their sound and their
 #           notebook page as you stand in them, on what is drawn, the lens turned round in them, let go (tools/secrets_play.js)
@@ -151,7 +154,7 @@ PORT=${PORT:-8870}
 OUT=${CHECK_OUT:-/tmp/oe-check}
 TIER=${CHECK_TIER:-fast}
 # the browser checks, in the order they run: the quick ones first, so that a failure there is known in minutes
-KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 flat finds secrets air roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
+KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 flat finds secrets air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
 ALL="i18n look hold launch story storyp storyl budget guide walk ride flat air roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
 plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # On a session's machine a run is a job of the machine, not a child of the shell that asked for it (tools/job.sh;
@@ -192,7 +195,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; air) echo 1500 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 500 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 1500 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -326,20 +329,20 @@ else
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|tools/radio_files.js|tools/radio_synth.js|tools/radio_render.js|web/assets/radio/stations.json|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py) static=1; add audio ;;
       web/game/audio.js|web/game/music.js|web/game/overture.js|web/film-score.js|web/game/trains.js|web/game/walkcalls.js|web/game/radio.js) static=1; page; add audio ;;   # (the sound)
-      web/game/cars.js|web/game/actors.js) static=1; page; add ride roads walk2 ;;   # (the drivers, the cars, the crowd; and where the traffic is made and goes)
+      web/game/cars.js|web/game/actors.js) static=1; page; add ride roads walk2 pursuit ;;   # (the drivers, the cars, the crowd; and where the traffic is made and goes)
       web/game/nav.js) static=1; page; add guide ride ;;   # (the walkers' world, and the rails a car is held out of: nav.pushFence)
       web/game/decks.js) static=1; page; add ride ;;   # (the bridges and ramps a car climbs and is held out of: tools/deck_drive.js)
       # (and the phone's walk for the crowd: there it found what the desktop's did not, a walker pacing on line 2334, #236,
       # and a head in a neighbour's canopy, #238, and a fix to the crowd on the fast tier was not played against it)
       # (the flat and its furniture, placed and played on a desktop and a phone: docs/HOME.md, docs/FURNISH.md)
       web/game/home.js|web/game/furnish.js|web/game/furnikit.js|web/game/furnish.css|web/assets/home/*|tools/furnish_play.js|tools/home_play.js) static=1; [ "${f#tools}" = "$f" ] && page; add flat ;;
-      web/game/game.js) static=1; page; add ride flat ;;
+      web/game/game.js) static=1; page; add ride flat pursuit ;;
       # (the city's voice on the walk: the screens' channel, the news, the phone's feed; played on a phone at night in ride)
       web/game/voice.js|web/game/feed.js|web/game/handset.js|tools/cityvoice_check.py) static=1; [ "${f#tools}" = "$f" ] && page; add ride ;;
       # (the walk's air challenges: the helicopter's courses and the parachute, their data and their harness; docs/AIR.md)
       web/game/aerial.js|web/game/chute.js|tools/air_play.js) static=1; [ "${f#web}" != "$f" ] && page; add air ;;
       web/game/vehicles.js) static=1; page; add air ;;   # (the helicopter flown, and carried by a course's wind)
-      web/game/junctions.js|web/game/trips.js|web/game/rides.js|web/game/pilot.js|web/game/autopilot.js|cities/$MAP/road_plan.json|cities/$MAP/road_measured.json|cities/$MAP/roads_osm.json|pipeline/road_plan.py|cities/$MAP/rail.py|cities/$MAP/road_surface.json|cities/$MAP/bus_lines.json|pipeline/road_width.py|pipeline/road_survey.py|pipeline/bus_lines.py|pipeline/road_routes.py) static=1; [ "${f#web}" != "$f" ] && page; add roads ;;   # (the road plan and what drives by it)
+      web/game/junctions.js|web/game/trips.js|web/game/rides.js|web/game/pilot.js|web/game/autopilot.js|cities/$MAP/road_plan.json|cities/$MAP/road_measured.json|cities/$MAP/roads_osm.json|pipeline/road_plan.py|cities/$MAP/rail.py|cities/$MAP/road_surface.json|cities/$MAP/bus_lines.json|pipeline/road_width.py|pipeline/road_survey.py|pipeline/bus_lines.py|pipeline/road_routes.py) static=1; [ "${f#web}" != "$f" ] && page; add roads; [ "$f" = web/game/rides.js ] && add pursuit ;;   # (the road plan and what drives by it; the rides' driver drives the pursued)
       web/game/companion.js|web/game/route.js|web/game/story.js|tools/guide_way.js|tools/guide_own.js|tools/guide_body.js|web/assets/animals/*) static=1; [ "${f#tools}" = "$f" ] && page; add guide; [ "$f" = web/game/story.js ] && add launch ;;   # (the guide, the ways, the marks; the story's save)
       # The people's models, their clips and their index, behind their contract (contracts/people.json, held by
       # tools/people_contract.py with the static checks): a model or a whole set replaced by one that gives what the page
@@ -355,6 +358,9 @@ else
       web/game/finds.js|web/game/findkit.js|web/game/finds.css|tools/finds_play.js|tools/finds_survey.js|pipeline/finds.py) static=1; [ "${f#web}" != "$f" ] && page; add finds secrets ;;
       # (the hidden places on the walk: walked to, built, heard, noted and looked round in, on a desktop and a phone)
       web/game/secrets.js|web/assets/secrets/*|tools/secrets_play.js|pipeline/hidden.py) static=1; [ "${f#web}" != "$f" ] && page; add secrets ;;
+      # (the pursuits on the walk: a taxi tailed, a snatcher chased, by the rides' driver on the traffic's lanes; the bicycle's
+      # other rider and the koban's word for a chase driven hard)
+      web/game/pursuit.js|web/game/bike.js|web/game/koban.js|tools/pursuit_play.js) static=1; [ "${f#web}" != "$f" ] && page; add pursuit ;;
       # (what frame 6's ride and the passage after it read as solid: the landmarks' feet and posts, the game's rails and
       # its hero levels' posts. A landmark's pack changed on hachiko-213 reached the page's checks and not the ride's, #213)
       web/data/$MAP/landmarks.*|web/data/$MAP/game.*|web/data/$MAP/setup.bin) static=1; page; add ride ;;
@@ -943,6 +949,15 @@ run_secrets() {   # the hidden places, walked to and stood in, on a desktop and 
     if ! timeout 2400 $X node tools/secrets_play.js "$OUT/secrets-$sz" $sz >"$OUT/secrets-$sz.log" 2>&1; then ok=0; echo "FAIL secrets ($sz) $(grep '^FAIL\|pageerror' "$OUT/secrets-$sz.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/secrets-$sz.log)"; fi
   done
   [ $ok -eq 1 ] && echo "ok   secrets Nonbei Yokocho and the river's head walked to from the walk's start, $(grep -c '^ok' "$OUT/secrets-1440x900.log") cases on a desktop and $(grep -c '^ok' "$OUT/secrets-390x844.log") on a phone"
+  return 0
+}
+run_pursuit() {   # the pursuits on the walk, each to a win and to every way of losing, on a desktop and a phone (docs/PURSUIT.md)
+  local c ok=1
+  for c in 1440x900:blue:rain 390x844:night:clear; do
+    set -- ${c//:/ }
+    if ! STILLS=0 timeout 3000 $X node tools/pursuit_play.js "$OUT/pursuit-$1" $1 $2 $3 >"$OUT/pursuit-$1.log" 2>&1; then ok=0; echo "FAIL pursuit ($1, $2, $3) $(grep '^FAIL\|pageerror' "$OUT/pursuit-$1.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pursuit-$1.log)"; fi
+  done
+  [ $ok -eq 1 ] && echo "ok   pursuit $(grep -c '^ok' "$OUT/pursuit-1440x900.log") cases on a desktop in the rain and $(grep -c '^ok' "$OUT/pursuit-390x844.log") on a phone at night: $(grep -o 'tail won in [0-9.]* s' "$OUT/pursuit-390x844.log" | head -1), $(grep -o 'snatch caught by car in [0-9.]* s' "$OUT/pursuit-390x844.log" | head -1)"
   return 0
 }
 run_finds() {   # the field notebook's things, every one, on a desktop and a phone

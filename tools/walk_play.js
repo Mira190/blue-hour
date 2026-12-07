@@ -84,6 +84,8 @@
 //     tools/secrets_play.js);
 //   - beside Saki at the Scramble's corner (one of the street's regulars, locals.js) no Talk to Saki, or her talk has no
 //     answers, or the one chosen is not kept;
+//   - at the wheel behind a taxi of the traffic on the move, the phone does not ring, E does not answer it, the call has no
+//     choices, or followed the taxi the corner has no 尾行 panel with the metres to it and five dots (pursuit.js);
 //   - (on a desktop) the story's last card's Walk Shibuya does not set out on the walk from a fresh page, without the
 //     title, at the hour and under the sky it was given.
 // Stills of each beat in out_dir.
@@ -1407,6 +1409,53 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           await shot('7d-fare');
         }
       }
+    }
+    // the pursuits (pursuit.js; docs/PURSUIT.md): at the wheel behind a taxi of the traffic on the move, the phone rings,
+    // answered it asks you to follow the taxi, and followed the corner shows 尾行 with the metres to it and the dots of
+    // suspicion; a phone snatched at a kerb ahead of you on foot is cried out (ひったくり) and E offers the chase
+    // (tools/pursuit_play.js plays both to a win and to every way of losing)
+    if (process.env.NO_PURSUIT !== '1') {
+      const pu = await p.evaluate(() => {
+        const g = window.__game, S = g.pursuit && g.pursuit(), P = g.player;
+        if (!S) return { why: 'no pursuits on the walk' };
+        g.hold(true); S.clear();
+        const was = { mode: P.mode, x: P.x, y: P.y, z: P.z, h: P.h }, car = g.myCar() ? Object.assign({}, g.myCar().D.st) : null;
+        // (and given back as it was, on foot where you stood, your car where it stood: the beats after this one begin from there)
+        const back = () => { S.clear(); if (P.mode === 'car' && was.mode !== 'car') { const st = g.myCar().D.st; Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); g.exitCar(); } if (car) { const m = g.myCar(); Object.assign(m.D.st, car, { vx: 0, vy: 0, v: 0, speed: 0 }); m.C.place(car.x, car.y, car.z, car.h); } Object.assign(P, { x: was.x, y: was.y, z: was.z, h: was.h, speed: 0 }); g.advance(0.1); };
+        let c = null;
+        for (let i = 0; i < 300 && !c; i++) {
+          for (const q of g.cars.live) {
+            if (q.line < 0 || !q.taxi || q.v < (i < 120 ? 3 : 0) || Math.hypot(q.x - P.x, q.y - P.y) > (i < 120 ? 500 : 900)) continue; // (on the move near first; then any of the traffic's taxis, stood in a queue too)
+            const fx = Math.sin(q.h), fy = Math.cos(q.h), x = q.x - fx * 30, y = q.y - fy * 30, f = g.nav.floorAt(x, y, q.z + 2);
+            if (!f || Math.abs(f.z - q.z) > 0.8 || (g.nav.carriageway && g.nav.carriageway(x, y) !== true) || g.cars.live.some(o => o !== q && o.line >= 0 && Math.hypot(o.x - x, o.y - y) < 6)) continue;
+            if (P.mode !== 'car') g.enterCar();
+            const m = g.myCar(), st = m.D.st;
+            Object.assign(st, { x, y, z: f.z, h: q.h, vx: fx * q.v, vy: fy * q.v, v: q.v, speed: q.v, r: 0, steer: 0 }); m.C.place(x, y, f.z, q.h); Object.assign(P, { x, y, z: f.z, h: q.h });
+            // (a second behind it at its pace, the chase camera come round behind your car: it eases after a car set down)
+            for (let k = 0; k < 10 && q.line >= 0; k++) { const x2 = q.x - Math.sin(q.h) * 30, y2 = q.y - Math.cos(q.h) * 30; Object.assign(st, { x: x2, y: y2, h: q.h, v: q.v, speed: q.v, vx: Math.sin(q.h) * q.v, vy: Math.cos(q.h) * q.v }); m.C.place(x2, y2, st.z, q.h); Object.assign(P, { x: x2, y: y2, h: q.h }); g.cam.yaw = q.h; g.advance(0.1); }
+            if (q.line >= 0 && S.taxiAhead() === q) { c = q; break; }
+          }
+          if (!c) g.advance(0.25);
+        }
+        if (!c) { back(); return { why: 'no taxi on the move to set your car behind' }; }
+        if (!S.offer()) { back(); return { why: 'the phone did not ring with a taxi ahead' }; }
+        g.advance(0.1);
+        const a = g.currentAction(), prompt = a ? a.text : '';
+        if (!a || !/phone/i.test(prompt)) { back(); return { why: `E offers "${prompt}" with the phone ringing` }; }
+        a.act();
+        for (let i = 0; i < 40 && g.dlg.open && !g.dlg.hasChoices; i++) { g.dlg.next(); g.advance(0.1); }
+        if (!g.dlg.hasChoices) { back(); return { why: 'the call has no choices' }; }
+        g.dlg.choose(0);
+        for (let i = 0; i < 20; i++) g.advance(0.2);
+        const e = document.querySelector('#g-walk-where .chase'), panel = e && !e.hidden ? e.textContent.replace(/\s+/g, ' ') : '';
+        const tail = { prompt, panel, job: !!S.job, dots: e ? e.querySelectorAll('.ch-dots i').length : 0 };
+        back();
+        return { tail, mode: P.mode };
+      });
+      await p.evaluate(() => window.__game.hold(false));
+      if (pu.why) fail(`pursuits: ${pu.why}`);
+      else if (!pu.tail.job || !/尾行/.test(pu.tail.panel) || !/\d+ m/.test(pu.tail.panel) || pu.tail.dots !== 5) fail(`pursuits: following the taxi, the corner says "${pu.tail.panel}" (${JSON.stringify(pu.tail)})`);
+      else ok(`pursuits: the phone rang ("${pu.tail.prompt}"), the taxi followed, the corner says "${pu.tail.panel.trim()}"`);
     }
     // the walk's bicycle (bike.js; docs/BIKE.md): beside a share cycle in its port E (or a tap) puts you on it, it rides,
     // and stopped, the second button (X) puts you beside it walking it and then stands it where you are

@@ -2511,7 +2511,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (but === myCar && handGhost && handGhost.has(c)) { if (boxesMeet(b, myCar)) continue; handGhost.delete(c); } // (handed back into it: passed through until apart)
       out.push(b);
     }
-    for (const o of [myCar, ride, ...leftCars]) if (o && o !== but && Math.hypot(stOf(o).x - x, stOf(o).y - y) < r + 5) out.push((o.D || o.drv).box());
+    for (const o of [myCar, ride, ...leftCars, ...(pursuit ? pursuit.cars() : [])]) if (o && o !== but && Math.hypot(stOf(o).x - x, stOf(o).y - y) < r + 5) { const b = (o.D || o.drv).box(); if (o.chase) b.onHit = () => pursuit.touch(o); out.push(b); } // (and a pursued taxi or bicycle: solid to your car, a bump into it, and only into it, the chase's end: pursuit.js touch, jolt)
     if (rail && rail.trainBoxes) for (const b of rail.trainBoxes()) if (Math.abs(b.x - x) < r + b.hl && Math.abs(b.y - y) < r + b.hl) out.push(b); // (a train's bodies)
     // (and the helicopter's hull, cabin and tail boom, wherever it stands or hovers within reach, unless you are in it: a
     // walker, a guide dog and a car are kept out of it as out of a car; nothing kept anyone out of it before)
@@ -2843,6 +2843,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const seen = !!(walk && koban && koban.note('red', { x: st.x, y: st.y }));
       if (!seen) H.toast(OEI18n.t('game.car.red_light')); // (within sight of the koban, its officer says it: koban.js)
       if (fares) fares.jolt('red', seen); // (and a fare in the back says it too, the koban's whistle in their ears or not: fares.js)
+      if (pursuit) pursuit.jolt('red', seen); // (a taxi you tail sees you come through its red behind it: pursuit.js)
     }
     redAt = a ? { a, d: toLine } : null;
   }
@@ -2857,6 +2858,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (auto !== true) D.step(dt, { fwd: Math.max(-1, Math.min(1, fwd)), turn: Math.max(-1, Math.min(1, side)), handbrake: k('Space') },
       { boxes: carBoxes(st.x, st.y, 14, myCar), people: peopleNear(st.x, st.y, 12), posts: postsNear(st.x, st.y, 10) }, ev);
     for (const e of ev) {
+      if (e.type === 'bump' && pursuit && e.speed > 1.5) pursuit.jolt('bump', e.what); // (anyone touched ends a chase, whatever the bump's word: pursuit.js)
       if (e.speed > 2.5) A.thump();
       if (clockT - bumpCar < 2.5 || e.speed < 3) continue;
       bumpCar = clockT;
@@ -4084,6 +4086,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let loose = null; // (the street's loose things and the works yard, loose.js and site.js: on the walk only)
   let site = null;
   let fares = null; // (a taxi taken on the walk, worked: who hails it and where they go, fares.js)
+  let pursuit = null; // (a taxi tailed, a phone snatcher caught, on the walk: pursuit.js)
   let radio = null; // (the car radio, on the walk only: radio.js)
   // The earphones put in and taken out (radio.js on foot): the right hand up to the ear, the buds in (or out) at the top of
   // the reach, and down again, in a second; laid over the walk or the stand by the arm's hold (people.js rig.hold, with
@@ -4711,6 +4714,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (here && player.vehicle.moved) return { key: 'E', text: OEI18n.t('game.act.get_off_at', { name: here.name }), act: alightRail };
       return null;
     }
+    { const pu = walk && pursuit && pursuit.action(); if (pu) return pu; } // (the phone ringing with a taxi ahead to follow, a snatch to give chase to: pursuit.js)
     if (player.mode === 'bike') return bike ? bike.action() : null; // (on a bicycle: off it, on it again, its bell on a phone)
     if (player.mode === 'chute') return null; // (in the air: its keys are the parachute's, chute.js alt)
     if (player.mode === 'car') return myCar.D.st.speed < 1.5 ? { key: 'E', walk: true, text: OEI18n.t('game.act.get_out'), act: exitCar } : null;
@@ -5688,6 +5692,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (taken) taken.clear();
         if (voice) voice.clear();
         if (fares) fares.clear();
+        if (pursuit) pursuit.clear();
         walkLeft = null;
         try { localStorage.removeItem(WALK_INTRO); } catch (e) { /* storage blocked */ }
         if (!playing) return true;
@@ -5818,6 +5823,35 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       places: farePlaces, route: fareRoute,
       audible: () => (A.on && !A.muted ? (A.heard ? A.heard('near') : 1) : 0), seen: (x, y, z) => crowd.seen(x, y, z),
       toast: h => H.toast(h), yaw: () => cam.yaw });
+    // pursuits (pursuit.js; docs/PURSUIT.md): a taxi of the traffic tailed for someone on the phone, a phone snatcher on a
+    // bicycle chased by car, bicycle or on foot; driven by the rides' own driver on the traffic's lanes and lights
+    if (window.OEPursuit) pursuit = OEPursuit.create({ THREE, world, W, stage, corner: () => stage.querySelector('#g-walk-where'),
+      project: (x, y, z) => { markV.set(x, z, -y).project(camera); return markV.z > 1 || markV.z < -1 ? null : { x: (markV.x + 1) / 2 * stageW, y: (1 - markV.y) / 2 * stageH }; },
+      seen: (x, y, z, eye) => { markV.set(x, z, -y).project(camera); return Math.abs(markV.x) < 1.02 && Math.abs(markV.y) < 1.02 && markV.z < 1 && Math.hypot(camera.position.x - x, -camera.position.z - y) < 170 && !(eye ? nav.col.pick(eye[0], eye[1], eye[2], x, y, z) : nav.col.pick(camera.position.x, -camera.position.z, camera.position.y, x, y, z)); }, // (in the frame, and nothing solid between it and the eye given: yours, or the camera's)
+      on: () => !!walk && !!walkUi && walkUi.walking, busy: () => dlg.open || cine.active || photo.on || !!closeup || uiOpen(),
+      me: () => (player.mode === 'car' && myCar ? { mode: 'car', x: myCar.D.st.x, y: myCar.D.st.y, z: myCar.D.st.z, h: myCar.D.st.h, v: myCar.D.st.v != null ? myCar.D.st.v : myCar.D.st.speed, half: myCar.C.half, hw: myCar.C.hw }
+        : { mode: player.mode, x: player.x, y: player.y, z: player.z, h: player.mode === 'foot' || player.mode === 'bike' ? player.h : cam.yaw, v: player.speed || 0, half: 0.3, hw: 0.3 }),
+      clock: () => clockT, minute: () => clock.min, rain: () => (weather && weather.state ? weather.state.rain || 0 : 0), night: () => U.uNight.value,
+      cars, traffic: (x, y) => { let n = 0; for (const c of cars.live) if (c.line >= 0 && Math.abs(c.x - x) < 150 && Math.abs(c.y - y) < 150) n++; return n; },
+      places: farePlaces, route: (from, x, y) => driveTo(from, x, y), place: (x, y, z) => roads.place(x, y, 30, keepSign, z),
+      car: (model, hex) => OECars.car(world, vlib, model, { colours: { paint: hex, seat: '#2b2d30' }, keep: KEEP }),
+      guard: C => rideGuard(C), step: (o, dt) => driverStep(o, dt), keep: keepSign, junctions,
+      // (someone of the crowd's characters: one loaded, or else the look of one of the crowd walking now, its character asked
+      // for so that the next is the real one; makeRig stands in for one not loaded yet, as for a hailer: fares.js)
+      look: want => {
+        const fit = n => !/^H_/.test(n) && (!want || sexOf(n) === want);
+        const names = lib ? Object.keys(lib.tpl).filter(n => fit(n) && lib.info.characters[n]) : [];
+        if (names.length) return OEPeople.randomLook(lib, names[Math.floor(Math.random() * names.length)], CR.style);
+        const ps = crowd.P.filter(q => q.look && q.look.character && fit(q.look.character)), q = ps[Math.floor(Math.random() * ps.length)];
+        if (!q) return null;
+        if (lib && lib.require && !lib.tpl[q.look.character]) Promise.resolve(lib.require(q.look.character)).catch(() => {});
+        return Object.assign({}, q.look, { clip: null });
+      },
+      ready: c => !!(lib && c && lib.tpl[c]), rig: look => makeRig(look, {}), warm: o => warmFor(o, { first: true }), describe: o => rideCar(o),
+      kerbFor: (x, y, z) => kerbNear(x, y, z, 0, 14), floor: (x, y, z) => { const f = nav.floorAt(x, y, z); return f ? f.z : null; },
+      carriageway: (x, y) => !!(nav.carriageway && nav.carriageway(x, y) === true), crowd, bike: () => bike, purse: purseOf, koban: () => koban,
+      ask: (who, lines, choices, done) => { A.start(); talkLine(who, choices); dlg.show(who, lines, choices, done); },
+      toast: h => H.toast(h), yaw: () => (player.mode === 'heli' ? heli.st.h : cam.yaw), get A() { return A; } });
     // the menu's Bring your car: to the kerb nearest you, as a free ride's own car is called (and the menu put away to see it)
     { const gc = $('#gm-car'); if (gc) on(gc, 'click', () => { toggleMenu(); bringCar(); }); }
     { const gw = $('#gm-wardrobe'), gg = $('#gm-garage'); // (the wardrobe and the garage: wardrobe.js)
@@ -6631,6 +6665,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (loose) { if (on) loose.tick(photo.on ? 0 : dt, { player, car: player.mode === 'car' && myCar ? myCar.D.box() : null, cars: carBoxes(player.x, player.y, 26), view: { x: camera.position.x, y: -camera.position.z, yaw: cam.yaw } }); else loose.hide(); }
     }
     if (fares) { if (walk && walkUi.walking) fares.tick(dt, photo.on || cine.active || dlg.open); else if (fares.state.phase !== 'off') fares.clear(); } // (a taxi worked: fares.js)
+    if (pursuit) pursuit.tick(dt, photo.on || cine.active || dlg.open); // (a taxi tailed, a snatcher chased: pursuit.js, which ends what it has off the walk)
     if (walk && koban && walkUi.walking && !photo.on && !cine.active) koban.tick(dt, { mode: player.mode, x: player.x, y: player.y, z: player.z, taken: !!(myCar && myCar.taken && player.mode === 'car'), bike: bike ? bike.offence() : '', speed: player.mode === 'car' && myCar ? Math.abs(myCar.D.st.speed) : 0 }); // (the koban's eye on the crossing, by the world's own step: koban.js)
     if (voice) voice.tick(dt, phoneBtn || (phoneBtn = stage.querySelector('#g-walk-acts [data-do="phone"]'))); // (the crossing's screens give way to the city's own channel now and then: voice.js)
     if (bike) bike.tick(dt, bikeOn()); // (the bicycles in their ports, the one you ride: bike.js)
@@ -6660,10 +6695,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (rail && rail.trainBoxes) { // a railway, to the traffic: each body of its trains (a closed crossing is junctions.js addRail's, above)
       for (const b of rail.trainBoxes()) if (Math.abs(b.x - cx) < 700 && Math.abs(b.y - cy) < 700) cars.extra.push({ id: 'train', x: b.x, y: b.y, z: b.z, h: b.h, half: b.hl + 0.4, hw: b.hw + 0.3, v: 0, line: 0, top: b.top, soft: false, ps: null, np: 0, mv: null, live: true });
     }
-    for (const o of [myCar, ride, ...leftCars]) if (o) {
+    for (const o of [myCar, ride, ...leftCars, ...(pursuit ? pursuit.cars() : [])]) if (o) {
       // (your car with the autopilot at its wheel is read as a ride with you in it is: by its driver's own state, its way
       // ahead and its way across a junction, under its own name, so that a ride near it is still told from it)
-      const R = o === ride ? ride : o === myCar && pilot && !pilot.join ? pilot : null, st = R ? R.drv.st : stOf(o), id = o === ride ? 'ride' : R ? 'pilot' : o === myCar ? 'car' : 'left';
+      const R = o === ride ? ride : o.chase ? o : o === myCar && pilot && !pilot.join ? pilot : null, st = R ? R.drv.st : stOf(o), id = o === ride ? 'ride' : o.chase ? 'chase' : R ? 'pilot' : o === myCar ? 'car' : 'left'; // (a pursued taxi or cyclist, driven by the rides' driver: pursuit.js)
       // (a ride on its way, stopped for a moment, is not parked: the traffic gives way to it, or not, by the rule
       // it reads of a ride on the move, as the ride reads it, never one by one rule and the other by another)
       // (on its way to you, a ride is left to its own driver as before, soft: the traffic doesn't wait on it,
@@ -8614,7 +8649,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const flyover = { titlePose, marks: { MARK, mark }, camera: o => { flyCam = o ? { pos: W(...o.cam), look: W(...o.look), shadow: o.shadow || 600 } : null; }, restart: () => fromFlyover() };
   // the street's own people (regulars.js, issue 168): a few of the crowd with a routine the clock carries, on the walk
   if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; } }); // (the street's ground there, whatever floor you are on)
-  window.__game = { pastimes, finds, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
+  window.__game = { pursuit: () => pursuit, pastimes, finds, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },

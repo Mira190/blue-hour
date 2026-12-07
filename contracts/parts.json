@@ -33,6 +33,7 @@
     "web/game/voice.js",
     "web/game/feed.js",
     "web/game/fares.js",
+    "web/game/pursuit.js",
     "web/game/loose.js",
     "web/game/site.js",
     "web/game/tonight.js",
@@ -91,6 +92,9 @@
      "create"
     ],
     "OEPlaces": [
+     "create"
+    ],
+    "OEPursuit": [
      "create"
     ],
     "OERegulars": [
@@ -493,6 +497,7 @@
      "LANE",
      "boxOf",
      "car",
+     "chauffeur",
      "drive",
      "headlamp",
      "kerbOf",
