@@ -195,6 +195,7 @@ window.OENonbei = (function () {
         for (let s = 2.4; s < L - 1.6; s += 2.9) for (const side of (lane.sides || [-1, 1])) {
           const x = a[0] + ld[0] * s + ln[0] * side * (half - 0.12), y = a[1] + ld[1] * s + ln[1] * side * (half - 0.12);
           if (Math.hypot(x - at[0], y - at[1]) < 4.6 || sR() < 0.3) continue; // (clear of the door and of the shot along the lane to it)
+          if (o.nav && o.nav.clearFraction(W(x, y, z + 1.5), W(x + ln[0] * side * 0.6, y + ln[1] * side * 0.6, z + 1.5)) > 0.98) continue; // (none over a gap between two buildings: no wall to hang it on)
           const nm = names[k++ % names.length];
           const t = tex(128, 320, (c, w, h) => { c.fillStyle = ['#f6edd8', '#fff8ea', '#ffe9c4'][k % 3]; c.fillRect(0, 0, w, h); c.fillStyle = '#1b130d'; c.font = `700 ${nm.length > 3 ? 50 : 64}px ${BRUSH}`; c.textAlign = 'center'; c.textBaseline = 'middle'; [...nm].forEach((ch, j, arr) => c.fillText(ch, w / 2, h / 2 + (j - (arr.length - 1) / 2) * (nm.length > 3 ? 58 : 72))); });
           const sm = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.6 });

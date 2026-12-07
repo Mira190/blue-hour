@@ -207,7 +207,9 @@ meshes find its front within 25 cm of the door); its offer; the karaoke box's ro
 its words on the screen in Japanese with the page's line under them, the mic at your figure's mouth, the notes sung by
 keeping time (Space, or a tap), the score of sixty or more and its line, kept; the ramen shop's machine, a ticket, the
 stool, the bowl on the counter before you, four bites, the neighbour's word, the cook's thanks, kept; the walk handed
-back by each door; at half past ten, the closing rush played by a cook who takes each next step (`rushState().hint`): at
+back by each door; at half past ten, the closing rush played by a cook who takes each next step (`rushState().hint`: the first steps by the
+keys or the buttons, the rest inside the page through `rushAct`, the rooms' own clock stepped by `pastimes.update`, which
+the page calls from its drawn frames and `__game.frame` does not, and the run bounded by the rush's clock, not the wall's): at
 least fourteen tickets, four bowls served, a line of two, the master's nod, his word at closing, ¥1,000 into the purse, and the
 staff's bowl not charged; both let go when you walk away. `tools/song_check.js`: each song rendered as the box renders it, its
 length, its level, no sample past 0.9, each line's first note within 60 ms of its lyric, and every line translated.

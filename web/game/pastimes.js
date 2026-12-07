@@ -60,7 +60,7 @@ window.OEPastimes = (function () {
     if (window.OEKaraoke) karaoke = OEKaraoke.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, ui: roomUi(), done: roomDone(() => karaoke) });
     if (window.OERamen) ramen = OERamen.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, clock: o.clock, ui: roomUi(), done: roomDone(() => ramen) });
     // and a night behind the counter of a bar in Nonbei Yokocho, by the tracks (nonbei.js, docs/BAR.md)
-    if (window.OENonbei) bar = OENonbei.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => bar) });
+    if (window.OENonbei) bar = OENonbei.create({ nav, pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => bar) });
     // the way from the street to the stage (docs/STAGE.md): a busk at a pitch on the street (busk.js), and the live house
     // down a stair off Center Gai (livehouse.js), a room in the street's place as the karaoke box's is (places.json `live`)
     const S_ = o.perf || {};
