@@ -1412,7 +1412,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         let c = null;
         for (let i = 0; i < 300 && !c; i++) {
           for (const q of g.cars.live) {
-            if (q.line < 0 || !q.taxi || q.v < 3 || Math.hypot(q.x - P.x, q.y - P.y) > 500) continue;
+            if (q.line < 0 || !q.taxi || q.v < (i < 120 ? 3 : 0) || Math.hypot(q.x - P.x, q.y - P.y) > (i < 120 ? 500 : 900)) continue; // (on the move near first; then any of the traffic's taxis, stood in a queue too)
             const fx = Math.sin(q.h), fy = Math.cos(q.h), x = q.x - fx * 30, y = q.y - fy * 30, f = g.nav.floorAt(x, y, q.z + 2);
             if (!f || Math.abs(f.z - q.z) > 0.8 || (g.nav.carriageway && g.nav.carriageway(x, y) !== true) || g.cars.live.some(o => o !== q && o.line >= 0 && Math.hypot(o.x - x, o.y - y) < 6)) continue;
             if (P.mode !== 'car') g.enterCar();
