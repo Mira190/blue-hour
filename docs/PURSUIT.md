@@ -53,7 +53,7 @@ traffic (`actors.js` `take`) and driven on, a passenger in its back, to a place 
 
 - Suspicion rises when you are under 1.5 seconds behind it as it moves over 15 km/h (fast under 0.7 s or within 5 m,
   its bumper: a time gap, as drivers judge a car on their tail), a little while it stands at a light or crawls in a
-  queue with you within 15 m, and by 0.35 for each red you run behind it (`game.js` `redLight` passes it on). A bump into it
+  queue with you pulled up within 5 m of it (anywhere further back in a queue it holds: everyone is behind someone), and by 0.35 for each red you run behind it (`game.js` `redLight` passes it on). A bump into it
   fills it. It falls at 0.06 a second when you hang back. Full: the driver has seen you, and it is over.
 - Out of sight (in the camera's view and not behind a solid, within 95 to 130 m) for 9 to 15 seconds: lost.
 - When it pulls in, the passenger gets out on the kerb's side and walks off. See them (in view, within 75 m) and the

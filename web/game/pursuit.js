@@ -52,7 +52,7 @@ window.OEPursuit = (function () {
   const ang = a => Math.atan2(Math.sin(a), Math.cos(a));
   const night = m => (m < 240 ? m + 1440 : m);
   // tailing: under GAP s behind it on the move its driver starts to wonder, under TIGHT s (or within BUMPER m) he is
-  // sure; within CLOSE m at a stop, a little; out of sight (or
+  // sure; pulled up within BUMPER m of it at a stop, a little; out of sight (or
   // beyond FAR m) for UNSEEN s it is gone. Suspicion rises at RISE a second at the edge of BUMPER, more inside it; a red run
   // behind it adds RED; it falls at FALL a second while you hang back. A trip of TRIP m by road, to a place the map names
   const TAIL = { close: 15, bumper: 5, gap: 1.5, tight: 0.7, unseen: [15, 12, 9], far: [130, 115, 95], rise: [0.09, 0.12, 0.15], inside: [0.22, 0.28, 0.35], still: 0.03, fall: 0.06, red: 0.35, trip: [380, 1400], reveal: 16, see: 75 };
@@ -347,7 +347,7 @@ window.OEPursuit = (function () {
       // (on the move, close is a time, as drivers judge a car on their tail: under GAP s behind it, and on its bumper under
       // TIGHT s or inside BUMPER m; 13 m behind a taxi at 5 m/s is a queue's gap, at 12 m/s it is following)
       const gapT = d / Math.max(1, Math.abs(s.v));
-      if (me.mode === 'car' && d < TAIL.close && !moving) st.sus += TAIL.still * dt;
+      if (!moving) { if (me.mode === 'car' && d < TAIL.bumper) st.sus += TAIL.still * dt; } // (stood in a queue or at a light, anyone is behind someone: only pulled up on its bumper does it count; a jam's 40 s at 13 m filled the meter)
       else if (me.mode === 'car' && moving && (gapT < TAIL.tight || d < TAIL.bumper)) st.sus += TAIL.inside[T2] * dt;
       else if (me.mode === 'car' && moving && gapT < TAIL.gap) st.sus += TAIL.rise[T2] * (1 - (gapT - TAIL.tight) / (TAIL.gap - TAIL.tight)) * dt;
       else st.sus -= TAIL.fall * dt;
