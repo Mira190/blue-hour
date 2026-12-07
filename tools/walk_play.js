@@ -740,7 +740,11 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         await frames(6);
         if (!(await waitPrompt(/Sit and watch the crossing/))) fail(`beside ${seat.name}, nothing offers to sit ("${await prompt()}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game, s = g.perch.list[0]; return { mode: g.player.mode, at: [g.player.x, g.player.y, g.player.z], seatZ: s.z, near: !!g.perch.near(g.player.x, g.player.y, g.player.z), act: g.currentAction ? String((g.currentAction() || {}).text) : '?' }; }))})`);
         else {
-          await act(); await frames(40);
+          // (the first frame seated as well as the fortieth: the legs were laid along the way the root faced before it was
+          // turned to the seat, and a world that went no further than that frame (on the runners) kept them out behind)
+          await act(); await frames(1);
+          for (const r of await p.evaluate(drawnSeat, { rigs: 'player' })) if (r.ok === false) fail(`seated, at the first frame you are not on anything drawn (${JSON.stringify(r.under)})`);
+          await frames(39);
           const s = await p.evaluate(() => {
             const g = window.__game, P = g.perch, st = P.seat, c = g.camera, d = new THREE.Vector3(); c.getWorldDirection(d);
             if (!st) return { mode: g.player.mode };
