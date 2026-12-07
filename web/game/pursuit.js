@@ -65,7 +65,7 @@ window.OEPursuit = (function () {
   const AHEAD = [16, 75];                                        // m ahead of your car a taxi to be followed is offered
   const DENSE = 22;                                              // cars within 150 m: heavy traffic
   const CRAWL = 4.2;                                             // m/s (15 km/h): under it the taxi is in a queue, not driving
-  const NEAR = 12;                                               // m: within this it is in sight whatever the frame holds (beside you, out of a phone's narrow frame, it is still seen through the side window)
+  const NEAR = 16;                                               // m: within this it is in sight whatever the frame holds (beside you, out of a phone's narrow frame, it is still seen through the side window)
   // (never begun by itself in a browser driven by a harness: a snatch that came of its own accord took E from the share
   // cycle under walk_play's bicycle beat. A harness that wants them sets window.__pursuitOn; tools/pursuit_play.js begins
   // its own with offer() and start())

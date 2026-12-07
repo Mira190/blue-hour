@@ -26,7 +26,8 @@ Design references (ideas only; no code or assets taken, so no licence applies):
 - **Tailing missions in open-world games**, as catalogued under the "stalking mission" trope (TV Tropes, *Stalking
   Mission*; *Visibility Meter*). The common faults are an instant failure for being a little too close, and an
   unreadable meter. Adopted: a suspicion meter that rises with closeness and falls when you hang back (never an
-  instant fail for distance alone), a separate out-of-sight timer with the seconds shown, and one readable panel.
+  instant fail for distance alone), a separate out-of-sight timer with the seconds shown, and one readable panel. Within 16 m it is in sight whatever the frame holds (beside you, out of a phone's
+  narrow frame, one queue's gap ahead).
 - **Stealth readability** (Game Developer, *Examining the essential building blocks of stealth play*; a sniping devlog
   on suspicion meters that players misread). Adopted: the meter as five dots in the corner, the same token as the
   fare's ride-comfort dots, and the lost timer as a plain count of seconds.

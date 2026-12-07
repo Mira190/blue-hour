@@ -281,8 +281,8 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   {
     const s = play('rammed') && await snatchStart('snatch, rammed');
     if (s) {
-      // (set 7 m behind it, then each step aimed at it at its pace and 6 m/s more, the car's own step taking it into the bicycle)
-      const r = await playOn('rammed', "{ if (g.player.mode !== 'car') g.enterCar(); if (!window.__ram) { window.__ram = 1; window.__pp.follow(7); } const st = g.myCar().D.st, b = S.job.o.drv.st, h = Math.atan2(b.x - st.x, b.y - st.y), v = b.v + 6; Object.assign(st, { h, v, speed: v, vx: Math.sin(h) * v, vy: Math.cos(h) * v }); }", 60);
+      // (set 3 m behind it in its own lane each step, at its pace and 6 m/s more: the car's own step takes it into the bicycle)
+      const r = await playOn('rammed', "{ if (g.player.mode !== 'car') g.enterCar(); window.__pp.follow(3); const st = g.myCar().D.st, b = S.job.o.drv.st, v = b.v + 6; Object.assign(st, { v, speed: v, vx: Math.sin(st.h) * v, vy: Math.cos(st.h) * v }); }", 60);
       await p.evaluate(() => { window.__ram = 0; });
       if (judge('snatch, rammed', r, 'lost:rammed')) ok(`snatch rammed: over in ${r.t} s`);
     }
