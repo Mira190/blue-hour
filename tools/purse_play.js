@@ -68,7 +68,13 @@ const ok = m => console.log('ok  ', m);
       // 30 s: main's run 47715339816 threw locator.evaluate's timeout and lost the whole play)
       let hit = 'gone';
       for (let k = 0; k < 6 && hit === 'gone'; k++) {
-        hit = await loc.evaluate(el => { const r = el.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (t && (t === el || el.contains(t))) { el.click(); return null; } return t ? `${t.tagName.toLowerCase()}#${t.id}.${String(t.className).replace(/\s+/g, '.')}` : 'nothing'; }, null, { timeout: 3000 }).catch(() => 'gone');
+        hit = await G(([i, text]) => {
+          const all = [...document.querySelectorAll('#gp-acts .btn')], el = text ? all.find(e => e.textContent.includes(text)) : all[i];
+          if (!el) return 'gone';
+          const r = el.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (t && (t === el || el.contains(t))) { el.click(); return null; }
+          return t ? `${t.tagName.toLowerCase()}#${t.id}.${String(t.className).replace(/\s+/g, '.')}` : 'nothing';
+        }, [i, text || null]).catch(e => `an error: ${String(e).slice(0, 120)}`);
         if (hit === 'gone') { await quiet(); await p.waitForTimeout(300); }
       }
       if (hit === 'gone') return fail(`the button ${text || i} went from the bar before it could be pressed (${await G(() => [...document.querySelectorAll('#gp-acts .btn')].map(e => e.textContent).join(' | '))})`);
