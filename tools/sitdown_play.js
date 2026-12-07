@@ -252,16 +252,30 @@ const ok = m => console.log('ok  ', m);
           ok('behind the counter: the rush begun');
           const acts = ['noodles', 'tare', 'broth', 'lift', 'serve'], did = {};
           let shots = 0;
-          const t0w = Date.now();
-          for (let i = 0; i < 6000 && Date.now() - t0w < 25 * 60000; i++) {
-            // (the page's frames played until there is a step to take, up to two seconds of the rush, in one call)
-            r = await G(() => { const g = window.__game, rm = g.pastimes.ramen; for (let k = 0; k < 40; k++) { const st = rm.state; if (!st || st.phase !== 'rush' || st.rush.hint) return st; g.frame(0.05); } return rm.state; });
+          // The first steps by the bench's real input (keys 1 to 5, or the bar's buttons on a phone), each step at least
+          // twice; the rest of the rush played inside the page, a step whenever there is one (ramen.js rushAct, which the
+          // buttons call), several seconds of the rush to a call. The limit is the rush's own clock (it closes by 115 s),
+          // never the wall's: a slow runner plays the same rush, only slower (run 47715763367 stopped a desktop rush at
+          // 80.9 s of it on a 25-minute wall limit)
+          for (let i = 0; i < 400 && acts.some(a => (did[a] || 0) < 2); i++) {
+            r = await G(() => { const g = window.__game, rm = g.pastimes.ramen; for (let k = 0; k < 40; k++) { const st = rm.state; if (!st || st.phase !== 'rush' || st.rush.hint) return st; g.pastimes.update(0.05); } return rm.state; });
             if (!r || r.phase !== 'rush') break;
             const h = r.rush.hint;
             if (h) { const k = acts.indexOf(h); await press(`Digit${k + 1}`, k); did[h] = (did[h] || 0) + 1; }
-            await quiet(); await frames(1); await p.waitForTimeout(20);
-            if (process.env.RUSH_SECS && r.rush.t > +process.env.RUSH_SECS) break;
-            if (process.env.STILLS && shots < 3 && r.rush.t > [12, 40, 70][shots]) { await still(`rush-${shots + 1}`); shots++; }
+            await quiet(); await frames(1);
+          }
+          let last = -1, still_ = 0;
+          while ((r = await R()) && r.phase === 'rush' && r.rush.t < 140 && !(process.env.RUSH_SECS && r.rush.t > +process.env.RUSH_SECS)) {
+            const step = await G(() => { const g = window.__game, rm = g.pastimes.ramen, n = {}, t0 = rm.state.rush.t;
+              if (g.dlg.open && g.dlg.quit) g.dlg.quit();
+              let k = 0, why = 'end';
+              for (; k < 400; k++) { const st = rm.state; if (!st || st.phase !== 'rush') { why = st ? st.phase : 'none'; break; } if (st.rush.t - t0 > 8) { why = 'chunk'; break; } const h = st.rush.hint; if (h && rm.rushAct(h)) n[h] = (n[h] || 0) + 1; g.pastimes.update(0.05); }
+              n._k = k; n._why = why; n._t = rm.state && rm.state.rush ? rm.state.rush.t : null; return n; });
+            delete step._k; delete step._why; delete step._t;
+            for (const a in step) did[a] = (did[a] || 0) + step[a];
+            const t = r.rush.t;
+            if (t === last) { if (++still_ > 3) { fail(`the rush's clock stands at ${t} s`); break; } } else { still_ = 0; last = t; }
+            if (process.env.STILLS && shots < 3 && t > [12, 40, 70][shots]) { await frames(2); await still(`rush-${shots + 1}`); shots++; }
           }
           r = await R();
           const S = r && r.rush, said = await G(() => document.getElementById('gp-say').textContent);
