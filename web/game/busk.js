@@ -372,7 +372,12 @@ window.OEBusk = (function () {
     }
     // you, playing: stood at the pitch, the instrument in your hands (or the mic before you), laid over the stood pose
     function pose(beat, sing, strum, T) {
-      const F = on.F; if (!F.ok) return;
+      const F = on.F;
+      if (!F.ok) { // (yours not in yet, a stand-in with no bones to hold it: the guitar stood against the amp till you are)
+        const g = on.kit && on.band === 'guitar' && on.kit.inst, amp = on.kit && on.kit.amp, h = on.p.h;
+        if (g && amp) { g.position.copy(amp.position).add(new THREE.Vector3(Math.cos(h) * 0.42, 0.5, Math.sin(h) * 0.42)); g.rotation.set(0, Math.PI - h, Math.PI / 2 - 0.22); }
+        return;
+      }
       P.restore(F);
       const sway = Math.sin(beat * Math.PI / 2) * (0.03 + 0.03 * sing);
       F.holder.position.set(0, 0, 0); F.holder.rotation.y = Math.PI - on.p.h; // (the figure's front, its +z, turned to the street: a map heading h faces the scene's (sin h, 0, -cos h))

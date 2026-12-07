@@ -47,7 +47,9 @@ streets the walk already has.
   - The pose is restored to the copy's own every frame before anything is laid over it (AGENTS.md).
   - The copy follows yours: when your model is swapped (the walk can begin on a stand-in, with no bones, while your model
     comes in, and on a slow machine a busk once began on it, the guitar left on the ground), the busk and the live house
-    copy you again. `tools/stage_play.js` swaps you at the pitch and asks for the guitar still in your hands.
+    copy you again. Till yours is in, the stand-in cannot hold the guitar, and it stands against the amp instead of
+    lying where it was set down. `tools/stage_play.js` waits for your own model as a player would, checks the guitar against
+    the amp if it met the stand-in, swaps you at the pitch and asks for the guitar still in your hands.
   - The walk's own figure is hidden while you play (`pastimes.js` camera `me: false`).
 - **The street answers.**
   - Two passers-by stop at the first song. One more stops for each line mostly sung, up to seven (four on a phone).
