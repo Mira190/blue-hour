@@ -50,6 +50,9 @@ import shapely
 from shapely.geometry import LineString, Point, Polygon
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# the lines as built (rail_lines.json, docs/RAIL.md): each line's gauge and power, read by every builder of its track
+LINES = json.load(open(os.path.join(HERE, "rail_lines.json"), encoding="utf8"))["lines"]
+GAUGE = {k: v["gauge_mm"] / 1000 for k, v in LINES.items()}
 LINE = "山手線"
 FREIGHT = "山手貨物線"  # the Yamanote Freight Line's tracks beside it: the Saikyo Line's and the Shonan-Shinjuku Line's
 BESIDE = 25.0        # a freight track is laid out where it runs this near the Yamanote's (m)
@@ -570,7 +573,7 @@ def meshes(Mesh):
         free = np.array([[not boxed(p) and all(nb(Point(*(p + q * sg * k))) > 1.2 for k in (3.0, 4.5, 6.0)) and not decks.contains(Point(*(p + q * sg * 3.0)))
                           for sg in (-1, 1)] for p, q in zip(P, nrm)])
         out = np.where(free[:, 1], 1.0, np.where(free[:, 0], -1.0, 0.0))   # (the masts' side)
-        rails = [offset(P, sg * 1.067 / 2) for sg in (-1, 1)]
+        rails = [offset(P, sg * GAUGE[t["line"]] / 2) for sg in (-1, 1)]
         run = []
         for i in range(len(P) + 1):
             if i < len(P) and ok[i]:
@@ -758,7 +761,7 @@ def trains():
     tracks = []
     for t in L["tracks"]:
         P, Z = t["pts"], t["z"]
-        tracks.append({"id": t["id"], "line": t["line"], "south": not t["north"], "gauge": 1.067,
+        tracks.append({"id": t["id"], "line": t["line"], "south": not t["north"], "gauge": GAUGE[t["line"]],
                        "p": [v for q, z in zip(P, Z) for v in (round(q[0] * 10), round(q[1] * 10), round(z * 10))],
                        "stops": t["stops"], "hide_m": [3.0, round(t["geom"].length - 3.0, 1)],
                        "dark": [[round(m0 - 2, 1), round(m1 + 2, 1)] for _, m0, m1 in t["dark"]]})

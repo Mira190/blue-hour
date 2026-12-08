@@ -1,7 +1,5 @@
-// Heavy rail for the game: the trains of a main line running past and stopping at a station, on the
-// tracks game.json "trains" carries (a city's own builder: cities/tokyo/rail.py lays Tokyo's from
-// OpenStreetMap's tracks through Yurakucho). rail.js is the street trams, the funicular and the gondola;
-// this is the railway you watch from a platform.
+// The railway: the trains of the lines through Shibuya running past and stopping at its stations, on the tracks
+// game.json "trains" carries (cities/shibuya/rail.py lays them from OpenStreetMap's tracks; docs/RAIL.md).
 //
 //   tracks    each a course at rail level in the direction of travel ([x, y, z, ...] in decimetres), the
 //             distance along it where a stopping train's middle rests (stop_m) and its platform's number,
@@ -868,7 +866,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     }
 
     // ---------------------------------------------------------- riding
-    // The game's railway interface (rail.js's, which game.js boards and rides by): the trains standing at a station
+    // The game's railway interface (which game.js boards and rides by): the trains standing at a station
     // with a halt still ahead of them on this map are cars you can board; a car is a whole train, placed by the
     // timetable; you stand in its third car by the doors, and get off at the next station onto its platform.
     const ride = api.ride = { cars: [], stations: [], events: [], mainline: true };

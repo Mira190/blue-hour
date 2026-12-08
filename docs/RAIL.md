@@ -1,0 +1,91 @@
+# The railway at Shibuya
+
+The lines the player sees in and round the hero level, built from Japan's real network. This doc holds what the
+real railway is (with a source for every figure and the licence of every data set), what the map draws and runs of it,
+and what is still to do. Facts read 8 December 2026. A figure no source confirmed says so; nothing here is guessed.
+
+The facts the builders and the page read are data, not prose: `cities/shibuya/rail_lines.json` (each line's gauge,
+power, operator, station number). `tools/rail_check.py`, one of `tools/check.sh`'s static checks, fails where
+game.json's tracks, OpenStreetMap's ways or a builder disagree with it.
+
+## The data and its licences
+
+| Source | What it gives here | Licence and credit |
+|---|---|---|
+| **OpenStreetMap** (ways read 27 November 2026 into `cities/shibuya/rail_osm.json` by `pipeline/rail_osm.py`; the tags checked again 7 December 2026) | Every track's centre line (`railway=rail`, `usage=main`), `gauge`, `electrified` and `voltage`, `bridge`/`embankment`/`layer`, platforms (`railway=platform`, `ref`), stopping points (`railway=stop`). The courses the trains run on are these ways. | ODbL 1.0, "© OpenStreetMap contributors" (in the page's credits). The Yamanote's `railway:track_ref` still names the two side platforms used before January 2023: read the platform layout from the works, below, not from that tag. |
+| **MLIT National Land Numerical Information, railways (N02)** (国土数値情報 鉄道データ; newest edition 2025, JGD2011 latitude and longitude) | Line and station centre lines with the operator and the line's name; no gauge, power, track count or height. Digitised from GSI's 1:25,000 maps, so metres off at the hero level's scale. Used as a cross-check of which line is which, not as geometry. | Open data under CC BY 4.0 since 2020 (MLIT's terms of 1 April 2020), commercial use allowed. Credit: 出典：国土交通省国土数値情報ダウンロードサイト, and say that it was edited. |
+| **PLATEAU, Shibuya-ku** (2023 edition spec 4.1, and the 2025 edition spec 5.0) | No railway model in either (its `tran` is roads only); bridges at LOD2.1 and the underground mall. Whether the bridge set holds the rail viaducts is not yet checked. The buildings the map stands on are PLATEAU's (docs/BUILDINGS.md). | PLATEAU's site policy (PDL 1.0, compatible with CC BY 4.0): free, commercial use included, with a credit and a note of edits. |
+| **The operators and the press** | Gauges, power, platforms, works, rolling stock: JR East press release 2020-02-18 (the Saikyo platform's move); Impress Travel Watch 1227270 (2019-12-28) and 1548092 (2023-11-18); 乗りものニュース 92628 (2020-01-03); 鉄道コム column 1526 (2026-03-29); 鉄道チャンネル 13022970 and 13003369; Railway Gazette (2019, 2020) and The Japan Times (2019-02-07) for the Ginza line's roof; Japanese Wikipedia (渋谷駅, 山手線, 京王井の頭線, 東京メトロ銀座線, E235系, E233系, 東京メトロ1000系, 京王1000系) for the operators' published tables. | Facts, not copied text or images. |
+
+## The lines
+
+| Line (station no.) | Gauge | Power | At Shibuya | Platform doors | Evening trains |
+|---|---|---|---|---|---|
+| JR Yamanote (JY20) | 1,067 mm | 1,500 V DC, overhead | One island platform, tracks 1 and 2, on the second floor over the Shibuya River's valley, since 9 January 2023 (up to 16 m wide); raised up to 22 cm in November 2023, about 93 cm planned in all | **None** (JR East's target: the end of FY2028; 鉄道コム, March 2026) | every 4 to 5 minutes each way (D-ATC; 90 km/h) |
+| JR Saikyo (JA10) and Shonan-Shinjuku (JS19), on the Yamanote Freight Line's tracks | 1,067 mm | 1,500 V DC, overhead | An island, tracks 3 and 4, moved about 350 m north to stand beside the Yamanote's from 1 June 2020 | none known | not confirmed: the map runs one Saikyo train each way in ten minutes and a Shonan-Shinjuku in fifteen |
+| Tokyo Metro Ginza (G01) | **1,435 mm** | **600 V DC, third rail** (no wires) | One island, two tracks, on the third floor over Meiji-dori under the M-shaped arches, since 3 January 2020 (moved about 130 m east; about 12 m wide; 45 arches at 2.5 m) | yes, by 2023 (type not confirmed) | every 4 minutes by day (evening not confirmed); 65 km/h |
+| Keio Inokashira (IN01) | 1,067 mm | 1,500 V DC, overhead | A terminal of two tracks on Shibuya Mark City's second floor | yes (2018-19; the arrival side 2023) | 20 an hour (express and local each every 6 minutes) |
+| Tokyu Den-en-toshi (DT01), Tokyo Metro Hanzomon (Z01) | 1,067 mm | 1,500 V DC | B3F, one island; only the entrances and vents show above ground | yes (2019) | — |
+| Tokyu Toyoko (TY01), Tokyo Metro Fukutoshin (F16) | 1,067 mm | 1,500 V DC | B5F, two islands; only the entrances, vents and the Hikarie's signs show above ground | not confirmed | — |
+
+Kilometre posts: the Yamanote's Shibuya is 7.2 km from Shinagawa (Ebisu 1.6 km away, Harajuku 1.2 km); the Ginza
+line's 14.2 km from Asakusa.
+
+**Track.** The Yamanote's station track is ballasted on its deck and girders (ballast was laid by the works trains in
+November 2023, Impress 1548092). The rail profile (50N or 60 kg), the sleepers and their spacing are not confirmed;
+the map lays concrete sleepers every 0.6 m. Platform height over the rail: JNR's 1958 rule was 1,100 mm for electric
+trains and no national standard has replaced it; the map's is 1.1 m (`rail.py` DECK_M). Platform edges carry the
+yellow dot blocks with the inner line (内方線付き点状ブロック) MLIT's guideline asks for.
+
+**Overhead.** JR East's standard catenary is twin simple (two contact wires with their messengers and a feeder); which
+the Yamanote has at Shibuya is not confirmed. The contact wire about 5.0 m over the rail; mast spacing not confirmed
+(the map's are 46 m). The Yamanote signals by D-ATC in the cab, so few lineside signals stand; the freight tracks have
+ATS-P beacons between the rails.
+
+**Line colours** (no operator publishes hex values; these agree between OpenStreetMap's `colour` tags and Mini Tokyo
+3D's data): Yamanote yellow-green (`#80C342` to `#B1CB39`; 黄緑6号 on the trains), Saikyo green (`#00B48D`), Ginza orange
+`#FF9500`, Inokashira Keio blue (`#000088`), Hanzomon purple `#8F76D6`, Fukutoshin brown `#9C5E31`, Toyoko red
+`#DA0442`, Den-en-toshi green `#20A288`.
+
+## The rolling stock
+
+Each modelled as this project's own build in `blender/build_railstock.py`, to the published dimensions; no maker's
+drawing, artwork or logo is copied.
+
+| Series (line) | Cars | Body | Livery | Lights |
+|---|---|---|---|---|
+| E235-0 (Yamanote) | 11 | 19.5 m (19.57 m end cars), 2,950 mm wide, 3,620 mm to the roof; four double doors a side | stainless; 黄緑6号 on the doors and the band over them, with a dot gradient, and on the face | LED head lamps |
+| E233-7000 (Saikyo) | 10 | 20 m, 2,950 mm | stainless, a green band; green seats | — |
+| E233-3000 (Shonan-Shinjuku) | 10 + 5 | 20 m, 2,950 mm | orange (黄かん色) over dark green | — |
+| Tokyo Metro 1000 (Ginza) | 6 | 16 m, 2,550 mm wide, 3,465 mm high | aluminium, all lemon yellow, a red-lead roof, orange, white and dark blue accents | the first LED main head lamps in Japan, high on the face; a saloon of about 5,000 K LED light; brown brick-pattern seats |
+| Keio 1000 (Inokashira) | 5 | 20 m, 2,810 mm wide | light stainless with a steel front whose mask is one of seven colours | LED saloon lights |
+
+## What the map draws and runs
+
+- **The courses** (`cities/shibuya/rail.py`, from `rail_osm.json`): the Yamanote's two tracks and the freight line's
+  two, at rail level in the direction of travel, keeping left; levelled at the stations, the Scramble's bed held at its
+  rail height; written to game.json `trains` (`web/game/trains.js` runs them).
+- **The bed, rails and lineside** outside the stations: `rail.py meshes()` (embankment walls, street bridges, masts and
+  the contact wire), and over the Scramble `cities/shibuya/scramble.py` (the girder bridge, its rails and sleepers, a
+  portal mast every 46 m). The Ginza line's viaduct to its station: `scramble.py ginza_viaduct()`, its two tracks at
+  1,435 mm with the third rail; the station's box and its M arches: `cities/shibuya/hero_ginza.py` (docs/HERO.md).
+- **The trains**: E235, E233-7000 and E233-3000 sets (`trains.js` STOCK, `railstock.glb`), timetabled as a function
+  of the clock; their sound and the platform's announcements.
+- **The other cities' rail** (Hong Kong's trams, the Peak Tram, Queenstown's gondola, the Enoden: `rail.js`,
+  `game_rail.py`, `build_trains.py`, `trains.glb`) was cut in December 2026: Shibuya runs none of it.
+
+## What is still to do
+
+In order: the hero first, depth before breadth (AGENTS.md).
+
+1. **The course check, and the freight tracks' spacing.** `rail.py _freight` pushes each freight track out to 3.8 m
+   from the Yamanote's where OpenStreetMap has them nearer, but not from the other freight track: north of Harajuku the
+   two Saikyo tracks end up 2.4 m apart, so two trains passing there overlap. Fix the push to keep every pair apart,
+   rebuild (`tools/regrade.sh`), and turn on the course and spacing half of `tools/rail_check.py`.
+2. **The hero stretch at the hero bar**: the viaduct, track and lineside in view of the Scramble (ballast in its
+   shoulders, sleepers with fastenings, the twin simple catenary with its feeder, the cable troughs and the walls'
+   cast panels), the Yamanote and Saikyo islands, and the Ginza line's platform with trains under the M arches.
+3. **The cars**: the Ginza 1000 series and the Keio 1000 series added; every saloon lit at night as a photograph of a
+   passing train shows it.
+4. **The timetable pattern** of each line at the blue hour, and the sound of each kind of train.
+5. **The middle distance** simplified by quality tier.

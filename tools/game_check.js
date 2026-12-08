@@ -36,7 +36,6 @@ const STAMPED = (() => { try { return (JSON.parse(fs.readFileSync(path.join(__di
 const { pinClock } = require('./pin_clock');
 const { findQueue } = require('./ride_queue');
 const { heldStep } = require('./junction_held_step');
-const { trainStep, trainChecks } = require('./train_step');
 const { reverseStep } = require('./reverse_step');
 const { tipStep, tipChecks } = require('./car_tip_step');
 const { autopilotStep, autopilotChecks, assistStep, assistChecks, wetStep, wetChecks, railStep, railChecks, kerbStep, kerbChecks } = require('./autopilot_step');
@@ -2233,11 +2232,6 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     }
     if (process.env.UNTIL === 'reverse') { await advances(); await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=reverse: up to the cars and the ride backing out, to iterate on them)
   }
-
-  // a railway (rail.js "train": the Enoden at Kamakura): its timetable's meets, a ride from a platform to the next
-  // station, and a level crossing closing for a train with the crowd, the traffic and you held (tools/train_step.js)
-  const train = await p.evaluate(trainStep);
-  if (!train.none) trainChecks(train, check);
 
   // the travel points a city names for checking (travel[].check: a new place to go): each hop lands you on
   // your feet, on ground you can walk, near it. Last of the walks and rides: each hop lays the traffic and the crowd

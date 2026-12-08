@@ -210,7 +210,7 @@ images/look/higashiyama-day.mp4, made with
 ### Follow-ups (issue 372)
 
 - **Glints on the rails.** The rails are their own material (`web/world.js` `railGlint`): each vertex carries its
-  rail's direction (`aRail`), written by `web/game/rail.js` `trackMesh` and, for the landmark rails swept by
+  rail's direction (`aRail`), worked out, for the landmark rails swept by
   `cities/<id>/rail.py` (material `rail_steel`: Tokyo, Sydney), worked out on load from each long thin triangle's
   longest edge (`railDirections`), and the rail's head takes the hair highlight of Kajiya and Kay
   (1989), sin(T, H) to the 90th, on the sun's light as its diffuse term has it (shadow, colour, angle). A track

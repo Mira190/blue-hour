@@ -1273,7 +1273,8 @@ def jr_lines(K, A, D):
         xa, xb = np.interp(yy, ys, west), np.interp(yy, ys, east)
         g = D.ground((xa + xb) / 2, yy)
         box(conc, frame((xa, yy), (xb - xa, 0)), 0, xb - xa, (-1.2 if s_ < 0 else 0.0), (0.0 if s_ < 0 else 1.2), g - 0.3, zb - JR["girder_m"] + 0.2, uvm=True)
-    # the rails on their sleepers (1,067 mm gauge, a sleeper every 0.6 m)
+    # the rails on their sleepers (the JR lines' 1,067 mm gauge, rail_lines.json; a sleeper every 0.6 m)
+    half_g = _sibling("rail").GAUGE["yamanote"] / 2
     rail, sleeper = K["x_rail_steel"], K["x_sleeper"]
     for t in tracks:
         y = JR["y0"]
@@ -1282,7 +1283,7 @@ def jr_lines(K, A, D):
             sleeper.quad(np.array([x - 1.0, y - 0.1, zb + 0.14]), np.array([x + 1.0, y - 0.1, zb + 0.14]), np.array([x + 1.0, y + 0.1, zb + 0.14]),
                          np.array([x - 1.0, y + 0.1, zb + 0.14]))   # (only their tops: the bed is seen from below or from afar)
             y += 0.6
-        for off in (-0.5335, 0.5335):
+        for off in (-half_g, half_g):
             path = [np.array([x_at(t, yy) + off, yy, zr - 0.08]) for yy in np.arange(JR["y0"], JR["y1"] + 0.1, 5.0)]
             rail.tube(path, 0.04, 4)
     # the overhead line: a portal mast every 46 m across all four tracks, and a contact wire over each
@@ -1340,7 +1341,7 @@ def ginza_viaduct(K, D):
         K["x_ballast"].quad(*[np.array([*x, zt]) for x in (a - l * hw, b - l * hw, b + l * hw, a + l * hw)], [list(x) for x in (a - l * hw, b - l * hw, b + l * hw, a + l * hw)])
     # the two tracks with their third rail; piers where they stand clear of the roads
     for off in (-1.9, 1.9):
-        for r in (-0.7175, 0.7175, 1.25 * np.sign(off)):
+        for r in (-_sibling("rail").GAUGE["ginza"] / 2, _sibling("rail").GAUGE["ginza"] / 2, 1.25 * np.sign(off)):
             path = [np.array([*(p + np.array([-unit(np.asarray(ln.coords[-1]) - np.asarray(ln.coords[0]))[1], unit(np.asarray(ln.coords[-1]) - np.asarray(ln.coords[0]))[0]]) * (off + r)), zt + 0.25])
                     for p in pts]
             K["x_rail_steel"].tube(path, 0.04 if abs(r) < 1 else 0.06, 4)
