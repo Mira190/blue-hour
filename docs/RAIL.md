@@ -87,6 +87,21 @@ outer, and the Saikyo line's two tracks were 2.4 m apart there, so two trains pa
 The inner track is now placed first and the outer pushed from it as well; the outer moved up to 1.3 m over 170 m
 there, nothing else moved.
 
+## The Ginza line in the map (measured December 2026)
+
+OpenStreetMap's two tracks (`metro_osm.json`) run from the west end of the station's box (x 495, over the east exit's
+bus terminal) through the box (x 469 to 600, its deck's underside 21.9 m, its top 26.3 m) and on east to the tunnel's
+mouth at (139.70466, 35.65965), x 739. East of the box the ground climbs Miyamasuzaka to 24 m by the mouth, about where
+the rail is, and the tracks pass 47 m through a building the city model stands there (PLATEAU's, 18.3 to 40.8 m). So
+the line is in the open for only some 20 m between the box and that building: a Ginza train is seen from the street
+mostly as the light in the station's glazed band, as the hero level draws it. Running its trains (a terminal: in on
+one track, reversing at the platform) pays where the station's band shows the platform; that comes with the station's
+inside, after the Yamanote's stretch.
+
+The viaduct `scramble.py ginza_viaduct()` draws west of the station, to Mark City, puts the rail 12 m over the street
+at (360, -1090), 27.8 m: some 4 m over the station's floor, which its deck puts at about 23 m. Both are estimates; the
+viaduct's is the one to correct when the line is run (issue to follow).
+
 ## What is still to do
 
 In order: the hero first, depth before breadth (AGENTS.md).
