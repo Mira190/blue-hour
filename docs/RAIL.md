@@ -74,18 +74,27 @@ drawing, artwork or logo is copied.
 - **The other cities' rail** (Hong Kong's trams, the Peak Tram, Queenstown's gondola, the Enoden: `rail.js`,
   `game_rail.py`, `build_trains.py`, `trains.glb`) was cut in December 2026: Shibuya runs none of it.
 
+## The courses against their sources
+
+`tools/rail_check.py` holds every track of game.json to OpenStreetMap's ways of its line: within 0.5 m, except where
+the difference has a cause it can name (a freight track pushed out to 3.8 m from a track beside it, a gap of a few
+metres between two ways that do not meet, a single sample at a join), no two tracks nearer than 3.4 m outside a
+station's box (two trains 2.95 m wide pass there), and no gradient steeper than 3% over 20 m.
+
+It found, on its first run, that `rail.py _freight` pushed each freight track out from the Yamanote's alone: north of
+Harajuku OpenStreetMap has the inner freight track 2.5 m from the Yamanote's, the push took it 1.3 m out towards the
+outer, and the Saikyo line's two tracks were 2.4 m apart there, so two trains passing would have been in each other.
+The inner track is now placed first and the outer pushed from it as well; the outer moved up to 1.3 m over 170 m
+there, nothing else moved.
+
 ## What is still to do
 
 In order: the hero first, depth before breadth (AGENTS.md).
 
-1. **The course check, and the freight tracks' spacing.** `rail.py _freight` pushes each freight track out to 3.8 m
-   from the Yamanote's where OpenStreetMap has them nearer, but not from the other freight track: north of Harajuku the
-   two Saikyo tracks end up 2.4 m apart, so two trains passing there overlap. Fix the push to keep every pair apart,
-   rebuild (`tools/regrade.sh`), and turn on the course and spacing half of `tools/rail_check.py`.
-2. **The hero stretch at the hero bar**: the viaduct, track and lineside in view of the Scramble (ballast in its
+1. **The hero stretch at the hero bar**: the viaduct, track and lineside in view of the Scramble (ballast in its
    shoulders, sleepers with fastenings, the twin simple catenary with its feeder, the cable troughs and the walls'
    cast panels), the Yamanote and Saikyo islands, and the Ginza line's platform with trains under the M arches.
-3. **The cars**: the Ginza 1000 series and the Keio 1000 series added; every saloon lit at night as a photograph of a
+2. **The cars**: the Ginza 1000 series and the Keio 1000 series added; every saloon lit at night as a photograph of a
    passing train shows it.
-4. **The timetable pattern** of each line at the blue hour, and the sound of each kind of train.
-5. **The middle distance** simplified by quality tier.
+3. **The timetable pattern** of each line at the blue hour, and the sound of each kind of train.
+4. **The middle distance** simplified by quality tier.

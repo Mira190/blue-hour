@@ -336,24 +336,35 @@ def _freight(fpieces, chain, Y, boxes, houses, D, C):
         m = t["geom"].project(Point(*p))
         return t, np.array(t["geom"].interpolate(m).coords[0]), float(np.interp(m, t["s"], t["z"]))
     stops = [C.fwd.transform(*q["ll"]) for q in D["stops"]]
-    out = []
+    # each track's stretch beside the Yamanote's
+    raw = []
     for g, tid in zip(lines, ("saikyo-n", "saikyo-s")):
-        north = tid == "saikyo-n"                   # the western track runs north (keeping left)
         n = int(g.length / STEP) + 1
         pts = np.array([g.interpolate(k * g.length / (n - 1)).coords[0] for k in range(n)])
         near = np.array([min(t["geom"].distance(Point(*p)) for t in Y) for p in pts])
         r = _run(near < BESIDE)
         if not r or r[1] - r[0] < 10:
             continue
-        pts = pts[r[0]:r[1] + 1]
-        # apart from the Yamanote's tracks: pushed out where OpenStreetMap has them nearer than GAP, the push eased
-        # over the samples either side
+        raw.append((tid, pts[r[0]:r[1] + 1], float(near[r[0]:r[1] + 1].mean())))
+    # apart from every track beside it: the inner freight track (the nearer the Yamanote's) pushed out where
+    # OpenStreetMap has it nearer a Yamanote track than GAP, and the outer one from both the Yamanote's and the inner
+    # one as placed. (The outer was pushed from the Yamanote's alone: north of Harajuku OpenStreetMap has the inner
+    # 2.5 m from the Yamanote's, the push took it 1.3 m out towards the outer, and the two freight tracks were left
+    # 2.4 m apart, closer than two trains 2.95 m wide can pass: tools/rail_check.py.) The push eased over the samples
+    # either side.
+    raw.sort(key=lambda v: v[2])
+    placed, out = [], []
+    for tid, pts, _ in raw:
+        north = tid == "saikyo-n"                   # the western track runs north (keeping left)
+        others = [t["geom"] for t in Y] + placed
         push = np.zeros_like(pts)
         for i, p in enumerate(pts):
-            _, q, _ = nearest(p)
-            d = float(np.linalg.norm(p - q))
-            if 0 < d < GAP:
-                push[i] = (p - q) / d * (GAP - d)
+            P = Point(*p)
+            for o in others:
+                q = np.array(o.interpolate(o.project(P)).coords[0])
+                d = float(np.linalg.norm(p - q))
+                if 0 < d < GAP and GAP - d > np.linalg.norm(push[i]):
+                    push[i] = (p - q) / d * (GAP - d)
         mag = np.linalg.norm(push, axis=1)
         env = np.array([mag[max(0, i - 2):i + 3].max() for i in range(len(mag))])
         dirs = np.array([push[max(0, i - 2):i + 3].sum(axis=0) for i in range(len(push))])
@@ -365,6 +376,7 @@ def _freight(fpieces, chain, Y, boxes, houses, D, C):
         sc = (pts[:, 0] > SCRAMBLE["x0"]) & (pts[:, 0] < SCRAMBLE["x1"]) & (pts[:, 1] > SCRAMBLE["y0"]) & (pts[:, 1] < SCRAMBLE["y1"])
         if north:
             pts, z, sc = pts[::-1], z[::-1], sc[::-1]
+        placed.append(LineString(pts))
         geom = LineString(pts)
         dark = []
         for S in STATIONS:
@@ -376,7 +388,7 @@ def _freight(fpieces, chain, Y, boxes, houses, D, C):
                 m0, m1 = sorted((geom.project(Point(q.coords[0])), geom.project(Point(q.coords[-1]))))
                 dark.append((S["id"], m0, m1))
         out.append({"id": tid, "line": "saikyo", "north": north, "pts": pts, "z": z, "ground": None, "geom": geom, "scramble": sc, "dark": dark})
-    return out
+    return sorted(out, key=lambda t: t["id"] != "saikyo-n")   # (in the order they were always written)
 
 
 def platforms():

@@ -23,6 +23,8 @@
     "join_tol_m": 3.0,
     "join_run": 2,
     "gap_m": 3.8,
+    "pass_m": 3.4,
+    "gap_tol_m": 1.0,
     "grade_max": 0.03,
     "grade_window_m": 20.0
   }
