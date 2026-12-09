@@ -19,6 +19,8 @@
   source and the fallback: a new player-facing word goes into `web/i18n/en.json` as a key with its English, and its
   Chinese and Japanese beside it (`tools/i18n_check.py` fails on a key one language lacks). Reply to the owner in Chinese.
 - Keep the names of coding tools and assistants out of repository files.
+- No other game is named anywhere in the repository (the owner's rule, December 2026): code, comments, docs, data and
+  the words in every language. A reference is described by its design in our own words (`tools/game_titles.py`).
 - Never put the owner's email or other personal details in a request or a file. A User-Agent
   names the project and its URL.
 
