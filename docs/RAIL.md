@@ -180,8 +180,10 @@ glazed band was opaque glass that glowed, in front of the city's box, whose wall
 stops at the band's foot (`pipeline/stations.py` `TOP`, from the level's own `EDGE_UP`), the band is clear glass
 (`glass_ginza`), and through it the street sees the station inside. The island is laid between OpenStreetMap's two
 tracks of the line (`metro_osm.json`; its platform way 759134298), 107 m long and 6.2 to 13.1 m wide, its floor and
-edges from stations.json `shibuya-ginza`. The platform doors' line runs along both edges, 1.3 m high, with the tactile
-line inside it, under a ceiling with three LED lines along it. After dark the ceiling and the floor are lit, and the
+edges from stations.json `shibuya-ginza`. The platform doors' line runs along both edges, 1.3 m high, under a ceiling
+with three LED lines along it. The interior is drawn in three materials of its own (glass, the lit floor and ceiling,
+the LED lines): each is a program the page builds when the level first shows, and seven were a 2.2 s frame on a
+runner (`mem`). After dark the ceiling and the floor are lit, and the
 band glows with them as a photograph of the station at night shows it.
 
 | Figure | Map | Source |

@@ -74,14 +74,11 @@ def materials():
                       "emissive": (0.95, 0.93, 0.88), "glow": 0.55},
         # the band's glass: clear, the platform behind it (its floor, the doors' line, the ceiling's LED lines)
         "glass_ginza": {"color": (0.30, 0.35, 0.37), "rough": 0.03, "metal": 0.0, "alpha": 0.24, "sky": 0.6},
-        # inside: the deck's concrete under the tracks, the platform's floor and its edge, the doors, the ceiling and its lights
-        "ginza_deck": {"color": (0.36, 0.36, 0.35), "rough": 0.9, "metal": 0.0},
-        "lamp_ginza_floor": {"color": (0.62, 0.62, 0.60), "rough": 0.45, "metal": 0.0, "emissive": (0.9, 0.9, 0.87), "glow": 0.3},
-        "ginza_tactile": {"color": (0.86, 0.66, 0.06), "rough": 0.7, "metal": 0.0},
-        "ginza_door": {"color": (0.78, 0.79, 0.79), "rough": 0.35, "metal": 0.3},
-        # the ceiling over the platform, lit by the LED lines hung under it: what the street sees through the band after
-        # dark, as a photograph of the station at night shows its whole band bright (lamp*: lit as dusk falls, hero.js)
-        "lamp_ginza_ceiling": {"color": (0.84, 0.85, 0.84), "rough": 0.6, "metal": 0.0, "emissive": (0.95, 0.94, 0.9), "glow": 0.75},
+        # inside, in as few materials as will do (each is a program the page builds when the level first shows; the
+        # deck, the doors and the edges take the station's own): the floor and the ceiling over it, lit by the LED lines
+        # hung under it, what the street sees through the band after dark, as a photograph of the station at night shows
+        # its whole band bright (lamp*: lit as dusk falls, hero.js)
+        "lamp_ginza": {"color": (0.76, 0.77, 0.76), "rough": 0.5, "metal": 0.0, "emissive": (0.95, 0.94, 0.9), "glow": 0.55},
         "glow_ginza_led": {"color": (0.95, 0.95, 0.92), "rough": 0.4, "metal": 0.0, "emissive": (1.0, 0.98, 0.94), "glow": 2.0},
     }
 
@@ -215,13 +212,13 @@ class Station:
         """The station's inside as far as the band shows it: the deck's floor under the tracks at the band's foot (the
         city's box stops there, pipeline/stations.py TOP), the island platform between OpenStreetMap's two tracks with
         its edges EDGE_M off each and its floor FLOOR_M over the rail (cities/shibuya/stations.json), the platform doors'
-        line along each edge and the tactile line inside it, and under the box's ceiling at the frames' feet its LED
+        line along each edge, and under the box's ceiling at the frames' feet its LED
         lines, which light the platform in the night's bake."""
         G = self.geo
         P, _ = self._ring()
         z0, z1 = self.z0, self.zf
         # the deck's floor, the whole box, facing up; the ceiling, facing down
-        self.X.cover("ginza_deck", P.buffer(-0.3), 0.0, cell=6.0, zfn=lambda x, y: z0 + 0.01)
+        self.X.cover("ginza_joint", P.buffer(-0.3), 0.0, cell=6.0, zfn=lambda x, y: z0 + 0.01)
         isl = island(self)
         if isl is None:
             return
@@ -232,17 +229,17 @@ class Station:
         b = lambda k, off: self.P(us[k], vn[k] - e - off, zf)
         lift = np.array([0, 0, 1.0])
         for k in range(len(us) - 1):
-            G.quad("lamp_ginza_floor", a(k, 0.6), a(k + 1, 0.6), b(k + 1, 0.6), b(k, 0.6), n=lift)
+            G.quad("lamp_ginza", a(k, 0.6), a(k + 1, 0.6), b(k + 1, 0.6), b(k, 0.6), n=lift)
             for side, edge in ((1, a), (-1, b)):
                 p, q = (edge(k, 0.3), edge(k + 1, 0.3)) if side > 0 else (edge(k + 1, 0.3), edge(k, 0.3))
                 r, t = (edge(k + 1, 0.6), edge(k, 0.6)) if side > 0 else (edge(k, 0.6), edge(k + 1, 0.6))
-                G.quad("ginza_tactile", p + lift * 0.005, q + lift * 0.005, r + lift * 0.005, t + lift * 0.005, n=lift)
+                G.quad("lamp_ginza", p, q, r, t, n=lift)
                 p, q = (edge(k, 0.0), edge(k + 1, 0.0)) if side > 0 else (edge(k + 1, 0.0), edge(k, 0.0))
                 r, t = (edge(k + 1, 0.3), edge(k, 0.3)) if side > 0 else (edge(k, 0.3), edge(k + 1, 0.3))
-                G.quad("lamp_ginza_floor", p, q, r, t, n=lift)
+                G.quad("lamp_ginza", p, q, r, t, n=lift)
                 # the platform's face down to the deck, toward its track
                 fa, fb = (edge(k + 1, 0.0), edge(k, 0.0)) if side > 0 else (edge(k, 0.0), edge(k + 1, 0.0))
-                G.quad("ginza_deck", fa - lift * (zf - z0), fb - lift * (zf - z0), fb, fa)
+                G.quad("ginza_joint", fa - lift * (zf - z0), fb - lift * (zf - z0), fb, fa)
                 # the doors' line along the edge, 0.3 m in: a fixed panel and a pair of leaves by turns (DOOR_M a unit)
                 self.doors(edge, k, side, zf)
         # the ceiling's LED lines along the platform, over its middle and its two door lines
@@ -254,7 +251,7 @@ class Station:
                       emit=((1.0, 0.97, 0.92), 6.0, ("bot",)))
         down = np.array([0, 0, -1.0])
         for k in range(len(us) - 1):
-            G.quad("lamp_ginza_ceiling", self.P(us[k], vn[k] + 1.5, z1 - 0.03), self.P(us[k + 1], vn[k + 1] + 1.5, z1 - 0.03),
+            G.quad("lamp_ginza", self.P(us[k], vn[k] + 1.5, z1 - 0.03), self.P(us[k + 1], vn[k + 1] + 1.5, z1 - 0.03),
                    self.P(us[k + 1], vs[k + 1] - 1.5, z1 - 0.03), self.P(us[k], vs[k] - 1.5, z1 - 0.03), n=down)
 
     def doors(self, edge, k, side, zf):
@@ -267,9 +264,9 @@ class Station:
         t = (q - p) / L
         n = np.cross([0, 0, 1.0], t) * side
         h = DOOR_H
-        G.box("ginza_door", (p + q) / 2 + np.array([0, 0, h - 0.06]), (t, n), (L, 0.24, 0.12))          # the housing along its top
-        G.quad("ginza_door", p + n * 0.05, q + n * 0.05, q + n * 0.05 + np.array([0, 0, h - 0.12]), p + n * 0.05 + np.array([0, 0, h - 0.12]), n=n)
-        G.quad("ginza_door", q - n * 0.05, p - n * 0.05, p - n * 0.05 + np.array([0, 0, h - 0.12]), q - n * 0.05 + np.array([0, 0, h - 0.12]), n=-n)
+        G.box("ginza_white", (p + q) / 2 + np.array([0, 0, h - 0.06]), (t, n), (L, 0.24, 0.12))          # the housing along its top
+        G.quad("ginza_white", p + n * 0.05, q + n * 0.05, q + n * 0.05 + np.array([0, 0, h - 0.12]), p + n * 0.05 + np.array([0, 0, h - 0.12]), n=n)
+        G.quad("ginza_white", q - n * 0.05, p - n * 0.05, p - n * 0.05 + np.array([0, 0, h - 0.12]), q - n * 0.05 + np.array([0, 0, h - 0.12]), n=-n)
 
     # -- the roof of M-shaped frames
     def profile(self):
