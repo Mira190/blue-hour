@@ -17,6 +17,9 @@ const { startPlay } = require('./start_play');
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game', null, { timeout: 600000 });
+  // (the trains never placed: no train is drawn, so what has a program has it from the warm-up alone, wherever the
+  // camera looks. A train in view had drawn its lamps and hidden a warm-up that missed them: here, not on the runners)
+  await p.evaluate(() => { const T = window.__game.trains; if (T) T.update = () => {}; });
   await startPlay(p);
   const r = await p.evaluate(async () => {
     const g = window.__game, gl = g.renderer, frame = () => new Promise(res => requestAnimationFrame(res));
