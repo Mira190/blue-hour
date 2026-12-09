@@ -129,7 +129,7 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
     // ceiling's light, the seats and the panels, dimmed; seen level from a platform they had been black, the saloon a
     // dark band under a lit line)
     vec3 wall = vec3( 0.82, 0.83, 0.8 );
-    vec3 outside = mix( vec3( 0.75, 0.82, 0.88 ), vec3( 0.05, 0.06, 0.08 ) + 0.34 * wall, uNight );
+    vec3 outside = mix( vec3( 0.75, 0.82, 0.88 ), vec3( 0.05, 0.06, 0.08 ) + 0.16 * wall, uNight );
     float ad = step( D.w + 0.06, h.y ) * step( h.y, D.y - 0.08 ) * step( 0.08, fract( h.z / 1.2 ) );
     vec3 adc = mix( vec3( 0.9, 0.86, 0.75 ), vec3( 0.55 + 0.4 * litHash( floor( h.z / 1.2 ) ), 0.5, 0.4 + 0.5 * litHash( floor( h.z / 1.2 ) + 7.0 ) ), 0.6 );
     c = mix( wall, vec3( ${lin(seat).toArray().map(glsl).join(', ')} ), max( bench, back * 0.9 ) );
@@ -321,31 +321,40 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     AO.set(m, c);
     return c;
   }
-  // the destination displays: each stock's own, its row of the LED picture (pipeline/rail_led.py: a row a stock and a
-  // language, the front display then the side one; blender/build_railstock.py maps the display faces onto a row). The
-  // displays turn between Japanese and English every LED_S seconds, as the lines' displays do (ledTurn)
-  const LED_ROWS = 8, LED_PITCH = 80, LED_ROW = 64, LED_GUTTER = 8, LED_S = 4, ledMats = []; // (rail_led.py: rows of 64 pixels, 8 dark ones above and below)
-  let ledBase = null;
+  // the destination displays: one material for every stock, each stock's display faces mapped onto its own row of the
+  // LED picture (pipeline/rail_led.py: a row of 64 pixels a stock and a language, 8 dark ones above and below, the front
+  // display then the side one; blender/build_railstock.py maps a display's face onto a row's height). The row is put in
+  // the stock's own geometry (ledGeos: each stock has its own in the pools), so the stocks share one material, one pool
+  // and one program; the texture's offset turns every display between Japanese and English every LED_S seconds, as the
+  // lines' displays do (ledTurn). (A material a stock had held four pools more: 0.7 MB over a phone's budget at frame 7)
+  const LED_ROWS = 8, LED_PITCH = 80, LED_ROW = 64, LED_GUTTER = 8, LED_S = 4;
+  let ledMat = null, ledTex = null;
   function displayMat(S) {
-    const k = S.led;
-    if (k == null) return mats().extra.Display;
-    if (ledMats[k]) return ledMats[k].m;
-    if (!ledBase) {
-      ledBase = new THREE.TextureLoader().load('assets/vehicles/railstock_led.webp');
-      ledBase.flipY = false; // (the glTF's coordinates: the picture's first row at the display's top)
-      if ('colorSpace' in ledBase) ledBase.colorSpace = THREE.SRGBColorSpace; else ledBase.encoding = THREE.sRGBEncoding;
-      ledBase.anisotropy = 4;
-    }
-    const t = ledBase.clone();
-    t.repeat.set(1, LED_ROW / (LED_ROWS * LED_PITCH)); t.offset.set(0, (k * 2 * LED_PITCH + LED_GUTTER) / (LED_ROWS * LED_PITCH));
+    if (S.led == null) return mats().extra.Display;
+    if (ledMat) return ledMat;
+    ledTex = new THREE.TextureLoader().load('assets/vehicles/railstock_led.webp');
+    ledTex.flipY = false; // (the glTF's coordinates: the picture's first row at the display's top)
+    if ('colorSpace' in ledTex) ledTex.colorSpace = THREE.SRGBColorSpace; else ledTex.encoding = THREE.sRGBEncoding;
+    ledTex.anisotropy = 4;
     // (the lamps' light is the picture; what is not lit is the dark panel behind them)
-    const m = new THREE.MeshStandardMaterial({ color: lin('#0b0806'), roughness: 0.35, metalness: 0, map: t, emissive: new THREE.Color(1, 1, 1), emissiveMap: t, emissiveIntensity: 0.8 });
-    ledMats[k] = { m, t, k };
-    return m;
+    ledMat = new THREE.MeshStandardMaterial({ color: lin('#0b0806'), roughness: 0.35, metalness: 0, map: ledTex, emissive: new THREE.Color(1, 1, 1), emissiveMap: ledTex, emissiveIntensity: 0.8 });
+    return ledMat;
+  }
+  // a stock's display faces on its own row: v (0 at the display's top, as the picture is read) into the row's 64 pixels
+  const ledGeoCache = new Map();
+  function ledGeos(list, S) {
+    if (S.led == null) return list;
+    return list.map(g => {
+      const key = g.uuid + '|' + S.led;
+      if (ledGeoCache.has(key)) return ledGeoCache.get(key);
+      const c = g.clone(), uv = c.attributes.uv, H = LED_ROWS * LED_PITCH, y0 = S.led * 2 * LED_PITCH + LED_GUTTER;
+      if (uv) { for (let i = 0; i < uv.count; i++) uv.setY(i, (y0 + uv.getY(i) * LED_ROW) / H); uv.needsUpdate = true; }
+      ledGeoCache.set(key, c);
+      return c;
+    });
   }
   function ledTurn(time) {
-    const lang = Math.floor(time / LED_S) % 2;
-    for (const L of ledMats) if (L) L.t.offset.y = ((L.k * 2 + lang) * LED_PITCH + LED_GUTTER) / (LED_ROWS * LED_PITCH);
+    if (ledTex) ledTex.offset.y = (Math.floor(time / LED_S) % 2) * LED_PITCH / (LED_ROWS * LED_PITCH);
   }
   // which of the game's materials a Blender material takes, for this stock (its line's colours)
   function glbMat(name, S) {
@@ -518,7 +527,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
           // frame after the station, frame 5's roof among them: main at 261.7 MB of 262)
           if (k === 0 && LEAN) continue;
           const by = new Map();
-          for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...list); }
+          for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...(name === 'Display' ? ledGeos(list, S) : list)); }
           for (const [m, list] of by) {
             let w = want.get(m); if (!w) want.set(m, w = { geos: [], slot: new Map(), caps: new Map() });
             w.slot.set(`${stockId}|${body}|${k}`, w.geos.length); w.geos.push(list.length === 1 ? list[0] : THREE.BufferGeometryUtils.mergeGeometries(list, false));
@@ -541,7 +550,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       for (const [k, node] of [LIB.nodes[`${S.model}_${body}`], LIB.nodes[`${S.model}_${body}_LOD1`]].entries()) {
         if (!node) continue;
         const by = new Map();
-        for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...list); }
+        for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...(name === 'Display' ? ledGeos(list, S) : list)); }
         const meshes = [], parts = [];
         for (const [m, list] of by) {
           const p = P.get(m);
@@ -589,7 +598,10 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       if (o.warm) {
         for (const sv of services) for (let k = 0; k < sv.cars; k++) kind(sv.stock, roleOf(sv, k));
         for (const K of Object.values(kinds)) if (K.glb) for (const L of K.lods) for (const m of L.meshes) if (!(LEAN && m.userData.near)) o.warm(m); // (a phone's near cars sent when one first comes within LOD_M, not held from the start: poolsOf. Their program is already made, with the far cars': tools/train_near.js, no program made as they come)
-        if (pools) for (const p of pools.values()) o.warm(p.mesh);
+        // (the pools are hidden till a car is placed in one, and three.js compiles only what is visible: a batch with a
+        // texture, the displays', shares a program with nothing else and was compiled in the frame a pool first showed,
+        // 3 s on the runners' mem check, December 2026. Each pool is shown, empty, till its warm-up is done)
+        if (pools) for (const p of pools.values()) { p.warming = true; p.mesh.visible = true; Promise.resolve(o.warm(p.mesh)).finally(() => { p.warming = false; }); }
         // and what a train shows only at a halt or after dark: the open doorways, the platform doors' leaves, the lamps. They
         // are made when first shown and hidden till then, and were compiled in the frame a 1000 series first opened its
         // doors at the Ginza line's platform in view: 2 to 3 s (the stations session's mem check, December 2026). They are
@@ -654,7 +666,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
 
     function place(live) {
       { const n = OEKit.shared.night.value, M = mats(), E = M.extra; M.lit.emissiveIntensity = M.litG.emissiveIntensity = 0.42 + 0.75 * n * Math.sqrt(n); // the saloons' light shows through the reflections as the day goes
-        E.Display.emissiveIntensity = 0.7 + 1.3 * n; for (const L of ledMats) if (L) L.m.emissiveIntensity = 0.7 + 1.3 * n; ledTurn(api.t); E.Lamp.emissiveIntensity = 0.5 + 2.5 * n; E.LampTail.emissiveIntensity = 0.4 + 2.0 * n;
+        E.Display.emissiveIntensity = 0.7 + 1.3 * n; if (ledMat) ledMat.emissiveIntensity = 0.7 + 1.3 * n; ledTurn(api.t); E.Lamp.emissiveIntensity = 0.5 + 2.5 * n; E.LampTail.emissiveIntensity = 0.4 + 2.0 * n;
         for (const [src, c] of AO) if (src.emissive) c.emissiveIntensity = src.emissiveIntensity; }
       for (const k of Object.values(kinds)) for (const L of k.lods) L.n = 0;
       if (pools) for (const p of pools.values()) p.begin();
@@ -694,7 +706,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       }
       for (let i = lamps; i < lampPool.length; i++) lampPool[i].visible = false;
       for (const k of Object.values(kinds)) for (const L of k.lods) for (const m of L.meshes) { m.count = L.n; m.visible = L.n > 0; if (L.n) m.instanceMatrix.needsUpdate = true; }
-      if (pools) for (const p of pools.values()) p.end();
+      if (pools) for (const p of pools.values()) { p.end(); if (p.warming) p.mesh.visible = true; } // (shown, empty, while it is warmed)
     }
 
     // ---------------------------------------------------------- the doors
