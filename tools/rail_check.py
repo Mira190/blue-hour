@@ -47,7 +47,9 @@ def main():
 
     by_osm = {v["osm"]: k for k, v in LN.items() if v.get("osm")}
     ways = {}
-    for w in osm["tracks"]:
+    metro = os.path.join(ROOT, "cities/shibuya/metro_osm.json")   # (the Ginza line's viaduct, pipeline/rail_osm.py --also)
+    extra = json.load(open(metro, encoding="utf8"))["tracks"] if os.path.exists(metro) else []
+    for w in osm["tracks"] + extra:
         line = by_osm.get(w["line"])
         if line is None:
             fails.append(f"OpenStreetMap way {w['id']} is of {w['line']}, a line rail_lines.json does not have")

@@ -1,8 +1,10 @@
-{"note": "The railway in and round the hero level (docs/RAIL.md): the Yamanote's overhead line along the tracks, from the east and from Hachiko.",
+{"note": "The railway in and round the hero level (docs/RAIL.md): the Yamanote's overhead line along the tracks and its bridge from Hachiko, the Ginza line's station from Meiji-dori and from frame 5's place, and both from the air.",
  "times": {"day": "13:00", "dusk": "sunset+15", "night": "21:00"},
  "views": [
-  {"name": "jr_along", "eye": [470, -1000, 22], "look": [432, -905, 12], "fov": 50},
-  {"name": "jr_east", "eye": [500, -955, 20], "look": [436, -930, 13], "fov": 50},
   {"name": "jr_close", "eye": [445, -975, 15], "look": [430, -930, 13], "fov": 60},
-  {"name": "jr_hachiko", "eye": [380, -1040, 1.7], "look": [438, -1010, 14], "fov": 55}
+  {"name": "jr_along", "eye": [470, -1000, 22], "look": [432, -905, 12], "fov": 50},
+  {"name": "jr_hachiko", "eye": [380, -1040, 1.7], "look": [438, -1010, 14], "fov": 55},
+  {"name": "ginza_station", "eye": [500, -1035, 1.65], "look": [560, -1050, 14], "fov": 60},
+  {"name": "ginza_under", "eye": [512, -1045, 1.65], "look": [482, -988, 14], "fov": 60},
+  {"name": "ginza_west", "eye": [452, -1020, 30], "look": [500, -1070, 20], "fov": 55}
  ]}
