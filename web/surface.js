@@ -115,6 +115,8 @@ float sfNear(vec3 wp) { return uSfOn * (1.0 - smoothstep(18.0, 70.0, distance(wp
     .replace('#include <project_vertex>', `#include <project_vertex>
 #ifdef USE_INSTANCING
 vSfWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+#elif defined(USE_BATCHING)
+vSfWP = (modelMatrix * batchingMatrix * vec4(transformed, 1.0)).xyz;
 #else
 vSfWP = (modelMatrix * vec4(transformed, 1.0)).xyz;
 #endif`);
