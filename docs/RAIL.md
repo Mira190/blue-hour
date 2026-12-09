@@ -154,6 +154,10 @@ company pages: their facts are used, none of their text or pictures.
 Stills: `tools/views/shibuya-rail.json` (`pf_*`: on each island, across the tracks, along Route 246 on foot and from a
 car, and from the air).
 
+![The islands at dusk and at night on a desktop: the Yamanote's along it, across to it from the Saikyo's, the Saikyo's, Route 246 from a car and on foot](images/rail-platforms-desktop.jpg)
+
+![The same on the phone's tier](images/rail-platforms-phone.jpg)
+
 ## What is still to do
 
 In order: the hero first, depth before breadth (AGENTS.md).
