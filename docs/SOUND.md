@@ -777,6 +777,16 @@ envelope's autocorrelation while it is by: 0.48 and 0.50 as it was, 0.75 and 0.6
 (35 %, now 59 %). Its loudest 400 ms is −28.6 LUFS under the bridge and −30.6 beside the viaduct, 2.7 and 1.6 dB over
 what it was: the rhythm, not the level, was what was missing.
 
+Each kind of train has its own inverter (December 2026, `trains.js` STOCK `vvvf`, `audio.js` `train`): the E233's IGBT
+inverter a rasping tone climbing from about 180 Hz with a fifth over it, the E235's silicon-carbide one higher and
+cleaner (from 320 Hz, a major third over it, a fifth quieter), the Ginza 1000's permanent-magnet synchronous motors a
+thin high hum (from 420 Hz, under half the level). And the wheels squeal on a tight curve as they do on the Ginza line's
+turns and the freight curves: a ring round 2.65 kHz with a partial at 4.1 kHz, wavering at 5.5 Hz as the flange works,
+only on a curve tighter than 300 m (`trains.js` `curveAt`, the course's heading 10 m either side of the nearest car) and
+only at 2 to 16 m/s. Both are oscillators in the train's own channel, on the audio thread. `tools/train_sound.js` renders
+a train pulling away round a 180 m curve with each inverter: the squeal is 0.4 to 1.2 % of the sound there and none
+on the straight, and the E233 pulling away is 3.5 dB louder than the E235 or the Ginza 1000 (−30.0 against −33.6 LUFS).
+
 ## Levels
 
 `NODE_PATH=$(npm root -g) node tools/sound_render.js <dir>` renders each cue offline (Chromium's

@@ -45,6 +45,15 @@ window.OETrains = (function () {
     return { L, at };
   }
 
+  // a course's curvature at d (1 / radius, m^-1): its heading 10 m either side, for the wheels' squeal on a tight curve
+  const cA = {}, cB = {}, cC = {};
+  function curveAt(c, d) {
+    c.at(d - 10, cA); c.at(d, cB); c.at(d + 10, cC);
+    const h1 = Math.atan2(cB.x - cA.x, cB.y - cA.y), h2 = Math.atan2(cC.x - cB.x, cC.y - cB.y);
+    let dh = h2 - h1; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
+    return Math.abs(dh) / 10;
+  }
+
   // ------------------------------------------------------------ the rolling stock
   // Model frame: +z forward, +y up from the top of the rail, +x to the left. Each kind of car is a list of
   // [material, geometry]; the materials are shared by every kind.
@@ -54,13 +63,14 @@ window.OETrains = (function () {
     // model: the Blender car railstock.glb draws it with (blender/build_railstock.py), its line's colours painted on
     // the materials Door, Band, Band2, Top and Face (null leaves the steel bare); lamp: the head and tail lamps'
     // place (ahead of the car's middle, out to each side, up from the rail)
-    e235: { len: 20, band: null, door: '#8fc31f', face: '#8fc31f', top: '#8fc31f', pan: [1, 4, 7, 9], model: 'Commuter' },            // Yamanote: yellow-green doors and face
-    e233s: { len: 20, band: ['#00ac9a'], door: null, face: '#00ac9a', top: '#00ac9a', pan: [1, 4, 7], model: 'Commuter' },            // Saikyo: a green band
-    e233t: { len: 20, band: ['#f68b1e', '#0d6b38'], door: null, face: '#f68b1e', top: '#f68b1e', pan: [2, 5, 8, 11, 13], model: 'Commuter' }, // Shonan-Shinjuku: orange over green
+    // vvvf: the motors' inverter as it is heard (audio.js train): the E235's SiC, the E233's IGBT, the Ginza 1000's PMSM
+    e235: { vvvf: 'sic', len: 20, band: null, door: '#8fc31f', face: '#8fc31f', top: '#8fc31f', pan: [1, 4, 7, 9], model: 'Commuter' },            // Yamanote: yellow-green doors and face
+    e233s: { vvvf: 'igbt', len: 20, band: ['#00ac9a'], door: null, face: '#00ac9a', top: '#00ac9a', pan: [1, 4, 7], model: 'Commuter' },            // Saikyo: a green band
+    e233t: { vvvf: 'igbt', len: 20, band: ['#f68b1e', '#0d6b38'], door: null, face: '#f68b1e', top: '#f68b1e', pan: [2, 5, 8, 11, 13], model: 'Commuter' }, // Shonan-Shinjuku: orange over green
     // the Ginza line's 1000 series (docs/RAIL.md): six cars of 16 m, 2.55 m wide, lemon yellow all over with a red-lead roof,
     // an orange line over a dark blue one; 600 V from the third rail, so no pantograph. geom: its shape for the stand-in
     // (the box model drawn until the Blender cars have loaded), its doors (DOOR.ginza) and its lamps
-    ginza1000: { len: 16, body: '#f6c800', roofc: '#a5452c', band: ['#f08300', '#1c2f6b'], door: null, face: null, top: null, pan: [], model: 'Ginza',
+    ginza1000: { vvvf: 'pmsm', len: 16, body: '#f6c800', roofc: '#a5452c', band: ['#f08300', '#1c2f6b'], door: null, face: null, top: null, pan: [], model: 'Ginza',
       geom: { L: 15.6, w: 2.55, top: 3.465, floor: 1.0, bogies: 5.25, doors: [-5.1, 0, 5.1], wins: [[-7.3, -6.05], [-3.95, -1.0], [1.0, 3.95], [6.05, 7.3]] },
       doors: 'ginza', lamp: [7.8, 0.82, 2.95], saloon: 'litG' },
   };
@@ -619,7 +629,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
             if (L.parts) for (const [p, k] of L.parts) p.put(k, dummy.matrix);
             L.n++;
           }
-          if (o.listener) { const l = o.listener(), dd = Math.hypot((fwd.x + aft.x) / 2 - l.x, (fwd.y + aft.y) / 2 - l.y, fwd.z + 1.5 - l.z); if (dd < tr.near) { tr.near = dd; tr.nx = (fwd.x + aft.x) / 2; tr.ny = (fwd.y + aft.y) / 2; tr.nz = (fwd.z + aft.z) / 2; } }
+          if (o.listener) { const l = o.listener(), dd = Math.hypot((fwd.x + aft.x) / 2 - l.x, (fwd.y + aft.y) / 2 - l.y, fwd.z + 1.5 - l.z); if (dd < tr.near) { tr.near = dd; tr.nd = d; tr.nx = (fwd.x + aft.x) / 2; tr.ny = (fwd.y + aft.y) / 2; tr.nz = (fwd.z + aft.z) / 2; } }
           // (and every third car and the last, their bodies' middles: a train is heard from the length of it that is in the
           // open, not only its nearest car, which may be behind the station, audio.js trainAt)
           if (o.listener && (i % 3 === 0 || i === s.cars - 1)) { const q = (tr.pts = tr.pts || [])[tr.pn] || (tr.pts[tr.pn] = { x: 0, y: 0, z: 0 }); q.x = cx; q.y = cy; q.z = (fwd.z + aft.z) / 2 + 1.5; tr.pn++; }
@@ -878,7 +888,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
         // (its rumble, its wheels a bogie at a time, and over a deck the deck: audio.js trainAt, from where it is)
         // (and where its nearest car is, its body's middle over the rail, and your ear: what the air and what stands between
         // take off it, audio.js reach)
-        if (A.trainAt) A.trainAt(i, { near: tr.near, above: (tr.nz ?? l.z) - l.z, v: Math.abs(tr.v), a: tr.back ? -tr.a : tr.a, len: tr.s.S.len, pan, fast: false,
+        if (A.trainAt) A.trainAt(i, { near: tr.near, above: (tr.nz ?? l.z) - l.z, v: Math.abs(tr.v), a: tr.back ? -tr.a : tr.a, len: tr.s.S.len, pan, fast: false, kind: tr.s.S.vvvf, curve: curveAt(tr.s.tr.c, tr.nd ?? tr.x),
           under: !!l.under, at: { x: tr.nx, y: tr.ny, z: (tr.nz ?? l.z) + 1.5 }, pts: (tr.pts || []).slice(0, tr.pn), ear: l }, dt);
         else A.train(i, level, pan, Math.abs(tr.v), tr.back ? -tr.a : tr.a, false);
       }
