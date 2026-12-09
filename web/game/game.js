@@ -1476,7 +1476,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     { benches: lib ? benches : null, ground: lineGround, wall: (x, y, z) => nav.solid(x, y, z, 0.2) || (wellAt && wellAt(x, y)) /* (none at the planned area's edge: the crowd walks on past it, as the traffic drives on: bounds.js) */, posts,
       clear: wellAt ? (x, y, z) => nav.room(x, y, z, 0.3) && !wellAt(x, y) : (x, y, z) => nav.room(x, y, z, 0.3), eye: camera, shut: wellAt, sight: (x, y, z) => nav.solid(x, y, z, 0.2), solidR: (x, y, z, r) => nav.solid(x, y, z, r) }); // (a shut well is a wall to the crowd: nobody cuts across its mouth)
   // the side of the road the city keeps to: game.keep, its trams', or the country's rule
-  const KEEP = G.keep || ((G.rail || {}).tram || {}).keep || (/^(Australia|Japan|United Kingdom|Ireland|New Zealand|Singapore|Malaysia|Indonesia|Thailand|India|South Africa)$/.test(CITY.country)
+  const KEEP = G.keep || (/^(Australia|Japan|United Kingdom|Ireland|New Zealand|Singapore|Malaysia|Indonesia|Thailand|India|South Africa)$/.test(CITY.country)
     || /^(Hong Kong|Macau)/.test(CITY.name) ? 'left' : 'right');
   // the junctions and their rules (junctions.js): the mapped signals, stop and give-way signs, and the signal heads
   const junctions = OEJunctions.create(roadNet, { signals: G.props.traffic_signals || null, stops: G.props.stop || [], giveWay: G.props.give_way || [], keep: KEEP, lane: OECars.LANE,
@@ -1989,36 +1989,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // where you stand to board at each wharf: by its terminal, or the nearest place on foot to it where
   // the terminal is mapped out on the water
   for (const w of G.wharves) { const p = nav.stand(w.terminal[0], w.terminal[1], 2, { rMax: 90, room: 100 }); w.landing = p ? [p.x, p.y] : w.terminal.slice(); }
-  // street trams and a funicular, where the city has them (rail.js)
-  let rail = G.rail && window.OERail ? OERail.create(world, G) : null;
-  // a railway's level crossings, to the traffic (junctions.js addRail): shut while the alarm is on, its first three
-  // seconds a warning (rail.js crossings: closed, on; a track along a street, kind 'street', is no crossing)
-  if (rail && rail.crossings) for (const c of rail.crossings) if (c.kind !== 'street') junctions.addRail({ x: c.x, y: c.y, z: c.z, w: 2 * (c.half_m || 3),
-    state: () => (!c.closed ? 'open' : c.on >= 0 && c.on < 3 ? 'warning' : 'closed') });
-  if (rail && rail.gateAhead) crowd.gate = rail.gateAhead; // (the crowd waits at a closed level crossing)
-  // what a walker meets of a railway rail.js draws (issue 399): its platforms' furniture, and its bed where it stands more
-  // than a step over the ground (an embankment), but not where a road or a path crosses it
-  if (rail && (rail.solids || rail.bed)) {
-    const boxRing = b => { const fx = Math.sin(b.h), fy = Math.cos(b.h), lx = -fy, ly = fx, r = [];
-      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) r.push(b.x + fx * b.hl * u + lx * b.hw * v, b.y + fy * b.hl * u + ly * b.hw * v);
-      return [r]; };
-    for (const b of rail.solids || []) nav.col.add(boxRing(b), b.zlo, b.zhi, nav.LFINE, -1);
-    const xs = rail.crossings || [];
-    for (const b of rail.bed || []) {
-      let g = Infinity; // (the lowest ground across it: a bed across a slope stands over its downhill side)
-      for (const v of [-1.6, 0, 1.6]) { const x = b.x - Math.cos(b.h) * v, y = b.y + Math.sin(b.h) * v, f = nav.floorAt(x, y, b.top + 0.3); g = Math.min(g, nav.terrain(x, y), f ? f.z : Infinity); }
-      if (b.top - g < 0.2 || xs.some(c => Math.hypot(c.x - b.x, c.y - b.y) < (c.width_m || 6) / 2 + 3)) continue;
-      nav.col.add(boxRing(b), g - 1, b.top + 0.6, nav.LFINE, -1); // (to over a walker's knee beside it: a low bed is no step to take onto the line)
-    }
-  }
-  // a railway's trains: the modelled stock in place of the stand-ins, when it has loaded
-  if (rail && rail.useModels) new THREE.GLTFLoader().load('assets/vehicles/trains.glb', g => { try { rail.useModels(g.scene); } catch (e) { console.warn('Train models unavailable, using simple ones:', e); } }, undefined, e => console.warn('Train models unavailable, using simple ones:', e));
   // a main line's trains past its station, where the city has them (trains.js): heard from the camera
   const trains = G.trains && window.OETrains ? OETrains.create(world, G, { hour: () => clock.min / 60, listener: () => ({ x: camera.position.x, y: -camera.position.z, z: camera.position.y, under: sndPlace === 'deck' }), warm: obj => firstFramed.then(() => warmFor(obj)) }) : null; // (a train's cars after the first frame: none runs on the title's first frames)
-  // ridden the way rail.js's trains are, where the city has no rail.js line (trains.js ride: its stations, the trains
-  // standing at them, boarding, the next stop and getting off)
-  if (!rail && trains && trains.ride) rail = trains.ride;
-  const railRide = () => (G.rail && (G.rail.funicular || G.rail.gondola || G.rail.train)) || {}; // the line a rider takes: a funicular or a gondola
+  // the railway a walker rides (trains.js ride: its stations, the trains standing at them, boarding, the next stop and
+  // getting off)
+  const rail = trains && trains.ride ? trains.ride : null;
   // (a main line's station is on its viaduct: only its platforms' level is the station, not the street under it)
   const railStation = (x, y, r = 25, z = null) => (rail ? rail.stations.find(st => Math.hypot(st.x - x, st.y - y) < (st.r || r) && (!st.deck || z == null || Math.abs(z - st.z) < 3)) : null);
   // neighbourhood signs, things to look at and conversations to overhear (places.js), and lifts between a
@@ -2512,7 +2487,6 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       out.push(b);
     }
     for (const o of [myCar, ride, ...leftCars, ...(pursuit ? pursuit.cars() : [])]) if (o && o !== but && Math.hypot(stOf(o).x - x, stOf(o).y - y) < r + 5) { const b = (o.D || o.drv).box(); if (o.chase) b.onHit = () => pursuit.touch(o); out.push(b); } // (and a pursued taxi or bicycle: solid to your car, a bump into it, and only into it, the chase's end: pursuit.js touch, jolt)
-    if (rail && rail.trainBoxes) for (const b of rail.trainBoxes()) if (Math.abs(b.x - x) < r + b.hl && Math.abs(b.y - y) < r + b.hl) out.push(b); // (a train's bodies)
     // (and the helicopter's hull, cabin and tail boom, wherever it stands or hovers within reach, unless you are in it: a
     // walker, a guide dog and a car are kept out of it as out of a car; nothing kept anyone out of it before)
     if ((heli.group.visible || heliOnRoad()) && player.mode !== 'heli' && Math.hypot(heli.st.x - x, heli.st.y - y) < r + 8) for (const b of heli.boxes()) out.push(b);
@@ -4646,7 +4620,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   const VIEWS = (m, short) => (short ? OEI18n.t('dyn.game.viewshort.' + m) : OEI18n.t('dyn.game.view.' + m)); // (chase, cockpit, bird, cabin, cab: the toast, and its short name in a hint)
   const onTrain = () => player.mode === 'rail' && player.vehicle && player.vehicle.train;
-  const viewOrder = () => (player.mode === 'heli' ? ['chase', 'cockpit', 'bird'] : onTrain() ? (rail.train && rail.train.modelled ? ['chase', 'cabin', 'cab'] : ['chase']) : ['chase', 'bird']);
+  const viewOrder = () => (player.mode === 'heli' ? ['chase', 'cockpit', 'bird'] : onTrain() ? ['chase'] : ['chase', 'bird']);
   const nextViewOf = m => { const o = viewOrder(); return o[(o.indexOf(m) + 1) % o.length]; };
   function nextView() {
     cam.mode = nextViewOf(cam.mode);
@@ -4768,9 +4742,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const st = railStation(player.x, player.y, 25, player.z);
     if (st && (rail.cars.length || st.deck)) {
       // (a railway's station: the train standing nearest you, of the two directions' at a loop)
-      const car = rail.cars.filter(c => rail.stationOf(c.id) === st && (!c.train || rail.nextStop(c))).sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0], other = rail.stations.find(o => o !== st);
+      const car = rail.cars.filter(c => rail.stationOf(c.id) === st && (!c.train || rail.nextStop(c))).sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
       if (car && car.train && bounds) return { key: '', text: OEI18n.t('game.rail.runs_on_to', { name: st.name, to: rail.towards(car) }) }; // (bounds.js)
-      if (car) return { key: 'E', text: car.train ? OEI18n.t('game.rail.board_train', { line: car.line || railRide().name || OEI18n.t('game.rail.train'), to: rail.towards(car) }) : OEI18n.t('game.rail.board_funicular', { line: railRide().name || OEI18n.t('game.rail.funicular'), to: other.name }), act: () => boardRail(car, st) };
+      if (car) return { key: 'E', text: OEI18n.t('game.rail.board_train', { line: car.line || OEI18n.t('game.rail.train'), to: rail.towards(car) }), act: () => boardRail(car, st) };
       if (st.train && bounds) return { key: '', text: OEI18n.t('game.rail.runs_on', { name: st.name }) };
       if (st.train) return { key: 'E', text: (waitRail === st ? OEI18n.t('game.rail.next_stop_waiting', { name: st.name, t: fmtSec(rail.eta(st)) }) : OEI18n.t('game.rail.next_wait', { name: st.name, t: fmtSec(rail.eta(st)) })), act: () => { waitRail = waitRail === st ? null : st; } };
       return { key: '', text: OEI18n.t('game.rail.next_car', { name: st.name, t: fmtSec(rail.eta()) }) };
@@ -4909,12 +4883,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   function boardRail(car, st) {
     player.mode = 'rail'; player.vehicle = car; car.rider = true; car.moved = false; car.from = st.id; car.fromAt = [st.x, st.y]; waitRail = null;
-    if (life) life.emit('board', { kind: 'rail', from: st.id, name: st.name, route: car.line || railRide().name || '' });
+    if (life) life.emit('board', { kind: 'rail', from: st.id, name: st.name, route: car.line || '' });
     cam.yaw = car.h + 1.4; cam.dist = 30; cam.pitch = 0.3;
     if (car.mainline) { player.rig.root.visible = false; cam.dist = 11; cam.pitch = 0.16; } // (in the car, seen only through its windows; the camera close beside it, under a station's roof)
     blendFrom(1, true);
-    if (car.train) { const nx = rail.nextStop(car); H.toast((nx ? OEI18n.t('game.rail.aboard_next', { line: car.line || railRide().name || OEI18n.t('game.rail.train'), to: rail.towards(car), next: nx ? nx.name : '', view: rail.train && rail.train.modelled ? OEI18n.t('game.rail.aboard_view') : '' }) : OEI18n.t('game.rail.aboard', { line: car.line || railRide().name || OEI18n.t('game.rail.train'), to: rail.towards(car), next: nx ? nx.name : '', view: rail.train && rail.train.modelled ? OEI18n.t('game.rail.aboard_view') : '' }))); return; }
-    H.toast(OEI18n.t('game.rail.aboard_funicular', { line: railRide().name || OEI18n.t('game.rail.funicular'), note: railRide().note || '' }));
+    { const nx = rail.nextStop(car); H.toast((nx ? OEI18n.t('game.rail.aboard_next', { line: car.line || OEI18n.t('game.rail.train'), to: rail.towards(car), next: nx ? nx.name : '', view: '' }) : OEI18n.t('game.rail.aboard', { line: car.line || OEI18n.t('game.rail.train'), to: rail.towards(car), next: nx ? nx.name : '', view: '' }))); return; }
   }
   function alightRail() {
     const car = player.vehicle, here = rail.stationOf(car.id);
@@ -4927,7 +4900,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     player.mode = 'foot'; player.vehicle = null;
     [player.x, player.y, player.z] = p;
     cam.distTo = FOOT.dist; cam.pitchTo = FOOT.pitch; blendFrom(0.8, true); // (in from the train's 30 m to over your shoulder, eased: on foot it was left out there)
-    if (life && car.moved) life.emit('ride', { kind: 'rail', from: car.from, to: here.id, name: here.name, route: car.line || railRide().name || '', m: car.fromAt ? Math.hypot(here.x - car.fromAt[0], here.y - car.fromAt[1]) : 0 });
+    if (life && car.moved) life.emit('ride', { kind: 'rail', from: car.from, to: here.id, name: here.name, route: car.line || '', m: car.fromAt ? Math.hypot(here.x - car.fromAt[0], here.y - car.fromAt[1]) : 0 });
     goals.railed(car.from, here.id);
     save();
   }
@@ -6587,7 +6560,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         const q = rail.riderPos && rail.riderPos(c);
         // (a train leaving the map: off at its last station here, as its doors close)
         if (c.train && c.moved && rail.stationOf(c.id) && !rail.nextStop(c) && rail.departsIn(c) < 2) { H.toast(OEI18n.t('game.rail.last_stop', { name: rail.stationOf(c.id).name, to: rail.towards(c) })); alightRail(); }
-        else if (q) { player.x = q.x; player.y = q.y; player.z = q.z; player.h = q.h + Math.PI; } // in a gondola cabin, in a train
+        else if (q) { player.x = q.x; player.y = q.y; player.z = q.z; player.h = q.h + Math.PI; } // in the train
         else { player.x = c.x + Math.sin(c.h) * 3; player.y = c.y + Math.cos(c.h) * 3; player.z = c.z + 0.6 + Math.sin(c.pitch) * 3; player.h = c.h + Math.PI; }
       }
     }
@@ -6692,9 +6665,6 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // the move is left to its driver (soft: the traffic doesn't wait on it), so that one swinging out
     // round a queue and a car coming the other way never wait on each other for good
     cars.extra.length = 0;
-    if (rail && rail.trainBoxes) { // a railway, to the traffic: each body of its trains (a closed crossing is junctions.js addRail's, above)
-      for (const b of rail.trainBoxes()) if (Math.abs(b.x - cx) < 700 && Math.abs(b.y - cy) < 700) cars.extra.push({ id: 'train', x: b.x, y: b.y, z: b.z, h: b.h, half: b.hl + 0.4, hw: b.hw + 0.3, v: 0, line: 0, top: b.top, soft: false, ps: null, np: 0, mv: null, live: true });
-    }
     for (const o of [myCar, ride, ...leftCars, ...(pursuit ? pursuit.cars() : [])]) if (o) {
       // (your car with the autopilot at its wheel is read as a ride with you in it is: by its driver's own state, its way
       // ahead and its way across a junction, under its own name, so that a ride near it is still told from it)
@@ -7601,15 +7571,6 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     live.up.set(0, 1, 0);
     const veh = player.mode === 'car' ? myCar : player.mode === 'ride' ? ride : null, vs = veh && stOf(veh);
     if (veh && cam.mode === 'cabin') { cabinView(dt, veh, vs); return; }
-    if (onTrain() && cam.mode !== 'chase') { // the eyes of someone in the train (rail.js eye), looking where you drag
-      const e = rail.eye(player.vehicle, cam.mode), yaw = e.h + cam.lookYaw, p = cam.lookPitch + e.pitch * Math.cos(cam.lookYaw);
-      eye.copy(W(e.x, e.y, e.z));
-      live.pos.copy(eye);
-      live.look.set(eye.x + Math.sin(yaw) * Math.cos(p) * 10, eye.y + Math.sin(p) * 10, eye.z - Math.cos(yaw) * Math.cos(p) * 10);
-      live.half = 170;
-      camTarget.copy(eye); camSmooth.copy(eye);
-      return;
-    }
     if (furnishing()) { // arranging the flat: the room seen from high in it, turned about its middle (furnish.js lens)
       const s = home.furnish.lens(dt, camera.aspect || 1.6);
       if (s) { eye.copy(s.pos); live.pos.copy(eye); live.look.copy(s.look); live.half = 170; camTarget.copy(eye); camSmooth.copy(eye); player.rig.root.visible = s.me; pastimeLens = s; return; }
@@ -8542,16 +8503,14 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         ${walk > 20 ? `<div><b class="num">${Math.round(walk)} m</b><span>${OEI18n.t('game.hud.pickup.walk')}</span></div>` : ''}
         <p class="note">${OEI18n.t('game.hud.pickup.note', { what: (o.phase === 'coming' ? (walk > 20 ? OEI18n.t('game.hud.pickup.follow') : OEI18n.t('game.hud.pickup.wait')) : OEI18n.t('game.hud.pickup.get_in')), end: (o.kind === 'hire' ? OEI18n.t('game.hud.pickup.end_hire') : OEI18n.t('game.hud.pickup.end')) })}</p>`;
     } else if (player.mode === 'rail') {
-      const c = player.vehicle, F = rail.funicular, here = rail.stationOf(c.id);
+      const c = player.vehicle, here = rail.stationOf(c.id);
       el.hidden = false;
       if (c.train) {
         const nx = rail.nextStop(c);
-        el.innerHTML = `<div><b>${c.line || railRide().name || OEI18n.t('game.hud.rail.train')}</b><span>${OEI18n.t('game.hud.rail.for', { name: c.name, to: rail.towards(c) })}</span></div><div><b class="num">${(c.speed * 3.6).toFixed(0)}</b><span>km/h</span></div>
+        el.innerHTML = `<div><b>${c.line || OEI18n.t('game.hud.rail.train')}</b><span>${OEI18n.t('game.hud.rail.for', { name: c.name, to: rail.towards(c) })}</span></div><div><b class="num">${(c.speed * 3.6).toFixed(0)}</b><span>km/h</span></div>
         <div><b>${here ? here.name : nx ? nx.name : rail.towards(c)}</b><span>${(here ? OEI18n.t('game.hud.rail.standing') : OEI18n.t('game.hud.rail.next'))}</span></div>
         <p class="note">${OEI18n.t('game.hud.rail.note', { here: here ? OEI18n.t('game.hud.rail.departs', { off: c.moved ? OEI18n.t('game.hud.get_off') : '', t: fmtSec(rail.departsIn(c)) }) : '', view: VIEWS(nextViewOf(cam.mode), true), skip: (skip ? OEI18n.t('game.hud.normal_speed') : OEI18n.t('game.hud.skip_ahead')), drag: cam.mode === 'chase' ? '' : OEI18n.t('game.hud.rail.drag') })}</p>`;
-      } else el.innerHTML = `<div><b>${railRide().name || OEI18n.t('game.hud.funi')}</b><span>${c.name}</span></div><div><b class="num">${Math.round(c.z)} m</b><span>${OEI18n.t('game.hud.funi.datum')}</span></div>
-        <div><b class="num">${Math.round(Math.tan(Math.abs(c.pitch)) * 100)}%</b><span>${OEI18n.t('game.hud.funi.gradient')}</span></div><div><b class="num">${(c.speed * 3.6).toFixed(0)}</b><span>km/h</span></div>
-        <p class="note">${OEI18n.t('game.hud.funi.note', { here: here ? (c.moved ? OEI18n.t('game.hud.get_off') : OEI18n.t('game.hud.funi.departs', { t: fmtSec(F.cyc.t) })) : '', skip: (skip ? OEI18n.t('game.hud.normal_speed') : OEI18n.t('game.hud.skip_ahead')) })}</p>`;
+      }
     } else el.hidden = true;
   }
 

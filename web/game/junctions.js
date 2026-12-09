@@ -512,7 +512,7 @@ window.OEJunctions = (function () {
     });
     const innerLine = line => J.some(j => j.inner.has(line));
     if (midCrossings) { midAt(midCrossings.signals, true); midAt(midCrossings.zebra, false); }
-    // A level crossing (#355; the railway is rail.js's): where a track crosses a road at (x, y), w metres of rail
+    // A level crossing (#355; none on this map yet, tools/autopilot_step.js railStep lays one to check it): where a track crosses a road at (x, y), w metres of rail
     // corridor along the road. To the traffic it is a crossing between junctions with lights of its own: an arm for
     // the traffic heading for each end of the piece, its stop line 2.5 m short of the corridor, red while the
     // crossing is shut (state(): 'open', 'warning' for the first seconds of its alarm, when a car that can stop

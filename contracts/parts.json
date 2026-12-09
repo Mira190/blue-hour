@@ -472,7 +472,6 @@
     "web/game/autopilot.js",
     "web/game/junctions.js",
     "web/game/trips.js",
-    "web/game/rail.js",
     "web/game/trains.js",
     "web/game/pilot.js",
     "web/game/rides.js",
@@ -516,9 +515,6 @@
      "RANK",
      "create",
      "lineOn"
-    ],
-    "OERail": [
-     "create"
     ],
     "OETrains": [
      "create"
@@ -681,7 +677,6 @@
    "offers": {
     "OEAudio": [
      "announce",
-     "bell",
      "car",
      "chime",
      "cicadas",
@@ -701,7 +696,6 @@
      "horn",
      "hush",
      "indicator",
-     "kan",
      "lift",
      "liftChime",
      "made",
@@ -964,7 +958,6 @@
      "player",
      "playerChar",
      "presetTime",
-     "rail",
      "reduced",
      "renderPassport",
      "ride",
@@ -1226,7 +1219,6 @@
      "lin",
      "load",
      "loadLine",
-     "railGlint",
      "readAsync",
      "readShare",
      "settleUnderFloors",

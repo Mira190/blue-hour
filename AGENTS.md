@@ -341,9 +341,9 @@ thirty is drawn). So:
   script (`pipeline/meshopt.py`, needs Node); `tools/check.sh` fails on one that is not. A model
   written another way: `node pipeline/meshopt_glb.mjs <file.glb>`. Every `GLTFLoader` the page makes
   has three.js's `MeshoptDecoder` set (`web/index.html`).
-- The trains (`web/assets/vehicles/railstock.glb`, the main-line commuter stock, and `trains.glb`)
-  are built by `python blender/build_railstock.py` and `python blender/build_trains.py`;
-  `web/game/trains.js` and `web/game/rail.js` run them.
+- The trains (`web/assets/vehicles/railstock.glb`, the stock of the lines through Shibuya) are built by
+  `python blender/build_railstock.py`; `web/game/trains.js` runs them, and docs/RAIL.md holds the real lines they
+  are built from.
 - To change a vehicle, edit `blender/build_vehicles.py` and rebuild with
   `python blender/build_vehicles.py` (or `--only cars`, needs `pip install bpy==5.2.3`).
   For the trees, edit `blender/build_trees.py` and run `python blender/build_trees.py`.

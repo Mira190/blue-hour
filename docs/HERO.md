@@ -1063,8 +1063,7 @@ thing to walk round and never a step to take onto it; and the cheeks of the four
 step to the top (the landmark has the steps as a floor and nothing as their sides, so a walker going along beside a
 flight was kept off it by their middle alone and half their body went into it: the owner's screenshot, November 2026;
 the first step, 0.2 m, stays open to be stepped onto from the side). `tools/sky_walk.js` walks into each cheek and along
-it, and fails if the walker's middle comes within 0.28 m of it. `game.js` lays them into the collision world as walls, as a
-railway's platform furniture is (rail.js `solids`), for the player, the guide and the camera alike. None of the walks
+it, and fails if the walker's middle comes within 0.28 m of it. `game.js` lays them into the collision world as walls, for the player, the guide and the camera alike. None of the walks
 gets in now (0 of 46). Any hero level can carry boxes; the Scramble's own furniture was already solid (its guard
 pipes are the landmarks' runs, its posts and planters `posts` and `rounds`). Two benches stood 3 m in line past the
 escalators' heads, where a walker stepping off was then stopped by one: the benches keep 6 m clear past each flight's
