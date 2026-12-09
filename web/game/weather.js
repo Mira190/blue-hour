@@ -214,6 +214,8 @@ vec2 oeRipple(vec2 xz, float camD) {
 { vec4 oeP = vec4(transformed, 1.0); vec3 oeNo = objectNormal;
 #ifdef USE_INSTANCING
   oeP = instanceMatrix * oeP; oeNo = mat3(instanceMatrix) * oeNo;
+#elif defined(USE_BATCHING)
+  oeP = batchingMatrix * oeP; oeNo = mat3(batchingMatrix) * oeNo;
 #endif
   vOeW = (modelMatrix * oeP).xyz; vOeN = normalize(mat3(modelMatrix) * oeNo); }`);
       // a material that projects its vertices itself (the far trees' cards, trees.js): its position is the world's

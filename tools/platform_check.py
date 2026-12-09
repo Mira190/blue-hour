@@ -80,9 +80,10 @@ def main():
                 fails.append(f"floor: {name}, over track {tid}: {off[k]:.2f} m over the rail at {edge[k].round(1).tolist()}, "
                              f"the source's {src['floor_over_rail_m']} m (±{tol['floor_m'] + slack:.2f}, stored)")
         w = np.linalg.norm(a - b, axis=1).max()
-        if w > src["width_max_m"] + tol["width_m"]:
+        if w > src["width_max_m"] + src.get("width_tol_m", tol["width_m"]):
             fails.append(f"width: {name}: {w:.1f} m wide, the source's at most {src['width_max_m']} m")
     fails += exact(city, S, tol)
+    fails += hero_islands(city, S)
     # the builder reads its figures from the source, never writes its own
     rail = open(os.path.join(ROOT, "cities", city, "rail.py"), encoding="utf8").read() if os.path.exists(os.path.join(ROOT, "cities", city, "rail.py")) else ""
     geo = os.path.join(ROOT, "web", "buildings-geo.js")
@@ -99,6 +100,31 @@ def main():
         print("FAIL", f)
     print(f"platform_check: {n} platform(s) of {city} held to stations.json; {len(fails)} fault(s)")
     return 1 if fails else 0
+
+
+def hero_islands(city, S):
+    """A station a hero level builds (the Ginza line's, cities/<city>/hero_ginza.py island()): its island's width
+    against the source, and the level reading its floor and edges from it."""
+    path = os.path.join(ROOT, "cities", city, "hero_ginza.py")
+    src = S["platforms"].get(f"{city}-ginza")
+    if not os.path.exists(path) or src is None:
+        return []
+    out = []
+    text = open(path, encoding="utf8").read()
+    if 'stations.json' not in text or re.search(r"^(FLOOR_M|EDGE_M|DOOR_H)\s*=\s*[0-9.]+", text, re.M):
+        out.append("builder: hero_ginza.py writes the Ginza island's figures itself; it reads stations.json")
+    sys.path[:0] = [os.path.join(ROOT, "pipeline"), os.path.join(ROOT, "cities", city)]
+    import hero_ginza as H
+    got = H.island(H.Envelope())
+    if got is None:
+        return out + ["source: the Ginza line's island: OpenStreetMap has no platform in its station"]
+    us, vs, vn = got
+    w = vn - vs - 2 * src["edge_from_track_m"]
+    if w.max() > src["width_max_m"] + src.get("width_tol_m", S["tolerance"]["width_m"]) or w.min() < 2.0:
+        out.append(f"width: the Ginza island {w.min():.1f} to {w.max():.1f} m wide, the source's about {src['width_max_m']} m")
+    if abs((us[-1] - us[0]) - src.get("length_m", us[-1] - us[0])) > 0.1 * src.get("length_m", 1e9):
+        out.append(f"length: the Ginza island {us[-1] - us[0]:.0f} m long, the source's about {src['length_m']} m")
+    return out
 
 
 def exact(city, S, tol):

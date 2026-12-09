@@ -1,5 +1,5 @@
 {
- "note": "The railway in and round the hero level (docs/RAIL.md): the Yamanote's overhead line along the tracks and its bridge from Hachiko, the Ginza line's station from Meiji-dori and from frame 5's place, and both from the air. JR Shibuya's two islands out of the box over Route 246 (cities/shibuya/jr_platform.py): on each, across the tracks, from the street, from a car and from the air.",
+ "note": "The railway in and round the hero level (docs/RAIL.md): the Yamanote's overhead line along the tracks and its bridge from Hachiko, the Ginza line's station from Meiji-dori and from frame 5's place, and both from the air. JR Shibuya's two islands out of the box over Route 246 (cities/shibuya/jr_platform.py): on each, across the tracks, from the street, from a car and from the air. pf_yamanote, pf_saikyo and pf_across stand inside the new south exit's building (渋谷駅新南口, OpenStreetMap w1350895889, 23.5 m), which the islands run into: \"inside\": true.",
  "times": {
   "day": "13:00",
   "dusk": "sunset+15",
@@ -47,6 +47,48 @@
     14
    ],
    "fov": 55
+  },
+  {
+   "name": "jr_track",
+   "eye": [
+    441,
+    -952,
+    9.3
+   ],
+   "look": [
+    437,
+    -900,
+    7.9
+   ],
+   "fov": 55
+  },
+  {
+   "name": "jr_signal",
+   "eye": [
+    417,
+    -926,
+    11.0
+   ],
+   "look": [
+    425.7,
+    -898,
+    10.0
+   ],
+   "fov": 35
+  },
+  {
+   "name": "jr_signal_s",
+   "eye": [
+    447,
+    -948,
+    9.6
+   ],
+   "look": [
+    443,
+    -972,
+    9.8
+   ],
+   "fov": 40
   },
   {
    "name": "ginza_station",
@@ -102,7 +144,8 @@
     -1185,
     12.0
    ],
-   "fov": 60
+   "fov": 60,
+   "inside": true
   },
   {
    "name": "pf_saikyo",
@@ -116,7 +159,8 @@
     -1300,
     11.2
    ],
-   "fov": 60
+   "fov": 60,
+   "inside": true
   },
   {
    "name": "pf_across",
@@ -130,7 +174,8 @@
     -1211,
     11.6
    ],
-   "fov": 55
+   "fov": 55,
+   "inside": true
   },
   {
    "name": "pf_street",
@@ -173,6 +218,20 @@
     22
    ],
    "fov": 50
+  },
+  {
+   "name": "car_led",
+   "eye": [
+    442.5,
+    -974,
+    8.4
+   ],
+   "look": [
+    438,
+    -986,
+    8.9
+   ],
+   "fov": 40
   }
  ]
 }

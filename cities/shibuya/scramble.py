@@ -79,6 +79,16 @@ MATERIALS = {
     "x_ballast": {"color": "#6f6a63", "roughness": 1.0, "metalness": 0.0, "pattern": "granite", "joints_m": [0, 0]},
     "x_sleeper": {"color": "#9a968e", "roughness": 0.9, "metalness": 0.0},
     "x_rail_steel": {"color": "#8a8580", "roughness": 0.35, "metalness": 0.85},
+    # the lineside (docs/RAIL.md "The JR viaduct's lineside"): the rail's web and foot in mill scale and rust, the
+    # baseplates under it, the cable troughs' precast lids, the colour-light signals and ATS-P's yellow beacons
+    "x_rail_web": {"color": "#5d4a3c", "roughness": 0.8, "metalness": 0.3},
+    "x_fastening": {"color": "#35332f", "roughness": 0.7, "metalness": 0.3},
+    "x_trough": {"color": "#b2aea5", "roughness": 0.9, "metalness": 0.0, "pattern": "granite", "joints_m": [0.6, 0.0]},
+    "x_sig_black": {"color": "#17191b", "roughness": 0.55, "metalness": 0.0},
+    "x_sig_lens": {"color": "#202426", "roughness": 0.15, "metalness": 0.0},
+    "x_sig_green": {"color": "#1c7a55", "roughness": 0.2, "metalness": 0.0, "emissive": "#38ffb0", "glow": 6.0, "glow_day": 3.0},
+    "x_sig_yellow": {"color": "#9a6a12", "roughness": 0.2, "metalness": 0.0, "emissive": "#ffb428", "glow": 6.0, "glow_day": 3.0},
+    "x_ats": {"color": "#d8b21c", "roughness": 0.6, "metalness": 0.0},
     "x_wire": {"color": "#26292c", "roughness": 0.6, "metalness": 0.4},
     # (the overhead line's porcelain insulators: glazed brown, with a sheen)
     "x_insulator": {"color": "#5d3a2a", "roughness": 0.25, "metalness": 0.0},
@@ -1278,20 +1288,85 @@ def jr_lines(K, A, D):
         xa, xb = np.interp(yy, ys, west), np.interp(yy, ys, east)
         g = D.ground((xa + xb) / 2, yy)
         box(conc, frame((xa, yy), (xb - xa, 0)), 0, xb - xa, (-1.2 if s_ < 0 else 0.0), (0.0 if s_ < 0 else 1.2), g - 0.3, zb - JR["girder_m"] + 0.2, uvm=True)
-    # the rails on their sleepers (the JR lines' 1,067 mm gauge, rail_lines.json; a sleeper every 0.6 m)
+    jr_track_form(K, tracks, ys, west, east, zb, zr)
+    jr_overhead(K, tracks, ys, west, east, zb, zr)
+
+
+def jr_track_form(K, tracks, ys, west, east, zb, zr):
+    """The track and its lineside on the JR viaduct, as the lines through Shibuya are laid (docs/RAIL.md): each track on
+    its own ballast bed, the crib up to the sleepers' tops and a shoulder falling at about 1 in 2 to the deck; prestressed
+    concrete sleepers every 0.6 m, a baseplate under each rail; the 50 kg rail as it stands (head, web and foot, 1,067 mm
+    apart, rail_lines.json); a cable trough with precast lids along each parapet; a three-light colour signal on the left of
+    each outer track, facing its trains (Japan runs on the left: the west track northbound, the east southbound); and
+    ATS-P's yellow beacons between the rails on the approach to each."""
     half_g = _sibling("rail").GAUGE["yamanote"] / 2
-    rail, sleeper = K["x_rail_steel"], K["x_sleeper"]
+    sl_top, crib = zr - 0.175, zr - 0.21          # a sleeper's top, and the ballast's crib just under it
+    ballast, sleeper, plate = K["x_ballast"], K["x_sleeper"], K["x_fastening"]
+    head, web = K["x_rail_steel"], K["x_rail_web"]
+    yy_ = np.arange(JR["y0"], JR["y1"] + 0.01, 2.5)
+
+    def strip(m, t, oa, ob, za, zb_, uvm=False):
+        """A band along track t from offset oa to ob (metres east of its centre), at heights za to zb_."""
+        for k in range(len(yy_) - 1):
+            y, y2 = yy_[k], yy_[k + 1]
+            x, x2 = x_at(t, y), x_at(t, y2)
+            m.quad(np.array([x + oa, y, za]), np.array([x + ob, y, zb_]), np.array([x2 + ob, y2, zb_]), np.array([x2 + oa, y2, za]),
+                   [[0, y], [abs(ob - oa) + abs(zb_ - za), y], [abs(ob - oa) + abs(zb_ - za), y2], [0, y2]] if uvm else None)
     for t in tracks:
-        y = JR["y0"]
+        # the bed: the crib between the sleepers' ends, the shoulders down to the deck either side
+        strip(ballast, t, -1.35, 1.35, crib, crib, True)
+        strip(ballast, t, 1.35, 2.1, crib, zb, True)
+        strip(ballast, t, -2.1, -1.35, zb, crib, True)
+        # the sleepers: a top and its two long faces down into the crib; a baseplate under each rail
+        y = JR["y0"] + 0.3
         while y < JR["y1"]:
             x = x_at(t, y)
-            sleeper.quad(np.array([x - 1.0, y - 0.1, zb + 0.14]), np.array([x + 1.0, y - 0.1, zb + 0.14]), np.array([x + 1.0, y + 0.1, zb + 0.14]),
-                         np.array([x - 1.0, y + 0.1, zb + 0.14]))   # (only their tops: the bed is seen from below or from afar)
+            P = frame((x, y), (1, 0))
+            sleeper.quad(P(-1.0, -0.11, sl_top), P(1.0, -0.11, sl_top), P(1.0, 0.11, sl_top), P(-1.0, 0.11, sl_top))
+            sleeper.quad(P(-1.0, -0.12, crib - 0.02), P(1.0, -0.12, crib - 0.02), P(1.0, -0.11, sl_top), P(-1.0, -0.11, sl_top))
+            sleeper.quad(P(1.0, 0.12, crib - 0.02), P(-1.0, 0.12, crib - 0.02), P(-1.0, 0.11, sl_top), P(1.0, 0.11, sl_top))
+            for off in (-half_g, half_g):
+                plate.quad(P(off - 0.16, -0.09, sl_top + 0.012), P(off + 0.16, -0.09, sl_top + 0.012), P(off + 0.16, 0.09, sl_top + 0.012), P(off - 0.16, 0.09, sl_top + 0.012))
             y += 0.6
+        # the rails: the head (rubbed bright on top), the web, the foot
         for off in (-half_g, half_g):
-            path = [np.array([x_at(t, yy) + off, yy, zr - 0.08]) for yy in np.arange(JR["y0"], JR["y1"] + 0.1, 5.0)]
-            rail.tube(path, 0.04, 4)
-    jr_overhead(K, tracks, ys, west, east, zb, zr)
+            path = [np.array([x_at(t, yy) + off, yy, zr - 0.035]) for yy in yy_]
+            head.tube(path, 0.034, 6)
+            strip(web, t, off - 0.008, off - 0.008, sl_top + 0.025, zr - 0.06)
+            strip(web, t, off + 0.008, off + 0.008, zr - 0.06, sl_top + 0.025)
+            strip(web, t, off - 0.065, off + 0.065, sl_top + 0.02, sl_top + 0.02)
+    # the cable troughs along each parapet: their lids, and their face to the track
+    lid = zb + 0.28
+    for k in range(len(ys) - 1):
+        y, y2 = ys[k], ys[k + 1]
+        for xs, side in ((west, -1), (east, 1)):
+            a0, b0_ = xs[k] - side * 0.12, xs[k + 1] - side * 0.12      # its back to the wall
+            a1, b1_ = xs[k] - side * 0.5, xs[k + 1] - side * 0.5        # its face
+            q = [np.array([a0, y, lid]), np.array([b0_, y2, lid]), np.array([b1_, y2, lid]), np.array([a1, y, lid])]
+            K["x_trough"].quad(*(q if side > 0 else q[::-1]), [[0, y], [0, y2], [0.38, y2], [0.38, y]] if side > 0 else [[0.38, y], [0.38, y2], [0, y2], [0, y]])
+            f = [np.array([a1, y, zb]), np.array([b1_, y2, zb]), np.array([b1_, y2, lid]), np.array([a1, y, lid])]
+            K["x_jr_concrete"].quad(*(f if side < 0 else [f[1], f[0], f[3], f[2]]))
+    # the signals: the outer tracks', each on the left of its trains, a three-lamp head facing them; the west track's
+    # (northbound, its trains from the south) shows green, the east's (southbound) yellow
+    west_t = min(tracks, key=lambda t: x_at(t, (JR["y0"] + JR["y1"]) / 2))
+    east_t = max(tracks, key=lambda t: x_at(t, (JR["y0"] + JR["y1"]) / 2))
+    for t, y_sig, side, lit in ((west_t, JR["y1"] - 38.0, -1, K["x_sig_green"]), (east_t, JR["y0"] + 44.0, 1, K["x_sig_yellow"])):
+        x = x_at(t, y_sig) + side * 2.3       # (the head's inner edge 2.06 m from the track's centre: outside the cars' 1.9 m)
+        face = -1 if side < 0 else 1                   # facing south (-y) for the northbound, north for the southbound
+        P = frame((x, y_sig), (0, face))               # u toward the trains it faces, v to its left
+        box(K["x_sig_black"], P, -0.06, 0.06, -0.06, 0.06, zb + 0.28, zr + 3.55)                # the mast
+        box(K["x_sig_black"], P, 0.06, 0.1, -0.24, 0.24, zr + 2.35, zr + 3.43)                 # the back plate
+        for n in range(3):                             # Japan's three-light head: red at the foot, yellow, green at the top
+            zc = zr + 2.55 + n * 0.32
+            m = lit if n == (1 if lit is K["x_sig_yellow"] else 2) else K["x_sig_lens"]
+            box(m, P, 0.1, 0.12, -0.09, 0.09, zc - 0.09, zc + 0.09)                              # the lens
+            box(K["x_sig_black"], P, 0.1, 0.3, -0.12, 0.12, zc + 0.1, zc + 0.12)                # its hood
+        # ATS-P's beacons on the approach: at 20, 80 and 180 m before it (those inside the corridor drawn)
+        for d in (20.0, 80.0, 180.0):
+            yb = y_sig + face * d
+            if JR["y0"] + 1 < yb < JR["y1"] - 1:
+                Q = frame((x_at(t, yb), yb), (0, 1))
+                box(K["x_ats"], Q, -0.25, 0.25, -0.18, 0.18, sl_top + 0.01, sl_top + 0.09)
 
 
 def jr_overhead(K, tracks, ys, west, east, zb, zr):

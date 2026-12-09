@@ -116,7 +116,11 @@ plays the first frame from the order to the second frame's goal and fails if the
 call is said, if the camera comes up before the call asks for the picture, if the world stops with her corner behind the
 camera or not in the finder once it is held there, or if a call holds the player after the first print. Stills of each beat.
 The title in three screens and who you play (`web/game/game.js` `titleScreen`, `whoAsk`, `whoPick`; docs/STORY.md *The title, as a game opens*): `tools/title_who.js` opens the page as someone who has never played and presses as a hand does (a key or a tap past the press, mouse or touch, Enter, the arrows), and fails a title that does not open on its press, a first press of a way in that begins without bringing who you play up, portraits or a file on Kagami not shown whole, a Confirm with none chosen that goes on, a choice that is not who you then are, is not kept or does not set the file's lines, a Confirm that does not take the way in asked for, and a page opened again that asks again or does not name the choice under the menu. A rig's look (`web/game/people.js` `rig.animate`, the head turned to what an NPC or the player looks at): `tools/head_spin.js` holds every NPC's rig and the player's looking beside them, with time running and then held, and fails a head that goes on turning (a look laid over the last frame's look wound Aoi's head round by the Center Gai arch, on a phone, November 2026); `tools/story_play.js` reads every head at the first beat of each Stop as well. A train's sound (`web/game/audio.js` `trainAt`, `web/game/trains.js`): `tools/train_sound.js` renders one going by under
-the Yamanote bridge and beside its viaduct, offline, to WAV, and reads its rhythm, its hiss far off and its deck's boom.
+the Yamanote bridge and beside its viaduct, offline, to WAV, and reads its rhythm, its hiss far off and its deck's boom;
+in the `audio` target it fails a rhythm under 0.5 going by, a squeal on the straight, and none on a 180 m curve. It,
+`tools/sound_render.js` and `tools/walkcalls_wav.js` render on `tools/offline_clock.js`: the page's timers on the render's
+clock, each step done when the render reaches it (a render scheduled all at once lost every one-shot its timers ended
+before it sounded: docs/SOUND.md, "A train going by").
 
 The static checks:
 

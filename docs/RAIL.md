@@ -179,6 +179,32 @@ real information; no operator's logo, artwork or typeface is copied.
 | Platform screen doors | none | JR East's target, the end of FY2028 (鉄道コム column 1526, 2026-03-29); Tokyo's barrier-free plan lists Shibuya's Yamanote platform "by FY2031" (東京都 都市整備局, tetsudo_bfree_fd_01.pdf). None announced for tracks 3 and 4 |
 | Saikyo island's place | beside the Yamanote's | moved about 350 m north from 1 June 2020 (JR East press release 2020-02-18; 乗りものニュース 93862) |
 
+**The Ginza line's island under the M arches** (`cities/shibuya/hero_ginza.py` `interior`, `island`). The station's
+glazed band was opaque glass that glowed, in front of the city's box, whose walls stood to the frames' feet. Now the box
+stops at the band's foot (`pipeline/stations.py` `TOP`, from the level's own `EDGE_UP`), the band is clear glass
+(`glass_ginza`), and through it the street sees the station inside. The island is laid between OpenStreetMap's two
+tracks of the line (`metro_osm.json`; its platform way 759134298), 107 m long and 6.2 to 13.1 m wide, its floor and
+edges from stations.json `shibuya-ginza`. The platform doors' line runs along both edges, 1.3 m high, under a ceiling
+with three LED lines along it. The interior is drawn in three materials of its own (glass, the lit floor and ceiling,
+the LED lines): each is a program the page builds when the level first shows, and seven were a 2.2 s frame on a
+runner (`mem`). After dark the ceiling and the floor are lit, and the
+band glows with them as a photograph of the station at night shows it.
+
+| Figure | Map | Source |
+|---|---|---|
+| Island's width | 6.2 to 13.1 m | about 12 m at its widest, about 6 m before; it widens toward one end (JFCC Award 2022 sheet; 新建築 2020-04). OpenStreetMap's tracks put it at 13.1 m; held to 12 m with 1.2 m for "about" and the tracks' precision |
+| Length | 107 m | about 100 m (東洋経済オンライン 322930) |
+| Rail | 26.2 m | `rail_lines.json` `lines.ginza.profile` (the rail session's) |
+| Floor over the rail, edge from the track | 1.1 m, 1.4 m | not confirmed; the 1000 series is 2,550 mm wide |
+| Platform doors | fitted, 1.3 m | fitted at every Ginza line station by the end of August 2020 (Tokyo Metro, metroNews 2020-09-04); their type, maker and height at Shibuya not confirmed |
+
+![The Ginza line's station from Meiji-dori at dusk and at night, and from the air at night](images/rail-ginza-desktop.jpg)
+
+![The same on the phone's tier](images/rail-ginza-phone.jpg)
+
+Not drawn yet: the doors' leaves and posts in detail, the stairs and escalators down to the concourse, and the trains in
+the station. Those run on the rail session's tracks, which treat the box as dark until it shows its platform.
+
 Not confirmed by any published source, and drawn from the general type until photographs of the place settle them:
 the roof's structure and column spacing, the platform's full length, the stairs' and escalators' count and places
 (they are inside the box, where the platform is not drawn), the boards' places. The sources above are news and
@@ -191,6 +217,77 @@ car, and from the air).
 
 ![The same on the phone's tier](images/rail-platforms-phone.jpg)
 
+## The JR viaduct's lineside
+
+What stands on the deck by the Scramble (`scramble.py` `jr_track_form`, December 2026), as the lines through Shibuya
+are laid: each track on its own ballast bed, the crib up to the sleepers' tops and a shoulder falling at about 1 in 2
+to the deck; prestressed concrete sleepers every 0.6 m with a baseplate under each rail; the 50 kg rail as it stands,
+its head on the sleeper 0.175 m below the rail top, the web and foot rusted brown under the rubbed head (before, the
+rail had been a round bar 0.25 m over sleepers lying flat on the ballast); a cable trough with precast lids along each
+parapet; a three-light colour signal (red at the foot, yellow, green at the top) on the left of each outer track,
+facing its trains (Japan runs on the left: the west track northbound, showing green; the east southbound, showing
+yellow), its head 2.06 m from the track's centre, outside the cars' 1.9 m; and ATS-P's yellow beacons between the rails
+20, 80 and 180 m before each signal. About 17,000 triangles more in the hero level. `tools/rail_clear.py` finds no
+solid in a train's way; views `jr_track`, `jr_signal` and `jr_signal_s` in `tools/views/shibuya-rail.json`.
+
+## What a train shows only at a halt
+
+The trains' warm-up (`trains.js`, after the first frame: game.js `warmFor`) compiles every stock's cars before one is
+drawn. What a train shows only at a halt or after dark (the open doorways, the platform doors' leaves, the head and tail
+lamps) is made when first shown and hidden till then, and the warm-up had not been given it: when the stations session
+opened the Ginza line's station (December 2026), a 1000 series stood at its platform in view, opened its doors, and the
+doorways' material was compiled in that frame, 2.2 and 3.0 s on the runners' mem check. On main it had never been seen,
+the station being dark. The warm-up now makes them and hands them over, hidden. `tools/train_warm.js` (in the `mem`
+target) opens the walk, waits for the warm-up and fails where any material of a train's mesh (`train-*`, `psd-*`) has
+no program yet, or where the doorways or a lamp were not made: without the fix it fails on the doorways.
+
+## The displays
+
+Every car's destination displays, front and side, show its line and where it goes as a full-colour LED matrix 16 dots
+high, turning between Japanese and English every 4 s as the lines' displays do (December 2026). The picture is made by
+`pipeline/rail_led.py` (`web/assets/vehicles/railstock_led.webp`, 256 by 160, a pixel a lamp, 0.2 MB on the GPU): a
+row a stock and a language, the display's shader drawing each pixel as a round lamp with dark between (at four pixels a
+drawn lamp the picture had been 1024 by 640, 3.5 MB, and a phone's budget at frame 7 was over by 1 MB); the glyphs are GNU Unifont's Japanese build (16 dots high,
+the grid an LED display's characters are drawn on; SIL Open Font License 1.1, Debian's fonts-unifont), the words ours:
+E235 山手線 · 渋谷・新宿 (JY · for Shinjuku), E233 埼京線 · 各停 大宮 (JA · Local Omiya), 湘南新宿 · 小田原 (JS ·
+Rapid Odawara), the 1000 series 銀座線 · 浅草 (G · Asakusa). `blender/build_railstock.py` (`led_front`, `led_side`) maps
+each display's face onto a row's height, the text reading left to right from outside on either side; `trains.js`
+(`ledGeos`) puts each stock's row into its own display faces, so every stock shares one display material, one pool and
+one program (a material a stock had held four pools more, 0.7 MB over a phone's budget at frame 7), and `ledTurn` turns
+the language by the texture's offset. The rows have 2 dark pixels above and below, so that a far display's smaller
+mipmap does not take the next row's colours. The display's program (a texture in a batch) shares nothing with another,
+and the pools are hidden till a car is placed in one: each pool is shown, empty, till its warm-up is done, or the
+program was compiled in the frame a pool first showed (3 s on the runners' mem check; `tools/train_warm.js` holds it).
+
+## The saloons lit at night
+
+A standing train's windows were black at night from its platform. The saloon is drawn by interior mapping
+(`trains.js` `saloon`): each pixel of the glass follows the ray from the eye into the car's inside, in the car's own
+frame. The eye was taken into that frame through `instanceMatrix` for an instanced car and `modelMatrix` alone
+otherwise, and the cars near a desktop's camera are drawn from a batch (`BatchedMesh`), whose car's place is its
+`batchingMatrix`: the eye was taken in the batch's frame, the rays went astray and met the saloon's walls far off, where
+its light had fallen to nothing. The same gap was in the weather's wet and snow (`weather.js`), the surface's detail
+(`surface.js`) and the beams' softness (`lights.js`); all four now take the batch's matrix in a batch, and
+`tools/batch_frame_check.py` (static) fails a shader block that takes an object's frame from `instanceMatrix` with no
+`USE_BATCHING` case. Seen level from a platform, the windows look straight through to the far ones: after dark those
+now give back the saloon's light, dimmed, as a carriage's glass does at night, where they had been black.
+
+## The Inokashira line
+
+Keio's Inokashira line is not drawn, for a reason in the data: OpenStreetMap (ways 33477279, 356970915, 1349961229 and
+1349961230, fetched December 2026) has it covered (`tunnel=yes`, `layer=-1`) from its platforms inside Mark City past
+Shinsen, its only open stretch 20 m at 139.6940 E, outside the hero level. Nothing of it is seen from the street the
+story is played in. It returns if the walk is taken west along Dogenzaka to Shinsen.
+## A still from inside a building
+
+The "untextured pink slab" over the lane east of the Yamanote's viaduct (a car view at eye (456, -930, 1.25), December
+2026) was no missing material: the eye stood inside a 5.8 m PLATEAU building (w138670891), and the slab was its roof seen
+from beneath. No road or footway runs through it; the game's cameras are never there. Found by drawing the buildings
+with their `bid` as colour and reading the pixel, since neither a raycast (the buildings' vertices are let go once
+uploaded) nor the collision world's pick sees a solid from within. `tools/scramble_shot.js` now says so for every still
+whose eye stands inside a solid (`EYE INSIDE <view>`, exit 3), unless the view is meant to be inside one (`"inside": true`:
+the JR islands' views, inside the new south exit's building, which the platforms run into).
+
 ## What is still to do
 
 In order: the hero first, depth before breadth (AGENTS.md).
@@ -198,7 +295,8 @@ In order: the hero first, depth before breadth (AGENTS.md).
 1. **The hero stretch at the hero bar**: the viaduct, track and lineside in view of the Scramble (ballast in its
    shoulders, sleepers with fastenings, the twin simple catenary with its feeder, the cable troughs and the walls'
    cast panels), the Yamanote and Saikyo islands, and the Ginza line's platform with trains under the M arches.
-2. **The cars**: the Ginza 1000 series and the Keio 1000 series added; every saloon lit at night as a photograph of a
+2. **The cars**: the Ginza 1000 series added (the Keio 1000 series waits on the Inokashira line being seen, above); every saloon lit at night as a photograph of a
    passing train shows it.
-3. **The timetable pattern** of each line at the blue hour, and the sound of each kind of train.
+3. **The timetable pattern** of each line at the blue hour. (The sound of each kind of train, its inverter and the
+   wheels' squeal on a tight curve, is in: docs/SOUND.md.)
 4. **The middle distance** simplified by quality tier.

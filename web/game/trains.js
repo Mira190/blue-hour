@@ -45,6 +45,15 @@ window.OETrains = (function () {
     return { L, at };
   }
 
+  // a course's curvature at d (1 / radius, m^-1): its heading 10 m either side, for the wheels' squeal on a tight curve
+  const cA = {}, cB = {}, cC = {};
+  function curveAt(c, d) {
+    c.at(d - 10, cA); c.at(d, cB); c.at(d + 10, cC);
+    const h1 = Math.atan2(cB.x - cA.x, cB.y - cA.y), h2 = Math.atan2(cC.x - cB.x, cC.y - cB.y);
+    let dh = h2 - h1; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
+    return Math.abs(dh) / 10;
+  }
+
   // ------------------------------------------------------------ the rolling stock
   // Model frame: +z forward, +y up from the top of the rail, +x to the left. Each kind of car is a list of
   // [material, geometry]; the materials are shared by every kind.
@@ -54,13 +63,15 @@ window.OETrains = (function () {
     // model: the Blender car railstock.glb draws it with (blender/build_railstock.py), its line's colours painted on
     // the materials Door, Band, Band2, Top and Face (null leaves the steel bare); lamp: the head and tail lamps'
     // place (ahead of the car's middle, out to each side, up from the rail)
-    e235: { len: 20, band: null, door: '#8fc31f', face: '#8fc31f', top: '#8fc31f', pan: [1, 4, 7, 9], model: 'Commuter' },            // Yamanote: yellow-green doors and face
-    e233s: { len: 20, band: ['#00ac9a'], door: null, face: '#00ac9a', top: '#00ac9a', pan: [1, 4, 7], model: 'Commuter' },            // Saikyo: a green band
-    e233t: { len: 20, band: ['#f68b1e', '#0d6b38'], door: null, face: '#f68b1e', top: '#f68b1e', pan: [2, 5, 8, 11, 13], model: 'Commuter' }, // Shonan-Shinjuku: orange over green
+    // vvvf: the motors' inverter as it is heard (audio.js train): the E235's SiC, the E233's IGBT, the Ginza 1000's PMSM
+    // led: the stock's row in the destination displays' picture (pipeline/rail_led.py STOCKS, displayMat)
+    e235: { vvvf: 'sic', led: 0, len: 20, band: null, door: '#8fc31f', face: '#8fc31f', top: '#8fc31f', pan: [1, 4, 7, 9], model: 'Commuter' },            // Yamanote: yellow-green doors and face
+    e233s: { vvvf: 'igbt', led: 1, len: 20, band: ['#00ac9a'], door: null, face: '#00ac9a', top: '#00ac9a', pan: [1, 4, 7], model: 'Commuter' },            // Saikyo: a green band
+    e233t: { vvvf: 'igbt', led: 2, len: 20, band: ['#f68b1e', '#0d6b38'], door: null, face: '#f68b1e', top: '#f68b1e', pan: [2, 5, 8, 11, 13], model: 'Commuter' }, // Shonan-Shinjuku: orange over green
     // the Ginza line's 1000 series (docs/RAIL.md): six cars of 16 m, 2.55 m wide, lemon yellow all over with a red-lead roof,
     // an orange line over a dark blue one; 600 V from the third rail, so no pantograph. geom: its shape for the stand-in
     // (the box model drawn until the Blender cars have loaded), its doors (DOOR.ginza) and its lamps
-    ginza1000: { len: 16, body: '#f6c800', roofc: '#a5452c', band: ['#f08300', '#1c2f6b'], door: null, face: null, top: null, pan: [], model: 'Ginza',
+    ginza1000: { vvvf: 'pmsm', led: 3, len: 16, body: '#f6c800', roofc: '#a5452c', band: ['#f08300', '#1c2f6b'], door: null, face: null, top: null, pan: [], model: 'Ginza',
       geom: { L: 15.6, w: 2.55, top: 3.465, floor: 1.0, bogies: 5.25, doors: [-5.1, 0, 5.1], wins: [[-7.3, -6.05], [-3.95, -1.0], [1.0, 3.95], [6.05, 7.3]] },
       doors: 'ginza', lamp: [7.8, 0.82, 2.95], saloon: 'litG' },
   };
@@ -84,6 +95,12 @@ window.OETrains = (function () {
 #ifdef USE_INSTANCING
   vCar = float( gl_InstanceID );
   vEyeL = ( inverse( modelMatrix * instanceMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz;
+#elif defined( USE_BATCHING )
+  // (a car in a batch: its own place is the batch's matrix. Without it the eye was taken in the batch's frame, not
+  // the car's, its rays went astray in the saloon and found its walls far off: a standing train's windows black at
+  // night from its platform, December 2026)
+  vCar = batchingMatrix[ 3 ].x * 0.37 + batchingMatrix[ 3 ].z * 0.71;
+  vEyeL = ( inverse( modelMatrix * batchingMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz;
 #else
   vCar = 0.0;
   vEyeL = ( inverse( modelMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz;
@@ -108,8 +125,11 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
     float back = step( h.y, D.z - 0.05 ) * step( D.x + 0.46, h.y );
     float win = step( D.z, h.y ) * step( h.y, D.w );
     float pane = step( 0.06, fract( h.z / 1.45 ) );
-    vec3 outside = mix( vec3( 0.75, 0.82, 0.88 ), vec3( 0.05, 0.06, 0.08 ), uNight );
+    // (after dark the far windows are a mirror of the lit saloon more than a view of the night: the glass gives back the
+    // ceiling's light, the seats and the panels, dimmed; seen level from a platform they had been black, the saloon a
+    // dark band under a lit line)
     vec3 wall = vec3( 0.82, 0.83, 0.8 );
+    vec3 outside = mix( vec3( 0.75, 0.82, 0.88 ), vec3( 0.05, 0.06, 0.08 ) + 0.16 * wall, uNight );
     float ad = step( D.w + 0.06, h.y ) * step( h.y, D.y - 0.08 ) * step( 0.08, fract( h.z / 1.2 ) );
     vec3 adc = mix( vec3( 0.9, 0.86, 0.75 ), vec3( 0.55 + 0.4 * litHash( floor( h.z / 1.2 ) ), 0.5, 0.4 + 0.5 * litHash( floor( h.z / 1.2 ) + 7.0 ) ), 0.6 );
     c = mix( wall, vec3( ${lin(seat).toArray().map(glsl).join(', ')} ), max( bench, back * 0.9 ) );
@@ -130,7 +150,7 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
     float pane = 0.9 + 0.2 * litHash( floor( vLit.z / 1.6 ) + vCar * 3.7 );
     totalEmissiveRadiance *= saloonAt( vLit, rd, D ) * pane; }`);
     };
-    m.customProgramCacheKey = () => `train-saloon6|${key}|${iw}|${seat}`;
+    m.customProgramCacheKey = () => `train-saloon8|${key}|${iw}|${seat}`;
     return m;
   }
   // Stainless steel as it is on a carriage's side: a fine grain along the car that breaks the reflections up,
@@ -255,8 +275,9 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
   // One geometry per body and material, with the occlusion baked into its vertex colours. Until the file has come
   // (or where it cannot), the cars are the box models above.
   let LIB = null, libP = null;
-  function flat(g0, M) { // a geometry with float position, normal and colour (the occlusion), indexed, in the node's frame
+  function flat(g0, M, uv = false) { // a geometry with float position, normal and colour (the occlusion), indexed, in the node's frame; with uv, its texture coordinates too (the displays' faces alone: their LED picture)
     const n = g0.attributes.position.count, g = new THREE.BufferGeometry();
+    if (uv && g0.attributes.uv) { const A = g0.attributes.uv, arr = new Float32Array(n * 2); for (let i = 0; i < n; i++) { arr[i * 2] = A.getX(i); arr[i * 2 + 1] = A.getY(i); } g.setAttribute('uv', new THREE.BufferAttribute(arr, 2)); }
     for (const [a, k] of [['position', 3], ['normal', 3], ['color', 3]]) {
       const A = g0.attributes[a], arr = new Float32Array(n * k);
       if (!A) arr.fill(1);
@@ -282,7 +303,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
           if (!o.isMesh) return;
           const name = o.material.name.replace(/\.\d+$/, '');
           if (!by.has(name)) by.set(name, []);
-          by.get(name).push(flat(o.geometry, o.matrixWorld));
+          by.get(name).push(flat(o.geometry, o.matrixWorld, name === 'Display'));
         });
         nodes[node.name] = by;
       }
@@ -299,6 +320,58 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     if (m.onBeforeCompile && m.customProgramCacheKey) { c.onBeforeCompile = m.onBeforeCompile; const key = m.customProgramCacheKey(); c.customProgramCacheKey = () => key + '|ao'; }
     AO.set(m, c);
     return c;
+  }
+  // the destination displays: one material for every stock, each stock's display faces mapped onto its own row of the
+  // LED picture (pipeline/rail_led.py: a row of 64 pixels a stock and a language, 8 dark ones above and below, the front
+  // display then the side one; blender/build_railstock.py maps a display's face onto a row's height). The row is put in
+  // the stock's own geometry (ledGeos: each stock has its own in the pools), so the stocks share one material, one pool
+  // and one program; the texture's offset turns every display between Japanese and English every LED_S seconds, as the
+  // lines' displays do (ledTurn). (A material a stock had held four pools more: 0.7 MB over a phone's budget at frame 7)
+  const LED_ROWS = 8, LED_PITCH = 20, LED_ROW = 16, LED_GUTTER = 2, LED_S = 4, LED_W = 256; // (rail_led.py: a pixel a lamp)
+  let ledMat = null, ledTex = null;
+  function displayMat(S) {
+    if (S.led == null) return mats().extra.Display;
+    if (ledMat) return ledMat;
+    ledTex = new THREE.TextureLoader().load('assets/vehicles/railstock_led.webp');
+    ledTex.flipY = false; // (the glTF's coordinates: the picture's first row at the display's top)
+    if ('colorSpace' in ledTex) ledTex.colorSpace = THREE.SRGBColorSpace; else ledTex.encoding = THREE.sRGBEncoding;
+    ledTex.anisotropy = 4;
+    // (the lamps' light is the picture; what is not lit is the dark panel behind them)
+    ledMat = new THREE.MeshStandardMaterial({ color: lin('#0b0806'), roughness: 0.35, metalness: 0, map: ledTex, emissive: new THREE.Color(1, 1, 1), emissiveMap: ledTex, emissiveIntensity: 0.8 });
+    // each pixel of the picture is a lamp: its colour read at its middle (with the slope of the face's own coordinates,
+    // so a far display takes its mipmaps), and lit as a round dot with dark between the dots; where the dots are smaller
+    // than a pixel, their average
+    const W = LED_W.toFixed(1), H = (LED_ROWS * LED_PITCH).toFixed(1);
+    ledMat.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
+#ifdef USE_MAP
+  vec2 ledD = vMapUv * vec2( ${W}, ${H} );
+  vec4 ledTexel = textureGrad( map, ( floor( ledD ) + 0.5 ) / vec2( ${W}, ${H} ), dFdx( vMapUv ), dFdy( vMapUv ) );
+  float ledLamp = mix( 1.0 - smoothstep( 0.3, 0.42, length( fract( ledD ) - 0.5 ) ), 0.55, smoothstep( 0.35, 0.9, fwidth( ledD.x ) ) );
+  diffuseColor *= ledTexel;
+#endif`).replace('#include <emissivemap_fragment>', `
+#ifdef USE_EMISSIVEMAP
+  totalEmissiveRadiance *= ledTexel.rgb * ledLamp;
+#endif`);
+    };
+    ledMat.customProgramCacheKey = () => 'train-led1';
+    return ledMat;
+  }
+  // a stock's display faces on its own row: v (0 at the display's top, as the picture is read) into the row's 64 pixels
+  const ledGeoCache = new Map();
+  function ledGeos(list, S) {
+    if (S.led == null) return list;
+    return list.map(g => {
+      const key = g.uuid + '|' + S.led;
+      if (ledGeoCache.has(key)) return ledGeoCache.get(key);
+      const c = g.clone(), uv = c.attributes.uv, H = LED_ROWS * LED_PITCH, y0 = S.led * 2 * LED_PITCH + LED_GUTTER;
+      if (uv) { for (let i = 0; i < uv.count; i++) uv.setY(i, (y0 + uv.getY(i) * LED_ROW) / H); uv.needsUpdate = true; }
+      ledGeoCache.set(key, c);
+      return c;
+    });
+  }
+  function ledTurn(time) {
+    if (ledTex) ledTex.offset.y = (Math.floor(time / LED_S) % 2) * LED_PITCH / (LED_ROWS * LED_PITCH);
   }
   // which of the game's materials a Blender material takes, for this stock (its line's colours)
   function glbMat(name, S) {
@@ -317,6 +390,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       case 'Band2': return P(band[1] || band[0]);
       case 'Top': return P(S.top);
       case 'Face': return P(S.face);
+      case 'Display': return displayMat(S);
       default: return M.extra[name] || M.steel;
     }
   }
@@ -470,7 +544,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
           // frame after the station, frame 5's roof among them: main at 261.7 MB of 262)
           if (k === 0 && LEAN) continue;
           const by = new Map();
-          for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...list); }
+          for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...(name === 'Display' ? ledGeos(list, S) : list)); }
           for (const [m, list] of by) {
             let w = want.get(m); if (!w) want.set(m, w = { geos: [], slot: new Map(), caps: new Map() });
             w.slot.set(`${stockId}|${body}|${k}`, w.geos.length); w.geos.push(list.length === 1 ? list[0] : THREE.BufferGeometryUtils.mergeGeometries(list, false));
@@ -493,7 +567,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       for (const [k, node] of [LIB.nodes[`${S.model}_${body}`], LIB.nodes[`${S.model}_${body}_LOD1`]].entries()) {
         if (!node) continue;
         const by = new Map();
-        for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...list); }
+        for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...(name === 'Display' ? ledGeos(list, S) : list)); }
         const meshes = [], parts = [];
         for (const [m, list] of by) {
           const p = P.get(m);
@@ -541,7 +615,23 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       if (o.warm) {
         for (const sv of services) for (let k = 0; k < sv.cars; k++) kind(sv.stock, roleOf(sv, k));
         for (const K of Object.values(kinds)) if (K.glb) for (const L of K.lods) for (const m of L.meshes) if (!(LEAN && m.userData.near)) o.warm(m); // (a phone's near cars sent when one first comes within LOD_M, not held from the start: poolsOf. Their program is already made, with the far cars': tools/train_near.js, no program made as they come)
-        if (pools) for (const p of pools.values()) o.warm(p.mesh);
+        // (the pools are hidden till a car is placed in one, and three.js compiles only what is visible: a batch with a
+        // texture, the displays', shares a program with nothing else and was compiled in the frame a pool first showed,
+        // 3 s on the runners' mem check, December 2026. Each pool is shown, empty, till its warm-up is done)
+        if (pools) for (const p of pools.values()) { p.warming = true; p.mesh.visible = true; Promise.resolve(o.warm(p.mesh)).finally(() => { p.warming = false; }); }
+        // and what a train shows only at a halt or after dark: the open doorways, the platform doors' leaves, the lamps. They
+        // are made when first shown and hidden till then, and were compiled in the frame a 1000 series first opened its
+        // doors at the Ginza line's platform in view: 2 to 3 s (the stations session's mem check, December 2026). They are
+        // made here, and stand-ins outside the world warmed in their place: three.js compiles only what is visible
+        // (renderer.compile walks traverseVisible), and doors() hides the doorways again each frame. A stand-in has the
+        // mesh's own geometry and material, its instancing and its shadows, so its program is the one the mesh draws with;
+        // the lamps share one program (tools/train_warm.js fails a material of a train's with none)
+        doorMeshes();
+        if (!lampPool[0]) { lampAt(0, 0, 0, -1000, '#ffffff', 0.01); lampPool[0].visible = false; }
+        const stand = new THREE.Group();
+        for (const m of [doorway, leafW, leafG]) if (m) { const q = new THREE.InstancedMesh(m.geometry, m.material, 1); q.castShadow = m.castShadow; q.receiveShadow = m.receiveShadow; q.frustumCulled = false; stand.add(q); }
+        const ls = new THREE.Sprite(lampPool[0].material); ls.renderOrder = lampPool[0].renderOrder; stand.add(ls);
+        o.warm(stand);
       }
     });
     // head and tail lamps, a pair of sprites per end of each train drawn
@@ -557,7 +647,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     const lampPool = [];
     function lampAt(i, x, y, z, colour, size) {
       let L = lampPool[i];
-      if (!L) { L = lampPool[i] = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); L.renderOrder = 20; world.add(L); }
+      if (!L) { L = lampPool[i] = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); L.renderOrder = 20; L.name = 'train-lamp'; world.add(L); }
       L.visible = true; L.material.color.set(colour); L.material.opacity = 0.55 + 0.45 * OEKit.shared.night.value; L.position.set(x, z, -y); L.scale.set(size * 1.6, size * 1.6, 1);
     }
 
@@ -593,7 +683,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
 
     function place(live) {
       { const n = OEKit.shared.night.value, M = mats(), E = M.extra; M.lit.emissiveIntensity = M.litG.emissiveIntensity = 0.42 + 0.75 * n * Math.sqrt(n); // the saloons' light shows through the reflections as the day goes
-        E.Display.emissiveIntensity = 0.7 + 1.3 * n; E.Lamp.emissiveIntensity = 0.5 + 2.5 * n; E.LampTail.emissiveIntensity = 0.4 + 2.0 * n;
+        E.Display.emissiveIntensity = 0.7 + 1.3 * n; if (ledMat) ledMat.emissiveIntensity = 0.7 + 1.3 * n; ledTurn(api.t); E.Lamp.emissiveIntensity = 0.5 + 2.5 * n; E.LampTail.emissiveIntensity = 0.4 + 2.0 * n;
         for (const [src, c] of AO) if (src.emissive) c.emissiveIntensity = src.emissiveIntensity; }
       for (const k of Object.values(kinds)) for (const L of k.lods) L.n = 0;
       if (pools) for (const p of pools.values()) p.begin();
@@ -619,7 +709,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
             if (L.parts) for (const [p, k] of L.parts) p.put(k, dummy.matrix);
             L.n++;
           }
-          if (o.listener) { const l = o.listener(), dd = Math.hypot((fwd.x + aft.x) / 2 - l.x, (fwd.y + aft.y) / 2 - l.y, fwd.z + 1.5 - l.z); if (dd < tr.near) { tr.near = dd; tr.nx = (fwd.x + aft.x) / 2; tr.ny = (fwd.y + aft.y) / 2; tr.nz = (fwd.z + aft.z) / 2; } }
+          if (o.listener) { const l = o.listener(), dd = Math.hypot((fwd.x + aft.x) / 2 - l.x, (fwd.y + aft.y) / 2 - l.y, fwd.z + 1.5 - l.z); if (dd < tr.near) { tr.near = dd; tr.nd = d; tr.nx = (fwd.x + aft.x) / 2; tr.ny = (fwd.y + aft.y) / 2; tr.nz = (fwd.z + aft.z) / 2; } }
           // (and every third car and the last, their bodies' middles: a train is heard from the length of it that is in the
           // open, not only its nearest car, which may be behind the station, audio.js trainAt)
           if (o.listener && (i % 3 === 0 || i === s.cars - 1)) { const q = (tr.pts = tr.pts || [])[tr.pn] || (tr.pts[tr.pn] = { x: 0, y: 0, z: 0 }); q.x = cx; q.y = cy; q.z = (fwd.z + aft.z) / 2 + 1.5; tr.pn++; }
@@ -633,7 +723,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       }
       for (let i = lamps; i < lampPool.length; i++) lampPool[i].visible = false;
       for (const k of Object.values(kinds)) for (const L of k.lods) for (const m of L.meshes) { m.count = L.n; m.visible = L.n > 0; if (L.n) m.instanceMatrix.needsUpdate = true; }
-      if (pools) for (const p of pools.values()) p.end();
+      if (pools) for (const p of pools.values()) { p.end(); if (p.warming) p.mesh.visible = true; } // (shown, empty, while it is warmed)
     }
 
     // ---------------------------------------------------------- the doors
@@ -878,7 +968,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
         // (its rumble, its wheels a bogie at a time, and over a deck the deck: audio.js trainAt, from where it is)
         // (and where its nearest car is, its body's middle over the rail, and your ear: what the air and what stands between
         // take off it, audio.js reach)
-        if (A.trainAt) A.trainAt(i, { near: tr.near, above: (tr.nz ?? l.z) - l.z, v: Math.abs(tr.v), a: tr.back ? -tr.a : tr.a, len: tr.s.S.len, pan, fast: false,
+        if (A.trainAt) A.trainAt(i, { near: tr.near, above: (tr.nz ?? l.z) - l.z, v: Math.abs(tr.v), a: tr.back ? -tr.a : tr.a, len: tr.s.S.len, pan, fast: false, kind: tr.s.S.vvvf, curve: curveAt(tr.s.tr.c, tr.nd ?? tr.x),
           under: !!l.under, at: { x: tr.nx, y: tr.ny, z: (tr.nz ?? l.z) + 1.5 }, pts: (tr.pts || []).slice(0, tr.pn), ear: l }, dt);
         else A.train(i, level, pan, Math.abs(tr.v), tr.back ? -tr.a : tr.a, false);
       }
