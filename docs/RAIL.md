@@ -224,6 +224,16 @@ the station being dark. The warm-up now makes them and hands them over, hidden. 
 target) opens the walk, waits for the warm-up and fails where any material of a train's mesh (`train-*`, `psd-*`) has
 no program yet, or where the doorways or a lamp were not made: without the fix it fails on the doorways.
 
+## A still from inside a building
+
+The "untextured pink slab" over the lane east of the Yamanote's viaduct (a car view at eye (456, -930, 1.25), December
+2026) was no missing material: the eye stood inside a 5.8 m PLATEAU building (w138670891), and the slab was its roof seen
+from beneath. No road or footway runs through it; the game's cameras are never there. Found by drawing the buildings
+with their `bid` as colour and reading the pixel, since neither a raycast (the buildings' vertices are let go once
+uploaded) nor the collision world's pick sees a solid from within. `tools/scramble_shot.js` now says so for every still
+whose eye stands inside a solid (`EYE INSIDE <view>`, exit 3), unless the view is meant to be inside one (`"inside": true`:
+the JR islands' views, inside the new south exit's building, which the platforms run into).
+
 ## What is still to do
 
 In order: the hero first, depth before breadth (AGENTS.md).

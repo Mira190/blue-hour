@@ -20,6 +20,7 @@ const { pinClock } = require('./pin_clock.js');
 const [,, city = 'shibuya', viewsFile, outDir = '.', size = '1440x900'] = process.argv;
 const spec = JSON.parse(fs.readFileSync(viewsFile, 'utf8'));
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null, onlyT = process.env.TIMES ? process.env.TIMES.split(',') : null;
+let eyesInside = 0; // (stills taken from inside a building: below)
 (async () => {
   const [w, h] = size.split('x').map(Number);
   const b = await chromium.launch(process.env.DISPLAY
@@ -167,6 +168,15 @@ const only = process.env.ONLY ? process.env.ONLY.split(',') : null, onlyT = proc
         console.log(`${v.name}-${tname} probe\n${hits}`);
       }
       if (process.env.EVAL) console.log(`${v.name}-${tname} eval: ${await p.evaluate(() => window.__evalOut)}`);
+      // An eye placed by hand inside a building shows its walls and roof from within, as long flat untextured slabs across
+      // the frame with nothing to say why (a view by the Yamanote viaduct stood inside a 5.8 m building, and its roof from
+      // beneath was chased by two sessions as a missing material, December 2026, docs/RAIL.md). Each still whose eye stands
+      // inside a solid of the collision world says so; a view meant to be inside one (a room the game's solids hold) says
+      // "inside": true. The run ends with exit 3 when any did.
+      if (!v.inside) {
+        const inside = await p.evaluate(() => { const g = window.__game, c = g.camera.position; try { return !!g.nav.col.overlap(c.x, -c.z, 0.15, c.y - 0.1, c.y + 0.1); } catch (e) { return false; } });
+        if (inside) { console.log(`EYE INSIDE ${v.name}-${tname}: its eye ${JSON.stringify(v.eye)} stands inside a building's solid: the still shows that building from within`); eyesInside++; }
+      }
       const name = `${v.name}-${tname}`;
       fs.writeFileSync(path.join(outDir, `${name}.png`), Buffer.from(png.split(',')[1], 'base64'));
       console.log(`${name}\t${ms.toFixed(1)} ms`);
@@ -174,4 +184,5 @@ const only = process.env.ONLY ? process.env.ONLY.split(',') : null, onlyT = proc
   }
   if (logs.length) console.log(logs.slice(0, 20).join('\n'));
   await b.close();
+  if (eyesInside) { console.log(`${eyesInside} still(s) taken from inside a building: move the eye out, or mark the view "inside": true`); process.exitCode = 3; }
 })();
