@@ -16,17 +16,17 @@
    "triangles": 25480,
    "lod1_triangles": 3676
   },
-  "Waratah_Head": {
-   "triangles": 19976,
-   "lod1_triangles": 2975
+  "Ginza_Head": {
+   "triangles": 20336,
+   "lod1_triangles": 2999
   },
-  "Waratah_Mid": {
-   "triangles": 19408,
-   "lod1_triangles": 2885
+  "Ginza_Mid": {
+   "triangles": 20072,
+   "lod1_triangles": 2950
   },
-  "Waratah_Pan": {
-   "triangles": 20796,
-   "lod1_triangles": 3074
+  "Ginza_Pan": {
+   "triangles": 20072,
+   "lod1_triangles": 2950
   }
  }
 }
