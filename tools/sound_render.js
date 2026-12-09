@@ -11,6 +11,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const { CLOCK } = require('./offline_clock');
 const SR = 48000;
 
 async function render(browser, seconds, script) {
@@ -29,11 +30,14 @@ async function render(browser, seconds, script) {
   await p.addScriptTag({ content: `Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => ${process.env.DESKTOP ? 0 : 5} });` });
   await p.addScriptTag({ content: `window.__t = 0;
     window.AudioContext = class extends OfflineAudioContext { constructor() { super(2, ${SR} * ${seconds}, ${SR}); window.__ctx = this; } get currentTime() { return window.__t; } };` });
+  await p.addScriptTag({ content: CLOCK });   // (the page's timers on the render's clock: tools/offline_clock.js)
   await p.addScriptTag({ path: process.env.AUDIO_JS || path.join(__dirname, '../web/game/audio.js') }); // (AUDIO_JS: another checkout's, for a before)
   const r = await p.evaluate(async src => {
     const A = window.OEAudio; A.start(); await A.ready;
-    await (0, eval)(`(async (A, at) => { ${src} })`)(A, t => { window.__t = t; });
-    const buf = await window.__ctx.startRendering(), n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(1);
+    // (each at(t) awaited: what follows it is done when the render reaches t, tools/offline_clock.js)
+    const clock = window.__clock(window.__ctx);
+    await (0, eval)(`(async (A, at) => { ${src.replace(/\bat\(/g, 'await at(')} })`)(A, t => clock.to(t));
+    const buf = await clock.end(), n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(1);
     // K-weighting at 48 kHz (BS.1770-4): a high shelf, then a high-pass
     const kw = x => {
       const y = new Float32Array(x.length), z = new Float32Array(x.length);

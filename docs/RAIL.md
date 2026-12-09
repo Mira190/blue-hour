@@ -213,6 +213,19 @@ car, and from the air).
 
 ![The same on the phone's tier](images/rail-platforms-phone.jpg)
 
+## The JR viaduct's lineside
+
+What stands on the deck by the Scramble (`scramble.py` `jr_track_form`, December 2026), as the lines through Shibuya
+are laid: each track on its own ballast bed, the crib up to the sleepers' tops and a shoulder falling at about 1 in 2
+to the deck; prestressed concrete sleepers every 0.6 m with a baseplate under each rail; the 50 kg rail as it stands,
+its head on the sleeper 0.175 m below the rail top, the web and foot rusted brown under the rubbed head (before, the
+rail had been a round bar 0.25 m over sleepers lying flat on the ballast); a cable trough with precast lids along each
+parapet; a three-light colour signal (red at the foot, yellow, green at the top) on the left of each outer track,
+facing its trains (Japan runs on the left: the west track northbound, showing green; the east southbound, showing
+yellow), its head 2.06 m from the track's centre, outside the cars' 1.9 m; and ATS-P's yellow beacons between the rails
+20, 80 and 180 m before each signal. About 17,000 triangles more in the hero level. `tools/rail_clear.py` finds no
+solid in a train's way; views `jr_track`, `jr_signal` and `jr_signal_s` in `tools/views/shibuya-rail.json`.
+
 ## What a train shows only at a halt
 
 The trains' warm-up (`trains.js`, after the first frame: game.js `warmFor`) compiles every stock's cars before one is
@@ -224,6 +237,12 @@ the station being dark. The warm-up now makes them and hands them over, hidden. 
 target) opens the walk, waits for the warm-up and fails where any material of a train's mesh (`train-*`, `psd-*`) has
 no program yet, or where the doorways or a lamp were not made: without the fix it fails on the doorways.
 
+## The Inokashira line
+
+Keio's Inokashira line is not drawn, for a reason in the data: OpenStreetMap (ways 33477279, 356970915, 1349961229 and
+1349961230, fetched December 2026) has it covered (`tunnel=yes`, `layer=-1`) from its platforms inside Mark City past
+Shinsen, its only open stretch 20 m at 139.6940 E, outside the hero level. Nothing of it is seen from the street the
+story is played in. It returns if the walk is taken west along Dogenzaka to Shinsen.
 ## A still from inside a building
 
 The "untextured pink slab" over the lane east of the Yamanote's viaduct (a car view at eye (456, -930, 1.25), December
@@ -241,7 +260,7 @@ In order: the hero first, depth before breadth (AGENTS.md).
 1. **The hero stretch at the hero bar**: the viaduct, track and lineside in view of the Scramble (ballast in its
    shoulders, sleepers with fastenings, the twin simple catenary with its feeder, the cable troughs and the walls'
    cast panels), the Yamanote and Saikyo islands, and the Ginza line's platform with trains under the M arches.
-2. **The cars**: the Ginza 1000 series and the Keio 1000 series added; every saloon lit at night as a photograph of a
+2. **The cars**: the Ginza 1000 series added (the Keio 1000 series waits on the Inokashira line being seen, above); every saloon lit at night as a photograph of a
    passing train shows it.
 3. **The timetable pattern** of each line at the blue hour. (The sound of each kind of train, its inverter and the
    wheels' squeal on a tight curve, is in: docs/SOUND.md.)

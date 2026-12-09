@@ -554,12 +554,17 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
         if (pools) for (const p of pools.values()) o.warm(p.mesh);
         // and what a train shows only at a halt or after dark: the open doorways, the platform doors' leaves, the lamps. They
         // are made when first shown and hidden till then, and were compiled in the frame a 1000 series first opened its
-        // doors at the Ginza line's platform in view: 2 to 3 s (the stations session's mem check, December 2026). Every
-        // material the stock can show is made and warmed here, hidden (tools/train_near.js counts none made after)
+        // doors at the Ginza line's platform in view: 2 to 3 s (the stations session's mem check, December 2026). They are
+        // made here, and stand-ins outside the world warmed in their place: three.js compiles only what is visible
+        // (renderer.compile walks traverseVisible), and doors() hides the doorways again each frame. A stand-in has the
+        // mesh's own geometry and material, its instancing and its shadows, so its program is the one the mesh draws with;
+        // the lamps share one program (tools/train_warm.js fails a material of a train's with none)
         doorMeshes();
-        for (const m of [doorway, leafW, leafG]) if (m) o.warm(m);
         if (!lampPool[0]) { lampAt(0, 0, 0, -1000, '#ffffff', 0.01); lampPool[0].visible = false; }
-        o.warm(lampPool[0]);
+        const stand = new THREE.Group();
+        for (const m of [doorway, leafW, leafG]) if (m) { const q = new THREE.InstancedMesh(m.geometry, m.material, 1); q.castShadow = m.castShadow; q.receiveShadow = m.receiveShadow; q.frustumCulled = false; stand.add(q); }
+        const ls = new THREE.Sprite(lampPool[0].material); ls.renderOrder = lampPool[0].renderOrder; stand.add(ls);
+        o.warm(stand);
       }
     });
     // head and tail lamps, a pair of sprites per end of each train drawn
