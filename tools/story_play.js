@@ -1382,7 +1382,12 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // thing is framed from there, not walked to (a pale band ran from Kagami across the zebra to the kerb in the Stop)
       if (T.subject) { await frames(8); const r = await p.evaluate(() => { const g = window.__game.gold; return { shown: +g.shown.toFixed(3), pts: g.pts ? g.pts.length : 0, kind: window.__game.story.state.kind }; }); if (r.shown > 0.01 || r.pts) { errors.push(`frame ${s.fi + 1}: at the standpoint a route line is drawn to the ${r.kind} (${JSON.stringify(r)})`); console.log(errors[errors.length - 1]); } }
       await snap(`${s.fi + 1}-cam-down`); await raise(true); // (the camera to the eye: R)
-      await p.waitForTimeout(1500); await mark(s, 'aimed');
+      await p.waitForTimeout(1500);
+      // (and the thing of 1964 formed in the lines, as the game counts it (story.js: relic.k to 1 over the game's own time, or a
+      // model not to be had): the second and a half of the wall's alone was 0.46 of it on a runner still compiling after a
+      // page loaded again into frame 3, and the release went not ready, storyl on main at 0934f571)
+      if (T.relic && T.subject && !T.both) await p.waitForFunction(() => { const st = window.__game.story.state; return !st.relic || !!st.relic.missing || st.relic.k >= 1; }, null, { timeout: 120000, polling: 250 }).catch(() => {});
+      await mark(s, 'aimed');
       // from the first frame's photograph to the last card, the camera of 1964 is round Kagami's neck (game.js, people.js camera1964)
       if (!(await p.evaluate(() => !!(window.__game && window.__game.player.rig.oldCam)))) { errors.push(`frame ${s.fi + 1}: the camera of 1964 is not round Kagami's neck`); console.log(errors[errors.length - 1]); }
       // the last frame is taken as they meet (task.meet, #35): framed, both step off their kerbs as every light turns to walk;
