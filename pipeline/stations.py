@@ -75,8 +75,19 @@ CLEAR_M = 4.7      # a structure over a carriageway: Japan's 4.5 m clearance (ÈÅ
 SPACING = {"w810356690": 18.0}
 # A station whose own walls and roof a hero level draws above its deck caps the city's box under them: the Ginza line's
 # box over Meiji-dori is a deck, a white band and an M-shaped arched roof 9 m high (cities/shibuya/hero_ginza.py), and
-# the record's flat box 15 m tall stood through the arches. Its top (over the ground, m) at the arches' feet.
-TOP = {"w810356690": round(GINZA_UNDER + 4.4, 2)}   # (4.4 m over the underside: the deck, its band and the frames' feet)
+# the record's flat box 15 m tall stood through the arches. Its top (over the ground, m) at the band's foot: over it the
+# hero level draws the band's glass and, through it, the platform inside (its doors, its ceiling's lights), which the
+# box's walls hid when it stood to the frames' feet (docs/RAIL.md "The stations"). The band's foot is the level's own
+# figure (hero_ginza.py EDGE_UP, the edge girders' cladding over the underside).
+def _ginza_band():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("shibuya_hero_ginza", os.path.join(ROOT, "cities", "shibuya", "hero_ginza.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m.EDGE_UP
+
+
+TOP = {"w810356690": round(GINZA_UNDER + _ginza_band(), 2)}
 HALF = {"motorway": 8.0, "trunk": 8.0, "primary": 7.0, "secondary": 6.0, "tertiary": 4.5}  # a carriageway's half-width where its lanes are not given
 
 

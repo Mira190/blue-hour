@@ -52,6 +52,11 @@ SPAN, SPANS = 2.5, 44        # the frames' spacing, and their number: 44 spans o
 RISE = 8.6                   # the frames' crowns over their feet (the valley is the M's own share of it)
 RIB_W, RIB_D = 0.28, 0.42    # a frame's box section: along the station, and its depth under the roof's skin
 EAVE = 0.35                  # the frames' feet inside the band's face
+# the platform inside (cities/shibuya/stations.json "shibuya-ginza": its floor over the rail, its edges off the tracks, and
+# their sources), on the rail as rail_lines.json lines.ginza.profile has it at the station
+PF = json.load(open(os.path.join(HERE, "stations.json"), encoding="utf8"))["platforms"]["shibuya-ginza"]
+RAIL_Z = rail_lines.ginza()["station_rail_z"] if rail_lines.ginza() else 26.2
+DOOR_H = PF["doors_h_m"]     # the platform doors' height over the floor
 # the M across the station, from an eave (d = 0) to the middle (d = 1, the valley), as (d, height over the feet / RISE):
 # steep at the foot, a crown two fifths of the way in, and a shallow valley over the platform's middle
 M = [(0.0, 0.0), (0.01, 0.25), (0.04, 0.5), (0.1, 0.72), (0.2, 0.9), (0.31, 0.982), (0.42, 1.0), (0.55, 0.972),
@@ -67,6 +72,17 @@ def materials():
         # glass: dark and mirroring the sky by day, the platform's light behind it after dark (hero.js win*)
         "win_ginza": {"color": (0.13, 0.16, 0.19), "rough": 0.05, "metal": 0.85, "sky": 0.8,
                       "emissive": (0.95, 0.93, 0.88), "glow": 0.55},
+        # the band's glass: clear, the platform behind it (its floor, the doors' line, the ceiling's LED lines)
+        "glass_ginza": {"color": (0.30, 0.35, 0.37), "rough": 0.03, "metal": 0.0, "alpha": 0.24, "sky": 0.6},
+        # inside: the deck's concrete under the tracks, the platform's floor and its edge, the doors, the ceiling and its lights
+        "ginza_deck": {"color": (0.36, 0.36, 0.35), "rough": 0.9, "metal": 0.0},
+        "lamp_ginza_floor": {"color": (0.62, 0.62, 0.60), "rough": 0.45, "metal": 0.0, "emissive": (0.9, 0.9, 0.87), "glow": 0.3},
+        "ginza_tactile": {"color": (0.86, 0.66, 0.06), "rough": 0.7, "metal": 0.0},
+        "ginza_door": {"color": (0.78, 0.79, 0.79), "rough": 0.35, "metal": 0.3},
+        # the ceiling over the platform, lit by the LED lines hung under it: what the street sees through the band after
+        # dark, as a photograph of the station at night shows its whole band bright (lamp*: lit as dusk falls, hero.js)
+        "lamp_ginza_ceiling": {"color": (0.84, 0.85, 0.84), "rough": 0.6, "metal": 0.0, "emissive": (0.95, 0.94, 0.9), "glow": 0.75},
+        "glow_ginza_led": {"color": (0.95, 0.95, 0.92), "rough": 0.4, "metal": 0.0, "emissive": (1.0, 0.98, 0.94), "glow": 2.0},
     }
 
 
@@ -123,6 +139,7 @@ class Station:
     def build(self):
         self.cladding()
         self.band()
+        self.interior()
         self.roof()
         return self.geo, self.A
 
@@ -177,7 +194,7 @@ class Station:
             if Ln < 0.6:
                 continue
             F = PT.Frame(b, a)
-            G.quad("win_ginza", F.P(0.0, 0.04, z0 + 0.25), F.P(Ln, 0.04, z0 + 0.25), F.P(Ln, 0.04, z1 - 0.3), F.P(0.0, 0.04, z1 - 0.3), n=F.N,
+            G.quad("glass_ginza", F.P(0.0, 0.04, z0 + 0.25), F.P(Ln, 0.04, z0 + 0.25), F.P(Ln, 0.04, z1 - 0.3), F.P(0.0, 0.04, z1 - 0.3), n=F.N,
                    sub=(max(1, int(Ln / 2.5)), 1))
             PT.fbox(G, "ginza_white", F, 0.0, Ln, 0.0, 0.14, z0, z0 + 0.25, faces=("front", "top"))                    # the sill
             PT.fbox(G, "ginza_white", F, -0.05, Ln + 0.05, -0.1, 0.22, z1 - 0.3, z1, faces=("front", "bottom", "top", "left", "right"))   # the cornice
@@ -192,6 +209,67 @@ class Station:
             PT.fbox(G.fine, "ginza_white", F, 0.0, Ln, 0.03, 0.08, z0 + 1.25, z0 + 1.3, faces=("front", "top", "bottom"))
             G.walls.append((a, b, z0, z1))
         self.X.cover("ginza_panel", P.buffer(-0.08), 0.0, cell=3.0, zfn=lambda x, y: z1 - 0.02)
+
+    # -- inside the band: what the street sees through its glass
+    def interior(self):
+        """The station's inside as far as the band shows it: the deck's floor under the tracks at the band's foot (the
+        city's box stops there, pipeline/stations.py TOP), the island platform between OpenStreetMap's two tracks with
+        its edges EDGE_M off each and its floor FLOOR_M over the rail (cities/shibuya/stations.json), the platform doors'
+        line along each edge and the tactile line inside it, and under the box's ceiling at the frames' feet its LED
+        lines, which light the platform in the night's bake."""
+        G = self.geo
+        P, _ = self._ring()
+        z0, z1 = self.z0, self.zf
+        # the deck's floor, the whole box, facing up; the ceiling, facing down
+        self.X.cover("ginza_deck", P.buffer(-0.3), 0.0, cell=6.0, zfn=lambda x, y: z0 + 0.01)
+        isl = island(self)
+        if isl is None:
+            return
+        us, vs, vn = isl
+        zf = RAIL_Z + PF["floor_over_rail_m"]
+        e = PF["edge_from_track_m"]
+        a = lambda k, off: self.P(us[k], vs[k] + e + off, zf)
+        b = lambda k, off: self.P(us[k], vn[k] - e - off, zf)
+        lift = np.array([0, 0, 1.0])
+        for k in range(len(us) - 1):
+            G.quad("lamp_ginza_floor", a(k, 0.6), a(k + 1, 0.6), b(k + 1, 0.6), b(k, 0.6), n=lift)
+            for side, edge in ((1, a), (-1, b)):
+                p, q = (edge(k, 0.3), edge(k + 1, 0.3)) if side > 0 else (edge(k + 1, 0.3), edge(k, 0.3))
+                r, t = (edge(k + 1, 0.6), edge(k, 0.6)) if side > 0 else (edge(k, 0.6), edge(k + 1, 0.6))
+                G.quad("ginza_tactile", p + lift * 0.005, q + lift * 0.005, r + lift * 0.005, t + lift * 0.005, n=lift)
+                p, q = (edge(k, 0.0), edge(k + 1, 0.0)) if side > 0 else (edge(k + 1, 0.0), edge(k, 0.0))
+                r, t = (edge(k + 1, 0.3), edge(k, 0.3)) if side > 0 else (edge(k, 0.3), edge(k + 1, 0.3))
+                G.quad("lamp_ginza_floor", p, q, r, t, n=lift)
+                # the platform's face down to the deck, toward its track
+                fa, fb = (edge(k + 1, 0.0), edge(k, 0.0)) if side > 0 else (edge(k, 0.0), edge(k + 1, 0.0))
+                G.quad("ginza_deck", fa - lift * (zf - z0), fb - lift * (zf - z0), fb, fa)
+                # the doors' line along the edge, 0.3 m in: a fixed panel and a pair of leaves by turns (DOOR_M a unit)
+                self.doors(edge, k, side, zf)
+        # the ceiling's LED lines along the platform, over its middle and its two door lines
+        for f in (0.25, 0.5, 0.75):
+            for k in range(0, len(us) - 1):
+                m0 = self.P(us[k], vs[k] + (vn[k] - vs[k]) * f, z1 - 0.12)
+                m1 = self.P(us[k + 1], vs[k + 1] + (vn[k + 1] - vs[k + 1]) * f, z1 - 0.12)
+                G.box("glow_ginza_led", (m0 + m1) / 2, (self.u, self.v), (float(np.linalg.norm(m1 - m0)), 0.14, 0.05),
+                      emit=((1.0, 0.97, 0.92), 6.0, ("bot",)))
+        down = np.array([0, 0, -1.0])
+        for k in range(len(us) - 1):
+            G.quad("lamp_ginza_ceiling", self.P(us[k], vn[k] + 1.5, z1 - 0.03), self.P(us[k + 1], vn[k + 1] + 1.5, z1 - 0.03),
+                   self.P(us[k + 1], vs[k + 1] - 1.5, z1 - 0.03), self.P(us[k], vs[k] - 1.5, z1 - 0.03), n=down)
+
+    def doors(self, edge, k, side, zf):
+        """The platform doors' line over one stretch of an edge: posts and fixed panels, the leaves of each doorway shut."""
+        G = self.geo
+        p, q = edge(k, 0.3), edge(k + 1, 0.3)
+        L = float(np.linalg.norm(q - p))
+        if L < 0.1:
+            return
+        t = (q - p) / L
+        n = np.cross([0, 0, 1.0], t) * side
+        h = DOOR_H
+        G.box("ginza_door", (p + q) / 2 + np.array([0, 0, h - 0.06]), (t, n), (L, 0.24, 0.12))          # the housing along its top
+        G.quad("ginza_door", p + n * 0.05, q + n * 0.05, q + n * 0.05 + np.array([0, 0, h - 0.12]), p + n * 0.05 + np.array([0, 0, h - 0.12]), n=n)
+        G.quad("ginza_door", q - n * 0.05, p - n * 0.05, p - n * 0.05 + np.array([0, 0, h - 0.12]), q - n * 0.05 + np.array([0, 0, h - 0.12]), n=-n)
 
     # -- the roof of M-shaped frames
     def profile(self):
@@ -316,6 +394,30 @@ class Station:
             G.fine.box("ginza_white", c, (self.u, self.v), (0.08, 0.06, ztop - self.zf - 0.05))
 
 
+def island(S, step=2.0):
+    """The island between the Ginza line's two tracks in the station (OpenStreetMap's, cities/shibuya/metro_osm.json) in
+    the station's frame: (u along, v of the south track, v of the north track), sampled every `step` m where the
+    platform OpenStreetMap maps runs, or None."""
+    from cityctx import City
+    C = City("shibuya")
+    M = json.load(open(os.path.join(HERE, "metro_osm.json"), encoding="utf8"))
+    uv = lambda ll: np.array([((np.asarray(C.fwd.transform(*q)) - S.o) @ S.u, (np.asarray(C.fwd.transform(*q)) - S.o) @ S.v) for q in ll])
+    lines = [uv(t["ll"]) for t in M["tracks"] if t["line"] == "東京メトロ銀座線"]
+    plat = [uv(p["ll"]) for p in M["platforms"]]
+    plat = [q for q in plat if ((q[:, 0] > S.ua - 5) & (q[:, 0] < S.ub + 5) & (q[:, 1] > -5) & (q[:, 1] < S.W + 5)).all()]
+    if not plat:
+        return None
+    u0, u1 = max(plat[0][:, 0].min(), S.ua + 0.5), min(plat[0][:, 0].max(), S.ub - 0.5)
+    mid = plat[0][:, 1].mean()
+    us = np.arange(u0, u1, step).tolist() + [u1]
+    def side(sgn):
+        pts = np.concatenate([L for L in lines if (L[:, 1].mean() - mid) * sgn > 0 or ((L[:, 1] - mid) * sgn > 0).all()])
+        pts = pts[(pts[:, 1] - mid) * sgn > 0]
+        pts = pts[np.argsort(pts[:, 0])]
+        return np.interp(us, pts[:, 0], pts[:, 1])
+    return np.array(us), side(-1), side(1)
+
+
 class Envelope:
     """The station's measures without Blender (Station's own: _station(), the deck, the band, the frames' feet and the M),
     for its solids."""
@@ -358,6 +460,12 @@ def boxes():
     grid = np.linspace(bs[0], bs[-1], int((bs[-1] - bs[0]) / 0.05) + 1)
     zg = np.interp(grid, bs, zs)
     out = []
+    # the band, from its foot to the frames' feet over the whole station: the city's box stops at its foot
+    # (pipeline/stations.py TOP), so that the street sees the platform through its glass, and the camera is kept out of
+    # the station by this, as by the roof's bands over it
+    c = E.P((E.ua + E.ub) / 2, E.W / 2, 0)
+    out.append([round(float(c[0]), 2), round(float(c[1]), 2), round(hd, 4), round((E.ub - E.ua) / 2, 2), round(E.W / 2, 2),
+                round(E.z0, 2), round(E.zf, 2)])
     h = E.zf
     while h < zs.max() - 0.05:
         h1 = min(h + STEP, zs.max())

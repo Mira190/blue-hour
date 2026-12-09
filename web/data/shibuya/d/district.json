@@ -13,7 +13,7 @@
  "of_km2": 17.8,
  "kept": {
   "buildings": 12752,
-  "solids": 14436,
+  "solids": 14438,
   "skyline": 1047,
   "meshes": 167,
   "skyline_meshes": 0,
@@ -62,16 +62,16 @@
   ]
  },
  "files": {
-  "buildings.bin": 887301,
-  "game.bin": 283841,
+  "buildings.bin": 887303,
+  "game.bin": 283847,
   "landmarks.bin": 477539,
   "places.bin": 83701,
   "scene.bin": 33087,
   "shore.png": 4935,
-  "vis.bin": 233724,
+  "vis.bin": 233727,
   "woods.webp": 191728
  },
- "bytes": 2195856,
- "whole_bytes": 4962144,
- "sha256": "557c12055959d0175cabff6f66c3ea5e02c7763f1ae16ae1feae386774d54f39"
+ "bytes": 2195867,
+ "whole_bytes": 4962176,
+ "sha256": "5c4b83612289e9273e886adc773e3867cb1bdf98534a3ac7e020cbd85b588983"
 }

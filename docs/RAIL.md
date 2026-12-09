@@ -167,6 +167,26 @@ real information; no operator's logo, artwork or typeface is copied.
 | Platform screen doors | none | JR East's target, the end of FY2028 (鉄道コム column 1526, 2026-03-29); Tokyo's barrier-free plan lists Shibuya's Yamanote platform "by FY2031" (東京都 都市整備局, tetsudo_bfree_fd_01.pdf). None announced for tracks 3 and 4 |
 | Saikyo island's place | beside the Yamanote's | moved about 350 m north from 1 June 2020 (JR East press release 2020-02-18; 乗りものニュース 93862) |
 
+**The Ginza line's island under the M arches** (`cities/shibuya/hero_ginza.py` `interior`, `island`). The station's
+glazed band was opaque glass that glowed, in front of the city's box, whose walls stood to the frames' feet. Now the box
+stops at the band's foot (`pipeline/stations.py` `TOP`, from the level's own `EDGE_UP`), the band is clear glass
+(`glass_ginza`), and through it the street sees the station inside. The island is laid between OpenStreetMap's two
+tracks of the line (`metro_osm.json`; its platform way 759134298), 107 m long and 6.2 to 13.1 m wide, its floor and
+edges from stations.json `shibuya-ginza`. The platform doors' line runs along both edges, 1.3 m high, with the tactile
+line inside it, under a ceiling with three LED lines along it. After dark the ceiling and the floor are lit, and the
+band glows with them as a photograph of the station at night shows it.
+
+| Figure | Map | Source |
+|---|---|---|
+| Island's width | 6.2 to 13.1 m | about 12 m at its widest, about 6 m before; it widens toward one end (JFCC Award 2022 sheet; 新建築 2020-04). OpenStreetMap's tracks put it at 13.1 m; held to 12 m with 1.2 m for "about" and the tracks' precision |
+| Length | 107 m | about 100 m (東洋経済オンライン 322930) |
+| Rail | 26.2 m | `rail_lines.json` `lines.ginza.profile` (the rail session's) |
+| Floor over the rail, edge from the track | 1.1 m, 1.4 m | not confirmed; the 1000 series is 2,550 mm wide |
+| Platform doors | fitted, 1.3 m | fitted at every Ginza line station by the end of August 2020 (Tokyo Metro, metroNews 2020-09-04); their type, maker and height at Shibuya not confirmed |
+
+Not drawn yet: the doors' leaves and posts in detail, the stairs and escalators down to the concourse, and the trains in
+the station. Those run on the rail session's tracks, which treat the box as dark until it shows its platform.
+
 Not confirmed by any published source, and drawn from the general type until photographs of the place settle them:
 the roof's structure and column spacing, the platform's full length, the stairs' and escalators' count and places
 (they are inside the box, where the platform is not drawn), the boards' places. The sources above are news and
