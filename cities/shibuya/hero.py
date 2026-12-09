@@ -52,7 +52,7 @@ KERB_M = 0.18
 PLAZA = (369.0, -1080.0, 416.0, -1009.5)   # Hachiko Square: west, south, east, north (red-brown blocks; the rest is grey)
 
 TEX = {
-    "road": ("OEAsphalt031d", 3.2),     # Asphalt031 with its stones' contrast raised (drawn here: a worn carriageway shows its aggregate)
+    "road": ("OEAsphalt031e", 3.2),     # Asphalt031, its aggregate calmed and neutral (drawn here: asphalt_texture)
     "paver": ("PavingStones136", 2.0),  # grey interlocking blocks: the pavements
     "tile": ("Tiles036", 0.9),          # small square facing tiles, the skin of Japan's mixed-use buildings
     "dark": ("Tiles138", 1.6),          # dark stone at a shop front's foot
@@ -67,7 +67,7 @@ TEX = {
 
 def materials():
     return {
-        "ground_asphalt": {"tex": "road", "tint": (0.5, 0.5, 0.5), "bump": 1.8},
+        "ground_asphalt": {"tex": "road", "tint": (0.5, 0.5, 0.5), "bump": 0.9},
         "ground_gutter": {"tex": "conc", "tint": (0.62, 0.61, 0.59), "maps": "cn"},
         "ground_kerb": {"tex": "granite", "tint": (0.7, 0.69, 0.68), "maps": "cn"},
         "ground_paint": {"tex": "paint", "tint": (0.92, 0.92, 0.9)},
@@ -120,10 +120,13 @@ def paint_texture(K, tid="OEPaint002", n=512, seed=7):
     return tid
 
 
-def asphalt_texture(K, tid="OEAsphalt031d", base="Asphalt031", seed=3):
-    """ambientCG's Asphalt031 with its aggregate a little clearer (the stones' tops show pale in a laid
-    carriageway) and a roughness that is lower on them. Nothing else: the ground is clean and of one tone
-    (AGENTS.md, "The bar": no variation the material does not explain)."""
+def asphalt_texture(K, tid="OEAsphalt031e", base="Asphalt031", seed=3):
+    """ambientCG's Asphalt031 as Tokyo's main roads are surfaced: the fine, dark, open-graded asphalt of 排水性舗装,
+    its aggregate held a little under the photograph's contrast and neutral in tone, and a roughness a little lower on
+    the stones' tops. Nothing else: the ground is clean and of one tone (AGENTS.md, "The bar").
+    Until December 2026 it was OEAsphalt031d, the aggregate at one and a half times its contrast, a touch warm, under a
+    normal map at 1.8: at a few metres it read as brown gravel (the Ginza line's station over Meiji-dori, at dusk), and
+    so on every carriageway of the Scramble's and Miyamasu's levels."""
     if os.path.exists(os.path.join(K.TEX_DIR, tid, f"{tid}_1K-JPG_Color.jpg")):
         return tid
     from PIL import Image
@@ -134,8 +137,8 @@ def asphalt_texture(K, tid="OEAsphalt031d", base="Asphalt031", seed=3):
     c = np.asarray(Image.open(T["Color"]).convert("L"), float)
     n = c.shape[0]
     m = c.mean()
-    lum = m + (c - m) * 1.5
-    col = np.dstack([lum * 1.0, lum * 0.992, lum * 0.975])           # a touch warm: stone, not blue
+    lum = m + (c - m) * 0.8
+    col = np.dstack([lum, lum * 0.997, lum * 0.99])                  # neutral: a grey, neither brown nor blue
     d = os.path.join(K.TEX_DIR, tid)
     os.makedirs(d, exist_ok=True)
     Image.fromarray(np.clip(col, 0, 255).astype(np.uint8)).save(os.path.join(d, f"{tid}_1K-JPG_Color.jpg"), quality=92)
@@ -516,6 +519,18 @@ class Level:
         inner = self.roads.buffer(-2.5)
         for piece, line in zip(D.surface.pieces, D.surface.lines):
             w = piece.get("cw") or S.ROADW.get(piece.get("c"), 7)
+            # a one-way carriageway the game drives in two lanes (junctions.js shiftOf: the first 1.7 m to the keep
+            # side of the line, the second 1.5 m to the other) has its lane line between them, broken, 5 m of paint
+            # and 5 m of gap. Until December 2026 only a two-way road had paint along it, and Meiji-dori, mapped as two
+            # one-way carriageways 11 and 13 m wide, ran bare under the Ginza line's station
+            if piece.get("o") and not piece.get("x") and self.road_ground.lanes_each_way(piece) >= 2:
+                for co in self.lines(line.offset_curve(0.1).intersection(inner).difference(keep_out)):
+                    P = HP.Path(np.c_[co, np.zeros(len(co))])
+                    d = 0.0
+                    while d + 5.0 <= P.L:
+                        self.paint(P.xy(d, 0.0), P.xy(d + 5.0, 0.0), 0.15)
+                        d += 10.0
+                continue
             if piece.get("o") or piece.get("x") or w < 9:
                 continue
             for co in self.lines(line.intersection(inner).difference(keep_out)):

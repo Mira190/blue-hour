@@ -48,32 +48,55 @@ COLUMN = 0.36          # a column's side (m)
 COPING = 0.30          # the precast coping at the edge
 DOTS = (0.80, 1.10)    # the dot blocks, in from the edge (the inner line along their inner side)
 INNER = 0.03           # the inner line's width (m)
-LED_ROWS = (0.27, 0.73)  # the roof's line lights, as shares of the platform's width from its west edge
+LED_OFF = 2.2          # the roof's two line lights, either side of the platform's middle (m; nearer on a narrow end)
+ROOF_H = 4.1           # the roof's underside over the floor, about (what the floor's gloss mirrors the lines from)
 BENCH_SEATS = 4
 SEAT_W = 0.48
 
 MATERIALS = {
     # (what the roof's LED lines light at night: neutral white from the roof, not the street lamps' warm light, a glow
     # of its own as the Scramble's passage takes its lamps': scramble.py x_pass_floor)
-    "pf_floor": {"color": "#8f8e8a", "roughness": 0.62, "metalness": 0.0, "pattern": "granite", "joints_m": [0.3, 0.3],
-                 "emissive": "#e8eae8", "glow": 0.12, "glow_day": 0.0},
-    "pf_coping": {"color": "#c9c6be", "roughness": 0.7, "metalness": 0.0, "pattern": "granite", "joints_m": [0.9, 0.0],
-                  "emissive": "#e8eae8", "glow": 0.2, "glow_day": 0.0},
+    # (the tiles: each joint a groove in the light, each tile's tone a little its own; after dark lit in a pool under each
+    # line, the line's reflection in the glaze, and between the pools a quarter of it: world.js granite "relief", "pools")
+    "pf_floor": {"color": "#8d8c88", "roughness": 0.48, "metalness": 0.0, "pattern": "granite", "joints_m": [0.3, 0.3], "speck": 0.6,
+                 "relief": 1.0, "tile_vary": 0.025, "pools": [LED_OFF, 1.25, 0.12], "gloss": [ROOF_H, 0.9],
+                 "emissive": "#eef0ee", "glow": 0.3, "glow_day": 0.0},
+    "pf_coping": {"color": "#c9c6be", "roughness": 0.6, "metalness": 0.0, "pattern": "granite", "joints_m": [0.9, 0.0],
+                  "relief": 1.0, "pools": [LED_OFF, 1.7, 0.22], "emissive": "#e8eae8", "glow": 0.2, "glow_day": 0.0},
     "pf_dots": {"color": "#e3b212", "roughness": 0.7, "metalness": 0.0, "pattern": "granite", "joints_m": [0.075, 0.075], "decal": True,
                 "emissive": "#f0c43a", "glow": 0.18, "glow_day": 0.0},
     "pf_inner": {"color": "#e8b914", "roughness": 0.65, "metalness": 0.0, "decal": True, "emissive": "#f0c43a", "glow": 0.18, "glow_day": 0.0},
-    "pf_column": {"color": "#e6e5e0", "roughness": 0.45, "metalness": 0.0, "emissive": "#eef0ee", "glow": 0.22, "glow_day": 0.0},
+    "pf_column": {"color": "#dcdbd6", "roughness": 0.32, "metalness": 0.0, "emissive": "#eef0ee", "glow": 0.16, "glow_day": 0.0},
     "pf_steel": {"color": "#5d6266", "roughness": 0.5, "metalness": 0.6, "solid": False},
-    "pf_ceiling": {"color": "#d4d5d2", "roughness": 0.6, "metalness": 0.1, "pattern": "granite", "joints_m": [0.6, 1.2], "solid": False,
-                   "emissive": "#f4f2ea", "glow": 0.28, "glow_day": 0.1},
+    # (the roof's underside: aluminium spandrel, strips 0.2 m wide along the platform, their ends every 4 m; lit after dark
+    # in a wash round each line, by day as the shade under a roof is: no glow of its own, which read as blown at dusk)
+    "pf_ceiling": {"color": "#bfc1bf", "roughness": 0.42, "metalness": 0.35, "pattern": "granite", "joints_m": [4.0, 0.2], "speck": 0.0,
+                   "relief": 1.0, "pools": [LED_OFF, 0.9, 0.3], "solid": False, "emissive": "#f4f2ea", "glow": 0.2, "glow_day": 0.0},
+    # the roof's underside beyond the platform, over the tracks, in the same spandrel without the lines' wash, and its
+    # fascia: painted aluminium panels 1.2 m wide round the roof's edge (until December 2026 both were the city's own
+    # box of the roof, a blank near-white plane under it and a brown wall round it)
+    "pf_soffit": {"color": "#b4b6b4", "roughness": 0.42, "metalness": 0.35, "pattern": "granite", "joints_m": [4.0, 0.2], "speck": 0.0,
+                  "relief": 1.0, "solid": False},
+    "pf_fascia": {"color": "#c8cbcc", "roughness": 0.34, "metalness": 0.2, "pattern": "granite", "joints_m": [1.2, 0.0], "speck": 0.0,
+                  "relief": 1.0, "solid": False},
+    # 渋谷駅新南口's walls: large aluminium panels, 1.5 by 3.6 m with open joints, and its concourse's glazed band, the
+    # light inside it after dark (south_exit)
+    "pf_clad": {"color": "#b9bdbf", "roughness": 0.36, "metalness": 0.25, "pattern": "granite", "joints_m": [1.5, 3.6], "speck": 0.0,
+                "relief": 1.0, "solid": False},
+    "pf_band": {"color": "#2a3236", "roughness": 0.08, "metalness": 0.6, "pattern": "granite", "joints_m": [1.8, 0.0], "speck": 0.0,
+                "emissive": "#f2efe6", "glow": 0.55, "glow_day": 0.06, "solid": False},
     "pf_led": {"color": "#f6f5ef", "roughness": 0.4, "metalness": 0.0, "emissive": "#fbf6ea", "glow": 3.2, "glow_day": 1.0, "solid": False},
     "pf_seat": {"color": "#7d8a93", "roughness": 0.4, "metalness": 0.0, "solid": False, "emissive": "#e8eae8", "glow": 0.12, "glow_day": 0.0},
     "pf_board": {"color": "#ffffff", "roughness": 0.55, "metalness": 0.0, "map": "jr_platform.jpg", "emissive_map": True, "glow": 0.45,
                  "glow_day": 0.0, "solid": False},
     "pf_lcd": {"color": "#ffffff", "roughness": 0.25, "metalness": 0.0, "map": "jr_platform.jpg", "emissive_map": True, "glow": 1.15,
                "glow_day": 0.85, "solid": False},
+    # a drink machine's front: its lit window of dummies behind glass, the rest painted steel lit by it, about a fifth of
+    # the departure boards' light (it glared as a white slab at night when it shared their material)
+    "pf_vend": {"color": "#ffffff", "roughness": 0.3, "metalness": 0.0, "map": "jr_platform.jpg", "emissive_map": True, "glow": 0.32,
+                "glow_day": 0.12, "solid": False},
 }
-LIT = {"pf_floor", "pf_coping", "pf_dots", "pf_inner", "pf_column", "pf_seat", "pf_ceiling", "pf_led", "pf_board", "pf_lcd"}
+LIT = {"pf_band", "pf_floor", "pf_coping", "pf_dots", "pf_inner", "pf_column", "pf_seat", "pf_ceiling", "pf_led", "pf_board", "pf_lcd", "pf_vend"}
 
 # what each island's boards say, by its tracks' platform numbers (OpenStreetMap's stopping points, rail.py)
 LINES = {
@@ -227,11 +250,16 @@ def ceiling(K, I):
         n = np.cross(np.subtract(pts[1], pts[0]), np.subtract(pts[3], pts[0]))
         if n[2] > 0:                                    # (faces down)
             pts = pts[::-1]
-        W = I.width(s0)
-        K["pf_ceiling"].quad(*pts, [[s0, 0], [s1, 0], [s1, W], [s0, W]])
-        for r in LED_ROWS:
-            a, b = I.at(s0, I.width(s0) * r), I.at(s1, I.width(s1) * r)
-            K["pf_led"].box([*a[:2], z0 - 0.07], [*b[:2], z1 - 0.07], 0.12, 0.06)
+        W0, W1 = I.width(s0), I.width(s1)
+        # (its texture across from the platform's middle line, as the floor's: the lines' wash is about it)
+        uv = [[s0, -W0 / 2], [s1, -W1 / 2], [s1, W1 / 2], [s0, W0 / 2]]
+        K["pf_ceiling"].quad(*pts, uv if n[2] <= 0 else uv[::-1])
+        for sg in (-1, 1):
+            o0, o1 = min(LED_OFF, W0 / 2 - 1.2), min(LED_OFF, W1 / 2 - 1.2)
+            a, b = I.at(s0, W0 / 2 + sg * o0), I.at(s1, W1 / 2 + sg * o1)
+            # the fitting: a steel housing 0.2 m wide fixed to the panels, its diffuser 0.12 m wide under it
+            K["pf_steel"].box([*a[:2], z0 - 0.06], [*b[:2], z1 - 0.06], 0.2, 0.05)
+            K["pf_led"].box([*a[:2], z0 - 0.095], [*b[:2], z1 - 0.095], 0.12, 0.03)
 
 
 def name_boards(K, A, I, at):
@@ -327,13 +355,13 @@ def vending(K, A, I):
         q = c[:2] + l * e
         box(K["pf_steel"], q - f * 0.35, l, 1.0, 0.7, c[2], c[2] + 1.83)
         o = q + f * 0.005
-        A.quad(K["pf_lcd"], [*(o - l * 0.48), c[2] + 0.1], [*(o + l * 0.48), c[2] + 0.1], [*(o + l * 0.48), c[2] + 1.78], [*(o - l * 0.48), c[2] + 1.78], "pf_vend")
+        A.quad(K["pf_vend"], [*(o - l * 0.48), c[2] + 0.1], [*(o + l * 0.48), c[2] + 0.1], [*(o + l * 0.48), c[2] + 1.78], [*(o - l * 0.48), c[2] + 1.78], "pf_vend")
 
 
 def build(K, A=None, D=None):
     """Every island out of its box (rail.py platforms()), drawn into the Scramble's kit, with its own atlas."""
     A = ATLAS
-    out = []
+    out, roofs = [], {}
     for P in _rail().platforms():
         I = Island(P)
         at = posts(I)
@@ -345,7 +373,114 @@ def build(K, A=None, D=None):
         benches(K, I, at)
         vending(K, A, I)
         out.append(I)
+    canopies(K, out)
+    south_exit(K, out)
+    # (under a roof: the sky's light comes in from the sides, and back up off the floor; the roof's underside sees
+    # none of it. Taking all the sky's light, the floor and the soffit read as a grey veil after dark: world.js sheltered)
+    for mat, sky, bounce in (("pf_floor", 0.45, "#8d8c88"), ("pf_coping", 0.45, "#8d8c88"), ("pf_dots", 0.45, "#8d8c88"),
+                             ("pf_inner", 0.45, "#8d8c88"), ("pf_column", 0.4, "#8d8c88"), ("pf_seat", 0.4, "#8d8c88"),
+                             ("pf_ceiling", 0.15, "#7a7976"), ("pf_soffit", 0.18, "#55534f")):
+        K[mat].sky, K[mat].bounce = sky, bounce
     return out
+
+
+def _soffit(K, F, z, mat="pf_soffit"):
+    """A flat underside over F at z, facing down, its spandrel along F's longest edge; that axis."""
+    from shapely.ops import triangulate
+    co = np.asarray(F.exterior.coords)
+    e = max(((co[i], co[i + 1]) for i in range(len(co) - 1)), key=lambda ab: np.linalg.norm(ab[1] - ab[0]))
+    a = unit(e[1] - e[0])
+    b = np.array([-a[1], a[0]])
+    tris = []
+    for t in triangulate(F):
+        if not F.buffer(0.01).contains(t.centroid):
+            continue
+        p = np.asarray(t.exterior.coords)[:3]
+        d1, d2 = p[1] - p[0], p[2] - p[0]
+        if d1[0] * d2[1] - d1[1] * d2[0] > 0:                      # (wound to face down)
+            p = p[::-1]
+        K[mat].tri(*[[*q, z] for q in p], [[float(q @ a), float(q @ b)] for q in p])
+        tris.append(p)
+    return a, b, tris
+
+
+def _faces(K, F, z0, z1, mat, out=0.02, skip=None):
+    """F's outer walls from z0 to z1, a few centimetres outside the city's, u along the ring and v up (metres)."""
+    co = np.asarray(F.exterior.coords)
+    ring = co if not F.exterior.is_ccw else co[::-1]               # (clockwise: the outside on the left)
+    sd = 0.0
+    for p, q in zip(ring[:-1], ring[1:]):
+        L = float(np.linalg.norm(q - p))
+        if L < 0.05:
+            continue
+        if skip is not None and skip.intersects(LineString([tuple(p), tuple(q)])):
+            sd += L
+            continue
+        o = unit(np.array([-(q - p)[1], (q - p)[0]])) * out
+        pa, pb = p + o, q + o
+        K[mat].quad([*pb, z0], [*pa, z0], [*pa, z1], [*pb, z1], [[sd + L, 0], [sd, 0], [sd, z1 - z0], [sd + L, z1 - z0]])
+        sd += L
+
+
+def _near(islands, reach):
+    """The islands' floors grown by `reach` metres: what stands over or beside them."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    return unary_union([Polygon([*map(tuple, I.a), *map(tuple, I.b[::-1])]).buffer(reach) for I in islands])
+
+
+def canopies(K, islands):
+    """Each platform roof over and beside the islands, as built: its underside in spandrel along its length and its fascia
+    round the edge, over the city's own box of it (a roof as OpenStreetMap maps it, buildings.json class roof)."""
+    import archkit as ak
+    from shapely.geometry import Polygon
+    near = _near(islands, 12.0)
+    over = [(F, zu) for I in islands for F, zu in I.roofs]
+    for q in ak.load_solids("shibuya"):
+        if q["cls"] != "roof" or len(q["ring"]) < 3:
+            continue
+        F = Polygon(q["ring"]).buffer(0)
+        if F.is_empty or not F.intersects(near):
+            continue
+        zu, top = q["ground"] + q["base"], q["ground"] + q["top"]
+        # (its underside where rail.py puts it over the islands, over the wire; a roof whose record stands it on the
+        # ground and is over no island is the city's to draw)
+        zu = next((z for G, z in over if G.symmetric_difference(F).area < 1.0), zu if q["base"] > 2.0 else None)
+        if zu is None or zu >= top:
+            continue
+        a, b, tris = _soffit(K, F, zu - 0.01)
+        # its top, seen from the air and from the buildings over it: the same panels' grey, seams across every 1.2 m
+        for p in tris:
+            K["pf_fascia"].tri(*[[*r, top + 0.02] for r in p[::-1]], [[float(r @ a), float(r @ b)] for r in p[::-1]])
+        _faces(K, F, zu - 0.12, top + 0.02, "pf_fascia")
+
+
+SOUTH_EXIT = "w1350895889"   # 渋谷駅新南口 (OpenStreetMap), the station building the Saikyo island runs into at its south end
+
+
+def south_exit(K, islands):
+    """渋谷駅新南口 as a station is built, over the city's box of it (an office's punched windows, dark at night): its walls
+    in large aluminium panels with open joints, a glazed band along the concourse with its light behind it after dark,
+    and under its raised parts, over the tracks and the platform's end, a soffit in the platforms' spandrel. Simplified:
+    its massing is the map's, and its entrances, signs and stairs are not drawn (docs/RAIL.md, "The stations")."""
+    import archkit as ak
+    from shapely.geometry import Polygon
+    keep = _near(islands, 1.0)
+    for q in ak.load_solids("shibuya"):
+        if q["osm"] != SOUTH_EXIT or len(q["ring"]) < 3:
+            continue
+        F = Polygon(q["ring"]).buffer(0)
+        if F.is_empty:
+            continue
+        z0, z1 = q["ground"] + q["base"], q["ground"] + q["top"]
+        if q["base"] > 0.5:
+            _soffit(K, F, z0 - 0.01)
+        # (not the walls that cross an island: the platform runs on into the building there, its box)
+        _faces(K, F, z0, z1, "pf_clad", out=0.03, skip=keep)
+        # the concourse's glazed band, 2.4 m tall, its sill 1.0 m over the floor of the storey under the roof
+        zb = z1 - 4.2
+        if zb - 0.5 > z0:
+            _faces(K, F, zb, zb + 2.4, "pf_band", out=0.05, skip=keep)
 
 
 # ---------------------------------------------------------------- the art (scramble.jpg)
@@ -426,9 +561,11 @@ def _vend(img, rect):
     """A drink machine's lit front: rows of bottles and cans behind its window, the buttons under each, no brand."""
     from PIL import ImageDraw
     x, y, w, h = rect
-    im = _im(w, h, (236, 238, 240))
+    # (a photographed machine at night: its window bright, the painted body round it lit only by that, a dark band of
+    # coin slot and the takeout flap under it)
+    im = _im(w, h, (150, 156, 162))
     d = ImageDraw.Draw(im)
-    d.rectangle([int(w * 0.06), int(h * 0.05), int(w * 0.94), int(h * 0.6)], fill=(250, 250, 246))
+    d.rectangle([int(w * 0.06), int(h * 0.05), int(w * 0.94), int(h * 0.6)], fill=(214, 218, 214))
     rng = np.random.default_rng(23)
     cols = [(196, 40, 40), (32, 92, 168), (238, 238, 232), (40, 140, 70), (230, 170, 40), (90, 60, 40), (220, 220, 210)]
     for r in range(4):
