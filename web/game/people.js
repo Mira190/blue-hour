@@ -2067,6 +2067,7 @@ ${PAT_GLSL}`)
       root.updateWorldMatrix(true, true); // the parents too: in a moving car they have moved since they were drawn
       fw.set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(sq));
       rig.seatFw = [+fw.x.toFixed(2), +fw.z.toFixed(2)]; // (the way the legs were laid, last: a harness reads it, tools/drawn_seat.js)
+      rig.seatN = (rig.seatN || 0) + 1; rig.seatYaw = +(root.rotation.y * 180 / Math.PI).toFixed(0); // (how often they were laid, and the root's turn as they were: tools/drawn_seat.js)
       // with the feet back where the clip has them, the shin's length and the ankle's height
       for (const l of legs) { l.y0 = l.ft.getWorldPosition(sa).y; l.shin = sa.distanceTo(l.ll.getWorldPosition(sb)); }
       // (laid again in the same frame until the thighs' slope settles: worked out for the next frame only, the first frame
@@ -2169,7 +2170,7 @@ ${PAT_GLSL}`)
       bendBack();
       headBack();
       mixer.update(dt);
-      if (mode === 'sit') seat();
+      if (mode === 'sit') { rig.seatT = t; seat(); }
       else if (rig.hold && reaches) {
         holdUmbrella(rig.hold);
         // (holdW under 1: only that share of the way from the clip's arm to the hold, as a gesture rises and falls; the
