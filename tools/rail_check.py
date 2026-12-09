@@ -142,6 +142,28 @@ def main():
             if worst:
                 fails.append(f"tracks {ids[a]} and {ids[b]}: {worst[0]:.2f} m apart at {worst[1]:.0f} m along {ids[a]} (least {GEO['pass_m']} m)")
 
+    # the Ginza line's height: over the JR viaduct where it crosses it, down to its station at no more than its grade, and
+    # the station's deck where its rail puts it (rail_lines.json lines.ginza.profile; the survey's JR deck)
+    gp = LN.get("ginza", {}).get("profile")
+    if gp and extra:
+        need = gp["jr_deck_z"] + gp["jr_rail_over_deck_m"] + gp["jr_wire_under_bridge_m"] + gp["wire_clear_m"] + gp["deck_under_rail_m"]
+        if gp["rail_over_jr_z"] < need - 0.05:
+            fails.append(f"the Ginza line's rail over the JR viaduct at {gp['rail_over_jr_z']} m is under the {need:.2f} m that clears the JR wires")
+        gl = shapely.union_all([LineString([C.fwd.transform(*q) for q in w["ll"]]) for w in extra])
+        west = min((Point(c) for g_ in getattr(gl, "geoms", [gl]) for c in g_.coords), key=lambda q: q.x)
+        jr = [g_ for t_, g_ in placed.items() if t_.startswith("yamanote")]
+        run = min(g_.distance(west) for g_ in jr) if jr else 0.0
+        if run > 0 and (gp["rail_over_jr_z"] - gp["station_rail_z"]) / run > gp["grade_max"] + 1e-3:
+            fails.append(f"the Ginza line falls {gp['rail_over_jr_z'] - gp['station_rail_z']:.1f} m in {run:.0f} m from the JR viaduct to its station, "
+                         f"steeper than {gp['grade_max'] * 100:.1f}%")
+        import archkit as ak
+        under = gp["station_rail_z"] - gp["deck_to_rail_m"] - gp["street_z"]
+        for q in ak.load_solids("shibuya"):
+            if q.get("osm") == "w810356690" and abs(q.get("base", 0) - under) > 0.15:
+                fails.append(f"the Ginza line's station deck stands {q.get('base', 0)} m over the street, its rail puts it at {under:.1f} m "
+                             f"(pipeline/stations.py UNDERSIDE, then python pipeline/pack.py)")
+                break
+
     for sv in T.get("services", []):
         if sv["track"] not in tracks:
             fails.append(f"a service of the {sv['line']['en']} runs on track {sv['track']}, which is not there")

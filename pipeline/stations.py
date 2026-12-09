@@ -60,8 +60,12 @@ GRID, INSET, PIER = 9.0, 1.0, 0.9                      # the piers' spacing, how
 # station (2020, over Meiji-dori and the east exit's bus terminal) is mapped from its first storey (building:min_level=1),
 # which a storey of 3.9 m put 2.8 m over the pavement at its south edge: a ceiling at head height across frame 5's view
 # (issue 33). Its concourse is at the second-floor deck's level, which the decks to Hikarie and Scramble Square meet
-# 6 to 7 m over the street; buses (3.3 m) stand under it. Estimated from photographs; no published figure was found.
-UNDERSIDE = {"w810356690": 7.0,
+# 6 to 7 m over the street; buses (3.3 m) stand under it. Its underside is now where the Ginza line's rail puts it (docs/RAIL.md).
+import rail_lines  # noqa: E402
+# (the Ginza line's: as high as its rail puts it, rail_lines.json, docs/RAIL.md "The Ginza line's height": the 7.0 m read
+# from photographs put its rail 5 m under where it must cross over the JR viaduct 60 m west, the survey's deck at 21.3 m)
+GINZA_UNDER = rail_lines.ginza_underside() or 7.0
+UNDERSIDE = {"w810356690": GINZA_UNDER,
              # Shibuya's west exit deck (しぶにしデッキ, 2023), over the west exit's bus terminal: its walkway at the second
              # floor's level, as the east side's decks meet 6 to 7 m over the street; the record's 10 m is to its roof
              "w1333409445": 6.0}
@@ -72,7 +76,7 @@ SPACING = {"w810356690": 18.0}
 # A station whose own walls and roof a hero level draws above its deck caps the city's box under them: the Ginza line's
 # box over Meiji-dori is a deck, a white band and an M-shaped arched roof 9 m high (cities/shibuya/hero_ginza.py), and
 # the record's flat box 15 m tall stood through the arches. Its top (over the ground, m) at the arches' feet.
-TOP = {"w810356690": 11.4}
+TOP = {"w810356690": round(GINZA_UNDER + 4.4, 2)}   # (4.4 m over the underside: the deck, its band and the frames' feet)
 HALF = {"motorway": 8.0, "trunk": 8.0, "primary": 7.0, "secondary": 6.0, "tertiary": 4.5}  # a carriageway's half-width where its lanes are not given
 
 
@@ -453,8 +457,8 @@ def piers(B, game):
         low = max(min(B["s"][k][2] for k in ks), round(UNDERSIDE.get(B["b"][bi][6], 0) * 10))
         cap = TOP.get(B["b"][bi][6])
         if cap:
-            for k in ks:
-                B["s"][k][3] = min(B["s"][k][3], round(cap * 10))
+            for k in ks:   # (set, not lowered: run again after the deck rose, a min kept the old top under the new deck)
+                B["s"][k][3] = round(cap * 10)
         for k in ks:
             B["s"][k][2] = low
         m, wall = B["b"][bi], (max(B["s"][k][3] for k in ks) - low) / 10
