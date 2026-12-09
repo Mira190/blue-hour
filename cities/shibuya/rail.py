@@ -816,11 +816,14 @@ def ginza_tracks(C):
         near = [v for v in near if v[0].intersects(box)]
         dark, run = [], None
         for k, (p, z) in enumerate(zip(P, Z)):
-            held = any(z0 - 0.5 <= z <= z1 and poly.contains(Point(*p)) for poly, z0, z1 in near) or z < T_(*p) - 0.3   # (or under the ground: its tunnel)
+            # (held where any of the train's width meets the building, its envelope as tools/rail_clear.py takes it: 1.9 m
+            # either side; by its middle alone, the cars ran 4 to 20 m2 into the walls beside the station's face)
+            env = Point(*p).buffer(1.9)
+            held = any(z0 - 0.5 <= z <= z1 and poly.intersects(env) for poly, z0, z1 in near) or z < T_(*p) - 0.3   # (or under the ground: its tunnel)
             if held and run is None:
                 run = s[k]
             if (not held or k == n - 1) and run is not None:
-                dark.append([round(float(run) - 1, 1), round(float(s[k]) + 1, 1)])
+                dark.append([round(float(run) - STEP, 1), round(float(s[k]) + STEP, 1)])   # (a sample either side: it is tested every STEP m)
                 run = None
         # the halt: the train's middle at the platform's middle, the island OpenStreetMap maps (railway=platform, level 3)
         plat = [Polygon([C.fwd.transform(*q) for q in w["ll"]]).buffer(0) for w in D["platforms"]]
