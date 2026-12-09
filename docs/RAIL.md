@@ -192,6 +192,10 @@ band glows with them as a photograph of the station at night shows it.
 | Floor over the rail, edge from the track | 1.1 m, 1.4 m | not confirmed; the 1000 series is 2,550 mm wide |
 | Platform doors | fitted, 1.3 m | fitted at every Ginza line station by the end of August 2020 (Tokyo Metro, metroNews 2020-09-04); their type, maker and height at Shibuya not confirmed |
 
+![The Ginza line's station from Meiji-dori at dusk and at night, and from the air at night](images/rail-ginza-desktop.jpg)
+
+![The same on the phone's tier](images/rail-ginza-phone.jpg)
+
 Not drawn yet: the doors' leaves and posts in detail, the stairs and escalators down to the concourse, and the trains in
 the station. Those run on the rail session's tracks, which treat the box as dark until it shows its platform.
 
