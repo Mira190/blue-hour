@@ -785,7 +785,18 @@ turns and the freight curves: a ring round 2.65 kHz with a partial at 4.1 kHz, w
 only on a curve tighter than 300 m (`trains.js` `curveAt`, the course's heading 10 m either side of the nearest car) and
 only at 2 to 16 m/s. Both are oscillators in the train's own channel, on the audio thread. `tools/train_sound.js` renders
 a train pulling away round a 180 m curve with each inverter: the squeal is 0.4 to 1.2 % of the sound there and none
-on the straight, and the E233 pulling away is 3.5 dB louder than the E235 or the Ginza 1000 (−30.0 against −33.6 LUFS).
+on the straight, and the E233 pulling away is louder than the E235 or the Ginza 1000.
+
+The rhythm the measure read fell to 0.12 to 0.20 between 18 and 29 November 2026 and stayed there, unseen, until
+December, because nothing checked it. The sound had not lost it: the measure had. From 29 November `audio.js` hands
+each one-shot a voice from a budget (`take`) and disconnects its nodes after its life (`out`, `into`), both with a
+`setTimeout`; `tools/train_sound.js` scheduled forty seconds of a train at once and rendered after, so those timers came
+on the wall's clock while the render ran and cut each clack out of the graph before it sounded. The game runs in time
+and was not touched. The 18 November `audio.js` and today's read the same rhythm on a render that runs as the game
+does (0.70 and 0.57 then, 0.69 and 0.57 now, under the bridge and beside the viaduct): `tools/offline_clock.js` puts the
+page's timers on the render's clock and does each step when the render reaches it, for `train_sound.js`,
+`sound_render.js` and `walkcalls_wav.js`. `train_sound.js` now fails, in the `audio` target, a rhythm under 0.5 going
+by, a squeal on the straight, and none on a 180 m curve.
 
 ## Levels
 

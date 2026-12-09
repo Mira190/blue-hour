@@ -5,6 +5,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const { CLOCK } = require('./offline_clock');
 (async () => {
   const out = process.argv[2] || 'walkcalls.wav';
   const b = await chromium.launch();
@@ -12,27 +13,29 @@ const path = require('path');
   await p.setContent('<html><body></body></html>');
   await p.addScriptTag({ content: `window.__t = 0; const SR = 44100, LEN = 46;
     window.AudioContext = class extends OfflineAudioContext { constructor() { super(2, SR * LEN, SR); window.__ctx = this; } get currentTime() { return window.__t; } };` });
+  await p.addScriptTag({ content: CLOCK });   // (the page's timers on the render's clock: tools/offline_clock.js)
   await p.addScriptTag({ path: path.join(__dirname, '../web/game/audio.js') });
   const wav = await p.evaluate(async () => {
-    const A = window.OEAudio; A.start();
-    let t = 0.5; const at = (dt, kind, level, pan) => { t += dt; window.__t = t; A.walkCall(kind, level, pan); };
+    const A = window.OEAudio; A.start(); await A.ready;   // (started before the clock renders: tools/offline_clock.js)
+    const clock = window.__clock(window.__ctx);
+    let t = 0.5; const at = async (dt, kind, level, pan) => { t += dt; await clock.to(t); A.walkCall(kind, level, pan); };
     // the scramble's round, twice, from Hachiko's corner: piyo, piyo-piyo, kakko, ka-kakko, 1.5 s apart
-    for (let r = 0; r < 2; r++) [['piyo', 0.5, -0.6], ['piyopiyo', 0.9, 0.3], ['kakko', 0.6, 0.7], ['kakakko', 0.8, -0.4]].forEach(([k, l, pn], i) => at(r || i ? 1.5 : 0, k, l, pn));
+    for (let r = 0; r < 2; r++) for (const [i, [k, l, pn]] of [['piyo', 0.5, -0.6], ['piyopiyo', 0.9, 0.3], ['kakko', 0.6, 0.7], ['kakakko', 0.8, -0.4]].entries()) await at(r || i ? 1.5 : 0, k, l, pn);
     t += 2;
     // a crosswalk running north-south, its two ends answering; then one running east-west
-    for (let i = 0; i < 4; i++) at(i ? 1.5 : 0, i % 2 ? 'piyopiyo' : 'piyo', i % 2 ? 0.4 : 1, i % 2 ? 0.5 : -0.2);
+    for (let i = 0; i < 4; i++) await at(i ? 1.5 : 0, i % 2 ? 'piyopiyo' : 'piyo', i % 2 ? 0.4 : 1, i % 2 ? 0.5 : -0.2);
     t += 1.5;
-    for (let i = 0; i < 4; i++) at(i ? 1.5 : 0, i % 2 ? 'kakakko' : 'kakko', i % 2 ? 0.4 : 1, i % 2 ? -0.5 : 0.2);
+    for (let i = 0; i < 4; i++) await at(i ? 1.5 : 0, i % 2 ? 'kakakko' : 'kakko', i % 2 ? 0.4 : 1, i % 2 ? -0.5 : 0.2);
     t += 2;
     // Sydney: the locator on red, the zap, the walk's rapid tick; Hong Kong; Amsterdam
     for (const [slow, fast, sr, fr, start] of [['tick', 'tick', 1.0, 0.12, 'zap'], ['pip', 'pip', 0.8, 0.14], ['ratel', 'ratel', 1.0, 0.1]]) {
-      for (let i = 0; i < 3; i++) at(i ? sr : 0, slow, 1, 0.1);
-      if (start) at(sr, start, 1, 0.1);
-      for (let i = 0; i < 4 / fr; i++) at(i ? fr : (start ? 0.3 : sr), fast, 1, 0.1);
+      for (let i = 0; i < 3; i++) await at(i ? sr : 0, slow, 1, 0.1);
+      if (start) await at(sr, start, 1, 0.1);
+      for (let i = 0; i < 4 / fr; i++) await at(i ? fr : (start ? 0.3 : sr), fast, 1, 0.1);
       t += 1.5;
     }
     // render (audio.js's context is the offline one) to 16-bit stereo PCM
-    const buf = await window.__ctx.startRendering(), n = Math.min(buf.length, Math.ceil((t + 1.5) * buf.sampleRate));
+    const buf = await clock.end(), n = Math.min(buf.length, Math.ceil((t + 1.5) * buf.sampleRate));
     const L = buf.getChannelData(0), R = buf.getChannelData(1), pcm = new Int16Array(n * 2);
     let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
     const k = peak > 0 ? 0.89 / peak : 1; // (normalised to -1 dBFS, for listening)
