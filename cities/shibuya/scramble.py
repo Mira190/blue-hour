@@ -1380,9 +1380,9 @@ def jr_overhead(K, tracks, ys, west, east, zb, zr):
 # The Ginza line, Tokyo's first underground (1927), comes out into the air at Shibuya: from its depot in
 # the Mark City block it runs east on a concrete viaduct at about the third floor, over the street and the
 # old Toyoko site, to the station over Meiji-dori (since January 2020). OSM's line (bridge=viaduct, layer
-# 2); the rails' height (12 m over the street), the deck and the piers are estimates. It takes its power
-# from a third rail, so no wires run over it.
-GINZA = {"name": "東京メトロ銀座線", "rail_m": 12.0, "width_m": 9.0, "deck_m": 2.2, "pier_every_m": 24.0, "x1": 418.0}
+# 2); its rail where it crosses over the JR viaduct (rail_lines.json ginza profile, from PLATEAU's survey of
+# the JR deck); the deck's depth and the piers are estimates. It takes its power from a third rail, so no wires run over it.
+GINZA = {"name": "東京メトロ銀座線", "width_m": 9.0, "deck_m": 2.2, "pier_every_m": 24.0, "x1": 418.0}
 
 
 def ginza_viaduct(K, D):
@@ -1394,8 +1394,8 @@ def ginza_viaduct(K, D):
     ln = LineString([tuple(p) for p in max(ways, key=lambda w: len(w["xy"]))["xy"]]).intersection(sbox(300, -1200, GINZA["x1"], -1000))
     if ln.is_empty or ln.geom_type != "LineString":
         return
-    g0 = D.ground(360.0, -1090.0)
-    zr = g0 + GINZA["rail_m"]
+    # (its rail where it crosses over the JR viaduct, rail_lines.json: it had been 12 m over the street here, an estimate)
+    zr = _sibling("rail").LINES["ginza"]["profile"]["rail_over_jr_z"]
     zt, zb = zr - 0.5, zr - 0.5 - GINZA["deck_m"]
     hw = GINZA["width_m"] / 2
     conc, dark = K["x_jr_concrete"], K["x_jr_wall"]

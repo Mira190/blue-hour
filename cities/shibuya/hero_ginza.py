@@ -42,7 +42,9 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 
 ID = "ginza"
 STATION = "w810356690"
-UNDERSIDE = 7.0              # the deck's underside over the ground (pipeline/stations.py UNDERSIDE)
+sys.path.insert(0, os.path.join(ROOT, "pipeline"))
+import rail_lines  # noqa: E402
+UNDERSIDE = rail_lines.ginza_underside() or 7.0   # the deck's underside over the ground, as its rail puts it (pipeline/stations.py UNDERSIDE)
 EDGE_D, EDGE_UP = 1.15, 1.4  # the edge girders' cladding: under the deck's underside, over it
 PANEL = 1.8                  # the cladding's panels, with an open joint
 BAND = 3.2                   # the glazed band over the cladding, to the frames' feet
