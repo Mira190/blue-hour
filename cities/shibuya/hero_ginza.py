@@ -13,8 +13,8 @@ city's walls (whose box pipeline/stations.py TOP caps under the frames' feet):
 
   * the deck's edge: the box girders along its sides clad in white panels 1.8 m wide with open joints, from 1.15 m
     under the deck to 1.4 m over it (the Miyamasu level draws the deck's underside, its cross girders and piers);
-  * over it the glazed band round the station, mullions every 1.25 m and a white frame foot every 2.5 m, the
-    platform's light behind the glass after dark (win*: hero.js lights it with the evening);
+  * over it the glazed band round the station, mullions every 1.25 m and a white frame foot every 2.5 m, clear glass
+    that mirrors the sky over the station inside (glass_ginza, "mirror": hero.js), open to its roof;
   * the roof: a white rib every 2.5 m (44 spans over 110 m), each a box section swept along the M, the skin between
     them glass up the frames' steep feet and white panels over the crowns, a glazing bar along the legs, a gutter in
     the valley, and the gables closed in glass behind their heavier end frames.

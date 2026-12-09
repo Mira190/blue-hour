@@ -162,7 +162,24 @@ draws its slab, faces, underside and the railing across a free end; `jr_platform
   大宮方面, 4 大崎・新木場方面), its cars, and the English under it. No clock time: a still picture would be wrong at
   every other hour. The platforms' numbers beside it;
 - benches of single moulded seats on a steel beam, back to back down the middle between the columns where the island
-  is 7.5 m wide or more, and a pair of lit drink machines (no brand) at the box's end.
+  is 7.5 m wide or more, and a pair of lit drink machines (no brand) at the box's end, their window lit and the painted
+  body round it lit only by that, about a fifth of the departure boards' light (`pf_vend`; they shared the boards'
+  material and glared as white slabs at night).
+
+Their materials (December 2026). Each tile's joint is a groove in the normal as well as a line in the colour, and each
+tile's tone is a touch its own, 2.5% (`web/world.js` granite `relief`, `tile_vary`: opt-in, so that the granite's one
+program stays one for the rest of the map). After dark the floor is lit in a pool 1.25 m wide under each of the two
+line lights, 2.2 m either side of the middle (`pools`), the rest at an eighth of it, and the lines' reflection is in
+the glaze where a line 4.1 m over the floor mirrors at the eye (`gloss`). The roofs over and beside the islands are
+drawn as built over the city's boxes of them (OpenStreetMap's building=roof, which the city drew as a blank near-white
+underside and a brown wall): an underside of aluminium spandrel, strips 0.2 m wide along the roof with their ends every
+4 m, the line lights in steel housings, a fascia of painted panels 1.2 m wide, and the roof's top (`canopies`). A
+platform's floor, its columns and its seats take 0.45 of the sky's light and the soffit 0.15 to 0.18 (the meshes'
+`sky`, `bounce`): taking it all, the floor and the soffit read as a grey veil after dark and the soffit as blown at
+dusk. 渋谷駅新南口, the station building the Saikyo island runs into, was an office's box with punched windows, dark
+at night; it is clad in aluminium panels 1.5 by 3.6 m with open joints, a glazed band of its concourse lit after dark,
+and a soffit under its raised parts (`south_exit`; its walls that cross an island are left out, where the platform runs
+on into the building). Simplified: its massing is the map's; its entrances, its signs and its stairs are not drawn.
 
 Every word and number is set in an open font (Zen Kaku Gothic New, DotGothic16, Bebas Neue: SIL OFL 1.1) from the
 real information; no operator's logo, artwork or typeface is copied.
@@ -180,11 +197,29 @@ glazed band was opaque glass that glowed, in front of the city's box, whose wall
 stops at the band's foot (`pipeline/stations.py` `TOP`, from the level's own `EDGE_UP`), the band is clear glass
 (`glass_ginza`), and through it the street sees the station inside. The island is laid between OpenStreetMap's two
 tracks of the line (`metro_osm.json`; its platform way 759134298), 107 m long and 6.2 to 13.1 m wide, its floor and
-edges from stations.json `shibuya-ginza`. The platform doors' line runs along both edges, 1.3 m high, under a ceiling
-with three LED lines along it. The interior is drawn in three materials of its own (glass, the lit floor and ceiling,
-the LED lines): each is a program the page builds when the level first shows, and seven were a 2.2 s frame on a
-runner (`mem`). After dark the ceiling and the floor are lit, and the
-band glows with them as a photograph of the station at night shows it.
+edges from stations.json `shibuya-ginza`. The platform doors' line runs along both edges, 1.3 m high.
+
+Since December 2026 the station is open to its roof, as it is built. The roof's glass up the frames' feet and the gables
+are the band's clear glass (`glass_ginza`, where they were an opaque cream glow, `win_ginza`, that read as panels and
+looked the same at dusk as at night), and the flat ceiling at the frames' feet is gone, with the three light lines it
+hung 1.7 m over the floor. Under the vault: the panels' underside (`lamp_ginza_vault`), every frame's depth (its face
+toward the platform in the level, its sides in the fine model, which a phone does not fetch) and four light lines along
+the station, one inside each crown and one each side of the valley, 0.3 m under the panels, whose light on the
+platform, the frames and the vault is baked. The glass is `mirror` (`blender/hero_kit.py`, `web/game/hero.js`): its
+reflection of the sky is laid over the pane at full strength, as the probe's glass of SKY's roof has it, so that at
+dusk the sky's blue is on the glass over the lit station and after dark the station is what it shows. A pane 0.2
+opaque blended in the ordinary way showed a fifth of its reflection. Four materials of its own (glass, the floor, the
+vault, the light lines), one more than before.
+
+Meiji-dori under it: the carriageways of the Scramble's and Miyamasu's levels were laid in `OEAsphalt031d`, Asphalt031
+with its aggregate at 1.5 times its contrast and a touch warm under a normal map at 1.8, and at a few metres they read
+as brown gravel. Now `OEAsphalt031e` (`cities/shibuya/hero.py` `asphalt_texture`): Tokyo's fine dark drainage asphalt,
+the aggregate under the photograph's contrast, neutral, its normal at 0.9. And a one-way carriageway that the game
+drives in two lanes had no paint along it (only a two-way road had its centre line), so Meiji-dori, mapped as two
+one-way carriageways 11 and 13 m wide, ran bare under the station: it has its lane line, broken, between the game's
+two lanes (`hero.py` `markings`), on every such carriageway of both levels. Not done: the east exit's bus apron under
+the station's west end is bare asphalt in the levels, its bays and crossings unmapped; tracing them from the
+orthophoto, as the Hachiko stand was (`terminal_paint.json`), is the next step.
 
 | Figure | Map | Source |
 |---|---|---|
