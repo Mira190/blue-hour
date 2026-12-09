@@ -21,15 +21,24 @@ import urllib.request
 from cityctx import city_args
 
 API = "https://api.openstreetmap.org/api/0.6/map.json?bbox={},{},{},{}"
-UA = "open-earth-3d (https://github.com/Mira190/open-earth-3d)"
+UA = "blue-hour (https://github.com/Mira190/blue-hour)"
 BAND = 0.004   # degrees of latitude a call
 
 
 def main():
-    city, _ = city_args(__doc__.splitlines()[0])
+    city, a = city_args(__doc__.splitlines()[0], lambda ap: ap.add_argument("--also", action="store_true", help="only the further lines (\"also\")"))
     spec = city.cfg.get("rail_osm")
     if not spec:
         raise SystemExit(f"{city.id}: no rail_osm in city.json")
+    if not a.also:
+        fetch(city, spec, "rail_osm.json")
+    # (and any more: "also", each with its own box, lines, kinds of railway and file: the metro's lines above the ground,
+    # the Ginza line's viaduct at Shibuya, written to metro_osm.json)
+    for more in spec.get("also", []):
+        fetch(city, more, more["out"])
+
+
+def fetch(city, spec, name):
     x0, y0, x1, y1 = spec["bbox"]
     lines = set(spec["lines"])
     nodes, ways, rels = {}, {}, {}
@@ -53,10 +62,15 @@ def main():
         if spec.get("sidings") and t.get("railway") == "rail" and t.get("service") in ("siding", "crossover", "spur", "yard") and above(t):
             sidings.append({"id": w["id"], "service": t["service"], "gauge": int(t.get("gauge", 1067)), "layer": int(float(t.get("layer", 0) or 0)), "ll": ll(w)})
             continue
-        if t.get("railway") == "rail" and line in lines and above(t) and t.get("usage") == "main":
+        # (a metro's running line carries no usage tag: a subway way of the line that is no siding, yard or crossover)
+        kinds = spec.get("railway", ["rail"])
+        running = t.get("usage") == "main" or (t.get("railway") == "subway" and not t.get("service"))
+        if t.get("railway") in kinds and line in lines and above(t) and running:
             tracks.append({"id": w["id"], "line": line, "gauge": int(t.get("gauge", 1067)), "layer": int(t.get("layer", 0)),
-                           **({"bridge": t["bridge"]} if t.get("bridge") else {}), "ll": ll(w)})
-        elif t.get("railway") == "platform" and above(t) and w["nodes"][0] == w["nodes"][-1]:
+                           **({"bridge": t["bridge"]} if t.get("bridge") else {}),
+                           **({"level": t["level"]} if t.get("level") else {}), "ll": ll(w)})
+        elif t.get("railway") == "platform" and above(t) and w["nodes"][0] == w["nodes"][-1] and (not spec.get("near") or any(
+                spec["near"][0] <= q[0] <= spec["near"][2] and spec["near"][1] <= q[1] <= spec["near"][3] for q in ll(w))):
             platforms.append({"id": w["id"], **({"ref": t["ref"]} if t.get("ref") else {}), "layer": int(float(t.get("layer", 0) or 0)), "ll": ll(w)})
         elif t.get("railway") == "platform_edge" and above(t) and t.get("ref"):   # a platform mapped by its edge alone
             edges.append({"id": w["id"], "ref": t["ref"], "ll": ll(w)})
@@ -80,15 +94,15 @@ def main():
                               "ll": [[round(nodes[n]["lon"], 7), round(nodes[n]["lat"], 7)] for n in ring if n in nodes]})
     for n in nodes.values():
         t = n.get("tags") or {}
-        if t.get("railway") == "stop" and t.get("local_ref") and t.get("station") != "subway" and x0 <= n["lon"] <= x1 and y0 <= n["lat"] <= y1:
+        if spec.get("stops", True) and t.get("railway") == "stop" and t.get("local_ref") and t.get("station") != "subway" and x0 <= n["lon"] <= x1 and y0 <= n["lat"] <= y1:
             stops.append({"name": t.get("name"), **({"en": t["name:en"]} if t.get("name:en") else {}), "ref": t.get("ref"),
                           "platform": t["local_ref"], "ll": [round(n["lon"], 7), round(n["lat"], 7)]})
-    out = {"source": f"OpenStreetMap contributors (ODbL), fetched {datetime.date.today().isoformat()}: railway=rail (usage=main, above ground) of "
+    out = {"source": f"OpenStreetMap contributors (ODbL), fetched {datetime.date.today().isoformat()}: railway=" + "/".join(spec.get("railway", ["rail"])) + " (running lines, above ground) of "
                      + ", ".join(sorted(lines)) + "; railway=platform areas and platform_edge lines; railway=stop nodes with a platform number; lon/lat",
            "tracks": sorted(tracks, key=lambda w: w["id"]), "platforms": sorted(platforms, key=lambda w: w["id"]), **({"edges": sorted(edges, key=lambda w: w["id"])} if edges else {}),
            **({"sidings": sorted(sidings, key=lambda w: w["id"])} if sidings else {}),
            "stops": sorted(stops, key=lambda s: (s["name"] or "", s["platform"]))}
-    path = city.file("rail_osm.json")
+    path = city.file(name)
     json.dump(out, open(path, "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
     print(f"{city.id}: {len(tracks)} track pieces, {len(platforms)} platforms, {len(edges)} platform edges, {len(stops)} stops -> {path} ({os.path.getsize(path) // 1024} kB)")
 
