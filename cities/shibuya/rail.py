@@ -865,7 +865,10 @@ def ginza_tracks(C):
             # (held where any of the train's width meets the building, its envelope as tools/rail_clear.py takes it: 1.9 m
             # either side; by its middle alone, the cars ran 4 to 20 m2 into the walls beside the station's face)
             env = Point(*p).buffer(1.9)
-            held = any(z0 - 0.5 <= z <= z1 and poly.intersects(env) for poly, z0, z1 in near) or z < T_(*p) - 0.3   # (or under the ground: its tunnel)
+            # (a solid that takes the car's body: between its floor, 1.25 m over the rail, and its roof, 3.4 m. It had been any
+            # solid spanning the rail's height, and a platform, its top 1.1 m over the rail, hid the train standing at it: the
+            # Ginza station's track 2 dark the length of its platform once its box was opened, December 2026)
+            held = any(z0 < z + 3.4 and z1 > z + 1.25 and poly.intersects(env) for poly, z0, z1 in near) or z < T_(*p) - 0.3   # (or under the ground: its tunnel)
             if held and run is None:
                 run = s[k]
             if (not held or k == n - 1) and run is not None:
