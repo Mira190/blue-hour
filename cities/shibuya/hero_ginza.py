@@ -67,7 +67,8 @@ GLASS_TO = 0.62              # the skin is glass up the frames' feet to this sha
 def materials():
     return {
         "ginza_white": {"color": (0.80, 0.81, 0.80), "rough": 0.42, "metal": 0.12},      # the frames and the cladding: white paint
-        "ginza_panel": {"color": (0.74, 0.75, 0.75), "rough": 0.55, "metal": 0.05},      # the roof's panels over the crowns
+        # the roof's skin over the crowns: graphite standing-seam metal, as the roof seen from Hikarie is (docs/images/ref)
+        "ginza_panel": {"color": (0.17, 0.18, 0.19), "rough": 0.38, "metal": 0.55, "sky": 0.7},
         "ginza_joint": {"color": (0.16, 0.17, 0.18), "rough": 0.8, "metal": 0.0},        # an open joint's shadow, a gutter
         # the glass, the band's and the roof's up the frames' feet and the gables': clear, a thin reflective layer over the
         # lit station inside (its floor, the doors' line, the frames and the light lines under the roof). "mirror": its
@@ -79,7 +80,7 @@ def materials():
         # deck, the doors and the edges take the station's own): the floor and the ceiling over it, lit by the LED lines
         # hung under it, what the street sees through the band after dark, as a photograph of the station at night shows
         # its whole band bright (lamp*: lit as dusk falls, hero.js)
-        "lamp_ginza": {"color": (0.76, 0.77, 0.76), "rough": 0.5, "metal": 0.0, "emissive": (0.95, 0.94, 0.9), "glow": 0.22},
+        "lamp_ginza": {"color": (0.84, 0.85, 0.84), "rough": 0.4, "metal": 0.0, "emissive": (0.95, 0.94, 0.9), "glow": 0.2},   # white tiles
         # the roof's inside over the crowns: white panels washed by the light lines hung under them (their pools baked)
         "lamp_ginza_vault": {"color": (0.82, 0.83, 0.82), "rough": 0.55, "metal": 0.0, "emissive": (0.95, 0.95, 0.92), "glow": 0.12},
         "glow_ginza_led": {"color": (0.95, 0.95, 0.92), "rough": 0.4, "metal": 0.0, "emissive": (1.0, 0.98, 0.94), "glow": 2.0},
@@ -342,17 +343,17 @@ class Station:
         # the gutter in the valley
         km = len(prof) // 2
         G.tube("ginza_joint", [self.P(L0, bs[km], zs[km] + 0.02), self.P(L1, bs[km], zs[km] + 0.02)], 0.09, segs=6)
-        # the light lines along the station under the vault: one each side just inside the crowns, one each side of the
-        # valley, hung 0.25 m under the panels; what lights the platform, the frames and the vault after dark (the bake)
+        # the downlights between the frames, as the platform's photograph shows them (docs/images/ref): one in every
+        # span inside each crown and each side of the valley, under the vault; what lights the platform, the frames and
+        # the vault after dark (the bake)
         for d_at in (0.36, 0.84):
             for side in (0, 1):
                 kk = int(np.argmin([abs(abs(bs[i] - self.W / 2) - (self.W / 2 - EAVE) * (1 - d_at)) + (1e3 if (bs[i] < self.W / 2) != (side == 0) else 0)
                                     for i in range(len(prof))]))
-                b_, z_ = bs[kk], zs[kk] - 0.3
-                for a0 in np.arange(L0 + 0.5, L1 - 0.5, 10.0):
-                    a1 = min(a0 + 10.0, L1 - 0.5)
-                    c = (self.P(a0, b_, z_) + self.P(a1, b_, z_)) / 2
-                    G.box("glow_ginza_led", c, (self.u, self.v), (a1 - a0, 0.12, 0.06), emit=((1.0, 0.97, 0.92), 14.0, ("bot",)))
+                b_, z_ = bs[kk], zs[kk] - 0.45
+                for j in range(n_sp):
+                    c = self.P(L0 + (j + 0.5) * sp, b_, z_)
+                    G.box("glow_ginza_led", c, (self.u, self.v), (0.22, 0.22, 0.08), emit=((1.0, 0.97, 0.92), 60.0, ("bot",)))
         # the frames: a box section swept along the M, standing proud of the skin, every SPAN; the end frames heavier
         n_ribs = 0
         for j in range(n_sp + 1):
@@ -373,7 +374,7 @@ class Station:
         U = np.r_[self.u, 0.0]
         # (inside, every frame shows its depth under the vault now that the station is open to it: its face toward the
         # platform in the level, its sides in the fine model)
-        out_, in_ = 0.15, -RIB_D
+        out_, in_ = 0.02, -RIB_D      # (flush outside: the frames are the station's inside, its roof's skin smooth over them)
         h = U * w / 2
         pts = [self.P(a, b, z) for b, z in prof]
         Ns = [world_n(k) for k in range(len(prof))]

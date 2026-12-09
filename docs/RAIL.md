@@ -172,8 +172,9 @@ program stays one for the rest of the map). After dark the floor is lit in a poo
 line lights, 2.2 m either side of the middle (`pools`), the rest at an eighth of it, and the lines' reflection is in
 the glaze where a line 4.1 m over the floor mirrors at the eye (`gloss`). The roofs over and beside the islands are
 drawn as built over the city's boxes of them (OpenStreetMap's building=roof, which the city drew as a blank near-white
-underside and a brown wall): an underside of aluminium spandrel, strips 0.2 m wide along the roof with their ends every
-4 m, the line lights in steel housings, a fascia of painted panels 1.2 m wide, and the roof's top (`canopies`). A
+underside and a brown wall): as the Yamanote island's photograph of May 2026 shows them, dark grey I-girders across the
+roof every 6 m under a cream ribbed soffit, the line lights in steel housings, a fascia of painted panels 1.2 m wide,
+and the roof's top (`canopies`; a sliver of a few square metres the envelope's carving left of a roof is not drawn). A
 platform's floor, its columns and its seats take 0.45 of the sky's light and the soffit 0.15 to 0.18 (the meshes'
 `sky`, `bounce`): taking it all, the floor and the soffit read as a grey veil after dark and the soffit as blown at
 dusk. 渋谷駅新南口, the station building the Saikyo island runs into, was an office's box with punched windows, dark
@@ -203,9 +204,11 @@ Since December 2026 the station is open to its roof, as it is built. The roof's 
 are the band's clear glass (`glass_ginza`, where they were an opaque cream glow, `win_ginza`, that read as panels and
 looked the same at dusk as at night), and the flat ceiling at the frames' feet is gone, with the three light lines it
 hung 1.7 m over the floor. Under the vault: the panels' underside (`lamp_ginza_vault`), every frame's depth (its face
-toward the platform in the level, its sides in the fine model, which a phone does not fetch) and four light lines along
-the station, one inside each crown and one each side of the valley, 0.3 m under the panels, whose light on the
-platform, the frames and the vault is baked. The glass is `mirror` (`blender/hero_kit.py`, `web/game/hero.js`): its
+toward the platform in the level, its sides in the fine model, which a phone does not fetch) and a downlight in every
+span inside each crown and each side of the valley, whose light on the platform, the frames and the vault is baked. The
+frames stand flush with the skin outside, and the skin over the crowns is graphite standing-seam metal: the station's
+photographs (below) show the white frames inside, between them a steel lattice and small downlights, no light lines,
+the floor in white tiles, and from Hikarie a dark metal roof with its glazing along the shoulders. The glass is `mirror` (`blender/hero_kit.py`, `web/game/hero.js`): its
 reflection of the sky is laid over the pane at full strength, as the probe's glass of SKY's roof has it, so that at
 dusk the sky's blue is on the glass over the lit station and after dark the station is what it shows. A pane 0.2
 opaque blended in the ordinary way showed a fifth of its reflection. Four materials of its own (glass, the floor, the
@@ -240,6 +243,14 @@ Not confirmed by any published source, and drawn from the general type until pho
 the roof's structure and column spacing, the platform's full length, the stairs' and escalators' count and places
 (they are inside the box, where the platform is not drawn), the boards' places. The sources above are news and
 company pages: their facts are used, none of their text or pictures.
+
+Photographs set beside the stills (Wikimedia Commons, in `docs/images/ref/`, with their authors, licences and dates in
+`SOURCES.md`): the Ginza line's platform (MaedaAkihiko, CC BY-SA 4.0, 2022) and its roof from Hikarie (Syced, CC0,
+2022); the Yamanote island (Asanagi, CC0, May 2026); the Saikyo island's canopy over its name board (LERK, CC BY-SA 4.0,
+2022); 渋谷駅新南口's gates (MaedaAkihiko, CC0, 2024: no photograph of its outside since the exit moved in 2023 is on
+Commons, so its faces are the general type); a drink machine on a platform at night (CC0, 2025). Commons answered
+most searches with HTTP 429 for an hour (backed off to 240 s); a street-level photograph of the station over
+Meiji-dori since 2020 was not found.
 
 Stills: `tools/views/shibuya-rail.json` (`pf_*`: on each island, across the tracks, along Route 246 on foot and from a
 car, and from the air).

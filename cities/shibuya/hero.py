@@ -524,7 +524,14 @@ class Level:
             # and 5 m of gap. Until December 2026 only a two-way road had paint along it, and Meiji-dori, mapped as two
             # one-way carriageways 11 and 13 m wide, ran bare under the Ginza line's station
             if piece.get("o") and not piece.get("x") and self.road_ground.lanes_each_way(piece) >= 2:
-                for co in self.lines(line.offset_curve(0.1).intersection(inner).difference(keep_out)):
+                # (none within 12.5 m of a crossing's bars, the plan's zebras with the mapped ones, as a lane line stops
+                # short of a stop line: and the page takes a piece of paint 45 cm across a bar's direction within 12 m of
+                # it for a bar's end, and widens it, web/streets.js zebraCells; a dash askew of the bars measured so)
+                if not hasattr(self, "_bars_out"):
+                    from shapely.ops import unary_union
+                    self._bars_out = unary_union([LineString([tuple(p[:2]), tuple(q[:2])]).buffer(12.5)
+                                                  for cw in walks + self.plan.zebras for p, q in S.walk_bars(cw)])
+                for co in self.lines(line.offset_curve(0.1).intersection(inner).difference(keep_out).difference(self._bars_out)):
                     P = HP.Path(np.c_[co, np.zeros(len(co))])
                     d = 0.0
                     while d + 5.0 <= P.L:

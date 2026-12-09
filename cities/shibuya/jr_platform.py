@@ -66,16 +66,18 @@ MATERIALS = {
     "pf_dots": {"color": "#e3b212", "roughness": 0.7, "metalness": 0.0, "pattern": "granite", "joints_m": [0.075, 0.075], "decal": True,
                 "emissive": "#f0c43a", "glow": 0.18, "glow_day": 0.0},
     "pf_inner": {"color": "#e8b914", "roughness": 0.65, "metalness": 0.0, "decal": True, "emissive": "#f0c43a", "glow": 0.18, "glow_day": 0.0},
-    "pf_column": {"color": "#dcdbd6", "roughness": 0.32, "metalness": 0.0, "emissive": "#eef0ee", "glow": 0.16, "glow_day": 0.0},
+    "pf_column": {"color": "#c9cbca", "roughness": 0.32, "metalness": 0.0, "emissive": "#eef0ee", "glow": 0.16, "glow_day": 0.0},
     "pf_steel": {"color": "#5d6266", "roughness": 0.5, "metalness": 0.6, "solid": False},
+    # the roof's girders across it, dark grey paint with a sheen (the Yamanote island's photograph, May 2026)
+    "pf_girder": {"color": "#4b4f53", "roughness": 0.4, "metalness": 0.3, "solid": False},
     # (the roof's underside: aluminium spandrel, strips 0.2 m wide along the platform, their ends every 4 m; lit after dark
     # in a wash round each line, by day as the shade under a roof is: no glow of its own, which read as blown at dusk)
-    "pf_ceiling": {"color": "#bfc1bf", "roughness": 0.42, "metalness": 0.35, "pattern": "granite", "joints_m": [4.0, 0.2], "speck": 0.0,
+    "pf_ceiling": {"color": "#cdc8b8", "roughness": 0.5, "metalness": 0.1, "pattern": "granite", "joints_m": [6.0, 0.2], "speck": 0.0,
                    "relief": 1.0, "pools": [LED_OFF, 0.9, 0.3], "solid": False, "emissive": "#f4f2ea", "glow": 0.2, "glow_day": 0.0},
     # the roof's underside beyond the platform, over the tracks, in the same spandrel without the lines' wash, and its
     # fascia: painted aluminium panels 1.2 m wide round the roof's edge (until December 2026 both were the city's own
     # box of the roof, a blank near-white plane under it and a brown wall round it)
-    "pf_soffit": {"color": "#b4b6b4", "roughness": 0.42, "metalness": 0.35, "pattern": "granite", "joints_m": [4.0, 0.2], "speck": 0.0,
+    "pf_soffit": {"color": "#c6c1b2", "roughness": 0.5, "metalness": 0.1, "pattern": "granite", "joints_m": [6.0, 0.2], "speck": 0.0,
                   "relief": 1.0, "solid": False},
     "pf_fascia": {"color": "#c8cbcc", "roughness": 0.34, "metalness": 0.2, "pattern": "granite", "joints_m": [1.2, 0.0], "speck": 0.0,
                   "relief": 1.0, "solid": False},
@@ -404,7 +406,7 @@ def _soffit(K, F, z, mat="pf_soffit"):
     return a, b, tris
 
 
-def _faces(K, F, z0, z1, mat, out=0.02, skip=None):
+def _faces(K, F, z0, z1, mat, out=0.02, skip=None, within=False):
     """F's outer walls from z0 to z1, a few centimetres outside the city's, u along the ring and v up (metres)."""
     co = np.asarray(F.exterior.coords)
     ring = co if not F.exterior.is_ccw else co[::-1]               # (clockwise: the outside on the left)
@@ -413,7 +415,8 @@ def _faces(K, F, z0, z1, mat, out=0.02, skip=None):
         L = float(np.linalg.norm(q - p))
         if L < 0.05:
             continue
-        if skip is not None and skip.intersects(LineString([tuple(p), tuple(q)])):
+        seg = LineString([tuple(p), tuple(q)])
+        if skip is not None and (skip.contains(seg) if within else skip.intersects(seg)):
             sd += L
             continue
         o = unit(np.array([-(q - p)[1], (q - p)[0]])) * out
@@ -436,12 +439,10 @@ def canopies(K, islands):
     from shapely.geometry import Polygon
     near = _near(islands, 12.0)
     over = [(F, zu) for I in islands for F, zu in I.roofs]
-    for q in ak.load_solids("shibuya"):
-        if q["cls"] != "roof" or len(q["ring"]) < 3:
-            continue
-        F = Polygon(q["ring"]).buffer(0)
-        if F.is_empty or not F.intersects(near):
-            continue
+    R = [(Polygon(q["ring"]).buffer(0), q) for q in ak.load_solids("shibuya") if q["cls"] == "roof" and len(q["ring"]) > 2]
+    # (not a sliver of a few square metres that the envelope's carving left of a roof, under the roof it was cut from)
+    R = [(F, q) for F, q in R if not F.is_empty and F.area > 5.0 and F.intersects(near)]
+    for F, q in R:
         zu, top = q["ground"] + q["base"], q["ground"] + q["top"]
         # (its underside where rail.py puts it over the islands, over the wire; a roof whose record stands it on the
         # ground and is over no island is the city's to draw)
@@ -449,10 +450,24 @@ def canopies(K, islands):
         if zu is None or zu >= top:
             continue
         a, b, tris = _soffit(K, F, zu - 0.01)
+        # its girders across it every 6 m under the ribbed soffit, I-sections 0.4 m deep: web and bottom flange
+        sa = [float(np.asarray(c) @ a) for c in F.exterior.coords]
+        for t in np.arange(min(sa) + 3.0, max(sa) - 1.0, 6.0):
+            line = LineString([tuple(a * t + b * -500), tuple(a * t + b * 500)]).intersection(F.buffer(-0.3))
+            for g in getattr(line, "geoms", [line]):
+                if g.is_empty or g.length < 2.0:
+                    continue
+                p0, p1 = np.asarray(g.coords[0]), np.asarray(g.coords[-1])
+                K["pf_girder"].box([*p0, zu - 0.21], [*p1, zu - 0.21], 0.012, 0.38)
+                K["pf_girder"].box([*p0, zu - 0.4], [*p1, zu - 0.4], 0.2, 0.02)
         # its top, seen from the air and from the buildings over it: the same panels' grey, seams across every 1.2 m
         for p in tris:
             K["pf_fascia"].tri(*[[*r, top + 0.02] for r in p[::-1]], [[float(r @ a), float(r @ b)] for r in p[::-1]])
-        _faces(K, F, zu - 0.12, top + 0.02, "pf_fascia")
+        # (no fascia along a roof beside it that stands as high or higher: it would be a fin inside the roof, and where
+        # a low roof meets a high one the two edges' tops interleaved, a tooth in the line: tools/levels_check.py)
+        hi = [G.boundary.buffer(0.15) for G, r in R if G is not F and r["ground"] + r["top"] >= top - 0.05]
+        from shapely.ops import unary_union
+        _faces(K, F, zu - 0.12, top + 0.02, "pf_fascia", skip=unary_union(hi) if hi else None, within=True)
 
 
 SOUTH_EXIT = "w1350895889"   # 渋谷駅新南口 (OpenStreetMap), the station building the Saikyo island runs into at its south end
