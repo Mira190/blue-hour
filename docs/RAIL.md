@@ -120,7 +120,10 @@ So the station's deck is where its rail puts it: one profile in `rail_lines.json
 `pipeline/stations.py` (the deck's underside 9.5 m over the street, its box's top 13.9 m), `hero_ginza.py` (the
 station's level) and `scramble.py` (the viaduct west of it, its rail 28.0 m). `tools/rail_check.py` fails where the
 rail would not clear the JR wires, where the fall to the platform is steeper than 3.5%, or where the station's deck
-in the city's record is not where its rail puts it. `stations.py` had lowered the box's top with a minimum, so a deck
+in the city's record is not where its rail puts it. After changing the profile, make again, in order: `pipeline/stations.py`, `lobby.py`, `scrsq_base.py`, `roofkit.py`,
+`landmarks.py`, `game_extras.py`, `lobby.py`, `cities/shibuya/hero_ginza.py --boxes` (the roof's solids in city.json, which
+`tools/hero_solid.mjs` holds the station's lit glass to: they had kept the old height and the glass stood 2.5 m out of
+them), `game_text.py`, `pack.py`, and the `ginza` and `miyamasu` hero levels. `stations.py` had lowered the box's top with a minimum, so a deck
 that rose kept its old top under it. It now sets the top.
 
 ## What is still to do
