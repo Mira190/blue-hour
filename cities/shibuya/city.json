@@ -299,7 +299,7 @@
     },
     {
       "title": "Sangenjaya's triangle",
-      "text": "Between Setagaya-dori and Route 246: a bathhouse, a snack bar, a meat shop open all night. A game drew its hero's home town here and called it Yongen-Jaya; fans still come looking for the café.",
+      "text": "Between Setagaya-dori and Route 246: a bathhouse, a snack bar, a meat shop open all night. Fans of a game set in these lanes still come looking for its café: the front of the snack bar New Marina.",
       "cam": [
         -2441.0,
         -3014.5,
@@ -453,7 +453,7 @@
       "time": "16:20"
     },
     {
-      "name": "yongen-jaya",
+      "name": "sangenjaya",
       "cam": [
         -2480.8,
         -2858.9,
@@ -760,7 +760,7 @@
           -2773.5
         ],
         "radius": 260,
-        "note": "Yongen-Jaya, in a game's Tokyo"
+        "note": "Sangenjaya's backstreets"
       },
       {
         "name": "原宿",
@@ -813,7 +813,7 @@
           -2863.0
         ],
         "pitch": 0.12,
-        "blurb": "Sangenjaya's backstreets, the Yongen-Jaya of a famous game: the snack bar New Marina whose front became its café, Chiyo-no-yu and the coin laundry across the lane, Hanamasa's yellow sign, and Carrot Tower over the station."
+        "blurb": "Sangenjaya's backstreets: the snack bar New Marina, whose front a game made a café, Chiyo-no-yu and the coin laundry across the lane, Hanamasa's yellow sign, and Carrot Tower over the station."
       },
       {
         "id": "t-harajuku",
@@ -2163,7 +2163,7 @@
         ]
       },
       {
-        "id": "yongen",
+        "id": "sangenjaya",
         "title": "Sangenjaya",
         "after": []
       },
@@ -2172,7 +2172,7 @@
         "title": "Report back",
         "after": [
           "shibuya",
-          "yongen"
+          "sangenjaya"
         ],
         "on_open": "<b>Every walk done.</b> Report back to Aoi by QFRONT, across the scramble from Hachiko."
       }
@@ -2282,12 +2282,12 @@
       },
       {
         "id": "sancha",
-        "line": "yongen",
+        "line": "sangenjaya",
         "giver": "haru",
         "title": "Sangenjaya",
         "stamp": "Sangenjaya",
         "talk": [
-          "Sangenjaya, three tea houses. In a game it's Yongen-Jaya, four: the same backstreets with one more tea house.",
+          "Sangenjaya, 'three tea houses': there were three at the fork of the Oyama road in the Edo years. The lanes behind it are still that small.",
           "The game's café has the front of a snack bar here, New Marina. The bathhouse was Chiyo-no-yu, across the lane: closed now, its board still up.",
           "The pilgrims' walk: up from Route 246 past Pukuichi, the café's lane and the bath's board, the stair corner past the Thai place, the fork where the bars' signs stand and the covered passage, then round to Hanamasa and the batting centre's stair. Each stop stamps your passport.",
           "Take it slow. These are people's homes and small shops."
@@ -2307,7 +2307,7 @@
       },
       {
         "id": "sento",
-        "line": "yongen",
+        "line": "sangenjaya",
         "giver": "tanaka",
         "title": "Chiyo-no-yu",
         "stamp": "Sentō",
