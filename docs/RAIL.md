@@ -215,15 +215,16 @@ no program yet, or where the doorways or a lamp were not made: without the fix i
 
 Every car's destination displays, front and side, show its line and where it goes as a full-colour LED matrix 16 dots
 high, turning between Japanese and English every 4 s as the lines' displays do (December 2026). The picture is made by
-`pipeline/rail_led.py` (`web/assets/vehicles/railstock_led.webp`, 1024 by 640, 8 KB): a row a stock and a language,
-each lit dot a round lamp with a dark one where it is off; the glyphs are GNU Unifont's Japanese build (16 dots high,
+`pipeline/rail_led.py` (`web/assets/vehicles/railstock_led.webp`, 256 by 160, a pixel a lamp, 0.2 MB on the GPU): a
+row a stock and a language, the display's shader drawing each pixel as a round lamp with dark between (at four pixels a
+drawn lamp the picture had been 1024 by 640, 3.5 MB, and a phone's budget at frame 7 was over by 1 MB); the glyphs are GNU Unifont's Japanese build (16 dots high,
 the grid an LED display's characters are drawn on; SIL Open Font License 1.1, Debian's fonts-unifont), the words ours:
 E235 山手線 · 渋谷・新宿 (JY · for Shinjuku), E233 埼京線 · 各停 大宮 (JA · Local Omiya), 湘南新宿 · 小田原 (JS ·
 Rapid Odawara), the 1000 series 銀座線 · 浅草 (G · Asakusa). `blender/build_railstock.py` (`led_front`, `led_side`) maps
 each display's face onto a row's height, the text reading left to right from outside on either side; `trains.js`
 (`ledGeos`) puts each stock's row into its own display faces, so every stock shares one display material, one pool and
 one program (a material a stock had held four pools more, 0.7 MB over a phone's budget at frame 7), and `ledTurn` turns
-the language by the texture's offset. The rows have 8 dark pixels above and below, so that a far display's smaller
+the language by the texture's offset. The rows have 2 dark pixels above and below, so that a far display's smaller
 mipmap does not take the next row's colours. The display's program (a texture in a batch) shares nothing with another,
 and the pools are hidden till a car is placed in one: each pool is shown, empty, till its warm-up is done, or the
 program was compiled in the frame a pool first showed (3 s on the runners' mem check; `tools/train_warm.js` holds it).
