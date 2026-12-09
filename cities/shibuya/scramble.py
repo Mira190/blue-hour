@@ -79,6 +79,8 @@ MATERIALS = {
     "x_sleeper": {"color": "#9a968e", "roughness": 0.9, "metalness": 0.0},
     "x_rail_steel": {"color": "#8a8580", "roughness": 0.35, "metalness": 0.85},
     "x_wire": {"color": "#26292c", "roughness": 0.6, "metalness": 0.4},
+    # (the overhead line's porcelain insulators: glazed brown, with a sheen)
+    "x_insulator": {"color": "#5d3a2a", "roughness": 0.25, "metalness": 0.0},
     # QFRONT: its silver fins and panels, the shopfronts lit from inside, the crown's roof
     "x_fin": {"color": "#a9afb5", "roughness": 0.45, "metalness": 0.1},
     "x_qf_glass": {"color": "#4a565e", "roughness": 0.04, "metalness": 0.85, "opacity": 0.5},
@@ -1286,20 +1288,88 @@ def jr_lines(K, A, D):
         for off in (-half_g, half_g):
             path = [np.array([x_at(t, yy) + off, yy, zr - 0.08]) for yy in np.arange(JR["y0"], JR["y1"] + 0.1, 5.0)]
             rail.tube(path, 0.04, 4)
-    # the overhead line: a portal mast every 46 m across all four tracks, and a contact wire over each
-    xs_all = lambda y: [x_at(t, y) for t in tracks]
-    for y in np.arange(JR["y0"] + 12.0, JR["y1"], JR["mast_every_m"]):
-        if b0 - 3 < y < b1 + 3:
-            continue
+    jr_overhead(K, tracks, ys, west, east, zb, zr)
+
+
+def jr_overhead(K, tracks, ys, west, east, zb, zr):
+    """The overhead line over the four tracks as JR East hangs it on a viaduct (docs/RAIL.md, "Overhead"): a portal
+    every mast_every_m (an H-section column each side on a footing, a lattice beam between them), and over each
+    track a simple catenary: the messenger hung from the beam on a porcelain insulator and sagging between the
+    portals, the contact wire 5.1 m over the rail drawn level and zigzagged 0.2 m either side of the track's middle
+    from one portal to the next (so the pantograph's strip wears evenly), droppers every 5 m between them, and a
+    steady arm holding the contact wire at each portal; and two feeders along the column tops. Every part is one the
+    line is built of."""
+    b0, b1 = JR["bridge"]
+    steel, wire, ins = K["x_jr_steel"], K["x_wire"], K["x_insulator"]
+    C, MSG, FEED, SAG, STAG, DROP = 5.1, 6.0, 7.25, 0.22, 0.2, 5.0
+    beam_lo, beam_hi = zr + 6.55, zr + 7.05
+    ports = [float(y) for y in np.arange(JR["y0"] + 12.0, JR["y1"], JR["mast_every_m"]) if not (b0 - 3 < y < b1 + 3)]
+    stagger = lambda j, k: STAG if (j + k) % 2 == 0 else -STAG   # the contact wire's offset at portal j over track k
+    for j, y in enumerate(ports):
         xa, xb = np.interp(y, ys, west) + 0.5, np.interp(y, ys, east) - 0.5
         for x in (xa, xb):
-            box(steel, frame((x, y), (1, 0)), -0.15, 0.15, -0.15, 0.15, zb, zr + 6.2)
-        box(steel, frame((xa, y), (1, 0)), 0, xb - xa, -0.12, 0.12, zr + 5.9, zr + 6.25)
-        for x in xs_all(y):
-            K["x_wire"].tube([np.array([x, y, zr + 5.9]), np.array([x, y, zr + 5.2])], 0.012, 4)
-    for t in tracks:
-        for h, r in ((5.1, 0.008), (6.0, 0.01)):
-            K["x_wire"].tube([np.array([x_at(t, yy), yy, zr + h]) for yy in np.arange(JR["y0"], JR["y1"] + 0.1, 10.0)], r, 4)
+            P = frame((x, y), (1, 0))
+            box(K["x_jr_concrete"], P, -0.35, 0.35, -0.35, 0.35, zb - 0.05, zb + 0.3)       # the footing
+            for v in (-0.14, 0.14):                                                          # the flanges
+                box(steel, P, -0.15, 0.15, v - 0.012, v + 0.012, zb + 0.3, beam_hi + 0.2)
+            box(steel, P, -0.01, 0.01, -0.14, 0.14, zb + 0.3, beam_hi + 0.2)                # the web
+            box(steel, P, -0.05, 0.05, -0.3, 0.3, zr + FEED - 0.04, zr + FEED)              # the feeders' bracket
+        # the lattice beam: two chords each face, a post every 1.5 m and a diagonal across each bay, alternating
+        L = xb - xa
+        for z in (beam_lo, beam_hi):
+            for v in (-0.2, 0.2):
+                box(steel, frame((xa, y), (1, 0)), 0.0, L, v - 0.04, v + 0.04, z - 0.04, z + 0.04)
+        n = max(2, int(round(L / 1.5)))
+        for i in range(n + 1):
+            u = xa + L * i / n
+            for v in (-0.2, 0.2):
+                wire.tube([np.array([u, y + v, beam_lo]), np.array([u, y + v, beam_hi])], 0.025, 4)
+                if i < n:
+                    u2 = xa + L * (i + 1) / n
+                    za, zc = (beam_lo, beam_hi) if i % 2 == 0 else (beam_hi, beam_lo)
+                    wire.tube([np.array([u, y + v, za]), np.array([u2, y + v, zc])], 0.02, 4)
+        # over each track: the messenger's hanger and insulator; the steady arm's drop tube, insulator and arm
+        for k, t in enumerate(tracks):
+            x = x_at(t, y)
+            wire.tube([np.array([x, y, beam_lo]), np.array([x, y, zr + MSG + 0.45])], 0.02, 4)
+            ins.tube([np.array([x, y, zr + MSG + 0.45]), np.array([x, y, zr + MSG + 0.05])], 0.055, 8)
+            wire.tube([np.array([x + 0.9, y, beam_lo]), np.array([x + 0.9, y, zr + C + 0.35])], 0.024, 6)
+            ins.tube([np.array([x + 0.9, y, zr + C + 0.35]), np.array([x + 0.9, y, zr + C + 0.12])], 0.045, 8)
+            wire.tube([np.array([x + 0.9, y, zr + C + 0.12]), np.array([x + stagger(j, k), y, zr + C + 0.02])], 0.014, 4)
+    # the wires from end to end of the stretch: held at the portals, the messenger sagging and the contact wire
+    # zigzagging between them, carried on level and straight beyond the last portal at each end
+    sup = [JR["y0"]] + ports + [JR["y1"]]
+    for k, t in enumerate(tracks):
+        msg, con = [], []
+        for j in range(len(sup) - 1):
+            ya, yb = sup[j], sup[j + 1]
+            span = 0 < j < len(sup) - 2                    # between two portals
+            sa = stagger(j - 1, k) if j > 0 else (stagger(0, k) if ports else 0.0)
+            sb = stagger(j, k) if j < len(sup) - 2 else sa
+            n = max(2, int(math.ceil((yb - ya) / DROP)))
+            for i in range(n + (1 if j == len(sup) - 2 else 0)):
+                f = i / n
+                yy = ya + (yb - ya) * f
+                x = x_at(t, yy)
+                m = np.array([x, yy, zr + MSG - (SAG * 4 * f * (1 - f) if span else 0.0)])
+                c = np.array([x + sa + (sb - sa) * f, yy, zr + C])
+                msg.append(m)
+                con.append(c)
+                if span and f > 0:
+                    wire.tube([m, c + np.array([0, 0, 0.02])], 0.004, 3)   # a dropper
+        wire.tube(msg, 0.0095, 5)
+        wire.tube(con, 0.0085, 5)
+    # the two feeders along each side's column tops, sagging a little between the portals
+    for side, off in ((west, 0.5), (east, -0.5)):
+        for dv in (-0.25, 0.25):
+            pts = []
+            for j in range(len(sup) - 1):
+                ya, yb = sup[j], sup[j + 1]
+                span = 0 < j < len(sup) - 2
+                for f in (np.linspace(0, 1, 7)[:-1] if j < len(sup) - 2 else np.linspace(0, 1, 7)):
+                    yy = ya + (yb - ya) * f
+                    pts.append(np.array([np.interp(yy, ys, side) + off + dv, yy, zr + FEED - (0.35 * 4 * f * (1 - f) if span else 0.0)]))
+            wire.tube(pts, 0.013, 5)
 
 
 # ---------------------------------------------------------------- the Ginza line's viaduct
