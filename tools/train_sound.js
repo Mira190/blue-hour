@@ -15,6 +15,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
+const { CLOCK } = require('./offline_clock');
 const SR = 48000, SECONDS = 38;
 const [,, outDir = '/tmp/train-sound'] = process.argv;
 const AUDIO = process.env.AUDIO || path.join(__dirname, '../web/game/audio.js');
@@ -33,26 +34,30 @@ async function render(browser, place) {
   await p.addScriptTag({ content: `Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 });` });
   await p.addScriptTag({ content: `window.__t = 0;
     window.AudioContext = class extends OfflineAudioContext { constructor() { super(2, ${SR} * ${SECONDS}, ${SR}); window.__ctx = this; } get currentTime() { return window.__t; } };` });
+  await p.addScriptTag({ content: CLOCK });   // (the page's timers on the render's clock: tools/offline_clock.js)
   await p.addScriptTag({ path: AUDIO });
   const r = await p.evaluate(async ({ place, SECONDS }) => {
     const A = window.OEAudio; A.start(); await A.ready;
-    const v = place.v || 15, cars = 11, len = 20, dt = 1 / 60, H = place.rail, D = place.side, ear = place.ear, near = [];
+    const v = place.v || 15, cars = 11, len = 20, dt = 768 / window.__ctx.sampleRate, H = place.rail, D = place.side, ear = place.ear, near = [];
     let clackAt = 0;
-    for (let t = 0; t < SECONDS - 0.5; t += dt) {
-      window.__t = t;
+    // (rendered as the game plays it, a step every 768 frames (16 ms), each done when the render reaches it:
+    // tools/offline_clock.js)
+    const step = t => {
       const front = -180 + v * t; let nd = Infinity, nx = 0;
       for (let k = 0; k < cars; k++) { const x = front - (k + 0.5) * len, d = Math.hypot(x, D, H + 1.5 - ear); if (d < nd) { nd = d; nx = x; } }
       near.push(nd);
       const pan = Math.max(-1, Math.min(1, nx / (nd || 1))) * 0.85;
-      if (nd > 240) { if (A.trainAt) A.trainAt(0, null, dt); else A.train(0, 0); continue; }
+      if (nd > 240) { if (A.trainAt) A.trainAt(0, null, dt); else A.train(0, 0); return; }
       if (A.trainAt) A.trainAt(0, { near: nd, above: H - ear, v, a: place.a || 0, len, pan, kind: place.kind, curve: place.curve || 0 }, dt);
       else { // (as trains.js drove it before trainAt)
         const level = Math.pow(Math.max(0, 1 - nd / 240), 2.2) * (1 + 0.6 * Math.max(0, 1 - nd / 30));
         A.train(0, level, pan, v, 0, false);
         if ((clackAt -= dt) <= 0) { A.clack(level, pan, v); clackAt = len / v; }
       }
-    }
-    const buf = await window.__ctx.startRendering(), n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(1);
+    };
+    const clock = window.__clock(window.__ctx);
+    for (let k = 0; k * dt < SECONDS - 0.5; k++) { await clock.to(k * dt); step(k * dt); }
+    const buf = await clock.end(), n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(1);
     const m = new Float32Array(n); for (let i = 0; i < n; i++) m[i] = (L[i] + R[i]) / 2;
     // one-pole filters for the bands: over 1 kHz, and under 110 Hz
     const hp = new Float32Array(n), lp = new Float32Array(n), ah = Math.exp(-2 * Math.PI * 1000 / buf.sampleRate), al = Math.exp(-2 * Math.PI * 110 / buf.sampleRate);
@@ -91,13 +96,22 @@ function wav(file, b64) {
   fs.writeFileSync(file, Buffer.concat([h, data]));
 }
 
+// the floors (docs/SOUND.md): the bogies' rhythm going by, under the bridge and beside the viaduct (0.72 and 0.67 when it
+// was made, 18 November 2026); the squeal heard on the tight curve and not on the straight
+const FLOOR = { rhythm: 0.5, squeal: 0.002, straight: 0.0005 };
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
+  const fails = [];
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   for (const [name, place] of Object.entries(PLACES)) {
     const r = await render(b, place);
     wav(path.join(outDir, `train-${name}.wav`), r.b64);
+    if (!name.startsWith('curve') && r.rhythm < FLOOR.rhythm) fails.push(`${name}: the rhythm ${r.rhythm.toFixed(2)}, under ${FLOOR.rhythm}`);
+    if (!name.startsWith('curve') && r.squeal > FLOOR.straight) fails.push(`${name}: a squeal on the straight (${(100 * r.squeal).toFixed(2)}%)`);
+    if (name.startsWith('curve') && r.squeal < FLOOR.squeal) fails.push(`${name}: no squeal on a 180 m curve (${(100 * r.squeal).toFixed(2)}%)`);
     console.log(`${name.padEnd(10)} rhythm ${r.rhythm.toFixed(2)}  hiss far off ${(100 * r.hiss).toFixed(0)}%  deck ${(100 * r.deck).toFixed(0)}%  squeal ${(100 * r.squeal).toFixed(1)}%  loudest ${r.lufs.toFixed(1)} LUFS  peak ${r.peak.toFixed(1)} dBFS`);
   }
   await b.close();
+  if (fails.length) { console.log(`FAIL ${fails.join('; ')}`); process.exit(1); }
+  console.log(`PASS a train's sound: the bogies' rhythm over ${FLOOR.rhythm} going by, under the bridge and beside the viaduct; its wheels squeal on a 180 m curve and not on the straight`);
 })();
