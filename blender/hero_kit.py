@@ -506,6 +506,11 @@ def build_blender(geo, bakes, materials, atlas_path=None, name="hero", origin=(0
         if spec.get("alpha") is not None:
             bs.inputs["Alpha"].default_value = spec["alpha"]
             m.surface_render_method = "BLENDED"
+        # cull: drawn from its front only (glTF doubleSided false). A glass seen only from outside needs no back: the page
+        # draws a transparent double-sided material twice, back faces then front, each its own program, and the second was
+        # first used in the frame the level came into view, 2 to 4 s on the runners (the Ginza station's band, mem, December 2026)
+        if spec.get("cull"):
+            m.use_backface_culling = True
         return m
 
     mats = {k: make_mat(k, materials[k]) for k in geo.parts}

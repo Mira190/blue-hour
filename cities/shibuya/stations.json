@@ -2,8 +2,16 @@
  "note": "The stations' platforms as measured or as published (docs/RAIL.md, 'The stations'). cities/shibuya/rail.py lays the platforms out from these figures and tools/platform_check.py holds game.json's platforms to them. A figure no source confirms says so in 'confirmed'.",
  "platforms": {
   "shibuya-yamanote": {
-   "station": "shibuya", "line": "yamanote", "tracks": [1, 2], "kind": "island",
-   "floor_over_rail_m": 1.1, "edge_from_track_m": 1.6, "width_max_m": 16.0,
+   "station": "shibuya",
+   "line": "yamanote",
+   "tracks": [
+    1,
+    2
+   ],
+   "kind": "island",
+   "floor_over_rail_m": 1.1,
+   "edge_from_track_m": 1.6,
+   "width_max_m": 16.0,
    "doors": false,
    "confirmed": {
     "width_max_m": "up to 16 m: 渋谷経済新聞 headline 17216 (2023-01-09); Data-Max 61459 (2023-01-11)",
@@ -13,8 +21,16 @@
    }
   },
   "shibuya-saikyo": {
-   "station": "shibuya", "line": "saikyo", "tracks": [3, 4], "kind": "island",
-   "floor_over_rail_m": 1.1, "edge_from_track_m": 1.6, "width_max_m": 16.0,
+   "station": "shibuya",
+   "line": "saikyo",
+   "tracks": [
+    3,
+    4
+   ],
+   "kind": "island",
+   "floor_over_rail_m": 1.1,
+   "edge_from_track_m": 1.6,
+   "width_max_m": 16.0,
    "doors": false,
    "confirmed": {
     "position": "moved about 350 m north to stand beside the Yamanote's from 1 June 2020: JR East press release 2020-02-18; 乗りものニュース 93862",
@@ -23,7 +39,38 @@
     "edge_from_track_m": "not confirmed: the E233's cars are 2,950 mm wide",
     "doors": "none fitted or announced"
    }
+  },
+  "shibuya-ginza": {
+   "station": "shibuya",
+   "line": "ginza",
+   "tracks": [
+    1,
+    2
+   ],
+   "kind": "island",
+   "floor_over_rail_m": 1.1,
+   "edge_from_track_m": 1.4,
+   "width_max_m": 12.0,
+   "length_m": 100,
+   "doors": true,
+   "doors_h_m": 1.3,
+   "confirmed": {
+    "width_max_m": "about 12 m at its widest, about 6 m before; it widens toward one end: JFCC (日本建設業連合会) Award 2022 sheet for the station's works; 新建築 2020-04 (Shinkenchiku data SK_2020_04_046)",
+    "length_m": "about 100 m: 東洋経済オンライン 322930",
+    "edge_from_track_m": "not confirmed: the 1000 series is 2,550 mm wide (Tokyo Metro), leaving 0.125 m",
+    "floor_over_rail_m": "not confirmed",
+    "doors": "fitted at every Ginza line station by the end of August 2020 (Tokyo Metro, metroNews 2020-09-04); their type, maker and height at Shibuya not confirmed: 1.3 m, the common height of the waist-high doors Tokyo Metro fits",
+    "place": "between OpenStreetMap's two tracks of the line in the station (cities/shibuya/metro_osm.json, its platform way 759134298)",
+    "width_tol_m": "the source's 'about 12 m'; OpenStreetMap's two tracks, each drawn to about half a metre, put the island at 13.1 m at its widest with the edges 1.4 m off them"
+   },
+   "width_tol_m": 1.2
   }
  },
- "tolerance": {"floor_m": 0.02, "edge_m": 0.02, "width_m": 0.2, "stored_m": 0.1, "stored": "game.json keeps the courses and the platforms' outlines in decimetres: a figure read back from it is held to the tolerance and this more"}
+ "tolerance": {
+  "floor_m": 0.02,
+  "edge_m": 0.02,
+  "width_m": 0.2,
+  "stored_m": 0.1,
+  "stored": "game.json keeps the courses and the platforms' outlines in decimetres: a figure read back from it is held to the tolerance and this more"
+ }
 }
