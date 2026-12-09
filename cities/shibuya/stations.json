@@ -1,0 +1,29 @@
+{
+ "note": "The stations' platforms as measured or as published (docs/RAIL.md, 'The stations'). cities/shibuya/rail.py lays the platforms out from these figures and tools/platform_check.py holds game.json's platforms to them. A figure no source confirms says so in 'confirmed'.",
+ "platforms": {
+  "shibuya-yamanote": {
+   "station": "shibuya", "line": "yamanote", "tracks": [1, 2], "kind": "island",
+   "floor_over_rail_m": 1.1, "edge_from_track_m": 1.6, "width_max_m": 16.0,
+   "doors": false,
+   "confirmed": {
+    "width_max_m": "up to 16 m: 渋谷経済新聞 headline 17216 (2023-01-09); Data-Max 61459 (2023-01-11)",
+    "floor_over_rail_m": "not confirmed. JNR's 1958 rule, 1,100 mm for electric trains; the island has stood on a temporary floor of panels on steel pipes since the track was raised up to 0.2 m on 18-19 November 2023 (鉄道コム report 434, 2023-11-25), the permanent floor to follow",
+    "edge_from_track_m": "not confirmed: the E235's cars are 2,950 mm wide (JR East), so 1.6 m leaves 0.125 m between car and edge",
+    "doors": "none fitted: JR East's target the end of FY2028 (鉄道コム column 1526, 2026-03-29); Tokyo's barrier-free plan lists Shibuya's Yamanote platform 'by FY2031' (東京都 都市整備局, tetsudo_bfree_fd_01.pdf)"
+   }
+  },
+  "shibuya-saikyo": {
+   "station": "shibuya", "line": "saikyo", "tracks": [3, 4], "kind": "island",
+   "floor_over_rail_m": 1.1, "edge_from_track_m": 1.6, "width_max_m": 16.0,
+   "doors": false,
+   "confirmed": {
+    "position": "moved about 350 m north to stand beside the Yamanote's from 1 June 2020: JR East press release 2020-02-18; 乗りものニュース 93862",
+    "width_max_m": "not confirmed; held to the Yamanote island's 16 m",
+    "floor_over_rail_m": "not confirmed: JNR's 1958 rule, 1,100 mm",
+    "edge_from_track_m": "not confirmed: the E233's cars are 2,950 mm wide",
+    "doors": "none fitted or announced"
+   }
+  }
+ },
+ "tolerance": {"floor_m": 0.02, "edge_m": 0.02, "width_m": 0.2, "stored_m": 0.1, "stored": "game.json keeps the courses and the platforms' outlines in decimetres: a figure read back from it is held to the tolerance and this more"}
+}
