@@ -144,9 +144,13 @@ window.OEFinds = (function () {
     }
     // the slip at the corner: the notebook's paper, what it was in your hand, and the count
     function tell(f) {
-      if (!slip) { slip = document.createElement('div'); slip.id = 'g-find-slip'; slip.setAttribute('role', 'status'); o.stage.append(slip); }
       const n = Object.keys(book.found).length;
-      slip.innerHTML = `<small>${esc(OEI18n.t('finds.slip', { n, of: list.length }))}</small><b>${esc(t(`dyn.finds.${f.id}.name`))}</b>${o.touch ? '' : `<span>${OEI18n.t('finds.slip_key', { key: '<kbd>J</kbd>' })}</span>`}`;
+      say(OEI18n.t('finds.slip', { n, of: list.length }), t(`dyn.finds.${f.id}.name`));
+    }
+    // (the slip with any words: a find's, or a part keeping its page in the notebook, commissions.js)
+    function say(small, big) {
+      if (!slip) { slip = document.createElement('div'); slip.id = 'g-find-slip'; slip.setAttribute('role', 'status'); o.stage.append(slip); }
+      slip.innerHTML = `<small>${esc(small)}</small><b>${esc(big)}</b>${o.touch ? '' : `<span>${OEI18n.t('finds.slip_key', { key: '<kbd>J</kbd>' })}</span>`}`;
       slip.classList.remove('on'); void slip.offsetWidth; slip.classList.add('on');
       slipT = 5;
     }
@@ -252,6 +256,8 @@ window.OEFinds = (function () {
       ui = el;
       return el;
     }
+    // (tabs another part keeps in the notebook: o.tabs() -> [{ id: '@...', icon, label, count, page() -> HTML }])
+    const tabs = () => { try { return (o.tabs && o.tabs()) || []; } catch (e) { return []; } };
     const order = () => list.filter(f => book.found[f.id]).sort((a, b) => book.found[a.id].t - book.found[b.id].t).map(f => f.id);
     function draw() {
       const el = make(), ids = order(), n = ids.length;
@@ -263,14 +269,16 @@ window.OEFinds = (function () {
       const L = el.querySelector('.gb-list');
       const sn = Object.keys(book.stamps).length, gq = (() => { try { const g = JSON.parse(localStorage.getItem('bh.gacha.v1') || 'null'); return g && g.have ? Object.keys(g.have).filter(k => g.have[k]).length : 0; } catch (e) { return 0; } })();
       const extra = `<li class="gb-tab"><button type="button" data-id="@stamps" aria-current="${page === '@stamps'}"><i>◎</i><span>${esc(OEI18n.t('finds.book.stamps'))}</span><em>${sn} / ${stamps.length}</em></button></li>`
-        + (window.OEGacha ? `<li class="gb-tab"><button type="button" data-id="@gacha" aria-current="${page === '@gacha'}"><i>◒</i><span>${esc(OEI18n.t('finds.book.gacha'))}</span><em>${gq} / ${OEGacha.KINDS.length}</em></button></li>` : '');
+        + (window.OEGacha ? `<li class="gb-tab"><button type="button" data-id="@gacha" aria-current="${page === '@gacha'}"><i>◒</i><span>${esc(OEI18n.t('finds.book.gacha'))}</span><em>${gq} / ${OEGacha.KINDS.length}</em></button></li>` : '')
+        + tabs().map(b => `<li class="gb-tab"><button type="button" data-id="${b.id}" aria-current="${page === b.id}"><i>${esc(b.icon)}</i><span>${esc(b.label)}</span><em>${esc(b.count)}</em></button></li>`).join(''); // (another part's tab: the commissions' notes, commissions.js)
       L.innerHTML = extra + ids.map((id, i) => `<li><button type="button" data-id="${id}" aria-current="${id === page}"><i>${String(i + 1).padStart(2, '0')}</i><span>${esc(t(`dyn.finds.${id}.name`))}</span></button></li>`).join('');
       el.querySelector('.gb-more').textContent = n >= list.length ? OEI18n.t('finds.book.all') : n ? OEI18n.t('finds.book.more') : OEI18n.t('finds.book.empty');
-      if (!page || (page[0] !== '@' && !book.found[page])) page = ids[ids.length - 1] || null;
+      if (!page || (page[0] !== '@' && !book.found[page]) || (page[0] === '@' && page !== '@stamps' && page !== '@gacha' && !tabs().some(b => b.id === page))) page = ids[ids.length - 1] || null;
       const P = el.querySelector('.gb-page');
       for (const b of L.querySelectorAll('button')) b.setAttribute('aria-current', String(b.dataset.id === page));
       if (page === '@stamps') { P.innerHTML = stampsPage(); return; }
       if (page === '@gacha') { P.innerHTML = gachaPage(); return; }
+      { const b = tabs().find(q => q.id === page); if (b) { P.innerHTML = b.page(); return; } }
       if (!page) { P.innerHTML = `<p class="gb-blank">${esc(OEI18n.t('finds.book.first'))}</p>`; return; }
       const f = list.find(q => q.id === page), e = book.found[page], i = ids.indexOf(page);
       const when = `${String(Math.floor(e.min / 60) % 24).padStart(2, '0')}:${String(e.min % 60).padStart(2, '0')}`, wh = typeof e.where === 'string' ? t(`dyn.finds.place.${e.where}`) : e.where ? `${e.where.name}${e.where.native ? ` ${e.where.native}` : ''}` : '';
@@ -313,7 +321,7 @@ window.OEFinds = (function () {
     OEI18n.on(() => { if (open) draw(); });
 
     return {
-      update, photo, key, open: toggle, letGo, action, press,
+      update, photo, key, open: toggle, letGo, action, press, slip: say,
       stamps: () => Object.assign({}, book.stamps), stands: () => [...stands.values()].map(S => ({ id: S.f.id, stamp: S.f.stamp, ready: !!S.ready, group: S.m.group })), standList: () => stamps.slice(),
       show: p => { page = p; if (!open) { fresh = p === '@stamps' ? fresh : null; toggle(true); } page = p; make().classList.add('reading'); draw(); }, // (a page by its id, or @stamps, @gacha)
       // (a thing found other than by looking: a hidden place stood in, secrets.js. Its page, with the chime and the slip)

@@ -248,6 +248,7 @@
      "clock",
      "closeup",
      "closeupEnd",
+     "commissions",
      "dlg",
      "finds",
      "fmtMin",
@@ -1369,16 +1370,20 @@
    }
   },
   "finds": {
-   "for": "The field notebook on the walk: the street's small things (manhole covers, stickers, the cat, the shrine's fox, the old city's marks), made round you, noticed by looking or photographed, and the notebook's pages (docs/FINDS.md).",
+   "for": "The field notebook on the walk: the street's small things (manhole covers, stickers, the cat, the shrine's fox, the old city's marks), made round you, noticed by looking or photographed, and the notebook's pages (docs/FINDS.md); and the photographs people ask for on the walk, their notes in the notebook (docs/COMMISSIONS.md).",
    "files": [
     "web/game/findkit.js",
-    "web/game/finds.js"
+    "web/game/finds.js",
+    "web/game/commissions.js"
    ],
    "checks": [
     "walk",
     "finds"
    ],
    "offers": {
+    "OECommissions": [
+     "create"
+    ],
     "OEFindKit": [],
     "OEFinds": [
      "create"
