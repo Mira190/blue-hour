@@ -73,7 +73,7 @@ def materials():
         "win_ginza": {"color": (0.13, 0.16, 0.19), "rough": 0.05, "metal": 0.85, "sky": 0.8,
                       "emissive": (0.95, 0.93, 0.88), "glow": 0.55},
         # the band's glass: clear, the platform behind it (its floor, the doors' line, the ceiling's LED lines)
-        "glass_ginza": {"color": (0.30, 0.35, 0.37), "rough": 0.03, "metal": 0.0, "alpha": 0.24, "sky": 0.6},
+        "glass_ginza": {"color": (0.30, 0.35, 0.37), "rough": 0.03, "metal": 0.0, "alpha": 0.24, "sky": 0.6, "cull": True},
         # inside, in as few materials as will do (each is a program the page builds when the level first shows; the
         # deck, the doors and the edges take the station's own): the floor and the ceiling over it, lit by the LED lines
         # hung under it, what the street sees through the band after dark, as a photograph of the station at night shows
