@@ -5,8 +5,11 @@ The Yamanote Line's island (tracks 1 and 2, 外回り and 内回り) and the Sai
 run south out of the works-site box over Route 246 to the new south exit. cities/shibuya/rail.py platforms() lays them
 out from OpenStreetMap's tracks and the measured figures in cities/shibuya/stations.json (the floor over the rail, the
 edge from the track's middle). rail.py draws their structure: the faces down to the bed, the underside over the street
-and the railing across a free end. What a passenger stands among is drawn here, into the Scramble's kit and atlas
-(scramble.py), and built with the landmarks:
+and the railing across a free end. What a passenger stands among is drawn here, into the Scramble's kit
+(scramble.py), and built with the landmarks. Its words and pictures are an atlas of their own (ATLAS_FILE, 1024 x 512):
+the Scramble's was full, and in it they doubled it to 2048 x 8192, about 4 MB more of a desktop's GPU memory from the
+title on.
+
 
   * the floor: grey slip-resistant tiles on a 30 cm grid; a pale precast coping at each edge; the yellow dot blocks
     with the inner line (内方線付き点状ブロック, JIS T 9251, MLIT's guideline) 0.8 m in from the edge: Japan's
@@ -35,6 +38,7 @@ import numpy as np
 from shapely.geometry import LineString, Point
 
 import adkit as ad
+from japankit import Atlas
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FACTS = json.load(open(os.path.join(HERE, "stations.json"), encoding="utf8"))
@@ -64,9 +68,9 @@ MATERIALS = {
                    "emissive": "#f4f2ea", "glow": 0.28, "glow_day": 0.1},
     "pf_led": {"color": "#f6f5ef", "roughness": 0.4, "metalness": 0.0, "emissive": "#fbf6ea", "glow": 3.2, "glow_day": 1.0, "solid": False},
     "pf_seat": {"color": "#7d8a93", "roughness": 0.4, "metalness": 0.0, "solid": False, "emissive": "#e8eae8", "glow": 0.12, "glow_day": 0.0},
-    "pf_board": {"color": "#ffffff", "roughness": 0.55, "metalness": 0.0, "map": "scramble.jpg", "emissive_map": True, "glow": 0.45,
+    "pf_board": {"color": "#ffffff", "roughness": 0.55, "metalness": 0.0, "map": "jr_platform.jpg", "emissive_map": True, "glow": 0.45,
                  "glow_day": 0.0, "solid": False},
-    "pf_lcd": {"color": "#ffffff", "roughness": 0.25, "metalness": 0.0, "map": "scramble.jpg", "emissive_map": True, "glow": 1.15,
+    "pf_lcd": {"color": "#ffffff", "roughness": 0.25, "metalness": 0.0, "map": "jr_platform.jpg", "emissive_map": True, "glow": 1.15,
                "glow_day": 0.85, "solid": False},
 }
 LIT = {"pf_floor", "pf_coping", "pf_dots", "pf_inner", "pf_column", "pf_seat", "pf_ceiling", "pf_led", "pf_board", "pf_lcd"}
@@ -88,12 +92,18 @@ def _rail():
     return sys.modules.get("shibuya_rail") or __import__("rail")
 
 
+ATLAS_FILE = "jr_platform.jpg"
+
+
 def atlas_items():
     items = []
     for line in LINES:
-        items += [(f"pf_name_{line}_w", 768, 192), (f"pf_name_{line}_e", 768, 192), (f"pf_dep_{line}", 512, 160)]
-    items += [("pf_vend", 256, 384), ("pf_no_yamanote", 192, 96), ("pf_no_saikyo", 192, 96)]
+        items += [(f"pf_name_{line}_w", 448, 112), (f"pf_name_{line}_e", 448, 112), (f"pf_dep_{line}", 384, 120)]
+    items += [("pf_vend", 96, 144), ("pf_no_yamanote", 128, 64), ("pf_no_saikyo", 128, 64)]
     return items
+
+
+ATLAS = Atlas(atlas_items(), width=1024)
 
 
 def unit(v):
@@ -317,11 +327,12 @@ def vending(K, A, I):
         q = c[:2] + l * e
         box(K["pf_steel"], q - f * 0.35, l, 1.0, 0.7, c[2], c[2] + 1.83)
         o = q + f * 0.005
-        A.quad(K["pf_lcd"], [*(o + l * 0.48), c[2] + 0.1], [*(o - l * 0.48), c[2] + 0.1], [*(o - l * 0.48), c[2] + 1.78], [*(o + l * 0.48), c[2] + 1.78], "pf_vend")
+        A.quad(K["pf_lcd"], [*(o - l * 0.48), c[2] + 0.1], [*(o + l * 0.48), c[2] + 0.1], [*(o + l * 0.48), c[2] + 1.78], [*(o - l * 0.48), c[2] + 1.78], "pf_vend")
 
 
-def build(K, A, D=None):
-    """Every island out of its box (rail.py platforms()), drawn into the Scramble's kit."""
+def build(K, A=None, D=None):
+    """Every island out of its box (rail.py platforms()), drawn into the Scramble's kit, with its own atlas."""
+    A = ATLAS
     out = []
     for P in _rail().platforms():
         I = Island(P)
@@ -430,6 +441,14 @@ def _vend(img, rect):
     d.rectangle([int(w * 0.06), int(h * 0.64), int(w * 0.94), int(h * 0.7)], fill=(30, 30, 34))
     d.rectangle([int(w * 0.16), int(h * 0.8), int(w * 0.84), int(h * 0.92)], fill=(40, 40, 44))
     img.paste(im, (x, y))
+
+
+def write(out_dir):
+    """The atlas (ATLAS_FILE), next to landmarks.json; its name."""
+    img = _im(ATLAS.W, ATLAS.H, (30, 32, 36))
+    draw(img, ATLAS.rects)
+    img.save(os.path.join(out_dir, ATLAS_FILE), quality=90)
+    return ATLAS_FILE
 
 
 def draw(img, rects):

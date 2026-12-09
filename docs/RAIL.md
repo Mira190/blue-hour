@@ -113,7 +113,7 @@ measured figures are data (`cities/shibuya/stations.json`, each with its source 
 from them, in game.json (to the decimetre it is stored in) or in the builder's own figures (to 2 cm), or where a
 builder writes a figure of its own.
 
-**JR's two islands over Route 246** (`cities/shibuya/jr_platform.py`, drawn into the Scramble's kit and atlas). The
+**JR's two islands over Route 246** (`cities/shibuya/jr_platform.py`, drawn into the Scramble's kit, its words and pictures an atlas of their own, `jr_platform.webp`, 1024 x 512: the Scramble's was full). The
 Yamanote's (tracks 1 and 2) and the Saikyo and Shonan-Shinjuku lines' (3 and 4) run south out of the works-site box
 over Route 246, under Shuto Route 3's deck (29 m; the platforms' floor is 22.8 m), towards the new south exit.
 `rail.py platforms()` lays each out between its tracks, from its own entry in stations.json; `rail.py platform()`

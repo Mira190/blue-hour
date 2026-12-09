@@ -1357,6 +1357,7 @@ def landmark_assets(out_dir, scene):
     sb = scramble_build(lm)
     if sb:
         out.append(sb.draw(out_dir))
+        out.append(scramble.jr_platform.write(out_dir))   # (JR Shibuya's islands: their boards' own atlas)
     for key, sheet, name in (("scramble", CROSSING, "screens.jpg"), ("kabukicho_gate", EAST, "screens_east.jpg")):
         path = os.path.join(out_dir, name)
         if key in lm:   # each map draws only the screens it has
