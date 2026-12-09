@@ -82,6 +82,10 @@ drawing, artwork or logo is copied.
   Miyamasuzaka over the first 116 m from the tunnel's mouth, the building the line runs through and the station's box,
   so a train shows on the 54 m between that building and the station, between tall buildings. The stations session
   opens the station's box (docs/RAIL.md's station sections); the dark stretch inside it then goes.
+- **The Ginza line's track** (`rail.py ginza_track`): where its trains are drawn, a subway's slab track: a concrete slab
+  2.6 m wide, rubber-booted twin blocks every 0.6 m under the 1,435 mm rails, and the third rail 1.25 m off the track's
+  middle on the side away from the island, on insulators under its pale cover board (600 V DC). Inside the station it
+  lies on the stations session's deck (26.0 m), the rail at 26.2 m.
 - **The other cities' rail** (Hong Kong's trams, the Peak Tram, Queenstown's gondola, the Enoden: `rail.js`,
   `game_rail.py`, `build_trains.py`, `trains.glb`) was cut in December 2026: Shibuya runs none of it.
 
