@@ -769,8 +769,8 @@ def platform(K, P, two):
 # pipeline/rail_osm.py --also), each a course from the tunnel's mouth on Miyamasuzaka west into the station over
 # Meiji-dori, where a train stands its layover at the island platform and goes back out (web/game/trains.js "turn");
 # the rail as the line's profile has it (rail_lines.json lines.ginza.profile): level through the station, falling to the
-# tunnel's mouth. A course is dark (its cars not drawn) where a building holds the rail: the station's box and the
-# building east of it the line runs through.
+# tunnel's mouth. A course is dark (its cars not drawn) where a building holds the rail (the station's box and the
+# building east of it the line runs through) or the ground does (the hillside of Miyamasuzaka over its tunnel's mouth).
 GINZA_WAYS = {"ginza-1": (759134303, 807370560), "ginza-2": (759134300, 759134299, 834249968)}   # east to west
 GINZA_SERVICES = [
     {"track": "ginza-1", "stock": "ginza1000", "cars": 6, "every_s": 360, "offset_s": 60, "stops": True, "v_ms": 12, "turn": True, "dwell_s": 150,
@@ -786,6 +786,7 @@ def ginza_tracks(C):
     if not os.path.exists(path) or not prof:
         return []
     import archkit as ak
+    T_ = ak.Terrain("shibuya")
     D = json.load(open(path, encoding="utf8"))
     ways = {w["id"]: LineString([C.fwd.transform(*p) for p in w["ll"]]) for w in D["tracks"]}
     solids = [q for q in ak.load_solids("shibuya") if len(q["ring"]) > 2]
@@ -810,14 +811,16 @@ def ginza_tracks(C):
         m_in = float(s[np.argmax(ins)]) if ins.any() else g.length
         # the rail: from the mouth's level at the course's start up to the station's at the box's face, level inside it
         Z = np.where(s >= m_in, prof["station_rail_z"], prof["portal_rail_z"] + (prof["station_rail_z"] - prof["portal_rail_z"]) * s / max(m_in, 1))
+        box = g.buffer(5)
+        near = [(Polygon(q["ring"]).buffer(0), q["ground"] + q.get("base", 0), q["ground"] + q["top"]) for q in solids]
+        near = [v for v in near if v[0].intersects(box)]
         dark, run = [], None
         for k, (p, z) in enumerate(zip(P, Z)):
-            held = any(q["ground"] + q.get("base", 0) - 0.5 <= z <= q["ground"] + q["top"] and Polygon(q["ring"]).buffer(0).contains(Point(*p))
-                       for q in solids if abs(q["ring"][0] - p[0]) < 300 and abs(q["ring"][1] - p[1]) < 300)
+            held = any(z0 - 0.5 <= z <= z1 and poly.contains(Point(*p)) for poly, z0, z1 in near) or z < T_(*p) - 0.3   # (or under the ground: its tunnel)
             if held and run is None:
                 run = s[k]
             if (not held or k == n - 1) and run is not None:
-                dark.append([round(run - 1, 1), round(s[k] + 1, 1)])
+                dark.append([round(float(run) - 1, 1), round(float(s[k]) + 1, 1)])
                 run = None
         # the halt: the train's middle at the platform's middle, the island OpenStreetMap maps (railway=platform, level 3)
         plat = [Polygon([C.fwd.transform(*q) for q in w["ll"]]).buffer(0) for w in D["platforms"]]

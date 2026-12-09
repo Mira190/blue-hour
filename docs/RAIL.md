@@ -72,8 +72,16 @@ drawing, artwork or logo is copied.
   5.1 m over the rail zigzagged 0.2 m either side of the track's middle from portal to portal, a dropper every 5 m, a
   steady arm at each portal, and two feeders along each side's column tops; `scramble.py jr_overhead`). The Ginza line's viaduct to its station: `scramble.py ginza_viaduct()`, its two tracks at
   1,435 mm with the third rail; the station's box and its M arches: `cities/shibuya/hero_ginza.py` (docs/HERO.md).
-- **The trains**: E235, E233-7000 and E233-3000 sets (`trains.js` STOCK, `railstock.glb`), timetabled as a function
-  of the clock; their sound and the platform's announcements.
+- **The trains**: E235, E233-7000 and E233-3000 sets and the Ginza line's 1000 series (`trains.js` STOCK,
+  `railstock.glb`, `blender/build_railstock.py` `build_ginza`), timetabled as a function of the clock; their sound and
+  the platform's announcements.
+- **The Ginza line's running** (`rail.py ginza_tracks`, December 2026): its two tracks from OpenStreetMap, each a
+  course from its tunnel's mouth into the station; six-car trains on each every 6 minutes (a train every 3), in at 12 m/s,
+  a layover of 150 s at the island, and back out the way they came (`trains.js` a service's `turn`: the tail leads and
+  the lamps change colour). A course is dark where a building or the ground holds the rail: the hillside of
+  Miyamasuzaka over the first 116 m from the tunnel's mouth, the building the line runs through and the station's box,
+  so a train shows on the 54 m between that building and the station, between tall buildings. The stations session
+  opens the station's box (docs/RAIL.md's station sections); the dark stretch inside it then goes.
 - **The other cities' rail** (Hong Kong's trams, the Peak Tram, Queenstown's gondola, the Enoden: `rail.js`,
   `game_rail.py`, `build_trains.py`, `trains.glb`) was cut in December 2026: Shibuya runs none of it.
 
