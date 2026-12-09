@@ -91,7 +91,8 @@ const [,, out = '/tmp/fare-play', size = '1440x900', hour = 'night'] = process.a
     }
     if (!F.hailer) return { none: true, why: F.state.why, car: [st.x, st.y, st.h], walkers: g.crowd.P.filter(q => q.line >= 0).length };
     Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); // (braked at the raised hand: let roll while the hailer warmed, the taxi went past them, walk4 on rail-sound)
-    for (let i = 0; i < 160 && F.hailer && F.hailer.state !== 'wait'; i++) { g.advance(0.25); await new Promise(r => setTimeout(r, 30)); }
+    // (the world at the page's own pace while the hailer warms: faster, the crowd walked out of reach of the kerb)
+    for (let i = 0, w0 = Date.now(); F.hailer && F.hailer.state !== 'wait' && (i < 160 || (F.hailer.state === 'warm' && Date.now() - w0 < 30000)); i++) { const warm = F.hailer.state === 'warm'; g.advance(warm ? 0.05 : 0.25); await new Promise(r => setTimeout(r, warm ? 50 : 30)); }
     const hh = F.hailer;
     if (!hh) return { none: true, why: F.state.why, dropped: F.state.drop, car: [st.x, st.y, st.h] };
     return hh && { ...hh, rehails: F.state.rehails || 0, on: g.nav.carriageway ? g.nav.carriageway(hh.x, hh.y) : null, d: Math.hypot(hh.x - st.x, hh.y - st.y) };
