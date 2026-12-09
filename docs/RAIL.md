@@ -98,9 +98,27 @@ mostly as the light in the station's glazed band, as the hero level draws it. Ru
 one track, reversing at the platform) pays where the station's band shows the platform; that comes with the station's
 inside, after the Yamanote's stretch.
 
-The viaduct `scramble.py ginza_viaduct()` draws west of the station, to Mark City, puts the rail 12 m over the street
-at (360, -1090), 27.8 m: some 4 m over the station's floor, which its deck puts at about 23 m. Both are estimates; the
-viaduct's is the one to correct when the line is run (issue to follow).
+### The Ginza line's height (settled December 2026)
+
+Two estimates disagreed by 4 to 5 m: the viaduct west of the station had its rail 12 m over the street (27.8 m), and
+the station's deck over Meiji-dori had its underside 7.0 m over the street (21.9 m, read from photographs), which with
+the deck under its rail put the rail at about 23.5 m. The survey settles it. PLATEAU's bridge model (brid, 2023
+edition) has the JR viaduct's deck at 21.3 m where the Ginza line crosses over it, 52 m west of the platform's end, and
+`scramble.py` draws the JR rail at 21.7 m, which agrees with it. To pass over the JR wires there (the JR rail 0.55 m
+over its deck, a contact wire 4.6 m over the rail under a structure, 0.3 m clear of it, the Ginza deck 1.2 m deep under
+its rail), the Ginza rail must be at least 28.0 m. At the line's steepest grade, 3.5%, it can then be no lower than
+26.2 m at the platform. That is 11.3 m over Meiji-dori, which agrees with the old station: 12 m over the street on the
+Toyoko building's third floor (乗りものニュース 92325), the track lowered by up to 2 m in the move (日経クロステック,
+2020). One further figure was read and set aside. A construction deck "11 m over Meiji-dori and 5 m over the Ginza
+line's track" (railf.jp, 2019-02-07) would put a track 6 m over the street. It cannot be the line's track over the
+JR viaduct, so it was some other level during the works.
+
+So the station's deck is where its rail puts it: one profile in `rail_lines.json` (lines.ginza.profile), read by
+`pipeline/stations.py` (the deck's underside 9.5 m over the street, its box's top 13.9 m), `hero_ginza.py` (the
+station's level) and `scramble.py` (the viaduct west of it, its rail 28.0 m). `tools/rail_check.py` fails where the
+rail would not clear the JR wires, where the fall to the platform is steeper than 3.5%, or where the station's deck
+in the city's record is not where its rail puts it. `stations.py` had lowered the box's top with a minimum, so a deck
+that rose kept its old top under it. It now sets the top.
 
 ## What is still to do
 

@@ -1,9 +1,8 @@
-{"note": "The railway in and round the hero level (docs/RAIL.md): the Yamanote's bridge from the Scramble and from Hachiko, the Ginza line's station and its viaduct east to the tunnel's mouth, and the line from the air.",
+{"note": "The railway in and round the hero level (docs/RAIL.md): the Ginza line's station over Meiji-dori from the street and from frame 5's place under its edge, and the Yamanote's overhead line along the tracks.",
  "times": {"day": "13:00", "dusk": "sunset+15", "night": "21:00"},
  "views": [
-  {"name": "jr_scramble", "eye": [372, -992, 1.7], "look": [432, -955, 13], "fov": 55},
-  {"name": "jr_hachiko", "eye": [380, -1040, 1.7], "look": [438, -1010, 14], "fov": 55},
   {"name": "ginza_station", "eye": [500, -1035, 1.65], "look": [560, -1050, 14], "fov": 60},
-  {"name": "jr_air", "eye": [350, -1090, 45], "look": [440, -960, 20], "fov": 55},
-  {"name": "ginza_air", "eye": [640, -1120, 40], "look": [690, -995, 20], "fov": 55}
+  {"name": "ginza_under", "eye": [512, -1045, 1.65], "look": [482, -988, 14], "fov": 60},
+  {"name": "ginza_west", "eye": [452, -1020, 30], "look": [500, -1070, 20], "fov": 55},
+  {"name": "jr_close", "eye": [445, -975, 15], "look": [430, -930, 13], "fov": 60}
  ]}
