@@ -1103,7 +1103,10 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     function movEnd(skipped) {
       const F = st.mov, d = st.dog; if (!F) return;
       st.mov = null; ctx.stage.classList.remove('letterbox'); movEl.classList.remove('on');
-      if (d) { if (skipped || d.state !== 'sit') d.place(F.side[0], F.side[1], Math.atan2(F.P[1] - F.side[1], F.P[0] - F.side[0])); d.met(); }
+      // (beside you by where he is, not by his state: sat is not beside you. He had got up from his place and gone aside, as
+      // a sitting dog does when he is in your way (companion.js keepOff), or sat down at the end of a way round, and the
+      // film ended with him sitting 6.7 m off, story1 on a runner)
+      if (d) { if (skipped || d.state !== 'sit' || Math.hypot(d.x - F.side[0], d.y - F.side[1]) > 1.2) d.place(F.side[0], F.side[1], Math.atan2(F.P[1] - F.side[1], F.P[0] - F.side[0])); d.met(); }
       F.done();
     }
     // each frame of it: where the lens is and what it looks at, eased after where he is (in the map's frame: x, y, height)
