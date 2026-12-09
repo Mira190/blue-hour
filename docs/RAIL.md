@@ -67,7 +67,10 @@ drawing, artwork or logo is copied.
   rail height; written to game.json `trains` (`web/game/trains.js` runs them).
 - **The bed, rails and lineside** outside the stations: `rail.py meshes()` (embankment walls, street bridges, masts and
   the contact wire), and over the Scramble `cities/shibuya/scramble.py` (the girder bridge, its rails and sleepers, a
-  portal mast every 46 m). The Ginza line's viaduct to its station: `scramble.py ginza_viaduct()`, its two tracks at
+  portal every 46 m: an H-section column each side on its footing, a lattice beam between them, and over each track a
+  simple catenary hung from it on porcelain insulators: the messenger sagging 0.22 m between portals, the contact wire
+  5.1 m over the rail zigzagged 0.2 m either side of the track's middle from portal to portal, a dropper every 5 m, a
+  steady arm at each portal, and two feeders along each side's column tops; `scramble.py jr_overhead`). The Ginza line's viaduct to its station: `scramble.py ginza_viaduct()`, its two tracks at
   1,435 mm with the third rail; the station's box and its M arches: `cities/shibuya/hero_ginza.py` (docs/HERO.md).
 - **The trains**: E235, E233-7000 and E233-3000 sets (`trains.js` STOCK, `railstock.glb`), timetabled as a function
   of the clock; their sound and the platform's announcements.
