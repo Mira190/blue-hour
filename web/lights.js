@@ -31,7 +31,7 @@ window.OELights = (function () {
     // a beam is light scattered by the air inside a cone: most where the eye looks through the cone's middle and none
     // at its edge, where the way through it is nothing. The cone's faces take that from the angle they are seen at
     sh.vertexShader = sh.vertexShader.replace('varying float vBeamZ;', 'varying float vBeamZ; varying float vBeamSoft;')
-      .replace('vBeamZ = -mvPosition.z;', 'vBeamZ = -mvPosition.z;\n  vec3 beamN = normal;\n  #ifdef USE_INSTANCING\n  beamN = mat3(instanceMatrix) * beamN;\n  #endif\n  vBeamSoft = pow(abs(dot(normalize(normalMatrix * beamN), normalize(mvPosition.xyz))), 1.6);');
+      .replace('vBeamZ = -mvPosition.z;', 'vBeamZ = -mvPosition.z;\n  vec3 beamN = normal;\n  #ifdef USE_INSTANCING\n  beamN = mat3(instanceMatrix) * beamN;\n  #elif defined(USE_BATCHING)\n  beamN = mat3(batchingMatrix) * beamN;\n  #endif\n  vBeamSoft = pow(abs(dot(normalize(normalMatrix * beamN), normalize(mvPosition.xyz))), 1.6);');
     sh.fragmentShader = sh.fragmentShader.replace('varying float vBeamZ;', 'varying float vBeamZ; varying float vBeamSoft;');
   }
 
