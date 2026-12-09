@@ -653,7 +653,10 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     for (const P of psdStops) nLeaf += P.h.psd.u.length * 2;
     function doorMeshes() {
       if (doorway) return;
-      const lit = new THREE.MeshStandardMaterial({ color: lin('#3b3631'), roughness: 0.8, emissive: lin('#fff1d8'), emissiveIntensity: 0.3 });
+      // (the open doorway is the saloon seen end on: its light follows the saloon's, doors()). It was a flat warm white at its
+      // own 1.2 after dark, twice the saloon's light through its windows: a standing train showed tall white slabs at its
+      // doors (the stations session's night still at the Yamanote's platform, December 2026)
+      const lit = new THREE.MeshStandardMaterial({ color: lin('#3b3631'), roughness: 0.8, emissive: lin('#d8cdb8'), emissiveIntensity: 0.3 });
       const cap = services.reduce((n, s) => n + s.cars * doorOf(s.S).z.length * (Math.ceil(plan(s, true).T / s.every_s) + 1), 0);
       doorway = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), lit, Math.max(1, cap));
       doorway.count = 0; doorway.frustumCulled = false; doorway.receiveShadow = true; doorway.name = 'train-doorways'; world.add(doorway);
@@ -669,7 +672,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     api.doorsOpen = []; // [{ track, station, f }] for a harness: the open share of each halt's doors that is open now
     function doors(live) {
       doorMeshes();
-      doorway.userData.lit.emissiveIntensity = 0.3 + 0.9 * OEKit.shared.night.value;
+      doorway.userData.lit.emissiveIntensity = 0.45 * mats().lit.emissiveIntensity; // (the saloon's light, as its floor, seats and walls give it back on average)
       let n = 0;
       const want = new Map();
       for (const tr of live) {
