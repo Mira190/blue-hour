@@ -325,7 +325,7 @@ else
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch ;;
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
-      pipeline/district.py|tools/mem_check.js|tools/frame_gl.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|web/lifeline.js) static=1; add mem ;;
+      pipeline/district.py|tools/mem_check.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|tools/radio_files.js|tools/radio_synth.js|tools/radio_render.js|web/assets/radio/stations.json|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py) static=1; add audio ;;
       web/game/audio.js|web/game/music.js|web/game/overture.js|web/film-score.js|web/game/trains.js|web/game/walkcalls.js|web/game/radio.js) static=1; page; add audio ;;   # (the sound)
@@ -829,6 +829,10 @@ run_mem() {
   # 59 ms a step for 17 on a desktop, with nothing else to show it; docs/PERFORMANCE.md, "The crowd's script")
   if LAYOUTS=${LAYOUTS:-3} timeout 600 $X node tools/crowd_cost.js 390x844 >"$OUT/layouts.log" 2>&1; then echo "ok   mem    $(grep -o 'layouts: .*' "$OUT/layouts.log" | head -1)"
   else echo "FAIL mem    $(grep '^LAYOUTS\|page errors\|Error' "$OUT/layouts.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/layouts.log)"; fi
+  # (every material a train can show compiled by the trains' warm-up before it is drawn: the open doorways were compiled in
+  # the frame a 1000 series first opened its doors in view, 2 to 3 s; web/game/trains.js, docs/RAIL.md)
+  if timeout 600 $X node tools/train_warm.js >"$OUT/train_warm.log" 2>&1; then echo "ok   mem    $(grep -o '^PASS.*' "$OUT/train_warm.log" | cut -c6-)"
+  else echo "FAIL mem    $(grep '^FAIL' "$OUT/train_warm.log" | head -1 | cut -c1-200)   (see $OUT/train_warm.log)"; fi
   # (a desktop's pictures in blocks, web/tex.js and bc7.js: the story to its title with ?tex=bc7, which packs on a software
   # renderer too: every picture packed, none left under the floor, the textures held under MAX_TEX; docs/PERFORMANCE.md)
   if MAX_TEX=${MAX_TEX:-400} timeout 900 $X node tools/load_tex.js '?tex=bc7' >"$OUT/load_tex.log" 2>&1; then echo "ok   mem    $(grep -o 'textures [0-9]* MB' "$OUT/load_tex.log" | head -1) at a desktop's title with its pictures in blocks, $(grep -o '"packed":[0-9]*' "$OUT/load_tex.log" | cut -d: -f2) packed"

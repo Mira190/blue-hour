@@ -213,6 +213,17 @@ car, and from the air).
 
 ![The same on the phone's tier](images/rail-platforms-phone.jpg)
 
+## What a train shows only at a halt
+
+The trains' warm-up (`trains.js`, after the first frame: game.js `warmFor`) compiles every stock's cars before one is
+drawn. What a train shows only at a halt or after dark (the open doorways, the platform doors' leaves, the head and tail
+lamps) is made when first shown and hidden till then, and the warm-up had not been given it: when the stations session
+opened the Ginza line's station (December 2026), a 1000 series stood at its platform in view, opened its doors, and the
+doorways' material was compiled in that frame, 2.2 and 3.0 s on the runners' mem check. On main it had never been seen,
+the station being dark. The warm-up now makes them and hands them over, hidden. `tools/train_warm.js` (in the `mem`
+target) opens the walk, waits for the warm-up and fails where any material of a train's mesh (`train-*`, `psd-*`) has
+no program yet, or where the doorways or a lamp were not made: without the fix it fails on the doorways.
+
 ## What is still to do
 
 In order: the hero first, depth before breadth (AGENTS.md).
