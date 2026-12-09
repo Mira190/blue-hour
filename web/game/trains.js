@@ -125,8 +125,11 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
     float back = step( h.y, D.z - 0.05 ) * step( D.x + 0.46, h.y );
     float win = step( D.z, h.y ) * step( h.y, D.w );
     float pane = step( 0.06, fract( h.z / 1.45 ) );
-    vec3 outside = mix( vec3( 0.75, 0.82, 0.88 ), vec3( 0.05, 0.06, 0.08 ), uNight );
+    // (after dark the far windows are a mirror of the lit saloon more than a view of the night: the glass gives back the
+    // ceiling's light, the seats and the panels, dimmed; seen level from a platform they had been black, the saloon a
+    // dark band under a lit line)
     vec3 wall = vec3( 0.82, 0.83, 0.8 );
+    vec3 outside = mix( vec3( 0.75, 0.82, 0.88 ), vec3( 0.05, 0.06, 0.08 ) + 0.34 * wall, uNight );
     float ad = step( D.w + 0.06, h.y ) * step( h.y, D.y - 0.08 ) * step( 0.08, fract( h.z / 1.2 ) );
     vec3 adc = mix( vec3( 0.9, 0.86, 0.75 ), vec3( 0.55 + 0.4 * litHash( floor( h.z / 1.2 ) ), 0.5, 0.4 + 0.5 * litHash( floor( h.z / 1.2 ) + 7.0 ) ), 0.6 );
     c = mix( wall, vec3( ${lin(seat).toArray().map(glsl).join(', ')} ), max( bench, back * 0.9 ) );
@@ -147,7 +150,7 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
     float pane = 0.9 + 0.2 * litHash( floor( vLit.z / 1.6 ) + vCar * 3.7 );
     totalEmissiveRadiance *= saloonAt( vLit, rd, D ) * pane; }`);
     };
-    m.customProgramCacheKey = () => `train-saloon7|${key}|${iw}|${seat}`;
+    m.customProgramCacheKey = () => `train-saloon8|${key}|${iw}|${seat}`;
     return m;
   }
   // Stainless steel as it is on a carriage's side: a fine grain along the car that breaks the reflections up,
