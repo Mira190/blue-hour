@@ -196,5 +196,6 @@ In order: the hero first, depth before breadth (AGENTS.md).
    cast panels), the Yamanote and Saikyo islands, and the Ginza line's platform with trains under the M arches.
 2. **The cars**: the Ginza 1000 series and the Keio 1000 series added; every saloon lit at night as a photograph of a
    passing train shows it.
-3. **The timetable pattern** of each line at the blue hour, and the sound of each kind of train.
+3. **The timetable pattern** of each line at the blue hour. (The sound of each kind of train, its inverter and the
+   wheels' squeal on a tight curve, is in: docs/SOUND.md.)
 4. **The middle distance** simplified by quality tier.

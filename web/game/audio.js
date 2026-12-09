@@ -918,7 +918,7 @@ window.OEAudio = (function () {
   // close (0..1): how near the wheels are, for what the air takes first with distance (the roll, the whine's edge);
   // bridge (0..1): the train is overhead on a steel deck (trainAt below)
   const trainCh = [];
-  function train(i, level, pan = 0, v = 0, a = 0, fast = false, close = 1, bridge = 0, fc = 20000) {
+  function train(i, level, pan = 0, v = 0, a = 0, fast = false, close = 1, bridge = 0, fc = 20000, kind = 'igbt', curve = 0) {
     if (!ctx) return;
     let c = trainCh[i];
     if (!c) {
@@ -935,8 +935,12 @@ window.OEAudio = (function () {
       mo.type = 'sawtooth'; m2.type = 'square'; mo.connect(mf); m2.connect(mf); mf.connect(mg); mg.connect(outG); mo.start(); m2.start();
       const deck = mk('bandpass', 64, 4), dg = ctx.createGain(); // (a steel deck's drum: its lowest modes, 50 to 80 Hz)
       noiseSource().connect(deck); deck.connect(dg); dg.connect(outG);
-      rg.gain.value = ag.gain.value = mg.gain.value = dg.gain.value = 0;
-      c = trainCh[i] = { outG, pn, lp, rum, rg, air, ag, mo, m2, mf, mg, dg };
+      // (the wheels' flange squeal on a tight curve: a narrow ring of the wheel's own modes, wavering as the flange works)
+      const sq = ctx.createOscillator(), sq2 = ctx.createOscillator(), sw = ctx.createOscillator(), swg = ctx.createGain(), sg = ctx.createGain();
+      sq.frequency.value = 2650; sq2.frequency.value = 4120; sw.frequency.value = 5.5; swg.gain.value = 40;
+      sw.connect(swg); swg.connect(sq.frequency); sq.connect(sg); sq2.connect(sg); sg.connect(outG); sq.start(); sq2.start(); sw.start();
+      rg.gain.value = ag.gain.value = mg.gain.value = dg.gain.value = sg.gain.value = 0;
+      c = trainCh[i] = { outG, pn, lp, rum, rg, air, ag, mo, m2, mf, mg, dg, sg };
     }
     const on = muted ? 0 : Math.min(1.2, level), k = Math.min(1.4, v / 25);
     ramp(c.outG.gain, on, 0.12);
@@ -947,10 +951,16 @@ window.OEAudio = (function () {
     // slowly was a jet going over. The wheels' own swells come with each bogie: clack)
     ramp(c.air.frequency, fast ? 2300 : 1100, 0.3); ramp(c.ag.gain, (fast ? 0.42 : 0.07 * close) * k * k, 0.2);
     ramp(c.dg.gain, fast ? 0 : 0.6 * bridge * Math.min(1, 0.3 + k), 0.15);
-    // the inverter's whine follows the speed while the motors work, and is gone as the train coasts
-    const f = 180 + v * 46;
-    ramp(c.mo.frequency, f, 0.1); ramp(c.m2.frequency, f * 1.5, 0.1); ramp(c.mf.frequency, f * 1.6, 0.1);
-    ramp(c.mg.gain, (a && !fast ? 0.035 + 0.02 * Math.min(1, v / 8) : fast ? 0.012 * k : 0) * (0.3 + 0.7 * close), 0.35);
+    // the inverter's whine follows the speed while the motors work, and is gone as the train coasts; each kind its own:
+    // the E233's IGBT inverter a rasping tone climbing from low, the E235's SiC one higher and cleaner, the Ginza 1000's
+    // permanent-magnet motors quiet, a thin high hum
+    const W = kind === 'sic' ? [320, 58, 1.25, 0.8] : kind === 'pmsm' ? [420, 70, 1.33, 0.45] : [180, 46, 1.5, 1];
+    const f = W[0] + v * W[1];
+    ramp(c.mo.frequency, f, 0.1); ramp(c.m2.frequency, f * W[2], 0.1); ramp(c.mf.frequency, f * 1.6, 0.1);
+    ramp(c.mg.gain, (a && !fast ? 0.035 + 0.02 * Math.min(1, v / 8) : fast ? 0.012 * k : 0) * (0.3 + 0.7 * close) * W[3], 0.35);
+    // the squeal: on a curve tighter than 300 m, slow (2 to 16 m/s), loudest near the wheels
+    const tight = Math.max(0, Math.min(1, (curve - 1 / 300) * 250)), slow = v > 2 && v < 16 ? 1 : 0;
+    ramp(c.sg.gain, 0.025 * tight * slow * close, 0.25);
   }
   // A train where you stand (trains.js asks for each of the three nearest, each frame): s = { near, above, v, a, len,
   // pan, fast, at, ear }, near the distance to its nearest car (m), above how far its rail is over your ears (m), len a car's
@@ -988,7 +998,7 @@ window.OEAudio = (function () {
     const under = !!s.under && (s.above || 0) > 3, pan = s.pan || 0;
     const close = Math.max(0, Math.min(1, (45 - near) / 35)) * (under ? 0.2 : 1);
     const bridge = (s.above || 0) > 3 && near < 30 ? Math.min(1, (30 - near) / 14) : under && near < 70 ? Math.min(0.85, (70 - near) / 30) : 0;
-    train(i, level, pan, s.v, s.a || 0, !!s.fast, close, bridge, fc);
+    train(i, level, pan, s.v, s.a || 0, !!s.fast, close, bridge, fc, s.kind, s.curve || 0);
     const R = trainRun[i] = trainRun[i] || { t: 0, k: 0 };
     if (s.fast || s.v < 1.5 || close <= 0) { R.t = 0; return; }
     if ((R.t -= dt) > 0) return;
