@@ -6,6 +6,7 @@
 //   cd web && python3 -m http.server 8800 &
 //   xvfb-run -a node tools/route_shot.js sydney out_dir [10:30,dusk,night] [WxH]   # llvmpipe; without xvfb-run, SwiftShader
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -32,7 +33,7 @@ const [,, city = 'shibuya', outDir = '.', times = '10:30', size = '1440x900'] = 
   await p.evaluate(() => window.__game.lateReady && window.__game.lateReady()); // (the cars' near models and your car come after the game opens, issue 335)
   await startPlay(p); // (the title card up, Play pressed and the game started: tools/start_play.js, #423)
   const shot = async name => {
-    const png = await p.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => res(document.getElementById('game-gl').toDataURL('image/png'))))));
+    const png = await drawnStill(p);
     fs.writeFileSync(path.join(outDir, `${city}-route-${name}-${w}.png`), Buffer.from(png.split(',')[1], 'base64'));
   };
   // the target: the farthest NPC a walker can reach from the start, set as a waypoint

@@ -124,6 +124,10 @@ before it sounded: docs/SOUND.md, "A train going by").
 
 The static checks:
 
+- a shader that takes an object's own frame from `instanceMatrix` takes it from `batchingMatrix` in a batch too
+  (`tools/batch_frame_check.py`): a batched train's saloon was black at night through its windows (docs/RAIL.md);
+- a harness's still taken once the renderer has drawn what the harness set (`tools/still_check.py`, through
+  `tools/drawn_still.js`): a phone's first still from `tools/scramble_shot.js` was of the street the walk began on;
 - what the characters and the story say (`tools/voice_check.py`): locals, not the map's credits;
 - nothing that sounds made off the audio thread (an AudioWorklet, a ScriptProcessorNode, a ConvolverNode, an
   AudioContext, a media element's sound) outside the one place each is allowed (`tools/audio_thread_check.py`);

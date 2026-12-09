@@ -139,7 +139,19 @@ let eyesInside = 0; // (stills taken from inside a building: below)
         const dts = ts.slice(1).map((t, i) => t - ts[i]).sort((a, b) => a - b);
         return dts[Math.floor(nf / 2)];
       }, { v, tv, date: spec.date, settle, nf: +(process.env.FRAMES || 9), evalJs: process.env.EVAL || '' });
-      const png = await p.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => res(document.getElementById('game-gl').toDataURL('image/png'))))));
+      // (the still is what the renderer last drew: wait for two frames drawn with the camera at the view's pose. Two animation
+      // frames had been waited, and a phone's page that drew nothing in them, holding its draws while a level came in, gave
+      // the frame it drew before the view was set: a phone run's first still showed the street the walk began on, December 2026)
+      const png = await p.evaluate(async () => {
+        const g = window.__game, gl = g.renderer, S = window.__shot, f = () => new Promise(r => requestAnimationFrame(r));
+        let drawn = 0, last = gl.info.render.frame;
+        for (let i = 0; i < 900 && drawn < 2; i++) {
+          await f();
+          if (gl.info.render.frame !== last) { last = gl.info.render.frame; if (g.camera.position.distanceTo(S.pose.pos) < 0.05) drawn++; }
+        }
+        if (drawn < 2) console.log('SHOT camera never drawn at the pose');
+        return document.getElementById('game-gl').toDataURL('image/png');
+      });
       // PROBE=0.5,0.6;0.7,0.5: what stands along the ray through those points of the frame (fractions from the top
       // left), nearest first: each mesh's name, its material, colour, opacity, glow and share of the sky mirrored
       if (process.env.PROBE) {

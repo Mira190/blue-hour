@@ -11,6 +11,7 @@
 // the walker, `${prefix}close-<n>.png`.
 const fs = require('fs');
 const path = require('path');
+const { drawnStill } = require('./drawn_still');
 
 module.exports = async function walkUpClose(p, { outDir = null, prefix = '' } = {}) {
   const targets = await p.evaluate(() => {
@@ -54,7 +55,7 @@ module.exports = async function walkUpClose(p, { outDir = null, prefix = '' } = 
         why: ok ? '' : best.d > within ? `stopped ${best.d.toFixed(2)} m short of it` : best.d < keep - 0.05 ? 'walked into it' : `on ${best.mode}, ${best.dz.toFixed(2)} m off its floor` };
     }, targets[n]);
     if (outDir) {
-      const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+      const png = await drawnStill(p);
       fs.writeFileSync(path.join(outDir, `${prefix}close-${n}.png`), Buffer.from(png.split(',')[1], 'base64'));
     }
     res.push(r);
@@ -84,7 +85,7 @@ module.exports = async function walkUpClose(p, { outDir = null, prefix = '' } = 
       return out;
     }, id);
     if (outDir && r.open) {
-      const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+      const png = await drawnStill(p);
       fs.writeFileSync(path.join(outDir, `${prefix}closer-${id}.png`), Buffer.from(png.split(',')[1], 'base64'));
     }
     if (r.open) Object.assign(r, await p.evaluate(() => { const g = window.__game; g.interact(); g.advance(1.2); return { closed: document.getElementById('g-closer').hidden, back: g.player.rig.root.visible }; }));
