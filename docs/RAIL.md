@@ -200,6 +200,17 @@ yellow), its head 2.06 m from the track's centre, outside the cars' 1.9 m; and A
 20, 80 and 180 m before each signal. About 17,000 triangles more in the hero level. `tools/rail_clear.py` finds no
 solid in a train's way; views `jr_track`, `jr_signal` and `jr_signal_s` in `tools/views/shibuya-rail.json`.
 
+## What a train shows only at a halt
+
+The trains' warm-up (`trains.js`, after the first frame: game.js `warmFor`) compiles every stock's cars before one is
+drawn. What a train shows only at a halt or after dark (the open doorways, the platform doors' leaves, the head and tail
+lamps) is made when first shown and hidden till then, and the warm-up had not been given it: when the stations session
+opened the Ginza line's station (December 2026), a 1000 series stood at its platform in view, opened its doors, and the
+doorways' material was compiled in that frame, 2.2 and 3.0 s on the runners' mem check. On main it had never been seen,
+the station being dark. The warm-up now makes them and hands them over, hidden. `tools/train_warm.js` (in the `mem`
+target) opens the walk, waits for the warm-up and fails where any material of a train's mesh (`train-*`, `psd-*`) has
+no program yet, or where the doorways or a lamp were not made: without the fix it fails on the doorways.
+
 ## The Inokashira line
 
 Keio's Inokashira line is not drawn, for a reason in the data: OpenStreetMap (ways 33477279, 356970915, 1349961229 and
