@@ -42,18 +42,32 @@ def read(tmp):
 
 
 def which(a, b):
-    """The buildings by id that one pass changed, added or took away."""
+    """What one pass changed in buildings.json, table by table (its columnar form: b the buildings, s their solids,
+    r the roofs, f and p the rest), as rows changed, added or taken away, and the buildings named (osm_id, or the
+    building a solid belongs to)."""
     try:
-        A = {str(x.get('id')): x for x in json.loads(a).get('buildings', [])}
-        B = {str(x.get('id')): x for x in json.loads(b).get('buildings', [])}
-    except Exception:  # (not a list of buildings: said as a file)
+        A, B = json.loads(a), json.loads(b)
+    except Exception:  # (not JSON: said as a file)
         return ''
-    ch = [k for k in A if k in B and A[k] != B[k]]
-    add, gone = [k for k in B if k not in A], [k for k in A if k not in B]
     out = []
-    if ch: out.append(f"{len(ch)} changed ({', '.join(ch[:5])}{'...' if len(ch) > 5 else ''})")
-    if add: out.append(f"{len(add)} added ({', '.join(add[:5])}{'...' if len(add) > 5 else ''})")
-    if gone: out.append(f"{len(gone)} taken away ({', '.join(gone[:5])}{'...' if len(gone) > 5 else ''})")
+    for k in sorted(set(A) | set(B)):
+        x, y = A.get(k), B.get(k)
+        if x == y:
+            continue
+        if not (isinstance(x, list) and isinstance(y, list)):
+            out.append(f"{k} {x!r} -> {y!r}"[:120])
+            continue
+        n = min(len(x), len(y))
+        ch = [i for i in range(n) if x[i] != y[i]]
+        who = []
+        for i in ch[:5]:
+            r = y[i]
+            if k == 'b' and isinstance(r, list) and len(r) > 6: who.append(str(r[6] or r[0] or i))  # (osm_id, or the name)
+            elif k == 's' and isinstance(r, list) and r: who.append(f"of building {r[0]}")
+            else: who.append(f"row {i}")
+        t = f"{k}: {len(ch)} rows changed" + (f" ({', '.join(who)}{'...' if len(ch) > 5 else ''})" if ch else '')
+        if len(y) != len(x): t += f", {len(y) - len(x):+d} rows"
+        out.append(t)
     return '; '.join(out)
 
 
