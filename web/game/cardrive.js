@@ -1,8 +1,8 @@
 // cardrive.js: a part of the game cut out of game.js (tools/cut.js; docs/SEAMS.md, "The cut of game.js").
 // `g` is the rest of the game, by name. What this part asks of it:
 //   A, CR, DSM, G, H, KEEP, PLAYER_LOOKS, angDiff, assist, assistStep, blendFrom, bounds, bumpCar, cam, camera,
-//   carCall, carCome, carHome, carStyle, cars, carsHeld, cine, clock, clockT, crowd, dlg, driverWhy, earlyLamps,
-//   fares, footNet, groundZ, handGhost, handGhostT, heli, heliOnRoad, hero, jacked, junctions, k, koban, lateBusy,
+//   carCall, carCome, carStyle, cars, carsHeld, cine, clock, clockT, crowd, dlg, driverWhy, earlyLamps, fares,
+//   footNet, groundZ, handGhost, handGhostT, heli, heliOnRoad, hero, jacked, junctions, k, koban, lateBusy,
 //   leftCars, levelHold, lib, lineGround, makeRig, marks, msteer, myCar, nav, npcs, overture, ownCar, parkWait,
 //   photo, pilot, pilotOff, pilotStep, placeNear, player, playing, posts, prepLook, preps, pursuit, rail, realCast,
 //   ride, roadNet, rwOf, save, scene, stage, stageH, stageW, taken, taking, touch, viewBlend, vlib, voice, walk,
@@ -227,7 +227,6 @@ window.OEGameCarDrive = function (g) {
     Object.assign(g.myCar.D.st, { x: pose.x, y: pose.y, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0, vz: 0, steer: 0, air: false, pitch: 0, roll: 0 });
     g.myCar.C.place(pose.x, pose.y, pose.z, pose.h); // there already behind the title
   }
-  g.carHome(); // (game.start.car: where it waits, when not by the start: Shibuya's start is at the scramble)
   const stOf = o => (o.D ? o.D.st : o.drv.st);
   // the ground beside a seat's door (o: your car or a ride)
   function doorAt(o, seat) {
