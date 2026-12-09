@@ -43,6 +43,7 @@ def _sibling(name):
 
 
 streets = _sibling("streets")
+jr_platform = _sibling("jr_platform")   # JR Shibuya's islands out of the box: what stands on them
 
 MATERIALS = {
     # (a coated metal is its coat: powder-coated or PVDF-finished aluminium (fins, bands, cladding, frames) and painted
@@ -139,6 +140,8 @@ MATERIALS = {
 }
 MATERIALS.update(streets.MATERIALS)
 LIT = {"x_tile", "x_tread", "x_riser", "x_light", "x_atlas", "x_print", "x_red_lamp", "x_bk_sign", "x_pass_wall", "x_pass_ceil", "x_pass_floor", "x_pass_lamp", "x_pass_sign", "x_pass_tactile", "x_pass_tactile_dot", "x_pass_gate"}
+MATERIALS.update(jr_platform.MATERIALS)   # (JR Shibuya's islands: jr_platform.py, drawn into this kit and atlas)
+LIT |= jr_platform.LIT
 
 
 # ---------------------------------------------------------------- data
@@ -2710,6 +2713,7 @@ class Build:
         items += [("qf_crown", 1024, 320), ("qf_name", 384, 52), ("qf_coffee", 768, 92), ("qf_books", 512, 84)]
         items += [("bk_sign", 1600, 400), ("bk_awning", 768, 48), ("st_hachiko", 1000, 480)]
         items += streets.atlas_items()
+        items += jr_platform.atlas_items()
         self.A = Atlas(list(dict.fromkeys(items)), width=2048)
 
     def meshes(self):
@@ -2729,6 +2733,7 @@ class Build:
         sign_bands(K, self.A, self.D)
         bookshop(K, self.A, self.D)
         streets.build(K, self.A, self.D)
+        jr_platform.build(K, self.A, self.D)
         if "center_gai" in self.lm:
             center_gai_gate(K, self.A, self.D, self.lm["center_gai"])
         for e in self.entrances:
@@ -2758,6 +2763,7 @@ class Build:
         draw_magnet(img, self.A.rects)
         draw_bookshop(img, self.A.rects)
         streets.draw(img, self.A.rects)
+        jr_platform.draw(img, self.A.rects)
         draw_station(img, self.A.rects)
         draw_hachiko(img, self.A.rects)
         draw_jr(img, self.A.rects)

@@ -105,6 +105,55 @@ The viaduct `scramble.py ginza_viaduct()` draws west of the station, to Mark Cit
 at (360, -1090), 27.8 m: some 4 m over the station's floor, which its deck puts at about 23 m. Both are estimates; the
 viaduct's is the one to correct when the line is run (issue to follow).
 
+## The stations
+
+What a passenger stands among on the platforms the player sees, and the faces the stations turn to the rail. The
+measured figures are data (`cities/shibuya/stations.json`, each with its source or "not confirmed");
+`tools/platform_check.py`, one of `tools/check.sh`'s static checks, fails where a platform's floor or edge departs
+from them, in game.json (to the decimetre it is stored in) or in the builder's own figures (to 2 cm), or where a
+builder writes a figure of its own.
+
+**JR's two islands over Route 246** (`cities/shibuya/jr_platform.py`, drawn into the Scramble's kit and atlas). The
+Yamanote's (tracks 1 and 2) and the Saikyo and Shonan-Shinjuku lines' (3 and 4) run south out of the works-site box
+over Route 246, under Shuto Route 3's deck (29 m; the platforms' floor is 22.8 m), towards the new south exit.
+`rail.py platforms()` lays each out between its tracks, from its own entry in stations.json; `rail.py platform()`
+draws its slab, faces, underside and the railing across a free end; `jr_platform.py` the rest:
+
+- the floor in grey slip-resistant tiles on a 30 cm grid (their joints in one grid from the platform's middle line), a
+  pale precast coping, and 0.8 to 1.1 m in from each edge the yellow dot blocks with the inner line
+  (内方線付き点状ブロック, JIS T 9251, MLIT's guideline): in Japan the "yellow line" is these blocks;
+- the roof's columns down the middle every 12 m where a roof is over it, off-white steel on a base plate, with a
+  cross-head under the roof; the roof's underside in aluminium panels with two rows of LED line lights along it, which
+  light the floor, the columns and the seats in neutral white at night, not in the street lamps' warm light;
+- the name boards (駅名標) parallel to each track: 渋谷, しぶや, Shibuya, the station number in the line's colour (JY 20;
+  JA 10), the stations either side on the band in the direction they lie (原宿 JY 19 and 恵比寿 JY 21; 新宿 JA 11 and
+  恵比寿 JA 09);
+- a departure board (発車標) at each end of the roof, read along the platform both ways: each track's number in the
+  line's colour, the train's kind, its loop and direction (外回り 新宿・池袋方面, 内回り 品川・東京方面; 3 新宿・池袋・
+  大宮方面, 4 大崎・新木場方面), its cars, and the English under it. No clock time: a still picture would be wrong at
+  every other hour. The platforms' numbers beside it;
+- benches of single moulded seats on a steel beam, back to back down the middle between the columns where the island
+  is 7.5 m wide or more, and a pair of lit drink machines (no brand) at the box's end.
+
+Every word and number is set in an open font (Zen Kaku Gothic New, DotGothic16, Bebas Neue: SIL OFL 1.1) from the
+real information; no operator's logo, artwork or typeface is copied.
+
+| Figure | Map | Source |
+|---|---|---|
+| Yamanote island's width | 7.9 to 12.6 m where it is out of the box | up to 16 m: 渋谷経済新聞 headline 17216 (2023-01-09), Data-Max 61459 (2023-01-11) |
+| Floor over the rail | 1.1 m | not confirmed. JNR's 1958 rule (1,100 mm for electric trains). The island has stood on a temporary floor (panels on steel pipes) since the track was raised up to 0.2 m on 18-19 November 2023; the permanent floor is to follow (鉄道コム report 434, 2023-11-25) |
+| Edge from the track's middle | 1.6 m | not confirmed: the E235 and E233 are 2,950 mm wide (JR East), leaving 0.125 m |
+| Platform screen doors | none | JR East's target, the end of FY2028 (鉄道コム column 1526, 2026-03-29); Tokyo's barrier-free plan lists Shibuya's Yamanote platform "by FY2031" (東京都 都市整備局, tetsudo_bfree_fd_01.pdf). None announced for tracks 3 and 4 |
+| Saikyo island's place | beside the Yamanote's | moved about 350 m north from 1 June 2020 (JR East press release 2020-02-18; 乗りものニュース 93862) |
+
+Not confirmed by any published source, and drawn from the general type until photographs of the place settle them:
+the roof's structure and column spacing, the platform's full length, the stairs' and escalators' count and places
+(they are inside the box, where the platform is not drawn), the boards' places. The sources above are news and
+company pages: their facts are used, none of their text or pictures.
+
+Stills: `tools/views/shibuya-rail.json` (`pf_*`: on each island, across the tracks, along Route 246 on foot and from a
+car, and from the air).
+
 ## What is still to do
 
 In order: the hero first, depth before breadth (AGENTS.md).
