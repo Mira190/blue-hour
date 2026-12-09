@@ -327,7 +327,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
   // the stock's own geometry (ledGeos: each stock has its own in the pools), so the stocks share one material, one pool
   // and one program; the texture's offset turns every display between Japanese and English every LED_S seconds, as the
   // lines' displays do (ledTurn). (A material a stock had held four pools more: 0.7 MB over a phone's budget at frame 7)
-  const LED_ROWS = 8, LED_PITCH = 80, LED_ROW = 64, LED_GUTTER = 8, LED_S = 4;
+  const LED_ROWS = 8, LED_PITCH = 20, LED_ROW = 16, LED_GUTTER = 2, LED_S = 4, LED_W = 256; // (rail_led.py: a pixel a lamp)
   let ledMat = null, ledTex = null;
   function displayMat(S) {
     if (S.led == null) return mats().extra.Display;
@@ -338,6 +338,23 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     ledTex.anisotropy = 4;
     // (the lamps' light is the picture; what is not lit is the dark panel behind them)
     ledMat = new THREE.MeshStandardMaterial({ color: lin('#0b0806'), roughness: 0.35, metalness: 0, map: ledTex, emissive: new THREE.Color(1, 1, 1), emissiveMap: ledTex, emissiveIntensity: 0.8 });
+    // each pixel of the picture is a lamp: its colour read at its middle (with the slope of the face's own coordinates,
+    // so a far display takes its mipmaps), and lit as a round dot with dark between the dots; where the dots are smaller
+    // than a pixel, their average
+    const W = LED_W.toFixed(1), H = (LED_ROWS * LED_PITCH).toFixed(1);
+    ledMat.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
+#ifdef USE_MAP
+  vec2 ledD = vMapUv * vec2( ${W}, ${H} );
+  vec4 ledTexel = textureGrad( map, ( floor( ledD ) + 0.5 ) / vec2( ${W}, ${H} ), dFdx( vMapUv ), dFdy( vMapUv ) );
+  float ledLamp = mix( 1.0 - smoothstep( 0.3, 0.42, length( fract( ledD ) - 0.5 ) ), 0.55, smoothstep( 0.35, 0.9, fwidth( ledD.x ) ) );
+  diffuseColor *= ledTexel;
+#endif`).replace('#include <emissivemap_fragment>', `
+#ifdef USE_EMISSIVEMAP
+  totalEmissiveRadiance *= ledTexel.rgb * ledLamp;
+#endif`);
+    };
+    ledMat.customProgramCacheKey = () => 'train-led1';
     return ledMat;
   }
   // a stock's display faces on its own row: v (0 at the display's top, as the picture is read) into the row's 64 pixels

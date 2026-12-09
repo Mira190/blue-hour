@@ -8,9 +8,11 @@ off. What is written is ours: the line's mark in its colour and where the train 
 
     python pipeline/rail_led.py      -> web/assets/vehicles/railstock_led.webp
 
-The picture is laid out for web/game/trains.js: a row of 64 pixels, with 8 dark ones above and below, per stock and language (STOCKS order, Japanese
-then English), the front display in the first 576 pixels of the row and the side one after it, at a lamp every 4
-pixels. The cars' display faces are mapped onto one row (blender/build_railstock.py, `display`) and the page picks the
+The picture holds a pixel a lamp (256 by 160, 0.2 MB on the GPU with its mipmaps; at four pixels a round lamp it had
+been 1024 by 640, 3.5 MB, a phone's budget at frame 7 over by 1 MB): the display's shader draws each pixel as a round
+lamp (trains.js displayMat). It is laid out for web/game/trains.js: a row of 16 pixels, with 2 dark ones above and below,
+per stock and language (STOCKS order, Japanese then English), the front display in the first 144 pixels of the row and
+the side one in the next 96. The cars' display faces are mapped onto one row (blender/build_railstock.py, `display`) and the page picks the
 row by the texture's offset.
 """
 import os
@@ -20,9 +22,9 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "web", "assets", "vehicles", "railstock_led.webp")
 FONT = "/usr/share/fonts/opentype/unifont/unifont_jp.otf"
-CELL, ROWS, FRONT, SIDE, W = 4, 16, 144, 96, 1024
-GUTTER = 8   # (dark pixels above and below each row: a smaller mipmap of one row does not take the next one's colours)
-PITCH = ROWS * CELL + 2 * GUTTER
+ROWS, FRONT, SIDE, W = 16, 144, 96, 256
+GUTTER = 2   # (dark dots above and below each row: a smaller mipmap of one row does not take the next one's colours)
+PITCH = ROWS + 2 * GUTTER
 ORANGE, WHITE, RED, GREEN, OFF = (255, 150, 40), (240, 240, 232), (255, 70, 50), (90, 230, 110), (34, 22, 14)
 
 # each stock: (its line's colour, its mark in Japanese and English, then the front display's words and the side's, each
@@ -84,21 +86,13 @@ def panel(width, mark, mark_colour, words, font):
     return dots
 
 
-def lamp(d, ox, oy, colour, lit):
-    """One lamp: a round dot in its cell, a soft rim round a lit one."""
-    cx, cy = ox + CELL / 2 - 0.5, oy + CELL / 2 - 0.5
-    r = 1.55 if lit else 1.3
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=colour)
-
-
 def main():
     font = ImageFont.truetype(FONT, 16)
     im = Image.new("RGB", (W, len(STOCKS) * 2 * PITCH), (6, 5, 4))
-    d = ImageDraw.Draw(im)
     for k, (name, colour, marks, front, side) in enumerate(STOCKS):
         for lang in (0, 1):
             oy = (k * 2 + lang) * PITCH + GUTTER
-            for ox, width, mark, words in ((0, FRONT, marks[lang], front[lang]), (FRONT * CELL, SIDE, None, side[lang])):
+            for ox, width, mark, words in ((0, FRONT, marks[lang], front[lang]), (FRONT, SIDE, None, side[lang])):
                 if mark is None:   # the side display: a square of the line's colour before the words
                     dots = panel(width, None, colour, words, font)
                     for xx in range(2, 8):
@@ -107,7 +101,7 @@ def main():
                 else:
                     dots = panel(width, mark, colour, words, font)
                 for (x, y), c in dots.items():
-                    lamp(d, ox + x * CELL, oy + y * CELL, c, c != OFF)
+                    im.putpixel((ox + x, oy + y), c)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     im.save(OUT, "WEBP", lossless=True)
     print(f"{OUT}: {im.width}x{im.height}, {os.path.getsize(OUT) / 1024:.0f} KB, {len(STOCKS)} stocks")
