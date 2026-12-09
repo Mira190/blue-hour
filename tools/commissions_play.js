@@ -66,7 +66,7 @@ const PLAN = {
     }, [P]);
     // ---- a moving subject waited for: a car of the line in its stretch, the walk lit, the cat made
     const there = await G(async id => {
-      const g = window.__game, c = g.commissions, want = id === 'green' ? () => { const X = g.crowd.plazas && g.crowd.plazas.length; return X && c.where(id).length && (() => { let b = null; for (const q of g.crowd.plazas) if (!b || Math.hypot(q.x - 368, q.y + 1002) < Math.hypot(b.x - 368, b.y + 1002)) b = q; return b.walk(); })(); } : () => c.where(id).length > 0;
+      const g = window.__game, c = g.commissions, want = id === 'green' ? () => { const X = g.crowd.plazas && g.crowd.plazas.length; return X && c.where(id).length && (() => { let b = null; for (const q of g.crowd.plazas) if (!b || Math.hypot(q.x - 368, q.y + 1002) < Math.hypot(b.x - 368, b.y + 1002)) b = q; return b.walk(); })(); } : () => { const n = c.LIST.find(q => q.id === id).near * 0.85; return c.where(id).some(q => Math.hypot(q.x - g.player.x, q.y - g.player.y) < n); }; // (a train's car near enough to where you stand)
       for (let i = 0, w0 = Date.now(); !want() && Date.now() - w0 < 240000; i++) { g.frame(0.1); if (g.finds) g.finds.update(0.1); if (i % 10 === 9) await new Promise(r => setTimeout(r, 20)); }
       return c.where(id);
     }, id);
@@ -84,14 +84,14 @@ const PLAN = {
       const fovs = [g.camera.fov, 30, 18];
       // (the lens where photo mode puts it, photo.js photoCamera, without a frame drawn for each place tried)
       const pose = window.__cmPose = () => { const cam = g.camera; window.OECine.around(ph.focus, ph.az, ph.dist * Math.cos(ph.pitch), ph.dist * Math.sin(ph.pitch), cam.position); cam.position.y = Math.max(cam.position.y, g.nav.groundBelow(cam.position.x, -cam.position.z, cam.position.y) + 0.4); cam.up.set(0, 1, 0); cam.lookAt(ph.focus); cam.fov = ph.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
-      for (const P0 of c.where(id).slice(0, 6)) {
+      for (const P0 of c.where(id).sort((a, b) => Math.hypot(a.x - g.player.x, a.y - g.player.y) - Math.hypot(b.x - g.player.x, b.y - g.player.y)).slice(0, 6)) {
         for (const fov of fovs) for (const d of dists) for (const pit of pitches) for (let a = 0; a < 360; a += 30) {
           const look = new THREE.Vector3(P0.x, P0.z, -P0.y);
           ph.focus.copy(look); ph.anchor.copy(look);
           Object.assign(ph, { az: a * RAD, pitch: pit * RAD, dist: d * 50 / fov, fov });
           pose();
           const j = c.judge(id);
-          if (!j.why) return { at: [a, pit, +d.toFixed(1), fov], j, tries: tries.length };
+          if (!j.why) return { at: [a, pit, +d.toFixed(1), fov], look: [P0.x, P0.y, P0.z], j, tries: tries.length };
           tries.push(j.why);
           if (tries.length % 60 === 59) await new Promise(r => setTimeout(r, 0));
         }
@@ -113,7 +113,7 @@ const PLAN = {
     else { paidSum += k.pay; ok(`${id}: met from ${JSON.stringify(r.at)} (az°, pitch°, m, fov) after ${r.tries} tries, ${r.j.d} m off, ${(r.j.share * 100).toFixed(0)}% of the frame's height; kept and ¥${k.pay} paid`); }
     await G(() => { const g = window.__game, c = g.photo; c.on && g.photoMode(false); });
     // (the still: the frame as it was taken, from photo mode once more)
-    await G(async ([id, at]) => { const g = window.__game, c = g.commissions, ph = g.photo, w = c.where(id)[0], THREE = window.THREE; g.photoMode(true); if (!w) return; const look = new THREE.Vector3(w.x, w.z, -w.y); ph.focus.copy(look); ph.anchor.copy(look); Object.assign(ph, { az: at[0] * Math.PI / 180, pitch: at[1] * Math.PI / 180, dist: at[2] * 50 / at[3], fov: at[3] }); window.__cmPose(); for (let i = 0; i < 3; i++) g.frame(0); }, [id, r.at]);
+    await G(async ([id, at, lk]) => { const g = window.__game, ph = g.photo, THREE = window.THREE; g.photoMode(true); const look = new THREE.Vector3(lk[0], lk[2], -lk[1]); ph.focus.copy(look); ph.anchor.copy(look); Object.assign(ph, { az: at[0] * Math.PI / 180, pitch: at[1] * Math.PI / 180, dist: at[2] * 50 / at[3], fov: at[3] }); window.__cmPose(); for (let i = 0; i < 3; i++) g.frame(0); }, [id, r.at, r.look]);
     await p.waitForTimeout(1500);
     await p.screenshot({ path: `${out}/${id}-${VW}x${VH}.jpg`, type: 'jpeg', quality: 82, timeout: 120000 });
     await G(() => { const g = window.__game; if (g.photo.on) g.photoMode(false); });
