@@ -27,6 +27,7 @@ FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/{}"
 FONTS = {
     "dela": "ofl/delagothicone/DelaGothicOne-Regular.ttf",          # heavy Japanese display
     "zen": "ofl/zenkakugothicnew/ZenKakuGothicNew-Black.ttf",       # black Japanese gothic
+    "zenm": "ofl/zenkakugothicnew/ZenKakuGothicNew-Medium.ttf",     # medium Japanese gothic (a station's signs)
     "rounded": "ofl/mplusrounded1c/MPLUSRounded1c-ExtraBold.ttf",   # rounded Japanese
     "mincho": "ofl/shipporimincho/ShipporiMincho-Bold.ttf",         # Japanese serif
     "anton": "ofl/anton/Anton-Regular.ttf",                         # condensed Latin display

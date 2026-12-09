@@ -29,9 +29,10 @@ in the open on the bed drawn here.
   platforms a station whose platform runs on out of its box (Shibuya's, south over Route 246 to the new south exit:
             the Yamanote's one island platform since January 2023, under the two platform roofs OpenStreetMap maps,
             w1350895891 and w1350895892) has it drawn: between its two tracks, its edges EDGE_M off each track's middle,
-            its floor DECK_M over the rail, from INTO_BOX inside the box out to the far end of the roofs over it. Its
-            floor, a coping and the yellow tactile strip along each edge, its faces down to the bed, its underside
-            over the street, a railing across its open end, and the roofs' columns down its middle every POST_M. The
+            its floor DECK_M over the rail (both from stations.json), from INTO_BOX inside the box out to the far end
+            of the roofs over it. Its slab, its faces down to the bed, its underside over the street and a railing
+            across its open end; what stands on it is cities/shibuya/jr_platform.py's (its finish and edges, the
+            roofs' columns, the boards, the lights and the seats). The
             platform was drawn under each roof's own outline and stopped where the roof did, a slab hanging over Route
             246 short of the station's wall (the owner's report, 27 November 2026); the roofs over it now stand on it
             (game.json trains "platforms", pipeline/stations.py on_platforms: web/buildings-geo.js draws neither a
@@ -63,8 +64,12 @@ GRADE = 0.03
 BED_HALF = 2.1       # a track's bed either side of its middle
 MAST_EVERY = 46.0
 WIRE = 5.0
-EDGE_M = 1.6         # a platform's edge from its track's middle (the E235's cars are 2.95 m wide)
-DECK_M = 1.1         # a platform's floor over the rail (web/buildings-geo.js PLATFORM_DECK)
+# a platform's edge from its track's middle, and its floor over the rail, as stations.json has them (its sources there;
+# tools/platform_check.py holds game.json's platforms to it; web/buildings-geo.js PLATFORM_DECK)
+# each island by its line (its tracks'); EDGE_M and DECK_M are the Yamanote's, where no island is named
+PLATFORM = {v["line"]: v for v in json.load(open(os.path.join(HERE, "stations.json"), encoding="utf8"))["platforms"].values()}
+EDGE_M = PLATFORM["yamanote"]["edge_from_track_m"]
+DECK_M = PLATFORM["yamanote"]["floor_over_rail_m"]
 ISLAND = (8.0, 22.0)  # two tracks this far apart by a station have an island platform between them (m)
 SHED = 8.0           # where the platforms run out of a box in the open: the station's dark inside, this far in
 INTO_BOX = SHED + 1.0  # how far a platform runs on into its station's box (to the dark)
@@ -72,9 +77,6 @@ CAR_HALF = 10.0      # (a car is not drawn once its middle is in the dark: half 
 REACH = 150.0        # how far out of the box a platform is looked for (m)
 ROOF_NEAR = 8.0      # a roof this near a track is a platform's (pipeline/stations.py PLATFORM_M)
 WIRE_CLEAR = 5.2     # a platform roof's underside over the rail (tools/rail_clear.py WIRE_M: pipeline/stations.py platform_roofs)
-POST_M = 12.0        # a platform roof's columns, down the platform's middle
-TACTILE = (0.8, 1.1)  # the yellow tactile strip, in from the edge (m)
-COPING = 0.3
 # a street under the line (underbridges()): the road's half width as the game draws it (game.js ROAD_HALF), a footway
 # either side, and the least height of the bed's underside over the road for the crossing to be a bridge
 ROAD_HW = {"motorway": 7, "trunk": 6, "primary": 6, "secondary": 5, "tertiary": 4.5, "residential": 3.5, "unclassified": 3, "living_street": 2.5}
@@ -119,7 +121,6 @@ MATERIALS = {
     "yl_girder": {"color": "#59635f", "roughness": 0.6, "metalness": 0.45, "solid": False},
     "yl_platform": {"color": "#a7a49c", "roughness": 0.85, "metalness": 0.0},
     "yl_coping": {"color": "#d4d1c8", "roughness": 0.7, "metalness": 0.0},
-    "yl_tactile": {"color": "#d8a71e", "roughness": 0.6, "metalness": 0.0},
     "yl_pface": {"color": "#75716a", "roughness": 0.9, "metalness": 0.0},
     # (a platform's underside, and the deck's between two beds, cast no shadow: their floor over them does, and the shadow
     # map cannot tell the two apart, 2 m under each other, so the floor was striped with the underside's shadow)
@@ -418,6 +419,8 @@ def platforms():
             if len(side) < 2:
                 continue
             A, B = sorted(side, key=lambda t: t["pts"][:, 0].mean())
+            pf = PLATFORM.get(A["line"], PLATFORM["yamanote"])
+            edge, deck = pf["edge_from_track_m"], pf["floor_over_rail_m"]
             ms = [A["geom"].project(Point(x, y)) for x, y in P.exterior.coords]
 
             def pair(m):
@@ -425,10 +428,10 @@ def platforms():
                 mb = B["geom"].project(Point(*p))
                 q = np.array(B["geom"].interpolate(mb).coords[0])
                 d = float(np.linalg.norm(q - p))
-                if d < 2 * EDGE_M + 1.0:
+                if d < 2 * edge + 1.0:
                     return None
                 u = (q - p) / d
-                return p + u * EDGE_M, q - u * EDGE_M, max(zof(A, m), zof(B, mb)) + DECK_M
+                return p + u * edge, q - u * edge, max(zof(A, m), zof(B, mb)) + deck
 
             m0, m1 = min(ms), max(ms)
             run = [m for m in [*np.arange(m0, m1, 2.0), m1] if pair(m) is not None and not deep.contains(Point(*((pair(m)[0] + pair(m)[1]) / 2)))]
@@ -443,7 +446,7 @@ def platforms():
                     # (its underside as pipeline/stations.py platform_roofs sets it: over the wire above the highest rail under it)
                     rail = max(zof(t, t["geom"].project(Point(x, y))) for x, y in F.exterior.coords for t in T if t["geom"].distance(Point(x, y)) < ROOF_NEAR)
                     over.append((F, math.ceil((rail + WIRE_CLEAR) * 10) / 10))
-            out.append({"station": S["id"], "a": [q[0] for q in ps], "b": [q[1] for q in ps], "z": [q[2] for q in ps], "roofs": over,
+            out.append({"station": S["id"], "tracks": [A["id"], B["id"]], "deck": deck, "a": [q[0] for q in ps], "b": [q[1] for q in ps], "z": [q[2] for q in ps], "roofs": over,
                         "ends": [not box.contains(mid(0)), not box.contains(mid(-1))]})
     return out
 
@@ -705,8 +708,9 @@ def up(mesh, a, b, c, d, uvs=None):
 
 
 def platform(K, P, two):
-    """A platform out of its station's box (platforms()): its floor with a coping and a tactile strip along each
-    edge, its faces down to the bed, its underside, a railing across its free end, and its roofs' columns."""
+    """A platform out of its station's box (platforms()): its slab, its faces down to the bed, its underside and a
+    railing across its free end. What stands on it (its finish, edges, columns, boards, lights and seats) is
+    cities/shibuya/jr_platform.py's, in the Scramble's kit."""
     a, b, z = np.array(P["a"]), np.array(P["b"]), np.array(P["z"])
     w = np.linalg.norm(b - a, axis=1)[:, None]
     u = (b - a) / w                                     # across, from the west edge to the east
@@ -717,15 +721,8 @@ def platform(K, P, two):
         x0, x1 = at(f0), at(f1)
         for k in range(len(a) - 1):
             up(K[mat], [*x0[k], z[k] + dz], [*x0[k + 1], z[k + 1] + dz], [*x1[k + 1], z[k + 1] + dz], [*x1[k], z[k] + dz])
-    t0, t1 = TACTILE
-    strip("yl_coping", 0.0, COPING)
-    strip("yl_platform", COPING, t0)
-    strip("yl_tactile", t0, t1, 0.01)
-    strip("yl_platform", t1, -t1)
-    strip("yl_tactile", -t1, -t0, 0.01)
-    strip("yl_platform", -t0, -COPING)
-    strip("yl_coping", -COPING, None)
-    rail = z - DECK_M
+    strip("yl_platform", 0.0, None)
+    rail = z - P["deck"]
     under = rail - 0.8                                  # (the bed's underside over a street: meshes())
     for k in range(len(a) - 1):
         # the faces to the tracks, from the floor down to the ballast, a little under the coping's lip
@@ -747,22 +744,6 @@ def platform(K, P, two):
             K["yl_column"].tube([[*p, ze], [*p, ze + 1.1]], 0.025, 6)
         for h in (0.55, 1.1):
             K["yl_column"].tube([[*e, ze + h], [*f, ze + h]], 0.03, 6)
-    # the roofs' columns, down the platform's middle every POST_M where a roof is over it, from its own end in
-    mid = (a + b) / 2
-    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))])
-    line = LineString(mid)
-    ds = np.arange(3.0, L[-1], POST_M) if P["ends"][0] else np.arange(L[-1] - 3.0, 0, -POST_M)
-    for d in ds:
-        x, y = line.interpolate(d).coords[0]
-        top = next((zu for F, zu in P["roofs"] if F.buffer(-1.0).contains(Point(x, y))), None)
-        if top is None:
-            continue
-        zf = float(np.interp(d, L, z))
-        K["yl_column"].tube([[x, y, zf], [x, y, top + 0.3]], 0.16, 10)
-        # (its head: a short cross-arm under the roof, across the platform)
-        k = int(np.clip(np.searchsorted(L, d), 0, len(u) - 1))
-        h = u[k] * 1.6
-        K["yl_column"].tube([[x - h[0], y - h[1], top - 0.15], [x + h[0], y + h[1], top - 0.15]], 0.1, 6)
 
 
 # The Ginza line at Shibuya, its terminal (docs/RAIL.md): its two running tracks from OpenStreetMap (metro_osm.json,
@@ -856,7 +837,7 @@ def trains():
     tracks += ginza_tracks(C)
     # the platforms out of the stations' boxes (platforms()): their outlines and floors, for the roofs over them
     # (pipeline/stations.py on_platforms)
-    plats = [{"station": P["station"], "z": round(float(min(P["z"])), 2),
+    plats = [{"station": P["station"], "tracks": P["tracks"], "z": round(float(min(P["z"])), 2),
               "ring": [round(float(v) * 10) for p in [*P["a"], *P["b"][::-1]] for v in p]} for P in platforms()]
     stations = []
     for S in STATIONS:

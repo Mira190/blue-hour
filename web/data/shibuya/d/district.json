@@ -15,9 +15,9 @@
   "buildings": 12752,
   "solids": 14436,
   "skyline": 1047,
-  "meshes": 157,
+  "meshes": 167,
   "skyline_meshes": 0,
-  "materials": 124,
+  "materials": 134,
   "quests": [
    "hachi",
    "gai",
@@ -63,15 +63,15 @@
  },
  "files": {
   "buildings.bin": 887301,
-  "game.bin": 284178,
-  "landmarks.bin": 466647,
+  "game.bin": 284194,
+  "landmarks.bin": 477539,
   "places.bin": 83701,
   "scene.bin": 33087,
   "shore.png": 4935,
   "vis.bin": 233724,
   "woods.webp": 191728
  },
- "bytes": 2185301,
- "whole_bytes": 4948695,
- "sha256": "29bf909f16ecc6f40df8b76a4add11cd9abb8a8e2e5c940487bba4c8946e0f67"
+ "bytes": 2196209,
+ "whole_bytes": 4962477,
+ "sha256": "e1ef01d595272e285a29b157d2219e4866d9659c311701fc9f3e0b73d259aea5"
 }
