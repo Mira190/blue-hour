@@ -75,7 +75,10 @@ class Roof:
         a = math.radians(self.ang)
         self.ax, self.perp = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
         C = np.asarray(self.inner.exterior.coords)
-        self.L, self.W = C @ self.ax, C @ self.perp
+        # (element by element, not C @ ax: a matrix product goes to OpenBLAS, whose kernel and its rounding are the CPU's,
+        # and a pass gives the same rows on every runner only with the same last bits: tools/passes_fixed.py)
+        self.L = C[:, 0] * self.ax[0] + C[:, 1] * self.ax[1]
+        self.W = C[:, 0] * self.perp[0] + C[:, 1] * self.perp[1]
 
     def at(self, u, v):  # a point from coordinates along and across the roof
         o = self.ax * u + self.perp * v
