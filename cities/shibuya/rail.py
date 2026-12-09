@@ -765,6 +765,76 @@ def platform(K, P, two):
         K["yl_column"].tube([[x - h[0], y - h[1], top - 0.15], [x + h[0], y + h[1], top - 0.15]], 0.1, 6)
 
 
+# The Ginza line at Shibuya, its terminal (docs/RAIL.md): its two running tracks from OpenStreetMap (metro_osm.json,
+# pipeline/rail_osm.py --also), each a course from the tunnel's mouth on Miyamasuzaka west into the station over
+# Meiji-dori, where a train stands its layover at the island platform and goes back out (web/game/trains.js "turn");
+# the rail as the line's profile has it (rail_lines.json lines.ginza.profile): level through the station, falling to the
+# tunnel's mouth. A course is dark (its cars not drawn) where a building holds the rail: the station's box and the
+# building east of it the line runs through.
+GINZA_WAYS = {"ginza-1": (759134303, 807370560), "ginza-2": (759134300, 759134299, 834249968)}   # east to west
+GINZA_SERVICES = [
+    {"track": "ginza-1", "stock": "ginza1000", "cars": 6, "every_s": 360, "offset_s": 60, "stops": True, "v_ms": 12, "turn": True, "dwell_s": 150,
+     "for": {"ja": "上野・浅草方面", "en": "Ueno and Asakusa"}, "line": {"ja": "銀座線", "en": "Ginza Line"}},
+    {"track": "ginza-2", "stock": "ginza1000", "cars": 6, "every_s": 360, "offset_s": 240, "stops": True, "v_ms": 12, "turn": True, "dwell_s": 150,
+     "for": {"ja": "上野・浅草方面", "en": "Ueno and Asakusa"}, "line": {"ja": "銀座線", "en": "Ginza Line"}},
+]
+
+
+def ginza_tracks(C):
+    path = os.path.join(HERE, "metro_osm.json")
+    prof = LINES.get("ginza", {}).get("profile")
+    if not os.path.exists(path) or not prof:
+        return []
+    import archkit as ak
+    D = json.load(open(path, encoding="utf8"))
+    ways = {w["id"]: LineString([C.fwd.transform(*p) for p in w["ll"]]) for w in D["tracks"]}
+    solids = [q for q in ak.load_solids("shibuya") if len(q["ring"]) > 2]
+    station = shapely.union_all([Polygon(q["ring"]).buffer(0) for q in solids if q.get("osm") == "w810356690"])
+    out = []
+    for tid, ids in GINZA_WAYS.items():
+        if not all(i in ways for i in ids):
+            continue
+        pts = []
+        for i in ids:   # each way the way the course runs: east to west, from the tunnel's mouth
+            c = list(ways[i].coords)
+            if pts and np.hypot(c[0][0] - pts[-1][0], c[0][1] - pts[-1][1]) > np.hypot(c[-1][0] - pts[-1][0], c[-1][1] - pts[-1][1]):
+                c = c[::-1]
+            if not pts and c[0][0] < c[-1][0]:
+                c = c[::-1]
+            pts += c if not pts else c[1:]
+        g = LineString(pts)
+        n = int(g.length / STEP) + 1
+        P = np.array([g.interpolate(k * g.length / (n - 1)).coords[0] for k in range(n)])
+        s = np.linspace(0, g.length, n)
+        ins = np.array([station.contains(Point(*p)) for p in P])
+        m_in = float(s[np.argmax(ins)]) if ins.any() else g.length
+        # the rail: from the mouth's level at the course's start up to the station's at the box's face, level inside it
+        Z = np.where(s >= m_in, prof["station_rail_z"], prof["portal_rail_z"] + (prof["station_rail_z"] - prof["portal_rail_z"]) * s / max(m_in, 1))
+        dark, run = [], None
+        for k, (p, z) in enumerate(zip(P, Z)):
+            held = any(q["ground"] + q.get("base", 0) - 0.5 <= z <= q["ground"] + q["top"] and Polygon(q["ring"]).buffer(0).contains(Point(*p))
+                       for q in solids if abs(q["ring"][0] - p[0]) < 300 and abs(q["ring"][1] - p[1]) < 300)
+            if held and run is None:
+                run = s[k]
+            if (not held or k == n - 1) and run is not None:
+                dark.append([round(run - 1, 1), round(s[k] + 1, 1)])
+                run = None
+        # the halt: the train's middle at the platform's middle, the island OpenStreetMap maps (railway=platform, level 3)
+        plat = [Polygon([C.fwd.transform(*q) for q in w["ll"]]).buffer(0) for w in D["platforms"]]
+        plat = [q for q in plat if q.distance(g) < 8]
+        if plat:
+            ms = [g.project(Point(x, y)) for x, y in max(plat, key=lambda q: q.area).exterior.coords]
+            m = (min(ms) + max(ms)) / 2
+        else:
+            m = (m_in + g.length) / 2
+        m = min(m, g.length - 6 * 16 / 2 - 2)
+        out.append({"id": tid, "line": "ginza", "south": False, "gauge": GAUGE["ginza"],
+                    "p": [v for q, z in zip(P, Z) for v in (round(q[0] * 10), round(q[1] * 10), round(float(z) * 10))],
+                    "stops": [{"station": "shibuya-ginza", "m": round(float(m), 1), "platform": 1 if tid == "ginza-1" else 2}],
+                    "hide_m": [3.0, round(g.length, 1)], "dark": dark})
+    return out
+
+
 def trains():
     L = layout()
     if not L:
@@ -777,6 +847,7 @@ def trains():
                        "p": [v for q, z in zip(P, Z) for v in (round(q[0] * 10), round(q[1] * 10), round(z * 10))],
                        "stops": t["stops"], "hide_m": [3.0, round(t["geom"].length - 3.0, 1)],
                        "dark": [[round(m0 - 2, 1), round(m1 + 2, 1)] for _, m0, m1 in t["dark"]]})
+    tracks += ginza_tracks(C)
     # the platforms out of the stations' boxes (platforms()): their outlines and floors, for the roofs over them
     # (pipeline/stations.py on_platforms)
     plats = [{"station": P["station"], "z": round(float(min(P["z"])), 2),
@@ -787,9 +858,9 @@ def trains():
         stations.append({"id": S["id"], "name": S["name"], "native": S["native"], "kana": S["kana"], "at": [round(x, 1), round(y, 1), round(T(x, y), 2)],
                          "r": 6, "hear_m": 25, "under": {"text": S["text"]}})
     return {
-        "note": "The Yamanote Line through the map (cities/shibuya/rail.py): courses in decimetres at rail level, in the direction of travel. The stations stand inside buildings: boarded and left at a street entrance, the trains not drawn inside them.",
+        "note": "The railway through the map (cities/shibuya/rail.py, docs/RAIL.md): the Yamanote and freight lines' courses and the Ginza line's into its terminal, in decimetres at rail level, in the direction of travel. The JR stations stand inside buildings: boarded and left at a street entrance, the trains not drawn inside them.",
         "stations": stations,
         "tracks": tracks,
         "platforms": plats,
-        "services": SERVICES,
+        "services": SERVICES + (GINZA_SERVICES if any(t["line"] == "ginza" for t in tracks) else []),
     }

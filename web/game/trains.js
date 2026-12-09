@@ -49,21 +49,20 @@ window.OETrains = (function () {
   // Model frame: +z forward, +y up from the top of the rail, +x to the left. Each kind of car is a list of
   // [material, geometry]; the materials are shared by every kind.
   // Dimensions: JR East's 20 m commuter stock (E233, E235: 19.5 m body, 2.95 m wide, 3.62 m to the roof,
-  // floor 1.13 m over the rail, four pairs of doors a side 1.3 m wide); the high-speed train is a design of
-  // this project's own, to the Tokaido Shinkansen's loading gauge (25 m cars, 3.36 m wide, 3.6 m high).
+  // floor 1.13 m over the rail, four pairs of doors a side 1.3 m wide); the Ginza line's 1000 series below.
   const STOCK = {
     // model: the Blender car railstock.glb draws it with (blender/build_railstock.py), its line's colours painted on
     // the materials Door, Band, Band2, Top and Face (null leaves the steel bare); lamp: the head and tail lamps'
     // place (ahead of the car's middle, out to each side, up from the rail)
     e235: { len: 20, band: null, door: '#8fc31f', face: '#8fc31f', top: '#8fc31f', pan: [1, 4, 7, 9], model: 'Commuter' },            // Yamanote: yellow-green doors and face
     e233s: { len: 20, band: ['#00ac9a'], door: null, face: '#00ac9a', top: '#00ac9a', pan: [1, 4, 7], model: 'Commuter' },            // Saikyo: a green band
-    e233k: { len: 20, band: ['#00a7e3'], door: null, face: '#00a7e3', top: '#00a7e3', pan: [1, 4, 7], model: 'Commuter' },            // Keihin-Tohoku: a sky blue band
-    jrw225: { len: 20, band: ['#1b4f9c', '#7b4a2a'], door: null, face: '#1b4f9c', top: '#1b4f9c', pan: [1, 4, 7, 10], model: 'Commuter' }, // JR West's Kyoto Line: a blue band over brown on the steel
-    e233t: { len: 20, band: ['#f68b1e', '#0d6b38'], door: null, face: '#f68b1e', top: '#f68b1e', pan: [2, 5, 8, 11, 13], model: 'Commuter' }, // Tokaido: orange over green
-    hayate: { len: 25, shinkansen: true, pan: [4, 11] }, // this project's own high-speed train (see shinkansen())
-    // Sydney Trains' Waratah (A and B sets): eight double-deck cars of 20.4 m, 3.03 m wide and 4.41 m high, steel
-    // with yellow doors and a yellow front
-    waratah: { len: 20.4, deck2: true, door: '#f5a800', face: '#f5a800', pan: [2, 5], model: 'Waratah', lamp: [9.9, 0.95, 1.0] },
+    e233t: { len: 20, band: ['#f68b1e', '#0d6b38'], door: null, face: '#f68b1e', top: '#f68b1e', pan: [2, 5, 8, 11, 13], model: 'Commuter' }, // Shonan-Shinjuku: orange over green
+    // the Ginza line's 1000 series (docs/RAIL.md): six cars of 16 m, 2.55 m wide, lemon yellow all over with a red-lead roof,
+    // an orange line over a dark blue one; 600 V from the third rail, so no pantograph. geom: its shape for the stand-in
+    // (the box model drawn until the Blender cars have loaded), its doors (DOOR.ginza) and its lamps
+    ginza1000: { len: 16, body: '#f6c800', roofc: '#a5452c', band: ['#f08300', '#1c2f6b'], door: null, face: null, top: null, pan: [], model: 'Ginza',
+      geom: { L: 15.6, w: 2.55, top: 3.465, floor: 1.0, bogies: 5.25, doors: [-5.1, 0, 5.1], wins: [[-7.3, -6.05], [-3.95, -1.0], [1.0, 3.95], [6.05, 7.3]] },
+      doors: 'ginza', lamp: [7.8, 0.82, 2.95], saloon: 'litG' },
   };
   let MATS = null;
   // A saloon seen through its windows, by interior mapping: each pixel of the glass follows the ray from the eye
@@ -166,13 +165,10 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       roof: std({ color: lin('#8d9194'), roughness: 0.7, metalness: 0.2 }),
       under: std({ color: lin('#26292c'), roughness: 0.8, metalness: 0.2 }),
       black: std({ color: lin('#101214'), roughness: 0.35, metalness: 0.3 }),
-      screen: std({ color: lin('#06090c'), roughness: 0.92, metalness: 0.0, envMapIntensity: 0.04, side: THREE.DoubleSide }), // a windscreen flush in a nose
-      white: std({ color: lin('#f3f5f4'), roughness: 0.3, metalness: 0.15 }),
-      blue: std({ color: lin('#123f8c'), roughness: 0.35, metalness: 0.1 }),
-      // (a commuter car's windows from 1.93 m over the rail, a Shinkansen's from 1.99 m, a double-decker's two rows)
-      lit: saloon([[1.13, 3.2, 1.93, 2.85]], { seat: '#3c6a58' }), litS: saloon([[1.3, 3.1, 1.99, 2.51]], { iw: 1.5, seat: '#2d4f86' }),
-      litLo: saloon([[0.75, 2.3, 1.2, 2.04]], { iw: 1.4, seat: '#25466e' }), litUp: saloon([[2.45, 3.95, 2.66, 3.46]], { iw: 1.4, seat: '#25466e' }),
-      litDeck: saloon([[0.75, 2.3, 1.2, 2.04], [2.45, 3.95, 2.66, 3.46]], { iw: 1.4, seat: '#25466e' }),
+      // (a commuter car's windows from 1.93 m over the rail)
+      lit: saloon([[1.13, 3.2, 1.93, 2.85]], { seat: '#3c6a58' }),
+      // (the Ginza line's 1000 series: a narrower saloon, its floor 1.0 m over the rail, brown brick-pattern seats)
+      litG: saloon([[1.0, 3.05, 1.72, 2.62]], { iw: 1.16, seat: '#7a3b2a' }),
       glass,
       paint: {},
       // the Blender cars' own surfaces (railstock.glb), by their material's name
@@ -197,34 +193,34 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
 
   function commuter(S, role) { // role: 'head' (cab at +z), 'tail' (cab at -z), 'mid', 'pan' (mid with a pantograph)
     const K = OEKit, M = mats(), out = [], add = (m, g) => out.push([m, g]);
-    const L = 19.5, Wd = 2.95, f = 1.0, top = 3.62, hw = Wd / 2;
+    const g = S.geom || {}, L = g.L || 19.5, Wd = g.w || 2.95, f = g.floor || 1.0, top = g.top || 3.62, hw = Wd / 2, lit = M[S.saloon] || M.lit;
     add(M.under, K.box(Wd * 0.86, 0.62, L * 0.9, 0, 0.62, 0)); // the underframe's equipment
-    for (const z of [-6.9, 6.9]) { // bogies: frames and four wheels
+    for (const z of [-(g.bogies || 6.9), g.bogies || 6.9]) { // bogies: frames and four wheels
       add(M.under, K.box(2.3, 0.42, 3.1, 0, 0.45, z));
       for (const dz of [-1.05, 1.05]) for (const sx of [-1, 1]) add(M.under, K.cyl(0.43, 0.43, 0.14, 14).rotateZ(Math.PI / 2).translate(sx * 0.6, 0.43, z + dz));
     }
     // the body: a core at the glass's plane, and the steel skin 3 cm proud of it below and above the windows and
     // between them, so the windows sit back in the side as they do
-    const skin = 0.03, w0 = f + 0.93, w1 = f + 1.85, yt = top - 0.16;
-    add(M.steel, K.box(Wd - 2 * skin, yt - f, L, 0, (yt + f) / 2, 0));
-    add(M.roof, K.box(Wd * 0.88, 0.16, L * 0.99, 0, top - 0.08, 0)); // the roof
+    const skin = 0.03, w0 = f + (g.L ? 0.72 : 0.93), w1 = f + (g.L ? 1.62 : 1.85), yt = top - 0.16, body = S.body ? paint(S.body) : M.steel;
+    add(body, K.box(Wd - 2 * skin, yt - f, L, 0, (yt + f) / 2, 0));
+    add(S.roofc ? paint(S.roofc) : M.roof, K.box(Wd * 0.88, 0.16, L * 0.99, 0, top - 0.08, 0)); // the roof
     for (const z of [-4.2, 4.2]) add(M.roof, K.box(1.9, 0.3, 3.4, 0, top + 0.13, z)); // the air conditioners
-    const doors = [-7.23, -2.41, 2.41, 7.23], wins = [[-9.3, -8.2], [-6.26, -3.38], [-1.44, 1.44], [3.38, 6.26], [8.2, 9.3]];
+    const doors = g.doors || [-7.23, -2.41, 2.41, 7.23], wins = g.wins || [[-9.3, -8.2], [-6.26, -3.38], [-1.44, 1.44], [3.38, 6.26], [8.2, 9.3]];
     for (const sx of [-1, 1]) {
       const xs = sx * (hw - skin / 2), xg = sx * (hw - skin + 0.004);
-      add(M.steel, K.box(skin, w0 - f, L, xs, (w0 + f) / 2, 0)); // below the windows
-      add(M.steel, K.box(skin, yt - w1, L, xs, (yt + w1) / 2, 0)); // above them
+      add(body, K.box(skin, w0 - f, L, xs, (w0 + f) / 2, 0)); // below the windows
+      add(body, K.box(skin, yt - w1, L, xs, (yt + w1) / 2, 0)); // above them
       let z = -L / 2;
       for (const [z0, z1] of wins) { // the pillars between the windows (the doors stand in them), and the glass
-        add(M.steel, K.box(skin, w1 - w0, z0 - z, xs, (w0 + w1) / 2, (z + z0) / 2));
-        add(M.lit, K.box(0.008, w1 - w0, z1 - z0, xg, (w0 + w1) / 2, (z0 + z1) / 2));
+        add(body, K.box(skin, w1 - w0, z0 - z, xs, (w0 + w1) / 2, (z + z0) / 2));
+        add(lit, K.box(0.008, w1 - w0, z1 - z0, xg, (w0 + w1) / 2, (z0 + z1) / 2));
         z = z1;
       }
-      add(M.steel, K.box(skin, w1 - w0, L / 2 - z, xs, (w0 + w1) / 2, (z + L / 2) / 2));
+      add(body, K.box(skin, w1 - w0, L / 2 - z, xs, (w0 + w1) / 2, (z + L / 2) / 2));
       const x = sx * (hw + 0.006);
       for (const dz of doors) {
-        add(S.door ? paint(S.door) : M.steel, K.box(0.014, 1.86, 1.3, x, f + 0.98, dz)); // a pair of leaves
-        for (const e of [-0.33, 0.33]) add(M.lit, K.box(0.02, 0.74, 0.4, x, f + 1.42, dz + e)); // their windows
+        add(S.door ? paint(S.door) : body, K.box(0.014, 1.86, 1.3, x, f + 0.98, dz)); // a pair of leaves
+        for (const e of [-0.33, 0.33]) add(lit, K.box(0.02, 0.74, 0.4, x, f + 1.42, dz + e)); // their windows
         add(M.black, K.box(0.022, 1.86, 0.025, x, f + 0.98, dz));
         for (const e of [-0.66, 0.66]) add(M.black, K.box(0.018, 1.9, 0.02, x, f + 0.98, dz + e)); // the door's frame
       }
@@ -240,66 +236,9 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       const z = s * (L / 2 + 0.012);
       add(M.black, K.box(Wd * 0.98, 2.15, 0.05, 0, f + 1.42, z)); // the cab's black face
       add(M.glass, K.box(Wd * 0.86, 0.95, 0.06, 0, f + 1.62, z));
-      add(paint(S.face), K.box(Wd * 0.98, 0.62, 0.06, 0, f + 0.36, z)); // and the line's colour under it
-      add(M.lit, K.box(1.1, 0.2, 0.07, 0, f + 2.3, z)); // the destination display
+      add(S.face ? paint(S.face) : body, K.box(Wd * 0.98, 0.62, 0.06, 0, f + 0.36, z)); // and the line's colour under it
+      add(lit, K.box(1.1, 0.2, 0.07, 0, f + 2.3, z)); // the destination display
       add(M.under, K.box(Wd * 0.8, 0.5, 0.5, 0, 0.5, s * (L / 2 - 0.1))); // the skirt
-    }
-    return out;
-  }
-
-  // Sydney's Waratah, a double-deck car (20.4 m over couplers, 3.03 m wide, 4.41 m high), after photographs of the
-  // A sets at Circular Quay and Central: a steel shell with round shoulders into a dark roof, its sides carried
-  // down as skirts to 0.4 m over the rail the whole length of the car, so the bogies are hidden and no wheel
-  // shows from a platform; a thin yellow line along the foot of the side. Over each bogie a vestibule with a
-  // pair of yellow plug doors a side; between them the two decks, the lower windows starting at the platform's
-  // level, the upper under the roof's curve, each row one band of dark glass, and a plain steel band between
-  // them. An end car's cab leans back from a yellow nose, its windscreen in a black mask.
-  function doubledeck(S, role) {
-    const K = OEKit, M = mats(), out = [], add = (m, g) => out.push([m, g]);
-    const L = 19.9, Wd = 3.03, hw = Wd / 2, top = 4.41, f = 1.15, skirt = 0.4, zw = 5.3;
-    const cab = role === 'head' || role === 'tail', s = role === 'tail' ? -1 : 1, Z = z => s * z;
-    const secs = [], sec = (z, y0, k = 1, y1 = top) => secs.push({ z, pts: section(hw * k, y0, y1) });
-    sec(-L / 2, skirt);
-    if (cab) { sec(L / 2 - 1.5, skirt); sec(L / 2 - 0.9, skirt, 0.99, top - 0.1); sec(L / 2 - 0.35, skirt + 0.05, 0.96, top - 0.42); sec(L / 2, skirt + 0.15, 0.9, top - 0.95); }
-    else sec(L / 2, skirt);
-    const shell = loft(secs);
-    if (s < 0) shell.rotateY(Math.PI);
-    add(M.steel, shell);
-    add(M.roof, K.box(Wd * 0.8, 0.07, L - (cab ? 2.2 : 0.3), 0, top - 0.015, Z(cab ? -0.95 : 0))); // the roof, dark between the shoulders
-    for (const z of [-7.6, 7.6]) add(M.roof, K.box(2.0, 0.12, 2.8, 0, top + 0.04, z)); // the air conditioners' grilles over the vestibules
-    add(M.under, K.box(Wd * 0.72, 2.6, 0.5, 0, 2.3, -L / 2 - 0.2)); // the gangway to the next car
-    for (const z of [-7.2, 7.2]) add(M.under, K.box(2.3, 0.5, 3.2, 0, 0.42, z)); // the bogies, in the shadow behind the skirts
-    for (const sx of [-1, 1]) {
-      const x = sx * (hw + 0.006);
-      add(paint(S.door), K.box(0.012, 0.045, L - (cab ? 1.7 : 0.2), x, 0.66, Z(cab ? -0.75 : 0))); // the yellow line along the foot of the side
-      // the two rows of windows, each one band of dark glass with slim black pillars
-      for (const [y0, y1, mat] of [[1.2, 2.04, M.litLo], [2.66, 3.46, M.litUp]]) {
-        add(M.black, K.box(0.012, y1 - y0 + 0.1, 2 * zw - 0.3, x, (y0 + y1) / 2, 0));
-        for (let k = 0; k < 5; k++) add(mat, K.box(0.02, y1 - y0, 1.98, x, (y0 + y1) / 2, -zw + 0.2 + 1.02 + k * 2.04));
-      }
-      for (const dz of [-6.95, 6.95]) { // the doors: two yellow leaves, each with a tall window, in a black frame
-        add(M.black, K.box(0.012, 2.08, 1.64, x, f + 1.04, dz));
-        for (const e of [-0.39, 0.39]) {
-          add(paint(S.door), K.box(0.02, 2.0, 0.74, x, f + 1.03, dz + e));
-          add(M.black, K.box(0.026, 1.3, 0.44, x, f + 1.25, dz + e));
-          add(M.lit, K.box(0.03, 1.22, 0.38, x, f + 1.25, dz + e));
-        }
-      }
-      for (const dz of cab ? [-s * 8.85] : [-8.85, 8.85]) { add(M.black, K.box(0.012, 0.9, 0.9, x, f + 1.55, dz)); add(M.lit, K.box(0.02, 0.8, 0.8, x, f + 1.55, dz)); } // a window at the car's end
-      if (cab) { // the driver's door and side window, and the yellow of the nose wrapped round onto the side
-        add(paint(S.face), K.box(0.014, 2.3, 0.5, sx * (hw * 0.985), 1.75, Z(L / 2 - 0.42)));
-        add(M.black, K.box(0.02, 1.0, 0.8, sx * (hw * 0.992), f + 1.7, Z(L / 2 - 1.25)));
-      }
-    }
-    if (role === 'pan') pantograph(out, top + 0.02, -7.4, 4.95);
-    if (cab) { // the nose, leaning back: yellow, with the windscreen in a black mask and the destination over it
-      const lean = 0.25, face = (m, w, h, y, d) => add(m, K.box(w, h, 0.05).rotateX(-lean * s).translate(0, y, Z(L / 2 + d - (y - f) * Math.tan(lean))));
-      face(paint(S.face), Wd * 0.9, 2.9, f + 0.95, 0.2);
-      face(M.black, Wd * 0.8, 1.5, f + 1.75, 0.22);
-      face(M.glass, Wd * 0.74, 1.25, f + 1.8, 0.25);
-      face(M.lit, 1.4, 0.24, f + 2.75, 0.26);
-      add(M.under, K.box(Wd * 0.8, 0.5, 0.5, 0, 0.75, Z(L / 2 + 0.05))); // the coupler's pocket, black under the nose
-      add(M.under, K.box(0.4, 0.3, 0.6, 0, 0.8, Z(L / 2 + 0.4)));
     }
     return out;
   }
@@ -310,97 +249,6 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     out.push([M.under, K.rod([0, y, z - 0.7], [0, y + up * 0.5, z + 0.5], 0.035)]);
     out.push([M.under, K.rod([0, y + up * 0.5, z + 0.5], [0, y + up, z - 0.2], 0.03)]);
     out.push([M.under, K.box(1.7, 0.05, 0.3, 0, y + up, z - 0.2)]);
-  }
-
-  // a body section for the Shinkansen: flat floor, sides leaning in a little, a round shoulder into the roof
-  function section(hw, y0, y1) {
-    const r = Math.min(0.75, hw * 0.45), pts = [[-hw * 0.94, y0], [hw * 0.94, y0], [hw, y0 + 0.5]];
-    for (let k = 0; k <= 5; k++) { const a = k / 5 * Math.PI / 2; pts.push([hw - r + Math.cos(a) * r, y1 - r + Math.sin(a) * r]); }
-    for (let k = 5; k >= 0; k--) { const a = k / 5 * Math.PI / 2; pts.push([-(hw - r) - Math.cos(a) * r, y1 - r + Math.sin(a) * r]); }
-    pts.push([-hw, y0 + 0.5]);
-    return pts;
-  }
-  function loft(secs) { // [{z, pts}] with the same number of points -> a closed skin
-    const pos = [], idx = [], n = secs[0].pts.length;
-    for (const s of secs) for (const [x, y] of s.pts) pos.push(x, y, s.z);
-    for (let i = 0; i < secs.length - 1; i++) for (let j = 0; j < n; j++) {
-      const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n;
-      idx.push(a, b, c, b, d, c);
-    }
-    for (const base of [0, (secs.length - 1) * n]) for (let j = 1; j < n - 1; j++) { if (base) idx.push(base, base + j, base + j + 1); else idx.push(base, base + j + 1, base + j); } // the ends' caps
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    return g;
-  }
-
-  // The high-speed train: a design of this project's own, to the Tokaido Shinkansen's loading gauge (25 m cars,
-  // 3.36 m wide, 3.6 m high, sixteen to a train) and no model of any operator's stock. A pearl-white shell on
-  // full skirts; a nose of 11 m in one unbroken curve, the roof coming down and the sides drawing in from the
-  // saloon's own section to a low, wide, round lip, with nothing standing proud of it: the driver's windscreen is a
-  // dark teardrop laid flush in the nose's back. One band of dark glass the length of each saloon; and along
-  // the side an indigo line over a fine vermilion one, which run down the nose to its tip.
-  function shinkansen(S, role) {
-    const K = OEKit, M = mats(), out = [], add = (m, g) => out.push([m, g]);
-    const Wd = 3.36, hw = Wd / 2, y0 = 0.26, top = 3.6, NOSE = 11;
-    const nose = role === 'head' || role === 'tail', s = role === 'tail' ? -1 : 1, Z = z => s * z;
-    const zb0 = -12.25, zb1 = nose ? 1.25 : 12.25, secs = [{ z: zb0, pts: section(hw, y0, top) }, { z: zb1, pts: section(hw, y0, top) }];
-    // the nose's lines. Its cross-section grows from the tip to the saloon at an all but even rate (what softens
-    // the pressure wave a train pushes into a tunnel), so the width and the height each fall as a power of what
-    // is left of the nose, 0.38 and 0.62, which multiply to a straight line; t is eased so that the nose leaves
-    // the saloon without a crease. The width holds longer than the height: the tip is a low, wide, round lip
-    // (a metre across, under half a metre deep), not a point.
-    const left = t => 1 - Math.pow(t, 1.35), lAt = t => y0 + 0.22 * t * t;
-    const wAt = t => Math.max(0.5, hw * Math.pow(left(t), 0.38));
-    const hAt = t => Math.max(lAt(t) + 0.42, 0.8 + (top - 0.8) * Math.pow(left(t), 0.62));
-    // the shell's height at x across it (section(): a flat crown between two round shoulders)
-    const skin = (t, x) => { const w = wAt(t), r = Math.min(0.75, w * 0.45), e = Math.abs(x) - (w - r), y1 = hAt(t); return e <= 0 ? y1 : y1 - r + Math.sqrt(Math.max(0, r * r - e * e)); };
-    if (nose) {
-      for (let k = 1, N = 22; k <= N; k++) { const t = k / N; secs.push({ z: zb1 + NOSE * t, pts: section(wAt(t), lAt(t), hAt(t)) }); }
-      // and the tip closes on itself in a quarter round, with no cap to show
-      const last = secs[secs.length - 1].pts, mid = (hAt(1) + lAt(1)) / 2;
-      for (const q of [0.3, 0.55, 0.75, 0.9, 0.98]) { const c = Math.cos(q * Math.PI / 2); secs.push({ z: zb1 + NOSE + 0.42 * Math.sin(q * Math.PI / 2), pts: last.map(([x, y]) => [x * c, mid + (y - mid) * c]) }); }
-    }
-    const g = loft(secs);
-    if (s < 0) g.rotateY(Math.PI);
-    add(M.white, g);
-    const a = zb0 + 0.3, b = nose ? zb1 - 0.2 : zb1 - 0.3, line = (m, y, r) => { // a line along the side, and on down the nose to its tip
-      for (const sx of [-1, 1]) {
-        add(m, K.box(0.03, 2 * r, b - a, sx * (hw + 0.008), y, Z((a + b) / 2)));
-        if (!nose) continue;
-        let p = [sx * (hw + 0.01), y, Z(b)];
-        for (let k = 1; k <= 20; k++) { const t = k / 21, q = [sx * (wAt(t) + 0.012), y - (y - 0.74) * t * t, Z(zb1 + NOSE * t)]; add(m, K.rod(p, q, r, r, 5)); p = q; }
-      }
-    };
-    line(paint('#1d2f6f'), 1.5, 0.075); line(paint('#d8432b'), 1.33, 0.022);
-    for (const sx of [-1, 1]) {
-      const x = sx * (hw + 0.008);
-      // the saloon's windows: one dark band, its panes lit from inside
-      add(M.black, K.box(0.014, 0.66, b - a - 3.0, x, 2.25, Z((a + b) / 2 + 0.3)));
-      for (let z = a + 2.1; z < b - 1.5; z += 1.3) add(M.litS, K.box(0.022, 0.52, 1.14, x, 2.25, Z(z)));
-      add(M.white, K.box(0.03, 1.95, 0.8, x, 1.6, Z(a + 0.75))); // a door at the car's end, its small window
-      add(M.black, K.box(0.034, 2.0, 0.03, x, 1.6, Z(a + 0.33))); add(M.black, K.box(0.034, 2.0, 0.03, x, 1.6, Z(a + 1.17)));
-      add(M.litS, K.box(0.036, 0.42, 0.3, x, 2.3, Z(a + 0.75)));
-    }
-    add(M.roof, K.box(1.3, 0.06, nose ? 13 : 23.4, 0, top + 0.01, Z(nose ? -5.2 : 0)));
-    add(M.under, K.box(Wd * 0.7, 2.4, 0.5, 0, 1.9, Z(zb0 - 0.12))); // the gangway's bellows
-    if (role === 'pan') { for (const sx of [-1, 1]) add(M.white, K.box(0.12, 0.55, 5.4, sx * 1.25, top + 0.22, 3.0)); pantograph(out, top + 0.06, 3.0); } // between its two shields
-    if (nose) {
-      // the windscreen: a teardrop of dark glass a centimetre over the shell's own surface, wide behind and
-      // drawn to a point ahead, wrapping a little way down each shoulder
-      const t0 = 0.16, t1 = 0.46, nT = 14, nX = 8, pos = [], idx = [];
-      for (let i = 0; i <= nT; i++) {
-        const u = i / nT, t = t0 + (t1 - t0) * u, half = wAt(t) * 0.97 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.62)), 0.7);
-        for (let j = 0; j <= nX; j++) { const x = half * (2 * j / nX - 1); pos.push(x, skin(t, x) + 0.012, zb1 + NOSE * t); }
-      }
-      for (let i = 0; i < nT; i++) for (let j = 0; j < nX; j++) { const a0 = i * (nX + 1) + j, b0 = a0 + 1, c0 = a0 + nX + 1, d0 = c0 + 1; idx.push(a0, c0, b0, b0, c0, d0); }
-      const wg = new THREE.BufferGeometry();
-      wg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); wg.setIndex(idx); wg.computeVertexNormals();
-      if (s < 0) wg.rotateY(Math.PI);
-      add(M.screen, wg);
-    }
-    return out;
   }
 
   // ------------------------------------------------------------ the Blender cars (assets/vehicles/railstock.glb)
@@ -460,7 +308,10 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       case 'Roof': return M.roof;
       case 'Under': return M.under;
       case 'Black': case 'Grille': return M.black;
-      case 'Window': return S.deck2 ? M.litDeck : M.lit;
+      case 'Window': return M.lit;
+      case 'WindowG': return M.litG;
+      case 'Body': return P(S.body);
+      case 'RoofPaint': return S.roofc ? paint(S.roofc) : M.roof;
       case 'Door': return P(S.door);
       case 'Band': return P(band[0]);
       case 'Band2': return P(band[1] || band[0]);
@@ -539,7 +390,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     }
     // each service's run: how long a train takes from its head at the course's start until its tail has left
     const services = R.services.filter(s => tracks[s.track]).map((s, i) => {
-      const tr = tracks[s.track], S = STOCK[s.stock] || STOCK.e233k, len = s.cars * S.len;
+      const tr = tracks[s.track], S = STOCK[s.stock] || STOCK.e235, len = s.cars * S.len;
       const halts = tr.halts.filter(h => !s.stop_at || s.stop_at.includes(h.station));
       // (in its rapid hours a service stops only where "rapid_at" names: the Keihin-Tohoku Line's at Tokyo, not at Yurakucho)
       const fast = halts.filter(h => (s.rapid_at || []).includes(h.station));
@@ -554,17 +405,21 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       const v = s.v_ms, db = v * v / (2 * ACC), tb = v / ACC, ph = [], legs = [], hs = key === 2 ? s.fast : key ? s.halts : [];
       let t = 0, x = Math.min(s.x0, hs.length ? hs[0].m - db - 1 : s.x0);
       const x0 = x;
+      // (a terminal, s.turn: at its last halt the train stands its layover, s.dwell_s, and goes back out the way it came,
+      // its tail now leading: the Ginza line at Shibuya)
+      const turn = !!s.turn && hs.length > 0;
       hs.forEach((h, j) => {
+        const last = turn && j === hs.length - 1;
         const tc = Math.max(0, (h.m - db - x) / v);
         ph.push({ k: j ? 'run' : 'in', t0: t, x0: x, v0: v, a: 0 }); t += tc;
         const t1 = t; ph.push({ k: 'brake', t0: t, x0: h.m - db, v0: v, a: -ACC }); t += tb;
-        const t2 = t; ph.push({ k: 'stand', t0: t, x0: h.m, v0: 0, a: 0, leg: j }); t += DWELL;
-        const t3 = t; ph.push({ k: 'pull', t0: t, x0: h.m, v0: 0, a: ACC }); t += tb;
+        const t2 = t; ph.push({ k: 'stand', t0: t, x0: h.m, v0: 0, a: 0, leg: j }); t += last ? (s.dwell_s || DWELL) : DWELL;
+        const t3 = t; ph.push({ k: 'pull', t0: t, x0: h.m, v0: 0, a: last ? -ACC : ACC, back: last }); t += tb;
         legs.push({ h, t1, t2, t3, t4: t });
-        x = h.m + db;
+        x = last ? h.m - db : h.m + db;
       });
-      ph.push({ k: hs.length ? 'out' : 'run', t0: t, x0: x, v0: v, a: 0 });
-      const T = t + Math.max(0, (s.x1 - x) / v);
+      ph.push({ k: hs.length ? 'out' : 'run', t0: t, x0: x, v0: turn ? -v : v, a: 0, back: turn });
+      const T = t + Math.max(0, turn ? (x - s.x0) / v : (s.x1 - x) / v);
       return (s.plans[key] = { ph, legs, T, x0, v });
     }
     // where a train's middle is `tau` seconds after it sets out, its speed, and what it is doing; t1, t2, t3 (when it
@@ -574,7 +429,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       let k = ph.length - 1;
       while (k > 0 && tau < ph[k].t0) k--;
       const q = ph[k], u = Math.max(0, tau - q.t0);
-      out.x = q.x0 + q.v0 * u + q.a * u * u / 2; out.v = q.v0 + q.a * u; out.a = Math.sign(q.a); out.ph = q.k; out.T = P.T;
+      out.x = q.x0 + q.v0 * u + q.a * u * u / 2; out.v = q.v0 + q.a * u; out.a = Math.sign(q.a); out.ph = q.k; out.T = P.T; out.back = !!q.back;
       if (k === 0 && tau < 0) { out.x = q.x0 + P.v * tau; out.v = P.v; }
       const L0 = P.legs.find(l => l.h.st === stations[0]) || P.legs[0];
       if (L0) { out.t1 = L0.t1; out.t2 = L0.t2; out.t3 = L0.t3; }
@@ -656,7 +511,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       if (LIB && STOCK[stockId].model && LIB.nodes[`${STOCK[stockId].model}_Mid`]) return glbKind(stockId, role);
       const key = `${stockId}|${role}`;
       if (kinds[key]) return kinds[key];
-      const S = STOCK[stockId], parts = (S.shinkansen ? shinkansen : S.deck2 ? doubledeck : commuter)(S, role), by = new Map();
+      const S = STOCK[stockId], parts = commuter(S, role), by = new Map();
       for (const [m, g] of parts) { const q = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(q.attributes)) if (a !== 'position' && a !== 'normal') q.deleteAttribute(a); if (!by.has(m)) by.set(m, []); by.get(m).push(q); }
       const cap = capOf(stockId);
       const meshes = [];
@@ -729,7 +584,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
         for (let k = k0; k <= k1; k++) {
           if (!runs(s, k)) continue; // (the line's night: no train out between the last and the first)
           const tau = t - s.offset_s - k * s.every_s, r = run(s, tau, stops, state);
-          out.push({ s, k, tau, x: r.x, v: r.v, a: r.a, ph: r.ph, t1: r.t1, t2: r.t2, t3: r.t3, leg: r.leg, legs: r.legs, stops });
+          out.push({ s, k, tau, x: r.x, v: r.v, a: r.a, ph: r.ph, back: r.back, t1: r.t1, t2: r.t2, t3: r.t3, leg: r.leg, legs: r.legs, stops });
         }
       }
       return out;
@@ -737,7 +592,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     api.at = at;
 
     function place(live) {
-      { const n = OEKit.shared.night.value, M = mats(), E = M.extra; M.lit.emissiveIntensity = M.litS.emissiveIntensity = M.litLo.emissiveIntensity = M.litUp.emissiveIntensity = M.litDeck.emissiveIntensity = 0.42 + 0.75 * n * Math.sqrt(n); // the saloons' light shows through the reflections as the day goes
+      { const n = OEKit.shared.night.value, M = mats(), E = M.extra; M.lit.emissiveIntensity = M.litG.emissiveIntensity = 0.42 + 0.75 * n * Math.sqrt(n); // the saloons' light shows through the reflections as the day goes
         E.Display.emissiveIntensity = 0.7 + 1.3 * n; E.Lamp.emissiveIntensity = 0.5 + 2.5 * n; E.LampTail.emissiveIntensity = 0.4 + 2.0 * n;
         for (const [src, c] of AO) if (src.emissive) c.emissiveIntensity = src.emissiveIntensity; }
       for (const k of Object.values(kinds)) for (const L of k.lods) L.n = 0;
@@ -768,10 +623,11 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
           // (and every third car and the last, their bodies' middles: a train is heard from the length of it that is in the
           // open, not only its nearest car, which may be behind the station, audio.js trainAt)
           if (o.listener && (i % 3 === 0 || i === s.cars - 1)) { const q = (tr.pts = tr.pts || [])[tr.pn] || (tr.pts[tr.pn] = { x: 0, y: 0, z: 0 }); q.x = cx; q.y = cy; q.z = (fwd.z + aft.z) / 2 + 1.5; tr.pn++; }
-          if (i === 0 || i === s.cars - 1) { // white at the head, red at the tail
-            const [ahead, side, up] = s.S.lamp || (s.S.shinkansen ? [10.2, 0.5, 1.0] : s.S.deck2 ? [9.85, 0.95, 1.5] : [9.85, 0.95, 1.25]);
+          if (i === 0 || i === s.cars - 1) { // white at the head, red at the tail (a train backing out of a terminal: the other way round)
+            const [ahead, side, up] = s.S.lamp || [9.85, 0.95, 1.25];
             const e = i === 0 ? 1 : -1, hx = (fwd.x - aft.x) / (2 * half), hy = (fwd.y - aft.y) / (2 * half), ex = cx + hx * e * ahead, ey = cy + hy * e * ahead;
-            for (const sd of [-1, 1]) lampAt(lamps++, ex - hy * sd * side, ey + hx * sd * side, fwd.z + up, i === 0 ? '#fff6dc' : '#ff2a1c', i === 0 ? 0.9 : 0.55);
+            const front = (i === 0) !== !!tr.back;
+            for (const sd of [-1, 1]) lampAt(lamps++, ex - hy * sd * side, ey + hx * sd * side, fwd.z + up, front ? '#fff6dc' : '#ff2a1c', front ? 0.9 : 0.55);
           }
         }
       }
@@ -787,10 +643,9 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     // door; the platform doors' two leaves slide apart behind the cabinets.
     const DOOR = { // each kind's doors from its middle, their width and height, the floor over the rail and the side's half-width
       commuter: { z: [-7.23, -2.41, 2.41, 7.23], w: 1.3, h: 1.85, sill: 1.13, hw: 1.46 },
-      deck2: { z: [-7.15, 7.15], w: 1.3, h: 1.95, sill: 1.12, hw: 1.5 },
-      shinkansen: { z: [-10.9, 10.9], w: 1.0, h: 1.85, sill: 1.3, hw: 1.67 },
+      ginza: { z: [-5.1, 0, 5.1], w: 1.3, h: 1.8, sill: 1.0, hw: 1.26 },
     };
-    const doorOf = S => (S.shinkansen ? DOOR.shinkansen : S.deck2 ? DOOR.deck2 : DOOR.commuter);
+    const doorOf = S => DOOR[S.doors] || DOOR.commuter;
     const openAt = (tau, L) => Math.max(0, Math.min(1, (tau - L.t2 - 1.2) / 1.6, (L.t3 - 2.6 - tau) / 1.6));
     let doorway = null, leafW = null, leafG = null, nLeaf = 0;
     const psdStops = [];
@@ -1010,7 +865,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       const right = cam ? new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion) : null;
       const panOf = (x, y) => { if (!right) return 0; const dx = x - l.x, dy = y - l.y, d = Math.hypot(dx, dy) || 1; return Math.max(-1, Math.min(1, (dx * right.x - dy * right.z) / d)) * 0.85; };
       // the three nearest trains have a voice each (their rumble, joints and motors)
-      const near = live.filter(tr => tr.near < HEAR && tr.v > 0.05).sort((a, b) => a.near - b.near).slice(0, 3);
+      const near = live.filter(tr => tr.near < HEAR && Math.abs(tr.v) > 0.05).sort((a, b) => a.near - b.near).slice(0, 3);
       api.voices = [0, 0, 0];
       if (A && A.train) for (let i = 0; i < 3; i++) {
         const tr = near[i];
@@ -1020,9 +875,9 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
         // (its rumble, its wheels a bogie at a time, and over a deck the deck: audio.js trainAt, from where it is)
         // (and where its nearest car is, its body's middle over the rail, and your ear: what the air and what stands between
         // take off it, audio.js reach)
-        if (A.trainAt) A.trainAt(i, { near: tr.near, above: (tr.nz ?? l.z) - l.z, v: tr.v, a: tr.a, len: tr.s.S.len, pan, fast: !!tr.s.S.shinkansen,
+        if (A.trainAt) A.trainAt(i, { near: tr.near, above: (tr.nz ?? l.z) - l.z, v: Math.abs(tr.v), a: tr.back ? -tr.a : tr.a, len: tr.s.S.len, pan, fast: false,
           under: !!l.under, at: { x: tr.nx, y: tr.ny, z: (tr.nz ?? l.z) + 1.5 }, pts: (tr.pts || []).slice(0, tr.pn), ear: l }, dt);
-        else A.train(i, level, pan, tr.v, tr.a, !!tr.s.S.shinkansen);
+        else A.train(i, level, pan, Math.abs(tr.v), tr.back ? -tr.a : tr.a, false);
       }
       // the announcements, while you are in hearing of a station
       for (const st of stations) {
