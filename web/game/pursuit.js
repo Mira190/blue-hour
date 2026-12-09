@@ -230,6 +230,10 @@ window.OEPursuit = (function () {
     // held under its deck, looked at a taxi 28 m ahead through the deck's edge and counted it out of sight; on the screen it
     // must be too, the camera's frame)
     const eye = me => [me.x, me.y, me.z + (me.mode === 'car' ? 1.25 : 1.55)];
+    // the one rule for "in sight": within NEAR, or in the frame and seen from your eyes; what counts a pursuit lost and what
+    // may move a pursued vehicle on out of sight are the same rule (a taxi stood 10 m ahead of you, in sight by this rule,
+    // was moved on by the camera's frame alone: the rail session's runner, 8 December)
+    function inSight(x, y, z, far = 170) { const me = ctx.me(), d = Math.hypot(x - me.x, y - me.y); return d < NEAR || (d < far && ctx.seen(x, y, z, eye(me))); }
     function targetAt() { if (!job) return null; const s = job.o.drv.st; return { x: s.x, y: s.y, z: s.z, h: s.h, v: s.v }; }
     function tierNow() {
       const me = ctx.me();
@@ -338,7 +342,7 @@ window.OEPursuit = (function () {
       job.allT += dt; st.t = ctx.clock() - job.t0;
       if (job.out) return revealTick(dt);
       const d = Math.hypot(s.x - me.x, s.y - me.y); st.d = d;
-      const seen = d < NEAR || (d < job.far && ctx.seen(s.x, s.y, s.z + 1.2, eye(me)));
+      const seen = inSight(s.x, s.y, s.z + 1.2, job.far);
       if (seen) { job.seenT += dt; st.lostT = Math.max(0, st.lostT - dt * 3); } else st.lostT += dt;
       st.inSight = job.seenT / Math.max(0.01, job.allT);
       // suspicion: close behind it as it moves, more on its bumper; close at a stop only a little (a queue at a light
@@ -471,7 +475,7 @@ window.OEPursuit = (function () {
       }
       if (job.caught) return caughtTick(dt);
       job.allT += dt; st.t = ctx.clock() - job.t0;
-      const seen = d < NEAR || (d < job.far && ctx.seen(s.x, s.y, s.z + 1.0, eye(me)));
+      const seen = inSight(s.x, s.y, s.z + 1.0, job.far);
       if (seen) { job.seenT += dt; st.lostT = Math.max(0, st.lostT - dt * 3); } else st.lostT += dt;
       st.inSight = job.seenT / Math.max(0.01, job.allT);
       if (st.lostT > job.unseen || st.t > SNATCH.limit) return end('lost', 'gone');
@@ -580,7 +584,7 @@ window.OEPursuit = (function () {
       const s = o.drv.st;
       // a dead end, out of sight: stood 45 s without getting on, at no red light, it is moved on its way (as a ride late for you is: rides.js)
       if (s.s - prev > 0.05 || o.hold || /red|amber/.test(s.junction || '')) o.stillT = 0; else o.stillT = (o.stillT || 0) + dt; // (a red's wait is not a dead end)
-      if (o.stillT > 45 && !ctx.seen(s.x, s.y, s.z + 1) && s.end - s.s > 30) { o.drv.jump(s.s + 20); o.stillT = 0; st.dead++; ev('unstuck'); }
+      if (o.stillT > 45 && !inSight(s.x, s.y, s.z + 1.2) && s.end - s.s > 30) { o.drv.jump(s.s + 20); o.stillT = 0; st.dead++; ev('unstuck'); }
       drawVehicle(o, dt);
     }
     function drawVehicle(o, dt) {
