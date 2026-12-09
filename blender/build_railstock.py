@@ -215,6 +215,27 @@ def pane(mat, inset=0.0):
     return f
 
 
+# the LED displays (pipeline/rail_led.py, web/assets/vehicles/railstock_led.webp): a display's face is mapped onto one
+# row of the picture, the front display on its first 576 of 1,024 pixels and the side one on the next 384; the page
+# picks the stock's row and its language (trains.js LED_ROWS). The text reads left to right as you face it
+LED_F, LED_S0, LED_S1 = 576 / 1024, 576 / 1024, 960 / 1024
+
+
+def led_front(m, M, w, h, dx):
+    """A front display w by h on a cab's face: the quad at dx along the face's normal (+x) of the frame M."""
+    from mathutils import Vector
+    ids = [m.vert(M @ Vector(p)) for p in ((dx, -w / 2, -h / 2), (dx, w / 2, -h / 2), (dx, w / 2, h / 2), (dx, -w / 2, h / 2))]
+    m.face(ids, "Display", False, [(0, 0), (LED_F, 0), (LED_F, 1), (0, 1)])
+
+
+def led_side(m, side, xc, y, z, w, h):
+    """A side display w by h centred at (xc, y, z), facing out on its side: read from outside, left to right runs to -x
+    on the left side (+y) and to +x on the right."""
+    a, b = (xc + w / 2, xc - w / 2) if side > 0 else (xc - w / 2, xc + w / 2)
+    ids = [m.vert(p) for p in ((a, y, z - h / 2), (b, y, z - h / 2), (b, y, z + h / 2), (a, y, z + h / 2))]
+    m.face(ids, "Display", False, [(LED_S0, 0), (LED_S1, 0), (LED_S1, 1), (LED_S0, 1)])
+
+
 def rrect_panel(mesh, mat, side, y, xc, zc, w, h, rc, t=0.006, seg=4):
     """A thin rounded-rectangle panel standing proud of a wall at y (outward by side)."""
     pts = []
@@ -444,7 +465,7 @@ def build_commuter(role):
         for xc in C_DOORS:
             box(m, "Steel", (1.45, 0.025, 0.018), T((xc, side * (hw + 0.012), 3.0)))
         box(m, "Black", (0.95, 0.03, 0.22), T((-4.82 if side > 0 else 4.82, side * (hw + 0.015), 2.95 - 0.0)), bevel=0.01)
-        box(m, "Display", (0.86, 0.01, 0.15), T((-4.82 if side > 0 else 4.82, side * (hw + 0.031), 2.95)))
+        led_side(m, side, -4.82 if side > 0 else 4.82, side * (hw + 0.032), 2.95, 0.86, 0.15)
         # the car's lower edge: a black sill line
         box(m, "Black", (L - (0.5 if head else 0.1), 0.012, 0.025), T((-0.25 if head else 0, side * 1.468, 1.075)))
     xs = sorted(x for x in xs_all if -xe - 1e-6 <= x <= x_nose + 1e-6)
@@ -534,7 +555,7 @@ def cab_commuter(m, body):
     on_face("Screen", 2.2, 1.05, 0, 2.38, d=0.004)
     on_face("Black", 2.26, 1.11, 0, 2.38, d=0.0)
     on_face("Black", 1.5, 0.24, 0, 3.15, d=0.003)
-    on_face("Display", 1.38, 0.16, 0, 3.15, d=0.009)
+    led_front(m, T((fx(3.15) + 0.009, 0, 3.15), (0, -ang, 0)), 1.38, 0.16, 0.0)
     for s in (1, -1):  # the wipers, parked
         tube(m, "Black", [(fx(1.92) + 0.03, s * 0.55, 1.92), (fx(2.1) + 0.03, s * 0.05, 2.05)], 0.012, segs=5)
         # headlamp cluster: a black housing with two round lamps and the tail lamp beside them
@@ -611,7 +632,7 @@ def build_ginza(role):
         strip("Band", 1.62, 1.68)
         strip("Band2", 1.55, 1.6)
         box(m, "Black", (0.8, 0.03, 0.18), T((-2.55 if side > 0 else 2.55, side * (hw + 0.015), 2.72)), bevel=0.01)
-        box(m, "Display", (0.72, 0.01, 0.12), T((-2.55 if side > 0 else 2.55, side * (hw + 0.031), 2.72)))
+        led_side(m, side, -2.55 if side > 0 else 2.55, side * (hw + 0.032), 2.72, 0.72, 0.12)
         box(m, "Black", (L - (0.5 if head else 0.1), 0.012, 0.02), T((-0.25 if head else 0, side * (hw - 0.005), 0.96)))
     xs = sorted(x for x in xs_all if -xe - 1e-6 <= x <= x_nose + 1e-6)
     body.skin(xs)
@@ -665,8 +686,8 @@ def cab_ginza(m, body):
         box(m, mat, (depth, w, h), T((fx(z) + d, y, z), (0, -ang if z > zr else 0, 0)), bevel=bevel)
     on_face("Black", 1.72, 1.0, 0, 2.2, d=0.0)
     on_face("Screen", 1.64, 0.92, 0, 2.2, d=0.004)
-    on_face("Black", 0.9, 0.2, 0, 2.9, d=0.002)
-    on_face("Display", 0.8, 0.13, 0, 2.9, d=0.008)
+    on_face("Black", 1.08, 0.18, 0, 2.9, d=0.002)
+    led_front(m, T((fx(2.9) + 0.008, 0, 2.9), (0, -ang if 2.9 > zr else 0, 0)), 0.99, 0.11, 0.0)   # (at the picture's 9 to 1)
     on_face("Band", 2.2, 0.06, 0, 1.65, d=0.003)
     on_face("Band2", 2.2, 0.05, 0, 1.575, d=0.003)
     for s in (1, -1):

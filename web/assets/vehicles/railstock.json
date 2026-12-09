@@ -5,28 +5,28 @@
  "lod1_m": 70,
  "models": {
   "Commuter_Head": {
-   "triangles": 25416,
+   "triangles": 25386,
    "lod1_triangles": 3732
   },
   "Commuter_Mid": {
-   "triangles": 23772,
-   "lod1_triangles": 3459
+   "triangles": 23752,
+   "lod1_triangles": 3461
   },
   "Commuter_Pan": {
-   "triangles": 25480,
+   "triangles": 25460,
    "lod1_triangles": 3676
   },
   "Ginza_Head": {
-   "triangles": 20336,
-   "lod1_triangles": 2999
+   "triangles": 20306,
+   "lod1_triangles": 3001
   },
   "Ginza_Mid": {
-   "triangles": 20072,
-   "lod1_triangles": 2950
+   "triangles": 20052,
+   "lod1_triangles": 2952
   },
   "Ginza_Pan": {
-   "triangles": 20072,
-   "lod1_triangles": 2950
+   "triangles": 20052,
+   "lod1_triangles": 2952
   }
  }
 }

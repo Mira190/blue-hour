@@ -64,13 +64,14 @@ window.OETrains = (function () {
     // the materials Door, Band, Band2, Top and Face (null leaves the steel bare); lamp: the head and tail lamps'
     // place (ahead of the car's middle, out to each side, up from the rail)
     // vvvf: the motors' inverter as it is heard (audio.js train): the E235's SiC, the E233's IGBT, the Ginza 1000's PMSM
-    e235: { vvvf: 'sic', len: 20, band: null, door: '#8fc31f', face: '#8fc31f', top: '#8fc31f', pan: [1, 4, 7, 9], model: 'Commuter' },            // Yamanote: yellow-green doors and face
-    e233s: { vvvf: 'igbt', len: 20, band: ['#00ac9a'], door: null, face: '#00ac9a', top: '#00ac9a', pan: [1, 4, 7], model: 'Commuter' },            // Saikyo: a green band
-    e233t: { vvvf: 'igbt', len: 20, band: ['#f68b1e', '#0d6b38'], door: null, face: '#f68b1e', top: '#f68b1e', pan: [2, 5, 8, 11, 13], model: 'Commuter' }, // Shonan-Shinjuku: orange over green
+    // led: the stock's row in the destination displays' picture (pipeline/rail_led.py STOCKS, displayMat)
+    e235: { vvvf: 'sic', led: 0, len: 20, band: null, door: '#8fc31f', face: '#8fc31f', top: '#8fc31f', pan: [1, 4, 7, 9], model: 'Commuter' },            // Yamanote: yellow-green doors and face
+    e233s: { vvvf: 'igbt', led: 1, len: 20, band: ['#00ac9a'], door: null, face: '#00ac9a', top: '#00ac9a', pan: [1, 4, 7], model: 'Commuter' },            // Saikyo: a green band
+    e233t: { vvvf: 'igbt', led: 2, len: 20, band: ['#f68b1e', '#0d6b38'], door: null, face: '#f68b1e', top: '#f68b1e', pan: [2, 5, 8, 11, 13], model: 'Commuter' }, // Shonan-Shinjuku: orange over green
     // the Ginza line's 1000 series (docs/RAIL.md): six cars of 16 m, 2.55 m wide, lemon yellow all over with a red-lead roof,
     // an orange line over a dark blue one; 600 V from the third rail, so no pantograph. geom: its shape for the stand-in
     // (the box model drawn until the Blender cars have loaded), its doors (DOOR.ginza) and its lamps
-    ginza1000: { vvvf: 'pmsm', len: 16, body: '#f6c800', roofc: '#a5452c', band: ['#f08300', '#1c2f6b'], door: null, face: null, top: null, pan: [], model: 'Ginza',
+    ginza1000: { vvvf: 'pmsm', led: 3, len: 16, body: '#f6c800', roofc: '#a5452c', band: ['#f08300', '#1c2f6b'], door: null, face: null, top: null, pan: [], model: 'Ginza',
       geom: { L: 15.6, w: 2.55, top: 3.465, floor: 1.0, bogies: 5.25, doors: [-5.1, 0, 5.1], wins: [[-7.3, -6.05], [-3.95, -1.0], [1.0, 3.95], [6.05, 7.3]] },
       doors: 'ginza', lamp: [7.8, 0.82, 2.95], saloon: 'litG' },
   };
@@ -94,6 +95,12 @@ window.OETrains = (function () {
 #ifdef USE_INSTANCING
   vCar = float( gl_InstanceID );
   vEyeL = ( inverse( modelMatrix * instanceMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz;
+#elif defined( USE_BATCHING )
+  // (a car in a batch: its own place is the batch's matrix. Without it the eye was taken in the batch's frame, not
+  // the car's, its rays went astray in the saloon and found its walls far off: a standing train's windows black at
+  // night from its platform, December 2026)
+  vCar = batchingMatrix[ 3 ].x * 0.37 + batchingMatrix[ 3 ].z * 0.71;
+  vEyeL = ( inverse( modelMatrix * batchingMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz;
 #else
   vCar = 0.0;
   vEyeL = ( inverse( modelMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz;
@@ -140,7 +147,7 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
     float pane = 0.9 + 0.2 * litHash( floor( vLit.z / 1.6 ) + vCar * 3.7 );
     totalEmissiveRadiance *= saloonAt( vLit, rd, D ) * pane; }`);
     };
-    m.customProgramCacheKey = () => `train-saloon6|${key}|${iw}|${seat}`;
+    m.customProgramCacheKey = () => `train-saloon7|${key}|${iw}|${seat}`;
     return m;
   }
   // Stainless steel as it is on a carriage's side: a fine grain along the car that breaks the reflections up,
@@ -265,8 +272,9 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
   // One geometry per body and material, with the occlusion baked into its vertex colours. Until the file has come
   // (or where it cannot), the cars are the box models above.
   let LIB = null, libP = null;
-  function flat(g0, M) { // a geometry with float position, normal and colour (the occlusion), indexed, in the node's frame
+  function flat(g0, M, uv = false) { // a geometry with float position, normal and colour (the occlusion), indexed, in the node's frame; with uv, its texture coordinates too (the displays' faces alone: their LED picture)
     const n = g0.attributes.position.count, g = new THREE.BufferGeometry();
+    if (uv && g0.attributes.uv) { const A = g0.attributes.uv, arr = new Float32Array(n * 2); for (let i = 0; i < n; i++) { arr[i * 2] = A.getX(i); arr[i * 2 + 1] = A.getY(i); } g.setAttribute('uv', new THREE.BufferAttribute(arr, 2)); }
     for (const [a, k] of [['position', 3], ['normal', 3], ['color', 3]]) {
       const A = g0.attributes[a], arr = new Float32Array(n * k);
       if (!A) arr.fill(1);
@@ -292,7 +300,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
           if (!o.isMesh) return;
           const name = o.material.name.replace(/\.\d+$/, '');
           if (!by.has(name)) by.set(name, []);
-          by.get(name).push(flat(o.geometry, o.matrixWorld));
+          by.get(name).push(flat(o.geometry, o.matrixWorld, name === 'Display'));
         });
         nodes[node.name] = by;
       }
@@ -309,6 +317,32 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     if (m.onBeforeCompile && m.customProgramCacheKey) { c.onBeforeCompile = m.onBeforeCompile; const key = m.customProgramCacheKey(); c.customProgramCacheKey = () => key + '|ao'; }
     AO.set(m, c);
     return c;
+  }
+  // the destination displays: each stock's own, its row of the LED picture (pipeline/rail_led.py: a row a stock and a
+  // language, the front display then the side one; blender/build_railstock.py maps the display faces onto a row). The
+  // displays turn between Japanese and English every LED_S seconds, as the lines' displays do (ledTurn)
+  const LED_ROWS = 8, LED_PITCH = 80, LED_ROW = 64, LED_GUTTER = 8, LED_S = 4, ledMats = []; // (rail_led.py: rows of 64 pixels, 8 dark ones above and below)
+  let ledBase = null;
+  function displayMat(S) {
+    const k = S.led;
+    if (k == null) return mats().extra.Display;
+    if (ledMats[k]) return ledMats[k].m;
+    if (!ledBase) {
+      ledBase = new THREE.TextureLoader().load('assets/vehicles/railstock_led.webp');
+      ledBase.flipY = false; // (the glTF's coordinates: the picture's first row at the display's top)
+      if ('colorSpace' in ledBase) ledBase.colorSpace = THREE.SRGBColorSpace; else ledBase.encoding = THREE.sRGBEncoding;
+      ledBase.anisotropy = 4;
+    }
+    const t = ledBase.clone();
+    t.repeat.set(1, LED_ROW / (LED_ROWS * LED_PITCH)); t.offset.set(0, (k * 2 * LED_PITCH + LED_GUTTER) / (LED_ROWS * LED_PITCH));
+    // (the lamps' light is the picture; what is not lit is the dark panel behind them)
+    const m = new THREE.MeshStandardMaterial({ color: lin('#0b0806'), roughness: 0.35, metalness: 0, map: t, emissive: new THREE.Color(1, 1, 1), emissiveMap: t, emissiveIntensity: 0.8 });
+    ledMats[k] = { m, t, k };
+    return m;
+  }
+  function ledTurn(time) {
+    const lang = Math.floor(time / LED_S) % 2;
+    for (const L of ledMats) if (L) L.t.offset.y = ((L.k * 2 + lang) * LED_PITCH + LED_GUTTER) / (LED_ROWS * LED_PITCH);
   }
   // which of the game's materials a Blender material takes, for this stock (its line's colours)
   function glbMat(name, S) {
@@ -327,6 +361,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       case 'Band2': return P(band[1] || band[0]);
       case 'Top': return P(S.top);
       case 'Face': return P(S.face);
+      case 'Display': return displayMat(S);
       default: return M.extra[name] || M.steel;
     }
   }
@@ -616,7 +651,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
 
     function place(live) {
       { const n = OEKit.shared.night.value, M = mats(), E = M.extra; M.lit.emissiveIntensity = M.litG.emissiveIntensity = 0.42 + 0.75 * n * Math.sqrt(n); // the saloons' light shows through the reflections as the day goes
-        E.Display.emissiveIntensity = 0.7 + 1.3 * n; E.Lamp.emissiveIntensity = 0.5 + 2.5 * n; E.LampTail.emissiveIntensity = 0.4 + 2.0 * n;
+        E.Display.emissiveIntensity = 0.7 + 1.3 * n; for (const L of ledMats) if (L) L.m.emissiveIntensity = 0.7 + 1.3 * n; ledTurn(api.t); E.Lamp.emissiveIntensity = 0.5 + 2.5 * n; E.LampTail.emissiveIntensity = 0.4 + 2.0 * n;
         for (const [src, c] of AO) if (src.emissive) c.emissiveIntensity = src.emissiveIntensity; }
       for (const k of Object.values(kinds)) for (const L of k.lods) L.n = 0;
       if (pools) for (const p of pools.values()) p.begin();
