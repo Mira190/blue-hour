@@ -321,7 +321,7 @@ window.OEFares = (function () {
       const w = ctx.warm ? ctx.warm(rig.root) : Promise.resolve();
       w.catch(() => {}).then(() => { if (hail && hail.rig === rig) hail.ready = true; });
       setTimeout(() => { if (hail && hail.rig === rig) hail.ready = true; }, 15000);
-      st.phase = 'hail'; st.who = hail.who; st.hails++;
+      st.phase = 'hail'; st.who = hail.who; st.hails++; st.drop = '';
       return true;
     }
     // swapped in for the walker it was, where it was, the frame it is ready (the walker given back to the crowd elsewhere)
@@ -331,7 +331,8 @@ window.OEFares = (function () {
       // clock, seconds on a slow machine, and the walker chosen at its start walks on through it; dropped there and nobody
       // else asked, the taxi drove on past a street of people and none raised a hand (ride2's fare, now and then). So the
       // kerb is asked again once, for whoever walks beside it now)
-      if (p.line < 0 || p.state !== 'walk' || p.reg) { const t = ctx.taxi(), again = !h.again; dropHail(); st.rehails = (st.rehails || 0) + 1; if (again && t && findHailer(t, h.force) && hail) hail.again = true; return; }
+      // (asked again up to three times: once was not enough where the warm-up is slow and the crowd moves on through it)
+      if (p.line < 0 || p.state !== 'walk' || p.reg) { const t = ctx.taxi(), n = (h.again || 0) + 1; dropHail(false, 'gone'); st.rehails = (st.rehails || 0) + 1; if (n <= 3 && t && findHailer(t, h.force) && hail) hail.again = n; return; }
       h.x = p.x; h.y = p.y; h.z = p.z; h.h = p.h;
       // (lent and given straight back, the crowd's own way of taking a walker off the street to be put somewhere else out
       // of sight; one the crowd will not lend here, in sight and near the camera, is taken off its line as a walker that
@@ -355,10 +356,11 @@ window.OEFares = (function () {
       o.h += ang(Math.atan2(dx, dy) - o.h) * Math.min(1, dt * 7);
       return dt > 0 ? s / dt : 0;
     }
-    function dropHail(walkOff = false) {
+    function dropHail(walkOff = false, why = 'asked') {
       const h = hail;
       if (!h) return;
       hail = null;
+      st.drop = why; // (for a harness: why the last hail ended without a fare)
       if (h.state === 'warm' || !walkOff) { if (h.rig.root.parent) h.rig.root.parent.remove(h.rig.root); }
       else { // (they put the hand down and walk on along the pavement, and are gone once out of sight)
         const fx = Math.sin(h.pose.h), fy = Math.cos(h.pose.h);
@@ -371,8 +373,8 @@ window.OEFares = (function () {
       const h = hail, now = ctx.clock();
       // (the warm-up is waited on the wall's clock, as its own 15 s fallback is: the world's clock outran it where frames come
       // in big steps, a slow machine or a harness, and a hailer still warming was dropped before the fallback could come)
-      if (h.state === 'warm') { if (h.ready) hailIn(); else if (performance.now() - h.wall0 > 20000) dropHail(); return; }
-      if (!t) { dropHail(true); return; }
+      if (h.state === 'warm') { if (h.ready) hailIn(); else if (performance.now() - h.wall0 > 20000) dropHail(false, 'warm'); return; }
+      if (!t) { dropHail(true, 'no taxi'); return; }
       const c = t.st, fx = Math.sin(c.h), fy = Math.cos(c.h), along = (h.x - c.x) * fx + (h.y - c.y) * fy, m = Math.hypot(h.x - c.x, h.y - c.y);
       let speed = 0;
       if (h.state === 'walk') { speed = stepTo(h, h.stand[0], h.stand[1], dt); if (!speed) h.state = 'wait'; }
@@ -383,7 +385,7 @@ window.OEFares = (function () {
         const door = ctx.door(t.seat);
         if (Math.abs(c.v || 0) < 0.7 && Math.hypot(door.x - h.x, door.y - h.y) < PICK_M) { board(t); return; }
       }
-      if (along < -PASSED_M || m > 190) { st.passed++; dropHail(true); hailT = 6 + Math.random() * 6; return; }
+      if (along < -PASSED_M || m > 190) { st.passed++; dropHail(true, along < -PASSED_M ? 'passed' : 'far'); hailT = 6 + Math.random() * 6; return; }
       place(h);
       h.rig.lookTarget = h.state === 'wait' && m < 45 ? W(c.x, c.y, c.z + 1.1) : null; // (watching the taxi come)
       h.rig.animate(dt, speed, 'ground', now);
