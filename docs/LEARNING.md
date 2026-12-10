@@ -32,10 +32,11 @@ let a car through, and with the rails' push taken out of `web/game/cars.js` it s
 
 The fix is in the harness's shape, not its numbers: each drive is played first with nothing solid but the floor (the
 counterfactual) and counts only where that one goes through the rail; the car is driven at each rail from both sides,
-the road's and the pavement's; a start with a rail already in the car (a corner) and a crossing through a gap in the rail
-are no drives; and the check fails when fewer than six drives were live. Measured on a session's machine: 58 drives, 48
-to 51 live, none through; with `OFF=1` (nothing solid in the second drive) 50 of 52 live drives end with a rail in the
-car, and the check fails.
+the road's and the pavement's; a start with a rail already in the car (a corner) is no drive; the car's body is held
+against the rails at every frame of the drive, not only where it ends (a judgement from where it ended, "over on the far
+side", took a car slipping by a rail's end for one through it, on a runner); and the check fails when fewer than six
+drives were live. Measured on a session's machine: 58 drives, 54 live, none through (125 and 109 with every rail
+taken); with `OFF=1` (nothing solid in the second drive) 51 of 52 live drives have a rail in the car, and it fails.
 
 To keep it from coming back, for every check:
 

@@ -74,17 +74,15 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
           Object.assign(mc.D.st, { x: sx, y: sy, z: fl.z, h, v: 0, speed: 0, vx: 0, vy: 0, r: 0 }); mc.C.place(sx, sy, fl.z, h);
           g.player.mode = 'foot'; g.player.x = sx + 1.5; g.player.y = sy; g.enterCar();
           if (g.player.mode !== 'car') return null;
+          // (the body against the rails at every frame of the drive, not only where it ends: a rail in the car at any
+          // moment is a car through a rail, and one that slips by a rail's end, or through a gap left for a crossing, is not)
+          const st = mc.D.st, body = () => window.__rails.inBox(st.x, st.y, st.z, st.h, mc.C.half - 0.15, mc.C.hw - 0.15);
+          let hit = null;
           window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true }));
-          for (let i = 0; i < 60; i++) g.frame(1 / 30);
+          for (let i = 0; i < 60; i++) { g.frame(1 / 30); hit = hit || body(); }
           window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true }));
-          for (let i = 0; i < 10; i++) g.frame(1 / 30);
-          const st = mc.D.st, hit = window.__rails.inBox(st.x, st.y, st.z, st.h, mc.C.half - 0.15, mc.C.hw - 0.15);
-          // (its middle over on the rail's far side, straight across from where it met it, and a rail's point inside the strip
-          // its body swept on the way: driven through it, not round its end nor through a gap left in it for a crossing)
-          const ex = st.x - sx, ey = st.y - sy, el = Math.hypot(ex, ey) || 1, w = mc.C.hw - 0.15;
-          const swept = all.some(q => { const t = ((q[0] - sx) * ex + (q[1] - sy) * ey) / el; return t > 0 && t < el && Math.abs((q[0] - sx) * ey - (q[1] - sy) * ex) / el < w && Math.abs(q[2] - fl.z) < 2; });
-          const past = ((st.x - px) * nx + (st.y - py) * ny) * sd < 0 && Math.abs((st.x - px) * ux + (st.y - py) * uy) < 2 && swept;
-          return { st: { x: st.x, y: st.y }, hit, through: !!(hit || past), gap: +(Math.hypot(st.x - px, st.y - py) - mc.C.half).toFixed(1), went: +Math.hypot(st.x - sx, st.y - sy).toFixed(1) };
+          for (let i = 0; i < 10; i++) { g.frame(1 / 30); hit = hit || body(); }
+          return { st: { x: st.x, y: st.y }, hit, through: !!hit, gap: +(Math.hypot(st.x - px, st.y - py) - mc.C.half).toFixed(1), went: +Math.hypot(st.x - sx, st.y - sy).toFixed(1) };
         };
         const keep = g.nav.pushFence;
         const kp = g.nav.push, none = () => { g.nav.pushFence = null; g.nav.push = (x, y) => ({ x, y }); }, back = () => { g.nav.pushFence = keep; g.nav.push = kp; };
