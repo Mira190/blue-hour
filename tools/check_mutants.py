@@ -18,7 +18,7 @@ applies it, runs the check, and wants a failure.
     python3 tools/check_mutants.py --plan           the browser entries' names as JSON, one runner each (the workflow)
 
 An entry: {"name", "check" (a static check's name from tools/check.sh's st lines, or a target), "why" (the bug it stands
-for, one line), "edits": [{"file", "old", "new"}] and/or "env": {...}, "run" (a command, when the check's own is not to
+for, one line), "edits": [{"file", "old", "new" or "new_rot13"}] and/or "env": {...}, "run" (a command, when the check's own is not to
 be run whole or is a shell function of check.sh), "serve" (true: a server of web/ for it, its port in PORT), "part" (a target's part
 to play instead of all of it: story1), "expect" (a pattern its output must show: the failure it stands for), "timeout"
 (s)}. "old" is copied from the file as it is now and is
@@ -115,7 +115,7 @@ def listed():
             if not os.path.isfile(f):
                 bad.append(f"{n}: no file {ed.get('file')}")
                 continue
-            if ed.get('old') == ed.get('new'):
+            if ed.get('old') == new_of(ed):
                 bad.append(f"{n}: an edit of {ed['file']} that changes nothing")
                 continue
             c = open(f, encoding='utf-8', errors='surrogateescape').read().count(ed.get('old') or '\0')
@@ -137,6 +137,13 @@ def listed():
     return 1 if bad else 0
 
 
+def new_of(ed):
+    # (new_rot13: a counterexample that would break a rule of the repository in the open, such as another game's
+    # title for the titles check, is kept encoded and decoded only while it is applied)
+    import codecs
+    return codecs.decode(ed['new_rot13'], 'rot13') if 'new_rot13' in ed else ed.get('new')
+
+
 class Restore(Exception):
     pass
 
@@ -154,7 +161,7 @@ def run_one(e, st):
             s = open(p, encoding='utf-8', errors='surrogateescape').read()
             if s.count(ed['old']) != 1:
                 return 'stale', 0, [f"the anchor in {ed['file']} is not found once"]
-            open(p, 'w', encoding='utf-8', errors='surrogateescape').write(s.replace(ed['old'], ed['new']))
+            open(p, 'w', encoding='utf-8', errors='surrogateescape').write(s.replace(ed['old'], new_of(ed)))
         env = dict(os.environ, **{k: str(v) for k, v in (e.get('env') or {}).items()})
         if e.get('serve'):
             # (a harness's own server of web/, on a port of its own: PORT, which the harnesses read)
