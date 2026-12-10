@@ -1022,6 +1022,73 @@ Issue 224 stays open: the main arms' queues were 1.5 to 7.7 cars at a green's st
 loss is a turn across the other main arm (`cross by 3>0`). The real junction bans right turns on every approach by day
 (the table above, one observer's timing), which the game does not; whether to adopt that is the owner's call.
 
+## Lanes with no way on, a zip, and room through a junction without signals (issues 224 and 306, December 2026)
+
+**What held the Scramble's arm 3.** `tools/arm_feed.js` follows every car that goes into a junction's box from one arm
+back over the 40 s before, with what it stood for and where. At the Scramble's arm 3 (from the east, one lane), the
+queue at the line was one or two cars, 2.4 s apart; the rest of it, 8 to 10 cars a green, stood back past junction 1974,
+which has no signals: 47 m of road between the two lines, of which the two junctions' stop lines take 31 m, leaves 16 m,
+two cars. Each car at 1974's line waited until the one ahead stood clear by a car's length (`room()`, counted from where
+it stands), then drove 34 m to the Scramble's line, and the arm let a car away every 4.9 s at the line. And 1974's arm 0
+has two lanes whose one way on went from lane 1 alone: lane 0's cars stood `lane`, 48 car-seconds in 8 minutes.
+
+**What held 109's fork (306).** `junctions.js` `exits()` gave each lane with no way on the way nearest straight ahead,
+then narrowed it to that lane alone where the road beyond has one lane: narrowing it for lane 1 took it from lane 0.
+Junction 800's arm 2, the 26 m between 109's fork and 800, sent its way on from lane 1, and the cars turning onto that
+piece from the fork's arm 2 come in lane 0: they stood there for good. `tools/fork_flow.js` (8 minutes): the fork's arm 2
+sent 0 to 2 cars onto that piece, its arm 1 33 to 44.
+
+**The fixes, at the source.**
+- *A lane on a short piece keeps a way on* (`exits()`, `ZIP_RUN` 40 m): where narrowing the way to one lane would leave
+  the other lane with no way on, and the arm's piece is shorter than 40 m, both lanes keep it. On a longer piece the
+  cars move across on the way up to the line, as a road that narrows is driven (`actors.js` lanes, up to 150 m before
+  it). Zipped on the longer pieces too, junction 812's arm 2 (48 m) had cars caught in its box, and the drive to 109
+  failed three times in six; with the 40 m rule, six of six within their time.
+- *Two lanes into one zip* (`conflict()`, `past()`, `zips`): two movements of one arm from its two lanes into a road with
+  one lane are ordered, and the second goes once the first, tail and all, is by where their two ways come together, then
+  follows it out. Held until the first was past the last place they were near (as crossing movements are), the second
+  waited for the whole way across, and the fork-flow branch's first try at 306 lost a fifth of the fork's cars. A bus in a
+  zip follows the car ahead as anyone does: held out while any car from the lane beside it was in the box (the rule for a
+  long vehicle), a bus at 812 stood 112 s.
+- *The room on a way out is the longest waiting's, from the lane beside it too* (`actors.js`, `rwC`): the claim of a car
+  at its line waiting for room is kept while it waits for the movement into the same way out too (the fork-flow branch's
+  change: at the fork, arm 2's head alternated between `room` and `cross` behind arm 1's cars going straight into 1649 and
+  lost its claim each time), and the car in the other lane of the same arm gives way to it after 5 s (a bus at 1974
+  needing most of the 16 m stood 78 s while the cars beside it took each car's length).
+- *Room through a junction without signals, into a green* (`actors.js` `greenOn`, `roomOn`): a car on the way out moving
+  over 1 m/s leaves the room it makes while the car behind crosses the box, 3 s of its pace and 12 m at most, where the
+  junction the car goes through has no signals and the way out ends at a signalled line that is green with 10 s or more
+  of it to come. The queue goes through the junction behind as one. Not at a signalled junction: counted out of the
+  Scramble's box too, its arms stood for room at their lines half as long again, and counted into every exit (issue
+  224's first room rule) cars followed queues into boxes and were caught when the queue stopped at a red beyond (junction
+  938, the drive to 109). Not bounded by the leader's own gap: in a queue just moving off the gap is a car's spacing.
+
+**Measured** (main against the branch; 17:57; the Scramble 12 minutes, `tools/junction_flow.js`; arm 3 10 minutes,
+`tools/arm_feed.js`; the fork 8 minutes, `tools/fork_flow.js`; the roads check's drives played here):
+
+| | main | branch |
+|---|---|---|
+| the fork's arm 2 onto 1649, 8 min | 0, 2 | 9 |
+| the fork's arm 1 onto 1649, 8 min | 33, 44 | 32 |
+| through 800 onto 1648, 8 min | 33, 44 | 41 |
+| arm 3, the median between cars in a green | 3.3, 2.9 s | 2.4, 7.6 s |
+| the Scramble's main arms, pooled, median between queued cars | 3.3 s | 2.5 s |
+| into the Scramble's box, 12 min | 122 to 131 (four plays) | 140 |
+| the four drives, three plays each | 12 of 12 | 11 of 12 |
+| the drive to 109 from start 1, six plays | 5 of 6 (91 to 260 s) | 6 of 6 (148 to 231 s) |
+| two-lane arms on a piece under 40 m with a lane with no way on | 3 | 0 |
+
+The one drive over its time on the branch was start 4, behind the fork's arm 2 queue, which on main never moved: its
+cars stood in lane 0 for good and the drive's car, the autopilot calling its own green, went by them. `tools/lanes_on.js`
+(the roads check) fails a short piece's lane with no way on. A 12-minute sample of the Scramble varies by 10% and more;
+one play of arm 3 on the branch read 7.6 s, its cars standing for room at the Scramble's own line.
+
+**Issue 224 is not done.** Its own bar is 2 s headways and 8 to 15 cars a green on the main arms, the box well over 1,000
+an hour. The main arms carry 5 to 7 cars a green, and arms 0, 1 and 4 have short queues at their greens (1.6 to 3.3 cars):
+what comes up to them, not their discharge, now sets what they pass. What is left: the Scramble's exit 2 (31 m, 0.4 m of
+it between the two junctions' lines, into junction 811, which has no signals), the long waits at a green for a walker still in
+the box and for room on an exit, and the demand round the Scramble (#204's ring).
+
 ## Not done, and why
 
 - **The mounds beside the streets at the embankment** are the survey's ground, left as it is by `street_ground.py`
