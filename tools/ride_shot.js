@@ -7,6 +7,7 @@
 //   xvfb-run -a node tools/ride_shot.js shibuya out_dir [WxH] [times]
 // times: comma-separated, HH:MM local or relative to the sun ("sunset+15"); default 10:00,sunset+15,21:30
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -34,7 +35,7 @@ const [,, city = 'shibuya', outDir = '.', size = '1440x900', timesArg = '10:00,s
   await startPlay(p); // (the title card up, Play pressed and the game started: tools/start_play.js, #423)
   await p.evaluate(src => { window.__findQueue = eval(`(${src})`); }, findQueue.toString());
   const grab = async name => {
-    const png = await p.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => res(document.getElementById('game-gl').toDataURL('image/png'))))));
+    const png = await drawnStill(p);
     fs.writeFileSync(path.join(outDir, `${name}.png`), Buffer.from(png.split(',')[1], 'base64'));
   };
   const tag = `${city}-${w}x${h}`;

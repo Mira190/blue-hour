@@ -9,6 +9,7 @@
 // (the local clock), CAR=1 (travel in your car), TIER=high|medium|low, ARRIVALS='{"HEP FIVE": {"front": 154}}' (city.json
 // "arrivals" entries to try before they go in).
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const fs = require('fs');
 const path = require('path');
 const [,, city = 'shibuya', outDir = '.', width = '1440', height = '900'] = process.argv;
@@ -31,7 +32,7 @@ const [,, city = 'shibuya', outDir = '.', width = '1440', height = '900'] = proc
   const frames = n => p.evaluate(n => new Promise(r => { const f = () => (--n ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); }), n);
   const shot = async name => {
     await frames(3);
-    const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+    const png = await drawnStill(p);
     fs.writeFileSync(path.join(outDir, `${city}-${name}.png`), Buffer.from(png.split(',')[1], 'base64'));
   };
   const t0 = Date.now();

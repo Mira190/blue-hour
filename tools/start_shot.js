@@ -4,6 +4,7 @@
 //   cd web && python3 -m http.server 8800 &
 //   xvfb-run -a node tools/start_shot.js sydney out_dir [1440x900] [11:00,sunset+20,night]
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -31,7 +32,7 @@ const [W, H] = size.split('x').map(Number);
   const shot = async name => {
     // advance() moves the game without drawing: wait for two real frames
     await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+    const png = await drawnStill(p);
     fs.writeFileSync(path.join(outDir, `${city}-${name}-${tag}.png`), Buffer.from(png.split(',')[1], 'base64'));
   };
   const info = await p.evaluate(() => {
