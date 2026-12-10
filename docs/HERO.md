@@ -85,6 +85,8 @@ roads". Three causes, each a matter of what the surface is:
   area (each ring of its asphalt, half a metre in, near-straight runs merged to one record), the bands' outside it. The
   table's cells are 8 m (at 16 a junction's cell held more than its 16 records), and it grows until no lookup probes
   more than the shader's 32 slots (at twice the cells a run of the roads' cells probed 111).
+
+![Before (top) and after: Route 246 under the Shuto at night from pf_street, the smears seen from 6 m up, and Meiji-dori under the Ginza line at dusk](images/roads/route246-paint.jpg)
 - *Every flat roof was one grey lid.* Where the photograph is not a deck's colour (round a hero level, and on a
   tower), the deck is what `roof_material` says it is, in that material's tone: a waterproofing sheet or coating
   (grey, the green urethane of half the city's small roofs, or a pale reflective coat: one per building), laid in
