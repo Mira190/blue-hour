@@ -193,6 +193,7 @@
     "web/lens.js",
     "web/game/talkcam.js",
     "web/game/perch.js",
+    "web/game/seats.js",
     "web/game/photo.js",
     "web/game/replay.js",
     "web/game/survey.js"
@@ -214,6 +215,7 @@
     ],
     "OEGamePhoto": [],
     "OEGameReplay": [],
+    "OEGameSeats": [],
     "OEGameSurvey": [],
     "OELens": [
      "ROLLOFF",
@@ -307,6 +309,31 @@
      "walk",
      "weather",
      "world"
+    ],
+    "web/game/seats.js": [
+     "$",
+     "FOOT",
+     "G",
+     "S",
+     "W",
+     "blendFrom",
+     "cam",
+     "clock",
+     "dlg",
+     "liftLeft",
+     "lifts",
+     "nav",
+     "perch",
+     "player",
+     "posts",
+     "setClock",
+     "shows",
+     "stage",
+     "touch",
+     "viewBlend",
+     "visitors",
+     "waitRun",
+     "walk"
     ],
     "web/game/survey.js": [
      "A",
