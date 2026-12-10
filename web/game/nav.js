@@ -1475,8 +1475,8 @@ window.OENav = (function () {
       if (u !== null && g > z + 0.5) g = Math.max(0, u);
       const bt = col.topAt(x, y, z + 0.5, BUILDING);
       if (bt > g) g = bt;
-      const pi = col.prismAt(x, y, BUILDING);
-      if (pi >= 0 && col.zloOf(pi) <= z + 0.5 && col.zhiOf(pi) > g) g = col.zhiOf(pi); // (inside it: out over its top)
+      const P = col.prismAt(x, y, BUILDING); // (a prism(pi) object, or null: the highest solid over the point)
+      if (P && P.zlo <= z + 0.5 && P.zhi > g) g = P.zhi; // (the eye inside it: out over its top)
       const k = cellOf(x, y);
       if (k >= 0 && pierAt(k) > g && pierAt(k) <= z + 0.5) g = pierAt(k);
       for (const s of stripsAt(x, y)) { const h = stripHeight(s, x, y); if (h != null && h <= z + 0.5 && h > g) g = h; }
