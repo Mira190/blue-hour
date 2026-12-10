@@ -810,8 +810,9 @@ white, rib after rib, glass up their steep feet and white panels over the crowns
   skin; the skin glass up the frames' feet and white panels over the crowns, a glazing bar along each leg, a gutter in
   the valley, the end frames heavier, and the gables in glass with a mullion every 1.25 m. Past the 110 m, the box (the
   concourse's way east) keeps the band's flat top.
-- **After dark** the glass is lit from behind, the platform's light (`win_ginza`: hero.js lights `win*` with the
-  evening), and mirrors the sky by day.
+- **The glass** is clear (`glass_ginza`, `mirror`): the sky mirrored on it at full strength over the station inside,
+  open to its vault, whose light lines light the platform after dark (docs/RAIL.md, "The stations"; until December
+  2026 it was `win_ginza`, an opaque glow lit with the evening, over a flat ceiling at the frames' feet).
 - **The city's box under it** is capped at the frames' feet (`pipeline/stations.py` `TOP`, 11.4 m over the ground):
   the record's flat top stood through the arches.
 

@@ -13,8 +13,8 @@ city's walls (whose box pipeline/stations.py TOP caps under the frames' feet):
 
   * the deck's edge: the box girders along its sides clad in white panels 1.8 m wide with open joints, from 1.15 m
     under the deck to 1.4 m over it (the Miyamasu level draws the deck's underside, its cross girders and piers);
-  * over it the glazed band round the station, mullions every 1.25 m and a white frame foot every 2.5 m, the
-    platform's light behind the glass after dark (win*: hero.js lights it with the evening);
+  * over it the glazed band round the station, mullions every 1.25 m and a white frame foot every 2.5 m, clear glass
+    that mirrors the sky over the station inside (glass_ginza, "mirror": hero.js), open to its roof;
   * the roof: a white rib every 2.5 m (44 spans over 110 m), each a box section swept along the M, the skin between
     them glass up the frames' steep feet and white panels over the crowns, a glazing bar along the legs, a gutter in
     the valley, and the gables closed in glass behind their heavier end frames.
@@ -67,18 +67,22 @@ GLASS_TO = 0.62              # the skin is glass up the frames' feet to this sha
 def materials():
     return {
         "ginza_white": {"color": (0.80, 0.81, 0.80), "rough": 0.42, "metal": 0.12},      # the frames and the cladding: white paint
-        "ginza_panel": {"color": (0.74, 0.75, 0.75), "rough": 0.55, "metal": 0.05},      # the roof's panels over the crowns
+        # the roof's skin over the crowns: graphite standing-seam metal, as the roof seen from Hikarie is (docs/images/ref)
+        "ginza_panel": {"color": (0.17, 0.18, 0.19), "rough": 0.38, "metal": 0.55, "sky": 0.7},
         "ginza_joint": {"color": (0.16, 0.17, 0.18), "rough": 0.8, "metal": 0.0},        # an open joint's shadow, a gutter
-        # glass: dark and mirroring the sky by day, the platform's light behind it after dark (hero.js win*)
-        "win_ginza": {"color": (0.13, 0.16, 0.19), "rough": 0.05, "metal": 0.85, "sky": 0.8,
-                      "emissive": (0.95, 0.93, 0.88), "glow": 0.55},
-        # the band's glass: clear, the platform behind it (its floor, the doors' line, the ceiling's LED lines)
-        "glass_ginza": {"color": (0.30, 0.35, 0.37), "rough": 0.03, "metal": 0.0, "alpha": 0.24, "sky": 0.6, "cull": True},
+        # the glass, the band's and the roof's up the frames' feet and the gables': clear, a thin reflective layer over the
+        # lit station inside (its floor, the doors' line, the frames and the light lines under the roof). "mirror": its
+        # reflection laid over the pane at full strength (hero.js), so that at dusk the sky's blue is on it, brighter than
+        # the station behind, and after dark, with the sky gone, the station is what it shows. It was an opaque cream
+        # glow (win_ginza) up to December 2026, which read as panels, the same at dusk as at night
+        "glass_ginza": {"color": (0.22, 0.26, 0.28), "rough": 0.03, "metal": 0.0, "alpha": 0.2, "sky": 1.0, "cull": True, "mirror": True},
         # inside, in as few materials as will do (each is a program the page builds when the level first shows; the
         # deck, the doors and the edges take the station's own): the floor and the ceiling over it, lit by the LED lines
         # hung under it, what the street sees through the band after dark, as a photograph of the station at night shows
         # its whole band bright (lamp*: lit as dusk falls, hero.js)
-        "lamp_ginza": {"color": (0.76, 0.77, 0.76), "rough": 0.5, "metal": 0.0, "emissive": (0.95, 0.94, 0.9), "glow": 0.55},
+        "lamp_ginza": {"color": (0.84, 0.85, 0.84), "rough": 0.4, "metal": 0.0, "emissive": (0.95, 0.94, 0.9), "glow": 0.2},   # white tiles
+        # the roof's inside over the crowns: white panels washed by the light lines hung under them (their pools baked)
+        "lamp_ginza_vault": {"color": (0.82, 0.83, 0.82), "rough": 0.55, "metal": 0.0, "emissive": (0.95, 0.95, 0.92), "glow": 0.12},
         "glow_ginza_led": {"color": (0.95, 0.95, 0.92), "rough": 0.4, "metal": 0.0, "emissive": (1.0, 0.98, 0.94), "glow": 2.0},
     }
 
@@ -205,7 +209,20 @@ class Station:
             # a transom a metre over the sill
             PT.fbox(G.fine, "ginza_white", F, 0.0, Ln, 0.03, 0.08, z0 + 1.25, z0 + 1.3, faces=("front", "top", "bottom"))
             G.walls.append((a, b, z0, z1))
-        self.X.cover("ginza_panel", P.buffer(-0.08), 0.0, cell=3.0, zfn=lambda x, y: z1 - 0.02)
+        # the box's flat top where no frame stands over it (past the 44 spans, the concourse's way to Hikarie's deck);
+        # under the frames the station is open to its roof, as it is built: no ceiling at the frames' feet
+        self.X.cover("ginza_panel", P.buffer(-0.08).difference(self.vault()), 0.0, cell=3.0, zfn=lambda x, y: z1 - 0.02)
+
+    def span(self):
+        """The roof's frames from the station's west end over Meiji-dori: (first, last) along it."""
+        L0 = self.ua + 0.3
+        return L0, min(self.ub - 0.3, L0 + SPANS * SPAN)
+
+    def vault(self):
+        """The footprint the frames roof over, open to them inside."""
+        from shapely.geometry import Polygon
+        L0, L1 = self.span()
+        return Polygon([tuple(self.P(a, b, 0)[:2]) for a, b in ((L0, -1.0), (L1, -1.0), (L1, self.W + 1.0), (L0, self.W + 1.0))])
 
     # -- inside the band: what the street sees through its glass
     def interior(self):
@@ -242,17 +259,8 @@ class Station:
                 G.quad("ginza_joint", fa - lift * (zf - z0), fb - lift * (zf - z0), fb, fa)
                 # the doors' line along the edge, 0.3 m in: a fixed panel and a pair of leaves by turns (DOOR_M a unit)
                 self.doors(edge, k, side, zf)
-        # the ceiling's LED lines along the platform, over its middle and its two door lines
-        for f in (0.25, 0.5, 0.75):
-            for k in range(0, len(us) - 1):
-                m0 = self.P(us[k], vs[k] + (vn[k] - vs[k]) * f, z1 - 0.12)
-                m1 = self.P(us[k + 1], vs[k + 1] + (vn[k + 1] - vs[k + 1]) * f, z1 - 0.12)
-                G.box("glow_ginza_led", (m0 + m1) / 2, (self.u, self.v), (float(np.linalg.norm(m1 - m0)), 0.14, 0.05),
-                      emit=((1.0, 0.97, 0.92), 6.0, ("bot",)))
-        down = np.array([0, 0, -1.0])
-        for k in range(len(us) - 1):
-            G.quad("lamp_ginza", self.P(us[k], vn[k] + 1.5, z1 - 0.03), self.P(us[k + 1], vn[k + 1] + 1.5, z1 - 0.03),
-                   self.P(us[k + 1], vs[k + 1] - 1.5, z1 - 0.03), self.P(us[k], vs[k] - 1.5, z1 - 0.03), n=down)
+        # (the platform's light is the roof's: its light lines under the vault, roof(). Until December 2026 three lines
+        # hung 1.7 m over the floor under a flat ceiling at the frames' feet that the station does not have)
 
     def doors(self, edge, k, side, zf):
         """The platform doors' line over one stretch of an edge: posts and fixed panels, the leaves of each doorway shut."""
@@ -300,8 +308,7 @@ class Station:
             nrm = -nrm
         # 44 spans, 110 m, from the station's west end over Meiji-dori; past them its box (the concourse's way to
         # Hikarie's deck) has the band's flat top
-        L0 = self.ua + 0.3
-        L1 = min(self.ub - 0.3, L0 + SPANS * SPAN)
+        L0, L1 = self.span()
         n_sp = max(1, int(round((L1 - L0) / SPAN)))
         sp = (L1 - L0) / n_sp
         V = self.v
@@ -310,7 +317,8 @@ class Station:
         # the skin between the frames: a strip along the station for each segment of the M
         glass_z = self.zf + RISE * GLASS_TO
         for k in range(len(prof) - 1):
-            mat = "win_ginza" if max(zs[k], zs[k + 1]) <= glass_z + 0.01 else "ginza_panel"
+            glass = max(zs[k], zs[k + 1]) <= glass_z + 0.01
+            mat = "glass_ginza" if glass else "ginza_panel"
             a0, a1 = self.P(L0, bs[k], zs[k]), self.P(L0, bs[k + 1], zs[k + 1])
             b0, b1 = self.P(L1, bs[k], zs[k]), self.P(L1, bs[k + 1], zs[k + 1])
             n = world_n(k) + world_n(k + 1)
@@ -320,6 +328,12 @@ class Station:
                 q = [a0, a1, b1, b0]
             m_ = max(1, n_sp // 4)                     # (the bake's points along it, every 10 m: no light falls on it nearer)
             G.quad(mat, *q, n=n, sub=(m_, 1) if q[1] is b0 else (1, m_))
+            if not glass:
+                # its inside, seen through the glass up the feet and from the platform: the panels' underside, 5 cm in,
+                # its points every 2.5 m along, where the light lines' pools fall (the bake)
+                d = -n * 0.05
+                qi = [x + d for x in reversed(q)]
+                G.quad("lamp_ginza_vault", *qi, n=-n, sub=(n_sp, 1) if np.linalg.norm(qi[1] - qi[0]) > 20 else (1, n_sp))
         # a glazing bar along each leg, at the glass's top and half way up it
         for frac in (0.3, GLASS_TO):
             for side in (0, 1):
@@ -329,6 +343,17 @@ class Station:
         # the gutter in the valley
         km = len(prof) // 2
         G.tube("ginza_joint", [self.P(L0, bs[km], zs[km] + 0.02), self.P(L1, bs[km], zs[km] + 0.02)], 0.09, segs=6)
+        # the downlights between the frames, as the platform's photograph shows them (docs/images/ref): one in every
+        # span inside each crown and each side of the valley, under the vault; what lights the platform, the frames and
+        # the vault after dark (the bake)
+        for d_at in (0.36, 0.84):
+            for side in (0, 1):
+                kk = int(np.argmin([abs(abs(bs[i] - self.W / 2) - (self.W / 2 - EAVE) * (1 - d_at)) + (1e3 if (bs[i] < self.W / 2) != (side == 0) else 0)
+                                    for i in range(len(prof))]))
+                b_, z_ = bs[kk], zs[kk] - 0.45
+                for j in range(n_sp):
+                    c = self.P(L0 + (j + 0.5) * sp, b_, z_)
+                    G.box("glow_ginza_led", c, (self.u, self.v), (0.22, 0.22, 0.08), emit=((1.0, 0.97, 0.92), 60.0, ("bot",)))
         # the frames: a box section swept along the M, standing proud of the skin, every SPAN; the end frames heavier
         n_ribs = 0
         for j in range(n_sp + 1):
@@ -347,7 +372,9 @@ class Station:
         where no one sees it). An end frame, seen across the gable, shows its whole depth, RIB_D under the skin."""
         G = self.geo
         U = np.r_[self.u, 0.0]
-        out_, in_ = 0.15, (-RIB_D if deep else -0.02)
+        # (inside, every frame shows its depth under the vault now that the station is open to it: its face toward the
+        # platform in the level, its sides in the fine model)
+        out_, in_ = 0.02, -RIB_D      # (flush outside: the frames are the station's inside, its roof's skin smooth over them)
         h = U * w / 2
         pts = [self.P(a, b, z) for b, z in prof]
         Ns = [world_n(k) for k in range(len(prof))]
@@ -363,6 +390,10 @@ class Station:
         for p, n in zip(pts, Ns):
             back += [p + n * out_ - h, p + n * out_ + h]
         strip(back, [n for n in Ns for _ in (0, 1)])
+        face = []
+        for p, n in zip(pts, Ns):
+            face += [p + n * in_ + h, p + n * in_ - h]
+        strip(face, [-n for n in Ns for _ in (0, 1)])
         for sgn in (1, -1):
             P = []
             for p, n in zip(pts, Ns):
@@ -384,7 +415,7 @@ class Station:
             q = [P0[k], P0[k + 1], P1[k + 1], P1[k]]
             if np.cross(q[1] - q[0], q[3] - q[0]) @ n < 0:
                 q = [q[0], q[3], q[2], q[1]]
-            G.quad("win_ginza", *q, n=n)
+            G.quad("glass_ginza", *q, n=n)
         for b in np.arange(EAVE + 1.25, self.W - EAVE - 0.5, 1.25):
             ztop = float(np.interp(b, bs, zs))
             c = self.P(a + s * 0.06, b, self.zf)

@@ -8,6 +8,7 @@
 //   cd web && python3 -m http.server 8800 &
 //   xvfb-run -a node tools/route_check.js sydney out_dir [pairs]
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -28,7 +29,7 @@ const [,, city = 'shibuya', outDir = '.', pairsArg = '40'] = process.argv;
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
   fs.mkdirSync(outDir, { recursive: true });
   const shot = async name => {
-    const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+    const png = await drawnStill(p);
     fs.writeFileSync(path.join(outDir, `${city}-route-${name}.png`), Buffer.from(png.split(',')[1], 'base64'));
   };
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1#play-${city}`, { waitUntil: 'domcontentloaded', timeout: 120000 });

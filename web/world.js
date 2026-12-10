@@ -280,6 +280,48 @@ float gnH(vec2 p) { p = fract(p * vec2(234.34, 435.345)); p += dot(p, p + 34.23)
       k *= mix(sh, 0.8, smoothstep(0.3, 0.8, sv));
     } else if (uStair > 0.5) k *= 1.0 + 0.14 * (1.0 - smoothstep(0.0, 0.04 + fw, q.y)) * jn;
     diffuseColor.rgb *= k; }`);
+        // A surface laid in units (a platform's tiles, a canopy's panels: "relief"): each joint a groove with its arrises,
+        // in the normal as well as the colour, so that the courses read by the light on their edges as a laid floor does,
+        // and fade into the surface's own tone where a unit is a few pixels; "tile_vary", each unit's tone a little its
+        // own, as tiles from one batch are. "pools" [offset, width, floor]: a surface under a line of lights either side of
+        // its middle (v = 0) at the offset, lit after dark in a pool of that width round each line, the rest at the floor's
+        // share; with "gloss" [height, k], the lines' reflection in it too, where the line at that height over it mirrors
+        // at the eye. Only what names them writes this text: the granite's program stays one for the rest (issue 60)
+        if (m.relief || m.pools || m.tile_vary) {
+          const [po, pw, pf] = m.pools || [0, 0, 1], [gh, gk] = m.gloss || [0, 0];
+          Object.assign(sh.uniforms, { uRelief: { value: m.relief || 0 }, uTileVary: { value: m.tile_vary || 0 },
+            uPools: { value: new THREE.Vector3(po, pw, pf) }, uGloss: { value: new THREE.Vector2(gh, gk) } });
+          sh.fragmentShader = sh.fragmentShader.replace('uniform vec2 uJoint;', `uniform vec2 uJoint; uniform float uRelief, uTileVary; uniform vec3 uPools; uniform vec2 uGloss;
+float gnGroove(vec2 q) { float h = 0.0;
+  if (uJoint.x > 0.0) h = max(h, 1.0 - smoothstep(0.002, 0.007, abs(fract(q.x / uJoint.x + 0.5) - 0.5) * uJoint.x));
+  if (uJoint.y > 0.0) h = max(h, 1.0 - smoothstep(0.002, 0.007, abs(fract(q.y / uJoint.y + 0.5) - 0.5) * uJoint.y));
+  return h; }`)
+            .replace('diffuseColor.rgb *= k; }', `if (uTileVary > 0.0) { vec2 cell = floor(q / max(uJoint, vec2(1e-3))); k *= 1.0 + (gnH(cell * 0.137 + 0.5) - 0.5) * 2.0 * uTileVary * jn; }
+    diffuseColor.rgb *= k; }`)
+            .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  if (uRelief > 0.0) { vec2 q = vUv; float fw = max(fwidth(q.x), fwidth(q.y)), e = 0.0025;
+    float near = 1.0 - smoothstep(0.006, 0.03, fw);
+    vec2 gr = vec2(gnGroove(q + vec2(e, 0.0)) - gnGroove(q - vec2(e, 0.0)), gnGroove(q + vec2(0.0, e)) - gnGroove(q - vec2(0.0, e))) / (2.0 * e);
+    vec3 pp = -vViewPosition, q0 = dFdx(pp), q1 = dFdy(pp); vec2 st0 = dFdx(q), st1 = dFdy(q);
+    vec3 q1p = cross(q1, normal), q0p = cross(normal, q0);
+    vec3 T = q1p * st0.x + q0p * st1.x, B = q1p * st0.y + q0p * st1.y;
+    float det = max(dot(T, T), dot(B, B)), sc = det == 0.0 ? 0.0 : inversesqrt(det);
+    normal = normalize(normal + (T * gr.x + B * gr.y) * sc * uRelief * near); }`)
+            .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  if (uPools.y > 0.0) { float d = abs(abs(vUv.y) - uPools.x) / uPools.y;
+    float pool = mix(uPools.z, 1.0, exp(-d * d));
+    float gl = 0.0;
+    if (uGloss.x > 0.0) { // the line overhead mirrored: where the ray from the eye, turned at the floor, meets its height
+      vec3 pp = -vViewPosition, q0 = dFdx(pp), q1 = dFdy(pp); vec2 st0 = dFdx(vUv), st1 = dFdy(vUv);
+      vec3 q1p = cross(q1, normal), q0p = cross(normal, q0), B = q1p * st0.y + q0p * st1.y;
+      vec3 r = reflect(normalize(pp), normal); float up = max(dot(r, normal), 0.05), t = uGloss.x / up;
+      float vh = vUv.y + dot(r * t, normalize(B + 1e-6));
+      float w = 0.06 + 0.12 * t * roughnessFactor;
+      float dd = (abs(vh) - uPools.x) / w;
+      gl = uGloss.y * exp(-dd * dd) / (1.0 + 0.15 * t) * pow(1.0 - up, 0.5);
+    }
+    totalEmissiveRadiance = totalEmissiveRadiance * pool + emissive * gl; }`);
+        }
       };
     },
     // a bridge or road deck in strips across its width (v metres from one edge): lanes with
