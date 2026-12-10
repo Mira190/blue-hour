@@ -1695,7 +1695,10 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     // in the queue under the JR viaduct; called from the kerb, the walk not yet started waits for its turn)
     const callAt = () => Math.max(PRIO_T * Math.max(st.v, 4) + 20, callFrom);
     function lineGap(dtNow = 0) {
-      st.toLine = Infinity; st.lineNext = null;
+      // (why it waits at a line is this step's, as its gap is: set once at a red and kept, a ride or a pursued taxi stood
+      // behind a car at the green that followed still said 'red', and what reads it as a red's wait, pursuit.js's dead
+      // end among them, waited on it for good: the tail on the runners stood 200 s so behind your car's bonnet)
+      st.toLine = Infinity; st.lineNext = null; st.junction = null;
       if (!lights || !route.nodes) return Infinity;
       for (let i = 0; i < route.nodes.length; i++) {
         const nd = route.nodes[i], sN = P.cum[Math.min(nd.k, P.cum.length - 1)];

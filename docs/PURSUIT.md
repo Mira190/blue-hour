@@ -88,6 +88,25 @@ on foot (and on a bicycle, for a pursuit), and the traffic reads them as it read
 `chase`). `tools/pursuit_play.js` records any of the crowd inside a pursued body while it moves and fails on it, and on
 a pursued vehicle that stood 45 s, at no red light, and had to be moved on (a dead end).
 
+## The checks' taxi, and a tail that never ends (December 2026)
+
+- **Your car behind a taxi** (`tools/taxi_behind.js`, both harnesses). The tail's phone rings only with a taxi 16 to 75 m
+  ahead of your car, going your way, in sight. Set down 30 m straight behind a taxi on the move with no car within 6 m, the
+  walk's pursuits beat found none in 75 s on a runner ("no taxi on the move to set your car behind"): where the traffic
+  queues, cars stand 7 m apart and nearly every place 30 m behind a taxi has a car beside it; on a bend the place straight
+  behind is off the carriageway. Each taxi is now tried at every distance behind it along its own lane, 20 to 70 m, on the
+  move first, then any. From twelve places at dusk (`tools/taxi_behind_probe.js`): 2 to 13 places at once by the old rule,
+  18 to 31 by the new.
+- **A red's wait** (`cars.js` `lineGap`, `pursuit.js`). A driver's reason at a line (`st.junction`) was set at a red and kept
+  until it entered the junction: stood behind a car at the green that followed, it still said 'red', and the pursued's dead
+  end ("stood 45 s at no red") never began. It is this step's now, and a red's wait is its own line or the next one ahead
+  showing red or amber.
+- **What holds the pursued** is printed with the tail's progress (`held`), so a tail that never ends names where its car
+  stood and why. On a runner a tail stood 200 s with your car 7 m behind, in sight, where the dead end does not move it on;
+  what held it is to be read from the next such log.
+- **The counterexample** (`ONLY=never`, played in every run): a tail whose taxi is held where it stands, in your sight, is
+  caught as never ended in 40 s, so the check keeps failing a chase that truly never ends.
+
 ## Sources
 
 - TV Tropes, *Stalking Mission*: https://tvtropes.org/pmwiki/pmwiki.php/Main/StalkingMission

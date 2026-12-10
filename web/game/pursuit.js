@@ -583,7 +583,9 @@ window.OEPursuit = (function () {
       ctx.step(o, dt);
       const s = o.drv.st;
       // a dead end, out of sight: stood 45 s without getting on, at no red light, it is moved on its way (as a ride late for you is: rides.js)
-      if (s.s - prev > 0.05 || o.hold || /red|amber/.test(s.junction || '')) o.stillT = 0; else o.stillT = (o.stillT || 0) + dt; // (a red's wait is not a dead end)
+      // (a red's wait is not a dead end: its own line or the next one ahead of it, a queue's, showing red or amber now)
+      const red = /red|amber/.test(s.junction || '') || (s.lineNext && s.lineNext.j && s.lineNext.j.sig && ctx.junctions && ctx.junctions.light(s.lineNext) !== 'g');
+      if (s.s - prev > 0.05 || o.hold || red) o.stillT = 0; else o.stillT = (o.stillT || 0) + dt;
       if (o.stillT > 45 && !inSight(s.x, s.y, s.z + 1.2) && s.end - s.s > 30) { o.drv.jump(s.s + 20); o.stillT = 0; st.dead++; ev('unstuck'); }
       drawVehicle(o, dt);
     }
