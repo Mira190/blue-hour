@@ -198,7 +198,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       const reds = await p.evaluate(() => { const S = window.__game.pursuit(); S.jolt = window.__jolt0; window.__back = null; return window.__reds; });
       console.log(`     (reds the harness set your car through, not counted: ${reds})`);
       if (judge('tail, followed at 28 m', r, 'won:seen')) {
-        const after = await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 30 && !g.dlg.open; i++) { g.advance(0.1); await new Promise(r => setTimeout(r, 100)); } const l = g.dlg.line; const k = JSON.parse(localStorage.getItem('bh.pursuit.v1') || '{}'); return { said: l ? l.text : '', who: l && l.npc ? l.npc.name : '', kept: k.tail }; });
+        const after = await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 30 && !g.dlg.open; i++) { g.advance(0.1); await new Promise(r => setTimeout(r, 100)); } const l = g.dlg.line; if (g.dlg.open) g.dlg.quit(); /* (read, and put away: left open, its talk shot held the camera off the street, and the next case found no taxi in view) */ const k = JSON.parse(localStorage.getItem('bh.pursuit.v1') || '{}'); return { said: l ? l.text : '', who: l && l.npc ? l.npc.name : '', kept: k.tail }; });
         if (!after.said) fail('tail: won, but nobody told what you saw'); else ok(`tail won in ${r.t} s, ${r.score} points, peak suspicion kept low: "${after.said.slice(0, 90)}" (${after.who})`);
         if (!after.kept || after.kept.won !== 1 || !(after.kept.best > 0)) fail(`tail: the win not kept in this browser (${JSON.stringify(after.kept)})`);
         await shot('2-reveal', 1500);
