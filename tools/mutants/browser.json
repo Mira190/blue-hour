@@ -99,14 +99,14 @@
   ]
  },
  {
-  "name": "i18n.pick",
+  "name": "i18n.english",
   "check": "i18n",
-  "why": "a Chinese or Japanese system's language not taken up: the page in English for them",
+  "why": "the story's words shown in English to a Chinese or Japanese player: the lookup falls back for them",
   "edits": [
    {
     "file": "web/i18n.js",
-    "old": "if (l === 'zh' || l.startsWith('zh-')) return 'zh';\n      if (l === 'ja' || l.startsWith('ja-')) return 'ja';",
-    "new": "if (l === 'zh-never') return 'zh';\n      if (l === 'ja-never') return 'ja';"
+    "old": "    let v = raw(key, lang);",
+    "new": "    let v = key.startsWith('story.') ? undefined : raw(key, lang);"
    }
   ]
  },
@@ -248,12 +248,12 @@
  {
   "name": "roads.cycle",
   "check": "roads",
-  "why": "the Scramble's lights held green a minute each way: queues held, the cycle far over its length",
+  "why": "the Scramble's all-red held a minute at every change: its cycle far over 130 s, the queues held",
   "edits": [
    {
     "file": "web/game/junctions.js",
-    "old": "j.green = [10, 8, 0,",
-    "new": "j.green = [70, 70, 0,"
+    "old": "j.allred = 4; // (and longer all-red round the walk",
+    "new": "j.allred = 60; // (and longer all-red round the walk"
    }
   ]
  },
@@ -271,15 +271,15 @@
   ]
  },
  {
-  "name": "guide.stand",
+  "name": "guide.float",
   "check": "guide",
   "part": "guide1",
-  "why": "the guide's planner standing him anywhere, in walls and off the walkable floor",
+  "why": "the guide set 20 cm over the ground he walks on: floating along his way (issue 257's class)",
   "edits": [
    {
-    "file": "web/game/game.js",
-    "old": "stand: (x, y, z) => standHeld(x, y, z, () => nav.walk(x, y, z, true).ok &&",
-    "new": "stand: (x, y, z) => standHeld(x, y, z, () => true ||"
+    "file": "web/game/companion.js",
+    "old": "      s.z = ground(s.x, s.y, s.z);",
+    "new": "      s.z = ground(s.x, s.y, s.z) + 0.2;"
    }
   ]
  },

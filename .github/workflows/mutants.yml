@@ -2,8 +2,8 @@
 # from tools/mutants/*.json that must make it fail (tools/check_mutants.py). A check that passes its counterexample tests
 # nothing, however green it is (car_rail, December 2026). The static checks' counterexamples take one runner a few
 # minutes; each browser target's takes a runner of its own, as long as the target itself, so this runs by hand, once a
-# week, and on a push to a branch mutants/<anything> (a session's way to run it on a branch before it lands), never on
-# every push. Its verdicts are the job summary and the artifact mutants-<entry>; nothing is written to the repository.
+# week, and on a push to a branch mutants/<anything> (a session's way to run it on a branch before it lands; a branch
+# mutants/only-<entry>+<entry> runs just those), never on every push. Its verdicts are the job summary and the artifact mutants-<entry>; nothing is written to the repository.
 name: Mutants
 
 on:
@@ -38,6 +38,8 @@ jobs:
         env:
           ONLY: ${{ inputs.only }}
         run: |
+          # (a push to mutants/only-<entry>+<entry> runs just those: the way to try a counterexample or two on a branch)
+          case "$GITHUB_REF_NAME" in mutants/only-*) ONLY=$(echo "${GITHUB_REF_NAME#mutants/only-}" | tr '+' ' ') ;; esac
           python3 tools/check_mutants.py --listed
           all=$(python3 tools/check_mutants.py --plan)
           if [ -n "$ONLY" ]; then all=$(python3 -c 'import json,sys; a=json.loads(sys.argv[1]); o=sys.argv[2].split(); print(json.dumps([x for x in a if x in o or x.split(".")[0] in o]))' "$all" "$ONLY"); fi
