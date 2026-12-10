@@ -193,6 +193,7 @@
     "web/lens.js",
     "web/game/talkcam.js",
     "web/game/perch.js",
+    "web/game/seats.js",
     "web/game/photo.js",
     "web/game/replay.js",
     "web/game/survey.js"
@@ -214,6 +215,7 @@
     ],
     "OEGamePhoto": [],
     "OEGameReplay": [],
+    "OEGameSeats": [],
     "OEGameSurvey": [],
     "OELens": [
      "ROLLOFF",
@@ -248,6 +250,7 @@
      "clock",
      "closeup",
      "closeupEnd",
+     "commissions",
      "dlg",
      "finds",
      "fmtMin",
@@ -307,6 +310,31 @@
      "walk",
      "weather",
      "world"
+    ],
+    "web/game/seats.js": [
+     "$",
+     "FOOT",
+     "G",
+     "S",
+     "W",
+     "blendFrom",
+     "cam",
+     "clock",
+     "dlg",
+     "liftLeft",
+     "lifts",
+     "nav",
+     "perch",
+     "player",
+     "posts",
+     "setClock",
+     "shows",
+     "stage",
+     "touch",
+     "viewBlend",
+     "visitors",
+     "waitRun",
+     "walk"
     ],
     "web/game/survey.js": [
      "A",
@@ -473,6 +501,7 @@
     "web/game/junctions.js",
     "web/game/trips.js",
     "web/game/trains.js",
+    "web/game/helihome.js",
     "web/game/cardrive.js",
     "web/game/pilot.js",
     "web/game/rides.js",
@@ -506,6 +535,7 @@
     ],
     "OEGameCarDrive": [],
     "OEGameHandset": [],
+    "OEGameHeliHome": [],
     "OEGamePilot": [],
     "OEGameRides": [],
     "OEJunctions": [
@@ -519,7 +549,6 @@
     "OETrips": [],
     "OEVehicles": [
      "ferries",
-     "helicopter",
      "load",
      "searchlight"
     ]
@@ -630,6 +659,32 @@
      "touch",
      "voice",
      "walk"
+    ],
+    "web/game/helihome.js": [
+     "G",
+     "H",
+     "QC",
+     "W",
+     "angDiff",
+     "camera",
+     "heliAway",
+     "heliAwayT",
+     "heliHome",
+     "heliHomeLast",
+     "heliHomeWhy",
+     "heliParkT",
+     "heliWait",
+     "inRoad",
+     "nav",
+     "overture",
+     "padCheck",
+     "player",
+     "story",
+     "storyFlown",
+     "vlib",
+     "vopts",
+     "walk",
+     "world"
     ],
     "web/game/pilot.js": [
      "A",
@@ -1448,16 +1503,20 @@
    }
   },
   "finds": {
-   "for": "The field notebook on the walk: the street's small things (manhole covers, stickers, the cat, the shrine's fox, the old city's marks), made round you, noticed by looking or photographed, and the notebook's pages (docs/FINDS.md).",
+   "for": "The field notebook on the walk: the street's small things (manhole covers, stickers, the cat, the shrine's fox, the old city's marks), made round you, noticed by looking or photographed, and the notebook's pages (docs/FINDS.md); and the photographs people ask for on the walk, their notes in the notebook (docs/COMMISSIONS.md).",
    "files": [
     "web/game/findkit.js",
-    "web/game/finds.js"
+    "web/game/finds.js",
+    "web/game/commissions.js"
    ],
    "checks": [
     "walk",
     "finds"
    ],
    "offers": {
+    "OECommissions": [
+     "create"
+    ],
     "OEFindKit": [],
     "OEFinds": [
      "create"

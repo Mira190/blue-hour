@@ -138,6 +138,7 @@ let eyesInside = 0; // (stills taken from inside a building: below)
         // (until none has been loading for 30 frames: a level is fetched when the frame's update finds it in reach, and on a
         // phone that came after the 4 frames this waited, so a phone run's first still at the Ginza station had no station)
         if (g.hero && g.hero()) for (let i = 0, quiet = 0; i < 1200 && quiet < 30; i++) { await new Promise(r => requestAnimationFrame(r)); quiet = g.hero().state().some(h => h.state === 'loading') ? 0 : quiet + 1; }
+        if (g.hero && g.hero()) { const st = g.hero().state().filter(h => h.state === 'loading' || (h.state === 'ready' && !h.shown)); if (st.length) console.log(`SHOT levels not drawn at the still: ${st.map(h => `${h.id} ${h.state}${h.shown ? '' : ' hidden'}`).join(', ')}`); }
         g.Wd.fitShadow(S.pose.look, 300);
         // the frame time on this renderer: the median of nf real frames
         const ts = [];
@@ -150,6 +151,11 @@ let eyesInside = 0; // (stills taken from inside a building: below)
       // the frame it drew before the view was set: a phone run's first still showed the street the walk began on, December 2026)
       const png = await p.evaluate(async () => {
         const g = window.__game, gl = g.renderer, S = window.__shot, f = () => new Promise(r => requestAnimationFrame(r));
+        // (and every draw through the game's camera made from the view, its place and its direction: the film eases the
+        // camera's direction as well as its place, and a phone's first still after a long EVAL faced elsewhere, the street
+        // beside the Ginza station and not the station, though its place was right)
+        const render0 = gl.render;
+        gl.render = function (scene, cam) { if (cam === g.camera) { cam.position.copy(S.pose.pos); cam.lookAt(S.pose.look); cam.updateMatrixWorld(true); } return render0.apply(this, arguments); };
         let drawn = 0, last = gl.info.render.frame;
         for (let i = 0; i < 900 && drawn < 2; i++) {
           await f();
@@ -157,7 +163,9 @@ let eyesInside = 0; // (stills taken from inside a building: below)
           if (gl.info.render.frame !== last) { last = gl.info.render.frame; if (g.camera.position.distanceTo(S.pose.pos) < 0.05) drawn++; }
         }
         if (drawn < 2) console.log(`SHOT camera never drawn at the pose (${drawn} frames drawn there; camera ${g.camera.position.toArray().map(v => v.toFixed(1))}, pose ${S.pose.pos.toArray().map(v => v.toFixed(1))})`);
-        return document.getElementById('game-gl').toDataURL('image/png');
+        const url = document.getElementById('game-gl').toDataURL('image/png');
+        gl.render = render0;
+        return url;
       });
       // PROBE=0.5,0.6;0.7,0.5: what stands along the ray through those points of the frame (fractions from the top
       // left), nearest first: each mesh's name, its material, colour, opacity, glow and share of the sky mirrored

@@ -77,6 +77,8 @@
 //     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
 //   - the field notebook: Hachiko's manhole cover looked at from beside it is not noticed, no slip comes, or the walk's
 //     notebook button does not open it with its page, or it does not close (finds.js; every thing: tools/finds_play.js);
+//   - the commissions: the koban by night from its square in photo mode is not kept on its note, not paid into the purse,
+//     or the notebook's Commissions tab does not show its print (commissions.js; every note: tools/commissions_play.js);
 //   - at the karaoke box's door on Center Gai, the ramen shop's on the lane off it and the bar's in Nonbei Yokocho, a door is not built or does not offer
 //     to go in (karaoke.js, ramen.js; played through: tools/sitdown_play.js);
 //   - at Nonbei Yokocho's west lane (secrets.js) the lanes are not built, or standing in the lane the game does not know it,
@@ -93,6 +95,7 @@
 //   xvfb-run -a node tools/walk_play.js out_dir [WxH] [hour] [sky]     (390x844: a phone, by touch; hour blue|night|live, sky clear|rain)
 const { chromium } = require('playwright');
 const { landPitch } = require('./land_pitch');
+const { deckWalk } = require('./deck_walk');
 const { wholeWatch, wholeReport, carReport, findsReport } = require('./whole_watch.js');
 const { tones, flat } = require('./tone');
 const { skip, whole } = require('./draw_skip');
@@ -701,6 +704,39 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (phone) await press('#g-book .gb-close'); else await p.keyboard.press('Escape');
       await gone('#g-book');
     }
+    { // the commissions (commissions.js; docs/COMMISSIONS.md): a note in the notebook asks for the koban's red lamp after
+      // dark; stood on its square at night, photo mode turned onto it, the shot is kept on the note and paid into the purse,
+      // and the notebook's Commissions tab shows the print; tools/commissions_play.js plays every note
+      const was = await p.evaluate(() => { const g = window.__game; return [g.clock.y, g.clock.m, g.clock.d, g.clock.min]; });
+      const r = await p.evaluate(async () => {
+        const g = window.__game, c = g.commissions, THREE = window.THREE; if (!c) return { why: 'no commissions on the walk' };
+        c.offer('koban');
+        g.setClock(g.clock.y, g.clock.m, g.clock.d, 21 * 60); g.spawn([402, -1020]);
+        for (let i = 0; i < 40; i++) { g.frame(0.05); if (g.dlg.open && g.dlg.quit) g.dlg.quit(); if (i % 10 === 9) await new Promise(q => setTimeout(q, 20)); }
+        const cash = g.purse().balance().cash, w = c.where('koban')[0], ph = g.photo;
+        g.photoMode(true); if (!ph.on) return { why: 'photo mode did not open' };
+        const pose = () => { const cam = g.camera; window.OECine.around(ph.focus, ph.az, ph.dist * Math.cos(ph.pitch), ph.dist * Math.sin(ph.pitch), cam.position); cam.position.y = Math.max(cam.position.y, g.nav.groundBelow(cam.position.x, -cam.position.z, cam.position.y) + 0.4); cam.up.set(0, 1, 0); cam.lookAt(ph.focus); cam.fov = ph.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+        let j = null;
+        for (let a = 0; a < 360 && (!j || j.why); a += 30) { ph.focus.set(w.x, w.z, -w.y); ph.anchor.copy(ph.focus); Object.assign(ph, { az: a * Math.PI / 180, pitch: 0.1, dist: 13, fov: 55 }); pose(); j = c.judge('koban'); }
+        if (j.why) { g.photoMode(false); return { why: `no place on the square met the note (${JSON.stringify(j)})` }; }
+        g.snapPhoto();
+        const e = c.done().koban, paid = g.purse().balance().cash - cash;
+        g.photoMode(false);
+        return { kept: !!e, img: !!(e && e.img), paid, pay: e ? e.pay : 0, d: j.d };
+      });
+      if (r.why) fail(`the commissions: ${r.why}`);
+      else if (!r.kept || !r.img) fail(`the commissions: the koban by night met its note and was not kept with its print (${JSON.stringify(r)})`);
+      else if (r.paid !== r.pay) fail(`the commissions: the koban's note pays ¥${r.pay} and the purse took ¥${r.paid}`);
+      else {
+        ok(`the commissions: the koban by night, from ${r.d} m, kept on its note and ¥${r.paid} paid`);
+        await p.evaluate(() => window.__game.finds.show('@comm')); await shown('#g-book');
+        const pg = await p.evaluate(() => { const e = document.getElementById('g-book'); return { notes: e.querySelectorAll('.gc-note').length, prints: e.querySelectorAll('.gc-note.done img').length }; });
+        if (!pg.prints) fail(`the notebook's Commissions tab has no print (${JSON.stringify(pg)})`); else { ok(`the notebook's Commissions tab: ${pg.notes} notes, ${pg.prints} print(s)`); await shot('7c-commissions'); }
+        if (phone) await press('#g-book .gb-close'); else await p.keyboard.press('Escape');
+        await gone('#g-book');
+      }
+      await p.evaluate(w => { const g = window.__game; g.setClock(w[0], w[1], w[2], w[3]); g.commissions && g.commissions.forget(); }, was);
+    }
     // somewhere to sit and watch the crossing (perch.js; docs/STORY.md "The walk", *Somewhere to sit*): beside the end of
     // Hachiko's wall, E (or a tap on the prompt) sits you on it; seated, the camera stands behind your shoulder and frames
     // the scramble, a drag turns the view, Space held (on a phone the Time-lapse button) runs the evening's clock fast, the
@@ -820,6 +856,9 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       }
       if (process.env.WALK_ONLY === 'sit') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk sit: all passed'); process.exit(errors.length ? 1 : 0); }
     }
+    // (the decks over the roads: stood on, and gone up to from their stairs, issue 212: tools/deck_walk.js. Last in the
+    // first part, as it sets the walker down on each deck)
+    if (PART === 1) { const db = await deckWalk(p, l => { if (l.startsWith('FAIL')) fail(l.slice(5)); else ok(l.slice(5)); }); if (db) console.log(`(${db} deck check(s) failed)`); }
     if (PART === 1) { await pace(); await b.close(); console.log(errors.length ? `FAIL ${errors.length}` : 'ok   the walk\'s first half: the title\'s way in, out on the street, the camera and the seat'); process.exit(errors.length ? 1 : 0); }
   }
   // your car at the kerb and the helicopter on SHIBUYA SKY's roof (docs/STORY.md "The walk": a free ride's own car, a

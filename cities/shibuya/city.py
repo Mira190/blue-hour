@@ -45,7 +45,8 @@ import os
 import urllib.request
 
 import numpy as np
-from shapely.geometry import Point, Polygon
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
 
 import adkit as ad
 import screens
@@ -2127,15 +2128,17 @@ def docomo(K, d):
 
 
 DECK_STEP_M, DECK_TREAD_M, DECK_STAIR_W = 0.16, 0.30, 2.4
+DECK_LANDING = 1.8   # a flight's landing at its head, on to the walkway or the deck (deck_surfaces)
 
 
-def deck_stairs(K):
-    """The stairs down from a deck over a road (buildings.json "decks", pipeline/stations.py; issue 212): every flight
-    OpenStreetMap maps from a deck to the ground (highway=steps on a layer, in cities/<id>/scramble_osm.json), as built,
-    from the ground the game draws (pipeline/levels.py) to the deck's walkway. A straight flight on its mapped line,
-    risers of 16 cm, treads of 30 cm (the flight runs further out from the deck where the mapped line is shorter than
-    that), granite treads on a concrete mass, steel stringers and a handrail on each side. Without them the west exit
-    deck ended in the air."""
+def deck_ways():
+    """The ways up to the decks over the roads (buildings.json "decks", pipeline/stations.py; issue 212), as built: one
+    list for what is drawn (deck_stairs) and what is walked (game_surfaces: each a strip). Every flight OpenStreetMap
+    maps from a deck to the ground (highway=steps on a layer, in cities/<id>/scramble_osm.json), a straight flight on
+    its mapped line from the ground the game draws (pipeline/levels.py) to the deck's walkway, risers of 16 cm and
+    treads of 30 cm (the flight runs further out from the deck where the mapped line is shorter than that); and the
+    walkways up on a layer that join a deck to its stairs (OpenStreetMap's bridge=yes footways), as far as the deck's
+    outline. {"flights": [{foot, f, head, steps, zfoot, ztop}], "walks": [{p0, p1, z}], "decks": [(polygon, z)]}"""
     import json as _json
     import cityctx
     from levels import Levels
@@ -2144,10 +2147,11 @@ def deck_stairs(K):
     G_FWD = cityctx.City(CITY).fwd.transform
     out = os.path.join(root, "web", "data", CITY)
     B = _json.load(open(os.path.join(out, "buildings.json"), encoding="utf8"))
+    W = {"flights": [], "walks": [], "decks": []}
     if not B.get("decks"):
-        return 0
+        return W
     L = Levels(CITY)
-    decks = []
+    decks = W["decks"]
     for si in B["decks"]:
         s = B["s"][si]
         P_ = Polygon(np.asarray(s[4], float).reshape(-1, 2) / 10).buffer(0)
@@ -2160,7 +2164,6 @@ def deck_stairs(K):
         t = w.get("tags", {})
         if t.get("highway") in ("footway", "pedestrian", "path") and w.get("nodes"):
             (up if (t.get("bridge") or t.get("layer") not in (None, "0")) else down).update((w["nodes"][0], w["nodes"][-1]))
-    n = 0
     for w in raw["ways"]:
         t = w.get("tags", {})
         if t.get("highway") != "steps" or not t.get("layer") or len(w["ll"]) < 2:
@@ -2177,16 +2180,51 @@ def deck_stairs(K):
         elif head_up[0] == head_up[1] and P_.distance(Point(*b)) > P_.distance(Point(*a)):
             a, b = b, a                                    # (else the head is the end nearer the deck)
         f = unit(b - a)
-        zfoot = float(L.at(*a))
-        rise = ztop - zfoot
+        rise = ztop - float(L.at(*a))
         if rise < 1.0:
             continue
         steps = int(round(rise / DECK_STEP_M))
-        r = rise / steps
-        run = steps * DECK_TREAD_M
-        foot = b - f * run                                 # (the flight's own length back from the head)
-        zfoot = float(L.at(*foot))
+        foot = b - f * steps * DECK_TREAD_M                # (the flight's own length back from the head)
+        W["flights"].append({"foot": foot, "f": f, "head": b, "steps": steps, "zfoot": float(L.at(*foot)), "ztop": ztop})
+    inside = unary_union([P_ for P_, _ in decks])
+    for w in raw["ways"]:
+        t = w.get("tags", {})
+        if t.get("highway") != "footway" or not t.get("bridge") or len(w["ll"]) < 2:
+            continue
+        pts = [np.array(G_FWD(*q)) for q in w["ll"]]
+        near = [z for P_, z in decks if min(P_.distance(Point(*q)) for q in pts) < 1.5]
+        if not near:
+            continue
+        # (only what lies outside the decks: a segment that runs on into a deck is the deck's own walkway from its
+        # edge on. Drawn whole, its slab and its glass ran on across しぶにしデッキ, and its parapets stood as two glass
+        # walls in the middle of the deck)
+        for p0, p1 in zip(pts[:-1], pts[1:]):
+            rest = LineString([tuple(p0), tuple(p1)]).difference(inside)
+            for g in getattr(rest, "geoms", [rest]):
+                if not g.is_empty and g.length >= 0.5:
+                    c = list(g.coords)
+                    W["walks"].append({"p0": np.array(c[0]), "p1": np.array(c[-1]), "z": max(near)})
+    return W
+
+
+DECK_WALK_HW = 1.5   # a walkway's half width up on a layer (its glass at 1.45)
+
+
+def deck_stairs(K):
+    """The stairs down from a deck over a road and the walkways to them (deck_ways), as built: granite treads on a
+    concrete mass under one sloped soffit, steel stringers and a handrail on each side; a walkway's slab at the deck's
+    walkway level, 3 m wide, with its edge, a glass parapet each side and a steel rail on it, on round steel piers off
+    the surveyed carriageway. Without them the west exit deck ended in the air."""
+    from levels import Levels
+    W = deck_ways()
+    if not W["decks"]:
+        return 0
+    L = Levels(CITY)
+    decks = W["decks"]
+    for fl in W["flights"]:
+        foot, f, steps, zfoot, ztop = fl["foot"], fl["f"], fl["steps"], fl["zfoot"], fl["ztop"]
         r = (ztop - zfoot) / steps
+        run = steps * DECK_TREAD_M
         Pf = frame(foot, f)
         hw = DECK_STAIR_W / 2
         T, M, S = K("granite", "deck_steps"), K("concrete", "deck_steps"), K("steel", "deck_steps")
@@ -2205,41 +2243,55 @@ def deck_stairs(K):
                 block(S, Pf, u0, u0 + DECK_TREAD_M, v - 0.025, v + 0.025, z + 0.85, z + 0.9)
                 if j % 4 == 0:
                     block(S, Pf, u0, u0 + 0.05, v - 0.025, v + 0.025, z, z + 0.88)
-        n += 1
-    # the walkways up on a layer that join a deck to its stairs (OpenStreetMap's bridge=yes footways that the deck's
-    # outline does not take in: しぶにしデッキ's arm to its stair at 370,-1103): a slab at the deck's walkway level, 3 m
-    # wide, with its edge, a glass parapet each side and a steel rail on it
     G, E = K("glass_dark" if "glass_dark" in MATERIALS else "steel_dark", "deck_walk"), K("concrete", "deck_walk")
     import road_ground
     road = road_ground.of_game(CITY).asphalt.buffer(0.6)   # (its piers stand off the surveyed carriageway)
-    for w in raw["ways"]:
-        t = w.get("tags", {})
-        if t.get("highway") != "footway" or not t.get("bridge") or len(w["ll"]) < 2:
-            continue
-        pts = [np.array(G_FWD(*q)) for q in w["ll"]]
-        near = [z for P_, z in decks if min(P_.distance(Point(*q)) for q in pts) < 1.5]
-        if not near:
-            continue
-        z = max(near)
-        for p0, p1 in zip(pts[:-1], pts[1:]):
-            l = float(np.linalg.norm(p1 - p0))
-            if l < 0.5:
+    for wk in W["walks"]:
+        p0, p1, z = wk["p0"], wk["p1"], wk["z"]
+        l = float(np.linalg.norm(p1 - p0))
+        Pw = frame(p0, p1 - p0)
+        block(E, Pw, -0.3, l + 0.3, -DECK_WALK_HW, DECK_WALK_HW, z - 0.9, z)
+        m = max(1, int(round(l / 12.0)))                # a round steel pier every 12 m or so, where it is not in the road
+        for k in range(m + 1):
+            q = p0 + (p1 - p0) * k / m
+            if road.contains(Point(*q)) or any(P_.contains(Point(*q)) for P_, _ in decks):
                 continue
-            if all(any(P_.buffer(-0.5).contains(Point(*q)) for P_, _ in decks) for q in (p0, p1)):
-                continue                                   # (inside the deck: the deck's own walkway)
-            Pw = frame(p0, p1 - p0)
-            block(E, Pw, -0.3, l + 0.3, -1.5, 1.5, z - 0.9, z)
-            m = max(1, int(round(l / 12.0)))                # a round steel pier every 12 m or so, where it is not in the road
-            for k in range(m + 1):
-                q = p0 + (p1 - p0) * k / m
-                if road.contains(Point(*q)) or any(P_.contains(Point(*q)) for P_, _ in decks):
-                    continue
-                zg = float(L.at(*q))
-                block(K("steel_dark", "deck_walk"), frame(q, p1 - p0), -0.25, 0.25, -0.25, 0.25, zg, z - 0.9)
-            for v in (-1.45, 1.45):
-                block(G, Pw, -0.3, l + 0.3, v - 0.03, v + 0.03, z, z + 1.1)
-                block(K("steel", "deck_walk"), Pw, -0.3, l + 0.3, v - 0.05, v + 0.05, z + 1.1, z + 1.16)
-    return n
+            zg = float(L.at(*q))
+            block(K("steel_dark", "deck_walk"), frame(q, p1 - p0), -0.25, 0.25, -0.25, 0.25, zg, z - 0.9)
+        for v in (-1.45, 1.45):
+            block(G, Pw, -0.3, l + 0.3, v - 0.03, v + 0.03, z, z + 1.1)
+            block(K("steel", "deck_walk"), Pw, -0.3, l + 0.3, v - 0.05, v + 0.05, z + 1.1, z + 1.16)
+    return len(W["flights"])
+
+
+def deck_surfaces():
+    """The ways up to the decks as the walking world's strips (deck_ways; issue 212): each flight a strip of its treads
+    from its foot to its head and on a landing of DECK_LANDING m at the walkway's level, onto the walkway or the deck;
+    each walkway a flat strip at its level, end to end. Drawn as landmarks only, a flight's treads (0.3 m deep, under the
+    2 m² a landmark's top must have to be stood on) were each a step of wall, and a walkway 6 m up was a box: from the
+    foot of しぶにしデッキ's stair nobody went up. Each claims its meshes (navcells.js claim: p5_deck_steps, p5_deck_walk);
+    the handrails, outside its half width, and the walkways' glass stay walls."""
+    W = deck_ways()
+    out = []
+    for k, fl in enumerate(W["flights"]):
+        steps, zfoot, ztop = fl["steps"], fl["zfoot"], fl["ztop"]
+        r = (ztop - zfoot) / steps
+        prof = [[-0.6, round(zfoot, 3)], [0.0, round(zfoot, 3)]]
+        for j in range(steps):
+            z = round(zfoot + (j + 1) * r, 3)
+            prof += [[round(j * DECK_TREAD_M + 0.01, 3), z], [round((j + 1) * DECK_TREAD_M, 3), z]]
+        prof.append([round(steps * DECK_TREAD_M + DECK_LANDING, 3), round(ztop, 3)])
+        out.append({"name": f"deck stair {k + 1}", "type": "strip", "origin": [round(float(fl["foot"][0]), 2), round(float(fl["foot"][1]), 2)],
+                    "axis": [round(float(fl["f"][0]), 5), round(float(fl["f"][1]), 5)], "half_width": round(DECK_STAIR_W / 2, 2),
+                    "profile": prof, "thickness": 1.0, "mesh": "p5_deck_steps", "label": "the deck's stairs"})
+    for k, wk in enumerate(W["walks"]):
+        d = wk["p1"] - wk["p0"]
+        l = float(np.linalg.norm(d))
+        out.append({"name": f"deck walkway {k + 1}", "type": "strip", "origin": [round(float(wk["p0"][0]), 2), round(float(wk["p0"][1]), 2)],
+                    "axis": [round(float(d[0] / l), 5), round(float(d[1] / l), 5)], "half_width": 1.4,
+                    "profile": [[-0.3, round(wk["z"], 3)], [round(l + 0.3, 3), round(wk["z"], 3)]], "thickness": 0.9, "mesh": "p5_deck_walk",
+                    "label": "the deck"})
+    return out
 
 
 def districts_meshes(lm):
@@ -4638,7 +4690,7 @@ def game_surfaces(scene):
     out = []
     s = scene["landmarks"].get("suga")
     if not s:
-        return sky_surfaces(scene["landmarks"]["shibuya_sky"]) if "shibuya_sky" in scene["landmarks"] else out
+        return (sky_surfaces(scene["landmarks"]["shibuya_sky"]) if "shibuya_sky" in scene["landmarks"] else out) + deck_surfaces()
     ok = s["otokozaka"]
     out.append({"name": "Suga Shrine 男坂", "type": "strip", "origin": ok["origin"], "axis": ok["axis"], "half_width": ok["half_width"] + 0.2,
                 "profile": ok["profile"], "thickness": 2.0, "mesh": "suga_otoko", "drape": True, "label": "the 男坂"})
@@ -4648,7 +4700,7 @@ def game_surfaces(scene):
     out.append(hall_steps(s))
     if "shibuya_sky" in scene["landmarks"]:
         out += sky_surfaces(scene["landmarks"]["shibuya_sky"])
-    return out
+    return out + deck_surfaces()
 
 
 def hall_steps(s):
