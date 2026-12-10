@@ -248,6 +248,81 @@ def decks(B):
     return sorted(out)
 
 
+
+DECK_STAIR_W = 2.4   # a deck's stair's width (cities/shibuya/city.py deck_stairs)
+DECK_WALK_W = 3.0    # a walkway's width up on a layer, joined to a deck (deck_stairs)
+DECK_REACH_M = 1.5   # a stair's head or a walkway's end this near a deck's outline joins it (as deck_stairs finds them)
+
+
+def deck_openings(B, city, D):
+    """Where a deck's parapet is open (buildings.json "deck_open", by solid: [[x0, y0, x1, y1] in dm, ...]), and where a
+    walker comes onto it (issue 212). The deck was drawn with a glass parapet all round its edge (buildings-geo.js deck())
+    and its stairs and walkways came up to that glass, and the walking world held the whole raised box as solid: from
+    the head of しぶにしデッキ's stair there was nowhere to go. One list for the drawing and the walking world
+    (buildings-geo.js deck(), nav.js): its edge is open
+      - at the head of each flight OpenStreetMap maps up to it (highway=steps on a layer), a stair's width,
+      - where a walkway up on a layer (a bridge=yes footway) crosses its edge or ends at it, a walkway's width,
+      - along an edge it shares with another deck (a deck the survey cut in two parts is one walkway)."""
+    if not D:
+        return {}
+    path = os.path.join(ROOT, "cities", city, "scramble_osm.json")
+    if not os.path.exists(path):
+        return {}
+    from cityctx import City
+    C = City(city)
+    raw = json.load(open(path, encoding="utf8"))
+    polys = {}
+    for k in D:
+        P = Polygon([(B["s"][k][4][2 * i] / 10, B["s"][k][4][2 * i + 1] / 10) for i in range(len(B["s"][k][4]) // 2)]).buffer(0)
+        if not P.is_empty:
+            polys[k] = P
+    out = defaultdict(list)
+
+    def gap(k, q, w):   # open w metres of k's edge round the point of it nearest q
+        b = polys[k].exterior
+        t = b.project(Point(q))
+        a, c = max(0.0, t - w / 2), min(b.length, t + w / 2)
+        pts = [b.interpolate(a)] + [b.interpolate(u) for u in (a + (c - a) * i / 8 for i in range(1, 8))] + [b.interpolate(c)]
+        for p0, p1 in zip(pts[:-1], pts[1:]):
+            out[k].append([round(p0.x * 10), round(p0.y * 10), round(p1.x * 10), round(p1.y * 10)])
+
+    for w in raw["ways"]:
+        t = w.get("tags", {})
+        if len(w.get("ll") or []) < 2:
+            continue
+        pts = [C.fwd.transform(*q) for q in w["ll"]]
+        if t.get("highway") == "steps" and t.get("layer"):
+            for q in (pts[0], pts[-1]):
+                for k, P in polys.items():
+                    if P.exterior.distance(Point(q)) < DECK_REACH_M:
+                        gap(k, q, DECK_STAIR_W + 0.4)
+        elif t.get("highway") == "footway" and t.get("bridge"):
+            line = LineString(pts)
+            for k, P in polys.items():
+                if line.distance(P) > DECK_REACH_M:
+                    continue
+                x = line.intersection(P.exterior)
+                cross = [g for g in getattr(x, "geoms", [x]) if not g.is_empty]
+                for g in cross:
+                    gap(k, (g.centroid.x, g.centroid.y), DECK_WALK_W + 0.2)
+                for q in (pts[0], pts[-1]):
+                    if P.exterior.distance(Point(q)) < DECK_REACH_M and not P.buffer(-0.5).contains(Point(q)):
+                        gap(k, q, DECK_WALK_W + 0.2)
+    ks = sorted(polys)
+    for i, a in enumerate(ks):   # (an edge shared with another deck)
+        for b in ks[i + 1:]:
+            if polys[a].distance(polys[b]) > 0.3:
+                continue
+            for k, o in ((a, b), (b, a)):
+                shared = polys[k].exterior.intersection(polys[o].buffer(0.3))
+                for g in getattr(shared, "geoms", [shared]):
+                    if g.is_empty or g.length < 0.5:
+                        continue
+                    cs = list(g.coords) if hasattr(g, "coords") else []
+                    for p0, p1 in zip(cs[:-1], cs[1:]):
+                        out[k].append([round(p0[0] * 10), round(p0[1] * 10), round(p1[0] * 10), round(p1[1] * 10)])
+    return {str(k): v for k, v in sorted(out.items())}
+
 PLATFORM_M = 8.0   # a roof this near a course is over its platform (an island platform's far edge, 6 m off the rail)
 CANOPY_DM = 8      # a platform's roof: a slab this thick (dm)
 CANOPY_WALL, CANOPY_ROOF = "#c3c6c8", "#9fa3a6"   # its fascia and its sheet: light metal
@@ -525,6 +600,11 @@ def main():
         B["decks"] = D
     else:
         B.pop("decks", None)
+    O = deck_openings(B, a.city, D)
+    if O:
+        B["deck_open"] = O
+    else:
+        B.pop("deck_open", None)
     P = piers(B, game)
     if P:
         B["piers"] = P
