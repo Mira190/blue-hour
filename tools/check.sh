@@ -1149,6 +1149,7 @@ rm -rf "$OUT/keep"
     st roads buslines - '^FAIL|Error' python3 pipeline/bus_lines.py --city "$MAP" --check
     st roads routes - '^FAIL|Error' python3 pipeline/road_routes.py "$MAP" --check
     st roads decks "no building stands on a road the survey has: a deck or a bridge over it stands off the ground" '^FAIL|Error' python3 tools/deck_check.py "$MAP"
+    st night night "no street lamp's head in a deck or a raised building over its road" '^FAIL|Error' python3 tools/night_check.py "$MAP"
     st levels railclear "no building stands in a train's way: the Yamanote Line's envelope outside the stations' boxes" '^FAIL|Error' python3 tools/rail_clear.py "$MAP"
     st levels platforms "every platform at its source's height and edge (cities/shibuya/stations.json, docs/RAIL.md)" '^FAIL|Error' python3 tools/platform_check.py "$MAP"
     st levels railgauge "every track on its line's gauge as built (cities/shibuya/rail_lines.json, docs/RAIL.md), its OpenStreetMap ways and its builders agreeing" '^FAIL|Error' python3 tools/rail_check.py
