@@ -166,7 +166,25 @@ draws its slab, faces, underside and the railing across a free end; `jr_platform
   大宮方面, 4 大崎・新木場方面), its cars, and the English under it. No clock time: a still picture would be wrong at
   every other hour. The platforms' numbers beside it;
 - benches of single moulded seats on a steel beam, back to back down the middle between the columns where the island
-  is 7.5 m wide or more, and a pair of lit drink machines (no brand) at the box's end.
+  is 7.5 m wide or more, and a pair of lit drink machines (no brand) at the box's end, their window lit and the painted
+  body round it lit only by that, about a fifth of the departure boards' light (`pf_vend`; they shared the boards'
+  material and glared as white slabs at night).
+
+Their materials (December 2026). Each tile's joint is a groove in the normal as well as a line in the colour, and each
+tile's tone is a touch its own, 2.5% (`web/world.js` granite `relief`, `tile_vary`: opt-in, so that the granite's one
+program stays one for the rest of the map). After dark the floor is lit in a pool 1.25 m wide under each of the two
+line lights, 2.2 m either side of the middle (`pools`), the rest at an eighth of it, and the lines' reflection is in
+the glaze where a line 4.1 m over the floor mirrors at the eye (`gloss`). The roofs over and beside the islands are
+drawn as built over the city's boxes of them (OpenStreetMap's building=roof, which the city drew as a blank near-white
+underside and a brown wall): as the Yamanote island's photograph of May 2026 shows them, dark grey I-girders across the
+roof every 6 m under a cream ribbed soffit, the line lights in steel housings, a fascia of painted panels 1.2 m wide,
+and the roof's top (`canopies`; a sliver of a few square metres the envelope's carving left of a roof is not drawn). A
+platform's floor, its columns and its seats take 0.45 of the sky's light and the soffit 0.15 to 0.18 (the meshes'
+`sky`, `bounce`): taking it all, the floor and the soffit read as a grey veil after dark and the soffit as blown at
+dusk. 渋谷駅新南口, the station building the Saikyo island runs into, was an office's box with punched windows, dark
+at night; it is clad in aluminium panels 1.5 by 3.6 m with open joints, a glazed band of its concourse lit after dark,
+and a soffit under its raised parts (`south_exit`; its walls that cross an island are left out, where the platform runs
+on into the building). Simplified: its massing is the map's; its entrances, its signs and its stairs are not drawn.
 
 Every word and number is set in an open font (Zen Kaku Gothic New, DotGothic16, Bebas Neue: SIL OFL 1.1) from the
 real information; no operator's logo, artwork or typeface is copied.
@@ -184,11 +202,31 @@ glazed band was opaque glass that glowed, in front of the city's box, whose wall
 stops at the band's foot (`pipeline/stations.py` `TOP`, from the level's own `EDGE_UP`), the band is clear glass
 (`glass_ginza`), and through it the street sees the station inside. The island is laid between OpenStreetMap's two
 tracks of the line (`metro_osm.json`; its platform way 759134298), 107 m long and 6.2 to 13.1 m wide, its floor and
-edges from stations.json `shibuya-ginza`. The platform doors' line runs along both edges, 1.3 m high, under a ceiling
-with three LED lines along it. The interior is drawn in three materials of its own (glass, the lit floor and ceiling,
-the LED lines): each is a program the page builds when the level first shows, and seven were a 2.2 s frame on a
-runner (`mem`). After dark the ceiling and the floor are lit, and the
-band glows with them as a photograph of the station at night shows it.
+edges from stations.json `shibuya-ginza`. The platform doors' line runs along both edges, 1.3 m high.
+
+Since December 2026 the station is open to its roof, as it is built. The roof's glass up the frames' feet and the gables
+are the band's clear glass (`glass_ginza`, where they were an opaque cream glow, `win_ginza`, that read as panels and
+looked the same at dusk as at night), and the flat ceiling at the frames' feet is gone, with the three light lines it
+hung 1.7 m over the floor. Under the vault: the panels' underside (`lamp_ginza_vault`), every frame's depth (its face
+toward the platform in the level, its sides in the fine model, which a phone does not fetch) and a downlight in every
+span inside each crown and each side of the valley, whose light on the platform, the frames and the vault is baked. The
+frames stand flush with the skin outside, and the skin over the crowns is graphite standing-seam metal: the station's
+photographs (below) show the white frames inside, between them a steel lattice and small downlights, no light lines,
+the floor in white tiles, and from Hikarie a dark metal roof with its glazing along the shoulders. The glass is `mirror` (`blender/hero_kit.py`, `web/game/hero.js`): its
+reflection of the sky is laid over the pane at full strength, as the probe's glass of SKY's roof has it, so that at
+dusk the sky's blue is on the glass over the lit station and after dark the station is what it shows. A pane 0.2
+opaque blended in the ordinary way showed a fifth of its reflection. Four materials of its own (glass, the floor, the
+vault, the light lines), one more than before.
+
+Meiji-dori under it: the carriageways of the Scramble's and Miyamasu's levels were laid in `OEAsphalt031d`, Asphalt031
+with its aggregate at 1.5 times its contrast and a touch warm under a normal map at 1.8, and at a few metres they read
+as brown gravel. Now `OEAsphalt031e` (`cities/shibuya/hero.py` `asphalt_texture`): Tokyo's fine dark drainage asphalt,
+the aggregate under the photograph's contrast, neutral, its normal at 0.9. And a one-way carriageway that the game
+drives in two lanes had no paint along it (only a two-way road had its centre line), so Meiji-dori, mapped as two
+one-way carriageways 11 and 13 m wide, ran bare under the station: it has its lane line, broken, between the game's
+two lanes (`hero.py` `markings`), on every such carriageway of both levels. Not done: the east exit's bus apron under
+the station's west end is bare asphalt in the levels, its bays and crossings unmapped; tracing them from the
+orthophoto, as the Hachiko stand was (`terminal_paint.json`), is the next step.
 
 | Figure | Map | Source |
 |---|---|---|
@@ -198,7 +236,7 @@ band glows with them as a photograph of the station at night shows it.
 | Floor over the rail, edge from the track | 1.1 m, 1.4 m | not confirmed; the 1000 series is 2,550 mm wide |
 | Platform doors | fitted, 1.3 m | fitted at every Ginza line station by the end of August 2020 (Tokyo Metro, metroNews 2020-09-04); their type, maker and height at Shibuya not confirmed |
 
-![The Ginza line's station from Meiji-dori at dusk and at night, and from the air at night](images/rail-ginza-desktop.jpg)
+![The Ginza line's station from Meiji-dori at dusk and at night, and from the air at dusk and at night](images/rail-ginza-desktop.jpg)
 
 ![The same on the phone's tier](images/rail-ginza-phone.jpg)
 
@@ -210,10 +248,18 @@ the roof's structure and column spacing, the platform's full length, the stairs'
 (they are inside the box, where the platform is not drawn), the boards' places. The sources above are news and
 company pages: their facts are used, none of their text or pictures.
 
+Photographs set beside the stills (Wikimedia Commons, in `docs/images/ref/`, with their authors, licences and dates in
+`SOURCES.md`): the Ginza line's platform (MaedaAkihiko, CC BY-SA 4.0, 2022) and its roof from Hikarie (Syced, CC0,
+2022); the Yamanote island (Asanagi, CC0, May 2026); the Saikyo island's canopy over its name board (LERK, CC BY-SA 4.0,
+2022); 渋谷駅新南口's gates (MaedaAkihiko, CC0, 2024: no photograph of its outside since the exit moved in 2023 is on
+Commons, so its faces are the general type); a drink machine on a platform at night (CC0, 2025). Commons answered
+most searches with HTTP 429 for an hour (backed off to 240 s); a street-level photograph of the station over
+Meiji-dori since 2020 was not found.
+
 Stills: `tools/views/shibuya-rail.json` (`pf_*`: on each island, across the tracks, along Route 246 on foot and from a
 car, and from the air).
 
-![The islands at dusk and at night on a desktop: the Yamanote's along it, across to it from the Saikyo's, the Saikyo's, Route 246 from a car and on foot](images/rail-platforms-desktop.jpg)
+![The islands on a desktop, dusk over night: the Yamanote's along it, the Saikyo's, across the tracks, Route 246 on foot and from a car](images/rail-platforms-desktop.jpg)
 
 ![The same on the phone's tier](images/rail-platforms-phone.jpg)
 
@@ -279,9 +325,22 @@ now give back the saloon's light, dimmed, as a carriage's glass does at night, w
 ![The same on a phone's tier: the E235's front display enlarged](images/rail-cars-phone.jpg)
 
 Taken with `tools/scramble_shot.js` (views `pf_led`, `pf_across`, `ginza_station` in `tools/views/shibuya-rail.json`, a
-train set standing at its platform through `EVAL`, the desktop at twice the pixels). On a phone, a still of
-`ginza_station` at dusk taken in a run with a long `EVAL` shows the street without the station's level; the stills here
-are from a run without one, and no 1000 series stands at the platform in them.
+train set standing at its platform through `EVAL`, the desktop at twice the pixels). The phone's Ginza stills here are
+from a run without an `EVAL`, and no 1000 series stands at the platform in them: in a run with one, the first still
+had faced the street beside the station. The film eases the camera's direction as well as its place, and the
+harness held its place alone; every draw through the game's camera at a still is now made from the view, place and
+direction (`scramble_shot.js`).
+
+## What a phone is spared
+
+Main went red on a phone's GPU memory at frame 5 (262.1 MB of 262) after the rail work of December 2026. Played here
+on the phone's tier, drawn as main's full tier draws it, against the last green main, the rail's own share of that
+beat was 2.2 MB: the 1000 series' near copies (a head car's 0.9 MB, sent when a train first came within 15 m and held
+for good, and a middle car's) and the car pools' floats; the rest of the difference was which people the crowd had
+loaded. So, on a phone's lean tier: the 1000 series draws its far copy alone (its cars run on a viaduct and in a station
+a phone's player is seldom within 15 m of); a stock's near copy is given back 20 s after its last car near; the
+displays are the plain lit panel. And on every tier the cars' normals are kept in 16 bits and their occlusion in 8
+(`trains.js` `flat`), the same to the eye. Frame 5 here, the crowd's share taken out: 254.3 MB before, 251.4 after.
 
 ## The Inokashira line
 

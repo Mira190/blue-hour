@@ -180,6 +180,19 @@ window.OEHero = (function () {
             .replace('#include <premultiplied_alpha_fragment>', '#include <premultiplied_alpha_fragment>\n#ifdef PREMULTIPLIED_ALPHA\n  gl_FragColor.rgb += oeSpec * (1.0 - gl_FragColor.a);\n#endif');
         };
       }
+      // Glass with no probe that mirrors the sky all the same (hero_kit "mirror": the Ginza line's station, December 2026,
+      // the stations' pass): its reflection laid over the pane at full strength as the probe's glass has it, so
+      // that at dusk the sky's blue is on the glass over the lit station behind it; with ordinary blending a pane 0.2
+      // opaque showed a fifth of it, and the glass read as the light behind it alone, the same at dusk as at night
+      else if (m.userData.mirror && m.transparent) {
+        m.premultipliedAlpha = true;
+        const prev = m.onBeforeCompile;
+        m.onBeforeCompile = (sh, r) => {
+          prev.call(m, sh, r);
+          sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'vec3 oeSpec = reflectedLight.indirectSpecular;\n#include <opaque_fragment>')
+            .replace('#include <premultiplied_alpha_fragment>', '#include <premultiplied_alpha_fragment>\n#ifdef PREMULTIPLIED_ALPHA\n  gl_FragColor.rgb += oeSpec * (1.0 - gl_FragColor.a);\n#endif');
+        };
+      }
       m.needsUpdate = true;
     }
 

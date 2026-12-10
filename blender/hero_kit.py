@@ -479,6 +479,8 @@ def build_blender(geo, bakes, materials, atlas_path=None, name="hero", origin=(0
             m["tint"] = list(spec["tint"])
         if spec.get("sky") is not None:   # (how much of the sky's picture the surface mirrors: see hero.js)
             m["sky"] = float(spec["sky"])
+        if spec.get("mirror"):            # (glass whose reflection is laid over it at full strength: see hero.js)
+            m["mirror"] = True
         if spec.get("tex"):
             T = fetch_texture(spec["tex"])
             tc = nt.nodes.new("ShaderNodeTexImage"); tc.image = image(T["Color"])
