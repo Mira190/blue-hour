@@ -152,7 +152,8 @@ window.OECommissions = (function () {
         if (!r.why) {
           if (img === null) { try { const k = document.createElement('canvas'), w = 480; k.width = w; k.height = Math.round(w * canvas.height / Math.max(1, canvas.width)); k.getContext('2d').drawImage(canvas, 0, 0, k.width, k.height); img = k.toDataURL('image/jpeg', 0.72); } catch (e) { img = ''; } }
           kept(c, img); met.push(id);
-        } else if (r.why !== 'out' && r.why !== 'none' && r.why !== 'nocat' && r.why !== 'far' && !miss) miss = { c, why: r.why };
+        // (the word is for the note whose subject is nearest the frame's middle: the one the shot was of, not the first open)
+        } else if (r.why !== 'out' && r.why !== 'none' && r.why !== 'nocat' && r.why !== 'far') { const k = Math.hypot(r.x || 0, r.y || 0); if (!miss || k < miss.k) miss = { c, why: r.why, k }; }
       }
       if (met.length) {
         const P = o.purse && o.purse(), pay = met.reduce((s, id) => s + LIST.find(q => q.id === id).pay, 0);
