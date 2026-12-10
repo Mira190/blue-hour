@@ -1392,6 +1392,12 @@ ${PAT_GLSL}`)
       mesh.frustumCulled = false;
     }
     const root = new THREE.Group();
+    // (a figure's root only turns about the vertical, and the game sets that turn as rotation.y alone. In three.js's
+    // default order a quaternion written to it (a replay's playback and its restore, an attach() into or out of a
+    // car or the helicopter) comes back as an Euler (pi, pi - y, pi) for a turn past 90 degrees, and rotation.y set
+    // after it turned the figure half round: seated, the legs were laid back into Hachiko's bed (issue 312). In
+    // order YXZ a turn about the vertical is (0, y, 0) whatever it is)
+    root.rotation.order = 'YXZ';
     root.userData.whole = true; // (drawn whole or not at all: world.js gate, issue 241)
     root.add(model);
     const mixer = new THREE.AnimationMixer(model), act = {};

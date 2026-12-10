@@ -3349,7 +3349,7 @@ what it was (mean 0.32: no band); and this project's pictures at their own size:
 | Picture | BC7, opaque | as a cut-out (colour, alpha) | Phone's ASTC, for comparison |
 |---|---|---|---|
 | a ground tile | 45.5 dB | 36.4, 34.1 | 39.6 |
-| the signs' atlases (`atlas`, `scramble`, `yongen`) | 44.1, 44.0, 47.0 | 39.4 to 41.8 | 35.6 to 47.8 over all pictures |
+| the signs' atlases (`atlas`, `scramble`, `sangenjaya`) | 44.1, 44.0, 47.0 | 39.4 to 41.8 | 35.6 to 47.8 over all pictures |
 | the screens' programmes | 45.1 | 40.2, 41.8 | |
 | the far trees' leaves | 46.1 | 39.2, 40.9 | |
 | a body of the cast | 47.9 | | |
