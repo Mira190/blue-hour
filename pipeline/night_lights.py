@@ -42,6 +42,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FOOT_CLASSES = ["pedestrian", "footway", "steps"]  # lit; tracks (path) and cycleways are left dark
 CLASSES = ["motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "living_street"]
 XY, Z = 0.25, 0.1  # metres per unit
+VERSION = 1         # (of what build() makes from its inputs: night.json's "sha256" is over it and them)
 COVER_M = 4.0       # the covers' cell (m)
 DECK_RISE = 3.0     # a line this far over the ground is on a deck (web/game/decks.js RISE 2.5, night.js onGround 3)
 DECK_THICK = 0.9    # a deck's slab under its surface (decks.js THICK)
@@ -229,25 +230,37 @@ def build(cid, game):
            "foot_classes": FOOT_CLASSES, "foot": pack(foot), "foot_pts": pack(foot_pts), "style": style}
     if os.path.exists(os.path.join(ROOT, "web", "data", cid, "buildings.json")):
         out["covers"] = pack_covers(*covers(cid, game))
+    out["sha256"] = inputs_sha(cid, game)
     print(f"{cid}: {len(roads) // 3} roads, {n0} points simplified to {len(pts) // 3}, {len(lamps) // 3} mapped lamps,"
           f" {len(foot) // 3} lit footways ({len(foot_pts) // 3} points),"
           f" keeps {style['keep']}, {out.get('covers', {}).get('n', 0)} covered cells of {COVER_M:.0f} m")
     return out
 
 
+def inputs_sha(cid, game):
+    """What night.json is made from: the game's roads, ways on foot, lamps, keep side and terrain, the buildings' solids
+    (the covers), the city's night block, and VERSION. A hash, so that the checks need no rasterio (as skyvis.py)."""
+    import hashlib
+    d = os.path.join(ROOT, "web", "data", cid)
+    h = hashlib.sha256(f"oe-night-{VERSION}".encode())
+    h.update(json.dumps([game["paths"], game.get("props", {}).get("street_lamp"), game.get("keep"), (game.get("rail") or {}).get("tram"),
+                         game["terrain"]], sort_keys=True, separators=(",", ":")).encode())
+    bp = os.path.join(d, "buildings.json")
+    if os.path.exists(bp):
+        h.update(json.dumps(json.load(open(bp, encoding="utf8"))["s"], separators=(",", ":")).encode())
+    cfg = json.load(open(os.path.join(ROOT, "cities", cid, "city.json"), encoding="utf8"))
+    h.update(json.dumps([cfg.get("country"), cfg.get("night")], sort_keys=True).encode())
+    return h.hexdigest()
+
+
 def stale(cid):
-    """None if web/data/<cid>/night.json is what the map gives now, else why not."""
+    """None if web/data/<cid>/night.json was made from the map as it is now (its inputs' hash), else why not."""
     d = os.path.join(ROOT, "web", "data", cid)
     try:
         have = json.load(open(os.path.join(d, "night.json"), encoding="utf8"))
     except (OSError, ValueError):
         return "missing"
-    import contextlib
-    import io
-    with contextlib.redirect_stdout(io.StringIO()):
-        now = build(cid, json.load(open(os.path.join(d, "game.json"), encoding="utf8")))
-    diff = [k for k in sorted(set(have) | set(now)) if have.get(k) != now.get(k)]
-    return f"stale ({', '.join(diff)})" if diff else None
+    return None if have.get("sha256") == inputs_sha(cid, json.load(open(os.path.join(d, "game.json"), encoding="utf8"))) else "stale"
 
 
 def write(out_dir, game):

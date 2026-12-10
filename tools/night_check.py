@@ -45,7 +45,16 @@ def main(argv):
     if not cv:
         fails.append("night.json has no covers")
     else:
-        meta, under = night_lights.covers(city, game)
+        # (the covers as night.json has them, decoded as web/night.js does: no rasterio on the runners)
+        import base64
+        dec = lambda b64: np.frombuffer(base64.b64decode(b64), "<i2")
+        meta = {k: cv[k] for k in ("x0", "y1", "cell", "nx", "ny")}
+        under = np.full((meta["ny"], meta["nx"]), np.nan)
+        R, Z = dec(cv["runs"]), dec(cv["z"]) / 10
+        k = 0
+        for i in range(0, len(R), 3):
+            under[R[i], R[i + 1]:R[i + 1] + R[i + 2]] = Z[k:k + R[i + 2]]
+            k += R[i + 2]
         frame = json.load(open(os.path.join(d, "scene.json"), encoding="utf8"))["frame"]
         ground = night_lights.terrain_of(game, frame)
         def cover(x, y):
