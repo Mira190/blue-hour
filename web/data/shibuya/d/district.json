@@ -15,7 +15,7 @@
   "buildings": 12752,
   "solids": 14438,
   "skyline": 1047,
-  "meshes": 181,
+  "meshes": 182,
   "skyline_meshes": 0,
   "materials": 148,
   "quests": [
@@ -64,14 +64,14 @@
  "files": {
   "buildings.bin": 887303,
   "game.bin": 284228,
-  "landmarks.bin": 500534,
+  "landmarks.bin": 500392,
   "places.bin": 83701,
   "scene.bin": 33071,
   "shore.png": 4935,
   "vis.bin": 233727,
   "woods.webp": 191728
  },
- "bytes": 2219227,
- "whole_bytes": 4984656,
- "sha256": "6fb8a268064a7b6008f67defcf650fa24c3273473ecb53328911eb8043e9f803"
+ "bytes": 2219085,
+ "whole_bytes": 4984764,
+ "sha256": "088c9e88ff12e97dd07d85b7fac90174920cc184ede48108650da1fd6c6bd03e"
 }
