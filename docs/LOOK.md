@@ -1074,8 +1074,9 @@ share so that a tower would not read as a pale block. Now a far tower takes the 
 evening, a tower of flats or a hotel fills, each building 0.3 to 1.7 times the share), keeps the whole of its light at a
 distance, and lights its floors in groups a pixel or more high and its runs in groups a pixel or more wide (powers of
 two, so a group keeps its floors as the camera nears), each group lit at the building's share: bands of lit and dark
-floors, steady as the camera moves, rather than one even tone. Stills from 400 and 500 m at 18:30 and 21:00, desktop
-and phone, before and after: the branch `far-lights-281`'s report.
+floors, steady as the camera moves, rather than one even tone. Stills from 400 and 500 m at 18:30 and 21:00, before
+and after: `docs/images/far-lights-281-desktop.jpg`, and `docs/images/far-lights-281-phone.jpg` with a finer grouping
+(groups from 0.7 of a pixel) beside the one taken, for the owner to judge.
 
 ## Frame time by tier
 
