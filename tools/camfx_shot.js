@@ -6,6 +6,7 @@
 // Writes <out>/<city>-camfx-{sharp,dof,crane-1,crane-2}.png and prints the frames' mean luma, and how much the
 // depth of field changed the frame (mean absolute difference from the sharp one, 0-255). PORT picks the server.
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const fs = require('fs');
 const path = require('path');
 const [,, city = 'shibuya', outDir = '.', size = '1440x900'] = process.argv;
@@ -24,7 +25,7 @@ const [w, h] = size.split('x').map(Number);
   p.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   fs.mkdirSync(outDir, { recursive: true });
   const grab = async name => {
-    const url = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+    const url = await drawnStill(p);
     const file = path.join(outDir, `${city}-camfx-${name}.png`);
     fs.writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
     return url;

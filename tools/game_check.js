@@ -24,6 +24,7 @@
 // time zone, so a game that starts at the live hour plays the same traffic and light on every run;
 // tools/check.sh pins it (GAME_TIME=live leaves the real clock).
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -86,7 +87,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   const shot = async name => {
     if (process.env.DIGEST) console.log(`digest ${name}: ${await digest()}`);
-    const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+    const png = await drawnStill(p);
     fs.writeFileSync(path.join(outDir, `${city}-${name}.png`), Buffer.from(png.split(',')[1], 'base64'));
   };
   const check = (ok, what) => { if (process.env.DIGEST === '2') p.evaluate(w => { window.__lastCheck = w; }, what.slice(0, 80)).catch(() => {}); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) fails.push(what); };

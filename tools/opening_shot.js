@@ -6,6 +6,7 @@
 //   cd web && python3 -m http.server 8800 &
 //   xvfb-run -a node tools/opening_shot.js shibuya out_dir [1440x900] [11:00,sunset+20,night]
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -33,7 +34,7 @@ const [W, H] = size.split('x').map(Number);
     const n = t.replace(/[:+]/g, '');
     const shot = async name => {
       await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-      const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+      const png = await drawnStill(p);
       fs.writeFileSync(path.join(outDir, `${city}-open-${n}-${name}-${tag}.png`), Buffer.from(png.split(',')[1], 'base64'));
     };
     for (let k = 0; k < 10; k++) { // (Play again until the crane has begun: a click before the title is ready is lost)
