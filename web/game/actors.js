@@ -1815,6 +1815,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // keeps the offset (p.lat). The square's crowd steps apart in plazaStep; two waiting at a kerb on their footways stood
     // 0.37 m through each other at the Scramble's north-east corner, main's story on 8186ca5, issue 187)
     let umbAny = false, umbSeen = false; // (any umbrella up among the crowd, the last frame: only then is a head looked for under a canopy)
+    const canopyStat = { across: 0, along: 0, held: 0 }; // (steps taken across the footway, along it when across was refused, and neither: tools/umbrella_kerb.js)
+    api.canopyStat = canopyStat;
     function canopyAcross(i, q, dt, bodies = false) {
       const mx = q.x + (q.ucx || 0), my = q.y + (q.ucy || 0), c1 = Math.floor(q.x / CELL), r1 = Math.floor(q.y / CELL);
       let sx = 0, sy = 0;
@@ -1844,19 +1846,34 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // it came to nothing, and a head stood 0.02 m inside the canopy in front of it, main's walk2 twice, issue 238)
       if (Math.abs(d) < 1e-3 && Number.isFinite(sx) && Math.hypot(sx, sy) >= 1e-3) d = Math.hypot(sx, sy) * ((q.lat || 0) < 0 ? -1 : 1);
       if (!(Math.abs(d) >= 1e-3)) return; // (and nothing where the walker has no heading yet: a NaN taken into its place lost it from the street, issue 187)
+      // (where the step across is refused (the footway's edge, a wall, a carriageway, someone in the way), a step along the
+      // footway instead, by the same rules: two stood at a corner where two footways meet, each blocked across by the
+      // other's footway or the road, stood with their canopies 0.45 m through each other, story3 on far-lights-281, #238)
+      const along = () => {
+        canopyStat.held++;
+        let a = sx * q.hx + sy * q.hy;
+        if (!(Math.abs(a) >= 1e-3)) a = Math.hypot(sx, sy) * ((q.i ?? i) % 2 ? 1 : -1);
+        if (!(Math.abs(a) >= 1e-3)) return;
+        a = Math.sign(a) * Math.min(Math.abs(a), 0.6 * dt);
+        const L = net.L[q.line], ns = q.s + (q.dir || 1) * a, x = q.x + q.hx * a, y = q.y + q.hy * a;
+        if (!L || ns < 0 || ns > L.len) return;
+        if ((clear && !clear(x, y, q.z)) || keepRoom(x, y, 0.5) < Math.min(0.35, keepRoom(q.x, q.y, 0.5)) || !bodyClear(i, q.x, q.y, x, y, 0.42)) return;
+        { const R = api.crossings && api.crossings.road; if (R && R(x, y) && !R(q.x, q.y)) return; }
+        q.s = ns; q.x = x; q.y = y; canopyStat.along++; canopyStat.held--;
+      };
       d = Math.sign(d) * Math.min(Math.abs(d), 0.6 * dt);
       // (within the footway, or at a scramble's kerb within the crosswalk's width the crowd is spread across there, walk():
       // bounded by the footway's half width at the Scramble's kerb, a stood pair could not step apart, issue 238)
       const l = net.L[q.line], X = api.crossings && api.crossings.byLine.get(q.line), atScr = X && X.some(x => x.scramble && Math.abs(x.s - q.s) < x.kerb + 5);
       const hw = Math.max(1, (FOOTW[l && l.c] || 3) / 2, atScr ? SCR_HW : 0), lat = (q.lat || 0) + d;
-      if (Math.abs(lat) > hw && Math.abs(lat) > Math.abs(q.lat || 0)) return;
+      if (Math.abs(lat) > hw && Math.abs(lat) > Math.abs(q.lat || 0)) return along();
       const x = q.x + nx * d, y = q.y + ny * d;
-      if ((clear && !clear(x, y, q.z)) || keepRoom(x, y, 0.5) < Math.min(0.35, keepRoom(q.x, q.y, 0.5)) || !bodyClear(i, q.x, q.y, x, y, 0.42)) return;
+      if ((clear && !clear(x, y, q.z)) || keepRoom(x, y, 0.5) < Math.min(0.35, keepRoom(q.x, q.y, 0.5)) || !bodyClear(i, q.x, q.y, x, y, 0.42)) return along();
       // (and never off the pavement into a carriageway: a stood walker stepped out of another's body at the Scramble's
       // western arm stood in the lane, and a car waited on them 150 s, tools/check.sh roads, issue 187)
-      { const R = api.crossings && api.crossings.road; if (R && R(x, y) && !R(q.x, q.y)) return; }
+      { const R = api.crossings && api.crossings.road; if (R && R(x, y) && !R(q.x, q.y)) return along(); }
       q.lat = lat; if (q.lim != null) q.lim += d; q.x = x; q.y = y;
-      q.cHold = 1; q.cDir = Math.sign(d); // (and kept: walk() pulls it no way back that way for a second, issue 238)
+      q.cHold = 1; q.cDir = Math.sign(d); canopyStat.across++; // (and kept: walk() pulls it no way back that way for a second, issue 238)
     }
     function bodyClear(self, x0, y0, x, y, r) {
       const c0 = Math.floor(x / CELL), r0 = Math.floor(y / CELL);

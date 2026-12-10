@@ -66,6 +66,8 @@ const { measure } = require('./umbrella_held');
     for (const l of m.lines) console.log(l);
     const rims = m.lines.filter(l => /^  (FAIL|\(brushing\)) a rim /.test(l)).length;
     console.log(`run ${run + 1}: ${m.n} umbrellas, ${rims} rims inside another canopy, ${m.bad.length} failing, ${errors.length} page errors`);
+    const cs = await p.evaluate(() => { const c = window.__game.crowd; return c && c.canopyStat ? Object.assign({}, c.canopyStat) : null; });
+    if (cs) console.log(`  the stood crowd's steps out from under a canopy so far: ${cs.across} across the footway, ${cs.along} along it where across was refused, ${cs.held} refused both ways`);
     if (m.bad.length || errors.length || !m.n) fail++;
     await p.close();
   }
