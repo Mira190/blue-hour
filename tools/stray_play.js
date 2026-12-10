@@ -40,7 +40,8 @@ const HOUR = { hachiko: 10 * 60, viaduct: 15 * 60, vending: 19 * 60, nonbei: 22 
   const frames = (n, dt = 0.05) => G(async ([n, dt]) => { const g = window.__game; for (let i = 0; i < n; i++) { g.frame(dt); g.stray.update(dt); if (g.finds) g.finds.update(dt); if (i % 8 === 7) await new Promise(r => setTimeout(r, 15)); } }, [n, dt]);
   // (a still of her: photo mode's lens on her from her front quarter, low, as a photographer crouches to a cat; the world held)
   const catShot = async name => {
-    await G(() => { const g = window.__game, c = g.stray.cat, ph = g.photo; if (!c) return; g.photoMode(true); if (!ph.on) return;
+    await hush(); // (a talk of the walk's people up: photo mode waits for it)
+    const opened = await G(() => { window.__catEye = null; const g = window.__game, c = g.stray.cat, ph = g.photo; if (!c) return false; g.photoMode(true); if (!ph.on) return false;
       ph.focus.set(c.x, c.z + 0.16, -c.y); ph.anchor.copy(ph.focus);
       // (the eye 1.5 m off her front quarter, 0.45 m up: as photo.js framePhoto turns an eye and a look into its orbit)
       // (the first of her front quarters, her sides and her back from which nothing solid stands between: a viaduct's pier)
@@ -54,12 +55,16 @@ const HOUR = { hachiko: 10 * 60, viaduct: 15 * 60, vending: 19 * 60, nonbei: 22 
       window.__catEye = eye ? [eye.x, -eye.z, eye.y] : null;
       if (!eye) eye = eyeAt(c.h + 0.6, 1.5, 0.45);
       const q = window.OECine.polar(ph.focus, eye);
-      Object.assign(ph, { az: q.az, pitch: Math.atan2(q.h, Math.max(0.1, q.dist)), dist: eye.distanceTo(ph.focus), fov: 40 }); for (let i = 0; i < 3; i++) g.frame(0); });
+      Object.assign(ph, { az: q.az, pitch: Math.atan2(q.h, Math.max(0.1, q.dist)), dist: eye.distanceTo(ph.focus), fov: 40 }); for (let i = 0; i < 3; i++) g.frame(0); return true; });
+    if (!opened) { fail(`${name}: photo mode did not open for her still`); return; }
+    // (photo mode's lens is placed by the page's own drawn frames, game.js photoCamera, not by __game.frame: a phone's software
+    // renderer draws one a few seconds, so the lens is waited for, as close to the eye as photo mode will let it come)
+    await p.waitForFunction(() => { const e = window.__catEye, c = window.__game.camera.position; return !e || Math.hypot(e[0] - c.x, e[1] + c.z) < 0.3; }, null, { timeout: 30000, polling: 250 }).catch(() => {});
+    await p.waitForTimeout(900);
+    await p.screenshot({ path: `${out}/${name}-${VW}x${VH}.jpg`, type: 'jpeg', quality: 82, timeout: 120000 });
     // (photo mode's lens where it was put: under a viaduct it was lifted onto the deck 8 m up, nav.js eyeGround)
     { const e = await G(() => window.__catEye), c = await G(() => { const q = window.__game.camera.position; return [q.x, -q.z, q.y]; });
       if (e && Math.hypot(e[0] - c[0], e[1] - c[1], e[2] - c[2]) > 0.6) fail(`${name}: photo mode's lens is at ${c.map(v => v.toFixed(2))}, not where it was put (${e.map(v => v.toFixed(2))})`); }
-    await p.waitForTimeout(900);
-    await p.screenshot({ path: `${out}/${name}-${VW}x${VH}.jpg`, type: 'jpeg', quality: 82, timeout: 120000 });
     await G(() => { const g = window.__game; if (g.photo.on) g.photoMode(false); if (g.cine.active) g.cine.skip(); for (let i = 0; i < 10; i++) g.frame(0.05); }); // (the crane back to the chase camera skipped, as a player's next press does)
   };
   if (!(await G(() => !!window.__game.stray))) { fail('no stray on the walk (window.__game.stray)'); await b.close(); process.exit(1); }

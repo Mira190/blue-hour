@@ -111,6 +111,25 @@ No other game is named or copied. She is this game's own cat.
 - `tools/cat_shot.js`: her model by itself in each clip from four sides, and beside the Akita, for the eye.
 - `tools/walk_play.js` has her beat on the walk's own play.
 
+![Her four places at their hours, met, fed and leading, on a desktop](images/calico-1440x900.jpg)
+![The same on a phone](images/calico-390x844.jpg)
+![Her model in each clip, from four sides and beside the Akita (tools/cat_shot.js)](images/calico-model.jpg)
+
+## What she found on the way
+
+- **Photo mode could not be used under a viaduct or a deck.** Its lens was kept off the ground with `nav.groundBelow`,
+  which is a flying body's rule: the top of any building or pier over the point, whatever its height, so that a
+  helicopter never comes down under a roof. Under the Ginza line's viaduct the lens was lifted 8 m onto the deck, and the
+  same held under every deck, slab and station building over a street. The cause was the rule, so the rule was added:
+  `nav.eyeGround`, an eye's ground, where a solid wholly over the eye is a ceiling and one the eye is inside lifts it
+  out over its top. Photo mode, the replay's camera and the wardrobe's camera use it (`photo.js`, `replay.js`,
+  `wardrobe.js`); the helicopter, the parachute and the cars keep `groundBelow`. `tools/stray_play.js` fails when photo
+  mode's lens is not where it was put.
+- **On a phone she stands 4 cm over the paving at Hachiko's plinth**, as every walker there does: the low tier never
+  fetches a hero level's fine parts (`hero.js`), and the setts the walking grid stands on are among them, laid 4 cm over
+  the slab the phone draws. The play allows 5 cm on the low tier and says why; whether a phone should draw the setts'
+  height in its coarse slab is the hero level's question (docs/HERO.md), not hers.
+
 ## Left open
 
 - Her voice: a chirp when she knows you, a purr at the dish. Every sound is made on the audio thread (docs/SOUND.md);
