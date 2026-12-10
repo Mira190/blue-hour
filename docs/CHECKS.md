@@ -607,8 +607,11 @@ frames drew the street in software at every animation frame, on the cores the le
 check reads where the car stops and the rails' triangles, never a picture, so its page now runs its frames without
 their draw calls (`tools/draw_skip.js`, `DRAW=1000`; `DRAW=1` draws every frame as before): the Scramble's level ready
 in 22 s for 142, the whole check 79 s for 286, the same 33 drives, none through a rail. The car stops where it did with
-every frame drawn (0.2 to 0.4 m short of the rail, drive by drive). `OFF=1` (`nav.pushFence` off) no longer makes a
-car go through, drawn or not: the rails hold the car by more than the fence now, and the switch tests nothing.
+every frame drawn (0.2 to 0.4 m short of the rail, drive by drive). `OFF=1` (`nav.pushFence` off) no longer made a
+car go through, drawn or not: the kerb held every drive short of the rail, and the walls' world holds the rails too. So
+since 10 December each drive is played first with nothing solid but the floor and counts only where that one goes
+through, from the road's side and the pavement's, and `OFF=1` takes both away: it fails, as a counterexample must
+(docs/LEARNING.md, "Verify the verifiers"; `tools/check_mutants.py`).
 On the runners `ride2` (`ride_rails`, `car_rail`, `deck_drive`, `car_call`, the koban) took 44 min on run 48421373659
 and 25 min on run 48450369048, where `car_rail` was the one change: the same five plays, all passing.
 

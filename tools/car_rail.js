@@ -1,9 +1,16 @@
 // Your car driven at the guard rails a hero level draws (the owner's report, 27 November 2026: the car stood with the
-// white pipes through its bonnet at the Scramble's kerb). At every few metres of rail on the carriageway's side, your car
-// is put 5 m off it, facing it, and driven at it, W held, for two seconds of the game; then its body, as drawn, is held
-// against the rails' points (tools/rails_drawn.js inBox, drawn in by 0.15 m). Exits 1 on a car with a rail inside it.
+// white pipes through its bonnet at the Scramble's kerb). At every few metres of rail, your car is put off it, facing it,
+// and driven at it, W held, for two seconds of the game; then its body, as drawn, is held against the rails' points
+// (tools/rails_drawn.js inBox, drawn in by 0.15 m). Exits 1 on a car with a rail inside it.
+// Each drive is played twice: first with nothing solid to the car but its floor (nav.pushFence and nav.push, the walls'
+// world, both off), then as the game has it. A drive counts ("live") only where the first goes through the rail: one held
+// short of it without them tests nothing. The rails hold a car twice, as fences (nav.pushFence) and as the hero level's
+// landmark solids (nav.push), so the old switch, pushFence off, stopped nothing, and the check passed with the rails' push
+// taken out of cars.js (10 December 2026; docs/LEARNING.md, "Verify the verifiers"). The car is driven at each rail from
+// both sides, the road's and the pavement's, and the check fails when fewer than LIVE (6) drives were live.
 //   python3 -m http.server 8800 --directory web &
-//   node tools/car_rail.js [level=scramble] [every=6]        (OFF=1: the rails not solid to the car, nav.pushFence off;
+//   node tools/car_rail.js [level=scramble] [every=6]        (OFF=1: nothing solid in the second drive either, the
+//                                                            counterexample, which must fail: tools/check_mutants.py;
 //                                                            DRAW=1: every frame of the page drawn)
 const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
@@ -28,7 +35,7 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
   await startPlay(p, { asIs: true });
   await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 200 && g.arriving && g.arriving(); i++) { g.settleArrival(); g.advance(0.1); } if (g.cine && g.cine.active) g.cine.skip(); });
   await p.evaluate(railsInPage);
-  const R = { tried: 0, through: [] };
+  const R = { tried: 0, live: 0, through: [] };
   for (const LEVEL of LEVELS.split(',')) {
   const r = await p.evaluate(async ([id, EVERY, OFF]) => {
     const g = window.__game, H = g.hero(), L = H.levels.find(q => q.h.id === id), pl = g.player;
@@ -41,11 +48,10 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
     for (let t = 0; !g.myCar() && t < 120; t++) { await new Promise(r => setTimeout(r, 500)); g.frame(1 / 30); }
     const tCar = Date.now() - t0 - tLevel, td = Date.now();
     const mc = g.myCar(); if (!mc) return { err: 'no car' };
-    if (OFF) g.nav.pushFence = null;
     window.__rails.levels();
     const all = []; for (const l of window.__rails.cells()) if (l[3] && Math.hypot(l[0] - x, l[1] - y) < L.h.r) all.push(l);
     const road = (px, py) => { const q = g.roadNet.nearest(px, py, 12); return q && q.d < 3.5; };
-    const out = { rails: all.length, tried: 0, through: [] }, done = new Set();
+    const out = { rails: all.length, tried: 0, live: 0, through: [] }, done = new Set();
     let m = 0;
     for (const [px, py, pz] of all) {
       const k = `${Math.floor(px / 3)},${Math.floor(py / 3)}`; if (done.has(k)) continue; done.add(k);
@@ -55,32 +61,55 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
       let sxx = 0, sxy = 0, syy = 0, mx = 0, my = 0; for (const q of P) { mx += q[0]; my += q[1]; } mx /= P.length; my /= P.length;
       for (const q of P) { const dx = q[0] - mx, dy = q[1] - my; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; }
       const a = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+      // (the road's side, the car 5 m off; and the pavement's, the car's nose a metre off, where no kerb stands between)
       let side = 0; for (const sgn of [1, -1]) if (road(px + nx * sgn * 5, py + ny * sgn * 5)) { side = sgn; break; }
       if (!side) continue;
-      const sx = px + nx * side * 5, sy = py + ny * side * 5, fl = g.nav.floorAt(sx, sy, pz + 1), h = Math.atan2(px - sx, py - sy);
-      if (!fl) continue;
-      if (g.player.mode === 'car') g.exitCar();
-      Object.assign(mc.D.st, { x: sx, y: sy, z: fl.z, h, v: 0, speed: 0, vx: 0, vy: 0, r: 0 }); mc.C.place(sx, sy, fl.z, h);
-      g.player.mode = 'foot'; g.player.x = sx + 1.5; g.player.y = sy; g.enterCar();
-      if (g.player.mode !== 'car') continue;
-      out.tried++;
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true }));
-      for (let i = 0; i < 60; i++) g.frame(1 / 30);
-      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true }));
-      for (let i = 0; i < 10; i++) g.frame(1 / 30);
-      const st = mc.D.st, hit = window.__rails.inBox(st.x, st.y, st.z, st.h, mc.C.half - 0.15, mc.C.hw - 0.15);
-      (out.end || (out.end = [])).push([+(Math.hypot(st.x - px, st.y - py) - mc.C.half).toFixed(1), +Math.hypot(st.x - sx, st.y - sy).toFixed(1)]);
-      const past = ((st.x - px) * nx + (st.y - py) * ny) * side < 0 && Math.abs((st.x - px) * ux + (st.y - py) * uy) < 2; // (its middle over on the rail's far side, straight across from where it met it: driven through it, not round its end)
-      if (hit || past) out.through.push({ at: [+px.toFixed(1), +py.toFixed(1)], car: [+st.x.toFixed(1), +st.y.toFixed(1)], pt: hit ? hit.map(v => +v.toFixed(2)) : null });
+      for (const [sd, off] of [[side, 5], [-side, mc.C.half + 1]]) {
+        const sx = px + nx * sd * off, sy = py + ny * sd * off, fl = g.nav.floorAt(sx, sy, pz + 1), h = Math.atan2(px - sx, py - sy);
+        if (!fl || Math.abs(fl.z - pz) > 0.6) continue;
+        if (window.__rails.inBox(sx, sy, fl.z, h, mc.C.half + 0.1, mc.C.hw + 0.1)) continue; // (a start with a rail in the body already, where the rail turns a corner: no drive at it)
+        // (W held for two seconds from a stand: where it ends, whether a rail is in it, whether it is over on the far side)
+        const drive = () => {
+          if (g.player.mode === 'car') g.exitCar();
+          Object.assign(mc.D.st, { x: sx, y: sy, z: fl.z, h, v: 0, speed: 0, vx: 0, vy: 0, r: 0 }); mc.C.place(sx, sy, fl.z, h);
+          g.player.mode = 'foot'; g.player.x = sx + 1.5; g.player.y = sy; g.enterCar();
+          if (g.player.mode !== 'car') return null;
+          window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true }));
+          for (let i = 0; i < 60; i++) g.frame(1 / 30);
+          window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true }));
+          for (let i = 0; i < 10; i++) g.frame(1 / 30);
+          const st = mc.D.st, hit = window.__rails.inBox(st.x, st.y, st.z, st.h, mc.C.half - 0.15, mc.C.hw - 0.15);
+          // (its middle over on the rail's far side, straight across from where it met it, and a rail's point inside the strip
+          // its body swept on the way: driven through it, not round its end nor through a gap left in it for a crossing)
+          const ex = st.x - sx, ey = st.y - sy, el = Math.hypot(ex, ey) || 1, w = mc.C.hw - 0.15;
+          const swept = all.some(q => { const t = ((q[0] - sx) * ex + (q[1] - sy) * ey) / el; return t > 0 && t < el && Math.abs((q[0] - sx) * ey - (q[1] - sy) * ex) / el < w && Math.abs(q[2] - fl.z) < 2; });
+          const past = ((st.x - px) * nx + (st.y - py) * ny) * sd < 0 && Math.abs((st.x - px) * ux + (st.y - py) * uy) < 2 && swept;
+          return { st: { x: st.x, y: st.y }, hit, through: !!(hit || past), gap: +(Math.hypot(st.x - px, st.y - py) - mc.C.half).toFixed(1), went: +Math.hypot(st.x - sx, st.y - sy).toFixed(1) };
+        };
+        const keep = g.nav.pushFence;
+        const kp = g.nav.push, none = () => { g.nav.pushFence = null; g.nav.push = (x, y) => ({ x, y }); }, back = () => { g.nav.pushFence = keep; g.nav.push = kp; };
+        none(); const without = drive(); back();
+        if (OFF) none();
+        const d = without && drive(); back();
+        if (!d) continue;
+        out.tried++;
+        const live = without.through; if (live) out.live++;
+        (out.end || (out.end = [])).push([sd === side ? 'road' : 'pave', d.gap, d.went, live ? 'live' : 'held']);
+        if (live && d.through) out.through.push({ at: [+px.toFixed(1), +py.toFixed(1)], from: sd === side ? 'road' : 'pavement', car: [+d.st.x.toFixed(1), +d.st.y.toFixed(1)], pt: d.hit ? d.hit.map(v => +v.toFixed(2)) : null });
+      }
     }
     Object.assign(out, { level_s: Math.round(tLevel / 1000), car_s: Math.round(tCar / 1000), drives_s: Math.round((Date.now() - td) / 1000) });
     return out;
   }, [LEVEL, +EVERY, !!process.env.OFF]);
   console.log(LEVEL, JSON.stringify(r), T());
-  if (r.err) R.err = r.err; else { R.tried += r.tried; R.through.push(...r.through); }
+  if (r.err) R.err = r.err; else { R.tried += r.tried; R.live += r.live; R.through.push(...r.through); }
   }
-  const r = R, bad = r.err || r.through.length;
-  console.log(bad ? `FAIL car_rail: ${r.err || `${r.through.length} of ${r.tried} drives ended with a rail inside the car`}` : `ok   car_rail: ${r.tried} drives at the rails, none through one`);
+  // (the drives the rails had to stop: fewer than LIVE and the check could not tell a rail from none)
+  const r = R, LIVE = +(process.env.LIVE || 6), dead = !r.err && r.live < LIVE, bad = r.err || r.through.length || dead;
+  console.log(r.err ? `FAIL car_rail: ${r.err}`
+    : r.through.length ? `FAIL car_rail: ${r.through.length} of ${r.live} drives the rails had to stop ended with a rail inside the car`
+    : dead ? `FAIL car_rail: only ${r.live} of ${r.tried} drives reached a rail without it (under ${LIVE}): the check tests nothing`
+    : `ok   car_rail: ${r.tried} drives at the rails, ${r.live} of them through a rail that was not solid, none through one that was`);
   await b.close();
   process.exit(bad ? 1 : 0);
 })();

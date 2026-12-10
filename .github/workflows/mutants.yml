@@ -1,0 +1,100 @@
+# Verify the verifiers (docs/LEARNING.md): every check of tools/check.sh against its counterexample, a known-bad change
+# from tools/mutants/*.json that must make it fail (tools/check_mutants.py). A check that passes its counterexample tests
+# nothing, however green it is (car_rail, December 2026). The static checks' counterexamples take one runner a few
+# minutes; each browser target's takes a runner of its own, as long as the target itself, so this runs by hand, once a
+# week, and on a push to a branch mutants/<anything> (a session's way to run it on a branch before it lands), never on
+# every push. Its verdicts are the job summary and the artifact mutants-<entry>; nothing is written to the repository.
+name: Mutants
+
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Entries or checks to run (names from tools/mutants/*.json); empty: all'
+        default: ''
+  schedule:
+    - cron: '17 3 * * 0'
+  push:
+    branches: ['mutants/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutants-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PLAYWRIGHT: 1.63.0
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          python3 tools/check_mutants.py --listed
+          all=$(python3 tools/check_mutants.py --plan)
+          if [ -n "$ONLY" ]; then all=$(python3 -c 'import json,sys; a=json.loads(sys.argv[1]); o=sys.argv[2].split(); print(json.dumps([x for x in a if x in o or x.split(".")[0] in o]))' "$all" "$ONLY"); fi
+          echo "$all"
+          echo "shards=$all" >>"$GITHUB_OUTPUT"
+
+  shard:
+    needs: plan
+    if: needs.plan.outputs.shards != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        entry: ${{ fromJSON(needs.plan.outputs.shards) }}
+    name: ${{ matrix.entry }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: What the static checks import
+        if: matrix.entry == 'static'
+        run: pip install numpy scipy shapely pyproj pillow mapbox-vector-tile
+      - name: Chromium as last time
+        if: matrix.entry != 'static'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ env.PLAYWRIGHT }}
+      - name: Chromium, Xvfb and Mesa's software renderer
+        if: matrix.entry != 'static'
+        run: |
+          { sudo grep -ls 'packages.microsoft.com' /etc/apt/sources.list.d/* || true; } | xargs -r sudo rm -f
+          again() { for n in 1 2 3; do timeout -k 10 600 "$@" && return 0; echo "::warning::$* failed (try $n), again"; sleep 5; done; return 1; }
+          again npm install -g "playwright@$PLAYWRIGHT"
+          again npx playwright install --with-deps chromium
+          again sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri fonts-noto-cjk
+          pip install numpy pillow
+      - name: The counterexample
+        env:
+          ENTRY: ${{ matrix.entry }}
+        run: |
+          export NODE_PATH=$(npm root -g) CHECK_JOBS=1 CHECK_OUT="$RUNNER_TEMP/check"
+          if [ "$ENTRY" = static ]; then python3 tools/check_mutants.py run --static --out "$RUNNER_TEMP/mutants.json"
+          else python3 tools/check_mutants.py run "$ENTRY" --out "$RUNNER_TEMP/mutants.json"; fi
+      - name: Verdict
+        if: always()
+        run: |
+          [ -s "$RUNNER_TEMP/mutants.json" ] || exit 0
+          python3 -c 'import json,sys
+          for r in json.load(open(sys.argv[1])): print("| %s | %s | %s | %s s | %s |" % (r["name"], r["check"], r["verdict"], r["s"], "; ".join(r["why"])[:160].replace("|", "/")))' "$RUNNER_TEMP/mutants.json" >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutants-${{ matrix.entry }}
+          path: ${{ runner.temp }}/mutants.json
+          if-no-files-found: ignore
+          retention-days: 30

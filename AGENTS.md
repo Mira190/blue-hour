@@ -181,6 +181,10 @@ The owner should not be the one who finds the bug.
   less on that tier, or set the budget again with the reason (`tools/beat_budget.py set`).
   `tools/check.sh story` runs one target, `tools/check.sh all` everything but the free game's
   long scenario (docs/CHECKS.md).
+- A check is evidence only while it can still fail. Every check of `tools/check.sh` has a counterexample in
+  `tools/mutants/` (a known-bad change it must fail on); a new check comes with one, and a change to a harness shows its
+  counterexample still fails (`python3 tools/check_mutants.py run <name>`). car_rail passed for weeks testing nothing
+  (docs/LEARNING.md, "Verify the verifiers").
 - The checks don't see what a person sees. For a visual change, take stills on a desktop
   (1440×900) and a phone (390×844), at day, dusk and night, from every new viewpoint the change
   opens (`tools/story_play.js` for the story's beats, `tools/game_shot.js` for the map on foot,

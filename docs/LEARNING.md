@@ -1,0 +1,89 @@
+# The learning loop
+
+How the project improves itself across sessions, and how we know it did. Each session starts from the repository alone:
+AGENTS.md (the playbook), docs/ (the reasons), `tools/check.sh` (the verifier) and the history (git, the runners' runs,
+the players' telemetry). Whatever a session learns survives only as a change to one of those. This page says which
+loop each of them closes, what it was adopted from, and what it measured when it was built (December 2026).
+
+## What the literature says, as adopted here
+
+Surveyed December 2026. Only ideas were adopted; no code was copied.
+
+| Work | What it says | What we took | Licence of the work |
+|---|---|---|---|
+| *What Improves, Who Drives It: A Roadmap Towards Reliable Recursive Self-Improvement* (arXiv 2611.37168) | Self-improvement is told apart by what changes (a task's output, a persistent system, the improver) and who drives it; reliable only where the improvement is verified | The loop is a persistent system (the playbook, the checks), driven by sessions, held by verification | paper (arXiv) |
+| *Self-Evolving Agent Harness* (arXiv 2610.18813) | An edit to an agent's harness ("self-evolution") is not an improvement ("self-improvement") until a measured comparison shows one; a held-out split reused round after round does not count as fresh | An improvement is a number in the metrics ledger against its trend, not a claim in a commit; a check that has passed the same play for weeks is re-proved by a counterexample, not trusted by habit | paper (arXiv) |
+| *Verification and Self-Improvement in Agentic AI* (arXiv 2610.10611); oracle-strength and mutation-testing work (TOGLL, arXiv 2405.03786; blind-spot analysis of generated tests, arXiv 2610.32548; test-aware mutants, ESEM 2026) | A test can pass while asserting nothing that matters: correct is not strong. A mutant that survives the suite marks the hole | **Verify the verifiers**: every check has a counterexample that must make it fail (`tools/check_mutants.py`) | papers |
+| *Darwin Gödel Machine* (Zhang et al., ICLR 2026, arXiv 2505.22954); Group-Evolving Agents | Keep an archive of variants scored on a benchmark, not only the best; share experience across lines | The runners' history and the metrics ledger are the archive and the benchmark; branches read each other's failures (docs/FAILURES.md) | paper; code Apache-2.0 |
+| *Agentic Context Engineering* (ACE; Zhang et al., ICLR 2026, arXiv 2510.04618); *Dynamic Cheatsheet* | A playbook improves by small itemised deltas (generate, reflect, curate); whole rewrites collapse it, and a brevity bias drops the failure modes (GEPA) | docs/LESSONS.md: an itemised ledger, each lesson with an id, its cause, where it bit and the check that enforces it; AGENTS.md curated by deltas that keep the failure modes | paper CC BY 4.0; code Apache-2.0 |
+| *ExpeL* (Zhao et al., AAAI 2024, arXiv 2308.10144); *When Continual Learning Moves to Memory* (arXiv 2604.27003); *CURATOR* (arXiv 2606.25115) | Mine past trajectories for insights (add, upvote, downvote, edit); memory is curated by value, or retrieval becomes the bottleneck | Mine the runners' failures into a taxonomy and a flake ledger (`tools/mine_failures.py`); a lesson enforced by a check shrinks to a pointer | papers |
+| *ShinkaEvolve* (Sakana AI, ICLR 2026, arXiv 2509.19349), OpenEvolve, CodeEvolve | Evolutionary search over programs needs a cheap, trusted fitness signal and an archive | Not adopted as search yet: first the fitness signal (the metrics ledger) and its trust (the counterexamples, the flake rates) | Apache-2.0 |
+
+## 1. Verify the verifiers
+
+A green check is evidence only while it can still go red. On 10 December 2026 `car_rail` (the `ride` target: your car
+driven at the hero levels' guard rails) was found to test nothing: its switch, `OFF=1` (the rails' push off), no longer
+let a car through, and with the rails' push taken out of `web/game/cars.js` it still passed. The cause was two layers:
+
+- from the road, the kerb (a car mounts 0.25 m at most, `cars.js` `CAR_STEP`) held every drive 0.2 to 0.3 m short of
+  the rail: the drive never reached what it tested;
+- the rails hold a car twice, as fences (`nav.pushFence`) and as the hero level's landmark solids (`nav.push`, the
+  walls' world), so a switch that took one away took nothing away.
+
+The fix is in the harness's shape, not its numbers: each drive is played first with nothing solid but the floor (the
+counterfactual) and counts only where that one goes through the rail; the car is driven at each rail from both sides,
+the road's and the pavement's; a start with a rail already in the car (a corner) and a crossing through a gap in the rail
+are no drives; and the check fails when fewer than six drives were live. Measured on a session's machine: 58 drives, 48
+to 51 live, none through; with `OFF=1` (nothing solid in the second drive) 50 of 52 live drives end with a rail in the
+car, and the check fails.
+
+To keep it from coming back, for every check:
+
+- `tools/mutants/*.json` holds a **counterexample** for each of the static checks of `tools/check.sh` and each target:
+  a small known-bad change of the code or data it guards (or a switch its harness reads), with the bug it stands for;
+- `python3 tools/check_mutants.py --listed`, a static check (`mutants`), fails when a check has none, an anchor is no
+  longer found exactly once in its file (the code moved on), or a switch is read by no harness;
+- `python3 tools/check_mutants.py run` applies each, runs its check and wants a failure; a check that passes its
+  counterexample is reported **dead**. The static ones take minutes (`run --static`); the targets take as long as the
+  targets, a runner each, in `.github/workflows/mutants.yml`: by hand, weekly (Sunday 03:17 UTC), and on a push to a
+  branch `mutants/<name>`; never on every push. AGENTS.md: a change to a harness shows its counterexample still fails.
+
+What it found when it was built (10 December 2026): all 79 static checks fail on their counterexamples (four minutes
+together on a session's machine), and the one browser check that could not was `car_rail`, now fixed. One target's
+counterexample was played here, `astc` (fails in 11 s); the other 24 targets' are played on the runners. The search for
+counterexamples found these holes, each a check weaker than its description:
+
+- `budget` (static: the kept plays' counts against today's budgets) reads only the plays this clone kept
+  (`.git/oe-budget`). In a fresh clone or a runner there are none, and it passes on anything ("0 kept plays"); its
+  counterexample builds a play from the budgets' own last readings instead.
+- `vis` (the visibility sweep against exact rays) passed two bad changes to the sweep: the coarse levels taking the
+  highest sample instead of the lowest, and a wedge's highest sample taken for its lowest (the hidden share rose from
+  53 % to 56 % and no ray was reported). Only about 480 of 3,500 rays reach their point: the probe is thin.
+- `float` ("every landmark stands on something") misses a landmark raised 2 m in a busy place: a piece counts as held
+  when its box comes within 0.35 m of anything held near it, a tree or a lamp. Hachiko's statue, plinth and step raised
+  2 m, together or one at a time, are not reported; of 84 small meshes raised 2 m one at a time, 5 were.
+- `ground` measures only the road lines still within 0.3 m of the ground: a 2 m bump under the Scramble takes the
+  roads out of what it measures and passes. Only small bumps away from the start, about 30 rows of them, fail it.
+- `zebras`'s 5 mm vertex merge is not exercised by the current models; `buslines`' one-way rule tests the lines it
+  computes, not those in `game.json`; `roadground` runs three tools, and only the first has a counterexample.
+- `meshopt`'s command is a shell glob: run without a shell it failed on a file named `*.glb`, so any counterexample
+  looked live. `tools/check_mutants.py` expands globs as the shell does.
+- `tools/hero_ground.mjs` threw a RangeError (a spread over a large fault's cells) and lost its FAIL report; fixed with
+  a reduce. 77 such spreads remain in tools/ (docs/LESSONS.md L28).
+- `warmclk` prints nothing when it passes.
+
+## 2. Mine the failures
+
+(`tools/mine_failures.py`, docs/FAILURES.md: landed separately.)
+
+## 3. The metrics ledger
+
+(Landed separately.)
+
+## 4. The playbook
+
+(docs/LESSONS.md: landed separately.)
+
+## 5. Players as the outer signal
+
+(`tools/players.py`, docs/PLAYERS.md: landed separately.)

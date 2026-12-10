@@ -1,0 +1,301 @@
+[
+ {
+  "name": "static.heroground",
+  "check": "static/heroground",
+  "why": "the ground graded again, a few centimetres higher, and the hero levels not built on it: their paving lies under the game's ground",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"scale\":0.1",
+    "new": "\"scale\":0.1003"
+   }
+  ]
+ },
+ {
+  "name": "static.herosolid",
+  "check": "static/herosolid",
+  "why": "Scramble Square's solids cut short by a pass over buildings.json: its window layer stands outside what the solids hold",
+  "edits": [
+   {
+    "file": "web/data/shibuya/buildings.json",
+    "old": "[39216,147,60,2271,",
+    "new": "[39216,147,60,1200,"
+   },
+   {
+    "file": "web/data/shibuya/buildings.json",
+    "old": "[39216,149,60,2269,",
+    "new": "[39216,149,60,1200,"
+   }
+  ]
+ },
+ {
+  "name": "static.signs",
+  "check": "static/signs",
+  "why": "a sign's picture laid on its face left to right the wrong way: its words read mirrored from the front",
+  "edits": [
+   {
+    "file": "web/data/shibuya/landmarks.json",
+    "old": "\"uv\":[0.29492,0.55892,0.3418,0.55892,0.3418,0.66309,0.29492,0.66309]",
+    "new": "\"uv\":[0.3418,0.55892,0.29492,0.55892,0.29492,0.66309,0.3418,0.66309]"
+   }
+  ]
+ },
+ {
+  "name": "static.decals",
+  "check": "static/decals",
+  "why": "the helicopter's trim built mirrored (a scale of -1): its registration and its operator's name read back to front",
+  "run": "d=$(mktemp -d); python3 -c \"import json,struct,sys;b=open(sys.argv[1],'rb').read();L=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+L]);[n.__setitem__('scale',[-1,1,1]) for n in j['nodes'] if n.get('name')=='Trim'];s=json.dumps(j).encode();s+=b' '*(-len(s)%4);o=struct.pack('<I',len(s))+b'JSON'+s+b[20+L:];open(sys.argv[2],'wb').write(b[:8]+struct.pack('<I',12+len(o))+o)\" web/assets/vehicles/helicopter.glb $d/helicopter.glb || { echo 'setup failed'; rm -rf $d; exit 0; }; node tools/decal_check.js $d/helicopter.glb; r=$?; rm -rf $d; exit $r"
+ },
+ {
+  "name": "static.air_courses",
+  "check": "static/air_courses",
+  "why": "a gate of the helicopter's course moved by hand in city.json, no longer what the map's towers give",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"at\": [540.9, -1054.5, 244.4],",
+    "new": "\"at\": [540.9, -1054.5, 254.4],"
+   }
+  ]
+ },
+ {
+  "name": "static.flight",
+  "check": "static/flight",
+  "why": "frame 5's flight brought down too early: at 55 m through the 62 m block north-east of the station",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "[492.7, -931.7, 93, 26.95]",
+    "new": "[492.7, -931.7, 55, 26.95]"
+   }
+  ]
+ },
+ {
+  "name": "static.flight_frames",
+  "check": "static/flight_frames",
+  "why": "a shot of the flight that whips the lens round to look 400 m away from where it started",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"lookTo\": [370, -996, 15]",
+    "new": "\"lookTo\": [700, -1300, 15]"
+   }
+  ]
+ },
+ {
+  "name": "static.standpoints",
+  "check": "static/standpoints",
+  "why": "frame 6's goal sends the player to stand where the old man stands: the two in one body",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "[377.0, -1013.2]",
+    "new": "[378.0, -1015.0]"
+   }
+  ]
+ },
+ {
+  "name": "static.bounds",
+  "check": "static/bounds",
+  "why": "the drive area's corner moved in city.json and game.bounds not written again",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "[1050, -700]",
+    "new": "[900, -700]"
+   }
+  ]
+ },
+ {
+  "name": "static.crowd_cast",
+  "check": "static/crowd_cast",
+  "why": "a walker cast for the street with no far copy built: drawn as a doll across the street",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"f\": [\"R_Female_Adult_01_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_11\"",
+    "new": "\"f\": [\"R_Female_Adult_01_khaki\", \"R_Female_Adult_08_f016\", \"R_Female_Adult_02\""
+   }
+  ]
+ },
+ {
+  "name": "static.meshopt",
+  "check": "static/meshopt",
+  "why": "a shared model written without the meshopt step (as Blender exports it), beside the others",
+  "run": "d=$(mktemp -d); python3 -c \"import json,struct,sys;b=open(sys.argv[1],'rb').read();L=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+L]);E='EXT_meshopt_compression';[j.__setitem__(k,[x for x in j.get(k,[]) if x!=E]) for k in ('extensionsUsed','extensionsRequired')];[v.get('extensions',{}).pop(E,None) for v in j['bufferViews']+j['buffers']];s=json.dumps(j).encode();s+=b' '*(-len(s)%4);o=struct.pack('<I',len(s))+b'JSON'+s+b[20+L:];open(sys.argv[2],'wb').write(b[:8]+struct.pack('<I',12+len(o))+o)\" web/assets/vehicles/helicopter.glb $d/helicopter.glb || { echo 'setup failed'; rm -rf $d; exit 0; }; node pipeline/meshopt_glb.mjs --check web/assets/*/*.glb $d/helicopter.glb; r=$?; rm -rf $d; exit $r"
+ },
+ {
+  "name": "static.parts",
+  "check": "static/parts",
+  "why": "the cars rebuilt (a new paint) and their far part not split again: the page loads the old cars before playable",
+  "run": "d=$(mktemp -d); python3 -c \"import json,struct,sys;b=open(sys.argv[1],'rb').read();L=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+L]);[m.setdefault('pbrMetallicRoughness',{}).__setitem__('roughnessFactor',0.123) for m in j['materials']];s=json.dumps(j).encode();s+=b' '*(-len(s)%4);o=struct.pack('<I',len(s))+b'JSON'+s+b[20+L:];open(sys.argv[2],'wb').write(b[:8]+struct.pack('<I',12+len(o))+o)\" web/assets/vehicles/cars.glb $d/cars.glb || { echo 'setup failed'; rm -rf $d; exit 0; }; python3 pipeline/meshopt.py split $d/cars.glb web/assets/trees/trees.glb --out $d/parts || { rm -rf $d; exit 1; }; r=0; for p in $d/parts/*.glb; do case $(basename $p) in cars*) dir=vehicles ;; *) dir=trees ;; esac; cmp -s $p web/assets/$dir/$(basename $p) || { echo \"FAIL $(basename $p) is not its model's part\"; r=1; }; done; rm -rf $d; exit $r"
+ },
+ {
+  "name": "static.audio_thread",
+  "check": "static/audio_thread",
+  "why": "the radio given a room of its own with a ConvolverNode outside audio.js reverb(): a phone convolves it off the audio thread",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "const s = c.createBufferSource(), f = c.createBiquadFilter();",
+    "new": "const s = c.createBufferSource(), f = c.createBiquadFilter(), room = c.createConvolver();"
+   }
+  ]
+ },
+ {
+  "name": "static.skin_fresh",
+  "check": "static/skin_fresh",
+  "why": "the guide's paws read through bindMatrixInverse with no fresh update of its world: a frame-old skin",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "    function lifted() {\n      root.updateMatrixWorld(true);\n",
+    "new": "    function lifted() {\n"
+   }
+  ]
+ },
+ {
+  "name": "static.pmrem",
+  "check": "static/pmrem",
+  "why": "the roof's glass handed its cube marked needsPMREMUpdate: three.js's own generator keeps a 6 MB blur target for good",
+  "edits": [
+   {
+    "file": "web/game/hero.js",
+    "old": "for (const m of glass) m.envMap = uv.texture;",
+    "new": "for (const m of glass) { m.envMap = p.rt.texture; p.rt.texture.needsPMREMUpdate = true; }"
+   }
+  ]
+ },
+ {
+  "name": "static.score_files",
+  "check": "static/score_files",
+  "why": "a shot of frame 5's flight made longer and its score not rendered again: a phone plays a stale file or none",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"id\": \"scramble\", \"dur\": 8.2,",
+    "new": "\"id\": \"scramble\", \"dur\": 8.6,"
+   }
+  ]
+ },
+ {
+  "name": "static.radio_files",
+  "check": "static/radio_files",
+  "why": "a radio station with no words in Chinese",
+  "edits": [
+   {
+    "file": "web/i18n/zh.json",
+    "old": "  \"dyn.radio.avenue.tag\": \"入夜的城市流行\",\n",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "static.credits",
+  "check": "static/credits",
+  "why": "a link's preview picture named by a relative path: a shared link shows no picture",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "<meta property=\"og:image\" content=\"https://mira190.github.io/blue-hour/og.jpg\">",
+    "new": "<meta property=\"og:image\" content=\"og.jpg\">"
+   }
+  ]
+ },
+ {
+  "name": "static.first",
+  "check": "static/first",
+  "why": "the preload asks for a file renamed since: a 404 on every first visit",
+  "edits": [
+   {
+    "file": "web/data/shibuya/first.json",
+    "old": "\"full-high\": [\n   \"assets/story/late/cue.mp3\",",
+    "new": "\"full-high\": [\n   \"assets/story/late/cue.ogg\","
+   }
+  ]
+ },
+ {
+  "name": "static.type_floor",
+  "check": "static/type_floor",
+  "why": "a key cap set at the old mono scale, 10.5 px: words under the floor on a phone",
+  "edits": [
+   {
+    "file": "web/game/furnish.css",
+    "old": ".fu-say kbd { font-size: 12px; }",
+    "new": ".fu-say kbd { font-size: 10.5px; }"
+   }
+  ]
+ },
+ {
+  "name": "static.reach",
+  "check": "static/reach",
+  "why": "the cache's rule taking a change in a function the check ran for one in a function it never ran: a broken change lands unplayed",
+  "edits": [
+   {
+    "file": "tools/check_cache.py",
+    "old": "        f = inner(fns, c[0], c[1], ran=False)",
+    "new": "        f = inner(fns, c[0], c[1])"
+   }
+  ]
+ },
+ {
+  "name": "static.seams",
+  "check": "static/seams",
+  "why": "the story asks the HUD for a name its contract does not offer: undefined in the page, silently",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "250 * OEI18n.weight(text) / 6",
+    "new": "250 * OEI18n.readTime(text) / 6"
+   }
+  ]
+ },
+ {
+  "name": "static.cityvoice",
+  "check": "static/cityvoice",
+  "why": "the feed sends its posts to a server instead of keeping them in this browser",
+  "edits": [
+   {
+    "file": "web/game/feed.js",
+    "old": "localStorage.setItem(KEY, JSON.stringify(data));",
+    "new": "localStorage.setItem(KEY, JSON.stringify(data)); navigator.sendBeacon('/feed', JSON.stringify(data));"
+   }
+  ]
+ },
+ {
+  "name": "static.people",
+  "check": "static/people",
+  "why": "an NPC cast with a clip its model has not: it stands in its bind pose",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"clip\": \"Drink\",",
+    "new": "\"clip\": \"Sip\","
+   }
+  ]
+ },
+ {
+  "name": "static.look_wear",
+  "check": "static/look_wear",
+  "why": "a Rocketbox look given a top's colour it never wears: the story says one thing and the model shows another",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"clip\": \"Drink\",\n          \"drink\": \"can\"",
+    "new": "\"clip\": \"Drink\",\n          \"top\": \"#5a6f86\",\n          \"drink\": \"can\""
+   }
+  ]
+ },
+ {
+  "name": "static.vendor",
+  "check": "static/vendor",
+  "why": "three.js fetched again without its fix: an ImageBitmap made smaller goes up upside down (issue 68)",
+  "edits": [
+   {
+    "file": "web/vendor/three/three.module.min.js",
+    "old": "a)}else Math.max(o.image.width,o.image.height)>a.maxTextureSize&&(n.pixelStorei(e.UNPACK_FLIP_Y_WEBGL,!1),n.pixelStorei(e.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!1),n.pixelStorei(e.UNPACK_COLORSPACE_CONVERSION_WEBGL,e.NONE));n.pixelStorei(e.UNPACK_ALIGNMENT,o.unpackAlignment);let t=h(o.image,!1,a.maxTextureSize)",
+    "new": "a)}n.pixelStorei(e.UNPACK_ALIGNMENT,o.unpackAlignment);let t=h(o.image,!1,a.maxTextureSize)"
+   }
+  ]
+ }
+]
