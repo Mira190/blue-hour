@@ -3,18 +3,28 @@
 // is put 5 m off it, facing it, and driven at it, W held, for two seconds of the game; then its body, as drawn, is held
 // against the rails' points (tools/rails_drawn.js inBox, drawn in by 0.15 m). Exits 1 on a car with a rail inside it.
 //   python3 -m http.server 8800 --directory web &
-//   node tools/car_rail.js [level=scramble] [every=6]        (OFF=1: the rails not solid to the car, nav.pushFence off)
+//   node tools/car_rail.js [level=scramble] [every=6]        (OFF=1: the rails not solid to the car, nav.pushFence off;
+//                                                            DRAW=1: every frame of the page drawn)
 const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
 const { railsInPage } = require('./rails_drawn');
+const { skip } = require('./draw_skip');
 const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
 (async () => {
+  const TL = Date.now(), T = () => `${((Date.now() - TL) / 1000).toFixed(0)} s`;
   const b = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 900, height: 560 } });
+  // (nothing here reads a picture: the drives read where the car stops, the rails are read from the levels' triangles. So
+  // the page's own frames run without their draw calls (tools/draw_skip.js), and the levels' warm-up and upload have the
+  // cores to themselves: on a session's machine the Scramble's level was ready in 22 s for 142 s, the whole check 79 s
+  // for 286, 9 December 2026; DRAW=1: every frame drawn, as before)
+  await skip(p, +(process.env.DRAW || 1000));
+  p.on('console', m => { if (/^hero .*ready in/.test(m.text())) console.log(m.text()); });
   p.on('pageerror', e => console.log(`pageerror: ${String(e).slice(0, 300)}`));
   await p.addInitScript(() => { try { localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); } catch (e) { /* */ } });
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1&overture=0#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game && window.__game.flyover', null, { timeout: 600000 });
+  console.log(`the page: ${T()}`);
   await startPlay(p, { asIs: true });
   await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 200 && g.arriving && g.arriving(); i++) { g.settleArrival(); g.advance(0.1); } if (g.cine && g.cine.active) g.cine.skip(); });
   await p.evaluate(railsInPage);
@@ -27,7 +37,9 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
     pl.x = x; pl.y = y; pl.z = f ? f.z : g.nav.terrain(x, y); pl.mode = 'foot';
     const t0 = Date.now();
     while (Date.now() - t0 < 300000 && !(L.root && L.root.visible)) { g.frame(1 / 30); await new Promise(r => setTimeout(r, 200)); }
+    const tLevel = Date.now() - t0;
     for (let t = 0; !g.myCar() && t < 120; t++) { await new Promise(r => setTimeout(r, 500)); g.frame(1 / 30); }
+    const tCar = Date.now() - t0 - tLevel, td = Date.now();
     const mc = g.myCar(); if (!mc) return { err: 'no car' };
     if (OFF) g.nav.pushFence = null;
     window.__rails.levels();
@@ -61,9 +73,10 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
       const past = ((st.x - px) * nx + (st.y - py) * ny) * side < 0 && Math.abs((st.x - px) * ux + (st.y - py) * uy) < 2; // (its middle over on the rail's far side, straight across from where it met it: driven through it, not round its end)
       if (hit || past) out.through.push({ at: [+px.toFixed(1), +py.toFixed(1)], car: [+st.x.toFixed(1), +st.y.toFixed(1)], pt: hit ? hit.map(v => +v.toFixed(2)) : null });
     }
+    Object.assign(out, { level_s: Math.round(tLevel / 1000), car_s: Math.round(tCar / 1000), drives_s: Math.round((Date.now() - td) / 1000) });
     return out;
   }, [LEVEL, +EVERY, !!process.env.OFF]);
-  console.log(LEVEL, JSON.stringify(r));
+  console.log(LEVEL, JSON.stringify(r), T());
   if (r.err) R.err = r.err; else { R.tried += r.tried; R.through.push(...r.through); }
   }
   const r = R, bad = r.err || r.through.length;

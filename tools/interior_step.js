@@ -7,6 +7,7 @@
 // shut behind it. Returns [{ id, name, ok, why, ... }]; with outDir, a still from inside each room.
 const fs = require('fs');
 const path = require('path');
+const { drawnStill } = require('./drawn_still');
 
 module.exports = async function walkInteriors(p, { outDir = null, prefix = '' } = {}) {
   const ids = await p.evaluate(() => (window.__game.G.interiors || []).map(r => r.id));
@@ -70,7 +71,7 @@ module.exports = async function walkInteriors(p, { outDir = null, prefix = '' } 
         pl.h = g.cam.yaw = Math.atan2(ex - dx, ey - dy);
         g.advance(1.0);
       }, id);
-      const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+      const png = await drawnStill(p);
       fs.writeFileSync(path.join(outDir, `${prefix}interior-${id}.png`), Buffer.from(png.split(',')[1], 'base64'));
     }
   }

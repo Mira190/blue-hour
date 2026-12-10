@@ -4,6 +4,7 @@
 //   cd web && python3 -m http.server 8800 &
 //   xvfb-run -a node tools/npc_shot.js tokyo out_dir [ids,...|all] [HH:MM] [WxH]   # llvmpipe; without xvfb-run, SwiftShader
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -55,7 +56,7 @@ const [,, city = 'shibuya', outDir = '.', idsArg = 'all', hhmm = '10:30', size =
       g.advance(1.5);
     }, id);
     // the game draws on the next animation frame: read the canvas after two
-    const png = await p.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => res(document.getElementById('game-gl').toDataURL('image/png'))))));
+    const png = await drawnStill(p);
     fs.writeFileSync(path.join(outDir, `${city}-${id}-${hhmm.replace(':', '')}-${w}.png`), Buffer.from(png.split(',')[1], 'base64'));
   }
   if (logs.length) console.log(logs.slice(0, 20).join('\n'));

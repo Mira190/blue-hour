@@ -337,6 +337,7 @@ else
       # (the flat and its furniture, placed and played on a desktop and a phone: docs/HOME.md, docs/FURNISH.md)
       web/game/home.js|web/game/furnish.js|web/game/furnikit.js|web/game/furnish.css|web/assets/home/*|tools/furnish_play.js|tools/home_play.js) static=1; [ "${f#tools}" = "$f" ] && page; add flat ;;
       web/game/game.js) static=1; page; add ride flat pursuit ;;
+      web/game/cardrive.js) static=1; page; add ride flat pursuit roads ;;   # (your own car, the taxis' fares, the Scramble's boxes: cut out of game.js)
       # (the city's voice on the walk: the screens' channel, the news, the phone's feed; played on a phone at night in ride)
       web/game/voice.js|web/game/feed.js|web/game/handset.js|tools/cityvoice_check.py) static=1; [ "${f#tools}" = "$f" ] && page; add ride ;;
       # (the walk's air challenges: the helicopter's courses and the parachute, their data and their harness; docs/AIR.md)
@@ -1126,6 +1127,7 @@ rm -rf "$OUT/keep"
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
     st titles titles "no other game named in the repository: a reference described by its design, not its title (issues 293, 300)" '^FAIL|Error' python3 tools/game_titles.py
     st batch batchframe - '^FAIL|Error' python3 tools/batch_frame_check.py   # (a shader taking an object's frame from instanceMatrix takes it from batchingMatrix too)
+    st stills stills - '^FAIL|Error' python3 tools/still_check.py   # (a harness's still once the renderer has drawn what it set: tools/drawn_still.js)
     st rails rail_step "a ride looks for the guard rails every half rail cell or closer (ride2: a rail's end between two looks, across the door's way out)" '^FAIL|Error' python3 tools/rail_step.py
     st dupkeys dupkeys "no part's option given twice in one .create(): the second replaces the first (the night shift's clock replaced by the ramen rush's minutes)" '^FAIL|Error' python3 tools/dup_keys.py
     st take take "every harness that takes a car of the traffic asks the prompt which car it offers (main's walk4: the car in the next lane taken for the taxi)" '^FAIL|Error' python3 tools/take_check.py
