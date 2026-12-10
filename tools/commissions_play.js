@@ -8,7 +8,8 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const out = process.argv[2] || '/tmp/commissions';
-const VW = +(process.env.VW || 1440), VH = +(process.env.VH || 900), phone = VW < 600;
+const SZ = (process.argv[3] || '').split('x'); // (a size given as tools/check.sh gives it: 390x844)
+const VW = +(SZ[1] ? SZ[0] : process.env.VW || 1440), VH = +(SZ[1] ? SZ[1] : process.env.VH || 900), phone = VW < 600;
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const errors = [];
 const fail = m => { errors.push(m); console.log('FAIL', m); };

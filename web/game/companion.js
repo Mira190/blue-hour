@@ -13,6 +13,7 @@
 //   dog.leave([x, y], done)       runs off there, fading, and is taken away
 //   dog.heel()                    walks at the player's side, a pace behind, until it is sent somewhere
 //   dog.aboard(on)                in with the player (a story's helicopter): not seen, and at their heels again once out
+//   dog.hold(clip)                that clip held over the one its speed chooses (null: let go), as a cat over her dish
 //   dog.tick(dt)                  every frame (its own time: a stopped world's guide still moves)
 //   dog.x, dog.y, dog.z, dog.to (where it is going, or null), dog.state ('away' | 'greet' | 'lead' | 'wait' | 'fetch' | 'go' | 'sit' | 'leave'), dog.ready
 'use strict';
@@ -766,7 +767,8 @@ window.OECompanion = (function () {
       const leading = s.state === 'greet' || s.state === 'lead' || s.state === 'wait' || s.state === 'fetch';
       ring.material.opacity += ((leading ? 0.7 + 0.2 * Math.sin(s.t * 3) : 0) - ring.material.opacity) * Math.min(1, dt * 3);
       if (!mixer) return;
-      const clip = s.state === 'sit' && s.t > 0.15 ? 'sit' : s.speed < 0.15 ? 'idle' : s.speed < 1.5 ? 'walk' : s.speed < 3.6 || !acts.run ? 'trot' : 'run';
+      // (a clip held by whoever made it, over the one its speed would choose: the cat crouched to her dish, stray.js hold)
+      const clip = s.hold && acts[s.hold] ? s.hold : s.state === 'sit' && s.t > 0.15 ? 'sit' : s.speed < 0.15 ? 'idle' : s.speed < 1.5 ? 'walk' : s.speed < 3.6 || !acts.run ? 'trot' : 'run';
       play(clip, clip === 'sit' || cur === 'sit' ? 0.45 : 0.22);
       if (acts.walk) acts.walk.timeScale = Math.max(0.6, Math.min(1.7, s.speed / speeds.walk));
       if (acts.trot) acts.trot.timeScale = Math.max(0.7, Math.min(1.5, s.speed / speeds.trot));
@@ -829,6 +831,7 @@ window.OECompanion = (function () {
       get behind() { return (s.state === 'lead' || s.state === 'fetch') && onAhead(); }, // (the player further along the way than he is)
       leave(to, done = null) { s.to = to; s.done = done; s.state = 'leave'; s.t = 0; replan(); return api; },
       tick,
+      hold(name) { s.hold = name || null; return api; },
       remove() { world.remove(root); s.state = 'away'; },
     };
     return api;

@@ -356,6 +356,9 @@ else
       web/data/$MAP/hero/*) static=1; page; add ride finds ;;   # (and the notebook's things, set on what the hero levels draw)
       # (the field notebook on the walk: its things made, set on what is drawn, reached and noticed, on a desktop and a phone)
       web/game/finds.js|web/game/findkit.js|web/game/finds.css|tools/finds_play.js|tools/finds_survey.js|pipeline/finds.py) static=1; [ "${f#web}" != "$f" ] && page; add finds secrets ;;
+      # (the photographs asked for, and the calico: every note met and paid, every place of hers sat on what is drawn, fed and followed)
+      web/game/commissions.js|web/game/stray.js|tools/commissions_play.js|tools/stray_play.js) static=1; [ "${f#web}" != "$f" ] && page; add finds ;;
+      web/assets/animals/calico.*|blender/build_cat.py) static=1; asset "$f"; add finds ;;
       # (the hidden places on the walk: walked to, built, heard, noted and looked round in, on a desktop and a phone)
       web/game/secrets.js|web/assets/secrets/*|tools/secrets_play.js|pipeline/hidden.py) static=1; [ "${f#web}" != "$f" ] && page; add secrets ;;
       # (the pursuits on the walk: a taxi tailed, a snatcher chased, by the rides' driver on the traffic's lanes; the bicycle's
@@ -977,8 +980,12 @@ run_finds() {   # the field notebook's things, every one, on a desktop and a pho
   local sz ok=1
   for sz in 1440x900 390x844; do
     if ! timeout 2400 $X node tools/finds_play.js "$OUT/finds-$sz" $sz >"$OUT/finds-$sz.log" 2>&1; then ok=0; echo "FAIL finds  ($sz) $(grep '^FAIL\|pageerror' "$OUT/finds-$sz.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/finds-$sz.log)"; fi
+    # (the commissions, every note at its hour met and paid; the calico at her places, fed and followed: docs/COMMISSIONS.md, docs/STRAY.md)
+    for t in commissions stray; do
+      if ! timeout 1800 $X node tools/${t}_play.js "$OUT/$t-$sz" $sz >"$OUT/$t-$sz.log" 2>&1; then ok=0; echo "FAIL finds  $t ($sz) $(grep '^FAIL\|pageerror' "$OUT/$t-$sz.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/$t-$sz.log)"; fi
+    done
   done
-  [ $ok -eq 1 ] && echo "ok   finds  $(grep -o '[0-9]* things on what is drawn[^(]*' "$OUT/finds-1440x900.log" | head -1)on a desktop and a phone; the notebook opened, read and kept"
+  [ $ok -eq 1 ] && echo "ok   finds  $(grep -o '[0-9]* things on what is drawn[^(]*' "$OUT/finds-1440x900.log" | head -1)on a desktop and a phone; the notebook opened, read and kept; $(grep -c '^ok' "$OUT/commissions-1440x900.log") commission cases and $(grep -c '^ok' "$OUT/stray-1440x900.log") of the calico's"
   return 0
 }
 run_hold() {   # every cast avatar through every held clip: no limb in its own torso, no jerk (a minute)
