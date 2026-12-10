@@ -60,8 +60,8 @@ She keeps to a few real places by the hour, as a street cat keeps to the warm an
 |---|---|---|
 | 7:00 to 13:00 | the shade of Hachiko's plinth | an alley cat was photographed asleep there (SoraNews24, 18 August 2015); the notebook's cat by day |
 | 13:00 to 17:00 | under the Ginza line's viaduct east of its station | out of the sun and the rain, the deck 10 m over the street |
-| 17:00 to 21:00 (in the cold months, November to March, all night) | beside the pair of drink machines 45 m into Center Gai, on the side away from the recycling box | a machine's condenser blows warm air out at its foot, and Tokyo's street cats winter by them |
-| 21:00 to 7:00 | a lane of Nonbei Yokocho by the tracks | a quiet lane of small bars; the notebook's cat by night |
+| 17:00 to 21:00 (in the cold months, November to March, until 22:00) | beside the pair of drink machines 45 m into Center Gai, on the side away from the recycling box | a machine's condenser blows warm air out at its foot, and Tokyo's street cats winter by them |
+| 21:00 (22:00 in the cold months) to 7:00 | a lane of Nonbei Yokocho by the tracks | a quiet lane of small bars; the notebook's cat by night |
 
 She is made when the walk comes within 70 m of where she is and let go beyond 110 m (docs/PERFORMANCE.md "What is not
 seen costs nothing"). When the hour moves her and you are near, she gets up and walks to her next place, and you can
@@ -83,8 +83,11 @@ rays across her body, never against the walking grid alone (AGENTS.md, "The walk
   90 m, one she has not shown you before; the first time always, then one time in two. She looks back at you and sets
   off, waits if you fall behind, and sits by it. What she shows is still yours to notice (docs/FINDS.md): she does not
   find it for you.
-- **The notebook's cat is her.** Wherever she is drawn, the notebook's cat of the hour is noticed by looking at her
-  (`finds.js` `standIn`), and its own sketch of a cat is not drawn.
+- **The notebook's cat is her.** Where she is at the notebook's cat's place, the notebook's cat of the hour is noticed
+  by looking at her (`finds.js` `standIn`), and its own sketch of a cat is not drawn; where she is somewhere else at its
+  hour (the afternoon under the viaduct), neither is there. Her night place in the cold months once kept her by the drink
+  machines all night, 111 m from the notebook's night cat in Nonbei Yokocho, and the night cat could not be found in
+  December (`tools/finds_play.js`): the machines keep her until ten now.
 - **Kept in this browser**, versioned: `localStorage` `bh.stray.v1` = `{ v: 1, treats, fed, met, led: [find ids] }`. The
   shop puts a pouch in it; she takes one when fed.
 - **The commission.** Aya at the corner shop asks for a picture of her (docs/COMMISSIONS.md).

@@ -2108,7 +2108,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     daylight: () => (sun ? Math.max(0, Math.min(1, (sun.altitude + 6) / 14)) : 0),
     tabs: () => (commissions ? [Object.assign(commissions.tab(), { page: commissions.page })] : []),
     // (the notebook's cat is the calico: where she is drawn, the find is her and its own sketch of a cat is not drawn)
-    standIn: f => (f.kind === 'cat' && stray ? stray.where() : null) }) : null;
+    // (and where she is somewhere else at its hour, 'away': its own cat is not drawn there either, two cats being one)
+    standIn: f => { if (f.kind !== 'cat' || !stray) return null; const w = stray.where(); if (!w) return null; return Math.hypot(w[0] - f.at[0], w[1] - f.at[1]) < 20 ? w : 'away'; } }) : null;
   // photographs asked for on the walk, their notes in the notebook and paid into the purse (commissions.js, docs/COMMISSIONS.md)
   const commissions = window.OECommissions && finds ? OECommissions.create({ stage, touch, A, toast: s => H.toast(s), purse: purseOf, get camera() { return camera; }, get marks() { return marks; }, get trains() { return trains; }, pick: (...a) => nav.col.pick(...a),
     me: () => { const m = player.mode, q = m === 'car' && myCar ? myCar.D.st : m === 'heli' ? heli.st : player; return { x: q.x, y: q.y, z: q.z ?? player.z }; },

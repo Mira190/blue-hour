@@ -31,7 +31,8 @@ window.OEStray = (function () {
     { id: 'hachiko', at: [374.861, -1048.461], h: 135, from: [7 * 60, 13 * 60], src: 'the shade of the Hachiko statue\'s plinth, where an alley cat was photographed asleep (SoraNews24, 18 August 2015); the notebook\'s cat by day' },
     { id: 'viaduct', at: [597.7, -1034.7], h: 245, from: [13 * 60, 17 * 60], src: 'under the Ginza line\'s viaduct east of its station, out of the sun and the rain: walkable ground 8.4 m under the deck and 25 m from any carriageway (tools/stray_play.js SURVEY=1)' },
     { id: 'vending', site: [286.03, -937.83], h: 0, from: [17 * 60, 21 * 60], cold: true, src: 'beside the pair of drink machines 45 m into Center Gai (shops.json centergai): their condensers blow warm air out at the foot, and street cats in Tokyo winter by them' },
-    { id: 'nonbei', at: [449.1, -965.0], h: 0, from: [21 * 60, 7 * 60], src: 'a lane of Nonbei Yokocho by the tracks (Shibuya 1-25); the notebook\'s cat by night' },
+    { id: 'nonbei', at: [449.1, -965.0], h: 0, from: [21 * 60, 7 * 60], // (from 22:00 in the cold months)
+      src: 'a lane of Nonbei Yokocho by the tracks (Shibuya 1-25); the notebook\'s cat by night' },
   ];
   const inSpan = (m, [a, b]) => (a <= b ? m >= a && m < b : m >= a || m < b);
 
@@ -65,8 +66,9 @@ window.OEStray = (function () {
     }
     function haunt() {
       const c = o.clock(), m = c.min % 1440, cold = c.m >= 11 || c.m <= 3;
-      // (in the cold months the machines' warmth keeps her all night)
-      if (cold && (m >= 17 * 60 || m < 7 * 60)) return HAUNTS.find(H => H.id === 'vending');
+      // (in the cold months the machines' warmth keeps her an hour longer, until the lanes are quiet at ten; the notebook's
+      // night cat is hers in Nonbei Yokocho after that)
+      if (cold && m >= 17 * 60 && m < 22 * 60) return HAUNTS.find(H => H.id === 'vending');
       return HAUNTS.find(H => !H.cold && inSpan(m, H.from)) || HAUNTS.find(H => inSpan(m, H.from));
     }
     // (the companion faces +x at heading 0, the map's east; a haunt's h is from north, clockwise)
