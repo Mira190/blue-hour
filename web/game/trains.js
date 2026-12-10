@@ -71,7 +71,9 @@ window.OETrains = (function () {
     // the Ginza line's 1000 series (docs/RAIL.md): six cars of 16 m, 2.55 m wide, lemon yellow all over with a red-lead roof,
     // an orange line over a dark blue one; 600 V from the third rail, so no pantograph. geom: its shape for the stand-in
     // (the box model drawn until the Blender cars have loaded), its doors (DOOR.ginza) and its lamps
-    ginza1000: { vvvf: 'pmsm', led: 3, len: 16, body: '#f6c800', roofc: '#a5452c', band: ['#f08300', '#1c2f6b'], door: null, face: null, top: null, pan: [], model: 'Ginza',
+    // (leanNear: false: a phone's lean tier draws its far copy alone, near or not: its cars run on a viaduct and in a
+    // station a phone's player seldom stands within 15 m of, and the near copy held 1.8 MB of frame 5's budget, December 2026)
+    ginza1000: { vvvf: 'pmsm', led: 3, leanNear: false, len: 16, body: '#f6c800', roofc: '#a5452c', band: ['#f08300', '#1c2f6b'], door: null, face: null, top: null, pan: [], model: 'Ginza',
       geom: { L: 15.6, w: 2.55, top: 3.465, floor: 1.0, bogies: 5.25, doors: [-5.1, 0, 5.1], wins: [[-7.3, -6.05], [-3.95, -1.0], [1.0, 3.95], [6.05, 7.3]] },
       doors: 'ginza', lamp: [7.8, 0.82, 2.95], saloon: 'litG' },
   };
@@ -278,11 +280,13 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
   function flat(g0, M, uv = false) { // a geometry with float position, normal and colour (the occlusion), indexed, in the node's frame; with uv, its texture coordinates too (the displays' faces alone: their LED picture)
     const n = g0.attributes.position.count, g = new THREE.BufferGeometry();
     if (uv && g0.attributes.uv) { const A = g0.attributes.uv, arr = new Float32Array(n * 2); for (let i = 0; i < n; i++) { arr[i * 2] = A.getX(i); arr[i * 2 + 1] = A.getY(i); } g.setAttribute('uv', new THREE.BufferAttribute(arr, 2)); }
-    for (const [a, k] of [['position', 3], ['normal', 3], ['color', 3]]) {
-      const A = g0.attributes[a], arr = new Float32Array(n * k);
-      if (!A) arr.fill(1);
-      else for (let i = 0; i < n; i++) { arr[i * k] = A.getX(i); arr[i * k + 1] = A.getY(i); arr[i * k + 2] = A.getZ(i); }
-      g.setAttribute(a, new THREE.BufferAttribute(arr, k));
+    // (the normal in 16 bits a component and the occlusion in 8, normalised: 9 bytes a vertex where 24 had been, the same to
+    // the eye. The car pools and the near cars had held 2.2 MB of a phone's frame 5 as floats, December 2026)
+    for (const [a, k, T, scale] of [['position', 3, Float32Array, 1], ['normal', 3, Int16Array, 32767], ['color', 3, Uint8Array, 255]]) {
+      const A = g0.attributes[a], arr = new T(n * k), q = v => (scale === 1 ? v : Math.round(Math.max(-1, Math.min(1, v)) * scale));
+      if (!A) arr.fill(scale);
+      else for (let i = 0; i < n; i++) { arr[i * k] = q(A.getX(i)); arr[i * k + 1] = q(A.getY(i)); arr[i * k + 2] = q(A.getZ(i)); }
+      g.setAttribute(a, new THREE.BufferAttribute(arr, k, scale !== 1));
     }
     const idx = new Uint32Array(g0.index ? g0.index.count : n);
     if (g0.index) for (let i = 0; i < idx.length; i++) idx[i] = g0.index.getX(i); else for (let i = 0; i < n; i++) idx[i] = i;
@@ -330,7 +334,8 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
   const LED_ROWS = 8, LED_PITCH = 20, LED_ROW = 16, LED_GUTTER = 2, LED_S = 4, LED_W = 256; // (rail_led.py: a pixel a lamp)
   let ledMat = null, ledTex = null;
   function displayMat(S) {
-    if (S.led == null) return mats().extra.Display;
+    // (a phone's lean tier: the plain lit panel, its lamps too small on its screen to read, the picture 0.2 MB of frame 5's budget)
+    if (S.led == null || (window.OEQuality && OEQuality.city().lean)) return mats().extra.Display;
     if (ledMat) return ledMat;
     ledTex = new THREE.TextureLoader().load('assets/vehicles/railstock_led.webp');
     ledTex.flipY = false; // (the glTF's coordinates: the picture's first row at the display's top)
@@ -566,6 +571,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       const cap = capOf(stockId), lods = [], P = poolsOf();
       for (const [k, node] of [LIB.nodes[`${S.model}_${body}`], LIB.nodes[`${S.model}_${body}_LOD1`]].entries()) {
         if (!node) continue;
+        if (k === 0 && LEAN && S.leanNear === false && LIB.nodes[`${S.model}_${body}_LOD1`]) continue;
         const by = new Map();
         for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...(name === 'Display' ? ledGeos(list, S) : list)); }
         const meshes = [], parts = [];
@@ -723,6 +729,13 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       }
       for (let i = lamps; i < lampPool.length; i++) lampPool[i].visible = false;
       for (const k of Object.values(kinds)) for (const L of k.lods) for (const m of L.meshes) { m.count = L.n; m.visible = L.n > 0; if (L.n) m.instanceMatrix.needsUpdate = true; }
+      // (a phone's near copies given back to the GPU's memory 20 s after the last car near: sent when one first came near,
+      // they had been held for good, a head car's 0.9 MB through every beat after a train had passed; sent again when one
+      // comes near again)
+      if (LEAN) for (const k of Object.values(kinds)) for (const L of k.lods) {
+        if (!L.meshes.length || !L.meshes[0].userData.near) continue;
+        if (L.n) { L.seen = api.t; L.freed = false; } else if (!L.freed && L.seen != null && api.t - L.seen > 20) { for (const m of L.meshes) m.geometry.dispose(); L.freed = true; }
+      }
       if (pools) for (const p of pools.values()) { p.end(); if (p.warming) p.mesh.visible = true; } // (shown, empty, while it is warmed)
     }
 
