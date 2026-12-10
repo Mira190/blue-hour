@@ -485,6 +485,23 @@ the four parts of buildings raised over back lanes keep their walls (they are ro
 checked against photographs; the deck at 211,-1151 (a PLATEAU solid with no OpenStreetMap record) is drawn as a deck by
 the rule and was not checked against a photograph.
 
+**Walked on, and gone up to (issue 212).** Drawn as a deck, it was still walked as its box: the walking world held the
+raised solid from its underside to its canopy, and a flight's treads (0.3 m deep, under the 2 m² a landmark's top must
+have to be stood on) and a walkway 6 m up were each a wall, so from the foot of しぶにしデッキ's stair nobody went up. Now:
+
+- `pipeline/stations.py` `deck_openings` writes where a deck's parapet is open (`buildings.json` `deck_open`, by solid):
+  at the head of each mapped flight, where a walkway up on a layer crosses or ends at its edge, and along an edge it
+  shares with another deck. `buildings-geo.js` `deckRuns` reads it for the glass that is drawn (`deck()`) and for the
+  glass a walker meets (`nav.js`, which holds a deck as its slab, walked on at its walkway, its parapet's runs and its
+  canopy overhead).
+- `cities/shibuya/city.py` `deck_ways` is the one list of the flights and the walkways: `deck_stairs` draws them and
+  `deck_surfaces` gives each to the walking world as a strip (`game.json` `surfaces`, `pipeline/game_surfaces.py`),
+  claiming its meshes (`p5_deck_steps`, `p5_deck_walk`). A walkway is drawn only outside the decks: drawn whole, its
+  glass stood as two walls across the middle of しぶにしデッキ.
+- `tools/deck_walk.js` (in `tools/walk_play.js`'s first part, check.sh `walk1`) samples every deck's walkway for a floor
+  a walker may stand on, and walks from the foot of しぶにしデッキ's stair up the flight, along its walkway and across the
+  deck on its mapped footway: 86 m, on the first run after the change.
+
 ### The checks
 
 - `python tools/deck_check.py shibuya`: no solid stands on a driven surveyed carriageway in or near the planned area;

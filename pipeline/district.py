@@ -309,8 +309,10 @@ def cut_buildings(B, scene, LM, R):
             out[k] = {str(bmap[int(bi)]): v for bi, v in B[k].items() if int(bi) in bmap}
     if isinstance(B.get("piers"), dict):  # (by solid: pipeline/stations.py)
         out["piers"] = {str(smap[int(si)]): v for si, v in B["piers"].items() if int(si) in smap}
+    if isinstance(B.get("deck_open"), dict):  # (by solid: pipeline/stations.py deck_openings)
+        out["deck_open"] = {str(smap[int(si)]): v for si, v in B["deck_open"].items() if int(si) in smap}
     known = {"fields", "b", "s_fields", "s", "styles", "roof_shapes", "roof_materials", "roof_sources", "r_fields", "r", "f_fields", "f",
-             "p_fields", "p", "passages", "decks", "over_roads", "on_platforms", "inner_posts", "no_posts", "piers", "note"}
+             "p_fields", "p", "passages", "decks", "over_roads", "on_platforms", "inner_posts", "no_posts", "piers", "deck_open", "note"}
     odd = [k for k in B if k not in known]
     if odd:
         raise SystemExit(f"buildings.json has keys this cut does not know: {odd} (pipeline/district.py cut_buildings)")
