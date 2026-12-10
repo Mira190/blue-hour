@@ -325,9 +325,11 @@ now give back the saloon's light, dimmed, as a carriage's glass does at night, w
 ![The same on a phone's tier: the E235's front display enlarged](images/rail-cars-phone.jpg)
 
 Taken with `tools/scramble_shot.js` (views `pf_led`, `pf_across`, `ginza_station` in `tools/views/shibuya-rail.json`, a
-train set standing at its platform through `EVAL`, the desktop at twice the pixels). On a phone, a still of
-`ginza_station` at dusk taken in a run with a long `EVAL` shows the street without the station's level; the stills here
-are from a run without one, and no 1000 series stands at the platform in them.
+train set standing at its platform through `EVAL`, the desktop at twice the pixels). The phone's Ginza stills here are
+from a run without an `EVAL`, and no 1000 series stands at the platform in them: in a run with one, the first still
+had faced the street beside the station. The film eases the camera's direction as well as its place, and the
+harness held its place alone; every draw through the game's camera at a still is now made from the view, place and
+direction (`scramble_shot.js`).
 
 ## What a phone is spared
 
