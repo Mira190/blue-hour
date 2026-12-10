@@ -1067,6 +1067,16 @@ What was built:
   (tools/mem_check.js) stays at the 268 MB it had without it; with it built at once it was 275, over the 270 budget.
   `?farcity=off` leaves the far skyline out, to compare.
 
+**At night, as bright as a photograph has them (issue 281).** From the air at 21:00 the far towers stood as dark boxes over a
+lit plain. They lit by a rule of their own, not the near buildings' (`buildings.js` occupancy): every far tower was an
+office, emptied to a tenth of its floors by 21:00, and once a storey was under a pixel its light was cut to 0.3 of its
+share so that a tower would not read as a pale block. Now a far tower takes the near rule (an office empties through the
+evening, a tower of flats or a hotel fills, each building 0.3 to 1.7 times the share), keeps the whole of its light at a
+distance, and lights its floors in groups a pixel or more high and its runs in groups a pixel or more wide (powers of
+two, so a group keeps its floors as the camera nears), each group lit at the building's share: bands of lit and dark
+floors, steady as the camera moves, rather than one even tone. Stills from 400 and 500 m at 18:30 and 21:00, desktop
+and phone, before and after: the branch `far-lights-281`'s report.
+
 ## Frame time by tier
 
 Measured with `tools/scramble_shot.js` (the median of a run of frames at each view). In this
