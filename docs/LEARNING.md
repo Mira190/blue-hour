@@ -75,7 +75,31 @@ counterexamples found these holes, each a check weaker than its description:
 
 ## 2. Mine the failures
 
-(`tools/mine_failures.py`, docs/FAILURES.md: landed separately.)
+A check is the reward a session's work is judged by, and a flaky one is a noisy reward: it teaches a session to run
+again rather than to look. `python3 tools/mine_failures.py` reads every run of `checks.yml` from GitHub's API (read
+only, paged `per_page=100&page=N`, cached in `~/.cache/blue-hour-mine`), every job of every attempt and every failed
+job's log, and writes docs/FAILURES.md and docs/failures.json:
+
+- each failed shard's FAIL lines, clustered by **cause**: the first clause of the line, without its numbers, paths and
+  the state dumped after it;
+- a **flake**: a shard that failed and passed on the same commit (a re-run of the job, or another run of the commit);
+  each shard's **flake rate** is flakes over its runs. A step tools/check.sh itself passed as FLAKY (failed once, then on
+  another step) is counted where a failed shard's log shows it; the logs of passing shards are not read;
+- the **fix**: for a cause seen on main, the first later run of main where that shard passed, and the commits between.
+
+When it was built (1,396 runs, 16 November to 10 December 2026): 920 failed shards in 350 causes, 36 flakes (34 passed
+on a re-run of the job, 2 in another run of the commit). The flakiest shards are `ride2` (9 flakes in 467 runs, 1.9 %),
+`walk4` (9 in 688, 1.3 %), `flat`, `ride4` and `hold` (about 1 %); every other shard is under 1 %. So the reward is
+mostly clean: what fails is mostly real. What it points at:
+
+1. `roads`, "the drive to 109": 27 failures, 14 on main, the most frequent cause of all, and main has not passed it
+   since (2 of them flakes).
+2. `budget` frame 7 on a phone: GPU memory 253.3 MB over 253 at `end-walk-away`, main red at 5fa4b3c (10 December).
+3. `walk4`, "a fare: nobody hailed" with "nothing offers the lift" in SKY GATE's lobby: 18 failures, 4 of them flakes,
+   the flakiest cause.
+4. The guide's frame 4 and frame 6 ways (`guide1`, `guide4`, `guide5`): 41 failures together, 20 on main, last 30
+   November (fixed since).
+5. `pursuit`: 22 failures, 3 on main, the latest today: no taxi of the traffic to tail, a snatch "lost: gone".
 
 ## 3. The metrics ledger
 
