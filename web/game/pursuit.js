@@ -493,6 +493,9 @@ window.OEPursuit = (function () {
         // your car's body against the bicycle: inside it and moving, a hit
         const hx = Math.sin(me.h), hy = Math.cos(me.h), lx2 = (s.x - me.x) * hx + (s.y - me.y) * hy, ly2 = Math.abs(-(s.x - me.x) * hy + (s.y - me.y) * hx);
         if (Math.abs(lx2) < me.half + SNATCH.ram && ly2 < me.hw + SNATCH.ram && Math.abs(me.v - s.v) > 1.5) { st.hit = { what: 'bicycle', v: +Math.abs(me.v).toFixed(1) }; return end('lost', 'rammed'); }
+        // (and your car's step touched it, whatever the speeds came to after: the bump that touched the bicycle pushed your
+        // car alongside it at its pace, and a catch was read where a ram had landed, on the fastest runner of 9 December)
+        if (touched()) { st.hit = { what: 'bicycle', v: +Math.abs(me.v).toFixed(1) }; return end('lost', 'rammed'); }
         if (d < SNATCH.reach && along > -1.0 && across < 4.5 && Math.abs(me.v - s.v) < SNATCH.closing) return catchIt('car');
         if (Math.abs(me.v) > 16.7) { job.fastT = (job.fastT || 0) + dt; const K = ctx.koban && ctx.koban(); if (K && job.fastT > 2 && ctx.clock() - (job.kobanT || -99) > 12) { job.kobanT = ctx.clock(); if (K.note('reckless', { x: me.x, y: me.y })) ev('koban'); } } else job.fastT = 0;
       } else if (me.mode === 'bike') {

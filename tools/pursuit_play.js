@@ -63,7 +63,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       behindTaxi(back) {
         const P = g.player, S = g.pursuit();
         for (let i = 0; i < 400; i++) {
-          const cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && c.v > (i < 150 ? 3 : 1) && Math.hypot(c.x - P.x, c.y - P.y) < 600);
+          const cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && c.v > (i < 150 ? 3 : i < 300 ? 1 : -1) && Math.hypot(c.x - P.x, c.y - P.y) < 600);
           for (const c of cs) {
             const fx = Math.sin(c.h), fy = Math.cos(c.h), x = c.x - fx * back, y = c.y - fy * back, f = g.nav.floorAt(x, y, c.z + 2);
             if (!f || Math.abs(f.z - c.z) > 0.8 || (g.nav.carriageway && g.nav.carriageway(x, y) !== true)) continue;
@@ -86,7 +86,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         const S = g.pursuit(), j = S.job;
         if (!j) return false;
         const D = j.o.drv, s = D.st, m = g.myCar(), st = m.D.st, q = {};
-        if (s.s - back < 0 && back > 0 && Math.hypot(st.x - s.x, st.y - s.y) < 60) return true; // (not yet `back` m along its way: your car stays where it was, behind it, rather than set down at its way's start beside it)
+        if (s.s - back < 0 && back > 0 && Math.hypot(st.x - s.x, st.y - s.y) < 60) { Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); return true; } // (stood where it is: left with its speed it coasted into the taxi, whose new way round a jam began where it stood, main's run 1352) // (not yet `back` m along its way: your car stays where it was, behind it, rather than set down at its way's start beside it)
         const at = Math.max(0, s.s - back);
         D.path.at(at, q);
         const h = Math.atan2(q.hx, q.hy), lx = Math.cos(h), ly = -Math.sin(h);
@@ -293,7 +293,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   }
   {
     const s = play('gone') && await snatchStart('snatch, got away');
-    if (s) { const r = await playOn('gone', "{ const P = g.player; P.speed = 0; }", 260); if (judge('snatch, let get away', r, 'lost:gone')) ok(`snatch let get away: gone in ${r.t} s`); }
+    if (s) { const r = await playOn('gone', "{ const P = g.player, b = S.job.o.drv.st; P.speed = 0; g.cam.yaw = Math.atan2(P.x - b.x, P.y - b.y); }", 260); /* (stood still looking the other way: they ride out of sight) */ if (judge('snatch, let get away', r, 'lost:gone')) ok(`snatch let get away: gone in ${r.t} s`); }
   }
   {
     const s = play('let') && await snatchStart('snatch, not chased', false);
