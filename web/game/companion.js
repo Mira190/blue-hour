@@ -96,7 +96,7 @@ window.OECompanion = (function () {
   const GRID = 0.35, BODY = 0.5, ROOM = 1.15, SPAN = 26;
   function create({ url, world, W, ground, player, people = null, route = null, slide = null, stand = null, edge = null, wall = null, held = null, speeds = { walk: 0.95, trot: 2.3, run: 6 }, height = 1, lean = false, eye = null, warm = null }) {
     const RUN = speeds.run || speeds.trot * 2.6;
-    const root = new THREE.Group();
+    const root = new THREE.Group(); root.rotation.order = 'YXZ'; // (turned about the vertical alone, as a person's root: people.js)
     (root.userData || (root.userData = {})).whole = true; // (drawn whole or not at all: world.js gate, issue 241)
     root.visible = false;
     world.add(root);

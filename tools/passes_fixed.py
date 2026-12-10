@@ -41,6 +41,16 @@ def read(tmp):
     return {p: open(os.path.join(tmp, p), 'rb').read() for p in WATCH if os.path.exists(os.path.join(tmp, p))}
 
 
+def first_diff(a, b, path=''):
+    """Where two rows first differ, and the values there: 'field 4[17] 4932 -> 4933'."""
+    if isinstance(a, list) and isinstance(b, list):
+        for i in range(min(len(a), len(b))):
+            if a[i] != b[i]:
+                return first_diff(a[i], b[i], f"{path}[{i}]" if path else f"field {i}")
+        return f"{path or 'the row'}: {len(a)} values -> {len(b)}"
+    return f"{path or 'value'} {a!r} -> {b!r}"[:160]
+
+
 def which(a, b):
     """What one pass changed in buildings.json, table by table (its columnar form: b the buildings, s their solids,
     r the roofs, f and p the rest), as rows changed, added or taken away, and the buildings named (osm_id, or the
@@ -66,9 +76,37 @@ def which(a, b):
             elif k == 's' and isinstance(r, list) and r: who.append(f"of building {r[0]}")
             else: who.append(f"row {i}")
         t = f"{k}: {len(ch)} rows changed" + (f" ({', '.join(who)}{'...' if len(ch) > 5 else ''})" if ch else '')
+        if ch: t += f"; row {ch[0]}: {first_diff(x[ch[0]], y[ch[0]])}"   # (the value that differed: a pass that is not a fixed point says where)
         if len(y) != len(x): t += f", {len(y) - len(x):+d} rows"
         out.append(t)
     return '; '.join(out)
+
+
+def nudged():
+    """Scramble Square's base pass again with every length it takes nudged a few units in the last place, as another
+    CPU's arithmetic gives them (numpy's BLAS kernels are the CPU's): it must keep every row. On the runners it once
+    rewrote ten of building 39216's solids from the same input, main's run 48395375554."""
+    import copy, importlib.util, math
+    f = os.path.join(ROOT, 'cities', CITY, 'scrsq_base.py')
+    if not os.path.exists(f):
+        return []
+    spec = importlib.util.spec_from_file_location('scrsq_base_nudged', f)
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    B = json.load(open(os.path.join(ROOT, 'web', 'data', CITY, 'buildings.json')))
+    G = json.load(open(os.path.join(ROOT, 'web', 'data', CITY, 'game.json')))
+    import numpy as np
+    out, h, nm = [], math.hypot, np.linalg.norm
+    try:
+        for eps in (3e-16, -3e-16, 2e-12, -2e-12):
+            m.math.hypot = lambda *a, e=eps: h(*a) * (1 + e)
+            np.linalg.norm = lambda *a, e=eps, **k: nm(*a, **k) * (1 + e)
+            C = copy.deepcopy(B); m.run(C, G)
+            ch = [i for i, (x, y) in enumerate(zip(B['s'], C['s'])) if x != y]
+            if ch or len(C['s']) != len(B['s']):
+                out.append(f"scrsq_base.py, its lengths nudged by {eps:g}: {len(ch)} rows rewritten (row {ch[0]}: {first_diff(B['s'][ch[0]], C['s'][ch[0]])})" if ch else f"scrsq_base.py nudged by {eps:g}: {len(C['s']) - len(B['s']):+d} rows")
+    finally:
+        m.math.hypot = h; np.linalg.norm = nm
+    return out
 
 
 def main():
@@ -87,6 +125,7 @@ def main():
             for f in WATCH:
                 if was.get(f) != now.get(f):
                     bad.append(f"{p[0]} changed {f}" + (f": {which(was[f], now[f])}" if f.endswith('buildings.json') and f in was and f in now else ''))
+    bad += nudged()
     for m in bad:
         print('FAIL ' + m)
     if bad:

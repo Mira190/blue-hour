@@ -20,7 +20,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PICS = sys.argv[1:] or ['data/shibuya/ground_2_1.avif', 'data/shibuya/atlas.webp', 'data/shibuya/scramble.webp', 'data/shibuya/screens.webp',
-                        'data/shibuya/yongen.webp', 'data/shibuya/far.jpg', 'assets/trees/trees_far.glb#0', 'assets/people/R_Female_Adult_14.glb#1']
+                        'data/shibuya/sangenjaya.webp', 'data/shibuya/far.jpg', 'assets/trees/trees_far.glb#0', 'assets/people/R_Female_Adult_14.glb#1']
 MIN_DB, MIN_ALPHA, MAX_STEP = float(os.environ.get('MIN_DB', 36)), float(os.environ.get('MIN_ALPHA', 30)), int(os.environ.get('MAX_STEP', 2))
 TMP = tempfile.mkdtemp(prefix='bc-check-')
 
