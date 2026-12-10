@@ -14,6 +14,7 @@
 // compared), the world run on until there is one. Prints, per still, the bus's place, the bearing taken, the share
 // of the frame it fills, the mesh it was drawn in and how many of each mesh were drawn.
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -124,7 +125,7 @@ const views = viewsArg.split(',').map(s => { const [dist, az = 90, up = 1.7, fov
       return { at: [c.x, c.y, c.z, c.h].map(n => +n.toFixed(1)), az, frame: +seen.toFixed(3), eye_m: +d.toFixed(1), lod, drawn: F ? F.map(m => m.count) : null, triangles: F ? F.map(m => m.geometry.index.count / 3) : null };
     }, v);
     if (info.error) { console.log(name, JSON.stringify(info)); continue; }
-    const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+    const png = await drawnStill(p);
     fs.writeFileSync(path.join(outDir, `${name}.png`), Buffer.from(png.split(',')[1], 'base64'));
     console.log(name, JSON.stringify(info));
   }

@@ -10,6 +10,7 @@
 // (390x844: a phone, its tier and memory path as tools/game_shot.js LEAN=1 takes them; PORT=n another server, to
 // take the same still of another checkout)
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const fs = require('fs');
 const path = require('path');
 const { startPlay } = require('./start_play');
@@ -101,7 +102,7 @@ const [,, out = 'perch-cast', size = '1440x900', time = '17:39',
   for (const at of time.split(',')) { // (each hour asked, on the one page)
     await p.evaluate(at => { const g = window.__game, c = g.clock, [hh, mm] = at.split(':').map(Number); g.setClock(c.y, c.m, c.d, hh * 60 + mm); g.advance(0.1); }, at);
     for (let t = 0; t < 6; t++) await p.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))));
-    const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+    const png = await drawnStill(p);
     const file = path.join(out, `perch_${w}x${h}_${at.replace(':', '')}.png`);
     fs.writeFileSync(file, Buffer.from(png.split(',')[1], 'base64'));
     console.log(file);
