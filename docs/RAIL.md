@@ -272,6 +272,17 @@ its light had fallen to nothing. The same gap was in the weather's wet and snow 
 `USE_BATCHING` case. Seen level from a platform, the windows look straight through to the far ones: after dark those
 now give back the saloon's light, dimmed, as a carriage's glass does at night, where they had been black.
 
+## The cars as they are seen
+
+![The E235 and the Shonan-Shinjuku E233 at the Yamanote platform, the 1000 series in the Ginza line's station, dusk and night, on a desktop; the side displays enlarged](images/rail-cars-desktop.jpg)
+
+![The same on a phone's tier: the E235's front display enlarged](images/rail-cars-phone.jpg)
+
+Taken with `tools/scramble_shot.js` (views `pf_led`, `pf_across`, `ginza_station` in `tools/views/shibuya-rail.json`, a
+train set standing at its platform through `EVAL`, the desktop at twice the pixels). On a phone, a still of
+`ginza_station` at dusk taken in a run with a long `EVAL` shows the street without the station's level; the stills here
+are from a run without one, and no 1000 series stands at the platform in them.
+
 ## The Inokashira line
 
 Keio's Inokashira line is not drawn, for a reason in the data: OpenStreetMap (ways 33477279, 356970915, 1349961229 and
