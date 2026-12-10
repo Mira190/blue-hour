@@ -473,6 +473,7 @@
     "web/game/junctions.js",
     "web/game/trips.js",
     "web/game/trains.js",
+    "web/game/helihome.js",
     "web/game/cardrive.js",
     "web/game/pilot.js",
     "web/game/rides.js",
@@ -506,6 +507,7 @@
     ],
     "OEGameCarDrive": [],
     "OEGameHandset": [],
+    "OEGameHeliHome": [],
     "OEGamePilot": [],
     "OEGameRides": [],
     "OEJunctions": [
@@ -519,7 +521,6 @@
     "OETrips": [],
     "OEVehicles": [
      "ferries",
-     "helicopter",
      "load",
      "searchlight"
     ]
@@ -630,6 +631,32 @@
      "touch",
      "voice",
      "walk"
+    ],
+    "web/game/helihome.js": [
+     "G",
+     "H",
+     "QC",
+     "W",
+     "angDiff",
+     "camera",
+     "heliAway",
+     "heliAwayT",
+     "heliHome",
+     "heliHomeLast",
+     "heliHomeWhy",
+     "heliParkT",
+     "heliWait",
+     "inRoad",
+     "nav",
+     "overture",
+     "padCheck",
+     "player",
+     "story",
+     "storyFlown",
+     "vlib",
+     "vopts",
+     "walk",
+     "world"
     ],
     "web/game/pilot.js": [
      "A",
