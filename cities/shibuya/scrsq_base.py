@@ -92,7 +92,9 @@ class Face:
         self.a = max(pts, key=lambda p: (p[1] - c.y) + (p[0] - c.x))
         self.b = max(pts, key=lambda p: (p[1] - c.y) - (p[0] - c.x))
         d = self.b - self.a
-        self.W = float(np.linalg.norm(d))
+        # (lengths and dot products in plain Python: numpy hands np.linalg.norm and @ to OpenBLAS, whose kernel is chosen by
+        # the CPU, and a runner's last bit differed from another's: the flares' rows came out a decimetre apart, now and then)
+        self.W = math.hypot(float(d[0]), float(d[1]))
         self.u = d / self.W
         self.n = np.array([-self.u[1], self.u[0]])
         if self.n[1] < 0:
@@ -103,7 +105,7 @@ class Face:
             k = [tuple(p) for p in pts].index(tuple(q))
             nb = pts[(k - 1) % len(pts)] if pts[(k - 1) % len(pts)][1] < pts[(k + 1) % len(pts)][1] else pts[(k + 1) % len(pts)]
             e = q - nb
-            return e / np.linalg.norm(e)
+            return e / math.hypot(float(e[0]), float(e[1]))
         self.e0, self.e = up_face(self.a), up_face(self.b)
         self.base = tower[1] / 10
 
@@ -111,8 +113,8 @@ class Face:
         return self.a + self.u * s + self.n * n
 
     def sn(self, x, y):
-        p = np.array([x, y]) - self.a
-        return float(p @ self.u), float(p @ self.n)
+        px, py = x - float(self.a[0]), y - float(self.a[1])
+        return px * float(self.u[0]) + py * float(self.u[1]), px * float(self.n[0]) + py * float(self.n[1])
 
     def end_s(self, n):
         """where the west face's line, carried north, is at n out of the face"""
@@ -291,6 +293,20 @@ def cut_bands(F, near):
     return out
 
 
+def same_solid(old, new, tol=0.15):
+    """Is a solid's row the same as the one made now, to tol m? The same building, ground, heights and number of holes,
+    and outlines within the grid they are written on (a decimetre) and simplify()'s 5 cm: the pass then keeps the row it finds, so a last bit that differs from one machine to
+    another (a float's rounding to the decimetre, a vertex simplify() keeps or drops) does not rewrite the data, and the
+    map's buildings stay a fixed point of their passes (tools/passes_fixed.py)."""
+    if not isinstance(old, list) or len(old) != len(new) or old[:4] != new[:4]:
+        return False
+    try:
+        a, b = Polygon(ring_of(old)).buffer(0), Polygon(ring_of(new)).buffer(0)
+    except Exception:
+        return False
+    return a.hausdorff_distance(b) <= tol and abs(a.area - b.area) <= tol * max(a.length, 1.0)
+
+
 def dm(P):
     out = []
     for x, y in list(P.exterior.coords)[:-1]:
@@ -305,7 +321,7 @@ def hall_keep(G):
     The tent from 4F up is not cut by it: its solid is where its glass is drawn (issue 249)."""
     stop = next(l for l in G.get("lifts", []) if l["id"] == "sky-gate")["stops"][0]
     door, at = np.asarray(stop["door"], float), np.asarray(stop["at"][:2], float)
-    nv = (at - door) / np.linalg.norm(at - door)
+    nv = (at - door) / math.hypot(float(at[0] - door[0]), float(at[1] - door[1]))
     uv = np.array([nv[1], -nv[0]])
     P = lambda u, v: door + uv * u + nv * v
     U, V0, V1 = HALL_KEEP
@@ -367,8 +383,9 @@ def run(B, G=None):
             row = [bi, g0, key[0], key[1], dm(P)] + [[v for x, y in list(h.coords)[:-1] for v in (round(x * 10), round(y * 10))] for h in P.interiors]
             if slots or pool:
                 k = slots.pop(0) if slots else pool.pop(0)
-                B["s"][k] = row
-                rewritten += 1
+                if not same_solid(B["s"][k], row):   # (the row as it is, where the outline made now is it to a few cm)
+                    B["s"][k] = row
+                    rewritten += 1
             else:
                 B["s"].append(row)
                 k = len(B["s"]) - 1
@@ -376,9 +393,10 @@ def run(B, G=None):
             passages.add(k)
             used.add(k)
         for k in slots:   # (a band that has fewer pieces than before: the spare solid kept, its index too, as a sliver inside the tower)
-            B["s"][k] = sliver(key)
+            if not same_solid(B["s"][k], sliver(key)): B["s"][k] = sliver(key)
     for k in pool:   # (and a storey's solid of before no band took)
-        B["s"][k] = sliver((B["s"][k][2], B["s"][k][3]))
+        sl = sliver((B["s"][k][2], B["s"][k][3]))
+        if not same_solid(B["s"][k], sl): B["s"][k] = sl
     B["passages"] = sorted(passages)
     return rewritten, appended
 

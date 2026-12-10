@@ -1033,7 +1033,7 @@ WISHES = [
     ("klee", ["新海監督", "素敵な十年を", "ありがとう"], "#22305a", "comet"),
     ("kurenaido", ["ずっと探してた", "この景色。", "来てよかった"], "#2a2a2a", "stairs"),
     ("yomogi", ["かたわれ時に", "また来ます", "2026.10"], "#5a2a5a", "dusk"),
-    ("klee", ["Persona5の聖地から", "Your Nameの聖地へ", "東京巡礼 2026"], "#b00020", "stairs"),
+    ("klee", ["聖地巡礼", "須賀神社の", "階段まで 2026"], "#b00020", "stairs"),
     ("mashan", ["《你的名字》", "十周年快乐!", "终于站在这段阶梯上", "2026.8"], "#1a1a1a", "stairs"),
     ("kuaile", ["希望我也能", "遇见命中注定的", "那个人"], "#c2185b", "heart"),
     ("longcang", ["从上海来", "十年了", "还是会哭"], "#1d3557", "comet"),
@@ -1350,10 +1350,10 @@ def landmark_assets(out_dir, scene):
         out.append("ema.jpg")
     elif os.path.exists(path):
         os.remove(path)
-    path = os.path.join(out_dir, "yongen.jpg")
-    if "marina" in lm.get("yongen", {}):   # Sangenjaya's front, on the map that has it
+    path = os.path.join(out_dir, "sangenjaya.jpg")
+    if "marina" in lm.get("sangenjaya", {}):   # Sangenjaya's front, on the map that has it
         sancha.draw(path, font)
-        out.append("yongen.jpg")
+        out.append("sangenjaya.jpg")
     sb = scramble_build(lm)
     if sb:
         out.append(sb.draw(out_dir))
@@ -1396,7 +1396,7 @@ KABUKI_ST = "歌舞伎町一番街通り"
 # districts whose street fronts carry shop signs: centre (lon, lat) and radius in metres
 SIGN_DISTRICTS = {
     "Center Gai and Udagawacho": ((139.6985, 35.6608), 190), "Dogenzaka": ((139.6975, 35.6585), 120),
-    "Sangenjaya (Yongen-Jaya)": ((139.6695, 35.6430), 170), "Kabukicho": ((139.7025, 35.6945), 210),
+    "Sangenjaya": ((139.6695, 35.6430), 170), "Kabukicho": ((139.7025, 35.6945), 210),
     "Golden Gai": ((139.7046, 35.6940), 60), "Shinjuku 3-chome": ((139.7055, 35.6905), 150),
     "Shinjuku 2-chome": ((139.7082, 35.6905), 110),
 }
@@ -1858,10 +1858,10 @@ def districts_finalize(ctx):
         shops["marina"] = {"at": [round(float(mid[0]), 2), round(float(mid[1]), 2)], "normal": [round(float(n[0]), 4), round(float(n[1]), 4)],
                            "len": round(L, 1), "z": round(gz(*mid), 2), "top_m": mar["top_m"]}
     if shops:
-        lm["yongen"] = shops
+        lm["sangenjaya"] = shops
     mx, my = ctx.city.fwd.transform(*MARINA_LL)
     if in_map(mx, my):
-        ctx.labels["Yongen-Jaya: Sangenjaya 三軒茶屋"] = [round(mx, 1), round(my, 1), round(gz(mx, my) + 40, 1)]
+        ctx.labels["Sangenjaya 三軒茶屋"] = [round(mx, 1), round(my, 1), round(gz(mx, my) + 40, 1)]
         pk = sancha.pukuichi_spot()   # Pukuichi, where the pilgrims' walk starts (sancha.py)
         ctx.labels["Pukuichi ぷくいち: where the walk starts"] = [pk[0], pk[1], round(pk[2] + 0.5, 1)]
         sc = sancha.stair_corner_spot()   # the stops past the café (sancha.py)
@@ -2030,7 +2030,7 @@ def facade_panel(m, mid, n, w, z0, z1, key, off=0.25, along=0.0):
     quad_img(m, np.array([*a, z0]), np.array([*b, z0]), np.array([*b, z1]), np.array([*a, z1]), key)
 
 
-def yongen(K, y):
+def sangenjaya(K, y):
     """Sangenjaya's backstreet: Chiyo-no-yu's fence and board and New Marina's front (sancha.py); Hanamasa's yellow
     sign; the cafe's sign upstairs."""
     if CITY == "shibuya":
@@ -2261,8 +2261,8 @@ def districts_meshes(lm):
     if "kabukicho_gate" in lm:   # Shinjuku's east exit
         EAST.meshes(K, EAST_EXIT, face="screens_east")
     # (SHIBUYA109, its cylinder and its name: scramble.py)
-    if "yongen" in lm:
-        yongen(K, lm["yongen"])
+    if "sangenjaya" in lm:
+        sangenjaya(K, lm["sangenjaya"])
     if "kabukicho_gate" in lm:
         kabukicho_gate(K, lm["kabukicho_gate"])
     if "docomo" in lm:
@@ -2271,14 +2271,14 @@ def districts_meshes(lm):
         node = lm.get("scramble", {}).get("node")
         avoid = [place(sc, np.asarray(node, float))[0] for sc in CROSSING_SIGNS + CROSSING_SCREENS] if node else []
         for k in ("marina", "chiyo"):   # New Marina's front and Chiyo-no-yu's fence are drawn as they stand (sancha.py)
-            if k in lm.get("yongen", {}):
-                avoid = avoid + [np.asarray(lm["yongen"][k]["at"], float) + np.asarray(lm["yongen"][k]["normal"], float) * 0.5]
+            if k in lm.get("sangenjaya", {}):
+                avoid = avoid + [np.asarray(lm["sangenjaya"][k]["at"], float) + np.asarray(lm["sangenjaya"][k]["normal"], float) * 0.5]
         if CITY == "shibuya":   # and Pukuichi's, the stair corner's, the fork's, the passage's and Hanamasa's
             avoid = avoid + [np.asarray(sancha.PUKUICHI["at"], float) + t_ for t_ in (np.zeros(2), np.array([-1.4, -4.4]), np.array([1.4, 4.4]))]
             avoid = avoid + [np.asarray(v, float) for v in sancha.STAIR_CORNER["wall"] + sancha.STAIR_CORNER["block"][:1]]
             avoid = avoid + [np.asarray(sancha.FORK["at"], float), *sancha.passage_points(), np.mean(np.asarray(sancha.SIAM["wall"], float), axis=0)]
-            if "hanamasa" in lm.get("yongen", {}):
-                hm = lm["yongen"]["hanamasa"]
+            if "hanamasa" in lm.get("sangenjaya", {}):
+                hm = lm["sangenjaya"]["hanamasa"]
                 avoid = avoid + [np.asarray(hm["at"], float) + np.asarray([-hm["normal"][1], hm["normal"][0]]) * a for a in (-9.0, -4.0, 0.0, 4.0)]
         shop_signs(K, open_fronts(lm["signs"]["sites"]), avoid, dressed_fronts(lm))
     poles_and_wires(K, lm.get("poles", []))
@@ -4351,9 +4351,9 @@ def landmark_glows(scene):
         out += [[round(x, 1), round(y, 1), 10.0, "#fff1dc", 0.16] for x, y in HACHIKO_LAMPS]   # the square's lamps, all night
     if "kabukicho_gate" in lm:
         out += EAST.glows(EAST_EXIT)
-    if "marina" in lm.get("yongen", {}):
-        out += sancha.glows(lm["yongen"]["marina"])
-        out += sancha.glows_more(lm["yongen"].get("hanamasa"))
+    if "marina" in lm.get("sangenjaya", {}):
+        out += sancha.glows(lm["sangenjaya"]["marina"])
+        out += sancha.glows_more(lm["sangenjaya"].get("hanamasa"))
     return out
 
 
@@ -4408,7 +4408,7 @@ GLOSS = ["Your Name: happy 10th anniversary of the release!", "Ten years on, the
          "A year since I moved to Yotsuya: I climb these stairs every morning.", "The film: praying for a big hit, from all the staff. 2026.",
          "On the stairs at dusk I felt I passed someone.", "First visit of 2026: this year, may I meet the one.", "A job offer, please. Reiwa 8.",
          "Mitsuha, I love you. 10th anniversary.", "Director Shinkai: thank you for a wonderful ten years.", "The view I was always looking for. Glad I came.",
-         "I'll come back in the twilight. October 2026.", "From Persona 5's holy ground to Your Name's: a Tokyo pilgrimage, 2026.",
+         "I'll come back in the twilight. October 2026.", "A pilgrimage, all the way to the Suga Shrine stairs. 2026.",
          "Your Name: happy 10th! Finally standing on these stairs. August 2026.", "May I, too, meet the person meant for me.",
          "Came from Shanghai. Ten years, and I still cry.", "May no meeting ever be forgotten. Suga Shrine, 2026.", "Peace for my family, work going well. 2026.",
          "Your Name: happy 10th! A pilgrimage from Taipei. October 2026.", "May I meet that person again.", "Your Name: happy 10th anniversary!",
@@ -4507,7 +4507,7 @@ def districts_extras(lm, spots, chatter, close):
         G = frame(at, f)
         close.append(close_to("Center Gai arch, its post", G(0, cg["span_m"] / 2, 0), cg["z"], G(-4.0, cg["span_m"] / 2 - 1.5, 0), 1.2, 0.2))
         chatter.append(talk(at + f * 12, cg["z"], [["Friend", "Ramen or monja?"], ["Friend", "Ramen. Then the arcade."], ["Friend", "You always say that."]]))
-    y = lm.get("yongen", {})
+    y = lm.get("sangenjaya", {})
     fr = sancha.frames(lm) if CITY == "shibuya" else {}
     walk = []   # the pilgrims' walk, in their order: each stop a spot with its stamp and the frame it is known by
 

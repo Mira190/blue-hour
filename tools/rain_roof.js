@@ -59,11 +59,12 @@ const STEP = +(process.env.STEP || 2);
       // second draws this place's)
       Wt.cover.draw(performance.now() / 1000, true); Wt.cover.draw(performance.now() / 1000 + 50, true);
       const occ = Wt.occ, U = Wt.U, box = U.uOeOccBox.value, base = U.uOeOccBase.value, n = occ.width;
+      const tilt = U.uOeOccTilt && U.uOeOccTilt.value ? U.uOeOccTilt.value.clone() : new T.Vector2(0, 0); // (the line the drops fall along: weather.js tiltAim)
       const buf = new Uint16Array(n * n * 4);
       R.readRenderTargetPixels(occ, 0, 0, n, n, buf);
       const half16 = T.DataUtils.fromHalfFloat;
       // (the map as the shaders read it: weather.js oeCover)
-      const mapAt = (x, y, z) => { const u = (x - box.x) / box.z + 0.5, v = (-y - box.y) / box.w + 0.5; if (u < 0 || v < 0 || u >= 1 || v >= 1) return null; const i = Math.floor(v * n) * n + Math.floor(u * n); const a = half16(buf[i * 4 + 3]), top = half16(buf[i * 4]) + base; return a > 0.5 && z < top - 0.05; };
+      const mapAt = (x, y, z) => { const u = (x + tilt.x * (z - base) - box.x) / box.z + 0.5, v = (-y + tilt.y * (z - base) - box.y) / box.w + 0.5; if (u < 0 || v < 0 || u >= 1 || v >= 1) return null; const i = Math.floor(v * n) * n + Math.floor(u * n); const a = half16(buf[i * 4 + 3]), top = half16(buf[i * 4]) + base; return a > 0.5 && z < top - 0.05; };
       // what is drawn and could be over a head: meshes seen by the camera's layer, with depth, no person, nothing of the rain's
       const nobody = new Set((window.OEPeople && OEPeople.uncovered) || []);
       const cand = [], bb = new T.Box3();
@@ -79,7 +80,8 @@ const STEP = +(process.env.STEP || 2);
         if (bb.isEmpty() || bb.max.x < cx - 45 || bb.min.x > cx + 45 || bb.max.z < cz - 45 || bb.min.z > cz + 45) return;
         cand.push({ o, b: bb.clone() });
       });
-      const rc = new T.Raycaster(), up = new T.Vector3(0, 1, 0), o0 = new T.Vector3(), hits = [];
+      // (up the line the drops come down: a roof keeps off what falls along it, so the ray goes back up that line)
+      const rc = new T.Raycaster(), up = new T.Vector3(-tilt.x, 1, -tilt.y).normalize(), o0 = new T.Vector3(), hits = [], reach = 12 / up.y;
       const out = { tested: 0, roofed: 0, bad: [] };
       const pcx = cx, pcy = -cz;
       for (let dy = -half; dy <= half; dy += STEP) for (let dx = -half; dx <= half; dx += STEP) {
@@ -93,13 +95,13 @@ const STEP = +(process.env.STEP || 2);
           out.tested++;
           const ray = (x, y) => {
             o0.set(x, z + 2.1, -y);
-            rc.set(o0, up); rc.far = 12; rc.near = 0;
+            rc.set(o0, up); rc.far = reach; rc.near = 0;
             let first = null;
             for (const c of cand) {
-              if (x < c.b.min.x - 0.01 || x > c.b.max.x + 0.01 || -y < c.b.min.z - 0.01 || -y > c.b.max.z + 0.01 || c.b.max.y < z + 2.1) continue;
+              if (c.b.max.y < z + 2.1 || !rc.ray.intersectsBox(c.b)) continue;
               hits.length = 0;
               try { c.o.raycast(rc, hits); } catch (e) { continue; }
-              for (const h of hits) if (h.distance <= 12 && (!first || h.distance < first.d)) first = { d: h.distance, o: c.o, face: h.face };
+              for (const h of hits) if (h.distance <= reach && (!first || h.distance < first.d)) first = { d: h.distance * up.y, o: c.o, face: h.face };
             }
             return first;
           };

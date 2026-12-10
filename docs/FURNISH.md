@@ -36,7 +36,7 @@ taken is the design, and each is named with its licence.
 **What makes decorating satisfying** (from: Wren Brier, GDC 2023, "Designing a Game Without Fail States or Scores", and
 Brier and Tim Dawson, GDC 2022, written up in Game Developer; Jeff van Dyck, GDC 2022, on a moving-house puzzle game's
 sound, Game Developer, 30 March 2022; the Project Horseshoe 2017 report "Coziness in Games", Tanya X. Short, Daniel Cook
-and others; a furniture lead's interview on Nintendo's recruiting site on a hidden grid of cells; an EA interview with a
+and others; a furniture lead's interview on a game studio's recruiting site on a hidden grid of cells; an EA interview with a
 build-mode designer; Jonasson and Purho, "Juice it or lose it", 2012):
 
 1. **No fail state, no score.** A place where a piece may not go simply does not take it; the piece stays in hand or goes

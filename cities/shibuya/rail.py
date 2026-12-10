@@ -127,6 +127,11 @@ MATERIALS = {
     "yl_soffit": {"color": "#59635f", "roughness": 0.6, "metalness": 0.45, "solid": False, "shadow": False},
     "yl_shed": {"color": "#16181a", "roughness": 0.95, "metalness": 0.0},   # the station's dark inside, through a portal
     "yl_column": {"color": "#b8bbbd", "roughness": 0.45, "metalness": 0.6, "solid": False},
+    # (the Ginza line's slab track, ginza_track(): its concrete slab, the rubber-booted blocks under the rails and the
+    # third rail's insulators, and the third rail's cover board, pale glass-fibre)
+    "yl_slab": {"color": "#97948c", "roughness": 0.9, "metalness": 0.0, "solid": False},
+    "yl_block": {"color": "#aeaba3", "roughness": 0.85, "metalness": 0.0, "solid": False},
+    "yl_cover": {"color": "#d2cdbf", "roughness": 0.6, "metalness": 0.0, "solid": False},
 }
 
 _S = {}
@@ -694,7 +699,67 @@ def meshes(Mesh):
         two(K["yl_shed"], [*p, o["z0"]], [*q, o["z0"]], [*q, o["zt"]], [*p, o["zt"]])
         for p, q in o["sides"]:
             two(K["yl_shed"], [*p, o["z0"]], [*q, o["z0"]], [*q, o["zt"]], [*p, o["zt"]])
+    ginza_track(K, L["C"])
     return MATERIALS, [m for m in K.values() if m.v]
+
+
+def ginza_track(K, C):
+    """The Ginza line's track where its trains are drawn (ginza_tracks' light stretches: on the viaduct and through the
+    station once its box is open), as a subway's viaduct and station track is laid: direct fixation on a concrete slab
+    (no ballast), rubber-booted twin blocks every 0.6 m under the 1,435 mm rails, and the third rail on the side away from
+    the island, on insulators every 2.5 m under its cover board (600 V DC, rail_lines.json; docs/RAIL.md)."""
+    from railkit import offset
+    G = ginza_tracks(C)
+    lines = {t["id"]: LineString((np.asarray(t["p"], float).reshape(-1, 3) / 10)[:, :2]) for t in G}
+    half = GAUGE["ginza"] / 2
+    for t in G:
+        P3 = np.asarray(t["p"], float).reshape(-1, 3) / 10
+        g = lines[t["id"]]
+        other = [q for k, q in lines.items() if k != t["id"]]
+        light = [(a, b) for a, b in _light(t["dark"], t["hide_m"], g.length) if b - a > 2.0]
+        zf = lambda m: float(np.interp(m, np.r_[0, np.cumsum(np.hypot(*np.diff(P3[:, :2], axis=0).T))], P3[:, 2]))
+        for a, b in light:
+            ms = np.arange(a, b, 0.6)
+            if len(ms) < 3:
+                continue
+            P = np.array([g.interpolate(m).coords[0] for m in ms])
+            Z = np.array([zf(m) for m in ms])
+            d = np.gradient(P, axis=0)
+            d /= np.linalg.norm(d, axis=1)[:, None]
+            nrm = np.stack([-d[:, 1], d[:, 0]], axis=1)
+            # the side away from the island: away from the other track
+            if other:
+                q = np.array(other[0].interpolate(other[0].project(Point(*P[len(P) // 2]))).coords[0])
+                away = -1.0 if np.dot(q - P[len(P) // 2], nrm[len(P) // 2]) > 0 else 1.0
+            else:
+                away = 1.0
+            K["yl_slab"].grid([[[*(p - n * 1.3), z - 0.2], [*(p + n * 1.3), z - 0.2]] for p, n, z in zip(P, nrm, Z)],
+                              [[[float(m), 0.0], [float(m), 2.6]] for m in ms])
+            for p, n, dd, z in zip(P[::1], nrm, d, Z):   # the twin blocks, their tops
+                for sg in (-1, 1):
+                    c = p + n * sg * half
+                    a_, b_ = c - n * 0.32 - dd * 0.12, c + n * 0.32 - dd * 0.12
+                    K["yl_block"].quad([*a_, z - 0.14], [*b_, z - 0.14], [*(b_ + dd * 0.24), z - 0.14], [*(a_ + dd * 0.24), z - 0.14])
+            for sg in (-1, 1):
+                rl = offset(P, sg * half)
+                K["yl_steel"].sweep([[*q, z - 0.08] for q, z in zip(rl[::4], Z[::4])], [(-0.035, -0.08), (0.035, -0.08), (0.035, 0.08), (-0.035, 0.08)])
+            tr = offset(P, away * 1.25)
+            K["yl_steel"].sweep([[*q, z - 0.02] for q, z in zip(tr[::4], Z[::4])], [(-0.04, -0.07), (0.04, -0.07), (0.04, 0.0), (-0.04, 0.0)])
+            K["yl_cover"].sweep([[*q, z + 0.06] for q, z in zip(tr[::4], Z[::4])], [(-0.16, 0.0), (0.16, 0.0), (0.16, 0.012), (-0.16, 0.012)])
+            for k in range(0, len(P), 4):   # its insulators, every 2.4 m
+                c = tr[k]
+                K["yl_block"].sweep([[*c, Z[k] - 0.2], [*c, Z[k] - 0.07]], [(-0.05, -0.05), (0.05, -0.05), (0.05, 0.05), (-0.05, 0.05)])
+
+
+def _light(dark, hide, L):
+    """The stretches of a course its trains are drawn on: inside hide_m and outside every dark stretch."""
+    cut = sorted([tuple(x) for x in dark] + [(-1e9, hide[0]), (hide[1], 1e9)])
+    out, m = [], 0.0
+    for a, b in cut:
+        if a > m:
+            out.append((m, min(a, L)))
+        m = max(m, b)
+    return out
 
 
 def up(mesh, a, b, c, d, uvs=None):
@@ -800,7 +865,10 @@ def ginza_tracks(C):
             # (held where any of the train's width meets the building, its envelope as tools/rail_clear.py takes it: 1.9 m
             # either side; by its middle alone, the cars ran 4 to 20 m2 into the walls beside the station's face)
             env = Point(*p).buffer(1.9)
-            held = any(z0 - 0.5 <= z <= z1 and poly.intersects(env) for poly, z0, z1 in near) or z < T_(*p) - 0.3   # (or under the ground: its tunnel)
+            # (a solid that takes the car's body: between its floor, 1.25 m over the rail, and its roof, 3.4 m. It had been any
+            # solid spanning the rail's height, and a platform, its top 1.1 m over the rail, hid the train standing at it: the
+            # Ginza station's track 2 dark the length of its platform once its box was opened, December 2026)
+            held = any(z0 < z + 3.4 and z1 > z + 1.25 and poly.intersects(env) for poly, z0, z1 in near) or z < T_(*p) - 0.3   # (or under the ground: its tunnel)
             if held and run is None:
                 run = s[k]
             if (not held or k == n - 1) and run is not None:

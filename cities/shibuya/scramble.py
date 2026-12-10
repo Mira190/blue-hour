@@ -1197,7 +1197,7 @@ def x_at(pts, y):
     return float(a[0] + (b[0] - a[0]) * (y - a[1]) / ((b[1] - a[1]) or 1e-6))
 
 
-def jr_lines(K, A, D):
+def jr_lines(K, A, D, Kd=None):
     tracks = jr_tracks(D)
     if not tracks:
         return
@@ -1288,11 +1288,11 @@ def jr_lines(K, A, D):
         xa, xb = np.interp(yy, ys, west), np.interp(yy, ys, east)
         g = D.ground((xa + xb) / 2, yy)
         box(conc, frame((xa, yy), (xb - xa, 0)), 0, xb - xa, (-1.2 if s_ < 0 else 0.0), (0.0 if s_ < 0 else 1.2), g - 0.3, zb - JR["girder_m"] + 0.2, uvm=True)
-    jr_track_form(K, tracks, ys, west, east, zb, zr)
+    jr_track_form(K, tracks, ys, west, east, zb, zr, Kd or K)
     jr_overhead(K, tracks, ys, west, east, zb, zr)
 
 
-def jr_track_form(K, tracks, ys, west, east, zb, zr):
+def jr_track_form(K, tracks, ys, west, east, zb, zr, Kd=None):
     """The track and its lineside on the JR viaduct, as the lines through Shibuya are laid (docs/RAIL.md): each track on
     its own ballast bed, the crib up to the sleepers' tops and a shoulder falling at about 1 in 2 to the deck; prestressed
     concrete sleepers every 0.6 m, a baseplate under each rail; the 50 kg rail as it stands (head, web and foot, 1,067 mm
@@ -1301,8 +1301,9 @@ def jr_track_form(K, tracks, ys, west, east, zb, zr):
     ATS-P's yellow beacons between the rails on the approach to each."""
     half_g = _sibling("rail").GAUGE["yamanote"] / 2
     sl_top, crib = zr - 0.175, zr - 0.21          # a sleeper's top, and the ballast's crib just under it
-    ballast, sleeper, plate = K["x_ballast"], K["x_sleeper"], K["x_fastening"]
-    head, web = K["x_rail_steel"], K["x_rail_web"]
+    Kd = Kd or K   # (the finest parts: left out on a phone's lean tier)
+    ballast, sleeper, plate, lip = K["x_ballast"], K["x_sleeper"], Kd["x_fastening"], Kd["x_sleeper"]
+    head, web = K["x_rail_steel"], Kd["x_rail_web"]
     yy_ = np.arange(JR["y0"], JR["y1"] + 0.01, 2.5)
 
     def strip(m, t, oa, ob, za, zb_, uvm=False):
@@ -1323,15 +1324,15 @@ def jr_track_form(K, tracks, ys, west, east, zb, zr):
             x = x_at(t, y)
             P = frame((x, y), (1, 0))
             sleeper.quad(P(-1.0, -0.11, sl_top), P(1.0, -0.11, sl_top), P(1.0, 0.11, sl_top), P(-1.0, 0.11, sl_top))
-            sleeper.quad(P(-1.0, -0.12, crib - 0.02), P(1.0, -0.12, crib - 0.02), P(1.0, -0.11, sl_top), P(-1.0, -0.11, sl_top))
-            sleeper.quad(P(1.0, 0.12, crib - 0.02), P(-1.0, 0.12, crib - 0.02), P(-1.0, 0.11, sl_top), P(1.0, 0.11, sl_top))
+            lip.quad(P(-1.0, -0.12, crib - 0.02), P(1.0, -0.12, crib - 0.02), P(1.0, -0.11, sl_top), P(-1.0, -0.11, sl_top))
+            lip.quad(P(1.0, 0.12, crib - 0.02), P(-1.0, 0.12, crib - 0.02), P(-1.0, 0.11, sl_top), P(1.0, 0.11, sl_top))
             for off in (-half_g, half_g):
                 plate.quad(P(off - 0.16, -0.09, sl_top + 0.012), P(off + 0.16, -0.09, sl_top + 0.012), P(off + 0.16, 0.09, sl_top + 0.012), P(off - 0.16, 0.09, sl_top + 0.012))
             y += 0.6
         # the rails: the head (rubbed bright on top), the web, the foot
         for off in (-half_g, half_g):
             path = [np.array([x_at(t, yy) + off, yy, zr - 0.035]) for yy in yy_]
-            head.tube(path, 0.034, 6)
+            head.tube(path, 0.034, 4)
             strip(web, t, off - 0.008, off - 0.008, sl_top + 0.025, zr - 0.06)
             strip(web, t, off + 0.008, off + 0.008, zr - 0.06, sl_top + 0.025)
             strip(web, t, off - 0.065, off + 0.065, sl_top + 0.02, sl_top + 0.02)
@@ -2792,9 +2793,13 @@ class Build:
 
     def meshes(self):
         K = ak.Kit("scramble", floodlit=LIT, uv={k for k, m in MATERIALS.items() if "map" in m or "pattern" in m})
+        # (the finest parts, drawn on the high and medium tiers only: a phone's lean tier leaves them out, web/pack.js
+        # dropDetail. The JR lineside's rails' webs and feet, baseplates and sleepers' edges had put a phone's frame 5 by
+        # the Scramble 0.5 MB over its GPU budget, December 2026)
+        Kd = ak.Kit("scramble_fine", floodlit=LIT, uv={k for k, m in MATERIALS.items() if "map" in m or "pattern" in m})
         clip, hidden = [], []
         crosswalks(K, self.D, self.node)
-        jr_lines(K, self.A, self.D)
+        jr_lines(K, self.A, self.D, Kd)
         ginza_viaduct(K, self.D)
         hidden += qfront(K, self.A, self.D, self.openings)
         hidden += shibuya109(K, self.A, self.D)
@@ -2821,7 +2826,10 @@ class Build:
         tactile(K, self.D, Plan(self.D, [c["ring"] for c in clip], r=125.0), top=self.top)   # (round the scramble a little wider than the hero level)
         guard_rails(K, self.D, plan)
         clip += c_                       # (the way in's passage: after the plan, whose clips are the stair wells)
-        return K.out(), hidden, clip, getattr(self.D, "props", [])
+        fine = Kd.out()
+        for m in fine:
+            m.detail = True
+        return K.out() + fine, hidden, clip, getattr(self.D, "props", [])
 
     def draw(self, out_dir):
         from PIL import Image
