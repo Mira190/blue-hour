@@ -166,7 +166,7 @@ quest's `choices`) into `web/data/<id>/game.json`. `pipeline/game_data.py` passe
 | Part | How | Tiers |
 | --- | --- | --- |
 | Rain streaks | Instanced quads in two shells round the camera (9 m and 30 m), world-stable (they wrap, they don't ride with the camera), each a drop's path over a 1/33 s shutter relative to the camera so a moving camera slants them, at least a pixel wide with alpha falling with their real width | high 6000 + 9000, medium 4000 + 5000, low 2200 + 2200 |
-| Rain occlusion | A height map of the scene from straight above, 80 m round the camera, redrawn when the camera moves 4 m or every half second: no rain under a roof, a deck, a bridge or a tree | 256², low 128² every 1.2 s |
+| Rain occlusion | A height map of the scene looked down the line the drops fall along (straight down for snow and in still air), 80 m round the camera, redrawn when the camera moves 4 m or every half second: no rain under a roof, a deck, a bridge or a tree, nor in the lee of a wall the wind drives the drops past | 256², low 128² every 1.2 s |
 | Splashes | Rings and crowns popping on the tops of things within 16 m, their height from the occlusion map | 700 / 420 / 200 |
 | Wet ground | Darker where porous, roughness down to 0.38, puddles in the low spots of a noise on roads and paving (0.035 roughness, flat, rippled), filling as the wetness rises and drying slowly after | all |
 | Ripples | Expanding rings, one drop per cell in three offset grids, on puddles, ponds (`sk_pond`, any landmark water), rivers and the sea | all |
@@ -303,6 +303,18 @@ map; off drops everything, the bolt and the bow included, and for a season's wea
 (a clear sky, dry and bare). The low tier still starts with the season's weather off. Setting `weather.shed` lower again
 brings back what this session's shedding took (light, then full), so a governor that recovers can give
 the weather back; a device that started with it off keeps it off.
+
+
+**Along the drops' fall (issue 239).** The streaks ride the wind near the ground and slant with it, but the cover map
+was drawn from straight above: rain fell in the lee of a wall and under the far edge of an awning, where no slanting
+drop could reach, and stopped short under a roof's windward edge. The map is now drawn looking up the line the drops
+fall along: its cameras' projection is sheared by the drops' run over their fall (wind × 0.55 over the drops' mean
+speed, at most 1, eased over seconds and taken in sixteenths so the still things' map is drawn again only when the
+slant has changed), and every reader of the map, `oeCover`, the splashes and the focus's roof, finds a point's texel
+where that line crosses the map's base height. A wall 4 m high in a 4 m/s wind keeps about a metre of ground dry in its
+lee. Snow, which drifts by its own run, keeps the map from straight above. `tools/rain_roof.js` sends its rays up the
+same line; `tools/rain_over.js` maps a hero level's floor: what is over each point, as high as it goes, and whether the
+rain falls (`WIND=<from>,<m/s>`).
 
 ## What was surveyed, and what was adopted
 
