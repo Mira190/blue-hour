@@ -1411,7 +1411,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   // an NPC whose character is still to load: nobody there yet (npcStream puts them in when it has come)
   const awaited = look => lib && look.character && !lib.tpl[look.character] && (lib.npcs[look.character] || lib.heroes[look.character] || lib.info.characters[look.character]);
-  const pendingRig = () => ({ root: new THREE.Group(), pending: true, animate() {} });
+  const pendingRig = () => { const root = new THREE.Group(); root.rotation.order = 'YXZ'; return { root, pending: true, animate() {} }; }; // (a figure's root in order YXZ, as people.js makes it: its turn is copied to the figure that comes)
   const CR = G.crowd || {};
   // the nearest walkers drawn as real people (people.js crowdRenderer "real"): the city's own NPC cast, and the casts
   // game.crowd.real_from names (Shibuya's takes Tokyo's too), in their everyday clothes (no uniforms). On the low

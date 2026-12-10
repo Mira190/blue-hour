@@ -30,7 +30,7 @@ before the split.
 | **The scramble** | **Center Gai's arch at dusk** |
 | ![](../images/shibuya/scramble.jpg) | ![](../images/shibuya/center-gai.jpg) |
 | **Sangenjaya after dark** | **Walking into Shibuya: the station sign, Hachiko and Aoi** |
-| ![](../images/shibuya/yongen-night.jpg) | ![](../images/shibuya/game-sign.jpg) |
+| ![](../images/shibuya/sangenjaya-night.jpg) | ![](../images/shibuya/game-sign.jpg) |
 
 ## 1. The short answer
 
