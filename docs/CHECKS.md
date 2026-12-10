@@ -140,6 +140,8 @@ The static checks:
 - the frame-time governor on modelled devices (`tools/governor_unit.js`);
 - no `//` comment put into the middle of a line, cutting off the code after it (`tools/midline_comment.py`: an aside's
   closing bracket followed by code on the same line);
+- the openings a first-time player meets (the story's episodes' and the walk's) long enough to take in: every cut 4 s or
+  more, a shot from the air 6 s, 18 s from the air and 25 s in all (`tools/film_length.py`, issue 229);
 - no other game named anywhere in the repository, in any of its three languages, nor a street's name a game coined
   (`tools/game_titles.py`, issues 293 and 300): a reference is described by its design in our own words;
 - every harness answers in the dialogue box through `tools/answer.js` (`tools/answer_check.py`): hud.js takes no tap on
