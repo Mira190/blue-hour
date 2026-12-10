@@ -12,6 +12,7 @@
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/guide_follow.js out_dir [WxH]      (RUNS=run,walk,ahead: only those)
 const { chromium } = require('playwright');
+const { skip } = require('./draw_skip');
 const { logger: browserLog, watch: watchPage } = require('./browser_watch');
 const fs = require('fs');
 const [,, out = '/tmp/guide-follow', size = '1440x900'] = process.argv;
@@ -41,11 +42,7 @@ const RUNS = [
   fs.mkdirSync(out, { recursive: true });
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || (w < 500 ? 'low' : 'high'));
   const DRAW = +(process.env.DRAW ?? (process.env.GPU === 'metal' ? 0 : 20));
-  if (DRAW > 1) await p.addInitScript(n => {
-    const P = WebGL2RenderingContext.prototype, raf = window.requestAnimationFrame.bind(window), D = window.__draw = { all: false, on: true, frames: 0 };
-    window.requestAnimationFrame = fn => raf(t => { D.on = D.all || D.frames++ % n === 0; fn(t); D.on = true; });
-    for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'blitFramebuffer']) { const f = P[k]; P[k] = function (...a) { if (D.on) return f.apply(this, a); }; }
-  }, DRAW);
+  await skip(p, DRAW); // (tools/draw_skip.js: the draws, the clears and the renders of the frames not drawn)
   const shoot = async path => {
     try {
       if (DRAW > 1) await p.evaluate(() => new Promise(r => { window.__draw.all = true; const t = setTimeout(r, 60000); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); }));

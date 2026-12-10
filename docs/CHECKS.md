@@ -620,6 +620,29 @@ the karaoke box and the ramen counter, the regulars, the fare, the city's voice)
 over the picture, and were left drawing: each would take `draw_skip`'s `whole()` round its stills and a look at what
 it reads, one at a time.
 
+### The guide's long pole (10 December 2026)
+
+`guide4` (four of the guide's ways led: his feet against what is drawn, every half metre) took 47 to 52 min on a
+runner and 38 on a session's machine, where the game's clock ran at a fourteenth of the wall's. Measured in the page:
+a frame cost 0.5 to 0.65 s whether one in twenty or none was drawn, and the rays down under his feet 0.44 s each.
+
+- **A frame not drawn did not stop at its draw calls.** `tools/guide_way.js` had a copy of its own of the frame not
+  drawn, older than `tools/draw_skip.js`: its draw calls stubbed, but not its clears, and not `renderer.render`, which
+  went on culling, sorting and setting the state of every pass. `tools/story_play.js` has skipped the render whole
+  since issue 51 (the world's matrices brought up to date, every `onBeforeRender` the camera sees called, a cube taken
+  of the scene drawn whatever the frame, issue 203). `draw_skip.js` now does the same, and every harness that leaves
+  frames undrawn goes through it: `guide_way`, `guide_follow`, `guide_meet`, `heli_flight` and `pad_check` had copies;
+  `tools/draw_skip_check.py` (static) fails on a new one. The two sound checks keep their own on purpose, and
+  `story_play` its finer one. Walk, ride and the plays already on `draw_skip.js` get the render skipped too.
+- **A ray through 127,000 triangles one by one.** The far land is one mesh with no hierarchy of its own, and every ray
+  down under the guide tried each of its triangles: two thirds of the rays' time. The harness gives each such mesh (2,000
+  triangles and more, none of its own) a hierarchy beside it, built indirect so that the page's index is left as it was,
+  and asks it along the same ray within the same reach: the rays' time from 21 s to 1.5 s on the leg from the kerb to
+  Shun, the gaps under his feet the same (0.012 m at most, none under).
+
+On a session's machine `guide4` took 642 s for 38 min, each way's result as before (no fault; the largest gap 0 to 2 cm,
+as from run to run).
+
 ### A merge queue, weighed
 
 GitHub's merge queue checks each queued pull request once, on a temporary branch holding main and those ahead of it
