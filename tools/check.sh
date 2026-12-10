@@ -435,7 +435,7 @@ remote() {
     [ "$waited" -gt "${CHECK_REMOTE_WAIT:-9000}" ] && { echo "FAIL remote  no result from the runners in $((waited / 60)) min: see https://github.com/$slug/actions?query=branch%3A$br"; exit 1; }
     # (each shard as it ends, from the public API: two requests every two minutes, and nothing lost when it does not answer)
     if [ $((waited % 120)) -lt 20 ]; then
-      line=$(curl -s -m 15 "https://api.github.com/repos/$slug/actions/runs?head_sha=$sha&event=push&per_page=1" | python3 -c '
+      line=$(curl -s -m 15 "https://api.github.com/repos/$slug/actions/workflows/checks.yml/runs?head_sha=$sha&event=push&per_page=1" | python3 -c '
 import json, sys, urllib.request
 try:
     r = json.load(sys.stdin)["workflow_runs"][0]

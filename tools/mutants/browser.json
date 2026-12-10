@@ -37,26 +37,26 @@
   ]
  },
  {
-  "name": "storyp.touch",
+  "name": "storyp.shutter",
   "check": "storyp",
-  "why": "a touch taken for a mouse: the phone's controls never shown, the story not playable by touch",
+  "why": "the phone's shutter button takes no picture: the story cannot be played by touch past its first frame",
   "edits": [
    {
-    "file": "web/game/pad.js",
-    "old": "if (e.isTrusted && e.pointerType !== 'mouse') mode(false);",
-    "new": "if (e.isTrusted && e.pointerType !== 'mouse') mode(true);"
+    "file": "web/game/story.js",
+    "old": "shutter.addEventListener('click', shoot);",
+    "new": "shutter.addEventListener('click', () => {});"
    }
   ]
  },
  {
   "name": "touch.touch",
   "check": "touch",
-  "why": "a touch taken for a mouse: the phone's controls never shown",
+  "why": "the keys' names shown on a phone: a <kbd> in play where a thumb has no key",
   "edits": [
    {
-    "file": "web/game/pad.js",
-    "old": "if (e.isTrusted && e.pointerType !== 'mouse') mode(false);",
-    "new": "if (e.isTrusted && e.pointerType !== 'mouse') mode(true);"
+    "file": "web/index.html",
+    "old": ".oe-touch .game-stage kbd:not(#gp-key) { display: none; }",
+    "new": ".oe-touch .game-stage kbd:not(#gp-key) { }"
    }
   ]
  },
@@ -64,24 +64,24 @@
   "name": "budget.low_tier",
   "check": "budget",
   "part": "budget1",
-  "why": "a phone drawn at a desktop's tier: its textures, its pixels and its sky's steps (the phone's beats over their budget)",
+  "why": "a phone built as a desktop: the city's full set on the low tier (quality.js city() small), over the phone's budget",
   "edits": [
    {
     "file": "web/quality.js",
-    "old": "low: { tex: 2048, clouds: 2048, lights8k: false, samples: 0, hdr: true, prMax: 1.25, budget: 1.25e6, atmo: [8, 4], seg: 128, bloom: false }",
-    "new": "low: { tex: 4096, clouds: 4096, lights8k: true, samples: 0, hdr: true, prMax: 1.75, budget: 4.2e6, atmo: [14, 6], seg: 256, bloom: true }"
+    "old": "return { name, small: name === 'low', lean: thin,",
+    "new": "return { name, small: false, lean: thin,"
    }
   ]
  },
  {
   "name": "mem.low_tier",
   "check": "mem",
-  "why": "a phone drawn at a desktop's tier: over a phone's memory budget, its tab killed",
+  "why": "a phone built as a desktop: the city's full set on the low tier (quality.js city() small), over the phone's budget",
   "edits": [
    {
     "file": "web/quality.js",
-    "old": "low: { tex: 2048, clouds: 2048, lights8k: false, samples: 0, hdr: true, prMax: 1.25, budget: 1.25e6, atmo: [8, 4], seg: 128, bloom: false }",
-    "new": "low: { tex: 4096, clouds: 4096, lights8k: true, samples: 0, hdr: true, prMax: 1.75, budget: 4.2e6, atmo: [14, 6], seg: 256, bloom: true }"
+    "old": "return { name, small: name === 'low', lean: thin,",
+    "new": "return { name, small: false, lean: thin,"
    }
   ]
  },

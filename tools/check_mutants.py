@@ -187,6 +187,8 @@ def run_one(e, st):
         except subprocess.TimeoutExpired as x:
             out, code = (x.stdout or b'').decode('utf-8', 'replace'), 'timeout'
         why = [l for l in out.split('\n') if re.match(r'^(FAIL|FLOATS|COVERED|Error|\S+Error)', l)][:3] or out.strip().split('\n')[-2:]
+        if code == 0:
+            why = [l[:200] for l in out.strip().split('\n')[-6:]]   # (what the check said as it passed: why it saw nothing)
         if code == 'timeout':
             return 'timeout', time.time() - t0, why
         # (with "expect", the failure must be the one the counterexample stands for: a flaky step failing beside it is no proof)
@@ -226,6 +228,8 @@ def run(names, only_kind, out):
                 said = {'dead': 'passed its counterexample: it tests nothing', 'stale': 'its counterexample is stale',
                         'timeout': 'ran out of time on its counterexample'}[v]
                 print(f"FAIL mutant {e['name']}: {e['check']} {said} ({e['why'][:120]})", flush=True)
+                for l in why:
+                    print(f'     | {l}', flush=True)
     except (Restore, KeyboardInterrupt):
         print('stopped; every file put back')
         return 130
