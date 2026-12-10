@@ -97,6 +97,7 @@
 //   xvfb-run -a node tools/walk_play.js out_dir [WxH] [hour] [sky]     (390x844: a phone, by touch; hour blue|night|live, sky clear|rain)
 const { chromium } = require('playwright');
 const { landPitch } = require('./land_pitch');
+const { deckWalk } = require('./deck_walk');
 const { wholeWatch, wholeReport, carReport, findsReport } = require('./whole_watch.js');
 const { tones, flat } = require('./tone');
 const { skip, whole } = require('./draw_skip');
@@ -875,6 +876,9 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       }
       if (process.env.WALK_ONLY === 'sit') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk sit: all passed'); process.exit(errors.length ? 1 : 0); }
     }
+    // (the decks over the roads: stood on, and gone up to from their stairs, issue 212: tools/deck_walk.js. Last in the
+    // first part, as it sets the walker down on each deck)
+    if (PART === 1) { const db = await deckWalk(p, l => { if (l.startsWith('FAIL')) fail(l.slice(5)); else ok(l.slice(5)); }); if (db) console.log(`(${db} deck check(s) failed)`); }
     if (PART === 1) { await pace(); await b.close(); console.log(errors.length ? `FAIL ${errors.length}` : 'ok   the walk\'s first half: the title\'s way in, out on the street, the camera and the seat'); process.exit(errors.length ? 1 : 0); }
   }
   // your car at the kerb and the helicopter on SHIBUYA SKY's roof (docs/STORY.md "The walk": a free ride's own car, a

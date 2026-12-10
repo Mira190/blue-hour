@@ -124,6 +124,10 @@ before it sounded: docs/SOUND.md, "A train going by").
 
 The static checks:
 
+- a shader that takes an object's own frame from `instanceMatrix` takes it from `batchingMatrix` in a batch too
+  (`tools/batch_frame_check.py`): a batched train's saloon was black at night through its windows (docs/RAIL.md);
+- a harness's still taken once the renderer has drawn what the harness set (`tools/still_check.py`, through
+  `tools/drawn_still.js`): a phone's first still from `tools/scramble_shot.js` was of the street the walk began on;
 - what the characters and the story say (`tools/voice_check.py`): locals, not the map's credits;
 - nothing that sounds made off the audio thread (an AudioWorklet, a ScriptProcessorNode, a ConvolverNode, an
   AudioContext, a media element's sound) outside the one place each is allowed (`tools/audio_thread_check.py`);
@@ -136,6 +140,8 @@ The static checks:
 - the frame-time governor on modelled devices (`tools/governor_unit.js`);
 - no `//` comment put into the middle of a line, cutting off the code after it (`tools/midline_comment.py`: an aside's
   closing bracket followed by code on the same line);
+- the openings a first-time player meets (the story's episodes' and the walk's) long enough to take in: every cut 4 s or
+  more, a shot from the air 6 s, 18 s from the air and 25 s in all (`tools/film_length.py`, issue 229);
 - no other game named anywhere in the repository, in any of its three languages, nor a street's name a game coined
   (`tools/game_titles.py`, issues 293 and 300): a reference is described by its design in our own words;
 - every harness answers in the dialogue box through `tools/answer.js` (`tools/answer_check.py`): hud.js takes no tap on
@@ -590,6 +596,29 @@ every pass kept (`web/game/game.js: 20 changes main's`). Twice a merge played mo
 above that were not yet written, and once the story's last two parts, whose kept counts were over main's new budgets.
 What stands behind this is unchanged: main's full tier plays main's change with the branch's once it lands, and only a
 commit it passes is published.
+
+### The ride's long poles (9 December 2026)
+
+`ride2` was 70 to 95 min on a runner until it was cut in two that morning (`ride4`), and its longest play was
+`car_rail`: about 20 min on a runner for 33 drives of `simulate()`. Measured on a session's machine, by the times it
+now prints: the page 40 s, the Scramble's hero level coming in (fetch, warm-up, upload) 119 s and Miyamasu's 108 s,
+the 33 drives 18 s. The drives were never the cost; the wait for the levels was, and in that wait the page's own
+frames drew the street in software at every animation frame, on the cores the levels' shaders were compiled on. The
+check reads where the car stops and the rails' triangles, never a picture, so its page now runs its frames without
+their draw calls (`tools/draw_skip.js`, `DRAW=1000`; `DRAW=1` draws every frame as before): the Scramble's level ready
+in 22 s for 142, the whole check 79 s for 286, the same 33 drives, none through a rail. The car stops where it did with
+every frame drawn (0.2 to 0.4 m short of the rail, drive by drive). `OFF=1` (`nav.pushFence` off) no longer makes a
+car go through, drawn or not: the rails hold the car by more than the fence now, and the switch tests nothing.
+On the runners `ride2` (`ride_rails`, `car_rail`, `deck_drive`, `car_call`, the koban) took 44 min on run 48421373659
+and 25 min on run 48450369048, where `car_rail` was the one change: the same five plays, all passing.
+
+The other plays of the ride were read for the same waste: `ride_rails` already stops the page's own frames once it is
+open (`tools/cam_jumps.js` open); `deck_drive` draws its frames for the stills it takes when asked for them, and is the
+next to try without; `car_call` reads the corner's line and the car's mark, which the
+page places on a drawn frame only, so it draws as before; the rooms' and the walk's plays of `ride4` (the pastimes,
+the karaoke box and the ramen counter, the regulars, the fare, the city's voice) take stills and read what is laid
+over the picture, and were left drawing: each would take `draw_skip`'s `whole()` round its stills and a look at what
+it reads, one at a time.
 
 ### A merge queue, weighed
 

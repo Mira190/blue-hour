@@ -8,6 +8,7 @@
 // of the road nearest "at", facing along it (towards "face" if given), and you are at the wheel.
 // Writes out_dir/<city>-<name>-<W>.png and prints the page's errors.
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -66,7 +67,7 @@ const views = JSON.parse(fs.readFileSync(viewsFile, 'utf8'));
       g.advance(0.1);
       return { x: +g.player.x.toFixed(1), y: +g.player.y.toFixed(1), mode: g.player.mode };
     }, v);
-    const png = await p.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => res(document.getElementById('game-gl').toDataURL('image/png'))))));
+    const png = await drawnStill(p);
     const file = path.join(outDir, `${city}-${v.name}-${w}.png`);
     fs.writeFileSync(file, Buffer.from(png.split(',')[1], 'base64'));
     console.log(`${file}: ${where.mode} at (${where.x}, ${where.y})`);

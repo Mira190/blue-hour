@@ -4,6 +4,7 @@
 //   cd web && python3 -m http.server 8800 &
 //   xvfb-run -a node tools/deck_shot.js shibuya out_dir [WxH]
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -40,7 +41,7 @@ const [,, city = 'shibuya', outDir = '.', size = '1440x900'] = process.argv;
     for (const [tag, min] of [['day', 14 * 60], ['dusk', 17 * 60 + 5], ['night', 20 * 60 + 30]]) {
       await p.evaluate(min => { const g = window.__game, c = g.clock; g.setClock(c.y, c.m, c.d, min); for (let i = 0; i < 8; i++) g.advance(0.25); }, min);
       await p.waitForTimeout(1500);
-      const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+      const png = await drawnStill(p);
       fs.writeFileSync(path.join(outDir, `${city}-${name.split(' ')[0].toLowerCase()}-deck-${tag}-${w}x${h}.png`), Buffer.from(png.split(',')[1], 'base64'));
     }
   }

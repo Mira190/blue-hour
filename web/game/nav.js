@@ -983,7 +983,25 @@ window.OENav = (function () {
       return false;
     };
     const roofDrop = s => { const d = GEOB && GEOB.parapetOf ? GEOB.parapetOf(D.B, siOf.get(s), SMALL) : 0; return d && !lmOnRoof(s) ? d : 0; };
-    for (const s of shown) col.add(s, footOf(s), (s[1] + s[3]) / 10 - roofDrop(s), BUILDING, s[0], 10, 4); // (its rings in decimetres, s[4...])
+    // a deck over a road (buildings.json "decks", issue 212) is its slab, walked on at its walkway (floorAt: the top
+    // of a building within a step), its parapet where buildings-geo.js draws one (deckRuns: open at a stair's head, a
+    // walkway's end and an edge shared with another deck) and its canopy overhead, not one box from its underside to
+    // its canopy: from the head of its stairs there was nowhere to go
+    const deckSet = new Set(D.B.decks || []), siAt = new Map(D.B.s.map((s, i) => [s, i]));
+    for (const s of shown) {
+      const si = siAt.get(s);
+      if (!deckSet.has(si) || !GEOB || !GEOB.deckRuns) { col.add(s, footOf(s), (s[1] + s[3]) / 10 - roofDrop(s), BUILDING, s[0], 10, 4); continue; } // (its rings in decimetres, s[4...])
+      const zf = (s[1] + s[2]) / 10 + GEOB.DECK_SLAB, zt = (s[1] + s[3]) / 10, zp = zf + GEOB.DECK_PARA;
+      col.add(s, footOf(s), zf, BUILDING, s[0], 10, 4);
+      if (zt - zp >= 2.2) col.add(s, zt - 0.3, zt, BUILDING, s[0], 10, 4); // (its canopy)
+      for (const [x0, y0, x1, y1] of GEOB.deckRuns(D.B, si, s[4].map(q => q / 10))) {
+        const l = Math.hypot(x1 - x0, y1 - y0), m = Math.max(1, Math.ceil(l / 0.5));
+        for (let i = 0; i < m; i++) { // (the glass in half-metre boxes along its run)
+          const ax = x0 + (x1 - x0) * i / m, ay = y0 + (y1 - y0) * i / m, bx = x0 + (x1 - x0) * (i + 1) / m, by = y0 + (y1 - y0) * (i + 1) / m;
+          col.addBox(Math.min(ax, bx) - 0.06, Math.min(ay, by) - 0.06, Math.max(ax, bx) + 0.06, Math.max(ay, by) + 0.06, zf, zp, BUILDING, s[0]);
+        }
+      }
+    }
     // the posts a canopy (an arcade, a gate: pipeline/arcades.py) stands on, as buildings.js draws them
     const PH = OEBuildings.POST / 2;
     const passages = new Set((D.B.passages || []).map(i => D.B.s[i])); // (a building over a road through it stands on no posts: pipeline/road_passages.py)

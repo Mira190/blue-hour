@@ -39,6 +39,7 @@ let eyesInside = 0; // (stills taken from inside a building: below)
   const logs = [];
   p.on('console', m => { if (['error', 'warning'].includes(m.type())) logs.push(`${m.type()}: ${m.text().slice(0, 300)}`); });
   p.on('pageerror', e => logs.push(`pageerror: ${String(e).slice(0, 300)}`));
+  p.on('console', m => { if (m.text().startsWith('SHOT')) console.log(m.text()); }); // (the page's word on a still: SHOT ...)
   fs.mkdirSync(outDir, { recursive: true });
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1${process.env.QUERY || ''}#play-${city}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game && window.__game.flyover', null, { timeout: 600000 });
@@ -108,6 +109,9 @@ let eyesInside = 0; // (stills taken from inside a building: below)
         if (g.arriving && g.arriving() && g.cine.active && g.cine.label === 'crane') { try { g.settleArrival(); } catch (e) { /* no arrival */ } for (let i = 0; i < 80 && g.arriving() && g.cine.active; i++) g.advance(0.1); }
         g.cine.stop();
         g.cine.play(() => S.pose, 1e9, { label: 'film' });
+        // (the camera cut to the view at once: the film eases toward a pose a step a frame, and a phone's few slow frames
+        // had not brought it there by the first still, which showed the walk's start, 5 m off and looking elsewhere)
+        g.camera.position.copy(S.pose.pos); g.camera.lookAt(S.pose.look); g.camera.updateMatrixWorld(true);
         // "people": [x, y] puts the crowd on the footways round that point, as the films do
         // (tools/film/director.js), crowd_n of them within crowd_r m, none within 6 m of the camera
         if (v.people) {
@@ -131,7 +135,10 @@ let eyesInside = 0; // (stills taken from inside a building: below)
         // EVAL=js: run in the page before each still, with g the game (an experiment: a light switched off, a uniform set)
         if (evalJs) window.__evalOut = JSON.stringify(new Function('g', 'THREE', evalJs)(g, THREE));
         // a hero level near the camera (game/hero.js) loaded and shown before the still: frames until none is loading
-        if (g.hero && g.hero()) for (let i = 0; i < 1200; i++) { await new Promise(r => requestAnimationFrame(r)); if (i > 3 && !g.hero().state().some(h => h.state === 'loading')) break; }
+        // (until none has been loading for 30 frames: a level is fetched when the frame's update finds it in reach, and on a
+        // phone that came after the 4 frames this waited, so a phone run's first still at the Ginza station had no station)
+        if (g.hero && g.hero()) for (let i = 0, quiet = 0; i < 1200 && quiet < 30; i++) { await new Promise(r => requestAnimationFrame(r)); quiet = g.hero().state().some(h => h.state === 'loading') ? 0 : quiet + 1; }
+        if (g.hero && g.hero()) { const st = g.hero().state().filter(h => h.state === 'loading' || (h.state === 'ready' && !h.shown)); if (st.length) console.log(`SHOT levels not drawn at the still: ${st.map(h => `${h.id} ${h.state}${h.shown ? '' : ' hidden'}`).join(', ')}`); }
         g.Wd.fitShadow(S.pose.look, 300);
         // the frame time on this renderer: the median of nf real frames
         const ts = [];
@@ -139,7 +146,27 @@ let eyesInside = 0; // (stills taken from inside a building: below)
         const dts = ts.slice(1).map((t, i) => t - ts[i]).sort((a, b) => a - b);
         return dts[Math.floor(nf / 2)];
       }, { v, tv, date: spec.date, settle, nf: +(process.env.FRAMES || 9), evalJs: process.env.EVAL || '' });
-      const png = await p.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => res(document.getElementById('game-gl').toDataURL('image/png'))))));
+      // (the still is what the renderer last drew: wait for two frames drawn with the camera at the view's pose. Two animation
+      // frames had been waited, and a phone's page that drew nothing in them, holding its draws while a level came in, gave
+      // the frame it drew before the view was set: a phone run's first still showed the street the walk began on, December 2026)
+      const png = await p.evaluate(async () => {
+        const g = window.__game, gl = g.renderer, S = window.__shot, f = () => new Promise(r => requestAnimationFrame(r));
+        // (and every draw through the game's camera made from the view, its place and its direction: the film eases the
+        // camera's direction as well as its place, and a phone's first still after a long EVAL faced elsewhere, the street
+        // beside the Ginza station and not the station, though its place was right)
+        const render0 = gl.render;
+        gl.render = function (scene, cam) { if (cam === g.camera) { cam.position.copy(S.pose.pos); cam.lookAt(S.pose.look); cam.updateMatrixWorld(true); } return render0.apply(this, arguments); };
+        let drawn = 0, last = gl.info.render.frame;
+        for (let i = 0; i < 900 && drawn < 2; i++) {
+          await f();
+          if (g.camera.position.distanceTo(S.pose.pos) >= 0.05) { g.camera.position.copy(S.pose.pos); g.camera.lookAt(S.pose.look); } // (held at the view, see above)
+          if (gl.info.render.frame !== last) { last = gl.info.render.frame; if (g.camera.position.distanceTo(S.pose.pos) < 0.05) drawn++; }
+        }
+        if (drawn < 2) console.log(`SHOT camera never drawn at the pose (${drawn} frames drawn there; camera ${g.camera.position.toArray().map(v => v.toFixed(1))}, pose ${S.pose.pos.toArray().map(v => v.toFixed(1))})`);
+        const url = document.getElementById('game-gl').toDataURL('image/png');
+        gl.render = render0;
+        return url;
+      });
       // PROBE=0.5,0.6;0.7,0.5: what stands along the ray through those points of the frame (fractions from the top
       // left), nearest first: each mesh's name, its material, colour, opacity, glow and share of the sky mirrored
       if (process.env.PROBE) {
