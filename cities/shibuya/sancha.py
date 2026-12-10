@@ -12,8 +12,8 @@ table with two stools. Dimensions are read off the photograph against the shutte
 The game's café is only its framing here: the same front seen from the lane, warm light at the door after
 dark. Nothing of the game's art, name or logo is drawn.
 
-    draw(path)                      the front's own texture sheet (yongen.jpg)
-    meshes(K, m, block, quad)       the front on the wall m = {at, normal, len, z, top_m} (scene landmarks.yongen.marina)
+    draw(path)                      the front's own texture sheet (sangenjaya.jpg)
+    meshes(K, m, block, quad)       the front on the wall m = {at, normal, len, z, top_m} (scene landmarks.sangenjaya.marina)
     glows(m)                        its light on the lane after dark (web/night.js)
 """
 import math
@@ -21,7 +21,7 @@ import math
 import numpy as np
 
 MATERIALS = {
-    "yongen": {"color": "#ffffff", "roughness": 0.8, "metalness": 0.0, "map": "yongen.jpg", "emissive_map": True, "glow": 1.1},
+    "sangenjaya": {"color": "#ffffff", "roughness": 0.8, "metalness": 0.0, "map": "sangenjaya.jpg", "emissive_map": True, "glow": 1.1},
     "awning_red": {"color": "#c2343a", "roughness": 0.62, "metalness": 0.0},
     "awning_trim": {"color": "#f1ece2", "roughness": 0.7, "metalness": 0.0},
     "awning_pale": {"color": "#d6d3c8", "roughness": 0.7, "metalness": 0.0},
@@ -40,9 +40,9 @@ MATERIALS = {
     "siding_blue": {"color": "#a9b6bc", "roughness": 0.85, "metalness": 0.0},
     "deck_grey": {"color": "#9a968e", "roughness": 0.95, "metalness": 0.0, "solid": False},
     "tube_lamp": {"color": "#f4f8ff", "roughness": 0.4, "metalness": 0.0, "emissive": "#e8f2ff", "glow": 1.8, "solid": False},
-    "yongen_lane": {"color": "#ffffff", "roughness": 0.8, "metalness": 0.0, "map": "yongen.jpg", "emissive_map": True, "glow": 1.1, "solid": False},
+    "sangenjaya_lane": {"color": "#ffffff", "roughness": 0.8, "metalness": 0.0, "map": "sangenjaya.jpg", "emissive_map": True, "glow": 1.1, "solid": False},
     # the bars' stand signs at the fork: the lane's sheet, but solid, so a walker goes round them, not through (#399)
-    "yongen_stand": {"color": "#ffffff", "roughness": 0.8, "metalness": 0.0, "map": "yongen.jpg", "emissive_map": True, "glow": 1.1},
+    "sangenjaya_stand": {"color": "#ffffff", "roughness": 0.8, "metalness": 0.0, "map": "sangenjaya.jpg", "emissive_map": True, "glow": 1.1},
     "net_frame": {"color": "#3d4640", "roughness": 0.7, "metalness": 0.4},
     "cage_net": {"color": "#22302a", "roughness": 0.95, "metalness": 0.0, "opacity": 0.38, "solid": False},
     "hm_yellow": {"color": "#f2c200", "roughness": 0.6, "metalness": 0.0, "emissive": "#f2c200", "glow": 0.55},   # (floodlit from its cornice after dark)
@@ -406,7 +406,7 @@ def meshes(K, m):
     def face(mat, a0, a1, u, z0, z1, key, crop=(0.0, 0.0, 1.0, 1.0)):
         mat.quad(P(a0, u, z0), P(a1, u, z0), P(a1, u, z1), P(a0, u, z1), uv(key, crop))
 
-    Y, Yl = K("yongen"), K("yongen", "lit")
+    Y, Yl = K("sangenjaya"), K("sangenjaya", "lit")
     split = hl - 0.9                               # the house's two bays to the left of it, the takoyaki stand's fence to the right
     # --- the ground floor's skin: brick tile, the shutter, the pier, the white surround and the door
     zf = 2.95                                      # the upper floor's underside
@@ -538,7 +538,7 @@ def chiyo(K, c):
     n = n / np.hypot(*n)
     t = np.array([-n[1], n[0]])
     P = lambda a, u, zz: np.array([*(mid + t * a + n * (u + 0.35)), z + zz])
-    Y, W = K("yongen"), K("wood_weathered")
+    Y, W = K("sangenjaya"), K("wood_weathered")
 
     def box(mat, a0, a1, u0, u1, z0, z1):
         cc = [P(a, u, zz) for zz in (z0, z1) for u in (u0, u1) for a in (a0, a1)]
@@ -589,7 +589,7 @@ def pukuichi(K, w=PUKUICHI):
     n = n / np.hypot(*n)
     t = np.array([-n[1], n[0]])                    # north along the lane
     P = lambda a, u, zz: np.array([*(mid + t * a + n * (u + 0.08)), z + zz])
-    Y, Yl, S = K("yongen"), K("yongen", "lit"), K("stucco_beige")
+    Y, Yl, S = K("sangenjaya"), K("sangenjaya", "lit"), K("stucco_beige")
 
     def box(mat, a0, a1, u0, u1, z0, z1):
         cc = [P(a, u, zz) for zz in (z0, z1) for u in (u0, u1) for a in (a0, a1)]
@@ -721,7 +721,7 @@ def stair_corner(K, w=STAIR_CORNER):
     n = np.array([-d[1], d[0]]) if np.dot(np.array([-d[1], d[0]]), np.array([-1.0, 0.4])) > 0 else np.array([d[1], -d[0]])   # out to the lane, west
     L = float(np.hypot(*(q - p)))
     P, box = _frame((p + q) / 2, n, z)
-    Y, Yl, S = K("yongen"), K("yongen", "lit"), K("stair_steel")
+    Y, Yl, S = K("sangenjaya"), K("sangenjaya", "lit"), K("stair_steel")
     hl = L / 2
     _tiled(Y, P, -hl, hl, 0.05, 0, w["top_m"] - 0.25, "siding", 2.0, 2.0)
     box(K("awning_trim"), -hl, hl, 0.0, 0.1, w["top_m"] - 0.3, w["top_m"] - 0.15)          # the fascia board under the eaves
@@ -786,7 +786,7 @@ def fork(K, w=FORK):
     at, f, z = np.asarray(w["at"], float), np.asarray(w["into"], float), w["z"]
     f = f / np.hypot(*f)
     side = np.array([f[1], -f[0]])                                  # to the south side of the lane
-    Yl = K("yongen_lane", "lit")
+    Yl = K("sangenjaya_lane", "lit")
     spots = [(0.2, 1.3, 0.0), (1.8, 1.45, 0.2), (0.6, -1.2, -0.1), (3.6, 1.4, 0.35)]
     for i, (along, across, turn) in enumerate(spots):
         c = at + f * along + side * across
@@ -795,7 +795,7 @@ def fork(K, w=FORK):
         Pf, boxf = _frame(c, fa, z)
         boxf(K("stair_steel"), -0.22, 0.22, -0.17, 0.17, 0.0, 0.06)                          # the weighted foot
         boxf(K("stair_steel"), -0.21, 0.21, -0.16, 0.16, 0.06, 0.08)
-        boxf(K("yongen_stand"), -0.2, 0.2, -0.15, 0.15, 0.08, 1.03)
+        boxf(K("sangenjaya_stand"), -0.2, 0.2, -0.15, 0.15, 0.08, 1.03)
         Yl.quad(Pf(-0.2, 0.152, 0.08), Pf(0.2, 0.152, 0.08), Pf(0.2, 0.152, 1.03), Pf(-0.2, 0.152, 1.03), uv(f"bar{i}"))
         Yl.quad(Pf(0.2, -0.152, 0.08), Pf(-0.2, -0.152, 0.08), Pf(-0.2, -0.152, 1.03), Pf(0.2, -0.152, 1.03), uv(f"bar{i}"))
     return {"fork": [float(v) for v in at[:2]]}
@@ -811,7 +811,7 @@ def passage(K, w=PASSAGE):
     (w0, s0), (w1, s1) = w["west"]
     ew = lambda s: w0 + (w1 - w0) * (s - s0) / (s1 - s0) + 0.04
     ee = w["east"] - 0.04
-    Y, D = K("yongen_lane"), K("deck_grey")
+    Y, D = K("sangenjaya_lane"), K("deck_grey")
     sa, sb, hc = 0.9, 8.3, 2.45
     for k in range(int(math.ceil(sb - sa))):                        # in metre bays
         a, b = sa + k, min(sb, sa + k + 1)
@@ -847,7 +847,7 @@ def hanamasa(K, h, roof=HANAMASA_ROOF):
     shutter under its yellow board, its flights climbing the slot to the cages on the roof, whose net frame stands
     over the parapet. The centre was shut by 2024."""
     P, box = _frame(h["at"], h["normal"], h["z"])
-    Y, Yl = K("yongen"), K("yongen", "lit")
+    Y, Yl = K("sangenjaya"), K("sangenjaya", "lit")
     hl = h["len"] / 2
     _tiled(Yl, P, -hl + 0.4, hl - 0.4, 0.08, 0.0, 2.6, "shopfront", 3.2, 2.6)
     box(K("steel_dark"), -hl + 0.2, hl - 0.2, 0.0, 0.14, 2.6, 3.0)                            # the head over the glass
@@ -938,7 +938,7 @@ def frames(lm):
     P, _ = _frame(w["at"], w["normal"], w["z"])
     hl = w["len"] / 2
     out["pukuichi"] = {"eye": P(-hl - 3.0, 3.2, 1.6), "look": P(hl - 2.0, 0.6, 2.4), "note": "Up the street from Route 246, the shop on your left."}
-    y = lm.get("yongen", {})
+    y = lm.get("sangenjaya", {})
     if "marina" in y:
         m = y["marina"]
         P, _ = _frame(m["at"], m["normal"], m["z"])
@@ -974,7 +974,7 @@ def siam(K, w=SIAM):
     n = _outward(p, q, [p, q, np.array([-2456.3, -2846.8])])
     L = float(np.hypot(*(q - p)))
     P, box = _frame((p + q) / 2, n, w["z"])
-    Yl = K("yongen", "lit")
+    Yl = K("sangenjaya", "lit")
     a0, a1 = -1.2, 1.2
     Yl.quad(P(a0, 0.12, 2.55), P(a1, 0.12, 2.55), P(a1, 0.12, 3.05), P(a0, 0.12, 3.05), uv("siam"))
     box(K("steel_dark"), a0 - 0.05, a1 + 0.05, 0.0, 0.11, 2.5, 3.1)

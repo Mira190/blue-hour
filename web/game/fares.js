@@ -242,6 +242,8 @@ window.OEFares = (function () {
       for (const p of due) if (Math.random() < p.chance) return p;
       return null;
     }
+    // (a straight walk from p to the stand that keeps to the pavement: no step of it on the carriageway, the floor even)
+    const walkable = (p, sd) => { for (let i = 1; i <= 6; i++) { const u = i / 6, x = p.x + (sd[0] - p.x) * u, y = p.y + (sd[1] - p.y) * u, z = ctx.floor(x, y, p.z + 0.8); if (z == null || Math.abs(z - p.z) > 0.45 || (ctx.carriageway && ctx.carriageway(x, y))) return false; } return true; };
     function findHailer(t, force) {
       const { st: c } = t, fx = Math.sin(c.h), fy = Math.cos(c.h);
       let who = pickWho(ctx.minute());
@@ -284,8 +286,6 @@ window.OEFares = (function () {
         for (const r of [2.0, 2.4, 1.7, 2.9]) { const sx = k.pose.x + lx * r, sy = k.pose.y + ly * r, z = ctx.floor(sx, sy, p.z + 0.8); if (z != null && Math.abs(z - p.z) < 0.45 && !(ctx.carriageway && ctx.carriageway(sx, sy))) return [sx, sy, z]; }
         return null;
       };
-      // (a straight walk from p to the stand that keeps to the pavement: no step of it on the carriageway, the floor even)
-      const walkable = (p, sd) => { for (let i = 1; i <= 6; i++) { const u = i / 6, x = p.x + (sd[0] - p.x) * u, y = p.y + (sd[1] - p.y) * u, z = ctx.floor(x, y, p.z + 0.8); if (z == null || Math.abs(z - p.z) > 0.45 || (ctx.carriageway && ctx.carriageway(x, y))) return false; } return true; };
       for (const [sx0, sy0, sz0] of seeds) {
         if (why.tries >= 14) break;
         const cell = `${Math.round(sx0 / 15)},${Math.round(sy0 / 15)}`;
@@ -332,7 +332,11 @@ window.OEFares = (function () {
       // else asked, the taxi drove on past a street of people and none raised a hand (ride2's fare, now and then). So the
       // kerb is asked again once, for whoever walks beside it now)
       // (asked again up to three times: once was not enough where the warm-up is slow and the crowd moves on through it)
-      if (p.line < 0 || p.state !== 'walk' || p.reg) { const t = ctx.taxi(), n = (h.again || 0) + 1; dropHail(false, 'gone'); st.rehails = (st.rehails || 0) + 1; if (n <= 3 && t && findHailer(t, h.force) && hail) hail.again = n; return; }
+      // (and walked on out of reach of the kerb meanwhile: a walker goes 20 to 50 m in the warm-up's seconds, and swapped in
+      // where they were by then they stood behind the taxi and gave it up as passed, nobody hailing it on the phone's walk2
+      // twice. Asked again as one gone off the street is)
+      const far = Math.hypot(h.stand[0] - p.x, h.stand[1] - p.y), drift = far > WALK_TO || (far > 7.5 && !walkable(p, h.stand));
+      if (p.line < 0 || p.state !== 'walk' || p.reg || drift) { const t = ctx.taxi(), n = (h.again || 0) + 1; dropHail(false, drift ? 'drift' : 'gone'); st.rehails = (st.rehails || 0) + 1; if (n <= 3 && t && findHailer(t, h.force) && hail) hail.again = n; return; }
       h.x = p.x; h.y = p.y; h.z = p.z; h.h = p.h;
       // (lent and given straight back, the crowd's own way of taking a walker off the street to be put somewhere else out
       // of sight; one the crowd will not lend here, in sight and near the camera, is taken off its line as a walker that

@@ -1124,6 +1124,7 @@ rm -rf "$OUT/keep"
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
+    st titles titles "no other game named in the repository: a reference described by its design, not its title (issues 293, 300)" '^FAIL|Error' python3 tools/game_titles.py
     st batch batchframe - '^FAIL|Error' python3 tools/batch_frame_check.py   # (a shader taking an object's frame from instanceMatrix takes it from batchingMatrix too)
     st stills stills - '^FAIL|Error' python3 tools/still_check.py   # (a harness's still once the renderer has drawn what it set: tools/drawn_still.js)
     st rails rail_step "a ride looks for the guard rails every half rail cell or closer (ride2: a rail's end between two looks, across the door's way out)" '^FAIL|Error' python3 tools/rail_step.py
@@ -1152,6 +1153,7 @@ rm -rf "$OUT/keep"
     st levels railgauge "every track on its line's gauge as built (cities/shibuya/rail_lines.json, docs/RAIL.md), its OpenStreetMap ways and its builders agreeing" '^FAIL|Error' python3 tools/rail_check.py
     st roads firstdrive "your car's first drive leads on, and every street open to it in the area is one a car can use" '^FAIL|Error' python3 tools/first_drive.py "$MAP"
     st levels levels - '^FAIL|^  |Error' python3 tools/levels_check.py "$MAP"
+    st levels rootyaw - '^FAIL|Error' node tools/root_yaw_check.mjs
     st levels passes "the buildings a fixed point of their five passes: proportion, stations, lobby, Scramble Square's base and the roofs (AGENTS.md 'Shared assets')" '^FAIL|Error' python3 tools/passes_fixed.py "$MAP"
     st levels inland "every walled channel's bank stands at the walk beside it, not over it: its coping and rail are seen over" '^FAIL|Error' python3 tools/inland_check.py --city "$MAP"
     st float float "every landmark stands on something" '^FLOATS|Error' python3 tools/float_check.py "$MAP"

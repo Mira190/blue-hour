@@ -140,6 +140,8 @@ The static checks:
 - the frame-time governor on modelled devices (`tools/governor_unit.js`);
 - no `//` comment put into the middle of a line, cutting off the code after it (`tools/midline_comment.py`: an aside's
   closing bracket followed by code on the same line);
+- no other game named anywhere in the repository, in any of its three languages, nor a street's name a game coined
+  (`tools/game_titles.py`, issues 293 and 300): a reference is described by its design in our own words;
 - every harness answers in the dialogue box through `tools/answer.js` (`tools/answer_check.py`): hud.js takes no tap on
   an answer in its first 350 ms, and a harness that tapped at once left the talk open (main's walk2: Nagi, then Saki);
 - a car given a new driver (a ride setting off with you in it, pulling away once you are out, a new way round a jam, the
