@@ -67,6 +67,7 @@ const HOUR = { hachiko: 10 * 60, viaduct: 15 * 60, vending: 19 * 60, nonbei: 22 
       if (e && Math.hypot(e[0] - c[0], e[1] - c[1], e[2] - c[2]) > 0.6) fail(`${name}: photo mode's lens is at ${c.map(v => v.toFixed(2))}, not where it was put (${e.map(v => v.toFixed(2))})`); }
     await G(() => { const g = window.__game; if (g.photo.on) g.photoMode(false); if (g.cine.active) g.cine.skip(); for (let i = 0; i < 10; i++) g.frame(0.05); }); // (the crane back to the chase camera skipped, as a player's next press does)
   };
+  if (process.env.MONTH) await G(m => { window.__month = m; }, +process.env.MONTH);
   if (!(await G(() => !!window.__game.stray))) { fail('no stray on the walk (window.__game.stray)'); await b.close(); process.exit(1); }
 
   if (process.env.SURVEY) { // (the ground under the Ginza line's viaduct a cat may sit on: walkable, the deck over it, off the carriageway)
@@ -96,7 +97,7 @@ const HOUR = { hachiko: 10 * 60, viaduct: 15 * 60, vending: 19 * 60, nonbei: 22 
     await hush();
     const H = await G(async ([id, min]) => {
       const g = window.__game, S = g.stray;
-      g.setClock(g.clock.y, 10, 9, min);
+      g.setClock(g.clock.y, +(window.__month || 10), 9, min);
       for (let i = 0; i < 4; i++) g.frame(0.05);
       let h = S.haunt();
       if (h.id !== id) return { why: `at ${min} min the hour's place is ${h.id}` };

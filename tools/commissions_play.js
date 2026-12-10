@@ -141,7 +141,7 @@ const PLAN = {
       g.snapPhoto();
       // (the word waits its turn behind the shot's own notice: hud.js toast, one at a time)
       let t = '';
-      for (let i = 0; i < 24 && !/After dark/i.test(t); i++) { await new Promise(r => setTimeout(r, 250)); t = [...document.querySelectorAll('.g-toast')].map(e => e.textContent).join(' | '); }
+      for (let i = 0; i < 80 && !/After dark/i.test(t); i++) { await new Promise(r => setTimeout(r, 250)); t = [...document.querySelectorAll('.g-toast')].map(e => e.textContent).join(' | ') + ' | ' + ((document.getElementById('g-toasts') || {}).dataset || {}).next; } // (shown, or waiting its turn: hud.js toast; a runner's slow frames keep the shot's own notice up longer)
       const talk = document.getElementById('game-stage').classList.contains('talk-on');
       t = `${c.said}${/After dark/i.test(t) ? ' (shown)' : talk ? ' (held behind a talk)' : ' (not shown)'}`;
       g.photoMode(false);

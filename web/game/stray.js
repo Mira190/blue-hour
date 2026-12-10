@@ -37,7 +37,7 @@ window.OEStray = (function () {
   const inSpan = (m, [a, b]) => (a <= b ? m >= a && m < b : m >= a || m < b);
 
   function create(o) {
-    let book = load(), cat = null, placeAt = null, here = null, eatT = 0, dish = null, ledTo = null, said = {}, settleT = 0;
+    let book = load(), cat = null, placeAt = null, here = null, going = null, eatT = 0, dish = null, ledTo = null, said = {}, settleT = 0;
     function load() {
       let s = null;
       try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* storage blocked */ }
@@ -91,8 +91,11 @@ window.OEStray = (function () {
       // the hour moved her on: unseen, she is there already; seen, she gets up and walks there, and may be followed
       if (here !== H.id && !ledTo && eatT <= 0) {
         here = H.id; placeAt = P;
-        if (Math.hypot(cat.x - me.x, cat.y - me.y) < 35) cat.go([P.x, P.y], null, 0.6); else cat.place(P.x, P.y, yawOf(P.h), false);
+        if (Math.hypot(cat.x - me.x, cat.y - me.y) < 35) { cat.go([P.x, P.y], null, 0.6); going = P; } else cat.place(P.x, P.y, yawOf(P.h), false);
       }
+      // (on her way there and left behind, 40 m from you: she is there. Followed, she walks it; unwatched, a cat's walk of
+      // 90 m to Nonbei Yokocho took two and a half minutes, and the notebook's night cat was away all that time)
+      if (going) { if (Math.hypot(cat.x - me.x, cat.y - me.y) > 40 && !ledTo) { cat.place(going.x, going.y, yawOf(going.h), false); going = null; } else if (cat.state === 'sit' && Math.hypot(cat.x - going.x, cat.y - going.y) < 1.5) going = null; }
       if (Math.hypot(cat.x - me.x, cat.y - me.y) > FAR && Math.hypot(P.x - me.x, P.y - me.y) > FAR) { letGo(); return; }
       // eating: held over the dish, then the pouch put away, and (sometimes) off to show you something
       if (eatT > 0 && (eatT -= dt) <= 0) {
@@ -106,7 +109,7 @@ window.OEStray = (function () {
       if (settleT > 0 && (settleT -= dt) <= 0 && !ledTo) cat.go([placeAt.x, placeAt.y], null, 0.6); // (and in a while, back to her place)
       cat.tick(dt);
     }
-    function letGo() { if (!cat) return; cat.remove(); cat = null; here = null; ledTo = null; eatT = 0; if (dish && dish.parent) dish.parent.remove(dish); dish = null; }
+    function letGo() { if (!cat) return; cat.remove(); cat = null; here = null; going = null; ledTo = null; eatT = 0; if (dish && dish.parent) dish.parent.remove(dish); dish = null; }
     function hideRing() { if (!cat || cat.__noRing) return; for (const c of cat.root.children) if (c.isMesh && c.geometry && c.geometry.type === 'RingGeometry') { c.visible = false; cat.__noRing = true; } } // (nothing marks her: the guide's ring is not hers)
 
     // ---- met, fed, followed

@@ -85,9 +85,10 @@ rays across her body, never against the walking grid alone (AGENTS.md, "The walk
   find it for you.
 - **The notebook's cat is her.** Where she is at the notebook's cat's place, the notebook's cat of the hour is noticed
   by looking at her (`finds.js` `standIn`), and its own sketch of a cat is not drawn; where she is somewhere else at its
-  hour (the afternoon under the viaduct), neither is there. Her night place in the cold months once kept her by the drink
-  machines all night, 111 m from the notebook's night cat in Nonbei Yokocho, and the night cat could not be found in
-  December (`tools/finds_play.js`): the machines keep her until ten now.
+  hour (the afternoon under the viaduct), neither is there. When the hour moves her while you are beside
+  her, she walks to her next place and can be followed; left 40 m behind, she is simply there. Before that, a walk of
+  90 m to Nonbei Yokocho at a cat's pace took two and a half minutes, and the notebook's night cat was away all that
+  time (`tools/finds_play.js`, on the runners).
 - **Kept in this browser**, versioned: `localStorage` `bh.stray.v1` = `{ v: 1, treats, fed, met, led: [find ids] }`. The
   shop puts a pouch in it; she takes one when fed.
 - **The commission.** Aya at the corner shop asks for a picture of her (docs/COMMISSIONS.md).
