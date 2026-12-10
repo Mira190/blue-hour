@@ -501,8 +501,10 @@ X=; command -v xvfb-run >/dev/null && X="xvfb-run -a"
 # Xeon 6975P and an AMD EPYC 7763, and Mesa's llvmpipe draws a page about 1.4 times slower on the second: hold took
 # 2030 to 2090 s on the Intel runners of main's runs 1046 to 1059 and ran its desktop far_tone out of 1800 s on the AMD
 # ones of 1061 and 1073, ride2 3051 s on one and 4189 s on the other. So the limits, sized on the first, are scaled by
-# CHECK_SLOW (1.6 on an EPYC, 1 elsewhere; set it to say otherwise).
-if [ -z "${CHECK_SLOW:-}" ]; then CHECK_SLOW=1; grep -qm1 'AMD EPYC' /proc/cpuinfo 2>/dev/null && CHECK_SLOW=1.6; fi
+# CHECK_SLOW: 1 on the runner they were sized on (the Xeon 6975P), 1.6 on any other, set it to say otherwise. A third kind
+# came on 10 December, a Xeon Platinum 8573C, and pursuit ran out of its 3000 s on it in main's run 1380: a limit names
+# the one machine it was measured on, not the ones it was not.
+if [ -z "${CHECK_SLOW:-}" ]; then CHECK_SLOW=1.6; grep -qm1 '6975P' /proc/cpuinfo 2>/dev/null && CHECK_SLOW=1; fi
 timeout() {
   local lim=$1; shift
   [[ $lim =~ ^[0-9]+$ ]] && lim=$(awk -v n="$lim" -v s="$CHECK_SLOW" 'BEGIN { printf "%d", n * s + 0.5 }')
