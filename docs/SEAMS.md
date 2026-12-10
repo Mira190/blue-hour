@@ -158,6 +158,7 @@ merges cleanly; a branch that did carries its edit over to the new file by hand,
 | `web/game/survey.js`, 23 November 2026 | 101 (surveying from a trig station; `surveyLabels`, `surveyFov` kept) | camera | 30 | 2 |
 | `web/game/menus.js`, 23 November 2026 | 58 (the menu, the map, the passport; `bigView`, `waypoint`, `bigPins`, `picked`, `travelKey` kept) | hud | 14 | 5 |
 | `web/game/region.js`, 23 November 2026 | 972 (the region round this map: the big map and its districts, travel, who you play, the title's screen; `titleKeyed`, `bigChips`, `bigNames`, `mapDrag`, `dragged` kept) | hud | 108 | 28 |
+| `web/game/cardrive.js`, 9 December 2026 | 613 (your own car, the taxis' fares, the Scramble's boxes, the cars prepared to be taken, the car called; its 17 `let`s the rest reads kept; `carHome()` run after it, `AFTER`) | traffic | 83 | 40 |
 
 A `let` of a section that the rest of the game reads or sets stays in `game.js` (`KEEP=name`): the part asks for it
 like any other name, through a getter and a setter, so both sides see one variable. Cut several sections from the
@@ -193,6 +194,44 @@ file-level rule (55 to 65 s, measured on each of that day's landings) with no fu
 shows what nothing plays: 64 of the 102 functions of the six small parts are run by no check, the old free game's
 tools that the story and the walk never reach. Those are candidates to be cut from the product, the owner's call
 (AGENTS.md, "Nothing comes back by itself"), not to be kept green for nobody.
+
+**What runs back** (9 December 2026). The closure's functions were hoisted, so a statement of a section that called a
+function of the rest, which called a function of the section, worked: the cars' `carHome()`, at the section's level,
+calls the game's `carHome`, which calls the section's `kerbNear`. Cut, the section's functions reach the rest only when
+the part's call has returned, by the names it gives back; the first cut of the cars stopped the page at its load on
+"Cannot access 'kerbNear' before initialization", with the static checks green. So `tools/cut.js` follows the
+statements a part runs as it is made through every function they call or hand on (their own and the rest's), and
+refuses a cut where a function of the rest that they reach names what the part gives back, with the way to it;
+`AFTER=line` leaves such a call in `game.js`, after the part's line (where `carHome()` only sets where the car is to
+wait, the same either side of the section's other statements). It refuses too where the rest names what the part
+gives back above the section (`EARLY_OK=1` once a person has seen it cannot run before the part is made: `game.js`
+waits on its loads above most sections, and a handler or a timer could run in that wait). And a cut is played before
+it lands: the page loaded once (`tools/check.sh` does), not the static checks alone.
+
+## What to cut next
+
+Ranked on 9 December 2026 by `node tools/cut_churn.js` (the commits to `game.js` since 28 November, merges left out:
+85, each counted once in each section and statement it changed) against `node tools/cut_survey.js` (what a section
+would ask and offer) and `node tools/cut_churn.js --branches --since 2026-12-01` (the statements the open branches
+change: a cut waits until they land, or takes the lines round them).
+
+| Section | Lines | Commits | Asks, offers | In flight | Verdict |
+|---|---|---|---|---|---|
+| cars (your own, taxis' fares) | 613 | 20 | 83, 40 | none | cut: `cardrive.js` |
+| vehicles (the helicopter's home, ferries, trains, rooms, seats, pastimes) | 437 | 17 | 65, 55 | `pastimes` (stage) | next: the helicopter's home and the seats and waits, by line ranges that leave `pastimes` |
+| the walk | 486 | 32 | 87, 54 | its `if (story && OEWalk)` block (online-layer, then-view) | after those land: the block alone was 31 commits |
+| interaction | 471 | 16 | 102, 26 | `currentActionAny` (stage, main-red-4) | after those land |
+| camera shots | 704 | 23 | 303, 20 | `vehicleHudFill` (then-view) | woven: its state gathered first |
+| the loop (`simulate`, `frame`, `rig`) | 1,917 | 37 | 278, 34 | `simulate`, `frame` (three branches) | last: the composition root's own loop |
+| load | 1,270 | 12 | 19, 76 | `npcLoad` | not by `cut.js`: it awaits at the closure's level |
+| the story | 1,258 | 13 | 109, 66 | `walk`, `air` | woven |
+| people and traffic, input, start | 465, 467, 396 | 6, 7, 7 | 39 to 165 | `pendingRig` (root-yaw) | small gains |
+
+The churn sits in four places: the loop's `simulate` and `frame` (21 commits each), the walk's block (31), the camera
+shots' one statement of hooks (21) and the interaction's `currentActionAny` (15). They are where every feature plugs
+in, and they are what is in flight; a cut of them while three branches edit them would move those branches' work
+under them. The sections cut first are the ones whose churn was a feature's own lines (the cars), so that a branch
+on the traffic no longer opens `game.js` at all.
 
 What a cut is not: a redesign. The section asks for what it used, which for the sections woven into the loop is most
 of the game (`tools/cut_survey.js`: the loop asks 198 names, the camera's shots 249). Those want their state gathered
