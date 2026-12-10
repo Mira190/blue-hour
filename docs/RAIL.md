@@ -232,7 +232,7 @@ orthophoto, as the Hachiko stand was (`terminal_paint.json`), is the next step.
 | Floor over the rail, edge from the track | 1.1 m, 1.4 m | not confirmed; the 1000 series is 2,550 mm wide |
 | Platform doors | fitted, 1.3 m | fitted at every Ginza line station by the end of August 2020 (Tokyo Metro, metroNews 2020-09-04); their type, maker and height at Shibuya not confirmed |
 
-![The Ginza line's station from Meiji-dori at dusk and at night, and from the air at night](images/rail-ginza-desktop.jpg)
+![The Ginza line's station from Meiji-dori at dusk and at night, and from the air at dusk and at night](images/rail-ginza-desktop.jpg)
 
 ![The same on the phone's tier](images/rail-ginza-phone.jpg)
 
@@ -255,7 +255,7 @@ Meiji-dori since 2020 was not found.
 Stills: `tools/views/shibuya-rail.json` (`pf_*`: on each island, across the tracks, along Route 246 on foot and from a
 car, and from the air).
 
-![The islands at dusk and at night on a desktop: the Yamanote's along it, across to it from the Saikyo's, the Saikyo's, Route 246 from a car and on foot](images/rail-platforms-desktop.jpg)
+![The islands on a desktop, dusk over night: the Yamanote's along it, the Saikyo's, across the tracks, Route 246 on foot and from a car](images/rail-platforms-desktop.jpg)
 
 ![The same on the phone's tier](images/rail-platforms-phone.jpg)
 
