@@ -615,6 +615,21 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     console.log(`  ${name}: with the glass, its ${(r.pane * 100).toFixed(0)}% of the picture is ${r.k.toFixed(2)} times as light as without it (${(r.far * 100).toFixed(1)}% of the picture differs by more than 48 of 255)${wrong ? ' (WRONG)' : ''}`);
     if (wrong) { errors.push(`${name}: ${wrong}`); console.log(`error: ${name}: ${wrong}: ${r.k.toFixed(2)} times as light with it (0.7 to 3; issue 203)`); }
   };
+  // (counted, BUDGET: the title once what comes in behind it is in, the late parts and the hero levels round the camera. It
+  // was counted two seconds after the title showed, and what had come by then was the machine's pace: a slow runner had six
+  // pictures more in, 11 MB, and failed a phone's title budget no player's phone is held to, December 2026)
+  if (process.env.BUDGET) {
+    const t0 = Date.now();
+    const settled = await p.evaluate(async () => {
+      const g = window.__game, t = performance.now();
+      if (g.lateReady) await Promise.race([g.lateReady(), new Promise(r => setTimeout(r, 240000))]);
+      const lv = () => { const h = g.hero && g.hero(); return !h || !h.levels || !h.levels.some(L => L.state === 'loading'); };
+      while (!lv() && performance.now() - t < 300000) await new Promise(r => setTimeout(r, 250));
+      return lv();
+    }).catch(() => false);
+    console.log(`the title counted once what loads behind it is in (${((Date.now() - t0) / 1000).toFixed(0)} s${settled ? '' : ', the hero levels still loading'})`);
+    await p.evaluate(() => new Promise(r => { let n = 6; const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }));
+  }
   await snap('00-title');
     // (the lines given to the dialogue for the story's people, as they are given: every line of a talk is shown, one press at a time;
   // read from the call, not the screen, where a line passed between two looks was missed)
