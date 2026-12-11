@@ -321,6 +321,10 @@ def departures(K, A, I, at):
         t = np.array([-n[1], n[0]])
         box(K["pf_steel"], o - n * 0.05, t, 0.66, 0.08, z0 + 0.1, z0 + 0.48)
         A.quad(K["pf_lcd"], [*(o - t * 0.3), z0 + 0.14], [*(o + t * 0.3), z0 + 0.14], [*(o + t * 0.3), z0 + 0.44], [*(o - t * 0.3), z0 + 0.44], f"pf_no_{I.line}")
+        # (hung from the roof as the board beside it is: it had no hangers, and stood in the air a metre under the
+        # ceiling, which tools/float_check.py found once it judged contact by surfaces, not boxes)
+        for e in (-0.25, 0.25):
+            K["pf_steel"].tube([[*(o - n * 0.05 + t * e), z0 + 0.48], [*(o - n * 0.05 + t * e), I.roof_over(s - 1.6) or top]], 0.02, 5)
 
 
 def benches(K, I, at):

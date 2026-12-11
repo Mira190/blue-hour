@@ -118,7 +118,7 @@ function carReport(S, now) {
 function findsReport(S) {
   const F = (S && S.finds) || [], on = S && S.walkOn;
   const early = F.filter(e => !e.on);
-  const line = `the notebook's things made: ${F.length}${F.length ? ` (first at ${F[0].t} s, the longest ${Math.max(...F.map(e => e.ms))} ms)` : ''}, the walk yours at ${on == null ? '-' : on.toFixed(0)} s`;
+  const line = `the notebook's things made: ${F.length}${F.length ? ` (first at ${F[0].t} s, the longest ${Array.from(F.map(e => e.ms)).reduce((m, v) => Math.max(m, v), -Infinity)} ms)` : ''}, the walk yours at ${on == null ? '-' : on.toFixed(0)} s`;
   return { line, fail: early.length ? `the notebook made ${early.length} thing(s) before the walk was yours (${early.slice(0, 5).map(e => `${e.id} at ${e.t} s`).join(', ')}): its pictures and programs went in among the load's (${line})` : null };
 }
 module.exports = { wholeWatch, wholeReport, carReport, findsReport };

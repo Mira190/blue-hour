@@ -43,7 +43,7 @@ def load(p):
 def latest_run(workflow, branch=None):
     q = f'repos/{REPO}/actions/workflows/{workflow}/runs?per_page=10&status=completed' + (f'&branch={branch}' if branch else '')
     rs = (gh(q) or {}).get('workflow_runs') or []
-    rs = [r for r in rs if not branch or r['event'] in ('push', 'schedule', 'workflow_dispatch')]
+    rs = [r for r in rs if (not branch or r['event'] in ('push', 'schedule', 'workflow_dispatch')) and r['conclusion'] in ('success', 'failure')]   # (a cancelled run has no verdict)
     return rs[0] if rs else None
 
 
@@ -68,7 +68,12 @@ def main(a):
                 add(1, 'main red', f"main is red at {r['head_sha'][:8]}: {', '.join(red)}", f"run {r['id']}, {r['created_at'][:16]}",
                     f"https://github.com/{REPO}/actions/runs/{r['id']}")
         # 2. checks that pass their counterexample
-        m = latest_run('mutants.yml')
+        # (main's own runs only, weekly or by hand: a branch's run holds that branch's counterexamples, an older set, and
+        # its dead ones are the branch's business; the first digest took another session's branch for main's)
+        m = latest_run('mutants.yml', 'main')
+        if not m:
+            add(2, 'no proof yet', 'no run of the counterexamples on main yet: the weekly one (Sunday 03:17 UTC) or one by hand',
+                'none completed on main', '.github/workflows/mutants.yml')
         if m:
             dead = [j['name'] for j in jobs(m) if j['conclusion'] == 'failure' and j['name'] != 'plan']
             for d in dead:

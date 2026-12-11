@@ -1118,6 +1118,7 @@
   "story.goal.spare": "{goal}再按一次快门，会询问是否就这样用掉这一帧。",
   "story.goal.still_moving": "还有人在动。去找那个人。",
   "story.goal.stop_left": "静止 · 剩余{t}",
+  "story.goal.stop": "静止",
   "story.goal.turn_light": "转向光，然后拍下。",
   "story.goal.wait": "还不行。等他们。",
   "story.hint.a": "提示",
@@ -1145,6 +1146,7 @@
   "story.how.raise_touch": "轻点“举起相机”。",
   "story.how.relic": "透过取景框线看：那里有今晚所没有的东西。它在框外时，框边的箭头会指向它。",
   "story.how.seek_dog": "跟着{dog}：它会先走到那个苍白的身影旁。",
+  "story.how.seek_lost": "她就站在那束光里：转向它，走过去。",
   "story.how.seek_ring": "走到圆环那里：那个苍白的身影。",
   "story.how.shutter_key": "按 {key}，或点击快门。",
   "story.how.shutter_touch": "轻点快门。",
@@ -3168,5 +3170,14 @@
   "dyn.comm.cat.client": "彩，便利店店员",
   "dyn.comm.cat.title": "那只三花猫",
   "dyn.comm.cat.ask": "有只耳朵剪了一角的三花猫常来。我休息时喂她，却一直没拍到过。白天在八公像的石座边，晚上在小巷里。",
-  "dyn.comm.cat.thanks": "“就是她。就是这张脸。”"
+  "dyn.comm.cat.thanks": "“就是她。就是这张脸。”",
+  "dyn.konbini.goods.cat_food": "猫粮，一小袋",
+  "konbini.say.cat": "“给猫的吗？谢谢惠顾。”",
+  "stray.act.hand": "蹲下，伸出手",
+  "stray.act.feed": "把猫粮给她",
+  "stray.say.hand": "她嗅了嗅你的手指，坐了下来。中心街的便利店有猫粮卖。",
+  "stray.say.hand_known": "她认得你。她把脸颊蹭进你的手心。",
+  "stray.say.feed": "你撕开袋子，放在她面前。",
+  "stray.say.fed": "她把碟子舔得干干净净，又洗了洗脸。",
+  "stray.say.lead": "她回头看了你一眼，走了起来。跟上她。"
 }

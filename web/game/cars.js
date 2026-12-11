@@ -720,6 +720,9 @@ if (uWeave > 0.0 && gl_FrontFacing) {
   // wall's top, which a car's tyres meet as a wall. Driven with a walker's step, your car went up onto Hachiko Square's
   // planter (0.72 m) from the kerb beside it and stood there on its edge, nose and side up against the wall behind
   const CAR_STEP = 0.25;
+  // the underside of a car's body over its wheels' floor (m): what is pushed out of the guard rails starts here, not at a
+  // walker's knee (nav.js pushFence bottom), or a rail's low bar goes under the push and into the bonnet
+  const BODY_LOW = 0.15;
   // the floor a car's wheels at height z stand on at (x, y): the highest surface no more than CAR_STEP over them, the
   // expressways' decks among them (nav.floorAt cars: a walker's floor leaves them out, decks.js walk false). Asked as a
   // walker's, the Shuto was no floor to your car: up its ramp the car stayed on the road under it and drove into its slab
@@ -963,14 +966,14 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       // on foot only, and a car driven at the white pipes stood with them through its bonnet
       if (nav.pushFence) {
         for (const o of offs) {
-          const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.pushFence(cx, cy, st.z, rad, 1.6), dx = p.x - cx, dy = p.y - cy;
+          const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.pushFence(cx, cy, st.z, rad, 1.6, BODY_LOW), dx = p.x - cx, dy = p.y - cy;
           if (dx || dy) { what = what || 'rail'; shove(o, dx, dy); }
         }
         // (and its four corners, which the three circles down the body leave out: a rail is thin, and met at an angle it
         // stood in a corner of the bonnet)
         for (const a of [-1, 1]) for (const b of [-1, 1]) {
           const u = a * (C.half - 0.22), w = b * (C.hw - 0.22), cx = st.x + fx * u + fy * w, cy = st.y + fy * u - fx * w;
-          const p = nav.pushFence(cx, cy, st.z, 0.24, 1.6), dx = p.x - cx, dy = p.y - cy;
+          const p = nav.pushFence(cx, cy, st.z, 0.24, 1.6, BODY_LOW), dx = p.x - cx, dy = p.y - cy;
           if (dx || dy) { what = what || 'rail'; shove(u, dx, dy); }
         }
       }

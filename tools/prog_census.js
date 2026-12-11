@@ -58,7 +58,7 @@ const phone = kind === 'phone';
     let diff = '';
     if (qs.length > 1) {
       const parts = qs.map(q => q.key.split(','));
-      const n = Math.max(...parts.map(x => x.length)), d = [];
+      const n = Array.from(parts.map(x => x.length)).reduce((m, v) => Math.max(m, v), -Infinity), d = [];
       for (let i = 0; i < n; i++) { const vals = new Set(parts.map(x => x[i])); if (vals.size > 1) d.push(`#${i}: ${[...vals].map(v => String(v).slice(0, 40)).join(' / ')}`); }
       diff = d.slice(0, 4).join('; ');
     }

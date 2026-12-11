@@ -24,8 +24,10 @@ window.OEKonbini = (function () {
     { id: 'onigiri_tuna', price: 190, gives: 'eat' },
     { id: 'coffee', price: 140, gives: 'cup' },
     { id: 'umbrella', price: 650, gives: 'umbrella' },
+    // (a pouch of wet cat food, as the shops' pet shelf sells it: for the calico who keeps to the station's corners, stray.js)
+    { id: 'cat_food', price: 160, gives: 'cat' },
   ];
-  const TILL = { onigiri_salmon: 'おにぎり 鮭', onigiri_tuna: 'おにぎり ツナマヨ', coffee: 'ホットコーヒー S', umbrella: 'ビニール傘' };
+  const TILL = { onigiri_salmon: 'おにぎり 鮭', onigiri_tuna: 'おにぎり ツナマヨ', coffee: 'ホットコーヒー S', umbrella: 'ビニール傘', cat_food: 'キャットフード パウチ' };
   const ATM = { give: 5000, key: 'bh.purse.atm' }; // (the bank's machine by the door: once an evening, a note from your own account)
   const tex = (w, h, fn, rep) => {
     const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h);
@@ -481,6 +483,10 @@ window.OEKonbini = (function () {
         const had = W_ && W_.umbrella(sx);
         if (W_) W_.set(sx, 'umb', 'clear');
         o.ui.say(tr(had ? 'konbini.say.umbrella_had' : 'konbini.say.umbrella'));
+      } else if (b.g.gives === 'cat') {
+        // (the pouch into your pocket: the calico's store, which stray.js reads when she is fed; its shape is stray.js's)
+        try { const K = 'bh.stray.v1', q = JSON.parse(localStorage.getItem(K) || 'null') || { v: 1, treats: 0, fed: 0, met: 0, led: [] }; if (q.v === 1) { q.treats = (q.treats | 0) + 1; localStorage.setItem(K, JSON.stringify(q)); } } catch (e) { /* storage blocked: no pouch kept */ }
+        o.ui.say(tr('konbini.say.cat'));
       } else o.ui.say(tr('konbini.say.thanks'));
       setTimeout(() => { if (on && on.buy === b) { room.bag.visible = false; counter(false); } }, 2600);
     }
