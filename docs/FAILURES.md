@@ -1,6 +1,6 @@
 # The checks' failures
 
-Written by `python3 tools/mine_failures.py` from every run of `.github/workflows/checks.yml` (1415 runs, 2026-11-16 to 2026-12-10; made 2026-12-11T01:14Z). Do not edit by hand: run it again. Why it exists:
+Written by `python3 tools/mine_failures.py` from every run of `.github/workflows/checks.yml` (1457 runs, 2026-11-16 to 2026-12-11; made 2026-12-11T03:40Z). Do not edit by hand: run it again. Why it exists:
 docs/LEARNING.md, "Mine the failures". The data behind it is `docs/failures.json`.
 
 A **flake** is a shard that failed and passed on the same commit (a re-run of the job, or another run of the
@@ -11,58 +11,57 @@ numbers, paths and ids taken out; its **fix** is the first later run of main whe
 
 | Shard | Runs | Failed | Flakes | Flake rate | Steps passed as FLAKY |
 |---|---:|---:|---:|---:|---:|
-| `ride2` | 481 | 64 | 9 | 1.9 % | 0 |
-| `walk4` | 702 | 60 | 9 | 1.3 % | 0 |
-| `flat` | 83 | 1 | 1 | 1.2 % | 0 |
-| `hold` | 192 | 11 | 2 | 1.0 % | 0 |
-| `ride4` | 96 | 6 | 1 | 1.0 % | 0 |
-| `roads` | 263 | 57 | 2 | 0.8 % | 3 |
-| `static` | 1092 | 54 | 3 | 0.3 % | 0 |
-| `audio` | 310 | 29 | 1 | 0.3 % | 0 |
-| `storyp` | 289 | 30 | 1 | 0.3 % | 0 |
-| `ctx` | 646 | 2 | 1 | 0.2 % | 0 |
-| `budget1` | 793 | 19 | 1 | 0.1 % | 0 |
-| `budget2` | 793 | 8 | 1 | 0.1 % | 0 |
-| `mem` | 914 | 25 | 1 | 0.1 % | 0 |
-| `story1` | 923 | 14 | 1 | 0.1 % | 0 |
-| `story3` | 920 | 23 | 1 | 0.1 % | 0 |
-| `walk1` | 879 | 35 | 1 | 0.1 % | 0 |
-| `walk3` | 726 | 11 | 1 | 0.1 % | 0 |
+| `ride2` | 493 | 64 | 9 | 1.8 % | 0 |
+| `walk4` | 715 | 63 | 10 | 1.4 % | 0 |
+| `flat` | 86 | 1 | 1 | 1.2 % | 0 |
+| `roads` | 268 | 58 | 3 | 1.1 % | 3 |
+| `hold` | 193 | 11 | 2 | 1.0 % | 0 |
+| `ride4` | 107 | 6 | 1 | 0.9 % | 0 |
+| `static` | 1121 | 55 | 3 | 0.3 % | 0 |
+| `audio` | 311 | 29 | 1 | 0.3 % | 0 |
+| `storyp` | 290 | 30 | 1 | 0.3 % | 0 |
+| `ctx` | 660 | 2 | 1 | 0.2 % | 0 |
+| `budget1` | 807 | 19 | 1 | 0.1 % | 0 |
+| `budget2` | 807 | 8 | 1 | 0.1 % | 0 |
+| `mem` | 928 | 25 | 1 | 0.1 % | 0 |
+| `story1` | 937 | 14 | 1 | 0.1 % | 0 |
+| `story3` | 934 | 23 | 1 | 0.1 % | 0 |
+| `walk1` | 892 | 35 | 1 | 0.1 % | 0 |
+| `walk3` | 739 | 11 | 1 | 0.1 % | 0 |
 | `air` | 14 | 1 | 0 | 0.0 % | 0 |
-| `astc` | 77 | 14 | 0 | 0.0 % | 0 |
-| `budget` | 318 | 61 | 0 | 0.0 % | 0 |
-| `budget3` | 793 | 16 | 0 | 0.0 % | 0 |
-| `budgetm1` | 189 | 5 | 0 | 0.0 % | 0 |
-| `budgetm2` | 191 | 3 | 0 | 0.0 % | 0 |
-| `budgetm3` | 192 | 4 | 0 | 0.0 % | 0 |
-| `clip` | 413 | 17 | 0 | 0.0 % | 0 |
-| `finds` | 48 | 11 | 0 | 0.0 % | 0 |
-| `gl` | 409 | 25 | 0 | 0.0 % | 0 |
+| `astc` | 78 | 14 | 0 | 0.0 % | 0 |
+| `budget` | 319 | 61 | 0 | 0.0 % | 0 |
+| `budget3` | 807 | 16 | 0 | 0.0 % | 0 |
+| `budgetm1` | 190 | 5 | 0 | 0.0 % | 0 |
+| `budgetm2` | 192 | 3 | 0 | 0.0 % | 0 |
+| `budgetm3` | 193 | 4 | 0 | 0.0 % | 0 |
+| `clip` | 414 | 17 | 0 | 0.0 % | 0 |
+| `finds` | 50 | 11 | 0 | 0.0 % | 0 |
+| `gl` | 410 | 25 | 0 | 0.0 % | 0 |
 | `guide` | 14 | 5 | 0 | 0.0 % | 0 |
-| `guide1` | 274 | 30 | 0 | 0.0 % | 0 |
-| `guide2` | 266 | 3 | 0 | 0.0 % | 0 |
-| `guide3` | 170 | 5 | 0 | 0.0 % | 0 |
-| `guide4` | 169 | 11 | 0 | 0.0 % | 0 |
-| `guide5` | 170 | 12 | 0 | 0.0 % | 0 |
-| `i18n` | 502 | 7 | 0 | 0.0 % | 0 |
-| `launch` | 545 | 14 | 0 | 0.0 % | 0 |
-| `pursuit` | 53 | 29 | 0 | 0.0 % | 0 |
+| `guide1` | 277 | 30 | 0 | 0.0 % | 0 |
+| `guide2` | 269 | 3 | 0 | 0.0 % | 0 |
+| `guide3` | 173 | 5 | 0 | 0.0 % | 0 |
+| `guide4` | 172 | 11 | 0 | 0.0 % | 0 |
+| `guide5` | 173 | 12 | 0 | 0.0 % | 0 |
+| `i18n` | 514 | 7 | 0 | 0.0 % | 0 |
+| `launch` | 548 | 14 | 0 | 0.0 % | 0 |
+| `pursuit` | 60 | 33 | 0 | 0.0 % | 0 |
 | `ride` | 237 | 14 | 0 | 0.0 % | 0 |
-| `ride1` | 545 | 12 | 0 | 0.0 % | 0 |
-| `ride3` | 219 | 17 | 0 | 0.0 % | 0 |
-| `secrets` | 32 | 4 | 0 | 0.0 % | 0 |
-| `story` | 360 | 52 | 0 | 0.0 % | 0 |
-| `story2` | 922 | 6 | 0 | 0.0 % | 0 |
-| `storyl` | 285 | 19 | 0 | 0.0 % | 0 |
+| `ride1` | 559 | 12 | 0 | 0.0 % | 0 |
+| `ride3` | 232 | 17 | 0 | 0.0 % | 0 |
+| `secrets` | 35 | 6 | 0 | 0.0 % | 0 |
+| `story` | 361 | 52 | 0 | 0.0 % | 0 |
+| `story2` | 936 | 6 | 0 | 0.0 % | 0 |
+| `storyl` | 286 | 19 | 0 | 0.0 % | 0 |
 | `then` | 3 | 2 | 0 | 0.0 % | 0 |
 | `walk` | 24 | 15 | 0 | 0.0 % | 0 |
-| `walk2` | 535 | 70 | 0 | 0.0 % | 0 |
+| `walk2` | 539 | 70 | 0 | 0.0 % | 0 |
 
 ## The causes, most frequent first
 
 | Step | Cause (signature) | Failures | Of them flakes | Shards | Branches | On main | Last | Fixed by |
 |---|---|---:|---:|---|---:|---:|---|---|
-| `pursuit` | pursuit | 29 | 0 | pursuit | 8 | 6 | 2026-12-10 | **not yet on main** |
 | `roads` | roads the drive to N | 27 | 2 | roads | 12 | 14 | 2026-12-10 | 7029ebc0f1 (11 commits; last: 7029ebc0 Merge commissions: photographs people ask for on the walk, ju) |
 | `guide` | guide fN-hachiko-to-lift | 23 | 0 | guide1, guide4 | 5 | 13 | 2026-11-30 | 1e7f2c039a (7 commits; last: 1e7f2c03 Merge gate-cap: the draw gate counts every program new to the) |
 | `ride` | ride ride from boarding to setting down N s, stopped N s | 20 | 0 | ride, ride1 | 7 | 14 | 2026-12-07 | b278fca623 (2 commits; last: b278fca6 Merge car-radio: a car radio on the walk, four stations of it) |
@@ -70,7 +69,7 @@ numbers, paths and ids taken out; its **fix** is the first later run of main whe
 | `walk` | walk NxN, its third part: a fare: nobody hailed | 18 | 4 | walk4 | 14 | 3 | 2026-12-09 | 5c6b04dfc3 (2 commits; last: 5c6b04df Merge main-red-6: the walk's hailer waits out its warm-up on ) |
 | `walk` | walk NxN: seated, you are not on anything drawn | 18 | 0 | walk2 | 9 | 6 | 2026-12-07 | d86e317f74 (19 commits; last: d86e317f Merge air: a light check through the towers' warning lights, ) |
 | `clip` | clip | 17 | 0 | clip | 3 | 14 | 2026-11-21 | 5f91dd060f (16 commits; last: 5f91dd06 Merge claude/serene-keller-zjg5lp: a phone's lost context rel) |
-| `roads` | roads the traffic: no queue stood for good: N vehicles stood N s within N m | 13 | 0 | roads | 6 | 8 | 2026-11-29 | c0056383b2 (11 commits; last: c0056383 Merge who-portraits: who you play opens on its two portraits ) |
+| `roads` | roads the traffic: no queue stood for good: N vehicles stood N s within N m | 14 | 1 | roads | 7 | 8 | 2026-12-11 | c0056383b2 (11 commits; last: c0056383 Merge who-portraits: who you play opens on its two portraits ) |
 | `ride` | ride the street's regulars: the press offered Q did not pick it up | 13 | 2 | ride2 | 11 | 1 | 2026-12-07 | b7ac59665a (3 commits; last: b7ac5966 Merge fare-taxi: the walk's fare beat takes the taxi it stand) |
 | `launch` | launch every storage key in web/ is the page's own, bh-* | 12 | 0 | launch | 7 | 2 | 2026-12-06 | d9445237f6 (7 commits; last: d9445237 Merge shift: a night shift behind the corner shop's counter, ) |
 | `walk` | walk NxN | 11 | 0 | walk, walk1 | 1 | 11 | 2026-11-24 | daebe49f26 (33 commits; last: daebe49f Merge hitch-record: a phone's hitches recorded beat by beat, ) |
@@ -78,7 +77,7 @@ numbers, paths and ids taken out; its **fix** is the first later run of main whe
 | `storyp` | storyp error: frame N: the camera waited N s of the job for the office's call | 10 | 1 | storyp | 4 | 7 | 2026-11-29 | 256f685455 (5 commits; last: 256f6854 Merge f6-phone: frame 1's checks read in the page what a busy) |
 | `type` | type type N font sizes under the floor, N px for words and N for what is read | 10 | 0 | static | 6 | 0 | 2026-12-06 |  |
 | `ride` | ride the walk's purse on NxN: no button N on the bar to be seen | 10 | 0 | ride3 | 5 | 3 | 2026-12-05 | 6bb7950471 (17 commits; last: 6bb79504 Merge purse-red: main's ride3 green again, the purse's harnes) |
-| `finds` | finds | 10 | 0 | finds | 6 | 1 | 2026-12-10 | c299e7d46b (19 commits; last: c299e7d4 Merge purse-red2: main's ride3 green again, the purse harness) |
+| `pursuit` | pursuit tail, followed at N m: ended lost:made, not won:seen | 10 | 0 | pursuit | 3 | 1 | 2026-12-10 | 5227bd112a (22 commits; last: 5227bd11 Merge rail-fast: car_rail's page runs its frames without thei) |
 | `gl` | gl | 9 | 0 | gl | 1 | 9 | 2026-11-17 | b398f9ad8e (7 commits; last: b398f9ad Merge main-green-2: a mustered walker leaves the scramble's c) |
 | `story` | story stuck | 9 | 0 | story | 1 | 9 | 2026-11-16 | f6bd91b3f8 (24 commits; last: f6bd91b3 Merge story-pace: whole frames only for a still and the shutt) |
 | `astc` | astc PATH: Error: page.evaluate: InvalidStateError: The source image could not be decoded. | 9 | 0 | astc | 1 | 9 | 2026-11-16 | 58407fb59e (6 commits; last: 58407fb5 Merge main-green: walkers keep off a footway through a wall, ) |
@@ -96,11 +95,13 @@ numbers, paths and ids taken out; its **fix** is the first later run of main whe
 | `audio` | audio touched first on the title: aerial: N pieces of music at once | 7 | 1 | audio | 6 | 2 | 2026-12-07 | 61165804e3 (6 commits; last: 61165804 Merge seat-facing: the seated legs laid the way the body face) |
 | `walk` | walk NxN: seated, at the first frame you are not on anything drawn | 7 | 0 | walk2 | 5 | 1 | 2026-12-09 | 4ec0aea08d (2 commits; last: 4ec0aea0 Merge hail-spread: a hail no longer hinges on one draw) |
 | `budget` | budget frame N: GPU memory, MB N over N at N-said-go-call-the-office | 7 | 0 | budget | 1 | 7 | 2026-12-10 | ab0784f52f (19 commits; last: ab0784f5 Merge cut-heli: the helicopter's home cut out of game.js into) |
+| `pursuit` | pursuit tail, followed at N m: never ended in N s | 7 | 0 | pursuit | 5 | 1 | 2026-12-10 | **not yet on main** |
 | `budget` | budget frame N: GPU memory, MB N over N at N-said-stop-shown-hayase-tatsuo | 6 | 0 | budget | 1 | 6 | 2026-11-28 | 494758086e (11 commits; last: 49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on b) |
 | `story3` | storyN error: at N talk(s) the speaker's face was covered | 6 | 0 | story3 | 2 | 0 | 2026-11-30 |  |
 | `mem` | mem N of N frames over the caps: Ns N ms: reads N programs' first use | 6 | 0 | mem | 4 | 0 | 2026-12-09 |  |
 | `ride` | ride a fare: at the wheel of a taxi for hire, nobody of the crowd ahead comes to the kerb  | 6 | 1 | ride2, ride4 | 6 | 0 | 2026-12-09 |  |
 | `ride` | ride | 6 | 2 | ride2 | 6 | 1 | 2026-12-05 | 87ace827d3 (5 commits; last: 87ace827 Merge cam-ceiling: the passage's corridor cut square at its m) |
+| `walk` | walk NxN, its third part: pursuits: no taxi on the move to set your car behind | 6 | 2 | walk4 | 4 | 0 | 2026-12-11 |  |
 | `not` | not llvmpipe: the browser checks will run on SwiftShader, about three times slower | 5 | 0 | clip, mem, ride | 2 | 4 | 2026-11-20 | 5d136c5cdb (2 commits; last: 5d136c5c Merge claude/sleepy-lamport-f8axxd: the checks' shaders kept ) |
 | `budget` | budget frame N: triangles N M over N M at N-lift-rideN | 5 | 0 | budget | 1 | 5 | 2026-11-22 | 7c6e8b1704 (21 commits; last: 7c6e8b17 Merge walk-first-minute-146: the walk's first minute says wha) |
 | `walk` | walk NxN: SKY GATE's hall: the frame is one flat tone | 5 | 0 | walk1, walk2 | 2 | 4 | 2026-11-24 | e0ff957788 (10 commits; last: e0ff9577 Merge budget-reach-131: a phone's beats counted before landin) |
@@ -112,6 +113,7 @@ numbers, paths and ids taken out; its **fix** is the first later run of main whe
 | `guide` | guide fN-own-overtake | 5 | 0 | guide3 | 4 | 2 | 2026-11-30 | c1371376f7 (7 commits; last: c1371376 Merge chip-face: marks over people go at once in a talk; the ) |
 | `ride` | ride from N, N: pick-up N, N, waiting after N s, stopped at N, N | 5 | 2 | ride2 | 5 | 0 | 2026-12-04 |  |
 | `budget3` | budgetN error: at N talk(s) the speaker's face was covered | 5 | 0 | budget3 | 1 | 0 | 2026-11-28 |  |
+| `pursuit` | pursuit tail, followed: no taxi of the traffic on the move to set your car behind | 5 | 0 | pursuit | 4 | 1 | 2026-12-11 | **not yet on main** |
 | `levels` | levels PATH changed PATH: s: N rows changed | 5 | 3 | static | 4 | 1 | 2026-12-09 | 55667d79e9 (8 commits; last: 55667d79 Merge rail-cars: the cars' LED destinations in their own lamp) |
 | `story` | story | 4 | 0 | story | 1 | 4 | 2026-11-18 | e8d3ceaf5e (19 commits; last: e8d3ceaf Merge claude/awesome-turing-dw49u3: drive and fly on the walk) |
 | `mem` | mem | 4 | 0 | mem | 2 | 3 | 2026-12-04 | b53c3a5710 (3 commits; last: b53c3a57 Merge flaky-mem-159-141: the memory check reads one state on ) |
@@ -120,13 +122,13 @@ numbers, paths and ids taken out; its **fix** is the first later run of main whe
 | `story` | story clip wall: guide | 4 | 0 | story | 1 | 4 | 2026-11-22 | bd24cb8c35 (10 commits; last: bd24cb8c Merge claude/two-stories-164: the walk's line ends where it w) |
 | `budget` | budget frame N: pixels shaded, canvases N over N at N-find | 4 | 0 | budget | 1 | 4 | 2026-11-23 | e2baa77508 (13 commits; last: e2baa775 Merge claude/confident-meitner-bekl5g: the chase camera stops) |
 | `ride` | ride from N, N: pick-up N, N, coming after N s, stopped at N, N | 4 | 1 | ride, ride2 | 3 | 2 | 2026-12-04 | 473a8c63d6 (11 commits; last: 473a8c63 Merge crosswalk-wedges: each crossing bar stretched whole abo) |
-| `roads` | roads the traffic: no vehicle drawn inside another for over N s | 4 | 0 | roads | 2 | 3 | 2026-11-30 | 61e676d815 (20 commits; last: 61e676d8 Merge red817: the guide counts a point of his way he has gone) |
-| `walk` | walk NxN, its third part: #g-walk-acts | 4 | 0 | walk4 | 3 | 1 | 2026-11-28 | fbb3fd6100 (12 commits; last: fbb3fd61 Merge trips-sample: the trips probe judges on a real sample, ) |
 
 ## The latest flakes
 
 | When | Shard | Commit | Branch | How | First FAIL line |
 |---|---|---|---|---|---|
+| 2026-12-11T02:54 | `walk4` | 978f60eccf | loose-atlas-phone | re-run passed | FAIL walk   800x500, its third part: FAIL pursuits: no taxi on the move to set your car behind   (see /home/runner/work/ |
+| 2026-12-11T02:42 | `roads` | 39cbfb5a1f | ride-door | re-run passed | FAIL roads  the traffic: FAIL no queue stood for good: 14 vehicles stood 150 s within 250 m (3 at most)   (see /home/run |
 | 2026-12-10T07:38 | `ctx` | 117a563c48 | fast-plays | another run passed |  |
 | 2026-12-10T05:51 | `story3` | 7d9db9b159 | far-lights-281 | re-run passed | FAIL story3 error: frame 7's rain: a rim 0.45 m inside another canopy: #688 R_Female_Adult_01_khaki (far copy, standing  |
 | 2026-12-10T02:45 | `walk4` | ab49d0aeff | deck-walk-212 | re-run passed | FAIL walk   800x500, its third part: FAIL pursuits: no taxi on the move to set your car behind   (see /home/runner/work/ |

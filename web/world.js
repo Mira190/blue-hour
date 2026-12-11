@@ -1296,7 +1296,7 @@ vec3 woodsFloor(vec3 c) {
         .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>\n${STEEP_ROCK}`)
         .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = photoGrade(diffuseColor.rgb);\nfloat oeSteep = steepness();\ndiffuseColor.rgb = steepRock(diffuseColor.rgb, oeSteep);');
       woodsFloor(sh); // after the photo, the game's drawn streets and grain: the floor has its own
-      streetLit(sh);
+      streetLit(sh, false);
     };
     // How much of the sky the ground sees (issue 358, B2: data/<city>/skyvis.webp, pipeline/skyvis.py), on the
     // ambient light of the ground and what stands on it: a street canyon's soft shade, which the page had only
@@ -1434,12 +1434,15 @@ if (uBounceK > 0.0 && uSkyVisK > 0.0 && 0.5 - 0.5 * dot(normal, hemisphereLights
     };
     // the street lights on a lit surface: its colour times their light where it is (the world
     // position from the view position, as the view matrix is rigid)
-    const streetLit = sh => {
+    // (head: whether it reads the lamps' heads' height, night.js OE_NIGHT_HEAD: not the ground or the water, under the
+    // lamps and facing up, whose shaders are at a phone's sixteen texture units)
+    const streetLit = (sh, head = true) => {
       skyLit(sh);
       if (!NU) return;
       Object.assign(sh.uniforms, NU);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${NIGHT}`)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${head ? '#define OE_NIGHT_HEAD\n' : ''}${NIGHT}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+oeStreetN = inverseTransformDirection(normal, viewMatrix); // (what faces the lamps and is under their heads takes their light, the rest the street's bounce: night.js)
 totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz));`);
       // on the low tier, the screens' and the plaza cards' light round the hero levels (neon.js pooled, issue 69)
       const pool = window.OENeon && OENeon.lowPool;
@@ -1865,7 +1868,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
         const dx = lo[0] - hi[0], dy = lo[1] - hi[1], L = Math.hypot(dx, dy), still = hi[2] - lo[2] < 0.3 || L < 1;
         return still ? [0.012, 0.007] : [0.09 * dx / L, 0.09 * dy / L]; // m/s of texture drift, as tiles of 5 m: about 0.45 m/s
       };
-      const glint = sh => { if (window.OEWater && OEWater.patchGlitter) OEWater.patchGlitter(sh, SCREEN.t); streetLit(sh); };
+      const glint = sh => { if (window.OEWater && OEWater.patchGlitter) OEWater.patchGlitter(sh, SCREEN.t); streetLit(sh, false); };
       const wallMats = {}, waterMats = [];
       const concrete = () => {
         const m = new THREE.MeshStandardMaterial({ color: lin(IW.concrete || '#a29f96'), roughness: 0.92, metalness: 0 });
@@ -2051,7 +2054,8 @@ float inH(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453
       for (const a of Object.values(m.geometry.attributes)) a.onUpload(letGo);
       m.geometry.index.onUpload(letGo);
     };
-    const BLD = await OEBuildings.create(D, { lin, U, renderer, SRC, small, job: bldJob, cells: MAP, onCell, photoGrade: PHOTO_GRADE, night: NIGHT, pictures: pics,
+    const BLD = await OEBuildings.create(D, { lin, U, renderer, SRC, small, job: bldJob, cells: MAP, onCell, photoGrade: PHOTO_GRADE, night: NU ? `#define OE_NIGHT_HEAD\n${NIGHT}` : NIGHT, pictures: pics, // (the walls read the lamps' heads: a raised box's facade, numbered from a storey over its own floor, was lit as at the street, night.js)
+     
       progress: f => loadMsg(`Building ${B.b.length.toLocaleString()} buildings: walls, roofs and facades`, 0.5 + 0.14 * f) });
     const bGeo = BLD.geometry, buildings = BLD.mesh;
     const fr = scene.worldFrame;
