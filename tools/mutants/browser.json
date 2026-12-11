@@ -425,5 +425,26 @@
   "timeout": 1500,
   "run": "DESK=0 xvfb-run -a node tools/mem_check.js shibuya",
   "expect": "compiled from a text another program has"
+ },
+ {
+  "name": "mem.plate_unpainted",
+  "check": "mem",
+  "why": "the build's steps named with no frame painted between them: the plate stands on one line for seconds while the page works, and phones leave (the players' closed loads, December 2026)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 50); });",
+    "new": "  const painted = () => idle();"
+   },
+   {
+    "file": "web/game/game.js",
+    "old": "  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 50); });",
+    "new": "  const painted = () => idle();"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "STILL_MAX=4.5 xvfb-run -a node tools/plate_watch.js phone 4g",
+  "expect": "the plate stood still"
  }
 ]

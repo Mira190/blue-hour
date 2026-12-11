@@ -15,6 +15,8 @@ window.OpenEarthGame = async function game(cityId) {
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const GULL = '<svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M0.7 4.2Q2.8 0.6 5 3.7Q7.2 0.6 9.3 4.2" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>'; // a gull in flight, for labels
   const idle = () => new Promise(r => setTimeout(r, 0));
+  // (a yield the loader's plate is painted in: the next frame, or 50 ms in a tab put away, then a task: world.js painted)
+  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 50); });
   await OEI18n.ready; // (the words of the page in the player's language, web/i18n.js)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -1121,7 +1123,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // they do not use, and one at a time left the compile threads idle for the set-up's seconds, the first frame waiting on what
   // was left (issue 186 A). A phone keeps one: an iPhone compiles one at a time whatever the extension says, issue 27)
   const setUpFlight = !QC.lean && renderer.extensions.has('KHR_parallel_shader_compile') && !/[?&]flight=1\b/.test(location.search) ? 3 : 1;
-  const earlyWarm = Promise.resolve(Wd.skyReady).then(() => OEWorld.compile(renderer, world, camera, { scene: world, target: atmos && atmos.composer ? atmos.composer.renderTarget1 : null, flight: () => (setUp ? 6 : setUpFlight), only: OEWorld.shown })); // (what is shown: the rest behind the title, warmRest)
+  let earlyBar = null; // (the loader's bar through this compile once the build is done: warmTo, below)
+  const earlyWarm = Promise.resolve(Wd.skyReady).then(() => OEWorld.compile(renderer, world, camera, { scene: world, target: atmos && atmos.composer ? atmos.composer.renderTarget1 : null, flight: () => (setUp ? 6 : setUpFlight), only: OEWorld.shown, progress: f => { if (earlyBar) earlyBar(f); } })); // (what is shown: the rest behind the title, warmRest)
   // landmark solids (the Opera House shells) and walkable strips (the bridge deck) shade the ground too
   for (const [name, m] of Object.entries(nav.tops)) if ((G.shade_landmarks || []).some(p => name.startsWith(p))) for (const [k, z] of m) if (z > DSM.data[k]) DSM.data[k] = z;
   for (const s of nav.strips) for (let i = 0; i < s.us.length - 1; i++) {
@@ -1576,6 +1579,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the side of the road the city keeps to: game.keep, its trams', or the country's rule
   const KEEP = G.keep || (/^(Australia|Japan|United Kingdom|Ireland|New Zealand|Singapore|Malaysia|Indonesia|Thailand|India|South Africa)$/.test(CITY.country)
     || /^(Hong Kong|Macau)/.test(CITY.name) ? 'left' : 'right');
+  loadMsg(OEI18n.t('game.load.junctions'), 0.85); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
   // the junctions and their rules (junctions.js): the mapped signals, stop and give-way signs, and the signal heads
   const junctions = OEJunctions.create(roadNet, { signals: G.props.traffic_signals || null, stops: G.props.stop || [], giveWay: G.props.give_way || [], keep: KEEP, lane: OECars.LANE,
     midCrossings: { signals: G.props.crossing_signals, zebra: G.props.crossing_zebra },
@@ -1933,6 +1937,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // where you stand to board at each wharf: by its terminal, or the nearest place on foot to it where
   // the terminal is mapped out on the water
   for (const w of G.wharves) { const p = nav.stand(w.terminal[0], w.terminal[1], 2, { rMax: 90, room: 100 }); w.landing = p ? [p.x, p.y] : w.terminal.slice(); }
+  loadMsg(OEI18n.t('game.load.trains'), 0.86); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
   // a main line's trains past its station, where the city has them (trains.js): heard from the camera
   const trains = G.trains && window.OETrains ? OETrains.create(world, G, { hour: () => clock.min / 60, listener: () => ({ x: camera.position.x, y: -camera.position.z, z: camera.position.y, under: sndPlace === 'deck' }), warm: obj => firstFramed.then(() => warmFor(obj)), lazy: !!QC.lean }) : null; // (a train's cars after the first frame: none runs on the title's first frames; on a phone their model once the game can be played, afterPlayable)
   // the railway a walker rides (trains.js ride: its stations, the trains standing at them, boarding, the next stop and
@@ -2079,6 +2084,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the people a place keeps (visitors.js, issues 112 and 171): a few anonymous people where the place puts them, at the
   // glass and on the benches of SHIBUYA SKY's roof, on Hachiko's wall beside the free place; each drawn as one of the
   // crowd's own loaded cast (no model or texture of their own), made only when the camera comes near, fewer on a phone
+  loadMsg(OEI18n.t('game.load.people'), 0.87); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
   let visitCast = null;
   const visitors = window.OEVisitors && G.visitors && lib ? OEVisitors.create({ data: G.visitors, make: look => makeRig(look), world, W, posts, few: touch || QC.name === 'low',
     cast: (sex, k, at) => { // (of the crowd's own cast, and never the body of one of the map's named people near the place: Taro's twin at the glass beside him. Not all of them: a phone's cast is eight, and with the story's people taken out it held two women)
@@ -2585,6 +2591,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // talk in the story's box and camera, and what they ask under the hour in the walk's corner
   // What a mark over the picture may do (marks.js, docs/MARKS.md): not over the player's body, nor anyone drawn in front
   // of its point, nor through a wall, a deck or a floor; and only within its reach. Every world-space mark asks it
+  loadMsg(OEI18n.t('game.load.story'), 0.88); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
   const marks = OEMarks.create({ camera, W, size: () => [stageW, stageH],
     // (the player's figure: on foot her body, 1.8 m with her hair and 0.3 m round at the shoulders; in her car the car's;
     // not drawn, or in the air, none)
@@ -4925,9 +4932,17 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   loadMsg(OEI18n.t('game.load.shaders'), 0.9); // (not full: the warm-up was the longest wait of an iPhone's load, 9 s with the bar at its end. Each part done moves it on, the first frame fills it: wpart, frame)
   // (the loader's first set, issue 27: what is shown and the passes that are on; the rest behind the title, warmRest)
   // (each part's time from "built", in the log as "warm: ...": what the loader waits for, tools/entry_cost.js)
-  const wt0 = performance.now(), wlog = [], wpart = (k, p) => Promise.resolve(p).then(r => { wlog.push(`${k} ${((performance.now() - wt0) / 1000).toFixed(1)} s`); if (!playing) loadMsg(OEI18n.t('game.load.shaders'), 0.9 + 0.02 * wlog.length); try { performance.mark(`oe:warm-${k.replace(' ', '-')}`, { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } return r; }); // (and marked for the telemetry's load: warm_prog_ms, warm_tex_ms, warm_buf_ms)
-  const warm = Promise.all([wpart('programs', earlyWarm.then(() => compileFor(world, world, { only: OEWorld.shown }))), wpart('passes', atmos && atmos.warm ? atmos.warm({ first: true }) : null), wpart('textures', OEWorld.uploadSliced ? (window.OETex ? OETex.settled() : Promise.resolve()).then(() => OEWorld.uploadSliced(renderer, world)) : null), wpart('far trees', Wd.ready)]) // (and its textures sent, in slices too, and the far trees' atlas drawn)
-    .then(() => wpart('buffers', OEWorld.uploadBuffers && OEWorld.uploadBuffers(renderer, world, camera, { target: atmos && atmos.composer ? atmos.composer.renderTarget1 : null }))) // (then its vertex buffers, in slices)
+  // (the bar through the warm-up: the programs' slices move it as they go, each part done moves it on, and it never goes
+  // back. It stood at one place for seconds while the programs compiled: tools/plate_watch.js)
+  let warmBar = 0.9;
+  const warmTo = f => { if (playing || f <= warmBar + 0.004) return; warmBar = f; loadMsg(OEI18n.t('game.load.shaders'), f); };
+  // (each part's share of the last tenth by the time it takes on a phone: the first compile most of it, its GPU wait the longest)
+  const warmShare = { early: 0, programs: 0, buffers: 0, other: 0 }, WEIGHT = { early: 0.5, programs: 0.15, buffers: 0.15, other: 0.2 };
+  const warmPart = (k, f) => { warmShare[k] = Math.max(warmShare[k], f); warmTo(0.9 + 0.08 * Object.keys(WEIGHT).reduce((a, q) => a + WEIGHT[q] * warmShare[q], 0)); };
+  earlyBar = f => warmPart('early', f); // (the first compile, begun in the build, is most of the warm-up's wait)
+  const wt0 = performance.now(), wlog = [], wpart = (k, p) => Promise.resolve(p).then(r => { wlog.push(`${k} ${((performance.now() - wt0) / 1000).toFixed(1)} s`); if (k === 'buffers' && !playing) loadMsg(OEI18n.t('game.load.first_view'), 0.99); else if (k === 'programs') { warmShare.early = 1; warmPart(k, 1); } else warmPart('other', Math.min(1, (warmShare.other * 3 + 1) / 3)); try { performance.mark(`oe:warm-${k.replace(' ', '-')}`, { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } return r; }); // (and marked for the telemetry's load: warm_prog_ms, warm_tex_ms, warm_buf_ms)
+  const warm = Promise.all([wpart('programs', earlyWarm.then(() => compileFor(world, world, { only: OEWorld.shown, progress: f => warmPart('programs', f) }))), wpart('passes', atmos && atmos.warm ? atmos.warm({ first: true }) : null), wpart('textures', OEWorld.uploadSliced ? (window.OETex ? OETex.settled() : Promise.resolve()).then(() => OEWorld.uploadSliced(renderer, world)) : null), wpart('far trees', Wd.ready)]) // (and its textures sent, in slices too, and the far trees' atlas drawn)
+    .then(() => wpart('buffers', OEWorld.uploadBuffers && OEWorld.uploadBuffers(renderer, world, camera, { target: atmos && atmos.composer ? atmos.composer.renderTarget1 : null, progress: f => warmPart('buffers', f) }))) // (then its vertex buffers, in slices)
     .finally(() => console.info(`warm: from built, ${wlog.join(', ')}`));
   // and behind the loader the rain's passes are drawn once too (its streaks, the occlusion map from
   // above and the wet street's mirror), so that the first rain of a visit comes on without a stall; the
@@ -5408,7 +5423,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const heldF = renderer.__gate ? renderer.__gate.n.held + renderer.__gate.n.late - held0 : 0;
     if (framesDrawn === 1 && heldF && performance.now() < (cleanBy || (cleanBy = performance.now() + 1500))) { /* drawn again next frame */ }
     else if (framesDrawn < 2 && ++framesDrawn === 2) { firstDrawn(); if (cleanBy) console.info(`warm: the loader waited ${((performance.now() - cleanBy + 1500) / 1000).toFixed(1)} s for a frame the gate left nothing out of${heldF ? ' (and went without it)' : ''}`); }
-    else if (framesDrawn === 1) { try { performance.mark('oe:frame', { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } if (!$('#g-loader').hidden) loadMsg(OEI18n.t('game.load.shaders'), 1); } // the load's first frame (telemetry.js)
+    else if (framesDrawn === 1) { try { performance.mark('oe:frame', { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } if (!$('#g-loader').hidden) loadMsg(OEI18n.t('game.load.first_view'), 1); } // the load's first frame (telemetry.js)
     if (framesDrawn === 1) firstFrame();
     if (!unseenFrame()) updateLabels(); // (the names over the street are placed for the frame drawn: none in a check's frame not drawn)
     requestAnimationFrame(frame);
