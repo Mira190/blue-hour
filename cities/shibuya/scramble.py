@@ -43,6 +43,7 @@ def _sibling(name):
 
 
 streets = _sibling("streets")
+jr_platform = _sibling("jr_platform")   # JR Shibuya's islands out of the box: what stands on them
 
 MATERIALS = {
     # (a coated metal is its coat: powder-coated or PVDF-finished aluminium (fins, bands, cladding, frames) and painted
@@ -78,7 +79,19 @@ MATERIALS = {
     "x_ballast": {"color": "#6f6a63", "roughness": 1.0, "metalness": 0.0, "pattern": "granite", "joints_m": [0, 0]},
     "x_sleeper": {"color": "#9a968e", "roughness": 0.9, "metalness": 0.0},
     "x_rail_steel": {"color": "#8a8580", "roughness": 0.35, "metalness": 0.85},
+    # the lineside (docs/RAIL.md "The JR viaduct's lineside"): the rail's web and foot in mill scale and rust, the
+    # baseplates under it, the cable troughs' precast lids, the colour-light signals and ATS-P's yellow beacons
+    "x_rail_web": {"color": "#5d4a3c", "roughness": 0.8, "metalness": 0.3},
+    "x_fastening": {"color": "#35332f", "roughness": 0.7, "metalness": 0.3},
+    "x_trough": {"color": "#b2aea5", "roughness": 0.9, "metalness": 0.0, "pattern": "granite", "joints_m": [0.6, 0.0]},
+    "x_sig_black": {"color": "#17191b", "roughness": 0.55, "metalness": 0.0},
+    "x_sig_lens": {"color": "#202426", "roughness": 0.15, "metalness": 0.0},
+    "x_sig_green": {"color": "#1c7a55", "roughness": 0.2, "metalness": 0.0, "emissive": "#38ffb0", "glow": 6.0, "glow_day": 3.0},
+    "x_sig_yellow": {"color": "#9a6a12", "roughness": 0.2, "metalness": 0.0, "emissive": "#ffb428", "glow": 6.0, "glow_day": 3.0},
+    "x_ats": {"color": "#d8b21c", "roughness": 0.6, "metalness": 0.0},
     "x_wire": {"color": "#26292c", "roughness": 0.6, "metalness": 0.4},
+    # (the overhead line's porcelain insulators: glazed brown, with a sheen)
+    "x_insulator": {"color": "#5d3a2a", "roughness": 0.25, "metalness": 0.0},
     # QFRONT: its silver fins and panels, the shopfronts lit from inside, the crown's roof
     "x_fin": {"color": "#a9afb5", "roughness": 0.45, "metalness": 0.1},
     "x_qf_glass": {"color": "#4a565e", "roughness": 0.04, "metalness": 0.85, "opacity": 0.5},
@@ -137,6 +150,8 @@ MATERIALS = {
 }
 MATERIALS.update(streets.MATERIALS)
 LIT = {"x_tile", "x_tread", "x_riser", "x_light", "x_atlas", "x_print", "x_red_lamp", "x_bk_sign", "x_pass_wall", "x_pass_ceil", "x_pass_floor", "x_pass_lamp", "x_pass_sign", "x_pass_tactile", "x_pass_tactile_dot", "x_pass_gate"}
+MATERIALS.update(jr_platform.MATERIALS)   # (JR Shibuya's islands: jr_platform.py, drawn into this kit and atlas)
+LIT |= jr_platform.LIT
 
 
 # ---------------------------------------------------------------- data
@@ -1105,6 +1120,14 @@ def draw_side(img, rect):
 # run north-south past the scramble on a raised bed, and cross the road under them on a steel girder
 # bridge (OSM: bridge=yes, layer 1, level 2). The rails' height over the road, the girder's depth and
 # the walls are estimates from photographs: the road under it is signed for about 4.5 m.
+def span(a, b, step):
+    """a, a + step, ... and b itself: a grid along the viaduct that ends where it ends. A grid of whole steps stopped
+    short of y1 when its length was no multiple of the step (156 m in 2.5 m steps: 1 m short), and the sleepers, laid
+    to y1 on their own spacing, hung past the deck and the ballast's end (tools/float_check.py, 11 December 2026)"""
+    g = np.arange(a, b + 1e-6, step)
+    return g if b - g[-1] < 1e-6 else np.append(g, b)
+
+
 JR = {"y0": -1016.0, "y1": -860.0, "bridge": (-1012.5, -987.5), "rail_m": 7.4, "girder_m": 2.0, "clear_m": 4.9, "margin_m": 2.4,
       "lines": ("山手線", "山手貨物線"), "mast_every_m": 46.0}
 
@@ -1182,11 +1205,11 @@ def x_at(pts, y):
     return float(a[0] + (b[0] - a[0]) * (y - a[1]) / ((b[1] - a[1]) or 1e-6))
 
 
-def jr_lines(K, A, D):
+def jr_lines(K, A, D, Kd=None):
     tracks = jr_tracks(D)
     if not tracks:
         return
-    ys = np.arange(JR["y0"], JR["y1"] + 0.01, 2.5)
+    ys = span(JR["y0"], JR["y1"], 2.5)
     west = np.array([min(x_at(t, y) for t in tracks) - JR["margin_m"] for y in ys])
     east = np.array([max(x_at(t, y) for t in tracks) + JR["margin_m"] for y in ys])
     road_g = D.ground(430.0, -1000.0)
@@ -1273,32 +1296,167 @@ def jr_lines(K, A, D):
         xa, xb = np.interp(yy, ys, west), np.interp(yy, ys, east)
         g = D.ground((xa + xb) / 2, yy)
         box(conc, frame((xa, yy), (xb - xa, 0)), 0, xb - xa, (-1.2 if s_ < 0 else 0.0), (0.0 if s_ < 0 else 1.2), g - 0.3, zb - JR["girder_m"] + 0.2, uvm=True)
-    # the rails on their sleepers (1,067 mm gauge, a sleeper every 0.6 m)
-    rail, sleeper = K["x_rail_steel"], K["x_sleeper"]
+    jr_track_form(K, tracks, ys, west, east, zb, zr, Kd or K)
+    jr_overhead(K, tracks, ys, west, east, zb, zr)
+
+
+def jr_track_form(K, tracks, ys, west, east, zb, zr, Kd=None):
+    """The track and its lineside on the JR viaduct, as the lines through Shibuya are laid (docs/RAIL.md): each track on
+    its own ballast bed, the crib up to the sleepers' tops and a shoulder falling at about 1 in 2 to the deck; prestressed
+    concrete sleepers every 0.6 m, a baseplate under each rail; the 50 kg rail as it stands (head, web and foot, 1,067 mm
+    apart, rail_lines.json); a cable trough with precast lids along each parapet; a three-light colour signal on the left of
+    each outer track, facing its trains (Japan runs on the left: the west track northbound, the east southbound); and
+    ATS-P's yellow beacons between the rails on the approach to each."""
+    half_g = _sibling("rail").GAUGE["yamanote"] / 2
+    sl_top, crib = zr - 0.175, zr - 0.21          # a sleeper's top, and the ballast's crib just under it
+    Kd = Kd or K   # (the finest parts: left out on a phone's lean tier)
+    ballast, sleeper, plate, lip = K["x_ballast"], K["x_sleeper"], Kd["x_fastening"], Kd["x_sleeper"]
+    head, web = K["x_rail_steel"], Kd["x_rail_web"]
+    yy_ = span(JR["y0"], JR["y1"], 2.5)
+
+    def strip(m, t, oa, ob, za, zb_, uvm=False):
+        """A band along track t from offset oa to ob (metres east of its centre), at heights za to zb_."""
+        for k in range(len(yy_) - 1):
+            y, y2 = yy_[k], yy_[k + 1]
+            x, x2 = x_at(t, y), x_at(t, y2)
+            m.quad(np.array([x + oa, y, za]), np.array([x + ob, y, zb_]), np.array([x2 + ob, y2, zb_]), np.array([x2 + oa, y2, za]),
+                   [[0, y], [abs(ob - oa) + abs(zb_ - za), y], [abs(ob - oa) + abs(zb_ - za), y2], [0, y2]] if uvm else None)
     for t in tracks:
-        y = JR["y0"]
+        # the bed: the crib between the sleepers' ends, the shoulders down to the deck either side
+        strip(ballast, t, -1.35, 1.35, crib, crib, True)
+        strip(ballast, t, 1.35, 2.1, crib, zb, True)
+        strip(ballast, t, -2.1, -1.35, zb, crib, True)
+        # the sleepers: a top and its two long faces down into the crib; a baseplate under each rail
+        y = JR["y0"] + 0.3
         while y < JR["y1"]:
             x = x_at(t, y)
-            sleeper.quad(np.array([x - 1.0, y - 0.1, zb + 0.14]), np.array([x + 1.0, y - 0.1, zb + 0.14]), np.array([x + 1.0, y + 0.1, zb + 0.14]),
-                         np.array([x - 1.0, y + 0.1, zb + 0.14]))   # (only their tops: the bed is seen from below or from afar)
+            P = frame((x, y), (1, 0))
+            sleeper.quad(P(-1.0, -0.11, sl_top), P(1.0, -0.11, sl_top), P(1.0, 0.11, sl_top), P(-1.0, 0.11, sl_top))
+            lip.quad(P(-1.0, -0.12, crib - 0.02), P(1.0, -0.12, crib - 0.02), P(1.0, -0.11, sl_top), P(-1.0, -0.11, sl_top))
+            lip.quad(P(1.0, 0.12, crib - 0.02), P(-1.0, 0.12, crib - 0.02), P(-1.0, 0.11, sl_top), P(1.0, 0.11, sl_top))
+            for off in (-half_g, half_g):
+                plate.quad(P(off - 0.16, -0.09, sl_top + 0.012), P(off + 0.16, -0.09, sl_top + 0.012), P(off + 0.16, 0.09, sl_top + 0.012), P(off - 0.16, 0.09, sl_top + 0.012))
             y += 0.6
-        for off in (-0.5335, 0.5335):
-            path = [np.array([x_at(t, yy) + off, yy, zr - 0.08]) for yy in np.arange(JR["y0"], JR["y1"] + 0.1, 5.0)]
-            rail.tube(path, 0.04, 4)
-    # the overhead line: a portal mast every 46 m across all four tracks, and a contact wire over each
-    xs_all = lambda y: [x_at(t, y) for t in tracks]
-    for y in np.arange(JR["y0"] + 12.0, JR["y1"], JR["mast_every_m"]):
-        if b0 - 3 < y < b1 + 3:
-            continue
+        # the rails: the head (rubbed bright on top), the web, the foot
+        for off in (-half_g, half_g):
+            path = [np.array([x_at(t, yy) + off, yy, zr - 0.035]) for yy in yy_]
+            head.tube(path, 0.034, 4)
+            strip(web, t, off - 0.008, off - 0.008, sl_top + 0.025, zr - 0.06)
+            strip(web, t, off + 0.008, off + 0.008, zr - 0.06, sl_top + 0.025)
+            strip(web, t, off - 0.065, off + 0.065, sl_top + 0.02, sl_top + 0.02)
+    # the cable troughs along each parapet: their lids, and their face to the track
+    lid = zb + 0.28
+    for k in range(len(ys) - 1):
+        y, y2 = ys[k], ys[k + 1]
+        for xs, side in ((west, -1), (east, 1)):
+            a0, b0_ = xs[k] - side * 0.12, xs[k + 1] - side * 0.12      # its back to the wall
+            a1, b1_ = xs[k] - side * 0.5, xs[k + 1] - side * 0.5        # its face
+            q = [np.array([a0, y, lid]), np.array([b0_, y2, lid]), np.array([b1_, y2, lid]), np.array([a1, y, lid])]
+            K["x_trough"].quad(*(q if side > 0 else q[::-1]), [[0, y], [0, y2], [0.38, y2], [0.38, y]] if side > 0 else [[0.38, y], [0.38, y2], [0, y2], [0, y]])
+            f = [np.array([a1, y, zb]), np.array([b1_, y2, zb]), np.array([b1_, y2, lid]), np.array([a1, y, lid])]
+            K["x_jr_concrete"].quad(*(f if side < 0 else [f[1], f[0], f[3], f[2]]))
+    # the signals: the outer tracks', each on the left of its trains, a three-lamp head facing them; the west track's
+    # (northbound, its trains from the south) shows green, the east's (southbound) yellow
+    west_t = min(tracks, key=lambda t: x_at(t, (JR["y0"] + JR["y1"]) / 2))
+    east_t = max(tracks, key=lambda t: x_at(t, (JR["y0"] + JR["y1"]) / 2))
+    for t, y_sig, side, lit in ((west_t, JR["y1"] - 38.0, -1, K["x_sig_green"]), (east_t, JR["y0"] + 44.0, 1, K["x_sig_yellow"])):
+        x = x_at(t, y_sig) + side * 2.3       # (the head's inner edge 2.06 m from the track's centre: outside the cars' 1.9 m)
+        face = -1 if side < 0 else 1                   # facing south (-y) for the northbound, north for the southbound
+        P = frame((x, y_sig), (0, face))               # u toward the trains it faces, v to its left
+        box(K["x_sig_black"], P, -0.06, 0.06, -0.06, 0.06, zb + 0.28, zr + 3.55)                # the mast
+        box(K["x_sig_black"], P, 0.06, 0.1, -0.24, 0.24, zr + 2.35, zr + 3.43)                 # the back plate
+        for n in range(3):                             # Japan's three-light head: red at the foot, yellow, green at the top
+            zc = zr + 2.55 + n * 0.32
+            m = lit if n == (1 if lit is K["x_sig_yellow"] else 2) else K["x_sig_lens"]
+            box(m, P, 0.1, 0.12, -0.09, 0.09, zc - 0.09, zc + 0.09)                              # the lens
+            box(K["x_sig_black"], P, 0.1, 0.3, -0.12, 0.12, zc + 0.1, zc + 0.12)                # its hood
+        # ATS-P's beacons on the approach: at 20, 80 and 180 m before it (those inside the corridor drawn)
+        for d in (20.0, 80.0, 180.0):
+            yb = y_sig + face * d
+            if JR["y0"] + 1 < yb < JR["y1"] - 1:
+                Q = frame((x_at(t, yb), yb), (0, 1))
+                box(K["x_ats"], Q, -0.25, 0.25, -0.18, 0.18, sl_top + 0.01, sl_top + 0.09)
+
+
+def jr_overhead(K, tracks, ys, west, east, zb, zr):
+    """The overhead line over the four tracks as JR East hangs it on a viaduct (docs/RAIL.md, "Overhead"): a portal
+    every mast_every_m (an H-section column each side on a footing, a lattice beam between them), and over each
+    track a simple catenary: the messenger hung from the beam on a porcelain insulator and sagging between the
+    portals, the contact wire 5.1 m over the rail drawn level and zigzagged 0.2 m either side of the track's middle
+    from one portal to the next (so the pantograph's strip wears evenly), droppers every 5 m between them, and a
+    steady arm holding the contact wire at each portal; and two feeders along the column tops. Every part is one the
+    line is built of."""
+    b0, b1 = JR["bridge"]
+    steel, wire, ins = K["x_jr_steel"], K["x_wire"], K["x_insulator"]
+    C, MSG, FEED, SAG, STAG, DROP = 5.1, 6.0, 7.25, 0.22, 0.2, 5.0
+    beam_lo, beam_hi = zr + 6.55, zr + 7.05
+    ports = [float(y) for y in np.arange(JR["y0"] + 12.0, JR["y1"], JR["mast_every_m"]) if not (b0 - 3 < y < b1 + 3)]
+    stagger = lambda j, k: STAG if (j + k) % 2 == 0 else -STAG   # the contact wire's offset at portal j over track k
+    for j, y in enumerate(ports):
         xa, xb = np.interp(y, ys, west) + 0.5, np.interp(y, ys, east) - 0.5
         for x in (xa, xb):
-            box(steel, frame((x, y), (1, 0)), -0.15, 0.15, -0.15, 0.15, zb, zr + 6.2)
-        box(steel, frame((xa, y), (1, 0)), 0, xb - xa, -0.12, 0.12, zr + 5.9, zr + 6.25)
-        for x in xs_all(y):
-            K["x_wire"].tube([np.array([x, y, zr + 5.9]), np.array([x, y, zr + 5.2])], 0.012, 4)
-    for t in tracks:
-        for h, r in ((5.1, 0.008), (6.0, 0.01)):
-            K["x_wire"].tube([np.array([x_at(t, yy), yy, zr + h]) for yy in np.arange(JR["y0"], JR["y1"] + 0.1, 10.0)], r, 4)
+            P = frame((x, y), (1, 0))
+            box(K["x_jr_concrete"], P, -0.35, 0.35, -0.35, 0.35, zb - 0.05, zb + 0.3)       # the footing
+            for v in (-0.14, 0.14):                                                          # the flanges
+                box(steel, P, -0.15, 0.15, v - 0.012, v + 0.012, zb + 0.3, beam_hi + 0.2)
+            box(steel, P, -0.01, 0.01, -0.14, 0.14, zb + 0.3, beam_hi + 0.2)                # the web
+            box(steel, P, -0.05, 0.05, -0.3, 0.3, zr + FEED - 0.04, zr + FEED)              # the feeders' bracket
+        # the lattice beam: two chords each face, a post every 1.5 m and a diagonal across each bay, alternating
+        L = xb - xa
+        for z in (beam_lo, beam_hi):
+            for v in (-0.2, 0.2):
+                box(steel, frame((xa, y), (1, 0)), 0.0, L, v - 0.04, v + 0.04, z - 0.04, z + 0.04)
+        n = max(2, int(round(L / 1.5)))
+        for i in range(n + 1):
+            u = xa + L * i / n
+            for v in (-0.2, 0.2):
+                wire.tube([np.array([u, y + v, beam_lo]), np.array([u, y + v, beam_hi])], 0.025, 4)
+                if i < n:
+                    u2 = xa + L * (i + 1) / n
+                    za, zc = (beam_lo, beam_hi) if i % 2 == 0 else (beam_hi, beam_lo)
+                    wire.tube([np.array([u, y + v, za]), np.array([u2, y + v, zc])], 0.02, 4)
+        # over each track: the messenger's hanger and insulator; the steady arm's drop tube, insulator and arm
+        for k, t in enumerate(tracks):
+            x = x_at(t, y)
+            wire.tube([np.array([x, y, beam_lo]), np.array([x, y, zr + MSG + 0.45])], 0.02, 4)
+            ins.tube([np.array([x, y, zr + MSG + 0.45]), np.array([x, y, zr + MSG + 0.05])], 0.055, 8)
+            wire.tube([np.array([x + 0.9, y, beam_lo]), np.array([x + 0.9, y, zr + C + 0.35])], 0.024, 6)
+            ins.tube([np.array([x + 0.9, y, zr + C + 0.35]), np.array([x + 0.9, y, zr + C + 0.12])], 0.045, 8)
+            wire.tube([np.array([x + 0.9, y, zr + C + 0.12]), np.array([x + stagger(j, k), y, zr + C + 0.02])], 0.014, 4)
+    # the wires from end to end of the stretch: held at the portals, the messenger sagging and the contact wire
+    # zigzagging between them, carried on level and straight beyond the last portal at each end
+    sup = [JR["y0"]] + ports + [JR["y1"]]
+    for k, t in enumerate(tracks):
+        msg, con = [], []
+        for j in range(len(sup) - 1):
+            ya, yb = sup[j], sup[j + 1]
+            span = 0 < j < len(sup) - 2                    # between two portals
+            sa = stagger(j - 1, k) if j > 0 else (stagger(0, k) if ports else 0.0)
+            sb = stagger(j, k) if j < len(sup) - 2 else sa
+            n = max(2, int(math.ceil((yb - ya) / DROP)))
+            for i in range(n + (1 if j == len(sup) - 2 else 0)):
+                f = i / n
+                yy = ya + (yb - ya) * f
+                x = x_at(t, yy)
+                m = np.array([x, yy, zr + MSG - (SAG * 4 * f * (1 - f) if span else 0.0)])
+                c = np.array([x + sa + (sb - sa) * f, yy, zr + C])
+                msg.append(m)
+                con.append(c)
+                if span and f > 0:
+                    wire.tube([m, c + np.array([0, 0, 0.02])], 0.004, 3)   # a dropper
+        wire.tube(msg, 0.0095, 5)
+        wire.tube(con, 0.0085, 5)
+    # the two feeders along each side's column tops, sagging a little between the portals
+    for side, off in ((west, 0.5), (east, -0.5)):
+        for dv in (-0.25, 0.25):
+            pts = []
+            for j in range(len(sup) - 1):
+                ya, yb = sup[j], sup[j + 1]
+                span = 0 < j < len(sup) - 2
+                for f in (np.linspace(0, 1, 7)[:-1] if j < len(sup) - 2 else np.linspace(0, 1, 7)):
+                    yy = ya + (yb - ya) * f
+                    pts.append(np.array([np.interp(yy, ys, side) + off + dv, yy, zr + FEED - (0.35 * 4 * f * (1 - f) if span else 0.0)]))
+            wire.tube(pts, 0.013, 5)
 
 
 # ---------------------------------------------------------------- the Ginza line's viaduct
@@ -1306,9 +1464,9 @@ def jr_lines(K, A, D):
 # The Ginza line, Tokyo's first underground (1927), comes out into the air at Shibuya: from its depot in
 # the Mark City block it runs east on a concrete viaduct at about the third floor, over the street and the
 # old Toyoko site, to the station over Meiji-dori (since January 2020). OSM's line (bridge=viaduct, layer
-# 2); the rails' height (12 m over the street), the deck and the piers are estimates. It takes its power
-# from a third rail, so no wires run over it.
-GINZA = {"name": "東京メトロ銀座線", "rail_m": 12.0, "width_m": 9.0, "deck_m": 2.2, "pier_every_m": 24.0, "x1": 418.0}
+# 2); its rail where it crosses over the JR viaduct (rail_lines.json ginza profile, from PLATEAU's survey of
+# the JR deck); the deck's depth and the piers are estimates. It takes its power from a third rail, so no wires run over it.
+GINZA = {"name": "東京メトロ銀座線", "width_m": 9.0, "deck_m": 2.2, "pier_every_m": 24.0, "x1": 418.0}
 
 
 def ginza_viaduct(K, D):
@@ -1320,8 +1478,8 @@ def ginza_viaduct(K, D):
     ln = LineString([tuple(p) for p in max(ways, key=lambda w: len(w["xy"]))["xy"]]).intersection(sbox(300, -1200, GINZA["x1"], -1000))
     if ln.is_empty or ln.geom_type != "LineString":
         return
-    g0 = D.ground(360.0, -1090.0)
-    zr = g0 + GINZA["rail_m"]
+    # (its rail where it crosses over the JR viaduct, rail_lines.json: it had been 12 m over the street here, an estimate)
+    zr = _sibling("rail").LINES["ginza"]["profile"]["rail_over_jr_z"]
     zt, zb = zr - 0.5, zr - 0.5 - GINZA["deck_m"]
     hw = GINZA["width_m"] / 2
     conc, dark = K["x_jr_concrete"], K["x_jr_wall"]
@@ -1340,7 +1498,7 @@ def ginza_viaduct(K, D):
         K["x_ballast"].quad(*[np.array([*x, zt]) for x in (a - l * hw, b - l * hw, b + l * hw, a + l * hw)], [list(x) for x in (a - l * hw, b - l * hw, b + l * hw, a + l * hw)])
     # the two tracks with their third rail; piers where they stand clear of the roads
     for off in (-1.9, 1.9):
-        for r in (-0.7175, 0.7175, 1.25 * np.sign(off)):
+        for r in (-_sibling("rail").GAUGE["ginza"] / 2, _sibling("rail").GAUGE["ginza"] / 2, 1.25 * np.sign(off)):
             path = [np.array([*(p + np.array([-unit(np.asarray(ln.coords[-1]) - np.asarray(ln.coords[0]))[1], unit(np.asarray(ln.coords[-1]) - np.asarray(ln.coords[0]))[0]]) * (off + r)), zt + 0.25])
                     for p in pts]
             K["x_rail_steel"].tube(path, 0.04 if abs(r) < 1 else 0.06, 4)
@@ -1799,6 +1957,8 @@ def billboards(K, A, D):
             steel.tube([P(-1.6, v, roof), P(-0.5, v, z + hs * 0.5)], 0.05, 4)
         box(steel, P, -1.8, 0.6, -w / 2, w / 2, z - 0.15, z - 0.05)
         K["x_wire"].tube([P(0.6, -w / 2, z + 1.0), P(0.6, w / 2, z + 1.0)], 0.02, 4)   # the catwalk's rail
+        for v in np.linspace(-w / 2, w / 2, max(2, int(math.ceil(w / 1.8)) + 1)):     # on its posts, from the catwalk up
+            K["x_wire"].tube([P(0.6, v, z - 0.05), P(0.6, v, z + 1.0)], 0.025, 4)   # (it had none, and hung in the air)
         zz = z + hs
         for key, bw, bh in b["boxes"]:
             zz -= bh
@@ -2216,7 +2376,9 @@ def station(K, A, D, koban_box):
             q = p + n * d
             steel.tube([np.array([*q, low]), np.array([*q, z1 + 0.6])], 0.05, 4)
         steel.tube([np.array([*(p + n * 1.5), low]), np.array([*(p - n * 0.8), low])], 0.04, 4)
-    for z in np.arange(low, z1 + 0.7, 2.0):
+    # (the ledgers every 2 m and one at the standards' tops, z1 + 0.6, where the lamps' arms start: a grid of whole steps
+    # stopped up to 2 m under them, and the arms and lamps stood in the air, tools/float_check.py, 11 December 2026)
+    for z in span(low, z1 + 0.6, 2.0):
         for d in (0.3, 1.5):
             steel.tube([np.array([*(a + n * d), z]), np.array([*(b + n * d), z])], 0.04, 4)
     q0, q1 = a + n * (lift + 0.05), b + n * (lift + 0.05)
@@ -2643,9 +2805,13 @@ class Build:
 
     def meshes(self):
         K = ak.Kit("scramble", floodlit=LIT, uv={k for k, m in MATERIALS.items() if "map" in m or "pattern" in m})
+        # (the finest parts, drawn on the high and medium tiers only: a phone's lean tier leaves them out, web/pack.js
+        # dropDetail. The JR lineside's rails' webs and feet, baseplates and sleepers' edges had put a phone's frame 5 by
+        # the Scramble 0.5 MB over its GPU budget, December 2026)
+        Kd = ak.Kit("scramble_fine", floodlit=LIT, uv={k for k, m in MATERIALS.items() if "map" in m or "pattern" in m})
         clip, hidden = [], []
         crosswalks(K, self.D, self.node)
-        jr_lines(K, self.A, self.D)
+        jr_lines(K, self.A, self.D, Kd)
         ginza_viaduct(K, self.D)
         hidden += qfront(K, self.A, self.D, self.openings)
         hidden += shibuya109(K, self.A, self.D)
@@ -2658,6 +2824,7 @@ class Build:
         sign_bands(K, self.A, self.D)
         bookshop(K, self.A, self.D)
         streets.build(K, self.A, self.D)
+        jr_platform.build(K, D=self.D)   # (its own atlas: jr_platform.ATLAS_FILE)
         if "center_gai" in self.lm:
             center_gai_gate(K, self.A, self.D, self.lm["center_gai"])
         for e in self.entrances:
@@ -2671,7 +2838,10 @@ class Build:
         tactile(K, self.D, Plan(self.D, [c["ring"] for c in clip], r=125.0), top=self.top)   # (round the scramble a little wider than the hero level)
         guard_rails(K, self.D, plan)
         clip += c_                       # (the way in's passage: after the plan, whose clips are the stair wells)
-        return K.out(), hidden, clip, getattr(self.D, "props", [])
+        fine = Kd.out()
+        for m in fine:
+            m.detail = True
+        return K.out() + fine, hidden, clip, getattr(self.D, "props", [])
 
     def draw(self, out_dir):
         from PIL import Image

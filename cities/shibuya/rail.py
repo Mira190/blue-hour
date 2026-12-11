@@ -29,9 +29,10 @@ in the open on the bed drawn here.
   platforms a station whose platform runs on out of its box (Shibuya's, south over Route 246 to the new south exit:
             the Yamanote's one island platform since January 2023, under the two platform roofs OpenStreetMap maps,
             w1350895891 and w1350895892) has it drawn: between its two tracks, its edges EDGE_M off each track's middle,
-            its floor DECK_M over the rail, from INTO_BOX inside the box out to the far end of the roofs over it. Its
-            floor, a coping and the yellow tactile strip along each edge, its faces down to the bed, its underside
-            over the street, a railing across its open end, and the roofs' columns down its middle every POST_M. The
+            its floor DECK_M over the rail (both from stations.json), from INTO_BOX inside the box out to the far end
+            of the roofs over it. Its slab, its faces down to the bed, its underside over the street and a railing
+            across its open end; what stands on it is cities/shibuya/jr_platform.py's (its finish and edges, the
+            roofs' columns, the boards, the lights and the seats). The
             platform was drawn under each roof's own outline and stopped where the roof did, a slab hanging over Route
             246 short of the station's wall (the owner's report, 27 November 2026); the roofs over it now stand on it
             (game.json trains "platforms", pipeline/stations.py on_platforms: web/buildings-geo.js draws neither a
@@ -50,6 +51,9 @@ import shapely
 from shapely.geometry import LineString, Point, Polygon
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# the lines as built (rail_lines.json, docs/RAIL.md): each line's gauge and power, read by every builder of its track
+LINES = json.load(open(os.path.join(HERE, "rail_lines.json"), encoding="utf8"))["lines"]
+GAUGE = {k: v["gauge_mm"] / 1000 for k, v in LINES.items()}
 LINE = "山手線"
 FREIGHT = "山手貨物線"  # the Yamanote Freight Line's tracks beside it: the Saikyo Line's and the Shonan-Shinjuku Line's
 BESIDE = 25.0        # a freight track is laid out where it runs this near the Yamanote's (m)
@@ -60,8 +64,12 @@ GRADE = 0.03
 BED_HALF = 2.1       # a track's bed either side of its middle
 MAST_EVERY = 46.0
 WIRE = 5.0
-EDGE_M = 1.6         # a platform's edge from its track's middle (the E235's cars are 2.95 m wide)
-DECK_M = 1.1         # a platform's floor over the rail (web/buildings-geo.js PLATFORM_DECK)
+# a platform's edge from its track's middle, and its floor over the rail, as stations.json has them (its sources there;
+# tools/platform_check.py holds game.json's platforms to it; web/buildings-geo.js PLATFORM_DECK)
+# each island by its line (its tracks'); EDGE_M and DECK_M are the Yamanote's, where no island is named
+PLATFORM = {v["line"]: v for v in json.load(open(os.path.join(HERE, "stations.json"), encoding="utf8"))["platforms"].values()}
+EDGE_M = PLATFORM["yamanote"]["edge_from_track_m"]
+DECK_M = PLATFORM["yamanote"]["floor_over_rail_m"]
 ISLAND = (8.0, 22.0)  # two tracks this far apart by a station have an island platform between them (m)
 SHED = 8.0           # where the platforms run out of a box in the open: the station's dark inside, this far in
 INTO_BOX = SHED + 1.0  # how far a platform runs on into its station's box (to the dark)
@@ -69,9 +77,6 @@ CAR_HALF = 10.0      # (a car is not drawn once its middle is in the dark: half 
 REACH = 150.0        # how far out of the box a platform is looked for (m)
 ROOF_NEAR = 8.0      # a roof this near a track is a platform's (pipeline/stations.py PLATFORM_M)
 WIRE_CLEAR = 5.2     # a platform roof's underside over the rail (tools/rail_clear.py WIRE_M: pipeline/stations.py platform_roofs)
-POST_M = 12.0        # a platform roof's columns, down the platform's middle
-TACTILE = (0.8, 1.1)  # the yellow tactile strip, in from the edge (m)
-COPING = 0.3
 # a street under the line (underbridges()): the road's half width as the game draws it (game.js ROAD_HALF), a footway
 # either side, and the least height of the bed's underside over the road for the crossing to be a bridge
 ROAD_HW = {"motorway": 7, "trunk": 6, "primary": 6, "secondary": 5, "tertiary": 4.5, "residential": 3.5, "unclassified": 3, "living_street": 2.5}
@@ -116,13 +121,17 @@ MATERIALS = {
     "yl_girder": {"color": "#59635f", "roughness": 0.6, "metalness": 0.45, "solid": False},
     "yl_platform": {"color": "#a7a49c", "roughness": 0.85, "metalness": 0.0},
     "yl_coping": {"color": "#d4d1c8", "roughness": 0.7, "metalness": 0.0},
-    "yl_tactile": {"color": "#d8a71e", "roughness": 0.6, "metalness": 0.0},
     "yl_pface": {"color": "#75716a", "roughness": 0.9, "metalness": 0.0},
     # (a platform's underside, and the deck's between two beds, cast no shadow: their floor over them does, and the shadow
     # map cannot tell the two apart, 2 m under each other, so the floor was striped with the underside's shadow)
     "yl_soffit": {"color": "#59635f", "roughness": 0.6, "metalness": 0.45, "solid": False, "shadow": False},
     "yl_shed": {"color": "#16181a", "roughness": 0.95, "metalness": 0.0},   # the station's dark inside, through a portal
     "yl_column": {"color": "#b8bbbd", "roughness": 0.45, "metalness": 0.6, "solid": False},
+    # (the Ginza line's slab track, ginza_track(): its concrete slab, the rubber-booted blocks under the rails and the
+    # third rail's insulators, and the third rail's cover board, pale glass-fibre)
+    "yl_slab": {"color": "#97948c", "roughness": 0.9, "metalness": 0.0, "solid": False},
+    "yl_block": {"color": "#aeaba3", "roughness": 0.85, "metalness": 0.0, "solid": False},
+    "yl_cover": {"color": "#d2cdbf", "roughness": 0.6, "metalness": 0.0, "solid": False},
 }
 
 _S = {}
@@ -333,24 +342,35 @@ def _freight(fpieces, chain, Y, boxes, houses, D, C):
         m = t["geom"].project(Point(*p))
         return t, np.array(t["geom"].interpolate(m).coords[0]), float(np.interp(m, t["s"], t["z"]))
     stops = [C.fwd.transform(*q["ll"]) for q in D["stops"]]
-    out = []
+    # each track's stretch beside the Yamanote's
+    raw = []
     for g, tid in zip(lines, ("saikyo-n", "saikyo-s")):
-        north = tid == "saikyo-n"                   # the western track runs north (keeping left)
         n = int(g.length / STEP) + 1
         pts = np.array([g.interpolate(k * g.length / (n - 1)).coords[0] for k in range(n)])
         near = np.array([min(t["geom"].distance(Point(*p)) for t in Y) for p in pts])
         r = _run(near < BESIDE)
         if not r or r[1] - r[0] < 10:
             continue
-        pts = pts[r[0]:r[1] + 1]
-        # apart from the Yamanote's tracks: pushed out where OpenStreetMap has them nearer than GAP, the push eased
-        # over the samples either side
+        raw.append((tid, pts[r[0]:r[1] + 1], float(near[r[0]:r[1] + 1].mean())))
+    # apart from every track beside it: the inner freight track (the nearer the Yamanote's) pushed out where
+    # OpenStreetMap has it nearer a Yamanote track than GAP, and the outer one from both the Yamanote's and the inner
+    # one as placed. (The outer was pushed from the Yamanote's alone: north of Harajuku OpenStreetMap has the inner
+    # 2.5 m from the Yamanote's, the push took it 1.3 m out towards the outer, and the two freight tracks were left
+    # 2.4 m apart, closer than two trains 2.95 m wide can pass: tools/rail_check.py.) The push eased over the samples
+    # either side.
+    raw.sort(key=lambda v: v[2])
+    placed, out = [], []
+    for tid, pts, _ in raw:
+        north = tid == "saikyo-n"                   # the western track runs north (keeping left)
+        others = [t["geom"] for t in Y] + placed
         push = np.zeros_like(pts)
         for i, p in enumerate(pts):
-            _, q, _ = nearest(p)
-            d = float(np.linalg.norm(p - q))
-            if 0 < d < GAP:
-                push[i] = (p - q) / d * (GAP - d)
+            P = Point(*p)
+            for o in others:
+                q = np.array(o.interpolate(o.project(P)).coords[0])
+                d = float(np.linalg.norm(p - q))
+                if 0 < d < GAP and GAP - d > np.linalg.norm(push[i]):
+                    push[i] = (p - q) / d * (GAP - d)
         mag = np.linalg.norm(push, axis=1)
         env = np.array([mag[max(0, i - 2):i + 3].max() for i in range(len(mag))])
         dirs = np.array([push[max(0, i - 2):i + 3].sum(axis=0) for i in range(len(push))])
@@ -362,6 +382,7 @@ def _freight(fpieces, chain, Y, boxes, houses, D, C):
         sc = (pts[:, 0] > SCRAMBLE["x0"]) & (pts[:, 0] < SCRAMBLE["x1"]) & (pts[:, 1] > SCRAMBLE["y0"]) & (pts[:, 1] < SCRAMBLE["y1"])
         if north:
             pts, z, sc = pts[::-1], z[::-1], sc[::-1]
+        placed.append(LineString(pts))
         geom = LineString(pts)
         dark = []
         for S in STATIONS:
@@ -373,7 +394,7 @@ def _freight(fpieces, chain, Y, boxes, houses, D, C):
                 m0, m1 = sorted((geom.project(Point(q.coords[0])), geom.project(Point(q.coords[-1]))))
                 dark.append((S["id"], m0, m1))
         out.append({"id": tid, "line": "saikyo", "north": north, "pts": pts, "z": z, "ground": None, "geom": geom, "scramble": sc, "dark": dark})
-    return out
+    return sorted(out, key=lambda t: t["id"] != "saikyo-n")   # (in the order they were always written)
 
 
 def platforms():
@@ -403,6 +424,8 @@ def platforms():
             if len(side) < 2:
                 continue
             A, B = sorted(side, key=lambda t: t["pts"][:, 0].mean())
+            pf = PLATFORM.get(A["line"], PLATFORM["yamanote"])
+            edge, deck = pf["edge_from_track_m"], pf["floor_over_rail_m"]
             ms = [A["geom"].project(Point(x, y)) for x, y in P.exterior.coords]
 
             def pair(m):
@@ -410,10 +433,10 @@ def platforms():
                 mb = B["geom"].project(Point(*p))
                 q = np.array(B["geom"].interpolate(mb).coords[0])
                 d = float(np.linalg.norm(q - p))
-                if d < 2 * EDGE_M + 1.0:
+                if d < 2 * edge + 1.0:
                     return None
                 u = (q - p) / d
-                return p + u * EDGE_M, q - u * EDGE_M, max(zof(A, m), zof(B, mb)) + DECK_M
+                return p + u * edge, q - u * edge, max(zof(A, m), zof(B, mb)) + deck
 
             m0, m1 = min(ms), max(ms)
             run = [m for m in [*np.arange(m0, m1, 2.0), m1] if pair(m) is not None and not deep.contains(Point(*((pair(m)[0] + pair(m)[1]) / 2)))]
@@ -428,7 +451,7 @@ def platforms():
                     # (its underside as pipeline/stations.py platform_roofs sets it: over the wire above the highest rail under it)
                     rail = max(zof(t, t["geom"].project(Point(x, y))) for x, y in F.exterior.coords for t in T if t["geom"].distance(Point(x, y)) < ROOF_NEAR)
                     over.append((F, math.ceil((rail + WIRE_CLEAR) * 10) / 10))
-            out.append({"station": S["id"], "a": [q[0] for q in ps], "b": [q[1] for q in ps], "z": [q[2] for q in ps], "roofs": over,
+            out.append({"station": S["id"], "tracks": [A["id"], B["id"]], "deck": deck, "a": [q[0] for q in ps], "b": [q[1] for q in ps], "z": [q[2] for q in ps], "roofs": over,
                         "ends": [not box.contains(mid(0)), not box.contains(mid(-1))]})
     return out
 
@@ -570,7 +593,7 @@ def meshes(Mesh):
         free = np.array([[not boxed(p) and all(nb(Point(*(p + q * sg * k))) > 1.2 for k in (3.0, 4.5, 6.0)) and not decks.contains(Point(*(p + q * sg * 3.0)))
                           for sg in (-1, 1)] for p, q in zip(P, nrm)])
         out = np.where(free[:, 1], 1.0, np.where(free[:, 0], -1.0, 0.0))   # (the masts' side)
-        rails = [offset(P, sg * 1.067 / 2) for sg in (-1, 1)]
+        rails = [offset(P, sg * GAUGE[t["line"]] / 2) for sg in (-1, 1)]
         run = []
         for i in range(len(P) + 1):
             if i < len(P) and ok[i]:
@@ -676,7 +699,67 @@ def meshes(Mesh):
         two(K["yl_shed"], [*p, o["z0"]], [*q, o["z0"]], [*q, o["zt"]], [*p, o["zt"]])
         for p, q in o["sides"]:
             two(K["yl_shed"], [*p, o["z0"]], [*q, o["z0"]], [*q, o["zt"]], [*p, o["zt"]])
+    ginza_track(K, L["C"])
     return MATERIALS, [m for m in K.values() if m.v]
+
+
+def ginza_track(K, C):
+    """The Ginza line's track where its trains are drawn (ginza_tracks' light stretches: on the viaduct and through the
+    station once its box is open), as a subway's viaduct and station track is laid: direct fixation on a concrete slab
+    (no ballast), rubber-booted twin blocks every 0.6 m under the 1,435 mm rails, and the third rail on the side away from
+    the island, on insulators every 2.5 m under its cover board (600 V DC, rail_lines.json; docs/RAIL.md)."""
+    from railkit import offset
+    G = ginza_tracks(C)
+    lines = {t["id"]: LineString((np.asarray(t["p"], float).reshape(-1, 3) / 10)[:, :2]) for t in G}
+    half = GAUGE["ginza"] / 2
+    for t in G:
+        P3 = np.asarray(t["p"], float).reshape(-1, 3) / 10
+        g = lines[t["id"]]
+        other = [q for k, q in lines.items() if k != t["id"]]
+        light = [(a, b) for a, b in _light(t["dark"], t["hide_m"], g.length) if b - a > 2.0]
+        zf = lambda m: float(np.interp(m, np.r_[0, np.cumsum(np.hypot(*np.diff(P3[:, :2], axis=0).T))], P3[:, 2]))
+        for a, b in light:
+            ms = np.arange(a, b, 0.6)
+            if len(ms) < 3:
+                continue
+            P = np.array([g.interpolate(m).coords[0] for m in ms])
+            Z = np.array([zf(m) for m in ms])
+            d = np.gradient(P, axis=0)
+            d /= np.linalg.norm(d, axis=1)[:, None]
+            nrm = np.stack([-d[:, 1], d[:, 0]], axis=1)
+            # the side away from the island: away from the other track
+            if other:
+                q = np.array(other[0].interpolate(other[0].project(Point(*P[len(P) // 2]))).coords[0])
+                away = -1.0 if np.dot(q - P[len(P) // 2], nrm[len(P) // 2]) > 0 else 1.0
+            else:
+                away = 1.0
+            K["yl_slab"].grid([[[*(p - n * 1.3), z - 0.2], [*(p + n * 1.3), z - 0.2]] for p, n, z in zip(P, nrm, Z)],
+                              [[[float(m), 0.0], [float(m), 2.6]] for m in ms])
+            for p, n, dd, z in zip(P[::1], nrm, d, Z):   # the twin blocks, their tops
+                for sg in (-1, 1):
+                    c = p + n * sg * half
+                    a_, b_ = c - n * 0.32 - dd * 0.12, c + n * 0.32 - dd * 0.12
+                    K["yl_block"].quad([*a_, z - 0.14], [*b_, z - 0.14], [*(b_ + dd * 0.24), z - 0.14], [*(a_ + dd * 0.24), z - 0.14])
+            for sg in (-1, 1):
+                rl = offset(P, sg * half)
+                K["yl_steel"].sweep([[*q, z - 0.08] for q, z in zip(rl[::4], Z[::4])], [(-0.035, -0.08), (0.035, -0.08), (0.035, 0.08), (-0.035, 0.08)])
+            tr = offset(P, away * 1.25)
+            K["yl_steel"].sweep([[*q, z - 0.02] for q, z in zip(tr[::4], Z[::4])], [(-0.04, -0.07), (0.04, -0.07), (0.04, 0.0), (-0.04, 0.0)])
+            K["yl_cover"].sweep([[*q, z + 0.06] for q, z in zip(tr[::4], Z[::4])], [(-0.16, 0.0), (0.16, 0.0), (0.16, 0.012), (-0.16, 0.012)])
+            for k in range(0, len(P), 4):   # its insulators, every 2.4 m
+                c = tr[k]
+                K["yl_block"].sweep([[*c, Z[k] - 0.2], [*c, Z[k] - 0.07]], [(-0.05, -0.05), (0.05, -0.05), (0.05, 0.05), (-0.05, 0.05)])
+
+
+def _light(dark, hide, L):
+    """The stretches of a course its trains are drawn on: inside hide_m and outside every dark stretch."""
+    cut = sorted([tuple(x) for x in dark] + [(-1e9, hide[0]), (hide[1], 1e9)])
+    out, m = [], 0.0
+    for a, b in cut:
+        if a > m:
+            out.append((m, min(a, L)))
+        m = max(m, b)
+    return out
 
 
 def up(mesh, a, b, c, d, uvs=None):
@@ -690,8 +773,9 @@ def up(mesh, a, b, c, d, uvs=None):
 
 
 def platform(K, P, two):
-    """A platform out of its station's box (platforms()): its floor with a coping and a tactile strip along each
-    edge, its faces down to the bed, its underside, a railing across its free end, and its roofs' columns."""
+    """A platform out of its station's box (platforms()): its slab, its faces down to the bed, its underside and a
+    railing across its free end. What stands on it (its finish, edges, columns, boards, lights and seats) is
+    cities/shibuya/jr_platform.py's, in the Scramble's kit."""
     a, b, z = np.array(P["a"]), np.array(P["b"]), np.array(P["z"])
     w = np.linalg.norm(b - a, axis=1)[:, None]
     u = (b - a) / w                                     # across, from the west edge to the east
@@ -702,15 +786,8 @@ def platform(K, P, two):
         x0, x1 = at(f0), at(f1)
         for k in range(len(a) - 1):
             up(K[mat], [*x0[k], z[k] + dz], [*x0[k + 1], z[k + 1] + dz], [*x1[k + 1], z[k + 1] + dz], [*x1[k], z[k] + dz])
-    t0, t1 = TACTILE
-    strip("yl_coping", 0.0, COPING)
-    strip("yl_platform", COPING, t0)
-    strip("yl_tactile", t0, t1, 0.01)
-    strip("yl_platform", t1, -t1)
-    strip("yl_tactile", -t1, -t0, 0.01)
-    strip("yl_platform", -t0, -COPING)
-    strip("yl_coping", -COPING, None)
-    rail = z - DECK_M
+    strip("yl_platform", 0.0, None)
+    rail = z - P["deck"]
     under = rail - 0.8                                  # (the bed's underside over a street: meshes())
     for k in range(len(a) - 1):
         # the faces to the tracks, from the floor down to the ballast, a little under the coping's lip
@@ -732,22 +809,85 @@ def platform(K, P, two):
             K["yl_column"].tube([[*p, ze], [*p, ze + 1.1]], 0.025, 6)
         for h in (0.55, 1.1):
             K["yl_column"].tube([[*e, ze + h], [*f, ze + h]], 0.03, 6)
-    # the roofs' columns, down the platform's middle every POST_M where a roof is over it, from its own end in
-    mid = (a + b) / 2
-    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))])
-    line = LineString(mid)
-    ds = np.arange(3.0, L[-1], POST_M) if P["ends"][0] else np.arange(L[-1] - 3.0, 0, -POST_M)
-    for d in ds:
-        x, y = line.interpolate(d).coords[0]
-        top = next((zu for F, zu in P["roofs"] if F.buffer(-1.0).contains(Point(x, y))), None)
-        if top is None:
+
+
+# The Ginza line at Shibuya, its terminal (docs/RAIL.md): its two running tracks from OpenStreetMap (metro_osm.json,
+# pipeline/rail_osm.py --also), each a course from the tunnel's mouth on Miyamasuzaka west into the station over
+# Meiji-dori, where a train stands its layover at the island platform and goes back out (web/game/trains.js "turn");
+# the rail as the line's profile has it (rail_lines.json lines.ginza.profile): level through the station, falling to the
+# tunnel's mouth. A course is dark (its cars not drawn) where a building holds the rail (the station's box and the
+# building east of it the line runs through) or the ground does (the hillside of Miyamasuzaka over its tunnel's mouth).
+GINZA_WAYS = {"ginza-1": (759134303, 807370560), "ginza-2": (759134300, 759134299, 834249968)}   # east to west
+GINZA_SERVICES = [
+    {"track": "ginza-1", "stock": "ginza1000", "cars": 6, "every_s": 360, "offset_s": 60, "stops": True, "v_ms": 12, "turn": True, "dwell_s": 150,
+     "for": {"ja": "上野・浅草方面", "en": "Ueno and Asakusa"}, "line": {"ja": "銀座線", "en": "Ginza Line"}},
+    {"track": "ginza-2", "stock": "ginza1000", "cars": 6, "every_s": 360, "offset_s": 240, "stops": True, "v_ms": 12, "turn": True, "dwell_s": 150,
+     "for": {"ja": "上野・浅草方面", "en": "Ueno and Asakusa"}, "line": {"ja": "銀座線", "en": "Ginza Line"}},
+]
+
+
+def ginza_tracks(C):
+    path = os.path.join(HERE, "metro_osm.json")
+    prof = LINES.get("ginza", {}).get("profile")
+    if not os.path.exists(path) or not prof:
+        return []
+    import archkit as ak
+    T_ = ak.Terrain("shibuya")
+    D = json.load(open(path, encoding="utf8"))
+    ways = {w["id"]: LineString([C.fwd.transform(*p) for p in w["ll"]]) for w in D["tracks"]}
+    solids = [q for q in ak.load_solids("shibuya") if len(q["ring"]) > 2]
+    station = shapely.union_all([Polygon(q["ring"]).buffer(0) for q in solids if q.get("osm") == "w810356690"])
+    out = []
+    for tid, ids in GINZA_WAYS.items():
+        if not all(i in ways for i in ids):
             continue
-        zf = float(np.interp(d, L, z))
-        K["yl_column"].tube([[x, y, zf], [x, y, top + 0.3]], 0.16, 10)
-        # (its head: a short cross-arm under the roof, across the platform)
-        k = int(np.clip(np.searchsorted(L, d), 0, len(u) - 1))
-        h = u[k] * 1.6
-        K["yl_column"].tube([[x - h[0], y - h[1], top - 0.15], [x + h[0], y + h[1], top - 0.15]], 0.1, 6)
+        pts = []
+        for i in ids:   # each way the way the course runs: east to west, from the tunnel's mouth
+            c = list(ways[i].coords)
+            if pts and np.hypot(c[0][0] - pts[-1][0], c[0][1] - pts[-1][1]) > np.hypot(c[-1][0] - pts[-1][0], c[-1][1] - pts[-1][1]):
+                c = c[::-1]
+            if not pts and c[0][0] < c[-1][0]:
+                c = c[::-1]
+            pts += c if not pts else c[1:]
+        g = LineString(pts)
+        n = int(g.length / STEP) + 1
+        P = np.array([g.interpolate(k * g.length / (n - 1)).coords[0] for k in range(n)])
+        s = np.linspace(0, g.length, n)
+        ins = np.array([station.contains(Point(*p)) for p in P])
+        m_in = float(s[np.argmax(ins)]) if ins.any() else g.length
+        # the rail: from the mouth's level at the course's start up to the station's at the box's face, level inside it
+        Z = np.where(s >= m_in, prof["station_rail_z"], prof["portal_rail_z"] + (prof["station_rail_z"] - prof["portal_rail_z"]) * s / max(m_in, 1))
+        box = g.buffer(5)
+        near = [(Polygon(q["ring"]).buffer(0), q["ground"] + q.get("base", 0), q["ground"] + q["top"]) for q in solids]
+        near = [v for v in near if v[0].intersects(box)]
+        dark, run = [], None
+        for k, (p, z) in enumerate(zip(P, Z)):
+            # (held where any of the train's width meets the building, its envelope as tools/rail_clear.py takes it: 1.9 m
+            # either side; by its middle alone, the cars ran 4 to 20 m2 into the walls beside the station's face)
+            env = Point(*p).buffer(1.9)
+            # (a solid that takes the car's body: between its floor, 1.25 m over the rail, and its roof, 3.4 m. It had been any
+            # solid spanning the rail's height, and a platform, its top 1.1 m over the rail, hid the train standing at it: the
+            # Ginza station's track 2 dark the length of its platform once its box was opened, December 2026)
+            held = any(z0 < z + 3.4 and z1 > z + 1.25 and poly.intersects(env) for poly, z0, z1 in near) or z < T_(*p) - 0.3   # (or under the ground: its tunnel)
+            if held and run is None:
+                run = s[k]
+            if (not held or k == n - 1) and run is not None:
+                dark.append([round(float(run) - STEP, 1), round(float(s[k]) + STEP, 1)])   # (a sample either side: it is tested every STEP m)
+                run = None
+        # the halt: the train's middle at the platform's middle, the island OpenStreetMap maps (railway=platform, level 3)
+        plat = [Polygon([C.fwd.transform(*q) for q in w["ll"]]).buffer(0) for w in D["platforms"]]
+        plat = [q for q in plat if q.distance(g) < 8]
+        if plat:
+            ms = [g.project(Point(x, y)) for x, y in max(plat, key=lambda q: q.area).exterior.coords]
+            m = (min(ms) + max(ms)) / 2
+        else:
+            m = (m_in + g.length) / 2
+        m = min(m, g.length - 6 * 16 / 2 - 2)
+        out.append({"id": tid, "line": "ginza", "south": False, "gauge": GAUGE["ginza"],
+                    "p": [v for q, z in zip(P, Z) for v in (round(q[0] * 10), round(q[1] * 10), round(float(z) * 10))],
+                    "stops": [{"station": "shibuya-ginza", "m": round(float(m), 1), "platform": 1 if tid == "ginza-1" else 2}],
+                    "hide_m": [3.0, round(g.length, 1)], "dark": dark})
+    return out
 
 
 def trains():
@@ -758,13 +898,14 @@ def trains():
     tracks = []
     for t in L["tracks"]:
         P, Z = t["pts"], t["z"]
-        tracks.append({"id": t["id"], "line": t["line"], "south": not t["north"], "gauge": 1.067,
+        tracks.append({"id": t["id"], "line": t["line"], "south": not t["north"], "gauge": GAUGE[t["line"]],
                        "p": [v for q, z in zip(P, Z) for v in (round(q[0] * 10), round(q[1] * 10), round(z * 10))],
                        "stops": t["stops"], "hide_m": [3.0, round(t["geom"].length - 3.0, 1)],
                        "dark": [[round(m0 - 2, 1), round(m1 + 2, 1)] for _, m0, m1 in t["dark"]]})
+    tracks += ginza_tracks(C)
     # the platforms out of the stations' boxes (platforms()): their outlines and floors, for the roofs over them
     # (pipeline/stations.py on_platforms)
-    plats = [{"station": P["station"], "z": round(float(min(P["z"])), 2),
+    plats = [{"station": P["station"], "tracks": P["tracks"], "z": round(float(min(P["z"])), 2),
               "ring": [round(float(v) * 10) for p in [*P["a"], *P["b"][::-1]] for v in p]} for P in platforms()]
     stations = []
     for S in STATIONS:
@@ -772,9 +913,9 @@ def trains():
         stations.append({"id": S["id"], "name": S["name"], "native": S["native"], "kana": S["kana"], "at": [round(x, 1), round(y, 1), round(T(x, y), 2)],
                          "r": 6, "hear_m": 25, "under": {"text": S["text"]}})
     return {
-        "note": "The Yamanote Line through the map (cities/shibuya/rail.py): courses in decimetres at rail level, in the direction of travel. The stations stand inside buildings: boarded and left at a street entrance, the trains not drawn inside them.",
+        "note": "The railway through the map (cities/shibuya/rail.py, docs/RAIL.md): the Yamanote and freight lines' courses and the Ginza line's into its terminal, in decimetres at rail level, in the direction of travel. The JR stations stand inside buildings: boarded and left at a street entrance, the trains not drawn inside them.",
         "stations": stations,
         "tracks": tracks,
         "platforms": plats,
-        "services": SERVICES,
+        "services": SERVICES + (GINZA_SERVICES if any(t["line"] == "ginza" for t in tracks) else []),
     }

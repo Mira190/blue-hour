@@ -34,6 +34,8 @@ KINDS = (6, 7, 8)
 UNIT = 0.95       # m, a condenser's pitch along its row
 R_SIZE, H_SIZE = 10.0, 18.0
 R_FROM, H_FROM = 31.0, 100.0   # m over the ground (the Fire Service's thresholds, Tokyo Fire Department guidance)
+NOT_A_BUILDING = {"roof", "shelter", "carport", "canopy", "bridge"}   # (buildings.json class: no roof of a building)
+SLAB_DM = 25                  # a solid thinner than this (dm) is a slab, a canopy or a deck: no kit on it
 HUT_FROM = 7.0                 # a roof this high (three storeys) has a stair to it
 
 
@@ -75,7 +77,10 @@ class Roof:
         a = math.radians(self.ang)
         self.ax, self.perp = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
         C = np.asarray(self.inner.exterior.coords)
-        self.L, self.W = C @ self.ax, C @ self.perp
+        # (element by element, not C @ ax: a matrix product goes to OpenBLAS, whose kernel and its rounding are the CPU's,
+        # and a pass gives the same rows on every runner only with the same last bits: tools/passes_fixed.py)
+        self.L = C[:, 0] * self.ax[0] + C[:, 1] * self.ax[1]
+        self.W = C[:, 0] * self.perp[0] + C[:, 1] * self.perp[1]
 
     def at(self, u, v):  # a point from coordinates along and across the roof
         o = self.ax * u + self.perp * v
@@ -179,6 +184,11 @@ def main():
     for k, s in enumerate(B["s"]):
         b = B["b"][s[0]]
         if k in pitched or k in hidden or b[6] in skip or styles[b[10]] not in flat_styles or s[3] < 60:
+            continue
+        # (a canopy, a shelter or a carport has no stair to its roof and no plant on it, nor has a slab thinner than a
+        # storey: the platforms' canopies over JR Shibuya's islands, class roof, carried a stair hut, a brown block over
+        # the Yamanote island's north end, December 2026)
+        if b[1] in NOT_A_BUILDING or s[3] - s[2] < SLAB_DM:
             continue
         p = largest(poly(s))
         if p is None or p.area < 25:

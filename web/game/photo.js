@@ -1,7 +1,7 @@
 // photo.js: a part of the game cut out of game.js (tools/cut.js; docs/SEAMS.md, "The cut of game.js").
 // `g` is the rest of the game, by name. What this part asks of it:
 //   $, A, BASE_FOV, CITY, H, MONTHS, RAD, S, Wd, atmos, camera, canvas, cine, cityId, clock, closeup, closeupEnd,
-//   dlg, finds, fmtMin, gcHold, joy, k, life, live, mirrorTick, nav, on, player, renderer, sees, setClock, stage, sun,
+//   commissions, dlg, finds, fmtMin, gcHold, joy, k, life, live, mirrorTick, nav, on, player, renderer, sees, setClock, stage, sun,
 //   voice, walk, walkTalk, world
 // and what it gives back:
 //   lensBlur, photo, photoCamera, photoMode, photoSync, snapPhoto
@@ -67,7 +67,7 @@ window.OEGamePhoto = function (g) {
     p.focus.y = Math.min(Math.max(p.focus.y, g.nav.terrainBelow(p.focus.x, -p.focus.z, p.focus.y + 0.5) + 0.3), p.anchor.y + 300);
     if (p.turn) p.az += dt * 2 * Math.PI / 45;
     OECine.around(p.focus, p.az, p.dist * Math.cos(p.pitch), p.dist * Math.sin(p.pitch), g.camera.position);
-    g.camera.position.y = Math.max(g.camera.position.y, g.nav.groundBelow(g.camera.position.x, -g.camera.position.z, g.camera.position.y) + 0.4);
+    g.camera.position.y = Math.max(g.camera.position.y, g.nav.eyeGround(g.camera.position.x, -g.camera.position.z, g.camera.position.y) + 0.4); // (an eye's ground: under a viaduct, the street, nav.js eyeGround)
     g.camera.up.set(0, 1, 0);
     g.camera.lookAt(p.focus);
     if (g.camera.fov !== p.fov) { g.camera.fov = p.fov; g.camera.updateProjectionMatrix(); }
@@ -87,6 +87,7 @@ window.OEGamePhoto = function (g) {
     g_.drawImage(g.canvas, 0, 0);
     g_.filter = 'none';
     if (g.walk && g.finds) g.finds.photo(out); // (the notebook's things in the frame, the photograph on their pages before its caption: finds.js)
+    if (g.walk && g.commissions) g.commissions.photo(out); // (a photograph someone asked for, its print kept on its note and paid: commissions.js)
     const loc = g.S.utcToLocal(g.S.localToUtc(g.clock.y, g.clock.m, g.clock.d, g.clock.min)), fs = Math.max(12, Math.round(h * 0.017)), pad = Math.round(fs * 0.9);
     const lines = [OEI18n.t('tour.photo.caption', { place: g.CITY.place || g.CITY.name, d: g.clock.d, month: OEI18n.t(`dyn.walk.mon.${g.clock.m}`), year: g.clock.y, time: g.fmtMin(g.clock.min), zone: loc.zone, alt: g.sun.altitude.toFixed(1), film: film ? ` · ${film.name.toLowerCase()}` : '' }),
       'Blue Hour · buildings and streets © OpenStreetMap contributors, via Overture Maps'];

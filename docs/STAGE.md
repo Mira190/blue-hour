@@ -196,7 +196,7 @@ beat goes on"; artscouncil-tokyo.jp (Heaven Artist).
 ## Checks
 
 - `tools/stage_play.js` plays the whole arc on a desktop by the keys and on a phone by touch (check.sh target
-  `ride4`):
+  `ride5`):
   - a busk of two songs at Haru's pitch, with the guitar in the figure's hands;
   - the followers, night by night, up to the invitation;
   - the live house's door, on the ground and on its building's front as walked and as drawn;

@@ -66,7 +66,7 @@ const SECS = +process.env.SECS || 6, DT = 0.05;
       if (!r) { console.log(`${gait}: the player's model has no torso to measure`); break; }
       // (the first frame of a gait past twice the limit is looked at as it is, time held, before the next frame: played again
       // from the start the same frame read nothing, the arm's springs being where the frames' pace left them)
-      const top = Math.max(...Object.values(r.m));
+      const top = Array.from(Object.values(r.m)).reduce((m, v) => Math.max(m, v), -Infinity);
       if (top > 2 * H.limitOf('you') && !shotAt[gait]) { shotAt[gait] = i; await shoot(`${gait}-at`); console.log(`  ${gait}: frame ${i} read ${JSON.stringify(r.m)} (${r.clips}); stills ${tag}-${gait}-at-*`); }
       for (const k in r.m) {
         if (r.m[k] > H.limitOf('you')) n[k] = (n[k] || 0) + 1;

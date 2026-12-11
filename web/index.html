@@ -982,7 +982,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 }
 /* touch controls; while someone is talking to you they step aside, so the words aren't under the stick and the buttons */
 .g-touch { position: absolute; inset: auto 0 0 0; height: 190px; pointer-events: none; }
-.game-stage:has(.g-dialog:not([hidden])) .g-touch { display: none; }
+.game-stage:has(.g-dialog:not([hidden]):not(.free):not(.cut)) .g-touch { display: none; } /* (a call said hands-free is heard while the player walks: the stick stays, under its subtitle) */
 .g-touch > * { pointer-events: auto; }
 #gt-joy { position: absolute; left: max(18px, env(safe-area-inset-left, 0px)); bottom: 24px; width: 120px; height: 120px; border-radius: 50%; touch-action: none;
   background: rgba(6, 10, 18, 0.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid var(--line-2); }
@@ -1369,7 +1369,6 @@ window.dispatchEvent(new Event('three-ready'));
 <script src="game/cars.js"></script>
 <script src="game/autopilot.js"></script>
 <script src="game/route.js"></script>
-<script src="game/rail.js"></script>
 <script src="game/trains.js"></script>
 <script src="game/ao.js"></script>
 <script src="game/atmosphere.js"></script>
@@ -1421,6 +1420,8 @@ window.dispatchEvent(new Event('three-ready'));
 <script src="game/pastimes.js"></script>
 <script src="game/findkit.js"></script>
 <script src="game/finds.js"></script>
+<script src="game/commissions.js"></script>
+<script src="game/stray.js"></script>
 <script src="game/secrets.js"></script>
 <script src="game/koban.js"></script>
 <script src="game/loose.js"></script>
@@ -1428,12 +1429,19 @@ window.dispatchEvent(new Event('three-ready'));
 <script src="game/taken.js"></script>
 <script src="game/radio.js"></script>
 <script src="game/bike.js"></script>
+<script src="game/aerial.js"></script>
+<script src="game/chute.js"></script>
 <script src="game/fares.js"></script>
+<script src="game/pursuit.js"></script>
 <script src="game/feed.js"></script>
 <script src="game/voice.js"></script>
 <script src="game/talkcam.js"></script>
 <script src="game/face.js"></script>
 <script src="game/hero.js"></script>
+<script src="game/walkwire.js"></script>
+<script src="game/seats.js"></script>
+<script src="game/helihome.js"></script>
+<script src="game/cardrive.js"></script>
 <script src="game/pilot.js"></script>
 <script src="game/rides.js"></script>
 <script src="game/routeline.js"></script>

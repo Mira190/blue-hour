@@ -8,6 +8,7 @@
 //   cd web && python3 -m http.server 8800 &
 //   xvfb-run -a node tools/route_check.js sydney out_dir [pairs]
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -28,7 +29,7 @@ const [,, city = 'shibuya', outDir = '.', pairsArg = '40'] = process.argv;
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
   fs.mkdirSync(outDir, { recursive: true });
   const shot = async name => {
-    const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+    const png = await drawnStill(p);
     fs.writeFileSync(path.join(outDir, `${city}-route-${name}.png`), Buffer.from(png.split(',')[1], 'base64'));
   };
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1#play-${city}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -107,7 +108,7 @@ const [,, city = 'shibuya', outDir = '.', pairsArg = '40'] = process.argv;
       const t1 = performance.now(), f = ways.flight(pad, t), ms = performance.now() - t1;
       if (!f) { out.fly.push({ to: t.name, none: true }); continue; }
       const c = clearOf(f.pts);
-      out.fly.push({ to: t.name, len: Math.round(f.len), top: Math.round(Math.max(...f.pts.map(q => q[2]))), bad: c.bad, land: Math.round(Math.hypot(f.land.x - t.x, f.land.y - t.y)), ms: Math.round(ms) });
+      out.fly.push({ to: t.name, len: Math.round(f.len), top: Math.round(Array.from(f.pts.map(q => q[2])).reduce((m, v) => Math.max(m, v), -Infinity)), bad: c.bad, land: Math.round(Math.hypot(f.land.x - t.x, f.land.y - t.y)), ms: Math.round(ms) });
     }
     // the span a quest asks you to fly under, where there is one
     const step = g.G.quests.flatMap(q => q.steps).find(s => s.type === 'under_bridge');
@@ -134,13 +135,13 @@ const [,, city = 'shibuya', outDir = '.', pairsArg = '40'] = process.argv;
   const fails = [];
   const walked = r.walk.filter(w => !w.none), none = r.walk.filter(w => w.none);
   const blocked = walked.reduce((a, w) => a + w.blocked, 0), total = walked.reduce((a, w) => a + w.len, 0);
-  const longest = Math.max(0, ...walked.map(w => w.run));
-  console.log(`on foot: ${walked.length} routes, ${(total / 1000).toFixed(1)} km, ${blocked.toFixed(1)} m where a walker can't stand (at most ${longest} m at a time: grazing a corner, not through a wall); ${none.length} with no way on foot; ${r.walkMs} ms in all (slowest ${Math.max(...r.walk.map(w => w.ms))} ms)`);
+  const longest = Array.from(walked.map(w => w.run)).reduce((m, v) => Math.max(m, v), 0);
+  console.log(`on foot: ${walked.length} routes, ${(total / 1000).toFixed(1)} km, ${blocked.toFixed(1)} m where a walker can't stand (at most ${longest} m at a time: grazing a corner, not through a wall); ${none.length} with no way on foot; ${r.walkMs} ms in all (slowest ${Array.from(r.walk.map(w => w.ms)).reduce((m, v) => Math.max(m, v), -Infinity)} ms)`);
   for (const w of walked.filter(w => w.run > 1).slice(0, 8)) console.log(`  blocked ${w.blocked} m to ${w.to} (${w.len} m), ${w.run} m at a time, at ${JSON.stringify(w.where)}`);
   for (const w of none.slice(0, 12)) console.log(`  no route to ${w.to} at ${w.at} (${w.d} m away): ${w.reach === true ? 'MISSED, a walker can get there' : w.reach === false ? 'a walker can\'t get there either' : 'too far to tell'}`);
   for (const w of walked.filter(w => w.endGap > 12).slice(0, 8)) console.log(`  stops ${w.endGap} m short of ${w.to}`);
   const flown = r.fly.filter(f => !f.none);
-  console.log(`flying: ${flown.length} of ${r.fly.length} flights, ${flown.reduce((a, f) => a + f.bad, 0)} points through something; highest ${Math.max(0, ...flown.map(f => f.top))} m; slowest ${Math.max(0, ...flown.map(f => f.ms))} ms`);
+  console.log(`flying: ${flown.length} of ${r.fly.length} flights, ${flown.reduce((a, f) => a + f.bad, 0)} points through something; highest ${Array.from(flown.map(f => f.top)).reduce((m, v) => Math.max(m, v), 0)} m; slowest ${Array.from(flown.map(f => f.ms)).reduce((m, v) => Math.max(m, v), 0)} ms`);
   for (const f of flown.filter(f => f.bad).slice(0, 8)) console.log(`  ${f.bad} points through something on the way to ${f.to}`);
   for (const f of r.fly.filter(f => f.none)) console.log(`  no flight to ${f.to}`);
   if (r.under) console.log(`under ${r.under.name}: ${r.under.none ? 'no route' : `${r.under.len} m, under at ${r.under.low} m, ${r.under.bad} points through something`}`);

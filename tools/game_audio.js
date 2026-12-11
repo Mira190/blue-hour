@@ -50,7 +50,7 @@ const fs = require('fs');
   const setup = await p.evaluate(async ({ wx }) => {
     const g = window.__game, A = window.OEAudio, calls = window.__calls = {};
     if (wx) g.weather.set(wx, { now: true });
-    for (const k of ['rotor', 'engine', 'wind', 'car', 'skid', 'rain', 'screens', 'walkCall', 'announce', 'step', 'bell', 'gull', 'penguin', 'horn', 'honk', 'beep', 'chime', 'thump', 'shutter']) {
+    for (const k of ['rotor', 'engine', 'wind', 'car', 'skid', 'rain', 'screens', 'walkCall', 'announce', 'step', 'gull', 'penguin', 'horn', 'honk', 'beep', 'chime', 'thump', 'shutter']) {
       const f = A[k]; if (!f) continue;
       A[k] = (...a) => { const v = typeof a[0] === 'number' ? a[0] : typeof a[1] === 'number' ? a[1] : 1; if (v > 0.003) { const c = calls[k] = calls[k] || { n: 0, max: 0 }; c.n++; c.max = Math.max(c.max, +v.toFixed(3)); } return f(...a); };
     }
@@ -75,7 +75,7 @@ const fs = require('fs');
   await b.close();
 
   // the mix of every context, and an analysis of each
-  const rate = recs.length ? recs[0].rate : 48000, n = Math.max(0, ...recs.map(r => r.L.length));
+  const rate = recs.length ? recs[0].rate : 48000, n = Array.from(recs.map(r => r.L.length)).reduce((m, v) => Math.max(m, v), 0);
   const mix = [new Float32Array(n), new Float32Array(n)];
   const report = { city, secs, setup, end: calls, contexts: [] };
   for (const r of recs) {

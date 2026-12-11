@@ -40,7 +40,7 @@
 //   "posthog": PostHog's /batch/ capture API (a project's public key is meant to sit in page code);
 //   "jsonl":   { events: [...] } to a collector of your own (tools/telemetry_server.py, which writes
 //              JSON lines that tools/slo_report.py reads).
-// ?telemetry=debug logs each batch to the console instead of sending it; on localhost
+// ?telemetry=debug logs each batch to the console and never sends it to the project's endpoint; on localhost
 // ?telemetry=<url> sends jsonl to that url, even from an automated browser (tools/telemetry_check.js).
 'use strict';
 window.OETelemetry = (function () {
@@ -49,7 +49,9 @@ window.OETelemetry = (function () {
     format: 'posthog',     // 'posthog' or 'jsonl'
     key: 'phc_v8YPULU9RMwSuJD4K3WYDM8KaGck9Z2XeAFdKeVRD95B',   // the project's public capture key (it only writes events)
   };
-  const VERSION = 14;  // 14: sync_top names the program or shader the longest wait was for (its SHADER_NAME and its fragment's size)
+  const VERSION = 15;  // 15: how the page was opened (nav: navigate, reload, back_forward) on "load", and on a load given up the
+                       //     plate's own step (step: its line, bar: its %, plate: its stage), which msg cut off behind the title's words
+                       // 14: sync_top names the program or shader the longest wait was for (its SHADER_NAME and its fragment's size)
                        // 13: what a long frame asked of WebGL on "jank" (gl_ms, sync_ms, sync_n, sync_top, links, first_use, new_progs, tex_mb, tex_ms,
                        //     tex_top, buf_mb, buf_ms, mips, gc_mb, led_n) and when it fell (at_s, seconds after the view was ready)
                        // 12: frame 1's job step by step on "story" (call, raise with framed, nudge, held)
@@ -331,7 +333,12 @@ window.OETelemetry = (function () {
     if (stopped) { queue = []; return; }
     if (!queue.length) return;
     const events = queue; queue = [];
-    if (debug) { console.info('[telemetry]', events); if (!endpoint) return; }
+    if (debug) console.info('[telemetry]', events);
+    // (the project's own endpoint hears only from a published page that a person opened: never from a checkout served on
+    // this machine, an automated browser or a debug page, whatever the address asks. ?telemetry=debug went on to send,
+    // and the checks' pages, their deliberately lost contexts among them, were 70 % of the players' data: docs/LEARNING.md,
+    // "Players as the outer signal"; tools/telemetry_local_unit.js holds it)
+    if (endpoint === CONFIG.endpoint && (local || debug || navigator.webdriver)) return;
     let body;
     if (format === 'posthog') {
       // every "view" also goes as PostHog's standard $pageview, which its Web Analytics reads (visitors, pages,
@@ -459,7 +466,7 @@ window.OETelemetry = (function () {
     if (!cur) return;
     if (!cur.ready && !cur.failed) {
       const el = document.getElementById(LOADERS[cur.kind]);   // what the loader was saying when the visitor gave up
-      track('load', Object.assign({ ok: false, why, ms: Math.round(now() - cur.t0), msg: el ? (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120) : undefined }, stages(cur)));
+      track('load', Object.assign({ ok: false, why, ms: Math.round(now() - cur.t0), msg: el ? (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120) : undefined }, plateNow(), stages(cur)));
     }
     sendTime(true);
     prev = { from: `${cur.kind}${cur.city ? `:${cur.city}` : ''}`, from_s: Math.round(cur.active / 1000) };
@@ -500,8 +507,16 @@ window.OETelemetry = (function () {
     } catch (e) { /* no User Timing */ }
     return at;
   }
+  // (how this page was opened: a "load" of a reload is a visitor trying again, not a new one, docs/PLAYERS.md "load closed")
+  const navType = (() => { try { const e = performance.getEntriesByType('navigation')[0]; return e ? e.type : undefined; } catch (e) { return undefined; } })();
+  // (the plate's step as the visitor saw it: its line, its bar and its stage, index.html #g-load-msg, #g-load-bar, #g-load-stage)
+  const plateNow = () => {
+    const m = document.getElementById('g-load-msg'), b = document.getElementById('g-load-bar'), st = document.getElementById('g-load-stage');
+    if (!m) return {};
+    return { step: (m.textContent || '').trim().slice(0, 100) || undefined, bar: b ? Math.round(parseFloat(b.style.width) || 0) : undefined, plate: st ? (st.textContent || '').trim().slice(0, 40) || undefined : undefined };
+  };
   function stages(v) {
-    const o = {};
+    const o = { nav: navType };
     for (const k in STAGES) { const t = markOf(k, v); if (t != null) o[STAGES[k]] = Math.round(t - v.t0); }
     return o;
   }

@@ -1,7 +1,5 @@
-// Heavy rail for the game: the trains of a main line running past and stopping at a station, on the
-// tracks game.json "trains" carries (a city's own builder: cities/tokyo/rail.py lays Tokyo's from
-// OpenStreetMap's tracks through Yurakucho). rail.js is the street trams, the funicular and the gondola;
-// this is the railway you watch from a platform.
+// The railway: the trains of the lines through Shibuya running past and stopping at its stations, on the tracks
+// game.json "trains" carries (cities/shibuya/rail.py lays them from OpenStreetMap's tracks; docs/RAIL.md).
 //
 //   tracks    each a course at rail level in the direction of travel ([x, y, z, ...] in decimetres), the
 //             distance along it where a stopping train's middle rests (stop_m) and its platform's number,
@@ -47,38 +45,67 @@ window.OETrains = (function () {
     return { L, at };
   }
 
+  // a course's curvature at d (1 / radius, m^-1): its heading 10 m either side, for the wheels' squeal on a tight curve
+  const cA = {}, cB = {}, cC = {};
+  function curveAt(c, d) {
+    c.at(d - 10, cA); c.at(d, cB); c.at(d + 10, cC);
+    const h1 = Math.atan2(cB.x - cA.x, cB.y - cA.y), h2 = Math.atan2(cC.x - cB.x, cC.y - cB.y);
+    let dh = h2 - h1; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
+    return Math.abs(dh) / 10;
+  }
+
   // ------------------------------------------------------------ the rolling stock
   // Model frame: +z forward, +y up from the top of the rail, +x to the left. Each kind of car is a list of
   // [material, geometry]; the materials are shared by every kind.
   // Dimensions: JR East's 20 m commuter stock (E233, E235: 19.5 m body, 2.95 m wide, 3.62 m to the roof,
-  // floor 1.13 m over the rail, four pairs of doors a side 1.3 m wide); the high-speed train is a design of
-  // this project's own, to the Tokaido Shinkansen's loading gauge (25 m cars, 3.36 m wide, 3.6 m high).
+  // floor 1.13 m over the rail, four pairs of doors a side 1.3 m wide); the Ginza line's 1000 series below.
   const STOCK = {
     // model: the Blender car railstock.glb draws it with (blender/build_railstock.py), its line's colours painted on
     // the materials Door, Band, Band2, Top and Face (null leaves the steel bare); lamp: the head and tail lamps'
     // place (ahead of the car's middle, out to each side, up from the rail)
-    e235: { len: 20, band: null, door: '#8fc31f', face: '#8fc31f', top: '#8fc31f', pan: [1, 4, 7, 9], model: 'Commuter' },            // Yamanote: yellow-green doors and face
-    e233s: { len: 20, band: ['#00ac9a'], door: null, face: '#00ac9a', top: '#00ac9a', pan: [1, 4, 7], model: 'Commuter' },            // Saikyo: a green band
-    e233k: { len: 20, band: ['#00a7e3'], door: null, face: '#00a7e3', top: '#00a7e3', pan: [1, 4, 7], model: 'Commuter' },            // Keihin-Tohoku: a sky blue band
-    jrw225: { len: 20, band: ['#1b4f9c', '#7b4a2a'], door: null, face: '#1b4f9c', top: '#1b4f9c', pan: [1, 4, 7, 10], model: 'Commuter' }, // JR West's Kyoto Line: a blue band over brown on the steel
-    e233t: { len: 20, band: ['#f68b1e', '#0d6b38'], door: null, face: '#f68b1e', top: '#f68b1e', pan: [2, 5, 8, 11, 13], model: 'Commuter' }, // Tokaido: orange over green
-    hayate: { len: 25, shinkansen: true, pan: [4, 11] }, // this project's own high-speed train (see shinkansen())
-    // Sydney Trains' Waratah (A and B sets): eight double-deck cars of 20.4 m, 3.03 m wide and 4.41 m high, steel
-    // with yellow doors and a yellow front
-    waratah: { len: 20.4, deck2: true, door: '#f5a800', face: '#f5a800', pan: [2, 5], model: 'Waratah', lamp: [9.9, 0.95, 1.0] },
+    // vvvf: the motors' inverter as it is heard (audio.js train): the E235's SiC, the E233's IGBT, the Ginza 1000's PMSM
+    // led: the stock's row in the destination displays' picture (pipeline/rail_led.py STOCKS, displayMat)
+    e235: { vvvf: 'sic', led: 0, len: 20, band: null, door: '#8fc31f', face: '#8fc31f', top: '#8fc31f', pan: [1, 4, 7, 9], model: 'Commuter' },            // Yamanote: yellow-green doors and face
+    e233s: { vvvf: 'igbt', led: 1, len: 20, band: ['#00ac9a'], door: null, face: '#00ac9a', top: '#00ac9a', pan: [1, 4, 7], model: 'Commuter', saloon: 'litS' },            // Saikyo: a green band
+    e233t: { vvvf: 'igbt', led: 2, len: 20, band: ['#f68b1e', '#0d6b38'], door: null, face: '#f68b1e', top: '#f68b1e', pan: [2, 5, 8, 11, 13], model: 'Commuter', saloon: 'litS' }, // Shonan-Shinjuku: orange over green
+    // the Ginza line's 1000 series (docs/RAIL.md): six cars of 16 m, 2.55 m wide, lemon yellow all over with a red-lead roof,
+    // an orange line over a dark blue one; 600 V from the third rail, so no pantograph. geom: its shape for the stand-in
+    // (the box model drawn until the Blender cars have loaded), its doors (DOOR.ginza) and its lamps
+    // (leanNear: false: a phone's lean tier draws its far copy alone, near or not: its cars run on a viaduct and in a
+    // station a phone's player seldom stands within 15 m of, and the near copy held 1.8 MB of frame 5's budget, December 2026)
+    ginza1000: { vvvf: 'pmsm', led: 3, leanNear: false, len: 16, body: '#f6c800', roofc: '#a5452c', band: ['#f08300', '#1c2f6b'], door: null, face: null, top: null, pan: [], model: 'Ginza',
+      geom: { L: 15.6, w: 2.55, top: 3.465, floor: 1.0, bogies: 5.25, doors: [-5.1, 0, 5.1], wins: [[-7.3, -6.05], [-3.95, -1.0], [1.0, 3.95], [6.05, 7.3]] },
+      doors: 'ginza', lamp: [7.8, 0.82, 2.95], saloon: 'litG' },
   };
   let MATS = null;
-  // A saloon seen through its windows, by interior mapping: each pixel of the glass follows the ray from the eye
-  // on into a box the size of the car's inside (in the car's own frame, so it holds for every instance) and
-  // shades what it meets there: the floor, the ceiling and its two rows of lamps, the bench seats under the far
-  // windows, the far windows themselves (the day outside, or the night), the panels and adverts over them, the
-  // grab poles by the doors. By day it is dim behind the reflections, as a carriage is; after dark it is the
-  // carriage's own light. The decks: [floor, ceiling, window bottom, window top] for each (a double-decker has
-  // two, chosen by the height on the glass). No figures are drawn: shapes painted in it read as cut-outs.
+  // A saloon seen through its windows, by interior mapping: each pixel of the glass follows the ray from the eye on into
+  // the car's inside, in the car's own frame (so it holds for every instance), and shades what it meets first. The shell:
+  // the far side (its doors, each pair of leaves with their windows and the two screens over them; between the doors the
+  // bench's back, the windows, the luggage rack's shadow and the adverts over it), the floor, the ceiling with its two
+  // lines of lamps and the air duct's louvres between them, and the car's ends with the gangway door. In it, as solids the
+  // ray is tested against: the benches (the cushion's top and its front, a seam between each place), the tall partitions at
+  // the benches' ends by the doors, the stainless poles at the partitions and between the third and fourth places of a
+  // seven-place bench, the strap rails over the benches' front edge with a strap every 0.27 m, and the racks over the
+  // benches. The layout is the cars' own (blender/build_railstock.py): the doors' centres and the body's length. Edges are
+  // softened by the pixel's footprint at its depth, so a far pole or strap fades rather than crawls. By day it is dim behind
+  // the reflections, as a carriage is; after dark it is the carriage's own light. The decks: [floor, ceiling, window
+  // bottom, window top] for each (a double-decker has two, chosen by the height on the glass). People are seated on the
+  // benches as solids the ray meets (a body, a head, the far side's legs), not shapes painted on its walls, which read as cut-outs.
+  // What stands in the saloon (S_FULL), by tier: the benches, the people on them, the partitions, poles, straps and racks on
+  // a desktop's tiers; on a phone's lean tier the benches and the people alone (S_LEAN): with the glass filling a phone's
+  // screen the whole saloon took 3.8 times the shell's time a pixel (tools/saloon_cost.sh), and the poles, partitions and
+  // straps, the most of it, are a few pixels wide on a phone's screen. The shell alone with neither
+  let SALOON_MODE = null;
+  // (written into the shader's text and its cache key, not the material's defines: the cars' glass are copies of these
+  // materials, and a MeshStandardMaterial's copy sets its defines back to three.js's own, so a define never reached a car)
+  const saloonMode = () => (SALOON_MODE != null ? SALOON_MODE : window.OEQuality && OEQuality.city().lean ? 'lean' : 'full');
+  const saloonDefs = mode => (mode === 'shell' ? '' : mode === 'lean' ? '#define S_FULL\n#define S_LEAN\n' : '#define S_FULL\n');
   function saloon(decks, o = {}) {
-    const iw = o.iw || 1.36, seat = o.seat || '#2f5d7c', key = decks.map(d => d.join(',')).join('|');
+    const iw = o.iw || 1.36, seat = o.seat || '#2f5d7c', cush = o.cush || seat, floor = o.floor || '#8c877c', strap = o.strap || '#dcdcd4', ring = !!o.ring, tactile = !!o.tactile, hl = o.hl || 9.75, doors = o.doors || [-7.23, -2.41, 2.41, 7.23], key = decks.map(d => d.join(',')).join('|');
+    // (a pole between the third and fourth places of a bench between two doors: the bench from 0.72 m past one door's centre)
+    const mids = []; for (let i = 0; i + 1 < doors.length; i++) mids.push(doors[i] + 0.72 + 3 * 0.465);
     const m = new THREE.MeshStandardMaterial({ color: lin('#0b1115'), roughness: 0.04, metalness: 0.25, emissive: lin('#ffffff'), emissiveIntensity: 0.42 });
-    const glsl = v => v.toFixed(3);
+    const glsl = v => v.toFixed(3), arr = a => `float[${a.length}](${a.map(glsl).join(', ')})`, col = hex => `vec3( ${lin(hex).toArray().map(glsl).join(', ')} )`;
     m.onBeforeCompile = sh => {
       sh.uniforms.uNight = OEKit.shared.night;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLit; varying vec3 vEyeL; varying float vCar;')
@@ -87,45 +114,170 @@ window.OETrains = (function () {
 #ifdef USE_INSTANCING
   vCar = float( gl_InstanceID );
   vEyeL = ( inverse( modelMatrix * instanceMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz;
+#elif defined( USE_BATCHING )
+  // (a car in a batch: its own place is the batch's matrix. Without it the eye was taken in the batch's frame, not
+  // the car's, its rays went astray in the saloon and found its walls far off: a standing train's windows black at
+  // night from its platform, December 2026)
+  vCar = batchingMatrix[ 3 ].x * 0.37 + batchingMatrix[ 3 ].z * 0.71;
+  vEyeL = ( inverse( modelMatrix * batchingMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz;
 #else
   vCar = 0.0;
   vEyeL = ( inverse( modelMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz;
 #endif`);
       const deck = decks.length > 1 ? `vLit.y > ${glsl((decks[0][3] + decks[1][2]) / 2)}` : 'false';
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform float uNight;
+${saloonDefs(saloonMode())}uniform float uNight;
 varying vec3 vLit; varying vec3 vEyeL; varying float vCar;
 float litHash( float n ) { return fract( sin( n * 127.1 ) * 43758.5453 ); }
+#define S_ND ${doors.length}
+#define S_NM ${mids.length}
+#define S_IW ${glsl(iw)}
+#define S_HL ${glsl(hl)}
+#define S_SEAT ${col(seat)}
+#define S_CUSH ${col(cush)}
+#define S_FLOOR ${col(floor)}
+#define S_STRAP ${col(strap)}
+${ring ? '#define S_RING\n' : ''}${tactile ? '#define S_TACTILE\n' : ''}#define S_WALL vec3( 0.72, 0.73, 0.70 )
+#define S_STEEL vec3( 0.72, 0.74, 0.76 )
+#define S_XS ( S_IW - 0.5 )
+// (inside [a, b] at x, its edges softened over w)
+float sBand( float x, float a, float b, float w ) { return clamp( min( x - a, b - x ) / w + 0.5, 0.0, 1.0 ); }
+// the signed distance along the car from the nearest door's centre
+float sDoor( float z ) { const float DZ[S_ND] = ${arr(doors)}; float d = 1e3; for ( int i = 0; i < S_ND; i++ ) { float e = z - DZ[i]; if ( abs( e ) < abs( d ) ) d = e; } return d; }
+// on a bench's length (between the partitions and short of the car's ends)
+float sBench( float z ) { return step( 0.72, abs( sDoor( z ) ) ) * step( abs( z ), S_HL - 0.12 ); }
+// a thing met nearer than the shell: kept if nearer than the nearest so far, its colour laid over by its cover
+void sTake( float s, float cov, vec3 c, inout float sN, inout float cN, inout vec3 colN ) { if ( cov > 0.01 && s > 0.0 && s < sN ) { sN = s; cN = cov; colN = c; } }
 vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
   // D: floor, ceiling, window bottom, window top
+  float F = D.x, C = D.y, WB = D.z, WT = D.w;
   float sx = ro.x > 0.0 ? 1.0 : -1.0;
-  float tx = rd.x * sx < -1e-4 ? ( -sx * ${glsl(iw)} - ro.x ) / rd.x : 1e4;
-  float ty = rd.y < 0.0 ? ( D.x - ro.y ) / rd.y : ( D.y - ro.y ) / max( rd.y, 1e-4 );
-  float t = min( tx, ty );
+  float tx = rd.x * sx < -1e-4 ? ( -sx * S_IW - ro.x ) / rd.x : 1e4;
+  float ty = rd.y < 0.0 ? ( F - ro.y ) / rd.y : ( C - ro.y ) / max( rd.y, 1e-4 );
+  float tz = abs( rd.z ) > 1e-4 ? ( sign( rd.z ) * S_HL - ro.z ) / rd.z : 1e4;
+  float t = min( tx, min( ty, tz ) );
   vec3 h = ro + rd * t;
-  float lamp = 1.0 - smoothstep( 0.0, 0.07, abs( abs( h.x ) - 0.52 ) );
+  float px = max( t * 0.0016, 0.002 ); // (the pixel's footprint at that depth, about)
+  vec3 outside = mix( vec3( 0.75, 0.82, 0.88 ), vec3( 0.05, 0.06, 0.08 ) + 0.16 * S_WALL, uNight );
   vec3 c;
-  if ( t == tx ) { // the far side: seats, windows, panels
-    float u = ( h.y - D.x ) / ( D.y - D.x );
-    float bench = step( h.y, D.x + 0.46 ) * step( D.x + 0.36, h.y );
-    float back = step( h.y, D.z - 0.05 ) * step( D.x + 0.46, h.y );
-    float win = step( D.z, h.y ) * step( h.y, D.w );
-    float pane = step( 0.06, fract( h.z / 1.45 ) );
-    vec3 outside = mix( vec3( 0.75, 0.82, 0.88 ), vec3( 0.05, 0.06, 0.08 ), uNight );
-    vec3 wall = vec3( 0.82, 0.83, 0.8 );
-    float ad = step( D.w + 0.06, h.y ) * step( h.y, D.y - 0.08 ) * step( 0.08, fract( h.z / 1.2 ) );
-    vec3 adc = mix( vec3( 0.9, 0.86, 0.75 ), vec3( 0.55 + 0.4 * litHash( floor( h.z / 1.2 ) ), 0.5, 0.4 + 0.5 * litHash( floor( h.z / 1.2 ) + 7.0 ) ), 0.6 );
-    c = mix( wall, vec3( ${lin(seat).toArray().map(glsl).join(', ')} ), max( bench, back * 0.9 ) );
-    c = mix( c, outside * pane + wall * 0.4 * ( 1.0 - pane ), win );
-    c = mix( c, adc, ad );
+  if ( t == tz ) { // the car's end: the gangway door, its window on the next car's light
+    float gd = sBand( h.x, -0.42, 0.42, px ) * sBand( h.y, F, F + 1.86, px );
+    float gw = sBand( h.x, -0.28, 0.28, px ) * sBand( h.y, F + 0.95, F + 1.72, px );
+    c = mix( S_WALL * 0.92, S_STEEL * 0.85, gd );
+    c = mix( c, S_WALL * 0.45, gw );
+  } else if ( t == tx ) { // the far side
+    float u = ( h.y - F ) / ( C - F ), dz = sDoor( h.z ), ad = abs( dz );
+    if ( ad < 0.66 ) { // a pair of door leaves, their windows, the black line where they meet, the two screens over them
+      float leaf = sBand( h.y, F, F + 1.85, px );
+      float win = sBand( ad, 0.07, 0.58, px ) * sBand( h.y, F + 0.92, F + 1.78, px );
+      c = mix( S_WALL * 0.95, S_STEEL, leaf );
+      c = mix( c, outside, win );
+      c = mix( c, vec3( 0.03 ), ( 1.0 - sBand( ad, 0.012, 1.0, px ) ) * leaf );
+      float scr = sBand( ad, 0.03, 0.40, px ) * sBand( h.y, F + 1.90, C - 0.03, px );
+      float rows = step( 0.5, fract( ( h.y - F ) * 38.0 ) ) * step( ad, 0.36 ) * step( 0.06, ad );
+      vec3 sc = dz < 0.0 ? mix( vec3( 0.02, 0.05, 0.12 ), vec3( 1.1 ), 0.45 * rows ) : vec3( 0.5 + 0.5 * litHash( floor( h.z * 3.0 ) + vCar ), 0.55, 0.45 + 0.4 * litHash( vCar + 3.0 ) ) * 1.3;
+      c = mix( c, vec3( 0.02 ), sBand( ad, 0.01, 0.42, px ) * sBand( h.y, F + 1.88, C - 0.01, px ) );
+      c = mix( c, sc, scr );
+    } else { // the bench's back, the windows, the rack's shadow, the adverts
+      float back = sBand( h.y, F + 0.43, WB - 0.03, px ) * sBench( h.z );
+      float kick = sBand( h.y, F - 1.0, F + 0.12, px ) * sBench( h.z );
+      float win = sBand( h.y, WB, WT, px ) * sBand( ad, 0.80, 1e3, px );
+      float pane = sBand( fract( h.z / 1.45 ), 0.03, 0.97, px / 1.45 );
+      float adv = sBand( h.y, WT + 0.14, C - 0.08, px ) * sBand( fract( h.z / 1.2 ), 0.06, 0.94, px / 1.2 );
+      vec3 adc = mix( vec3( 0.9, 0.86, 0.75 ), vec3( 0.55 + 0.4 * litHash( floor( h.z / 1.2 ) ), 0.5, 0.4 + 0.5 * litHash( floor( h.z / 1.2 ) + 7.0 ) ), 0.6 );
+      c = S_WALL;
+      c = mix( c, S_SEAT * 0.85, back );
+      c = mix( c, vec3( 0.06 ), kick );
+      c = mix( c, outside * pane + S_WALL * 0.4 * ( 1.0 - pane ), win );
+      c = mix( c, c * 0.55, sBand( h.y, WT, WT + 0.13, px ) * sBench( h.z ) ); // (under the rack)
+      c = mix( c, adc, adv );
+    }
     c *= 0.85 + 0.15 * u;
-  } else if ( rd.y < 0.0 ) { // the floor, a paler aisle down the middle
-    c = mix( vec3( 0.38, 0.36, 0.33 ), vec3( 0.55, 0.53, 0.48 ), 1.0 - smoothstep( 0.4, 0.6, abs( h.x ) ) );
-  } else { // the ceiling and its lamps
-    c = vec3( 0.86, 0.87, 0.86 ) + lamp * vec3( 2.2 );
+  } else if ( rd.y < 0.0 ) { // the floor: a paler aisle, the shade under the benches, the doors' sills
+    c = S_FLOOR * ( 1.0 + 0.12 * ( 1.0 - smoothstep( 0.4, 0.6, abs( h.x ) ) ) );
+#ifdef S_TACTILE
+    c = mix( c, vec3( 0.62, 0.46, 0.04 ), sBand( abs( h.x ), S_IW - 0.62, S_IW - 0.32, px ) * step( abs( sDoor( h.z ) ), 0.7 ) ); // (the yellow line inside the doors)
+#endif
+    c *= 1.0 - 0.6 * sBand( abs( h.x ), S_IW - 0.5, 1e3, px ) * sBench( h.z );
+    c = mix( c, vec3( 0.7, 0.7, 0.68 ), sBand( abs( h.x ), S_IW - 0.12, 1e3, px ) * step( abs( sDoor( h.z ) ), 0.66 ) );
+  } else { // the ceiling: two lines of lamps, the duct's louvres between them
+    float lamp = sBand( abs( h.x ), 0.46, 0.58, px );
+    float duct = sBand( abs( h.x ), -1.0, 0.2, px );
+    float louvre = mix( step( 0.5, fract( h.z * 12.0 ) ), 0.5, smoothstep( 0.02, 0.06, px ) );
+    c = vec3( 0.86, 0.87, 0.86 ) * ( 1.0 - 0.35 * duct * louvre ) + lamp * vec3( 2.2 );
   }
-  // the light falling off with depth
-  return c * exp( -t * 0.06 );
+  // what stands in the saloon, nearer than the shell
+  float sN = t, cN = 0.0; vec3 colN = vec3( 0.0 );
+#ifdef S_FULL
+  // the benches: the cushion's top (both sides) and the far one's front
+  if ( rd.y < 0.0 ) { float s = ( F + 0.43 - ro.y ) / rd.y; vec3 p = ro + rd * s;
+    float seam = 1.0 - 0.25 * ( 1.0 - sBand( fract( ( abs( sDoor( p.z ) ) - 0.72 ) / 0.465 ), 0.02, 0.98, px / 0.465 ) );
+    sTake( s, sBand( abs( p.x ), S_IW - 0.55, S_IW + 0.1, px ) * sBench( p.z ), S_CUSH * 1.15 * seam, sN, cN, colN ); }
+  if ( rd.x * sx < -1e-4 ) { float s = ( -sx * ( S_IW - 0.55 ) - ro.x ) / rd.x; vec3 p = ro + rd * s;
+    vec3 fc = mix( vec3( 0.06 ), S_CUSH * 0.7, step( F + 0.12, p.y ) );
+    sTake( s, sBand( p.y, F, F + 0.43, px ) * sBench( p.z ), fc, sN, cN, colN ); }
+#ifndef S_LEAN
+  // the racks over the benches, seen from under
+  if ( rd.y > 0.0 ) { float s = ( WT + 0.06 - ro.y ) / rd.y; vec3 p = ro + rd * s;
+    float slat = mix( step( 0.5, fract( p.x * 25.0 ) ), 0.5, smoothstep( 0.02, 0.05, px ) );
+    sTake( s, 0.85 * sBand( abs( p.x ), S_IW - 0.32, S_IW + 0.1, px ) * sBench( p.z ), mix( vec3( 0.3 ), S_STEEL, slat ), sN, cN, colN ); }
+  // the partitions at the benches' ends, and the poles at them and in a bench's middle
+  { const float DZ[S_ND] = ${arr(doors)}; const float MZ[S_NM] = ${arr(mids)};
+    if ( abs( rd.z ) > 1e-4 ) for ( int i = 0; i < S_ND; i++ ) for ( int k = -1; k <= 1; k += 2 ) {
+      float s = ( DZ[i] + float( k ) * 0.70 - ro.z ) / rd.z; vec3 p = ro + rd * s;
+      // (a frosted panel in a stainless frame: the panel lets the far side through a little)
+      float frame = 1.0 - sBand( abs( p.x ), S_IW - 0.56, S_IW - 0.04, px ) * sBand( p.y, F + 0.06, F + 1.66, px );
+      sTake( s, mix( 0.8, 1.0, frame ) * sBand( abs( p.x ), S_IW - 0.6, S_IW + 0.1, px ) * sBand( p.y, F, F + 1.72, px ), mix( S_WALL * 0.68, S_STEEL * 1.1, frame ), sN, cN, colN ); }
+    vec2 d2 = rd.xz; float dd = max( dot( d2, d2 ), 1e-6 );
+    for ( int i = 0; i < S_ND + S_NM; i++ ) for ( int k = 0; k < 4; k++ ) {
+      float zc = i < S_ND ? DZ[i] + ( k < 2 ? -0.72 : 0.72 ) : MZ[i - S_ND];
+      if ( i >= S_ND && k >= 2 ) continue;
+      vec2 cxz = vec2( ( k == 0 || k == 2 ? 1.0 : -1.0 ) * ( S_IW - 0.6 ), zc );
+      float s = dot( cxz - ro.xz, d2 ) / dd; vec3 p = ro + rd * s;
+      float dist = length( p.xz - cxz ), pw = max( s * 0.0016, 0.002 );
+      float cov = ( 1.0 - smoothstep( 0.018, 0.018 + pw, dist ) ) * min( 1.0, 0.036 / pw ) * sBand( p.y, F, C, pw );
+      sTake( s, cov, S_STEEL * 1.25, sN, cN, colN ); } }
+  // the strap rails over the benches' front edge, and the straps
+  if ( abs( rd.x ) > 1e-4 ) for ( int k = -1; k <= 1; k += 2 ) {
+    float s = ( float( k ) * S_XS - ro.x ) / rd.x; vec3 p = ro + rd * s;
+    float pw = max( s * 0.0016, 0.002 );
+    float rail = sBand( p.y, C - 0.17, C - 0.13, pw );
+    float q = ( fract( p.z / 0.27 ) - 0.5 ) * 0.27;
+    float belt = sBand( q, -0.011, 0.011, pw ) * sBand( p.y, F + 1.62, C - 0.15, pw );
+    float hy = ( p.y - F - 1.47 ) / 0.15; // (the handle: a triangle of white resin, 0.15 m high)
+#ifdef S_RING
+    float ring = sBand( abs( length( vec2( q, p.y - F - 1.545 ) ) - 0.065 ), -1.0, 0.011, pw ); // (a ring)
+#else
+    float ring = sBand( hy, 0.0, 1.0, pw / 0.15 ) * sBand( abs( q ), 0.06 * ( 1.0 - hy ) - 0.012, 0.06 * ( 1.0 - hy ) + 0.006, pw ) + sBand( hy, -0.08, 0.1, pw / 0.15 ) * sBand( q, -0.06, 0.06, pw );
+#endif
+    float strap = max( belt, min( 1.0, ring ) ) * step( abs( p.z ), S_HL - 0.3 );
+    sTake( s, max( rail, strap ) * min( 1.0, 0.03 / pw ), mix( S_STRAP, S_STEEL, rail ), sN, cN, colN ); }
+#endif
+  // people seated on the benches, some places taken and some not (by the car, the bench and the place): solids in the
+  // ray's way, a body and a head in the plane over the cushion and, on the far side, their legs to the floor. Seen from
+  // the platform the far side's face the glass and the near side's turn their backs to it
+  if ( abs( rd.x ) > 1e-4 ) for ( int k = -1; k <= 1; k += 2 ) {
+    float sd = float( k ), far = step( sd * sx, 0.0 ), s = ( sd * ( S_IW - 0.3 ) - ro.x ) / rd.x; vec3 p = ro + rd * s;
+    float dz = sDoor( p.z ), loc = abs( dz ) - 0.72, i = floor( loc / 0.465 ), u = ( fract( loc / 0.465 ) - 0.5 ) * 0.465;
+    float who = litHash( i * 7.13 + ( p.z - dz ) * 0.37 + sd * 3.1 + vCar * 1.7 ), on = step( who, 0.42 ) * sBench( p.z ) * step( 0.0, loc );
+    float pw = max( s * 0.0016, 0.002 ), y = p.y - F;
+    float body = sBand( abs( u ), -1.0, 0.19 - 0.07 * smoothstep( 1.0, 1.12, y ), pw ) * sBand( y, 0.40, 1.13, pw );
+    float head = sBand( length( vec2( u, ( y - 1.26 ) * 0.85 ) ), -1.0, 0.1, pw ) + sBand( abs( u ), -1.0, 0.04, pw ) * sBand( y, 1.1, 1.2, pw );
+    float hw = fract( who * 37.0 );
+    vec3 cloth = hw < 0.35 ? vec3( 0.05, 0.06, 0.09 ) : hw < 0.6 ? vec3( 0.03 ) : hw < 0.8 ? vec3( 0.16, 0.16, 0.17 ) : vec3( 0.32, 0.27, 0.21 );
+    vec3 hc = far > 0.5 ? mix( vec3( 0.42, 0.3, 0.24 ), vec3( 0.03 ), step( 1.31, y ) ) : vec3( 0.03 );
+    vec3 pc = mix( cloth, hc, step( 1.15, y ) ) * ( 0.75 + 0.3 * clamp( y - 0.4, 0.0, 1.0 ) ); // (lit from the lamps above)
+    sTake( s, on * min( 1.0, max( body, head ) ), pc, sN, cN, colN );
+    if ( far > 0.5 ) { float s2 = ( sd * ( S_IW - 0.62 ) - ro.x ) / rd.x; vec3 p2 = ro + rd * s2;
+      float dz2 = sDoor( p2.z ), l2 = abs( dz2 ) - 0.72, i2 = floor( l2 / 0.465 ), u2 = ( fract( l2 / 0.465 ) - 0.5 ) * 0.465;
+      float w2 = litHash( i2 * 7.13 + ( p2.z - dz2 ) * 0.37 + sd * 3.1 + vCar * 1.7 );
+      float legs = step( w2, 0.42 ) * sBench( p2.z ) * step( 0.0, l2 ) * sBand( abs( u2 ), 0.015, 0.15, pw ) * sBand( p2.y - F, 0.0, 0.46, pw );
+      sTake( s2, legs, vec3( 0.04, 0.045, 0.06 ), sN, cN, colN ); } }
+#endif
+  c = mix( c, colN, cN );
+  // the light falling off with depth, and the exposure: the lit saloon under white through the glass at night, the lamps'
+  // lines alone near it, as a photograph from the platform has it
+  return c * exp( -sN * 0.06 ) * 0.62;
 }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { vec4 D = ${deck} ? vec4( ${decks[decks.length - 1].map(glsl).join(', ')} ) : vec4( ${decks[0].map(glsl).join(', ')} );
@@ -133,7 +285,7 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
     float pane = 0.9 + 0.2 * litHash( floor( vLit.z / 1.6 ) + vCar * 3.7 );
     totalEmissiveRadiance *= saloonAt( vLit, rd, D ) * pane; }`);
     };
-    m.customProgramCacheKey = () => `train-saloon6|${key}|${iw}|${seat}`;
+    m.customProgramCacheKey = () => `train-saloon10|${saloonMode()}|${key}|${iw}|${seat}|${hl}|${doors.join(',')}`;
     return m;
   }
   // Stainless steel as it is on a carriage's side: a fine grain along the car that breaks the reflections up,
@@ -168,13 +320,14 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       roof: std({ color: lin('#8d9194'), roughness: 0.7, metalness: 0.2 }),
       under: std({ color: lin('#26292c'), roughness: 0.8, metalness: 0.2 }),
       black: std({ color: lin('#101214'), roughness: 0.35, metalness: 0.3 }),
-      screen: std({ color: lin('#06090c'), roughness: 0.92, metalness: 0.0, envMapIntensity: 0.04, side: THREE.DoubleSide }), // a windscreen flush in a nose
-      white: std({ color: lin('#f3f5f4'), roughness: 0.3, metalness: 0.15 }),
-      blue: std({ color: lin('#123f8c'), roughness: 0.35, metalness: 0.1 }),
-      // (a commuter car's windows from 1.93 m over the rail, a Shinkansen's from 1.99 m, a double-decker's two rows)
-      lit: saloon([[1.13, 3.2, 1.93, 2.85]], { seat: '#3c6a58' }), litS: saloon([[1.3, 3.1, 1.99, 2.51]], { iw: 1.5, seat: '#2d4f86' }),
-      litLo: saloon([[0.75, 2.3, 1.2, 2.04]], { iw: 1.4, seat: '#25466e' }), litUp: saloon([[2.45, 3.95, 2.66, 3.46]], { iw: 1.4, seat: '#25466e' }),
-      litDeck: saloon([[0.75, 2.3, 1.2, 2.04], [2.45, 3.95, 2.66, 3.46]], { iw: 1.4, seat: '#25466e' }),
+      // (a commuter car's windows from 1.93 m over the rail)
+      // (each from a photograph of its saloon, docs/RAIL.md "The saloons as photographed": the E235's bright green backs, dark
+      // grey cushions and floor, the yellow line inside the doors and green rings; the E233s' teal moquette on a beige floor
+      // with dark grey triangles; the 1000 series' orange benches on a cream floor and white rings)
+      lit: saloon([[1.13, 3.2, 1.93, 2.85]], { seat: '#6fae3c', cush: '#4b4e55', floor: '#4a4e54', strap: '#9ccc3c', ring: true, tactile: true }),
+      litS: saloon([[1.13, 3.2, 1.93, 2.85]], { seat: '#2e7486', floor: '#b39c8a', strap: '#3a3c40' }),
+      // (the Ginza line's 1000 series: a narrower saloon, its floor 1.0 m over the rail, brown brick-pattern seats)
+      litG: saloon([[1.0, 3.05, 1.72, 2.62]], { iw: 1.16, seat: '#d0782c', floor: '#cfc3a6', strap: '#e4e4de', ring: true, hl: 7.8, doors: [-5.1, 0.0, 5.1] }),
       glass,
       paint: {},
       // the Blender cars' own surfaces (railstock.glb), by their material's name
@@ -199,34 +352,34 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
 
   function commuter(S, role) { // role: 'head' (cab at +z), 'tail' (cab at -z), 'mid', 'pan' (mid with a pantograph)
     const K = OEKit, M = mats(), out = [], add = (m, g) => out.push([m, g]);
-    const L = 19.5, Wd = 2.95, f = 1.0, top = 3.62, hw = Wd / 2;
+    const g = S.geom || {}, L = g.L || 19.5, Wd = g.w || 2.95, f = g.floor || 1.0, top = g.top || 3.62, hw = Wd / 2, lit = M[S.saloon] || M.lit;
     add(M.under, K.box(Wd * 0.86, 0.62, L * 0.9, 0, 0.62, 0)); // the underframe's equipment
-    for (const z of [-6.9, 6.9]) { // bogies: frames and four wheels
+    for (const z of [-(g.bogies || 6.9), g.bogies || 6.9]) { // bogies: frames and four wheels
       add(M.under, K.box(2.3, 0.42, 3.1, 0, 0.45, z));
       for (const dz of [-1.05, 1.05]) for (const sx of [-1, 1]) add(M.under, K.cyl(0.43, 0.43, 0.14, 14).rotateZ(Math.PI / 2).translate(sx * 0.6, 0.43, z + dz));
     }
     // the body: a core at the glass's plane, and the steel skin 3 cm proud of it below and above the windows and
     // between them, so the windows sit back in the side as they do
-    const skin = 0.03, w0 = f + 0.93, w1 = f + 1.85, yt = top - 0.16;
-    add(M.steel, K.box(Wd - 2 * skin, yt - f, L, 0, (yt + f) / 2, 0));
-    add(M.roof, K.box(Wd * 0.88, 0.16, L * 0.99, 0, top - 0.08, 0)); // the roof
+    const skin = 0.03, w0 = f + (g.L ? 0.72 : 0.93), w1 = f + (g.L ? 1.62 : 1.85), yt = top - 0.16, body = S.body ? paint(S.body) : M.steel;
+    add(body, K.box(Wd - 2 * skin, yt - f, L, 0, (yt + f) / 2, 0));
+    add(S.roofc ? paint(S.roofc) : M.roof, K.box(Wd * 0.88, 0.16, L * 0.99, 0, top - 0.08, 0)); // the roof
     for (const z of [-4.2, 4.2]) add(M.roof, K.box(1.9, 0.3, 3.4, 0, top + 0.13, z)); // the air conditioners
-    const doors = [-7.23, -2.41, 2.41, 7.23], wins = [[-9.3, -8.2], [-6.26, -3.38], [-1.44, 1.44], [3.38, 6.26], [8.2, 9.3]];
+    const doors = g.doors || [-7.23, -2.41, 2.41, 7.23], wins = g.wins || [[-9.3, -8.2], [-6.26, -3.38], [-1.44, 1.44], [3.38, 6.26], [8.2, 9.3]];
     for (const sx of [-1, 1]) {
       const xs = sx * (hw - skin / 2), xg = sx * (hw - skin + 0.004);
-      add(M.steel, K.box(skin, w0 - f, L, xs, (w0 + f) / 2, 0)); // below the windows
-      add(M.steel, K.box(skin, yt - w1, L, xs, (yt + w1) / 2, 0)); // above them
+      add(body, K.box(skin, w0 - f, L, xs, (w0 + f) / 2, 0)); // below the windows
+      add(body, K.box(skin, yt - w1, L, xs, (yt + w1) / 2, 0)); // above them
       let z = -L / 2;
       for (const [z0, z1] of wins) { // the pillars between the windows (the doors stand in them), and the glass
-        add(M.steel, K.box(skin, w1 - w0, z0 - z, xs, (w0 + w1) / 2, (z + z0) / 2));
-        add(M.lit, K.box(0.008, w1 - w0, z1 - z0, xg, (w0 + w1) / 2, (z0 + z1) / 2));
+        add(body, K.box(skin, w1 - w0, z0 - z, xs, (w0 + w1) / 2, (z + z0) / 2));
+        add(lit, K.box(0.008, w1 - w0, z1 - z0, xg, (w0 + w1) / 2, (z0 + z1) / 2));
         z = z1;
       }
-      add(M.steel, K.box(skin, w1 - w0, L / 2 - z, xs, (w0 + w1) / 2, (z + L / 2) / 2));
+      add(body, K.box(skin, w1 - w0, L / 2 - z, xs, (w0 + w1) / 2, (z + L / 2) / 2));
       const x = sx * (hw + 0.006);
       for (const dz of doors) {
-        add(S.door ? paint(S.door) : M.steel, K.box(0.014, 1.86, 1.3, x, f + 0.98, dz)); // a pair of leaves
-        for (const e of [-0.33, 0.33]) add(M.lit, K.box(0.02, 0.74, 0.4, x, f + 1.42, dz + e)); // their windows
+        add(S.door ? paint(S.door) : body, K.box(0.014, 1.86, 1.3, x, f + 0.98, dz)); // a pair of leaves
+        for (const e of [-0.33, 0.33]) add(lit, K.box(0.02, 0.74, 0.4, x, f + 1.42, dz + e)); // their windows
         add(M.black, K.box(0.022, 1.86, 0.025, x, f + 0.98, dz));
         for (const e of [-0.66, 0.66]) add(M.black, K.box(0.018, 1.9, 0.02, x, f + 0.98, dz + e)); // the door's frame
       }
@@ -242,66 +395,9 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       const z = s * (L / 2 + 0.012);
       add(M.black, K.box(Wd * 0.98, 2.15, 0.05, 0, f + 1.42, z)); // the cab's black face
       add(M.glass, K.box(Wd * 0.86, 0.95, 0.06, 0, f + 1.62, z));
-      add(paint(S.face), K.box(Wd * 0.98, 0.62, 0.06, 0, f + 0.36, z)); // and the line's colour under it
-      add(M.lit, K.box(1.1, 0.2, 0.07, 0, f + 2.3, z)); // the destination display
+      add(S.face ? paint(S.face) : body, K.box(Wd * 0.98, 0.62, 0.06, 0, f + 0.36, z)); // and the line's colour under it
+      add(lit, K.box(1.1, 0.2, 0.07, 0, f + 2.3, z)); // the destination display
       add(M.under, K.box(Wd * 0.8, 0.5, 0.5, 0, 0.5, s * (L / 2 - 0.1))); // the skirt
-    }
-    return out;
-  }
-
-  // Sydney's Waratah, a double-deck car (20.4 m over couplers, 3.03 m wide, 4.41 m high), after photographs of the
-  // A sets at Circular Quay and Central: a steel shell with round shoulders into a dark roof, its sides carried
-  // down as skirts to 0.4 m over the rail the whole length of the car, so the bogies are hidden and no wheel
-  // shows from a platform; a thin yellow line along the foot of the side. Over each bogie a vestibule with a
-  // pair of yellow plug doors a side; between them the two decks, the lower windows starting at the platform's
-  // level, the upper under the roof's curve, each row one band of dark glass, and a plain steel band between
-  // them. An end car's cab leans back from a yellow nose, its windscreen in a black mask.
-  function doubledeck(S, role) {
-    const K = OEKit, M = mats(), out = [], add = (m, g) => out.push([m, g]);
-    const L = 19.9, Wd = 3.03, hw = Wd / 2, top = 4.41, f = 1.15, skirt = 0.4, zw = 5.3;
-    const cab = role === 'head' || role === 'tail', s = role === 'tail' ? -1 : 1, Z = z => s * z;
-    const secs = [], sec = (z, y0, k = 1, y1 = top) => secs.push({ z, pts: section(hw * k, y0, y1) });
-    sec(-L / 2, skirt);
-    if (cab) { sec(L / 2 - 1.5, skirt); sec(L / 2 - 0.9, skirt, 0.99, top - 0.1); sec(L / 2 - 0.35, skirt + 0.05, 0.96, top - 0.42); sec(L / 2, skirt + 0.15, 0.9, top - 0.95); }
-    else sec(L / 2, skirt);
-    const shell = loft(secs);
-    if (s < 0) shell.rotateY(Math.PI);
-    add(M.steel, shell);
-    add(M.roof, K.box(Wd * 0.8, 0.07, L - (cab ? 2.2 : 0.3), 0, top - 0.015, Z(cab ? -0.95 : 0))); // the roof, dark between the shoulders
-    for (const z of [-7.6, 7.6]) add(M.roof, K.box(2.0, 0.12, 2.8, 0, top + 0.04, z)); // the air conditioners' grilles over the vestibules
-    add(M.under, K.box(Wd * 0.72, 2.6, 0.5, 0, 2.3, -L / 2 - 0.2)); // the gangway to the next car
-    for (const z of [-7.2, 7.2]) add(M.under, K.box(2.3, 0.5, 3.2, 0, 0.42, z)); // the bogies, in the shadow behind the skirts
-    for (const sx of [-1, 1]) {
-      const x = sx * (hw + 0.006);
-      add(paint(S.door), K.box(0.012, 0.045, L - (cab ? 1.7 : 0.2), x, 0.66, Z(cab ? -0.75 : 0))); // the yellow line along the foot of the side
-      // the two rows of windows, each one band of dark glass with slim black pillars
-      for (const [y0, y1, mat] of [[1.2, 2.04, M.litLo], [2.66, 3.46, M.litUp]]) {
-        add(M.black, K.box(0.012, y1 - y0 + 0.1, 2 * zw - 0.3, x, (y0 + y1) / 2, 0));
-        for (let k = 0; k < 5; k++) add(mat, K.box(0.02, y1 - y0, 1.98, x, (y0 + y1) / 2, -zw + 0.2 + 1.02 + k * 2.04));
-      }
-      for (const dz of [-6.95, 6.95]) { // the doors: two yellow leaves, each with a tall window, in a black frame
-        add(M.black, K.box(0.012, 2.08, 1.64, x, f + 1.04, dz));
-        for (const e of [-0.39, 0.39]) {
-          add(paint(S.door), K.box(0.02, 2.0, 0.74, x, f + 1.03, dz + e));
-          add(M.black, K.box(0.026, 1.3, 0.44, x, f + 1.25, dz + e));
-          add(M.lit, K.box(0.03, 1.22, 0.38, x, f + 1.25, dz + e));
-        }
-      }
-      for (const dz of cab ? [-s * 8.85] : [-8.85, 8.85]) { add(M.black, K.box(0.012, 0.9, 0.9, x, f + 1.55, dz)); add(M.lit, K.box(0.02, 0.8, 0.8, x, f + 1.55, dz)); } // a window at the car's end
-      if (cab) { // the driver's door and side window, and the yellow of the nose wrapped round onto the side
-        add(paint(S.face), K.box(0.014, 2.3, 0.5, sx * (hw * 0.985), 1.75, Z(L / 2 - 0.42)));
-        add(M.black, K.box(0.02, 1.0, 0.8, sx * (hw * 0.992), f + 1.7, Z(L / 2 - 1.25)));
-      }
-    }
-    if (role === 'pan') pantograph(out, top + 0.02, -7.4, 4.95);
-    if (cab) { // the nose, leaning back: yellow, with the windscreen in a black mask and the destination over it
-      const lean = 0.25, face = (m, w, h, y, d) => add(m, K.box(w, h, 0.05).rotateX(-lean * s).translate(0, y, Z(L / 2 + d - (y - f) * Math.tan(lean))));
-      face(paint(S.face), Wd * 0.9, 2.9, f + 0.95, 0.2);
-      face(M.black, Wd * 0.8, 1.5, f + 1.75, 0.22);
-      face(M.glass, Wd * 0.74, 1.25, f + 1.8, 0.25);
-      face(M.lit, 1.4, 0.24, f + 2.75, 0.26);
-      add(M.under, K.box(Wd * 0.8, 0.5, 0.5, 0, 0.75, Z(L / 2 + 0.05))); // the coupler's pocket, black under the nose
-      add(M.under, K.box(0.4, 0.3, 0.6, 0, 0.8, Z(L / 2 + 0.4)));
     }
     return out;
   }
@@ -314,108 +410,20 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     out.push([M.under, K.box(1.7, 0.05, 0.3, 0, y + up, z - 0.2)]);
   }
 
-  // a body section for the Shinkansen: flat floor, sides leaning in a little, a round shoulder into the roof
-  function section(hw, y0, y1) {
-    const r = Math.min(0.75, hw * 0.45), pts = [[-hw * 0.94, y0], [hw * 0.94, y0], [hw, y0 + 0.5]];
-    for (let k = 0; k <= 5; k++) { const a = k / 5 * Math.PI / 2; pts.push([hw - r + Math.cos(a) * r, y1 - r + Math.sin(a) * r]); }
-    for (let k = 5; k >= 0; k--) { const a = k / 5 * Math.PI / 2; pts.push([-(hw - r) - Math.cos(a) * r, y1 - r + Math.sin(a) * r]); }
-    pts.push([-hw, y0 + 0.5]);
-    return pts;
-  }
-  function loft(secs) { // [{z, pts}] with the same number of points -> a closed skin
-    const pos = [], idx = [], n = secs[0].pts.length;
-    for (const s of secs) for (const [x, y] of s.pts) pos.push(x, y, s.z);
-    for (let i = 0; i < secs.length - 1; i++) for (let j = 0; j < n; j++) {
-      const a = i * n + j, b = i * n + (j + 1) % n, c = a + n, d = b + n;
-      idx.push(a, b, c, b, d, c);
-    }
-    for (const base of [0, (secs.length - 1) * n]) for (let j = 1; j < n - 1; j++) { if (base) idx.push(base, base + j, base + j + 1); else idx.push(base, base + j + 1, base + j); } // the ends' caps
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    return g;
-  }
-
-  // The high-speed train: a design of this project's own, to the Tokaido Shinkansen's loading gauge (25 m cars,
-  // 3.36 m wide, 3.6 m high, sixteen to a train) and no model of any operator's stock. A pearl-white shell on
-  // full skirts; a nose of 11 m in one unbroken curve, the roof coming down and the sides drawing in from the
-  // saloon's own section to a low, wide, round lip, with nothing standing proud of it: the driver's windscreen is a
-  // dark teardrop laid flush in the nose's back. One band of dark glass the length of each saloon; and along
-  // the side an indigo line over a fine vermilion one, which run down the nose to its tip.
-  function shinkansen(S, role) {
-    const K = OEKit, M = mats(), out = [], add = (m, g) => out.push([m, g]);
-    const Wd = 3.36, hw = Wd / 2, y0 = 0.26, top = 3.6, NOSE = 11;
-    const nose = role === 'head' || role === 'tail', s = role === 'tail' ? -1 : 1, Z = z => s * z;
-    const zb0 = -12.25, zb1 = nose ? 1.25 : 12.25, secs = [{ z: zb0, pts: section(hw, y0, top) }, { z: zb1, pts: section(hw, y0, top) }];
-    // the nose's lines. Its cross-section grows from the tip to the saloon at an all but even rate (what softens
-    // the pressure wave a train pushes into a tunnel), so the width and the height each fall as a power of what
-    // is left of the nose, 0.38 and 0.62, which multiply to a straight line; t is eased so that the nose leaves
-    // the saloon without a crease. The width holds longer than the height: the tip is a low, wide, round lip
-    // (a metre across, under half a metre deep), not a point.
-    const left = t => 1 - Math.pow(t, 1.35), lAt = t => y0 + 0.22 * t * t;
-    const wAt = t => Math.max(0.5, hw * Math.pow(left(t), 0.38));
-    const hAt = t => Math.max(lAt(t) + 0.42, 0.8 + (top - 0.8) * Math.pow(left(t), 0.62));
-    // the shell's height at x across it (section(): a flat crown between two round shoulders)
-    const skin = (t, x) => { const w = wAt(t), r = Math.min(0.75, w * 0.45), e = Math.abs(x) - (w - r), y1 = hAt(t); return e <= 0 ? y1 : y1 - r + Math.sqrt(Math.max(0, r * r - e * e)); };
-    if (nose) {
-      for (let k = 1, N = 22; k <= N; k++) { const t = k / N; secs.push({ z: zb1 + NOSE * t, pts: section(wAt(t), lAt(t), hAt(t)) }); }
-      // and the tip closes on itself in a quarter round, with no cap to show
-      const last = secs[secs.length - 1].pts, mid = (hAt(1) + lAt(1)) / 2;
-      for (const q of [0.3, 0.55, 0.75, 0.9, 0.98]) { const c = Math.cos(q * Math.PI / 2); secs.push({ z: zb1 + NOSE + 0.42 * Math.sin(q * Math.PI / 2), pts: last.map(([x, y]) => [x * c, mid + (y - mid) * c]) }); }
-    }
-    const g = loft(secs);
-    if (s < 0) g.rotateY(Math.PI);
-    add(M.white, g);
-    const a = zb0 + 0.3, b = nose ? zb1 - 0.2 : zb1 - 0.3, line = (m, y, r) => { // a line along the side, and on down the nose to its tip
-      for (const sx of [-1, 1]) {
-        add(m, K.box(0.03, 2 * r, b - a, sx * (hw + 0.008), y, Z((a + b) / 2)));
-        if (!nose) continue;
-        let p = [sx * (hw + 0.01), y, Z(b)];
-        for (let k = 1; k <= 20; k++) { const t = k / 21, q = [sx * (wAt(t) + 0.012), y - (y - 0.74) * t * t, Z(zb1 + NOSE * t)]; add(m, K.rod(p, q, r, r, 5)); p = q; }
-      }
-    };
-    line(paint('#1d2f6f'), 1.5, 0.075); line(paint('#d8432b'), 1.33, 0.022);
-    for (const sx of [-1, 1]) {
-      const x = sx * (hw + 0.008);
-      // the saloon's windows: one dark band, its panes lit from inside
-      add(M.black, K.box(0.014, 0.66, b - a - 3.0, x, 2.25, Z((a + b) / 2 + 0.3)));
-      for (let z = a + 2.1; z < b - 1.5; z += 1.3) add(M.litS, K.box(0.022, 0.52, 1.14, x, 2.25, Z(z)));
-      add(M.white, K.box(0.03, 1.95, 0.8, x, 1.6, Z(a + 0.75))); // a door at the car's end, its small window
-      add(M.black, K.box(0.034, 2.0, 0.03, x, 1.6, Z(a + 0.33))); add(M.black, K.box(0.034, 2.0, 0.03, x, 1.6, Z(a + 1.17)));
-      add(M.litS, K.box(0.036, 0.42, 0.3, x, 2.3, Z(a + 0.75)));
-    }
-    add(M.roof, K.box(1.3, 0.06, nose ? 13 : 23.4, 0, top + 0.01, Z(nose ? -5.2 : 0)));
-    add(M.under, K.box(Wd * 0.7, 2.4, 0.5, 0, 1.9, Z(zb0 - 0.12))); // the gangway's bellows
-    if (role === 'pan') { for (const sx of [-1, 1]) add(M.white, K.box(0.12, 0.55, 5.4, sx * 1.25, top + 0.22, 3.0)); pantograph(out, top + 0.06, 3.0); } // between its two shields
-    if (nose) {
-      // the windscreen: a teardrop of dark glass a centimetre over the shell's own surface, wide behind and
-      // drawn to a point ahead, wrapping a little way down each shoulder
-      const t0 = 0.16, t1 = 0.46, nT = 14, nX = 8, pos = [], idx = [];
-      for (let i = 0; i <= nT; i++) {
-        const u = i / nT, t = t0 + (t1 - t0) * u, half = wAt(t) * 0.97 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.62)), 0.7);
-        for (let j = 0; j <= nX; j++) { const x = half * (2 * j / nX - 1); pos.push(x, skin(t, x) + 0.012, zb1 + NOSE * t); }
-      }
-      for (let i = 0; i < nT; i++) for (let j = 0; j < nX; j++) { const a0 = i * (nX + 1) + j, b0 = a0 + 1, c0 = a0 + nX + 1, d0 = c0 + 1; idx.push(a0, c0, b0, b0, c0, d0); }
-      const wg = new THREE.BufferGeometry();
-      wg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); wg.setIndex(idx); wg.computeVertexNormals();
-      if (s < 0) wg.rotateY(Math.PI);
-      add(M.screen, wg);
-    }
-    return out;
-  }
-
   // ------------------------------------------------------------ the Blender cars (assets/vehicles/railstock.glb)
   // One geometry per body and material, with the occlusion baked into its vertex colours. Until the file has come
   // (or where it cannot), the cars are the box models above.
   let LIB = null, libP = null;
-  function flat(g0, M) { // a geometry with float position, normal and colour (the occlusion), indexed, in the node's frame
+  function flat(g0, M, uv = false) { // a geometry with float position, normal and colour (the occlusion), indexed, in the node's frame; with uv, its texture coordinates too (the displays' faces alone: their LED picture)
     const n = g0.attributes.position.count, g = new THREE.BufferGeometry();
-    for (const [a, k] of [['position', 3], ['normal', 3], ['color', 3]]) {
-      const A = g0.attributes[a], arr = new Float32Array(n * k);
-      if (!A) arr.fill(1);
-      else for (let i = 0; i < n; i++) { arr[i * k] = A.getX(i); arr[i * k + 1] = A.getY(i); arr[i * k + 2] = A.getZ(i); }
-      g.setAttribute(a, new THREE.BufferAttribute(arr, k));
+    if (uv && g0.attributes.uv) { const A = g0.attributes.uv, arr = new Float32Array(n * 2); for (let i = 0; i < n; i++) { arr[i * 2] = A.getX(i); arr[i * 2 + 1] = A.getY(i); } g.setAttribute('uv', new THREE.BufferAttribute(arr, 2)); }
+    // (the normal in 16 bits a component and the occlusion in 8, normalised: 9 bytes a vertex where 24 had been, the same to
+    // the eye. The car pools and the near cars had held 2.2 MB of a phone's frame 5 as floats, December 2026)
+    for (const [a, k, T, scale] of [['position', 3, Float32Array, 1], ['normal', 3, Int16Array, 32767], ['color', 3, Uint8Array, 255]]) {
+      const A = g0.attributes[a], arr = new T(n * k), q = v => (scale === 1 ? v : Math.round(Math.max(-1, Math.min(1, v)) * scale));
+      if (!A) arr.fill(scale);
+      else for (let i = 0; i < n; i++) { arr[i * k] = q(A.getX(i)); arr[i * k + 1] = q(A.getY(i)); arr[i * k + 2] = q(A.getZ(i)); }
+      g.setAttribute(a, new THREE.BufferAttribute(arr, k, scale !== 1));
     }
     const idx = new Uint32Array(g0.index ? g0.index.count : n);
     if (g0.index) for (let i = 0; i < idx.length; i++) idx[i] = g0.index.getX(i); else for (let i = 0; i < n; i++) idx[i] = i;
@@ -436,7 +444,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
           if (!o.isMesh) return;
           const name = o.material.name.replace(/\.\d+$/, '');
           if (!by.has(name)) by.set(name, []);
-          by.get(name).push(flat(o.geometry, o.matrixWorld));
+          by.get(name).push(flat(o.geometry, o.matrixWorld, name === 'Display'));
         });
         nodes[node.name] = by;
       }
@@ -448,11 +456,65 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
   const AO = new Map();
   function ao(m) {
     if (AO.has(m)) return AO.get(m);
+    if (m.vertexColors) { AO.set(m, m); return m; } // (its vertex colours already: it is its own copy)
     const c = m.clone();
     c.vertexColors = true;
-    if (m.onBeforeCompile && m.customProgramCacheKey) { c.onBeforeCompile = m.onBeforeCompile; const key = m.customProgramCacheKey(); c.customProgramCacheKey = () => key + '|ao'; }
+    if (m.onBeforeCompile && m.customProgramCacheKey) { c.onBeforeCompile = m.onBeforeCompile; const key = m.customProgramCacheKey(); c.customProgramCacheKey = () => key; } // (no '|ao' of its own: its vertex colours are in three.js's key already, and a suffix made it a program apart from the box cars' of the same text)
     AO.set(m, c);
     return c;
+  }
+  // the destination displays: one material for every stock, each stock's display faces mapped onto its own row of the
+  // LED picture (pipeline/rail_led.py: a row of 64 pixels a stock and a language, 8 dark ones above and below, the front
+  // display then the side one; blender/build_railstock.py maps a display's face onto a row's height). The row is put in
+  // the stock's own geometry (ledGeos: each stock has its own in the pools), so the stocks share one material, one pool
+  // and one program; the texture's offset turns every display between Japanese and English every LED_S seconds, as the
+  // lines' displays do (ledTurn). (A material a stock had held four pools more: 0.7 MB over a phone's budget at frame 7)
+  const LED_ROWS = 8, LED_PITCH = 20, LED_ROW = 16, LED_GUTTER = 2, LED_S = 4, LED_W = 256; // (rail_led.py: a pixel a lamp)
+  let ledMat = null, ledTex = null;
+  function displayMat(S) {
+    // (a phone's lean tier: the plain lit panel, its lamps too small on its screen to read, the picture 0.2 MB of frame 5's budget)
+    if (S.led == null || (window.OEQuality && OEQuality.city().lean)) return mats().extra.Display;
+    if (ledMat) return ledMat;
+    ledTex = new THREE.TextureLoader().load('assets/vehicles/railstock_led.webp');
+    ledTex.flipY = false; // (the glTF's coordinates: the picture's first row at the display's top)
+    if ('colorSpace' in ledTex) ledTex.colorSpace = THREE.SRGBColorSpace; else ledTex.encoding = THREE.sRGBEncoding;
+    ledTex.anisotropy = 4;
+    // (the lamps' light is the picture; what is not lit is the dark panel behind them)
+    ledMat = new THREE.MeshStandardMaterial({ color: lin('#0b0806'), roughness: 0.35, metalness: 0, map: ledTex, emissive: new THREE.Color(1, 1, 1), emissiveMap: ledTex, emissiveIntensity: 0.8 });
+    // each pixel of the picture is a lamp: its colour read at its middle (with the slope of the face's own coordinates,
+    // so a far display takes its mipmaps), and lit as a round dot with dark between the dots; where the dots are smaller
+    // than a pixel, their average
+    const W = LED_W.toFixed(1), H = (LED_ROWS * LED_PITCH).toFixed(1);
+    ledMat.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
+#ifdef USE_MAP
+  vec2 ledD = vMapUv * vec2( ${W}, ${H} );
+  vec4 ledTexel = textureGrad( map, ( floor( ledD ) + 0.5 ) / vec2( ${W}, ${H} ), dFdx( vMapUv ), dFdy( vMapUv ) );
+  float ledLamp = mix( 1.0 - smoothstep( 0.3, 0.42, length( fract( ledD ) - 0.5 ) ), 0.55, smoothstep( 0.35, 0.9, fwidth( ledD.x ) ) );
+  diffuseColor *= ledTexel;
+#endif`).replace('#include <emissivemap_fragment>', `
+#ifdef USE_EMISSIVEMAP
+  totalEmissiveRadiance *= ledTexel.rgb * ledLamp;
+#endif`);
+    };
+    ledMat.customProgramCacheKey = () => 'train-led1';
+    return ledMat;
+  }
+  // a stock's display faces on its own row: v (0 at the display's top, as the picture is read) into the row's 64 pixels
+  const ledGeoCache = new Map();
+  function ledGeos(list, S) {
+    if (S.led == null) return list;
+    return list.map(g => {
+      const key = g.uuid + '|' + S.led;
+      if (ledGeoCache.has(key)) return ledGeoCache.get(key);
+      const c = g.clone(), uv = c.attributes.uv, H = LED_ROWS * LED_PITCH, y0 = S.led * 2 * LED_PITCH + LED_GUTTER;
+      if (uv) { for (let i = 0; i < uv.count; i++) uv.setY(i, (y0 + uv.getY(i) * LED_ROW) / H); uv.needsUpdate = true; }
+      ledGeoCache.set(key, c);
+      return c;
+    });
+  }
+  function ledTurn(time) {
+    if (ledTex) ledTex.offset.y = (Math.floor(time / LED_S) % 2) * LED_PITCH / (LED_ROWS * LED_PITCH);
   }
   // which of the game's materials a Blender material takes, for this stock (its line's colours)
   function glbMat(name, S) {
@@ -462,12 +524,16 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       case 'Roof': return M.roof;
       case 'Under': return M.under;
       case 'Black': case 'Grille': return M.black;
-      case 'Window': return S.deck2 ? M.litDeck : M.lit;
+      case 'Window': return M[S.saloon] || M.lit;
+      case 'WindowG': return M.litG;
+      case 'Body': return P(S.body);
+      case 'RoofPaint': return S.roofc ? paint(S.roofc) : M.roof;
       case 'Door': return P(S.door);
       case 'Band': return P(band[0]);
       case 'Band2': return P(band[1] || band[0]);
       case 'Top': return P(S.top);
       case 'Face': return P(S.face);
+      case 'Display': return displayMat(S);
       default: return M.extra[name] || M.steel;
     }
   }
@@ -541,7 +607,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     }
     // each service's run: how long a train takes from its head at the course's start until its tail has left
     const services = R.services.filter(s => tracks[s.track]).map((s, i) => {
-      const tr = tracks[s.track], S = STOCK[s.stock] || STOCK.e233k, len = s.cars * S.len;
+      const tr = tracks[s.track], S = STOCK[s.stock] || STOCK.e235, len = s.cars * S.len;
       const halts = tr.halts.filter(h => !s.stop_at || s.stop_at.includes(h.station));
       // (in its rapid hours a service stops only where "rapid_at" names: the Keihin-Tohoku Line's at Tokyo, not at Yurakucho)
       const fast = halts.filter(h => (s.rapid_at || []).includes(h.station));
@@ -556,17 +622,21 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       const v = s.v_ms, db = v * v / (2 * ACC), tb = v / ACC, ph = [], legs = [], hs = key === 2 ? s.fast : key ? s.halts : [];
       let t = 0, x = Math.min(s.x0, hs.length ? hs[0].m - db - 1 : s.x0);
       const x0 = x;
+      // (a terminal, s.turn: at its last halt the train stands its layover, s.dwell_s, and goes back out the way it came,
+      // its tail now leading: the Ginza line at Shibuya)
+      const turn = !!s.turn && hs.length > 0;
       hs.forEach((h, j) => {
+        const last = turn && j === hs.length - 1;
         const tc = Math.max(0, (h.m - db - x) / v);
         ph.push({ k: j ? 'run' : 'in', t0: t, x0: x, v0: v, a: 0 }); t += tc;
         const t1 = t; ph.push({ k: 'brake', t0: t, x0: h.m - db, v0: v, a: -ACC }); t += tb;
-        const t2 = t; ph.push({ k: 'stand', t0: t, x0: h.m, v0: 0, a: 0, leg: j }); t += DWELL;
-        const t3 = t; ph.push({ k: 'pull', t0: t, x0: h.m, v0: 0, a: ACC }); t += tb;
+        const t2 = t; ph.push({ k: 'stand', t0: t, x0: h.m, v0: 0, a: 0, leg: j }); t += last ? (s.dwell_s || DWELL) : DWELL;
+        const t3 = t; ph.push({ k: 'pull', t0: t, x0: h.m, v0: 0, a: last ? -ACC : ACC, back: last }); t += tb;
         legs.push({ h, t1, t2, t3, t4: t });
-        x = h.m + db;
+        x = last ? h.m - db : h.m + db;
       });
-      ph.push({ k: hs.length ? 'out' : 'run', t0: t, x0: x, v0: v, a: 0 });
-      const T = t + Math.max(0, (s.x1 - x) / v);
+      ph.push({ k: hs.length ? 'out' : 'run', t0: t, x0: x, v0: turn ? -v : v, a: 0, back: turn });
+      const T = t + Math.max(0, turn ? (x - s.x0) / v : (s.x1 - x) / v);
       return (s.plans[key] = { ph, legs, T, x0, v });
     }
     // where a train's middle is `tau` seconds after it sets out, its speed, and what it is doing; t1, t2, t3 (when it
@@ -576,7 +646,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       let k = ph.length - 1;
       while (k > 0 && tau < ph[k].t0) k--;
       const q = ph[k], u = Math.max(0, tau - q.t0);
-      out.x = q.x0 + q.v0 * u + q.a * u * u / 2; out.v = q.v0 + q.a * u; out.a = Math.sign(q.a); out.ph = q.k; out.T = P.T;
+      out.x = q.x0 + q.v0 * u + q.a * u * u / 2; out.v = q.v0 + q.a * u; out.a = Math.sign(q.a); out.ph = q.k; out.T = P.T; out.back = !!q.back;
       if (k === 0 && tau < 0) { out.x = q.x0 + P.v * tau; out.v = P.v; }
       const L0 = P.legs.find(l => l.h.st === stations[0]) || P.legs[0];
       if (L0) { out.t1 = L0.t1; out.t2 = L0.t2; out.t3 = L0.t3; }
@@ -617,7 +687,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
           // frame after the station, frame 5's roof among them: main at 261.7 MB of 262)
           if (k === 0 && LEAN) continue;
           const by = new Map();
-          for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...list); }
+          for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...(name === 'Display' ? ledGeos(list, S) : list)); }
           for (const [m, list] of by) {
             let w = want.get(m); if (!w) want.set(m, w = { geos: [], slot: new Map(), caps: new Map() });
             w.slot.set(`${stockId}|${body}|${k}`, w.geos.length); w.geos.push(list.length === 1 ? list[0] : THREE.BufferGeometryUtils.mergeGeometries(list, false));
@@ -639,8 +709,9 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       const cap = capOf(stockId), lods = [], P = poolsOf();
       for (const [k, node] of [LIB.nodes[`${S.model}_${body}`], LIB.nodes[`${S.model}_${body}_LOD1`]].entries()) {
         if (!node) continue;
+        if (k === 0 && LEAN && S.leanNear === false && LIB.nodes[`${S.model}_${body}_LOD1`]) continue;
         const by = new Map();
-        for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...list); }
+        for (const [name, list] of node) { const m = ao(glbMat(name, S)); if (!by.has(m)) by.set(m, []); by.get(m).push(...(name === 'Display' ? ledGeos(list, S) : list)); }
         const meshes = [], parts = [];
         for (const [m, list] of by) {
           const p = P.get(m);
@@ -658,7 +729,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       if (LIB && STOCK[stockId].model && LIB.nodes[`${STOCK[stockId].model}_Mid`]) return glbKind(stockId, role);
       const key = `${stockId}|${role}`;
       if (kinds[key]) return kinds[key];
-      const S = STOCK[stockId], parts = (S.shinkansen ? shinkansen : S.deck2 ? doubledeck : commuter)(S, role), by = new Map();
+      const S = STOCK[stockId], parts = commuter(S, role), by = new Map();
       for (const [m, g] of parts) { const q = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(q.attributes)) if (a !== 'position' && a !== 'normal') q.deleteAttribute(a); if (!by.has(m)) by.set(m, []); by.get(m).push(q); }
       const cap = capOf(stockId);
       const meshes = [];
@@ -673,7 +744,10 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     const roleOf = (s, k) => (k === 0 ? 'head' : k === s.cars - 1 ? 'tail' : s.S.pan.includes(k) ? 'pan' : 'mid');
     for (const s of services) for (let k = 0; k < s.cars; k++) kind(s.stock, roleOf(s, k));
     // when the Blender cars have come, they take the box models' place
-    if (services.some(s => s.S.model)) loadLib(o.base).then(lib => {
+    // (o.lazy: a phone's, fetched when the game asks, wantModels, once it can be played: the box models stand in till then.
+    // 2.6 MB of the 24 a phone moved before its title, beside the people the title waits for: docs/PERFORMANCE.md "The
+    // trains after the title")
+    const modelsIn = () => (!services.some(s => s.S.model) ? Promise.resolve(null) : loadLib(o.base).then(lib => {
       if (!lib) return;
       for (const [key, K] of Object.entries(kinds)) {
         const S = STOCK[key.split('|')[0]];
@@ -688,9 +762,28 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       if (o.warm) {
         for (const sv of services) for (let k = 0; k < sv.cars; k++) kind(sv.stock, roleOf(sv, k));
         for (const K of Object.values(kinds)) if (K.glb) for (const L of K.lods) for (const m of L.meshes) if (!(LEAN && m.userData.near)) o.warm(m); // (a phone's near cars sent when one first comes within LOD_M, not held from the start: poolsOf. Their program is already made, with the far cars': tools/train_near.js, no program made as they come)
-        if (pools) for (const p of pools.values()) o.warm(p.mesh);
+        // (the pools are hidden till a car is placed in one, and three.js compiles only what is visible: a batch with a
+        // texture, the displays', shares a program with nothing else and was compiled in the frame a pool first showed,
+        // 3 s on the runners' mem check, December 2026. Each pool is shown, empty, till its warm-up is done)
+        if (pools) for (const p of pools.values()) { p.warming = true; p.mesh.visible = true; Promise.resolve(o.warm(p.mesh)).finally(() => { p.warming = false; }); }
+        // and what a train shows only at a halt or after dark: the open doorways, the platform doors' leaves, the lamps. They
+        // are made when first shown and hidden till then, and were compiled in the frame a 1000 series first opened its
+        // doors at the Ginza line's platform in view: 2 to 3 s (the stations session's mem check, December 2026). They are
+        // made here, and stand-ins outside the world warmed in their place: three.js compiles only what is visible
+        // (renderer.compile walks traverseVisible), and doors() hides the doorways again each frame. A stand-in has the
+        // mesh's own geometry and material, its instancing and its shadows, so its program is the one the mesh draws with;
+        // the lamps share one program (tools/train_warm.js fails a material of a train's with none)
+        doorMeshes();
+        if (!lampPool[0]) { lampAt(0, 0, 0, -1000, '#ffffff', 0.01); lampPool[0].visible = false; }
+        const stand = new THREE.Group();
+        for (const m of [doorway, leafW, leafG]) if (m) { const q = new THREE.InstancedMesh(m.geometry, m.material, 1); q.castShadow = m.castShadow; q.receiveShadow = m.receiveShadow; q.frustumCulled = false; stand.add(q); }
+        const ls = new THREE.Sprite(lampPool[0].material); ls.renderOrder = lampPool[0].renderOrder; stand.add(ls);
+        o.warm(stand);
       }
-    });
+    }));
+    let modelsP = null;
+    const wantModels = () => modelsP || (modelsP = modelsIn());
+    if (!o.lazy) wantModels();
     // head and tail lamps, a pair of sprites per end of each train drawn
     let gt = null;
     const glowTex = () => {
@@ -704,11 +797,14 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     const lampPool = [];
     function lampAt(i, x, y, z, colour, size) {
       let L = lampPool[i];
-      if (!L) { L = lampPool[i] = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); L.renderOrder = 20; world.add(L); }
+      if (!L) { L = lampPool[i] = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); L.renderOrder = 20; L.name = 'train-lamp'; world.add(L); }
       L.visible = true; L.material.color.set(colour); L.material.opacity = 0.55 + 0.45 * OEKit.shared.night.value; L.position.set(x, z, -y); L.scale.set(size * 1.6, size * 1.6, 1);
     }
 
-    const api = { tracks, services, kinds, models: false, live: [], t: o.t0 || 0, station: stations[0] || null, stations, said: [], voices: [0, 0, 0], run, plan, stopsNow, haltsNow, passAt };
+    // (a harness's: the saloons drawn 'full', 'lean' or as the 'shell' alone (1 and 0: full and shell), to time them:
+    // tools/saloon_cost.sh)
+    const saloonDetail = (on, root) => { SALOON_MODE = on === 1 || on === true ? 'full' : on === 0 || on === false ? 'shell' : on || null; const seen = new Set(); const M = mats(); for (const m of [M.lit, M.litS, M.litG]) seen.add(m); if (root) root.traverse(o => { for (const m of [].concat(o.material || [])) if (m && m.customProgramCacheKey && /^train-saloon/.test(m.customProgramCacheKey())) seen.add(m); }); for (const m of seen) m.needsUpdate = true; return saloonMode(); };
+    const api = { saloonDetail, tracks, services, kinds, models: false, wantModels, live: [], t: o.t0 || 0, station: stations[0] || null, stations, said: [], voices: [0, 0, 0], run, plan, stopsNow, haltsNow, passAt };
     // the night the line stops: a service with `night` ([last, first] departures, minutes after midnight on the clock the
     // game runs, set by setNight) sends no train out between its last and its first. Departure k leaves the course's
     // start at the clock's time now less the time since it left (its place is still a function of the time alone).
@@ -731,7 +827,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
         for (let k = k0; k <= k1; k++) {
           if (!runs(s, k)) continue; // (the line's night: no train out between the last and the first)
           const tau = t - s.offset_s - k * s.every_s, r = run(s, tau, stops, state);
-          out.push({ s, k, tau, x: r.x, v: r.v, a: r.a, ph: r.ph, t1: r.t1, t2: r.t2, t3: r.t3, leg: r.leg, legs: r.legs, stops });
+          out.push({ s, k, tau, x: r.x, v: r.v, a: r.a, ph: r.ph, back: r.back, t1: r.t1, t2: r.t2, t3: r.t3, leg: r.leg, legs: r.legs, stops });
         }
       }
       return out;
@@ -739,8 +835,8 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     api.at = at;
 
     function place(live) {
-      { const n = OEKit.shared.night.value, M = mats(), E = M.extra; M.lit.emissiveIntensity = M.litS.emissiveIntensity = M.litLo.emissiveIntensity = M.litUp.emissiveIntensity = M.litDeck.emissiveIntensity = 0.42 + 0.75 * n * Math.sqrt(n); // the saloons' light shows through the reflections as the day goes
-        E.Display.emissiveIntensity = 0.7 + 1.3 * n; E.Lamp.emissiveIntensity = 0.5 + 2.5 * n; E.LampTail.emissiveIntensity = 0.4 + 2.0 * n;
+      { const n = OEKit.shared.night.value, M = mats(), E = M.extra; M.lit.emissiveIntensity = M.litS.emissiveIntensity = M.litG.emissiveIntensity = 0.42 + 0.75 * n * Math.sqrt(n); // the saloons' light shows through the reflections as the day goes
+        E.Display.emissiveIntensity = 0.7 + 1.3 * n; if (ledMat) ledMat.emissiveIntensity = 0.7 + 1.3 * n; ledTurn(api.t); E.Lamp.emissiveIntensity = 0.5 + 2.5 * n; E.LampTail.emissiveIntensity = 0.4 + 2.0 * n;
         for (const [src, c] of AO) if (src.emissive) c.emissiveIntensity = src.emissiveIntensity; }
       for (const k of Object.values(kinds)) for (const L of k.lods) L.n = 0;
       if (pools) for (const p of pools.values()) p.begin();
@@ -766,20 +862,28 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
             if (L.parts) for (const [p, k] of L.parts) p.put(k, dummy.matrix);
             L.n++;
           }
-          if (o.listener) { const l = o.listener(), dd = Math.hypot((fwd.x + aft.x) / 2 - l.x, (fwd.y + aft.y) / 2 - l.y, fwd.z + 1.5 - l.z); if (dd < tr.near) { tr.near = dd; tr.nx = (fwd.x + aft.x) / 2; tr.ny = (fwd.y + aft.y) / 2; tr.nz = (fwd.z + aft.z) / 2; } }
+          if (o.listener) { const l = o.listener(), dd = Math.hypot((fwd.x + aft.x) / 2 - l.x, (fwd.y + aft.y) / 2 - l.y, fwd.z + 1.5 - l.z); if (dd < tr.near) { tr.near = dd; tr.nd = d; tr.nx = (fwd.x + aft.x) / 2; tr.ny = (fwd.y + aft.y) / 2; tr.nz = (fwd.z + aft.z) / 2; } }
           // (and every third car and the last, their bodies' middles: a train is heard from the length of it that is in the
           // open, not only its nearest car, which may be behind the station, audio.js trainAt)
           if (o.listener && (i % 3 === 0 || i === s.cars - 1)) { const q = (tr.pts = tr.pts || [])[tr.pn] || (tr.pts[tr.pn] = { x: 0, y: 0, z: 0 }); q.x = cx; q.y = cy; q.z = (fwd.z + aft.z) / 2 + 1.5; tr.pn++; }
-          if (i === 0 || i === s.cars - 1) { // white at the head, red at the tail
-            const [ahead, side, up] = s.S.lamp || (s.S.shinkansen ? [10.2, 0.5, 1.0] : s.S.deck2 ? [9.85, 0.95, 1.5] : [9.85, 0.95, 1.25]);
+          if (i === 0 || i === s.cars - 1) { // white at the head, red at the tail (a train backing out of a terminal: the other way round)
+            const [ahead, side, up] = s.S.lamp || [9.85, 0.95, 1.25];
             const e = i === 0 ? 1 : -1, hx = (fwd.x - aft.x) / (2 * half), hy = (fwd.y - aft.y) / (2 * half), ex = cx + hx * e * ahead, ey = cy + hy * e * ahead;
-            for (const sd of [-1, 1]) lampAt(lamps++, ex - hy * sd * side, ey + hx * sd * side, fwd.z + up, i === 0 ? '#fff6dc' : '#ff2a1c', i === 0 ? 0.9 : 0.55);
+            const front = (i === 0) !== !!tr.back;
+            for (const sd of [-1, 1]) lampAt(lamps++, ex - hy * sd * side, ey + hx * sd * side, fwd.z + up, front ? '#fff6dc' : '#ff2a1c', front ? 0.9 : 0.55);
           }
         }
       }
       for (let i = lamps; i < lampPool.length; i++) lampPool[i].visible = false;
       for (const k of Object.values(kinds)) for (const L of k.lods) for (const m of L.meshes) { m.count = L.n; m.visible = L.n > 0; if (L.n) m.instanceMatrix.needsUpdate = true; }
-      if (pools) for (const p of pools.values()) p.end();
+      // (a phone's near copies given back to the GPU's memory 20 s after the last car near: sent when one first came near,
+      // they had been held for good, a head car's 0.9 MB through every beat after a train had passed; sent again when one
+      // comes near again)
+      if (LEAN) for (const k of Object.values(kinds)) for (const L of k.lods) {
+        if (!L.meshes.length || !L.meshes[0].userData.near) continue;
+        if (L.n) { L.seen = api.t; L.freed = false; } else if (!L.freed && L.seen != null && api.t - L.seen > 20) { for (const m of L.meshes) m.geometry.dispose(); L.freed = true; }
+      }
+      if (pools) for (const p of pools.values()) { p.end(); if (p.warming) p.mesh.visible = true; } // (shown, empty, while it is warmed)
     }
 
     // ---------------------------------------------------------- the doors
@@ -789,10 +893,9 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     // door; the platform doors' two leaves slide apart behind the cabinets.
     const DOOR = { // each kind's doors from its middle, their width and height, the floor over the rail and the side's half-width
       commuter: { z: [-7.23, -2.41, 2.41, 7.23], w: 1.3, h: 1.85, sill: 1.13, hw: 1.46 },
-      deck2: { z: [-7.15, 7.15], w: 1.3, h: 1.95, sill: 1.12, hw: 1.5 },
-      shinkansen: { z: [-10.9, 10.9], w: 1.0, h: 1.85, sill: 1.3, hw: 1.67 },
+      ginza: { z: [-5.1, 0, 5.1], w: 1.3, h: 1.8, sill: 1.0, hw: 1.26 },
     };
-    const doorOf = S => (S.shinkansen ? DOOR.shinkansen : S.deck2 ? DOOR.deck2 : DOOR.commuter);
+    const doorOf = S => DOOR[S.doors] || DOOR.commuter;
     const openAt = (tau, L) => Math.max(0, Math.min(1, (tau - L.t2 - 1.2) / 1.6, (L.t3 - 2.6 - tau) / 1.6));
     let doorway = null, leafW = null, leafG = null, nLeaf = 0;
     const psdStops = [];
@@ -800,7 +903,10 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     for (const P of psdStops) nLeaf += P.h.psd.u.length * 2;
     function doorMeshes() {
       if (doorway) return;
-      const lit = new THREE.MeshStandardMaterial({ color: lin('#3b3631'), roughness: 0.8, emissive: lin('#fff1d8'), emissiveIntensity: 0.3 });
+      // (the open doorway is the saloon seen end on: its light follows the saloon's, doors()). It was a flat warm white at its
+      // own 1.2 after dark, twice the saloon's light through its windows: a standing train showed tall white slabs at its
+      // doors (the stations session's night still at the Yamanote's platform, December 2026)
+      const lit = new THREE.MeshStandardMaterial({ color: lin('#3b3631'), roughness: 0.8, emissive: lin('#d8cdb8'), emissiveIntensity: 0.3 });
       const cap = services.reduce((n, s) => n + s.cars * doorOf(s.S).z.length * (Math.ceil(plan(s, true).T / s.every_s) + 1), 0);
       doorway = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), lit, Math.max(1, cap));
       doorway.count = 0; doorway.frustumCulled = false; doorway.receiveShadow = true; doorway.name = 'train-doorways'; world.add(doorway);
@@ -816,7 +922,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     api.doorsOpen = []; // [{ track, station, f }] for a harness: the open share of each halt's doors that is open now
     function doors(live) {
       doorMeshes();
-      doorway.userData.lit.emissiveIntensity = 0.3 + 0.9 * OEKit.shared.night.value;
+      doorway.userData.lit.emissiveIntensity = 0.45 * mats().lit.emissiveIntensity; // (the saloon's light, as its floor, seats and walls give it back on average)
       let n = 0;
       const want = new Map();
       for (const tr of live) {
@@ -868,7 +974,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     }
 
     // ---------------------------------------------------------- riding
-    // The game's railway interface (rail.js's, which game.js boards and rides by): the trains standing at a station
+    // The game's railway interface (which game.js boards and rides by): the trains standing at a station
     // with a halt still ahead of them on this map are cars you can board; a car is a whole train, placed by the
     // timetable; you stand in its third car by the doors, and get off at the next station onto its platform.
     const ride = api.ride = { cars: [], stations: [], events: [], mainline: true };
@@ -1012,7 +1118,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       const right = cam ? new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion) : null;
       const panOf = (x, y) => { if (!right) return 0; const dx = x - l.x, dy = y - l.y, d = Math.hypot(dx, dy) || 1; return Math.max(-1, Math.min(1, (dx * right.x - dy * right.z) / d)) * 0.85; };
       // the three nearest trains have a voice each (their rumble, joints and motors)
-      const near = live.filter(tr => tr.near < HEAR && tr.v > 0.05).sort((a, b) => a.near - b.near).slice(0, 3);
+      const near = live.filter(tr => tr.near < HEAR && Math.abs(tr.v) > 0.05).sort((a, b) => a.near - b.near).slice(0, 3);
       api.voices = [0, 0, 0];
       if (A && A.train) for (let i = 0; i < 3; i++) {
         const tr = near[i];
@@ -1022,9 +1128,9 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
         // (its rumble, its wheels a bogie at a time, and over a deck the deck: audio.js trainAt, from where it is)
         // (and where its nearest car is, its body's middle over the rail, and your ear: what the air and what stands between
         // take off it, audio.js reach)
-        if (A.trainAt) A.trainAt(i, { near: tr.near, above: (tr.nz ?? l.z) - l.z, v: tr.v, a: tr.a, len: tr.s.S.len, pan, fast: !!tr.s.S.shinkansen,
+        if (A.trainAt) A.trainAt(i, { near: tr.near, above: (tr.nz ?? l.z) - l.z, v: Math.abs(tr.v), a: tr.back ? -tr.a : tr.a, len: tr.s.S.len, pan, fast: false, kind: tr.s.S.vvvf, curve: curveAt(tr.s.tr.c, tr.nd ?? tr.x),
           under: !!l.under, at: { x: tr.nx, y: tr.ny, z: (tr.nz ?? l.z) + 1.5 }, pts: (tr.pts || []).slice(0, tr.pn), ear: l }, dt);
-        else A.train(i, level, pan, tr.v, tr.a, !!tr.s.S.shinkansen);
+        else A.train(i, level, pan, Math.abs(tr.v), tr.back ? -tr.a : tr.a, false);
       }
       // the announcements, while you are in hearing of a station
       for (const st of stations) {

@@ -16,7 +16,7 @@ on:
     # (main: the full tier after landing. Any other branch: its checks before landing, the fast tier tools/check.sh
     # routes for it, a runner a target, so that a session's machine does not play them two at a time; docs/CHECKS.md,
     # "Before landing, on the runners")
-    branches: ['**', '!live', '!check-passes']
+    branches: ['**', '!live', '!check-passes', '!check-metrics', '!check-digest', '!mutants/**']
   workflow_dispatch:
     inputs:
       targets:
@@ -44,6 +44,7 @@ jobs:
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
       base: ${{ steps.plan.outputs.base }}
+      lastrun: ${{ steps.plan.outputs.lastrun }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,9 +67,17 @@ jobs:
             # commit is the stamp tools/check.sh keeps in a clone, and with it a file that is main's as main has it
             # (main merged in) is left to main's own checks
             export CHECK_SPLIT=parts
-            last=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow checks.yml --branch "$GITHUB_REF_NAME" \
-              --event push --status success --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
-            [ -n "$last" ] && git merge-base --is-ancestor "$last" HEAD 2>/dev/null && echo "$last" >"$(git rev-parse --git-dir)/oe-check-pass"
+            read -r last lastrun < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow checks.yml --branch "$GITHUB_REF_NAME" \
+              --event push --status success --limit 1 --json headSha,databaseId --jq '.[0] | "\(.headSha) \(.databaseId)"' 2>/dev/null || true) || true
+            [ "$last" = null ] && last=
+            if [ -n "$last" ] && git merge-base --is-ancestor "$last" HEAD 2>/dev/null; then
+              echo "$last" >"$(git rev-parse --git-dir)/oe-check-pass"
+              # (and that run, whose shards' passes each shard of this one takes for its own check: tools/check.sh then keeps
+              # a check whose pass the change since cannot reach, function by function, as a session's clone does. A run
+              # that passed only after a rerun of its failed shards was a pass all the same, every attempt's shards' with it)
+              echo "lastrun=$lastrun" >>"$GITHUB_OUTPUT"
+              echo "the branch's last pass, $last (run $lastrun): each shard judges its check by its pass there"
+            fi
             plan=$(tools/check.sh --plan)
           else
             # the commit of this workflow's last pass on this branch (of a push: a run by hand of a few targets
@@ -110,6 +119,20 @@ jobs:
       - name: Main's passes
         if: github.ref != 'refs/heads/main' && matrix.target != 'static'
         run: git fetch -q origin check-passes:refs/remotes/origin/check-passes || echo "no passes of main's to start from"
+      # (and the branch's own pass of this check, from its last run that passed: what the check read and which functions it
+      # ran there, kept in the clone as a session keeps its own, so that tools/check.sh plays it again only where the
+      # change since can reach it. A shard that failed left no pass, so its check is played)
+      - name: The branch's last pass
+        if: github.ref != 'refs/heads/main' && matrix.target != 'static' && needs.plan.outputs.lastrun != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ matrix.target }}
+          LASTRUN: ${{ needs.plan.outputs.lastrun }}
+        run: |
+          gh run download "$LASTRUN" --repo "$GITHUB_REPOSITORY" --pattern 'passes-*' --dir "$RUNNER_TEMP/branch-passes" 2>/dev/null || true
+          f=$(find "$RUNNER_TEMP/branch-passes" -name "$TARGET.json" 2>/dev/null | head -1)
+          if [ -n "$f" ]; then mkdir -p "$(git rev-parse --git-dir)/oe-check-cache" && cp "$f" "$(git rev-parse --git-dir)/oe-check-cache/" && echo "the branch's pass of $TARGET, from run $LASTRUN"
+          else echo "no pass of $TARGET in run $LASTRUN"; fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -187,7 +210,22 @@ jobs:
           # (main's shards store their passes to share them; a branch's reads main's, which a store of its own would
           # shut out: tools/check_cache.py)
           [ "$GITHUB_REF" = refs/heads/main ] && export CHECK_STORE="$RUNNER_TEMP/passes"
+          echo "T0=$(date +%s)" >>"$GITHUB_ENV"
           CHECK_JOBS=1 CHECK_OUT="$RUNNER_TEMP/check" tools/check.sh "$TARGET"
+      # (the numbers the shard measured, for the metrics ledger: each beat's memory, draws and triangles, its frames,
+      # how long each play and the shard took; tools/metrics.py, docs/LEARNING.md "The metrics ledger")
+      - name: Metrics
+        if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: SHARD_S=$(( $(date +%s) - ${T0:-$(date +%s)} )) python3 tools/metrics.py collect "$RUNNER_TEMP/check" "$TARGET" || true
+      - uses: actions/upload-artifact@v4
+        if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          name: metrics-${{ matrix.target }}
+          path: ${{ runner.temp }}/check/metrics.json
+          if-no-files-found: ignore
+          retention-days: 1
       # (a branch's shard's lines, for the result its session waits on: the job "result" below)
       - uses: actions/upload-artifact@v4
         if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push'
@@ -195,12 +233,19 @@ jobs:
           name: summary-${{ matrix.target }}
           path: ${{ runner.temp }}/check/summary.txt
           if-no-files-found: ignore
-          retention-days: 3
-      # (the shard's pass, as a session keeps its own: what the check read and which functions it ran, for the job below)
+          retention-days: 1
+      # (a branch's shard keeps its pass in the clone, as a session does, tools/check_cache.py: taken beside main's for the
+      # step below, so that the branch's next run judges by it, function by function. Only a shard that passed: a target
+      # that failed, in this attempt or any, leaves no pass, and the next run plays it; tools/branch_passes_check.py)
+      - name: The branch's pass
+        if: success() && matrix.target != 'static' && github.event_name == 'push' && github.ref != 'refs/heads/main'
+        run: mkdir -p "$RUNNER_TEMP/passes" && cp "$(git rev-parse --git-dir)"/oe-check-cache/*.json "$RUNNER_TEMP/passes/" 2>/dev/null || true
+      # (the shard's pass, as a session keeps its own: what the check read and which functions it ran, for the job below
+      # on main and for the branch's next plan; named by the attempt, so that a rerun of a failed shard adds its own)
       - uses: actions/upload-artifact@v4
         if: success() && matrix.target != 'static' && github.event_name == 'push'
         with:
-          name: passes-${{ strategy.job-index }}
+          name: passes-${{ strategy.job-index }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/passes/*.json
           if-no-files-found: ignore
           retention-days: 1
@@ -217,15 +262,15 @@ jobs:
           name: hitch-${{ matrix.target }}
           path: |
             ${{ runner.temp }}/check/*-hitch.jsonl
-            ${{ runner.temp }}/check/budgetm*-budget.jsonl
+            ${{ runner.temp }}/check/budget*-budget.jsonl
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: check-${{ strategy.job-index }}
           path: ${{ runner.temp }}/check
-          retention-days: 2
+          retention-days: 1
       - id: flaky
         if: always()
         run: '[ ! -s "$RUNNER_TEMP/check/flaky.txt" ] || echo found=1 >>"$GITHUB_OUTPUT"'
@@ -236,7 +281,7 @@ jobs:
           path: |
             ${{ runner.temp }}/check/flaky.txt
             ${{ runner.temp }}/check/*.log
-          retention-days: 7
+          retention-days: 1
 
   # Main's passes, shared (docs/CHECKS.md): each shard that passed leaves what it read and the functions it ran, and
   # they are pushed, one small file a check, to the branch check-passes (one commit, replaced every time; the passes of
@@ -275,6 +320,40 @@ jobs:
             -m "Main's passes at ${GITHUB_SHA:0:8}" -m "What each of main's checks read and ran at its last pass, for tools/check_cache.py (docs/CHECKS.md, Main's passes, shared)."
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" check-passes
           ls -la
+
+  # The metrics ledger (docs/LEARNING.md): one line for this commit of main, the numbers its shards measured, appended to
+  # metrics.jsonl on the branch check-metrics (made from the runners' history the first time: tools/metrics.py backfill),
+  # and the commit's numbers against the trend in the run's summary. It tells, it does not fail the run.
+  metrics:
+    needs: [plan, shard]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.shard.result != 'cancelled'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: metrics-*
+          path: metrics-in
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir ledger
+          if git fetch -q --depth 1 origin check-metrics 2>/dev/null; then git archive FETCH_HEAD | tar -x -C ledger
+          else MINE_REPO="$GITHUB_REPOSITORY" python3 tools/metrics.py backfill ledger/metrics.jsonl || true; fi
+          AT=$(date -u +%Y-%m-%dT%H:%M:%SZ) python3 tools/metrics.py append metrics-in ledger/metrics.jsonl
+          { echo '### Metrics against the trend'; echo '```'; python3 tools/metrics.py trend ledger/metrics.jsonl | grep -v '^note\|^better' | tail -40 || true; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          echo '{ "git": { "deploymentEnabled": false } }' > ledger/vercel.json
+          cd ledger
+          git init -q -b check-metrics
+          git add -A
+          git -c user.name=Mira190 -c user.email=163523387+Mira190@users.noreply.github.com commit -q \
+            -m "Main's metrics at ${GITHUB_SHA:0:8}" -m "The numbers main's checks measured, a line a commit, for tools/metrics.py (docs/LEARNING.md, The metrics ledger)."
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" check-metrics
 
   # A branch's result, where its session's tools/check.sh waits for it (docs/CHECKS.md, "Before landing, on the
   # runners"): every shard's lines and the verdict, one commit under the ref refs/checks/<commit checked>, which a

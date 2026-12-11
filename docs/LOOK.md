@@ -210,7 +210,7 @@ images/look/higashiyama-day.mp4, made with
 ### Follow-ups (issue 372)
 
 - **Glints on the rails.** The rails are their own material (`web/world.js` `railGlint`): each vertex carries its
-  rail's direction (`aRail`), written by `web/game/rail.js` `trackMesh` and, for the landmark rails swept by
+  rail's direction (`aRail`), worked out, for the landmark rails swept by
   `cities/<id>/rail.py` (material `rail_steel`: Tokyo, Sydney), worked out on load from each long thin triangle's
   longest edge (`railDirections`), and the rail's head takes the hair highlight of Kajiya and Kay
   (1989), sin(T, H) to the 90th, on the sun's light as its diffuse term has it (shadow, colour, angle). A track
@@ -1066,6 +1066,17 @@ What was built:
   built only once the camera is over 90 m and let go five seconds after it is back under 60 m. A phone's GPU peak
   (tools/mem_check.js) stays at the 268 MB it had without it; with it built at once it was 275, over the 270 budget.
   `?farcity=off` leaves the far skyline out, to compare.
+
+**At night, as bright as a photograph has them (issue 281).** From the air at 21:00 the far towers stood as dark boxes over a
+lit plain. They lit by a rule of their own, not the near buildings' (`buildings.js` occupancy): every far tower was an
+office, emptied to a tenth of its floors by 21:00, and once a storey was under a pixel its light was cut to 0.3 of its
+share so that a tower would not read as a pale block. Now a far tower takes the near rule (an office empties through the
+evening, a tower of flats or a hotel fills, each building 0.3 to 1.7 times the share), keeps the whole of its light at a
+distance, and lights its floors in groups a pixel or more high and its runs in groups a pixel or more wide (powers of
+two, so a group keeps its floors as the camera nears), each group lit at the building's share: bands of lit and dark
+floors, steady as the camera moves, rather than one even tone. Stills from 400 and 500 m at 18:30 and 21:00, before
+and after: `docs/images/far-lights-281-desktop.jpg`, and `docs/images/far-lights-281-phone.jpg` with a finer grouping
+(groups from 0.7 of a pixel) beside the one taken, for the owner to judge.
 
 ## Frame time by tier
 

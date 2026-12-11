@@ -7,6 +7,7 @@ renderbuffers). A beat is one of the episode's frames (and the title before the 
 its stills (of what a frame draws, the second heaviest: a thing drawn once is not the beat's cost). The budgets are in tools/budgets/<map>.json, a set for the desktop's tier, one for a phone's, and one for the device floor's laptop (medium, issue 220).
 
   tools/beat_budget.py check <samples.jsonl> <desktop|phone|medium> [--map shibuya]   exit 1 on a beat over its budget
+  tools/beat_budget.py recorded [--map shibuya]   exit 1 on a beat whose last recorded reading is over its budget
   tools/beat_budget.py set   <samples.jsonl>... <desktop|phone|medium> [--margin 0.1] the budgets from a play, or better from
                                                     several of the same code: each measure the median of them, the room
                                                     over it never under three times what they differed by (only their beats)
@@ -54,6 +55,11 @@ def beats(path):
         cv = s.get('canvas') or [1, 1]
         # the pixels the frame shades at least once, in canvases: every full-screen pass and every target the scene is drawn into
         s['px_x'] = round((s.get('pass_px', 0) + s.get('scene_px', 0)) / max(1, cv[0] * cv[1]), 2)
+        # the crowd's share apart (beat_count.js crowd_mb: the pictures of crowd characters loaded and drawn by nobody now):
+        # which of them a play has loaded is the play's, not the code's (issue 314)
+        for k in ('tex_mb', 'gpu_mb'):
+            if k in s and s.get('crowd_mb'):
+                s[k] = round(s[k] - s['crowd_mb'], 1)
         b = out.setdefault(beat_of(s), {})
         for k in SHOWN:
             v = s.get(k)
@@ -98,6 +104,25 @@ def main(a):
         print(__doc__); return 2
     cmd = a[0]
     path, B = load(m)
+    if cmd == 'recorded':
+        # every beat's last reading, as the budgets file keeps it ('at'), against that beat's budget: true in any clone,
+        # where the plays kept on this machine (static budget) are none. A budget set under what it last measured, or a
+        # reading recorded over its budget, is caught here rather than passing on "0 kept plays" (10 December 2026)
+        bad = n = 0
+        for dev, d in sorted(B.items()):
+            if not isinstance(d, dict) or 'beats' not in d:
+                continue
+            for name, b in d['beats'].items():
+                at = b.get('at') or {}
+                over = ['%s %s over %s' % (NAMES.get(k, k), fmt(k, at[k]), fmt(k, b[k])) for k in GATED if k in at and k in b and at[k] > b[k]]
+                n += 1
+                if over:
+                    bad += 1; print('FAIL %s %s: as last measured, %s' % (dev, name, '; '.join(over)))
+        if not n:
+            print('FAIL no beat recorded in %s' % path); return 1
+        if not bad:
+            print('ok   %d beats on every tier within their budgets as last measured' % n)
+        return 1 if bad else 0
     if cmd == 'table':
         for dev in ('phone', 'desktop', 'medium'):
             d = B.get(dev)

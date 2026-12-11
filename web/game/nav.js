@@ -761,23 +761,31 @@ window.OENav = (function () {
           if (t > fHi[q]) fHi[q] = t;
         }
       }
-      // ... spread over FOOT (a square: a max along the rows, then down the columns), so that a walker's
-      // feet find it from where the body meets the top's edge
+      // ... spread over FOOT round it (a circle: along each row the half width the circle has that far from the middle row,
+      // then down the columns), so that a walker's feet find it from where the body meets the top's edge. A square of
+      // FOOT reached 1.27 m across its corners, and round Hachiko's planters and the bed behind him a walker stood on the
+      // air up to a metre off their walls, on either tier (tools/tier_ground.js, December 2026)
       let any = false;
       if (anyInside) for (let q = 0; q < W * W && !any; q++) any = fHi[q] > -Infinity;
       let grid = null;
       if (any) {
         grid = new Float32Array(TPC * TPC * 2);
-        const H = TPC + 2 * FR, rowLo = new Float32Array(H * TPC), rowHi = new Float32Array(H * TPC);
-        for (let r = 0; r < H; r++) for (let c = 0; c < TPC; c++) {
-          const q = (r + APRON - FR) * W + c + APRON;
-          let a = -Infinity, b = -Infinity;
-          for (let d = -FR; d <= FR; d++) { if (fLo[q + d] > a) a = fLo[q + d]; if (fHi[q + d] > b) b = fHi[q + d]; }
-          rowLo[r * TPC + c] = a; rowHi[r * TPC + c] = b;
-        }
+        const H = TPC + 2 * FR, half = [];
+        for (let d = 0; d <= FR; d++) half.push(Math.floor(Math.sqrt(FR * FR - d * d) + 1e-9));
+        const rows = [...new Set(half)].map(w => {
+          const lo = new Float32Array(H * TPC), hi = new Float32Array(H * TPC);
+          for (let r = 0; r < H; r++) for (let c = 0; c < TPC; c++) {
+            const q = (r + APRON - FR) * W + c + APRON;
+            let a = -Infinity, b = -Infinity;
+            for (let d = -w; d <= w; d++) { if (fLo[q + d] > a) a = fLo[q + d]; if (fHi[q + d] > b) b = fHi[q + d]; }
+            lo[r * TPC + c] = a; hi[r * TPC + c] = b;
+          }
+          return [w, lo, hi];
+        });
+        const rowOf = half.map(w => rows.find(R => R[0] === w));
         for (let r = 0; r < TPC; r++) for (let c = 0; c < TPC; c++) {
           let a = -Infinity, b = -Infinity;
-          for (let d = 0; d <= 2 * FR; d++) { const i = (r + d) * TPC + c; if (rowLo[i] > a) a = rowLo[i]; if (rowHi[i] > b) b = rowHi[i]; }
+          for (let d = -FR; d <= FR; d++) { const R = rowOf[Math.abs(d)], i = (r + FR + d) * TPC + c; if (R[1][i] > a) a = R[1][i]; if (R[2][i] > b) b = R[2][i]; }
           grid[2 * (r * TPC + c)] = a; grid[2 * (r * TPC + c) + 1] = b;
         }
       }
@@ -962,7 +970,46 @@ window.OENav = (function () {
       }
       return z < base ? Math.max(z, base - 4) - 0.2 : base;
     };
-    for (const s of shown) col.add(s, footOf(s), (s[1] + s[3]) / 10, BUILDING, s[0], 10, 4); // (its rings in decimetres, s[4...])
+    // (its top where its roof is drawn: a flat roof with a parapet is drawn with its deck the parapet's height under the
+    // solid's top, the coping round it, buildings-geo.js parapetOf; the walk's solid ends at that deck, and what stands on
+    // the roof, a walker, a helicopter's skids, a jumper, stands on the deck drawn, not 1 to 1.2 m over it on the coping's
+    // height, docs/AIR.md. The coping itself is not a wall here: its ring is a few centimetres of the roof's edge)
+    const GEOB = window.OEBuildingsGeo, SMALL = !!(window.OEQuality && OEQuality.city && OEQuality.city().small);
+    const siOf = new Map(); D.B.s.forEach((s, i) => siOf.set(s, i));
+    // (a roof whose deck a landmark furnishes, SHIBUYA SKY's on Scramble Square, is stood on at the landmark's floor and the
+    // solid's top that meets it: no drop there, or its deck's floor stood 1.5 m under the landmark's, a step no walker
+    // climbs, and frame 4's player was held 50 m from the guide. Read where a landmark's solid stands on the roof: at its
+    // middle and eight points out towards its corners)
+    const lmOnRoof = s => {
+      const r = s[4], n = r.length / 2, zt = (s[1] + s[3]) / 10;
+      let cx = 0, cy = 0;
+      for (let k = 0; k < n; k++) { cx += r[2 * k] / 10; cy += r[2 * k + 1] / 10; }
+      cx /= n; cy /= n;
+      const pts = [[cx, cy]];
+      for (let q = 0; q < 8; q++) { const k = Math.floor(q * n / 8); pts.push([(cx + r[2 * k] / 10) / 2, (cy + r[2 * k + 1] / 10) / 2]); }
+      for (const [x, y] of pts) { const l = solid0.get(cellOf(x, y)); if (l) for (let i = 0; i < l.length; i += 2) if (l[i] <= zt + 2 && l[i + 1] >= zt - 0.5) return true; }
+      return false;
+    };
+    const roofDrop = s => { const d = GEOB && GEOB.parapetOf ? GEOB.parapetOf(D.B, siOf.get(s), SMALL) : 0; return d && !lmOnRoof(s) ? d : 0; };
+    // a deck over a road (buildings.json "decks", issue 212) is its slab, walked on at its walkway (floorAt: the top
+    // of a building within a step), its parapet where buildings-geo.js draws one (deckRuns: open at a stair's head, a
+    // walkway's end and an edge shared with another deck) and its canopy overhead, not one box from its underside to
+    // its canopy: from the head of its stairs there was nowhere to go
+    const deckSet = new Set(D.B.decks || []), siAt = new Map(D.B.s.map((s, i) => [s, i]));
+    for (const s of shown) {
+      const si = siAt.get(s);
+      if (!deckSet.has(si) || !GEOB || !GEOB.deckRuns) { col.add(s, footOf(s), (s[1] + s[3]) / 10 - roofDrop(s), BUILDING, s[0], 10, 4); continue; } // (its rings in decimetres, s[4...])
+      const zf = (s[1] + s[2]) / 10 + GEOB.DECK_SLAB, zt = (s[1] + s[3]) / 10, zp = zf + GEOB.DECK_PARA;
+      col.add(s, footOf(s), zf, BUILDING, s[0], 10, 4);
+      if (zt - zp >= 2.2) col.add(s, zt - 0.3, zt, BUILDING, s[0], 10, 4); // (its canopy)
+      for (const [x0, y0, x1, y1] of GEOB.deckRuns(D.B, si, s[4].map(q => q / 10))) {
+        const l = Math.hypot(x1 - x0, y1 - y0), m = Math.max(1, Math.ceil(l / 0.5));
+        for (let i = 0; i < m; i++) { // (the glass in half-metre boxes along its run)
+          const ax = x0 + (x1 - x0) * i / m, ay = y0 + (y1 - y0) * i / m, bx = x0 + (x1 - x0) * (i + 1) / m, by = y0 + (y1 - y0) * (i + 1) / m;
+          col.addBox(Math.min(ax, bx) - 0.06, Math.min(ay, by) - 0.06, Math.max(ax, bx) + 0.06, Math.max(ay, by) + 0.06, zf, zp, BUILDING, s[0]);
+        }
+      }
+    }
     // the posts a canopy (an arcade, a gate: pipeline/arcades.py) stands on, as buildings.js draws them
     const PH = OEBuildings.POST / 2;
     const passages = new Set((D.B.passages || []).map(i => D.B.s[i])); // (a building over a road through it stands on no posts: pipeline/road_passages.py)
@@ -1384,8 +1431,11 @@ window.OENav = (function () {
     // push a car's body circle (radius r, its bottom at z) out of the guard rails as drawn (addFences): a car driven at a
     // rail stops at it, as at a wall. Only the body's own step asks this (cars.js collide, follow); the queries that look
     // for a place at the kerb, the camera's and the sound's keep reading the world without the rails, as above (your own car set down at the kerb asks fenceHit, below, on its own). {x, y}
-    function pushFence(x, y, z, r, top = HEAD) {
-      return fence ? fence.depenetrate(x, y, r, z + KNEE, z + top) : { x, y };
+    // (bottom: where the body starts over its feet. A walker's starts at the knee, a lip under it stepped over; a car's
+    // starts at its body's underside, and a rail's lower bar at 0.4 m, at the knee's edge, went into the bonnet from the
+    // pavement: tools/car_rail.js, 11 December 2026)
+    function pushFence(x, y, z, r, top = HEAD, bottom = KNEE) {
+      return fence ? fence.depenetrate(x, y, r, z + bottom, z + top) : { x, y };
     }
     // move a walker whose feet are at z by (dx, dy), sliding along walls and round the cars
     // in `movers` (the traffic, which sets it) and the lamp posts and trunks in `posts`
@@ -1437,6 +1487,27 @@ window.OENav = (function () {
       if (bt > g) g = bt;
       const k = cellOf(x, y);
       if (k >= 0 && pierAt(k) > g) g = pierAt(k);
+      for (const s of stripsAt(x, y)) { const h = stripHeight(s, x, y); if (h != null && h <= z + 0.5 && h > g) g = h; }
+      decksAt(x, y, h => { if (h <= z + 0.5 && h > g) g = h; });
+      const l = solid0.get(k);
+      if (l) for (let i = 0; i < l.length; i += 2) if (l[i + 1] <= z + 0.5 && l[i + 1] > g) g = l[i + 1];
+      return g;
+    }
+    // the lowest a camera's eye may be at (x, y) near height z. groundBelow is a flying body's: the top of any building or
+    // pier over the point, whatever its height, so a helicopter never comes down under a roof. An eye under a viaduct, a
+    // deck or a station's slab is not under a roof it must be lifted onto: photo mode's lens was put on the Ginza line's
+    // deck, 8 m over the street it was turned on (tools/stray_play.js). Here a solid wholly over the eye is a ceiling; one
+    // the eye is inside lifts it out over the top, as groundBelow does
+    function eyeGround(x, y, z) {
+      let g = isWater(x, y) ? 0 : Math.max(0, terrain(x, y));
+      const u = under(x, y);
+      if (u !== null && g > z + 0.5) g = Math.max(0, u);
+      const bt = col.topAt(x, y, z + 0.5, BUILDING);
+      if (bt > g) g = bt;
+      const P = col.prismAt(x, y, BUILDING); // (a prism(pi) object, or null: the highest solid over the point)
+      if (P && P.zlo <= z + 0.5 && P.zhi > g) g = P.zhi; // (the eye inside it: out over its top)
+      const k = cellOf(x, y);
+      if (k >= 0 && pierAt(k) > g && pierAt(k) <= z + 0.5) g = pierAt(k);
       for (const s of stripsAt(x, y)) { const h = stripHeight(s, x, y); if (h != null && h <= z + 0.5 && h > g) g = h; }
       decksAt(x, y, h => { if (h <= z + 0.5 && h > g) g = h; });
       const l = solid0.get(k);
@@ -1556,7 +1627,7 @@ window.OENav = (function () {
     // (a guard rail in a circle of radius r between zlo and zhi: what a car set down at the kerb asks, game.js parkClear,
     // so that your car called to the kerb is not set down with a rail through it)
     const fenceHit = (x, y, r, zlo, zhi) => !!fence && fence.overlap(x, y, r, zlo, zhi);
-    const api = { addFences, setCamSolids, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
+    const api = { addFences, setCamSolids, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, eyeGround, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
     return api;
   }
   // a ceiling's cells from triangles [[x, y, z] x 3] (local metres) over the square (ax, ay) to + n * cell: each cell keeps the

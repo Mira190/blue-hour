@@ -96,6 +96,7 @@ window.OEJunctions = (function () {
   // red between its two turns (the walk's is longer: a wide box, and the crowd). SCR_URGED: with you on foot at its
   // kerb, the turn that cannot be passed over for your walk runs this long at most
   const SCR_CYCLE = 120, SCR_SHARE = 4.2, SCR_SPLIT = 0.57, SCR_GMIN = 7, SCR_GAP = 4, SCR_CLEAR = 2, SCR_URGED = 12;
+  const ZIP_RUN = 40;   // (m: a two-lane piece shorter than this into a junction whose one way on goes into one lane: both lanes zip)
   const NEAR = 12;      // (m: two junctions with signals whose lines are nearer than this run from one controller: follow)
   const COORD = 45;     // (m: two scrambles with less road than this between their lines run on one cycle: coordinate)
   const COORD_LAG = 0;  // (s: the lesser one's turns after the greater one's. None: its arm from the greater one is green through both of that one's turns instead, a.thru)
@@ -512,7 +513,7 @@ window.OEJunctions = (function () {
     });
     const innerLine = line => J.some(j => j.inner.has(line));
     if (midCrossings) { midAt(midCrossings.signals, true); midAt(midCrossings.zebra, false); }
-    // A level crossing (#355; the railway is rail.js's): where a track crosses a road at (x, y), w metres of rail
+    // A level crossing (#355; none on this map yet, tools/autopilot_step.js railStep lays one to check it): where a track crosses a road at (x, y), w metres of rail
     // corridor along the road. To the traffic it is a crossing between junctions with lights of its own: an arm for
     // the traffic heading for each end of the piece, its stop line 2.5 m short of the corridor, red while the
     // crossing is shut (state(): 'open', 'warning' for the first seconds of its alarm, when a car that can stop
@@ -632,7 +633,13 @@ window.OEJunctions = (function () {
       for (let ln = 0; ln < (two ? 2 : 1); ln++) if (a.exits.length && !a.exits.some(e => e.lanes.includes(ln))) {
         const e = a.exits.reduce((p, q) => (Math.abs(q.turn) < Math.abs(p.turn) ? q : p));
         e.lanes = e.lanes.concat(ln).sort();
-        if (e.lanes.length > 1 && !(lanesOf(L[e.m.line]) > 1 && L[e.m.line].len + laneRun(e.m.line, 1 - e.m.end) >= 60)) e.lanes = [ln]; // (no room for two side by side beyond: this lane's alone)
+        // (no room for two side by side beyond: this lane's alone, its cars moving across on the way up to the line, as a
+        // road that narrows is driven. Unless that leaves the other lane with no way on on a piece too short to move across
+        // on (ZIP_RUN): then both keep it and zip into the one lane beyond, conflict. Narrowed lane by lane, junction 800's
+        // arm 2 sent its one way on from lane 1, and the cars turning onto its 26 m from 109's fork came in lane 0 and
+        // stood there for good: none of that arm's cars went on in 8 minutes, issue 306. Zipped on a longer piece, at
+        // junction 812, the cars caught in its box held the drive to 109 three times in six: there they move across)
+        if (e.lanes.length > 1 && !(lanesOf(L[e.m.line]) > 1 && L[e.m.line].len + laneRun(e.m.line, 1 - e.m.end) >= 60) && !(la.len < ZIP_RUN && e.lanes.some(x => x !== ln && !a.exits.some(f => f !== e && f.lanes.includes(x))))) e.lanes = [ln];
       }
       a.lanes = two && a.exits.some(e => e.lanes.includes(1)) ? 2 : 1;
       return a.exits;
@@ -900,16 +907,23 @@ window.OEJunctions = (function () {
       const z = zoneEnd(j, o.k, o.m, k, m, r);
       if (z < 0) return true;
       if (z === Infinity || (o.m === m && o.k !== k)) return false; // (into the same lane of the same road: followed out, not crossed)
+      // (two lanes of one arm into a road with one: the second goes once the first, tail and all, is by where their two ways
+      // come together, and follows it out. Held until the first had gone by the last place they were near, the end of its
+      // way, it waited for the whole way across, and the fork they share passed a fifth fewer cars, issue 306)
+      if (o.k === k && (o.m & 15) === (m & 15) && zips(j, k, m)) { const z0 = zoneStart(j, o.k, o.m, k, m, r), p = progress(j, o); return z0 < 0 || (p >= 0 && p - (o.c.half || 2.4) > z0 + TAIL); }
       const p = progress(j, o);
       return p >= 0 && p - (o.c.half || 2.4) > z + TAIL;
     }
+    // two lanes of arm k going into one road with one lane between here and its next junction (exits: no lane left with no
+    // way on): they zip, one car at a time from either, as a road narrowed to one lane is driven
+    const zips = (j, k, m) => { const e = wayFor(j, k, m); return !!e && e.lanes.length > 1 && lanesOf(L[e.m.line]) < 2; };
     // a movement is its exit's arm and its lane: m + 16 * lane (mv() gives a car's)
     const wayFor = (j, k, m) => (j.arms[k].exits || []).find(e => e.m.i === (m & 15));
     const mv = (c, e) => e.m.i + (c.ln && e.lanes && e.lanes.includes(c.ln) ? 16 * c.ln : 0);
     function conflict(j, k, m, k2, m2) {
       if (k === k2 && (m >> 4) === (m2 >> 4)) return false; // one behind the other in a lane: the car ahead is braked for
       if (m === m2) return true;  // into the same road, from the same lane
-      if (k === k2 && (m & 15) === (m2 & 15)) return false; // side by side from one arm into the road's two lanes
+      if (k === k2 && (m & 15) === (m2 & 15) && !zips(j, k, m)) return false; // side by side from one arm into the road's two lanes
       // (side by side from one arm to two roads: where their ways across come close, by the ways below)
       const C = j.cx || (j.cx = new Map()), key = ((k * 32 + m) * 32 + k2) * 32 + m2;
       if (C.has(key)) return C.get(key);
@@ -1111,7 +1125,11 @@ window.OEJunctions = (function () {
       c.xBy = null; // (the car whose movement holds it out, when it is held: the traffic's graph of who waits on whom, actors.js knots)
       for (const o of j.active) {
         if (o.c === c || behind(o) || waitsOnMe(o) || knot(o) || forYou(o) || waived(o)) continue;
-        const long = (o.k !== k || (o.m >> 4) !== (m >> 4)) && (c.half > LONG || o.c.half > LONG) && !stood(o);
+        // (not two lanes of one arm zipping into one: a bus follows the car ahead of it there as anyone does. Held out of the
+        // box while any car from the lane beside it was in it, a bus at junction 812 stood 112 s as that lane's cars went by
+        // turns into the one lane beyond, issue 224)
+        const zip = o.k === k && (o.m & 15) === (m & 15) && zips(j, k, m);
+        const long = !zip && (o.k !== k || (o.m >> 4) !== (m >> 4)) && (c.half > LONG || o.c.half > LONG) && !stood(o);
         if (long && !j.scramble && !j.wideBox) { c.xBy = o.c; return 'cross'; }
         if (long ? zoneEnd(j, o.k, o.m, k, m, WIDE) >= 0 && !past(j, o, k, m, WIDE) : conflict(j, k, m, o.k, o.m) && !past(j, o, k, m) && !yields(j, o, a, e, k, m)) { c.xBy = o.c; return 'cross'; }
       }

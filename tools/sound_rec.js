@@ -52,7 +52,7 @@ function sinkFn(kind, meta, data) {
 function assemble() {
   const all = [...ctxs.values()].filter(c => c.chunks.length);
   if (!all.length) return null;
-  const RATE = all[0].rate, t0 = Math.min(...all.map(c => c.chunks[0].perf));
+  const RATE = all[0].rate, t0 = Array.from(all.map(c => c.chunks[0].perf)).reduce((m, v) => Math.min(m, v), Infinity);
   for (const c of all) {
     // (in the context's own frames, which run on without a gap while it runs: positions as whole samples, so no join
     // opens one. Only a context that stood still, suspended, is placed again by the clock, and only forward: a block's
@@ -66,7 +66,7 @@ function assemble() {
     }
     c.endPos = prevEnd; c.end = prevEnd / RATE;
   }
-  const frames = Math.ceil(Math.max(...all.map(c => c.endPos))) + 1, dur = frames / RATE;
+  const frames = Math.ceil(Array.from(all.map(c => c.endPos)).reduce((m, v) => Math.max(m, v), -Infinity)) + 1, dur = frames / RATE;
   const mix = new Float32Array(frames * 2);
   for (const c of all) {
     fs.closeSync(c.fd);
@@ -94,7 +94,7 @@ function assemble() {
   env.sort((a, b) => a[0] - b[0]);
   fs.writeFileSync(path.join(out, 'env.json'), JSON.stringify({ cols: ['t', 'music', 'street+music', 'story', 'street+music 1-4 kHz', 'story 1-4 kHz'], rows: env }));
   fs.writeFileSync(path.join(out, 'events.json'), JSON.stringify(events.map(e => Object.assign({}, e, { t: +((e.t - t0) / 1000).toFixed(3) })), null, 0));
-  const peaks = all.map(c => ({ rate: c.rate, seconds: +(c.end - c.chunks[0].at).toFixed(1), peak: Math.max(...c.chunks.map(k => k.pk)) }));
+  const peaks = all.map(c => ({ rate: c.rate, seconds: +(c.end - c.chunks[0].at).toFixed(1), peak: Array.from(c.chunks.map(k => k.pk)).reduce((m, v) => Math.max(m, v), -Infinity) }));
   return { seconds: dur, contexts: peaks };
 }
 

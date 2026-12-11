@@ -33,7 +33,7 @@ window.OEWeather = (function () {
     // gust 0..1 and the distance the air has travelled (metres, for whatever sways or drifts with it)
     uOeGlint: { value: 0 }, uOeLit: { value: 0 }, uOeSnow: { value: 0 }, uOeSnowfall: { value: 0 }, uOeFog: { value: 0 }, uOeFlash: { value: 0 }, uOeWind: { value: null },
     // the rain occlusion map (heights of the tops of things round the camera, from above) and its frame
-    uOeOcc: { value: null }, uOeOccBox: { value: null }, uOeOccOn: { value: 0 }, uOeOccBase: { value: 0 },
+    uOeOcc: { value: null }, uOeOccBox: { value: null }, uOeOccOn: { value: 0 }, uOeOccBase: { value: 0 }, uOeOccTilt: { value: null },
     // the tracks in lying snow round the player (trail(), below): how trodden each texel is, its frame (x0, y0 in the
     // map's metres, east and north; 1 / its width), and whether it is kept
     uOeTrail: { value: null }, uOeTrailBox: { value: null }, uOeTrailOn: { value: 0 } }; // (uOeTrailBox: a Vector4 from create(): three.js is not loaded yet here)
@@ -135,7 +135,7 @@ window.OEWeather = (function () {
   // ------------------------------------------------------------ shared GLSL
   const GLSL = `
 uniform float uOeWet; uniform float uOeRain; uniform float uOeT; uniform float uOeSnow; uniform float uOeSnowfall; uniform vec4 uOeWind; uniform float uOeGlint; uniform float uOeLit;
-uniform sampler2D uOeOcc; uniform vec4 uOeOccBox; uniform float uOeOccOn; uniform float uOeOccBase;
+uniform sampler2D uOeOcc; uniform vec4 uOeOccBox; uniform float uOeOccOn; uniform float uOeOccBase; uniform vec2 uOeOccTilt;
 uniform vec4 uOeTrailBox; uniform float uOeTrailOn;
 #ifndef OE_NO_TRAIL
 uniform sampler2D uOeTrail;
@@ -151,11 +151,12 @@ float oeTrail(vec3 p) {
   return textureLod(uOeTrail, uv, 0.0).r * smoothstep(0.0, 0.08, min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y)));
 #endif
 }
-// 1 where something stands over p (a roof, a deck, a tree) by more than lift metres, from the
-// occlusion map round the camera; 0 in the open or beyond the map
+// 1 where something stands over p (a roof, a deck, a tree, a wall the drops come past) by more than lift metres,
+// from the occlusion map round the camera; 0 in the open or beyond the map. The map looks up the line the drops
+// fall along, not straight up (issue 239): a point's place in it is where that line crosses the map's base height
 float oeCover(vec3 p, float lift) {
   if (uOeOccOn < 0.5) return 0.0;
-  vec2 uv = (p.xz - uOeOccBox.xy) / uOeOccBox.zw + 0.5;
+  vec2 uv = (p.xz + uOeOccTilt * (p.y - uOeOccBase) - uOeOccBox.xy) / uOeOccBox.zw + 0.5;
   if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 0.0;
   vec4 o = textureLod(uOeOcc, uv, 0.0);
   return o.a > 0.5 && p.y < o.r + uOeOccBase - lift ? 1.0 : 0.0;
@@ -214,6 +215,8 @@ vec2 oeRipple(vec2 xz, float camD) {
 { vec4 oeP = vec4(transformed, 1.0); vec3 oeNo = objectNormal;
 #ifdef USE_INSTANCING
   oeP = instanceMatrix * oeP; oeNo = mat3(instanceMatrix) * oeNo;
+#elif defined(USE_BATCHING)
+  oeP = batchingMatrix * oeP; oeNo = mat3(batchingMatrix) * oeNo;
 #endif
   vOeW = (modelMatrix * oeP).xyz; vOeN = normalize(mat3(modelMatrix) * oeNo); }`);
       // a material that projects its vertices itself (the far trees' cards, trees.js): its position is the world's
@@ -406,6 +409,7 @@ void main() {
   vec4 o = textureLod(uOeOcc, uv, 0.0);
   if (o.a < 0.5) return;
   p.y = o.r + uOeOccBase + 0.01;
+  p.xz -= uOeOccTilt * (p.y - uOeOccBase); // (where the line the drops fall along meets the top it found)
   float s = 0.05 + 0.13 * vLife + 0.04 * aSeed.z;
   vec3 wp;
   if (vKind < 0.5) wp = p + vec3(position.x, 0.0, position.y) * s * 1.4;
@@ -711,8 +715,22 @@ void main() {
     }
     occCam.up.set(0, 0, -1);
     if (!U.uOeOccBox.value) U.uOeOccBox.value = new THREE.Vector4(0, 0, 1, 1); // (THREE is there once the game starts, not when this file loads)
+    if (!U.uOeOccTilt.value) U.uOeOccTilt.value = new THREE.Vector2(0, 0);
     if (!U.uOeWind.value) U.uOeWind.value = new THREE.Vector4(0, 0, 0, 0);
-    const occBase = U.uOeOccBase, occBox = U.uOeOccBox, occOn = U.uOeOccOn;
+    const occBase = U.uOeOccBase, occBox = U.uOeOccBox, occOn = U.uOeOccOn, occTilt = U.uOeOccTilt;
+    // The line the drops fall along (issue 239). The streaks ride the wind near the ground and slant with it, but the cover
+    // map was drawn from straight above: rain fell on the lee side of a wall and under the far edge of an awning, where
+    // no drop slanting past could reach, and stopped short on the windward side under a roof's edge. The map is drawn
+    // looking up that line, its horizontal run a metre of height (tiltAim, eased over seconds and taken in steps of a
+    // sixteenth, so the still things' map is drawn again only when the slant has changed by that), sheared into its
+    // cameras' projection; every reader of the map (oeCover, the splashes, the focus's roof) looks along the same line.
+    // Snow drifts and settles by its own wind and keeps the map from straight above.
+    const TILT_Q = 16, TILT_MAX = 1, tiltAim = { x: 0, z: 0 }, tiltEase = { x: 0, z: 0 }, shear = new THREE.Matrix4();
+    function tilted(cam, tx, tz, D) { // the camera's projection sheared: a point's place in the map moved by its height over the base along the slant
+      if (!tx && !tz) return;
+      shear.set(1, 0, tx, tx * D, 0, 1, -tz, -tz * D, 0, 0, 1, 0, 0, 0, 0, 1); // (view x is the world's x, view y its -z, view z its height)
+      cam.projectionMatrix.multiply(shear); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    }
     U.uOeOcc.value = occRT ? occRT.texture : null;
     const occMat = new THREE.ShaderMaterial({
       uniforms: { uBase: occBase },
@@ -1090,7 +1108,7 @@ void main() {
 
     const api = {
       U, kinds: Object.keys(KINDS), tread, names: NAMES, meshes: { near, far, splash, fNear, fFar, deck }, occ: occRT, dress,
-      cover: Object.assign(coverStat, { size: T.occ, draw: (tSec, fresh) => { if (!occRT) return; if (fresh) stillKey = ''; renderOcc(tSec, false); } }), // (the cover map's draws by kind, and one drawn now: tools/rain_cover.js)
+      cover: Object.assign(coverStat, { size: T.occ, draw: (tSec, fresh) => { if (!occRT) return; if (fresh) stillKey = ''; renderOcc(tSec, false); }, hidden: () => hideList }), // (the cover map's draws by kind, and one drawn now: tools/rain_cover.js)
       get mode() { return mode; },
       get kind() { return kindOf(cur); },
       // how much a slow device has shed (0 nothing, 1 light, 2 off or, for a chosen weather, no drops):
@@ -1328,6 +1346,12 @@ void main() {
         splashMat.uniforms.uCount.value = Math.min(1, cur.rain * 1.1) * (0.25 + 0.75 * heavy);
         fNear.material.uniforms.uCount.value = Math.min(1, cur.snow * 1.2); fFar.material.uniforms.uCount.value = Math.min(0.5, cur.snow * 0.6); // (the far shell at half: more read as noise)
         shared.uWind.value.set(wx * 0.55, wz * 0.55); // the drops ride the wind near the ground (about half the 10 m wind)
+        { // the slant the cover map looks along: the drops' run over their fall at their mean speed, while it rains
+          const sp = near.material.uniforms.uSpeed.value, on = cur.rain > 0.01 && cur.snow < 0.01, k = Math.min(1, Math.max(0, dt) * 0.4);
+          const ax = on ? Math.max(-TILT_MAX, Math.min(TILT_MAX, wx * 0.55 / sp)) : 0, az = on ? Math.max(-TILT_MAX, Math.min(TILT_MAX, wz * 0.55 / sp)) : 0;
+          tiltEase.x += (ax - tiltEase.x) * (snap ? 1 : k); tiltEase.z += (az - tiltEase.z) * (snap ? 1 : k);
+          tiltAim.x = Math.round(tiltEase.x * TILT_Q) / TILT_Q; tiltAim.z = Math.round(tiltEase.z * TILT_Q) / TILT_Q;
+        }
         // the light on the drops: the haze's colour, brighter by day, warm from the city at night
         const fc = world.fog ? world.fog.color : new THREE.Color(0.7, 0.75, 0.8);
         shared.uCol.value.copy(fc).multiplyScalar(1.0 + 0.9 * day).add(new THREE.Color(0.16, 0.13, 0.09).multiplyScalar(1 - day));
@@ -1400,7 +1424,9 @@ void main() {
       occCam.lookAt(cx, cy, cz);
       occCam.near = 1; occCam.far = 1500 + Math.max(600, cy + 200);
       occCam.updateProjectionMatrix(); occCam.updateMatrixWorld();
-      occBox.value.set(cx, cz, 2 * OCC_R, -2 * OCC_R);
+      const tx = tiltAim.x, tz = tiltAim.z, tilt0 = occTilt.value.clone();
+      tilted(occCam, tx, tz, cy + 1500 - occBase.value);
+      occBox.value.set(cx, cz, 2 * OCC_R, -2 * OCC_R); occTilt.value.set(tx, tz);
       const hide = hidden(tSec).concat(people()), was = hide.map(o => o.visible);
       hide.forEach(o => { o.visible = false; });
       const prev = { rt: renderer.getRenderTarget(), auto: renderer.autoClear, alpha: renderer.getClearAlpha(), col: renderer.getClearColor(new THREE.Color()),
@@ -1415,11 +1441,12 @@ void main() {
         try {
           // (the still map's place: the cover map's when it was last drawn; kept while the cover map's square lies within it
           // and the height its depths are counted from is the same)
-          if (!stillJob && (!stillKey || !stillCtr || Math.abs(cx - stillCtr.cx) > STILL_M || Math.abs(cz - stillCtr.cz) > STILL_M || cy !== stillCtr.cy || tSec - stillAt > 6 || tSec < stillAt || (tSec - stillAt > 2 && treesNow() !== treesAt))) {
+          if (!stillJob && (!stillKey || !stillCtr || Math.abs(cx - stillCtr.cx) > STILL_M || Math.abs(cz - stillCtr.cz) > STILL_M || cy !== stillCtr.cy || tx !== stillCtr.tx || tz !== stillCtr.tz || tSec - stillAt > 6 || tSec < stillAt || (tSec - stillAt > 2 && treesNow() !== treesAt))) {
             if (tSec - sortAt > 2 || tSec < sortAt || !stillList.length) { sortCover(); sortAt = tSec; }
-            stillCtr = { cx, cz, cy };
+            stillCtr = { cx, cz, cy, tx, tz };
             stillCam.position.set(cx, cy + 1500, cz); stillCam.lookAt(cx, cy, cz);
             stillCam.near = occCam.near; stillCam.far = occCam.far; stillCam.updateProjectionMatrix(); stillCam.updateMatrixWorld();
+            tilted(stillCam, tx, tz, cy + 1500 - occBase.value);
             renderer.setRenderTarget(occStill); renderer.clear();
             stillJob = { i: 0, key, at: tSec, trees: treesNow(), list: stillList.filter(o => o.visible) };
           }
@@ -1460,13 +1487,13 @@ void main() {
       world.background = prev.bg; world.fog = prev.fog; world.overrideMaterial = prev.over; renderer.shadowMap.autoUpdate = prev.sh;
       hide.forEach((o, i) => { o.visible = was[i]; });
       if (stillOnly) { // (the still map alone this frame: the cover map, its place and its base as they were, the rest next frame)
-        occBox.value.copy(box0); occBase.value = base0;
+        occBox.value.copy(box0); occBase.value = base0; occTilt.value.copy(tilt0);
         return;
       }
       occOn.value = 1;
       // a roof over the camera's focus, read back without stalling the frame
       // (the map's v runs from +z at the bottom to -z at the top: occBox's negative depth)
-      const f = api.focus || c, px = Math.floor(((f.x - cx) / (2 * OCC_R) + 0.5) * T.occ), iy = Math.floor(((f.z - cz) / (-2 * OCC_R) + 0.5) * T.occ);
+      const f = api.focus || c, fh = f.y - occBase.value, px = Math.floor(((f.x + tx * fh - cx) / (2 * OCC_R) + 0.5) * T.occ), iy = Math.floor(((f.z + tz * fh - cz) / (-2 * OCC_R) + 0.5) * T.occ);
       if (read && px >= 0 && px < T.occ && iy >= 0 && iy < T.occ) {
         const base = occBase.value, fy = f.y, done = (h, a) => { const over = h + base - fy; cover = { roof: a > 0.5 && over > 0.4 && over < 12, h: over, at: tSec }; };
         (window.OEWorld && OEWorld.readAsync ? OEWorld.readAsync(renderer, occRT, px, iy, 1, 1, readBuf).then(b => done(b[0], b[3]))

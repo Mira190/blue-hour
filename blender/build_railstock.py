@@ -1,5 +1,5 @@
-"""The main-line rolling stock the cities' games share: a 20 m JR East commuter car (the E233 and E235
-families) and Sydney Trains' Waratah double-deck car, modelled in Blender from code from published
+"""The rolling stock of the lines through Shibuya (docs/RAIL.md): a 20 m JR East commuter car (the E233 and E235
+families) and the Tokyo Metro Ginza line's 1000 series, modelled in Blender from code from published
 dimensions and photographs, with ambient occlusion baked into the vertex colours, written as glTF binary
 for three.js (web/game/trains.js runs them; without this file it draws its own box models).
 
@@ -24,15 +24,13 @@ Yamanote, Keihin-Tohoku and Tokaido lines share one model.
                above the waist, its upper part a black glazed mask wrapped round the corners, the line's
                colour under it, the headlamp clusters at its lower corners, a snowplough skirt and a
                tight-lock coupler.
-    Waratah    Sydney Trains' A and B sets: 20.4 m over the couplers, 3.03 m wide, 4.41 m high; full
-               skirts to 0.4 m over the rail hiding the bogies; a vestibule over each bogie with a pair of
-               yellow plug doors a side; two decks between them, each one band of dark glass with slim
-               black pillars; a cab leaning back from a yellow nose, its wrap-round windscreen in a black
-               mask.
+    Ginza      the Ginza line's 1000 series (2012): 16 m over the couplers, a body of 15.6 m, 2.55 m wide, 3.465 m
+               to the roof; three pairs of doors a side; lemon yellow all over with a red-lead roof, a rounded cab with
+               one wide windscreen and two LED head lamps high on its face; standard gauge bogies with a third-rail
+               shoe each side and no pantograph.
 
-Sources: the Japanese Wikipedia articles on the E233 and E235 series (the railway's tables: lengths,
-widths, heights, floor, door widths and spacing, bogie centres, wheelbase, wheels) and Wikipedia's
-Sydney Trains A & B sets article; photographs on Wikimedia Commons for the faces, roofs, underfloor
+Sources: the Japanese Wikipedia articles on the E233 and E235 series and the Tokyo Metro 1000 series (the railways' tables: lengths,
+widths, heights, floor, door widths and spacing, bogie centres, wheelbase, wheels); photographs on Wikimedia Commons for the faces, roofs, underfloor
 equipment and bogies. What the tables do not give is read off photographs and is approximate. No logo,
 lettering or number of either railway is reproduced.
 """
@@ -77,6 +75,9 @@ def materials():
     material("Top", "#8fc31f", rough=0.35, metal=0.1)
     material("Face", "#8fc31f", rough=0.3, metal=0.1, coat=0.5)
     material("FaceLow", "#d6d9db", rough=0.35, metal=0.3)           # the cab face's lower part
+    material("Body", "#ffd400", rough=0.32, metal=0.15, coat=0.4)  # a painted body (the Ginza line's lemon yellow), painted by the game
+    material("RoofPaint", "#a5452c", rough=0.6, metal=0.1)          # a painted roof (the Ginza line's red lead)
+    material("WindowG", "#1a2a30", rough=0.05, metal=0.3)           # the Ginza cars' windows (their own saloon)
 
 
 # ------------------------------------------------------------ the body: sections, walls with openings, cab
@@ -214,6 +215,27 @@ def pane(mat, inset=0.0):
     return f
 
 
+# the LED displays (pipeline/rail_led.py, web/assets/vehicles/railstock_led.webp): a display's face is mapped onto one
+# row of the picture, the front display on its first 576 of 1,024 pixels and the side one on the next 384; the page
+# picks the stock's row and its language (trains.js LED_ROWS). The text reads left to right as you face it
+LED_F, LED_S0, LED_S1 = 576 / 1024, 576 / 1024, 960 / 1024
+
+
+def led_front(m, M, w, h, dx):
+    """A front display w by h on a cab's face: the quad at dx along the face's normal (+x) of the frame M."""
+    from mathutils import Vector
+    ids = [m.vert(M @ Vector(p)) for p in ((dx, -w / 2, -h / 2), (dx, w / 2, -h / 2), (dx, w / 2, h / 2), (dx, -w / 2, h / 2))]
+    m.face(ids, "Display", False, [(0, 0), (LED_F, 0), (LED_F, 1), (0, 1)])
+
+
+def led_side(m, side, xc, y, z, w, h):
+    """A side display w by h centred at (xc, y, z), facing out on its side: read from outside, left to right runs to -x
+    on the left side (+y) and to +x on the right."""
+    a, b = (xc + w / 2, xc - w / 2) if side > 0 else (xc - w / 2, xc + w / 2)
+    ids = [m.vert(p) for p in ((a, y, z - h / 2), (b, y, z - h / 2), (b, y, z + h / 2), (a, y, z + h / 2))]
+    m.face(ids, "Display", False, [(LED_S0, 0), (LED_S1, 0), (LED_S1, 1), (LED_S0, 1)])
+
+
 def rrect_panel(mesh, mat, side, y, xc, zc, w, h, rc, t=0.006, seg=4):
     """A thin rounded-rectangle panel standing proud of a wall at y (outward by side)."""
     pts = []
@@ -252,7 +274,7 @@ def helix(mesh, mat, c, r, h, turns, wire):
 
 
 # ------------------------------------------------------------ shared running gear and roof kit
-def wheelset(m, x, gauge_y=0.585, r=0.43):
+def wheelset(m, x, gauge_y=0.585, r=0.43):  # (gauge_y: the wheels' treads apart, half: 1,067 mm track 0.585, 1,435 mm 0.77)
     for s in (1, -1):
         y = s * gauge_y
         cyl(m, "Wheel", r, 0.13, T((x, y, r), (HALF, 0, 0)), segs=24)                    # tread
@@ -262,10 +284,10 @@ def wheelset(m, x, gauge_y=0.585, r=0.43):
     cyl(m, "Wheel", 0.08, 1.3, T((x, 0, r), (HALF, 0, 0)), segs=10)                        # axle
 
 
-def bogie(m, xc, wb=2.1, motor=True, frame_y=1.0, top=0.95):
+def bogie(m, xc, wb=2.1, motor=True, frame_y=1.0, top=0.95, gauge_y=0.585):
     for dx in (-wb / 2, wb / 2):
         x = xc + dx
-        wheelset(m, x)
+        wheelset(m, x, gauge_y)
         for s in (1, -1):
             y = s * frame_y
             box(m, "Bogie", (0.36, 0.22, 0.26), T((x, y, 0.43)), bevel=0.02)                # axle box
@@ -443,7 +465,7 @@ def build_commuter(role):
         for xc in C_DOORS:
             box(m, "Steel", (1.45, 0.025, 0.018), T((xc, side * (hw + 0.012), 3.0)))
         box(m, "Black", (0.95, 0.03, 0.22), T((-4.82 if side > 0 else 4.82, side * (hw + 0.015), 2.95 - 0.0)), bevel=0.01)
-        box(m, "Display", (0.86, 0.01, 0.15), T((-4.82 if side > 0 else 4.82, side * (hw + 0.031), 2.95)))
+        led_side(m, side, -4.82 if side > 0 else 4.82, side * (hw + 0.032), 2.95, 0.86, 0.15)
         # the car's lower edge: a black sill line
         box(m, "Black", (L - (0.5 if head else 0.1), 0.012, 0.025), T((-0.25 if head else 0, side * 1.468, 1.075)))
     xs = sorted(x for x in xs_all if -xe - 1e-6 <= x <= x_nose + 1e-6)
@@ -533,7 +555,7 @@ def cab_commuter(m, body):
     on_face("Screen", 2.2, 1.05, 0, 2.38, d=0.004)
     on_face("Black", 2.26, 1.11, 0, 2.38, d=0.0)
     on_face("Black", 1.5, 0.24, 0, 3.15, d=0.003)
-    on_face("Display", 1.38, 0.16, 0, 3.15, d=0.009)
+    led_front(m, T((fx(3.15) + 0.009, 0, 3.15), (0, -ang, 0)), 1.38, 0.16, 0.0)
     for s in (1, -1):  # the wipers, parked
         tube(m, "Black", [(fx(1.92) + 0.03, s * 0.55, 1.92), (fx(2.1) + 0.03, s * 0.05, 2.05)], 0.012, segs=5)
         # headlamp cluster: a black housing with two round lamps and the tail lamp beside them
@@ -562,132 +584,124 @@ def cab_commuter(m, body):
         tube(m, "Rubber", [(9.75, s * 0.35, 0.95), (9.98, s * 0.38, 0.8), (10.05, s * 0.36, 0.62)], 0.025, segs=6)
 
 
-# ------------------------------------------------------------ the Waratah double-deck car
-W = dict(L=19.9, hw=1.515, z0=0.42, z1=3.62, top=4.41, floor=1.15, bogies=7.2, wb=2.5)
-W_RUNGS = [(1.40, 0.39), (1.48, 0.395), (1.505, 0.405), (1.515, 0.42),
-           (1.515, 1.2), (1.515, 1.3), (1.515, 2.04), (1.515, 2.66), (1.515, 3.46), (1.515, 3.62),
-           (1.50, 3.75), (1.46, 3.90), (1.39, 4.04), (1.29, 4.16), (1.15, 4.27), (0.98, 4.35), (0.77, 4.40), (0.5, 4.41)]
+# ------------------------------------------------------------ the Ginza line's 1000 series (Tokyo Metro, 2012)
+# Our own build to the published figures (docs/RAIL.md): 16 m over the couplers, a body of 15.6 m, 2.55 m wide, 3.465 m
+# to the roof over the rail, three pairs of doors a side; aluminium painted lemon yellow all over ("Body"), the roof in a
+# red-lead colour ("RoofPaint"), a thin orange line under the windows ("Band") and a dark blue one under it ("Band2");
+# a rounded cab with one wide windscreen, two LED head lamps high on the face and the tail lamps low; standard gauge
+# (1,435 mm) bogies with a third-rail collector shoe on each side, and no pantograph (600 V from the third rail).
+G = dict(L=15.6, hw=1.275, z0=1.0, z1=2.8, top=3.465, floor=1.0, bogies=5.25, wb=2.0)
+G_RUNGS = [(1.08, 0.86), (1.17, 0.865), (1.22, 0.885), (1.255, 0.92), (1.27, 0.96), (1.275, 1.0),
+           (1.275, 1.55), (1.275, 1.62), (1.275, 1.72), (1.275, 2.62), (1.275, 2.8),
+           (1.265, 2.9), (1.24, 3.0), (1.2, 3.09), (1.13, 3.18), (1.03, 3.26), (0.88, 3.34), (0.66, 3.41),
+           (0.38, 3.45), (0.12, 3.465)]
+G_DOORS = [-5.1, 0.0, 5.1]
+G_NOSE = 7.35
 
 
-def band_of_glass(n, pane_w, pitch, pillar="Black"):
-    def f(mesh, side, yb, xa, xb, za, zb):
-        pane("Window")(mesh, side, yb, xa, xb, za, zb)
-        for k in range(1, n):
-            x = xa + (xb - xa) * k / n
-            box(mesh, pillar, (0.07, 0.03, zb - za), T((x, yb + side * 0.012, (za + zb) / 2)))
-    return f
-
-
-def build_waratah(role):
+def build_ginza(role):
     m = Mesh()
-    L, hw, z0, z1, top = W["L"], W["hw"], W["z0"], W["z1"], W["top"]
+    L, hw, z0, z1, top = G["L"], G["hw"], G["z0"], G["z1"], G["top"]
     head = role == "head"
     xe = L / 2
-    x_nose = 9.0 if head else xe
-
-    def mat_up(y, z):
-        return "Roof" if abs(y) < 1.2 else "Steel"
-    body = Body(m, W_RUNGS, z0, z1, hw, lambda y, z: "Steel", mat_up)
+    x_nose = G_NOSE if head else xe
+    body = Body(m, G_RUNGS, z0, z1, hw, lambda y, z: "Body", lambda y, z: "RoofPaint" if z > 3.25 and abs(y) < 1.0 else "Body")
+    wins = [(-7.3, -6.05), (-3.95, -1.0), (1.0, 3.95)] + ([] if head else [(6.05, 7.3)])
+    wz0, wz1 = 1.72, 2.62
     xs_all = set()
     for side in (1, -1):
         y = side * hw
-        ops = [(-5.25, 5.25, 1.2, 2.04, 0.03, "Black", band_of_glass(5, 1.98, 2.04)),
-               (-5.25, 5.25, 2.66, 3.46, 0.03, "Black", band_of_glass(5, 1.98, 2.04))]
-        for xc in (-6.95, 6.95):
+        ops = [(xa, xb, wz0, wz1, 0.03, "Black", pane("WindowG")) for (xa, xb) in wins]
+        for xc in G_DOORS:
             def door(mesh, sd, yb, a, b, za, zb, xc=xc):
-                door_pair(mesh, sd, yb, xc, za, zb, b - a, win=(0.55, 0.42, 1.25))
-            ops.append((xc - 0.8, xc + 0.8, W["floor"], 3.16, 0.025, "Black", door))
-        for xc in ([-8.85] if head else [-8.85, 8.85]):
-            ops.append((xc - 0.42, xc + 0.42, 2.28, 3.1, 0.03, "Black", pane("Window")))
+                door_pair(mesh, sd, yb, xc, za, zb, b - a, win=(0.6, 0.38, 0.62), leaf="Body")
+            ops.append((xc - 0.65, xc + 0.65, G["floor"], 2.82 if z1 > 2.82 else z1 - 0.02, 0.03, "Body", door))
         if head:
-            ops.append((7.9, 8.38, 1.9, 3.0, 0.03, "Black", pane("Window")))
-        xs, zs = wall(m, side, y, -xe, x_nose, z0, z1, ops, "Steel", zextra=[z for _, z in body.r])
+            ops.append((6.05, 6.55, wz0, wz1, 0.03, "Black", pane("WindowG")))   # the cab's side window
+        xs, zs = wall(m, side, y, -xe, x_nose, z0, z1, ops, "Body", zextra=[z for _, z in body.r])
         xs_all |= set(xs)
         body.add_wall_zs(zs)
-        # the yellow line along the foot of the side, and a black sill under the doors
-        a = -xe + 0.1
-        for g0, g1 in [(-7.75, -6.15), (6.15, 7.75), (x_nose - 0.05, x_nose)]:
-            if g0 - a > 0.02:
-                box(m, "Door", (g0 - a, 0.004, 0.05), T(((a + g0) / 2, side * (hw + 0.002), 0.66)))
-            a = g1
-        box(m, "Steel", (L - (1.6 if head else 0.2), 0.03, 0.03), T((-0.8 if head else 0, side * 1.47, 3.95)))  # rain strip
-        box(m, "Black", (0.9, 0.025, 0.2), T((-4.0 * side, side * (hw + 0.012), 3.53)), bevel=0.01)
-        box(m, "Display", (0.82, 0.01, 0.13), T((-4.0 * side, side * (hw + 0.027), 3.53)))
+        gaps = [(xc - 0.65, xc + 0.65) for xc in G_DOORS]
+
+        def strip(mat, za, zb, xa=-xe + 0.05, xb=x_nose - 0.02, t=0.003):
+            a = xa
+            for g0, g1 in sorted(g for g in gaps if g[1] > xa and g[0] < xb) + [(xb, xb)]:
+                if g0 - a > 0.02:
+                    box(m, mat, (g0 - a, t, zb - za), T(((a + g0) / 2, side * (hw + t / 2), (za + zb) / 2)))
+                a = max(a, g1)
+        strip("Band", 1.62, 1.68)
+        strip("Band2", 1.55, 1.6)
+        box(m, "Black", (0.8, 0.03, 0.18), T((-2.55 if side > 0 else 2.55, side * (hw + 0.015), 2.72)), bevel=0.01)
+        led_side(m, side, -2.55 if side > 0 else 2.55, side * (hw + 0.032), 2.72, 0.72, 0.12)
+        box(m, "Black", (L - (0.5 if head else 0.1), 0.012, 0.02), T((-0.25 if head else 0, side * (hw - 0.005), 0.96)))
     xs = sorted(x for x in xs_all if -xe - 1e-6 <= x <= x_nose + 1e-6)
     body.skin(xs)
-    body.cap(body.ring(-xe), lambda z: "Steel", flip=True)
+    body.cap(body.ring(-xe), lambda z: "Body", flip=True)
     for e in ([-1] if head else [-1, 1]):
         if e > 0:
-            body.cap(body.ring(xe), lambda z: "Steel")
+            body.cap(body.ring(xe), lambda z: "Body")
         x = e * xe
-        box(m, "Black", (0.06, 1.3, 2.4), T((x + e * 0.03, 0, 2.4)))
-        for k in range(4):
-            box(m, "Rubber", (0.05, 1.2 - k * 0.02, 2.3 - k * 0.02), T((x + e * (0.08 + k * 0.05), 0, 2.4)), bevel=0.012)
-        box(m, "Under", (0.5, 0.25, 0.22), T((x + e * 0.1, 0, 0.85)))
+        box(m, "Black", (0.06, 1.1, 1.9), T((x + e * 0.03, 0, 1.95)))
+        for k in range(3):
+            box(m, "Rubber", (0.05, 1.0 - k * 0.02, 1.82 - k * 0.02), T((x + e * (0.08 + k * 0.05), 0, 1.95)), bevel=0.012)
+        box(m, "Under", (0.45, 0.2, 0.18), T((x + e * 0.12, 0, 0.74)))
     if head:
-        cab_waratah(m, body)
-    for x in (-7.6, 7.6) if not head else (-7.6, 6.4):
-        aircon(m, x, top - 0.03, length=2.8, width=2.0, h=0.14, fans=(-0.6, 0.6))
-    if role == "pan":
-        pantograph(m, 3.6, top - 0.02, 5.25)
-        for s in (1, -1):
-            tube(m, "Panto", [(3.6, s * 0.45, top + 0.12), (3.6, s * 0.6, top + 0.02), (-5.8, s * 0.6, top + 0.0)], 0.03, segs=8)
-    for xc in (-W["bogies"], W["bogies"]):
-        bogie(m, xc, W["wb"], motor=role != "head", frame_y=1.0, top=0.9)
+        cab_ginza(m, body)
+    aircon(m, 0.0, top, length=3.4, width=1.8, h=0.26)
+    motor = role in ("pan", "mid")
+    for xc in (-G["bogies"], G["bogies"]):
+        bogie(m, xc, G["wb"], motor=motor, frame_y=0.95, top=0.82, gauge_y=0.77)
+        for sy in (1, -1):   # the third-rail collector shoe, on a beam off the axle boxes, each side
+            box(m, "Under", (0.5, 0.06, 0.05), T((xc, sy * 1.12, 0.3)))
+            box(m, "Rubber", (0.28, 0.12, 0.04), T((xc, sy * 1.2, 0.2)))
+    kit = [(-4.2, -2.6, 0.42, 1, 0.7, True), (-2.2, -0.7, 0.4, 1, 0.6, False), (0.7, 2.2, 0.45, 1, 0.75, motor),
+           (2.6, 4.0, 0.36, 1, 0.55, False), (-4.0, -2.4, 0.38, -1, 0.6, False), (-1.8, 0.4, 0.44, -1, 0.75, True),
+           (1.0, 3.8, 0.4, -1, 0.65, False)]
+    under_kit(m, kit, 0.84)
     return m
 
 
-def cab_waratah(m, body):
-    hw, top = W["hw"], W["top"]
-    x0, rc = 9.0, 0.85
-    thetas = [i / 9 * math.radians(80) for i in range(10)]
-    rake, zr = 0.95, 1.3
-
-    def zone(y, z):
-        if z < 1.3:
-            return "Face"
-        if z < 3.55:
-            return "Mask"
-        return "Face"
+def cab_ginza(m, body):
+    """The cab at +x: rounded in plan and only a little raked, all in the body's yellow; one wide windscreen in a black
+    frame, the destination display over it, two LED head lamps high at the face's corners and the tail lamps low."""
+    hw, top = G["hw"], G["top"]
+    x0, rc = G_NOSE, 0.42
+    thetas = [i / 8 * math.radians(86) for i in range(9)]
+    rake, zr = 0.06, 1.7
     rings = []
     for th in thetas:
         inset = rc * (1 - math.cos(th))
-        f = math.sin(th)
-        top_in = 0.55 * (1 - math.cos(th))
-        rings.append(body.ring(x0 + rc * f, (hw - inset) / hw,
-                               zf=lambda z, ti=top_in: z - ti * max(0.0, z - 3.0) / (top - 3.0),
-                               xf=lambda z, f=f: -rake * f * f * max(0.0, z - zr) / (top - zr)))
-    body.loft_rings(rings, zone)
-    body.cap(rings[-1], lambda z: zone(0, z))
+        rings.append(body.ring(x0 + rc * math.sin(th), (hw - inset) / hw,
+                               zf=lambda z, ti=0.22 * (1 - math.cos(th)): z - ti * max(0.0, z - 2.75) / (top - 2.75),
+                               xf=lambda z, f=math.sin(th): -rake * f * max(0.0, z - zr) / (top - zr)))
+    body.loft_rings(rings, lambda y, z: "RoofPaint" if z > 3.3 and abs(y) < 0.9 else "Body")
+    body.cap(rings[-1], lambda z: "Body")
     xt = x0 + rc * math.sin(thetas[-1])
-    ang = math.atan(rake / (top - zr))
 
     def fx(z):
         return xt - rake * max(0.0, z - zr) / (top - zr)
+    ang = math.atan(rake / (top - zr))
 
-    def on_face(mat, w, h, y, z, d=0.006, depth=0.01):
-        box(m, mat, (depth, w, h), T((fx(z) + d, y, z), (0, -ang if z > zr else 0, 0)))
-    on_face("Screen", 2.3, 1.25, 0, 2.55, d=0.006)
-    on_face("Black", 1.5, 0.22, 0, 3.38, d=0.004)
-    on_face("Display", 1.38, 0.15, 0, 3.38, d=0.009)
+    def on_face(mat, w, h, y, z, d=0.006, depth=0.01, bevel=0.0):
+        box(m, mat, (depth, w, h), T((fx(z) + d, y, z), (0, -ang if z > zr else 0, 0)), bevel=bevel)
+    on_face("Black", 1.72, 1.0, 0, 2.2, d=0.0)
+    on_face("Screen", 1.64, 0.92, 0, 2.2, d=0.004)
+    on_face("Black", 1.08, 0.18, 0, 2.9, d=0.002)
+    led_front(m, T((fx(2.9) + 0.008, 0, 2.9), (0, -ang if 2.9 > zr else 0, 0)), 0.99, 0.11, 0.0)   # (at the picture's 9 to 1)
+    on_face("Band", 2.2, 0.06, 0, 1.65, d=0.003)
+    on_face("Band2", 2.2, 0.05, 0, 1.575, d=0.003)
     for s in (1, -1):
-        tube(m, "Black", [(fx(2.0) + 0.03, s * 0.6, 2.0), (fx(2.2) + 0.03, s * 0.08, 2.18)], 0.012, segs=5)
-        box(m, "Black", (0.05, 0.5, 0.22), T((xt + 0.01, s * 0.95, 1.0)), bevel=0.02)
-        for dy in (-0.11, 0.11):
-            cyl(m, "Lamp", 0.065, 0.03, T((xt + 0.035, s * 0.95 + dy, 1.0), (0, HALF, 0)), segs=16)
-        box(m, "LampTail", (0.03, 0.12, 0.06), T((xt + 0.035, s * 0.6, 1.0)))
-    # the anti-climber, coupler and obstacle deflector
-    box(m, "Under", (0.25, 2.4, 0.22), T((xt + 0.05, 0, 0.62)), bevel=0.02)
-    for k in range(3):
-        box(m, "Black", (0.03, 2.3, 0.025), T((xt + 0.18, 0, 0.55 + k * 0.07)))
-    secs = [[(x, -w / 2, 0.2), (x, w / 2, 0.2), (x, w / 2, 0.45), (x, -w / 2, 0.45)] for (x, w) in ((xt - 0.6, 2.7), (xt + 0.05, 2.4), (xt + 0.3, 1.6))]
-    loft(m, "Under", secs, caps=True, smooth=False)
-    box(m, "Under", (0.7, 0.18, 0.16), T((xt + 0.35, 0, 0.85)))
-    box(m, "Bogie", (0.2, 0.34, 0.34), T((xt + 0.68, 0, 0.85)), bevel=0.02)
+        box(m, "Black", (0.05, 0.28, 0.2), T((fx(2.95) + 0.006, s * 0.82, 2.95), (0, -ang, 0)), bevel=0.02)
+        for dy in (-0.06, 0.06):
+            cyl(m, "Lamp", 0.05, 0.03, T((fx(2.95) + 0.03, s * 0.82 + dy, 2.95), (0, HALF, 0)), segs=14)
+        box(m, "LampTail", (0.03, 0.2, 0.07), T((fx(1.3) + 0.02, s * 0.8, 1.3)))
+        tube(m, "Steel", [(xt - 0.25, s * 1.15, 1.2), (xt - 0.16, s * 1.19, 1.2), (xt - 0.16, s * 1.19, 2.4), (xt - 0.25, s * 1.15, 2.4)], 0.013, segs=6)
+    box(m, "Under", (0.08, 2.0, 0.32), T((xt + 0.02, 0, 0.62)), bevel=0.02)               # the skirt
+    box(m, "Under", (0.6, 0.16, 0.13), T((xt + 0.2, 0, 0.74)))
+    box(m, "Bogie", (0.16, 0.28, 0.28), T((xt + 0.5, 0, 0.74)), bevel=0.02)                 # the coupler's head
 
 
-# ------------------------------------------------------------ build, bake, export
-TYPES = {"Commuter": build_commuter, "Waratah": build_waratah}
+TYPES = {"Commuter": build_commuter, "Ginza": build_ginza}
 ROLES = {"Head": "head", "Mid": "mid", "Pan": "pan"}
 
 
@@ -711,7 +725,7 @@ def build_all():
             name = f"{t}_{r}"
             ob = fn(role).build(name)
             weld(ob)
-            ob.location = V.to_blender((0, (k * 3 + j) * 6.0, 0))
+            ob.location = V.to_blender((0, (k * 3 + j) * 10.0, 0))
             objs[name] = ob
     return objs
 
@@ -733,8 +747,9 @@ def main():
         os.makedirs(a.preview, exist_ok=True)
         stage_preview(a.samples, (1280, 720))
         shots = [("commuter_head", (16, -9, 2.2), (5, 0, 1.9), 35), ("commuter_side", (0, -11, 1.8), (0, 0, 1.9), 40),
-                 ("commuter_pan", (4, 7.5 - 12 + 6 * 2, 4.5), (4, 12, 3.0), 30), ("commuter_low", (11.5, -3.2, 0.6), (6.5, 0, 0.8), 40),
-                 ("waratah_head", (17, 18 - 9, 2.2), (6, 18, 2.2), 35), ("waratah_side", (0, 24 - 13, 2.0), (0, 24, 2.2), 40)]
+                 ("commuter_pan", (4, 15.5, 4.5), (4, 20, 3.0), 30), ("commuter_low", (11.5, -3.2, 0.6), (6.5, 0, 0.8), 40),
+                 ("ginza_head", (13, 30 - 8, 2.0), (4.5, 30, 1.8), 35), ("ginza_side", (0, 40 - 9, 1.7), (0, 40, 1.7), 40),
+                 ("ginza_low", (9.5, 30 - 2.8, 0.5), (5.5, 30, 0.7), 40)]
         for name, loc, tgt, lens in shots:
             V.camera("Cam", loc, tgt, lens)
             V.render(os.path.join(a.preview, f"{name}.jpg"))

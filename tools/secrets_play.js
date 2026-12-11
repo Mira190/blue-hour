@@ -61,9 +61,12 @@ const ok = m => console.log('ok  ', m);
   const hold = async on => {
     if (!phone) { await p.keyboard[on ? 'down' : 'up']('KeyW'); return; }
     // (the stick is on the screen once nothing is over the walk: a word said, the notebook's slip coming in)
-    await p.waitForFunction(() => { const e = document.getElementById('gt-joy'); const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return e && e.getBoundingClientRect().width > 0; }, null, { timeout: 60000, polling: 250 }).catch(() => {});
+    // (and not under a cut or the arrival still playing: the walk's opening was skipped by a Space pressed at a time of the
+    // wall's, and on a slow runner it was still on, the touch controls put away under it: 'no stick on the phone', main at
+    // 71aea039. A player's tap skips them; so does the game's own settle)
+    await p.waitForFunction(() => { const e = document.getElementById('gt-joy'); const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); if (g.cine && g.cine.active && g.cine.skip) g.cine.skip(); if (g.arriving && g.arriving() && g.settleArrival) g.settleArrival(); g.frame(0.05); return e && e.getBoundingClientRect().width > 0; }, null, { timeout: 60000, polling: 250 }).catch(() => {});
     const j = await p.locator('#gt-joy').boundingBox();
-    if (!j) return fail('no stick on the phone');
+    if (!j) return fail(`no stick on the phone (${await p.evaluate(() => { const g = window.__game, st = document.getElementById('game-stage'), e = document.getElementById('gt-joy'), t = document.getElementById('g-touch'); return JSON.stringify({ mode: g.player.mode, cine: g.cine && g.cine.active ? g.cine.label || true : false, arriving: !!(g.arriving && g.arriving()), dlg: !!g.dlg.open, title: !document.getElementById('g-title').hidden, stage: st ? st.className : '', joyHidden: !!(e && e.hidden), touchHidden: !!(t && t.hidden), touchDisplay: t ? getComputedStyle(t).display : '' }); }).catch(() => '')})`);
     if (!cdp) cdp = await ctx.newCDPSession(p);
     const cx = j.x + j.width / 2, cy = j.y + j.height / 2;
     if (!on) return cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -188,7 +191,7 @@ const ok = m => console.log('ok  ', m);
     g.world.traverse(q => { if (q.isMesh && !q.isSkinnedMesh && q.geometry && q.geometry.attributes.position && q.geometry.attributes.position.array && q.material.colorWrite !== false) { all.push(q); if (/secret_nonbei_front/.test(q.name)) mine.push(q); } });
     const bad = [];
     for (const b of bars) {
-      const mx = (b.a[0] + b.b[0]) / 2, my = (b.a[1] + b.b[1]) / 2, z = Math.min(...b.ground) + 3.2;
+      const mx = (b.a[0] + b.b[0]) / 2, my = (b.a[1] + b.b[1]) / 2, z = Array.from(b.ground).reduce((m, v) => Math.min(m, v), Infinity) + 3.2;
       const o = new T.Vector3(mx + b.n[0] * 0.9, z, -(my + b.n[1] * 0.9)), d = new T.Vector3(-b.n[0], 0, b.n[1]);
       rc.set(o, d); rc.far = 2;
       const hm = rc.intersectObjects(mine, false)[0], hc = rc.intersectObjects(all.filter(q => !/secret_/.test(q.name)), false)[0];

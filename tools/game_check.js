@@ -24,6 +24,7 @@
 // time zone, so a game that starts at the live hour plays the same traffic and light on every run;
 // tools/check.sh pins it (GAME_TIME=live leaves the real clock).
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -36,7 +37,6 @@ const STAMPED = (() => { try { return (JSON.parse(fs.readFileSync(path.join(__di
 const { pinClock } = require('./pin_clock');
 const { findQueue } = require('./ride_queue');
 const { heldStep } = require('./junction_held_step');
-const { trainStep, trainChecks } = require('./train_step');
 const { reverseStep } = require('./reverse_step');
 const { tipStep, tipChecks } = require('./car_tip_step');
 const { autopilotStep, autopilotChecks, assistStep, assistChecks, wetStep, wetChecks, railStep, railChecks, kerbStep, kerbChecks } = require('./autopilot_step');
@@ -87,7 +87,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   const shot = async name => {
     if (process.env.DIGEST) console.log(`digest ${name}: ${await digest()}`);
-    const png = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));
+    const png = await drawnStill(p);
     fs.writeFileSync(path.join(outDir, `${city}-${name}.png`), Buffer.from(png.split(',')[1], 'base64'));
   };
   const check = (ok, what) => { if (process.env.DIGEST === '2') p.evaluate(w => { window.__lastCheck = w; }, what.slice(0, 80)).catch(() => {}); console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) fails.push(what); };
@@ -1266,7 +1266,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     g.advance(8, ['Space']);
     coach.push(c0 && c0.id);
     const q = g.guide();
-    return { mode: g.player.mode, climbed: g.heli.st.z - z0, open, shut, flight: q.pts ? Math.max(...q.pts.map(p => p[2])) : null, coach };
+    return { mode: g.player.mode, climbed: g.heli.st.z - z0, open, shut, flight: q.pts ? Array.from(q.pts.map(p => p[2])).reduce((m, v) => Math.max(m, v), -Infinity) : null, coach };
   });
   // the first flight's coach (onboard.js): on the rotor or the climb once seated, on to flying once it has climbed
   check(heli.none || ((heli.coach[0] === 'spool' || heli.coach[0] === 'climb') && heli.coach[1] === 'fly'), heli.none ? 'no helicopter' : `the first flight's coach ticks off the rotor and the climb (${heli.coach.join(' then ')})`);
@@ -1313,7 +1313,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const g = window.__game, V = (g.fer && g.fer.vessels) || [];
     if (!V.length) return { none: true };
     // (a single water bus can be waiting out its dwell at a terminal when the window opens: up to two minutes)
-    const a = V.map(v => [v.x, v.y]), far = () => Math.max(...V.map((v, i) => Math.hypot(v.x - a[i][0], v.y - a[i][1])));
+    const a = V.map(v => [v.x, v.y]), far = () => Array.from(V.map((v, i) => Math.hypot(v.x - a[i][0], v.y - a[i][1]))).reduce((m, v) => Math.max(m, v), -Infinity);
     let t = 0;
     do { g.advance(10); t += 10; } while (t < 120 && (t < 40 || far() <= 20));
     return { n: V.length, moved: far(), t };
@@ -2233,11 +2233,6 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     }
     if (process.env.UNTIL === 'reverse') { await advances(); await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=reverse: up to the cars and the ride backing out, to iterate on them)
   }
-
-  // a railway (rail.js "train": the Enoden at Kamakura): its timetable's meets, a ride from a platform to the next
-  // station, and a level crossing closing for a train with the crowd, the traffic and you held (tools/train_step.js)
-  const train = await p.evaluate(trainStep);
-  if (!train.none) trainChecks(train, check);
 
   // the travel points a city names for checking (travel[].check: a new place to go): each hop lands you on
   // your feet, on ground you can walk, near it. Last of the walks and rides: each hop lays the traffic and the crowd

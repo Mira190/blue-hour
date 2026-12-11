@@ -60,6 +60,8 @@
 //     body stands before it;
 //   - beside a share cycle in its port E (or a tap) does not put you on it riding, or stopped, the second button (X) does
 //     not put you beside it walking it and then stand it (bike.js; NO_BIKE=1 leaves it out);
+//   - at the helicopter's stick the second button does not offer the air challenges, their menu, a light check started
+//     from it with its line and lamps, and left again (aerial.js; NO_AIR=1 leaves it out);
 //   - on SHIBUYA SKY's roof Taro does not ask for the crossing from the helicopter (or a photograph from the roof on foot
 //     is taken for it), or over the crossing in the helicopter a photograph of it is not;
 //   - at the drink machines 45 m into Center Gai nothing offers a drink, the card is not charged its price, no can comes to
@@ -75,6 +77,10 @@
 //     (pastimes.js; the machines, the game centre and the collection played through: tools/pastime_play.js);
 //   - the field notebook: Hachiko's manhole cover looked at from beside it is not noticed, no slip comes, or the walk's
 //     notebook button does not open it with its page, or it does not close (finds.js; every thing: tools/finds_play.js);
+//   - the commissions: the koban by night from its square in photo mode is not kept on its note, not paid into the purse,
+//     or the notebook's Commissions tab does not show its print (commissions.js; every note: tools/commissions_play.js);
+//   - the calico: by day at Hachiko's plinth she is not made, or beside her a hand held out does not bring her (stray.js;
+//     her places, her food and where she leads: tools/stray_play.js);
 //   - at the karaoke box's door on Center Gai, the ramen shop's on the lane off it and the bar's in Nonbei Yokocho, a door is not built or does not offer
 //     to go in (karaoke.js, ramen.js; played through: tools/sitdown_play.js);
 //   - at the busker's pitch by Haru's nothing offers to busk in the evening when it is dry (or something does in the rain),
@@ -86,6 +92,8 @@
 //     tools/secrets_play.js);
 //   - beside Saki at the Scramble's corner (one of the street's regulars, locals.js) no Talk to Saki, or her talk has no
 //     answers, or the one chosen is not kept;
+//   - at the wheel behind a taxi of the traffic on the move, the phone does not ring, E does not answer it, the call has no
+//     choices, or followed the taxi the corner has no 尾行 panel with the metres to it and five dots (pursuit.js);
 //   - (on a desktop) the story's last card's Walk Shibuya does not set out on the walk from a fresh page, without the
 //     title, at the hour and under the sky it was given.
 // Stills of each beat in out_dir.
@@ -93,6 +101,7 @@
 //   xvfb-run -a node tools/walk_play.js out_dir [WxH] [hour] [sky]     (390x844: a phone, by touch; hour blue|night|live, sky clear|rain)
 const { chromium } = require('playwright');
 const { landPitch } = require('./land_pitch');
+const { deckWalk } = require('./deck_walk');
 const { wholeWatch, wholeReport, carReport, findsReport } = require('./whole_watch.js');
 const { tones, flat } = require('./tone');
 const { skip, whole } = require('./draw_skip');
@@ -102,6 +111,7 @@ const fs = require('fs');
 const { answer } = require('./answer'); // (an answer chosen as a player does, past hud.js's guard: tools/answer.js)
 const clipProbe = require('./clip_probe'); // (seated in your car and in the helicopter: the seat, the floor, the roof and the limbs against the vehicle's own model, issue 157)
 const { drawnSeat } = require('./drawn_seat'); // (the seated sat on something drawn, not on the walking grid: issue 171)
+const { keepArrays } = require('./keep_arrays'); // (and on a phone too: its arrays kept to be read)
 const { measure: umbrellaHeld } = require('./umbrella_held'); // (in the rain: every umbrella held, issue 165)
 const { dump: uiDump } = require('./ui_dump'); // (UI_DUMP=dir: the interface at each still, for tools/ui_fit.js)
 const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain'] = process.argv;
@@ -110,6 +120,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--disable-gpu-watchdog'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args, logger: browserLog() });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
+  if (phone) await keepArrays(ctx); // (the seated read on what a phone draws, not passed as unreadable: tools/keep_arrays.js)
   const p = await ctx.newPage();
   watchPage(p);
   // DRAW=n: one frame in n drawn (tools/draw_skip.js); STILLS=0: no still taken. The walk's beats read the page's state,
@@ -701,6 +712,57 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (phone) await press('#g-book .gb-close'); else await p.keyboard.press('Escape');
       await gone('#g-book');
     }
+    { // the commissions (commissions.js; docs/COMMISSIONS.md): a note in the notebook asks for the koban's red lamp after
+      // dark; stood on its square at night, photo mode turned onto it, the shot is kept on the note and paid into the purse,
+      // and the notebook's Commissions tab shows the print; tools/commissions_play.js plays every note
+      const was = await p.evaluate(() => { const g = window.__game; return [g.clock.y, g.clock.m, g.clock.d, g.clock.min]; });
+      const r = await p.evaluate(async () => {
+        const g = window.__game, c = g.commissions, THREE = window.THREE; if (!c) return { why: 'no commissions on the walk' };
+        c.offer('koban');
+        g.setClock(g.clock.y, g.clock.m, g.clock.d, 21 * 60); g.spawn([402, -1020]);
+        for (let i = 0; i < 40; i++) { g.frame(0.05); if (g.dlg.open && g.dlg.quit) g.dlg.quit(); if (i % 10 === 9) await new Promise(q => setTimeout(q, 20)); }
+        const cash = g.purse().balance().cash, w = c.where('koban')[0], ph = g.photo;
+        g.photoMode(true); if (!ph.on) return { why: 'photo mode did not open' };
+        const pose = () => { const cam = g.camera; window.OECine.around(ph.focus, ph.az, ph.dist * Math.cos(ph.pitch), ph.dist * Math.sin(ph.pitch), cam.position); cam.position.y = Math.max(cam.position.y, g.nav.groundBelow(cam.position.x, -cam.position.z, cam.position.y) + 0.4); cam.up.set(0, 1, 0); cam.lookAt(ph.focus); cam.fov = ph.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+        let j = null;
+        for (let a = 0; a < 360 && (!j || j.why); a += 30) { ph.focus.set(w.x, w.z, -w.y); ph.anchor.copy(ph.focus); Object.assign(ph, { az: a * Math.PI / 180, pitch: 0.1, dist: 13, fov: 55 }); pose(); j = c.judge('koban'); }
+        if (j.why) { g.photoMode(false); return { why: `no place on the square met the note (${JSON.stringify(j)})` }; }
+        g.snapPhoto();
+        const e = c.done().koban, paid = g.purse().balance().cash - cash;
+        g.photoMode(false);
+        return { kept: !!e, img: !!(e && e.img), paid, pay: e ? e.pay : 0, d: j.d };
+      });
+      if (r.why) fail(`the commissions: ${r.why}`);
+      else if (!r.kept || !r.img) fail(`the commissions: the koban by night met its note and was not kept with its print (${JSON.stringify(r)})`);
+      else if (r.paid !== r.pay) fail(`the commissions: the koban's note pays ¥${r.pay} and the purse took ¥${r.paid}`);
+      else {
+        ok(`the commissions: the koban by night, from ${r.d} m, kept on its note and ¥${r.paid} paid`);
+        await p.evaluate(() => window.__game.finds.show('@comm')); await shown('#g-book');
+        const pg = await p.evaluate(() => { const e = document.getElementById('g-book'); return { notes: e.querySelectorAll('.gc-note').length, prints: e.querySelectorAll('.gc-note.done img').length }; });
+        if (!pg.prints) fail(`the notebook's Commissions tab has no print (${JSON.stringify(pg)})`); else { ok(`the notebook's Commissions tab: ${pg.notes} notes, ${pg.prints} print(s)`); await shot('7c-commissions'); }
+        if (phone) await press('#g-book .gb-close'); else await p.keyboard.press('Escape');
+        await gone('#g-book');
+      }
+      await p.evaluate(w => { const g = window.__game; g.setClock(w[0], w[1], w[2], w[3]); g.commissions && g.commissions.forget(); }, was);
+    }
+    { // the calico (stray.js; docs/STRAY.md): by day in the shade of Hachiko's plinth, made as you come near, sitting on
+      // what is drawn; beside her, a hand held out, and she comes to it; tools/stray_play.js plays her places, her food
+      // and where she leads
+      const was = await p.evaluate(() => { const g = window.__game; return [g.clock.y, g.clock.m, g.clock.d, g.clock.min]; });
+      const r = await p.evaluate(async () => {
+        const g = window.__game, S = g.stray; if (!S) return { why: 'no calico on the walk' };
+        g.setClock(g.clock.y, g.clock.m, g.clock.d, 10 * 60); for (let i = 0; i < 4; i++) g.frame(0.05);
+        const h = S.haunt(); if (h.id !== 'hachiko' || h.x == null) return { why: `at 10:00 her place is ${h.id}` };
+        g.spawn([h.x + 1.2 * Math.sin(h.h), h.y + 1.2 * Math.cos(h.h)], undefined, [h.x, h.y]);
+        for (let i = 0, w0 = Date.now(); Date.now() - w0 < 120000; i++) { g.frame(0.05); S.update(0.05); if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await new Promise(q => setTimeout(q, 25)); if (S.where() && i > 40) break; }
+        if (!S.where()) return { why: `she was not made at Hachiko's plinth (${JSON.stringify(S.state())})` };
+        const a = g.currentAction(); if (!a || !/hold out a hand/i.test(a.text)) return { why: `beside her nothing offers a hand (${a ? a.text : 'nothing'})` };
+        g.interact(); for (let i = 0; i < 80; i++) { g.frame(0.05); S.update(0.05); if (i % 10 === 9) await new Promise(q => setTimeout(q, 15)); }
+        const c = S.cat; return { d: +Math.hypot(c.x - g.player.x, c.y - g.player.y).toFixed(2), clip: c.clip };
+      });
+      if (r.why) fail(`the calico: ${r.why}`); else if (r.d > 1.0) fail(`the calico: a hand held out, and she did not come (${JSON.stringify(r)})`); else { ok(`the calico: by Hachiko's plinth at 10:00, a hand held out, she comes ${r.d} m from you (${r.clip})`); await shot('7k-calico'); }
+      await p.evaluate(w => { const g = window.__game; g.setClock(w[0], w[1], w[2], w[3]); if (g.stray) g.stray.forget(); }, was);
+    }
     // somewhere to sit and watch the crossing (perch.js; docs/STORY.md "The walk", *Somewhere to sit*): beside the end of
     // Hachiko's wall, E (or a tap on the prompt) sits you on it; seated, the camera stands behind your shoulder and frames
     // the scramble, a drag turns the view, Space held (on a phone the Time-lapse button) runs the evening's clock fast, the
@@ -742,7 +804,11 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         await frames(6);
         if (!(await waitPrompt(/Sit and watch the crossing/))) fail(`beside ${seat.name}, nothing offers to sit ("${await prompt()}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game, s = g.perch.list[0]; return { mode: g.player.mode, at: [g.player.x, g.player.y, g.player.z], seatZ: s.z, near: !!g.perch.near(g.player.x, g.player.y, g.player.z), act: g.currentAction ? String((g.currentAction() || {}).text) : '?' }; }))})`);
         else {
-          await act(); await frames(40);
+          // (the first frame seated as well as the fortieth: the legs were laid along the way the root faced before it was
+          // turned to the seat, and a world that went no further than that frame (on the runners) kept them out behind)
+          await act(); await frames(1);
+          for (const r of await p.evaluate(drawnSeat, { rigs: 'player' })) if (r.ok === false) fail(`seated, at the first frame you are not on anything drawn (${JSON.stringify(r.under)})`);
+          await frames(39);
           const s = await p.evaluate(() => {
             const g = window.__game, P = g.perch, st = P.seat, c = g.camera, d = new THREE.Vector3(); c.getWorldDirection(d);
             if (!st) return { mode: g.player.mode };
@@ -816,6 +882,9 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       }
       if (process.env.WALK_ONLY === 'sit') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk sit: all passed'); process.exit(errors.length ? 1 : 0); }
     }
+    // (the decks over the roads: stood on, and gone up to from their stairs, issue 212: tools/deck_walk.js. Last in the
+    // first part, as it sets the walker down on each deck)
+    if (PART === 1) { const db = await deckWalk(p, l => { if (l.startsWith('FAIL')) fail(l.slice(5)); else ok(l.slice(5)); }); if (db) console.log(`(${db} deck check(s) failed)`); }
     if (PART === 1) { await pace(); await b.close(); console.log(errors.length ? `FAIL ${errors.length}` : 'ok   the walk\'s first half: the title\'s way in, out on the street, the camera and the seat'); process.exit(errors.length ? 1 : 0); }
   }
   // your car at the kerb and the helicopter on SHIBUYA SKY's roof (docs/STORY.md "The walk": a free ride's own car, a
@@ -1378,10 +1447,18 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           if (!g.myCar().taxi) return { why: 'E took a car that is not a taxi' };
           g.advance(1.5);
           const meter0 = (document.querySelector('#g-walk-where .fare:not([hidden])') || {}).textContent || '', sign = g.myCar().C.mats.Sign.emissiveIntensity;
-          let hailed = false;
-          for (let i = 0; i < 30 && !hailed; i++) { hailed = F.hailNow(); if (!hailed && i >= 4 && F.hailNow('near')) { const pose = F.hailer.pose, m = g.myCar(), st = m.D.st, fx = Math.sin(pose.h), fy = Math.cos(pose.h); Object.assign(st, { x: pose.x - fx * 40, y: pose.y - fy * 40, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0 }); m.C.place(st.x, st.y, st.z, st.h); hailed = true; } if (!hailed) { const st = g.myCar().D.st; g.pilotTo({ id: 'probe', name: 'probe', at: (g.destinations(st.x, st.y)[0] || { at: [st.x + 300, st.y] }).at }, { quiet: true }); g.advance(2); g.pilotOff(); } }
-          for (let i = 0, w0 = Date.now(); F.hailer && F.hailer.state !== 'wait' && (i < 160 || (F.hailer.state === 'warm' && Date.now() - w0 < 30000)); i++) { g.advance(0.25); await new Promise(q => setTimeout(q, 20)); } // (a hailer still warming waited on the wall's clock, as the page waits on it)
-          if (!F.hailer) return { meter0, sign, why: `nobody hailed (${JSON.stringify(F.state.why)} at ${Math.round(g.myCar().D.st.x)}, ${Math.round(g.myCar().D.st.y)})` };
+          // (the world run at the page's own pace while the hailer's model warms: run 12 times faster, the crowd walked 20 to 50 m
+          // on through it, and the one chosen beside the kerb was out of reach of it by the time they were swapped in (walk4, a
+          // hail dropped as drift); and a hail that ends all the same is looked for again, as the page does a few seconds on)
+          for (let round = 0; round < 3 && !(F.hailer && F.hailer.state === 'wait'); round++) {
+            let hailed = !!F.hailer;
+            for (let i = 0; i < 30 && !hailed; i++) { hailed = F.hailNow(); if (!hailed && i >= 4 && F.hailNow('near')) { const pose = F.hailer.pose, m = g.myCar(), st = m.D.st, fx = Math.sin(pose.h), fy = Math.cos(pose.h); Object.assign(st, { x: pose.x - fx * 40, y: pose.y - fy * 40, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0 }); m.C.place(st.x, st.y, st.z, st.h); hailed = true; } if (!hailed) { const st = g.myCar().D.st; g.pilotTo({ id: 'probe', name: 'probe', at: (g.destinations(st.x, st.y)[0] || { at: [st.x + 300, st.y] }).at }, { quiet: true }); g.advance(2); g.pilotOff(); } }
+            // (braked at the raised hand, as a driver who sees one: let roll from the probe's last stretch while the hailer's
+            // model warmed, the taxi rolled past them and the hail was dropped)
+            if (hailed) { const st = g.myCar().D.st; Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); }
+            for (let i = 0, w0 = Date.now(); F.hailer && F.hailer.state !== 'wait' && (i < 160 || (F.hailer.state === 'warm' && Date.now() - w0 < 30000)); i++) { const warm = F.hailer.state === 'warm'; g.advance(warm ? 0.05 : 0.25); await new Promise(q => setTimeout(q, warm ? 50 : 20)); }
+          }
+          if (!F.hailer) return { meter0, sign, why: `nobody hailed (${JSON.stringify(F.state.why)}, ${F.state.hails} made, the last dropped: ${F.state.drop || '-'}, at ${Math.round(g.myCar().D.st.x)}, ${Math.round(g.myCar().D.st.y)})` };
           const m = g.myCar(), st = m.D.st, pose = F.hailer.pose;
           Object.assign(st, { x: pose.x, y: pose.y, z: pose.z, h: pose.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0, steer: 0 }); m.C.place(pose.x, pose.y, pose.z, pose.h);
           for (let i = 0; i < 80 && !(F.passenger && F.passenger.phase === 'seat'); i++) { g.advance(0.1); await new Promise(q => setTimeout(q, 10)); }
@@ -1405,6 +1482,43 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           await shot('7d-fare');
         }
       }
+    }
+    // the pursuits (pursuit.js; docs/PURSUIT.md): at the wheel behind a taxi of the traffic on the move, the phone rings,
+    // answered it asks you to follow the taxi, and followed the corner shows 尾行 with the metres to it and the dots of
+    // suspicion; a phone snatched at a kerb ahead of you on foot is cried out (ひったくり) and E offers the chase
+    // (tools/pursuit_play.js plays both to a win and to every way of losing)
+    if (process.env.NO_PURSUIT !== '1') {
+      await require('./taxi_behind').install(p);
+      const pu = await p.evaluate(() => {
+        const g = window.__game, S = g.pursuit && g.pursuit(), P = g.player;
+        if (!S) return { why: 'no pursuits on the walk' };
+        g.hold(true); S.clear();
+        const was = { mode: P.mode, x: P.x, y: P.y, z: P.z, h: P.h }, car = g.myCar() ? Object.assign({}, g.myCar().D.st) : null;
+        // (and given back as it was, on foot where you stood, your car where it stood: the beats after this one begin from there)
+        const back = () => { S.clear(); if (P.mode === 'car' && was.mode !== 'car') { const st = g.myCar().D.st; Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); g.exitCar(); } if (car) { const m = g.myCar(); Object.assign(m.D.st, car, { vx: 0, vy: 0, v: 0, speed: 0 }); m.C.place(car.x, car.y, car.z, car.h); } Object.assign(P, { x: was.x, y: was.y, z: was.z, h: was.h, speed: 0 }); g.advance(0.1); };
+        // (tools/taxi_behind.js; a taxi that can go nowhere is not rung for, pursuit.js ringFor: then another, a few times)
+        let c = null, rang = false;
+        for (let k = 0; k < 4 && !rang; k++) { const tb = window.__taxiBehind(30); c = tb && tb.c; if (!c) break; rang = S.offer(); }
+        if (!c) { back(); return { why: 'no taxi on the move to set your car behind' }; }
+        if (!rang) { back(); return { why: 'the phone did not ring with a taxi ahead' }; }
+        g.advance(0.1);
+        const a = g.currentAction(), prompt = a ? a.text : '';
+        if (!a || !/phone/i.test(prompt)) { back(); return { why: `E offers "${prompt}" with the phone ringing` }; }
+        a.act();
+        for (let i = 0; i < 40 && g.dlg.open && !g.dlg.hasChoices; i++) { g.dlg.next(); g.advance(0.1); }
+        if (!g.dlg.hasChoices) { back(); return { why: 'the call has no choices' }; }
+        g.dlg.choose(0);
+        // (your car stood where it was set while the taxi pulls away: left with its speed it ran into the taxi and the tail was made)
+        for (let i = 0; i < 20; i++) { Object.assign(g.myCar().D.st, { v: 0, speed: 0, vx: 0, vy: 0 }); g.advance(0.2); }
+        const e = document.querySelector('#g-walk-where .chase'), panel = e && !e.hidden ? e.textContent.replace(/\s+/g, ' ') : '';
+        const tail = { prompt, panel, job: !!S.job, dots: e ? e.querySelectorAll('.ch-dots i').length : 0 };
+        back();
+        return { tail, mode: P.mode };
+      });
+      await p.evaluate(() => window.__game.hold(false));
+      if (pu.why) fail(`pursuits: ${pu.why}`);
+      else if (!pu.tail.job || !/尾行/.test(pu.tail.panel) || !/\d+ m/.test(pu.tail.panel) || pu.tail.dots !== 5) fail(`pursuits: following the taxi, the corner says "${pu.tail.panel}" (${JSON.stringify(pu.tail)})`);
+      else ok(`pursuits: the phone rang ("${pu.tail.prompt}"), the taxi followed, the corner says "${pu.tail.panel.trim()}"`);
     }
     // the walk's bicycle (bike.js; docs/BIKE.md): beside a share cycle in its port E (or a tap) puts you on it, it rides,
     // and stopped, the second button (X) puts you beside it walking it and then stands it where you are
@@ -1695,6 +1809,59 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             if (!r.why.sees) { miss++; console.log(`  (${i + 1}: the crossing is not in the photograph: ${JSON.stringify(r.why)})`); }
           }
           (miss ? fail : ok)(`${N - miss} of ${N} more photographs from the helicopter have the crossing in them (AIR_WAIT=${W})`);
+        }
+        // the air challenges at the stick (aerial.js, chute.js; docs/AIR.md): the second button (G) names them and opens their
+        // menu, a light check is started from it, its line and the first gate's lamp come on, and G again leaves it
+        // (tools/air_play.js flies the courses and the jumps; NO_AIR=1 leaves this out)
+        if (!process.env.NO_AIR) {
+          // (the photographs from the helicopter just taken: the lens put away first, as a player does, then the prompt waited for)
+          await p.evaluate(() => { const g = window.__game; if (g.photo && g.photo.on) g.photoMode(false); });
+          // (and there to be pressed: shown, and the topmost thing at its middle. While the camera's crane eases back from the
+          // photograph the stage hides the prompt, and a tap at it then fell through to the canvas: walk2, 6 December)
+          const offered = await p.waitForFunction(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); if (!(m && !m.hidden && t && /air|空/i.test(t.textContent))) return false; const r = m.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && m.contains(top); }, null, { timeout: 60000, polling: 250 }).then(() => true, () => false);
+          const alt = await p.evaluate(() => { const m = document.getElementById('gp-alt'), t = document.getElementById('gp-alt-text'); return m && !m.hidden && t ? t.textContent : ''; });
+          if (!offered) fail(`at the stick on the walk, the second button does not offer the air challenges ("${alt}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game; return { mode: g.player.mode, why: g.bikeWhy(), photo: !!(g.photo && g.photo.on), dlg: g.dlg.open, air: !!g.air() }; }))})`);
+          else {
+            // (pressed as a player presses it: when the box is free and the button there; a line or a call that takes the box as
+            // the menu opens is let pass, and the button pressed again, three times at most: on a runner, Taro's errand moving
+            // on after the photograph took the box from the menu within half a second)
+            for (let k = 0; k < 3; k++) {
+              await p.waitForFunction(() => !window.__game.dlg.open, null, { timeout: 15000, polling: 250 }).catch(() => {});
+              await p.waitForFunction(() => { const m = document.getElementById('gp-alt'); if (!m || m.hidden) return false; const r = m.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && m.contains(top); }, null, { timeout: 30000, polling: 250 }).catch(() => {});
+              if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyG');
+              const up = await p.waitForFunction(() => { const d = window.__game.dlg; return d.open && /air|空|light|灯/i.test((document.getElementById('gd-name') || document.body).textContent + (d.line ? d.line.text : '')); }, null, { timeout: 10000, polling: 100 }).then(() => true, () => false);
+              if (up) break;
+              console.log(`(the air menu not up after press ${k + 1}: ${JSON.stringify(await p.evaluate(() => ({ open: window.__game.dlg.open, line: window.__game.dlg.line })))})`);
+            }
+            // (its line typed out first, then the answers; the world held here types nothing, so the line is passed as a key or
+            // a tap passes it, hud.js next)
+            await p.evaluate(() => { const d = window.__game.dlg; if (d.open && !d.hasChoices) d.next(false, true); });
+            await p.waitForFunction(() => document.querySelectorAll('#gd-choices button').length >= 4, null, { timeout: 30000, polling: 250 }).catch(() => {});
+            const menu = await p.evaluate(() => { const g = window.__game; return { open: g.dlg.open, n: document.querySelectorAll('#gd-choices button').length }; });
+            if (!menu.open || menu.n < 4) {
+              // (why: what the second button's providers answer now, and whether the menu opens when its action is called)
+              const why = await p.evaluate(() => { const g = window.__game, b = g.bike && g.bike(), c = g.chute(), a = g.air(), alt = f => { try { const r = f && f.alt(); return r ? `${r.key} ${r.text}` : null; } catch (e) { return String(e); } };
+                const r = { bike: alt(b), chute: alt(c), air: alt(a), mode: g.player.mode, held: g.held(), photo: !!(g.photo && g.photo.on) }; const x = a && a.alt(); if (x) { x.act(); r.direct = g.dlg.open; g.dlg.quit(); } return r; });
+              fail(`G at the stick: no menu of the light checks and jumps (${JSON.stringify(menu)}; ${JSON.stringify(why)})`);
+              await p.evaluate(() => window.__game.dlg.quit());
+            }
+            else {
+              // (judged by what it did, the course started: on a slow runner the press was taken while answer()'s own
+              // confirmation timed out, and its second try waited for a button the taken answer had put away)
+              const took = await answer(p, 0, { phone, tries: 1, timeout: 60000 }).catch(() => false);
+              const started = await p.waitForFunction(() => window.__game.air().state.course === 'station', null, { timeout: 20000, polling: 250 }).then(() => true, () => false);
+              if (!started) fail(`the light check in the menu: the answer not taken (${took})`);
+              await p.waitForTimeout(600);
+              const on = await p.evaluate(() => { const A = window.__game.air(), el = document.getElementById('g-air'); return { course: A.state.course, next: A.state.next, line: el && !el.hidden ? el.textContent : '', lamps: A.lamps().filter(l => l.visible).length }; });
+              if (on.course !== 'station' || !on.line || !on.lamps) fail(`a light check chosen from the menu: not started, or its line or lamps not shown (${JSON.stringify(on)})`);
+              else ok(`a light check started from the stick: "${on.line.slice(0, 60)}", ${on.lamps} searchlights up`);
+              await shot('7c-air');
+              if (phone) await press('#gp-alt'); else await p.keyboard.press('KeyG');
+              await p.waitForTimeout(400);
+              const left = await p.evaluate(() => window.__game.air().state.course);
+              if (left) fail(`G again during a light check did not leave it (${left})`); else ok('and left again');
+            }
+          }
         }
         await p.evaluate(was => { const g = window.__game, s = g.heli.st; Object.assign(s, { x: was.x, y: was.y, z: was.z }); for (const k of ['vx', 'vy', 'vz', 'speed']) if (k in s) s[k] = 0; g.frame(0.05); }, back);
         await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 60 && !g.heli.st.landed; i++) g.advance(0.5, ['KeyC']); g.advance(1); });

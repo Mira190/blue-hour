@@ -74,6 +74,19 @@ roads". Three causes, each a matter of what the surface is:
   `zebraDraw`, since their 0.9 m pattern is under two of the drawing's texels), and a junction cleared of the lines that would run through
   it. Each line is drawn at its own width (0.2 m, less than a pixel of the drawing), so from 400 m it is as faint as
   it is from there. The scramble's own paint is the hero level's, as before.
+  *December 2026:* the lines were lost, and where two strokes overlapped a pale smear a metre wide stayed (Route 246
+  under the Shuto's deck, the stations stills `pf_street` and `pf_car`: "no lane paint and two bright blotches"). A line
+  of 0.2 m in a drawing of 0.5 m texels is two fifths of a texel; most came out as a faint grey nobody reads, and the
+  ground's shader took the smears for paving (pale and grey), so drew its pavers in them, and the street lights lit them
+  as blotches. The lines are now the ground shader's, as the zebras are: `game.js` `streetLines` gives every line as a
+  record beside the crossings in the same table (15 cm wide, the road marking order's; a broken line 5 m on and 5 m
+  off, its phase run along its road), `oeZebraAt` draws each as the share of the pixel it covers, so a line is crisp
+  from the street and fades by its true coverage from the air. The survey's kerbs give the edge lines inside the planned
+  area (each ring of its asphalt, half a metre in, near-straight runs merged to one record), the bands' outside it. The
+  table's cells are 8 m (at 16 a junction's cell held more than its 16 records), and it grows until no lookup probes
+  more than the shader's 32 slots (at twice the cells a run of the roads' cells probed 111).
+
+![Before (top) and after: Route 246 under the Shuto at night from pf_street, the smears seen from 6 m up, and Meiji-dori under the Ginza line at dusk](images/roads/route246-paint.jpg)
 - *Every flat roof was one grey lid.* Where the photograph is not a deck's colour (round a hero level, and on a
   tower), the deck is what `roof_material` says it is, in that material's tone: a waterproofing sheet or coating
   (grey, the green urethane of half the city's small roofs, or a pale reflective coat: one per building), laid in
@@ -810,8 +823,9 @@ white, rib after rib, glass up their steep feet and white panels over the crowns
   skin; the skin glass up the frames' feet and white panels over the crowns, a glazing bar along each leg, a gutter in
   the valley, the end frames heavier, and the gables in glass with a mullion every 1.25 m. Past the 110 m, the box (the
   concourse's way east) keeps the band's flat top.
-- **After dark** the glass is lit from behind, the platform's light (`win_ginza`: hero.js lights `win*` with the
-  evening), and mirrors the sky by day.
+- **The glass** is clear (`glass_ginza`, `mirror`): the sky mirrored on it at full strength over the station inside,
+  open to its vault, whose light lines light the platform after dark (docs/RAIL.md, "The stations"; until December
+  2026 it was `win_ginza`, an opaque glow lit with the evening, over a flat ceiling at the frames' feet).
 - **The city's box under it** is capped at the frames' feet (`pipeline/stations.py` `TOP`, 11.4 m over the ground):
   the record's flat top stood through the arches.
 
@@ -1063,8 +1077,7 @@ thing to walk round and never a step to take onto it; and the cheeks of the four
 step to the top (the landmark has the steps as a floor and nothing as their sides, so a walker going along beside a
 flight was kept off it by their middle alone and half their body went into it: the owner's screenshot, November 2026;
 the first step, 0.2 m, stays open to be stepped onto from the side). `tools/sky_walk.js` walks into each cheek and along
-it, and fails if the walker's middle comes within 0.28 m of it. `game.js` lays them into the collision world as walls, as a
-railway's platform furniture is (rail.js `solids`), for the player, the guide and the camera alike. None of the walks
+it, and fails if the walker's middle comes within 0.28 m of it. `game.js` lays them into the collision world as walls, for the player, the guide and the camera alike. None of the walks
 gets in now (0 of 46). Any hero level can carry boxes; the Scramble's own furniture was already solid (its guard
 pipes are the landmarks' runs, its posts and planters `posts` and `rounds`). Two benches stood 3 m in line past the
 escalators' heads, where a walker stepping off was then stopped by one: the benches keep 6 m clear past each flight's

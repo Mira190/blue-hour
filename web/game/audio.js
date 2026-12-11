@@ -542,10 +542,6 @@ window.OEAudio = (function () {
   function chime() { [660, 880, 1320].forEach((f, i) => setTimeout(() => blip(f, 0.35, 'sine', 0.07), i * 110)); }
   // a thing noticed and written in the notebook (finds.js): two soft glass notes, a fifth apart, and nothing louder than the street
   function noted() { blip(1568, 1.1, 'sine', 0.03); blip(4704, 0.3, 'sine', 0.004); setTimeout(() => { blip(2349, 1.4, 'sine', 0.024); blip(7047, 0.25, 'sine', 0.003); }, 150); }
-  // a tram's foot gong, struck twice ("ding ding")
-  // a level crossing's electronic bell, one stroke: 700 and 750 Hz together, cut off short (130 strokes a minute, rail.js)
-  function kan(vol = 1) { if (vol > 0.01) { blip(700, 0.2, 'triangle', 0.09 * vol); blip(750, 0.2, 'triangle', 0.09 * vol); blip(1450, 0.08, 'sine', 0.02 * vol); } }
-  function bell() { [0, 320].forEach(d => setTimeout(() => { blip(1180, 0.8, 'sine', 0.06); blip(2840, 0.45, 'sine', 0.02); }, d)); }
   // ---------------------------------------------------------------- how a sound reaches the ear
   // (docs/SOUND.md "Distance, the air and what stands between"). A game's sound engine does three things to a sound
   // from where it is made to where it is heard (Unreal's attenuation and occlusion, Wwise's obstruction, Steam Audio's
@@ -751,6 +747,40 @@ window.OEAudio = (function () {
     ramp(c.fo.frequency, Math.max(1, tick / 2), 0.05); ramp(c.fv.gain, tick > 1 ? 0.012 * Math.min(1, tick / 30) : 0, 0.06);
     ramp(c.sv.gain, brake > 0.3 && wet > 0.3 && v > 0.15 ? 0.008 * brake * wet : 0, 0.08);
   }
+  // A canopy over you (chute.js, asked every frame of a jump; docs/AIR.md "Sound"): the air through its lines and over its
+  // fabric, low and soft (noise under a low-pass that opens with the speed), and the fabric's flutter, the cells' trailing
+  // edges working in the flow (a band of noise its level beaten by a slow oscillator, faster as the wing is worked
+  // harder). All on the audio thread: noise sources, filters, an oscillator and gains (docs/SOUND.md).
+  // level 0..1 (silent to a full flight), flutter 0..1
+  let canopyCh = null;
+  function canopy(level, flutter = 0) {
+    if (!ctx) return;
+    if (!canopyCh) {
+      if (!(level > 0.01) || muted) return;
+      const an = noiseSource(), al = ctx.createBiquadFilter(), av = ctx.createGain();
+      al.type = 'lowpass'; al.frequency.value = 380; al.Q.value = 0.6; av.gain.value = 0;
+      an.connect(al); al.connect(av); av.connect(B.self);
+      const fn = noiseSource(), fb = ctx.createBiquadFilter(), fv = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      fb.type = 'bandpass'; fb.frequency.value = 230; fb.Q.value = 1.4; fv.gain.value = 0;
+      lfo.type = 'triangle'; lfo.frequency.value = 7; lg.gain.value = 0; lfo.connect(lg); lg.connect(fv.gain); lfo.start();
+      fn.connect(fb); fb.connect(fv); fv.connect(B.self);
+      canopyCh = { av, al, fv, lfo, lg };
+    }
+    const c = canopyCh, l = Math.max(0, Math.min(1, level)), f = Math.max(0, Math.min(1, flutter));
+    ramp(c.av.gain, 0.05 * l, 0.2); ramp(c.al.frequency, 260 + 420 * l, 0.3);
+    ramp(c.fv.gain, 0.02 * l * (0.4 + f), 0.15); ramp(c.lg.gain, 0.016 * l * (0.4 + f), 0.15); ramp(c.lfo.frequency, 5 + 9 * f, 0.2);
+  }
+  // the canopy's opening: the snatch of the lines and the fabric filling with a crack (a burst of noise, low-passed, over a
+  // short low knock), then its rustle settling (docs/AIR.md "Sound")
+  function crack() {
+    if (!ctx || muted) return;
+    duckFor(0.4);
+    blip(70, 0.22, 'sine', 0.2);
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime + LEAD;
+    s.buffer = noise; f.type = 'lowpass'; f.frequency.value = 2400; f.Q.value = 0.7; g.gain.value = 0;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.24, t + 0.004); g.gain.exponentialRampToValueAtTime(0.05, t + 0.09); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+    s.connect(f); f.connect(g); g.connect(B.self); s.start(t, Math.random()); s.stop(t + 0.72); free(s, g);
+  }
   // the bell on the bars: a thumb's flick, the striker on the dome twice, quick (ちりんちりん): a few partials that do
   // not sit in a harmonic series, as a struck dome's do, the higher dying first
   function bikeBell() {
@@ -889,7 +919,7 @@ window.OEAudio = (function () {
   // close (0..1): how near the wheels are, for what the air takes first with distance (the roll, the whine's edge);
   // bridge (0..1): the train is overhead on a steel deck (trainAt below)
   const trainCh = [];
-  function train(i, level, pan = 0, v = 0, a = 0, fast = false, close = 1, bridge = 0, fc = 20000) {
+  function train(i, level, pan = 0, v = 0, a = 0, fast = false, close = 1, bridge = 0, fc = 20000, kind = 'igbt', curve = 0) {
     if (!ctx) return;
     let c = trainCh[i];
     if (!c) {
@@ -906,8 +936,12 @@ window.OEAudio = (function () {
       mo.type = 'sawtooth'; m2.type = 'square'; mo.connect(mf); m2.connect(mf); mf.connect(mg); mg.connect(outG); mo.start(); m2.start();
       const deck = mk('bandpass', 64, 4), dg = ctx.createGain(); // (a steel deck's drum: its lowest modes, 50 to 80 Hz)
       noiseSource().connect(deck); deck.connect(dg); dg.connect(outG);
-      rg.gain.value = ag.gain.value = mg.gain.value = dg.gain.value = 0;
-      c = trainCh[i] = { outG, pn, lp, rum, rg, air, ag, mo, m2, mf, mg, dg };
+      // (the wheels' flange squeal on a tight curve: a narrow ring of the wheel's own modes, wavering as the flange works)
+      const sq = ctx.createOscillator(), sq2 = ctx.createOscillator(), sw = ctx.createOscillator(), swg = ctx.createGain(), sg = ctx.createGain();
+      sq.frequency.value = 2650; sq2.frequency.value = 4120; sw.frequency.value = 5.5; swg.gain.value = 40;
+      sw.connect(swg); swg.connect(sq.frequency); sq.connect(sg); sq2.connect(sg); sg.connect(outG); sq.start(); sq2.start(); sw.start();
+      rg.gain.value = ag.gain.value = mg.gain.value = dg.gain.value = sg.gain.value = 0;
+      c = trainCh[i] = { outG, pn, lp, rum, rg, air, ag, mo, m2, mf, mg, dg, sg };
     }
     const on = muted ? 0 : Math.min(1.2, level), k = Math.min(1.4, v / 25);
     ramp(c.outG.gain, on, 0.12);
@@ -918,10 +952,16 @@ window.OEAudio = (function () {
     // slowly was a jet going over. The wheels' own swells come with each bogie: clack)
     ramp(c.air.frequency, fast ? 2300 : 1100, 0.3); ramp(c.ag.gain, (fast ? 0.42 : 0.07 * close) * k * k, 0.2);
     ramp(c.dg.gain, fast ? 0 : 0.6 * bridge * Math.min(1, 0.3 + k), 0.15);
-    // the inverter's whine follows the speed while the motors work, and is gone as the train coasts
-    const f = 180 + v * 46;
-    ramp(c.mo.frequency, f, 0.1); ramp(c.m2.frequency, f * 1.5, 0.1); ramp(c.mf.frequency, f * 1.6, 0.1);
-    ramp(c.mg.gain, (a && !fast ? 0.035 + 0.02 * Math.min(1, v / 8) : fast ? 0.012 * k : 0) * (0.3 + 0.7 * close), 0.35);
+    // the inverter's whine follows the speed while the motors work, and is gone as the train coasts; each kind its own:
+    // the E233's IGBT inverter a rasping tone climbing from low, the E235's SiC one higher and cleaner, the Ginza 1000's
+    // permanent-magnet motors quiet, a thin high hum
+    const W = kind === 'sic' ? [320, 58, 1.25, 0.8] : kind === 'pmsm' ? [420, 70, 1.33, 0.45] : [180, 46, 1.5, 1];
+    const f = W[0] + v * W[1];
+    ramp(c.mo.frequency, f, 0.1); ramp(c.m2.frequency, f * W[2], 0.1); ramp(c.mf.frequency, f * 1.6, 0.1);
+    ramp(c.mg.gain, (a && !fast ? 0.035 + 0.02 * Math.min(1, v / 8) : fast ? 0.012 * k : 0) * (0.3 + 0.7 * close) * W[3], 0.35);
+    // the squeal: on a curve tighter than 300 m, slow (2 to 16 m/s), loudest near the wheels
+    const tight = Math.max(0, Math.min(1, (curve - 1 / 300) * 250)), slow = v > 2 && v < 16 ? 1 : 0;
+    ramp(c.sg.gain, 0.025 * tight * slow * close, 0.25);
   }
   // A train where you stand (trains.js asks for each of the three nearest, each frame): s = { near, above, v, a, len,
   // pan, fast, at, ear }, near the distance to its nearest car (m), above how far its rail is over your ears (m), len a car's
@@ -959,7 +999,7 @@ window.OEAudio = (function () {
     const under = !!s.under && (s.above || 0) > 3, pan = s.pan || 0;
     const close = Math.max(0, Math.min(1, (45 - near) / 35)) * (under ? 0.2 : 1);
     const bridge = (s.above || 0) > 3 && near < 30 ? Math.min(1, (30 - near) / 14) : under && near < 70 ? Math.min(0.85, (70 - near) / 30) : 0;
-    train(i, level, pan, s.v, s.a || 0, !!s.fast, close, bridge, fc);
+    train(i, level, pan, s.v, s.a || 0, !!s.fast, close, bridge, fc, s.kind, s.curve || 0);
     const R = trainRun[i] = trainRun[i] || { t: 0, k: 0 };
     if (s.fast || s.v < 1.5 || close <= 0) { R.t = 0; return; }
     if ((R.t -= dt) > 0) return;
@@ -2091,5 +2131,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, fall, glass, click, latch, bell, kan, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, canopy, crack, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, fall, glass, click, latch, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();

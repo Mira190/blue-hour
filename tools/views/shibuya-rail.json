@@ -1,0 +1,265 @@
+{
+ "note": "The railway in and round the hero level (docs/RAIL.md): the Yamanote's overhead line along the tracks and its bridge from Hachiko, the Ginza line's station from Meiji-dori and from frame 5's place, and both from the air. JR Shibuya's two islands out of the box over Route 246 (cities/shibuya/jr_platform.py): on each, across the tracks, from the street, from a car and from the air. pf_yamanote, pf_saikyo and pf_across stand inside the new south exit's building (渋谷駅新南口, OpenStreetMap w1350895889, 23.5 m), which the islands run into: \"inside\": true. pf_heli is from 600 m with a 16 degree lens: the islands lie in a canyon of towers 180 to 240 m tall (Sakura Stage, Shibuya Stream, Scramble Square), and from any eye lower than their tops a tower stood in the frame or the islands were a sliver at its foot; tools/view_clear.py holds its sightline clear.",
+ "times": {
+  "day": "13:00",
+  "dusk": "sunset+15",
+  "night": "21:00"
+ },
+ "views": [
+  {
+   "name": "jr_close",
+   "eye": [
+    445,
+    -975,
+    15
+   ],
+   "look": [
+    430,
+    -930,
+    13
+   ],
+   "fov": 60
+  },
+  {
+   "name": "jr_along",
+   "eye": [
+    470,
+    -1000,
+    22
+   ],
+   "look": [
+    432,
+    -905,
+    12
+   ],
+   "fov": 50
+  },
+  {
+   "name": "jr_hachiko",
+   "eye": [
+    380,
+    -1040,
+    1.7
+   ],
+   "look": [
+    438,
+    -1010,
+    14
+   ],
+   "fov": 55
+  },
+  {
+   "name": "jr_track",
+   "eye": [
+    441,
+    -952,
+    9.3
+   ],
+   "look": [
+    437,
+    -900,
+    7.9
+   ],
+   "fov": 55
+  },
+  {
+   "name": "jr_signal",
+   "eye": [
+    417,
+    -926,
+    11.0
+   ],
+   "look": [
+    425.7,
+    -898,
+    10.0
+   ],
+   "fov": 35
+  },
+  {
+   "name": "jr_signal_s",
+   "eye": [
+    447,
+    -948,
+    9.6
+   ],
+   "look": [
+    443,
+    -972,
+    9.8
+   ],
+   "fov": 40
+  },
+  {
+   "name": "ginza_station",
+   "eye": [
+    500,
+    -1035,
+    1.65
+   ],
+   "look": [
+    560,
+    -1050,
+    14
+   ],
+   "fov": 60
+  },
+  {
+   "name": "ginza_under",
+   "eye": [
+    512,
+    -1045,
+    1.65
+   ],
+   "look": [
+    482,
+    -988,
+    14
+   ],
+   "fov": 60
+  },
+  {
+   "name": "ginza_west",
+   "eye": [
+    452,
+    -1020,
+    30
+   ],
+   "look": [
+    500,
+    -1070,
+    20
+   ],
+   "fov": 55
+  },
+  {
+   "name": "pf_yamanote",
+   "eye": [
+    506,
+    -1238,
+    12.3
+   ],
+   "look": [
+    482,
+    -1185,
+    12.0
+   ],
+   "fov": 60,
+   "inside": true
+  },
+  {
+   "name": "pf_saikyo",
+   "eye": [
+    519,
+    -1222,
+    11.9
+   ],
+   "look": [
+    556,
+    -1300,
+    11.2
+   ],
+   "fov": 60,
+   "inside": true
+  },
+  {
+   "name": "pf_across",
+   "eye": [
+    521,
+    -1222,
+    11.9
+   ],
+   "look": [
+    492,
+    -1211,
+    11.6
+   ],
+   "fov": 55,
+   "inside": true
+  },
+  {
+   "name": "pf_street",
+   "eye": [
+    610,
+    -1172,
+    1.7
+   ],
+   "look": [
+    505,
+    -1205,
+    10.0
+   ],
+   "fov": 50
+  },
+  {
+   "name": "pf_car",
+   "eye": [
+    610,
+    -1170,
+    1.3
+   ],
+   "look": [
+    505,
+    -1205,
+    9.0
+   ],
+   "fov": 50
+  },
+  {
+   "name": "pf_heli",
+   "eye": [
+    532,
+    -1262,
+    600
+   ],
+   "look": [
+    503,
+    -1207,
+    12
+   ],
+   "fov": 16
+  },
+  {
+   "name": "car_led",
+   "eye": [
+    442.5,
+    -974,
+    8.4
+   ],
+   "look": [
+    438,
+    -986,
+    8.9
+   ],
+   "fov": 40
+  },
+  {
+   "name": "pf_led",
+   "eye": [
+    513.0,
+    -1219.0,
+    11.9
+   ],
+   "look": [
+    497.0,
+    -1213.5,
+    12.4
+   ],
+   "fov": 32
+  },
+  {
+   "name": "ginza_close",
+   "eye": [
+    600,
+    -1100,
+    9.0
+   ],
+   "look": [
+    551,
+    -1054,
+    12.5
+   ],
+   "fov": 42
+  }
+ ]
+}

@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Mine the checks' failures: the flake ledger and the failure taxonomy (docs/FAILURES.md, docs/failures.json).
+
+A check is a reward signal: a session's work is judged by it. A flaky check is a noisy reward, and a failure that comes
+back after a fix is a lesson not yet enforced (docs/LEARNING.md). This reads every run of .github/workflows/checks.yml
+from GitHub's API (read only, paged per_page=100&page=N), every job (a target's shard) of every attempt, and the log of
+each failed job, and from them:
+
+  - each failed shard's FAIL lines (tools/check.sh writes a failed step as `FAIL <name> <why>`), its cause's signature
+    (the line with its numbers, paths and ids taken out) and the cluster of every failure with that signature;
+  - a flake: a shard that failed and passed on the same commit (a re-run of the job, or another run of that commit),
+    or a step tools/check.sh itself passed as FLAKY (it failed, then failed on another step when run again);
+  - the fix: for a cause that failed on main, the first later run of main where that shard passed, and the commits
+    between (git log), the last of them named;
+  - per check, its runs, its failures, its flakes and its flake rate (flakes over runs).
+
+    python3 tools/mine_failures.py            fetch what is new (cached in ~/.cache/blue-hour-mine), write the ledger
+    python3 tools/mine_failures.py --offline  write the ledger from the cache alone
+
+No author, e-mail or other personal detail is written: a run is its id, its branch, its commit and its time.
+"""
+import collections
+import concurrent.futures as cf
+import datetime as dt
+import json
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.environ.get('MINE_REPO', 'Mira190/blue-hour')
+CACHE = os.path.expanduser(os.environ.get('MINE_CACHE', '~/.cache/blue-hour-mine'))
+OFFLINE = '--offline' in sys.argv
+SKIP_JOBS = {'plan', 'result', 'report', 'passes'}
+
+
+def gh(path, raw=False):
+    for n in range(4):
+        r = subprocess.run(['gh', 'api', path], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if r.returncode == 0:
+            return r.stdout.decode('utf-8', 'replace') if raw else json.loads(r.stdout)
+        err = r.stderr.decode('utf-8', 'replace')
+        if '404' in err or '410' in err or 'Gone' in err:
+            return None
+    return None
+
+
+def cached(name, fetch):
+    p = os.path.join(CACHE, name)
+    if os.path.exists(p):
+        return json.load(open(p))
+    if OFFLINE:
+        return None
+    v = fetch()
+    if v is not None:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        json.dump(v, open(p, 'w'))
+    return v
+
+
+def workflow_id():
+    w = cached('workflow.json', lambda: gh(f'repos/{REPO}/actions/workflows'))
+    return next(x['id'] for x in w['workflows'] if x['path'].endswith('/checks.yml'))
+
+
+def runs():
+    """every completed run of checks.yml, newest first (the pages of runs are fetched again each time: they move)"""
+    p, out, wid = os.path.join(CACHE, 'runs.json'), {}, workflow_id()
+    if os.path.exists(p):
+        out = {r['id']: r for r in json.load(open(p))}
+    if not OFFLINE:
+        page = 1
+        while True:
+            d = gh(f'repos/{REPO}/actions/workflows/{wid}/runs?per_page=100&page={page}')
+            rs = (d or {}).get('workflow_runs') or []
+            new = 0
+            for r in rs:
+                if r['status'] != 'completed':
+                    continue
+                k = {x: r[x] for x in ('id', 'head_branch', 'head_sha', 'event', 'conclusion', 'run_attempt', 'created_at')}
+                if r['id'] not in out or out[r['id']] != k:
+                    new += 1
+                out[r['id']] = k
+            if len(rs) < 100 or (new == 0 and page > 2):
+                break
+            page += 1
+        os.makedirs(CACHE, exist_ok=True)
+        json.dump(sorted(out.values(), key=lambda r: r['created_at'], reverse=True), open(p, 'w'))
+    return sorted(out.values(), key=lambda r: r['created_at'])
+
+
+def jobs(run):
+    def fetch():
+        out, page = [], 1
+        while True:
+            d = gh(f"repos/{REPO}/actions/runs/{run['id']}/jobs?filter=all&per_page=100&page={page}")
+            js = (d or {}).get('jobs') or []
+            out += [{x: j.get(x) for x in ('id', 'name', 'conclusion', 'run_attempt', 'started_at', 'completed_at')} for j in js]
+            if len(js) < 100:
+                return out if d else None
+            page += 1
+    return cached(f"jobs/{run['id']}-{run['run_attempt']}.json", fetch) or []
+
+
+TS = re.compile(r'^\d{4}-\d\d-\d\dT[\d:.]+Z ')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from game_titles import PATTERN as TITLE  # (a log can quote what a check found: another game's title stays out of the ledger)
+
+
+def clean(line):
+    return TITLE.sub('(another game)', line)
+
+
+def fails(job):
+    """the FAIL and FLAKY lines of a job's log"""
+    def fetch():
+        log = gh(f"repos/{REPO}/actions/jobs/{job['id']}/logs", raw=True)
+        if log is None:
+            return {'gone': True, 'fail': [], 'flaky': []}
+        L = [TS.sub('', l) for l in log.split('\n')]
+        return {'fail': [clean(l)[:300] for l in L if l.startswith('FAIL ')][:20],
+                'flaky': [clean(l)[:300] for l in L if re.match(r'^(FLAKY|ok\s+\S+.*FLAKY)', l)][:20],
+                'error': [clean(l)[:300] for l in L if l.startswith('##[error]')][:5]}
+    d = cached(f"logs/{job['id']}.json", fetch)
+    return d and {k: [clean(x) for x in v] if isinstance(v, list) else v for k, v in d.items()}
+
+
+def signature(line):
+    """a cause's signature: the FAIL line's step and its words, without numbers, paths, hashes, ids or quoted values"""
+    s = re.sub(r'^FAIL\s+', '', line)
+    s = re.sub(r'\(see [^)]*\)', '', s)
+    # (one cause, not one reading of it: the first clause, without the state dumped after it)
+    s = re.sub(r'^(\S+)\s+\([^)]*\)\s*', r'\1 ', s)   # (the screen and the hour a pursuit names before its cause: "pursuit (1440x900, blue, rain) FAIL tail")
+    s = re.sub(r'[{\[].*', '', s).split(';')[0].split(' (')[0]
+    s = re.sub(r'\bFAIL\b', '', s)
+    s = re.sub(r'https?://\S+', 'URL', s)
+    s = re.sub(r'[\w./-]*/[\w./-]+', 'PATH', s)
+    s = re.sub(r'\b[0-9a-f]{7,40}\b', 'SHA', s)
+    s = re.sub(r'[-+]?\d+(\.\d+)?', 'N', s)
+    s = re.sub(r'"[^"]*"|\'[^\']*\'', 'Q', s)
+    s = re.sub(r'\s+', ' ', s).strip(' :,')
+    return s[:90]
+
+
+def step_of(line):
+    m = re.match(r'^FAIL\s+(\S+)', line)
+    return m.group(1) if m else '?'
+
+
+def git(*a):
+    r = subprocess.run(['git'] + list(a), cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    return r.stdout.decode('utf-8', 'replace').strip()
+
+
+def main():
+    rs = runs()
+    print(f'{len(rs)} runs of checks.yml', file=sys.stderr)
+    with cf.ThreadPoolExecutor(8) as ex:
+        J = dict(zip([r['id'] for r in rs], ex.map(jobs, rs)))
+    failed = [(r, j) for r in rs for j in J[r['id']] if j['conclusion'] == 'failure' and j['name'] not in SKIP_JOBS]
+    print(f'{len(failed)} failed shards; reading their logs', file=sys.stderr)
+    with cf.ThreadPoolExecutor(8) as ex:
+        F = dict(zip([j['id'] for _, j in failed], ex.map(lambda rj: fails(rj[1]), failed)))
+
+    # every shard's outcome by (commit, shard): a flake is a commit on which a shard both failed and passed
+    by = collections.defaultdict(list)
+    for r in rs:
+        for j in J[r['id']]:
+            if j['name'] in SKIP_JOBS or j['conclusion'] not in ('success', 'failure'):
+                continue
+            by[(r['head_sha'], j['name'])].append((j['completed_at'] or r['created_at'], j['conclusion'], r, j))
+    per = collections.defaultdict(lambda: {'runs': 0, 'fail': 0, 'flaky': 0, 'flaky_steps': 0})
+    for (sha, name), xs in by.items():
+        for _, c, _, _ in xs:
+            per[name]['runs'] += 1
+            per[name]['fail'] += c == 'failure'
+    flakes = []
+    for (sha, name), xs in by.items():
+        xs.sort(key=lambda x: x[0])
+        for i, (t, c, r, j) in enumerate(xs):
+            if c == 'failure' and any(c2 == 'success' for _, c2, _, _ in xs[i + 1:]):
+                per[name]['flaky'] += 1
+                lines = (F.get(j['id']) or {}).get('fail') or []
+                flakes.append({'shard': name, 'sha': sha[:10], 'branch': r['head_branch'], 'run': r['id'], 'at': t,
+                               'fail': lines[:3], 'how': 're-run passed' if any(x[2]['id'] == r['id'] for x in xs[i + 1:]) else 'another run passed'})
+    # (and the steps tools/check.sh passed as FLAKY: in the logs of failed shards only, the others' logs are not read)
+    flaky_steps = collections.Counter()
+    for (r, j) in failed:
+        for l in (F.get(j['id']) or {}).get('flaky') or []:
+            flaky_steps[(j['name'], signature(l))] += 1
+            per[j['name']]['flaky_steps'] += 1
+
+    # clusters of causes
+    cl = collections.defaultdict(lambda: {'n': 0, 'shards': set(), 'branches': set(), 'first': None, 'last': None, 'example': '', 'main': [], 'flaky': 0})
+    flaky_ids = {(f['run'], f['shard']) for f in flakes}
+    for r, j in failed:
+        d = F.get(j['id']) or {}
+        lines = d.get('fail') or (['FAIL ' + j['name'] + ' (no FAIL line: ' + ('log gone' if d.get('gone') else (d.get('error') or ['the job failed before a check spoke'])[0]) + ')'])
+        for x in {signature(x): x for x in reversed(lines)}.values():
+            l = signature(x)
+            k = (step_of(x), l)
+            c = cl[k]
+            c['n'] += 1
+            c['shards'].add(j['name'])
+            c['branches'].add(r['head_branch'])
+            c['first'] = c['first'] or r['created_at']
+            c['last'] = r['created_at']
+            c['example'] = c['example'] or next((x for x in lines if signature(x) == l), l)
+            c['flaky'] += (r['id'], j['name']) in flaky_ids
+            if r['head_branch'] == 'main':
+                c['main'].append((r['created_at'], r['head_sha'], j['name']))
+    # the fix: the first later main run where the shard passed, and the commits between
+    mains = [r for r in rs if r['head_branch'] == 'main' and r['event'] == 'push']
+    passed_at = collections.defaultdict(list)
+    for r in mains:
+        for j in J[r['id']]:
+            if j['conclusion'] == 'success':
+                passed_at[j['name']].append((r['created_at'], r['head_sha']))
+    for k, c in cl.items():
+        if not c['main']:
+            continue
+        t, sha, shard = c['main'][-1]
+        nxt = next(((t2, s2) for t2, s2 in passed_at[shard] if t2 > t), None)
+        if nxt:
+            log = git('log', '--format=%h %s', f'{sha}..{nxt[1]}')
+            commits = [l for l in log.split('\n') if l]
+            c['fix'] = {'passed': nxt[1][:10], 'at': nxt[0], 'commits': len(commits), 'last': commits[0][:120] if commits else ''}
+        else:
+            c['fix'] = None
+
+    out = {'made': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'runs': len(rs),
+           'from': rs[0]['created_at'] if rs else None, 'to': rs[-1]['created_at'] if rs else None,
+           'failed_shards': len(failed),
+           'checks': {k: dict(v, rate=round(v['flaky'] / v['runs'], 3) if v['runs'] else 0) for k, v in sorted(per.items())},
+           'clusters': sorted(({'step': k[0], 'signature': k[1], 'n': c['n'], 'flaky': c['flaky'], 'shards': sorted(c['shards']),
+                                'branches': len(c['branches']), 'on_main': len(c['main']), 'first': c['first'], 'last': c['last'],
+                                'example': c['example'], 'fix': c.get('fix')} for k, c in cl.items()), key=lambda c: -c['n']),
+           'flakes': sorted(flakes, key=lambda f: f['at'], reverse=True),
+           'flaky_steps': [{'shard': s, 'signature': g, 'n': n} for (s, g), n in flaky_steps.most_common()]}
+    json.dump(out, open(os.path.join(ROOT, 'docs', 'failures.json'), 'w'), indent=1)
+    open(os.path.join(ROOT, 'docs', 'FAILURES.md'), 'w').write(markdown(out))
+    print(f"docs/FAILURES.md: {len(out['clusters'])} causes, {len(flakes)} flakes over {len(failed)} failed shards", file=sys.stderr)
+
+
+def markdown(o):
+    L = [f"# The checks' failures",
+         '',
+         f"Written by `python3 tools/mine_failures.py` from every run of `.github/workflows/checks.yml` ({o['runs']} runs, "
+         f"{(o['from'] or '')[:10]} to {(o['to'] or '')[:10]}; made {o['made']}). Do not edit by hand: run it again. Why it exists:",
+         "docs/LEARNING.md, \"Mine the failures\". The data behind it is `docs/failures.json`.",
+         '',
+         'A **flake** is a shard that failed and passed on the same commit (a re-run of the job, or another run of the',
+         'commit): a noisy reward. Its **flake rate** is flakes over the shard\'s runs. A **cause** is a FAIL line with its',
+         'numbers, paths and ids taken out; its **fix** is the first later run of main where the shard passed.',
+         '',
+         '## The flakiest checks',
+         '',
+         '| Shard | Runs | Failed | Flakes | Flake rate | Steps passed as FLAKY |',
+         '|---|---:|---:|---:|---:|---:|']
+    ch = sorted(o['checks'].items(), key=lambda kv: (-kv[1]['rate'], -kv[1]['flaky']))
+    for k, v in ch:
+        if v['fail'] or v['flaky_steps']:
+            L.append(f"| `{k}` | {v['runs']} | {v['fail']} | {v['flaky']} | {100 * v['rate']:.1f} % | {v['flaky_steps']} |")
+    L += ['', '## The causes, most frequent first', '',
+          '| Step | Cause (signature) | Failures | Of them flakes | Shards | Branches | On main | Last | Fixed by |',
+          '|---|---|---:|---:|---|---:|---:|---|---|']
+    for c in o['clusters'][:60]:
+        fx = c.get('fix')
+        fixed = '' if not c['on_main'] else (f"{fx['passed']} ({fx['commits']} commits; last: {md(fx['last'][:70])})" if fx else '**not yet on main**')
+        L.append(f"| `{c['step']}` | {md(c['signature'][:110])} | {c['n']} | {c['flaky']} | {', '.join(c['shards'][:4])} | {c['branches']} | {c['on_main']} | {c['last'][:10]} | {fixed} |")
+    L += ['', '## The latest flakes', '', '| When | Shard | Commit | Branch | How | First FAIL line |', '|---|---|---|---|---|---|']
+    for f in o['flakes'][:40]:
+        L.append(f"| {f['at'][:16]} | `{f['shard']}` | {f['sha']} | {md(f['branch'] or '')} | {f['how']} | {md((f['fail'] or [''])[0][:120])} |")
+    if o['flaky_steps']:
+        L += ['', '## Steps tools/check.sh passed as FLAKY (in failed shards\' logs)', '', '| Shard | Step | Times |', '|---|---|---:|']
+        for s in o['flaky_steps'][:20]:
+            L.append(f"| `{s['shard']}` | {md(s['signature'][:120])} | {s['n']} |")
+    return '\n'.join(L) + '\n'
+
+
+def md(s):
+    return s.replace('|', '/').replace('\n', ' ')
+
+
+if __name__ == '__main__':
+    main()

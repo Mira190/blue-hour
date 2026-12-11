@@ -128,7 +128,7 @@ function jumps(frames) {
   // the pull-in pumping in and out: each time it fell under 0.8 and came back over 0.97
   let pumps = 0, down = false, pulled = 0;
   for (const f of frames) { if (f.pull < 0.8) down = true; if (down && f.pull > 0.97) { pumps++; down = false; } if (f.pull < 0.97) pulled++; }
-  return { ev, whips, blends, pumps, pulledSecs: +(pulled / 30).toFixed(1), worstMove: +Math.max(...dOff.slice(2)).toFixed(2), worstTurn: +Math.max(...turn.slice(2)).toFixed(1) };
+  return { ev, whips, blends, pumps, pulledSecs: +(pulled / 30).toFixed(1), worstMove: +Array.from(dOff.slice(2)).reduce((m, v) => Math.max(m, v), -Infinity).toFixed(2), worstTurn: +Array.from(turn.slice(2)).reduce((m, v) => Math.max(m, v), -Infinity).toFixed(1) };
 }
 
 async function open(city, { width = 1100, height = 650 } = {}) {

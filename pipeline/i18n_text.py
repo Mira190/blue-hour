@@ -34,7 +34,7 @@ board push on_open blurb place_name now where talk yes next fail press free foun
 local_name water_name greeting smalltalk unseen do do_touch riding early says aoi stamp""".split())
 # a value that is plainly an identifier, a reference, a time, a colour or a number
 # the notes for the builders that read as sentences: a camera shot's, the title's and the job's own, a place's on the old map
-BUILDER_NOTE = re.compile(r"\.shots\.|\.who\.note$|\.job\.note$|^areas\.\d+\.note$")
+BUILDER_NOTE = re.compile(r"\.shots\.|\.who\.note$|\.job\.note$|^areas\.\d+\.note$|^walk\.air\.note$")  # (walk.air.note: pipeline/air_courses.py says what wrote it)
 IDENT = re.compile(r"^(@[\w:\-.]+|label:[\w\-]+|#[0-9a-fA-F]{3,8}|[a-z0-9_\-:.]+|[0-9:.\-/ ]+)$")
 CJK = re.compile(r"[\u3000-\u9fff\uff00-\uffef]")
 

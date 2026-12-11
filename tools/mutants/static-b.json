@@ -1,0 +1,485 @@
+[
+ {
+  "name": "static.watch",
+  "check": "static/watch",
+  "why": "The watch blind to a guide whose facing flicks between two aims on the spot: a twitch needs ten turns' worth of back and forth.",
+  "edits": [
+   {
+    "file": "web/telemetry.js",
+    "old": "turn > 2 * SPIN_RAD ? 'twitch'",
+    "new": "turn > 20 * SPIN_RAD ? 'twitch'"
+   }
+  ]
+ },
+ {
+  "name": "static.walktalk",
+  "check": "static/walktalk",
+  "why": "Helped up, Nagi is asked for a word in waiting instead of her first part: the box opens on her name with nothing in it.",
+  "edits": [
+   {
+    "file": "web/game/walktalk.js",
+    "old": "if (k.inc && k.part === 0 && !k.done) return { kind: 'story', s: lineS, k }; }",
+    "new": "if (k.inc && k.part === 1 && !k.done) return { kind: 'story', s: lineS, k }; }"
+   }
+  ]
+ },
+ {
+  "name": "static.locals",
+  "check": "static/locals",
+  "why": "A regular's bark said again and again in one night: the once-a-night guard on a reaction taken out.",
+  "edits": [
+   {
+    "file": "web/game/locals.js",
+    "old": "if (r.tonight.did[kind]) { did(r, kind, 0); return false; }",
+    "new": "if (false && r.tonight.did[kind]) { did(r, kind, 0); return false; }"
+   }
+  ]
+ },
+ {
+  "name": "static.happen",
+  "check": "static/happen",
+  "why": "The street's small happenings come as a stream, one a minute after the last, not found now and then.",
+  "edits": [
+   {
+    "file": "web/game/happen.js",
+    "old": "const GAP = [240, 480], FIRST = 120;",
+    "new": "const GAP = [60, 120], FIRST = 120;"
+   }
+  ]
+ },
+ {
+  "name": "static.typed",
+  "check": "static/typed",
+  "why": "A walk harness judges Nagi's thanks by the words the box has typed so far (\"Th\"), not the whole line.",
+  "edits": [
+   {
+    "file": "tools/walk_play.js",
+    "old": "const words = await p.evaluate(() => { const l = window.__game.dlg.line; return l ? l.text : ''; }); // (the line as it is said, not as far as it is typed: hud.js dlg.line)",
+    "new": "const words = await p.evaluate(() => document.getElementById('gd-text').textContent);"
+   }
+  ]
+ },
+ {
+  "name": "static.askonce",
+  "check": "static/askonce",
+  "why": "Start the evening again asks a second time: its first press only marks the button sure.",
+  "edits": [
+   {
+    "file": "web/game/menus.js",
+    "old": "g.on(g.$('#gm-again'), 'click', () => {",
+    "new": "g.on(g.$('#gm-again'), 'click', e => { if (!e.currentTarget.classList.contains('sure')) return e.currentTarget.classList.add('sure');"
+   }
+  ]
+ },
+ {
+  "name": "static.zebras",
+  "check": "static/zebras",
+  "why": "A crossing's bar widened across keeping each vertex's height, not along the slope it was laid on: its middle sinks under the asphalt, a line through the bar.",
+  "edits": [
+   {
+    "file": "web/streets.js",
+    "old": "v.set(q.X[i] + nx * du, q.Y[i] + slope * du, q.Z[i] + nz * du)",
+    "new": "v.set(q.X[i] + nx * du, q.Y[i], q.Z[i] + nz * du)"
+   }
+  ]
+ },
+ {
+  "name": "static.rootyaw",
+  "check": "static/rootyaw",
+  "why": "The guide dog's root made in three.js's default order XYZ: after a replay or an attach() his turn past 90 degrees comes back half round.",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "const root = new THREE.Group(); root.rotation.order = 'YXZ'; // (turned about the vertical alone",
+    "new": "const root = new THREE.Group(); // (turned about the vertical alone"
+   }
+  ]
+ },
+ {
+  "name": "static.railgauge",
+  "check": "static/railgauge",
+  "why": "The Yamanote's northbound track laid at standard gauge, not its line's 1067 mm.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"id\":\"yamanote-n\",\"line\":\"yamanote\",\"south\":false,\"gauge\":1.067,",
+    "new": "\"id\":\"yamanote-n\",\"line\":\"yamanote\",\"south\":false,\"gauge\":1.435,"
+   }
+  ]
+ },
+ {
+  "name": "static.rings",
+  "check": "static/rings",
+  "why": "A solid's footprint that crosses itself (two corners swapped): earcut draws one shape and the collision's even-odd rule tests another.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/buildings.json",
+    "old": "[-27011,-30842,-26996,-30951,-26796,-30924,-26811,-30815]",
+    "new": "[-27011,-30842,-26996,-30951,-26811,-30815,-26796,-30924]"
+   }
+  ]
+ },
+ {
+  "name": "static.ground",
+  "check": "static/ground",
+  "why": "A patch of the walking grid left with the survey's noise, alternate nodes 0.3 m up and down: the carriageways over it crease every cell.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "2gDXAPAA8ADvAO4A7gDxAPMA9QD1APUA9AD0APMA8wDzAPIA8gDyAPIA8ADuAOQA5ADhAOEA3gDdANsA2QDYANcA1wDUANQAuwC7ALsAuwC7AKsAqwCrAKsAqwCpAKkAqQCpAKkAqQCpAKsAqwCrAKsAqwCrAKsApACkAKQApACkAKMAowCjAKMAowClAKMApACkAKQApACkAKgArACxALUAugC+AMMAyQDKAM0AzwDRANMA",
+    "new": "3QDUAPMA7QDyAOsA8QDuAPYA8gD4APIA9wDxAPYA8AD2AO8A9QDvAPUA7QDxAOEA5wDeAOQA2wDgANgA3ADVANoA1ADXANEAvgC4AL4AuAC+AKgArgCoAK4AqACsAKYArACmAKwApgCsAKgArgCoAK4AqACuAKgApwChAKcAoQCnAKAApgCgAKYAoACoAKAApwChAKcAoQCnAKUArwCuALgAtwDBAMAAzADHANAAzADUANAA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "2gDXAO4A7QDsAOwA7ADxAPAA8gD0APUA9AD0APMA8wDzAPMA8gDyAMoAygDKAOQA4QDhAN4A3gDbANoA2ADXANUA1ADUANAAuwC7ALsAuwC7AKsAqwCrAKsAqwCpAKkAqQCpAKkAqQCqAKsAqwCrAKsAqwCrAKsApQClAKQApACkAKQApACkAKUApQClAKQApACkAKUApQClAKYAqQCpALYAuAC4AMIAyQDMAM4A0ADRANQA",
+    "new": "1wDaAOsA8ADpAO8A6QD0AO0A9QDxAPgA8QD3APAA9gDwAPYA7wD1AMcAzQDHAOcA3gDkANsA4QDYAN0A1QDaANIA1wDRANMAuAC+ALgAvgC4AK4AqACuAKgArgCmAKwApgCsAKYArACnAK4AqACuAKgArgCoAK4AogCoAKEApwChAKcAoQCnAKIAqACiAKcAoQCnAKIAqACiAKkApgCsALMAuwC1AMUAxgDPAMsA0wDOANcA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "2gDsAOwA6wDqAOkA7ADuAPAA8gD0APQA9AD0APQA8wDzAPMA8gDKAMoAygDKAMoA4QDeAN4A2wDbANgA1wDVANQA0gDQANAAzgC7ALsAuwC7AKsAqwCrAKsAqwCpAKkAqQCpAKkAqgCqAKsAqwCrAKsAqwCrAKsApQClAKUApQClAKUApQCmAKYApgCmAKUApQClAKUApgCmAKYApgCpALYAuAC4AMQAxwDMAM8A0ADSANUA",
+    "new": "3QDpAO8A6ADtAOYA7wDrAPMA7wD3APEA9wDxAPcA8AD2APAA9QDHAM0AxwDNAMcA5ADbAOEA2ADeANUA2gDSANcAzwDTAM0A0QC4AL4AuAC+AKgArgCoAK4AqACsAKYArACmAKwApwCtAKgArgCoAK4AqACuAKgAqACiAKgAogCoAKIAqACjAKkAowCpAKIAqACiAKgAowCpAKMAqQCmALkAtQC7AMEAygDJANIAzQDVANIA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "xgDMANEA6ADnAOcA7ADuAO8A8QDzAPMA9ADpAOgA6ADoAMoAygDKAMoAygDKAOEA4QDhANsA2wDYANgA1QDUANIA0ADPAM4AzgDEALwAuwC7ALsAqwCrAKsAqwCpAKkAqQCpAKkAqgCqAKsAqwCrAKsAqwCrAKsApQClAKUApQClAKYApwCnAKgApwCmAKYApgCmAKYApgCmAKYApgCmALYAuADEAMQAtADFANAA0ADSANUA",
+    "new": "wwDPAM4A6wDkAOoA6QDxAOwA9ADwAPYA8QDsAOUA6wDlAM0AxwDNAMcAzQDHAOQA3gDkANgA3gDVANsA0gDXAM8A0wDMANEAywDHALkAvgC4AL4AqACuAKgArgCmAKwApgCsAKYArQCnAK4AqACuAKgArgCoAK4AogCoAKIAqACiAKkApACqAKUAqgCjAKkAowCpAKMAqQCjAKkAowCpALMAuwDBAMcAsQDIAM0A0wDPANgA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "xgDMAM0A4wDlAOQA6gDqAO8A8QC8AL8AxgDGAOgA6ADoAMoAygDKAMoAygDKAOEA4QDhAN8A3wDYANUA1QDSANEAzwDOAMwAygDEAL0AvAC8ALwAvACrAKsAqwCpAKkAqQCpAKkAqgCrAKsAqwCrAKsAqwCrAKUApQClAKUApQClAKUApgCmAKcApwCnAKcApwCnAKcApwCnAKcApwCnAKcAxACyALIAsgDDANAA0ADRANUA",
+    "new": "yQDJANAA4ADoAOEA7QDnAPIA7gC/ALwAyQDDAOsA5QDrAMcAzQDHAM0AxwDNAN4A5ADeAOIA3ADbANIA2ADPANQAzADRAMkAzQDBAMAAuQC/ALkAvwCoAK4AqACsAKYArACmAKwApwCuAKgArgCoAK4AqACuAKIAqACiAKgAogCoAKIAqQCjAKoApACqAKQAqgCkAKoApACqAKQAqgCkAKoAwQC1AK8AtQDAANMAzQDUANIA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "zADMANIA2wDfAOEA4QC+AL4AvgC8ALwAvAC8ALwA6ADJAMkAyQDKAMoAygDgAOAA4QDhAN8A3wDfANUA0gDSAM8AzgDMAMsAyQDFAMEAvgC+AL4AvgCrAKkAqQCpAKkAqQCpAKkAqgCsAKsAqwCrAKsAqwCrAKUApQClAKUApQClAKUApgCmAKYApQCmAKgAqACoAKgAqACoAKgAqACoAKgAtQC1ALUAtQDFANAA0ADQANAA",
+    "new": "yQDPAM8A3gDcAOQA3gDBALsAwQC5AL8AuQC/ALkA6wDGAMwAxgDNAMcAzQDdAOMA3gDkANwA4gDcANgAzwDVAMwA0QDJAM4AxgDIAL4AwQC7AMEAuwCuAKYArACmAKwApgCsAKYArQCpAK4AqACuAKgArgCoAKgAogCoAKIAqACiAKgAowCpAKMAqACjAKsApQCrAKUAqwClAKsApQCrAKUAuACyALgAsgDIAM0A0wDNANMA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "wQDHAM0A1ADZANkAtgC2AL4AvgC8ALwAvAC8ALwAvADJAMkAyQDKAMoAvAC8AOAA4ADhAN8A3wDcANwA0gDPAM8AzQDLAMoAyADGAMMAwQDAAMAAwAC/AKkAqQCpAKkAqQCpAKkAqgCsAKwAqwCrAKsAqwCrAKYApgClAKUApQClAKUApQClAKQApQCmAKgAqQCpAKkAqQCpAKkAqQCpAKkAtQC1ALUAtQDLAM8AzwDPAM8A",
+    "new": "xADEANAA0QDcANYAuQCzAMEAuwC/ALkAvwC5AL8AuQDMAMYAzADHAM0AuQC/AN0A4wDeAOIA3ADfANkA1QDMANIAygDOAMcAywDDAMYAvgDDAL0AwwC8AKwApgCsAKYArACmAKwApwCvAKkArgCoAK4AqACuAKMAqQCiAKgAogCoAKIAqACiAKcAogCpAKUArACmAKwApgCsAKYArACmAKwAsgC4ALIAuADIANIAzADSAMwA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "vwDEAMoAygDZANkAtgC2ALYAtgC8ALwAvAC8ALwAvADBAMkAyQDKALwAvAC8AOAA4ADhAN8A3ADcANwAzwDPAM0AzQDKAMgAxwDGAMQAwwDAAMAAvwC/AKsAqwCpAKkAqQCpAKkAqwCsAKwArACrAKsAqwCmAKYApgCmAKYApACkAKMAowCiAKMApQCmAKgAqgCqAKoAqgCqAKoAqgCqAKoAtQC1AMwAzADMAM8AzwDPAM8A",
+    "new": "vADHAMcAzQDWANwAswC5ALMAuQC5AL8AuQC/ALkAvwC+AMwAxgDNALkAvwC5AOMA3QDkANwA3wDZAN8AzADSAMoA0ADHAMsAxADJAMEAxgC9AMMAvADCAKgArgCmAKwApgCsAKYArgCpAK8AqQCuAKgArgCjAKkAowCpAKMApwChAKYAoAClAKAAqACjAKsApwCtAKcArQCnAK0ApwCtAKcAuACyAM8AyQDPAMwA0gDMANIA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "vQC9AMoAygDKAMoAtgC2ALYAtgC7ALsAuwDAAMAAwQC/AL8AvwC8ALwAvAC8AOEA4QDgAN4A2gDaANoA1ADUANMA0wDKAMcAxwDGAMQAwgDAAL8AvwC8AKsAqwCqAKoAqgCqAKoAqgCsAKwArACsAKsAqwCmAKYApgCmAKYApACkAKMAogCiAKMApACmAKgAqwCrAKsAqwCrAKsAqwCrAKsAqwDMAMwAzADMAM4AzgDOAM4A",
+    "new": "wAC6AM0AxwDNAMcAuQCzALkAswC+ALgAvgC9AMMAvgDCALwAwgC5AL8AuQC/AN4A5ADdAOEA1wDdANcA1wDRANYA0ADNAMQAygDDAMcAvwDDALwAwgC5AK4AqACtAKcArQCnAK0ApwCvAKkArwCpAK4AqACpAKMAqQCjAKkAoQCnAKAApQCfAKYAoQCpAKUArgCoAK4AqACuAKgArgCoAK4AqADPAMkAzwDJANEAywDRAMsA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "twC9AMoAygDKAMoAygC2ALYAtgC7ALsAvwDAAMEAwQC/AL8AvwC8ALwAvACyALEA4QDgAN4A2gDaANoA1wDUANQA0wDTAMkAxwDGAMMAwQC/AL4AvAC8ALUAqwCqAKoAqgCqAKoAqQCrAKsAqwCrAKsAqwClAKUApQClAKUApACkAKMAogCiAKIAowCjAKgAqwCsAKwAqwCrAKsAqwCrAKsAqwDJAMkAyQDJAM4AzgDOAM4A",
+    "new": "tADAAMcAzQDHAM0AxwC5ALMAuQC4AL4AvADDAL4AxAC8AMIAvAC/ALkAvwCvALQA3gDjANsA3QDXAN0A1ADXANEA1gDQAMwAxADJAMAAxAC8AMEAuQC/ALIArgCnAK0ApwCtAKcArACoAK4AqACuAKgArgCiAKgAogCoAKIApwChAKYAnwClAJ8ApgCgAKsAqACvAKkArgCoAK4AqACuAKgArgDGAMwAxgDMAMsA0QDLANEA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "tgC2ALQAygDKAMoAygC2AL4AvgC+AL4AvwC9AL0AvgC/AL8AvwC8ALwAvACyALEAsQCxALEA2gDaANcA1wDWANQA1ADLAMsAyQDJAMIAvwC+ALwAuwC5ALUArwCrAKoAqgCqAKkAqQCqAKoAqgCqAKoAqgClAKUApQClAKUApACjAKIAoQChAKIAogCiAKsAqwCsAKwArACsAKwArACsAKwArADLAMsAywDLAM4AzgDOAM4A",
+    "new": "uQCzALcAxwDNAMcAzQCzAMEAuwDBALsAwgC6AMAAuwDCALwAwgC5AL8AuQC1AK4AtACuALQA1wDdANQA2gDTANcA0QDOAMgAzADGAMUAvADBALkAvgC2ALgArACuAKcArQCnAKwApgCtAKcArQCnAK0ApwCoAKIAqACiAKgAoQCmAJ8ApACeAKUAnwClAKgArgCpAK8AqQCvAKkArwCpAK8AqQDOAMgAzgDIANEAywDRAMsA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "tQC0ALQAtADKAMoAygC+AL4AvgC+AL4AvgC9AL0AvgC/AL8AvwC8ALwAvACyALEAsQCxALEA0gDXANcA1wDWANYA0ADMAMkAywDLAMIAvgC8ALsAuQC3ALUAsQCsAKoAqgCqAKoAqQCpAKkAqQCpAKkAqQCkAKQApACkAKQAowCiAKEAoAChAKEAoQChAJ0ArACtAK0ArACsAKwArACsAKwArADRANEA0QDRAM4AzgDOAM4A",
+    "new": "sgC3ALEAtwDHAM0AxwDBALsAwQC7AMEAuwDAALoAwQC8AMIAvAC/ALkAvwCvALQArgC0AK4A1QDUANoA1ADZANMA0wDJAMwAyADOAL8AwQC5AL4AtgC6ALIAtACpAK0ApwCtAKcArACmAKwApgCsAKYArAChAKcAoQCnAKEApgCfAKQAnQCkAJ4ApACeAKAAqQCwAKoArwCpAK8AqQCvAKkArwDOANQAzgDUAMsA0QDLANEA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "tACzALMAsgCyALEAvgC+AL4AvgC+AL4AvQC9AL0AvgC/AL8AvAC8ALwAvACyALEAsQCxALEA0gDSANcA1wDXANcAzgDKAMYAxgDLAL4AvgC7ALkAuAC2ALQAsACtAKoAqgCqAKoAqQCpAKkAqQCpAKkAqQCkAKQApACkAKQAowCiAKEAoACgAKEAoQChAJ0ArQCtAK0ArQCtAK0ArQCtAK0AvQC/ANEA0QDRAM4AzgDOAM4A",
+    "new": "twCwALYArwC1AK4AwQC7AMEAuwDBALsAwAC6AMAAuwDCALwAvwC5AL8AuQC1AK4AtACuALQAzwDVANQA2gDUANoAywDNAMMAyQDIAMEAuwC+ALYAuwCzALcArQCwAKcArQCnAK0ApgCsAKYArACmAKwApgCnAKEApwChAKcAoAClAJ4AowCdAKQAngCkAJoAsACqALAAqgCwAKoAsACqALAAugDCAM4A1ADOANEAywDRAMsA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "sgCyALIAsgCxALEArwC+AL4AvgCvAK8AvQC9AL0AsACwALAAvAC8ALwAvAC8ALEAsQCxANIA0gDSANcA1wDXANcAzADHAMQAxADEAL4AuwC7ALgAtgC0ALIArwCtAKsAqgCqAKoAqQCoAKgAqACoAKgAqACkAKQApACkAKQAowCiAKEAnwCgAKAAoACgAJ4ArQCtAK0ArQCtAK0ArQCtALoAvQC/AMEAzwDPAM4AzgDOAM4A",
+    "new": "rwC1AK8AtQCuALQArADBALsAwQCsALIAugDAALoAswCtALMAuQC/ALkAvwC5ALQArgC0AM8A1QDPANoA1ADaANQAzwDEAMcAwQDHALsAvgC4ALsAswC3AK8AsgCqAK4ApwCtAKcArAClAKsApQCrAKUAqwChAKcAoQCnAKEApgCfAKQAnACjAJ0AowCdAKEAqgCwAKoAsACqALAAqgCwALcAwAC8AMQAzADSAMsA0QDLANEA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "sgCxALEAsQCxAK8ArwCtAK8ArwCvAK8ArwCvALAAsACwALAAvAC8ALwAvAC8ALwAsQCyALIA0gDSANUA1wDXANMAxQDFAMQAxADEALsAuwC4ALgAtQCzALEArwCsAKsAqgCqAKkAqACnAKcApwCnAKcApwCkAKQApACkAKQAowChAKAAoACgAKAAoACeAJ4ArgCuAK4ArQCtAK4ArgC3ALoAvQC/AMEAwwDPAM0AzgDOAM4A",
+    "new": "tQCuALQArgC0AKwAsgCqALIArACyAKwAsgCsALMArQCzAK0AvwC5AL8AuQC/ALkAtACvALUAzwDVANIA2gDUANYAwgDIAMEAxwDBAL4AuAC7ALUAuACwALQArACvAKgArQCnAKwApQCqAKQAqgCkAKoApACnAKEApwChAKcAoACkAJ0AowCdAKMAnQChAJsAsQCrALEAqgCwAKsAsQC0AL0AugDCAL4AxgDMANAAywDRAMsA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "sQCxALEAsACvAK8ArQCtAK8ArwCvAK8ArwCqALAAsACwALAAsQCxALwAvAC8ALIAswCyALIAsgC4ALgA1wDWAMkAuQC5ALkAuQC5ALcAtwC4ALUAtQCyALAArgCsAKoAqQCpAKkApwCnAKcApwCnAKcApwCkAKQApACkAKQAowChAKAAoACgAKAAoACeAJ4ArgCuAK4ArgCuALAAswC3ALoAvQC/AMEAwwDGAMoAzQDOAM8A",
+    "new": "rgC0AK4AswCsALIAqgCwAKwAsgCsALIArACtAK0AswCtALMArgC0ALkAvwC5ALUAsAC1AK8AtQC1ALsA1ADZAMYAvAC2ALwAtgC8ALQAugC1ALgAsgC1AK0AsQCpAK0ApgCsAKYAqgCkAKoApACqAKQAqgChAKcAoQCnAKEApgCeAKMAnQCjAJ0AowCbAKEAqwCxAKsAsQCrALMAsAC6ALcAwAC8AMQAwADJAMcA0ADLANIA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "rACvALAArwCuAK0ArQCsAK8ArwCvAK8AqgCqAKoAsACwALAAsQCxALAAsACyALIAswCyALIAsgCyALIA1wDQAL4AuQC5ALkAuQC5ALcAtwC3ALEAsgCyALAArACrAKoAqQCpAKkAqQCnAKcApwCnAKcApACkAKQApACkAKQAowChAKAAoACgAKAAoACdAJ0ArgCuAK4ArgCuALAAtAC3ALsAvQC/AMEAwwDGAMkAzADPANAA",
+    "new": "rwCsALMArACxAKoAsACpALIArACyAKwArQCnAK0ArQCzAK0AtACuALMArQC1AK8AtgCvALUArwC1AK8A2gDNAMEAtgC8ALYAvAC2ALoAtAC6AK4AtQCvALMAqQCuAKcArACmAKwApgCqAKQAqgCkAKoAoQCnAKEApwChAKcAoACkAJ0AowCdAKMAnQCgAJoAsQCrALEAqwCxAK0AtwC0AL4AugDCAL4AxgDDAMwAyQDSAM0A"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "qgCrAK0ArgCtAKwArACsAK8ArwCvAK8AqgCqAKoAsACwALAAsQCxALAAsACyALIAswCzALIAsgCxAMEA1gDIALsAuwC5ALkAuQC5ALcAtwCxALEAsACuALAAsACpAKkAqQCpAKgAqACoAKcApwCnAKcApACkAKQApACkAKQAogChAJ8AnwCgAKAAoACdAJ0ArgCuAK4ArgCuALAAswC3ALoAvQC/AMEAxADGAMkAzADOANAA",
+    "new": "pwCuAKoAsQCqAK8AqQCvAKwAsgCsALIApwCtAKcAswCtALMArgC0AK0AswCvALUAsAC2AK8AtQCuAMQA0wDLALgAvgC2ALwAtgC8ALQAugCuALQArQCxAK0AswCmAKwApgCsAKUAqwClAKoApACqAKQApwChAKcAoQCnAKEApQCeAKIAnACjAJ0AowCaAKAAqwCxAKsAsQCrALMAsAC6ALcAwAC8AMQAwQDJAMYAzwDLANMA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "qwCrAKsArACsAKwArACrAKsAqwCvAKoAqgCqALAAsACwALAArwCvAK8AsQCyALIAswCzALIAsgC4AL0AvQDIALsAuwC4ALgAuAC3ALYAtgCxALEAsACuAK0AqwCpAKkAqQCpAKkAqQCpAKkApwCnAKcApACkAKQApACkAKQAogChAJ8AnwCgAKAAoACeAJ4ArgCuAK4ArgCuAK8ArwC3ALoAvQC/AMEAxADGAMkAzADOANAA",
+    "new": "rgCoAK4AqQCvAKkArwCoAK4AqACyAKcArQCnALMArQCzAK0AsgCsALIArgC1AK8AtgCwALUArwC7ALoAwADFAL4AuAC7ALUAuwC0ALkAswC0AK4AswCrALAAqACsAKYArACmAKwApgCsAKYAqgCkAKoAoQCnAKEApwChAKcAnwCkAJwAogCdAKMAnQChAJsAsQCrALEAqwCxAKwAsgC0AL0AugDCAL4AxwDDAMwAyQDRAM0A"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "qwCrAKsAqwCrAKsAqwCrAKoAqgCpAKoAqgCqAKwArACwAK4ArQCtAK4ArwCvALIAswCzALIAsQDKAMoAvQDIALsAuwC4ALgAuAC2ALUAtQCwALAArwCtAKwAqgCpAKkAqQCpAKkAqQCpAKkAqQCpAKcAowCjAKMAowCjAKMAogChAKAAoACgAKAAoACdAJ0ArwCvAK8ArgCuAK8ArwCvALoAvQC/AMEAxADGAM0AzQDQANEA",
+    "new": "qACuAKgArgCoAK4AqACuAKcArQCmAK0ApwCtAKkArwCtALEAqgCwAKsAsgCsALUAsAC2AK8AtADHAM0AugDLALgAvgC1ALsAtQC5ALIAuACtALMArACwAKkArQCmAKwApgCsAKYArACmAKwApgCsAKQApgCgAKYAoACmAKAApQCeAKMAnQCjAJ0AowCaAKAArACyAKwAsQCrALIArACyALcAwAC8AMQAwQDJAMoA0ADNANQA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "qwCrAKsAqgCqAKoAqwCqAKoAqQCpAKgApwCnAKgArACsAKwArACtAK4ArwCxALIAswC0ALUAsgDGAMgAyADIALkAuwC4ALgAuAC2ALUAtQCwALAArgCtAKsAqgCpAKkAqQCpAKkAqQCpAKgAqACoAKgAowCjAKMAowCjAKMAogCgAKAAoACgAKAAoACdAJ0ArwCvAK8ArwCvAK8ArwCvAK8AvQC/AL8AvwDKAMoAzQDQANAA",
+    "new": "rgCoAK4ApwCtAKcArgCnAK0ApgCsAKUAqgCkAKsAqQCvAKkArwCqALEArAC0AK8AtgCxALgArwDJAMUAywDFALwAuAC7ALUAuwCzALgAsgCzAK0AsQCqAK4ApwCsAKYArACmAKwApgCsAKUAqwClAKsAoACmAKAApgCgAKYAnwCjAJ0AowCdAKMAnQCgAJoAsgCsALIArACyAKwAsgCsALIAugDCALwAwgDHAM0AygDTAM0A"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "qQCrAKcAqACpAKkAqwCqAKkAqQCoAKgApwCoAKgAqACqAKsAqwCtAK4AsACxALIAswC0ALUAuwDCAMMAwwC5ALkAuQC5ALgAuAC2ALUAtQCwALAArgCsAKsAqgCoAKgAqACoAKgAqACoAKgAqACoAKgAowCjAKMAowCjAKMAoQCgAKAAoACgAKAAoACdAJ0ArwCvAK8ArwCvAK8ArwCvAK8AuwC/AL8AvwC/AMoA0wDTAOUA",
+    "new": "pgCuAKQAqwCmAKwAqACtAKYArAClAKsApACrAKUAqwCnAK4AqACwAKsAswCuALUAsAC3ALIAvgC/AMYAwAC8ALYAvAC2ALsAtQC5ALIAuACtALMAqwCvAKgArQClAKsApQCrAKUAqwClAKsApQCrAKUApgCgAKYAoACmAKAApACdAKMAnQCjAJ0AowCaAKAArACyAKwAsgCsALIArACyAKwAvgC8AMIAvADCAMcA1gDQAOgA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "qQCpAKYApwCoAKgAqACpAKkAqACnAKcApwCoAKgAqACpAKoAqgCrAK0ArgCwALIAswC1ALYAuAC+AMAAuQC5ALkAuQC5ALYAtQCzALIAsQCxAK4ArgCsAKsAqgCoAKgAqACoAKgAqACoAKgAqACoAKgAngCiAKIAogCiAKIAoQCgAKAAnwCfAJ8AnwCdAJ0ArwCvAK8ArwCvAK8ArwC7ALsAuwC/AL8AvwC/AM8AzwDTAOUA",
+    "new": "rACmAKkApACrAKUAqwCmAKwApQCqAKQAqgClAKsApQCsAKcArQCoALAAqwCzAK8AtgCyALkAtQDBAL0AvAC2ALwAtgC8ALMAuACwALUArgC0AKsAsQCpAK4ApwCrAKUAqwClAKsApQCrAKUAqwClAKsAmwClAJ8ApQCfAKUAngCjAJ0AogCcAKIAnACgAJoAsgCsALIArACyAKwAsgC4AL4AuADCALwAwgC8ANIAzADWAOIA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "pgClAKUApgCmAKgApACnAKcApwClAKUApwCnAKgAqACoAKkAqgCrAK0ArgCwALEAsgC0ALcAuAC6ALsAuQC5ALkAuQC2ALYAtQCzALIAsQCxAK0ArgCsAKsAqACoAKgAqACoAKgAqACoAKgAqACoAKgAngCeAJ4AoQChAKEAoACfAJ8AnwCfAJ8AnwCdAJ0ArwCvAK8ArwCvAK8AsAC7ALsAuwC9AL8AvwC/ANQA1ADUAOUA",
+    "new": "owCoAKIAqQCjAKsAoQCqAKQAqgCiAKgApACqAKUAqwClAKwApwCuAKoAsQCtALQArwC3ALQAuwC3AL4AtgC8ALYAvACzALkAsgC2AK8AtACuALAAqwCvAKgAqwClAKsApQCrAKUAqwClAKsApQCrAKUAoQCbAKEAngCkAJ4AowCcAKIAnACiAJwAogCaAKAArACyAKwAsgCsALIArQC+ALgAvgC6AMIAvADCANEA1wDRAOgA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "owCkAKQApQClAKQApACkAKUAowCjAKQApACnAKgAqACpAKkAqgCrAK0ArgCwALEAswC0ALUAtwC3ALgAtwC3ALYAtgC2ALYAtQCzALIAsQCxAK0ArACrAKsAqQCnAKcApwCnAKcAqACoAKgAqACoAKgAngCeAJ4AngCeAJ4AngCeAJ4AngCeAJ4AnwCvAK8ArwCvAK8ArwCwALAAsAC7ALsAvQC9AL8AvwC/ANQA1ADUAOUA",
+    "new": "pgChAKcAogCoAKEApwChAKgAoACmAKEApwCkAKsApQCsAKYArQCoALAAqwCzAK4AtgCxALgAtAC6ALUAugC0ALkAswC5ALMAuACwALUArgC0AKoArwCoAK4ApgCqAKQAqgCkAKoApQCrAKUAqwClAKsAmwChAJsAoQCbAKEAmwChAJsAoQCbAKEAnACyAKwAsgCsALIArACzAK0AswC4AL4AugDAALwAwgC8ANcA0QDXAOIA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "owCjAKMAowCiAKIApACkAKQAogCiAKMAowCjAKgAqACpAKkAqgCsAK0ArwCwALEAsQC0ALUAtgC3ALcAtwC3ALYAtgC1ALUAtACyALEAsACvAK0ArACrAKsAqQCnAKYApgCmAKYApgCkAKQApACkAKQAngCeAJ4AngCeAJ0AnQCeAJ4AngCeAJ4AngCvAK8ArwCvAK8ArwCwAK8AsAC3AL0AvQC9AL8AvwC/ANQA1ADzAPMA",
+    "new": "oACmAKAApgCfAKUAoQCnAKEApQCfAKYAoACmAKUAqwCmAKwApwCvAKoAsgCtALQArgC3ALIAuQC0ALoAtAC6ALMAuQCyALgAsQC1AK4AswCsALAAqQCuAKgArACkAKkAowCpAKMAqQChAKcAoQCnAKEAoQCbAKEAmwChAJoAoACbAKEAmwChAJsAoQCsALIArACyAKwAsgCtALIArQC6ALoAwAC6AMIAvADCANEA1wDwAPYA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "owCiAKIAogCiAKIAoQCiAKAAoQChAKEAowCjAKgAqACpAKkAqgCsAK0ArwCuAK8AsAC0ALUAtgC3ALcAtwC3ALYAtgC1ALQAsgCxALAArwCuAK0ArACrAKoAqQCnAKYApgClAKUAoACgAKAAoACgAKAAngCeAJ4AngCeAJ0AnQCdAJ0AngCeAJ4AngCvAK8ArwCvAK8ArwCwAK8AsAC1ALwAvAC8AMQAxADHAM4A2gDzAPMA",
+    "new": "pgCfAKUAnwClAJ8ApACfAKMAngCkAJ4ApgCgAKsApQCsAKYArQCpALAArACxAKwAswCxALgAswC6ALQAugC0ALkAswC4ALEAtQCuALMArACxAKoArwCoAK0ApgCqAKMAqQCiAKgAnQCjAJ0AowCdAKMAmwChAJsAoQCbAKAAmgCgAJoAoQCbAKEAmwCyAKwAsgCsALIArACzAKwAswCyAL8AuQC/AMEAxwDEANEA1wD2APAA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "owCiAKIAogCiAKEAoQChAKAAoACgAKAAoACgAKAAoACpAKkApgCmAKoAqwCsAK0ArQCyALUAtgC3ALcAtwC2ALUAtQC0ALMAsgCwAK4ArgCtAKwAqwCqAKkAqACnAKYApQClAKQAnwCgAKAAoACiAKIAngCeAJ4AngCeAJ0AnQCdAJ0AnQCdAJ0AnQCvAK8ArwCvAK8AsACwALAAsAC7ALsAvADBAMQAxADHAM4A2gDlAPMA",
+    "new": "oAClAJ8ApQCfAKQAngCkAJ0AowCdAKMAnQCjAJ0AowCmAKwAowCpAKcArgCpALAAqgC1ALIAuQC0ALoAtAC5ALIAuACxALYArwCzAKsAsQCqAK8AqACtAKYAqwCkAKkAogCoAKEAogCdAKMAnQClAJ8AoQCbAKEAmwChAJoAoACaAKAAmgCgAJoAoACsALIArACyAKwAswCtALMArQC+ALgAvwC+AMcAwQDKAMsA3QDiAPYA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "owCiAKIAogCiAKEAoQCgAJ8AnwCgAKAAnwCgAKAAoACgAKYApgCmAKYAqQCqAKsAqwCyALUAswC0ALYAtwC2ALYAtAC0ALIAsgCxAK8ArgCsAKsAqgCpAKcApgCmAKYApQClAKQAoQChAKEAogCiAKIAnQCdAJ0AnQCdAJ0AnQCcAJ0AnQCdAJ0AnQCvAK8ArwCwALAAsACwALAAsAC7ALkAvQDBAMMAxADHAM4A2gDlAOwA",
+    "new": "pgCfAKUAnwClAJ4ApACdAKIAnACjAJ0AogCdAKMAnQCjAKMAqQCjAKkApgCtAKgArgCvALgAsAC3ALMAugCzALkAsQC3AK8AtQCuALIAqwCvAKgArQCmAKoAowCpAKMAqACiAKcAngCkAJ4ApQCfAKUAmgCgAJoAoACaAKAAmgCfAJoAoACaAKAAmgCyAKwAsgCtALMArQCzAK0AswC4ALwAugDEAMAAxwDEANEA1wDoAOkA"
+   },
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "ogCiAKIAogChAKEAoQCgAJ8AnwCfAJ8AnwCgAKAAoACgAKEAoQCkAKYApwCoAKgAqwCyALMAswC0ALYAtwC1ALMAsgCyALIAsgCxALAArgCtAKsAqgCpAKcApgCmAKUApQCkAKQAowCiAKIAogCiAKIAoACdAJ0AnQCdAJ0AnQCdAJ0AnQCdAJ0AnQCfAJ8AnwCwALAAsACwALEAswC1ALkAvQDBAMMAxADGAM0A2QDlAO0A",
+    "new": "nwClAJ8ApQCeAKQAngCjAJwAogCcAKIAnACjAJ0AowCdAKQAngCnAKMAqgClAKsAqAC1ALAAtgCxALkAtAC4ALAAtQCvALUArwC0AK0AsQCqAK4ApwCsAKQAqQCjAKgAogCnAKEApgCfAKUAnwClAJ8AowCaAKAAmgCgAJoAoACaAKAAmgCgAJoAoACcAKIAnACzAK0AswCtALQAsAC4ALYAwAC+AMYAwQDJAMoA3ADiAPAA"
+   }
+  ]
+ },
+ {
+  "name": "static.roadplan",
+  "check": "static/roadplan",
+  "why": "A bus street made quiet by hand in game.json: the plan written there is no longer the one the roads, the measure and the bus data give.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "-25153,-31000,431],\"o\":1,\"e\":[0,1],\"b\":1}",
+    "new": "-25153,-31000,431],\"o\":1,\"e\":[0,1],\"b\":1,\"q\":1}"
+   }
+  ]
+ },
+ {
+  "name": "static.roadwidth",
+  "check": "static/roadwidth",
+  "why": "A trunk road's carriageway written at 3.5 m, not the 6.5 m the survey measures kerb to kerb.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "33,5,1,37,1,1],\"b\":1,\"cw\":6.5}",
+    "new": "33,5,1,37,1,1],\"b\":1,\"cw\":3.5}"
+   }
+  ]
+ },
+ {
+  "name": "static.roadground",
+  "check": "static/roadground",
+  "why": "A carriageway of the planned area's road ground moved a metre in game.json: the ground the page paints is no longer the survey's.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"a\":[[[-1641,-12082,",
+    "new": "\"a\":[[[-1631,-12082,"
+   }
+  ]
+ },
+ {
+  "name": "static.buslines",
+  "check": "static/buslines",
+  "why": "A bus line laid along a one-way trunk road against its one-way.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "33,5,1,37,1,1],\"b\":1,\"cw\":6.5}",
+    "new": "33,5,1,37,1,-1],\"b\":1,\"cw\":6.5}"
+   }
+  ]
+ },
+ {
+  "name": "static.routes",
+  "check": "static/routes",
+  "why": "A drive asked to SKY GATE's kerb moved a kilometre east, outside the planned area: the route line leads the player into the road works.",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "[535.0, -1078.0, \"SKY GATE's kerb\"]",
+    "new": "[1535.0, -1078.0, \"SKY GATE's kerb\"]"
+   }
+  ]
+ },
+ {
+  "name": "static.decks",
+  "check": "static/decks",
+  "why": "Shibuya's west exit deck built from the ground up (its underside taken off): a building across the bus terminal's carriageway.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/buildings.json",
+    "old": "[39268,152,60,106,[3583,-11270,",
+    "new": "[39268,152,0,106,[3583,-11270,"
+   }
+  ]
+ },
+ {
+  "name": "static.railclear",
+  "check": "static/railclear",
+  "why": "A deck over the Yamanote's tracks south of the station built down to 4 m over the ground: the trains run through it.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/buildings.json",
+    "old": "[39215,122,154,162,[5251,-12189,",
+    "new": "[39215,122,40,162,[5251,-12189,"
+   }
+  ]
+ },
+ {
+  "name": "static.platforms",
+  "check": "static/platforms",
+  "why": "Shibuya's Yamanote island laid half a metre over its floor's height above the rail.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"station\":\"shibuya\",\"tracks\":[\"yamanote-n\",\"yamanote-s\"],\"z\":22.8,",
+    "new": "\"station\":\"shibuya\",\"tracks\":[\"yamanote-n\",\"yamanote-s\"],\"z\":23.3,"
+   }
+  ]
+ },
+ {
+  "name": "static.firstdrive",
+  "check": "static/firstdrive",
+  "why": "Your car parked on Route 246 south of the station, which from 08:30 to 19:30 leads only to the works at the area's edge.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"car\":[334.3,-1064.0]",
+    "new": "\"car\":[494.0,-1202.0]"
+   }
+  ]
+ },
+ {
+  "name": "static.levels",
+  "check": "static/levels",
+  "why": "A building set down 3 m over the lowest ground along its walls: it hangs a storey over its street.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/buildings.json",
+    "old": "[33707,332,0,336,[-2773,-15319,",
+    "new": "[33707,362,0,336,[-2773,-15319,"
+   }
+  ]
+ },
+ {
+  "name": "static.passes",
+  "check": "static/passes",
+  "why": "A solid over the tracks south of the station put back down to the ground without running stations.py again: the passes would carve it.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/buildings.json",
+    "old": "[39273,121,155,163,[4901,-11903,",
+    "new": "[39273,121,0,163,[4901,-11903,"
+   }
+  ]
+ },
+ {
+  "name": "static.inland",
+  "check": "static/inland",
+  "why": "A Shibuya River channel's bank left 0.8 m over the walk beside it, as when the streets were graded after the channels were levelled.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/scene.json",
+    "old": "[14.04,14.03,14.03,14.03,14.03,14.02,14.01,14.01,14.01,14.01,14.01,13.99,13.99,13.97,13.96,13.95,13.94,13.92,13.91,13.91,13.9,13.9,13.9,13.9,13.9,13.9,13.9,13.9,13.9,13.9,13.91,13.92,13.93,13.94,13.95,13.95,13.95,13.96,13.96,13.97,13.97]",
+    "new": "[14.84,14.83,14.83,14.83,14.83,14.82,14.81,14.81,14.81,14.81,14.81,14.79,14.79,14.77,14.76,14.75,14.74,14.72,14.71,14.71,14.7,14.7,14.7,14.7,14.7,14.7,14.7,14.7,14.7,14.7,14.71,14.72,14.73,14.74,14.75,14.75,14.75,14.76,14.76,14.77,14.77]"
+   }
+  ]
+ },
+ {
+  "name": "static.float",
+  "check": "static/float",
+  "why": "The lamps on the bridges' walls built 2 m over the walls they stand on: they hang in the air.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/landmarks.json",
+    "old": "\"position\":[568.23,-3013.29,17.15,568.6,-3013.63,17.15,568.26,-3014.0,17.15,567.89,-3013.66,17.15,568.23,-3013.29,17.35,567.89,-3013.66,17.35,568.26,-3014.0,17.35,568.6,-3013.63,17.35,568.23,-3013.29,17.15,567.89,-3013.66,17.15,567.89,-3013.66,17.35,568.23,-3013.29,17.35,568.6,-3013.63,17.15,568.6,-3013.63,17.35,568.26,-3014.0,17.35,568.26,-3014.0,17.15,568.23,-3013.29,17.15,568.23,-3013.29,17.35,568.6,-3013.63,17.35,568.6,-3013.63,17.15,567.89,-3013.66,17.15,568.26,-3014.0,17.15,568.26,-3014.0,17.35,567.89,-3013.66,17.35,576.47,-3020.87,17.15,576.84,-3021.21,17.15,576.5,-3021.58,17.15,576.13,-3021.24,17.15,576.47,-3020.87,17.35,576.13,-3021.24,17.35,576.5,-3021.58,17.35,576.84,-3021.21,17.35,576.47,-3020.87,17.15,576.13,-3021.24,17.15,576.13,-3021.24,17.35,576.47,-3020.87,17.35,576.84,-3021.21,17.15,576.84,-3021.21,17.35,576.5,-3021.58,17.35,576.5,-3021.58,17.15,576.47,-3020.87,17.15,576.47,-3020.87,17.35,576.84,-3021.21,17.35,576.84,-3021.21,17.15,576.13,-3021.24,17.15,576.5,-3021.58,17.15,576.5,-3021.58,17.35,576.13,-3021.24,17.35,558.0,-3024.4,17.15,558.37,-3024.74,17.15,558.03,-3025.11,17.15,557.66,-3024.77,17.15,558.0,-3024.4,17.35,557.66,-3024.77,17.35,558.03,-3025.11,17.35,558.37,-3024.74,17.35,558.0,-3024.4,17.15,557.66,-3024.77,17.15,557.66,-3024.77,17.35,558.0,-3024.4,17.35,558.37,-3024.74,17.15,558.37,-3024.74,17.35,558.03,-3025.11,17.35,558.03,-3025.11,17.15,558.0,-3024.4,17.15,558.0,-3024.4,17.35,558.37,-3024.74,17.35,558.37,-3024.74,17.15,557.66,-3024.77,17.15,558.03,-3025.11,17.15,558.03,-3025.11,17.35,557.66,-3024.77,17.35,566.24,-3031.98,17.15,566.61,-3032.32,17.15,566.27,-3032.69,17.15,565.9,-3032.35,17.15,566.24,-3031.98,17.35,565.9,-3032.35,17.35,566.27,-3032.69,17.35,566.61,-3032.32,17.35,566.24,-3031.98,17.15,565.9,-3032.35,17.15,565.9,-3032.35,17.35,566.24,-3031.98,17.35,566.61,-3032.32,17.15,566.61,-3032.32,17.35,566.27,-3032.69,17.35,566.27,-3032.69,17.15,566.24,-3031.98,17.15,566.24,-3031.98,17.35,566.61,-3032.32,17.35,566.61,-3032.32,17.15,565.9,-3032.35,17.15,566.27,-3032.69,17.15,566.27,-3032.69,17.35,565.9,-3032.35,17.35,680.66,-3141.85,14.4,681.0,-3142.22,14.4,680.63,-3142.56,14.4,680.29,-3142.19,14.4,680.66,-3141.85,14.6,680.29,-3142.19,14.6,680.63,-3142.56,14.6,681.0,-3142.22,14.6,680.66,-3141.85,14.4,680.29,-3142.19,14.4,680.29,-3142.19,14.6,680.66,-3141.85,14.6,681.0,-3142.22,14.4,681.0,-3142.22,14.6,680.63,-3142.56,14.6,680.63,-3142.56,14.4,680.66,-3141.85,14.4,680.66,-3141.85,14.6,681.0,-3142.22,14.6,681.0,-3142.22,14.4,680.29,-3142.19,14.4,680.63,-3142.56,14.4,680.63,-3142.56,14.6,680.29,-3142.19,14.6,686.06,-3147.75,14.4,686.39,-3148.12,14.4,686.03,-3148.46,14.4,685.69,-3148.09,14.4,686.06,-3147.75,14.6,685.69,-3148.09,14.6,686.03,-3148.46,14.6,686.39,-3148.12,14.6,686.06,-3147.75,14.4,685.69,-3148.09,14.4,685.69,-3148.09,14.6,686.06,-3147.75,14.6,686.39,-3148.12,14.4,686.39,-3148.12,14.6,686.03,-3148.46,14.6,686.03,-3148.46,14.4,686.06,-3147.75,14.4,686.06,-3147.75,14.6,686.39,-3148.12,14.6,686.39,-3148.12,14.4,685.69,-3148.09,14.4,686.03,-3148.46,14.4,686.03,-3148.46,14.6,685.69,-3148.09,14.6,671.17,-3150.52,14.4,671.51,-3150.89,14.4,671.14,-3151.23,14.4,670.81,-3150.86,14.4,671.17,-3150.52,14.6,670.81,-3150.86,14.6,671.14,-3151.23,14.6,671.51,-3150.89,14.6,671.17,-3150.52,14.4,670.81,-3150.86,14.4,670.81,-3150.86,14.6,671.17,-3150.52,14.6,671.51,-3150.89,14.4,671.51,-3150.89,14.6,671.14,-3151.23,14.6,671.14,-3151.23,14.4,671.17,-3150.52,14.4,671.17,-3150.52,14.6,671.51,-3150.89,14.6,671.51,-3150.89,14.4,670.81,-3150.86,14.4,671.14,-3151.23,14.4,671.14,-3151.23,14.6,670.81,-3150.86,14.6,676.57,-3156.42,14.4,676.91,-3156.79,14.4,676.54,-3157.13,14.4,676.2,-3156.76,14.4,676.57,-3156.42,14.6,676.2,-3156.76,14.6,676.54,-3157.13,14.6,676.91,-3156.79,14.6,676.57,-3156.42,14.4,676.2,-3156.76,14.4,676.2,-3156.76,14.6,676.57,-3156.42,14.6,676.91,-3156.79,14.4,676.91,-3156.79,14.6,676.54,-3157.13,14.6,676.54,-3157.13,14.4,676.57,-3156.42,14.4,676.57,-3156.42,14.6,676.91,-3156.79,14.6,676.91,-3156.79,14.4,676.2,-3156.76,14.4,676.54,-3157.13,14.4,676.54,-3157.13,14.6,676.2,-3156.76,14.6]",
+    "new": "\"position\":[568.23,-3013.29,19.15,568.6,-3013.63,19.15,568.26,-3014.0,19.15,567.89,-3013.66,19.15,568.23,-3013.29,19.35,567.89,-3013.66,19.35,568.26,-3014.0,19.35,568.6,-3013.63,19.35,568.23,-3013.29,19.15,567.89,-3013.66,19.15,567.89,-3013.66,19.35,568.23,-3013.29,19.35,568.6,-3013.63,19.15,568.6,-3013.63,19.35,568.26,-3014.0,19.35,568.26,-3014.0,19.15,568.23,-3013.29,19.15,568.23,-3013.29,19.35,568.6,-3013.63,19.35,568.6,-3013.63,19.15,567.89,-3013.66,19.15,568.26,-3014.0,19.15,568.26,-3014.0,19.35,567.89,-3013.66,19.35,576.47,-3020.87,19.15,576.84,-3021.21,19.15,576.5,-3021.58,19.15,576.13,-3021.24,19.15,576.47,-3020.87,19.35,576.13,-3021.24,19.35,576.5,-3021.58,19.35,576.84,-3021.21,19.35,576.47,-3020.87,19.15,576.13,-3021.24,19.15,576.13,-3021.24,19.35,576.47,-3020.87,19.35,576.84,-3021.21,19.15,576.84,-3021.21,19.35,576.5,-3021.58,19.35,576.5,-3021.58,19.15,576.47,-3020.87,19.15,576.47,-3020.87,19.35,576.84,-3021.21,19.35,576.84,-3021.21,19.15,576.13,-3021.24,19.15,576.5,-3021.58,19.15,576.5,-3021.58,19.35,576.13,-3021.24,19.35,558.0,-3024.4,19.15,558.37,-3024.74,19.15,558.03,-3025.11,19.15,557.66,-3024.77,19.15,558.0,-3024.4,19.35,557.66,-3024.77,19.35,558.03,-3025.11,19.35,558.37,-3024.74,19.35,558.0,-3024.4,19.15,557.66,-3024.77,19.15,557.66,-3024.77,19.35,558.0,-3024.4,19.35,558.37,-3024.74,19.15,558.37,-3024.74,19.35,558.03,-3025.11,19.35,558.03,-3025.11,19.15,558.0,-3024.4,19.15,558.0,-3024.4,19.35,558.37,-3024.74,19.35,558.37,-3024.74,19.15,557.66,-3024.77,19.15,558.03,-3025.11,19.15,558.03,-3025.11,19.35,557.66,-3024.77,19.35,566.24,-3031.98,19.15,566.61,-3032.32,19.15,566.27,-3032.69,19.15,565.9,-3032.35,19.15,566.24,-3031.98,19.35,565.9,-3032.35,19.35,566.27,-3032.69,19.35,566.61,-3032.32,19.35,566.24,-3031.98,19.15,565.9,-3032.35,19.15,565.9,-3032.35,19.35,566.24,-3031.98,19.35,566.61,-3032.32,19.15,566.61,-3032.32,19.35,566.27,-3032.69,19.35,566.27,-3032.69,19.15,566.24,-3031.98,19.15,566.24,-3031.98,19.35,566.61,-3032.32,19.35,566.61,-3032.32,19.15,565.9,-3032.35,19.15,566.27,-3032.69,19.15,566.27,-3032.69,19.35,565.9,-3032.35,19.35,680.66,-3141.85,16.4,681.0,-3142.22,16.4,680.63,-3142.56,16.4,680.29,-3142.19,16.4,680.66,-3141.85,16.6,680.29,-3142.19,16.6,680.63,-3142.56,16.6,681.0,-3142.22,16.6,680.66,-3141.85,16.4,680.29,-3142.19,16.4,680.29,-3142.19,16.6,680.66,-3141.85,16.6,681.0,-3142.22,16.4,681.0,-3142.22,16.6,680.63,-3142.56,16.6,680.63,-3142.56,16.4,680.66,-3141.85,16.4,680.66,-3141.85,16.6,681.0,-3142.22,16.6,681.0,-3142.22,16.4,680.29,-3142.19,16.4,680.63,-3142.56,16.4,680.63,-3142.56,16.6,680.29,-3142.19,16.6,686.06,-3147.75,16.4,686.39,-3148.12,16.4,686.03,-3148.46,16.4,685.69,-3148.09,16.4,686.06,-3147.75,16.6,685.69,-3148.09,16.6,686.03,-3148.46,16.6,686.39,-3148.12,16.6,686.06,-3147.75,16.4,685.69,-3148.09,16.4,685.69,-3148.09,16.6,686.06,-3147.75,16.6,686.39,-3148.12,16.4,686.39,-3148.12,16.6,686.03,-3148.46,16.6,686.03,-3148.46,16.4,686.06,-3147.75,16.4,686.06,-3147.75,16.6,686.39,-3148.12,16.6,686.39,-3148.12,16.4,685.69,-3148.09,16.4,686.03,-3148.46,16.4,686.03,-3148.46,16.6,685.69,-3148.09,16.6,671.17,-3150.52,16.4,671.51,-3150.89,16.4,671.14,-3151.23,16.4,670.81,-3150.86,16.4,671.17,-3150.52,16.6,670.81,-3150.86,16.6,671.14,-3151.23,16.6,671.51,-3150.89,16.6,671.17,-3150.52,16.4,670.81,-3150.86,16.4,670.81,-3150.86,16.6,671.17,-3150.52,16.6,671.51,-3150.89,16.4,671.51,-3150.89,16.6,671.14,-3151.23,16.6,671.14,-3151.23,16.4,671.17,-3150.52,16.4,671.17,-3150.52,16.6,671.51,-3150.89,16.6,671.51,-3150.89,16.4,670.81,-3150.86,16.4,671.14,-3151.23,16.4,671.14,-3151.23,16.6,670.81,-3150.86,16.6,676.57,-3156.42,16.4,676.91,-3156.79,16.4,676.54,-3157.13,16.4,676.2,-3156.76,16.4,676.57,-3156.42,16.6,676.2,-3156.76,16.6,676.54,-3157.13,16.6,676.91,-3156.79,16.6,676.57,-3156.42,16.4,676.2,-3156.76,16.4,676.2,-3156.76,16.6,676.57,-3156.42,16.6,676.91,-3156.79,16.4,676.91,-3156.79,16.6,676.54,-3157.13,16.6,676.54,-3157.13,16.4,676.57,-3156.42,16.4,676.57,-3156.42,16.6,676.91,-3156.79,16.6,676.91,-3156.79,16.4,676.2,-3156.76,16.4,676.54,-3157.13,16.4,676.54,-3157.13,16.6,676.2,-3156.76,16.6]"
+   }
+  ]
+ },
+ {
+  "name": "static.signclear",
+  "check": "static/signclear",
+  "why": "QFRONT's glass curtain given an opaque material: the big screen and the print behind it are covered.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/landmarks.json",
+    "old": "\"x_qf_glass\":{\"color\":\"#4a565e\",\"roughness\":0.04,\"metalness\":0.85,\"opacity\":0.5}",
+    "new": "\"x_qf_glass\":{\"color\":\"#4a565e\",\"roughness\":0.04,\"metalness\":0.85,\"opacity\":0.9}"
+   }
+  ]
+ },
+ {
+  "name": "static.lobby",
+  "check": "static/lobby",
+  "why": "SKY's street lift given a lobby cut into the tower where its hall stands outside: the tower's ground-floor solids stand in it.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"outside\":{\"door\":[532.25,-1078.98],\"at\":[535.04,-1077.89]},",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "static.float_hachiko",
+  "check": "static/float",
+  "why": "Hachiko's plinth, with him on it, built 2 m over the square: the boxes of the trees and lamps round it held it (found 10 December 2026)",
+  "run": "python3 -c \"import json,sys; L=json.load(open('web/data/shibuya/landmarks.json'))\nfor m in L['meshes']:\n    if m['name'] == 'p5_hk_plinth': m['position'] = [v + 2.0 if i % 3 == 2 else v for i, v in enumerate(m['position'])]\njson.dump(L, open(sys.argv[1], 'w'))\" \"${TMPDIR:-/tmp}/float_hachiko.json\" && python3 tools/float_check.py shibuya --landmarks \"${TMPDIR:-/tmp}/float_hachiko.json\"",
+  "expect": "^FLOATS p5_hk_plinth"
+ },
+ {
+  "name": "static.ground_bump",
+  "check": "static/ground",
+  "why": "a 2 m bump in the graded ground under a road: map-wide it adds two creases and a road lifted off the ground was not measured (found 10 December 2026)",
+  "run": "d=$(mktemp -d) && python3 tools/mutants/ground_bump.py $d/shibuya 2 8 && python3 pipeline/street_ground.py --city shibuya --check --data $d/shibuya",
+  "expect": "^FAIL shibuya: its roads are less even than the grading"
+ },
+ {
+  "name": "static.footways",
+  "check": "static/footways",
+  "why": "The pavement south of the Scramble put back where OpenStreetMap drew it, inside piece 1670's surveyed 14 m carriageway: its walkers walked in the road and held the Scramble's cars at their green.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "3702,-10305,152,3701,-10399,152,3675,-10486,154,3647,-10569,154,3617,-10655,154]",
+    "new": "3702,-10305,152,3677,-10392,152,3652,-10479,154,3627,-10565,154,3617,-10655,154]"
+   }
+  ]
+ }
+]

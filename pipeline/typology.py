@@ -574,9 +574,9 @@ def frontages(ring, roads, max_d=14.0, main_only=False):
         if dist > max_d * 0.6:
             continue
         to_road = pts[j] - mid
-        if to_road @ nrm < 2.0:
+        if to_road[0] * nrm[0] + to_road[1] * nrm[1] < 2.0:
             continue
-        if abs(dirs[j] @ (d / L)) < 0.75:  # the road runs along this edge
+        if abs(dirs[j][0] * d[0] / L + dirs[j][1] * d[1] / L) < 0.75:  # the road runs along this edge
             continue
         if main_only and not main[j]:
             continue

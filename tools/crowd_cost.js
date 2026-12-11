@@ -103,7 +103,7 @@ const [,, size = '1440x900', secs = '30'] = process.argv;
     const sw = await p.evaluate(() => window.__swap);
     console.log(`NEARFAR swaps: ${sw.n} in view within 15 m over ${((sw.t - sw.t0) / 60).toFixed(2)} min of the crowd's time, ${(sw.n / Math.max(1e-3, (sw.t - sw.t0) / 60)).toFixed(1)} a minute`);
     const farN = rows.map(r => r.far.length), worst = rows.reduce((a, r) => (r.far.length > a.far.length ? r : a), rows[0]);
-    console.log(`NEARFAR within ${M} m of the lens, ${rows.length} readings: far copies ${farN.join(' ')} (most ${Math.max(...farN)}, in ${farN.filter(n => n).length} readings); whole ${rows.map(r => r.whole).join(' ')}; the worst: ${JSON.stringify(worst)}`);
+    console.log(`NEARFAR within ${M} m of the lens, ${rows.length} readings: far copies ${farN.join(' ')} (most ${Array.from(farN).reduce((m, v) => Math.max(m, v), -Infinity)}, in ${farN.filter(n => n).length} readings); whole ${rows.map(r => r.whole).join(' ')}; the worst: ${JSON.stringify(worst)}`);
     if (process.env.STILLS) { fs.mkdirSync(process.env.STILLS, { recursive: true }); await whole(p, () => p.screenshot({ path: `${process.env.STILLS}/${phone ? 'phone' : 'desktop'}-nearfar.png`, timeout: 120000 })); }
   }
   if (+process.env.ARMS) {

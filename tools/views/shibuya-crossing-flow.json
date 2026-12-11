@@ -1,10 +1,94 @@
 {
-  "note": "Issues 277, 285, 251 and 224 (tools/scramble_shot.js): the Scramble's north-east signal pole with its crowd, the street from the north at its light by 109, junction 1995's one-way mouth with its pole, and the Scramble's east arm's queue from Hachiko's kerb.",
-  "times": { "day": "13:00", "dusk": "17:57", "night": "21:00" },
+  "note": "Issues 277, 285, 251 and 224 (tools/scramble_shot.js): the Scramble's north-east signal pole with its crowd, the street from the north at its light by 109, junction 1995's one-way mouth with its pole, the Scramble's east arm's queue from Hachiko's kerb, the same queue back through junction 1974, and 109's fork's arm 2 (issue 306).",
+  "times": {
+    "day": "13:00",
+    "dusk": "17:57",
+    "night": "21:00"
+  },
   "views": [
-    { "name": "scramble-ne-pole", "eye": [376.5, -975.5, 2.2], "look": [386.0, -989.0, 1.0], "fov": 55 },
-    { "name": "light-by-109", "eye": [301.0, -962.0, 5.0], "look": [292.5, -983.0, 0.5], "fov": 55 },
-    { "name": "j1995-mouth", "eye": [578.0, -731.0, 6.0], "look": [567.0, -746.0, 0.5], "fov": 55 },
-    { "name": "scramble-east-queue", "eye": [372.0, -1030.0, 3.5], "look": [402.0, -1000.0, 1.0], "fov": 50 }
+    {
+      "name": "scramble-ne-pole",
+      "eye": [
+        376.5,
+        -975.5,
+        2.2
+      ],
+      "look": [
+        386.0,
+        -989.0,
+        1.0
+      ],
+      "fov": 55
+    },
+    {
+      "name": "light-by-109",
+      "eye": [
+        301.0,
+        -962.0,
+        5.0
+      ],
+      "look": [
+        292.5,
+        -983.0,
+        0.5
+      ],
+      "fov": 55
+    },
+    {
+      "name": "j1995-mouth",
+      "eye": [
+        578.0,
+        -731.0,
+        6.0
+      ],
+      "look": [
+        567.0,
+        -746.0,
+        0.5
+      ],
+      "fov": 55
+    },
+    {
+      "name": "scramble-east-queue",
+      "eye": [
+        372.0,
+        -1030.0,
+        3.5
+      ],
+      "look": [
+        402.0,
+        -1000.0,
+        1.0
+      ],
+      "fov": 50
+    },
+    {
+      "name": "east-queue-1974",
+      "eye": [
+        432.0,
+        -990.0,
+        4.0
+      ],
+      "look": [
+        398.0,
+        -1006.0,
+        0.5
+      ],
+      "fov": 55
+    },
+    {
+      "name": "fork-arm2",
+      "eye": [
+        234.0,
+        -958.0,
+        4.0
+      ],
+      "look": [
+        262.0,
+        -992.0,
+        0.5
+      ],
+      "fov": 55
+    }
   ]
 }

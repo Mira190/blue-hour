@@ -39,6 +39,7 @@ window.OEFares = (function () {
   const ARRIVE_M = 26;      // m from the kerb at the place, stopped: set down
   const WALK_MS = 1.35;     // a passenger's pace on foot
   const MIN_TRIP = 260;     // m by road at least: nobody takes a taxi round the corner
+  const WALK_TO = 20;       // m along the pavement someone of the crowd walks to a kerb a taxi can pull in at, to hail it from there
   const ease = t => t * t * (3 - 2 * t);
   const ang = a => Math.atan2(Math.sin(a), Math.cos(a));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -241,50 +242,72 @@ window.OEFares = (function () {
       for (const p of due) if (Math.random() < p.chance) return p;
       return null;
     }
+    // (a straight walk from p to the stand that keeps to the pavement: no step of it on the carriageway, the floor even)
+    const walkable = (p, sd) => { for (let i = 1; i <= 6; i++) { const u = i / 6, x = p.x + (sd[0] - p.x) * u, y = p.y + (sd[1] - p.y) * u, z = ctx.floor(x, y, p.z + 0.8); if (z == null || Math.abs(z - p.z) > 0.45 || (ctx.carriageway && ctx.carriageway(x, y))) return false; } return true; };
     function findHailer(t, force) {
       const { st: c } = t, fx = Math.sin(c.h), fy = Math.cos(c.h);
-      const who = pickWho(ctx.minute()), want = who ? who.body : null, kept = who && book.body[who.id];
+      let who = pickWho(ctx.minute());
       let best = null;
-      const cand = [];
-      for (const p of ctx.crowd.P) {
-        if (p.line < 0 || p.state !== 'walk' || p.seat || p.reg || p.lead >= 0 || p.mates || p.pz || Math.abs(p.z - c.z) > 2.5) continue;
-        const dx = p.x - c.x, dy = p.y - c.y, along = dx * fx + dy * fy, across = -dx * fy + dy * fx;
-        if (force === 'near' ? Math.hypot(dx, dy) > 160 : along < AHEAD[0] || along > AHEAD[1] || Math.abs(across) > 14) continue; // ('near': a harness, anyone at a kerb within reach, the taxi then set behind them)
-        const ch = p.look && p.look.character;
-        if (!ch) continue;
-        if (want && (/^W_|Female|_W$/.test(ch) ? 'W' : 'M') !== want) continue;
-        if (who && who.suit && !kept && !/Suit|Business/.test(ch)) continue;
-        cand.push({ p, along, ch, sc: -along * 0.01 + (kept && ch === kept ? 5 : 0) + Math.random() * 0.3 });
-      }
+      const gather = () => {
+        const want = who ? who.body : null, kept = who && book.body[who.id], cand = [];
+        for (const p of ctx.crowd.P) {
+          if (p.line < 0 || p.state !== 'walk' || p.seat || p.reg || p.lead >= 0 || p.mates || p.pz || Math.abs(p.z - c.z) > 2.5) continue;
+          const dx = p.x - c.x, dy = p.y - c.y, along = dx * fx + dy * fy, across = -dx * fy + dy * fx;
+          if (force === 'near' ? Math.hypot(dx, dy) > 160 : along < AHEAD[0] || along > AHEAD[1] || Math.abs(across) > 14) continue; // ('near': a harness, anyone at a kerb within reach, the taxi then set behind them)
+          const ch = p.look && p.look.character;
+          if (!ch) continue;
+          if (want && (/^W_|Female|_W$/.test(ch) ? 'W' : 'M') !== want) continue;
+          if (who && who.suit && !kept && !/Suit|Business/.test(ch)) continue;
+          cand.push({ p, along, ch, sc: -along * 0.01 + (kept && ch === kept ? 5 : 0) + Math.random() * 0.3 });
+        }
+        return cand;
+      };
+      // (a regular drawn whom nobody ahead can be (the salaryman, and only women ahead): anyone of the crowd hails instead,
+      // so that the draw of who is due never decides whether anyone hails at all)
+      let cand = gather();
+      if (who && !cand.length) { who = null; cand = gather(); }
       // (the kerb found for a few only: a search along the street each, which a crowd of hundreds made a stall. Not the
       // likeliest few, which by the Scramble were eight people on Hachiko's square, too far from any road for a kerb, or on
       // one stretch whose kerb is kept clear for the scramble's mouths and found 30 m down the street from them, every try
       // failing the same way (walk_play's fare beat, December 2026). So each try is a stretch of street not tried yet (a
       // 15 m cell), and a kerb found is kept: whoever of the crowd walks beside it, within a few metres, is the one who hails)
+      // (and the tries are not all seeded by where the walkers are: with the crowd ahead bunched in one cell, the whole search
+      // was one kerb looked up, and its answer decided the hail (walk4 at 392, -1257, December 2026). The stretches of the
+      // taxi's own way ahead are tried too, and a kerb found is kept for whoever of the crowd can walk to it along the
+      // pavement, up to WALK_TO m, not only one already beside it)
       cand.sort((a, b) => b.sc - a.sc);
       const why = { near: cand.length, kerb: 0, way: 0, off: 0, stand: 0, tries: 0 }; st.why = why; // (for a harness: where the search ended)
-      const tried = new Set(), used = new Set();
-      for (const q0 of cand) {
-        if (why.tries >= 12) break;
-        const cell = `${Math.round(q0.p.x / 15)},${Math.round(q0.p.y / 15)}`;
+      const tried = new Set(), used = new Set(), seeds = [];
+      for (const q0 of cand) seeds.push([q0.p.x, q0.p.y, q0.p.z]);
+      if (force !== 'near') for (let a = AHEAD[0] + 5; a <= AHEAD[1]; a += 15) seeds.push([c.x + fx * a, c.y + fy * a, c.z]);
+      // (where someone stands to hail at kerb k, on the side of it that p is: on the pavement, off the carriageway)
+      const standFor = (k, p) => {
+        const ox = p.x - k.pose.x, oy = p.y - k.pose.y, side = Math.sign(-ox * Math.cos(k.pose.h) + oy * Math.sin(k.pose.h)) || 1, lx = -Math.cos(k.pose.h) * side, ly = Math.sin(k.pose.h) * side;
+        for (const r of [2.0, 2.4, 1.7, 2.9]) { const sx = k.pose.x + lx * r, sy = k.pose.y + ly * r, z = ctx.floor(sx, sy, p.z + 0.8); if (z != null && Math.abs(z - p.z) < 0.45 && !(ctx.carriageway && ctx.carriageway(sx, sy))) return [sx, sy, z]; }
+        return null;
+      };
+      for (const [sx0, sy0, sz0] of seeds) {
+        if (why.tries >= 14) break;
+        const cell = `${Math.round(sx0 / 15)},${Math.round(sy0 / 15)}`;
         if (tried.has(cell)) continue;
         tried.add(cell); why.tries++;
-        const k = ctx.kerbFor(q0.p.x, q0.p.y, q0.p.z);
+        const k = ctx.kerbFor(sx0, sy0, sz0);
         if (!k) { why.kerb++; continue; }
         if (force !== 'near' && Math.abs(ang(k.pose.h - c.h)) > 0.8) { why.way++; continue; }
         if (force !== 'near') { const ka = (k.pose.x - c.x) * fx + (k.pose.y - c.y) * fy; if (ka < AHEAD[0] - 10) { why.way++; continue; } } // (a kerb moved back behind the taxi: not one it can pull in at)
-        // (the one beside this kerb: the walker tried, or another of the crowd nearer it)
-        let q = null, qd = 7.5;
-        for (const r of cand) { if (used.has(r.p)) continue; const d = Math.hypot(r.p.x - k.pose.x, r.p.y - k.pose.y); if (d < qd && d > 0.8) { qd = d; q = r; } }
-        if (!q) { why.off++; continue; }
-        used.add(q.p);
-        const p = q.p, ch = q.ch, ox = p.x - k.pose.x, oy = p.y - k.pose.y;
-        // (where they stand: on the pavement at the kerb, the side of the kerb the car's door opens to)
-        const side = Math.sign(-ox * Math.cos(k.pose.h) + oy * Math.sin(k.pose.h)) || 1, lx = -Math.cos(k.pose.h) * side, ly = Math.sin(k.pose.h) * side;
-        let stand = null;
-        for (const r of [2.0, 2.4, 1.7, 2.9]) { const sx = k.pose.x + lx * r, sy = k.pose.y + ly * r, z = ctx.floor(sx, sy, p.z + 0.8); if (z != null && Math.abs(z - p.z) < 0.45 && !(ctx.carriageway && ctx.carriageway(sx, sy))) { stand = [sx, sy, z]; break; } }
-        if (!stand) { why.stand++; continue; }
-        best = { p, pose: k.pose, stand, ch };
+        // (the one beside this kerb, or one who can walk to it: the nearest first)
+        const near = cand.filter(r => !used.has(r.p)).map(r => ({ r, d: Math.hypot(r.p.x - k.pose.x, r.p.y - k.pose.y) })).filter(o => o.d > 0.8 && o.d < WALK_TO).sort((a, b) => a.d - b.d);
+        let got = null;
+        for (const { r, d } of near.slice(0, 6)) {
+          const sd = standFor(k, r.p);
+          if (!sd) { why.stand++; continue; }
+          if (d > 7.5 && !walkable(r.p, sd)) { why.off++; continue; }
+          got = { p: r.p, pose: k.pose, stand: sd, ch: r.ch }; break;
+        }
+        if (!near.length) why.off++;
+        if (!got) continue;
+        used.add(got.p);
+        best = got;
         break;
       }
       if (!best) return false;
@@ -298,7 +321,7 @@ window.OEFares = (function () {
       const w = ctx.warm ? ctx.warm(rig.root) : Promise.resolve();
       w.catch(() => {}).then(() => { if (hail && hail.rig === rig) hail.ready = true; });
       setTimeout(() => { if (hail && hail.rig === rig) hail.ready = true; }, 15000);
-      st.phase = 'hail'; st.who = hail.who; st.hails++;
+      st.phase = 'hail'; st.who = hail.who; st.hails++; st.drop = '';
       return true;
     }
     // swapped in for the walker it was, where it was, the frame it is ready (the walker given back to the crowd elsewhere)
@@ -308,7 +331,12 @@ window.OEFares = (function () {
       // clock, seconds on a slow machine, and the walker chosen at its start walks on through it; dropped there and nobody
       // else asked, the taxi drove on past a street of people and none raised a hand (ride2's fare, now and then). So the
       // kerb is asked again once, for whoever walks beside it now)
-      if (p.line < 0 || p.state !== 'walk' || p.reg) { const t = ctx.taxi(), again = !h.again; dropHail(); st.rehails = (st.rehails || 0) + 1; if (again && t && findHailer(t, h.force) && hail) hail.again = true; return; }
+      // (asked again up to three times: once was not enough where the warm-up is slow and the crowd moves on through it)
+      // (and walked on out of reach of the kerb meanwhile: a walker goes 20 to 50 m in the warm-up's seconds, and swapped in
+      // where they were by then they stood behind the taxi and gave it up as passed, nobody hailing it on the phone's walk2
+      // twice. Asked again as one gone off the street is)
+      const far = Math.hypot(h.stand[0] - p.x, h.stand[1] - p.y), drift = far > WALK_TO || (far > 7.5 && !walkable(p, h.stand));
+      if (p.line < 0 || p.state !== 'walk' || p.reg || drift) { const t = ctx.taxi(), n = (h.again || 0) + 1; dropHail(false, drift ? 'drift' : 'gone'); st.rehails = (st.rehails || 0) + 1; if (n <= 3 && t && findHailer(t, h.force) && hail) hail.again = n; return; }
       h.x = p.x; h.y = p.y; h.z = p.z; h.h = p.h;
       // (lent and given straight back, the crowd's own way of taking a walker off the street to be put somewhere else out
       // of sight; one the crowd will not lend here, in sight and near the camera, is taken off its line as a walker that
@@ -332,10 +360,11 @@ window.OEFares = (function () {
       o.h += ang(Math.atan2(dx, dy) - o.h) * Math.min(1, dt * 7);
       return dt > 0 ? s / dt : 0;
     }
-    function dropHail(walkOff = false) {
+    function dropHail(walkOff = false, why = 'asked') {
       const h = hail;
       if (!h) return;
       hail = null;
+      st.drop = why; // (for a harness: why the last hail ended without a fare)
       if (h.state === 'warm' || !walkOff) { if (h.rig.root.parent) h.rig.root.parent.remove(h.rig.root); }
       else { // (they put the hand down and walk on along the pavement, and are gone once out of sight)
         const fx = Math.sin(h.pose.h), fy = Math.cos(h.pose.h);
@@ -348,8 +377,8 @@ window.OEFares = (function () {
       const h = hail, now = ctx.clock();
       // (the warm-up is waited on the wall's clock, as its own 15 s fallback is: the world's clock outran it where frames come
       // in big steps, a slow machine or a harness, and a hailer still warming was dropped before the fallback could come)
-      if (h.state === 'warm') { if (h.ready) hailIn(); else if (performance.now() - h.wall0 > 20000) dropHail(); return; }
-      if (!t) { dropHail(true); return; }
+      if (h.state === 'warm') { if (h.ready) hailIn(); else if (performance.now() - h.wall0 > 20000) dropHail(false, 'warm'); return; }
+      if (!t) { dropHail(true, 'no taxi'); return; }
       const c = t.st, fx = Math.sin(c.h), fy = Math.cos(c.h), along = (h.x - c.x) * fx + (h.y - c.y) * fy, m = Math.hypot(h.x - c.x, h.y - c.y);
       let speed = 0;
       if (h.state === 'walk') { speed = stepTo(h, h.stand[0], h.stand[1], dt); if (!speed) h.state = 'wait'; }
@@ -360,7 +389,7 @@ window.OEFares = (function () {
         const door = ctx.door(t.seat);
         if (Math.abs(c.v || 0) < 0.7 && Math.hypot(door.x - h.x, door.y - h.y) < PICK_M) { board(t); return; }
       }
-      if (along < -PASSED_M || m > 190) { st.passed++; dropHail(true); hailT = 6 + Math.random() * 6; return; }
+      if (along < -PASSED_M || m > 190) { st.passed++; dropHail(true, along < -PASSED_M ? 'passed' : 'far'); hailT = 6 + Math.random() * 6; return; }
       place(h);
       h.rig.lookTarget = h.state === 'wait' && m < 45 ? W(c.x, c.y, c.z + 1.1) : null; // (watching the taxi come)
       h.rig.animate(dt, speed, 'ground', now);

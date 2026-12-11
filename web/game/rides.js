@@ -208,12 +208,14 @@ window.OEGameRides = function (g) {
   }
   // a car set off standing at that kerb (planOn: from 'kerb', pulled in) would stand in its rail
   const railStart = pl => !pl.v && !!g.nav.carriageway && railsAny() && railAtKerb(pl.line, pl.s, pl.dir);
+  // (nor into a junction's box: a car stops short of it, beside whatever rail is there, cardrive.js pickupNear's inBox)
+  const boxAt = (line, s) => { const J = g.junctions, L = g.roadNet.L[line]; if (J.inner && J.inner(line)) return true; for (const end of [0, 1]) { const a = J.armBy(line, end); if (a && (end ? L.len - s : s) < (a.back || 0) + 3) return true; } return false; };
   function openPlace(pl) {
     if (!pl || !g.nav.carriageway || !railsAny() || !railAtKerb(pl.line, pl.s, pl.dir)) return pl;
     const len = g.roadNet.L[pl.line].len;
     for (let d = 1.5; d <= 40; d += 1.5) for (const sg of [-1, 1]) {
       const s = pl.s + sg * d * pl.dir;
-      if (s < 3 || s > len - 3 || (g.SCR_AT.length && [-4.5, 0, 4.5].some(k => g.inScramble(pl.line, s + k))) || railAtKerb(pl.line, s, pl.dir)) continue; // (a car's length clear of a crossing)
+      if (s < 3 || s > len - 3 || boxAt(pl.line, s) || (g.SCR_AT.length && [-4.5, 0, 4.5].some(k => g.inScramble(pl.line, s + k))) || railAtKerb(pl.line, s, pl.dir)) continue; // (a car's length clear of a crossing)
       g.roadNet.at(pl.line, s, pq);
       return Object.assign({}, pl, { s, x: pq.x, y: pq.y, z: pq.z, moved: d });
     }
@@ -228,10 +230,22 @@ window.OEGameRides = function (g) {
     const fx = pq.hx * q.dir, fy = pq.hy * q.dir;
     return [pq.x - fy * g.keepSign * 3, pq.y + fx * g.keepSign * 3];
   }
-  function openKerb(o) {
+  function openKerb(o, near = 12) {
     const st = o.drv.st, e0 = st.end;
     if (!railsAny() || !railBeside(o, e0)) return;
-    for (let d = 1.5; d <= 25 && e0 - d > st.s + 12; d += 1.5) if (!railBeside(o, e0 - d)) { st.end = e0 - d; o.kerbBack = d; return; }
+    for (let d = 1.5; d <= 25 && e0 - d > st.s + near; d += 1.5) if (!railBeside(o, e0 - d)) { st.end = e0 - d; o.kerbBack = d; return; }
+  }
+  // Where it pulls in is moved after it was looked at, and looked at again: the driver pulls its stop in behind a car
+  // standing short of it (cars.js endAt), and every new way round a jam, out of a scramble or after a hop is a new driver
+  // with a stop of its own; none of them asked about the rails, and the car stopped 4 m short of its pick-up with the
+  // square's rail at its door (ride2 on main, runs 1046 and 1415). Looked at whenever the stop or the driver changes, and
+  // brought back to an opening it can still brake for
+  function endKept(o) {
+    if (o.phase !== 'coming' && o.phase !== 'driving') return;
+    const st = o.drv.st;
+    if (o.endDrv === o.drv && o.endSeen === st.end) return;
+    openKerb(o, Math.max(3, (st.v * st.v) / 5 + 1)); // (from where it can stop, braking at 2.5 m/s/s, and a metre)
+    o.endDrv = o.drv; o.endSeen = st.end;
   }
   // the first person along a driver's way (cars.js chauffeur people: ps, np points step apart from its bumper): how far
   // along it, or Infinity. The crowd, the NPCs and you on foot, as the traffic brakes for them (actors.js 'person'); a
@@ -622,7 +636,7 @@ window.OEGameRides = function (g) {
     // (and the helicopter set down on the road: there for as long as it stands there, gone round where there is room, else waited for)
     const hb = g.heliBlock();
     if (hb && Math.abs(hb.x - st.x) < 60 && Math.abs(hb.y - st.y) < 60) out.push({ x: hb.x, y: hb.y, h: hb.h, half: hb.half, hw: hb.hw, v: 0, still: true, stay: true });
-    if (g.player.mode === 'foot' && o.phase !== 'coming') out.push(g.player);
+    if ((g.player.mode === 'foot' || (g.player.mode === 'bike' && o.chase)) && o.phase !== 'coming') out.push(g.player); // (and you on a bicycle, to a car you chase: pursuit.js)
     return out;
   }
   // A ride stuck in a queue on the piece of road it is on (#199): there is no way round a queue there, so
@@ -1077,6 +1091,7 @@ window.OEGameRides = function (g) {
     const o = g.ride;
     railsLate(o, o.drv.st);
     const st = driverStep(o, dt);
+    endKept(o);
     o.C.place(st.x, st.y, st.z, st.h, st.pitch, 0);
     o.C.animate(dt, { v: st.v, h: st.h, steer: st.steer, brake: st.brake, signal: st.signal, hazard: o.phase === 'waiting' || o.phase === 'arrived', night: Math.max(night, 0.45 * OECars.weather.lamps), on: true,
       inside: g.player.vehicle === o && g.cam.mode === 'cabin', near: st.gap,

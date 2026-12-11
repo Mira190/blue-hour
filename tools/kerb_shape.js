@@ -52,11 +52,11 @@ const MIN = +(process.env.MIN || 8), R = +(process.env.R || 40);
         lastBy.set(gt, { road: A[0].pz.road, pts: A.map(q => [(q.y - gt.y) * gt.ox - (q.x - gt.x) * gt.oy, (q.x - gt.x) * gt.ox + (q.y - gt.y) * gt.oy]) });
         const key = `${gt.x.toFixed(0)},${gt.y.toFixed(0)}`, o = K[key] || (K[key] = { n: [], deep: [], rows: [], gap: [], cv: [], front: [], turn: [], row: [] });
         const dep = A.map(q => (q.x - gt.x) * gt.ox + (q.y - gt.y) * gt.oy), road = Math.atan2(-gt.ox, -gt.oy);
-        const nn = A.map(q => Math.min(...A.filter(r => r !== q).map(r => Math.hypot(r.x - q.x, r.y - q.y))));
+        const nn = A.map(q => Array.from(A.filter(r => r !== q).map(r => Math.hypot(r.x - q.x, r.y - q.y))).reduce((m, v) => Math.min(m, v), Infinity));
         const fr = dep.slice().sort((a, b) => a - b).slice(0, Math.max(2, Math.ceil(A.length / 3)));
-        const deep = Math.max(...dep);
-        o.n.push(A.length); o.deep.push(deep); o.rows.push(Math.max(1, (deep - Math.min(...dep)) / 0.75 + 1));
-        o.gap.push(mean(nn)); o.cv.push(sd(nn) / (mean(nn) || 1)); o.front.push(sd(fr)); o.row.push(dep.filter(d => d < Math.min(...dep) + 0.6).length / A.length);
+        const deep = Array.from(dep).reduce((m, v) => Math.max(m, v), -Infinity);
+        o.n.push(A.length); o.deep.push(deep); o.rows.push(Math.max(1, (deep - Array.from(dep).reduce((m, v) => Math.min(m, v), Infinity)) / 0.75 + 1));
+        o.gap.push(mean(nn)); o.cv.push(sd(nn) / (mean(nn) || 1)); o.front.push(sd(fr)); o.row.push(dep.filter(d => d < Array.from(dep).reduce((m, v) => Math.min(m, v), Infinity) + 0.6).length / A.length);
         o.turn.push(sd(A.map(q => Math.atan2(Math.sin(q.h - road), Math.cos(q.h - road)) * 180 / Math.PI)));
       }
     }

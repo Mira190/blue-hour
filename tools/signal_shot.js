@@ -6,6 +6,7 @@
 //   cd web && python3 -m http.server 8800 &
 //   xvfb-run -a node tools/signal_shot.js sydney out_dir [count|id,id|arrows<count>|mid<count>] [HH:MM,HH:MM] [WxH]
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -62,7 +63,7 @@ const [,, city = 'shibuya', outDir = '.', which = '3', times = '10:30,19:40,22:0
         const lights = j.arms.filter(a => a.in).map(a => JN.light(a) + (JN.arrow(a) ? `(arrow ${JN.arrow(a)})` : '')).join(' ') + `, phase ${j.ph}, walk ${j.arms.map(a => (JN.walk(a) ? 'W' : '-')).join('')}`;
         return { id, at: [Math.round(j.x), Math.round(j.y)], arms: j.arms.length, lights, cars: g.cars.C.filter(q => q.line >= 0 && Math.hypot(q.x - j.x, q.y - j.y) < 60).length };
       }, [id, hh * 60 + mm, process.env.VIEW || '', process.env.PHASE || '']);
-      const png = await p.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => res(document.getElementById('game-gl').toDataURL('image/png'))))));
+      const png = await drawnStill(p);
       const file = path.join(outDir, `${city}-j${id}-${hhmm.replace(':', '')}-${w}${process.env.VIEW ? '-' + process.env.VIEW : ''}.png`);
       fs.writeFileSync(file, Buffer.from(png.split(',')[1], 'base64'));
       console.log(`${file}: junction ${info.id} at ${info.at}, ${info.arms} arms, lights ${info.lights}, ${info.cars} cars within 60 m`);

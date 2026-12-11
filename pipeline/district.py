@@ -309,8 +309,10 @@ def cut_buildings(B, scene, LM, R):
             out[k] = {str(bmap[int(bi)]): v for bi, v in B[k].items() if int(bi) in bmap}
     if isinstance(B.get("piers"), dict):  # (by solid: pipeline/stations.py)
         out["piers"] = {str(smap[int(si)]): v for si, v in B["piers"].items() if int(si) in smap}
+    if isinstance(B.get("deck_open"), dict):  # (by solid: pipeline/stations.py deck_openings)
+        out["deck_open"] = {str(smap[int(si)]): v for si, v in B["deck_open"].items() if int(si) in smap}
     known = {"fields", "b", "s_fields", "s", "styles", "roof_shapes", "roof_materials", "roof_sources", "r_fields", "r", "f_fields", "f",
-             "p_fields", "p", "passages", "decks", "over_roads", "on_platforms", "inner_posts", "no_posts", "piers", "note"}
+             "p_fields", "p", "passages", "decks", "over_roads", "on_platforms", "inner_posts", "no_posts", "piers", "deck_open", "note"}
     odd = [k for k in B if k not in known]
     if odd:
         raise SystemExit(f"buildings.json has keys this cut does not know: {odd} (pipeline/district.py cut_buildings)")
@@ -654,6 +656,14 @@ def cut_game(G, P, scene, R, city):
         parking = [q for q in b.get("parking", []) if inr(q["at"])]
         cut["bikes"] = [d["id"] for d in b.get("docks", []) + b.get("parking", []) if d not in docks and d not in parking]
         out["walk"] = dict(out.get("walk", wk), bikes=dict(b, docks=docks, parking=parking))
+    # ---- the walk's air challenges (game.walk.air, aerial.js and chute.js): a course whose every gate is inside, a jump
+    # whose target is
+    if wk and wk.get("air"):
+        ar = wk["air"]
+        courses = [c for c in ar.get("courses", []) if all(inr(g["at"]) for g in c["gates"])]
+        jumps = [j for j in ar.get("jumps", []) if inr(j["target"]["at"])]
+        cut["air"] = [c["id"] for c in ar.get("courses", []) if c not in courses] + [j["id"] for j in ar.get("jumps", []) if j not in jumps]
+        out["walk"] = dict(out.get("walk", wk), air=dict(ar, courses=courses, jumps=jumps))
     npcs = {n["id"] for n in out.get("npcs", [])}
     spots = {s["id"] for s in out.get("spots", [])}
     flocks = {f.get("id") for f in out.get("flocks", [])}

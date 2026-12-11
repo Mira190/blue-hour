@@ -95,3 +95,13 @@
 #g-book .gb-series li small { font: 400 12px/1 var(--f-mono); letter-spacing: 0.08em; }
 @media (max-width: 720px) { #g-book .gb-series ol { grid-template-columns: repeat(3, 1fr); } #g-book .gb-stamps { grid-template-columns: repeat(2, 1fr); } }
 @media (prefers-reduced-motion: reduce) { #g-book .gb-stamp.fresh img { animation: none; } }
+/* the commissions' notes (commissions.js): each a slip of paper pinned to the page, a kept one with its print taped above it */
+#g-book .gc-notes { list-style: none; margin: 6px 0 12px; padding: 0; display: grid; gap: 16px; }
+#g-book .gc-note { display: grid; gap: 10px; padding: 12px 14px 12px; background: #efe6d2; box-shadow: 0 3px 10px rgba(30, 18, 6, 0.22); transform: rotate(-0.4deg); }
+#g-book .gc-note:nth-child(2n) { transform: rotate(0.5deg); }
+#g-book .gc-note div { display: grid; gap: 4px; }
+#g-book .gc-note b { font: 600 22px/1.15 var(--f-hand); color: var(--graphite); }
+#g-book .gc-note p { margin: 0; font: 450 19px/1.3 var(--f-hand); color: var(--pen); }
+#g-book .gc-note em { font: 400 12px/1.5 var(--f-mono); font-style: normal; letter-spacing: 0.14em; color: rgba(43, 33, 24, 0.72); }
+#g-book .gc-note.done em { color: #5a2a22; }
+#g-book .gc-note .gb-photo { width: min(100%, 360px); }

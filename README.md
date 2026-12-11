@@ -73,7 +73,7 @@ python pipeline/pack.py                              # the .bin packs, vis.bin, 
 python blender/build_hero.py --city shibuya          # the hero level (pip install bpy==5.2.3)
 ```
 
-The shared models are built by `blender/build_vehicles.py`, `build_trees.py`, `build_trains.py`,
+The shared models are built by `blender/build_vehicles.py`, `build_trees.py`,
 `build_railstock.py` and `build_people.py`. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describes
 the pipeline and the renderer, [docs/HERO.md](docs/HERO.md) the hero level, [docs/ROADS.md](docs/ROADS.md) the road network's plan,
 [docs/cities/shibuya.md](docs/cities/shibuya.md) the map and its sources.
@@ -145,7 +145,7 @@ this section together.
   `web/assets/people/LICENSE-Rocketbox.txt`) for the people you play and meet; Quaternius, Ultimate
   Modular Men and Women (CC0 1.0), for the crowd.
 - **Vehicles, trains and trees:** modelled from code in this repository (`blender/build_vehicles.py`,
-  `build_trains.py`, `build_railstock.py`, `build_trees.py`), with no third-party assets.
+  `build_railstock.py`, `build_trees.py`), with no third-party assets.
 - **Surfaces:** Poly Haven's CC0 textures for the landmarks' tiled PBR materials
   (`pipeline/fetch_pbr.py`; `web/assets/pbr/LICENSE-PolyHaven.txt`); ambientCG's CC0 PBR sets for
   the hero level's surfaces (`blender/hero_kit.py`, the list in [docs/HERO.md](docs/HERO.md)) and for

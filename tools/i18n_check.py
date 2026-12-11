@@ -8,7 +8,8 @@
     key English has that nothing asks for (so a retired line does not stay to be translated);
   - the story's and the walk's overlays (cities/<map>/i18n/<lang>.json, by path into city.json's `game`): a path the
     source no longer has (stale), a source line a language has no overlay for (untranslated), a slot or a number
-    that differs, and the same of English left in the overlay.
+    that differs, and the same of English left in the overlay;
+  - a script that counts a text's words by its spaces (one word for a line of Chinese or Japanese): OEI18n.weight.
 """
 import json, os, re, sys, glob
 
@@ -165,6 +166,19 @@ def overlays():
     return n
 
 
+def spaced():
+    """A text's length counted in words by its spaces, for a time to read it or a size: a Chinese or Japanese sentence has
+    no spaces and counted as one word (the goal folded after four seconds whatever its length, story.js foldArm). Its
+    length is OEI18n.weight(text), letters of English with a CJK character as about two and a half."""
+    for p in sorted(glob.glob(os.path.join(W, '**', '*.js'), recursive=True)):
+        if '/vendor/' in p or '/lib/' in p:
+            continue
+        with open(p, encoding='utf8') as f:
+            for i, line in enumerate(f, 1):
+                if re.search(r"split\((?:/\\s\+/|/ \+/|' '|\" \")\)\.length", line):
+                    fail(f'{os.path.relpath(p, ROOT)}:{i} counts words by spaces, one word for a line of Chinese or Japanese: OEI18n.weight(text)')
+
+
 def main():
     d, keep = check_words()
     asked = used_keys()
@@ -178,6 +192,7 @@ def main():
         if not any(k.startswith(pre) for k in d['en']):
             fail(f"{os.path.relpath(p, ROOT)} builds keys from {pre!r}, and en.json has none under it")
     ov = overlays()
+    spaced()
     if bad:
         print(f'FAIL i18n: {len(bad)} problems')
         sys.exit(1)

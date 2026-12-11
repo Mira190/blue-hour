@@ -150,7 +150,13 @@ window.OEHero = (function () {
       // a face that gives light (a shop's light box, a lit sign, a lit window) is held under the picture's ceiling for a
       // face (world.js faceCap): bright, with its image still in it. Tubes, bulbs and lanterns are lights, and burn
       if (/^(glow|win)/.test(name) && Wd.faceCap) m.onBeforeCompile = Wd.faceCap(m.onBeforeCompile);
+      // keyed by the shader the patches above write (world.js byText), not by the level and the material's name: the
+      // patch writes one of a handful of shaders (a wall, a light, a window, a room, a shop's glow), and keyed by name each of
+      // a level's thirty-odd materials was a program of its own, compiled behind the title, and on an iPhone a Metal pipeline
+      // held in the GPU process: the players' lost contexts came after bursts of new programs (docs/PERFORMANCE.md, "The
+      // hero levels' programs"). The name's key stays as the fallback when the text cannot be read
       m.customProgramCacheKey = () => `hero|${h.id}|${name}|${own ? 'o' : ''}`;
+      if (Wd.byText) Wd.byText(m);
       if (/^ground/.test(name)) m.userData.paving = true;
       // (a room's floor is laid on the ground the city draws, a few centimetres over it: in front of it, as a landmark's paving is)
       if (/^room_floor/.test(name)) Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -173,6 +179,19 @@ window.OEHero = (function () {
       // desktop's cube is 256 a side and its lamps stay points (tools/views/shibuya-skyroof.json, glass-bench at night)
       if (h.probe && /^glass/.test(name) && tier !== 'low') {
         m.envMap = probeOf(h).texture; m.premultipliedAlpha = true; m.userData.probeGlass = true;
+        const prev = m.onBeforeCompile;
+        m.onBeforeCompile = (sh, r) => {
+          prev.call(m, sh, r);
+          sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'vec3 oeSpec = reflectedLight.indirectSpecular;\n#include <opaque_fragment>')
+            .replace('#include <premultiplied_alpha_fragment>', '#include <premultiplied_alpha_fragment>\n#ifdef PREMULTIPLIED_ALPHA\n  gl_FragColor.rgb += oeSpec * (1.0 - gl_FragColor.a);\n#endif');
+        };
+      }
+      // Glass with no probe that mirrors the sky all the same (hero_kit "mirror": the Ginza line's station, December 2026,
+      // the stations' pass): its reflection laid over the pane at full strength as the probe's glass has it, so
+      // that at dusk the sky's blue is on the glass over the lit station behind it; with ordinary blending a pane 0.2
+      // opaque showed a fifth of it, and the glass read as the light behind it alone, the same at dusk as at night
+      else if (m.userData.mirror && m.transparent) {
+        m.premultipliedAlpha = true;
         const prev = m.onBeforeCompile;
         m.onBeforeCompile = (sh, r) => {
           prev.call(m, sh, r);

@@ -1,0 +1,131 @@
+{
+ "made": "2026-12-11 14:56 UTC",
+ "items": [
+  {
+   "rank": 1,
+   "kind": "main red",
+   "what": "main is red at 3636bbe8: budget",
+   "evidence": "run 48789849232, 2026-12-11T13:13",
+   "where": "https://github.com/Mira190/blue-hour/actions/runs/48789849232"
+  },
+  {
+   "rank": 2,
+   "kind": "dead check",
+   "what": "budgetm.medium_tier: the check passed its counterexample (it tests nothing), or the counterexample is wrong",
+   "evidence": "mutants run 48731819818 on main, 2026-12-11",
+   "where": "tools/mutants/, python3 tools/check_mutants.py run budgetm.medium_tier"
+  },
+  {
+   "rank": 2,
+   "kind": "dead check",
+   "what": "secrets.found: the check passed its counterexample (it tests nothing), or the counterexample is wrong",
+   "evidence": "mutants run 48731819818 on main, 2026-12-11",
+   "where": "tools/mutants/, python3 tools/check_mutants.py run secrets.found"
+  },
+  {
+   "rank": 2,
+   "kind": "dead check",
+   "what": "storyp.call_stick: the check passed its counterexample (it tests nothing), or the counterexample is wrong",
+   "evidence": "mutants run 48731819818 on main, 2026-12-11",
+   "where": "tools/mutants/, python3 tools/check_mutants.py run storyp.call_stick"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "pursuit: pursuit tail, followed at N m: never ended in N s",
+   "evidence": "7 failures, 1 on main, 0 of them flakes, last 2026-12-10; no later run of main passed pursuit",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "pursuit: pursuit tail, followed: no taxi of the traffic on the move to set your car behind",
+   "evidence": "5 failures, 1 on main, 0 of them flakes, last 2026-12-11; no later run of main passed pursuit",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "pursuit: pursuit tail, followed at N m: ended lost:gone, not won:seen",
+   "evidence": "4 failures, 1 on main, 0 of them flakes, last 2026-12-10; no later run of main passed pursuit",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "secrets: secrets no stick on the phone",
+   "evidence": "3 failures, 1 on main, 0 of them flakes, last 2026-12-11; no later run of main passed secrets",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "pursuit: pursuit tail, on its bumper: no taxi of the traffic on the move to set your car behind",
+   "evidence": "2 failures, 1 on main, 0 of them flakes, last 2026-12-11; no later run of main passed pursuit",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "pursuit: pursuit snatch, rammed: ended lost:gone, not lost:rammed",
+   "evidence": "1 failures, 1 on main, 0 of them flakes, last 2026-12-10; no later run of main passed pursuit",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "ride2 is flaky",
+   "evidence": "9 flakes in 493 runs (1.8 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "walk4 is flaky",
+   "evidence": "10 flakes in 715 runs (1.4 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "flat is flaky",
+   "evidence": "1 flakes in 86 runs (1.2 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "roads is flaky",
+   "evidence": "3 flakes in 268 runs (1.1 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 6,
+   "kind": "players",
+   "what": "phone: the funnel's largest drop is from began the story to frame 2",
+   "evidence": "19 to 6 visitors (68 % lost), over the 30 days to 2026-12-11",
+   "where": "docs/PLAYERS.md"
+  },
+  {
+   "rank": 6,
+   "kind": "players",
+   "what": "desktop: the funnel's largest drop is from began the story to frame 2",
+   "evidence": "12 to 2 visitors (83 % lost), over the 30 days to 2026-12-11",
+   "where": "docs/PLAYERS.md"
+  },
+  {
+   "rank": 7,
+   "kind": "players fail",
+   "what": "phone: load closed",
+   "evidence": "9 visitors, 16 events",
+   "where": "docs/PLAYERS.md, \"What fails them\""
+  },
+  {
+   "rank": 7,
+   "kind": "players fail",
+   "what": "desktop: load closed",
+   "evidence": "7 visitors, 15 events",
+   "where": "docs/PLAYERS.md, \"What fails them\""
+  }
+ ]
+}

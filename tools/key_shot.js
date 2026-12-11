@@ -14,6 +14,7 @@
 // It prints, for each still, any mark it found visible (there should be none) and the mean brightness of the title's
 // band (35-60% of the height) against the frame, so a still whose band is busier or brighter than the rest is seen.
 const { chromium } = require('playwright');
+const { drawnStill } = require('./drawn_still');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -149,7 +150,7 @@ const ROOT = path.join(__dirname, '..');
       for (let i = 0; i < 4; i++) { heli(); await new Promise(r => requestAnimationFrame(r)); }
       return { marks: window.__marks(), clock: `${c.m}/${c.d} ${String(Math.floor(c.min / 60)).padStart(2, '0')}:${String(Math.round(c.min % 60)).padStart(2, '0')}` };
     }, { v, ep, settle: +(process.env.SETTLE || v.settle || 6) });
-    const png = await p.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => res(document.getElementById('game-gl').toDataURL('image/png'))))));
+    const png = await drawnStill(p);
     const file = path.join(outDir, `${v.name}.png`);
     fs.writeFileSync(file, Buffer.from(png.split(',')[1], 'base64'));
     // "crop": the middle of the frame kept, that fraction of each side (a longer lens: the shot's own "fov" does not reach

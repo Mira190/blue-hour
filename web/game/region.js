@@ -391,9 +391,6 @@ window.OEGameRegion = function (g) {
     const carYaw = kerb && (d.kind === 'landmark' ? Math.atan2(d.at[0] - kerb.pose.x, d.at[1] - kerb.pose.y) : to.face ?? kerb.pose.h);
     const cue = () => {
       inSeason(d);
-      // (a place to watch a train from: the next one is that many seconds off as you arrive, rail.js cue)
-      const tv = (g.G.travel || []).find(t => t.id === d.id);
-      if (tv && tv.train && g.rail && g.rail.cue && g.player.mode !== 'rail') g.rail.cue(g.rail.sNear(tv.at[0], tv.at[1]), tv.train.in ?? 40, tv.train.dir || 0);
       if (kerb) { // the car comes too, facing along the street
         g.parkMyCar(kerb.pose);
         Object.assign(g.player, { x: kerb.pose.x, y: kerb.pose.y, z: kerb.pose.z, h: kerb.pose.h, speed: 0 });

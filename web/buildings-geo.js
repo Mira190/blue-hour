@@ -111,6 +111,57 @@
   function hash1(n) { let x = (n * 2654435761) >>> 0; x ^= x >>> 16; x = Math.imul(x, 0x45d9f3b) >>> 0; x ^= x >>> 16; return x / 4294967296; }
 
   // inward mitre offset of a ring (flat x, y metres; outer anticlockwise, holes clockwise); null if it folds
+  // How far under a solid's top its flat roof's deck is drawn: the parapet round a deck (solid, below), or 0 where its
+  // top is the roof (a pitched roof, a deck people walk, a low part, a lighter set's plain cap, a ring too small to be
+  // inset). One rule for what is drawn and for what is stood on: the walk's floor on a roof is this deck (nav.js; a
+  // jumper, a helicopter's skids and a walker stood on the coping's height, 1 to 1.2 m over the drawn deck: docs/AIR.md)
+  const parapetH = (style, s) => (PARAPET[style] && s[3] - s[2] >= 50 ? PARAPET[style] : 0);
+  function styleOf(B, bi) {
+    const m = B.b[bi], hasStyle = (B.fields || []).some(f => /^style\b/.test(f)), own = hasStyle && m[10] != null;
+    return own ? (typeof m[10] === 'number' ? (B.styles || STYLES)[m[10]] : m[10]) : guessStyle(m);
+  }
+  let drawnRoofs = null; // (per buildings.json: its pitched roofs and walked decks)
+  // A deck's edge where its parapet stands (issue 212): its rings' edges less the openings buildings.json "deck_open"
+  // gives the solid (pipeline/stations.py deck_openings: a stair's head, a walkway's end, an edge shared with another
+  // deck), as runs [x0, y0, x1, y1] in metres. One rule for what is drawn (deck()) and what a walker meets (nav.js)
+  const DECK_OPEN_D = 0.3, DECK_STEP = 0.25;
+  function deckRuns(B, si, ring) {
+    const O = B.deck_open && B.deck_open[si], n = ring.length / 2, out = [];
+    for (let k = 0; k < n; k++) {
+      const j = (k + 1) % n, x0 = ring[2 * k], y0 = ring[2 * k + 1], x1 = ring[2 * j], y1 = ring[2 * j + 1], l = Math.hypot(x1 - x0, y1 - y0);
+      if (l < 0.05) continue;
+      if (!O) { out.push([x0, y0, x1, y1]); continue; }
+      const m = Math.max(1, Math.ceil(l / DECK_STEP)), open = i => { // (is the point i/m along the edge in an opening)
+        const px = x0 + (x1 - x0) * i / m, py = y0 + (y1 - y0) * i / m;
+        for (const q of O) {
+          const ax = q[0] / 10, ay = q[1] / 10, vx = q[2] / 10 - ax, vy = q[3] / 10 - ay, L = vx * vx + vy * vy || 1e-9;
+          const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / L));
+          if (Math.hypot(ax + t * vx - px, ay + t * vy - py) < DECK_OPEN_D) return true;
+        }
+        return false;
+      };
+      let s = null;
+      for (let i = 0; i <= m; i++) {
+        const shut = !open(i) && (i === m || !open(i + 0.5));
+        if (shut && s === null) s = i;
+        if ((!shut || i === m) && s !== null) {
+          const e = shut ? i : i - 1;
+          if (e > s) out.push([x0 + (x1 - x0) * s / m, y0 + (y1 - y0) * s / m, x0 + (x1 - x0) * e / m, y0 + (y1 - y0) * e / m]);
+          s = null;
+        }
+      }
+    }
+    return out;
+  }
+  function parapetOf(B, si, small = false) {
+    if (small) return 0;
+    if (!drawnRoofs || drawnRoofs.B !== B) drawnRoofs = { B, pitched: new Set((B.r || []).map(r => r[0])), decks: new Set(B.decks || []) };
+    if (drawnRoofs.pitched.has(si) || drawnRoofs.decks.has(si)) return 0;
+    const s = B.s[si], par = parapetH(styleOf(B, s[0]), s);
+    if (!par) return 0;
+    for (let j = 4; j < s.length; j++) if (!inset(s[j].map(q => q / 10), 0.3)) return 0;
+    return par;
+  }
   function inset(r, d) {
     const n = r.length / 2, out = new Array(r.length);
     for (let k = 0; k < n; k++) {
@@ -553,12 +604,16 @@
     // a pedestrian deck over a road: its underside, the slab's edge, the walkway, a glass parapet with its rail, and
     // where it is deep enough a canopy on slim posts along its edge
     const SLAB = 0.9, PARA = 1.1, CANOPY = 0.3;
-    function deck(rings, zb, zt, bi) {
-      const zf = zb + SLAB, zp = zf + PARA;
+    function deck(rings, zb, zt, bi, si) {
+      const zf = zb + SLAB, zp = zf + PARA, open = !!(B.deck_open && B.deck_open[si]);
       cap(rings, zb, bi, deckUnderC, K_SOFFIT, 0, true);
       cap(rings, zf, bi, deckFloorC, K_TRIM, 0);
       rings.forEach((ring, o) => {
         edge(ring, zb, zf, bi, deckEdgeC, K_TRIM, o === 0);
+        if (open && o === 0) { // (open where a stair, a walkway or another deck comes onto it: one glass face each way)
+          for (const r of deckRuns(B, si, ring)) { edge(r, zf, zp, bi, deckGlassC, K_TRIM, true); edge(r, zp, zp + 0.06, bi, deckSteelC, K_TRIM, true); }
+          return;
+        }
         const inner = inset(ring, o === 0 ? 0.08 : -0.08);
         edge(ring, zf, zp, bi, deckGlassC, K_TRIM, o === 0);
         if (inner) edge(inner, zf, zp, bi, deckGlassC, K_TRIM, o !== 0);
@@ -598,7 +653,7 @@
       const r = lod ? null : roofOf.get(si), fronts = frontOf.get(si); // (far off, a pitched roof is a flat one at its ridge)
       const eave = r ? g0 + r[2] / 10 : zt;
       if (decks.has(si) && !lod) { // (from the middle distance on, its box: a deck is under a pixel's detail there)
-        deck(rings, zb, zt, bi);
+        deck(rings, zb, zt, bi, si);
         const q = B.piers && B.piers[si];
         if (q) for (let i = 0; i < q.length; i += 2) post(q[i] / 10, q[i + 1] / 10, foot ? Math.min(g0, foot(q[i] / 10, q[i + 1] / 10)) - 0.2 : g0, zb, bi, PIER);
         return;
@@ -645,7 +700,7 @@
       else if (s[2] > 0) cap(rings, zb, bi, soffitC, K_SOFFIT, 0, true);
       if (r) { roof(r, g0, bi); return; }
       // flat roof: a parapet round a deck that shows the aerial photo, where the building is big enough
-      const par = PARAPET[P.style] && s[3] - s[2] >= 50 ? PARAPET[P.style] : 0;
+      const par = parapetH(P.style, s); // (parapetOf: the same rule, for what is stood on)
       let inner = null;
       if (par && !small) {
         inner = rings.map(rr => inset(rr, 0.3));
@@ -741,8 +796,8 @@
     return [...set];
   }
 
-  const api = { build, colourNames, canopyPosts, POST, PIER, CANOPY_HIGH, PLATFORM_ROOF, STYLES, SI, GRID, LOOK, REGION_GRID, STOREY, STOREY_MAX, PARAPET, ROOF_MAT, CURVED,
-    K_FACADE, K_WALL, K_ROOF, K_DECK, K_TRIM, K_SOFFIT, hash1, guessStyle, inset };
+  const api = { build, colourNames, canopyPosts, parapetOf, POST, PIER, CANOPY_HIGH, PLATFORM_ROOF, STYLES, SI, GRID, LOOK, REGION_GRID, STOREY, STOREY_MAX, PARAPET, ROOF_MAT, CURVED,
+    K_FACADE, K_WALL, K_ROOF, K_DECK, K_TRIM, K_SOFFIT, hash1, guessStyle, inset, deckRuns, DECK_SLAB: 0.9, DECK_PARA: 1.1 };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OEBuildingsGeo = api;
 })(typeof self !== 'undefined' ? self : globalThis);

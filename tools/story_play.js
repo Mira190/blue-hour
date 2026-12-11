@@ -119,11 +119,15 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     window.Audio = function (...a) { const e = new Au(...a); M.els.push(e); return e; }; window.Audio.prototype = Au.prototype;
     if (O) window.OfflineAudioContext = window.webkitOfflineAudioContext = function (...a) { M.offline++; return new O(...a); }; });
   await p.addInitScript(() => { window.__bodies = []; window.__guarded = []; window.__trunks = []; });
+  await p.addInitScript(require('./story_blank').hook); // (the story's blank moments: nothing on the screen to read, do or watch, tools/story_blank.js)
   await p.addInitScript(require('./talk_face').hook); // (no talk's speaker under the words or the HUD: tools/talk_face.js)
   // (when frame 1's camera was first offered, by the story's clock, read in the page as it happens: the harness's own loop
   // may be busy elsewhere, waiting out the call on a phone, and look at the job only when the call has ended, docs/UX.md F6)
   // (and every notice the page shows, as it shows it: on a busy runner a notice can come and go between two of the
   // harness's looks, the first Stop's "your turn" among them, run 739's budgetm1)
+  // (the stick while frame 1's call is said hands-free, as the page has it every 50 ms: the play's own steps come every half
+  // second and more while the story's clock runs on, and could miss the whole call, passing on a stick never looked at)
+  await p.addInitScript(() => { setInterval(() => { const g = window.__game, st = g && g.story && g.story.state, d = g && g.dlg, t = document.getElementById('g-touch'), e = document.getElementById('gt-joy'); if (!st || st.fi !== 0 || st.beat !== 'job' || !d || !d.free || !t || t.hidden) return; const r = e && e.getBoundingClientRect(), shown = !!e && getComputedStyle(t).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && r.width > 20 && r.height > 20; const k = window.__stickInCall || (window.__stickInCall = { n: 0, hidden: 0 }); k.n++; if (!shown) k.hidden++; }, 50); });
   await p.addInitScript(() => { window.__toastsSeen = []; setInterval(() => { const g = window.__game, st = g && g.story && g.story.state; if (st && st.fi === 0 && st.beat === 'job' && st.jobReady && window.__jobReadyT == null) window.__jobReadyT = +(st.t || 0).toFixed(1); for (const e of document.querySelectorAll('.g-toast')) { const t = e.textContent; if (t && !window.__toastsSeen.includes(t)) window.__toastsSeen.push(t); } }, 50); });
   if (process.env.UX) await p.addInitScript(require('./ux_probe').hook); // (UX=file: each still's screen measured against docs/UX.md's rules, tools/ux_probe.js)
   // nothing of a Stop hangs once time runs again (stopfx.js): its group let go within 1.8 s of the release, and the street's
@@ -611,6 +615,21 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     console.log(`  ${name}: with the glass, its ${(r.pane * 100).toFixed(0)}% of the picture is ${r.k.toFixed(2)} times as light as without it (${(r.far * 100).toFixed(1)}% of the picture differs by more than 48 of 255)${wrong ? ' (WRONG)' : ''}`);
     if (wrong) { errors.push(`${name}: ${wrong}`); console.log(`error: ${name}: ${wrong}: ${r.k.toFixed(2)} times as light with it (0.7 to 3; issue 203)`); }
   };
+  // (counted, BUDGET: the title once what comes in behind it is in, the late parts and the hero levels round the camera. It
+  // was counted two seconds after the title showed, and what had come by then was the machine's pace: a slow runner had six
+  // pictures more in, 11 MB, and failed a phone's title budget no player's phone is held to, December 2026)
+  if (process.env.BUDGET) {
+    const t0 = Date.now();
+    const settled = await p.evaluate(async () => {
+      const g = window.__game, t = performance.now();
+      if (g.lateReady) await Promise.race([g.lateReady(), new Promise(r => setTimeout(r, 240000))]);
+      const lv = () => { const h = g.hero && g.hero(); return !h || !h.levels || !h.levels.some(L => L.state === 'loading'); };
+      while (!lv() && performance.now() - t < 300000) await new Promise(r => setTimeout(r, 250));
+      return lv();
+    }).catch(() => false);
+    console.log(`the title counted once what loads behind it is in (${((Date.now() - t0) / 1000).toFixed(0)} s${settled ? '' : ', the hero levels still loading'})`);
+    await p.evaluate(() => new Promise(r => { let n = 6; const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }));
+  }
   await snap('00-title');
     // (the lines given to the dialogue for the story's people, as they are given: every line of a talk is shown, one press at a time;
   // read from the call, not the screen, where a line passed between two looks was missed)
@@ -1125,12 +1144,22 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     // does not stop; turned onto the corner and held, the world stops in the finder, and the view is the lens's as it does
     if (s.phase === 'go' && s.beat === 'job') {
       const J = await p.evaluate(() => { const g = window.__game, st = g.story.state, J = st.fr.job; return { ready: !!st.jobReady, at: [J.at[0], J.at[1], g.player.z + 1.3], btn: document.getElementById('g-story-cam').classList.contains('on') }; });
+      // (docs/UX.md F6, the first players on phones, December 2026: the call is said hands-free and the goal says walk and look
+      // while it is said, but on a phone the stick was hidden under every dialog, this one too, and those who began did
+      // nothing after it. On a touch page, while the call runs, the stick is there to walk with)
       if (!J.ready) { await p.waitForTimeout(500); continue; }
+      if (w < 500 && !seen.has('job-stick')) { // (read once the camera is offered: the call's first line is said by then)
+        seen.add('job-stick');
+        const k = await p.evaluate(() => window.__stickInCall || null);
+        console.log(`frame 1: the stick while the call is said: ${!k ? 'the call never seen' : k.hidden ? `hidden in ${k.hidden} of ${k.n} looks` : `there in all ${k.n} looks`}`);
+        if (!k) { errors.push('frame 1: the office\'s call was never seen said hands-free on the touch page, so its stick was not checked'); console.log(errors[errors.length - 1]); }
+        else if (k.hidden) { errors.push('frame 1: the call is said hands-free, and a phone has no stick to walk with while it is (docs/UX.md F6)'); console.log(errors[errors.length - 1]); }
+      }
       if (!seen.has('job')) {
-        { // (docs/UX.md F6: the street is the player's at once, and the job's camera theirs within 25 s of it; the call goes on over the play)
+        { // (docs/UX.md F6: the street is the player's at once, and the job's camera theirs within 12 s of it; the call goes on over the play)
           const t = await p.evaluate(() => (window.__jobReadyT != null ? window.__jobReadyT : +(window.__game.story.state.t || 0).toFixed(1)));
           console.log(`frame 1: the camera the player's ${t} s into the job`);
-          if (t > 25) { errors.push(`frame 1: the camera waited ${t} s of the job for the office's call (docs/UX.md F6: 25 s at most)`); console.log(errors[errors.length - 1]); }
+          if (t > 12) { errors.push(`frame 1: the camera waited ${t} s of the job for the office's call (docs/UX.md F6: 12 s at most)`); console.log(errors[errors.length - 1]); }
         }
         if (process.env.FASTJOB) { await frames(20); await snap('1-job-ready'); }
         if (process.env.SLOWJOB) { // (SLOWJOB=1: the camera offered and not taken for 12 s of the story's clock: it must be said in words and the button beat, docs/UX.md F6)
@@ -1213,9 +1242,40 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           console.log(`the first Stop, standing still: ${JSON.stringify(k1)} (toasts before: ${toasts0})`);
           const seenTurn = await p.evaluate(() => (window.__toastsSeen || []).filter(t => /your turn/i.test(t)).pop() || ''); if (k1.asked < 1 || !k1.keys || !k1.beat2 || !/your turn/i.test(`${k1.toast} | ${k1.next} | ${seenTurn}`) || (w < 500 && !k1.joy)) { errors.push(`the first Stop: standing still, the player was not asked again to walk: ${JSON.stringify(k1)}`); console.log(errors[errors.length - 1]); }
         }
+        // (lost in it: the one player who reached the seek spent 104 s there and left for the title, docs/PLAYERS.md "Frame 1 up
+        // close". Turned away from her and gone LOST_S without getting nearer (the count set past it, not waited out), the signs
+        // come back, the light stands where she is, the view is brought round to it once, the words say the light and not
+        // "follow the dog" while he sits by you, and the mark's metres stand clear of the frames taken. With ?seekgrow=0
+        // (as it was) this fails: the counterexample. tools/seek_play.js plays the whole minute lost, on both screens)
+        {
+          await p.evaluate(() => { const g = window.__game, st = g.story.state, a = st.fr.afterimage.at, pl = g.player; pl.h = Math.atan2(pl.x - a[0], pl.y - a[1]); g.cam.yaw = pl.h; st.idle = 31; });
+          await frames(4); await p.waitForTimeout(800);
+          const L = await p.evaluate(() => { const g = window.__game, st = g.story.state, mk = document.getElementById('g-story-mark'), fr = document.getElementById('g-story-frames'), b = mk && mk.querySelector('b');
+            const r1 = b && mk.classList.contains('on') ? b.getBoundingClientRect() : null, r2 = fr ? fr.getBoundingClientRect() : null;
+            const clash = !!(r1 && r2 && r1.width > 0 && r2.width > 0 && r1.left < r2.right && r1.right > r2.left && r1.top < r2.bottom && r1.bottom > r2.top);
+            return { beat: st.beat, led: !!(st.dog && st.dog.ready), lost: !!st.lost, turned: !!st.seekTurned, lit: !!st.lightK, how: document.querySelector('#g-story-goal em').textContent, mark: b ? b.textContent : '', clash }; });
+          await snap('1-seek-lost');
+          console.log(`the first Stop, lost: ${JSON.stringify(L)}`);
+          if (L.beat === 'seek' && L.led && (!L.lost || !L.turned || !L.lit || !/light|光/.test(L.how) || L.clash)) { errors.push(`the first Stop, lost in the seek: ${!L.lost ? 'not taken as lost' : !L.lit ? 'no light where she stands' : !L.turned ? 'the view not brought round to her' : L.clash ? `the mark's words ("${L.mark}") over the frames taken` : `the words do not say the light ("${L.how}")`}`); console.log(errors[errors.length - 1]); }
+          // (the Stop's time felt before it is counted: no digits while more than a minute is left, then the digits and the
+          // held world's light thinning over its last ninety seconds. Read now, then with its clock put on to thirty seconds
+          // left and put back. With ?stopclock=0 (the digits all through, as it was) this fails: the counterexample)
+          const C = await p.evaluate(async () => { const g = window.__game, st = g.story.state, stage = document.getElementById('game-stage'), small = () => document.querySelector('#g-story-goal small').textContent;
+            const fr = st.fr, t0 = st.t, early = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0) };
+            // (read once the story's own clock has run on from where it was set: the label is written by the story's tick, and
+            // a frame the harness does not draw comes a few milliseconds after the last, so on a phone's tier four of them
+            // passed with no tick that wrote it, and the label read was the one from before, main's run 48772668813)
+            const set = (fr.stop_s || 420) - 30; st.t = set;
+            const t1 = performance.now(); await new Promise(r => { const f = () => (st.t > set + 0.1 || performance.now() - t1 > 60000 ? r() : requestAnimationFrame(f)); f(); });
+            const late = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0), ran: +(st.t - set).toFixed(3) };
+            st.t = t0; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            return { early, late, back: small() }; });
+          console.log(`the first Stop, its clock: ${JSON.stringify(C)}`);
+          if (!(C.late.ran > 0.05) || /\d:\d\d/.test(C.early.label) || C.early.end > 0 || !/\d:\d\d/.test(C.late.label) || !(C.late.end > 0.5)) { errors.push(`the first Stop's clock: ${!(C.late.ran > 0.05) ? `the story's clock did not run on from 0:30 left in a minute of the wall (${C.late.ran} s)` : /\d:\d\d/.test(C.early.label) ? `digits with minutes left ("${C.early.label}")` : !/\d:\d\d/.test(C.late.label) ? `no digits with thirty seconds left ("${C.late.label}")` : `the light not thinning at its end (--stop-end ${C.late.end})`}`); console.log(errors[errors.length - 1]); }
+        }
         continue;
       }
-      if (!seen.has(`guide-${s.fi}`) && s.fi === 0) { seen.add(`guide-${s.fi}`); const d = await p.evaluate(() => { const g = window.__game, d = g.story.state.dog; return d ? Math.hypot(d.x - g.player.x, d.y - g.player.y) : -1; }); console.log(`the guide met: ${d.toFixed(1)} m from you`); if (d < 0 || d > 6) { errors.push(`the guide's film ended with him ${d.toFixed(1)} m from you`); console.log(errors[errors.length - 1]); } } const at = await p.evaluate(() => { const g = window.__game.story.state.ghost; return g ? [g.x, g.y, g.z] : null; }); await mark(s, 'stop'); if (at) { await goTo(at, 6); await p.waitForTimeout(800); await snap(`${s.fi + 1}-afterimage`); await goTo(at, 2.2); } }
+      if (!seen.has(`guide-${s.fi}`) && s.fi === 0) { seen.add(`guide-${s.fi}`); const [d, why] = await p.evaluate(() => { const g = window.__game, d = g.story.state.dog; return d ? [Math.hypot(d.x - g.player.x, d.y - g.player.y), JSON.stringify({ state: d.state, to: d.to && d.to.map(v => +v.toFixed(1)), at: [+d.x.toFixed(1), +d.y.toFixed(1)], you: [+g.player.x.toFixed(1), +g.player.y.toFixed(1)] })] : [-1, '']; }); console.log(`the guide met: ${d.toFixed(1)} m from you`); if (d < 0 || d > 6) { errors.push(`the guide's film ended with him ${d.toFixed(1)} m from you (${why})`); console.log(errors[errors.length - 1]); } } const at = await p.evaluate(() => { const g = window.__game.story.state.ghost; return g ? [g.x, g.y, g.z] : null; }); await mark(s, 'stop'); if (at) { await goTo(at, 6); await p.waitForTimeout(800); await snap(`${s.fi + 1}-afterimage`); await goTo(at, 2.2); } }
     else if (s.phase === 'stop' && s.beat === 'shoot') {
       const T = await p.evaluate(() => { const st = window.__game.story.state, T = st.fr.task; return { stand: T.stand || null, find: !!T.find, hintAt: T.hint_at || null, subject: T.relic ? [T.relic.at[0], T.relic.at[1], (T.relic.at[2] != null ? T.relic.at[2] : window.__game.player.z - 0.2) + (T.relic.eye != null ? T.relic.eye : 0.6)] : T.subject || null, relic: !!T.relic, both: !!T.both, meet: !!T.meet, a: st.ghost && [st.ghost.x, st.ghost.y], b: st.ghost2 && [st.ghost2.x, st.ghost2.y] }; });
       // a frame whose place the player finds has no light standing on it and no mark of where to stand, until they have looked a while
@@ -1251,6 +1311,37 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         console.log(`frame ${s.fi + 1}: from the place the hints lead to, both in the frame: ${ok}`);
         if (!ok) { errors.push(`frame ${s.fi + 1}: from the place its hints lead to, both are not in the frame`); console.log(errors[errors.length - 1]); }
         await raise(false); await frames(2);
+      }
+      // a step of the picture not taken grows its help (story.js stepTick): in the light with the camera down, after 12 s
+      // the how-line is said again naming the control for the hand in use, and the camera's button beats; raised with
+      // the subject behind, after 30 s the view is brought round to it. Once a play, on its first frame after the first
+      // with a place to stand in (the players: three of four never raised the camera, December 2026). ?stepgrow=0 fails it: the counterexample
+      if (s.fi >= 1 && T.stand && T.subject && !T.hintAt && !seen.has('step-help')) { // (a place to find too: stood on, it is found, and the steps after it are the picture's)
+        seen.add('step-help');
+        const was = await p.evaluate(() => { const pl = window.__game.player; return [pl.x, pl.y, pl.z, pl.h]; }); // (put back after: the play's own way to the place goes from where the player was)
+        const CTL = Object.entries(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'))).filter(([k]) => k.startsWith('dyn.story.ctl.') || /^story\.how\.shutter_/.test(k)).map(([, v]) => new RegExp(v.replace(/[.,]+$/, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('\\{key\\}', '\\S+').replace(/\{key\}/, '\\S+'), 'i')); // (the controls, and the shutter's line, which names its own: each a pattern, its key any key's name)
+        const grown = n => p.waitForFunction(n => window.__game.story.state.stepN >= n, n, { timeout: 60000, polling: 100 }).then(() => true, () => false);
+        await raise(false);
+        // (in the light on its free side: of eight points round the place, inside the light, the one farthest from whoever stands
+        // there; frame 2's Mr Tanaka stands beside the place, and a player turned round on the spot 0.43 m from him swept into him)
+        await p.evaluate(at => { const g = window.__game, st = g.story.state, w = Math.min(1.2, (st.fr.task.within_m || 4) * 0.4), them = [...(g.npcs || []), ...g.storyFigs()].filter(o => o && o.x != null && Math.hypot(o.x - at[0], o.y - at[1]) < 6);
+          let best = at, far = -1; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = [at[0] + Math.cos(a) * w, at[1] + Math.sin(a) * w], d = them.reduce((m, o) => Math.min(m, Math.hypot(o.x - q[0], o.y - q[1])), 99); if (d > far) { far = d; best = q; } }
+          const f = g.nav && g.nav.floorAt ? g.nav.floorAt(best[0], best[1], g.player.z) : null; g.player.x = best[0]; g.player.y = best[1]; if (f) g.player.z = f.z; }, T.stand);
+        await frames(4);
+        await p.evaluate(() => { const st = window.__game.story.state; if (st.stepIs === 'raise') st.stepT = 11.5; });
+        const g1 = await grown(1); await frames(2);
+        const s1 = await p.evaluate(() => { const st = window.__game.story.state, T = [...document.querySelectorAll('#g-toasts .g-toast')].map(e => e.textContent); return { step: st.stepIs, n: st.stepN || 0, toast: st.stepSaid || '', shown: T[T.length - 1] || '', how: st.how, beat: document.getElementById('g-story-cam').classList.contains('nudge') }; });
+        await snap(`${s.fi + 1}-step-raise`);
+        await face(T.subject); await p.evaluate(() => { const g = window.__game; g.player.h += Math.PI; if (g.cam) g.cam.yaw = g.player.h; }); await raise(true); await frames(4);
+        await p.evaluate(() => { const st = window.__game.story.state; if (st.stepIs === 'turn') st.stepT = 29.5; st.stepN = 1; });
+        const g2 = await grown(2); await frames(30); await p.waitForTimeout(1500);
+        const s2 = await p.evaluate(sub => { const g = window.__game, st = g.story.state, pl = g.player, want = Math.atan2(sub[0] - pl.x, sub[1] - pl.y), yaw = g.cam ? g.cam.yaw : pl.h, d = Math.abs(((yaw - want) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI); return { step: st.stepIs, n: st.stepN || 0, off: +(d * 180 / Math.PI).toFixed(0), how: st.how }; }, T.subject);
+        await snap(`${s.fi + 1}-step-turn`);
+        console.log(`frame ${s.fi + 1}, a step's help: ${JSON.stringify({ s1, s2 })}`);
+        const named = t => CTL.some(c => c.test(t));
+        if (!g1 || s1.step !== 'raise' || !named(s1.toast) || !s1.beat) { errors.push(`frame ${s.fi + 1}: in the light with the camera down for 12 s, ${!g1 || s1.n < 1 ? 'no help grew' : !named(s1.toast) ? `the words said name no control ("${s1.toast}")` : 'the camera\'s button did not beat'} (${JSON.stringify(s1)})`); console.log(errors[errors.length - 1]); }
+        if (!g2 || s2.step !== 'turn' && s2.step !== 'shutter' && s2.step != null || s2.off > 40 || !named(s2.how)) { errors.push(`frame ${s.fi + 1}: raised with the subject behind for 30 s, ${!g2 && s2.step === 'turn' ? 'no help grew' : s2.off > 40 ? `the view not brought round to it (${s2.off}° off)` : `the words name no control ("${s2.how}")`} (${JSON.stringify(s2)})`); console.log(errors[errors.length - 1]); }
+        await raise(false); await p.evaluate(w => { const g = window.__game, pl = g.player; [pl.x, pl.y, pl.z, pl.h] = w; if (g.cam) g.cam.yaw = pl.h; }, was); await frames(2);
       }
       if (+process.env.SPEND === s.fi + 1 && !spent) { // from the wrong place, the release twice: the frame is spent, and the story goes on without it
         spent = true;
@@ -1382,7 +1473,12 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // thing is framed from there, not walked to (a pale band ran from Kagami across the zebra to the kerb in the Stop)
       if (T.subject) { await frames(8); const r = await p.evaluate(() => { const g = window.__game.gold; return { shown: +g.shown.toFixed(3), pts: g.pts ? g.pts.length : 0, kind: window.__game.story.state.kind }; }); if (r.shown > 0.01 || r.pts) { errors.push(`frame ${s.fi + 1}: at the standpoint a route line is drawn to the ${r.kind} (${JSON.stringify(r)})`); console.log(errors[errors.length - 1]); } }
       await snap(`${s.fi + 1}-cam-down`); await raise(true); // (the camera to the eye: R)
-      await p.waitForTimeout(1500); await mark(s, 'aimed');
+      await p.waitForTimeout(1500);
+      // (and the thing of 1964 formed in the lines, as the game counts it (story.js: relic.k to 1 over the game's own time, or a
+      // model not to be had): the second and a half of the wall's alone was 0.46 of it on a runner still compiling after a
+      // page loaded again into frame 3, and the release went not ready, storyl on main at 0934f571)
+      if (T.relic && T.subject && !T.both) await p.waitForFunction(() => { const st = window.__game.story.state; return !st.relic || !!st.relic.missing || st.relic.k >= 1; }, null, { timeout: 120000, polling: 250 }).catch(() => {});
+      await mark(s, 'aimed');
       // from the first frame's photograph to the last card, the camera of 1964 is round Kagami's neck (game.js, people.js camera1964)
       if (!(await p.evaluate(() => !!(window.__game && window.__game.player.rig.oldCam)))) { errors.push(`frame ${s.fi + 1}: the camera of 1964 is not round Kagami's neck`); console.log(errors[errors.length - 1]); }
       // the last frame is taken as they meet (task.meet, #35): framed, both step off their kerbs as every light turns to walk;
@@ -1740,6 +1836,12 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       else console.log(`the story's name: ${D.length ? `fell once, as the first frame resolved ("${D[0].text}")` : 'not shown, as a case taken up later'}`);
     }
   }
+  // (and a first-time player is never left with nothing on the screen to read, do or watch for more than BLANK_MAX of the
+  // game's seconds, default 5: the owner's bar, a goal always on screen and no dead moment. The baseline, every frame on
+  // both screens with a toast counted as a line said, had one stretch over 3 s: frame 5's flight, 3.2 s, the film coming in)
+  { const BLANK_MAX = +(process.env.BLANK_MAX || 5), dead = (await require('./story_blank').report(p, BLANK_MAX).catch(() => []));
+    for (const x of dead) errors.push(`a dead moment: frame ${x.f}, ${x.beat}, ${x.s} s of the game's with nothing on the screen to read, do or watch (at ${x.t0.toFixed(1)})`); }
+  { const bl = await require('./story_blank').report(p).catch(() => []); console.log(`the story's blank moments over ${process.env.BLANK_S || 3} s: ${bl.length ? bl.map(x => `frame ${x.f} ${x.beat} ${x.s} s (at ${x.t0.toFixed(1)})`).join('; ') : 'none'}`); console.log(`the screen's tenths of a second in the case, by what was on it: ${JSON.stringify(await require('./story_blank').tally(p).catch(() => ({})))}`); }
   for (const e of errors) console.log('error:', lost.tag() + String(e).slice(0, 300)); // (each, at the end: some are found before the play, and were counted but not said)
   console.log(`stills: ${ST.n}, ${(ST.whole / 1000).toFixed(0)} s drawing their frames whole, ${(ST.shot / 1000).toFixed(0)} s taking them`);
   console.log(`played in ${Math.round((Date.now() - t0) / 1000)} s; page errors: ${errors.length}${DRAW > 1 ? `; ${await p.evaluate(() => (D => `${D.drawn} of ${D.steps} frames drawn (${D.own} between the stills; ${D.frames} asked for), ${(D.js / Math.max(1, D.steps)).toFixed(1)} ms of script in each, ${D.skipped} renders skipped; ${['off', 'on', 'still'].map(k => (x => `${{ off: 'not drawn', on: 'drawn', still: 'across a still' }[k]} ${x.n}: ${(x.wall / Math.max(1, x.n)).toFixed(0)} ms of the wall each, ${(x.js / Math.max(1, x.n)).toFixed(0)} of script, ${(x.wall / 1000).toFixed(0)} s in all, the game's clock ${(x.game / Math.max(1e-3, x.wall / 1000)).toFixed(2)} of the wall's`)(D.split[k])).join('; ')}`)(window.__draw))}` : ''}`);

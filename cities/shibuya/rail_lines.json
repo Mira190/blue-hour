@@ -1,0 +1,137 @@
+{
+  "note": "The railway lines at Shibuya as built, the source of truth for every gauge, electrification and platform height the map's rail is drawn and run with (docs/RAIL.md has the sources and their licences). tools/rail_check.py fails where game.json's tracks, OpenStreetMap's ways (rail_osm.json) or a builder depart from it.",
+  "lines": {
+    "yamanote": {
+      "name": {
+        "ja": "山手線",
+        "en": "Yamanote Line"
+      },
+      "osm": "山手線",
+      "operator": "JR East",
+      "code": "JY",
+      "station_no": "JY20",
+      "gauge_mm": 1067,
+      "power": "overhead",
+      "volts_dc": 1500,
+      "above_ground": true
+    },
+    "saikyo": {
+      "name": {
+        "ja": "埼京線・湘南新宿ライン",
+        "en": "Saikyo and Shonan-Shinjuku Lines"
+      },
+      "osm": "山手貨物線",
+      "operator": "JR East",
+      "code": "JA",
+      "station_no": "JA10",
+      "gauge_mm": 1067,
+      "power": "overhead",
+      "volts_dc": 1500,
+      "above_ground": true
+    },
+    "ginza": {
+      "name": {
+        "ja": "東京メトロ銀座線",
+        "en": "Ginza Line"
+      },
+      "osm": "東京メトロ銀座線",
+      "operator": "Tokyo Metro",
+      "code": "G",
+      "station_no": "G01",
+      "gauge_mm": 1435,
+      "power": "third_rail",
+      "volts_dc": 600,
+      "above_ground": true,
+      "profile": {
+        "note": "The Ginza line's rail level at Shibuya, metres in the map's datum (T.P.), from the survey: PLATEAU's bridge model (brid, 2023 edition) has the JR viaduct's deck at 21.3 m where the Ginza line crosses over it (x 440), so with the JR rail about 0.55 m over the deck, a contact wire 4.6 m over the rail under an overbridge (the least JR keeps under structures), 0.3 m clear of it and the Ginza deck 1.2 m deep under its rail, the Ginza rail is at least 28.0 m there. Its old station on the Toyoko building's third floor was 12 m over the street (乗りものニュース 92325), the new one's track up to 2 m lower (日経クロステック, 2020): 26.2 m over Meiji-dori, reached in the 52 m from the JR tracks to the platform at 3.5%. East of the station it falls to its tunnel's mouth on Miyamasuzaka (OpenStreetMap), where the ground is 24.1 m.",
+        "rail_over_jr_z": 28.0,
+        "station_rail_z": 26.2,
+        "portal_rail_z": 23.6,
+        "deck_to_rail_m": 1.6,
+        "street_z": 14.9,
+        "grade_max": 0.035,
+        "jr_deck_z": 21.3,
+        "jr_rail_over_deck_m": 0.55,
+        "jr_wire_under_bridge_m": 4.6,
+        "wire_clear_m": 0.3,
+        "deck_under_rail_m": 1.2
+      }
+    },
+    "inokashira": {
+      "name": {
+        "ja": "京王井の頭線",
+        "en": "Keio Inokashira Line"
+      },
+      "osm": "京王井の頭線",
+      "operator": "Keio",
+      "code": "IN",
+      "station_no": "IN01",
+      "gauge_mm": 1067,
+      "power": "overhead",
+      "volts_dc": 1500,
+      "above_ground": true
+    },
+    "toyoko": {
+      "name": {
+        "ja": "東急東横線",
+        "en": "Tokyu Toyoko Line"
+      },
+      "operator": "Tokyu",
+      "code": "TY",
+      "station_no": "TY01",
+      "gauge_mm": 1067,
+      "power": "overhead",
+      "volts_dc": 1500,
+      "above_ground": false
+    },
+    "denentoshi": {
+      "name": {
+        "ja": "東急田園都市線",
+        "en": "Tokyu Den-en-toshi Line"
+      },
+      "operator": "Tokyu",
+      "code": "DT",
+      "station_no": "DT01",
+      "gauge_mm": 1067,
+      "power": "overhead",
+      "volts_dc": 1500,
+      "above_ground": false
+    },
+    "hanzomon": {
+      "name": {
+        "ja": "東京メトロ半蔵門線",
+        "en": "Hanzomon Line"
+      },
+      "operator": "Tokyo Metro",
+      "code": "Z",
+      "station_no": "Z01",
+      "gauge_mm": 1067,
+      "power": "overhead",
+      "volts_dc": 1500,
+      "above_ground": false
+    },
+    "fukutoshin": {
+      "name": {
+        "ja": "東京メトロ副都心線",
+        "en": "Fukutoshin Line"
+      },
+      "operator": "Tokyo Metro",
+      "code": "F",
+      "station_no": "F16",
+      "gauge_mm": 1067,
+      "power": "overhead",
+      "volts_dc": 1500,
+      "above_ground": false
+    }
+  },
+  "geometry": {
+    "track_tol_m": 0.5,
+    "join_tol_m": 3.0,
+    "join_run": 2,
+    "gap_m": 3.8,
+    "pass_m": 3.4,
+    "gap_tol_m": 1.0,
+    "grade_max": 0.03,
+    "grade_window_m": 20.0
+  }
+}

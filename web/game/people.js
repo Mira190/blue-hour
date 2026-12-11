@@ -831,6 +831,7 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
   // Skin is told from cloth by the character's mask where its picture has one (OE_SKIN_MASK), by the head's own
   // material (its hair marked by strandHair), or by its colour.
   const castFull = () => { const Q = window.OEQuality && OEQuality.city ? OEQuality.city() : null; return !(Q && Q.lean); };
+  const CAST_N = /oeStreetN = inverseTransformDirection\(normal, viewMatrix\);[^\n]*/; // (world.js streetLit's normal for the lamps' facing)
   const CAST_LINE = 'totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz));';
   const CAST_FS = `vec3 oeCastSt = vec3(0.0); float oeCastHair = 0.0, oeCastSkin = -1.0;
 float oeCastIsSkin(vec4 c) {
@@ -890,7 +891,13 @@ float oeCastIsSkin(vec4 c) {
   function castPatch(sh) {
     if (!sh.fragmentShader.includes(CAST_LINE) || !sh.fragmentShader.includes('#include <lights_fragment_end>')) return;
     sh.uniforms.uCastCap = castCap || CAST_NOCAP;
-    sh.fragmentShader = sh.fragmentShader.replace(CAST_LINE, 'oeCastSt = streetLight(transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz));')
+    // (a person takes the street's light as one colour where they stand, its form given by the key, rim and sheen below:
+    // not by the lamps' facing, night.js streetFace, which is for a soffit or a wall over the heads. Read through each
+    // normal it shaded a whole figure's down-turned folds and hems to the bounce and not its far copy's smoother ones, and
+    // the two parted by 20 in the hips at night, tools/far_tone.js. The heads' height still holds: nobody over the lamps
+    // takes their light)
+    sh.fragmentShader = sh.fragmentShader.replace(CAST_N, 'oeStreetN = vec3(0.0); // (a person: one colour where they stand, people.js castPatch)')
+      .replace(CAST_LINE, 'oeCastSt = streetLight(transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz));')
       .replace('#include <common>', `#include <common>\nuniform float uCastCap;\n${castFull() ? '#define OE_CAST_FULL\n' : ''}${CAST_FS}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${CAST_END}`);
   }
@@ -1392,6 +1399,12 @@ ${PAT_GLSL}`)
       mesh.frustumCulled = false;
     }
     const root = new THREE.Group();
+    // (a figure's root only turns about the vertical, and the game sets that turn as rotation.y alone. In three.js's
+    // default order a quaternion written to it (a replay's playback and its restore, an attach() into or out of a
+    // car or the helicopter) comes back as an Euler (pi, pi - y, pi) for a turn past 90 degrees, and rotation.y set
+    // after it turned the figure half round: seated, the legs were laid back into Hachiko's bed (issue 312). In
+    // order YXZ a turn about the vertical is (0, y, 0) whatever it is)
+    root.rotation.order = 'YXZ';
     root.userData.whole = true; // (drawn whole or not at all: world.js gate, issue 241)
     root.add(model);
     const mixer = new THREE.AnimationMixer(model), act = {};
@@ -2067,8 +2080,14 @@ ${PAT_GLSL}`)
       root.updateWorldMatrix(true, true); // the parents too: in a moving car they have moved since they were drawn
       fw.set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(sq));
       rig.seatFw = [+fw.x.toFixed(2), +fw.z.toFixed(2)]; // (the way the legs were laid, last: a harness reads it, tools/drawn_seat.js)
+      rig.seatN = (rig.seatN || 0) + 1; rig.seatYaw = +(root.rotation.y * 180 / Math.PI).toFixed(0); // (how often they were laid, and the root's turn as they were: tools/drawn_seat.js)
       // with the feet back where the clip has them, the shin's length and the ankle's height
       for (const l of legs) { l.y0 = l.ft.getWorldPosition(sa).y; l.shin = sa.distanceTo(l.ll.getWorldPosition(sb)); }
+      // (laid again in the same frame until the thighs' slope settles: worked out for the next frame only, the first frame
+      // seated stood the hips at a chair's height, sunk to 2 cm over a wall's top, and a world held there kept them so)
+      for (let pass = 0; pass < 4; pass++) {
+      if (pass) { bendBack(); feetBack(); model.position.y = 0; root.updateWorldMatrix(false, true); }
+      const was = rig.thighDown || 0;
       let drop = 0;
       for (const l of legs) {
         bend(l.ul); bend(l.ll);
@@ -2095,6 +2114,8 @@ ${PAT_GLSL}`)
         model.updateMatrixWorld(true);
         const h = bones.Hips.getWorldPosition(sa).y - root.getWorldPosition(sb).y, L = legs[0].ul.getWorldPosition(sa).distanceTo(legs[0].ll.getWorldPosition(sb));
         if (L > 0.2) rig.thighDown = Math.asin(Math.min(0.7, Math.max(0, Math.sin(rig.thighDown || 0) + (rig.seatH + HIP_OVER - h) / L)));
+      }
+      if (rig.seatH == null || Math.abs((rig.thighDown || 0) - was) < 0.005) break;
       }
       if (!rig.reach || !reaches) return;
       // hands on the wheel: each elbow a little down and out from halfway, the hand at the rim
@@ -2162,7 +2183,7 @@ ${PAT_GLSL}`)
       bendBack();
       headBack();
       mixer.update(dt);
-      if (mode === 'sit') seat();
+      if (mode === 'sit') { rig.seatT = t; seat(); }
       else if (rig.hold && reaches) {
         holdUmbrella(rig.hold);
         // (holdW under 1: only that share of the way from the clip's arm to the hold, as a gesture rises and falls; the
@@ -2552,7 +2573,13 @@ transformed = crowdPose(transformed, false);`);
     // (coarseM: a phone's is nearer, game.js; farM: past it, by the lens, a walker is not drawn at all, a phone's 260 m, where
     // one is some ten pixels tall at the governor's scale)
     let COARSE_M = coarseM;
-    { const m = /[?&]coarsem=(\d+)/.exec(location.search); if (m) COARSE_M = +m[1]; } // (to look at the coarser copies close up: QUERY=?crowdnear=0&coarsem=0)
+    const coarseQ = /[?&]coarsem=(\d+)/.exec(location.search); if (coarseQ) COARSE_M = +coarseQ[1]; // (to look at the coarser copies close up: QUERY=?crowdnear=0&coarsem=0)
+    // (and by what a walker is on the screen, not only by metres: the copy while a walker stands FINE_PX or more tall at the
+    // lens's base field of view (its zoom is taken off the distance below), coarseM the farthest. far-tone (17d5d78a) kept
+    // the copies' limbs, 1,200 to 1,700 triangles each, and a desktop's medium tier drew that copy out to 60 m, where a
+    // walker is 24 px tall on a canvas 900 high: the frame 7's beats on that tier rose by a tenth (the metrics ledger, 71.6 to
+    // 78.7 million summed), for arms under a pixel wide. At FINE_PX a walker's arm is still two pixels across)
+    const FINE_PX = 30, BASE_P5 = 1 / Math.tan(27.5 * Math.PI / 180), HUMAN_M = 1.7;
     let lodX = 0, lodY = 0, lodZoom = 1;
     const SWAP = ['iSkin', 'iHair', 'iTop', 'iLegs', 'iPat', 'aAnim', 'iUmb', 'iDress', 'iDye'], tmpDress = new THREE.Vector3(), tmpDye = new THREE.Vector2();
     // (a cast member's walkers have a slot in each of its two meshes, the copy and the coarser copy: p.sl, by the mesh's
@@ -2775,7 +2802,7 @@ transformed = crowdPose(transformed, false);`);
     const free = {}, active = new Map();
     let dtNow = 0, tNow = 0, frameNo = 0, ended = false, m0 = null;
     const NO_WARM = /[?&]crowdwarm=0\b/.test(location.search); // (as before the warm: drawn as soon as made, to set beside, tools/crowd_colour.js)
-    const api = { nearCap: null, dropPool: () => { for (const k in free) free[k].length = 0; } }; // (dropPool: a harness's, the next near people made new, tools/crowd_colour.js)
+    const api = { nearCap: null, coarseM: null, coarseNow: 0, dropPool: () => { for (const k in free) free[k].length = 0; } }; // (dropPool: a harness's, the next near people made new, tools/crowd_colour.js)
     let lastBegin = null, stillMade = -1; // (stillMade: how many people made in this still frame, still(); -1 in play)
     const lastPick = { nNear: 0, culling: false, zoom: 1, want: 0, unloaded: 0, capped: 0, big: 0 }, pickI = [], pickD = new Float64Array(P.length), pickKeep = new Set(), byPick = (a, b) => pickD[a] - pickD[b];
     let umbAny = false, umbUp = 0, easeK = 1;
@@ -2785,7 +2812,10 @@ transformed = crowdPose(transformed, false);`);
     // pictures of characters worn by walkers about but by nobody drawn whole. A desktop keeps its cast: panning at the kerb
     // for five minutes a desktop let go four and sent three again, a head waiting on its pictures as its walker came near,
     // and a phone none (tools/crowd_whole.js PAN): the coming back is what letting go costs, and a desktop does not need it)
-    const LEAN_Q = window.OEQuality ? OEQuality.city() : null, LET_GO = !!(LEAN_Q && LEAN_Q.lean), IDLE_S = 20, IDLE_F = 600, lastShown = Object.create(null);
+    // (10 s and 240 frames since issue 314: at 20 s and 600 the regulars' characters, out of the picture since the flight,
+    // were still held at the Stop, 11.8 s and 25.3 s (589 frames) after they were last drawn, 3 MB at frame 5 on a phone. A
+    // character let go and wanted again comes back as a second upload, its walker drawn as their far copy till then)
+    const LEAN_Q = window.OEQuality ? OEQuality.city() : null, LET_GO = !!(LEAN_Q && LEAN_Q.lean), IDLE_S = 10, IDLE_F = 240, lastShown = Object.create(null);
     let idleAt = 0;
     function idle() {
       if (!LET_GO || !lib.letGo) return;
@@ -2842,6 +2872,8 @@ transformed = crowdPose(transformed, false);`);
       const want = pickI, ex = camera ? camera.position.x : cx, ey = camera ? -camera.position.z : cy, ez = camera ? camera.position.y : null;
       want.length = 0;
       lodX = ex; lodY = ey; lodZoom = zoom;
+      if (!coarseQ) COARSE_M = api.coarseM != null ? api.coarseM : Math.min(coarseM, HUMAN_M * (window.innerHeight || 800) / 2 * BASE_P5 / FINE_PX); // (api.coarseM: a harness's, tools/far_copy_tris.js)
+      api.coarseNow = COARSE_M;
       for (let i = 0; i < nActive; i++) {
         const p = P[i]; if (p.line < 0) continue;
         // (one standing counted a quarter nearer: the eye rests on those stood about, and a far copy standing is a figure
