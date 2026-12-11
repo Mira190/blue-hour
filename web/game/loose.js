@@ -113,7 +113,13 @@ window.OELoose = (function () {
     { const [x, y, w, h] = AT.bagT; g.fillStyle = '#cfc7b2'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(120,110,90,0.35)'; g.lineWidth = 1;
       for (let u = 0; u < w; u += 4) { g.beginPath(); g.moveTo(x + u, y); g.lineTo(x + u, y + h); g.stroke(); }
       for (let v = 0; v < h; v += 4) { g.beginPath(); g.moveTo(x, y + v); g.lineTo(x + w, y + v); g.stroke(); } }
-    const t = new THREE.CanvasTexture(c);
+    // (on a phone's tier at half its size: the labels and sacking of things a pace or two off, drawn at a phone's pixels,
+    // and a quarter of the memory. At 1024 it was 5.3 MB with its mipmaps, uploaded the first time a loose thing came
+    // into view, and it took frame 7's walk after the case over its GPU budget on a phone, 253.2 MB of 253)
+    const Q = window.OEQuality && OEQuality.city ? OEQuality.city() : null;
+    let src = c;
+    if (Q && Q.lean) { src = document.createElement('canvas'); src.width = src.height = 512; const g2 = src.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(c, 0, 0, 512, 512); }
+    const t = new THREE.CanvasTexture(src);
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.flipY = false;
     return t;
   }
