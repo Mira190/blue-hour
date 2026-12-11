@@ -1482,7 +1482,8 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         for (let i = 0; i < 40 && g.dlg.open && !g.dlg.hasChoices; i++) { g.dlg.next(); g.advance(0.1); }
         if (!g.dlg.hasChoices) { back(); return { why: 'the call has no choices' }; }
         g.dlg.choose(0);
-        for (let i = 0; i < 20; i++) g.advance(0.2);
+        // (your car stood where it was set while the taxi pulls away: left with its speed it ran into the taxi and the tail was made)
+        for (let i = 0; i < 20; i++) { Object.assign(g.myCar().D.st, { v: 0, speed: 0, vx: 0, vy: 0 }); g.advance(0.2); }
         const e = document.querySelector('#g-walk-where .chase'), panel = e && !e.hidden ? e.textContent.replace(/\s+/g, ' ') : '';
         const tail = { prompt, panel, job: !!S.job, dots: e ? e.querySelectorAll('.ch-dots i').length : 0 };
         back();
