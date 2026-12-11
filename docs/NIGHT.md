@@ -299,6 +299,10 @@ the most any program asks is 16, as on main before it, `tools/sampler_probe.js`)
 `tools/check.sh`) fails where a lit surface is patched without its normal or the rule gives a soffit or a wall over the
 heads more than the bounce.
 
+![Before (left) and after: the Yamanote island at dusk and night, the south exit's box over it no longer in the lamps' orange; Route 246 on foot](images/soffit-light-desktop.jpg)
+
+![On a phone, after](images/soffit-light-phone.jpg)
+
 ## The data
 
 `pipeline/night_lights.py` writes `web/data/<city>/night.json` from the city's
