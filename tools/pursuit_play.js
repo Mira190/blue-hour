@@ -92,8 +92,11 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         const s = j.o.drv.st, m = g.myCar().D.st, want = Math.abs(s.v) < 4.2 ? (j.out ? 9 : 13) : 28;
         let back = window.__back == null ? 28 : window.__back;
         back += Math.max(-1, Math.min(1, want - back));
-        { const floor = Math.abs(s.v) >= 4.2 ? 12 : (j.out ? 8 : 10), q = {}; for (let k = 0; k < 20; k++) { j.o.drv.path.at(Math.max(0, s.s - back), q); if (Math.hypot(s.x - q.x, s.y - q.y) >= floor || s.s - back <= 0) break; back += 2; } } // (on a bend 14 m along its way can be 7 m across the corner: the gap held in a straight line)
-        window.__back = back;
+        window.__back = back; // (the gap kept, eased; what the floor adds below is this step's alone)
+        // (never under the floor in a straight line: on a bend the way's metres are fewer across the corner. Added for this step
+        // only, at most 20 m: kept, it grew to 96 m through the Scramble, where the way doubles back, and the taxi was lost
+        // 60 m ahead on the street after it)
+        { const floor = Math.abs(s.v) >= 4.2 ? 12 : (j.out ? 8 : 10), q = {}, b0 = back; for (let k = 0; k < 10; k++) { j.o.drv.path.at(Math.max(0, s.s - back), q); if (Math.hypot(s.x - q.x, s.y - q.y) >= floor || s.s - back <= 0 || back >= b0 + 20) break; back += 2; } }
         window.__pp.follow(back);
       },
       // a pursuit's record: its state and what the corner shows
