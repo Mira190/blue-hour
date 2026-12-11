@@ -378,6 +378,23 @@
   "expect": "the camera waited"
  },
  {
+  "name": "story.stop_clock",
+  "check": "story",
+  "part": "story1",
+  "why": "the Stop's minutes counted from its first second again: a first-time player reads 8:46 left before anything has asked them to hurry, and the held world never thins toward its end (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const STOP_CLOCK = !/[?&]stopclock=0/.test(location.search),",
+    "new": "const STOP_CLOCK = false,"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "mkdir -p /tmp/mut-clock && LOST_S=40 xvfb-run -a node tools/seek_play.js /tmp/mut-clock 1440x900",
+  "expect": "FAIL the Stop's clock"
+ },
+ {
   "name": "mem.hero_byname",
   "check": "mem",
   "why": "the hero levels' programs keyed by level and material name again: one shader compiled once a material, 22 programs more on a phone, each a Metal pipeline in an iPhone's GPU process (the players' lost contexts)",
