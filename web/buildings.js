@@ -163,6 +163,21 @@ window.OEBuildings = (function () {
             .catch(e => { console.warn('buildings: cells not built again,', e); return 0; })
             .finally(() => { busy = null; });
           return busy;
+        },
+        // after a lost context on a phone, whose cells' arrays were the GPU's alone (world.js onCell): every cell built
+        // again round where they were, from the decoded buildings the page keeps (B), and sent as cells coming in. The
+        // arena has let go of its slots already (batch.js arena, on the restore). Resolves with the cells built
+        rebuild() {
+          const go = () => {
+            for (const m of byId.values()) { if (onCell) onCell(m, false); if (!m.userData.slot) mesh.remove(m); m.geometry.dispose(); }
+            byId.clear(); lods = {};
+            const t1 = performance.now();
+            busy = GEO.build(B, Object.assign({}, base, { cells: Object.assign({}, cells, { at, have: {} }), dsm: null, open, slice: 6, triangulate: (c, h) => T3.triangulateShape(c, h) }))
+              .then(res => { put(res); stream.ms = performance.now() - t1; mesh.updateMatrixWorld(true); return res.cells.length; })
+              .finally(() => { busy = null; });
+            return busy;
+          };
+          return (busy || Promise.resolve()).catch(() => {}).then(go);
         } };
       put(A);
     } else {
