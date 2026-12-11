@@ -44,6 +44,7 @@ jobs:
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
       base: ${{ steps.plan.outputs.base }}
+      lastrun: ${{ steps.plan.outputs.lastrun }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,14 +72,11 @@ jobs:
             [ "$last" = null ] && last=
             if [ -n "$last" ] && git merge-base --is-ancestor "$last" HEAD 2>/dev/null; then
               echo "$last" >"$(git rev-parse --git-dir)/oe-check-pass"
-              # (and that run's passes, shard by shard, every attempt's: a shard rerun after a failure passed in the attempt
-              # that left its pass. What each read and which functions it ran: a change since it, main's in a function the
-              # branch did not change, is judged function by function rather than by its file. A run that passed only
-              # after a rerun of its failed shards was a pass all the same, and its own shards' passes say what it was)
-              gh run download "$lastrun" --repo "$GITHUB_REPOSITORY" --pattern 'passes-*' --dir "$RUNNER_TEMP/branch-passes" 2>/dev/null || true
-              mkdir -p "$(git rev-parse --git-dir)/oe-check-cache"
-              find "$RUNNER_TEMP/branch-passes" -name '*.json' -exec cp {} "$(git rev-parse --git-dir)/oe-check-cache/" \; 2>/dev/null || true
-              echo "the branch's last pass, $last (run $lastrun): $(ls "$(git rev-parse --git-dir)/oe-check-cache" 2>/dev/null | wc -l) checks' passes"
+              # (and that run, whose shards' passes each shard of this one takes for its own check: tools/check.sh then keeps
+              # a check whose pass the change since cannot reach, function by function, as a session's clone does. A run
+              # that passed only after a rerun of its failed shards was a pass all the same, every attempt's shards' with it)
+              echo "lastrun=$lastrun" >>"$GITHUB_OUTPUT"
+              echo "the branch's last pass, $last (run $lastrun): each shard judges its check by its pass there"
             fi
             plan=$(tools/check.sh --plan)
           else
@@ -121,6 +119,20 @@ jobs:
       - name: Main's passes
         if: github.ref != 'refs/heads/main' && matrix.target != 'static'
         run: git fetch -q origin check-passes:refs/remotes/origin/check-passes || echo "no passes of main's to start from"
+      # (and the branch's own pass of this check, from its last run that passed: what the check read and which functions it
+      # ran there, kept in the clone as a session keeps its own, so that tools/check.sh plays it again only where the
+      # change since can reach it. A shard that failed left no pass, so its check is played)
+      - name: The branch's last pass
+        if: github.ref != 'refs/heads/main' && matrix.target != 'static' && needs.plan.outputs.lastrun != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ matrix.target }}
+          LASTRUN: ${{ needs.plan.outputs.lastrun }}
+        run: |
+          gh run download "$LASTRUN" --repo "$GITHUB_REPOSITORY" --pattern 'passes-*' --dir "$RUNNER_TEMP/branch-passes" 2>/dev/null || true
+          f=$(find "$RUNNER_TEMP/branch-passes" -name "$TARGET.json" 2>/dev/null | head -1)
+          if [ -n "$f" ]; then mkdir -p "$(git rev-parse --git-dir)/oe-check-cache" && cp "$f" "$(git rev-parse --git-dir)/oe-check-cache/" && echo "the branch's pass of $TARGET, from run $LASTRUN"
+          else echo "no pass of $TARGET in run $LASTRUN"; fi
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -213,7 +225,7 @@ jobs:
           name: metrics-${{ matrix.target }}
           path: ${{ runner.temp }}/check/metrics.json
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 1
       # (a branch's shard's lines, for the result its session waits on: the job "result" below)
       - uses: actions/upload-artifact@v4
         if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push'
@@ -221,7 +233,7 @@ jobs:
           name: summary-${{ matrix.target }}
           path: ${{ runner.temp }}/check/summary.txt
           if-no-files-found: ignore
-          retention-days: 3
+          retention-days: 1
       # (a branch's shard keeps its pass in the clone, as a session does, tools/check_cache.py: taken beside main's for the
       # step below, so that the branch's next run judges by it, function by function. Only a shard that passed: a target
       # that failed, in this attempt or any, leaves no pass, and the next run plays it; tools/branch_passes_check.py)
@@ -236,7 +248,7 @@ jobs:
           name: passes-${{ strategy.job-index }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/passes/*.json
           if-no-files-found: ignore
-          retention-days: 3
+          retention-days: 1
       # (how long the play took and how many frames it ran: the same story played in 22 minutes on a session's
       # machine and in 75 on a runner, with llvmpipe on both)
       - name: What the browser took
@@ -252,13 +264,13 @@ jobs:
             ${{ runner.temp }}/check/*-hitch.jsonl
             ${{ runner.temp }}/check/budget*-budget.jsonl
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: check-${{ strategy.job-index }}
           path: ${{ runner.temp }}/check
-          retention-days: 2
+          retention-days: 1
       - id: flaky
         if: always()
         run: '[ ! -s "$RUNNER_TEMP/check/flaky.txt" ] || echo found=1 >>"$GITHUB_OUTPUT"'
@@ -269,7 +281,7 @@ jobs:
           path: |
             ${{ runner.temp }}/check/flaky.txt
             ${{ runner.temp }}/check/*.log
-          retention-days: 7
+          retention-days: 1
 
   # Main's passes, shared (docs/CHECKS.md): each shard that passed leaves what it read and the functions it ran, and
   # they are pushed, one small file a check, to the branch check-passes (one commit, replaced every time; the passes of

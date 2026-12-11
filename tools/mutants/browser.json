@@ -204,7 +204,7 @@
   "edits": [
    {
     "file": "web/glcare.js",
-    "old": "try { onRestored(losses); }",
+    "old": "try { r = onRestored(losses); }",
     "new": "try { void losses; }"
    }
   ]
@@ -410,6 +410,20 @@
   "expect": "a dead moment"
  },
  {
+  "name": "story.step_help",
+  "check": "story",
+  "part": "story1",
+  "why": "a step of the picture not taken left as it is: in the light with the camera down, nothing more is said or shown however long the player stands there (the players: three of four never raised the camera, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const STEP_GROW = !/[?&]stepgrow=0/.test(location.search);",
+    "new": "const STEP_GROW = false;"
+   }
+  ],
+  "expect": "no help grew"
+ },
+ {
   "name": "story.job_wait",
   "check": "story",
   "part": "story1",
@@ -455,5 +469,84 @@
   "timeout": 1500,
   "run": "DESK=0 xvfb-run -a node tools/mem_check.js shibuya",
   "expect": "compiled from a text another program has"
+ },
+ {
+  "name": "mem.phone_restore",
+  "check": "mem",
+  "why": "a phone's lost context not made again in place: the ground, the landmarks and the map's cells left with no arrays to send, and the page loaded again",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "          if (refill(r.g, f)) made++; else {",
+    "new": "          if (false && refill(r.g, f)) made++; else {"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/phone_restore.js",
+  "expect": "loaded again|not drawn again"
+ },
+ {
+  "name": "mem.lost_death",
+  "check": "mem",
+  "why": "a phone's lost context not counted as a death: its next load as heavy as the one that died",
+  "edits": [
+   {
+    "file": "web/quality.js",
+    "old": "    if (!id || !lean(probe()) || document.hidden) return false;",
+    "new": "    if (true) return false;"
+   }
+  ],
+  "serve": true,
+  "timeout": 400,
+  "run": "xvfb-run -a node tools/lost_check.js",
+  "expect": "not one death|did not go lighter"
+ },
+ {
+  "name": "mem.plate_still",
+  "check": "mem",
+  "why": "the terrain's steps run under one line of the plate again (the water's edge, the parks, the ground, the sea): it stood at 35 % for 6 s on a phone, and the players' loads closed there (December 2026)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "    loadMsg(tr('world.load.water', null, 'The water\\'s edge: quays, rivers and channels'), 0.38);\n    await painted();\n",
+    "new": ""
+   },
+   {
+    "file": "web/world.js",
+    "old": "    loadMsg(tr('world.load.woods', null, 'The parks and the shade under their trees'), 0.4);\n    await painted();\n",
+    "new": ""
+   },
+   {
+    "file": "web/world.js",
+    "old": "    loadMsg(tr('world.load.ground', null, 'Laying the ground under the streets'), 0.42);\n    await painted();\n",
+    "new": ""
+   },
+   {
+    "file": "web/world.js",
+    "old": "    loadMsg(tr('world.load.sea', null, 'The sea and the land beyond the map'), 0.46);\n    await painted();\n",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "STILL_MAX=5.5 xvfb-run -a node tools/plate_watch.js phone 4g",
+  "expect": "the plate stood still"
+ },
+ {
+  "name": "roads.stray_left",
+  "check": "roads",
+  "why": "a walker caught in the Scramble's carriageway off the walk is never sent off it: one set down in a lane as the cars' green began stood there 36 s (stray_clear, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "          if (q.roadT > 1 && !q.roadOut) {",
+    "new": "          if (q.roadT > 1e9 && !q.roadOut) {"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/stray_clear.js",
+  "expect": "FAIL arm"
  }
 ]

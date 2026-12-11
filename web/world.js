@@ -871,6 +871,11 @@ vec3 steepRock(vec3 c, float k) {
   const BUILDING_SRC = { mapped: 0, survey: 0, reference: 0, verified: 0, plateau: 0, plateau_lod1: 0, lidar: 0, bdtopo: 0, '3dbag': 0, floors: 1, ml: 2, estimate: 2, typical: 2, parametric: 3 };
   async function create(D, renderer, { onMsg = () => {}, small = Math.min(innerWidth, innerHeight) < 700, shadow = 0, game = false, nearCars = 0, groundAt = null, groundNear = 1000 } = {}) {
     const { B, P, LM, T } = D, scene = D.scene, loadMsg = onMsg;
+    // the water's edge's and the parks' pictures asked for at once: they were asked for where each is used, a third of the
+    // way through the build, and a phone at 4G stood on the plate's one line for the shore's download (tools/plate_watch.js)
+    const picOf = f => new Promise(res => new THREE.TextureLoader().load(D.DATA + f, res, undefined, () => res(null)));
+    const shoreP = scene.shore ? picOf(scene.shore.file) : null;
+    const woodsP = scene.woods && new URLSearchParams(location.search).get('woods') !== 'off' ? picOf(scene.woods.file) : null;
     // the mapped lamps, benches and trees out of the carriageways, before any of them is drawn (streets.js)
     if (window.OEStreets) OEStreets.tidy(D);
     // the street lights' light (night.js), which the ground, the piers and the walls add to what they reflect
@@ -1139,7 +1144,7 @@ vec3 steepRock(vec3 c, float k) {
     await painted();
     let shoreTex = null, Q = null;
     if (scene.shore) {
-      shoreTex = await new Promise(res => texLoader.load(D.DATA + scene.shore.file, res, undefined, () => res(null)));
+      shoreTex = await shoreP;
       if (shoreTex) { shoreTex.colorSpace = THREE.NoColorSpace; shoreTex.generateMipmaps = false; shoreTex.minFilter = THREE.LinearFilter; shoreTex.flipY = false; }
       if (shoreTex && window.OEQuays && new URLSearchParams(location.search).get('quays') !== 'off') try { // ?quays=off: without, to compare
         const sh = scene.shore, img = shoreTex.image, cv = document.createElement('canvas');
@@ -1199,9 +1204,11 @@ vec3 steepRock(vec3 c, float k) {
     // drawn as a wood's floor instead (bare earth, leaf litter and moss in patches, compacted
     // gravel and earth where a footway runs under the trees), and the trees planted from the
     // canopy stand on it; from further off the photo's canopy takes over again
+    loadMsg(tr('world.load.woods', null, 'The parks and the shade under their trees'), 0.4);
+    await painted();
     let woodsTex = null;
     if (scene.woods && new URLSearchParams(location.search).get('woods') !== 'off') { // ?woods=off: without, to compare
-      woodsTex = await new Promise(res => texLoader.load(D.DATA + scene.woods.file, res, undefined, () => res(null)));
+      woodsTex = await woodsP;
       if (woodsTex) { woodsTex.colorSpace = THREE.NoColorSpace; woodsTex.flipY = false; woodsTex.generateMipmaps = false; woodsTex.minFilter = THREE.LinearFilter; }
     }
     const WOODS = woodsTex && { tex: { value: woodsTex }, box: { value: new THREE.Vector4(scene.woods.x0, scene.woods.y1, scene.woods.nx * scene.woods.cell, scene.woods.ny * scene.woods.cell) } };
@@ -1564,13 +1571,24 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     // On a phone's game (quality.js lean) a geometry's arrays go once the GPU has them, its bounds taken first: the
     // ground's tiles held 30 MB of the page for nothing in Shibuya (the game reads heights from the terrain grid, and
     // only the model viewer casts a ray at the ground). A lost context there reloads the page (see lean).
-    const shed = g => {
+    // (and what made it is kept, remake(): after a lost context the arrays are made again from what the page still holds,
+    // sent, and let go of again, so that a phone's context is restored in place rather than the page loaded again)
+    const regen = [];
+    const shed = (g, remake = null) => {
       if (!(LEAN && game) || !g || !g.attributes.position || !g.attributes.position.count) return g;
       if (!g.userData.bounds) { g.computeBoundingSphere(); g.computeBoundingBox(); } // (a chunk keeps its own: chunkGeo)
       const go = function () { this.array = null; };
       for (const a of Object.values(g.attributes)) a.onUpload(go);
       if (g.index) g.index.onUpload(go);
+      regen.push({ g, remake });
       return g;
+    };
+    // a geometry's arrays from a fresh build of it, into the attributes the GPU's buffers are made from again
+    const refill = (g, f) => {
+      if (!f) return false;
+      for (const [k, a] of Object.entries(g.attributes)) { const b = f.attributes[k]; if (!a.array && b) { a.array = b.array; a.needsUpdate = true; } }
+      if (g.index && !g.index.array && f.index) { g.index.array = f.index.array; g.index.needsUpdate = true; }
+      return Object.values(g.attributes).every(a => a.array) && (!g.index || g.index.array);
     };
     // A geometry's triangles cut into squares of `size` metres by where each lies, each square a geometry of its own over
     // the same vertices (shared attributes, sent once), with its own bounds for the frustum (game.js fineTile). null where there is nothing to cut.
@@ -1595,10 +1613,10 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
         return q;
       });
     }
-    function groundMesh(g, material) {
-      const m = new THREE.Mesh(shed(g), material);
+    function groundMesh(g, material, remake = null) {
+      const m = new THREE.Mesh(shed(g, remake), material);
       m.userData.oeStill = true; // (it never moves: the rain's cover map keeps it, weather.js occStill)
-      if (g.userData.underlay) m.add(new THREE.Mesh(shed(g.userData.underlay), quayBed));
+      if (g.userData.underlay) m.add(new THREE.Mesh(shed(g.userData.underlay, remake && (() => { const f = remake(); return f && f.userData.underlay; })), quayBed));
       return m;
     }
     const photoTex = img => {
@@ -1643,7 +1661,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
       else tex = photoTex(null);
       // (not cut as the near tiles are, game.js fineTile: measured, the far tiles cut into squares of 500 m were 33 draws
       // for 36,000 triangles where whole they are 3 for 54,000)
-      const m = groundMesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0 }));
+      const m = groundMesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0 }), () => tileGeometry(t, D.drawT || T, game ? 0.3 : 0));
       shown.push(pics.tiles[i].then(async img => {
         if (!pics.overview) tileLoaded(img);
         if (!img) return;
@@ -1700,6 +1718,18 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
       });
     }
     if (stream) groundKeep(...(groundAt || [0, 0]), true);
+    // after a lost context: a tile whose own picture was let go once sent has nothing to send again; its overview part is
+    // drawn meanwhile, and its picture read again from the browser's cache and sent as a tile coming back among the nearest
+    const groundBack = () => {
+      if (!stream) return;
+      // (by the texture's own picture, not the stream's: a tile let go of and read again since has a new picture while
+      // the texture sent still holds the one let go of, its address taken away, dropPicture)
+      scene.ground.forEach((t, i) => {
+        const own = stream.own[i], im = own && own.image;
+        if (own && !(im && im.getAttribute && im.getAttribute('src'))) { stream.own[i] = null; stream.sent[i] = false; groundMeshes[i].material.map = stream.lo[i]; own.dispose(); if (!stream.img[i] || stream.img[i] === im) { stream.img[i] = null; stream.gone[i] = true; } }
+      });
+      if (stream.at) groundKeep(...stream.at, true);
+    };
 
     // water: the wind-driven sea of water.js where the GPU renders to float targets; otherwise
     // the old see-through sheet with ripples. On land the terrain covers it either way.
@@ -1786,7 +1816,10 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     const water = sea ? sea.mesh : new THREE.Mesh(waterGeo, waterMat);
     water.receiveShadow = true;
     // past the frame's edge where it is open water, the sea carries on to the horizon (edgeHaze)
-    const seaTex = await seaLoad;
+    // (a picture still on its way is said so: the build waits on the network here, and a phone at 4G stood seconds on the
+    // step's own line, which read as work that had stopped)
+    const onWay = async (p, f) => { let done = false; p.then(() => { done = true; }, () => { done = true; }); await null; if (!done) loadMsg(tr('world.load.pictures', null, 'Downloading the pictures of the sea and the land beyond'), f, tr('world.stage.downloading', null, 'Downloading')); return p; };
+    const seaTex = await onWay(seaLoad, 0.47);
     if (seaTex) {
       const so = { value: seaTex };
       for (const m of [water.material, waterMat]) {
@@ -1797,7 +1830,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     }
     // the land past the frame, under its haze (farland.js); the sea over it is not drawn
     let far = null;
-    const farData = await farLoad;
+    const farData = await onWay(farLoad, 0.48);
     if (farData) try {
       far = OEFarLand.create(farData, { frame: scene.worldFrame, ground: D.ground, small, PG, PHOTO_GRADE, holes: outHoles });
       world.add(far.mesh);
@@ -2417,7 +2450,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       if (m.material === 'rail_steel' && lmMats.rail_steel) { railDirections(g); railGlint(lmMats.rail_steel); } // (the sun's glint along the rail)
       // (a phone: a landmark's vertex arrays are the GPU's alone once sent, 22 MB of Tokyo's page; the walking model reads
       // landmarks.bin's own lists, and nothing casts a ray at these. The screens keep theirs: neon.js lights the street from them)
-      if ((LM.materials[m.material] || {}).pattern !== 'led_screen') shed(g);
+      if ((LM.materials[m.material] || {}).pattern !== 'led_screen') shed(g, () => lmGeometry(m)); // (made again from landmarks.bin's lists, which the walking model keeps)
       const mesh = new THREE.Mesh(g, lmMaterial(m));
       if (m.far) { g.computeBoundingSphere(); farAt(mesh, g.boundingSphere.center.clone(), g.boundingSphere.radius, m.far * (small ? 0.6 : 1)); } // (a room's furnishings: nearer on a small device)
       mesh.castShadow = mesh.receiveShadow = true;
@@ -2943,6 +2976,27 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       // the light from the sky is no longer this sky's (the weather's cover changed under it: game/weather.js light):
       // the next setSun makes it again
       skyStale() { envKey = ''; },
+      // a phone's lost context, restored in place (glcare.js waits on it): what was let go of once on the GPU made again
+      // from what the page still holds (the ground's tiles and the landmarks from their own lists, the map's cells from the
+      // decoded buildings, the tiles' pictures from the browser's cache). Rejects on what it cannot make, and the page
+      // loads again as before
+      async rebuildGPU() {
+        const t0 = performance.now(), why = []; let made = 0, bad = 0;
+        for (const r of regen) {
+          if (Object.values(r.g.attributes).every(a => a.array) && (!r.g.index || r.g.index.array)) continue;
+          let f = null; try { f = r.remake && r.remake(); } catch (e) { console.warn('rebuildGPU', e); }
+          if (refill(r.g, f)) made++; else { bad++; if (why.length < 6) why.push(`${r.remake ? '' : 'no remake: '}${Object.entries(r.g.attributes).filter(([k, a]) => !a.array).map(([k]) => k).concat(r.g.index && !r.g.index.array ? ['index'] : []).join('+')}${f ? ` (made: ${Object.keys(f.attributes).join('+')})` : ' (nothing made)'}`); }
+          if (f && f !== r.g) f.dispose();
+        }
+        if (BLD.stream && BLD.stream.rebuild) await BLD.stream.rebuild();
+        groundBack();
+        // (and what a material would send again with no picture: an image whose address was taken away once sent)
+        const blank = [], seen = new Set();
+        world.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'alphaMap']) { const t = m[k], im = t && t.image; if (!t || seen.has(t)) continue; seen.add(t); if (im && im.tagName === 'IMG' && !im.getAttribute('src')) blank.push(`${o.name || o.type}.${k}`); } });
+        api.rebuilt = { ms: Math.round(performance.now() - t0), geometries: made, cells: BLD.stream ? BLD.stream.cells.size : 0, bad, why, blank: blank.slice(0, 8), blanks: blank.length };
+        if (bad) throw new Error(`${bad} of ${regen.length} geometries not made again`);
+        return api.rebuilt;
+      },
       restoreGPU() {
         envRT = null;
         envKey = ''; envAt = -1e9; envWait = null; hazeOk = false; hazeKey = null;
@@ -3070,7 +3124,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // (issue 27: on an iPhone each program is about 150 ms that nothing overlaps; a third of the loader's were for things hidden)
   // behind and flight may be functions, read at each slice: the city's warm-up starts behind the rest of the set-up, one
   // program at a time, and once the set-up is done (game.js built) nothing waits on it but the loader (issue 27)
-  function compile(renderer, obj, camera, { scene = obj, target = null, clip = null, behind: behind0 = false, hold = null, shadows = !clip, flight: flight0 = FLIGHT, only = null, now = false } = {}) {
+  function compile(renderer, obj, camera, { scene = obj, target = null, clip = null, behind: behind0 = false, hold = null, shadows = !clip, flight: flight0 = FLIGHT, only = null, now = false, progress = null } = {}) {
     const dyn = typeof behind0 === 'function' || typeof flight0 === 'function';
     let behind = typeof behind0 === 'function' ? behind0() : behind0, flight = typeof flight0 === 'function' ? flight0() : flight0;
     if (!renderer.compileAsync) return Promise.resolve();
@@ -3123,6 +3177,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         } catch (e) { console.warn('compile', e); }
         finally { unbind(was); }
         slices++; longest = Math.max(longest, performance.now() - s0);
+        if (progress) try { progress(0.5 * Math.min(1, i / Math.max(1, n))); } catch (e) { /* the caller's */ } // (how far the slices have come, the first half of the loader's bar for it: game.js warmTo)
         if (i < n) await (behind ? new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) : inFlight() >= flight ? new Promise(r => setTimeout(r, 10)) : idle());
       }
       // then wait for the GPU to finish them (KHR_parallel_shader_compile), as compileAsync does
@@ -3130,11 +3185,13 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       await new Promise(done => {
         const check = () => {
           for (const m of mats) { const p = props.get(m).currentProgram; if (gone(p) || ready(p)) mats.delete(m); }
+          if (progress) try { progress(0.5 + 0.45 * (1 - mats.size / Math.max(1, all.size))); } catch (e) { /* the caller's */ } // (the GPU's share of it: on a phone the longest part, seconds with the bar still)
           if (mats.size) setTimeout(check, POLL_MS); else done();
         };
         check();
       });
       await firstUse(renderer, all, false, behind, now);
+      if (progress) try { progress(1); } catch (e) { /* the caller's */ }
       console.info(`compile: ${objs.length} objects in ${slices} slices, the longest ${Math.round(longest)} ms, ready after ${Math.round(performance.now() - t0)} ms`);
     })().catch(e => console.warn('compile', e)).finally(() => { compiling--; });
   }
@@ -3810,7 +3867,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   const DRAWS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'];
   // late: a model come after the loader's own set (a hero level, game.js sendBuffers): its line in the log says so,
   // and the loader's line stays what the loader sent, whenever a late model happens to arrive (issue 159).
-  async function uploadBuffers(renderer, scene, camera, { target = null, late = false } = {}) {
+  async function uploadBuffers(renderer, scene, camera, { target = null, late = false, progress = null } = {}) {
     if (!renderer || !renderer.render || !scene || !camera) return;
     const objs = [], lights = [];
     scene.traverseVisible(o => {
@@ -3863,6 +3920,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       }
       const dt = performance.now() - s0;
       slices++; longest = Math.max(longest, dt); total += sb; log.push(`${(sb / 1048576).toFixed(1)}/${Math.round(dt)}`);
+      if (progress) try { progress(Math.min(1, i / Math.max(1, objs.length))); } catch (e) { /* the caller's */ } // (the loader's bar: game.js warmTo)
       // (the next slice's size from this one's rate: about SLICE_MS of uploads a slice)
       budget = Math.max(256 << 10, Math.min(64 << 20, sb * sliceMs(late) / Math.max(dt, 1)));
     }
