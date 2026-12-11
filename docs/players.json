@@ -1,5 +1,5 @@
 {
- "made": "2026-12-11T02:35Z",
+ "made": "2026-12-11T03:40Z",
  "days": 30,
  "sites": [
   "blue-hour-three.vercel.app",
@@ -8,8 +8,8 @@
  "sources": [
   {
    "source": "our machines (localhost)",
-   "events": 19897,
-   "visitors": 1313
+   "events": 19972,
+   "visitors": 1318
   },
   {
    "source": "Blue Hour (published)",

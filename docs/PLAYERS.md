@@ -1,6 +1,6 @@
 # The players
 
-Written by `python3 tools/players.py` from the page's telemetry in PostHog (read only), over the 30 days to 2026-12-11T02:35Z, on the published hosts (blue-hour-three.vercel.app, mira190.github.io), visitors on a software renderer left out. Do not edit by
+Written by `python3 tools/players.py` from the page's telemetry in PostHog (read only), over the 30 days to 2026-12-11T03:40Z, on the published hosts (blue-hour-three.vercel.app, mira190.github.io), visitors on a software renderer left out. Do not edit by
 hand: run it again. Why it exists: docs/LEARNING.md, "Players as the outer signal". Counts are visitors (a random id
 kept in the browser), not people: a cleared browser is a new visitor.
 
@@ -8,7 +8,7 @@ kept in the browser), not people: a cleared browser is a new visitor.
 
 | Source | Events | Visitors |
 |---|---:|---:|
-| our machines (localhost) | 19897 | 1313 |
+| our machines (localhost) | 19972 | 1318 |
 | Blue Hour (published) | 7783 | 103 |
 | other hosts (the archived site, previews) | 754 | 26 |
 

@@ -1,53 +1,88 @@
 {
- "made": "2026-12-11 02:36 UTC",
+ "made": "2026-12-11 03:41 UTC",
  "items": [
   {
    "rank": 1,
    "kind": "main red",
-   "what": "main is red at b83345a1: pursuit, ride2",
-   "evidence": "run 48509401609, 2026-12-10T08:56",
-   "where": "https://github.com/Mira190/blue-hour/actions/runs/48509401609"
+   "what": "main is red at 71aea039: secrets, pursuit",
+   "evidence": "run 48688945937, 2026-12-11T01:17",
+   "where": "https://github.com/Mira190/blue-hour/actions/runs/48688945937"
+  },
+  {
+   "rank": 2,
+   "kind": "no proof yet",
+   "what": "no run of the counterexamples on main yet: the weekly one (Sunday 03:17 UTC) or one by hand",
+   "evidence": "none completed on main",
+   "where": ".github/workflows/mutants.yml"
   },
   {
    "rank": 3,
    "kind": "open on main",
-   "what": "pursuit: pursuit",
-   "evidence": "29 failures, 6 on main, 0 of them flakes, last 2026-12-10; no later run of main passed pursuit",
+   "what": "pursuit: pursuit tail, followed at N m: never ended in N s",
+   "evidence": "7 failures, 1 on main, 0 of them flakes, last 2026-12-10; no later run of main passed pursuit",
    "where": "docs/FAILURES.md"
   },
   {
    "rank": 3,
    "kind": "open on main",
-   "what": "ride: ride from N, N: rail at the door",
-   "evidence": "3 failures, 2 on main, 0 of them flakes, last 2026-12-10; no later run of main passed ride2",
+   "what": "pursuit: pursuit tail, followed: no taxi of the traffic on the move to set your car behind",
+   "evidence": "5 failures, 1 on main, 0 of them flakes, last 2026-12-11; no later run of main passed pursuit",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "pursuit: pursuit tail, followed at N m: ended lost:gone, not won:seen",
+   "evidence": "4 failures, 1 on main, 0 of them flakes, last 2026-12-10; no later run of main passed pursuit",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "secrets: secrets no stick on the phone",
+   "evidence": "3 failures, 1 on main, 0 of them flakes, last 2026-12-11; no later run of main passed secrets",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "pursuit: pursuit tail, on its bumper: no taxi of the traffic on the move to set your car behind",
+   "evidence": "2 failures, 1 on main, 0 of them flakes, last 2026-12-11; no later run of main passed pursuit",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "pursuit: pursuit snatch, rammed: ended lost:gone, not lost:rammed",
+   "evidence": "1 failures, 1 on main, 0 of them flakes, last 2026-12-10; no later run of main passed pursuit",
    "where": "docs/FAILURES.md"
   },
   {
    "rank": 4,
    "kind": "flaky",
    "what": "ride2 is flaky",
-   "evidence": "9 flakes in 481 runs (1.9 %)",
+   "evidence": "9 flakes in 493 runs (1.8 %)",
    "where": "docs/FAILURES.md, \"The flakiest checks\""
   },
   {
    "rank": 4,
    "kind": "flaky",
    "what": "walk4 is flaky",
-   "evidence": "9 flakes in 702 runs (1.3 %)",
+   "evidence": "10 flakes in 715 runs (1.4 %)",
    "where": "docs/FAILURES.md, \"The flakiest checks\""
   },
   {
    "rank": 4,
    "kind": "flaky",
    "what": "flat is flaky",
-   "evidence": "1 flakes in 83 runs (1.2 %)",
+   "evidence": "1 flakes in 86 runs (1.2 %)",
    "where": "docs/FAILURES.md, \"The flakiest checks\""
   },
   {
    "rank": 4,
    "kind": "flaky",
-   "what": "hold is flaky",
-   "evidence": "2 flakes in 192 runs (1.0 %)",
+   "what": "roads is flaky",
+   "evidence": "3 flakes in 268 runs (1.1 %)",
    "where": "docs/FAILURES.md, \"The flakiest checks\""
   },
   {
