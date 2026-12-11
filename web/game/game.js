@@ -852,6 +852,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const CHUNK_M = /[?&]groundchunk=off\b/.test(location.search) ? 0 : 240;
   function fineTile(i) { // the 5 m version of a ground tile, built the first time the player comes near
     const g = Wd.tileGeometry(scene.ground[i], D.drawTfine || T), coarse = Wd.groundMeshes[i];
+    nav.drawnGround(i, g, () => !!fineTiles[i] && fineTiles[i].visible); // (the walk stands on this as drawn, simplified: nav.js drawnAt)
     const parts = Wd.chunkGeo(g, CHUNK_M);
     // (a phone lets the arrays go once sent: after a lost context the tile is made and cut again, world.js rebuildGPU, the
     // cut the same every time; the parts made once for all of the tile's squares, and let go of after this task)
