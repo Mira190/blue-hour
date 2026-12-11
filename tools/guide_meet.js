@@ -7,6 +7,7 @@
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/guide_meet.js out_dir [WxH]          DRAW=n: one frame in n drawn between stills (as story_play.js)
 const { chromium } = require('playwright');
+const { skip } = require('./draw_skip');
 const fs = require('fs');
 const [,, out = '/tmp/guide-meet', size = '1440x900'] = process.argv;
 (async () => {
@@ -20,11 +21,7 @@ const [,, out = '/tmp/guide-meet', size = '1440x900'] = process.argv;
   fs.mkdirSync(out, { recursive: true });
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.removeItem('bh-story-late'); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   const DRAW = +(process.env.DRAW || 0);
-  if (DRAW > 1) await p.addInitScript(n => {
-    const P = WebGL2RenderingContext.prototype, raf = window.requestAnimationFrame.bind(window), D = window.__draw = { all: false, on: true, frames: 0 };
-    window.requestAnimationFrame = fn => raf(t => { D.on = D.all || D.frames++ % n === 0; fn(t); D.on = true; });
-    for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'blitFramebuffer']) { const f = P[k]; P[k] = function (...a) { if (D.on) return f.apply(this, a); }; }
-  }, DRAW);
+  await skip(p, DRAW); // (tools/draw_skip.js: the draws, the clears and the renders of the frames not drawn)
   await p.goto(`http://localhost:${process.env.PORT || 8800}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
   await p.waitForTimeout(1500);

@@ -1,6 +1,6 @@
 # The players
 
-Written by `python3 tools/players.py` from the page's telemetry in PostHog (read only), over the 30 days to 2026-12-10T08:56Z, on the published hosts (blue-hour-three.vercel.app, mira190.github.io), visitors on a software renderer left out. Do not edit by
+Written by `python3 tools/players.py` from the page's telemetry in PostHog (read only), over the 30 days to 2026-12-11T02:35Z, on the published hosts (blue-hour-three.vercel.app, mira190.github.io), visitors on a software renderer left out. Do not edit by
 hand: run it again. Why it exists: docs/LEARNING.md, "Players as the outer signal". Counts are visitors (a random id
 kept in the browser), not people: a cleared browser is a new visitor.
 
@@ -8,9 +8,9 @@ kept in the browser), not people: a cleared browser is a new visitor.
 
 | Source | Events | Visitors |
 |---|---:|---:|
-| our machines (localhost) | 19761 | 1304 |
-| Blue Hour (published) | 7841 | 103 |
-| other hosts (the archived site, previews) | 728 | 25 |
+| our machines (localhost) | 19897 | 1313 |
+| Blue Hour (published) | 7783 | 103 |
+| other hosts (the archived site, previews) | 754 | 26 |
 
 ## The funnel, by device
 
@@ -89,9 +89,22 @@ kept in the browser), not people: a cleared browser is a new visitor.
 | desktop | stale_page |  | 1 | 1 |
 | desktop | error | Uncaught SyntaxError: Unexpected token . | 1 | 1 |
 
+## Frame 1 up close (builds since 30 November, which report its job step by step)
+
+Each visitor who began the story, without an id: seconds from the load to the story begun, to the camera offered
+(the office's call reaching its kerb), to the camera raised, to the frame held (the Stop). "Last beat" is where
+the story was when they left it; "after" is how long they stayed in the story after their last step.
+
+| Device | Load to begin | To camera offered | To raised | To held | Nudged | Frame reached | Last beat | After | Level wait | Quality steps | Errors | Walked after |
+|---|---:|---:|---:|---:|---|---:|---|---:|---:|---:|---:|---|
+| desktop | 155 | 45 | 24 | 1 | yes | 1 | frame 1: stop seek | 104 | 0 | 3 | 0 | yes |
+| phone | 32 | 23 |  |  |  | 1 | frame 1: go job | 12 | 0 | 0 | 0 |  |
+| phone | 114 | 23 |  |  |  | 1 | frame 1: go job | 2 | 98.8 | 0 | 0 |  |
+| desktop | 36 | 34 |  |  | yes | 1 | frame 1: go job | 2238 | 0 | 2 | 0 | yes |
+
 ## Loads of the game (the time to the loader gone)
 
 | Device | Loads | Median | 90th percentile |
 |---|---:|---:|---:|
-| desktop | 107 | 12.9 s | 50.8 s |
+| desktop | 106 | 12.9 s | 51.0 s |
 | phone | 65 | 17.3 s | 31.7 s |
