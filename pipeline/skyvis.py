@@ -30,7 +30,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "web", "data")
-VERSION = 1
+VERSION = 2
 PX = 2.0           # the surface model (m)
 OUT_PX = 4.0       # the texture (m)
 DIRS = 16
@@ -44,6 +44,7 @@ def inputs_sha(city):
     h.update(open(os.path.join(d, "buildings.json"), "rb").read())
     game = json.load(open(os.path.join(d, "game.json"), encoding="utf8"))
     h.update(game["terrain"]["data"].encode())
+    h.update(json.dumps([game["paths"].get(k) for k in ("road", "foot")], separators=(",", ":")).encode())  # (the decks)
     return h.hexdigest()
 
 
@@ -57,6 +58,7 @@ def surface(city):
     from shapely.geometry import Polygon
     sys.path.insert(0, os.path.join(ROOT, "pipeline"))
     import visibility
+    import night_lights
     d = os.path.join(DATA, city)
     scene = json.load(open(os.path.join(d, "scene.json"), encoding="utf8"))
     game = json.load(open(os.path.join(d, "game.json"), encoding="utf8"))
@@ -78,6 +80,8 @@ def surface(city):
         p = Polygon(ring, [np.asarray(q, np.float64).reshape(-1, 2) / 10 for q in s[5:] if len(q) >= 6])
         if not p.is_valid:
             p = p.buffer(0)
+        if s[2] > night_lights.CLEAR_M * 10:   # standing off the ground: an overhang (covers, below), not a wall
+            continue
         if not p.is_empty:
             shapes.append(((s[1] + s[3]) / 10, s[2] == 0, p))
     tr = Affine(PX, 0, x0, 0, -PX, y1)
@@ -85,15 +89,27 @@ def surface(city):
     top = features.rasterize(((p, zt) for zt, _, p in shapes), out_shape=(h, w), transform=tr, fill=-1e6, dtype="float32") if shapes else np.full((h, w), -1e6, np.float32)
     grounded = [(p, 1) for _, g, p in shapes if g]
     built = features.rasterize(grounded, out_shape=(h, w), transform=tr, fill=0, dtype="uint8") if grounded else np.zeros((h, w), np.uint8)
-    return (x0, x1, y0, y1), ground, np.maximum(top, ground), built
+    # the overhangs: the decks of the roads and footways and the buildings that stand off the ground (pipeline/night_lights.py
+    # covers), each its underside and its top over the cell, NaN where nothing is over the ground
+    _, under, otop = night_lights.covers(city, game, cell=PX, want_top=True)
+    under, otop = under[:h, :w], otop[:h, :w]
+    return (x0, x1, y0, y1), ground, np.maximum(top, ground), built, (under, otop)
 
 
-def sky_share(surf, eye):
-    """The share of a uniform sky's light on a level surface at height `eye` (an array) over each pixel."""
+def sky_share(surf, eye, over=None):
+    """The share of a uniform sky's light on a level surface at height `eye` (an array) over each pixel. surf: the
+    heights of what stands on the ground (a wall: the sky is hidden under its top's elevation). over: (underside, top)
+    of the overhangs (NaN where none): a deck or a raised building hides the band of the sky between its underside's
+    elevation and its top's, so the ground under a deck sees the sky low down past its edges, and the street beside a
+    station's box the sky over it (December 2026: they were walls, and the decks not there at all). Per direction the
+    widest band an overhang hides is taken from what the walls leave."""
     h, w = surf.shape
     acc = np.zeros((h, w), np.float32)
     pad = int(max(STEPS) / PX) + 2
     S = np.pad(surf, pad, mode="edge")
+    if over is not None:
+        U = np.pad(np.nan_to_num(over[0], nan=np.inf), pad, mode="constant", constant_values=np.inf)
+        T = np.pad(np.nan_to_num(over[1], nan=-np.inf), pad, mode="constant", constant_values=-np.inf)
     for k in range(DIRS):
         a = 2 * np.pi * (k + 0.5) / DIRS
         best = np.zeros((h, w), np.float32)                       # the largest tangent of the horizon so far (level: 0)
@@ -103,14 +119,31 @@ def sky_share(surf, eye):
             if not run:
                 continue
             np.maximum(best, (S[pad + dy: pad + dy + h, pad + dx: pad + dx + w] - eye) / run, out=best)
-        acc += 1.0 / (1.0 + best * best)                          # cos^2 of the elevation whose tangent is `best`
+        seen = 1.0 / (1.0 + best * best)                          # cos^2 of the elevation whose tangent is `best`
+        if over is not None:
+            # the overhangs this way as one band: from the lowest elevation of an underside to the highest of a top (to the
+            # zenith over a point that is itself covered), less what the walls hide below it
+            lo = np.full((h, w), np.inf, np.float32)
+            hi = np.where(np.isfinite(U[pad:pad + h, pad:pad + w]), np.inf, -np.inf).astype(np.float32)
+            for d in (1,) + STEPS:
+                dx, dy = int(round(np.cos(a) * d / PX)), int(round(-np.sin(a) * d / PX))
+                run = float(np.hypot(dx, dy)) * PX
+                if not run:
+                    continue
+                np.minimum(lo, (U[pad + dy: pad + dy + h, pad + dx: pad + dx + w] - eye) / run, out=lo)
+                np.maximum(hi, (T[pad + dy: pad + dy + h, pad + dx: pad + dx + w] - eye) / run, out=hi)
+            lo, hi = np.maximum(lo, best), np.maximum(hi, best)
+            with np.errstate(invalid="ignore", over="ignore"):
+                band = np.where(np.isfinite(lo) & (hi > lo), 1.0 / (1.0 + lo * lo) - np.where(np.isfinite(hi), 1.0 / (1.0 + hi * hi), 0.0), 0.0)
+            seen = seen - band
+        acc += seen
     return acc / DIRS
 
 
 def bake(city):
     from scipy.ndimage import distance_transform_edt, gaussian_filter
-    frame, ground, top, built = surface(city)
-    vis = sky_share(top, ground + EYE)
+    frame, ground, top, built, over = surface(city)
+    vis = sky_share(top, ground + EYE, over)
     # under a building: the open ground round it, blurred (and the nearest of that where none is near)
     if built.any() and not built.all():
         free = (built == 0).astype(np.float32)
