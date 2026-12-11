@@ -73,7 +73,7 @@ const [,, out = '/tmp/entry-cost', size = '390x844'] = process.argv;
   const cdp = await p.context().newCDPSession(p);
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start');
   // (the newest program three.js had made before the tap: the objects drawn with one made after are listed below)
-  const idBefore = await p.evaluate(() => { const r = window.__renderer; return r ? Math.max(0, ...r.info.programs.map(q => q.id)) : 0; });
+  const idBefore = await p.evaluate(() => { const r = window.__renderer; return r ? Array.from(r.info.programs.map(q => q.id)).reduce((m, v) => Math.max(m, v), 0) : 0; });
   const t0 = await p.evaluate(() => { const t = performance.now(); window.__tap = t; document.getElementById('gt-play').click(); return t; });
   const answered = await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(t => r(t)))));
   // the objects the tap's frame drew with programs made in it: what was not warmed behind the title

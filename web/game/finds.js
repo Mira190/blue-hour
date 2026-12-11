@@ -18,7 +18,8 @@
 //     lets the oldest photograph go first, its page kept.
 //
 //   create({ data: game.finds, scene, camera (getter), marks, stage, touch, low, A, isWalk(), canLook(), clock(),
-//            sky(), where(x, y), daylight(), eye() })
+//            sky(), where(x, y), daylight(), eye(), tabs() -> [another part's tab], standIn(f) -> [x, y, z] where another
+//            part draws the thing now, or 'away' when it is drawn somewhere else and is not here })
 //   .update(dt)   each frame on the walk; .photo(canvas) from photo mode's shot; .open(on) the notebook (J, its button)
 'use strict';
 window.OEFinds = (function () {
@@ -85,6 +86,9 @@ window.OEFinds = (function () {
       const looking = o.canLook() === '';
       for (const L of live.values()) {
         if (!L.ready) continue; // (not shown yet: nothing to notice)
+        // (a thing drawn by another part where it is now, o.standIn: the cat is the calico of stray.js. Its own model is
+        // not drawn, and it is noticed where she is)
+        { const q = o.standIn && o.standIn(L.f); if (q === 'away') { L.m.group.visible = false; L.held = 0; continue; } if (q) { L.m.group.visible = false; L.m.at.set(q[0], q[2] + 0.2, -q[1]); } else if (!L.m.group.visible) L.m.group.visible = true; }
         const ok = looking && !book.found[L.f.id] && seen(L, false);
         L.held = ok ? L.held + dt : Math.max(0, L.held - dt * 2);
         if (L.m.tick) { ctx.held = L.held > 0.4 || (book.found[L.f.id] && looking && seen(L, false, true)); L.m.tick(dt, ctx); }

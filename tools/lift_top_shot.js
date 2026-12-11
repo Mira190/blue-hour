@@ -139,7 +139,7 @@ const [,, out = '/tmp/lift-top', size = '1440x900'] = process.argv;
   // five seconds held: nothing may move in a stopped frame
   const held = [];
   for (let k = 0; k < 5; k++) { await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 3; i++) { g.frame(0); await new Promise(r => requestAnimationFrame(r)); } }); await p.waitForTimeout(1000); const c = await p.evaluate(() => window.__game.camera.position.toArray()); held.push(c); await shot(`held-${k}`); }
-  const drift = Math.max(...held.map(c => Math.hypot(c[0] - held[0][0], c[1] - held[0][1], c[2] - held[0][2])));
+  const drift = Array.from(held.map(c => Math.hypot(c[0] - held[0][0], c[1] - held[0][1], c[2] - held[0][2]))).reduce((m, v) => Math.max(m, v), -Infinity);
   console.log(`held five seconds: the camera moved ${drift.toFixed(3)} m`);
   if (drift > 0.02) { bad++; console.log('FAIL the camera moves while time is held'); }
   if (process.env.FREE) {

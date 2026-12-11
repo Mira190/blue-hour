@@ -73,6 +73,14 @@ counterexamples found these holes, each a check weaker than its description:
   a reduce. 77 such spreads remain in tools/ (docs/LESSONS.md L28).
 - `warmclk` prints nothing when it passes.
 
+The holes, closed at their causes (11 December 2026), each with a counterexample that the old check passed and the new
+one fails: `float` judges contact by surfaces, not boxes (Hachiko's plinth raised 2 m: old 0 floating, new 6), and found
+the platform number signs hanging a metre under JR Shibuya's ceiling (their hangers added) and five clusters more,
+named in its KNOWN list until each is looked at; static `budget` checks every beat's recorded reading in any clone;
+`ground` reads the settled record of which roads lie on the ground and holds the map to the counts its grading
+recorded (a 2 m bump under a road now fails); and 145 spreads into Math.max/min in tools/ are gone, with static
+`spread` against the pattern.
+
 ## 2. Mine the failures
 
 A check is the reward a session's work is judged by, and a flaky one is a noisy reward: it teaches a session to run

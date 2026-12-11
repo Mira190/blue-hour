@@ -154,6 +154,22 @@
   ]
  },
  {
+  "name": "hold.far_face",
+  "check": "hold",
+  "why": "a person lit by the lamps' facing through each normal (night.js streetFace): a whole figure's down-turned folds take the bounce and its far copy's smoother ones do not, and a passer-by changes tone at the step at night (main after soffit-light, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "const CAST_N = /oeStreetN = inverseTransformDirection",
+    "new": "const CAST_N = /^$never oeStreetN = inverseTransformDirection"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 390x844 R_Male_Adult_02_m017",
+  "expect": "a far copy in another tone from its whole figure"
+ },
+ {
   "name": "launch.keys",
   "check": "launch",
   "why": "a storage key of the project this one was split from read in web/ (issue 116)",

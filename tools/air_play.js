@@ -305,7 +305,7 @@ const [,, out = '/tmp/air-play', size = '1440x900', hour = 'blue', sky = 'clear'
       const B = ['UpperArm.L', 'LowerArm.R', 'UpperLeg.L', 'Head'].map(n => P.rig.joint && P.rig.joint(n)).filter(Boolean);
       const q0 = B.map(b => b.quaternion.clone());
       for (let i = 0; i < 5; i++) g.advance(0);
-      const each = B.map((b, i) => +b.quaternion.angleTo(q0[i]).toFixed(4)), d = Math.max(...each);
+      const each = B.map((b, i) => +b.quaternion.angleTo(q0[i]).toFixed(4)), d = Array.from(each).reduce((m, v) => Math.max(m, v), -Infinity);
       return { d, each, phase: C.state.phase, n: B.length };
     });
     if (drift.phase !== 'canopy' || !drift.n) fail(`the held pose not tried (${JSON.stringify(drift)})`);

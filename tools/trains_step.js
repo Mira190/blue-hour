@@ -34,7 +34,7 @@ module.exports = async function trainsStep(p, part = 'all') {
       }
       const stops = T.services.filter(s => T.stopsNow(s)), dwell = stops.map(s => { const r = T.run(s, 0, true, {}); return r.t3 - r.t2; });
       checks.push([stops.length > 0 && dwell.every(d => d >= 20) && !Object.keys(slow).length && !Object.keys(close).length,
-        `the railway's timetable: ${T.services.length} services on ${Object.keys(T.tracks).length} tracks, ${stops.length} stopping (each stands ${Math.round(Math.max(0, ...dwell))} s)` +
+        `the railway's timetable: ${T.services.length} services on ${Object.keys(T.tracks).length} tracks, ${stops.length} stopping (each stands ${Math.round(Array.from(dwell).reduce((m, v) => Math.max(m, v), 0))} s)` +
         `${Object.keys(slow).length ? `; a through train slowed on ${Object.keys(slow)}` : ''}${Object.keys(close).length ? `; two trains too close on ${Object.keys(close)}` : ''}`]);
       const rapid = T.services.filter(s => s.rapid_h);
       if (rapid.length) {
@@ -98,7 +98,7 @@ module.exports = async function trainsStep(p, part = 'all') {
         const m4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), q = {};
         for (let t = 0; t < r0.t3 - r0.t1 + 14; t += 0.1) {
           g.advance(0.1);
-          voice = Math.max(voice, ...T.voices);
+          voice = Array.from(T.voices).reduce((m, v) => Math.max(m, v), voice);
           const tr = T.live.find(o => o.s === sv && o.ph === 'stand');
           if (tr && !standing) {
             standing = 1;
@@ -136,8 +136,8 @@ module.exports = async function trainsStep(p, part = 'all') {
         g.advance(0.3);
         // back where you were, far from the line: no train has a voice
         g.advance(2.5); // (the chase camera, which hears, snaps back with you)
-        const nearest = Math.min(Infinity, ...T.live.filter(o => o.v > 0.05).map(o => o.near));
-        checks.push([nearest < 240 || Math.max(...T.voices) === 0, `away from the line no train is heard (the nearest moving train ${nearest.toFixed(0)} m off, its voice ${Math.max(...T.voices).toFixed(2)})`]);
+        const nearest = Array.from(T.live.filter(o => o.v > 0.05).map(o => o.near)).reduce((m, v) => Math.min(m, v), Infinity);
+        checks.push([nearest < 240 || Array.from(T.voices).reduce((m, v) => Math.max(m, v), -Infinity) === 0, `away from the line no train is heard (the nearest moving train ${nearest.toFixed(0)} m off, its voice ${Array.from(T.voices).reduce((m, v) => Math.max(m, v), -Infinity).toFixed(2)})`]);
       } else {
         // ---- a line whose stations all stand inside buildings (Shibuya's): over ten minutes, trains are drawn on the open
         // line between them, never inside a station's box, and every car drawn is on its track
@@ -211,7 +211,7 @@ module.exports = async function trainsStep(p, part = 'all') {
       }
       for (let t = 0; t < 4; t += 0.25) { g.advance(0.25); }
       doorsCar = T.doorways || 0;
-      psdOpen = Math.max(0, ...T.doorsOpen.filter(d => d.track === sv2.track && d.station === from.id).map(d => d.f));
+      psdOpen = Array.from(T.doorsOpen.filter(d => d.track === sv2.track && d.station === from.id).map(d => d.f)).reduce((m, v) => Math.max(m, v), 0);
       act = g.currentAction();
       const boardText = act ? act.text : '';
       if (car) g.boardRail(car, from);

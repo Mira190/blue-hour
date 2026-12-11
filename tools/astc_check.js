@@ -111,7 +111,7 @@ const MAX_DRIFT = +(process.env.MAX_DRIFT || 8), MAX_RIM = +(process.env.MAX_RIM
               break;
             }
           }
-          rim = rn ? Math.max(...rs) / rn : 0;
+          rim = rn ? Array.from(rs).reduce((m, v) => Math.max(m, v), -Infinity) / rn : 0;
         }
         const n = w * h;
         out[mode] = { own, drift: +drift.toFixed(1), rim: +rim.toFixed(1), db: +(10 * Math.log10(255 * 255 / Math.max(1e-9, se / (3 * Math.max(1, shown))))).toFixed(1), alphaDb: mode === 'alpha' ? +(10 * Math.log10(255 * 255 / Math.max(1e-9, sa / n))).toFixed(1) : undefined, magenta, ms: Math.round(ms), mpxs: +(n * 1.333 / 1e6 / (ms / 1000)).toFixed(1), bytes: levels.reduce((s, l) => s + l.data.length, 0), raw: Math.round(n * 4 * 1.333), err: gl.getError() };

@@ -98,7 +98,7 @@ const MAXNODES = +(process.env.MAXNODES || 400), MAXLIVE = +(process.env.MAXLIVE
     for (const k of ['createScriptProcessor', 'createMediaElementSource', 'createMediaStreamSource']) if (P[k]) { const f = P[k]; P[k] = function (...a) { note(k); return f.apply(this, a); }; }
     // once a second while the opening plays: the nodes made in it and the sources sounding
     let made0 = 0;
-    setInterval(() => { const w = when(); if (w) L.marks.push(Object.assign({ made: L.made - made0, live: L.live, verb: +Math.max(0, ...L.taps.map(q => q.rms)).toExponential(1), music: L.long, out: L.outs.map(o => [+(20 * Math.log10(o.rms + 1e-9)).toFixed(1), +(20 * Math.log10(o.peak + 1e-9)).toFixed(1), +o.low.toFixed(2)]) }, w)); made0 = L.made; for (const q of L.taps) q.rms = 0; for (const o of L.outs) { o.rms = 0; o.peak = 0; o.low = 0; } }, 1000);
+    setInterval(() => { const w = when(); if (w) L.marks.push(Object.assign({ made: L.made - made0, live: L.live, verb: +Array.from(L.taps.map(q => q.rms)).reduce((m, v) => Math.max(m, v), 0).toExponential(1), music: L.long, out: L.outs.map(o => [+(20 * Math.log10(o.rms + 1e-9)).toFixed(1), +(20 * Math.log10(o.peak + 1e-9)).toFixed(1), +o.low.toFixed(2)]) }, w)); made0 = L.made; for (const q of L.taps) q.rms = 0; for (const o of L.outs) { o.rms = 0; o.peak = 0; o.low = 0; } }, 1000);
     setInterval(() => { for (const q of L.taps) { q.an.getFloatTimeDomainData(q.d); let s = 0; for (const v of q.d) s += v * v; q.rms = Math.max(q.rms, Math.sqrt(s / q.d.length)); } }, 50);
   });
   await p.goto(`http://localhost:${process.env.PORT || 8800}/${process.env.Q || ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
@@ -119,7 +119,7 @@ const MAXNODES = +(process.env.MAXNODES || 400), MAXLIVE = +(process.env.MAXLIVE
   for (const s of shots) {
     const c = L.calls.filter(q => q.shot === s.id), by = {};
     for (const q of c) by[q.k] = (by[q.k] || 0) + 1;
-    const m = L.marks.filter(q => q.shot === s.id), made = Math.max(0, ...m.map(q => q.made)), live = Math.max(0, ...m.map(q => q.live)), verb = Math.max(0, ...m.map(q => q.verb)), music = Math.max(0, ...m.map(q => q.music));
+    const m = L.marks.filter(q => q.shot === s.id), made = Array.from(m.map(q => q.made)).reduce((m, v) => Math.max(m, v), 0), live = Array.from(m.map(q => q.live)).reduce((m, v) => Math.max(m, v), 0), verb = Array.from(m.map(q => q.verb)).reduce((m, v) => Math.max(m, v), 0), music = Array.from(m.map(q => q.music)).reduce((m, v) => Math.max(m, v), 0);
     console.log(`${s.id.padEnd(8)} calls ${JSON.stringify(by)}  nodes a second, most ${made}  sounding, most ${live}  the room's reverb, loudest ${(20 * Math.log10(verb + 1e-9)).toFixed(1)} dBFS rms  music buffers at once, most ${music}`);
     if (made > MAXNODES) fail(`${s.id}: ${made} nodes made in a second (over ${MAXNODES})`);
     // (touched first on the title, the opening's score was made with its own bed: the loading cue must not play with it)
@@ -137,7 +137,7 @@ const MAXNODES = +(process.env.MAXNODES || 400), MAXLIVE = +(process.env.MAXLIVE
     const m = window.OEMusic.create({ persist: false }); m.start(A.ctx, A.musicBus()); await wait(2500); m.stop(); await wait(800);
   });
   const G = await p.evaluate(() => { const A = window.OEAudio, L = window.__snd; return { tape: A.tape, verb: A.verb, limit: A.RT_FRAMES, irs: L.irs, bad: L.bad, health: A.health() }; });
-  console.log(`the live context's convolvers: ${G.irs.length}, their responses ${Math.min(...G.irs)} to ${Math.max(...G.irs)} frames (the limit ${G.limit})`);
+  console.log(`the live context's convolvers: ${G.irs.length}, their responses ${Array.from(G.irs).reduce((m, v) => Math.min(m, v), Infinity)} to ${Array.from(G.irs).reduce((m, v) => Math.max(m, v), -Infinity)} frames (the limit ${G.limit})`);
   const long = G.irs.filter(n => n > G.limit);
   if (long.length) fail(`${long.length} convolver(s) on the live context longer than the realtime limit: ${long.slice(0, 4).join(', ')} frames`);
   else console.log('ok   every convolver on the live context within the realtime limit');

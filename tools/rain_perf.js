@@ -30,7 +30,7 @@ const [,, city = 'shibuya', framesArg = '60'] = process.argv;
     const run = async name => { upd = 0; nUpd = 0; const t = await time(); r[name] = Object.assign(t, { weatherCpu: +(upd / Math.max(1, nUpd)).toFixed(2) }); };
     // a control for the first frames after a change: clear to clear
     W.set('clear', { now: true });
-    { const t0 = performance.now(); const ts = await frames(6); r['clear again, its first 6 frames (control)'] = { mean: +((ts[ts.length - 1] - t0) / 6).toFixed(1), p90: 0, max: +Math.max(...ts.slice(1).map((t, i) => t - ts[i]), ts[0] - t0).toFixed(1), weatherCpu: 0 }; }
+    { const t0 = performance.now(); const ts = await frames(6); r['clear again, its first 6 frames (control)'] = { mean: +((ts[ts.length - 1] - t0) / 6).toFixed(1), p90: 0, max: +Array.from(ts.slice(1).map((t, i) => t - ts[i])).reduce((m, v) => Math.max(m, v), ts[0] - t0).toFixed(1), weatherCpu: 0 }; }
     await run('clear');
     // what the first rain frame spends where: the weather's own work, the mirror's draw, the main draw
     const M0 = g.mirror && g.mirror.update; let mT = 0; if (M0) g.mirror.update = function (...a) { const t = performance.now(); const r = M0.apply(this, a); mT += performance.now() - t; return r; };
@@ -39,7 +39,7 @@ const [,, city = 'shibuya', framesArg = '60'] = process.argv;
     const RR = THREE.WebGLRenderer.prototype.render, draws = [];
     THREE.WebGLRenderer.prototype.render = function (sc, ca) { const tg = this.getRenderTarget(), t = performance.now(), pr = this.info.programs ? this.info.programs.length : 0; const r = RR.call(this, sc, ca); const d = performance.now() - t; if (d > 200) draws.push(`${tg == null ? 'screen' : tg === W.occ ? 'occlusion' : tg === (g.mirror && g.mirror.rt) ? 'mirror' : `target ${tg.width}x${tg.height}`} ${sc.name || sc.type} ${d.toFixed(0)} ms, programs ${pr} -> ${this.info.programs ? this.info.programs.length : '?'}`); return r; };
     W.set('rain', { now: true });
-    { const t0 = performance.now(); const ts = await frames(6); r['rain, its first 6 frames'] = { mean: +((ts[ts.length - 1] - t0) / 6).toFixed(1), p90: 0, max: +Math.max(...ts.slice(1).map((t, i) => t - ts[i]), ts[0] - t0).toFixed(1), weatherCpu: +(upd / Math.max(1, nUpd)).toFixed(2), mirror: +mT.toFixed(0) }; }
+    { const t0 = performance.now(); const ts = await frames(6); r['rain, its first 6 frames'] = { mean: +((ts[ts.length - 1] - t0) / 6).toFixed(1), p90: 0, max: +Array.from(ts.slice(1).map((t, i) => t - ts[i])).reduce((m, v) => Math.max(m, v), ts[0] - t0).toFixed(1), weatherCpu: +(upd / Math.max(1, nUpd)).toFixed(2), mirror: +mT.toFixed(0) }; }
     THREE.WebGLRenderer.prototype.render = RR; r.draws = draws;
     await run('rain');
     if (g.mirror) { g.mirror.off = true; await run('rain, no street reflections'); }
