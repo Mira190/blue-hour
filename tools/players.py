@@ -132,6 +132,37 @@ def main(a):
         from events where {W} and {S} and event = 'load' and properties.ok = true and properties.view = 'game' and properties.software != true
         group by d order by 2 desc""")]
 
+    # loads given up, on the builds that say where (telemetry version 15, 11 December on): the plate's step as the visitor
+    # saw it (step: its line, bar: its %, plate: its stage), how this load was opened (nav), and whether the same visitor's
+    # next load, within ten minutes, was a reload of the page (a reload given up and tried again, not a visitor gone)
+    V15 = 15
+    gone = q(f"""
+        select distinct_id, timestamp, {dev} d, coalesce(toString(properties.why), '') w, coalesce(toString(properties.plate), '') pl,
+               coalesce(toString(properties.step), '') st, toInt(properties.bar) bar, coalesce(toString(properties.nav), '') nv, toFloat(properties.ms) ms
+        from events where {W} and {S} and event = 'load' and properties.ok = false and toInt(properties.v) >= {V15} and properties.software != true
+        order by distinct_id, timestamp""")
+    after = {}
+    for r in q(f"""
+        select distinct_id, timestamp, coalesce(toString(properties.nav), '') from events
+        where {W} and {S} and event = 'load' and toInt(properties.v) >= {V15} and properties.software != true order by distinct_id, timestamp"""):
+        after.setdefault(r[0], []).append((r[1], r[2]))
+    when = lambda t: dt.datetime.fromisoformat(str(t).replace('Z', '+00:00'))
+    rows = {}
+    for did, t, d, w, pl, st, bar, nv, ms in gone:
+        nxt = next(((t2, n2) for t2, n2 in after.get(did, []) if when(t2) > when(t)), None)
+        then = 'none within 10 min' if not nxt or (when(nxt[0]) - when(t)).total_seconds() > 600 else ('a reload' if nxt[1] == 'reload' else 'another load (' + (nxt[1] or '?') + ')')
+        step = ''.join('N' if c.isdigit() else c for c in st)[:60]
+        k = (d, w, pl, step, nv, then)
+        r = rows.setdefault(k, {'device': d, 'why': w, 'plate': pl, 'step': step, 'nav': nv, 'next': then, 'n': 0, 'visitors': set(), 'bar': [], 'ms': []})
+        r['n'] += 1; r['visitors'].add(did)
+        if bar is not None:
+            r['bar'].append(bar)
+        if ms is not None:
+            r['ms'].append(ms)
+    med = lambda v: sorted(v)[len(v) // 2] if v else None
+    o['given_up'] = sorted(({**{k: v for k, v in r.items() if k not in ('visitors', 'bar', 'ms')}, 'visitors': len(r['visitors']), 'bar_p50': med(r['bar']),
+                             's_p50': round(med(r['ms']) / 1000, 1) if r['ms'] else None} for r in rows.values()), key=lambda r: -r['n'])
+
     out = a[a.index('--json') + 1] if '--json' in a else os.path.join(ROOT, 'docs', 'players.json')
     json.dump(o, open(out, 'w'), indent=1, ensure_ascii=False)
     open(os.path.join(ROOT, 'docs', 'PLAYERS.md'), 'w').write(markdown(o))
@@ -174,6 +205,16 @@ def markdown(o):
     f = lambda v: '' if v is None else (f'{v:g}' if isinstance(v, (int, float)) else str(v))
     for r in o.get('frame1', []):
         L.append(f"| {r['device']} | {f(r['load_to_begin_s'])} | {f(r['begin_to_camera_s'])} | {f(r['camera_to_raise_s'])} | {f(r['raise_to_held_s'])} | {'yes' if r['nudged'] else ''} | {f(r['reached_frame'])} | {f(r['last_beat'])} | {f(r['last_beat_to_leave_s'])} | {f(r['level_wait_s'])} | {f(r['quality_steps'])} | {f(r['errors'])} | {'yes' if r['walked_after'] else ''} |")
+    L += ['', '## Loads given up (builds since 11 December, which say where)', '',
+          'A load that ended before the view was ready (telemetry version 15): "closed" is the page gone while loading (a tab closed,',
+          'a reload, a page left, a hidden tab discarded), not a timeout and not a crash. The step is the plate\'s line as the visitor',
+          'saw it, digits as N; "next" is the same visitor\'s next load within ten minutes.', '',
+          '| Device | Why | Plate stage | Plate step | Bar (median %) | Seconds (median) | Opened by | Next | Loads | Visitors |',
+          '|---|---|---|---|---:|---:|---|---|---:|---:|']
+    for r in o.get('given_up', []):
+        L.append(f"| {r['device']} | {r['why']} | {r['plate'].replace('|', '/')} | {r['step'].replace('|', '/')} | {f(r['bar_p50'])} | {f(r['s_p50'])} | {r['nav']} | {r['next']} | {r['n']} | {r['visitors']} |")
+    if not o.get('given_up'):
+        L.append('| (none yet on version 15) | | | | | | | | | |')
     L += ['', '## Loads of the game (the time to the loader gone)', '', '| Device | Loads | Median | 90th percentile |', '|---|---:|---:|---:|']
     for l in o['loads']:
         L.append(f"| {l['device']} | {l['loads']} | {l['p50_s']} s | {l['p90_s']} s |")

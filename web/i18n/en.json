@@ -3228,5 +3228,7 @@
   "world.load.sea": "The sea and the land beyond the map",
   "world.load.buildings": "Building {n} buildings: walls, roofs and facades",
   "world.load.landmarks": "Building the landmarks",
-  "world.load.lights": "Street lights, traffic and the towers' lights"
+  "world.load.lights": "Street lights, traffic and the towers' lights",
+  "world.load.woods": "The parks and the shade under their trees",
+  "game.load.first_view": "Drawing the first view"
 }

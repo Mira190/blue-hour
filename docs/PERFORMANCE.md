@@ -2543,6 +2543,12 @@ beat of the episode has its own, on a phone's tier and a desktop's.
   page). A budget is set a little above what the beat costs (`tools/beat_budget.py set`: 12% over for draws and
   triangles, which differ from play to play with the crowd; 3% for memory; none for passes) and goes down as the
   work lands. It only goes up on purpose, with the reason in the commit.
+- **The crowd's share apart** (issue 314). Which of the crowd's characters a play has loaded is the play's doing, not
+  the code's: at frame 5 on a phone one to four of them, drawn by nobody, held 1.5 to 1.7 MB of pictures each. So each
+  still carries `crowd_mb` (`tools/beat_count.js`: the pictures of crowd characters none of whose bodies is in the
+  picture, that nothing drawn wears), and `tools/beat_budget.py` reads `tex_mb` and `gpu_mb` with it taken off. On a
+  phone such a character is let go (`people.js` idle, `lib.letGo`) once it has been out of the picture for 10 s and 240
+  frames, and comes back as a second upload when it is wanted, its walker drawn as their far copy until then.
 
 **The budgets as first set** (21 November, main at `e48d974`; each beat's cost with the room above it: what was
 counted is 12% under these for draws and triangles, 3% for memory).
@@ -4188,3 +4194,19 @@ Left: the long tasks themselves (the walk's grid, `nav.js` create, 1 s; its land
 and the plate's 4.8 s at "Footways people can walk" before the compile. The telemetry now says, on a load given up, the
 plate's own step (`step`, `bar`, `plate`), and on every load how the page was opened (`nav`: a reload is a visitor trying
 again), telemetry version 15.
+
+**The rest of the build and the warm-up (December 2026).** `tools/plate_watch.js` reads the plate in each frame the page
+paints (a poll, and a watch on the page's text, both counted lines that were never on screen). On main after the above,
+phone at 4G: 3.6 s at most from the packs decoded to built, 4.8 s from built to the first frame, at "Footways people can
+walk" and then at one step of the bar while the warm-up's first compile waited on the GPU. The parks are a step of the
+terrain's, and the warm-up's bar moves with what is done (the game's own build after the footways was named and yielded in
+four steps too, and taken out again: the yields let the hero level's pictures in before the title, and a phone's title beat
+went over its GPU budget by 1 to 2 MB on the runners, budget2 and budget3; nothing new comes in under the title on a phone): the first compile's slices and its wait on the GPU, the
+second compile, the vertex buffers (world.js `compile` and `uploadBuffers` report `progress`), each weighted by its time,
+never back and never full before the first frame, whose line is "Drawing the first view". After: 2.8 s and 2.0 s.
+
+`tools/check.sh` mem fails a stand over 5.5 s (`PLATE_STILL`) from the packs decoded to the first frame, on a phone at 4G
+(the runners are about a third slower than here); counterexample `mem.plate_still`, the terrain's steps taken out, 6.3 s.
+Left: the first frame's own stand (4.2 s here: the gate waits for a frame with nothing left out) and the long tasks
+themselves, the longest 1.5 to 1.9 s (the walk's grid in nav.js, the junctions' signal heads, the trees' atlas, the first
+compile's waits on the GPU): breaking them into slices is the next step toward 2 s.
