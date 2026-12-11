@@ -103,7 +103,26 @@ mostly clean: what fails is mostly real. What it points at:
 
 ## 3. The metrics ledger
 
-(Landed separately.)
+An edit is not an improvement until a number says so, against more than one reading (arXiv 2610.18813). The checks
+already measure each beat's GPU memory, draws and triangles on a phone and on the medium tier, each beat's frames, and
+how long each play and each shard took; they read them once against a budget and threw them away, and the phone's
+beats were not even kept as an artifact. Now:
+
+- every shard of main writes its numbers (`python3 tools/metrics.py collect`, an artifact `metrics-<shard>`), the
+  phone's beat counts are kept with the medium tier's, and a job `metrics` appends one line per commit of main to
+  `metrics.jsonl` on the branch `check-metrics` (made from the runners' history the first time) and writes the commit's
+  numbers against the trend in the run's summary. It tells; it does not fail the run;
+- `python3 tools/metrics.py trend [--last N]` holds each number against the median of the ten commits before it: a
+  regression is worse by more than max(3 MADs, 5 %), and one that holds over the next commit is a shift. What holds still
+  from run to run is held (a shard's highest beat GPU memory, its draws and triangles summed); a beat's own count swings
+  by a third as the crowd moves through it, and times wander with the runner, so those are told, not failed on.
+
+Backfilled when it was built: 405 commits of main (16 November to 10 December 2026), 149,707 numbers, from each run's
+shard times (90 days of jobs) and the budget and hitch artifacts still kept (30 days). Over the last 60 commits it
+flags 4, all one shift: the medium tier's frame 7 triangles (`budgetm3`, summed over its beats) rose 5 to 9 % across
+far-tone (17d5d78a), car-radio (b278fca6, held over the next commit), cam-ceiling (87ace827) and main-red-5 (2d757bcd),
+to 78.7 million against 71.6 before them. That ledger is also the fitness signal an evolutionary search over the
+page's settings (ShinkaEvolve, OpenEvolve) would need; none is run yet.
 
 ## 4. The playbook
 

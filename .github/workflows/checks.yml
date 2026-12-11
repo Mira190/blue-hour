@@ -16,7 +16,7 @@ on:
     # (main: the full tier after landing. Any other branch: its checks before landing, the fast tier tools/check.sh
     # routes for it, a runner a target, so that a session's machine does not play them two at a time; docs/CHECKS.md,
     # "Before landing, on the runners")
-    branches: ['**', '!live', '!check-passes', '!mutants/**']
+    branches: ['**', '!live', '!check-passes', '!check-metrics', '!mutants/**']
   workflow_dispatch:
     inputs:
       targets:
@@ -187,7 +187,22 @@ jobs:
           # (main's shards store their passes to share them; a branch's reads main's, which a store of its own would
           # shut out: tools/check_cache.py)
           [ "$GITHUB_REF" = refs/heads/main ] && export CHECK_STORE="$RUNNER_TEMP/passes"
+          echo "T0=$(date +%s)" >>"$GITHUB_ENV"
           CHECK_JOBS=1 CHECK_OUT="$RUNNER_TEMP/check" tools/check.sh "$TARGET"
+      # (the numbers the shard measured, for the metrics ledger: each beat's memory, draws and triangles, its frames,
+      # how long each play and the shard took; tools/metrics.py, docs/LEARNING.md "The metrics ledger")
+      - name: Metrics
+        if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: SHARD_S=$(( $(date +%s) - ${T0:-$(date +%s)} )) python3 tools/metrics.py collect "$RUNNER_TEMP/check" "$TARGET" || true
+      - uses: actions/upload-artifact@v4
+        if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          name: metrics-${{ matrix.target }}
+          path: ${{ runner.temp }}/check/metrics.json
+          if-no-files-found: ignore
+          retention-days: 7
       # (a branch's shard's lines, for the result its session waits on: the job "result" below)
       - uses: actions/upload-artifact@v4
         if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push'
@@ -217,7 +232,7 @@ jobs:
           name: hitch-${{ matrix.target }}
           path: |
             ${{ runner.temp }}/check/*-hitch.jsonl
-            ${{ runner.temp }}/check/budgetm*-budget.jsonl
+            ${{ runner.temp }}/check/budget*-budget.jsonl
           if-no-files-found: ignore
           retention-days: 30
       - uses: actions/upload-artifact@v4
@@ -275,6 +290,40 @@ jobs:
             -m "Main's passes at ${GITHUB_SHA:0:8}" -m "What each of main's checks read and ran at its last pass, for tools/check_cache.py (docs/CHECKS.md, Main's passes, shared)."
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" check-passes
           ls -la
+
+  # The metrics ledger (docs/LEARNING.md): one line for this commit of main, the numbers its shards measured, appended to
+  # metrics.jsonl on the branch check-metrics (made from the runners' history the first time: tools/metrics.py backfill),
+  # and the commit's numbers against the trend in the run's summary. It tells, it does not fail the run.
+  metrics:
+    needs: [plan, shard]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.shard.result != 'cancelled'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: metrics-*
+          path: metrics-in
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir ledger
+          if git fetch -q --depth 1 origin check-metrics 2>/dev/null; then git archive FETCH_HEAD | tar -x -C ledger
+          else MINE_REPO="$GITHUB_REPOSITORY" python3 tools/metrics.py backfill ledger/metrics.jsonl || true; fi
+          AT=$(date -u +%Y-%m-%dT%H:%M:%SZ) python3 tools/metrics.py append metrics-in ledger/metrics.jsonl
+          { echo '### Metrics against the trend'; echo '```'; python3 tools/metrics.py trend ledger/metrics.jsonl | grep -v '^note\|^better' | tail -40 || true; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          echo '{ "git": { "deploymentEnabled": false } }' > ledger/vercel.json
+          cd ledger
+          git init -q -b check-metrics
+          git add -A
+          git -c user.name=Mira190 -c user.email=163523387+Mira190@users.noreply.github.com commit -q \
+            -m "Main's metrics at ${GITHUB_SHA:0:8}" -m "The numbers main's checks measured, a line a commit, for tools/metrics.py (docs/LEARNING.md, The metrics ledger)."
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" check-metrics
 
   # A branch's result, where its session's tools/check.sh waits for it (docs/CHECKS.md, "Before landing, on the
   # runners"): every shard's lines and the verdict, one commit under the ref refs/checks/<commit checked>, which a
