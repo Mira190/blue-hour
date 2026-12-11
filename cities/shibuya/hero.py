@@ -558,8 +558,8 @@ class Level:
                         self.paint(P.xy(d, 0.0), P.xy(d + 5.0, 0.0), 0.15)
                         d += 10.0
 
-    def traced(self):
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "terminal_paint.json")
+    def traced(self, name="terminal_paint.json"):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
         return json.load(open(path)) if os.path.exists(path) else {}
 
     def stand(self):
@@ -571,12 +571,15 @@ class Level:
         return Polygon(sol[0] + sol[1][::-1]).buffer(0)
 
     def traced_paint(self):
-        """The bus stand in front of Hachiko as the 2023 orthophoto has it (cities/shibuya/terminal_paint.json):
+        """The bus stand in front of Hachiko as the 2023 orthophoto has it (cities/shibuya/terminal_paint.json), and the
+        east exit's bus apron's lanes (apron_paint.json):
         one asphalt plain laid out in paint, solid lines round where the buses stand, a dotted lane edge, a hatched
         wedge. Without it the stand read as a dead end of bare asphalt (issue 213)."""
         from shapely.geometry import LineString, Polygon
         T = self.traced()
-        for co in T.get("solid", []):
+        # and the east exit's bus apron, its taxi and bus lanes' paint (apron_paint.json, traced as the stand was): each
+        # line on whichever level's asphalt it falls, paint() keeping it to that level's own
+        for co in T.get("solid", []) + self.traced("apron_paint.json").get("solid", []):
             for a, b in zip(co[:-1], co[1:]):
                 self.paint(np.asarray(a, float), np.asarray(b, float), 0.15)
         for co in T.get("dotted", []):                   # the bay edge: dashes 0.5 m long every 1.1 m, 0.2 m wide
