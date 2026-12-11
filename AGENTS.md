@@ -19,8 +19,8 @@
   source and the fallback: a new player-facing word goes into `web/i18n/en.json` as a key with its English, and its
   Chinese and Japanese beside it (`tools/i18n_check.py` fails on a key one language lacks). Reply to the owner in Chinese.
 - Keep the names of coding tools and assistants out of repository files.
-- No other game is named anywhere in the repository (the owner's rule, December 2026): code, comments, docs, data and
-  the words in every language. A reference is described by its design in our own words (`tools/game_titles.py`).
+- No other game is named anywhere in the repository (the owner's rule, December 2026), in any file or language: a
+  reference is described by its design in our own words. Held by static `titles` (`tools/game_titles.py`); L21.
 - Never put the owner's email or other personal details in a request or a file. A User-Agent
   names the project and its URL.
 
@@ -199,12 +199,10 @@ The owner should not be the one who finds the bug.
   `tools/story_play.js` does. Stills force the desktop tier; a software renderer picks the low
   one for itself.
 - Say what you could not check: a real GPU, WebGPU, Safari or iOS.
-- On a phone every sound is made on the audio thread. iOS plays Web Audio in blocks of 2.7 ms, and anything the sound
-  waits on from another thread is starved by a busy page and heard as crackle: twice the owner's iPhone found it first
-  (the Stop's AudioWorklet, then the reverbs' long convolutions). No AudioWorklet, ScriptProcessorNode, second
-  AudioContext or media element brought into the context, and no ConvolverNode outside `audio.js` `reverb()`, which keeps
-  a phone's within WebKit's realtime limit (docs/SOUND.md, "Every sound on the audio thread"). `tools/check.sh` holds this
-  (`tools/audio_thread_check.py`, and the `audio` target).
+- On a phone every sound is made on the audio thread: no AudioWorklet, ScriptProcessorNode, second AudioContext, media
+  element brought into the context, or ConvolverNode outside `audio.js` `reverb()`. A sound waiting on another thread
+  is starved by a busy page and heard as crackle (the owner's iPhone, twice). Held by static `audio_thread` and the
+  `audio` target; docs/LESSONS.md L03, docs/SOUND.md.
 - On an iPhone a late render is not a click but noise: the page's audio thread and the output are a ring apart in two
   processes with one 2.7 ms block in hand, and iOS 27 plays the output's stale buffer for a block that came late (WebKit
   bug 320149; the third time the owner's iPhone found the opening's noise, issue 166). A lighter graph does not fix what
@@ -245,8 +243,8 @@ The owner should not be the one who finds the bug.
     nothing;
   - make one change with the editor's own edit, which says at once when it does not apply; keep a script for
     changes that have to be made together, check every anchor before writing any file, and print the one that failed;
-  - a replacement never ends in a `//` comment unless it ends its line in the file: put into the middle of a line it
-    comments out the rest of that line (this broke the game's script five times; `tools/midline_comment.py`, a static check, fails on code after a comment's aside);
+  - a `//` comment put into the middle of a line comments out the rest of it (five times the game's script): held by
+    static `midline`, L01;
   - chain what depends on the edit with `&&`, and after a batch look for one of its own new lines (`grep -c`) before
     running, packing or filming anything on top of it;
   - a pass that only looked right because the edit never landed is the worst outcome: when a still shows no change,
@@ -299,13 +297,12 @@ thirty is drawn). So:
   So run plain `tools/check.sh` rather than naming targets, and read its lines: each check kept or played says why
   (`python3 tools/check_cache.py why story2` for all of it). When main moves, merge it and run `tools/check.sh` again:
   it is the static checks unless main changed a function you changed.
-- **Keep to the seams.** A new script under `web/` is given its part in `contracts/parts.json`, and a name asked of
-  another part is added there (`python3 tools/seams.py --write`): the static checks fail otherwise (docs/SEAMS.md). A
-  people's model that gives what `contracts/people.json` asks, and a hero level whose names and ground are as they
-  were, are looked at and weighed, and the beats that draw them counted; the story is not decided again. The offers in `contracts/parts.json` are written by the tool, so when a
-  merge conflicts there take either side and run `python3 tools/seams.py --write`. `game.js` is being cut into parts
-  (`tools/cut.js`; `pilot.js`, `rides.js`, `routeline.js` so far): inside a part the game's names are `g.name`, and a
-  name not yet handed over is added where `game.js` makes the part.
+- **Keep to the seams.** A new script under `web/` has its part in `contracts/parts.json`, a name asked of another part
+  is added there (`python3 tools/seams.py --write`; on a merge conflict there take either side and run it again), and
+  inside a part of `game.js` cut by `tools/cut.js` the game's names are `g.name` (a name not yet handed over is added
+  where `game.js` makes the part). A people's model that gives what `contracts/people.json` asks, and a hero level whose
+  names and ground are as they were, are looked at and weighed and their beats counted; the story is not decided again.
+  Held by static `seams`; docs/SEAMS.md, docs/LESSONS.md L23.
 - **Keep the context light.** A still or a log read into the conversation stays in it for every later step: look at a
   contact sheet of stills (`tools/contact_sheet.py`), and read logs through `grep` or `tail`.
 
@@ -343,10 +340,9 @@ thirty is drawn). So:
   liveries, its helicopter registration, its taxis' and buses' colours, the player's car
   (`game.vehicles.car`), the side of the road it keeps to in `game.keep`, and its tree species
   in `trees.mix`, all in `cities/shibuya/city.json`.
-- The shared models are meshopt-compressed (`EXT_meshopt_compression`) as the last step of each build
-  script (`pipeline/meshopt.py`, needs Node); `tools/check.sh` fails on one that is not. A model
-  written another way: `node pipeline/meshopt_glb.mjs <file.glb>`. Every `GLTFLoader` the page makes
-  has three.js's `MeshoptDecoder` set (`web/index.html`).
+- The shared models are meshopt-compressed as the last step of each build script (`pipeline/meshopt.py`; another model:
+  `node pipeline/meshopt_glb.mjs <file.glb>`), and every `GLTFLoader` the page makes has `MeshoptDecoder` set. Held by
+  static `meshopt`; docs/LESSONS.md L24.
 - The trains (`web/assets/vehicles/railstock.glb`, the stock of the lines through Shibuya) are built by
   `python blender/build_railstock.py`; `web/game/trains.js` runs them, and docs/RAIL.md holds the real lines they
   are built from.
