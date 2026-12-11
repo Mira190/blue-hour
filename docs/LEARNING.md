@@ -126,7 +126,20 @@ page's settings (ShinkaEvolve, OpenEvolve) would need; none is run yet.
 
 ## 4. The playbook
 
-(docs/LESSONS.md: landed separately.)
+AGENTS.md was grown by hand, a paragraph per incident, to 391 lines and 34,000 bytes: every session reads all of it,
+and a lesson's cause, its bites and its enforcement were mixed into the instruction. docs/LESSONS.md is now the ledger,
+the ACE way: 28 lessons, each with an id, its cause, where it bit and what enforces it, changed only by itemised deltas
+(add, bite, enforce, retire), never rewritten whole. When it was made, 18 were held by a static check, 6 by a browser
+check or a tool (the job runner, the players' query), and 4 by prose alone, each owed a check: a batch of scripted
+edits landing whole (L02), a pose laid over an animation (L05), a check passing on no input (L09), a spread over a large
+array (L28).
+
+AGENTS.md is curated against it: a lesson fully held by a static check keeps one line, pointing to its check and its
+ledger id, with the failure mode kept (what broke and who heard it). Most of AGENTS.md is process that no check holds
+(how to land, how long a check takes, what the owner asked for), so the cut is small: the first proposal takes it from
+34,393 to 33,757 bytes (−1.8 %), in four bullets (the audio thread, the seams, meshopt, other games' names) and one
+sub-bullet (a comment mid-line). It is the owner's rule file, so the diff goes to the coordinating session before it
+lands.
 
 ## 5. Players as the outer signal
 
