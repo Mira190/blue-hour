@@ -1101,10 +1101,14 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       // the nearest kerb at your level; or, where that is more than twice as far, one down (or up) a
       // slope from you (Melbourne's Federation Square is raised above the streets round it); with none
       // at your level at all, none (a road a level up or down may be no way there)
-      const skip = within != null ? i => group[i] !== within : cutOff;
+      // (nor a road shut to cars both ways at this hour: a bus terminal's lane, pipeline/bus_ways.py, is the nearest road to
+      // much of a station's square, and your car called there stopped where its route, which keeps off it, ended, 45 m
+      // from you: main's walk4, December 2026)
+      const shut = i => !!(net.shutNow && L[i].tb && net.shutNow(i, 1) && net.shutNow(i, -1));
+      const skip = within != null ? i => group[i] !== within || shut(i) : i => cutOff(i) || shut(i);
       let q = net.nearest(x, y, maxD, z, 3.5, 0, skip);
       if (q && z != null && q.d > 20) { const sl = net.nearest(x, y, q.d / 2, z, 3.5, 0.1, skip); if (sl) q = sl; }
-      if (!q && within == null) q = net.nearest(x, y, maxD, z, 3.5);
+      if (!q && within == null) q = net.nearest(x, y, maxD, z, 3.5, 0, shut);
       if (!q) return null;
       net.at(q.line, q.s, tmp);
       const side = (x - tmp.x) * -tmp.hy + (y - tmp.y) * tmp.hx; // > 0: (x, y) is left of the line's direction
