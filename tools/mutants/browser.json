@@ -127,6 +127,22 @@
   ]
  },
  {
+  "name": "look.stop_near",
+  "check": "look",
+  "why": "what hangs in the stopped air drawn whatever its size on the screen (stopfx.js oeNear): a handbill half a metre off a film's camera fills a phone's frame, grey and blocky (the first-minute session's stills, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/stopfx.js",
+    "old": "transformed *= oeNear();",
+    "new": "transformed *= 1.0;"
+   }
+  ],
+  "serve": true,
+  "timeout": 300,
+  "run": "xvfb-run -a node tools/stop_near.js 390x844",
+  "expect": "FAIL stop_near"
+ },
+ {
   "name": "look.meshopt",
   "check": "look",
   "why": "the page's model loader without its meshopt decoder: every compressed model fails to load",
