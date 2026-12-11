@@ -3201,5 +3201,11 @@
   "world.load.landmarks": "ランドマークを建てています",
   "world.load.lights": "街灯、交通、ビルの明かり",
   "world.load.woods": "公園と木陰",
-  "game.load.first_view": "最初の景色を描いています"
+  "game.load.first_view": "最初の景色を描いています",
+  "game.load.junctions": "交差点の信号と車線",
+  "game.load.trains": "電車と駅",
+  "game.load.people": "通りの人々",
+  "game.load.story": "今夜の目印と物語の場所",
+  "game.load.first_view_wait": "最初の景色を描いています：あと {n} 点を仕上げ中",
+  "world.load.pictures": "海と遠くの土地の画像をダウンロード中"
 }
