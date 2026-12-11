@@ -1,0 +1,315 @@
+[
+ {
+  "name": "static.voice",
+  "check": "static/voice",
+  "why": "a character's line that talks about the map's data, not the place (issue 87): Aoi telling you the buildings were rebuilt from PLATEAU's open data",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "This October the pilgrims are everywhere.",
+    "new": "This October the pilgrims are everywhere, and every building here was rebuilt from PLATEAU's open data."
+   }
+  ]
+ },
+ {
+  "name": "static.i18n_pick",
+  "check": "static/i18n_pick",
+  "why": "the language pick stops at the first of the system's languages that is none of the three and takes English: a French reader with Japanese second gets English",
+  "edits": [
+   {
+    "file": "web/i18n.js",
+    "old": "if (l === 'en' || l.startsWith('en-')) return 'en';",
+    "new": "return 'en';"
+   }
+  ]
+ },
+ {
+  "name": "static.cjkfloor",
+  "check": "static/cjkfloor",
+  "why": "a size under 14 px set in story.css and cjk.css not made again: the film's caption at 12 px in Chinese and Japanese",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": "#g-story-mov p { bottom: calc(8.5vh + 18px); width: calc(100% - 32px); font-size: 15px; }",
+    "new": "#g-story-mov p { bottom: calc(8.5vh + 18px); width: calc(100% - 32px); font-size: 12px; }"
+   }
+  ]
+ },
+ {
+  "name": "static.i18ntext",
+  "check": "static/i18ntext",
+  "why": "a new kind of words added to the map's data under a key neither list places: the guide's motto never asked of a translator",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"role\": \"Shibuya guide 渋谷の案内人\",",
+    "new": "\"role\": \"Shibuya guide 渋谷の案内人\",\n        \"motto\": \"Ask me anything about the crossing.\","
+   }
+  ]
+ },
+ {
+  "name": "static.i18n",
+  "check": "static/i18n",
+  "why": "a Japanese line left in English: the long date in October as the English has it",
+  "edits": [
+   {
+    "file": "web/i18n/ja.json",
+    "old": "\"dyn.game.date.long.10\": \"10月{d}日\",",
+    "new": "\"dyn.game.date.long.10\": \"{d} October\","
+   }
+  ]
+ },
+ {
+  "name": "static.goals",
+  "check": "static/goals",
+  "why": "a visit met from a car: the step to stand somewhere on foot ticked off by driving past it",
+  "edits": [
+   {
+    "file": "web/game/goals.js",
+    "old": "return w.mode === 'foot' && (!s.after_dark",
+    "new": "return (!s.after_dark"
+   }
+  ]
+ },
+ {
+  "name": "static.pack",
+  "check": "static/pack",
+  "why": "game.json changed and game.bin not packed again: the page loads the words and places as they were",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "This October the pilgrims are everywhere.",
+    "new": "This October the pilgrims are everywhere tonight."
+   }
+  ]
+ },
+ {
+  "name": "static.pack_decode",
+  "check": "static/pack_decode",
+  "why": "the browser's decoder reads the quantised columns at single precision: every coordinate a hair off its JSON",
+  "edits": [
+   {
+    "file": "web/pack.js",
+    "old": "f[i] = v[i] / s;",
+    "new": "f[i] = Math.fround(v[i] / s);"
+   }
+  ]
+ },
+ {
+  "name": "static.bake",
+  "check": "static/bake",
+  "why": "the set-up's BAKE_V bumped (what the bake means changed) and setup.bin not baked again: the page reads a stale set-up",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "const BAKE_V = 1, bakeQ",
+    "new": "const BAKE_V = 2, bakeQ"
+   }
+  ]
+ },
+ {
+  "name": "static.vis",
+  "check": "static/vis",
+  "why": "the occluders not shrunk by the sweep's margin: a camera moved a few metres from the eye the answer was made for sees what was reported hidden (occluder shrinking, issue 358)",
+  "edits": [
+   {
+    "file": "web/visibility-sweep.js",
+    "old": "const e = shrink(M.base, M.w, M.h, k);",
+    "new": "const e = shrink(M.base, M.w, M.h, 0);"
+   }
+  ]
+ },
+ {
+  "name": "static.visdraw",
+  "check": "static/visdraw",
+  "why": "a draw from the game's own camera taken as judged wherever it stands: a film's director moves it 450 m up and the low blocks are gone (issue 279)",
+  "edits": [
+   {
+    "file": "web/visibility.js",
+    "old": "o = !covers(x, y, z);",
+    "new": "o = cam !== eye && !covers(x, y, z);"
+   }
+  ]
+ },
+ {
+  "name": "static.budget",
+  "check": "static/budget",
+  "why": "a phone's first frame drawing 300 000 triangles over its budget (the far city built on a phone) and the budget not set again",
+  "run": "d=$(mktemp -d); for dev in phone desktop medium; do python3 -c \"\nimport json, sys\nB = json.load(open('tools/budgets/shibuya.json'))[sys.argv[1]]['beats']\nwith open(sys.argv[2], 'w') as f:\n    for n, b in B.items():\n        a = dict(b['at']); px = a.pop('px_x', 0)\n        f.write(json.dumps(dict(still='00-title' if n == 'title' else 'beat' + n.split()[1], fi=-1 if n == 'title' else int(n.split()[1]) - 1, canvas=[1, 1], pass_px=px, scene_px=0, **a)) + '\\n')\n\" $dev $d/$dev.jsonl && python3 tools/beat_budget.py check $d/$dev.jsonl $dev --map shibuya | grep '^FAIL' && exit 1; done; for f in \"$(git rev-parse --git-dir)\"/oe-budget/*.jsonl; do [ -e \"$f\" ] || continue; python3 tools/beat_budget.py check \"$f\" \"$(basename \"$f\" .jsonl | sed 's/.*-//')\" --map shibuya | grep '^FAIL' && exit 1; done; echo \"ok   every beat within its budget as last measured, and every kept play's\"",
+  "edits": [
+   {
+    "file": "tools/budgets/shibuya.json",
+    "old": "\"tris\": 805513,",
+    "new": "\"tris\": 1105513,"
+   }
+  ]
+ },
+ {
+  "name": "static.governor",
+  "check": "static/governor",
+  "why": "the governor's measure a mean of every frame, its hitches with it: a device stepped down at each hitch (issue 184)",
+  "edits": [
+   {
+    "file": "web/quality.js",
+    "old": "WIN = 48, CUT = 8,",
+    "new": "WIN = 48, CUT = 0,"
+   }
+  ]
+ },
+ {
+  "name": "static.guide",
+  "check": "static/guide",
+  "why": "the guide's plan through a held crowd keeps him 0.2 m off a person's middle, not 0.5: he goes through their coats",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "const GRID = 0.35, BODY = 0.5,",
+    "new": "const GRID = 0.35, BODY = 0.2,"
+   }
+  ]
+ },
+ {
+  "name": "static.guide_spin",
+  "check": "static/guide_spin",
+  "why": "the guide turns the shorter way to go on after looking back, not back the way he turned: a whole turn on the spot (issue 283)",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "if (Math.abs(L) > 1.2 && Math.abs(dw) > 1.2) {",
+    "new": "if (false && Math.abs(L) > 1.2 && Math.abs(dw) > 1.2) {"
+   }
+  ]
+ },
+ {
+  "name": "static.midline",
+  "check": "static/midline",
+  "why": "a scripted edit that put an aside mid-line: the guide's turn to the shorter way commented out after it",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "let d = to - s.h; d = Math.atan2(Math.sin(d), Math.cos(d));",
+    "new": "let d = to - s.h; // (the shorter way round) d = Math.atan2(Math.sin(d), Math.cos(d));"
+   }
+  ]
+ },
+ {
+  "name": "static.films",
+  "check": "static/films",
+  "why": "a shot of the walk's opening from the air over too fast to take in (the owner's report of 25 November 2026, issue 229)",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "{\"id\": \"edge\", \"dur\": 6.5, \"type\": \"fly\"},",
+    "new": "{\"id\": \"edge\", \"dur\": 3.0, \"type\": \"fly\"},"
+   }
+  ]
+ },
+ {
+  "name": "static.titles",
+  "check": "static/titles",
+  "why": "another game named in the player's words: the guide's line names the game that drew these streets (issues 293, 300)",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "Ten years since a film and a game drew these streets.",
+    "new_rot13": "Gra lrnef fvapr n svyz naq Gur Jbeyq Raqf Jvgu Lbh qerj gurfr fgerrgf."
+   }
+  ]
+ },
+ {
+  "name": "static.batchframe",
+  "check": "static/batchframe",
+  "why": "the beams' softness turns its normal by instanceMatrix and has no batched case: a train's lamp lit in the batch's frame",
+  "edits": [
+   {
+    "file": "web/lights.js",
+    "old": "\\n  #elif defined(USE_BATCHING)\\n  beamN = mat3(batchingMatrix) * beamN;",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "static.stills",
+  "check": "static/stills",
+  "why": "a harness copies the canvas straight after it set the view: a phone's first still showed the frame before (December 2026)",
+  "edits": [
+   {
+    "file": "tools/camfx_shot.js",
+    "old": "const url = await drawnStill(p);",
+    "new": "const url = await p.evaluate(() => document.getElementById('game-gl').toDataURL('image/png'));"
+   }
+  ]
+ },
+ {
+  "name": "static.rail_step",
+  "check": "static/rail_step",
+  "why": "a ride looks for the guard rails every 0.95 m along a car: a rail's end falls between two looks, across the door's way out (ride2)",
+  "edits": [
+   {
+    "file": "web/game/rides.js",
+    "old": "const RAIL_STEP = 0.25;",
+    "new": "const RAIL_STEP = 0.95;"
+   }
+  ]
+ },
+ {
+  "name": "static.dupkeys",
+  "check": "static/dupkeys",
+  "why": "a hook given twice in one .create(): the second clock replaces the first, the night's minutes given the whole clock",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "fmt: fmtMin, clock: () => clock.min, on: () => !!walk && walkUi.walking });",
+    "new": "fmt: fmtMin, clock: () => clock.min, on: () => !!walk && walkUi.walking, clock: () => clock });"
+   }
+  ]
+ },
+ {
+  "name": "static.take",
+  "check": "static/take",
+  "why": "a harness takes whatever car the prompt says Take for: the car in the next lane taken for the taxi (main's walk4)",
+  "edits": [
+   {
+    "file": "tools/fare_play.js",
+    "old": "if (!a || !a.car || !a.car.taxi) return",
+    "new": "if (!a || !/take/i.test(a.text)) return"
+   }
+  ]
+ },
+ {
+  "name": "static.warmclk",
+  "check": "static/warmclk",
+  "why": "the hailer's warm-up given up on the world's clock: dropped still warming where frames come in big steps (main's walk4)",
+  "edits": [
+   {
+    "file": "web/game/fares.js",
+    "old": "else if (performance.now() - h.wall0 > 20000) dropHail(false, 'warm');",
+    "new": "else if (ctx.clock() - h.t0 > 20) dropHail(false, 'warm');"
+   }
+  ]
+ },
+ {
+  "name": "static.answers",
+  "check": "static/answers",
+  "why": "a harness taps an answer by hand inside hud.js's 350 ms guard: the tap dropped and the talk left open (main's walk2)",
+  "edits": [
+   {
+    "file": "tools/dialogue_check.js",
+    "old": "if (phone) await answer(p, 1, { phone });",
+    "new": "if (phone) await p.tap('#gd-choices button:nth-child(2)');"
+   }
+  ]
+ },
+ {
+  "name": "static.takeover",
+  "check": "static/takeover",
+  "why": "your car's autopilot given a new driver without the car's place: it slides sideways to its lane on the spot (issue 198)",
+  "edits": [
+   {
+    "file": "web/game/pilot.js",
+    "old": "o.drv = OECars.chauffeur(o.C, rt, Object.assign({}, opts, { at: o.drv.st }));",
+    "new": "o.drv = OECars.chauffeur(o.C, rt, opts);"
+   }
+  ]
+ }
+]
