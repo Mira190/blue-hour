@@ -1004,6 +1004,18 @@ part, against the glass's plane and the collision world's walls; it fails on any
 an out dir, stills close and from the chase camera at each, and five with time held.
 
 
+### A pick-up inside a junction's box (December 2026)
+
+`ride_rails` failed on main's runners, the same way on two different commits: ordered from (345, -985), the ride's pick-up
+was 1.5 m into piece 1647, inside junction 802's box by the Scramble. The kerb was looked at for a rail there, 2 m either
+side, and had none; but a car is never stopped in a box, so it stopped short of it, beside Hachiko's rail, `openKerb` found
+no opening within 25 m behind, and its door opened onto the rail (the game's own rail raster had it: `gameRail` true). The
+cause was `cardrive.js` `pickupNear`, which kept a pick-up out of a scramble's box only: now out of every junction's box
+(a piece the junction has for its own, or nearer either end than the junction's stop line there and 3 m), looking out as
+far as its caller does, and `rides.js` `openPlace` moves a pick-up into none. `ride_rails` sweeps 615 places round the
+Scramble for a pick-up in a box: on main's rule 87 of them (its counterexample, which puts that rule back), the one at
+802 the runners found among the kind (from this machine the order from (345, -985) chose another kerb); now none. Its counterexample is `ride.pickup_box`.
+
 ## One body in another (issue 126)
 
 On 21 November 2026 the owner's still of frame 6 showed Kagami and Mr Tanaka in one body on the stone blossom. The play
