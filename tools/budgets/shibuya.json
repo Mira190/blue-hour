@@ -2,30 +2,30 @@
  "desktop": {
   "beats": {
    "title": {
-    "draws": 381,
-    "tris": 2099000,
+    "draws": 421,
+    "tris": 2054000,
     "passes": 17,
     "px_x": 4.38,
-    "tex_n": 146,
-    "tex_mb": 679,
-    "buf_mb": 131.6,
-    "gpu_mb": 839,
-    "js_ms": 92.3,
+    "tex_n": 461,
+    "tex_mb": 1392,
+    "buf_mb": 173.9,
+    "gpu_mb": 1592,
+    "js_ms": 17.4,
     "at": {
-     "draws": 321,
-     "tris": 1873944,
+     "draws": 352,
+     "tris": 1756844,
      "passes": 17,
      "px_x": 4.17,
-     "tex_mb": 658.5,
-     "gpu_mb": 814.5
+     "tex_mb": 1095.1,
+     "gpu_mb": 1294.3
     },
     "noise": {
-     "draws": 20,
-     "tris": 60000,
+     "draws": 23,
+     "tris": 98776,
      "passes": 0,
      "px_x": 0.0,
-     "tex_mb": 2,
-     "gpu_mb": 2
+     "tex_mb": 98.7,
+     "gpu_mb": 98.9
     }
    },
    "frame 1": {
@@ -228,22 +228,22 @@
  "phone": {
   "beats": {
    "title": {
-    "draws": 235,
-    "tris": 635000,
+    "draws": 231,
+    "tris": 674000,
     "passes": 9,
     "px_x": 2.41,
-    "tex_n": 122,
-    "tex_mb": 134,
-    "buf_mb": 48.7,
-    "gpu_mb": 183,
-    "js_ms": 33,
+    "tex_n": 254,
+    "tex_mb": 152,
+    "buf_mb": 71.8,
+    "gpu_mb": 225,
+    "js_ms": 9.2,
     "at": {
-     "draws": 175,
-     "tris": 463227,
+     "draws": 171,
+     "tris": 493675,
      "passes": 9,
      "px_x": 2.29,
-     "tex_mb": 125.5,
-     "gpu_mb": 174.6
+     "tex_mb": 143.8,
+     "gpu_mb": 216.1
     },
     "noise": {
      "draws": 20,
@@ -251,7 +251,7 @@
      "passes": 0,
      "px_x": 0.0,
      "tex_mb": 2,
-     "gpu_mb": 2
+     "gpu_mb": 2.0
     }
    },
    "frame 1": {
