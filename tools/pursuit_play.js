@@ -259,8 +259,9 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       // (held as the game holds a caught or waiting car, its driver's own stop: put back each step instead, it slid through
       // the people walking past and its count ran on into the snatches. Your car kept 20 m behind it, a tailing distance
       // and clear of the 13 m a stood taxi notices: left where it was set down, up to 70 m back, a phone at night lost
-      // sight of the taxi and the tail ended as lost, not as never ending)
-      const r = await playOn('never', "{ S.job.o.hold = true; window.__pp.follow(20); }", 40);
+      // sight of the taxi and the tail ended as lost, not as never ending. And held only once it is 22 m along its way: held
+      // where it set off, 20 m behind it was behind its way's start, round the corner it came from, and the tail ended gone in 9 s)
+      const r = await playOn('never', "{ if (S.job.o.drv.st.s > 22) S.job.o.hold = true; window.__pp.follow(20); }", 40);
       if (r.never) ok(`the check's counterexample: a tail whose taxi is held where it stands is caught as never ended (${r.t} s, ${r.phase})`);
       else fail(`the check's counterexample: a tail whose taxi was held where it stands ended ${r.result}:${r.reason} in ${r.t} s, not caught as never ended`);
       await pp('clear');
