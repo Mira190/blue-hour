@@ -1125,12 +1125,22 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     // does not stop; turned onto the corner and held, the world stops in the finder, and the view is the lens's as it does
     if (s.phase === 'go' && s.beat === 'job') {
       const J = await p.evaluate(() => { const g = window.__game, st = g.story.state, J = st.fr.job; return { ready: !!st.jobReady, at: [J.at[0], J.at[1], g.player.z + 1.3], btn: document.getElementById('g-story-cam').classList.contains('on') }; });
+      // (docs/UX.md F6, the first players on phones, December 2026: the call is said hands-free and the goal says walk and look
+      // while it is said, but on a phone the stick was hidden under every dialog, this one too, and those who began did
+      // nothing after it. On a touch page, while the call runs, the stick is there to walk with)
+      if (w < 500 && !seen.has('job-stick')) {
+        const k = await p.evaluate(() => { const d = window.__game.dlg, e = document.getElementById('gt-joy'), t = document.getElementById('g-touch'); if (!d.free || !t || t.hidden) return null; const r = e && e.getBoundingClientRect(); return { shown: !!e && getComputedStyle(t).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && r.width > 20 && r.height > 20 }; });
+        if (k) {
+          seen.add('job-stick'); console.log(`frame 1: the stick while the call is said: ${k.shown ? 'there' : 'hidden'}`);
+          if (!k.shown) { errors.push('frame 1: the call is said hands-free, and a phone has no stick to walk with while it is (docs/UX.md F6)'); console.log(errors[errors.length - 1]); }
+        }
+      }
       if (!J.ready) { await p.waitForTimeout(500); continue; }
       if (!seen.has('job')) {
-        { // (docs/UX.md F6: the street is the player's at once, and the job's camera theirs within 25 s of it; the call goes on over the play)
+        { // (docs/UX.md F6: the street is the player's at once, and the job's camera theirs within 12 s of it; the call goes on over the play)
           const t = await p.evaluate(() => (window.__jobReadyT != null ? window.__jobReadyT : +(window.__game.story.state.t || 0).toFixed(1)));
           console.log(`frame 1: the camera the player's ${t} s into the job`);
-          if (t > 25) { errors.push(`frame 1: the camera waited ${t} s of the job for the office's call (docs/UX.md F6: 25 s at most)`); console.log(errors[errors.length - 1]); }
+          if (t > 12) { errors.push(`frame 1: the camera waited ${t} s of the job for the office's call (docs/UX.md F6: 12 s at most)`); console.log(errors[errors.length - 1]); }
         }
         if (process.env.FASTJOB) { await frames(20); await snap('1-job-ready'); }
         if (process.env.SLOWJOB) { // (SLOWJOB=1: the camera offered and not taken for 12 s of the story's clock: it must be said in words and the button beat, docs/UX.md F6)
