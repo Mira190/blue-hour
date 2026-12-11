@@ -161,6 +161,7 @@ merges cleanly; a branch that did carries its edit over to the new file by hand,
 | `web/game/cardrive.js`, 9 December 2026 | 613 (your own car, the taxis' fares, the Scramble's boxes, the cars prepared to be taken, the car called; its 17 `let`s the rest reads kept; `carHome()` run after it, `AFTER`) | traffic | 83 | 40 |
 | `web/game/helihome.js`, 9 December 2026 | 159 (the helicopter: made, its pad, its block over the road, its flight home unseen; its 6 `let`s the rest reads kept) | traffic | 24 | 8 |
 | `web/game/seats.js`, 10 December 2026 | 113 (the walk's seats, sitting down and standing up, waiting with someone on Hachiko's wall, the lift's stops; `waitRun`, `liftAt`, `liftTurn`, `liftLeft` kept) | camera | 23 | 9 |
+| `web/game/walkwire.js`, 11 December 2026 | 185 (the walk's hooks into walk.js: the block `if (story && window.OEWalk)`, 31 of 85 commits to `game.js` since 28 November; it gives nothing back) | story | 126 | 0 |
 
 A `let` of a section that the rest of the game reads or sets stays in `game.js` (`KEEP=name`): the part asks for it
 like any other name, through a getter and a setter, so both sides see one variable. Cut several sections from the
@@ -221,7 +222,7 @@ change: a cut waits until they land, or takes the lines round them).
 |---|---|---|---|---|---|
 | cars (your own, taxis' fares) | 613 | 20 | 83, 40 | none | cut: `cardrive.js` |
 | vehicles (the helicopter's home, ferries, trains, rooms, seats, pastimes) | 437 | 17 | 65, 55 | `pastimes` (stage) | the helicopter's home cut: `helihome.js`; the seats and waits: `seats.js`; the rooms round `pastimes` wait for it to land |
-| the walk | 486 | 32 | 87, 54 | its `if (story && OEWalk)` block (online-layer, then-view) | after those land: the block alone was 31 commits |
+| the walk | 486 | 32 | 87, 54 | its `if (story && OEWalk)` block (online-layer, then-view) | the block cut, 11 December: `walkwire.js` |
 | interaction | 471 | 16 | 102, 26 | `currentActionAny` (stage, main-red-4) | after those land |
 | camera shots | 704 | 23 | 303, 20 | `vehicleHudFill` (then-view) | woven: its state gathered first |
 | the loop (`simulate`, `frame`, `rig`) | 1,917 | 37 | 278, 34 | `simulate`, `frame` (three branches) | last: the composition root's own loop |

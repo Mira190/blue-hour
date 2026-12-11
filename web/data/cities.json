@@ -33,8 +33,8 @@
    "scene"
   ],
   "load_bytes": {
-   "model": 4463608,
-   "game": 5094810
+   "model": 4463691,
+   "game": 5094975
   },
   "story": "Blue Hour",
   "story_episode": {
@@ -50,7 +50,7 @@
     -2100,
     450
    ],
-   "bytes": 1897397
+   "bytes": 1897561
   }
  }
 ]

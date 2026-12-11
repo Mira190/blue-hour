@@ -105,6 +105,15 @@ def load(path):
         ps = [Polygon(ring(p[0]), [ring(h) for h in p[1:]]) for p in d.get(kind, [])]
         geo[kind] = unary_union([shapely.make_valid(p) for p in ps]) if ps else Polygon()
     geo["area"] = box(*d["area"])
+    # the raised islands the survey lacks, traced from the orthophoto beside it (road_islands.json): islands, and no
+    # longer carriageway or junction (the east exit's bus apron, which PLATEAU has as one plain of carriageway)
+    extra = os.path.join(os.path.dirname(path), "road_islands.json")
+    if os.path.exists(extra):
+        add = unary_union([Polygon(r).buffer(0) for r in json.load(open(extra, encoding="utf8")).get("islands", []) if len(r) >= 3])
+        if not add.is_empty:
+            geo["island"] = unary_union([geo["island"], add])
+            for kind in ("carriage", "cross"):
+                geo[kind] = geo[kind].difference(add)
     return geo
 
 

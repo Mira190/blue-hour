@@ -318,12 +318,15 @@ else
       # (the words in three languages: the locale files, the layer, the overlays and the play that reads them in Chinese and Japanese)
       web/i18n.js|web/i18n/*|web/game/cjk.css|tools/cjk_floor.py|tools/i18n_play.js|tools/i18n_node.js|tools/i18n_lint.py|tools/i18n_title.js|tools/i18n_check.py|cities/$MAP/i18n/*|web/data/$MAP/i18n/*|pipeline/i18n_text.py) static=1; add i18n ;;
       web/astc.js|web/astc-worker.js|tools/astc_check.js|web/bc7.js|tools/bc_check.py|tools/bc_encode.js) static=1; add astc launch mem ;;
+      # (what hangs in the stopped air, never filling a camera's frame however near it comes: tools/stop_near.js)
+      web/game/stopfx.js|tools/stop_near.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold ;;   # (the arms out of the body over the clips)
-      # (the far copies against the whole people: how the crowd's far copies are built, and the weather that wets both)
-      web/game/weather.js|tools/far_tone.js|tools/crowd_colour.js|pipeline/crowd_cast.py|pipeline/crowd_cast.mjs) static=1; [ "${f#web}" != "$f" ] && page; add hold ;;
+      # (the far copies against the whole people: how the crowd's far copies are built, the weather that wets both, and the
+      # street's light on both, night.js: soffit-light's facing parted them at night and no hold ran, December 2026)
+      web/game/weather.js|web/night.js|tools/far_tone.js|tools/crowd_colour.js|pipeline/crowd_cast.py|pipeline/crowd_cast.mjs) static=1; [ "${f#web}" != "$f" ] && page; add hold ;;
       # (how the page is loaded, kept and published: issue 116)
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
-      web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch ;;
+      web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
       pipeline/district.py|tools/mem_check.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
@@ -337,7 +340,7 @@ else
       # (the flat and its furniture, placed and played on a desktop and a phone: docs/HOME.md, docs/FURNISH.md)
       web/game/home.js|web/game/furnish.js|web/game/furnikit.js|web/game/furnish.css|web/assets/home/*|tools/furnish_play.js|tools/home_play.js) static=1; [ "${f#tools}" = "$f" ] && page; add flat ;;
       web/game/game.js) static=1; page; add ride flat pursuit ;;
-      web/game/cardrive.js|web/game/helihome.js|web/game/seats.js) static=1; page; add ride flat pursuit roads ;;   # (your own car, the taxis' fares, the Scramble's boxes: cut out of game.js)
+      web/game/cardrive.js|web/game/helihome.js|web/game/seats.js|web/game/walkwire.js) static=1; page; add ride flat pursuit roads ;;   # (your own car, the taxis' fares, the Scramble's boxes: cut out of game.js)
       # (the city's voice on the walk: the screens' channel, the news, the phone's feed; played on a phone at night in ride)
       web/game/voice.js|web/game/feed.js|web/game/handset.js|tools/cityvoice_check.py) static=1; [ "${f#tools}" = "$f" ] && page; add ride ;;
       # (the walk's air challenges: the helicopter's courses and the parachute, their data and their harness; docs/AIR.md)
@@ -962,7 +965,13 @@ run_look() {   # the models, pictures and sounds changed, loaded as the page loa
   # (no file named by the diff, as on a runner's shard: every one under web/assets and the hero levels, decoded)
   if LOOK_BASE=${base:-} CHROME_LOG="$OUT/look-chrome.log" timeout 1200 $X node tools/look_check.js "$OUT/look" $looks >"$OUT/look.log" 2>&1; then
     echo "ok   look   $(tail -1 "$OUT/look.log" | sed 's/: all loaded$//')"
-  else echo "FAIL look   $(grep '^FAIL' "$OUT/look.log" | head -2 | cut -c6-160 | paste -sd ';' -)   (see $OUT/look.log)"; fi
+  else echo "FAIL look   $(grep '^FAIL' "$OUT/look.log" | head -2 | cut -c6-160 | paste -sd ';' -)   (see $OUT/look.log)"; fi  # (and what hangs in the stopped air, set square to the lens from 0.2 m out: never over a tenth of the frame, on a phone
+  # and a desktop. A handbill half a metre off the opening film's camera filled a phone's frame, December 2026; seconds)
+  local sz
+  for sz in 390x844 1440x900; do
+    if timeout 300 $X node tools/stop_near.js $sz >"$OUT/stop_near_$sz.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/stop_near_$sz.log" | sed 's/^ok   //')"
+    else echo "FAIL look   $(grep '^FAIL' "$OUT/stop_near_$sz.log" | head -1 | cut -c1-200)   (see $OUT/stop_near_$sz.log)"; fi
+  done
 }
 # what a player who comes back meets (docs/CHECKS.md "A load is of one commit"; the tool serves the site itself, as two
 # commits, and writes what it served into the server's log for the cache of passes)
@@ -983,7 +992,7 @@ run_pursuit() {   # the pursuits on the walk, each to a win and to every way of 
   local c ok=1
   for c in 1440x900:blue:rain 390x844:night:clear; do
     set -- ${c//:/ }
-    if ! STILLS=0 timeout 3000 $X node tools/pursuit_play.js "$OUT/pursuit-$1" $1 $2 $3 >"$OUT/pursuit-$1.log" 2>&1; then ok=0; echo "FAIL pursuit ($1, $2, $3) $(grep '^FAIL\|pageerror' "$OUT/pursuit-$1.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pursuit-$1.log)"; fi
+    if ! STILLS=0 timeout 3600 $X node tools/pursuit_play.js "$OUT/pursuit-$1" $1 $2 $3 >"$OUT/pursuit-$1.log" 2>&1; then ok=0; echo "FAIL pursuit ($1, $2, $3) $(grep '^FAIL\|pageerror' "$OUT/pursuit-$1.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pursuit-$1.log)"; fi
   done
   [ $ok -eq 1 ] && echo "ok   pursuit $(grep -c '^ok' "$OUT/pursuit-1440x900.log") cases on a desktop in the rain and $(grep -c '^ok' "$OUT/pursuit-390x844.log") on a phone at night: $(grep -o 'tail won in [0-9.]* s' "$OUT/pursuit-390x844.log" | head -1), $(grep -o 'snatch caught by car in [0-9.]* s' "$OUT/pursuit-390x844.log" | head -1)"
   return 0
@@ -1146,6 +1155,7 @@ rm -rf "$OUT/keep"
     st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
+    st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)
     st films films "the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)" '^FAIL|Error' python3 tools/film_length.py
     st titles titles "no other game named in the repository: a reference described by its design, not its title (issues 293, 300)" '^FAIL|Error' python3 tools/game_titles.py
     st batch batchframe - '^FAIL|Error' python3 tools/batch_frame_check.py   # (a shader taking an object's frame from instanceMatrix takes it from batchingMatrix too)

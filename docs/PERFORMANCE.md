@@ -4167,3 +4167,47 @@ issue 259), the name's key the fallback.
 `tools/mem_check.js` fails a phone's load with a program compiled from a text another has (`MEM_DUP`, 0). Not measured:
 what a program holds in an iPhone's GPU process, and whether the lost contexts go with it; the telemetry's `gl_lost` after
 the deploy says (`progs`). Left open: the people's programs (two each, the dress's copy), the weather's options in the key.
+## The trains after the title on a phone (December 2026)
+
+The players' loads (docs/PLAYERS.md): a phone's view loaded for 69 % of visitors, most who left went during the load
+(median 17.3 s), and an iPhone's `load` moved 18.3 MB in 23.3 s, its `built` 10.6 s after its packs were decoded: the
+network is what a phone's title waits on. `tools/first_load.js phone 4g` (GZ=1): 24.4 MB in 338 files before the title.
+The trains' cars (`railstock.glb`, 2.6 MB) were among it, asked for as the trains were made in the build and listed in the
+phone's preload (`first.json`), though no train is in the title's shot and the box models stand in until they come.
+
+On a phone (`quality.js` lean) the trains are made `lazy` now: their model is asked for in the late queue after the film,
+after the people and the cars (`game.js` afterPlayable, step `late trains`; trains.js `wantModels`); a desktop asks for it
+as before. The phone's preload lists were written again (`tools/first_load.js phone none --write`, levels 2 and 3).
+
+| `tools/first_load.js phone 4g`, GZ=1, llvmpipe | main | after |
+|---|---|---|
+| before the title | 24.4 MB, 338 files | 21.8 MB, 336 files |
+| title (s; the software renderer's warm-up decides it here) | 41.8, 40.5 | 36.8, 44.1 |
+
+At the iPhone's 6.3 Mbps, 2.6 MB is about 3.3 s of the network before the title. The opening film's stills on a phone are
+the same (no train is in its shots). Not measured: a real phone's title; the telemetry's `load` after the deploy (`kb`,
+`build_ms`) says.
+
+## The plate during a phone's build (December 2026)
+
+The players' closed loads (the learning loop's read of PostHog, 30 days): of 31 loads a visitor left before the view was
+ready, the largest group was phones, the page in view, between the packs decoded and the build done, a median 2.7 s into
+that stage; half came back within two minutes. `tools/plate_watch.js` records what the plate shows every 100 ms with the
+load's stages and the main thread's long tasks. On a phone at 4G (llvmpipe) the plate stood on "Draping aerial imagery on
+the terrain" at 35 % for 6.3 s while the terrain, the water's edge, the ground and the sea were made, in tasks of up to
+1.6 s: a bar that does not move for six seconds reads as a page that has stopped.
+
+The build now names those steps (the water's edge, the ground under the streets, the sea and the land beyond) and yields
+a painted frame before each (world.js `painted`: the next frame, or 50 ms where a tab put away draws none; `idle()` gave
+the page no frame). The loader's lines that world.js wrote in English are in the three languages now (`world.load.*`,
+`world.stage.*`).
+
+| `tools/plate_watch.js phone 4g`, llvmpipe | main | after |
+|---|---|---|
+| packs decoded to built: the plate's longest stand | 6.3 s | 3.3 s |
+| that stage's longest task | 1.6 s | 1.8 s |
+
+Left: the long tasks themselves (the walk's grid, `nav.js` create, 1 s; its landmarks' cells 0.6 s; the night's lights 0.5 s),
+and the plate's 4.8 s at "Footways people can walk" before the compile. The telemetry now says, on a load given up, the
+plate's own step (`step`, `bar`, `plate`), and on every load how the page was opened (`nav`: a reload is a visitor trying
+again), telemetry version 15.
