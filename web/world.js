@@ -1553,13 +1553,24 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     // On a phone's game (quality.js lean) a geometry's arrays go once the GPU has them, its bounds taken first: the
     // ground's tiles held 30 MB of the page for nothing in Shibuya (the game reads heights from the terrain grid, and
     // only the model viewer casts a ray at the ground). A lost context there reloads the page (see lean).
-    const shed = g => {
+    // (and what made it is kept, remake(): after a lost context the arrays are made again from what the page still holds,
+    // sent, and let go of again, so that a phone's context is restored in place rather than the page loaded again)
+    const regen = [];
+    const shed = (g, remake = null) => {
       if (!(LEAN && game) || !g || !g.attributes.position || !g.attributes.position.count) return g;
       if (!g.userData.bounds) { g.computeBoundingSphere(); g.computeBoundingBox(); } // (a chunk keeps its own: chunkGeo)
       const go = function () { this.array = null; };
       for (const a of Object.values(g.attributes)) a.onUpload(go);
       if (g.index) g.index.onUpload(go);
+      regen.push({ g, remake });
       return g;
+    };
+    // a geometry's arrays from a fresh build of it, into the attributes the GPU's buffers are made from again
+    const refill = (g, f) => {
+      if (!f) return false;
+      for (const [k, a] of Object.entries(g.attributes)) { const b = f.attributes[k]; if (!a.array && b) { a.array = b.array; a.needsUpdate = true; } }
+      if (g.index && !g.index.array && f.index) { g.index.array = f.index.array; g.index.needsUpdate = true; }
+      return Object.values(g.attributes).every(a => a.array) && (!g.index || g.index.array);
     };
     // A geometry's triangles cut into squares of `size` metres by where each lies, each square a geometry of its own over
     // the same vertices (shared attributes, sent once), with its own bounds for the frustum (game.js fineTile). null where there is nothing to cut.
@@ -1584,10 +1595,10 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
         return q;
       });
     }
-    function groundMesh(g, material) {
-      const m = new THREE.Mesh(shed(g), material);
+    function groundMesh(g, material, remake = null) {
+      const m = new THREE.Mesh(shed(g, remake), material);
       m.userData.oeStill = true; // (it never moves: the rain's cover map keeps it, weather.js occStill)
-      if (g.userData.underlay) m.add(new THREE.Mesh(shed(g.userData.underlay), quayBed));
+      if (g.userData.underlay) m.add(new THREE.Mesh(shed(g.userData.underlay, remake && (() => { const f = remake(); return f && f.userData.underlay; })), quayBed));
       return m;
     }
     const photoTex = img => {
@@ -1630,7 +1641,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
       else tex = photoTex(null);
       // (not cut as the near tiles are, game.js fineTile: measured, the far tiles cut into squares of 500 m were 33 draws
       // for 36,000 triangles where whole they are 3 for 54,000)
-      const m = groundMesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0 }));
+      const m = groundMesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0 }), () => tileGeometry(t, D.drawT || T, game ? 0.3 : 0));
       shown.push(pics.tiles[i].then(async img => {
         if (!pics.overview) tileLoaded(img);
         if (!img) return;
@@ -1687,6 +1698,18 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
       });
     }
     if (stream) groundKeep(...(groundAt || [0, 0]), true);
+    // after a lost context: a tile whose own picture was let go once sent has nothing to send again; its overview part is
+    // drawn meanwhile, and its picture read again from the browser's cache and sent as a tile coming back among the nearest
+    const groundBack = () => {
+      if (!stream) return;
+      // (by the texture's own picture, not the stream's: a tile let go of and read again since has a new picture while
+      // the texture sent still holds the one let go of, its address taken away, dropPicture)
+      scene.ground.forEach((t, i) => {
+        const own = stream.own[i], im = own && own.image;
+        if (own && !(im && im.getAttribute && im.getAttribute('src'))) { stream.own[i] = null; stream.sent[i] = false; groundMeshes[i].material.map = stream.lo[i]; own.dispose(); if (!stream.img[i] || stream.img[i] === im) { stream.img[i] = null; stream.gone[i] = true; } }
+      });
+      if (stream.at) groundKeep(...stream.at, true);
+    };
 
     // water: the wind-driven sea of water.js where the GPU renders to float targets; otherwise
     // the old see-through sheet with ripples. On land the terrain covers it either way.
@@ -2401,7 +2424,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       if (m.material === 'rail_steel' && lmMats.rail_steel) { railDirections(g); railGlint(lmMats.rail_steel); } // (the sun's glint along the rail)
       // (a phone: a landmark's vertex arrays are the GPU's alone once sent, 22 MB of Tokyo's page; the walking model reads
       // landmarks.bin's own lists, and nothing casts a ray at these. The screens keep theirs: neon.js lights the street from them)
-      if ((LM.materials[m.material] || {}).pattern !== 'led_screen') shed(g);
+      if ((LM.materials[m.material] || {}).pattern !== 'led_screen') shed(g, () => lmGeometry(m)); // (made again from landmarks.bin's lists, which the walking model keeps)
       const mesh = new THREE.Mesh(g, lmMaterial(m));
       if (m.far) { g.computeBoundingSphere(); farAt(mesh, g.boundingSphere.center.clone(), g.boundingSphere.radius, m.far * (small ? 0.6 : 1)); } // (a room's furnishings: nearer on a small device)
       mesh.castShadow = mesh.receiveShadow = true;
@@ -2927,6 +2950,27 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       // the light from the sky is no longer this sky's (the weather's cover changed under it: game/weather.js light):
       // the next setSun makes it again
       skyStale() { envKey = ''; },
+      // a phone's lost context, restored in place (glcare.js waits on it): what was let go of once on the GPU made again
+      // from what the page still holds (the ground's tiles and the landmarks from their own lists, the map's cells from the
+      // decoded buildings, the tiles' pictures from the browser's cache). Rejects on what it cannot make, and the page
+      // loads again as before
+      async rebuildGPU() {
+        const t0 = performance.now(), why = []; let made = 0, bad = 0;
+        for (const r of regen) {
+          if (Object.values(r.g.attributes).every(a => a.array) && (!r.g.index || r.g.index.array)) continue;
+          let f = null; try { f = r.remake && r.remake(); } catch (e) { console.warn('rebuildGPU', e); }
+          if (refill(r.g, f)) made++; else { bad++; if (why.length < 6) why.push(`${r.remake ? '' : 'no remake: '}${Object.entries(r.g.attributes).filter(([k, a]) => !a.array).map(([k]) => k).concat(r.g.index && !r.g.index.array ? ['index'] : []).join('+')}${f ? ` (made: ${Object.keys(f.attributes).join('+')})` : ' (nothing made)'}`); }
+          if (f && f !== r.g) f.dispose();
+        }
+        if (BLD.stream && BLD.stream.rebuild) await BLD.stream.rebuild();
+        groundBack();
+        // (and what a material would send again with no picture: an image whose address was taken away once sent)
+        const blank = [], seen = new Set();
+        world.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'alphaMap']) { const t = m[k], im = t && t.image; if (!t || seen.has(t)) continue; seen.add(t); if (im && im.tagName === 'IMG' && !im.getAttribute('src')) blank.push(`${o.name || o.type}.${k}`); } });
+        api.rebuilt = { ms: Math.round(performance.now() - t0), geometries: made, cells: BLD.stream ? BLD.stream.cells.size : 0, bad, why, blank: blank.slice(0, 8), blanks: blank.length };
+        if (bad) throw new Error(`${bad} of ${regen.length} geometries not made again`);
+        return api.rebuilt;
+      },
       restoreGPU() {
         envRT = null;
         envKey = ''; envAt = -1e9; envWait = null; hazeOk = false; hazeKey = null;
