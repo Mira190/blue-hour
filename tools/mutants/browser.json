@@ -429,17 +429,17 @@
  {
   "name": "mem.plate_unpainted",
   "check": "mem",
-  "why": "the build's steps named with no frame painted between them: the plate stands on one line for seconds while the page works, and phones leave (the players' closed loads, December 2026)",
+  "why": "the build's steps named with no task between them for the page to paint in: the plate stands on one line for seconds while the page works, and phones leave (the players' closed loads, December 2026)",
   "edits": [
    {
     "file": "web/world.js",
     "old": "  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 50); });",
-    "new": "  const painted = () => idle();"
+    "new": "  const painted = () => Promise.resolve();"
    },
    {
     "file": "web/game/game.js",
     "old": "  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 50); });",
-    "new": "  const painted = () => idle();"
+    "new": "  const painted = () => Promise.resolve();"
    }
   ],
   "serve": true,
