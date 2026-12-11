@@ -356,10 +356,46 @@ tested against what stands in it before the shell:
   triangle of a handle; the racks over the benches, seen from under;
 - the ceiling's two lines of lamps and the air duct's louvres between them.
 
-Edges are softened by the pixel's footprint at their depth, so a far strap or pole fades out rather than crawls. No
-figures are drawn.
+- people seated on the benches, about two places in five taken (by the car, the bench and the place): a body and a
+  head over the cushion and, on the far side, their legs to the floor; the far side's faces turned to the glass, the
+  near side's backs to it, dark clothes against the lit saloon.
 
-![A standing E235 across the Yamanote island at night on a desktop (above); the same car at dusk on a phone's tier, and the Ginza line's 1000 series under the M arches at night](images/rail-saloon.jpg)
+Edges are softened by the pixel's footprint at their depth, so a far strap or pole fades out rather than crawls.
+
+**The saloons as photographed.** Each stock's colours are taken from a photograph of its saloon (Wikimedia Commons):
+
+| Stock | Photograph | Licence | What was taken from it |
+|---|---|---|---|
+| E235 (Yamanote) | [Yamanote E235 interior](https://commons.wikimedia.org/wiki/File:Yamanote_E235_interior.jpg), Traininteriorguy, 2026; [Inside a E235 Yamanote Line train night](https://commons.wikimedia.org/wiki/File:Inside_a_E235_Yamanote_Line_train_night_Feb_10_2019_10-47PM.jpeg), Nesnad, 2019 | CC BY 4.0 | bright green backs, dark grey cushions, a dark grey floor, the yellow line inside the doors, green rings on green straps, white partitions |
+| E233 (Saikyo, Shonan-Shinjuku) | [JRE-Series-E233-7000 Inside](https://commons.wikimedia.org/wiki/File:JRE-Series-E233-7000_Inside.jpg), MaedaAkihiko, 2021 | CC BY-SA 4.0 | teal moquette, a beige floor, dark grey triangles |
+| Tokyo Metro 1000 (Ginza) | [Tokyo Metro 1000 Inside](https://commons.wikimedia.org/wiki/File:Tokyo_Metro_1000_Inside.jpg), Rsa, 2012 | CC BY-SA 3.0 | orange benches, a cream floor, white rings |
+
+Commons holds no night photograph of these saloons seen from a platform, so the sheet sets each saloon photographed
+from inside beside the still seen from the platform. The exposure is set against the platform photographs at night
+([JR Kanda Station platforms - night](https://commons.wikimedia.org/wiki/File:JR_Kanda_Station_platforms_-_night_-_Sep_26_2020_10-49PM.jpeg),
+Nesnad, 2020, CC BY 4.0; [JR East E233-T40 Local 1885M to Tokyo](https://commons.wikimedia.org/wiki/File:JR_East_E233-T40_Local_1885M_to_Tokyo.JPG),
+Tx2151, 2008, CC BY 3.0). There the lit saloon is under white through the glass, and the lamps' lines alone near it.
+The saloon's light is taken to 0.62 of what it was, so the walls read grey-white, the seats' colour and the floor's
+darker tone below the window line show, and the people stand dark against the far windows.
+
+![Each stock's saloon photographed (left; Wikimedia Commons, credited above) beside the still from the platform (right): the E235 at dusk and the E233 at night across the Yamanote island, and the 1000 series under the M arches at night, on a desktop; at the bottom, the E235 at night on a phone's lean tier. As it holds CC BY-SA photographs, this sheet is CC BY-SA 4.0](images/rail-saloon.jpg)
+
+**What each tier draws, and what it costs.** On a desktop's tiers the saloon is whole. On a phone's lean tier it is the
+shell, the benches and the people: no partitions, poles, straps or racks, which are a few pixels wide on a phone's screen
+and the most of the cost (`S_LEAN`). The mode is written into the shader's text and its cache key, not the material's
+defines. The cars' glass are copies of the saloon materials, and a `MeshStandardMaterial`'s copy sets its defines back to
+three.js's own, so a define never reached a car. `tools/saloon_cost.sh` measures it, here on Mesa's llvmpipe (relative
+figures, not a phone's):
+
+| Phone's lean tier, 760 x 1644 | ms |
+|---|---|
+| The glass filling the screen, the saloon whole | 38.9 |
+| ... as the lean tier draws it | 17.6 |
+| ... the shell alone | 10.1 |
+| ... plain lit glass | 9.4 |
+| A standing E235 filling most of the frame (pf_led), the whole scene drawn: full / lean / shell | 271-278 / 297 / 301 |
+
+The whole scene's figures lie within one another's spread: the windows are a small share of a frame.
 
 ## The cars as they are seen
 
