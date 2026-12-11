@@ -3357,10 +3357,14 @@ HACHIKO_LOOKS_AT = (400.0, -1022.0)
 # raised planters of granite strips with stainless rails, each with a cherry tree (photographs 2020-25;
 # the sizes are estimates). The setts' cherry-blossom inlays lie round the planters.
 HK_BED = {"r_in": 2.4, "r_out": 4.4, "from_deg": 100.0, "to_deg": 260.0, "wall_m": 0.48}
-HK_DISC_M = 6.6
-HK_PLANTERS = [(381.0, -1035.5), (383.6, -1049.2)]   # world x, y
+# The planters stand where OpenStreetMap maps them (w155807195 and w155807191, landuse=grass, 5.5 m2 each: a 1.32 m
+# radius, these planters), 6.9 m from him; they had been placed from photographs 4.6 and 7.2 m away. With no street
+# photograph to hand, the open data decides (the owner's word, issue 213), and the arcs of setts round him end at 5 m,
+# inside the planters' rails (1.69 m round each), where they had run to 6.6 m (an estimate from 2020-21 photographs).
+HK_DISC_M = 5.0
+HK_PLANTERS = [(378.14, -1042.07), (379.47, -1051.21)]   # world x, y
 HK_PLANTER = {"r": 1.35, "h": 0.72}
-HK_BLOSSOMS = [(378.0, -1031.0), (386.6, -1039.5), (380.0, -1053.0), (387.5, -1045.0)]
+HK_BLOSSOMS = [(378.0, -1031.0), (383.7, -1046.1), (376.0, -1054.2), (384.5, -1053.0)]   # (the first where frame 6's old man stands on it)
 HK_LANTERN_DEG = 108
 
 

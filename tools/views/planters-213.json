@@ -1,0 +1,10 @@
+{
+ "_": "Issue 213: Hachiko Square's two planters where OpenStreetMap maps them (378.14,-1042.07 and 379.47,-1051.21), the arcs of setts round him to 5 m, seen on foot from the square's north and from the street, and from above (tools/scramble_shot.js).",
+ "date": [11, 14],
+ "times": {"day": "13:00", "dusk": "sunset+20", "night": "21:00"},
+ "views": [
+  {"name": "planters_north", "eye": [386.0, -1033.0, 1.6], "look": [376.0, -1048.0, 0.6], "fov": 60},
+  {"name": "planters_west", "eye": [366.5, -1050.0, 1.6], "look": [380.0, -1045.0, 0.6], "fov": 60},
+  {"name": "planters_air", "eye": [388.0, -1030.0, 24.0], "look": [377.0, -1046.0, 0.0], "fov": 50}
+ ]
+}
