@@ -106,6 +106,7 @@ def main():
     # (and its line as road_fit.py moved it inside the kerbs: a piece of ours with the same two ends is kept as it is)
     ends_of = lambda p: (round(p[0] / 10), round(p[1] / 10), round(p[-3] / 10), round(p[-2] / 10))
     old = {ends_of(o["p"]): o for o in roads if o.get("bw")}
+    slots = [i for i, o in enumerate(roads) if o.get("bw")]     # (where ours stood: put back there, no index moves)
     roads[:] = [o for o in roads if not o.get("bw")]
     ways = bus_service_ways(osm, C)
     # the terminals the city lays (city.json game.road_plan.terminals: [x, y, r, why]), every way of one within r
@@ -231,6 +232,18 @@ def main():
             o["o"] = 1
         roads.append(o)
         made.append(w["id"])
+    ours = [o for o in roads if o.get("bw")]
+    rest = [o for o in roads if not o.get("bw")]
+    if len(ours) == len(slots) and slots:
+        out, k, j = [], 0, 0
+        for i in range(len(rest) + len(ours)):
+            if k < len(slots) and slots[k] == i:
+                out.append(ours[k])
+                k += 1
+            else:
+                out.append(rest[j])
+                j += 1
+        roads[:] = out
     after = json.dumps(roads, sort_keys=True)
     print(f"bus ways: {len(pieces)} terminal ways laid as {len(made)} bus-only pieces, {splits} streets split at a terminal's mouth"
           + (f"; left out (no street at an end): {dropped}" if dropped else ""))
