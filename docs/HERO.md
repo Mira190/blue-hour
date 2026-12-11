@@ -74,6 +74,19 @@ roads". Three causes, each a matter of what the surface is:
   `zebraDraw`, since their 0.9 m pattern is under two of the drawing's texels), and a junction cleared of the lines that would run through
   it. Each line is drawn at its own width (0.2 m, less than a pixel of the drawing), so from 400 m it is as faint as
   it is from there. The scramble's own paint is the hero level's, as before.
+  *December 2026:* the lines were lost, and where two strokes overlapped a pale smear a metre wide stayed (Route 246
+  under the Shuto's deck, the stations stills `pf_street` and `pf_car`: "no lane paint and two bright blotches"). A line
+  of 0.2 m in a drawing of 0.5 m texels is two fifths of a texel; most came out as a faint grey nobody reads, and the
+  ground's shader took the smears for paving (pale and grey), so drew its pavers in them, and the street lights lit them
+  as blotches. The lines are now the ground shader's, as the zebras are: `game.js` `streetLines` gives every line as a
+  record beside the crossings in the same table (15 cm wide, the road marking order's; a broken line 5 m on and 5 m
+  off, its phase run along its road), `oeZebraAt` draws each as the share of the pixel it covers, so a line is crisp
+  from the street and fades by its true coverage from the air. The survey's kerbs give the edge lines inside the planned
+  area (each ring of its asphalt, half a metre in, near-straight runs merged to one record), the bands' outside it. The
+  table's cells are 8 m (at 16 a junction's cell held more than its 16 records), and it grows until no lookup probes
+  more than the shader's 32 slots (at twice the cells a run of the roads' cells probed 111).
+
+![Before (top) and after: Route 246 under the Shuto at night from pf_street, the smears seen from 6 m up, and Meiji-dori under the Ginza line at dusk](images/roads/route246-paint.jpg)
 - *Every flat roof was one grey lid.* Where the photograph is not a deck's colour (round a hero level, and on a
   tower), the deck is what `roof_material` says it is, in that material's tone: a waterproofing sheet or coating
   (grey, the green urethane of half the city's small roofs, or a pale reflective coat: one per building), laid in
