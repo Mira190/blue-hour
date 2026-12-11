@@ -176,3 +176,15 @@ What it found on 10 December 2026, the 30 days before:
 - **Phones lose the page.** 11 % of phone visitors had a page die on screen (crash, reported by their next load), and
   16 % lost the WebGL context (at "walk", "decoded", "held", the late trees). Desktop errors are shaders that did not
   link: "texture image units count exceeds" on 4 visitors, and `useProgram` refused (0x502) after the first frame.
+
+## 6. The loop, run without anyone asking
+
+Once a week (Monday 05:23 UTC, or by hand) `.github/workflows/digest.yml` brings the failure ledger up to date from the
+runs and runs `python3 tools/digest.py`, which ranks the week's work in docs/DIGEST.md: main red now first, then a check
+that passed its counterexample (from the latest run of `mutants.yml`, itself weekly on Sunday), a cause seen on main
+that no later run of main has passed, a flaky check, a regression the metrics ledger holds over two commits, and the
+largest drop in the players' funnel with what fails them most. It is pushed to the branch `check-digest`, with the
+failure ledger it was made from; nothing else is written anywhere, and main is never pushed to by a workflow. The
+players' part is as `tools/players.py` last wrote it: a runner holds no PostHog key, so a session refreshes it (the
+proxy reads PostHog for it) and lands docs/PLAYERS.md like any other change. The digest in docs/ on main is the one
+made when this was built; the week's is on `check-digest`.
