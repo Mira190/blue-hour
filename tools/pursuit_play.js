@@ -138,7 +138,14 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     await pp('home'); // (from the walk's start, where the traffic is: a tail that ended out of the hero level left the next case 800 m from any taxi)
     let noway = 0;
     await p.evaluate(() => { window.__noway = []; });
-    for (let k = 0; k < 6; k++) { at = await pp('behindTaxi', 30); if (!at || await p.evaluate(() => window.__game.pursuit().offer())) break; at = null; noway++; await p.evaluate(() => window.__noway.push(window.__lastTaxi)); }
+    // (none at all, in 300 tries: the traffic let on for 20 s, as the walk's own does, and looked for again; a desktop runner's
+    // let-go case found none behind which to set your car once, 11 December)
+    for (let k = 0, none = 0; k < 6; k++) {
+      at = await pp('behindTaxi', 30);
+      if (!at) { if (++none > 2) break; await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 80; i++) g.advance(0.25); }); k--; continue; }
+      if (await p.evaluate(() => window.__game.pursuit().offer())) break;
+      at = null; noway++; await p.evaluate(() => window.__noway.push(window.__lastTaxi));
+    }
     if (!at) { fail(`${label}: ${noway ? `${noway} taxis of the traffic set behind, none with a way of the trip's length, and then none more` : 'no taxi of the traffic to set your car behind'}`); return null; }
     const r = await p.evaluate(async () => {
       const g = window.__game, S = g.pursuit();

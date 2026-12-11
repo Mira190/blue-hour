@@ -246,13 +246,16 @@ window.OEPursuit = (function () {
     // phone rang for nothing, or a tail began nothing: the phone's runs of 11 December)
     function wayFrom(from, trip, awayFrom) {
       const mid = (trip[0] + trip[1]) / 2 / 1.3;
+      // (ahead of it first: a place behind it is reached round a block or two, its way twice its straight line and more, and
+      // ten such tried for a taxi found no way of a short trip's length six taxis running, the check's run of 11 December)
+      const hx = from.h != null ? Math.sin(from.h) : 0, hy = from.h != null ? Math.cos(from.h) : 0;
       const list = (ctx.places(from.x, from.y) || []).map(d => ({ d, line: Math.hypot(d.at[0] - from.x, d.at[1] - from.y) }))
         .filter(q => q.line <= trip[1])
-        .map(q => Object.assign(q, { score: awayFrom ? -Math.hypot(q.d.at[0] - awayFrom.x, q.d.at[1] - awayFrom.y) : Math.abs(q.line - mid) + Math.random() * 40 }));
+        .map(q => Object.assign(q, { score: awayFrom ? -Math.hypot(q.d.at[0] - awayFrom.x, q.d.at[1] - awayFrom.y) : Math.abs(q.line - mid) + Math.random() * 40 + (1 - ((q.d.at[0] - from.x) * hx + (q.d.at[1] - from.y) * hy) / Math.max(1, q.line)) * mid * 0.6 }));
       list.sort((a, b) => a.score - b.score);
       let tries = 0;
       for (const q of list) {
-        if (++tries > 10) break; // (a search by road each: a few, never every place the map names, in one frame)
+        if (++tries > 14) break; // (a search by road each: a few, never every place the map names, in one frame)
         const rt = ctx.route(from, q.d.at[0], q.d.at[1]);
         if (rt && rt.pts && rt.pts.length > 1 && rt.len >= trip[0] && rt.len <= trip[1]) return { rt, dest: q.d };
       }
@@ -296,7 +299,7 @@ window.OEPursuit = (function () {
     // that length, took a tail 2.1 km, out of the hero level and past the check's ten minutes: main's run 1626.) Answered,
     // the place it rang for is tried first, from where the taxi has got to since
     const wayOf = (c, dest = null) => {
-      const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z };
+      const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z, h: c.h };
       if (dest) { const rt = ctx.route(from, dest.at[0], dest.at[1]); if (rt && rt.pts && rt.pts.length > 1 && rt.len >= TAIL.trip[0] * 0.7 && rt.len <= TAIL.trip[1]) return { rt, dest }; }
       return wayFrom(from, TAIL.trip, null);
     };
@@ -337,7 +340,7 @@ window.OEPursuit = (function () {
     }
     function startTail(c, client, made = null, dest = null) {
       if (job || !c || c.line < 0) return false;
-      const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z };
+      const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z, h: c.h };
       const way = wayOf(c, dest);
       if (!way) { ev('noway'); return false; }
       const C = made || ctx.car('Car_Taxi', c.hex);

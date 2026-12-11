@@ -114,7 +114,9 @@ a pursued vehicle that stood 45 s, at no red light, and had to be moved on (a de
   desktop tail went 2.1 km in the rain and never ended in the check's ten minutes. A tailed taxi's way is of the trip's
   length or it is not rung for, and answered it goes to the place it rang for. (3) The harness set your car behind the
   same taxi, the fastest, four times over, and with no way of the trip's length it never rang: a taxi with no way is
-  passed over for the next.
+  passed over for the next. And a taxi's way is sought among the places ahead of it first: ten tried by their straight
+  line alone were mostly behind it, reached round a block at twice the line, and six taxis running had no way of a short
+  trip's length.
 - **The counterexample** (`ONLY=never`, played in every run): a tail whose taxi is held where it stands, in your sight, is
   caught as never ended in 40 s, so the check keeps failing a chase that truly never ends.
 
