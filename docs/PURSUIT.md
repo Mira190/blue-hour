@@ -52,7 +52,8 @@ going your way and in view, your phone rings (E: *Answer the phone*). The caller
 the car by its colour and asks you to follow it. Choose *I'll follow it* and the traffic's taxi is taken out of the
 traffic (`actors.js` `take`) and driven on, a passenger in its back, to a place the map names 380 to 1400 m away by road.
 
-- Suspicion rises when you are under 1.5 seconds behind it as it moves over 15 km/h (fast under 0.7 s or within 5 m,
+- Suspicion rises only while you are behind it and going its way (one turned back and passing you is not being followed),
+  when you are under 1.5 seconds behind it as it moves over 15 km/h (fast under 0.7 s or within 5 m,
   its bumper: a time gap, as drivers judge a car on their tail), a little while it stands at a light or crawls in a
   queue with you pulled up within 5 m of it (anywhere further back in a queue it holds: everyone is behind someone), and by 0.35 for each red you run behind it (`game.js` `redLight` passes it on). A bump into it
   fills it. It falls at 0.06 a second when you hang back. Full: the driver has seen you, and it is over.

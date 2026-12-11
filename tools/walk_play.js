@@ -1490,9 +1490,11 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const was = { mode: P.mode, x: P.x, y: P.y, z: P.z, h: P.h }, car = g.myCar() ? Object.assign({}, g.myCar().D.st) : null;
         // (and given back as it was, on foot where you stood, your car where it stood: the beats after this one begin from there)
         const back = () => { S.clear(); if (P.mode === 'car' && was.mode !== 'car') { const st = g.myCar().D.st; Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); g.exitCar(); } if (car) { const m = g.myCar(); Object.assign(m.D.st, car, { vx: 0, vy: 0, v: 0, speed: 0 }); m.C.place(car.x, car.y, car.z, car.h); } Object.assign(P, { x: was.x, y: was.y, z: was.z, h: was.h, speed: 0 }); g.advance(0.1); };
-        const tb = window.__taxiBehind(30), c = tb && tb.c; // (tools/taxi_behind.js)
+        // (tools/taxi_behind.js; a taxi that can go nowhere is not rung for, pursuit.js ringFor: then another, a few times)
+        let c = null, rang = false;
+        for (let k = 0; k < 4 && !rang; k++) { const tb = window.__taxiBehind(30); c = tb && tb.c; if (!c) break; rang = S.offer(); }
         if (!c) { back(); return { why: 'no taxi on the move to set your car behind' }; }
-        if (!S.offer()) { back(); return { why: 'the phone did not ring with a taxi ahead' }; }
+        if (!rang) { back(); return { why: 'the phone did not ring with a taxi ahead' }; }
         g.advance(0.1);
         const a = g.currentAction(), prompt = a ? a.text : '';
         if (!a || !/phone/i.test(prompt)) { back(); return { why: `E offers "${prompt}" with the phone ringing` }; }
@@ -1500,7 +1502,8 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         for (let i = 0; i < 40 && g.dlg.open && !g.dlg.hasChoices; i++) { g.dlg.next(); g.advance(0.1); }
         if (!g.dlg.hasChoices) { back(); return { why: 'the call has no choices' }; }
         g.dlg.choose(0);
-        for (let i = 0; i < 20; i++) g.advance(0.2);
+        // (your car stood where it was set while the taxi pulls away: left with its speed it ran into the taxi and the tail was made)
+        for (let i = 0; i < 20; i++) { Object.assign(g.myCar().D.st, { v: 0, speed: 0, vx: 0, vy: 0 }); g.advance(0.2); }
         const e = document.querySelector('#g-walk-where .chase'), panel = e && !e.hidden ? e.textContent.replace(/\s+/g, ' ') : '';
         const tail = { prompt, panel, job: !!S.job, dots: e ? e.querySelectorAll('.ch-dots i').length : 0 };
         back();

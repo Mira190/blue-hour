@@ -831,6 +831,7 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
   // Skin is told from cloth by the character's mask where its picture has one (OE_SKIN_MASK), by the head's own
   // material (its hair marked by strandHair), or by its colour.
   const castFull = () => { const Q = window.OEQuality && OEQuality.city ? OEQuality.city() : null; return !(Q && Q.lean); };
+  const CAST_N = /oeStreetN = inverseTransformDirection\(normal, viewMatrix\);[^\n]*/; // (world.js streetLit's normal for the lamps' facing)
   const CAST_LINE = 'totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz));';
   const CAST_FS = `vec3 oeCastSt = vec3(0.0); float oeCastHair = 0.0, oeCastSkin = -1.0;
 float oeCastIsSkin(vec4 c) {
@@ -890,7 +891,13 @@ float oeCastIsSkin(vec4 c) {
   function castPatch(sh) {
     if (!sh.fragmentShader.includes(CAST_LINE) || !sh.fragmentShader.includes('#include <lights_fragment_end>')) return;
     sh.uniforms.uCastCap = castCap || CAST_NOCAP;
-    sh.fragmentShader = sh.fragmentShader.replace(CAST_LINE, 'oeCastSt = streetLight(transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz));')
+    // (a person takes the street's light as one colour where they stand, its form given by the key, rim and sheen below:
+    // not by the lamps' facing, night.js streetFace, which is for a soffit or a wall over the heads. Read through each
+    // normal it shaded a whole figure's down-turned folds and hems to the bounce and not its far copy's smoother ones, and
+    // the two parted by 20 in the hips at night, tools/far_tone.js. The heads' height still holds: nobody over the lamps
+    // takes their light)
+    sh.fragmentShader = sh.fragmentShader.replace(CAST_N, 'oeStreetN = vec3(0.0); // (a person: one colour where they stand, people.js castPatch)')
+      .replace(CAST_LINE, 'oeCastSt = streetLight(transpose(mat3(viewMatrix)) * (-vViewPosition - viewMatrix[3].xyz));')
       .replace('#include <common>', `#include <common>\nuniform float uCastCap;\n${castFull() ? '#define OE_CAST_FULL\n' : ''}${CAST_FS}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${CAST_END}`);
   }
@@ -2805,7 +2812,10 @@ transformed = crowdPose(transformed, false);`);
     // pictures of characters worn by walkers about but by nobody drawn whole. A desktop keeps its cast: panning at the kerb
     // for five minutes a desktop let go four and sent three again, a head waiting on its pictures as its walker came near,
     // and a phone none (tools/crowd_whole.js PAN): the coming back is what letting go costs, and a desktop does not need it)
-    const LEAN_Q = window.OEQuality ? OEQuality.city() : null, LET_GO = !!(LEAN_Q && LEAN_Q.lean), IDLE_S = 20, IDLE_F = 600, lastShown = Object.create(null);
+    // (10 s and 240 frames since issue 314: at 20 s and 600 the regulars' characters, out of the picture since the flight,
+    // were still held at the Stop, 11.8 s and 25.3 s (589 frames) after they were last drawn, 3 MB at frame 5 on a phone. A
+    // character let go and wanted again comes back as a second upload, its walker drawn as their far copy till then)
+    const LEAN_Q = window.OEQuality ? OEQuality.city() : null, LET_GO = !!(LEAN_Q && LEAN_Q.lean), IDLE_S = 10, IDLE_F = 240, lastShown = Object.create(null);
     let idleAt = 0;
     function idle() {
       if (!LET_GO || !lib.letGo) return;

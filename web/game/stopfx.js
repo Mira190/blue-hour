@@ -64,9 +64,24 @@ window.OEStopFX = (function () {
     // lit by the scene, so their form reads; and a share of their own colour given back unlit, as the screens and
     // shop fronts all round would light them (the night's sky light alone leaves a gold leaf olive)
     const GLOW = 0.5;
+    const NEAR_F0 = 0.3, NEAR_F1 = 0.5; // (the share of the frame's height past which a thing that hangs is drawn smaller, and past which not at all: below)
+    const NEAR_VS = `uniform float uOeR;
+float oeNear() {
+  vec4 o = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  float d = 2.0 * uOeR * length(instanceMatrix[1].xyz), p = abs(projectionMatrix[1][1]);
+  float f = projectionMatrix[3][3] > 0.5 ? 0.5 * d * p : 0.5 * d * p / max(-o.z, 1e-3);
+  return 1.0 - smoothstep(${NEAR_F0.toFixed(2)}, ${NEAR_F1.toFixed(2)}, f);
+}`;
     const lit = () => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0 }); m.forceSinglePass = true; // (a leaf or a wing is a card: three.js draws a two-sided translucent thing twice, back faces then front, 58,000 triangles a frame more for no difference)
-      m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${GLOW.toFixed(2)};`); }; return m; };
-    const inst = (name, n) => { const m = new THREE.InstancedMesh(kit[name].geo, lit(), n); m.frustumCulled = false; return m; };
+      m.onBeforeCompile = sh => { sh.uniforms.uOeR = m.userData.r; sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${NEAR_VS}`).replace('#include <project_vertex>', `transformed *= oeNear();\n#include <project_vertex>`); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * ${GLOW.toFixed(2)};`); }; return m; };
+    // Nothing that hangs is drawn bigger than a share of the frame, from whatever camera draws it (the story's, a film's,
+    // a print's, a cube's or a shadow's): a leaf or a handbill placed round the player comes as near a lens as it falls,
+    // and a film's camera, which stands anywhere, had a handbill half a metre off filling the frame, its picture blocky
+    // (the first-minute session's stills, December 2026). Its size on the screen is its height over its distance along the
+    // view, by the projection's own scale (taken absolute: a cube's camera has a field of view of -90), or the size alone
+    // for an orthographic one; past NEAR_F0 of the frame's height it is drawn smaller, about its own joint, and past
+    // NEAR_F1 not at all. tools/stop_near.js holds it
+    const inst = (name, n) => { const r = kit[name].geo.boundingSphere || (kit[name].geo.computeBoundingSphere(), kit[name].geo.boundingSphere), mat = lit(); mat.userData.r = { value: r.radius + r.center.length() }; const m = new THREE.InstancedMesh(kit[name].geo, mat, n); m.frustumCulled = false; return m; };
     const shown = (o, fade) => o.children.forEach(m => { m.material.opacity = fade; });
 
     // leaves and pages of old newspaper, each with a place, a way it was falling and a way it was turning. Ginkgo and zelkova
@@ -260,7 +275,7 @@ window.OEStopFX = (function () {
     // (for the checks: where the street's own things in the air are now, each leaf or handbill off the ground and each
     // pigeon, so that a harness can see that they move once time runs again and nothing hangs: tools/story_play.js)
     const airborne = () => (amb ? [...leaves.userData.it.filter(c => c.p.y > 0.03).map(c => c.p.toArray()), ...birds.userData.it.map(b => b.p.toArray())] : []);
-    return { air, start, release, tick, hide, dispose, warm, airborne, get on() { return !!g; }, get airShown() { return !!(amb && amb.visible); } };
+    return { air, start, release, tick, hide, dispose, warm, airborne, NEAR_F1, groups: () => (amb ? [leaves, birds] : []), get on() { return !!g; }, get airShown() { return !!(amb && amb.visible); } };
   }
   return { create };
 })();
