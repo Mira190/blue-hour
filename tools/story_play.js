@@ -124,6 +124,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // may be busy elsewhere, waiting out the call on a phone, and look at the job only when the call has ended, docs/UX.md F6)
   // (and every notice the page shows, as it shows it: on a busy runner a notice can come and go between two of the
   // harness's looks, the first Stop's "your turn" among them, run 739's budgetm1)
+  // (the stick while frame 1's call is said hands-free, as the page has it every 50 ms: the play's own steps come every half
+  // second and more while the story's clock runs on, and could miss the whole call, passing on a stick never looked at)
+  await p.addInitScript(() => { setInterval(() => { const g = window.__game, st = g && g.story && g.story.state, d = g && g.dlg, t = document.getElementById('g-touch'), e = document.getElementById('gt-joy'); if (!st || st.fi !== 0 || st.beat !== 'job' || !d || !d.free || !t || t.hidden) return; const r = e && e.getBoundingClientRect(), shown = !!e && getComputedStyle(t).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && r.width > 20 && r.height > 20; const k = window.__stickInCall || (window.__stickInCall = { n: 0, hidden: 0 }); k.n++; if (!shown) k.hidden++; }, 50); });
   await p.addInitScript(() => { window.__toastsSeen = []; setInterval(() => { const g = window.__game, st = g && g.story && g.story.state; if (st && st.fi === 0 && st.beat === 'job' && st.jobReady && window.__jobReadyT == null) window.__jobReadyT = +(st.t || 0).toFixed(1); for (const e of document.querySelectorAll('.g-toast')) { const t = e.textContent; if (t && !window.__toastsSeen.includes(t)) window.__toastsSeen.push(t); } }, 50); });
   if (process.env.UX) await p.addInitScript(require('./ux_probe').hook); // (UX=file: each still's screen measured against docs/UX.md's rules, tools/ux_probe.js)
   // nothing of a Stop hangs once time runs again (stopfx.js): its group let go within 1.8 s of the release, and the street's
@@ -1128,14 +1131,14 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // (docs/UX.md F6, the first players on phones, December 2026: the call is said hands-free and the goal says walk and look
       // while it is said, but on a phone the stick was hidden under every dialog, this one too, and those who began did
       // nothing after it. On a touch page, while the call runs, the stick is there to walk with)
-      if (w < 500 && !seen.has('job-stick')) {
-        const k = await p.evaluate(() => { const d = window.__game.dlg, e = document.getElementById('gt-joy'), t = document.getElementById('g-touch'); if (!d.free || !t || t.hidden) return null; const r = e && e.getBoundingClientRect(); return { shown: !!e && getComputedStyle(t).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && r.width > 20 && r.height > 20 }; });
-        if (k) {
-          seen.add('job-stick'); console.log(`frame 1: the stick while the call is said: ${k.shown ? 'there' : 'hidden'}`);
-          if (!k.shown) { errors.push('frame 1: the call is said hands-free, and a phone has no stick to walk with while it is (docs/UX.md F6)'); console.log(errors[errors.length - 1]); }
-        }
-      }
       if (!J.ready) { await p.waitForTimeout(500); continue; }
+      if (w < 500 && !seen.has('job-stick')) { // (read once the camera is offered: the call's first line is said by then)
+        seen.add('job-stick');
+        const k = await p.evaluate(() => window.__stickInCall || null);
+        console.log(`frame 1: the stick while the call is said: ${!k ? 'the call never seen' : k.hidden ? `hidden in ${k.hidden} of ${k.n} looks` : `there in all ${k.n} looks`}`);
+        if (!k) { errors.push('frame 1: the office\'s call was never seen said hands-free on the touch page, so its stick was not checked'); console.log(errors[errors.length - 1]); }
+        else if (k.hidden) { errors.push('frame 1: the call is said hands-free, and a phone has no stick to walk with while it is (docs/UX.md F6)'); console.log(errors[errors.length - 1]); }
+      }
       if (!seen.has('job')) {
         { // (docs/UX.md F6: the street is the player's at once, and the job's camera theirs within 12 s of it; the call goes on over the play)
           const t = await p.evaluate(() => (window.__jobReadyT != null ? window.__jobReadyT : +(window.__game.story.state.t || 0).toFixed(1)));
@@ -1243,12 +1246,16 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           // left and put back. With ?stopclock=0 (the digits all through, as it was) this fails: the counterexample)
           const C = await p.evaluate(async () => { const g = window.__game, st = g.story.state, stage = document.getElementById('game-stage'), small = () => document.querySelector('#g-story-goal small').textContent;
             const fr = st.fr, t0 = st.t, early = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0) };
-            st.t = (fr.stop_s || 420) - 30; await new Promise(r => { let n = 4; const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); });
-            const late = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0) };
+            // (read once the story's own clock has run on from where it was set: the label is written by the story's tick, and
+            // a frame the harness does not draw comes a few milliseconds after the last, so on a phone's tier four of them
+            // passed with no tick that wrote it, and the label read was the one from before, main's run 48772668813)
+            const set = (fr.stop_s || 420) - 30; st.t = set;
+            const t1 = performance.now(); await new Promise(r => { const f = () => (st.t > set + 0.1 || performance.now() - t1 > 60000 ? r() : requestAnimationFrame(f)); f(); });
+            const late = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0), ran: +(st.t - set).toFixed(3) };
             st.t = t0; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
             return { early, late, back: small() }; });
           console.log(`the first Stop, its clock: ${JSON.stringify(C)}`);
-          if (/\d:\d\d/.test(C.early.label) || C.early.end > 0 || !/\d:\d\d/.test(C.late.label) || !(C.late.end > 0.5)) { errors.push(`the first Stop's clock: ${/\d:\d\d/.test(C.early.label) ? `digits with minutes left ("${C.early.label}")` : !/\d:\d\d/.test(C.late.label) ? `no digits with thirty seconds left ("${C.late.label}")` : `the light not thinning at its end (--stop-end ${C.late.end})`}`); console.log(errors[errors.length - 1]); }
+          if (!(C.late.ran > 0.05) || /\d:\d\d/.test(C.early.label) || C.early.end > 0 || !/\d:\d\d/.test(C.late.label) || !(C.late.end > 0.5)) { errors.push(`the first Stop's clock: ${!(C.late.ran > 0.05) ? `the story's clock did not run on from 0:30 left in a minute of the wall (${C.late.ran} s)` : /\d:\d\d/.test(C.early.label) ? `digits with minutes left ("${C.early.label}")` : !/\d:\d\d/.test(C.late.label) ? `no digits with thirty seconds left ("${C.late.label}")` : `the light not thinning at its end (--stop-end ${C.late.end})`}`); console.log(errors[errors.length - 1]); }
         }
         continue;
       }
