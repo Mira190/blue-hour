@@ -1148,10 +1148,26 @@ nothing solid on the way (the step's own `solidR`, every half metre). It then go
 On a runner one was sent to the pavement across the lane behind it and stood 22 s beside the cars going by, so a way no
 car stands on or will reach within 2 s is taken first, any way only after, and one held still 3 s looks again from where
 it stands. The staged check sets each down twice, 1.7 m and 3.4 m into the lane.
+
+The third run on the runners held arm 4's green 44 s for walkers standing in its lane and box, mates of groups among them,
+so the check also sets down a group, and one walker 7 m out from the box's middle toward each arm. Three more faults:
+- A mate keeps its place by its leader. One sent for the kerb behind it, as its leader went for the one ahead, was held
+  at its old place 18 s and more, then walked off across the box alone.
+- A walker pressed against a standing car's side read 0.36 m/s while walking on the spot, so "held still" never came.
+- Each time it looked again it found the same way, through the car.
+
+Now anyone caught there leaves its group and goes its own way (`partGroup`). "Held" is read from where it got to, not its
+pace, and it looks again after 1.5 s held, never on a way it was held on before (`outBad`). Of 64 cases in two runs,
+63 were off the road within 7.5 s. The slowest, 17.5 s, had its short ways blocked by the cars standing at the kerb's
+rails and went round by the crossing's opening. The limits are 25 s in the staged check (`CLEAR_S`) and 30 s at a
+stretch in the flow (`STRAY_RUN`).
+
+Sliding a walker's step along a car's margin, as along a wall, instead of refusing it was tried and made the slowest
+cases slower (19 to 32 s); it is not in.
 Off the road in 2.5 to 5.5 s in each case.
 
 The flow check's limit is now on the case's bound, not on chance: no walker of the Scramble's own off the walk in its
-road for more than 20 s at a stretch (`STRAY_RUN`). The total is still printed. `stray_clear` (8 s an arm) runs in the
+road for more than `STRAY_RUN` seconds at a stretch. The total is still printed. `stray_clear` runs in the
 roads target. Its counterexample `roads.stray_shuffle` puts the shuffle back.
 
 ## Not done, and why

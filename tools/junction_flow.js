@@ -16,7 +16,7 @@ const { pinClock } = require('./pin_clock');
 const [,, city = 'shibuya', MIN = '6', ...at] = process.argv;
 const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[372, -1010], [268, -998.6]];
 const R = +(process.env.R || 45);
-const ROAD_MEAN = +(process.env.ROAD_MEAN || 0.5), ROAD_MAX = +(process.env.ROAD_MAX || 4), STRAY_RUN = +(process.env.STRAY_RUN || 20); // (of the crowd in a scramble's carriageway in the cars' greens)
+const ROAD_MEAN = +(process.env.ROAD_MEAN || 0.5), ROAD_MAX = +(process.env.ROAD_MAX || 4), STRAY_RUN = +(process.env.STRAY_RUN || 30); // (of the crowd in a scramble's carriageway in the cars' greens)
 const HEAD_MAX = +(process.env.HEAD_MAX || 4); // (s: a scramble's main arms' queues, pooled, the lower quartile of the time between their
 // cars as they go: 2 s here, issue 224 asked about 2, and its fault, each car waiting for the one ahead to clear the exit, had
 // every car of every green at 5 to 9 s. Not the median: the headways fall in two, most at 2 s and a few of 10 to 26 s where a

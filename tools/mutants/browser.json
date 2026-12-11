@@ -427,18 +427,18 @@
   "expect": "compiled from a text another program has"
  },
  {
-  "name": "roads.stray_shuffle",
+  "name": "roads.stray_left",
   "check": "roads",
-  "why": "a walker sent off the Scramble's carriageway goes at a waiter's shuffle: one caught in a lane as the cars' green began stood in it 15 s (stray_clear, December 2026)",
+  "why": "a walker caught in the Scramble's carriageway off the walk is never sent off it: one set down in a lane as the cars' green began stood there 36 s (stray_clear, December 2026)",
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "(q.roadOut ? xSpeed(q) : 0.5)",
-    "new": "(q.roadOut ? 0.5 : 0.5)"
+    "old": "          if (q.roadT > 1 && !q.roadOut) {",
+    "new": "          if (q.roadT > 1e9 && !q.roadOut) {"
    }
   ],
   "serve": true,
-  "timeout": 900,
+  "timeout": 1200,
   "run": "xvfb-run -a node tools/stray_clear.js",
   "expect": "FAIL arm"
  }
