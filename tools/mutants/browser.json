@@ -431,7 +431,7 @@
   "edits": [
    {
     "file": "web/game/story.css",
-    "old": ".game-stage.story:has(#g-story-finder.on) .g-toasts { top: auto !important; bottom: calc(var(--finder-under, 178px) + 12px) !important;",
+    "old": ".game-stage.story:has(#g-story-finder.on) .g-toasts { top: var(--finder-toast-top, auto) !important; bottom: var(--finder-toast-bottom, 178px) !important;",
     "new": ".game-stage.story:has(#g-story-finder.on) .g-toasts { top: auto !important; bottom: 45% !important;"
    }
   ],
