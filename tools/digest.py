@@ -110,6 +110,19 @@ def main(a):
         if drops:
             d, n0, n1, a0, a1 = max(drops)
             add(6, 'players', f"{row['device']}: the funnel's largest drop is from {n0} to {n1}", f"{a0} to {a1} visitors ({100 * d:.0f} % lost), over the {p.get('days')} days to {str(p.get('made'))[:10]}", 'docs/PLAYERS.md')
+    # (and where a load is given up, on the builds that say so: telemetry version 15. Per device, the plate's step most
+    # loads end on, and how many of them the visitor loaded again by a reload within ten minutes: a retry, not a loss)
+    gu = p.get('given_up') or []
+    for d in sorted({r['device'] for r in gu}):
+        rs = [r for r in gu if r['device'] == d]
+        n = sum(r['n'] for r in rs)
+        by = {}
+        for r in rs:
+            by[(r['plate'], r['step'])] = by.get((r['plate'], r['step']), 0) + r['n']
+        (pl, st), k = max(by.items(), key=lambda kv: kv[1])
+        rel = sum(r['n'] for r in rs if r['next'] == 'a reload')
+        add(6, 'players load', f"{d}: {n} loads given up, most at the plate's step \"{st or pl or '?'}\"",
+            f"{k} of {n} there; {rel} of {n} were loaded again by a reload within 10 min", 'docs/PLAYERS.md, "Loads given up"')
     top = sorted(p.get('failures', []), key=lambda x: -x['visitors'])[:2]
     for t in top:
         add(7, 'players fail', f"{t['device']}: {t['event']} {t['why']}".strip(), f"{t['visitors']} visitors, {t['n']} events", 'docs/PLAYERS.md, "What fails them"')
