@@ -1,0 +1,8 @@
+result: cancelled
+run: https://github.com/Mira190/blue-hour/actions/runs/48691241488
+targets: static ride1 ride2 ride4 ride3
+ok   ride3  kept from its pass at main's b83345a1, 2026-12-10 09:37, 1872 s saved: nothing it read has changed since (CHECK_CACHE=0 plays it again)
+FAIL static   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/48691241488)
+FAIL ride1   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/48691241488)
+FAIL ride2   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/48691241488)
+FAIL ride4   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/48691241488)
