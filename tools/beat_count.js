@@ -90,8 +90,17 @@ exports.hook = () => {
     const c = got[0] || { draws: 0, tris: 0, passes: 0, pass_px: 0, scene_px: 0, by: [], groups: [] }, g = window.__game, gl = document.querySelector('#game-gl'), M = window.__memReport ? window.__memReport(0) : null;
     for (const o of got.slice(1)) for (const k of ['draws', 'passes', 'pass_px', 'scene_px']) c[k] = Math.max(c[k], o[k]);
     const mb = v => +(v / 1048576).toFixed(1);
+    // (crowd_mb: the textures of the crowd's characters nobody draws now, which no other drawn thing wears: who the crowd
+    // has loaded differs from play to play, and beat_budget.py reads a beat's memory with this share apart; issue 314)
+    let crowd = 0;
+    const L = g && g.peopleLib, R = g && g.renderer && g.renderer.properties;
+    if (M && L && L.rigsOf && L.shown && R && window.__mem) {
+      const hid = new Set(), keep = new Set(), add = (o, S) => { for (const m of [].concat(o.material || [])) if (m) for (const k in m) { const v = m[k]; if (v && v.isTexture) S.add(v); } };
+      for (const n in L.rigsOf) { const S = L.npcs && L.npcs[n] && !L.shown(n) ? hid : keep; for (const r of L.rigsOf[n]) if (r && r.root) r.root.traverse(o => add(o, S)); }
+      for (const t of hid) { if (keep.has(t)) continue; const w = R.get(t).__webglTexture, e = w && window.__mem.tex.get(w); if (e) crowd += e.bytes; }
+    }
     return { ...c, frames: got.length, canvas: gl ? [gl.width, gl.height] : null, scale: g && g.pxScale ? +g.pxScale().toFixed(2) : null,
-      ...(M ? { tex_n: M.nTex, tex_mb: mb(M.tex), buf_mb: mb(M.buf), rb_mb: mb(M.rb), gpu_mb: mb(M.now), gpu_peak_mb: mb(M.peak) } : {}) };
+      ...(M ? { tex_n: M.nTex, tex_mb: mb(M.tex), buf_mb: mb(M.buf), rb_mb: mb(M.rb), gpu_mb: mb(M.now), gpu_peak_mb: mb(M.peak), crowd_mb: mb(crowd) } : {}) };
   };
 };
 
