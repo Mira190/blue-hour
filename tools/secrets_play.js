@@ -188,7 +188,7 @@ const ok = m => console.log('ok  ', m);
     g.world.traverse(q => { if (q.isMesh && !q.isSkinnedMesh && q.geometry && q.geometry.attributes.position && q.geometry.attributes.position.array && q.material.colorWrite !== false) { all.push(q); if (/secret_nonbei_front/.test(q.name)) mine.push(q); } });
     const bad = [];
     for (const b of bars) {
-      const mx = (b.a[0] + b.b[0]) / 2, my = (b.a[1] + b.b[1]) / 2, z = Math.min(...b.ground) + 3.2;
+      const mx = (b.a[0] + b.b[0]) / 2, my = (b.a[1] + b.b[1]) / 2, z = Array.from(b.ground).reduce((m, v) => Math.min(m, v), Infinity) + 3.2;
       const o = new T.Vector3(mx + b.n[0] * 0.9, z, -(my + b.n[1] * 0.9)), d = new T.Vector3(-b.n[0], 0, b.n[1]);
       rc.set(o, d); rc.far = 2;
       const hm = rc.intersectObjects(mine, false)[0], hc = rc.intersectObjects(all.filter(q => !/secret_/.test(q.name)), false)[0];

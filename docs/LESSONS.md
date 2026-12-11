@@ -25,6 +25,13 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** the game's script, five times before the split.
 - **Enforced by:** static `midline` (`tools/midline_comment.py`). Counterexample: `static.midline`.
 
+### L29 A counterexample whose setup crashes passes for the check failing
+- **Cause:** a counterexample with a run of its own (a copy of the data made, then the check run on it) failed on its
+  own setup, a missing import, and `tools/check_mutants.py` took the exit for the check's failure.
+- **Bit:** `static.ground_bump`, 11 December 2026, while it was written.
+- **Enforced by:** `tools/check_mutants.py --listed`: a static counterexample with a run must name the failure it
+  expects (`expect`), and is live only when its output shows it.
+
 ### L02 A batch of scripted edits lands whole, or is seen to fail
 - **Cause:** one script asserted every anchor. One anchor was wrong (typed from memory, made stale by an earlier edit in
   the same batch, or a pair that changed nothing), so the script stopped before writing anything. The commands chained
@@ -83,8 +90,16 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Cause:** static `budget` checks only the plays kept in this clone (`.git/oe-budget`). A fresh clone or a runner has
   none, and it passed with "0 kept plays" whatever the budgets said.
 - **Bit:** found by its counterexample, 10 December 2026.
-- **Enforced by:** its counterexample (`static.budget`) builds a play from the budgets' own readings. Owed: a check
-  that says "nothing checked" when nothing was.
+- **Enforced by:** static `budget` now also checks every beat's last recorded reading on every tier against its budget
+  (`tools/beat_budget.py recorded`), which every clone has (11 December). Counterexample: `static.budget`.
+- **Bit again, the same class:** `ground` read which roads lie on the ground from the ground as it is now, so a bump
+  under a road took the road out of what it measured, and its limits were map-wide shares with room for a 2 m bump
+  (two creases). It now reads the settled record and holds the map to the counts its grading recorded
+  (`pipeline/street_ground.py --record-even`). `float` held a piece by any box near it: a tree's canopy held Hachiko's
+  plinth 2 m in the air; contact is now judged on the surfaces. Counterexamples: `static.ground_bump`,
+  `static.float_hachiko`. The surface test found the platform number signs at JR Shibuya hanging a metre under the
+  ceiling with nothing up to it (fixed in `cities/shibuya/jr_platform.py`), and five clusters more, named in
+  `tools/float_check.py` KNOWN until each is looked at.
 
 ### L10 Long work is a job, never a child of the shell tool
 - **Cause:** the shell tool stops what it started, and everything under it: at 10 minutes in the foreground, 30 to 60
@@ -182,4 +197,6 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Cause:** `Math.max(...list)` over a list as long as a big fault's cells threw a RangeError, and the check's own
   FAIL report was lost (it still exited 1).
 - **Bit:** `tools/hero_ground.mjs`, under its counterexample at terrain scale 0.105 (10 December 2026).
-- **Enforced by:** nothing yet; 77 such spreads remain in tools/.
+- **Enforced by:** static `spread` (`tools/spread_check.py`): 145 spreads in tools/ rewritten as
+  `Array.from(list).reduce(...)` (11 December); the page's own 80 are over a polygon's corners or a junction's arms, named
+  by the check and not failed. Counterexample: `static.spread`.

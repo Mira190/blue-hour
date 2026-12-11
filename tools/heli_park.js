@@ -77,7 +77,7 @@ const CLEAR = 3;
       const g = window.__game, st = g.heli.st, hull = other ? [other] : g.heli.boxes(), R = 5.1, spin = !other && st.z - g.nav.groundBelow(st.x, st.y, st.z + 0.5) < 4;
       const corners = (x, y, h, hl, hw) => { const fx = Math.sin(h), fy = Math.cos(h); return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [x + fx * hl * u - fy * hw * v, y + fy * hl * u + fx * hw * v]); };
       const meet = (A, B) => { for (const P of [A, B]) for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4], nx = b[1] - a[1], ny = a[0] - b[0];
-        const pa = A.map(q => q[0] * nx + q[1] * ny), pb = B.map(q => q[0] * nx + q[1] * ny); if (Math.max(...pa) <= Math.min(...pb) || Math.max(...pb) <= Math.min(...pa)) return false; } return true; };
+        const pa = A.map(q => q[0] * nx + q[1] * ny), pb = B.map(q => q[0] * nx + q[1] * ny); if (Array.from(pa).reduce((m, v) => Math.max(m, v), -Infinity) <= Array.from(pb).reduce((m, v) => Math.min(m, v), Infinity) || Array.from(pb).reduce((m, v) => Math.max(m, v), -Infinity) <= Array.from(pa).reduce((m, v) => Math.min(m, v), Infinity)) return false; } return true; };
       const H = hull.map(q => corners(q.x, q.y, q.h, q.hl, q.hw)), hits = [], free = (!other && g.heliFree()) || null;
       let caught = 0;
       for (const c of g.cars.live) {

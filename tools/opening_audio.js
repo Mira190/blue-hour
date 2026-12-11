@@ -146,7 +146,7 @@ const [,, size = '390x844'] = process.argv;
   console.log(`before the film's end: a context at ${withCtx} of ${before.length} readings`);
   if (ended.length) console.log(`  (made ${ended.length} readings after the film ended and before this tool's touch: ${ended[0].ctx})`);
   for (const r of before.filter(q => q.ctx !== null).slice(0, 3)) console.log(`  a context (${r.ctx}) at ${(r.t / 1000).toFixed(1)} s, phase ${r.phase}, film ${r.film}; the film's last reading at ${(f1.t / 1000).toFixed(1)} s`);
-  console.log(`in the film: the context's breaks ${f1.tot.map((v, i) => v - f0.tot[i]).join('/')} (first threshold, 25 ms, 100 ms)${f1.under !== null && f0.under !== null ? `, Chromium's underruns ${f1.under - f0.under} (${Math.round(f1.underMs - f0.underMs)} ms)` : ''}, the music's stalls ${f1.el - f0.el}, the main thread held ${Math.round(Math.max(...film.map(r => r.main), 0))} ms at most`);
+  console.log(`in the film: the context's breaks ${f1.tot.map((v, i) => v - f0.tot[i]).join('/')} (first threshold, 25 ms, 100 ms)${f1.under !== null && f0.under !== null ? `, Chromium's underruns ${f1.under - f0.under} (${Math.round(f1.underMs - f0.underMs)} ms)` : ''}, the music's stalls ${f1.el - f0.el}, the main thread held ${Math.round(Array.from(film.map(r => r.main)).reduce((m, v) => Math.max(m, v), 0))} ms at most`);
   if (!WEB) {
     const silent = music.filter(n => n < 1).length;
     console.log(`in the film: music on an element at ${music.length - silent} of ${music.length} readings (${music.join('')}); the music's notes: ${(await p.evaluate(() => window.OEAudio.probe.log.filter(l => /music/.test(l)).join(' | ')))}`);
@@ -157,14 +157,14 @@ const [,, size = '390x844'] = process.argv;
     // held at the film's start puts off further; it is joined where the film is, so what is missed is the score's own swell
     // up from silence. Allowed: a gap no longer than the fade and the film's longest hold of the main thread, and two
     // readings more (a reading is a second and more); then the score through the next fifteen
-    const held = Math.max(...film.map(r => r.main), 0), lead = music.findIndex(n => n < 1), back = lead < 0 ? -1 : music.findIndex((n, i) => i > lead && n >= 1);
+    const held = Array.from(film.map(r => r.main)).reduce((m, v) => Math.max(m, v), 0), lead = music.findIndex(n => n < 1), back = lead < 0 ? -1 : music.findIndex((n, i) => i > lead && n >= 1);
     const gap = lead < 0 ? 0 : back < 0 ? music.length - lead : back - lead, room = Math.ceil((1200 + held) / 1000) + 2, after = back < 0 ? [] : music.slice(back, back + 15), quietAfter = after.filter(n => n < 1).length;
     console.log(`the hand-over: ${lead < 0 ? 'no reading without music' : `no music at ${gap} readings from the film's reading ${lead}`} (allowed ${room}: the fade, the main thread held ${Math.round(held)} ms, and two); then ${after.length - quietAfter} of ${after.length} with it`);
     if (lead > 3 && back < 0) console.log(`known fault, issue 219: the score played out at the film's reading ${lead} and no music came after it (a film longer than its score; not failed)`);
     if (lead >= 0 && lead <= 3 && gap > room) fail(`no music at ${gap} readings in the film's start, more than the hand-over from the cue to the score takes (${room})`);
     else if (quietAfter > 1 || (lead >= 0 && lead < 3 && back < 0)) fail(`no music plays at ${back < 0 ? 'any' : quietAfter} of the readings after the score began`);
     // (and, for whoever reads a failure, how held the whole renderer was before each: a worker's own 50 ms tick)
-    for (let i = 1; i < film.length; i++) if (film[i].el > film[i - 1].el) console.log(`the music's clock stalled at ${(film[i].t / 1000).toFixed(1)} s, the renderer held at most ${Math.round(Math.max(...film.filter(r => r.t > film[i].t - 3000 && r.t <= film[i].t).map(r => r.wk || 0), 0))} ms in the three seconds before it`);
+    for (let i = 1; i < film.length; i++) if (film[i].el > film[i - 1].el) console.log(`the music's clock stalled at ${(film[i].t / 1000).toFixed(1)} s, the renderer held at most ${Math.round(Array.from(film.filter(r => r.t > film[i].t - 3000 && r.t <= film[i].t).map(r => r.wk || 0)).reduce((m, v) => Math.max(m, v), 0))} ms in the three seconds before it`);
     if (f1.el - f0.el > 0) fail(`the music's clock stalled ${f1.el - f0.el} times in the film`);
     // one music element at a time (audio.js tune), and nothing written for one at full scale (issue 166: the owner's
     // iPhone played two in the opening, `snd_music: el 2`, and heard noise)

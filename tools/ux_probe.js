@@ -117,7 +117,7 @@ const hook = () => {
           const v = new T.Vector3(x, y, z).project(g.camera); if (v.z > 1) behind = true;
           xs.push(R.left + (v.x + 1) / 2 * R.width); ys.push(R.top + (1 - v.y) / 2 * R.height);
         }
-        const bx = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], ba = (bx[2] - bx[0]) * (bx[3] - bx[1]);
+        const bx = [Array.from(xs).reduce((m, v) => Math.min(m, v), Infinity), Array.from(ys).reduce((m, v) => Math.min(m, v), Infinity), Array.from(xs).reduce((m, v) => Math.max(m, v), -Infinity), Array.from(ys).reduce((m, v) => Math.max(m, v), -Infinity)], ba = (bx[2] - bx[0]) * (bx[3] - bx[1]);
         if (!behind && ba > 400 && ba < innerWidth * innerHeight * 0.6) {
           const stage = document.getElementById('game-stage') || document.body, took = new Set();
           for (const e of stage.querySelectorAll('button, kbd, img, b, span, p, small, em, strong, h1, h2, h3, div')) {
