@@ -1,8 +1,8 @@
-// The story's blank moments, as a first-time player has them: while a case runs, the stretches of the story's own clock
+// The story's blank moments, as a first-time player has them: while a case runs, the stretches of the game's own clock
 // with nothing on the screen to read, do or watch (no goal, no line said, no card, no film, no viewfinder, no
 // choice). The owner's bar for an episode: a goal always on screen and no dead moment. Hooked into a page before it
-// loads (tools/story_play.js); read with `report(page)`, which gives each stretch over BLANK_S story seconds (default
-// 3) with the frame, the beat and how long it lasted. The harness's own jumps (a case set to a later frame, a beat
+// loads (tools/story_play.js); read with `report(page)`, which gives each stretch over BLANK_S of the game's seconds (default
+// 3) with the frame, the beat and how long it lasted, by the game's own clock. The harness's own jumps (a case set to a later frame, a beat
 // skipped) are counted as they come: a stretch the harness made is told by its beat ('skip' in the log).
 const hook = () => {
   const B = window.__blank = { runs: [], cur: null, last: null, why: {} };
@@ -25,8 +25,12 @@ const hook = () => {
     let busy = null;
     for (const k in terms) { const v = terms[k](); if (v) { busy = k === 'card' ? v : k; break; } }
     B.why[busy || 'blank'] = (B.why[busy || 'blank'] || 0) + 1;
-    const now = st.t;
-    if (B.last != null && now < B.last) B.cur = null; // (the story's clock set back: a frame entered again)
+    // (by the game's own clock, g.t(), not the story's: the story's stands still through a level's load, a held beat or a
+    // change of frame, and the first baseline (runner run 48786946219) had 44 s of blank screen in frames 1 to 4 and no
+    // stretch of the story's time over 3 s: a player lives those seconds as they come. The game's clock moves a twentieth
+    // of a second a frame at most, as a real device's does where a frame takes less)
+    const now = typeof g.t === 'function' ? g.t() : st.t;
+    if (B.last != null && now < B.last) B.cur = null;
     B.last = now;
     if (busy) { if (B.cur) { B.cur.s = +(B.cur.t1 - B.cur.t0).toFixed(1); B.runs.push(B.cur); B.cur = null; } return; }
     if (!B.cur) B.cur = { f: st.fi + 1, beat: `${st.phase}/${st.beat || ''}`, t0: now, t1: now };
