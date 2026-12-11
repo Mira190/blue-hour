@@ -71,6 +71,6 @@ window.__near = { fx, renderer, scene, camera, ready: fx.groups().length > 0 };
   for (const fov of [55, 20]) for (const k of ['handbill', 'leaf', 'pigeon']) console.log(`  ${fov}° ${k.padEnd(9)} ${rows.filter(r => r.fov === fov && r.name === k).map(r => `${r.d} m ${(r.share * 100).toFixed(1)}%`).join(' · ')}`);
   if (errs.length) console.log('page errors:', errs.join(' | '));
   if (over.length) { console.log(`FAIL stop_near (${size}): ${over.length} placings of a thing that hangs cover more than ${(LIMIT * 100).toFixed(0)}% of the frame, the most ${over.sort((a, b) => b.share - a.share).slice(0, 3).map(r => `${r.name} at ${r.d} m (${r.fov}°) ${(r.share * 100).toFixed(1)}%`).join(', ')}`); process.exit(1); }
-  console.log(`ok   stop_near (${size}): nothing that hangs covers more than ${(LIMIT * 100).toFixed(0)}% of the frame from 0.2 m out, at 55° and 20° (the most ${(Math.max(...rows.map(r => r.share)) * 100).toFixed(1)}%)`);
+  console.log(`ok   stop_near (${size}): nothing that hangs covers more than ${(LIMIT * 100).toFixed(0)}% of the frame from 0.2 m out, at 55° and 20° (the most ${(rows.reduce((m, r) => Math.max(m, r.share), 0) * 100).toFixed(1)}%)`);
   await b.close();
 })();
