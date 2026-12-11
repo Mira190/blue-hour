@@ -1192,14 +1192,19 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       if (step !== st.stepIs) { st.stepIs = step; st.stepT = 0; st.stepN = 0; camBtn.classList.remove('nudge'); return; }
       if (!step) return;
       st.stepT += dt;
+      // (said once: the how-line already on the screen, under the goal, is brought up again, not written a second time in a
+      // toast; a desktop showed it twice, top left and mid-screen. Only where the goal is not shown, as with the finder up
+      // on a phone, is it said in a toast, and that toast stands in the finder's lower band)
+      const again = () => { if (!st.how) return; st.stepSaid = st.how; const em = goalEl.querySelector('em'), r = goalEl.classList.contains('on') && em && em.textContent ? em.getBoundingClientRect() : null, shown = !!r && r.width > 4 && r.height > 4 && getComputedStyle(goalEl).visibility !== 'hidden' && +getComputedStyle(goalEl).opacity > 0.2;
+        if (shown) { goalEl.classList.remove('again'); void goalEl.offsetWidth; goalEl.classList.add('again'); st.stepWhere = 'goal'; } else { ctx.toast(esc(st.how)); st.stepWhere = 'toast'; } };
       const beat = () => { camBtn.classList.remove('nudge'); void camBtn.offsetWidth; camBtn.classList.add('nudge'); teachNudge(); };
-      if (st.stepN < 1 && st.stepT > STEP1_S) { st.stepN = 1; if (st.how) { st.stepSaid = st.how; ctx.toast(esc(st.how)); } if (step === 'raise' || step === 'shutter') beat(); }
+      if (st.stepN < 1 && st.stepT > STEP1_S) { st.stepN = 1; again(); if (step === 'raise' || step === 'shutter') beat(); }
       else if (st.stepN < 2 && st.stepT > STEP2_S) {
         st.stepN = 2;
         const to = step === 'turn' ? subjectOf(T) : step === 'stand' ? T.stand : null;
         if (to && st.cam) { st.stepSteer = to.length > 2 ? to : [to[0], to[1], ctx.floor(to[0], to[1]) + 1.2]; st.stepSteerT = 1.6; } // (raised: the first person's view clears a look each frame, game.js; the story's steer eases the lens on, a moment)
         else if (to && ctx.look) ctx.look(to);
-        if (st.how) { st.stepSaid = st.how; ctx.toast(esc(st.how)); } if (step === 'raise' || step === 'shutter') beat();
+        again(); if (step === 'raise' || step === 'shutter') beat();
       }
     }
     function huntFresh() { st.hint = 0; st.hintText = ''; st.nudged = false; hintBtn.classList.remove('glow', 'nudge'); st.hk = null; st.hintLight = null; }
@@ -1696,6 +1701,10 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         if (st.beat === 'guide') movTick(dt);
         // (the finder's lines, and whether the lens stands where the other year was seen from: off it, nothing of that year forms)
         if (st.beat === 'shoot') fitFinder(); // (a phone turned, a window resized: the lines kept inside the print)
+        // (where the finder's lines stand, for whatever is written while it is up: a toast sits in its lower band, never over
+        // the subject in its middle, story.css "a toast while the finder is up". A phone's 30 s step-help toast stood in the
+        // finder's middle, over the very thing it turned the lens to, December 2026)
+        if (finder.classList.contains('on')) { const r = finder.getBoundingClientRect(), g = ctx.stage.getBoundingClientRect(), under = `${Math.round(g.bottom - r.bottom)}px`, wide = `${Math.round(r.width)}px`; if (under + wide !== st.finderAt) { st.finderAt = under + wide; ctx.stage.style.setProperty('--finder-under', under); ctx.stage.style.setProperty('--finder-w', wide); } }
         const inPlace = st.beat !== 'shoot' || !fr.task || framed().placed;
         if (ctx.finder) ctx.finder(st.beat === 'shoot' && st.cam ? finderRect() : null, inPlace);
         if (st.beat === 'shoot') { if (inPlace) delete finder.dataset.off; else finder.dataset.off = ''; }
