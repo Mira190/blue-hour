@@ -328,12 +328,14 @@ else
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
-      pipeline/district.py|tools/mem_check.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|web/lifeline.js) static=1; add mem ;;
+      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|tools/radio_files.js|tools/radio_synth.js|tools/radio_render.js|web/assets/radio/stations.json|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py|tools/train_sound.js|tools/offline_clock.js) static=1; add audio ;;
       web/game/audio.js|web/game/music.js|web/game/overture.js|web/film-score.js|web/game/trains.js|web/game/walkcalls.js|web/game/radio.js) static=1; page; add audio ;;   # (the sound)
       web/game/cars.js|web/game/actors.js) static=1; page; add ride roads walk2 pursuit ;;   # (the drivers, the cars, the crowd; and where the traffic is made and goes)
-      web/game/nav.js) static=1; page; add guide ride ;;   # (the walkers' world, and the rails a car is held out of: nav.pushFence)
+      web/game/nav.js|web/game/navcells.js) static=1; page; add guide ride finds ;;   # (the walkers' world, and the rails a car is held out of: nav.pushFence; and its floor on what each tier draws, tools/tier_ground.js in finds)
+      tools/tier_ground.js) static=1; add finds ;;
+      tools/keep_arrays.js) static=1; add finds walk ;;   # (a phone's arrays kept to be read: the calico's play, the walk's seated, the tiers' ground)
       web/game/decks.js) static=1; page; add ride ;;   # (the bridges and ramps a car climbs and is held out of: tools/deck_drive.js)
       # (and the phone's walk for the crowd: there it found what the desktop's did not, a walker pacing on line 2334, #236,
       # and a head in a neighbour's canopy, #238, and a fix to the crowd on the fast tier was not played against it)
@@ -370,7 +372,7 @@ else
       web/game/pursuit.js|web/game/bike.js|web/game/koban.js|tools/pursuit_play.js) static=1; [ "${f#web}" != "$f" ] && page; add pursuit ;;
       # (what frame 6's ride and the passage after it read as solid: the landmarks' feet and posts, the game's rails and
       # its hero levels' posts. A landmark's pack changed on hachiko-213 reached the page's checks and not the ride's, #213)
-      web/data/$MAP/landmarks.*|web/data/$MAP/game.*|web/data/$MAP/setup.bin) static=1; page; add ride ;;
+      web/data/$MAP/landmarks.*|web/data/$MAP/game.*|web/data/$MAP/setup.bin) static=1; page; add ride finds ;;
       web/*.glb|web/*.webp|web/*.png|web/*.jpg|web/*.jpeg|web/*.avif|web/*.ktx2) static=1; asset "$f" ;;
       web/*.mp3|web/*.ogg|web/*.m4a|web/*.wav) static=1; add audio; asset "$f" ;;
       web/*|cities/$MAP/city.json) static=1; page ;;   # (tools/story_play.js reads the city's story from city.json itself)
@@ -853,6 +855,11 @@ run_mem() {
   # renderer too: every picture packed, none left under the floor, the textures held under MAX_TEX; docs/PERFORMANCE.md)
   if MAX_TEX=${MAX_TEX:-400} timeout 900 $X node tools/load_tex.js '?tex=bc7' >"$OUT/load_tex.log" 2>&1; then echo "ok   mem    $(grep -o 'textures [0-9]* MB' "$OUT/load_tex.log" | head -1) at a desktop's title with its pictures in blocks, $(grep -o '"packed":[0-9]*' "$OUT/load_tex.log" | cut -d: -f2) packed"
   else echo "FAIL mem    $(grep '^FAIL\|page errors' "$OUT/load_tex.log" | head -2 | cut -c1-160 | paste -sd ';' -)   (see $OUT/load_tex.log)"; fi
+  # (the loading plate through a phone's build, as painted: no stand of its line and bar longer than PLATE_STILL seconds from
+  # the packs decoded to the first frame, at 4G; the players' loads closed in that stage, docs/PERFORMANCE.md "The plate
+  # during a phone's build". 5.5 s: 3.6 s here at most, the runners a third slower; before December 2026, 6.3 s here)
+  if STILL_MAX=${PLATE_STILL:-5.5} timeout 600 $X node tools/plate_watch.js phone 4g >"$OUT/plate.log" 2>&1; then echo "ok   mem    the plate through a phone's build: $(grep '^stage decoded\|^stage built' "$OUT/plate.log" | sed 's/, [0-9]* long tasks.*//; s/^stage //' | paste -sd ';' -)"
+  else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/plate.log" | head -2 | cut -c1-160 | paste -sd ';' -)   (see $OUT/plate.log)"; fi
   # (a browser that stops answering is closed at its deadline and killed: tools/close_deadline.js, which every node a check
   # starts has preloaded; here, where a browser is, since the static checks' runner has none)
   if timeout 120 node tools/close_deadline_unit.js >"$OUT/closing.log" 2>&1; then echo "ok   mem    $(tail -1 "$OUT/closing.log" | sed 's/^ok: //')"
@@ -1003,8 +1010,10 @@ run_finds() {   # the field notebook's things, every one, on a desktop and a pho
     for t in commissions stray; do
       if ! timeout 1800 $X node tools/${t}_play.js "$OUT/$t-$sz" $sz >"$OUT/$t-$sz.log" 2>&1; then ok=0; echo "FAIL finds  $t ($sz) $(grep '^FAIL\|pageerror' "$OUT/$t-$sz.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/$t-$sz.log)"; fi
     done
+    # (and the walk's floor on what this tier draws round Hachiko, a phone's arrays kept to be read: tools/tier_ground.js)
+    if ! timeout 1200 $X node tools/tier_ground.js "$OUT/ground-$sz" $sz >"$OUT/ground-$sz.log" 2>&1; then ok=0; echo "FAIL finds  ground ($sz) $(grep '^FAIL\|pageerror' "$OUT/ground-$sz.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ground-$sz.log)"; fi
   done
-  [ $ok -eq 1 ] && echo "ok   finds  $(grep -o '[0-9]* things on what is drawn[^(]*' "$OUT/finds-1440x900.log" | head -1)on a desktop and a phone; the notebook opened, read and kept; $(grep -c '^ok' "$OUT/commissions-1440x900.log") commission cases and $(grep -c '^ok' "$OUT/stray-1440x900.log") of the calico's"
+  [ $ok -eq 1 ] && echo "ok   finds  $(grep -o '[0-9]* things on what is drawn[^(]*' "$OUT/finds-1440x900.log" | head -1)on a desktop and a phone; the notebook opened, read and kept; $(grep -c '^ok' "$OUT/commissions-1440x900.log") commission cases and $(grep -c '^ok' "$OUT/stray-1440x900.log") of the calico's; the walk's floor on what each tier draws round Hachiko ($(grep -o '[0-9]* points a walker stands on' "$OUT/ground-390x844.log" | head -1))"
   return 0
 }
 run_hold() {   # every cast avatar through every held clip: no limb in its own torso, no jerk (a minute)

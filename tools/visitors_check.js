@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const { startPlay } = require('./start_play');
 const { drawnSeat } = require('./drawn_seat');
+const { keepArrays } = require('./keep_arrays');
 const G = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'web', 'data', 'shibuya', 'game.json'), 'utf8'));
 const phone = !!process.env.PHONE;
 (async () => {
@@ -22,6 +23,7 @@ const phone = !!process.env.PHONE;
   const ctx = phone ? await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1' })
     : await b.newContext({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 1 });
+  if (phone) await keepArrays(ctx); // (the seated read on what a phone draws, not passed as unreadable: tools/keep_arrays.js)
   const p = await ctx.newPage();
   // (a software renderer picks the low tier for itself, which keeps a phone's few: the desktop's tier on a desktop)
   await p.addInitScript(t => { try { localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); localStorage.removeItem('bh-walk-sat'); localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, phone ? 'low' : 'high');
