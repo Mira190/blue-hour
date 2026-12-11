@@ -374,11 +374,35 @@ tested against what stands in it before the shell:
   triangle of a handle; the racks over the benches, seen from under;
 - the ceiling's two lines of lamps and the air duct's louvres between them.
 
-- people seated on the benches, about two places in five taken (by the car, the bench and the place): a body and a
-  head over the cushion and, on the far side, their legs to the floor; the far side's faces turned to the glass, the
-  near side's backs to it, dark clothes against the lit saloon.
+- people seated on the benches, about two places in five taken (by the car, the bench and the place): the crowd's own
+  walkers, seated and baked (below).
 
-Edges are softened by the pixel's footprint at their depth, so a far strap or pole fades out rather than crawls.
+**Fine things by the pixel.** Each pixel's footprint is the glass's own on the screen (its derivatives, `fwidth`),
+carried on along the ray to the depth it meets. Every edge is softened over it. What repeats finer than a few pixels is
+drawn as its average from there on: the straps 0.27 m apart under four pixels, the seats' seams, the windows' mullions and
+the adverts' frames under eight, the screens' rows of 2.6 cm under two, the rack's slats and the duct's louvres. The
+Ginza line's far windows had shown a striped, noisy pattern (straps and rings finer than a pixel), which crawled as the
+eye moved. `tools/saloon_flicker.py` measures this. It takes two stills a step apart (`tools/views/shibuya-saloon.json`:
+the eye moved 5 mm, the train held by `tools/saloon_halt.js`) and counts the lit pixels whose colour changed by more
+than 12% that no shift of a pixel or less explains:
+
+| Still (night) | main e036f467 | now |
+|---|---|---|
+| pf_led, a desktop | 0.87% | 0.47 to 0.71% |
+| pf_side, a desktop | | 0.07% |
+| pf_side, a phone's lean tier | | 0.18% (0.01% at dusk) |
+| pf_led, a phone's lean tier | | 0.05% (0.02% at dusk) |
+
+**The people in the saloons.** They are the crowd's own: six of the Rocketbox walkers of `game.crowd.cast` (three women
+and three men, business and casual). `tools/bake_saloon_people.js` makes each as the crowd makes a real walker, seats them
+as the crowd seats them (`rig.animate` 'sit') and draws them from the front, three-quarters and the back, lit from above as
+the saloon's lamps light them. `tools/bake_saloon_people.py` lays them in an atlas: `web/assets/vehicles/saloon_people.webp`,
+432 x 600, a row a view and a column a person, the colour bled into the clear texels so a far mipmap has no dark fringe;
+about 1.4 MB of a GPU's memory with its mipmaps. The saloon meets them in the plane over the cushion. The far side's turn
+their front to the glass, or three-quarters when the ray comes along the car; the near side's their back. Each is sampled
+at the pixel's own footprint (`textureGrad`), so a far one is the average of its picture. The Rocketbox avatars are MIT
+(`web/assets/people/LICENSE-Rocketbox.txt`). These replace a figure drawn in the shader, a disc and a block in one flat
+tone, which read as a paper cut-out at platform distance.
 
 **The saloons as photographed.** Each stock's colours are taken from a photograph of its saloon (Wikimedia Commons):
 
@@ -396,7 +420,7 @@ Tx2151, 2008, CC BY 3.0). There the lit saloon is under white through the glass,
 The saloon's light is taken to 0.62 of what it was, so the walls read grey-white, the seats' colour and the floor's
 darker tone below the window line show, and the people stand dark against the far windows.
 
-![Each stock's saloon photographed (left; Wikimedia Commons, credited above) beside the still from the platform (right): the E235 at dusk and the E233 at night across the Yamanote island, and the 1000 series under the M arches at night, on a desktop; at the bottom, the E235 at night on a phone's lean tier. As it holds CC BY-SA photographs, this sheet is CC BY-SA 4.0](images/rail-saloon.jpg)
+![Photographs of each stock's saloon (left; Wikimedia Commons, credited above: a seated row in an E235 at night, the E235's saloon, the 1000 series with its seated passengers) beside the stills from the platform at night on a desktop (right): the E235 across the Yamanote island (pf_led), the same along its cars (pf_side), the 1000 series under the M arches; at the bottom, the E235 at night on a phone's lean tier, close from the island (pf_side, pf_led). As it holds CC BY-SA photographs, this sheet is CC BY-SA 4.0](images/rail-saloon.jpg)
 
 **What each tier draws, and what it costs.** On a desktop's tiers the saloon is whole. On a phone's lean tier it is the
 shell, the benches and the people: no partitions, poles, straps or racks, which are a few pixels wide on a phone's screen
@@ -407,11 +431,11 @@ figures, not a phone's):
 
 | Phone's lean tier, 760 x 1644 | ms |
 |---|---|
-| The glass filling the screen, the saloon whole | 38.9 |
-| ... as the lean tier draws it | 17.6 |
-| ... the shell alone | 10.1 |
-| ... plain lit glass | 9.4 |
-| A standing E235 filling most of the frame (pf_led), the whole scene drawn: full / lean / shell | 271-278 / 297 / 301 |
+| The glass filling the screen, the saloon whole | 36.5 |
+| ... as the lean tier draws it (the people from their atlas) | 15.1 |
+| ... the shell alone | 9.0 |
+| ... plain lit glass | 7.2 |
+| A standing E235 filling most of the frame (pf_led), the whole scene drawn: full / lean / shell | 257-284 / 265 / 269 |
 
 The whole scene's figures lie within one another's spread: the windows are a small share of a frame.
 
