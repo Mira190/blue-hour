@@ -1299,9 +1299,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       }
       // a step of the picture not taken grows its help (story.js stepTick): in the light with the camera down, after 12 s
       // the how-line is said again naming the control for the hand in use, and the camera's button beats; raised with
-      // the subject behind, after 30 s the view is brought round to it. Once a play, on its first lit frame after the
-      // first (the players: three of four never raised the camera, December 2026). ?stepgrow=0 fails it: the counterexample
-      if (s.fi >= 1 && T.stand && T.subject && !T.find && !T.hintAt && !seen.has('step-help')) {
+      // the subject behind, after 30 s the view is brought round to it. Once a play, on its first frame after the first
+      // with a place to stand in (the players: three of four never raised the camera, December 2026). ?stepgrow=0 fails it: the counterexample
+      if (s.fi >= 1 && T.stand && T.subject && !T.hintAt && !seen.has('step-help')) { // (a place to find too: stood on, it is found, and the steps after it are the picture's)
         seen.add('step-help');
         const CTL = Object.entries(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'))).filter(([k]) => k.startsWith('dyn.story.ctl.')).map(([, v]) => v.replace(/\{key\}/, '').trim());
         const grown = n => p.waitForFunction(n => window.__game.story.state.stepN >= n, n, { timeout: 60000, polling: 100 }).then(() => true, () => false);
