@@ -312,9 +312,16 @@ window.OpenEarthGame = async function game(cityId) {
     if (renderer.capabilities.reversedDepthBuffer) U.uNudge.value = 1.5e-5; // a float depth buffer needs less to order coplanar roofs (buildings.js)
   }
   // a lost WebGL context pauses the game under a note and comes back redrawn (glcare.js)
-  // (on a phone the walls' shading lives on the GPU alone, world.js gpuOnly: there a lost context reloads the view)
+  // (on a phone what was let go of once on the GPU is made again first, world.js rebuildGPU, the frames held meanwhile)
   // (and a view that cannot be redrawn reloads: where the player was is noted for the next load to take up, noteResume)
-  const care = OEGLCare.watch({ renderer, host: stage, onRestored: () => { if (Wd.gpuOnly) throw new Error('held on the GPU only'); Wd.restoreGPU(); resize(); }, onGiveUp: () => noteResume() });
+  const care = OEGLCare.watch({ renderer, host: stage, onRestored: () => {
+    // (not while the tab is put away: a phone keeps every tab's WebGL in one GPU process, and a tab behind that built its
+    // map again took the memory of the one in front; it waits to be seen. window.__oeFailRebuild: a harness's, the page
+    // loaded again as when the rebuild fails, tools/glcare_phone.js)
+    const seen = () => (document.hidden ? new Promise(r => { const f = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', f); r(); }; document.addEventListener('visibilitychange', f); }) : Promise.resolve());
+    if (Wd.gpuOnly) return seen().then(() => (Wd.rebuildGPU && !window.__oeFailRebuild ? Wd.rebuildGPU() : Promise.reject(new Error('held on the GPU only')))).then(() => { Wd.restoreGPU(); resize(); });
+    Wd.restoreGPU(); resize();
+  }, onGiveUp: () => noteResume() });
   U.uTime = { value: 0 };
   // Close up, 1 m aerial imagery is a blur, lit twice (the photo's own sun and shadows, then the
   // scene's) and far too pale for paving: a sunlit forecourt read as a white sheet with grey
@@ -844,20 +851,24 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   function fineTile(i) { // the 5 m version of a ground tile, built the first time the player comes near
     const g = Wd.tileGeometry(scene.ground[i], D.drawTfine || T), coarse = Wd.groundMeshes[i];
     const parts = Wd.chunkGeo(g, CHUNK_M);
+    // (a phone lets the arrays go once sent: after a lost context the tile is made and cut again, world.js rebuildGPU, the
+    // cut the same every time; the parts made once for all of the tile's squares, and let go of after this task)
+    let made = null;
+    const again = () => { if (!made) { made = Wd.chunkGeo(Wd.tileGeometry(scene.ground[i], D.drawTfine || T), CHUNK_M); setTimeout(() => { made = null; }, 0); } return made; };
     if (!parts) {
-      const m = Wd.groundMesh(g, coarse.material);
+      const m = Wd.groundMesh(g, coarse.material, () => Wd.tileGeometry(scene.ground[i], D.drawTfine || T));
       m.receiveShadow = true;
       world.add(m);
       return m;
     }
     const grp = new THREE.Group();
     grp.userData.oeStill = true;
-    for (const q of parts) {
-      const m = Wd.groundMesh(q, coarse.material);
+    parts.forEach((q, k) => {
+      const m = Wd.groundMesh(q, coarse.material, () => { const P = again(); return P && P[k]; });
       m.receiveShadow = true;
       if (window.OEVis) OEVis.gate(m, true); // (read now: on a phone the arrays go once uploaded)
       grp.add(m);
-    }
+    });
     world.add(grp);
     return grp;
   }
@@ -7239,7 +7250,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const flyover = { titlePose, marks: { MARK, mark }, camera: o => { flyCam = o ? { pos: W(...o.cam), look: W(...o.look), shadow: o.shadow || 600 } : null; }, restart: () => fromFlyover() };
   // the street's own people (regulars.js, issue 168): a few of the crowd with a routine the clock carries, on the walk
   if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; } }); // (the street's ground there, whatever floor you are on)
-  window.__game = { pursuit: () => pursuit, pastimes, finds, commissions, stray, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
+  window.__game = { worldRebuilt: () => (Wd && Wd.rebuilt) || null, pursuit: () => pursuit, pastimes, finds, commissions, stray, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },

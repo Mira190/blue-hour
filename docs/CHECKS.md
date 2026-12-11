@@ -658,7 +658,11 @@ did, to share them), so the next run had only the file to judge by: a cut of `ga
 main played all its checks four times in a day, an hour each. Now a branch's shard that passes keeps its pass as a
 session does, uploaded as an artifact named by the attempt, and the plan of the branch's next run takes the passes of
 its last run that ended in success, every attempt's: a run that passed after a rerun of its failed shards is a pass,
-and each of its shards' own pass says what it read and ran. A shard that failed keeps none
+and each of its shards' own pass says what it read and ran. Each shard of the next run takes its own check's pass from
+that run into its clone (the step "The branch's last pass"), where `tools/check.sh` judges it as a session's clone
+does: kept where the change since cannot reach it, function by function. (The first version, 11 December, took the
+passes in the plan alone, which lists every routed target and judges none: the shards, fresh clones, never saw them,
+and cut-interaction's run 48850220562 played all nineteen again with the passes downloaded beside it.) A shard that failed keeps none
 (`tools/branch_passes_check.py`, static, with its counterexample), so its check is played again.
 
 ### A merge queue, weighed
