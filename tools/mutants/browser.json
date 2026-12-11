@@ -1,0 +1,334 @@
+[
+ {
+  "name": "ride.car_rail",
+  "check": "ride",
+  "why": "the guard rails not solid to your car: neither the rails' push nor the walls' world holds it (the owner's report of 27 November 2026, the white pipes through the bonnet)",
+  "env": {
+   "OFF": "1"
+  },
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/car_rail.js scramble,miyamasu 2",
+  "expect": "FAIL car_rail"
+ },
+ {
+  "name": "story.framed",
+  "check": "story",
+  "part": "story1",
+  "why": "the stand a frame asks for never met: no photograph can be taken and the episode stops at its first frame",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const T = st.fr.task, placed = !T.stand || near(T.stand, T.within_m || 4);",
+    "new": "const T = st.fr.task, placed = false;"
+   }
+  ]
+ },
+ {
+  "name": "storyl.again",
+  "check": "storyl",
+  "why": "a lost frame always sent back to the start instead of the frame it was lost on",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const again = !!back && F.from !== 'start'",
+    "new": "const again = false"
+   }
+  ]
+ },
+ {
+  "name": "storyp.shutter",
+  "check": "storyp",
+  "why": "the phone's shutter button takes no picture: the story cannot be played by touch past its first frame",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "shutter.addEventListener('click', shoot);",
+    "new": "shutter.addEventListener('click', () => {});"
+   }
+  ]
+ },
+ {
+  "name": "touch.touch",
+  "check": "touch",
+  "why": "the keys' names shown on a phone: a <kbd> in play where a thumb has no key",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": ".oe-touch .game-stage kbd:not(#gp-key) { display: none; }",
+    "new": ".oe-touch .game-stage kbd:not(#gp-key) { }"
+   }
+  ]
+ },
+ {
+  "name": "budget.low_tier",
+  "check": "budget",
+  "part": "budget1",
+  "why": "a phone built as a desktop: the city's full set on the low tier (quality.js city() small), over the phone's budget",
+  "edits": [
+   {
+    "file": "web/quality.js",
+    "old": "return { name, small: name === 'low', lean: thin,",
+    "new": "return { name, small: false, lean: thin,"
+   }
+  ]
+ },
+ {
+  "name": "mem.low_tier",
+  "check": "mem",
+  "why": "a phone built as a desktop: the city's full set on the low tier (quality.js city() small), over the phone's budget",
+  "edits": [
+   {
+    "file": "web/quality.js",
+    "old": "return { name, small: name === 'low', lean: thin,",
+    "new": "return { name, small: false, lean: thin,"
+   }
+  ]
+ },
+ {
+  "name": "budgetm.medium_tier",
+  "check": "budgetm",
+  "part": "budgetm1",
+  "why": "the medium tier drawn at the high tier's textures, night lights and sky",
+  "edits": [
+   {
+    "file": "web/quality.js",
+    "old": "medium: { tex: 4096, clouds: 2048, lights8k: false, samples: 0, hdr: true, prMax: 1.5, budget: 2.4e6, atmo: [12, 5], seg: 192, bloom: true }",
+    "new": "medium: { tex: 4096, clouds: 4096, lights8k: true, samples: 4, hdr: true, prMax: 1.75, budget: 4.2e6, atmo: [14, 6], seg: 256, bloom: true }"
+   }
+  ]
+ },
+ {
+  "name": "i18n.english",
+  "check": "i18n",
+  "why": "the story's words shown in English to a Chinese or Japanese player: the lookup falls back for them",
+  "edits": [
+   {
+    "file": "web/i18n.js",
+    "old": "    let v = raw(key, lang);",
+    "new": "    let v = key.startsWith('story.') ? undefined : raw(key, lang);"
+   }
+  ]
+ },
+ {
+  "name": "look.meshopt",
+  "check": "look",
+  "why": "the page's model loader without its meshopt decoder: every compressed model fails to load",
+  "edits": [
+   {
+    "file": "web/gltf.js",
+    "old": "this.setMeshoptDecoder(MeshoptDecoder);",
+    "new": "void MeshoptDecoder;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1800,
+  "run": "xvfb-run -a node tools/look_check.js \"${TMPDIR:-/tmp}/mutant-look\" web/assets/trees/trees_far.glb"
+ },
+ {
+  "name": "hold.arms",
+  "check": "hold",
+  "why": "the arms not laid out of the body over a clip (people.js armsClear): a texting forearm inside a jacket, as the owner saw",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "      if (clr === undefined) clr = clearBuild();\n      if (!clr) return;",
+    "new": "      if (clr === undefined) clr = clearBuild();\n      if (clr || !clr) return;"
+   }
+  ]
+ },
+ {
+  "name": "launch.keys",
+  "check": "launch",
+  "why": "a storage key of the project this one was split from read in web/ (issue 116)",
+  "edits": [
+   {
+    "file": "web/i18n.js",
+    "old": "const KEY = 'bh-lang';",
+    "new": "const KEY = 'oe-lang';"
+   }
+  ]
+ },
+ {
+  "name": "ctx.restore",
+  "check": "ctx",
+  "why": "a lost WebGL context given back and the game never told: its programs, buffers and textures not made again",
+  "edits": [
+   {
+    "file": "web/glcare.js",
+    "old": "try { onRestored(losses); }",
+    "new": "try { void losses; }"
+   }
+  ]
+ },
+ {
+  "name": "astc.blocks",
+  "check": "astc",
+  "why": "the ASTC encoder's blocks laid out transposed: a picture decoded to noise on a phone (issue 443)",
+  "edits": [
+   {
+    "file": "web/astc.js",
+    "old": "block(rgba, w, h, i * 4, j * 4, alpha, out, o);",
+    "new": "block(rgba, w, h, j * 4, i * 4, alpha, out, o);"
+   }
+  ]
+ },
+ {
+  "name": "audio.hold",
+  "check": "audio",
+  "why": "a phone's street sound not held while a level comes in: the audio thread starved, crackle on an iPhone",
+  "edits": [
+   {
+    "file": "web/game/audio.js",
+    "old": "setTimeout(() => { if (holdOn && ctx === c && c.state === 'running') c.suspend().catch(() => {}); }, 60);",
+    "new": "setTimeout(() => { if (false && holdOn && ctx === c && c.state === 'running') c.suspend().catch(() => {}); }, 60);"
+   }
+  ]
+ },
+ {
+  "name": "flat.save",
+  "check": "flat",
+  "why": "room 801's furniture never kept: what was placed is gone after a reload",
+  "edits": [
+   {
+    "file": "web/game/furnish.js",
+    "old": "function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); }",
+    "new": "function save() { return; try { localStorage.setItem(KEY, JSON.stringify(st)); }"
+   }
+  ]
+ },
+ {
+  "name": "finds.save",
+  "check": "finds",
+  "why": "the field notebook never kept: a thing found is gone after a reload",
+  "edits": [
+   {
+    "file": "web/game/finds.js",
+    "old": "try { localStorage.setItem(KEY, JSON.stringify(book)); return true; }",
+    "new": "try { return true; }"
+   }
+  ]
+ },
+ {
+  "name": "secrets.found",
+  "check": "secrets",
+  "why": "a hidden place stood in and never counted as found",
+  "edits": [
+   {
+    "file": "web/game/secrets.js",
+    "old": "found[w.id] = Date.now(); saveFound();",
+    "new": "saveFound();"
+   }
+  ]
+ },
+ {
+  "name": "pursuit.end",
+  "check": "pursuit",
+  "why": "a pursuit never won however it is played",
+  "edits": [
+   {
+    "file": "web/game/pursuit.js",
+    "old": "    function end(result, reason) {\n      const j = job;",
+    "new": "    function end(result, reason) {\n      result = 'lost'; const j = job;"
+   }
+  ]
+ },
+ {
+  "name": "air.gate",
+  "check": "air",
+  "why": "a helicopter course's gate passed through its middle and not counted",
+  "edits": [
+   {
+    "file": "web/game/aerial.js",
+    "old": "if (x.off <= G.r) {",
+    "new": "if (x.off <= G.r * 0.01) {"
+   }
+  ]
+ },
+ {
+  "name": "roads.cycle",
+  "check": "roads",
+  "why": "the Scramble's all-red held a minute at every change: its cycle far over 130 s, the queues held",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "j.allred = 4; // (and longer all-red round the walk",
+    "new": "j.allred = 60; // (and longer all-red round the walk"
+   }
+  ]
+ },
+ {
+  "name": "walk.row",
+  "check": "walk",
+  "part": "walk1",
+  "why": "the title's Walk Shibuya row without its words",
+  "edits": [
+   {
+    "file": "web/game/walk.js",
+    "old": "`<span>${OEI18n.t('walk.title')}</span><small>${OEI18n.t('walk.go.sub')}</small><kbd>↵</kbd>`",
+    "new": "`<span></span><small></small><kbd>↵</kbd>`"
+   }
+  ]
+ },
+ {
+  "name": "guide.float",
+  "check": "guide",
+  "part": "guide1",
+  "why": "the guide set 20 cm over the ground he walks on: floating along his way (issue 257's class)",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "      s.z = ground(s.x, s.y, s.z);",
+    "new": "      s.z = ground(s.x, s.y, s.z) + 0.2;"
+   }
+  ]
+ },
+ {
+  "name": "clip.posts",
+  "check": "clip",
+  "why": "the crowd not kept out of lamp posts, trees and benches",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "    function blocked(x, y, benches = true, posts = true) {\n      let deep = 0;",
+    "new": "    function blocked(x, y, benches = true, posts = true) {\n      let deep = 0; posts = benches = false;"
+   }
+  ]
+ },
+ {
+  "name": "gl.error",
+  "check": "gl",
+  "why": "a texture call with a bad parameter on every upload: a WebGL error, what it was to draw left stale",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "if (renderer.__gate) renderer.__gate.pass = true; // (a slice sends",
+    "new": "renderer.getContext().texParameteri(0x0DE1, 0x1234, 0); if (renderer.__gate) renderer.__gate.pass = true; // (a slice sends"
+   }
+  ]
+ },
+ {
+  "name": "game.framed",
+  "check": "game",
+  "why": "the stand a frame asks for never met: no photograph can be taken",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const T = st.fr.task, placed = !T.stand || near(T.stand, T.within_m || 4);",
+    "new": "const T = st.fr.task, placed = false;"
+   }
+  ]
+ },
+ {
+  "name": "static.mutants",
+  "check": "static/mutants",
+  "why": "a check left without a counterexample: nothing would show it can fail (a counterexample's check named wrongly stands for one lost)",
+  "edits": [
+   {
+    "file": "tools/mutants/browser.json",
+    "old": "\"name\": \"astc.blocks\",\n  \"check\": \"astc\",",
+    "new": "\"name\": \"astc.blocks\",\n  \"check\": \"astc-gone\","
+   }
+  ]
+ }
+]
