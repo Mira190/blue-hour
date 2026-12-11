@@ -600,6 +600,10 @@ window.OEPursuit = (function () {
     // ---- the pursued vehicle's step: the rides' driver on its way, then drawn where it is
     function stepVehicle(o, dt) {
       const prev = o.drv.st.s, px = o.drv.st.x, py = o.drv.st.y;
+      // (two ways round a jam at most: each the rides' driver takes is up to a quarter longer and goes on to the same kerb, and
+      // a tailed taxi in the rain took one after another, 2.3 km on a trip of 380 m and 800 m out of the hero level; after two
+      // it waits its jam out, turned round or the jam's head asked out of the way as any ride is: rides.js)
+      if ((o.rerouted || 0) >= 2) o.rerouteT = ctx.clock();
       ctx.step(o, dt);
       const s = o.drv.st;
       // (a pursued car never leaps: one moved more than its speed could take it in a step is recorded, for a harness to see)

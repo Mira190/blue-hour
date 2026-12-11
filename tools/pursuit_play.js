@@ -133,6 +133,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     await pp('clear');
     // (a taxi that can go nowhere is not rung for: then another taxi, a few times)
     let at = null;
+    await pp('home'); // (from the walk's start, where the traffic is: a tail that ended out of the hero level left the next case 800 m from any taxi)
     for (let k = 0; k < 4; k++) { at = await pp('behindTaxi', 30); if (!at || await p.evaluate(() => window.__game.pursuit().offer())) break; at = null; }
     if (!at) { fail(`${label}: no taxi of the traffic, with a way to somewhere, to set your car behind`); return null; }
     const r = await p.evaluate(async () => {
