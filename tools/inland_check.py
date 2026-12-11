@@ -21,8 +21,9 @@ sys.path.insert(0, os.path.join(ROOT, "pipeline"))
 import levels  # noqa: E402
 
 HIGH = 0.5     # m a bank may stand over the walk beside it (a coping's own height, and the survey's play)
-LIMIT = 0.35   # the share of a channel's points allowed over that (a bridge's abutment, a stair down to the water)
-MEDIAN = 0.3   # and its median
+LIMIT = 0.12   # the share of a channel's points allowed over that (a bridge's abutment, a stair down to the water): 10 % at
+               # most since the banks were levelled on the graded ground and smoothed over 20 m (11 December 2026; 31 % before, under 0.35)
+MEDIAN = 0.1   # and its median (0.01 at most since; 0.22 before, under 0.3)
 
 
 def main():
