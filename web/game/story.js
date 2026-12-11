@@ -555,6 +555,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     // speech mark only said there was someone behind it), and when he is out of the frame an arrow at its edge says
     // where he is, not where the goal is
     const TALK_M = 12, LOST_S = 30, LEADS = { greet: 1, lead: 1, wait: 1, fetch: 1, go: 1, sit: 1 };
+    const STOP_CLOCK = !/[?&]stopclock=0/.test(location.search), STOP_DIGITS_S = 60, STOP_THIN_S = 90; // (the Stop's time felt, then counted: below)
     const SEEK_GROW = !/[?&]seekgrow=0/.test(location.search); // (the search's growing help: ?seekgrow=0 as it was, for tools/seek_play.js's counterexample)
     function ledBy(to) {
       const d = st.dog;
@@ -1644,7 +1645,15 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         markTick(dt);
       } else if (st.phase === 'stop') {
         const g = st.ghost, a = fr.afterimage, leftS = Math.max(0, (fr.stop_s || 420) - st.t);
-        goalEl.querySelector('small').textContent = st.meet ? S.title || '' : tr('story.goal.stop_left', { t: clockOf(leftS) });
+        // (how long the world stays held: felt before it is counted. A first-time player read "The Stop · 8:46 left" as a
+        // clock running against them, nine minutes of digits over a search (the one player who reached the seek left in it,
+        // docs/PLAYERS.md). So the digits come only in its last STOP_DIGITS_S, and over its last STOP_THIN_S the held world's
+        // light thins (the grade greyer and lower, story.css --stop-end) as a sign it is ending. Its sound is already all
+        // but silence, and her voice is how she is found by ear: it is kept. ?stopclock=0: the digits all through, as it was)
+        const clockOn = !STOP_CLOCK || leftS <= STOP_DIGITS_S;
+        goalEl.querySelector('small').textContent = st.meet ? S.title || '' : clockOn ? tr('story.goal.stop_left', { t: clockOf(leftS) }) : tr('story.goal.stop');
+        const thin = STOP_CLOCK ? Math.round(Math.max(0, Math.min(1, (STOP_THIN_S - leftS) / STOP_THIN_S)) * 50) / 50 : 0;
+        if (thin !== st.thin) { st.thin = thin; ctx.stage.style.setProperty('--stop-end', String(thin)); }
         // (an afterimage looks at whoever carries the camera; the last frame's two, once they walk, at each other)
         for (const q of [g, st.ghost2]) if (q) { q.animate(dt); const o = st.meet && (q === g ? st.ghost2 : g); if (!q.to) { if (o) q.face(o.x, o.y); else q.face(ctx.player.x, ctx.player.y); } }
         if (ctx.ghostVoice) ctx.ghostVoice(st.beat === 'seek' && g ? [g.x, g.y, g.z || 0] : null); // (to be found by ear, while she is to be found: audio.js ghost)

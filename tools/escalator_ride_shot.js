@@ -58,7 +58,7 @@ const BODY = 0.3, GLASS = 0.6; // (half a body's width; the glass's distance fro
       window.__sideShot = true;
     }, name);
     await p.screenshot({ path: `${out}/${tag}-side.jpg`, type: 'jpeg', quality: 85 });
-    const on = rows.filter(r => r.u > 0.6), worstV = on.length ? Math.max(...on.map(r => Math.abs(r.v))) : NaN;
+    const on = rows.filter(r => r.u > 0.6), worstV = on.length ? Array.from(on.map(r => Math.abs(r.v))).reduce((m, v) => Math.max(m, v), -Infinity) : NaN;
     const into = worstV + BODY - GLASS;
     console.log(`${name}, walked on ${off ? `${off} m off the middle` : 'at the middle'}:`);
     for (const r of rows) console.log(`  u ${r.u}  v ${r.v}  z ${r.z}  feet ${r.feet}  ${r.floor}`);

@@ -77,7 +77,7 @@ async function once(b) {
     const o = {}; for (const k of ['fetched', 'decoded', 'built', 'frame', 'title-early', 'title-live']) { const m = performance.getEntriesByName(`oe:${k}`, 'mark').pop(); if (m) o[k] = m.startTime / 1000; }
     o.title = window.__titleAt / 1000;
     const L = window.__long.filter(l => l[0] < window.__titleAt);
-    o.longMs = Math.round(L.reduce((s, x) => s + x[1], 0)); o.longMax = Math.round(Math.max(0, ...L.map(x => x[1])));
+    o.longMs = Math.round(L.reduce((s, x) => s + x[1], 0)); o.longMax = Math.round(Array.from(L.map(x => x[1])).reduce((m, v) => Math.max(m, v), 0));
     return o;
   });
   // the loader gone (the street fully drawn behind the title), at most a minute more

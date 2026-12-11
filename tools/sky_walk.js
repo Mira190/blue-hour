@@ -104,7 +104,7 @@ const G = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'web', 'data', '
       // into it, square on
       await put(mid[0] + o[0] * 1.6, mid[1] + o[1] * 1.6, z0 + 0.5, mid[0], mid[1]);
       const a = await walk(mid[0] - o[0] * 1.0, mid[1] - o[1] * 1.0, 3, 0.05);
-      let least = Math.min(...a.map(([px, py]) => out({ x: px, y: py })));
+      let least = Array.from(a.map(([px, py]) => out({ x: px, y: py }))).reduce((m, v) => Math.min(m, v), Infinity);
       await shot(`roof-cheek${i}-into`);
       // along it, a hand's width out, from a pace past its foot to the pad, as the owner walked: measured where the
       // walker is beside it (between its two ends)
@@ -112,13 +112,13 @@ const G = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'web', 'data', '
       await put(lo[0] + ux * 1.2 + o[0] * 0.35, lo[1] + uy * 1.2 + o[1] * 0.35, z0 + 0.5, hi[0], hi[1]);
       const bpts = await walk(hi[0] + o[0] * 0.2, hi[1] + o[1] * 0.2, 4, 0.3);
       const beside = bpts.filter(([px, py]) => Math.abs((px - x) * f[0] + (py - y) * f[1]) <= hl);
-      const along = beside.length ? Math.min(...beside.map(([px, py]) => out({ x: px, y: py }))) : -1;
+      const along = beside.length ? Array.from(beside.map(([px, py]) => out({ x: px, y: py }))).reduce((m, v) => Math.min(m, v), Infinity) : -1;
       if (!beside.length) console.log(`  roof stair cheek ${i}: the walk along it never came beside it`);
       least = Math.min(least, along);
       await shot(`roof-cheek${i}-along`);
       const ok = least >= 0.28;
       if (!ok) bad++;
-      console.log(`${ok ? 'ok  ' : 'FAIL'} roof stair cheek ${i}: nearest the middle came to it ${least.toFixed(2)} m (walked into it ${Math.min(...a.map(([px, py]) => out({ x: px, y: py }))).toFixed(2)}, along it ${along.toFixed(2)})`);
+      console.log(`${ok ? 'ok  ' : 'FAIL'} roof stair cheek ${i}: nearest the middle came to it ${least.toFixed(2)} m (walked into it ${Array.from(a.map(([px, py]) => out({ x: px, y: py }))).reduce((m, v) => Math.min(m, v), Infinity).toFixed(2)}, along it ${along.toFixed(2)})`);
       i++;
     }
   }
