@@ -4188,3 +4188,18 @@ Left: the long tasks themselves (the walk's grid, `nav.js` create, 1 s; its land
 and the plate's 4.8 s at "Footways people can walk" before the compile. The telemetry now says, on a load given up, the
 plate's own step (`step`, `bar`, `plate`), and on every load how the page was opened (`nav`: a reload is a visitor trying
 again), telemetry version 15.
+
+**The rest of the build and the warm-up (December 2026).** `tools/plate_watch.js` reads the plate in each frame the page
+paints (a poll, and a watch on the page's text, both counted lines that were never on screen). On main after the above,
+phone at 4G: 3.6 s at most from the packs decoded to built, 4.8 s from built to the first frame, at "Footways people can
+walk" and then at one step of the bar while the warm-up's first compile waited on the GPU. The game's build after the
+footways is named in four steps (the crossing's signals, the trains, the people, tonight's marks), the parks are a step of
+the terrain's, and the warm-up's bar moves with what is done: the first compile's slices and its wait on the GPU, the
+second compile, the vertex buffers (world.js `compile` and `uploadBuffers` report `progress`), each weighted by its time,
+never back and never full before the first frame, whose line is "Drawing the first view". After: 2.7 s and 3.6 s.
+
+`tools/check.sh` mem fails a stand over 5.5 s (`PLATE_STILL`) from the packs decoded to the first frame, on a phone at 4G
+(the runners are about a third slower than here); counterexample `mem.plate_still`, the terrain's steps taken out, 6.3 s.
+Left: the first frame's own stand (4.2 s here: the gate waits for a frame with nothing left out) and the long tasks
+themselves, the longest 1.5 to 1.9 s (the walk's grid in nav.js, the junctions' signal heads, the trees' atlas, the first
+compile's waits on the GPU): breaking them into slices is the next step toward 2 s.
