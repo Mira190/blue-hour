@@ -420,5 +420,17 @@
     "new": "\"33570\":[3261,-10752,3426,-10847,3426,-10752,3592,-10752]"
    }
   ]
+ },
+ {
+  "name": "static.stop_gap",
+  "check": "static/stop_gap",
+  "why": "the guard fence run on past a bus stop: those waiting walked to their bus through the pipes (the east exit's shelter, December 2026)",
+  "edits": [
+   {
+    "file": "cities/shibuya/scramble.py",
+    "old": "STOP_GAP, STOP_KERB = 4.5, 8.0",
+    "new": "STOP_GAP, STOP_KERB = 0.0, 8.0"
+   }
+  ]
  }
 ]

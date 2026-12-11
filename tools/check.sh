@@ -1224,6 +1224,7 @@ rm -rf "$OUT/keep"
     st parts parts "the parts of the shared models up to date" '^FAIL|Error' parts
     st face street_face "the street lights light what faces them: a soffit takes only the street's bounce" '^FAIL|Error' python3 tools/street_face_check.py
     st apron apron_kit - '^FAIL|Error' python3 tools/apron_kit_check.py
+    st stopgap stop_gap - '^FAIL|Error' python3 tools/stop_gap_check.py
     st audio audio_thread - '^FAIL' python3 tools/audio_thread_check.py
     st skin skin_fresh - '^FAIL' python3 tools/skin_fresh_check.py
     st pmrem pmrem - '^FAIL' python3 tools/pmrem_check.py

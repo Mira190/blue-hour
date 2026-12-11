@@ -810,7 +810,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (api.why) p.goneWhy = (new Error().stack.split('\n')[2] || '').trim(); // (for the harnesses: which line sent it elsewhere, tools/crowd_vanish.js)
       release(p);
       if (p.lead >= 0 || p.mates) partGroup(p);
-      p.stop = null; p.stopFace = null; p.arrived = 0; p.reg = null; if (p.look0) { p.look = p.look0; p.look0 = null; }
+      p.stop = null; p.stopFace = null; p.arrived = 0; p.reg = null; if (p.bw) { p.bw.sp.taken = null; p.bw = null; } if (p.look0) { p.look = p.look0; p.look0 = null; }
       if (p.pz) { if (p.gc) { p.gc.n--; p.gc = null; } p.pz = p.g = null; } // (off a scramble's kerbs, taken off its gate's count)
       p.fx = p.gx = p.av = null; p.moving = false; // (somewhere new: nothing of the pace or the way it went before)
       p.state = 'walk'; p.mode = 'ground'; p.lat = null; p.side = 0.6 + rnd() * 1.2; p.kerbNext = null; p.kerbBack = false;
@@ -2367,6 +2367,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       R.begin(dt, cx, cy, t, api.active);
       frame++;
       if (api.plazas && (frame % 15 === 1 || t < 1)) plazas(t, cx, cy);
+      if (waits.length && frame % 30 === 7) waitTick(cx, cy); // (who stops to wait at a bus stop near you: busWait, below)
       if (api.plazas) for (const pz of api.plazas) if (pz.j) { pz.j.busy = pz.busy || 0; pz.busy = 0; } // (who was out on its road last step: the signals wait for them)
       head.fill(-1); stepNo++;
       for (let i = 0; i < api.active; i++) {
@@ -2441,6 +2442,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           if (p.line < 0 && !p.pz) { R.hide(i); continue; } // (sent on from inside someone, issue 65: gone, not drawn there)
         }
         else if (p.state === 'reg') regStep(i, p, dt);
+        else if (p.state === 'atStop') { // (waiting at a bus stop, turned to the road: on with the bus that stops there, board; on, after a while, if none comes)
+          regStep(i, p, dt);
+          const W = p.bw;
+          if (!W || (W.t -= dt) <= 0 || Math.hypot(p.x - cx, p.y - cy) > WAIT_R + 30) { if (W) W.sp.taken = null; p.bw = null; p.reg = null; backTo(p); p.state = 'leave'; }
+        }
         else if (p.state === 'sit') {
           p.v = p.vx = p.vy = 0;
           if ((p.t -= dt) <= 0) { release(p); backTo(p); p.state = 'leave'; }
@@ -2938,6 +2944,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     api.boarded = 0; api.alighted = 0;
     api.board = (door, n, m, open, cx, cy) => {
       let k = 0;
+      // (those waiting at the stop first, every one of them: it is the bus they stood for)
+      for (let i = 0; i < api.active; i++) {
+        const p = P[i];
+        if (p.state !== 'atStop' || !p.bw || Math.abs(p.z - door.z) > 1.5 || Math.hypot(p.x - door.x, p.y - door.y) > 20) continue;
+        p.bw.sp.taken = null; p.bw = null; p.reg = null;
+        p.state = 'board'; p.seat = { x: door.x, y: door.y, z: door.z, h: 0, by: i, open }; p.bt = 0; k++; api.waitBoarded++;
+      }
       for (let i = 0; i < api.active && k < n; i++) {
         const p = P[i];
         if (p.line < 0 || p.state !== 'walk' || p.pz || p.kerbNext || p.kerbBack || Math.abs(p.z - door.z) > 1.5 || Math.hypot(p.x - door.x, p.y - door.y) > 16) continue;
@@ -2954,6 +2967,52 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       return k;
     };
+    // ---- people waiting at the bus stops (the east exit's shelters, December 2026). The crowd walked past every stop and
+    // only someone passing within 16 m of a bus's door got on: nobody stood at a shelter, and the terminal's islands, with
+    // no footway, never had anyone. Near you (WAIT_R), at each stop a bus line serves (the traffic's busStops, handed over
+    // by busWait), a few of those walking by turn off to a spot by its pole, off the road and clear of the posts, and stand
+    // there turned to the road (as a regular stands, regStep), up to its want (two to four). A bus stopping there takes
+    // them all on first (board, above); one whose bus has not come in one to five minutes walks on, and someone else may
+    // take its place. No one is made for it: a walker of the crowd is lent, and drawn in the slot it had
+    const WAIT_R = 70, WAIT_PICK = 25;
+    let waits = [];
+    api.waiting = 0; api.waitBoarded = 0;
+    api.busWait = list => { waits = list.map(w => ({ x: w.x, y: w.y, z: w.z, raw: w, face: Math.atan2(-w.ax, -w.ay), spots: null, want: 2 + Math.floor(rnd() * 3), n: 0 })); };
+    function spotsOf(w) { // (worked out the first time it is near you: the crowd's road test is the game's, set after the traffic)
+      const road = api.crossings && api.crossings.road, spots = [], r = w.raw;
+      // (from the road's side of the pole to a step behind it, along the kerb either way: under the shelter where there is one)
+      for (const off of [-1.5, -0.6, 0.4, -2.6, 1.2, -3.6]) for (const al of [0, 1.4, -1.4, 2.8, -2.8]) {
+          const x = r.x + r.ax * off + r.tx * al, y = r.y + r.ay * off + r.ty * al;
+          ZAT.z = r.z; const z = ground ? ground(x, y, ZAT) : r.z;
+          if (z == null || Math.abs(z - w.z) > 0.6 || (road && road(x, y)) || !spotClear(x, y, z) || spots.some(q => Math.hypot(q.x - x, q.y - y) < 0.9)) continue;
+          spots.push({ x, y, z, taken: null });
+          if (spots.length >= 6) break;
+        }
+      return spots;
+    }
+    function waitTick(cx, cy) {
+      for (const w of waits) w.n = 0;
+      for (let i = 0; i < api.active; i++) { const p = P[i]; if (p.state === 'atStop' && p.bw) p.bw.w.n++; }
+      for (const w of waits) {
+        if (w.n >= w.want || Math.abs(w.x - cx) > WAIT_R || Math.abs(w.y - cy) > WAIT_R || rnd() > 0.35) continue;
+        if (!w.spots) w.spots = spotsOf(w);
+        const sp = w.spots.find(q => !(q.taken && q.taken.state === 'atStop'));
+        if (!sp) continue;
+        let best = -1, bd = WAIT_PICK;
+        for (let i = 0; i < api.active; i++) {
+          const p = P[i];
+          if (p.line < 0 || p.state !== 'walk' || p.pz || p.reg || p.kerbNext || p.kerbBack || Math.abs(p.z - w.z) > 1.5) continue;
+          const d = Math.hypot(p.x - w.x, p.y - w.y);
+          if (d < bd) { bd = d; best = i; }
+        }
+        if (best < 0) continue;
+        const p = P[best];
+        release(p); partGroup(p); p.stop = null; p.stopFace = null;
+        sp.taken = p; w.n++;
+        p.state = 'atStop'; p.bw = { w, sp, t: 60 + rnd() * 240 }; p.reg = { goal: { x: sp.x, y: sp.y, face: w.face, pace: 0.85 } };
+        api.waiting++;
+      }
+    }
     return Object.assign(api, { update, nearest, respawn, seen, shutLine, shut });
   }
 
@@ -3316,6 +3375,20 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const on = busStops.get(q0.line) || [];
       if (on.some(o => o.dir === dir && Math.abs(o.s - q0.s) < 40)) continue;
       on.push({ line: q0.line, s: q0.s, dir, x, y, z }); busStops.set(q0.line, on);
+    }
+    // (and the crowd waits at those a bus line serves: crowd.busWait, the pole's way off the road and the road's way along)
+    if (crowd && crowd.busWait && busStops.size) {
+      const list = [];
+      for (const S of busStops.values()) for (const st of S) {
+        const l = net.L[st.line];
+        if (!(l.bl || l.bus)) continue;
+        net.at(st.line, st.s, tmp);
+        let ax = st.x - tmp.x, ay = st.y - tmp.y;
+        const d = Math.hypot(ax, ay);
+        if (d < 0.5) { ax = -tmp.hy * side * st.dir; ay = tmp.hx * side * st.dir; } else { ax /= d; ay /= d; }
+        list.push({ x: st.x, y: st.y, z: st.z, ax, ay, tx: tmp.hx, ty: tmp.hy });
+      }
+      crowd.busWait(list);
     }
     // ---- the kerb (#355): cars parked along the streets with room for them, where trips into town end and trips
     // out of it begin. A parked car stands at the kerb (cars.js kerbOf, where a taxi pulls in), clear of the lane,
@@ -4220,7 +4293,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               if (d + 2.6 < gap) { gap = Math.max(2.6, d + 2.6); why = 'stop'; byCar = false; front = null; }
               c.stopAhead = d < 30;
               if (d < 1.5 && c.v < 0.3) {
-                c.dwell = 8 + rnd() * 10; c.lastStop = st; c.stopped = (c.stopped || 0) + 1; api.busStopped++;
+                // (at the first stop of its line, the terminal it sets out from, it stands longer: 25 to 60 s, the berth's layover)
+                const blS = net.L[c.line].bl; let first = false;
+                if (blS && c.bl >= 0) for (let j = 0; j + 2 < blS.length; j += 3) if (blS[j] === c.bl && blS[j + 1] === 0) first = true;
+                c.dwell = first ? 25 + rnd() * 35 : 8 + rnd() * 10; c.lastStop = st; c.stopped = (c.stopped || 0) + 1; api.busStopped++;
                 // (people on and off at its front door, on the kerb's side: where you could see them)
                 if (crowd && crowd.board && Math.hypot(c.x - cx, c.y - cy) < 150) {
                   const fx0 = Math.sin(c.h), fy0 = Math.cos(c.h), k = side * (c.hw + 0.7), dx = c.x + fx0 * (c.half - 1.6) - fy0 * k, dy = c.y + fy0 * (c.half - 1.6) + fx0 * k;
