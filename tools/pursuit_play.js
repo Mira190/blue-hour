@@ -68,7 +68,9 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         const S = g.pursuit(), j = S.job;
         if (!j) return false;
         const D = j.o.drv, s = D.st, m = g.myCar(), st = m.D.st, q = {};
-        if (s.s - back < 0 && back > 0 && Math.hypot(st.x - s.x, st.y - s.y) < 60) return true; // (not yet `back` m along its way: your car stays where it was, behind it, rather than set down at its way's start beside it)
+        // (and there at the pursued's pace, never closing on it: set down at a taxi's speed and left so, your car rolled on
+        // into one that braked or was held at the start of its way, and was made in 2 to 5 s on a runner)
+        if (s.s - back < 0 && back > 0 && Math.hypot(st.x - s.x, st.y - s.y) < 60) { const v = Math.hypot(st.x - s.x, st.y - s.y) < 14 ? 0 : Math.max(0, s.v); Object.assign(st, { v, speed: v, vx: Math.sin(st.h) * v, vy: Math.cos(st.h) * v }); return true; } // (not yet `back` m along its way: your car stays where it was, behind it, rather than set down at its way's start beside it)
         const at = Math.max(0, s.s - back);
         D.path.at(at, q);
         const h = Math.atan2(q.hx, q.hy), lx = Math.cos(h), ly = -Math.sin(h);
