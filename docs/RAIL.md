@@ -232,8 +232,26 @@ the kerb strip by the first berth) and `pipeline/road_survey.py` `load()` adds t
 them from its carriageway, so the page's ground, the levels' kerbs and paving and the road widths all take them (no road
 piece crosses them: the game drives no bus through the berths). The east part's paint is traced as the Hachiko stand's
 was (`cities/shibuya/apron_paint.json`: the stop line across the lanes' head, the lanes' edge and lane lines, the lines
-4 m and longer, which the photo shows whole) and laid by `hero.py` `traced_paint`. Left out: the lanes' painted
-legends, the shelters on the islands and the sawtooth berth kerb, which the photo does not resolve well enough.
+4 m and longer, which the photo shows whole) and laid by `hero.py` `traced_paint`.
+
+Its furniture (`cities/shibuya/apron_kit.json`, built by `hero_miyamasu.py` `apron()`, December 2026). PLATEAU 2025's
+city furniture of Shibuya ward (frn, LOD3, 3D Tiles; Project PLATEAU, MLIT, under PLATEAU's terms of use, CC BY 4.0
+compatible) measures the apron's road paint and its bus stops: `pipeline/apron_kit.py` reads its tiles over the apron and
+writes the taxi lanes' legends (新宿・池袋 in each, 道路標示) and their arrows (規制標示) as outlines, moved 0.4 m west and
+0.2 m north, the offset at which they fall best on the orthophoto's paint the lane lines were traced from, and the two
+shelters on the north pavement (停留所: a slab 0.1 m thick, its soffit 3.05 m over the posts' feet). Their roofs are 6.1 m
+long as the photograph has them (PLATEAU's slab, 4.92 m, and its post grid are its library model's). What the furniture
+does not have is traced from the photograph: the three shelters on the islands (the central island's long one of three
+bays, 11.5 m), the platform under the second of them (one more island in `road_islands.json`), and the sawtooth berth
+kerb at the apron's south-east, a granite kerb 0.25 m wide and 0.15 m high. A shelter is a flat roof of pale steel panels
+with an aluminium fascia on square steel posts, two rows at most 3.8 m apart, an LED batten down its soffit, and a bench in
+each bay along its back (the side away from the carriageway); its posts are solid. `tools/apron_kit_check.py` (static
+`apron_kit`) fails when a post stands on the carriageway or a roof runs into a building, when a legend or a kerb leaves the
+carriageway, or when the level was not built from the kit as it is.
+
+![The apron's furniture on a desktop, dusk over night: the north shelters on foot, the islands' shelters on foot, the taxi lanes from a car, the sawtooth kerb from a car, all of it from the helicopter](images/apron-kit-desktop.jpg)
+
+![The same on a phone](images/apron-kit-phone.jpg)
 
 ![The apron on a desktop, dusk over night: its east part's lanes from over the taxi rank, its islands from the north-east, the taxi lanes on foot](images/apron-islands-desktop.jpg)
 
@@ -356,10 +374,46 @@ tested against what stands in it before the shell:
   triangle of a handle; the racks over the benches, seen from under;
 - the ceiling's two lines of lamps and the air duct's louvres between them.
 
-Edges are softened by the pixel's footprint at their depth, so a far strap or pole fades out rather than crawls. No
-figures are drawn.
+- people seated on the benches, about two places in five taken (by the car, the bench and the place): a body and a
+  head over the cushion and, on the far side, their legs to the floor; the far side's faces turned to the glass, the
+  near side's backs to it, dark clothes against the lit saloon.
 
-![A standing E235 across the Yamanote island at night on a desktop (above); the same car at dusk on a phone's tier, and the Ginza line's 1000 series under the M arches at night](images/rail-saloon.jpg)
+Edges are softened by the pixel's footprint at their depth, so a far strap or pole fades out rather than crawls.
+
+**The saloons as photographed.** Each stock's colours are taken from a photograph of its saloon (Wikimedia Commons):
+
+| Stock | Photograph | Licence | What was taken from it |
+|---|---|---|---|
+| E235 (Yamanote) | [Yamanote E235 interior](https://commons.wikimedia.org/wiki/File:Yamanote_E235_interior.jpg), Traininteriorguy, 2026; [Inside a E235 Yamanote Line train night](https://commons.wikimedia.org/wiki/File:Inside_a_E235_Yamanote_Line_train_night_Feb_10_2019_10-47PM.jpeg), Nesnad, 2019 | CC BY 4.0 | bright green backs, dark grey cushions, a dark grey floor, the yellow line inside the doors, green rings on green straps, white partitions |
+| E233 (Saikyo, Shonan-Shinjuku) | [JRE-Series-E233-7000 Inside](https://commons.wikimedia.org/wiki/File:JRE-Series-E233-7000_Inside.jpg), MaedaAkihiko, 2021 | CC BY-SA 4.0 | teal moquette, a beige floor, dark grey triangles |
+| Tokyo Metro 1000 (Ginza) | [Tokyo Metro 1000 Inside](https://commons.wikimedia.org/wiki/File:Tokyo_Metro_1000_Inside.jpg), Rsa, 2012 | CC BY-SA 3.0 | orange benches, a cream floor, white rings |
+
+Commons holds no night photograph of these saloons seen from a platform, so the sheet sets each saloon photographed
+from inside beside the still seen from the platform. The exposure is set against the platform photographs at night
+([JR Kanda Station platforms - night](https://commons.wikimedia.org/wiki/File:JR_Kanda_Station_platforms_-_night_-_Sep_26_2020_10-49PM.jpeg),
+Nesnad, 2020, CC BY 4.0; [JR East E233-T40 Local 1885M to Tokyo](https://commons.wikimedia.org/wiki/File:JR_East_E233-T40_Local_1885M_to_Tokyo.JPG),
+Tx2151, 2008, CC BY 3.0). There the lit saloon is under white through the glass, and the lamps' lines alone near it.
+The saloon's light is taken to 0.62 of what it was, so the walls read grey-white, the seats' colour and the floor's
+darker tone below the window line show, and the people stand dark against the far windows.
+
+![Each stock's saloon photographed (left; Wikimedia Commons, credited above) beside the still from the platform (right): the E235 at dusk and the E233 at night across the Yamanote island, and the 1000 series under the M arches at night, on a desktop; at the bottom, the E235 at night on a phone's lean tier. As it holds CC BY-SA photographs, this sheet is CC BY-SA 4.0](images/rail-saloon.jpg)
+
+**What each tier draws, and what it costs.** On a desktop's tiers the saloon is whole. On a phone's lean tier it is the
+shell, the benches and the people: no partitions, poles, straps or racks, which are a few pixels wide on a phone's screen
+and the most of the cost (`S_LEAN`). The mode is written into the shader's text and its cache key, not the material's
+defines. The cars' glass are copies of the saloon materials, and a `MeshStandardMaterial`'s copy sets its defines back to
+three.js's own, so a define never reached a car. `tools/saloon_cost.sh` measures it, here on Mesa's llvmpipe (relative
+figures, not a phone's):
+
+| Phone's lean tier, 760 x 1644 | ms |
+|---|---|
+| The glass filling the screen, the saloon whole | 38.9 |
+| ... as the lean tier draws it | 17.6 |
+| ... the shell alone | 10.1 |
+| ... plain lit glass | 9.4 |
+| A standing E235 filling most of the frame (pf_led), the whole scene drawn: full / lean / shell | 271-278 / 297 / 301 |
+
+The whole scene's figures lie within one another's spread: the windows are a small share of a frame.
 
 ## The cars as they are seen
 
