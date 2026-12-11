@@ -161,7 +161,7 @@ window.OECommissions = (function () {
         if (o.A && o.A.noted) o.A.noted();
         const c = LIST.find(q => q.id === met[met.length - 1]);
         if (o.slip) o.slip(OEI18n.t('comm.slip.kept', { client: t(`dyn.comm.${c.id}.client`), pay: pay.toLocaleString('en') }), t(`dyn.comm.${c.id}.title`));
-      } else if (miss) { said = OEI18n.t('comm.miss', { client: t(`dyn.comm.${miss.c.id}.client`), why: t(`dyn.comm.why.${miss.why}`) }); if (o.toast) o.toast(said); }
+      } else if (miss) { said = OEI18n.t('comm.miss', { client: t(`dyn.comm.${miss.c.id}.client`), why: t(`dyn.comm.why.${miss.why}`) }); if (o.toast) { const w = said; setTimeout(() => o.toast(w), 1200); } } // (after the shot's own notices: the saved file, a view of Shibuya, a find; the HUD keeps three, and the word, said first, was pushed off them unread)
       return met;
     }
     function kept(c, img) {
