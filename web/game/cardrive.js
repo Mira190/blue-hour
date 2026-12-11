@@ -96,13 +96,25 @@ window.OEGameCarDrive = function (g) {
   }
   // where to be picked up near (x, y): the nearest kerb within reach that is clear of a scramble, on
   // this street or one round it (a taxi never pulls in on a scramble's crosswalks or in its box)
+  // (in a junction's box: a piece it has for its own, or nearer either end of a piece than the junction's stop line there
+  // and a car's half length. A car is never stopped there: given a pick-up 1.5 m into a piece, inside junction 802's box by
+  // the Scramble, the ride stopped short of the box beside Hachiko's rail, where nobody had looked for a rail, and the door
+  // opened onto it; ride_rails failed so on the runners, main red)
+  function inBox(line, s) {
+    const J = g.junctions, L = g.roadNet.L[line];
+    if (!L || (J.inner && J.inner(line))) return !!L;
+    for (const end of [0, 1]) { const a = J.armBy(line, end); if (a && (end ? L.len - s : s) < (a.back || 0) + 3) return true; }
+    return false;
+  }
+  const offLimits = (line, s) => (SCR_AT.length && inScramble(line, s)) || inBox(line, s);
   function pickupNear(x, y, z, within) {
     const pl = roads.place(x, y, within, keepSign, z);
-    if (!pl || !SCR_AT.length || !inScramble(pl.line, pl.s)) return pl;
-    let best = offScramble(pl), bd = inScramble(best.line, best.s) ? Infinity : Math.hypot(best.x - x, best.y - y);
-    for (let r = 6; r <= Math.min(within, 40); r += 6) for (let k = 0; k < 16; k++) {
+    if (!pl || !offLimits(pl.line, pl.s)) return pl;
+    let best = SCR_AT.length && inScramble(pl.line, pl.s) ? offScramble(pl) : pl, bd = offLimits(best.line, best.s) ? Infinity : Math.hypot(best.x - x, best.y - y);
+    // (out as far as the caller looks, nearest first: round Scramble Square's east side every kerb within 40 m is by a junction)
+    for (let r = 6; r <= within && bd > r; r += 6) for (let k = 0; k < 16; k++) {
       const a = k / 16 * Math.PI * 2, q = roads.place(x + Math.sin(a) * r, y + Math.cos(a) * r, 6, keepSign, z);
-      if (!q || inScramble(q.line, q.s)) continue;
+      if (!q || offLimits(q.line, q.s)) continue;
       g.roadNet.at(q.line, q.s, rq); // (going the way that keeps you on its kerb side)
       q.dir = g.roadNet.L[q.line].ow || (((x - rq.x) * -rq.hy + (y - rq.y) * rq.hx) * keepSign >= 0 ? 1 : -1);
       const d = Math.hypot(q.x - x, q.y - y);

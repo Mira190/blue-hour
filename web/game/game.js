@@ -347,7 +347,7 @@ window.OpenEarthGame = async function game(cityId) {
   // and its longest probe) whose slot holds the cell, 1-based, and where its crossings start in uZebraList and how many.
   // A table sized by the cells in use, not by the map: a grid over the whole map was 1673 x 946 texels of 16 bytes,
   // 25 MB of a phone's memory and past its largest texture. Every texture is wrapped to rows of ZEBRA_ROW texels
-  const ZEBRA_ROW = 1024;
+  const ZEBRA_ROW = 1024, ZEBRA_CELL = 16; // (and at most this many crossings and lines over one cell)
   const ZEBRA_DRAW = { rec: { value: null }, grid: { value: null }, list: { value: null }, box: { value: new THREE.Vector4(0, 0, 1, 0) }, hash: { value: new THREE.Vector2(1, 0) } };
   { const t = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; ZEBRA_DRAW.rec.value = ZEBRA_DRAW.grid.value = ZEBRA_DRAW.list.value = t; }
   const zoneTile = i => { const t = scene.ground[i]; return ZONE.value.some(z => z.w && Math.hypot(Math.max(t.x0 - z.x, 0, z.x - t.x1), Math.max(t.y0 + z.y, 0, -z.y - t.y1)) < z.z); };
@@ -367,7 +367,10 @@ varying vec3 vWP; uniform sampler2D uStreet; uniform float uStreetOn; uniform ve
 uniform highp sampler2D uZebraRec, uZebraGrid, uZebraList; uniform vec4 uZebraBox; uniform vec2 uZebraHash;
 vec4 oeZFetch(highp sampler2D s, int i) { return texelFetch(s, ivec2(i % ${ZEBRA_ROW}, i / ${ZEBRA_ROW}), 0); }
 ${OEStreets.ZEBRA_GLSL}
-// how much of this pixel the bars of the crossings over its cell cover (dpx, dpy: the pixel's sides on the ground)
+// a broken line's share of the length [x - w/2, x + w/2]: 5 m of paint, 5 m of gap
+float oeLineDashI(float x) { return floor(x / 10.0) * 5.0 + min(mod(x, 10.0), 5.0); }
+float oeLineDash(float x, float w) { w = max(w, 1e-4); return clamp((oeLineDashI(x + 0.5 * w) - oeLineDashI(x - 0.5 * w)) / w, 0.0, 1.0); }
+// how much of this pixel the bars of the crossings and the lines of paint over its cell cover (dpx, dpy: the pixel's sides on the ground)
 float oeZebraAt(vec2 p, vec2 dpx, vec2 dpy) {
   if (uZebraBox.w < 0.5) return 0.0;
   ivec2 c = ivec2(floor((p - uZebraBox.xy) / uZebraBox.z));
@@ -381,15 +384,22 @@ float oeZebraAt(vec2 p, vec2 dpx, vec2 dpy) {
     if (int(e.x) - 1 == c.x && int(e.y) == c.y) { at = int(e.z); count = int(e.w); break; }
   }
   float cov = 0.0;
-  for (int k = 0; k < 8; k++) {
+  for (int k = 0; k < ${ZEBRA_CELL}; k++) {
     if (k >= count) break;
     int j = at + k, i = int(oeZFetch(uZebraList, j >> 2)[j & 3]);
     vec4 a = oeZFetch(uZebraRec, i * 2), b = oeZFetch(uZebraRec, i * 2 + 1);
     vec2 n = a.zw, t = vec2(-n.y, n.x), q = p - a.xy;
     float s = dot(q, n), u = dot(q, t);
     float ws = max(abs(dot(dpx, n)) + abs(dot(dpy, n)), 1e-4), wu = max(abs(dot(dpx, t)) + abs(dot(dpy, t)), 1e-4);
-    float inside = clamp(min(s, b.x - s) / ws + 0.5, 0.0, 1.0) * clamp((b.y - abs(u)) / wu + 0.5, 0.0, 1.0);
-    cov = max(cov, inside * oeZebra(s - 0.225, ws));
+    if (b.z < 0.5) { // a zebra: its bars across the line it is laid along
+      float inside = clamp(min(s, b.x - s) / ws + 0.5, 0.0, 1.0) * clamp((b.y - abs(u)) / wu + 0.5, 0.0, 1.0);
+      cov = max(cov, inside * oeZebra(s - 0.225, ws));
+    } else { // a line of paint along the road (b.z 1 solid, 2 broken: 5 m on, 5 m off from b.w), the share of the pixel it covers
+      float across = max(0.0, min(u + 0.5 * wu, b.y) - max(u - 0.5 * wu, -b.y)) / wu;
+      float along = max(0.0, min(s + 0.5 * ws, b.x) - max(s - 0.5 * ws, 0.0)) / ws;
+      if (b.z > 1.5) along = min(along, oeLineDash(s - b.w, ws));
+      cov = max(cov, across * along);
+    }
   }
   return cov;
 }
@@ -590,19 +600,108 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }
     return zebrasMemo = out;
   }
+  // The paint a Tokyo road carries, each line where the road's lanes put it (the road marking order, 道路標示: lines 15 cm
+  // wide, a broken line 5 m of paint and 5 m of gap): the edge lines half a metre in from the kerbs (the survey's where it
+  // has the road, else the band's), a broken line between two lanes of one way, the centre line of a two-way road (unbroken
+  // where it has two lanes each way). A junction is cleared of the lines through it, and a deck's are its own.
+  // [ax, ay, bx, by, kind (1 solid, 2 broken), the broken line's phase at a (m)]
+  const LINE_W = 0.15;
+  let linesMemo = null;
+  function streetLines() {
+    if (linesMemo) return linesMemo;
+    const out = [], nodes = streetNodes(), NC = 32, ng = new Map(), nk = (x, y) => Math.floor(x / NC) * 65536 + Math.floor(y / NC);
+    for (const n of nodes) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const k = nk(n[0] + i * NC, n[1] + j * NC); (ng.get(k) || ng.set(k, []).get(k)).push(n); }
+    // a segment less its parts inside a junction's disc
+    const add = (ax, ay, bx, by, kind, phase) => {
+      const len = Math.hypot(bx - ax, by - ay);
+      if (len < 0.05) return;
+      let parts = [[0, len]];
+      const near = new Set([...(ng.get(nk(ax, ay)) || []), ...(ng.get(nk(bx, by)) || [])]);
+      const ux = (bx - ax) / len, uy = (by - ay) / len;
+      for (const [x, y, rad] of near) {
+        const t = (x - ax) * ux + (y - ay) * uy, d2 = (x - ax - ux * t) ** 2 + (y - ay - uy * t) ** 2;
+        if (d2 >= rad * rad) continue;
+        const h = Math.sqrt(rad * rad - d2), c0 = t - h, c1 = t + h;
+        parts = parts.flatMap(([s0, s1]) => [[s0, Math.min(s1, c0)], [Math.max(s0, c1), s1]]).filter(([s0, s1]) => s1 - s0 > 0.3);
+      }
+      for (const [s0, s1] of parts) out.push([ax + ux * s0, ay + uy * s0, ax + ux * s1, ay + uy * s1, kind, phase - s0]);
+    };
+    // the points of a line kept where it bends more than 4 cm off a straight run (a kerb's curve is surveyed in pieces of a
+    // few tens of centimetres, and each piece was a record: a cell of a junction held forty)
+    const straight = (n, X, Y, closed) => {
+      const keep = [0];
+      let a = 0;
+      for (let b = 2; b < n + (closed ? 1 : 0); b++) {
+        const bx = X(b % n), by = Y(b % n), ex = bx - X(a), ey = by - Y(a), L = Math.hypot(ex, ey) || 1;
+        let off = 0;
+        for (let i = a + 1; i < b; i++) off = Math.max(off, Math.abs((X(i) - X(a)) * ey - (Y(i) - Y(a)) * ex) / L);
+        if (off > 0.04) { keep.push(b - 1); a = b - 1; }
+      }
+      if (!closed) keep.push(n - 1);
+      return keep;
+    };
+    // a polyline off its line by `off` metres (left positive), on the ground only, the broken line's phase run along it
+    const along = (p, off, kind) => {
+      let run = 0;
+      const n = p.length / 3, K = straight(n, i => p[3 * i] / 10, i => p[3 * i + 1] / 10, false);
+      for (let q = 1; q < K.length; q++) {
+        const i = K[q - 1], j = K[q], ax = p[3 * i] / 10, ay = p[3 * i + 1] / 10, bx = p[3 * j] / 10, by = p[3 * j + 1] / 10, len = Math.hypot(bx - ax, by - ay);
+        if (len < 0.01) continue;
+        let deck = false;
+        for (let k = i; k <= j; k++) if (z3(p, 3 * k)) { deck = true; break; }
+        if (!deck) { const nx = -(by - ay) / len * off, ny = (bx - ax) / len * off; add(ax + nx, ay + ny, bx + nx, by + ny, kind, -run); }
+        run += len;
+      }
+    };
+    const S = roadGround(), inS = (x, y) => !!S && inRoadGround(x, y);
+    for (const r of G.paths.road.concat((G.paths.far || {}).road || [])) {
+      const w = rwOf(r);
+      if (w < 9) continue;
+      const nl = twoLanes(r) ? 2 : 1, mid = r.p.length / 3 >> 1, inside = inS(r.p[mid * 3] / 10, r.p[mid * 3 + 1] / 10);
+      if (!inside) { along(r.p, w / 2 - 0.5, 1); along(r.p, -(w / 2 - 0.5), 1); } // (inside the survey's ring its kerbs give the edge lines, below)
+      if (r.o) { if (nl === 2) along(r.p, 0, 2); continue; }
+      if (nl >= 2) { const o = Math.min((w - 1) / 4, 3.2); along(r.p, o, 2); along(r.p, -o, 2); } // (the game's second lane is 3 m outside its first, 1.7 m off the line)
+      along(r.p, 0, nl >= 2 ? 1 : 2);
+    }
+    // the edge lines half a metre in from the surveyed kerbs: each ring of the asphalt, its inside to the asphalt
+    // (not along the planned area's own edge, where the survey's asphalt is cut, not kerbed)
+    const AR = RG ? RG.area : [], onArea = (x, y) => {
+      for (let i = 0, n = AR.length / 2; i < n; i++) {
+        const j = (i + 1) % n, ax = AR[2 * i] / 10, ay = AR[2 * i + 1] / 10, ex = AR[2 * j] / 10 - ax, ey = AR[2 * j + 1] / 10 - ay, l2 = ex * ex + ey * ey;
+        const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / l2)) : 0;
+        if ((x - ax - ex * t) ** 2 + (y - ay - ey * t) ** 2 < 0.5) return true;
+      }
+      return false;
+    };
+    if (RG) for (const poly of RG.a || []) poly.forEach((ring, hole) => {
+      const n = ring.length / 2;
+      let A = 0;
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += ring[2 * i] * ring[2 * j + 1] - ring[2 * j] * ring[2 * i + 1]; }
+      const left = (A > 0) !== (hole > 0) ? 0.5 : -0.5; // (the asphalt to the left of an outer ring drawn anticlockwise, and of a hole's drawn clockwise)
+      const K = straight(n, i => ring[2 * i] / 10, i => ring[2 * i + 1] / 10, true);
+      for (let q = 0; q < K.length; q++) {
+        const i = K[q], j = K[(q + 1) % K.length], ax = ring[2 * i] / 10, ay = ring[2 * i + 1] / 10, bx = ring[2 * j] / 10, by = ring[2 * j + 1] / 10, len = Math.hypot(bx - ax, by - ay);
+        if (len < 0.3 || (onArea(ax, ay) && onArea(bx, by))) continue;
+        const nx = -(by - ay) / len * left, ny = (bx - ax) / len * left;
+        add(ax + nx, ay + ny, bx + nx, by + ny, 1, 0);
+      }
+    });
+    return linesMemo = out;
+  }
   // ZEBRA_DRAW's textures: each crossing as the line its bars are laid along from kerb to kerb (the first bar at its start,
-  // as the street drawing laid them), 4 m wide, and a grid of 16 m cells naming the crossings over each
+  // as the street drawing laid them), 4 m wide, and each line of paint (streetLines), and a grid of 8 m cells naming the crossings and lines over each
   function zebraDraw() {
     const lines = streetZebras().map(([x, y, ux, uy, half]) => [x - uy * half, y + ux * half, x + uy * half, y - ux * half]);
     if (RG) for (const z of RG.z || []) lines.push([z[0] / 10, z[1] / 10, z[2] / 10, z[3] / 10]);
-    const L = lines.map(([x0, y0, x1, y1]) => ({ x: x0, z: -y0, len: Math.hypot(x1 - x0, y1 - y0), nx: x1 - x0, nz: -(y1 - y0) })).filter(l => l.len > 0.5);
+    const L = lines.map(([x0, y0, x1, y1]) => ({ x: x0, z: -y0, len: Math.hypot(x1 - x0, y1 - y0), nx: x1 - x0, nz: -(y1 - y0), half: 2, kind: 0, phase: 0 })).filter(l => l.len > 0.5);
+    for (const [ax, ay, bx, by, kind, phase] of streetLines()) L.push({ x: ax, z: -ay, len: Math.hypot(bx - ax, by - ay), nx: bx - ax, nz: -(by - ay), half: LINE_W / 2, kind, phase });
     if (!L.length) return;
-    const HALF = 2, CELL = 16, rec = [];
+    const CELL = 8, rec = []; // (8 m: at 16 a junction's cell held more lines than ZEBRA_CELL)
     let x0 = Infinity, z0 = Infinity;
-    const corners = l => { const tx = -l.nz, tz = l.nx; return [[0, -HALF], [0, HALF], [l.len, -HALF], [l.len, HALF]].map(([s, u]) => [l.x + l.nx * s + tx * u, l.z + l.nz * s + tz * u]); };
+    const corners = l => { const tx = -l.nz, tz = l.nx, H = l.half; return [[0, -H], [0, H], [l.len, -H], [l.len, H]].map(([s, u]) => [l.x + l.nx * s + tx * u, l.z + l.nz * s + tz * u]); };
     L.forEach(l => {
       l.nx /= l.len; l.nz /= l.len;
-      rec.push(l.x, l.z, l.nx, l.nz, l.len, HALF, 0, 0);
+      rec.push(l.x, l.z, l.nx, l.nz, l.len, l.half, l.kind, l.phase);
       for (const [cx, cz] of corners(l)) { x0 = Math.min(x0, cx); z0 = Math.min(z0, cz); }
     });
     x0 -= CELL; z0 -= CELL;
@@ -614,23 +713,37 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         // (a cell its band does not reach, by the band's own axes: a crossing laid askew covers few of the cells round it)
         const mx = x0 + (gx + 0.5) * CELL - l.x, mz = z0 + (gz + 0.5) * CELL - l.z, r = CELL * 0.7072 + 1;
         const s = mx * l.nx + mz * l.nz, u = -mx * l.nz + mz * l.nx;
-        if (s < -r || s > l.len + r || Math.abs(u) > HALF + r) continue;
+        if (s < -r || s > l.len + r || Math.abs(u) > l.half + r) continue;
         const key = gx + gz * 65536;
         (cells.get(key) || cells.set(key, []).get(key)).push(i);
       }
     });
     // the table: twice the cells in use, a power of two, probed in turn from the cell's hash (oeZebraAt)
+    // (grown until the longest probe is within the shader's 32: the lines along the roads fill runs of neighbouring cells,
+    // and with the table at twice the cells a probe ran to 111 slots, past which the shader found nothing)
     let n = 1; while (n < cells.size * 2) n *= 2;
-    const slots = new Float32Array(n * 4), list = [];
-    let probe = 0, full = 0;
+    let slots, list, probe, full;
+    for (;;) {
+      slots = new Float32Array(n * 4); list = []; probe = 0; full = 0;
+      for (const [key] of cells) {
+        const gx = key % 65536, gz = Math.floor(key / 65536);
+        let h = ((Math.imul(gx, 73856093) ^ Math.imul(gz, 19349663)) >>> 0) & (n - 1), k = 0;
+        while (slots[h * 4] > 0) { h = (h + 1) & (n - 1); k++; }
+        probe = Math.max(probe, k + 1);
+        slots[h * 4] = 1;
+      }
+      if (probe <= 32 || n >= 1 << 18) break; // (a quarter of a million slots at most: 4 MB)
+      n *= 2;
+    }
+    slots.fill(0);
     for (const [key, ids] of cells) {
       const gx = key % 65536, gz = Math.floor(key / 65536);
-      let h = ((Math.imul(gx, 73856093) ^ Math.imul(gz, 19349663)) >>> 0) & (n - 1), k = 0;
-      while (slots[h * 4] > 0) { h = (h + 1) & (n - 1); k++; }
-      probe = Math.max(probe, k + 1);
-      if (ids.length > 8) full++;
-      slots.set([gx + 1, gz, list.length, Math.min(ids.length, 8)], h * 4);
-      list.push(...ids.slice(0, 8));
+      let h = ((Math.imul(gx, 73856093) ^ Math.imul(gz, 19349663)) >>> 0) & (n - 1);
+      while (slots[h * 4] > 0) h = (h + 1) & (n - 1);
+      // (a cell over more than ZEBRA_CELL keeps the zebras first, then the longest lines)
+      if (ids.length > ZEBRA_CELL) { full++; ids.sort((a, b) => (L[a].kind ? 1 : 0) - (L[b].kind ? 1 : 0) || L[b].len - L[a].len); }
+      slots.set([gx + 1, gz, list.length, Math.min(ids.length, ZEBRA_CELL)], h * 4);
+      list.push(...ids.slice(0, ZEBRA_CELL));
     }
     // a texture of rows of ZEBRA_ROW texels, of four numbers each
     const tex = a => {
@@ -644,7 +757,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     ZEBRA_DRAW.hash.value.set(n, probe);
     ZEBRA_DRAW.box.value.set(x0, z0, CELL, 1);
     if (probe > 32) console.warn(`zebras: a probe of ${probe} slots, past the shader's 32`);
-    if (full) console.warn(`zebras: ${full} cells with more than eight crossings over them`);
+    if (full) console.warn(`zebras: ${full} cells with more than ${ZEBRA_CELL} crossings and lines over them`);
   }
   function streetTexture(i) {
     const t = scene.ground[i], PX = QC.lean ? 0.75 : 0.5, w = Math.round((t.x1 - t.x0) / PX), h = Math.round((t.y1 - t.y0) / PX);
@@ -680,30 +793,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // the centre line of a two-way road (unbroken where it has two lanes each way), and a zebra's bars where the data
     // has a crossing. A line is drawn at its own width (0.2 m, less than a pixel here), so from the air it is as
     // faint as it is from there, and a junction is cleared of the lines that would run through it.
-    const ASPHALT = '#5c5f63', PAINT = '#e4e1d8', LW = 0.2;
+    const ASPHALT = '#5c5f63';
     const rw = rwOf;
     bands(() => { for (const r of roads) { path(r.p); g.strokeStyle = ASPHALT; g.lineWidth = rw(r) / PX; g.stroke(); } });
     survey(() => { g.fillStyle = ASPHALT; g.fill(S.asph, 'evenodd'); });
-    // (the edge lines half a metre in from the surveyed kerbs: the outline's stroke, cut to the asphalt, with its middle taken back)
-    survey(() => { g.lineJoin = 'round'; g.strokeStyle = PAINT; g.lineWidth = 1 + LW; g.stroke(S.asph); g.strokeStyle = ASPHALT; g.lineWidth = 1 - LW; g.stroke(S.asph); }, true);
-    g.lineCap = 'butt';
-    const pair = (r, off, dash) => { // two lines, off metres either side of the road's middle
-      g.setLineDash(dash ? [3 / PX, 5 / PX] : []);
-      path(r.p); g.strokeStyle = PAINT; g.lineWidth = (2 * off + LW) / PX; g.stroke();
-      g.setLineDash([]);
-      path(r.p); g.strokeStyle = ASPHALT; g.lineWidth = (2 * off - LW) / PX; g.stroke();
-    };
-    const lined = roads.filter(r => rw(r) >= 9).sort((a, b) => rw(b) - rw(a));
-    bands(() => { for (const r of lined) pair(r, rw(r) / 2 - 0.5, false); });
-    for (const r of lined) {
-      const w = rw(r), nl = twoLanes(r) ? 2 : 1;
-      if (r.o) { if (nl === 2) { g.setLineDash([3 / PX, 5 / PX]); path(r.p); g.strokeStyle = PAINT; g.lineWidth = LW / PX; g.stroke(); g.setLineDash([]); } continue; }
-      if (nl >= 2) pair(r, Math.min((w - 1) / 4, 3.2), true); // (the game's second lane is 3 m outside its first, 1.7 m off the line)
-      g.setLineDash(nl >= 2 ? [] : [5 / PX, 5 / PX]);
-      path(r.p); g.strokeStyle = PAINT; g.lineWidth = LW / PX; g.stroke();
-      g.setLineDash([]);
-    }
-    // a junction cleared of the lines through it: outside the survey's ring a disc, inside it the disc's part on the asphalt
+    // (The lines of paint are the ground shader's, as the zebras are: streetLines, drawn by oeZebraAt to the pixel. A line
+    // 0.2 m wide in this drawing of 0.5 m texels was two fifths of a texel: most were lost, and where two strokes overlapped
+    // a pale smear a metre wide stayed, which the shader took for paving, pavers and all, and which the street lights lit
+    // as a blotch on the road: Route 246 under the decks, December 2026.)
+    // a junction's asphalt: outside the survey's ring a disc, inside it the disc's part on the asphalt
     bands(() => { for (const [x, y, rad] of streetNodes()) if (x > t.x0 - 30 && x < t.x1 + 30 && y > t.y0 - 30 && y < t.y1 + 30) {
       g.beginPath(); g.arc((x - t.x0) / PX, (t.y1 - y) / PX, rad / PX, 0, 6.2832); g.fillStyle = ASPHALT; g.fill();
     } });
@@ -7578,7 +7676,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
      get story() { return story; }, storyLog, gamepad, makeGuide, guideMade: () => guideMade, GUIDE_BODY, npcLoad: n => npcLoad(n), held: () => simHold, turnRide: () => { if (!ride) return 'no ride'; if (ride.turn) return 'turning'; ride.turnNo = ''; turnRound(ride, 0, true); return ride.turn ? 'turning' : ride.turnNo || 'not turned'; }, governor: gov, glFound, pxScale: () => gov.scale, walkTalk: () => walkTalk, carComing: () => !!carCome, walkCalls, npcsReady, lateReady, late, neon, mirror, busy, cityNoise: () => CITY_NOISE, soundPlace: () => sndPlace, sound: () => (SND ? { junction: sndJ ? sndJ.id : null, walk: !!(sndJ && sndJ.arms.some(a => junctions.walk(a))), near: sndCount } : null), crowdAuto: v => { crowdAuto = v !== false; if (!crowdAuto) crowd.want = null; applyDensity(); }, t: () => clockT, overture: () => overture, frame: dt => { simulate(dt); updateCamera(dt, false); }, deckPlan, roadsNow, arriving: () => !!arriving, settleArrival, musterScramble, opening: () => OPENING, openingHere, startTour, welcome, onboard: OEOnboard, route: { get mode() { return routeMode; }, set: setRouteMode, peek: peekRoute, PEEK: ROUTE_PEEK }, vlib, peopleLib: lib, posts, junctions, rideEta: () => (ride ? eta(ride) : 0), flyover, Wd, colonies, flocks, dayLimits, footNet, crowdNet, travelTo, travelGroups, standFor, seenNow, bodyOf, B, landmarks, GAIT, toggleMap, scene, mapPins: () => bigPins, mapChips: () => bigChips.map(c => ({ x0: c[0], y0: c[1], x1: c[2], y1: c[3], id: c[4].id })), region, mapView: () => ({ z: mapZ.z, cx: mapZ.cx, cy: mapZ.cy, names: bigNames.slice(), picked: !mapPop.hidden }), benches, sunWant, benchTalk, advance, nextView, viewBlend, COCKPIT, cockpitGlass, atmos, nightFill, dlg, cine, photo, photoMode, snapPhoto, hopTo, craneIn, live, VP, viewshed, survey, renderPassport, guess, guessStart, guessCheck, completeQuest, LINES, ls, tracked, cycleTrack, openLines, lastDock: () => lastDock, waypoint: w => { waypoint = w; }, player, myCar: () => myCar, ride: () => ride, rideSeat, kerbAction, hail, orderRide, cancelRide, boardRide, leaveRide, skipRide, enterCar, exitCar, bringCar, resetCar, destinations, roads, carBoxes, phoneShow, KEEP, heli, heliBlock, heliHome: () => heliHome, heliFree: () => heliFree, heliHomeWhy: () => heliHomeWhy, heliHomeLast: () => heliHomeLast, helipads: G.helipads, fer, rail, trains, npcs, crowd, cars, nav, clock, setClock, qs: () => qs, quest, step, completeStep, talkTo, board, alight, boardRail, alightRail, railStation, interact, enterHeli, exitHeli, heliCoach: () => coachHeli, spawn, objective, lens, camera, cam, DSM, G, ways, gold, guide: () => guide, roadNet, currentAction, keys, lifts, rideLift, liftRide: () => liftRide, doors, room: () => room, liftCar, home: () => home, deckOf, deckStand, places, lookAt, framePhoto, trackNear, care, weather, crowdDraw: () => crowdDraw, life };
   // (for the walk's line and its checks, tools/walk_line.js and tools/walk_play.js: on a line of their own)
   window.__game.replay = replay; // (tools/replay_check.js)
-  Object.assign(window.__game, { npcById: id => npcById(id), npcMove: (...q) => npcMove(...q), walkLine: () => (walkTalk && walkTalk.line ? walkTalk.line() : null),
+  Object.assign(window.__game, { pickupNear: (...q) => pickupNear(...q), npcById: id => npcById(id), npcMove: (...q) => npcMove(...q), walkLine: () => (walkTalk && walkTalk.line ? walkTalk.line() : null),
     // (for tools/talk_shot.js: one of the map's people says lines to you as the walk's talks are said, in the box and the
     // conversation's camera, whatever the walk's stories stand at)
     talkAs: (id, lines) => { const n = npcById(id); if (!n) return false; n.talking = true; A.start(); talkLine({ name: n.name }); dlg.show(n, lines, null, () => { n.talking = false; }); return true; } });
