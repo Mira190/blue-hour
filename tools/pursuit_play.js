@@ -101,7 +101,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         const S = g.pursuit(), st = S.state, e = document.querySelector('#g-walk-where .chase');
         return { phase: st.phase, result: st.result, reason: st.reason, sus: +st.sus.toFixed(2), d: +(st.d || 0).toFixed(1), t: +(st.t || 0).toFixed(1), tier: st.tier, why: st.why, dead: st.dead, through: st.through || 0, score: st.score,
           panel: e && !e.hidden ? e.textContent.replace(/\s+/g, ' ').trim() : '', dots: e ? e.querySelectorAll('.ch-dots i.on').length : 0, events: st.events.slice(-6).map(q => q.k).join(' '),
-          held: this.held() };
+          held: this.held(), at: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return ''; const s = j.o.drv.st, c = m.D.st; return `you ${c.x.toFixed(0)},${c.y.toFixed(0)} it ${s.x.toFixed(0)},${s.y.toFixed(0)} s ${s.s.toFixed(0)} back ${window.__back == null ? '-' : window.__back.toFixed(0)}`; })(), leaps: st.events.filter(e => e.k === 'leap').length };
       },
       // what the pursued stands for, while it stands (its driver's reason at a line, and what sets its gap): a pursuit that never
       // ends is read from where its car stood and why
@@ -165,7 +165,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         return Object.assign(window.__pp.read(), { inside: window.__pp.inside(), job: !!S.job });
       }, [fn]);
       worst = Math.max(worst, r.inside); n++;
-      if (n % 15 === 0) console.log(`     (${label}: ${r.t} s, ${r.phase}, ${r.d} m, suspicion ${r.sus}, ${r.events}, ${await p.evaluate(() => Math.round(window.__ms))} ms ten steps${r.held ? '; ' + r.held : ''})`);
+      if (n % (process.env.EVERY ? +process.env.EVERY : 15) === 0) console.log(`     (${label}: ${r.t} s, ${r.phase}, ${r.d} m, suspicion ${r.sus}, ${r.events}, ${await p.evaluate(() => Math.round(window.__ms))} ms ten steps${r.held ? '; ' + r.held : ''}; ${r.at}${r.leaps ? '; ' + r.leaps + ' leaps' : ''})`);
       if (!r.job) return Object.assign(r, { worst });
     }
     const r = await pp('read');
@@ -174,6 +174,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   const judge = (label, r, want) => {
     if (r.never) { fail(`${label}: never ended in ${r.t} s (${JSON.stringify(r)})`); return false; }
     if (r.dead) fail(`${label}: a dead end, the pursued stood and was moved on ${r.dead} time(s)`);
+    if (r.leaps) fail(`${label}: the pursued leapt ${r.leaps} time(s), further in a step than its speed takes it (${r.at})`);
     if (r.through || r.worst) fail(`${label}: the pursued went through someone of the crowd (${r.through} recorded, ${r.worst} seen inside its body)`);
     if (`${r.result}:${r.reason}` !== want) { fail(`${label}: ended ${r.result}:${r.reason}, not ${want} (${JSON.stringify(r)})`); return false; }
     return true;

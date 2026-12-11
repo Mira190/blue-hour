@@ -592,9 +592,11 @@ window.OEPursuit = (function () {
 
     // ---- the pursued vehicle's step: the rides' driver on its way, then drawn where it is
     function stepVehicle(o, dt) {
-      const prev = o.drv.st.s;
+      const prev = o.drv.st.s, px = o.drv.st.x, py = o.drv.st.y;
       ctx.step(o, dt);
       const s = o.drv.st;
+      // (a pursued car never leaps: one moved more than its speed could take it in a step is recorded, for a harness to see)
+      if (Math.hypot(s.x - px, s.y - py) > 10 + 30 * dt) ev('leap', { from: [+px.toFixed(1), +py.toFixed(1)], to: [+s.x.toFixed(1), +s.y.toFixed(1)] });
       // a dead end, out of sight: stood 45 s without getting on, at no red light, it is moved on its way (as a ride late for you is: rides.js)
       // (a red's wait is not a dead end: its own line or the next one ahead of it, a queue's, showing red or amber now)
       const red = /red|amber/.test(s.junction || '') || (s.lineNext && s.lineNext.j && s.lineNext.j.sig && ctx.junctions && ctx.junctions.light(s.lineNext) !== 'g');
