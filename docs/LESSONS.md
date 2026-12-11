@@ -39,6 +39,16 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** branch close-holes, 11 December 2026 (mem, story1, ride1 and the rest, all on that line).
 - **Enforced by:** static `shell` (`bash -n` on every script of tools/). Counterexample: `static.shell`.
 
+### L31 A grid of whole steps stops short of its end, and what is laid to the end hangs past it
+- **Cause:** `np.arange(a, b + 0.01, step)` ends at the last whole step under b. The JR viaduct (156 m in 2.5 m steps)
+  ended its deck, ballast and rails 1 m short of where its sleepers, laid to its end, went on; the station hoarding's
+  ledgers (every 2 m) stopped up to 2 m under the standards' tops, where the lamps' arms start.
+- **Bit:** found by `float` once it judged surfaces (11 December 2026), with two more of its clusters: billboard
+  catwalk rails with no posts, and shop signs hung where the building's wall starts over them or ends inside them
+  (8 signs, in Sangenjaya and at 346, -888).
+- **Enforced by:** static `float` (`tools/float_check.py`, its KNOWN list empty); `cities/shibuya/scramble.py` `span()`
+  ends a grid at its end, `cities/shibuya/city.py` `backed()` hangs a sign only on a wall behind it.
+
 ### L02 A batch of scripted edits lands whole, or is seen to fail
 - **Cause:** one script asserted every anchor. One anchor was wrong (typed from memory, made stale by an earlier edit in
   the same batch, or a pair that changed nothing), so the script stopped before writing anything. The commands chained
