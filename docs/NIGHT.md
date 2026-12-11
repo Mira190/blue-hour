@@ -262,6 +262,28 @@ one image, as broadcast graphics are built from keyframes:
   Used by Shibuya and Shinjuku (`cities/shibuya/city.py`, which builds both maps) and Dotonbori (`cities/osaka/city.py`).
 - **Blender.** `blender/build_scene.py` shows each screen's first keyframe, lit day and night.
 
+## Under a deck
+
+The light map is a plan: it has no height (the GLSL fades it over the lamps' heads, no more). Two things went wrong where a
+road runs under another (Route 246 under the Shuto's deck and the JR box, December 2026), and both are kept by rule:
+
+- **A lamp on a road's deck puts no pool on the map.** Its pool was laid on the street under the deck, which the deck
+  shades, and the deck itself (`decks.js`) does not read the map. A footway's deck keeps its lamps' pools: a hero level's
+  walkway reads them.
+- **A lamp on the ground under a cover hangs from it.** `night.json` `covers` (`night_lights.py covers()`): in each 4 m
+  cell the underside of the lowest deck of a road or footway more than 3 m over the ground, or of a building that stands
+  off it (a station's box over a street, a walkway), as runs along the rows. A street lamp whose head would reach within
+  0.6 m of that soffit or past it hangs 0.6 m under it, as the lights under an expressway do, and its pool is a lower
+  lamp's, smaller; where that leaves it under 3.5 m over its foot none is set. Over the map 9,155 lamp places were
+  hung and 799 left out; `tools/night_check.py` (in `tools/check.sh`) fails where the rule as `night.js` has it would
+  leave a head in a cover.
+- **The ground under a cover sees less of the sky.** `skyvis.py` reads the same covers as overhangs: each hides the
+  band of the sky between its underside's elevation and its top's (to the zenith over a point it covers), where a raised
+  building was a wall from the ground up and a road's deck not there at all. Under the Shuto over Route 246 the ground
+  saw 53 to 57% of the sky and sees 5 to 23% now.
+
+`night.json` is kept in step with `game.json` by `pipeline/pack.py` (it was a week older than the roads it lights).
+
 ## The data
 
 `pipeline/night_lights.py` writes `web/data/<city>/night.json` from the city's
