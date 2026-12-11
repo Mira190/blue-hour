@@ -32,6 +32,13 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** `tools/check_mutants.py --listed`: a static counterexample with a run must name the failure it
   expects (`expect`), and is live only when its output shows it.
 
+### L30 A shell script runs as bash reads it, so a syntax error waits for its line
+- **Cause:** a quote left open at the end of a line in `tools/check.sh`. Bash runs a script while it reads it: the
+  session's run went on to send the checks to the runners, and every browser shard failed at the file's end ("unexpected
+  end of file"); no check parsed the scripts.
+- **Bit:** branch close-holes, 11 December 2026 (mem, story1, ride1 and the rest, all on that line).
+- **Enforced by:** static `shell` (`bash -n` on every script of tools/). Counterexample: `static.shell`.
+
 ### L02 A batch of scripted edits lands whole, or is seen to fail
 - **Cause:** one script asserted every anchor. One anchor was wrong (typed from memory, made stale by an earlier edit in
   the same batch, or a pair that changed nothing), so the script stopped before writing anything. The commands chained

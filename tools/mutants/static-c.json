@@ -312,5 +312,17 @@
     "new": "(Math.max(...best.map(c => c[2])) * 100)"
    }
   ]
+ },
+ {
+  "name": "static.shell",
+  "check": "static/shell",
+  "why": "a quote left open in tools/check.sh: bash ran it as it read it, sent the checks to the runners and failed every shard at the file's end (11 December 2026)",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "  echo \"ok   $n kept plays' beats within their budgets, and every beat as last measured\"",
+    "new": "  echo \"ok   $n kept plays' beats within their budgets, and every beat as last measured\"\""
+   }
+  ]
  }
 ]
