@@ -62,16 +62,16 @@
   ]
  },
  "files": {
-  "buildings.bin": 888688,
+  "buildings.bin": 888564,
   "game.bin": 284943,
   "landmarks.bin": 504806,
   "places.bin": 83701,
   "scene.bin": 33071,
   "shore.png": 4935,
-  "vis.bin": 233726,
+  "vis.bin": 233727,
   "woods.webp": 191728
  },
- "bytes": 2225598,
- "whole_bytes": 4990840,
- "sha256": "0fe6a4a4b513ed8025f5366405f1ad0ee6c9f40b5e223b687e882e834b0d6276"
+ "bytes": 2225475,
+ "whole_bytes": 4990404,
+ "sha256": "17cb6b6b94202fa6b4dcc0f610c9559da81049b1d36ed24c45429e3d4e73b277"
 }

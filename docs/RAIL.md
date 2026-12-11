@@ -263,6 +263,17 @@ car, and from the air).
 
 ![The same on the phone's tier](images/rail-platforms-phone.jpg)
 
+December 2026, the ground round them (branch station-ground): Route 246 under the decks with its lane paint drawn by
+the ground's shader to the pixel, its lamps hung under the Shuto and the JR box and none of a deck's pools on it, and
+the sky it sees darkened under them (docs/NIGHT.md "Under a deck", docs/HERO.md); no roof kit on the islands'
+canopies (`pipeline/roofkit.py`: none on a canopy, a shelter or a slab); and `pf_heli` from 600 m with a 16 degree lens,
+over the towers round the islands. Desktop and phone, dusk over night: the Yamanote island, the Saikyo's, Route 246 on
+foot and from a car, and from the air.
+
+![station-ground on a desktop](images/station-ground-desktop.jpg)
+
+![station-ground on a phone](images/station-ground-phone.jpg)
+
 ## The JR viaduct's lineside
 
 What stands on the deck by the Scramble (`scramble.py` `jr_track_form`, December 2026), as the lines through Shibuya

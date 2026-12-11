@@ -1161,6 +1161,7 @@ rm -rf "$OUT/keep"
     st roads buslines - '^FAIL|Error' python3 pipeline/bus_lines.py --city "$MAP" --check
     st roads routes - '^FAIL|Error' python3 pipeline/road_routes.py "$MAP" --check
     st roads decks "no building stands on a road the survey has: a deck or a bridge over it stands off the ground" '^FAIL|Error' python3 tools/deck_check.py "$MAP"
+    st night night "no street lamp's head in a deck or a raised building over its road" '^FAIL|Error' python3 tools/night_check.py "$MAP"
     st levels railclear "no building stands in a train's way: the Yamanote Line's envelope outside the stations' boxes" '^FAIL|Error' python3 tools/rail_clear.py "$MAP"
     st levels platforms "every platform at its source's height and edge (cities/shibuya/stations.json, docs/RAIL.md)" '^FAIL|Error' python3 tools/platform_check.py "$MAP"
     st levels railgauge "every track on its line's gauge as built (cities/shibuya/rail_lines.json, docs/RAIL.md), its OpenStreetMap ways and its builders agreeing" '^FAIL|Error' python3 tools/rail_check.py
@@ -1184,6 +1185,7 @@ rm -rf "$OUT/keep"
     st crowd crowd_cast - '^FAIL|Error' python3 pipeline/crowd_cast.py --check
     st meshopt meshopt - '^FAIL|Error' node pipeline/meshopt_glb.mjs --check web/assets/*/*.glb
     st parts parts "the parts of the shared models up to date" '^FAIL|Error' parts
+    st face street_face "the street lights light what faces them: a soffit takes only the street's bounce" '^FAIL|Error' python3 tools/street_face_check.py
     st audio audio_thread - '^FAIL' python3 tools/audio_thread_check.py
     st skin skin_fresh - '^FAIL' python3 tools/skin_fresh_check.py
     st pmrem pmrem - '^FAIL' python3 tools/pmrem_check.py

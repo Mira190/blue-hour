@@ -1,9 +1,9 @@
 {
- "made": "2026-12-11T01:14Z",
- "runs": 1415,
+ "made": "2026-12-11T03:40Z",
+ "runs": 1457,
  "from": "2026-11-16T08:33:44Z",
- "to": "2026-12-10T08:56:10Z",
- "failed_shards": 933,
+ "to": "2026-12-11T03:30:41Z",
+ "failed_shards": 944,
  "checks": {
   "air": {
    "runs": 14,
@@ -13,42 +13,42 @@
    "rate": 0.0
   },
   "astc": {
-   "runs": 77,
+   "runs": 78,
    "fail": 14,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "audio": {
-   "runs": 310,
+   "runs": 311,
    "fail": 29,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.003
   },
   "budget": {
-   "runs": 318,
+   "runs": 319,
    "fail": 61,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "budget1": {
-   "runs": 793,
+   "runs": 807,
    "fail": 19,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "budget2": {
-   "runs": 793,
+   "runs": 807,
    "fail": 8,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "budget3": {
-   "runs": 793,
+   "runs": 807,
    "fail": 16,
    "flaky": 0,
    "flaky_steps": 0,
@@ -62,56 +62,56 @@
    "rate": 0.0
   },
   "budgetm1": {
-   "runs": 189,
+   "runs": 190,
    "fail": 5,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "budgetm2": {
-   "runs": 191,
+   "runs": 192,
    "fail": 3,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "budgetm3": {
-   "runs": 192,
+   "runs": 193,
    "fail": 4,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "clip": {
-   "runs": 413,
+   "runs": 414,
    "fail": 17,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "ctx": {
-   "runs": 646,
+   "runs": 660,
    "fail": 2,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.002
   },
   "finds": {
-   "runs": 48,
+   "runs": 50,
    "fail": 11,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "flat": {
-   "runs": 83,
+   "runs": 86,
    "fail": 1,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.012
   },
   "gl": {
-   "runs": 409,
+   "runs": 410,
    "fail": 25,
    "flaky": 0,
    "flaky_steps": 0,
@@ -125,78 +125,78 @@
    "rate": 0.0
   },
   "guide1": {
-   "runs": 274,
+   "runs": 277,
    "fail": 30,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "guide2": {
-   "runs": 266,
+   "runs": 269,
    "fail": 3,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "guide3": {
-   "runs": 170,
+   "runs": 173,
    "fail": 5,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "guide4": {
-   "runs": 169,
+   "runs": 172,
    "fail": 11,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "guide5": {
-   "runs": 170,
+   "runs": 173,
    "fail": 12,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "hold": {
-   "runs": 192,
+   "runs": 193,
    "fail": 11,
    "flaky": 2,
    "flaky_steps": 0,
    "rate": 0.01
   },
   "i18n": {
-   "runs": 502,
+   "runs": 514,
    "fail": 7,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "launch": {
-   "runs": 545,
+   "runs": 548,
    "fail": 14,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "look": {
-   "runs": 227,
+   "runs": 230,
    "fail": 0,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "mem": {
-   "runs": 914,
+   "runs": 928,
    "fail": 25,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "pursuit": {
-   "runs": 53,
-   "fail": 29,
+   "runs": 60,
+   "fail": 33,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
@@ -209,91 +209,91 @@
    "rate": 0.0
   },
   "ride1": {
-   "runs": 545,
+   "runs": 559,
    "fail": 12,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "ride2": {
-   "runs": 481,
+   "runs": 493,
    "fail": 64,
    "flaky": 9,
    "flaky_steps": 0,
-   "rate": 0.019
+   "rate": 0.018
   },
   "ride3": {
-   "runs": 219,
+   "runs": 232,
    "fail": 17,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "ride4": {
-   "runs": 96,
+   "runs": 107,
    "fail": 6,
    "flaky": 1,
    "flaky_steps": 0,
-   "rate": 0.01
+   "rate": 0.009
   },
   "roads": {
-   "runs": 263,
-   "fail": 57,
-   "flaky": 2,
+   "runs": 268,
+   "fail": 58,
+   "flaky": 3,
    "flaky_steps": 3,
-   "rate": 0.008
+   "rate": 0.011
   },
   "secrets": {
-   "runs": 32,
-   "fail": 4,
+   "runs": 35,
+   "fail": 6,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "static": {
-   "runs": 1092,
-   "fail": 54,
+   "runs": 1121,
+   "fail": 55,
    "flaky": 3,
    "flaky_steps": 0,
    "rate": 0.003
   },
   "story": {
-   "runs": 360,
+   "runs": 361,
    "fail": 52,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "story1": {
-   "runs": 923,
+   "runs": 937,
    "fail": 14,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "story2": {
-   "runs": 922,
+   "runs": 936,
    "fail": 6,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "story3": {
-   "runs": 920,
+   "runs": 934,
    "fail": 23,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "storyl": {
-   "runs": 285,
+   "runs": 286,
    "fail": 19,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "storyp": {
-   "runs": 289,
+   "runs": 290,
    "fail": 30,
    "flaky": 1,
    "flaky_steps": 0,
@@ -307,7 +307,7 @@
    "rate": 0.0
   },
   "touch": {
-   "runs": 410,
+   "runs": 411,
    "fail": 0,
    "flaky": 0,
    "flaky_steps": 0,
@@ -321,50 +321,35 @@
    "rate": 0.0
   },
   "walk1": {
-   "runs": 879,
+   "runs": 892,
    "fail": 35,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "walk2": {
-   "runs": 535,
+   "runs": 539,
    "fail": 70,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "walk3": {
-   "runs": 726,
+   "runs": 739,
    "fail": 11,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "walk4": {
-   "runs": 702,
-   "fail": 60,
-   "flaky": 9,
+   "runs": 715,
+   "fail": 63,
+   "flaky": 10,
    "flaky_steps": 0,
-   "rate": 0.013
+   "rate": 0.014
   }
  },
  "clusters": [
-  {
-   "step": "pursuit",
-   "signature": "pursuit",
-   "n": 29,
-   "flaky": 0,
-   "shards": [
-    "pursuit"
-   ],
-   "branches": 8,
-   "on_main": 6,
-   "first": "2026-12-06T15:44:09Z",
-   "last": "2026-12-10T08:56:10Z",
-   "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, followed: no taxi of the traffic on the move to set your car behind;FAIL snatch, cut off by car: ended lost:gone, not won:caught ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"gone\",\"sus\":0,\"d\":139.8,\"t\":85,\"tier\":3,\"why\":[\"rain\",\"tr;FAIL snatch, rammed: nev",
-   "fix": null
-  },
   {
    "step": "roads",
    "signature": "roads the drive to N",
@@ -511,15 +496,15 @@
   {
    "step": "roads",
    "signature": "roads the traffic: no queue stood for good: N vehicles stood N s within N m",
-   "n": 13,
-   "flaky": 0,
+   "n": 14,
+   "flaky": 1,
    "shards": [
     "roads"
    ],
-   "branches": 6,
+   "branches": 7,
    "on_main": 8,
    "first": "2026-11-23T05:16:09Z",
-   "last": "2026-11-29T22:32:42Z",
+   "last": "2026-12-11T01:40:27Z",
    "example": "FAIL roads  the traffic: FAIL no queue stood for good: 4 vehicles stood 150 s within 250 m (3 at most)   (see /home/runner/work/_temp/check/roads-watch.log)",
    "fix": {
     "passed": "c0056383b2",
@@ -666,23 +651,23 @@
    }
   },
   {
-   "step": "finds",
-   "signature": "finds",
+   "step": "pursuit",
+   "signature": "pursuit tail, followed at N m: ended lost:made, not won:seen",
    "n": 10,
    "flaky": 0,
    "shards": [
-    "finds"
+    "pursuit"
    ],
-   "branches": 6,
+   "branches": 3,
    "on_main": 1,
-   "first": "2026-12-06T13:11:36Z",
-   "last": "2026-12-10T06:00:56Z",
-   "example": "FAIL finds  (1440x900) FAIL place_nonbei: not made at its stand [453.45,-945.25];FAIL place_river: not made at its stand [621.703,-1240.475];FAIL finds: 2 problems (1440x900)   (see /home/runner/work/_temp/check/finds-1440x900.log)",
+   "first": "2026-12-06T17:28:13Z",
+   "last": "2026-12-10T04:59:03Z",
+   "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, followed at 28 m: ended lost:made, not won:seen ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"made\",\"sus\":1,\"d\":11.9,\"t\":230.7,\"tier\":3,\"why\":[\"rain\",\"tr;FAIL tail, let go of: never ended in 200.2 s ({\"phase\":\"tail\",\"result\":\"\",\"reason\":\"\",\"sus\":0,\"d\":25.1,",
    "fix": {
-    "passed": "c299e7d46b",
-    "at": "2026-12-07T02:05:21Z",
-    "commits": 19,
-    "last": "c299e7d4 Merge purse-red2: main's ride3 green again, the purse harness's press one step in the page"
+    "passed": "5227bd112a",
+    "at": "2026-12-10T02:21:01Z",
+    "commits": 22,
+    "last": "5227bd11 Merge rail-fast: car_rail's page runs its frames without their draw calls; ride2 44 min to 25 on the runners"
    }
   },
   {
@@ -1022,6 +1007,21 @@
    }
   },
   {
+   "step": "pursuit",
+   "signature": "pursuit tail, followed at N m: never ended in N s",
+   "n": 7,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 5,
+   "on_main": 1,
+   "first": "2026-12-09T23:18:01Z",
+   "last": "2026-12-10T08:56:10Z",
+   "example": "FAIL pursuit (390x844, night, clear) FAIL tail, followed at 28 m: never ended in 403.2 s ({\"phase\":\"tail\",\"result\":\"\",\"reason\":\"\",\"sus\":0,\"d\":12.6,\"t\":403.2,\"tier\":3,\"why\":[\"night\",\"traffic\"],\"dead   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
+   "fix": null
+  },
+  {
    "step": "budget",
    "signature": "budget frame N: GPU memory, MB N over N at N-said-stop-shown-hayase-tatsuo",
    "n": 6,
@@ -1106,6 +1106,21 @@
     "commits": 5,
     "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)"
    }
+  },
+  {
+   "step": "walk",
+   "signature": "walk NxN, its third part: pursuits: no taxi on the move to set your car behind",
+   "n": 6,
+   "flaky": 2,
+   "shards": [
+    "walk4"
+   ],
+   "branches": 4,
+   "on_main": 0,
+   "first": "2026-12-06T17:28:13Z",
+   "last": "2026-12-11T01:46:26Z",
+   "example": "FAIL walk   800x500, its third part: FAIL pursuits: no taxi on the move to set your car behind;FAIL the shop board on the walk: standing true, moved when walked through true (4.4 m), its hits 5   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
+   "fix": null
   },
   {
    "step": "not",
@@ -1318,6 +1333,21 @@
    "first": "2026-11-28T13:03:22Z",
    "last": "2026-11-28T15:42:25Z",
    "example": "FAIL budget3 error: at 1 talk(s) the speaker's face was covered (Hayase Sumiko \u65e9\u702c\u6f84\u5b50 at frame 7 go: small \"Entered, and struck thro\" 1%, p \"Who was behind Kanbara a\"    (see /home/runner/work/_temp/check/budget3.log)",
+   "fix": null
+  },
+  {
+   "step": "pursuit",
+   "signature": "pursuit tail, followed: no taxi of the traffic on the move to set your car behind",
+   "n": 5,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 4,
+   "on_main": 1,
+   "first": "2026-12-06T15:44:09Z",
+   "last": "2026-12-11T01:40:27Z",
+   "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, followed: no taxi of the traffic on the move to set your car behind;FAIL snatch, cut off by car: ended lost:gone, not won:caught ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"gone\",\"sus\":0,\"d\":139.8,\"t\":85,\"tier\":3,\"why\":[\"rain\",\"tr;FAIL snatch, rammed: nev",
    "fix": null
   },
   {
@@ -1682,18 +1712,18 @@
    }
   },
   {
-   "step": "secrets",
-   "signature": "secrets",
+   "step": "pursuit",
+   "signature": "pursuit tail, followed at N m: ended lost:gone, not won:seen",
    "n": 4,
    "flaky": 0,
    "shards": [
-    "secrets"
+    "pursuit"
    ],
-   "branches": 1,
-   "on_main": 0,
-   "first": "2026-12-06T13:11:36Z",
-   "last": "2026-12-06T23:27:16Z",
-   "example": "FAIL secrets (1440x900) FAIL from Nonbei the way to the river's head was not walked: {\"ok\":false,\"why\":\"stuck\",\"at\":[576.2111704057104,-1109.814956685556,15.927920791455197],\"d\":138.3530031432938,\"k\":3,\"n\":25,\"next\":[587.372;FAIL at the river's head it is not built ();FAIL at the river's head: {\"ins",
+   "branches": 2,
+   "on_main": 1,
+   "first": "2026-12-06T15:44:09Z",
+   "last": "2026-12-10T06:37:57Z",
+   "example": "FAIL pursuit (390x844, night, clear) FAIL tail, followed at 28 m: ended lost:gone, not won:seen ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"gone\",\"sus\":0.36,\"d\":7.6,\"t\":127.2,\"tier\":3,\"why\":[\"night\",;FAIL snatch, cut off by car: ended lost:gone, not won:caught ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":",
    "fix": null
   },
   {
@@ -2180,7 +2210,12 @@
    "first": "2026-12-05T00:00:46Z",
    "last": "2026-12-10T08:56:10Z",
    "example": "FAIL ride   FAIL from 385, -1020: rail at the door (known to the game, ordered with the rails known, pick-up on line 4261); pick-up 402, -1003.2, waiting after 11 s, stopped at 415.3, -990.5; a rail between its door and the pavement at [[418.21,-989.21],[418.21,-989.39]] {\"gameRail\":true,\"cells\":[50",
-   "fix": null
+   "fix": {
+    "passed": "71aea039c3",
+    "at": "2026-12-11T01:17:46Z",
+    "commits": 7,
+    "last": "71aea039 Merge verify-verifiers: a counterexample for every check, car_rail tests the rails again"
+   }
   },
   {
    "step": "walk",
@@ -2268,18 +2303,18 @@
    "fix": null
   },
   {
-   "step": "walk",
-   "signature": "walk NxN, its third part: pursuits: no taxi on the move to set your car behind",
+   "step": "secrets",
+   "signature": "secrets no stick on the phone",
    "n": 3,
-   "flaky": 1,
+   "flaky": 0,
    "shards": [
-    "walk4"
+    "secrets"
    ],
    "branches": 2,
-   "on_main": 0,
-   "first": "2026-12-06T17:28:13Z",
-   "last": "2026-12-10T02:22:23Z",
-   "example": "FAIL walk   800x500, its third part: FAIL pursuits: no taxi on the move to set your car behind;FAIL the shop board on the walk: standing true, moved when walked through true (4.4 m), its hits 5   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
+   "on_main": 1,
+   "first": "2026-12-06T17:26:03Z",
+   "last": "2026-12-11T01:17:46Z",
+   "example": "FAIL secrets (390x844) FAIL no stick on the phone   (see /home/runner/work/_temp/check/secrets-390x844.log)",
    "fix": null
   },
   {
@@ -2300,6 +2335,26 @@
     "at": "2026-12-07T02:53:20Z",
     "commits": 2,
     "last": "dac836c2 Merge rush-clock: the ramen rush's check bounded by the rush's own clock (ride1 on a slow runner)"
+   }
+  },
+  {
+   "step": "pursuit",
+   "signature": "pursuit snatch, rammed: ended won:caught, not lost:rammed",
+   "n": 3,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 2,
+   "on_main": 1,
+   "first": "2026-12-07T00:16:55Z",
+   "last": "2026-12-10T01:59:43Z",
+   "example": "FAIL pursuit (390x844, night, clear) FAIL snatch, rammed: ended won:caught, not lost:rammed ({\"phase\":\"end\",\"result\":\"won\",\"reason\":\"caught\",\"sus\":0,\"d\":19.1,\"t\":5.2,\"tier\":3,\"why\":[\"night\",\"traffi   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
+   "fix": {
+    "passed": "5227bd112a",
+    "at": "2026-12-10T02:21:01Z",
+    "commits": 5,
+    "last": "5227bd11 Merge rail-fast: car_rail's page runs its frames without their draw calls; ride2 44 min to 25 on the runners"
    }
   },
   {
@@ -3209,6 +3264,21 @@
    }
   },
   {
+   "step": "finds",
+   "signature": "finds hachiko_lid: not noticed with the camera turned to it from its stand",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "finds"
+   ],
+   "branches": 2,
+   "on_main": 0,
+   "first": "2026-12-06T14:31:27Z",
+   "last": "2026-12-06T14:41:24Z",
+   "example": "FAIL finds  (1440x900) FAIL hachiko_lid: not noticed with the camera turned to it from its stand (pitch/yaw: held s) 0.4/0:(not shown yet) 0 marks body 0.4/0.12:(not shown yet) 0 marks body 0.4/-0.12:(not shown yet) 0 marks;FAIL dogensaka_lo: not noticed with the camera turned to it from its stand (",
+   "fix": null
+  },
+  {
    "step": "ride",
    "signature": "ride the walk's purse on NxN: purse harness: locator.evaluate: Timeout Nms exceeded.",
    "n": 2,
@@ -3227,6 +3297,21 @@
     "commits": 13,
     "last": "378de057 Merge stamps-warm: the stamp stands made after walk-on, one per look; the regulars' pick-up stands within reach"
    }
+  },
+  {
+   "step": "finds",
+   "signature": "finds dogensaka_lo: floating",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "finds"
+   ],
+   "branches": 2,
+   "on_main": 0,
+   "first": "2026-12-06T15:50:17Z",
+   "last": "2026-12-06T16:00:20Z",
+   "example": "FAIL finds  (1440x900) FAIL dogensaka_lo: floating (down: [0.0575,0.0588,0.0562,0.0628,0.0522] m, allowed -0.012 to 0.012);FAIL dogs5: floating (down: [0.063,0.0646,0.0614,0.0659,0.0601] m, allowed -0.012 to 0.012);FAIL finds: 2 problems (1440x900)   (see /home/runner/work/_temp/check/finds-1440x900",
+   "fix": null
   },
   {
    "step": "walk",
@@ -3286,6 +3371,36 @@
    "first": "2026-12-07T00:28:37Z",
    "last": "2026-12-07T03:49:08Z",
    "example": "FAIL ride   from the street to the stage on 1440x900: FAIL the guitar is not in your figure's hands ({\"l\":0.91,\"r\":0.929,\"y\":0});FAIL the busk's words are not on the screen (null);FAIL 2 problems   (see /home/runner/work/_temp/check/stage-1440x900.log)",
+   "fix": null
+  },
+  {
+   "step": "finds",
+   "signature": "finds stamp_ginza: no stamp offered at the stand",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "finds"
+   ],
+   "branches": 2,
+   "on_main": 0,
+   "first": "2026-12-07T01:23:53Z",
+   "last": "2026-12-07T02:25:33Z",
+   "example": "FAIL finds  (1440x900) FAIL stamp_ginza: no stamp offered at the stand (null);FAIL finds: 1 problems (1440x900)   (see /home/runner/work/_temp/check/finds-1440x900.log)",
+   "fix": null
+  },
+  {
+   "step": "pursuit",
+   "signature": "pursuit tail, followed at N m: a dead end, the pursued stood and was moved on N time(s)",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 2,
+   "on_main": 0,
+   "first": "2026-12-07T01:45:16Z",
+   "last": "2026-12-08T22:52:02Z",
+   "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, followed at 28 m: a dead end, the pursued stood and was moved on 1 time(s);FAIL tail, followed at 28 m: ended lost:made, not won:seen ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"made\",\"sus\":1,\"d\":7.9,\"t\":29,\"tier\":3,\"why\":[\"rain\",\"traffi   (see /home/runn",
    "fix": null
   },
   {
@@ -3366,6 +3481,71 @@
    "first": "2026-12-09T17:57:46Z",
    "last": "2026-12-09T19:11:59Z",
    "example": "FAIL budget3 frame 7: GPU memory, MB 253.7 over 253 at end-walk-away;two ways out: draw less in that beat on the phone tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> phone)   (see /home/runner/work/_temp/check/budget3-budget.txt)",
+   "fix": null
+  },
+  {
+   "step": "pursuit",
+   "signature": "pursuit stopped at its time limit of N s",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 2,
+   "on_main": 1,
+   "first": "2026-12-10T01:29:07Z",
+   "last": "2026-12-10T03:47:29Z",
+   "example": "FAIL pursuit (1440x900, blue, rain) FAIL stopped at its time limit of 3000 s (tools/pursuit_play.js): not a finding about the page; the step is slower than its limit   (see /home/runner/work/_temp/check/pursuit-1440x900.log)",
+   "fix": {
+    "passed": "5fa4b3ce9d",
+    "at": "2026-12-10T05:08:47Z",
+    "commits": 7,
+    "last": "5fa4b3ce Merge film-229: the first minute's films held long enough to take in (issue 229)"
+   }
+  },
+  {
+   "step": "finds",
+   "signature": "finds cat_night: not noticed with the camera turned to it from its stand",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "finds"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-10T02:53:33Z",
+   "last": "2026-12-10T06:00:56Z",
+   "example": "FAIL finds  (1440x900) FAIL cat_night: not noticed with the camera turned to it from its stand (pitch/yaw: held s) 0.4/0:0 far 111.8 0.4/0.12:0 far 111.8 0.4/-0.12:0 far 111.8 0.4/0.25:0 far 111.8 0.4/-0.25:0 far 111.8 0.75;FAIL finds: 1 problems (1440x900)   (see /home/runner/work/_temp/check/finds",
+   "fix": null
+  },
+  {
+   "step": "pursuit",
+   "signature": "pursuit tail, on its bumper: no taxi of the traffic on the move to set your car behind",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 2,
+   "on_main": 1,
+   "first": "2026-12-10T05:59:37Z",
+   "last": "2026-12-11T01:14:33Z",
+   "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, on its bumper: no taxi of the traffic on the move to set your car behind   (see /home/runner/work/_temp/check/pursuit-1440x900.log)",
+   "fix": null
+  },
+  {
+   "step": "pursuit",
+   "signature": "pursuit snatch, cut off by car: ended lost:hurt, not won:caught",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-11T01:40:27Z",
+   "last": "2026-12-11T01:40:27Z",
+   "example": "FAIL pursuit (390x844, night, clear) FAIL snatch, cut off by car: ended lost:hurt, not won:caught ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"hurt\",\"sus\":0,\"d\":15.4,\"t\":5.5,\"tier\":2,\"why\":[\"night\"],\"   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
    "fix": null
   },
   {
@@ -5954,6 +6134,36 @@
    "fix": null
   },
   {
+   "step": "secrets",
+   "signature": "secrets from Nonbei the way to the river's head was not walked",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "secrets"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-06T13:11:36Z",
+   "last": "2026-12-06T13:11:36Z",
+   "example": "FAIL secrets (1440x900) FAIL from Nonbei the way to the river's head was not walked: {\"ok\":false,\"why\":\"stuck\",\"at\":[576.2111704057104,-1109.814956685556,15.927920791455197],\"d\":138.3530031432938,\"k\":3,\"n\":25,\"next\":[587.372;FAIL at the river's head it is not built ();FAIL at the river's head: {\"ins",
+   "fix": null
+  },
+  {
+   "step": "finds",
+   "signature": "finds place_nonbei: not made at its stand",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "finds"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-06T13:11:36Z",
+   "last": "2026-12-06T13:11:36Z",
+   "example": "FAIL finds  (1440x900) FAIL place_nonbei: not made at its stand [453.45,-945.25];FAIL place_river: not made at its stand [621.703,-1240.475];FAIL finds: 2 problems (1440x900)   (see /home/runner/work/_temp/check/finds-1440x900.log)",
+   "fix": null
+  },
+  {
    "step": "ride",
    "signature": "ride the walk's purse on NxN: the walk never came to rest",
    "n": 1,
@@ -6099,6 +6309,21 @@
    "fix": null
   },
   {
+   "step": "pursuit",
+   "signature": "pursuit tail, followed at N m: ended lost:missed, not won:seen",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-06T18:29:46Z",
+   "last": "2026-12-06T18:29:46Z",
+   "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, followed at 28 m: ended lost:missed, not won:seen ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"missed\",\"sus\":0.46,\"d\":16.7,\"t\":153.8,\"tier\":3,\"why\":[\"ra;FAIL tail, reds run: no taxi of the traffic on the move to set your car behind;FAIL snatch, cut off by ",
+   "fix": null
+  },
+  {
    "step": "ride",
    "signature": "ride from the street to the stage on NxN: the phone's prompt says Q",
    "n": 1,
@@ -6172,6 +6397,41 @@
    "last": "2026-12-06T21:16:34Z",
    "example": "FAIL ride   from the street to the stage on 390x844: FAIL keeping time over the set: 7 sung of 15 pressed for;FAIL 1 problems   (see /home/runner/work/_temp/check/stage-390x844.log)",
    "fix": null
+  },
+  {
+   "step": "secrets",
+   "signature": "secrets in the east lane the game does not know where you are",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "secrets"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-06T23:27:16Z",
+   "last": "2026-12-06T23:27:16Z",
+   "example": "FAIL secrets (1440x900) FAIL in the east lane the game does not know where you are ({\"inside\":null,\"sound\":null,\"me\":[457.85,-929.54,\"foot\"],\"at\":{\"id\":\"nonbei\",\"lane\":\"east\"}})   (see /home/runner/work/_temp/check/secrets-1440x900.log)",
+   "fix": null
+  },
+  {
+   "step": "finds",
+   "signature": "finds stamp_ginza: the stand is sunk",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "finds"
+   ],
+   "branches": 1,
+   "on_main": 1,
+   "first": "2026-12-07T00:55:18Z",
+   "last": "2026-12-07T00:55:18Z",
+   "example": "FAIL finds  (1440x900) FAIL stamp_ginza: the stand is sunk ([-0.04,-0.043,-0.037,-0.043,-0.037] m);FAIL finds: 1 problems (1440x900)   (see /home/runner/work/_temp/check/finds-1440x900.log)",
+   "fix": {
+    "passed": "c299e7d46b",
+    "at": "2026-12-07T02:05:21Z",
+    "commits": 19,
+    "last": "c299e7d4 Merge purse-red2: main's ride3 green again, the purse harness's press one step in the page"
+   }
   },
   {
    "step": "flat",
@@ -6469,6 +6729,21 @@
    "fix": null
   },
   {
+   "step": "pursuit",
+   "signature": "pursuit tail, sat on its bumper: never ended in N s",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-09T23:18:01Z",
+   "last": "2026-12-09T23:18:01Z",
+   "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, sat on its bumper: never ended in 120.2 s ({\"phase\":\"tail\",\"result\":\"\",\"reason\":\"\",\"sus\":0,\"d\":5.4,\"t\":120.2,\"tier\":3,\"why\":[\"rain\",\"traffic\"],\"dead\"   (see /home/runner/work/_temp/check/pursuit-1440x900.log)",
+   "fix": null
+  },
+  {
    "step": "budget",
    "signature": "budget frame N: GPU memory, MB N over N at N-flight-lift",
    "n": 1,
@@ -6521,6 +6796,21 @@
    "first": "2026-12-10T05:46:45Z",
    "last": "2026-12-10T05:46:45Z",
    "example": "FAIL story3 error: frame 7's rain: a rim 0.45 m inside another canopy: #688 R_Female_Adult_01_khaki (far copy, standing on footway 2258, leaning 8 deg) at 365.52, -978.58, ;error: frame 7's rain: a rim 0.45 m inside another canopy: #745 R_Business_Male_06_m017 (far copy, standing on footway 3243, le",
+   "fix": null
+  },
+  {
+   "step": "pursuit",
+   "signature": "pursuit snatch, rammed: ended lost:gone, not lost:rammed",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 1,
+   "on_main": 1,
+   "first": "2026-12-10T06:37:57Z",
+   "last": "2026-12-10T06:37:57Z",
+   "example": "FAIL pursuit (390x844, night, clear) FAIL snatch, rammed: ended lost:gone, not lost:rammed ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"gone\",\"sus\":0,\"d\":51.2,\"t\":22.2,\"tier\":3,\"why\":[\"night\",\"traffic   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
    "fix": null
   },
   {
@@ -6597,9 +6887,91 @@
    "last": "2026-12-10T07:18:48Z",
    "example": "FAIL ride   FAIL car_rail: 1 of 50 drives the rails had to stop ended with a rail inside the car   (see /home/runner/work/_temp/check/car-rail.log)",
    "fix": null
+  },
+  {
+   "step": "pursuit",
+   "signature": "pursuit the check's counterexample: a tail whose taxi was held where it stands ended lost:",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-10T08:55:45Z",
+   "last": "2026-12-10T08:55:45Z",
+   "example": "FAIL pursuit (390x844, night, clear) FAIL the check's counterexample: a tail whose taxi was held where it stands ended lost:made in 1.4 s, not caught as never ended   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
+   "fix": null
+  },
+  {
+   "step": "pursuit",
+   "signature": "pursuit snatch, cut off by car: the pursued went through someone of the crowd",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-10T08:55:45Z",
+   "last": "2026-12-10T08:55:45Z",
+   "example": "FAIL pursuit (1440x900, blue, rain) FAIL snatch, cut off by car: the pursued went through someone of the crowd (6 recorded, 0 seen inside its body);FAIL snatch, stood in its way on foot: the pursued went through someone of the crowd (6 recorded, 0 seen inside its body);FAIL snatch, rammed: the pursu",
+   "fix": null
+  },
+  {
+   "step": "secrets",
+   "signature": "secrets the notebook has no page for the river's head",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "secrets"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-11T01:15:00Z",
+   "last": "2026-12-11T01:15:00Z",
+   "example": "FAIL secrets (1440x900) FAIL the notebook has no page for the river's head   (see /home/runner/work/_temp/check/secrets-1440x900.log)",
+   "fix": null
+  },
+  {
+   "step": "mutants",
+   "signature": "mutants mutants PATH: no counterexample",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "static"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-11T02:03:42Z",
+   "last": "2026-12-11T02:03:42Z",
+   "example": "FAIL mutants  FAIL mutants static/drawskip: no counterexample (tools/mutants/*.json): nothing shows the check can fail   (see /home/runner/work/_temp/check/mutants.log)",
+   "fix": null
   }
  ],
  "flakes": [
+  {
+   "shard": "walk4",
+   "sha": "978f60eccf",
+   "branch": "loose-atlas-phone",
+   "run": 48692855789,
+   "at": "2026-12-11T02:54:32Z",
+   "fail": [
+    "FAIL walk   800x500, its third part: FAIL pursuits: no taxi on the move to set your car behind   (see /home/runner/work/_temp/check/walk-800x500-3.log)"
+   ],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "roads",
+   "sha": "39cbfb5a1f",
+   "branch": "ride-door",
+   "run": 48692051785,
+   "at": "2026-12-11T02:42:39Z",
+   "fail": [
+    "FAIL roads  the traffic: FAIL no queue stood for good: 14 vehicles stood 150 s within 250 m (3 at most)   (see /home/runner/work/_temp/check/roads-watch.log)"
+   ],
+   "how": "re-run passed"
+  },
   {
    "shard": "ctx",
    "sha": "117a563c48",
