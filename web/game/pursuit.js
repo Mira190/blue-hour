@@ -292,14 +292,21 @@ window.OEPursuit = (function () {
     }
     // a way from where a traffic car is, as it faces: the trip asked, else any within reason (a phone's district has fewer
     // places a trip's length off)
-    const WIDE = [150, 2500];
-    const wayOf = c => { const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z }; return wayFrom(from, TAIL.trip, null) || wayFrom(from, WIDE, null); };
+    // a tailed taxi's way: a trip of TAIL's length and no other. (A fallback to any way up to 2.5 km, for a taxi with none of
+    // that length, took a tail 2.1 km, out of the hero level and past the check's ten minutes: main's run 1626.) Answered,
+    // the place it rang for is tried first, from where the taxi has got to since
+    const wayOf = (c, dest = null) => {
+      const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z };
+      if (dest) { const rt = ctx.route(from, dest.at[0], dest.at[1]); if (rt && rt.pts && rt.pts.length > 1 && rt.len >= TAIL.trip[0] * 0.7 && rt.len <= TAIL.trip[1]) return { rt, dest }; }
+      return wayFrom(from, TAIL.trip, null);
+    };
     function ringFor(c, who = null) {
       // (never rung for a taxi that can go nowhere: answered, it began nothing, the phone's run of 11 December)
-      if (!wayOf(c)) { ev('noway'); offerT = 3; return false; }
+      const way = wayOf(c);
+      if (!way) { ev('noway'); offerT = 3; return false; }
       const min = ctx.minute(), due = CLIENTS.filter(q => within(min, q.from, q.to));
       const cl = who ? CLIENTS.find(q => q.id === who) : pick(due.filter(q => !(book.clients[q.id] || {}).done).length ? due.filter(q => !(book.clients[q.id] || {}).done) : due);
-      ring = { c, client: cl || CLIENTS[2], t: OFFER.hold, C: null, warm: false };
+      ring = { c, client: cl || CLIENTS[2], t: OFFER.hold, C: null, warm: false, dest: way.dest };
       // the taxi's own model made now, while the phone rings, hidden and compiled: a car is drawn whole or not at all (world.js
       // gate, issue 241), and one made as you said yes stood invisible under its driver and passenger for the seconds its
       // programs took to link (the stills of 6 December)
@@ -325,13 +332,13 @@ window.OEPursuit = (function () {
       st.phase = 'call';
       ctx.ask(who, lines, [{ text: OEI18n.t('pursuit.choice.follow'), id: 'yes' }, { text: OEI18n.t('pursuit.choice.no'), id: 'no' }], ch => {
         if (!ch || ch.id !== 'yes') { if (r.C) r.C.dispose(); st.phase = 'off'; ev('declined'); offerT = OFFER.every[1]; return; }
-        if (!startTail(c, r.client, r.C)) { if (r.C) r.C.dispose(); st.phase = 'off'; ctx.toast(T('tail.gone_before')); offerT = OFFER.every[0]; }
+        if (!startTail(c, r.client, r.C, r.dest)) { if (r.C) r.C.dispose(); st.phase = 'off'; ctx.toast(T('tail.gone_before')); offerT = OFFER.every[0]; }
       });
     }
-    function startTail(c, client, made = null) {
+    function startTail(c, client, made = null, dest = null) {
       if (job || !c || c.line < 0) return false;
       const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z };
-      const way = wayOf(c);
+      const way = wayOf(c, dest);
       if (!way) { ev('noway'); return false; }
       const C = made || ctx.car('Car_Taxi', c.hex);
       C.group.visible = true;
@@ -357,6 +364,7 @@ window.OEPursuit = (function () {
       const d = Math.hypot(s.x - me.x, s.y - me.y); st.d = d;
       const seen = inSight(s.x, s.y, s.z + 1.2, job.far);
       if (seen) { job.seenT += dt; st.lostT = Math.max(0, st.lostT - dt * 3); } else st.lostT += dt;
+      st.blind = seen || !ctx.blind ? '' : ctx.blind(s.x, s.y, s.z + 1.2, eye(me)); // (why not, for the checks' lines)
       st.inSight = job.seenT / Math.max(0.01, job.allT);
       // suspicion: close behind it as it moves, more on its bumper; close at a stop only a little (a queue at a light
       // puts anyone behind it); hanging back lets it go

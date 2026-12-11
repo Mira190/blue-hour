@@ -62,7 +62,9 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       home() { if (g.player.mode === 'car') { const st = g.myCar().D.st; Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); g.exitCar(); } Object.assign(g.player, P0, { speed: 0 }); for (let i = 0; i < 12; i++) g.advance(0.25); return g.player.mode; },
       // your car set down behind a taxi of the traffic on the move, `back` m behind it in its lane, and you at its wheel
       // your car set down behind a taxi of the traffic, `back` m or as near as there is room, along its lane (tools/taxi_behind.js)
-      behindTaxi(back) { const r = window.__taxiBehind(back); return r ? { c: [r.c.x, r.c.y], v: r.v, b: r.b } : null; },
+      // (not one tried before that had no way to ring for: the same taxi, the fastest, was found four times over, and with no
+      // way of the trip's length it never rang: main's run 1580)
+      behindTaxi(back) { const r = window.__taxiBehind(back, 300, window.__noway || []); window.__lastTaxi = r ? r.c : null; return r ? { c: [r.c.x, r.c.y], v: r.v, b: r.b } : null; },
       // your car kept `back` m behind the pursued along its own way, at its speed (a driver tailing it, by the book)
       follow(back, side = 0) {
         const S = g.pursuit(), j = S.job;
@@ -104,7 +106,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         const S = g.pursuit(), st = S.state, e = document.querySelector('#g-walk-where .chase');
         return { phase: st.phase, result: st.result, reason: st.reason, sus: +st.sus.toFixed(2), d: +(st.d || 0).toFixed(1), t: +(st.t || 0).toFixed(1), tier: st.tier, why: st.why, dead: st.dead, through: st.through || 0, score: st.score,
           panel: e && !e.hidden ? e.textContent.replace(/\s+/g, ' ').trim() : '', dots: e ? e.querySelectorAll('.ch-dots i.on').length : 0, events: st.events.slice(-6).map(q => q.k).join(' '),
-          held: this.held(), at: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return ''; const s = j.o.drv.st, c = m.D.st; return `you ${c.x.toFixed(0)},${c.y.toFixed(0)} it ${s.x.toFixed(0)},${s.y.toFixed(0)} s ${s.s.toFixed(0)} back ${window.__back == null ? '-' : window.__back.toFixed(0)}`; })(), leaps: st.events.filter(e => e.k === 'leap').length };
+          held: this.held(), at: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return ''; const s = j.o.drv.st, c = m.D.st; return `you ${c.x.toFixed(0)},${c.y.toFixed(0)} it ${s.x.toFixed(0)},${s.y.toFixed(0)} s ${s.s.toFixed(0)} back ${window.__back == null ? '-' : window.__back.toFixed(0)}`; })(), leaps: st.events.filter(e => e.k === 'leap').length, blind: st.blind || '', lostT: +(st.lostT || 0).toFixed(1) };
       },
       // what the pursued stands for, while it stands (its driver's reason at a line, and what sets its gap): a pursuit that never
       // ends is read from where its car stood and why
@@ -134,8 +136,10 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     // (a taxi that can go nowhere is not rung for: then another taxi, a few times)
     let at = null;
     await pp('home'); // (from the walk's start, where the traffic is: a tail that ended out of the hero level left the next case 800 m from any taxi)
-    for (let k = 0; k < 4; k++) { at = await pp('behindTaxi', 30); if (!at || await p.evaluate(() => window.__game.pursuit().offer())) break; at = null; }
-    if (!at) { fail(`${label}: no taxi of the traffic, with a way to somewhere, to set your car behind`); return null; }
+    let noway = 0;
+    await p.evaluate(() => { window.__noway = []; });
+    for (let k = 0; k < 6; k++) { at = await pp('behindTaxi', 30); if (!at || await p.evaluate(() => window.__game.pursuit().offer())) break; at = null; noway++; await p.evaluate(() => window.__noway.push(window.__lastTaxi)); }
+    if (!at) { fail(`${label}: ${noway ? `${noway} taxis of the traffic set behind, none with a way of the trip's length, and then none more` : 'no taxi of the traffic to set your car behind'}`); return null; }
     const r = await p.evaluate(async () => {
       const g = window.__game, S = g.pursuit();
       if (!S.ringing) return { why: 'the phone did not ring with the taxi ahead' };
@@ -169,7 +173,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         return Object.assign(window.__pp.read(), { inside: window.__pp.inside(), job: !!S.job });
       }, [fn]);
       worst = Math.max(worst, r.inside); n++;
-      if (n % (process.env.EVERY ? +process.env.EVERY : 15) === 0) console.log(`     (${label}: ${r.t} s, ${r.phase}, ${r.d} m, suspicion ${r.sus}, ${r.events}, ${await p.evaluate(() => Math.round(window.__ms))} ms ten steps${r.held ? '; ' + r.held : ''}; ${r.at}${r.leaps ? '; ' + r.leaps + ' leaps' : ''})`);
+      if (n % (process.env.EVERY ? +process.env.EVERY : 15) === 0 || (r.blind && r.lostT > 2)) console.log(`     (${label}: ${r.t} s, ${r.phase}, ${r.d} m, suspicion ${r.sus}, ${r.events}, ${await p.evaluate(() => Math.round(window.__ms))} ms ten steps${r.held ? '; ' + r.held : ''}; ${r.at}${r.leaps ? '; ' + r.leaps + ' leaps' : ''}${r.blind ? `; unseen ${r.lostT} s: ${r.blind}` : ''})`);
       if (!r.job) return Object.assign(r, { worst });
     }
     const r = await pp('read');

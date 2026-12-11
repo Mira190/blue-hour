@@ -10,7 +10,7 @@
 // its wheel behind the taxi, at its pace.
 async function install(page) {
   await page.evaluate(() => {
-    window.__taxiBehind = (back = 30, tries = 300) => {
+    window.__taxiBehind = (back = 30, tries = 300, skip = []) => { // (skip: taxis tried already, which had no way to ring for)
       const g = window.__game, S = g.pursuit(), P = g.player, R = g.roadNet, q0 = {}, q = {};
       const ds = []; for (let b = 20; b <= 70; b += 2.5) ds.push(b);
       ds.sort((u, v) => Math.abs(u - back) - Math.abs(v - back));
@@ -30,7 +30,7 @@ async function install(page) {
         m.C.place(at.x, at.y, at.z, at.h); Object.assign(P, { x: at.x, y: at.y, z: at.z, h: at.h });
       };
       for (let i = 0; i < tries; i++) {
-        const pass = i < 120 ? 0 : 1, cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && !c.park && (pass ? true : c.v > 3) && Math.hypot(c.x - P.x, c.y - P.y) < (pass ? 900 : 500));
+        const pass = i < 120 ? 0 : 1, cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && !c.park && !skip.includes(c) && (pass ? true : c.v > 3) && Math.hypot(c.x - P.x, c.y - P.y) < (pass ? 900 : 500));
         cs.sort((u, v) => v.v - u.v);
         for (const c of cs) for (const b of ds) {
           const at = behind(c, b); if (!at) continue;
