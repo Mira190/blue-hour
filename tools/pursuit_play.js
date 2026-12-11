@@ -53,7 +53,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   await p.waitForFunction(() => { const g = window.__game; return g.vlib.carsFull && g.myCar() && g.pursuit() && g.bike(); }, null, { timeout: 600000, polling: 1000 });
   // (the page's own helpers, kept on window for each step below)
   // (shorter trips than the walk's, for the check's time: the rules are the same)
-  await p.evaluate(s => { window.STEP = s; const T = window.__game.pursuit().TAIL; T.trip[0] = 260; T.trip[1] = 480; }, +(process.env.STEP || 0.2));
+  await p.evaluate(s => { window.STEP = s; const T = window.__game.pursuit().TAIL; T.trip[0] = 200; T.trip[1] = 380; }, +(process.env.STEP || 0.2));
   await p.evaluate(() => {
     const g = window.__game;
     const P0 = { x: g.player.x, y: g.player.y, z: g.player.z, h: g.player.h };
@@ -208,8 +208,17 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     if (s) { await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 40; i++) { window.__pp.follow(24); g.advance(0.1); } }); await shot('1-tail'); ok(`tail followed for a still (${s.name})`); await pp('clear'); }
   }
   {
-    const s = play('bumper') && await tailStart('tail, on its bumper');
-    if (s) { const r = await playOn('bumper', 'window.__pp.follow(5.5)', 120); if (judge('tail, sat on its bumper', r, 'lost:made')) ok(`tail on its bumper: made in ${r.t} s`); }
+    // (on its bumper as it moves: a taxi that stood the whole while, held in a queue through the Scramble's walk, never moved for
+    // the case to be played, and it is played again behind another taxi, once)
+    for (let k = 0; k < 2 && play('bumper'); k++) {
+      const s = await tailStart('tail, on its bumper');
+      if (!s) break;
+      const r = await playOn('bumper', "{ window.__pp.follow(5.5); if (Math.abs(S.job.o.drv.st.v) > 1) window.__moved = 1; }", 120);
+      const moved = await p.evaluate(() => { const m = !!window.__moved; window.__moved = 0; return m; });
+      if (r.never && !moved && k === 0) { console.log(`     (on its bumper: its taxi stood all ${r.t} s (${r.held}); again behind another)`); await pp('clear'); continue; }
+      if (judge('tail, sat on its bumper', r, 'lost:made')) ok(`tail on its bumper: made in ${r.t} s`);
+      break;
+    }
   }
   {
     const s = play('reds') && await tailStart('tail, reds run');
