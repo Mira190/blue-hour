@@ -1,0 +1,457 @@
+{
+ "made": "2026-12-11T02:35Z",
+ "days": 30,
+ "sites": [
+  "blue-hour-three.vercel.app",
+  "mira190.github.io"
+ ],
+ "sources": [
+  {
+   "source": "our machines (localhost)",
+   "events": 19897,
+   "visitors": 1313
+  },
+  {
+   "source": "Blue Hour (published)",
+   "events": 7783,
+   "visitors": 103
+  },
+  {
+   "source": "other hosts (the archived site, previews)",
+   "events": 754,
+   "visitors": 26
+  }
+ ],
+ "funnel": [
+  {
+   "device": "phone",
+   "visitors": 61,
+   "loaded": 42,
+   "began": 19,
+   "f1": 19,
+   "f2": 6,
+   "f3": 5,
+   "f4": 3,
+   "f5": 2,
+   "f6": 2,
+   "f7": 2,
+   "ended": 2,
+   "walked": 3,
+   "walk_title": 35,
+   "failed_load": 11,
+   "crashed": 7,
+   "lost": 10,
+   "erred": 8
+  },
+  {
+   "device": "desktop",
+   "visitors": 42,
+   "loaded": 25,
+   "began": 12,
+   "f1": 12,
+   "f2": 2,
+   "f3": 2,
+   "f4": 2,
+   "f5": 2,
+   "f6": 2,
+   "f7": 2,
+   "ended": 2,
+   "walked": 11,
+   "walk_title": 18,
+   "failed_load": 10,
+   "crashed": 2,
+   "lost": 0,
+   "erred": 6
+  }
+ ],
+ "stops": [
+  {
+   "device": "desktop",
+   "frame": 1,
+   "visitors": 10,
+   "last_action": "walked"
+  },
+  {
+   "device": "phone",
+   "frame": 1,
+   "visitors": 13,
+   "last_action": "begin"
+  },
+  {
+   "device": "phone",
+   "frame": 2,
+   "visitors": 1,
+   "last_action": "frame"
+  },
+  {
+   "device": "phone",
+   "frame": 3,
+   "visitors": 2,
+   "last_action": "begin"
+  },
+  {
+   "device": "phone",
+   "frame": 4,
+   "visitors": 1,
+   "last_action": "frame"
+  }
+ ],
+ "failures": [
+  {
+   "device": "phone",
+   "event": "load",
+   "why": "closed",
+   "n": 16,
+   "visitors": 9
+  },
+  {
+   "device": "desktop",
+   "event": "load",
+   "why": "closed",
+   "n": 15,
+   "visitors": 7
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "THREE.WebGLProgram: did not link (FRAGMENT shader texture image units count exce",
+   "n": 10,
+   "visitors": 4
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false | MeshStandardMateria",
+   "n": 8,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "guide_stuck",
+   "why": "",
+   "n": 5,
+   "visitors": 1
+  },
+  {
+   "device": "phone",
+   "event": "stale_page",
+   "why": "",
+   "n": 5,
+   "visitors": 3
+  },
+  {
+   "device": "phone",
+   "event": "error",
+   "why": "Fetch is aborted",
+   "n": 4,
+   "visitors": 2
+  },
+  {
+   "device": "phone",
+   "event": "gl_lost",
+   "why": "walk",
+   "n": 4,
+   "visitors": 4
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "Uncaught SyntaxError: Unexpected token ?",
+   "n": 4,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "load",
+   "why": "error",
+   "n": 4,
+   "visitors": 4
+  },
+  {
+   "device": "phone",
+   "event": "load",
+   "why": "error",
+   "n": 3,
+   "visitors": 3
+  },
+  {
+   "device": "phone",
+   "event": "gl_lost",
+   "why": "decoded",
+   "n": 3,
+   "visitors": 3
+  },
+  {
+   "device": "phone",
+   "event": "error",
+   "why": "TypeError: null is not an object (evaluating 'r.byteLength')",
+   "n": 3,
+   "visitors": 2
+  },
+  {
+   "device": "phone",
+   "event": "crash",
+   "why": "built",
+   "n": 3,
+   "visitors": 3
+  },
+  {
+   "device": "phone",
+   "event": "crash",
+   "why": "",
+   "n": 3,
+   "visitors": 3
+  },
+  {
+   "device": "phone",
+   "event": "error",
+   "why": "Script error.",
+   "n": 2,
+   "visitors": 1
+  },
+  {
+   "device": "phone",
+   "event": "gl_lost",
+   "why": "held",
+   "n": 2,
+   "visitors": 2
+  },
+  {
+   "device": "phone",
+   "event": "error",
+   "why": "IMG",
+   "n": 2,
+   "visitors": 1
+  },
+  {
+   "device": "phone",
+   "event": "crash",
+   "why": "frame",
+   "n": 2,
+   "visitors": 2
+  },
+  {
+   "device": "phone",
+   "event": "gl_lost",
+   "why": "late trees",
+   "n": 2,
+   "visitors": 2
+  },
+  {
+   "device": "desktop",
+   "event": "crash",
+   "why": "",
+   "n": 2,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "crash",
+   "why": "late helicopter",
+   "n": 2,
+   "visitors": 1
+  },
+  {
+   "device": "phone",
+   "event": "error",
+   "why": "WebGL error 0x501 after the first frame: shadow map on the GPU, 1024 px, pass of",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "WebGL refused, each frame: useProgram(WebGLProgram) 0x502 x3 at RenderPass.js:16",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "phone",
+   "event": "gl_lost",
+   "why": "late in",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "phone",
+   "event": "error",
+   "why": "NetworkError: Load failed",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "phone",
+   "event": "crash",
+   "why": "late trees",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "phone",
+   "event": "boot_fail",
+   "why": "error",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "WebGL error 0x502 after a frame: shadow map on the GPU, 1024 px, pass off; extra",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "phone",
+   "event": "crash",
+   "why": "late helicopter",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "WebGL refused, each frame: useProgram(WebGLProgram) 0x502 x3 at RenderPass.js:16",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "phone",
+   "event": "crash",
+   "why": "fetched",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "WebGL error 0x502 after the first frame: shadow map on the GPU, 1024 px, pass of",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "WebGL refused, each frame: useProgram(WebGLProgram) 0x502 x3 at RenderPass.js:16",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "WebGL error 0x502 after a frame: shadow map on the GPU, 2048 px, pass on; extras",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "WebGL error 0x502 after the first frame: shadow map on the GPU, 1024 px, pass on",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "WebGL refused, each frame: useProgram(WebGLProgram) 0x502 x3 at RenderPass.js:16",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "THREE.WebGLProgram: did not link (FRAGMENT shader texture image units count exce",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "stale_page",
+   "why": "",
+   "n": 1,
+   "visitors": 1
+  },
+  {
+   "device": "desktop",
+   "event": "error",
+   "why": "Uncaught SyntaxError: Unexpected token .",
+   "n": 1,
+   "visitors": 1
+  }
+ ],
+ "frame1": [
+  {
+   "device": "desktop",
+   "load_to_begin_s": 155,
+   "begin_to_camera_s": 45,
+   "camera_to_raise_s": 24,
+   "raise_to_held_s": 1,
+   "nudged": true,
+   "reached_frame": 1,
+   "last_beat": "frame 1: stop seek",
+   "last_beat_to_leave_s": 104,
+   "level_wait_s": 0.0,
+   "quality_steps": 3,
+   "errors": 0,
+   "walked_after": true
+  },
+  {
+   "device": "phone",
+   "load_to_begin_s": 32,
+   "begin_to_camera_s": 23,
+   "camera_to_raise_s": null,
+   "raise_to_held_s": null,
+   "nudged": false,
+   "reached_frame": 1,
+   "last_beat": "frame 1: go job",
+   "last_beat_to_leave_s": 12,
+   "level_wait_s": 0.0,
+   "quality_steps": 0,
+   "errors": 0,
+   "walked_after": false
+  },
+  {
+   "device": "phone",
+   "load_to_begin_s": 114,
+   "begin_to_camera_s": 23,
+   "camera_to_raise_s": null,
+   "raise_to_held_s": null,
+   "nudged": false,
+   "reached_frame": 1,
+   "last_beat": "frame 1: go job",
+   "last_beat_to_leave_s": 2,
+   "level_wait_s": 98.8,
+   "quality_steps": 0,
+   "errors": 0,
+   "walked_after": false
+  },
+  {
+   "device": "desktop",
+   "load_to_begin_s": 36,
+   "begin_to_camera_s": 34,
+   "camera_to_raise_s": null,
+   "raise_to_held_s": null,
+   "nudged": true,
+   "reached_frame": 1,
+   "last_beat": "frame 1: go job",
+   "last_beat_to_leave_s": 2238,
+   "level_wait_s": 0.0,
+   "quality_steps": 2,
+   "errors": 0,
+   "walked_after": true
+  }
+ ],
+ "loads": [
+  {
+   "device": "desktop",
+   "loads": 106,
+   "p50_s": 12.9,
+   "p90_s": 51.0
+  },
+  {
+   "device": "phone",
+   "loads": 65,
+   "p50_s": 17.3,
+   "p90_s": 31.7
+  }
+ ]
+}

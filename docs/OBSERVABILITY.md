@@ -154,6 +154,13 @@ them for each frame. A `jank` event carries the ledger summed over its frames:
 Draw and uniform calls are not wrapped. A wrapped call costs two clock reads, and `useProgram` costs a set lookup.
 `tools/jank_report.py` lists the long frames with their ledgers, by GPU and by spot.
 
+## The players' funnel, from here
+
+`python3 tools/players.py` reads these events back (read only, HogQL) into docs/PLAYERS.md: the story's funnel frame by
+frame and the walk's ways in, desktop and phone apart, where a story stops, and what fails players, over the last 30
+days, on the published hosts only. Most of the project's events came from our own machines (localhost, a software
+renderer) and are left out; docs/LEARNING.md, "Players as the outer signal".
+
 ## Service levels
 
 `tools/slo_report.py` computes these values. A level with fewer than 20 samples is shown but not judged.

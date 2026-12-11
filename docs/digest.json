@@ -1,0 +1,82 @@
+{
+ "made": "2026-12-11 02:36 UTC",
+ "items": [
+  {
+   "rank": 1,
+   "kind": "main red",
+   "what": "main is red at b83345a1: pursuit, ride2",
+   "evidence": "run 48509401609, 2026-12-10T08:56",
+   "where": "https://github.com/Mira190/blue-hour/actions/runs/48509401609"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "pursuit: pursuit",
+   "evidence": "29 failures, 6 on main, 0 of them flakes, last 2026-12-10; no later run of main passed pursuit",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 3,
+   "kind": "open on main",
+   "what": "ride: ride from N, N: rail at the door",
+   "evidence": "3 failures, 2 on main, 0 of them flakes, last 2026-12-10; no later run of main passed ride2",
+   "where": "docs/FAILURES.md"
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "ride2 is flaky",
+   "evidence": "9 flakes in 481 runs (1.9 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "walk4 is flaky",
+   "evidence": "9 flakes in 702 runs (1.3 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "flat is flaky",
+   "evidence": "1 flakes in 83 runs (1.2 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 4,
+   "kind": "flaky",
+   "what": "hold is flaky",
+   "evidence": "2 flakes in 192 runs (1.0 %)",
+   "where": "docs/FAILURES.md, \"The flakiest checks\""
+  },
+  {
+   "rank": 6,
+   "kind": "players",
+   "what": "phone: the funnel's largest drop is from began the story to frame 2",
+   "evidence": "19 to 6 visitors (68 % lost), over the 30 days to 2026-12-11",
+   "where": "docs/PLAYERS.md"
+  },
+  {
+   "rank": 6,
+   "kind": "players",
+   "what": "desktop: the funnel's largest drop is from began the story to frame 2",
+   "evidence": "12 to 2 visitors (83 % lost), over the 30 days to 2026-12-11",
+   "where": "docs/PLAYERS.md"
+  },
+  {
+   "rank": 7,
+   "kind": "players fail",
+   "what": "phone: load closed",
+   "evidence": "9 visitors, 16 events",
+   "where": "docs/PLAYERS.md, \"What fails them\""
+  },
+  {
+   "rank": 7,
+   "kind": "players fail",
+   "what": "desktop: load closed",
+   "evidence": "7 visitors, 15 events",
+   "where": "docs/PLAYERS.md, \"What fails them\""
+  }
+ ]
+}
