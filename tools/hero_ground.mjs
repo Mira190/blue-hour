@@ -100,7 +100,7 @@ for (const h of G.hero || []) {
     }
     if (!best.length) return '';
     const mx = gx + (best.reduce((a, c) => a + c[0], 0) / best.length + 0.5) * GRID, my = gy + (best.reduce((a, c) => a + c[1], 0) / best.length + 0.5) * GRID;
-    return ` (the largest ${(best.length * GRID * GRID).toFixed(2)} m2 about ${mx.toFixed(1)}, ${my.toFixed(1)}, to ${(Math.max(...best.map(c => c[2])) * 100).toFixed(1)} cm)`;
+    return ` (the largest ${(best.length * GRID * GRID).toFixed(2)} m2 about ${mx.toFixed(1)}, ${my.toFixed(1)}, to ${(best.reduce((m, c) => Math.max(m, c[2]), -Infinity) * 100).toFixed(1)} cm)`;
   };
   const a = m => +(m * GRID * GRID).toFixed(2), al = ALLOW[h.id] || {};
   const fail = a(under.length) > (al.under ?? MAX) || a(grout.length) > (al.grout ?? MAX);
