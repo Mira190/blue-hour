@@ -515,6 +515,8 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     // (the goal's words as they stand on the screen, read once a frame for the marks kept out of them: a box of the words
     // themselves, not the block's padding)
     let gbAt = -1, gb = { right: 0, bottom: 0 };
+    const footBox = e => { if (!e || getComputedStyle(e).opacity === '0' || getComputedStyle(e).visibility === 'hidden') return null; // (by its box: fixed, it has no offsetParent)
+      const r = e.getBoundingClientRect(), s = ctx.stage.getBoundingClientRect(); return r.height > 0 ? { left: r.left - s.left, right: r.right - s.left, top: r.top - s.top } : null; }; // (a thing at the frame's foot, in the stage's own pixels: markTick keeps the mark above it)
     const goalBox = (now) => { const t = performance.now(); if (now || t - gbAt > 100) { gbAt = t; let r = 0, b = 0; for (const e of goalEl.children) { const q = e.getBoundingClientRect(); if (q.height > 0) { r = Math.max(r, q.right); b = Math.max(b, q.bottom); } } gb = { right: r, bottom: b }; } return gb; };
     // (what is said after a picture, its notices, all said and gone: the queue empty and nothing still up, hud.js toast)
     const afterSaid = () => { const T = document.getElementById('g-toasts'); return !T || (!T.dataset.next && !T.querySelector('.g-toast:not(.out)')); };
@@ -553,6 +555,8 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     // speech mark only said there was someone behind it), and when he is out of the frame an arrow at its edge says
     // where he is, not where the goal is
     const TALK_M = 12, LOST_S = 30, LEADS = { greet: 1, lead: 1, wait: 1, fetch: 1, go: 1, sit: 1 };
+    const STOP_CLOCK = !/[?&]stopclock=0/.test(location.search), STOP_DIGITS_S = 60, STOP_THIN_S = 90; // (the Stop's time felt, then counted: below)
+    const SEEK_GROW = !/[?&]seekgrow=0/.test(location.search); // (the search's growing help: ?seekgrow=0 as it was, for tools/seek_play.js's counterexample)
     function ledBy(to) {
       const d = st.dog;
       return !!(d && d.ready && d.to && LEADS[d.state] && st.kind !== 'frame' && Math.hypot(d.to[0] - to[0], d.to[1] - to[1]) < 6);
@@ -579,6 +583,10 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       if (left < st.best - 2) { st.best = left; st.idle = 0; } else st.idle += dt;
       const led = !st.lost && ledBy(st.target);
       if (led && st.idle > LOST_S) st.lost = true;
+      // (lost in the first Stop's search, the light come up where she stands: the view brought round to it once, gently, as
+      // a goal newly given is (aimAt's turn). A light that stood behind the player said nothing to them: the one player who
+      // reached the seek spent 104 s there and left for the title, docs/PLAYERS.md "Frame 1 up close")
+      if (SEEK_GROW && st.lost && st.beat === 'seek' && !st.seekTurned && ctx.look) { st.seekTurned = true; ctx.look(to); }
       st.guided = led && !st.lost;
       light((st.guided && !(st.hint >= 3)) || st.kind === 'frame' ? null : to, via ? 'go' : st.kind); // (the third hint is the light, his lead or not)
       let k = via || (person && !talk) ? 'go' : st.kind;
@@ -618,6 +626,12 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       if (up) { x = Math.max(r[0] * W + 22, Math.min(r[2] * W - 22, x)); y = Math.max(r[1] * H + 22, Math.min(r[3] * H - 40, y)); }
       else { x = Math.max(m, Math.min(W - m, x)); y = Math.max(m + 70, Math.min(H - m, y)); }
       if (!up && goalEl.classList.contains('on')) { const g = goalBox(); if (x < g.right + 40 && y < g.bottom + 34) y = g.bottom + 34; } // (never drawn into the words: under the goal's box, story.css)
+      // (nor into what stands at the frame's foot: the frames taken and the keys. Behind you, the mark is set at the foot
+      // of the frame on its side, and its metres ("47 m · behind you") were written over the roll's counter, unread)
+      if (!up && SEEK_GROW) for (const e of [frames, keys]) {
+        const b = footBox(e);
+        if (b && x > b.left - 60 && x < b.right + 60 && y > b.top - 64) y = b.top - 64; // (its words are set under the point it marks, story.css: 16 to 41 px)
+      }
       mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       mark.classList.toggle('r', x > W - 120); mark.classList.toggle('l', x < 120); // (at a side of the frame its words are set inward, not cut by the edge)
       const lens = !!up && k === 'frame', side = off ? (q.front ? '' : ` · ${tr('story.mark.behind')}`) : ''; // (the lift's door is a place to walk to, whatever waits at the top)
@@ -1586,7 +1600,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       if (keys.classList.contains('on') && KEYS() !== keysAre) keysHint(true); // (the keys, or the pad's sticks, as the hand changes)
       { // under the goal, how: one plain line for whoever has not played a game like this (and the first frame says the keys)
         const f = st.beat === 'shoot' && fr.task ? framed() : null;
-        const dogN = st.dog ? (st.ep.guide || {}).name || tr('story.dog_lc') : '', only = ctx.touch && !(ctx.padOn && ctx.padOn()), how = !goalText ? '' : st.beat === 'meet' ? (dogN ? tr('story.how.meet_dog', { dog: dogN }) : tr('story.how.meet')) : st.beat === 'approach' ? (fr.find && !st.lit ? tr('story.how.no_ring', { roll: ctx.touch ? tr('story.how.tap_it') : K('Tab') }) : dogN ? tr('story.how.follow', { dog: dogN }) : tr('story.how.follow_ring')) : st.beat === 'seek' ? `${st.walked ? '' : `${ctx.padOn && ctx.padOn() ? tr('story.how.walks_pad') : ctx.touch ? tr('story.how.walks_touch') : tr('story.how.walks_key', { key: K('W') })} `}${st.dog ? tr('story.how.seek_dog', { dog: (st.ep.guide || {}).name || tr('story.dog_lc') }) : tr('story.how.seek_ring')}`
+        const dogN = st.dog ? (st.ep.guide || {}).name || tr('story.dog_lc') : '', only = ctx.touch && !(ctx.padOn && ctx.padOn()), how = !goalText ? '' : st.beat === 'meet' ? (dogN ? tr('story.how.meet_dog', { dog: dogN }) : tr('story.how.meet')) : st.beat === 'approach' ? (fr.find && !st.lit ? tr('story.how.no_ring', { roll: ctx.touch ? tr('story.how.tap_it') : K('Tab') }) : dogN ? tr('story.how.follow', { dog: dogN }) : tr('story.how.follow_ring')) : st.beat === 'seek' ? `${st.walked ? '' : `${ctx.padOn && ctx.padOn() ? tr('story.how.walks_pad') : ctx.touch ? tr('story.how.walks_touch') : tr('story.how.walks_key', { key: K('W') })} `}${SEEK_GROW && st.lost ? tr('story.how.seek_lost') : st.dog ? tr('story.how.seek_dog', { dog: (st.ep.guide || {}).name || tr('story.dog_lc') }) : tr('story.how.seek_ring')}`
           : st.beat === 'job' ? (!st.jobReady ? (only ? tr('story.how.call') : tr('story.how.call_key', { key: K('E') })) : !st.cam ? (only ? tr('story.how.raise_touch') : tr('story.how.raise_key', { key: K('R') })) : tr('story.how.hold_corner'))
           : st.beat === 'ride' ? (st.inCar ? ((ctx.rideNow() || {}).arrived ? (ctx.touch ? tr('story.how.there_touch') : tr('story.how.there_key', { key: K('E') })) : (ctx.touch ? tr('story.how.skip_touch') : tr('story.how.skip_key', { key: K('F') }))) : (ctx.touch ? tr('story.how.car_touch') : tr('story.how.car_key', { key: K('E') })))
           : st.beat === 'board' ? tr(`dyn.story.how.board${dogN ? '_dog' : ''}_${ctx.touch ? 'touch' : 'key'}`, { dog: dogN, key: K('E') }) : f ? (!f.placed ? (fr.task.find && !st.lit ? tr('story.how.find_raise') : tr('story.how.stand_light')) : !st.cam ? tr('story.how.cam_hand') : !f.aimed ? (fr.task.relic ? tr('story.how.relic') : tr('story.how.turn_in')) : only ? tr('story.how.shutter_touch') : tr('story.how.shutter_key', { key: K('F') })) : '';
@@ -1631,7 +1645,15 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         markTick(dt);
       } else if (st.phase === 'stop') {
         const g = st.ghost, a = fr.afterimage, leftS = Math.max(0, (fr.stop_s || 420) - st.t);
-        goalEl.querySelector('small').textContent = st.meet ? S.title || '' : tr('story.goal.stop_left', { t: clockOf(leftS) });
+        // (how long the world stays held: felt before it is counted. A first-time player read "The Stop · 8:46 left" as a
+        // clock running against them, nine minutes of digits over a search (the one player who reached the seek left in it,
+        // docs/PLAYERS.md). So the digits come only in its last STOP_DIGITS_S, and over its last STOP_THIN_S the held world's
+        // light thins (the grade greyer and lower, story.css --stop-end) as a sign it is ending. Its sound is already all
+        // but silence, and her voice is how she is found by ear: it is kept. ?stopclock=0: the digits all through, as it was)
+        const clockOn = !STOP_CLOCK || leftS <= STOP_DIGITS_S;
+        goalEl.querySelector('small').textContent = st.meet ? S.title || '' : clockOn ? tr('story.goal.stop_left', { t: clockOf(leftS) }) : tr('story.goal.stop');
+        const thin = STOP_CLOCK ? Math.round(Math.max(0, Math.min(1, (STOP_THIN_S - leftS) / STOP_THIN_S)) * 50) / 50 : 0;
+        if (thin !== st.thin) { st.thin = thin; ctx.stage.style.setProperty('--stop-end', String(thin)); }
         // (an afterimage looks at whoever carries the camera; the last frame's two, once they walk, at each other)
         for (const q of [g, st.ghost2]) if (q) { q.animate(dt); const o = st.meet && (q === g ? st.ghost2 : g); if (!q.to) { if (o) q.face(o.x, o.y); else q.face(ctx.player.x, ctx.player.y); } }
         if (ctx.ghostVoice) ctx.ghostVoice(st.beat === 'seek' && g ? [g.x, g.y, g.z || 0] : null); // (to be found by ear, while she is to be found: audio.js ghost)

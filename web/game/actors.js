@@ -2146,7 +2146,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // scramble it waits where the road stops it, and crosses from there with the walk. One sent to the nearest
         // kerb in a straight line, 30 m off and across Dogenzaka, stood in the lane at the Scramble's western stop line
         // with a car before it, each waiting on the other, 150 s, issue 175)
-        const offWalk = q.ph !== 'cross' && !!pz.road && Math.abs(q.vx) + Math.abs(q.vy) > 0.05 && !pz.walk() && !pz.road(q.x, q.y);
+        // (and in the walk, only with the time left to reach its place, as a crosser sets off only with it: a stroller let
+        // out with seconds of the walk to go, not counted as crossing, was in the road as the cars' green came, at the
+        // Scramble's western stop line, and a taxi stood behind one 60 s there; the roads check's cycle over 130 s)
+        const offWalk = q.ph !== 'cross' && !!pz.road && Math.abs(q.vx) + Math.abs(q.vy) > 0.05 && !pz.road(q.x, q.y) && (!pz.walk() || pz.left() < d / Math.max(0.5, sp * 0.85) + 2);
         // (nor into a wall or deeper into a post: the walk's solids, a hero level's rails and poles among them, and every post,
         // the junctions' signal poles too, as a gate on the step and not a push, so that one beside a pole at the kerb slides
         // along it and is never pushed out into the road. The square's walkers had neither, and at the Scramble they walked
@@ -3634,16 +3637,20 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // drive to 109 stood 129 s in junction 938's knot; counted out of the Scramble's box too, its arms stood for room at
     // their lines half as long again
     const ROOM_V = 1, ROOM_T = 3, ROOM_MAX = 12, ROOM_LEFT = 10; // (m/s; s, a car's time across a box from its line; m; s)
-    function greenOn(e) {
+    // (and only where the piece has room for the whole car beyond the box: past junction 802 the 39 m to the Scramble's arm
+    // 1 leave 4 m between the two lines, and a car let into 802's box behind a moving queue stood there when the queue
+    // stopped, 802's other ways held by it: with the queues round the block south of the Scramble each waiting on the next,
+    // 10 to 14 cars stood 150 s, the roads check's watch failing on main after issue 224)
+    function greenOn(e, c) {
       const m = e.m, a2 = JN.armBy(m.line, 1 - m.end);
-      if (m.j.sig || !a2 || !a2.in || !a2.j.sig || a2.j === m.j || a2.j.st !== 'g' || !(a2.j.gEnd - a2.j.t > ROOM_LEFT)) return false;
+      if (JN.reach(e) < 2 * c.half + 2.5 || m.j.sig || !a2 || !a2.in || !a2.j.sig || a2.j === m.j || a2.j.st !== 'g' || !(a2.j.gEnd - a2.j.t > ROOM_LEFT)) return false;
       return JN.light(a2) === 'g';
     }
     const roomOn = o => ((o.v || 0) > ROOM_V ? Math.min(ROOM_MAX, o.v * ROOM_T) : 0);
     function room(c, e) {
       const m = e.m, ml = net.L[m.line], out = m.end === 0 ? 1 : -1, two = JN.lanesOf(ml) > 1, ln = c.ln && e.lanes.includes(c.ln) ? c.ln : 0;
       let free = JN.reach(e), need = 2 * c.half + 2.5, by = null, byIn = null;
-      const on = greenOn(e);
+      const on = greenOn(e, c);
       for (const j of onLine.get(m.line) || []) {
         const o = C[j];
         if (o === c || o === c.waive || o.dir !== out || (two && (o.ln || 0) !== ln)) continue;
