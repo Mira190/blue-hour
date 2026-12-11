@@ -131,6 +131,7 @@ def signature(line):
     s = re.sub(r'^FAIL\s+', '', line)
     s = re.sub(r'\(see [^)]*\)', '', s)
     # (one cause, not one reading of it: the first clause, without the state dumped after it)
+    s = re.sub(r'^(\S+)\s+\([^)]*\)\s*', r'\1 ', s)   # (the screen and the hour a pursuit names before its cause: "pursuit (1440x900, blue, rain) FAIL tail")
     s = re.sub(r'[{\[].*', '', s).split(';')[0].split(' (')[0]
     s = re.sub(r'\bFAIL\b', '', s)
     s = re.sub(r'https?://\S+', 'URL', s)

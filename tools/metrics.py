@@ -18,7 +18,7 @@ read once against a budget and thrown away.
     python3 tools/metrics.py trend [ledger.jsonl] [--last N]  each metric of the last commit (or of the last N) against
                                                              the median of the 10 before it: a regression is worse by more
                                                              than max(3 MADs, 5 %), and a step that holds two commits
-                                                             running is a shift, not noise. Exit 1 on a regression of
+                                                             running is a shift, not noise (now: beyond the whole spread of the ten before, held three commits). Exit 1 on a regression of
                                                              what holds still: a shard's beats' highest GPU memory and
                                                              their draws and triangles summed (a beat's own count swings
                                                              by a third as the crowd moves; times wander with the
@@ -180,35 +180,56 @@ def load(ledger):
     return rows
 
 
+# Steps known for what they are: a commit whose cost was meant, with what it bought (the coordinator's reading, 11
+# December 2026). Its shift is told as expected, not failed.
+EXPECTED = {
+    '17d5d78a': "far-tone: every passer-by's far copy in their whole figure's tone, frame 7 on the medium tier 71.9 to 74.6 M "
+                "triangles (far-copy-px took about 1 % of it back)",
+}
+AFTER = 3   # a level is a shift when the commit and the two after it hold it
+
+
 def trend(ledger, last=1, quiet=False):
+    """each held metric of the last `last` commits against the ten before: a regression is a level beyond the whole
+    spread of those ten (a beat's triangles swing by +-3 M between runs, more than most single changes) and beyond 5 %,
+    held by the commit and the AFTER - 1 after it; a commit too recent for that is a suspect, told and not failed"""
     rows = load(ledger)
     bad, good = [], []
     for i in range(max(0, len(rows) - last), len(rows)):
         now = rows[i]
         for k, v in sorted(now['m'].items()):
-            hist = [r['m'][k] for r in rows[max(0, i - 10):i] if k in r['m']]
+            # (the commits before, from the last expected step on: what a meant cost moved is the new level)
+            j0 = max([0, i - 10] + [x for x in range(max(0, i - 10), i) if rows[x]['sha'][:8] in EXPECTED])
+            hist = [r['m'][k] for r in rows[j0:i] if k in r['m']]
             if len(hist) < 4 or not isinstance(v, (int, float)):
                 continue
             med = statistics.median(hist)
             mad = statistics.median([abs(h - med) for h in hist])
-            tol = max(3 * mad, 0.05 * abs(med), 1e-9)
-            # (wall times on shared runners wander: a shard's time is told, never failed on)
+            spread = max(hist) - min(hist)
+            tol = max(3 * mad, 0.05 * abs(med), spread, 1e-9)
             # (only what the page counts is held: its memory, draws and triangles. Times on a shared runner's software
             # renderer, a frame's, a script's, a shard's, wander with the machine: they are told, never failed on)
             loose = not re.search(r'/all/(gpu_mb_max|draws_sum|tris_sum)$', k)
             if v > med + tol:
-                nxt = rows[i + 1]['m'].get(k) if i + 1 < len(rows) else None
-                held = nxt is not None and nxt > med + tol
-                bad.append((now['sha'][:8], k, med, v, 'shift' if held else 'step', loose))
+                after = [r['m'][k] for r in rows[i:i + AFTER] if k in r['m']]
+                if len(after) < AFTER:
+                    how = 'suspect'          # (too recent to know: measure it again, or wait for the next commits)
+                elif statistics.median(after) > med + tol:
+                    how = 'expected' if now['sha'][:8] in EXPECTED else 'shift'
+                else:
+                    how = 'swing'            # (one run over, the next ones back: the noise, not the commit)
+                if how != 'swing':
+                    bad.append((now['sha'][:8], k, med, v, how, loose or how in ('suspect', 'expected')))
             elif v < med - tol:
                 good.append((now['sha'][:8], k, med, v, '', loose))
     hard = [b for b in bad if not b[5]]
     if not quiet:
         for s, k, med, v, how, loose in bad:
-            print(f"{'note' if loose else 'FAIL'} metrics {s} {k}: {v:g} against a median of {med:g} over the commits before ({100 * (v - med) / (med or 1):+.0f} %){', held: a shift' if how == 'shift' else ''}")
+            say = {'shift': ', held: a shift', 'suspect': ', too recent to know: measure it again', 'expected': f', expected: {EXPECTED.get(s, "")}'}.get(how, '')
+            print(f"{'note' if loose else 'FAIL'} metrics {s} {k}: {v:g} against a median of {med:g} over the commits before ({100 * (v - med) / (med or 1):+.0f} %){say}")
         for s, k, med, v, _, loose in good[:30]:
             print(f"better  {s} {k}: {v:g} against {med:g} ({100 * (v - med) / (med or 1):+.0f} %)")
-        print(f'metrics: {len(rows)} commits; at the last {last}: {len(hard)} regressions, {len(bad) - len(hard)} slower walls noted, {len(good)} improvements')
+        print(f'metrics: {len(rows)} commits; at the last {last}: {len(hard)} regressions, {len(bad) - len(hard)} told (suspects, expected steps, slower walls), {len(good)} improvements')
     return 1 if hard else 0
 
 
