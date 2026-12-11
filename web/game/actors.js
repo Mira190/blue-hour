@@ -2146,7 +2146,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // scramble it waits where the road stops it, and crosses from there with the walk. One sent to the nearest
         // kerb in a straight line, 30 m off and across Dogenzaka, stood in the lane at the Scramble's western stop line
         // with a car before it, each waiting on the other, 150 s, issue 175)
-        const offWalk = q.ph !== 'cross' && !!pz.road && Math.abs(q.vx) + Math.abs(q.vy) > 0.05 && !pz.walk() && !pz.road(q.x, q.y);
+        // (and in the walk, only with the time left to reach its place, as a crosser sets off only with it: a stroller let
+        // out with seconds of the walk to go, not counted as crossing, was in the road as the cars' green came, at the
+        // Scramble's western stop line, and a taxi stood behind one 60 s there; the roads check's cycle over 130 s)
+        const offWalk = q.ph !== 'cross' && !!pz.road && Math.abs(q.vx) + Math.abs(q.vy) > 0.05 && !pz.road(q.x, q.y) && (!pz.walk() || pz.left() < d / Math.max(0.5, sp * 0.85) + 2);
         // (nor into a wall or deeper into a post: the walk's solids, a hero level's rails and poles among them, and every post,
         // the junctions' signal poles too, as a gate on the step and not a push, so that one beside a pole at the kerb slides
         // along it and is never pushed out into the road. The square's walkers had neither, and at the Scramble they walked
