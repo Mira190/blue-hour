@@ -208,12 +208,14 @@ window.OEGameRides = function (g) {
   }
   // a car set off standing at that kerb (planOn: from 'kerb', pulled in) would stand in its rail
   const railStart = pl => !pl.v && !!g.nav.carriageway && railsAny() && railAtKerb(pl.line, pl.s, pl.dir);
+  // (nor into a junction's box: a car stops short of it, beside whatever rail is there, cardrive.js pickupNear's inBox)
+  const boxAt = (line, s) => { const J = g.junctions, L = g.roadNet.L[line]; if (J.inner && J.inner(line)) return true; for (const end of [0, 1]) { const a = J.armBy(line, end); if (a && (end ? L.len - s : s) < (a.back || 0) + 3) return true; } return false; };
   function openPlace(pl) {
     if (!pl || !g.nav.carriageway || !railsAny() || !railAtKerb(pl.line, pl.s, pl.dir)) return pl;
     const len = g.roadNet.L[pl.line].len;
     for (let d = 1.5; d <= 40; d += 1.5) for (const sg of [-1, 1]) {
       const s = pl.s + sg * d * pl.dir;
-      if (s < 3 || s > len - 3 || (g.SCR_AT.length && [-4.5, 0, 4.5].some(k => g.inScramble(pl.line, s + k))) || railAtKerb(pl.line, s, pl.dir)) continue; // (a car's length clear of a crossing)
+      if (s < 3 || s > len - 3 || boxAt(pl.line, s) || (g.SCR_AT.length && [-4.5, 0, 4.5].some(k => g.inScramble(pl.line, s + k))) || railAtKerb(pl.line, s, pl.dir)) continue; // (a car's length clear of a crossing)
       g.roadNet.at(pl.line, s, pq);
       return Object.assign({}, pl, { s, x: pq.x, y: pq.y, z: pq.z, moved: d });
     }
