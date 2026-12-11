@@ -133,7 +133,7 @@ function driveFor({ secs, mark, crawl }) {
   const tag = process.env.PHONE ? '_phone' : '';
   if (TO) {
     if (OUT) fs.mkdirSync(OUT, { recursive: true });
-    const cycle = await p.evaluate(() => Math.max(60, ...window.__game.junctions.scrambles.map(j => j.cycle || 0)));
+    const cycle = await p.evaluate(() => Array.from(window.__game.junctions.scrambles.map(j => j.cycle || 0)).reduce((m, v) => Math.max(m, v), 60));
     for (let k = 0; k < FROM.length; k++) {
       const no = await p.evaluate(seatAt, FROM[k]);
       if (no) { console.log(`FAIL start ${k + 1} (${FROM[k]}): ${no}`); bad++; continue; }

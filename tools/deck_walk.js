@@ -20,8 +20,8 @@ function deckList() {
     const s = B.s[si], ring = s[4].map(q => q / 10), z = (s[1] + s[2]) / 10 + SLAB;
     const xs = ring.filter((_, i) => i % 2 === 0), ys = ring.filter((_, i) => i % 2 === 1);
     const pts = [];
-    for (let x = Math.min(...xs) + 1; x < Math.max(...xs); x += 2) for (let y = Math.min(...ys) + 1; y < Math.max(...ys); y += 2) if (inside(ring, x, y) && edgeDist(ring, x, y) > 1) pts.push([+x.toFixed(2), +y.toFixed(2)]);
-    return { si, z: +z.toFixed(2), pts, c: [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] };
+    for (let x = Array.from(xs).reduce((m, v) => Math.min(m, v), Infinity) + 1; x < Array.from(xs).reduce((m, v) => Math.max(m, v), -Infinity); x += 2) for (let y = Array.from(ys).reduce((m, v) => Math.min(m, v), Infinity) + 1; y < Array.from(ys).reduce((m, v) => Math.max(m, v), -Infinity); y += 2) if (inside(ring, x, y) && edgeDist(ring, x, y) > 1) pts.push([+x.toFixed(2), +y.toFixed(2)]);
+    return { si, z: +z.toFixed(2), pts, c: [(Array.from(xs).reduce((m, v) => Math.min(m, v), Infinity) + Array.from(xs).reduce((m, v) => Math.max(m, v), -Infinity)) / 2, (Array.from(ys).reduce((m, v) => Math.min(m, v), Infinity) + Array.from(ys).reduce((m, v) => Math.max(m, v), -Infinity)) / 2] };
   }).filter(d => d.pts.length);
   return decks;
 }

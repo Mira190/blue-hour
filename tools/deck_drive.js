@@ -169,7 +169,7 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',').map(Number) : null;
       if (only && !only.includes(ri)) return;
       const P = r.pts, n = P.length, lift = P.map(q => q[2] - nav.terrain(q[0], q[1]));
       const cum = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-      const L = cum[n - 1], row = { ri, c: r.c, w: +r.w.toFixed(1), L: +L.toFixed(0), a: P[0].slice(0, 2).map(v => +v.toFixed(0)), b: P[n - 1].slice(0, 2).map(v => +v.toFixed(0)), top: +Math.max(...lift).toFixed(1), tests: 0 };
+      const L = cum[n - 1], row = { ri, c: r.c, w: +r.w.toFixed(1), L: +L.toFixed(0), a: P[0].slice(0, 2).map(v => +v.toFixed(0)), b: P[n - 1].slice(0, 2).map(v => +v.toFixed(0)), top: +Array.from(lift).reduce((m, v) => Math.max(m, v), -Infinity).toFixed(1), tests: 0 };
       runs.push(row);
       const fail = (kind, why, x, y, h) => { fails.push(`run ${ri} (${r.c}) ${kind}: ${why}`); places.push({ ri, kind, x, y, h }); };
       // up and down each end on the ground

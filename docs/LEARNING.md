@@ -73,6 +73,14 @@ counterexamples found these holes, each a check weaker than its description:
   a reduce. 77 such spreads remain in tools/ (docs/LESSONS.md L28).
 - `warmclk` prints nothing when it passes.
 
+The holes, closed at their causes (11 December 2026), each with a counterexample that the old check passed and the new
+one fails: `float` judges contact by surfaces, not boxes (Hachiko's plinth raised 2 m: old 0 floating, new 6), and found
+the platform number signs hanging a metre under JR Shibuya's ceiling (their hangers added) and five clusters more,
+named in its KNOWN list until each is looked at; static `budget` checks every beat's recorded reading in any clone;
+`ground` reads the settled record of which roads lie on the ground and holds the map to the counts its grading
+recorded (a 2 m bump under a road now fails); and 145 spreads into Math.max/min in tools/ are gone, with static
+`spread` against the pattern.
+
 ## 2. Mine the failures
 
 A check is the reward a session's work is judged by, and a flaky one is a noisy reward: it teaches a session to run
@@ -118,11 +126,16 @@ beats were not even kept as an artifact. Now:
   by a third as the crowd moves through it, and times wander with the runner, so those are told, not failed on.
 
 Backfilled when it was built: 405 commits of main (16 November to 10 December 2026), 149,707 numbers, from each run's
-shard times (90 days of jobs) and the budget and hitch artifacts still kept (30 days). Over the last 60 commits it
-flags 4, all one shift: the medium tier's frame 7 triangles (`budgetm3`, summed over its beats) rose 5 to 9 % across
-far-tone (17d5d78a), car-radio (b278fca6, held over the next commit), cam-ceiling (87ace827) and main-red-5 (2d757bcd),
-to 78.7 million against 71.6 before them. That ledger is also the fitness signal an evolutionary search over the
-page's settings (ShinkaEvolve, OpenEvolve) would need; none is run yet.
+shard times (90 days of jobs) and the budget and hitch artifacts still kept (30 days). Its first rule (beyond 3 MADs
+or 5 %, held one commit) flagged the medium tier's frame 7 triangles rising 5 to 9 % across far-tone, car-radio,
+cam-ceiling and main-red-5. Read again (11 December): far-tone's meant cost, 71.9 to 74.6 M (far-copy-px took about
+1 % back), with a run-to-run swing of +-3 M between 74 and 79 M, larger than any single change after it. So a level
+must now lie beyond the whole spread of the ten commits before and beyond 5 %, held by the commit and the two after
+it; the baseline starts again after a step named as meant (EXPECTED in tools/metrics.py: far-tone's); and a commit
+too recent to have two after it is told as a suspect to measure again, not failed. Over the last 80 commits it flags
+none; a synthetic +15 % held three commits fails, and one run over and back is not flagged. That ledger is also the
+fitness signal an evolutionary search over the page's settings (ShinkaEvolve, OpenEvolve) would need; none is run
+yet.
 
 ## 4. The playbook
 
@@ -161,9 +174,11 @@ What it found on 10 December 2026, the 30 days before:
   are "closed": the visitor left during the load, whose median is 17.3 s on a phone and 12.9 s on a desktop, and whose
   90th percentile is 31.7 s and 50.8 s.
 - **The story is lost at frame 1.** 31 % of phone visitors and 29 % of desktop ones began the story. Of the 31 who
-  began, 8 reached frame 2 and 4 the last card. On a desktop the 10 who stopped at frame 1 had left it for the walk
-  (their last action "walked"); on a phone the 13 who stopped there did nothing after "begin" (the page closed, or
-  died). More visitors went on foot from a menu (57 % of phones, 43 % of desktops) than began the story.
+  began, 8 reached frame 2 and 4 the last card. On a desktop 9 of the 10 who stopped at frame 1 walked 3 m or more
+  inside the story (story "walked", which story.js sets for a player who has moved: an early reading of it as "left
+  for the walk" was wrong, corrected 11 December) and then left; none left the story for the walk (no change of mode
+  from story to foot). On a phone the 13 who stopped there did nothing after "begin" but one who walked (the page
+  closed, or died). More visitors went on foot from a menu (57 % of phones, 43 % of desktops) than began the story.
 - **Frame 1, up close (11 December).** The "lost at frame 1" above is mostly the past: 19 of the 23 who stopped there
   ran builds before the call-first fix, 11 of them in one burst on 29 November (docs/UX.md F6: the call held the camera
   forty seconds). On the builds since, which report frame 1's job step by step, 4 visitors began the story, and none has

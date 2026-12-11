@@ -1266,7 +1266,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     g.advance(8, ['Space']);
     coach.push(c0 && c0.id);
     const q = g.guide();
-    return { mode: g.player.mode, climbed: g.heli.st.z - z0, open, shut, flight: q.pts ? Math.max(...q.pts.map(p => p[2])) : null, coach };
+    return { mode: g.player.mode, climbed: g.heli.st.z - z0, open, shut, flight: q.pts ? Array.from(q.pts.map(p => p[2])).reduce((m, v) => Math.max(m, v), -Infinity) : null, coach };
   });
   // the first flight's coach (onboard.js): on the rotor or the climb once seated, on to flying once it has climbed
   check(heli.none || ((heli.coach[0] === 'spool' || heli.coach[0] === 'climb') && heli.coach[1] === 'fly'), heli.none ? 'no helicopter' : `the first flight's coach ticks off the rotor and the climb (${heli.coach.join(' then ')})`);
@@ -1313,7 +1313,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const g = window.__game, V = (g.fer && g.fer.vessels) || [];
     if (!V.length) return { none: true };
     // (a single water bus can be waiting out its dwell at a terminal when the window opens: up to two minutes)
-    const a = V.map(v => [v.x, v.y]), far = () => Math.max(...V.map((v, i) => Math.hypot(v.x - a[i][0], v.y - a[i][1])));
+    const a = V.map(v => [v.x, v.y]), far = () => Array.from(V.map((v, i) => Math.hypot(v.x - a[i][0], v.y - a[i][1]))).reduce((m, v) => Math.max(m, v), -Infinity);
     let t = 0;
     do { g.advance(10); t += 10; } while (t < 120 && (t < 40 || far() <= 20));
     return { n: V.length, moved: far(), t };
