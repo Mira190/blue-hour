@@ -142,7 +142,7 @@
    "to": "六本木ヒルズ",
    "by": "東京都交通局",
    "track_m": 918,
-   "on_pieces_m": 1006,
+   "on_pieces_m": 1003,
    "stretches": 1
   },
   {
@@ -205,7 +205,7 @@
    "to": "田町駅前",
    "by": "東京都交通局",
    "track_m": 1465,
-   "on_pieces_m": 1665,
+   "on_pieces_m": 1662,
    "stretches": 1
   },
   {
@@ -457,7 +457,7 @@
    "to": "新橋駅前",
    "by": "都営バス",
    "track_m": 1709,
-   "on_pieces_m": 1816,
+   "on_pieces_m": 1813,
    "stretches": 1
   },
   {

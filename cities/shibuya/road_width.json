@@ -1,7 +1,7 @@
 {
  "pieces": 4908,
  "measured": 567,
- "measured_m": 41554,
+ "measured_m": 41551,
  "unmeasured_m": 34343,
  "single_track": 67,
  "off_m": {
@@ -65,9 +65,9 @@
    "pieces": 1,
    "km": 0.22,
    "class_m": 7,
-   "p10": 9.9,
-   "median": 9.9,
-   "p90": 9.9
+   "p10": 9.6,
+   "median": 9.6,
+   "p90": 9.6
   }
  },
  "footways": 11

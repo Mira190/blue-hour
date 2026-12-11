@@ -12,7 +12,7 @@ way of one within r of its point: a terminal is laid when its level is ready for
 service way that a route=bus relation runs along (cities/<id>/roads_osm.json "bus", its tags
 from "ways") becomes a road piece of its own:
 
-  {c: "service", v: SPEED, p: [...], o: its one-way, b: 1, bw: 1, tb: SHUT}
+  {c: "service", v: SPEED, p: [...], o: its one-way, b: 1, bw: 1, tb: SHUT, nl: 1}
 
 b: 1, a bus street (road_plan.py, bus_lines.py put the lines' steps on it); tb: shut to cars at every hour (the
 timed-access rule of road_rules.py, which web/game/junctions.js closedNow and shutNow read: a car is not made on it
@@ -102,6 +102,10 @@ def main():
     G = Ground(grid(t), scene["frame"]["x"][0], scene["frame"]["y"][1], t["cell"])
     roads = game["paths"]["road"]
     before = json.dumps(roads, sort_keys=True)
+    # (what later passes wrote on a piece of ours, its width, its lines' steps, kept while its line is the same)
+    # (and its line as road_fit.py moved it inside the kerbs: a piece of ours with the same two ends is kept as it is)
+    ends_of = lambda p: (round(p[0] / 10), round(p[1] / 10), round(p[-3] / 10), round(p[-2] / 10))
+    old = {ends_of(o["p"]): o for o in roads if o.get("bw")}
     roads[:] = [o for o in roads if not o.get("bw")]
     ways = bus_service_ways(osm, C)
     # the terminals the city lays (city.json game.road_plan.terminals: [x, y, r, why]), every way of one within r
@@ -221,7 +225,8 @@ def main():
         p = []
         for q in P:
             p += [int(round(q.x * 10)), int(round(q.y * 10)), int(round(float(G.at(q.x, q.y)) * 10))]
-        o = {"c": "service", "v": SPEED, "p": p, "b": 1, "bw": 1, "tb": SHUT}
+        o = dict(old.get(ends_of(p), {"p": p}))
+        o.update({"c": "service", "v": SPEED, "b": 1, "bw": 1, "tb": SHUT, "nl": 1})   # (one lane: a bus keeps to its line, by the kerb)
         if w["o"]:
             o["o"] = 1
         roads.append(o)
