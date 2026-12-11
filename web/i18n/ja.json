@@ -3170,5 +3170,14 @@
   "dyn.comm.cat.client": "コンビニのアヤ",
   "dyn.comm.cat.title": "三毛猫",
   "dyn.comm.cat.ask": "耳がカットされた三毛猫がよく来るの。休憩中にごはんをあげてるけど、写真がまだ一枚もない。昼はハチ公の台座、夜は路地。",
-  "dyn.comm.cat.thanks": "「この子。この顔。」"
+  "dyn.comm.cat.thanks": "「この子。この顔。」",
+  "dyn.konbini.goods.cat_food": "キャットフード（パウチ）",
+  "konbini.say.cat": "「猫ちゃんにですか。ありがとうございました」",
+  "stray.act.hand": "しゃがんで手を出す",
+  "stray.act.feed": "キャットフードをあげる",
+  "stray.say.hand": "指先のにおいをかいで、座った。センター街のコンビニにキャットフードがある。",
+  "stray.say.hand_known": "覚えてくれている。手のひらに頬をすりつけてくる。",
+  "stray.say.feed": "パウチを開けて、彼女の前に置く。",
+  "stray.say.fed": "皿をきれいになめて、顔を洗っている。",
+  "stray.say.lead": "ふり返ってきみを見て、歩き出した。ついて行こう。"
 }
