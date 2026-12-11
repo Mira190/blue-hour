@@ -273,7 +273,7 @@
  {
   "name": "guide.float",
   "check": "guide",
-  "part": "guide1",
+  "part": "guide4",
   "why": "the guide set 20 cm over the ground he walks on: floating along his way (issue 257's class)",
   "edits": [
    {
