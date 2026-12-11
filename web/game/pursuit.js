@@ -337,7 +337,7 @@ window.OEPursuit = (function () {
       if (o.back && ctx.warm) ctx.warm(o.back.root);
       const tr = tierNow();
       job = { kind: 'tail', o, client: client.id, dest: way.dest, name: ctx.describe({ hex: c.hex, model: 'Car_Taxi' }), t0: ctx.clock(), unseen: TAIL.unseen[tr.n - 1], far: TAIL.far[tr.n - 1], seenT: 0, allT: 0, out: null };
-      Object.assign(st, { phase: 'tail', kind: 'tail', tier: tr.n, why: tr.why, sus: 0, peak: 0, lostT: 0, t: 0, inSight: 0, result: '', reason: '', client: client.id, dest: way.dest.name, trip: Math.round(way.rt.len), hit: null, dead: 0 });
+      Object.assign(st, { phase: 'tail', kind: 'tail', tier: tr.n, why: tr.why, sus: 0, peak: 0, lostT: 0, t: 0, inSight: 0, result: '', reason: '', client: client.id, dest: way.dest.name, trip: Math.round(way.rt.len), hit: null, dead: 0, through: 0 }); // (each pursuit's own count of the crowd gone through: carried over, one pursuit's was every later one's)
       book.tail.n++; keep();
       ev('tail', { client: client.id, dest: way.dest.name, trip: Math.round(way.rt.len), tier: tr.n });
       ctx.toast(`<b>${OEI18n.t('pursuit.word.tail')}</b><span>${T('tail.go', { car: job.name })}</span>`);
@@ -458,7 +458,7 @@ window.OEPursuit = (function () {
         const vi = { rig: victim, x: stand[0], y: stand[1], z: stand[2], h: Math.atan2(-lx, -ly), t: 0 };
         placeRig(vi);
         job = { kind: 'snatch', o, victim: vi, dest: way.dest, name: OEI18n.t('pursuit.name.cyclist'), t0: ctx.clock(), offerT: SNATCH.offer, chasing: false, unseen: SNATCH.unseen[tr.n - 1], far: SNATCH.far[tr.n - 1], tier: tr, seenT: 0, allT: 0 };
-        Object.assign(st, { phase: 'snatch', kind: 'snatch', tier: tr.n, why: tr.why, sus: 0, peak: 0, lostT: 0, t: 0, inSight: 0, result: '', reason: '', client: '', dest: way.dest.name, trip: Math.round(way.rt.len), hit: null, dead: 0 });
+        Object.assign(st, { phase: 'snatch', kind: 'snatch', tier: tr.n, why: tr.why, sus: 0, peak: 0, lostT: 0, t: 0, inSight: 0, result: '', reason: '', client: '', dest: way.dest.name, trip: Math.round(way.rt.len), hit: null, dead: 0, through: 0 }); // (each pursuit's own count of the crowd gone through: carried over, one pursuit's was every later one's)
         st.snatches++;
         say('ひったくり！', T('snatch.cry'), () => [vi.x, vi.y, vi.z + 2.0]);
         if (ctx.A && ctx.A.whistle) ctx.A.whistle(0.4, 0, false);

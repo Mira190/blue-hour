@@ -435,7 +435,7 @@ remote() {
     [ "$waited" -gt "${CHECK_REMOTE_WAIT:-9000}" ] && { echo "FAIL remote  no result from the runners in $((waited / 60)) min: see https://github.com/$slug/actions?query=branch%3A$br"; exit 1; }
     # (each shard as it ends, from the public API: two requests every two minutes, and nothing lost when it does not answer)
     if [ $((waited % 120)) -lt 20 ]; then
-      line=$(curl -s -m 15 "https://api.github.com/repos/$slug/actions/runs?head_sha=$sha&event=push&per_page=1" | python3 -c '
+      line=$(curl -s -m 15 "https://api.github.com/repos/$slug/actions/workflows/checks.yml/runs?head_sha=$sha&event=push&per_page=1" | python3 -c '
 import json, sys, urllib.request
 try:
     r = json.load(sys.stdin)["workflow_runs"][0]
@@ -1129,6 +1129,7 @@ rm -rf "$OUT/keep"
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
+    st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
     st films films "the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)" '^FAIL|Error' python3 tools/film_length.py
     st titles titles "no other game named in the repository: a reference described by its design, not its title (issues 293, 300)" '^FAIL|Error' python3 tools/game_titles.py
     st batch batchframe - '^FAIL|Error' python3 tools/batch_frame_check.py   # (a shader taking an object's frame from instanceMatrix takes it from batchingMatrix too)
@@ -1140,6 +1141,7 @@ rm -rf "$OUT/keep"
     st answers answers "every harness answers in the dialogue box through tools/answer.js, past hud.js's 350 ms guard (main's walk2, Nagi then Saki)" '^FAIL|Error' python3 tools/answer_check.py
     st takeover takeover "a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)" '^FAIL|Error' node tools/takeover_unit.js
     st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js
+    st telemetry telemetry_local "only a published page a person opened reaches the project's telemetry: no checkout, automated browser or debug page (docs/LESSONS.md L27)" '^FAIL' node tools/telemetry_local_unit.js
     st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js
     st locals locals "the street's regulars: their routines, every line in three languages, what they remember and say back, each reaction once" '^FAIL' node tools/locals_unit.js
     st happen happen "the street's small happenings: rare, in their hour and place, each played through, a kindness told to the regulars" '^FAIL' node tools/happen_unit.js
@@ -1187,6 +1189,7 @@ rm -rf "$OUT/keep"
     st type type_floor - '^FAIL' python3 tools/type_floor.py
     st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
     st seams seams - '^FAIL|Error' python3 tools/seams.py
+    st mutants mutants - '^FAIL|Error' python3 tools/check_mutants.py --listed   # (every check has a counterexample that must make it fail, its anchors found once: docs/LEARNING.md)
     st cityvoice cityvoice "the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network" '^FAIL|Error' python3 tools/cityvoice_check.py
     st people people - '^FAIL|Error' python3 tools/people_contract.py
     st people look_wear - '^FAIL|Error' python3 tools/look_wear.py

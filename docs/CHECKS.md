@@ -607,8 +607,11 @@ frames drew the street in software at every animation frame, on the cores the le
 check reads where the car stops and the rails' triangles, never a picture, so its page now runs its frames without
 their draw calls (`tools/draw_skip.js`, `DRAW=1000`; `DRAW=1` draws every frame as before): the Scramble's level ready
 in 22 s for 142, the whole check 79 s for 286, the same 33 drives, none through a rail. The car stops where it did with
-every frame drawn (0.2 to 0.4 m short of the rail, drive by drive). `OFF=1` (`nav.pushFence` off) no longer makes a
-car go through, drawn or not: the rails hold the car by more than the fence now, and the switch tests nothing.
+every frame drawn (0.2 to 0.4 m short of the rail, drive by drive). `OFF=1` (`nav.pushFence` off) no longer made a
+car go through, drawn or not: the kerb held every drive short of the rail, and the walls' world holds the rails too. So
+since 10 December each drive is played first with nothing solid but the floor and counts only where that one goes
+through, from the road's side and the pavement's, and `OFF=1` takes both away: it fails, as a counterexample must
+(docs/LEARNING.md, "Verify the verifiers"; `tools/check_mutants.py`).
 On the runners `ride2` (`ride_rails`, `car_rail`, `deck_drive`, `car_call`, the koban) took 44 min on run 48421373659
 and 25 min on run 48450369048, where `car_rail` was the one change: the same five plays, all passing.
 
@@ -619,6 +622,32 @@ page places on a drawn frame only, so it draws as before; the rooms' and the wal
 the karaoke box and the ramen counter, the regulars, the fare, the city's voice) take stills and read what is laid
 over the picture, and were left drawing: each would take `draw_skip`'s `whole()` round its stills and a look at what
 it reads, one at a time.
+
+### The guide's long pole (10 December 2026)
+
+`guide4` (four of the guide's ways led: his feet against what is drawn, every half metre) took 47 to 52 min on a
+runner and 38 on a session's machine, where the game's clock ran at a fourteenth of the wall's. Measured in the page:
+a frame cost 0.5 to 0.65 s whether one in twenty or none was drawn, and the rays down under his feet 0.44 s each.
+
+- **A frame not drawn did not stop at its draw calls.** `tools/guide_way.js` had a copy of its own of the frame not
+  drawn, older than `tools/draw_skip.js`: its draw calls stubbed, but not its clears, and not `renderer.render`, which
+  went on culling, sorting and setting the state of every pass. `tools/story_play.js` has skipped the render whole
+  since issue 51 (the world's matrices brought up to date, every `onBeforeRender` the camera sees called, a cube taken
+  of the scene drawn whatever the frame, issue 203). `draw_skip.js` now does the same, and every harness that leaves
+  frames undrawn goes through it: `guide_way`, `guide_follow`, `guide_meet`, `heli_flight` and `pad_check` had copies;
+  `tools/draw_skip_check.py` (static) fails on a new one. The two sound checks keep their own on purpose, and
+  `story_play` its finer one. Walk, ride and the plays already on `draw_skip.js` get the render skipped too.
+- **A ray through 127,000 triangles one by one.** The far land is one mesh with no hierarchy of its own, and every ray
+  down under the guide tried each of its triangles: two thirds of the rays' time. The harness gives each such mesh (2,000
+  triangles and more, none of its own) a hierarchy beside it, built indirect so that the page's index is left as it was,
+  and asks it along the same ray within the same reach: the rays' time from 21 s to 1.5 s on the leg from the kerb to
+  Shun, the gaps under his feet the same (0.012 m at most, none under).
+
+On a session's machine `guide4` took 642 s for 38 min, each way's result as before (no fault; the largest gap 0 to 2 cm,
+as from run to run).
+On the runners `guide4` took 15 min on run 48492943868, for 47 to 52 the day before. The plays already on `draw_skip.js`
+were played with the render skipped on run 48499485160, all passing: `walk2` 27 min (34 before), `ride2` 21 (25),
+`walk1` 27, `walk3` 10, `walk4` 17, `ride1` 17, `ride3` 32, `ride4` 38.
 
 ### A merge queue, weighed
 
