@@ -1223,6 +1223,22 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           console.log(`the first Stop, standing still: ${JSON.stringify(k1)} (toasts before: ${toasts0})`);
           const seenTurn = await p.evaluate(() => (window.__toastsSeen || []).filter(t => /your turn/i.test(t)).pop() || ''); if (k1.asked < 1 || !k1.keys || !k1.beat2 || !/your turn/i.test(`${k1.toast} | ${k1.next} | ${seenTurn}`) || (w < 500 && !k1.joy)) { errors.push(`the first Stop: standing still, the player was not asked again to walk: ${JSON.stringify(k1)}`); console.log(errors[errors.length - 1]); }
         }
+        // (lost in it: the one player who reached the seek spent 104 s there and left for the title, docs/PLAYERS.md "Frame 1 up
+        // close". Turned away from her and gone LOST_S without getting nearer (the count set past it, not waited out), the signs
+        // come back, the light stands where she is, the view is brought round to it once, the words say the light and not
+        // "follow the dog" while he sits by you, and the mark's metres stand clear of the frames taken. With ?seekgrow=0
+        // (as it was) this fails: the counterexample. tools/seek_play.js plays the whole minute lost, on both screens)
+        {
+          await p.evaluate(() => { const g = window.__game, st = g.story.state, a = st.fr.afterimage.at, pl = g.player; pl.h = Math.atan2(pl.x - a[0], pl.y - a[1]); g.cam.yaw = pl.h; st.idle = 31; });
+          await frames(4); await p.waitForTimeout(800);
+          const L = await p.evaluate(() => { const g = window.__game, st = g.story.state, mk = document.getElementById('g-story-mark'), fr = document.getElementById('g-story-frames'), b = mk && mk.querySelector('b');
+            const r1 = b && mk.classList.contains('on') ? b.getBoundingClientRect() : null, r2 = fr ? fr.getBoundingClientRect() : null;
+            const clash = !!(r1 && r2 && r1.width > 0 && r2.width > 0 && r1.left < r2.right && r1.right > r2.left && r1.top < r2.bottom && r1.bottom > r2.top);
+            return { beat: st.beat, led: !!(st.dog && st.dog.ready), lost: !!st.lost, turned: !!st.seekTurned, lit: !!st.lightK, how: document.querySelector('#g-story-goal em').textContent, mark: b ? b.textContent : '', clash }; });
+          await snap('1-seek-lost');
+          console.log(`the first Stop, lost: ${JSON.stringify(L)}`);
+          if (L.beat === 'seek' && L.led && (!L.lost || !L.turned || !L.lit || !/light|光/.test(L.how) || L.clash)) { errors.push(`the first Stop, lost in the seek: ${!L.lost ? 'not taken as lost' : !L.lit ? 'no light where she stands' : !L.turned ? 'the view not brought round to her' : L.clash ? `the mark's words ("${L.mark}") over the frames taken` : `the words do not say the light ("${L.how}")`}`); console.log(errors[errors.length - 1]); }
+        }
         continue;
       }
       if (!seen.has(`guide-${s.fi}`) && s.fi === 0) { seen.add(`guide-${s.fi}`); const [d, why] = await p.evaluate(() => { const g = window.__game, d = g.story.state.dog; return d ? [Math.hypot(d.x - g.player.x, d.y - g.player.y), JSON.stringify({ state: d.state, to: d.to && d.to.map(v => +v.toFixed(1)), at: [+d.x.toFixed(1), +d.y.toFixed(1)], you: [+g.player.x.toFixed(1), +g.player.y.toFixed(1)] })] : [-1, '']; }); console.log(`the guide met: ${d.toFixed(1)} m from you`); if (d < 0 || d > 6) { errors.push(`the guide's film ended with him ${d.toFixed(1)} m from you (${why})`); console.log(errors[errors.length - 1]); } } const at = await p.evaluate(() => { const g = window.__game.story.state.ghost; return g ? [g.x, g.y, g.z] : null; }); await mark(s, 'stop'); if (at) { await goTo(at, 6); await p.waitForTimeout(800); await snap(`${s.fi + 1}-afterimage`); await goTo(at, 2.2); } }
