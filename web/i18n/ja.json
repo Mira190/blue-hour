@@ -1118,6 +1118,7 @@
   "story.goal.spare": "{goal}もう一度シャッターを押すと、このままコマを使うか確認される。",
   "story.goal.still_moving": "まだ動いている人がいる。そこへ行く。",
   "story.goal.stop_left": "静止 · 残り{t}",
+  "story.goal.stop": "静止",
   "story.goal.turn_light": "光のほうを向いて、撮影する。",
   "story.goal.wait": "まだだ。二人を待つ。",
   "story.hint.a": "ヒント",

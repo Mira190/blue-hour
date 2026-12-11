@@ -52,11 +52,11 @@ async function render(browser, seconds, script) {
     const rel = lufs(mean(abs)) - 10, gated = abs.filter(e => lufs(e) > rel);
     let peak = 0; for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
     // per second, the loudest momentary loudness: the shape of a long render (the Stop)
-    const perSec = []; for (let s = 0; s < n / buf.sampleRate - 0.4; s++) perSec.push(Math.max(...blocks.slice(s * 10, s * 10 + 10).map(lufs)).toFixed(0));
+    const perSec = []; for (let s = 0; s < n / buf.sampleRate - 0.4; s++) perSec.push(Array.from(blocks.slice(s * 10, s * 10 + 10).map(lufs)).reduce((m, v) => Math.max(m, v), -Infinity).toFixed(0));
     const pcm = new Int16Array(n * 2);
     for (let i = 0; i < n; i++) { pcm[2 * i] = Math.max(-1, Math.min(1, L[i])) * 32767; pcm[2 * i + 1] = Math.max(-1, Math.min(1, R[i])) * 32767; }
     let bin = ''; const u8 = new Uint8Array(pcm.buffer); for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
-    return { peak: 20 * Math.log10(peak + 1e-12), mmax: Math.max(...blocks.map(lufs)), integ: lufs(mean(gated)), perSec, b64: btoa(bin) };
+    return { peak: 20 * Math.log10(peak + 1e-12), mmax: Array.from(blocks.map(lufs)).reduce((m, v) => Math.max(m, v), -Infinity), integ: lufs(mean(gated)), perSec, b64: btoa(bin) };
   }, script);
   await p.close();
   if (errors.length) throw new Error(errors.join('; '));

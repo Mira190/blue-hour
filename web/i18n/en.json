@@ -1119,6 +1119,7 @@
   "story.goal.spare": "{goal} The release again asks whether to spend the frame as it is.",
   "story.goal.still_moving": "Someone is still moving. Go to them.",
   "story.goal.stop_left": "The Stop · {t} left",
+  "story.goal.stop": "The Stop",
   "story.goal.turn_light": "Turn towards the light, then take the picture.",
   "story.goal.wait": "Not yet. Wait for them.",
   "story.hint.a": "A hint",

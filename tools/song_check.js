@@ -48,9 +48,9 @@ const ok = m => console.log('ok  ', m);
       const solo = (await OEMusic.song(Object.assign({}, S, { solo: 'lead' }), 22050)).getChannelData(0);
       const W = Math.floor(r * 0.01), env = [];
       for (let i = 0, acc = 0; i < solo.length; i++) { acc += solo[i] * solo[i]; if ((i + 1) % W === 0) { env.push(Math.sqrt(acc / W)); acc = 0; } }
-      const peakE = Math.max(...env), lines = OEKaraoke.lines(s).map(L => L.notes[0].t);
+      const peakE = Array.from(env).reduce((m, v) => Math.max(m, v), -Infinity), lines = OEKaraoke.lines(s).map(L => L.notes[0].t);
       // (only the lines whose first note comes out of a rest: one sung straight after the last runs into its release)
-      const late = lines.map(t => { const k = Math.round(t * 22050 / W); if (Math.max(...env.slice(k - 22, k - 6)) > peakE * 0.05) return null; for (let j = k - 8; j < k + 10; j++) if (env[j] > peakE * 0.03 && env[j - 1] <= peakE * 0.03) return Math.round((j - k) * W / 22.05); return 999; }).filter(x => x != null);
+      const late = lines.map(t => { const k = Math.round(t * 22050 / W); if (Array.from(env.slice(k - 22, k - 6)).reduce((m, v) => Math.max(m, v), -Infinity) > peakE * 0.05) return null; for (let j = k - 8; j < k + 10; j++) if (env[j] > peakE * 0.03 && env[j - 1] <= peakE * 0.03) return Math.round((j - k) * W / 22.05); return 999; }).filter(x => x != null);
       res.push({ id: s.id, seconds: +(d.length / r).toFixed(1), want: +(OEMusic.beatTime(S, S.bars * 4) + 3.5).toFixed(1), peak: +peak.toFixed(3), rms: +Math.sqrt(sum / n).toFixed(4), ms: Math.round(ms), late });
     }
     return res;

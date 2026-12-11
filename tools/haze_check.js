@@ -21,7 +21,7 @@ const [,, city = 'shibuya'] = process.argv;
       for (const alt of [-14, -8, -4, -1, 0.5, 3, 8, 20, 45, 70]) for (const azd of [10, 100, 190, 280]) {
         Wd.setSun({ altitude: alt, azimuth: azd });
         const a = Wd.hazeProbe.cpu(azd * RAD), g = Wd.hazeProbe.gpu(azd * RAD);
-        const err = a && g ? Math.max(...['r', 'g', 'b'].map(k => Math.abs(a[k] - g[k]) / (Math.max(a.r, a.g, a.b, g.r, g.g, g.b) * 0.02 + 2e-4))) : Infinity;
+        const err = a && g ? Array.from(['r', 'g', 'b'].map(k => Math.abs(a[k] - g[k]) / (Math.max(a.r, a.g, a.b, g.r, g.g, g.b) * 0.02 + 2e-4))).reduce((m, v) => Math.max(m, v), -Infinity) : Infinity;
         out.push({ cov, alt, azd, err, cpu: a && [a.r, a.g, a.b].map(v => +v.toFixed(5)), gpu: g && [g.r, g.g, g.b].map(v => +v.toFixed(5)) });
       }
     }
@@ -31,7 +31,7 @@ const [,, city = 'shibuya'] = process.argv;
   await b.close();
   const bad = res.filter(r => !(r.err <= 1));
   for (const r of res) if (process.env.ALL || !(r.err <= 1)) console.log(`clouds ${r.cov} sun ${r.alt}° at ${r.azd}°: cpu ${r.cpu} gpu ${r.gpu} (${r.err.toFixed(2)} of the tolerance)`);
-  console.log(`${city}: ${res.length - bad.length} of ${res.length} hazes match the GPU's; the worst at ${Math.max(...res.map(r => r.err)).toFixed(2)} of the tolerance`);
+  console.log(`${city}: ${res.length - bad.length} of ${res.length} hazes match the GPU's; the worst at ${Array.from(res.map(r => r.err)).reduce((m, v) => Math.max(m, v), -Infinity).toFixed(2)} of the tolerance`);
   if (errors.length) console.log('page errors:', errors);
   process.exit(bad.length || errors.length ? 1 : 0);
 })();

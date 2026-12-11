@@ -1118,6 +1118,7 @@
   "story.goal.spare": "{goal}再按一次快门，会询问是否就这样用掉这一帧。",
   "story.goal.still_moving": "还有人在动。去找那个人。",
   "story.goal.stop_left": "静止 · 剩余{t}",
+  "story.goal.stop": "静止",
   "story.goal.turn_light": "转向光，然后拍下。",
   "story.goal.wait": "还不行。等他们。",
   "story.hint.a": "提示",

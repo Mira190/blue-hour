@@ -135,7 +135,7 @@ const phone = !!process.env.PHONE;
     const a = await pose();
     await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 100; i++) { g.frame(0); if (i % 10 === 9) await new Promise(r => setTimeout(r, 0)); } });
     const c = await pose();
-    const moved = Math.max(0, ...a.map((v, i) => Math.abs(v - c[i])));
+    const moved = Array.from(a.map((v, i) => Math.abs(v - c[i]))).reduce((m, v) => Math.max(m, v), 0);
     if (moved > 0.002) fail(`with time held, a visitor moved ${moved.toFixed(3)} m in five seconds of frames`); else ok('with time held, nobody of them moves');
   }
   for (const l of logs) fail(l);

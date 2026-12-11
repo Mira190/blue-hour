@@ -33,7 +33,7 @@ const [,, out = '/tmp/seek-play', size = '1440x900'] = process.argv;
     document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#g-story-card[data-held] { opacity: 1 !important; transition: none !important; }'; document.head.appendChild(st); });
   });
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'low');
-  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0&preface=0${process.env.SEEK_GROW === '0' ? '&seekgrow=0' : ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0&preface=0${process.env.SEEK_GROW === '0' ? '&seekgrow=0' : ''}${process.env.STOP_CLOCK === '0' ? '&stopclock=0' : ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
   await p.evaluate(() => document.getElementById('gt-play').click());
   await p.waitForFunction(() => !['idle', 'dressed'].includes(window.__game.story.state.phase), null, { timeout: 900000, polling: 500 });
@@ -103,6 +103,16 @@ const [,, out = '/tmp/seek-play', size = '1440x900'] = process.argv;
       mark: m ? { on: m.classList.contains('on'), off: m.classList.contains('off') } : null, toast, dogFromYou: d == null ? null : +d.toFixed(1),
       herFromYou: +Math.hypot(a.at[0] - pl.x, a.at[1] - pl.y).toFixed(1), turned: !!s.seekTurned, how: (document.querySelector('#g-story-goal em') || {}).textContent || '', clash: (() => { const mk = document.getElementById('g-story-mark'), fr = document.getElementById('g-story-frames'); if (!mk || !fr || !mk.classList.contains('on')) return false; const b = mk.querySelector('b'), r1 = (b || mk).getBoundingClientRect(), r2 = fr.getBoundingClientRect(); const hit = r1.width > 0 && r2.width > 0 && r1.left < r2.right && r1.right > r2.left && r1.top < r2.bottom && r1.bottom > r2.top; return hit ? { mark: [r1.left, r1.top, r1.right, r1.bottom].map(Math.round), frames: [r2.left, r2.top, r2.right, r2.bottom].map(Math.round), text: (b || mk).textContent, kind: mk.dataset.kind, tf: mk.style.transform } : false; })(), lit: !!s.lightK, grow: s.lost ? 1 : 0, kind: s.kind, idle: +(s.idle || 0).toFixed(1), scale: g.pxScale ? +g.pxScale().toFixed(2) : null };
   });
+  // (the Stop's time felt before it is counted: no digits with minutes left; with thirty seconds left, the digits and its
+  // light thinning. STOP_CLOCK=0 (the page's ?stopclock=0, the digits all through) fails it: the counterexample)
+  const C = await p.evaluate(async () => { const g = window.__game, st = g.story.state, stage = document.getElementById('game-stage'), small = () => document.querySelector('#g-story-goal small').textContent;
+    const t0 = st.t, early = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0) };
+    st.t = (st.fr.stop_s || 420) - 30; await new Promise(r => { let n = 4; const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); });
+    const late = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0) };
+    st.t = t0; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return { early, late }; });
+  console.log(`the Stop's clock: ${JSON.stringify(C)}`);
+  if (/\d:\d\d/.test(C.early.label) || C.early.end > 0 || !/\d:\d\d/.test(C.late.label) || !(C.late.end > 0.5)) fail(`the Stop's clock: ${JSON.stringify(C)}`);
   const first = await look();
   console.log(`${wall()} the seek begins: ${JSON.stringify(first)}`);
   // lost: walked away from her for a few seconds at a time, turned about, and stood (as a player looking about does)
