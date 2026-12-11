@@ -34,7 +34,7 @@ const LOSSES = +(process.env.LOSSES || 2);
   console.log('before', JSON.stringify(s0));
   if (process.env.TOP) console.log('held before:', JSON.stringify(await p.evaluate(k => window.__memReport ? window.__memReport(k) : null, +process.env.TOP)).slice(0, 2500));
   for (let n = 1; n <= LOSSES; n++) {
-    const pre = await p.evaluate(() => window.__mem ? +(window.__mem.sum / 1048576).toFixed(1) : null).catch(() => null);
+    const pre = await p.evaluate(() => window.__mem ? +(window.__mem.sum / 1048576).toFixed(1) : null).catch(() => null), preHeap = await p.evaluate(() => performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null).catch(() => null);
     await p.evaluate(() => { try { sessionStorage.removeItem('bh-gl-reload'); } catch (e) { /* storage blocked */ } window.__same = true; const gl = document.getElementById('game-gl').getContext('webgl2'); window.__lc = gl.getExtension('WEBGL_lose_context'); window.__lc.loseContext(); });
     await p.waitForTimeout(800);
     // (the lost context's objects go with it, and nothing deletes them one by one: the count starts again from what the
@@ -57,7 +57,7 @@ const LOSSES = +(process.env.LOSSES || 2);
     else if (errs.length) fail(`loss ${n}: a script error after the restore (${errs[0].slice(0, 160)})`);
     else if (!(s1.care.drawn >= n) || s1.note) fail(`loss ${n}: not drawn again (drawn ${s1.care.drawn}, note ${s1.note})`);
     else if (Math.hypot(s1.at[0] - s0.at[0], s1.at[1] - s0.at[1]) > 1.5) fail(`loss ${n}: the player moved ${Math.hypot(s1.at[0] - s0.at[0], s1.at[1] - s0.at[1]).toFixed(1)} m`);
-    else ok(`loss ${n}: restored in place on a phone in ${ms} ms (rebuild ${s1.care.rebuildMs} ms), drawn again, GPU ${pre} MB just before the loss and ${s1.mb} once drawn again (peak ${s1.peak}), the script's heap ${s1.heap} MB`);
+    else ok(`loss ${n}: restored in place on a phone in ${ms} ms (rebuild ${s1.care.rebuildMs} ms), drawn again, GPU ${pre} MB just before the loss and ${s1.mb} once drawn again (peak ${s1.peak}), the script's heap ${preHeap} MB before and ${s1.heap} after`);
     if (rebuilt && rebuilt.blanks) fail(`loss ${n}: at the restore, ${rebuilt.blanks} textures had no picture to send again: ${rebuilt.blank.join(', ')}`);
     await p.waitForTimeout(3000);
   }
