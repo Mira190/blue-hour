@@ -391,7 +391,7 @@
   "serve": true,
   "timeout": 900,
   "run": "xvfb-run -a node tools/phone_restore.js",
-  "expect": "loaded again instead of restoring in place"
+  "expect": "loaded again|not drawn again"
  },
  {
   "name": "mem.lost_death",
@@ -399,9 +399,9 @@
   "why": "a phone's lost context not counted as a death: its next load as heavy as the one that died",
   "edits": [
    {
-    "file": "web/glcare.js",
-    "old": "try { if (window.OEQuality && OEQuality.lost) OEQuality.lost(); } catch (err) { /* storage blocked */ }",
-    "new": "try { void 0; } catch (err) { /* storage blocked */ }"
+    "file": "web/quality.js",
+    "old": "    if (!id || !lean(probe()) || document.hidden) return false;",
+    "new": "    if (true) return false;"
    }
   ],
   "serve": true,
