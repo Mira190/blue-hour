@@ -258,9 +258,9 @@
   "why": "a hook given twice in one .create(): the second clock replaces the first, the night's minutes given the whole clock",
   "edits": [
    {
-    "file": "web/game/game.js",
-    "old": "fmt: fmtMin, clock: () => clock.min, on: () => !!walk && walkUi.walking });",
-    "new": "fmt: fmtMin, clock: () => clock.min, on: () => !!walk && walkUi.walking, clock: () => clock });"
+    "file": "web/game/walkwire.js",
+    "old": "fmt: g.fmtMin, clock: () => g.clock.min, on: () => !!g.walk && g.walkUi.walking });",
+    "new": "fmt: g.fmtMin, clock: () => g.clock.min, on: () => !!g.walk && g.walkUi.walking, clock: () => g.clock });"
    }
   ]
  },
