@@ -1127,6 +1127,49 @@ pavement); the crowd in the Scramble's carriageway in the traffic's turns, 0.1 a
 `footways` (`footway_clear.py --check`) fails on a footway left along a road inside its carriageway where it could stand
 off it; its counterexample `static.footways` puts the pavement south of the Scramble back where the data had it.
 
+### A stray in the road as the cars' green begins (December 2026)
+
+After that, the roads target still failed at random on its count of the Scramble's own walkers off the walk in its road in
+the traffic's turns: 19 walker-seconds one run and none the next on the same commit, 224, 12 and 14 on another branch.
+`tools/junction_flow.js` and `tools/road_strollers.js` put a place, a phase and a 30-second history on each. Most were a
+stroller still in arm 0's lane behind the western stop line (332,-996) as the cars' green came; the rest were lingerers at
+a kerb's rail within the road's 0.3 m slack. A count over minutes of play depends on where the walk's end happens to find
+someone, so `tools/stray_clear.js` makes the case each time the same way. As each in-arm's green begins, a walker of the
+crowd is set down 4 m behind its stop line, 1.7 m into the lane. Before the fix they stood there 10, 12, 14 and 36 s.
+Three faults in `actors.js` `offWalk` made that:
+
+- It waited 3 s before squeezing and 8 s before looking for a way out.
+- It looked only 4 m off. The northern arm is wider than that, so the walker headed for a kerb of the box and stayed in the lane.
+- It took a place across a kerb's rail as a way out.
+- And once sent, it went at a waiter's shuffle, half a metre a second.
+
+Now it squeezes after half a second, looks after one, out to 8 m every 22.5 degrees, and takes only a place reached with
+nothing solid on the way (the step's own `solidR`, every half metre). It then goes at a crosser's pace (`xSpeed`).
+On a runner one was sent to the pavement across the lane behind it and stood 22 s beside the cars going by, so a way no
+car stands on or will reach within 2 s is taken first, any way only after, and one held still 3 s looks again from where
+it stands. The staged check sets each down twice, 1.7 m and 3.4 m into the lane.
+
+The third run on the runners held arm 4's green 44 s for walkers standing in its lane and box, mates of groups among them,
+so the check also sets down a group, and one walker 7 m out from the box's middle toward each arm. Three more faults:
+- A mate keeps its place by its leader. One sent for the kerb behind it, as its leader went for the one ahead, was held
+  at its old place 18 s and more, then walked off across the box alone.
+- A walker pressed against a standing car's side read 0.36 m/s while walking on the spot, so "held still" never came.
+- Each time it looked again it found the same way, through the car.
+
+Now anyone caught there leaves its group and goes its own way (`partGroup`). "Held" is read from where it got to, not its
+pace, and it looks again after 1.5 s held, never on a way it was held on before (`outBad`). Of 64 cases in two runs,
+63 were off the road within 7.5 s. The slowest, 17.5 s, had its short ways blocked by the cars standing at the kerb's
+rails and went round by the crossing's opening. The limits are 25 s in the staged check (`CLEAR_S`) and 30 s at a
+stretch in the flow (`STRAY_RUN`).
+
+Sliding a walker's step along a car's margin, as along a wall, instead of refusing it was tried and made the slowest
+cases slower (19 to 32 s); it is not in.
+Off the road in 2.5 to 5.5 s in each case.
+
+The flow check's limit is now on the case's bound, not on chance: no walker of the Scramble's own off the walk in its
+road for more than `STRAY_RUN` seconds at a stretch. The total is still printed. `stray_clear` runs in the
+roads target. Its counterexample `roads.stray_shuffle` puts the shuffle back.
+
 ## Not done, and why
 
 - **The mounds beside the streets at the embankment** are the survey's ground, left as it is by `street_ground.py`
