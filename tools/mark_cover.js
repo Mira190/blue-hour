@@ -81,7 +81,7 @@ const REACH = { walk: { story: 18, event: 18, chat: 10, place: 12 }, free: 18, s
     const segs = [], wp = o => o.getWorldPosition(new T.Vector3());
     for (const o of bones) { const a = wp(o); segs.push([a, o.parent && o.parent.isBone ? wp(o.parent) : a]); if (/head$/i.test(o.name)) segs.push([a, a.clone().add(new T.Vector3(0, 0.16, 0))]); }
     const body = segs.map(([a, c]) => [scr(a), scr(c)]).filter(([a, c]) => a.dep > 0.3 && c.dep > 0.3);
-    const meDep = body.length ? Math.max(...body.map(([a, c]) => Math.max(a.dep, c.dep))) : 0;
+    const meDep = body.length ? Array.from(body.map(([a, c]) => Math.max(a.dep, c.dep))).reduce((m, v) => Math.max(m, v), -Infinity) : 0;
     const overBody = r => body.some(([a, c]) => { for (let k = 0; k <= 4; k++) { const t = k / 4, x = a.x + (c.x - a.x) * t, y = a.y + (c.y - a.y) * t, dep = a.dep + (c.dep - a.dep) * t, rr = 0.11 * f / dep; const nx = Math.max(r.left, Math.min(r.right, x)), ny = Math.max(r.top, Math.min(r.bottom, y)); if (Math.hypot(nx - x, ny - y) < rr - 1) return true; } return false; });
     const c = camera.position;
     const blocked = (x, y, z) => !!g.nav.col.pick(c.x, -c.z, c.y, x, y, z);

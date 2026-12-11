@@ -113,7 +113,7 @@ function analyse(dir, opts = {}) {
       // what was under it is the bus's median over the 0.8 s round it, which the ticks themselves, a third of it, leave)
       const r = span(e.t - 0.06, e.t + 0.06), b = span(e.t - 0.4, e.t + 0.4).map(x => x[5]).sort((p, q) => p - q); if (!r.length) continue;
       const under = b.length ? b[Math.floor(b.length / 2)] : 0;
-      const tick = pw(Math.max(...r.map(x => x[5])) - under), bed = pw(r.reduce((s, x) => s + x[4], 0) / r.length), music = pw(r.reduce((s, x) => s + x[1], 0) / r.length);
+      const tick = pw(Array.from(r.map(x => x[5])).reduce((m, v) => Math.max(m, v), -Infinity) - under), bed = pw(r.reduce((s, x) => s + x[4], 0) / r.length), music = pw(r.reduce((s, x) => s + x[1], 0) / r.length);
       let l = e.kind === 'sfx' ? null : lines.filter(q => q.t <= e.t + 0.3).pop();
       if (e.kind === 'sfx') { l = typed.find(q => e.t - q.last < 3); if (!l) { l = { t: e.t, line: '(the preface, typed)', ticks: [] }; typed.push(l); } l.last = e.t; }
       if (l) l.ticks.push({ tick, bed, music });

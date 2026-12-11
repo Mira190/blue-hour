@@ -110,8 +110,8 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
     });
   }), walked.mark);
   console.log(`     (back at the mark: people off by ${back.dp.map(v => v.toFixed(3))} m, cars by ${back.dc.map(v => v.toFixed(3))} m, you by ${back.dme.toFixed(3)} m)`);
-  if (!back.dp.length || Math.max(...back.dp) > 0.02) fail(`played back, the people round you are not where they stood (${back.dp.map(v => v.toFixed(3))} m)`); else ok(`played back, the ${back.dp.length} people nearest you stand where they stood, within ${(Math.max(...back.dp) * 100).toFixed(1)} cm`);
-  if (!back.dc.length || Math.max(...back.dc) > 0.02) fail(`played back, the cars are not where they stood (${back.dc.map(v => v.toFixed(3))} m)`); else ok(`and the ${back.dc.length} nearest cars, within ${(Math.max(...back.dc) * 100).toFixed(1)} cm`);
+  if (!back.dp.length || Array.from(back.dp).reduce((m, v) => Math.max(m, v), -Infinity) > 0.02) fail(`played back, the people round you are not where they stood (${back.dp.map(v => v.toFixed(3))} m)`); else ok(`played back, the ${back.dp.length} people nearest you stand where they stood, within ${(Array.from(back.dp).reduce((m, v) => Math.max(m, v), -Infinity) * 100).toFixed(1)} cm`);
+  if (!back.dc.length || Array.from(back.dc).reduce((m, v) => Math.max(m, v), -Infinity) > 0.02) fail(`played back, the cars are not where they stood (${back.dc.map(v => v.toFixed(3))} m)`); else ok(`and the ${back.dc.length} nearest cars, within ${(Array.from(back.dc).reduce((m, v) => Math.max(m, v), -Infinity) * 100).toFixed(1)} cm`);
   if (back.dme > 0.05) fail(`played back, you are ${back.dme.toFixed(2)} m from where you stood`); else ok(`and you, within ${(back.dme * 100).toFixed(1)} cm`);
   // ---------------------------------------------------------------- the cameras, each from the mark, two seconds on
   const cams = ['game', 'orbit', 'long', 'dolly', 'drone', 'free'];

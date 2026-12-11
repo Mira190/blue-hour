@@ -453,7 +453,7 @@ window.OEGameReplay = function (g) {
       C.lookAt(look);
     }
     // never under the ground
-    const gz = g.nav.groundBelow ? g.nav.groundBelow(C.position.x, -C.position.z, C.position.y) : null;
+    const gz = g.nav.eyeGround ? g.nav.eyeGround(C.position.x, -C.position.z, C.position.y) : null; // (an eye's ground, nav.js: not the deck over it)
     if (gz != null && C.position.y < gz + 0.35) C.position.y = gz + 0.35;
     if (Math.abs(C.fov - fov) > 1e-3) { C.fov = fov; C.updateProjectionMatrix(); }
     focus.copy(cam === 'free' ? look : headAt);

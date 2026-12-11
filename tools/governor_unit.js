@@ -62,7 +62,7 @@ for (const [name, cost] of [['between 0.85 and 0.90, the extras shed', (s, e) =>
   ['whose scene drifts by a tenth as the player walks (a try holds, and fails seconds later)', (s, e, t) => (8 + 17 * s * s + 3 * e) * (1 + 0.1 * Math.sin(t / 5.3) * Math.sin(t / 17))]]) {
   const g = gov(); g.startLow();
   const log = play(g, 22 * 60, cost, 7), late = between(log, 120, 22 * 60), ex = late.filter(extrasMoved).length;
-  const first = between(log, 0, 120).length, worst = Math.max(...Array.from({ length: 20 }, (_, i) => between(log, 120 + i * 60, 180 + i * 60).length));
+  const first = between(log, 0, 120).length, worst = Array.from(Array.from({ length: 20 }, (_, i) => between(log, 120 + i * 60, 180 + i * 60).length)).reduce((m, v) => Math.max(m, v), -Infinity);
   if (process.env.SHOW) console.log(log.map(c => `${Math.round(c.s)}s ${c.to}`).join('  '));
   check(late.length <= 20 && worst <= 6 && ex <= 2, `a device ${name} settles: ${late.length} changes in the twenty minutes after its first two (${first} in those; the busiest minute ${worst}; of the extras ${ex}), at ${g.scale.toFixed(2)}/${g.extras}`);
 }

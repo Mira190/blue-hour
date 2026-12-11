@@ -43,7 +43,7 @@ const [w, h] = size.split('x').map(Number);
     const kinds = {}; for (const l of lights) { const k = `${l.type}${l.intensity > 0 && l.visible ? '' : ' (dark)'}`; kinds[k] = (kinds[k] || 0) + 1; }
     const res = { kinds, withDark: await med() };
     const dark = lights.filter(l => l.visible && (hide ? l.type === hide : !(l.intensity > 0)));
-    res.out = dark.length; res.peak = Math.max(0, ...dark.map(l => l.intensity));
+    res.out = dark.length; res.peak = Array.from(dark.map(l => l.intensity)).reduce((m, v) => Math.max(m, v), 0);
     for (const l of dark) l.visible = false;
     for (let i = 0; i < 12; i++) await frame(); // (the programs rebuilt)
     res.withoutDark = await med();

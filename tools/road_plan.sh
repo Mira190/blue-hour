@@ -42,12 +42,14 @@ python3 pipeline/bounds.py --city "$c" && python3 pipeline/game_text.py --city "
 python3 pipeline/road_width.py --city "$c" | sed -n 1p
 python3 pipeline/road_fit.py --city "$c" | tail -1    # (a line taken inside the surveyed kerbs where a lane would lie over one, the widths measured again as it goes)
 python3 pipeline/road_width.py --city "$c" | sed -n 1p   # (and their report on the lines as moved)
+python3 pipeline/footway_clear.py --city "$c" | tail -1   # (no footway left along a road inside its surveyed carriageway: the widths above)
 python3 pipeline/bus_lines.py --city "$c" | sed -n 1p
 python3 pipeline/bounds.py --city "$c" && python3 pipeline/game_text.py --city "$c" | tail -1
 python3 pipeline/road_ground.py --city "$c" | tail -1   # (the planned area's ground from the survey's polygons, on the pieces and the area as they now are)
 pack
 python3 pipeline/road_plan.py --city "$c" --check
 python3 pipeline/road_width.py --city "$c" --check
+python3 pipeline/footway_clear.py --city "$c" --check
 python3 pipeline/road_ground.py --city "$c" --check
 python3 pipeline/road_fit.py --city "$c" --check
 python3 tools/hero_survey_map.py "$c" --check

@@ -303,7 +303,7 @@ def save_survey(cid, t):
                "data": base64.b64encode(zlib.compress(raw, 9)).decode()}, open(survey_path(cid), "w", encoding="utf8"))
 
 
-def on_ground(cid, game, G):
+def on_ground(cid, game, G, write=True):
     """Which points of the game's lines lie on the ground, settled once and kept with the survey (its "on": a string
     of 0 and 1 for each line): e["_on"] on every line, in memory only.
 
@@ -327,12 +327,12 @@ def on_ground(cid, game, G):
                 p = np.asarray(e["p"], np.float64).reshape(-1, 3) / 10
                 row.append("".join("1" if o else "0" for o in np.abs(p[:, 2] - G.at(p[:, 0], p[:, 1])) < ON_GROUND_M))
             rec["lines"].append(row)
-        if sv:
+        if sv and write:
             sv["on"] = rec
             json.dump(sv, open(sp, "w", encoding="utf8"))
     if rec.get("spans") != SPANS and spans_nothing(rec, kinds, game, G):
         rec["spans"] = SPANS
-        if sv:
+        if sv and write:
             sv["on"] = rec
             json.dump(sv, open(sp, "w", encoding="utf8"))
     for v, row in zip(kinds.values(), rec["lines"]):
@@ -898,6 +898,7 @@ def evenness(T, G, game, centre, radius, keep, on=None, kinds=("road", "foot")):
     G2 = Ground(T, G.x0, G.y1, G.cell)
     n = cross = crease = cross2 = crease2 = 0
     sq = 0.0
+    worst = (0.0, None)   # (the most a road's ground stands off its own 20 m running mean, and where)
     for kind in kinds:
         for e in game["paths"][kind]:
             hw = half_width(e, kind)
@@ -920,8 +921,13 @@ def evenness(T, G, game, centre, radius, keep, on=None, kinds=("road", "foot")):
                 n += use.sum(); cross += (cf[use] > 0.06).sum(); crease += (np.abs(g[use]) > 0.06).sum()
                 cross2 += (cf[use] > 0.15).sum(); crease2 += (np.abs(g[use]) > 0.15).sum()
                 sq += ((z - m)[use] ** 2).sum()
+                off = np.abs(z - m) * use
+                k = int(np.argmax(off))
+                if off[k] > worst[0]:
+                    worst = (float(off[k]), [round(float(xy[k, 0]), 1), round(float(xy[k, 1]), 1)])
     return {"samples": int(n), "crossfall_over_6pc": int(cross), "creases_over_6pc": int(crease),
-            "crossfall_over_15pc": int(cross2), "creases_over_15pc": int(crease2), "off_mean_cm": round(float(np.sqrt(sq / max(n, 1))) * 100, 2)}
+            "crossfall_over_15pc": int(cross2), "creases_over_15pc": int(crease2), "off_mean_cm": round(float(np.sqrt(sq / max(n, 1))) * 100, 2),
+            "worst_off_m": round(worst[0], 2), "worst_at": worst[1]}
 
 
 def report(T, G, game, centre, radius, keep, on):
@@ -1029,6 +1035,7 @@ def run(cid, measure=False, force=False, radius=300.0, only_holes=False, dry=Fal
     rep["rebased"] = rebase(cid, Gn, lot, game, scene)  # (the buildings of the lots, set down on them)
     t.update(data=encode(new, t["scale"]), levelled=VERSION)
     json.dump(game, open(gp, "w", encoding="utf8"), separators=(",", ":"), ensure_ascii=False)
+    record_even(cid)   # (what check() holds the map to from now on)
     # the street lights stand along the roads at the roads' heights (night.json, baked from game.json): left as they
     # were, a pole's foot hung over ground that had come down or stood under ground that had come up, its head at the
     # road's surface, and your car met a lamp post nobody could see
@@ -1088,10 +1095,10 @@ MAX_START_CROSSFALL_15 = 0.01  # cross-falls of over 15 % within 300 m of the st
 MAX_LEVEL_CROSSFALL_15 = 0.02  # and on the floor a graded hero level draws (the Scramble, issue 522)
 
 
-def check(cid):
+def check(cid, data=None, measure_only=False):
     """Is the map's ground graded by this method, and its carriageways as even as that leaves them? Lines of 'ok' or
-    'FAIL' (tools/check.sh)."""
-    out = os.path.join(ROOT, "web", "data", cid)
+    'FAIL' (tools/check.sh). `data`: another copy of the map's data folder (a counterexample's)."""
+    out = data or os.path.join(ROOT, "web", "data", cid)
     game, scene = json.load(open(os.path.join(out, "game.json"), encoding="utf8")), json.load(open(os.path.join(out, "scene.json"), encoding="utf8"))
     lp = os.path.join(out, "landmarks.json")
     landmarks = json.load(open(lp, encoding="utf8")) if os.path.exists(lp) else None
@@ -1105,8 +1112,14 @@ def check(cid):
     x0, y1 = scene["frame"]["x"][0], scene["frame"]["y"][1]
     G, Gc = Ground(T, x0, y1, t["cell"]), Ground(Tc, x0, y1, t["cell"])
     keep, _ = protected(game, scene, landmarks, G, out)
+    # (which points of the roads lie on the ground: as settled against the survey, not as the ground is now. Read from
+    # the ground as it is, a bump under a road lifted the road off it and took it out of what is measured: a 2 m bump
+    # under the Scramble passed, 10 December 2026, docs/LEARNING.md)
+    on_ground(cid, game, G, write=False)
     centre = game["start"]["at"]
     m, s0 = evenness(Tc, G, game, centre, 1e9, keep, Gc, ("road",)), evenness(T, G, game, centre, 1e9, keep, Gc, ("road",))
+    if measure_only:
+        return m
     near = evenness(Tc, G, game, centre, 300.0, keep, Gc, ("road",))
     share = lambda e, k: e[k] / max(e["samples"], 1)
     for e, k, lim, what in ((m, "crossfall_over_15pc", MAX_CROSSFALL_15, "of its roads tilt over 15 % across"),
@@ -1117,6 +1130,19 @@ def check(cid):
     for k in ("crossfall_over_15pc", "creases_over_15pc"):
         if m[k] > s0[k]:
             fails.append(f"its roads are less even than the survey's ({k} {s0[k]} -> {m[k]})")
+    # (and no less even than the grading left them, as it recorded: the shares above are map-wide, with room for a 2 m
+    # bump on a road to add two creases and pass, and the survey is several times rougher than any graded map. The
+    # counts are the grid's own, the same on every run; a grading records them again: record_even(), --record-even)
+    even = (json.load(open(survey_path(cid), encoding="utf8")).get("even") or {}) if os.path.exists(survey_path(cid)) else {}
+    for k in ("crossfall_over_15pc", "creases_over_15pc"):
+        if k in even and m[k] > even[k]:
+            near_at = f" (the worst a road stands off its own 20 m mean: {m['worst_off_m']} m at {m['worst_at']})"
+            fails.append(f"its roads are less even than the grading left them ({k} {even[k]} -> {m[k]}){near_at}: grade again "
+                         f"(python pipeline/street_ground.py --city {cid} --force), or, for a change of the ground on purpose, "
+                         f"--record-even with the reason in the commit")
+    if not even:
+        fails.append(f"no evenness recorded for its graded roads ({os.path.relpath(survey_path(cid), ROOT)} 'even'): "
+                     f"python pipeline/street_ground.py --city {cid} --record-even")
     # the floor a graded hero level draws: its carriageways as walked (the level's own patch over the grid)
     lv = ""
     F = Floor(Tc, x0, y1, t["cell"], game)
@@ -1129,6 +1155,16 @@ def check(cid):
     if fails:
         return [f"FAIL {cid}: {f}" for f in fails]
     return [f"ok   {cid}: roads over 15 % across {m['crossfall_over_15pc']} of {m['samples']} m (surveyed {s0['crossfall_over_15pc']}), creases over 15 % {m['creases_over_15pc']} (surveyed {s0['creases_over_15pc']}), off a 20 m mean {m['off_mean_cm']} cm{lv}"]
+
+
+def record_even(cid):
+    """keep the graded roads' counts (crosses and creases over 15 %) with the survey, for check() to hold the map to"""
+    m = check(cid, measure_only=True)
+    sp = survey_path(cid)
+    sv = json.load(open(sp, encoding="utf8"))
+    sv["even"] = {k: m[k] for k in ("crossfall_over_15pc", "creases_over_15pc", "samples")}
+    json.dump(sv, open(sp, "w", encoding="utf8"))
+    print(f"recorded {cid}: {sv['even']}")
 
 
 def floor_evenness(F, game, centre, radius, on):
@@ -1162,11 +1198,17 @@ def main():
     ap.add_argument("--force", action="store_true", help="grade a city again")
     ap.add_argument("--holes", action="store_true", help="only list the survey's holes the test finds on the grid as it is (the grading fills those in the hero levels)")
     ap.add_argument("--check", action="store_true", help="fail where a map's ground is not graded by this method, or its roads are not as even as that leaves them (tools/check.sh)")
+    ap.add_argument("--record-even", action="store_true", help="keep the graded roads' evenness with the survey, for --check to hold the map to (a change of the ground on purpose)")
+    ap.add_argument("--data", help="with --check: another copy of the map's data folder (a counterexample's)")
     ap.add_argument("--settled", action="store_true", help="grade again without writing: fail if the ground or a building would move (the grading is a function of the survey, not of itself)")
     ap.add_argument("--radius", type=float, default=300.0, help="the measure's radius round the start (m)")
     a = ap.parse_args()
+    if a.record_even:
+        for cid in (live() if a.live else [a.city]):
+            record_even(cid)
+        raise SystemExit(0)
     if a.check:
-        lines = [ln for cid in (live() if a.live else [a.city]) for ln in check(cid)]
+        lines = [ln for cid in (live() if a.live else [a.city]) for ln in check(cid, a.data)]
         print("\n".join(lines))
         raise SystemExit(any(ln.startswith("FAIL") for ln in lines))
     if a.settled:

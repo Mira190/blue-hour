@@ -49,7 +49,7 @@ const waitLine = v => `mean ${mean(v).toFixed(1)} s, 95% ${pct(v, 0.95).toFixed(
       A.update = function (...args) { const t0 = performance.now(), r = upd.apply(this, args); ut += performance.now() - t0; un++; return r; };
       // footprints that overlap (separating axes), on one level
       const corners = c => { const fx = Math.sin(c.h), fy = Math.cos(c.h); return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [c.x + fx * c.half * a - fy * c.hw * b, c.y + fy * c.half * a + fx * c.hw * b]); };
-      const sep = (P, Q, ax) => { const pr = R => R.map(v => v[0] * ax[0] + v[1] * ax[1]); const a = pr(P), b = pr(Q); return Math.max(...a) < Math.min(...b) - 0.05 || Math.max(...b) < Math.min(...a) - 0.05; };
+      const sep = (P, Q, ax) => { const pr = R => R.map(v => v[0] * ax[0] + v[1] * ax[1]); const a = pr(P), b = pr(Q); return Array.from(a).reduce((m, v) => Math.max(m, v), -Infinity) < Array.from(b).reduce((m, v) => Math.min(m, v), Infinity) - 0.05 || Array.from(b).reduce((m, v) => Math.max(m, v), -Infinity) < Array.from(a).reduce((m, v) => Math.min(m, v), Infinity) - 0.05; };
       const overlap = (c, o) => {
         if (Math.abs(c.z - o.z) > 3 || Math.hypot(c.x - o.x, c.y - o.y) > c.half + o.half + 1) return false;
         const P = corners(c), Q = corners(o);
@@ -156,11 +156,11 @@ const waitLine = v => `mean ${mean(v).toFixed(1)} s, 95% ${pct(v, 0.95).toFixed(
   }
   const r0 = runs[0] || {}, avg = k => runs.reduce((a, r) => a + r[k], 0) / Math.max(1, runs.length), sum = k => runs.reduce((a, r) => a + (r[k] || 0), 0);
   if (r0.signals != null) console.log(`junctions: ${r0.junctions}, ${r0.signals} with signals (${r0.mapped} mapped, ${r0.arrows || 0} with a turn arrow), ${r0.heads} signal heads, ${r0.stops} stop and ${r0.giveWays} give-way signs; ${r0.midSignals || 0} crossings with signals and ${r0.zebras || 0} zebras between junctions; ${r0.bans || 0} banned turns (${sum('bannedExits')} exits left out where cars came)`);
-  console.log(`all places: standing still ${(avg('stoppedShare') * 100).toFixed(0)}%, jammed ${(avg('jammedShare') * 100).toFixed(1)}%, ${(avg('meanSpeed') * 3.6).toFixed(0)} km/h, longest still ${Math.max(...runs.map(r => r.longestStill))} s, update ${avg('updateMs').toFixed(2)} ms a frame`);
+  console.log(`all places: standing still ${(avg('stoppedShare') * 100).toFixed(0)}%, jammed ${(avg('jammedShare') * 100).toFixed(1)}%, ${(avg('meanSpeed') * 3.6).toFixed(0)} km/h, longest still ${Array.from(runs.map(r => r.longestStill)).reduce((m, v) => Math.max(m, v), -Infinity)} s, update ${avg('updateMs').toFixed(2)} ms a frame`);
   const cw = runs.flatMap(r => r.carWaits || []), ww = runs.flatMap(r => r.walkWaits || []), sw = runs.flatMap(r => r.scrWaits || []);
   console.log(`all places: wait at a red: cars ${waitLine(cw)}; walkers ${waitLine(ww)}${sw.length ? `; cars at a scramble ${waitLine(sw)}` : ''}`);
   if (process.env.WAITS_JSON) require('fs').appendFileSync(process.env.WAITS_JSON, JSON.stringify({ city, label: process.env.WAITS_LABEL || '', cars: { mean: mean(cw), p95: pct(cw, 0.95), max: pct(cw, 1), n: cw.length }, scramble: { mean: mean(sw), p95: pct(sw, 0.95), max: pct(sw, 1), n: sw.length }, walkers: { mean: mean(ww), p95: pct(ww, 0.95), max: pct(ww, 1), n: ww.length },
-    stopped: avg('stoppedShare'), jammed: avg('jammedShare'), kmh: avg('meanSpeed') * 3.6, longestStill: Math.max(...runs.map(r => r.longestStill)), overLine: sum('overLine'), crossed: sum('crossedOver'), redRuns: sum('redRuns'), conflicts: sum('conflicts') }) + '\n');
+    stopped: avg('stoppedShare'), jammed: avg('jammedShare'), kmh: avg('meanSpeed') * 3.6, longestStill: Array.from(runs.map(r => r.longestStill)).reduce((m, v) => Math.max(m, v), -Infinity), overLine: sum('overLine'), crossed: sum('crossedOver'), redRuns: sum('redRuns'), conflicts: sum('conflicts') }) + '\n');
   for (const e of errors) console.log(`  pageerror: ${e}`);
   const fails = [];
   if (errors.length) fails.push('page errors');
