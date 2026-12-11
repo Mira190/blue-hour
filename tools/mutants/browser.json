@@ -410,6 +410,20 @@
   "expect": "a dead moment"
  },
  {
+  "name": "story.step_help",
+  "check": "story",
+  "part": "story1",
+  "why": "a step of the picture not taken left as it is: in the light with the camera down, nothing more is said or shown however long the player stands there (the players: three of four never raised the camera, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const STEP_GROW = !/[?&]stepgrow=0/.test(location.search);",
+    "new": "const STEP_GROW = false;"
+   }
+  ],
+  "expect": "no help grew"
+ },
+ {
   "name": "story.job_wait",
   "check": "story",
   "part": "story1",
@@ -518,5 +532,21 @@
   "timeout": 900,
   "run": "STILL_MAX=5.5 xvfb-run -a node tools/plate_watch.js phone 4g",
   "expect": "the plate stood still"
+ },
+ {
+  "name": "roads.stray_left",
+  "check": "roads",
+  "why": "a walker caught in the Scramble's carriageway off the walk is never sent off it: one set down in a lane as the cars' green began stood there 36 s (stray_clear, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "          if (q.roadT > 1 && !q.roadOut) {",
+    "new": "          if (q.roadT > 1e9 && !q.roadOut) {"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/stray_clear.js",
+  "expect": "FAIL arm"
  }
 ]
