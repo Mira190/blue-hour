@@ -1193,13 +1193,13 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       if (!step) return;
       st.stepT += dt;
       const beat = () => { camBtn.classList.remove('nudge'); void camBtn.offsetWidth; camBtn.classList.add('nudge'); teachNudge(); };
-      if (st.stepN < 1 && st.stepT > STEP1_S) { st.stepN = 1; if (st.how) ctx.toast(esc(st.how)); if (step === 'raise' || step === 'shutter') beat(); }
+      if (st.stepN < 1 && st.stepT > STEP1_S) { st.stepN = 1; if (st.how) { st.stepSaid = st.how; ctx.toast(esc(st.how)); } if (step === 'raise' || step === 'shutter') beat(); }
       else if (st.stepN < 2 && st.stepT > STEP2_S) {
         st.stepN = 2;
         const to = step === 'turn' ? subjectOf(T) : step === 'stand' ? T.stand : null;
         if (to && st.cam) { st.stepSteer = to.length > 2 ? to : [to[0], to[1], ctx.floor(to[0], to[1]) + 1.2]; st.stepSteerT = 1.6; } // (raised: the first person's view clears a look each frame, game.js; the story's steer eases the lens on, a moment)
         else if (to && ctx.look) ctx.look(to);
-        if (st.how) ctx.toast(esc(st.how)); if (step === 'raise' || step === 'shutter') beat();
+        if (st.how) { st.stepSaid = st.how; ctx.toast(esc(st.how)); } if (step === 'raise' || step === 'shutter') beat();
       }
     }
     function huntFresh() { st.hint = 0; st.hintText = ''; st.nudged = false; hintBtn.classList.remove('glow', 'nudge'); st.hk = null; st.hintLight = null; }
