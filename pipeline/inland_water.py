@@ -57,6 +57,12 @@ FLAT = {"pond", "lake", "reservoir", "basin", "water", "moat"}  # still water: o
 SEG_M = 4.0        # ring vertices this far apart at most (a channel's level changes along it)
 BANK_OUT_M = (2.5, 5.0, 8.0)  # a wall's bank: the highest ground this far outside it, on its own side
 SMOOTH_M = 80.0    # a channel's bank smoothed over this length along it (as built from the survey)
+# where a walled bank's street is read: past the band of the ground the page sets to the bank's own height (web/inland.js
+# raise(): every terrain cell within 1.25 cells of a ring), in cells of the terrain grid. Read nearer, the terrain the
+# pipeline keeps there is interpolated with the channel's own cells and not what is drawn: the bank followed it down a
+# metre under the street, and the walk rose from it to the street in a slab (the Shibuya River at 870,-1480, 11 December 2026).
+# tools/inland_check.py reads the same places
+BANK_STREET_CELLS = (1.5, 2.0, 2.5)
 RELEVEL_SMOOTH_M = 20.0  # ... and as levelled again on the graded ground (--relevel): 80 m along a street on a slope left the
                          # Shibuya River's bank up to 1.3 m over the walk at one end of each stretch (tools/inland_check.py)
 BANK_RISE_M = 2.5  # a channel's higher bank (on a slope) at most this much over its lower one
@@ -754,8 +760,9 @@ def relevel(C, dry=False):
     since (pipeline/street_ground.py), and the Shibuya River's banks were left standing a median 0.6 to 1.0 m over the
     walk beside them, its coping and rail a wall two metres high that nobody could see over (docs/SECRETS.md). The
     raw extract this step reads its outlines from is not kept in the repository, so this reads them from scene.json:
-    each ring point's bank from the ground the game draws beside it (pipeline/levels.py Levels: the 60th percentile at 1.5, 3
-    and 5 m outside it, on its own side, as tools/inland_check.py reads it), smoothed along its wall over RELEVEL_SMOOTH_M, at most BANK_RISE_M over the lowest bank across from it; its water
+    each ring point's bank from the street beside it (pipeline/levels.py Levels: the 60th percentile at BANK_STREET_CELLS
+    outside it, on its own side, past the band the page lays at the bank's height, as tools/inland_check.py reads it),
+    smoothed along its wall over RELEVEL_SMOOTH_M, at most BANK_RISE_M over the lowest bank across from it; its water
     moved as that lowest bank moved. tools/inland_check.py holds every walled bank to the ground beside it."""
     scene_path = os.path.join(C.out, "scene.json")
     scene = json.load(open(scene_path, encoding="utf8"))
@@ -765,7 +772,7 @@ def relevel(C, dry=False):
         return
     import levels
     G = levels.Levels(C.id)
-    at = G.at
+    at, offs = G.at, [k * G.cell for k in BANK_STREET_CELLS]
     moved = []
     for b in inl["bodies"]:
         if b["kind"] != "walled" or b.get("terrace"):
@@ -783,7 +790,7 @@ def relevel(C, dry=False):
                 nx, ny = ty / L, -tx / L
                 if poly.contains(Point(x + 0.4 * nx, y + 0.4 * ny)):
                     nx, ny = -nx, -ny
-                vals = [float(at(x + o * nx, y + o * ny)) for o in (1.5, 3.0, 5.0)]
+                vals = [float(at(x + o * nx, y + o * ny)) for o in offs]
                 raw[i] = np.percentile(vals, 60)
             seg = np.hypot(*np.diff(np.vstack([pts, pts[:1]]), axis=0).T)
             st = np.concatenate([[0.0], np.cumsum(seg[:-1])])
