@@ -6806,6 +6806,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         const R = q.rc * 0.75, lo = q.z + q.hb + 0.2, hi = q.z + q.top;
         // (the way in plan, a.x/-a.z to b.x/-b.z, against the circle of the crown; then the heights where it is inside it)
         const ax = a.x, ay = -a.z, dx = b.x - a.x, dy = -b.z + a.z, A = dx * dx + dy * dy, B = 2 * ((ax - q.x) * dx + (ay - q.y) * dy), C = (ax - q.x) ** 2 + (ay - q.y) ** 2 - R * R;
+        // (not a crown you stand under: the way from your head starts in its leaves, so no lens behind you is out of them,
+        // and coming in only put the lens in your back. Beside a planter's cherry on Hachiko Square the camera came in to
+        // 0.01 of its distance, its near plane 9 cm into you, frame 6's walk to the old man: issue 213)
+        if (C <= 0) continue;
         if (A < 1e-9) continue;
         const D = B * B - 4 * A * C;
         if (D <= 0) continue;
