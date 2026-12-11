@@ -455,5 +455,17 @@
     "new": ""
    }
   ]
+ },
+ {
+  "name": "static.footways",
+  "check": "static/footways",
+  "why": "The pavement south of the Scramble put back where OpenStreetMap drew it, inside piece 1670's surveyed 14 m carriageway: its walkers walked in the road and held the Scramble's cars at their green.",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "3702,-10305,152,3701,-10399,152,3675,-10486,154,3647,-10569,154,3617,-10655,154]",
+    "new": "3702,-10305,152,3677,-10392,152,3652,-10479,154,3627,-10565,154,3617,-10655,154]"
+   }
+  ]
  }
 ]

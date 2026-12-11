@@ -19,25 +19,30 @@ const [,, RAD = '400', AT = '369,-1001'] = process.argv;
   const [cx, cy] = AT.split(',').map(Number);
   const r = await p.evaluate(([cx, cy, R]) => {
     const g = window.__game, N = g.crowdNet, road = g.crowd.crossings.road, by = g.crowd.crossings.byLine, at = {}, out = [];
-    let total = 0, inRoad = 0;
+    let total = 0, inRoad = 0; const tot = { along: 0, across: 0 };
     for (let i = 0; i < N.L.length; i++) {
       const l = N.L[i]; if (!l || !l.pts || l.pts.length < 6) continue;
       if (Math.hypot(l.pts[0] - cx, l.pts[1] - cy) > R + l.len) continue;
       const X = (by && by.get(i)) || [];
-      let run = 0, s0 = null, worst = 0;
+      let run = 0, s0 = null, worst = 0, along = 0, across = 0;
       for (let s = 0.5; s < l.len; s += 1) {
         N.at(i, s, at);
         if (Math.hypot(at.x - cx, at.y - cy) > R) continue;
         total++;
         const held = X.some(q => Math.abs(q.s - s) < 4);
-        if (road(at.x, at.y) && !held) { inRoad++; run++; if (s0 == null) s0 = [at.x, at.y]; worst = Math.max(worst, run); } else run = 0;
+        if (road(at.x, at.y) && !held) {
+          inRoad++; run++; if (s0 == null) s0 = [at.x, at.y]; worst = Math.max(worst, run);
+          // (along the road or across it: the footway's heading against the nearest road piece's)
+          const q = g.roadNet.nearest(at.x, at.y, 12), hx = at.hx, hy = at.hy;
+          if (q) { const rq = {}; g.roadNet.at(q.line, q.s, rq); const sin = Math.abs(hx * rq.hy - hy * rq.hx); if (sin < 0.5) { along++; tot.along++; } else { across++; tot.across++; } }
+        } else run = 0;
       }
-      if (worst >= 3) out.push({ i, c: l.c || '', len: Math.round(l.len), m: worst, at: s0.map(v => Math.round(v)), d: Math.round(Math.hypot(s0[0] - cx, s0[1] - cy)) });
+      if (worst >= 3) out.push({ i, c: l.c || '', len: Math.round(l.len), m: worst, along, across, at: s0.map(v => Math.round(v)), d: Math.round(Math.hypot(s0[0] - cx, s0[1] - cy)) });
     }
     out.sort((u, v) => u.d - v.d);
-    return { total, inRoad, out };
+    return { total, inRoad, out, tot };
   }, [cx, cy, +RAD]);
-  for (const o of r.out.slice(0, 25)) console.log(`  footway ${o.i} (${o.c}, ${o.len} m): ${o.m} m running in the road from ${o.at.join(',')}, ${o.d} m from the centre`);
-  console.log(`${r.total} m of the crowd's footways within ${RAD} m; ${r.inRoad} m in the road away from a crossing; ${r.out.length} footways with 3 m or more running`);
+  for (const o of r.out.slice(0, 25)) console.log(`  footway ${o.i} (${o.c}, ${o.len} m): ${o.m} m running in the road (${o.along} m along it, ${o.across} m across) from ${o.at.join(',')}, ${o.d} m from the centre`);
+  console.log(`${r.total} m of the crowd's footways within ${RAD} m; ${r.inRoad} m in the road away from a crossing (${r.tot.along} m along a road, ${r.tot.across} m across one); ${r.out.length} footways with 3 m or more running`);
   await b.close();
 })();
