@@ -170,7 +170,13 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   10 December 2026 they sent 19,652 of 28,225 events and 1,297 of about 1,425 "visitors", including 2,156 lost WebGL
   contexts. They came from other machines running an older build: main's own page sends nothing from localhost (checked
   10 December).
-- **Enforced by:** `tools/players.py` counts the published hosts only, and says how much it left out.
+- **Cause, found 11 December:** `?telemetry=debug` logged each batch and then sent it to the project's endpoint all the
+  same, and `tools/lost_check.js` (the `mem` target, which loses the WebGL context on purpose) and
+  `tools/engine_frames.js` open the page with it: the 2,486 lost contexts were theirs.
+- **Enforced by:** `web/telemetry.js` sends to the project's endpoint from a published page a person opened only (never
+  localhost, an automated browser or debug), held by static `telemetry_local` (`tools/telemetry_local_unit.js`, which
+  fails on main as it was with 4 batches from each debug page); `tools/players.py` still counts the published hosts
+  only, for what older builds elsewhere send.
 
 ### L28 A spread over a large array overflows the stack
 - **Cause:** `Math.max(...list)` over a list as long as a big fault's cells threw a RangeError, and the check's own
