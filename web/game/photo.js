@@ -67,7 +67,7 @@ window.OEGamePhoto = function (g) {
     p.focus.y = Math.min(Math.max(p.focus.y, g.nav.terrainBelow(p.focus.x, -p.focus.z, p.focus.y + 0.5) + 0.3), p.anchor.y + 300);
     if (p.turn) p.az += dt * 2 * Math.PI / 45;
     OECine.around(p.focus, p.az, p.dist * Math.cos(p.pitch), p.dist * Math.sin(p.pitch), g.camera.position);
-    g.camera.position.y = Math.max(g.camera.position.y, g.nav.groundBelow(g.camera.position.x, -g.camera.position.z, g.camera.position.y) + 0.4);
+    g.camera.position.y = Math.max(g.camera.position.y, g.nav.eyeGround(g.camera.position.x, -g.camera.position.z, g.camera.position.y) + 0.4); // (an eye's ground: under a viaduct, the street, nav.js eyeGround)
     g.camera.up.set(0, 1, 0);
     g.camera.lookAt(p.focus);
     if (g.camera.fov !== p.fov) { g.camera.fov = p.fov; g.camera.updateProjectionMatrix(); }
