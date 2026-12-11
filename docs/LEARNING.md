@@ -75,16 +75,95 @@ counterexamples found these holes, each a check weaker than its description:
 
 ## 2. Mine the failures
 
-(`tools/mine_failures.py`, docs/FAILURES.md: landed separately.)
+A check is the reward a session's work is judged by, and a flaky one is a noisy reward: it teaches a session to run
+again rather than to look. `python3 tools/mine_failures.py` reads every run of `checks.yml` from GitHub's API (read
+only, paged `per_page=100&page=N`, cached in `~/.cache/blue-hour-mine`), every job of every attempt and every failed
+job's log, and writes docs/FAILURES.md and docs/failures.json:
+
+- each failed shard's FAIL lines, clustered by **cause**: the first clause of the line, without its numbers, paths and
+  the state dumped after it;
+- a **flake**: a shard that failed and passed on the same commit (a re-run of the job, or another run of the commit);
+  each shard's **flake rate** is flakes over its runs. A step tools/check.sh itself passed as FLAKY (failed once, then on
+  another step) is counted where a failed shard's log shows it; the logs of passing shards are not read;
+- the **fix**: for a cause seen on main, the first later run of main where that shard passed, and the commits between.
+
+When it was built (1,396 runs, 16 November to 10 December 2026): 920 failed shards in 350 causes, 36 flakes (34 passed
+on a re-run of the job, 2 in another run of the commit). The flakiest shards are `ride2` (9 flakes in 467 runs, 1.9 %),
+`walk4` (9 in 688, 1.3 %), `flat`, `ride4` and `hold` (about 1 %); every other shard is under 1 %. So the reward is
+mostly clean: what fails is mostly real. What it points at:
+
+1. `roads`, "the drive to 109": 27 failures, 14 on main, the most frequent cause of all, and main has not passed it
+   since (2 of them flakes).
+2. `budget` frame 7 on a phone: GPU memory 253.3 MB over 253 at `end-walk-away`, main red at 5fa4b3c (10 December).
+3. `walk4`, "a fare: nobody hailed" with "nothing offers the lift" in SKY GATE's lobby: 18 failures, 4 of them flakes,
+   the flakiest cause.
+4. The guide's frame 4 and frame 6 ways (`guide1`, `guide4`, `guide5`): 41 failures together, 20 on main, last 30
+   November (fixed since).
+5. `pursuit`: 22 failures, 3 on main, the latest today: no taxi of the traffic to tail, a snatch "lost: gone".
 
 ## 3. The metrics ledger
 
-(Landed separately.)
+An edit is not an improvement until a number says so, against more than one reading (arXiv 2610.18813). The checks
+already measure each beat's GPU memory, draws and triangles on a phone and on the medium tier, each beat's frames, and
+how long each play and each shard took; they read them once against a budget and threw them away, and the phone's
+beats were not even kept as an artifact. Now:
+
+- every shard of main writes its numbers (`python3 tools/metrics.py collect`, an artifact `metrics-<shard>`), the
+  phone's beat counts are kept with the medium tier's, and a job `metrics` appends one line per commit of main to
+  `metrics.jsonl` on the branch `check-metrics` (made from the runners' history the first time) and writes the commit's
+  numbers against the trend in the run's summary. It tells; it does not fail the run;
+- `python3 tools/metrics.py trend [--last N]` holds each number against the median of the ten commits before it: a
+  regression is worse by more than max(3 MADs, 5 %), and one that holds over the next commit is a shift. What holds still
+  from run to run is held (a shard's highest beat GPU memory, its draws and triangles summed); a beat's own count swings
+  by a third as the crowd moves through it, and times wander with the runner, so those are told, not failed on.
+
+Backfilled when it was built: 405 commits of main (16 November to 10 December 2026), 149,707 numbers, from each run's
+shard times (90 days of jobs) and the budget and hitch artifacts still kept (30 days). Over the last 60 commits it
+flags 4, all one shift: the medium tier's frame 7 triangles (`budgetm3`, summed over its beats) rose 5 to 9 % across
+far-tone (17d5d78a), car-radio (b278fca6, held over the next commit), cam-ceiling (87ace827) and main-red-5 (2d757bcd),
+to 78.7 million against 71.6 before them. That ledger is also the fitness signal an evolutionary search over the
+page's settings (ShinkaEvolve, OpenEvolve) would need; none is run yet.
 
 ## 4. The playbook
 
-(docs/LESSONS.md: landed separately.)
+AGENTS.md was grown by hand, a paragraph per incident, to 391 lines and 34,000 bytes: every session reads all of it,
+and a lesson's cause, its bites and its enforcement were mixed into the instruction. docs/LESSONS.md is now the ledger,
+the ACE way: 28 lessons, each with an id, its cause, where it bit and what enforces it, changed only by itemised deltas
+(add, bite, enforce, retire), never rewritten whole. When it was made, 18 were held by a static check, 6 by a browser
+check or a tool (the job runner, the players' query), and 4 by prose alone, each owed a check: a batch of scripted
+edits landing whole (L02), a pose laid over an animation (L05), a check passing on no input (L09), a spread over a large
+array (L28).
+
+AGENTS.md is curated against it: a lesson fully held by a static check keeps one line, pointing to its check and its
+ledger id, with the failure mode kept (what broke and who heard it). Most of AGENTS.md is process that no check holds
+(how to land, how long a check takes, what the owner asked for), so the cut is small: the first proposal takes it from
+34,393 to 33,757 bytes (−1.8 %), in four bullets (the audio thread, the seams, meshopt, other games' names) and one
+sub-bullet (a comment mid-line). It is the owner's rule file, so the diff goes to the coordinating session before it
+lands.
 
 ## 5. Players as the outer signal
 
-(`tools/players.py`, docs/PLAYERS.md: landed separately.)
+The checks say whether the page does what we meant; players say whether we meant the right thing. The page reports to
+PostHog (web/telemetry.js, docs/OBSERVABILITY.md). `python3 tools/players.py` asks it, read only, with HogQL, and writes
+docs/PLAYERS.md and docs/players.json: over the last 30 days, on the published hosts, desktop and phone apart, the
+funnel per visitor (opened, a view loaded, began the story, each frame reached, the last card, and the two ways into
+the walk), where a story stops, what fails players (failed loads and why, script errors, lost WebGL contexts, a page
+that died on screen) and the game's load times. It never writes to PostHog, and writes no id, place or address to
+the repository: counts only.
+
+What it found on 10 December 2026, the 30 days before:
+
+- **Most of the data is ours.** 19,761 of 28,330 events and 1,304 of 1,432 visitors came from localhost on a software
+  renderer: harness pages, including 2,486 of the 2,520 "lost WebGL contexts". Main's page sends nothing from
+  localhost (checked with its own harness: 0 requests in 25 s), so these are other machines running an older build. The
+  tool counts the published hosts only: 103 visitors, 61 on a phone and 42 on a desktop (docs/LESSONS.md L27).
+- **A third never see the game.** A view loaded for 69 % of phone visitors and 60 % of desktop ones. Most failed loads
+  are "closed": the visitor left during the load, whose median is 17.3 s on a phone and 12.9 s on a desktop, and whose
+  90th percentile is 31.7 s and 50.8 s.
+- **The story is lost at frame 1.** 31 % of phone visitors and 29 % of desktop ones began the story. Of the 31 who
+  began, 8 reached frame 2 and 4 the last card. On a desktop the 10 who stopped at frame 1 had left it for the walk
+  (their last action "walked"); on a phone the 13 who stopped there did nothing after "begin" (the page closed, or
+  died). More visitors went on foot from a menu (57 % of phones, 43 % of desktops) than began the story.
+- **Phones lose the page.** 11 % of phone visitors had a page die on screen (crash, reported by their next load), and
+  16 % lost the WebGL context (at "walk", "decoded", "held", the late trees). Desktop errors are shaders that did not
+  link: "texture image units count exceeds" on 4 visitors, and `useProgram` refused (0x502) after the first frame.

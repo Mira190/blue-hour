@@ -1,0 +1,179 @@
+# Lessons
+
+The playbook's ledger (docs/LEARNING.md, "The playbook"). AGENTS.md says what to do; this says why, item by item: each
+lesson has an id, the cause it came from, where it bit, and what enforces it now. Lessons are kept the way ACE keeps a
+playbook (arXiv 2510.04618): by small deltas, never by rewriting the whole, and never shortened at the cost of the
+failure mode. Whole rewrites collapse a playbook, and short summaries drop exactly the failure modes that made a lesson
+worth having.
+
+**Updating it.** Each change to this file is a delta of one of four kinds, in the commit that warrants it:
+- *add* a lesson, with the next free id;
+- *bite* an existing one: add a commit or issue to its "bit";
+- *enforce* one: name the check that now holds it, and run its counterexample in `tools/mutants/`;
+- *retire* one: say why it no longer applies, and keep the entry.
+
+Ids are never reused. A lesson whose "enforced by" is a static check of `tools/check.sh` is held by the machine; AGENTS.md
+then keeps one line pointing to it. A lesson held by a browser check is held only on the runners and only where the
+router plays that check. A lesson held by nothing but prose is still owed a check.
+
+Bit: commits are this repository's (its history starts at the split, 6b4f8a58, 5 December 2026); earlier bites are
+named by issue, or by "the owner's iPhone" where the report is all we have.
+
+### L01 A comment's aside in the middle of a line comments out the code after it
+- **Cause:** scripted exact-string replacements put a `// ...` aside in the middle of a line; everything after it on
+  that line became a comment.
+- **Bit:** the game's script, five times before the split.
+- **Enforced by:** static `midline` (`tools/midline_comment.py`). Counterexample: `static.midline`.
+
+### L02 A batch of scripted edits lands whole, or is seen to fail
+- **Cause:** one script asserted every anchor. One anchor was wrong (typed from memory, made stale by an earlier edit in
+  the same batch, or a pair that changed nothing), so the script stopped before writing anything. The commands chained
+  after it ran anyway, against the old file, and the still that followed "passed" on code that had never changed.
+- **Bit:** several sessions, November 2026.
+- **Enforced by:** prose (AGENTS.md "Checking your own work"); partly by `tools/check_mutants.py`, which refuses an
+  anchor not found exactly once. Owed a check.
+
+### L03 Every sound is made on the audio thread on a phone
+- **Cause:** iOS plays Web Audio in blocks of 2.7 ms. Anything a sound waits on from another thread (an AudioWorklet, a
+  ScriptProcessorNode, a second AudioContext, a media element brought into the context, a long convolution) is starved
+  by a busy page, and heard as crackle.
+- **Bit:** the owner's iPhone, twice: the Stop's AudioWorklet, then the reverbs' long convolutions.
+- **Enforced by:** static `audio_thread` (`tools/audio_thread_check.py`) and the `audio` target. Counterexamples:
+  `static.audio_thread`, `audio.hold`.
+
+### L04 On an iPhone a late render is noise, not a click
+- **Cause:** the page's audio thread and the output are a ring apart, in two processes, with one 2.7 ms block in hand.
+  iOS 27 plays the output's stale buffer for a block that came late (WebKit bug 320149), so a lighter graph does not
+  fix it: what loads, compiles or uploads under a sound does. `snd_stall` and `snd_xrun` read zero through an opening
+  the owner heard break; only the probe (`snd_lag`) reads it.
+- **Bit:** the owner's iPhone, the third time on the opening (issue 166).
+- **Enforced by:** the `audio` target (`tools/opening_audio.js`); held on the runners only, and the issue stays open
+  until the owner has heard it.
+
+### L05 A pose laid over an animation is taken off before the next frame
+- **Cause:** a bone turned after the mixer had posed it, in a clip that does not key that bone (or a frame with no
+  time in it: a stopped world, a paused game), was turned again on top of itself every frame and wound round.
+- **Bit:** an old woman's back; the guide dog's head, turned to look at you.
+- **Enforced by:** prose and stills (five seconds of stills with time held). Owed a check: a pose held N frames with
+  dt = 0 must come back unchanged.
+
+### L06 The walking grid is not the picture
+- **Cause:** `nav.floorAt` answers from the walk's own solids, which are simpler than what is drawn. Round Hachiko's
+  bed they are one raised block a metre wider than the stone, so a seated man sat in the air, while a check that asked
+  the same grid passed.
+- **Bit:** the owner's still (issue 171).
+- **Enforced by:** `tools/drawn_seat.js` (a ray down through the drawn meshes), in the story's and the walk's plays.
+
+### L07 A second camera is not the screen's, and a picture that is kept keeps what was wrong in it
+- **Cause:** three.js gives a cube camera a field of view of −90. The guide's whiskers took their width from
+  `projectionMatrix[1][1]`, were thrown over a third of the cube's sky at the half float's ceiling, and the roof's
+  glass mirrored it, black. The harness left the cube's draws out of the frames it skips, so no check saw it.
+- **Bit:** the owner's M3, after a play from the title (issue 203).
+- **Enforced by:** `tools/story_play.js` (reads the cube back; the roof with and without the glass); static `pmrem`
+  for the PMREM half.
+
+### L08 A check is evidence only while it can still fail
+- **Cause:** `car_rail`'s drives never reached the rail: the kerb held them short, and the walls' world holds the rails
+  as well as the fence. Its switch, the fence off, let nothing through, so it passed with the rails' push removed.
+- **Bit:** `car_rail`, from 9 December 2026 (docs/CHECKS.md, "The ride's long poles"), until 10 December.
+- **Enforced by:** static `mutants` (`tools/check_mutants.py --listed`: a counterexample for every check) and
+  `.github/workflows/mutants.yml` (runs them).
+
+### L09 A check whose input can be absent passes on nothing
+- **Cause:** static `budget` checks only the plays kept in this clone (`.git/oe-budget`). A fresh clone or a runner has
+  none, and it passed with "0 kept plays" whatever the budgets said.
+- **Bit:** found by its counterexample, 10 December 2026.
+- **Enforced by:** its counterexample (`static.budget`) builds a play from the budgets' own readings. Owed: a check
+  that says "nothing checked" when nothing was.
+
+### L10 Long work is a job, never a child of the shell tool
+- **Cause:** the shell tool stops what it started, and everything under it: at 10 minutes in the foreground, 30 to 60
+  in the background, and at a worker's restart. Each stopped check started again from the beginning, and the browsers
+  it left behind slowed the next run's clock.
+- **Bit:** 20 commands stopped at that limit and 7 at worker restarts, 18 to 21 November 2026 (92 commands spent
+  killing strays).
+- **Enforced by:** `tools/check.sh` making itself a job (`tools/job.sh`), which refuses to start a second run.
+
+### L11 One browser at a time
+- **Cause:** a software-rendered page takes two to three of four cores. The story's clock runs on frames, so a
+  slower frame means a slower clock, and a check sharing the cores with two films ran 66 minutes, not 25, and failed
+  stuck.
+- **Bit:** November 2026 (docs/CHECKS.md, "A run is a job").
+- **Enforced by:** `tools/job.sh` (it refuses a second job and names a browser no job started).
+
+### L12 A harness answers in the dialogue box through tools/answer.js
+- **Cause:** a tap typed straight at `#gd-choices` came inside hud.js's 350 ms guard and was dropped.
+- **Bit:** main's walk2 (Nagi, then Saki).
+- **Enforced by:** static `answers`. Counterexample: `static.answers`.
+
+### L13 No harness judges a line by what the box has typed of it
+- **Cause:** a line read while it was still being typed out.
+- **Enforced by:** static `typed`.
+
+### L14 A harness that takes a car of the traffic asks the prompt which car it offers
+- **Cause:** the car in the next lane was taken for the taxi.
+- **Bit:** main's walk4.
+- **Enforced by:** static `take`.
+
+### L15 A warm-up waited on is given up on the wall's clock, not the world's
+- **Cause:** a hailer was dropped while still warming up, because the world's clock had run on.
+- **Bit:** main's walk4.
+- **Enforced by:** static `warmclk`. It prints nothing when it passes.
+
+### L16 No part's option is given twice in one `.create()`
+- **Cause:** the second key replaces the first: the night shift's clock was replaced by the ramen rush's minutes.
+- **Enforced by:** static `dupkeys`.
+
+### L17 A ride looks for the guard rails every half rail cell, or closer
+- **Cause:** a rail's end fell between two looks, across the door's way out.
+- **Bit:** ride2.
+- **Enforced by:** static `rail_step`.
+
+### L18 A harness's still is taken once the renderer has drawn what it set
+- **Cause:** a still copied the canvas before the frame it had set up was drawn.
+- **Enforced by:** static `stills` (`tools/drawn_still.js`).
+
+### L19 A shader that takes an object's frame from instanceMatrix takes it from batchingMatrix too
+- **Enforced by:** static `batchframe`.
+
+### L20 The first minute's films are held long enough to take in
+- **Bit:** issue 229.
+- **Enforced by:** static `films` (`tools/film_length.py`).
+
+### L21 No other game is named in the repository
+- **Cause:** the owner's rule (December 2026): a reference is described by its design, in our own words.
+- **Bit:** issues 293 and 300.
+- **Enforced by:** static `titles` (`tools/game_titles.py`).
+
+### L22 Every player-facing word is in three languages, and no word is under 14 px in Chinese or Japanese
+- **Enforced by:** static `i18n`, `i18ntext`, `cjkfloor` and `type_floor`.
+
+### L23 A new script under web/ has its part in contracts/parts.json
+- **Cause:** a name asked of a part that does not offer it fails only at run time, on the path that asks.
+- **Enforced by:** static `seams` (`tools/seams.py`; docs/SEAMS.md).
+
+### L24 A pack, a split model part or a cut district is never edited by hand: it is made again
+- **Cause:** stale packs, and hand-merged `.bin` files.
+- **Enforced by:** static `pack`, `pack_decode`, `parts` and `meshopt`.
+
+### L25 Everything built reads one ground, and the buildings are a fixed point of their passes
+- **Cause:** generators that sampled the ground for themselves left walls, fences and rails standing off it, or sunk
+  into it (issue 163).
+- **Enforced by:** static `levels`, `passes`, `heroground` and `herosolid`.
+
+### L26 A road piece is as wide as the survey has its carriageway
+- **Cause:** widths taken from a table by class (issue 196).
+- **Enforced by:** static `roadwidth`, `buslines` and `roadground`.
+
+### L27 Our own machines are not players
+- **Cause:** pages served on localhost, on a software renderer, reported to the players' telemetry. Over the 30 days to
+  10 December 2026 they sent 19,652 of 28,225 events and 1,297 of about 1,425 "visitors", including 2,156 lost WebGL
+  contexts. They came from other machines running an older build: main's own page sends nothing from localhost (checked
+  10 December).
+- **Enforced by:** `tools/players.py` counts the published hosts only, and says how much it left out.
+
+### L28 A spread over a large array overflows the stack
+- **Cause:** `Math.max(...list)` over a list as long as a big fault's cells threw a RangeError, and the check's own
+  FAIL report was lost (it still exited 1).
+- **Bit:** `tools/hero_ground.mjs`, under its counterexample at terrain scale 0.105 (10 December 2026).
+- **Enforced by:** nothing yet; 77 such spreads remain in tools/.
