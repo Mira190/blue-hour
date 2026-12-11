@@ -297,5 +297,29 @@
     "new": "a)}n.pixelStorei(e.UNPACK_ALIGNMENT,o.unpackAlignment);let t=h(o.image,!1,a.maxTextureSize)"
    }
   ]
+ },
+ {
+  "name": "static.night",
+  "check": "static/night",
+  "why": "a road deck's lamps lay their pools on the light map again, on the street under the deck (Route 246 under the Shuto, December 2026)",
+  "edits": [
+   {
+    "file": "web/night.js",
+    "old": "      if (i < nRoad && L.deck[i]) continue;",
+    "new": "      if (false) continue;"
+   }
+  ]
+ },
+ {
+  "name": "static.street_face",
+  "check": "static/street_face",
+  "why": "a face turned down takes the lamps' whole light: a soffit over them glows in their colour (the south exit over the Yamanote island, December 2026)",
+  "edits": [
+   {
+    "file": "web/night.js",
+    "old": "  const FACE_DOWN = 0.2;",
+    "new": "  const FACE_DOWN = 1.0;"
+   }
+  ]
  }
 ]
