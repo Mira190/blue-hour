@@ -338,7 +338,7 @@ else
       # (the flat and its furniture, placed and played on a desktop and a phone: docs/HOME.md, docs/FURNISH.md)
       web/game/home.js|web/game/furnish.js|web/game/furnikit.js|web/game/furnish.css|web/assets/home/*|tools/furnish_play.js|tools/home_play.js) static=1; [ "${f#tools}" = "$f" ] && page; add flat ;;
       web/game/game.js) static=1; page; add ride flat pursuit ;;
-      web/game/cardrive.js|web/game/helihome.js|web/game/seats.js|web/game/walkwire.js) static=1; page; add ride flat pursuit roads ;;   # (your own car, the taxis' fares, the Scramble's boxes: cut out of game.js)
+      web/game/cardrive.js|web/game/helihome.js|web/game/seats.js|web/game/walkwire.js|web/game/interact.js) static=1; page; add ride flat pursuit roads ;;   # (your own car, the taxis' fares, the Scramble's boxes: cut out of game.js)
       # (the city's voice on the walk: the screens' channel, the news, the phone's feed; played on a phone at night in ride)
       web/game/voice.js|web/game/feed.js|web/game/handset.js|tools/cityvoice_check.py) static=1; [ "${f#tools}" = "$f" ] && page; add ride ;;
       # (the walk's air challenges: the helicopter's courses and the parachute, their data and their harness; docs/AIR.md)
