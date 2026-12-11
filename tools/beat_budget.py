@@ -55,6 +55,11 @@ def beats(path):
         cv = s.get('canvas') or [1, 1]
         # the pixels the frame shades at least once, in canvases: every full-screen pass and every target the scene is drawn into
         s['px_x'] = round((s.get('pass_px', 0) + s.get('scene_px', 0)) / max(1, cv[0] * cv[1]), 2)
+        # the crowd's share apart (beat_count.js crowd_mb: the pictures of crowd characters loaded and drawn by nobody now):
+        # which of them a play has loaded is the play's, not the code's (issue 314)
+        for k in ('tex_mb', 'gpu_mb'):
+            if k in s and s.get('crowd_mb'):
+                s[k] = round(s[k] - s['crowd_mb'], 1)
         b = out.setdefault(beat_of(s), {})
         for k in SHOWN:
             v = s.get(k)
