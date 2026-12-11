@@ -240,12 +240,19 @@ window.OEPursuit = (function () {
       return tierOf({ minute: ctx.minute(), rain: ctx.rain(), traffic: ctx.traffic(me.x, me.y) });
     }
     // a flight away from you: a place the map names, a trip of `trip` m by road from `from`, the farthest from you first
+    // (the places a trip of that length can reach, by the straight line to them (a way by road is never shorter), the likeliest
+    // first: for a flight away from you the farthest from you, else the one nearest the trip's middle. Tried six in random order,
+    // on a phone, whose district's roads reach few of the places the map names, every one of a taxi's ways failed and its
+    // phone rang for nothing, or a tail began nothing: the phone's runs of 11 December)
     function wayFrom(from, trip, awayFrom) {
-      const list = (ctx.places(from.x, from.y) || []).map(d => ({ d, far: awayFrom ? Math.hypot(d.at[0] - awayFrom.x, d.at[1] - awayFrom.y) : Math.random() * 100 }));
-      list.sort((a, b) => b.far - a.far + (Math.random() - 0.5) * 60);
+      const mid = (trip[0] + trip[1]) / 2 / 1.3;
+      const list = (ctx.places(from.x, from.y) || []).map(d => ({ d, line: Math.hypot(d.at[0] - from.x, d.at[1] - from.y) }))
+        .filter(q => q.line <= trip[1])
+        .map(q => Object.assign(q, { score: awayFrom ? -Math.hypot(q.d.at[0] - awayFrom.x, q.d.at[1] - awayFrom.y) : Math.abs(q.line - mid) + Math.random() * 40 }));
+      list.sort((a, b) => a.score - b.score);
       let tries = 0;
       for (const q of list) {
-        if (++tries > 6) break; // (a search by road each: a few, never every place the map names, in one frame)
+        if (++tries > 10) break; // (a search by road each: a few, never every place the map names, in one frame)
         const rt = ctx.route(from, q.d.at[0], q.d.at[1]);
         if (rt && rt.pts && rt.pts.length > 1 && rt.len >= trip[0] && rt.len <= trip[1]) return { rt, dest: q.d };
       }
