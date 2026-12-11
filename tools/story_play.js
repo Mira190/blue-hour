@@ -1238,6 +1238,17 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           await snap('1-seek-lost');
           console.log(`the first Stop, lost: ${JSON.stringify(L)}`);
           if (L.beat === 'seek' && L.led && (!L.lost || !L.turned || !L.lit || !/light|光/.test(L.how) || L.clash)) { errors.push(`the first Stop, lost in the seek: ${!L.lost ? 'not taken as lost' : !L.lit ? 'no light where she stands' : !L.turned ? 'the view not brought round to her' : L.clash ? `the mark's words ("${L.mark}") over the frames taken` : `the words do not say the light ("${L.how}")`}`); console.log(errors[errors.length - 1]); }
+          // (the Stop's time felt before it is counted: no digits while more than a minute is left, then the digits and the
+          // held world's light thinning over its last ninety seconds. Read now, then with its clock put on to thirty seconds
+          // left and put back. With ?stopclock=0 (the digits all through, as it was) this fails: the counterexample)
+          const C = await p.evaluate(async () => { const g = window.__game, st = g.story.state, stage = document.getElementById('game-stage'), small = () => document.querySelector('#g-story-goal small').textContent;
+            const fr = st.fr, t0 = st.t, early = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0) };
+            st.t = (fr.stop_s || 420) - 30; await new Promise(r => { let n = 4; const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); });
+            const late = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0) };
+            st.t = t0; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            return { early, late, back: small() }; });
+          console.log(`the first Stop, its clock: ${JSON.stringify(C)}`);
+          if (/\d:\d\d/.test(C.early.label) || C.early.end > 0 || !/\d:\d\d/.test(C.late.label) || !(C.late.end > 0.5)) { errors.push(`the first Stop's clock: ${/\d:\d\d/.test(C.early.label) ? `digits with minutes left ("${C.early.label}")` : !/\d:\d\d/.test(C.late.label) ? `no digits with thirty seconds left ("${C.late.label}")` : `the light not thinning at its end (--stop-end ${C.late.end})`}`); console.log(errors[errors.length - 1]); }
         }
         continue;
       }
