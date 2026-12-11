@@ -52,10 +52,10 @@ const TEXT = /\.(json|js|mjs|css|html|svg|txt)$/;
   // the long tasks before it could be played (downloading, decoding, building the city, compiling)
   const main = await p.evaluate(() => {
     const now = performance.now(), L = window.__long.filter(l => l[0] < now), G = window.__gaps.filter(g => g[0] < now);
-    const tot = l => Math.round(l.reduce((s, x) => s + x[1], 0)), max = l => Math.round(Math.max(0, ...l.map(x => x[1])));
+    const tot = l => Math.round(l.reduce((s, x) => s + x[1], 0)), max = l => Math.round(Array.from(l.map(x => x[1])).reduce((m, v) => Math.max(m, v), 0));
     return { n: L.length, ms: tot(L), max: max(L), gap: max(G), over100: G.filter(g => g[1] > 100).length };
   });
-  const dataIn = Math.max(0, ...[...seen.values()].map(v => v.t)); // the last file in before it could be played
+  const dataIn = Array.from([...seen.values()].map(v => v.t)).reduce((m, v) => Math.max(m, v), 0); // the last file in before it could be played
   await p.waitForTimeout(+(process.env.AFTER || 30000)); // what follows once it can be played
   const sum = (late) => { let n = 0, raw = 0, wire = 0; for (const v of seen.values()) if (v.late === late) { n++; raw += v.raw; wire += v.wire; } return { n, raw, wire }; };
   const a = sum(false), z = sum(true), mb = x => (x / 1e6).toFixed(1);

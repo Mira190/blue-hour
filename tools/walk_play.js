@@ -79,6 +79,8 @@
 //     notebook button does not open it with its page, or it does not close (finds.js; every thing: tools/finds_play.js);
 //   - the commissions: the koban by night from its square in photo mode is not kept on its note, not paid into the purse,
 //     or the notebook's Commissions tab does not show its print (commissions.js; every note: tools/commissions_play.js);
+//   - the calico: by day at Hachiko's plinth she is not made, or beside her a hand held out does not bring her (stray.js;
+//     her places, her food and where she leads: tools/stray_play.js);
 //   - at the karaoke box's door on Center Gai, the ramen shop's on the lane off it and the bar's in Nonbei Yokocho, a door is not built or does not offer
 //     to go in (karaoke.js, ramen.js; played through: tools/sitdown_play.js);
 //   - at Nonbei Yokocho's west lane (secrets.js) the lanes are not built, or standing in the lane the game does not know it,
@@ -736,6 +738,24 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         await gone('#g-book');
       }
       await p.evaluate(w => { const g = window.__game; g.setClock(w[0], w[1], w[2], w[3]); g.commissions && g.commissions.forget(); }, was);
+    }
+    { // the calico (stray.js; docs/STRAY.md): by day in the shade of Hachiko's plinth, made as you come near, sitting on
+      // what is drawn; beside her, a hand held out, and she comes to it; tools/stray_play.js plays her places, her food
+      // and where she leads
+      const was = await p.evaluate(() => { const g = window.__game; return [g.clock.y, g.clock.m, g.clock.d, g.clock.min]; });
+      const r = await p.evaluate(async () => {
+        const g = window.__game, S = g.stray; if (!S) return { why: 'no calico on the walk' };
+        g.setClock(g.clock.y, g.clock.m, g.clock.d, 10 * 60); for (let i = 0; i < 4; i++) g.frame(0.05);
+        const h = S.haunt(); if (h.id !== 'hachiko' || h.x == null) return { why: `at 10:00 her place is ${h.id}` };
+        g.spawn([h.x + 1.2 * Math.sin(h.h), h.y + 1.2 * Math.cos(h.h)], undefined, [h.x, h.y]);
+        for (let i = 0, w0 = Date.now(); Date.now() - w0 < 120000; i++) { g.frame(0.05); S.update(0.05); if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await new Promise(q => setTimeout(q, 25)); if (S.where() && i > 40) break; }
+        if (!S.where()) return { why: `she was not made at Hachiko's plinth (${JSON.stringify(S.state())})` };
+        const a = g.currentAction(); if (!a || !/hold out a hand/i.test(a.text)) return { why: `beside her nothing offers a hand (${a ? a.text : 'nothing'})` };
+        g.interact(); for (let i = 0; i < 80; i++) { g.frame(0.05); S.update(0.05); if (i % 10 === 9) await new Promise(q => setTimeout(q, 15)); }
+        const c = S.cat; return { d: +Math.hypot(c.x - g.player.x, c.y - g.player.y).toFixed(2), clip: c.clip };
+      });
+      if (r.why) fail(`the calico: ${r.why}`); else if (r.d > 1.0) fail(`the calico: a hand held out, and she did not come (${JSON.stringify(r)})`); else { ok(`the calico: by Hachiko's plinth at 10:00, a hand held out, she comes ${r.d} m from you (${r.clip})`); await shot('7k-calico'); }
+      await p.evaluate(w => { const g = window.__game; g.setClock(w[0], w[1], w[2], w[3]); if (g.stray) g.stray.forget(); }, was);
     }
     // somewhere to sit and watch the crossing (perch.js; docs/STORY.md "The walk", *Somewhere to sit*): beside the end of
     // Hachiko's wall, E (or a tap on the prompt) sits you on it; seated, the camera stands behind your shoulder and frames
@@ -1470,9 +1490,11 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const was = { mode: P.mode, x: P.x, y: P.y, z: P.z, h: P.h }, car = g.myCar() ? Object.assign({}, g.myCar().D.st) : null;
         // (and given back as it was, on foot where you stood, your car where it stood: the beats after this one begin from there)
         const back = () => { S.clear(); if (P.mode === 'car' && was.mode !== 'car') { const st = g.myCar().D.st; Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); g.exitCar(); } if (car) { const m = g.myCar(); Object.assign(m.D.st, car, { vx: 0, vy: 0, v: 0, speed: 0 }); m.C.place(car.x, car.y, car.z, car.h); } Object.assign(P, { x: was.x, y: was.y, z: was.z, h: was.h, speed: 0 }); g.advance(0.1); };
-        const tb = window.__taxiBehind(30), c = tb && tb.c; // (tools/taxi_behind.js)
+        // (tools/taxi_behind.js; a taxi that can go nowhere is not rung for, pursuit.js ringFor: then another, a few times)
+        let c = null, rang = false;
+        for (let k = 0; k < 4 && !rang; k++) { const tb = window.__taxiBehind(30); c = tb && tb.c; if (!c) break; rang = S.offer(); }
         if (!c) { back(); return { why: 'no taxi on the move to set your car behind' }; }
-        if (!S.offer()) { back(); return { why: 'the phone did not ring with a taxi ahead' }; }
+        if (!rang) { back(); return { why: 'the phone did not ring with a taxi ahead' }; }
         g.advance(0.1);
         const a = g.currentAction(), prompt = a ? a.text : '';
         if (!a || !/phone/i.test(prompt)) { back(); return { why: `E offers "${prompt}" with the phone ringing` }; }
@@ -1480,7 +1502,8 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         for (let i = 0; i < 40 && g.dlg.open && !g.dlg.hasChoices; i++) { g.dlg.next(); g.advance(0.1); }
         if (!g.dlg.hasChoices) { back(); return { why: 'the call has no choices' }; }
         g.dlg.choose(0);
-        for (let i = 0; i < 20; i++) g.advance(0.2);
+        // (your car stood where it was set while the taxi pulls away: left with its speed it ran into the taxi and the tail was made)
+        for (let i = 0; i < 20; i++) { Object.assign(g.myCar().D.st, { v: 0, speed: 0, vx: 0, vy: 0 }); g.advance(0.2); }
         const e = document.querySelector('#g-walk-where .chase'), panel = e && !e.hidden ? e.textContent.replace(/\s+/g, ' ') : '';
         const tail = { prompt, panel, job: !!S.job, dots: e ? e.querySelectorAll('.ch-dots i').length : 0 };
         back();

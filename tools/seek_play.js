@@ -107,7 +107,7 @@ const [,, out = '/tmp/seek-play', size = '1440x900'] = process.argv;
   // light thinning. STOP_CLOCK=0 (the page's ?stopclock=0, the digits all through) fails it: the counterexample)
   const C = await p.evaluate(async () => { const g = window.__game, st = g.story.state, stage = document.getElementById('game-stage'), small = () => document.querySelector('#g-story-goal small').textContent;
     const t0 = st.t, early = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0) };
-    st.t = (st.fr.stop_s || 420) - 30; await new Promise(r => { let n = 4; const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); });
+    const set = (st.fr.stop_s || 420) - 30; st.t = set; const t1 = performance.now(); await new Promise(r => { const f = () => (st.t > set + 0.1 || performance.now() - t1 > 60000 ? r() : requestAnimationFrame(f)); f(); }); // (read once the story's tick has run from there: tools/story_play.js)
     const late = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0) };
     st.t = t0; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     return { early, late }; });

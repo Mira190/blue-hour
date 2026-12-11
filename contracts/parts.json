@@ -22,6 +22,7 @@
    "for": "The story's engine: episodes, frames, the Stop, the dialogue and its log, the goals, the things of 1964, the walk's talk and the city's voice on it (its screens' channel, its news, the phone's feed).",
    "files": [
     "web/game/story.js",
+    "web/game/walkwire.js",
     "web/game/log.js",
     "web/game/goals.js",
     "web/game/past.js",
@@ -56,71 +57,48 @@
    ],
    "offers": {
     "OEFares": [
-     "create",
      "fare"
     ],
-    "OEFeed": [
-     "create"
-    ],
+    "OEFeed": [],
     "OEFurniKit": [],
     "OEFurnish": [],
     "OEGameModelText": [],
     "OEGameQuests": [],
-    "OEHappen": [
-     "create"
-    ],
+    "OEGameWalkWire": [],
+    "OEHappen": [],
     "OEHome": [
      "create"
     ],
-    "OEKoban": [
-     "create"
-    ],
+    "OEKoban": [],
     "OELocals": [
-     "CAST",
-     "create"
+     "CAST"
     ],
-    "OELocalsVoice": [
-     "create"
-    ],
+    "OELocalsVoice": [],
     "OELog": [
      "create"
     ],
-    "OELoose": [
-     "create"
-    ],
+    "OELoose": [],
     "OEPast": [
      "create"
     ],
     "OEPlaces": [
      "create"
     ],
-    "OEPursuit": [
-     "create"
-    ],
+    "OEPursuit": [],
     "OERegulars": [
      "create"
     ],
-    "OESite": [
-     "create"
-    ],
+    "OESite": [],
     "OEStopFX": [
      "create"
     ],
     "OEStory": [
      "create"
     ],
-    "OETaken": [
-     "create"
-    ],
-    "OETonight": [
-     "create"
-    ],
-    "OEVoice": [
-     "create"
-    ],
-    "OEWalk": [
-     "create"
-    ],
+    "OETaken": [],
+    "OETonight": [],
+    "OEVoice": [],
+    "OEWalk": [],
     "OEWalkTalk": [
      "create"
     ],
@@ -183,6 +161,134 @@
      "touch",
      "weather",
      "wharfById"
+    ],
+    "web/game/walkwire.js": [
+     "$",
+     "A",
+     "CR",
+     "EP0",
+     "G",
+     "H",
+     "KEEP",
+     "PLAYER_LOOKS",
+     "QC",
+     "S",
+     "U",
+     "W",
+     "WALK_INTRO",
+     "Wd",
+     "air",
+     "bike",
+     "bikeOn",
+     "blendFrom",
+     "bringCar",
+     "cam",
+     "camera",
+     "carAim",
+     "carBoxes",
+     "cars",
+     "chute",
+     "cine",
+     "cityId",
+     "clock",
+     "clockT",
+     "closeup",
+     "crowd",
+     "dlg",
+     "doorAt",
+     "driveTo",
+     "driverStep",
+     "farePlaces",
+     "fareRoute",
+     "fares",
+     "finds",
+     "fmtMin",
+     "gamepad",
+     "garageHere",
+     "happen",
+     "heli",
+     "heliLeft",
+     "inRoad",
+     "junctions",
+     "k",
+     "keepSign",
+     "kerbNear",
+     "koban",
+     "lib",
+     "locals",
+     "loose",
+     "makeRig",
+     "markV",
+     "marks",
+     "menuSync",
+     "msteer",
+     "myCar",
+     "nav",
+     "on",
+     "parkTitle",
+     "phone",
+     "phoneShow",
+     "photo",
+     "photoMode",
+     "player",
+     "playing",
+     "posts",
+     "presetTime",
+     "purseOf",
+     "pursuit",
+     "radio",
+     "realCast",
+     "reduced",
+     "regulars",
+     "replay",
+     "rideCar",
+     "rideGuard",
+     "rideSeat",
+     "roadNet",
+     "roads",
+     "save",
+     "sees",
+     "setClock",
+     "sexOf",
+     "show",
+     "site",
+     "stage",
+     "stageH",
+     "stageW",
+     "startWalk",
+     "story",
+     "storyFigure",
+     "taken",
+     "talkLine",
+     "toggleMenu",
+     "tonight",
+     "touch",
+     "trainNext",
+     "trains",
+     "uiOpen",
+     "vlib",
+     "voice",
+     "waitRun",
+     "walk",
+     "walkDate",
+     "walkDress",
+     "walkFilmReady",
+     "walkHour",
+     "walkLeft",
+     "walkPlace",
+     "walkTalk",
+     "walkUi",
+     "walkWas",
+     "walkWhere",
+     "wardrobe",
+     "wardrobeAhead",
+     "wardrobeMake",
+     "warmFor",
+     "ways",
+     "weather",
+     "whoGate",
+     "whoSync",
+     "world"
     ]
    }
   },
@@ -856,7 +962,6 @@
      "step",
      "stop",
      "streetOff",
-     "strike",
      "thump",
      "thunder",
      "traffic",
@@ -864,7 +969,6 @@
      "trainAt",
      "tune",
      "tunes",
-     "whistle",
      "wind",
      "world",
      "x",
@@ -1499,15 +1603,18 @@
     ],
     "OERamen": [],
     "OEShift": [],
-    "OEVending": []
+    "OEVending": [
+     "seatDrawn"
+    ]
    }
   },
   "finds": {
-   "for": "The field notebook on the walk: the street's small things (manhole covers, stickers, the cat, the shrine's fox, the old city's marks), made round you, noticed by looking or photographed, and the notebook's pages (docs/FINDS.md); and the photographs people ask for on the walk, their notes in the notebook (docs/COMMISSIONS.md).",
+   "for": "The field notebook on the walk: the street's small things (manhole covers, stickers, the cat, the shrine's fox, the old city's marks), made round you, noticed by looking or photographed, and the notebook's pages (docs/FINDS.md); and the photographs people ask for on the walk, their notes in the notebook (docs/COMMISSIONS.md); and the calico who keeps to the station's corners, met, fed and followed (docs/STRAY.md).",
    "files": [
     "web/game/findkit.js",
     "web/game/finds.js",
-    "web/game/commissions.js"
+    "web/game/commissions.js",
+    "web/game/stray.js"
    ],
    "checks": [
     "walk",
@@ -1519,6 +1626,9 @@
     ],
     "OEFindKit": [],
     "OEFinds": [
+     "create"
+    ],
+    "OEStray": [
      "create"
     ]
    }

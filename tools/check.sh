@@ -319,11 +319,12 @@ else
       web/i18n.js|web/i18n/*|web/game/cjk.css|tools/cjk_floor.py|tools/i18n_play.js|tools/i18n_node.js|tools/i18n_lint.py|tools/i18n_title.js|tools/i18n_check.py|cities/$MAP/i18n/*|web/data/$MAP/i18n/*|pipeline/i18n_text.py) static=1; add i18n ;;
       web/astc.js|web/astc-worker.js|tools/astc_check.js|web/bc7.js|tools/bc_check.py|tools/bc_encode.js) static=1; add astc launch mem ;;
       web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold ;;   # (the arms out of the body over the clips)
-      # (the far copies against the whole people: how the crowd's far copies are built, and the weather that wets both)
-      web/game/weather.js|tools/far_tone.js|tools/crowd_colour.js|pipeline/crowd_cast.py|pipeline/crowd_cast.mjs) static=1; [ "${f#web}" != "$f" ] && page; add hold ;;
+      # (the far copies against the whole people: how the crowd's far copies are built, the weather that wets both, and the
+      # street's light on both, night.js: soffit-light's facing parted them at night and no hold ran, December 2026)
+      web/game/weather.js|web/night.js|tools/far_tone.js|tools/crowd_colour.js|pipeline/crowd_cast.py|pipeline/crowd_cast.mjs) static=1; [ "${f#web}" != "$f" ] && page; add hold ;;
       # (how the page is loaded, kept and published: issue 116)
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
-      web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch ;;
+      web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
       pipeline/district.py|tools/mem_check.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
@@ -337,7 +338,7 @@ else
       # (the flat and its furniture, placed and played on a desktop and a phone: docs/HOME.md, docs/FURNISH.md)
       web/game/home.js|web/game/furnish.js|web/game/furnikit.js|web/game/furnish.css|web/assets/home/*|tools/furnish_play.js|tools/home_play.js) static=1; [ "${f#tools}" = "$f" ] && page; add flat ;;
       web/game/game.js) static=1; page; add ride flat pursuit ;;
-      web/game/cardrive.js|web/game/helihome.js|web/game/seats.js) static=1; page; add ride flat pursuit roads ;;   # (your own car, the taxis' fares, the Scramble's boxes: cut out of game.js)
+      web/game/cardrive.js|web/game/helihome.js|web/game/seats.js|web/game/walkwire.js) static=1; page; add ride flat pursuit roads ;;   # (your own car, the taxis' fares, the Scramble's boxes: cut out of game.js)
       # (the city's voice on the walk: the screens' channel, the news, the phone's feed; played on a phone at night in ride)
       web/game/voice.js|web/game/feed.js|web/game/handset.js|tools/cityvoice_check.py) static=1; [ "${f#tools}" = "$f" ] && page; add ride ;;
       # (the walk's air challenges: the helicopter's courses and the parachute, their data and their harness; docs/AIR.md)
@@ -357,6 +358,9 @@ else
       web/data/$MAP/hero/*) static=1; page; add ride finds ;;   # (and the notebook's things, set on what the hero levels draw)
       # (the field notebook on the walk: its things made, set on what is drawn, reached and noticed, on a desktop and a phone)
       web/game/finds.js|web/game/findkit.js|web/game/finds.css|tools/finds_play.js|tools/finds_survey.js|pipeline/finds.py) static=1; [ "${f#web}" != "$f" ] && page; add finds secrets ;;
+      # (the photographs asked for, and the calico: every note met and paid, every place of hers sat on what is drawn, fed and followed)
+      web/game/commissions.js|web/game/stray.js|tools/commissions_play.js|tools/stray_play.js) static=1; [ "${f#web}" != "$f" ] && page; add finds ;;
+      web/assets/animals/calico.*|blender/build_cat.py) static=1; asset "$f"; add finds ;;
       # (the hidden places on the walk: walked to, built, heard, noted and looked round in, on a desktop and a phone)
       web/game/secrets.js|web/assets/secrets/*|tools/secrets_play.js|pipeline/hidden.py) static=1; [ "${f#web}" != "$f" ] && page; add secrets ;;
       # (the pursuits on the walk: a taxi tailed, a snatcher chased, by the rides' driver on the traffic's lanes; the bicycle's
@@ -577,7 +581,10 @@ budgets_kept() {   # (static: the counts of each play whose pass is kept, agains
     python3 tools/beat_budget.py check "$f" "$(basename "$f" .jsonl | sed 's/.*-//')" --map "$MAP" | grep '^FAIL' && return 1
     n=$((n + 1))
   done
-  echo "ok   $n kept plays' beats within their budgets"
+  # (and every beat as last measured, which every clone has: a fresh clone or a runner keeps no play, and the check said
+  # "0 kept plays" and passed on anything, 10 December 2026; docs/LESSONS.md L09)
+  python3 tools/beat_budget.py recorded --map "$MAP" | grep '^FAIL' && return 1
+  echo "ok   $n kept plays' beats within their budgets, and every beat as last measured"
 }
 # the story as an iPhone plays it (390 x 844 at three pixels to the point, the low tier, its user agent), every still's
 # frame counted: each beat against a phone's budget. One frame in sixty drawn: the stills' frames are drawn whole
@@ -973,7 +980,7 @@ run_pursuit() {   # the pursuits on the walk, each to a win and to every way of 
   local c ok=1
   for c in 1440x900:blue:rain 390x844:night:clear; do
     set -- ${c//:/ }
-    if ! STILLS=0 timeout 3000 $X node tools/pursuit_play.js "$OUT/pursuit-$1" $1 $2 $3 >"$OUT/pursuit-$1.log" 2>&1; then ok=0; echo "FAIL pursuit ($1, $2, $3) $(grep '^FAIL\|pageerror' "$OUT/pursuit-$1.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pursuit-$1.log)"; fi
+    if ! STILLS=0 timeout 3600 $X node tools/pursuit_play.js "$OUT/pursuit-$1" $1 $2 $3 >"$OUT/pursuit-$1.log" 2>&1; then ok=0; echo "FAIL pursuit ($1, $2, $3) $(grep '^FAIL\|pageerror' "$OUT/pursuit-$1.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pursuit-$1.log)"; fi
   done
   [ $ok -eq 1 ] && echo "ok   pursuit $(grep -c '^ok' "$OUT/pursuit-1440x900.log") cases on a desktop in the rain and $(grep -c '^ok' "$OUT/pursuit-390x844.log") on a phone at night: $(grep -o 'tail won in [0-9.]* s' "$OUT/pursuit-390x844.log" | head -1), $(grep -o 'snatch caught by car in [0-9.]* s' "$OUT/pursuit-390x844.log" | head -1)"
   return 0
@@ -982,8 +989,12 @@ run_finds() {   # the field notebook's things, every one, on a desktop and a pho
   local sz ok=1
   for sz in 1440x900 390x844; do
     if ! timeout 2400 $X node tools/finds_play.js "$OUT/finds-$sz" $sz >"$OUT/finds-$sz.log" 2>&1; then ok=0; echo "FAIL finds  ($sz) $(grep '^FAIL\|pageerror' "$OUT/finds-$sz.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/finds-$sz.log)"; fi
+    # (the commissions, every note at its hour met and paid; the calico at her places, fed and followed: docs/COMMISSIONS.md, docs/STRAY.md)
+    for t in commissions stray; do
+      if ! timeout 1800 $X node tools/${t}_play.js "$OUT/$t-$sz" $sz >"$OUT/$t-$sz.log" 2>&1; then ok=0; echo "FAIL finds  $t ($sz) $(grep '^FAIL\|pageerror' "$OUT/$t-$sz.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/$t-$sz.log)"; fi
+    done
   done
-  [ $ok -eq 1 ] && echo "ok   finds  $(grep -o '[0-9]* things on what is drawn[^(]*' "$OUT/finds-1440x900.log" | head -1)on a desktop and a phone; the notebook opened, read and kept"
+  [ $ok -eq 1 ] && echo "ok   finds  $(grep -o '[0-9]* things on what is drawn[^(]*' "$OUT/finds-1440x900.log" | head -1)on a desktop and a phone; the notebook opened, read and kept; $(grep -c '^ok' "$OUT/commissions-1440x900.log") commission cases and $(grep -c '^ok' "$OUT/stray-1440x900.log") of the calico's"
   return 0
 }
 run_hold() {   # every cast avatar through every held clip: no limb in its own torso, no jerk (a minute)
@@ -1129,7 +1140,10 @@ rm -rf "$OUT/keep"
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
+    st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
+    st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
+    st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)
     st films films "the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)" '^FAIL|Error' python3 tools/film_length.py
     st titles titles "no other game named in the repository: a reference described by its design, not its title (issues 293, 300)" '^FAIL|Error' python3 tools/game_titles.py
     st batch batchframe - '^FAIL|Error' python3 tools/batch_frame_check.py   # (a shader taking an object's frame from instanceMatrix takes it from batchingMatrix too)

@@ -649,6 +649,18 @@ On the runners `guide4` took 15 min on run 48492943868, for 47 to 52 the day bef
 were played with the render skipped on run 48499485160, all passing: `walk2` 27 min (34 before), `ride2` 21 (25),
 `walk1` 27, `walk3` 10, `walk4` 17, `ride1` 17, `ride3` 32, `ride4` 38.
 
+### A branch's passes (11 December 2026)
+
+A branch's run after a merge of main played every check again whenever the branch had changed a file main changed too
+(`game.js`, say): main's change was not "main's as main has it" there, and without the pass's own count of the
+functions it ran, a change in its file reached every check. A branch's shards never kept their passes (only main's
+did, to share them), so the next run had only the file to judge by: a cut of `game.js` landing behind 55 commits of
+main played all its checks four times in a day, an hour each. Now a branch's shard that passes keeps its pass as a
+session does, uploaded as an artifact named by the attempt, and the plan of the branch's next run takes the passes of
+its last run that ended in success, every attempt's: a run that passed after a rerun of its failed shards is a pass,
+and each of its shards' own pass says what it read and ran. A shard that failed keeps none
+(`tools/branch_passes_check.py`, static, with its counterexample), so its check is played again.
+
 ### A merge queue, weighed
 
 GitHub's merge queue checks each queued pull request once, on a temporary branch holding main and those ahead of it

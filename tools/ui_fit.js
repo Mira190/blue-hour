@@ -138,7 +138,7 @@ function safeAudit(ins) {
     const own = [...e.childNodes].some(n => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.data)), btn = e.matches('button, input, summary, [role="button"]');
     if (!own && !btn) continue;
     let r = e.getBoundingClientRect();
-    if (own && !btn) { const rg = document.createRange(); rg.selectNodeContents(e); const q = [...rg.getClientRects()].filter(b => b.width > 1); if (!q.length) continue; r = { left: Math.min(...q.map(b => b.left)), right: Math.max(...q.map(b => b.right)), top: Math.min(...q.map(b => b.top)), bottom: Math.max(...q.map(b => b.bottom)) }; }
+    if (own && !btn) { const rg = document.createRange(); rg.selectNodeContents(e); const q = [...rg.getClientRects()].filter(b => b.width > 1); if (!q.length) continue; r = { left: Array.from(q.map(b => b.left)).reduce((m, v) => Math.min(m, v), Infinity), right: Array.from(q.map(b => b.right)).reduce((m, v) => Math.max(m, v), -Infinity), top: Array.from(q.map(b => b.top)).reduce((m, v) => Math.min(m, v), Infinity), bottom: Array.from(q.map(b => b.bottom)).reduce((m, v) => Math.max(m, v), -Infinity) }; }
     if (!(r.right > 0 && r.bottom > 0 && r.left < W && r.top < H) || inScroll(e)) continue;
     const t = 2, where = r.top < ins.top - t ? 'the notch' : r.bottom > H - ins.bottom + t ? 'the home bar' : r.left < ins.left - t ? 'the notch at the left' : r.right > W - ins.right + t ? 'the right end' : '';
     if (where) bad.push(`under ${where}: "${(e.innerText || e.textContent || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 40)}" (${name(e.parentElement)} > ${name(e)})`);

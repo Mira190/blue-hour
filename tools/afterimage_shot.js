@@ -79,7 +79,7 @@ const [,, out = '/tmp/afterimages', size = '1440x900'] = process.argv;
   }
   // time held entirely: ten frames with no time in them; the head's pose must stay as it is
   const held = await p.evaluate(() => { const f = window.__ai[0], hd = f.look[1], out = []; for (let i = 0; i < 10; i++) { f.face(window.__game.player.x, window.__game.player.y); f.animate(0); out.push(hd.quaternion.toArray()); } return out; });
-  const drift = Math.max(...held.map(q => Math.hypot(...q.map((v, k) => v - held[0][k]))));
+  const drift = Array.from(held.map(q => Math.hypot(...q.map((v, k) => v - held[0][k])))).reduce((m, v) => Math.max(m, v), -Infinity);
   console.log(`head turn: ${turn.filter(Boolean).length} poses over 5 s; held still, the head moved ${drift.toExponential(2)}`);
   if (!turn[0]) errors.push('no head bone found on the afterimage');
   if (drift > 1e-4) errors.push(`the head moved ${drift} with no time passing: a pose wound round`);

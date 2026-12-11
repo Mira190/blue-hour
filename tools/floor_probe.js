@@ -40,7 +40,7 @@ const [,, box, step = '0.6', zs = ''] = process.argv;
       const k = hit ? `${name(hit.object)} ${hit.object.geometry.attributes.position.count}v ud:${ud} [${m && m.name || ''} ${m && m.type} #${m && m.color ? m.color.getHexString() : ''} map:${m && m.map ? (m.map.name || (m.map.image && m.map.image.width) || 'y') : '-'} ${m && m.side}]` : '(none)';
       (out[k] = out[k] || { n: 0, z: [] }).n++; if (hit) out[k].z.push(+hit.point.y.toFixed(2));
     }
-    return Object.entries(out).map(([k, v]) => `${v.n}\t${k}\tz ${Math.min(...v.z)}..${Math.max(...v.z)}`).sort((a, b) => parseInt(b) - parseInt(a));
+    return Object.entries(out).map(([k, v]) => `${v.n}\t${k}\tz ${Array.from(v.z).reduce((m, v) => Math.min(m, v), Infinity)}..${Array.from(v.z).reduce((m, v) => Math.max(m, v), -Infinity)}`).sort((a, b) => parseInt(b) - parseInt(a));
   }, [x0, y0, x1, y1, +step, (zs ? +zs : 16) + 1.9]);
   console.log(r.join('\n'));
   await b.close();

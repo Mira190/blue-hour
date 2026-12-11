@@ -220,7 +220,7 @@ if (require.main === module) (async () => {
       const x = pl.x + Math.sin(k * Math.PI / 18) * r, y = pl.y + Math.cos(k * Math.PI / 18) * r, z = stand(x, y);
       if (z == null) continue;
       const D = []; for (let j = 0; j < 16; j++) D.push(open(x, y, z, j * Math.PI / 8, 6));
-      const lo = Math.min(...D), jb = D.indexOf(lo), back = jb * Math.PI / 8, side = Math.min(D[(jb + 4) % 16], D[(jb + 12) % 16]), u = up(x, y, z);
+      const lo = Array.from(D).reduce((m, v) => Math.min(m, v), Infinity), jb = D.indexOf(lo), back = jb * Math.PI / 8, side = Math.min(D[(jb + 4) % 16], D[(jb + 12) % 16]), u = up(x, y, z);
       if (lo < 0.6 && D[(jb + 8) % 16] > 5) {
         if (side > 4 && (!best.wall || lo < best.wall.back)) best.wall = { x, y, z, h: back + Math.PI, back: +lo.toFixed(2) };
         if (side < 1 && (!best.corner || lo + side < best.corner.back + best.corner.side)) best.corner = { x, y, z, h: back + Math.PI, back: +lo.toFixed(2), side: +side.toFixed(2) };

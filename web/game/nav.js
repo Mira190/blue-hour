@@ -1423,8 +1423,11 @@ window.OENav = (function () {
     // push a car's body circle (radius r, its bottom at z) out of the guard rails as drawn (addFences): a car driven at a
     // rail stops at it, as at a wall. Only the body's own step asks this (cars.js collide, follow); the queries that look
     // for a place at the kerb, the camera's and the sound's keep reading the world without the rails, as above (your own car set down at the kerb asks fenceHit, below, on its own). {x, y}
-    function pushFence(x, y, z, r, top = HEAD) {
-      return fence ? fence.depenetrate(x, y, r, z + KNEE, z + top) : { x, y };
+    // (bottom: where the body starts over its feet. A walker's starts at the knee, a lip under it stepped over; a car's
+    // starts at its body's underside, and a rail's lower bar at 0.4 m, at the knee's edge, went into the bonnet from the
+    // pavement: tools/car_rail.js, 11 December 2026)
+    function pushFence(x, y, z, r, top = HEAD, bottom = KNEE) {
+      return fence ? fence.depenetrate(x, y, r, z + bottom, z + top) : { x, y };
     }
     // move a walker whose feet are at z by (dx, dy), sliding along walls and round the cars
     // in `movers` (the traffic, which sets it) and the lamp posts and trunks in `posts`
@@ -1476,6 +1479,27 @@ window.OENav = (function () {
       if (bt > g) g = bt;
       const k = cellOf(x, y);
       if (k >= 0 && pierAt(k) > g) g = pierAt(k);
+      for (const s of stripsAt(x, y)) { const h = stripHeight(s, x, y); if (h != null && h <= z + 0.5 && h > g) g = h; }
+      decksAt(x, y, h => { if (h <= z + 0.5 && h > g) g = h; });
+      const l = solid0.get(k);
+      if (l) for (let i = 0; i < l.length; i += 2) if (l[i + 1] <= z + 0.5 && l[i + 1] > g) g = l[i + 1];
+      return g;
+    }
+    // the lowest a camera's eye may be at (x, y) near height z. groundBelow is a flying body's: the top of any building or
+    // pier over the point, whatever its height, so a helicopter never comes down under a roof. An eye under a viaduct, a
+    // deck or a station's slab is not under a roof it must be lifted onto: photo mode's lens was put on the Ginza line's
+    // deck, 8 m over the street it was turned on (tools/stray_play.js). Here a solid wholly over the eye is a ceiling; one
+    // the eye is inside lifts it out over the top, as groundBelow does
+    function eyeGround(x, y, z) {
+      let g = isWater(x, y) ? 0 : Math.max(0, terrain(x, y));
+      const u = under(x, y);
+      if (u !== null && g > z + 0.5) g = Math.max(0, u);
+      const bt = col.topAt(x, y, z + 0.5, BUILDING);
+      if (bt > g) g = bt;
+      const P = col.prismAt(x, y, BUILDING); // (a prism(pi) object, or null: the highest solid over the point)
+      if (P && P.zlo <= z + 0.5 && P.zhi > g) g = P.zhi; // (the eye inside it: out over its top)
+      const k = cellOf(x, y);
+      if (k >= 0 && pierAt(k) > g && pierAt(k) <= z + 0.5) g = pierAt(k);
       for (const s of stripsAt(x, y)) { const h = stripHeight(s, x, y); if (h != null && h <= z + 0.5 && h > g) g = h; }
       decksAt(x, y, h => { if (h <= z + 0.5 && h > g) g = h; });
       const l = solid0.get(k);
@@ -1595,7 +1619,7 @@ window.OENav = (function () {
     // (a guard rail in a circle of radius r between zlo and zhi: what a car set down at the kerb asks, game.js parkClear,
     // so that your car called to the kerb is not set down with a rail through it)
     const fenceHit = (x, y, r, zlo, zhi) => !!fence && fence.overlap(x, y, r, zlo, zhi);
-    const api = { addFences, setCamSolids, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
+    const api = { addFences, setCamSolids, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, eyeGround, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
     return api;
   }
   // a ceiling's cells from triangles [[x, y, z] x 3] (local metres) over the square (ax, ay) to + n * cell: each cell keeps the

@@ -135,14 +135,15 @@
   "name": "static.budget",
   "check": "static/budget",
   "why": "a phone's first frame drawing 300 000 triangles over its budget (the far city built on a phone) and the budget not set again",
-  "run": "d=$(mktemp -d); for dev in phone desktop medium; do python3 -c \"\nimport json, sys\nB = json.load(open('tools/budgets/shibuya.json'))[sys.argv[1]]['beats']\nwith open(sys.argv[2], 'w') as f:\n    for n, b in B.items():\n        a = dict(b['at']); px = a.pop('px_x', 0)\n        f.write(json.dumps(dict(still='00-title' if n == 'title' else 'beat' + n.split()[1], fi=-1 if n == 'title' else int(n.split()[1]) - 1, canvas=[1, 1], pass_px=px, scene_px=0, **a)) + '\\n')\n\" $dev $d/$dev.jsonl && python3 tools/beat_budget.py check $d/$dev.jsonl $dev --map shibuya | grep '^FAIL' && exit 1; done; for f in \"$(git rev-parse --git-dir)\"/oe-budget/*.jsonl; do [ -e \"$f\" ] || continue; python3 tools/beat_budget.py check \"$f\" \"$(basename \"$f\" .jsonl | sed 's/.*-//')\" --map shibuya | grep '^FAIL' && exit 1; done; echo \"ok   every beat within its budget as last measured, and every kept play's\"",
+  "run": "python3 tools/beat_budget.py recorded --map shibuya",
   "edits": [
    {
     "file": "tools/budgets/shibuya.json",
     "old": "\"tris\": 805513,",
     "new": "\"tris\": 1105513,"
    }
-  ]
+  ],
+  "expect": "as last measured"
  },
  {
   "name": "static.governor",
@@ -258,9 +259,9 @@
   "why": "a hook given twice in one .create(): the second clock replaces the first, the night's minutes given the whole clock",
   "edits": [
    {
-    "file": "web/game/game.js",
-    "old": "fmt: fmtMin, clock: () => clock.min, on: () => !!walk && walkUi.walking });",
-    "new": "fmt: fmtMin, clock: () => clock.min, on: () => !!walk && walkUi.walking, clock: () => clock });"
+    "file": "web/game/walkwire.js",
+    "old": "fmt: g.fmtMin, clock: () => g.clock.min, on: () => !!g.walk && g.walkUi.walking });",
+    "new": "fmt: g.fmtMin, clock: () => g.clock.min, on: () => !!g.walk && g.walkUi.walking, clock: () => g.clock });"
    }
   ]
  },

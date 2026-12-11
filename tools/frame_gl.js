@@ -149,7 +149,7 @@ const SECONDS = +(process.env.SECONDS || 40), WAIT = +(process.env.WAIT || 8);
     if (t && t[k]) console.log(`${label} in a task: ${line(t)}`);
   }
   const emu = after.filter(r => r.emuWait > 0 && !(r.kind === 'frame' && r.plate));
-  if (process.env.EMU) { console.log(`EMU=${process.env.EMU}: frames and tasks of the player's that would wait on a link: ${emu.length}, ${Math.round(sum(emu, 'emuWait'))} ms in all; in frames ${Math.round(sum(emu.filter(r => r.kind === 'frame'), 'emuWait'))} ms, the worst frame ${Math.round(Math.max(0, ...emu.filter(r => r.kind === 'frame').map(r => r.emuWait)))} ms`); for (const r of emu.sort((a, b) => b.emuWait - a.emuWait).slice(0, 10)) console.log(`  ${line(r)}`); }
+  if (process.env.EMU) { console.log(`EMU=${process.env.EMU}: frames and tasks of the player's that would wait on a link: ${emu.length}, ${Math.round(sum(emu, 'emuWait'))} ms in all; in frames ${Math.round(sum(emu.filter(r => r.kind === 'frame'), 'emuWait'))} ms, the worst frame ${Math.round(Array.from(emu.filter(r => r.kind === 'frame').map(r => r.emuWait)).reduce((m, v) => Math.max(m, v), 0))} ms`); for (const r of emu.sort((a, b) => b.emuWait - a.emuWait).slice(0, 10)) console.log(`  ${line(r)}`); }
   const waited = after.filter(r => r.waitLink);
   console.log(`frames and tasks that touch a program still linking (a wait on a real GPU): ${waited.length}`);
   for (const r of waited.slice(0, 15)) console.log(`  ${line(r)}`);
@@ -202,6 +202,6 @@ const SECONDS = +(process.env.SECONDS || 40), WAIT = +(process.env.WAIT || 8);
     if (!frames.length) { console.log('FAIL: no frame of the player\'s was seen'); process.exit(1); }
     if (bad.length) { console.log(`FAIL: ${bad.length} of ${frames.length} frames over the caps: ${bad.slice(0, 4).join(' | ')}`); process.exit(1); }
     const fr = frames.map(r => r.fresh || 0);
-    console.log(`ok: ${frames.length} frames of ${what === 'walk' ? 'the walk\'s entry' : what === 'story' || process.env.PLAY ? 'the title, the tap and frame 1' : 'the title'}${size === '390x844' || phone ? ' on a phone' : ''} within the caps${process.env.EMU ? ` (links of ${process.env.EMU.split(',')[0]} ms)` : ''}: no link waited on, no readiness asked, no first use read, no link made in a frame; at most ${Math.max(...fr)} programs new to the screen a frame, ${Math.max(...frames.map(r => r.texMB))} MB of pictures`);
+    console.log(`ok: ${frames.length} frames of ${what === 'walk' ? 'the walk\'s entry' : what === 'story' || process.env.PLAY ? 'the title, the tap and frame 1' : 'the title'}${size === '390x844' || phone ? ' on a phone' : ''} within the caps${process.env.EMU ? ` (links of ${process.env.EMU.split(',')[0]} ms)` : ''}: no link waited on, no readiness asked, no first use read, no link made in a frame; at most ${Array.from(fr).reduce((m, v) => Math.max(m, v), -Infinity)} programs new to the screen a frame, ${Array.from(frames.map(r => r.texMB)).reduce((m, v) => Math.max(m, v), -Infinity)} MB of pictures`);
   }
 })().catch(e => { console.error(e); process.exit(2); });
