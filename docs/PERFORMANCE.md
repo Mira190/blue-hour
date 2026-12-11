@@ -4120,3 +4120,27 @@ the next days' telemetry: version 13's `jank` ledger (`sync_ms`, `new_progs`, `f
 57 MB roofs' photo (`buildings.js` `loadPhoto`, a 4096 px canvas sent again at each of its three stages) is still sent in
 the frame that first draws it. It cost 28 to 44 ms of a frame here, and its `tex_ms` on real GPUs will say whether it needs
 the upload queue.
+## The hero levels' programs (December 2026)
+
+The players' telemetry (docs/PLAYERS.md, 30 days to 10 December): 16 % of phones lost the WebGL context and 11 % had the
+page die on screen, every one an iPhone on the low tier. Each `gl_lost` that carried the page's programs (`progs`,
+`progs_10s`, `progs_new`) came after a burst of new ones: 231 to 304 held, 13 to 16 made in the ten seconds before, named
+for hero materials (`wall_hoard_joint`, `lamp_lens`, `metal_cap`) and people's bodies and heads. On iOS a program is a
+Metal library and its pipelines in the GPU process, which holds every tab's WebGL; `tools/mem_check.js` counts textures
+and buffers, not these.
+
+`tools/prog_census.js` lists a page's programs by name, what tells their cache keys apart, and the programs compiled from
+the text of another (three.js's `SHADER_NAME` line aside). On main it found 22 of a phone's 202 programs in the story to be
+copies: the hero levels keyed each material's program `hero|<level>|<material>` (hero.js), and the patch writes one of a
+handful of shaders. They are keyed now by the text the patch chain writes (world.js `byText`, made for the landmarks in
+issue 259), the name's key the fallback.
+
+| llvmpipe, the story after the late parts (`tools/prog_census.js`) | main | after |
+|---|---|---|
+| phone (390×844, low): programs / of a text compiled before | 202 / 22 | 170 / 0 |
+| desktop (1440×900, high): programs | 221 | 189 |
+| phone, the walk (`tools/mem_check.js`): programs / of a text compiled before | — | 134 / 0 |
+
+`tools/mem_check.js` fails a phone's load with a program compiled from a text another has (`MEM_DUP`, 0). Not measured:
+what a program holds in an iPhone's GPU process, and whether the lost contexts go with it; the telemetry's `gl_lost` after
+the deploy says (`progs`). Left open: the people's programs (two each, the dress's copy), the weather's options in the key.
