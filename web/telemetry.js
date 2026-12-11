@@ -40,7 +40,7 @@
 //   "posthog": PostHog's /batch/ capture API (a project's public key is meant to sit in page code);
 //   "jsonl":   { events: [...] } to a collector of your own (tools/telemetry_server.py, which writes
 //              JSON lines that tools/slo_report.py reads).
-// ?telemetry=debug logs each batch to the console instead of sending it; on localhost
+// ?telemetry=debug logs each batch to the console and never sends it to the project's endpoint; on localhost
 // ?telemetry=<url> sends jsonl to that url, even from an automated browser (tools/telemetry_check.js).
 'use strict';
 window.OETelemetry = (function () {
@@ -331,7 +331,12 @@ window.OETelemetry = (function () {
     if (stopped) { queue = []; return; }
     if (!queue.length) return;
     const events = queue; queue = [];
-    if (debug) { console.info('[telemetry]', events); if (!endpoint) return; }
+    if (debug) console.info('[telemetry]', events);
+    // (the project's own endpoint hears only from a published page that a person opened: never from a checkout served on
+    // this machine, an automated browser or a debug page, whatever the address asks. ?telemetry=debug went on to send,
+    // and the checks' pages, their deliberately lost contexts among them, were 70 % of the players' data: docs/LEARNING.md,
+    // "Players as the outer signal"; tools/telemetry_local_unit.js holds it)
+    if (endpoint === CONFIG.endpoint && (local || debug || navigator.webdriver)) return;
     let body;
     if (format === 'posthog') {
       // every "view" also goes as PostHog's standard $pageview, which its Web Analytics reads (visitors, pages,
