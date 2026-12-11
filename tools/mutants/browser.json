@@ -12,6 +12,22 @@
   "expect": "FAIL car_rail"
  },
  {
+  "name": "ride.pickup_box",
+  "check": "ride",
+  "why": "a pick-up given inside a junction's box: the ride stops short of the box beside a rail nobody looked for, its door onto it (ride_rails on main, December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "AT='[[345,-985]]' xvfb-run -a node tools/ride_rails.js",
+  "expect": "FAIL pick-ups inside a junction's box",
+  "edits": [
+   {
+    "file": "web/game/cardrive.js",
+    "old": "const offLimits = (line, s) => (SCR_AT.length && inScramble(line, s)) || inBox(line, s);",
+    "new": "const offLimits = (line, s) => (SCR_AT.length && inScramble(line, s)) || (inBox && false);"
+   }
+  ]
+ },
+ {
   "name": "story.framed",
   "check": "story",
   "part": "story1",
@@ -360,5 +376,21 @@
    }
   ],
   "expect": "the camera waited"
+ },
+ {
+  "name": "mem.hero_byname",
+  "check": "mem",
+  "why": "the hero levels' programs keyed by level and material name again: one shader compiled once a material, 22 programs more on a phone, each a Metal pipeline in an iPhone's GPU process (the players' lost contexts)",
+  "edits": [
+   {
+    "file": "web/game/hero.js",
+    "old": "      if (Wd.byText) Wd.byText(m);\n",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "DESK=0 xvfb-run -a node tools/mem_check.js shibuya",
+  "expect": "compiled from a text another program has"
  }
 ]

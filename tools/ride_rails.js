@@ -19,6 +19,21 @@ if (require.main === module) (async () => {
   let bad = 0;
   const blind = await p.evaluate(() => window.__rails.selfTest());
   if (blind) { console.log(`the rail check is blind: ${blind}`); bad++; }
+  // (no pick-up inside a junction's box, from a grid round the Scramble: a car is never stopped there, and given one it
+  // stopped short of the box beside a rail nobody had looked for, the door onto it; cardrive.js pickupNear)
+  { const r = await p.evaluate(() => {
+      const g = window.__game, J = g.junctions, out = { n: 0, bad: [] };
+      const inBox = (line, s) => { const L = g.roadNet.L[line]; if (J.inner && J.inner(line)) return true; for (const end of [0, 1]) { const a = J.armBy(line, end); if (a && (end ? L.len - s : s) < (a.back || 0) + 3) return true; } return false; };
+      for (let x = 250; x <= 560; x += 10) for (let y = -1130; y <= -900; y += 10) {
+        const st = g.nav.stand(x, y, g.nav.terrain(x, y) + 1.5, { rMax: 3 }); if (!st) continue;
+        const pl = g.pickupNear(st.x, st.y, st.z, 120); if (!pl) continue;
+        out.n++; if (inBox(pl.line, pl.s) && out.bad.length < 400) out.bad.push(`${x},${y} -> line ${pl.line} s ${pl.s.toFixed(1)}`);
+      }
+      return out;
+    });
+    if (r.bad.length) { console.log(`FAIL pick-ups inside a junction's box: ${r.bad.length} of ${r.n} (${r.bad.slice(0, 5).join('; ')})`); bad++; }
+    else console.log(`ok   ${r.n} pick-ups round the Scramble, none inside a junction's box`);
+  }
   for (const [x, y] of SPOTS.slice(0, +(process.env.SPOTS || SPOTS.length))) {
     const r = await p.evaluate(async ([x, y, hail]) => {
       const g = window.__game, R = window.__rails, st0 = g.nav.stand(x, y, g.nav.terrain(x, y) + 1.5, { rMax: 3 });

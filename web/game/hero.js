@@ -150,7 +150,13 @@ window.OEHero = (function () {
       // a face that gives light (a shop's light box, a lit sign, a lit window) is held under the picture's ceiling for a
       // face (world.js faceCap): bright, with its image still in it. Tubes, bulbs and lanterns are lights, and burn
       if (/^(glow|win)/.test(name) && Wd.faceCap) m.onBeforeCompile = Wd.faceCap(m.onBeforeCompile);
+      // keyed by the shader the patches above write (world.js byText), not by the level and the material's name: the
+      // patch writes one of a handful of shaders (a wall, a light, a window, a room, a shop's glow), and keyed by name each of
+      // a level's thirty-odd materials was a program of its own, compiled behind the title, and on an iPhone a Metal pipeline
+      // held in the GPU process: the players' lost contexts came after bursts of new programs (docs/PERFORMANCE.md, "The
+      // hero levels' programs"). The name's key stays as the fallback when the text cannot be read
       m.customProgramCacheKey = () => `hero|${h.id}|${name}|${own ? 'o' : ''}`;
+      if (Wd.byText) Wd.byText(m);
       if (/^ground/.test(name)) m.userData.paving = true;
       // (a room's floor is laid on the ground the city draws, a few centimetres over it: in front of it, as a landmark's paving is)
       if (/^room_floor/.test(name)) Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
