@@ -8,8 +8,9 @@ scene.json into landmarks.bin, game.bin, terrain.bin, places.bin and scene.bin.
 
 It also keeps each live city's district for phones (d/, pipeline/district.py: the same packs cut round the
 start) in step with them, and each live city's vis.bin (the occluder raster of pipeline/visibility.py, which the page's
-visibility sweep reads) and skyvis.webp (the sky its ground sees, pipeline/skyvis.py) in step with its
-buildings.json: made when missing or stale, and checked by --check.
+visibility sweep reads), skyvis.webp (the sky its ground sees, pipeline/skyvis.py) and night.json (the street
+lights, pipeline/night_lights.py) in step with its buildings.json and game.json: made when missing or stale, and
+checked by --check.
 
 buildings.bin is made for every city; the others for the live cities (cities/index.json
 less "parked") and for any city that already has one. The JSON stays the pipeline's source: every step
@@ -510,12 +511,14 @@ def main(argv):
     every = [(c, n) for c in (named or cities()) for n in packs(c)]
     sys.path.insert(0, os.path.join(ROOT, "pipeline"))
     import district
+    import night_lights
     import skyvis
     import visibility
     if check:
         bad = [(c, n[:-5] + ".bin", s) for c, n in every if (s := stale(c, n))]
         bad += [(c, "vis.bin", s) for c in vis_cities(named) if (s := visibility.stale(c))]
         bad += [(c, "skyvis.webp", s) for c in vis_cities(named) if (s := skyvis.stale(c))]
+        bad += [(c, "night.json", s) for c in vis_cities(named) if (s := night_lights.stale(c))]
         bad += [(c, "d/ (the phone's district)", s) for c in vis_cities(named) if (s := district.stale(c))]
         for c, n, s in bad:
             print(f"FAIL pack   {c}: {n} {s}; run python pipeline/pack.py {c}")
@@ -537,6 +540,11 @@ def main(argv):
     sky = [c for c in vis_cities(named) if named or skyvis.stale(c)]
     if sky:
         skyvis.main(sky)
+    # and its street lights (night.json, pipeline/night_lights.py), from its roads and what covers them: seconds. (A step that
+    # rewrote game.json's roads after the grading left it as it was: from 4 December to 10 December its roads were older.)
+    for c in vis_cities(named):
+        if named or night_lights.stale(c):
+            night_lights.write(os.path.join(DATA, c), json.load(open(os.path.join(DATA, c, "game.json"), encoding="utf8")))
     # and each live city's district for phones (d/, pipeline/district.py), cut from its packs: seconds
     cut = [c for c in vis_cities(named) if named or district.stale(c)]
     if cut:

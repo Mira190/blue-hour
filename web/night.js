@@ -165,15 +165,33 @@ void main() {
 
     // ------------------------------------------------------------ the lamps
     // x, y, z (local, the lamp head), colour, brightness, pool along (ux, uy) and its height
-    const L = { x: [], y: [], z: [], c: [], b: [], ux: [], uy: [], h: [], pole: [] };
+    const L = { x: [], y: [], z: [], c: [], b: [], ux: [], uy: [], h: [], pole: [], deck: [] };
     // a lamp h over its pole's foot. The foot stands on the ground drawn where the pole is (the game's 5 m grid where there
     // is one: what is walked and driven on), not at the height of the road's line beside it: a line's height is a chord
     // between its simplified points, and a pole set by it hung up to 3 m over the kerb or stood as deep in it, its head at
     // the road's surface (met by a car, and not seen). One more than 3 m off the ground is on a bridge's deck, and stays.
     const footGround = D.Tfine || D.T;
+    // What stands over the ground (night.json covers, pipeline/night_lights.py): the underside of the lowest deck or raised
+    // building over each 4 m cell. A lamp on the ground under one hangs from it, its head a little under the soffit, as the
+    // lights under an expressway or a station's box do: a lamp 10 to 12 m up stood its head inside the Shuto's deck and
+    // the JR box over Route 246, and only its pool showed, on the road under them (December 2026). Where the soffit is too
+    // low for a lamp to hang under it, none is set.
+    const CV = N.covers, cvCell = new Map();
+    if (CV) { const R = unpack(CV.runs), Z = unpack(CV.z); for (let i = 0, k = 0; i < R.length; i += 3) for (let c = 0; c < R[i + 2]; c++, k++) cvCell.set(R[i] * CV.nx + R[i + 1] + c, Z[k] / 10); }
+    const coverAt = (x, y) => { if (!CV) return null; const c = Math.floor((x - CV.x0) / CV.cell), r = Math.floor((CV.y1 - y) / CV.cell); return c < 0 || r < 0 || c >= CV.nx || r >= CV.ny ? null : cvCell.get(r * CV.nx + c) ?? null; };
+    const HANG = 0.6, HANG_MIN = 3.5; // the head this far under a soffit; and no lower over the ground
     const lamp = (x, y, z, c, b, ux, uy, h, pole) => {
-      if (footGround) { const g = S.terrainTri(footGround, x, y); if (Math.abs(z - h - g) <= 3) z = g + h; }
-      L.x.push(x); L.y.push(y); L.z.push(z); L.c.push(c); L.b.push(b); L.ux.push(ux); L.uy.push(uy); L.h.push(h); L.pole.push(pole);
+      let deck = true; // (a lamp on a deck: its pool is the deck's, not the street's under it)
+      if (footGround) { const g = S.terrainTri(footGround, x, y); if (Math.abs(z - h - g) <= 3) { z = g + h; deck = false; } }
+      if (!deck) {
+        const arm = pole * ARM, u = [coverAt(x, y), coverAt(x + uy * arm, y - ux * arm)].filter(v => v != null);
+        const soffit = u.length ? Math.min(...u) : null, foot = z - h;
+        if (soffit != null && soffit < z + HANG) {
+          if (soffit - HANG - foot < HANG_MIN) return;
+          h = soffit - HANG - foot; z = foot + h;
+        }
+      }
+      L.x.push(x); L.y.push(y); L.z.push(z); L.c.push(c); L.b.push(b); L.ux.push(ux); L.uy.push(uy); L.h.push(h); L.pole.push(pole); L.deck.push(deck);
     };
     const roads = [];
     for (let i = 0, k = 0; i < roadsI.length; i += 3) {
@@ -289,6 +307,7 @@ void main() {
     const EXP = new Float32Array(257);
     for (let i = 0; i <= 256; i++) EXP[i] = Math.exp(-i / 32);
     for (let i = 0; i < nL; i++) {
+      if (i < nRoad && L.deck[i]) continue; // (the map is a plan: a road deck's lamp lit the street under the deck, and a road's deck, decks.js, does not read the map. A footway's deck keeps its pools: a hero level's walkway reads them)
       const h = L.h[i], dir = L.ux[i] || L.uy[i], sa = (dir ? 1.1 : 0.8) * h, sc = (dir ? 0.6 : 0.8) * h;
       const ux = dir ? L.ux[i] : 1, uy = dir ? L.uy[i] : 0, arm = dir ? 1.6 * L.pole[i] : 0;
       const cx = L.x[i] + uy * arm, cy = L.y[i] - ux * arm; // the pool sits under the lamp's arm, out over the road
