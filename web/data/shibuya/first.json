@@ -183,8 +183,8 @@
    "data/shibuya/farcity.bin",
    "data/shibuya/farcity.json",
    "assets/far/far.json",
-   "data/shibuya/far.png",
    "data/shibuya/skyvis.json",
+   "data/shibuya/far.png",
    "assets/trees/trees.json",
    "assets/trees/trees_far.glb",
    "data/shibuya/d/setup.bin",
@@ -204,8 +204,6 @@
    "assets/people/R_clips_m.glb",
    "assets/people/R_clips_field_m.glb",
    "assets/people/R_Business_Male_06_m017.glb",
-   "assets/vehicles/railstock.json",
-   "assets/vehicles/railstock.glb",
    "assets/stop/stop.glb",
    "assets/people/R_Female_Adult_09_f011_grey_handbag.glb",
    "assets/people/R_Male_Adult_14_m017_grey.glb",
@@ -213,7 +211,8 @@
    "assets/people/R_Business_Male_02.glb",
    "assets/people/R_Business_Male_06_m024.glb",
    "assets/people/R_Construction_Male_05_m017_bare.glb",
-   "assets/people/R_Male_Adult_03_m008_grey.glb"
+   "assets/people/R_Male_Adult_03_m008_grey.glb",
+   "data/shibuya/loose.json"
   ],
   "d-low-3": [
    "assets/story/late/cue.mp3",
@@ -229,8 +228,8 @@
    "data/shibuya/farcity.bin",
    "data/shibuya/farcity.json",
    "assets/far/far.json",
-   "data/shibuya/far.png",
    "data/shibuya/skyvis.json",
+   "data/shibuya/far.png",
    "assets/trees/trees.json",
    "assets/trees/trees_far.glb",
    "data/shibuya/d/setup.bin",
@@ -248,8 +247,6 @@
    "assets/people/R_Male_Adult_11_m017.glb",
    "assets/people/R_clips_m.glb",
    "assets/people/R_clips_field_m.glb",
-   "assets/vehicles/railstock.json",
-   "assets/vehicles/railstock.glb",
    "assets/stop/stop.glb",
    "assets/people/R_Female_Adult_09_f011_grey_handbag.glb",
    "assets/people/R_Male_Adult_14_m017_grey.glb",
@@ -257,7 +254,8 @@
    "assets/people/R_Business_Male_02.glb",
    "assets/people/R_Business_Male_06_m024.glb",
    "assets/people/R_Construction_Male_05_m017_bare.glb",
-   "assets/people/R_Male_Adult_03_m008_grey.glb"
+   "assets/people/R_Male_Adult_03_m008_grey.glb",
+   "data/shibuya/loose.json"
   ]
  }
 }
