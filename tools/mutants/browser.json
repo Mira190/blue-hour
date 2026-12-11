@@ -204,7 +204,7 @@
   "edits": [
    {
     "file": "web/glcare.js",
-    "old": "try { onRestored(losses); }",
+    "old": "try { r = onRestored(losses); }",
     "new": "try { void losses; }"
    }
   ]
@@ -455,6 +455,38 @@
   "timeout": 1500,
   "run": "DESK=0 xvfb-run -a node tools/mem_check.js shibuya",
   "expect": "compiled from a text another program has"
+ },
+ {
+  "name": "mem.phone_restore",
+  "check": "mem",
+  "why": "a phone's lost context not made again in place: the ground, the landmarks and the map's cells left with no arrays to send, and the page loaded again",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "          if (refill(r.g, f)) made++; else {",
+    "new": "          if (false && refill(r.g, f)) made++; else {"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/phone_restore.js",
+  "expect": "loaded again|not drawn again"
+ },
+ {
+  "name": "mem.lost_death",
+  "check": "mem",
+  "why": "a phone's lost context not counted as a death: its next load as heavy as the one that died",
+  "edits": [
+   {
+    "file": "web/quality.js",
+    "old": "    if (!id || !lean(probe()) || document.hidden) return false;",
+    "new": "    if (true) return false;"
+   }
+  ],
+  "serve": true,
+  "timeout": 400,
+  "run": "xvfb-run -a node tools/lost_check.js",
+  "expect": "not one death|did not go lighter"
  },
  {
   "name": "mem.plate_still",
