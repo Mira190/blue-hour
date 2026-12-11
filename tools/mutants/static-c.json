@@ -384,5 +384,17 @@
     "new": "        if: always() && matrix.target != 'static' && github.event_name == 'push' && github.ref != 'refs/heads/main'"
    }
   ]
+ },
+ {
+  "name": "static.apron_kit",
+  "check": "static/apron_kit",
+  "why": "a bus shelter placed from its data onto the apron's carriageway, its posts in the bus lane (the east exit's apron, December 2026)",
+  "edits": [
+   {
+    "file": "cities/shibuya/apron_kit.json",
+    "old": "\"at\": [\n     521.14,",
+    "new": "\"at\": [\n     515.5,"
+   }
+  ]
  }
 ]
