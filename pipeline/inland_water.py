@@ -57,12 +57,7 @@ FLAT = {"pond", "lake", "reservoir", "basin", "water", "moat"}  # still water: o
 SEG_M = 4.0        # ring vertices this far apart at most (a channel's level changes along it)
 BANK_OUT_M = (2.5, 5.0, 8.0)  # a wall's bank: the highest ground this far outside it, on its own side
 SMOOTH_M = 80.0    # a channel's bank smoothed over this length along it (as built from the survey)
-# where a walled bank's street is read: past the band of the ground the page sets to the bank's own height (web/inland.js
-# raise(): every terrain cell within 1.25 cells of a ring), in cells of the terrain grid. Read nearer, the terrain the
-# pipeline keeps there is interpolated with the channel's own cells and not what is drawn: the bank followed it down a
-# metre under the street, and the walk rose from it to the street in a slab (the Shibuya River at 870,-1480, 11 December 2026).
-# tools/inland_check.py reads the same places
-BANK_STREET_CELLS = (1.5, 2.0, 2.5)
+from levels import BANK_STREET_CELLS  # noqa: E402  (where a walled bank's street is read: pipeline/levels.py)
 RELEVEL_SMOOTH_M = 20.0  # ... and as levelled again on the graded ground (--relevel): 80 m along a street on a slope left the
                          # Shibuya River's bank up to 1.3 m over the walk at one end of each stretch (tools/inland_check.py)
 BANK_RISE_M = 2.5  # a channel's higher bank (on a slope) at most this much over its lower one

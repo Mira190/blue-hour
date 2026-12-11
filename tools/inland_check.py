@@ -4,7 +4,7 @@ A channel's coping is drawn at its bank and its rail on that; the walk beside it
 (pipeline/levels.py Levels). When the streets were graded after the channels were levelled, the Shibuya River's banks
 were left a median 0.6 to 1.0 m over the walk beside them, and a coping and rail two metres high stood between every
 walker and the river. This reads each ring point's bank against the street beside it, past the band the page lays at the
-bank's own height (web/inland.js raise(): the 60th percentile at pipeline/inland_water.py BANK_STREET_CELLS, on its own
+bank's own height (web/inland.js raise(): the 60th percentile at pipeline/levels.py BANK_STREET_CELLS, on its own
 side; read nearer, the pipeline's terrain there is the channel's, not what is drawn), and fails a channel where more
 than LIMIT of its points stand more than HIGH over it or under it (the walk rising from the coping to the street in a
 slab, 11 December 2026), or its median is more than MEDIAN either way. Mend with
@@ -40,8 +40,7 @@ def main():
         print(f"inland: {a.city} has no walled channels")
         return
     G = levels.Levels(a.city)
-    import inland_water
-    OFFS = [k * G.cell for k in inland_water.BANK_STREET_CELLS]
+    OFFS = [k * G.cell for k in levels.BANK_STREET_CELLS]
     from shapely.geometry import Point, Polygon
     bad = []
     for b in bodies:
