@@ -370,7 +370,8 @@ thirty is drawn). So:
   on the flat roofs, docs/BUILDINGS.md). All four change nothing when run again.
 - A road piece is as wide as the survey has its carriageway, a bus runs its own line, and the planned area holds its
   own drives (docs/ROADS.md "From the base", issue 196). After a step that writes the roads of `game.json`
-  (`game_data.py`, `road_plan.py`): `python pipeline/road_width.py --city shibuya` (PLATEAU's surveyed carriageway,
+  (`game_data.py`, `road_plan.py`): first `python pipeline/bus_ways.py --city shibuya` (the bus terminals the city
+  names, bus-only: game_data has no service road), then `python pipeline/road_width.py --city shibuya` (PLATEAU's surveyed carriageway,
   `cities/shibuya/road_surface.json`, onto each piece: `cw`, `st`), `python pipeline/bus_lines.py --city shibuya` (each
   bus route's ordered line, `cities/shibuya/bus_lines.json`, onto the pieces: `bl`), `python pipeline/bounds.py --city
   shibuya` and `game_text.py` (the area with room for the drives), then `pipeline/pack.py`; `tools/road_plan.sh` runs

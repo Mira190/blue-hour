@@ -396,5 +396,17 @@
     "new": "\"at\": [\n     515.5,"
    }
   ]
+ },
+ {
+  "name": "static.busways",
+  "check": "static/busways",
+  "why": "the bus terminals left out of the road graph again: game_data's classes have no service road, and every line ended at the terminal's edge (Shibuya's east exit, December 2026)",
+  "edits": [
+   {
+    "file": "pipeline/bus_ways.py",
+    "old": "    terms = C.cfg.get(\"game\", {}).get(\"road_plan\", {}).get(\"terminals\", [])",
+    "new": "    terms = []"
+   }
+  ]
  }
 ]

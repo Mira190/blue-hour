@@ -142,7 +142,7 @@
    "to": "六本木ヒルズ",
    "by": "東京都交通局",
    "track_m": 918,
-   "on_pieces_m": 803,
+   "on_pieces_m": 1006,
    "stretches": 1
   },
   {
@@ -151,7 +151,7 @@
    "to": "",
    "by": "東京都交通局",
    "track_m": 838,
-   "on_pieces_m": 681,
+   "on_pieces_m": 697,
    "stretches": 1
   },
   {
@@ -169,7 +169,7 @@
    "to": "",
    "by": "東京都交通局",
    "track_m": 1035,
-   "on_pieces_m": 974,
+   "on_pieces_m": 990,
    "stretches": 1
   },
   {
@@ -205,7 +205,7 @@
    "to": "田町駅前",
    "by": "東京都交通局",
    "track_m": 1465,
-   "on_pieces_m": 1462,
+   "on_pieces_m": 1665,
    "stretches": 1
   },
   {
@@ -214,7 +214,7 @@
    "to": "",
    "by": "東京都交通局",
    "track_m": 1453,
-   "on_pieces_m": 1311,
+   "on_pieces_m": 1327,
    "stretches": 1
   },
   {
@@ -367,7 +367,7 @@
    "to": "洗足駅",
    "by": "東急バス",
    "track_m": 1102,
-   "on_pieces_m": 1209,
+   "on_pieces_m": 1191,
    "stretches": 1
   },
   {
@@ -376,11 +376,20 @@
    "to": "渋谷駅東口",
    "by": "東急バス",
    "track_m": 1091,
-   "on_pieces_m": 1051,
+   "on_pieces_m": 1067,
    "stretches": 1
   },
   {
    "line": 42,
+   "ref": "渋72",
+   "to": "五反田駅",
+   "by": "東急バス",
+   "track_m": 1374,
+   "on_pieces_m": 1443,
+   "stretches": 1
+  },
+  {
+   "line": 43,
    "ref": "丘を越えてルート",
    "to": "",
    "by": "渋谷区コミュニティバス",
@@ -389,7 +398,7 @@
    "stretches": 1
   },
   {
-   "line": 43,
+   "line": 44,
    "ref": "丘を越えてルート",
    "to": "",
    "by": "渋谷区コミュニティバス",
@@ -398,7 +407,7 @@
    "stretches": 1
   },
   {
-   "line": 44,
+   "line": 45,
    "ref": "春の小川ルート",
    "to": "",
    "by": "渋谷区コミュニティバス",
@@ -407,7 +416,7 @@
    "stretches": 1
   },
   {
-   "line": 45,
+   "line": 46,
    "ref": "神宮の杜ルート",
    "to": "渋谷駅ハチ公口",
    "by": "渋谷区コミュニティバス",
@@ -416,7 +425,7 @@
    "stretches": 1
   },
   {
-   "line": 46,
+   "line": 47,
    "ref": "神宮の杜ルート",
    "to": "渋谷駅ハチ公口",
    "by": "渋谷区コミュニティバス",
@@ -425,7 +434,7 @@
    "stretches": 1
   },
   {
-   "line": 47,
+   "line": 48,
    "ref": "神宮の杜ルート",
    "to": "渋谷駅ハチ公口",
    "by": "渋谷区コミュニティバス",
@@ -434,7 +443,7 @@
    "stretches": 1
   },
   {
-   "line": 48,
+   "line": 49,
    "ref": "神宮の杜ルート",
    "to": "渋谷駅ハチ公口",
    "by": "渋谷区コミュニティバス",
@@ -443,21 +452,21 @@
    "stretches": 1
   },
   {
-   "line": 49,
+   "line": 50,
    "ref": "渋88",
    "to": "新橋駅前",
    "by": "都営バス",
    "track_m": 1709,
-   "on_pieces_m": 1613,
+   "on_pieces_m": 1816,
    "stretches": 1
   },
   {
-   "line": 50,
+   "line": 51,
    "ref": "渋88",
    "to": "渋谷駅前",
    "by": "都営バス",
    "track_m": 1607,
-   "on_pieces_m": 1486,
+   "on_pieces_m": 1502,
    "stretches": 1
   }
  ]

@@ -18,6 +18,7 @@ pack() { python3 pipeline/pack.py > "$OUT/pack.log" 2>&1 || { tail -5 "$OUT/pack
 # (what the walls and widths measure starts again from nothing; the pieces no car can climb, which tools/car_edges.js
 # measures and pipeline/road_steep.py writes, are kept: nothing here measures them again)
 python3 -c 'import json,sys; p=sys.argv[1]; m=json.load(open(p)); json.dump({"source":"","cut":[],"off":[],**{k:m[k] for k in ("steep","steep_source") if k in m}},open(p,"w"))' "cities/$c/road_measured.json"
+python3 pipeline/bus_ways.py --city "$c"   # (the bus terminals' ways, bus-only: before the plan reads the graph)
 python3 pipeline/road_plan.py --city "$c" > "$OUT/plan0.log"; sed -n 1,2p "$OUT/plan0.log"
 python3 pipeline/landmarks.py --city "$c" > "$OUT/landmarks.log"; tail -1 "$OUT/landmarks.log"
 pack

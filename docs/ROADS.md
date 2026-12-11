@@ -264,6 +264,27 @@ takes the piece with its line's next step (`junctions.js` `choose`); where its l
 what the lines were read over) it takes up a line that goes on from there, and failing that keeps to the bus streets
 as before. The look-ahead that chooses a car's exit two junctions on was not told the car was a bus: it is now.
 
+### The bus terminals (`pipeline/bus_ways.py`, December 2026)
+
+No bus terminal was in the road graph: `game_data.py` makes the pieces from Overture's segments of the classes a car
+drives, and a service road is none of them, while a terminal is mapped as service ways only (OpenStreetMap
+`highway=service`, `access=private` or `no`, `psv=yes` or `bus=yes`). At Shibuya's east exit the Toei lines (渋88,
+学03, 田87, 都06, 都01, RH01) come in off Meiji-dori under the Ginza line's station, run round the apron past their
+stops and go out again; in the game every line ended at the terminal's edge and the apron stood empty.
+`pipeline/bus_ways.py` lays the terminals the city names (`city.json` `game.road_plan.terminals`: `[x, y, r, why]`)
+from `roads_osm.json`: the service ways a `route=bus` relation runs along that are tagged for buses, and those joined
+to them, not a bay along a street (`service=busstop`, the street's own stop). Each run between junctions becomes one
+piece `{c: service, b: 1, bw: 1, tb: shut at every hour}`: the timed-access rule `junctions.js` already reads, so no
+car is made on it or turns into it while another way is open and the rides' router keeps off it, and a bus on its
+line takes it. Where a terminal's way ends with no other there it is joined to the nearest open street within 20 m,
+which is split at that point (its second half appended, so no other piece's index moves). It runs first in
+`tools/road_plan.sh`. Shibuya: the east exit's terminal, 9 ways in one piece of 220 m, its mouths on Meiji-dori's two
+carriageways; 渋88, 田87 and RH01 run it, and the stop at the north shelters (OSM's 56) serves them. Junction ids are
+unchanged (801, the Scramble, and its neighbours are met before the split pieces); one junction more, at the
+mouth. The west exit's terminal under Mark City is not laid yet: the game's measure cuts its way at a wall, and taken in
+it closed three of the west exit's streets with it (`tools/road_net_dump.js`). Checked by static `busways` (the pieces
+are what the terminals' ways make now).
+
 ### The drives (`pipeline/road_routes.py`, `pipeline/bounds.py`)
 
 The plan's check held that every place a drive is asked to can be reached from every other, anywhere on the map.
