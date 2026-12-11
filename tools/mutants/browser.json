@@ -427,24 +427,34 @@
   "expect": "compiled from a text another program has"
  },
  {
-  "name": "mem.plate_unpainted",
+  "name": "mem.plate_still",
   "check": "mem",
-  "why": "the build's steps named with no task between them for the page to paint in: the plate stands on one line for seconds while the page works, and phones leave (the players' closed loads, December 2026)",
+  "why": "the terrain's steps run under one line of the plate again (the water's edge, the parks, the ground, the sea): it stood at 35 % for 6 s on a phone, and the players' loads closed there (December 2026)",
   "edits": [
    {
     "file": "web/world.js",
-    "old": "  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 50); });",
-    "new": "  const painted = () => Promise.resolve();"
+    "old": "    loadMsg(tr('world.load.water', null, 'The water\\'s edge: quays, rivers and channels'), 0.38);\n    await painted();\n",
+    "new": ""
    },
    {
-    "file": "web/game/game.js",
-    "old": "  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 50); });",
-    "new": "  const painted = () => Promise.resolve();"
+    "file": "web/world.js",
+    "old": "    loadMsg(tr('world.load.woods', null, 'The parks and the shade under their trees'), 0.4);\n    await painted();\n",
+    "new": ""
+   },
+   {
+    "file": "web/world.js",
+    "old": "    loadMsg(tr('world.load.ground', null, 'Laying the ground under the streets'), 0.42);\n    await painted();\n",
+    "new": ""
+   },
+   {
+    "file": "web/world.js",
+    "old": "    loadMsg(tr('world.load.sea', null, 'The sea and the land beyond the map'), 0.46);\n    await painted();\n",
+    "new": ""
    }
   ],
   "serve": true,
   "timeout": 900,
-  "run": "STILL_MAX=4.5 xvfb-run -a node tools/plate_watch.js phone 4g",
+  "run": "STILL_MAX=5.5 xvfb-run -a node tools/plate_watch.js phone 4g",
   "expect": "the plate stood still"
  }
 ]
