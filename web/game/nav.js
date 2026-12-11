@@ -761,23 +761,31 @@ window.OENav = (function () {
           if (t > fHi[q]) fHi[q] = t;
         }
       }
-      // ... spread over FOOT (a square: a max along the rows, then down the columns), so that a walker's
-      // feet find it from where the body meets the top's edge
+      // ... spread over FOOT round it (a circle: along each row the half width the circle has that far from the middle row,
+      // then down the columns), so that a walker's feet find it from where the body meets the top's edge. A square of
+      // FOOT reached 1.27 m across its corners, and round Hachiko's planters and the bed behind him a walker stood on the
+      // air up to a metre off their walls, on either tier (tools/tier_ground.js, December 2026)
       let any = false;
       if (anyInside) for (let q = 0; q < W * W && !any; q++) any = fHi[q] > -Infinity;
       let grid = null;
       if (any) {
         grid = new Float32Array(TPC * TPC * 2);
-        const H = TPC + 2 * FR, rowLo = new Float32Array(H * TPC), rowHi = new Float32Array(H * TPC);
-        for (let r = 0; r < H; r++) for (let c = 0; c < TPC; c++) {
-          const q = (r + APRON - FR) * W + c + APRON;
-          let a = -Infinity, b = -Infinity;
-          for (let d = -FR; d <= FR; d++) { if (fLo[q + d] > a) a = fLo[q + d]; if (fHi[q + d] > b) b = fHi[q + d]; }
-          rowLo[r * TPC + c] = a; rowHi[r * TPC + c] = b;
-        }
+        const H = TPC + 2 * FR, half = [];
+        for (let d = 0; d <= FR; d++) half.push(Math.floor(Math.sqrt(FR * FR - d * d) + 1e-9));
+        const rows = [...new Set(half)].map(w => {
+          const lo = new Float32Array(H * TPC), hi = new Float32Array(H * TPC);
+          for (let r = 0; r < H; r++) for (let c = 0; c < TPC; c++) {
+            const q = (r + APRON - FR) * W + c + APRON;
+            let a = -Infinity, b = -Infinity;
+            for (let d = -w; d <= w; d++) { if (fLo[q + d] > a) a = fLo[q + d]; if (fHi[q + d] > b) b = fHi[q + d]; }
+            lo[r * TPC + c] = a; hi[r * TPC + c] = b;
+          }
+          return [w, lo, hi];
+        });
+        const rowOf = half.map(w => rows.find(R => R[0] === w));
         for (let r = 0; r < TPC; r++) for (let c = 0; c < TPC; c++) {
           let a = -Infinity, b = -Infinity;
-          for (let d = 0; d <= 2 * FR; d++) { const i = (r + d) * TPC + c; if (rowLo[i] > a) a = rowLo[i]; if (rowHi[i] > b) b = rowHi[i]; }
+          for (let d = -FR; d <= FR; d++) { const R = rowOf[Math.abs(d)], i = (r + FR + d) * TPC + c; if (R[1][i] > a) a = R[1][i]; if (R[2][i] > b) b = R[2][i]; }
           grid[2 * (r * TPC + c)] = a; grid[2 * (r * TPC + c) + 1] = b;
         }
       }

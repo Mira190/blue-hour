@@ -3199,5 +3199,7 @@
   "world.load.sea": "海と地図の外の土地",
   "world.load.buildings": "{n} 棟の建物を建てています：壁、屋根、ファサード",
   "world.load.landmarks": "ランドマークを建てています",
-  "world.load.lights": "街灯、交通、ビルの明かり"
+  "world.load.lights": "街灯、交通、ビルの明かり",
+  "world.load.woods": "公園と木陰",
+  "game.load.first_view": "最初の景色を描いています"
 }

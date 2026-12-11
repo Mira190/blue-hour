@@ -88,6 +88,11 @@ HALL_PLANK_V1 = -2.4        # where the hall's own planks stop before its doors 
 # of the forecourt, 0.9 m off the city's walls: flat steel panels 0.5 m by 3 m (the rental catalogues' size)
 HOARDING = [(472.9, -1068.3), (479.6, -1086.0), (486.2, -1087.3), (489.7, -1096.5)]
 HOARD_H, HOARD_PANEL = 3.0, 0.5
+# the apron's shelters (apron(), apron_kit.json): PLATEAU's roof slab 3.05 m over the posts' feet and 0.1 m thick; posts
+# 0.35 m in from the roof's long edges, at most 3.8 m apart, the end ones 0.9 m in; the batten's light as the works' lamp's
+SHELTER_CLEAR, SHELTER_SLAB, SHELTER_IN, SHELTER_BAY, SHELTER_END, SHELTER_LUX = 3.05, 0.1, 0.35, 3.8, 0.9, 120.0
+CLAD_M = 4.8                         # (the panels' texture's metres: scramble_tex.SETS clad)
+KERB_H = 0.15                        # the sawtooth berth kerb's height over the asphalt
 RIVER = ((519.42, -1067.66), 21.0)   # the culvert's line: through frame 5's relic, 21 degrees west of north (city.json task.relic)
 COVERS = (23.0, 39.0)                # its access covers, metres along that line from the relic (clear of the print's river)
 # signs hung under the deck: (x, y, the way one face looks in degrees from east, the face's row in the atlas cell)
@@ -298,6 +303,7 @@ class Level(H.Level):
         self.hoarding()
         self.hung_signs()
         self.drains()
+        self.apron()
         # the fronts' window frames and mullions (half the level's triangles: 4.5 cm of aluminium, under a pixel past
         # 50 m) go to the fine model, drawn square by square near the camera and never fetched on a phone, where the
         # Scramble's level is held beside this one at frame 5 (tools/mem_check.js AT=521.9,-1074.1)
@@ -679,6 +685,85 @@ class Level(H.Level):
             X.decal("ground_iron", self.Gp(*q), t, 0.25, 0.5, uv=A.uv("grate"), h=H.LIFT + 0.02)
             n += 1
         print(f"drains: {len(COVERS)} covers, {n * 0.5:.0f} m of grating")
+
+    def apron(self):
+        """The east exit's bus apron's furniture (cities/shibuya/apron_kit.json): its five shelters, two on the north
+        pavement where PLATEAU's city furniture has them and three on the islands as the 2023 orthophoto shows them, the
+        sawtooth berth kerb at its south-east, and the taxi lanes' legends (新宿・池袋) and arrows as PLATEAU measures them.
+        A shelter is a flat roof of pale steel panels with an aluminium fascia on square steel posts, its soffit the same
+        panels, lit by an LED batten down its middle, and a bench along its back (the side away from the carriageway). Its
+        posts are solid (game.hero[].posts)."""
+        from shapely.geometry import Point, Polygon
+        G, X = self.geo, self.X
+        kit = json.load(open(os.path.join(HERE, "apron_kit.json")))
+        tr, pl = kit.get("traced", {}), kit.get("plateau", {})
+        clear0 = next((s["clear"] for s in pl.get("shelters", []) if "clear" in s), SHELTER_CLEAR)
+        n_post = n_road = 0
+        for s in tr.get("shelters", []) + pl.get("shelters", []):
+            c, t, L, W = np.asarray(s["at"], float), unit(np.asarray(s["axis"], float)), float(s["l"]), float(s["w"])
+            clear, slab = float(s.get("clear", clear0)), float(s.get("slab", SHELTER_SLAB))
+            F = PT.Frame(c - t * L / 2, c + t * L / 2)
+            g = self.T(*c) + H.LIFT
+            z0 = g + clear                                     # the soffit
+            # the roof: pale panels on top, the fascia round its edge, the soffit white
+            PT.fbox(G, "wall_clad", F, 0.0, L, -W / 2, W / 2, z0 + slab - 0.02, z0 + slab, CLAD_M, faces=("top",))
+            PT.fbox(G, "metal_alu", F, -0.03, L + 0.03, -W / 2 - 0.03, W / 2 + 0.03, z0 - 0.04, z0 + slab + 0.03,
+                    faces=("front", "back", "left", "right"))
+            PT.fbox(G, "wall_clad", F, 0.0, L, -W / 2, W / 2, z0, z0 + 0.01, CLAD_M, faces=("bottom",))
+            G.quad("lamp_work", F.P(0.5, -0.05, z0 - 0.012), F.P(0.5, 0.05, z0 - 0.012), F.P(L - 0.5, 0.05, z0 - 0.012), F.P(L - 0.5, -0.05, z0 - 0.012),
+                   n=np.array([0.0, 0.0, -1.0]), emit=((1.0, 0.97, 0.92), SHELTER_LUX))
+            # the posts: two rows, a bay of at most SHELTER_BAY between them, the roof running on past the end ones
+            nb = max(1, int(math.ceil((L - 2 * SHELTER_END) / SHELTER_BAY)))
+            us = np.linspace(SHELTER_END, L - SHELTER_END, nb + 1)
+            # its back: the side whose ground a metre past the roof is farther from the carriageway
+            far = [self.roads.distance(Point(*F.P(L / 2, o * (W / 2 + 1.0), 0.0)[:2])) for o in (-1.0, 1.0)]
+            back = -1.0 if far[0] >= far[1] else 1.0
+            for u in us:
+                for o in (-1.0, 1.0):
+                    q = F.P(u, o * (W / 2 - SHELTER_IN), 0.0)[:2]
+                    gz = self.T(*q) + H.LIFT
+                    PT.fbox(G, "metal_pole", PT.Frame(q - t * 0.075, q + t * 0.075), 0.0, 0.15, -0.075, 0.075, gz - 0.05, z0,
+                            faces=("front", "back", "left", "right"))
+                    self.fence.append(np.asarray(q))
+                    n_post += 1
+                    n_road += self.roads.contains(Point(*q))
+            # a bench along the back in each bay: an aluminium seat on two legs
+            for u0, u1 in zip(us[:-1], us[1:]):
+                a_, b_ = u0 + 0.25, u1 - 0.25
+                if b_ - a_ < 0.8:
+                    continue
+                o0, o1 = sorted((back * (W / 2 - SHELTER_IN - 0.12), back * (W / 2 - SHELTER_IN - 0.52)))
+                gz = self.T(*F.P((a_ + b_) / 2, (o0 + o1) / 2, 0.0)[:2]) + H.LIFT
+                PT.fbox(G, "metal_alu", F, a_, b_, o0, o1, gz + 0.42, gz + 0.46)
+                for u in (a_ + 0.1, b_ - 0.14):
+                    PT.fbox(G, "metal_pole", F, u, u + 0.04, o0 + 0.05, o1 - 0.05, gz - 0.03, gz + 0.42, faces=("front", "back", "left", "right"))
+        # the sawtooth berth kerb: a granite kerb 0.25 m wide and 0.15 m high along each traced line
+        n_kerb = 0.0
+        for co in tr.get("kerbs", []):
+            for a, b in zip(co[:-1], co[1:]):
+                a, b = np.asarray(a, float), np.asarray(b, float)
+                Ln = float(np.linalg.norm(b - a))
+                nq = max(1, int(math.ceil(Ln / 1.5)))
+                F = PT.Frame(a, b)
+                for k in range(nq):
+                    u0, u1 = Ln * k / nq, Ln * (k + 1) / nq
+                    gz = self.T(*(F.a + F.t * (u0 + u1) / 2)) + H.LIFT
+                    PT.fbox(G, "ground_kerb", F, u0 - (0.125 if k == 0 else 0.0), u1 + (0.125 if k == nq - 1 else 0.0), -0.125, 0.125,
+                            gz - 0.05, gz + KERB_H, H.TEX["granite"][1], faces=("front", "back", "left", "right", "top"))
+                n_kerb += Ln
+        # the legends and the arrows, laid as paint on whatever of them falls on the level's asphalt
+        k = 1.0 / H.TEX["paint"][1]
+        n_paint = 0
+        for key in ("legends", "arrows"):
+            for rings in pl.get(key, []):
+                poly = Polygon(rings[0], rings[1:]).buffer(0).intersection(self.paintable)
+                if not poly.is_empty:
+                    X.cover("ground_paint", poly, H.PAINT, cell=1.0, uvk=k)
+                    n_paint += 1
+        n_sh = len(tr.get("shelters", [])) + len(pl.get("shelters", []))
+        print(f"apron: {n_sh} shelters on {n_post} posts ({n_road} on the carriageway), {n_kerb:.0f} m of sawtooth kerb, {n_paint} legend and arrow parts")
+        if n_road:
+            raise SystemExit("apron: a shelter's post stands on the carriageway")
 
 
 def build(K):

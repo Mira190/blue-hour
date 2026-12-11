@@ -1,5 +1,5 @@
 // What the loading plate shows a player while the game loads, and whether the page could have moved it: the plate's line,
-// its stage and its bar every 100 ms, the load's stages (the oe: marks), and every long task (over 50 ms) of the main
+// its stage and its bar in every frame the page paints, the load's stages (the oe: marks), and every long task (over 50 ms) of the main
 // thread, from the page opening to the title. The players' telemetry (docs/PLAYERS.md "load closed"): the largest group of
 // loads closed was phones, visible, between the packs decoded and the build done, a median 2.7 s into that stage, half of
 // them loaded again within two minutes: a plate that looked stuck, not a slow network.
@@ -8,7 +8,7 @@
 // Prints each change of the plate (time, bar %, stage, line), then for each stage of the load: how long it took, how long
 // the plate stood still in it (the longest stretch with neither its bar nor its line changing), the main thread's long
 // tasks in it (count, total, the longest) and the share of the stage they took. STILL_MAX=s fails a load whose plate stood
-// still longer than s between the packs decoded and the build done; LONG_MAX=ms one with a longer task there.
+// still longer than s from the packs decoded to the first frame (the build and the warm-up); LONG_MAX=ms one with a longer task there.
 const { chromium } = require('playwright');
 const [kind = 'phone', netName = 'none'] = process.argv.slice(2);
 const phone = kind === 'phone';
@@ -22,12 +22,16 @@ const NET = NETS[netName];
     window.__plate = []; window.__long = [];
     try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__long.push([+(e.startTime / 1000).toFixed(2), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (e) { /* no long tasks */ }
     let last = '';
-    setInterval(() => {
+    // (what is painted: read in each frame the page makes, as the player sees it. A poll every 100 ms missed a line painted
+    // between two long tasks, and a watch on the page's text saw lines set and replaced with no frame between, never shown)
+    const look = () => {
       const bar = document.getElementById('g-load-bar'), msg = document.getElementById('g-load-msg'), st = document.getElementById('g-load-stage'), l = document.getElementById('g-loader');
       if (!l || l.hidden) return;
       const w = bar ? (parseFloat(bar.style.width) || 0) : 0, now = `${w.toFixed(1)}|${st ? st.textContent.trim() : ''}|${msg ? msg.textContent.trim() : ''}`;
       if (now !== last) { window.__plate.push([+(performance.now() / 1000).toFixed(2), now]); last = now; }
-    }, 100);
+    };
+    const frame = () => { look(); requestAnimationFrame(frame); };
+    requestAnimationFrame(frame);
   });
   const p = await ctx.newPage();
   if (NET) { const cdp = await ctx.newCDPSession(p); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: NET.latency, downloadThroughput: NET.down / 8, uploadThroughput: NET.up / 8 }); }
@@ -46,8 +50,8 @@ const NET = NETS[netName];
     const pts = [a, ...ch, z]; let still = 0; for (let i = 1; i < pts.length; i++) still = Math.max(still, pts[i] - pts[i - 1]);
     const lt = r.long.filter(([t]) => t >= a && t < z), tot = lt.reduce((s, q) => s + q[1], 0), mx = lt.reduce((s, q) => Math.max(s, q[1]), 0);
     console.log(`stage ${name.padEnd(8)} ${(z - a).toFixed(1).padStart(6)} s, the plate still for ${still.toFixed(1)} s at most; ${lt.length} long tasks, ${(tot / 1000).toFixed(1)} s (${Math.round(100 * tot / 1000 / Math.max(0.01, z - a))} %), the longest ${mx} ms`);
-    if (name === 'decoded' && process.env.STILL_MAX && still > +process.env.STILL_MAX) { console.log(`FAIL: the plate stood still ${still.toFixed(1)} s while the build ran (STILL_MAX ${process.env.STILL_MAX})`); fail = true; }
-    if (name === 'decoded' && process.env.LONG_MAX && mx > +process.env.LONG_MAX) { console.log(`FAIL: a task of ${mx} ms while the build ran (LONG_MAX ${process.env.LONG_MAX})`); fail = true; }
+    if ((name === 'decoded' || name === 'built') && process.env.STILL_MAX && still > +process.env.STILL_MAX) { console.log(`FAIL: the plate stood still ${still.toFixed(1)} s in the stage ${name} (STILL_MAX ${process.env.STILL_MAX})`); fail = true; }
+    if ((name === 'decoded' || name === 'built') && process.env.LONG_MAX && mx > +process.env.LONG_MAX) { console.log(`FAIL: a task of ${mx} ms while the build ran (LONG_MAX ${process.env.LONG_MAX})`); fail = true; }
   }
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
