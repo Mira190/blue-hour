@@ -178,7 +178,7 @@ async function measure(b, city) {
       for (const q of ps) { const t = ((window.__progSrc && window.__progSrc.get(q.program)) || '').replace(/^#define SHADER_NAME .*$/mg, ''); if (t) texts.set(t, (texts.get(t) || []).concat([q])); }
       const twice = [...texts.values()].filter(v => v.length > 1);
       // (with the parts of their cache keys that differ, which say whose key tells apart what the shader does not)
-      const differ = v => { const parts = v.map(q => String(q.cacheKey || '').split(',')), n = Math.max(...parts.map(x => x.length)), d = []; for (let i = 0; i < n && d.length < 2; i++) { const s = new Set(parts.map(x => x[i])); if (s.size > 1) d.push([...s].map(x => String(x).slice(-60)).join(' / ')); } return d.join('; '); };
+      const differ = v => { const parts = v.map(q => String(q.cacheKey || '').split(',')), n = parts.reduce((m, x) => Math.max(m, x.length), 0), d = []; for (let i = 0; i < n && d.length < 2; i++) { const s = new Set(parts.map(x => x[i])); if (s.size > 1) d.push([...s].map(x => String(x).slice(-60)).join(' / ')); } return d.join('; '); };
       return { n: ps.length, dup: twice.reduce((a, v) => a + v.length - 1, 0), twice: twice.slice(0, 6).map(v => `${v.length}x ${v.slice(0, 3).map(q => q.name || '?').join('/')} [${differ(v)}]`) };
     }).catch(() => null);
     // the map built round the player (world.js mapAt, issue 443): the player taken to the map's far corner and back, as a
