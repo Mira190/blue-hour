@@ -410,6 +410,20 @@
   "expect": "a dead moment"
  },
  {
+  "name": "story.step_help",
+  "check": "story",
+  "part": "story1",
+  "why": "a step of the picture not taken left as it is: in the light with the camera down, nothing more is said or shown however long the player stands there (the players: three of four never raised the camera, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const STEP_GROW = !/[?&]stepgrow=0/.test(location.search);",
+    "new": "const STEP_GROW = false;"
+   }
+  ],
+  "expect": "no help grew"
+ },
+ {
   "name": "story.job_wait",
   "check": "story",
   "part": "story1",

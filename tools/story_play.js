@@ -1297,6 +1297,30 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         if (!ok) { errors.push(`frame ${s.fi + 1}: from the place its hints lead to, both are not in the frame`); console.log(errors[errors.length - 1]); }
         await raise(false); await frames(2);
       }
+      // a step of the picture not taken grows its help (story.js stepTick): in the light with the camera down, after 12 s
+      // the how-line is said again naming the control for the hand in use, and the camera's button beats; raised with
+      // the subject behind, after 30 s the view is brought round to it. Once a play, on its first lit frame after the
+      // first (the players: three of four never raised the camera, December 2026). ?stepgrow=0 fails it: the counterexample
+      if (s.fi >= 1 && T.stand && T.subject && !T.find && !T.hintAt && !seen.has('step-help')) {
+        seen.add('step-help');
+        const CTL = Object.entries(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'))).filter(([k]) => k.startsWith('dyn.story.ctl.')).map(([, v]) => v.replace(/\{key\}/, '').trim());
+        const grown = n => p.waitForFunction(n => window.__game.story.state.stepN >= n, n, { timeout: 60000, polling: 100 }).then(() => true, () => false);
+        await raise(false); await goTo(T.stand, 0.5); await frames(4);
+        await p.evaluate(() => { const st = window.__game.story.state; if (st.stepIs === 'raise') st.stepT = 11.5; });
+        const g1 = await grown(1); await frames(2);
+        const s1 = await p.evaluate(() => { const st = window.__game.story.state, T = [...document.querySelectorAll('#g-toasts .g-toast')].map(e => e.textContent); return { step: st.stepIs, n: st.stepN || 0, toast: T[T.length - 1] || '', how: st.how, beat: document.getElementById('g-story-cam').classList.contains('nudge') }; });
+        await snap(`${s.fi + 1}-step-raise`);
+        await face(T.subject); await p.evaluate(() => { const g = window.__game; g.player.h += Math.PI; if (g.cam) g.cam.yaw = g.player.h; }); await raise(true); await frames(4);
+        await p.evaluate(() => { const st = window.__game.story.state; if (st.stepIs === 'turn') st.stepT = 29.5; st.stepN = 1; });
+        const g2 = await grown(2); await frames(30); await p.waitForTimeout(1500);
+        const s2 = await p.evaluate(sub => { const g = window.__game, st = g.story.state, pl = g.player, want = Math.atan2(sub[0] - pl.x, sub[1] - pl.y), yaw = g.cam ? g.cam.yaw : pl.h, d = Math.abs(((yaw - want) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI); return { step: st.stepIs, n: st.stepN || 0, off: +(d * 180 / Math.PI).toFixed(0), how: st.how }; }, T.subject);
+        await snap(`${s.fi + 1}-step-turn`);
+        console.log(`frame ${s.fi + 1}, a step's help: ${JSON.stringify({ s1, s2 })}`);
+        const named = t => CTL.some(c => c && t.includes(c));
+        if (!g1 || s1.step !== 'raise' || !named(s1.toast) || !s1.beat) { errors.push(`frame ${s.fi + 1}: in the light with the camera down for 12 s, ${!g1 || s1.n < 1 ? 'no help grew' : !named(s1.toast) ? `the words said name no control ("${s1.toast}")` : 'the camera\'s button did not beat'} (${JSON.stringify(s1)})`); console.log(errors[errors.length - 1]); }
+        if (!g2 || s2.step !== 'turn' && s2.step !== 'shutter' && s2.step != null || s2.off > 40 || !named(s2.how)) { errors.push(`frame ${s.fi + 1}: raised with the subject behind for 30 s, ${!g2 && s2.step === 'turn' ? 'no help grew' : s2.off > 40 ? `the view not brought round to it (${s2.off}° off)` : `the words name no control ("${s2.how}")`} (${JSON.stringify(s2)})`); console.log(errors[errors.length - 1]); }
+        await raise(false); await frames(2);
+      }
       if (+process.env.SPEND === s.fi + 1 && !spent) { // from the wrong place, the release twice: the frame is spent, and the story goes on without it
         spent = true;
         if (T.stand && !T.find) { await goTo(T.stand, 0.6); await frames(3); } // (where a light stands from the start the camera comes up only in it: raised there, and turned away)
