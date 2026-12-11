@@ -323,6 +323,18 @@
   ]
  },
  {
+  "name": "static.street_face",
+  "check": "static/street_face",
+  "why": "a face turned down takes the lamps' whole light: a soffit over them glows in their colour (the south exit over the Yamanote island, December 2026)",
+  "edits": [
+   {
+    "file": "web/night.js",
+    "old": "  const FACE_DOWN = 0.2;",
+    "new": "  const FACE_DOWN = 1.0;"
+   }
+  ]
+ },
+ {
   "name": "static.night_hang",
   "check": "static/night",
   "why": "a street lamp under a deck keeps its own height: its head stands inside the Shuto's deck or the JR box over Route 246, and only its pool shows",

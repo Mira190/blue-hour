@@ -34,6 +34,8 @@ window.OENight = (function () {
   // the share of the busiest hour's traffic on the road at each hour of the day
   const TRAFFIC = [0.34, 0.24, 0.17, 0.15, 0.18, 0.34, 0.62, 0.9, 1, 0.86, 0.76, 0.74, 0.76, 0.74, 0.76, 0.84, 0.94, 1, 0.96, 0.82, 0.7, 0.62, 0.55, 0.45];
   const VMAX = 4; // the light map stores sqrt(light / VMAX) in 8 bits: fine steps in the dark
+  const FACE_DOWN = 0.2; // the share of the street's light a face turned down takes: what the lit street sends back up (GLSL below)
+  const HEAD_STEP = 0.5; // the heads' height map's step (m): 254 steps over sea level, 255 no height (GLSL below)
 
   const unpack = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Int16Array(u.buffer); };
   function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x6d2b79f5 >>> 0) / 4294967296); }
@@ -56,15 +58,40 @@ window.OENight = (function () {
 // heads (uNightTop: their heads' height, the highest but a few, and 10 m), and a surface or a person high over a lit
 // street does not take its light: on SHIBUYA SKY's roof, 229 m up, whoever stood over the lit street at the tower's
 // north foot was lit orange by its lamps, and so was the deck round them (the owner's report, November 2026)
+// The lamps are cutoff luminaires (POINT_VERT below): all their light leaves downward. A face turned down (a soffit, a
+// canopy's or a deck's underside, a station box's belly) takes none of it, only what the lit street under it sends back
+// up, a fifth (a street's albedo); the map had lit every surface under the lamps whichever way it faced, and the new
+// south exit's soffit over JR Shibuya's Yamanote island glowed orange-brown (December 2026). streetFace() is that share
+// at this fragment. And nothing above the lamps' heads takes their light but by that bounce: the south exit's cladding,
+// 15 to 23 m up over Route 246, glowed with the lamps' orange (uNightHead, the heads' height over each texel). The
+// surface's normal is oeStreetN, set by whoever has one (world.js streetLit) before streetLight is called; unset, the
+// surface is taken for a wall (buildings.js's own sampling, which faces sideways).
 const GLSL = `uniform sampler2D uNightMap; uniform vec4 uNightXf; uniform float uNightOn, uGlowOn, uNightTop; uniform vec3 uGlowCol;
+vec3 oeStreetN = vec3(0.0); // the lit surface's normal (world, y up), set by whoever has it (world.js streetLit); zero: a wall's own sampling
+// the share of the street's light a surface takes: the lamps' own below their heads where it faces them (a face turned
+// down takes none), else what the lit street sends back up (a fifth) to whatever does not face up
+// (the heads' height is a sampler of its own, read by a material that defines OE_NIGHT_HEAD: not the ground nor the water,
+// which face up under the lamps and whose shaders are at the sixteen texture units a phone or an Apple GPU has, glcare.js)
+#ifdef OE_NIGHT_HEAD
+uniform sampler2D uNightHead;
+#endif
+float streetFace(vec3 wp, vec2 uv) {
+  float direct = 1.0;
+#ifdef OE_NIGHT_HEAD
+  float head = texture2D(uNightHead, uv).r * 255.0 * ${HEAD_STEP.toFixed(2)};
+  if (head < ${(254.5 * HEAD_STEP).toFixed(1)}) direct = 1.0 - smoothstep(head - 0.5, head + 2.5, wp.y);
+#endif
+  float ny = dot(oeStreetN, oeStreetN) > 0.25 ? oeStreetN.y : 0.0;
+  return max(direct * smoothstep(-0.6, -0.05, ny), ${FACE_DOWN.toFixed(2)} * (1.0 - smoothstep(0.05, 0.6, ny)));
+}
 vec3 streetLight(vec3 wp) {
   if (uNightOn <= 0.0 || wp.y > uNightTop + 25.0) return vec3(0.0);
   vec2 uv = vec2((wp.x - uNightXf.x) * uNightXf.z, (-wp.z - uNightXf.y) * uNightXf.w);
   vec4 c = texture2D(uNightMap, uv); vec3 g = texture2D(uNightMap, uv, 6.0).rgb; // the pools and the screens, and the district's glow
-  return (c.rgb * c.rgb + 0.4 * g * g + c.a * c.a * uGlowCol * uGlowOn) * ${VMAX.toFixed(1)} * uNightOn * (1.0 - smoothstep(uNightTop, uNightTop + 25.0, wp.y));
+  return (c.rgb * c.rgb + 0.4 * g * g + c.a * c.a * uGlowCol * uGlowOn) * ${VMAX.toFixed(1)} * uNightOn * (1.0 - smoothstep(uNightTop, uNightTop + 25.0, wp.y)) * streetFace(wp, uv);
 }`;
   // the uniforms that GLSL reads; world.js shares them with every material it patches
-  const uniforms = () => ({ uNightMap: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uNightXf: { value: new THREE.Vector4(0, 0, 1, 1) }, uNightOn: { value: 0 }, uNightTop: { value: 1e5 },
+  const uniforms = () => ({ uNightMap: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uNightHead: { value: (() => { const t = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType); t.needsUpdate = true; return t; })() }, uNightXf: { value: new THREE.Vector4(0, 0, 1, 1) }, uNightOn: { value: 0 }, uNightTop: { value: 1e5 },
     uGlowOn: { value: 0 }, uGlowCol: { value: new THREE.Vector3(1, 1, 1) } });
 
   // the edge haze (world.js) on an additive light: fog mixes towards the haze, a light just fades
@@ -304,6 +331,9 @@ void main() {
     // over the model's frame, then stored as square roots in 8 bits with mipmaps
     const fw = fr.x[1] - fr.x[0], fh = fr.y[1] - fr.y[0], side = small ? 1024 : 2048, mpp = Math.max(fw, fh) / side;
     const mw = Math.ceil(fw / mpp), mh = Math.ceil(fh / mpp), acc = new Float32Array(mw * mh * 3);
+    // and the heads' height over each texel of a map a quarter as fine (HEAD below): the lamps' weighted mean, and how much
+    // of its light is theirs and how much a screen's or a facade's, which has no such height
+    const hw = Math.ceil(mw / 4), hh = Math.ceil(mh / 4), hAcc = new Float32Array(hw * hh), hW = new Float32Array(hw * hh), hG = new Float32Array(hw * hh);
     const EXP = new Float32Array(257);
     for (let i = 0; i <= 256; i++) EXP[i] = Math.exp(-i / 32);
     for (let i = 0; i < nL; i++) {
@@ -319,8 +349,9 @@ void main() {
         for (let ii = i0; ii <= i1; ii++) {
           const dx = fr.x[0] + (ii + 0.5) * mpp - cx, a = (dx * ux + dy * uy) / sa, b = (-dx * uy + dy * ux) / sc, e = (a * a + b * b) * 0.5 * 32;
           if (e >= 256) continue;
-          const w = EXP[e | 0] * peak, o = (j * mw + ii) * 3;
+          const w = EXP[e | 0] * peak, o = (j * mw + ii) * 3, q = (j >> 2) * hw + (ii >> 2);
           acc[o] += c.r * w; acc[o + 1] += c.g * w; acc[o + 2] += c.b * w;
+          hAcc[q] += w * L.z[i]; hW[q] += w;
         }
       }
     }
@@ -339,6 +370,7 @@ void main() {
           if (e >= 256) continue;
           const wt = EXP[e | 0] * k, o = (j * w + ii) * 3;
           A[o] += c.r * wt; A[o + 1] += c.g * wt; A[o + 2] += c.b * wt;
+          if (A === acc) hG[(j >> 2) * hw + (ii >> 2)] += wt;
         }
       }
     };
@@ -390,6 +422,33 @@ void main() {
     const map = new THREE.DataTexture(px, mw, mh, THREE.RGBAFormat);
     Object.assign(map, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, needsUpdate: true });
     NU.uNightMap.value = map;
+    // The heads' height (HEAD): a cutoff lamp lights nothing above its head but by the street's light coming back up. In
+    // 0.5 m steps over sea level; a texel no lamp reaches takes its neighbours' (three passes), and one a screen or a
+    // facade lights more than the lamps do, or none reaches still, is open to the sky (255: no height)
+    {
+      const head = new Float32Array(hw * hh).fill(-1);
+      for (let q = 0; q < head.length; q++) if (hW[q] > 1e-3 && hG[q] <= hW[q]) head[q] = hAcc[q] / hW[q]; else if (hG[q] > hW[q]) head[q] = 1e4;
+      for (let pass = 0; pass < 3; pass++) {
+        const was = head.slice();
+        for (let j = 0; j < hh; j++) for (let i = 0; i < hw; i++) {
+          const q = j * hw + i;
+          if (was[q] >= 0) continue;
+          let s = 0, n = 0;
+          for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+            const jj = j + dj, ii = i + di;
+            if (jj < 0 || ii < 0 || jj >= hh || ii >= hw) continue;
+            const v = was[jj * hw + ii];
+            if (v >= 0 && v < 1e4) { s += v; n++; }
+          }
+          if (n) head[q] = s / n;
+        }
+      }
+      const hp = new Uint8Array(hw * hh);
+      for (let q = 0; q < hp.length; q++) hp[q] = head[q] < 0 || head[q] >= 1e4 ? 255 : Math.max(0, Math.min(254, Math.round(head[q] / HEAD_STEP)));
+      const ht = new THREE.DataTexture(hp, hw, hh, THREE.RedFormat, THREE.UnsignedByteType);
+      Object.assign(ht, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false, needsUpdate: true });
+      NU.uNightHead.value = ht;
+    }
     NU.uNightXf.value.set(fr.x[0], fr.y[0], 1 / (mw * mpp), 1 / (mh * mpp));
     if (nL) { const zs = Array.from(L.z).sort((a, b) => a - b); NU.uNightTop.value = zs[Math.min(nL - 1, Math.floor(nL * 0.995))] + 10; } // (the heads' height but for the highest few: a lamp on a deck)
 
@@ -754,5 +813,5 @@ void main() {
     return api;
   }
 
-  return { create, uniforms, GLSL, ROAD, MAPPED_H: MAPPED[0] };
+  return { create, uniforms, GLSL, ROAD, MAPPED_H: MAPPED[0], FACE_DOWN };
 })();
