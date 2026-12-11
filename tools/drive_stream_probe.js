@@ -37,7 +37,7 @@
   const big = frames.filter(f => f.ms > 100).sort((a, b) => b.ms - a.ms).slice(0, 8);
   const sum = k => +frames.reduce((n, f) => n + f[k], 0).toFixed(1);
   return { arena: !!S, frames: frames.length, km: +(frames.length * STEP / 1000).toFixed(1), p50: q(0.5), p99: q(0.99), max: q(1), over100: frames.filter(f => f.ms > 100).length,
-    arena_ms: sum('ar_ms'), arena_ms_max: +Math.max(0, ...frames.map(f => f.ar_ms)).toFixed(1), arena_mb: +(sum('bytes') / 1048576).toFixed(1),
+    arena_ms: sum('ar_ms'), arena_ms_max: +Array.from(frames.map(f => f.ar_ms)).reduce((m, v) => Math.max(m, v), 0).toFixed(1), arena_mb: +(sum('bytes') / 1048576).toFixed(1),
     gpu_mb_peak: peak || null, gpu_mb_peak_page: window.__mem ? +(window.__mem.peak / 1048576).toFixed(1) : null,
     longest: big.map(f => `${f.ms.toFixed(0)} ms at ${f.at} (arena ${f.ar_ms.toFixed(0)} ms, ${(f.bytes / 1048576).toFixed(1)} MB sent)`) };
 })()

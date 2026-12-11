@@ -438,7 +438,7 @@ const TOL = {
           pts.push(v.clone());
         }
       });
-      const top = Math.max(...pts.map(q => q.y)), crown = pts.filter(q => q.y > top - 0.08);
+      const top = Array.from(pts.map(q => q.y)).reduce((m, v) => Math.max(m, v), -Infinity), crown = pts.filter(q => q.y > top - 0.08);
       return crown.filter((q, i) => i % Math.max(1, Math.floor(crown.length / 60)) === 0);
     };
     const underRoof = (ci, rig, crown) => {
@@ -480,7 +480,7 @@ const TOL = {
           if (!c.seats[seat]) continue;
           const crowns = crownsIn(c);
           c.sit(rig, seat);
-          const cl = Math.min(...crowns.map(crown => underRoof(ci, rig, crown)));
+          const cl = Array.from(crowns.map(crown => underRoof(ci, rig, crown))).reduce((m, v) => Math.min(m, v), Infinity);
           c.body.remove(rig.root);
           if (cl == null) continue;
           out.n++;

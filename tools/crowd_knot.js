@@ -85,7 +85,7 @@ const CASES = [
       return { line, s: sm, fw: net.L[line].c, W: W.map(w => ({ side: w.side, held: +w.held.toFixed(1), through: w.through, turns: w.turns, end: w.end || `${w.q.state} line ${w.q.line} s ${(+w.q.s).toFixed(1)} dir ${w.q.dir}` })) };
     }, [x, y, sizes, secs]);
     if (r.err) { console.log(`[${name}] ${r.err}`); continue; }
-    const held = Math.max(...r.W.map(w => w.held)), through = r.W.filter(w => w.through).length, turned = r.W.filter(w => w.turns).length;
+    const held = Array.from(r.W.map(w => w.held)).reduce((m, v) => Math.max(m, v), -Infinity), through = r.W.filter(w => w.through).length, turned = r.W.filter(w => w.turns).length;
     const bad = held > HELD || through < r.W.length || turned > 1;
     if (bad) fail++;
     console.log(`[${name}] line ${r.line} (${r.fw}) at s ${r.s}: ${through}/${r.W.length} through, ${turned} turned back, longest held ${held} s  ${bad ? 'HELD' : 'ok'}  ${JSON.stringify(r.W)}`);

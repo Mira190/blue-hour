@@ -1423,8 +1423,11 @@ window.OENav = (function () {
     // push a car's body circle (radius r, its bottom at z) out of the guard rails as drawn (addFences): a car driven at a
     // rail stops at it, as at a wall. Only the body's own step asks this (cars.js collide, follow); the queries that look
     // for a place at the kerb, the camera's and the sound's keep reading the world without the rails, as above (your own car set down at the kerb asks fenceHit, below, on its own). {x, y}
-    function pushFence(x, y, z, r, top = HEAD) {
-      return fence ? fence.depenetrate(x, y, r, z + KNEE, z + top) : { x, y };
+    // (bottom: where the body starts over its feet. A walker's starts at the knee, a lip under it stepped over; a car's
+    // starts at its body's underside, and a rail's lower bar at 0.4 m, at the knee's edge, went into the bonnet from the
+    // pavement: tools/car_rail.js, 11 December 2026)
+    function pushFence(x, y, z, r, top = HEAD, bottom = KNEE) {
+      return fence ? fence.depenetrate(x, y, r, z + bottom, z + top) : { x, y };
     }
     // move a walker whose feet are at z by (dx, dy), sliding along walls and round the cars
     // in `movers` (the traffic, which sets it) and the lamp posts and trunks in `posts`

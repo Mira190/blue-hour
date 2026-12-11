@@ -64,7 +64,7 @@ function wav(file, c, f0, f1) {
     const put = () => { if (g.player.mode !== 'foot') return; const f = g.nav.floorAt(x, y, 400); g.player.x = x; g.player.y = y; g.player.z = z != null ? z : f ? f.z : g.nav.terrain(x, y); g.player.speed = 0; g.player.vz = 0; g.player.ground = true; };
     for (let i = 0; i < 30; i++) { put(); await raf(); } // (settled where it is put, the place's mix taken)
     const f0 = fr(), t0 = performance.now(), sig = [], near = [], marks = [], tr = window.__tr = window.__tr || { calls: 0, heard: 0, max: 0 };
-    if (A.traffic && !A.traffic.__w) { const f = A.traffic; A.traffic = L => { tr.calls++; const m = Math.max(0, ...(L || []).map(o => (o ? o.g : 0))); if (m > 0.05) tr.heard++; tr.max = Math.max(tr.max, m); return f(L); }; A.traffic.__w = 1; }
+    if (A.traffic && !A.traffic.__w) { const f = A.traffic; A.traffic = L => { tr.calls++; const m = Array.from((L || []).map(o => (o ? o.g : 0))).reduce((m, v) => Math.max(m, v), 0); if (m > 0.05) tr.heard++; tr.max = Math.max(tr.max, m); return f(L); }; A.traffic.__w = 1; }
     tr.calls = tr.heard = 0; tr.max = 0;
     let walk = null, ons = 0, offs = 0, next = 1;
     while (performance.now() - t0 < sec * 1000) {

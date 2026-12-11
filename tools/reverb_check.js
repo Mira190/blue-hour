@@ -61,7 +61,7 @@ const pw = require('playwright');
       // tail made by feedback loops is a sum of exponentials, and can come no closer than this
       const bend = e => { const pts = []; for (let i = S; i < T; i += 64) { const db = 10 * Math.log10(e[i] / e[S] + 1e-30); if (db < -30) break; pts.push([(i - S) / rate, db]); }
         const n = pts.length, st = pts.reduce((a, q) => a + q[0], 0), sd = pts.reduce((a, q) => a + q[1], 0), stt = pts.reduce((a, q) => a + q[0] * q[0], 0), std = pts.reduce((a, q) => a + q[0] * q[1], 0);
-        const m = (n * std - st * sd) / (n * stt - st * st), b0 = (sd - m * st) / n; return Math.max(...pts.map(q => Math.abs(q[1] - (m * q[0] + b0)))); };
+        const m = (n * std - st * sd) / (n * stt - st * st), b0 = (sd - m * st) / n; return Array.from(pts.map(q => Math.abs(q[1] - (m * q[0] + b0)))).reduce((m, v) => Math.max(m, v), -Infinity); };
       const eW = edc(whole.L, whole.R), eH = edc(hyb.L, hyb.R);
       const lowW = edc(band(whole.L, 0, 500), band(whole.R, 0, 500)), lowH = edc(band(hyb.L, 0, 500), band(hyb.R, 0, 500));
       const hiW = edc(band(whole.L, 3000, 0), band(whole.R, 3000, 0)), hiH = edc(band(hyb.L, 3000, 0), band(hyb.R, 3000, 0));
@@ -79,9 +79,9 @@ const pw = require('playwright');
       let wAt = 0, wDb = 0; for (let i = S; i < T; i += 64) { if (eW[i] < eW[S] * 1e-3) break; const d = Math.abs(10 * Math.log10(eH[i] / eW[i])); if (d > wDb) { wDb = d; wAt = (i - S) / rate; } }
       // the tail's energy as rendered, against what the page found
       let eTail = 0; for (let i = S; i < T; i++) eTail += hyb.L[i] ** 2 + hyb.R[i] ** 2;
-      return { len, S, how: hyb.how, bend: bend(eW), total: 10 * Math.log10(eH[0] / eW[0]), whole: 20 * Math.log10(df / pk + 1e-12), edc: cmp(eW, eH, 30), low: cmp(lowW, lowH, 25), high: cmp(hiW, hiH, 25), seam: Math.max(...seam.map(Math.abs)),
+      return { len, S, how: hyb.how, bend: bend(eW), total: 10 * Math.log10(eH[0] / eW[0]), whole: 20 * Math.log10(df / pk + 1e-12), edc: cmp(eW, eH, 30), low: cmp(lowW, lowH, 25), high: cmp(hiW, hiH, 25), seam: Array.from(seam.map(Math.abs)).reduce((m, v) => Math.max(m, v), -Infinity),
         ned: Math.min(ned(hyb.L), ned(hyb.R)), nedWhole: Math.min(ned(whole.L), ned(whole.R)), corr: xy / Math.sqrt(xx * yy || 1), cal: 10 * Math.log10(eTail / (eW[S] || 1)),
-        fitCal: hyb.fit ? 10 * Math.log10((eTail) / hyb.fit.energy) : null, repH, repW, wAt, rt: hyb.fit && hyb.fit.rt, longest: Math.max(...hyb.long), limit: A.RT_FRAMES, pieces: hyb.long.length };
+        fitCal: hyb.fit ? 10 * Math.log10((eTail) / hyb.fit.energy) : null, repH, repW, wAt, rt: hyb.fit && hyb.fit.rt, longest: Array.from(hyb.long).reduce((m, v) => Math.max(m, v), -Infinity), limit: A.RT_FRAMES, pieces: hyb.long.length };
     }, [rate, kind]);
     const exact = engine === 'chromium' && r.how === 'hybrid', f = [], tol = 2 + r.bend;
     if (engine === 'chromium' && r.how === 'head' && !(Math.abs(r.total) <= 0.2)) f.push(`its head alone ${r.total.toFixed(2)} dB off the whole`);

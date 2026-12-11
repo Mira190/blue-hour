@@ -75,7 +75,7 @@ const fs = require('fs');
   await b.close();
 
   // the mix of every context, and an analysis of each
-  const rate = recs.length ? recs[0].rate : 48000, n = Math.max(0, ...recs.map(r => r.L.length));
+  const rate = recs.length ? recs[0].rate : 48000, n = Array.from(recs.map(r => r.L.length)).reduce((m, v) => Math.max(m, v), 0);
   const mix = [new Float32Array(n), new Float32Array(n)];
   const report = { city, secs, setup, end: calls, contexts: [] };
   for (const r of recs) {

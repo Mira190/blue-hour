@@ -457,6 +457,20 @@
   ]
  },
  {
+  "name": "static.float_hachiko",
+  "check": "static/float",
+  "why": "Hachiko's plinth, with him on it, built 2 m over the square: the boxes of the trees and lamps round it held it (found 10 December 2026)",
+  "run": "python3 -c \"import json,sys; L=json.load(open('web/data/shibuya/landmarks.json'))\nfor m in L['meshes']:\n    if m['name'] == 'p5_hk_plinth': m['position'] = [v + 2.0 if i % 3 == 2 else v for i, v in enumerate(m['position'])]\njson.dump(L, open(sys.argv[1], 'w'))\" \"${TMPDIR:-/tmp}/float_hachiko.json\" && python3 tools/float_check.py shibuya --landmarks \"${TMPDIR:-/tmp}/float_hachiko.json\"",
+  "expect": "^FLOATS p5_hk_plinth"
+ },
+ {
+  "name": "static.ground_bump",
+  "check": "static/ground",
+  "why": "a 2 m bump in the graded ground under a road: map-wide it adds two creases and a road lifted off the ground was not measured (found 10 December 2026)",
+  "run": "d=$(mktemp -d) && python3 tools/mutants/ground_bump.py $d/shibuya 2 8 && python3 pipeline/street_ground.py --city shibuya --check --data $d/shibuya",
+  "expect": "^FAIL shibuya: its roads are less even than the grading"
+ },
+ {
   "name": "static.footways",
   "check": "static/footways",
   "why": "The pavement south of the Scramble put back where OpenStreetMap drew it, inside piece 1670's surveyed 14 m carriageway: its walkers walked in the road and held the Scramble's cars at their green.",

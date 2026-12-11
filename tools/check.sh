@@ -577,7 +577,10 @@ budgets_kept() {   # (static: the counts of each play whose pass is kept, agains
     python3 tools/beat_budget.py check "$f" "$(basename "$f" .jsonl | sed 's/.*-//')" --map "$MAP" | grep '^FAIL' && return 1
     n=$((n + 1))
   done
-  echo "ok   $n kept plays' beats within their budgets"
+  # (and every beat as last measured, which every clone has: a fresh clone or a runner keeps no play, and the check said
+  # "0 kept plays" and passed on anything, 10 December 2026; docs/LESSONS.md L09)
+  python3 tools/beat_budget.py recorded --map "$MAP" | grep '^FAIL' && return 1
+  echo "ok   $n kept plays' beats within their budgets, and every beat as last measured"
 }
 # the story as an iPhone plays it (390 x 844 at three pixels to the point, the low tier, its user agent), every still's
 # frame counted: each beat against a phone's budget. One frame in sixty drawn: the stills' frames are drawn whole
@@ -1129,6 +1132,8 @@ rm -rf "$OUT/keep"
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
+    st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
+    st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
     st films films "the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)" '^FAIL|Error' python3 tools/film_length.py
     st titles titles "no other game named in the repository: a reference described by its design, not its title (issues 293, 300)" '^FAIL|Error' python3 tools/game_titles.py
