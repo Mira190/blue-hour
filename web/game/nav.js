@@ -129,7 +129,7 @@ window.OENav = (function () {
     const NC = window.OENavCells, { paveKey } = NC;
     const RC = D.navCells && D.navCells.grid === `${DSM.nx}x${DSM.ny}` ? NC.unpack(D.navCells, D.LM, strips) : NC.raster(D.LM, strips, DSM, NC.unwalkedOf(G));
     D.navCells = null;
-    const { solid0, tops, solidMeshes, paving, pavingHid, paveTri } = RC;
+    const { solid0, tops, solidMeshes, paving, pavingHid, paveTri, hidTri } = RC;
     const slabs = new Map();  // the same as solid0 for the strips' slabs alone (the collision world's boxes for them)
     const cellOf = (x, y) => {
       const c = Math.floor((x - x0) / DSM.cell), r = Math.floor((y1 - y) / DSM.cell);
@@ -1204,15 +1204,44 @@ window.OENav = (function () {
       // viaduct, and the guide walked in it on the level's floor; in a gap in the paving its floor less its lift, read
       // between the samples round it, was a centimetre or two off the ground drawn there, issue 258)
       if (drawn) { const t0 = tri, b = bare(x, y); tri = t0; const t = terrain(x, y), g = Math.max(top, b) - t; return l > 0 ? Math.max(l, g) : g; }
-      if (!inside && pavingHid && pavingHid.size) l = Math.max(l, hidLift(x, y));
+      // (a level not shown, before it has come or from afar: where its drawn floor is the walk's terrain, its patch
+      // (pipeline/hero_floor.py), what is drawn is the city's own ground, its tiles (bare) and the paving the level hides,
+      // and that is stood on until the level is shown, then the level's floor in the same frame. Stood on the level's floor
+      // before it was drawn, a walker at Dogenzaka and Miyamasu was 4 to 13 cm over the street in the first seconds on a
+      // phone: tools/tier_ground.js HERO=off. Only what is stood on: what is placed once (a deck's end, a machine) keeps
+      // the level's ground, terrain)
+      if (!inside && unshownPatch(x, y)) { const t0 = tri, t = terrain(x, y), b = bare(x, y); tri = t0; return b - t + hidPave(x, y, b); }
+      if (!inside && pavingHid && pavingHid.size) l = Math.max(l, hidPave(x, y, null));
       return l;
+    }
+    // (inside a hero level's circle, its patch over (x, y), and the level not shown. ?unshown=level: the level's floor stood
+    // on before it is drawn, as it was: tools/tier_ground.js's counter-example)
+    const UNSHOWN_LEVEL = typeof location !== 'undefined' && /[?&]unshown=level\b/.test(location.search);
+    function unshownPatch(x, y) {
+      if (UNSHOWN_LEVEL) return false;
+      for (const p of patches) {
+        if (!p.circle || p.circle.shown || x < p.x0 || y < p.y0 || x >= p.x1 || y >= p.y1) continue;
+        if (Math.hypot(x - p.circle.at[0], y - p.circle.at[1]) > p.circle.r) continue;
+        if (p.z[Math.floor((y - p.y0) / p.cell) * p.nx + Math.floor((x - p.x0) / p.cell)] !== -32768) return true;
+      }
+      return false;
+    }
+    // (the hidden paving over the ground base (the terrain if null) where it is drawn: its own triangles where they came,
+    // navcells.js hidTri, else between its cells, below)
+    function hidPave(x, y, base) {
+      if (!pavingHid || !pavingHid.size) return 0;
+      if (!hidTri) return hidLift(x, y, base);
+      const h = hidAt(x, y);
+      if (h === undefined) return 0;
+      const t = base === null ? terrain(x, y) : base;
+      return h > t && h < t + 0.5 ? h - t : 0;
     }
     // (read between the cells' middles, the ground's own height where there is none: a cell its edge only grazes took
     // the paving's height, and whoever stood half a metre off the city's Hachiko Square stood 12 cm in the air)
     const PV = NC.PAVE;
-    function hidLift(x, y) {
+    function hidLift(x, y, base = null) { // (base: the ground it is laid over, the terrain if not given)
       const u = x / PV - 0.5, v = y / PV - 0.5, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j;
-      let t = null, l = 0;
+      let t = base, l = 0;
       for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
         const ph = pavingHid.get((i + a + 32768) * 65536 + j + b + 32768);
         if (ph === undefined) continue;
@@ -1228,9 +1257,14 @@ window.OENav = (function () {
     function paveAt(x, y) {
       if (!paving.size) return undefined;
       if (!paveTri) return paving.get(paveKey(x, y));
-      const ids = paveTri.cells.get(paveKey(x, y));
+      return triAt(paveTri, x, y);
+    }
+    // (the paving a hero level hides, read the same way where it is drawn: the level not shown; undefined off it)
+    function hidAt(x, y) { return hidTri && hidTri.xyz.length ? triAt(hidTri, x, y) : undefined; }
+    function triAt(TT, x, y) {
+      const ids = TT.cells.get(paveKey(x, y));
       if (!ids) return undefined;
-      const P = paveTri.xyz;
+      const P = TT.xyz;
       let best = -Infinity;
       for (let n = 0; n < ids.length; n++) {
         const o = ids[n] * 9, ax = P[o], ay = P[o + 1], bx = P[o + 3], by = P[o + 4], cx = P[o + 6], cy = P[o + 7];
