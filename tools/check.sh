@@ -563,6 +563,7 @@ story_part() {   # <name> <FROM> <UPTO> <what a pass says>
   local still=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} draw=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || { [ "$TIER" = full ] && echo 30 || echo 1000; })}
   if CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 800x500 >"$log" 2>&1; then
     printf 'ok   %-6s %s; %s\n' "$n" "$4" "$(grep -o 'played in [0-9]* s' "$log" | tail -1)"
+    grep -E "^the story's blank moments|^the screen's tenths" "$log" | sed "s/^/note $n   /" | cut -c1-600   # (tools/story_blank.js: recorded, not yet held)
     beats_of "$n" desktop "$OUT/$n-budget.jsonl"
   else printf 'FAIL %-6s %s   (see %s%s)\n' "$n" "$(why "$log")" "$log" "$([ "$still" = 0 ] && echo "; STILLS=1 DRAW=30 tools/check.sh $n for its pictures")"; fi
 }
@@ -625,6 +626,7 @@ budget_part() {   # <name> <FROM> <UPTO> <what a pass says>
   local n=$1 log="$OUT/$1.log" still=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} draw=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || { [ "$TIER" = full ] && echo 60 || echo 1000; })}
   if CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" HITCH="$OUT/$n-hitch.jsonl" PHONE=1 DPR=3 TIER=low FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 390x844 >"$log" 2>&1; then
     printf 'ok   %-6s %s; %s\n' "$n" "$4" "$(grep -o 'played in [0-9]* s' "$log" | tail -1)"
+    grep -E "^the story's blank moments|^the screen's tenths" "$log" | sed "s/^/note $n   /" | cut -c1-600   # (tools/story_blank.js: recorded, not yet held)
     beats_of "$n" phone "$OUT/$n-budget.jsonl"
     # (each beat's longest frame and its p99, recorded and not yet held: issue 220)
     [ -s "$OUT/$n-hitch.jsonl" ] && printf 'note %-6s hitches, recorded: %s\n' "$n" "$(python3 tools/beat_hitch.py line "$OUT/$n-hitch.jsonl" 2>&1 | cut -c1-400)"
@@ -1208,6 +1210,7 @@ rm -rf "$OUT/keep"
     st meshopt meshopt - '^FAIL|Error' node pipeline/meshopt_glb.mjs --check web/assets/*/*.glb
     st parts parts "the parts of the shared models up to date" '^FAIL|Error' parts
     st face street_face "the street lights light what faces them: a soffit takes only the street's bounce" '^FAIL|Error' python3 tools/street_face_check.py
+    st apron apron_kit - '^FAIL|Error' python3 tools/apron_kit_check.py
     st audio audio_thread - '^FAIL' python3 tools/audio_thread_check.py
     st skin skin_fresh - '^FAIL' python3 tools/skin_fresh_check.py
     st pmrem pmrem - '^FAIL' python3 tools/pmrem_check.py

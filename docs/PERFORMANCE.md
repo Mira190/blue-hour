@@ -2566,6 +2566,12 @@ beat of the episode has its own, on a phone's tier and a desktop's.
   page). A budget is set a little above what the beat costs (`tools/beat_budget.py set`: 12% over for draws and
   triangles, which differ from play to play with the crowd; 3% for memory; none for passes) and goes down as the
   work lands. It only goes up on purpose, with the reason in the commit.
+- **The crowd's share apart** (issue 314). Which of the crowd's characters a play has loaded is the play's doing, not
+  the code's: at frame 5 on a phone one to four of them, drawn by nobody, held 1.5 to 1.7 MB of pictures each. So each
+  still carries `crowd_mb` (`tools/beat_count.js`: the pictures of crowd characters none of whose bodies is in the
+  picture, that nothing drawn wears), and `tools/beat_budget.py` reads `tex_mb` and `gpu_mb` with it taken off. On a
+  phone such a character is let go (`people.js` idle, `lib.letGo`) once it has been out of the picture for 10 s and 240
+  frames, and comes back as a second upload when it is wanted, its walker drawn as their far copy until then.
 
 **The budgets as first set** (21 November, main at `e48d974`; each beat's cost with the room above it: what was
 counted is 12% under these for draws and triangles, 3% for memory).

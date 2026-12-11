@@ -383,12 +383,16 @@ float oeZebraAt(vec2 p, vec2 dpx, vec2 dpy) {
   ivec2 c = ivec2(floor((p - uZebraBox.xy) / uZebraBox.z));
   if (c.x < 0 || c.y < 0) return 0.0;
   int n = int(uZebraHash.x), at = -1, count = 0;
-  uint h = (uint(c.x) * 73856093u ^ uint(c.y) * 19349663u) & uint(n - 1);
+  uint h = uint(c.x) * 73856093u ^ uint(c.y) * 19349663u;
+  h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; // (mixed: zebraHash)
+  h &= uint(n - 1);
   for (int k = 0; k < 32; k++) {
     if (float(k) >= uZebraHash.y) break;
-    vec4 e = oeZFetch(uZebraGrid, int((h + uint(k)) & uint(n - 1)));
+    int q = int((h + uint(k)) & uint(n - 1));
+    vec4 e2 = oeZFetch(uZebraGrid, q >> 1);
+    vec2 e = (q & 1) == 0 ? e2.xy : e2.zw; // (two slots a texel: the cell as gx + 1 + gz * 4096, and its list as start * 32 + count)
     if (e.x < 0.5) break;
-    if (int(e.x) - 1 == c.x && int(e.y) == c.y) { at = int(e.z); count = int(e.w); break; }
+    if (int(e.x) == c.x + 1 + c.y * 4096) { at = int(e.y) >> 5; count = int(e.y) & 31; break; }
   }
   float cov = 0.0;
   for (int k = 0; k < ${ZEBRA_CELL}; k++) {
@@ -726,32 +730,38 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       }
     });
     // the table: twice the cells in use, a power of two, probed in turn from the cell's hash (oeZebraAt)
+    // (the hash mixed after its product, as oeZebraAt mixes it: the product alone put neighbouring cells in neighbouring
+    // slots, the lines along the roads in long runs, and the table doubled to keep its probes within 32 till it held
+    // 131,072 slots, 2 MB of a phone's memory as a float texture, frame 5 over its budget, December 2026)
+    const zebraHash = (gx, gz) => { let h = (Math.imul(gx, 73856093) ^ Math.imul(gz, 19349663)) >>> 0; h ^= h >>> 16; h = Math.imul(h, 0x7feb352d) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x846ca68b) >>> 0; h ^= h >>> 16; return h >>> 0; };
     // (grown until the longest probe is within the shader's 32: the lines along the roads fill runs of neighbouring cells,
     // and with the table at twice the cells a probe ran to 111 slots, past which the shader found nothing)
     let n = 1; while (n < cells.size * 2) n *= 2;
     let slots, list, probe, full;
     for (;;) {
-      slots = new Float32Array(n * 4); list = []; probe = 0; full = 0;
+      slots = new Float32Array(n * 2); list = []; probe = 0; full = 0;
       for (const [key] of cells) {
         const gx = key % 65536, gz = Math.floor(key / 65536);
-        let h = ((Math.imul(gx, 73856093) ^ Math.imul(gz, 19349663)) >>> 0) & (n - 1), k = 0;
-        while (slots[h * 4] > 0) { h = (h + 1) & (n - 1); k++; }
+        let h = zebraHash(gx, gz) & (n - 1), k = 0;
+        while (slots[h * 2] > 0) { h = (h + 1) & (n - 1); k++; }
         probe = Math.max(probe, k + 1);
-        slots[h * 4] = 1;
+        slots[h * 2] = 1;
       }
-      if (probe <= 32 || n >= 1 << 18) break; // (a quarter of a million slots at most: 4 MB)
+      if (probe <= 32 || n >= 1 << 18) break; // (a quarter of a million slots at most: 2 MB)
       n *= 2;
     }
     slots.fill(0);
     for (const [key, ids] of cells) {
       const gx = key % 65536, gz = Math.floor(key / 65536);
-      let h = ((Math.imul(gx, 73856093) ^ Math.imul(gz, 19349663)) >>> 0) & (n - 1);
-      while (slots[h * 4] > 0) h = (h + 1) & (n - 1);
+      let h = zebraHash(gx, gz) & (n - 1);
+      while (slots[h * 2] > 0) h = (h + 1) & (n - 1);
       // (a cell over more than ZEBRA_CELL keeps the zebras first, then the longest lines)
       if (ids.length > ZEBRA_CELL) { full++; ids.sort((a, b) => (L[a].kind ? 1 : 0) - (L[b].kind ? 1 : 0) || L[b].len - L[a].len); }
-      slots.set([gx + 1, gz, list.length, Math.min(ids.length, ZEBRA_CELL)], h * 4);
+      slots.set([gx + 1 + gz * 4096, list.length * 32 + Math.min(ids.length, ZEBRA_CELL)], h * 2);
       list.push(...ids.slice(0, ZEBRA_CELL));
     }
+    // (a slot is two floats, exact to 2^24: the map within 4096 cells a side, the list within half a million)
+    if (list.length * 32 >= 1 << 24 || [...cells.keys()].some(k => k % 65536 >= 4095 || k / 65536 >= 4096)) console.warn('zebras: the table past what a slot of two floats holds');
     // a texture of rows of ZEBRA_ROW texels, of four numbers each
     const tex = a => {
       const texels = Math.max(1, Math.ceil(a.length / 4)), w = Math.min(texels, ZEBRA_ROW), h = Math.ceil(texels / w), d = new Float32Array(w * h * 4);
