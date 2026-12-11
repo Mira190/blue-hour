@@ -1471,7 +1471,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         // (and given back as it was, on foot where you stood, your car where it stood: the beats after this one begin from there)
         const back = () => { S.clear(); if (P.mode === 'car' && was.mode !== 'car') { const st = g.myCar().D.st; Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); g.exitCar(); } if (car) { const m = g.myCar(); Object.assign(m.D.st, car, { vx: 0, vy: 0, v: 0, speed: 0 }); m.C.place(car.x, car.y, car.z, car.h); } Object.assign(P, { x: was.x, y: was.y, z: was.z, h: was.h, speed: 0 }); g.advance(0.1); };
         const tb = window.__taxiBehind(30), c = tb && tb.c; // (tools/taxi_behind.js)
-        if (!c) { back(); return { why: 'no taxi on the move to set your car behind' }; }
+        if (!c) { back(); return { why: `no taxi on the move to set your car behind ${JSON.stringify(window.__taxiWhy || {})}` }; }
         if (!S.offer()) { back(); return { why: 'the phone did not ring with a taxi ahead' }; }
         g.advance(0.1);
         const a = g.currentAction(), prompt = a ? a.text : '';

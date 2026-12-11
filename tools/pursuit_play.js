@@ -132,7 +132,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       const r = await tailOnce(label);
       if (!r.why) return r;
       tried.push(r.why + (r.st ? ' ' + JSON.stringify(r.st) : ''));
-      if (r.why !== 'following did not start a tail' && r.why !== 'the phone did not ring with the taxi ahead') break;
+      if (r.why !== 'following did not start a tail' && r.why !== 'the phone did not ring with the taxi ahead' && !/^no taxi/.test(r.why)) break;
     }
     fail(`${label}: ${tried.join('; then ').slice(0, 500)}`);
     return null;
@@ -141,7 +141,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 80 && g.dlg.open; i++) { if (g.dlg.hasChoices) g.dlg.choose(0); else g.dlg.next(); g.advance(0.1); } });
     await pp('clear');
     const at = await pp('behindTaxi', 30);
-    if (!at) return { why: 'no taxi of the traffic on the move to set your car behind' };
+    if (!at) return { why: 'no taxi of the traffic on the move to set your car behind', st: await p.evaluate(() => window.__taxiWhy) };
     const r = await p.evaluate(async () => {
       const g = window.__game, S = g.pursuit();
       if (!S.offer()) return { why: 'the phone did not ring with the taxi ahead' };
