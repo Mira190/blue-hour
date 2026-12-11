@@ -232,8 +232,26 @@ the kerb strip by the first berth) and `pipeline/road_survey.py` `load()` adds t
 them from its carriageway, so the page's ground, the levels' kerbs and paving and the road widths all take them (no road
 piece crosses them: the game drives no bus through the berths). The east part's paint is traced as the Hachiko stand's
 was (`cities/shibuya/apron_paint.json`: the stop line across the lanes' head, the lanes' edge and lane lines, the lines
-4 m and longer, which the photo shows whole) and laid by `hero.py` `traced_paint`. Left out: the lanes' painted
-legends, the shelters on the islands and the sawtooth berth kerb, which the photo does not resolve well enough.
+4 m and longer, which the photo shows whole) and laid by `hero.py` `traced_paint`.
+
+Its furniture (`cities/shibuya/apron_kit.json`, built by `hero_miyamasu.py` `apron()`, December 2026). PLATEAU 2025's
+city furniture of Shibuya ward (frn, LOD3, 3D Tiles; Project PLATEAU, MLIT, under PLATEAU's terms of use, CC BY 4.0
+compatible) measures the apron's road paint and its bus stops: `pipeline/apron_kit.py` reads its tiles over the apron and
+writes the taxi lanes' legends (新宿・池袋 in each, 道路標示) and their arrows (規制標示) as outlines, moved 0.4 m west and
+0.2 m north, the offset at which they fall best on the orthophoto's paint the lane lines were traced from, and the two
+shelters on the north pavement (停留所: a slab 0.1 m thick, its soffit 3.05 m over the posts' feet). Their roofs are 6.1 m
+long as the photograph has them (PLATEAU's slab, 4.92 m, and its post grid are its library model's). What the furniture
+does not have is traced from the photograph: the three shelters on the islands (the central island's long one of three
+bays, 11.5 m), the platform under the second of them (one more island in `road_islands.json`), and the sawtooth berth
+kerb at the apron's south-east, a granite kerb 0.25 m wide and 0.15 m high. A shelter is a flat roof of pale steel panels
+with an aluminium fascia on square steel posts, two rows at most 3.8 m apart, an LED batten down its soffit, and a bench in
+each bay along its back (the side away from the carriageway); its posts are solid. `tools/apron_kit_check.py` (static
+`apron_kit`) fails when a post stands on the carriageway or a roof runs into a building, when a legend or a kerb leaves the
+carriageway, or when the level was not built from the kit as it is.
+
+![The apron's furniture on a desktop, dusk over night: the north shelters on foot, the islands' shelters on foot, the taxi lanes from a car, the sawtooth kerb from a car, all of it from the helicopter](images/apron-kit-desktop.jpg)
+
+![The same on a phone](images/apron-kit-phone.jpg)
 
 ![The apron on a desktop, dusk over night: its east part's lanes from over the taxi rank, its islands from the north-east, the taxi lanes on foot](images/apron-islands-desktop.jpg)
 
@@ -339,6 +357,27 @@ its light had fallen to nothing. The same gap was in the weather's wet and snow 
 `tools/batch_frame_check.py` (static) fails a shader block that takes an object's frame from `instanceMatrix` with no
 `USE_BATCHING` case. Seen level from a platform, the windows look straight through to the far ones: after dark those
 now give back the saloon's light, dimmed, as a carriage's glass does at night, where they had been black.
+
+**What is in the saloon** (`trains.js` `saloon`, December 2026). The box was a far wall, a floor and a ceiling, the
+windows running the car's whole length. It is now the car's own layout (the doors' centres and the body's length from
+`blender/build_railstock.py`: 4.82 m apart on the 20 m cars, 5.1 m on the Ginza line's 16 m), and the ray from the eye is
+tested against what stands in it before the shell:
+- the far side: each pair of door leaves, stainless with their windows and the black line where they meet, and the two
+  screens over them (the line's information on the left, an advert on the right); between the doors the bench's back,
+  the windows, the shadow under the rack and the adverts over it;
+- the car's ends with the gangway door and its window on the next car's light;
+- the benches, a cushion 0.43 m over the floor and 0.55 m deep with a seam every 0.465 m (seven places between two
+  doors, three at the car's ends), the shade under them on the floor;
+- a frosted partition in a stainless frame at each bench's end by the doors, 1.72 m high; a stainless pole at each, and
+  one between the third and fourth places of a bench between two doors;
+- the strap rails over the benches' front edge, 0.15 m under the ceiling, and a strap every 0.27 m with its white
+  triangle of a handle; the racks over the benches, seen from under;
+- the ceiling's two lines of lamps and the air duct's louvres between them.
+
+Edges are softened by the pixel's footprint at their depth, so a far strap or pole fades out rather than crawls. No
+figures are drawn.
+
+![A standing E235 across the Yamanote island at night on a desktop (above); the same car at dusk on a phone's tier, and the Ginza line's 1000 series under the M arches at night](images/rail-saloon.jpg)
 
 ## The cars as they are seen
 

@@ -3199,5 +3199,7 @@
   "world.load.sea": "大海和地图以外的陆地",
   "world.load.buildings": "正在建造 {n} 栋建筑：墙、屋顶和立面",
   "world.load.landmarks": "正在建造地标",
-  "world.load.lights": "路灯、交通和高楼的灯光"
+  "world.load.lights": "路灯、交通和高楼的灯光",
+  "world.load.woods": "公园和树下的树荫",
+  "game.load.first_view": "正在绘制第一幅画面"
 }

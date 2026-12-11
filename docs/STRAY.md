@@ -129,10 +129,26 @@ No other game is named or copied. She is this game's own cat.
   out over its top. Photo mode, the replay's camera and the wardrobe's camera use it (`photo.js`, `replay.js`,
   `wardrobe.js`); the helicopter, the parachute and the cars keep `groundBelow`. `tools/stray_play.js` fails when photo
   mode's lens is not where it was put.
-- **On a phone she stands 4 cm over the paving at Hachiko's plinth**, as every walker there does: the low tier never
-  fetches a hero level's fine parts (`hero.js`), and the setts the walking grid stands on are among them, laid 4 cm over
-  the slab the phone draws. The play allows 5 cm on the low tier and says why; whether a phone should draw the setts'
-  height in its coarse slab is the hero level's question (docs/HERO.md), not hers.
+- **No tier draws its ground apart from the walk's; a harness read through what a phone had let go of.** The first
+  play read her 4 cm over the paving at Hachiko on a phone, and this page put it down to the low tier's missing fine
+  parts. That was wrong: the setts are in the hero level's main model, which both tiers draw. A phone's lean tier lets go
+  of a mesh's vertices once the GPU has them (`world.js` `shed`), the landmark's own paving among them, and a ray cast
+  down through the drawn meshes passed through it and met the hero level's setts 4 cm under it. Every seated person's
+  check on a phone said "cannot be read here" and passed the same way (`tools/drawn_seat.js`, `tools/walk_play.js`). So a
+  harness that reads what is drawn keeps a phone's arrays (`tools/keep_arrays.js`: the calico's play, the walk's play,
+  `tools/visitors_check.js`), and she is held to 4 cm on either tier; on a phone she reads 0.0 cm at Hachiko.
+- **The walk's floor on what each tier draws** is `tools/tier_ground.js`, in `tools/check.sh` (finds) on a desktop and a
+  phone: over 29 by 29 points round Hachiko's square, the floor a walker coming over the ground stands on against a ray
+  down through what that tier draws, where a body has room. It found two faults of the walk's own, the same on both
+  tiers, both fixed at their source:
+  - the floor a walker steps onto from beside a landmark's top was spread over a square of `FOOT` (0.9 m), 1.27 m across
+    its corners: round the two planters and the bed behind him a walker stood on the air up to a metre off their walls.
+    It is a circle of `FOOT` now (`nav.js` tileFloor), the reach straight out that climbing a plinth or a step needs kept;
+  - the lilyturf in the bed, cards on a picture with holes in it (a `cutout` material), was solid, and a floor at its
+    leaves' tips 34 cm over the soil. A cutout is never solid now (`navcells.js`).
+  What it allows, and says: within `FOOT` of a top (53 points, its edge at most 0.85 m off), the walker stands on the
+  top before the feet are over it, which stepping up needs; and a lip under the knee (`KNEE`), a rock in the bed, is
+  walked through by design.
 
 ## Left open
 
