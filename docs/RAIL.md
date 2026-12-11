@@ -224,9 +224,16 @@ as brown gravel. Now `OEAsphalt031e` (`cities/shibuya/hero.py` `asphalt_texture`
 the aggregate under the photograph's contrast, neutral, its normal at 0.9. And a one-way carriageway that the game
 drives in two lanes had no paint along it (only a two-way road had its centre line), so Meiji-dori, mapped as two
 one-way carriageways 11 and 13 m wide, ran bare under the station: it has its lane line, broken, between the game's
-two lanes (`hero.py` `markings`), on every such carriageway of both levels. Not done: the east exit's bus apron under
-the station's west end is bare asphalt in the levels, its bays and crossings unmapped; tracing them from the
-orthophoto, as the Hachiko stand was (`terminal_paint.json`), is the next step.
+two lanes (`hero.py` `markings`), on every such carriageway of both levels. The east exit's bus apron under the
+station's west end was bare asphalt: PLATEAU's road model has it as one plain of carriageway. In the 2023 orthophoto
+its west part is laid out by raised islands and its east part by paint (December 2026). The islands are traced
+(`cities/shibuya/road_islands.json`: the central island under its shelter, the platform between the two eastern berths,
+the kerb strip by the first berth) and `pipeline/road_survey.py` `load()` adds them to the survey's islands and cuts
+them from its carriageway, so the page's ground, the levels' kerbs and paving and the road widths all take them (no road
+piece crosses them: the game drives no bus through the berths). The east part's paint is traced as the Hachiko stand's
+was (`cities/shibuya/apron_paint.json`: the stop line across the lanes' head, the lanes' edge and lane lines, the lines
+4 m and longer, which the photo shows whole) and laid by `hero.py` `traced_paint`. Left out: the lanes' painted
+legends, the shelters on the islands and the sawtooth berth kerb, which the photo does not resolve well enough.
 
 | Figure | Map | Source |
 |---|---|---|
