@@ -22,9 +22,11 @@
 // STILLS=1: a still of each find as it was noticed, in out/. ONLY=id,id: those finds alone. HOUR=blue|night|live: the
 // walk's hour (blue); a find of the day or the night is visited at its own hour whatever it is. CLOCK=minutes: every
 // visit at that minute (stills at day, dusk and night: tools/finds_shots.sh), a thing of the other hour left out.
+// HERO=off: the hero levels held back, the city's own ground drawn where they would be (a thing on the ground on it).
 //   xvfb-run -a node tools/finds_play.js [out] [WxH]
 const { chromium } = require('playwright');
 const fs = require('fs');
+const { keepArrays } = require('./keep_arrays');
 const [,, out = '/tmp/finds-play', size = '1440x900'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
 const phone = VW < 600;
@@ -37,6 +39,7 @@ const ok = m => console.log('ok  ', m);
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
+  if (phone) await keepArrays(ctx); // (what a phone draws read under each thing, not passed as unreadable: tools/keep_arrays.js)
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('fp-once')) { sessionStorage.setItem('fp-once', '1'); localStorage.removeItem('bh-notebook'); } } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
   const p = await ctx.newPage();
   p.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300)));
@@ -51,6 +54,13 @@ const ok = m => console.log('ok  ', m);
   await p.waitForTimeout(8000); await p.keyboard.press('Space'); await p.waitForTimeout(3000);
   const G = (fn, a) => p.evaluate(fn, a);
   if (phone) await G(() => { window.__finds_phone = true; });
+  // HERO=off: the hero levels held back, as a phone shows the street in the seconds before its level has come and as any
+  // page does before it is near one (tools/feet_check.js): what is on the ground is on the city's own ground then
+  // (each thing measured once the hero level round it is drawn, as whoever stands there sees it: a desktop's level comes
+  // later than a phone's, and the desktop's play measured Dogenzaka's covers and the Ginza line's stand on the city's own
+  // ground, 4 to 6 cm under the level's, while a phone's measured them on the level's. Not with HERO=off)
+  await G(off => { window.__heroCome = async (x, y) => { const g = window.__game, H = g.hero && g.hero(); if (!H || off) return; const w0 = Date.now(); for (;;) { const at = H.levels.filter(L => L.h.at && Math.hypot(x - L.h.at[0], y - L.h.at[1]) < L.h.r); if (!at.length || at.every(L => L.state === 'ready' && L.h.shown) || Date.now() - w0 > 180000) return; g.frame(0.05); g.marks.frame(); g.finds.update(0.05); await new Promise(r => setTimeout(r, 30)); } }; }, process.env.HERO === 'off');
+  if (process.env.HERO === 'off') await G(() => { const g = window.__game, H = g.hero && g.hero(); if (!H) return; H.levels.forEach(L => { L.state = 'loading'; if (L.root) L.root.visible = false; L.h.shown = false; for (const n of L.h.hide || []) { const o = g.Wd.world.getObjectByName(n); if (o) o.visible = true; } }); H.update = () => {}; });
   const quiet = () => G(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); if (g.cine.active) g.cine.skip(); });
 
   const list = await G(() => window.__game.finds ? window.__game.finds.list() : null);
@@ -104,7 +114,7 @@ const ok = m => console.log('ok  ', m);
       const g = window.__game, a = f.at || f.post;
       g.spawn(f.stand.slice(0, 2), undefined, a.slice(0, 2));
       let L = null;
-      for (let i = 0, w0 = Date.now(); i < 160 || (L && !L.ready && Date.now() - w0 < 60000); i++) { g.frame(0.05); g.marks.frame(); g.finds.update(0.05); await new Promise(r => setTimeout(r, 30)); L = g.finds.live().find(q => q.id === f.id); if (L && L.ready && i > 40) break; } // (made, then shown once warmed through the page's queue: waited on by the wall's clock)
+      for (let i = 0, w0 = Date.now(); i < 160 || (L && !L.ready && Date.now() - w0 < 60000); i++) { g.frame(0.05); g.marks.frame(); g.finds.update(0.05); await new Promise(r => setTimeout(r, 30)); L = g.finds.live().find(q => q.id === f.id); if (L && L.ready && i > 40) break; } await window.__heroCome(a[0], a[1]); // (made, then shown once warmed through the page's queue: waited on by the wall's clock)
       return L ? { at: L.at } : null;
     }, f);
     if (!made) { fail(`${f.id}: not made at its stand ${JSON.stringify(f.stand)}`); continue; }
@@ -224,7 +234,7 @@ const ok = m => console.log('ok  ', m);
     await quiet();
     const made = await G(async f => {
       const g = window.__game; g.spawn(f.stand.slice(0, 2), undefined, f.at.slice(0, 2));
-      for (let i = 0, w0 = Date.now(); i < 120 || (g.finds.stands().some(q => q.id === f.id && !q.ready) && Date.now() - w0 < 60000); i++) { g.frame(0.05); g.marks.frame(); g.finds.update(0.05); await new Promise(r => setTimeout(r, 25)); if (i > 30 && g.finds.stands().some(q => q.id === f.id && q.ready)) break; } // (made, then shown once warmed through the page's queue: waited on by the wall's clock)
+      for (let i = 0, w0 = Date.now(); i < 120 || (g.finds.stands().some(q => q.id === f.id && !q.ready) && Date.now() - w0 < 60000); i++) { g.frame(0.05); g.marks.frame(); g.finds.update(0.05); await new Promise(r => setTimeout(r, 25)); if (i > 30 && g.finds.stands().some(q => q.id === f.id && q.ready)) break; } await window.__heroCome(f.at[0], f.at[1]); // (made, then shown once warmed through the page's queue: waited on by the wall's clock)
       const S = g.finds.stands().find(q => q.id === f.id); if (!S) return null;
       const THREE = window.THREE, rc = new THREE.Raycaster(), own = new Set(); S.group.traverse(o => own.add(o));
       const ms = [], gone = []; g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || own.has(q) || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; const m = [].concat(q.material)[0]; if (m && m.transparent && !m.depthWrite) return; if (q.geometry.attributes.position.array) ms.push(q); else if (q.geometry.boundingBox) gone.push(new THREE.Box3().copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld)); });
