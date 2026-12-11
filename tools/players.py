@@ -96,6 +96,35 @@ def main(a):
     for f in o['failures']:
         f['why'] = (f['why'] or '')[:80]
 
+    # frame 1 up close, on the builds that report its job step by step (telemetry version 12, 30 November on): each
+    # visitor who began, as seconds from one step to the next, without an id (the story-retention work's target)
+    V = 12
+    o['frame1'] = []
+    for r in q(f"""
+        select topK(1)({dev})[1] d,
+          minIf(timestamp, event = 'load') t_load,
+          minIf(timestamp, event = 'story' and properties.action in ('begin', 'resume')) t_begin,
+          minIf(timestamp, event = 'story' and properties.action = 'call') t_call,
+          minIf(timestamp, event = 'story' and properties.action = 'raise') t_raise,
+          minIf(timestamp, event = 'story' and properties.action = 'held') t_held,
+          countIf(event = 'story' and properties.action = 'nudge') > 0 nudged,
+          maxIf(toInt(properties.frame), event = 'story') f,
+          argMaxIf(toString(properties.spot), timestamp, event = 'story') last_beat,
+          maxIf(toFloat(properties.s), event = 'level_wait') wait_s,
+          countIf(event = 'tier_step') steps, countIf(event in ('error', 'gl_lost', 'crash', 'boot_fail')) errs,
+          maxIf(timestamp, event in ('story', 'jank', 'tier_step', 'time') and toString(properties.spot) like 'frame%') t_story_last,
+          maxIf(timestamp, event in ('mode', 'jank', 'tier_step', 'time') and toString(properties.spot) not like 'frame%' and toString(properties.spot) != 'title screen' and toString(properties.spot) != '') t_walk
+        from events where {W} and {S} and properties.software != true
+          and distinct_id in (select distinct_id from events where {W} and {S} and event = 'story' group by distinct_id having min(toInt(properties.v)) >= {V})
+        group by distinct_id order by t_begin"""):
+        d, tl, tb, tc, tr, th, nudged, f, last, wait, steps, errs, tsl, tw = r
+        T = lambda x: dt.datetime.fromisoformat(str(x).replace('Z', '+00:00')) if x and not str(x).startswith('1970') else None
+        sec = lambda a, b: round((T(b) - T(a)).total_seconds()) if T(a) and T(b) else None
+        o['frame1'].append({'device': d, 'load_to_begin_s': sec(tl, tb), 'begin_to_camera_s': sec(tb, tc), 'camera_to_raise_s': sec(tc, tr),
+                            'raise_to_held_s': sec(tr, th), 'nudged': bool(nudged), 'reached_frame': f, 'last_beat': last,
+                            'last_beat_to_leave_s': sec(next((x for x in (th, tr, tc, tb) if T(x)), None), tsl), 'level_wait_s': wait, 'quality_steps': steps, 'errors': errs,
+                            'walked_after': bool(T(tw) and T(tb) and T(tw) > T(tb))})
+
     o['loads'] = [{'device': r[0], 'loads': r[1], 'p50_s': r[2], 'p90_s': r[3]} for r in q(f"""
         select {dev} d, count(), round(quantile(0.5)(toFloat(properties.ms)) / 1000, 1), round(quantile(0.9)(toFloat(properties.ms)) / 1000, 1)
         from events where {W} and {S} and event = 'load' and properties.ok = true and properties.view = 'game' and properties.software != true
@@ -134,6 +163,15 @@ def markdown(o):
     L += ['', '## What fails them', '', '| Device | Event | Stage or why | Events | Visitors |', '|---|---|---|---:|---:|']
     for f in o['failures']:
         L.append(f"| {f['device']} | {f['event']} | {f['why'].replace('|', '/')} | {f['n']} | {f['visitors']} |")
+    L += ['', '## Frame 1 up close (builds since 30 November, which report its job step by step)', '',
+          'Each visitor who began the story, without an id: seconds from the load to the story begun, to the camera offered',
+          '(the office\'s call reaching its kerb), to the camera raised, to the frame held (the Stop). "Last beat" is where',
+          'the story was when they left it; "after" is how long they stayed in the story after their last step.', '',
+          '| Device | Load to begin | To camera offered | To raised | To held | Nudged | Frame reached | Last beat | After | Level wait | Quality steps | Errors | Walked after |',
+          '|---|---:|---:|---:|---:|---|---:|---|---:|---:|---:|---:|---|']
+    f = lambda v: '' if v is None else (f'{v:g}' if isinstance(v, (int, float)) else str(v))
+    for r in o.get('frame1', []):
+        L.append(f"| {r['device']} | {f(r['load_to_begin_s'])} | {f(r['begin_to_camera_s'])} | {f(r['camera_to_raise_s'])} | {f(r['raise_to_held_s'])} | {'yes' if r['nudged'] else ''} | {f(r['reached_frame'])} | {f(r['last_beat'])} | {f(r['last_beat_to_leave_s'])} | {f(r['level_wait_s'])} | {f(r['quality_steps'])} | {f(r['errors'])} | {'yes' if r['walked_after'] else ''} |")
     L += ['', '## Loads of the game (the time to the loader gone)', '', '| Device | Loads | Median | 90th percentile |', '|---|---:|---:|---:|']
     for l in o['loads']:
         L.append(f"| {l['device']} | {l['loads']} | {l['p50_s']} s | {l['p90_s']} s |")

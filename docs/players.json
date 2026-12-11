@@ -1,5 +1,5 @@
 {
- "made": "2026-12-10T08:56Z",
+ "made": "2026-12-11T02:35Z",
  "days": 30,
  "sites": [
   "blue-hour-three.vercel.app",
@@ -8,18 +8,18 @@
  "sources": [
   {
    "source": "our machines (localhost)",
-   "events": 19761,
-   "visitors": 1304
+   "events": 19897,
+   "visitors": 1313
   },
   {
    "source": "Blue Hour (published)",
-   "events": 7841,
+   "events": 7783,
    "visitors": 103
   },
   {
    "source": "other hosts (the archived site, previews)",
-   "events": 728,
-   "visitors": 25
+   "events": 754,
+   "visitors": 26
   }
  ],
  "funnel": [
@@ -378,12 +378,74 @@
    "visitors": 1
   }
  ],
+ "frame1": [
+  {
+   "device": "desktop",
+   "load_to_begin_s": 155,
+   "begin_to_camera_s": 45,
+   "camera_to_raise_s": 24,
+   "raise_to_held_s": 1,
+   "nudged": true,
+   "reached_frame": 1,
+   "last_beat": "frame 1: stop seek",
+   "last_beat_to_leave_s": 104,
+   "level_wait_s": 0.0,
+   "quality_steps": 3,
+   "errors": 0,
+   "walked_after": true
+  },
+  {
+   "device": "phone",
+   "load_to_begin_s": 32,
+   "begin_to_camera_s": 23,
+   "camera_to_raise_s": null,
+   "raise_to_held_s": null,
+   "nudged": false,
+   "reached_frame": 1,
+   "last_beat": "frame 1: go job",
+   "last_beat_to_leave_s": 12,
+   "level_wait_s": 0.0,
+   "quality_steps": 0,
+   "errors": 0,
+   "walked_after": false
+  },
+  {
+   "device": "phone",
+   "load_to_begin_s": 114,
+   "begin_to_camera_s": 23,
+   "camera_to_raise_s": null,
+   "raise_to_held_s": null,
+   "nudged": false,
+   "reached_frame": 1,
+   "last_beat": "frame 1: go job",
+   "last_beat_to_leave_s": 2,
+   "level_wait_s": 98.8,
+   "quality_steps": 0,
+   "errors": 0,
+   "walked_after": false
+  },
+  {
+   "device": "desktop",
+   "load_to_begin_s": 36,
+   "begin_to_camera_s": 34,
+   "camera_to_raise_s": null,
+   "raise_to_held_s": null,
+   "nudged": true,
+   "reached_frame": 1,
+   "last_beat": "frame 1: go job",
+   "last_beat_to_leave_s": 2238,
+   "level_wait_s": 0.0,
+   "quality_steps": 2,
+   "errors": 0,
+   "walked_after": true
+  }
+ ],
  "loads": [
   {
    "device": "desktop",
-   "loads": 107,
+   "loads": 106,
    "p50_s": 12.9,
-   "p90_s": 50.8
+   "p90_s": 51.0
   },
   {
    "device": "phone",
