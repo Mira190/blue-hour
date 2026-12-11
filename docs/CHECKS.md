@@ -642,6 +642,9 @@ a frame cost 0.5 to 0.65 s whether one in twenty or none was drawn, and the rays
 
 On a session's machine `guide4` took 642 s for 38 min, each way's result as before (no fault; the largest gap 0 to 2 cm,
 as from run to run).
+On the runners `guide4` took 15 min on run 48492943868, for 47 to 52 the day before. The plays already on `draw_skip.js`
+were played with the render skipped on run 48499485160, all passing: `walk2` 27 min (34 before), `ride2` 21 (25),
+`walk1` 27, `walk3` 10, `walk4` 17, `ride1` 17, `ride3` 32, `ride4` 38.
 
 ### A merge queue, weighed
 
