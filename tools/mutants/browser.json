@@ -127,6 +127,22 @@
   ]
  },
  {
+  "name": "look.stop_near",
+  "check": "look",
+  "why": "what hangs in the stopped air drawn whatever its size on the screen (stopfx.js oeNear): a handbill half a metre off a film's camera fills a phone's frame, grey and blocky (the first-minute session's stills, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/stopfx.js",
+    "old": "transformed *= oeNear();",
+    "new": "transformed *= 1.0;"
+   }
+  ],
+  "serve": true,
+  "timeout": 300,
+  "run": "xvfb-run -a node tools/stop_near.js 390x844",
+  "expect": "FAIL stop_near"
+ },
+ {
   "name": "look.meshopt",
   "check": "look",
   "why": "the page's model loader without its meshopt decoder: every compressed model fails to load",
@@ -378,6 +394,20 @@
   "timeout": 2400,
   "run": "mkdir -p /tmp/mut-stick && TOUCH=1 PHONE=1 TIER=low UPTO=1 DRAW=60 LIMIT=2000 xvfb-run -a node tools/story_play.js /tmp/mut-stick 390x844",
   "expect": "no stick to walk with"
+ },
+ {
+  "name": "story.dead_after",
+  "check": "story",
+  "part": "story1",
+  "why": "the next frame held after the last frame's lines are said, to the wait's twenty-second cap: a first-time player left on a street with nothing to read, do or watch (tools/story_blank.js, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "(st.t > st.wait + 20 || afterSaid())",
+    "new": "(st.t > st.wait + 20)"
+   }
+  ],
+  "expect": "a dead moment"
  },
  {
   "name": "story.job_wait",

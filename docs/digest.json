@@ -1,19 +1,33 @@
 {
- "made": "2026-12-11 04:47 UTC",
+ "made": "2026-12-11 14:56 UTC",
  "items": [
   {
    "rank": 1,
    "kind": "main red",
-   "what": "main is red at 71aea039: secrets, pursuit",
-   "evidence": "run 48688945937, 2026-12-11T01:17",
-   "where": "https://github.com/Mira190/blue-hour/actions/runs/48688945937"
+   "what": "main is red at 3636bbe8: budget",
+   "evidence": "run 48789849232, 2026-12-11T13:13",
+   "where": "https://github.com/Mira190/blue-hour/actions/runs/48789849232"
   },
   {
    "rank": 2,
-   "kind": "no proof yet",
-   "what": "no run of the counterexamples on main yet: the weekly one (Sunday 03:17 UTC) or one by hand",
-   "evidence": "none completed on main",
-   "where": ".github/workflows/mutants.yml"
+   "kind": "dead check",
+   "what": "budgetm.medium_tier: the check passed its counterexample (it tests nothing), or the counterexample is wrong",
+   "evidence": "mutants run 48731819818 on main, 2026-12-11",
+   "where": "tools/mutants/, python3 tools/check_mutants.py run budgetm.medium_tier"
+  },
+  {
+   "rank": 2,
+   "kind": "dead check",
+   "what": "secrets.found: the check passed its counterexample (it tests nothing), or the counterexample is wrong",
+   "evidence": "mutants run 48731819818 on main, 2026-12-11",
+   "where": "tools/mutants/, python3 tools/check_mutants.py run secrets.found"
+  },
+  {
+   "rank": 2,
+   "kind": "dead check",
+   "what": "storyp.call_stick: the check passed its counterexample (it tests nothing), or the counterexample is wrong",
+   "evidence": "mutants run 48731819818 on main, 2026-12-11",
+   "where": "tools/mutants/, python3 tools/check_mutants.py run storyp.call_stick"
   },
   {
    "rank": 3,
