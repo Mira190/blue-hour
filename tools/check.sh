@@ -1019,6 +1019,16 @@ run_finds() {   # the field notebook's things, every one, on a desktop and a pho
     done
     # (and the walk's floor on what this tier draws round Hachiko, a phone's arrays kept to be read: tools/tier_ground.js)
     if ! timeout 1200 $X node tools/tier_ground.js "$OUT/ground-$sz" $sz >"$OUT/ground-$sz.log" 2>&1; then ok=0; echo "FAIL finds  ground ($sz) $(grep '^FAIL\|pageerror' "$OUT/ground-$sz.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ground-$sz.log)"; fi
+    # (and the moment before the hero levels are shown, a phone's first seconds: the walk's floor and the things on the ground
+    # on the city's own ground at Dogenzaka and Miyamasu; and its counter-example, the walk on the levels' floor before they
+    # are drawn, which must fail)
+    if [ "$sz" = 390x844 ]; then
+      for at in 301.5,-1006.4 560.5,-1050; do
+        if ! HERO=off AT=$at R=8 timeout 900 $X node tools/tier_ground.js "$OUT/ground-off" $sz >"$OUT/ground-off-$at.log" 2>&1; then ok=0; echo "FAIL finds  ground before the level ($at) $(grep '^FAIL\|pageerror' "$OUT/ground-off-$at.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ground-off-$at.log)"; fi
+      done
+      if HERO=off OLD=1 AT=301.5,-1006.4 R=8 timeout 900 $X node tools/tier_ground.js "$OUT/ground-old" $sz >"$OUT/ground-old.log" 2>&1; then ok=0; echo "FAIL finds  ground before the level: the counter-example passed (the walk on a level's floor before it is drawn, ?unshown=level), so the check no longer sees it   (see $OUT/ground-old.log)"; fi
+      if ! HERO=off ONLY=dogensaka_lo,dogensaka_up,stamp_ginza,hachiko_lid timeout 1200 $X node tools/finds_play.js "$OUT/finds-off" $sz >"$OUT/finds-off.log" 2>&1; then ok=0; echo "FAIL finds  before the level $(grep '^FAIL\|pageerror' "$OUT/finds-off.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/finds-off.log)"; fi
+    fi
   done
   [ $ok -eq 1 ] && echo "ok   finds  $(grep -o '[0-9]* things on what is drawn[^(]*' "$OUT/finds-1440x900.log" | head -1)on a desktop and a phone; the notebook opened, read and kept; $(grep -c '^ok' "$OUT/commissions-1440x900.log") commission cases and $(grep -c '^ok' "$OUT/stray-1440x900.log") of the calico's; the walk's floor on what each tier draws round Hachiko ($(grep -o '[0-9]* points a walker stands on' "$OUT/ground-390x844.log" | head -1))"
   return 0
