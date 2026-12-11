@@ -1243,12 +1243,16 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
           // left and put back. With ?stopclock=0 (the digits all through, as it was) this fails: the counterexample)
           const C = await p.evaluate(async () => { const g = window.__game, st = g.story.state, stage = document.getElementById('game-stage'), small = () => document.querySelector('#g-story-goal small').textContent;
             const fr = st.fr, t0 = st.t, early = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0) };
-            st.t = (fr.stop_s || 420) - 30; await new Promise(r => { let n = 4; const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); });
-            const late = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0) };
+            // (read once the story's own clock has run on from where it was set: the label is written by the story's tick, and
+            // a frame the harness does not draw comes a few milliseconds after the last, so on a phone's tier four of them
+            // passed with no tick that wrote it, and the label read was the one from before, main's run 48772668813)
+            const set = (fr.stop_s || 420) - 30; st.t = set;
+            const t1 = performance.now(); await new Promise(r => { const f = () => (st.t > set + 0.2 || performance.now() - t1 > 60000 ? r() : requestAnimationFrame(f)); f(); });
+            const late = { label: small(), end: +(getComputedStyle(stage).getPropertyValue('--stop-end') || 0), ran: +(st.t - set).toFixed(2) };
             st.t = t0; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
             return { early, late, back: small() }; });
           console.log(`the first Stop, its clock: ${JSON.stringify(C)}`);
-          if (/\d:\d\d/.test(C.early.label) || C.early.end > 0 || !/\d:\d\d/.test(C.late.label) || !(C.late.end > 0.5)) { errors.push(`the first Stop's clock: ${/\d:\d\d/.test(C.early.label) ? `digits with minutes left ("${C.early.label}")` : !/\d:\d\d/.test(C.late.label) ? `no digits with thirty seconds left ("${C.late.label}")` : `the light not thinning at its end (--stop-end ${C.late.end})`}`); console.log(errors[errors.length - 1]); }
+          if (!(C.late.ran > 0.2) || /\d:\d\d/.test(C.early.label) || C.early.end > 0 || !/\d:\d\d/.test(C.late.label) || !(C.late.end > 0.5)) { errors.push(`the first Stop's clock: ${!(C.late.ran > 0.2) ? `the story's clock did not run on from 0:30 left in a minute of the wall (${C.late.ran} s)` : /\d:\d\d/.test(C.early.label) ? `digits with minutes left ("${C.early.label}")` : !/\d:\d\d/.test(C.late.label) ? `no digits with thirty seconds left ("${C.late.label}")` : `the light not thinning at its end (--stop-end ${C.late.end})`}`); console.log(errors[errors.length - 1]); }
         }
         continue;
       }
