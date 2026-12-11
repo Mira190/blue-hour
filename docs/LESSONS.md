@@ -49,6 +49,16 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** static `float` (`tools/float_check.py`, its KNOWN list empty); `cities/shibuya/scramble.py` `span()`
   ends a grid at its end, `cities/shibuya/city.py` `backed()` hangs a sign only on a wall behind it.
 
+### L32 A generator that tries a cheaper rule than the check leaves the gap between the two
+- **Cause:** the crowd's lines were cut where a line, 0.1 m wide, touched a wall, tried every 1.5 m, against the
+  landmark under the middle only, and kept rounded after the try; the walkers they carry are 0.35 m wide and walk by every
+  cell they reach. The free game's check allowed the difference as known (three points; six were there). The same shape
+  is in the roads' cut (0.5 m against a car's 0.85) and the channels' banks (read 3 to 8 m out and smoothed over 80 m,
+  checked 1.5 to 5 m out).
+- **Bit:** issue 496's allowance, worked down 11 December 2026 (`tools/hero_barred.js`).
+- **Enforced by:** `ride2` runs `tools/hero_barred.js`, every hero level with none (counterexample `ride.barred`); the
+  free game's step holds none too. A generator asks the predicate the check asks, at the radius the body has.
+
 ### L02 A batch of scripted edits lands whole, or is seen to fail
 - **Cause:** one script asserted every anchor. One anchor was wrong (typed from memory, made stale by an earlier edit in
   the same batch, or a pair that changed nothing), so the script stopped before writing anything. The commands chained
