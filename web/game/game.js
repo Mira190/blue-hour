@@ -312,9 +312,16 @@ window.OpenEarthGame = async function game(cityId) {
     if (renderer.capabilities.reversedDepthBuffer) U.uNudge.value = 1.5e-5; // a float depth buffer needs less to order coplanar roofs (buildings.js)
   }
   // a lost WebGL context pauses the game under a note and comes back redrawn (glcare.js)
-  // (on a phone the walls' shading lives on the GPU alone, world.js gpuOnly: there a lost context reloads the view)
+  // (on a phone what was let go of once on the GPU is made again first, world.js rebuildGPU, the frames held meanwhile)
   // (and a view that cannot be redrawn reloads: where the player was is noted for the next load to take up, noteResume)
-  const care = OEGLCare.watch({ renderer, host: stage, onRestored: () => { if (Wd.gpuOnly) throw new Error('held on the GPU only'); Wd.restoreGPU(); resize(); }, onGiveUp: () => noteResume() });
+  const care = OEGLCare.watch({ renderer, host: stage, onRestored: () => {
+    // (not while the tab is put away: a phone keeps every tab's WebGL in one GPU process, and a tab behind that built its
+    // map again took the memory of the one in front; it waits to be seen. window.__oeFailRebuild: a harness's, the page
+    // loaded again as when the rebuild fails, tools/glcare_phone.js)
+    const seen = () => (document.hidden ? new Promise(r => { const f = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', f); r(); }; document.addEventListener('visibilitychange', f); }) : Promise.resolve());
+    if (Wd.gpuOnly) return seen().then(() => (Wd.rebuildGPU && !window.__oeFailRebuild ? Wd.rebuildGPU() : Promise.reject(new Error('held on the GPU only')))).then(() => { Wd.restoreGPU(); resize(); });
+    Wd.restoreGPU(); resize();
+  }, onGiveUp: () => noteResume() });
   U.uTime = { value: 0 };
   // Close up, 1 m aerial imagery is a blur, lit twice (the photo's own sun and shadows, then the
   // scene's) and far too pale for paving: a sunlit forecourt read as a white sheet with grey
@@ -376,12 +383,16 @@ float oeZebraAt(vec2 p, vec2 dpx, vec2 dpy) {
   ivec2 c = ivec2(floor((p - uZebraBox.xy) / uZebraBox.z));
   if (c.x < 0 || c.y < 0) return 0.0;
   int n = int(uZebraHash.x), at = -1, count = 0;
-  uint h = (uint(c.x) * 73856093u ^ uint(c.y) * 19349663u) & uint(n - 1);
+  uint h = uint(c.x) * 73856093u ^ uint(c.y) * 19349663u;
+  h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; // (mixed: zebraHash)
+  h &= uint(n - 1);
   for (int k = 0; k < 32; k++) {
     if (float(k) >= uZebraHash.y) break;
-    vec4 e = oeZFetch(uZebraGrid, int((h + uint(k)) & uint(n - 1)));
+    int q = int((h + uint(k)) & uint(n - 1));
+    vec4 e2 = oeZFetch(uZebraGrid, q >> 1);
+    vec2 e = (q & 1) == 0 ? e2.xy : e2.zw; // (two slots a texel: the cell as gx + 1 + gz * 4096, and its list as start * 32 + count)
     if (e.x < 0.5) break;
-    if (int(e.x) - 1 == c.x && int(e.y) == c.y) { at = int(e.z); count = int(e.w); break; }
+    if (int(e.x) == c.x + 1 + c.y * 4096) { at = int(e.y) >> 5; count = int(e.y) & 31; break; }
   }
   float cov = 0.0;
   for (int k = 0; k < ${ZEBRA_CELL}; k++) {
@@ -719,32 +730,38 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       }
     });
     // the table: twice the cells in use, a power of two, probed in turn from the cell's hash (oeZebraAt)
+    // (the hash mixed after its product, as oeZebraAt mixes it: the product alone put neighbouring cells in neighbouring
+    // slots, the lines along the roads in long runs, and the table doubled to keep its probes within 32 till it held
+    // 131,072 slots, 2 MB of a phone's memory as a float texture, frame 5 over its budget, December 2026)
+    const zebraHash = (gx, gz) => { let h = (Math.imul(gx, 73856093) ^ Math.imul(gz, 19349663)) >>> 0; h ^= h >>> 16; h = Math.imul(h, 0x7feb352d) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x846ca68b) >>> 0; h ^= h >>> 16; return h >>> 0; };
     // (grown until the longest probe is within the shader's 32: the lines along the roads fill runs of neighbouring cells,
     // and with the table at twice the cells a probe ran to 111 slots, past which the shader found nothing)
     let n = 1; while (n < cells.size * 2) n *= 2;
     let slots, list, probe, full;
     for (;;) {
-      slots = new Float32Array(n * 4); list = []; probe = 0; full = 0;
+      slots = new Float32Array(n * 2); list = []; probe = 0; full = 0;
       for (const [key] of cells) {
         const gx = key % 65536, gz = Math.floor(key / 65536);
-        let h = ((Math.imul(gx, 73856093) ^ Math.imul(gz, 19349663)) >>> 0) & (n - 1), k = 0;
-        while (slots[h * 4] > 0) { h = (h + 1) & (n - 1); k++; }
+        let h = zebraHash(gx, gz) & (n - 1), k = 0;
+        while (slots[h * 2] > 0) { h = (h + 1) & (n - 1); k++; }
         probe = Math.max(probe, k + 1);
-        slots[h * 4] = 1;
+        slots[h * 2] = 1;
       }
-      if (probe <= 32 || n >= 1 << 18) break; // (a quarter of a million slots at most: 4 MB)
+      if (probe <= 32 || n >= 1 << 18) break; // (a quarter of a million slots at most: 2 MB)
       n *= 2;
     }
     slots.fill(0);
     for (const [key, ids] of cells) {
       const gx = key % 65536, gz = Math.floor(key / 65536);
-      let h = ((Math.imul(gx, 73856093) ^ Math.imul(gz, 19349663)) >>> 0) & (n - 1);
-      while (slots[h * 4] > 0) h = (h + 1) & (n - 1);
+      let h = zebraHash(gx, gz) & (n - 1);
+      while (slots[h * 2] > 0) h = (h + 1) & (n - 1);
       // (a cell over more than ZEBRA_CELL keeps the zebras first, then the longest lines)
       if (ids.length > ZEBRA_CELL) { full++; ids.sort((a, b) => (L[a].kind ? 1 : 0) - (L[b].kind ? 1 : 0) || L[b].len - L[a].len); }
-      slots.set([gx + 1, gz, list.length, Math.min(ids.length, ZEBRA_CELL)], h * 4);
+      slots.set([gx + 1 + gz * 4096, list.length * 32 + Math.min(ids.length, ZEBRA_CELL)], h * 2);
       list.push(...ids.slice(0, ZEBRA_CELL));
     }
+    // (a slot is two floats, exact to 2^24: the map within 4096 cells a side, the list within half a million)
+    if (list.length * 32 >= 1 << 24 || [...cells.keys()].some(k => k % 65536 >= 4095 || k / 65536 >= 4096)) console.warn('zebras: the table past what a slot of two floats holds');
     // a texture of rows of ZEBRA_ROW texels, of four numbers each
     const tex = a => {
       const texels = Math.max(1, Math.ceil(a.length / 4)), w = Math.min(texels, ZEBRA_ROW), h = Math.ceil(texels / w), d = new Float32Array(w * h * 4);
@@ -834,20 +851,24 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   function fineTile(i) { // the 5 m version of a ground tile, built the first time the player comes near
     const g = Wd.tileGeometry(scene.ground[i], D.drawTfine || T), coarse = Wd.groundMeshes[i];
     const parts = Wd.chunkGeo(g, CHUNK_M);
+    // (a phone lets the arrays go once sent: after a lost context the tile is made and cut again, world.js rebuildGPU, the
+    // cut the same every time; the parts made once for all of the tile's squares, and let go of after this task)
+    let made = null;
+    const again = () => { if (!made) { made = Wd.chunkGeo(Wd.tileGeometry(scene.ground[i], D.drawTfine || T), CHUNK_M); setTimeout(() => { made = null; }, 0); } return made; };
     if (!parts) {
-      const m = Wd.groundMesh(g, coarse.material);
+      const m = Wd.groundMesh(g, coarse.material, () => Wd.tileGeometry(scene.ground[i], D.drawTfine || T));
       m.receiveShadow = true;
       world.add(m);
       return m;
     }
     const grp = new THREE.Group();
     grp.userData.oeStill = true;
-    for (const q of parts) {
-      const m = Wd.groundMesh(q, coarse.material);
+    parts.forEach((q, k) => {
+      const m = Wd.groundMesh(q, coarse.material, () => { const P = again(); return P && P[k]; });
       m.receiveShadow = true;
       if (window.OEVis) OEVis.gate(m, true); // (read now: on a phone the arrays go once uploaded)
       grp.add(m);
-    }
+    });
     world.add(grp);
     return grp;
   }
@@ -1121,7 +1142,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // they do not use, and one at a time left the compile threads idle for the set-up's seconds, the first frame waiting on what
   // was left (issue 186 A). A phone keeps one: an iPhone compiles one at a time whatever the extension says, issue 27)
   const setUpFlight = !QC.lean && renderer.extensions.has('KHR_parallel_shader_compile') && !/[?&]flight=1\b/.test(location.search) ? 3 : 1;
-  const earlyWarm = Promise.resolve(Wd.skyReady).then(() => OEWorld.compile(renderer, world, camera, { scene: world, target: atmos && atmos.composer ? atmos.composer.renderTarget1 : null, flight: () => (setUp ? 6 : setUpFlight), only: OEWorld.shown })); // (what is shown: the rest behind the title, warmRest)
+  let earlyBar = null; // (the loader's bar through this compile once the build is done: warmTo, below)
+  const earlyWarm = Promise.resolve(Wd.skyReady).then(() => OEWorld.compile(renderer, world, camera, { scene: world, target: atmos && atmos.composer ? atmos.composer.renderTarget1 : null, flight: () => (setUp ? 6 : setUpFlight), only: OEWorld.shown, progress: f => { if (earlyBar) earlyBar(f); } })); // (what is shown: the rest behind the title, warmRest)
   // landmark solids (the Opera House shells) and walkable strips (the bridge deck) shade the ground too
   for (const [name, m] of Object.entries(nav.tops)) if ((G.shade_landmarks || []).some(p => name.startsWith(p))) for (const [k, z] of m) if (z > DSM.data[k]) DSM.data[k] = z;
   for (const s of nav.strips) for (let i = 0; i < s.us.length - 1; i++) {
@@ -4925,9 +4947,17 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   loadMsg(OEI18n.t('game.load.shaders'), 0.9); // (not full: the warm-up was the longest wait of an iPhone's load, 9 s with the bar at its end. Each part done moves it on, the first frame fills it: wpart, frame)
   // (the loader's first set, issue 27: what is shown and the passes that are on; the rest behind the title, warmRest)
   // (each part's time from "built", in the log as "warm: ...": what the loader waits for, tools/entry_cost.js)
-  const wt0 = performance.now(), wlog = [], wpart = (k, p) => Promise.resolve(p).then(r => { wlog.push(`${k} ${((performance.now() - wt0) / 1000).toFixed(1)} s`); if (!playing) loadMsg(OEI18n.t('game.load.shaders'), 0.9 + 0.02 * wlog.length); try { performance.mark(`oe:warm-${k.replace(' ', '-')}`, { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } return r; }); // (and marked for the telemetry's load: warm_prog_ms, warm_tex_ms, warm_buf_ms)
-  const warm = Promise.all([wpart('programs', earlyWarm.then(() => compileFor(world, world, { only: OEWorld.shown }))), wpart('passes', atmos && atmos.warm ? atmos.warm({ first: true }) : null), wpart('textures', OEWorld.uploadSliced ? (window.OETex ? OETex.settled() : Promise.resolve()).then(() => OEWorld.uploadSliced(renderer, world)) : null), wpart('far trees', Wd.ready)]) // (and its textures sent, in slices too, and the far trees' atlas drawn)
-    .then(() => wpart('buffers', OEWorld.uploadBuffers && OEWorld.uploadBuffers(renderer, world, camera, { target: atmos && atmos.composer ? atmos.composer.renderTarget1 : null }))) // (then its vertex buffers, in slices)
+  // (the bar through the warm-up: the programs' slices move it as they go, each part done moves it on, and it never goes
+  // back. It stood at one place for seconds while the programs compiled: tools/plate_watch.js)
+  let warmBar = 0.9;
+  const warmTo = f => { if (playing || f <= warmBar + 0.004) return; warmBar = f; loadMsg(OEI18n.t('game.load.shaders'), f); };
+  // (each part's share of the last tenth by the time it takes on a phone: the first compile most of it, its GPU wait the longest)
+  const warmShare = { early: 0, programs: 0, buffers: 0, other: 0 }, WEIGHT = { early: 0.5, programs: 0.15, buffers: 0.15, other: 0.2 };
+  const warmPart = (k, f) => { warmShare[k] = Math.max(warmShare[k], f); warmTo(0.9 + 0.08 * Object.keys(WEIGHT).reduce((a, q) => a + WEIGHT[q] * warmShare[q], 0)); };
+  earlyBar = f => warmPart('early', f); // (the first compile, begun in the build, is most of the warm-up's wait)
+  const wt0 = performance.now(), wlog = [], wpart = (k, p) => Promise.resolve(p).then(r => { wlog.push(`${k} ${((performance.now() - wt0) / 1000).toFixed(1)} s`); if (k === 'buffers' && !playing) loadMsg(OEI18n.t('game.load.first_view'), 0.99); else if (k === 'programs') { warmShare.early = 1; warmPart(k, 1); } else warmPart('other', Math.min(1, (warmShare.other * 3 + 1) / 3)); try { performance.mark(`oe:warm-${k.replace(' ', '-')}`, { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } return r; }); // (and marked for the telemetry's load: warm_prog_ms, warm_tex_ms, warm_buf_ms)
+  const warm = Promise.all([wpart('programs', earlyWarm.then(() => compileFor(world, world, { only: OEWorld.shown, progress: f => warmPart('programs', f) }))), wpart('passes', atmos && atmos.warm ? atmos.warm({ first: true }) : null), wpart('textures', OEWorld.uploadSliced ? (window.OETex ? OETex.settled() : Promise.resolve()).then(() => OEWorld.uploadSliced(renderer, world)) : null), wpart('far trees', Wd.ready)]) // (and its textures sent, in slices too, and the far trees' atlas drawn)
+    .then(() => wpart('buffers', OEWorld.uploadBuffers && OEWorld.uploadBuffers(renderer, world, camera, { target: atmos && atmos.composer ? atmos.composer.renderTarget1 : null, progress: f => warmPart('buffers', f) }))) // (then its vertex buffers, in slices)
     .finally(() => console.info(`warm: from built, ${wlog.join(', ')}`));
   // and behind the loader the rain's passes are drawn once too (its streaks, the occlusion map from
   // above and the wet street's mirror), so that the first rain of a visit comes on without a stall; the
@@ -5408,7 +5438,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const heldF = renderer.__gate ? renderer.__gate.n.held + renderer.__gate.n.late - held0 : 0;
     if (framesDrawn === 1 && heldF && performance.now() < (cleanBy || (cleanBy = performance.now() + 1500))) { /* drawn again next frame */ }
     else if (framesDrawn < 2 && ++framesDrawn === 2) { firstDrawn(); if (cleanBy) console.info(`warm: the loader waited ${((performance.now() - cleanBy + 1500) / 1000).toFixed(1)} s for a frame the gate left nothing out of${heldF ? ' (and went without it)' : ''}`); }
-    else if (framesDrawn === 1) { try { performance.mark('oe:frame', { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } if (!$('#g-loader').hidden) loadMsg(OEI18n.t('game.load.shaders'), 1); } // the load's first frame (telemetry.js)
+    else if (framesDrawn === 1) { try { performance.mark('oe:frame', { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } if (!$('#g-loader').hidden) loadMsg(OEI18n.t('game.load.first_view'), 1); } // the load's first frame (telemetry.js)
     if (framesDrawn === 1) firstFrame();
     if (!unseenFrame()) updateLabels(); // (the names over the street are placed for the frame drawn: none in a check's frame not drawn)
     requestAnimationFrame(frame);
@@ -7686,7 +7716,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const flyover = { titlePose, marks: { MARK, mark }, camera: o => { flyCam = o ? { pos: W(...o.cam), look: W(...o.look), shadow: o.shadow || 600 } : null; }, restart: () => fromFlyover() };
   // the street's own people (regulars.js, issue 168): a few of the crowd with a routine the clock carries, on the walk
   if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; } }); // (the street's ground there, whatever floor you are on)
-  window.__game = { pursuit: () => pursuit, pastimes, finds, commissions, stray, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
+  window.__game = { worldRebuilt: () => (Wd && Wd.rebuilt) || null, pursuit: () => pursuit, pastimes, finds, commissions, stray, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },

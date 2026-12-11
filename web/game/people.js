@@ -2812,7 +2812,10 @@ transformed = crowdPose(transformed, false);`);
     // pictures of characters worn by walkers about but by nobody drawn whole. A desktop keeps its cast: panning at the kerb
     // for five minutes a desktop let go four and sent three again, a head waiting on its pictures as its walker came near,
     // and a phone none (tools/crowd_whole.js PAN): the coming back is what letting go costs, and a desktop does not need it)
-    const LEAN_Q = window.OEQuality ? OEQuality.city() : null, LET_GO = !!(LEAN_Q && LEAN_Q.lean), IDLE_S = 20, IDLE_F = 600, lastShown = Object.create(null);
+    // (10 s and 240 frames since issue 314: at 20 s and 600 the regulars' characters, out of the picture since the flight,
+    // were still held at the Stop, 11.8 s and 25.3 s (589 frames) after they were last drawn, 3 MB at frame 5 on a phone. A
+    // character let go and wanted again comes back as a second upload, its walker drawn as their far copy till then)
+    const LEAN_Q = window.OEQuality ? OEQuality.city() : null, LET_GO = !!(LEAN_Q && LEAN_Q.lean), IDLE_S = 10, IDLE_F = 240, lastShown = Object.create(null);
     let idleAt = 0;
     function idle() {
       if (!LET_GO || !lib.letGo) return;

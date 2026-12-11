@@ -1,6 +1,6 @@
 {
  "source": "Traced in the map's metres (cityctx: x east, y north) from the Tokyo Digital Twin Project's 23-ward orthophoto, FY2023 survey, at 0.20 m a pixel (CC BY 4.0: 「東京都デジタルツイン実現プロジェクト 区部点群データ」（東京都）を加工して作成), with tools/ortho_overlay.py, each outline drawn back over the photo. To within half a metre.",
- "note": "The raised islands PLATEAU's road model does not have (its carriageway runs over them): pipeline/road_survey.py load() adds them to the survey's islands and cuts them from its carriageways and junctions, for everything that reads the survey. The east exit's bus apron under the Ginza line's station: its central island under a shelter, the platform between its two eastern berths under its shelter, and the kerb strip west of its first berth.",
+ "note": "The raised islands PLATEAU's road model does not have (its carriageway runs over them): pipeline/road_survey.py load() adds them to the survey's islands and cuts them from its carriageways and junctions, for everything that reads the survey. The east exit's bus apron under the Ginza line's station: its central island under a shelter, the platform between its two eastern berths under its shelter, the kerb strip west of its first berth, and the platform west of that strip under the shelter beside it (cities/shibuya/apron_kit.json traced.shelters).",
  "islands": [
   [
    [
@@ -66,6 +66,28 @@
    [
     510.6,
     -1038.8
+   ]
+  ],
+  [
+   [
+    507.1,
+    -1027.6
+   ],
+   [
+    510.35,
+    -1027.6
+   ],
+   [
+    510.6,
+    -1038.8
+   ],
+   [
+    509.25,
+    -1039.7
+   ],
+   [
+    507.0,
+    -1032.44
    ]
   ]
  ]

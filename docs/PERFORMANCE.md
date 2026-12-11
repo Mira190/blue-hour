@@ -1541,8 +1541,9 @@ gently lighter where it cannot:
   attributes (position, normal, colour, the facade's two, the window pack's two, the height source). Once uploaded,
   the six the shader reads back from the GPU are let go on the main thread (`BufferAttribute.onUpload`), and so are the
   drawn cells' indices; the picking mesh keeps only what a pick reads (position, index, the building id). In Shibuya
-  this is **201 → 64 MB** of script memory. A geometry held only on the GPU cannot be rebuilt after a lost context, so
-  there the game reloads the view (the note in `glcare.js`) instead of restoring it in place — `Wd.gpuOnly`.
+  this is **201 → 64 MB** of script memory. A geometry held only on the GPU is made again after a lost context from
+  what the page holds anyway (`world.js` `shed(g, remake)`, `rebuildGPU`; "A phone's lost context, restored in place"
+  below) — `Wd.gpuOnly` now names a page that rebuilds, not one that reloads.
 - **The ground aerial is streamed.** A city's twenty-odd 1 km aerial tiles are 6 MB each on the GPU (122 MB in
   Shibuya, 170 in Queenstown). On a phone only the `budget.groundTiles` nearest the camera keep their own picture; the
   rest show the frame's low overview, one image for them all, and swap in and out as the camera moves
@@ -1862,7 +1863,29 @@ stood. A killed page's death is counted with the measurements off too (`web/life
 November every `r.byteLength` error in the telemetry came from builds without the frames' hold above: 0.1.137 on GitHub
 Pages and `0.1+fc003e3` on Vercel, whose production deploy stayed on that commit of 21 November 09:11 after
 `vercel.json` began building the branch `live` only. `tools/ctx_beats.js` loses and restores the context at the third
-frame's street, at its Stop and on the walk, on a desktop (restored in place) and on a phone (taken up after the reload).
+frame's street, at its Stop and on the walk, on a desktop and, since December 2026, on a phone, both restored in place
+(below); a phone whose rebuild fails is taken up after the reload, as before.
+
+**A phone's lost context, restored in place** (December 2026). 16% of real phones lost the WebGL context
+(docs/PLAYERS.md), and each loss reloaded the page: what a phone lets go of once the GPU has it could not be sent again.
+Now each thing let go of keeps how it is made, from what the page holds anyway, and a restore makes it again before the
+first frame (`world.js` `rebuildGPU`, waited on by `glcare.js` with the frames held):
+
+| Let go of on a phone | Made again from |
+|---|---|
+| the ground's tiles (`tileGeometry`) and the fine tiles near the player (`game.js` `fineTile`, cut again the same way) | the terrain the page holds |
+| the landmarks' vertex arrays (`lmGeometry`) | `landmarks.bin`'s own lists, which the walking model keeps |
+| the map's cells (`world.js` `onCell`) | the decoded buildings (`buildings.js` `stream.rebuild`, round where the player is) |
+| a tile's own picture, let go of once sent | the browser's cache, through the stream's own reading (`groundBack`) |
+
+It waits while the tab is put away (a phone keeps every tab's WebGL in one GPU process), names a texture left with no
+picture to send, and a rebuild that fails reloads the page a level lighter as every loss did. A loss is still a death at
+its level (`quality.js` `lost`): the next load is lighter. Measured as an iPhone on the low tier with software WebGL
+(`tools/phone_restore.js`, three losses on the walk): the rebuild 0.9 to 1.6 s, the first frame drawn 3.4 to 4.9 s after
+the context came back (most of it the programs compiled again), GPU memory after each restore within 10 MB of before
+the loss and no higher at its peak. What only an iPhone says: how long Safari takes to give the context back at all
+(the checks give it back at once), what the programs' compiles cost on its GPU, and whether a phone that lost its context
+for want of memory keeps it on the restore with the same set (the death noted makes the next load lighter, not this one).
 
 | Level | Buildings whole / simplified / skyline from | Largest picture | Sun's shadow map | Signs / NPC pictures | Aerial tiles of their own | Scanned walkers | Fetched ahead |
 |---|---|---|---|---|---|---|---|
@@ -2543,6 +2566,12 @@ beat of the episode has its own, on a phone's tier and a desktop's.
   page). A budget is set a little above what the beat costs (`tools/beat_budget.py set`: 12% over for draws and
   triangles, which differ from play to play with the crowd; 3% for memory; none for passes) and goes down as the
   work lands. It only goes up on purpose, with the reason in the commit.
+- **The crowd's share apart** (issue 314). Which of the crowd's characters a play has loaded is the play's doing, not
+  the code's: at frame 5 on a phone one to four of them, drawn by nobody, held 1.5 to 1.7 MB of pictures each. So each
+  still carries `crowd_mb` (`tools/beat_count.js`: the pictures of crowd characters none of whose bodies is in the
+  picture, that nothing drawn wears), and `tools/beat_budget.py` reads `tex_mb` and `gpu_mb` with it taken off. On a
+  phone such a character is let go (`people.js` idle, `lib.letGo`) once it has been out of the picture for 10 s and 240
+  frames, and comes back as a second upload when it is wanted, its walker drawn as their far copy until then.
 
 **The budgets as first set** (21 November, main at `e48d974`; each beat's cost with the room above it: what was
 counted is 12% under these for draws and triangles, 3% for memory).
@@ -3200,8 +3229,8 @@ vertex in the page's memory to add to its buffer, so it would not do. `batch.js`
   the visibility sweep as it was (`world.js` `onCell`, unchanged): the arena draws a cell while its mesh is on the
   layer every camera sees, and inside the frustum of the pass being drawn (the view's, the shadow map's, the rain's
   cover).
-- **A lost context**: on a phone the cells are the GPU's alone and the page loads again, as it did
-  (`tools/glcare_phone.js` passes with the arena in); on a desktop the arena makes its buffers again from the cells'
+- **A lost context**: on a phone the cells are the GPU's alone, and are built again round the player from the decoded
+  buildings (`buildings.js` `stream.rebuild`, December 2026; before, the page loaded again); on a desktop the arena makes its buffers again from the cells'
   arrays (`tools/gl_restore_probe.js`: restored, no call refused, the buildings back in the frame after).
 
 What it found on the way: WebGL keeps index buffers apart from the rest by their first binding and will not copy one
@@ -4164,3 +4193,43 @@ as before. The phone's preload lists were written again (`tools/first_load.js ph
 At the iPhone's 6.3 Mbps, 2.6 MB is about 3.3 s of the network before the title. The opening film's stills on a phone are
 the same (no train is in its shots). Not measured: a real phone's title; the telemetry's `load` after the deploy (`kb`,
 `build_ms`) says.
+
+## The plate during a phone's build (December 2026)
+
+The players' closed loads (the learning loop's read of PostHog, 30 days): of 31 loads a visitor left before the view was
+ready, the largest group was phones, the page in view, between the packs decoded and the build done, a median 2.7 s into
+that stage; half came back within two minutes. `tools/plate_watch.js` records what the plate shows every 100 ms with the
+load's stages and the main thread's long tasks. On a phone at 4G (llvmpipe) the plate stood on "Draping aerial imagery on
+the terrain" at 35 % for 6.3 s while the terrain, the water's edge, the ground and the sea were made, in tasks of up to
+1.6 s: a bar that does not move for six seconds reads as a page that has stopped.
+
+The build now names those steps (the water's edge, the ground under the streets, the sea and the land beyond) and yields
+a painted frame before each (world.js `painted`: the next frame, or 50 ms where a tab put away draws none; `idle()` gave
+the page no frame). The loader's lines that world.js wrote in English are in the three languages now (`world.load.*`,
+`world.stage.*`).
+
+| `tools/plate_watch.js phone 4g`, llvmpipe | main | after |
+|---|---|---|
+| packs decoded to built: the plate's longest stand | 6.3 s | 3.3 s |
+| that stage's longest task | 1.6 s | 1.8 s |
+
+Left: the long tasks themselves (the walk's grid, `nav.js` create, 1 s; its landmarks' cells 0.6 s; the night's lights 0.5 s),
+and the plate's 4.8 s at "Footways people can walk" before the compile. The telemetry now says, on a load given up, the
+plate's own step (`step`, `bar`, `plate`), and on every load how the page was opened (`nav`: a reload is a visitor trying
+again), telemetry version 15.
+
+**The rest of the build and the warm-up (December 2026).** `tools/plate_watch.js` reads the plate in each frame the page
+paints (a poll, and a watch on the page's text, both counted lines that were never on screen). On main after the above,
+phone at 4G: 3.6 s at most from the packs decoded to built, 4.8 s from built to the first frame, at "Footways people can
+walk" and then at one step of the bar while the warm-up's first compile waited on the GPU. The parks are a step of the
+terrain's, and the warm-up's bar moves with what is done (the game's own build after the footways was named and yielded in
+four steps too, and taken out again: the yields let the hero level's pictures in before the title, and a phone's title beat
+went over its GPU budget by 1 to 2 MB on the runners, budget2 and budget3; nothing new comes in under the title on a phone): the first compile's slices and its wait on the GPU, the
+second compile, the vertex buffers (world.js `compile` and `uploadBuffers` report `progress`), each weighted by its time,
+never back and never full before the first frame, whose line is "Drawing the first view". After: 2.8 s and 2.0 s.
+
+`tools/check.sh` mem fails a stand over 5.5 s (`PLATE_STILL`) from the packs decoded to the first frame, on a phone at 4G
+(the runners are about a third slower than here); counterexample `mem.plate_still`, the terrain's steps taken out, 6.3 s.
+Left: the first frame's own stand (4.2 s here: the gate waits for a frame with nothing left out) and the long tasks
+themselves, the longest 1.5 to 1.9 s (the walk's grid in nav.js, the junctions' signal heads, the trees' atlas, the first
+compile's waits on the GPU): breaking them into slices is the next step toward 2 s.

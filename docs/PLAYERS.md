@@ -1,6 +1,6 @@
 # The players
 
-Written by `python3 tools/players.py` from the page's telemetry in PostHog (read only), over the 30 days to 2026-12-11T04:45Z, on the published hosts (blue-hour-three.vercel.app, mira190.github.io), visitors on a software renderer left out. Do not edit by
+Written by `python3 tools/players.py` from the page's telemetry in PostHog (read only), over the 30 days to 2026-12-11T14:56Z, on the published hosts (blue-hour-three.vercel.app, mira190.github.io), visitors on a software renderer left out. Do not edit by
 hand: run it again. Why it exists: docs/LEARNING.md, "Players as the outer signal". Counts are visitors (a random id
 kept in the browser), not people: a cleared browser is a new visitor.
 
@@ -8,18 +8,18 @@ kept in the browser), not people: a cleared browser is a new visitor.
 
 | Source | Events | Visitors |
 |---|---:|---:|
-| our machines (localhost) | 20002 | 1320 |
-| Blue Hour (published) | 7783 | 103 |
+| our machines (localhost) | 20018 | 1321 |
+| Blue Hour (published) | 7786 | 104 |
 | other hosts (the archived site, previews) | 754 | 26 |
 
 ## The funnel, by device
 
 | | phone | desktop |
 |---|---:|---:|
-| opened the page | 61 (100 %) | 42 (100 %) |
-| a view loaded | 42 (69 %) | 25 (60 %) |
-| began the story | 19 (31 %) | 12 (29 %) |
-| reached frame 1 | 19 (31 %) | 12 (29 %) |
+| opened the page | 61 (100 %) | 43 (100 %) |
+| a view loaded | 42 (69 %) | 25 (58 %) |
+| began the story | 19 (31 %) | 12 (28 %) |
+| reached frame 1 | 19 (31 %) | 12 (28 %) |
 | frame 2 | 6 (10 %) | 2 (5 %) |
 | frame 3 | 5 (8 %) | 2 (5 %) |
 | frame 4 | 3 (5 %) | 2 (5 %) |
@@ -29,8 +29,8 @@ kept in the browser), not people: a cleared browser is a new visitor.
 | the last card | 2 (3 %) | 2 (5 %) |
 | walked 3 m inside the story (story 'walked') | 3 (5 %) | 11 (26 %) |
 | left the story for the walk (mode story to foot) | 0 (0 %) | 0 (0 %) |
-| on foot from a menu (the title's Walk Shibuya, or back from the pause menu) | 35 (57 %) | 18 (43 %) |
-| a load failed | 11 (18 %) | 10 (24 %) |
+| on foot from a menu (the title's Walk Shibuya, or back from the pause menu) | 35 (57 %) | 18 (42 %) |
+| a load failed | 11 (18 %) | 11 (26 %) |
 | a page died on screen (crash) | 7 (11 %) | 2 (5 %) |
 | lost the WebGL context | 10 (16 %) | 0 (0 %) |
 | a script error | 8 (13 %) | 6 (14 %) |
@@ -55,10 +55,10 @@ kept in the browser), not people: a cleared browser is a new visitor.
 | desktop | error | THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false / MeshStandardMateria | 8 | 1 |
 | desktop | guide_stuck |  | 5 | 1 |
 | phone | stale_page |  | 5 | 3 |
+| desktop | load | error | 5 | 5 |
 | phone | error | Fetch is aborted | 4 | 2 |
 | phone | gl_lost | walk | 4 | 4 |
 | desktop | error | Uncaught SyntaxError: Unexpected token ? | 4 | 1 |
-| desktop | load | error | 4 | 4 |
 | phone | load | error | 3 | 3 |
 | phone | gl_lost | decoded | 3 | 3 |
 | phone | error | TypeError: null is not an object (evaluating 'r.byteLength') | 3 | 2 |
@@ -102,6 +102,16 @@ the story was when they left it; "after" is how long they stayed in the story af
 | phone | 32 | 23 |  |  |  | 1 | frame 1: go job | 12 | 0 | 0 | 0 |  |
 | phone | 114 | 23 |  |  |  | 1 | frame 1: go job | 2 | 98.8 | 0 | 0 |  |
 | desktop | 36 | 34 |  |  | yes | 1 | frame 1: go job | 2238 | 0 | 2 | 0 | yes |
+
+## Loads given up (builds since 11 December, which say where)
+
+A load that ended before the view was ready (telemetry version 15): "closed" is the page gone while loading (a tab closed,
+a reload, a page left, a hidden tab discarded), not a timeout and not a crash. The step is the plate's line as the visitor
+saw it, digits as N; "next" is the same visitor's next load within ten minutes.
+
+| Device | Why | Plate stage | Plate step | Bar (median %) | Seconds (median) | Opened by | Next | Loads | Visitors |
+|---|---|---|---|---:|---:|---|---|---:|---:|
+| (none yet on version 15) | | | | | | | | | |
 
 ## Loads of the game (the time to the loader gone)
 

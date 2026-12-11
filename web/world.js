@@ -15,6 +15,12 @@ window.OEWorld = (function () {
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const idle = () => new Promise(r => setTimeout(r, 0));
+  // a yield the loader's plate is painted in: the next frame (or 50 ms, a tab put away draws none), then a task. idle()
+  // alone gave the page no frame, and on a phone the plate stood at one line and one bar for 6 s of the build while its
+  // steps ran (tools/plate_watch.js; the players' loads closed in that stage, docs/PLAYERS.md "load closed")
+  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 50); });
+  // the loader's words in the player's language (web/i18n: world.load.*, world.stage.*), English where a key is not there
+  const tr = (k, p, en) => { try { const s = window.OEI18n && OEI18n.t(k, p); return s && s !== k ? s : en; } catch (e) { return en; } };
   // The map round the player on a desktop's game (issue 20; docs/PERFORMANCE.md, "A desktop's map round the player"):
   // the buildings by cells of `size` metres, whole within `near` of where they were built round, simplified past it
   // (buildings-geo.js lod 1) to the map's edge, every solid kept (`tall` 0: the roof at 242 m and the flight see the
@@ -26,7 +32,7 @@ window.OEWorld = (function () {
   // The loader's lines (index.html #load-* and #g-load-*): what is being done, the bar, and the stage the
   // load is at, which the caller can name (a third argument) or which follows from how far along it is, so
   // that the page never sits on a finished download while the packs decode and the shaders compile.
-  const STAGES = [[0.28, 'Downloading'], [0.995, 'Building the city'], [Infinity, 'Preparing the city']];
+  const STAGES = [[0.28], [0.995], [Infinity]]; // (where the bar leaves downloading, and building: loadLine names each)
   const V = (u, w) => (window.OEV ? window.OEV(u, w) : u); // (a file's address with its hash, on a deployed page: index.html's guard)
   function loadLine(prefix = '') {
     const msg = document.getElementById(prefix + 'load-msg'), bar = document.getElementById(prefix + 'load-bar'),
@@ -35,7 +41,7 @@ window.OEWorld = (function () {
       if (window.OEBoot && OEBoot.failed) return; // (the loader says why the start failed: not written over by a step that still ran)
       if (msg) msg.textContent = t;
       if (bar) bar.style.width = `${Math.round(f * 100)}%`;
-      if (stage) stage.textContent = st || (f > 0 ? STAGES.find(([to]) => f < to)[1] : '');
+      if (stage) stage.textContent = st || (f <= 0 ? '' : f < STAGES[0][0] ? tr('world.stage.downloading', null, 'Downloading') : f < STAGES[1][0] ? tr('world.stage.building', null, 'Building the city') : tr('world.stage.preparing', null, 'Preparing the city'));
     };
   }
 
@@ -57,15 +63,15 @@ window.OEWorld = (function () {
     const want = LP ? LP.bytes : (entry.load_bytes || {})[game ? 'game' : 'model'] || 0, mb = b => (b / 1e6).toFixed(1);
     // a district that shares a bigger map (index.html route: Sangenjaya, on Shibuya's): the loader says both
     // (after this map's page died on this device, quality.js died: a lighter set, and the loader says so)
-    const lighter = QL && QL.lean && QL.deaths ? ' (a lighter set: the last visit ran out of memory here)' : '';
-    const D = game && window.OE_DISTRICT, what = (D ? `${D.name}, on the ${entry.name} map` : entry.name || 'the city') + lighter;
+    const lighter = QL && QL.lean && QL.deaths ? tr('world.load.lighter', null, ' (a lighter set: the last visit ran out of memory here)') : '';
+    const D = game && window.OE_DISTRICT, what = (D ? tr('world.load.district', { name: D.name, map: entry.name }, `${D.name}, on the ${entry.name} map`) : entry.name || tr('world.load.the_city', null, 'the city')) + lighter;
     let got = 0, shown = 0;
     const report = () => {
       const now = performance.now();
       if (now - shown < 80) return;
       shown = now;
-      onMsg(want ? `Downloading ${what}: ${mb(Math.min(got, want))} of ${mb(want)} MB` : `Downloading: ${mb(got)} MB`,
-        0.02 + 0.26 * (want ? Math.min(1, got / want) : 0), 'Downloading');
+      onMsg(want ? tr('world.load.downloading', { what, got: mb(Math.min(got, want)), want: mb(want) }, `Downloading ${what}: ${mb(Math.min(got, want))} of ${mb(want)} MB`) : tr('world.load.downloading_mb', { got: mb(got) }, `Downloading: ${mb(got)} MB`),
+        0.02 + 0.26 * (want ? Math.min(1, got / want) : 0), tr('world.stage.downloading', null, 'Downloading'));
     };
     // once every file is in, the packs are still decoding (in a Worker) and the JSON parsing: said so,
     // rather than leaving the label on a download that has finished
@@ -73,7 +79,7 @@ window.OEWorld = (function () {
     // the load's stages for the telemetry (telemetry.js markOf): every file in, then every file decoded
     const view = { view: game ? 'game' : 'city', city: cityId };
     const mark = s => { try { performance.mark(`oe:${s}`, { detail: view }); } catch (e) { /* no User Timing */ } };
-    const unpack = () => { if (--open === 0) mark('fetched'); if (open === 0) onMsg(`Unpacking ${what}: buildings, terrain and landmarks`, 0.29, 'Unpacking the city'); };
+    const unpack = () => { if (--open === 0) mark('fetched'); if (open === 0) onMsg(tr('world.load.unpacking', { what }, `Unpacking ${what}: buildings, terrain and landmarks`), 0.29, tr('world.stage.unpacking', null, 'Unpacking the city')); };
     // A pack that stalls (issue 116). The answer's first byte is the guard's to wait for (index.html: 20 s, and a
     // request that fails or is answered 5xx tried twice more); here the body: a download with no byte for 20 s is
     // given up, and one that breaks off or stalls is fetched again, twice, after 0.8 and 2.4 s, as a model is
@@ -129,10 +135,10 @@ window.OEWorld = (function () {
     // is still being taken back, the GPU's with it: a load that starts at once competes with it, and the second
     // death is the one that ends in "A problem repeatedly occurred". A few seconds' wait, said on the loader.
     if (QL && QL.lean && window.OEQuality.sinceDeath && OEQuality.sinceDeath(cityId) < 20000) {
-      onMsg(`Making room: ${what}`, 0.01, 'Making room');
+      onMsg(tr('world.load.room', { what }, `Making room: ${what}`), 0.01, tr('world.stage.room', null, 'Making room'));
       await new Promise(r => setTimeout(r, 3500));
     }
-    onMsg(want ? `Downloading ${what}: 0 of ${mb(want)} MB` : 'Downloading footprints, terrain and landmarks', 0.02, 'Downloading');
+    onMsg(want ? tr('world.load.downloading', { what, got: '0', want: mb(want) }, `Downloading ${what}: 0 of ${mb(want)} MB`) : tr('world.load.downloading_first', null, 'Downloading footprints, terrain and landmarks'), 0.02, tr('world.stage.downloading', null, 'Downloading'));
     // the terrain grid: int16 heights, as bytes from its pack or as base64 text from its JSON
     const grid = t => { const u = typeof t.data === 'string' ? Uint8Array.from(atob(t.data), c => c.charCodeAt(0)) : t.data;
       return u.byteOffset % 2 ? u.slice().buffer : u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength); };
@@ -1033,8 +1039,8 @@ vec3 steepRock(vec3 c, float k) {
     su.uAirGate.value.set((isFinite(airBase) ? airBase : 0) + AIR.gate[0], (isFinite(airBase) ? airBase : 0) + AIR.gate[1]);
 
     // ------------------------------------------------------------ terrain and imagery
-    loadMsg('Draping aerial imagery on the terrain', 0.35);
-    await idle();
+    loadMsg(tr('world.load.terrain', null, 'Draping aerial imagery on the terrain'), 0.35);
+    await painted();
     const texLoader = new THREE.TextureLoader();
     const groundMeshes = [];
     const PG = { value: new THREE.Vector4(0, 1, 1, 0) }, stats = photoStats();
@@ -1129,6 +1135,8 @@ vec3 steepRock(vec3 c, float k) {
         return Object.assign(r, { grid: `${grid.nx}x${grid.ny}` });
       }, e => { console.warn('nav cells: laid on the page,', e.message || e); return null; });
     }
+    loadMsg(tr('world.load.water', null, 'The water\'s edge: quays, rivers and channels'), 0.38);
+    await painted();
     let shoreTex = null, Q = null;
     if (scene.shore) {
       shoreTex = await new Promise(res => texLoader.load(D.DATA + scene.shore.file, res, undefined, () => res(null)));
@@ -1191,6 +1199,8 @@ vec3 steepRock(vec3 c, float k) {
     // drawn as a wood's floor instead (bare earth, leaf litter and moss in patches, compacted
     // gravel and earth where a footway runs under the trees), and the trees planted from the
     // canopy stand on it; from further off the photo's canopy takes over again
+    loadMsg(tr('world.load.woods', null, 'The parks and the shade under their trees'), 0.4);
+    await painted();
     let woodsTex = null;
     if (scene.woods && new URLSearchParams(location.search).get('woods') !== 'off') { // ?woods=off: without, to compare
       woodsTex = await new Promise(res => texLoader.load(D.DATA + scene.woods.file, res, undefined, () => res(null)));
@@ -1556,13 +1566,24 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     // On a phone's game (quality.js lean) a geometry's arrays go once the GPU has them, its bounds taken first: the
     // ground's tiles held 30 MB of the page for nothing in Shibuya (the game reads heights from the terrain grid, and
     // only the model viewer casts a ray at the ground). A lost context there reloads the page (see lean).
-    const shed = g => {
+    // (and what made it is kept, remake(): after a lost context the arrays are made again from what the page still holds,
+    // sent, and let go of again, so that a phone's context is restored in place rather than the page loaded again)
+    const regen = [];
+    const shed = (g, remake = null) => {
       if (!(LEAN && game) || !g || !g.attributes.position || !g.attributes.position.count) return g;
       if (!g.userData.bounds) { g.computeBoundingSphere(); g.computeBoundingBox(); } // (a chunk keeps its own: chunkGeo)
       const go = function () { this.array = null; };
       for (const a of Object.values(g.attributes)) a.onUpload(go);
       if (g.index) g.index.onUpload(go);
+      regen.push({ g, remake });
       return g;
+    };
+    // a geometry's arrays from a fresh build of it, into the attributes the GPU's buffers are made from again
+    const refill = (g, f) => {
+      if (!f) return false;
+      for (const [k, a] of Object.entries(g.attributes)) { const b = f.attributes[k]; if (!a.array && b) { a.array = b.array; a.needsUpdate = true; } }
+      if (g.index && !g.index.array && f.index) { g.index.array = f.index.array; g.index.needsUpdate = true; }
+      return Object.values(g.attributes).every(a => a.array) && (!g.index || g.index.array);
     };
     // A geometry's triangles cut into squares of `size` metres by where each lies, each square a geometry of its own over
     // the same vertices (shared attributes, sent once), with its own bounds for the frustum (game.js fineTile). null where there is nothing to cut.
@@ -1587,10 +1608,10 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
         return q;
       });
     }
-    function groundMesh(g, material) {
-      const m = new THREE.Mesh(shed(g), material);
+    function groundMesh(g, material, remake = null) {
+      const m = new THREE.Mesh(shed(g, remake), material);
       m.userData.oeStill = true; // (it never moves: the rain's cover map keeps it, weather.js occStill)
-      if (g.userData.underlay) m.add(new THREE.Mesh(shed(g.userData.underlay), quayBed));
+      if (g.userData.underlay) m.add(new THREE.Mesh(shed(g.userData.underlay, remake && (() => { const f = remake(); return f && f.userData.underlay; })), quayBed));
       return m;
     }
     const photoTex = img => {
@@ -1625,6 +1646,8 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
       stream.img[i] = null; stream.gone[i] = true; pics.forget(i);
       im.onload = im.onerror = null; im.removeAttribute('src');
     };
+    loadMsg(tr('world.load.ground', null, 'Laying the ground under the streets'), 0.42);
+    await painted();
     scene.ground.forEach((t, i) => {
       // (the game's far tiles, drawn only past 260 m of the player: their shape within 0.3 m, a tenth of a pixel there)
       const g = tileGeometry(t, D.drawT || T, game ? 0.3 : 0); // (the drawn ground deeper under a narrow moat, where the game made it: deepenUnderWater)
@@ -1633,7 +1656,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
       else tex = photoTex(null);
       // (not cut as the near tiles are, game.js fineTile: measured, the far tiles cut into squares of 500 m were 33 draws
       // for 36,000 triangles where whole they are 3 for 54,000)
-      const m = groundMesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0 }));
+      const m = groundMesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.96, metalness: 0 }), () => tileGeometry(t, D.drawT || T, game ? 0.3 : 0));
       shown.push(pics.tiles[i].then(async img => {
         if (!pics.overview) tileLoaded(img);
         if (!img) return;
@@ -1690,9 +1713,23 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
       });
     }
     if (stream) groundKeep(...(groundAt || [0, 0]), true);
+    // after a lost context: a tile whose own picture was let go once sent has nothing to send again; its overview part is
+    // drawn meanwhile, and its picture read again from the browser's cache and sent as a tile coming back among the nearest
+    const groundBack = () => {
+      if (!stream) return;
+      // (by the texture's own picture, not the stream's: a tile let go of and read again since has a new picture while
+      // the texture sent still holds the one let go of, its address taken away, dropPicture)
+      scene.ground.forEach((t, i) => {
+        const own = stream.own[i], im = own && own.image;
+        if (own && !(im && im.getAttribute && im.getAttribute('src'))) { stream.own[i] = null; stream.sent[i] = false; groundMeshes[i].material.map = stream.lo[i]; own.dispose(); if (!stream.img[i] || stream.img[i] === im) { stream.img[i] = null; stream.gone[i] = true; } }
+      });
+      if (stream.at) groundKeep(...stream.at, true);
+    };
 
     // water: the wind-driven sea of water.js where the GPU renders to float targets; otherwise
     // the old see-through sheet with ripples. On land the terrain covers it either way.
+    loadMsg(tr('world.load.sea', null, 'The sea and the land beyond the map'), 0.46);
+    await painted();
     let sea = null;
     const quality = (new URLSearchParams(location.search)).get('water') || 'auto';
     if (window.OEWater && quality !== 'flat' && renderer.capabilities.isWebGL2 &&
@@ -1919,8 +1956,8 @@ float inH(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453
     } catch (e) { console.warn('inland water: none drawn', e); inland = null; }
 
     // ------------------------------------------------------------ buildings
-    loadMsg(`Building ${B.b.length.toLocaleString()} buildings: walls, roofs and facades`, 0.5);
-    await idle();
+    loadMsg(tr('world.load.buildings', { n: B.b.length.toLocaleString() }, `Building ${B.b.length.toLocaleString()} buildings: walls, roofs and facades`), 0.5);
+    await painted();
     const SRC = BUILDING_SRC;
     // flat roofs sit this far below the wall tops, behind a parapet, so the outline keeps
     // the building's stated height
@@ -2033,7 +2070,7 @@ float inH(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453
     };
     const BLD = await OEBuildings.create(D, { lin, U, renderer, SRC, small, job: bldJob, cells: MAP, onCell, photoGrade: PHOTO_GRADE, night: NU ? `#define OE_NIGHT_HEAD\n${NIGHT}` : NIGHT, pictures: pics, // (the walls read the lamps' heads: a raised box's facade, numbered from a storey over its own floor, was lit as at the street, night.js)
      
-      progress: f => loadMsg(`Building ${B.b.length.toLocaleString()} buildings: walls, roofs and facades`, 0.5 + 0.14 * f) });
+      progress: f => loadMsg(tr('world.load.buildings', { n: B.b.length.toLocaleString() }, `Building ${B.b.length.toLocaleString()} buildings: walls, roofs and facades`), 0.5 + 0.14 * f) });
     const bGeo = BLD.geometry, buildings = BLD.mesh;
     const fr = scene.worldFrame;
     U.uFrame.value.set(fr.x[0], fr.y[0], 1 / (fr.x[1] - fr.x[0]), 1 / (fr.y[1] - fr.y[0]));
@@ -2282,7 +2319,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     }
 
     // ------------------------------------------------------------ landmarks
-    loadMsg('Building the landmarks', 0.65);
+    loadMsg(tr('world.load.landmarks', null, 'Building the landmarks'), 0.65);
     await idle();
     const lmMats = {}, floodMats = {}, lmTex = {};
     // On a phone (quality.js lean) a landmark's decorative images — the big LED screens, signage atlases, plaques —
@@ -2405,7 +2442,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       if (m.material === 'rail_steel' && lmMats.rail_steel) { railDirections(g); railGlint(lmMats.rail_steel); } // (the sun's glint along the rail)
       // (a phone: a landmark's vertex arrays are the GPU's alone once sent, 22 MB of Tokyo's page; the walking model reads
       // landmarks.bin's own lists, and nothing casts a ray at these. The screens keep theirs: neon.js lights the street from them)
-      if ((LM.materials[m.material] || {}).pattern !== 'led_screen') shed(g);
+      if ((LM.materials[m.material] || {}).pattern !== 'led_screen') shed(g, () => lmGeometry(m)); // (made again from landmarks.bin's lists, which the walking model keeps)
       const mesh = new THREE.Mesh(g, lmMaterial(m));
       if (m.far) { g.computeBoundingSphere(); farAt(mesh, g.boundingSphere.center.clone(), g.boundingSphere.radius, m.far * (small ? 0.6 : 1)); } // (a room's furnishings: nearer on a small device)
       mesh.castShadow = mesh.receiveShadow = true;
@@ -2467,7 +2504,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     // ------------------------------------------------------------ after dark (night.js)
     let night = null;
     if (NU) {
-      loadMsg('Street lights, traffic and the towers\' lights', 0.68);
+      loadMsg(tr('world.load.lights', null, 'Street lights, traffic and the towers\' lights'), 0.68);
       await idle();
       try { night = OENight.create({ world, U }, D, renderer, NU, { small, game, nearCars }); }
       catch (e) { console.warn('night lights unavailable:', e); NU.uNightOn.value = 0; }
@@ -2931,6 +2968,27 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       // the light from the sky is no longer this sky's (the weather's cover changed under it: game/weather.js light):
       // the next setSun makes it again
       skyStale() { envKey = ''; },
+      // a phone's lost context, restored in place (glcare.js waits on it): what was let go of once on the GPU made again
+      // from what the page still holds (the ground's tiles and the landmarks from their own lists, the map's cells from the
+      // decoded buildings, the tiles' pictures from the browser's cache). Rejects on what it cannot make, and the page
+      // loads again as before
+      async rebuildGPU() {
+        const t0 = performance.now(), why = []; let made = 0, bad = 0;
+        for (const r of regen) {
+          if (Object.values(r.g.attributes).every(a => a.array) && (!r.g.index || r.g.index.array)) continue;
+          let f = null; try { f = r.remake && r.remake(); } catch (e) { console.warn('rebuildGPU', e); }
+          if (refill(r.g, f)) made++; else { bad++; if (why.length < 6) why.push(`${r.remake ? '' : 'no remake: '}${Object.entries(r.g.attributes).filter(([k, a]) => !a.array).map(([k]) => k).concat(r.g.index && !r.g.index.array ? ['index'] : []).join('+')}${f ? ` (made: ${Object.keys(f.attributes).join('+')})` : ' (nothing made)'}`); }
+          if (f && f !== r.g) f.dispose();
+        }
+        if (BLD.stream && BLD.stream.rebuild) await BLD.stream.rebuild();
+        groundBack();
+        // (and what a material would send again with no picture: an image whose address was taken away once sent)
+        const blank = [], seen = new Set();
+        world.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'alphaMap']) { const t = m[k], im = t && t.image; if (!t || seen.has(t)) continue; seen.add(t); if (im && im.tagName === 'IMG' && !im.getAttribute('src')) blank.push(`${o.name || o.type}.${k}`); } });
+        api.rebuilt = { ms: Math.round(performance.now() - t0), geometries: made, cells: BLD.stream ? BLD.stream.cells.size : 0, bad, why, blank: blank.slice(0, 8), blanks: blank.length };
+        if (bad) throw new Error(`${bad} of ${regen.length} geometries not made again`);
+        return api.rebuilt;
+      },
       restoreGPU() {
         envRT = null;
         envKey = ''; envAt = -1e9; envWait = null; hazeOk = false; hazeKey = null;
@@ -3058,7 +3116,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // (issue 27: on an iPhone each program is about 150 ms that nothing overlaps; a third of the loader's were for things hidden)
   // behind and flight may be functions, read at each slice: the city's warm-up starts behind the rest of the set-up, one
   // program at a time, and once the set-up is done (game.js built) nothing waits on it but the loader (issue 27)
-  function compile(renderer, obj, camera, { scene = obj, target = null, clip = null, behind: behind0 = false, hold = null, shadows = !clip, flight: flight0 = FLIGHT, only = null, now = false } = {}) {
+  function compile(renderer, obj, camera, { scene = obj, target = null, clip = null, behind: behind0 = false, hold = null, shadows = !clip, flight: flight0 = FLIGHT, only = null, now = false, progress = null } = {}) {
     const dyn = typeof behind0 === 'function' || typeof flight0 === 'function';
     let behind = typeof behind0 === 'function' ? behind0() : behind0, flight = typeof flight0 === 'function' ? flight0() : flight0;
     if (!renderer.compileAsync) return Promise.resolve();
@@ -3111,6 +3169,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         } catch (e) { console.warn('compile', e); }
         finally { unbind(was); }
         slices++; longest = Math.max(longest, performance.now() - s0);
+        if (progress) try { progress(0.5 * Math.min(1, i / Math.max(1, n))); } catch (e) { /* the caller's */ } // (how far the slices have come, the first half of the loader's bar for it: game.js warmTo)
         if (i < n) await (behind ? new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) : inFlight() >= flight ? new Promise(r => setTimeout(r, 10)) : idle());
       }
       // then wait for the GPU to finish them (KHR_parallel_shader_compile), as compileAsync does
@@ -3118,11 +3177,13 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       await new Promise(done => {
         const check = () => {
           for (const m of mats) { const p = props.get(m).currentProgram; if (gone(p) || ready(p)) mats.delete(m); }
+          if (progress) try { progress(0.5 + 0.45 * (1 - mats.size / Math.max(1, all.size))); } catch (e) { /* the caller's */ } // (the GPU's share of it: on a phone the longest part, seconds with the bar still)
           if (mats.size) setTimeout(check, POLL_MS); else done();
         };
         check();
       });
       await firstUse(renderer, all, false, behind, now);
+      if (progress) try { progress(1); } catch (e) { /* the caller's */ }
       console.info(`compile: ${objs.length} objects in ${slices} slices, the longest ${Math.round(longest)} ms, ready after ${Math.round(performance.now() - t0)} ms`);
     })().catch(e => console.warn('compile', e)).finally(() => { compiling--; });
   }
@@ -3798,7 +3859,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   const DRAWS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'];
   // late: a model come after the loader's own set (a hero level, game.js sendBuffers): its line in the log says so,
   // and the loader's line stays what the loader sent, whenever a late model happens to arrive (issue 159).
-  async function uploadBuffers(renderer, scene, camera, { target = null, late = false } = {}) {
+  async function uploadBuffers(renderer, scene, camera, { target = null, late = false, progress = null } = {}) {
     if (!renderer || !renderer.render || !scene || !camera) return;
     const objs = [], lights = [];
     scene.traverseVisible(o => {
@@ -3851,6 +3912,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       }
       const dt = performance.now() - s0;
       slices++; longest = Math.max(longest, dt); total += sb; log.push(`${(sb / 1048576).toFixed(1)}/${Math.round(dt)}`);
+      if (progress) try { progress(Math.min(1, i / Math.max(1, objs.length))); } catch (e) { /* the caller's */ } // (the loader's bar: game.js warmTo)
       // (the next slice's size from this one's rate: about SLICE_MS of uploads a slice)
       budget = Math.max(256 << 10, Math.min(64 << 20, sb * sliceMs(late) / Math.max(dt, 1)));
     }

@@ -10,6 +10,7 @@
 'use strict';
 const { chromium } = require('playwright');
 const fs = require('fs');
+const { keepArrays } = require('./keep_arrays');
 const out = process.argv[2] || '/tmp/stray';
 const SZ = (process.argv[3] || '').split('x'); // (a size given as tools/check.sh gives it: 390x844)
 const VW = +(SZ[1] ? SZ[0] : process.env.VW || 1440), VH = +(SZ[1] ? SZ[1] : process.env.VH || 900), phone = VW < 600;
@@ -24,6 +25,7 @@ const HOUR = { hachiko: 10 * 60, viaduct: 15 * 60, vending: 19 * 60, nonbei: 22 
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('st-once')) { sessionStorage.setItem('st-once', '1'); localStorage.removeItem('bh.stray.v1'); localStorage.removeItem('bh-notebook'); } } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
+  if (phone) await keepArrays(ctx); // (what a phone draws read under her paws: it lets go of its arrays once sent, tools/keep_arrays.js)
   const p = await ctx.newPage();
   p.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error' || /guide's model/.test(m.text())) console.log('console:', m.text().slice(0, 300)); });
@@ -130,10 +132,10 @@ const HOUR = { hachiko: 10 * 60, viaduct: 15 * 60, vending: 19 * 60, nonbei: 22 
       return { gaps: r, through, blind: gone.length };
     });
     const gaps = seat.gaps.filter(v => v !== null);
-    // (a phone lets go of most meshes' vertices once drawn, and they cannot be read: said, not failed, as tools/drawn_seat.js
-    // does. And the low tier never fetches a hero level's fine parts (hero.js), the setts and kerbs laid 4 cm over its
-    // slab: there every walker, the cat as the player, stands on the setts the grid has and the slab drawn 4 cm under them)
-    const tol = phone ? 0.05 : 0.04;
+    // (the same on either tier: a phone's arrays are kept, tools/keep_arrays.js. Read through what a phone had let go of, she
+    // stood 4 cm over the hero level's setts at Hachiko, under the landmark's own paving which the phone draws: no tier draws
+    // its ground apart from the walk's, tools/tier_ground.js)
+    const tol = 0.04;
     if (!gaps.length && seat.blind) console.log(`(${id}: what is drawn under her cannot be read here: this device let go of its vertices)`);
     else if (!gaps.length) fail(`${id}: nothing drawn under her (${JSON.stringify(seat)})`);
     else if (gaps.some(v => Math.abs(v) > tol)) fail(`${id}: she is not on what is drawn under her: ${JSON.stringify(seat.gaps)} m over it`);
