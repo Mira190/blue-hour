@@ -71,6 +71,9 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         if (s.s - back < 0 && back > 0 && Math.hypot(st.x - s.x, st.y - s.y) < 60) { Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); return true; } // (stood where it is: left with its speed it coasted into the taxi, whose new way round a jam began where it stood, main's run 1352) // (not yet `back` m along its way: your car stays where it was, behind it, rather than set down at its way's start beside it)
         const at = Math.max(0, s.s - back);
         D.path.at(at, q);
+        // (its way begun less than `back` m ago and your car far: set down behind the way's start along its heading, never at
+        // the start itself, beside a cyclist stood at a red there: phone run of 11 December, a cut-off read as the ram it was)
+        if (s.s - back < 0) { const hq = Math.atan2(q.hx, q.hy), k = back - s.s; q.x -= Math.sin(hq) * k; q.y -= Math.cos(hq) * k; const f = g.nav.floorAt(q.x, q.y, q.z + 2); if (f) q.z = f.z; }
         const h = Math.atan2(q.hx, q.hy), lx = Math.cos(h), ly = -Math.sin(h);
         // (where it rides across its way, as far off the line as it is now; a car beside it on the side away from its kerb)
         const here = {}; D.path.at(s.s, here); const hh = Math.atan2(here.hx, here.hy), off = (s.x - here.x) * Math.cos(hh) - (s.y - here.y) * Math.sin(hh);
