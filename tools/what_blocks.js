@@ -15,7 +15,7 @@ const [,, city = 'shibuya', pts = '[]'] = process.argv;
     nav.col.overlap(x, y, r, fz + 0.4, fz + 1.8, (i, pr) => {
       const r = pr.rings && pr.rings[0];
       hits.push({ tag: pr.tag, id: pr.id, cls: pr.tag === nav.BUILDING && g.B && g.B.b[pr.id] ? g.B.b[pr.id][1] : undefined, z: [+pr.zlo.toFixed(2), +pr.zhi.toFixed(2)],
-        box: r ? [Math.min(...r.filter((_, k) => k % 2 === 0)), Math.min(...r.filter((_, k) => k % 2)), Math.max(...r.filter((_, k) => k % 2 === 0)), Math.max(...r.filter((_, k) => k % 2))].map(v => +v.toFixed(2)) : null });
+        box: r ? [Array.from(r.filter((_, k) => k % 2 === 0)).reduce((m, v) => Math.min(m, v), Infinity), Array.from(r.filter((_, k) => k % 2)).reduce((m, v) => Math.min(m, v), Infinity), Array.from(r.filter((_, k) => k % 2 === 0)).reduce((m, v) => Math.max(m, v), -Infinity), Array.from(r.filter((_, k) => k % 2)).reduce((m, v) => Math.max(m, v), -Infinity)].map(v => +v.toFixed(2)) : null });
       return true;
     });
     return { at: [x, y, z], floor: f, terrain: +nav.terrain(x, y).toFixed(2), walk: nav.walk(x, y, fz), hits: hits.slice(0, 12) };

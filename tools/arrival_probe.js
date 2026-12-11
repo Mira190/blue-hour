@@ -27,7 +27,7 @@ const [,, city = 'shibuya', names = '', radius = '160'] = process.argv;
       const brg = f ? ((Math.atan2(f.x - x, f.y - y) * 180 / Math.PI) + 360) % 360 : NaN;
       lines.push(`\n${lm.name}: label [${x.toFixed(0)}, ${y.toFixed(0)}], ground ${gz.toFixed(1)}, top ${lm.top}${cfg[lm.name] ? `, arrivals ${JSON.stringify(cfg[lm.name])}` : ''}`);
       const bd = g.bodyOf(lm, gz, cfg[lm.name] && cfg[lm.name].top ? gz + cfg[lm.name].top : lm.top ?? gz + 20);
-      lines.push(`  body: ${bd.pts.length} points up to ${Math.max(...bd.pts.map(q => q[2])).toFixed(0)} m on ${[...bd.ids].map(i => JSON.stringify((g.B.b[i] || [])[0] || `#${i}`)).join(', ') || 'a column at the label'}`);
+      lines.push(`  body: ${bd.pts.length} points up to ${Array.from(bd.pts.map(q => q[2])).reduce((m, v) => Math.max(m, v), -Infinity).toFixed(0)} m on ${[...bd.ids].map(i => JSON.stringify((g.B.b[i] || [])[0] || `#${i}`)).join(', ') || 'a column at the label'}`);
       lines.push(f ? `  arrival [${f.x.toFixed(0)}, ${f.y.toFixed(0)}, ${f.z.toFixed(1)}], ${Math.hypot(f.x - x, f.y - y).toFixed(0)} m away on a bearing of ${brg.toFixed(0)}°` : '  no arrival');
       for (const c of dbg.sort((a, b) => b.score - a.score).slice(0, 5)) lines.push(`  cand ${JSON.stringify(c)}`);
       const step = Math.max(4, R / 40), roads = new Set();

@@ -85,12 +85,12 @@ function serve() {
       if (r.missing) continue;
       const over = Object.keys(r.worst).filter(n => r.worst[n][0] > H.limitOf(r.character)), jerk = r.kick > Math.max(KICK, r.kick0 + KICK0);
       if (over.length || jerk) bad++;
-      const was = Math.max(...Object.values(r.alone).map(x => x[0]));
+      const was = Array.from(Object.values(r.alone).map(x => x[0])).reduce((m, v) => Math.max(m, v), -Infinity);
       console.log(`${over.length || jerk ? 'FAIL' : '  ok'} ${r.character.padEnd(34)} ${['R_forearm', 'R_hand', 'L_forearm', 'L_hand', 'held'].map(n => f(r.worst, n)).join(' ')} (${was.toFixed(3)})  ${r.moved.toFixed(3)}  ${r.kick.toFixed(4)}/${r.kick0.toFixed(4)}${jerk ? ' a jerk' : ''}`);
     }
   }
   if (out) fs.writeFileSync(out, JSON.stringify(R, null, 1));
-  const n = R.filter(r => !r.missing), asMade = n.filter(r => Math.max(...Object.values(r.alone).map(x => x[0])) > H.LIMIT).length;
+  const n = R.filter(r => !r.missing), asMade = n.filter(r => Array.from(Object.values(r.alone).map(x => x[0])).reduce((m, v) => Math.max(m, v), -Infinity) > H.LIMIT).length;
   console.log(`\nhold: ${n.length} avatar-clips measured; as the clips were made ${asMade} had a limb or a held thing over ${H.LIMIT} m inside the torso, as the page poses them ${bad} (or a jerk)`);
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

@@ -60,7 +60,7 @@ const ok = m => console.log(`ok   ${m}`);
     const rec = await stop();
     const P1 = await pose();
     if (!there) fail(`${screen}: pressed, and the camera never came to the menu's mark (mark ${P1.k.toFixed(3)} after 300 s)`);
-    const ks = rec.map(r => r.k), over = Math.max(...ks), back1 = ks.some((k, i) => i && k < ks[i - 1] - 1e-4);
+    const ks = rec.map(r => r.k), over = Array.from(ks).reduce((m, v) => Math.max(m, v), -Infinity), back1 = ks.some((k, i) => i && k < ks[i - 1] - 1e-4);
     if (over > 1.01 || back1) fail(`${screen}: the move overshoots or turns back (peak ${over.toFixed(3)}, ${back1 ? 'turned back' : 'one way'})`);
     const moved = dist(P0, P1), turned = angle(P0, P1);
     if (moved < 1.5 || turned < 5) fail(`${screen}: the menu's frame is the press's (${moved.toFixed(2)} m, ${turned.toFixed(1)} degrees from it)`);
@@ -105,7 +105,7 @@ const ok = m => console.log(`ok   ${m}`);
     const i0 = run.findIndex(r => !r.title);
     if (i0 < 1) fail(`${screen}: no frame recorded across setting out (${run.length} frames, first untitled ${i0})`);
     else {
-      const steps = run.slice(1).map((r, i) => angle(run[i], r)), jump = Math.max(...steps.slice(Math.max(0, i0 - 2), i0 + 2));
+      const steps = run.slice(1).map((r, i) => angle(run[i], r)), jump = Array.from(steps.slice(Math.max(0, i0 - 2), i0 + 2)).reduce((m, v) => Math.max(m, v), -Infinity);
       const after = steps.slice(i0 + 2, i0 + 30).sort((a, c) => a - c), med = after.length ? after[after.length >> 1] : 0;
       if (jump > 2 && jump > 3 * med) fail(`${screen}: the crane jumps from the menu's mark (${jump.toFixed(2)} degrees in a frame, the move's median ${med.toFixed(2)})`);
       else ok(`${screen}: the crane takes over from the menu's mark without a jump (${jump.toFixed(2)} degrees at most in a frame there, the move's median ${med.toFixed(2)})`);

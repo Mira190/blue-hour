@@ -154,7 +154,7 @@ function watch({ x, y, secs, R }) {
       const cyc = []; let cur = null;
       for (const [ph, st, d] of j.phases) { if (ph === 0 && st === 'g') { if (cur) cyc.push(cur); cur = { len: 0, g: [0, 0, 0, 0] }; } if (cur) { cur.len += d; if (st === 'g') cur.g[ph] += d; } }
       const lens = cyc.map(c => c.len), share = [0, 1, 2, 3].map(ph => (cyc.length ? cyc.reduce((s, c) => s + c.g[ph], 0) / cyc.reduce((s, c) => s + c.len, 0) : 0));
-      console.log(`junction ${j.id} at ${j.at}${j.scramble ? ' (scramble)' : ''}: ${cyc.length} cycles, mean ${f1(mean(lens))} s, longest ${f1(Math.max(0, ...lens))} s; green ${[0, 1, 2, 3].filter(ph => share[ph] > 0).map(ph => `${NAME[ph]} ${f1(mean(cyc.map(c => c.g[ph])))} s (${Math.round(share[ph] * 100)}%)`).join(', ')}`);
+      console.log(`junction ${j.id} at ${j.at}${j.scramble ? ' (scramble)' : ''}: ${cyc.length} cycles, mean ${f1(mean(lens))} s, longest ${f1(Array.from(lens).reduce((m, v) => Math.max(m, v), 0))} s; green ${[0, 1, 2, 3].filter(ph => share[ph] > 0).map(ph => `${NAME[ph]} ${f1(mean(cyc.map(c => c.g[ph])))} s (${Math.round(share[ph] * 100)}%)`).join(', ')}`);
       if (process.env.CYCLES) for (const c of cyc) console.log(`   cycle ${f1(c.len)} s: ${c.g.map((v, ph) => `${NAME[ph]} ${f1(v)}`).join(', ')}`);
       const perHour = 3600 / Math.max(1, mean(lens));
       const mainQh = [];
@@ -184,7 +184,7 @@ function watch({ x, y, secs, R }) {
       if (process.env.CHECK && j.scramble && j.roadT >= 20 && ((j.strayN || 0) > STRAY_MAX || j.roadN / j.roadT > ROAD_MEAN || j.roadMax > ROAD_MAX)) { bad++; console.log(`FAIL junction ${j.id}: the crowd in its carriageway in the traffic's turns, ${f1(j.roadN / j.roadT)} at a time and ${j.roadMax} at most (${ROAD_MEAN} and ${ROAD_MAX} at most), its own walkers off the walk ${j.strayN || 0} walker-seconds (${STRAY_MAX} at most)`); }
       if (j.people) console.log(`   stood for people: ${Object.entries(j.people).sort((u, v) => v[1] - u[1]).slice(0, 8).map(([w, t]) => `${w}${Math.round(t)} s`).join('; ')}`);
       if (process.env.CHECK && j.scramble && mainQh.length >= 8) { mainQh.sort((u, v) => u - v); const md = mainQh[mainQh.length >> 1]; const lq = mainQh[mainQh.length >> 2], hs = mainQh.map(f1).join(' '); console.log(`   its main arms' queues away at ${f1(lq)} s a car at their lower quartile, a median ${f1(md)} (${mainQh.length} headways over ${cyc.length} cycles: ${hs}; ${HEAD_MAX} at most)`); if (lq > HEAD_MAX) { bad++; console.log(`FAIL junction ${j.id}: its main arms' queues away at ${f1(lq)} s a car at their lower quartile (${HEAD_MAX} at most; ${mainQh.length} headways over ${cyc.length} cycles: ${hs})`); } }
-      if (process.env.CHECK && cyc.length && Math.max(...lens) > 130) { bad++; console.log(`FAIL junction ${j.id}: a cycle of ${f1(Math.max(...lens))} s (130 at most)`); }
+      if (process.env.CHECK && cyc.length && Array.from(lens).reduce((m, v) => Math.max(m, v), -Infinity) > 130) { bad++; console.log(`FAIL junction ${j.id}: a cycle of ${f1(Array.from(lens).reduce((m, v) => Math.max(m, v), -Infinity))} s (130 at most)`); }
     }
   }
   // (the cars that stood for a post near the places, where and for what: actors.js postLog)

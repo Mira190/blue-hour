@@ -142,7 +142,7 @@ const [,, city = 'shibuya', secs = '40', speed = '9'] = process.argv;
     over50: dts.filter(d => d > 50).length, over100: dts.filter(d => d > 100).length, longTasks: r.long.length, longMs: Math.round(sum(r.long.map(l => ({ ms: l.ms })))),
     npcsLoaded: r.loads.length, npcsPendingBefore: pending0, npcsPendingAfter: r.pending,
     texUploads: tex.filter(e => /^tex|compressed/.test(e.name)).length, texMpx: +(tex.reduce((s, e) => s + (e.px || 0), 0) / 1e6).toFixed(1),
-    bigUploads: tex.filter(e => e.px >= 256 * 256).length, bigPerFrameMax: bigMax, // a model's texture, not a label's or a lookup's texMs: Math.round(sum(tex)), texMaxMs: Math.round(Math.max(0, ...tex.map(e => e.ms))),
+    bigUploads: tex.filter(e => e.px >= 256 * 256).length, bigPerFrameMax: bigMax, // a model's texture, not a label's or a lookup's texMs: Math.round(sum(tex)), texMaxMs: Math.round(Array.from(tex.map(e => e.ms)).reduce((m, v) => Math.max(m, v), 0)),
     compiles: comp.filter(e => e.name === 'compileShader').length, linkWaitMs: Math.round(sum(r.gl.log.filter(e => /getProgram/.test(e.name)))),
     worst: spikes.sort((a, b) => b.ms - a.ms).slice(0, 10), errors: errors.slice(0, 5),
     shaders: process.env.PLAY ? r.gl.shaders.map(e => `${((e.t - r.frames[0]) / 1000).toFixed(1)} s ${e.what}${e.obj ? ' @ ' + e.obj : ''}${e.from ? ' <= ' + e.from : ''}`) : undefined,

@@ -64,7 +64,7 @@ const [,, city = 'shibuya', X = '-181.4', Y = '73.8'] = process.argv;
     return { trace: TRACE ? trace : undefined, line: best.li, len: L, at: best.s, walkers: sent.map(w => ({ maxStop: +w.maxStop.toFixed(1), past: w.past, turned: w.turned, left: !!w.left })) };
   }, [+X, +Y, +(process.env.N || 8), +(process.env.MAX || 3), +(process.env.OFF || 0), +(process.env.TRACE || 0)]);
   console.log(JSON.stringify(r));
-  const MAX = +(process.env.MAX || 3), worst = r.walkers ? Math.max(0, ...r.walkers.map(w => w.maxStop)) : Infinity;
+  const MAX = +(process.env.MAX || 3), worst = r.walkers ? Array.from(r.walkers.map(w => w.maxStop)).reduce((m, v) => Math.max(m, v), 0) : Infinity;
   console.log(r.walkers ? `longest stand in front of you: ${worst.toFixed(1)} s (limit ${MAX})` : r.error);
   await b.close();
   process.exit(worst <= MAX ? 0 : 1);

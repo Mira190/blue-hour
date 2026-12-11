@@ -45,9 +45,9 @@ fs.mkdirSync(out, { recursive: true });
     });
     if (!tl) { fail(`${tag}: the pictures have no animation (reduced motion, or the CSS did not apply)`); await p.close(); continue; }
     const dips = tl.rows.filter(r => r.cover < 0.98);
-    if (dips.length) fail(`${tag}: the frame dips to ${(Math.min(...dips.map(r => r.cover)) * 100).toFixed(0)}% covered at ${dips[0].t} ms`);
+    if (dips.length) fail(`${tag}: the frame dips to ${(Array.from(dips.map(r => r.cover)).reduce((m, v) => Math.min(m, v), Infinity) * 100).toFixed(0)}% covered at ${dips[0].t} ms`);
     const order = [];
-    for (const r of tl.rows) { const k = r.seen.indexOf(Math.max(...r.seen)); if (order[order.length - 1]?.k !== k) order.push({ k, t: r.t }); }
+    for (const r of tl.rows) { const k = r.seen.indexOf(Array.from(r.seen).reduce((m, v) => Math.max(m, v), -Infinity)); if (order[order.length - 1]?.k !== k) order.push({ k, t: r.t }); }
     console.log(`${tag}: a turn of ${tl.T / 1000} s; the picture most seen:`, order.map(x => `${['crossing', 'helicopter', 'air'][x.k]} from ${(x.t / 1000).toFixed(2)} s`).join(', '));
     const first = [0, 1, 2].map(k => order.find(x => x.k === k));
     first.forEach((x, k) => { if (!x || x.t > LOAD * 1000) fail(`${tag}: picture ${k + 1} is not up in the first ${LOAD} s`); });
@@ -72,7 +72,7 @@ fs.mkdirSync(out, { recursive: true });
       const r = await p.evaluate(() => {
         if (document.getElementById('g-loader').hidden) return null;
         const els = [...document.querySelectorAll('.roll-art')], o = els.map(e => +getComputedStyle(e).opacity), seen = [o[0] * (1 - o[1]) * (1 - o[2]), o[1] * (1 - o[2]), o[2]];
-        return { t: Math.round(els[0].getAnimations()[0].currentTime), k: seen.indexOf(Math.max(...seen)) };
+        return { t: Math.round(els[0].getAnimations()[0].currentTime), k: seen.indexOf(Array.from(seen).reduce((m, v) => Math.max(m, v), -Infinity)) };
       });
       if (!r) { console.log(`${tag}: the loader went at ${Date.now() - t0} ms`); break; }
       live.push(`${(at / 1000).toFixed(1)} s by the clock (${(r.t / 1000).toFixed(1)} s by the animation): ${['crossing', 'helicopter', 'air'][r.k]}`);

@@ -53,7 +53,7 @@ const ENGINE = process.env.ENGINE || 'chromium';
     });
     const sum = a => { const s = a.slice().sort((x, y) => x - y), q = k => (s.length ? s[Math.min(s.length - 1, Math.floor(s.length * k))] : 0); return { n: s.length, med: +q(0.5).toFixed(1), p95: +q(0.95).toFixed(1), over50: s.filter(x => x > 50).length, over100: s.filter(x => x > 100).length }; };
     const cl = cells.map(c => c[1]);
-    return { stand1: sum(T.stand1), move: sum(T.move), stand2: sum(T.stand2), km: +(total / 1000).toFixed(2), builds: b0 === null ? 'no stream' : `${bLast - b0} builds of cells, ${Math.round(bMs)} ms of them`, cells: cl.length ? `${Math.min(...cl)} to ${Math.max(...cl)}` : 'no arena', scale: g.governor ? g.governor.scale : null, tier: window.OEQuality ? window.OEQuality.tier().name : '' };
+    return { stand1: sum(T.stand1), move: sum(T.move), stand2: sum(T.stand2), km: +(total / 1000).toFixed(2), builds: b0 === null ? 'no stream' : `${bLast - b0} builds of cells, ${Math.round(bMs)} ms of them`, cells: cl.length ? `${Array.from(cl).reduce((m, v) => Math.min(m, v), Infinity)} to ${Array.from(cl).reduce((m, v) => Math.max(m, v), -Infinity)}` : 'no arena', scale: g.governor ? g.governor.scale : null, tier: window.OEQuality ? window.OEQuality.tier().name : '' };
   }, [process.env.HOUR || '21:00', SPEED]);
   const line = (k, s) => `${k.padEnd(7)} ${String(s.n).padStart(5)} frames, median ${s.med} ms, p95 ${s.p95} ms, over 50 ms ${s.over50}, over 100 ms ${s.over100}`;
   console.log(`${ENGINE}${process.env.GPU ? ' ' + process.env.GPU : ''} ${size}, tier ${r.tier}, ${r.km} km at ${SPEED} m/s, cells in the arena ${r.cells}, ${r.builds}`);

@@ -3199,5 +3199,14 @@
   "dyn.comm.cat.client": "Aya, at the corner shop",
   "dyn.comm.cat.title": "The calico",
   "dyn.comm.cat.ask": "There's a calico with a cut ear who comes by. I feed her on my break and I've never got a picture. Hachiko's stone by day, the lanes at night.",
-  "dyn.comm.cat.thanks": "\"That's her. That face.\""
+  "dyn.comm.cat.thanks": "\"That's her. That face.\"",
+  "dyn.konbini.goods.cat_food": "Cat food, a pouch",
+  "konbini.say.cat": "\"For a cat? Thank you very much.\"",
+  "stray.act.hand": "Crouch and hold out a hand",
+  "stray.act.feed": "Give her the cat food",
+  "stray.say.hand": "She sniffs your fingers, and sits. The corner shop on Center Gai sells cat food.",
+  "stray.say.hand_known": "She knows you. She pushes her cheek into your hand.",
+  "stray.say.feed": "You tear the pouch open and set it down for her.",
+  "stray.say.fed": "She licks the dish clean, and washes her face.",
+  "stray.say.lead": "She looks back at you, and sets off. Follow her."
 }

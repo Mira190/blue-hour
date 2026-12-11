@@ -118,7 +118,7 @@ const OFF = process.env.HERO === 'off', SINK_M = +(process.env.SINK_M || (OFF ? 
       // sunk: the lower sole under the ground drawn there (the hero level's, else the walking surface)
       const gaps = row.one.map(f => (f.drawn != null ? f.drawn : f.nav) - f.sole).filter(x => isFinite(x));
       if (!gaps.length) continue;
-      const sink = Math.max(...gaps), float = -Math.max(...gaps); // (the lower foot: the one that should touch)
+      const sink = Array.from(gaps).reduce((m, v) => Math.max(m, v), -Infinity), float = -Array.from(gaps).reduce((m, v) => Math.max(m, v), -Infinity); // (the lower foot: the one that should touch)
       const bad = sink > SINK_M ? `SUNK ${(sink * 100).toFixed(1)} cm` : float > FLOAT_M ? `FLOATING ${(float * 100).toFixed(1)} cm` : '';
       if (row.id === 'you' || bad) console.log(`look ${k + 1}: ${row.id} (${row.char}, ${row.clip || 'no clip'}) at ${row.at} root ${row.root} ${row.one.map(f => `${f.side} sole ${f.sole} drawn ${f.drawn} (${f.what})`).join('; ')}${bad ? `  ${bad}` : ''}`);
       if (bad) { worst++; errors.push(`${row.id} ${bad}`); }
