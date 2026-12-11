@@ -16,6 +16,16 @@ const phone = kind === 'phone';
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: phone ? 3 : 1, hasTouch: phone, isMobile: phone });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('oe3d-telemetry', 'off'); } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
+  // (each program's source as it was given: three.js lets go of its shaders once it is linked)
+  await ctx.addInitScript(() => {
+    const shSrc = new WeakMap(); window.__progSrc = new WeakMap();
+    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) {
+      if (!C) continue;
+      const P = C.prototype, ss = P.shaderSource, at = P.attachShader;
+      P.shaderSource = function (sh, text) { shSrc.set(sh, text); return ss.call(this, sh, text); };
+      P.attachShader = function (pr, sh) { window.__progSrc.set(pr, ((window.__progSrc.get(pr) || '') + '\n//\n' + (shSrc.get(sh) || ''))); return at.call(this, pr, sh); };
+    }
+  });
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', e => errors.push(String(e).slice(0, 200)));
@@ -29,12 +39,21 @@ const phone = kind === 'phone';
   await p.waitForTimeout(+secsArg * 1000);
   const r = await p.evaluate(() => {
     const progs = window.__game.renderer.info.programs;
-    return progs.map(q => ({ name: q.name || '?', key: q.cacheKey || '', used: q.usedTimes }));
+    // the source each was compiled from (its shaders stay attached while it lives): two programs of one text are one shader
+    // compiled twice, a cache key that tells apart what the shader does not (hero.js keyed by name, before December 2026)
+    const src = q => ((window.__progSrc && window.__progSrc.get(q.program)) || '').replace(/^#define SHADER_NAME .*$/mg, ''); // (three.js writes the material's name into its text)
+    return progs.map(q => ({ name: q.name || '?', key: q.cacheKey || '', used: q.usedTimes, src: src(q) }));
   });
   const by = new Map();
   for (const q of r) { if (!by.has(q.name)) by.set(q.name, []); by.get(q.name).push(q); }
+  const texts = new Map();
+  for (const q of r) if (q.src) texts.set(q.src, (texts.get(q.src) || []).concat([q]));
+  const twice = [...texts.values()].filter(v => v.length > 1);
+  const dup = twice.reduce((a, v) => a + v.length - 1, 0);
   console.log(`programs, ${kind}: ${atTitle} at the title, ${r.length} after the late parts and ${secsArg} s of the story; ${by.size} names; ${r.filter(q => !q.used).length} used by nothing drawn now`);
   const rows = [...by.entries()].sort((a, b) => b[1].length - a[1].length);
+  console.log(`  ${dup} programs compiled from a text another program has (${twice.length} texts)${twice.length ? ': ' + twice.slice(0, 8).map(v => `${v.length}x ${v.map(q => q.name).slice(0, 3).join('/')}`).join(', ') : ''}`);
+  for (const q of r) delete q.src;
   for (const [name, qs] of rows.slice(0, +(process.env.TOP || 40))) {
     let diff = '';
     if (qs.length > 1) {
@@ -48,5 +67,6 @@ const phone = kind === 'phone';
   if (process.env.JSON) fs.writeFileSync(process.env.JSON, JSON.stringify({ kind, atTitle, programs: r }, null, 1));
   if (errors.length) console.log(`page errors: ${errors.slice(0, 3).join(' | ')}`);
   await b.close();
+  if (process.env.MAX_DUP && dup > +process.env.MAX_DUP) { console.log(`FAIL: ${dup} programs of a text compiled before, over ${process.env.MAX_DUP}`); process.exit(1); }
   if (process.env.MAX_PROGS && r.length > +process.env.MAX_PROGS) { console.log(`FAIL: ${r.length} programs over ${process.env.MAX_PROGS}`); process.exit(1); }
 })().catch(e => { console.error(e); process.exit(2); });
