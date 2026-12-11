@@ -4233,3 +4233,25 @@ never back and never full before the first frame, whose line is "Drawing the fir
 Left: the first frame's own stand (4.2 s here: the gate waits for a frame with nothing left out) and the long tasks
 themselves, the longest 1.5 to 1.9 s (the walk's grid in nav.js, the junctions' signal heads, the trees' atlas, the first
 compile's waits on the GPU): breaking them into slices is the next step toward 2 s.
+
+## A desktop's settled title (December 2026)
+
+Counted settled (the late queue and the hero levels round the camera in: tools/story_play.js BUDGET), a desktop's title
+held 1.2 to 1.4 GB on the runners, and an 8 GB M2 had died twice on its title. `tools/title_tex.js` lists what the settled
+title holds by owner and what the title's own frames draw. Desktop, high tier:
+
+| | pictures as they are (llvmpipe, the runners: OETex packs nothing on a software renderer) | in blocks (`?tex=bc7`, a desktop GPU's) |
+|---|---|---|
+| GPU as the title shows / settled | 864 / 1180 to 1215 MB | 568 / 625 MB |
+| textures held / drawn by the title / never drawn there | 941-977 / 650-730 / 250-300 MB | 398 / 262 / 136 MB |
+
+So a desktop with a GPU holds about half what the runners count, the pictures in BC7 blocks (tex.js). What is never drawn
+on the title is near the start and turned away from its camera (the Hachiko level's second atlas, Scramble Square's window
+layers, the far towers' cards behind it), not far off: sending only what stands within 700 m (tried, on uploadSliced and
+uploadRest) left the settled title as it was, and was not kept. The two largest "unowned" textures are the sun's shadow map
+and the shadow cache's own depth map (4096², 24-bit depth, 48 MB each, world.js shadow cache), which is blitted into the
+shadow map each frame and so never bound for a draw; its colour attachment (R8, 16 MB) is the one piece held for nothing.
+
+A desktop's tier now follows its deaths as a phone's level does (quality.js tier: a page of this map that died on this
+device in the last fourteen days takes the next load a tier lighter for each, two at most; the browser's reported memory is
+capped at 8 GB and cannot tell an 8 GB machine from a 64 GB one). `tools/quality_unit.js` holds it (static `quality`).

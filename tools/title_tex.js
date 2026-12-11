@@ -13,6 +13,7 @@ const phone = kind === 'phone', FRAMES = +(process.env.FRAMES || 20);
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: phone ? 3 : 1, hasTouch: phone, isMobile: phone });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('oe3d-telemetry', 'off'); } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
+  await ctx.addInitScript(() => { window.__memOwn = true; }); // (gl_mem.js: where a big texture was made, the script's lines)
   await ctx.addInitScript(require('./gl_mem').hook);
   // (every texture bound while __drawn is on: what the title's own frames draw with)
   await ctx.addInitScript(() => {
@@ -60,7 +61,7 @@ const phone = kind === 'phone', FRAMES = +(process.env.FRAMES || 20);
     const rows = [];
     for (const [gt, e] of M.tex) {
       const o = own.get(gt);
-      rows.push({ mb: e.bytes / 1048576, label: e.label || '', owner: o ? [...o.names].slice(0, 3).join(',') : '(no mesh: a target, a pass, a pool)', d: o ? Math.round(o.d) : null, visible: o ? o.visible : null, drawn: drawn.has(gt) });
+      rows.push({ mb: e.bytes / 1048576, label: e.label || '', owner: o ? [...o.names].slice(0, 3).join(',') : '(no mesh: a target, a pass, a pool)', d: o ? Math.round(o.d) : null, visible: o ? o.visible : null, drawn: drawn.has(gt), made: e.stack || undefined });
     }
     return { rows, sum: M.sum };
   }, FRAMES);
