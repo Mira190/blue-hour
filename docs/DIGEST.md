@@ -1,6 +1,6 @@
 # This week's digest
 
-Written by `python3 tools/digest.py` (2026-12-11 03:41 UTC), weekly by `.github/workflows/digest.yml`; do not edit by hand. The
+Written by `python3 tools/digest.py` (2026-12-11 04:47 UTC), weekly by `.github/workflows/digest.yml`; do not edit by hand. The
 loop it closes and how each list is made: docs/LEARNING.md. Ranked: main red first, then a check that tests nothing,
 a cause open on main, a flaky check, a held regression, and what the players met.
 
