@@ -4120,3 +4120,23 @@ the next days' telemetry: version 13's `jank` ledger (`sync_ms`, `new_progs`, `f
 57 MB roofs' photo (`buildings.js` `loadPhoto`, a 4096 px canvas sent again at each of its three stages) is still sent in
 the frame that first draws it. It cost 28 to 44 ms of a frame here, and its `tex_ms` on real GPUs will say whether it needs
 the upload queue.
+## The trains after the title on a phone (December 2026)
+
+The players' loads (docs/PLAYERS.md): a phone's view loaded for 69 % of visitors, most who left went during the load
+(median 17.3 s), and an iPhone's `load` moved 18.3 MB in 23.3 s, its `built` 10.6 s after its packs were decoded: the
+network is what a phone's title waits on. `tools/first_load.js phone 4g` (GZ=1): 24.4 MB in 338 files before the title.
+The trains' cars (`railstock.glb`, 2.6 MB) were among it, asked for as the trains were made in the build and listed in the
+phone's preload (`first.json`), though no train is in the title's shot and the box models stand in until they come.
+
+On a phone (`quality.js` lean) the trains are made `lazy` now: their model is asked for in the late queue after the film,
+after the people and the cars (`game.js` afterPlayable, step `late trains`; trains.js `wantModels`); a desktop asks for it
+as before. The phone's preload lists were written again (`tools/first_load.js phone none --write`, levels 2 and 3).
+
+| `tools/first_load.js phone 4g`, GZ=1, llvmpipe | main | after |
+|---|---|---|
+| before the title | 24.4 MB, 338 files | 21.8 MB, 336 files |
+| title (s; the software renderer's warm-up decides it here) | 41.8, 40.5 | 36.8, 44.1 |
+
+At the iPhone's 6.3 Mbps, 2.6 MB is about 3.3 s of the network before the title. The opening film's stills on a phone are
+the same (no train is in its shots). Not measured: a real phone's title; the telemetry's `load` after the deploy (`kb`,
+`build_ms`) says.

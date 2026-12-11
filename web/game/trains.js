@@ -606,7 +606,10 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     const roleOf = (s, k) => (k === 0 ? 'head' : k === s.cars - 1 ? 'tail' : s.S.pan.includes(k) ? 'pan' : 'mid');
     for (const s of services) for (let k = 0; k < s.cars; k++) kind(s.stock, roleOf(s, k));
     // when the Blender cars have come, they take the box models' place
-    if (services.some(s => s.S.model)) loadLib(o.base).then(lib => {
+    // (o.lazy: a phone's, fetched when the game asks, wantModels, once it can be played: the box models stand in till then.
+    // 2.6 MB of the 24 a phone moved before its title, beside the people the title waits for: docs/PERFORMANCE.md "The
+    // trains after the title")
+    const modelsIn = () => (!services.some(s => s.S.model) ? Promise.resolve(null) : loadLib(o.base).then(lib => {
       if (!lib) return;
       for (const [key, K] of Object.entries(kinds)) {
         const S = STOCK[key.split('|')[0]];
@@ -639,7 +642,10 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
         const ls = new THREE.Sprite(lampPool[0].material); ls.renderOrder = lampPool[0].renderOrder; stand.add(ls);
         o.warm(stand);
       }
-    });
+    }));
+    let modelsP = null;
+    const wantModels = () => modelsP || (modelsP = modelsIn());
+    if (!o.lazy) wantModels();
     // head and tail lamps, a pair of sprites per end of each train drawn
     let gt = null;
     const glowTex = () => {
@@ -657,7 +663,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       L.visible = true; L.material.color.set(colour); L.material.opacity = 0.55 + 0.45 * OEKit.shared.night.value; L.position.set(x, z, -y); L.scale.set(size * 1.6, size * 1.6, 1);
     }
 
-    const api = { tracks, services, kinds, models: false, live: [], t: o.t0 || 0, station: stations[0] || null, stations, said: [], voices: [0, 0, 0], run, plan, stopsNow, haltsNow, passAt };
+    const api = { tracks, services, kinds, models: false, wantModels, live: [], t: o.t0 || 0, station: stations[0] || null, stations, said: [], voices: [0, 0, 0], run, plan, stopsNow, haltsNow, passAt };
     // the night the line stops: a service with `night` ([last, first] departures, minutes after midnight on the clock the
     // game runs, set by setNight) sends no train out between its last and its first. Departure k leaves the course's
     // start at the clock's time now less the time since it left (its place is still a function of the time alone).
