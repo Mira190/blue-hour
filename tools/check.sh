@@ -1134,6 +1134,7 @@ rm -rf "$OUT/keep"
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
     st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
+    st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
     st films films "the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)" '^FAIL|Error' python3 tools/film_length.py
     st titles titles "no other game named in the repository: a reference described by its design, not its title (issues 293, 300)" '^FAIL|Error' python3 tools/game_titles.py
     st batch batchframe - '^FAIL|Error' python3 tools/batch_frame_check.py   # (a shader taking an object's frame from instanceMatrix takes it from batchingMatrix too)

@@ -330,5 +330,51 @@
     "new": "\"name\": \"astc.blocks\",\n  \"check\": \"astc-gone\","
    }
   ]
+ },
+ {
+  "name": "storyp.call_stick",
+  "check": "storyp",
+  "why": "the stick hidden under the office's hands-free call on a phone: the goal says walk while it is said, and a phone cannot (the players' funnel, December 2026: phones did nothing after begin)",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": ".game-stage:has(.g-dialog:not([hidden]):not(.free):not(.cut)) .g-touch { display: none; }",
+    "new": ".game-stage:has(.g-dialog:not([hidden])) .g-touch { display: none; }"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "mkdir -p /tmp/mut-stick && TOUCH=1 PHONE=1 TIER=low UPTO=1 DRAW=60 LIMIT=2000 xvfb-run -a node tools/story_play.js /tmp/mut-stick 390x844",
+  "expect": "no stick to walk with"
+ },
+ {
+  "name": "story.job_wait",
+  "check": "story",
+  "part": "story1",
+  "why": "frame 1's camera held back for the office's whole call: forty seconds on the street with nothing to press, where the first players left (docs/UX.md F6)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const at = Math.max(0, Math.min(lines.length, P.ready_after != null ? +P.ready_after : lines.length));",
+    "new": "const at = lines.length;"
+   }
+  ],
+  "expect": "the camera waited"
+ },
+ {
+  "name": "mem.hero_byname",
+  "check": "mem",
+  "why": "the hero levels' programs keyed by level and material name again: one shader compiled once a material, 22 programs more on a phone, each a Metal pipeline in an iPhone's GPU process (the players' lost contexts)",
+  "edits": [
+   {
+    "file": "web/game/hero.js",
+    "old": "      if (Wd.byText) Wd.byText(m);\n",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "DESK=0 xvfb-run -a node tools/mem_check.js shibuya",
+  "expect": "compiled from a text another program has"
  }
 ]

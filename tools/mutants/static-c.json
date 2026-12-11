@@ -324,5 +324,17 @@
     "new": "  echo \"ok   $n kept plays' beats within their budgets, and every beat as last measured\"\""
    }
   ]
+ },
+ {
+  "name": "static.drawskip",
+  "check": "static/drawskip",
+  "why": "a harness given back a copy of its own of the frame not drawn, which stubs the draw calls and leaves the clears and the render running (guide4's 47 minutes)",
+  "edits": [
+   {
+    "file": "tools/guide_way.js",
+    "old": "  await skip(p, DRAW); // (tools/draw_skip.js: the draws, the clears and the renders of the frames not drawn)",
+    "new": "  if (DRAW > 1) await p.addInitScript(() => { window.__draw = { all: false, on: true, frames: 0 }; }); // (a copy of its own)"
+   }
+  ]
  }
 ]
