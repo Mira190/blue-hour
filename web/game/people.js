@@ -2566,7 +2566,13 @@ transformed = crowdPose(transformed, false);`);
     // (coarseM: a phone's is nearer, game.js; farM: past it, by the lens, a walker is not drawn at all, a phone's 260 m, where
     // one is some ten pixels tall at the governor's scale)
     let COARSE_M = coarseM;
-    { const m = /[?&]coarsem=(\d+)/.exec(location.search); if (m) COARSE_M = +m[1]; } // (to look at the coarser copies close up: QUERY=?crowdnear=0&coarsem=0)
+    const coarseQ = /[?&]coarsem=(\d+)/.exec(location.search); if (coarseQ) COARSE_M = +coarseQ[1]; // (to look at the coarser copies close up: QUERY=?crowdnear=0&coarsem=0)
+    // (and by what a walker is on the screen, not only by metres: the copy while a walker stands FINE_PX or more tall at the
+    // lens's base field of view (its zoom is taken off the distance below), coarseM the farthest. far-tone (17d5d78a) kept
+    // the copies' limbs, 1,200 to 1,700 triangles each, and a desktop's medium tier drew that copy out to 60 m, where a
+    // walker is 24 px tall on a canvas 900 high: the frame 7's beats on that tier rose by a tenth (the metrics ledger, 71.6 to
+    // 78.7 million summed), for arms under a pixel wide. At FINE_PX a walker's arm is still two pixels across)
+    const FINE_PX = 30, BASE_P5 = 1 / Math.tan(27.5 * Math.PI / 180), HUMAN_M = 1.7;
     let lodX = 0, lodY = 0, lodZoom = 1;
     const SWAP = ['iSkin', 'iHair', 'iTop', 'iLegs', 'iPat', 'aAnim', 'iUmb', 'iDress', 'iDye'], tmpDress = new THREE.Vector3(), tmpDye = new THREE.Vector2();
     // (a cast member's walkers have a slot in each of its two meshes, the copy and the coarser copy: p.sl, by the mesh's
@@ -2789,7 +2795,7 @@ transformed = crowdPose(transformed, false);`);
     const free = {}, active = new Map();
     let dtNow = 0, tNow = 0, frameNo = 0, ended = false, m0 = null;
     const NO_WARM = /[?&]crowdwarm=0\b/.test(location.search); // (as before the warm: drawn as soon as made, to set beside, tools/crowd_colour.js)
-    const api = { nearCap: null, dropPool: () => { for (const k in free) free[k].length = 0; } }; // (dropPool: a harness's, the next near people made new, tools/crowd_colour.js)
+    const api = { nearCap: null, coarseM: null, coarseNow: 0, dropPool: () => { for (const k in free) free[k].length = 0; } }; // (dropPool: a harness's, the next near people made new, tools/crowd_colour.js)
     let lastBegin = null, stillMade = -1; // (stillMade: how many people made in this still frame, still(); -1 in play)
     const lastPick = { nNear: 0, culling: false, zoom: 1, want: 0, unloaded: 0, capped: 0, big: 0 }, pickI = [], pickD = new Float64Array(P.length), pickKeep = new Set(), byPick = (a, b) => pickD[a] - pickD[b];
     let umbAny = false, umbUp = 0, easeK = 1;
@@ -2856,6 +2862,8 @@ transformed = crowdPose(transformed, false);`);
       const want = pickI, ex = camera ? camera.position.x : cx, ey = camera ? -camera.position.z : cy, ez = camera ? camera.position.y : null;
       want.length = 0;
       lodX = ex; lodY = ey; lodZoom = zoom;
+      if (!coarseQ) COARSE_M = api.coarseM != null ? api.coarseM : Math.min(coarseM, HUMAN_M * (window.innerHeight || 800) / 2 * BASE_P5 / FINE_PX); // (api.coarseM: a harness's, tools/far_copy_tris.js)
+      api.coarseNow = COARSE_M;
       for (let i = 0; i < nActive; i++) {
         const p = P[i]; if (p.line < 0) continue;
         // (one standing counted a quarter nearer: the eye rests on those stood about, and a far copy standing is a figure

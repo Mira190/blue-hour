@@ -705,7 +705,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
         later(500, done);
       };
       const key = e => { if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); end(); } };
-      const tm = setTimeout(end, total + 14000); timers.push(tm); // (read at leisure; the Stop waits for it)
+      const tm = setTimeout(end, total + 5000); timers.push(tm); // (read while the ink runs and five seconds after; a tap or E puts it away sooner, and it is in the file: docs/UX.md F6)
       addEventListener('keydown', key, { capture: true, signal: ac.signal }); pre.addEventListener('pointerdown', end);
     }
     // tonight's own set dressing (an episode's `set`: things only tonight has, past.js models drawn always): put up as the
