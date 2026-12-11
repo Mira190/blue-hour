@@ -376,7 +376,7 @@ float oeZebraAt(vec2 p, vec2 dpx, vec2 dpy) {
   ivec2 c = ivec2(floor((p - uZebraBox.xy) / uZebraBox.z));
   if (c.x < 0 || c.y < 0) return 0.0;
   int n = int(uZebraHash.x), at = -1, count = 0;
-  uint h = (uint(c.x) * 73856093u ^ uint(c.y) * 19349663u) & uint(n - 1);
+  uint h = uint(c.x) * 73856093u ^ uint(c.y) * 19349663u; h ^= h >> 16u; h *= 0x7feb352du; h ^= h >> 15u; h *= 0x846ca68bu; h ^= h >> 16u; h &= uint(n - 1); // (mixed: zebraHash)
   for (int k = 0; k < 32; k++) {
     if (float(k) >= uZebraHash.y) break;
     vec4 e = oeZFetch(uZebraGrid, int((h + uint(k)) & uint(n - 1)));
@@ -690,6 +690,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   // ZEBRA_DRAW's textures: each crossing as the line its bars are laid along from kerb to kerb (the first bar at its start,
   // as the street drawing laid them), 4 m wide, and each line of paint (streetLines), and a grid of 8 m cells naming the crossings and lines over each
+  // the lines' cell table's hash, the shader's (oeZebraAt) to the bit: the cell's two primes, then mixed. Unmixed, the runs
+  // of cells a line along a road covers fell in runs of slots, and the table doubled until no probe passed the shader's 32:
+  // with the lane paint of station-ground, 131,072 slots (2 MB on the GPU, every beat of the story; frame 5's and frame 7's
+  // phone budgets, December 2026)
+  function zebraHash(gx, gz) {
+    let h = (Math.imul(gx, 73856093) ^ Math.imul(gz, 19349663)) >>> 0;
+    h ^= h >>> 16; h = Math.imul(h, 0x7feb352d) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x846ca68b) >>> 0; h ^= h >>> 16;
+    return h >>> 0;
+  }
   function zebraDraw() {
     const lines = streetZebras().map(([x, y, ux, uy, half]) => [x - uy * half, y + ux * half, x + uy * half, y - ux * half]);
     if (RG) for (const z of RG.z || []) lines.push([z[0] / 10, z[1] / 10, z[2] / 10, z[3] / 10]);
@@ -727,7 +736,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       slots = new Float32Array(n * 4); list = []; probe = 0; full = 0;
       for (const [key] of cells) {
         const gx = key % 65536, gz = Math.floor(key / 65536);
-        let h = ((Math.imul(gx, 73856093) ^ Math.imul(gz, 19349663)) >>> 0) & (n - 1), k = 0;
+        let h = zebraHash(gx, gz) & (n - 1), k = 0;
         while (slots[h * 4] > 0) { h = (h + 1) & (n - 1); k++; }
         probe = Math.max(probe, k + 1);
         slots[h * 4] = 1;
@@ -738,7 +747,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     slots.fill(0);
     for (const [key, ids] of cells) {
       const gx = key % 65536, gz = Math.floor(key / 65536);
-      let h = ((Math.imul(gx, 73856093) ^ Math.imul(gz, 19349663)) >>> 0) & (n - 1);
+      let h = zebraHash(gx, gz) & (n - 1);
       while (slots[h * 4] > 0) h = (h + 1) & (n - 1);
       // (a cell over more than ZEBRA_CELL keeps the zebras first, then the longest lines)
       if (ids.length > ZEBRA_CELL) { full++; ids.sort((a, b) => (L[a].kind ? 1 : 0) - (L[b].kind ? 1 : 0) || L[b].len - L[a].len); }
