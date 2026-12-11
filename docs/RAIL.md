@@ -358,6 +358,27 @@ its light had fallen to nothing. The same gap was in the weather's wet and snow 
 `USE_BATCHING` case. Seen level from a platform, the windows look straight through to the far ones: after dark those
 now give back the saloon's light, dimmed, as a carriage's glass does at night, where they had been black.
 
+**What is in the saloon** (`trains.js` `saloon`, December 2026). The box was a far wall, a floor and a ceiling, the
+windows running the car's whole length. It is now the car's own layout (the doors' centres and the body's length from
+`blender/build_railstock.py`: 4.82 m apart on the 20 m cars, 5.1 m on the Ginza line's 16 m), and the ray from the eye is
+tested against what stands in it before the shell:
+- the far side: each pair of door leaves, stainless with their windows and the black line where they meet, and the two
+  screens over them (the line's information on the left, an advert on the right); between the doors the bench's back,
+  the windows, the shadow under the rack and the adverts over it;
+- the car's ends with the gangway door and its window on the next car's light;
+- the benches, a cushion 0.43 m over the floor and 0.55 m deep with a seam every 0.465 m (seven places between two
+  doors, three at the car's ends), the shade under them on the floor;
+- a frosted partition in a stainless frame at each bench's end by the doors, 1.72 m high; a stainless pole at each, and
+  one between the third and fourth places of a bench between two doors;
+- the strap rails over the benches' front edge, 0.15 m under the ceiling, and a strap every 0.27 m with its white
+  triangle of a handle; the racks over the benches, seen from under;
+- the ceiling's two lines of lamps and the air duct's louvres between them.
+
+Edges are softened by the pixel's footprint at their depth, so a far strap or pole fades out rather than crawls. No
+figures are drawn.
+
+![A standing E235 across the Yamanote island at night on a desktop (above); the same car at dusk on a phone's tier, and the Ginza line's 1000 series under the M arches at night](images/rail-saloon.jpg)
+
 ## The cars as they are seen
 
 ![The E235 and the Shonan-Shinjuku E233 at the Yamanote platform, the 1000 series in the Ginza line's station, dusk and night, on a desktop; the side displays enlarged](images/rail-cars-desktop.jpg)

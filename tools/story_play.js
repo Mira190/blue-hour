@@ -119,6 +119,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     window.Audio = function (...a) { const e = new Au(...a); M.els.push(e); return e; }; window.Audio.prototype = Au.prototype;
     if (O) window.OfflineAudioContext = window.webkitOfflineAudioContext = function (...a) { M.offline++; return new O(...a); }; });
   await p.addInitScript(() => { window.__bodies = []; window.__guarded = []; window.__trunks = []; });
+  await p.addInitScript(require('./story_blank').hook); // (the story's blank moments: nothing on the screen to read, do or watch, tools/story_blank.js)
   await p.addInitScript(require('./talk_face').hook); // (no talk's speaker under the words or the HUD: tools/talk_face.js)
   // (when frame 1's camera was first offered, by the story's clock, read in the page as it happens: the harness's own loop
   // may be busy elsewhere, waiting out the call on a phone, and look at the job only when the call has ended, docs/UX.md F6)
@@ -1789,6 +1790,12 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       else console.log(`the story's name: ${D.length ? `fell once, as the first frame resolved ("${D[0].text}")` : 'not shown, as a case taken up later'}`);
     }
   }
+  // (and a first-time player is never left with nothing on the screen to read, do or watch for more than BLANK_MAX of the
+  // game's seconds, default 5: the owner's bar, a goal always on screen and no dead moment. The baseline, every frame on
+  // both screens with a toast counted as a line said, had one stretch over 3 s: frame 5's flight, 3.2 s, the film coming in)
+  { const BLANK_MAX = +(process.env.BLANK_MAX || 5), dead = (await require('./story_blank').report(p, BLANK_MAX).catch(() => []));
+    for (const x of dead) errors.push(`a dead moment: frame ${x.f}, ${x.beat}, ${x.s} s of the game's with nothing on the screen to read, do or watch (at ${x.t0.toFixed(1)})`); }
+  { const bl = await require('./story_blank').report(p).catch(() => []); console.log(`the story's blank moments over ${process.env.BLANK_S || 3} s: ${bl.length ? bl.map(x => `frame ${x.f} ${x.beat} ${x.s} s (at ${x.t0.toFixed(1)})`).join('; ') : 'none'}`); console.log(`the screen's tenths of a second in the case, by what was on it: ${JSON.stringify(await require('./story_blank').tally(p).catch(() => ({})))}`); }
   for (const e of errors) console.log('error:', lost.tag() + String(e).slice(0, 300)); // (each, at the end: some are found before the play, and were counted but not said)
   console.log(`stills: ${ST.n}, ${(ST.whole / 1000).toFixed(0)} s drawing their frames whole, ${(ST.shot / 1000).toFixed(0)} s taking them`);
   console.log(`played in ${Math.round((Date.now() - t0) / 1000)} s; page errors: ${errors.length}${DRAW > 1 ? `; ${await p.evaluate(() => (D => `${D.drawn} of ${D.steps} frames drawn (${D.own} between the stills; ${D.frames} asked for), ${(D.js / Math.max(1, D.steps)).toFixed(1)} ms of script in each, ${D.skipped} renders skipped; ${['off', 'on', 'still'].map(k => (x => `${{ off: 'not drawn', on: 'drawn', still: 'across a still' }[k]} ${x.n}: ${(x.wall / Math.max(1, x.n)).toFixed(0)} ms of the wall each, ${(x.js / Math.max(1, x.n)).toFixed(0)} of script, ${(x.wall / 1000).toFixed(0)} s in all, the game's clock ${(x.game / Math.max(1e-3, x.wall / 1000)).toFixed(2)} of the wall's`)(D.split[k])).join('; ')}`)(window.__draw))}` : ''}`);
