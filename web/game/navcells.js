@@ -110,6 +110,9 @@
       if (mat.decal) { pave(m, hidden.has(m.name) ? pavingHid : paving); continue; } // paving laid over a roof, which is the solid (or on the ground: floorAt)
       if (mat.pave) pave(m); // (and what a city lays on the ground to be walked on as drawn, solid or not: Kamakura's revetment)
       if (mat.solid === false) continue; // walls a city's fine walking levels hold walkers back at instead (game.json "patches")
+      // (nor a cutout's cards, leaves drawn on a picture with holes in it, world.js: the lilyturf in Hachiko's bed was a floor
+      // at its leaves' tips, 34 cm over its soil, on either tier: tools/tier_ground.js, December 2026)
+      if (mat.cutout) continue;
       solidMeshes.push(m);
       solidAt.push(mi);
       const p = m.position, idx = m.index, mine = new Map();
