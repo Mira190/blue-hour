@@ -333,5 +333,17 @@
     "new": "  const FACE_DOWN = 1.0;"
    }
   ]
+ },
+ {
+  "name": "static.night_hang",
+  "check": "static/night",
+  "why": "a street lamp under a deck keeps its own height: its head stands inside the Shuto's deck or the JR box over Route 246, and only its pool shows",
+  "edits": [
+   {
+    "file": "web/night.js",
+    "old": "        if (soffit != null && soffit < z + HANG) {",
+    "new": "        if (false) {"
+   }
+  ]
  }
 ]

@@ -35,7 +35,9 @@ def main(argv):
     now = json.load(open(os.path.join(d, "night.json"), encoding="utf8"))   # (kept in step with the map by pipeline/pack.py, and its --check)
     js = open(os.path.join(ROOT, "web", "night.js"), encoding="utf8").read()
     m = re.search(r"const HANG = ([\d.]+), HANG_MIN = ([\d.]+)", js)
-    if not m or "coverAt(x, y)" not in js or "i < nRoad && L.deck[i]" not in js:
+    hang = ("soffit != null && soffit < z + HANG" in js and "h = soffit - HANG - foot; z = foot + h;" in js
+            and "if (soffit - HANG - foot < HANG_MIN) return;" in js)
+    if not m or "coverAt(x, y)" not in js or "i < nRoad && L.deck[i]" not in js or not hang:
         fails.append("web/night.js no longer hangs a lamp under its cover (HANG, coverAt) or keeps a road deck's lamps off the light map")
         hang, hmin = 0.6, 3.5
     else:
