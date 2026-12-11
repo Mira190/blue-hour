@@ -6,7 +6,8 @@ PostHog project the page reports to (web/telemetry.js, docs/OBSERVABILITY.md) wi
 (30), on the published hosts only, desktop and phone apart:
 
   - the funnel per visitor: opened the page, loaded, began the story, reached each frame, the last card, and the two
-    ways into the walk (the title's: a start from the menu on foot; the last card's Walk Shibuya: story "walked");
+    ways into the walk (the title's: a start from the menu on foot; from the story: a change of mode from story to foot).
+    (story "walked" is not one of them: story.js sets it once the player has moved 3 m inside the story;
   - where they stop: the last frame a visitor reached without the last card;
   - where the page fails them: loads that failed (and why), script errors, lost WebGL contexts, a page that died on
     screen (reported by the next load: "crash", a phone losing its tab), by device;
@@ -60,7 +61,7 @@ def main(a):
         select d, count() visitors,
           countIf(loaded) loaded, countIf(began) began, countIf(f >= 1) f1, countIf(f >= 2) f2, countIf(f >= 3) f3,
           countIf(f >= 4) f4, countIf(f >= 5) f5, countIf(f >= 6) f6, countIf(f >= 7) f7, countIf(ended) ended,
-          countIf(walked) walked, countIf(walk_title) walk_title, countIf(failed_load) failed_load, countIf(crashed) crashed,
+          countIf(walked) walked, countIf(lw) left_to_walk, countIf(walk_title) walk_title, countIf(failed_load) failed_load, countIf(crashed) crashed,
           countIf(lost) lost, countIf(erred) erred
         from (select distinct_id, topK(1)({dev})[1] d,
                 countIf(event = 'load' and properties.ok = true) > 0 loaded,
@@ -68,13 +69,14 @@ def main(a):
                 maxIf(toInt(properties.frame), event = 'story') f,
                 countIf(event = 'story' and properties.action = 'end') > 0 ended,
                 countIf(event = 'story' and properties.action = 'walked') > 0 walked,
+                countIf(event = 'mode' and properties.from = 'story' and properties.to = 'foot') > 0 lw,
                 countIf(event = 'mode' and properties.from = 'menu' and properties.to = 'foot') > 0 walk_title,
                 countIf(event = 'load' and properties.ok = false) > 0 failed_load,
                 countIf(event = 'crash') > 0 crashed, countIf(event = 'gl_lost') > 0 lost,
                 countIf(event in ('error', 'boot_fail')) > 0 erred
               from events where {W} and {S} and properties.software != true group by distinct_id)
         group by d order by visitors desc""")
-    keys = ['device', 'visitors', 'loaded', 'began', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'ended', 'walked', 'walk_title',
+    keys = ['device', 'visitors', 'loaded', 'began', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'ended', 'walked', 'left_to_walk', 'walk_title',
             'failed_load', 'crashed', 'lost', 'erred']
     o['funnel'] = [dict(zip(keys, r)) for r in rows]
 
@@ -153,7 +155,7 @@ def markdown(o):
           '| | ' + ' | '.join(f['device'] for f in o['funnel']) + ' |', '|---|' + '---:|' * len(o['funnel'])]
     names = [('visitors', 'opened the page'), ('loaded', 'a view loaded'), ('began', 'began the story'),
              ('f1', 'reached frame 1'), ('f2', 'frame 2'), ('f3', 'frame 3'), ('f4', 'frame 4'), ('f5', 'frame 5'), ('f6', 'frame 6'), ('f7', 'frame 7'),
-             ('ended', 'the last card'), ('walked', "left the story for the walk (story 'walked': the last card's Walk Shibuya, or earlier)"), ('walk_title', "on foot from a menu (the title's Walk Shibuya, or back from the pause menu)"),
+             ('ended', 'the last card'), ('walked', "walked 3 m inside the story (story 'walked')"), ('left_to_walk', "left the story for the walk (mode story to foot)"), ('walk_title', "on foot from a menu (the title's Walk Shibuya, or back from the pause menu)"),
              ('failed_load', 'a load failed'), ('crashed', 'a page died on screen (crash)'), ('lost', 'lost the WebGL context'), ('erred', 'a script error')]
     for k, n in names:
         L.append(f'| {n} | ' + ' | '.join(pct(f[k], f['visitors']) for f in o['funnel']) + ' |')
