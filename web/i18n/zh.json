@@ -3200,10 +3200,6 @@
   "world.load.buildings": "正在建造 {n} 栋建筑：墙、屋顶和立面",
   "world.load.landmarks": "正在建造地标",
   "world.load.lights": "路灯、交通和高楼的灯光",
-  "game.load.junctions": "路口的信号灯和车道",
-  "game.load.trains": "列车和车站",
-  "game.load.people": "街上的人们",
-  "game.load.story": "今晚的标记和故事的地点",
   "world.load.woods": "公园和树下的树荫",
   "game.load.first_view": "正在绘制第一幅画面"
 }

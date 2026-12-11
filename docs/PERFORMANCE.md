@@ -4192,11 +4192,12 @@ again), telemetry version 15.
 **The rest of the build and the warm-up (December 2026).** `tools/plate_watch.js` reads the plate in each frame the page
 paints (a poll, and a watch on the page's text, both counted lines that were never on screen). On main after the above,
 phone at 4G: 3.6 s at most from the packs decoded to built, 4.8 s from built to the first frame, at "Footways people can
-walk" and then at one step of the bar while the warm-up's first compile waited on the GPU. The game's build after the
-footways is named in four steps (the crossing's signals, the trains, the people, tonight's marks), the parks are a step of
-the terrain's, and the warm-up's bar moves with what is done: the first compile's slices and its wait on the GPU, the
+walk" and then at one step of the bar while the warm-up's first compile waited on the GPU. The parks are a step of the
+terrain's, and the warm-up's bar moves with what is done (the game's own build after the footways was named and yielded in
+four steps too, and taken out again: the yields let the hero level's pictures in before the title, and a phone's title beat
+went over its GPU budget by 1 to 2 MB on the runners, budget2 and budget3; nothing new comes in under the title on a phone): the first compile's slices and its wait on the GPU, the
 second compile, the vertex buffers (world.js `compile` and `uploadBuffers` report `progress`), each weighted by its time,
-never back and never full before the first frame, whose line is "Drawing the first view". After: 2.7 s and 3.6 s.
+never back and never full before the first frame, whose line is "Drawing the first view". After: 2.8 s and 2.0 s.
 
 `tools/check.sh` mem fails a stand over 5.5 s (`PLATE_STILL`) from the packs decoded to the first frame, on a phone at 4G
 (the runners are about a third slower than here); counterexample `mem.plate_still`, the terrain's steps taken out, 6.3 s.

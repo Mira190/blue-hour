@@ -3229,10 +3229,6 @@
   "world.load.buildings": "Building {n} buildings: walls, roofs and facades",
   "world.load.landmarks": "Building the landmarks",
   "world.load.lights": "Street lights, traffic and the towers' lights",
-  "game.load.junctions": "The crossing's signals and the traffic's lanes",
-  "game.load.trains": "The trains and the stations",
-  "game.load.people": "The people of the street",
-  "game.load.story": "Tonight's marks and the story's places",
   "world.load.woods": "The parks and the shade under their trees",
   "game.load.first_view": "Drawing the first view"
 }

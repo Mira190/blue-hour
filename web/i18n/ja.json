@@ -3200,10 +3200,6 @@
   "world.load.buildings": "{n} 棟の建物を建てています：壁、屋根、ファサード",
   "world.load.landmarks": "ランドマークを建てています",
   "world.load.lights": "街灯、交通、ビルの明かり",
-  "game.load.junctions": "交差点の信号と車線",
-  "game.load.trains": "電車と駅",
-  "game.load.people": "通りの人々",
-  "game.load.story": "今夜の目印と物語の場所",
   "world.load.woods": "公園と木陰",
   "game.load.first_view": "最初の景色を描いています"
 }
