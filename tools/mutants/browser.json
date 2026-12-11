@@ -102,15 +102,15 @@
   ]
  },
  {
-  "name": "budgetm.medium_tier",
+  "name": "budgetm.medium_path",
   "check": "budgetm",
   "part": "budgetm1",
-  "why": "the medium tier drawn at the high tier's textures, night lights and sky",
+  "why": "a setting of the medium tier read from something that is not there: the episode cannot be played on medium (budgetm holds its budgets as notes, so only a play that breaks fails it)",
   "edits": [
    {
-    "file": "web/quality.js",
-    "old": "medium: { tex: 4096, clouds: 2048, lights8k: false, samples: 0, hdr: true, prMax: 1.5, budget: 2.4e6, atmo: [12, 5], seg: 192, bloom: true }",
-    "new": "medium: { tex: 4096, clouds: 4096, lights8k: true, samples: 4, hdr: true, prMax: 1.75, budget: 4.2e6, atmo: [14, 6], seg: 256, bloom: true }"
+    "file": "web/game/atmosphere.js",
+    "old": "const shafts = QC.name === 'high' ? 6 : QC.name === 'medium' ? 4 : 0;",
+    "new": "const shafts = QC.name === 'high' ? 6 : QC.name === 'medium' ? QC.shafts.n : 0;"
    }
   ]
  },
@@ -242,14 +242,14 @@
   ]
  },
  {
-  "name": "secrets.found",
+  "name": "secrets.where",
   "check": "secrets",
-  "why": "a hidden place stood in and never counted as found",
+  "why": "a lane's width read short: a walker in Nonbei's lanes not counted as in them (the game does not know where you are, the lane's sound not played)",
   "edits": [
    {
     "file": "web/game/secrets.js",
-    "old": "found[w.id] = Date.now(); saveFound();",
-    "new": "saveFound();"
+    "old": "segDist(x, y, L.line[k], L.line[k + 1]) < L.w / 2 + 0.6) return { id: 'nonbei', lane: L.id };",
+    "new": "segDist(x, y, L.line[k], L.line[k + 1]) < L.w / 2 - 2.0) return { id: 'nonbei', lane: L.id };"
    }
   ]
  },
