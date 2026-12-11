@@ -325,7 +325,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             let S = splits.get(best.li); if (!S) splits.set(best.li, S = []);
             // (one cut for the ends that meet it within half a metre of each other: they share the node)
             const same = S.find(c => Math.hypot(c.x - X, c.y - Y) < 5);
-            if (same) add.push(same.x, same.y, same.z); else { S.push({ k: best.sk, t: best.t, x: X, y: Y, z: Z }); add.push(X, Y, Z); cuts++; }
+            // (the shared node is up to half a metre from the point tried: the way to it is tried too)
+            if (same) { if (!clearWay(x, y, z, same.x, same.y, same.z)) continue; add.push(same.x, same.y, same.z); } else { S.push({ k: best.sk, t: best.t, x: X, y: Y, z: Z }); add.push(X, Y, Z); cuts++; }
           }
           // (the points added: without a doubled point where the end already stood on the one it is led to)
           const pts = []; let lx = x, ly = y;

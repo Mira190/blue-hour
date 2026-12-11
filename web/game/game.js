@@ -247,7 +247,7 @@ window.OpenEarthGame = async function game(cityId) {
   // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
   // BAKE_V (bumped when what the set-up means by them changes); tools/check.sh fails on a bake stale against the packs, and
   // compares one with the page computing. ?bake=1: computed, and put on window.__bake (the tool's), ?bake=off: computed
-  const BAKE_V = 1, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
+  const BAKE_V = 2, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
   const bakeP = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
     : fetch(D.PACKS + 'setup.bin').then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
   let bakeMs = 0;
@@ -1328,7 +1328,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // railway station's viaduct: the model's buildings are solid from the ground up) end at its wall, so
   // the crowd and the traffic keep to each mapped line only where they can be (r: how far the line
   // keeps from a wall; overDecks: leave what is on a deck alone, a viaduct over a building included)
-  function cutAtWalls(lines, r = 0.1, overDecks = false) {
+  function cutAtWalls(lines, r = 0.1, overDecks = false, step = 1.5) {
     const out = [];
     for (let r0 = 0; r0 < lines.length; r0++) { // (r0: the piece's place in the lines given, kept on what is cut from it)
       const l = lines[r0];
@@ -1347,12 +1347,13 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const put = (x, y, z, d) => { if (!cur) { cur = []; curD = []; wallA = wall; wall = 0; } else curD.push(d); cur.push(x, y, z); };
       for (let k = 0; k < n; k++) {
         const x = p[3 * k], y = p[3 * k + 1], z = p[3 * k + 2], deck = l.d && k > 0 ? l.d[k - 1] : 0, skip = overDecks && deck;
-        if (k > 0) { // every metre and a half along the stretch from the last point
-          const ax = p[3 * k - 3], ay = p[3 * k - 2], az = p[3 * k - 1], m = Math.max(1, Math.ceil(Math.hypot(x - ax, y - ay) / 15));
+        if (k > 0) { // every step metres (a metre and a half) along the stretch from the last point
+          const ax = p[3 * k - 3], ay = p[3 * k - 2], az = p[3 * k - 1], m = Math.max(1, Math.ceil(Math.hypot(x - ax, y - ay) / (step * 10)));
           for (let j = 1; j < m; j++) {
-            const qx = ax + (x - ax) * j / m, qy = ay + (y - ay) * j / m, qz = az + (z - az) * j / m;
+            // (the point as kept, in whole decimetres, is the one tried: rounded after, a piece began 7 cm into the wall it was cut at)
+            const qx = Math.round(ax + (x - ax) * j / m), qy = Math.round(ay + (y - ay) * j / m), qz = Math.round(az + (z - az) * j / m);
             if (!skip && nav.solid(qx / 10, qy / 10, qz / 10, r)) flush(true);
-            else if (!cur) put(Math.round(qx), Math.round(qy), Math.round(qz), deck);
+            else if (!cur) put(qx, qy, qz, deck);
           }
         }
         if (!skip && nav.solid(x / 10, y / 10, z / 10, r)) flush(true);
@@ -1406,7 +1407,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
 
   loadMsg(OEI18n.t('game.load.footways'), 0.84);
   await idle();
-  const tFoot = performance.now(), crowdNet = OEActors.network(bakeIn('crowd', () => nav.withoutFine(() => OEActors.join(cutAtWalls(OERoute.walkable(nav, G.paths.foot, (x, y, z) => roadsNow.depth(x, y, z, 0.3) > 0)), (x, y, z) => nav.solid(x, y, z, 0.1), 1.6, (x, y, z) => { const w = nav.walk(x, y, z + 0.6, true); return w.ok && Math.abs(w.z - z) < 0.6 && nav.room(x, y, z, 0.3); })))); // (joined where the footways meet, and led round what cut them: a T with no node, or a pier in the way, was the end of the way to a walker, issue 168)
+  // (the crowd's lines cut where a walker would touch a wall, not where a line would: a walker's radius, and a tenth more for
+  // the half metre between two of the points tried, within which a corner passes unseen. Cut at 0.1 m every 1.5 m, the lines
+  // ran into a subway entrance's frame and the passage's wall at the Scramble, where a walker stopped: issue 496)
+  const CUT_R = nav.R + 0.1;
+  const tFoot = performance.now(), crowdNet = OEActors.network(bakeIn('crowd', () => nav.withoutFine(() => OEActors.join(cutAtWalls(OERoute.walkable(nav, G.paths.foot, (x, y, z) => roadsNow.depth(x, y, z, 0.3) > 0), CUT_R, false, 0.5), (x, y, z) => nav.solid(x, y, z, CUT_R), 1.6, (x, y, z) => { const w = nav.walk(x, y, z + 0.6, true); return w.ok && Math.abs(w.z - z) < 0.6 && nav.room(x, y, z, 0.3); })))); // (joined where the footways meet, and led round what cut them: a T with no node, or a pier in the way, was the end of the way to a walker, issue 168)
   console.info(`footways: ${Math.round(performance.now() - tFoot)} ms, the roads cut at the walls ${Math.round(roadMs)} ms`);
   // benches face their footway, or the water behind it; each has two seats the crowd can use
   const benches = nav.withoutFine(() => OEActors.benches(G.props.bench || [], crowdNet, nav)), lamps = G.props.street_lamp || [];

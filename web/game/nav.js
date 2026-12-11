@@ -1309,7 +1309,7 @@ window.OENav = (function () {
         }
       });
       if (low || (edge && !inside)) return { ok: false, why: 'wall' };
-      if (coarseOnly && solidCell(cellOf(x, y), f.z + KNEE, f.z + HEAD) && triHit(x, y, R, f.z + KNEE, f.z + HEAD)) return { ok: false, why: 'wall' }; // (a landmark's 2 m cell, and then its triangles, withoutFine)
+      if (coarseOnly && solidNear(x, y, R, f.z + KNEE, f.z + HEAD) && triHit(x, y, R, f.z + KNEE, f.z + HEAD)) return { ok: false, why: 'wall' }; // (a landmark's 2 m cell, and then its triangles, withoutFine)
       return { ok: true, z: f.z, kind: f.kind };
     }
     // is a strip's or a deck's slab in the body of someone whose feet are at z at (x, y), between knee and head? (as
@@ -1459,10 +1459,16 @@ window.OENav = (function () {
       }
       if (!near) return false;
       const f = floorAt(x, y, z + 0.3), fz = f ? f.z : z;
-      if (coarseOnly && solidCell(k, fz + KNEE, fz + HEAD) && triHit(x, y, r, fz + KNEE, fz + HEAD)) return true; // (a landmark's 2 m cell, and then its triangles, withoutFine)
+      if (coarseOnly && solidNear(x, y, r, fz + KNEE, fz + HEAD) && triHit(x, y, r, fz + KNEE, fz + HEAD)) return true; // (a landmark's 2 m cells within r, and then its triangles, withoutFine)
       return col.overlap(x, y, r, fz + KNEE, fz + HEAD, passes(fz, !!f && isDeck(f.kind), !!f && f.kind === 'promenade', !!f && f.kind === 'room'));
     }
     function solidCell(k, za, zb) { const l = solid0.get(k); if (!l) return false; for (let i = 0; i < l.length; i += 2) if (l[i] < zb && l[i + 1] > za) return true; return false; }
+    // ... in any 2 m cell a circle of radius r at (x, y) reaches: a wall in the next cell, within a walker's radius, is in its body
+    // too (the cell under the middle alone let the crowd's lines run 0.1 to 0.35 m from a subway entrance's frame, issue 496)
+    function solidNear(x, y, r, za, zb) {
+      for (const dx of [-r, 0, r]) for (const dy of [-r, 0, r]) { const k = cellOf(x + dx, y + dy); if (k >= 0 && solidCell(k, za, zb)) return true; }
+      return false;
+    }
     // push a circle of radius r whose bottom is at z out of the walls it overlaps, between knee
     // height and z + top (a car's body: kerbs and low walls are the floor's business): {x, y}
     function push(x, y, z, r, top = HEAD) {

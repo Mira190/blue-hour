@@ -28,6 +28,23 @@
   ]
  },
  {
+  "name": "ride.barred",
+  "check": "ride",
+  "part": "ride2",
+  "why": "the crowd's lines cut where a line, not a walker, would touch a wall: they run into a subway entrance's frame and the passage's wall at the Scramble (issue 496; the free game allowed three such points)",
+  "serve": true,
+  "timeout": 900,
+  "run": "QS='&bake=off' xvfb-run -a node tools/hero_barred.js shibuya",
+  "expect": "FAIL scramble",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  const CUT_R = nav.R + 0.1;",
+    "new": "  const CUT_R = 0.1;"
+   }
+  ]
+ },
+ {
   "name": "story.framed",
   "check": "story",
   "part": "story1",

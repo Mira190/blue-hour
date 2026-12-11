@@ -775,6 +775,10 @@ run_ride2() {
   # rails, bollards and posts as drawn: none drives through one or stops behind one, issue 208's second half)
   if timeout 900 $X node tools/ride_rails.js >"$OUT/ride-rails.log" 2>&1; then echo "ok   ride   $(grep -c '^ok' "$OUT/ride-rails.log") rides ordered round the Scramble pulled in clear of the drawn rails"
   else echo "FAIL ride   $(grep '^FAIL\|pageerror' "$OUT/ride-rails.log" | head -3 | cut -c1-420 | paste -sd ';' -)   (see $OUT/ride-rails.log)"; fi # (420: the reason, its pick-up and where it stopped, which 160 cut off)
+  # (and the crowd's lines inside each hero level clear of every wall a walker would touch, as the walking grid has them:
+  # tools/hero_barred.js, the free game's step for issue 496 without its long run; it allowed three points, now none)
+  if timeout 900 $X node tools/hero_barred.js "$MAP" >"$OUT/hero-barred.log" 2>&1; then echo "ok   ride   the crowd's lines clear of the walls in $(grep -c '^ok' "$OUT/hero-barred.log") hero levels"
+  else echo "FAIL ride   the crowd's lines into a wall: $(grep '^FAIL\|pageerror' "$OUT/hero-barred.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/hero-barred.log)"; fi
   # (and your own car driven at the hero levels' guard rails, every other 3 m of them: it stops at each, as at a wall)
   if timeout 1200 $X node tools/car_rail.js scramble,miyamasu 2 >"$OUT/car-rail.log" 2>&1; then echo "$(grep '^ok' "$OUT/car-rail.log" | sed 's/^ok   car_rail:/ok   ride  /')"
   else echo "FAIL ride   $(grep '^FAIL\|pageerror\|Error' "$OUT/car-rail.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/car-rail.log)"; fi
