@@ -1,5 +1,5 @@
 {
- "made": "2026-12-11T04:45Z",
+ "made": "2026-12-11T14:56Z",
  "days": 30,
  "sites": [
   "blue-hour-three.vercel.app",
@@ -8,13 +8,13 @@
  "sources": [
   {
    "source": "our machines (localhost)",
-   "events": 20002,
-   "visitors": 1320
+   "events": 20018,
+   "visitors": 1321
   },
   {
    "source": "Blue Hour (published)",
-   "events": 7783,
-   "visitors": 103
+   "events": 7786,
+   "visitors": 104
   },
   {
    "source": "other hosts (the archived site, previews)",
@@ -46,7 +46,7 @@
   },
   {
    "device": "desktop",
-   "visitors": 42,
+   "visitors": 43,
    "loaded": 25,
    "began": 12,
    "f1": 12,
@@ -60,7 +60,7 @@
    "walked": 11,
    "left_to_walk": 0,
    "walk_title": 18,
-   "failed_load": 10,
+   "failed_load": 11,
    "crashed": 2,
    "lost": 0,
    "erred": 6
@@ -142,6 +142,13 @@
    "visitors": 3
   },
   {
+   "device": "desktop",
+   "event": "load",
+   "why": "error",
+   "n": 5,
+   "visitors": 5
+  },
+  {
    "device": "phone",
    "event": "error",
    "why": "Fetch is aborted",
@@ -161,13 +168,6 @@
    "why": "Uncaught SyntaxError: Unexpected token ?",
    "n": 4,
    "visitors": 1
-  },
-  {
-   "device": "desktop",
-   "event": "load",
-   "why": "error",
-   "n": 4,
-   "visitors": 4
   },
   {
    "device": "phone",
@@ -455,5 +455,6 @@
    "p50_s": 17.3,
    "p90_s": 31.7
   }
- ]
+ ],
+ "given_up": []
 }
