@@ -518,5 +518,21 @@
   "timeout": 900,
   "run": "STILL_MAX=5.5 xvfb-run -a node tools/plate_watch.js phone 4g",
   "expect": "the plate stood still"
+ },
+ {
+  "name": "roads.stray_left",
+  "check": "roads",
+  "why": "a walker caught in the Scramble's carriageway off the walk is never sent off it: one set down in a lane as the cars' green began stood there 36 s (stray_clear, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "          if (q.roadT > 1 && !q.roadOut) {",
+    "new": "          if (q.roadT > 1e9 && !q.roadOut) {"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/stray_clear.js",
+  "expect": "FAIL arm"
  }
 ]
