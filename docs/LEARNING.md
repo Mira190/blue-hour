@@ -143,4 +143,27 @@ lands.
 
 ## 5. Players as the outer signal
 
-(`tools/players.py`, docs/PLAYERS.md: landed separately.)
+The checks say whether the page does what we meant; players say whether we meant the right thing. The page reports to
+PostHog (web/telemetry.js, docs/OBSERVABILITY.md). `python3 tools/players.py` asks it, read only, with HogQL, and writes
+docs/PLAYERS.md and docs/players.json: over the last 30 days, on the published hosts, desktop and phone apart, the
+funnel per visitor (opened, a view loaded, began the story, each frame reached, the last card, and the two ways into
+the walk), where a story stops, what fails players (failed loads and why, script errors, lost WebGL contexts, a page
+that died on screen) and the game's load times. It never writes to PostHog, and writes no id, place or address to
+the repository: counts only.
+
+What it found on 10 December 2026, the 30 days before:
+
+- **Most of the data is ours.** 19,761 of 28,330 events and 1,304 of 1,432 visitors came from localhost on a software
+  renderer: harness pages, including 2,486 of the 2,520 "lost WebGL contexts". Main's page sends nothing from
+  localhost (checked with its own harness: 0 requests in 25 s), so these are other machines running an older build. The
+  tool counts the published hosts only: 103 visitors, 61 on a phone and 42 on a desktop (docs/LESSONS.md L27).
+- **A third never see the game.** A view loaded for 69 % of phone visitors and 60 % of desktop ones. Most failed loads
+  are "closed": the visitor left during the load, whose median is 17.3 s on a phone and 12.9 s on a desktop, and whose
+  90th percentile is 31.7 s and 50.8 s.
+- **The story is lost at frame 1.** 31 % of phone visitors and 29 % of desktop ones began the story. Of the 31 who
+  began, 8 reached frame 2 and 4 the last card. On a desktop the 10 who stopped at frame 1 had left it for the walk
+  (their last action "walked"); on a phone the 13 who stopped there did nothing after "begin" (the page closed, or
+  died). More visitors went on foot from a menu (57 % of phones, 43 % of desktops) than began the story.
+- **Phones lose the page.** 11 % of phone visitors had a page die on screen (crash, reported by their next load), and
+  16 % lost the WebGL context (at "walk", "decoded", "held", the late trees). Desktop errors are shaders that did not
+  link: "texture image units count exceeds" on 4 visitors, and `useProgram` refused (0x502) after the first frame.
