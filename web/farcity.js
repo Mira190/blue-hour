@@ -89,23 +89,39 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(0.75, mix(0.75, 0.3, fcBand * fcIsGlass), 1.0 - fcRoof);')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { // after dark the offices' lit floors, emptying through the evening as the map's own do (buildings.js occupancy)
-    float hr = uFcHour;
+    // (by the near buildings' own rule, buildings.js occupancy: an office empties through the evening, a tower of flats
+    // or a hotel (the warm ones below) fills, and each building keeps its own share about that, 0.3 to 1.7 times it.
+    // With every far tower an office, at 21:00 a tenth of their floors were lit and the skyline was dark, issue 281)
+    float hr = uFcHour, fcT = fract(fcS * 11.0);
     float staff = smoothstep(6.5, 8.5, hr) * (1.0 - smoothstep(17.0, 21.0, hr)), late = smoothstep(6.5, 8.5, hr) * (1.0 - smoothstep(19.0, 24.0, hr));
-    float occ = clamp((0.05 + 0.55 * staff + 0.22 * late) * (0.5 + fcS) * 0.75, 0.0, 0.9);
+    float evening = smoothstep(16.5, 19.0, hr) * (1.0 - smoothstep(22.5, 24.5, hr)) + (1.0 - smoothstep(0.0, 1.5, hr)) * 0.5;
+    float occ0 = fcT < 0.8 ? 0.05 + 0.55 * staff + 0.22 * late : 0.05 + 0.4 * evening;
+    float occ = clamp(occ0 * (0.3 + 1.4 * fract(fcS * 13.7)), 0.0, 0.9);
     float fl = floor(fcQ), run = floor(max(vFc.x, 0.0) / 9.0);
     float lit = step(mix(fcH(vec2(fl, fcS * 97.0)), fcH(vec2(run, fl + fcS * 31.0)), 0.6), occ);   // by the run along a floor
-    lit = mix(lit, occ, smoothstep(0.6, 1.4, fcW));                  // a storey under a pixel: the share lit
+    // a storey under a pixel: floors lit together in groups of a pixel or more (a power of two of storeys, so a group
+    // keeps its floors as the camera nears), each group lit at the building's share. A tower at night from kilometres
+    // off is bands of lit and dark floors, not one even tone: with the share's mean on every pixel each far tower was a
+    // pale flat block (issue 281)
+    float fcG = exp2(max(0.0, ceil(log2(fcW * 1.25)))), fcGq = floor(fcQ / fcG);
+    // (and the runs along a floor in groups of a pixel or more too, or a run under a pixel lit at random sparkled as the
+    // camera moved)
+    float fcRw = max(fwidth(max(vFc.x, 0.0) / 9.0), 1e-4), fcRG = exp2(max(0.0, ceil(log2(fcRw * 1.25)))), fcRq = floor(floor(max(vFc.x, 0.0) / 9.0) / fcRG);
+    float litG = step(fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0 + fcRq * 0.13 + fcRG)), occ);
+    lit = mix(lit, litG, smoothstep(0.6, 1.4, fcW));
     float win = mix(fcP(fcQ, 0.3, 0.85, fcW), 0.55, fcFar);
     // in more than one light, as a skyline is (issue 125: from SKY's roof every far tower was one cool white): by the
     // building, offices under cool white with a touch of the tubes' green or a neutral white, a tower of flats or a
     // hotel warm; and a floor in five of an office in its tenant's own warmer light
-    float fcT = fract(fcS * 11.0), fcTf = fcH(vec2(fl * 3.0 + 1.0, fcS * 53.0));
+    float fcTf = fcH(vec2(fl * 3.0 + 1.0, fcS * 53.0));
     vec3 lamp = fcT < 0.42 ? vec3(0.84, 0.95, 1.0) : fcT < 0.68 ? vec3(1.0, 0.95, 0.86) : fcT < 0.8 ? vec3(0.9, 1.0, 0.93) : vec3(1.0, 0.8, 0.56);
     lamp = mix(lamp, vec3(1.0, 0.84, 0.62), step(0.8, fcTf) * step(fcT, 0.8) * (1.0 - smoothstep(0.6, 1.4, fcW)));
-    // a lit storey reads as a line of light while it is a pixel or more; spread over the facade's pixels as its mean,
-    // the same light lit the whole tower as a pale grey block: a far tower at night is a dark mass, its light a glint
-    float spread = mix(1.0, 0.3, smoothstep(0.5, 1.5, fcW));
-    totalEmissiveRadiance += lamp * lit * win * spread * (1.0 - fcRoof) * uFcNight * 0.38;   // (the map's own lit rooms' level)
+    // a lit storey reads as a line of light while it is a pixel or more, and once under a pixel as its mean: the same
+    // light, spread over the facade's pixels, as the near buildings' far rooms are (buildings.js: 0.88 of the share lit,
+    // nothing taken off). It was cut to 0.3 there, so that a tower would not read as a pale grey block; but a pixel's
+    // light is the light of what is in it, and the cut made every tower past a few kilometres a dark box over a lit
+    // plain, where a photograph of Tokyo at night has its towers the brightest things on the horizon (issue 281)
+    totalEmissiveRadiance += lamp * lit * win * (1.0 - fcRoof) * uFcNight * 0.38;   // (the map's own lit rooms' level)
   }`);
       nightHaze(sh, night);
     };
