@@ -8,7 +8,7 @@
 //   ride, roadNet, rwOf, save, scene, stage, stageH, stageW, taken, taking, touch, viewBlend, vlib, voice, walk,
 //   warmFor, world
 // and what it gives back:
-//   CARS_OK, SCR_AT, SCR_BOX, backInLeft, boxesMeet, bringCar, carAim, carBoxes, carCfg, carComing, carMark,
+//   CARS_OK, SCR_AT, SCR_BOX, backInLeft, boxesMeet, bringCar, carAim, carBoxes, carCfg, carComing, carMark, carOffer,
 //   carStep, carToTake, doorAt, driveTo, enterCar, exitCar, farePlaces, fareRoute, headlamp, inScramble, keepSign,
 //   kerbNear, offCar, parkLater, parkMyCar, pickupNear, placeOf, postsNear, prepFor, resetCar, rideSeat, roads, rq,
 //   sprayCars, stOf, stepOut, takeCar, takenTick, ways
@@ -341,16 +341,27 @@ window.OEGameCarDrive = function (g) {
   // it, then waits out of sight; C calls it back as ever. A car you take and leave stays where you left it, and is yours
   // again with E, until you are far from it and it goes. Within sight of the koban its officer notices (koban.js).
   const LEFT_GONE_M = 160;
-  // a car of the traffic you could take from where you stand: still (or all but), within r of its side; the nearest
-  function carToTake(r = 1.4, vMax = 0.4) {
+  // a car of the traffic you could take from where you stand: still (or all but), within r of its side; the nearest (of
+  // only, when it is given: that car or none)
+  function carToTake(r = 1.4, vMax = 0.4, only = null) {
     if (!g.walk || g.player.mode !== 'foot' || g.player.auto || !CARS_OK || !g.vlib.carsFull || !g.myCar) return null;
     let best = null, bd = r;
-    for (const c of g.cars.live) {
+    for (const c of only ? [only] : g.cars.live) {
       if (c.line < 0 || c.bus || Math.abs(c.v) > vMax || Math.abs(c.z - g.player.z) > 2 || Math.abs(c.x - g.player.x) > r + 6 || Math.abs(c.y - g.player.y) > r + 6) continue;
       const d = offCar({ C: { half: c.half, hw: c.hw || 0.9 }, D: { st: c } }, g.player.x, g.player.y);
       if (d < bd) { bd = d; best = c; }
     }
     return best;
+  }
+  // The car the prompt offers, kept while you reach for it. The prompt is drawn from one frame's offer and E is read in a
+  // later one: a car standing in a queue that its light let go in between was offered, and E then found nothing and left
+  // you on foot beside it (the walk's check on a phone and at 800x500, issue 315). So the car offered stays offered while
+  // it is only starting off, within TAKE_KEEP_M of its side and under TAKE_KEEP_V (a hand on its door: takeCar stops it,
+  // cars.stop); a car still within TAKE_M of you is offered first, as before
+  const TAKE_M = 1.4, TAKE_V = 0.4, TAKE_KEEP_M = 2.2, TAKE_KEEP_V = 2.5;
+  let offered = null;
+  function carOffer() {
+    return (offered = carToTake(TAKE_M, TAKE_V) || (offered && carToTake(TAKE_KEEP_M, TAKE_KEEP_V, offered)) || null);
   }
   function parkLeft(o) { // (a car you leave: its lamps out, where it stands, kept off the traffic's way and yours)
     const st = o.D.st;
@@ -629,5 +640,5 @@ window.OEGameCarDrive = function (g) {
     g.A.skid(Math.min(1, Math.max(0, st.slip - 2.2) / 6));
     g.player.rig.animate(dt, 0, 'sit', g.clockT);
   }
-  return { CARS_OK, SCR_AT, SCR_BOX, backInLeft, boxesMeet, bringCar, carAim, carBoxes, carCfg, carComing, carMark, carStep, carToTake, doorAt, driveTo, enterCar, exitCar, farePlaces, fareRoute, headlamp, inScramble, keepSign, kerbNear, offCar, parkLater, parkMyCar, pickupNear, placeOf, postsNear, prepFor, resetCar, rideSeat, roads, rq, sprayCars, stOf, stepOut, takeCar, takenTick, ways };
+  return { CARS_OK, SCR_AT, SCR_BOX, backInLeft, boxesMeet, bringCar, carAim, carBoxes, carCfg, carComing, carMark, carOffer, carStep, carToTake, doorAt, driveTo, enterCar, exitCar, farePlaces, fareRoute, headlamp, inScramble, keepSign, kerbNear, offCar, parkLater, parkMyCar, pickupNear, placeOf, postsNear, prepFor, resetCar, rideSeat, roads, rq, sprayCars, stOf, stepOut, takeCar, takenTick, ways };
 };
