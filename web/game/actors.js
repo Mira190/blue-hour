@@ -3641,16 +3641,31 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (c.qA2) c.qA2.qn1 = (c.qA2.qn1 || 0) + 1;
       if (c.qLA) c.qLA.lost1 = true;
     }
+    // a queue on a short piece let away by a green at its far end (issue 224): a car on it driving away leaves the room it
+    // makes while the car behind crosses to it, ROOM_T s of its pace and ROOM_MAX at most, so that the queue goes through
+    // the junction behind as one, as a queue follows its head into a green (not bounded by its own gap: the cars ahead of it
+    // go into the green too, and in a queue just moving off the gap is a car's spacing, which left no room at all). At junction 1974, 25 m of
+    // road before the Scramble's arm 3, each car waited at its line until the one ahead stood clear, and the arm let a car
+    // away every 4.9 s. Only through a junction without signals, into a green with ROOM_LEFT s of it to come: counted into
+    // every exit, cars followed queues into boxes and were caught there when the queue stopped at a red beyond, and the
+    // drive to 109 stood 129 s in junction 938's knot; counted out of the Scramble's box too, its arms stood for room at
+    // their lines half as long again
+    const ROOM_V = 1, ROOM_T = 3, ROOM_MAX = 12, ROOM_LEFT = 10; // (m/s; s, a car's time across a box from its line; m; s)
+    function greenOn(e) {
+      const m = e.m, a2 = JN.armBy(m.line, 1 - m.end);
+      if (m.j.sig || !a2 || !a2.in || !a2.j.sig || a2.j === m.j || a2.j.st !== 'g' || !(a2.j.gEnd - a2.j.t > ROOM_LEFT)) return false;
+      return JN.light(a2) === 'g';
+    }
+    const roomOn = o => ((o.v || 0) > ROOM_V ? Math.min(ROOM_MAX, o.v * ROOM_T) : 0);
     function room(c, e) {
       const m = e.m, ml = net.L[m.line], out = m.end === 0 ? 1 : -1, two = JN.lanesOf(ml) > 1, ln = c.ln && e.lanes.includes(c.ln) ? c.ln : 0;
       let free = JN.reach(e), need = 2 * c.half + 2.5, by = null, byIn = null;
+      const on = greenOn(e);
       for (const j of onLine.get(m.line) || []) {
         const o = C[j];
         if (o === c || o === c.waive || o.dir !== out || (two && (o.ln || 0) !== ln)) continue;
-        // (counted from where it stands: counted with the room it would make driving away, a car followed a moving queue
-        // into the box and was caught there when the queue stopped beyond, and the drive to 109 stood 129 s in junction 938's
-        // knot, 2 of 3 drives over their time on main; issue 224's room rule, taken out again)
-        const f = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back;
+        // (counted from where it stands, and with the room it makes driving away only into a green with time left: room on)
+        const f = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back + (on ? roomOn(o) : 0);
         if (f < free) { free = f; by = o; }
       }
       for (const a of m.j.active) if ((a.m & 15) === m.i && (!two || (a.m >> 4) === ln) && a.c !== c && a.c !== c.waive && a.c.line !== m.line) { need += 2 * a.c.half + 2.5; byIn = byIn || a.c; }
@@ -4658,10 +4673,17 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               // (the room on a way out is the longest waiting's: a car at its line 15 s for room on this way out, from
               // another arm, has the next place there. At 109's fork each place on the 29 m to the Scramble was taken by
               // the cars down Dogenzaka as it came free, and Bunkamura-dori's stood at a green 179 s, issue 204. The claim
-              // is kept only while its car still waits for room: one that has room and waits on something else holds nobody)
+              // is kept only while its car still waits for room: one that has room and waits on something else holds nobody.
+              // And from the other lane of its own arm where the two zip into one, after 5 s: a bus at junction 1974 needing
+              // most of the 16 m before the Scramble's arm 3 stood 78 s while the cars from the lane beside it took each
+              // car's length as it came free, issue 224)
               { const m = jEx.m, atLine = toLine - c.half < 2.5 && c.v < 0.6;
-                if (noRoom && atLine) { if (m.rwC !== c && !(m.rwC && m.rwC.line >= 0 && t - m.rwSeen < 1)) { m.rwC = c; m.rwT = t; } if (m.rwC === c) m.rwSeen = t; }
-                else if (go && m.rwC && m.rwC !== c && m.rwC.line >= 0 && t - m.rwSeen < 1 && t - m.rwT > 15 && m.rwC.lineArm !== jArm) { go = false; noRoom = true; } }
+                // (kept while it waits at its line for this way out for the movement across it too, not only for room: at 109's fork
+                // the turn from 803's arm 2 into 1649 waited by turns for room there and for the cars of arm 1 going straight into
+                // it; each change of reason dropped its claim and began the 15 s again, and arm 1 sent every car onto 1649, issue 306)
+                const waits = noRoom || (go && c.why === 'cross' && c.xBy && c.xBy.mv && c.xBy.mv.e && c.xBy.mv.e.m === m);
+                if (waits && atLine) { if (m.rwC !== c && !(m.rwC && m.rwC.line >= 0 && t - m.rwSeen < 1)) { m.rwC = c; m.rwT = t; } if (m.rwC === c) m.rwSeen = t; }
+                else if (go && m.rwC && m.rwC !== c && m.rwC.line >= 0 && t - m.rwSeen < 1 && (m.rwC.lineArm !== jArm ? t - m.rwT > 15 : (m.rwC.ln || 0) !== (c.ln || 0) && t - m.rwT > 5)) { go = false; noRoom = true; } }
               let narrowOut = false;
               if (go && narrowComing(c, jEx)) { go = false; noRoom = narrowOut = true; } // (and after 5 s, another way out, as for room, below)
               // keep the box clear: not in while its way across is blocked by a ride or your car standing in the
