@@ -728,7 +728,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // and the engine reads a field quickly only where the objects it meets there are laid out in one way or a few.
       // Nothing reads a walker's keys; a field not yet given is undefined here as it was when it was absent)
       pz: undefined, g: undefined, gc: undefined, ph: undefined, lst: undefined, react: undefined, T: undefined,
-      cars: undefined, posts: undefined, hashed: undefined, roadCk: undefined, roadT: undefined, roadOut: undefined,
+      cars: undefined, posts: undefined, hashed: undefined, roadCk: undefined, roadT: undefined, roadOut: undefined, outStill: undefined,
       stuck: undefined, umbPush: undefined, jam: undefined, tight: undefined, ejected: undefined, kerbT: undefined,
       held: undefined, umbSlot: undefined, umbChk: undefined, lh: undefined, fx: undefined, fy: undefined,
       gzS: undefined, gzT: undefined, gz: undefined, landT: undefined, gx: undefined, gy: undefined, av: undefined,
@@ -2004,6 +2004,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (!pz.walk() && pz.road(q.x, q.y)) {
           q.roadT = (q.roadT || 0) + 0.5;
           if (q.roadT > 0.5) q.squeeze = Math.max(q.squeeze || 0, 1);
+          // (sent off and stood still there 3 s, held up on its way: a way looked for again from where it stands)
+          if (q.roadOut && (q.v || 0) < 0.3) { if ((q.outStill = (q.outStill || 0) + 0.5) > 3) { q.roadOut = false; q.outStill = 0; } } else q.outStill = 0;
           if (q.roadT > 1 && !q.roadOut) {
             let bx = 0, by = 0, br = 9;
             // (nothing solid on the way there, every half metre: a place across a kerb's rail was no way out; the walker stood
@@ -2012,7 +2014,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // (out to 8 m, every 22.5 degrees, and onto a place a walker can stand: the Scramble's northern arm is wider than 4 m
             // a side, and one left in its lane behind the stop line went for a kerb of the box instead and stood in the lane
             // past the cars' whole green, tools/stray_clear.js)
-            for (const r of [1, 2, 3, 4, 5, 6, 7, 8]) { for (let k = 0; k < 16 && br > r; k++) { const ux = Math.cos(k * Math.PI / 8), uy = Math.sin(k * Math.PI / 8), ox = q.x + ux * (r + 0.6), oy = q.y + uy * (r + 0.6); if (!pz.road(q.x + ux * r, q.y + uy * r) && !pz.road(q.x + ux * (r + 0.8), q.y + uy * (r + 0.8)) && wayFree(q.x, q.y, ox, oy, q.z)) { br = r; bx = ux; by = uy; } } if (br <= r) break; }
+            // (and first a way no car stands or comes across: the nearest pavement was over the lane behind, and one sent across it
+            // stood 22 s at the side of the cars going by as the green began, tools/stray_clear.js on a runner. Then any way)
+            const carsOn = (x0, y0, x1, y1, z) => { let hit = false; api.cars.near(x0, y0, 14, o => { if (hit) return; const fx = Math.sin(o.h), fy = Math.cos(o.h), reach = (o.v || 0) * 2; for (let k = 1; k <= 8 && !hit; k++) { const dx = x0 + (x1 - x0) * k / 8 - o.x, dy = y0 + (y1 - y0) * k / 8 - o.y, a = dx * fx + dy * fy; if (a > -o.half - 0.5 && a < o.half + 0.5 + reach && Math.abs(-dx * fy + dy * fx) < (o.hw || 0.9) + 0.5) hit = true; } }, z); return hit; };
+            for (let pass = api.cars ? 0 : 1; pass < 2 && br > 8; pass++) for (const r of [1, 2, 3, 4, 5, 6, 7, 8]) { for (let k = 0; k < 16 && br > r; k++) { const ux = Math.cos(k * Math.PI / 8), uy = Math.sin(k * Math.PI / 8), ox = q.x + ux * (r + 0.6), oy = q.y + uy * (r + 0.6); if (!pz.road(q.x + ux * r, q.y + uy * r) && !pz.road(q.x + ux * (r + 0.8), q.y + uy * (r + 0.8)) && wayFree(q.x, q.y, ox, oy, q.z) && (pass || !carsOn(q.x, q.y, ox, oy, q.z))) { br = r; bx = ux; by = uy; } } if (br <= r) break; }
             if (br < 9) { q.T.x = q.x + bx * (br + 0.6); q.T.y = q.y + by * (br + 0.6); q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; }
             // (no pavement within 8 m: out in the box itself, to the nearest kerb its crossings land at, at a crosser's
             // pace through the press. Looked for only 4 m off, one stranded 4 m from the Scramble's middle strolled there

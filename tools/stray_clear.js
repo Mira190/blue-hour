@@ -33,19 +33,21 @@ const CLEAR_S = +(process.env.CLEAR_S || 8);
     // (you away from its kerbs, as junction_flow stands you: at a kerb you press for its walk)
     g.hopTo(j.x + 60, j.y - 60, g.player.z, 'the kerb'); g.advance(20);
     const out = [];
-    for (const a of j.arms.filter(x => x.in)) {
+    // (each in-arm twice, the walker in the lane by the kerb and a lane further out: on a runner one 1.7 m out went for the
+    // pavement across the lane behind it and stood by the cars going by 22 s)
+    for (const lat of [1.7, 3.4]) for (const a of j.arms.filter(x => x.in)) {
       // (the cars' turn of this arm about to begin: the world on until it is)
       for (let k = 0; k < 600 && !(j.ph === a.phase && j.st === 'g' && j.t < 1.5); k++) g.advance(0.25);
       // (the lane behind its stop line: 4 m back from it, in the lane nearest the arm's left as it comes in)
       const l = L[a.line], d = a.back + 4, s = a.end ? l.len - d : d;
       g.roadNet.at(a.line, Math.max(0, Math.min(l.len, s)), q);
-      const sgn = a.end ? 1 : -1, off = 1.7 * (g.keepSign || 1);
+      const sgn = a.end ? 1 : -1, off = lat * (g.keepSign || 1);
       const x = q.x - q.hy * sgn * off, y = q.y + q.hx * sgn * off;
-      if (!road(x, y)) { out.push({ arm: a.i, skip: 'the place is not road' }); continue; }
+      if (!road(x, y)) { out.push({ arm: `${a.i} ${lat} m out`, skip: 'the place is not road' }); continue; }
       // (a walker of the square's crowd: the one nearest the box, taken where it is and put there)
       let w = null, wd = Infinity;
       for (let i = 0; i < Math.min(C.active, C.P.length); i++) { const p = C.P[i]; if (p.pz !== pz || p.lead >= 0 || (p.mates && p.mates.length) || p.ph === 'cross') continue; const e = Math.hypot(p.x - j.x, p.y - j.y); if (e < wd) { wd = e; w = p; } }
-      if (!w) { out.push({ arm: a.i, skip: 'nobody of its crowd' }); continue; }
+      if (!w) { out.push({ arm: `${a.i} ${lat} m out`, skip: 'nobody of its crowd' }); continue; }
       Object.assign(w, { x, y, vx: 0, vy: 0, v: 0, ph: 'stroll', roadT: 0, roadOut: false, sTries: 0, squeeze: 0, pause: 0 });
       if (w.T) { w.T.x = x; w.T.y = y; }
       let t = 0, at = null, held = 0; const tr = [];
@@ -55,7 +57,7 @@ const CLEAR_S = +(process.env.CLEAR_S || 8);
         if (!road(w.x, w.y)) { at = t; break; }
         for (const c of g.cars.live) if (c.why === 'person' && Math.hypot(c.x - w.x, c.y - w.y) < 12 && c.v < 0.3) { held += 0.25; break; }
       }
-      out.push({ arm: a.i, from: [+x.toFixed(1), +y.toFixed(1)], clear: at, end: [+w.x.toFixed(1), +w.y.toFixed(1)], ph: w.ph, held: +held.toFixed(2), tr });
+      out.push({ arm: `${a.i} ${lat} m out`, from: [+x.toFixed(1), +y.toFixed(1)], clear: at, end: [+w.x.toFixed(1), +w.y.toFixed(1)], ph: w.ph, held: +held.toFixed(2), tr });
     }
     return { out };
   }, [+JID, CLEAR_S]);

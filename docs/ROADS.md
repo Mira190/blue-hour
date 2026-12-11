@@ -1145,7 +1145,10 @@ Three faults in `actors.js` `offWalk` made that:
 
 Now it squeezes after half a second, looks after one, out to 8 m every 22.5 degrees, and takes only a place reached with
 nothing solid on the way (the step's own `solidR`, every half metre). It then goes at a crosser's pace (`xSpeed`).
-Off the road in 3 to 6 s on each arm.
+On a runner one was sent to the pavement across the lane behind it and stood 22 s beside the cars going by, so a way no
+car stands on or will reach within 2 s is taken first, any way only after, and one held still 3 s looks again from where
+it stands. The staged check sets each down twice, 1.7 m and 3.4 m into the lane.
+Off the road in 2.5 to 5.5 s in each case.
 
 The flow check's limit is now on the case's bound, not on chance: no walker of the Scramble's own off the walk in its
 road for more than 20 s at a stretch (`STRAY_RUN`). The total is still printed. `stray_clear` (8 s an arm) runs in the
