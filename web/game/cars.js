@@ -795,6 +795,12 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     const st = { x: at.x, y: at.y, z: at.z, h: at.h, vx: 0, vy: 0, r: 0, steer: 0, vz: 0, air: false, v: 0, speed: 0, slip: 0, gear: 1, rpm: 0, brake: false,
       reverse: false, grip: 1, pitch: 0, roll: 0, wpx: 0, wpy: 0 };
     const rad = C.hw + 0.04, offs = [C.half - C.hw, 0, -(C.half - C.hw)];
+    // (against the guard rails, circles close enough that their union reaches the body's sides all along: three, 1.3 m
+    // apart, held a rail met side-on between two of them only 0.58 m from the axis of a car 0.85 m to its side, and a
+    // drive from the pavement at the Scramble stood with a rail inside its flank, issue 315. Spaced at most step, the
+    // union reaches the side everywhere: sqrt(rad^2 - (step / 2)^2) >= C.hw; 0.5 m for a car 1.7 m wide)
+    const fenceStep = 1.9 * Math.sqrt(rad * rad - C.hw * C.hw), fenceN = Math.max(3, Math.ceil(2 * (C.half - C.hw) / fenceStep) + 1);
+    const fenceOffs = Array.from({ length: fenceN }, (_, i) => (C.half - C.hw) * (1 - 2 * i / (fenceN - 1)));
     // the floor under the car: a kerb, a ramp, a deck, never more than a kerb over its wheels (CAR_STEP)
     const floor = (x, y, z) => { const f = carFloor(nav, x, y, z); return f ? f.z : null; };
     const standable = (x, y, z, fx, fy) => bodyStands(nav, C, x, y, z, fx, fy);
@@ -965,7 +971,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       // the guard rails a hero level draws along its kerbs (nav.pushFence): as solid to the car as a wall. They were solid
       // on foot only, and a car driven at the white pipes stood with them through its bonnet
       if (nav.pushFence) {
-        for (const o of offs) {
+        for (const o of fenceOffs) {
           const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.pushFence(cx, cy, st.z, rad, 1.6, BODY_LOW), dx = p.x - cx, dy = p.y - cy;
           if (dx || dy) { what = what || 'rail'; shove(o, dx, dy); }
         }
