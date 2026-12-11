@@ -4,6 +4,7 @@
 // loads (tools/story_play.js); read with `report(page)`, which gives each stretch over BLANK_S of the game's seconds (default
 // 3) with the frame, the beat and how long it lasted, by the game's own clock. The harness's own jumps (a case set to a later frame, a beat
 // skipped) are counted as they come: a stretch the harness made is told by its beat ('skip' in the log).
+// story_play fails a play on a stretch over BLANK_MAX (5) of the game's seconds; its counterexample is story.dead_after.
 const hook = () => {
   const B = window.__blank = { runs: [], cur: null, last: null, why: {} };
   const shown = e => { if (!e || e.hidden) return false; const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.05) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; };

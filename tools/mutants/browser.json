@@ -364,6 +364,20 @@
   "expect": "no stick to walk with"
  },
  {
+  "name": "story.dead_after",
+  "check": "story",
+  "part": "story1",
+  "why": "the next frame held after the last frame's lines are said, to the wait's twenty-second cap: a first-time player left on a street with nothing to read, do or watch (tools/story_blank.js, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "(st.t > st.wait + 20 || afterSaid())",
+    "new": "(st.t > st.wait + 20)"
+   }
+  ],
+  "expect": "a dead moment"
+ },
+ {
   "name": "story.job_wait",
   "check": "story",
   "part": "story1",
