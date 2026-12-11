@@ -1,25 +1,25 @@
 {
- "pieces": 4908,
- "measured": 567,
- "measured_m": 41551,
- "unmeasured_m": 34343,
+ "pieces": 4911,
+ "measured": 568,
+ "measured_m": 41659,
+ "unmeasured_m": 34365,
  "single_track": 67,
  "off_m": {
   "note": "share of the measured length whose line lies this far or more from the surveyed carriageway's middle",
-  "0.5": 0.387,
+  "0.5": 0.386,
   "1.0": 0.132,
-  "1.5": 0.059,
-  "2.0": 0.033,
-  "3.0": 0.017
+  "1.5": 0.06,
+  "2.0": 0.032,
+  "3.0": 0.016
  },
  "by_class": {
   "tertiary": {
    "pieces": 139,
-   "km": 10.05,
+   "km": 10.03,
    "class_m": 9,
    "p10": 7.0,
    "median": 9.3,
-   "p90": 14.0
+   "p90": 13.6
   },
   "unclassified": {
    "pieces": 210,
@@ -62,12 +62,12 @@
    "p90": 10.5
   },
   "service": {
-   "pieces": 1,
-   "km": 0.22,
+   "pieces": 2,
+   "km": 0.35,
    "class_m": 7,
    "p10": 9.6,
    "median": 9.6,
-   "p90": 9.6
+   "p90": 9.8
   }
  },
  "footways": 11

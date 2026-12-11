@@ -408,5 +408,17 @@
     "new": "    terms = []"
    }
   ]
+ },
+ {
+  "name": "static.deck_piers",
+  "check": "static/decks",
+  "why": "a raised building's pier left in a road laid after it: the bus terminal's lane under Mark City cut at two piers and closed (December 2026)",
+  "edits": [
+   {
+    "file": "web/data/shibuya/buildings.json",
+    "old": "\"33570\":[3261,-10752,3592,-10752]",
+    "new": "\"33570\":[3261,-10752,3426,-10847,3426,-10752,3592,-10752]"
+   }
+  ]
  }
 ]

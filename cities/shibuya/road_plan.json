@@ -1,8 +1,8 @@
 {
  "note": "A city's road plan as pipeline/road_plan.py decided it (docs/ROADS.md): the report, and every end of the network that is not a junction.",
  "report": {
-  "pieces": 4908,
-  "km": 360.56,
+  "pieces": 4911,
+  "km": 360.69,
   "closed": 26,
   "closed_km": 1.73,
   "closed_why": {
@@ -19,13 +19,13 @@
   },
   "quiet": 444,
   "quiet_km": 29.22,
-  "bus": 1206,
-  "bus_km": 98.06,
-  "one_way": 1659,
+  "bus": 1209,
+  "bus_km": 98.19,
+  "one_way": 1662,
   "node_degrees": {
    "1": 555,
    "2": 152,
-   "3": 2124,
+   "3": 2126,
    "4": 582,
    "5": 35,
    "6": 5
@@ -57,10 +57,10 @@
    "4287": "a one-way street into a dead end: no car may leave it"
   },
   "survey": {
-   "matched": 4898,
+   "matched": 4901,
    "unmatched": 10,
-   "class_agrees": 4898,
-   "one_way_agrees": 4897,
+   "class_agrees": 4901,
+   "one_way_agrees": 4900,
    "one_way_differs": [
     [
      4003,
@@ -78,7 +78,7 @@
   "one_way_from_osm": 9,
   "gaps_joined": 0,
   "joined_under_cover": 4,
-  "solids_raised_over_a_road": 8
+  "solids_raised_over_a_road": 0
  },
  "ends": [
   {

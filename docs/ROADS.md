@@ -278,12 +278,16 @@ piece `{c: service, b: 1, bw: 1, tb: shut at every hour}`: the timed-access rule
 car is made on it or turns into it while another way is open and the rides' router keeps off it, and a bus on its
 line takes it. Where a terminal's way ends with no other there it is joined to the nearest open street within 20 m,
 which is split at that point (its second half appended, so no other piece's index moves). It runs first in
-`tools/road_plan.sh`. Shibuya: the east exit's terminal, 9 ways in one piece of 220 m, its mouths on Meiji-dori's two
-carriageways; 渋88, 田87 and RH01 run it, and the stop at the north shelters (OSM's 56) serves them. Junction ids are
-unchanged (801, the Scramble, and its neighbours are met before the split pieces); one junction more, at the
-mouth. The west exit's terminal under Mark City is not laid yet: the game's measure cuts its way at a wall, and taken in
-it closed three of the west exit's streets with it (`tools/road_net_dump.js`). Checked by static `busways` (the pieces
-are what the terminals' ways make now).
+`tools/road_plan.sh`, and `pipeline/stations.py` after it: the piers it sets under a raised building keep off the roads,
+and a terminal laid after them found them in its lane. Under Mark City the west exit's lane met two (342.6, -1075 and
+-1085): the game cut the lane at them as at a wall, and the plan closed it. Under the Ginza line's station one stood in
+the east terminal's way in (503.3, -1071.7). Static `decks` (`tools/deck_check.py`) now fails on a pier in a road's way.
+Shibuya: the east exit's terminal, 9 ways in one piece of 220 m, its mouths on Meiji-dori's two carriageways (渋88, 田87
+and RH01 run it, and the stop at the north shelters, OSM's 56, serves them), and the west exit's under Mark City, 7 ways
+in one piece of 128 m off the west exit's street (渋11, 渋63). A terminal's way is one lane (`nl` 1). Junction ids are
+unchanged (801, the Scramble, and its neighbours are met before the split pieces). Checked by static `busways` (the
+pieces are what the terminals' ways make now; a piece of its with the same ends is kept as `road_fit.py` and
+`bus_lines.py` left it).
 
 ### The drives (`pipeline/road_routes.py`, `pipeline/bounds.py`)
 
