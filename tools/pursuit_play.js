@@ -221,8 +221,9 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     // keeps true of the check whatever else changes. Played only for 40 s of the world)
     const s = play('never') && await tailStart('tail, its taxi held (the check\'s counterexample)');
     if (s) {
-      const r = await playOn('never', "{ const st = S.job.o.drv.st; if (!window.__pin) window.__pin = { s: st.s, x: st.x, y: st.y, z: st.z, h: st.h }; Object.assign(st, window.__pin, { v: 0 }); window.__pp.follow(20); }", 40);
-      await p.evaluate(() => { window.__pin = null; });
+      // (held as the game holds a caught or waiting car, its driver's own stop: put back each step instead, it slid through
+      // the people walking past and its count ran on into the snatches. Your car stood where it was set, 20 m and more behind)
+      const r = await playOn('never', "{ S.job.o.hold = true; const m = g.myCar().D.st; Object.assign(m, { v: 0, speed: 0, vx: 0, vy: 0 }); }", 40);
       if (r.never) ok(`the check's counterexample: a tail whose taxi is held where it stands is caught as never ended (${r.t} s, ${r.phase})`);
       else fail(`the check's counterexample: a tail whose taxi was held where it stands ended ${r.result}:${r.reason} in ${r.t} s, not caught as never ended`);
       await pp('clear');
