@@ -68,7 +68,7 @@ window.OEStopFX = (function () {
     const NEAR_VS = `uniform float uOeR;
 float oeNear() {
   vec4 o = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-  float d = 2.0 * uOeR * length(instanceMatrix[1].xyz), p = abs(projectionMatrix[1][1]);
+  float d = 2.0 * uOeR * length(instanceMatrix[1].xyz), p = max(abs(projectionMatrix[0][0]), abs(projectionMatrix[1][1])); // (against the frame's narrower side: a phone held upright is narrow, and a handbill a fifth of its width stood whole by its height)
   float f = projectionMatrix[3][3] > 0.5 ? 0.5 * d * p : 0.5 * d * p / max(-o.z, 1e-3);
   return 1.0 - smoothstep(${NEAR_F0.toFixed(2)}, ${NEAR_F1.toFixed(2)}, f);
 }`;
@@ -79,7 +79,7 @@ float oeNear() {
     // and a film's camera, which stands anywhere, had a handbill half a metre off filling the frame, its picture blocky
     // (the first-minute session's stills, December 2026). Its size on the screen is its height over its distance along the
     // view, by the projection's own scale (taken absolute: a cube's camera has a field of view of -90), or the size alone
-    // for an orthographic one; past NEAR_F0 of the frame's height it is drawn smaller, about its own joint, and past
+    // for an orthographic one; past NEAR_F0 of the frame's narrower side it is drawn smaller, about its own joint, and past
     // NEAR_F1 not at all. tools/stop_near.js holds it
     const inst = (name, n) => { const r = kit[name].geo.boundingSphere || (kit[name].geo.computeBoundingSphere(), kit[name].geo.boundingSphere), mat = lit(); mat.userData.r = { value: r.radius + r.center.length() }; const m = new THREE.InstancedMesh(kit[name].geo, mat, n); m.frustumCulled = false; return m; };
     const shown = (o, fade) => o.children.forEach(m => { m.material.opacity = fade; });
