@@ -128,11 +128,13 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   // the phone rung with a taxi ahead, answered, followed: returns the start's record
   async function tailStart(label) {
     await pp('clear');
-    const at = await pp('behindTaxi', 30);
-    if (!at) { fail(`${label}: no taxi of the traffic on the move to set your car behind`); return null; }
+    // (a taxi that can go nowhere is not rung for: then another taxi, a few times)
+    let at = null;
+    for (let k = 0; k < 4; k++) { at = await pp('behindTaxi', 30); if (!at || await p.evaluate(() => window.__game.pursuit().offer())) break; at = null; }
+    if (!at) { fail(`${label}: no taxi of the traffic, with a way to somewhere, to set your car behind`); return null; }
     const r = await p.evaluate(async () => {
       const g = window.__game, S = g.pursuit();
-      if (!S.offer()) return { why: 'the phone did not ring with the taxi ahead' };
+      if (!S.ringing) return { why: 'the phone did not ring with the taxi ahead' };
       for (let i = 0; i < 40 && !S.ready; i++) await new Promise(r => setTimeout(r, 250)); // (its taxi made and compiled while it rings, as a player takes a moment to answer)
       if (!S.ready) return { why: 'the taxi to follow was not made ready while the phone rang' };
       g.advance(0.1);

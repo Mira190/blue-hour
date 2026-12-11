@@ -283,7 +283,13 @@ window.OEPursuit = (function () {
       if (!c) { offerT = 1.5; return; }
       ringFor(c);
     }
+    // a way from where a traffic car is, as it faces: the trip asked, else any within reason (a phone's district has fewer
+    // places a trip's length off)
+    const WIDE = [150, 2500];
+    const wayOf = c => { const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z }; return wayFrom(from, TAIL.trip, null) || wayFrom(from, WIDE, null); };
     function ringFor(c, who = null) {
+      // (never rung for a taxi that can go nowhere: answered, it began nothing, the phone's run of 11 December)
+      if (!wayOf(c)) { ev('noway'); offerT = 3; return false; }
       const min = ctx.minute(), due = CLIENTS.filter(q => within(min, q.from, q.to));
       const cl = who ? CLIENTS.find(q => q.id === who) : pick(due.filter(q => !(book.clients[q.id] || {}).done).length ? due.filter(q => !(book.clients[q.id] || {}).done) : due);
       ring = { c, client: cl || CLIENTS[2], t: OFFER.hold, C: null, warm: false };
@@ -318,7 +324,7 @@ window.OEPursuit = (function () {
     function startTail(c, client, made = null) {
       if (job || !c || c.line < 0) return false;
       const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z };
-      const way = wayFrom(from, TAIL.trip, null);
+      const way = wayOf(c);
       if (!way) { ev('noway'); return false; }
       const C = made || ctx.car('Car_Taxi', c.hex);
       C.group.visible = true;
