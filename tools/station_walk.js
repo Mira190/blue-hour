@@ -79,7 +79,7 @@ const GATE = { at: [437.2, -1021.5], leg: [WAY[2], WAY[3]], half: 2.8, flaps: 1.
     await put(GATE.at[0], GATE.at[1], GATE.at[0] + r[0] * 8, GATE.at[1] + r[1] * 8);
     const pts = await walk([[GATE.at[0] + r[0] * 9, GATE.at[1] + r[1] * 9]], 8, 0.05);
     // (measured from the passage's middle line, the leg's own: where the player is set down is the game's to settle)
-    const deep = Math.max(...pts.map(([x, y]) => (x - a[0]) * r[0] + (y - a[1]) * r[1]));
+    const deep = Array.from(pts.map(([x, y]) => (x - a[0]) * r[0] + (y - a[1]) * r[1])).reduce((m, v) => Math.max(m, v), -Infinity);
     await shot('gate');
     // (into the gate's opening, and short of its flaps: its cabinets, as the walking world holds them, stand a little
     // proud of where they are drawn, so the player stops at the line of them)

@@ -29,7 +29,7 @@ const hook = () => {
       if (v.z > 1) return null;
       pts.push([R.left + (v.x + 1) / 2 * R.width, R.top + (1 - v.y) / 2 * R.height]);
     }
-    const face = [Math.min(...pts.map(q => q[0])), Math.min(...pts.map(q => q[1])), Math.max(...pts.map(q => q[0])), Math.max(...pts.map(q => q[1]))];
+    const face = [Array.from(pts.map(q => q[0])).reduce((m, v) => Math.min(m, v), Infinity), Array.from(pts.map(q => q[1])).reduce((m, v) => Math.min(m, v), Infinity), Array.from(pts.map(q => q[0])).reduce((m, v) => Math.max(m, v), -Infinity), Array.from(pts.map(q => q[1])).reduce((m, v) => Math.max(m, v), -Infinity)];
     const fa = Math.max(1, (face[2] - face[0]) * (face[3] - face[1])), over = [];
     const stage = document.getElementById('game-stage') || document.body;
     const cands = [document.getElementById('gd'), ...stage.querySelectorAll('button, kbd, img, svg, canvas:not(:first-of-type), [role="img"], b, span, p, small, em, strong, i, h1, h2, h3, div')];

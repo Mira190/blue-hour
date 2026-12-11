@@ -108,6 +108,8 @@ def listed():
             bad.append(f'{n}: no why (the bug the counterexample stands for)')
         if not e.get('edits') and not e.get('env') and not e.get('run'):
             bad.append(f'{n}: neither edits, a switch (env) nor a run of its own: no counterexample')
+        if c.startswith('static/') and e.get('run') and not e.get('expect'):
+            bad.append(f'{n}: a run of its own and no expect: a setup that crashes would pass for the check failing')
         if c in ('static/budget', 'static/parts') and not e.get('run'):
             bad.append(f'{n}: {c} is a shell function of check.sh: give the entry a run')
         for ed in e.get('edits') or []:

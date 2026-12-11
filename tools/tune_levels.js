@@ -75,7 +75,7 @@ function stats(chs) {
       const W = RATE / 2, mine = []; for (let i = 0; i + W <= chs[0].length; i += W) { let q = 0; for (let j = i; j < i + W; j++) q += chs[0][j] * chs[0][j]; mine.push(Math.sqrt(q / W)); }
       // (an encoder's lead-in moves the file a few ms: each window read against the render's same window and its neighbours)
       let worst = 0, at = 0;
-      for (let i = 0; i < mine.length; i++) if (mine[i] > 0.00316) { const d = Math.min(...[i - 1, i, i + 1].filter(j => env.env[j] > 0).map(j => Math.abs(20 * Math.log10(env.env[j] / mine[i])))); if (d > worst) { worst = d; at = i / 2; } }
+      for (let i = 0; i < mine.length; i++) if (mine[i] > 0.00316) { const d = Array.from([i - 1, i, i + 1].filter(j => env.env[j] > 0).map(j => Math.abs(20 * Math.log10(env.env[j] / mine[i])))).reduce((m, v) => Math.min(m, v), Infinity); if (d > worst) { worst = d; at = i / 2; } }
       const len = env.s - chs[0].length / RATE;
       console.log(`  its file ${e.file}: ${env.s.toFixed(2)} s (${len >= 0 ? '+' : ''}${(len * 1000).toFixed(0)} ms against the render), loudness within ${worst.toFixed(2)} dB of the render's (most at ${at.toFixed(1)} s)`);
       if (worst > 1 || Math.abs(len) > 0.1) fails.push(`${name}'s file is not the render a desktop plays: ${worst.toFixed(2)} dB apart at ${at.toFixed(1)} s, ${(len * 1000).toFixed(0)} ms in length`);

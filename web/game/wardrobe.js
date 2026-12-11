@@ -301,7 +301,7 @@ window.OEWardrobe = (function () {
       const focus = umbUp ? cam.focus.clone().add(new THREE.Vector3(0, 0.32, 0)) : cam.focus;
       const pos = focus.clone().add(new THREE.Vector3(fx * d * Math.cos(cam.pitch), d * Math.sin(cam.pitch), -fy * d * Math.cos(cam.pitch)));
       // (not under the ground or into a wall behind: drawn in along the line to the subject until clear)
-      if (ctx.nav) { const gz = ctx.nav.groundBelow(pos.x, -pos.z, pos.y + 1); if (pos.y < gz + 0.35) pos.y = gz + 0.35; }
+      if (ctx.nav) { const gz = (ctx.nav.eyeGround || ctx.nav.groundBelow)(pos.x, -pos.z, pos.y + 1); if (pos.y < gz + 0.35) pos.y = gz + 0.35; } // (an eye's ground, nav.js eyeGround: not the deck over it)
       C.position.copy(pos);
       C.up.set(0, 1, 0);
       // (the point looked at moved toward the card's side, so the subject stands clear of it)
