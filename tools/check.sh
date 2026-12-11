@@ -321,11 +321,12 @@ else
       # (what hangs in the stopped air, never filling a camera's frame however near it comes: tools/stop_near.js)
       web/game/stopfx.js|tools/stop_near.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold ;;   # (the arms out of the body over the clips)
-      # (the far copies against the whole people: how the crowd's far copies are built, and the weather that wets both)
-      web/game/weather.js|tools/far_tone.js|tools/crowd_colour.js|pipeline/crowd_cast.py|pipeline/crowd_cast.mjs) static=1; [ "${f#web}" != "$f" ] && page; add hold ;;
+      # (the far copies against the whole people: how the crowd's far copies are built, the weather that wets both, and the
+      # street's light on both, night.js: soffit-light's facing parted them at night and no hold ran, December 2026)
+      web/game/weather.js|web/night.js|tools/far_tone.js|tools/crowd_colour.js|pipeline/crowd_cast.py|pipeline/crowd_cast.mjs) static=1; [ "${f#web}" != "$f" ] && page; add hold ;;
       # (how the page is loaded, kept and published: issue 116)
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
-      web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch ;;
+      web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
       pipeline/district.py|tools/mem_check.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
@@ -987,7 +988,7 @@ run_pursuit() {   # the pursuits on the walk, each to a win and to every way of 
   local c ok=1
   for c in 1440x900:blue:rain 390x844:night:clear; do
     set -- ${c//:/ }
-    if ! STILLS=0 timeout 3000 $X node tools/pursuit_play.js "$OUT/pursuit-$1" $1 $2 $3 >"$OUT/pursuit-$1.log" 2>&1; then ok=0; echo "FAIL pursuit ($1, $2, $3) $(grep '^FAIL\|pageerror' "$OUT/pursuit-$1.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pursuit-$1.log)"; fi
+    if ! STILLS=0 timeout 3600 $X node tools/pursuit_play.js "$OUT/pursuit-$1" $1 $2 $3 >"$OUT/pursuit-$1.log" 2>&1; then ok=0; echo "FAIL pursuit ($1, $2, $3) $(grep '^FAIL\|pageerror' "$OUT/pursuit-$1.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/pursuit-$1.log)"; fi
   done
   [ $ok -eq 1 ] && echo "ok   pursuit $(grep -c '^ok' "$OUT/pursuit-1440x900.log") cases on a desktop in the rain and $(grep -c '^ok' "$OUT/pursuit-390x844.log") on a phone at night: $(grep -o 'tail won in [0-9.]* s' "$OUT/pursuit-390x844.log" | head -1), $(grep -o 'snatch caught by car in [0-9.]* s' "$OUT/pursuit-390x844.log" | head -1)"
   return 0

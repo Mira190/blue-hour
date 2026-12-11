@@ -2073,7 +2073,7 @@ def shop_signs(K, sites, avoid=(), taboo=None):
                 along = (rng.random() - 0.5) * max(L - w, 0.0)
                 z0 = g + 2.9 + rng.random() * 0.6
                 key = f"board{int(rng.integers(len(BOARDS)))}"
-                if not clear and not walled(mid + t * along, n, z0, z0 + w / 4):
+                if not clear and not walled(mid + t * along, n, z0, z0 + w / 4) and backed(mid + t * along, n, z0, z0 + w / 4):
                     facade_panel(A, mid, n, w, z0, z0 + w / 4, key, off=0.18, along=along)
             else:
                 along = (rng.random() - 0.5) * max(L - 1.5, 0.0)
@@ -2082,7 +2082,7 @@ def shop_signs(K, sites, avoid=(), taboo=None):
                 if z0 + h > g + top - 0.5:
                     continue
                 key = f"blade{int(rng.integers(len(BLADES)))}"
-                if clear or walled(mid + t * along, n, z0, z0 + h):
+                if clear or walled(mid + t * along, n, z0, z0 + h) or not backed(mid + t * along, n, z0, z0 + h):
                     continue
                 c = mid + n * 0.95 + t * along
                 if any(np.hypot(*(c - p)) < 2.0 and abs(z0 - pz) < h + ph for p, pz, ph in placed):
@@ -3621,6 +3621,24 @@ def wall_top(mid, n, top):
     from shapely.geometry import Point
     hit = [S[k] for d in (0.8, 2.0) for k in tree.query(Point(*(np.asarray(mid) - np.asarray(n) * d)), predicate="intersects")]
     return max((s["base"] + s["top"] for s in hit), default=top)
+
+
+def backed(c, n, z0, z1):
+    """Does a building's own wall stand behind the street front at c (outward normal n) from z0 to z1? A sign hung on a
+    front whose building starts higher (a ground floor left open or set back under the floors over it) hung in the
+    air a metre off anything: tools/float_check.py found one at 346, -888 once it judged contact by surfaces
+    (11 December 2026)."""
+    wall_top(c, n, 0.0)   # (loads the solids)
+    S, tree = _DATA["wall_solids"]
+    from shapely.geometry import Point
+    for d in (0.4, 1.2):
+        for k in tree.query(Point(*(np.asarray(c, float)[:2] - np.asarray(n, float) * d)), predicate="intersects"):
+            s = S[k]
+            # (the wall starts at or under the sign's foot, and stands at least a metre up it: the fault was a wall that
+            # starts over the sign; a sign's top near the roof, read from the site's own ground, is no fault)
+            if s["ground"] + s["base"] <= z0 + 0.1 and s["ground"] + s["top"] >= min(z1, z0 + 1.0):
+                return True
+    return False
 
 
 def walled(c, n, z0, z1):

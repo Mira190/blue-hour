@@ -1120,6 +1120,14 @@ def draw_side(img, rect):
 # run north-south past the scramble on a raised bed, and cross the road under them on a steel girder
 # bridge (OSM: bridge=yes, layer 1, level 2). The rails' height over the road, the girder's depth and
 # the walls are estimates from photographs: the road under it is signed for about 4.5 m.
+def span(a, b, step):
+    """a, a + step, ... and b itself: a grid along the viaduct that ends where it ends. A grid of whole steps stopped
+    short of y1 when its length was no multiple of the step (156 m in 2.5 m steps: 1 m short), and the sleepers, laid
+    to y1 on their own spacing, hung past the deck and the ballast's end (tools/float_check.py, 11 December 2026)"""
+    g = np.arange(a, b + 1e-6, step)
+    return g if b - g[-1] < 1e-6 else np.append(g, b)
+
+
 JR = {"y0": -1016.0, "y1": -860.0, "bridge": (-1012.5, -987.5), "rail_m": 7.4, "girder_m": 2.0, "clear_m": 4.9, "margin_m": 2.4,
       "lines": ("山手線", "山手貨物線"), "mast_every_m": 46.0}
 
@@ -1201,7 +1209,7 @@ def jr_lines(K, A, D, Kd=None):
     tracks = jr_tracks(D)
     if not tracks:
         return
-    ys = np.arange(JR["y0"], JR["y1"] + 0.01, 2.5)
+    ys = span(JR["y0"], JR["y1"], 2.5)
     west = np.array([min(x_at(t, y) for t in tracks) - JR["margin_m"] for y in ys])
     east = np.array([max(x_at(t, y) for t in tracks) + JR["margin_m"] for y in ys])
     road_g = D.ground(430.0, -1000.0)
@@ -1304,7 +1312,7 @@ def jr_track_form(K, tracks, ys, west, east, zb, zr, Kd=None):
     Kd = Kd or K   # (the finest parts: left out on a phone's lean tier)
     ballast, sleeper, plate, lip = K["x_ballast"], K["x_sleeper"], Kd["x_fastening"], Kd["x_sleeper"]
     head, web = K["x_rail_steel"], Kd["x_rail_web"]
-    yy_ = np.arange(JR["y0"], JR["y1"] + 0.01, 2.5)
+    yy_ = span(JR["y0"], JR["y1"], 2.5)
 
     def strip(m, t, oa, ob, za, zb_, uvm=False):
         """A band along track t from offset oa to ob (metres east of its centre), at heights za to zb_."""
@@ -1949,6 +1957,8 @@ def billboards(K, A, D):
             steel.tube([P(-1.6, v, roof), P(-0.5, v, z + hs * 0.5)], 0.05, 4)
         box(steel, P, -1.8, 0.6, -w / 2, w / 2, z - 0.15, z - 0.05)
         K["x_wire"].tube([P(0.6, -w / 2, z + 1.0), P(0.6, w / 2, z + 1.0)], 0.02, 4)   # the catwalk's rail
+        for v in np.linspace(-w / 2, w / 2, max(2, int(math.ceil(w / 1.8)) + 1)):     # on its posts, from the catwalk up
+            K["x_wire"].tube([P(0.6, v, z - 0.05), P(0.6, v, z + 1.0)], 0.025, 4)   # (it had none, and hung in the air)
         zz = z + hs
         for key, bw, bh in b["boxes"]:
             zz -= bh
@@ -2366,7 +2376,9 @@ def station(K, A, D, koban_box):
             q = p + n * d
             steel.tube([np.array([*q, low]), np.array([*q, z1 + 0.6])], 0.05, 4)
         steel.tube([np.array([*(p + n * 1.5), low]), np.array([*(p - n * 0.8), low])], 0.04, 4)
-    for z in np.arange(low, z1 + 0.7, 2.0):
+    # (the ledgers every 2 m and one at the standards' tops, z1 + 0.6, where the lamps' arms start: a grid of whole steps
+    # stopped up to 2 m under them, and the arms and lamps stood in the air, tools/float_check.py, 11 December 2026)
+    for z in span(low, z1 + 0.6, 2.0):
         for d in (0.3, 1.5):
             steel.tube([np.array([*(a + n * d), z]), np.array([*(b + n * d), z])], 0.04, 4)
     q0, q1 = a + n * (lift + 0.05), b + n * (lift + 0.05)
