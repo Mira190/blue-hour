@@ -372,5 +372,17 @@
     "new": "        if (false) {"
    }
   ]
+ },
+ {
+  "name": "static.branchpasses",
+  "check": "static/branchpasses",
+  "why": "a branch shard's pass taken whatever the shard did: a check that failed would be kept by the next run",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "        if: success() && matrix.target != 'static' && github.event_name == 'push' && github.ref != 'refs/heads/main'",
+    "new": "        if: always() && matrix.target != 'static' && github.event_name == 'push' && github.ref != 'refs/heads/main'"
+   }
+  ]
  }
 ]
