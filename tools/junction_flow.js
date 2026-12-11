@@ -16,6 +16,7 @@ const { pinClock } = require('./pin_clock');
 const [,, city = 'shibuya', MIN = '6', ...at] = process.argv;
 const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[372, -1010], [268, -998.6]];
 const R = +(process.env.R || 45);
+const ROAD_MEAN = +(process.env.ROAD_MEAN || 0.5), ROAD_MAX = +(process.env.ROAD_MAX || 4), STRAY_MAX = +(process.env.STRAY_MAX || 6); // (of the crowd in a scramble's carriageway in the cars' greens)
 const HEAD_MAX = +(process.env.HEAD_MAX || 4); // (s: a scramble's main arms' queues, pooled, the lower quartile of the time between their
 // cars as they go: 2 s here, issue 224 asked about 2, and its fault, each car waiting for the one ahead to clear the exit, had
 // every car of every green at 5 to 9 s. Not the median: the headways fall in two, most at 2 s and a few of 10 to 26 s where a
@@ -49,6 +50,9 @@ function watch({ x, y, secs, R }) {
       // (a scramble's crowd off its walk: who stands in the carriageway while the traffic has its turn, sampled each second)
       if (j.scramble && j.ph < 2 && j.st === 'g' && j.t > 3 && Math.abs(t - Math.round(t)) < 1e-6 && g.crowd && g.crowd.P && g.crowd.crossings) {
         let n = 0; const P = g.crowd.P, road = g.crowd.crossings.road;
+        // (and the scramble's own walkers out on its road off the walk, strolling to a kerb or standing about, not crossing: strays.
+        // Not those waiting at a kerb: their places are behind it, and one at the kerb's edge is within the road's slack, out of a car's way)
+        for (let i = 0; i < Math.min(g.crowd.active, P.length); i++) { const q = P[i]; if (q.pz && (q.ph === 'stroll' || q.ph === 'linger') && Math.hypot(q.x - j.x, q.y - j.y) < (j.reach || 30) + 12 && road(q.x, q.y)) o.strayN = (o.strayN || 0) + 1; }
         for (let i = 0; i < Math.min(g.crowd.active, P.length); i++) { const q = P[i]; if ((q.line >= 0 || q.pz) && (q.v || 0) < 0.3 && Math.hypot(q.x - j.x, q.y - j.y) < (j.reach || 30) + 12 && road(q.x, q.y)) { n++; const k = `${Math.round(q.x / 4) * 4},${Math.round(q.y / 4) * 4} ${q.pz ? q.ph : 'footway'}`; (o.inRoad || (o.inRoad = {}))[k] = (o.inRoad[k] || 0) + 1; } }
         o.roadN = (o.roadN || 0) + n; o.roadT = (o.roadT || 0) + 1; o.roadMax = Math.max(o.roadMax || 0, n);
       }
@@ -172,6 +176,12 @@ function watch({ x, y, secs, R }) {
         }
       }
       if (j.roadT) console.log(`   standing in the carriageway in the traffic's turns: ${f1(j.roadN / j.roadT)} of the crowd at a time, ${j.roadMax} at most; where: ${Object.entries(j.inRoad || {}).sort((u, v) => v[1] - u[1]).slice(0, 6).map(([w, n]) => `${w} ${f1(n / j.roadT)}`).join('; ')}`);
+      // (and the crowd off the road in the cars' greens: on average no more than ROAD_MEAN in a scramble's carriageway, never more
+      // than ROAD_MAX. Walkers on pavements drawn inside the carriageway and strollers caught out by the walk's end stood
+      // there 0.8 at a time and 5 at most, 2.4 and 14 on a runner, and held the Scramble's arm 0 for 55 s at its green:
+      // pipeline/footway_clear.py, actors.js offWalk)
+      if (j.scramble && j.roadT) console.log(`   its own walkers strolling or standing about in its road in the traffic's turns: ${j.strayN || 0} walker-seconds in ${j.roadT} s`);
+      if (process.env.CHECK && j.scramble && j.roadT >= 20 && ((j.strayN || 0) > STRAY_MAX || j.roadN / j.roadT > ROAD_MEAN || j.roadMax > ROAD_MAX)) { bad++; console.log(`FAIL junction ${j.id}: the crowd in its carriageway in the traffic's turns, ${f1(j.roadN / j.roadT)} at a time and ${j.roadMax} at most (${ROAD_MEAN} and ${ROAD_MAX} at most), its own walkers off the walk ${j.strayN || 0} walker-seconds (${STRAY_MAX} at most)`); }
       if (j.people) console.log(`   stood for people: ${Object.entries(j.people).sort((u, v) => v[1] - u[1]).slice(0, 8).map(([w, t]) => `${w}${Math.round(t)} s`).join('; ')}`);
       if (process.env.CHECK && j.scramble && mainQh.length >= 8) { mainQh.sort((u, v) => u - v); const md = mainQh[mainQh.length >> 1]; const lq = mainQh[mainQh.length >> 2], hs = mainQh.map(f1).join(' '); console.log(`   its main arms' queues away at ${f1(lq)} s a car at their lower quartile, a median ${f1(md)} (${mainQh.length} headways over ${cyc.length} cycles: ${hs}; ${HEAD_MAX} at most)`); if (lq > HEAD_MAX) { bad++; console.log(`FAIL junction ${j.id}: its main arms' queues away at ${f1(lq)} s a car at their lower quartile (${HEAD_MAX} at most; ${mainQh.length} headways over ${cyc.length} cycles: ${hs})`); } }
       if (process.env.CHECK && cyc.length && Math.max(...lens) > 130) { bad++; console.log(`FAIL junction ${j.id}: a cycle of ${f1(Math.max(...lens))} s (130 at most)`); }
