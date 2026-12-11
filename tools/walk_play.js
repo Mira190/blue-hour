@@ -1482,6 +1482,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     // suspicion; a phone snatched at a kerb ahead of you on foot is cried out (ひったくり) and E offers the chase
     // (tools/pursuit_play.js plays both to a win and to every way of losing)
     if (process.env.NO_PURSUIT !== '1') {
+      await require('./taxi_behind').install(p);
       const pu = await p.evaluate(() => {
         const g = window.__game, S = g.pursuit && g.pursuit(), P = g.player;
         if (!S) return { why: 'no pursuits on the walk' };
@@ -1489,21 +1490,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const was = { mode: P.mode, x: P.x, y: P.y, z: P.z, h: P.h }, car = g.myCar() ? Object.assign({}, g.myCar().D.st) : null;
         // (and given back as it was, on foot where you stood, your car where it stood: the beats after this one begin from there)
         const back = () => { S.clear(); if (P.mode === 'car' && was.mode !== 'car') { const st = g.myCar().D.st; Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); g.exitCar(); } if (car) { const m = g.myCar(); Object.assign(m.D.st, car, { vx: 0, vy: 0, v: 0, speed: 0 }); m.C.place(car.x, car.y, car.z, car.h); } Object.assign(P, { x: was.x, y: was.y, z: was.z, h: was.h, speed: 0 }); g.advance(0.1); };
-        let c = null;
-        for (let i = 0; i < 300 && !c; i++) {
-          for (const q of g.cars.live) {
-            if (q.line < 0 || !q.taxi || q.v < (i < 120 ? 3 : 0) || Math.hypot(q.x - P.x, q.y - P.y) > (i < 120 ? 500 : 900)) continue; // (on the move near first; then any of the traffic's taxis, stood in a queue too)
-            const fx = Math.sin(q.h), fy = Math.cos(q.h), x = q.x - fx * 30, y = q.y - fy * 30, f = g.nav.floorAt(x, y, q.z + 2);
-            if (!f || Math.abs(f.z - q.z) > 0.8 || (g.nav.carriageway && g.nav.carriageway(x, y) !== true) || g.cars.live.some(o => o !== q && o.line >= 0 && Math.hypot(o.x - x, o.y - y) < 6)) continue;
-            if (P.mode !== 'car') g.enterCar();
-            const m = g.myCar(), st = m.D.st;
-            Object.assign(st, { x, y, z: f.z, h: q.h, vx: fx * q.v, vy: fy * q.v, v: q.v, speed: q.v, r: 0, steer: 0 }); m.C.place(x, y, f.z, q.h); Object.assign(P, { x, y, z: f.z, h: q.h });
-            // (a second behind it at its pace, the chase camera come round behind your car: it eases after a car set down)
-            for (let k = 0; k < 10 && q.line >= 0; k++) { const x2 = q.x - Math.sin(q.h) * 30, y2 = q.y - Math.cos(q.h) * 30; Object.assign(st, { x: x2, y: y2, h: q.h, v: q.v, speed: q.v, vx: Math.sin(q.h) * q.v, vy: Math.cos(q.h) * q.v }); m.C.place(x2, y2, st.z, q.h); Object.assign(P, { x: x2, y: y2, h: q.h }); g.cam.yaw = q.h; g.advance(0.1); }
-            if (q.line >= 0 && S.taxiAhead() === q) { c = q; break; }
-          }
-          if (!c) g.advance(0.25);
-        }
+        const tb = window.__taxiBehind(30), c = tb && tb.c; // (tools/taxi_behind.js)
         if (!c) { back(); return { why: 'no taxi on the move to set your car behind' }; }
         if (!S.offer()) { back(); return { why: 'the phone did not ring with a taxi ahead' }; }
         g.advance(0.1);
