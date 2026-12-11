@@ -360,5 +360,21 @@
    }
   ],
   "expect": "the camera waited"
+ },
+ {
+  "name": "mem.hero_byname",
+  "check": "mem",
+  "why": "the hero levels' programs keyed by level and material name again: one shader compiled once a material, 22 programs more on a phone, each a Metal pipeline in an iPhone's GPU process (the players' lost contexts)",
+  "edits": [
+   {
+    "file": "web/game/hero.js",
+    "old": "      if (Wd.byText) Wd.byText(m);\n",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "DESK=0 xvfb-run -a node tools/mem_check.js shibuya",
+  "expect": "compiled from a text another program has"
  }
 ]

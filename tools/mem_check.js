@@ -12,6 +12,7 @@
 // walking round would have them), then reads the peak. Prints one line per city and the largest
 // textures and buffers; exits 1 when a city goes over its budget:
 //   MEM_GPU   peak GPU memory, MB (default 270: quality.js budget, a tenth above the heaviest live map at the level a phone starts at, issues 406 and 443)
+//   MEM_DUP   programs compiled from a text another program has (default 0: a cache key that tells apart what the shader does not)
 //   MEM_HEAP  settled JS heap of the page and its Workers, MB (default 400: a tenth above the heaviest live map's district)
 // The clock is pinned (GAME_TIME, 2026-11-02T10:00 in the city's time zone unless given; "live": the real clock), as the
 // game check's is: the weather is a hash of the date and the lamps follow the hour, so on the real clock the same code
@@ -37,6 +38,7 @@ const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock');
 const fs = require('fs');
 const cities = process.argv.slice(2).length ? process.argv.slice(2) : ['shibuya'];
+const DUP_MAX = +(process.env.MEM_DUP || 0); // (programs of one text allowed: none)
 const GPU_MB = +(process.env.MEM_GPU || 270), HEAP_MB = +(process.env.MEM_HEAP || 400), TOP = +(process.env.TOP || 8);
 const MB = v => (v / 1048576).toFixed(0);
 
@@ -81,6 +83,16 @@ async function measure(b, city) {
     if (window.THREE) hook(); else addEventListener('three-ready', hook, { once: true });
   });
   await ctx.addInitScript(require('./gl_mem').hook); // (every texture, buffer and renderbuffer WebGL is asked for, summed: window.__mem)
+  // each program's source as it was given (three.js lets go of its shaders once linked), for the programs of one text below
+  await ctx.addInitScript(() => {
+    const shSrc = new WeakMap(); window.__progSrc = new WeakMap();
+    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) {
+      if (!C) continue;
+      const P = C.prototype, ss = P.shaderSource, at = P.attachShader;
+      P.shaderSource = function (sh, text) { shSrc.set(sh, text); return ss.call(this, sh, text); };
+      P.attachShader = function (pr, sh) { window.__progSrc.set(pr, (window.__progSrc.get(pr) || '') + '\n//\n' + (shSrc.get(sh) || '')); return at.call(this, pr, sh); };
+    }
+  });
   // TRACK=1: every array buffer of a megabyte or more the page makes, receives from a Worker or fetches, with where, kept
   // as a weak reference: those still alive at the end (after a collection), summed by where they came from
   if (process.env.TRACK) await ctx.addInitScript(() => {
@@ -141,7 +153,7 @@ async function measure(b, city) {
     }
   })();
   const t0 = Date.now();
-  let ok = true, map = null, district = null;
+  let ok = true, map = null, district = null, progs = null;
   // the parts of the run, each with the GPU memory held as it ended and the peak so far: the peak's part is named
   const parts = [];
   const part = async name => { const m = await p.evaluate(() => ({ now: window.__mem.sum, peak: window.__mem.peak, t: performance.now() / 1000 })).catch(() => null); if (m) parts.push({ name, now: m.now, peak: m.peak, t: m.t }); };
@@ -157,6 +169,16 @@ async function measure(b, city) {
       if (g.lateReady) await g.lateReady();
     });
     await part('the load and the first play');
+    // Programs of one text (December 2026): two programs compiled from the same source are one shader compiled twice, a cache
+    // key that tells apart what the shader does not. The hero levels keyed theirs by level and material name, 22 of a phone's
+    // 202 programs, each a compile behind the title and, on an iPhone, a Metal pipeline in the GPU process, where every lost
+    // context the players reported came after a burst of new programs (docs/PERFORMANCE.md, "The hero levels' programs")
+    progs = await p.evaluate(() => {
+      const ps = window.__game.renderer.info.programs, texts = new Map();
+      for (const q of ps) { const t = ((window.__progSrc && window.__progSrc.get(q.program)) || '').replace(/^#define SHADER_NAME .*$/mg, ''); if (t) texts.set(t, (texts.get(t) || []).concat([q.name || '?'])); }
+      const twice = [...texts.values()].filter(v => v.length > 1);
+      return { n: ps.length, dup: twice.reduce((a, v) => a + v.length - 1, 0), twice: twice.slice(0, 6).map(v => `${v.length}x ${v.slice(0, 3).join('/')}`) };
+    }).catch(() => null);
     // the map built round the player (world.js mapAt, issue 443): the player taken to the map's far corner and back, as a
     // helicopter or a train would take them, so the peak counts the cells of both places while they change over; the
     // cell under the player must come back whole each time
@@ -391,7 +413,7 @@ async function measure(b, city) {
   }).catch(e => [String(e)]);
   const pr = await p.evaluate(() => { const c = document.getElementById('game-gl'); return c ? { w: c.width, h: c.height } : null; }).catch(() => null);
   await ctx.close();
-  return { city, ok, map, district, parts, trace, steps, astc, smaps, owners, heapEnd, split, sampled, tracked, s: (Date.now() - t0) / 1000, heap: peakHeap, rss: hasProc ? peakRss : null, gl: r, canvas: pr, errors };
+  return { city, ok, map, district, progs, parts, trace, steps, astc, smaps, owners, heapEnd, split, sampled, tracked, s: (Date.now() - t0) / 1000, heap: peakHeap, rss: hasProc ? peakRss : null, gl: r, canvas: pr, errors };
 }
 
 // the desktop's load to the title: the loader's upload before it, by its own log line
@@ -457,6 +479,7 @@ async function desktop(b, city) {
     if (gpu > GPU_MB * 1048576) over.push(`GPU ${MB(gpu)} MB over ${GPU_MB}`);
     if (heap > HEAP_MB * 1048576) over.push(`heap ${MB(heap)} MB over ${HEAP_MB}`);
     if ((m.errors || []).some(e => /no picture left undecoded/.test(e))) over.push('a hero level\'s pictures decoded whole (gltf.js oeSmall)');
+    if (m.progs && m.progs.dup > DUP_MAX) over.push(`${m.progs.dup} programs compiled from a text another program has, over ${DUP_MAX}: ${m.progs.twice.join(', ')}`);
     if (over.length) fail = true;
     if (process.env.JSON) continue;
     console.log(`${over.length ? 'FAIL' : 'ok  '} ${city}: GPU peak ${MB(gpu)} MB (${(GPU_MB - gpu / 1048576).toFixed(1)} MB under its ${GPU_MB}; textures ${m.gl ? MB(m.gl.tex) : '?'}, buffers ${m.gl ? MB(m.gl.buf) : '?'}, renderbuffers ${m.gl ? MB(m.gl.rb) : '?'} at the end; canvas ${m.canvas ? `${m.canvas.w}x${m.canvas.h}` : '?'}), JS heap peak ${MB(m.heap)} MB (${MB(m.heapEnd)} at the end after a collection: page objects ${MB(m.split.usedSize || 0)}, its array buffers ${MB(m.split.backingStorageSize || 0)}), ${m.rss ? `renderer process ${MB(m.rss.renderer)} MB, GPU process ${MB(m.rss.gpu)} MB` : 'process memory unavailable'}, ${m.s.toFixed(0)} s${over.length ? ` - ${over.join('; ')}` : ''}`);
@@ -469,6 +492,7 @@ async function desktop(b, city) {
       let at = m.parts[0].name;
       for (let i = 1; i < m.parts.length; i++) if (m.parts[i].peak > m.parts[i - 1].peak) at = m.parts[i].name;
       console.log(`     the peak fell in: ${at}; held as each part ended: ${m.parts.map(q => `${q.name} ${MB(q.now)} MB (peak so far ${MB(q.peak)})`).join(', ')}`);
+    if (m.progs) console.log(`     programs: ${m.progs.n}, ${m.progs.dup} of them compiled from a text another has${m.progs.twice.length ? ` (${m.progs.twice.join(', ')})` : ''}`);
     }
     if (m.trace) { let k = 0; for (const [t, sum, what] of m.trace) { while (k < m.parts.length && m.parts[k].t < t) console.log(`       -- ${m.parts[k++].name} ended`); console.log(`       ${t.toFixed(2)} s ${(sum / 1048576).toFixed(1)} MB ${what}`); } }
     if (m.district && m.district.on) console.log(`     a phone's district: ${m.district.frame[0].join('..')} by ${m.district.frame[1].join('..')} m, ${m.district.quests} quests${m.district.walked ? `; a walk out at ${m.district.walked.end.map(Math.round)} stopped at ${m.district.walked.to}${m.district.said ? ', and the game said so' : ''}` : ''}`);
