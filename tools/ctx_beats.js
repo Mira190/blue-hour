@@ -52,12 +52,11 @@ const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if
       await p.waitForTimeout(2500);
       const s0 = await state(), e0 = errors.length;
       await p.evaluate(() => { try { sessionStorage.removeItem('bh-gl-reload'); } catch (e) { /* storage blocked */ } window.__same = true; }); // (a loss inside a minute of the last reload stays on the note: here each is a first)
-      const nav = phone ? p.waitForNavigation({ timeout: 60000 }).then(() => true).catch(() => false) : null;
       await lose();
       await p.waitForTimeout(800);
       const held = await p.evaluate(() => !!window.__game.care.lost).catch(() => null);
       await restore();
-      if (!phone) {
+      { // (a phone too, since its rebuild: world.js rebuildGPU, what it let go of made again in place)
         await until(n => window.__game.care.stats.drawn > n, s0.care.drawn, 300000).catch(() => {});
         await p.waitForTimeout(3000);
         const s1 = await state(), errs = errors.slice(e0);
@@ -66,17 +65,6 @@ const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if
         check(s1.fi === s0.fi && s1.phase === s0.phase && (s1.beat === s0.beat || s0.phase !== 'stop') && far(s1.at, s0.at) < 1.5, `${T} ${name}: the story where it was (frame ${s0.fi + 1} ${s0.phase} ${s0.beat}, then frame ${s1.fi + 1} ${s1.phase} ${s1.beat}) and the player too (${far(s1.at, s0.at).toFixed(2)} m)`);
         return s1;
       }
-      const went = await nav;
-      check(held !== false && went, `${T} ${name}: lost while seen, the frames held (${held}) and the page reloaded (${went})`);
-      await loaded();
-      await until(() => document.getElementById('g-title').hidden && window.__game.story && (window.__game.story.state.phase !== 'idle' && window.__game.story.state.phase !== 'dressed' || document.getElementById('game-stage').classList.contains('walk')), null, 300000).catch(() => {});
-      await p.waitForTimeout(4000);
-      const s1 = await state(), errs = errors.slice(e0), same = await p.evaluate(() => !!window.__same);
-      check(!same && !errs.some(e => /byteLength|null is not an object|Cannot read properties of null/.test(e)), `${T} ${name}: no script error from what the phone let go of (${errs.length ? errs[0].slice(0, 120) : 'none'})`);
-      check(!s1.title && (s0.walk ? s1.walk : s1.fi === s0.fi && s1.phase !== 'idle' && s1.phase !== 'dressed'), `${T} ${name}: taken up with no title (${s0.walk ? `the walk ${s1.walk}` : `frame ${s0.fi + 1} ${s0.phase} ${s0.beat}, then frame ${s1.fi + 1} ${s1.phase} ${s1.beat}`})`);
-      check(far(s1.at, s0.at) < 3, `${T} ${name}: the player where they stood (${far(s1.at, s0.at).toFixed(1)} m off)`);
-      if (after) await after(s0, s1);
-      return s1;
     }
     await p.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await loaded();
