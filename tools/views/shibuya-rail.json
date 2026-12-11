@@ -1,5 +1,5 @@
 {
- "note": "The railway in and round the hero level (docs/RAIL.md): the Yamanote's overhead line along the tracks and its bridge from Hachiko, the Ginza line's station from Meiji-dori and from frame 5's place, and both from the air. JR Shibuya's two islands out of the box over Route 246 (cities/shibuya/jr_platform.py): on each, across the tracks, from the street, from a car and from the air. pf_yamanote, pf_saikyo and pf_across stand inside the new south exit's building (渋谷駅新南口, OpenStreetMap w1350895889, 23.5 m), which the islands run into: \"inside\": true.",
+ "note": "The railway in and round the hero level (docs/RAIL.md): the Yamanote's overhead line along the tracks and its bridge from Hachiko, the Ginza line's station from Meiji-dori and from frame 5's place, and both from the air. JR Shibuya's two islands out of the box over Route 246 (cities/shibuya/jr_platform.py): on each, across the tracks, from the street, from a car and from the air. pf_yamanote, pf_saikyo and pf_across stand inside the new south exit's building (渋谷駅新南口, OpenStreetMap w1350895889, 23.5 m), which the islands run into: \"inside\": true. pf_heli is from 600 m with a 16 degree lens: the islands lie in a canyon of towers 180 to 240 m tall (Sakura Stage, Shibuya Stream, Scramble Square), and from any eye lower than their tops a tower stood in the frame or the islands were a sliver at its foot; tools/view_clear.py holds its sightline clear.",
  "times": {
   "day": "13:00",
   "dusk": "sunset+15",
@@ -208,16 +208,16 @@
   {
    "name": "pf_heli",
    "eye": [
-    560,
-    -1300,
-    95
+    532,
+    -1262,
+    600
    ],
    "look": [
-    500,
-    -1222,
-    22
+    503,
+    -1207,
+    12
    ],
-   "fov": 50
+   "fov": 16
   },
   {
    "name": "car_led",
