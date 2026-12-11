@@ -16,6 +16,7 @@ const hook = () => {
     const terms = {
       goal: () => goal && goal.classList.contains('on') && (goal.textContent || '').trim(),
       said: () => [...document.querySelectorAll('.g-dialog')].some(shown),
+      toast: () => [...document.querySelectorAll('#g-toasts .g-toast:not(.out)')].some(shown), // (what is said as time runs again, after a frame: story.js resume)
       card: () => IDS.find(id => { const e = document.getElementById(id); return e && (e.classList.contains('on') || e.classList.contains('open')) && shown(e); }),
       finder: () => finder && finder.classList.contains('on'),
       film: () => why && (why.film || why.cine),
