@@ -104,6 +104,12 @@ def jobs(run):
 
 
 TS = re.compile(r'^\d{4}-\d\d-\d\dT[\d:.]+Z ')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from game_titles import PATTERN as TITLE  # (a log can quote what a check found: another game's title stays out of the ledger)
+
+
+def clean(line):
+    return TITLE.sub('(another game)', line)
 
 
 def fails(job):
@@ -113,10 +119,11 @@ def fails(job):
         if log is None:
             return {'gone': True, 'fail': [], 'flaky': []}
         L = [TS.sub('', l) for l in log.split('\n')]
-        return {'fail': [l[:300] for l in L if l.startswith('FAIL ')][:20],
-                'flaky': [l[:300] for l in L if re.match(r'^(FLAKY|ok\s+\S+.*FLAKY)', l)][:20],
-                'error': [l[:300] for l in L if l.startswith('##[error]')][:5]}
-    return cached(f"logs/{job['id']}.json", fetch)
+        return {'fail': [clean(l)[:300] for l in L if l.startswith('FAIL ')][:20],
+                'flaky': [clean(l)[:300] for l in L if re.match(r'^(FLAKY|ok\s+\S+.*FLAKY)', l)][:20],
+                'error': [clean(l)[:300] for l in L if l.startswith('##[error]')][:5]}
+    d = cached(f"logs/{job['id']}.json", fetch)
+    return d and {k: [clean(x) for x in v] if isinstance(v, list) else v for k, v in d.items()}
 
 
 def signature(line):

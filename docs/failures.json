@@ -1,9 +1,9 @@
 {
- "made": "2026-12-10T07:08Z",
- "runs": 1396,
+ "made": "2026-12-11T01:14Z",
+ "runs": 1415,
  "from": "2026-11-16T08:33:44Z",
- "to": "2026-12-10T06:48:43Z",
- "failed_shards": 920,
+ "to": "2026-12-10T08:56:10Z",
+ "failed_shards": 933,
  "checks": {
   "air": {
    "runs": 14,
@@ -13,42 +13,42 @@
    "rate": 0.0
   },
   "astc": {
-   "runs": 74,
+   "runs": 77,
    "fail": 14,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "audio": {
-   "runs": 307,
+   "runs": 310,
    "fail": 29,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.003
   },
   "budget": {
-   "runs": 315,
+   "runs": 318,
    "fail": 61,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "budget1": {
-   "runs": 779,
+   "runs": 793,
    "fail": 19,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "budget2": {
-   "runs": 779,
+   "runs": 793,
    "fail": 8,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "budget3": {
-   "runs": 779,
+   "runs": 793,
    "fail": 16,
    "flaky": 0,
    "flaky_steps": 0,
@@ -62,56 +62,56 @@
    "rate": 0.0
   },
   "budgetm1": {
-   "runs": 186,
+   "runs": 189,
    "fail": 5,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "budgetm2": {
-   "runs": 188,
+   "runs": 191,
    "fail": 3,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "budgetm3": {
-   "runs": 189,
+   "runs": 192,
    "fail": 4,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "clip": {
-   "runs": 410,
+   "runs": 413,
    "fail": 17,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "ctx": {
-   "runs": 631,
-   "fail": 1,
-   "flaky": 0,
+   "runs": 646,
+   "fail": 2,
+   "flaky": 1,
    "flaky_steps": 0,
-   "rate": 0.0
+   "rate": 0.002
   },
   "finds": {
-   "runs": 43,
-   "fail": 9,
+   "runs": 48,
+   "fail": 11,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "flat": {
-   "runs": 77,
+   "runs": 83,
    "fail": 1,
    "flaky": 1,
    "flaky_steps": 0,
-   "rate": 0.013
+   "rate": 0.012
   },
   "gl": {
-   "runs": 406,
+   "runs": 409,
    "fail": 25,
    "flaky": 0,
    "flaky_steps": 0,
@@ -125,78 +125,78 @@
    "rate": 0.0
   },
   "guide1": {
-   "runs": 268,
+   "runs": 274,
    "fail": 30,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "guide2": {
-   "runs": 260,
+   "runs": 266,
    "fail": 3,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "guide3": {
-   "runs": 164,
+   "runs": 170,
    "fail": 5,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "guide4": {
-   "runs": 163,
+   "runs": 169,
    "fail": 11,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "guide5": {
-   "runs": 164,
+   "runs": 170,
    "fail": 12,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "hold": {
-   "runs": 189,
+   "runs": 192,
    "fail": 11,
    "flaky": 2,
    "flaky_steps": 0,
-   "rate": 0.011
+   "rate": 0.01
   },
   "i18n": {
-   "runs": 490,
+   "runs": 502,
    "fail": 7,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "launch": {
-   "runs": 540,
+   "runs": 545,
    "fail": 14,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "look": {
-   "runs": 221,
+   "runs": 227,
    "fail": 0,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "mem": {
-   "runs": 900,
+   "runs": 914,
    "fail": 25,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "pursuit": {
-   "runs": 41,
-   "fail": 22,
+   "runs": 53,
+   "fail": 29,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
@@ -209,91 +209,91 @@
    "rate": 0.0
   },
   "ride1": {
-   "runs": 530,
+   "runs": 545,
    "fail": 12,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "ride2": {
-   "runs": 467,
-   "fail": 62,
+   "runs": 481,
+   "fail": 64,
    "flaky": 9,
    "flaky_steps": 0,
    "rate": 0.019
   },
   "ride3": {
-   "runs": 204,
+   "runs": 219,
    "fail": 17,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "ride4": {
-   "runs": 81,
+   "runs": 96,
    "fail": 6,
    "flaky": 1,
    "flaky_steps": 0,
-   "rate": 0.012
+   "rate": 0.01
   },
   "roads": {
-   "runs": 255,
+   "runs": 263,
    "fail": 57,
    "flaky": 2,
    "flaky_steps": 3,
    "rate": 0.008
   },
   "secrets": {
-   "runs": 27,
+   "runs": 32,
    "fail": 4,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "static": {
-   "runs": 1073,
-   "fail": 53,
+   "runs": 1092,
+   "fail": 54,
    "flaky": 3,
    "flaky_steps": 0,
    "rate": 0.003
   },
   "story": {
-   "runs": 357,
+   "runs": 360,
    "fail": 52,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "story1": {
-   "runs": 909,
+   "runs": 923,
    "fail": 14,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "story2": {
-   "runs": 908,
+   "runs": 922,
    "fail": 6,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "story3": {
-   "runs": 906,
+   "runs": 920,
    "fail": 23,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "storyl": {
-   "runs": 282,
+   "runs": 285,
    "fail": 19,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "storyp": {
-   "runs": 286,
+   "runs": 289,
    "fail": 30,
    "flaky": 1,
    "flaky_steps": 0,
@@ -307,7 +307,7 @@
    "rate": 0.0
   },
   "touch": {
-   "runs": 407,
+   "runs": 410,
    "fail": 0,
    "flaky": 0,
    "flaky_steps": 0,
@@ -321,28 +321,28 @@
    "rate": 0.0
   },
   "walk1": {
-   "runs": 865,
+   "runs": 879,
    "fail": 35,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "walk2": {
-   "runs": 525,
+   "runs": 535,
    "fail": 70,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "walk3": {
-   "runs": 712,
+   "runs": 726,
    "fail": 11,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "walk4": {
-   "runs": 688,
+   "runs": 702,
    "fail": 60,
    "flaky": 9,
    "flaky_steps": 0,
@@ -350,6 +350,21 @@
   }
  },
  "clusters": [
+  {
+   "step": "pursuit",
+   "signature": "pursuit",
+   "n": 29,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 8,
+   "on_main": 6,
+   "first": "2026-12-06T15:44:09Z",
+   "last": "2026-12-10T08:56:10Z",
+   "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, followed: no taxi of the traffic on the move to set your car behind;FAIL snatch, cut off by car: ended lost:gone, not won:caught ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"gone\",\"sus\":0,\"d\":139.8,\"t\":85,\"tier\":3,\"why\":[\"rain\",\"tr;FAIL snatch, rammed: nev",
+   "fix": null
+  },
   {
    "step": "roads",
    "signature": "roads the drive to N",
@@ -363,7 +378,12 @@
    "first": "2026-11-23T17:14:15Z",
    "last": "2026-12-10T05:08:47Z",
    "example": "FAIL roads  the drive to 109:   (start 1; see /home/runner/work/_temp/check/roads-drive.log; the first run /home/runner/work/_temp/check/roads-drive-first.log)",
-   "fix": null
+   "fix": {
+    "passed": "7029ebc0f1",
+    "at": "2026-12-10T05:59:37Z",
+    "commits": 11,
+    "last": "7029ebc0 Merge commissions: photographs people ask for on the walk, judged as the story judges a frame, kept in the note"
+   }
   },
   {
    "step": "guide",
@@ -384,26 +404,6 @@
     "at": "2026-11-30T09:09:04Z",
     "commits": 7,
     "last": "1e7f2c03 Merge gate-cap: the draw gate counts every program new to the screen in the page's frame, whoever draws it"
-   }
-  },
-  {
-   "step": "pursuit",
-   "signature": "pursuit",
-   "n": 22,
-   "flaky": 0,
-   "shards": [
-    "pursuit"
-   ],
-   "branches": 5,
-   "on_main": 3,
-   "first": "2026-12-06T15:44:09Z",
-   "last": "2026-12-10T04:59:03Z",
-   "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, followed: no taxi of the traffic on the move to set your car behind;FAIL snatch, cut off by car: ended lost:gone, not won:caught ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"gone\",\"sus\":0,\"d\":139.8,\"t\":85,\"tier\":3,\"why\":[\"rain\",\"tr;FAIL snatch, rammed: nev",
-   "fix": {
-    "passed": "5fa4b3ce9d",
-    "at": "2026-12-10T05:08:47Z",
-    "commits": 7,
-    "last": "5fa4b3ce Merge film-229: the first minute's films held long enough to take in (issue 229)"
    }
   },
   {
@@ -666,6 +666,26 @@
    }
   },
   {
+   "step": "finds",
+   "signature": "finds",
+   "n": 10,
+   "flaky": 0,
+   "shards": [
+    "finds"
+   ],
+   "branches": 6,
+   "on_main": 1,
+   "first": "2026-12-06T13:11:36Z",
+   "last": "2026-12-10T06:00:56Z",
+   "example": "FAIL finds  (1440x900) FAIL place_nonbei: not made at its stand [453.45,-945.25];FAIL place_river: not made at its stand [621.703,-1240.475];FAIL finds: 2 problems (1440x900)   (see /home/runner/work/_temp/check/finds-1440x900.log)",
+   "fix": {
+    "passed": "c299e7d46b",
+    "at": "2026-12-07T02:05:21Z",
+    "commits": 19,
+    "last": "c299e7d4 Merge purse-red2: main's ride3 green again, the purse harness's press one step in the page"
+   }
+  },
+  {
    "step": "gl",
    "signature": "gl",
    "n": 9,
@@ -763,26 +783,6 @@
     "at": "2026-11-23T10:25:22Z",
     "commits": 5,
     "last": "b3388f0e Merge fix-batch-190: a batch's two textures counted among a program's units; main's gl shard as a 16-unit GPU ("
-   }
-  },
-  {
-   "step": "finds",
-   "signature": "finds",
-   "n": 9,
-   "flaky": 0,
-   "shards": [
-    "finds"
-   ],
-   "branches": 6,
-   "on_main": 1,
-   "first": "2026-12-06T13:11:36Z",
-   "last": "2026-12-10T02:53:33Z",
-   "example": "FAIL finds  (1440x900) FAIL place_nonbei: not made at its stand [453.45,-945.25];FAIL place_river: not made at its stand [621.703,-1240.475];FAIL finds: 2 problems (1440x900)   (see /home/runner/work/_temp/check/finds-1440x900.log)",
-   "fix": {
-    "passed": "c299e7d46b",
-    "at": "2026-12-07T02:05:21Z",
-    "commits": 19,
-    "last": "c299e7d4 Merge purse-red2: main's ride3 green again, the purse harness's press one step in the page"
    }
   },
   {
@@ -2168,6 +2168,21 @@
    }
   },
   {
+   "step": "ride",
+   "signature": "ride from N, N: rail at the door",
+   "n": 3,
+   "flaky": 0,
+   "shards": [
+    "ride2"
+   ],
+   "branches": 2,
+   "on_main": 2,
+   "first": "2026-12-05T00:00:46Z",
+   "last": "2026-12-10T08:56:10Z",
+   "example": "FAIL ride   FAIL from 385, -1020: rail at the door (known to the game, ordered with the rails known, pick-up on line 4261); pick-up 402, -1003.2, waiting after 11 s, stopped at 415.3, -990.5; a rail between its door and the pavement at [[418.21,-989.21],[418.21,-989.39]] {\"gameRail\":true,\"cells\":[50",
+   "fix": null
+  },
+  {
    "step": "walk",
    "signature": "walk NxN: Saki's answer is not kept",
    "n": 3,
@@ -2286,6 +2301,21 @@
     "commits": 2,
     "last": "dac836c2 Merge rush-clock: the ramen rush's check bounded by the rush's own clock (ride1 on a slow runner)"
    }
+  },
+  {
+   "step": "finds",
+   "signature": "finds commissions",
+   "n": 3,
+   "flaky": 0,
+   "shards": [
+    "finds"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-10T02:53:33Z",
+   "last": "2026-12-10T08:23:25Z",
+   "example": "FAIL finds  commissions (1440x900) FAIL the koban by day: no word of what the note wants ({\"why\":\"light\",\"t\":\"Ms Kudo, Rail Notes's note: too small to read. Closer, or a longer lens. (not shown)\",\"kept\":false,\"me\":10.2})   (see /home/runner/work/_temp/check/commissions-1440x900.log)",
+   "fix": null
   },
   {
    "step": "story3",
@@ -3122,26 +3152,6 @@
    "last": "2026-12-04T22:38:35Z",
    "example": "FAIL walk   800x500, its third part: FAIL your car on the walk: its pictures sent 11 s after they were asked for (over 10 s: behind the levels' and the city's, issue 289) (your car: made at 65 s, i;FAIL a fare: nobody hailed ({\"near\":243,\"kerb\":0,\"way\":0,\"off\":1,\"stand\":0,\"tries\":2} at 174, -942) ({",
    "fix": null
-  },
-  {
-   "step": "ride",
-   "signature": "ride from N, N: rail at the door",
-   "n": 2,
-   "flaky": 0,
-   "shards": [
-    "ride2"
-   ],
-   "branches": 2,
-   "on_main": 1,
-   "first": "2026-12-05T00:00:46Z",
-   "last": "2026-12-06T18:00:25Z",
-   "example": "FAIL ride   FAIL from 385, -1020: rail at the door (known to the game, ordered with the rails known, pick-up on line 4261); pick-up 402, -1003.2, waiting after 11 s, stopped at 415.3, -990.5; a rail between its door and the pavement at [[418.21,-989.21],[418.21,-989.39]] {\"gameRail\":true,\"cells\":[50",
-   "fix": {
-    "passed": "29a8d4fa33",
-    "at": "2026-12-05T00:46:27Z",
-    "commits": 3,
-    "last": "29a8d4fa Merge slip-path: the file's slip under the goal comes in and goes from the side, never through the goal (main-r"
-   }
   },
   {
    "step": "ride",
@@ -6479,21 +6489,6 @@
    }
   },
   {
-   "step": "finds",
-   "signature": "finds commissions",
-   "n": 1,
-   "flaky": 0,
-   "shards": [
-    "finds"
-   ],
-   "branches": 1,
-   "on_main": 0,
-   "first": "2026-12-10T02:53:33Z",
-   "last": "2026-12-10T02:53:33Z",
-   "example": "FAIL finds  commissions (1440x900) FAIL the koban by day: no word of what the note wants ({\"why\":\"light\",\"t\":\"Ms Kudo, Rail Notes's note: too small to read. Closer, or a longer lens. (not shown)\",\"kept\":false,\"me\":10.2})   (see /home/runner/work/_temp/check/commissions-1440x900.log)",
-   "fix": null
-  },
-  {
    "step": "budget",
    "signature": "budget frame N: GPU memory, MB N over N at end-walk-away",
    "n": 1,
@@ -6506,7 +6501,12 @@
    "first": "2026-12-10T05:08:47Z",
    "last": "2026-12-10T05:08:47Z",
    "example": "FAIL budget frame 7: GPU memory, MB 253.3 over 253 at end-walk-away;two ways out: draw less in that beat on the phone tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> phone)   (see /home/runner/work/_temp/check/budget-budget.txt)",
-   "fix": null
+   "fix": {
+    "passed": "7029ebc0f1",
+    "at": "2026-12-10T05:59:37Z",
+    "commits": 11,
+    "last": "7029ebc0 Merge commissions: photographs people ask for on the walk, judged as the story judges a frame, kept in the note"
+   }
   },
   {
    "step": "story3",
@@ -6535,11 +6535,80 @@
    "on_main": 0,
    "first": "2026-12-10T06:48:43Z",
    "last": "2026-12-10T06:48:43Z",
-   "example": "FAIL titles   FAIL tools/mutants/static-a.json:215: names another game ('World Ends With You'); describe the idea in our own words   (see /home/runner/work/_temp/check/titles.log)",
+   "example": "FAIL titles   FAIL tools/mutants/static-a.json:215: names another game ('(another game)'); describe the idea in our own words   (see /home/runner/work/_temp/check/titles.log)",
+   "fix": null
+  },
+  {
+   "step": "night",
+   "signature": "night ModuleNotFoundError: No module named Q",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "static"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-10T07:01:05Z",
+   "last": "2026-12-10T07:01:05Z",
+   "example": "FAIL night    ModuleNotFoundError: No module named 'rasterio'   (see /home/runner/work/_temp/check/night.log)",
+   "fix": null
+  },
+  {
+   "step": "pack",
+   "signature": "pack",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "static"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-10T07:01:05Z",
+   "last": "2026-12-10T07:01:05Z",
+   "example": "FAIL pack        (see /home/runner/work/_temp/check/pack.log)",
+   "fix": null
+  },
+  {
+   "step": "ctx",
+   "signature": "ctx",
+   "n": 1,
+   "flaky": 1,
+   "shards": [
+    "ctx"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-10T07:07:18Z",
+   "last": "2026-12-10T07:07:18Z",
+   "example": "FAIL ctx (no FAIL line: ##[error]Process completed with exit code 1.)",
+   "fix": null
+  },
+  {
+   "step": "ride",
+   "signature": "ride car_rail: N of N drives the rails had to stop ended with a rail inside the car",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "ride2"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-10T07:18:48Z",
+   "last": "2026-12-10T07:18:48Z",
+   "example": "FAIL ride   FAIL car_rail: 1 of 50 drives the rails had to stop ended with a rail inside the car   (see /home/runner/work/_temp/check/car-rail.log)",
    "fix": null
   }
  ],
  "flakes": [
+  {
+   "shard": "ctx",
+   "sha": "117a563c48",
+   "branch": "fast-plays",
+   "run": 48492943868,
+   "at": "2026-12-10T07:38:12Z",
+   "fail": [],
+   "how": "another run passed"
+  },
   {
    "shard": "story3",
    "sha": "7d9db9b159",
