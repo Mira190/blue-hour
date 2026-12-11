@@ -31,14 +31,9 @@ SAMPLE = 0.2       # m between the points a surface is sampled at, where two pie
 # with where it is, and still counted (known), so that anything new floats the check. Take one out when it is fixed or
 # shown to be held by something this check does not read (docs/LEARNING.md, "Verify the verifiers").
 KNOWN = [
-    # (mesh, x, y, radius m, what it is)
-    ("scramble_x_sleeper", 437, -860, 10, "a track's sleepers 5 m over the ground, nothing under them but their own rails"),
-    ("scramble_fine_x_sleeper", 437, -860, 10, "the same sleepers' fine copy"),
-    ("scramble_x_jr_steel", 408, -1035, 14, "the JR deck's steel and its lamps, 0.8 m off anything else, no solid over them"),
-    ("scramble_x_light", 406, -1035, 14, "the lamps on that steel"),
-    ("scramble_x_wire", 300, -962, 40, "overhead wires whose ends stop 0.55 m short of their masts"),
-    ("p5_lit_atlas", 346, -888, 4, "a lit sign 1 m off its building's wall, 3 m over the ground"),
-    ("sign_back", 346, -888, 4, "that sign's back"),
+    # (mesh, x, y, radius m, what it is). Empty: the five clusters found on 11 December were each fixed at their generator
+    # (the JR viaduct's grid ending 1 m short of its end, the station hoarding's top ledger and the billboards' catwalk
+    # rails, a shop sign on a front with no wall at its height)
 ]
 
 
