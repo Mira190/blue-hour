@@ -235,6 +235,10 @@ was (`cities/shibuya/apron_paint.json`: the stop line across the lanes' head, th
 4 m and longer, which the photo shows whole) and laid by `hero.py` `traced_paint`. Left out: the lanes' painted
 legends, the shelters on the islands and the sawtooth berth kerb, which the photo does not resolve well enough.
 
+![The apron on a desktop, dusk over night: its east part's lanes from over the taxi rank, its islands from the north-east, the taxi lanes on foot](images/apron-islands-desktop.jpg)
+
+![The same on a phone](images/apron-islands-phone.jpg)
+
 | Figure | Map | Source |
 |---|---|---|
 | Island's width | 6.2 to 13.1 m | about 12 m at its widest, about 6 m before; it widens toward one end (JFCC Award 2022 sheet; 新建築 2020-04). OpenStreetMap's tracks put it at 13.1 m; held to 12 m with 1.2 m for "about" and the tracks' precision |
