@@ -122,9 +122,14 @@ body > .gl-note { position: fixed; }
       // (a rebuild that takes time, a phone's: what it let go of once uploaded made again from what the page still holds,
       // world.js rebuildGPU. The frames hold until it is done, then are read back as any restore's)
       if (r && typeof r.then === 'function') {
-        rebuilding = true; const t0 = performance.now();
-        r.then(() => { rebuilding = false; stats.rebuildMs = Math.round(performance.now() - t0); if (!gone && !lost) check = 4; },
-          err => { rebuilding = false; console.warn('glcare: rebuild', err); if (!gone) giveUp(OEI18n.t('sys.gl.why_redraw')); });
+        // (and nothing drawn by whoever draws outside the frame meanwhile: the rain's cover map on its own clock drew the
+        // ground before its arrays were made again, and threw on what the phone had let go of, glcare_phone on the runners.
+        // Its pictures are still sent: initTexture stays, the tiles marked sent are)
+        rebuilding = true; const t0 = performance.now(), was = { render: renderer.render, compile: renderer.compile };
+        renderer.render = () => {}; renderer.compile = () => {};
+        const back = () => { if (!gone) { renderer.render = was.render; renderer.compile = was.compile; } };
+        r.then(() => { back(); rebuilding = false; stats.rebuildMs = Math.round(performance.now() - t0); if (!gone && !lost) check = 4; },
+          err => { back(); rebuilding = false; console.warn('glcare: rebuild', err); if (!gone) giveUp(OEI18n.t('sys.gl.why_redraw')); });
         return;
       }
       check = 4; // frames to read back before the picture counts as black
