@@ -319,9 +319,10 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
   const AO = new Map();
   function ao(m) {
     if (AO.has(m)) return AO.get(m);
+    if (m.vertexColors) { AO.set(m, m); return m; } // (its vertex colours already: it is its own copy)
     const c = m.clone();
     c.vertexColors = true;
-    if (m.onBeforeCompile && m.customProgramCacheKey) { c.onBeforeCompile = m.onBeforeCompile; const key = m.customProgramCacheKey(); c.customProgramCacheKey = () => key + '|ao'; }
+    if (m.onBeforeCompile && m.customProgramCacheKey) { c.onBeforeCompile = m.onBeforeCompile; const key = m.customProgramCacheKey(); c.customProgramCacheKey = () => key; } // (no '|ao' of its own: its vertex colours are in three.js's key already, and a suffix made it a program apart from the box cars' of the same text)
     AO.set(m, c);
     return c;
   }
