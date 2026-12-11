@@ -168,7 +168,7 @@
 #g-story-flash.on { animation: g-story-flash 0.7s ease-out; }
 @keyframes g-story-flash { 0% { opacity: 0.75; } 100% { opacity: 0; } }
 .game-stage.story-on #game-gl { transition: filter 1.4s ease; }
-.game-stage.story-stop #game-gl { filter: brightness(0.92) contrast(1.12) saturate(0.5); transition: filter 0.45s ease; }
+.game-stage.story-stop #game-gl { filter: brightness(calc(0.92 - 0.14 * var(--stop-end, 0))) contrast(1.12) saturate(calc(0.5 - 0.3 * var(--stop-end, 0))); transition: filter 0.45s ease; } /* (--stop-end: the Stop's last ninety seconds, 0 to 1, story.js: its light thins as it ends) */
 
 /* ---- the file: kraft paper under the prints, written up in a hand a line at a time (story.js filed). Caveat (SIL OFL):
    what is established in a soft pencil's brown-black, what the player said in a fountain pen's blue-black, a line taken

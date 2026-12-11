@@ -1106,6 +1106,27 @@ what comes up to them, not their discharge, now sets what they pass. What is lef
 it between the two junctions' lines, into junction 811, which has no signals), the long waits at a green for a walker still in
 the box and for room on an exit, and the demand round the Scramble (#204's ring).
 
+## Footways inside a carriageway (December 2026)
+
+The Scramble's cycle ran over 130 s on the runners, its arm 0's head held 55 s at its green by walkers in the road
+(`tools/junction_flow.js`: 2.4 of the crowd in the carriageway at a time in the traffic's turns, 14 at most). Within
+400 m of the Scramble 1,899 m of the crowd's footways lay in a road away from a signalled crossing (`tools/footway_road.js`).
+Of that, 1,061 m crosses a road where no crossing is marked: there the crowd already waits at the kerb for a gap (no car
+within 3.5 s) and crosses a major road only at a crosswalk (`actors.js` `roadEntries`). The other 838 m ran along a road
+inside it: OpenStreetMap's pavement drawn inside the survey's carriageway (south of the Scramble footway 2223 lay 5.5 m
+from piece 1670's line, whose surveyed carriageway is 14 m), and its walkers walked in the road at any time.
+
+`pipeline/footway_clear.py` (in `tools/road_plan.sh`, after `road_width.py`) moves each point of a footway that runs along
+a road inside its surveyed carriageway square out to the edge and 0.9 m more, a point shared by several footways once for
+all of them; less where that stands in a building, and not at all where even the road's edge does (a street with no
+pavement, its walkers at its edge: 48 points), nor where it would be in another road, nor more than 6 m. Only where the
+survey has the carriageway (`cw`): a class's width is a guess, and over the whole map with class widths 3,692 points would
+have moved, many into buildings. 363 points moved (median 1.3 m); within 600 m of the Scramble none of the 214 stands in
+a solid. Along a road, inside it, within 400 m: 838 m before, 305 m after (unsurveyed pieces and the streets without a
+pavement); the crowd in the Scramble's carriageway in the traffic's turns, 0.1 at a time and 1 at most. The static check
+`footways` (`footway_clear.py --check`) fails on a footway left along a road inside its carriageway where it could stand
+off it; its counterexample `static.footways` puts the pavement south of the Scramble back where the data had it.
+
 ## Not done, and why
 
 - **The mounds beside the streets at the embankment** are the survey's ground, left as it is by `street_ground.py`
