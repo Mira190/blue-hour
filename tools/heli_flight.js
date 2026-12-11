@@ -14,6 +14,7 @@
 // FILM=fps: the flight filmed instead, frame by frame on a virtual clock (tools/film/clock.js), into <out_dir>/flight.mp4
 // (no sound): what it looks like at a steady frame rate, whatever the machine.
 const { chromium } = require('playwright');
+const { skip } = require('./draw_skip');
 const fs = require('fs');
 const [,, out = '/tmp/heli-flight', size = '1440x900'] = process.argv;
 (async () => {
@@ -30,11 +31,7 @@ const [,, out = '/tmp/heli-flight', size = '1440x900'] = process.argv;
   // DRAW=n: one frame in n is drawn, the others run the game without their draw calls (as tools/story_play.js): on a
   // software renderer a film of fifty seconds is otherwise most of an hour. The stills are of frames drawn whole
   const DRAW = +(process.env.DRAW || 0);
-  if (DRAW > 1) await p.addInitScript(n => {
-    const P = WebGL2RenderingContext.prototype, raf = window.requestAnimationFrame.bind(window), D = window.__draw = { all: false, on: true, frames: 0 };
-    window.requestAnimationFrame = fn => raf(t => { D.on = D.all || D.frames++ % n === 0; fn(t); D.on = true; });
-    for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'blitFramebuffer']) { const f = P[k]; P[k] = function (...a) { if (D.on) return f.apply(this, a); }; }
-  }, DRAW);
+  await skip(p, DRAW); // (tools/draw_skip.js: the draws, the clears and the renders of the frames not drawn)
   const still = async path => { if (DRAW > 1) await p.evaluate(() => new Promise(r => { window.__draw.all = true; requestAnimationFrame(() => requestAnimationFrame(r)); })); await p.screenshot({ path, timeout: 180000 }); if (DRAW > 1) await p.evaluate(() => { window.__draw.all = false; }); };
   // a case left at frame 5 and opened again: on the street, so the flight plays by itself (story.js frame: no pad near)
   await p.addInitScript(() => { try { localStorage.setItem('bh-story-late', JSON.stringify({ fi: 4, left: 3, prints: Array.from({ length: 4 }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } });

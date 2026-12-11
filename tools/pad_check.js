@@ -7,6 +7,7 @@
 //   xvfb-run -a node tools/pad_check.js out_dir [WxH]
 // DRAW=n as tools/story_play.js (default 30: one frame in thirty drawn, so that the story keeps its time on a software renderer)
 const { chromium } = require('playwright');
+const { skip } = require('./draw_skip');
 const fs = require('fs');
 const [,, out = '/tmp/pad-check', size = '1440x900'] = process.argv;
 (async () => {
@@ -26,11 +27,7 @@ const [,, out = '/tmp/pad-check', size = '1440x900'] = process.argv;
     Object.defineProperty(navigator, 'getGamepads', { value: () => [V, null, null, null], configurable: true });
   });
   const DRAW = +(process.env.DRAW || 30);
-  if (DRAW > 1) await p.addInitScript(n => {
-    const P = WebGL2RenderingContext.prototype, raf = window.requestAnimationFrame.bind(window), D = window.__draw = { all: false, on: true, frames: 0 };
-    window.requestAnimationFrame = fn => raf(t => { D.on = D.all || D.frames++ % n === 0; fn(t); D.on = true; });
-    for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'blitFramebuffer']) { const f = P[k]; P[k] = function (...a) { if (D.on) return f.apply(this, a); }; }
-  }, DRAW);
+  await skip(p, DRAW); // (tools/draw_skip.js: the draws, the clears and the renders of the frames not drawn)
   const snap = async name => { if (DRAW > 1) await p.evaluate(() => new Promise(r => { window.__draw.all = true; requestAnimationFrame(() => requestAnimationFrame(r)); })); await p.screenshot({ path: `${out}/${name}.png` }); if (DRAW > 1) await p.evaluate(() => { window.__draw.all = false; }); };
   const B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
   // (a button held over a few of the game's frames, so that its poll sees it go down and come up)

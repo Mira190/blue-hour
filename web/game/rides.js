@@ -230,10 +230,22 @@ window.OEGameRides = function (g) {
     const fx = pq.hx * q.dir, fy = pq.hy * q.dir;
     return [pq.x - fy * g.keepSign * 3, pq.y + fx * g.keepSign * 3];
   }
-  function openKerb(o) {
+  function openKerb(o, near = 12) {
     const st = o.drv.st, e0 = st.end;
     if (!railsAny() || !railBeside(o, e0)) return;
-    for (let d = 1.5; d <= 25 && e0 - d > st.s + 12; d += 1.5) if (!railBeside(o, e0 - d)) { st.end = e0 - d; o.kerbBack = d; return; }
+    for (let d = 1.5; d <= 25 && e0 - d > st.s + near; d += 1.5) if (!railBeside(o, e0 - d)) { st.end = e0 - d; o.kerbBack = d; return; }
+  }
+  // Where it pulls in is moved after it was looked at, and looked at again: the driver pulls its stop in behind a car
+  // standing short of it (cars.js endAt), and every new way round a jam, out of a scramble or after a hop is a new driver
+  // with a stop of its own; none of them asked about the rails, and the car stopped 4 m short of its pick-up with the
+  // square's rail at its door (ride2 on main, runs 1046 and 1415). Looked at whenever the stop or the driver changes, and
+  // brought back to an opening it can still brake for
+  function endKept(o) {
+    if (o.phase !== 'coming' && o.phase !== 'driving') return;
+    const st = o.drv.st;
+    if (o.endDrv === o.drv && o.endSeen === st.end) return;
+    openKerb(o, Math.max(3, (st.v * st.v) / 5 + 1)); // (from where it can stop, braking at 2.5 m/s/s, and a metre)
+    o.endDrv = o.drv; o.endSeen = st.end;
   }
   // the first person along a driver's way (cars.js chauffeur people: ps, np points step apart from its bumper): how far
   // along it, or Infinity. The crowd, the NPCs and you on foot, as the traffic brakes for them (actors.js 'person'); a
@@ -1079,6 +1091,7 @@ window.OEGameRides = function (g) {
     const o = g.ride;
     railsLate(o, o.drv.st);
     const st = driverStep(o, dt);
+    endKept(o);
     o.C.place(st.x, st.y, st.z, st.h, st.pitch, 0);
     o.C.animate(dt, { v: st.v, h: st.h, steer: st.steer, brake: st.brake, signal: st.signal, hazard: o.phase === 'waiting' || o.phase === 'arrived', night: Math.max(night, 0.45 * OECars.weather.lamps), on: true,
       inside: g.player.vehicle === o && g.cam.mode === 'cabin', near: st.gap,

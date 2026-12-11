@@ -16,7 +16,7 @@ on:
     # (main: the full tier after landing. Any other branch: its checks before landing, the fast tier tools/check.sh
     # routes for it, a runner a target, so that a session's machine does not play them two at a time; docs/CHECKS.md,
     # "Before landing, on the runners")
-    branches: ['**', '!live', '!check-passes', '!check-metrics', '!mutants/**']
+    branches: ['**', '!live', '!check-passes', '!check-metrics', '!check-digest', '!mutants/**']
   workflow_dispatch:
     inputs:
       targets:

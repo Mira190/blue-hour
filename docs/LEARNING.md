@@ -164,6 +164,27 @@ What it found on 10 December 2026, the 30 days before:
   began, 8 reached frame 2 and 4 the last card. On a desktop the 10 who stopped at frame 1 had left it for the walk
   (their last action "walked"); on a phone the 13 who stopped there did nothing after "begin" (the page closed, or
   died). More visitors went on foot from a menu (57 % of phones, 43 % of desktops) than began the story.
+- **Frame 1, up close (11 December).** The "lost at frame 1" above is mostly the past: 19 of the 23 who stopped there
+  ran builds before the call-first fix, 11 of them in one burst on 29 November (docs/UX.md F6: the call held the camera
+  forty seconds). On the builds since, which report frame 1's job step by step, 4 visitors began the story, and none has
+  since 5 December. All 4 were offered the camera 23 to 45 s after they began; 3 never raised it (both phones left 12 s
+  and 2 s after it was offered; a desktop was nudged and left the tab open for 37 minutes without raising it); the one
+  who raised it held the frame in 24 s, reached the Stop and spent 104 s in its search ("stop seek") while the quality
+  stepped down three times, then went back to the title and walked. One phone waited 99 s for the hero level before the
+  story could begin. The target for the story's next work is the moment after the camera is offered, and the Stop's
+  search; docs/PLAYERS.md "Frame 1 up close" is regenerated with the rest.
 - **Phones lose the page.** 11 % of phone visitors had a page die on screen (crash, reported by their next load), and
   16 % lost the WebGL context (at "walk", "decoded", "held", the late trees). Desktop errors are shaders that did not
   link: "texture image units count exceeds" on 4 visitors, and `useProgram` refused (0x502) after the first frame.
+
+## 6. The loop, run without anyone asking
+
+Once a week (Monday 05:23 UTC, or by hand) `.github/workflows/digest.yml` brings the failure ledger up to date from the
+runs and runs `python3 tools/digest.py`, which ranks the week's work in docs/DIGEST.md: main red now first, then a check
+that passed its counterexample (from the latest run of `mutants.yml`, itself weekly on Sunday), a cause seen on main
+that no later run of main has passed, a flaky check, a regression the metrics ledger holds over two commits, and the
+largest drop in the players' funnel with what fails them most. It is pushed to the branch `check-digest`, with the
+failure ledger it was made from; nothing else is written anywhere, and main is never pushed to by a workflow. The
+players' part is as `tools/players.py` last wrote it: a runner holds no PostHog key, so a session refreshes it (the
+proxy reads PostHog for it) and lands docs/PLAYERS.md like any other change. The digest in docs/ on main is the one
+made when this was built; the week's is on `check-digest`.

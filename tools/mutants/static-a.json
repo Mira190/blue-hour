@@ -311,5 +311,17 @@
     "new": "o.drv = OECars.chauffeur(o.C, rt, opts);"
    }
   ]
+ },
+ {
+  "name": "static.telemetry_local",
+  "check": "static/telemetry_local",
+  "why": "?telemetry=debug on a harness's page sends to the project's endpoint: the checks' pages counted as players (December 2026)",
+  "edits": [
+   {
+    "file": "web/telemetry.js",
+    "old": "    if (endpoint === CONFIG.endpoint && (local || debug || navigator.webdriver)) return;",
+    "new": "    if (endpoint === CONFIG.endpoint && (local && !debug)) return;"
+   }
+  ]
  }
 ]
