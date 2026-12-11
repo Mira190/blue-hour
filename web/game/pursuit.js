@@ -331,7 +331,7 @@ window.OEPursuit = (function () {
       if (o.back && ctx.warm) ctx.warm(o.back.root);
       const tr = tierNow();
       job = { kind: 'tail', o, client: client.id, dest: way.dest, name: ctx.describe({ hex: c.hex, model: 'Car_Taxi' }), t0: ctx.clock(), unseen: TAIL.unseen[tr.n - 1], far: TAIL.far[tr.n - 1], seenT: 0, allT: 0, out: null };
-      Object.assign(st, { phase: 'tail', kind: 'tail', tier: tr.n, why: tr.why, sus: 0, peak: 0, lostT: 0, t: 0, inSight: 0, result: '', reason: '', client: client.id, dest: way.dest.name, trip: Math.round(way.rt.len), hit: null, dead: 0 });
+      Object.assign(st, { phase: 'tail', kind: 'tail', tier: tr.n, why: tr.why, sus: 0, peak: 0, lostT: 0, t: 0, inSight: 0, result: '', reason: '', client: client.id, dest: way.dest.name, trip: Math.round(way.rt.len), hit: null, dead: 0, through: 0 }); // (each pursuit's own count of the crowd gone through: carried over, one pursuit's was every later one's)
       book.tail.n++; keep();
       ev('tail', { client: client.id, dest: way.dest.name, trip: Math.round(way.rt.len), tier: tr.n });
       ctx.toast(`<b>${OEI18n.t('pursuit.word.tail')}</b><span>${T('tail.go', { car: job.name })}</span>`);
@@ -448,7 +448,7 @@ window.OEPursuit = (function () {
         const vi = { rig: victim, x: stand[0], y: stand[1], z: stand[2], h: Math.atan2(-lx, -ly), t: 0 };
         placeRig(vi);
         job = { kind: 'snatch', o, victim: vi, dest: way.dest, name: OEI18n.t('pursuit.name.cyclist'), t0: ctx.clock(), offerT: SNATCH.offer, chasing: false, unseen: SNATCH.unseen[tr.n - 1], far: SNATCH.far[tr.n - 1], tier: tr, seenT: 0, allT: 0 };
-        Object.assign(st, { phase: 'snatch', kind: 'snatch', tier: tr.n, why: tr.why, sus: 0, peak: 0, lostT: 0, t: 0, inSight: 0, result: '', reason: '', client: '', dest: way.dest.name, trip: Math.round(way.rt.len), hit: null, dead: 0 });
+        Object.assign(st, { phase: 'snatch', kind: 'snatch', tier: tr.n, why: tr.why, sus: 0, peak: 0, lostT: 0, t: 0, inSight: 0, result: '', reason: '', client: '', dest: way.dest.name, trip: Math.round(way.rt.len), hit: null, dead: 0, through: 0 }); // (each pursuit's own count of the crowd gone through: carried over, one pursuit's was every later one's)
         st.snatches++;
         say('ひったくり！', T('snatch.cry'), () => [vi.x, vi.y, vi.z + 2.0]);
         if (ctx.A && ctx.A.whistle) ctx.A.whistle(0.4, 0, false);
@@ -583,7 +583,9 @@ window.OEPursuit = (function () {
       ctx.step(o, dt);
       const s = o.drv.st;
       // a dead end, out of sight: stood 45 s without getting on, at no red light, it is moved on its way (as a ride late for you is: rides.js)
-      if (s.s - prev > 0.05 || o.hold || /red|amber/.test(s.junction || '')) o.stillT = 0; else o.stillT = (o.stillT || 0) + dt; // (a red's wait is not a dead end)
+      // (a red's wait is not a dead end: its own line or the next one ahead of it, a queue's, showing red or amber now)
+      const red = /red|amber/.test(s.junction || '') || (s.lineNext && s.lineNext.j && s.lineNext.j.sig && ctx.junctions && ctx.junctions.light(s.lineNext) !== 'g');
+      if (s.s - prev > 0.05 || o.hold || red) o.stillT = 0; else o.stillT = (o.stillT || 0) + dt;
       if (o.stillT > 45 && !inSight(s.x, s.y, s.z + 1.2) && s.end - s.s > 30) { o.drv.jump(s.s + 20); o.stillT = 0; st.dead++; ev('unstuck'); }
       drawVehicle(o, dt);
     }

@@ -16,6 +16,7 @@
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/guide_way.js out_dir [WxH]       (LEADS=f4,f6: only those)
 const { chromium } = require('playwright');
+const { skip } = require('./draw_skip');
 const { logger: browserLog, watch: watchPage } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
 const fs = require('fs');
 const [,, out = '/tmp/guide-way', size = '1440x900'] = process.argv;
@@ -72,11 +73,7 @@ const LEADS = [
   // DRAW=n: one frame in n drawn, the others run the game without their draw calls (as tools/story_play.js: on a software
   // renderer the game's clock runs at its frames' pace, and a lead of 200 m took ten minutes); stills are drawn whole
   const DRAW = +(process.env.DRAW ?? (process.env.GPU === 'metal' ? 0 : 20));
-  if (DRAW > 1) await p.addInitScript(n => {
-    const P = WebGL2RenderingContext.prototype, raf = window.requestAnimationFrame.bind(window), D = window.__draw = { all: false, on: true, frames: 0 };
-    window.requestAnimationFrame = fn => raf(t => { D.on = D.all || D.frames++ % n === 0; fn(t); D.on = true; });
-    for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'blitFramebuffer']) { const f = P[k]; P[k] = function (...a) { if (D.on) return f.apply(this, a); }; }
-  }, DRAW);
+  await skip(p, DRAW); // (tools/draw_skip.js: the draws, the clears and the renders of the frames not drawn)
   // (a still is for looking at, not a check: on a software renderer a whole frame drawn mid-lead took over Playwright's
   // 30 s, and the timeout ended the run; it is given longer, and one that still fails is reported, not fatal)
   const shoot = async path => {
@@ -243,6 +240,18 @@ const LEADS = [
       const heroKey = () => (g.hero && g.hero() ? g.hero().state().map(q => q.id + q.state + q.shown).join() : '');
       listMeshes(); heroSeen = heroKey();
       let lastHit = '';
+      // (a mesh of many triangles with no hierarchy of its own, the far land's 127,000, was tried triangle by triangle by
+      // every ray: two thirds of the rays' time and a sixth of a leg's on 9 December 2026. Each is given one here, beside
+      // it: built indirect, so the page's own index is left as it was, and asked along the same ray within the same reach)
+      const bvhs = new Map(), inv = new THREE.Matrix4(), lray = new THREE.Ray();
+      const hits = m => {
+        const geo = m.geometry, n = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
+        if (m.isBatchedMesh || geo.boundsTree || n < 2000 || !THREE.MeshBVH || m.raycast !== THREE.Mesh.prototype.raycast) return ray.intersectObject(m, false);
+        let bvh = bvhs.get(geo); if (!bvh) { bvh = new THREE.MeshBVH(geo, { indirect: true }); bvhs.set(geo, bvh); }
+        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+        inv.copy(m.matrixWorld).invert(); lray.copy(ray.ray).applyMatrix4(inv);
+        return bvh.raycast(lray, m.material).map(h => { h.point.applyMatrix4(m.matrixWorld); h.distance = h.point.distanceTo(ray.ray.origin); h.object = m; return h; }).filter(h => h.distance >= ray.near && h.distance <= ray.far);
+      };
       const surface = (x, y, z) => {
         { const k = heroKey(); if (k !== heroSeen) { heroSeen = k; listMeshes(); } }
         o.set(x, z + 0.9, -y); ray.set(o, down); ray.far = 4;
@@ -257,14 +266,14 @@ const LEADS = [
         let best = null;
         for (const [ox, oy] of [[0, 0]].concat([...Array(8)].map((_, k) => [JOINT * Math.cos(k * Math.PI / 4), JOINT * Math.sin(k * Math.PI / 4)]))) { // (at it, and eight ways round)
           o.set(x + ox, z + 0.9, -(y + oy)); ray.set(o, down);
-          for (const h of ray.intersectObjects(all, false)) if (solidMesh(h.object) && (!best || Math.abs(h.point.y - z) < Math.abs(best.point.y - z))) best = h; // (every top down the ray: a plank's end under a wall's foot is under the foot's top)
+          for (const h of all.flatMap(hits)) if (solidMesh(h.object) && (!best || Math.abs(h.point.y - z) < Math.abs(best.point.y - z))) best = h; // (every top down the ray: a plank's end under a wall's foot is under the foot's top)
         }
         lastHit = best ? best.object.name || best.object.parent && best.object.parent.name || '?' : ''; // (which mesh: on a float, what the ray met, issue 257)
         return best ? best.point.y : null; // (the scene's y is the map's height: game.js W)
       };
       const arrows = await signs();
       dog.lead([to[0], to[1]], 2.2);
-      const bad = [], side = []; let t = 0, run = 0, lastX = dog.x, lastY = dog.y, trail = [[dog.x, dog.y]], maxGap = 0, minGap = 0, was = performance.now();
+      const bad = [], side = []; let surfMs = 0, surfN = 0, frames = 0, wall0 = performance.now(), t = 0, run = 0, lastX = dog.x, lastY = dog.y, trail = [[dog.x, dog.y]], maxGap = 0, minGap = 0, was = performance.now();
       // a game frame at a time (the page's own: on a software renderer a frame is slow, and the dog moves a frame's step)
       const step = now => {
         const dt = Math.min(0.05, Math.max(0, (now - was) / 1000)); was = now; t += dt;
@@ -276,7 +285,7 @@ const LEADS = [
         // every half metre he goes: his feet against what is drawn, and his room either side
         const mv = Math.hypot(dog.x - lastX, dog.y - lastY);
         if (mv > 0.5 && pl.mode === 'foot') {
-          const sz = surface(dog.x, dog.y, dog.z), gap = sz == null ? null : dog.z - sz;
+          const ts0 = performance.now(), sz = surface(dog.x, dog.y, dog.z); surfMs += performance.now() - ts0; surfN++; const gap = sz == null ? null : dog.z - sz;
           if (gap != null) { maxGap = Math.max(maxGap, gap); minGap = Math.min(minGap, gap); }
           if (window.__gaps != null && gap != null && (Math.abs(gap) > window.__gaps || (window.__near && Math.hypot(dog.x - window.__near[0], dog.y - window.__near[1]) < window.__near[2]))) { const f = nav.floorAt(dog.x, dog.y, dog.z + 0.5) || {}; console.log(`gap ${gap.toFixed(3)} at ${dog.x.toFixed(2)},${dog.y.toFixed(2)} dog z ${dog.z.toFixed(3)} drawn ${sz.toFixed(3)} floor ${f.kind} ${f.z != null ? f.z.toFixed(3) : ''} terrain ${nav.terrain(dog.x, dog.y).toFixed(3)} lifts ${JSON.stringify((g.G.hero || []).filter(h => h.lift && h.at && Math.hypot(dog.x - h.at[0], dog.y - h.at[1]) < h.r).map(h => [h.id, h.lift, !!h.shown, h.cover ? h.cover(dog.x, dog.y) : 'no cover', h.floor && h.height ? h.height(dog.x, dog.y) : null]))}`); }
           if (gap == null || gap > FLOAT_M || gap < -SINK_M) bad.push([+dog.x.toFixed(2), +dog.y.toFixed(2), +dog.z.toFixed(2), gap == null ? 'nothing drawn' : +gap.toFixed(3), (nav.floorAt(dog.x, dog.y, dog.z + 0.5) || {}).kind, g.hero ? g.hero().state().filter(h => h.state !== 'idle').map(h => `${h.id} ${h.state}${h.shown ? ' shown' : ''}`).join(', ') : '', lastHit, g.hero ? g.hero().levels.filter(L => L.root).map(L => `${L.h.id} ${L.root.visible ? 'visible' : 'hidden'}`).join(', ') : '']);
@@ -286,7 +295,8 @@ const LEADS = [
           else if (l + rr > WIDE_M && Math.min(l, rr) < EDGE_M) { run += mv; if (run > DOG_RUN_M && side.length < 12) side.push([+dog.x.toFixed(1), +dog.y.toFixed(1), +l.toFixed(2), +rr.toFixed(2)]); } else run = 0;
           lastX = dog.x; lastY = dog.y;
         } else if (mv > 0.5) { lastX = dog.x; lastY = dog.y; }
-        if (dog.state === 'sit' || t > 240) return done({ t: +t.toFixed(1), state: dog.state, at: [+dog.x.toFixed(2), +dog.y.toFixed(2), +dog.z.toFixed(2)], left: +Math.hypot(dog.x - to[0], dog.y - to[1]).toFixed(2), wayLen: way ? +way.len.toFixed(1) : null, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), float: bad.slice(0, 8), nfloat: bad.length, edge: side, wayEdge: wayBad, arrows });
+        frames++;
+        if (dog.state === 'sit' || t > 240) return done({ surf_ms: Math.round(surfMs), surfN, frames, wall_s: Math.round((performance.now() - wall0) / 1000), t: +t.toFixed(1), state: dog.state, at: [+dog.x.toFixed(2), +dog.y.toFixed(2), +dog.z.toFixed(2)], left: +Math.hypot(dog.x - to[0], dog.y - to[1]).toFixed(2), wayLen: way ? +way.len.toFixed(1) : null, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), float: bad.slice(0, 8), nfloat: bad.length, edge: side, wayEdge: wayBad, arrows });
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
