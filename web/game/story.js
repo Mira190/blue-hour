@@ -1188,6 +1188,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     const STEP1_S = 12, STEP2_S = 30;
     function stepTick(dt, T, f, hunt) {
       const on = f.placed && f.aimed, step = !STEP_GROW || hunt || st.meet || st.mov ? null : T.stand && !f.placed ? 'stand' : !st.cam ? 'raise' : !on ? 'turn' : f.formed ? 'shutter' : null;
+      if (st.stepSteer && ((st.stepSteerT -= dt) <= 0 || step !== st.stepIs)) st.stepSteer = null;
       if (step !== st.stepIs) { st.stepIs = step; st.stepT = 0; st.stepN = 0; camBtn.classList.remove('nudge'); return; }
       if (!step) return;
       st.stepT += dt;
@@ -1196,7 +1197,8 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       else if (st.stepN < 2 && st.stepT > STEP2_S) {
         st.stepN = 2;
         const to = step === 'turn' ? subjectOf(T) : step === 'stand' ? T.stand : null;
-        if (to && ctx.look) ctx.look(to);
+        if (to && st.cam) { st.stepSteer = to.length > 2 ? to : [to[0], to[1], ctx.floor(to[0], to[1]) + 1.2]; st.stepSteerT = 1.6; } // (raised: the first person's view clears a look each frame, game.js; the story's steer eases the lens on, a moment)
+        else if (to && ctx.look) ctx.look(to);
         if (st.how) ctx.toast(esc(st.how)); if (step === 'raise' || step === 'shutter') beat();
       }
     }
@@ -1778,7 +1780,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       get span() { const T = st.phase === 'stop' && st.fr && st.fr.task, m = T && T.relic && !T.relic.over && st.relic && st.relic.middle ? st.relic.middle() : null; return m ? [m[2], m[3]] : null; }, // (the heights of the thing's foot and top: the raised camera tilts so that all of it is in the print, where it fits)
       // (where the lens is eased onto while it is up: the middle of the crossing as the last frame's two walk to it, so that
       // the lens closing on them does not close on the road beside them)
-      get steer() { return st.phase === 'stop' && st.meet === 'walk' && st.cam && st.mid ? st.mid : null; },
+      get steer() { return st.phase === 'stop' && st.meet === 'walk' && st.cam && st.mid ? st.mid : st.phase === 'stop' && st.cam && st.stepSteer ? st.stepSteer : null; },
       get finder() { return (st.phase === 'go' && st.beat === 'job' && !!st.cam) || (st.phase === 'stop' && !!st.lensHold) || (st.phase === 'stop' && ((st.beat === 'shoot' && !!st.cam) || (st.beat === 'shown' && !!(st.fr && st.fr.finale)))) || (st.phase === 'after' && !!(st.fr && st.fr.finale)); }, // the camera is raised: the game shows the lens's view
       get hold() { const T = st.fr && st.fr.task; return (st.phase === 'stop' && st.beat === 'shoot' && T && T.hold) || null; }, // (where a frame's camera is held: [forward, up] from the eye, metres)
       get on() { return st.phase !== 'idle' && st.phase !== 'done'; },
