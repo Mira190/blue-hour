@@ -16,6 +16,41 @@ async function skip(p, n) {
     for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'blitFramebuffer', 'clear', 'clearBufferfv', 'clearBufferiv', 'clearBufferuiv', 'clearBufferfi']) {
       const f = P[k]; P[k] = function (...a) { if (D.on) return f.apply(this, a); };
     }
+    // (a frame not drawn asks WebGL for no error: the asking waits for the GPU to finish all it was given, and an error
+    // stays in the context until asked, so the game's glCheck finds it in the next frame drawn; tools/story_play.js, #70)
+    { const f = P.getError; P.getError = function () { return D.on ? f.call(this) : 0; }; }
+    // (and on a frame not drawn renderer.render itself is not run, as tools/story_play.js has done since #51: without its
+    // draw calls it still culled, sorted and set the state of every pass, which on 9 December 2026 was most of a frame
+    // of tools/guide_way.js, 0.4 s of 0.5. What the game reads of a render goes on: the world's matrices brought up to
+    // date, and every onBeforeRender of a thing the camera's layers see called as the render would. A render called from
+    // one of those (a mirror's) is skipped whole. A cube taken of the scene (hero.js probe) is drawn whatever the frame
+    // it falls in: it is kept for the beat, and a cube left empty in a frame not drawn hid issue 203 from every check)
+    addEventListener('three-ready', () => {
+      const T = window.THREE, W = T.WebGLRenderer, plain = T.Object3D.prototype.onBeforeRender, C = T.CubeCamera;
+      let inside = false;
+      const replay = (r, scene, camera) => {
+        inside = true;
+        try {
+          scene.traverseVisible(o => {
+            if (o.onBeforeRender === plain || !o.onBeforeRender || !camera.layers.test(o.layers)) return;
+            o.onBeforeRender(r, scene, camera, o.geometry, Array.isArray(o.material) ? o.material[0] : o.material, null);
+          });
+        } finally { inside = false; }
+      };
+      T.WebGLRenderer = class extends W {
+        constructor(...a) {
+          super(...a);
+          const render = this.render;
+          this.render = (scene, camera) => {
+            if (D.on || !scene || !camera) return render.call(this, scene, camera);
+            if (scene.matrixWorldAutoUpdate !== false) scene.updateMatrixWorld();
+            if (camera.parent === null && camera.matrixWorldAutoUpdate !== false) camera.updateMatrixWorld();
+            if (!inside) replay(this, scene, camera);
+          };
+        }
+      };
+      if (C && C.prototype.update) { const up = C.prototype.update; C.prototype.update = function (...a) { const was = D.on; D.on = true; try { return up.apply(this, a); } finally { D.on = was; } }; }
+    }, { once: true });
   }, n);
 }
 async function whole(p, fn) {

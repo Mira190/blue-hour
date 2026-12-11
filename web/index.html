@@ -982,7 +982,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 }
 /* touch controls; while someone is talking to you they step aside, so the words aren't under the stick and the buttons */
 .g-touch { position: absolute; inset: auto 0 0 0; height: 190px; pointer-events: none; }
-.game-stage:has(.g-dialog:not([hidden])) .g-touch { display: none; }
+.game-stage:has(.g-dialog:not([hidden]):not(.free):not(.cut)) .g-touch { display: none; } /* (a call said hands-free is heard while the player walks: the stick stays, under its subtitle) */
 .g-touch > * { pointer-events: auto; }
 #gt-joy { position: absolute; left: max(18px, env(safe-area-inset-left, 0px)); bottom: 24px; width: 120px; height: 120px; border-radius: 50%; touch-action: none;
   background: rgba(6, 10, 18, 0.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid var(--line-2); }
