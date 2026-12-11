@@ -351,9 +351,13 @@ window.OEPursuit = (function () {
       // (on the move, close is a time, as drivers judge a car on their tail: under GAP s behind it, and on its bumper under
       // TIGHT s or inside BUMPER m; 13 m behind a taxi at 5 m/s is a queue's gap, at 12 m/s it is following)
       const gapT = d / Math.max(1, Math.abs(s.v));
-      if (!moving) { if (me.mode === 'car' && d < TAIL.bumper) st.sus += TAIL.still * dt; } // (stood in a queue or at a light, anyone is behind someone: only pulled up on its bumper does it count; a jam's 40 s at 13 m filled the meter)
-      else if (me.mode === 'car' && moving && (gapT < TAIL.tight || d < TAIL.bumper)) st.sus += TAIL.inside[T2] * dt;
-      else if (me.mode === 'car' && moving && gapT < TAIL.gap) st.sus += TAIL.rise[T2] * (1 - (gapT - TAIL.tight) / (TAIL.gap - TAIL.tight)) * dt;
+      // (and only behind it, going its way: a taxi turned back on a new way round a jam, driving past you head on, is not
+      // being followed; read so, it was 'on your bumper' as it passed, the phone's run of 11 December)
+      const behind = me.mode === 'car' && ((me.x - s.x) * Math.sin(s.h) + (me.y - s.y) * Math.cos(s.h)) < 0 && Math.cos(ang(me.h - s.h)) > 0.5;
+      if (!behind) st.sus -= TAIL.fall * dt;
+      else if (!moving) { if (d < TAIL.bumper) st.sus += TAIL.still * dt; } // (stood in a queue or at a light, anyone is behind someone: only pulled up on its bumper does it count; a jam's 40 s at 13 m filled the meter)
+      else if (gapT < TAIL.tight || d < TAIL.bumper) st.sus += TAIL.inside[T2] * dt;
+      else if (gapT < TAIL.gap) st.sus += TAIL.rise[T2] * (1 - (gapT - TAIL.tight) / (TAIL.gap - TAIL.tight)) * dt;
       else st.sus -= TAIL.fall * dt;
       st.sus = clamp(st.sus, 0, 1); st.peak = Math.max(st.peak, st.sus);
       if (st.sus >= 1) return end('lost', 'made');

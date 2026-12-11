@@ -53,7 +53,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   await p.waitForFunction(() => { const g = window.__game; return g.vlib.carsFull && g.myCar() && g.pursuit() && g.bike(); }, null, { timeout: 600000, polling: 1000 });
   // (the page's own helpers, kept on window for each step below)
   // (shorter trips than the walk's, for the check's time: the rules are the same)
-  await p.evaluate(s => { window.STEP = s; const T = window.__game.pursuit().TAIL; T.trip[0] = 300; T.trip[1] = 650; }, +(process.env.STEP || 0.2));
+  await p.evaluate(s => { window.STEP = s; const T = window.__game.pursuit().TAIL; T.trip[0] = 260; T.trip[1] = 480; }, +(process.env.STEP || 0.2));
   await p.evaluate(() => {
     const g = window.__game;
     const P0 = { x: g.player.x, y: g.player.y, z: g.player.z, h: g.player.h };
@@ -188,7 +188,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       // driver tailing by the book waits there instead and comes up again, which the harness does not play, so those reds
       // are counted and not passed on; the case of reds run behind it is played below)
       await p.evaluate(() => { const S = window.__game.pursuit(), j = S.jolt; window.__reds = 0; window.__jolt0 = j; S.jolt = (k, w) => (k === 'red' ? void window.__reds++ : j(k, w)); });
-      const r = await playOn('tail', 'window.__pp.tailing()');
+      const r = await playOn('tail', 'window.__pp.tailing()', 600); // (a jam on the way in the rain held a 550 m trip past 400 s, crawling all the while)
       const reds = await p.evaluate(() => { const S = window.__game.pursuit(); S.jolt = window.__jolt0; window.__back = null; return window.__reds; });
       console.log(`     (reds the harness set your car through, not counted: ${reds})`);
       if (judge('tail, followed at 28 m', r, 'won:seen')) {
