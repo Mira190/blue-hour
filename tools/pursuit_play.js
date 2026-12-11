@@ -68,7 +68,8 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         const S = g.pursuit(), j = S.job;
         if (!j) return false;
         const D = j.o.drv, s = D.st, m = g.myCar(), st = m.D.st, q = {};
-        if (s.s - back < 0 && back > 0 && Math.hypot(st.x - s.x, st.y - s.y) < 60) { Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); return true; } // (stood where it is: left with its speed it coasted into the taxi, whose new way round a jam began where it stood, main's run 1352) // (not yet `back` m along its way: your car stays where it was, behind it, rather than set down at its way's start beside it)
+        // (its way begun less than `back` m ago, at a tail's start or a new way round a jam: set down behind the way's start along
+        // its heading, below, and driven on from there; held still there, the taxi turned the first corner out of sight)
         const at = Math.max(0, s.s - back);
         D.path.at(at, q);
         // (its way begun less than `back` m ago and your car far: set down behind the way's start along its heading, never at
