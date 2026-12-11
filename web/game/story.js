@@ -1466,7 +1466,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     const rings = () => { const P = st.ep && st.ep.prologue; return !!(P && P.after && !st.rang && L(P.lines).length); };
     function resume(late) {
       const fr = st.fr;
-      st.phase = 'after'; st.t = 0; st.beat = ''; st.late = !!late;
+      st.phase = 'after'; st.t = 0; st.beat = ''; st.late = !!late; st.afterQ = [];
       veil.classList.remove('on'); ctx.stage.classList.remove('story-stop', 'story-walk-ask');
       shutter.classList.remove('on'); finder.classList.remove('on'); camBtn.classList.remove('on', 'up'); st.cam = false; keysHint(false); aimAt(null); goal(''); if (ctx.here) ctx.here(null);
       if (st.teach) teach(null); // (a Stop run out with the camera untaught: the card goes with it, and comes again with the frame)
@@ -1487,7 +1487,11 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       // reading pace, so not by a clock of its own), and the after-lines and the next goal wait for it. Not in the film,
       // not over the Stop's turn round you; a case taken up at a later frame does not see it, nor the walk
       const dropDue = !late && st.fi === 0 && !st.dropped, NAME_MS = 2500 + 1300;
-      const sayAfter = from => { said.forEach((line, i) => later(from + i * 4200, () => ctx.toast(esc(line)))); return from / 1000 + Math.max(0, said.length - 1) * 4.2 + (said.length ? 0.6 : 0); };
+      // (on the story's own clock, as the wait for the next frame is: a timer of the wall's let the lines come and go on a
+      // page drawn slower than real time while the story's clock had seconds yet to run before the next goal, and the street
+      // stood with nothing on it for six of the game's seconds after frames 2, 3 and 5 on the medium tier, main's run 1626.
+      // A slow device's page is the same page: tick shows each line when its time comes)
+      const sayAfter = from => { const t0 = st.t; st.afterQ = said.map((line, i) => ({ t: t0 + (from + i * 4200) / 1000, line })); return from / 1000 + Math.max(0, said.length - 1) * 4.2 + (said.length ? 0.6 : 0); };
       const dropNow = () => {
         st.dropFn = null;
         if (st.dropped || st.phase !== 'after' || st.fi !== 0) return;
@@ -1743,7 +1747,9 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         }
         markTick(dt);
         if (leftS <= 0 && !st.meet && (st.beat === 'seek' || st.beat === 'shoot' || st.beat === 'still')) resume(true); // (not while they walk to each other, nor once they have met)
-      } else if (st.phase === 'after' && st.dropFn && st.t > st.dropBy) { st.dropFn(); // (the story's name, once: resume)
+      }
+      if (st.afterQ && st.afterQ.length && st.phase === 'after') { while (st.afterQ.length && st.t >= st.afterQ[0].t) ctx.toast(esc(st.afterQ.shift().line)); } // (the after-lines, on the story's clock: resume sayAfter)
+      if (st.phase === 'after' && st.dropFn && st.t > st.dropBy) { st.dropFn(); // (the story's name, once: resume)
       } else if (st.phase === 'after' && st.t > st.wait && (st.t > st.wait + 20 || afterSaid())) { // (the next frame's words once the last frame's are said: never two frames' words at once)
         if (st.late) { st.phase = 'go'; approach(); }
         else if (st.fi === 0 && rings()) { // the office rings, now that time runs again: who you are, why this kerb, and the one odd thing about the job
