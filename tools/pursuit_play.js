@@ -122,10 +122,26 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
 
   // ================================================================ tail a taxi
   // the phone rung with a taxi ahead, answered, followed: returns the start's record
+  // (each case begins as a player would begin it: whatever was being said read to its end, the last pursuit cleared, your
+  // car behind a taxi; and where the call is answered and no tail starts because the taxi it rang for has since left the
+  // traffic (pursuit.js answer: "gone before"), another taxi, three times at most, each time's reason kept. On the runners
+  // the case after a won tail failed so, "following did not start a tail", the won tail's reveal still on the screen)
   async function tailStart(label) {
+    const tried = [];
+    for (let k = 0; k < 3; k++) {
+      const r = await tailOnce(label);
+      if (!r.why) return r;
+      tried.push(r.why + (r.st ? ' ' + JSON.stringify(r.st) : ''));
+      if (r.why !== 'following did not start a tail' && r.why !== 'the phone did not ring with the taxi ahead') break;
+    }
+    fail(`${label}: ${tried.join('; then ').slice(0, 500)}`);
+    return null;
+  }
+  async function tailOnce(label) {
+    await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 80 && g.dlg.open; i++) { if (g.dlg.hasChoices) g.dlg.choose(0); else g.dlg.next(); g.advance(0.1); } });
     await pp('clear');
     const at = await pp('behindTaxi', 30);
-    if (!at) { fail(`${label}: no taxi of the traffic on the move to set your car behind`); return null; }
+    if (!at) return { why: 'no taxi of the traffic on the move to set your car behind' };
     const r = await p.evaluate(async () => {
       const g = window.__game, S = g.pursuit();
       if (!S.offer()) return { why: 'the phone did not ring with the taxi ahead' };
@@ -141,10 +157,9 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       g.dlg.choose(0);
       g.advance(0.2);
       const j = S.job;
-      if (!j) return { why: 'following did not start a tail', st: S.state.events.slice(-3) };
+      if (!j) return { why: 'following did not start a tail', st: S.state.events.slice(-3).map(e => e.k) };
       return { lines, miss: S.state.miss, back: !!j.o.back, driver: !!j.o.driver, taken: true, name: j.name, dest: S.state.dest, trip: S.state.trip, tier: S.state.tier };
     });
-    if (r.why) { fail(`${label}: ${r.why} ${JSON.stringify(r).slice(0, 300)}`); return null; }
     return r;
   }
   // played on, a step at a time, `fn` (your part) between steps, until it ends or `limit` s of the world have gone
