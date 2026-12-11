@@ -92,6 +92,9 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** `car_rail`, from 9 December 2026 (docs/CHECKS.md, "The ride's long poles"), until 10 December.
 - **Enforced by:** static `mutants` (`tools/check_mutants.py --listed`: a counterexample for every check) and
   `.github/workflows/mutants.yml` (runs them).
+- **What the live check then found (11 December):** from the pavement a car took a rail's lower bar into its bonnet at
+  0.40 m: `nav.pushFence` pushed a body only from a walker's knee (0.4 m) up. A car's body now starts at its underside
+  (`cars.js` BODY_LOW, 0.15 m); car_rail 125 drives, none through.
 
 ### L09 A check whose input can be absent passes on nothing
 - **Cause:** static `budget` checks only the plays kept in this clone (`.git/oe-budget`). A fresh clone or a runner has
