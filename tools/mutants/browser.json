@@ -258,22 +258,22 @@
   ]
  },
  {
-  "name": "walk.row",
+  "name": "walk.setout",
   "check": "walk",
   "part": "walk1",
-  "why": "the title's Walk Shibuya row without its words",
+  "why": "Set out on the walk's page starts nothing: the title's second way in is a dead end",
   "edits": [
    {
     "file": "web/game/walk.js",
-    "old": "`<span>${OEI18n.t('walk.title')}</span><small>${OEI18n.t('walk.go.sub')}</small><kbd>↵</kbd>`",
-    "new": "`<span></span><small></small><kbd>↵</kbd>`"
+    "old": "      ctx.start(spec, { cont });",
+    "new": "      void spec;"
    }
   ]
  },
  {
   "name": "guide.float",
   "check": "guide",
-  "part": "guide1",
+  "part": "guide4",
   "why": "the guide set 20 cm over the ground he walks on: floating along his way (issue 257's class)",
   "edits": [
    {

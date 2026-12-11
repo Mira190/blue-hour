@@ -1141,6 +1141,7 @@ rm -rf "$OUT/keep"
     st answers answers "every harness answers in the dialogue box through tools/answer.js, past hud.js's 350 ms guard (main's walk2, Nagi then Saki)" '^FAIL|Error' python3 tools/answer_check.py
     st takeover takeover "a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)" '^FAIL|Error' node tools/takeover_unit.js
     st watch watch "the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else" '^FAIL' node tools/watch_unit.js
+    st telemetry telemetry_local "only a published page a person opened reaches the project's telemetry: no checkout, automated browser or debug page (docs/LESSONS.md L27)" '^FAIL' node tools/telemetry_local_unit.js
     st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js
     st locals locals "the street's regulars: their routines, every line in three languages, what they remember and say back, each reaction once" '^FAIL' node tools/locals_unit.js
     st happen happen "the street's small happenings: rare, in their hour and place, each played through, a kindness told to the regulars" '^FAIL' node tools/happen_unit.js

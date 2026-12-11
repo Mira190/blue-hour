@@ -1,0 +1,49 @@
+# The weekly digest (docs/LEARNING.md): the learning loop's findings as a short ranked list of work, made without anyone
+# asking. The failure ledger brought up to date from the runs (tools/mine_failures.py), main's latest run, the latest
+# counterexample run, the metrics ledger's held regressions and the players' funnel as last written (tools/players.py
+# reads PostHog where a key is: a session; a runner has none), ranked by tools/digest.py. The result is pushed to the
+# branch check-digest (docs/DIGEST.md, docs/FAILURES.md and their data); nothing else is written anywhere.
+name: Digest
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 5 * * 1'
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: digest
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: The runs read before
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/blue-hour-mine
+          key: mine-${{ github.run_id }}
+          restore-keys: mine-
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export MINE_REPO="$GITHUB_REPOSITORY"
+          python3 tools/mine_failures.py
+          git fetch -q --depth 1 origin check-metrics 2>/dev/null && git show FETCH_HEAD:metrics.jsonl > "$RUNNER_TEMP/metrics.jsonl" || true
+          python3 tools/digest.py --ledger "$RUNNER_TEMP/metrics.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir out && cp docs/DIGEST.md docs/digest.json docs/FAILURES.md docs/failures.json out/
+          echo '{ "git": { "deploymentEnabled": false } }' > out/vercel.json
+          cd out
+          git init -q -b check-digest
+          git add -A
+          git -c user.name=Mira190 -c user.email=163523387+Mira190@users.noreply.github.com commit -q \
+            -m "The week's digest at ${GITHUB_SHA:0:8}" -m "The learning loop's findings ranked, and the failure ledger they come from (tools/digest.py, docs/LEARNING.md)."
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" check-digest
