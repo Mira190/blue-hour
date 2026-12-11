@@ -1127,6 +1127,30 @@ pavement); the crowd in the Scramble's carriageway in the traffic's turns, 0.1 a
 `footways` (`footway_clear.py --check`) fails on a footway left along a road inside its carriageway where it could stand
 off it; its counterexample `static.footways` puts the pavement south of the Scramble back where the data had it.
 
+### A stray in the road as the cars' green begins (December 2026)
+
+After that, the roads target still failed at random on its count of the Scramble's own walkers off the walk in its road in
+the traffic's turns: 19 walker-seconds one run and none the next on the same commit, 224, 12 and 14 on another branch.
+`tools/junction_flow.js` and `tools/road_strollers.js` put a place, a phase and a 30-second history on each. Most were a
+stroller still in arm 0's lane behind the western stop line (332,-996) as the cars' green came; the rest were lingerers at
+a kerb's rail within the road's 0.3 m slack. A count over minutes of play depends on where the walk's end happens to find
+someone, so `tools/stray_clear.js` makes the case each time the same way. As each in-arm's green begins, a walker of the
+crowd is set down 4 m behind its stop line, 1.7 m into the lane. Before the fix they stood there 10, 12, 14 and 36 s.
+Three faults in `actors.js` `offWalk` made that:
+
+- It waited 3 s before squeezing and 8 s before looking for a way out.
+- It looked only 4 m off. The northern arm is wider than that, so the walker headed for a kerb of the box and stayed in the lane.
+- It took a place across a kerb's rail as a way out.
+- And once sent, it went at a waiter's shuffle, half a metre a second.
+
+Now it squeezes after half a second, looks after one, out to 8 m every 22.5 degrees, and takes only a place reached with
+nothing solid on the way (the step's own `solidR`, every half metre). It then goes at a crosser's pace (`xSpeed`).
+Off the road in 3 to 6 s on each arm.
+
+The flow check's limit is now on the case's bound, not on chance: no walker of the Scramble's own off the walk in its
+road for more than 20 s at a stretch (`STRAY_RUN`). The total is still printed. `stray_clear` (8 s an arm) runs in the
+roads target. Its counterexample `roads.stray_shuffle` puts the shuffle back.
+
 ## Not done, and why
 
 - **The mounds beside the streets at the embankment** are the survey's ground, left as it is by `street_ground.py`
