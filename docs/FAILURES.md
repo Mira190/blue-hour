@@ -1,6 +1,6 @@
 # The checks' failures
 
-Written by `python3 tools/mine_failures.py` from every run of `.github/workflows/checks.yml` (1849 runs, 2026-11-16 to 2026-12-12; made 2026-12-12T12:39Z). Do not edit by hand: run it again. Why it exists:
+Written by `python3 tools/mine_failures.py` from every run of `.github/workflows/checks.yml` (1849 runs, 2026-11-16 to 2026-12-12; made 2026-12-12T12:43Z). Do not edit by hand: run it again. Why it exists:
 docs/LEARNING.md, "Mine the failures". The data behind it is `docs/failures.json`.
 
 A **flake** is a shard that failed and passed on the same commit (a re-run of the job, or another run of the
@@ -70,7 +70,6 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `ride` | ride ride from boarding to setting down N s, stopped N s | 25 | 1 | ride, ride1 | 12 | 14 | 2026-12-12 | b278fca623 (2 commits; last: b278fca6 Merge car-radio: a car radio on the walk, four stations of it); **relapsed 10 times on main** |
 | `guide` | guide fN-hachiko-to-lift | 25 | 0 | guide1, guide4 | 6 | 13 | 2026-12-12 | 1e7f2c039a (7 commits; last: 1e7f2c03 Merge gate-cap: the draw gate counts every program new to the); **relapsed 11 times on main** |
 | `ride` | ride car_rail: N of N drives the rails had to stop ended with a rail inside the car | 22 | 0 | ride2 | 14 | 2 | 2026-12-12 | debc216b1a (53 commits; last: debc216b Merge ground-before-level: before a hero level is shown, the ); **relapsed 1 times on main** |
-| `clip` | clip | 18 | 0 | clip | 4 | 14 | 2026-12-11 | 5f91dd060f (16 commits; last: 5f91dd06 Merge claude/serene-keller-zjg5lp: a phone's lost context rel); **relapsed 5 times on main** |
 | `guide` | guide fN-lift-to-tanaka | 18 | 0 | guide1, guide5 | 6 | 7 | 2026-11-30 | 97da37aa5f (3 commits; last: 97da37aa Merge gate-full: the draw gate counts a transparent double-si); **relapsed 5 times on main** |
 | `walk` | walk NxN, its third part: a fare: nobody hailed | 18 | 4 | walk4 | 14 | 3 | 2026-12-09 | 5c6b04dfc3 (2 commits; last: 5c6b04df Merge main-red-6: the walk's hailer waits out its warm-up on ); **relapsed 1 times on main** |
 | `walk` | walk NxN: seated, you are not on anything drawn | 18 | 0 | walk2 | 9 | 6 | 2026-12-07 | d86e317f74 (19 commits; last: d86e317f Merge air: a light check through the towers' warning lights, ); **relapsed 4 times on main** |
@@ -79,7 +78,6 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `pursuit` | pursuit tail, followed at N m: never ended in N s | 17 | 1 | pursuit | 11 | 4 | 2026-12-12 | f36542a5b1 (15 commits; last: f36542a5 Merge branch-passes-2: each branch shard takes its own check'); **relapsed 3 times on main** |
 | `roads` | roads the ScrambleQs turns, N at a time and N at most | 17 | 0 | roads | 6 | 3 | 2026-12-12 | 8edf0eacd4 (91 commits; last: 8edf0eac Merge walk-drawn-tiles: the walk stands on the city's tiles a); **relapsed 1 times on main** |
 | `pursuit` | pursuit tail, followed at N m: ended lost:made, not won:seen | 14 | 1 | pursuit | 7 | 1 | 2026-12-11 | 5227bd112a (22 commits; last: 5227bd11 Merge rail-fast: car_rail's page runs its frames without thei) |
-| `ride` | ride | 13 | 2 | ride1, ride2, ride3, ride4 | 9 | 2 | 2026-12-12 | 86f388dbf1 (10 commits; last: 86f388db Merge station-ginza: the Ginza line's M-arch station opened t); **relapsed 1 times on main** |
 | `ride` | ride the street's regulars: the press offered Q did not pick it up | 13 | 2 | ride2 | 11 | 1 | 2026-12-07 | b7ac59665a (3 commits; last: b7ac5966 Merge fare-taxi: the walk's fare beat takes the taxi it stand) |
 | `budget` | budget error: at N talk(s) the speaker's face was covered | 12 | 2 | budget1, budget2, budget3 | 4 | 0 | 2026-12-11 |  |
 | `launch` | launch every storage key in web/ is the page's own, bh-* | 12 | 0 | launch | 7 | 2 | 2026-12-06 | d9445237f6 (7 commits; last: d9445237 Merge shift: a night shift behind the corner shop's counter, ) |
@@ -87,6 +85,7 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `story` | story frame N: GPU memory, MB N over N at BEAT | 11 | 0 | story | 1 | 11 | 2026-11-29 | f077f1ce38 (4 commits; last: f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in); **relapsed 10 times on main** |
 | `walk` | walk NxN, its third part: pursuits: no taxi on the move to set your car behind | 11 | 4 | walk4 | 9 | 0 | 2026-12-12 |  |
 | `bake` | bake map: the set-up's output changed: rebake with `node PATH` | 11 | 0 | mem | 9 | 1 | 2026-12-12 | 13dbb94999 (70 commits; last: 13dbb949 Merge rail-window: the saloons' windows the brightest thing o) |
+| `clip` | clip walkers inside a building's wall | 10 | 0 | clip | 2 | 9 | 2026-11-17 | b398f9ad8e (7 commits; last: b398f9ad Merge main-green-2: a mustered walker leaves the scramble's c) |
 | `guide` | guide | 10 | 0 | guide, guide1 | 3 | 8 | 2026-11-24 | b16ac0440f (63 commits; last: b16ac044 Merge cam-wall-217: the chase camera brought in front of a so); **relapsed 3 times on main** |
 | `walk` | walk NxN: E | 10 | 0 | walk1, walk2 | 5 | 6 | 2026-12-11 | 4a61ec295b (27 commits; last: 4a61ec29 Merge footway-road: footways moved out of the surveyed carria); **relapsed 4 times on main** |
 | `story` | story error: at N talk(s) the speaker's face was covered | 10 | 0 | story1, story2, story3 | 2 | 0 | 2026-11-30 |  |
@@ -100,23 +99,24 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `gl` | gl as a N-unit GPU: load and title: counted N as it compiled, linked with N, in MeshStanda | 9 | 0 | gl | 1 | 9 | 2026-11-23 | b3388f0e18 (5 commits; last: b3388f0e Merge fix-batch-190: a batch's two textures counted among a p) |
 | `mem` | mem N of N frames over the caps: Ns N ms: draws N programs new to the screen | 9 | 1 | mem | 8 | 1 | 2026-12-12 | 61e676d815 (20 commits; last: 61e676d8 Merge red817: the guide counts a point of his way he has gone) |
 | `story` | story the last card was not reached | 8 | 0 | story | 2 | 7 | 2026-11-18 | b08d303f74 (14 commits; last: b08d303f Merge claude/vigilant-edison-f2a3xw: tools/heli_flight.js's f); **relapsed 2 times on main** |
-| `mem` | mem | 8 | 1 | mem | 5 | 3 | 2026-12-12 | b53c3a5710 (3 commits; last: b53c3a57 Merge flaky-mem-159-141: the memory check reads one state on ); **relapsed 2 times on main** |
 | `story` | story frame N: textures, MB N over N at BEAT | 8 | 0 | story, story1, story2, story3 | 5 | 2 | 2026-11-29 | f4d597eb02 (2 commits; last: f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, i) |
 | `walk` | walk NxN: a fare: nobody hailed | 8 | 0 | walk2 | 3 | 6 | 2026-12-09 | 55667d79e9 (8 commits; last: 55667d79 Merge rail-cars: the cars' LED destinations in their own lamp); **relapsed 4 times on main** |
 | `walk` | walk NxN, its third part: the shop board on the walk: standing true, moved when walked thr | 8 | 2 | walk4 | 6 | 3 | 2026-12-06 | 0d6ba0d954 (15 commits; last: 0d6ba0d9 Merge main-red-7: main's walk2 red at 05f310f5, cause by caus) |
 | `ride` | ride from N, N: rail at the door | 8 | 0 | ride2 | 5 | 2 | 2026-12-12 | 71aea039c3 (7 commits; last: 71aea039 Merge verify-verifiers: a counterexample for every check, car) |
 | `pursuit` | pursuit tail, followed at N m: ended lost:gone, not won:seen | 8 | 0 | pursuit | 5 | 2 | 2026-12-11 | 3a222e1495 (36 commits; last: 3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while ) |
-| `story` | story | 7 | 0 | story, story1 | 2 | 6 | 2026-12-11 | b695ef8bb8 (7 commits; last: b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04); **relapsed 4 times on main** |
 | `shibuya:` | shibuya: GPU peak N MB | 7 | 0 | mem | 4 | 3 | 2026-12-12 | 50dfe9ad73 (11 commits; last: 50dfe9ad Merge cast-after-end: under the last card tonight's people go); **relapsed 2 times on main** |
 | `audio` | audio the tunes' levels | 7 | 0 | audio | 3 | 4 | 2026-11-24 | 1197a2c784 (3 commits; last: 1197a2c7 Merge fix-tune-levels: tools/tune_levels.js decodes the cue i) |
 | `roads` | roads the street watched | 7 | 0 | roads | 4 | 3 | 2026-12-04 | 11a18561f2 (6 commits; last: 11a18561 Merge walk-faults-5: hero levels' glass held by the solids (2); **relapsed 2 times on main** |
 | `mem` | mem N of N frames over the caps: Ns N ms: reads N programs' first use | 7 | 0 | mem | 5 | 0 | 2026-12-12 |  |
 | `in` | in PATH is not as the style sheets make it: pythonN PATH --write | 7 | 0 | static | 5 | 0 | 2026-12-06 |  |
 | `ride` | ride a fare: at the wheel of a taxi for hire, nobody of the crowd ahead comes to the kerb  | 7 | 1 | ride2, ride4 | 7 | 0 | 2026-12-12 |  |
+| `ride` | ride | 7 | 2 | ride2 | 7 | 1 | 2026-12-12 | 87ace827d3 (5 commits; last: 87ace827 Merge cam-ceiling: the passage's corridor cut square at its m) |
 | `walk` | walk NxN, its third part: E | 7 | 1 | walk4 | 5 | 2 | 2026-12-12 | d6ab10cbd1 (21 commits; last: d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them,); **relapsed 1 times on main** |
 | `audio` | audio touched first on the title: aerial: N pieces of music at once | 7 | 1 | audio | 6 | 2 | 2026-12-07 | 61165804e3 (6 commits; last: 61165804 Merge seat-facing: the seated legs laid the way the body face) |
 | `walk` | walk NxN: seated, at the first frame you are not on anything drawn | 7 | 0 | walk2 | 5 | 1 | 2026-12-09 | 4ec0aea08d (2 commits; last: 4ec0aea0 Merge hail-spread: a hail no longer hinges on one draw) |
-| `astc` | astc | 6 | 0 | astc | 2 | 5 | 2026-12-11 | c5f651762a (4 commits; last: c5f65176 Merge fix-mates-umbrella: a friend with an umbrella of their ) |
+| `story` | story | 6 | 0 | story, story1 | 1 | 6 | 2026-11-20 | b695ef8bb8 (7 commits; last: b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04); **relapsed 4 times on main** |
+| `mem` | mem | 6 | 0 | mem | 3 | 3 | 2026-12-12 | b53c3a5710 (3 commits; last: b53c3a57 Merge flaky-mem-159-141: the memory check reads one state on ); **relapsed 2 times on main** |
+| `ride` | ride no line: ## | 6 | 0 | ride1, ride2, ride3, ride4 | 3 | 1 | 2026-12-11 | 86f388dbf1 (10 commits; last: 86f388db Merge station-ginza: the Ginza line's M-arch station opened t) |
 | `pursuit` | pursuit tail, followed: no taxi of the traffic on the move to set your car behind | 6 | 0 | pursuit | 5 | 1 | 2026-12-11 | 3a222e1495 (56 commits; last: 3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while ) |
 | `story` | story error: frame N: in the light with the camera down for N s, the words said name no co | 6 | 0 | story1, story2 | 1 | 0 | 2026-12-11 |  |
 | `roads` | roads IndexError: list index out of range | 6 | 0 | static | 2 | 0 | 2026-12-12 |  |

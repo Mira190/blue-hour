@@ -1,5 +1,5 @@
 {
- "made": "2026-12-12T12:39Z",
+ "made": "2026-12-12T12:43Z",
  "runs": 1849,
  "from": "2026-11-16T08:33:44Z",
  "to": "2026-12-12T12:28:17Z",
@@ -476,27 +476,6 @@
    "relapses": 1
   },
   {
-   "step": "clip",
-   "signature": "clip",
-   "n": 18,
-   "flaky": 0,
-   "shards": [
-    "clip"
-   ],
-   "branches": 4,
-   "on_main": 14,
-   "first": "2026-11-16T11:03:35Z",
-   "last": "2026-12-11T03:30:27Z",
-   "example": "FAIL clip   (walkers inside a building's wall; see /home/runner/work/_temp/check/clip.log; the first run /home/runner/work/_temp/check/clip-first.log)",
-   "fix": {
-    "passed": "5f91dd060f",
-    "at": "2026-11-21T16:18:18Z",
-    "commits": 16,
-    "last": "5f91dd06 Merge claude/serene-keller-zjg5lp: a phone's lost context reloads lighter and never from a tab put away; a page"
-   },
-   "relapses": 5
-  },
-  {
    "step": "guide",
    "signature": "guide fN-lift-to-tanaka",
    "n": 18,
@@ -667,30 +646,6 @@
   },
   {
    "step": "ride",
-   "signature": "ride",
-   "n": 13,
-   "flaky": 2,
-   "shards": [
-    "ride1",
-    "ride2",
-    "ride3",
-    "ride4"
-   ],
-   "branches": 9,
-   "on_main": 2,
-   "first": "2026-12-04T01:19:53Z",
-   "last": "2026-12-12T09:43:18Z",
-   "example": "FAIL ride      (see /home/runner/work/_temp/check/ride-rails.log)",
-   "fix": {
-    "passed": "86f388dbf1",
-    "at": "2026-12-09T20:14:40Z",
-    "commits": 10,
-    "last": "86f388db Merge station-ginza: the Ginza line's M-arch station opened to view, its platform through the band, lit after d"
-   },
-   "relapses": 1
-  },
-  {
-   "step": "ride",
    "signature": "ride the street's regulars: the press offered Q did not pick it up",
    "n": 13,
    "flaky": 2,
@@ -826,6 +781,27 @@
     "at": "2026-12-12T05:17:51Z",
     "commits": 70,
     "last": "13dbb949 Merge rail-window: the saloons' windows the brightest thing on a car's side after dark"
+   },
+   "relapses": 0
+  },
+  {
+   "step": "clip",
+   "signature": "clip walkers inside a building's wall",
+   "n": 10,
+   "flaky": 0,
+   "shards": [
+    "clip"
+   ],
+   "branches": 2,
+   "on_main": 9,
+   "first": "2026-11-16T11:03:35Z",
+   "last": "2026-11-17T01:46:12Z",
+   "example": "FAIL clip   (walkers inside a building's wall; see /home/runner/work/_temp/check/clip.log; the first run /home/runner/work/_temp/check/clip-first.log)",
+   "fix": {
+    "passed": "b398f9ad8e",
+    "at": "2026-11-17T02:15:07Z",
+    "commits": 7,
+    "last": "b398f9ad Merge main-green-2: a mustered walker leaves the scramble's crowd, the gl probe asks in batches, the story keep"
    },
    "relapses": 0
   },
@@ -1097,27 +1073,6 @@
    "relapses": 2
   },
   {
-   "step": "mem",
-   "signature": "mem",
-   "n": 8,
-   "flaky": 1,
-   "shards": [
-    "mem"
-   ],
-   "branches": 5,
-   "on_main": 3,
-   "first": "2026-11-18T11:57:10Z",
-   "last": "2026-12-12T09:43:18Z",
-   "example": "FAIL mem       (see /home/runner/work/_temp/check/mem.log)",
-   "fix": {
-    "passed": "b53c3a5710",
-    "at": "2026-11-21T23:28:33Z",
-    "commits": 3,
-    "last": "b53c3a57 Merge flaky-mem-159-141: the memory check reads one state on a phone and the loader's own upload on a desktop ("
-   },
-   "relapses": 2
-  },
-  {
    "step": "story",
    "signature": "story frame N: textures, MB N over N at BEAT",
    "n": 8,
@@ -1224,28 +1179,6 @@
     "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen"
    },
    "relapses": 0
-  },
-  {
-   "step": "story",
-   "signature": "story",
-   "n": 7,
-   "flaky": 0,
-   "shards": [
-    "story",
-    "story1"
-   ],
-   "branches": 2,
-   "on_main": 6,
-   "first": "2026-11-17T08:24:02Z",
-   "last": "2026-12-11T03:30:27Z",
-   "example": "FAIL story     (see /home/runner/work/_temp/check/story.log)",
-   "fix": {
-    "passed": "b695ef8bb8",
-    "at": "2026-11-20T05:06:13Z",
-    "commits": 7,
-    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
-   },
-   "relapses": 4
   },
   {
    "step": "shibuya:",
@@ -1360,6 +1293,27 @@
    "relapses": 0
   },
   {
+   "step": "ride",
+   "signature": "ride",
+   "n": 7,
+   "flaky": 2,
+   "shards": [
+    "ride2"
+   ],
+   "branches": 7,
+   "on_main": 1,
+   "first": "2026-12-04T01:19:53Z",
+   "last": "2026-12-12T09:43:18Z",
+   "example": "FAIL ride      (see /home/runner/work/_temp/check/ride-rails.log)",
+   "fix": {
+    "passed": "87ace827d3",
+    "at": "2026-12-05T05:31:35Z",
+    "commits": 5,
+    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)"
+   },
+   "relapses": 0
+  },
+  {
    "step": "walk",
    "signature": "walk NxN, its third part: E",
    "n": 7,
@@ -1423,23 +1377,69 @@
    "relapses": 0
   },
   {
-   "step": "astc",
-   "signature": "astc",
+   "step": "story",
+   "signature": "story",
    "n": 6,
    "flaky": 0,
    "shards": [
-    "astc"
+    "story",
+    "story1"
    ],
-   "branches": 2,
-   "on_main": 5,
-   "first": "2026-11-23T06:15:36Z",
-   "last": "2026-12-11T03:30:27Z",
-   "example": "FAIL astc      (see /home/runner/work/_temp/check/astc.log)",
+   "branches": 1,
+   "on_main": 6,
+   "first": "2026-11-17T08:24:02Z",
+   "last": "2026-11-20T04:26:00Z",
+   "example": "FAIL story     (see /home/runner/work/_temp/check/story.log)",
    "fix": {
-    "passed": "c5f651762a",
-    "at": "2026-11-23T09:17:03Z",
-    "commits": 4,
-    "last": "c5f65176 Merge fix-mates-umbrella: a friend with an umbrella of their own stands an umbrella's room from the leader; the"
+    "passed": "b695ef8bb8",
+    "at": "2026-11-20T05:06:13Z",
+    "commits": 7,
+    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
+   },
+   "relapses": 4
+  },
+  {
+   "step": "mem",
+   "signature": "mem",
+   "n": 6,
+   "flaky": 0,
+   "shards": [
+    "mem"
+   ],
+   "branches": 3,
+   "on_main": 3,
+   "first": "2026-11-18T11:57:10Z",
+   "last": "2026-12-12T09:43:18Z",
+   "example": "FAIL mem       (see /home/runner/work/_temp/check/mem.log)",
+   "fix": {
+    "passed": "b53c3a5710",
+    "at": "2026-11-21T23:28:33Z",
+    "commits": 3,
+    "last": "b53c3a57 Merge flaky-mem-159-141: the memory check reads one state on a phone and the loader's own upload on a desktop ("
+   },
+   "relapses": 2
+  },
+  {
+   "step": "ride",
+   "signature": "ride no line: ##",
+   "n": 6,
+   "flaky": 0,
+   "shards": [
+    "ride1",
+    "ride2",
+    "ride3",
+    "ride4"
+   ],
+   "branches": 3,
+   "on_main": 1,
+   "first": "2026-12-04T04:09:54Z",
+   "last": "2026-12-11T03:30:27Z",
+   "example": "FAIL ride1 (no FAIL line: ##[error]Process completed with exit code 1.)",
+   "fix": {
+    "passed": "86f388dbf1",
+    "at": "2026-12-09T20:14:40Z",
+    "commits": 10,
+    "last": "86f388db Merge station-ginza: the Ginza line's M-arch station opened to view, its platform through the band, lit after d"
    },
    "relapses": 0
   },
@@ -1670,6 +1670,27 @@
     "last": "dd4ebc5c Merge vercel-slash: no Vercel deployment of a branch with a slash in its name (#193)"
    },
    "relapses": 4
+  },
+  {
+   "step": "astc",
+   "signature": "astc",
+   "n": 5,
+   "flaky": 0,
+   "shards": [
+    "astc"
+   ],
+   "branches": 1,
+   "on_main": 5,
+   "first": "2026-11-23T06:15:36Z",
+   "last": "2026-11-23T08:32:09Z",
+   "example": "FAIL astc      (see /home/runner/work/_temp/check/astc.log)",
+   "fix": {
+    "passed": "c5f651762a",
+    "at": "2026-11-23T09:17:03Z",
+    "commits": 4,
+    "last": "c5f65176 Merge fix-mates-umbrella: a friend with an umbrella of their own stands an umbrella's room from the leader; the"
+   },
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -2350,6 +2371,27 @@
    "relapses": 1
   },
   {
+   "step": "clip",
+   "signature": "clip no reason given",
+   "n": 3,
+   "flaky": 0,
+   "shards": [
+    "clip"
+   ],
+   "branches": 1,
+   "on_main": 3,
+   "first": "2026-11-19T02:58:54Z",
+   "last": "2026-11-19T07:10:55Z",
+   "example": "FAIL clip   (; see /home/runner/work/_temp/check/clip.log; the first run /home/runner/work/_temp/check/clip-first.log)",
+   "fix": {
+    "passed": "b8aba5192e",
+    "at": "2026-11-20T01:55:41Z",
+    "commits": 4,
+    "last": "b8aba519 Merge claude/youthful-dijkstra-l5k13i: a phone's sound graph kept small, every sound clear of now, and where it"
+   },
+   "relapses": 0
+  },
+  {
    "step": "walk",
    "signature": "walk NxN: chose the rain, and it is not raining behind the title",
    "n": 3,
@@ -3004,22 +3046,6 @@
    "relapses": 0
   },
   {
-   "step": "ctx",
-   "signature": "ctx",
-   "n": 3,
-   "flaky": 1,
-   "shards": [
-    "ctx"
-   ],
-   "branches": 3,
-   "on_main": 0,
-   "first": "2026-12-10T07:07:18Z",
-   "last": "2026-12-12T08:48:30Z",
-   "example": "FAIL ctx (no FAIL line: ##[error]Process completed with exit code 1.)",
-   "fix": null,
-   "relapses": 0
-  },
-  {
    "step": "mutants",
    "signature": "mutants mutants PATH: no counterexample",
    "n": 3,
@@ -3220,6 +3246,27 @@
    "relapses": 1
   },
   {
+   "step": "clip",
+   "signature": "clip gl: THREE.WebGLRenderer: A WebGL context could not be created. Reason: Could not crea",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "clip"
+   ],
+   "branches": 2,
+   "on_main": 1,
+   "first": "2026-11-20T01:22:55Z",
+   "last": "2026-11-20T19:23:11Z",
+   "example": "FAIL clip   (gl:  THREE.WebGLRenderer: A WebGL context could not be created. Reason:  Could not create a WebGL context, VENDOR = 0xffff, DEVICE = 0xffff, Sandboxed = no, Opt;gl:  THREE.WebGLRenderer: A WebGL context could not be created. Reason:  Web page caused context loss and was blocked (at 3 s)",
+   "fix": {
+    "passed": "486770e0d3",
+    "at": "2026-11-20T20:30:29Z",
+    "commits": 8,
+    "last": "486770e0 Merge claude/talk-frame-76: the talk's shot composed above the words by a lens shift, a face behind the shoulde"
+   },
+   "relapses": 0
+  },
+  {
    "step": "gl",
    "signature": "gl one of bindVertexArray xN drawElementsInstanced xN drawElements xN useProgram xN bindTe",
    "n": 2,
@@ -3260,6 +3307,27 @@
     "last": "eadd0b56 Merge claude/gifted-brahmagupta-3fhhlw: the walk opens on Shibuya from the air, flown down in one flight to you"
    },
    "relapses": 1
+  },
+  {
+   "step": "clip",
+   "signature": "clip no line: ##",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "clip"
+   ],
+   "branches": 2,
+   "on_main": 1,
+   "first": "2026-11-21T16:10:44Z",
+   "last": "2026-12-11T03:30:27Z",
+   "example": "FAIL clip (no FAIL line: ##[error]Process completed with exit code 1.)",
+   "fix": {
+    "passed": "5f91dd060f",
+    "at": "2026-11-21T16:18:18Z",
+    "commits": 16,
+    "last": "5f91dd06 Merge claude/serene-keller-zjg5lp: a phone's lost context reloads lighter and never from a tab put away; a page"
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -3518,7 +3586,7 @@
   },
   {
    "step": "budget",
-   "signature": "budget",
+   "signature": "budget no line: ##",
    "n": 2,
    "flaky": 0,
    "shards": [
@@ -3897,7 +3965,7 @@
   },
   {
    "step": "walk",
-   "signature": "walk",
+   "signature": "walk no line: ##",
    "n": 2,
    "flaky": 1,
    "shards": [
@@ -4243,6 +4311,22 @@
    "relapses": 0
   },
   {
+   "step": "ctx",
+   "signature": "ctx no line: ##",
+   "n": 2,
+   "flaky": 1,
+   "shards": [
+    "ctx"
+   ],
+   "branches": 2,
+   "on_main": 0,
+   "first": "2026-12-10T07:07:18Z",
+   "last": "2026-12-11T03:30:27Z",
+   "example": "FAIL ctx (no FAIL line: ##[error]Process completed with exit code 1.)",
+   "fix": null,
+   "relapses": 0
+  },
+  {
    "step": "pursuit",
    "signature": "pursuit snatch, cut off by car: ended lost:hurt, not won:caught",
    "n": 2,
@@ -4431,6 +4515,22 @@
     "commits": 25,
     "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
    },
+   "relapses": 0
+  },
+  {
+   "step": "clip",
+   "signature": "clip gl: WebGL: CONTEXT_LOST_WEBGL: loseContext: context lost",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "clip"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-11-20T01:39:33Z",
+   "last": "2026-11-20T01:39:33Z",
+   "example": "FAIL clip   (gl:  WebGL: CONTEXT_LOST_WEBGL: loseContext: context lost (at 14 s);gl:  THREE.WebGLRenderer: Context Lost. (at 14 s); see /home/runner/work/_temp/check/clip.log; the first run /home/runner/work/_temp/check/clip-first.log)",
+   "fix": null,
    "relapses": 0
   },
   {
@@ -7340,8 +7440,24 @@
    "relapses": 0
   },
   {
+   "step": "mem",
+   "signature": "mem no line: ##",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "mem"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-11T03:30:27Z",
+   "last": "2026-12-11T03:30:27Z",
+   "example": "FAIL mem (no FAIL line: ##[error]Process completed with exit code 2.)",
+   "fix": null,
+   "relapses": 0
+  },
+  {
    "step": "static",
-   "signature": "static",
+   "signature": "static no line: ##",
    "n": 1,
    "flaky": 0,
    "shards": [
@@ -7357,7 +7473,7 @@
   },
   {
    "step": "air",
-   "signature": "air",
+   "signature": "air no line: ##",
    "n": 1,
    "flaky": 0,
    "shards": [
@@ -7372,8 +7488,40 @@
    "relapses": 0
   },
   {
+   "step": "astc",
+   "signature": "astc no line: ##",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "astc"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-11T03:30:27Z",
+   "last": "2026-12-11T03:30:27Z",
+   "example": "FAIL astc (no FAIL line: ##[error]Process completed with exit code 2.)",
+   "fix": null,
+   "relapses": 0
+  },
+  {
+   "step": "story",
+   "signature": "story no line: ##",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "story1"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-11T03:30:27Z",
+   "last": "2026-12-11T03:30:27Z",
+   "example": "FAIL story1 (no FAIL line: ##[error]Process completed with exit code 2.)",
+   "fix": null,
+   "relapses": 0
+  },
+  {
    "step": "launch",
-   "signature": "launch",
+   "signature": "launch no line: ##",
    "n": 1,
    "flaky": 0,
    "shards": [
@@ -7678,6 +7826,22 @@
     "commits": 34,
     "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
    },
+   "relapses": 0
+  },
+  {
+   "step": "mem",
+   "signature": "mem no line: log gone",
+   "n": 1,
+   "flaky": 1,
+   "shards": [
+    "mem"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-11T17:46:17Z",
+   "last": "2026-12-11T17:46:17Z",
+   "example": "FAIL mem (no FAIL line: log gone)",
+   "fix": null,
    "relapses": 0
   },
   {
@@ -8007,6 +8171,22 @@
    "first": "2026-12-12T07:33:24Z",
    "last": "2026-12-12T07:33:24Z",
    "example": "FAIL roads  a car let into a box its way out could not hold: FAIL junction 1974 out by its arm 1 (16.1 m to 801 arm 3, held red): 3 at most on the piece, 3 came; 77 car-s stood in 1974's box (first: 43s a car at 407.4,-1005.3 why c;FAIL   (see /home/runner/work/_temp/check/roads-boxfull.log)",
+   "fix": null,
+   "relapses": 0
+  },
+  {
+   "step": "ctx",
+   "signature": "ctx",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "ctx"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-12T08:48:30Z",
+   "last": "2026-12-12T08:48:30Z",
+   "example": "FAIL ctx       (see /home/runner/work/_temp/check/ctx_beats.log)",
    "fix": null,
    "relapses": 0
   },
