@@ -71,21 +71,28 @@ const ok = m => console.log('ok  ', m);
   async function heldPress() {
     for (let tr = 0; tr < 5; tr++) {
       const r0 = Date.now(), N = await G(() => window.__game.pastimes.busk.notes);
-      if (!N) { fail('a press while the page is held: no song'); return; }
+      if (!N) { fail('a press while the page is held: no song'); return null; }
       const i = N.t.findIndex((t, k) => t > N.now + 1.5 && !N.got[k] && (k === 0 || t - N.t[k - 1] > 0.4) && (k === N.t.length - 1 || N.t[k + 1] - t > 0.85));
       if (i < 0) break;
       const wait = (N.t[i] - N.now - 0.4) * 1000 - (Date.now() - r0); if (wait > 0) await p.waitForTimeout(wait);
-      const held = p.evaluate(touch => { const t0 = performance.now(); window.__heldAt = t0; window.__tapAt = null; addEventListener(touch ? 'pointerdown' : 'keydown', e => { window.__tapAt = e.timeStamp; }, { capture: true, once: true }); const e = t0 + 1100; while (performance.now() < e); return t0; }, phone).catch(() => null);
+      // (the hold notes the song's clock as it starts: the audio's, which runs on while the page's thread is held)
+      const held = p.evaluate(touch => { const t0 = performance.now(), B = window.__game.pastimes.busk.notes; window.__held = { at: t0, song: B ? B.now : null, tap: null }; addEventListener(touch ? 'pointerdown' : 'keydown', e => { window.__held.tap = e.timeStamp; }, { capture: true, once: true }); const e = t0 + 1100; while (performance.now() < e); }, phone).catch(() => null);
       await p.waitForTimeout(400);
       if (phone) await p.touchscreen.tap(W.w / 2, W.h * 0.3); else await p.keyboard.press('Space');
-      const t0 = await held; await frames(2);
-      const after = await G(i => { const B = window.__game.pastimes.busk.notes; return { got: B ? B.got[i] : null, tap: window.__tapAt, at: window.__heldAt, now: performance.now() }; }, i);
-      if (!(after.tap > after.at + 150 && after.tap < after.at + 1000)) { ok(`(a press while held: the press fell outside the hold, try ${tr + 1}; again on a later note)`); continue; }
-      if (!after.got) fail(`a press while the page is held a second: the note pressed for on its time was not sung (judged when the page got to it, not at the press's own time)`);
-      else ok(`a press while the page is held: pressed ${((after.tap - after.at) / 1000).toFixed(2)} s into a hold of 1.1 s, the note sung`);
-      return;
+      await held; await frames(2);
+      const H = await G(() => { const B = window.__game.pastimes.busk.notes; return Object.assign({}, window.__held, { t: B ? B.t : [], got: B ? B.got : [] }); });
+      if (!(H.tap > H.at + 150 && H.tap < H.at + 1000) || H.song == null) { ok(`(a press while held: the press fell outside the hold, try ${tr + 1}; again on a later note)`); continue; }
+      // (where the press was made on the song's clock, from its own stamp: a note there must be sung; none there, the
+      // press was off its note, as a person's can be, and it is made again)
+      const at = H.song + (H.tap - H.at) / 1000;
+      let k = -1; H.t.forEach((t, j) => { if (k < 0 || Math.abs(t - at) < Math.abs(H.t[k] - at)) k = j; });
+      if (k < 0 || Math.abs(H.t[k] - at) > 0.12) { ok(`(a press while held: made ${k < 0 ? '?' : ((at - H.t[k]) * 1000).toFixed(0)} ms off a note, try ${tr + 1}; again)`); continue; }
+      if (!H.got[k]) fail(`a press while the page is held a second: the note pressed for (${((at - H.t[k]) * 1000).toFixed(0)} ms off it, ${((H.tap - H.at) / 1000).toFixed(2)} s into the hold) was not sung: judged when the page got to it, not at the press's own time`);
+      else ok(`a press while the page is held: pressed ${((H.tap - H.at) / 1000).toFixed(2)} s into a hold of 1.1 s, ${((at - H.t[k]) * 1000).toFixed(0)} ms off its note, the note sung`);
+      return { pressed: 1, sung: H.got[k] ? 1 : 0 };
     }
-    ok('(a press while held: no try landed inside the hold on this page)');
+    ok('(a press while held: no try landed on a note inside the hold on this page)');
+    return null;
   }
   // a song through, the game's own loop running it (no frames stepped here: a software renderer's frame takes a second): each note pressed for as it comes to the ring (Space; on a phone a tap in the frame's upper part)
   async function sing(get, tag, shots) {
@@ -149,12 +156,13 @@ const ok = m => console.log('ok  ', m);
         let sg = null; for (let i = 0; i < 160 && !(sg = await G(() => window.__game.pastimes.busk.song)); i++) { await frames(2); await p.waitForTimeout(250); }
         if (!sg) { fail(`song ${n} did not start (at ${JSON.stringify(await B())})`); break; }
         ok(`song ${n} started: "${sg.id}", ${sg.n} notes, its music ${sg.audio ? `played as a ${sg.audio}` : 'not heard (no sound in this browser)'}`);
-        if (n === 2) await heldPress();
+        const hp = n === 2 ? await heldPress() : null;
         const r = await sing(() => { const B = window.__game.pastimes.busk; return B.phase === 'play' ? B.song : null; }, `busk-2-song${n}`, n === 1 ? [1, 4] : null);
         if (n === 1) { if (!r.words || !/[぀-ヿ一-鿿]/.test(r.words.jp) || !r.words.tr) fail(`the busk's words are not on the screen (${JSON.stringify(r.words)})`); else ok(`the words: "${r.words.jp}" / "${r.words.tr}"`); }
         for (let i = 0; i < 60 && (st = await B()) && st.phase === 'play'; i++) { await frames(4); await p.waitForTimeout(200); }
         for (let i = 0; i < 8 && !(await B()).there; i++) await frames(10, 0.1); // (a moment between songs, as a player would take: those coming reach their places)
         const L = st && st.last;
+        if (hp) r.pressed += hp.pressed; // (the press made while held is one of the song's)
         tally.pressed += r.pressed; tally.sung += L ? L.sung : 0; // (judged over the set below: a song on a busy page can get only a few presses in)
         if (!L || !r.pressed || !L.sung) fail(`song ${n}: keeping time sang ${L && L.sung} of ${r.pressed} pressed for`); else ok(`song ${n}: ${r.pressed} presses sang ${L.sung} of ${L.of} notes; ${L.crowd} listening${st.haru ? ', Haru playing along' : ''}`);
       }
