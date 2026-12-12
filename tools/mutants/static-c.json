@@ -468,9 +468,9 @@
   "why": "a traced curve rounded into pieces paint() drops: the west exit's bus pool's north arc was left unpainted, and the pool traced twice read as crossing strands (December 2026)",
   "edits": [
    {
-    "file": "cities/shibuya/hero.py",
-    "old": "def curve(cls, co, chord=0.6):",
-    "new": "def curve(cls, co, chord=0.25):"
+    "file": "pipeline/traced.py",
+    "old": "def curve(co, chord=0.6):",
+    "new": "def curve(co, chord=0.25):"
    }
   ]
  }

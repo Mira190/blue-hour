@@ -443,7 +443,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // gates to another (a cul-de-sac, a stub before a closure): no traffic is made on it and none turns in; bus: 1 on a
       // street a bus route takes; ends: what its two ends are where nothing joins them (1 a gate, 2 a dead end, 3 a closure)
       return { pts, cum, len: cum[n - 1], v: o.v || 0, c: o.c || '', deck: o.d || null, ow: o.o || 0, i0: o.r0 != null ? o.r0 : i0, nt: o.nt || null, tl: o.tl || null, ntw: o.ntw || null, tb: o.tb || null, nl: o.nl || 0, wall: o.w || 0, cw: o.cw || 0, fw: o.fw || null,
-        quiet: o.q || o.st || 0, st: o.st || 0, bus: o.b || 0, bl: o.bl || null, ends: o.e || null };
+        quiet: o.q || o.st || 0, st: o.st || 0, bus: o.b || 0, bl: o.bl || null, by: o.by || 0, bs: o.bs || 0, ends: o.e || null };
     }).filter(l => l.len > 4);
     const key = (x, y) => `${Math.round(x / 2)},${Math.round(y / 2)}`;
     const nodes = new Map(), grid = new Map(), GC = 100;
@@ -3377,7 +3377,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // its way slows, indicates, stops with its front door at the pole and stands 8 to 18 s while people get on and off
     // (the crowd's board, above), then goes on. Not one within 30 m of the junction ahead (its queue would stand in it),
     // nor on a junction's own piece, nor one its lane is not next to (a second lane)
-    const busStops = new Map();
+    // (a layover in a berth: two and a half to eight minutes, as a terminal's timetable stands a bus between trips; with
+    // one to three, the few that come round to the west exit's pool left it empty two thirds of the time)
+    const BERTH_DWELL = [150, 480];
+    const busStops = new Map(), berths = [];
+    net.L.forEach((l, i) => { if (l.by) berths.push(i); }); // (a terminal's berths: pipeline/bus_ways.py by)
     if (stops && stops.length) for (let i = 0; i + 2 < stops.length; i += 3) {
       const x = stops[i] / 10, y = stops[i + 1] / 10, z = stops[i + 2] / 10, q0 = net.nearest(x, y, 14, z, 3.5);
       if (!q0 || JN.inner(q0.line) || (net.avoid && net.avoid[q0.line])) continue;
@@ -3526,9 +3530,30 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     function respawn(c, cx, cy, rMin) {
       const cand = net.near(cx, cy, rMin, radius), T = JN.trips && JN.trips();
       JN.forget(c);
-      c.line = -1;
+      c.line = -1; c.berth = null; c.berthStood = null; // (a berth it was bound for is let go)
       c.trip = T ? T.pick(cx + (rnd() - 0.5) * radius, cy + (rnd() - 0.5) * radius) : -1; // (bound for a place, or for none)
       c.park = c.parking = null; c.wantPark = 0;
+      // (a bus in a terminal's pool, laying over in a free berth, as a terminal always has some: pipeline/bus_ways.py by.
+      // Arrivals alone left it empty most of the time, the few lines that run round to it passing once in minutes. Made
+      // where nobody sees it come, as everything else is)
+      if (c.bus && berths.length) {
+        for (const line of berths) {
+          const L1 = net.L[line];
+          if (!JN.berthFree || !JN.berthFree(line, c) || (onLine.get(line) || []).some(j => C[j] !== c)) continue;
+          const s = Math.max(c.half + 0.5, (L1.bs || L1.len - 3) - c.half), lo = side * JN.shiftOf(L1, 0); // (in its lane as the traffic drives it: one lane of a one-way piece, on its line)
+          lanePos(line, s, 1, tmp, lo);
+          if (Math.hypot(tmp.x - cx, tmp.y - cy) > radius || (rMin > 0 && crowd && crowd.seen(tmp.x, tmp.y, tmp.z))) continue;
+          if (!clear(tmp.x, tmp.y, 4, c, tmp.z) || peopleIn(c, tmp.x, tmp.y, tmp.hx, tmp.hy) > 0) continue; // (its own lane: the street's cars pass close by)
+          JN.holdBerth(line, c);
+          c.berth = line; c.berthStood = line; c.dwell = 60 + rnd() * (BERTH_DWELL[1] - 60); c.bl = -1; // (its layover part stood: a minute at least to come)
+          c.line = line; c.s = s; c.dir = 1; c.v = 0; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.pv = null; c.halt = false; c.q = false; c.off = 0;
+          c.ln = 0; c.lo = lo; c.lcT = 0; c.lnWait = 0;
+          c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity;
+          c.z = tmp.z; c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy);
+          api.layovers = (api.layovers || 0) + 1;
+          return;
+        }
+      }
       // at the kerb already, as some of the cars of any street are (not the buses; the taxis' ranks are theirs, below)
       // (fewer in the morning, when the kerbs fill with the cars that come in; more in the evening, when they empty)
       if (T && !c.bus && !c.taxi && cand.length && rnd() < PARKED * (T.inbound(hourNow()) > 0.7 ? 0.6 : T.inbound(hourNow()) < 0.3 ? 1.5 : 1) && parkedN() < PARK_MAX * api.active) {
@@ -3582,6 +3607,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (rMin > 0 && (OEJunctions.RANK[L1.c] || 2) < OEJunctions.RANK.tertiary && rnd() > 0.25) continue;
         c.z = tmp.z;
         if (!clear(tmp.x, tmp.y, 12, c, tmp.z) || overlaps(c, tmp.x, tmp.y, tmp.hx, tmp.hy, 3, 1) > 0 || peopleIn(c, tmp.x, tmp.y, tmp.hx, tmp.hy) > 0) continue; // (and not on your car or a ride)
+        c.berth = null; c.berthStood = null;
         c.line = line; c.s = s; c.dir = dir; c.v = L1.v * 0.7; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.pv = null; c.halt = false; c.q = false; c.off = 0;
         c.ln = ln; c.lo = lo; c.lcT = 0; c.lnWait = 0;
         c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity; // (a wall seen where it was is not one here: looked for at once)
@@ -4295,6 +4321,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // at the end of a trip into town: room at the kerb 12 m and two seconds ahead on this street, looked for
         // twice a second; found, it slows to stop there and pulls in (c.parking: where, and how far off the lane)
         // a bus and its stops (busStops): the next one ahead on this piece, slowed for and stopped at; then its dwell
+        // a bus in a terminal's berth (junctions.js choose, pipeline/bus_ways.py by): it draws up with its nose at the
+        // end of the berth's line (bs, metres along the piece), inside the pool's paint, and stands its layover (BERTH_DWELL)
+        if (c.bus && !(c.dwell > 0) && !c.rev && net.L[c.line].by && c.berthStood !== c.line) {
+          const lB = net.L[c.line], d = (c.dir > 0 ? (lB.bs || lB.len - 3) - c.s : c.s - (lB.len - (lB.bs || lB.len - 3))) - c.half;
+          if (d + 2.6 < gap) { gap = Math.max(2.6, d + 2.6); why = 'stop'; byCar = false; front = null; }
+          if (d < 0.6 && c.v < 0.3) { c.dwell = BERTH_DWELL[0] + rnd() * (BERTH_DWELL[1] - BERTH_DWELL[0]); c.berthStood = c.line; api.layovers = (api.layovers || 0) + 1; }
+        }
         if (c.bus && (c.dwell > 0 || busStops.size)) {
           if (c.dwell > 0) {
             c.dwell -= dt;
@@ -5046,7 +5079,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // apart, each holding the other, which nothing else undoes. Kamakura's junctions 90 and 91 stood nine minutes so,
         // a car in 90's box waiting to cross into 91 behind one held at 90's light, #355. It backs out if it can, else it
         // leaves the traffic, in sight or not)
-        c.boxHold = c.mv && c.v < 0.1 ? (c.boxHold || 0) + dt : 0;
+        // (not a bus standing its time: at a stop, or its layover in a berth whose end is a junction's, as the west exit's
+        // pool's are: it stood there 90 s of its minutes and was taken off the street)
+        c.boxHold = c.mv && c.v < 0.1 && !(c.dwell > 0) ? (c.boxHold || 0) + dt : 0;
         if (c.boxHold > 90) { c.boxHold = 0; if (!reverse(c, 'box')) { respawn(c, cx, cy, radius * 0.6); continue; } }
         c.q = atLine || (why === 'person' && walker >= 0 && c.v < 0.5 && lineGap < gap + 4) || (byCar && c.v < 0.5 && (front != null ? !!front.q && !(front.line === c.line && front.dir !== c.dir) : why === 'you' && youQ)); // (not behind one coming the other way, queued at its own line: a wait on that is a narrow street's, turned round in the end, #283) // queueing at a junction (behind a car, or a ride, queueing there; or held by the crowd crossing at its line, not by you, who may stand there for good)
         // counted at its arm for the signals' max-pressure (junctions.js): queued, and whether the head of the queue waits for room beyond
@@ -5327,6 +5362,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           // with its old line, it was off its line to the roads' watch till the next junction, two buses 150 s of 900 in a
           // queue at 262, -1004: main's red 20.6%, December 2026)
           if (c.bus && c.bl != null && line !== c.line && net.busLines) { const k = OEJunctions.lineOn(net.L[line], dir, c.bl); if (k >= 0) c.bl = k; }
+          if (c.berth != null && line !== c.line && c.line === c.berth) { c.berth = null; c.berthStood = null; } // (out of its berth: free for the next)
           c.line = line; c.s = s; c.dir = dir; c.lo = lo1; c.ln = lnNow;
           c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = h;
           const rWas = c.half > LONG_V ? [c.rx, c.ry] : null;

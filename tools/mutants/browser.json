@@ -687,6 +687,25 @@
   "expect": "FAIL arm"
  },
  {
+  "name": "roads.berth_empty",
+  "check": "roads",
+  "why": "the west exit's bus pool left to the buses that happen to come round to it: empty most of the time, the buses laying over on the street west of it (December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:20"
+  },
+  "run": "xvfb-run -a node tools/berth_play.js shibuya 6",
+  "expect": "FAIL berth_play",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (c.bus && berths.length) {",
+    "new": "      if (false && c.bus && berths.length) {"
+   }
+  ]
+ },
+ {
   "name": "story.continue_film",
   "check": "story",
   "part": "story2",
