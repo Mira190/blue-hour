@@ -680,7 +680,7 @@ window.OEPursuit = (function () {
         if (p.line < 0 && !p.pz) continue;
         if (Math.abs(p.x - s.x) > 4 || Math.abs(p.y - s.y) > 4 || Math.abs(p.z - s.z) > 2) continue;
         const dx = p.x - s.x, dy = p.y - s.y, a = dx * fx + dy * fy, b = -dx * fy + dy * fx;
-        if (Math.abs(a) < C.half - 0.1 && Math.abs(b) < C.hw - 0.05) { st.through = (st.through || 0) + 1; ev('through', { at: [+p.x.toFixed(1), +p.y.toFixed(1)], v: +s.v.toFixed(1) }); return; }
+        if (Math.abs(a) < C.half - 0.1 && Math.abs(b) < C.hw - 0.05) { st.through = (st.through || 0) + 1; ev('through', { at: [+p.x.toFixed(1), +p.y.toFixed(1)], v: +s.v.toFixed(1), a: +a.toFixed(1), b: +b.toFixed(1), who: `${p.line >= 0 ? 'line ' + p.line : 'off'}${p.pz ? ' pz' : ''}${p.cross ? ' crossing' : ''}${p.wait ? ' waiting' : ''} v ${(+(p.v || p.speed || 0)).toFixed(1)}`, why: `${s.intent || ''} ${s.junction || ''}`.trim() }); return; }
       }
     }
 

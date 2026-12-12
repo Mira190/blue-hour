@@ -77,11 +77,16 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         // (its way begun less than `back` m ago and your car far: set down behind the way's start along its heading, never at
         // the start itself, beside a cyclist stood at a red there: phone run of 11 December, a cut-off read as the ram it was)
         if (s.s - back < 0) { const hq = Math.atan2(q.hx, q.hy), k = back - s.s; q.x -= Math.sin(hq) * k; q.y -= Math.cos(hq) * k; const f = g.nav.floorAt(q.x, q.y, q.z + 2); if (f) q.z = f.z; }
-        const h = Math.atan2(q.hx, q.hy), lx = Math.cos(h), ly = -Math.sin(h);
+        const h0 = Math.atan2(q.hx, q.hy), lx = Math.cos(h0), ly = -Math.sin(h0);
         // (where it rides across its way, as far off the line as it is now; a car beside it on the side away from its kerb)
         const here = {}; D.path.at(s.s, here); const hh = Math.atan2(here.hx, here.hy), off = (s.x - here.x) * Math.cos(hh) - (s.y - here.y) * Math.sin(hh);
         const sg = side ? (off > 0 ? -1 : 1) : 0, lat = off + sg * side;
-        const x = q.x + lx * lat, y = q.y + ly * lat;
+        let x = q.x + lx * lat, y = q.y + ly * lat;
+        // (drawn level, within 8 m: beside its own body, `side` m off across its heading, as a driver cutting it off holds
+        // a car's width clear of it. Placed by its way's line, a bend or its new way after a snatch swung your car into the
+        // bicycle: touched, a ram, the desktop runner's 1.8 m of main's run 1696)
+        let h = h0;
+        if (side && back < 8) { const fx = Math.sin(s.h), fy = Math.cos(s.h); x = s.x - fx * back + fy * sg * side; y = s.y - fy * back - fx * sg * side; h = s.h; }
         Object.assign(st, { x, y, z: q.z, h, vx: Math.sin(h) * s.v, vy: Math.cos(h) * s.v, v: s.v, speed: s.v, r: 0, steer: 0 });
         m.C.place(x, y, q.z, h);
         Object.assign(g.player, { x, y, z: q.z, h });
@@ -106,7 +111,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         const S = g.pursuit(), st = S.state, e = document.querySelector('#g-walk-where .chase');
         return { phase: st.phase, result: st.result, reason: st.reason, sus: +st.sus.toFixed(2), d: +(st.d || 0).toFixed(1), t: +(st.t || 0).toFixed(1), tier: st.tier, why: st.why, dead: st.dead, through: st.through || 0, score: st.score,
           panel: e && !e.hidden ? e.textContent.replace(/\s+/g, ' ').trim() : '', dots: e ? e.querySelectorAll('.ch-dots i.on').length : 0, events: st.events.slice(-6).map(q => q.k).join(' '),
-          held: this.held(), at: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return ''; const s = j.o.drv.st, c = m.D.st; return `you ${c.x.toFixed(0)},${c.y.toFixed(0)} it ${s.x.toFixed(0)},${s.y.toFixed(0)} s ${s.s.toFixed(0)} back ${window.__back == null ? '-' : window.__back.toFixed(0)}`; })(), leaps: st.events.filter(e => e.k === 'leap').length, blind: st.blind || '', lostT: +(st.lostT || 0).toFixed(1) };
+          held: this.held(), at: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return ''; const s = j.o.drv.st, c = m.D.st; return `you ${c.x.toFixed(0)},${c.y.toFixed(0)} it ${s.x.toFixed(0)},${s.y.toFixed(0)} s ${s.s.toFixed(0)} back ${window.__back == null ? '-' : window.__back.toFixed(0)}`; })(), leaps: st.events.filter(e => e.k === 'leap').length, thr: st.events.filter(e => e.k === 'through').slice(-3), near: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return window.__near || ''; const s = j.o.drv.st, c = g.player.mode === 'car' ? m.D.st : g.player, fx = Math.sin(s.h), fy = Math.cos(s.h), dx = c.x - s.x, dy = c.y - s.y; return (window.__near = `${g.player.mode} along ${(dx * fx + dy * fy).toFixed(1)} across ${(-dx * fy + dy * fx).toFixed(1)} dv ${((c.v || 0) - s.v).toFixed(1)} its v ${s.v.toFixed(1)}`); })(), blind: st.blind || '', lostT: +(st.lostT || 0).toFixed(1) };
       },
       // what the pursued stands for, while it stands (its driver's reason at a line, and what sets its gap): a pursuit that never
       // ends is read from where its car stood and why
@@ -205,7 +210,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     if (r.never) { fail(`${label}: never ended in ${r.t} s (${JSON.stringify(r)})`); return false; }
     if (r.dead) fail(`${label}: a dead end, the pursued stood and was moved on ${r.dead} time(s)`);
     if (r.leaps) fail(`${label}: the pursued leapt ${r.leaps} time(s), further in a step than its speed takes it (${r.at})`);
-    if (r.through || r.worst) fail(`${label}: the pursued went through someone of the crowd (${r.through} recorded, ${r.worst} seen inside its body)`);
+    if (r.through || r.worst) fail(`${label}: the pursued went through someone of the crowd (${r.through} recorded, ${r.worst} seen inside its body): ${JSON.stringify(r.thr || [])}`);
     if (`${r.result}:${r.reason}` !== want) { fail(`${label}: ended ${r.result}:${r.reason}, not ${want} (${JSON.stringify(r)})`); return false; }
     return true;
   };

@@ -117,6 +117,13 @@ a pursued vehicle that stood 45 s, at no red light, and had to be moved on (a de
   passed over for the next. And a taxi's way is sought among the places ahead of it first: ten tried by their straight
   line alone were mostly behind it, reached round a block at twice the line, and six taxis running had no way of a short
   trip's length.
+- **Main's run 1696** added two lines. The desktop's snatch cut off by car ended *rammed*: the harness set your car beside
+  the cyclist by its way's line, and on a bend or its new way after the snatch that put your car on the bicycle; drawn
+  level it is now set beside the cyclist's own body, a car's width clear. A phone's tail recorded the taxi inside walkers
+  six frames running as it crossed the Scramble: the crowd off its crossings in the traffic's turns at that junction, the
+  line main's `roads` check fails on too (junction 801, "its own walkers off the walk"), not the pursued car's driver,
+  which stops for people on its way as every ride's does. Each such event now names where the walker stood against the
+  car's body, what the walker was doing and why the car moved, for that cause to be read where it is fixed.
 - **The counterexample** (`ONLY=never`, played in every run): a tail whose taxi is held where it stands, in your sight, is
   caught as never ended in 40 s, so the check keeps failing a chase that truly never ends.
 
