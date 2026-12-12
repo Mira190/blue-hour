@@ -267,6 +267,38 @@ route's relation runs them, and their shelters have no stop pole), so no one wai
 
 ![The same on a phone](images/apron-life-phone.jpg)
 
+The west exit's terminal (December 2026). Its ways are in the road graph as the east's are (docs/ROADS.md, "The bus
+terminals"). PLATEAU's city furniture has nothing there, and the 2023 orthophoto shows no shelter: its north end, inside
+the Scramble level, is a bus pool laid out in paint, buses standing at its berths, and its south end under and beyond
+the Inokashira line's building the same. The pool is the bus stand in front of Hachiko, and its paint is traced once
+(`cities/shibuya/terminal_paint.json`): its outline one line, up the west side, round the north end in one arc and back
+south-west across the pool, laid 0.45 m wide; the bay lines the buses stand between, along their axis and cut to the
+loop's inside; the dotted lane edge beside the loop's west side; the hatched wedge in its mouth at the north-east. Each
+curve is rounded by cutting its corners and laid in even chords of 0.6 m (`hero.py` curve, traced_paint), in the
+level's one paint material, and the level's generic markings keep out of it (no diamonds in the pool). Until December
+2026 the pool was traced twice, as Hachiko's stand (a U of two strands) and as the west terminal's loop (three more),
+and both were painted: from the air a slack lasso of strands that met and crossed. And `paint()` drops a piece under
+0.3 m, which the rounding had cut the north arc into, so the arc was missing. `tools/traced_paint_check.py` (static
+`traced_paint`) holds both: no two traced files paint the same place, and no traced curve is laid in pieces paint()
+drops. Left out: the legend in the lane west of it (バスのりば under characters the photograph does not resolve) and
+the berths' numbers.
+
+Over the terminal's south end the Inokashira line's building stands on piers, and its underside is what a player under
+it sees most. It was drawn in the pale colour of a shop's awning and lit whole after dark, a flat glowing slab
+(`web/buildings-geo.js` gave every building's underside the awning's colour). A building's underside now takes the
+tone of exposed concrete (`underC`), and the shader lays it in panels 1.8 m square with their joints, and one panel in
+nine carries a fitting 0.6 by 1.2 m that is lit at night, so the soffit reads as made and lit as a soffit is
+(`web/buildings.js`, the soffit's kind). By day it took the sky map's lower half as a roof takes the sky, blue and
+nearly as bright, and read paler than the sunlit street under it; a soffit sees the street, so it now takes a neutral
+fraction (0.4) of that light, the street's bounce. It holds for every raised building, passage and pier of the map, not
+only this one; a shop's awning keeps its own colour.
+
+![The west terminal from above beside the orthophoto it was traced from](images/west-terminal-cmp.jpg)
+
+![The west terminal on a desktop: from above, from the helicopter, on foot, from a bus in the loop and under the building; day, dusk, night](images/west-terminal-d.jpg)
+
+![The same on a phone](images/west-terminal-p.jpg)
+
 ![The apron on a desktop, dusk over night: its east part's lanes from over the taxi rank, its islands from the north-east, the taxi lanes on foot](images/apron-islands-desktop.jpg)
 
 ![The same on a phone](images/apron-islands-phone.jpg)
