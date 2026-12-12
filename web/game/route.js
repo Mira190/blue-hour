@@ -17,6 +17,7 @@ window.OERoute = (function () {
   const NUDGE = [0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, 3.0, -3.0]; // sideways off a wall (m)
   const SNAP = 3.0;      // a line ending this close to another meets it (m)
   const MERGE = 1.5;     // two junctions this close are one (m)
+  const RISE = 0.35;     // the most a walked line's floor may jump between two samples a quarter metre apart: a riser, not a wall's edge (m)
   const LEVEL = 2.0;     // a crossing this far above or below the other line is a bridge over it (m)
   const CELL = 1.25;     // the ground search's grid (m)
   const SG = 8;          // the network's samples by 8 m cell
@@ -150,16 +151,39 @@ window.OERoute = (function () {
     gentle = gentleFn; // (the build's slices kept to a quarter of the main thread while it returns true: slice, above)
     // ------------------------------------------------------------ what a walker can do
     // stand at (x, y) on the floor of a line at height zl: the floor stood on, or NaN
+    // a landmark's top a step or two over the floor under it (a planter's rim, a bench, a plinth, a low wall): stepped on,
+    // never walked along. The mapped footway by Hachiko ran over the stone-blossom planters, 0.13 m from their edges either
+    // side, and a way laid along it was the one the guide took from some starts: along the planter, "edge", twice on the
+    // runners (guide_way's f4, December 2026). Not a deck, a stair or a roof: those stand higher, or are other floors
+    function raisedTop(x, y, z) {
+      const f = nav.floorAt(x, y, z + 0.05);
+      if (!f || f.kind !== 'landmark' || Math.abs(f.z - z) > 0.05) return false;
+      // (beside it, within 0.6 m, a floor 0.25 to 1.2 m lower: how a planter's rim or a bench stands, where a stair's next
+      // step is under 0.2 m away and a deck stands higher)
+      for (const [dx, dy] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) { const w = nav.walk(x + dx, y + dy, z - 0.25), d = w.ok ? z - w.z : 0; if (d > 0.25 && d < 1.2) return true; }
+      return false;
+    }
     function standZ(x, y, zl, tol = LEVEL) {
       const w = nav.walk(x, y, zl + 0.6);
       return w.ok && Math.abs(w.z - zl) < tol ? w.z : NaN;
     }
     // walk the straight line from a to b: every 0.75 m (or `step`) on a floor near the line's height
     function segOK(ax, ay, az, bx, by, bz, step = 0.75) {
-      const d = Math.hypot(bx - ax, by - ay), m = Math.ceil(d / step);
+      // (each sample's floor within 1.2 m of the line's height, and every quarter metre no jump of more than RISE from the
+      // floor before: a straight line up the 0.7 m side of the stone-blossom planters by Hachiko read as a slope, and the way
+      // went along their top, 0.13 m from their edges, "edge" on the runners, guide_way's f4, December 2026. A stair's riser
+      // is under 0.2 m a tread)
+      const d = Math.hypot(bx - ax, by - ay), m = Math.ceil(d / step), mf = Math.max(1, Math.ceil(d / 0.25));
       for (let i = 1; i < m; i++) {
         const t = i / m, z = az + (bz - az) * t;
         if (Number.isNaN(standZ(ax + (bx - ax) * t, ay + (by - ay) * t, z, 1.2))) return false;
+      }
+      let prev = az;
+      for (let i = 1; i <= mf; i++) {
+        const t = i / mf, z = standZ(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, 1.2);
+        if (Number.isNaN(z)) continue;
+        if (Math.abs(z - prev) > RISE) return false;
+        prev = z;
       }
       return true;
     }
@@ -519,7 +543,7 @@ window.OERoute = (function () {
             let got = false;
             for (let q = -1; q < NUDGE.length && !got; q++) {
               const d = q < 0 ? 0 : NUDGE[q], x = pos.x - pos.hy * d, y = pos.y + pos.hx * d, z = standZ(x, y, pos.z);
-              if (Number.isNaN(z)) continue;
+              if (Number.isNaN(z) || raisedTop(x, y, z)) continue; // (off a planter's top onto the paving beside it: raisedTop)
               const P = run && run.pts, m = P ? P.length : 0;
               // the way from the last point: moved off a wall at either end, walked all along; on the
               // line itself at both, every 0.5 m stood on where the water is near (a gap at a bridge's
@@ -1022,7 +1046,10 @@ window.OERoute = (function () {
         let tried = false;
         for (let j = i + cum.length - 1; j >= i + 2; j--) {
           const d = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]), l = cum[j - i];
-          if (!(d < 0.8 * l && l - d > 1.5)) continue;
+          // (from the way's first point, where the walker stands, any cut worth half a metre: a way planned again from where a
+          // crowd held the guide went 1.5 m back to where it joins the network and on, a turn of 158 degrees on the spot
+          // for 1.1 m saved, guide_way's f4 held at the Scramble, December 2026)
+          if (!(i === 0 ? d < 0.92 * l && l - d > 0.5 : d < 0.8 * l && l - d > 1.5)) continue;
           if (segOK(P[i][0], P[i][1], P[i][2], P[j][0], P[j][1], P[j][2], 0.5) && roomAlong(P[i][0], P[i][1], P[i][2], P[j][0], P[j][1], P[j][2]) && !against([P[i], P[j]]) && !acrossRoad(P[i][0], P[i][1], P[i][2], P[j][0], P[j][1], P[j][2])) { P.splice(i + 1, j - i - 1); break; }
           // (no straight line: something stands in it, a column by the lift's doors. Round it over the ground, once from
           // each point, to the furthest point that is worth it)

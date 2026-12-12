@@ -362,6 +362,45 @@
   ]
  },
  {
+  "name": "guide.planter_top",
+  "check": "guide",
+  "part": "guide4",
+  "why": "a walked line's floor let jump the 0.7 m side of a planter as if a slope (route.js segOK RISE): the way from Hachiko to SKY's lift along the stone-blossom planters' top, 0.13 m from their edges, \"edge\" on the runners (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/route.js",
+    "old": "  const RISE = 0.35;",
+    "new": "  const RISE = 99;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "LEADS=f4-hachiko xvfb-run -a node tools/guide_way.js /tmp/mut-planter 1440x900",
+  "expect": "FAIL f4-hachiko-to-lift"
+ },
+ {
+  "name": "guide.held_back",
+  "check": "guide",
+  "part": "guide4",
+  "why": "a way planned again where a crowd held the guide taken whatever its length, and from his feet back to where it joins the network: a turn of 158 degrees on the spot at the Scramble's south-west kerb, and a longer way (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "      if (was && s.path && s.path.length > 1 && wayLength(s.path, 0) > left + 5) { s.path = was; s.pi = wasPi; }",
+    "new": "      if (false) { s.path = was; s.pi = wasPi; }"
+   },
+   {
+    "file": "web/game/route.js",
+    "old": "          if (!(i === 0 ? d < 0.92 * l && l - d > 0.5 : d < 0.8 * l && l - d > 1.5)) continue;",
+    "new": "          if (!(d < 0.8 * l && l - d > 1.5)) continue;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "LEADS=f4-hachiko xvfb-run -a node tools/guide_way.js /tmp/mut-held 1440x900",
+  "expect": "FAIL f4-hachiko-to-lift"
+ },
+ {
   "name": "clip.posts",
   "check": "clip",
   "why": "the crowd not kept out of lamp posts, trees and benches",
