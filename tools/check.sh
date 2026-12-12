@@ -162,7 +162,7 @@ plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # page checks for 40 to 60 there. The same command asked again while the run goes attaches to it and prints what it has
 # done since: a run is never started twice, nor beside another job. --wait [s] waits on it again, --status and --stop.
 # On a runner (CI), without setsid (macOS) or with CHECK_INLINE=1 the run is played here, in the foreground.
-if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && command -v setsid >/dev/null; then
+if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && [ "${1:-}" != --preflight ] && command -v setsid >/dev/null; then
   case "${1:-}" in
     --wait) exec tools/job.sh wait check "${2:-${JOB_WAIT:-540}}" ;;
     --status) exec tools/job.sh status check ;;
@@ -176,6 +176,20 @@ if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && comma
 fi
 case "${1:-}" in --wait|--status|--stop) echo "$1: no run to wait on here (on a runner, without setsid or with CHECK_INLINE=1 a run plays in the foreground)"; exit 2 ;; esac
 mkdir -p "$OUT"
+# The static rules that take seconds, played here before the branch is pushed: a script a target runs left out of its
+# harness (reach), a counterexample's anchor, a stale bake, a seam. Each was failed only on the runners, after a queue of
+# up to an hour: twice on 12 December 2026 a probe was missing from its part's harness list (hero_barred.js under ride2,
+# ride_pass.js under ride1), a whole run lost each time to a rule that tools/reach_unit.py settles in six seconds.
+# CHECK_PREFLIGHT=0 skips it; tools/check.sh --preflight plays it alone.
+preflight() {
+  local f=0 c
+  for c in "python3 tools/reach_unit.py" "python3 tools/check_mutants.py --listed" "node tools/bake_setup.js --check" "python3 tools/seams.py"; do
+    if ! $c >"$OUT/preflight.log" 2>&1; then f=1; echo "FAIL preflight  $c: $(grep '^FAIL' "$OUT/preflight.log" | head -2 | cut -c1-200 | paste -sd ';' -)"; fi
+  done
+  [ $f = 0 ] && echo "ok   preflight  reach, counterexamples, bake and seams, here before the push"
+  return $f
+}
+[ "${1:-}" = --preflight ] && { preflight; exit $?; }
 # main's passes, for the checks this clone has no pass of (tools/check_cache.py passes): asked for once a run, and gone without when the remote does not answer
 [ -z "${CI:-}" ] && [ "${CHECK_SHARED:-1}" != 0 ] && [ $plan -eq 0 ] && timeout 20 git fetch -q origin check-passes 2>/dev/null
 export NODE_PATH=${NODE_PATH:-$(npm root -g 2>/dev/null)}
@@ -474,6 +488,7 @@ remote() {
   sha=$(git rev-parse HEAD)
   slug=$(git remote get-url origin | sed -E 's#\.git$##; s#.*[/:]([^/]+/[^/]+)$#\1#')
   if ! git ls-remote --exit-code origin "refs/checks/$sha" >/dev/null 2>&1; then
+    [ "${CHECK_PREFLIGHT:-1}" = 0 ] || preflight || { echo "FAIL preflight  not pushed: fix the rules above first (CHECK_PREFLIGHT=0 pushes anyway)"; exit 1; }
     main_first "$slug"
     for d in 2 4 8 16 0; do git push -q origin "HEAD:refs/heads/$br" 2>"$OUT/push.log" && break
       [ "$d" = 0 ] && { echo "FAIL push  the branch could not be pushed for its checks: $(tail -1 "$OUT/push.log")"; exit 1; }; sleep "$d"; done

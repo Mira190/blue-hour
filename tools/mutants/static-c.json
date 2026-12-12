@@ -242,6 +242,20 @@
   ]
  },
  {
+  "name": "static.preflight",
+  "check": "static/reach",
+  "why": "a script a target runs left out of its harness list, found only on the runners after a queue (hero_barred.js under ride2, ride_pass.js under ride1, 12 December 2026): the preflight before the push must refuse it",
+  "run": "tools/check.sh --preflight",
+  "expect": "FAIL preflight  python3 tools/reach_unit.py",
+  "edits": [
+   {
+    "file": "tools/check_cache.py",
+    "old": "'clip': ['tools/clip_check.js']",
+    "new": "'clip': []"
+   }
+  ]
+ },
+ {
   "name": "static.seams",
   "check": "static/seams",
   "why": "the story asks the HUD for a name its contract does not offer: undefined in the page, silently",
