@@ -242,6 +242,18 @@
   ]
  },
  {
+  "name": "static.cover",
+  "check": "static/cover",
+  "why": "a stored success of the runners taken for every target routed here, whatever it played: a branch pushed before its tools/check.sh had its push's run play static alone, and hold read as green (12 December 2026)",
+  "edits": [
+   {
+    "file": "tools/remote_cover.py",
+    "old": "    return [k for k in want if k != 'static' and k not in cov and not (k in PARTS and all(p in cov for p in PARTS[k]))]",
+    "new": "    return []"
+   }
+  ]
+ },
+ {
   "name": "static.seams",
   "check": "static/seams",
   "why": "the story asks the HUD for a name its contract does not offer: undefined in the page, silently",

@@ -754,6 +754,17 @@ machine's memory with another. The limit is the account's: twenty jobs at once o
 change's run is thirteen jobs, and main's full tier twenty-eight at its start, so sessions landing together queue for
 runners; the queue is GitHub's and is shown in the run.
 
+**A stored result counts only for what it played (12 December 2026).** The runners' verdict under
+`refs/checks/<commit>` names the targets its run played (`targets:`) and, where it played only what changed since the
+branch's last pass, that pass's commit (`since:`). A branch pushed before its `tools/check.sh` ran had its push's run plan
+`static` alone (what changed since its pass at 59a0deff was main's merged in), and `tools/check.sh`, which routed `hold`
+from its own passes, found the stored success and took it for hold as well: hold had been played at 59a0deff, but nothing
+said so, and a run that skipped a target for any other reason would have read as green the same way. Now
+`tools/check.sh` accepts a success only for the targets the run, or a pass of the branch behind it along `since:`, played
+(a target the runners play in parts, each of its parts), and otherwise fails naming the targets not played
+(`tools/remote_cover.py`; static `cover`, counterexample `static.cover`). A result written before `since:` was recorded
+covers only what it played itself.
+
 ## Memory, by measure
 
 For what still plays here, a lane starts by the memory it will take, not by a count fixed at the start. Each check's
