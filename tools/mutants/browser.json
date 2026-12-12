@@ -752,5 +752,18 @@
   "timeout": 1200,
   "run": "TITLE_MAX=60 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
   "expect": "the build stood [0-9.]+ s on a download"
+ },
+ {
+  "name": "story.lowered_steep",
+  "check": "story",
+  "part": "story1",
+  "why": "the view behind you left where a lens aimed steeply down had looked: frame 4's dome, the top of her head and the dog's back after the camera came down",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "cam.yawTo = null; cam.pitchTo = cam.pitch > FOOT.lowered ? FOOT.lowered : null;",
+    "new": "cam.yawTo = cam.pitchTo = null;"
+   }
+  ]
  }
 ]
