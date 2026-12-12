@@ -208,6 +208,8 @@ def main():
             c['last'] = r['created_at']
             c['example'] = c['example'] or next((x for x in lines if signature(x) == l), l)
             c['flaky'] += (r['id'], j['name']) in flaky_ids
+            c['all'] = c.get('all') or []
+            c['all'].append((r['created_at'], r['head_sha'], r['head_branch']))
             if r['head_branch'] == 'main':
                 c['main'].append((r['created_at'], r['head_sha'], j['name']))
     # the fix: the first later main run where the shard passed, and the commits between
@@ -217,15 +219,24 @@ def main():
         for j in J[r['id']]:
             if j['conclusion'] == 'success':
                 passed_at[j['name']].append((r['created_at'], r['head_sha']))
+    # (by the commits' history, never the clock: a run that started later can be of a commit without the one before it.
+    # The fix is the first later main run whose commit contains the failing one; a cause is back after its fix only on a
+    # commit that contains the fix's: 11 December 2026, a failure read as after its fix was on a commit without it)
+    anc = {}
+    def contains(new, old):
+        if (old, new) not in anc:
+            anc[(old, new)] = subprocess.run(['git', 'merge-base', '--is-ancestor', old, new], cwd=ROOT, capture_output=True).returncode == 0
+        return anc[(old, new)]
     for k, c in cl.items():
         if not c['main']:
             continue
         t, sha, shard = c['main'][-1]
-        nxt = next(((t2, s2) for t2, s2 in passed_at[shard] if t2 > t), None)
+        nxt = next(((t2, s2) for t2, s2 in passed_at[shard] if t2 > t and contains(s2, sha)), None)
         if nxt:
             log = git('log', '--format=%h %s', f'{sha}..{nxt[1]}')
             commits = [l for l in log.split('\n') if l]
-            c['fix'] = {'passed': nxt[1][:10], 'at': nxt[0], 'commits': len(commits), 'last': commits[0][:120] if commits else ''}
+            c['fix'] = {'passed': nxt[1][:10], 'at': nxt[0], 'commits': len(commits), 'last': commits[0][:120] if commits else '',
+                        'back': sum(1 for _, s2, _ in c['all'] if s2 != nxt[1] and contains(s2, nxt[1]))}
         else:
             c['fix'] = None
 
@@ -252,7 +263,8 @@ def markdown(o):
          '',
          'A **flake** is a shard that failed and passed on the same commit (a re-run of the job, or another run of the',
          'commit): a noisy reward. Its **flake rate** is flakes over the shard\'s runs. A **cause** is a FAIL line with its',
-         'numbers, paths and ids taken out; its **fix** is the first later run of main where the shard passed.',
+         'numbers, paths and ids taken out; its **fix** is the first later run of main, on a commit that contains the failing one, where the',
+         'shard passed; "back" counts its failures since on commits that contain the fix (by the commits\' history, not the clock).',
          '',
          '## The flakiest checks',
          '',
@@ -267,7 +279,7 @@ def markdown(o):
           '|---|---|---:|---:|---|---:|---:|---|---|']
     for c in o['clusters'][:60]:
         fx = c.get('fix')
-        fixed = '' if not c['on_main'] else (f"{fx['passed']} ({fx['commits']} commits; last: {md(fx['last'][:70])})" if fx else '**not yet on main**')
+        fixed = '' if not c['on_main'] else (f"{fx['passed']} ({fx['commits']} commits; last: {md(fx['last'][:70])})" + (f"; **back {fx['back']} times on commits that contain it**" if fx.get('back') else '') if fx else '**not yet on main**')
         L.append(f"| `{c['step']}` | {md(c['signature'][:110])} | {c['n']} | {c['flaky']} | {', '.join(c['shards'][:4])} | {c['branches']} | {c['on_main']} | {c['last'][:10]} | {fixed} |")
     L += ['', '## The latest flakes', '', '| When | Shard | Commit | Branch | How | First FAIL line |', '|---|---|---|---|---|---|']
     for f in o['flakes'][:40]:

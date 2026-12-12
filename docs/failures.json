@@ -1,8 +1,8 @@
 {
- "made": "2026-12-12T01:05Z",
- "runs": 1710,
+ "made": "2026-12-12T01:07Z",
+ "runs": 1712,
  "from": "2026-11-16T08:33:44Z",
- "to": "2026-12-12T00:49:38Z",
+ "to": "2026-12-12T00:52:03Z",
  "failed_shards": 1137,
  "checks": {
   "air": {
@@ -34,21 +34,21 @@
    "rate": 0.0
   },
   "budget1": {
-   "runs": 964,
+   "runs": 965,
    "fail": 29,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "budget2": {
-   "runs": 964,
+   "runs": 965,
    "fail": 17,
    "flaky": 2,
    "flaky_steps": 0,
    "rate": 0.002
   },
   "budget3": {
-   "runs": 966,
+   "runs": 967,
    "fail": 18,
    "flaky": 0,
    "flaky_steps": 0,
@@ -265,7 +265,7 @@
    "rate": 0.0
   },
   "static": {
-   "runs": 1314,
+   "runs": 1316,
    "fail": 70,
    "flaky": 3,
    "flaky_steps": 0,
@@ -279,21 +279,21 @@
    "rate": 0.0
   },
   "story1": {
-   "runs": 1101,
+   "runs": 1102,
    "fail": 22,
    "flaky": 2,
    "flaky_steps": 0,
    "rate": 0.002
   },
   "story2": {
-   "runs": 1093,
+   "runs": 1094,
    "fail": 13,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "story3": {
-   "runs": 1095,
+   "runs": 1096,
    "fail": 26,
    "flaky": 1,
    "flaky_steps": 0,
@@ -381,7 +381,8 @@
     "passed": "7029ebc0f1",
     "at": "2026-12-10T05:59:37Z",
     "commits": 11,
-    "last": "7029ebc0 Merge commissions: photographs people ask for on the walk, judged as the story judges a frame, kept in the note"
+    "last": "7029ebc0 Merge commissions: photographs people ask for on the walk, judged as the story judges a frame, kept in the note",
+    "back": 4
    }
   },
   {
@@ -402,7 +403,8 @@
     "passed": "1e7f2c039a",
     "at": "2026-11-30T09:09:04Z",
     "commits": 7,
-    "last": "1e7f2c03 Merge gate-cap: the draw gate counts every program new to the screen in the page's frame, whoever draws it"
+    "last": "1e7f2c03 Merge gate-cap: the draw gate counts every program new to the screen in the page's frame, whoever draws it",
+    "back": 0
    }
   },
   {
@@ -423,7 +425,8 @@
     "passed": "b278fca623",
     "at": "2026-12-05T03:33:57Z",
     "commits": 2,
-    "last": "b278fca6 Merge car-radio: a car radio on the walk, four stations of its own, and earphones on foot"
+    "last": "b278fca6 Merge car-radio: a car radio on the walk, four stations of its own, and earphones on foot",
+    "back": 4
    }
   },
   {
@@ -443,7 +446,8 @@
     "passed": "5f91dd060f",
     "at": "2026-11-21T16:18:18Z",
     "commits": 16,
-    "last": "5f91dd06 Merge claude/serene-keller-zjg5lp: a phone's lost context reloads lighter and never from a tab put away; a page"
+    "last": "5f91dd06 Merge claude/serene-keller-zjg5lp: a phone's lost context reloads lighter and never from a tab put away; a page",
+    "back": 0
    }
   },
   {
@@ -464,7 +468,8 @@
     "passed": "97da37aa5f",
     "at": "2026-11-30T12:22:01Z",
     "commits": 3,
-    "last": "97da37aa Merge gate-full: the draw gate counts a transparent double-sided mesh's two programs when it lets the mesh in"
+    "last": "97da37aa Merge gate-full: the draw gate counts a transparent double-sided mesh's two programs when it lets the mesh in",
+    "back": 0
    }
   },
   {
@@ -484,7 +489,8 @@
     "passed": "5c6b04dfc3",
     "at": "2026-12-05T13:15:10Z",
     "commits": 2,
-    "last": "5c6b04df Merge main-red-6: the walk's hailer waits out its warm-up on the wall's clock"
+    "last": "5c6b04df Merge main-red-6: the walk's hailer waits out its warm-up on the wall's clock",
+    "back": 6
    }
   },
   {
@@ -504,7 +510,8 @@
     "passed": "d86e317f74",
     "at": "2026-12-07T08:47:16Z",
     "commits": 19,
-    "last": "d86e317f Merge air: a light check through the towers' warning lights, and a parachute onto the city's marks, on the walk"
+    "last": "d86e317f Merge air: a light check through the towers' warning lights, and a parachute onto the city's marks, on the walk",
+    "back": 0
    }
   },
   {
@@ -524,7 +531,8 @@
     "passed": "c0056383b2",
     "at": "2026-11-29T23:37:59Z",
     "commits": 11,
-    "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)"
+    "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)",
+    "back": 0
    }
   },
   {
@@ -544,7 +552,8 @@
     "passed": "5227bd112a",
     "at": "2026-12-10T02:21:01Z",
     "commits": 22,
-    "last": "5227bd11 Merge rail-fast: car_rail's page runs its frames without their draw calls; ride2 44 min to 25 on the runners"
+    "last": "5227bd11 Merge rail-fast: car_rail's page runs its frames without their draw calls; ride2 44 min to 25 on the runners",
+    "back": 4
    }
   },
   {
@@ -564,7 +573,8 @@
     "passed": "f36542a5b1",
     "at": "2026-12-11T19:23:45Z",
     "commits": 15,
-    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
+    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh ",
+    "back": 1
    }
   },
   {
@@ -584,7 +594,8 @@
     "passed": "b7ac59665a",
     "at": "2026-12-05T08:46:36Z",
     "commits": 3,
-    "last": "b7ac5966 Merge fare-taxi: the walk's fare beat takes the taxi it stands by, not a car nearer in its queue"
+    "last": "b7ac5966 Merge fare-taxi: the walk's fare beat takes the taxi it stands by, not a car nearer in its queue",
+    "back": 11
    }
   },
   {
@@ -619,7 +630,8 @@
     "passed": "d9445237f6",
     "at": "2026-12-06T19:04:22Z",
     "commits": 7,
-    "last": "d9445237 Merge shift: a night shift behind the corner shop's counter, on the walk"
+    "last": "d9445237 Merge shift: a night shift behind the corner shop's counter, on the walk",
+    "back": 0
    }
   },
   {
@@ -655,7 +667,8 @@
     "passed": "daebe49f26",
     "at": "2026-11-24T12:36:11Z",
     "commits": 33,
-    "last": "daebe49f Merge hitch-record: a phone's hitches recorded beat by beat, the longest frame and the p99 (#220)"
+    "last": "daebe49f Merge hitch-record: a phone's hitches recorded beat by beat, the longest frame and the p99 (#220)",
+    "back": 0
    }
   },
   {
@@ -676,7 +689,8 @@
     "passed": "b16ac0440f",
     "at": "2026-11-24T15:37:56Z",
     "commits": 63,
-    "last": "b16ac044 Merge cam-wall-217: the chase camera brought in front of a solid wall within the frame (#217)"
+    "last": "b16ac044 Merge cam-wall-217: the chase camera brought in front of a solid wall within the frame (#217)",
+    "back": 0
    }
   },
   {
@@ -697,7 +711,8 @@
     "passed": "4a61ec295b",
     "at": "2026-12-11T10:20:04Z",
     "commits": 27,
-    "last": "4a61ec29 Merge footway-road: footways moved out of the surveyed carriageway, a Scramble stroller steps into the road onl"
+    "last": "4a61ec29 Merge footway-road: footways moved out of the surveyed carriageway, a Scramble stroller steps into the road onl",
+    "back": 1
    }
   },
   {
@@ -717,7 +732,8 @@
     "passed": "256f685455",
     "at": "2026-11-29T23:00:50Z",
     "commits": 5,
-    "last": "256f6854 Merge f6-phone: frame 1's checks read in the page what a busy harness missed; answers and the roll pressed by t"
+    "last": "256f6854 Merge f6-phone: frame 1's checks read in the page what a busy harness missed; answers and the roll pressed by t",
+    "back": 0
    }
   },
   {
@@ -752,7 +768,8 @@
     "passed": "6bb7950471",
     "at": "2026-12-05T10:05:30Z",
     "commits": 17,
-    "last": "6bb79504 Merge purse-red: main's ride3 green again, the purse's harness pressing once where a person would"
+    "last": "6bb79504 Merge purse-red: main's ride3 green again, the purse's harness pressing once where a person would",
+    "back": 0
    }
   },
   {
@@ -772,7 +789,8 @@
     "passed": "d6ab10cbd1",
     "at": "2026-12-11T16:46:08Z",
     "commits": 40,
-    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac"
+    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac",
+    "back": 0
    }
   },
   {
@@ -792,7 +810,8 @@
     "passed": "b398f9ad8e",
     "at": "2026-11-17T02:15:07Z",
     "commits": 7,
-    "last": "b398f9ad Merge main-green-2: a mustered walker leaves the scramble's crowd, the gl probe asks in batches, the story keep"
+    "last": "b398f9ad Merge main-green-2: a mustered walker leaves the scramble's crowd, the gl probe asks in batches, the story keep",
+    "back": 0
    }
   },
   {
@@ -812,7 +831,8 @@
     "passed": "f6bd91b3f8",
     "at": "2026-11-17T04:09:19Z",
     "commits": 24,
-    "last": "f6bd91b3 Merge story-pace: whole frames only for a still and the shutter, so the story's play fits the runner"
+    "last": "f6bd91b3 Merge story-pace: whole frames only for a still and the shutter, so the story's play fits the runner",
+    "back": 0
    }
   },
   {
@@ -832,7 +852,8 @@
     "passed": "58407fb59e",
     "at": "2026-11-16T23:29:42Z",
     "commits": 6,
-    "last": "58407fb5 Merge main-green: walkers keep off a footway through a wall, the opening is not taken for stuck, astc reads thi"
+    "last": "58407fb5 Merge main-green: walkers keep off a footway through a wall, the opening is not taken for stuck, astc reads thi",
+    "back": 0
    }
   },
   {
@@ -852,7 +873,8 @@
     "passed": "0fbe98f062",
     "at": "2026-11-24T02:27:15Z",
     "commits": 23,
-    "last": "0fbe98f0 Merge mac-live-load: a live host read twice, cold and again (#194, #199)"
+    "last": "0fbe98f0 Merge mac-live-load: a live host read twice, cold and again (#194, #199)",
+    "back": 0
    }
   },
   {
@@ -872,7 +894,8 @@
     "passed": "b3388f0e18",
     "at": "2026-11-23T10:25:22Z",
     "commits": 5,
-    "last": "b3388f0e Merge fix-batch-190: a batch's two textures counted among a program's units; main's gl shard as a 16-unit GPU ("
+    "last": "b3388f0e Merge fix-batch-190: a batch's two textures counted among a program's units; main's gl shard as a 16-unit GPU (",
+    "back": 0
    }
   },
   {
@@ -907,7 +930,8 @@
     "passed": "b08d303f74",
     "at": "2026-11-18T09:32:23Z",
     "commits": 14,
-    "last": "b08d303f Merge claude/vigilant-edison-f2a3xw: tools/heli_flight.js's film counts its last frames under a name of its own"
+    "last": "b08d303f Merge claude/vigilant-edison-f2a3xw: tools/heli_flight.js's film counts its last frames under a name of its own",
+    "back": 0
    }
   },
   {
@@ -927,7 +951,8 @@
     "passed": "f077f1ce38",
     "at": "2026-11-29T05:58:48Z",
     "commits": 4,
-    "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as"
+    "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as",
+    "back": 0
    }
   },
   {
@@ -947,7 +972,8 @@
     "passed": "61e676d815",
     "at": "2026-11-30T10:30:50Z",
     "commits": 20,
-    "last": "61e676d8 Merge red817: the guide counts a point of his way he has gone by as reached (main's runs 803 and 817, the guide"
+    "last": "61e676d8 Merge red817: the guide counts a point of his way he has gone by as reached (main's runs 803 and 817, the guide",
+    "back": 2
    }
   },
   {
@@ -967,7 +993,8 @@
     "passed": "55667d79e9",
     "at": "2026-12-09T20:54:29Z",
     "commits": 8,
-    "last": "55667d79 Merge rail-cars: the cars' LED destinations in their own lamps; a batched train's windows lit at night"
+    "last": "55667d79 Merge rail-cars: the cars' LED destinations in their own lamps; a batched train's windows lit at night",
+    "back": 0
    }
   },
   {
@@ -987,7 +1014,8 @@
     "passed": "0d6ba0d954",
     "at": "2026-12-06T23:17:47Z",
     "commits": 15,
-    "last": "0d6ba0d9 Merge main-red-7: main's walk2 red at 05f310f5, cause by cause"
+    "last": "0d6ba0d9 Merge main-red-7: main's walk2 red at 05f310f5, cause by cause",
+    "back": 0
    }
   },
   {
@@ -1007,7 +1035,8 @@
     "passed": "3a222e1495",
     "at": "2026-12-11T04:29:29Z",
     "commits": 36,
-    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen"
+    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen",
+    "back": 2
    }
   },
   {
@@ -1027,7 +1056,8 @@
     "passed": "f36542a5b1",
     "at": "2026-12-11T19:23:45Z",
     "commits": 15,
-    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
+    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh ",
+    "back": 2
    }
   },
   {
@@ -1047,7 +1077,8 @@
     "passed": "1197a2c784",
     "at": "2026-11-24T01:46:40Z",
     "commits": 3,
-    "last": "1197a2c7 Merge fix-tune-levels: tools/tune_levels.js decodes the cue in Chromium, not ffmpeg (#166)"
+    "last": "1197a2c7 Merge fix-tune-levels: tools/tune_levels.js decodes the cue in Chromium, not ffmpeg (#166)",
+    "back": 0
    }
   },
   {
@@ -1067,7 +1098,8 @@
     "passed": "11a18561f2",
     "at": "2026-12-04T01:34:59Z",
     "commits": 6,
-    "last": "11a18561 Merge walk-faults-5: hero levels' glass held by the solids (249), your car on the walk at once (289), the probe"
+    "last": "11a18561 Merge walk-faults-5: hero levels' glass held by the solids (249), your car on the walk at once (289), the probe",
+    "back": 0
    }
   },
   {
@@ -1102,7 +1134,8 @@
     "passed": "61165804e3",
     "at": "2026-12-07T11:46:28Z",
     "commits": 6,
-    "last": "61165804 Merge seat-facing: the seated legs laid the way the body faces and the hips at their height from the first fram"
+    "last": "61165804 Merge seat-facing: the seated legs laid the way the body faces and the hips at their height from the first fram",
+    "back": 0
    }
   },
   {
@@ -1122,7 +1155,8 @@
     "passed": "4ec0aea08d",
     "at": "2026-12-09T06:31:54Z",
     "commits": 2,
-    "last": "4ec0aea0 Merge hail-spread: a hail no longer hinges on one draw"
+    "last": "4ec0aea0 Merge hail-spread: a hail no longer hinges on one draw",
+    "back": 4
    }
   },
   {
@@ -1142,7 +1176,8 @@
     "passed": "b53c3a5710",
     "at": "2026-11-21T23:28:33Z",
     "commits": 3,
-    "last": "b53c3a57 Merge flaky-mem-159-141: the memory check reads one state on a phone and the loader's own upload on a desktop ("
+    "last": "b53c3a57 Merge flaky-mem-159-141: the memory check reads one state on a phone and the loader's own upload on a desktop (",
+    "back": 0
    }
   },
   {
@@ -1162,7 +1197,8 @@
     "passed": "c5f651762a",
     "at": "2026-11-23T09:17:03Z",
     "commits": 4,
-    "last": "c5f65176 Merge fix-mates-umbrella: a friend with an umbrella of their own stands an umbrella's room from the leader; the"
+    "last": "c5f65176 Merge fix-mates-umbrella: a friend with an umbrella of their own stands an umbrella's room from the leader; the",
+    "back": 0
    }
   },
   {
@@ -1182,7 +1218,8 @@
     "passed": "494758086e",
     "at": "2026-11-28T07:14:00Z",
     "commits": 11,
-    "last": "49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on both tiers, by letting go of what no frame there sh"
+    "last": "49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on both tiers, by letting go of what no frame there sh",
+    "back": 0
    }
   },
   {
@@ -1248,7 +1285,8 @@
     "passed": "87ace827d3",
     "at": "2026-12-05T05:31:35Z",
     "commits": 5,
-    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)"
+    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)",
+    "back": 1
    }
   },
   {
@@ -1268,7 +1306,8 @@
     "passed": "3a222e1495",
     "at": "2026-12-11T04:29:29Z",
     "commits": 56,
-    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen"
+    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen",
+    "back": 1
    }
   },
   {
@@ -1290,7 +1329,8 @@
     "passed": "5d136c5cdb",
     "at": "2026-11-20T22:30:32Z",
     "commits": 2,
-    "last": "5d136c5c Merge claude/sleepy-lamport-f8axxd: the checks' shaders kept a CPU apiece, and a runner with no WebGL stopped i"
+    "last": "5d136c5c Merge claude/sleepy-lamport-f8axxd: the checks' shaders kept a CPU apiece, and a runner with no WebGL stopped i",
+    "back": 0
    }
   },
   {
@@ -1310,7 +1350,8 @@
     "passed": "50dfe9ad73",
     "at": "2026-11-21T14:19:09Z",
     "commits": 11,
-    "last": "50dfe9ad Merge cast-after-end: under the last card tonight's people go on walking; the walk held to the story's bar; Ver"
+    "last": "50dfe9ad Merge cast-after-end: under the last card tonight's people go on walking; the walk held to the story's bar; Ver",
+    "back": 0
    }
   },
   {
@@ -1330,7 +1371,8 @@
     "passed": "7c6e8b1704",
     "at": "2026-11-22T00:41:41Z",
     "commits": 21,
-    "last": "7c6e8b17 Merge walk-first-minute-146: the walk's first minute says what the night has: tonight's next moment from an hou"
+    "last": "7c6e8b17 Merge walk-first-minute-146: the walk's first minute says what the night has: tonight's next moment from an hou",
+    "back": 0
    }
   },
   {
@@ -1351,7 +1393,8 @@
     "passed": "e0ff957788",
     "at": "2026-11-23T02:42:30Z",
     "commits": 10,
-    "last": "e0ff9577 Merge budget-reach-131: a phone's beats counted before landing, in the story's three parts and by reach (#131)"
+    "last": "e0ff9577 Merge budget-reach-131: a phone's beats counted before landing, in the story's three parts and by reach (#131)",
+    "back": 1
    }
   },
   {
@@ -1371,7 +1414,8 @@
     "passed": "dcad079ef6",
     "at": "2026-11-22T11:56:55Z",
     "commits": 5,
-    "last": "dcad079e Merge claude/main-green-182: the guide off the roof's glass and the kerb's corner, by what put him there (#182)"
+    "last": "dcad079e Merge claude/main-green-182: the guide off the roof's glass and the kerb's corner, by what put him there (#182)",
+    "back": 0
    }
   },
   {
@@ -1391,7 +1435,8 @@
     "passed": "dd4ebc5c19",
     "at": "2026-11-23T22:16:24Z",
     "commits": 2,
-    "last": "dd4ebc5c Merge vercel-slash: no Vercel deployment of a branch with a slash in its name (#193)"
+    "last": "dd4ebc5c Merge vercel-slash: no Vercel deployment of a branch with a slash in its name (#193)",
+    "back": 0
    }
   },
   {
@@ -1411,7 +1456,8 @@
     "passed": "33bbec302f",
     "at": "2026-11-23T12:41:24Z",
     "commits": 13,
-    "last": "33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a level's floor where its triangles are; canopies ste"
+    "last": "33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a level's floor where its triangles are; canopies ste",
+    "back": 0
    }
   },
   {
@@ -1431,7 +1477,8 @@
     "passed": "494758086e",
     "at": "2026-11-28T07:14:00Z",
     "commits": 57,
-    "last": "49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on both tiers, by letting go of what no frame there sh"
+    "last": "49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on both tiers, by letting go of what no frame there sh",
+    "back": 0
    }
   },
   {
@@ -1451,7 +1498,8 @@
     "passed": "c1371376f7",
     "at": "2026-11-30T09:55:51Z",
     "commits": 7,
-    "last": "c1371376 Merge chip-face: marks over people go at once in a talk; the slip follows the goal's words; ux_flow waits for i"
+    "last": "c1371376 Merge chip-face: marks over people go at once in a talk; the slip follows the goal's words; ux_flow waits for i",
+    "back": 0
    }
   },
   {
@@ -1501,7 +1549,8 @@
     "passed": "d6ab10cbd1",
     "at": "2026-12-11T16:46:08Z",
     "commits": 21,
-    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac"
+    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac",
+    "back": 0
    }
   },
   {
@@ -1521,7 +1570,8 @@
     "passed": "71aea039c3",
     "at": "2026-12-11T01:17:46Z",
     "commits": 7,
-    "last": "71aea039 Merge verify-verifiers: a counterexample for every check, car_rail tests the rails again"
+    "last": "71aea039 Merge verify-verifiers: a counterexample for every check, car_rail tests the rails again",
+    "back": 2
    }
   },
   {
@@ -1541,7 +1591,8 @@
     "passed": "55667d79e9",
     "at": "2026-12-09T20:54:29Z",
     "commits": 8,
-    "last": "55667d79 Merge rail-cars: the cars' LED destinations in their own lamps; a batched train's windows lit at night"
+    "last": "55667d79 Merge rail-cars: the cars' LED destinations in their own lamps; a batched train's windows lit at night",
+    "back": 3
    }
   },
   {
@@ -1561,7 +1612,8 @@
     "passed": "e8d3ceaf5e",
     "at": "2026-11-18T22:54:19Z",
     "commits": 19,
-    "last": "e8d3ceaf Merge claude/awesome-turing-dw49u3: drive and fly on the walk, SKY GATE's lobby lined and its lift ridden in th"
+    "last": "e8d3ceaf Merge claude/awesome-turing-dw49u3: drive and fly on the walk, SKY GATE's lobby lined and its lift ridden in th",
+    "back": 0
    }
   },
   {
@@ -1581,7 +1633,8 @@
     "passed": "b695ef8bb8",
     "at": "2026-11-20T05:06:13Z",
     "commits": 37,
-    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
+    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor",
+    "back": 0
    }
   },
   {
@@ -1601,7 +1654,8 @@
     "passed": "bd24cb8c35",
     "at": "2026-11-22T10:09:17Z",
     "commits": 10,
-    "last": "bd24cb8c Merge claude/two-stories-164: the walk's line ends where it was promised, waiting with her for her train (#164)"
+    "last": "bd24cb8c Merge claude/two-stories-164: the walk's line ends where it was promised, waiting with her for her train (#164)",
+    "back": 0
    }
   },
   {
@@ -1621,7 +1675,8 @@
     "passed": "e2baa77508",
     "at": "2026-11-23T04:11:58Z",
     "commits": 13,
-    "last": "e2baa775 Merge claude/confident-meitner-bekl5g: the chase camera stops at a hero level's walls (#181, owner's report)"
+    "last": "e2baa775 Merge claude/confident-meitner-bekl5g: the chase camera stops at a hero level's walls (#181, owner's report)",
+    "back": 0
    }
   },
   {
@@ -1642,7 +1697,8 @@
     "passed": "473a8c63d6",
     "at": "2026-11-28T04:37:01Z",
     "commits": 11,
-    "last": "473a8c63 Merge crosswalk-wedges: each crossing bar stretched whole about its own middle, in the plane it was laid in"
+    "last": "473a8c63 Merge crosswalk-wedges: each crossing bar stretched whole about its own middle, in the plane it was laid in",
+    "back": 1
    }
   },
   {
@@ -1662,7 +1718,8 @@
     "passed": "61e676d815",
     "at": "2026-11-30T10:30:50Z",
     "commits": 20,
-    "last": "61e676d8 Merge red817: the guide counts a point of his way he has gone by as reached (main's runs 803 and 817, the guide"
+    "last": "61e676d8 Merge red817: the guide counts a point of his way he has gone by as reached (main's runs 803 and 817, the guide",
+    "back": 0
    }
   },
   {
@@ -1682,7 +1739,8 @@
     "passed": "fbb3fd6100",
     "at": "2026-11-27T08:49:20Z",
     "commits": 12,
-    "last": "fbb3fd61 Merge trips-sample: the trips probe judges on a real sample, and the router follows every script a check starts"
+    "last": "fbb3fd61 Merge trips-sample: the trips probe judges on a real sample, and the router follows every script a check starts",
+    "back": 3
    }
   },
   {
@@ -1717,7 +1775,8 @@
     "passed": "ca21be192f",
     "at": "2026-11-28T13:31:51Z",
     "commits": 2,
-    "last": "ca21be19 Merge budget-5flight: SKY STAGE let go once frame 5's helicopter is over the Scramble (main red on the phone's "
+    "last": "ca21be19 Merge budget-5flight: SKY STAGE let go once frame 5's helicopter is over the Scramble (main red on the phone's ",
+    "back": 0
    }
   },
   {
@@ -1752,7 +1811,8 @@
     "passed": "f077f1ce38",
     "at": "2026-11-29T05:58:48Z",
     "commits": 4,
-    "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as"
+    "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as",
+    "back": 0
    }
   },
   {
@@ -1802,7 +1862,8 @@
     "passed": "dcac5ed9d1",
     "at": "2026-12-07T04:09:43Z",
     "commits": 5,
-    "last": "dcac5ed9 Merge bar-clock: the bar's night checked on its own clock"
+    "last": "dcac5ed9 Merge bar-clock: the bar's night checked on its own clock",
+    "back": 0
    }
   },
   {
@@ -1822,7 +1883,8 @@
     "passed": "96836bc0eb",
     "at": "2026-12-04T05:19:40Z",
     "commits": 11,
-    "last": "96836bc0 Merge crossing-flow: the crowd gated on every post and solid, a car on its way across a box, the line and stop "
+    "last": "96836bc0 Merge crossing-flow: the crowd gated on every post and solid, a car on its way across a box, the line and stop ",
+    "back": 1
    }
   },
   {
@@ -1857,7 +1919,8 @@
     "passed": "87ace827d3",
     "at": "2026-12-05T05:31:35Z",
     "commits": 5,
-    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)"
+    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)",
+    "back": 1
    }
   },
   {
@@ -1892,7 +1955,8 @@
     "passed": "d86e317f74",
     "at": "2026-12-07T08:47:16Z",
     "commits": 19,
-    "last": "d86e317f Merge air: a light check through the towers' warning lights, and a parachute onto the city's marks, on the walk"
+    "last": "d86e317f Merge air: a light check through the towers' warning lights, and a parachute onto the city's marks, on the walk",
+    "back": 2
    }
   },
   {
@@ -1987,7 +2051,8 @@
     "passed": "b695ef8bb8",
     "at": "2026-11-20T05:06:13Z",
     "commits": 7,
-    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
+    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor",
+    "back": 0
    }
   },
   {
@@ -2007,7 +2072,8 @@
     "passed": "b695ef8bb8",
     "at": "2026-11-20T05:06:13Z",
     "commits": 10,
-    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
+    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor",
+    "back": 0
    }
   },
   {
@@ -2027,7 +2093,8 @@
     "passed": "50dfe9ad73",
     "at": "2026-11-21T14:19:09Z",
     "commits": 11,
-    "last": "50dfe9ad Merge cast-after-end: under the last card tonight's people go on walking; the walk held to the story's bar; Ver"
+    "last": "50dfe9ad Merge cast-after-end: under the last card tonight's people go on walking; the walk held to the story's bar; Ver",
+    "back": 0
    }
   },
   {
@@ -2047,7 +2114,8 @@
     "passed": "3a254a8411",
     "at": "2026-11-24T07:42:59Z",
     "commits": 4,
-    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)"
+    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)",
+    "back": 0
    }
   },
   {
@@ -2068,7 +2136,8 @@
     "passed": "67badfc2a3",
     "at": "2026-11-24T23:24:52Z",
     "commits": 15,
-    "last": "67badfc2 Merge qa-film-finder: the guide's film hides the finder, whose patch lay on the dog"
+    "last": "67badfc2 Merge qa-film-finder: the guide's film hides the finder, whose patch lay on the dog",
+    "back": 0
    }
   },
   {
@@ -2088,7 +2157,8 @@
     "passed": "b16ac0440f",
     "at": "2026-11-24T15:37:56Z",
     "commits": 13,
-    "last": "b16ac044 Merge cam-wall-217: the chase camera brought in front of a solid wall within the frame (#217)"
+    "last": "b16ac044 Merge cam-wall-217: the chase camera brought in front of a solid wall within the frame (#217)",
+    "back": 0
    }
   },
   {
@@ -2108,7 +2178,8 @@
     "passed": "a5128ff8ae",
     "at": "2026-11-22T10:23:34Z",
     "commits": 2,
-    "last": "a5128ff8 Merge fix-guide-glass: the guide pushed wholly out of the roof's glass each frame, main green again (#157)"
+    "last": "a5128ff8 Merge fix-guide-glass: the guide pushed wholly out of the roof's glass each frame, main green again (#157)",
+    "back": 0
    }
   },
   {
@@ -2128,7 +2199,8 @@
     "passed": "4cc7b7e372",
     "at": "2026-11-23T05:42:51Z",
     "commits": 29,
-    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside"
+    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside",
+    "back": 0
    }
   },
   {
@@ -2148,7 +2220,8 @@
     "passed": "4cc7b7e372",
     "at": "2026-11-23T05:42:51Z",
     "commits": 9,
-    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside"
+    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside",
+    "back": 0
    }
   },
   {
@@ -2168,7 +2241,8 @@
     "passed": "3180f52231",
     "at": "2026-11-24T00:53:21Z",
     "commits": 4,
-    "last": "3180f522 Merge stop-cost-206: the Stop's guide planner and afterimages cost less; the afterimage's mark is solid (#206)"
+    "last": "3180f522 Merge stop-cost-206: the Stop's guide planner and afterimages cost less; the afterimage's mark is solid (#206)",
+    "back": 0
    }
   },
   {
@@ -2188,7 +2262,8 @@
     "passed": "ca97ad905c",
     "at": "2026-11-23T17:14:15Z",
     "commits": 29,
-    "last": "ca97ad90 Merge claude/hero-survey-196: the Scramble's and Miyamasu's ground, and the planned area's streets, as surveyed"
+    "last": "ca97ad90 Merge claude/hero-survey-196: the Scramble's and Miyamasu's ground, and the planned area's streets, as surveyed",
+    "back": 0
    }
   },
   {
@@ -2208,7 +2283,8 @@
     "passed": "0cfce671d5",
     "at": "2026-11-24T14:40:44Z",
     "commits": 50,
-    "last": "0cfce671 Merge fix-umb-pairs-187: two stood on a footway step out of each other's bodies (#187)"
+    "last": "0cfce671 Merge fix-umb-pairs-187: two stood on a footway step out of each other's bodies (#187)",
+    "back": 0
    }
   },
   {
@@ -2228,7 +2304,8 @@
     "passed": "f59fc86350",
     "at": "2026-11-28T07:48:27Z",
     "commits": 8,
-    "last": "f59fc863 Merge cast-letgo: a cast member nobody has shown for 20 s is let go from the GPU, sent again when asked for (#2"
+    "last": "f59fc863 Merge cast-letgo: a cast member nobody has shown for 20 s is let go from the GPU, sent again when asked for (#2",
+    "back": 0
    }
   },
   {
@@ -2308,7 +2385,8 @@
     "passed": "3731e1c33b",
     "at": "2026-11-28T16:10:11Z",
     "commits": 2,
-    "last": "3731e1c3 Merge drop-reload: the title drop's record in story_play survives a page load within one play (storyl, run 627)"
+    "last": "3731e1c3 Merge drop-reload: the title drop's record in story_play survives a page load within one play (storyl, run 627)",
+    "back": 0
    }
   },
   {
@@ -2358,7 +2436,8 @@
     "passed": "f7d7cbf90e",
     "at": "2026-12-07T14:24:08Z",
     "commits": 25,
-    "last": "f7d7cbf9 Merge pursuit: a taxi tailed and a phone snatcher chased on the walk"
+    "last": "f7d7cbf9 Merge pursuit: a taxi tailed and a phone snatcher chased on the walk",
+    "back": 0
    }
   },
   {
@@ -2378,7 +2457,8 @@
     "passed": "c0056383b2",
     "at": "2026-11-29T23:37:59Z",
     "commits": 6,
-    "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)"
+    "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)",
+    "back": 0
    }
   },
   {
@@ -2428,7 +2508,8 @@
     "passed": "dd9bec6846",
     "at": "2026-12-04T09:30:18Z",
     "commits": 13,
-    "last": "dd9bec68 Merge wardrobe: what you wear and what you drive on the walk"
+    "last": "dd9bec68 Merge wardrobe: what you wear and what you drive on the walk",
+    "back": 2
    }
   },
   {
@@ -2463,7 +2544,8 @@
     "passed": "b278fca623",
     "at": "2026-12-05T03:33:57Z",
     "commits": 2,
-    "last": "b278fca6 Merge car-radio: a car radio on the walk, four stations of its own, and earphones on foot"
+    "last": "b278fca6 Merge car-radio: a car radio on the walk, four stations of its own, and earphones on foot",
+    "back": 1
    }
   },
   {
@@ -2483,7 +2565,8 @@
     "passed": "e512b4281c",
     "at": "2026-12-05T06:24:55Z",
     "commits": 5,
-    "last": "e512b428 Merge purse: the walk's purse, a transit card and a little cash; drink machines, the station's card machine and"
+    "last": "e512b428 Merge purse: the walk's purse, a transit card and a little cash; drink machines, the station's card machine and",
+    "back": 0
    }
   },
   {
@@ -2519,7 +2602,8 @@
     "passed": "fbadef1c23",
     "at": "2026-12-06T14:08:22Z",
     "commits": 3,
-    "last": "fbadef1c Merge stamps: the station stamp rally and the capsule toys' page in the notebook"
+    "last": "fbadef1c Merge stamps: the station stamp rally and the capsule toys' page in the notebook",
+    "back": 2
    }
   },
   {
@@ -2569,7 +2653,8 @@
     "passed": "53ca7195fa",
     "at": "2026-12-11T02:55:13Z",
     "commits": 20,
-    "last": "53ca7195 Merge pursuit-steady: your car set behind a taxi along its lane, a driver's reason renewed each step, a tail th"
+    "last": "53ca7195 Merge pursuit-steady: your car set behind a taxi along its lane, a driver's reason renewed each step, a tail th",
+    "back": 0
    }
   },
   {
@@ -2589,7 +2674,8 @@
     "passed": "dac836c2fb",
     "at": "2026-12-07T02:53:20Z",
     "commits": 2,
-    "last": "dac836c2 Merge rush-clock: the ramen rush's check bounded by the rush's own clock (ride1 on a slow runner)"
+    "last": "dac836c2 Merge rush-clock: the ramen rush's check bounded by the rush's own clock (ride1 on a slow runner)",
+    "back": 0
    }
   },
   {
@@ -2609,7 +2695,8 @@
     "passed": "5227bd112a",
     "at": "2026-12-10T02:21:01Z",
     "commits": 5,
-    "last": "5227bd11 Merge rail-fast: car_rail's page runs its frames without their draw calls; ride2 44 min to 25 on the runners"
+    "last": "5227bd11 Merge rail-fast: car_rail's page runs its frames without their draw calls; ride2 44 min to 25 on the runners",
+    "back": 0
    }
   },
   {
@@ -2659,7 +2746,8 @@
     "passed": "5fa4b3ce9d",
     "at": "2026-12-10T05:08:47Z",
     "commits": 7,
-    "last": "5fa4b3ce Merge film-229: the first minute's films held long enough to take in (issue 229)"
+    "last": "5fa4b3ce Merge film-229: the first minute's films held long enough to take in (issue 229)",
+    "back": 1
    }
   },
   {
@@ -2724,7 +2812,8 @@
     "passed": "3636bbe836",
     "at": "2026-12-11T13:13:13Z",
     "commits": 36,
-    "last": "3636bbe8 Merge pursuit-red: the pursuit check held on main's runs, cause by cause"
+    "last": "3636bbe8 Merge pursuit-red: the pursuit check held on main's runs, cause by cause",
+    "back": 0
    }
   },
   {
@@ -2804,7 +2893,8 @@
     "passed": "c61ebf6c23",
     "at": "2026-11-20T04:26:00Z",
     "commits": 3,
-    "last": "c61ebf6c Merge claude/mobile-clipping-navmesh-heat-2evcwa: tactile blocks laid as Japan lays them, feet on what is drawn"
+    "last": "c61ebf6c Merge claude/mobile-clipping-navmesh-heat-2evcwa: tactile blocks laid as Japan lays them, feet on what is drawn",
+    "back": 0
    }
   },
   {
@@ -2824,7 +2914,8 @@
     "passed": "02bdf69c98",
     "at": "2026-11-21T04:16:16Z",
     "commits": 10,
-    "last": "02bdf69c Merge claude/sleepy-lamport-f8axxd: the kerb's crowd waits as a crowd (#75), someone at the lens dissolves (#82"
+    "last": "02bdf69c Merge claude/sleepy-lamport-f8axxd: the kerb's crowd waits as a crowd (#75), someone at the lens dissolves (#82",
+    "back": 0
    }
   },
   {
@@ -2844,7 +2935,8 @@
     "passed": "eadd0b5669",
     "at": "2026-11-21T07:54:49Z",
     "commits": 14,
-    "last": "eadd0b56 Merge claude/gifted-brahmagupta-3fhhlw: the walk opens on Shibuya from the air, flown down in one flight to you"
+    "last": "eadd0b56 Merge claude/gifted-brahmagupta-3fhhlw: the walk opens on Shibuya from the air, flown down in one flight to you",
+    "back": 0
    }
   },
   {
@@ -2864,7 +2956,8 @@
     "passed": "40bdf085e5",
     "at": "2026-11-21T22:23:00Z",
     "commits": 41,
-    "last": "40bdf085 Merge claude/magical-heisenberg-8cg0ky: the walk's storyline, its views and street moments, the office's call, "
+    "last": "40bdf085 Merge claude/magical-heisenberg-8cg0ky: the walk's storyline, its views and street moments, the office's call, ",
+    "back": 0
    }
   },
   {
@@ -2884,7 +2977,8 @@
     "passed": "785bf8efe7",
     "at": "2026-11-22T00:20:45Z",
     "commits": 9,
-    "last": "785bf8ef Merge origin/main into main: the kerb's crowd beside what main took meanwhile (#75)"
+    "last": "785bf8ef Merge origin/main into main: the kerb's crowd beside what main took meanwhile (#75)",
+    "back": 0
    }
   },
   {
@@ -2904,7 +2998,8 @@
     "passed": "4cc792e8d5",
     "at": "2026-11-22T23:06:56Z",
     "commits": 9,
-    "last": "4cc792e8 Merge claude/title-credits: the credits a line of small print under the title's Options; the opening's check re"
+    "last": "4cc792e8 Merge claude/title-credits: the credits a line of small print under the title's Options; the opening's check re",
+    "back": 0
    }
   },
   {
@@ -2924,7 +3019,8 @@
     "passed": "679794ab99",
     "at": "2026-11-22T15:54:21Z",
     "commits": 2,
-    "last": "679794ab Merge budget-noise-f7: frame 7's GPU memory and frame 1's triangles on a phone set from the readings that tripp"
+    "last": "679794ab Merge budget-noise-f7: frame 7's GPU memory and frame 1's triangles on a phone set from the readings that tripp",
+    "back": 0
    }
   },
   {
@@ -2944,7 +3040,8 @@
     "passed": "3a254a8411",
     "at": "2026-11-24T07:42:59Z",
     "commits": 89,
-    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)"
+    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)",
+    "back": 0
    }
   },
   {
@@ -2964,7 +3061,8 @@
     "passed": "898eb274f5",
     "at": "2026-11-23T06:44:37Z",
     "commits": 11,
-    "last": "898eb274 Merge phone-mem2-130: on a phone the hole over the channels at half the size, 4.7 MB in every beat; memory ceil"
+    "last": "898eb274 Merge phone-mem2-130: on a phone the hole over the channels at half the size, 4.7 MB in every beat; memory ceil",
+    "back": 0
    }
   },
   {
@@ -2984,7 +3082,8 @@
     "passed": "e2baa77508",
     "at": "2026-11-23T04:11:58Z",
     "commits": 3,
-    "last": "e2baa775 Merge claude/confident-meitner-bekl5g: the chase camera stops at a hero level's walls (#181, owner's report)"
+    "last": "e2baa775 Merge claude/confident-meitner-bekl5g: the chase camera stops at a hero level's walls (#181, owner's report)",
+    "back": 1
    }
   },
   {
@@ -3004,7 +3103,8 @@
     "passed": "4cc7b7e372",
     "at": "2026-11-23T05:42:51Z",
     "commits": 9,
-    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside"
+    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside",
+    "back": 0
    }
   },
   {
@@ -3024,7 +3124,8 @@
     "passed": "d7fed643db",
     "at": "2026-11-24T01:37:00Z",
     "commits": 2,
-    "last": "d7fed643 Merge budget-lift-206: frame 4's phone triangles set again for the lift ride's spread (main red on budget1)"
+    "last": "d7fed643 Merge budget-lift-206: frame 4's phone triangles set again for the lift ride's spread (main red on budget1)",
+    "back": 0
    }
   },
   {
@@ -3044,7 +3145,8 @@
     "passed": "33bbec302f",
     "at": "2026-11-23T12:41:24Z",
     "commits": 18,
-    "last": "33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a level's floor where its triangles are; canopies ste"
+    "last": "33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a level's floor where its triangles are; canopies ste",
+    "back": 0
    }
   },
   {
@@ -3064,7 +3166,8 @@
     "passed": "33bbec302f",
     "at": "2026-11-23T12:41:24Z",
     "commits": 13,
-    "last": "33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a level's floor where its triangles are; canopies ste"
+    "last": "33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a level's floor where its triangles are; canopies ste",
+    "back": 0
    }
   },
   {
@@ -3084,7 +3187,8 @@
     "passed": "bc253aed76",
     "at": "2026-11-23T15:42:38Z",
     "commits": 22,
-    "last": "bc253aed Merge claude/junctions-175: the Scramble and 109 pass their queues, a drive across the Scramble in about a minu"
+    "last": "bc253aed Merge claude/junctions-175: the Scramble and 109 pass their queues, a drive across the Scramble in about a minu",
+    "back": 0
    }
   },
   {
@@ -3104,7 +3208,8 @@
     "passed": "d1a60164b7",
     "at": "2026-11-23T18:34:08Z",
     "commits": 2,
-    "last": "d1a60164 Merge fix-audio-near: the crowd is heard as the street has it, not as a phone draws it (#197)"
+    "last": "d1a60164 Merge fix-audio-near: the crowd is heard as the street has it, not as a phone draws it (#197)",
+    "back": 0
    }
   },
   {
@@ -3139,7 +3244,8 @@
     "passed": "d7fed643db",
     "at": "2026-11-24T01:37:00Z",
     "commits": 2,
-    "last": "d7fed643 Merge budget-lift-206: frame 4's phone triangles set again for the lift ride's spread (main red on budget1)"
+    "last": "d7fed643 Merge budget-lift-206: frame 4's phone triangles set again for the lift ride's spread (main red on budget1)",
+    "back": 1
    }
   },
   {
@@ -3159,7 +3265,8 @@
     "passed": "0e8f00444b",
     "at": "2026-11-24T04:32:30Z",
     "commits": 17,
-    "last": "0e8f0044 Merge fix-gl-query: no program three.js has destroyed is asked after, main's storyp red on GL_INVALID_VALUE glG"
+    "last": "0e8f0044 Merge fix-gl-query: no program three.js has destroyed is asked after, main's storyp red on GL_INVALID_VALUE glG",
+    "back": 0
    }
   },
   {
@@ -3179,7 +3286,8 @@
     "passed": "0e8f00444b",
     "at": "2026-11-24T04:32:30Z",
     "commits": 17,
-    "last": "0e8f0044 Merge fix-gl-query: no program three.js has destroyed is asked after, main's storyp red on GL_INVALID_VALUE glG"
+    "last": "0e8f0044 Merge fix-gl-query: no program three.js has destroyed is asked after, main's storyp red on GL_INVALID_VALUE glG",
+    "back": 0
    }
   },
   {
@@ -3200,7 +3308,8 @@
     "passed": "169c9fe5e3",
     "at": "2026-11-24T07:05:45Z",
     "commits": 58,
-    "last": "169c9fe5 Merge arena-trim: the buildings' arena gives back what the cells that went left idle; a phone's frame 7 at 248."
+    "last": "169c9fe5 Merge arena-trim: the buildings' arena gives back what the cells that went left idle; a phone's frame 7 at 248.",
+    "back": 0
    }
   },
   {
@@ -3220,7 +3329,8 @@
     "passed": "e2ed38f28f",
     "at": "2026-11-25T07:34:06Z",
     "commits": 13,
-    "last": "e2ed38f2 Merge parked-safe: never two frames' words at once; the parked title safe through a lost context (#233, #215)"
+    "last": "e2ed38f2 Merge parked-safe: never two frames' words at once; the parked title safe through a lost context (#233, #215)",
+    "back": 1
    }
   },
   {
@@ -3240,7 +3350,8 @@
     "passed": "c7940faed4",
     "at": "2026-11-27T07:09:19Z",
     "commits": 7,
-    "last": "c7940fae Merge apt-ms-468: the runner's Microsoft package lists dropped before the browser's install"
+    "last": "c7940fae Merge apt-ms-468: the runner's Microsoft package lists dropped before the browser's install",
+    "back": 0
    }
   },
   {
@@ -3305,7 +3416,8 @@
     "passed": "f59fc86350",
     "at": "2026-11-28T07:48:27Z",
     "commits": 8,
-    "last": "f59fc863 Merge cast-letgo: a cast member nobody has shown for 20 s is let go from the GPU, sent again when asked for (#2"
+    "last": "f59fc863 Merge cast-letgo: a cast member nobody has shown for 20 s is let go from the GPU, sent again when asked for (#2",
+    "back": 0
    }
   },
   {
@@ -3475,7 +3587,8 @@
     "passed": "f4d597eb02",
     "at": "2026-11-29T19:26:21Z",
     "commits": 5,
-    "last": "f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, is said in words; no compass point in the goal (doc"
+    "last": "f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, is said in words; no compass point in the goal (doc",
+    "back": 0
    }
   },
   {
@@ -3691,7 +3804,8 @@
     "passed": "68a3cd805f",
     "at": "2026-12-07T06:10:11Z",
     "commits": 6,
-    "last": "68a3cd80 Merge ginza: every stamp stand within arm's reach of its stamp, and a check on the distance"
+    "last": "68a3cd80 Merge ginza: every stamp stand within arm's reach of its stamp, and a check on the distance",
+    "back": 0
    }
   },
   {
@@ -3726,7 +3840,8 @@
     "passed": "378de0574d",
     "at": "2026-12-07T00:55:18Z",
     "commits": 13,
-    "last": "378de057 Merge stamps-warm: the stamp stands made after walk-on, one per look; the regulars' pick-up stands within reach"
+    "last": "378de057 Merge stamps-warm: the stamp stands made after walk-on, one per look; the regulars' pick-up stands within reach",
+    "back": 0
    }
   },
   {
@@ -3806,7 +3921,8 @@
     "passed": "c299e7d46b",
     "at": "2026-12-07T02:05:21Z",
     "commits": 19,
-    "last": "c299e7d4 Merge purse-red2: main's ride3 green again, the purse harness's press one step in the page"
+    "last": "c299e7d4 Merge purse-red2: main's ride3 green again, the purse harness's press one step in the page",
+    "back": 1
    }
   },
   {
@@ -3856,7 +3972,8 @@
     "passed": "d86e317f74",
     "at": "2026-12-07T08:47:16Z",
     "commits": 19,
-    "last": "d86e317f Merge air: a light check through the towers' warning lights, and a parachute onto the city's marks, on the walk"
+    "last": "d86e317f Merge air: a light check through the towers' warning lights, and a parachute onto the city's marks, on the walk",
+    "back": 1
    }
   },
   {
@@ -3921,7 +4038,8 @@
     "passed": "86f388dbf1",
     "at": "2026-12-09T20:14:40Z",
     "commits": 10,
-    "last": "86f388db Merge station-ginza: the Ginza line's M-arch station opened to view, its platform through the band, lit after d"
+    "last": "86f388db Merge station-ginza: the Ginza line's M-arch station opened to view, its platform through the band, lit after d",
+    "back": 1
    }
   },
   {
@@ -3986,7 +4104,8 @@
     "passed": "3a222e1495",
     "at": "2026-12-11T04:29:29Z",
     "commits": 73,
-    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen"
+    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen",
+    "back": 0
    }
   },
   {
@@ -4036,7 +4155,8 @@
     "passed": "3a222e1495",
     "at": "2026-12-11T04:29:29Z",
     "commits": 36,
-    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen"
+    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen",
+    "back": 1
    }
   },
   {
@@ -4086,7 +4206,8 @@
     "passed": "f36542a5b1",
     "at": "2026-12-11T19:23:45Z",
     "commits": 55,
-    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
+    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh ",
+    "back": 0
    }
   },
   {
@@ -4211,7 +4332,8 @@
     "passed": "b695ef8bb8",
     "at": "2026-11-20T05:06:13Z",
     "commits": 25,
-    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
+    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor",
+    "back": 0
    }
   },
   {
@@ -4231,7 +4353,8 @@
     "passed": "1f0b731885",
     "at": "2026-11-20T02:46:35Z",
     "commits": 3,
-    "last": "1f0b7318 Merge claude/busy-maxwell-g5o1mm: the guide's body kept out of the player's in every state, measured from whate"
+    "last": "1f0b7318 Merge claude/busy-maxwell-g5o1mm: the guide's body kept out of the player's in every state, measured from whate",
+    "back": 0
    }
   },
   {
@@ -4266,7 +4389,8 @@
     "passed": "b695ef8bb8",
     "at": "2026-11-20T05:06:13Z",
     "commits": 7,
-    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
+    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor",
+    "back": 0
    }
   },
   {
@@ -4286,7 +4410,8 @@
     "passed": "5d136c5cdb",
     "at": "2026-11-20T22:30:32Z",
     "commits": 2,
-    "last": "5d136c5c Merge claude/sleepy-lamport-f8axxd: the checks' shaders kept a CPU apiece, and a runner with no WebGL stopped i"
+    "last": "5d136c5c Merge claude/sleepy-lamport-f8axxd: the checks' shaders kept a CPU apiece, and a runner with no WebGL stopped i",
+    "back": 0
    }
   },
   {
@@ -4306,7 +4431,8 @@
     "passed": "b1434713d9",
     "at": "2026-11-21T02:48:31Z",
     "commits": 5,
-    "last": "b1434713 Merge claude/vigilant-shannon-boflys: the fast tier plays the walk's desktop page, its phone page for what a ph"
+    "last": "b1434713 Merge claude/vigilant-shannon-boflys: the fast tier plays the walk's desktop page, its phone page for what a ph",
+    "back": 0
    }
   },
   {
@@ -4326,7 +4452,8 @@
     "passed": "f39dc2b906",
     "at": "2026-11-21T05:32:45Z",
     "commits": 5,
-    "last": "f39dc2b9 Merge claude/sky-roof-72: SHIBUYA SKY's roof as a hero level, the deck, GEO COMPASS's heliport, the nets, the g"
+    "last": "f39dc2b9 Merge claude/sky-roof-72: SHIBUYA SKY's roof as a hero level, the deck, GEO COMPASS's heliport, the nets, the g",
+    "back": 0
    }
   },
   {
@@ -4346,7 +4473,8 @@
     "passed": "f11cc125c3",
     "at": "2026-11-21T09:39:27Z",
     "commits": 3,
-    "last": "f11cc125 Merge claude/gl-shadow-resize-103: the shadow map's depth texture resized with its target, main's gl check gree"
+    "last": "f11cc125 Merge claude/gl-shadow-resize-103: the shadow map's depth texture resized with its target, main's gl check gree",
+    "back": 0
    }
   },
   {
@@ -4366,7 +4494,8 @@
     "passed": "cd42d38db5",
     "at": "2026-11-21T14:43:06Z",
     "commits": 7,
-    "last": "cd42d38d Merge claude/cast-hair-skin-123: people shaped by the street's light, and hair's highlight from the lit fronts "
+    "last": "cd42d38d Merge claude/cast-hair-skin-123: people shaped by the street's light, and hair's highlight from the lit fronts ",
+    "back": 0
    }
   },
   {
@@ -4386,7 +4515,8 @@
     "passed": "57030f9125",
     "at": "2026-11-21T15:00:40Z",
     "commits": 14,
-    "last": "57030f91 Merge checks-reach-131: checks by reach, the story in parts side by side, the seams as contracts (#131)"
+    "last": "57030f91 Merge checks-reach-131: checks by reach, the story in parts side by side, the seams as contracts (#131)",
+    "back": 0
    }
   },
   {
@@ -4406,7 +4536,8 @@
     "passed": "57030f9125",
     "at": "2026-11-21T15:00:40Z",
     "commits": 7,
-    "last": "57030f91 Merge checks-reach-131: checks by reach, the story in parts side by side, the seams as contracts (#131)"
+    "last": "57030f91 Merge checks-reach-131: checks by reach, the story in parts side by side, the seams as contracts (#131)",
+    "back": 0
    }
   },
   {
@@ -4426,7 +4557,8 @@
     "passed": "40bdf085e5",
     "at": "2026-11-21T22:23:00Z",
     "commits": 62,
-    "last": "40bdf085 Merge claude/magical-heisenberg-8cg0ky: the walk's storyline, its views and street moments, the office's call, "
+    "last": "40bdf085 Merge claude/magical-heisenberg-8cg0ky: the walk's storyline, its views and street moments, the office's call, ",
+    "back": 0
    }
   },
   {
@@ -4446,7 +4578,8 @@
     "passed": "40bdf085e5",
     "at": "2026-11-21T22:23:00Z",
     "commits": 26,
-    "last": "40bdf085 Merge claude/magical-heisenberg-8cg0ky: the walk's storyline, its views and street moments, the office's call, "
+    "last": "40bdf085 Merge claude/magical-heisenberg-8cg0ky: the walk's storyline, its views and street moments, the office's call, ",
+    "back": 0
    }
   },
   {
@@ -4466,7 +4599,8 @@
     "passed": "f155b53e9a",
     "at": "2026-11-21T22:45:57Z",
     "commits": 12,
-    "last": "f155b53e Merge claude/sky-gate-ride-144: the lift's climb rises out of its hall and turns out to the city, with no jump "
+    "last": "f155b53e Merge claude/sky-gate-ride-144: the lift's climb rises out of its hall and turns out to the city, with no jump ",
+    "back": 0
    }
   },
   {
@@ -4486,7 +4620,8 @@
     "passed": "7c6e8b1704",
     "at": "2026-11-22T00:41:41Z",
     "commits": 12,
-    "last": "7c6e8b17 Merge walk-first-minute-146: the walk's first minute says what the night has: tonight's next moment from an hou"
+    "last": "7c6e8b17 Merge walk-first-minute-146: the walk's first minute says what the night has: tonight's next moment from an hou",
+    "back": 0
    }
   },
   {
@@ -4506,7 +4641,8 @@
     "passed": "e4f1018f12",
     "at": "2026-11-22T01:29:29Z",
     "commits": 21,
-    "last": "e4f1018f Merge claude/levels-163: one model of levels, a rule for whatever has a top, the grading settled, the differenc"
+    "last": "e4f1018f Merge claude/levels-163: one model of levels, a rule for whatever has a top, the grading settled, the differenc",
+    "back": 0
    }
   },
   {
@@ -4526,7 +4662,8 @@
     "passed": "d73a49c409",
     "at": "2026-11-22T01:54:29Z",
     "commits": 15,
-    "last": "d73a49c4 Merge claude/hopeful-goodall-k8o72x: fixes that were finished on branches and never reached main"
+    "last": "d73a49c4 Merge claude/hopeful-goodall-k8o72x: fixes that were finished on branches and never reached main",
+    "back": 0
    }
   },
   {
@@ -4546,7 +4683,8 @@
     "passed": "4e16a19241",
     "at": "2026-11-22T22:46:01Z",
     "commits": 4,
-    "last": "4e16a192 Merge claude/charming-wright-xmh5wd: the station's way through from Hachiko Square, \u30cf\u30c1\u516c\u53e3 to the Miyamasuzaka ex"
+    "last": "4e16a192 Merge claude/charming-wright-xmh5wd: the station's way through from Hachiko Square, \u30cf\u30c1\u516c\u53e3 to the Miyamasuzaka ex",
+    "back": 0
    }
   },
   {
@@ -4566,7 +4704,8 @@
     "passed": "4cc792e8d5",
     "at": "2026-11-22T23:06:56Z",
     "commits": 5,
-    "last": "4cc792e8 Merge claude/title-credits: the credits a line of small print under the title's Options; the opening's check re"
+    "last": "4cc792e8 Merge claude/title-credits: the credits a line of small print under the title's Options; the opening's check re",
+    "back": 0
    }
   },
   {
@@ -4586,7 +4725,8 @@
     "passed": "b87837e9ee",
     "at": "2026-11-23T00:24:47Z",
     "commits": 6,
-    "last": "b87837e9 Merge desktop-frames-184: a desktop's frames, hitches not taken for load, Safari on medium, a tier step (#184)"
+    "last": "b87837e9 Merge desktop-frames-184: a desktop's frames, hitches not taken for load, Safari on medium, a tier step (#184)",
+    "back": 0
    }
   },
   {
@@ -4606,7 +4746,8 @@
     "passed": "21d099222e",
     "at": "2026-11-23T02:07:59Z",
     "commits": 4,
-    "last": "21d09922 Merge fix-main-green-190: one stood under an umbrella whose canopy is still in a neighbour's finds another plac"
+    "last": "21d09922 Merge fix-main-green-190: one stood under an umbrella whose canopy is still in a neighbour's finds another plac",
+    "back": 0
    }
   },
   {
@@ -4626,7 +4767,8 @@
     "passed": "4cc7b7e372",
     "at": "2026-11-23T05:42:51Z",
     "commits": 32,
-    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside"
+    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside",
+    "back": 0
    }
   },
   {
@@ -4646,7 +4788,8 @@
     "passed": "a40e36747b",
     "at": "2026-11-23T04:54:06Z",
     "commits": 9,
-    "last": "a40e3674 Merge phone-mem-130: on a phone the player's head and hair at 512 a side, 8 MB in every beat; the budgets down "
+    "last": "a40e3674 Merge phone-mem-130: on a phone the player's head and hair at 512 a side, 8 MB in every beat; the budgets down ",
+    "back": 0
    }
   },
   {
@@ -4666,7 +4809,8 @@
     "passed": "898eb274f5",
     "at": "2026-11-23T06:44:37Z",
     "commits": 11,
-    "last": "898eb274 Merge phone-mem2-130: on a phone the hole over the channels at half the size, 4.7 MB in every beat; memory ceil"
+    "last": "898eb274 Merge phone-mem2-130: on a phone the hole over the channels at half the size, 4.7 MB in every beat; memory ceil",
+    "back": 0
    }
   },
   {
@@ -4686,7 +4830,8 @@
     "passed": "6d48e2a4f3",
     "at": "2026-11-23T19:57:43Z",
     "commits": 19,
-    "last": "6d48e2a4 Merge fix-story-path: the Stop's ring on the floor, the guide's paws out of it, Ekimae Vision on its roof (#136"
+    "last": "6d48e2a4 Merge fix-story-path: the Stop's ring on the floor, the guide's paws out of it, Ekimae Vision on its roof (#136",
+    "back": 0
    }
   },
   {
@@ -4706,7 +4851,8 @@
     "passed": "2f1b4cb90a",
     "at": "2026-11-23T21:39:31Z",
     "commits": 2,
-    "last": "2f1b4cb9 Merge mem-share: what a lost WebGL context held is let go in the memory count (#197)"
+    "last": "2f1b4cb9 Merge mem-share: what a lost WebGL context held is let go in the memory count (#197)",
+    "back": 0
    }
   },
   {
@@ -4756,7 +4902,8 @@
     "passed": "d7fed643db",
     "at": "2026-11-24T01:37:00Z",
     "commits": 2,
-    "last": "d7fed643 Merge budget-lift-206: frame 4's phone triangles set again for the lift ride's spread (main red on budget1)"
+    "last": "d7fed643 Merge budget-lift-206: frame 4's phone triangles set again for the lift ride's spread (main red on budget1)",
+    "back": 0
    }
   },
   {
@@ -4776,7 +4923,8 @@
     "passed": "0e8f00444b",
     "at": "2026-11-24T04:32:30Z",
     "commits": 27,
-    "last": "0e8f0044 Merge fix-gl-query: no program three.js has destroyed is asked after, main's storyp red on GL_INVALID_VALUE glG"
+    "last": "0e8f0044 Merge fix-gl-query: no program three.js has destroyed is asked after, main's storyp red on GL_INVALID_VALUE glG",
+    "back": 0
    }
   },
   {
@@ -4796,7 +4944,8 @@
     "passed": "3a254a8411",
     "at": "2026-11-24T07:42:59Z",
     "commits": 62,
-    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)"
+    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)",
+    "back": 0
    }
   },
   {
@@ -4816,7 +4965,8 @@
     "passed": "3a254a8411",
     "at": "2026-11-24T07:42:59Z",
     "commits": 4,
-    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)"
+    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)",
+    "back": 0
    }
   },
   {
@@ -4836,7 +4986,8 @@
     "passed": "3a254a8411",
     "at": "2026-11-24T07:42:59Z",
     "commits": 4,
-    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)"
+    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)",
+    "back": 0
    }
   },
   {
@@ -4856,7 +5007,8 @@
     "passed": "e1369b7e0e",
     "at": "2026-11-24T09:40:17Z",
     "commits": 10,
-    "last": "e1369b7e Merge claude/deck-look-212: the west exit deck drawn as a deck, with its stairs and walkways down (#212)"
+    "last": "e1369b7e Merge claude/deck-look-212: the west exit deck drawn as a deck, with its stairs and walkways down (#212)",
+    "back": 0
    }
   },
   {
@@ -4876,7 +5028,8 @@
     "passed": "0d8efa6b49",
     "at": "2026-11-24T10:54:09Z",
     "commits": 4,
-    "last": "0d8efa6b Merge fix-ask-queued: the first Stop's ask to walk counts where it waits behind another toast (#197)"
+    "last": "0d8efa6b Merge fix-ask-queued: the first Stop's ask to walk counts where it waits behind another toast (#197)",
+    "back": 0
    }
   },
   {
@@ -4911,7 +5064,8 @@
     "passed": "e9c63cd9ee",
     "at": "2026-11-24T17:25:54Z",
     "commits": 2,
-    "last": "e9c63cd9 Merge pages-artifact-wait: Pages waits until the run lists its artifact, and tries the deploy once more"
+    "last": "e9c63cd9 Merge pages-artifact-wait: Pages waits until the run lists its artifact, and tries the deploy once more",
+    "back": 0
    }
   },
   {
@@ -4931,7 +5085,8 @@
     "passed": "7195ef299f",
     "at": "2026-11-24T18:28:48Z",
     "commits": 25,
-    "last": "7195ef29 Merge opendata-213: a hero level's posts are the lamps its build placed, the bus stand painted as the 2023 orth"
+    "last": "7195ef29 Merge opendata-213: a hero level's posts are the lamps its build placed, the bus stand painted as the 2023 orth",
+    "back": 0
    }
   },
   {
@@ -4951,7 +5106,8 @@
     "passed": "9df107c690",
     "at": "2026-11-24T21:24:58Z",
     "commits": 11,
-    "last": "9df107c6 Merge gpu-watchdog: no GPU watchdog under a software renderer in the story's plays (#220)"
+    "last": "9df107c6 Merge gpu-watchdog: no GPU watchdog under a software renderer in the story's plays (#220)",
+    "back": 0
    }
   },
   {
@@ -4971,7 +5127,8 @@
     "passed": "67badfc2a3",
     "at": "2026-11-24T23:24:52Z",
     "commits": 15,
-    "last": "67badfc2 Merge qa-film-finder: the guide's film hides the finder, whose patch lay on the dog"
+    "last": "67badfc2 Merge qa-film-finder: the guide's film hides the finder, whose patch lay on the dog",
+    "back": 0
    }
   },
   {
@@ -4991,7 +5148,8 @@
     "passed": "1a27adf24b",
     "at": "2026-11-25T05:12:08Z",
     "commits": 5,
-    "last": "1a27adf2 Merge wall-gap: the chase camera pulls in wherever more than 3 cm of its line is past a solid (main red on ride"
+    "last": "1a27adf2 Merge wall-gap: the chase camera pulls in wherever more than 3 cm of its line is past a solid (main red on ride",
+    "back": 0
    }
   },
   {
@@ -5011,7 +5169,8 @@
     "passed": "7ef1929b12",
     "at": "2026-11-25T08:47:38Z",
     "commits": 2,
-    "last": "7ef1929b Merge crowd-split-220: the crowd's update split into simulation and drawing; the Worker for the unseen crowd me"
+    "last": "7ef1929b Merge crowd-split-220: the crowd's update split into simulation and drawing; the Worker for the unseen crowd me",
+    "back": 0
    }
   },
   {
@@ -5031,7 +5190,8 @@
     "passed": "565fa69a20",
     "at": "2026-11-25T09:36:05Z",
     "commits": 5,
-    "last": "565fa69a Merge trunk-reach-233: a trunk that would fill the chase view is come in front of, and the story play fails on "
+    "last": "565fa69a Merge trunk-reach-233: a trunk that would fill the chase view is come in front of, and the story play fails on ",
+    "back": 0
    }
   },
   {
@@ -5051,7 +5211,8 @@
     "passed": "7f1c0bc64b",
     "at": "2026-11-27T07:59:21Z",
     "commits": 7,
-    "last": "7f1c0bc6 Merge guide-gone: Hachi by you in a continued case's Stop, and a check that he is drawn near you (#157)"
+    "last": "7f1c0bc6 Merge guide-gone: Hachi by you in a continued case's Stop, and a check that he is drawn near you (#157)",
+    "back": 0
    }
   },
   {
@@ -5071,7 +5232,8 @@
     "passed": "a414d2341f",
     "at": "2026-11-27T08:59:24Z",
     "commits": 5,
-    "last": "a414d234 Merge fix-nagi-helped-talk: Nagi speaks once helped up, whatever story is under way; the walk line's wall under"
+    "last": "a414d234 Merge fix-nagi-helped-talk: Nagi speaks once helped up, whatever story is under way; the walk line's wall under",
+    "back": 0
    }
   },
   {
@@ -5091,7 +5253,8 @@
     "passed": "a414d2341f",
     "at": "2026-11-27T08:59:24Z",
     "commits": 5,
-    "last": "a414d234 Merge fix-nagi-helped-talk: Nagi speaks once helped up, whatever story is under way; the walk line's wall under"
+    "last": "a414d234 Merge fix-nagi-helped-talk: Nagi speaks once helped up, whatever story is under way; the walk line's wall under",
+    "back": 0
    }
   },
   {
@@ -5156,7 +5319,8 @@
     "passed": "37b4cd1d19",
     "at": "2026-11-28T00:29:57Z",
     "commits": 2,
-    "last": "37b4cd1d Merge ride-split: the ride check in two parts, a runner each (#250)"
+    "last": "37b4cd1d Merge ride-split: the ride check in two parts, a runner each (#250)",
+    "back": 0
    }
   },
   {
@@ -5236,7 +5400,8 @@
     "passed": "e3183ab13e",
     "at": "2026-11-28T03:57:38Z",
     "commits": 5,
-    "last": "e3183ab1 Merge crowd-whole-174: who is whole goes by what the eye resolves, a head over 30 px on the screen, the frame's"
+    "last": "e3183ab1 Merge crowd-whole-174: who is whole goes by what the eye resolves, a head over 30 px on the screen, the frame's",
+    "back": 0
    }
   },
   {
@@ -5256,7 +5421,8 @@
     "passed": "473a8c63d6",
     "at": "2026-11-28T04:37:01Z",
     "commits": 11,
-    "last": "473a8c63 Merge crosswalk-wedges: each crossing bar stretched whole about its own middle, in the plane it was laid in"
+    "last": "473a8c63 Merge crosswalk-wedges: each crossing bar stretched whole about its own middle, in the plane it was laid in",
+    "back": 0
    }
   },
   {
@@ -5276,7 +5442,8 @@
     "passed": "e0a67251a4",
     "at": "2026-11-28T05:46:58Z",
     "commits": 7,
-    "last": "e0a67251 Merge finder-room: frame 7's after counts the crowd in the lens's own picture, not a cone (#232)"
+    "last": "e0a67251 Merge finder-room: frame 7's after counts the crowd in the lens's own picture, not a cone (#232)",
+    "back": 0
    }
   },
   {
@@ -5296,7 +5463,8 @@
     "passed": "e0a67251a4",
     "at": "2026-11-28T05:46:58Z",
     "commits": 7,
-    "last": "e0a67251 Merge finder-room: frame 7's after counts the crowd in the lens's own picture, not a cone (#232)"
+    "last": "e0a67251 Merge finder-room: frame 7's after counts the crowd in the lens's own picture, not a cone (#232)",
+    "back": 0
    }
   },
   {
@@ -5346,7 +5514,8 @@
     "passed": "494758086e",
     "at": "2026-11-28T07:14:00Z",
     "commits": 11,
-    "last": "49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on both tiers, by letting go of what no frame there sh"
+    "last": "49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on both tiers, by letting go of what no frame there sh",
+    "back": 0
    }
   },
   {
@@ -5366,7 +5535,8 @@
     "passed": "272ce15f91",
     "at": "2026-11-28T08:40:04Z",
     "commits": 3,
-    "last": "272ce15f Merge fix-hold-you: skin read on the CPU as the GPU skins it, and what is worn on the trunk is not the torso (#"
+    "last": "272ce15f Merge fix-hold-you: skin read on the CPU as the GPU skins it, and what is worn on the trunk is not the torso (#",
+    "back": 0
    }
   },
   {
@@ -5401,7 +5571,8 @@
     "passed": "61e04c87d0",
     "at": "2026-11-28T15:53:30Z",
     "commits": 5,
-    "last": "61e04c87 Merge drop-stills: the title drop's still holds the card on the screen while it is taken"
+    "last": "61e04c87 Merge drop-stills: the title drop's still holds the card on the screen while it is taken",
+    "back": 0
    }
   },
   {
@@ -5421,7 +5592,8 @@
     "passed": "7e5d54c651",
     "at": "2026-11-28T19:16:38Z",
     "commits": 6,
-    "last": "7e5d54c6 Merge stop-letgo: a check that nothing of a Stop hangs once time runs, and a phone's walk step never says Esc"
+    "last": "7e5d54c6 Merge stop-letgo: a check that nothing of a Stop hangs once time runs, and a phone's walk step never says Esc",
+    "back": 0
    }
   },
   {
@@ -5651,7 +5823,8 @@
     "passed": "9107eca225",
     "at": "2026-11-29T05:16:07Z",
     "commits": 2,
-    "last": "9107eca2 Merge toast-under: a notice stays under the goal as the goal grows (main red, run 687)"
+    "last": "9107eca2 Merge toast-under: a notice stays under the goal as the goal grows (main red, run 687)",
+    "back": 0
    }
   },
   {
@@ -5671,7 +5844,8 @@
     "passed": "f077f1ce38",
     "at": "2026-11-29T05:58:48Z",
     "commits": 6,
-    "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as"
+    "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as",
+    "back": 0
    }
   },
   {
@@ -5691,7 +5865,8 @@
     "passed": "9107eca225",
     "at": "2026-11-29T05:16:07Z",
     "commits": 2,
-    "last": "9107eca2 Merge toast-under: a notice stays under the goal as the goal grows (main red, run 687)"
+    "last": "9107eca2 Merge toast-under: a notice stays under the goal as the goal grows (main red, run 687)",
+    "back": 0
    }
   },
   {
@@ -5711,7 +5886,8 @@
     "passed": "9107eca225",
     "at": "2026-11-29T05:16:07Z",
     "commits": 2,
-    "last": "9107eca2 Merge toast-under: a notice stays under the goal as the goal grows (main red, run 687)"
+    "last": "9107eca2 Merge toast-under: a notice stays under the goal as the goal grows (main red, run 687)",
+    "back": 0
    }
   },
   {
@@ -5731,7 +5907,8 @@
     "passed": "9f27eac66e",
     "at": "2026-11-29T12:28:20Z",
     "commits": 2,
-    "last": "9f27eac6 Merge license: the project under MIT, its data and assets under their own licences"
+    "last": "9f27eac6 Merge license: the project under MIT, its data and assets under their own licences",
+    "back": 0
    }
   },
   {
@@ -5766,7 +5943,8 @@
     "passed": "8f53b5e560",
     "at": "2026-11-29T16:38:05Z",
     "commits": 3,
-    "last": "8f53b5e5 Merge first-call: frame 1's camera is the player's once the office names the kerb (docs/UX.md F6)"
+    "last": "8f53b5e5 Merge first-call: frame 1's camera is the player's once the office names the kerb (docs/UX.md F6)",
+    "back": 0
    }
   },
   {
@@ -5782,12 +5960,7 @@
    "first": "2026-11-29T14:34:09Z",
    "last": "2026-11-29T14:34:09Z",
    "example": "FAIL storyp error: into-7-go-approach-hayase-sumiko: the goal drawn over other words: #g-story-slip \"Entered in the fileYou gave her the sentence the b\" at 17,80,373,187, t   (see /home/runner/work/_temp/check/storyp.log; STILLS=1 tools/check.sh storyp for its pictures)",
-   "fix": {
-    "passed": "256f685455",
-    "at": "2026-11-29T23:00:50Z",
-    "commits": 6,
-    "last": "256f6854 Merge f6-phone: frame 1's checks read in the page what a busy harness missed; answers and the roll pressed by t"
-   }
+   "fix": null
   },
   {
    "step": "story1",
@@ -5821,7 +5994,8 @@
     "passed": "f4d597eb02",
     "at": "2026-11-29T19:26:21Z",
     "commits": 2,
-    "last": "f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, is said in words; no compass point in the goal (doc"
+    "last": "f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, is said in words; no compass point in the goal (doc",
+    "back": 0
    }
   },
   {
@@ -5841,7 +6015,8 @@
     "passed": "f4d597eb02",
     "at": "2026-11-29T19:26:21Z",
     "commits": 2,
-    "last": "f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, is said in words; no compass point in the goal (doc"
+    "last": "f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, is said in words; no compass point in the goal (doc",
+    "back": 0
    }
   },
   {
@@ -5891,7 +6066,8 @@
     "passed": "c0056383b2",
     "at": "2026-11-29T23:37:59Z",
     "commits": 6,
-    "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)"
+    "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)",
+    "back": 0
    }
   },
   {
@@ -5911,7 +6087,8 @@
     "passed": "cf509450b1",
     "at": "2026-11-30T01:37:33Z",
     "commits": 9,
-    "last": "cf509450 Merge stall4: first reads share the main thread behind the title only, and a resting warm-up comes out at the t"
+    "last": "cf509450 Merge stall4: first reads share the main thread behind the title only, and a resting warm-up comes out at the t",
+    "back": 0
    }
   },
   {
@@ -5931,7 +6108,8 @@
     "passed": "cf509450b1",
     "at": "2026-11-30T01:37:33Z",
     "commits": 3,
-    "last": "cf509450 Merge stall4: first reads share the main thread behind the title only, and a resting warm-up comes out at the t"
+    "last": "cf509450 Merge stall4: first reads share the main thread behind the title only, and a resting warm-up comes out at the t",
+    "back": 0
    }
   },
   {
@@ -5966,7 +6144,8 @@
     "passed": "fab77f2340",
     "at": "2026-11-30T03:37:22Z",
     "commits": 8,
-    "last": "fab77f23 Merge upright: the night promo's upright cut and its tools (tools and docs only)"
+    "last": "fab77f23 Merge upright: the night promo's upright cut and its tools (tools and docs only)",
+    "back": 0
    }
   },
   {
@@ -5986,7 +6165,8 @@
     "passed": "5ff81d0a69",
     "at": "2026-11-30T11:30:50Z",
     "commits": 6,
-    "last": "5ff81d0a Merge promo-dive: the night promo opens on the dive, the train opening cut at the owner's word (tools and docs "
+    "last": "5ff81d0a Merge promo-dive: the night promo opens on the dive, the train opening cut at the owner's word (tools and docs ",
+    "back": 0
    }
   },
   {
@@ -6006,7 +6186,8 @@
     "passed": "db2ddb896f",
     "at": "2026-11-30T20:06:29Z",
     "commits": 2,
-    "last": "db2ddb89 Merge slip-phone: a goal drawn over the file's slip says how the slip was placed (run 869)"
+    "last": "db2ddb89 Merge slip-phone: a goal drawn over the file's slip says how the slip was placed (run 869)",
+    "back": 0
    }
   },
   {
@@ -6431,7 +6612,8 @@
     "passed": "28990de46f",
     "at": "2026-12-04T21:23:22Z",
     "commits": 12,
-    "last": "28990de4 Merge locals-memory: Saki has a word for every deed she remembers, and the street's happenings begin and are an"
+    "last": "28990de4 Merge locals-memory: Saki has a word for every deed she remembers, and the street's happenings begin and are an",
+    "back": 0
    }
   },
   {
@@ -6451,7 +6633,8 @@
     "passed": "17d5d78ae0",
     "at": "2026-12-05T00:00:46Z",
     "commits": 4,
-    "last": "17d5d78a Merge far-tone: every passer-by's far copy in their whole figure's tone, wound as its normals face, its limbs k"
+    "last": "17d5d78a Merge far-tone: every passer-by's far copy in their whole figure's tone, wound as its normals face, its limbs k",
+    "back": 0
    }
   },
   {
@@ -6621,7 +6804,8 @@
     "passed": "87ace827d3",
     "at": "2026-12-05T05:31:35Z",
     "commits": 5,
-    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)"
+    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)",
+    "back": 0
    }
   },
   {
@@ -6671,7 +6855,8 @@
     "passed": "6bb7950471",
     "at": "2026-12-05T10:05:30Z",
     "commits": 26,
-    "last": "6bb79504 Merge purse-red: main's ride3 green again, the purse's harness pressing once where a person would"
+    "last": "6bb79504 Merge purse-red: main's ride3 green again, the purse's harness pressing once where a person would",
+    "back": 0
    }
   },
   {
@@ -6736,7 +6921,8 @@
     "passed": "59f48f4a6e",
     "at": "2026-12-06T15:48:49Z",
     "commits": 6,
-    "last": "59f48f4a Merge nonbei: a night behind the counter of a six-seat bar in Nonbei Yokocho"
+    "last": "59f48f4a Merge nonbei: a night behind the counter of a six-seat bar in Nonbei Yokocho",
+    "back": 0
    }
   },
   {
@@ -6756,7 +6942,8 @@
     "passed": "d9445237f6",
     "at": "2026-12-06T19:04:22Z",
     "commits": 7,
-    "last": "d9445237 Merge shift: a night shift behind the corner shop's counter, on the walk"
+    "last": "d9445237 Merge shift: a night shift behind the corner shop's counter, on the walk",
+    "back": 0
    }
   },
   {
@@ -7016,7 +7203,8 @@
     "passed": "cd03f5ed78",
     "at": "2026-12-07T12:53:43Z",
     "commits": 2,
-    "last": "cd03f5ed Merge cjk-talk: a goal read for its length in Chinese and Japanese; the i18n play judges a folding goal at rest"
+    "last": "cd03f5ed Merge cjk-talk: a goal read for its length in Chinese and Japanese; the i18n play judges a folding goal at rest",
+    "back": 0
    }
   },
   {
@@ -7051,7 +7239,8 @@
     "passed": "350e0bdeda",
     "at": "2026-12-09T01:42:18Z",
     "commits": 7,
-    "last": "350e0bde Merge pursuit: a pursued vehicle moved on out of sight only by the pursuit's own rule of sight"
+    "last": "350e0bde Merge pursuit: a pursued vehicle moved on out of sight only by the pursuit's own rule of sight",
+    "back": 0
    }
   },
   {
@@ -7071,7 +7260,8 @@
     "passed": "4ec0aea08d",
     "at": "2026-12-09T06:31:54Z",
     "commits": 2,
-    "last": "4ec0aea0 Merge hail-spread: a hail no longer hinges on one draw"
+    "last": "4ec0aea0 Merge hail-spread: a hail no longer hinges on one draw",
+    "back": 0
    }
   },
   {
@@ -7166,7 +7356,8 @@
     "passed": "d871b01588",
     "at": "2026-12-09T17:07:20Z",
     "commits": 9,
-    "last": "d871b015 Merge rail-lineside: the JR viaduct's track form at the Scramble, signals and ATS beacons; train sound measured"
+    "last": "d871b015 Merge rail-lineside: the JR viaduct's track form at the Scramble, signals and ATS beacons; train sound measured",
+    "back": 0
    }
   },
   {
@@ -7231,7 +7422,8 @@
     "passed": "ab0784f52f",
     "at": "2026-12-10T03:47:29Z",
     "commits": 24,
-    "last": "ab0784f5 Merge cut-heli: the helicopter's home cut out of game.js into helihome.js (#131)"
+    "last": "ab0784f5 Merge cut-heli: the helicopter's home cut out of game.js into helihome.js (#131)",
+    "back": 0
    }
   },
   {
@@ -7251,7 +7443,8 @@
     "passed": "7029ebc0f1",
     "at": "2026-12-10T05:59:37Z",
     "commits": 11,
-    "last": "7029ebc0 Merge commissions: photographs people ask for on the walk, judged as the story judges a frame, kept in the note"
+    "last": "7029ebc0 Merge commissions: photographs people ask for on the walk, judged as the story judges a frame, kept in the note",
+    "back": 0
    }
   },
   {
@@ -7286,7 +7479,8 @@
     "passed": "3a222e1495",
     "at": "2026-12-11T04:29:29Z",
     "commits": 68,
-    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen"
+    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen",
+    "back": 0
    }
   },
   {
@@ -7606,7 +7800,8 @@
     "passed": "49c02e54b8",
     "at": "2026-12-11T11:23:50Z",
     "commits": 28,
-    "last": "49c02e54 Merge stray: a calico who keeps to real spots, met, fed a konbini pouch and followed to a find"
+    "last": "49c02e54 Merge stray: a calico who keeps to real spots, met, fed a konbini pouch and followed to a find",
+    "back": 0
    }
   },
   {
@@ -7641,7 +7836,8 @@
     "passed": "d6ab10cbd1",
     "at": "2026-12-11T16:46:08Z",
     "commits": 76,
-    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac"
+    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac",
+    "back": 0
    }
   },
   {
@@ -7736,7 +7932,8 @@
     "passed": "d6ab10cbd1",
     "at": "2026-12-11T16:46:08Z",
     "commits": 21,
-    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac"
+    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac",
+    "back": 0
    }
   },
   {
@@ -7846,7 +8043,8 @@
     "passed": "f36542a5b1",
     "at": "2026-12-11T19:23:45Z",
     "commits": 34,
-    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
+    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh ",
+    "back": 0
    }
   },
   {
@@ -7866,7 +8064,8 @@
     "passed": "f36542a5b1",
     "at": "2026-12-11T19:23:45Z",
     "commits": 15,
-    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
+    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh ",
+    "back": 0
    }
   },
   {
