@@ -1053,8 +1053,17 @@ window.OEBuildings = (function () {
   } else if (kind < 4.5) {
     roughB = 0.7; aoW = 0.95; // coping, awnings
   } else {
-    roughB = 0.8; aoW = 0.9; // awning soffit, lit at night
-    emitB += diffuseColor.rgb * uNight * 0.55 * (0.1 + 0.85 * shopShare(uHour));
+    // a soffit: precast panels 1.8 m square with their joints, and a downlight let into one panel in nine, lit after dark.
+    // Until December 2026 the whole slab gave the night its light, and a raised building's underside, drawn in the
+    // awning's pale tone, glowed as one flat sheet over the street (the Inokashira line's building over the west terminal)
+    roughB = 0.8; aoW = 0.9;
+    vec2 sp = vWPos.xz / 1.8, fw = max(fwidth(sp), vec2(1e-4));
+    vec2 jd = min(fract(sp), 1.0 - fract(sp)) / fw;   // (pixels from the nearest joint, each way: a joint a pixel wide)
+    float joint = (1.0 - smoothstep(0.5, 1.5, min(jd.x, jd.y))) * clamp(1.0 - max(fw.x, fw.y) * 6.0, 0.0, 1.0);   // (gone where a panel is a few pixels across)
+    diffuseColor.rgb *= 1.0 - 0.32 * joint;
+    vec2 lp = abs(fract(vWPos.xz / 5.4) - 0.5);   // (one panel in nine: a fitting 0.6 m by 1.2 m)
+    float lamp = (1.0 - smoothstep(0.05, 0.065, lp.x)) * (1.0 - smoothstep(0.105, 0.12, lp.y));
+    emitB += vec3(1.0, 0.94, 0.84) * uNight * 1.3 * lamp;
   }
   // the street lights on the lower floors: the light on the pavement in front of the wall, fading
   // up the facade from the lamps' height, less on glass, which shows the room behind it instead
@@ -1077,6 +1086,10 @@ window.OEBuildings = (function () {
   totalEmissiveRadiance += emitB;`)
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>
   reflectedLight.indirectDiffuse *= aoW;
+  // a soffit sees the street, not the sky: what reaches it by day is the street's bounce, neutral and a fraction of the
+  // sky's. The sky map's lower half lit it as the sky lights a roof, and blue: a raised building's underside read paler
+  // than the sunlit street under it (the Inokashira line's building over the west terminal, December 2026)
+  if (kind > 4.5) reflectedLight.indirectDiffuse = vec3(dot(reflectedLight.indirectDiffuse, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.0, 0.97, 0.92) * 0.4;
   reflectedLight.indirectSpecular *= mix(aoW, 1.0, glass * 0.5);
   reflectedLight.directDiffuse *= mix(1.0, aoW, 0.35);`);
     };
