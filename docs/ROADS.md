@@ -1215,22 +1215,28 @@ Scramble and says what each waits on: 500 to 680 car-seconds in 6 minutes. It fi
 - held by a car crossing its way inside the box;
 - behind a bus pulling in at its stop just past the box.
 
-`tools/box_full.js` makes the first two every time. Each short piece from a junction to another junction's signalled
-line has that line's light held red, as its cars read it, for two minutes, and no car may stand in the near junction's
-box. On main it fails at 800: 79 car-seconds in each of three runs. `actors.js` `room()` had two faults:
+`tools/box_full.js` stages the first two. Each short piece from a junction to another junction's signalled line has that
+line's light held red, as its cars read it (`JN.light` for that arm), for two minutes, and no car may stand in the near
+junction's box. The hold begins only once the piece is empty and nobody is let in for it. Begun at once, with no amber,
+it caught cars that a green had let in rightly: on main that gave 79 car-seconds in 800's box every run, and on a runner
+cars stood in 800's and 1974's boxes from the first second counted. Its counterexample `roads.box_full` takes the room
+check away at the stop line.
+
+`actors.js` `room()` had three faults, each found by reading why a car stood where it did:
 - The ease for a way out shorter than a car (the car may go when the piece's whole length less a metre is free) was
-  applied to the whole need, the room of the cars already crossing the box to the same way out included. A second car
-  was let in behind one on its way to the 7.6 m before 803, and stood with its tail in 800's box. Now the room those cars
-  will take comes off first, and only the car's own need is eased.
-- On a two-lane way out a car in the other lane was not counted. On a piece too short to hold two cars' room, the cars
-  stand where the next line puts them whatever lane they came by, so there every car on it counts.
+  applied to the whole need, the room of the cars already crossing the box to the same way out included. So a second car
+  could be let in behind one still crossing to the 7.6 m between 800 and 803, and stand with its tail in 800's box when
+  803 turned red. Now the room those cars will take comes off first, and only the car's own need is eased. The clean
+  hold does not make two cars ask within one crossing of the box, so this is held by the rule's arithmetic, not staged.
+- On a two-lane way out a car in the other lane was not counted. Now lanes are taken apart only where the piece holds
+  four cars' room, for the queue and a change of lane besides. Out of 1974 onto the 16.1 m to the Scramble's arm 3, a car
+  let in for the empty lane crossed to the other for its way on and stood with its tail in 1974's box.
+- No room is counted from a vehicle about to stop: a bus with its stop ahead (a layover at a terminal's berth included),
+  a car pulling in, or one closing on a queue.
 
-The room a vehicle makes driving away is no longer counted from one about to stop: a bus with its stop ahead, a car
-pulling in, or one closing on a queue.
+Every case passes in three runs on the roads check's list. Main's drive to 109 from start 4, which stood 101 s behind a
+car held at 803 by one stood in its box, arrives in 218 to 243 s on this branch. Its time is 803's own (next part).
 
-With these, every case of `box_full` passes in three runs. It runs in the roads target, and its counterexample
-`roads.box_full` puts the whole-need ease back. Cars held inside a box by another movement crossing their way
-(junctions.js `conflict`), and the cycle, are the next part.
 
 ## Not done, and why
 
