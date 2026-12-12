@@ -735,6 +735,18 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     // as the player is given the street
     // resume: { fi, begun } where a lost context's reload takes the case up again (game.js resume): at the frame it was at,
     // from that frame's beginning, and a first frame already under way without its call and its order again
+    // A case taken up again (the title's Continue): its frame and that frame's first goal on the screen from the press,
+    // while the page holds on the title's view for the frame's level and brings the camera down to the player. They stood
+    // 4 to 5 s with nothing on the screen, frames 3 to 7 alike (docs/images/frames-idle-phone.jpg, December 2026); begin
+    // takes the goal on from here as the frame begins. Nothing for a case begun, whose first frame opens on its own order
+    function arrive() {
+      const ep = st.ep || dress(), k = ep && kept(); if (!k) return false;
+      const fr = ep.frames[k.fi] || {}, first = (fr.ride && fr.ride.line) || (fr.meet && fr.meet.goal) || fr.goal || '';
+      ctx.stage.classList.add('story-on');
+      goalEl.querySelector('small').textContent = `${S.title || ''} · ${tr('story.frame_of', { n: k.fi + 1, of: (ep.frames || []).length })}`;
+      if (first) goal(first);
+      return true;
+    }
     function begin(resume = null) {
       const ep = st.ep || dress();
       if (ep && !kept()) forget(); // (a case of another shape, or one that cannot be read: gone before the evening starts again, the log's lines with it; log.js restore)
@@ -1798,7 +1810,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       }
     }
     return {
-      dress, begin, tick, shoot, raise, spendAnswer, state: st,
+      dress, arrive, begin, tick, shoot, raise, spendAnswer, state: st,
       tidy() { if (st.ep && !kept()) forget(); }, // (before the log restores its lines: a case that is not taken up has none)
       get stopped() { return st.phase === 'stop'; },
       get guided() { return !!st.guided; }, // the dog shows the way, and nothing else does: the game draws no gold line
