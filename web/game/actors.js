@@ -3687,7 +3687,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // red in the other lane of the 7.6 m between, and stood with its tail in the box behind it, tools/box_full.js)
       const m = e.m, ml = net.L[m.line], out = m.end === 0 ? 1 : -1, ln = c.ln && e.lanes.includes(c.ln) ? c.ln : 0;
       let free = JN.reach(e), need = 2 * c.half + 2.5, by = null, byIn = null;
-      const two = JN.lanesOf(ml) > 1 && free >= 2 * need;
+      // (and room for a change of lane besides: on the 16.1 m two-lane piece from 1974 to the Scramble's arm 3, a car let in
+      // for the empty lane crossed to the other for its way on at 801 and stood with its tail in 1974's box, roads' box_full)
+      const two = JN.lanesOf(ml) > 1 && free >= 4 * need;
       const on = greenOn(e, c);
       for (const j of onLine.get(m.line) || []) {
         const o = C[j];
