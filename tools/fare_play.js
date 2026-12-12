@@ -109,6 +109,7 @@ const [,, out = '/tmp/fare-play', size = '1440x900', hour = 'night'] = process.a
     return hh && { ...hh, ahead, drifted, standAlong: (hh.stand[0] - st.x) * Math.sin(st.h) + (hh.stand[1] - st.y) * Math.cos(st.h), rehails: F.state.rehails || 0, drop: F.state.drop, on: g.nav.carriageway ? g.nav.carriageway(hh.x, hh.y) : null, d: Math.hypot(hh.x - st.x, hh.y - st.y) };
   });
   if (!hail || hail.none) { fail(`at the wheel of a taxi for hire, nobody of the crowd ahead comes to the kerb to hail it (${JSON.stringify(hail)})`); await b.close(); process.exit(1); }
+  if (hail.drifted && hail.again && hail.force === 'near') fail(`the kerb asked again after a drift was searched as the harness's 'near' does, anyone within reach, not along the taxi's way from where it stands`);
   if (hail.drifted && hail.rehails && !(hail.standAlong > 0)) fail(`the kerb asked again after a drift is behind the taxi, ${(-hail.standAlong).toFixed(1)} m: not one it can pull in at`);
   if (hail.drifted && !hail.rehails) fail(`a hailer who walked out of reach of the kerb in the warm-up was not replaced: the kerb was not asked again (${JSON.stringify({ state: hail.state, drop: hail.drop })})`);
   if (hail.state !== 'wait') fail(`someone hailing never reached the kerb (${hail.state})`);

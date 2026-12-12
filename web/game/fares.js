@@ -578,7 +578,7 @@ window.OEFares = (function () {
       goal: () => (fareOn && fareOn.phase === 'seat' && fareOn.end ? fareOn.end : null),
       sign: () => !fareOn,
       tally: () => ({ night: book.night, n: book.n, yen: book.yen, tips: book.tips, best: book.best, met: Object.assign({}, book.met) }),
-      get hailer() { return hail ? { x: hail.x, y: hail.y, z: hail.z, stand: hail.stand, pose: hail.pose, state: hail.state, who: hail.who } : null; },
+      get hailer() { return hail ? { x: hail.x, y: hail.y, z: hail.z, stand: hail.stand, pose: hail.pose, state: hail.state, who: hail.who, force: hail.force, again: hail.again || 0 } : null; },
       get passenger() { return fareOn ? { who: fareOn.who, phase: fareOn.phase, dest: fareOn.dest ? { name: fareOn.dest.name, end: fareOn.end, len: fareOn.len } : null, seated: !!(fareOn.rig.root.parent && fareOn.rig.root.parent !== ctx.world) } : null; },
       get outs() { return outs.map(o => ({ x: o.x, y: o.y, left: o.path.length })); },
     };
