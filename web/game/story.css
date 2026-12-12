@@ -2173,3 +2173,12 @@ html.bh-leave #g-menu { pointer-events: none; }
   .g-fit h2 .jp { font-size: 26px; } .g-fit h2 .nm { font-size: 24px; }
   .g-fit .gf-acts { position: sticky; bottom: calc(-1 * max(16px, env(safe-area-inset-bottom, 0px))); margin-bottom: calc(-1 * max(16px, env(safe-area-inset-bottom, 0px))); padding: 10px 0 max(16px, env(safe-area-inset-bottom, 0px)); background: rgb(4, 8, 18); }
 }
+
+/* a toast while the finder is up, on every screen: below the lines where there is room above the shutter (a phone held
+   upright), else in their lower band, its bottom edge just inside them (a desktop); its width inside theirs, so it is
+   never over the middle, where the subject is framed (story.js sets --finder-toast-top or -bottom and --finder-w from
+   the lines as they stand). tools/finder_clear.js holds that no text box crosses the finder's centre third */
+.game-stage.story:has(#g-story-finder.on) .g-toasts { top: var(--finder-toast-top, auto) !important; bottom: var(--finder-toast-bottom, 178px) !important; width: min(640px, calc(var(--finder-w, 100%) - 40px)) !important; }
+/* the how-line said again (story.js stepTick): the line on the screen is brought up, not written twice */
+#g-story-goal.again em { animation: g-story-again 1.4s ease 2; }
+@keyframes g-story-again { 0%, 100% { color: inherit; text-shadow: none; } 35% { color: var(--amber, #ffcf8a); text-shadow: 0 0 12px rgba(255, 207, 138, 0.55); } }

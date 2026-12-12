@@ -60,7 +60,7 @@ const ok = m => console.log('ok  ', m);
   // later than a phone's, and the desktop's play measured Dogenzaka's covers and the Ginza line's stand on the city's own
   // ground, 4 to 6 cm under the level's, while a phone's measured them on the level's. Not with HERO=off)
   await G(off => { window.__heroCome = async (x, y) => { const g = window.__game, H = g.hero && g.hero(); if (!H || off) return; const w0 = Date.now(); for (;;) { const at = H.levels.filter(L => L.h.at && Math.hypot(x - L.h.at[0], y - L.h.at[1]) < L.h.r); if (!at.length || at.every(L => L.state === 'ready' && L.h.shown) || Date.now() - w0 > 180000) return; g.frame(0.05); g.marks.frame(); g.finds.update(0.05); await new Promise(r => setTimeout(r, 30)); } }; }, process.env.HERO === 'off');
-  if (process.env.HERO === 'off') await G(() => { const g = window.__game, H = g.hero && g.hero(); if (!H) return; H.levels.forEach(L => { L.state = 'loading'; if (L.root) L.root.visible = false; L.h.shown = false; for (const n of L.h.hide || []) { const o = g.Wd.world.getObjectByName(n); if (o) o.visible = true; } }); H.update = () => {}; });
+  if (process.env.HERO === 'off') await G(() => { const g = window.__game, H = g.hero && g.hero(); if (!H) return; const hold = () => H.levels.forEach(L => { if (L.root) L.root.visible = false; L.h.shown = false; for (const n of L.h.hide || []) { const o = g.Wd.world.getObjectByName(n); if (o) o.visible = true; } }); hold(); H.update = hold; }); // (held each frame: a level that comes in later is held too)
   const quiet = () => G(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); if (g.cine.active) g.cine.skip(); });
 
   const list = await G(() => window.__game.finds ? window.__game.finds.list() : null);
@@ -129,9 +129,9 @@ const ok = m => console.log('ok  ', m);
       g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || own.has(q) || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; const m = [].concat(q.material)[0]; if (m && m.transparent && !m.depthWrite) return; if (q.geometry.attributes.position.array) meshes.push(q); else if (q.geometry.boundingBox) gone.push(new THREE.Box3().copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld)); });
       const blind = (h) => { const p = new THREE.Vector3(); return gone.some(bx => rc.ray.intersectBox(bx, p) && p.distanceTo(rc.ray.origin) < (h ? h.distance : rc.far)); };
       const W = (x, y, z) => new THREE.Vector3(x, z, -y);
-      const down = (x, y, z) => { rc.set(W(x, y, z + 0.5), new THREE.Vector3(0, -1, 0)); rc.far = 1.5; const h = rc.intersectObjects(meshes, false)[0]; if (blind(h)) return 'blind'; if (h && r.met.length < 3) { const nm = []; for (let o = h.object; o && o !== g.world && nm.length < 3; o = o.parent) if (o.name) nm.push(o.name); r.met.push(`${nm.join('<') || h.object.type}@${h.point.y.toFixed(3)}`); } return h ? +(z - h.point.y).toFixed(4) : null; }; // (+: the thing over what is drawn under it; -: under it; r.met: what the first rays met, named in a failure)
+      const down = (x, y, z) => { rc.set(W(x, y, z + 0.5), new THREE.Vector3(0, -1, 0)); rc.far = 1.5; const h = rc.intersectObjects(meshes, false)[0]; if (blind(h)) return 'blind'; if (h && r.met.length < 3) { const nm = []; for (let o = h.object; o && o !== g.world && nm.length < 3; o = o.parent) if (o.name) nm.push(o.name); r.met.push(`${nm.join('<') || h.object.type}@${h.point.y.toFixed(3)}`); } if (h && !GM.has([].concat(h.object.material)[0])) r.offTiles = true; return h ? +(z - h.point.y).toFixed(4) : null; }; // (+: the thing over what is drawn under it; -: under it; r.met: what the first rays met, named in a failure)
       const along = (x, y, z, dx, dy, far = 0.6) => { rc.set(W(x, y, z), new THREE.Vector3(dx, 0, -dy).normalize()); rc.far = far; const h = rc.intersectObjects(meshes, false)[0]; if (h && blind(h)) return 'blind'; return h ? +h.distance.toFixed(4) : null; };
-      const r = { gaps: [], how: '', met: [] };
+      const r = { gaps: [], how: '', met: [], offTiles: false }, GM = new Set(((g.Wd && g.Wd.groundMeshes) || []).map(m => m.material)); // (offTiles: met something not the city's ground tiles)
       if (f.place === 'ground' || f.place === 'stand') {
         const h = (f.h || 0) * D2R, fw = [Math.sin(h), Math.cos(h)], sd = [Math.cos(h), -Math.sin(h)];
         let pts = [[0, 0]];
@@ -141,7 +141,7 @@ const ok = m => console.log('ok  ', m);
         else if (f.kind === 'beast') pts = [[0.15, 0.18], [-0.15, 0.18], [0.15, -0.18], [-0.15, -0.18]];
         else if (f.kind === 'torii') pts = [[(f.wid || 1.5) / 2, 0], [-(f.wid || 1.5) / 2, 0]];
         else if (f.kind === 'print') pts = [[0, -0.04]]; // (a marker post's foot)
-        for (const [s, q] of pts) r.gaps.push(down(f.at[0] + sd[0] * s + fw[0] * q, f.at[1] + sd[1] * s + fw[1] * q, f.at[2]));
+        for (const [s, q] of pts) r.gaps.push(down(f.at[0] + sd[0] * s + fw[0] * q, f.at[1] + sd[1] * s + fw[1] * q, L.group.position.y)); // (where it is drawn: on the ground drawn now, finds.js settle)
         r.how = 'down';
       } else if (f.place === 'wall') {
         const [nx, ny] = f.n, tx = -ny, ty = nx, P = window.OEFindKit.PRINT[f.art], hw = P.w * 0.4, hh = P.h * 0.4;
@@ -171,6 +171,9 @@ const ok = m => console.log('ok  ', m);
     } else if (phone && touch.gaps.some(v => typeof v !== 'number')) {
       ok(`${f.id}: what it is on cannot be read on a phone (its meshes let their vertices go once drawn): the desktop's run measures it (${touch.how}: ${JSON.stringify(touch.gaps)})`);
     } else {
+      // (with the levels held back, a thing on the ground is on the walk's floor, which the city's tiles draw simplified to
+      // within 5 cm (world.js tileGeometry gridLod): that over them, as tools/tier_ground.js allows)
+      if (process.env.HERO === 'off' && touch.how === 'down' && !touch.offTiles) TOL[0] = Math.min(TOL[0], -0.05), TOL[1] = Math.max(TOL[1], 0.05);
       const bad = touch.gaps.filter(v => typeof v !== 'number' || v < TOL[0] || v > TOL[1]);
       if (bad.length) fail(`${f.id}: ${touch.gaps.some(v => typeof v !== 'number') ? 'nothing drawn under or behind part of it' : touch.gaps.some(v => v > TOL[1]) ? 'floating' : 'buried'} (${touch.how}: ${JSON.stringify(touch.gaps)} m, allowed ${TOL.join(' to ')}${touch.met && touch.met.length ? `; met ${touch.met.join(' ')}` : ''})`);
       else ok(`${f.id}: on what is drawn (${touch.how}: ${touch.gaps.join(', ')} m${process.env.MET ? `; met ${touch.met.join(' ')}` : ''})`);
@@ -238,7 +241,7 @@ const ok = m => console.log('ok  ', m);
       const S = g.finds.stands().find(q => q.id === f.id); if (!S) return null;
       const THREE = window.THREE, rc = new THREE.Raycaster(), own = new Set(); S.group.traverse(o => own.add(o));
       const ms = [], gone = []; g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || own.has(q) || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; const m = [].concat(q.material)[0]; if (m && m.transparent && !m.depthWrite) return; if (q.geometry.attributes.position.array) ms.push(q); else if (q.geometry.boundingBox) gone.push(new THREE.Box3().copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld)); });
-      const gaps = [], met = []; for (const [dx, dy] of [[0, 0], [0.15, 0], [-0.15, 0], [0, 0.15], [0, -0.15]]) { rc.set(new THREE.Vector3(f.at[0] + dx, f.at[2] + 0.5, -(f.at[1] + dy)), new THREE.Vector3(0, -1, 0)); rc.far = 1.5; const h = rc.intersectObjects(ms, false)[0], pt = new THREE.Vector3(); if (gone.some(b => rc.ray.intersectBox(b, pt) && pt.distanceTo(rc.ray.origin) < (h ? h.distance : 1.5))) gaps.push('blind'); else gaps.push(h ? +(f.at[2] - h.point.y).toFixed(4) : null); if (h) { const n = []; for (let q = h.object; q && n.length < 3; q = q.parent) if (q.name) n.push(q.name); met.push(`${n.join('<') || '?'}@${h.point.y.toFixed(3)}`); } }
+      const gaps = [], met = []; for (const [dx, dy] of [[0, 0], [0.15, 0], [-0.15, 0], [0, 0.15], [0, -0.15]]) { rc.set(new THREE.Vector3(f.at[0] + dx, S.group.position.y + 0.5, -(f.at[1] + dy)), new THREE.Vector3(0, -1, 0)); rc.far = 1.5; const h = rc.intersectObjects(ms, false)[0], pt = new THREE.Vector3(); if (gone.some(b => rc.ray.intersectBox(b, pt) && pt.distanceTo(rc.ray.origin) < (h ? h.distance : 1.5))) gaps.push('blind'); else gaps.push(h ? +(S.group.position.y - h.point.y).toFixed(4) : null); if (h) { const n = []; for (let q = h.object; q && n.length < 3; q = q.parent) if (q.name) n.push(q.name); met.push(`${n.join('<') || '?'}@${h.point.y.toFixed(3)}`); } }
       return { gaps, met };
     }, f);
     if (!made) { fail(`${f.id}: the stamp stand is not made at its stand ${JSON.stringify(f.stand)}`); continue; }

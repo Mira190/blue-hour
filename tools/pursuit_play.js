@@ -131,7 +131,23 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
 
   // ================================================================ tail a taxi
   // the phone rung with a taxi ahead, answered, followed: returns the start's record
+  // (each case begins as a player would begin it: whatever was being said read to its end, the last pursuit cleared, your
+  // car behind a taxi; and where the call is answered and no tail starts because the taxi it rang for has since left the
+  // traffic (pursuit.js answer: "gone before"), another taxi, three times at most, each time's reason kept. On the runners
+  // the case after a won tail failed so, "following did not start a tail", the won tail's reveal still on the screen)
   async function tailStart(label) {
+    const tried = [];
+    for (let k = 0; k < 3; k++) {
+      const r = await tailOnce(label);
+      if (!r.why) return r;
+      tried.push(r.why + (r.st ? ' ' + JSON.stringify(r.st) : ''));
+      if (r.why !== 'following did not start a tail' && r.why !== 'the phone did not ring with the taxi ahead' && !/^no taxi/.test(r.why)) break;
+    }
+    fail(`${label}: ${tried.join('; then ').slice(0, 500)}`);
+    return null;
+  }
+  async function tailOnce(label) {
+    await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 80 && g.dlg.open; i++) { if (g.dlg.hasChoices) g.dlg.choose(0); else g.dlg.next(); g.advance(0.1); } });
     await pp('clear');
     // (a taxi that can go nowhere is not rung for: then another taxi, a few times)
     let at = null;
@@ -146,7 +162,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       if (await p.evaluate(() => window.__game.pursuit().offer())) break;
       at = null; noway++; await p.evaluate(() => window.__noway.push(window.__lastTaxi));
     }
-    if (!at) { fail(`${label}: ${noway ? `${noway} taxis of the traffic set behind, none with a way of the trip's length, and then none more` : 'no taxi of the traffic to set your car behind'}`); return null; }
+    if (!at) return { why: `no taxi of the traffic ${noway ? `with a way of the trip's length (${noway} set behind, none with one)` : 'to set your car behind'}`, st: await p.evaluate(() => window.__taxiWhy) };
     const r = await p.evaluate(async () => {
       const g = window.__game, S = g.pursuit();
       if (!S.ringing) return { why: 'the phone did not ring with the taxi ahead' };
@@ -162,10 +178,9 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       g.dlg.choose(0);
       g.advance(0.2);
       const j = S.job;
-      if (!j) return { why: 'following did not start a tail', st: S.state.events.slice(-3) };
+      if (!j) return { why: 'following did not start a tail', st: S.state.events.slice(-3).map(e => e.k) };
       return { lines, miss: S.state.miss, back: !!j.o.back, driver: !!j.o.driver, taken: true, name: j.name, dest: S.state.dest, trip: S.state.trip, tier: S.state.tier };
     });
-    if (r.why) { fail(`${label}: ${r.why} ${JSON.stringify(r).slice(0, 300)}`); return null; }
     return r;
   }
   // played on, a step at a time, `fn` (your part) between steps, until it ends or `limit` s of the world have gone
@@ -253,8 +268,11 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     const s = play('never') && await tailStart('tail, its taxi held (the check\'s counterexample)');
     if (s) {
       // (held as the game holds a caught or waiting car, its driver's own stop: put back each step instead, it slid through
-      // the people walking past and its count ran on into the snatches. Your car stood where it was set, 20 m and more behind)
-      const r = await playOn('never', "{ S.job.o.hold = true; const m = g.myCar().D.st; Object.assign(m, { v: 0, speed: 0, vx: 0, vy: 0 }); }", 40);
+      // the people walking past and its count ran on into the snatches. Your car kept 20 m behind it, a tailing distance
+      // and clear of the 13 m a stood taxi notices: left where it was set down, up to 70 m back, a phone at night lost
+      // sight of the taxi and the tail ended as lost, not as never ending. And held only once it is 22 m along its way: held
+      // where it set off, 20 m behind it was behind its way's start, round the corner it came from, and the tail ended gone in 9 s)
+      const r = await playOn('never', "{ if (S.job.o.drv.st.s > 22) S.job.o.hold = true; window.__pp.follow(20); }", 40);
       if (r.never) ok(`the check's counterexample: a tail whose taxi is held where it stands is caught as never ended (${r.t} s, ${r.phase})`);
       else fail(`the check's counterexample: a tail whose taxi was held where it stands ended ${r.result}:${r.reason} in ${r.t} s, not caught as never ended`);
       await pp('clear');

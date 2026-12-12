@@ -225,7 +225,7 @@ jobs:
           name: metrics-${{ matrix.target }}
           path: ${{ runner.temp }}/check/metrics.json
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 1
       # (a branch's shard's lines, for the result its session waits on: the job "result" below)
       - uses: actions/upload-artifact@v4
         if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push'
@@ -233,7 +233,7 @@ jobs:
           name: summary-${{ matrix.target }}
           path: ${{ runner.temp }}/check/summary.txt
           if-no-files-found: ignore
-          retention-days: 3
+          retention-days: 1
       # (a branch's shard keeps its pass in the clone, as a session does, tools/check_cache.py: taken beside main's for the
       # step below, so that the branch's next run judges by it, function by function. Only a shard that passed: a target
       # that failed, in this attempt or any, leaves no pass, and the next run plays it; tools/branch_passes_check.py)
@@ -248,7 +248,7 @@ jobs:
           name: passes-${{ strategy.job-index }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/passes/*.json
           if-no-files-found: ignore
-          retention-days: 3
+          retention-days: 1
       # (how long the play took and how many frames it ran: the same story played in 22 minutes on a session's
       # machine and in 75 on a runner, with llvmpipe on both)
       - name: What the browser took
@@ -264,13 +264,13 @@ jobs:
             ${{ runner.temp }}/check/*-hitch.jsonl
             ${{ runner.temp }}/check/budget*-budget.jsonl
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: 1
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: check-${{ strategy.job-index }}
           path: ${{ runner.temp }}/check
-          retention-days: 2
+          retention-days: 1
       - id: flaky
         if: always()
         run: '[ ! -s "$RUNNER_TEMP/check/flaky.txt" ] || echo found=1 >>"$GITHUB_OUTPUT"'
@@ -281,7 +281,7 @@ jobs:
           path: |
             ${{ runner.temp }}/check/flaky.txt
             ${{ runner.temp }}/check/*.log
-          retention-days: 7
+          retention-days: 1
 
   # Main's passes, shared (docs/CHECKS.md): each shard that passed leaves what it read and the functions it ran, and
   # they are pushed, one small file a check, to the branch check-passes (one commit, replaced every time; the passes of
