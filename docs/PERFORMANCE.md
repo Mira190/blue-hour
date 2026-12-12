@@ -4283,7 +4283,9 @@ The one you play is not on the title either, and their model (`H_Kagami_W.glb`, 
 had before it. It had come in before the build asked for it, so it cost the way bytes more than seconds; the build no
 longer waits for it: it is asked for at the title's first frame, warmed with the crowd's and swapped in behind the title
 (`game.js` heroLoad, setPlayerCharacter), and Play or the walk pressed before it is in waits for it, the buttons dimmed
-(heroWait). `first.json` no longer preloads it.
+(heroWait), the model hurried to the head of the warm-up's queue (people.js hurry, shown within WARM_CAP): placed nowhere, it
+had waited behind everything nearer the camera, and a desktop's title, which keeps queueing, held Play for good (ctx, the
+first run). `first.json` no longer preloads it.
 
 After, three runs: the title at 38.4 to 40.1 s, median 39.2 (3.1 s sooner); the build 15.6 to 15.8 s (2.5 s less, in
 every pair); the far land's step 0.2 to 0.4 s (4.7); 17.2 to 18.4 MB before the title (19.0), 19.6 MB before the first

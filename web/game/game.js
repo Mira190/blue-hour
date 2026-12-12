@@ -1802,6 +1802,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const t = document.getElementById('g-title');
     if (t) t.setAttribute('aria-busy', 'true');
     heroLoad();
+    // (and now someone waits on it: its pictures to the head of the warm-up's queue, and shown within people.js WARM_CAP
+    // seconds whatever else is queued. Placed nowhere, it waited behind everything nearer the camera, and a desktop's
+    // title, which keeps queueing, held Play for good: ctx's run, December 2026)
+    { const pl = PLAYER_LOOKS[wantChar || playerChar]; if (lib && lib.hurry && pl) lib.hurry(pl.hero || pl.character); }
     heroPoll = setInterval(() => {
       if (!heroReady()) return;
       clearInterval(heroPoll); heroPoll = 0;
