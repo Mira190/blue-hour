@@ -3542,7 +3542,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           if (!JN.berthFree || !JN.berthFree(line, c) || (onLine.get(line) || []).some(j => C[j] !== c)) continue;
           const s = Math.max(c.half + 0.5, (L1.bs || L1.len - 3) - c.half), lo = side * JN.shiftOf(L1, 0); // (in its lane as the traffic drives it: one lane of a one-way piece, on its line)
           lanePos(line, s, 1, tmp, lo);
-          if (Math.hypot(tmp.x - cx, tmp.y - cy) > radius || (rMin > 0 && crowd && crowd.seen(tmp.x, tmp.y, tmp.z))) continue;
+          // (out of sight and never nearer you than MADE_NEAR, as every car is made: tools/road_traffic_watch.js)
+          const dMe = Math.hypot(tmp.x - cx, tmp.y - cy);
+          if (dMe > radius || (rMin > 0 && (dMe < Math.max(MADE_NEAR, rMin * 0.8) || (crowd && crowd.seen(tmp.x, tmp.y, tmp.z))))) continue;
           if (!clear(tmp.x, tmp.y, 4, c, tmp.z) || peopleIn(c, tmp.x, tmp.y, tmp.hx, tmp.hy) > 0) continue; // (its own lane: the street's cars pass close by)
           JN.holdBerth(line, c);
           c.berth = line; c.berthStood = line; c.dwell = 60 + rnd() * (BERTH_DWELL[1] - 60); c.bl = -1; // (its layover part stood: a minute at least to come)

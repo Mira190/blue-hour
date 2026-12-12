@@ -1,8 +1,8 @@
 // The buses' layover in a terminal's pool (pipeline/bus_ways.py berths, junctions.js choose, actors.js; December 2026):
 // the street played at the west exit's pool without the story, MIN minutes of the world. Fails where no bus stands in a
 // berth, where one stands with a corner outside the pool's painted outline (cities/shibuya/terminal_paint.json, as the
-// hero level paints it) by more than OVER m, where two buses are in one berth at once, or where a bus that stood never comes out.
-// And where they are under OCC full while watched, after the world has run AWAY s with the player on the Scramble.
+// hero level paints it) by more than OVER m, where two buses are in one berth at once, or where a bus stands on a minute after its layover.
+// And where they are under OCC full while watched, after the world has run AWAY s with the player 150 m off.
 //   xvfb-run -a node tools/berth_play.js shibuya [minutes=6] [away=180]      (GAME_TIME=17:20: its nine minutes inside an hour)
 const fs = require('fs');
 const path = require('path');
@@ -31,12 +31,12 @@ const at = co.reduce((s, q) => [s[0] + q[0] / co.length, s[1] + q[1] / co.length
   await p.evaluate(async () => { const g = window.__game; g.hold(true, true); await g.ways.build(); if (g.lateReady) await g.lateReady(); });
   await startPlay(p, { asIs: true });
   const n = await p.evaluate(([at, poly, AWAY]) => {
-    // (first on the Scramble, 75 m off and facing away from the pool, AWAY s of the world while it is out of sight; then on
-    // the pavement by Hachiko, facing it: not in it, where a bus waits for the player in its way. As a player comes to it
-    // from the crossing: put there, not hopped, for a hop makes the traffic again)
+    // (first 150 m off by the east exit and facing away from the pool, AWAY s of the world while it is out of sight and
+    // past the 125 m nearer than which no vehicle is made; then on the pavement by Hachiko, facing it: not in it, where a
+    // bus waits for the player in its way. As a player comes to it: put there, not hopped, for a hop makes the traffic again)
     const g = window.__game, floor = (x, y) => { const t0 = g.nav.terrain ? g.nav.terrain(x, y) : 0, f = g.nav.floorAt(x, y, t0 + 1.5); return f ? f.z : t0; };
     const face = h => { g.player.h = h; g.player.speed = 0; g.cam.yaw = h; g.cam.snap = true; };
-    g.hopTo(at[0] + 70, at[1] + 30, floor(at[0] + 70, at[1] + 30), 'here', { yaw: Math.PI / 2 });
+    g.hopTo(at[0] + 150, at[1] - 10, floor(at[0] + 150, at[1] - 10), 'here', { yaw: Math.PI / 2 });
     for (let t = 0; t < 10 && (g.arriving() || g.cine.active); t += 0.25) g.advance(0.25);
     face(Math.PI / 2);
     for (let k = 0; k < 30 * AWAY; k++) { g.frame(1 / 30); if (k % 30 === 0) g.cam.yaw = Math.PI / 2; }
@@ -76,10 +76,11 @@ const at = co.reduce((s, q) => [s[0] + q[0] / co.length, s[1] + q[1] / co.length
         }
         for (const [line, ids] of on) if (ids.length > 1 && W.two.length < 6) W.two.push([line, ids]);
         W.occ += on.size / W.berths.length;   // (the share of the berths with a bus in them, sampled)
-        for (const [id, st] of W.stood) { const c = g.cars.C[id]; if (!st.left && (!c || c.line !== st.line)) st.left = true; }
+        // (a bus whose layover is over and stands on yet: its time out, a minute and more, and still in the berth)
+        for (const [id, st] of W.stood) { const c = g.cars.C[id]; if (!st.left && (!c || c.line !== st.line)) st.left = true; else if (!st.left) { if (c.dwell > 0) st.over = null; else if (st.over == null) st.over = W.frames / 30; } }
       }
       const stood = [...W.stood.values()];
-      return { t: W.frames / 30, stood: stood.length, left: stood.filter(q => q.left).length, held: stood.filter(q => !q.left && W.frames / 30 - q.t > 120).length, out: W.out.length, two: W.two.length, lay: (g.cars.layovers || 0) - W.l0, occ: W.samples ? W.occ / W.samples : 0 };
+      return { t: W.frames / 30, stood: stood.length, left: stood.filter(q => q.left).length, held: stood.filter(q => !q.left && q.over != null && W.frames / 30 - q.over > 60).length, out: W.out.length, two: W.two.length, lay: (g.cars.layovers || 0) - W.l0, occ: W.samples ? W.occ / W.samples : 0 };
     }, [Math.min(chunk, steps - s), OVER]);
     console.log(`${r.t.toFixed(0)} s: ${r.stood} buses stood in a berth (${r.lay} layovers), ${r.left} came out again, the berths ${(r.occ * 100).toFixed(0)} % full; outside the paint ${r.out}, two in one berth ${r.two}`);
     if (s + chunk >= steps) {
@@ -89,7 +90,7 @@ const at = co.reduce((s, q) => [s[0] + q[0] / co.length, s[1] + q[1] / co.length
       else if (r.occ < OCC) bad.push(`the berths were ${(r.occ * 100).toFixed(0)} % full while watched, under ${OCC * 100} %: a pool that stands empty`);
       if (r.out) bad.push(`a bus standing in a berth with a corner outside the pool's paint: ${JSON.stringify(W.out)}`);
       if (r.two) bad.push(`two buses in one berth at once: ${JSON.stringify(W.two)}`);
-      if (r.held) bad.push(`${r.held} bus(es) stood in a berth over two minutes and never came out`);
+      if (r.held) bad.push(`${r.held} bus(es) stood on in a berth a minute and more after their layover and never came out`);
       if (r.stood && !r.left) bad.push('no bus that stood in a berth came out of it again');
       console.log(bad.length ? `FAIL berth_play: ${bad.join('; ')}` : `ok   berth_play: ${r.stood} buses laid over in the pool's ${n} berths, inside its paint, one a berth, ${r.left} out again by its mouth`);
       await b.close();
