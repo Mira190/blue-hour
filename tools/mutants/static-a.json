@@ -102,8 +102,20 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "const BAKE_V = 2, bakeQ",
-    "new": "const BAKE_V = 3, bakeQ"
+    "old": "const BAKE_V = 3, bakeQ",
+    "new": "const BAKE_V = 4, bakeQ"
+   }
+  ]
+ },
+ {
+  "name": "static.bake_scene",
+  "check": "static/bake",
+  "why": "the bake's inputs without the scene: a scene changed under it (the river's banks levelled) and the bake stale against it, which --check passed (main's run 1739, issue 315)",
+  "edits": [
+   {
+    "file": "tools/bake_setup.js",
+    "old": "const PACKS = ['game.bin', 'buildings.bin', 'landmarks.bin', 'scene.bin'];",
+    "new": "const PACKS = ['game.bin', 'buildings.bin', 'landmarks.bin'];"
    }
   ]
  },
