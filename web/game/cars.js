@@ -954,8 +954,10 @@ if (uWeave > 0.0 && gl_FrontFacing) {
         what = 'car';
         if (b.onHit) b.onHit();
       }
-      // the walls (through nav)
-      for (const o of offs) {
+      // the walls (through nav): the circles close enough to reach the flank all along, as against the rails (fenceOffs). A
+      // landmark's thin rail, the Scramble's subway entrance's guard, met side-on between three circles 1.35 m apart stood
+      // inside the car from the pavement at 373,-949 (issue 315, after the rails' own circles were made close)
+      for (const o of fenceOffs) {
         const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.push(cx, cy, st.z, rad, 1.6), dx = p.x - cx, dy = p.y - cy;
         if (dx || dy) { what = what || 'wall'; shove(o, dx, dy); }
       }

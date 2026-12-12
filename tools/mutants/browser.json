@@ -29,6 +29,23 @@
   ]
  },
  {
+  "name": "ride.car_flank_wall",
+  "check": "ride",
+  "part": "ride2",
+  "why": "your car held off the walls (a landmark's thin rail among them) by three circles down its body: one's end in its flank between two of them is left inside (issue 315, the Scramble's subway entrance's guard)",
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/car_rail.js scramble 2",
+  "expect": "FAIL car_rail: a wall's end left in the car's flank",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "      for (const o of fenceOffs) {\n        const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.push(",
+    "new": "      for (const o of offs) {\n        const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.push("
+   }
+  ]
+ },
+ {
   "name": "ride.pickup_box",
   "check": "ride",
   "why": "a pick-up given inside a junction's box: the ride stops short of the box beside a rail nobody looked for, its door onto it (ride_rails on main, December 2026)",
