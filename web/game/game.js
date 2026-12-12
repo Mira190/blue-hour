@@ -2063,6 +2063,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     rain: () => (weather && weather.state ? weather.state.rain : 0),
     pmrem: () => ({ gen: Wd.pmrem, spare: Wd.envSpare }), // (a room's reflections made by the world's own generator: karaoke.js env)
     person: (sex, k, extra) => roomPerson(sex, k, extra),
+    // (a busk and the live house, docs/STAGE.md: the crowd it lends listeners from, Haru, the city's voice and its feed, the clock)
+    perf: { crowd: () => crowd, locals: () => locals, voice: () => voice, feed: () => (voice ? voice.feed : null), clock: () => clock,
+      walkable: (x, y) => { const t0 = nav.terrain(x, y), f = nav.floorAt(x, y, t0 + 1.5), z = f ? f.z : t0, w = nav.walk(x, y, z + 0.6, true); return w.ok && Math.abs(w.z - z) < 0.3 && (!nav.carriageway || nav.carriageway(x, y) === false) ? z : null; } },
     ended: from => cine.play(OECine.mix(() => from, () => live, k => OECine.ease.smooth(k)), 0.9, { label: 'crane' }) }) : null;
   let undressed = null; // (the cast members a room's person could not be dressed as: pastimes.js person)
   let pastimeLens = null; // (the lens while you play at one: its field of view and near plane, from pastimes.camera)
@@ -4074,6 +4077,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }
     const la = life && life.action(); // a shop's counter, an event, a job's hand-over (life.js)
     if (la) return la;
+    // (last but a passer-by's hello, which a busy plaza would always have: a busker's pitch you stand on, pastimes.js busk; anything else there is offered first, a pass dropped at
+    // your feet by the Scramble's corner was not picked up for the busk's offer, 6 December 2026)
+    { const bk = walk && pastimes && pastimes.buskAction && player.mode === 'foot' ? pastimes.buskAction() : null; if (bk) return bk; }
     const pi = crowd.nearest(player.x, player.y, 2.4);
     if (pi >= 0) return { key: 'E', text: OEI18n.t('game.act.hello'), act: () => {
       const p = crowd.P[pi];
