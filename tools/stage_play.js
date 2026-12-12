@@ -45,6 +45,10 @@ const ok = m => console.log('ok  ', m);
   await p.waitForFunction(() => window.__game.player && window.__game.player.rig, null, { timeout: 400000 });
   await p.waitForTimeout(8000); await p.keyboard.press('Space'); await p.waitForTimeout(4000);
   const G = (fn, a) => p.evaluate(fn, a);
+  // (the busk and the live house pose your figure in the page's drawn frame, not in the frames stepped here, and a phone's
+  // page left untouched draws one only now and then: the frame cap, and the hold while nobody is looking. A measure of
+  // the figure waits for the page to have posed it twice since it was asked)
+  const posed = async which => { const get = which === 'live' ? () => { const R = window.__game.pastimes.live.room; return R ? R.posed || 0 : 0; } : () => window.__game.pastimes.busk.posed; const n0 = await G(get); const ok = await p.waitForFunction(([n0, w]) => (w === 'live' ? ((window.__game.pastimes.live.room || {}).posed || 0) : window.__game.pastimes.busk.posed) >= n0 + 2, [n0, which], { timeout: 20000, polling: 100 }).then(() => true, () => false); if (!ok) fail(`the ${which === 'live' ? 'live house' : 'busk'} was not posed in 20 s of the page's own frames`); };
   const frames = (n = 8, dt = 0.05) => G(([n, dt]) => { for (let i = 0; i < n; i++) window.__game.frame(dt); }, [n, dt]);
   const quiet = () => G(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); });
   const still = async name => { if (!process.env.STILLS) return; await p.waitForTimeout(400); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 85 }); };
@@ -139,15 +143,18 @@ const ok = m => console.log('ok  ', m);
       if (!st || st.phase !== 'menu' || !st.kit.includes('inst')) fail(`the guitar chosen, the kit is not set out (${JSON.stringify(st)})`); else ok(`the kit set out: ${st.kit.join(', ')}; your figure ${st.figure ? 'copied' : 'missing'}`);
       // the guitar in your hands: the fretting hand at the neck, the strumming hand at the sound hole (once your own model is
       // in, as a player sees it: until then you are a stand-in with no bones, and the guitar stands against the amp)
-      const own = await G(async () => { const g = window.__game, B = g.pastimes.busk, t0 = Date.now(), T = window.THREE; g.frame(0.05); const lean = B.figure && !B.figure.ok && B.kit && B.kit.inst ? +B.kit.inst.getWorldPosition(new T.Vector3()).y.toFixed(2) - g.player.rig.root.getWorldPosition(new T.Vector3()).y : null; while (Date.now() - t0 < 120000 && !(B.figure && B.figure.ok)) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); } return { ok: !!(B.figure && B.figure.ok), s: Math.round((Date.now() - t0) / 1000), lean }; });
+      await posed('busk');
+      const own = await G(async () => { const g = window.__game, B = g.pastimes.busk, t0 = Date.now(), T = window.THREE; const lean = B.figure && !B.figure.ok && B.kit && B.kit.inst ? +B.kit.inst.getWorldPosition(new T.Vector3()).y.toFixed(2) - g.player.rig.root.getWorldPosition(new T.Vector3()).y : null; while (Date.now() - t0 < 120000 && !(B.figure && B.figure.ok)) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); } return { ok: !!(B.figure && B.figure.ok), s: Math.round((Date.now() - t0) / 1000), lean }; });
       if (own.lean != null && !(own.lean > 0.3)) fail(`a stand-in at the pitch, the guitar not stood against the amp (${own.lean} m up)`); else if (own.lean != null) ok(`a stand-in at the pitch till yours came in: the guitar stood against the amp, ${own.lean.toFixed(2)} m up`);
       if (!own.ok) fail(`your own model did not come in at the pitch in two minutes (${JSON.stringify(own)})`); else if (own.s > 1) ok(`your own model came in at the pitch after ${own.s} s`);
-      await frames(4);
+      await frames(4); await posed('busk');
       const hands = await G(() => { const g = window.__game, B = g.pastimes.busk, F = B.figure, K = B.kit, T = window.THREE; if (!F || !K || !K.inst) return null; K.inst.updateMatrixWorld(true); const L = F.B.LHand.getWorldPosition(new T.Vector3()), R = F.B.RHand.getWorldPosition(new T.Vector3()), neck = K.inst.localToWorld(new T.Vector3(0.45, 0, 0.03)), hole = K.inst.localToWorld(new T.Vector3(-0.02, 0, 0.06)); return { l: +L.distanceTo(neck).toFixed(3), r: +R.distanceTo(hole).toFixed(3), y: +(hole.y - g.player.rig.root.getWorldPosition(new T.Vector3()).y).toFixed(2) }; });
       if (!hands || !(hands.l < 0.12) || !(hands.r < 0.16)) fail(`the guitar is not in your figure's hands (${JSON.stringify(hands)})`); else ok(`the guitar in your hands: the left hand ${hands.l} m from the neck, the right ${hands.r} m from the sound hole`);
       // yours swapped while you stand at the pitch (the walk can begin on a stand-in while your model comes in, and a slow
       // runner's busk once began on it: a copy with no bones, the guitar left on the ground): the figure is copied again
-      const sw = await G(async () => { const g = window.__game, was = g.playing(); await g.playAs(was === 'W' ? 'M' : 'W'); for (let i = 0; i < 20; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 50)); } const B = g.pastimes.busk, F = B.figure, K = B.kit, T = window.THREE; if (!F || !K || !K.inst) return { was, now: g.playing(), none: true }; K.inst.updateMatrixWorld(true); const L = F.B.LHand.getWorldPosition(new T.Vector3()), neck = K.inst.localToWorld(new T.Vector3(0.45, 0, 0.03)); return { was, now: g.playing(), same: F.src === g.player.rig.root, ok: F.ok, l: +L.distanceTo(neck).toFixed(3) }; });
+      const was = await G(async () => { const g = window.__game, was = g.playing(); await g.playAs(was === 'W' ? 'M' : 'W'); for (let i = 0; i < 20; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 50)); } return was; });
+      await posed('busk');
+      const sw = await G(async was => { const g = window.__game, B = g.pastimes.busk, F = B.figure, K = B.kit, T = window.THREE; if (!F || !K || !K.inst) return { was, now: g.playing(), none: true }; K.inst.updateMatrixWorld(true); const L = F.B.LHand.getWorldPosition(new T.Vector3()), neck = K.inst.localToWorld(new T.Vector3(0.45, 0, 0.03)); return { was, now: g.playing(), same: F.src === g.player.rig.root, ok: F.ok, l: +L.distanceTo(neck).toFixed(3) }; }, was);
       if (sw.now === sw.was) ok(`(your figure not swapped: ${sw.was} is the only one here)`);
       else if (!sw.same || !sw.ok || !(sw.l < 0.12)) fail(`yours swapped at the pitch, the figure there did not follow (${JSON.stringify(sw)})`); else ok(`yours swapped at the pitch (${sw.was} to ${sw.now}): the figure copied again, the guitar still in its hands (${sw.l} m)`);
       await still('busk-1-pitch');
@@ -242,8 +249,9 @@ const ok = m => console.log('ok  ', m);
             if (!sg) { fail(`the live's song ${n} did not start (${JSON.stringify(await Lv())})`); break; }
             ok(`the live's song ${n}: "${sg.id}", ${sg.n} notes, ${sg.audio ? `played as a ${sg.audio}` : 'not heard'}`);
             if (n === 3) { // (the figure dancing: its hands moved between two beats; the room's sticks up)
+              await posed('live');
               const a = await G(() => { const F = window.__game.pastimes.live.room.me, T = window.THREE; return F ? F.B.RHand.getWorldPosition(new T.Vector3()).toArray() : null; });
-              await frames(12, 0.05); await p.waitForTimeout(500);
+              await frames(12, 0.05); await p.waitForTimeout(500); await posed('live');
               const bb = await G(() => { const R = window.__game.pastimes.live.room, F = R.me, T = window.THREE; const pos = R.glows.geometry.attributes.position.array; let up = 0; for (let i = 0; i < R.N; i++) if (pos[i * 3 + 1] > 0) up++; return { hand: F ? F.B.RHand.getWorldPosition(new T.Vector3()).toArray() : null, up, N: R.N, hips: F ? F.holder.position.toArray() : null }; });
               const moved = a && bb.hand ? Math.hypot(a[0] - bb.hand[0], a[1] - bb.hand[1], a[2] - bb.hand[2]) : 0;
               if (!(moved > 0.03)) fail(`your figure on the stage does not dance (its hand moved ${moved.toFixed(3)} m)`); else ok(`dancing on your mark: the hand moved ${moved.toFixed(2)} m between beats`);

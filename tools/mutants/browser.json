@@ -768,5 +768,21 @@
    }
   ],
   "expect": "a press while the page is held a second"
+ },
+ {
+  "name": "ride5.unposed",
+  "check": "ride",
+  "part": "ride5",
+  "why": "the busk's figure never posed in the drawn frame: the guitar left on the ground at your feet, the hands hanging (ride5's phone on main, December 2026)",
+  "serve": true,
+  "timeout": 2400,
+  "edits": [
+   {
+    "file": "web/game/busk.js",
+    "old": "      if (on.F) pose(beat, sing, S ? S.strum : 0, S ? S.T : on.t);",
+    "new": "      if (on.F && !on.F) pose(beat, sing, S ? S.strum : 0, S ? S.T : on.t);"
+   }
+  ],
+  "expect": "was not posed"
  }
 ]

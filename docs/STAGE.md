@@ -233,3 +233,10 @@ beat goes on"; artscouncil-tokyo.jp (Heaven Artist).
   talk as you reach the pitch. The action's prompt waits while a talk is up, which is right: a player hears it out and then
   plays. The phone's prompt was found empty on main's runner with `dlg: true` for this reason. The harness now hears the
   talk out, says who spoke, and waits for the prompt.
+- **The figure is posed in the drawn frame.** The busk and the live house pose your figure in the page's own frame
+  (`frame(now)` in game.js, where `pastimes.update` runs), not in the step a harness calls (`__game.frame`: `simulate`
+  and the camera only). A phone's page left untouched draws a frame only now and then (the frame cap, and the hold while
+  nobody is looking), so the hands were once measured before the busk had posed the guitar even once: "the guitar is
+  not in your figure's hands", about a metre off, the guitar still at your feet (ride5's phone on main). The busk and the
+  live house now count their poses (`posed`), and `tools/stage_play.js` waits for two before each measurement of the
+  figure (counterexample `ride5.unposed`).
