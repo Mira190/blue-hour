@@ -1136,7 +1136,26 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const stopHeld = () => { try { return !!(story && story.stopped) && !levelHold; } catch (e) { return false; } }; // (the story not made yet)
   // (a level's programs on a phone: a slice of a frame at a time and one program in flight, wherever it is fetched: one that
   // came in play compiled in 50 ms slices with six in flight, and the frames' own calls waited behind them, issue 327)
-  const hero = window.OEHero && G.hero ? OEHero.create(Wd, renderer, { hero: G.hero, base: D.DATA, tier: QC.name, mirror, warm: obj => uploadFor(obj, { first: true }).then(() => compileFor(obj, world, QC.lean ? { behind: true, hold: stopHeld, flight: 1, now: true } : { behind: stopHeld, hold: stopHeld, now: true })), upload: sendBuffers, ground: (h, root) => { heroCover(h, root); heroSoffit(h, root); } }) : null;
+  // A level ready while the title is up, drawn once where nobody sees it: from above it, the whole world into the frame's own
+  // target, which the next frame draws over. A program's first draw is where a GPU builds its pipeline (an iPhone's about
+  // 150 ms each) and three.js reads its first use; compiled is not drawn, and the Ginza level, ready behind the title but
+  // first drawn as the opening's camera turned to it, brought seven programs to the screen in one frame with the film's,
+  // eight over a cap of six (mem's frame_gl, December 2026). The level's whole set of programs, in the scene's lights and
+  // the target the frame draws it into, drawn before Play. Not once the game is playing: there the gate lets it in (world.js gate)
+  const levelDraw = root => new Promise(res => requestAnimationFrame(() => {
+    try {
+      if (playing || !root.parent) return res();
+      let top = world; while (top.parent) top = top.parent;
+      const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), d = box.getSize(new THREE.Vector3()).length() || 50;
+      const cam = camera.clone(); cam.near = 0.5; cam.far = Math.max(camera.far, 4 * d);
+      cam.position.set(c.x + 0.3 * d, c.y + 1.2 * d, c.z + 0.3 * d); cam.lookAt(c); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      const was = root.visible, t = renderer.getRenderTarget(), into = atmos && atmos.composer ? atmos.composer.renderTarget1 : null;
+      root.visible = true;
+      try { renderer.setRenderTarget(into); renderer.render(top, cam); } finally { renderer.setRenderTarget(t); root.visible = was; }
+    } catch (e) { console.warn('a level drawn before Play', e); }
+    res();
+  }));
+  const hero = window.OEHero && G.hero ? OEHero.create(Wd, renderer, { hero: G.hero, base: D.DATA, tier: QC.name, mirror, draw: levelDraw, warm: obj => uploadFor(obj, { first: true }).then(() => compileFor(obj, world, QC.lean ? { behind: true, hold: stopHeld, flight: 1, now: true } : { behind: stopHeld, hold: stopHeld, now: true })), upload: sendBuffers, ground: (h, root) => { heroCover(h, root); heroSoffit(h, root); } }) : null;
   // (now: a level's first reads are not kept to the warm-up's share behind the title, world.js firstUse: it is where the player
   // stands, and SKY GATE's hall was still loading when the walk reached its lobby, walk4 on stall3's first run)
   // the city's shaders compiled from here, behind the rest of the set-up (the surface model, the footways, the

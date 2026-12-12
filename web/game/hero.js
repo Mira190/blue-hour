@@ -454,7 +454,9 @@ window.OEHero = (function () {
           .then(() => (window.OETex && OETex.stats.on ? OETex.packObject(root) : null)).then(step('pack'))
           .then(() => L.root === root && opts.warm ? opts.warm(root) : null).then(step('warm'))
           // (and its vertex buffers sent in slices: on its first draw they went in one, 0.7 s of the tap on Play)
-          .then(() => L.root === root && opts.upload ? opts.upload(root) : null).then(step('upload'));
+          .then(() => L.root === root && opts.upload ? opts.upload(root) : null).then(step('upload'))
+          // (and drawn once where nobody sees it, behind the title: game.js levelDraw)
+          .then(() => L.root === root && opts.draw ? opts.draw(root) : null).then(step('draw'));
         Promise.resolve(ready).catch(e => console.warn('hero warm-up:', e)).then(() => {
           if (L.root !== root) return;
           L.state = 'ready';

@@ -4277,5 +4277,11 @@ title's warm-up of what comes late has begun and the title has been up 30 s, Pla
 program three.js makes there is one the title did not: it fails (counterexample `mem.first_use_pigeons`). A system that
 makes things after Play adds its sample there and its spare to lateWarm.
 
-Not this: frame_gl's other frame, eight programs new to the screen at 52.3 s (the Ginza level's lamp and glass, the
-overture's meshes). Those were compiled; they were drawn for the first time in one frame, over its cap of six.
+And frame_gl's other frame, eight programs new to the screen at 52.3 s: the Ginza level's seven and one of the
+opening's. Those were compiled; a program's first draw is where a GPU builds its pipeline (an iPhone's about 150 ms each)
+and three.js reads its first use, and the level, ready behind the title, was first drawn when the opening's camera turned
+to it, all its programs in one frame (the draw gate lets a model in whole). A level ready while the title is up is now drawn
+once where nobody sees it (`game.js` levelDraw, `hero.js`'s step "draw"): the world from above the level, into the frame's
+own target, in the scene's lights, which the next frame draws over. On a desktop's title here: Ginza drawn at 42.5 s (1.3 s
+on the software renderer), Scramble Square at 49.3 s (0.4 s). A level that comes once the game is playing is let in by the
+gate as before.
