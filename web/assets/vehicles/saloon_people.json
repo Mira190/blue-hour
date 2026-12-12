@@ -20,5 +20,13 @@
   "R_Female_Adult_13_f016",
   "R_Male_Adult_02_m017"
  ],
+ "head_m": [
+  1.07,
+  1.17,
+  1.07,
+  1.17,
+  1.07,
+  1.17
+ ],
  "note": "the seated people of the trains' saloons, baked by tools/bake_saloon_people.js and .py from the Rocketbox crowd (MIT, assets/people/LICENSE-Rocketbox.txt): a row a view, a column a person"
 }
