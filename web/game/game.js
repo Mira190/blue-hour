@@ -1490,9 +1490,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // Kagami is a main character (blender/build_people.py): the one you play now loads here, the other when you
     // switch; the old characters stand in if their files don't load
     for (const [k, h] of Object.entries({ W: 'H_Kagami_W', M: 'H_Kagami_M' })) if (lib.heroes[h]) PLAYER_LOOKS[k].hero = h;
-    // (and the one you play is not on the way to the title, which never shows them: Kagami's model, 1.6 MB, was the largest
-    // file a phone waited for before its title. It is asked for at the title's first frame and swapped in behind it, warmed
-    // with the crowd's (heroLoad); Play and the walk wait for it (heroWait). tools/title_path.js, docs/PERFORMANCE.md)
+    const pl = PLAYER_LOOKS[playerChar];
+    if (pl.hero) await lib.require(pl.hero).then(() => Object.assign(pl, { character: pl.hero, scale: 1 })).catch(e => console.warn(`${pl.hero} unavailable:`, e));
+    await lib.require(pl.character).catch(e => console.warn(`${pl.character} unavailable:`, e));
     // the NPCs' characters once the game can be played, nearest the start first (afterPlayable, issue 335), and as
     // you first come within NPC_LOAD_M of them (npcStream; issue 148)
   }
@@ -1789,31 +1789,6 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (parent) { parent.remove(old.root); parent.add(rig.root); }
     player.rig = rig;
   }
-  // the one you play, in behind the title (above): asked for once, and Play or the walk, pressed before it is in, waits
-  // for it with the title's buttons dimmed (index.html #g-title[aria-busy])
-  // (ready: the first swap done, and none since asked for still coming: a choice of the other made at the title, whoAsk)
-  let heroP = null, heroIn = !lib, heroGo = null, heroPoll = 0;
-  const heroLoad = () => heroP || (heroP = setPlayerCharacter(playerChar).catch(e => console.warn('the one you play', e)).then(() => { heroIn = true; }));
-  const heroReady = () => !lib || (heroIn && (wantChar == null || wantChar === playerChar));
-  const heroWait = go => {
-    if (heroReady()) return false;
-    heroGo = go; // (the last press, once: a second tap while it waits does not start the game twice)
-    if (heroPoll) return true;
-    const t = document.getElementById('g-title');
-    if (t) t.setAttribute('aria-busy', 'true');
-    heroLoad();
-    // (and now someone waits on it: its pictures to the head of the warm-up's queue, and shown within people.js WARM_CAP
-    // seconds whatever else is queued. Placed nowhere, it waited behind everything nearer the camera, and a desktop's
-    // title, which keeps queueing, held Play for good: ctx's run, December 2026)
-    { const pl = PLAYER_LOOKS[wantChar || playerChar]; if (lib && lib.hurry && pl) lib.hurry(pl.hero || pl.character); }
-    heroPoll = setInterval(() => {
-      if (!heroReady()) return;
-      clearInterval(heroPoll); heroPoll = 0;
-      if (t) t.removeAttribute('aria-busy');
-      const g = heroGo; heroGo = null; if (g) g();
-    }, 100);
-    return true;
-  };
   const hash = s => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const npcs = [];
   // the old characters run large; the Rocketbox ones (R_) are life size
@@ -4161,7 +4136,6 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return true;
   };
   const startGame = cont => {
-    if (heroWait(() => startGame(cont))) return;
     A.start();
     playing = true;
     const was = [player.x, player.y, player.z];
@@ -4401,7 +4375,6 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   };
   const startWalk = (sp, o = {}) => {
     if (playing) return;
-    if (heroWait(() => startWalk(sp, o))) return;
     // (a walk kept in this browser, taken up from the title's Continue: no opening flight and no call, the crane down to
     // your shoulder, and a card over the street with the story you were in and what it asks: walk.js keptSync, tell)
     const kept = o.cont && walkTalk ? walkTalk.saved() : null, filmy = walkFilmDue() && !walkNoFilm && !kept && !titleAgain;
@@ -4574,7 +4547,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // waits for this, people.js ready, and is shown once its programs are made; issue 31)
   // (after the first frame, issue 27: given with the loader's last programs, the umbrellas and the palette's eight programs were
   // queued ahead of the first frame's own, and on a device that compiles one at a time the first frame waited for them)
-  { const give = () => { if (lib && !lib.warm) { lib.setWarm(warmFor); if (lib.warmPalette) lib.warmPalette(); } if (lib) heroLoad(); }; warm.then(() => firstFramed).then(give, give); }
+  { const give = () => { if (lib && !lib.warm) { lib.setWarm(warmFor); if (lib.warmPalette) lib.warmPalette(); } }; warm.then(() => firstFramed).then(give, give); }
   if (OEWorld.readShare) OEWorld.readShare(() => !playing); // (the first reads' share behind the title only: world.js firstUse)
   if (weather) weather.stage = o => compileFor0(o, world, { behind: true }); // (what the weather's walk finds on the screen: its patched program compiled before the material takes it, weather.js stageWrap)
   if (lib && weather) lib.dressNew = o => weather.dress(o); // (a crowd walker's change of clothes, people.js rig.dress: the weather's patch on it before its first draw)
