@@ -809,7 +809,7 @@ run_air() {
 }
 run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way; and the ramen counter's closing rush (beside the short ride: ride2 and ride3 are long)
   if CHROME_LOG="$OUT/ride-chrome.log" DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} LIMIT=2400 timeout 3000 $X node tools/ride_people.js "$OUT/ride" 800x500 >"$OUT/ride.log" 2>&1; then echo "ok   ride   no car in a person along frame 6's ride; $(grep -o 'mean [0-9.]* km/h moving' "$OUT/ride.log" | head -1)"
-  else echo "FAIL ride   $(grep '^overlaps\|^ride \|pageerror' "$OUT/ride.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/ride.log)"; fi
+  else echo "FAIL ride   $( (grep '^FAIL ride_people' "$OUT/ride.log" | sed 's/^FAIL ride_people: //'; grep 'pageerror' "$OUT/ride.log") | head -2 | cut -c1-240 | paste -sd ';' -)   (see $OUT/ride.log)"; fi
   # (and the ramen counter's closing rush, ramen.js: tickets off the machine faster than one cook keeps up with, played
   # through at half past ten by the bench's keys on a desktop and its buttons on a phone; the wage into the purse)
   for sz in 1440x900 390x844; do
