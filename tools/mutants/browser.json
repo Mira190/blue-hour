@@ -404,6 +404,23 @@
   ]
  },
  {
+  "name": "guide.planter_top",
+  "check": "guide",
+  "part": "guide4",
+  "why": "a walked line's floor let jump the 0.7 m side of a planter as if a slope (route.js segOK RISE): the way from Hachiko to SKY's lift along the stone-blossom planters' top, 0.13 m from their edges, \"edge\" on the runners (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/route.js",
+    "old": "  const RISE = 0.35;",
+    "new": "  const RISE = 99;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "LEADS=f4-hachiko xvfb-run -a node tools/guide_way.js /tmp/mut-planter 1440x900",
+  "expect": "FAIL f4-hachiko-to-lift"
+ },
+ {
   "name": "clip.posts",
   "check": "clip",
   "why": "the crowd not kept out of lamp posts, trees and benches",
