@@ -4255,3 +4255,42 @@ shadow map each frame and so never bound for a draw; its colour attachment (R8, 
 A desktop's tier now follows its deaths as a phone's level does (quality.js tier: a page of this map that died on this
 device in the last fourteen days takes the next load a tier lighter for each, two at most; the browser's reported memory is
 capped at 8 GB and cannot tell an 8 GB machine from a 64 GB one). `tools/quality_unit.js` holds it (static `quality`).
+
+## A phone's way to its title (December 2026)
+
+`tools/title_path.js` plays the phone's tier from opening the page to a title it can press, at DevTools' Fast 4G (9 Mbps
+down and 1.5 up, each at 0.9, 165 ms) and a CPU four times slower, with `web/` served as a host serves it (text gzipped). It
+splits the way into download (to every pack in), decode (the packs unpacked), build (the game made, less its WebGL calls),
+upload (every WebGL call that sends or compiles, timed on the page) and the warm-up's frames, and lists the items on the
+way: each file by its own time on the wire, each step the loading plate named, each part of the warm-up. Its WebGL is a
+software renderer's (llvmpipe): a GPU sends and compiles faster.
+
+On main (86c9a7f1), three runs alternated with three of the change: the title at 41.6 to 44.2 s, median 42.3; download
+10.1 s (6.2 MB), decode 0.5, build 17.7 to 18.5, WebGL calls 3.0 to 3.6, the warm-up's frames 8.5 to 9.6, the first frame
+to the title 1.4 to 2.0; 19.0 MB on the wire before the title (22.1 with the tool's own server). The longest items on
+the way: the first frame's warm-up (11.6 s, the shaders compiled), the plate's "Compiling the shaders for this view"
+(9.3), and the build standing on a download: "Downloading the pictures of the sea and the land beyond" (4.6 s).
+
+Neither the land past the map nor the sea is on the title (the title looks up at the crossing from the street: stills with
+`?far=off` and without differ only in the crowd and the screens). The far land's files (`farland.js` load) were asked
+for one after another: far.json, then far.png, then far.jpg, then the photograph, each behind the page's other downloads,
+so the last came in 4.6 s after the build had reached it. They are asked for together now. And the photograph, 2.5
+megapixels the low tier is meant to leave out, was fetched, decoded and sent by every phone: `farland.js` asked
+`OEQuality.tier()`, an object, whether it was `'low'`. It asks `city().small`; static `quality` fails where a script
+compares `tier()` with a string.
+
+The one you play is not on the title either, and their model (`H_Kagami_W.glb`, 1.6 MB) was the largest file a phone
+had before it. It had come in before the build asked for it, so it cost the way bytes more than seconds; the build no
+longer waits for it: it is asked for at the title's first frame, warmed with the crowd's and swapped in behind the title
+(`game.js` heroLoad, setPlayerCharacter), and Play or the walk pressed before it is in waits for it, the buttons dimmed
+(heroWait). `first.json` no longer preloads it.
+
+After, three runs: the title at 38.4 to 40.1 s, median 39.2 (3.1 s sooner); the build 15.6 to 15.8 s (2.5 s less, in
+every pair); the far land's step 0.2 to 0.4 s (4.7); 17.2 to 18.4 MB before the title (19.0), 19.6 MB before the first
+frame with the tool's server (21.2 with the player's model asked for during the build). The player's model comes in at
+the title (36 to 39 s), before a person presses it.
+
+`tools/check.sh mem` holds it: the title within 60 s, at most 20.4 MB before the first frame, and the build never standing
+more than 1.5 s on a download (counterexamples `mem.title_far_chain` and `mem.title_player_model`). What is left on the
+way is the CPU's: the build's 16 s (the walk's surface model 3.5 s, the signals and lanes 2.0, the lights 1.9, the
+buildings 1.1) and the shaders' warm-up.
