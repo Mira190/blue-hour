@@ -277,7 +277,10 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       // and clear of the 13 m a stood taxi notices: left where it was set down, up to 70 m back, a phone at night lost
       // sight of the taxi and the tail ended as lost, not as never ending. And held only once it is 22 m along its way: held
       // where it set off, 20 m behind it was behind its way's start, round the corner it came from, and the tail ended gone in 9 s)
-      const r = await playOn('never', "{ if (S.job.o.drv.st.s > 22) S.job.o.hold = true; window.__pp.follow(20); }", 40);
+      // (and only where its way 20 m back runs the way it faces, so that your car is behind it looking at it: held 23 m along
+      // its way, just round a corner, your car was set round the bend facing the street before it, the taxi 17 m off at its
+      // side, and a phone counted it out of sight in 9 s, a runner's 12 December)
+      const r = await playOn('never', "{ const D = S.job.o.drv, q = {}; D.path.at(Math.max(0, D.st.s - 20), q); if (!S.job.o.hold && D.st.s > 22 && Math.cos(Math.atan2(q.hx, q.hy) - D.st.h) > 0.95) S.job.o.hold = true; window.__pp.follow(20); }", 40);
       if (r.never) ok(`the check's counterexample: a tail whose taxi is held where it stands is caught as never ended (${r.t} s, ${r.phase})`);
       else fail(`the check's counterexample: a tail whose taxi was held where it stands ended ${r.result}:${r.reason} in ${r.t} s, not caught as never ended`);
       await pp('clear');
