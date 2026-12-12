@@ -392,7 +392,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     if (window.THREE) made(); else window.addEventListener('three-ready', made, { once: true });
   }, +process.env.BIGUP === 1 ? 8 : +process.env.BIGUP);
   // (whether the opening's film ever played: a kept case taken up goes to its frame without it, docs/UX.md F1)
-  await p.addInitScript(() => { setInterval(() => { const g = window.__game, o = g && g.overture && g.overture(); if (o && o.active) window.__ovPlayed = true; }, 100); });
+  // (the opening film, as against a frame's own flight, which the same player plays: a film counted only before the case's frame has begun)
+  await p.addInitScript(() => { setInterval(() => { const g = window.__game, o = g && g.overture && g.overture(), s = g && g.story && g.story.state; if (o && o.active && !(s && s.phase !== 'idle' && s.phase !== 'dressed')) window.__ovPlayed = true; }, 100); });
   // FROM=n: as a case left at frame n (counted from 0) and opened again
   if (process.env.FROM) await p.addInitScript(n => { try { localStorage.setItem('bh-story-late', JSON.stringify({ fi: n, left: 7 - n, prints: Array.from({ length: n }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } }, +process.env.FROM);
   // BACK=n: the menu's Title screen in the middle of frame n (menus.js #gm-title): a case kept at frame n, seeded once (not
