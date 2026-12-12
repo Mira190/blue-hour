@@ -735,6 +735,18 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
     // as the player is given the street
     // resume: { fi, begun } where a lost context's reload takes the case up again (game.js resume): at the frame it was at,
     // from that frame's beginning, and a first frame already under way without its call and its order again
+    // A case taken up again (the title's Continue): its frame and that frame's first goal on the screen from the press,
+    // while the page holds on the title's view for the frame's level and brings the camera down to the player. They stood
+    // 4 to 5 s with nothing on the screen, frames 3 to 7 alike (docs/images/frames-idle-phone.jpg, December 2026); begin
+    // takes the goal on from here as the frame begins. Nothing for a case begun, whose first frame opens on its own order
+    function arrive() {
+      const ep = st.ep || dress(), k = ep && kept(); if (!k) return false;
+      const fr = ep.frames[k.fi] || {}, first = (fr.ride && fr.ride.line) || (fr.meet && fr.meet.goal) || fr.goal || '';
+      ctx.stage.classList.add('story-on');
+      goalEl.querySelector('small').textContent = `${S.title || ''} · ${tr('story.frame_of', { n: k.fi + 1, of: (ep.frames || []).length })}`;
+      if (first) goal(first);
+      return true;
+    }
     function begin(resume = null) {
       const ep = st.ep || dress();
       if (ep && !kept()) forget(); // (a case of another shape, or one that cannot be read: gone before the evening starts again, the log's lines with it; log.js restore)
@@ -1209,6 +1221,25 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
         again(); if (step === 'raise' || step === 'shutter') beat();
       }
     }
+    // A walk to the mark grows its help as a step of the picture does (stepTick): standing STEP1_S without coming nearer,
+    // the how-line under the goal is brought up and a line says the walk's control for the hand in use; STEP2_S, the view
+    // is turned to the mark, once. Frames 3 to 7 entered from Continue stood 25 s with the goal folded to a word and
+    // nothing more (docs/images/frames-idle-phone.jpg, December 2026). A place to find has its hints (hunting), the
+    // Stop's search its own (seek); ?stepgrow=0: as it was
+    function walkTick(dt) {
+      const at = st.target, on = STEP_GROW && at && !st.mov && (st.beat === 'meet' || (st.beat === 'approach' && !hunting()));
+      if (!on) { st.walkKey = null; return; }
+      const key = `${st.fi}|${st.beat}`, d = Math.hypot(at[0] - ctx.player.x, at[1] - ctx.player.y);
+      if (key !== st.walkKey) { st.walkKey = key; st.walkBest = d; st.walkT = 0; st.walkN = 0; return; }
+      if (d < st.walkBest - 1) { st.walkBest = d; st.walkT = 0; st.walkN = 0; return; } // (walking to it: the help waits again)
+      st.walkT += dt;
+      if (st.walkN < 1 && st.walkT > STEP1_S) {
+        st.walkN = 1;
+        const pad = ctx.padOn && ctx.padOn(), line = pad ? tr('story.how.walks_pad') : ctx.touch ? tr('story.how.walks_touch') : tr('story.how.walks_key', { key: K('W') });
+        if (goalEl.classList.contains('on')) { goalEl.classList.remove('again'); void goalEl.offsetWidth; goalEl.classList.add('again'); }
+        st.walkSaid = line; ctx.toast(esc(line));
+      } else if (st.walkN < 2 && st.walkT > STEP2_S) { st.walkN = 2; if (ctx.look) ctx.look(at); }
+    }
     function huntFresh() { st.hint = 0; st.hintText = ''; st.nudged = false; hintBtn.classList.remove('glow', 'nudge'); st.hk = null; st.hintLight = null; }
     // The offer is made twice, and the button keeps its glow until a hint is asked for: the first time it was a line for
     // 2.6 s and three pulses, and a player on the frame 4 glass did not see either and thought there was no way on.
@@ -1679,6 +1710,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
           if (!st.lit && at) { st.findT += dt; nudge(); }
           if (fr.lead_s != null && !st.late ? st.t >= fr.lead_s : !at || (near(at, fr.stop_r || 12) && st.t > (st.late ? 6 : 0.5))) stop();
         }
+        walkTick(dt);
         markTick(dt);
       } else if (st.phase === 'stop') {
         const g = st.ghost, a = fr.afterimage, leftS = Math.max(0, (fr.stop_s || 420) - st.t);
@@ -1778,7 +1810,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       }
     }
     return {
-      dress, begin, tick, shoot, raise, spendAnswer, state: st,
+      dress, arrive, begin, tick, shoot, raise, spendAnswer, state: st,
       tidy() { if (st.ep && !kept()) forget(); }, // (before the log restores its lines: a case that is not taken up has none)
       get stopped() { return st.phase === 'stop'; },
       get guided() { return !!st.guided; }, // the dog shows the way, and nothing else does: the game draws no gold line

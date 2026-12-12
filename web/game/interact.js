@@ -1,7 +1,7 @@
 // interact.js: a part of the game cut out of game.js (tools/cut.js; docs/SEAMS.md, "The cut of game.js").
 // `g` is the rest of the game, by name. What this part asks of it:
 //   $, A, B, FOOT, G, H, HELI_HOME, HELI_REACH, U, VP, W, Wd, angDiff, backAgain, backIn, backInLeft, benchTalk,
-//   bike, blendFrom, boardRide, bounds, cam, camera, carToTake, checkSteps, cine, clock, clockT, closeup, coachHeli,
+//   bike, blendFrom, boardRide, bounds, cam, camera, carOffer, checkSteps, cine, clock, clockT, closeup, coachHeli,
 //   crowd, dlg, enterCar, exitCar, fer, fill, finds, fish, fishLoad, fishSpot, fmtMin, fmtSec, furnishing, goals,
 //   guess, hallYaw, happen, heli, heliHome, heliWait, home, joy, k, lastBoard, leaveRide, leftCars, life, liftAt,
 //   liftRide, liftStop, liftTurn, live, locals, ls, myCar, nav, npcs, offCar, openLines, pastimes, perch, photo,
@@ -107,7 +107,7 @@ window.OEGameInteract = function (g) {
     // (your car at the kerb and the helicopter on its pad: on the walk too, as a free ride's own car and a sim's aircraft are)
     if (g.myCar && g.offCar(g.myCar, g.player.x, g.player.y) < 2.5 && Math.abs(g.myCar.D.st.z - g.player.z) < 2) return { key: 'E', walk: true, text: OEI18n.t(g.myCar.taken ? 'game.act.drive_this' : 'game.act.drive'), act: g.enterCar };
     for (const o of g.leftCars) if (g.offCar(o, g.player.x, g.player.y) < 2.5 && Math.abs(o.D.st.z - g.player.z) < 2) return { key: 'E', walk: true, text: OEI18n.t(o.taken ? 'game.act.drive_this' : 'game.act.drive'), act: () => g.backInLeft(o) };
-    const tc = !g.taking && g.carToTake();
+    const tc = !g.taking && g.carOffer();
     if (tc) g.prepFor(tc); // (offered, it is being made: whatever held the steps that make it as you came near)
     if (tc) return { key: 'E', walk: true, text: OEI18n.t('game.act.take_car'), car: tc, act: () => g.takeCar(tc) }; // (car: the one it offers, the nearest; a harness beside a taxi asks it is the taxi)
     if (Math.abs(g.heli.st.z - g.player.z) < 3 && (!g.story || g.heli.group.visible) && offHeli(g.player.x, g.player.y) < HELI_STEPS) return { key: 'E', walk: true, text: OEI18n.t('game.act.heli_board'), act: enterHeli }; // (a few steps from its cabin or its boom, wherever you stand round it: in at once, enterHeli)
