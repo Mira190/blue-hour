@@ -3753,7 +3753,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // 10 to 14 cars stood 150 s, the roads check's watch failing on main after issue 224)
     function greenOn(e, c) {
       const m = e.m, a2 = JN.armBy(m.line, 1 - m.end);
-      if (JN.reach(e) < 2 * c.half + 2.5 || m.j.sig || !a2 || !a2.in || !a2.j.sig || a2.j === m.j || a2.j.st !== 'g' || !(a2.j.gEnd - a2.j.t > ROOM_LEFT)) return false;
+      // (a junction with signals too: at 803 on the Scramble's cycle the head of arm 2 stood 41 s of its greens for room toward
+      // 800 behind cars driving away at 14 m/s into 800's green, tools/pair_wait.js)
+      if (JN.reach(e) < 2 * c.half + 2.5 || !a2 || !a2.in || !a2.j.sig || a2.j === m.j || a2.j.st !== 'g' || !(a2.j.gEnd - a2.j.t > ROOM_LEFT)) return false;
       return JN.light(a2) === 'g';
     }
     // (none from one about to stop: a bus with its stop ahead on that piece, or a car pulling in at the kerb. A car let into
