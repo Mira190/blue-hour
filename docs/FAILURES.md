@@ -1,6 +1,6 @@
 # The checks' failures
 
-Written by `python3 tools/mine_failures.py` from every run of `.github/workflows/checks.yml` (1712 runs, 2026-11-16 to 2026-12-12; made 2026-12-12T01:28Z). Do not edit by hand: run it again. Why it exists:
+Written by `python3 tools/mine_failures.py` from every run of `.github/workflows/checks.yml` (1735 runs, 2026-11-16 to 2026-12-12; made 2026-12-12T03:12Z). Do not edit by hand: run it again. Why it exists:
 docs/LEARNING.md, "Mine the failures". The data behind it is `docs/failures.json`.
 
 A **flake** is a shard that failed and passed on the same commit (a re-run of the job, or another run of the
@@ -13,52 +13,52 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 
 | Shard | Runs | Failed | Flakes | Flake rate | Steps passed as FLAKY |
 |---|---:|---:|---:|---:|---:|
-| `pursuit` | 144 | 75 | 3 | 2.1 % | 0 |
-| `ride2` | 601 | 82 | 11 | 1.8 % | 0 |
-| `walk4` | 865 | 71 | 12 | 1.4 % | 0 |
-| `flat` | 164 | 4 | 2 | 1.2 % | 0 |
-| `roads` | 314 | 81 | 3 | 1.0 % | 3 |
-| `ride4` | 207 | 8 | 2 | 1.0 % | 0 |
-| `hold` | 216 | 14 | 2 | 0.9 % | 0 |
-| `audio` | 332 | 29 | 1 | 0.3 % | 0 |
-| `ride3` | 332 | 20 | 1 | 0.3 % | 0 |
-| `storyp` | 302 | 30 | 1 | 0.3 % | 0 |
-| `static` | 1316 | 70 | 3 | 0.2 % | 0 |
-| `budget2` | 965 | 17 | 2 | 0.2 % | 0 |
-| `mem` | 1070 | 31 | 2 | 0.2 % | 0 |
-| `story1` | 1102 | 22 | 2 | 0.2 % | 0 |
-| `budget1` | 965 | 29 | 1 | 0.1 % | 0 |
-| `ctx` | 809 | 3 | 1 | 0.1 % | 0 |
-| `ride1` | 669 | 16 | 1 | 0.1 % | 0 |
-| `story2` | 1094 | 13 | 1 | 0.1 % | 0 |
-| `story3` | 1096 | 26 | 1 | 0.1 % | 0 |
-| `walk1` | 1042 | 37 | 1 | 0.1 % | 0 |
-| `walk3` | 893 | 11 | 1 | 0.1 % | 0 |
-| `air` | 26 | 2 | 0 | 0.0 % | 0 |
-| `astc` | 93 | 15 | 0 | 0.0 % | 0 |
-| `budget` | 331 | 66 | 0 | 0.0 % | 0 |
-| `budget3` | 967 | 18 | 0 | 0.0 % | 0 |
-| `budgetm1` | 202 | 7 | 0 | 0.0 % | 0 |
-| `budgetm2` | 204 | 4 | 0 | 0.0 % | 0 |
-| `budgetm3` | 205 | 4 | 0 | 0.0 % | 0 |
-| `clip` | 437 | 18 | 0 | 0.0 % | 0 |
-| `finds` | 71 | 13 | 0 | 0.0 % | 0 |
-| `gl` | 422 | 25 | 0 | 0.0 % | 0 |
+| `pursuit` | 156 | 77 | 4 | 2.6 % | 0 |
+| `ride2` | 617 | 85 | 11 | 1.8 % | 0 |
+| `walk4` | 881 | 72 | 13 | 1.5 % | 0 |
+| `roads` | 320 | 85 | 4 | 1.3 % | 3 |
+| `flat` | 175 | 4 | 2 | 1.1 % | 0 |
+| `hold` | 219 | 14 | 2 | 0.9 % | 0 |
+| `ride4` | 221 | 8 | 2 | 0.9 % | 0 |
+| `audio` | 335 | 29 | 1 | 0.3 % | 0 |
+| `ride3` | 346 | 20 | 1 | 0.3 % | 0 |
+| `storyp` | 303 | 30 | 1 | 0.3 % | 0 |
+| `static` | 1335 | 72 | 3 | 0.2 % | 0 |
+| `budget2` | 982 | 18 | 2 | 0.2 % | 0 |
+| `mem` | 1086 | 33 | 2 | 0.2 % | 0 |
+| `story1` | 1119 | 23 | 2 | 0.2 % | 0 |
+| `budget1` | 982 | 29 | 1 | 0.1 % | 0 |
+| `ctx` | 825 | 3 | 1 | 0.1 % | 0 |
+| `ride1` | 685 | 16 | 1 | 0.1 % | 0 |
+| `story2` | 1111 | 13 | 1 | 0.1 % | 0 |
+| `story3` | 1113 | 26 | 1 | 0.1 % | 0 |
+| `walk1` | 1058 | 37 | 1 | 0.1 % | 0 |
+| `walk3` | 909 | 11 | 1 | 0.1 % | 0 |
+| `air` | 27 | 2 | 0 | 0.0 % | 0 |
+| `astc` | 94 | 15 | 0 | 0.0 % | 0 |
+| `budget` | 332 | 66 | 0 | 0.0 % | 0 |
+| `budget3` | 984 | 18 | 0 | 0.0 % | 0 |
+| `budgetm1` | 203 | 7 | 0 | 0.0 % | 0 |
+| `budgetm2` | 205 | 4 | 0 | 0.0 % | 0 |
+| `budgetm3` | 206 | 4 | 0 | 0.0 % | 0 |
+| `clip` | 439 | 18 | 0 | 0.0 % | 0 |
+| `finds` | 75 | 13 | 0 | 0.0 % | 0 |
+| `gl` | 423 | 25 | 0 | 0.0 % | 0 |
 | `guide` | 14 | 5 | 0 | 0.0 % | 0 |
-| `guide1` | 323 | 30 | 0 | 0.0 % | 0 |
-| `guide2` | 306 | 3 | 0 | 0.0 % | 0 |
-| `guide3` | 218 | 5 | 0 | 0.0 % | 0 |
-| `guide4` | 216 | 12 | 0 | 0.0 % | 0 |
-| `guide5` | 217 | 12 | 0 | 0.0 % | 0 |
-| `i18n` | 657 | 7 | 0 | 0.0 % | 0 |
-| `launch` | 609 | 15 | 0 | 0.0 % | 0 |
+| `guide1` | 330 | 30 | 0 | 0.0 % | 0 |
+| `guide2` | 310 | 3 | 0 | 0.0 % | 0 |
+| `guide3` | 224 | 5 | 0 | 0.0 % | 0 |
+| `guide4` | 222 | 12 | 0 | 0.0 % | 0 |
+| `guide5` | 223 | 12 | 0 | 0.0 % | 0 |
+| `i18n` | 673 | 7 | 0 | 0.0 % | 0 |
+| `launch` | 614 | 15 | 0 | 0.0 % | 0 |
 | `ride` | 237 | 14 | 0 | 0.0 % | 0 |
-| `secrets` | 55 | 6 | 0 | 0.0 % | 0 |
-| `story` | 373 | 52 | 0 | 0.0 % | 0 |
-| `storyl` | 298 | 19 | 0 | 0.0 % | 0 |
+| `secrets` | 58 | 6 | 0 | 0.0 % | 0 |
+| `story` | 374 | 52 | 0 | 0.0 % | 0 |
+| `storyl` | 299 | 19 | 0 | 0.0 % | 0 |
 | `then` | 3 | 2 | 0 | 0.0 % | 0 |
 | `walk` | 27 | 17 | 0 | 0.0 % | 0 |
-| `walk2` | 592 | 77 | 0 | 0.0 % | 0 |
+| `walk2` | 596 | 77 | 0 | 0.0 % | 0 |
 
 ## The causes, most frequent first
 
@@ -71,13 +71,13 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `guide` | guide fN-lift-to-tanaka | 18 | 0 | guide1, guide5 | 6 | 7 | 2026-11-30 | 97da37aa5f (3 commits; last: 97da37aa Merge gate-full: the draw gate counts a transparent double-si); **relapsed 5 times on main** |
 | `walk` | walk NxN, its third part: a fare: nobody hailed | 18 | 4 | walk4 | 14 | 3 | 2026-12-09 | 5c6b04dfc3 (2 commits; last: 5c6b04df Merge main-red-6: the walk's hailer waits out its warm-up on ); **relapsed 1 times on main** |
 | `walk` | walk NxN: seated, you are not on anything drawn | 18 | 0 | walk2 | 9 | 6 | 2026-12-07 | d86e317f74 (19 commits; last: d86e317f Merge air: a light check through the towers' warning lights, ); **relapsed 4 times on main** |
-| `roads` | roads the traffic: no queue stood for good: N vehicles stood N s within N m | 16 | 1 | roads | 9 | 8 | 2026-12-11 | c0056383b2 (11 commits; last: c0056383 Merge who-portraits: who you play opens on its two portraits ); **relapsed 5 times on main** |
+| `roads` | roads the traffic: no queue stood for good: N vehicles stood N s within N m | 17 | 2 | roads | 10 | 8 | 2026-12-12 | c0056383b2 (11 commits; last: c0056383 Merge who-portraits: who you play opens on its two portraits ); **relapsed 5 times on main** |
+| `pursuit` | pursuit tail, followed at N m: never ended in N s | 15 | 1 | pursuit | 9 | 4 | 2026-12-11 | f36542a5b1 (15 commits; last: f36542a5 Merge branch-passes-2: each branch shard takes its own check'); **relapsed 3 times on main** |
 | `pursuit` | pursuit tail, followed at N m: ended lost:made, not won:seen | 14 | 1 | pursuit | 7 | 1 | 2026-12-11 | 5227bd112a (22 commits; last: 5227bd11 Merge rail-fast: car_rail's page runs its frames without thei) |
-| `pursuit` | pursuit tail, followed at N m: never ended in N s | 14 | 0 | pursuit | 8 | 4 | 2026-12-11 | f36542a5b1 (15 commits; last: f36542a5 Merge branch-passes-2: each branch shard takes its own check'); **relapsed 3 times on main** |
+| `ride` | ride car_rail: N of N drives the rails had to stop ended with a rail inside the car | 14 | 0 | ride2 | 10 | 2 | 2026-12-12 | debc216b1a (53 commits; last: debc216b Merge ground-before-level: before a hero level is shown, the ); **relapsed 1 times on main** |
+| `roads` | roads the ScrambleQs turns, N at a time and N at most | 14 | 0 | roads | 6 | 3 | 2026-12-12 | **not yet on main** |
 | `ride` | ride the street's regulars: the press offered Q did not pick it up | 13 | 2 | ride2 | 11 | 1 | 2026-12-07 | b7ac59665a (3 commits; last: b7ac5966 Merge fare-taxi: the walk's fare beat takes the taxi it stand) |
-| `roads` | roads the ScrambleQs turns, N at a time and N at most | 13 | 0 | roads | 6 | 3 | 2026-12-11 | **not yet on main** |
 | `launch` | launch every storage key in web/ is the page's own, bh-* | 12 | 0 | launch | 7 | 2 | 2026-12-06 | d9445237f6 (7 commits; last: d9445237 Merge shift: a night shift behind the corner shop's counter, ) |
-| `ride` | ride car_rail: N of N drives the rails had to stop ended with a rail inside the car | 12 | 0 | ride2 | 9 | 2 | 2026-12-11 | **not yet on main** |
 | `walk` | walk NxN | 11 | 0 | walk, walk1 | 1 | 11 | 2026-11-24 | daebe49f26 (33 commits; last: daebe49f Merge hitch-record: a phone's hitches recorded beat by beat, ); **relapsed 2 times on main** |
 | `guide` | guide | 10 | 0 | guide, guide1 | 3 | 8 | 2026-11-24 | b16ac0440f (63 commits; last: b16ac044 Merge cam-wall-217: the chase camera brought in front of a so); **relapsed 3 times on main** |
 | `walk` | walk NxN: E | 10 | 0 | walk1, walk2 | 5 | 6 | 2026-12-11 | 4a61ec295b (27 commits; last: 4a61ec29 Merge footway-road: footways moved out of the surveyed carria); **relapsed 4 times on main** |
@@ -102,6 +102,7 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `roads` | roads the street watched | 7 | 0 | roads | 4 | 3 | 2026-12-04 | 11a18561f2 (6 commits; last: 11a18561 Merge walk-faults-5: hero levels' glass held by the solids (2); **relapsed 2 times on main** |
 | `i18n` | iNn PATH is not as the style sheets make it: pythonN PATH --write | 7 | 0 | static | 5 | 0 | 2026-12-06 |  |
 | `audio` | audio touched first on the title: aerial: N pieces of music at once | 7 | 1 | audio | 6 | 2 | 2026-12-07 | 61165804e3 (6 commits; last: 61165804 Merge seat-facing: the seated legs laid the way the body face) |
+| `ride` | ride from N, N: rail at the door | 7 | 0 | ride2 | 5 | 2 | 2026-12-12 | 71aea039c3 (7 commits; last: 71aea039 Merge verify-verifiers: a counterexample for every check, car) |
 | `walk` | walk NxN: seated, at the first frame you are not on anything drawn | 7 | 0 | walk2 | 5 | 1 | 2026-12-09 | 4ec0aea08d (2 commits; last: 4ec0aea0 Merge hail-spread: a hail no longer hinges on one draw) |
 | `mem` | mem | 6 | 1 | mem | 4 | 3 | 2026-12-11 | b53c3a5710 (3 commits; last: b53c3a57 Merge flaky-mem-159-141: the memory check reads one state on ); **relapsed 2 times on main** |
 | `astc` | astc | 6 | 0 | astc | 2 | 5 | 2026-12-11 | c5f651762a (4 commits; last: c5f65176 Merge fix-mates-umbrella: a friend with an umbrella of their ) |
@@ -110,7 +111,9 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `mem` | mem N of N frames over the caps: Ns N ms: reads N programs' first use | 6 | 0 | mem | 4 | 0 | 2026-12-09 |  |
 | `ride` | ride a fare: at the wheel of a taxi for hire, nobody of the crowd ahead comes to the kerb  | 6 | 1 | ride2, ride4 | 6 | 0 | 2026-12-09 |  |
 | `ride` | ride | 6 | 2 | ride2 | 6 | 1 | 2026-12-05 | 87ace827d3 (5 commits; last: 87ace827 Merge cam-ceiling: the passage's corridor cut square at its m) |
+| `walk` | walk NxN, its third part: E | 6 | 1 | walk4 | 4 | 2 | 2026-12-11 | d6ab10cbd1 (21 commits; last: d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them,); **relapsed 1 times on main** |
 | `pursuit` | pursuit tail, followed: no taxi of the traffic on the move to set your car behind | 6 | 0 | pursuit | 5 | 1 | 2026-12-11 | 3a222e1495 (56 commits; last: 3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while ) |
+| `roads` | roads IndexError: list index out of range | 6 | 0 | static | 2 | 0 | 2026-12-12 |  |
 | `not` | not llvmpipe: the browser checks will run on SwiftShader, about three times slower | 5 | 0 | clip, mem, ride | 2 | 4 | 2026-11-20 | 5d136c5cdb (2 commits; last: 5d136c5c Merge claude/sleepy-lamport-f8axxd: the checks' shaders kept ); **relapsed 3 times on main** |
 | `shibuya:` | shibuya: GPU peak N MB | 5 | 0 | mem | 3 | 3 | 2026-12-11 | 50dfe9ad73 (11 commits; last: 50dfe9ad Merge cast-after-end: under the last card tonight's people go); **relapsed 2 times on main** |
 | `budget` | budget frame N: triangles N M over N M at N-lift-rideN | 5 | 0 | budget | 1 | 5 | 2026-11-22 | 7c6e8b1704 (21 commits; last: 7c6e8b17 Merge walk-first-minute-146: the walk's first minute says wha) |
@@ -121,14 +124,14 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `budget` | budget frame N: GPU memory, MB N over N at N-rainNs | 5 | 0 | budget | 3 | 3 | 2026-11-28 | 494758086e (57 commits; last: 49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on b); **relapsed 2 times on main** |
 | `guide` | guide fN-own-overtake | 5 | 0 | guide3 | 4 | 2 | 2026-11-30 | c1371376f7 (7 commits; last: c1371376 Merge chip-face: marks over people go at once in a talk; the ) |
 | `ride` | ride from N, N: pick-up N, N, waiting after N s, stopped at N, N | 5 | 2 | ride2 | 5 | 0 | 2026-12-04 |  |
-| `budget3` | budgetN error: at N talk(s) the speaker's face was covered | 5 | 0 | budget3 | 1 | 0 | 2026-11-28 |  |
-| `walk` | walk NxN, its third part: E | 5 | 0 | walk4 | 3 | 2 | 2026-12-11 | d6ab10cbd1 (21 commits; last: d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them,); **relapsed 1 times on main** |
-| `ride` | ride from N, N: rail at the door | 5 | 0 | ride2 | 4 | 2 | 2026-12-11 | 71aea039c3 (7 commits; last: 71aea039 Merge verify-verifiers: a counterexample for every check, car) |
 
 ## The latest flakes
 
 | When | Shard | Commit | Branch | How | First FAIL line |
 |---|---|---|---|---|---|
+| 2026-12-12T01:26 | `roads` | 54be640cab | take-at-once | re-run passed | FAIL roads  the traffic: FAIL no queue stood for good: 4 vehicles stood 150 s within 250 m (3 at most)   (see /home/runn |
+| 2026-12-12T00:25 | `walk4` | e0e6d34e40 | walk-drawn-tiles | re-run passed | FAIL walk   800x500, its third part: FAIL E (or a tap) beside a car of the traffic: not at its wheel at once (foot; the  |
+| 2026-12-12T00:06 | `pursuit` | cdcf8a7c7e | cut-interaction | re-run passed | FAIL pursuit (390x844, night, clear) FAIL tail, followed at 28 m: never ended in 603.2 s ({"phase":"tail","result":"","r |
 | 2026-12-11T19:48 | `walk4` | faf79d2bd8 | plate-steps | re-run passed | FAIL walk   800x500, its third part: FAIL pursuits: no taxi on the move to set your car behind   (see /home/runner/work/ |
 | 2026-12-11T19:40 | `ride3` | 42c61f50fb | cut-interaction | re-run passed | FAIL ride   a night at the bar on 390x844: FAIL only 0 customers came in ();FAIL drinks made at their marks came out off |
 | 2026-12-11T19:21 | `ride1` | 42c61f50fb | cut-interaction | re-run passed | FAIL ride   ride from boarding to setting down 46.9 s, stopped 3.1 s (not counting the cut on) ; never cut on;overlaps { |
@@ -166,9 +169,6 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | 2026-12-04T16:07 | `walk3` | 5b9064c9a1 | ride-kerb | re-run passed |  |
 | 2026-12-04T13:49 | `walk4` | d79a6be7ef | locals-memory | re-run passed | FAIL walk   800x500, its third part: FAIL a fare: nobody hailed (undefined at 368, -1000) ({"meter0":"","sign":0,"why":" |
 | 2026-12-04T12:27 | `audio` | 92366d3574 | bike | re-run passed | FAIL audio  touched first on the title: FAIL aerial: 2 pieces of music at once (the loading cue under the opening's own  |
-| 2026-12-04T11:06 | `ride2` | a3f4ae8f59 | bike | re-run passed | FAIL ride   FAIL from 345, -985: pick-up 342.6, -1025.4, waiting after 13 s, stopped at 338.4, -1024.1; a rail between i |
-| 2026-12-04T10:49 | `ride2` | 6446a00ab6 | fare-hail | re-run passed | FAIL ride   FAIL from 356, -1030: pick-up 353.8, -1064.4, coming after 150 s, stopped at 331, -992.9; held: {"why":"the  |
-| 2026-12-04T10:46 | `ride2` | eabdbbcdf9 | city-voice | re-run passed | FAIL ride   the street's regulars: FAIL a second visit: Saki's greeting is "You waited with me last time. That's more th |
 
 ## Steps tools/check.sh passed as FLAKY (in failed shards' logs)
 

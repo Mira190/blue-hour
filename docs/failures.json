@@ -1,54 +1,54 @@
 {
- "made": "2026-12-12T01:28Z",
- "runs": 1712,
+ "made": "2026-12-12T03:12Z",
+ "runs": 1735,
  "from": "2026-11-16T08:33:44Z",
- "to": "2026-12-12T00:52:03Z",
- "failed_shards": 1137,
+ "to": "2026-12-12T02:21:32Z",
+ "failed_shards": 1153,
  "checks": {
   "air": {
-   "runs": 26,
+   "runs": 27,
    "fail": 2,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "astc": {
-   "runs": 93,
+   "runs": 94,
    "fail": 15,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "audio": {
-   "runs": 332,
+   "runs": 335,
    "fail": 29,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.003
   },
   "budget": {
-   "runs": 331,
+   "runs": 332,
    "fail": 66,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "budget1": {
-   "runs": 965,
+   "runs": 982,
    "fail": 29,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "budget2": {
-   "runs": 965,
-   "fail": 17,
+   "runs": 982,
+   "fail": 18,
    "flaky": 2,
    "flaky_steps": 0,
    "rate": 0.002
   },
   "budget3": {
-   "runs": 967,
+   "runs": 984,
    "fail": 18,
    "flaky": 0,
    "flaky_steps": 0,
@@ -62,56 +62,56 @@
    "rate": 0.0
   },
   "budgetm1": {
-   "runs": 202,
+   "runs": 203,
    "fail": 7,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "budgetm2": {
-   "runs": 204,
-   "fail": 4,
-   "flaky": 0,
-   "flaky_steps": 0,
-   "rate": 0.0
-  },
-  "budgetm3": {
    "runs": 205,
    "fail": 4,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
+  "budgetm3": {
+   "runs": 206,
+   "fail": 4,
+   "flaky": 0,
+   "flaky_steps": 0,
+   "rate": 0.0
+  },
   "clip": {
-   "runs": 437,
+   "runs": 439,
    "fail": 18,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "ctx": {
-   "runs": 809,
+   "runs": 825,
    "fail": 3,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "finds": {
-   "runs": 71,
+   "runs": 75,
    "fail": 13,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "flat": {
-   "runs": 164,
+   "runs": 175,
    "fail": 4,
    "flaky": 2,
    "flaky_steps": 0,
-   "rate": 0.012
+   "rate": 0.011
   },
   "gl": {
-   "runs": 422,
+   "runs": 423,
    "fail": 25,
    "flaky": 0,
    "flaky_steps": 0,
@@ -125,88 +125,88 @@
    "rate": 0.0
   },
   "guide1": {
-   "runs": 323,
+   "runs": 330,
    "fail": 30,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "guide2": {
-   "runs": 306,
+   "runs": 310,
    "fail": 3,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "guide3": {
-   "runs": 218,
+   "runs": 224,
    "fail": 5,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "guide4": {
-   "runs": 216,
+   "runs": 222,
    "fail": 12,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "guide5": {
-   "runs": 217,
+   "runs": 223,
    "fail": 12,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "hold": {
-   "runs": 216,
+   "runs": 219,
    "fail": 14,
    "flaky": 2,
    "flaky_steps": 0,
    "rate": 0.009
   },
   "i18n": {
-   "runs": 657,
+   "runs": 673,
    "fail": 7,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "launch": {
-   "runs": 609,
+   "runs": 614,
    "fail": 15,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "look": {
-   "runs": 264,
+   "runs": 268,
    "fail": 0,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "mem": {
-   "runs": 1070,
-   "fail": 31,
+   "runs": 1086,
+   "fail": 33,
    "flaky": 2,
    "flaky_steps": 0,
    "rate": 0.002
   },
   "metrics": {
-   "runs": 12,
+   "runs": 13,
    "fail": 0,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "pursuit": {
-   "runs": 144,
-   "fail": 75,
-   "flaky": 3,
+   "runs": 156,
+   "fail": 77,
+   "flaky": 4,
    "flaky_steps": 0,
-   "rate": 0.021
+   "rate": 0.026
   },
   "ride": {
    "runs": 237,
@@ -216,98 +216,98 @@
    "rate": 0.0
   },
   "ride1": {
-   "runs": 669,
+   "runs": 685,
    "fail": 16,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "ride2": {
-   "runs": 601,
-   "fail": 82,
+   "runs": 617,
+   "fail": 85,
    "flaky": 11,
    "flaky_steps": 0,
    "rate": 0.018
   },
   "ride3": {
-   "runs": 332,
+   "runs": 346,
    "fail": 20,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.003
   },
   "ride4": {
-   "runs": 207,
+   "runs": 221,
    "fail": 8,
    "flaky": 2,
    "flaky_steps": 0,
-   "rate": 0.01
+   "rate": 0.009
   },
   "ride5": {
-   "runs": 1,
+   "runs": 2,
    "fail": 0,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "roads": {
-   "runs": 314,
-   "fail": 81,
-   "flaky": 3,
+   "runs": 320,
+   "fail": 85,
+   "flaky": 4,
    "flaky_steps": 3,
-   "rate": 0.01
+   "rate": 0.013
   },
   "secrets": {
-   "runs": 55,
+   "runs": 58,
    "fail": 6,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "static": {
-   "runs": 1316,
-   "fail": 70,
+   "runs": 1335,
+   "fail": 72,
    "flaky": 3,
    "flaky_steps": 0,
    "rate": 0.002
   },
   "story": {
-   "runs": 373,
+   "runs": 374,
    "fail": 52,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "story1": {
-   "runs": 1102,
-   "fail": 22,
+   "runs": 1119,
+   "fail": 23,
    "flaky": 2,
    "flaky_steps": 0,
    "rate": 0.002
   },
   "story2": {
-   "runs": 1094,
+   "runs": 1111,
    "fail": 13,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "story3": {
-   "runs": 1096,
+   "runs": 1113,
    "fail": 26,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "storyl": {
-   "runs": 298,
+   "runs": 299,
    "fail": 19,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "storyp": {
-   "runs": 302,
+   "runs": 303,
    "fail": 30,
    "flaky": 1,
    "flaky_steps": 0,
@@ -321,7 +321,7 @@
    "rate": 0.0
   },
   "touch": {
-   "runs": 423,
+   "runs": 424,
    "fail": 0,
    "flaky": 0,
    "flaky_steps": 0,
@@ -335,32 +335,32 @@
    "rate": 0.0
   },
   "walk1": {
-   "runs": 1042,
+   "runs": 1058,
    "fail": 37,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "walk2": {
-   "runs": 592,
+   "runs": 596,
    "fail": 77,
    "flaky": 0,
    "flaky_steps": 0,
    "rate": 0.0
   },
   "walk3": {
-   "runs": 893,
+   "runs": 909,
    "fail": 11,
    "flaky": 1,
    "flaky_steps": 0,
    "rate": 0.001
   },
   "walk4": {
-   "runs": 865,
-   "fail": 71,
-   "flaky": 12,
+   "runs": 881,
+   "fail": 72,
+   "flaky": 13,
    "flaky_steps": 0,
-   "rate": 0.014
+   "rate": 0.015
   }
  },
  "clusters": [
@@ -517,15 +517,15 @@
   {
    "step": "roads",
    "signature": "roads the traffic: no queue stood for good: N vehicles stood N s within N m",
-   "n": 16,
-   "flaky": 1,
+   "n": 17,
+   "flaky": 2,
    "shards": [
     "roads"
    ],
-   "branches": 9,
+   "branches": 10,
    "on_main": 8,
    "first": "2026-11-23T05:16:09Z",
-   "last": "2026-12-11T16:19:44Z",
+   "last": "2026-12-12T00:11:55Z",
    "example": "FAIL roads  the traffic: FAIL no queue stood for good: 4 vehicles stood 150 s within 250 m (3 at most)   (see /home/runner/work/_temp/check/roads-watch.log)",
    "fix": {
     "passed": "c0056383b2",
@@ -534,6 +534,27 @@
     "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)"
    },
    "relapses": 5
+  },
+  {
+   "step": "pursuit",
+   "signature": "pursuit tail, followed at N m: never ended in N s",
+   "n": 15,
+   "flaky": 1,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 9,
+   "on_main": 4,
+   "first": "2026-12-09T23:18:01Z",
+   "last": "2026-12-11T22:13:05Z",
+   "example": "FAIL pursuit (390x844, night, clear) FAIL tail, followed at 28 m: never ended in 403.2 s ({\"phase\":\"tail\",\"result\":\"\",\"reason\":\"\",\"sus\":0,\"d\":12.6,\"t\":403.2,\"tier\":3,\"why\":[\"night\",\"traffic\"],\"dead   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
+   "fix": {
+    "passed": "f36542a5b1",
+    "at": "2026-12-11T19:23:45Z",
+    "commits": 15,
+    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
+   },
+   "relapses": 3
   },
   {
    "step": "pursuit",
@@ -557,25 +578,41 @@
    "relapses": 0
   },
   {
-   "step": "pursuit",
-   "signature": "pursuit tail, followed at N m: never ended in N s",
+   "step": "ride",
+   "signature": "ride car_rail: N of N drives the rails had to stop ended with a rail inside the car",
    "n": 14,
    "flaky": 0,
    "shards": [
-    "pursuit"
+    "ride2"
    ],
-   "branches": 8,
-   "on_main": 4,
-   "first": "2026-12-09T23:18:01Z",
-   "last": "2026-12-11T21:23:45Z",
-   "example": "FAIL pursuit (390x844, night, clear) FAIL tail, followed at 28 m: never ended in 403.2 s ({\"phase\":\"tail\",\"result\":\"\",\"reason\":\"\",\"sus\":0,\"d\":12.6,\"t\":403.2,\"tier\":3,\"why\":[\"night\",\"traffic\"],\"dead   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
+   "branches": 10,
+   "on_main": 2,
+   "first": "2026-12-10T07:18:48Z",
+   "last": "2026-12-12T01:05:20Z",
+   "example": "FAIL ride   FAIL car_rail: 1 of 50 drives the rails had to stop ended with a rail inside the car   (see /home/runner/work/_temp/check/car-rail.log)",
    "fix": {
-    "passed": "f36542a5b1",
-    "at": "2026-12-11T19:23:45Z",
-    "commits": 15,
-    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
+    "passed": "debc216b1a",
+    "at": "2026-12-11T22:49:05Z",
+    "commits": 53,
+    "last": "debc216b Merge ground-before-level: before a hero level is shown, the walk stands on what is drawn, and the things on th"
    },
-   "relapses": 3
+   "relapses": 1
+  },
+  {
+   "step": "roads",
+   "signature": "roads the ScrambleQs turns, N at a time and N at most",
+   "n": 14,
+   "flaky": 0,
+   "shards": [
+    "roads"
+   ],
+   "branches": 6,
+   "on_main": 3,
+   "first": "2026-12-11T10:55:22Z",
+   "last": "2026-12-12T00:56:05Z",
+   "example": "FAIL roads  the Scramble's flow: FAIL junction 801: the crowd in its carriageway in the traffic's turns, 0.1 at a time and 2 at most (0.5 and 4 at most), its own walkers off the walk 14 walker-seconds (6;FAIL junction 801: a cycle of 130.8 s (130 at most)   (see /home/runner/work/_temp/check/roads-f",
+   "fix": null,
+   "relapses": 1
   },
   {
    "step": "ride",
@@ -599,22 +636,6 @@
    "relapses": 0
   },
   {
-   "step": "roads",
-   "signature": "roads the ScrambleQs turns, N at a time and N at most",
-   "n": 13,
-   "flaky": 0,
-   "shards": [
-    "roads"
-   ],
-   "branches": 6,
-   "on_main": 3,
-   "first": "2026-12-11T10:55:22Z",
-   "last": "2026-12-11T21:28:07Z",
-   "example": "FAIL roads  the Scramble's flow: FAIL junction 801: the crowd in its carriageway in the traffic's turns, 0.1 at a time and 2 at most (0.5 and 4 at most), its own walkers off the walk 14 walker-seconds (6;FAIL junction 801: a cycle of 130.8 s (130 at most)   (see /home/runner/work/_temp/check/roads-f",
-   "fix": null,
-   "relapses": 1
-  },
-  {
    "step": "launch",
    "signature": "launch every storage key in web/ is the page's own, bh-*",
    "n": 12,
@@ -634,22 +655,6 @@
     "last": "d9445237 Merge shift: a night shift behind the corner shop's counter, on the walk"
    },
    "relapses": 0
-  },
-  {
-   "step": "ride",
-   "signature": "ride car_rail: N of N drives the rails had to stop ended with a rail inside the car",
-   "n": 12,
-   "flaky": 0,
-   "shards": [
-    "ride2"
-   ],
-   "branches": 9,
-   "on_main": 2,
-   "first": "2026-12-10T07:18:48Z",
-   "last": "2026-12-11T22:40:40Z",
-   "example": "FAIL ride   FAIL car_rail: 1 of 50 drives the rails had to stop ended with a rail inside the car   (see /home/runner/work/_temp/check/car-rail.log)",
-   "fix": null,
-   "relapses": 1
   },
   {
    "step": "walk",
@@ -1144,6 +1149,27 @@
    "relapses": 0
   },
   {
+   "step": "ride",
+   "signature": "ride from N, N: rail at the door",
+   "n": 7,
+   "flaky": 0,
+   "shards": [
+    "ride2"
+   ],
+   "branches": 5,
+   "on_main": 2,
+   "first": "2026-12-05T00:00:46Z",
+   "last": "2026-12-12T01:05:20Z",
+   "example": "FAIL ride   FAIL from 385, -1020: rail at the door (known to the game, ordered with the rails known, pick-up on line 4261); pick-up 402, -1003.2, waiting after 11 s, stopped at 415.3, -990.5; a rail between its door and the pavement at [[418.21,-989.21],[418.21,-989.39]] {\"gameRail\":true,\"cells\":[50",
+   "fix": {
+    "passed": "71aea039c3",
+    "at": "2026-12-11T01:17:46Z",
+    "commits": 7,
+    "last": "71aea039 Merge verify-verifiers: a counterexample for every check, car_rail tests the rails again"
+   },
+   "relapses": 0
+  },
+  {
    "step": "walk",
    "signature": "walk NxN: seated, at the first frame you are not on anything drawn",
    "n": 7,
@@ -1298,6 +1324,27 @@
    "relapses": 0
   },
   {
+   "step": "walk",
+   "signature": "walk NxN, its third part: E",
+   "n": 6,
+   "flaky": 1,
+   "shards": [
+    "walk4"
+   ],
+   "branches": 4,
+   "on_main": 2,
+   "first": "2026-12-04T01:22:38Z",
+   "last": "2026-12-11T23:04:20Z",
+   "example": "FAIL walk   800x500, its third part: FAIL E (or a tap) beside a share cycle: not riding it ({\"mode\":\"bike\",\"v\":0})   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
+   "fix": {
+    "passed": "d6ab10cbd1",
+    "at": "2026-12-11T16:46:08Z",
+    "commits": 21,
+    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac"
+   },
+   "relapses": 1
+  },
+  {
    "step": "pursuit",
    "signature": "pursuit tail, followed: no taxi of the traffic on the move to set your car behind",
    "n": 6,
@@ -1316,6 +1363,22 @@
     "commits": 56,
     "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen"
    },
+   "relapses": 0
+  },
+  {
+   "step": "roads",
+   "signature": "roads IndexError: list index out of range",
+   "n": 6,
+   "flaky": 0,
+   "shards": [
+    "static"
+   ],
+   "branches": 2,
+   "on_main": 0,
+   "first": "2026-12-11T18:27:47Z",
+   "last": "2026-12-12T00:43:44Z",
+   "example": "FAIL roads    IndexError: list index out of range   (see /home/runner/work/_temp/check/firstdrive.log)",
+   "fix": null,
    "relapses": 0
   },
   {
@@ -1543,48 +1606,6 @@
    "relapses": 0
   },
   {
-   "step": "walk",
-   "signature": "walk NxN, its third part: E",
-   "n": 5,
-   "flaky": 0,
-   "shards": [
-    "walk4"
-   ],
-   "branches": 3,
-   "on_main": 2,
-   "first": "2026-12-04T01:22:38Z",
-   "last": "2026-12-11T14:14:47Z",
-   "example": "FAIL walk   800x500, its third part: FAIL E (or a tap) beside a share cycle: not riding it ({\"mode\":\"bike\",\"v\":0})   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": {
-    "passed": "d6ab10cbd1",
-    "at": "2026-12-11T16:46:08Z",
-    "commits": 21,
-    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac"
-   },
-   "relapses": 1
-  },
-  {
-   "step": "ride",
-   "signature": "ride from N, N: rail at the door",
-   "n": 5,
-   "flaky": 0,
-   "shards": [
-    "ride2"
-   ],
-   "branches": 4,
-   "on_main": 2,
-   "first": "2026-12-05T00:00:46Z",
-   "last": "2026-12-11T22:57:27Z",
-   "example": "FAIL ride   FAIL from 385, -1020: rail at the door (known to the game, ordered with the rails known, pick-up on line 4261); pick-up 402, -1003.2, waiting after 11 s, stopped at 415.3, -990.5; a rail between its door and the pavement at [[418.21,-989.21],[418.21,-989.39]] {\"gameRail\":true,\"cells\":[50",
-   "fix": {
-    "passed": "71aea039c3",
-    "at": "2026-12-11T01:17:46Z",
-    "commits": 7,
-    "last": "71aea039 Merge verify-verifiers: a counterexample for every check, car_rail tests the rails again"
-   },
-   "relapses": 0
-  },
-  {
    "step": "levels",
    "signature": "levels PATH changed PATH: s: N rows changed",
    "n": 5,
@@ -1603,6 +1624,22 @@
     "commits": 8,
     "last": "55667d79 Merge rail-cars: the cars' LED destinations in their own lamps; a batched train's windows lit at night"
    },
+   "relapses": 0
+  },
+  {
+   "step": "mutants",
+   "signature": "mutants mutants static.roadwidth: its anchor in PATH is found N times, not once",
+   "n": 5,
+   "flaky": 0,
+   "shards": [
+    "static"
+   ],
+   "branches": 2,
+   "on_main": 0,
+   "first": "2026-12-11T19:35:24Z",
+   "last": "2026-12-12T00:43:44Z",
+   "example": "FAIL mutants  FAIL mutants static.roadwidth: its anchor in web/data/shibuya/game.json is found 0 times, not once (the code moved on: copy it again from the file as ;FAIL mutants static.buslines: its anchor in web/data/shibuya/game.json is found 0 times, not once (the code moved on: copy it again fro",
+   "fix": null,
    "relapses": 0
   },
   {
@@ -2040,18 +2077,18 @@
    "relapses": 0
   },
   {
-   "step": "roads",
-   "signature": "roads IndexError: list index out of range",
+   "step": "bake",
+   "signature": "bake map: the set-up's output changed: rebake with `node PATH`",
    "n": 4,
    "flaky": 0,
    "shards": [
-    "static"
+    "mem"
    ],
-   "branches": 2,
+   "branches": 3,
    "on_main": 0,
-   "first": "2026-12-11T18:27:47Z",
-   "last": "2026-12-11T23:39:34Z",
-   "example": "FAIL roads    IndexError: list index out of range   (see /home/runner/work/_temp/check/firstdrive.log)",
+   "first": "2026-12-11T18:47:38Z",
+   "last": "2026-12-12T02:02:50Z",
+   "example": "FAIL bake   map: the set-up's output changed: rebake with `node tools/bake_setup.js`;  .roads[1645].p[77]: 158 against 159;--;district: the set-up's output changed: rebake with `node tools/bake_setup.js`   (see /home/runner/work/_temp/check/bake.log)",
    "fix": null,
    "relapses": 0
   },
@@ -2834,6 +2871,22 @@
    "relapses": 0
   },
   {
+   "step": "pursuit",
+   "signature": "pursuit tail, followed: no taxi of the traffic, with a way to somewhere, to set your car b",
+   "n": 3,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 2,
+   "on_main": 2,
+   "first": "2026-12-11T08:48:47Z",
+   "last": "2026-12-11T22:49:05Z",
+   "example": "FAIL pursuit (390x844, night, clear) FAIL tail, followed: no taxi of the traffic, with a way to somewhere, to set your car behind   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
+   "fix": null,
+   "relapses": 1
+  },
+  {
    "step": "hold",
    "signature": "hold R_Male_Adult_N_mN N figures",
    "n": 3,
@@ -2899,22 +2952,6 @@
    "first": "2026-12-11T18:52:41Z",
    "last": "2026-12-11T20:16:31Z",
    "example": "FAIL budget1 FAIL clip bodies: you / Mr Tanaka \u7530\u4e2d\u3055\u3093, 0.046 m deep (0.40 m apart), at frame 2 stop shoot (Stop), (378.57, -1031.04, 15.27), 2 frames;error: clip: 1 cases of a body in another or a foot off its floor (you / Mr Tanaka \u7530\u4e2d\u3055\u3093)   (see /home/runner/work/_temp/check/budget1.log)",
-   "fix": null,
-   "relapses": 0
-  },
-  {
-   "step": "mutants",
-   "signature": "mutants mutants static.roadwidth: its anchor in PATH is found N times, not once",
-   "n": 3,
-   "flaky": 0,
-   "shards": [
-    "static"
-   ],
-   "branches": 2,
-   "on_main": 0,
-   "first": "2026-12-11T19:35:24Z",
-   "last": "2026-12-11T23:39:34Z",
-   "example": "FAIL mutants  FAIL mutants static.roadwidth: its anchor in web/data/shibuya/game.json is found 0 times, not once (the code moved on: copy it again from the file as ;FAIL mutants static.buslines: its anchor in web/data/shibuya/game.json is found 0 times, not once (the code moved on: copy it again fro",
    "fix": null,
    "relapses": 0
   },
@@ -4276,27 +4313,6 @@
    "relapses": 0
   },
   {
-   "step": "pursuit",
-   "signature": "pursuit tail, followed: no taxi of the traffic, with a way to somewhere, to set your car b",
-   "n": 2,
-   "flaky": 0,
-   "shards": [
-    "pursuit"
-   ],
-   "branches": 2,
-   "on_main": 1,
-   "first": "2026-12-11T08:48:47Z",
-   "last": "2026-12-11T14:14:47Z",
-   "example": "FAIL pursuit (390x844, night, clear) FAIL tail, followed: no taxi of the traffic, with a way to somewhere, to set your car behind   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
-   "fix": {
-    "passed": "f36542a5b1",
-    "at": "2026-12-11T19:23:45Z",
-    "commits": 55,
-    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
-   },
-   "relapses": 0
-  },
-  {
    "step": "walk",
    "signature": "walk NxN: #gp-main: not on the screen",
    "n": 2,
@@ -4357,7 +4373,12 @@
    "first": "2026-12-11T18:04:18Z",
    "last": "2026-12-11T19:23:45Z",
    "example": "FAIL budgetm1 error: a dead moment: frame 2, after/, 5.7 s of the game's with nothing on the screen to read, do or watch (at 55.6);error: a dead moment: frame 3, after/, 6.1 s of the game's with nothing on the screen to read, do or watch (at 72.3)   (see /home/runner/work/_temp/check/budgetm1.log)",
-   "fix": null,
+   "fix": {
+    "passed": "debc216b1a",
+    "at": "2026-12-11T22:49:05Z",
+    "commits": 53,
+    "last": "debc216b Merge ground-before-level: before a hero level is shown, the walk stands on what is drawn, and the things on th"
+   },
    "relapses": 0
   },
   {
@@ -4377,22 +4398,6 @@
    "relapses": 0
   },
   {
-   "step": "bake",
-   "signature": "bake map: the set-up's output changed: rebake with `node PATH`",
-   "n": 2,
-   "flaky": 0,
-   "shards": [
-    "mem"
-   ],
-   "branches": 2,
-   "on_main": 0,
-   "first": "2026-12-11T18:47:38Z",
-   "last": "2026-12-11T21:31:26Z",
-   "example": "FAIL bake   map: the set-up's output changed: rebake with `node tools/bake_setup.js`;  .roads[1645].p[77]: 158 against 159;--;district: the set-up's output changed: rebake with `node tools/bake_setup.js`   (see /home/runner/work/_temp/check/bake.log)",
-   "fix": null,
-   "relapses": 0
-  },
-  {
    "step": "story1",
    "signature": "storyN clip bodies: you / Mr Tanaka \u7530\u4e2d\u3055\u3093, N m deep",
    "n": 2,
@@ -4405,6 +4410,22 @@
    "first": "2026-12-11T19:32:59Z",
    "last": "2026-12-11T20:16:31Z",
    "example": "FAIL story1 FAIL clip bodies: you / Mr Tanaka \u7530\u4e2d\u3055\u3093, 0.025 m deep (0.43 m apart), at frame 2 stop shoot (Stop), (378.56, -1031.06, 15.25), 1 frames;error: frame 2: in the light with the camera down for 12 s, the words said name no control (\"\") ({\"step\":\"raise\",\"n\":1,\"toast\":\"\",\"how\":\"The camera is in",
+   "fix": null,
+   "relapses": 0
+  },
+  {
+   "step": "roads",
+   "signature": "roads a stray in the ScrambleQ green began, still on it after N s",
+   "n": 2,
+   "flaky": 0,
+   "shards": [
+    "roads"
+   ],
+   "branches": 2,
+   "on_main": 1,
+   "first": "2026-12-11T21:18:34Z",
+   "last": "2026-12-11T22:49:05Z",
+   "example": "FAIL roads  a stray in the Scramble's road: FAIL arm 4 1.7 m out: set down at 377.7,-973.6 as the cars' green began, still on it after 40 s (at 378.8,-975, stroll); a car stood for it 0 s;FAIL arm 4 3.4 m out: set down at 379.3,-974 as the cars' green began, off the road in 36.75 s; a car stood for ",
    "fix": null,
    "relapses": 0
   },
@@ -8520,22 +8541,6 @@
    "relapses": 0
   },
   {
-   "step": "roads",
-   "signature": "roads a stray in the ScrambleQ green began, still on it after N s",
-   "n": 1,
-   "flaky": 0,
-   "shards": [
-    "roads"
-   ],
-   "branches": 1,
-   "on_main": 0,
-   "first": "2026-12-11T21:18:34Z",
-   "last": "2026-12-11T21:18:34Z",
-   "example": "FAIL roads  a stray in the Scramble's road: FAIL arm 4 1.7 m out: set down at 377.7,-973.6 as the cars' green began, still on it after 40 s (at 378.8,-975, stroll); a car stood for it 0 s;FAIL arm 4 3.4 m out: set down at 379.3,-974 as the cars' green began, off the road in 36.75 s; a car stood for ",
-   "fix": null,
-   "relapses": 0
-  },
-  {
    "step": "budget2",
    "signature": "budgetN error: cam: the cameraQs SpineN",
    "n": 1,
@@ -8568,6 +8573,22 @@
    "relapses": 0
   },
   {
+   "step": "pursuit",
+   "signature": "pursuit tail, followed at N m: the pursued went through someone of the crowd",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "pursuit"
+   ],
+   "branches": 1,
+   "on_main": 1,
+   "first": "2026-12-11T22:49:05Z",
+   "last": "2026-12-11T22:49:05Z",
+   "example": "FAIL pursuit (390x844, night, clear) FAIL tail, followed at 28 m: the pursued went through someone of the crowd (6 recorded, 0 seen inside its body)   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
+   "fix": null,
+   "relapses": 0
+  },
+  {
    "step": "ride",
    "signature": "ride from N, N: held by gap N m Following the car ahead",
    "n": 1,
@@ -8582,9 +8603,90 @@
    "example": "FAIL ride   FAIL from 408, -1052: held by gap 2.6 m Following the car ahead; pick-up 353.6, -1065.6, coming after 150 s, stopped at 364, -998.1; held: {\"why\":\"gap 2.6 m\",\"intent\":\"Following the car ahead\",\"jn\":\"\",\"sig\":\"801 arm 0 scr ph1/0 g t0\",\"blk\":\"car at 370.3,-1002.7 v8.1 \",\"head\":\"\"}   (see /",
    "fix": null,
    "relapses": 0
+  },
+  {
+   "step": "story1",
+   "signature": "storyN error: frame N: raised from N degrees off, the camera does not come up on the thing",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "story1"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-12T00:27:35Z",
+   "last": "2026-12-12T00:27:35Z",
+   "example": "FAIL story1 error: frame 3: raised from 63 degrees off, the camera does not come up on the thing (at 4.85, 0.29; {\"subject\":[378.4,-1043.4,17.5],\"cam\":true,\"phase\":\"stop\",\"   (see /home/runner/work/_temp/check/story1.log; STILLS=1 DRAW=30 tools/check.sh story1 for its pictures)",
+   "fix": null,
+   "relapses": 0
+  },
+  {
+   "step": "budget2",
+   "signature": "budgetN error: a case kept at frame N was taken up through the whole opening film",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "budget2"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-12T01:00:13Z",
+   "last": "2026-12-12T01:00:13Z",
+   "example": "FAIL budget2 error: a case kept at frame 5 was taken up through the whole opening film (docs/UX.md F1)   (see /home/runner/work/_temp/check/budget2.log)",
+   "fix": null,
+   "relapses": 0
+  },
+  {
+   "step": "roads",
+   "signature": "roads the traffic: the buses keep to their streets",
+   "n": 1,
+   "flaky": 0,
+   "shards": [
+    "roads"
+   ],
+   "branches": 1,
+   "on_main": 0,
+   "first": "2026-12-12T01:05:20Z",
+   "last": "2026-12-12T01:05:20Z",
+   "example": "FAIL roads  the traffic: FAIL the buses keep to their streets (under 15% of their time off them);FAIL each bus on a line of its own, the way the line runs (bus_lines.py): off it 24.2% of the buses' time (under 20%)   (see /home/runner/work/_temp/check/roads-watch.log)",
+   "fix": null,
+   "relapses": 0
   }
  ],
  "flakes": [
+  {
+   "shard": "roads",
+   "sha": "54be640cab",
+   "branch": "take-at-once",
+   "run": 48903918771,
+   "at": "2026-12-12T01:26:26Z",
+   "fail": [
+    "FAIL roads  the traffic: FAIL no queue stood for good: 4 vehicles stood 150 s within 250 m (3 at most)   (see /home/runner/work/_temp/check/roads-watch.log)"
+   ],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "walk4",
+   "sha": "e0e6d34e40",
+   "branch": "walk-drawn-tiles",
+   "run": 48894660811,
+   "at": "2026-12-12T00:25:44Z",
+   "fail": [
+    "FAIL walk   800x500, its third part: FAIL E (or a tap) beside a car of the traffic: not at its wheel at once (foot; the car offered null, the one made ready Car_Van|#5a6470|; made: [{\"key\":\"Car_Van;gpu: [3736:3736:1212/001041.890889:ERROR:gpu/command_buffer/service/gl_utils.cc:423] [.WebGL-0x1dd402a"
+   ],
+   "how": "re-run passed"
+  },
+  {
+   "shard": "pursuit",
+   "sha": "cdcf8a7c7e",
+   "branch": "cut-interaction",
+   "run": 48886849121,
+   "at": "2026-12-12T00:06:34Z",
+   "fail": [
+    "FAIL pursuit (390x844, night, clear) FAIL tail, followed at 28 m: never ended in 603.2 s ({\"phase\":\"tail\",\"result\":\"\",\"reason\":\"\",\"sus\":0,\"d\":12.8,\"t\":603.2,\"tier\":3,\"why\":[\"night\",\"traffic\"],\"dead   (see /home/runner/work/_temp/check/pursuit-390x844.log)"
+   ],
+   "how": "re-run passed"
+  },
   {
    "shard": "walk4",
    "sha": "faf79d2bd8",
