@@ -55,7 +55,7 @@ window.OEPursuit = (function () {
   // sure; pulled up within BUMPER m of it at a stop, a little; out of sight (or
   // beyond FAR m) for UNSEEN s it is gone. Suspicion rises at RISE a second at the edge of BUMPER, more inside it; a red run
   // behind it adds RED; it falls at FALL a second while you hang back. A trip of TRIP m by road, to a place the map names
-  const TAIL = { close: 15, bumper: 5, gap: 1.5, tight: 0.7, unseen: [15, 12, 9], far: [130, 115, 95], rise: [0.09, 0.12, 0.15], inside: [0.22, 0.28, 0.35], still: 0.03, fall: 0.06, red: 0.35, trip: [380, 1400], reveal: 16, see: 75 };
+  const TAIL = { close: 15, bumper: 1.5, gap: 1.5, tight: 0.7, unseen: [15, 12, 9], far: [130, 115, 95], rise: [0.09, 0.12, 0.15], inside: [0.22, 0.28, 0.35], still: 0.03, fall: 0.06, red: 0.35, trip: [380, 1400], reveal: 16, see: 75 };
   // the snatch: the cyclist's pace by tier (m/s; a city bicycle ridden hard is 6 to 8), out of sight UNSEEN s or beyond FAR
   // m and they are gone, as after LIMIT s; caught within REACH m beside or ahead of them by car (FOOT on foot, at a crawl
   // of theirs), rammed within RAM m of your car's body at speed
@@ -378,9 +378,12 @@ window.OEPursuit = (function () {
       // (and only behind it, going its way: a taxi turned back on a new way round a jam, driving past you head on, is not
       // being followed; read so, it was 'on your bumper' as it passed, the phone's run of 11 December)
       const behind = me.mode === 'car' && ((me.x - s.x) * Math.sin(s.h) + (me.y - s.y) * Math.cos(s.h)) < 0 && Math.cos(ang(me.h - s.h)) > 0.5;
+      // (its bumper is the gap between the two cars' ends, not their middles: 5 m from middle to middle is under a car's length
+      // and a gap, and a car pulled up 0.9 m from its bumper through two minutes of a queue was never on it, a runner's 11 December)
+      const ends = d - (me.half || 2.3) - (o.C.half || 2.3);
       if (!behind) st.sus -= TAIL.fall * dt;
-      else if (!moving) { if (d < TAIL.bumper) st.sus += TAIL.still * dt; } // (stood in a queue or at a light, anyone is behind someone: only pulled up on its bumper does it count; a jam's 40 s at 13 m filled the meter)
-      else if (gapT < TAIL.tight || d < TAIL.bumper) st.sus += TAIL.inside[T2] * dt;
+      else if (!moving) { if (ends < TAIL.bumper) st.sus += TAIL.still * dt; } // (stood in a queue or at a light, anyone is behind someone: only pulled up on its bumper does it count; a jam's 40 s at 13 m filled the meter)
+      else if (gapT < TAIL.tight || ends < TAIL.bumper) st.sus += TAIL.inside[T2] * dt;
       else if (gapT < TAIL.gap) st.sus += TAIL.rise[T2] * (1 - (gapT - TAIL.tight) / (TAIL.gap - TAIL.tight)) * dt;
       else st.sus -= TAIL.fall * dt;
       st.sus = clamp(st.sus, 0, 1); st.peak = Math.max(st.peak, st.sus);
