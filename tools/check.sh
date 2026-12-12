@@ -347,7 +347,7 @@ else
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
-      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/first_use.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
+      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/first_use.js|tools/late_model.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/title_path.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|tools/radio_files.js|tools/radio_synth.js|tools/radio_render.js|web/assets/radio/stations.json|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py|tools/train_sound.js|tools/offline_clock.js) static=1; add audio ;;
@@ -919,6 +919,10 @@ run_mem() {
   # tools/first_use.js. The pigeons had no spare and were linked in the frame they came, 2.7 s, December 2026)
   if timeout 1200 $X node tools/first_use.js >"$OUT/first_use.log" 2>&1; then echo "ok   mem    $(grep -c '^ok' "$OUT/first_use.log") things made after Play, desktop and phone, every program made at the title"
   else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/first_use.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/first_use.log)"; fi
+  # (and a model that comes once the game is playing brings its new programs a frame's share at a time: a test model of ten
+  # set before the camera after Play, tools/late_model.js. A car let in whole drew eight in one frame, cap six, December 2026)
+  if timeout 1200 $X node tools/late_model.js >"$OUT/late_model.log" 2>&1; then echo "ok   mem    $(grep '^ok' "$OUT/late_model.log" | sed 's/^ok   //' | paste -sd ';' - | cut -c1-300)"
+  else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/late_model.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/late_model.log)"; fi
   # (and a phone's way to its title at Fast 4G and a CPU four times slower, as a host serves the page: the title's time and
   # the longest the build stood on a download (and the megabytes before it, said), tools/title_path.js; docs/PERFORMANCE.md "A phone's way
   # to its title". The far land's pictures fetched one after another held the build 4.6 s, and a phone fetched a photograph meant
