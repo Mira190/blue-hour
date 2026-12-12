@@ -1,5 +1,5 @@
 {
- "made": "2026-12-12T01:07Z",
+ "made": "2026-12-12T01:28Z",
  "runs": 1712,
  "from": "2026-11-16T08:33:44Z",
  "to": "2026-12-12T00:52:03Z",
@@ -381,9 +381,9 @@
     "passed": "7029ebc0f1",
     "at": "2026-12-10T05:59:37Z",
     "commits": 11,
-    "last": "7029ebc0 Merge commissions: photographs people ask for on the walk, judged as the story judges a frame, kept in the note",
-    "back": 4
-   }
+    "last": "7029ebc0 Merge commissions: photographs people ask for on the walk, judged as the story judges a frame, kept in the note"
+   },
+   "relapses": 8
   },
   {
    "step": "guide",
@@ -403,9 +403,9 @@
     "passed": "1e7f2c039a",
     "at": "2026-11-30T09:09:04Z",
     "commits": 7,
-    "last": "1e7f2c03 Merge gate-cap: the draw gate counts every program new to the screen in the page's frame, whoever draws it",
-    "back": 0
-   }
+    "last": "1e7f2c03 Merge gate-cap: the draw gate counts every program new to the screen in the page's frame, whoever draws it"
+   },
+   "relapses": 11
   },
   {
    "step": "ride",
@@ -425,9 +425,9 @@
     "passed": "b278fca623",
     "at": "2026-12-05T03:33:57Z",
     "commits": 2,
-    "last": "b278fca6 Merge car-radio: a car radio on the walk, four stations of its own, and earphones on foot",
-    "back": 4
-   }
+    "last": "b278fca6 Merge car-radio: a car radio on the walk, four stations of its own, and earphones on foot"
+   },
+   "relapses": 10
   },
   {
    "step": "clip",
@@ -446,9 +446,9 @@
     "passed": "5f91dd060f",
     "at": "2026-11-21T16:18:18Z",
     "commits": 16,
-    "last": "5f91dd06 Merge claude/serene-keller-zjg5lp: a phone's lost context reloads lighter and never from a tab put away; a page",
-    "back": 0
-   }
+    "last": "5f91dd06 Merge claude/serene-keller-zjg5lp: a phone's lost context reloads lighter and never from a tab put away; a page"
+   },
+   "relapses": 5
   },
   {
    "step": "guide",
@@ -468,9 +468,9 @@
     "passed": "97da37aa5f",
     "at": "2026-11-30T12:22:01Z",
     "commits": 3,
-    "last": "97da37aa Merge gate-full: the draw gate counts a transparent double-sided mesh's two programs when it lets the mesh in",
-    "back": 0
-   }
+    "last": "97da37aa Merge gate-full: the draw gate counts a transparent double-sided mesh's two programs when it lets the mesh in"
+   },
+   "relapses": 5
   },
   {
    "step": "walk",
@@ -489,9 +489,9 @@
     "passed": "5c6b04dfc3",
     "at": "2026-12-05T13:15:10Z",
     "commits": 2,
-    "last": "5c6b04df Merge main-red-6: the walk's hailer waits out its warm-up on the wall's clock",
-    "back": 6
-   }
+    "last": "5c6b04df Merge main-red-6: the walk's hailer waits out its warm-up on the wall's clock"
+   },
+   "relapses": 1
   },
   {
    "step": "walk",
@@ -510,9 +510,9 @@
     "passed": "d86e317f74",
     "at": "2026-12-07T08:47:16Z",
     "commits": 19,
-    "last": "d86e317f Merge air: a light check through the towers' warning lights, and a parachute onto the city's marks, on the walk",
-    "back": 0
-   }
+    "last": "d86e317f Merge air: a light check through the towers' warning lights, and a parachute onto the city's marks, on the walk"
+   },
+   "relapses": 4
   },
   {
    "step": "roads",
@@ -531,9 +531,9 @@
     "passed": "c0056383b2",
     "at": "2026-11-29T23:37:59Z",
     "commits": 11,
-    "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)",
-    "back": 0
-   }
+    "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)"
+   },
+   "relapses": 5
   },
   {
    "step": "pursuit",
@@ -552,9 +552,9 @@
     "passed": "5227bd112a",
     "at": "2026-12-10T02:21:01Z",
     "commits": 22,
-    "last": "5227bd11 Merge rail-fast: car_rail's page runs its frames without their draw calls; ride2 44 min to 25 on the runners",
-    "back": 4
-   }
+    "last": "5227bd11 Merge rail-fast: car_rail's page runs its frames without their draw calls; ride2 44 min to 25 on the runners"
+   },
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -573,9 +573,9 @@
     "passed": "f36542a5b1",
     "at": "2026-12-11T19:23:45Z",
     "commits": 15,
-    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh ",
-    "back": 1
-   }
+    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
+   },
+   "relapses": 3
   },
   {
    "step": "ride",
@@ -594,9 +594,9 @@
     "passed": "b7ac59665a",
     "at": "2026-12-05T08:46:36Z",
     "commits": 3,
-    "last": "b7ac5966 Merge fare-taxi: the walk's fare beat takes the taxi it stands by, not a car nearer in its queue",
-    "back": 11
-   }
+    "last": "b7ac5966 Merge fare-taxi: the walk's fare beat takes the taxi it stands by, not a car nearer in its queue"
+   },
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -611,7 +611,8 @@
    "first": "2026-12-11T10:55:22Z",
    "last": "2026-12-11T21:28:07Z",
    "example": "FAIL roads  the Scramble's flow: FAIL junction 801: the crowd in its carriageway in the traffic's turns, 0.1 at a time and 2 at most (0.5 and 4 at most), its own walkers off the walk 14 walker-seconds (6;FAIL junction 801: a cycle of 130.8 s (130 at most)   (see /home/runner/work/_temp/check/roads-f",
-   "fix": null
+   "fix": null,
+   "relapses": 1
   },
   {
    "step": "launch",
@@ -630,9 +631,9 @@
     "passed": "d9445237f6",
     "at": "2026-12-06T19:04:22Z",
     "commits": 7,
-    "last": "d9445237 Merge shift: a night shift behind the corner shop's counter, on the walk",
-    "back": 0
-   }
+    "last": "d9445237 Merge shift: a night shift behind the corner shop's counter, on the walk"
+   },
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -647,7 +648,8 @@
    "first": "2026-12-10T07:18:48Z",
    "last": "2026-12-11T22:40:40Z",
    "example": "FAIL ride   FAIL car_rail: 1 of 50 drives the rails had to stop ended with a rail inside the car   (see /home/runner/work/_temp/check/car-rail.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 1
   },
   {
    "step": "walk",
@@ -667,9 +669,9 @@
     "passed": "daebe49f26",
     "at": "2026-11-24T12:36:11Z",
     "commits": 33,
-    "last": "daebe49f Merge hitch-record: a phone's hitches recorded beat by beat, the longest frame and the p99 (#220)",
-    "back": 0
-   }
+    "last": "daebe49f Merge hitch-record: a phone's hitches recorded beat by beat, the longest frame and the p99 (#220)"
+   },
+   "relapses": 2
   },
   {
    "step": "guide",
@@ -689,9 +691,9 @@
     "passed": "b16ac0440f",
     "at": "2026-11-24T15:37:56Z",
     "commits": 63,
-    "last": "b16ac044 Merge cam-wall-217: the chase camera brought in front of a solid wall within the frame (#217)",
-    "back": 0
-   }
+    "last": "b16ac044 Merge cam-wall-217: the chase camera brought in front of a solid wall within the frame (#217)"
+   },
+   "relapses": 3
   },
   {
    "step": "walk",
@@ -711,9 +713,9 @@
     "passed": "4a61ec295b",
     "at": "2026-12-11T10:20:04Z",
     "commits": 27,
-    "last": "4a61ec29 Merge footway-road: footways moved out of the surveyed carriageway, a Scramble stroller steps into the road onl",
-    "back": 1
-   }
+    "last": "4a61ec29 Merge footway-road: footways moved out of the surveyed carriageway, a Scramble stroller steps into the road onl"
+   },
+   "relapses": 4
   },
   {
    "step": "storyp",
@@ -732,9 +734,9 @@
     "passed": "256f685455",
     "at": "2026-11-29T23:00:50Z",
     "commits": 5,
-    "last": "256f6854 Merge f6-phone: frame 1's checks read in the page what a busy harness missed; answers and the roll pressed by t",
-    "back": 0
-   }
+    "last": "256f6854 Merge f6-phone: frame 1's checks read in the page what a busy harness missed; answers and the roll pressed by t"
+   },
+   "relapses": 0
   },
   {
    "step": "type",
@@ -749,7 +751,8 @@
    "first": "2026-12-03T23:21:26Z",
    "last": "2026-12-06T15:09:37Z",
    "example": "FAIL type     FAIL type     4 font sizes under the floor, 12 px for words and 15 for what is read (docs/UX.md T1; python3 tools/type_floor.py --write raises the fir   (see /home/runner/work/_temp/check/type_floor.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -768,9 +771,9 @@
     "passed": "6bb7950471",
     "at": "2026-12-05T10:05:30Z",
     "commits": 17,
-    "last": "6bb79504 Merge purse-red: main's ride3 green again, the purse's harness pressing once where a person would",
-    "back": 0
-   }
+    "last": "6bb79504 Merge purse-red: main's ride3 green again, the purse's harness pressing once where a person would"
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -789,9 +792,9 @@
     "passed": "d6ab10cbd1",
     "at": "2026-12-11T16:46:08Z",
     "commits": 40,
-    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac",
-    "back": 0
-   }
+    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac"
+   },
+   "relapses": 3
   },
   {
    "step": "gl",
@@ -810,9 +813,9 @@
     "passed": "b398f9ad8e",
     "at": "2026-11-17T02:15:07Z",
     "commits": 7,
-    "last": "b398f9ad Merge main-green-2: a mustered walker leaves the scramble's crowd, the gl probe asks in batches, the story keep",
-    "back": 0
-   }
+    "last": "b398f9ad Merge main-green-2: a mustered walker leaves the scramble's crowd, the gl probe asks in batches, the story keep"
+   },
+   "relapses": 3
   },
   {
    "step": "story",
@@ -831,9 +834,9 @@
     "passed": "f6bd91b3f8",
     "at": "2026-11-17T04:09:19Z",
     "commits": 24,
-    "last": "f6bd91b3 Merge story-pace: whole frames only for a still and the shutter, so the story's play fits the runner",
-    "back": 0
-   }
+    "last": "f6bd91b3 Merge story-pace: whole frames only for a still and the shutter, so the story's play fits the runner"
+   },
+   "relapses": 0
   },
   {
    "step": "astc",
@@ -852,9 +855,9 @@
     "passed": "58407fb59e",
     "at": "2026-11-16T23:29:42Z",
     "commits": 6,
-    "last": "58407fb5 Merge main-green: walkers keep off a footway through a wall, the opening is not taken for stuck, astc reads thi",
-    "back": 0
-   }
+    "last": "58407fb5 Merge main-green: walkers keep off a footway through a wall, the opening is not taken for stuck, astc reads thi"
+   },
+   "relapses": 0
   },
   {
    "step": "storyl",
@@ -873,9 +876,9 @@
     "passed": "0fbe98f062",
     "at": "2026-11-24T02:27:15Z",
     "commits": 23,
-    "last": "0fbe98f0 Merge mac-live-load: a live host read twice, cold and again (#194, #199)",
-    "back": 0
-   }
+    "last": "0fbe98f0 Merge mac-live-load: a live host read twice, cold and again (#194, #199)"
+   },
+   "relapses": 7
   },
   {
    "step": "gl",
@@ -894,9 +897,9 @@
     "passed": "b3388f0e18",
     "at": "2026-11-23T10:25:22Z",
     "commits": 5,
-    "last": "b3388f0e Merge fix-batch-190: a batch's two textures counted among a program's units; main's gl shard as a 16-unit GPU (",
-    "back": 0
-   }
+    "last": "b3388f0e Merge fix-batch-190: a batch's two textures counted among a program's units; main's gl shard as a 16-unit GPU ("
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -911,7 +914,8 @@
    "first": "2026-12-06T17:28:13Z",
    "last": "2026-12-11T20:52:58Z",
    "example": "FAIL walk   800x500, its third part: FAIL pursuits: no taxi on the move to set your car behind;FAIL the shop board on the walk: standing true, moved when walked through true (4.4 m), its hits 5   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story",
@@ -930,9 +934,9 @@
     "passed": "b08d303f74",
     "at": "2026-11-18T09:32:23Z",
     "commits": 14,
-    "last": "b08d303f Merge claude/vigilant-edison-f2a3xw: tools/heli_flight.js's film counts its last frames under a name of its own",
-    "back": 0
-   }
+    "last": "b08d303f Merge claude/vigilant-edison-f2a3xw: tools/heli_flight.js's film counts its last frames under a name of its own"
+   },
+   "relapses": 2
   },
   {
    "step": "story",
@@ -951,9 +955,9 @@
     "passed": "f077f1ce38",
     "at": "2026-11-29T05:58:48Z",
     "commits": 4,
-    "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as",
-    "back": 0
-   }
+    "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as"
+   },
+   "relapses": 7
   },
   {
    "step": "mem",
@@ -972,9 +976,9 @@
     "passed": "61e676d815",
     "at": "2026-11-30T10:30:50Z",
     "commits": 20,
-    "last": "61e676d8 Merge red817: the guide counts a point of his way he has gone by as reached (main's runs 803 and 817, the guide",
-    "back": 2
-   }
+    "last": "61e676d8 Merge red817: the guide counts a point of his way he has gone by as reached (main's runs 803 and 817, the guide"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -993,9 +997,9 @@
     "passed": "55667d79e9",
     "at": "2026-12-09T20:54:29Z",
     "commits": 8,
-    "last": "55667d79 Merge rail-cars: the cars' LED destinations in their own lamps; a batched train's windows lit at night",
-    "back": 0
-   }
+    "last": "55667d79 Merge rail-cars: the cars' LED destinations in their own lamps; a batched train's windows lit at night"
+   },
+   "relapses": 4
   },
   {
    "step": "walk",
@@ -1014,9 +1018,9 @@
     "passed": "0d6ba0d954",
     "at": "2026-12-06T23:17:47Z",
     "commits": 15,
-    "last": "0d6ba0d9 Merge main-red-7: main's walk2 red at 05f310f5, cause by cause",
-    "back": 0
-   }
+    "last": "0d6ba0d9 Merge main-red-7: main's walk2 red at 05f310f5, cause by cause"
+   },
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -1035,9 +1039,9 @@
     "passed": "3a222e1495",
     "at": "2026-12-11T04:29:29Z",
     "commits": 36,
-    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen",
-    "back": 2
-   }
+    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen"
+   },
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -1056,9 +1060,9 @@
     "passed": "f36542a5b1",
     "at": "2026-12-11T19:23:45Z",
     "commits": 15,
-    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh ",
-    "back": 2
-   }
+    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
+   },
+   "relapses": 0
   },
   {
    "step": "audio",
@@ -1077,9 +1081,9 @@
     "passed": "1197a2c784",
     "at": "2026-11-24T01:46:40Z",
     "commits": 3,
-    "last": "1197a2c7 Merge fix-tune-levels: tools/tune_levels.js decodes the cue in Chromium, not ffmpeg (#166)",
-    "back": 0
-   }
+    "last": "1197a2c7 Merge fix-tune-levels: tools/tune_levels.js decodes the cue in Chromium, not ffmpeg (#166)"
+   },
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -1098,9 +1102,9 @@
     "passed": "11a18561f2",
     "at": "2026-12-04T01:34:59Z",
     "commits": 6,
-    "last": "11a18561 Merge walk-faults-5: hero levels' glass held by the solids (249), your car on the walk at once (289), the probe",
-    "back": 0
-   }
+    "last": "11a18561 Merge walk-faults-5: hero levels' glass held by the solids (249), your car on the walk at once (289), the probe"
+   },
+   "relapses": 2
   },
   {
    "step": "i18n",
@@ -1115,7 +1119,8 @@
    "first": "2026-12-03T11:44:18Z",
    "last": "2026-12-06T15:09:37Z",
    "example": "FAIL i18n     FAIL web/game/cjk.css is not as the style sheets make it: python3 tools/cjk_floor.py --write   (see /home/runner/work/_temp/check/cjkfloor.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "audio",
@@ -1134,9 +1139,9 @@
     "passed": "61165804e3",
     "at": "2026-12-07T11:46:28Z",
     "commits": 6,
-    "last": "61165804 Merge seat-facing: the seated legs laid the way the body faces and the hips at their height from the first fram",
-    "back": 0
-   }
+    "last": "61165804 Merge seat-facing: the seated legs laid the way the body faces and the hips at their height from the first fram"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -1155,9 +1160,9 @@
     "passed": "4ec0aea08d",
     "at": "2026-12-09T06:31:54Z",
     "commits": 2,
-    "last": "4ec0aea0 Merge hail-spread: a hail no longer hinges on one draw",
-    "back": 4
-   }
+    "last": "4ec0aea0 Merge hail-spread: a hail no longer hinges on one draw"
+   },
+   "relapses": 0
   },
   {
    "step": "mem",
@@ -1176,9 +1181,9 @@
     "passed": "b53c3a5710",
     "at": "2026-11-21T23:28:33Z",
     "commits": 3,
-    "last": "b53c3a57 Merge flaky-mem-159-141: the memory check reads one state on a phone and the loader's own upload on a desktop (",
-    "back": 0
-   }
+    "last": "b53c3a57 Merge flaky-mem-159-141: the memory check reads one state on a phone and the loader's own upload on a desktop ("
+   },
+   "relapses": 2
   },
   {
    "step": "astc",
@@ -1197,9 +1202,9 @@
     "passed": "c5f651762a",
     "at": "2026-11-23T09:17:03Z",
     "commits": 4,
-    "last": "c5f65176 Merge fix-mates-umbrella: a friend with an umbrella of their own stands an umbrella's room from the leader; the",
-    "back": 0
-   }
+    "last": "c5f65176 Merge fix-mates-umbrella: a friend with an umbrella of their own stands an umbrella's room from the leader; the"
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -1218,9 +1223,9 @@
     "passed": "494758086e",
     "at": "2026-11-28T07:14:00Z",
     "commits": 11,
-    "last": "49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on both tiers, by letting go of what no frame there sh",
-    "back": 0
-   }
+    "last": "49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on both tiers, by letting go of what no frame there sh"
+   },
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -1235,7 +1240,8 @@
    "first": "2026-11-28T13:03:22Z",
    "last": "2026-11-30T20:43:00Z",
    "example": "FAIL story3 error: at 1 talk(s) the speaker's face was covered (Hayase Sumiko \u65e9\u702c\u6f84\u5b50 at frame 7 go: #gd-role \"84 \u00b7 tonight\" 3%, #gd-text \"Who was behind Kanbara a\" 1   (see /home/runner/work/_temp/check/story3.log; STILLS=1 DRAW=30 tools/check.sh story3 for its pictures)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "mem",
@@ -1250,7 +1256,8 @@
    "first": "2026-11-29T19:51:44Z",
    "last": "2026-12-09T17:57:46Z",
    "example": "FAIL mem    1 of 36 frames over the caps: 20.6s 3378 ms: reads 3 programs' first use   (see /home/runner/work/_temp/check/frame_gl.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -1266,7 +1273,8 @@
    "first": "2026-12-04T00:07:19Z",
    "last": "2026-12-09T23:18:01Z",
    "example": "FAIL ride   a fare: FAIL at the wheel of a taxi for hire, nobody of the crowd ahead comes to the kerb to hail it ({\"none\":true,\"why\":{\"near\":0,\"kerb\":0,\"way\":0,\"off\":0,\"stand\":0},\"   (see /home/runner/work/_temp/check/fare.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -1285,9 +1293,9 @@
     "passed": "87ace827d3",
     "at": "2026-12-05T05:31:35Z",
     "commits": 5,
-    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)",
-    "back": 1
-   }
+    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)"
+   },
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -1306,9 +1314,9 @@
     "passed": "3a222e1495",
     "at": "2026-12-11T04:29:29Z",
     "commits": 56,
-    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen",
-    "back": 1
-   }
+    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen"
+   },
+   "relapses": 0
   },
   {
    "step": "not",
@@ -1329,9 +1337,9 @@
     "passed": "5d136c5cdb",
     "at": "2026-11-20T22:30:32Z",
     "commits": 2,
-    "last": "5d136c5c Merge claude/sleepy-lamport-f8axxd: the checks' shaders kept a CPU apiece, and a runner with no WebGL stopped i",
-    "back": 0
-   }
+    "last": "5d136c5c Merge claude/sleepy-lamport-f8axxd: the checks' shaders kept a CPU apiece, and a runner with no WebGL stopped i"
+   },
+   "relapses": 3
   },
   {
    "step": "shibuya:",
@@ -1350,9 +1358,9 @@
     "passed": "50dfe9ad73",
     "at": "2026-11-21T14:19:09Z",
     "commits": 11,
-    "last": "50dfe9ad Merge cast-after-end: under the last card tonight's people go on walking; the walk held to the story's bar; Ver",
-    "back": 0
-   }
+    "last": "50dfe9ad Merge cast-after-end: under the last card tonight's people go on walking; the walk held to the story's bar; Ver"
+   },
+   "relapses": 2
   },
   {
    "step": "budget",
@@ -1371,9 +1379,9 @@
     "passed": "7c6e8b1704",
     "at": "2026-11-22T00:41:41Z",
     "commits": 21,
-    "last": "7c6e8b17 Merge walk-first-minute-146: the walk's first minute says what the night has: tonight's next moment from an hou",
-    "back": 0
-   }
+    "last": "7c6e8b17 Merge walk-first-minute-146: the walk's first minute says what the night has: tonight's next moment from an hou"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -1393,9 +1401,9 @@
     "passed": "e0ff957788",
     "at": "2026-11-23T02:42:30Z",
     "commits": 10,
-    "last": "e0ff9577 Merge budget-reach-131: a phone's beats counted before landing, in the story's three parts and by reach (#131)",
-    "back": 1
-   }
+    "last": "e0ff9577 Merge budget-reach-131: a phone's beats counted before landing, in the story's three parts and by reach (#131)"
+   },
+   "relapses": 3
   },
   {
    "step": "budget",
@@ -1414,9 +1422,9 @@
     "passed": "dcad079ef6",
     "at": "2026-11-22T11:56:55Z",
     "commits": 5,
-    "last": "dcad079e Merge claude/main-green-182: the guide off the roof's glass and the kerb's corner, by what put him there (#182)",
-    "back": 0
-   }
+    "last": "dcad079e Merge claude/main-green-182: the guide off the roof's glass and the kerb's corner, by what put him there (#182)"
+   },
+   "relapses": 3
   },
   {
    "step": "storyp",
@@ -1435,9 +1443,9 @@
     "passed": "dd4ebc5c19",
     "at": "2026-11-23T22:16:24Z",
     "commits": 2,
-    "last": "dd4ebc5c Merge vercel-slash: no Vercel deployment of a branch with a slash in its name (#193)",
-    "back": 0
-   }
+    "last": "dd4ebc5c Merge vercel-slash: no Vercel deployment of a branch with a slash in its name (#193)"
+   },
+   "relapses": 4
   },
   {
    "step": "roads",
@@ -1456,9 +1464,9 @@
     "passed": "33bbec302f",
     "at": "2026-11-23T12:41:24Z",
     "commits": 13,
-    "last": "33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a level's floor where its triangles are; canopies ste",
-    "back": 0
-   }
+    "last": "33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a level's floor where its triangles are; canopies ste"
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -1477,9 +1485,9 @@
     "passed": "494758086e",
     "at": "2026-11-28T07:14:00Z",
     "commits": 57,
-    "last": "49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on both tiers, by letting go of what no frame there sh",
-    "back": 0
-   }
+    "last": "49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on both tiers, by letting go of what no frame there sh"
+   },
+   "relapses": 2
   },
   {
    "step": "guide",
@@ -1498,9 +1506,9 @@
     "passed": "c1371376f7",
     "at": "2026-11-30T09:55:51Z",
     "commits": 7,
-    "last": "c1371376 Merge chip-face: marks over people go at once in a talk; the slip follows the goal's words; ux_flow waits for i",
-    "back": 0
-   }
+    "last": "c1371376 Merge chip-face: marks over people go at once in a talk; the slip follows the goal's words; ux_flow waits for i"
+   },
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -1515,7 +1523,8 @@
    "first": "2026-11-28T08:06:28Z",
    "last": "2026-12-04T12:11:43Z",
    "example": "FAIL ride   FAIL from 385, -1020: pick-up 402, -1003.2, waiting after 15 s, stopped at 415.3, -992.6; a rail between its door and the pavement at [[418.19,-991.47],[418.19,   (see /home/runner/work/_temp/check/ride-rails.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget3",
@@ -1530,7 +1539,8 @@
    "first": "2026-11-28T13:03:22Z",
    "last": "2026-11-28T15:42:25Z",
    "example": "FAIL budget3 error: at 1 talk(s) the speaker's face was covered (Hayase Sumiko \u65e9\u702c\u6f84\u5b50 at frame 7 go: small \"Entered, and struck thro\" 1%, p \"Who was behind Kanbara a\"    (see /home/runner/work/_temp/check/budget3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -1549,9 +1559,9 @@
     "passed": "d6ab10cbd1",
     "at": "2026-12-11T16:46:08Z",
     "commits": 21,
-    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac",
-    "back": 0
-   }
+    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac"
+   },
+   "relapses": 1
   },
   {
    "step": "ride",
@@ -1570,9 +1580,9 @@
     "passed": "71aea039c3",
     "at": "2026-12-11T01:17:46Z",
     "commits": 7,
-    "last": "71aea039 Merge verify-verifiers: a counterexample for every check, car_rail tests the rails again",
-    "back": 2
-   }
+    "last": "71aea039 Merge verify-verifiers: a counterexample for every check, car_rail tests the rails again"
+   },
+   "relapses": 0
   },
   {
    "step": "levels",
@@ -1591,9 +1601,9 @@
     "passed": "55667d79e9",
     "at": "2026-12-09T20:54:29Z",
     "commits": 8,
-    "last": "55667d79 Merge rail-cars: the cars' LED destinations in their own lamps; a batched train's windows lit at night",
-    "back": 3
-   }
+    "last": "55667d79 Merge rail-cars: the cars' LED destinations in their own lamps; a batched train's windows lit at night"
+   },
+   "relapses": 0
   },
   {
    "step": "story",
@@ -1612,9 +1622,9 @@
     "passed": "e8d3ceaf5e",
     "at": "2026-11-18T22:54:19Z",
     "commits": 19,
-    "last": "e8d3ceaf Merge claude/awesome-turing-dw49u3: drive and fly on the walk, SKY GATE's lobby lined and its lift ridden in th",
-    "back": 0
-   }
+    "last": "e8d3ceaf Merge claude/awesome-turing-dw49u3: drive and fly on the walk, SKY GATE's lobby lined and its lift ridden in th"
+   },
+   "relapses": 2
   },
   {
    "step": "walk",
@@ -1633,9 +1643,9 @@
     "passed": "b695ef8bb8",
     "at": "2026-11-20T05:06:13Z",
     "commits": 37,
-    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor",
-    "back": 0
-   }
+    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
+   },
+   "relapses": 0
   },
   {
    "step": "story",
@@ -1654,9 +1664,9 @@
     "passed": "bd24cb8c35",
     "at": "2026-11-22T10:09:17Z",
     "commits": 10,
-    "last": "bd24cb8c Merge claude/two-stories-164: the walk's line ends where it was promised, waiting with her for her train (#164)",
-    "back": 0
-   }
+    "last": "bd24cb8c Merge claude/two-stories-164: the walk's line ends where it was promised, waiting with her for her train (#164)"
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -1675,9 +1685,9 @@
     "passed": "e2baa77508",
     "at": "2026-11-23T04:11:58Z",
     "commits": 13,
-    "last": "e2baa775 Merge claude/confident-meitner-bekl5g: the chase camera stops at a hero level's walls (#181, owner's report)",
-    "back": 0
-   }
+    "last": "e2baa775 Merge claude/confident-meitner-bekl5g: the chase camera stops at a hero level's walls (#181, owner's report)"
+   },
+   "relapses": 2
   },
   {
    "step": "ride",
@@ -1697,9 +1707,9 @@
     "passed": "473a8c63d6",
     "at": "2026-11-28T04:37:01Z",
     "commits": 11,
-    "last": "473a8c63 Merge crosswalk-wedges: each crossing bar stretched whole about its own middle, in the plane it was laid in",
-    "back": 1
-   }
+    "last": "473a8c63 Merge crosswalk-wedges: each crossing bar stretched whole about its own middle, in the plane it was laid in"
+   },
+   "relapses": 1
   },
   {
    "step": "roads",
@@ -1718,9 +1728,9 @@
     "passed": "61e676d815",
     "at": "2026-11-30T10:30:50Z",
     "commits": 20,
-    "last": "61e676d8 Merge red817: the guide counts a point of his way he has gone by as reached (main's runs 803 and 817, the guide",
-    "back": 0
-   }
+    "last": "61e676d8 Merge red817: the guide counts a point of his way he has gone by as reached (main's runs 803 and 817, the guide"
+   },
+   "relapses": 1
   },
   {
    "step": "walk",
@@ -1739,9 +1749,9 @@
     "passed": "fbb3fd6100",
     "at": "2026-11-27T08:49:20Z",
     "commits": 12,
-    "last": "fbb3fd61 Merge trips-sample: the trips probe judges on a real sample, and the router follows every script a check starts",
-    "back": 3
-   }
+    "last": "fbb3fd61 Merge trips-sample: the trips probe judges on a real sample, and the router follows every script a check starts"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -1756,7 +1766,8 @@
    "first": "2026-11-27T21:08:37Z",
    "last": "2026-11-28T04:26:01Z",
    "example": "FAIL walk   800x500, its second part: FAIL helped up, her first words are not her thanks for it (\"Nagi \u51eaAt the kerb \u4ea4\u5dee\u70b9\u306e\u89d2Thank yoE or click to continueBackQThe logL\");FAIL she never came to the station's front ({\"ph\":\"up\",\"ctl\":28,\"startedAt\":28,\"v\":4.5,\"inc\":\"helped\",\"part\":2,\"done\":true,\"man\":[394",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -1775,9 +1786,9 @@
     "passed": "ca21be192f",
     "at": "2026-11-28T13:31:51Z",
     "commits": 2,
-    "last": "ca21be19 Merge budget-5flight: SKY STAGE let go once frame 5's helicopter is over the Scramble (main red on the phone's ",
-    "back": 0
-   }
+    "last": "ca21be19 Merge budget-5flight: SKY STAGE let go once frame 5's helicopter is over the Scramble (main red on the phone's "
+   },
+   "relapses": 0
   },
   {
    "step": "budget2",
@@ -1792,7 +1803,8 @@
    "first": "2026-11-28T13:03:22Z",
    "last": "2026-12-11T12:18:02Z",
    "example": "FAIL budget2 error: at 2 talk(s) the speaker's face was covered (Mr Tanaka \u7530\u4e2d\u3055\u3093 at frame 6 go: .g-toast \"It will pull in at the k\" 100%; Mizuno Akira at frame 6 stop   (see /home/runner/work/_temp/check/budget2.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -1811,9 +1823,9 @@
     "passed": "f077f1ce38",
     "at": "2026-11-29T05:58:48Z",
     "commits": 4,
-    "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as",
-    "back": 0
-   }
+    "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as"
+   },
+   "relapses": 0
   },
   {
    "step": "i18n",
@@ -1828,7 +1840,8 @@
    "first": "2026-12-03T23:14:06Z",
    "last": "2026-12-04T03:25:27Z",
    "example": "FAIL i18n     FAIL shibuya: walk.bikes.docks.osm11040587244.ref ('S-01') is under the key 'ref', which pipeline/i18n_text.py places in neither WORDS nor SKIP;FAIL shibuya: walk.bikes.docks.osm11436145674.ref ('M3-09') is under the key 'ref', which pipeline/i18n_text.py places in neither WORDS nor SK",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "voice",
@@ -1843,7 +1856,8 @@
    "first": "2026-12-03T23:14:06Z",
    "last": "2026-12-04T03:25:27Z",
    "example": "FAIL voice    FAIL cities/shibuya/city.json: walk.bikes.note: \"OSM\" in: The walk's bicycles (web/game/bike.js, docs/BIKE.md), written by pipeline/bikes.py from OSM';FAIL web/data/shibuya/game.json: walk.bikes.note: \"OSM\" in: The walk's bicycles (web/game/bike.js, docs/BIKE.md), written by pipeline/b",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "audio",
@@ -1862,9 +1876,9 @@
     "passed": "dcac5ed9d1",
     "at": "2026-12-07T04:09:43Z",
     "commits": 5,
-    "last": "dcac5ed9 Merge bar-clock: the bar's night checked on its own clock",
-    "back": 0
-   }
+    "last": "dcac5ed9 Merge bar-clock: the bar's night checked on its own clock"
+   },
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -1883,9 +1897,9 @@
     "passed": "96836bc0eb",
     "at": "2026-12-04T05:19:40Z",
     "commits": 11,
-    "last": "96836bc0 Merge crossing-flow: the crowd gated on every post and solid, a car on its way across a box, the line and stop ",
-    "back": 1
-   }
+    "last": "96836bc0 Merge crossing-flow: the crowd gated on every post and solid, a car on its way across a box, the line and stop "
+   },
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -1900,7 +1914,8 @@
    "first": "2026-12-04T06:40:15Z",
    "last": "2026-12-04T11:23:08Z",
    "example": "FAIL ride   a fare: FAIL a careful drive (the autopilot's) left the ride at 0.80: no change kept for a smooth ride   (see /home/runner/work/_temp/check/fare.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -1919,9 +1934,9 @@
     "passed": "87ace827d3",
     "at": "2026-12-05T05:31:35Z",
     "commits": 5,
-    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)",
-    "back": 1
-   }
+    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -1936,7 +1951,8 @@
    "first": "2026-12-05T05:50:48Z",
    "last": "2026-12-11T23:19:50Z",
    "example": "FAIL walk   800x500, its first part: FAIL the notebook: Hachiko's manhole cover not noticed when looked at from beside it ({\"found\":false,\"slip\":false});FAIL the notebook does not open from the walk's button with a page ({\"open\":true,\"n\":0,\"h3\":\"\",\"note\":\"\"})   (see /home/runner/work/_temp/check/wal",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -1955,9 +1971,9 @@
     "passed": "d86e317f74",
     "at": "2026-12-07T08:47:16Z",
     "commits": 19,
-    "last": "d86e317f Merge air: a light check through the towers' warning lights, and a parachute onto the city's marks, on the walk",
-    "back": 2
-   }
+    "last": "d86e317f Merge air: a light check through the towers' warning lights, and a parachute onto the city's marks, on the walk"
+   },
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -1972,7 +1988,8 @@
    "first": "2026-12-11T10:55:22Z",
    "last": "2026-12-11T14:04:16Z",
    "example": "FAIL budget1 error: the first Stop's clock: no digits with thirty seconds left (\"The Stop\")   (see /home/runner/work/_temp/check/budget1.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -1987,7 +2004,8 @@
    "first": "2026-12-11T14:04:16Z",
    "last": "2026-12-11T22:53:14Z",
    "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, on its bumper: no taxi of the traffic, with a way to somewhere, to set your car behind;FAIL snatch, cut off by car: ended lost:rammed, not won:caught ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"rammed\",\"sus\":0,\"d\":4.3,\"t\":22.6,\"tier\":3,\"why\":[\"rain\"   (se",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget2",
@@ -2002,7 +2020,8 @@
    "first": "2026-12-11T17:36:29Z",
    "last": "2026-12-11T19:32:59Z",
    "example": "FAIL budget2 error: frame 6: in the light with the camera down for 12 s, the words said name no control (\"\") ({\"step\":\"raise\",\"n\":1,\"toast\":\"\",\"how\":\"The camera is in your h;error: frame 6: raised with the subject behind for 30 s, the view not brought round to it (166\u00b0 off) ({\"step\":\"turn\",\"n\":2,\"of",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story2",
@@ -2017,7 +2036,8 @@
    "first": "2026-12-11T17:36:29Z",
    "last": "2026-12-11T19:32:59Z",
    "example": "FAIL story2 error: frame 6: in the light with the camera down for 12 s, the words said name no control (\"\") ({\"step\":\"raise\",\"n\":1,\"toast\":\"\",\"how\":\"The camera is in your h;error: frame 6: raised with the subject behind for 30 s, the view not brought round to it (157\u00b0 off) ({\"step\":\"turn\",\"n\":2,\"off",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -2032,7 +2052,8 @@
    "first": "2026-12-11T18:27:47Z",
    "last": "2026-12-11T23:39:34Z",
    "example": "FAIL roads    IndexError: list index out of range   (see /home/runner/work/_temp/check/firstdrive.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -2051,9 +2072,9 @@
     "passed": "b695ef8bb8",
     "at": "2026-11-20T05:06:13Z",
     "commits": 7,
-    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor",
-    "back": 0
-   }
+    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
+   },
+   "relapses": 1
   },
   {
    "step": "walk",
@@ -2072,9 +2093,9 @@
     "passed": "b695ef8bb8",
     "at": "2026-11-20T05:06:13Z",
     "commits": 10,
-    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor",
-    "back": 0
-   }
+    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
+   },
+   "relapses": 0
   },
   {
    "step": "mem",
@@ -2093,9 +2114,9 @@
     "passed": "50dfe9ad73",
     "at": "2026-11-21T14:19:09Z",
     "commits": 11,
-    "last": "50dfe9ad Merge cast-after-end: under the last card tonight's people go on walking; the walk held to the story's bar; Ver",
-    "back": 0
-   }
+    "last": "50dfe9ad Merge cast-after-end: under the last card tonight's people go on walking; the walk held to the story's bar; Ver"
+   },
+   "relapses": 1
   },
   {
    "step": "audio",
@@ -2114,9 +2135,9 @@
     "passed": "3a254a8411",
     "at": "2026-11-24T07:42:59Z",
     "commits": 4,
-    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)",
-    "back": 0
-   }
+    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)"
+   },
+   "relapses": 2
   },
   {
    "step": "walk",
@@ -2136,9 +2157,9 @@
     "passed": "67badfc2a3",
     "at": "2026-11-24T23:24:52Z",
     "commits": 15,
-    "last": "67badfc2 Merge qa-film-finder: the guide's film hides the finder, whose patch lay on the dog",
-    "back": 0
-   }
+    "last": "67badfc2 Merge qa-film-finder: the guide's film hides the finder, whose patch lay on the dog"
+   },
+   "relapses": 1
   },
   {
    "step": "story",
@@ -2157,9 +2178,9 @@
     "passed": "b16ac0440f",
     "at": "2026-11-24T15:37:56Z",
     "commits": 13,
-    "last": "b16ac044 Merge cam-wall-217: the chase camera brought in front of a solid wall within the frame (#217)",
-    "back": 0
-   }
+    "last": "b16ac044 Merge cam-wall-217: the chase camera brought in front of a solid wall within the frame (#217)"
+   },
+   "relapses": 2
   },
   {
    "step": "storyp",
@@ -2178,9 +2199,9 @@
     "passed": "a5128ff8ae",
     "at": "2026-11-22T10:23:34Z",
     "commits": 2,
-    "last": "a5128ff8 Merge fix-guide-glass: the guide pushed wholly out of the roof's glass each frame, main green again (#157)",
-    "back": 0
-   }
+    "last": "a5128ff8 Merge fix-guide-glass: the guide pushed wholly out of the roof's glass each frame, main green again (#157)"
+   },
+   "relapses": 2
   },
   {
    "step": "budget1",
@@ -2199,9 +2220,9 @@
     "passed": "4cc7b7e372",
     "at": "2026-11-23T05:42:51Z",
     "commits": 29,
-    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside",
-    "back": 0
-   }
+    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside"
+   },
+   "relapses": 1
   },
   {
    "step": "audio",
@@ -2220,9 +2241,9 @@
     "passed": "4cc7b7e372",
     "at": "2026-11-23T05:42:51Z",
     "commits": 9,
-    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside",
-    "back": 0
-   }
+    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside"
+   },
+   "relapses": 1
   },
   {
    "step": "walk",
@@ -2241,9 +2262,9 @@
     "passed": "3180f52231",
     "at": "2026-11-24T00:53:21Z",
     "commits": 4,
-    "last": "3180f522 Merge stop-cost-206: the Stop's guide planner and afterimages cost less; the afterimage's mark is solid (#206)",
-    "back": 0
-   }
+    "last": "3180f522 Merge stop-cost-206: the Stop's guide planner and afterimages cost less; the afterimage's mark is solid (#206)"
+   },
+   "relapses": 2
   },
   {
    "step": "guide",
@@ -2262,9 +2283,9 @@
     "passed": "ca97ad905c",
     "at": "2026-11-23T17:14:15Z",
     "commits": 29,
-    "last": "ca97ad90 Merge claude/hero-survey-196: the Scramble's and Miyamasu's ground, and the planned area's streets, as surveyed",
-    "back": 0
-   }
+    "last": "ca97ad90 Merge claude/hero-survey-196: the Scramble's and Miyamasu's ground, and the planned area's streets, as surveyed"
+   },
+   "relapses": 1
   },
   {
    "step": "budget",
@@ -2283,9 +2304,9 @@
     "passed": "0cfce671d5",
     "at": "2026-11-24T14:40:44Z",
     "commits": 50,
-    "last": "0cfce671 Merge fix-umb-pairs-187: two stood on a footway step out of each other's bodies (#187)",
-    "back": 0
-   }
+    "last": "0cfce671 Merge fix-umb-pairs-187: two stood on a footway step out of each other's bodies (#187)"
+   },
+   "relapses": 2
   },
   {
    "step": "story",
@@ -2304,9 +2325,9 @@
     "passed": "f59fc86350",
     "at": "2026-11-28T07:48:27Z",
     "commits": 8,
-    "last": "f59fc863 Merge cast-letgo: a cast member nobody has shown for 20 s is let go from the GPU, sent again when asked for (#2",
-    "back": 0
-   }
+    "last": "f59fc863 Merge cast-letgo: a cast member nobody has shown for 20 s is let go from the GPU, sent again when asked for (#2"
+   },
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -2321,7 +2342,8 @@
    "first": "2026-11-28T03:58:57Z",
    "last": "2026-11-28T05:27:59Z",
    "example": "FAIL budget1 frame 3: GPU memory, MB 254.2 over 254 at 3-print-developing;two ways out: draw less in that beat on the phone tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> phone)   (see /home/runner/work/_temp/check/budget1-budget.t",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -2336,7 +2358,8 @@
    "first": "2026-11-28T13:03:22Z",
    "last": "2026-12-04T21:28:42Z",
    "example": "FAIL budget1 error: at 1 talk(s) the speaker's face was covered (Sumiko \u6f84\u5b50 at frame 1 stop: .g-toast \"Your turn. Push the circ\" 100%)   (see /home/runner/work/_temp/check/budget1.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -2351,7 +2374,8 @@
    "first": "2026-11-28T13:03:22Z",
    "last": "2026-11-28T14:09:05Z",
    "example": "FAIL walk   800x500, its first part: FAIL something unseen lies over the walk's buttons: car under g-walk-acts in game-stage; photo under g-walk-acts in game-stage;FAIL 1   (see /home/runner/work/_temp/check/walk-800x500-1.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -2366,7 +2390,8 @@
    "first": "2026-11-28T13:03:22Z",
    "last": "2026-11-28T14:09:05Z",
    "example": "FAIL walk   390x844: FAIL something unseen lies over the walk's buttons: car under g-walk-acts in game-stage; photo under g-walk-acts in game-stage;FAIL the walk's line began null s into control, inside its calm of 25 s   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "storyl",
@@ -2385,9 +2410,9 @@
     "passed": "3731e1c33b",
     "at": "2026-11-28T16:10:11Z",
     "commits": 2,
-    "last": "3731e1c3 Merge drop-reload: the title drop's record in story_play survives a page load within one play (storyl, run 627)",
-    "back": 0
-   }
+    "last": "3731e1c3 Merge drop-reload: the title drop's record in story_play survives a page load within one play (storyl, run 627)"
+   },
+   "relapses": 0
   },
   {
    "step": "hold",
@@ -2402,7 +2427,8 @@
    "first": "2026-11-28T21:35:32Z",
    "last": "2026-11-28T23:07:16Z",
    "example": "FAIL hold   R_Female_Adult_06                  0.022@4.2   0.000@0     0.012@1.6   0.000@0     0.000@0     (0.058)  0.088  0.0071/0.0059;R_Female_Adult_06                  0.011@7.6   0.000@0     0.012@6.2   0.000@0     0.000@0     (0.058)  0.081  0.0101/0.0048 a jerk   (see /home/runner/work/_temp/",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walktalk",
@@ -2417,7 +2443,8 @@
    "first": "2026-11-28T22:33:52Z",
    "last": "2026-11-29T00:49:07Z",
    "example": "FAIL walktalk    (see /home/runner/work/_temp/check/walktalk.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -2436,9 +2463,9 @@
     "passed": "f7d7cbf90e",
     "at": "2026-12-07T14:24:08Z",
     "commits": 25,
-    "last": "f7d7cbf9 Merge pursuit: a taxi tailed and a phone snatcher chased on the walk",
-    "back": 0
-   }
+    "last": "f7d7cbf9 Merge pursuit: a taxi tailed and a phone snatcher chased on the walk"
+   },
+   "relapses": 0
   },
   {
    "step": "guide",
@@ -2457,9 +2484,9 @@
     "passed": "c0056383b2",
     "at": "2026-11-29T23:37:59Z",
     "commits": 6,
-    "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)",
-    "back": 0
-   }
+    "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)"
+   },
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -2474,7 +2501,8 @@
    "first": "2026-11-30T14:32:48Z",
    "last": "2026-12-04T00:08:25Z",
    "example": "FAIL roads  the traffic: FAIL no vehicle stood at a signal's pole (1: [{\"x\":568.9,\"y\":-749.1,\"mv\":\"1995 3>1\",\"at\":[568.8,-745.2]}]; 55 poles kept out of the traffic's ways)   (see /home/runner/work/_temp/check/roads-watch.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -2489,7 +2517,8 @@
    "first": "2026-12-04T01:58:14Z",
    "last": "2026-12-04T05:14:12Z",
    "example": "FAIL walk   800x500, its first part: FAIL seated, you are not on anything drawn ({\"pelvis\":0.09,\"thighL\":0.073,\"thighR\":0.067,\"feet\":[-0.241,-0.248]})   (see /home/runner/work/_temp/check/walk-800x500-1.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -2508,9 +2537,9 @@
     "passed": "dd9bec6846",
     "at": "2026-12-04T09:30:18Z",
     "commits": 13,
-    "last": "dd9bec68 Merge wardrobe: what you wear and what you drive on the walk",
-    "back": 2
-   }
+    "last": "dd9bec68 Merge wardrobe: what you wear and what you drive on the walk"
+   },
+   "relapses": 0
   },
   {
    "step": "reach",
@@ -2525,7 +2554,8 @@
    "first": "2026-12-04T15:56:45Z",
    "last": "2026-12-11T15:10:52Z",
    "example": "FAIL reach    FAIL mem runs tools/close_deadline_unit.js, not in its harness (tools/check_cache.py HARNESS);FAIL reach    1 rules   (see /home/runner/work/_temp/check/reach.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -2544,9 +2574,9 @@
     "passed": "b278fca623",
     "at": "2026-12-05T03:33:57Z",
     "commits": 2,
-    "last": "b278fca6 Merge car-radio: a car radio on the walk, four stations of its own, and earphones on foot",
-    "back": 1
-   }
+    "last": "b278fca6 Merge car-radio: a car radio on the walk, four stations of its own, and earphones on foot"
+   },
+   "relapses": 0
   },
   {
    "step": "hold",
@@ -2565,9 +2595,9 @@
     "passed": "e512b4281c",
     "at": "2026-12-05T06:24:55Z",
     "commits": 5,
-    "last": "e512b428 Merge purse: the walk's purse, a transit card and a little cash; drink machines, the station's card machine and",
-    "back": 0
-   }
+    "last": "e512b428 Merge purse: the walk's purse, a transit card and a little cash; drink machines, the station's card machine and"
+   },
+   "relapses": 0
   },
   {
    "step": "i18n",
@@ -2582,7 +2612,8 @@
    "first": "2026-12-05T07:40:41Z",
    "last": "2026-12-07T05:46:27Z",
    "example": "FAIL i18n   zh-desk: talk: clipped by span.: span \"\u9a6c\u8def\u5bf9\u9762\u7684\u8def\u7f18\u300217:14\uff0c\u62cd\u4e00\u5f20\u3002\";i18n play: 1 problems   (see /home/runner/work/_temp/check/i18n.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -2602,9 +2633,9 @@
     "passed": "fbadef1c23",
     "at": "2026-12-06T14:08:22Z",
     "commits": 3,
-    "last": "fbadef1c Merge stamps: the station stamp rally and the capsule toys' page in the notebook",
-    "back": 2
-   }
+    "last": "fbadef1c Merge stamps: the station stamp rally and the capsule toys' page in the notebook"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -2619,7 +2650,8 @@
    "first": "2026-12-06T15:09:37Z",
    "last": "2026-12-06T16:56:25Z",
    "example": "FAIL walk   800x500, its third part: FAIL beside a share cycle in its port, nothing offers it (\"Give chase\")   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "finds",
@@ -2634,7 +2666,8 @@
    "first": "2026-12-06T15:50:17Z",
    "last": "2026-12-11T14:16:08Z",
    "example": "FAIL finds  (1440x900) FAIL dogensaka_lo: floating (down: [0.0575,0.0588,0.0562,0.0628,0.0522] m, allowed -0.012 to 0.012);FAIL dogs5: floating (down: [0.063,0.0646,0.0614,0.0659,0.0601] m, allowed -0.012 to 0.012);FAIL finds: 2 problems (1440x900)   (see /home/runner/work/_temp/check/finds-1440x900",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "secrets",
@@ -2653,9 +2686,9 @@
     "passed": "53ca7195fa",
     "at": "2026-12-11T02:55:13Z",
     "commits": 20,
-    "last": "53ca7195 Merge pursuit-steady: your car set behind a taxi along its lane, a driver's reason renewed each step, a tail th",
-    "back": 0
-   }
+    "last": "53ca7195 Merge pursuit-steady: your car set behind a taxi along its lane, a driver's reason renewed each step, a tail th"
+   },
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -2674,9 +2707,9 @@
     "passed": "dac836c2fb",
     "at": "2026-12-07T02:53:20Z",
     "commits": 2,
-    "last": "dac836c2 Merge rush-clock: the ramen rush's check bounded by the rush's own clock (ride1 on a slow runner)",
-    "back": 0
-   }
+    "last": "dac836c2 Merge rush-clock: the ramen rush's check bounded by the rush's own clock (ride1 on a slow runner)"
+   },
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -2695,9 +2728,9 @@
     "passed": "5227bd112a",
     "at": "2026-12-10T02:21:01Z",
     "commits": 5,
-    "last": "5227bd11 Merge rail-fast: car_rail's page runs its frames without their draw calls; ride2 44 min to 25 on the runners",
-    "back": 0
-   }
+    "last": "5227bd11 Merge rail-fast: car_rail's page runs its frames without their draw calls; ride2 44 min to 25 on the runners"
+   },
+   "relapses": 0
   },
   {
    "step": "flat",
@@ -2712,7 +2745,8 @@
    "first": "2026-12-07T02:04:01Z",
    "last": "2026-12-11T06:37:30Z",
    "example": "FAIL flat   furnished on 390x844: FAIL beside the lamp, offered: null;FAIL furnish: 1 problems   (see /home/runner/work/_temp/check/furnish-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -2727,7 +2761,8 @@
    "first": "2026-12-09T23:18:01Z",
    "last": "2026-12-11T22:57:27Z",
    "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, sat on its bumper: never ended in 120.2 s ({\"phase\":\"tail\",\"result\":\"\",\"reason\":\"\",\"sus\":0,\"d\":5.4,\"t\":120.2,\"tier\":3,\"why\":[\"rain\",\"traffic\"],\"dead\"   (see /home/runner/work/_temp/check/pursuit-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -2746,9 +2781,9 @@
     "passed": "5fa4b3ce9d",
     "at": "2026-12-10T05:08:47Z",
     "commits": 7,
-    "last": "5fa4b3ce Merge film-229: the first minute's films held long enough to take in (issue 229)",
-    "back": 1
-   }
+    "last": "5fa4b3ce Merge film-229: the first minute's films held long enough to take in (issue 229)"
+   },
+   "relapses": 0
   },
   {
    "step": "finds",
@@ -2763,7 +2798,8 @@
    "first": "2026-12-10T02:53:33Z",
    "last": "2026-12-10T08:23:25Z",
    "example": "FAIL finds  commissions (1440x900) FAIL the koban by day: no word of what the note wants ({\"why\":\"light\",\"t\":\"Ms Kudo, Rail Notes's note: too small to read. Closer, or a longer lens. (not shown)\",\"kept\":false,\"me\":10.2})   (see /home/runner/work/_temp/check/commissions-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "mutants",
@@ -2778,7 +2814,8 @@
    "first": "2026-12-11T02:03:42Z",
    "last": "2026-12-11T03:55:56Z",
    "example": "FAIL mutants  FAIL mutants static/drawskip: no counterexample (tools/mutants/*.json): nothing shows the check can fail   (see /home/runner/work/_temp/check/mutants.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -2793,7 +2830,8 @@
    "first": "2026-12-11T02:45:12Z",
    "last": "2026-12-11T22:01:15Z",
    "example": "FAIL roads  the Scramble's flow: FAIL junction 801: a cycle of 132.5 s (130 at most)   (see /home/runner/work/_temp/check/roads-flow.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "hold",
@@ -2812,9 +2850,9 @@
     "passed": "3636bbe836",
     "at": "2026-12-11T13:13:13Z",
     "commits": 36,
-    "last": "3636bbe8 Merge pursuit-red: the pursuit check held on main's runs, cause by cause",
-    "back": 0
-   }
+    "last": "3636bbe8 Merge pursuit-red: the pursuit check held on main's runs, cause by cause"
+   },
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -2829,7 +2867,8 @@
    "first": "2026-12-11T15:08:47Z",
    "last": "2026-12-11T22:53:14Z",
    "example": "FAIL roads  a stray in the Scramble's road: FAIL arm 3: set down at 394.3,-1004.3 in its lane as the cars' green began, off the road in 27.75 s; a car stood for it 1.5 s;FAIL   (see /home/runner/work/_temp/check/roads-stray.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -2844,7 +2883,8 @@
    "first": "2026-12-11T17:16:45Z",
    "last": "2026-12-11T22:21:16Z",
    "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, reds run: no taxi of the traffic, with a way to somewhere, to set your car behind;FAIL the check's counterexample: a tail whose taxi was held where it stands ended lost:gone in 9 s, not caught as never ended;FAIL snatch, cut off by car: ended lost:ramme",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -2859,7 +2899,8 @@
    "first": "2026-12-11T18:52:41Z",
    "last": "2026-12-11T20:16:31Z",
    "example": "FAIL budget1 FAIL clip bodies: you / Mr Tanaka \u7530\u4e2d\u3055\u3093, 0.046 m deep (0.40 m apart), at frame 2 stop shoot (Stop), (378.57, -1031.04, 15.27), 2 frames;error: clip: 1 cases of a body in another or a foot off its floor (you / Mr Tanaka \u7530\u4e2d\u3055\u3093)   (see /home/runner/work/_temp/check/budget1.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "mutants",
@@ -2874,7 +2915,8 @@
    "first": "2026-12-11T19:35:24Z",
    "last": "2026-12-11T23:39:34Z",
    "example": "FAIL mutants  FAIL mutants static.roadwidth: its anchor in web/data/shibuya/game.json is found 0 times, not once (the code moved on: copy it again from the file as ;FAIL mutants static.buslines: its anchor in web/data/shibuya/game.json is found 0 times, not once (the code moved on: copy it again fro",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -2893,9 +2935,9 @@
     "passed": "c61ebf6c23",
     "at": "2026-11-20T04:26:00Z",
     "commits": 3,
-    "last": "c61ebf6c Merge claude/mobile-clipping-navmesh-heat-2evcwa: tactile blocks laid as Japan lays them, feet on what is drawn",
-    "back": 0
-   }
+    "last": "c61ebf6c Merge claude/mobile-clipping-navmesh-heat-2evcwa: tactile blocks laid as Japan lays them, feet on what is drawn"
+   },
+   "relapses": 1
   },
   {
    "step": "gl",
@@ -2914,9 +2956,9 @@
     "passed": "02bdf69c98",
     "at": "2026-11-21T04:16:16Z",
     "commits": 10,
-    "last": "02bdf69c Merge claude/sleepy-lamport-f8axxd: the kerb's crowd waits as a crowd (#75), someone at the lens dissolves (#82",
-    "back": 0
-   }
+    "last": "02bdf69c Merge claude/sleepy-lamport-f8axxd: the kerb's crowd waits as a crowd (#75), someone at the lens dissolves (#82"
+   },
+   "relapses": 1
   },
   {
    "step": "gl",
@@ -2935,9 +2977,9 @@
     "passed": "eadd0b5669",
     "at": "2026-11-21T07:54:49Z",
     "commits": 14,
-    "last": "eadd0b56 Merge claude/gifted-brahmagupta-3fhhlw: the walk opens on Shibuya from the air, flown down in one flight to you",
-    "back": 0
-   }
+    "last": "eadd0b56 Merge claude/gifted-brahmagupta-3fhhlw: the walk opens on Shibuya from the air, flown down in one flight to you"
+   },
+   "relapses": 1
   },
   {
    "step": "budget",
@@ -2956,9 +2998,9 @@
     "passed": "40bdf085e5",
     "at": "2026-11-21T22:23:00Z",
     "commits": 41,
-    "last": "40bdf085 Merge claude/magical-heisenberg-8cg0ky: the walk's storyline, its views and street moments, the office's call, ",
-    "back": 0
-   }
+    "last": "40bdf085 Merge claude/magical-heisenberg-8cg0ky: the walk's storyline, its views and street moments, the office's call, "
+   },
+   "relapses": 0
   },
   {
    "step": "guide",
@@ -2977,9 +3019,9 @@
     "passed": "785bf8efe7",
     "at": "2026-11-22T00:20:45Z",
     "commits": 9,
-    "last": "785bf8ef Merge origin/main into main: the kerb's crowd beside what main took meanwhile (#75)",
-    "back": 0
-   }
+    "last": "785bf8ef Merge origin/main into main: the kerb's crowd beside what main took meanwhile (#75)"
+   },
+   "relapses": 0
   },
   {
    "step": "storyp",
@@ -2998,9 +3040,9 @@
     "passed": "4cc792e8d5",
     "at": "2026-11-22T23:06:56Z",
     "commits": 9,
-    "last": "4cc792e8 Merge claude/title-credits: the credits a line of small print under the title's Options; the opening's check re",
-    "back": 0
-   }
+    "last": "4cc792e8 Merge claude/title-credits: the credits a line of small print under the title's Options; the opening's check re"
+   },
+   "relapses": 1
   },
   {
    "step": "storyp",
@@ -3019,9 +3061,9 @@
     "passed": "679794ab99",
     "at": "2026-11-22T15:54:21Z",
     "commits": 2,
-    "last": "679794ab Merge budget-noise-f7: frame 7's GPU memory and frame 1's triangles on a phone set from the readings that tripp",
-    "back": 0
-   }
+    "last": "679794ab Merge budget-noise-f7: frame 7's GPU memory and frame 1's triangles on a phone set from the readings that tripp"
+   },
+   "relapses": 1
   },
   {
    "step": "budget",
@@ -3040,9 +3082,9 @@
     "passed": "3a254a8411",
     "at": "2026-11-24T07:42:59Z",
     "commits": 89,
-    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)",
-    "back": 0
-   }
+    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)"
+   },
+   "relapses": 1
   },
   {
    "step": "story",
@@ -3061,9 +3103,9 @@
     "passed": "898eb274f5",
     "at": "2026-11-23T06:44:37Z",
     "commits": 11,
-    "last": "898eb274 Merge phone-mem2-130: on a phone the hole over the channels at half the size, 4.7 MB in every beat; memory ceil",
-    "back": 0
-   }
+    "last": "898eb274 Merge phone-mem2-130: on a phone the hole over the channels at half the size, 4.7 MB in every beat; memory ceil"
+   },
+   "relapses": 1
   },
   {
    "step": "budget",
@@ -3082,9 +3124,9 @@
     "passed": "e2baa77508",
     "at": "2026-11-23T04:11:58Z",
     "commits": 3,
-    "last": "e2baa775 Merge claude/confident-meitner-bekl5g: the chase camera stops at a hero level's walls (#181, owner's report)",
-    "back": 1
-   }
+    "last": "e2baa775 Merge claude/confident-meitner-bekl5g: the chase camera stops at a hero level's walls (#181, owner's report)"
+   },
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -3103,9 +3145,9 @@
     "passed": "4cc7b7e372",
     "at": "2026-11-23T05:42:51Z",
     "commits": 9,
-    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside",
-    "back": 0
-   }
+    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside"
+   },
+   "relapses": 0
   },
   {
    "step": "story",
@@ -3124,9 +3166,9 @@
     "passed": "d7fed643db",
     "at": "2026-11-24T01:37:00Z",
     "commits": 2,
-    "last": "d7fed643 Merge budget-lift-206: frame 4's phone triangles set again for the lift ride's spread (main red on budget1)",
-    "back": 0
-   }
+    "last": "d7fed643 Merge budget-lift-206: frame 4's phone triangles set again for the lift ride's spread (main red on budget1)"
+   },
+   "relapses": 1
   },
   {
    "step": "budget",
@@ -3145,9 +3187,9 @@
     "passed": "33bbec302f",
     "at": "2026-11-23T12:41:24Z",
     "commits": 18,
-    "last": "33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a level's floor where its triangles are; canopies ste",
-    "back": 0
-   }
+    "last": "33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a level's floor where its triangles are; canopies ste"
+   },
+   "relapses": 1
   },
   {
    "step": "budget",
@@ -3166,9 +3208,9 @@
     "passed": "33bbec302f",
     "at": "2026-11-23T12:41:24Z",
     "commits": 13,
-    "last": "33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a level's floor where its triangles are; canopies ste",
-    "back": 0
-   }
+    "last": "33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a level's floor where its triangles are; canopies ste"
+   },
+   "relapses": 1
   },
   {
    "step": "budget1",
@@ -3187,9 +3229,9 @@
     "passed": "bc253aed76",
     "at": "2026-11-23T15:42:38Z",
     "commits": 22,
-    "last": "bc253aed Merge claude/junctions-175: the Scramble and 109 pass their queues, a drive across the Scramble in about a minu",
-    "back": 0
-   }
+    "last": "bc253aed Merge claude/junctions-175: the Scramble and 109 pass their queues, a drive across the Scramble in about a minu"
+   },
+   "relapses": 0
   },
   {
    "step": "audio",
@@ -3208,9 +3250,9 @@
     "passed": "d1a60164b7",
     "at": "2026-11-23T18:34:08Z",
     "commits": 2,
-    "last": "d1a60164 Merge fix-audio-near: the crowd is heard as the street has it, not as a phone draws it (#197)",
-    "back": 0
-   }
+    "last": "d1a60164 Merge fix-audio-near: the crowd is heard as the street has it, not as a phone draws it (#197)"
+   },
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -3225,7 +3267,8 @@
    "first": "2026-11-23T21:46:58Z",
    "last": "2026-12-11T21:18:34Z",
    "example": "FAIL story3 error: frame 7's rain: a rim 0.34 m inside another canopy: #344 R_Business_Female_04_f013 (far copy, standing, leaning 8 deg) at 365.93, -979.54, 8.73 m from th;error: frame 7's rain: a rim 0.36 m inside another canopy: #344 R_Business_Female_04_f013 (far copy, standing, leaning 8 deg) a",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -3244,9 +3287,9 @@
     "passed": "d7fed643db",
     "at": "2026-11-24T01:37:00Z",
     "commits": 2,
-    "last": "d7fed643 Merge budget-lift-206: frame 4's phone triangles set again for the lift ride's spread (main red on budget1)",
-    "back": 1
-   }
+    "last": "d7fed643 Merge budget-lift-206: frame 4's phone triangles set again for the lift ride's spread (main red on budget1)"
+   },
+   "relapses": 0
   },
   {
    "step": "storyp",
@@ -3265,9 +3308,9 @@
     "passed": "0e8f00444b",
     "at": "2026-11-24T04:32:30Z",
     "commits": 17,
-    "last": "0e8f0044 Merge fix-gl-query: no program three.js has destroyed is asked after, main's storyp red on GL_INVALID_VALUE glG",
-    "back": 0
-   }
+    "last": "0e8f0044 Merge fix-gl-query: no program three.js has destroyed is asked after, main's storyp red on GL_INVALID_VALUE glG"
+   },
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -3286,9 +3329,9 @@
     "passed": "0e8f00444b",
     "at": "2026-11-24T04:32:30Z",
     "commits": 17,
-    "last": "0e8f0044 Merge fix-gl-query: no program three.js has destroyed is asked after, main's storyp red on GL_INVALID_VALUE glG",
-    "back": 0
-   }
+    "last": "0e8f0044 Merge fix-gl-query: no program three.js has destroyed is asked after, main's storyp red on GL_INVALID_VALUE glG"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -3308,9 +3351,9 @@
     "passed": "169c9fe5e3",
     "at": "2026-11-24T07:05:45Z",
     "commits": 58,
-    "last": "169c9fe5 Merge arena-trim: the buildings' arena gives back what the cells that went left idle; a phone's frame 7 at 248.",
-    "back": 0
-   }
+    "last": "169c9fe5 Merge arena-trim: the buildings' arena gives back what the cells that went left idle; a phone's frame 7 at 248."
+   },
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -3329,9 +3372,9 @@
     "passed": "e2ed38f28f",
     "at": "2026-11-25T07:34:06Z",
     "commits": 13,
-    "last": "e2ed38f2 Merge parked-safe: never two frames' words at once; the parked title safe through a lost context (#233, #215)",
-    "back": 1
-   }
+    "last": "e2ed38f2 Merge parked-safe: never two frames' words at once; the parked title safe through a lost context (#233, #215)"
+   },
+   "relapses": 0
   },
   {
    "step": "budget2",
@@ -3350,9 +3393,9 @@
     "passed": "c7940faed4",
     "at": "2026-11-27T07:09:19Z",
     "commits": 7,
-    "last": "c7940fae Merge apt-ms-468: the runner's Microsoft package lists dropped before the browser's install",
-    "back": 0
-   }
+    "last": "c7940fae Merge apt-ms-468: the runner's Microsoft package lists dropped before the browser's install"
+   },
+   "relapses": 0
   },
   {
    "step": "budget2",
@@ -3367,7 +3410,8 @@
    "first": "2026-11-28T04:26:01Z",
    "last": "2026-11-28T06:15:58Z",
    "example": "FAIL budget2 error: frame 5: the flight's score on a phone is not its file (none playing; 0 rendered in the page)   (see /home/runner/work/_temp/check/budget2.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story2",
@@ -3382,7 +3426,8 @@
    "first": "2026-11-28T05:07:12Z",
    "last": "2026-11-28T22:21:27Z",
    "example": "FAIL story2 frame 6: textures, MB 1316.2 over 1309 at 6-ride; GPU memory, MB 1529.3 over 1522 at 6-ride;two ways out: draw less in that beat on the desktop tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> desktop)   (see /home/runner",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -3397,7 +3442,8 @@
    "first": "2026-11-28T05:18:27Z",
    "last": "2026-12-09T06:35:41Z",
    "example": "FAIL story3 title: GPU memory, MB 845 over 839 at 00-title;two ways out: draw less in that beat on the desktop tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> desktop)   (see /home/runner/work/_temp/check/story3-budget.txt)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget3",
@@ -3416,9 +3462,9 @@
     "passed": "f59fc86350",
     "at": "2026-11-28T07:48:27Z",
     "commits": 8,
-    "last": "f59fc863 Merge cast-letgo: a cast member nobody has shown for 20 s is let go from the GPU, sent again when asked for (#2",
-    "back": 0
-   }
+    "last": "f59fc863 Merge cast-letgo: a cast member nobody has shown for 20 s is let go from the GPU, sent again when asked for (#2"
+   },
+   "relapses": 0
   },
   {
    "step": "budget3",
@@ -3433,7 +3479,8 @@
    "first": "2026-11-28T05:49:31Z",
    "last": "2026-12-11T15:40:15Z",
    "example": "FAIL budget3 title: GPU memory, MB 186 over 183 at 00-title;two ways out: draw less in that beat on the phone tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> phone)   (see /home/runner/work/_temp/check/budget3-budget.txt)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -3448,7 +3495,8 @@
    "first": "2026-11-28T13:03:22Z",
    "last": "2026-11-28T13:36:32Z",
    "example": "FAIL story1 error: at 1 talk(s) the speaker's face was covered (A detective at frame 3 stop: the dialogue block 3%)   (see /home/runner/work/_temp/check/story1.log; STILLS=1 DRAW=30 tools/check.sh story1 for its pictures)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story2",
@@ -3463,7 +3511,8 @@
    "first": "2026-11-28T13:03:22Z",
    "last": "2026-11-28T13:36:32Z",
    "example": "FAIL story2 error: at 3 talk(s) the speaker's face was covered (Hayase Tatsuo at frame 5 stop: #gd-text \"He has told you where he\" 0%; Mr Tanaka \u7530\u4e2d\u3055\u3093 at frame 6 go:   (see /home/runner/work/_temp/check/story2.log; STILLS=1 DRAW=30 tools/check.sh story2 for its pictures)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -3478,7 +3527,8 @@
    "first": "2026-11-28T13:03:22Z",
    "last": "2026-11-28T14:09:05Z",
    "example": "FAIL walk   800x500, its second part: FAIL at 1 talk(s) the speaker's face was covered (Nagi \u51ea: .t \"21:00\" 8%, em \"10 October \u00b7 Rain\" 12%, .tn.now \"Now \u00b7 The shutters come \" 37%, i \"\u00b7 SHIBUYA10;FAIL 1   (see /home/runner/work/_temp/check/walk-800x500-2.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -3493,7 +3543,8 @@
    "first": "2026-11-28T13:03:22Z",
    "last": "2026-11-28T13:36:32Z",
    "example": "FAIL walk   800x500, its third part: FAIL at 1 talk(s) the speaker's face was covered (Taro \u592a\u90ce: .g-toast \"SHIBUYA SKY 46F, the esc\" 7%);FAIL 1   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -3508,7 +3559,8 @@
    "first": "2026-11-28T15:02:54Z",
    "last": "2026-12-03T14:05:07Z",
    "example": "FAIL walk   390x844: page: loaded again at 27 s: /;page: loaded again at 77 s: /   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "launch",
@@ -3523,7 +3575,8 @@
    "first": "2026-11-28T22:46:29Z",
    "last": "2026-11-29T00:49:07Z",
    "example": "FAIL launch desktop: a script that does not arrive ends in the loader's error state with Reload (\"Loading\", 1.6 s);desktop: a browser without import maps is told so, with no Reload to press in vain (\"Loading\")   (see /home/runner/work/_temp/check/launch.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "reach",
@@ -3538,7 +3591,8 @@
    "first": "2026-11-28T23:17:57Z",
    "last": "2026-12-03T11:44:18Z",
    "example": "FAIL reach    FAIL ride2 runs tools/deck_drive.js, not in its harness (tools/check_cache.py HARNESS);FAIL reach    1 rules   (see /home/runner/work/_temp/check/reach.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "reach",
@@ -3553,7 +3607,8 @@
    "first": "2026-11-29T12:40:29Z",
    "last": "2026-12-03T22:18:44Z",
    "example": "FAIL reach    FAIL roads runs tools/street_watch.js, not in its harness (tools/check_cache.py HARNESS);FAIL reach    1 rules   (see /home/runner/work/_temp/check/reach.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "bake",
@@ -3568,7 +3623,8 @@
    "first": "2026-11-29T13:15:05Z",
    "last": "2026-11-29T18:21:17Z",
    "example": "FAIL bake   FAIL order    map: the guide's routes never built (routeline.js builds them after it);ok   bake     map: the bake is what the page computes (it computed it in 3233 ms)   (see /home/runner/work/_temp/check/bake.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story",
@@ -3587,9 +3643,9 @@
     "passed": "f4d597eb02",
     "at": "2026-11-29T19:26:21Z",
     "commits": 5,
-    "last": "f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, is said in words; no compass point in the goal (doc",
-    "back": 0
-   }
+    "last": "f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, is said in words; no compass point in the goal (doc"
+   },
+   "relapses": 0
   },
   {
    "step": "budget2",
@@ -3604,7 +3660,8 @@
    "first": "2026-11-30T14:32:48Z",
    "last": "2026-12-11T22:53:14Z",
    "example": "FAIL budget2 error: 6-print-developing: the goal drawn over other words: g-toast  \"Street sound off to keep the frame smooth \u00b7 Menu \u203a\" at 24,164,366,236, the goal's panel   (see /home/runner/work/_temp/check/budget2.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -3619,7 +3676,8 @@
    "first": "2026-12-03T14:05:07Z",
    "last": "2026-12-04T02:06:30Z",
    "example": "FAIL walk   800x500, its third part: FAIL beside a car standing in the traffic, it was not made ready ([]);FAIL 1   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -3634,7 +3692,8 @@
    "first": "2026-12-03T14:49:00Z",
    "last": "2026-12-03T15:33:41Z",
    "example": "FAIL walk   800x500, its first part: page: loaded again at 29 s: /;page: loaded again at 90 s: /   (see /home/runner/work/_temp/check/walk-800x500-1.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -3649,7 +3708,8 @@
    "first": "2026-12-03T22:18:44Z",
    "last": "2026-12-05T05:17:59Z",
    "example": "FAIL roads  a car off its way across a box: 470,-722: 7292 car-steps in a box, 219 over 0.5 m off the way (3.0%); the most off by movement: {\"j1997 3>1\":1.34,\"j1995 3>1\":1.81,\"j1975 0>3\":0.57,\"j1995 0>1\":0.54,\"j199;370,-1000: 7639 car-steps in a box, 115 over 0.5 m off the way (1.5%); the most off b",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -3664,7 +3724,8 @@
    "first": "2026-12-04T00:04:45Z",
    "last": "2026-12-04T05:09:04Z",
    "example": "FAIL ride   the city's voice: FAIL a photograph of Hachiko posted as street;FAIL a photograph of Hachiko is not news;FAIL cityvoice_play: 2 problems   (see /home/runner/work/_temp/check/cityvoice.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -3679,7 +3740,8 @@
    "first": "2026-12-04T01:19:30Z",
    "last": "2026-12-04T02:06:30Z",
    "example": "FAIL walk   800x500, its first part: FAIL the replay is open without its panel   (see /home/runner/work/_temp/check/walk-800x500-1.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride1",
@@ -3694,7 +3756,8 @@
    "first": "2026-12-04T04:09:54Z",
    "last": "2026-12-11T03:30:27Z",
    "example": "FAIL ride1 (no FAIL line: ##[error]Process completed with exit code 1.)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -3710,7 +3773,8 @@
    "first": "2026-12-04T06:35:49Z",
    "last": "2026-12-11T17:46:17Z",
    "example": "FAIL ride   the pastimes: FAIL page.evaluate: TypeError: Cannot read properties of null (reading 'act') |     at eval (eval at evaluate (:311:30), <anonymous>:1:36) |     at UtilityScrip   (see /home/runner/work/_temp/check/pastime.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "hold",
@@ -3725,7 +3789,8 @@
    "first": "2026-12-04T09:05:50Z",
    "last": "2026-12-05T09:26:04Z",
    "example": "FAIL hold     CHANGE walker 252 R_Female_Adult_08_f016 4.7 m (262 px): whole 169,151,151, far copy 185,142,129 (29);FAIL 1 walkers change colour from their far copy to whole   (see /home/runner/work/_temp/check/crowd_colour.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -3740,7 +3805,8 @@
    "first": "2026-12-04T17:31:11Z",
    "last": "2026-12-04T18:23:39Z",
    "example": "FAIL ride   the street's regulars: FAIL picked up, beside its owner: no prompt to give it back (\"\"; {\"s\":{\"kind\":\"drop\",\"ph\":\"search\",\"held\":false,\"thing\":\"pass\",\"x\":333.7147007201986,\"y\":-1027.6   (see /home/runner/work/_temp/check/locals.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -3755,7 +3821,8 @@
    "first": "2026-12-04T21:28:42Z",
    "last": "2026-12-04T22:38:35Z",
    "example": "FAIL walk   800x500, its third part: FAIL your car on the walk: its pictures sent 11 s after they were asked for (over 10 s: behind the levels' and the city's, issue 289) (your car: made at 65 s, i;FAIL a fare: nobody hailed ({\"near\":243,\"kerb\":0,\"way\":0,\"off\":1,\"stand\":0,\"tries\":2} at 174, -942) ({",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -3770,7 +3837,8 @@
    "first": "2026-12-05T02:32:32Z",
    "last": "2026-12-05T03:03:17Z",
    "example": "FAIL ride   the walk's purse on 390x844: FAIL no button 0 on the bar (Black coffee \u00a5150 | Caf\u00e9 au lait \u00a5150 | Corn soup \u00a5150 | Cocoa \u00a5150 | Milk tea \u00a5170 | Green tea \u00a5200 | Leave);FAIL a top-up of 1,000: {\"card\":0,\"cash\":2300,\"total\":2300} -> {\"card\":0,\"cash\":2300,\"total\":2300};FAIL at the shop's do",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -3785,7 +3853,8 @@
    "first": "2026-12-05T05:17:59Z",
    "last": "2026-12-11T17:38:03Z",
    "example": "FAIL roads  the Scramble's flow: FAIL junction 801 arm 4: 2 of 3 greens with a queue passed nobody   (see /home/runner/work/_temp/check/roads-flow.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "i18n",
@@ -3804,9 +3873,9 @@
     "passed": "68a3cd805f",
     "at": "2026-12-07T06:10:11Z",
     "commits": 6,
-    "last": "68a3cd80 Merge ginza: every stamp stand within arm's reach of its stamp, and a check on the distance",
-    "back": 0
-   }
+    "last": "68a3cd80 Merge ginza: every stamp stand within arm's reach of its stamp, and a check on the distance"
+   },
+   "relapses": 0
   },
   {
    "step": "finds",
@@ -3821,7 +3890,8 @@
    "first": "2026-12-06T14:31:27Z",
    "last": "2026-12-06T14:41:24Z",
    "example": "FAIL finds  (1440x900) FAIL hachiko_lid: not noticed with the camera turned to it from its stand (pitch/yaw: held s) 0.4/0:(not shown yet) 0 marks body 0.4/0.12:(not shown yet) 0 marks body 0.4/-0.12:(not shown yet) 0 marks;FAIL dogensaka_lo: not noticed with the camera turned to it from its stand (",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -3840,9 +3910,9 @@
     "passed": "378de0574d",
     "at": "2026-12-07T00:55:18Z",
     "commits": 13,
-    "last": "378de057 Merge stamps-warm: the stamp stands made after walk-on, one per look; the regulars' pick-up stands within reach",
-    "back": 0
-   }
+    "last": "378de057 Merge stamps-warm: the stamp stands made after walk-on, one per look; the regulars' pick-up stands within reach"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -3857,7 +3927,8 @@
    "first": "2026-12-06T17:03:29Z",
    "last": "2026-12-06T18:04:02Z",
    "example": "FAIL walk   800x500, its third part: FAIL at the stick on the walk, the second button does not offer the air challenges (\"\")   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -3872,7 +3943,8 @@
    "first": "2026-12-06T19:27:33Z",
    "last": "2026-12-06T22:28:17Z",
    "example": "FAIL walk   390x844: FAIL G at the stick: no menu of the light checks and jumps ({\"open\":false,\"n\":0})   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -3887,7 +3959,8 @@
    "first": "2026-12-06T20:36:33Z",
    "last": "2026-12-07T01:22:02Z",
    "example": "FAIL walk   390x844: locator.boundingBox: Timeout 180000ms exceeded.   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -3902,7 +3975,8 @@
    "first": "2026-12-07T00:28:37Z",
    "last": "2026-12-07T03:49:08Z",
    "example": "FAIL ride   from the street to the stage on 1440x900: FAIL the guitar is not in your figure's hands ({\"l\":0.91,\"r\":0.929,\"y\":0});FAIL the busk's words are not on the screen (null);FAIL 2 problems   (see /home/runner/work/_temp/check/stage-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "finds",
@@ -3921,9 +3995,9 @@
     "passed": "c299e7d46b",
     "at": "2026-12-07T02:05:21Z",
     "commits": 19,
-    "last": "c299e7d4 Merge purse-red2: main's ride3 green again, the purse harness's press one step in the page",
-    "back": 1
-   }
+    "last": "c299e7d4 Merge purse-red2: main's ride3 green again, the purse harness's press one step in the page"
+   },
+   "relapses": 0
   },
   {
    "step": "finds",
@@ -3938,7 +4012,8 @@
    "first": "2026-12-07T01:23:53Z",
    "last": "2026-12-07T02:25:33Z",
    "example": "FAIL finds  (1440x900) FAIL stamp_ginza: no stamp offered at the stand (null);FAIL finds: 1 problems (1440x900)   (see /home/runner/work/_temp/check/finds-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -3953,7 +4028,8 @@
    "first": "2026-12-07T01:45:16Z",
    "last": "2026-12-08T22:52:02Z",
    "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, followed at 28 m: a dead end, the pursued stood and was moved on 1 time(s);FAIL tail, followed at 28 m: ended lost:made, not won:seen ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"made\",\"sus\":1,\"d\":7.9,\"t\":29,\"tier\":3,\"why\":[\"rain\",\"traffi   (see /home/runn",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "hold",
@@ -3972,9 +4048,9 @@
     "passed": "d86e317f74",
     "at": "2026-12-07T08:47:16Z",
     "commits": 19,
-    "last": "d86e317f Merge air: a light check through the towers' warning lights, and a parachute onto the city's marks, on the walk",
-    "back": 1
-   }
+    "last": "d86e317f Merge air: a light check through the towers' warning lights, and a parachute onto the city's marks, on the walk"
+   },
+   "relapses": 0
   },
   {
    "step": "herosolid",
@@ -3989,7 +4065,8 @@
    "first": "2026-12-09T04:36:16Z",
    "last": "2026-12-09T04:45:57Z",
    "example": "FAIL herosolid FAIL ginza ginza_win_ginza: 2842 points, 132 more than 0.6 m outside the solids; the worst Infinity m at (497.5, -1075.9, 37.6)   (see /home/runner/work/_temp/check/herosolid.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "levels",
@@ -4004,7 +4081,8 @@
    "first": "2026-12-09T07:09:10Z",
    "last": "2026-12-09T08:18:48Z",
    "example": "FAIL levels   FAIL a solid stands in a train's way: pipeline/stations.py over_tracks()   (see /home/runner/work/_temp/check/railclear.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "mem",
@@ -4019,7 +4097,8 @@
    "first": "2026-12-09T14:52:34Z",
    "last": "2026-12-09T15:21:52Z",
    "example": "FAIL mem    FAIL 10 materials with no program yet: train-lamp (SpriteMaterial), train-lamp (SpriteMaterial), train-lamp (SpriteMaterial), train-lamp (SpriteMaterial), train-lamp (SpriteMaterial), train-lamp (Spri   (see /home/runner/work/_temp/check/train_warm.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride2",
@@ -4038,9 +4117,9 @@
     "passed": "86f388dbf1",
     "at": "2026-12-09T20:14:40Z",
     "commits": 10,
-    "last": "86f388db Merge station-ginza: the Ginza line's M-arch station opened to view, its platform through the band, lit after d",
-    "back": 1
-   }
+    "last": "86f388db Merge station-ginza: the Ginza line's M-arch station opened to view, its platform through the band, lit after d"
+   },
+   "relapses": 0
   },
   {
    "step": "budget3",
@@ -4055,7 +4134,8 @@
    "first": "2026-12-09T17:57:46Z",
    "last": "2026-12-09T19:11:59Z",
    "example": "FAIL budget3 frame 7: GPU memory, MB 253.7 over 253 at end-walk-away;two ways out: draw less in that beat on the phone tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> phone)   (see /home/runner/work/_temp/check/budget3-budget.txt)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -4070,7 +4150,8 @@
    "first": "2026-12-09T22:19:09Z",
    "last": "2026-12-11T18:42:21Z",
    "example": "FAIL story1 error: the guide's film ended with him 6.7 m from you   (see /home/runner/work/_temp/check/story1.log; STILLS=1 DRAW=30 tools/check.sh story1 for its pictures)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "finds",
@@ -4085,7 +4166,8 @@
    "first": "2026-12-10T02:53:33Z",
    "last": "2026-12-10T06:00:56Z",
    "example": "FAIL finds  (1440x900) FAIL cat_night: not noticed with the camera turned to it from its stand (pitch/yaw: held s) 0.4/0:0 far 111.8 0.4/0.12:0 far 111.8 0.4/-0.12:0 far 111.8 0.4/0.25:0 far 111.8 0.4/-0.25:0 far 111.8 0.75;FAIL finds: 1 problems (1440x900)   (see /home/runner/work/_temp/check/finds",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -4104,9 +4186,9 @@
     "passed": "3a222e1495",
     "at": "2026-12-11T04:29:29Z",
     "commits": 73,
-    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen",
-    "back": 0
-   }
+    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen"
+   },
+   "relapses": 0
   },
   {
    "step": "ctx",
@@ -4121,7 +4203,8 @@
    "first": "2026-12-10T07:07:18Z",
    "last": "2026-12-11T03:30:27Z",
    "example": "FAIL ctx (no FAIL line: ##[error]Process completed with exit code 1.)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -4136,7 +4219,8 @@
    "first": "2026-12-11T01:40:27Z",
    "last": "2026-12-11T01:40:27Z",
    "example": "FAIL pursuit (390x844, night, clear) FAIL snatch, cut off by car: ended lost:hurt, not won:caught ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"hurt\",\"sus\":0,\"d\":15.4,\"t\":5.5,\"tier\":2,\"why\":[\"night\"],\"   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -4155,9 +4239,9 @@
     "passed": "3a222e1495",
     "at": "2026-12-11T04:29:29Z",
     "commits": 36,
-    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen",
-    "back": 1
-   }
+    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen"
+   },
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -4172,7 +4256,8 @@
    "first": "2026-12-11T07:54:41Z",
    "last": "2026-12-11T18:42:21Z",
    "example": "FAIL ride   a night at the bar on 390x844: FAIL only 0 customers came in ();FAIL drinks made at their marks came out off: {};FAIL no train went by in the night   (see /home/runner/work/_temp/check/bar-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -4187,7 +4272,8 @@
    "first": "2026-12-11T08:06:58Z",
    "last": "2026-12-11T08:47:50Z",
    "example": "FAIL pursuit (390x844, night, clear) FAIL tail, let go: no taxi of the traffic on the move to set your car behind   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -4206,9 +4292,9 @@
     "passed": "f36542a5b1",
     "at": "2026-12-11T19:23:45Z",
     "commits": 55,
-    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh ",
-    "back": 0
-   }
+    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -4223,7 +4309,8 @@
    "first": "2026-12-11T10:21:14Z",
    "last": "2026-12-11T17:37:14Z",
    "example": "FAIL walk   390x844: FAIL #gp-main: not on the screen;FAIL E (or a tap) beside a car of the traffic: not at its wheel at once (foot; the car offered Car_SUV|#1c1c1e|0, the one made ready Car_SUV|#1c1c1e|; made: [{\"   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "spread",
@@ -4238,7 +4325,8 @@
    "first": "2026-12-11T13:00:44Z",
    "last": "2026-12-11T14:04:45Z",
    "example": "FAIL spread   FAIL tools/stop_near.js:74: Math.max(...rows.map(r => r.share)): a spread into Math.max/min throws past ~100k items; Array.from(list).reduce((m, v) =>   (see /home/runner/work/_temp/check/spread.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -4253,7 +4341,8 @@
    "first": "2026-12-11T14:29:23Z",
    "last": "2026-12-11T17:38:03Z",
    "example": "FAIL pursuit (390x844, night, clear) FAIL tail, let go: no taxi of the traffic, with a way to somewhere, to set your car behind   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budgetm1",
@@ -4268,7 +4357,8 @@
    "first": "2026-12-11T18:04:18Z",
    "last": "2026-12-11T19:23:45Z",
    "example": "FAIL budgetm1 error: a dead moment: frame 2, after/, 5.7 s of the game's with nothing on the screen to read, do or watch (at 55.6);error: a dead moment: frame 3, after/, 6.1 s of the game's with nothing on the screen to read, do or watch (at 72.3)   (see /home/runner/work/_temp/check/budgetm1.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -4283,7 +4373,8 @@
    "first": "2026-12-11T18:15:38Z",
    "last": "2026-12-11T18:52:41Z",
    "example": "FAIL story1 error: frame 2: in the light with the camera down for 12 s, the words said name no control (\"\") ({\"step\":\"raise\",\"n\":1,\"toast\":\"\",\"how\":\"The camera is in your h;error: frame 2: raised with the subject behind for 30 s, the view not brought round to it (157\u00b0 off) ({\"step\":\"turn\",\"n\":2,\"off",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "bake",
@@ -4298,7 +4389,8 @@
    "first": "2026-12-11T18:47:38Z",
    "last": "2026-12-11T21:31:26Z",
    "example": "FAIL bake   map: the set-up's output changed: rebake with `node tools/bake_setup.js`;  .roads[1645].p[77]: 158 against 159;--;district: the set-up's output changed: rebake with `node tools/bake_setup.js`   (see /home/runner/work/_temp/check/bake.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -4313,7 +4405,8 @@
    "first": "2026-12-11T19:32:59Z",
    "last": "2026-12-11T20:16:31Z",
    "example": "FAIL story1 FAIL clip bodies: you / Mr Tanaka \u7530\u4e2d\u3055\u3093, 0.025 m deep (0.43 m apart), at frame 2 stop shoot (Stop), (378.56, -1031.06, 15.25), 1 frames;error: frame 2: in the light with the camera down for 12 s, the words said name no control (\"\") ({\"step\":\"raise\",\"n\":1,\"toast\":\"\",\"how\":\"The camera is in",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -4332,9 +4425,9 @@
     "passed": "b695ef8bb8",
     "at": "2026-11-20T05:06:13Z",
     "commits": 25,
-    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor",
-    "back": 0
-   }
+    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
+   },
+   "relapses": 0
   },
   {
    "step": "audio",
@@ -4353,9 +4446,9 @@
     "passed": "1f0b731885",
     "at": "2026-11-20T02:46:35Z",
     "commits": 3,
-    "last": "1f0b7318 Merge claude/busy-maxwell-g5o1mm: the guide's body kept out of the player's in every state, measured from whate",
-    "back": 0
-   }
+    "last": "1f0b7318 Merge claude/busy-maxwell-g5o1mm: the guide's body kept out of the player's in every state, measured from whate"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -4370,7 +4463,8 @@
    "first": "2026-11-20T02:30:54Z",
    "last": "2026-11-20T02:30:54Z",
    "example": "FAIL walk   800x500: FAIL Back did not give the title its two ways in again;FAIL #gt-walk-go: not on the screen   (see /home/runner/work/_temp/check/walk-800x500.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "guide",
@@ -4389,9 +4483,9 @@
     "passed": "b695ef8bb8",
     "at": "2026-11-20T05:06:13Z",
     "commits": 7,
-    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor",
-    "back": 0
-   }
+    "last": "b695ef8b Merge fix/checks-green-49: the browser checks on Ubuntu 24.04's Mesa, steadier waits, and the browser's own wor"
+   },
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -4410,9 +4504,9 @@
     "passed": "5d136c5cdb",
     "at": "2026-11-20T22:30:32Z",
     "commits": 2,
-    "last": "5d136c5c Merge claude/sleepy-lamport-f8axxd: the checks' shaders kept a CPU apiece, and a runner with no WebGL stopped i",
-    "back": 0
-   }
+    "last": "5d136c5c Merge claude/sleepy-lamport-f8axxd: the checks' shaders kept a CPU apiece, and a runner with no WebGL stopped i"
+   },
+   "relapses": 0
   },
   {
    "step": "gl",
@@ -4431,9 +4525,9 @@
     "passed": "b1434713d9",
     "at": "2026-11-21T02:48:31Z",
     "commits": 5,
-    "last": "b1434713 Merge claude/vigilant-shannon-boflys: the fast tier plays the walk's desktop page, its phone page for what a ph",
-    "back": 0
-   }
+    "last": "b1434713 Merge claude/vigilant-shannon-boflys: the fast tier plays the walk's desktop page, its phone page for what a ph"
+   },
+   "relapses": 0
   },
   {
    "step": "gl",
@@ -4452,9 +4546,9 @@
     "passed": "f39dc2b906",
     "at": "2026-11-21T05:32:45Z",
     "commits": 5,
-    "last": "f39dc2b9 Merge claude/sky-roof-72: SHIBUYA SKY's roof as a hero level, the deck, GEO COMPASS's heliport, the nets, the g",
-    "back": 0
-   }
+    "last": "f39dc2b9 Merge claude/sky-roof-72: SHIBUYA SKY's roof as a hero level, the deck, GEO COMPASS's heliport, the nets, the g"
+   },
+   "relapses": 0
   },
   {
    "step": "gl",
@@ -4473,9 +4567,9 @@
     "passed": "f11cc125c3",
     "at": "2026-11-21T09:39:27Z",
     "commits": 3,
-    "last": "f11cc125 Merge claude/gl-shadow-resize-103: the shadow map's depth texture resized with its target, main's gl check gree",
-    "back": 0
-   }
+    "last": "f11cc125 Merge claude/gl-shadow-resize-103: the shadow map's depth texture resized with its target, main's gl check gree"
+   },
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -4494,9 +4588,9 @@
     "passed": "cd42d38db5",
     "at": "2026-11-21T14:43:06Z",
     "commits": 7,
-    "last": "cd42d38d Merge claude/cast-hair-skin-123: people shaped by the street's light, and hair's highlight from the lit fronts ",
-    "back": 0
-   }
+    "last": "cd42d38d Merge claude/cast-hair-skin-123: people shaped by the street's light, and hair's highlight from the lit fronts "
+   },
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -4515,9 +4609,9 @@
     "passed": "57030f9125",
     "at": "2026-11-21T15:00:40Z",
     "commits": 14,
-    "last": "57030f91 Merge checks-reach-131: checks by reach, the story in parts side by side, the seams as contracts (#131)",
-    "back": 0
-   }
+    "last": "57030f91 Merge checks-reach-131: checks by reach, the story in parts side by side, the seams as contracts (#131)"
+   },
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -4536,9 +4630,9 @@
     "passed": "57030f9125",
     "at": "2026-11-21T15:00:40Z",
     "commits": 7,
-    "last": "57030f91 Merge checks-reach-131: checks by reach, the story in parts side by side, the seams as contracts (#131)",
-    "back": 0
-   }
+    "last": "57030f91 Merge checks-reach-131: checks by reach, the story in parts side by side, the seams as contracts (#131)"
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -4557,9 +4651,9 @@
     "passed": "40bdf085e5",
     "at": "2026-11-21T22:23:00Z",
     "commits": 62,
-    "last": "40bdf085 Merge claude/magical-heisenberg-8cg0ky: the walk's storyline, its views and street moments, the office's call, ",
-    "back": 0
-   }
+    "last": "40bdf085 Merge claude/magical-heisenberg-8cg0ky: the walk's storyline, its views and street moments, the office's call, "
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -4578,9 +4672,9 @@
     "passed": "40bdf085e5",
     "at": "2026-11-21T22:23:00Z",
     "commits": 26,
-    "last": "40bdf085 Merge claude/magical-heisenberg-8cg0ky: the walk's storyline, its views and street moments, the office's call, ",
-    "back": 0
-   }
+    "last": "40bdf085 Merge claude/magical-heisenberg-8cg0ky: the walk's storyline, its views and street moments, the office's call, "
+   },
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -4599,9 +4693,9 @@
     "passed": "f155b53e9a",
     "at": "2026-11-21T22:45:57Z",
     "commits": 12,
-    "last": "f155b53e Merge claude/sky-gate-ride-144: the lift's climb rises out of its hall and turns out to the city, with no jump ",
-    "back": 0
-   }
+    "last": "f155b53e Merge claude/sky-gate-ride-144: the lift's climb rises out of its hall and turns out to the city, with no jump "
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -4620,9 +4714,9 @@
     "passed": "7c6e8b1704",
     "at": "2026-11-22T00:41:41Z",
     "commits": 12,
-    "last": "7c6e8b17 Merge walk-first-minute-146: the walk's first minute says what the night has: tonight's next moment from an hou",
-    "back": 0
-   }
+    "last": "7c6e8b17 Merge walk-first-minute-146: the walk's first minute says what the night has: tonight's next moment from an hou"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -4641,9 +4735,9 @@
     "passed": "e4f1018f12",
     "at": "2026-11-22T01:29:29Z",
     "commits": 21,
-    "last": "e4f1018f Merge claude/levels-163: one model of levels, a rule for whatever has a top, the grading settled, the differenc",
-    "back": 0
-   }
+    "last": "e4f1018f Merge claude/levels-163: one model of levels, a rule for whatever has a top, the grading settled, the differenc"
+   },
+   "relapses": 0
   },
   {
    "step": "audio",
@@ -4662,9 +4756,9 @@
     "passed": "d73a49c409",
     "at": "2026-11-22T01:54:29Z",
     "commits": 15,
-    "last": "d73a49c4 Merge claude/hopeful-goodall-k8o72x: fixes that were finished on branches and never reached main",
-    "back": 0
-   }
+    "last": "d73a49c4 Merge claude/hopeful-goodall-k8o72x: fixes that were finished on branches and never reached main"
+   },
+   "relapses": 0
   },
   {
    "step": "audio",
@@ -4683,9 +4777,9 @@
     "passed": "4e16a19241",
     "at": "2026-11-22T22:46:01Z",
     "commits": 4,
-    "last": "4e16a192 Merge claude/charming-wright-xmh5wd: the station's way through from Hachiko Square, \u30cf\u30c1\u516c\u53e3 to the Miyamasuzaka ex",
-    "back": 0
-   }
+    "last": "4e16a192 Merge claude/charming-wright-xmh5wd: the station's way through from Hachiko Square, \u30cf\u30c1\u516c\u53e3 to the Miyamasuzaka ex"
+   },
+   "relapses": 0
   },
   {
    "step": "storyp",
@@ -4704,9 +4798,9 @@
     "passed": "4cc792e8d5",
     "at": "2026-11-22T23:06:56Z",
     "commits": 5,
-    "last": "4cc792e8 Merge claude/title-credits: the credits a line of small print under the title's Options; the opening's check re",
-    "back": 0
-   }
+    "last": "4cc792e8 Merge claude/title-credits: the credits a line of small print under the title's Options; the opening's check re"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -4725,9 +4819,9 @@
     "passed": "b87837e9ee",
     "at": "2026-11-23T00:24:47Z",
     "commits": 6,
-    "last": "b87837e9 Merge desktop-frames-184: a desktop's frames, hitches not taken for load, Safari on medium, a tier step (#184)",
-    "back": 0
-   }
+    "last": "b87837e9 Merge desktop-frames-184: a desktop's frames, hitches not taken for load, Safari on medium, a tier step (#184)"
+   },
+   "relapses": 0
   },
   {
    "step": "guide",
@@ -4746,9 +4840,9 @@
     "passed": "21d099222e",
     "at": "2026-11-23T02:07:59Z",
     "commits": 4,
-    "last": "21d09922 Merge fix-main-green-190: one stood under an umbrella whose canopy is still in a neighbour's finds another plac",
-    "back": 0
-   }
+    "last": "21d09922 Merge fix-main-green-190: one stood under an umbrella whose canopy is still in a neighbour's finds another plac"
+   },
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -4767,9 +4861,9 @@
     "passed": "4cc7b7e372",
     "at": "2026-11-23T05:42:51Z",
     "commits": 32,
-    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside",
-    "back": 0
-   }
+    "last": "4cc7b7e3 Merge claude/people-of-places: people on SHIBUYA SKY's roof who say its lines, someone on Hachiko's wall beside"
+   },
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -4788,9 +4882,9 @@
     "passed": "a40e36747b",
     "at": "2026-11-23T04:54:06Z",
     "commits": 9,
-    "last": "a40e3674 Merge phone-mem-130: on a phone the player's head and hair at 512 a side, 8 MB in every beat; the budgets down ",
-    "back": 0
-   }
+    "last": "a40e3674 Merge phone-mem-130: on a phone the player's head and hair at 512 a side, 8 MB in every beat; the budgets down "
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -4809,9 +4903,9 @@
     "passed": "898eb274f5",
     "at": "2026-11-23T06:44:37Z",
     "commits": 11,
-    "last": "898eb274 Merge phone-mem2-130: on a phone the hole over the channels at half the size, 4.7 MB in every beat; memory ceil",
-    "back": 0
-   }
+    "last": "898eb274 Merge phone-mem2-130: on a phone the hole over the channels at half the size, 4.7 MB in every beat; memory ceil"
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -4830,9 +4924,9 @@
     "passed": "6d48e2a4f3",
     "at": "2026-11-23T19:57:43Z",
     "commits": 19,
-    "last": "6d48e2a4 Merge fix-story-path: the Stop's ring on the floor, the guide's paws out of it, Ekimae Vision on its roof (#136",
-    "back": 0
-   }
+    "last": "6d48e2a4 Merge fix-story-path: the Stop's ring on the floor, the guide's paws out of it, Ekimae Vision on its roof (#136"
+   },
+   "relapses": 0
   },
   {
    "step": "story",
@@ -4851,9 +4945,9 @@
     "passed": "2f1b4cb90a",
     "at": "2026-11-23T21:39:31Z",
     "commits": 2,
-    "last": "2f1b4cb9 Merge mem-share: what a lost WebGL context held is let go in the memory count (#197)",
-    "back": 0
-   }
+    "last": "2f1b4cb9 Merge mem-share: what a lost WebGL context held is let go in the memory count (#197)"
+   },
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -4868,7 +4962,8 @@
    "first": "2026-11-24T00:40:11Z",
    "last": "2026-11-24T00:40:11Z",
    "example": "FAIL story3 FAIL pacing: walker 1512 at (455.4, -1298) on line 2094: 23.9 m walked, 3.5 m from where it began, 2 turns in 30 s, 2 windows running, frame 7;error: pacing: 1 of the crowd walked to and fro (walker 1512 at (455.4, -1298), frame 7)   (see /home/runner/work/_temp/check/story3.log; STILLS=",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -4883,7 +4978,8 @@
    "first": "2026-11-24T00:40:11Z",
    "last": "2026-11-24T00:40:11Z",
    "example": "FAIL walk   390x844: FAIL Ren thanked, he does not walk off (no clear way 14 or 26 m from his corner);FAIL 1   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -4902,9 +4998,9 @@
     "passed": "d7fed643db",
     "at": "2026-11-24T01:37:00Z",
     "commits": 2,
-    "last": "d7fed643 Merge budget-lift-206: frame 4's phone triangles set again for the lift ride's spread (main red on budget1)",
-    "back": 0
-   }
+    "last": "d7fed643 Merge budget-lift-206: frame 4's phone triangles set again for the lift ride's spread (main red on budget1)"
+   },
+   "relapses": 0
   },
   {
    "step": "audio",
@@ -4923,9 +5019,9 @@
     "passed": "0e8f00444b",
     "at": "2026-11-24T04:32:30Z",
     "commits": 27,
-    "last": "0e8f0044 Merge fix-gl-query: no program three.js has destroyed is asked after, main's storyp red on GL_INVALID_VALUE glG",
-    "back": 0
-   }
+    "last": "0e8f0044 Merge fix-gl-query: no program three.js has destroyed is asked after, main's storyp red on GL_INVALID_VALUE glG"
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -4944,9 +5040,9 @@
     "passed": "3a254a8411",
     "at": "2026-11-24T07:42:59Z",
     "commits": 62,
-    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)",
-    "back": 0
-   }
+    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)"
+   },
+   "relapses": 0
   },
   {
    "step": "story",
@@ -4965,9 +5061,9 @@
     "passed": "3a254a8411",
     "at": "2026-11-24T07:42:59Z",
     "commits": 4,
-    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)",
-    "back": 0
-   }
+    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)"
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -4986,9 +5082,9 @@
     "passed": "3a254a8411",
     "at": "2026-11-24T07:42:59Z",
     "commits": 4,
-    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)",
-    "back": 0
-   }
+    "last": "3a254a84 Merge fix-opening-hold: the opening's hold is waited for by the game's state, not 400 frames drawn (#197)"
+   },
+   "relapses": 0
   },
   {
    "step": "storyp",
@@ -5007,9 +5103,9 @@
     "passed": "e1369b7e0e",
     "at": "2026-11-24T09:40:17Z",
     "commits": 10,
-    "last": "e1369b7e Merge claude/deck-look-212: the west exit deck drawn as a deck, with its stairs and walkways down (#212)",
-    "back": 0
-   }
+    "last": "e1369b7e Merge claude/deck-look-212: the west exit deck drawn as a deck, with its stairs and walkways down (#212)"
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -5028,9 +5124,9 @@
     "passed": "0d8efa6b49",
     "at": "2026-11-24T10:54:09Z",
     "commits": 4,
-    "last": "0d8efa6b Merge fix-ask-queued: the first Stop's ask to walk counts where it waits behind another toast (#197)",
-    "back": 0
-   }
+    "last": "0d8efa6b Merge fix-ask-queued: the first Stop's ask to walk counts where it waits behind another toast (#197)"
+   },
+   "relapses": 0
   },
   {
    "step": "story",
@@ -5045,7 +5141,8 @@
    "first": "2026-11-24T12:37:44Z",
    "last": "2026-11-24T12:37:44Z",
    "example": "FAIL story  error: frame 1: the office has asked for the picture, and there is no button to raise the camera   (see /home/runner/work/_temp/check/story.log; STILLS=1 DRAW=30 tools/check.sh story for its pictures)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -5064,9 +5161,9 @@
     "passed": "e9c63cd9ee",
     "at": "2026-11-24T17:25:54Z",
     "commits": 2,
-    "last": "e9c63cd9 Merge pages-artifact-wait: Pages waits until the run lists its artifact, and tries the deploy once more",
-    "back": 0
-   }
+    "last": "e9c63cd9 Merge pages-artifact-wait: Pages waits until the run lists its artifact, and tries the deploy once more"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -5085,9 +5182,9 @@
     "passed": "7195ef299f",
     "at": "2026-11-24T18:28:48Z",
     "commits": 25,
-    "last": "7195ef29 Merge opendata-213: a hero level's posts are the lamps its build placed, the bus stand painted as the 2023 orth",
-    "back": 0
-   }
+    "last": "7195ef29 Merge opendata-213: a hero level's posts are the lamps its build placed, the bus stand painted as the 2023 orth"
+   },
+   "relapses": 0
   },
   {
    "step": "budgetm2",
@@ -5106,9 +5203,9 @@
     "passed": "9df107c690",
     "at": "2026-11-24T21:24:58Z",
     "commits": 11,
-    "last": "9df107c6 Merge gpu-watchdog: no GPU watchdog under a software renderer in the story's plays (#220)",
-    "back": 0
-   }
+    "last": "9df107c6 Merge gpu-watchdog: no GPU watchdog under a software renderer in the story's plays (#220)"
+   },
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -5127,9 +5224,9 @@
     "passed": "67badfc2a3",
     "at": "2026-11-24T23:24:52Z",
     "commits": 15,
-    "last": "67badfc2 Merge qa-film-finder: the guide's film hides the finder, whose patch lay on the dog",
-    "back": 0
-   }
+    "last": "67badfc2 Merge qa-film-finder: the guide's film hides the finder, whose patch lay on the dog"
+   },
+   "relapses": 0
   },
   {
    "step": "budgetm1",
@@ -5148,9 +5245,9 @@
     "passed": "1a27adf24b",
     "at": "2026-11-25T05:12:08Z",
     "commits": 5,
-    "last": "1a27adf2 Merge wall-gap: the chase camera pulls in wherever more than 3 cm of its line is past a solid (main red on ride",
-    "back": 0
-   }
+    "last": "1a27adf2 Merge wall-gap: the chase camera pulls in wherever more than 3 cm of its line is past a solid (main red on ride"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -5169,9 +5266,9 @@
     "passed": "7ef1929b12",
     "at": "2026-11-25T08:47:38Z",
     "commits": 2,
-    "last": "7ef1929b Merge crowd-split-220: the crowd's update split into simulation and drawing; the Worker for the unseen crowd me",
-    "back": 0
-   }
+    "last": "7ef1929b Merge crowd-split-220: the crowd's update split into simulation and drawing; the Worker for the unseen crowd me"
+   },
+   "relapses": 0
   },
   {
    "step": "storyl",
@@ -5190,9 +5287,9 @@
     "passed": "565fa69a20",
     "at": "2026-11-25T09:36:05Z",
     "commits": 5,
-    "last": "565fa69a Merge trunk-reach-233: a trunk that would fill the chase view is come in front of, and the story play fails on ",
-    "back": 0
-   }
+    "last": "565fa69a Merge trunk-reach-233: a trunk that would fill the chase view is come in front of, and the story play fails on "
+   },
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -5211,9 +5308,9 @@
     "passed": "7f1c0bc64b",
     "at": "2026-11-27T07:59:21Z",
     "commits": 7,
-    "last": "7f1c0bc6 Merge guide-gone: Hachi by you in a continued case's Stop, and a check that he is drawn near you (#157)",
-    "back": 0
-   }
+    "last": "7f1c0bc6 Merge guide-gone: Hachi by you in a continued case's Stop, and a check that he is drawn near you (#157)"
+   },
+   "relapses": 0
   },
   {
    "step": "storyl",
@@ -5232,9 +5329,9 @@
     "passed": "a414d2341f",
     "at": "2026-11-27T08:59:24Z",
     "commits": 5,
-    "last": "a414d234 Merge fix-nagi-helped-talk: Nagi speaks once helped up, whatever story is under way; the walk line's wall under",
-    "back": 0
-   }
+    "last": "a414d234 Merge fix-nagi-helped-talk: Nagi speaks once helped up, whatever story is under way; the walk line's wall under"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -5253,9 +5350,9 @@
     "passed": "a414d2341f",
     "at": "2026-11-27T08:59:24Z",
     "commits": 5,
-    "last": "a414d234 Merge fix-nagi-helped-talk: Nagi speaks once helped up, whatever story is under way; the walk line's wall under",
-    "back": 0
-   }
+    "last": "a414d234 Merge fix-nagi-helped-talk: Nagi speaks once helped up, whatever story is under way; the walk line's wall under"
+   },
+   "relapses": 0
   },
   {
    "step": "signs",
@@ -5270,7 +5367,8 @@
    "first": "2026-11-27T23:53:45Z",
    "last": "2026-11-27T23:53:45Z",
    "example": "FAIL signs    COVERED scramble_x_print: 20% of a 10 m2 face at (498.8, -1156.5, 16.3) by yl_yl_wall   (see /home/runner/work/_temp/check/signclear.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -5285,7 +5383,8 @@
    "first": "2026-11-28T00:06:18Z",
    "last": "2026-11-28T00:06:18Z",
    "example": "FAIL walk   800x500, its third part: page.evaluate: TypeError: Cannot read properties of undefined (reading '0')   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -5300,7 +5399,8 @@
    "first": "2026-11-28T00:06:18Z",
    "last": "2026-11-28T00:06:18Z",
    "example": "FAIL walk   390x844: page.evaluate: TypeError: Cannot read properties of undefined (reading '0')   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -5319,9 +5419,9 @@
     "passed": "37b4cd1d19",
     "at": "2026-11-28T00:29:57Z",
     "commits": 2,
-    "last": "37b4cd1d Merge ride-split: the ride check in two parts, a runner each (#250)",
-    "back": 0
-   }
+    "last": "37b4cd1d Merge ride-split: the ride check in two parts, a runner each (#250)"
+   },
+   "relapses": 0
   },
   {
    "step": "budget3",
@@ -5336,7 +5436,8 @@
    "first": "2026-11-28T00:41:40Z",
    "last": "2026-11-28T00:41:40Z",
    "example": "FAIL budget3 error: frame 7's after: someone of the crowd in front of the lens (walker 44 4.9 m ahead, 1.65 m off the axis)   (see /home/runner/work/_temp/check/budget3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -5351,7 +5452,8 @@
    "first": "2026-11-28T02:15:50Z",
    "last": "2026-11-28T02:15:50Z",
    "example": "FAIL walk   800x500, its third part: FAIL seated, the car: sunk in the seat: 0.089 m, 11 readings;FAIL seated, the car: L Foot under the floor: 0.143 m, 17 readings   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -5366,7 +5468,8 @@
    "first": "2026-11-28T03:04:36Z",
    "last": "2026-11-28T03:04:36Z",
    "example": "FAIL story3 FAIL clip sunk: Hayase Sumiko \u65e9\u702c\u6f84\u5b50 / L Foot, 0.072 m deep (floor 15.10), at frame 7 after , (359.4, -983, 15.1), 139 frames;error: frame 7's rain: a rim 0.52 m inside another canopy: #87 R_Male_Adult_05_m008 (far copy, standing on footway 3244, leaning 7 deg) at 364.73, -980.05, 7.61   (",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget3",
@@ -5381,7 +5484,8 @@
    "first": "2026-11-28T03:04:36Z",
    "last": "2026-11-28T03:04:36Z",
    "example": "FAIL budget3 FAIL clip sunk: Hayase Sumiko \u65e9\u702c\u6f84\u5b50 / L Foot, 0.073 m deep (floor 15.10), at frame 7 after , (359.4, -983, 15.1), 228 frames;error: clip: 1 cases of a body in another or a foot off its floor (Hayase Sumiko \u65e9\u702c\u6f84\u5b50 / L Foot)   (see /home/runner/work/_temp/check/budget3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budgetm3",
@@ -5400,9 +5504,9 @@
     "passed": "e3183ab13e",
     "at": "2026-11-28T03:57:38Z",
     "commits": 5,
-    "last": "e3183ab1 Merge crowd-whole-174: who is whole goes by what the eye resolves, a head over 30 px on the screen, the frame's",
-    "back": 0
-   }
+    "last": "e3183ab1 Merge crowd-whole-174: who is whole goes by what the eye resolves, a head over 30 px on the screen, the frame's"
+   },
+   "relapses": 0
   },
   {
    "step": "storyl",
@@ -5421,9 +5525,9 @@
     "passed": "473a8c63d6",
     "at": "2026-11-28T04:37:01Z",
     "commits": 11,
-    "last": "473a8c63 Merge crosswalk-wedges: each crossing bar stretched whole about its own middle, in the plane it was laid in",
-    "back": 0
-   }
+    "last": "473a8c63 Merge crosswalk-wedges: each crossing bar stretched whole about its own middle, in the plane it was laid in"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -5442,9 +5546,9 @@
     "passed": "e0a67251a4",
     "at": "2026-11-28T05:46:58Z",
     "commits": 7,
-    "last": "e0a67251 Merge finder-room: frame 7's after counts the crowd in the lens's own picture, not a cone (#232)",
-    "back": 0
-   }
+    "last": "e0a67251 Merge finder-room: frame 7's after counts the crowd in the lens's own picture, not a cone (#232)"
+   },
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -5463,9 +5567,9 @@
     "passed": "e0a67251a4",
     "at": "2026-11-28T05:46:58Z",
     "commits": 7,
-    "last": "e0a67251 Merge finder-room: frame 7's after counts the crowd in the lens's own picture, not a cone (#232)",
-    "back": 0
-   }
+    "last": "e0a67251 Merge finder-room: frame 7's after counts the crowd in the lens's own picture, not a cone (#232)"
+   },
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -5480,7 +5584,8 @@
    "first": "2026-11-28T05:27:59Z",
    "last": "2026-11-28T05:27:59Z",
    "example": "FAIL story3 error: 7-rain-5s: the story's helicopter held out of sight in a frame that does not fly ({\"asked\":true,\"real\":true,\"warmed\":false,\"worn\":false,\"kids\":1,\"on\":fal;error: 7-rain-10s: the story's helicopter held out of sight in a frame that does not fly ({\"asked\":true,\"real\":true,\"warmed\":fa",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -5495,7 +5600,8 @@
    "first": "2026-11-28T05:38:54Z",
    "last": "2026-11-28T05:38:54Z",
    "example": "FAIL story3 error: 7-print-speaks: the story's helicopter held out of sight in a frame that does not fly ({\"asked\":false,\"real\":true,\"warmed\":true,\"worn\":true,\"kids\":1,\"on\"   (see /home/runner/work/_temp/check/story3.log; STILLS=1 DRAW=30 tools/check.sh story3 for its pictures)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "storyp",
@@ -5514,9 +5620,9 @@
     "passed": "494758086e",
     "at": "2026-11-28T07:14:00Z",
     "commits": 11,
-    "last": "49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on both tiers, by letting go of what no frame there sh",
-    "back": 0
-   }
+    "last": "49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on both tiers, by letting go of what no frame there sh"
+   },
+   "relapses": 0
   },
   {
    "step": "storyl",
@@ -5535,9 +5641,9 @@
     "passed": "272ce15f91",
     "at": "2026-11-28T08:40:04Z",
     "commits": 3,
-    "last": "272ce15f Merge fix-hold-you: skin read on the CPU as the GPU skins it, and what is worn on the trunk is not the torso (#",
-    "back": 0
-   }
+    "last": "272ce15f Merge fix-hold-you: skin read on the CPU as the GPU skins it, and what is worn on the trunk is not the torso (#"
+   },
+   "relapses": 0
   },
   {
    "step": "audio",
@@ -5552,7 +5658,8 @@
    "first": "2026-11-28T12:52:14Z",
    "last": "2026-11-28T12:52:14Z",
    "example": "FAIL audio    FAIL web/game/game.js:4954: an AudioContext made, which a phone's audio thread would wait on (docs/SOUND.md);FAIL 1   (see /home/runner/work/_temp/check/audio_thread.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budgetm1",
@@ -5571,9 +5678,9 @@
     "passed": "61e04c87d0",
     "at": "2026-11-28T15:53:30Z",
     "commits": 5,
-    "last": "61e04c87 Merge drop-stills: the title drop's still holds the card on the screen while it is taken",
-    "back": 0
-   }
+    "last": "61e04c87 Merge drop-stills: the title drop's still holds the card on the screen while it is taken"
+   },
+   "relapses": 0
   },
   {
    "step": "budgetm1",
@@ -5592,9 +5699,9 @@
     "passed": "7e5d54c651",
     "at": "2026-11-28T19:16:38Z",
     "commits": 6,
-    "last": "7e5d54c6 Merge stop-letgo: a check that nothing of a Stop hangs once time runs, and a phone's walk step never says Esc",
-    "back": 0
-   }
+    "last": "7e5d54c6 Merge stop-letgo: a check that nothing of a Stop hangs once time runs, and a phone's walk step never says Esc"
+   },
+   "relapses": 0
   },
   {
    "step": "hold",
@@ -5609,7 +5716,8 @@
    "first": "2026-11-28T21:35:32Z",
    "last": "2026-11-28T21:35:32Z",
    "example": "FAIL hold     CHANGE walker 307 R_Female_Adult_06 8.6 m (147 px): whole 125,89,130, far copy 144,111,137 (30);FAIL 1 walkers change colour from their far copy to whole   (see /home/runner/work/_temp/check/crowd_colour.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -5624,7 +5732,8 @@
    "first": "2026-11-28T21:35:32Z",
    "last": "2026-11-28T21:35:32Z",
    "example": "FAIL story3 frame 7: textures, MB 1293.9 over 1290 at end-walk-away; GPU memory, MB 1502.3 over 1502 at end-walk-away;two ways out: draw less in that beat on the desktop tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> desktop)   (se",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -5639,7 +5748,8 @@
    "first": "2026-11-28T21:35:32Z",
    "last": "2026-11-28T21:35:32Z",
    "example": "FAIL story1 frame 1: textures, MB 1299.9 over 1276 at 1-said-stop-talk-sumiko; GPU memory, MB 1509.4 over 1489 at 1-print-developing;two ways out: draw less in that beat on the desktop tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl>",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget3",
@@ -5654,7 +5764,8 @@
    "first": "2026-11-28T22:21:27Z",
    "last": "2026-11-28T22:21:27Z",
    "example": "FAIL budget3 FAIL clip hold: walker (Female_Adult_06) / R forearm, 0.039 m deep (at (-0.12, 0.92, -0.07) from the feet), at frame 1 dressed , (375.83, -1009.88, 15.06), 5 fr;error: clip: 1 cases of a body in another or a foot off its floor (walker (Female_Adult_06) / R forearm)   (see /home/runner/w",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "seams",
@@ -5669,7 +5780,8 @@
    "first": "2026-11-28T22:23:27Z",
    "last": "2026-11-28T22:23:27Z",
    "example": "FAIL seams    FAIL web/game/game.js asks the hud for OEI18n.overlay, which its contract does not offer: add it to contracts/parts.json (python3 tools/seams.py --wri;FAIL web/game/story.js asks the hud for OEI18n.t, which its contract does not offer: add it to contracts/parts.json (python3 tools/seam",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "i18n",
@@ -5684,7 +5796,8 @@
    "first": "2026-11-28T22:23:27Z",
    "last": "2026-11-28T22:23:27Z",
    "example": "FAIL i18n     FAIL zh: no value for 'ui.game_stage.blue_hour_the_shibuya';FAIL zh: no value for 'ui.g.photo.photo_mode'   (see /home/runner/work/_temp/check/i18n.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "seams",
@@ -5699,7 +5812,8 @@
    "first": "2026-11-28T22:33:52Z",
    "last": "2026-11-28T22:33:52Z",
    "example": "FAIL seams    FAIL web/game/game.js asks the hud for OEI18n.lang, which its contract does not offer: add it to contracts/parts.json (python3 tools/seams.py --write);FAIL web/game/game.js asks the hud for OEI18n.name, which its contract does not offer: add it to contracts/parts.json (python3 tools/se",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "i18n",
@@ -5714,7 +5828,8 @@
    "first": "2026-11-28T22:33:52Z",
    "last": "2026-11-28T22:33:52Z",
    "example": "FAIL i18n     FAIL web/game/objective.js asks for 'hud.route.no_goal', which en.json lacks;FAIL web/game/objective.js asks for 'hud.route.none', which en.json lacks   (see /home/runner/work/_temp/check/i18n.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -5729,7 +5844,8 @@
    "first": "2026-11-28T22:33:52Z",
    "last": "2026-11-28T22:33:52Z",
    "example": "FAIL story1 error: the first Stop: standing still, the player was not asked again to walk: {\"asked\":1,\"beat\":\"seek\",\"keys\":true,\"beat2\":true,\"joy\":true,\"toast\":\"\",\"next\":\"d   (see /home/runner/work/_temp/check/story1.log; STILLS=1 DRAW=30 tools/check.sh story1 for its pictures)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget3",
@@ -5744,7 +5860,8 @@
    "first": "2026-11-28T22:33:52Z",
    "last": "2026-11-28T22:33:52Z",
    "example": "FAIL budget3 error: the last card does not say how the case was worked: \"story.worked.title17:53dyn.story.file.said_no_print17:53story.file.said_ok17:53s\"   (see /home/runner/work/_temp/check/budget3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -5759,7 +5876,8 @@
    "first": "2026-11-28T22:33:52Z",
    "last": "2026-11-28T22:33:52Z",
    "example": "FAIL story3 error: the last card does not say how the case was worked: \"story.worked.title17:53dyn.story.file.said_no_print17:53story.file.said_ok17:53s\"   (see /home/runner/work/_temp/check/story3.log; STILLS=1 DRAW=30 tools/check.sh story3 for its pictures)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -5774,7 +5892,8 @@
    "first": "2026-11-28T22:33:52Z",
    "last": "2026-11-28T22:33:52Z",
    "example": "FAIL budget1 error: the first Stop: standing still, the player was not asked again to walk: {\"asked\":1,\"beat\":\"seek\",\"keys\":true,\"beat2\":true,\"joy\":true,\"toast\":\"\",\"next\":\"d   (see /home/runner/work/_temp/check/budget1.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -5789,7 +5908,8 @@
    "first": "2026-11-29T00:36:30Z",
    "last": "2026-11-29T00:36:30Z",
    "example": "FAIL budget1 FAIL stuck {\"phase\":\"go\",\"beat\":\"job\",\"fi\":0,\"t\":0,\"left\":7,\"dlg\":true,\"choices\":[],\"goal\":\"The north-west kerb, across the road. One photograph of it, at 17:14;FAIL the last card was not reached {\"phase\":\"go\",\"beat\":\"job\",\"fi\":0,\"t\":0,\"left\":7,\"dlg\":true,\"choices\":[],\"goal\":\"The north-",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "i18n",
@@ -5804,7 +5924,8 @@
    "first": "2026-11-29T01:43:08Z",
    "last": "2026-11-29T01:43:08Z",
    "example": "FAIL i18n   zh-phone: talk: past the screen: small \"\u6da9\u8c37 \u00b7 10\u670810\u65e5 \u00b7 \u65e5\u843d\u4e4b\u540e\" (-12..110 of 390);zh-phone: talk: past the screen: div.ov-cap \"\u636e\u8bf4\u6700\u62e5\u6324\u7684\u65f6\u5019\uff0c\u4e00\u6b21\u7eff\u706f\u5c31\u6709\u4e09\u5343\u4eba\u4ece\u8fd9\u91cc\u8d70\u8fc7\u3002\u81ea196\" (-12..364 of 390)   (see /home/runner/work/_temp/check/i18n.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -5823,9 +5944,9 @@
     "passed": "9107eca225",
     "at": "2026-11-29T05:16:07Z",
     "commits": 2,
-    "last": "9107eca2 Merge toast-under: a notice stays under the goal as the goal grows (main red, run 687)",
-    "back": 0
-   }
+    "last": "9107eca2 Merge toast-under: a notice stays under the goal as the goal grows (main red, run 687)"
+   },
+   "relapses": 0
   },
   {
    "step": "story",
@@ -5844,9 +5965,9 @@
     "passed": "f077f1ce38",
     "at": "2026-11-29T05:58:48Z",
     "commits": 6,
-    "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as",
-    "back": 0
-   }
+    "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as"
+   },
+   "relapses": 0
   },
   {
    "step": "storyl",
@@ -5865,9 +5986,9 @@
     "passed": "9107eca225",
     "at": "2026-11-29T05:16:07Z",
     "commits": 2,
-    "last": "9107eca2 Merge toast-under: a notice stays under the goal as the goal grows (main red, run 687)",
-    "back": 0
-   }
+    "last": "9107eca2 Merge toast-under: a notice stays under the goal as the goal grows (main red, run 687)"
+   },
+   "relapses": 0
   },
   {
    "step": "storyp",
@@ -5886,9 +6007,9 @@
     "passed": "9107eca225",
     "at": "2026-11-29T05:16:07Z",
     "commits": 2,
-    "last": "9107eca2 Merge toast-under: a notice stays under the goal as the goal grows (main red, run 687)",
-    "back": 0
-   }
+    "last": "9107eca2 Merge toast-under: a notice stays under the goal as the goal grows (main red, run 687)"
+   },
+   "relapses": 0
   },
   {
    "step": "budgetm2",
@@ -5907,9 +6028,9 @@
     "passed": "9f27eac66e",
     "at": "2026-11-29T12:28:20Z",
     "commits": 2,
-    "last": "9f27eac6 Merge license: the project under MIT, its data and assets under their own licences",
-    "back": 0
-   }
+    "last": "9f27eac6 Merge license: the project under MIT, its data and assets under their own licences"
+   },
+   "relapses": 0
   },
   {
    "step": "seams",
@@ -5924,7 +6045,8 @@
    "first": "2026-11-29T12:40:09Z",
    "last": "2026-11-29T12:40:09Z",
    "example": "FAIL seams    FAIL window.OESmallStats (web/gltf.js) is offered by no part's contract   (see /home/runner/work/_temp/check/seams.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story",
@@ -5943,9 +6065,9 @@
     "passed": "8f53b5e560",
     "at": "2026-11-29T16:38:05Z",
     "commits": 3,
-    "last": "8f53b5e5 Merge first-call: frame 1's camera is the player's once the office names the kerb (docs/UX.md F6)",
-    "back": 0
-   }
+    "last": "8f53b5e5 Merge first-call: frame 1's camera is the player's once the office names the kerb (docs/UX.md F6)"
+   },
+   "relapses": 0
   },
   {
    "step": "storyp",
@@ -5960,7 +6082,8 @@
    "first": "2026-11-29T14:34:09Z",
    "last": "2026-11-29T14:34:09Z",
    "example": "FAIL storyp error: into-7-go-approach-hayase-sumiko: the goal drawn over other words: #g-story-slip \"Entered in the fileYou gave her the sentence the b\" at 17,80,373,187, t   (see /home/runner/work/_temp/check/storyp.log; STILLS=1 tools/check.sh storyp for its pictures)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -5975,7 +6098,8 @@
    "first": "2026-11-29T16:32:38Z",
    "last": "2026-11-29T16:32:38Z",
    "example": "FAIL story1 error: 4-stop: the glass blacks out what is behind it: 0.30 times as light with it (0.7 to 3; issue 203);error: 4-stop: the glass blacks out what is behind it   (see /home/runner/work/_temp/check/story1.log; STILLS=1 DRAW=30 tools/check.sh story1 for its pictures)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story",
@@ -5994,9 +6118,9 @@
     "passed": "f4d597eb02",
     "at": "2026-11-29T19:26:21Z",
     "commits": 2,
-    "last": "f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, is said in words; no compass point in the goal (doc",
-    "back": 0
-   }
+    "last": "f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, is said in words; no compass point in the goal (doc"
+   },
+   "relapses": 0
   },
   {
    "step": "budgetm1",
@@ -6015,9 +6139,9 @@
     "passed": "f4d597eb02",
     "at": "2026-11-29T19:26:21Z",
     "commits": 2,
-    "last": "f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, is said in words; no compass point in the goal (doc",
-    "back": 0
-   }
+    "last": "f4d597eb Merge first-nudge: frame 1's camera, offered and not taken, is said in words; no compass point in the goal (doc"
+   },
+   "relapses": 0
   },
   {
    "step": "story2",
@@ -6032,7 +6156,8 @@
    "first": "2026-11-29T18:42:28Z",
    "last": "2026-11-29T18:42:28Z",
    "example": "FAIL story2 frame 5: textures, MB 1398.6 over 1383 at 5-flight-home;two ways out: draw less in that beat on the desktop tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> desktop)   (see /home/runner/work/_temp/check/story2-budget.txt)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6047,7 +6172,8 @@
    "first": "2026-11-29T19:51:44Z",
    "last": "2026-11-29T19:51:44Z",
    "example": "FAIL walk   800x500, its third part: FAIL SKY GATE's hall is not drawn round you in its lobby ({\"state\":\"loading\",\"shown\":false,\"feet\":0,\"floor\":15.83});FAIL 1   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budgetm2",
@@ -6066,9 +6192,9 @@
     "passed": "c0056383b2",
     "at": "2026-11-29T23:37:59Z",
     "commits": 6,
-    "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)",
-    "back": 0
-   }
+    "last": "c0056383 Merge who-portraits: who you play opens on its two portraits (docs/UX.md E1, #270)"
+   },
+   "relapses": 0
   },
   {
    "step": "budgetm3",
@@ -6087,9 +6213,9 @@
     "passed": "cf509450b1",
     "at": "2026-11-30T01:37:33Z",
     "commits": 9,
-    "last": "cf509450 Merge stall4: first reads share the main thread behind the title only, and a resting warm-up comes out at the t",
-    "back": 0
-   }
+    "last": "cf509450 Merge stall4: first reads share the main thread behind the title only, and a resting warm-up comes out at the t"
+   },
+   "relapses": 0
   },
   {
    "step": "budgetm3",
@@ -6108,9 +6234,9 @@
     "passed": "cf509450b1",
     "at": "2026-11-30T01:37:33Z",
     "commits": 3,
-    "last": "cf509450 Merge stall4: first reads share the main thread behind the title only, and a resting warm-up comes out at the t",
-    "back": 0
-   }
+    "last": "cf509450 Merge stall4: first reads share the main thread behind the title only, and a resting warm-up comes out at the t"
+   },
+   "relapses": 0
   },
   {
    "step": "budget3",
@@ -6125,7 +6251,8 @@
    "first": "2026-11-30T02:01:56Z",
    "last": "2026-11-30T02:01:56Z",
    "example": "FAIL budget3 error: into-7-go-approach-npc-aoi: the goal drawn over other words: #g-story-slip \"Entered in the fileYou gave her the sentence the b\" at 17,142,373,249, the go   (see /home/runner/work/_temp/check/budget3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "guide",
@@ -6144,9 +6271,9 @@
     "passed": "fab77f2340",
     "at": "2026-11-30T03:37:22Z",
     "commits": 8,
-    "last": "fab77f23 Merge upright: the night promo's upright cut and its tools (tools and docs only)",
-    "back": 0
-   }
+    "last": "fab77f23 Merge upright: the night promo's upright cut and its tools (tools and docs only)"
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -6165,9 +6292,9 @@
     "passed": "5ff81d0a69",
     "at": "2026-11-30T11:30:50Z",
     "commits": 6,
-    "last": "5ff81d0a Merge promo-dive: the night promo opens on the dive, the train opening cut at the owner's word (tools and docs ",
-    "back": 0
-   }
+    "last": "5ff81d0a Merge promo-dive: the night promo opens on the dive, the train opening cut at the owner's word (tools and docs "
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -6186,9 +6313,9 @@
     "passed": "db2ddb896f",
     "at": "2026-11-30T20:06:29Z",
     "commits": 2,
-    "last": "db2ddb89 Merge slip-phone: a goal drawn over the file's slip says how the slip was placed (run 869)",
-    "back": 0
-   }
+    "last": "db2ddb89 Merge slip-phone: a goal drawn over the file's slip says how the slip was placed (run 869)"
+   },
+   "relapses": 0
   },
   {
    "step": "i18n",
@@ -6203,7 +6330,8 @@
    "first": "2026-12-03T11:44:18Z",
    "last": "2026-12-03T11:44:18Z",
    "example": "FAIL i18n     FAIL shibuya: walk.koban.note ('The police box at the corner of the square, Shibuy') reads as a sentence and is not placed as words: if it is shown to   (see /home/runner/work/_temp/check/i18ntext.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "voice",
@@ -6218,7 +6346,8 @@
    "first": "2026-12-03T11:44:18Z",
    "last": "2026-12-03T11:44:18Z",
    "example": "FAIL voice    FAIL cities/shibuya/city.json: walk.koban.note: \"OSM\" in: The police box at the corner of the square, Shibuya Ekimae Koban (OSM amenity=police; the he;FAIL web/data/shibuya/game.json: walk.koban.note: \"OSM\" in: The police box at the corner of the square, Shibuya Ekimae Koban (OSM ameni",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6233,7 +6362,8 @@
    "first": "2026-12-03T22:47:30Z",
    "last": "2026-12-03T22:47:30Z",
    "example": "FAIL walk   800x500, its third part: FAIL a fare: the meter \"\u8cc3\u8d70Hired\u5272\u5897\u00a5500Shibuya Hikarie470 mSmooth\", the line {\"key\":\"\",\"at\":82.99859999999762,\"pts\":null,\"fail\":false,\"n\":0,\"ferry\":null};FAIL SKY GATE's hall is not drawn round you in its lobby ({\"state\":\"idle\",\"shown\":false,\"feet\":-0.005,\"floor\":1",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6248,7 +6378,8 @@
    "first": "2026-12-03T23:14:06Z",
    "last": "2026-12-03T23:14:06Z",
    "example": "FAIL walk   800x500, its third part: FAIL on the walk, no share cycle to take (no room beside it)   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6263,7 +6394,8 @@
    "first": "2026-12-03T23:14:06Z",
    "last": "2026-12-03T23:14:06Z",
    "example": "FAIL walk   390x844: FAIL on the walk, no share cycle to take (no room beside it)   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6278,7 +6410,8 @@
    "first": "2026-12-03T23:16:04Z",
    "last": "2026-12-03T23:16:04Z",
    "example": "FAIL walk   390x844: FAIL beside a car standing in the traffic, it was not made ready ([{\"key\":\"Car_Sedan|#f2f2f2|0\",\"ready\":true,\"driver\":true,\"why\":\"\"}])   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6293,7 +6426,8 @@
    "first": "2026-12-03T23:26:21Z",
    "last": "2026-12-03T23:26:21Z",
    "example": "FAIL walk   390x844: FAIL at the wheel of your car: the seat measure did not run (s.pts is not iterable     at seatsOf (<anonymous>:364:68));FAIL at the helicopter's stick: the seat measure did not run (s.pts is not iterable     at seatsOf (<anonymous>:364:68))   (see /home/runner/work/_temp/check/w",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6308,7 +6442,8 @@
    "first": "2026-12-03T23:26:21Z",
    "last": "2026-12-03T23:26:21Z",
    "example": "FAIL walk   800x500, its third part: FAIL at the wheel of your car: the seat measure did not run (s.pts is not iterable     at seatsOf (<anonymous>:364:68));FAIL at the helicopter's stick: the seat measure did not run (s.pts is not iterable     at seatsOf (<anonymous>:364:68))   (see /home/runner/wo",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -6323,7 +6458,8 @@
    "first": "2026-12-04T00:12:25Z",
    "last": "2026-12-04T00:12:25Z",
    "example": "FAIL ride   the street's regulars: FAIL Haru: no mark over them at six metres (off);FAIL Rie: not made near where the clock puts them, or never drawn ({\"id\":\"rie\",\"out\":false,\"x\":null,\"y\":null,\"z\":null,\"walking\":false,\"umbrella\":false,\"talking\";FAIL the rain: Haru is not under the eaves ({\"id\":\"haru",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6338,7 +6474,8 @@
    "first": "2026-12-04T00:12:25Z",
    "last": "2026-12-04T00:12:25Z",
    "example": "FAIL walk   800x500, its second part: FAIL Saki's talk: the box says \"\", answers not up   (see /home/runner/work/_temp/check/walk-800x500-2.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6353,7 +6490,8 @@
    "first": "2026-12-04T00:17:02Z",
    "last": "2026-12-04T00:17:02Z",
    "example": "FAIL walk   800x500, its first part: FAIL the fitting: H_Kagami_W_coat chosen on its card is not worn (H_Kagami_M)   (see /home/runner/work/_temp/check/walk-800x500-1.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -6368,7 +6506,8 @@
    "first": "2026-12-04T00:25:28Z",
    "last": "2026-12-04T00:25:28Z",
    "example": "FAIL ride   your car called: pageerror ReferenceError: Cannot access 'wet' before initialization   (see /home/runner/work/_temp/check/car-call.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6383,7 +6522,8 @@
    "first": "2026-12-04T00:25:28Z",
    "last": "2026-12-04T00:25:28Z",
    "example": "FAIL walk   800x500, its second part: page.evaluate: ReferenceError: Cannot access 'wet' before initialization   (see /home/runner/work/_temp/check/walk-800x500-2.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6398,7 +6538,8 @@
    "first": "2026-12-04T00:25:28Z",
    "last": "2026-12-04T00:25:28Z",
    "example": "FAIL walk   800x500, its third part: page.evaluate: ReferenceError: Cannot access 'wet' before initialization   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "then",
@@ -6413,7 +6554,8 @@
    "first": "2026-12-04T01:19:53Z",
    "last": "2026-12-04T01:19:53Z",
    "example": "FAIL then   1440x900: FAIL a second opening kept more: geometries 613 -> 613, textures 408 -> 417   (see /home/runner/work/_temp/check/then-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -6428,7 +6570,8 @@
    "first": "2026-12-04T01:19:53Z",
    "last": "2026-12-04T01:19:53Z",
    "example": "FAIL ride   the decks:    (see /home/runner/work/_temp/check/deck-drive.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6443,7 +6586,8 @@
    "first": "2026-12-04T01:48:15Z",
    "last": "2026-12-04T01:48:15Z",
    "example": "FAIL walk   800x500, its third part: SyntaxError: await is only valid in async functions and the top level bodies of modules   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "i18n",
@@ -6458,7 +6602,8 @@
    "first": "2026-12-04T01:52:38Z",
    "last": "2026-12-04T01:52:38Z",
    "example": "FAIL i18n     FAIL en.json has 'online.leave', which nothing asks for (a key built in code starts with dyn.);FAIL en.json has 'online.menu.label', which nothing asks for (a key built in code starts with dyn.)   (see /home/runner/work/_temp/check/i18n.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6473,7 +6618,8 @@
    "first": "2026-12-04T01:52:38Z",
    "last": "2026-12-04T01:52:38Z",
    "example": "FAIL walk   800x500, its first part: FAIL something unseen lies over the walk's buttons: undefined under game-gl in game-stage   (see /home/runner/work/_temp/check/walk-800x500-1.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -6488,7 +6634,8 @@
    "first": "2026-12-04T02:51:49Z",
    "last": "2026-12-04T02:51:49Z",
    "example": "FAIL ride   a fare: FAIL a bump did not cost the ride (0.95 -> 0.95);FAIL a red light run under the koban's eye, with a fare aboard: nothing said of it (\"\u3044\u3044\u904b\u8ee2\u3060\u3002\u4e8c\u7a2e\u514d\u8a31\u3001\u6301\u3063\u3066\u308b\u3060\u308d\u3046\uff1f\u304a\u91e3\u308a\u306f\u3068\u3063;FAIL after a bump and a red light the passenger still left the change (good, \u00a5500)   (see /home/runner/work/_temp/check/",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "then",
@@ -6503,7 +6650,8 @@
    "first": "2026-12-04T02:52:53Z",
    "last": "2026-12-04T02:52:53Z",
    "example": "FAIL then   1440x900: FAIL the last of three openings kept [21,0,4]   (see /home/runner/work/_temp/check/then-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -6518,7 +6666,8 @@
    "first": "2026-12-04T07:24:31Z",
    "last": "2026-12-04T07:24:31Z",
    "example": "FAIL ride   the street's regulars: FAIL a few stop for Haru: they never gathered ({\"kind\":\"crowd\",\"ph\":\"leave\",\"held\":false,\"thing\":\"\",\"x\":null,\"y\":null,\"item\":null,\"lent\":2,\"bark\":\"\",\"said\":\"Exc   (see /home/runner/work/_temp/check/locals.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -6533,7 +6682,8 @@
    "first": "2026-12-04T12:11:43Z",
    "last": "2026-12-04T12:11:43Z",
    "example": "FAIL roads  the Scramble's flow: FAIL junction 801: its main arms' queues away at a median 7.5 s a car (6 at most)   (see /home/runner/work/_temp/check/roads-flow.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "hold",
@@ -6548,7 +6698,8 @@
    "first": "2026-12-04T15:31:34Z",
    "last": "2026-12-04T15:31:34Z",
    "example": "FAIL hold     CHANGE walker 264 R_Female_Adult_01_khaki 8.1 m (156 px): whole 186,160,119, far copy 161,143,110 (32);FAIL 1 walkers change colour from their far copy to whole   (see /home/runner/work/_temp/check/crowd_colour.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "closing",
@@ -6563,7 +6714,8 @@
    "first": "2026-12-04T15:31:34Z",
    "last": "2026-12-04T15:31:34Z",
    "example": "FAIL closing  Error: Cannot find module 'playwright'   (see /home/runner/work/_temp/check/closing.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "mem",
@@ -6578,7 +6730,8 @@
    "first": "2026-12-04T15:56:45Z",
    "last": "2026-12-04T15:56:45Z",
    "example": "FAIL mem    FAIL a stopped browser held its close 30149 ms   (see /home/runner/work/_temp/check/closing.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk3",
@@ -6593,7 +6746,8 @@
    "first": "2026-12-04T15:59:46Z",
    "last": "2026-12-04T15:59:46Z",
    "example": "FAIL walk3 (no FAIL line: ##[error]Process completed with exit code 1.)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budgetm1",
@@ -6612,9 +6766,9 @@
     "passed": "28990de46f",
     "at": "2026-12-04T21:23:22Z",
     "commits": 12,
-    "last": "28990de4 Merge locals-memory: Saki has a word for every deed she remembers, and the street's happenings begin and are an",
-    "back": 0
-   }
+    "last": "28990de4 Merge locals-memory: Saki has a word for every deed she remembers, and the street's happenings begin and are an"
+   },
+   "relapses": 0
   },
   {
    "step": "budget3",
@@ -6633,9 +6787,9 @@
     "passed": "17d5d78ae0",
     "at": "2026-12-05T00:00:46Z",
     "commits": 4,
-    "last": "17d5d78a Merge far-tone: every passer-by's far copy in their whole figure's tone, wound as its normals face, its limbs k",
-    "back": 0
-   }
+    "last": "17d5d78a Merge far-tone: every passer-by's far copy in their whole figure's tone, wound as its normals face, its limbs k"
+   },
+   "relapses": 0
   },
   {
    "step": "reach",
@@ -6650,7 +6804,8 @@
    "first": "2026-12-04T21:28:42Z",
    "last": "2026-12-04T21:28:42Z",
    "example": "FAIL reach    FAIL hold runs tools/far_tone.js, not in its harness (tools/check_cache.py HARNESS);FAIL reach    1 rules   (see /home/runner/work/_temp/check/reach.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pmrem",
@@ -6665,7 +6820,8 @@
    "first": "2026-12-05T02:52:34Z",
    "last": "2026-12-05T02:52:34Z",
    "example": "FAIL pmrem    FAIL web/game/karaoke.js:71: a PMREMGenerator of its own: the world's (web/world.js pmrem) lets its blur target go once a map is made; use it   (see /home/runner/work/_temp/check/pmrem.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -6680,7 +6836,8 @@
    "first": "2026-12-05T03:02:19Z",
    "last": "2026-12-05T03:02:19Z",
    "example": "FAIL ride   the karaoke box and the ramen counter: FAIL the ramen's door is not on its building's front as drawn (the front [null,null,null,null] m out from the door: )   (see /home/runner/work/_temp/check/sitdown.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -6695,7 +6852,8 @@
    "first": "2026-12-05T03:03:17Z",
    "last": "2026-12-05T03:03:17Z",
    "example": "FAIL ride   the walk's purse on 1440x900: FAIL purse harness: locator.click: Timeout 30000ms exceeded.   (see /home/runner/work/_temp/check/purse-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ctx",
@@ -6710,7 +6868,8 @@
    "first": "2026-12-05T03:03:17Z",
    "last": "2026-12-05T03:03:17Z",
    "example": "FAIL ctx    phone on the walk: no script error from what the phone let go of (TypeError: Cannot read properties of null (reading '0')); 1   (see /home/runner/work/_temp/check/ctx_beats.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6725,7 +6884,8 @@
    "first": "2026-12-05T03:03:17Z",
    "last": "2026-12-05T03:03:17Z",
    "example": "FAIL walk   800x500, its third part: FAIL stopped beside someone hailing, they did not get in (null)   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "i18n",
@@ -6740,7 +6900,8 @@
    "first": "2026-12-05T03:03:17Z",
    "last": "2026-12-05T03:03:17Z",
    "example": "FAIL i18n   zh-phone: pageerror TypeError: Cannot read properties of null (reading '0');zh-phone: the walk has no first talk in 450 s   (see /home/runner/work/_temp/check/i18n.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "audio",
@@ -6755,7 +6916,8 @@
    "first": "2026-12-05T03:03:17Z",
    "last": "2026-12-05T03:03:17Z",
    "example": "FAIL audio  a phone's opening, the walk's: pageerror: TypeError: Cannot read properties of null (reading '0')   (see /home/runner/work/_temp/check/opening_audio_walk.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "hold",
@@ -6770,7 +6932,8 @@
    "first": "2026-12-05T03:03:17Z",
    "last": "2026-12-05T03:03:17Z",
    "example": "FAIL hold   FAIL page.evaluate: TypeError: Cannot read properties of null (reading 'slice')   (see /home/runner/work/_temp/check/far_tone_390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "hold",
@@ -6785,7 +6948,8 @@
    "first": "2026-12-05T03:03:17Z",
    "last": "2026-12-05T03:03:17Z",
    "example": "FAIL hold   FAIL pageerror: TypeError: Cannot read properties of null (reading '0');FAIL 0 walkers change colour from their far copy to whole   (see /home/runner/work/_temp/check/crowd_colour.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budgetm3",
@@ -6804,9 +6968,9 @@
     "passed": "87ace827d3",
     "at": "2026-12-05T05:31:35Z",
     "commits": 5,
-    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)",
-    "back": 0
-   }
+    "last": "87ace827 Merge cam-ceiling: the passage's corridor cut square at its mouths in cam_ceiling (main's ride1, two red runs)"
+   },
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -6821,7 +6985,8 @@
    "first": "2026-12-05T04:33:44Z",
    "last": "2026-12-05T04:33:44Z",
    "example": "FAIL ride   the karaoke box and the ramen counter: FAIL the bowl did not come ({\"nbHip\":0.75,\"phase\":\"sit\",\"dish\":\"tamago\",\"bites\":0,\"said\":null,\"chef\":true,\"neighbour\":true,\"bowl\":false,\"rain\":false})   (see /home/runner/work/_temp/check/sitdown.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6836,7 +7001,8 @@
    "first": "2026-12-05T05:50:48Z",
    "last": "2026-12-05T05:50:48Z",
    "example": "FAIL walk   390x844: FAIL the notebook: Hachiko's manhole cover not noticed when looked at from beside it ({\"found\":false,\"slip\":false});FAIL the notebook does not open from the walk's button with a page ({\"open\":true,\"n\":0,\"h3\":\"\",\"note\":\"\"})   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -6855,9 +7021,9 @@
     "passed": "6bb7950471",
     "at": "2026-12-05T10:05:30Z",
     "commits": 26,
-    "last": "6bb79504 Merge purse-red: main's ride3 green again, the purse's harness pressing once where a person would",
-    "back": 0
-   }
+    "last": "6bb79504 Merge purse-red: main's ride3 green again, the purse's harness pressing once where a person would"
+   },
+   "relapses": 0
   },
   {
    "step": "reach",
@@ -6872,7 +7038,8 @@
    "first": "2026-12-06T12:10:38Z",
    "last": "2026-12-06T12:10:38Z",
    "example": "FAIL reach    FAIL ride runs tools/furnish_play.js, not in its harness (tools/check_cache.py HARNESS);FAIL reach    1 rules   (see /home/runner/work/_temp/check/reach.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "secrets",
@@ -6887,7 +7054,8 @@
    "first": "2026-12-06T13:11:36Z",
    "last": "2026-12-06T13:11:36Z",
    "example": "FAIL secrets (1440x900) FAIL from Nonbei the way to the river's head was not walked: {\"ok\":false,\"why\":\"stuck\",\"at\":[576.2111704057104,-1109.814956685556,15.927920791455197],\"d\":138.3530031432938,\"k\":3,\"n\":25,\"next\":[587.372;FAIL at the river's head it is not built ();FAIL at the river's head: {\"ins",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "finds",
@@ -6902,7 +7070,8 @@
    "first": "2026-12-06T13:11:36Z",
    "last": "2026-12-06T13:11:36Z",
    "example": "FAIL finds  (1440x900) FAIL place_nonbei: not made at its stand [453.45,-945.25];FAIL place_river: not made at its stand [621.703,-1240.475];FAIL finds: 2 problems (1440x900)   (see /home/runner/work/_temp/check/finds-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -6921,9 +7090,9 @@
     "passed": "59f48f4a6e",
     "at": "2026-12-06T15:48:49Z",
     "commits": 6,
-    "last": "59f48f4a Merge nonbei: a night behind the counter of a six-seat bar in Nonbei Yokocho",
-    "back": 0
-   }
+    "last": "59f48f4a Merge nonbei: a night behind the counter of a six-seat bar in Nonbei Yokocho"
+   },
+   "relapses": 0
   },
   {
    "step": "storyl",
@@ -6942,9 +7111,9 @@
     "passed": "d9445237f6",
     "at": "2026-12-06T19:04:22Z",
     "commits": 7,
-    "last": "d9445237 Merge shift: a night shift behind the corner shop's counter, on the walk",
-    "back": 0
-   }
+    "last": "d9445237 Merge shift: a night shift behind the corner shop's counter, on the walk"
+   },
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -6959,7 +7128,8 @@
    "first": "2026-12-06T15:51:59Z",
    "last": "2026-12-06T15:51:59Z",
    "example": "FAIL ride   a night at the bar on 1440x900: FAIL the night took over 25 minutes (at \"leave\");FAIL the envelope was not paid into the purse ([]);FAIL the night was not kept ({\"v\":1,\"nights\":0,\"served\":{\"tamura\":1,\"michiko\":1,\"kuze\":1,\"haru\":1},\"left\":{\"tamura\":\"warm\",\"michiko\":\"cool\",\"kuze\":\"cool\",\"h",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -6974,7 +7144,8 @@
    "first": "2026-12-06T16:40:23Z",
    "last": "2026-12-06T16:40:23Z",
    "example": "FAIL walk   800x500, its third part: FAIL SKY GATE's hall: the frame is one flat tone (61% of it is one tone; the view {\"yaw\":1.19,\"want\":1.2,\"yawTo\":null,\"idle\":100,\"s\":0.3}; the still: desk-7a-ha;FAIL SKY GATE: mid-ride the frame is one flat tone (its tones are within 6.6 of 255 of one another; th",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -6989,7 +7160,8 @@
    "first": "2026-12-06T17:03:29Z",
    "last": "2026-12-06T17:03:29Z",
    "example": "FAIL story1 FAIL 4-stop: the guide {\"made\":true,\"dog\":true,\"ready\":true,\"shown\":true,\"inScene\":true,\"at\":[488.7,-1102.9],\"d\":50.9,\"asked\":0,\"drew\":0,\"gate\":{\"held\":36,\"made;FAIL 4-said-stop-talk-kanbara: the guide {\"made\":true,\"dog\":true,\"ready\":true,\"shown\":true,\"inScene\":true,\"at\":[488.7,-1102.9],",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "answers",
@@ -7004,7 +7176,8 @@
    "first": "2026-12-06T17:03:29Z",
    "last": "2026-12-06T17:03:29Z",
    "example": "FAIL answers  FAIL tools/walk_play.js:1628: an answer tapped by hand; use tools/answer.js answer(), which waits out hud.js's guard and checks the press was taken   (see /home/runner/work/_temp/check/answers.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "i18n",
@@ -7019,7 +7192,8 @@
    "first": "2026-12-06T17:03:29Z",
    "last": "2026-12-06T17:03:29Z",
    "example": "FAIL i18n     FAIL shibuya: walk.air.note (\"pipeline/air_courses.py: the helicopter's courses \") reads as a sentence and is not placed as words: if it is shown to t   (see /home/runner/work/_temp/check/i18ntext.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -7034,7 +7208,8 @@
    "first": "2026-12-06T17:06:12Z",
    "last": "2026-12-06T17:06:12Z",
    "example": "FAIL ride   from the street to the stage on 1440x900: FAIL song 1: keeping time sang 1 of 4 pressed for;FAIL 1 problems   (see /home/runner/work/_temp/check/stage-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -7049,7 +7224,8 @@
    "first": "2026-12-06T18:04:02Z",
    "last": "2026-12-06T18:04:02Z",
    "example": "FAIL walk   390x844: FAIL at the stick on the walk, the second button does not offer the air challenges (\"\"; {\"mode\":\"heli\",\"why\":{\"walk\":true,\"ui\":true,\"cine\":\"crane\",\"film\":false}   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -7064,7 +7240,8 @@
    "first": "2026-12-06T18:29:46Z",
    "last": "2026-12-06T18:29:46Z",
    "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, followed at 28 m: ended lost:missed, not won:seen ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"missed\",\"sus\":0.46,\"d\":16.7,\"t\":153.8,\"tier\":3,\"why\":[\"ra;FAIL tail, reds run: no taxi of the traffic on the move to set your car behind;FAIL snatch, cut off by ",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -7079,7 +7256,8 @@
    "first": "2026-12-06T18:33:43Z",
    "last": "2026-12-06T18:33:43Z",
    "example": "FAIL ride   from the street to the stage on 390x844: FAIL the phone's prompt says \"\";FAIL playing at the pitch did not offer the instruments (null);FAIL no button 0 to tap for Digit1   (see /home/runner/work/_temp/check/stage-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "midline",
@@ -7094,7 +7272,8 @@
    "first": "2026-12-06T19:14:06Z",
    "last": "2026-12-06T19:14:06Z",
    "example": "FAIL midline  FAIL web/game/game.js:5750: code after a comment's aside, cut off by it: hidden: () => photo.on || cine.active || dlg.open };   (see /home/runner/work/_temp/check/midline.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -7109,7 +7288,8 @@
    "first": "2026-12-06T19:21:03Z",
    "last": "2026-12-06T19:21:03Z",
    "example": "FAIL ride   the night shift on 1440x900: FAIL page error: RangeError: Invalid time value;FAIL at the end the walk is not handed back (the shop at shift 0.60);FAIL the pay into the purse is 0, not seven hours at \u00a51,625 (\u00a511,375)   (see /home/runner/work/_temp/check/shift-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -7124,7 +7304,8 @@
    "first": "2026-12-06T19:27:33Z",
    "last": "2026-12-06T19:27:33Z",
    "example": "FAIL walk   800x500, its third part: FAIL G at the stick: no menu of the light checks and jumps ({\"open\":true,\"n\":0});FAIL out of the helicopter: still heli   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -7139,7 +7320,8 @@
    "first": "2026-12-06T21:16:34Z",
    "last": "2026-12-06T21:16:34Z",
    "example": "FAIL ride   from the street to the stage on 390x844: FAIL keeping time over the set: 7 sung of 15 pressed for;FAIL 1 problems   (see /home/runner/work/_temp/check/stage-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "secrets",
@@ -7154,7 +7336,8 @@
    "first": "2026-12-06T23:27:16Z",
    "last": "2026-12-06T23:27:16Z",
    "example": "FAIL secrets (1440x900) FAIL in the east lane the game does not know where you are ({\"inside\":null,\"sound\":null,\"me\":[457.85,-929.54,\"foot\"],\"at\":{\"id\":\"nonbei\",\"lane\":\"east\"}})   (see /home/runner/work/_temp/check/secrets-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -7169,7 +7352,8 @@
    "first": "2026-12-07T03:49:08Z",
    "last": "2026-12-07T03:49:08Z",
    "example": "FAIL walk   800x500, its third part: FAIL the night shift: at the staff door the offer is \"\"   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -7184,7 +7368,8 @@
    "first": "2026-12-07T10:03:17Z",
    "last": "2026-12-07T10:03:17Z",
    "example": "FAIL walk   800x500, its first part: FAIL seated, at the first frame you are not on anything drawn ({\"pelvis\":0.023,\"thighL\":0.027,\"thighR\":0.395,\"feet\":[0.087,0.078],\"who\":\"H_Kagami_W\",\"met\":[\"p5_   (see /home/runner/work/_temp/check/walk-800x500-1.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "air",
@@ -7203,9 +7388,9 @@
     "passed": "cd03f5ed78",
     "at": "2026-12-07T12:53:43Z",
     "commits": 2,
-    "last": "cd03f5ed Merge cjk-talk: a goal read for its length in Chinese and Japanese; the i18n play judges a folding goal at rest",
-    "back": 0
-   }
+    "last": "cd03f5ed Merge cjk-talk: a goal read for its length in Chinese and Japanese; the i18n play judges a folding goal at rest"
+   },
+   "relapses": 0
   },
   {
    "step": "audio",
@@ -7220,7 +7405,8 @@
    "first": "2026-12-08T21:52:40Z",
    "last": "2026-12-08T21:52:40Z",
    "example": "FAIL audio     (see /home/runner/work/_temp/check/audio_graph.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "storyl",
@@ -7239,9 +7425,9 @@
     "passed": "350e0bdeda",
     "at": "2026-12-09T01:42:18Z",
     "commits": 7,
-    "last": "350e0bde Merge pursuit: a pursued vehicle moved on out of sight only by the pursuit's own rule of sight",
-    "back": 0
-   }
+    "last": "350e0bde Merge pursuit: a pursued vehicle moved on out of sight only by the pursuit's own rule of sight"
+   },
+   "relapses": 0
   },
   {
    "step": "story",
@@ -7260,9 +7446,9 @@
     "passed": "4ec0aea08d",
     "at": "2026-12-09T06:31:54Z",
     "commits": 2,
-    "last": "4ec0aea0 Merge hail-spread: a hail no longer hinges on one draw",
-    "back": 0
-   }
+    "last": "4ec0aea0 Merge hail-spread: a hail no longer hinges on one draw"
+   },
+   "relapses": 0
   },
   {
    "step": "story2",
@@ -7277,7 +7463,8 @@
    "first": "2026-12-09T06:35:41Z",
    "last": "2026-12-09T06:35:41Z",
    "example": "FAIL story2 title: GPU memory, MB 843.7 over 839 at 00-title;two ways out: draw less in that beat on the desktop tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> desktop)   (see /home/runner/work/_temp/check/story2-budget.txt)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "signs",
@@ -7292,7 +7479,8 @@
    "first": "2026-12-09T06:35:41Z",
    "last": "2026-12-09T06:35:41Z",
    "example": "FAIL signs    shibuya: scramble_pf_lcd: 4 faces, picture turned to a wall, seen from behind, e.g. at [476.8, -1179.1, 23.7]   (see /home/runner/work/_temp/check/signs.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "lobby",
@@ -7307,7 +7495,8 @@
    "first": "2026-12-09T06:35:41Z",
    "last": "2026-12-09T06:35:41Z",
    "example": "FAIL lobby    FAIL sky-gate: city.json gives it a lobby, and game.json's first stop has none: python pipeline/lobby.py --city shibuya   (see /home/runner/work/_temp/check/lobby.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -7322,7 +7511,8 @@
    "first": "2026-12-09T09:17:50Z",
    "last": "2026-12-09T09:17:50Z",
    "example": "FAIL walk   390x844: FAIL stopped at its time limit of 2400 s (tools/walk_play.js): not a finding about the page; the step is slower than its limit   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "reach",
@@ -7337,7 +7527,8 @@
    "first": "2026-12-09T13:28:08Z",
    "last": "2026-12-09T13:28:08Z",
    "example": "FAIL reach    FAIL audio runs tools/train_sound.js, not in its harness (tools/check_cache.py HARNESS);FAIL reach    1 rules   (see /home/runner/work/_temp/check/reach.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "storyp",
@@ -7356,9 +7547,9 @@
     "passed": "d871b01588",
     "at": "2026-12-09T17:07:20Z",
     "commits": 9,
-    "last": "d871b015 Merge rail-lineside: the JR viaduct's track form at the Scramble, signals and ATS beacons; train sound measured",
-    "back": 0
-   }
+    "last": "d871b015 Merge rail-lineside: the JR viaduct's track form at the Scramble, signals and ATS beacons; train sound measured"
+   },
+   "relapses": 0
   },
   {
    "step": "mem",
@@ -7373,7 +7564,8 @@
    "first": "2026-12-09T17:57:46Z",
    "last": "2026-12-09T17:57:46Z",
    "example": "FAIL mem    FAIL 4 materials with no program yet: train-cars (MeshStandardMaterial), train-cars (MeshStandardMaterial), train-cars (MeshStandardMaterial), train-cars (MeshStandardMaterial)   (see /home/runner/work/_temp/check/train_warm.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "levels",
@@ -7388,7 +7580,8 @@
    "first": "2026-12-09T22:17:36Z",
    "last": "2026-12-09T22:17:36Z",
    "example": "FAIL levels   FAIL tops: 5 of 6581 top edges of the landmarks' upright faces without a tooth;  scramble_pf_fascia at 511,-1188: a tooth of 11.40 m in a top (28.42, 17.02, 28.42)   (see /home/runner/work/_temp/check/levels.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "zebras",
@@ -7403,7 +7596,8 @@
    "first": "2026-12-09T22:17:36Z",
    "last": "2026-12-09T22:17:36Z",
    "example": "FAIL zebras   FAIL scramble.glb near (354.7, -1085.5): its paint 0.2 cm from where it was laid;FAIL scramble.glb near (355.5, -1088.8): its paint 0.2 cm from where it was laid   (see /home/runner/work/_temp/check/zebras.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -7422,9 +7616,9 @@
     "passed": "ab0784f52f",
     "at": "2026-12-10T03:47:29Z",
     "commits": 24,
-    "last": "ab0784f5 Merge cut-heli: the helicopter's home cut out of game.js into helihome.js (#131)",
-    "back": 0
-   }
+    "last": "ab0784f5 Merge cut-heli: the helicopter's home cut out of game.js into helihome.js (#131)"
+   },
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -7443,9 +7637,9 @@
     "passed": "7029ebc0f1",
     "at": "2026-12-10T05:59:37Z",
     "commits": 11,
-    "last": "7029ebc0 Merge commissions: photographs people ask for on the walk, judged as the story judges a frame, kept in the note",
-    "back": 0
-   }
+    "last": "7029ebc0 Merge commissions: photographs people ask for on the walk, judged as the story judges a frame, kept in the note"
+   },
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -7460,7 +7654,8 @@
    "first": "2026-12-10T05:46:45Z",
    "last": "2026-12-10T05:46:45Z",
    "example": "FAIL story3 error: frame 7's rain: a rim 0.45 m inside another canopy: #688 R_Female_Adult_01_khaki (far copy, standing on footway 2258, leaning 8 deg) at 365.52, -978.58, ;error: frame 7's rain: a rim 0.45 m inside another canopy: #745 R_Business_Male_06_m017 (far copy, standing on footway 3243, le",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -7479,9 +7674,9 @@
     "passed": "3a222e1495",
     "at": "2026-12-11T04:29:29Z",
     "commits": 68,
-    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen",
-    "back": 0
-   }
+    "last": "3a222e14 Merge far-copy-px: a walker's fine far copy drawn only while it stands 30 px tall on the screen"
+   },
+   "relapses": 0
   },
   {
    "step": "titles",
@@ -7496,7 +7691,8 @@
    "first": "2026-12-10T06:48:43Z",
    "last": "2026-12-10T06:48:43Z",
    "example": "FAIL titles   FAIL tools/mutants/static-a.json:215: names another game ('(another game)'); describe the idea in our own words   (see /home/runner/work/_temp/check/titles.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "night",
@@ -7511,7 +7707,8 @@
    "first": "2026-12-10T07:01:05Z",
    "last": "2026-12-10T07:01:05Z",
    "example": "FAIL night    ModuleNotFoundError: No module named 'rasterio'   (see /home/runner/work/_temp/check/night.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pack",
@@ -7526,7 +7723,8 @@
    "first": "2026-12-10T07:01:05Z",
    "last": "2026-12-10T07:01:05Z",
    "example": "FAIL pack        (see /home/runner/work/_temp/check/pack.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -7541,7 +7739,8 @@
    "first": "2026-12-10T08:55:45Z",
    "last": "2026-12-10T08:55:45Z",
    "example": "FAIL pursuit (1440x900, blue, rain) FAIL snatch, cut off by car: the pursued went through someone of the crowd (6 recorded, 0 seen inside its body);FAIL snatch, stood in its way on foot: the pursued went through someone of the crowd (6 recorded, 0 seen inside its body);FAIL snatch, rammed: the pursu",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "secrets",
@@ -7556,7 +7755,8 @@
    "first": "2026-12-11T01:15:00Z",
    "last": "2026-12-11T01:15:00Z",
    "example": "FAIL secrets (1440x900) FAIL the notebook has no page for the river's head   (see /home/runner/work/_temp/check/secrets-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -7571,7 +7771,8 @@
    "first": "2026-12-11T02:45:12Z",
    "last": "2026-12-11T02:45:12Z",
    "example": "FAIL ride   FAIL from 408, -1052: held by the line 3.5 m Backing up to let a car through; pick-up 353.6, -1065.6, coming after 150 s, stopped at 377.5, -974.3; held: {\"why\":\"the line 3.5 m\",\"intent\":\"Backing up to let a car through\",\"jn\":\"cross\",\"sig\":\"801 arm 4 scr ph1/1 g t4\",\"blk\":\"\",\"head\":\"\"}  ",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -7586,7 +7787,8 @@
    "first": "2026-12-11T02:45:16Z",
    "last": "2026-12-11T02:45:16Z",
    "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, on its bumper: following did not start a tail {\"why\":\"following did not start a tail\",\"st\":[{\"k\":\"end\",\"t\":81.5,\"result\":\"won\",\"reason\":\"seen\",\"score   (see /home/runner/work/_temp/check/pursuit-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "static",
@@ -7601,7 +7803,8 @@
    "first": "2026-12-11T03:30:27Z",
    "last": "2026-12-11T03:30:27Z",
    "example": "FAIL static (no FAIL line: ##[error]Process completed with exit code 2.)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "air",
@@ -7616,7 +7819,8 @@
    "first": "2026-12-11T03:30:27Z",
    "last": "2026-12-11T03:30:27Z",
    "example": "FAIL air (no FAIL line: ##[error]Process completed with exit code 2.)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride3",
@@ -7631,7 +7835,8 @@
    "first": "2026-12-11T03:30:27Z",
    "last": "2026-12-11T03:30:27Z",
    "example": "FAIL ride3 (no FAIL line: ##[error]Process completed with exit code 2.)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk1",
@@ -7646,7 +7851,8 @@
    "first": "2026-12-11T03:30:27Z",
    "last": "2026-12-11T03:30:27Z",
    "example": "FAIL walk1 (no FAIL line: ##[error]Process completed with exit code 2.)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride4",
@@ -7661,7 +7867,8 @@
    "first": "2026-12-11T03:30:27Z",
    "last": "2026-12-11T03:30:27Z",
    "example": "FAIL ride4 (no FAIL line: ##[error]Process completed with exit code 2.)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "launch",
@@ -7676,7 +7883,8 @@
    "first": "2026-12-11T03:30:27Z",
    "last": "2026-12-11T03:30:27Z",
    "example": "FAIL launch (no FAIL line: ##[error]Process completed with exit code 2.)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "mutants",
@@ -7691,7 +7899,8 @@
    "first": "2026-12-11T04:18:06Z",
    "last": "2026-12-11T04:18:06Z",
    "example": "FAIL mutants  FAIL mutants static.dupkeys: its anchor in web/game/game.js is found 0 times, not once (the code moved on: copy it again from the file as it is now)   (see /home/runner/work/_temp/check/mutants.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -7706,7 +7915,8 @@
    "first": "2026-12-11T06:37:30Z",
    "last": "2026-12-11T06:37:30Z",
    "example": "FAIL pursuit (1440x900, blue, rain) FAIL snatch, rammed: ended lost:hurt, not lost:rammed ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"hurt\",\"sus\":0,\"d\":16.5,\"t\":12.4,\"tier\":3,\"why\":[\"rain\",\"traffic\"   (see /home/runner/work/_temp/check/pursuit-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "spread",
@@ -7721,7 +7931,8 @@
    "first": "2026-12-11T06:40:25Z",
    "last": "2026-12-11T06:40:25Z",
    "example": "FAIL spread   FAIL tools/prog_census.js:61: Math.max(...parts.map(x => x.length)): a spread into Math.max/min throws past ~100k items; Array.from(list).reduce((m, v   (see /home/runner/work/_temp/check/spread.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -7736,7 +7947,8 @@
    "first": "2026-12-11T06:52:30Z",
    "last": "2026-12-11T06:52:30Z",
    "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, reds run: following did not start a tail {\"why\":\"following did not start a tail\",\"st\":[{\"k\":\"end\",\"t\":54.6,\"result\":\"lost\",\"reason\":\"made\",\"score\":0,   (see /home/runner/work/_temp/check/pursuit-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -7751,7 +7963,8 @@
    "first": "2026-12-11T07:11:52Z",
    "last": "2026-12-11T07:11:52Z",
    "example": "FAIL walk   390x844: FAIL pursuits: following the taxi, the corner says \"\u5c3e\u884cIt's overTier 3NoticedThe taxi signals and turns off. Its driver has seen you behind him.\" ({\"prompt\":   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -7766,7 +7979,8 @@
    "first": "2026-12-11T07:54:41Z",
    "last": "2026-12-11T07:54:41Z",
    "example": "FAIL walk   390x844: FAIL the fitting: navy chosen for the outer layer is not on it   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "flat",
@@ -7781,7 +7995,8 @@
    "first": "2026-12-11T10:02:07Z",
    "last": "2026-12-11T10:02:07Z",
    "example": "FAIL flat   furnished on 390x844: FAIL \"Arrange the room\" not offered in the room ({\"a\":\"Arrange the room\",\"shown\":false});FAIL furnish: 1 problems   (see /home/runner/work/_temp/check/furnish-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -7800,9 +8015,9 @@
     "passed": "49c02e54b8",
     "at": "2026-12-11T11:23:50Z",
     "commits": 28,
-    "last": "49c02e54 Merge stray: a calico who keeps to real spots, met, fed a konbini pouch and followed to a find",
-    "back": 0
-   }
+    "last": "49c02e54 Merge stray: a calico who keeps to real spots, met, fed a konbini pouch and followed to a find"
+   },
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -7817,7 +8032,8 @@
    "first": "2026-12-11T11:00:30Z",
    "last": "2026-12-11T11:00:30Z",
    "example": "FAIL pursuit (390x844, night, clear) FAIL snatch, cut off by car: ended lost:gone, not won:caught ({\"phase\":\"end\",\"result\":\"lost\",\"reason\":\"gone\",\"sus\":0,\"d\":33.5,\"t\":20,\"tier\":3,\"why\":[\"night\",\"tr   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -7836,9 +8052,9 @@
     "passed": "d6ab10cbd1",
     "at": "2026-12-11T16:46:08Z",
     "commits": 76,
-    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac",
-    "back": 0
-   }
+    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac"
+   },
+   "relapses": 0
   },
   {
    "step": "reach",
@@ -7853,7 +8069,8 @@
    "first": "2026-12-11T12:07:58Z",
    "last": "2026-12-11T12:07:58Z",
    "example": "FAIL reach    SyntaxError: invalid syntax   (see /home/runner/work/_temp/check/reach.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story2",
@@ -7868,7 +8085,8 @@
    "first": "2026-12-11T12:18:02Z",
    "last": "2026-12-11T12:18:02Z",
    "example": "FAIL story2 FAIL pacing: walker 1457 at (455.7, -1298.7) on line 2112: 14.7 m walked, 0.7 m from where it began, 2 turns in 30 s, 2 windows running, frame 5;error: pacing: 1 of the crowd walked to and fro (walker 1457 at (455.7, -1298.7), frame 5)   (see /home/runner/work/_temp/check/story2.log; STI",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -7883,7 +8101,8 @@
    "first": "2026-12-11T12:18:02Z",
    "last": "2026-12-11T12:18:02Z",
    "example": "FAIL ride   FAIL from 372.5, -1042.5: held by gap 0.0 m Waiting for people crossing; pick-up 353.7, -1065.2, coming after 150 s, stopped at 331.3, -992.9; held: {\"why\":\"gap 0.0 m\",\"intent\":\"Waiting for people crossing\",\"jn\":\"red\",\"sig\":\"801 arm 0 scr ph3/0 g t6\",\"blk\":\"walker at 0.0,0.0 v0.0 \",\"head",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -7898,7 +8117,8 @@
    "first": "2026-12-11T12:55:24Z",
    "last": "2026-12-11T12:55:24Z",
    "example": "FAIL walk   390x844: FAIL at 1 talk(s) the speaker's face was covered (Ren \u84ee: small \"A story of the walk \u00b7 2 \" 9%, b \"Which Hachiko\" 10%)   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -7913,7 +8133,8 @@
    "first": "2026-12-11T13:02:44Z",
    "last": "2026-12-11T13:02:44Z",
    "example": "FAIL story1 error: the first Stop's clock: the story's clock did not run on from 0:30 left in a minute of the wall (0.2 s)   (see /home/runner/work/_temp/check/story1.log; STILLS=1 DRAW=30 tools/check.sh story1 for its pictures)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget",
@@ -7932,9 +8153,9 @@
     "passed": "d6ab10cbd1",
     "at": "2026-12-11T16:46:08Z",
     "commits": 21,
-    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac",
-    "back": 0
-   }
+    "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac"
+   },
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -7949,7 +8170,8 @@
    "first": "2026-12-11T14:16:08Z",
    "last": "2026-12-11T14:16:08Z",
    "example": "FAIL walk   390x844: FAIL on a phone, game-gl lies over the prompt (\"\");FAIL #gp-main: not on the screen   (see /home/runner/work/_temp/check/walk-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -7964,7 +8186,8 @@
    "first": "2026-12-11T14:29:23Z",
    "last": "2026-12-11T14:29:23Z",
    "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, its taxi held (the check's counterexample): no taxi of the traffic, with a way to somewhere, to set your car behind   (see /home/runner/work/_temp/check/pursuit-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -7979,7 +8202,8 @@
    "first": "2026-12-11T15:03:07Z",
    "last": "2026-12-11T15:03:07Z",
    "example": "FAIL story3 error: frame 7's rain: a rim 0.70 m inside another canopy: #83 R_Male_Adult_06 (near, standing on footway 2280, leaning 8 deg) at 363.99, -978.56, 8.54 m from t;error: frame 7's rain: a rim 0.68 m inside another canopy: #99 R_Male_Adult_12 (near, standing on footway 3268, leaning 6 deg) ",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -7994,7 +8218,8 @@
    "first": "2026-12-11T15:03:07Z",
    "last": "2026-12-11T15:03:07Z",
    "example": "FAIL ride   FAIL from 356, -1030: held by the line 2.9 m Stopping for the red light; pick-up 353.6, -1065.5, coming after 150 s, stopped at 330.9, -992.9; held: {\"why\":\"the line 2.9 m\",\"intent\":\"Stopping for the red light\",\"jn\":\"red\",\"sig\":\"801 arm 0 scr ph3/0 r t4\",\"blk\":\"\",\"head\":\"\"}   (see /home/",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget2",
@@ -8009,7 +8234,8 @@
    "first": "2026-12-11T15:10:52Z",
    "last": "2026-12-11T15:10:52Z",
    "example": "FAIL budget2 title: GPU memory, MB 183.7 over 183 at 00-title;two ways out: draw less in that beat on the phone tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> phone)   (see /home/runner/work/_temp/check/budget2-budget.txt)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "mem",
@@ -8024,7 +8250,8 @@
    "first": "2026-12-11T15:16:28Z",
    "last": "2026-12-11T15:16:28Z",
    "example": "FAIL mem    seen again, restored in place: drawn again, nothing reloaded ({})   (see /home/runner/work/_temp/check/glcare_phone.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -8043,9 +8270,9 @@
     "passed": "f36542a5b1",
     "at": "2026-12-11T19:23:45Z",
     "commits": 34,
-    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh ",
-    "back": 0
-   }
+    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
+   },
+   "relapses": 0
   },
   {
    "step": "budgetm2",
@@ -8064,9 +8291,9 @@
     "passed": "f36542a5b1",
     "at": "2026-12-11T19:23:45Z",
     "commits": 15,
-    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh ",
-    "back": 0
-   }
+    "last": "f36542a5 Merge branch-passes-2: each branch shard takes its own check's pass from the branch's last run, where check.sh "
+   },
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -8081,7 +8308,8 @@
    "first": "2026-12-11T18:15:38Z",
    "last": "2026-12-11T18:15:38Z",
    "example": "FAIL budget1 error: frame 2: in the light with the camera down for 12 s, the words said name no control (\"\") ({\"step\":\"raise\",\"n\":1,\"toast\":\"\",\"how\":\"The camera is in your h;error: frame 2: raised with the subject behind for 30 s, the view not brought round to it (165\u00b0 off) ({\"step\":\"turn\",\"n\":2,\"of",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "levels",
@@ -8096,7 +8324,8 @@
    "first": "2026-12-11T18:27:47Z",
    "last": "2026-12-11T18:27:47Z",
    "example": "FAIL levels   FAIL pipeline/stations.py changed web/data/shibuya/buildings.json: piers {'23895': [-8353, 3811], '23921': [-8426, 4546], '23927': [-8800, 4540, -8800;FAIL the buildings are not what their passes make of them: run the passes (tools/regrade.sh, AGENTS.md 'Shared assets') and pack   (see",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -8111,7 +8340,8 @@
    "first": "2026-12-11T18:27:47Z",
    "last": "2026-12-11T18:27:47Z",
    "example": "FAIL roads    FAIL bus_ways: game.json's bus-only pieces are not the ones the terminals' ways make: python pipeline/bus_ways.py --city shibuya   (see /home/runner/work/_temp/check/busways.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story1",
@@ -8126,7 +8356,8 @@
    "first": "2026-12-11T18:46:01Z",
    "last": "2026-12-11T18:46:01Z",
    "example": "FAIL story1 title: textures, MB 1118.5 over 679 at 00-title; GPU memory, MB 1317.7 over 839 at 00-title;two ways out: draw less in that beat on the desktop tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> desktop)   (see /home/runner",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget3",
@@ -8141,7 +8372,8 @@
    "first": "2026-12-11T18:46:01Z",
    "last": "2026-12-11T18:46:01Z",
    "example": "FAIL budget3 title: textures, MB 142.1 over 134 at 00-title; GPU memory, MB 214.3 over 183 at 00-title;two ways out: draw less in that beat on the phone tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> phone)   (see /home/runner/work",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget2",
@@ -8156,7 +8388,8 @@
    "first": "2026-12-11T18:46:01Z",
    "last": "2026-12-11T18:46:01Z",
    "example": "FAIL budget2 title: textures, MB 144 over 134 at 00-title; GPU memory, MB 216.3 over 183 at 00-title;two ways out: draw less in that beat on the phone tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> phone)   (see /home/runner/work/_",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story3",
@@ -8171,7 +8404,8 @@
    "first": "2026-12-11T18:46:01Z",
    "last": "2026-12-11T18:46:01Z",
    "example": "FAIL story3 title: textures, MB 1019.8 over 679 at 00-title; GPU memory, MB 1218.8 over 839 at 00-title;two ways out: draw less in that beat on the desktop tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> desktop)   (see /home/runner",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget1",
@@ -8186,7 +8420,8 @@
    "first": "2026-12-11T18:46:01Z",
    "last": "2026-12-11T18:46:01Z",
    "example": "FAIL budget1 title: textures, MB 143.8 over 134 at 00-title; GPU memory, MB 216.1 over 183 at 00-title;two ways out: draw less in that beat on the phone tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> phone)   (see /home/runner/work",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story2",
@@ -8201,7 +8436,8 @@
    "first": "2026-12-11T18:46:01Z",
    "last": "2026-12-11T18:46:01Z",
    "example": "FAIL story2 title: textures, MB 1095.1 over 679 at 00-title; GPU memory, MB 1294.3 over 839 at 00-title;two ways out: draw less in that beat on the desktop tier, or set its budget again on purpose, the reason in the commit (python3 tools/beat_budget.py set <counts.jsonl> desktop)   (see /home/runner",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "walk",
@@ -8216,7 +8452,8 @@
    "first": "2026-12-11T19:35:24Z",
    "last": "2026-12-11T19:35:24Z",
    "example": "FAIL walk   800x500, its third part: FAIL Your car: it stopped 45 m away;gpu: [3763:3763:1211/194704.019933:ERROR:gpu/command_buffer/service/gl_utils.cc:423] [.WebGL-0x3f940150de00] GL_INVALID_OPERATION: glMultiDrawArraysANGLE: Misma   (see /home/runner/work/_temp/check/walk-800x500-3.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "mutants",
@@ -8231,7 +8468,8 @@
    "first": "2026-12-11T19:53:25Z",
    "last": "2026-12-11T19:53:25Z",
    "example": "FAIL mutants  FAIL mutants static.bake: its anchor in web/game/game.js is found 0 times, not once (the code moved on: copy it again from the file as it is now)   (see /home/runner/work/_temp/check/mutants.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "levels",
@@ -8246,7 +8484,8 @@
    "first": "2026-12-11T20:52:58Z",
    "last": "2026-12-11T20:52:58Z",
    "example": "FAIL levels   ModuleNotFoundError: No module named 'duckdb'   (see /home/runner/work/_temp/check/inland.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -8261,7 +8500,8 @@
    "first": "2026-12-11T21:17:42Z",
    "last": "2026-12-11T21:17:42Z",
    "example": "FAIL pursuit (390x844, night, clear) FAIL tail, on its bumper: 6 taxis of the traffic set behind, none with a way of the trip's length, and then none more   (see /home/runner/work/_temp/check/pursuit-390x844.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "pursuit",
@@ -8276,7 +8516,8 @@
    "first": "2026-12-11T21:17:42Z",
    "last": "2026-12-11T21:17:42Z",
    "example": "FAIL pursuit (1440x900, blue, rain) FAIL tail, let go: no taxi of the traffic to set your car behind   (see /home/runner/work/_temp/check/pursuit-1440x900.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "roads",
@@ -8291,7 +8532,8 @@
    "first": "2026-12-11T21:18:34Z",
    "last": "2026-12-11T21:18:34Z",
    "example": "FAIL roads  a stray in the Scramble's road: FAIL arm 4 1.7 m out: set down at 377.7,-973.6 as the cars' green began, still on it after 40 s (at 378.8,-975, stroll); a car stood for it 0 s;FAIL arm 4 3.4 m out: set down at 379.3,-974 as the cars' green began, off the road in 36.75 s; a car stood for ",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "budget2",
@@ -8306,7 +8548,8 @@
    "first": "2026-12-11T22:33:52Z",
    "last": "2026-12-11T22:33:52Z",
    "example": "FAIL budget2 error: cam: the camera's near plane inside a body: 1 case(s), the worst 0.099 m into you's Spine2 (foot chase; frame 6 go meet)   (see /home/runner/work/_temp/check/budget2.log)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "story2",
@@ -8321,7 +8564,8 @@
    "first": "2026-12-11T22:33:52Z",
    "last": "2026-12-11T22:33:52Z",
    "example": "FAIL story2 error: cam: the camera's near plane inside a body: 1 case(s), the worst 0.093 m into you's Spine2 (foot chase; frame 6 go meet)   (see /home/runner/work/_temp/check/story2.log; STILLS=1 DRAW=30 tools/check.sh story2 for its pictures)",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   },
   {
    "step": "ride",
@@ -8336,7 +8580,8 @@
    "first": "2026-12-11T22:53:14Z",
    "last": "2026-12-11T22:53:14Z",
    "example": "FAIL ride   FAIL from 408, -1052: held by gap 2.6 m Following the car ahead; pick-up 353.6, -1065.6, coming after 150 s, stopped at 364, -998.1; held: {\"why\":\"gap 2.6 m\",\"intent\":\"Following the car ahead\",\"jn\":\"\",\"sig\":\"801 arm 0 scr ph1/0 g t0\",\"blk\":\"car at 370.3,-1002.7 v8.1 \",\"head\":\"\"}   (see /",
-   "fix": null
+   "fix": null,
+   "relapses": 0
   }
  ],
  "flakes": [

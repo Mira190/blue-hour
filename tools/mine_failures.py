@@ -208,8 +208,6 @@ def main():
             c['last'] = r['created_at']
             c['example'] = c['example'] or next((x for x in lines if signature(x) == l), l)
             c['flaky'] += (r['id'], j['name']) in flaky_ids
-            c['all'] = c.get('all') or []
-            c['all'].append((r['created_at'], r['head_sha'], r['head_branch']))
             if r['head_branch'] == 'main':
                 c['main'].append((r['created_at'], r['head_sha'], j['name']))
     # the fix: the first later main run where the shard passed, and the commits between
@@ -235,10 +233,17 @@ def main():
         if nxt:
             log = git('log', '--format=%h %s', f'{sha}..{nxt[1]}')
             commits = [l for l in log.split('\n') if l]
-            c['fix'] = {'passed': nxt[1][:10], 'at': nxt[0], 'commits': len(commits), 'last': commits[0][:120] if commits else '',
-                        'back': sum(1 for _, s2, _ in c['all'] if s2 != nxt[1] and contains(s2, nxt[1]))}
+            c['fix'] = {'passed': nxt[1][:10], 'at': nxt[0], 'commits': len(commits), 'last': commits[0][:120] if commits else ''}
         else:
             c['fix'] = None
+        # relapses: a failure on main after main passed that shard on a commit containing an earlier failure, on a commit
+        # that contains that pass: a fix that did not hold. On main only (a branch's own change fails there too)
+        M, rel = sorted(c['main']), 0
+        for i in range(1, len(M)):
+            t, s2, sh = M[i]
+            if any(tp > M[k][0] and tp < t and contains(sp, M[k][1]) and contains(s2, sp) for k in range(i) for tp, sp in passed_at[sh]):
+                rel += 1
+        c['relapses'] = rel
 
     out = {'made': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'runs': len(rs),
            'from': rs[0]['created_at'] if rs else None, 'to': rs[-1]['created_at'] if rs else None,
@@ -246,7 +251,7 @@ def main():
            'checks': {k: dict(v, rate=round(v['flaky'] / v['runs'], 3) if v['runs'] else 0) for k, v in sorted(per.items())},
            'clusters': sorted(({'step': k[0], 'signature': k[1], 'n': c['n'], 'flaky': c['flaky'], 'shards': sorted(c['shards']),
                                 'branches': len(c['branches']), 'on_main': len(c['main']), 'first': c['first'], 'last': c['last'],
-                                'example': c['example'], 'fix': c.get('fix')} for k, c in cl.items()), key=lambda c: -c['n']),
+                                'example': c['example'], 'fix': c.get('fix'), 'relapses': c.get('relapses', 0)} for k, c in cl.items()), key=lambda c: -c['n']),
            'flakes': sorted(flakes, key=lambda f: f['at'], reverse=True),
            'flaky_steps': [{'shard': s, 'signature': g, 'n': n} for (s, g), n in flaky_steps.most_common()]}
     json.dump(out, open(os.path.join(ROOT, 'docs', 'failures.json'), 'w'), indent=1)
@@ -264,7 +269,8 @@ def markdown(o):
          'A **flake** is a shard that failed and passed on the same commit (a re-run of the job, or another run of the',
          'commit): a noisy reward. Its **flake rate** is flakes over the shard\'s runs. A **cause** is a FAIL line with its',
          'numbers, paths and ids taken out; its **fix** is the first later run of main, on a commit that contains the failing one, where the',
-         'shard passed; "back" counts its failures since on commits that contain the fix (by the commits\' history, not the clock).',
+         'shard passed; "relapsed" counts its failures on main after main had passed it on a commit containing an earlier failure,',
+         'on commits containing that pass: a fix that did not hold (by the commits\' history, never the clock).',
          '',
          '## The flakiest checks',
          '',
@@ -279,7 +285,7 @@ def markdown(o):
           '|---|---|---:|---:|---|---:|---:|---|---|']
     for c in o['clusters'][:60]:
         fx = c.get('fix')
-        fixed = '' if not c['on_main'] else (f"{fx['passed']} ({fx['commits']} commits; last: {md(fx['last'][:70])})" + (f"; **back {fx['back']} times on commits that contain it**" if fx.get('back') else '') if fx else '**not yet on main**')
+        fixed = '' if not c['on_main'] else (f"{fx['passed']} ({fx['commits']} commits; last: {md(fx['last'][:70])})" + (f"; **relapsed {c['relapses']} times on main**" if c.get('relapses') else '') if fx else '**not yet on main**')
         L.append(f"| `{c['step']}` | {md(c['signature'][:110])} | {c['n']} | {c['flaky']} | {', '.join(c['shards'][:4])} | {c['branches']} | {c['on_main']} | {c['last'][:10]} | {fixed} |")
     L += ['', '## The latest flakes', '', '| When | Shard | Commit | Branch | How | First FAIL line |', '|---|---|---|---|---|---|']
     for f in o['flakes'][:40]:
