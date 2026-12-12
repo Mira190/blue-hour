@@ -364,7 +364,7 @@ else
       # (from the street to the stage: a busk, the followers, the live house; and the karaoke box, which shares their lane)
       web/game/busk.js|web/game/livehouse.js|web/game/perform.js|web/assets/stage/*) static=1; page; add ride5 ;;
       web/game/karaoke.js|web/game/pastimes.js) static=1; page; add ride ride5 ;;
-      web/game/cardrive.js|web/game/helihome.js|web/game/seats.js|web/game/walkwire.js) static=1; page; add ride flat pursuit roads ;;   # (your own car, the taxis' fares, the Scramble's boxes: cut out of game.js)
+      web/game/cardrive.js|web/game/helihome.js|web/game/seats.js|web/game/walkwire.js|web/game/interact.js) static=1; page; add ride flat pursuit roads ;;   # (your own car, the taxis' fares, the Scramble's boxes: cut out of game.js)
       # (the city's voice on the walk: the screens' channel, the news, the phone's feed; played on a phone at night in ride)
       web/game/voice.js|web/game/feed.js|web/game/handset.js|tools/cityvoice_check.py) static=1; [ "${f#tools}" = "$f" ] && page; add ride ride5 ;;
       # (the walk's air challenges: the helicopter's courses and the parachute, their data and their harness; docs/AIR.md)
@@ -809,7 +809,7 @@ run_air() {
 }
 run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way; and the ramen counter's closing rush (beside the short ride: ride2 and ride3 are long)
   if CHROME_LOG="$OUT/ride-chrome.log" DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} LIMIT=2400 timeout 3000 $X node tools/ride_people.js "$OUT/ride" 800x500 >"$OUT/ride.log" 2>&1; then echo "ok   ride   no car in a person along frame 6's ride; $(grep -o 'mean [0-9.]* km/h moving' "$OUT/ride.log" | head -1)"
-  else echo "FAIL ride   $(grep '^overlaps\|^ride \|pageerror' "$OUT/ride.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/ride.log)"; fi
+  else echo "FAIL ride   $( (grep '^FAIL ride_people' "$OUT/ride.log" | sed 's/^FAIL ride_people: //'; grep 'pageerror' "$OUT/ride.log") | head -2 | cut -c1-240 | paste -sd ';' -)   (see $OUT/ride.log)"; fi
   # (and the ramen counter's closing rush, ramen.js: tickets off the machine faster than one cook keeps up with, played
   # through at half past ten by the bench's keys on a desktop and its buttons on a phone; the wage into the purse)
   for sz in 1440x900 390x844; do
