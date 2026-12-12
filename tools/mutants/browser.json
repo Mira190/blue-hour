@@ -653,5 +653,21 @@
   "timeout": 900,
   "run": "tools/saloon_window.sh \"${TMPDIR:-/tmp}/mutant-saloon\"",
   "expect": "FAIL saloon_window"
+ },
+ {
+  "name": "mem.shadow_colour",
+  "check": "mem",
+  "why": "the shadow maps' colour textures kept: 16 MB each at 4096 px on a desktop that no draw reads (world.js depthOnly, the desktop title's memory)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "    if (!fb || p.__bare === fb || Array.isArray(fb)) return;\n",
+    "new": "    return;\n"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/mem_check.js shibuya",
+  "expect": "a shadow framebuffer holds a colour image"
  }
 ]
