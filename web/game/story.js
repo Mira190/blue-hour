@@ -389,7 +389,8 @@ window.OEStory = (function () {
         // (placed before it is shown, so that it comes in on the way of the place it will stand at: under the goal, from the
         // side, never down through the goal's words, story.css)
         p.textContent = ''; slip.style.transition = 'none'; placeSlip(true); void slip.offsetWidth; slip.style.transition = ''; slip.classList.add('on'); placeSlip();
-        slipT = setInterval(() => { p.textContent = text.slice(0, ++i); if (i >= text.length) { clearInterval(slipT); later(3600, () => { if (p.textContent === text) slip.classList.remove('on'); }); } }, 30);
+        slipT = setInterval(() => { // (wall: the slip's letters typed, an animation of the element)
+           p.textContent = text.slice(0, ++i); if (i >= text.length) { clearInterval(slipT); later(3600, () => { if (p.textContent === text) slip.classList.remove('on'); }); } }, 30);
       }
     }
     const pairKey = (a, b) => `${Math.min(a, b) + 1}-${Math.max(a, b) + 1}`;
@@ -432,7 +433,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
           x.strokeStyle = 'rgba(244,239,230,0.25)'; x.strokeRect(X + 0.5, Y + 0.5, w - 1, h - 1);
           x.fillStyle = '#ffcf8a'; x.font = '20px monospace'; x.fillText(`${i + 1}${P[i] ? ` · ${P[i].stamp}` : ''}`.toUpperCase().slice(0, 44), X, Y + h + 14);
         }
-        c.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${fileName('contact-sheet')}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/jpeg', 0.9);
+        c.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${fileName('contact-sheet')}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) /* (wall: the saved file's address let go) */; }, 'image/jpeg', 0.9);
       });
     }
     album.addEventListener('click', e => {
@@ -447,14 +448,16 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     // phase: idle, dressed, go (the world runs: a word with the living, the way to the next place), stop, after, done
     const st = { ep: null, phase: 'idle', beat: '', t: 0, left: N, fi: 0, fr: null, ghost: null, ghost2: null, target: null, prints: [], from: null, late: false, miss: 0, cast: {}, hinted: false, asked: 0, k: 1, orbit: 0, flags: {}, pairs: [], slips: 0, file: [], snaps: [], hint: 0, helped: {} };
     const timers = [];
-    const later = (ms, fn) => timers.push(setTimeout(fn, ms));
-    // (and on the story's own clock, for what follows a line the story times by it: the after-lines are queued on it, and
-    // the name's card, the call's line back and the name's fall were on the wall's, so a page drawn slower than real time
-    // put the card away while the story had seconds yet to run before its next line, 5.1 s of nothing after frame 1 on
-    // the medium tier, main's run 48947836191. st.clk never starts again, as st.t does at each phase)
+    // Everything the story times, on its own clock (st.clk, counted by tick, never started again as st.t is at each phase):
+    // what the player reads, hears or does next. Twice a step on the wall's clock beside one on the story's left the street
+    // with nothing on it where the page drew slower than real time: the after-lines (after-clock), then the name's card,
+    // the call's line back and the name's fall, 5.1 s after frame 1 on the medium tier (main's run 48947836191). A timer of
+    // the wall's (setTimeout, setInterval) is kept only for what animates an element and says why on its line, "wall:";
+    // tools/story_clock.py fails any other
     const soon = (sec, fn) => (st.soonQ || (st.soonQ = [])).push({ at: (st.clk || 0) + sec, fn });
+    const later = (ms, fn) => soon(ms / 1000, fn);
     // the roll as a collection: each frame taken lit, with its own picture in it; those still to take dark and empty
-    const show = () => { const got = N - st.left; frames.querySelector('b').textContent = String(got).padStart(2, '0'); frames.querySelectorAll('.strip i').forEach((c, i) => { const p = st.prints[i], on = i < got; if (on && !c.classList.contains('got')) { c.classList.add('got', 'new'); setTimeout(() => c.classList.remove('new'), 1400); } else if (!on) c.classList.remove('got', 'new'); c.style.backgroundImage = on && p && p.src ? `url("${p.src}")` : ''; }); };
+    const show = () => { const got = N - st.left; frames.querySelector('b').textContent = String(got).padStart(2, '0'); frames.querySelectorAll('.strip i').forEach((c, i) => { const p = st.prints[i], on = i < got; if (on && !c.classList.contains('got')) { c.classList.add('got', 'new'); setTimeout(() => c.classList.remove('new'), 1400) /* (wall: a print's glow on the strip, an animation of the element) */; } else if (!on) c.classList.remove('got', 'new'); c.style.backgroundImage = on && p && p.src ? `url("${p.src}")` : ''; }); };
     function title(small, big, secs, drop) {
       card.querySelector('small').textContent = small; card.querySelector('span').textContent = big;
       card.classList.toggle('drop', !!drop); // (drop: the story's name, once, low and small over the live street: resume)
@@ -497,16 +500,16 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     // four seconds at least, longer while the player has not moved; then only the line under them, what to do, stays, and
     // a tap or a click on what is left opens them again. One thing to read at a time, as a game's objective is: story.css
     // "read, then folded")
-    let foldT = 0;
+    let foldT = null; // (the fold's own token: a fold asked for again puts the last one off)
     const foldArm = (text, again = 0) => {
-      clearTimeout(foldT);
+      const tok = foldT = {};
       const at = [ctx.player.x, ctx.player.y], ms = Math.max(4000, 250 * OEI18n.weight(text) / 6); // (a quarter second for each six letters of English, a word with its space: counted by spaces, a Chinese or Japanese sentence was one word)
-      foldT = setTimeout(() => {
-        if (goalText !== text) return;
+      soon(ms / 1000, () => {
+        if (tok !== foldT || goalText !== text) return;
         const moved = Math.hypot(ctx.player.x - at[0], ctx.player.y - at[1]) > 1.5;
         if (!moved && again < 2) return foldArm(text, again + 1);
         goalEl.classList.add('folded');
-      }, ms);
+      });
     };
     goalEl.addEventListener('click', () => { if (!goalEl.classList.contains('folded')) return; goalEl.classList.remove('folded'); foldArm(goalText, 2); });
     function goal(text) {
@@ -722,13 +725,13 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       let over = false; const total = 500 + n * (still ? 0 : 20);
       const end = () => {
         if (over) return;
-        over = true; clearTimeout(tm); removeEventListener('keydown', key, true); pre.removeEventListener('pointerdown', end);
+        over = true; removeEventListener('keydown', key, true); pre.removeEventListener('pointerdown', end);
         pre.classList.remove('on'); st.beat = '';
         st.file.unshift({ at: '', text: [O.head, O.to].concat(O.lines).filter(Boolean).join(' '), kind: 'order' }); // (the file begins with what the player was sent out with)
         later(500, done);
       };
       const key = e => { if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); end(); } };
-      const tm = setTimeout(end, total + 5000); timers.push(tm); // (read while the ink runs and five seconds after; a tap or E puts it away sooner, and it is in the file: docs/UX.md F6)
+      soon((total + 5000) / 1000, end); // (read while the ink runs and five seconds after; a tap or E puts it away sooner, and it is in the file: docs/UX.md F6)
       addEventListener('keydown', key, { capture: true, signal: ac.signal }); pre.addEventListener('pointerdown', end);
     }
     // tonight's own set dressing (an episode's `set`: things only tonight has, past.js models drawn always): put up as the
@@ -1867,7 +1870,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       // kept in this browser stays kept (kept()), so a case made again on the same page takes it up as a fresh page
       // would (game.js putAway). A callback still in flight finds a case with no frame and goes no further (st.fr).
       dispose() {
-        timers.forEach(clearTimeout); timers.length = 0; st.soonQ = []; clearTimeout(foldT); clearInterval(slipT); ac.abort();
+        timers.forEach(clearTimeout); timers.length = 0; st.soonQ = []; foldT = null; clearInterval(slipT); ac.abort();
         removeEventListener('keydown', onKey, true); ctx.beacon(null); if (ctx.board) ctx.board(null); if (ctx.here) ctx.here(null); if (ctx.finder) ctx.finder(null);
         ctx.stage.classList.remove('story', 'story-on', 'story-stop');
         for (const e of [frames, card, veil, flash, goalEl, mark, keys, finder, shutter, endEl, album, printEl, camBtn, chip, pre, failEl, slip, movEl, hintBtn, menuBtn, spendEl]) e.remove();
