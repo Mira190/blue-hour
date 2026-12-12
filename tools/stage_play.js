@@ -19,6 +19,7 @@
 // STILLS=1: stills of the pitch, a song, the crowd, the door, the wings, each song's shots, the bow, the big screen.
 //   xvfb-run -a node tools/stage_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
+const { skip, whole } = require('./draw_skip');
 const fs = require('fs');
 const [,, out = '/tmp/stage-play', size = '1440x900', hour = '19:20'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
@@ -33,6 +34,10 @@ const ok = m => console.log('ok  ', m);
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('st-once')) { sessionStorage.setItem('st-once', '1'); for (const k of ['bh.stage.v1', 'bh.purse.v1', 'bh-feed']) localStorage.removeItem(k); } } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   const p = await ctx.newPage();
+  // (one frame in DRAW drawn, the rest run without their draws: this reads the game's state, not its pictures, and a
+  // software page drawing every frame of the busk's close shot with its listeners took 3 to 7 s a frame on a desktop,
+  // so song 2 played through before the harness got a word in (December 2026); stills are of frames drawn whole)
+  await skip(p, +(process.env.DRAW || 10));
   p.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error' || /busk|live:|perform|WebGL/i.test(m.text())) console.log('console:', m.text().slice(0, 900)); });
   const URL = `http://localhost:${process.env.PORT || 8800}/?overture=0&lang=${process.env.LANG_ || 'en'}`;
@@ -52,7 +57,7 @@ const ok = m => console.log('ok  ', m);
   const posed = async which => { const get = which === 'live' ? () => { const R = window.__game.pastimes.live.room; return R ? R.posed || 0 : 0; } : () => window.__game.pastimes.busk.posed; const n0 = await G(get); const ok = await p.waitForFunction(([n0, w]) => (w === 'live' ? ((window.__game.pastimes.live.room || {}).posed || 0) : window.__game.pastimes.busk.posed) >= n0 + 2, [n0, which], { timeout: 20000, polling: 100 }).then(() => true, () => false); if (!ok) fail(`the ${which === 'live' ? 'live house' : 'busk'} was not posed in 20 s of the page's own frames`); };
   const frames = (n = 8, dt = 0.05) => G(([n, dt]) => { for (let i = 0; i < n; i++) window.__game.frame(dt); }, [n, dt]);
   const quiet = () => G(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); });
-  const still = async name => { if (!process.env.STILLS) return; await p.waitForTimeout(400); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 85 }); };
+  const still = async name => { if (!process.env.STILLS) return; await p.waitForTimeout(400); await whole(p, () => p.screenshot({ path: `${out}/${name}.jpg`, quality: 85 })); };
   const W = await G(() => ({ w: innerWidth, h: innerHeight }));
   const tapBtn = async i => { // (a button tapped once it is there to see, in the middle of its box)
     const el = i < 0 ? p.locator('#gp-acts .btn').last() : p.locator('#gp-acts .btn').nth(i); // (-1: the last, the way out)
