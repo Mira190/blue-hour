@@ -12,6 +12,23 @@
   "expect": "FAIL car_rail"
  },
  {
+  "name": "ride.car_flank",
+  "check": "ride",
+  "part": "ride2",
+  "why": "your car held off the rails by three circles down its body: a rail's end in its flank between two of them is left inside (issue 315)",
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/car_rail.js scramble 2",
+  "expect": "FAIL car_rail: a rail's end left in the car's flank",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "        for (const o of fenceOffs) {",
+    "new": "        for (const o of offs) {"
+   }
+  ]
+ },
+ {
   "name": "ride.pickup_box",
   "check": "ride",
   "why": "a pick-up given inside a junction's box: the ride stops short of the box beside a rail nobody looked for, its door onto it (ride_rails on main, December 2026)",
