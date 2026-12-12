@@ -424,6 +424,20 @@
   "expect": "no help grew"
  },
  {
+  "name": "budget.finder_text",
+  "check": "budget",
+  "part": "budget1",
+  "why": "a toast said while the finder is up stood where the toasts stand on a phone, in the finder's middle, over the subject the lens was just turned to (the step-help stills, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": ".game-stage.story:has(#g-story-finder.on) .g-toasts { top: var(--finder-toast-top, auto) !important; bottom: var(--finder-toast-bottom, 178px) !important;",
+    "new": ".game-stage.story:has(#g-story-finder.on) .g-toasts { top: auto !important; bottom: 45% !important;"
+   }
+  ],
+  "expect": "over the finder's middle third"
+ },
+ {
   "name": "story.job_wait",
   "check": "story",
   "part": "story1",
