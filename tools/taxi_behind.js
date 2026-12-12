@@ -29,18 +29,22 @@ async function install(page) {
         Object.assign(st, { x: at.x, y: at.y, z: at.z, h: at.h, vx: fx * v, vy: fy * v, v, speed: v, r: 0, steer: 0 });
         m.C.place(at.x, at.y, at.z, at.h); Object.assign(P, { x: at.x, y: at.y, z: at.z, h: at.h });
       };
+      const why = { taxis: 0, noPlace: 0, notAhead: 0, ahead: null }; // (what refused, for a failure to say)
+      window.__taxiWhy = why;
       for (let i = 0; i < tries; i++) {
         const pass = i < 120 ? 0 : 1, cs = g.cars.live.filter(c => c.line >= 0 && c.taxi && !c.park && (pass ? true : c.v > 3) && Math.hypot(c.x - P.x, c.y - P.y) < (pass ? 900 : 500));
         cs.sort((u, v) => v.v - u.v);
+        why.taxis = Math.max(why.taxis, cs.length);
         for (const c of cs) for (const b of ds) {
           const at = behind(c, b); if (!at) continue;
           const f = g.nav.floorAt(at.x, at.y, at.z + 2);
           if (!f || Math.abs(f.z - c.z) > 0.8 || (g.nav.carriageway && g.nav.carriageway(at.x, at.y) !== true)) continue;
-          if (g.cars.live.some(o => o !== c && o.line >= 0 && Math.hypot(o.x - at.x, o.y - at.y) < 6)) continue;
+          if (g.cars.live.some(o => o !== c && o.line >= 0 && Math.hypot(o.x - at.x, o.y - at.y) < 6)) { why.noPlace++; continue; }
           at.z = f.z; set(c, at, c.v);
           // (a second behind it at its pace, so that the chase camera has come round behind your car: it eases after a car set down)
           for (let k = 0; k < 10 && c.line >= 0; k++) { const a2 = behind(c, b); if (!a2) break; a2.z = at.z; set(c, a2, c.v); g.advance(0.1); }
           if (c.line >= 0 && S.taxiAhead() === c) return { c, b, v: c.v };
+          why.notAhead++; const ta = S.taxiAhead(); why.ahead = ta ? 'another taxi' : c.line < 0 ? 'the taxi left the traffic' : 'none in sight ahead';
         }
         g.advance(0.25);
       }
