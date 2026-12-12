@@ -1714,7 +1714,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 .game-stage.story :is(#g-story-goal span, .g-toast) { text-shadow: var(--halo); }
 .game-stage.story :is(#g-story-goal small, #g-story-goal em, #g-story-keys, #g-story-frames, #g-story-shutter, .g-prompt, #g-story-finder .rf small, #g-story-finder::before) { text-shadow: var(--halo-small); }
 .game-stage.story #g-story-goal em { color: rgba(244, 239, 230, 0.94); }
-.game-stage.story #g-story-frames small { color: rgba(244, 239, 230, 0.82); }
+.game-stage.story #g-story-frames small { color: rgba(244, 239, 230, 0.92); } /* (0.82: "/07" at 4.1:1 on pale paving, story1's legibility on the runners) */
 .game-stage.story #g-story-frames em { color: #fff; }
 .game-stage.story #g-story-frames { color: #fff; }
 /* (the log's Backing, an opaque ground for the words, holds for what is said over the picture too) */
