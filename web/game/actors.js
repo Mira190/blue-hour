@@ -4293,9 +4293,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               if (d + 2.6 < gap) { gap = Math.max(2.6, d + 2.6); why = 'stop'; byCar = false; front = null; }
               c.stopAhead = d < 30;
               if (d < 1.5 && c.v < 0.3) {
-                // (at the first stop of its line, the terminal it sets out from, it stands longer: 25 to 60 s, the berth's layover)
-                const blS = net.L[c.line].bl; let first = false;
-                if (blS && c.bl >= 0) for (let j = 0; j + 2 < blS.length; j += 3) if (blS[j] === c.bl && blS[j + 1] === 0) first = true;
+                // (at the first stop of its line in a terminal, its own lane where no car comes, pipeline/bus_ways.py: a service
+                // way shut to cars, it stands longer: 25 to 60 s, the berth's layover. Never at a street's kerb: there the buses
+                // behind it stood, turned round and left their lines, main's roads check at the west exit, December 2026)
+                const lS = net.L[c.line], blS = lS.bl; let first = false;
+                if (blS && c.bl >= 0 && lS.c === 'service' && lS.tb) for (let j = 0; j + 2 < blS.length; j += 3) if (blS[j] === c.bl && blS[j + 1] === 0) first = true;
                 c.dwell = first ? 25 + rnd() * 35 : 8 + rnd() * 10; c.lastStop = st; c.stopped = (c.stopped || 0) + 1; api.busStopped++;
                 // (people on and off at its front door, on the kerb's side: where you could see them)
                 if (crowd && crowd.board && Math.hypot(c.x - cx, c.y - cy) < 150) {
