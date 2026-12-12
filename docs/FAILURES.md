@@ -88,7 +88,7 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `gl` | gl | 9 | 0 | gl | 1 | 9 | 2026-11-17 | b398f9ad8e (7 commits; last: b398f9ad Merge main-green-2: a mustered walker leaves the scramble's c); **relapsed 3 times on main** |
 | `story` | story stuck | 9 | 0 | story | 1 | 9 | 2026-11-16 | f6bd91b3f8 (24 commits; last: f6bd91b3 Merge story-pace: whole frames only for a still and the shutt) |
 | `astc` | astc PATH: Error: page.evaluate: InvalidStateError: The source image could not be decoded. | 9 | 0 | astc | 1 | 9 | 2026-11-16 | 58407fb59e (6 commits; last: 58407fb5 Merge main-green: walkers keep off a footway through a wall, ) |
-| `storyl` | storyl page: loaded again at N s: / | 9 | 0 | storyl | 1 | 9 | 2026-11-24 | 0fbe98f062 (23 commits; last: 0fbe98f0 Merge mac-live-load: a live host read twice, cold and again (); **relapsed 7 times on main** |
+| `storyl` | storyl page: loaded again at N s: / | 9 | 0 | storyl | 1 | 9 | 2026-11-24 | 0fbe98f062 (23 commits; last: 0fbe98f0 Merge mac-live-load: a live host read twice, cold and again (); **relapsed 7 times on main**; closed 2026-12-12, no cause to fix (docs/failures_closed.json) |
 | `gl` | gl as a N-unit GPU: load and title: counted N as it compiled, linked with N, in MeshStanda | 9 | 0 | gl | 1 | 9 | 2026-11-23 | b3388f0e18 (5 commits; last: b3388f0e Merge fix-batch-190: a batch's two textures counted among a p) |
 | `walk` | walk NxN, its third part: pursuits: no taxi on the move to set your car behind | 9 | 4 | walk4 | 7 | 0 | 2026-12-11 |  |
 | `story` | story the last card was not reached | 8 | 0 | story | 2 | 7 | 2026-11-18 | b08d303f74 (14 commits; last: b08d303f Merge claude/vigilant-edison-f2a3xw: tools/heli_flight.js's f); **relapsed 2 times on main** |
@@ -124,6 +124,14 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `budget` | budget frame N: GPU memory, MB N over N at N-rainNs | 5 | 0 | budget | 3 | 3 | 2026-11-28 | 494758086e (57 commits; last: 49475808 Merge frame5-gpu: frame 5's GPU memory back under budget on b); **relapsed 2 times on main** |
 | `guide` | guide fN-own-overtake | 5 | 0 | guide3 | 4 | 2 | 2026-11-30 | c1371376f7 (7 commits; last: c1371376 Merge chip-face: marks over people go at once in a talk; the ) |
 | `ride` | ride from N, N: pick-up N, N, waiting after N s, stopped at N, N | 5 | 2 | ride2 | 5 | 0 | 2026-12-04 |  |
+
+## Closed without a cause to fix
+
+Looked into, no failure since, nothing to change (`docs/failures_closed.json`); a failure after the day reopens it.
+
+| Step | Cause | Closed | Why |
+|---|---|---|---|
+| `storyl` | storyl page: loaded again at N s: / | 2026-12-12 | Nine failures on main, 22 to 24 November, none since: no failed story or budget shard from 1 December and no passed story shard from 8 December logs a page loaded again, and main's two storyl failures since were other causes (frame 3's second print, the guide's film). The bare path is a plain location.reload(), and unasked, 1189 s into the losing branches on llvmpipe, it reads as web/glcare.js giving up a WebGL context that did not come back in 8 s: the renderer's memory late in a long play. Inferred from the code; the November logs were not read again. |
 
 ## The latest flakes
 

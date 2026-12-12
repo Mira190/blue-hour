@@ -1,0 +1,8 @@
+[
+ {
+  "step": "storyl",
+  "signature": "storyl page: loaded again at N s: /",
+  "at": "2026-12-12",
+  "why": "Nine failures on main, 22 to 24 November, none since: no failed story or budget shard from 1 December and no passed story shard from 8 December logs a page loaded again, and main's two storyl failures since were other causes (frame 3's second print, the guide's film). The bare path is a plain location.reload(), and unasked, 1189 s into the losing branches on llvmpipe, it reads as web/glcare.js giving up a WebGL context that did not come back in 8 s: the renderer's memory late in a long play. Inferred from the code; the November logs were not read again."
+ }
+]

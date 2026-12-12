@@ -16,6 +16,12 @@ each failed job, and from them:
 
     python3 tools/mine_failures.py            fetch what is new (cached in ~/.cache/blue-hour-mine), write the ledger
     python3 tools/mine_failures.py --offline  write the ledger from the cache alone
+    python3 tools/mine_failures.py --closed   write the ledger again from docs/failures.json with the closed causes
+
+A cause looked into and closed without a fix to make (no failure of it since its last, its logs read, nothing to change)
+is written in docs/failures_closed.json by hand: its step, its signature, the day, what was read and why. The ledger
+marks it closed, and a closed cause is not counted among the relapses to work; a failure of it after the day it was
+closed opens it again (`reopened`), so a close never hides a return.
 
 No author, e-mail or other personal detail is written: a run is its id, its branch, its commit and its time.
 """
@@ -254,9 +260,42 @@ def main():
                                 'example': c['example'], 'fix': c.get('fix'), 'relapses': c.get('relapses', 0)} for k, c in cl.items()), key=lambda c: -c['n']),
            'flakes': sorted(flakes, key=lambda f: f['at'], reverse=True),
            'flaky_steps': [{'shard': s, 'signature': g, 'n': n} for (s, g), n in flaky_steps.most_common()]}
+    write(out)
+    print(f"docs/FAILURES.md: {len(out['clusters'])} causes, {len(flakes)} flakes over {len(failed)} failed shards", file=sys.stderr)
+
+
+def closed_list():
+    try:
+        return json.load(open(os.path.join(ROOT, 'docs', 'failures_closed.json')))
+    except (OSError, ValueError):
+        return []
+
+
+def close(out):
+    """Mark each cause docs/failures_closed.json closes: closed while none of its failures is later than the day it was
+    closed, and its relapses kept but not counted for work (open_relapses); reopened once one is."""
+    shut = {(e['step'], e['signature']): e for e in closed_list()}
+    seen = set()
+    for c in out['clusters']:
+        c.pop('closed', None); c.pop('reopened', None)
+        e = shut.get((c['step'], c['signature']))
+        if e:
+            seen.add((c['step'], c['signature']))
+            if c['last'][:10] <= e['at']:
+                c['closed'] = {'at': e['at'], 'why': e['why']}
+            else:
+                c['reopened'] = e['at']
+        c['open_relapses'] = 0 if c.get('closed') else c.get('relapses', 0)
+    for k in shut:
+        if k not in seen:
+            print(f"docs/failures_closed.json: no cause '{k[0]}: {k[1]}' in the ledger", file=sys.stderr)
+    return out
+
+
+def write(out):
+    close(out)
     json.dump(out, open(os.path.join(ROOT, 'docs', 'failures.json'), 'w'), indent=1)
     open(os.path.join(ROOT, 'docs', 'FAILURES.md'), 'w').write(markdown(out))
-    print(f"docs/FAILURES.md: {len(out['clusters'])} causes, {len(flakes)} flakes over {len(failed)} failed shards", file=sys.stderr)
 
 
 def markdown(o):
@@ -286,7 +325,17 @@ def markdown(o):
     for c in o['clusters'][:60]:
         fx = c.get('fix')
         fixed = '' if not c['on_main'] else (f"{fx['passed']} ({fx['commits']} commits; last: {md(fx['last'][:70])})" + (f"; **relapsed {c['relapses']} times on main**" if c.get('relapses') else '') if fx else '**not yet on main**')
+        if c.get('closed'):
+            fixed += f"; closed {c['closed']['at']}, no cause to fix (docs/failures_closed.json)"
+        elif c.get('reopened'):
+            fixed += f"; **failed again after it was closed on {c['reopened']}**"
         L.append(f"| `{c['step']}` | {md(c['signature'][:110])} | {c['n']} | {c['flaky']} | {', '.join(c['shards'][:4])} | {c['branches']} | {c['on_main']} | {c['last'][:10]} | {fixed} |")
+    shut = [c for c in o['clusters'] if c.get('closed')]
+    if shut:
+        L += ['', '## Closed without a cause to fix', '', 'Looked into, no failure since, nothing to change '
+              '(`docs/failures_closed.json`); a failure after the day reopens it.', '', '| Step | Cause | Closed | Why |', '|---|---|---|---|']
+        for c in shut:
+            L.append(f"| `{c['step']}` | {md(c['signature'][:110])} | {c['closed']['at']} | {md(c['closed']['why'])} |")
     L += ['', '## The latest flakes', '', '| When | Shard | Commit | Branch | How | First FAIL line |', '|---|---|---|---|---|---|']
     for f in o['flakes'][:40]:
         L.append(f"| {f['at'][:16]} | `{f['shard']}` | {f['sha']} | {md(f['branch'] or '')} | {f['how']} | {md((f['fail'] or [''])[0][:120])} |")
@@ -302,4 +351,7 @@ def md(s):
 
 
 if __name__ == '__main__':
-    main()
+    if '--closed' in sys.argv:
+        write(json.load(open(os.path.join(ROOT, 'docs', 'failures.json'))))
+    else:
+        main()
