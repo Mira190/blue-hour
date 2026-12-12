@@ -45,6 +45,26 @@
   ]
  },
  {
+  "name": "ride.fare_drift",
+  "check": "ride",
+  "part": "ride4",
+  "why": "a hailer who walked out of reach of the kerb in the warm-up kept as the hailer, not replaced: swapped in behind the taxi, nobody hails it (walk2 and walk4 on main, 6 to 9 December 2026)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "STILLS": "0"
+  },
+  "run": "xvfb-run -a node tools/fare_play.js /tmp/fare-mutant 390x844 night",
+  "expect": "FAIL (a hailer who walked out of reach|at the wheel of a taxi for hire, nobody of the crowd ahead comes to the kerb)",
+  "edits": [
+   {
+    "file": "web/game/fares.js",
+    "old": "      if (p.line < 0 || p.state !== 'walk' || p.reg || drift) {",
+    "new": "      if (p.line < 0 || p.state !== 'walk' || p.reg) {"
+   }
+  ]
+ },
+ {
   "name": "story.framed",
   "check": "story",
   "part": "story1",
