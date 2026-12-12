@@ -34,7 +34,7 @@ const ok = m => console.log('ok  ', m);
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('st-once')) { sessionStorage.setItem('st-once', '1'); for (const k of ['bh.stage.v1', 'bh.purse.v1', 'bh-feed']) localStorage.removeItem(k); } } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   const p = await ctx.newPage();
   p.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300)));
-  p.on('console', m => { if (m.type() === 'error' || /busk|live:|perform/i.test(m.text())) console.log('console:', m.text().slice(0, 300)); });
+  p.on('console', m => { if (m.type() === 'error' || /busk|live:|perform|WebGL/i.test(m.text())) console.log('console:', m.text().slice(0, 900)); });
   const URL = `http://localhost:${process.env.PORT || 8800}/?overture=0&lang=${process.env.LANG_ || 'en'}`;
   await p.goto(URL, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.evaluate(() => { window.__long = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__long.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (e) { /* no long tasks here */ } }).catch(() => {}); // (the page's long tasks, for a song that ran past the harness)
