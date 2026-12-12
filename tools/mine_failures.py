@@ -139,13 +139,23 @@ def signature(line):
     s = re.sub(r'\b[0-9a-f]{7,40}\b', 'SHA', s)
     s = re.sub(r'[-+]?\d+(\.\d+)?', 'N', s)
     s = re.sub(r'"[^"]*"|\'[^\']*\'', 'Q', s)
+    # (one cause, wherever in the story it showed: a beat's name is where, not what. "GPU memory ... at 5-flight", "at
+    # 5-flight-lift" and "at 5-said-go-call-the-office" were one cause in six clusters, each counting relapses of its own;
+    # and the shard a check was cut into, story1 or budget3, is where too. 12 December 2026)
+    s = re.sub(r'(?<![\w#-])(?:intoN|N|end)-[\w-]+(?=:|$)', 'BEAT', s)
+    s = re.sub(r'^\S+', lambda m: shard_free(m.group(0)), s)
     s = re.sub(r'\s+', ' ', s).strip(' :,')
     return s[:90]
 
 
+def shard_free(step):
+    """a check's name without the part it was cut into: story1, story2 and story3 are the story; storyp, a phone's, stays"""
+    return re.sub(r'^([a-z]+?)(?:\d+|N)([a-z]*)$', r'\1\2', step)
+
+
 def step_of(line):
     m = re.match(r'^FAIL\s+(\S+)', line)
-    return m.group(1) if m else '?'
+    return shard_free(m.group(1)) if m else '?'
 
 
 def git(*a):
