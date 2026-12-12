@@ -431,27 +431,14 @@ remote_on() { [ -z "${CI:-}" ] && [ "${CHECK_REMOTE:-1}" != 0 ] && [ "$routed" =
 # main had not finished a run in seven hours, so it could neither show green nor publish. Every branch run is started
 # here, by the push below, so this is where main is put first: while main's newest run has jobs that wait for a runner,
 # the branch is not pushed yet (the public API, as the wait below reads it; CHECK_MAIN_FIRST=0 goes at once, and after
-# CHECK_MAIN_FIRST_WAIT seconds, an hour, it goes anyway and says so).
+# CHECK_MAIN_FIRST_WAIT seconds, 20 min, it goes anyway and says so; and at once when the run it waits on is cancelled or replaced, tools/main_first.py).
 main_first() {
   [ "${CHECK_MAIN_FIRST:-1}" = 0 ] && return 0
-  local t0 q said=
-  t0=$(date +%s)
-  while :; do
-    q=$(curl -s -m 15 "https://api.github.com/repos/$1/actions/workflows/checks.yml/runs?branch=main&event=push&per_page=1" | python3 -c '
-import json, sys, urllib.request
-try:
-    r = json.load(sys.stdin)["workflow_runs"][0]
-    if r["status"] == "completed": sys.exit(0)
-    j = json.load(urllib.request.urlopen(r["jobs_url"] + "?per_page=100", timeout=15))["jobs"]
-    n = sum(1 for x in j if x["status"] in ("queued", "waiting", "pending"))
-    print("%s %d %s" % (n or "all", r["run_number"], r["html_url"]) if (n or r["status"] != "in_progress") else "")
-except Exception: pass' 2>/dev/null)
-    [ -z "$q" ] && return 0
-    if [ $(( $(date +%s) - t0 )) -gt "${CHECK_MAIN_FIRST_WAIT:-3600}" ]; then
-      echo "checks: main's run ${q#* } still waits for runners after $(( ${CHECK_MAIN_FIRST_WAIT:-3600} / 60 )) min: the branch goes anyway" >&2; return 0; fi
-    [ -z "$said" ] && { echo "checks: main's run first: run ${q#* } has ${q%% *} jobs waiting for a runner, so the branch is pushed when they have one (CHECK_MAIN_FIRST=0 to go now)" >&2; said=1; }
-    sleep 60
-  done
+  # (the wait follows the run it first found, and ends when it has its runners or completes, at once when it is cancelled
+  # or a newer main run replaces it, and after CHECK_MAIN_FIRST_WAIT seconds, 20 min, at the latest: on 12 December it
+  # waited on main's runs 1718, 1732 and 1739, each cancelled by the next landing, and would have waited out its hour on
+  # each. The decision is tools/main_first.py's, held by static main_first)
+  python3 tools/main_first.py "$1" || true
 }
 remote() {
   local br sha slug t0 waited=0 seen= d line
@@ -1210,6 +1197,7 @@ rm -rf "$OUT/keep"
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
     st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
+    st mainfirst main_first "a branch never waits on a main run that was cancelled or replaced, nor past its limit" '^FAIL|Error' python3 tools/main_first.py --self-test
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
     st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)
