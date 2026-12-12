@@ -96,7 +96,7 @@ const [,, out = '/tmp/fare-play', size = '1440x900', hour = 'night'] = process.a
     // was swapped in where they had walked to, behind the taxi, and nobody hailed it: walk2 and walk4, four times on main
     // after a first fix, 6 to 9 December 2026)
     const h0 = F.hailer; let drifted = false;
-    if (h0 && h0.state === 'warm' && h0.stand && h0.p) { h0.stand = [h0.p.x + 45, h0.p.y]; drifted = true; }
+    if (h0 && h0.state === 'warm' && h0.stand) { h0.stand[0] = h0.x + 45; h0.stand[1] = h0.y; drifted = true; } // (the hail's own stand: the getter's copy shares it)
     // (the world at the page's own pace while the hailer warms: faster, the crowd walked out of reach of the kerb)
     for (let i = 0, w0 = Date.now(); F.hailer && F.hailer.state !== 'wait' && (i < 160 || (F.hailer.state === 'warm' && Date.now() - w0 < 30000)); i++) { const warm = F.hailer.state === 'warm'; g.advance(warm ? 0.05 : 0.25); await new Promise(r => setTimeout(r, warm ? 50 : 30)); }
     const hh = F.hailer;
