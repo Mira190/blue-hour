@@ -448,6 +448,11 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
     const st = { ep: null, phase: 'idle', beat: '', t: 0, left: N, fi: 0, fr: null, ghost: null, ghost2: null, target: null, prints: [], from: null, late: false, miss: 0, cast: {}, hinted: false, asked: 0, k: 1, orbit: 0, flags: {}, pairs: [], slips: 0, file: [], snaps: [], hint: 0, helped: {} };
     const timers = [];
     const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+    // (and on the story's own clock, for what follows a line the story times by it: the after-lines are queued on it, and
+    // the name's card, the call's line back and the name's fall were on the wall's, so a page drawn slower than real time
+    // put the card away while the story had seconds yet to run before its next line, 5.1 s of nothing after frame 1 on
+    // the medium tier, main's run 48947836191. st.clk never starts again, as st.t does at each phase)
+    const soon = (sec, fn) => (st.soonQ || (st.soonQ = [])).push({ at: (st.clk || 0) + sec, fn });
     // the roll as a collection: each frame taken lit, with its own picture in it; those still to take dark and empty
     const show = () => { const got = N - st.left; frames.querySelector('b').textContent = String(got).padStart(2, '0'); frames.querySelectorAll('.strip i').forEach((c, i) => { const p = st.prints[i], on = i < got; if (on && !c.classList.contains('got')) { c.classList.add('got', 'new'); setTimeout(() => c.classList.remove('new'), 1400); } else if (!on) c.classList.remove('got', 'new'); c.style.backgroundImage = on && p && p.src ? `url("${p.src}")` : ''; }); };
     function title(small, big, secs, drop) {
@@ -455,7 +460,7 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       card.classList.toggle('drop', !!drop); // (drop: the story's name, once, low and small over the live street: resume)
       if (drop) card.style.setProperty('--drop-b', `${dropClear()}px`);
       card.classList.add('on');
-      later(secs * 1000, () => card.classList.remove('on'));
+      soon(secs, () => card.classList.remove('on'));
     }
     // where the drop stands: low, at the first height in the lower half where its words cover no head in view (the owner:
     // words never over a face; in the first stills the name lay across a passer-by's head, and its script on the dog's).
@@ -1537,7 +1542,7 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
         title((S.card && S.card.native) || '', S.title || '', 2.5, true); sting('title');
         st.wait = st.t + Math.max(NAME_MS / 1000 + 0.4, sayAfter(NAME_MS + 300)); // (what is said after, and the next goal, once the name has gone)
       };
-      if (back.length) { st.cutCall = false; later(900, () => ctx.say(officeOf(P0), back, () => { if (dropDue) later(500, dropNow); }, { free: true })); }
+      if (back.length) { st.cutCall = false; soon(0.9, () => ctx.say(officeOf(P0), back, () => { if (dropDue) soon(0.5, dropNow); }, { free: true })); }
       // (by the story's own clock, not the wall's: on a slow machine the line read at its pace outlasted fifteen seconds of
       // the wall, and the name fell over it; back on the line, it falls when the line has passed, or by twenty seconds)
       if (dropDue) { st.dropFn = dropNow; st.dropBy = st.t + (back.length ? 20 : 1.4); st.wait = 60; }
@@ -1654,6 +1659,8 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
     }
     function tick(dt) {
       const ep = st.ep, fr = st.fr;
+      st.clk = (st.clk || 0) + dt;
+      if (st.soonQ && st.soonQ.length) { const due = st.soonQ.filter(q => q.at <= st.clk); if (due.length) { st.soonQ = st.soonQ.filter(q => q.at > st.clk); for (const q of due) q.fn(); } } // (the story's own clock's timers: soon)
       placeSlip();
       if (st.gone) { st.gone.tick(dt); if (st.gone.state === 'away') st.gone = null; } // (a guide on his way off)
       // (the case closed and the street walked on, release(): tonight's people go once the lens no longer has them, never in view)
@@ -1860,7 +1867,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
       // kept in this browser stays kept (kept()), so a case made again on the same page takes it up as a fresh page
       // would (game.js putAway). A callback still in flight finds a case with no frame and goes no further (st.fr).
       dispose() {
-        timers.forEach(clearTimeout); timers.length = 0; clearTimeout(foldT); clearInterval(slipT); ac.abort();
+        timers.forEach(clearTimeout); timers.length = 0; st.soonQ = []; clearTimeout(foldT); clearInterval(slipT); ac.abort();
         removeEventListener('keydown', onKey, true); ctx.beacon(null); if (ctx.board) ctx.board(null); if (ctx.here) ctx.here(null); if (ctx.finder) ctx.finder(null);
         ctx.stage.classList.remove('story', 'story-on', 'story-stop');
         for (const e of [frames, card, veil, flash, goalEl, mark, keys, finder, shutter, endEl, album, printEl, camBtn, chip, pre, failEl, slip, movEl, hintBtn, menuBtn, spendEl]) e.remove();
