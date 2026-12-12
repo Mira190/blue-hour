@@ -157,6 +157,9 @@ window.OEGameInteract = function (g) {
     }
     const la = g.life && g.life.action(); // a shop's counter, an event, a job's hand-over (life.js)
     if (la) return la;
+    // (last but a passer-by's hello, which a busy plaza would always have: a busker's pitch you stand on, pastimes.js busk; anything else there is offered first, a pass dropped at
+    // your feet by the Scramble's corner was not picked up for the busk's offer, 6 December 2026)
+    { const bk = g.walk && g.pastimes && g.pastimes.buskAction && g.player.mode === 'foot' ? g.pastimes.buskAction() : null; if (bk) return bk; }
     const pi = g.crowd.nearest(g.player.x, g.player.y, 2.4);
     if (pi >= 0) return { key: 'E', text: OEI18n.t('game.act.hello'), act: () => {
       const p = g.crowd.P[pi];
