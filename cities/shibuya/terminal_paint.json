@@ -1,14 +1,174 @@
 {
- "source": "Traced in the map's metres (cityctx: x east, y north) from the Tokyo Digital Twin Project's 23-ward orthophoto, FY2023 survey, sheets 09LD2659 and 09LD2669 at 0.20 m a pixel (CC BY 4.0: 「東京都デジタルツイン実現プロジェクト 区部点群データ」（東京都）を加工して作成), with tools/ortho_overlay.py. To within half a metre.",
- "note": "The bus stand in front of Hachiko, inside Jingu-dori's one-way loop (OpenStreetMap 1033129758 and 1380679907, the stops local_ref 0 and 21). The photo has no raised island there: one asphalt plain, as PLATEAU surveys it, laid out in paint. A U of solid line round where the buses stand, closed by a diagonal line to the south-west, a dotted lane edge along the south-bound lane, and a hatched wedge where the U meets the north-bound lane. The painted legend is left out.",
- "solid": [
-  [[343.6, -1053.5], [343.8, -1047.0], [344.25, -1040.0], [344.9, -1034.5], [346.25, -1031.0], [348.5, -1028.5], [351.5, -1027.25], [354.5, -1027.0], [357.0, -1027.75], [358.75, -1029.25], [359.6, -1032.0], [359.9, -1035.5], [359.65, -1038.0]],
-  [[344.0, -1050.0], [355.5, -1040.5], [359.75, -1037.75]]
+ "source": "Traced in the map's metres (cityctx: x east, y north) from the Tokyo Digital Twin Project's 23-ward orthophoto, FY2023 survey, sheets 09LD2659 and 09LD2669 at 0.20 m a pixel (CC BY 4.0: \u300c\u6771\u4eac\u90fd\u30c7\u30b8\u30bf\u30eb\u30c4\u30a4\u30f3\u5b9f\u73fe\u30d7\u30ed\u30b8\u30a7\u30af\u30c8 \u533a\u90e8\u70b9\u7fa4\u30c7\u30fc\u30bf\u300d\uff08\u6771\u4eac\u90fd\uff09\u3092\u52a0\u5de5\u3057\u3066\u4f5c\u6210), with tools/ortho_overlay.py. To within half a metre.",
+ "note": "The bus stand in front of Hachiko, the west exit's bus pool, inside Jingu-dori's one-way loop (OpenStreetMap 1033129758 and 1380679907, the stops local_ref 0 and 21). The photo has no raised island there: one asphalt plain, as PLATEAU surveys it, laid out in paint. Its outline is one line (loop): up the west side, round the north end in one arc and back south-west across the pool, painted 0.45 m wide and smoothed in the level; the bays the buses stand in are lines along the buses' axis through each point of bays.at, cut to the loop's inside; a dotted lane edge runs beside the loop's west side along the south-bound lane, and a hatched wedge fills the loop's mouth at its north-east, where it meets the north-bound lane. The painted legend is left out. Until December 2026 the pool was traced twice, here as a U of two strands and in a second file as a loop of three: laid over each other they read from the air as a slack lasso of crossing strands; it is traced once now, here.",
+ "loop": [
+  [
+   339.57,
+   -1056.0
+  ],
+  [
+   340.57,
+   -1052.14
+  ],
+  [
+   341.71,
+   -1047.86
+  ],
+  [
+   342.86,
+   -1043.57
+  ],
+  [
+   344.04,
+   -1039.29
+  ],
+  [
+   345.36,
+   -1035.36
+  ],
+  [
+   346.71,
+   -1031.96
+  ],
+  [
+   348.32,
+   -1028.93
+  ],
+  [
+   350.29,
+   -1027.07
+  ],
+  [
+   352.79,
+   -1026.43
+  ],
+  [
+   354.93,
+   -1026.43
+  ],
+  [
+   356.89,
+   -1026.96
+  ],
+  [
+   358.57,
+   -1028.14
+  ],
+  [
+   359.86,
+   -1029.93
+  ],
+  [
+   360.5,
+   -1032.14
+  ],
+  [
+   360.5,
+   -1034.29
+  ],
+  [
+   360.07,
+   -1036.07
+  ],
+  [
+   359.57,
+   -1037.32
+  ],
+  [
+   357.43,
+   -1039.11
+  ],
+  [
+   354.57,
+   -1041.25
+  ],
+  [
+   351.36,
+   -1043.57
+  ],
+  [
+   347.79,
+   -1046.07
+  ],
+  [
+   345.29,
+   -1047.86
+  ],
+  [
+   343.68,
+   -1049.64
+  ],
+  [
+   342.43,
+   -1051.79
+  ],
+  [
+   341.36,
+   -1053.93
+  ],
+  [
+   340.57,
+   -1056.0
+  ]
  ],
+ "bays": {
+  "axis": [
+   -0.07,
+   -1.0
+  ],
+  "at": [
+   [
+    348.57,
+    -1033.93
+   ],
+   [
+    352.64,
+    -1033.93
+   ]
+  ]
+ },
  "dotted": [
-  [[345.5, -1022.0], [343.0, -1028.0], [336.25, -1056.0]]
+  [
+   [
+    345.5,
+    -1022.0
+   ],
+   [
+    343.0,
+    -1028.0
+   ],
+   [
+    336.25,
+    -1056.0
+   ]
+  ]
  ],
  "hatched": [
-  [[358.25, -1030.5], [361.25, -1030.5], [361.25, -1036.0], [359.25, -1037.5], [358.25, -1036.0]]
+  [
+   [
+    357.86,
+    -1030.0
+   ],
+   [
+    359.64,
+    -1030.89
+   ],
+   [
+    360.64,
+    -1033.21
+   ],
+   [
+    360.21,
+    -1035.71
+   ],
+   [
+    359.43,
+    -1037.14
+   ],
+   [
+    358.43,
+    -1033.93
+   ]
+  ]
  ]
 }
