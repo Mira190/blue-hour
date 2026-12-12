@@ -1284,9 +1284,11 @@ window.OENav = (function () {
     // (inside a hero level's circle, its patch over (x, y), and the level not shown. ?unshown=level: the level's floor stood
     // on before it is drawn, as it was: tools/tier_ground.js's counter-example)
     const UNSHOWN_LEVEL = typeof location !== 'undefined' && /[?&]unshown=level\b/.test(location.search);
-    // (placing: what the set-up lays once, the roads' and the footways' lines, the junctions, is laid on the levels' floors,
-    // shown or not, as what is placed once is: game.js, and tools/bake_setup.js bakes it so)
-    let placing = 0;
+    // (placing: what the set-up lays once, the decks, the roads' and the footways' lines, the junctions, is laid on the levels'
+    // floors and the grid, never on what is drawn at that moment, which depends on what has come: game.js, and
+    // tools/bake_setup.js bakes it so. On from the start until the set-up says it is done, so that no step of it can be put
+    // before it: the decks' plan was, and laid on whichever ground tile had come, a deck run more than its bake, issue 315)
+    let placing = 1;
     function unshownPatch(x, y) {
       if (UNSHOWN_LEVEL || placing) return false;
       for (const p of patches) {
