@@ -839,24 +839,18 @@ window.OEJunctions = (function () {
       j.cycle = j.green[0] + j.green[1] + walk + lost;
     }
     function stages(j, ins) {
-      // (one run on another's cycle too, its shared road's arm kept in its turn and the others given theirs by their conflicts:
-      // all of them in the one turn, Shibuya's 803 on the Scramble's cycle let 7 pairs of crossing movements in together, and
-      // its arm 2 passed 3.7 cars a green behind them, tools/junction_phases.js. Put there for issue 175, when a side road in a
-      // turn of its own found the 29 m to the Scramble full and stood 150 s; the box rule, actors.js room(), now keeps a car
-      // out of a box its way out cannot hold)
-      if (ins.length < 3 || ins.length > 8) return;
+      if (ins.length < 3 || ins.length > 8 || j.co) return; // (one run on another's cycle keeps the road they share in one turn: coordinate)
       const M = [], X = [];
       for (const a of ins) for (const e of a.exits) M.push([ins.indexOf(a), a.i, e.m.i, Math.max(0.15, 1 + 1.6 * Math.cos(e.turn))]);
       for (let u = 0; u < M.length; u++) for (let v = u + 1; v < M.length; v++) if (M[u][0] !== M[v][0] && conflict(j, M[u][1], M[u][2], M[v][1], M[v][2])) X.push([M[u][0], M[v][0], M[u][3] * M[v][3]]);
       const cost = mask => { let s = 0; for (const [p, q, w] of X) if (((mask >> p) & 1) === ((mask >> q) & 1)) s += w; return s; };
-      const co = j.co && j.coK ? ins.indexOf(j.coK) : -1, flip = co >= 0 ? j.coK.phase : 0; // (the shared arm's turn kept: the mask read the other way round where it is 1)
-      let now = 0; ins.forEach((a, i) => { if ((a.phase ^ flip) === 1) now |= 1 << i; });
-      const main = co >= 0 ? co : ins.indexOf(ins.reduce((m, a) => (a.rank > m.rank || (a.rank === m.rank && a.phase === 0 && m.phase !== 0) ? a : m), ins[0]));
+      let now = 0; ins.forEach((a, i) => { if (a.phase === 1) now |= 1 << i; });
+      const main = ins.indexOf(ins.reduce((m, a) => (a.rank > m.rank || (a.rank === m.rank && a.phase === 0 && m.phase !== 0) ? a : m), ins[0]));
       let best = now, bc = cost(now) * 0.8;
       for (let mask = 1; mask < (1 << ins.length) - 1; mask++) { if ((mask >> main) & 1) continue; const c = cost(mask); if (c < bc - 1e-9) { bc = c; best = mask; } }
       if (best === now) return;
-      ins.forEach((a, i) => { a.phase = ((best >> i) & 1) ^ flip; });
-      j.staged = true; if (co < 0) timing(j); dirty.add(j); // (one run on another's cycle takes its times from that one: coordinate)
+      ins.forEach((a, i) => { a.phase = (best >> i) & 1; });
+      j.staged = true; timing(j); dirty.add(j);
     }
     // where two ways across a junction cross: how far along the way of movement (k, m), from its line, its last point
     // within r of the way of (k2, m2) lies (m); -1 where they never come that near, Infinity where a way is not known.
