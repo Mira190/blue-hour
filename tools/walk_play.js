@@ -1383,7 +1383,14 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if (!ready) fail(`beside a car standing in the traffic, it was not made ready (${JSON.stringify(await p.evaluate(() => window.__game.takePreps()))})`);
         if (!(await waitPrompt(/Take this car/))) fail(`beside a car standing in the traffic, nothing offers to take it ("${await prompt()}")`);
         else {
-          const offer = await p.evaluate(() => { const g = window.__game, a = g.currentAction(), c = a && a.car; return { car: c ? `${c.model}|${c.hex}|${c.taxi ? 1 : 0}` : null, preps: g.takePreps() }; });
+          // (and the world held again from the offer read to E pressed: let run while the twin of the car offered was made, the
+          // car offered drove off on its green and E met another prompt or none, "not at its wheel at once" with the car offered
+          // null or ready, four times on main, 6 to 11 December 2026: the harness's wait, not E)
+          await p.evaluate(() => window.__game.hold(true));
+          const offerNow = () => p.evaluate(() => { const g = window.__game, a = g.currentAction(), c = a && a.car; return { car: c ? `${c.model}|${c.hex}|${c.taxi ? 1 : 0}` : null, preps: g.takePreps() }; });
+          let offer = await offerNow();
+          // (gone in the moment between the prompt seen and the world held: let go, the next car's prompt waited for, held again)
+          if (!offer.car) { await p.evaluate(() => window.__game.hold(false)); await waitPrompt(/Take this car/); await p.evaluate(() => window.__game.hold(true)); offer = await offerNow(); }
           // (the world let go, the car the prompt offers may be another than the one made ready: one that drew up and stopped
           // nearer you. Its own twin made first, as the first one's was: "at once" is of a car that is made)
           if (offer.car && !offer.preps.some(q => q.key === offer.car && q.ready)) {
@@ -1391,6 +1398,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
             await p.waitForFunction(k => (window.__game.takePreps() || []).some(q => q.key === k && q.ready), offer.car, { timeout: 180000, polling: 500 }).catch(() => {});
           }
           await act();
+          await p.evaluate(() => window.__game.hold(false));
           const at = await p.evaluate(() => { const g = window.__game, m = g.myCar(); return { mode: g.player.mode, taken: !!(m && m.taken), k: g.koban() && { ...g.koban().state }, kd: g.koban() && m ? Math.hypot(g.koban().at[0] - m.D.st.x, g.koban().at[1] - m.D.st.y) : null }; });
           if (at.mode !== 'car' || !at.taken) fail(`E (or a tap) beside a car of the traffic: not at its wheel at once (${at.mode}; the car offered ${offer.car}, the one made ready ${tk.key}; made: ${JSON.stringify(offer.preps)})`);
           else {
