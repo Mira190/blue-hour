@@ -897,6 +897,13 @@ on a session's machine bakes again first where `--check` fails (a few minutes in
 ("The set-up baked again, from the page at this commit"), and goes on from that commit. `CHECK_BAKE=0` leaves it out. On a runner
 nothing is committed and static's `bake` stands, so a merge onto main whose bake is stale fails there before it is published.
 
+The record names a file by the blob the bake read, and a change since that reaches no function the set-up ran leaves the
+bake, and that blob, standing. To see so, `--check` reads the old blob, and a clone one commit deep has none: main's static
+shard failed "web/game/fares.js changed (as it was is no longer in this clone)" on a fresh bake after fare-again (main's run
+1888), while every branch's static, with its history, passed. So main's static shard is checked out as a branch's is, the
+whole history without blobs, a blob fetched when it is read (`.github/workflows/checks.yml`); the other shards of main stay
+one commit deep, since none of them reads an old blob.
+
 ## What is not checked
 
 - The story past its first episode: `tools/story_play.js` plays episode one. A new episode adds its
