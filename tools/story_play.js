@@ -1215,6 +1215,24 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // while the dog leads, he alone shows the way: no light standing in the street, no gold line, and no mark while he is in the frame
       if (!seen.has(`led-${s.fi}`)) { await frames(4); const g = await p.evaluate(() => { const G = window.__game, st = G.story.state, d = st.dog; return d && d.ready ? { guided: !!st.guided, light: st.lightK || '', gold: G.guide().n, mark: document.getElementById('g-story-mark').classList.contains('on'), kind: document.getElementById('g-story-mark').dataset.kind } : null; });
         if (g) { seen.add(`led-${s.fi}`); console.log(`frame ${s.fi + 1} led:`, JSON.stringify(g)); if (!g.guided || g.light || g.gold || (g.mark && g.kind !== 'guide' && g.kind !== 'meet')) { errors.push(`frame ${s.fi + 1}: the dog leads, and the way is shown twice: ${JSON.stringify(g)}`); console.log(errors[errors.length - 1]); } await snap(`${s.fi + 1}-led`); } }
+      // a walk to the mark grows its help when the player stands (story.js walkTick): after 12 s a line names the walk's
+      // control for the hand in use and the how-line is brought up; after 30 s the view is turned to the mark. Once a play,
+      // on its first walk to someone after the first frame (frames 3 to 7 from Continue stood 25 s with nothing more, the
+      // phone's contact sheet, December 2026). ?stepgrow=0 fails it: story.walk_help
+      if (s.fi >= 1 && !seen.has('walk-help') && await p.waitForFunction(() => { const st = window.__game.story.state; return st.beat === 'meet' && !!st.target; }, null, { timeout: 5000, polling: 100 }).then(() => true, () => false)) {
+        seen.add('walk-help');
+        const WALKS = Object.entries(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'))).filter(([k]) => /^story\.how\.walks_/.test(k)).map(([, v]) => new RegExp(v.replace(/[.,]+$/, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('\\{key\\}', '\\S+').replace(/\{key\}/, '\\S+'), 'i'));
+        const grown = n => p.waitForFunction(n => window.__game.story.state.walkN >= n, n, { timeout: 60000, polling: 100 }).then(() => true, () => false);
+        await frames(3); // (gated on the beat and its mark, not on the help's own state: gated on it, the check stood down with the help switched off, and its counterexample passed)
+        await p.evaluate(() => { const st = window.__game.story.state; if (st.walkKey != null) st.walkT = 11.5; });
+        const w1 = await grown(1); await frames(2);
+        const r1 = await p.evaluate(() => ({ said: window.__game.story.state.walkSaid || '', again: document.getElementById('g-story-goal').classList.contains('again') }));
+        await p.evaluate(() => { const g = window.__game, st = g.story.state, t = st.target; g.player.h = Math.atan2(t[0] - g.player.x, t[1] - g.player.y) + Math.PI; if (g.cam) { g.cam.yaw = g.player.h; g.cam.yawTo = null; } st.walkT = 29.5; });
+        const w2 = await grown(2); await frames(30); await p.waitForTimeout(1200);
+        const r2 = await p.evaluate(() => { const g = window.__game, t = g.story.state.target, want = Math.atan2(t[0] - g.player.x, t[1] - g.player.y), d = Math.abs(((g.cam.yaw - want) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI); return { off: +(d * 180 / Math.PI).toFixed(0) }; });
+        console.log(`frame ${s.fi + 1}, a walk's help: ${JSON.stringify({ w1, r1, w2, r2 })}`); await snap(`${s.fi + 1}-walk-help`);
+        if (!w1 || !WALKS.some(re => re.test(r1.said)) || !w2 || r2.off > 40) { errors.push(`frame ${s.fi + 1}: standing on a walk to the mark, ${!w1 ? 'no help grew' : !WALKS.some(re => re.test(r1.said)) ? `the words name no control ("${r1.said}")` : !w2 ? 'no help grew at 30 s' : `the view not turned to the mark (${r2.off}° off)`}`); console.log(errors[errors.length - 1]); }
+      }
       const at = await p.evaluate(() => { const t = window.__game.story.state.target; return t ? [t[0], t[1], t[3]] : null; }); if (at) await goTo(at, 1.8);
     }
     else if (s.phase === 'go' && s.beat === 'approach') { const at = await p.evaluate(() => { const st = window.__game.story.state, fr = st.fr, a = fr.stop_at || (fr.afterimage && fr.afterimage.at); if (fr.find && !st.lit && st.target) window.__findMarked = st.fi + 1; return fr.lead_s != null && !st.late ? null : a; }); if (at) await goTo(at, 4); }

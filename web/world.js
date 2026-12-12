@@ -1526,6 +1526,9 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
         g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(P.length), 3));
       }
       g.setIndex(idx);
+      // (its plan, kept: the blocks it drew whole and which of their edges' points it kept, from which the game's walk reads
+      // the ground as drawn without a copy of its triangles, nav.js drawnGround)
+      g.userData.lod = { cols, rows, blocks: Int32Array.from(blocks), used };
     }
     function tileGeometry(t, Tg, eps = 0) {
       const F = scene.worldFrame, x0 = Math.max(t.x0, F.x[0]), x1 = Math.min(t.x1, F.x[1]), y0 = Math.max(t.y0, F.y[0]), y1 = Math.min(t.y1, F.y[1]);
