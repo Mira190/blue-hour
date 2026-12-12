@@ -182,6 +182,23 @@ export NODE_PATH=${NODE_PATH:-$(npm root -g 2>/dev/null)}
 # (every node a check starts: a browser that will not close is killed at its deadline, and the harness goes on to its own
 # verdict, not to the check's timeout: ride2's car_rail said ok and was killed at 1200 s, 4 December 2026. tools/close_deadline.js)
 case " ${NODE_OPTIONS:-} " in *close_deadline.js*) ;; *) export NODE_OPTIONS="--require $PWD/tools/close_deadline.js ${NODE_OPTIONS:-}" ;; esac
+# The set-up's bake, made again here first when what it was baked from has changed since: its packs, its scene, or a function
+# of the page that ran before it was done (tools/bake_setup.js --check). Each branch's bake held its own page, and a nav.js change
+# met another branch's ground only on main, which carried a stale setup.bin (December 2026); fourteen of main's thirty merges
+# before it changed a function the bake ran, so the bake is not left to the session: it is made from the page at this commit and
+# committed on the branch, before anything is routed or pushed. On a runner nothing is committed: static's bake check stands.
+if [ -z "${CI:-}" ] && [ $plan -eq 0 ] && [ "${CHECK_BAKE:-1}" != 0 ] && ! node tools/bake_setup.js --check >"$OUT/bake-check.log" 2>&1; then
+  bbr=$(git symbolic-ref -q --short HEAD)
+  if [ -n "$bbr" ] && [ "$bbr" != main ] && [ -z "$(git status --porcelain)" ]; then
+    echo "checks: the set-up's bake is stale at this commit ($(grep -m1 '^FAIL' "$OUT/bake-check.log" | cut -c14-200)): baked again first, a few minutes" >&2
+    bx=; command -v xvfb-run >/dev/null && bx="xvfb-run -a"
+    if timeout 1500 $bx node tools/bake_setup.js --if-stale >"$OUT/rebake.log" 2>&1 && node tools/bake_setup.js --check >/dev/null 2>&1; then
+      git add -A web/data tools/bakes && git commit -q -m "The set-up baked again, from the page at this commit
+
+tools/check.sh found the bake stale: $(grep -m1 '^FAIL' "$OUT/bake-check.log" | cut -c14-300)" && echo "checks: baked again and committed as $(git rev-parse --short HEAD)" >&2
+    else echo "checks: the set-up could not be baked again here (see $OUT/rebake.log): static's bake check will say why" >&2; fi
+  fi
+fi
 # (macOS has no timeout: there a check runs for as long as it takes)
 command -v timeout >/dev/null || timeout() { shift; "$@"; }
 
