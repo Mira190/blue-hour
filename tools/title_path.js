@@ -13,7 +13,7 @@
 // wire: the latency and its bytes at the profile's speed), each step the loading plate named while the game was built and warmed (its time on the plate), and each of the
 // warm-up's parts (game.js "warm:"). The WebGL calls are a software renderer's here (llvmpipe): a GPU's upload is faster.
 // It serves web/ itself as a host does, text compressed (gzip; a host's brotli is a little smaller still), on a port of its
-// own (PORT=n: a server already running there instead, as it sends).
+// own (TITLE_PORT=n: a server already running there instead, as it sends; not PORT, which tools/check.sh exports).
 //   xvfb-run -a node tools/title_path.js [out.json]
 // CPU=n and NET=fast4g|4g|none change the conditions. The budgets (tools/check.sh mem): TITLE_MAX=s, the title; MB_MAX, the
 // megabytes on the wire before its first frame; WAIT_MAX=s, the longest the build may stand on a download (a step of the plate that says
@@ -55,7 +55,9 @@ function host() {
   return new Promise(res => sv.listen(0, '127.0.0.1', () => res(sv)));
 }
 (async () => {
-  const sv = process.env.PORT ? null : await host(), PORT = process.env.PORT || sv.address().port;
+  // (its own server unless TITLE_PORT names one: tools/check.sh exports PORT, its own server's, which sends the text as it is,
+  // and on the runners the page came uncompressed, 12.2 MB to its packs where a host sends 6.1, 4 s more: main's 60.4 s)
+  const sv = process.env.TITLE_PORT ? null : await host(), PORT = process.env.TITLE_PORT || sv.address().port;
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('oe3d-telemetry', 'off'); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'low');
