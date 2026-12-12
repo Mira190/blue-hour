@@ -362,6 +362,10 @@
     if (slice) await pause();
     let buf = cells ? null : Buf(), lod = 0; // (the cell being built, and its level of detail)
     const trimC = lin('#d6d2c8'), soffitC = lin('#e9e4d8'), awnC = lin('#3b3f43');
+    // a building's own underside over the street (a passage's ceiling, a concourse on piers, a raised storey): its
+    // concrete's grey, as a deck's, not the pale soffit of an awning, which glowed as a flat sheet over the west
+    // terminal under the Inokashira line's building (December 2026)
+    const underC = lin('#8a8781');
     // a deck over a road (buildings.json "decks", pipeline/stations.py): fair-faced concrete, a paved walkway, a glass
     // parapet and the canopy's steel. The underside is the concrete's own grey, lit by its downlights after dark (the
     // soffit's kind), not the pale soffit of an awning, which glowed grey over the road at dusk (issue 212)
@@ -669,7 +673,7 @@
       rings.forEach((ring, o) => walls(ring, bi, P.si, zf, top, g0, P.windows, slab ? null : fronts, o, o === 0 && signSolid.get(bi) === si, lift));
       if (lod) { cap(rings, zt, bi, P.roof, roofOf.has(si) ? K_ROOF : K_DECK, photoOK && !roofOf.has(si) && meta[bi][2] < 45 ? 16 : 0); return; }
       if (foot && s[2] === 0) plinth(rings, bi, P.si, zb);
-      if (passages.has(si)) cap(rings, zb, bi, soffitC, K_SOFFIT, 0, true); // a building over a road through it (pipeline/road_passages.py): the passage's ceiling
+      if (passages.has(si)) cap(rings, zb, bi, underC, K_SOFFIT, 0, true); // a building over a road through it (pipeline/road_passages.py): the passage's ceiling
       else if (s[2] > 0 && meta[bi][1] === 'roof') { // a canopy over the street (pipeline/arcades.py): its underside, and the posts it stands on
         cap(rings, zb, bi, soffitC, K_SOFFIT, 0, true);
         // a roof higher over the street than a canopy stands (a platform's roof on the railway's raised bed) stands on
@@ -690,14 +694,14 @@
         }
       }
       else if (B.piers && B.piers[si]) { // a building that stands wholly off the ground (a station's concourse over the street: pipeline/stations.py): its underside, and its piers
-        cap(rings, zb, bi, soffitC, K_SOFFIT, 0, true);
+        cap(rings, zb, bi, underC, K_SOFFIT, 0, true);
         const q = B.piers[si];
         for (let i = 0; i < q.length; i += 2) post(q[i] / 10, q[i + 1] / 10, foot ? Math.min(g0, foot(q[i] / 10, q[i + 1] / 10)) - 0.2 : g0, zb, bi, PIER);
       }
       // any other solid that starts above its ground (an upper storey over a recess, a wing over a forecourt): its
       // underside closed as a ceiling. Left open, its lowest window bays were boxes seen from below with nothing under
       // them, by frame 6's set-down at the west exit (the owner's stills, 24 November 2026)
-      else if (s[2] > 0) cap(rings, zb, bi, soffitC, K_SOFFIT, 0, true);
+      else if (s[2] > 0) cap(rings, zb, bi, underC, K_SOFFIT, 0, true);
       if (r) { roof(r, g0, bi); return; }
       // flat roof: a parapet round a deck that shows the aerial photo, where the building is big enough
       const par = parapetH(P.style, s); // (parapetOf: the same rule, for what is stood on)

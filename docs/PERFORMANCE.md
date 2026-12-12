@@ -4256,6 +4256,35 @@ A desktop's tier now follows its deaths as a phone's level does (quality.js tier
 device in the last fourteen days takes the next load a tier lighter for each, two at most; the browser's reported memory is
 capped at 8 GB and cannot tell an 8 GB machine from a 64 GB one). `tools/quality_unit.js` holds it (static `quality`).
 
+## Compiled before Play (December 2026)
+
+What the game makes once the story is under way (the Stop's air, the things of 1964, the regulars' kits: the pigeons, the
+busker's amp) keeps a spare made behind the title and compiled there (`stopfx.js`, `past.js`, `locals.js` warm;
+`game.js` lateWarm), so that its programs are made before Play and found made when it comes. Twice in a day mem's
+frame_gl failed on a frame that linked a program on its first use after Play: 2.7 s on a runner, a MeshLambertMaterial two
+groups deep, 43 s after Play. Two causes, both fixed:
+
+- `locals.js` kept no spare: the pigeons' program (a Lambert, vertex colours, both sides, instanced) is theirs alone, and
+  was linked in the frame they first came, when the one who feeds them came out. `locals.warm` now makes one of each kit.
+- every spare was warmed by `warmFor`, which sends a thing's pictures and only then compiles it. Behind the title's
+  hundreds of pictures (the hero levels'), sent a share of each frame, a spare's compile had not been asked for after two
+  minutes of a desktop's title on a software renderer. `spareWarm` asks for the programs at once and sends the pictures
+  beside them (a program does not wait on its pictures).
+
+`tools/first_use.js` (in `tools/check.sh mem`) holds it, without waiting for a regular to come by within a window: once the
+title's warm-up of what comes late has begun and the title has been up 30 s, Play is pressed and each late system's sample
+(`game.js` lateSamples, made as each makes its own) is compiled as the game compiles what comes late (lateCompile). A
+program three.js makes there is one the title did not: it fails (counterexample `mem.first_use_pigeons`). A system that
+makes things after Play adds its sample there and its spare to lateWarm.
+
+And frame_gl's other frame, eight programs new to the screen at 52.3 s: the Ginza level's seven and one of the
+opening's. Those were compiled; a program's first draw is where a GPU builds its pipeline (an iPhone's about 150 ms each)
+and three.js reads its first use, and the level, ready behind the title, was first drawn when the opening's camera turned
+to it, all its programs in one frame (the draw gate lets a model in whole). A level ready while the title is up is now drawn
+once where nobody sees it (`game.js` levelDraw, `hero.js`'s step "draw"): the world from above the level, into the frame's
+own target, in the scene's lights, which the next frame draws over. On a desktop's title here: Ginza drawn at 42.5 s (1.3 s
+on the software renderer), Scramble Square at 49.3 s (0.4 s). A level that comes once the game is playing is let in by the
+gate as before.
 ## A phone's way to its title (December 2026)
 
 `tools/title_path.js` plays the phone's tier from opening the page to a title it can press, at DevTools' Fast 4G (9 Mbps

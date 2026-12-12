@@ -232,13 +232,18 @@ float oeNear() {
     // they were compiled in the frame after the tap on Play (tools/entry_cost.js). Their programs stay with them, and
     // the air and the Stop, made later of the same materials, find them made
     let spare = null;
+    // (what the spare holds, made again for the checks' sample: tools/first_use.js)
+    function one() {
+      const o = new THREE.Group();
+      const ringM = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 8), ringMat()); ringM.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ringM.geometry.attributes.position.count * 3).fill(1), 3));
+      ringM.geometry.deleteAttribute('normal'); ringM.geometry.deleteAttribute('uv'); // (as the Stop's ring has them, laid(): a normal is a variant of its own, vertexNormals, and the ring's program was linked at each Stop's still, issue 118)
+      o.add(points(4, 1, 1, 0.05, 0xfff1d6, true), points(4, 1, 1, 0.05, 0xcfe0ff, false), cards(3), flock(1), ringM);
+      return o;
+    }
     function warm(fn) {
       return kitP.then(k => {
         if (!k || spare) return null;
-        spare = new THREE.Group(); spare.name = 'stopfx-spare'; spare.visible = false;
-        const ringM = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 8), ringMat()); ringM.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ringM.geometry.attributes.position.count * 3).fill(1), 3));
-        ringM.geometry.deleteAttribute('normal'); ringM.geometry.deleteAttribute('uv'); // (as the Stop's ring has them, laid(): a normal is a variant of its own, vertexNormals, and the ring's program was linked at each Stop's still, issue 118)
-        spare.add(points(4, 1, 1, 0.05, 0xfff1d6, true), points(4, 1, 1, 0.05, 0xcfe0ff, false), cards(3), flock(1), ringM);
+        spare = one(); spare.name = 'stopfx-spare'; spare.visible = false;
         world.add(spare);
         return fn(spare);
       });
@@ -275,7 +280,7 @@ float oeNear() {
     // (for the checks: where the street's own things in the air are now, each leaf or handbill off the ground and each
     // pigeon, so that a harness can see that they move once time runs again and nothing hangs: tools/story_play.js)
     const airborne = () => (amb ? [...leaves.userData.it.filter(c => c.p.y > 0.03).map(c => c.p.toArray()), ...birds.userData.it.map(b => b.p.toArray())] : []);
-    return { air, start, release, tick, hide, dispose, warm, airborne, NEAR_F1, groups: () => (amb ? [leaves, birds] : []), get on() { return !!g; }, get airShown() { return !!(amb && amb.visible); } };
+    return { air, start, release, tick, hide, dispose, warm, sample: () => kitP.then(k => (k ? one() : null)), airborne, NEAR_F1, groups: () => (amb ? [leaves, birds] : []), get on() { return !!g; }, get airShown() { return !!(amb && amb.visible); } };
   }
   return { create };
 })();
