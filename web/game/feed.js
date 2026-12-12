@@ -13,7 +13,7 @@ window.OEFeed = (function () {
   const KEY = 'bh-feed', MAX = 12;
   // the locals who comment, by their handles (the same in every language)
   const WHO = { mai: 'hachimae_mai', ken: 'ramen_ken_dogenzaka', loop: 'yamanote_loop', kasa: 'kasa_no_hana', mitsuko: 'obaachan_mitsuko',
-    taro: 'taro_skates', yuki: 'yuki_film35', aoi: 'aoi_walks_shibuya', sora: 'sora_rooftops', nao: 'nao_nightshift' };
+    taro: 'taro_skates', yuki: 'yuki_film35', aoi: 'aoi_walks_shibuya', sora: 'sora_rooftops', nao: 'nao_nightshift', hotaru: 'livehouse_hotaru_b1' };
   // what they say, by what the photograph holds: { who, ja (said in Japanese, the player's language under it), k: the key
   // under dyn.voice.c. }; a comment with no ja is in the player's own language
   const POOL = {
@@ -22,11 +22,14 @@ window.OEFeed = (function () {
     crossing: [{ who: 'taro', ja: '人の波、最高。', k: 'crossing.1' }, { who: 'aoi', k: 'crossing.2' }, { who: 'ken', ja: 'うちの店、写ってる？', k: 'crossing.3' }, { who: 'nao', k: 'crossing.4' }],
     night: [{ who: 'nao', ja: '夜勤前に見られてよかった。', k: 'night.1' }, { who: 'yuki', k: 'night.2' }, { who: 'loop', ja: '終電、間に合った？', k: 'night.3' }],
     rain: [{ who: 'kasa', ja: '雨の渋谷がいちばん好き。', k: 'rain.1' }, { who: 'mitsuko', k: 'rain.2' }, { who: 'kasa', ja: '傘の色、きれい。', k: 'rain.3' }],
+    // a clip of your set (busk.js, livehouse.js; docs/STAGE.md): the street that stopped, the room that came
+    busk: [{ who: 'aoi', ja: '帰り道、足が止まった。', k: 'busk.1' }, { who: 'mitsuko', k: 'busk.2' }, { who: 'taro', ja: 'また聴きたい！', k: 'busk.3' }, { who: 'nao', k: 'busk.4' }, { who: 'yuki', ja: 'この声、好き。', k: 'busk.5' }],
+    live: [{ who: 'hotaru', ja: '今夜はありがとうございました！またぜひ。', k: 'live.1' }, { who: 'mai', k: 'live.2' }, { who: 'kasa', ja: 'ペンライト、振りすぎて腕が痛い笑', k: 'live.3' }, { who: 'sora', k: 'live.4' }],
     any: [{ who: 'ken', k: 'any.1' }, { who: 'mai', ja: 'いい写真！', k: 'any.2' }, { who: 'taro', k: 'any.3' }, { who: 'sora', ja: '保存した。', k: 'any.4' }],
   };
-  const GROUP = { hachiko: 'hachiko', tower: 'high', compass: 'high', fork: 'high', arch: 'crossing', edge: 'crossing', street: 'crossing' };
-  const TAGS = { hachiko: '#ハチ公 #渋谷', tower: '#渋谷の夜景', compass: '#渋谷スカイ', fork: '#道玄坂', arch: '#スクランブル交差点', edge: '#スクランブル交差点', street: '#渋谷' };
-  const REACH = { hachiko: 180, high: 130, crossing: 80 };   // the likes a photograph comes to, by what it holds
+  const GROUP = { busk: 'busk', live: 'live', hachiko: 'hachiko', tower: 'high', compass: 'high', fork: 'high', arch: 'crossing', edge: 'crossing', street: 'crossing' };
+  const TAGS = { busk: '#路上ライブ #渋谷', live: '#ホタルB1 #ライブ', hachiko: '#ハチ公 #渋谷', tower: '#渋谷の夜景', compass: '#渋谷スカイ', fork: '#道玄坂', arch: '#スクランブル交差点', edge: '#スクランブル交差点', street: '#渋谷' };
+  const REACH = { hachiko: 180, high: 130, crossing: 80, busk: 160, live: 320 };   // the likes a photograph comes to, by what it holds
   const AT = [0.3, 1.2, 3, 6, 11];                         // minutes after posting that each comment comes in
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -65,8 +68,8 @@ window.OEFeed = (function () {
       }
       return out;
     }
-    function add({ img, subj = 'street', at = 0, sky = 'clear', night = true }) {
-      const t = now(), p = { id: `p${t.toString(36)}`, ts: t, img, subj, at, sky, night: !!night };
+    function add({ img, subj = 'street', at = 0, sky = 'clear', night = true, kind = 'photo' }) {
+      const t = now(), p = { id: `p${t.toString(36)}`, ts: t, img, subj, at, sky, night: !!night, kind };
       data.posts.push(p);
       while (data.posts.length > MAX) data.posts.shift();
       save();
@@ -82,9 +85,10 @@ window.OEFeed = (function () {
     function html(tr) {
       const L = OEI18n.lang;
       if (!data.posts.length) return `<p class="note">${tr('voice.feed.empty')}</p>`;
-      return `<div class="gph-feed">${data.posts.slice().reverse().map(p => {
+      const fans = window.OEPerform ? OEPerform.book().fans : 0; // (the followers your sets have brought: perform.js)
+      return `${fans ? `<p class="gph-fans"><b>${fans.toLocaleString('en')}</b> ${tr('voice.feed.fans')}</p>` : ''}<div class="gph-feed">${data.posts.slice().reverse().map(p => {
         const cm = comments(p).map(c => `<li><b>@${WHO[c.who]}</b>${c.ja ? `<span lang="ja">${esc(c.ja)}</span>${L !== 'ja' ? `<small>${esc(tr(`dyn.voice.c.${c.k}`))}</small>` : ''}` : `<span>${esc(tr(`dyn.voice.c.${c.k}`))}</span>`}</li>`).join('');
-        return `<article class="gph-post">${p.img ? `<img src="${p.img}" alt="">` : ''}<div class="meta"><b>@you</b><span>${hhmm(p.at)} · ${esc(tr(`dyn.voice.subj.${p.subj}`))}</span></div>`
+        return `<article class="gph-post${p.kind === 'clip' ? ' clip' : ''}">${p.img ? `<div class="gph-pic"><img src="${p.img}" alt="">${p.kind === 'clip' ? '<i class="gph-play" aria-hidden="true">▶</i>' : ''}</div>` : ''}<div class="meta"><b>@you</b><span>${hhmm(p.at)} · ${esc(tr(`dyn.voice.subj.${p.subj}`))}</span></div>`
           + `<p class="tags" lang="ja">${TAGS[p.subj] || '#渋谷'}</p><p class="likes"><i aria-hidden="true">♥</i> ${tr('voice.feed.likes', { n: likes(p) })}</p>${cm ? `<ul>${cm}</ul>` : ''}</article>`;
       }).join('')}</div>`;
     }

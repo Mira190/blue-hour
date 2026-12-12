@@ -15,6 +15,8 @@ window.OpenEarthGame = async function game(cityId) {
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const GULL = '<svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M0.7 4.2Q2.8 0.6 5 3.7Q7.2 0.6 9.3 4.2" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>'; // a gull in flight, for labels
   const idle = () => new Promise(r => setTimeout(r, 0));
+  // (a yield the loader's plate is painted in: the next frame, or 50 ms in a tab put away, then a task: world.js painted)
+  const painted = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; setTimeout(r, 0); } }; requestAnimationFrame(go); setTimeout(go, 50); });
   await OEI18n.ready; // (the words of the page in the player's language, web/i18n.js)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -247,7 +249,7 @@ window.OpenEarthGame = async function game(cityId) {
   // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
   // BAKE_V (bumped when what the set-up means by them changes); tools/check.sh fails on a bake stale against the packs, and
   // compares one with the page computing. ?bake=1: computed, and put on window.__bake (the tool's), ?bake=off: computed
-  const BAKE_V = 1, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
+  const BAKE_V = 2, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
   const bakeP = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
     : fetch(D.PACKS + 'setup.bin').then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
   let bakeMs = 0;
@@ -850,6 +852,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const CHUNK_M = /[?&]groundchunk=off\b/.test(location.search) ? 0 : 240;
   function fineTile(i) { // the 5 m version of a ground tile, built the first time the player comes near
     const g = Wd.tileGeometry(scene.ground[i], D.drawTfine || T), coarse = Wd.groundMeshes[i];
+    nav.drawnGround(i, g, () => !!fineTiles[i] && fineTiles[i].visible); // (the walk stands on this as drawn, simplified: nav.js drawnAt)
     const parts = Wd.chunkGeo(g, CHUNK_M);
     // (a phone lets the arrays go once sent: after a lost context the tile is made and cut again, world.js rebuildGPU, the
     // cut the same every time; the parts made once for all of the tile's squares, and let go of after this task)
@@ -1417,6 +1420,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // (route.js), nor through a wall
   // (against a landmark's triangles where its 2 m cells would cut the way, nav.js withoutFine: a crowd's
   // way through a gate's passage or between lanterns is kept where a walker gets through)
+  nav.placing(true); // (the lines, the benches and the junctions laid once, on the hero levels' floors whether shown yet or not: nav.js lift)
   const tRoad = performance.now(), footNet = OEActors.network(G.paths.foot), roadNet = OEActors.network(bakeIn('roads', () => nav.withoutFine(() => onGround(cutAtWalls(G.paths.road, 0.5, true)))));
   const roadMs = performance.now() - tRoad;
   // the planned area's edge (bounds.js, docs/BOUNDS.md): the story and the walk keep to it, on foot, by car and in the
@@ -1598,6 +1602,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the side of the road the city keeps to: game.keep, its trams', or the country's rule
   const KEEP = G.keep || (/^(Australia|Japan|United Kingdom|Ireland|New Zealand|Singapore|Malaysia|Indonesia|Thailand|India|South Africa)$/.test(CITY.country)
     || /^(Hong Kong|Macau)/.test(CITY.name) ? 'left' : 'right');
+  loadMsg(OEI18n.t('game.load.junctions'), 0.85); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
   // the junctions and their rules (junctions.js): the mapped signals, stop and give-way signs, and the signal heads
   const junctions = OEJunctions.create(roadNet, { signals: G.props.traffic_signals || null, stops: G.props.stop || [], giveWay: G.props.give_way || [], keep: KEEP, lane: OECars.LANE,
     midCrossings: { signals: G.props.crossing_signals, zebra: G.props.crossing_zebra },
@@ -1665,6 +1670,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   if (bakeOut) { bakeOut.v.one = oneIdx; bakeOut.v.fit = Array.from(roadNet.fit); bakeOut.ms = bakeMs; bakeOut.done = true; }
   console.info(`set-up's fixed work: ${Math.round(bakeMs)} ms, ${BK ? 'from the bake' : 'computed'}`);
   junctions.build(world, { style: Object.assign({ country: CITY.country }, G.signals || {}), ground: lineGround, eye: camera, clear: (x, y, z, r) => roadsNow.kerbside(x, y, z, r, 6, true) });
+  nav.placing(false);
   // the signal poles, the walk-signal posts and the columns under the decks are solid too
   { const H = junctions.heads;
     for (const o of (H && H.list) || []) posts.add(o.x, o.y, o.z, 0.09, 'signal');
@@ -1955,6 +1961,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // where you stand to board at each wharf: by its terminal, or the nearest place on foot to it where
   // the terminal is mapped out on the water
   for (const w of G.wharves) { const p = nav.stand(w.terminal[0], w.terminal[1], 2, { rMax: 90, room: 100 }); w.landing = p ? [p.x, p.y] : w.terminal.slice(); }
+  loadMsg(OEI18n.t('game.load.trains'), 0.86); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
   // a main line's trains past its station, where the city has them (trains.js): heard from the camera
   const trains = G.trains && window.OETrains ? OETrains.create(world, G, { hour: () => clock.min / 60, listener: () => ({ x: camera.position.x, y: -camera.position.z, z: camera.position.y, under: sndPlace === 'deck' }), warm: obj => firstFramed.then(() => warmFor(obj)), lazy: !!QC.lean }) : null; // (a train's cars after the first frame: none runs on the title's first frames; on a phone their model once the game can be played, afterPlayable)
   // the railway a walker rides (trains.js ride: its stations, the trains standing at them, boarding, the next stop and
@@ -2056,6 +2063,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     rain: () => (weather && weather.state ? weather.state.rain : 0),
     pmrem: () => ({ gen: Wd.pmrem, spare: Wd.envSpare }), // (a room's reflections made by the world's own generator: karaoke.js env)
     person: (sex, k, extra) => roomPerson(sex, k, extra),
+    // (a busk and the live house, docs/STAGE.md: the crowd it lends listeners from, Haru, the city's voice and its feed, the clock)
+    perf: { crowd: () => crowd, locals: () => locals, voice: () => voice, feed: () => (voice ? voice.feed : null), clock: () => clock,
+      walkable: (x, y) => { const t0 = nav.terrain(x, y), f = nav.floorAt(x, y, t0 + 1.5), z = f ? f.z : t0, w = nav.walk(x, y, z + 0.6, true); return w.ok && Math.abs(w.z - z) < 0.3 && (!nav.carriageway || nav.carriageway(x, y) === false) ? z : null; } },
     ended: from => cine.play(OECine.mix(() => from, () => live, k => OECine.ease.smooth(k)), 0.9, { label: 'crane' }) }) : null;
   let undressed = null; // (the cast members a room's person could not be dressed as: pastimes.js person)
   let pastimeLens = null; // (the lens while you play at one: its field of view and near plane, from pastimes.camera)
@@ -2075,6 +2085,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     tabs: () => (commissions ? [Object.assign(commissions.tab(), { page: commissions.page })] : []),
     // (the notebook's cat is the calico: where she is drawn, the find is her and its own sketch of a cat is not drawn)
     // (and where she is somewhere else at its hour, 'away': its own cat is not drawn there either, two cats being one)
+    ground: (x, y, z) => { const f = nav.floorAt(x, y, z + 0.3); return f ? f.z : null; }, // (the walk's floor: the ground drawn now, a hero level's or the city's)
     standIn: f => { if (f.kind !== 'cat' || !stray) return null; const w = stray.where(); if (!w) return null; return Math.hypot(w[0] - f.at[0], w[1] - f.at[1]) < 20 ? w : 'away'; } }) : null;
   // photographs asked for on the walk, their notes in the notebook and paid into the purse (commissions.js, docs/COMMISSIONS.md)
   const commissions = window.OECommissions && finds ? OECommissions.create({ stage, touch, A, toast: s => H.toast(s), purse: purseOf, get camera() { return camera; }, get marks() { return marks; }, get trains() { return trains; }, pick: (...a) => nav.col.pick(...a),
@@ -2101,6 +2112,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the people a place keeps (visitors.js, issues 112 and 171): a few anonymous people where the place puts them, at the
   // glass and on the benches of SHIBUYA SKY's roof, on Hachiko's wall beside the free place; each drawn as one of the
   // crowd's own loaded cast (no model or texture of their own), made only when the camera comes near, fewer on a phone
+  loadMsg(OEI18n.t('game.load.people'), 0.87); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
   let visitCast = null;
   const visitors = window.OEVisitors && G.visitors && lib ? OEVisitors.create({ data: G.visitors, make: look => makeRig(look), world, W, posts, few: touch || QC.name === 'low',
     cast: (sex, k, at) => { // (of the crowd's own cast, and never the body of one of the map's named people near the place: Taro's twin at the glass beside him. Not all of them: a phone's cast is eight, and with the story's people taken out it held two women)
@@ -2123,7 +2135,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let carCome = null;
   let carCall = null;
   let bumpCar = -9, carFov = 0, heliFov = 0;
-  const { CARS_OK, SCR_AT, SCR_BOX, backInLeft, boxesMeet, bringCar, carAim, carBoxes, carCfg, carComing, carMark, carStep, carToTake, doorAt, driveTo, enterCar, exitCar, farePlaces, fareRoute, headlamp, inScramble, keepSign, kerbNear, offCar, parkLater, parkMyCar, pickupNear, placeOf, postsNear, prepFor, resetCar, rideSeat, roads, rq, sprayCars, stOf, stepOut, takeCar, takenTick, ways } = OEGameCarDrive({ get A() { return A; }, get CR() { return CR; }, get DSM() { return DSM; }, get G() { return G; }, get H() { return H; }, get KEEP() { return KEEP; }, get PLAYER_LOOKS() { return PLAYER_LOOKS; }, get angDiff() { return angDiff; }, get assist() { return assist; }, get assistStep() { return assistStep; }, get blendFrom() { return blendFrom; }, get bounds() { return bounds; }, get bumpCar() { return bumpCar; }, set bumpCar(v) { bumpCar = v; }, get cam() { return cam; }, get camera() { return camera; }, get carCall() { return carCall; }, set carCall(v) { carCall = v; }, get carCome() { return carCome; }, set carCome(v) { carCome = v; }, get carStyle() { return carStyle; }, get cars() { return cars; }, get carsHeld() { return carsHeld; }, set carsHeld(v) { carsHeld = v; }, get cine() { return cine; }, get clock() { return clock; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get crowd() { return crowd; }, get dlg() { return dlg; }, get driverWhy() { return driverWhy; }, set driverWhy(v) { driverWhy = v; }, get earlyLamps() { return earlyLamps; }, get fares() { return fares; }, set fares(v) { fares = v; }, get footNet() { return footNet; }, get groundZ() { return groundZ; }, get handGhost() { return handGhost; }, set handGhost(v) { handGhost = v; }, get handGhostT() { return handGhostT; }, set handGhostT(v) { handGhostT = v; }, get heli() { return heli; }, get heliOnRoad() { return heliOnRoad; }, get hero() { return hero; }, get jacked() { return jacked; }, set jacked(v) { jacked = v; }, get junctions() { return junctions; }, get k() { return k; }, get koban() { return koban; }, set koban(v) { koban = v; }, get lateBusy() { return lateBusy; }, set lateBusy(v) { lateBusy = v; }, get leftCars() { return leftCars; }, set leftCars(v) { leftCars = v; }, get levelHold() { return levelHold; }, set levelHold(v) { levelHold = v; }, get lib() { return lib; }, set lib(v) { lib = v; }, get lineGround() { return lineGround; }, get makeRig() { return makeRig; }, get marks() { return marks; }, get msteer() { return msteer; }, get myCar() { return myCar; }, set myCar(v) { myCar = v; }, get nav() { return nav; }, get npcs() { return npcs; }, get overture() { return overture; }, set overture(v) { overture = v; }, get ownCar() { return ownCar; }, set ownCar(v) { ownCar = v; }, get parkWait() { return parkWait; }, set parkWait(v) { parkWait = v; }, get photo() { return photo; }, get pilot() { return pilot; }, set pilot(v) { pilot = v; }, get pilotOff() { return pilotOff; }, get pilotStep() { return pilotStep; }, get placeNear() { return placeNear; }, get player() { return player; }, get playing() { return playing; }, set playing(v) { playing = v; }, get posts() { return posts; }, get prepLook() { return prepLook; }, set prepLook(v) { prepLook = v; }, get preps() { return preps; }, set preps(v) { preps = v; }, get pursuit() { return pursuit; }, set pursuit(v) { pursuit = v; }, get rail() { return rail; }, get realCast() { return realCast; }, get ride() { return ride; }, set ride(v) { ride = v; }, get roadNet() { return roadNet; }, get rwOf() { return rwOf; }, get save() { return save; }, get scene() { return scene; }, get stage() { return stage; }, get stageH() { return stageH; }, set stageH(v) { stageH = v; }, get stageW() { return stageW; }, set stageW(v) { stageW = v; }, get taken() { return taken; }, set taken(v) { taken = v; }, get taking() { return taking; }, set taking(v) { taking = v; }, get touch() { return touch; }, get viewBlend() { return viewBlend; }, get vlib() { return vlib; }, set vlib(v) { vlib = v; }, get voice() { return voice; }, set voice(v) { voice = v; }, get walk() { return walk; }, set walk(v) { walk = v; }, get warmFor() { return warmFor; }, get world() { return world; } });
+  const { CARS_OK, SCR_AT, SCR_BOX, backInLeft, boxesMeet, bringCar, carAim, carBoxes, carCfg, carComing, carMark, carOffer, carStep, carToTake, doorAt, driveTo, enterCar, exitCar, farePlaces, fareRoute, headlamp, inScramble, keepSign, kerbNear, offCar, parkLater, parkMyCar, pickupNear, placeOf, postsNear, prepFor, resetCar, rideSeat, roads, rq, sprayCars, stOf, stepOut, takeCar, takenTick, ways } = OEGameCarDrive({ get A() { return A; }, get CR() { return CR; }, get DSM() { return DSM; }, get G() { return G; }, get H() { return H; }, get KEEP() { return KEEP; }, get PLAYER_LOOKS() { return PLAYER_LOOKS; }, get angDiff() { return angDiff; }, get assist() { return assist; }, get assistStep() { return assistStep; }, get blendFrom() { return blendFrom; }, get bounds() { return bounds; }, get bumpCar() { return bumpCar; }, set bumpCar(v) { bumpCar = v; }, get cam() { return cam; }, get camera() { return camera; }, get carCall() { return carCall; }, set carCall(v) { carCall = v; }, get carCome() { return carCome; }, set carCome(v) { carCome = v; }, get carStyle() { return carStyle; }, get cars() { return cars; }, get carsHeld() { return carsHeld; }, set carsHeld(v) { carsHeld = v; }, get cine() { return cine; }, get clock() { return clock; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get crowd() { return crowd; }, get dlg() { return dlg; }, get driverWhy() { return driverWhy; }, set driverWhy(v) { driverWhy = v; }, get earlyLamps() { return earlyLamps; }, get fares() { return fares; }, set fares(v) { fares = v; }, get footNet() { return footNet; }, get groundZ() { return groundZ; }, get handGhost() { return handGhost; }, set handGhost(v) { handGhost = v; }, get handGhostT() { return handGhostT; }, set handGhostT(v) { handGhostT = v; }, get heli() { return heli; }, get heliOnRoad() { return heliOnRoad; }, get hero() { return hero; }, get jacked() { return jacked; }, set jacked(v) { jacked = v; }, get junctions() { return junctions; }, get k() { return k; }, get koban() { return koban; }, set koban(v) { koban = v; }, get lateBusy() { return lateBusy; }, set lateBusy(v) { lateBusy = v; }, get leftCars() { return leftCars; }, set leftCars(v) { leftCars = v; }, get levelHold() { return levelHold; }, set levelHold(v) { levelHold = v; }, get lib() { return lib; }, set lib(v) { lib = v; }, get lineGround() { return lineGround; }, get makeRig() { return makeRig; }, get marks() { return marks; }, get msteer() { return msteer; }, get myCar() { return myCar; }, set myCar(v) { myCar = v; }, get nav() { return nav; }, get npcs() { return npcs; }, get overture() { return overture; }, set overture(v) { overture = v; }, get ownCar() { return ownCar; }, set ownCar(v) { ownCar = v; }, get parkWait() { return parkWait; }, set parkWait(v) { parkWait = v; }, get photo() { return photo; }, get pilot() { return pilot; }, set pilot(v) { pilot = v; }, get pilotOff() { return pilotOff; }, get pilotStep() { return pilotStep; }, get placeNear() { return placeNear; }, get player() { return player; }, get playing() { return playing; }, set playing(v) { playing = v; }, get posts() { return posts; }, get prepLook() { return prepLook; }, set prepLook(v) { prepLook = v; }, get preps() { return preps; }, set preps(v) { preps = v; }, get pursuit() { return pursuit; }, set pursuit(v) { pursuit = v; }, get rail() { return rail; }, get realCast() { return realCast; }, get ride() { return ride; }, set ride(v) { ride = v; }, get roadNet() { return roadNet; }, get rwOf() { return rwOf; }, get save() { return save; }, get scene() { return scene; }, get stage() { return stage; }, get stageH() { return stageH; }, set stageH(v) { stageH = v; }, get stageW() { return stageW; }, set stageW(v) { stageW = v; }, get taken() { return taken; }, set taken(v) { taken = v; }, get taking() { return taking; }, set taking(v) { taking = v; }, get touch() { return touch; }, get viewBlend() { return viewBlend; }, get vlib() { return vlib; }, set vlib(v) { vlib = v; }, get voice() { return voice; }, set voice(v) { voice = v; }, get walk() { return walk; }, set walk(v) { walk = v; }, get warmFor() { return warmFor; }, get world() { return world; } });
   carHome(); // (game.start.car: where it waits, when not by the start: Shibuya's start is at the scramble)
   // ------------------------------------------------------------ the autopilot of your own car (J) and the driver assists (I, K): pilot.js
   // (cut out by tools/cut.js, issue 131: the object handed over is what the part asks of the game, the names taken back what it gives)
@@ -2607,6 +2619,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // talk in the story's box and camera, and what they ask under the hour in the walk's corner
   // What a mark over the picture may do (marks.js, docs/MARKS.md): not over the player's body, nor anyone drawn in front
   // of its point, nor through a wall, a deck or a floor; and only within its reach. Every world-space mark asks it
+  loadMsg(OEI18n.t('game.load.story'), 0.88); await painted(); // (a step of the build the plate names and paints: tools/plate_watch.js)
   const marks = OEMarks.create({ camera, W, size: () => [stageW, stageH],
     // (the player's figure: on foot her body, 1.8 m with her hair and 0.3 m round at the shoulders; in her car the car's;
     // not drawn, or in the air, none)
@@ -4014,7 +4027,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (your car at the kerb and the helicopter on its pad: on the walk too, as a free ride's own car and a sim's aircraft are)
     if (myCar && offCar(myCar, player.x, player.y) < 2.5 && Math.abs(myCar.D.st.z - player.z) < 2) return { key: 'E', walk: true, text: OEI18n.t(myCar.taken ? 'game.act.drive_this' : 'game.act.drive'), act: enterCar };
     for (const o of leftCars) if (offCar(o, player.x, player.y) < 2.5 && Math.abs(o.D.st.z - player.z) < 2) return { key: 'E', walk: true, text: OEI18n.t(o.taken ? 'game.act.drive_this' : 'game.act.drive'), act: () => backInLeft(o) };
-    const tc = !taking && carToTake();
+    const tc = !taking && carOffer();
     if (tc) prepFor(tc); // (offered, it is being made: whatever held the steps that make it as you came near)
     if (tc) return { key: 'E', walk: true, text: OEI18n.t('game.act.take_car'), car: tc, act: () => takeCar(tc) }; // (car: the one it offers, the nearest; a harness beside a taxi asks it is the taxi)
     if (Math.abs(heli.st.z - player.z) < 3 && (!story || heli.group.visible) && offHeli(player.x, player.y) < HELI_STEPS) return { key: 'E', walk: true, text: OEI18n.t('game.act.heli_board'), act: enterHeli }; // (a few steps from its cabin or its boom, wherever you stand round it: in at once, enterHeli)
@@ -4064,6 +4077,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }
     const la = life && life.action(); // a shop's counter, an event, a job's hand-over (life.js)
     if (la) return la;
+    // (last but a passer-by's hello, which a busy plaza would always have: a busker's pitch you stand on, pastimes.js busk; anything else there is offered first, a pass dropped at
+    // your feet by the Scramble's corner was not picked up for the busk's offer, 6 December 2026)
+    { const bk = walk && pastimes && pastimes.buskAction && player.mode === 'foot' ? pastimes.buskAction() : null; if (bk) return bk; }
     const pi = crowd.nearest(player.x, player.y, 2.4);
     if (pi >= 0) return { key: 'E', text: OEI18n.t('game.act.hello'), act: () => {
       const p = crowd.P[pi];
@@ -4620,10 +4636,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const skip = OEOnboard.done() && $('#gt-skip-on').checked;
     const then = () => (story && !cont ? (story.tidy(), storyLog && storyLog.restore(story.state.ep && story.state.ep.id), story.begin(R && R.story)) : cont ? OEOnboard.markDone(CITY.id) : skip ? welcome(true) : startTour(() => welcome(false)));
     if (story && !cont) story.dress(); // (the evening its first episode is set in, before the opening shot)
+    if (story && !cont && story.arrive) story.arrive(); // (a case taken up again: its frame and goal on the screen through the level's wait and the crane, story.js arrive)
     // the map's overture (overture.js) the first time here, unless you continue or arrive at a district; else the opening shot
-    // (a story opens on the overture every time, in the evening its first episode is set in; ?overture=0 goes straight to the street)
+    // (a story opens on the overture when its case begins, in the evening its first episode is set in; a kept case taken up, and
+    // ?overture=0, go straight to the street)
     const open = () => {
-      const filmIt = overture && !cont && !arrive && !R && !reduced && !titleAgain && (story ? !/[?&]overture=0\b/.test(location.search) : OEOverture.due(CITY.id));
+      const filmIt = overture && !cont && !arrive && !R && !reduced && !titleAgain && (story ? !story.resumes && !/[?&]overture=0\b/.test(location.search) : OEOverture.due(CITY.id)); // (a kept case taken up goes to its frame: the film was 29 s before it on a phone, docs/UX.md F1)
       // (on iOS the first touch may be Play itself: the loading cue is begun in that touch, after the opening's score was
       // rendered with its own bed because there was no cue yet (film-score.js plan.under); and a phone's score always has
       // its own, its music being one element at a time (audio.js tune). One piece of music: the opening's own, and the cue
@@ -5436,9 +5454,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (the loader goes on a frame the gate left nothing out of, world.js gate: no mesh comes in under the title; 1.5 s at most, past
     // which what is still linking comes in under the title: a software renderer's links took longer, and each of its frames 1.4 s)
     const heldF = renderer.__gate ? renderer.__gate.n.held + renderer.__gate.n.late - held0 : 0;
-    if (framesDrawn === 1 && heldF && performance.now() < (cleanBy || (cleanBy = performance.now() + 1500))) { /* drawn again next frame */ }
+    if (framesDrawn === 1 && heldF && performance.now() < (cleanBy || (cleanBy = performance.now() + 1500))) { if (!$('#g-loader').hidden) loadMsg(OEI18n.t('game.load.first_view_wait', { n: heldF }), 0.995); } // (drawn again next frame; the plate says what it waits for)
     else if (framesDrawn < 2 && ++framesDrawn === 2) { firstDrawn(); if (cleanBy) console.info(`warm: the loader waited ${((performance.now() - cleanBy + 1500) / 1000).toFixed(1)} s for a frame the gate left nothing out of${heldF ? ' (and went without it)' : ''}`); }
-    else if (framesDrawn === 1) { try { performance.mark('oe:frame', { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } if (!$('#g-loader').hidden) loadMsg(OEI18n.t('game.load.first_view'), 1); } // the load's first frame (telemetry.js)
+    else if (framesDrawn === 1) { try { performance.mark('oe:frame', { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } if (!$('#g-loader').hidden) loadMsg(OEI18n.t('game.load.first_view'), 0.99); } // the load's first frame (telemetry.js)
     if (framesDrawn === 1) firstFrame();
     if (!unseenFrame()) updateLabels(); // (the names over the street are placed for the frame drawn: none in a check's frame not drawn)
     requestAnimationFrame(frame);

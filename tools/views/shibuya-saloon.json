@@ -1,0 +1,94 @@
+{
+ "note": "The trains' saloons for tools/saloon_flicker.py: two views a step apart (the eye moved 5 mm), so that whatever in a saloon is finer than a pixel and crawls as the eye moves shows as a difference between the two (docs/RAIL.md, \"The people in the saloons\"). pf_side looks along the cars of the train held at the platform (tools/saloon_halt.js), close, as a player on the island sees a seated row.",
+ "times": {
+  "day": "13:00",
+  "dusk": "sunset+15",
+  "night": "21:00"
+ },
+ "views": [
+  {
+   "name": "pf_led",
+   "eye": [
+    513.0,
+    -1219.0,
+    11.9
+   ],
+   "look": [
+    497.0,
+    -1213.5,
+    12.4
+   ],
+   "fov": 32
+  },
+  {
+   "name": "pf_led_step",
+   "eye": [
+    513.005,
+    -1219.0,
+    11.9
+   ],
+   "look": [
+    497.005,
+    -1213.5,
+    12.4
+   ],
+   "fov": 32
+  },
+  {
+   "name": "ginza_station",
+   "eye": [
+    500,
+    -1035,
+    1.65
+   ],
+   "look": [
+    560,
+    -1050,
+    14
+   ],
+   "fov": 60
+  },
+  {
+   "name": "ginza_station_step",
+   "eye": [
+    500.005,
+    -1035,
+    1.65
+   ],
+   "look": [
+    560.005,
+    -1050,
+    14
+   ],
+   "fov": 60
+  },
+  {
+   "name": "pf_side",
+   "eye": [
+    513.0,
+    -1219.0,
+    11.9
+   ],
+   "look": [
+    497.0,
+    -1208.0,
+    12.2
+   ],
+   "fov": 50
+  },
+  {
+   "name": "pf_side_step",
+   "eye": [
+    513.005,
+    -1219.0,
+    11.9
+   ],
+   "look": [
+    497.005,
+    -1208.0,
+    12.2
+   ],
+   "fov": 50
+  }
+ ]
+}

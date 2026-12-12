@@ -210,6 +210,8 @@
 :root:is(:lang(zh), :lang(ja)) .game-stage.story .g-phone .btn { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .gph-news b { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .gph-news i { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .gph-play { font-size: 14px; }
+:root:is(:lang(zh), :lang(ja)) .gph-fans { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .gph-post .meta { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .gph-post .tags { font-size: 14px; }
 :root:is(:lang(zh), :lang(ja)) .gph-post ul, :root:is(:lang(zh), :lang(ja)) .gph-newslist { font-size: 14px; }
