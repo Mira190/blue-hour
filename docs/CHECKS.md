@@ -478,6 +478,12 @@ should not touch the story at all, and the story should not be played again"). F
 worth its time only where the change can alter its result.** What a change can reach is decided by the seams between
 the parts; where a seam is written down and held, a change behind it needs the seam's check and its own part's.
 
+A check's own command is reached like a harness of its own: a `run_<target>()` line of `tools/check.sh` changed asks for
+that target (December 2026: budget2 entered its frames from frame 4 by a new command, and the router, which read a change
+to this file as the static checks' plumbing, would have kept the pass of the old one). **Untested:** the router has no
+test of its own, so this rule has no counterexample in `tools/mutants/`; one waits on a harness that plans a diff and
+reads the targets it asks for.
+
 What was read first, and what was taken from it (ideas and published behaviour only; no code from any of them):
 
 | Work | What it says | Taken here |
@@ -531,8 +537,11 @@ triangles, passes, pixels and GPU memory) ran only in main's full tier. A change
 after it was on main, and main was red for everyone (issue 162 was that; issue 131's gap). Now it is routed by reach,
 as the story is:
 
-- **Three parts.** `budget1` plays frames 1 to 4 as a phone, `budget2` frames 5 and 6 from a case left at frame 5,
-  `budget3` frame 7 and the last card (`FROM`, `UPTO`, as the story's parts). A change to the page asks for all
+- **Three parts.** `budget1` plays frames 1 to 4 as a phone, `budget2` frames 5 and 6, `budget3` frame 7 and the last
+  card (`FROM`, `UPTO`, as the story's parts). A part enters its frames from the frame before, as a player does: `budget2`
+  from a case left at frame 4 (`FROM=3`), `budget3` from one left at frame 6 (`FROM=5`), each counting that frame's beats
+  again. A case taken up at frame 5 starts in the air, past the boarding beats and without what frame 4 leaves held; a
+  part begun there passed while main's whole play was over a phone's budget at those beats (9 to 11 December). A change to the page asks for all
   three; each is kept where the change cannot reach it, by the same rule and the same count of functions as any
   check. Main's runners play the three parts, whose passes a fresh session starts from, and the whole episode in one
   page as before.
