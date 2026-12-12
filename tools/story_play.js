@@ -1207,11 +1207,12 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // control for the hand in use and the how-line is brought up; after 30 s the view is turned to the mark. Once a play,
       // on its first walk to someone after the first frame (frames 3 to 7 from Continue stood 25 s with nothing more, the
       // phone's contact sheet, December 2026). ?stepgrow=0 fails it: story.walk_help
-      if (s.fi >= 1 && !seen.has('walk-help') && await p.waitForFunction(() => { const st = window.__game.story.state; return st.beat === 'meet' && !!st.target && st.walkKey != null; }, null, { timeout: 5000, polling: 100 }).then(() => true, () => false)) {
+      if (s.fi >= 1 && !seen.has('walk-help') && await p.waitForFunction(() => { const st = window.__game.story.state; return st.beat === 'meet' && !!st.target; }, null, { timeout: 5000, polling: 100 }).then(() => true, () => false)) {
         seen.add('walk-help');
         const WALKS = Object.entries(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'))).filter(([k]) => /^story\.how\.walks_/.test(k)).map(([, v]) => new RegExp(v.replace(/[.,]+$/, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('\\{key\\}', '\\S+').replace(/\{key\}/, '\\S+'), 'i'));
         const grown = n => p.waitForFunction(n => window.__game.story.state.walkN >= n, n, { timeout: 60000, polling: 100 }).then(() => true, () => false);
-        await p.evaluate(() => { const st = window.__game.story.state; st.walkT = 11.5; });
+        await frames(3); // (gated on the beat and its mark, not on the help's own state: gated on it, the check stood down with the help switched off, and its counterexample passed)
+        await p.evaluate(() => { const st = window.__game.story.state; if (st.walkKey != null) st.walkT = 11.5; });
         const w1 = await grown(1); await frames(2);
         const r1 = await p.evaluate(() => ({ said: window.__game.story.state.walkSaid || '', again: document.getElementById('g-story-goal').classList.contains('again') }));
         await p.evaluate(() => { const g = window.__game, st = g.story.state, t = st.target; g.player.h = Math.atan2(t[0] - g.player.x, t[1] - g.player.y) + Math.PI; if (g.cam) { g.cam.yaw = g.player.h; g.cam.yawTo = null; } st.walkT = 29.5; });
