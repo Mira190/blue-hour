@@ -636,5 +636,21 @@
   "timeout": 900,
   "run": "tools/saloon_window.sh \"${TMPDIR:-/tmp}/mutant-saloon\"",
   "expect": "FAIL saloon_window"
+ },
+ {
+  "name": "ride5.held_press",
+  "check": "ride",
+  "part": "ride5",
+  "why": "a press judged when the page got to it, not at its own time: a note pressed for during a hitch of half a second was lost (the runner's phone sang 5 of 13 presses, December 2026)",
+  "serve": true,
+  "timeout": 2400,
+  "edits": [
+   {
+    "file": "web/game/perform.js",
+    "old": "  const MAX_AGO = 1.0;",
+    "new": "  const MAX_AGO = 0.25;"
+   }
+  ],
+  "expect": "a press while the page is held a second"
  }
 ]

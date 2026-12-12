@@ -466,6 +466,7 @@ window.OEBusk = (function () {
       get on() { return !!on; }, get phase() { return on ? on.phase : null; }, get pitches() { if (!pitches && o.walkable) pitches = findPitches(); return pitches; },
       get state() { return on ? { phase: on.phase, band: on.band, songs: on.songs, crowd: on.crowd.length, there: on.crowd.filter(c => c.there).length, peak: on.peak || 0, coins: on.coins.length, yen: on.yen, haru: on.haru, shot: !!on.shot, last: on.last, listeners: on.crowd.map(c => ({ at: [+c.q.x.toFixed(1), +c.q.y.toFixed(1)], to: [+c.reg.goal.x.toFixed(1), +c.reg.goal.y.toFixed(1)], st: c.q.state, i: c.q.i })), why: on.why || '', figure: !!(on.F && on.F.ok), kit: on.kit ? Object.keys(on.kit) : [] } : null; },
       get song() { const S = on && on.song; return S ? { id: S.s.id, T: S.T, line: S.line, hits: S.hits, n: S.n, end: S.end, audio: S.src.length ? 'buffer' : S.tune ? 'tune' : null, next: P.next(S.notes, P.songNow(S, A)), ahead: P.ahead(S.notes, P.songNow(S, A)) } : null; },
+      get notes() { const S = on && on.song; return S ? { now: P.songNow(S, A), t: S.notes.map(q => q.t), got: S.notes.map(q => q.got || 0) } : null; }, // (for tools/stage_play.js: a press made while the page is held)
       get songs() { return songs; }, get last() { return lastSet; }, get figure() { return on && on.F; }, get kit() { return on && on.kit; },
     };
   }

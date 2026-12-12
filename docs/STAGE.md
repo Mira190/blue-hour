@@ -73,7 +73,12 @@ work (research of 6 December 2026, sources below). Nothing is copied from any of
   where it plays on the audio thread, or from the tune's media element on a phone. It is advanced by frames between
   readings and corrected when it drifts by more than 40 ms (the "conductor" pattern; "A Tale of Two Clocks").
 - **A press keeps its own time.** It is timed by the event's own stamp (`event.timeStamp`, the page's clock), mapped
-  back from when the frame read it, not by the frame (`perform.js` `pressAt`).
+  back from when the frame read it, not by the frame (`perform.js` `pressAt`). The stamp is believed back a full second
+  (`MAX_AGO`). A key's stamp and a touch's are both the moment the press was made, even when the page is busy: measured
+  with the page held 700 ms. It was first capped at a quarter second, so a press made during a hitch (a shader compiled,
+  a model coming in) was judged late and lost; the runner's phone sang 5 of 13 presses. Karaoke judged at the last
+  frame's song time with no stamp at all, and now uses `pressAt` too. `tools/stage_play.js` presses a note while the page
+  is held for 1.1 s and wants it sung (counterexample `ride5.held_press`).
 - **The lane learns your lean.** Each press moves a running offset by a little of its error, never past 90 ms
   (`learn`). This is a calibration with no screen to sit through. The usual practice is a tap test with a slider.
 - **Generous windows, no misses.** A press within 160 ms is sung brightly and within 320 ms softly. A gentle game

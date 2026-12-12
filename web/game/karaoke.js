@@ -78,6 +78,8 @@ window.OEKaraoke = (function () {
   function create(o) {
     const { player, A } = o;
     let ext = null, room = null, on = null, songs = null, loading = false;
+    let stamp = 0;
+    window.addEventListener('keydown', e => { stamp = e.timeStamp; }, true); // (a press's own time: perform.js pressAt)
     const book = load();
     function load() {
       let s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* storage blocked */ }
@@ -471,7 +473,7 @@ window.OEKaraoke = (function () {
       const $ = id => el.querySelector('#' + id);
       ui = { el, $, marks: $('gk-marks'), ring: $('gk-ring'), lane: OEPerform.lane($('gk-lane')) }; // (the lane and its judging shared with a busk and the live house: perform.js)
       // a tap anywhere on the song sings (a phone's whole screen is the button: nothing to aim at)
-      el.addEventListener('pointerdown', e => { if (on && on.song && on.phase === 'sing') { e.preventDefault(); if (A.start) A.start(); sing(); } });
+      el.addEventListener('pointerdown', e => { if (on && on.song && on.phase === 'sing') { e.preventDefault(); if (A.start) A.start(); sing(e.timeStamp); } });
       return ui;
     }
     const titled = s => { const t = OEI18n.t(`dyn.karaoke.${s.id}`); return t === s.title ? s.title : `${s.title} · ${t}`; }; // (in Japanese the title is its own)
@@ -551,9 +553,11 @@ window.OEKaraoke = (function () {
     }
     // a press: the nearest note not yet sung within NEAR of now is sung (brighter the nearer); a press with none near
     // is only a shake of the tambourine
-    function sing() {
+    // a press is judged at its own time on the song's clock (the audio's now, less how long ago the event was made), never
+    // at the last frame's: a phone's frame can be 100 ms old, a hitch's half a second
+    function sing(at) {
       const S = on && on.song; if (!S || on.phase !== 'sing') return null;
-      const j = OEPerform.judge(S.dots, S.T);
+      const c = clock(), j = OEPerform.judge(S.dots, OEPerform.pressAt(c != null ? c : S.T, at, 0));
       S.shake = 1;
       if (A.toy) A.toy('tamb', j ? 1 : 0.7);
       if (!j) return null;
@@ -689,7 +693,7 @@ window.OEKaraoke = (function () {
       if (!on || !down) return true;
       if (on.phase === 'sing') {
         if (code === 'Escape') finish(true);
-        else if (code === 'KeyE' || code === 'Space' || code === 'Enter' || code === 'KeyJ' || code === 'KeyF') sing();
+        else if (code === 'KeyE' || code === 'Space' || code === 'Enter' || code === 'KeyJ' || code === 'KeyF') sing(stamp);
         return true;
       }
       if (on.phase === 'menu') { const i = +code.replace(/^(Digit|Numpad)/, '') - 1; if (/^(Digit|Numpad)[1-9]$/.test(code)) choose(i); else if (code === 'Enter' || code === 'KeyE') choose(0); else if (code === 'Escape') leave(); return true; }
