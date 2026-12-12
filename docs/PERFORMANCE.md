@@ -4255,3 +4255,45 @@ shadow map each frame and so never bound for a draw; its colour attachment (R8, 
 A desktop's tier now follows its deaths as a phone's level does (quality.js tier: a page of this map that died on this
 device in the last fourteen days takes the next load a tier lighter for each, two at most; the browser's reported memory is
 capped at 8 GB and cannot tell an 8 GB machine from a 64 GB one). `tools/quality_unit.js` holds it (static `quality`).
+
+## A phone's way to its title (December 2026)
+
+`tools/title_path.js` plays the phone's tier from opening the page to a title it can press, at DevTools' Fast 4G (9 Mbps
+down and 1.5 up, each at 0.9, 165 ms) and a CPU four times slower, with `web/` served as a host serves it (text gzipped). It
+splits the way into download (to every pack in), decode (the packs unpacked), build (the game made, less its WebGL calls),
+upload (every WebGL call that sends or compiles, timed on the page) and the warm-up's frames, and lists the items on the
+way: each file by its own time on the wire, each step the loading plate named, each part of the warm-up. Its WebGL is a
+software renderer's (llvmpipe): a GPU sends and compiles faster.
+
+On main (86c9a7f1), three runs alternated with three of the change: the title at 41.6 to 44.2 s, median 42.3; download
+10.1 s (6.2 MB), decode 0.5, build 17.7 to 18.5, WebGL calls 3.0 to 3.6, the warm-up's frames 8.5 to 9.6, the first frame
+to the title 1.4 to 2.0; 19.0 MB on the wire before the title (22.1 with the tool's own server). The longest items on
+the way: the first frame's warm-up (11.6 s, the shaders compiled), the plate's "Compiling the shaders for this view"
+(9.3), and the build standing on a download: "Downloading the pictures of the sea and the land beyond" (4.6 s).
+
+Neither the land past the map nor the sea is on the title (the title looks up at the crossing from the street: stills with
+`?far=off` and without differ only in the crowd and the screens). The far land's files (`farland.js` load) were asked
+for one after another: far.json, then far.png, then far.jpg, then the photograph, each behind the page's other downloads,
+so the last came in 4.6 s after the build had reached it. They are asked for together now. And the photograph, 2.5
+megapixels the low tier is meant to leave out, was fetched, decoded and sent by every phone: `farland.js` asked
+`OEQuality.tier()`, an object, whether it was `'low'`. It asks `city().small`; static `quality` fails where a script
+compares `tier()` with a string.
+
+After, three runs alternated with three of main's (each served by the tool itself): the build stood on a download 0.3
+to 0.4 s (main 4.3 to 5.2), and the title came at 40.6, 41.6 and 44.1 s (main 43.5, 45.5, 40.4: medians 41.6 against
+43.5). The machine's own noise is as large as the gain in one run; the wait is not, and the check holds it. 21.6 MB
+before the title (22.1), the photograph no longer among them.
+
+The one you play is not on the title either, and their model (`H_Kagami_W.glb`, 1.6 MB) is the largest file a phone has
+before it. It was taken off the way (asked for at the title's first frame, swapped in behind it, Play waiting for it if it
+was not in), and the build came in 2 s shorter in every run (15.6 to 15.8 s: parsing it and making its pictures smaller is
+the main thread's work, though its download is not on the way). It was taken back out: Play that waits broke what the
+title and the checks rely on, a press that starts the game at once (ride, flat, walk1 and mem found the title still up),
+and placed nowhere, the model waited in the warm-up's queue behind everything nearer the camera. It is the next item:
+asked for behind the build without Play ever waiting on it, the opening film covering the swap.
+
+`tools/check.sh mem` holds the way: the title within 60 s, and the build never standing more than 1.5 s on a download
+(counterexample `mem.title_far_chain`). The megabytes before the title are said and not held: they are not one figure
+across machines (19.6 MB to the first frame here, 25.8 on a runner, where a slower build lets more of what comes behind it
+in first). What is left on the way is the CPU's: the build's 17 to 19 s (the walk's surface model 3.5 s, the signals and
+lanes 2.0, the lights 1.9, the buildings 1.1) and the shaders' warm-up.

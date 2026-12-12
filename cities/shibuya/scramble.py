@@ -173,6 +173,8 @@ class Data:
         self.roads = [(r["c"], [(r["p"][k] / 10, r["p"][k + 1] / 10, r["p"][k + 2] / 10) for k in range(0, len(r["p"]), 3)]) for r in G["paths"]["road"]]
         self.pieces = G["paths"]["road"]   # (as the game has them: their one-ways and the widths they carry)
         self.foot = [[(r["p"][k] / 10, r["p"][k + 1] / 10) for k in range(0, len(r["p"]), 3)] for r in G["paths"]["foot"]]   # (the lines the crowd walks)
+        bs = (G.get("props") or {}).get("bus_stop") or []
+        self.bus_stops = [(bs[k] / 10, bs[k + 1] / 10) for k in range(0, len(bs) - 2, 3)]   # (the poles the buses stop at)
 
     def ground(self, x, y):
         # (the ground the game draws, outside the hero levels: pipeline/levels.py Standing)
@@ -486,6 +488,7 @@ def crosswalks(K, D, node):
 HERO_CENTRE, HERO_R = (368.0, -1002.0), 100.0
 KERB_M = 0.18
 GUARD_NEAR = 62.0            # guard pipes within this of the junction's centre
+STOP_GAP, STOP_KERB = 4.5, 8.0   # and none within 4.5 m of the kerb by a bus stop's pole (a pole up to 8 m from it): the fence's opening
 
 
 class Plan:
@@ -494,6 +497,7 @@ class Plan:
         c = np.asarray(centre)
         self.centre, self.r = c, float(r)
         self.disc = Point(*c).buffer(r, 48)
+        self.stops = [q for q in getattr(D, "bus_stops", []) if np.hypot(q[0] - c[0], q[1] - c[1]) < r + 20]
         # what stands on the ground: not a deck or a bridge over it. (`base` is the underside over the ground and
         # `ground` the ground's height over the sea; `base` under 2.5 m is a solid on the ground. A level that stands under
         # a deck may say otherwise: `standing`.)
@@ -572,9 +576,13 @@ def guard_runs(plan):
     """White guard pipes (ガードパイプ: posts every 2 m, 0.8 m high, two rails) along the kerbs between the
     crosswalks, on the pavement's side, as photographs show them on the Hachiko and station sides: each run as
     its posts' places. None where walkers step off a crosswalk, round a stair well, against a building or
-    along QFRONT's forecourt, which has steel bollards."""
+    along QFRONT's forecourt, which has steel bollards, nor at a bus stop (STOP_GAP round its pole: the fence opens where
+    people wait and get on; those waiting at the east exit's shelter walked through it to the bus, December 2026)."""
     runs = []
+    stops = getattr(plan, "stops", [])
     for co in lines_of(plan.roads.buffer(KERB_M + 0.32).boundary.intersection(plan.pave)):
+        ln = LineString(co)
+        doors = [ln.interpolate(ln.project(Point(*q))) for q in stops if ln.distance(Point(*q)) < STOP_KERB]   # (the kerb by each pole)
         seg = np.linalg.norm(np.diff(co, axis=0), axis=1)
         cum = np.r_[0.0, np.cumsum(seg)]
         n = int(cum[-1] // 2.0)
@@ -584,7 +592,8 @@ def guard_runs(plan):
             q = np.array([np.interp(d, cum, co[:, 0]), np.interp(d, cum, co[:, 1])])
             pt = Point(*q)
             ok = (np.linalg.norm(q - plan.centre) < GUARD_NEAR and not plan.mouths.contains(pt) and not (q[1] > -992.0 and q[0] < 372.0)
-                  and plan.solids.distance(pt) > 1.4 and (plan.wells.is_empty or plan.wells.distance(pt) > 0.9))
+                  and plan.solids.distance(pt) > 1.4 and (plan.wells.is_empty or plan.wells.distance(pt) > 0.9)
+                  and all(pt.distance(d) > STOP_GAP for d in doors))
             if ok:
                 run.append(q)
             if (not ok or i == n) and run:

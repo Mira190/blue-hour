@@ -413,5 +413,53 @@
     "new": "        return 'wait' if now.get('conclusion') == 'cancelled' else 'go', (f\"main's run {now['number']} was cancelled: the branch goes on its own run\" if now.get('conclusion') == 'cancelled'"
    }
   ]
+ },
+ {
+  "name": "static.story_clock",
+  "check": "static/story_clock",
+  "why": "the story's later() on the wall's clock again: a step timed by the wall's beside one timed by the story's, the street with nothing on it where the page drew slower than real time (after-clock, then frame 1's name card on the medium tier, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "    const later = (ms, fn) => soon(ms / 1000, fn);",
+    "new": "    const later = (ms, fn) => setTimeout(fn, ms);"
+   }
+  ]
+ },
+ {
+  "name": "static.busways",
+  "check": "static/busways",
+  "why": "the bus terminals left out of the road graph again: game_data's classes have no service road, and every line ended at the terminal's edge (Shibuya's east exit, December 2026)",
+  "edits": [
+   {
+    "file": "pipeline/bus_ways.py",
+    "old": "    terms = C.cfg.get(\"game\", {}).get(\"road_plan\", {}).get(\"terminals\", [])",
+    "new": "    terms = []"
+   }
+  ]
+ },
+ {
+  "name": "static.deck_piers",
+  "check": "static/decks",
+  "why": "a raised building's pier left in a road laid after it: the bus terminal's lane under Mark City cut at two piers and closed (December 2026)",
+  "edits": [
+   {
+    "file": "web/data/shibuya/buildings.json",
+    "old": "\"33570\":[3261,-10752,3592,-10752]",
+    "new": "\"33570\":[3261,-10752,3426,-10847,3426,-10752,3592,-10752]"
+   }
+  ]
+ },
+ {
+  "name": "static.stop_gap",
+  "check": "static/stop_gap",
+  "why": "the guard fence run on past a bus stop: those waiting walked to their bus through the pipes (the east exit's shelter, December 2026)",
+  "edits": [
+   {
+    "file": "cities/shibuya/scramble.py",
+    "old": "STOP_GAP, STOP_KERB = 4.5, 8.0",
+    "new": "STOP_GAP, STOP_KERB = 0.0, 8.0"
+   }
+  ]
  }
 ]

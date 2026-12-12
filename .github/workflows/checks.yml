@@ -294,6 +294,7 @@ jobs:
     continue-on-error: true
     permissions:
       contents: write
+      actions: write   # (to remove this run's passes once they are on check-passes: below)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -320,6 +321,15 @@ jobs:
             -m "Main's passes at ${GITHUB_SHA:0:8}" -m "What each of main's checks read and ran at its last pass, for tools/check_cache.py (docs/CHECKS.md, Main's passes, shared)."
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" check-passes
           ls -la
+      # (once on check-passes, main's passes are read from there and from nowhere else: the run's own copies only filled
+      # the account's artifact storage, which every repository's uploads share)
+      - name: Remove this run's passes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --paginate \
+            --jq '.artifacts[] | select(.name | startswith("passes-")) | .id' |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" || true; done
 
   # The metrics ledger (docs/LEARNING.md): one line for this commit of main, the numbers its shards measured, appended to
   # metrics.jsonl on the branch check-metrics (made from the runners' history the first time: tools/metrics.py backfill),
@@ -354,6 +364,31 @@ jobs:
           git -c user.name=Mira190 -c user.email=163523387+Mira190@users.noreply.github.com commit -q \
             -m "Main's metrics at ${GITHUB_SHA:0:8}" -m "The numbers main's checks measured, a line a commit, for tools/metrics.py (docs/LEARNING.md, The metrics ledger)."
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" check-metrics
+
+  # A branch's older passes, removed (docs/CHECKS.md, "A branch's passes"): a branch's next run takes its passes from
+  # its newest run that passed (the plan's lastrun) or, once this one passes or its failed shards are run again, from
+  # this one; an older run's are read by no one. Kept a day each, they still came to 264 MB on 12 December, past the
+  # account's artifact storage that every repository's uploads share. It cannot fail the run.
+  prune:
+    needs: [plan, shard]
+    if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push' && needs.shard.result != 'cancelled'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          LASTRUN: ${{ needs.plan.outputs.lastrun }}
+        run: |
+          gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs" -f branch="$GITHUB_REF_NAME" \
+            -f event=push -F per_page=100 --jq '.workflow_runs[].id' | while read -r run; do
+            # (only runs older than this one, and never the one this run's shards took their passes from)
+            if [ "$run" -ge "$GITHUB_RUN_ID" ] || [ "$run" = "$LASTRUN" ]; then continue; fi
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" \
+              --jq '.artifacts[] | select(.name | startswith("passes-")) | .id' |
+              while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null || true; done
+          done || true
 
   # A branch's result, where its session's tools/check.sh waits for it (docs/CHECKS.md, "Before landing, on the
   # runners"): every shard's lines and the verdict, one commit under the ref refs/checks/<commit checked>, which a

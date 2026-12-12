@@ -46,5 +46,16 @@ check(name(load({ store: { 'bh-died-tokyo': died(2) } })) === 'high', `another m
 check(name(load({ store: { 'bh-died-shibuya': died(2), 'bh-quality': 'high' } })) === 'high', 'a tier the visitor chose is theirs');
 const ph = load({ phone: true, store: { 'bh-died-shibuya': died(1) } });
 check(name(ph) === 'low', `a phone's tier stays low, its level carrying the death (${name(ph)}, level ${ph.level('shibuya')})`);
+// OEQuality.tier() is an object ({ name, auto, settings, ... }): a script that asks it whether it is a tier's name is never
+// answered yes. farland.js asked it whether it was 'low', and every phone fetched, decoded and sent the far land's 2.5
+// megapixel photograph it meant to leave out, the last link of a chain the build waited on (tools/title_path.js, December
+// 2026). Its name is tier().name; a small device is city().small.
+{
+  const W = path.join(__dirname, '..', 'web'), bad = [];
+  const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (!/^(vendor|data|assets)$/.test(e.name)) walk(f); } else if (e.name.endsWith('.js')) {
+    fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => { if (/\btier\(\)\s*[!=]==?\s*['"`]|['"`]\s*[!=]==?\s*(?:window\.)?OEQuality\.tier\(\)/.test(l)) bad.push(`${path.relative(W, f)}:${i + 1}`); }); } } };
+  walk(W);
+  check(!bad.length, bad.length ? `OEQuality.tier() is an object, not a tier's name: compared with a string at ${bad.join(', ')} (tier().name, or city().small)` : 'no script asks OEQuality.tier(), an object, whether it is a tier\'s name');
+}
 console.log(fails ? `FAIL: ${fails}` : 'PASS');
 process.exit(fails ? 1 : 0);
