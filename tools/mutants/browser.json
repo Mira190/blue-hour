@@ -665,7 +665,7 @@
    }
   ],
   "timeout": 1200,
-  "run": "TITLE_MAX=60 MB_MAX=21 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
+  "run": "TITLE_MAX=60 MB_MAX=20.4 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
   "expect": "the build stood [0-9.]+ s on a download"
  },
  {
@@ -680,7 +680,7 @@
    }
   ],
   "timeout": 1200,
-  "run": "TITLE_MAX=60 MB_MAX=21 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
+  "run": "TITLE_MAX=60 MB_MAX=20.4 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
   "expect": "MB on the wire before a phone's title"
  }
 ]

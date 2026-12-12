@@ -16,7 +16,7 @@
 // own (PORT=n: a server already running there instead, as it sends).
 //   xvfb-run -a node tools/title_path.js [out.json]
 // CPU=n and NET=fast4g|4g|none change the conditions. The budgets (tools/check.sh mem): TITLE_MAX=s, the title; MB_MAX, the
-// megabytes on the wire before it; WAIT_MAX=s, the longest the build may stand on a download (a step of the plate that says
+// megabytes on the wire before its first frame; WAIT_MAX=s, the longest the build may stand on a download (a step of the plate that says
 // "Downloading" once the packs are decoded: a file the build needs, still on its way).
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), http = require('http'), zlib = require('zlib');
@@ -111,7 +111,11 @@ function host() {
   const cond = `on ${process.env.NET || 'fast4g'} and CPU x${CPU}`, waits = items.filter(it => it.kind === 'step' && /^Downloading\b/.test(it.what)).sort((x, y) => y.s - x.s), wait = waits[0];
   console.log(`  the build stood on a download ${wait ? `${wait.s.toFixed(1)} s at most (${wait.what.slice(0, 90)})` : 'never'}`);
   if (process.env.TITLE_MAX && T > +process.env.TITLE_MAX) { console.log(`FAIL title: a phone's title took ${T.toFixed(1)} s ${cond} (TITLE_MAX ${process.env.TITLE_MAX})`); fail = true; }
-  if (process.env.MB_MAX && mbOf(before) > +process.env.MB_MAX) { console.log(`FAIL title: ${mbOf(before).toFixed(1)} MB on the wire before a phone's title ${cond} (MB_MAX ${process.env.MB_MAX}): the largest ${before.slice().sort((x, y) => y.bytes - x.bytes).slice(0, 4).map(f => `${f.f} ${(f.bytes / 1e6).toFixed(2)}`).join(', ')}`); fail = true; }
+  // (the megabytes to the first frame: what comes in behind it, the one you play among them, may land before the title on a
+  // slower machine, and is not on the way)
+  const toFrame = files.filter(f => f.end <= M.frame);
+  console.log(`  ${mbOf(toFrame).toFixed(1)} MB on the wire before the first frame`);
+  if (process.env.MB_MAX && mbOf(toFrame) > +process.env.MB_MAX) { console.log(`FAIL title: ${mbOf(toFrame).toFixed(1)} MB on the wire before a phone's first frame ${cond} (MB_MAX ${process.env.MB_MAX}): the largest ${toFrame.slice().sort((x, y) => y.bytes - x.bytes).slice(0, 4).map(f => `${f.f} ${(f.bytes / 1e6).toFixed(2)}`).join(', ')}`); fail = true; }
   if (process.env.WAIT_MAX && wait && wait.s > +process.env.WAIT_MAX) { console.log(`FAIL title: the build stood ${wait.s.toFixed(1)} s on a download before a phone's title ${cond} (WAIT_MAX ${process.env.WAIT_MAX}): ${wait.what.slice(0, 120)}`); fail = true; }
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
