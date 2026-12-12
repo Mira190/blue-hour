@@ -9,11 +9,11 @@
 //   python3 -m http.server 8800 --directory web &   xvfb-run -a node tools/peek_check.js [desktop,phone]
 const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
-const [,, WHICH = 'desktop,phone'] = process.argv;
+const [,, WHICH = 'desktop,phone,car'] = process.argv;
 const PORT = process.env.PORT || 8800, MAX = +(process.env.PEEK_MAX || 0.45);
 
 async function one(b, kind) {
-  const phone = kind === 'phone';
+  const phone = kind === 'phone', car = kind === 'car'; // (car: the desktop, in your car, its chase view behind it)
   const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-onboard', '1'); } catch (e) { /* storage blocked */ } }, phone ? 'low' : 'high');
   const p = await ctx.newPage();
@@ -23,6 +23,14 @@ async function one(b, kind) {
   await p.waitForFunction(() => { const g = window.__game; return g && g.player && g.cam && g.cam.mode === 'chase' && window.OELens && OELens.peek; }, null, { timeout: 300000, polling: 500 });
   // (the arrival's shot first: the chase view takes over after it, and the fade is asked for there)
   await p.waitForFunction(() => { const g = window.__game, q = g && g.peekState && g.peekState(); return q && q.on && q.k > 0.9; }, null, { timeout: 300000, polling: 500 }).catch(() => {});
+  if (car) { // (into your car and on a moment, so that the chase view has come round behind it: tools/peek_car_shot.js)
+    await p.evaluate(() => { const g = window.__game; if (g.bringCar) g.bringCar(); });
+    await p.waitForTimeout(3000);
+    await p.evaluate(() => { const g = window.__game; if (g.advance) g.advance(0.3); g.enterCar(); });
+    await p.waitForFunction(() => { const g = window.__game, q = g.peekState(); return g.player.mode === 'car' && q.on && q.k > 0.9; }, null, { timeout: 120000, polling: 500 });
+    await p.keyboard.down('w'); await p.waitForTimeout(2500); await p.keyboard.up('w'); await p.keyboard.down('s'); await p.waitForTimeout(1500); await p.keyboard.up('s');
+    await p.waitForFunction(() => { const g = window.__game, q = g.peekState(), t = new window.THREE.Vector3(...q.target).applyMatrix4(g.camera.matrixWorldInverse); return -t.z > 3 && Math.abs(t.x / -t.z) < 0.5; }, null, { timeout: 120000, polling: 500 }).catch(() => {});
+  }
   const r = await p.evaluate(async () => {
     const g = window.__game, THREE = window.THREE, cam = g.camera, R = g.renderer, gl = R.getContext(), W = g.world;
     const frame = () => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
@@ -37,8 +45,9 @@ async function one(b, kind) {
     const col = (m, at) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 3, 16), m); o.position.copy(at); W.add(o); o.updateMatrixWorld(); return o; };
     // (on the line the fade is made along: from the lens to what the chase view looks at, game.js camTarget, read from the
     // page; nearer than the band's far end. A ray from the lens is one point of the picture: the target's own)
-    const st0 = g.peekState ? g.peekState() : null;
+    await frame(); const st0 = g.peekState ? g.peekState() : null; // (its line as the last frame drew it: game.js peekLine)
     if (st0 && st0.on && cam.near + 0.4 > st0.near - 0.3) return { none: true, why: `the near plane (${cam.near} m) leaves no band to measure in (${st0.near} m)` };
+    if (st0 && st0.target) { const t = new THREE.Vector3(...st0.target).applyMatrix4(cam.matrixWorldInverse), dz = -t.z; if (dz > 0.5 && Math.hypot(t.x / dz - st0.sx, t.y / dz - st0.sy) > 0.05) return { none: true, why: `the fade's line points off what the view follows (${[st0.sx, st0.sy].map(v => v.toFixed(3))} against ${[t.x / dz, t.y / dz].map(v => v.toFixed(3))})` }; }
     if (!st0 || !st0.on) return { none: true, why: `the chase view on foot does not ask for the fade (${JSON.stringify(st0)}): game.js updateCamera` };
     const dist1 = Math.max(cam.near + 0.4, Math.min(1.8, st0.near - 0.5)), at1 = cam.localToWorld(new THREE.Vector3(st0.sx * dist1, st0.sy * dist1, -dist1));
     const post = col(new THREE.MeshStandardMaterial({ color: 0x14181f, roughness: 0.6 }), at1);

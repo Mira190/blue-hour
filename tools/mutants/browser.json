@@ -828,5 +828,17 @@
     "new": "      if (true || np || !sh || !sh.uniforms || sh.uniforms.oePeek || typeof sh.fragmentShader !== 'string') return;"
    }
   ]
+ },
+ {
+  "name": "mem.peek_line_off",
+  "check": "mem",
+  "why": "the fade's line read off what the chase view follows, so the fade falls beside it (the car's, read before its follow had moved camTarget)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    peek.sx = peek.v.x / d; peek.sy = peek.v.y / d;",
+    "new": "    peek.sx = peek.v.x / d + 0.3; peek.sy = peek.v.y / d;"
+   }
+  ]
  }
 ]
