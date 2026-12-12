@@ -938,5 +938,18 @@
    }
   ],
   "expect": "was not posed"
+ },
+ {
+  "name": "guide.held_back",
+  "check": "guide",
+  "part": "guide4",
+  "why": "after a crowd's hold the guide's way is planned to a place 8 m behind him, away from where he leads, before he goes on",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "else s.thru = 2.5; if (s.to) replan(); }",
+    "new": "else s.thru = 2.5; if (s.to) { const t = s.to, L = Math.hypot(t[0] - s.x, t[1] - s.y) || 1; s.to = [s.x - 8 * (t[0] - s.x) / L, s.y - 8 * (t[1] - s.y) / L]; replan(); s.to = t; } }"
+   }
+  ]
  }
 ]
