@@ -2024,14 +2024,19 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // a side, and one left in its lane behind the stop line went for a kerb of the box instead and stood in the lane
             // past the cars' whole green, tools/stray_clear.js)
             // (and first a way no car stands or comes across: the nearest pavement was over the lane behind, and one sent across it
-            // stood 22 s at the side of the cars going by as the green began, tools/stray_clear.js on a runner. Then any way)
-            const carsOn = (x0, y0, x1, y1, z) => { let hit = false; api.cars.near(x0, y0, 14, o => { if (hit) return; const fx = Math.sin(o.h), fy = Math.cos(o.h), reach = (o.v || 0) * 2; for (let k = 1; k <= 8 && !hit; k++) { const dx = x0 + (x1 - x0) * k / 8 - o.x, dy = y0 + (y1 - y0) * k / 8 - o.y, a = dx * fx + dy * fy; if (a > -o.half - 0.5 && a < o.half + 0.5 + reach && Math.abs(-dx * fy + dy * fx) < (o.hw || 0.9) + 0.5) hit = true; } }, z); return hit; };
+            // stood 22 s at the side of the cars going by as the green began, tools/stray_clear.js on a runner. Then any way.
+            // As near a car as the step's own push keeps a walker off it, KERB and a quarter metre: at half a metre, one sent past
+            // a stood car's corner by the Scramble's northern stop line was held on the spot by its push 37 s, main's roads)
+            const carsOn = (x0, y0, x1, y1, z) => { let hit = false; api.cars.near(x0, y0, 14, o => { if (hit) return; const fx = Math.sin(o.h), fy = Math.cos(o.h), reach = (o.v || 0) * 2; for (let k = 1; k <= 8 && !hit; k++) { const dx = x0 + (x1 - x0) * k / 8 - o.x, dy = y0 + (y1 - y0) * k / 8 - o.y, a = dx * fx + dy * fy; if (a > -o.half - KERB - 0.25 && a < o.half + KERB + 0.25 + reach && Math.abs(-dx * fy + dy * fx) < (o.hw || 0.9) + KERB + 0.25) hit = true; } }, z); return hit; };
             for (let pass = api.cars ? 0 : 1; pass < 2 && br > 8; pass++) for (const r of [1, 2, 3, 4, 5, 6, 7, 8]) { for (let k = 0; k < 16 && br > r; k++) { const ux = Math.cos(k * Math.PI / 8), uy = Math.sin(k * Math.PI / 8), ox = q.x + ux * (r + 0.6), oy = q.y + uy * (r + 0.6); if (!pz.road(q.x + ux * r, q.y + uy * r) && !pz.road(q.x + ux * (r + 0.8), q.y + uy * (r + 0.8)) && wayFree(q.x, q.y, ox, oy, q.z) && (pass || !carsOn(q.x, q.y, ox, oy, q.z)) && !(q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7))) { br = r; bx = ux; by = uy; } } if (br <= r) break; }
             if (br < 9) { q.T.x = q.x + bx * (br + 0.6); q.T.y = q.y + by * (br + 0.6); q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; }
             // (no pavement within 8 m: out in the box itself, to the nearest kerb its crossings land at, at a crosser's
             // pace through the press. Looked for only 4 m off, one stranded 4 m from the Scramble's middle strolled there
             // through the traffic's turns, and a driver who had stopped for them waited 150 s, issue 204)
-            else { let G = null, gd = Infinity; for (const g of gatesOf(pz)) { const e = Math.hypot(g.x - q.x, g.y - q.y); if (e < gd) { gd = e; G = g; } }
+            // (by the rules the way off holds to: the nearest kerb with nothing solid on the way there, and not toward a way it was
+            // held on. Taken nearest alone, one by the Scramble's northern stop line was sent at the rail along the kerb and
+            // walked on the spot there 37 s, and every look again sent it at the same rail, main's roads of 12 December)
+            else { let G = null, gd = Infinity; for (const g of gatesOf(pz)) { const e = Math.hypot(g.x - q.x, g.y - q.y), ux = (g.x - q.x) / (e || 1), uy = (g.y - q.y) / (e || 1); const sc = e + (wayFree(q.x, q.y, g.x, g.y, q.z) ? 0 : 1000) + (q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7) ? 500 : 0); if (sc < gd) { gd = sc; G = g; } }
               if (G) { toGate(q, G); q.sTries = 0; q.roadOut = true; q.squeeze = 4; } }
           }
         } else { q.roadT = 0; q.roadOut = false; q.outBad = null; }
