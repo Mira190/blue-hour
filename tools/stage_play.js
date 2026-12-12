@@ -82,7 +82,7 @@ const ok = m => console.log('ok  ', m);
       for (let tr = 0; tr < 4; tr++) {
         const n0 = N(); if (!n0) return { none: true };
         const i = n0.t.findIndex((t, k) => t > n0.now + 0.6 && !n0.got[k] && (k === 0 || n0.t[k] - n0.t[k - 1] > 0.4) && (k === n0.t.length - 1 || n0.t[k + 1] - t > 0.85));
-        if (i < 0) return { gone: true };
+        if (i < 0) return { gone: true, now: +n0.now.toFixed(2), n: n0.t.length, first: n0.t.length ? +n0.t[0].toFixed(2) : null, last: n0.t.length ? +n0.t[n0.t.length - 1].toFixed(2) : null, got: n0.got.filter(Boolean).length, phase: g.pastimes.busk.phase };
         const t = n0.t[i];
         for (let w = 0; w < 4000 && N() && N().now < t - 0.015; w++) await wait(4);
         const n1 = N(); if (!n1) return { none: true };
@@ -108,7 +108,7 @@ const ok = m => console.log('ok  ', m);
     let pressed = 0, words = null, s = null, lines = new Set(), began = false;
     for (let i = 0; i < 5000; i++) {
       s = await G(get);
-      if (!s) { if (began || i > 200) break; await frames(2); await p.waitForTimeout(100); continue; } // (null in the count-in, before the song plays, as well as after it ends)
+      if (!s) { if (began || i > 200) { if (!began) ok(`(the song never played to the harness: ${JSON.stringify(await G(() => { const B = window.__game.pastimes.busk; return { phase: B.phase, song: B.song && { T: B.song.T, end: B.song.end } }; }))})`); break; } await frames(2); await p.waitForTimeout(100); continue; } // (null in the count-in, before the song plays, as well as after it ends)
       began = true;
       // (the words read once a line is up, before the presses: on a slow page the notes come so close that the loop below
       // never left its presses to look)
