@@ -17,7 +17,7 @@ window.OERoute = (function () {
   const NUDGE = [0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, 3.0, -3.0]; // sideways off a wall (m)
   const SNAP = 3.0;      // a line ending this close to another meets it (m)
   const MERGE = 1.5;     // two junctions this close are one (m)
-  const RISE = 0.35;     // the most a walked line's floor may jump between two samples a quarter metre apart: a riser, not a wall's edge (m)
+  const RISE = 0.35;     // the most a walked line's floor may climb between two samples a quarter metre apart: a riser, not a wall's side (m)
   const LEVEL = 2.0;     // a crossing this far above or below the other line is a bridge over it (m)
   const CELL = 1.25;     // the ground search's grid (m)
   const SG = 8;          // the network's samples by 8 m cell
@@ -169,7 +169,7 @@ window.OERoute = (function () {
     }
     // walk the straight line from a to b: every 0.75 m (or `step`) on a floor near the line's height
     function segOK(ax, ay, az, bx, by, bz, step = 0.75) {
-      // (each sample's floor within 1.2 m of the line's height, and every quarter metre no jump of more than RISE from the
+      // (each sample's floor within 1.2 m of the line's height, and every quarter metre no climb of more than RISE from the
       // floor before: a straight line up the 0.7 m side of the stone-blossom planters by Hachiko read as a slope, and the way
       // went along their top, 0.13 m from their edges, "edge" on the runners, guide_way's f4, December 2026. A stair's riser
       // is under 0.2 m a tread)
@@ -182,7 +182,7 @@ window.OERoute = (function () {
       for (let i = 1; i <= mf; i++) {
         const t = i / mf, z = standZ(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, 1.2);
         if (Number.isNaN(z)) continue;
-        if (Math.abs(z - prev) > RISE) return false;
+        if (z - prev > RISE) return false; // (a climb: stepped down off a planter or a bench a walker may be, never up onto one; one put on its top, guide1's player on the runners, had no way down)
         prev = z;
       }
       return true;
