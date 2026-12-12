@@ -45,6 +45,26 @@
   ]
  },
  {
+  "name": "ride.fare_drift",
+  "check": "ride",
+  "part": "ride4",
+  "why": "a hailer who walked out of reach of the kerb in the warm-up kept as the hailer, not replaced: swapped in behind the taxi, nobody hails it (walk2 and walk4 on main, 6 to 9 December 2026)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "STILLS": "0"
+  },
+  "run": "xvfb-run -a node tools/fare_play.js /tmp/fare-mutant 390x844 night",
+  "expect": "FAIL (a hailer who walked out of reach|at the wheel of a taxi for hire, nobody of the crowd ahead comes to the kerb)",
+  "edits": [
+   {
+    "file": "web/game/fares.js",
+    "old": "      if (p.line < 0 || p.state !== 'walk' || p.reg || drift) {",
+    "new": "      if (p.line < 0 || p.state !== 'walk' || p.reg) {"
+   }
+  ]
+ },
+ {
   "name": "story.framed",
   "check": "story",
   "part": "story1",
@@ -336,6 +356,28 @@
   ]
  },
  {
+  "name": "walk.take_at_once",
+  "check": "walk",
+  "part": "walk4",
+  "why": "E beside a car of the traffic seats you only once a fallback timer fires, 20 s on: never at its wheel at once",
+  "serve": true,
+  "timeout": 2400,
+  "env": {
+   "WALK_PART": "3",
+   "STILLS": "0",
+   "DRAW": "20"
+  },
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "expect": "not at its wheel at once",
+  "edits": [
+   {
+    "file": "web/game/cardrive.js",
+    "old": "    if (p.ready) { takeNow(); return; }\n    const go = () => { if (g.taking && g.taking.C === p.C) takeNow(); };\n    p.warm.then(go);\n",
+    "new": "    const go = () => { if (g.taking && g.taking.C === p.C) takeNow(); };\n"
+   }
+  ]
+ },
+ {
   "name": "walk.take_reach",
   "check": "walk",
   "part": "walk2",
@@ -360,6 +402,23 @@
     "new": "      s.z = ground(s.x, s.y, s.z) + 0.2;"
    }
   ]
+ },
+ {
+  "name": "guide.planter_top",
+  "check": "guide",
+  "part": "guide4",
+  "why": "a walked line's floor let jump the 0.7 m side of a planter as if a slope (route.js segOK RISE): the way from Hachiko to SKY's lift along the stone-blossom planters' top, 0.13 m from their edges, \"edge\" on the runners (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/route.js",
+    "old": "  const RISE = 0.35;",
+    "new": "  const RISE = 99;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "LEADS=f4-hachiko xvfb-run -a node tools/guide_way.js /tmp/mut-planter 1440x900",
+  "expect": "FAIL f4-hachiko-to-lift"
  },
  {
   "name": "clip.posts",
@@ -636,5 +695,62 @@
   "timeout": 900,
   "run": "tools/saloon_window.sh \"${TMPDIR:-/tmp}/mutant-saloon\"",
   "expect": "FAIL saloon_window"
+ },
+ {
+  "name": "mem.shadow_colour",
+  "check": "mem",
+  "why": "the shadow maps' colour textures kept: 16 MB each at 4096 px on a desktop that no draw reads (world.js depthOnly, the desktop title's memory)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "    if (!fb || p.__bare === fb || Array.isArray(fb)) return;\n",
+    "new": "    return;\n"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/mem_check.js shibuya",
+  "expect": "a shadow framebuffer holds a colour image"
+ },
+ {
+  "name": "ride.ride_people",
+  "check": "ride",
+  "part": "ride1",
+  "why": "the cars and the crowd blind to each other: the ride's driver drives on into whoever crosses, and the walkers do not step out of a car's way; the check names a car in a person",
+  "serve": true,
+  "timeout": 3000,
+  "env": {
+   "DRAW": "20",
+   "LIMIT": "2400"
+  },
+  "run": "xvfb-run -a node tools/ride_people.js /tmp/ride-mutant 800x500",
+  "expect": "FAIL ride_people: a car in a person",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "      const pGap = dry || !people || !st.np ? Infinity : people(st.ps, st.np, LOOK_STEP, st, C);",
+    "new": "      const pGap = Infinity;"
+   },
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (api.cars) api.cars.near(x, y, 10, addCar, z);",
+    "new": "      if (false) api.cars.near(x, y, 10, addCar, z);"
+   }
+  ]
+ },
+ {
+  "name": "mem.title_far_chain",
+  "check": "mem",
+  "why": "the far land's files fetched one after another again: the last came in seconds after the build reached it, and a phone's build stood on the download (4.6 s at Fast 4G, December 2026)",
+  "edits": [
+   {
+    "file": "web/farland.js",
+    "old": "blobP = fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null)), colP = img('far.jpg');",
+    "new": "blobP = metaP.then(() => fetch(DATA + 'far.png')).then(r => (r.ok ? r.blob() : null)), colP = blobP.then(() => img('far.jpg'));"
+   }
+  ],
+  "timeout": 1200,
+  "run": "TITLE_MAX=60 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
+  "expect": "the build stood [0-9.]+ s on a download"
  }
 ]

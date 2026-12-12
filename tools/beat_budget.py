@@ -205,6 +205,7 @@ def main(a):
                     over.append('%s %s over %s at %s' % (NAMES[k], fmt(k, got[n][k][0]), fmt(k, b[k]), got[n][k][1]))
             if over:
                 bad += 1; print('FAIL %s: %s' % (n, '; '.join(over)))
+                if b.get('why'): print('     %s: %s' % (n, b['why'])) # (what the number stands for, beside it: a desktop's title counted unpacked)
                 if bad == 1:
                     # (the two ways out, said with the first failure, where tools/check.sh's line carries it: issue 131)
                     print('FAIL two ways out: draw less in that beat on the %s tier, or set its budget again on purpose, the reason in the commit'

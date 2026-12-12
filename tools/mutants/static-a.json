@@ -102,8 +102,8 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "const BAKE_V = 3, bakeQ",
-    "new": "const BAKE_V = 4, bakeQ"
+    "old": "const BAKE_V = 4, bakeQ",
+    "new": "const BAKE_V = 5, bakeQ"
    }
   ]
  },
@@ -348,5 +348,31 @@
     "new": "? stepped().down : 0;"
    }
   ]
+ },
+ {
+  "name": "static.bake_code",
+  "check": "static/bake",
+  "why": "a function the set-up ran before its bake was done changed (a deck's plan) and setup.bin kept from before it: the page reads a set-up its own code no longer computes (walk-drawn-tiles' nav.js on main, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/decks.js",
+    "old": "    const ROOM = { rail: 5.5, road: 4.7, foot: 2.5 };",
+    "new": "    const ROOM = { rail: 5.5, road: 4.2, foot: 2.5 };"
+   }
+  ],
+  "expect": "the set-up's code changed since its bake: web/game/decks.js"
+ },
+ {
+  "name": "static.quality_tier_name",
+  "check": "static/quality",
+  "why": "OEQuality.tier(), an object, asked whether it is 'low': never, and every phone fetched, decoded and sent the far land's photograph meant for larger devices (farland.js, December 2026)",
+  "edits": [
+   {
+    "file": "web/farland.js",
+    "old": "      const small = !!(window.OEQuality && OEQuality.city().small);",
+    "new": "      const small = window.OEQuality && OEQuality.tier() === 'low';"
+   }
+  ],
+  "expect": "OEQuality.tier\\(\\) is an object"
  }
 ]

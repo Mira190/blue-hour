@@ -457,6 +457,11 @@ async function desktop(b, city) {
       return out;
     });
     if (!move || !move.back || move.moves.some(m => m.here !== 0 || !m.changed)) errors.push(`the map round the player: ${JSON.stringify(move)}`);
+    // the sun's shadow map and the shadow cache's depth hold a depth image alone: three.js gives each a colour texture as
+    // large as the map, which no draw reads (16 MB each at 4096 px), and world.js depthOnly lets it go
+    const sh = await p.evaluate(() => { const W = window.__game.Wd; return W && W.shadowState ? W.shadowState() : null; });
+    lines.push(`shadow maps: ${sh ? `${sh.size} px, colour image held by the sun's ${sh.colour[0]}, the cache's ${sh.colour[1]}` : 'none'}`);
+    if (!sh || sh.colour[0] !== false || sh.colour[1] !== false) errors.push(`a shadow framebuffer holds a colour image no draw reads, or was not built (world.js depthOnly): ${JSON.stringify(sh)}`);
   } catch (e) { errors.push(String(e).slice(0, 200)); }
   await ctx.close();
   const up = lines.map(l => /^\d+ s buffers: (\d+) objects, (\d+) MB/.exec(l)).filter(Boolean);

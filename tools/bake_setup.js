@@ -40,9 +40,18 @@ function check() {
     const f = path.join(ROOT, k.dir, 'setup.bin');
     if (!fs.existsSync(f)) { console.log(`FAIL bake    ${path.relative(ROOT, f)} missing: xvfb-run -a node tools/bake_setup.js`); bad++; continue; }
     const want = inputsHash(k.dir), b = read(f);
-    if (b.hash !== want || b.bake !== BAKE_V) { console.log(`FAIL bake    ${path.relative(ROOT, f)} is stale against the packs or BAKE_V (${b.hash} v${b.bake}, now ${want} v${BAKE_V}): xvfb-run -a node tools/bake_setup.js`); bad++; }
+    if (b.hash !== want || b.bake !== BAKE_V) { console.log(`FAIL bake    ${path.relative(ROOT, f)} is stale against the packs, the scene or BAKE_V (${b.hash} v${b.bake}, now ${want} v${BAKE_V}): xvfb-run -a node tools/bake_setup.js`); bad++; }
   }
-  if (!bad) console.log(`ok   bake     the set-up's fixed work baked from the packs as they are (BAKE_V ${BAKE_V})`);
+  // and the code the set-up ran: a bake is stale where a function it ran has changed since (a merge's included: each branch's bake
+  // held its own page, and a nav.js change met another branch's ground only on main, December 2026)
+  if (!fs.existsSync(RECORD)) { console.log(`FAIL bake    no record of the code the bake ran (${path.relative(ROOT, RECORD)}): xvfb-run -a node tools/bake_setup.js`); bad++; }
+  else {
+    const r = require('child_process').spawnSync('python3', [path.join(ROOT, 'tools', 'check_cache.py'), 'bake', RECORD], { cwd: ROOT, encoding: 'utf8' });
+    const lines = (r.stdout || '').split('\n').filter(l => l.startsWith('FAIL'));
+    for (const l of lines.slice(0, 6)) console.log(`${l.slice(0, 300)}: xvfb-run -a node tools/bake_setup.js`);
+    if (r.status !== 0) { bad++; if (!lines.length) console.log(`FAIL bake    the code record could not be read: ${(r.stderr || '').trim().split('\n').pop()}`); }
+  }
+  if (!bad) console.log(`ok   bake     the set-up's fixed work baked from the packs as they are (BAKE_V ${BAKE_V}), and from its code as it is`);
   return bad ? 1 : 0;
 }
 
@@ -51,14 +60,42 @@ async function load(b, k) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: k.phone, isMobile: k.phone });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, k.phone ? 'low' : 'high');
   const p = await ctx.newPage();
+  // (a bake's record of the code it ran, V8's own count function by function up to the bake: --check asks whether any of it
+  // changed since, tools/check_cache.py bake)
+  const cdp = k.cover ? await ctx.newCDPSession(p) : null;
+  if (cdp) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.startPreciseCoverage', { callCount: false, detailed: false }); }
   // (and the load's order, issue 194: the guide's routes are built after the first frame, not beside the loader's warm-up; their
   // log line's time against the first frame's mark)
   await p.addInitScript(() => { const ci = console.info; console.info = function (...a) { if (typeof a[0] === 'string' && a[0].startsWith('routes:')) window.__routesAt = performance.now(); return ci.apply(this, a); }; });
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?bake=1`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => window.__bake && window.__bake.done, null, { timeout: 1500000, polling: 500 });
+  const ran = cdp ? (await cdp.send('Profiler.takePreciseCoverage')).result : null;
   if (k.order) await p.waitForFunction(() => window.__routesAt, null, { timeout: 300000, polling: 500 }).catch(() => {});
   const out = await p.evaluate(() => { const f = performance.getEntriesByName('oe:frame', 'mark').pop(); return { v: window.__bake.v, ms: window.__bake.ms, packs: window.__bake.packs, frameAt: f ? f.startTime : null, routesAt: window.__routesAt || null }; });
   await ctx.close();
+  if (ran) out.code = codeOf(ran);
+  return out;
+}
+
+// what the page ran before its bake was done: each script of web/ it ran, its git blob (kept in the clone's objects) and every
+// function's place in it, ran or not, as tools/check_cache.py reads a check's count
+const RECORD = path.join(ROOT, 'tools', 'bakes', `${MAP}.json`);
+function codeOf(ran) {
+  const { execFileSync } = require('child_process'), out = {};
+  for (const sc of ran) {
+    const rel = (/^https?:\/\/[^/]+\/(.*)$/.exec(sc.url) || [])[1];
+    if (!rel) continue;
+    const f = path.join('web', decodeURIComponent(rel.split(/[?#]/)[0]));
+    if (!f.endsWith('.js') || !fs.existsSync(path.join(ROOT, f))) continue;
+    const m = new Map();
+    for (const fn of sc.functions) {
+      const g = fn.ranges[0], k = `${g.startOffset}-${g.endOffset}`, was = m.get(k);
+      if (was) was[2] = was[2] || (g.count ? 1 : 0); else m.set(k, [g.startOffset, g.endOffset, g.count ? 1 : 0, fn.functionName]);
+    }
+    if (![...m.values()].some(x => x[2])) continue;
+    const blob = execFileSync('git', ['hash-object', '-w', f], { cwd: ROOT }).toString().trim();
+    out[f] = { blob, fns: [...m.values()].sort((x, y) => x[0] - y[0] || y[1] - x[1]) };
+  }
   return out;
 }
 
@@ -83,7 +120,7 @@ async function serve() {
   const http = require('http'), { spawn } = require('child_process');
   const answers = port => new Promise(r => { const q = http.get(`http://localhost:${port}/`, res => { res.resume(); r(res.statusCode === 200); }); q.on('error', () => r(false)); q.setTimeout(2000, () => { q.destroy(); r(false); }); });
   const body = (port, f) => new Promise(r => { const q = http.get(`http://localhost:${port}/${f}`, res => { const c = []; res.on('data', d => c.push(d)); res.on('end', () => r(res.statusCode === 200 ? Buffer.concat(c) : null)); }); q.on('error', () => r(null)); q.setTimeout(20000, () => { q.destroy(); r(null); }); });
-  const ours = async port => { for (const f of ['game/game.js', ...PACKS.map(k => `data/${MAP}/${k}`), `data/${MAP}/scene.bin`]) { const b = await body(port, f), l = path.join(ROOT, 'web', f); if (!b || !fs.existsSync(l) || !b.equals(fs.readFileSync(l))) return false; } return true; };
+  const ours = async port => { for (const f of ['game/game.js', ...PACKS.map(k => `data/${MAP}/${k}`)]) { const b = await body(port, f), l = path.join(ROOT, 'web', f); if (!b || !fs.existsSync(l) || !b.equals(fs.readFileSync(l))) return false; } return true; };
   const port = +(process.env.PORT || 8800);
   if (await answers(port)) {
     if (await ours(port)) return { port, stop: () => {} };
@@ -106,7 +143,7 @@ async function serve() {
   for (const k of KINDS) {
     if (only && k.name !== only) continue;
     if (!fs.existsSync(path.join(ROOT, k.dir, 'game.bin'))) continue;
-    k.order = process.argv.includes('--compare');
+    k.order = process.argv.includes('--compare'); k.cover = !k.order;
     const got = await load(b, k), file = path.join(ROOT, k.dir, 'setup.bin');
     // (the page read the packs this bake is for: a phone its district's, d/, a desktop the map's)
     if (`web/${got.packs}`.replace(/\/$/, '') !== k.dir) { console.log(`FAIL bake    ${k.name}: the page read ${got.packs}, not ${k.dir}`); bad++; continue; }
@@ -121,6 +158,9 @@ async function serve() {
       continue;
     }
     fs.writeFileSync(file, zlib.gzipSync(JSON.stringify({ bake: BAKE_V, hash: inputsHash(k.dir), v: got.v }), { level: 9 }));
+    { let rec = {}; try { rec = JSON.parse(fs.readFileSync(RECORD, 'utf8')); } catch (e) { /* the first */ }
+      rec[k.name] = got.code; fs.mkdirSync(path.dirname(RECORD), { recursive: true });
+      fs.writeFileSync(RECORD, '{\n' + Object.keys(rec).sort().map(n => `${JSON.stringify(n)}: {\n` + Object.keys(rec[n]).sort().map(f => `  ${JSON.stringify(f)}: ${JSON.stringify(rec[n][f])}`).join(',\n') + '\n}').join(',\n') + '\n}\n'); }
     console.log(`baked ${path.relative(ROOT, file)}: ${(fs.statSync(file).size / 1024).toFixed(0)} KB, from the packs at ${got.packs}; the page computed it in ${Math.round(got.ms)} ms`);
   }
   await b.close(); server.stop();

@@ -192,7 +192,9 @@ def main(city="shibuya"):
         part = line.intersection(area)
         part = max(getattr(part, "geoms", [part]), key=lambda x: x.length)
         mid = part.interpolate(0.5, normalized=True)
-        if tree is not None and not o.get("j"):
+        # (a piece shut to cars both ways at every hour is not open to them: a bus terminal's lane, pipeline/bus_ways.py)
+        shut_always = all(shut_at(i, dirn, t) for dirn in (1, -1) for t in range(30, 1440, 60))
+        if tree is not None and not o.get("j") and not shut_always:
             best = None
             for j in tree.query(mid, predicate="dwithin", distance=6.0):
                 dd = ways[j][0].distance(mid)
@@ -236,7 +238,7 @@ def main(city="shibuya"):
         folded.setdefault(k, []).append(m.group(1) if m else None)
     for k, hs in folded.items():
         hs = sorted({h for h in hs if h})
-        print(f"FAIL {city}: " + k.replace("{hours}", hs[0] + ":30" if len(hs) == 1 else f"{len(hs)} hours, {hs[0]}:30 to {hs[-1]}:30"))
+        print(f"FAIL {city}: " + (k if not hs else k.replace("{hours}", hs[0] + ":30" if len(hs) == 1 else f"{len(hs)} hours, {hs[0]}:30 to {hs[-1]}:30")))   # (a finding with no hour: as it is)
     print(f"{city}: first drive {'FAILED' if bad else 'ok'}: {len(inside)} streets inside the area, {len(crossing)} crossing its edge, {n_dead} drivable dead ends")
     return 1 if bad else 0
 
