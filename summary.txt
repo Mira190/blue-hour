@@ -1,0 +1,186 @@
+result: failure
+run: https://github.com/Mira190/blue-hour/actions/runs/48909334611
+targets: static pursuit story1 story2 story3 budget1 budget2 budget3 walk1 walk3 walk4 mem ctx i18n ride1 ride2 ride4 ride3 flat roads
+ok   budget1 frames 1 to 4 played as a phone plays them; played in 356 s
+note budget1   the story's blank moments over 3 s: none
+note budget1   the screen's tenths of a second in the case, by what was on it: {"g-story-order":41,"blank":73,"menu":2,"goal":1506,"finder":1,"g-story-veil":99,"g-story-mov":134,"said":736,"g-story-teach":15,"g-story-print":119,"g-story-card":24,"toast":431}
+ok   budget1 5 beats within the phone budget
+note budget1 hitches, recorded: title p99 208 ms, longest 208; frame 1 p99 64 ms, longest 243; frame 2 p99 54 ms, longest 168; frame 3 p99 42 ms, longest 131; frame 4 p99 37 ms, longest 246
+time: budget1 377 s; 6 min of checks in 6 min of the wall
+ok   budget2 frames 5 and 6 played as a phone plays them, from a case left at frame 5; played in 287 s
+note budget2   the story's blank moments over 3 s: none
+note budget2   the screen's tenths of a second in the case, by what was on it: {"film":607,"said":699,"goal":782,"g-story-veil":61,"blank":20,"toast":140,"g-story-print":14}
+ok   budget2 3 beats within the phone budget
+note budget2 hitches, recorded: title p99 291 ms, longest 291; frame 5 p99 51 ms, longest 388; frame 6 p99 66 ms, longest 682
+time: budget2 337 s; 6 min of checks in 6 min of the wall
+ok   budget3 frame 7 and the last card played as a phone plays them, from a case left at frame 7; played in 142 s
+note budget3   the story's blank moments over 3 s: none
+note budget3   the screen's tenths of a second in the case, by what was on it: {"goal":258,"said":529,"g-story-album":10,"blank":13,"g-story-veil":14,"g-story-print":61,"toast":107}
+ok   budget3 2 beats within the phone budget
+note budget3 hitches, recorded: title p99 192 ms, longest 192; frame 7 p99 49 ms, longest 579
+time: budget3 160 s; 3 min of checks in 3 min of the wall
+ok   ctx    18 steps of a lost context at the story's beats and on the walk, desktop and phone
+time: ctx 1313 s; 22 min of checks in 22 min of the wall
+ok   flat   furnished on 1440x900: 28 cases, none through a wall or in another as drawn, kept
+ok   flat   furnished on 390x844: 28 cases, none through a wall or in another as drawn, kept
+(kept by its files alone: no count of the functions flat ran)
+time: flat 515 s; 9 min of checks in 9 min of the wall
+ok   i18n   i18n play: title, options, talk, goal and pause in zh and ja, on both screens: no missing word, nothing past its frame
+(kept by its files alone: no count of the functions i18n ran)
+time: i18n 1036 s; 17 min of checks in 17 min of the wall
+ok   mem    GPU peak 246 MB (24.1 MB under its 270), 343 at the end after a collection heap
+ok   mem    layouts: the walkers 1, the cars 1 (3 at most)
+ok   mem    the trains' 29 materials (29 meshes: the cars, the doorways, the platform doors, the lamps) compiled by the warm-up, before any is drawn
+ok   mem    textures 352 MB at a desktop's title with its pictures in blocks, 165 packed
+ok   mem    the plate through a phone's build: decoded    12.8 s, the plate still for 4.4 s at most; 16 long tasks, 4.1 s (32 %), the longest 1212 ms;built       5.7 s, the plate still for 1.8 s at most; 12 long tasks, 2.7 s (47 %), the longest 1234 ms
+ok   mem    a browser that stops answering is closed by its deadline (3.1 s) and killed; one that answers closes at once
+ok   mem    a lost context on a phone counts as a death at once, once
+ok   mem    loss 1: restored in place on a phone in 2703 ms (rebuild 1118 ms), drawn again, GPU 186.4 MB just before the loss and 187.8 once drawn again (peak 187.8), the script's heap 335.2 MB before and 414.4 after
+ok   mem    14 steps of a phone's lost context and its next load
+ok   mem    a killed page loads a level lighter next time with the measurements off
+ok   mem    42 frames of the title, the tap and frame 1 within the caps (links of 300 ms): no link waited on, no readiness asked, no first use read, no link made in a frame; at most 5 programs new to the screen a frame, 57.78 MB of pictur
+ok   order    map: the guide's routes built after the first frame (75.8 s after it)
+ok   bake     map: the bake is what the page computes (it computed it in 2875 ms)
+ok   order    district: the guide's routes built after the first frame (9.2 s after it)
+ok   bake     district: the bake is what the page computes (it computed it in 960 ms)
+time: mem 1006 s; 17 min of checks in 17 min of the wall
+ok   pursuit 15 cases on a desktop in the rain and 15 on a phone at night: tail won in 60 s, snatch caught by car in 22.4 s
+(kept by its files alone: no count of the functions pursuit ran)
+time: pursuit 2819 s; 47 min of checks in 47 min of the wall
+ok   ride   no car in a person along frame 6's ride; mean 22.9 km/h moving
+ok   ride   the ramen rush on 1440x900: 24 tickets in 91.5 s, 24 bowls served, the hour paid
+ok   ride   the ramen rush on 390x844: 24 tickets in 91.3 s, 24 bowls served, the hour paid
+time: ride1 626 s; 10 min of checks in 10 min of the wall
+ok   ride   13 rides ordered round the Scramble pulled in clear of the drawn rails
+FAIL ride   FAIL car_rail: 1 of 52 drives the rails had to stop ended with a rail inside the car   (see /home/runner/work/_temp/check/car-rail.log)
+ok   ride   13 road decks in the drive area, 595 drives, 0 faults: your car on them or held out of them
+ok   ride   16 calls: median 9.9 m: your car clear of every post and rail, one guide to it
+ok   ride   the koban: 12 cases on a phone, a walk against the light noticed and forgotten
+time: ride2 1197 s; 20 min of checks in 20 min of the wall
+ok   ride   the walk's purse on 1440x900: 20 cases, the card paid 150, a rice ball, a top-up
+ok   ride   the night shift on 1440x900: 13 cases, paid ¥11375, 12 visits served
+ok   ride   the walk's purse on 390x844: 20 cases, the card paid 150, a rice ball, a top-up
+ok   ride   the night shift on 390x844: 13 cases, paid ¥11375, 12 visits served
+ok   ride   a night at the bar on 1440x900: 23 cases, 4 customers, paid into the walk's purse: ¥6000
+ok   ride   a night at the bar on 390x844: 24 cases, 4 customers, paid into the walk's purse: ¥6000
+(kept by its files alone: no count of the functions ride3 ran)
+time: ride3 1652 s; 28 min of checks in 28 min of the wall
+ok   ride   the city's voice: 22 cases on a phone at night, the channel, the news and the feed
+ok   ride   the pastimes on a phone: 21 cases, out of the capsule: "Drinks machine"
+ok   ride   the karaoke box and the ramen counter: 3 songs, 29 cases on a desktop and 29 on a phone, the score: 76.0 points
+ok   ride   the street's regulars: 15 places, 24 beats on a phone
+ok   ride   a fare on a phone: set down after 90 s: paid ¥500
+(kept by its files alone: no count of the functions ride4 ran)
+time: ride4 2537 s; 42 min of checks in 42 min of the wall
+FAIL roads  the Scramble's flow: FAIL junction 801: the crowd in its carriageway in the traffic's turns, 0.1 at a time and 1 at most (0.5 and 4 at most), its own walkers off the walk 12 walker-seconds (6   (see /home/runner/work/_temp/check/roads-flow.log)
+time: roads 1019 s; 17 min of checks in 17 min of the wall
+ok   voice  1633 lines the characters say, none about the data or the build
+ok   i18n     the language pick: zh-*, ja-*, en-*, the first of the system's that is one, else English
+ok   i18n     no words under 14 px in Chinese or Japanese: web/game/cjk.css as the style sheets make it
+ok   i18n     every string of the story's and the walk's data is placed as words or as not
+ok   i18n     the words in English, Chinese and Japanese: every key in all three, in step, none empty or left in English
+ok   goals  32 checks: the rules, and 1 live maps' lines played to the last stamp
+ok   pack     the packs up to date
+ok   pack     the packs decode to their JSON
+ok   bake     the set-up's fixed work baked from the packs as they are (BAKE_V 1)
+ok   vis      the sweep hides nothing an exact ray reaches
+ok   vis      every draw of the city judged from its own camera's eye: a film's camera placed in the draw, a cube's
+ok   0 kept plays' beats within their budgets, and every beat as last measured
+ok   governor a device at its limit settles, gives way and comes back
+ok   guide    the guide goes round a held crowd and keeps in front of a run
+ok   guide    the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)
+ok   midline   no comment cuts a line of code short (697 files)
+ok   shell    every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners
+ok   spread: no spread into Math.max or Math.min in 558 harnesses and pipeline scripts (the page's own code has 81, each judged where it is)
+ok   drawskip every harness that leaves frames undrawn does it through draw_skip.js (3 with a reason of their own)
+ok   branchpasses a branch's pass taken only from its shards that passed, every attempt's, of its last run that passed
+ok   films    the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)
+ok   titles   no other game named in the repository: a reference described by its design, not its title (issues 293, 300)
+ok   batch    5 shader blocks that take an object's frame from instanceMatrix take it from batchingMatrix in a batch too
+ok   stills   every harness's still taken once the renderer has drawn what was set
+ok   rails    a ride looks for the guard rails every half rail cell or closer (ride2: a rail's end between two looks, across the door's way out)
+ok   dupkeys  no part's option given twice in one .create(): the second replaces the first (the night shift's clock replaced by the ramen rush's minutes)
+ok   take     every harness that takes a car of the traffic asks the prompt which car it offers (main's walk4: the car in the next lane taken for the taxi)
+ok   warmclk  a warm-up waited on is given up on the wall's clock, not the world's (main's walk4: a hailer dropped still warming)
+ok   answers  every harness answers in the dialogue box through tools/answer.js, past hud.js's 350 ms guard (main's walk2, Nagi then Saki)
+ok   takeover a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)
+ok   watch    the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else
+ok   telemetry only a published page a person opened reaches the project's telemetry: no checkout, automated browser or debug page (docs/LESSONS.md L27)
+ok   walktalk everyone on the walk talked to in any order says words, and the line's person speaks once up
+ok   locals   the street's regulars: their routines, every line in three languages, what they remember and say back, each reaction once
+ok   happen   the street's small happenings: rare, in their hour and place, each played through, a kindness told to the regulars
+ok   typed    no harness judges a line by what the box has typed of it
+ok   askonce  a start-over is chosen once: no question after New walk or Start the evening again
+ok   zebras   every crossing's bars widened to their cells, their paint where it was laid
+ok   rings    the solids valid on their grid
+ok   shibuya: roads over 15 % across 2283 of 367126 m (surveyed 21867), creases over 15 % 507 (surveyed 3276), off a 20 m mean 4.67 cm
+shibuya: road plan ok: 4905 pieces, 26 closed, 444 quiet, 1203 bus streets; ends {'gate': 230, 'dead end': 323, 'closure': 2}
+road widths: 565 pieces carry the surveyed carriageway (41.4 km), 67 single track
+ok   roads    no footway of the crowd's runs along a road inside its surveyed carriageway (its walkers in the road at any time)
+ok   roads    the planned area's ground and every hero level's as the survey has them, every lane inside its kerbs
+bus lines: 51 lines on 308 pieces, each along its one-ways
+road routes: 4 places, every drive between them inside the planned area
+ok   roads    no building stands on a road the survey has: a deck or a bridge over it stands off the ground
+ok   night    no street lamp's head in a deck or a raised building over its road
+ok   levels   no building stands in a train's way: the Yamanote Line's envelope outside the stations' boxes
+ok   levels   every platform at its source's height and edge (cities/shibuya/stations.json, docs/RAIL.md)
+ok   levels   every track on its line's gauge as built (cities/shibuya/rail_lines.json, docs/RAIL.md), its OpenStreetMap ways and its builders agreeing
+ok   roads    your car's first drive leads on, and every street open to it in the area is one a car can use
+ok slopes: 7862 paved cells steeper than 15% (the budget is 8000)
+ok   a figure's root turns about the vertical alone, whatever writes its turn (order YXZ: people.js, game.js, companion.js)
+ok   levels   the buildings a fixed point of their five passes: proportion, stations, lobby, Scramble Square's base and the roofs (AGENTS.md 'Shared assets')
+ok   levels   every walled channel's bank stands at the walk beside it, not over it: its coping and rail are seen over
+ok   float    every landmark stands on something
+ok   signs    no sign or screen behind another landmark
+ok   lobby    nothing stands in a lift's lobby, its hall's posts and belts inside it
+ok   heroground no hero level's paving under the game's ground or under its own grout
+ok   herosolid every hero level's window layers within the game's solids
+ok   signs    every sign reads the right way round and faces the street
+ok   signs    the vehicles' names read the right way round
+ok   flight   the walk's air courses as the map gives them: every gate with room, every way between clear, all over the hero level
+ok   flight   the story's flight clears the buildings
+ok   flight   the story's flight in every frame of its shots, from one side of it and clear of the buildings
+ok: 73 pairs of places in the story of shibuya; 0 inside each other, 2 sharing a ring
+ok   bounds   the planned area's edge as the story's and the walk's places give it
+ok   far crowd: a copy of each of the 17 cast members (crowd_cast.glb), each wound as its normals face and within 0.02 of its avatar's shape, its picture shrunk in linear light
+ok   meshopt 138 models compressed
+ok   parts    the parts of the shared models up to date
+ok   face     the street lights light what faces them: a soffit takes only the street's bounce
+ok apron kit: 5 shelters on 32 posts off the carriageway and solid, 36 legend and arrow glyphs and 6 kerb lines on it
+ok   audio    10 uses of what runs off the audio thread, each where it is allowed
+ok   skin     every CPU skin reads a fresh bind (8 mentions of bindMatrixInverse)
+ok   pmrem: every sky-light map made by the world's generator, its blur target let go
+ok   5 opening scores a phone plays from a file, each up to date
+ok   radio    4 stations, 12 songs each its own, 11.7 MB, rendered from the synthesiser as it is, words in three languages
+ok   credits  9 works with their licences, the fonts' OFL, the map's sources, the link's picture and the version
+ok   first.json: every file the preload asks for is there
+ok   type     no words set under 12 px in the page's style sheets, nor read words under 15 (docs/UX.md T1)
+ok   reach    a pass is kept only where the change cannot reach it
+ok   seams    16 parts, 138 globals, 284 names asked across a seam: each one offered by its part's contract
+ok   mutants 128 counterexamples, one or more for each of the 88 static checks and 26 targets, every anchor found once
+ok   cityvoice the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network
+ok   people   46 models in use give what the page asks of them: joints, clips, materials, faces, their height and their feet
+ok   look_wear 14 Rocketbox looks name no clothes' colour their character does not wear, and the crowd wears none of theirs
+ok   vendor   three.js carries its fixes (an ImageBitmap made smaller sent unturned)
+time: static 218 s; 4 min of checks in 4 min of the wall
+ok   story1 frames 1 to 4 played from the title to frame 4's print; played in 565 s
+note story1   the story's blank moments over 3 s: none
+note story1   the screen's tenths of a second in the case, by what was on it: {"g-story-order":39,"blank":79,"goal":2298,"finder":1,"g-story-veil":111,"g-story-mov":139,"said":738,"g-story-teach":17,"g-story-card":13,"toast":394,"g-story-print":25}
+ok   story1 5 beats within the desktop budget
+time: story1 599 s; 10 min of checks in 10 min of the wall
+ok   story2 frames 5 and 6 played from a case left at frame 5; played in 351 s
+note story2   the story's blank moments over 3 s: none
+note story2   the screen's tenths of a second in the case, by what was on it: {"blank":26,"film":522,"said":692,"goal":952,"g-story-veil":80,"g-story-print":11,"toast":136}
+ok   story2 3 beats within the desktop budget
+time: story2 399 s; 7 min of checks in 7 min of the wall
+ok   story3 frame 7 and the last card played from a case left at frame 7; played in 184 s
+note story3   the story's blank moments over 3 s: none
+note story3   the screen's tenths of a second in the case, by what was on it: {"goal":309,"said":592,"blank":14,"g-story-album":7,"g-story-veil":23,"g-story-print":9,"toast":92}
+ok   story3 2 beats within the desktop budget
+time: story3 212 s; 4 min of checks in 4 min of the wall
+ok   walk   65 beats on a desktop's page, its first part, 4 ways in within their presses: two ways in, the hour and the sky, out with no story
+time: walk1 1058 s; 18 min of checks in 18 min of the wall
+ok   walk   19 beats on a desktop's page, its second part: two ways in, the hour and the sky, out with no story
+time: walk3 525 s; 9 min of checks in 9 min of the wall
+ok   walk   42 beats on a desktop's page, its third part: two ways in, the hour and the sky, out with no story
+time: walk4 592 s; 10 min of checks in 10 min of the wall
