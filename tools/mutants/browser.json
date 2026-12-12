@@ -622,6 +622,22 @@
   "expect": "taken up through the whole opening film"
  },
  {
+  "name": "look.saloon_window",
+  "check": "look",
+  "why": "the trains' saloons after dark at the steel's grey: their exposure back at 0.62, where the windows came down to the cars' steel under the platform's lights and a standing train read as unlit (December 2026, docs/RAIL.md)",
+  "edits": [
+   {
+    "file": "web/game/trains.js",
+    "old": "#define S_EXPO 1.35",
+    "new": "#define S_EXPO 0.62"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "tools/saloon_window.sh \"${TMPDIR:-/tmp}/mutant-saloon\"",
+  "expect": "FAIL saloon_window"
+ },
+ {
   "name": "roads.box_full",
   "check": "roads",
   "why": "the ease for a way out shorter than a car taken on the whole need, the room of the cars already crossing the box included: at 800 a second car let in behind one going to the 7.6 m before 803's red stood with its tail in the box (box_full, December 2026)",
