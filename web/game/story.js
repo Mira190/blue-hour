@@ -1812,6 +1812,7 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
     return {
       dress, arrive, begin, tick, shoot, raise, spendAnswer, state: st,
       tidy() { if (st.ep && !kept()) forget(); }, // (before the log restores its lines: a case that is not taken up has none)
+      get resumes() { return !!(st.ep && kept()); }, // (a case kept at a later frame: Continue takes it up there, with no opening film, game.js open)
       get stopped() { return st.phase === 'stop'; },
       get guided() { return !!st.guided; }, // the dog shows the way, and nothing else does: the game draws no gold line
       // the story's own film (the guide coming to you, meetGuide): the lens's place, what it looks at (the map's x, y and

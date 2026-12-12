@@ -606,5 +606,19 @@
   "timeout": 1200,
   "run": "xvfb-run -a node tools/stray_clear.js",
   "expect": "FAIL arm"
+ },
+ {
+  "name": "story.continue_film",
+  "check": "story",
+  "part": "story2",
+  "why": "Continue on a kept case replays the whole opening film before the player's frame: 29 s on a phone (docs/UX.md F1, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "(story ? !story.resumes && !/[?&]overture=0\\b/.test(location.search)",
+    "new": "(story ? !/[?&]overture=0\\b/.test(location.search)"
+   }
+  ],
+  "expect": "taken up through the whole opening film"
  }
 ]
