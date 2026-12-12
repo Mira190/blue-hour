@@ -229,3 +229,7 @@ beat goes on"; artscouncil-tokyo.jp (Heaven Artist).
   bar (`#g-prompt`) held hail-a-taxi or the bicycle's button (`#gp-alt`) beside the busk's (`#gp-main`) as the street
   passed, and a tap at the bar's middle landed on whichever stood there. Seven harnesses tapped the bar so; all now tap
   `#gp-main`, held by static `prompt_tap` (`tools/prompt_tap_check.py`, counterexample `static.prompt_tap`).
+- **The street speaks unbidden.** Haru at his pitch, or a passer-by asking the way (`locals.js`, `happen.js`), can open a
+  talk as you reach the pitch. The action's prompt waits while a talk is up, which is right: a player hears it out and then
+  plays. The phone's prompt was found empty on main's runner with `dlg: true` for this reason. The harness now hears the
+  talk out, says who spoke, and waits for the prompt.
