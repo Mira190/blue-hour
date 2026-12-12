@@ -1,0 +1,93 @@
+result: success
+run: https://github.com/Mira190/blue-hour/actions/runs/48928089748
+targets: static
+ok   voice  1633 lines the characters say, none about the data or the build
+ok   i18n     the language pick: zh-*, ja-*, en-*, the first of the system's that is one, else English
+ok   i18n     no words under 14 px in Chinese or Japanese: web/game/cjk.css as the style sheets make it
+ok   i18n     every string of the story's and the walk's data is placed as words or as not
+ok   i18n     the words in English, Chinese and Japanese: every key in all three, in step, none empty or left in English
+ok   goals  32 checks: the rules, and 1 live maps' lines played to the last stamp
+ok   pack     the packs up to date
+ok   pack     the packs decode to their JSON
+ok   bake     the set-up's fixed work baked from the packs as they are (BAKE_V 2)
+ok   vis      the sweep hides nothing an exact ray reaches
+ok   vis      every draw of the city judged from its own camera's eye: a film's camera placed in the draw, a cube's
+ok   0 kept plays' beats within their budgets, and every beat as last measured
+ok   governor a device at its limit settles, gives way and comes back
+ok   quality  a desktop whose page died loads a tier lighter, two at most; a phone's by its level
+ok   guide    the guide goes round a held crowd and keeps in front of a run
+ok   guide    the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)
+ok   midline   no comment cuts a line of code short (707 files)
+ok   shell    every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners
+ok   spread: no spread into Math.max or Math.min in 568 harnesses and pipeline scripts (the page's own code has 82, each judged where it is)
+ok   drawskip every harness that leaves frames undrawn does it through draw_skip.js (3 with a reason of their own)
+ok   branchpasses a branch's pass taken only from its shards that passed, every attempt's, of its last run that passed
+ok   films    the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)
+ok   titles   no other game named in the repository: a reference described by its design, not its title (issues 293, 300)
+ok   batch    5 shader blocks that take an object's frame from instanceMatrix take it from batchingMatrix in a batch too
+ok   stills   every harness's still taken once the renderer has drawn what was set
+ok   rails    a ride looks for the guard rails every half rail cell or closer (ride2: a rail's end between two looks, across the door's way out)
+ok   dupkeys  no part's option given twice in one .create(): the second replaces the first (the night shift's clock replaced by the ramen rush's minutes)
+ok   take     every harness that takes a car of the traffic asks the prompt which car it offers (main's walk4: the car in the next lane taken for the taxi)
+ok   warmclk  a warm-up waited on is given up on the wall's clock, not the world's (main's walk4: a hailer dropped still warming)
+ok   answers  every harness answers in the dialogue box through tools/answer.js, past hud.js's 350 ms guard (main's walk2, Nagi then Saki)
+ok   takeover a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)
+ok   watch    the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else
+ok   telemetry only a published page a person opened reaches the project's telemetry: no checkout, automated browser or debug page (docs/LESSONS.md L27)
+ok   walktalk everyone on the walk talked to in any order says words, and the line's person speaks once up
+ok   locals   the street's regulars: their routines, every line in three languages, what they remember and say back, each reaction once
+ok   happen   the street's small happenings: rare, in their hour and place, each played through, a kindness told to the regulars
+ok   typed    no harness judges a line by what the box has typed of it
+ok   askonce  a start-over is chosen once: no question after New walk or Start the evening again
+ok   zebras   every crossing's bars widened to their cells, their paint where it was laid
+ok   rings    the solids valid on their grid
+ok   shibuya: roads over 15 % across 2283 of 367126 m (surveyed 21867), creases over 15 % 507 (surveyed 3276), off a 20 m mean 4.67 cm
+shibuya: road plan ok: 4905 pieces, 26 closed, 444 quiet, 1203 bus streets; ends {'gate': 230, 'dead end': 323, 'closure': 2}
+road widths: 565 pieces carry the surveyed carriageway (41.4 km), 67 single track
+ok   roads    no footway of the crowd's runs along a road inside its surveyed carriageway (its walkers in the road at any time)
+ok   roads    the planned area's ground and every hero level's as the survey has them, every lane inside its kerbs
+bus lines: 51 lines on 308 pieces, each along its one-ways
+road routes: 4 places, every drive between them inside the planned area
+ok   roads    no building stands on a road the survey has: a deck or a bridge over it stands off the ground
+ok   night    no street lamp's head in a deck or a raised building over its road
+ok   levels   no building stands in a train's way: the Yamanote Line's envelope outside the stations' boxes
+ok   levels   every platform at its source's height and edge (cities/shibuya/stations.json, docs/RAIL.md)
+ok   levels   every track on its line's gauge as built (cities/shibuya/rail_lines.json, docs/RAIL.md), its OpenStreetMap ways and its builders agreeing
+ok   roads    your car's first drive leads on, and every street open to it in the area is one a car can use
+ok slopes: 7862 paved cells steeper than 15% (the budget is 8000)
+ok   a figure's root turns about the vertical alone, whatever writes its turn (order YXZ: people.js, game.js, companion.js)
+ok   levels   the buildings a fixed point of their five passes: proportion, stations, lobby, Scramble Square's base and the roofs (AGENTS.md 'Shared assets')
+ok   levels   every walled channel's bank stands at the walk beside it, not over it: its coping and rail are seen over
+ok   float    every landmark stands on something
+ok   signs    no sign or screen behind another landmark
+ok   lobby    nothing stands in a lift's lobby, its hall's posts and belts inside it
+ok   heroground no hero level's paving under the game's ground or under its own grout
+ok   herosolid every hero level's window layers within the game's solids
+ok   signs    every sign reads the right way round and faces the street
+ok   signs    the vehicles' names read the right way round
+ok   flight   the walk's air courses as the map gives them: every gate with room, every way between clear, all over the hero level
+ok   flight   the story's flight clears the buildings
+ok   flight   the story's flight in every frame of its shots, from one side of it and clear of the buildings
+ok: 73 pairs of places in the story of shibuya; 0 inside each other, 2 sharing a ring
+ok   bounds   the planned area's edge as the story's and the walk's places give it
+ok   far crowd: a copy of each of the 17 cast members (crowd_cast.glb), each wound as its normals face and within 0.02 of its avatar's shape, its picture shrunk in linear light
+ok   meshopt 138 models compressed
+ok   parts    the parts of the shared models up to date
+ok   face     the street lights light what faces them: a soffit takes only the street's bounce
+ok apron kit: 5 shelters on 32 posts off the carriageway and solid, 36 legend and arrow glyphs and 6 kerb lines on it
+ok   audio    10 uses of what runs off the audio thread, each where it is allowed
+ok   skin     every CPU skin reads a fresh bind (8 mentions of bindMatrixInverse)
+ok   pmrem: every sky-light map made by the world's generator, its blur target let go
+ok   5 opening scores a phone plays from a file, each up to date
+ok   radio    4 stations, 12 songs each its own, 11.7 MB, rendered from the synthesiser as it is, words in three languages
+ok   credits  9 works with their licences, the fonts' OFL, the map's sources, the link's picture and the version
+ok   first.json: every file the preload asks for is there
+ok   type     no words set under 12 px in the page's style sheets, nor read words under 15 (docs/UX.md T1)
+ok   reach    a pass is kept only where the change cannot reach it
+ok   seams    16 parts, 138 globals, 284 names asked across a seam: each one offered by its part's contract
+ok   mutants 134 counterexamples, one or more for each of the 89 static checks and 26 targets, every anchor found once
+ok   cityvoice the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network
+ok   people   46 models in use give what the page asks of them: joints, clips, materials, faces, their height and their feet
+ok   look_wear 14 Rocketbox looks name no clothes' colour their character does not wear, and the crowd wears none of theirs
+ok   vendor   three.js carries its fixes (an ImageBitmap made smaller sent unturned)
+time: static 220 s; 4 min of checks in 4 min of the wall
