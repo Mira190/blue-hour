@@ -845,8 +845,8 @@
    }
   ],
   "timeout": 1500,
-  "run": "TILES_MAX=100 xvfb-run -a node tools/title_path.js",
-  "expect": "fine tiles of the walking surface laid before"
+  "run": "xvfb-run -a node tools/title_path.js",
+  "expect": "footways walked against the walls before"
  },
  {
   "name": "ride5.held_press",

@@ -68,7 +68,7 @@ function host() {
       const msg = document.getElementById('g-load-msg'), st = document.getElementById('g-load-stage'), l = document.getElementById('g-loader');
       if (l && !l.hidden) { const now = `${st ? st.textContent.trim() : ''} | ${msg ? msg.textContent.trim() : ''}`; if (now !== last) { window.__plate.push([performance.now(), now]); last = now; } }
       const t = document.getElementById('g-title');
-      if (t && !t.hidden && window.__titleAt == null) { window.__titleAt = performance.now(); const n = window.__game && window.__game.nav; window.__tiles = n && n.tiles ? [n.tiles[0], n.tiles[1], n.fineMs] : null; }
+      if (t && !t.hidden && window.__titleAt == null) { window.__titleAt = performance.now(); const g = window.__game, n = g && g.nav; window.__tiles = n && n.tiles ? [n.tiles[0], n.tiles[1], n.fineMs, g.crowd ? g.crowd.shutAsked : null] : null; }
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -124,12 +124,14 @@ function host() {
   if (errors.length) console.log(`  page errors: ${errors.slice(0, 3).join(' | ')}`);
   // (the walking surface's fine cells laid by the title, nav.js: the tiles under where the title's crowd stands, not those of
   // every footway in its reach, which was 0.8 s of the warm-up while the crowd asked each line it was placed on of its walls)
-  if (r.tiles) console.log(`  the walking surface's fine cells laid by the title: ${r.tiles[0]} tiles of ${r.tiles[1]}, ${r.tiles[2].toFixed(0)} ms`);
+  if (r.tiles) console.log(`  the walking surface's fine cells laid by the title: ${r.tiles[0]} tiles of ${r.tiles[1]}, ${r.tiles[2].toFixed(0)} ms; footways walked against the walls ${r.tiles[3]}`);
   if (out) fs.writeFileSync(out, JSON.stringify({ tiles: r.tiles, T, M, S, files, plate: r.plate, warm, items, gl: r.gl.length }, null, 1));
   let fail = false;
   const cond = `on ${process.env.NET || 'fast4g'} and CPU x${CPU.toFixed(1)} (bench ${hostMs.toFixed(0)} ms)`, waits = items.filter(it => it.kind === 'step' && /^Downloading\b/.test(it.what)).sort((x, y) => y.s - x.s), wait = waits[0];
   console.log(`  the build stood on a download ${wait ? `${wait.s.toFixed(1)} s at most (${wait.what.slice(0, 90)})` : 'never'}`);
-  if (process.env.TILES_MAX && (!r.tiles || r.tiles[0] > +process.env.TILES_MAX)) { console.log(`FAIL title: ${r.tiles ? r.tiles[0] : 'no count of the'} fine tiles of the walking surface laid before a phone's title (TILES_MAX ${process.env.TILES_MAX}): something walks the walls far from where the title's crowd stands`); fail = true; }
+  // (how many tiles the title lays goes with how long it takes, a tile under each walker placed: what is held is the cause,
+  // the crowd's footways walked against the walls here rather than read from the set-up's bake, none)
+  if (!r.tiles || r.tiles[3] == null || r.tiles[3] > 0) { console.log(`FAIL title: ${r.tiles && r.tiles[3] != null ? r.tiles[3] : 'no count of the'} footways walked against the walls before a phone's title, not read from the set-up's bake (game.js bakeIn 'shut'): the fine cells of every footway in the crowd's reach laid behind it`); fail = true; }
   if (process.env.TITLE_MAX && T > +process.env.TITLE_MAX) { console.log(`FAIL title: a phone's title took ${T.toFixed(1)} s ${cond} (TITLE_MAX ${process.env.TITLE_MAX})`); fail = true; }
   // (the megabytes to the first frame: what comes in behind it, the one you play among them, may land before the title on a
   // slower machine, and is not on the way)
