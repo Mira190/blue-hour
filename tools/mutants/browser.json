@@ -3,7 +3,7 @@
   "name": "ride.ride_people",
   "check": "ride",
   "part": "ride1",
-  "why": "the ride's driver blind to the people on its way: it drives on into whoever crosses in front of it, and the check names it",
+  "why": "the cars and the crowd blind to each other: the ride's driver drives on into whoever crosses, and the walkers do not step out of a car's way; the check names a car in a person",
   "serve": true,
   "timeout": 3000,
   "env": {
@@ -17,6 +17,11 @@
     "file": "web/game/cars.js",
     "old": "      const pGap = dry || !people || !st.np ? Infinity : people(st.ps, st.np, LOOK_STEP, st, C);",
     "new": "      const pGap = Infinity;"
+   },
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (api.cars) api.cars.near(x, y, 10, addCar, z);",
+    "new": "      if (false) api.cars.near(x, y, 10, addCar, z);"
    }
   ]
  },
