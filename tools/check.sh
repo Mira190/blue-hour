@@ -399,6 +399,9 @@ else
       web/*.mp3|web/*.ogg|web/*.m4a|web/*.wav) static=1; add audio; asset "$f" ;;
       web/*|cities/$MAP/city.json) static=1; page ;;   # (tools/story_play.js reads the city's story from city.json itself)
       tools/*.js) static=1; harness "$f" ;;
+      # (a check's own command changed, run_<target>() in this file: that target played, as any harness of its own is; budget2
+      # entered its frames another way and the router kept its pass, since this file reached the static checks alone)
+      tools/check.sh) static=1; for k in $(git diff "$base" -- tools/check.sh | grep -oE '^[-+]run_[a-z0-9]+\(\)' | sed 's/^[-+]run_//; s/()$//' | sort -u); do is_in "$k" "$KINDS" && add "$k"; done ;;
       # (the builders' sources: the page sees only what they write under web/, which is in the diff once it is built)
       cities/*|tools/*|pipeline/*|blender/*|.github/*|requirements.txt) static=1 ;;   # the checks' own plumbing and the build: the static ones
     esac
