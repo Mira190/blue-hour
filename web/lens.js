@@ -468,8 +468,49 @@ ${t}#endif
 ${t}}`);
     C.lights_fragment_begin = src.slice(0, a) + blk + src.slice(b);
   }
-  function patchChunks() { guardShaders(); loopAreaLights(); skipDarkSpots(); diffusePoints(); }
+  // A thin thing near the lens between it and whoever it follows (a column, a post, a tree's trunk, a sign's pole) is
+  // seen past, as the genre does: dithered away, never sorted as glass, inside 0.55 m of the line from the lens to the
+  // one followed and up to y metres from the lens (game.js sets it for the chase views and only for the frame's own
+  // render: a cube's, a print's or a shadow's camera never sees it, AGENTS.md on second cameras). Every lit material
+  // gets it at compile, through one wrapper on Material's onBeforeCompile whose cache key keeps the material's own;
+  // one that must stay whole (the trees' leaves: the lens never stands behind leaves, game.js) has userData.noPeek.
+  // tools/peek_check.js holds it.
+  //   oePeek: x how far it is faded (0: not), y how far from the lens it reaches (m), zw the line to the one followed,
+  //   in view space per metre of depth
+  const peekU = { value: null };
+  function peekInstall() {
+    if (peekU.value || !THREE.Material || !THREE.Vector4) return;
+    peekU.value = new THREE.Vector4(0, 3, 0, 0);
+    const P = THREE.Material.prototype, base = P.onBeforeCompile, own = Object.prototype.hasOwnProperty;
+    const inject = (np, sh) => {
+      if (np || !sh || !sh.uniforms || sh.uniforms.oePeek || typeof sh.fragmentShader !== 'string') return;
+      const f = sh.fragmentShader;
+      if (!f.includes('varying vec3 vViewPosition;') || !f.includes('#include <dithering_fragment>')) return; // (lit materials: they carry the view-space place)
+      sh.uniforms.oePeek = peekU;
+      sh.fragmentShader = 'uniform vec4 oePeek;\n' + f.replace('#include <dithering_fragment>', `
+	if ( oePeek.x > 0.0 ) { // a thin thing near the lens, between it and the one it follows, seen past (lens.js OEPeek)
+		float oeD = vViewPosition.z;
+		vec2 oeOff = - vViewPosition.xy - oePeek.zw * oeD;
+		float oeW = oePeek.x * ( 1.0 - smoothstep( 0.3, 0.55, length( oeOff ) ) ) * ( 1.0 - smoothstep( oePeek.y - 0.6, oePeek.y, oeD ) ) * step( 0.05, oeD );
+		if ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < oeW * 0.9 ) discard;
+	}
+#include <dithering_fragment>`);
+    };
+    Object.defineProperty(P, 'onBeforeCompile', { configurable: true,
+      get() {
+        const fn = own.call(this, '_oeObc') ? this._oeObc : base, np = !!(this.userData && this.userData.noPeek), w0 = this._oeW;
+        if (w0 && w0.fn === fn && w0.np === np) return w0;
+        const w = function (sh, r) { fn.call(this, sh, r); inject(np, sh); };
+        w.fn = fn; w.np = np; w.toString = () => (np ? 'oe-whole:' : 'oe-peek:') + fn.toString();
+        Object.defineProperty(this, '_oeW', { value: w, writable: true, configurable: true, enumerable: false });
+        return w;
+      },
+      set(f) { Object.defineProperty(this, '_oeObc', { value: f, writable: true, configurable: true, enumerable: false }); } });
+  }
+  // fade 0 leaves everything whole
+  function peek(fade = 0, near = 3, sx = 0, sy = 0) { if (peekU.value) peekU.value.set(fade, near, sx, sy); }
+  function patchChunks() { guardShaders(); loopAreaLights(); skipDarkSpots(); diffusePoints(); peekInstall(); }
   if (window.THREE) patchChunks(); else addEventListener('three-ready', patchChunks, { once: true });
 
-  return { shader, merge, bright, stack, sunOnScreen, guardShaders, TAP, ROLLOFF }; // (TAP, ROLLOFF: for a pass that reads the scene as the merge does, atmosphere.js)
+  return { shader, merge, bright, stack, sunOnScreen, guardShaders, peek, get peekOn() { return !!(peekU.value && peekU.value.x > 0); }, TAP, ROLLOFF }; // (TAP, ROLLOFF: for a pass that reads the scene as the merge does, atmosphere.js)
 })();

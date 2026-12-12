@@ -816,5 +816,17 @@
   "timeout": 1500,
   "run": "TITLE_MAX=55 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
   "expect": "a phone's title took"
+ },
+ {
+  "name": "mem.peek_opaque",
+  "check": "mem",
+  "why": "a thin thing near the lens left opaque between it and the player: the materials never given the fade",
+  "edits": [
+   {
+    "file": "web/lens.js",
+    "old": "      if (np || !sh || !sh.uniforms || sh.uniforms.oePeek || typeof sh.fragmentShader !== 'string') return;",
+    "new": "      if (true || np || !sh || !sh.uniforms || sh.uniforms.oePeek || typeof sh.fragmentShader !== 'string') return;"
+   }
+  ]
  }
 ]
