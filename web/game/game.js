@@ -3180,7 +3180,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // time held and let go: what was falling or flying hangs where it was (stopfx.js)
     // a flight between two places (a frame's `flight`: an overture's spec, its shots, captions and where you stand at the end):
     // the helicopter is the film's guide, the camera flies with it, and a key sets you down at once
-    film: (spec, then) => {
+    film: (spec, then, began = null) => { // (began: the film is on the screen, its model in; story.js fly's goal goes then)
       const was = overture, st = heli.st, pad = [st.x, st.y, st.z, st.h];
       const sp = Object.assign({}, G.overture, G.story.episodes[0].overture || {}, spec, { night: null, skip_keys: OEI18n.t('game.film.skip'), end: Object.assign({}, spec.end || {}) });
       const craft = spec.craft !== false;
@@ -3264,6 +3264,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (f && craft) set = heliSetDown(f, sp);
         // (and whatever the film did, you are let go standing outside it: a skip ends it with the helicopter wherever it was)
         const done = () => { overture = was; clearOfHeli(); if (craft && story && story.state) storyFlown = story.state.fi; then(); };
+        if (began) began();
         if (f) { overture = f; f.story = performance.now(); if (f.play(done)) return; overture = was; }
         if (sp.end && sp.end.at) spawn(sp.end.at.slice(0, 2), undefined, sp.end.facing);
         if (story && story.state) storyFlown = story.state.fi; // (the flight skipped: flown all the same)
