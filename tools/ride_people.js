@@ -220,6 +220,16 @@ const [,, out = '/tmp/ride-people', size = '1440x900'] = process.argv;
   for (const x of W.hits) console.log('  ', JSON.stringify(x));
   console.log('ride', ended, errors.length ? `| ${errors.join(' | ').slice(0, 600)}` : ''); // (what failed, said: the page's errors and the ride's own, which were counted as "page errors" and never named)
   await b.close();
-  const bad = Object.keys(W.worst).length > 0 || W.slides.length > 0 || Object.keys(W.rail).length > 0 || ended !== 'arrived' || errors.length > 0 || (+process.env.PIN > 0 && !(W.pinned > 0 && W.setAt));
-  process.exit(bad ? 1 : 0);
+  // (what failed, named first on one line: tools/check.sh reports it, and tools/mine_failures.py clusters by it. Three
+  // different faults, a driver set under the ride, the lens through a ceiling and the crowd in the traffic, were all
+  // reported as the ride's times, the log's first line, and counted as one cause that came back ten times)
+  const why = [];
+  if (Object.keys(W.worst).length) why.push(`a car in a person: ${JSON.stringify(W.worst)}`);
+  if (W.slides.length) why.push(`a new driver set under the ride: ${JSON.stringify(W.slides[0])}`);
+  if (Object.keys(W.rail).length) why.push(`the ride through a rail: ${JSON.stringify(W.rail)}`);
+  if (ended !== 'arrived') why.push(`the ride ${ended}`);
+  if (+process.env.PIN > 0 && !(W.pinned > 0 && W.setAt)) why.push('not pinned at its stop and set down');
+  why.push(...errors);
+  if (why.length) console.log(`FAIL ride_people: ${why.join('; ').slice(0, 600)}`);
+  process.exit(why.length ? 1 : 0);
 })();
