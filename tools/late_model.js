@@ -6,8 +6,8 @@
 // inside its window; this puts one there.
 // After Play, a model marked whole (userData.whole, as a car, a person and the helicopter are) of TEN parts, each with a
 // program of its own, is set before the camera, and the frame each of its programs is first drawn in is noted (useProgram,
-// by the page's animation frame). It fails if any frame drew more than HARD (6) of them, or if the model was not whole on the
-// screen within 30 s.
+// by the page's animation frame). It is compiled first, as the game compiles a model that comes late. It fails if any frame drew
+// more than HARD (6) of them, or if the model was not whole on the screen within 90 s.
 //   JOB_LIGHT=1 tools/job.sh run serve -- python3 -m http.server 8800 --directory web
 //   xvfb-run -a node tools/late_model.js       (TIERS=high,low: a desktop's page and a phone's; default both)
 const { chromium } = require('playwright');
@@ -45,13 +45,19 @@ const TIERS = (process.env.TIERS || 'high,low').split(','), PORT = process.env.P
         mesh.position.set((i % 5 - 2) * 0.3, Math.floor(i / 5) * 0.3, 0);
         u.add(mesh);
       }
-      const d = new T.Vector3(); cam.getWorldDirection(d);
-      u.position.copy(cam.position).addScaledVector(d, 2); u.quaternion.copy(cam.quaternion);
-      g.world.add(u); window.__lateModel = u; window.__lateFrom = window.__frameNo;
+      // (compiled first, as the game compiles a model that comes late before it shows it (game.js compileFor, through
+      // lateCompile): what this asks about is its first draws, not how fast a software renderer links. Its compile is asked for
+      // out of sight, then it is set before the camera)
+      u.visible = false; g.world.add(u); window.__lateModel = u;
+      return Promise.resolve(g.lateCompile ? g.lateCompile(u) : null).catch(() => {}).then(() => {
+        const d = new T.Vector3(); cam.getWorldDirection(d);
+        u.position.copy(cam.position).addScaledVector(d, 2); u.quaternion.copy(cam.quaternion);
+        u.visible = true; window.__lateFrom = window.__frameNo;
+      });
     }, PARTS);
     // (whole: each part's program drawn; onAfterRender is called for a draw the gate held as well)
     const allUsed = () => { const R = window.__game.renderer; return window.__lateModel.children.every(m => { const cp = R.properties.get(m.material).currentProgram; return cp && window.__firstUse.has(cp.program); }); };
-    await p.waitForFunction(allUsed, null, { timeout: 30000, polling: 200 }).catch(() => {});
+    await p.waitForFunction(allUsed, null, { timeout: 90000, polling: 200 }).catch(() => {});
     const r = await p.evaluate(() => {
       const g = window.__game, R = g.renderer, u = window.__lateModel, by = {};
       let firsts = 0;
@@ -62,7 +68,7 @@ const TIERS = (process.env.TIERS || 'high,low').split(','), PORT = process.env.P
       return { whole: u.children.every(m => { const cp = R.properties.get(m.material).currentProgram; return cp && window.__firstUse.has(cp.program); }), firsts, frames: by, gate: R.__gate ? R.__gate.n : null };
     });
     const max = Object.values(r.frames).reduce((a, v) => Math.max(a, v), 0), spread = Object.keys(r.frames).length;
-    if (!r.whole) { fail++; console.log(`FAIL ${T}: the model of ${PARTS} parts that came after Play was not whole on the screen in 30 s (${r.firsts} of its programs drawn; gate ${JSON.stringify(r.gate)})`); }
+    if (!r.whole) { fail++; console.log(`FAIL ${T}: the model of ${PARTS} parts that came after Play was not whole on the screen in 90 s (${r.firsts} of its programs drawn; gate ${JSON.stringify(r.gate)})`); }
     else if (max > HARD) { fail++; console.log(`FAIL ${T}: a model that came after Play drew ${max} programs new to the screen in one frame (cap ${HARD}): its ${r.firsts} came in ${spread} frame${spread > 1 ? 's' : ''} (${JSON.stringify(r.frames)})`); }
     else console.log(`ok   ${T}: a model of ${PARTS} new programs that came after Play drew at most ${max} of them a frame, over ${spread} frames, and was whole on the screen (gate: drawn ahead ${(r.gate && r.gate.pre) || 0})`);
     if (errors.length) { fail++; console.log(`FAIL ${T}: page errors: ${errors.slice(0, 2).join(' | ')}`); }
