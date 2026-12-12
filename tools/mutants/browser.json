@@ -3,7 +3,7 @@
   "name": "ride.ride_people",
   "check": "ride",
   "part": "ride1",
-  "why": "the cars blind to the people round them: the ride and the traffic drive into whoever stands in the road, and the check names it",
+  "why": "the ride's driver blind to the people on its way: it drives on into whoever crosses in front of it, and the check names it",
   "serve": true,
   "timeout": 3000,
   "env": {
@@ -15,8 +15,8 @@
   "edits": [
    {
     "file": "web/game/cars.js",
-    "old": "          if (d >= min || Math.abs(q.z - st.z) > 1.5) continue;",
-    "new": "          if (true) continue;"
+    "old": "      const pGap = dry || !people || !st.np ? Infinity : people(st.ps, st.np, LOOK_STEP, st, C);",
+    "new": "      const pGap = Infinity;"
    }
   ]
  },
