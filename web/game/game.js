@@ -302,6 +302,7 @@ window.OpenEarthGame = async function game(cityId) {
   let lateWarm = null; const lateState = {}; // (what the title compiles of the things made after Play: their spares, below; tools/first_use.js waits on it)
   let firstFrame = null;
   const firstFramed = new Promise(r => { firstFrame = r; });
+  let titledNow = null; const titled = new Promise(r => { titledNow = r; }); // (the title shown over the street: its press can be made)
   // a model that comes late, its vertex buffers sent in slices before its first draw (world.js uploadBuffers, as the
   // loader sends the city's): while they go, its meshes are on a layer of their own (30), seen by that pass alone and
   // not by the frames between the slices, and then put back as they were (a hero level: hero.js)
@@ -3514,7 +3515,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
 
   // ------------------------------------------------------------ the route to go (route.js): routeline.js (cut out by tools/cut.js)
-  const { guide, updateRoute, wayOnFoot } = OEGameRouteLine({ get fares() { return fares; }, get firstFramed() { return firstFramed; }, get G() { return G; }, get H() { return H; }, get driveTo() { return driveTo; }, get gold() { return gold; }, get groundZ() { return groundZ; }, get heli() { return heli; }, get keepSign() { return keepSign; }, get myCar() { return myCar; }, set myCar(v) { myCar = v; }, get nav() { return nav; }, get npcs() { return npcs; }, get pilot() { return pilot; }, set pilot(v) { pilot = v; }, get player() { return player; }, get ride() { return ride; }, set ride(v) { ride = v; }, get roadNet() { return roadNet; }, get roads() { return roads; }, get rq() { return rq; }, get stepOf() { return stepOf; }, get story() { return story; }, get waypoint() { return waypoint; }, set waypoint(v) { waypoint = v; }, get ways() { return ways; }, get wharfById() { return wharfById; } });
+  const { guide, updateRoute, wayOnFoot } = OEGameRouteLine({ get fares() { return fares; }, get firstFramed() { return firstFramed; }, get titled() { return titled; }, get G() { return G; }, get H() { return H; }, get driveTo() { return driveTo; }, get gold() { return gold; }, get groundZ() { return groundZ; }, get heli() { return heli; }, get keepSign() { return keepSign; }, get myCar() { return myCar; }, set myCar(v) { myCar = v; }, get nav() { return nav; }, get npcs() { return npcs; }, get pilot() { return pilot; }, set pilot(v) { pilot = v; }, get player() { return player; }, get ride() { return ride; }, set ride(v) { ride = v; }, get roadNet() { return roadNet; }, get roads() { return roads; }, get rq() { return rq; }, get stepOf() { return stepOf; }, get story() { return story; }, get waypoint() { return waypoint; }, set waypoint(v) { waypoint = v; }, get ways() { return ways; }, get wharfById() { return wharfById; } });
 
   // ------------------------------------------------------------ input
   const keys = new Set();
@@ -4593,7 +4594,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (flew) fromFlyover();
     if (lib && !lib.warm) { lib.setWarm(warmFor); if (lib.warmPalette) lib.warmPalette(); } // (as the loader's compile is done, below: the characters that come from now on are warmed before they are shown, people.js)
     setTimeout(afterPlayable, reduced ? 0 : 700); // (once the loader has faded)
-    preTitle = false;
+    preTitle = false; titledNow();
     if (story) story.dress(); // (the title stands over the evening its first episode is set in)
     titleSky = weather ? weather.state.mode : null; // (and under its own sky: put back as the title is come back to, putAway)
     titleScreen('press'); // (the title opens on its press: the street and the name; titleScreen)

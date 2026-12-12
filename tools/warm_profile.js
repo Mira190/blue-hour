@@ -29,11 +29,11 @@ function host() { // (web/ as tools/title_path.js serves it: text gzipped)
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
   await p.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded', timeout: 300000 });
-  const FROM = process.env.FROM || 'built', TO = process.env.TO || 'frame'; // (FROM=decoded TO=built: the build)
+  const FROM = process.env.FROM || 'built', TO = process.env.TO || 'frame'; // (FROM=decoded TO=built: the build; TO=press: to the title shown)
   await p.waitForFunction(k => performance.getEntriesByName(`oe:${k}`, 'mark').length > 0, FROM, { timeout: 1200000, polling: 50 });
   await cdp.send('Profiler.start');
   const t0 = await p.evaluate(() => performance.now());
-  await p.waitForFunction(k => performance.getEntriesByName(`oe:${k}`, 'mark').length > 0, TO, { timeout: 1200000, polling: 50 });
+  await p.waitForFunction(k => (k === 'press' ? (t => t && !t.hidden)(document.getElementById('g-title')) : performance.getEntriesByName(`oe:${k}`, 'mark').length > 0), TO, { timeout: 1200000, polling: 50 });
   const { profile } = await cdp.send('Profiler.stop');
   const t1 = await p.evaluate(() => performance.now());
   await b.close(); if (sv) sv.close();
