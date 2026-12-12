@@ -737,5 +737,20 @@
     "new": "      if (false) api.cars.near(x, y, 10, addCar, z);"
    }
   ]
+ },
+ {
+  "name": "mem.title_far_chain",
+  "check": "mem",
+  "why": "the far land's files fetched one after another again: the last came in seconds after the build reached it, and a phone's build stood on the download (4.6 s at Fast 4G, December 2026)",
+  "edits": [
+   {
+    "file": "web/farland.js",
+    "old": "blobP = fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null)), colP = img('far.jpg');",
+    "new": "blobP = metaP.then(() => fetch(DATA + 'far.png')).then(r => (r.ok ? r.blob() : null)), colP = blobP.then(() => img('far.jpg'));"
+   }
+  ],
+  "timeout": 1200,
+  "run": "TITLE_MAX=60 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
+  "expect": "the build stood [0-9.]+ s on a download"
  }
 ]
