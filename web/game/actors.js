@@ -3782,10 +3782,23 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (JN.reach(e) < 2 * c.half + 2.5 || m.j.sig || !a2 || !a2.in || !a2.j.sig || a2.j === m.j || a2.j.st !== 'g' || !(a2.j.gEnd - a2.j.t > ROOM_LEFT)) return false;
       return JN.light(a2) === 'g';
     }
-    const roomOn = o => ((o.v || 0) > ROOM_V ? Math.min(ROOM_MAX, o.v * ROOM_T) : 0);
+    // (none from one about to stop: a bus with its stop ahead on that piece, or a car pulling in at the kerb. A car let into
+    // Dogenzaka's junction 811 on the room a bus made driving away stood in the box behind it at its stop, 223 car-s in 6
+    // minutes, tools/box_stand.js)
+    const stopsOn = o => { if (o.wantPark || o.parking || o.deliver || (o.dwell > 0)) return true; if (!o.bus) return false; const S = busStops.get(o.line); if (S) for (const st of S) if (st.dir === o.dir && st !== o.lastStop && (st.s - o.s) * o.dir > -3) return true; return false; };
+    // (nor from one closing on a car that stands, or all but stands, within that room and a car's length: it is about to
+    // stop in the queue, and a car let in on its room stood in the box of Shibuya's 812 behind it, 79 car-s in 6 minutes)
+    const queuedOn = o => { const f = o.front; return !!(f && f.line >= 0 && (f.v || 0) < ROOM_V && Math.hypot(f.x - o.x, f.y - o.y) - o.half - f.half < Math.min(ROOM_MAX, o.v * ROOM_T) + 7); };
+    const roomOn = o => ((o.v || 0) > ROOM_V && !stopsOn(o) && !queuedOn(o) ? Math.min(ROOM_MAX, o.v * ROOM_T) : 0);
     function room(c, e) {
-      const m = e.m, ml = net.L[m.line], out = m.end === 0 ? 1 : -1, two = JN.lanesOf(ml) > 1, ln = c.ln && e.lanes.includes(c.ln) ? c.ln : 0;
+      // (a lane apart only where the way out holds two cars' room: on a shorter piece the cars stand where the next line has
+      // them, whatever lane they came in by. Lane-blind there, a car was let into the box of 800 with one standing at 803's
+      // red in the other lane of the 7.6 m between, and stood with its tail in the box behind it, tools/box_full.js)
+      const m = e.m, ml = net.L[m.line], out = m.end === 0 ? 1 : -1, ln = c.ln && e.lanes.includes(c.ln) ? c.ln : 0;
       let free = JN.reach(e), need = 2 * c.half + 2.5, by = null, byIn = null;
+      // (and room for a change of lane besides: on the 16.1 m two-lane piece from 1974 to the Scramble's arm 3, a car let in
+      // for the empty lane crossed to the other for its way on at 801 and stood with its tail in 1974's box, roads' box_full)
+      const two = JN.lanesOf(ml) > 1 && free >= 4 * need;
       const on = greenOn(e, c);
       for (const j of onLine.get(m.line) || []) {
         const o = C[j];
@@ -3812,7 +3825,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         }
         li = nx[0]; end = 1 - nx[1]; base += l2.len;
       }
-      const ok = free >= Math.min(need, reach - 1);
+      // (the room the cars already in the box for this way out will take comes off first; only this car's own need is eased
+      // where the way out is shorter than a car: eased whole, at 800 a second car was let in behind one still crossing the
+      // box to the 7.6 m before 803's red, and stood with its tail in the box, tools/box_full.js)
+      const own = 2 * c.half + 2.5, ok = free - (need - own) >= Math.min(own, reach - 1);
       if (!ok) c.roomBy = by || byIn; // (the car the room waits on: the traffic's graph of who waits on whom, knots)
       return ok;
     }
