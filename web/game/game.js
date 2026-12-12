@@ -3658,7 +3658,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // a tall man's shoulder, and the horizon on the upper third of the frame (BASE_FOV's 55 degrees: atan(tan(27.5)/3) is
   // 0.17). From 7.5 m at 0.36 it stood at a first-floor window, the paving filled two thirds of the picture, and the
   // fronts' signs and screens and the blue sky over them were cut off at the top: a crowd reads from inside it
-  const FOOT = { dist: 5.5, pitch: 0.17 };
+  const FOOT = { dist: 5.5, pitch: 0.17, lowered: 0.6 }; // (lowered: the steepest the view behind you is left at once the lens comes down, below)
   const cam = { yaw: 0, pitch: FOOT.pitch, tilt: 0, dist: FOOT.dist, distTo: 0, yawTo: null, lastInput: -10, mode: 'chase', birdAlt: 320, lookYaw: 0, lookPitch: -0.1, lift: 0, liftHold: 0, pull: 1, floor: null, snap: false };
   const cine = OECine.director({ reduced }); // camera shots, on the game clock (clockT)
   let overture = null; // the map's opening film (overture.js), made once the player is placed
@@ -5942,7 +5942,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     } else if (fpOn) {
       fpOn = false; player.rig.root.visible = true; lensWide = false;
       // (lowered: the view behind you looks where the lens did, and comes back from the eye in a third of a second)
-      cam.yaw = fp.yaw; cam.pitch = Math.max(-0.25, Math.min(1.35, 0.3 - fp.pitch)); cam.yawTo = cam.pitchTo = null;
+      // (and from a lens aimed steeply down it eases back to a view behind you: frame 4's dome, shot 75 degrees down off SKY's
+      // roof, left the view on the top of her head and the dog's back through the print, the release and the office's call)
+      cam.yaw = fp.yaw; cam.pitch = Math.max(-0.25, Math.min(1.35, 0.3 - fp.pitch)); cam.yawTo = null; cam.pitchTo = cam.pitch > FOOT.lowered ? FOOT.lowered : null;
       if (lensWas != null) { cam.dist = lensWas; lensWas = null; } else cam.dist = Math.max(2.5, cam.dist); // (a frame's own lens is given back when the finder's view ends)
       if (!shot) blendFrom(0.22);
     }
