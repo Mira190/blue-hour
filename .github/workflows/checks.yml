@@ -223,7 +223,12 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: SHARD_S=$(( $(date +%s) - ${T0:-$(date +%s)} )) python3 tools/metrics.py collect "$RUNNER_TEMP/check" "$TARGET" || true
+      # (every upload below keeps the shard's own result: a check that passed is passed when its bookkeeping does not
+      # reach the store. Main's run 1923 failed story2 on "Failed to FinalizeArtifact: ECONNRESET" after the story had
+      # played whole, and a red main holds the site back. A lost upload costs a pass kept, a metric or a log: the
+      # router plays that check again, the ledger has a gap)
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push'
         with:
           name: metrics-${{ matrix.target }}
@@ -232,6 +237,7 @@ jobs:
           retention-days: 1
       # (a branch's shard's lines, for the result its session waits on: the job "result" below)
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push'
         with:
           name: summary-${{ matrix.target }}
@@ -247,6 +253,7 @@ jobs:
       # (the shard's pass, as a session keeps its own: what the check read and which functions it ran, for the job below
       # on main and for the branch's next plan; named by the attempt, so that a rerun of a failed shard adds its own)
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: success() && matrix.target != 'static' && github.event_name == 'push'
         with:
           name: passes-${{ strategy.job-index }}-${{ github.run_attempt }}
@@ -261,6 +268,7 @@ jobs:
       # (each beat's frames by their own cost on a phone's tier, kept a month: issue 220 records the hitches a week before
       # they are held, tools/beat_hitch.py show)
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always() && github.event_name == 'push' && startsWith(matrix.target, 'budget')
         with:
           name: hitch-${{ matrix.target }}
@@ -270,6 +278,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: failure()
         with:
           name: check-${{ strategy.job-index }}
@@ -279,6 +288,7 @@ jobs:
         if: always()
         run: '[ ! -s "$RUNNER_TEMP/check/flaky.txt" ] || echo found=1 >>"$GITHUB_OUTPUT"'
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always() && steps.flaky.outputs.found
         with:
           name: flaky-${{ strategy.job-index }}
