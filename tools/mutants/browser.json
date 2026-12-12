@@ -65,6 +65,26 @@
   ]
  },
  {
+  "name": "ride.fare_again",
+  "check": "ride",
+  "part": "ride4",
+  "why": "the kerb asked again after a drift searched as the harness's 'near' does, anyone within reach: the new hailer stood behind the taxi and gave it up as passed (ride4's fare on main, 12 December 2026)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "STILLS": "0"
+  },
+  "run": "xvfb-run -a node tools/fare_play.js /tmp/fare-mutant 390x844 night",
+  "expect": "FAIL (the kerb asked again after a drift (is behind the taxi|was searched as the harness)|at the wheel of a taxi for hire, nobody of the crowd ahead comes to the kerb)",
+  "edits": [
+   {
+    "file": "web/game/fares.js",
+    "old": "findHailer(t, h.force === 'near' ? 'again' : h.force)",
+    "new": "findHailer(t, h.force)"
+   }
+  ]
+ },
+ {
   "name": "story.framed",
   "check": "story",
   "part": "story1",
@@ -788,5 +808,33 @@
   "timeout": 1500,
   "run": "TIERS=high xvfb-run -a node tools/first_use.js",
   "expect": "FAIL desktop locals: made after Play, it compiled"
+ },
+ {
+  "name": "budget.held_across",
+  "check": "budget",
+  "part": "budget2",
+  "why": "what one frame took held into the next: 32 MB taken at frame 5's start only when frame 4 was played in the page, which a part begun from a case at frame 5 never sees",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "st.fi = i; st.fr = fr; st.phase = 'go';",
+    "new": "if (i === 4 && st.fi === 3 && window.__game && window.THREE) { const t = new THREE.DataTexture(new Uint8Array(2048 * 4096 * 4), 2048, 4096); t.needsUpdate = true; window.__game.renderer.initTexture(t); st.heldOver = t; } st.fi = i; st.fr = fr; st.phase = 'go';"
+   }
+  ]
+ },
+ {
+  "name": "mem.title_slow_build",
+  "check": "mem",
+  "why": "a phone's build made slower by work of its own (sorting, about 5 s of the host's CPU, 20 s of a phone's): the title's time, with the CPU's slowdown calibrated to the host, still fails on a real slowdown (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  loadMsg(OEI18n.t('game.load.junctions'), 0.85); await painted();",
+    "new": "  loadMsg(OEI18n.t('game.load.junctions'), 0.85); await painted(); for (let k = 0; k < 600; k++) { const a = new Float64Array(100000); for (let i = 0; i < a.length; i++) a[i] = Math.sin(i * 0.001 + k); a.sort(); }"
+   }
+  ],
+  "timeout": 1500,
+  "run": "TITLE_MAX=55 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
+  "expect": "a phone's title took"
  }
 ]
