@@ -348,7 +348,7 @@
   "name": "walk.take_at_once",
   "check": "walk",
   "part": "walk4",
-  "why": "E beside a car already made ready does not seat you at once: the take waits on a warm-up that is over",
+  "why": "E beside a car of the traffic seats you only once a fallback timer fires, 20 s on: never at its wheel at once",
   "serve": true,
   "timeout": 2400,
   "env": {
@@ -361,8 +361,8 @@
   "edits": [
    {
     "file": "web/game/cardrive.js",
-    "old": "    if (p.ready) { takeNow(); return; }\n",
-    "new": ""
+    "old": "    if (p.ready) { takeNow(); return; }\n    const go = () => { if (g.taking && g.taking.C === p.C) takeNow(); };\n    p.warm.then(go);\n",
+    "new": "    const go = () => { if (g.taking && g.taking.C === p.C) takeNow(); };\n"
    }
   ]
  },
