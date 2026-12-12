@@ -478,6 +478,12 @@ should not touch the story at all, and the story should not be played again"). F
 worth its time only where the change can alter its result.** What a change can reach is decided by the seams between
 the parts; where a seam is written down and held, a change behind it needs the seam's check and its own part's.
 
+A check's own command is reached like a harness of its own: a `run_<target>()` line of `tools/check.sh` changed asks for
+that target (December 2026: budget2 entered its frames from frame 4 by a new command, and the router, which read a change
+to this file as the static checks' plumbing, would have kept the pass of the old one). **Untested:** the router has no
+test of its own, so this rule has no counterexample in `tools/mutants/`; one waits on a harness that plans a diff and
+reads the targets it asks for.
+
 What was read first, and what was taken from it (ideas and published behaviour only; no code from any of them):
 
 | Work | What it says | Taken here |
