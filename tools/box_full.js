@@ -46,15 +46,21 @@ const LIMIT = +(process.env.LIMIT || 2);
         // (held where the cars read it: the light that arm shows them, red throughout; its junction runs on for the others)
         const L0 = JN.light; JN.light = (arm, ex) => arm === a2 ? 'r' : L0(arm, ex); const hold = () => {};
         let boxS = 0, came = 0, worst = '', seen = new Set(), queued = 0; const letIn = new Map();
+        // (a stand judged only where the rule is at stake: a car let in behind one already on the piece, or let in for it, and
+        // stood 5 s running. A car alone, mid-crossing, stopped a moment for room further on was counted at 803 on a train's
+        // run, 3 car-s with nobody on the piece)
+        const behindOne = new Map(), still = new Map(), onPiece = c => c.line === e.m.line && Math.sign(c.dir) === (e.m.end ? -1 : 1);
         const inBox = c => (c.mv && c.mv.j === j && c.mv.e === e && c.line !== e.m.line && (c.line !== c.mv.a.line || (c.toLine != null && c.toLine < 0))) || // (let in and over its own line)
           (c.line === e.m.line && (e.m.end ? L[c.line].len - c.s : c.s) < (e.m.back || 0) - 0.5 + c.half);
         for (let t = 0; t < SECS; t += 0.5) {
           hold(); g.advance(0.5); hold();
           let q = 0;
+          for (const c of g.cars.live) if (c.mv && c.mv.j === j && c.mv.e === e && !behindOne.has(c)) behindOne.set(c, g.cars.live.some(o => o !== c && (onPiece(o) || (o.mv && o.mv.j === j && o.mv.e === e && behindOne.has(o)))));
           if (TRACE) for (const c of g.cars.live) if (c.mv && c.mv.j === j && c.mv.e === e && !letIn.has(c)) letIn.set(c, `let in at ${t}s from arm ${c.mv.a.i}, toLine ${c.toLine != null ? (+c.toLine).toFixed(1) : '-'}, v ${(c.v || 0).toFixed(1)}; the exit then ${g.cars.live.filter(o => o.line === e.m.line).map(o => `${(e.m.end ? L[o.line].len - o.s : o.s).toFixed(1)} v${(o.v || 0).toFixed(1)}`).join(' ') || 'empty'}; in the box for it ${j.active.filter(x => x.c !== c && (x.m & 15) === e.m.i).length}`);
           for (const c of g.cars.live) {
             if (c.line === e.m.line && Math.sign(c.dir) === (e.m.end ? -1 : 1)) { q++; if (!seen.has(c)) { seen.add(c); came++; } }
-            if ((c.v || 0) < 0.3 && inBox(c) && t > 20) { boxS += 0.5; if (!worst) worst = `${t}s a ${c.bus ? 'bus' : 'car'} at ${c.x.toFixed(1)},${c.y.toFixed(1)} why ${c.why}${c.front ? ` behind one ${c.front.why}` : ''}${TRACE ? ` [half ${c.half.toFixed(1)} ln ${c.ln} line ${c.line === e.m.line ? 'the exit at ' + (e.m.end ? L[c.line].len - c.s : c.s).toFixed(1) + ' (back ' + (e.m.back || 0).toFixed(1) + ')' : c.line === (c.mv && c.mv.a.line) ? 'its own, toLine ' + (+c.toLine).toFixed(1) : 'in the box'}; mv ${c.mv ? c.mv.a.i + '>' + c.mv.e.m.i : '-'}; front ${c.front ? `${c.front.line === e.m.line ? 'on the exit at ' + (e.m.end ? L[c.front.line].len - c.front.s : c.front.s).toFixed(1) : 'elsewhere'} ln ${c.front.ln} half ${c.front.half.toFixed(1)}` : '-'}; ${letIn.get(c) || 'not seen let in'}; on the exit then ${g.cars.live.filter(o => o.line === e.m.line).map(o => `${(e.m.end ? L[o.line].len - o.s : o.s).toFixed(1)}/${o.dir}/ln${o.ln}`).join(' ')}]` : ''}`; }
+            const st = (c.v || 0) < 0.3 && inBox(c) && t > 20 ? (still.get(c) || 0) + 0.5 : 0; still.set(c, st);
+            if (st >= 5 && behindOne.get(c) !== false) { boxS += st === 5 ? 5 : 0.5; if (!worst) worst = `${t}s a ${c.bus ? 'bus' : 'car'} at ${c.x.toFixed(1)},${c.y.toFixed(1)} why ${c.why}${c.front ? ` behind one ${c.front.why}` : ''}${TRACE ? ` [half ${c.half.toFixed(1)} ln ${c.ln} line ${c.line === e.m.line ? 'the exit at ' + (e.m.end ? L[c.line].len - c.s : c.s).toFixed(1) + ' (back ' + (e.m.back || 0).toFixed(1) + ')' : c.line === (c.mv && c.mv.a.line) ? 'its own, toLine ' + (+c.toLine).toFixed(1) : 'in the box'}; mv ${c.mv ? c.mv.a.i + '>' + c.mv.e.m.i : '-'}; front ${c.front ? `${c.front.line === e.m.line ? 'on the exit at ' + (e.m.end ? L[c.front.line].len - c.front.s : c.front.s).toFixed(1) : 'elsewhere'} ln ${c.front.ln} half ${c.front.half.toFixed(1)}` : '-'}; ${letIn.get(c) || 'not seen let in'}; on the exit then ${g.cars.live.filter(o => o.line === e.m.line).map(o => `${(e.m.end ? L[o.line].len - o.s : o.s).toFixed(1)}/${o.dir}/ln${o.ln}`).join(' ')}]` : ''}`; }
           }
           queued = Math.max(queued, q);
         }
