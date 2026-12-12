@@ -932,6 +932,14 @@ middle). Measured in `tools/street_watch.js` (the vehicles faster than 1.5 m/s w
 first 2 s left out, when the player has just been put down by a car) and `tools/traffic_walkers.js` (a stopped car in
 a walker's body, and a bumper under 0.5 m short of one). The numbers are on issue 276.
 
+**A ride's driver too (December 2026).** The rule lived in the traffic's loop alone. A ride's driver (`cars.js`
+chauffeur, `rides.js` peopleOnWay) braked for someone on its way and for nobody beside it, so it came round the
+Scramble at 6 m/s past its crossers and one stepped into its bonnet: ride_people's "a car in a person", the cause under
+25 failures read as one about the ride's time (`docs/FAILURES.md`). The rule is now one function, `OEActors.passPerson`,
+which the traffic and a ride's driver both ask: in its way the gap, beside it out in the road the speed it may pass at,
+left in the driver's `st.pv`. `tools/ride_pass.js` (the `ride` target, ride1) sets you in the road a metre from where
+a coming ride's side will pass, every run: 1.6 m/s abeam of you, where the ride before passed at 10.
+
 ## The one-way street north of Hachiko, and cars half way across (after issue 276)
 
 The roads check's drive to 109 from Hachiko (start 1, 599 m, four turns, a 289 s limit) ran 217 to 398 s on main, half

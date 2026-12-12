@@ -793,6 +793,46 @@
   ]
  },
  {
+  "name": "ride.pass_beside",
+  "check": "ride",
+  "part": "ride1",
+  "why": "a ride's driver braking only for one on its way, not slowing for one beside it in the road as the traffic does: it came round the Scramble at 6 m/s past its crossers and one stepped into its bonnet (ride_people's car in a person, November to December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/ride_pass.js shibuya",
+  "expect": "FAIL (the ride (passed you at|'s car was in you)|beside you, its body passing|set beside its body)",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "const byPass = st.pv < want;",
+    "new": "const byPass = false;"
+   }
+  ]
+ },
+ {
+  "name": "ride.pass_rear",
+  "check": "ride",
+  "part": "ride1",
+  "why": "a ride's driver asking about people inside the box its way's points make alone, which start at its bumper: you beside its back half were never asked about, and it sped up past you (ride_pass on the runners, 12 December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/ride_pass.js shibuya",
+  "expect": "FAIL (the ride (passed you at|'s car was in you)|beside you, its body passing|set beside its body)",
+  "edits": [
+   {
+    "file": "web/game/rides.js",
+    "old": "    if (st.x - C.half < x0) x0 = st.x - C.half; if (st.x + C.half > x1) x1 = st.x + C.half; if (st.y - C.half < y0) y0 = st.y - C.half; if (st.y + C.half > y1) y1 = st.y + C.half;\n",
+    "new": ""
+   }
+  ]
+ },
+ {
   "name": "mem.title_far_chain",
   "check": "mem",
   "why": "the far land's files fetched one after another again: the last came in seconds after the build reached it, and a phone's build stood on the download (4.6 s at Fast 4G, December 2026)",

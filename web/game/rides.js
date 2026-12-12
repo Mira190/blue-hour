@@ -260,16 +260,22 @@ window.OEGameRides = function (g) {
     if (!np) return Infinity;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (let k = 0; k < np; k++) { const x = ps[2 * k], y = ps[2 * k + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    const R = C.hw + 0.3 + 0.25, R2 = R * R;
-    let gap = Infinity, who = null;
-    const test = (px, py, pz, p = null) => {
+    // (and its own body: the way's points start at its bumper, and you beside its back half stood outside them, passed at
+    // 2.6 m/s and speeding up, ride_pass on the runners; passPerson reads the body too)
+    if (st.x - C.half < x0) x0 = st.x - C.half; if (st.x + C.half > x1) x1 = st.x + C.half; if (st.y - C.half < y0) y0 = st.y - C.half; if (st.y + C.half > y1) y1 = st.y + C.half;
+    // (by the traffic's own rule, OEActors.passPerson: in its way, the gap to them; beside it out in the road, passed at a
+    // walk within a metre, and up to 30 km/h at the band's edge. Braking for those on its way alone, a ride came round the
+    // Scramble at 6 m/s past its crossers and one stepped into its bonnet, ride_people's "a car in a person", December 2026)
+    const R = C.hw + 0.4 + 0.15 + 2.5, me = { x: st.x, y: st.y, hw: C.hw, half: C.half, pw: 0 }, fx = Math.sin(st.h), fy = Math.cos(st.h);
+    const onRoad = q => { const cw = g.nav.carriageway ? g.nav.carriageway(q.x, q.y) : null; return cw == null ? true : !!cw; };
+    let gap = Infinity, who = null, pv = Infinity;
+    const test = (px, py, pz, p = null, pr = 0.4, walking = false, always = false) => {
       if (px < x0 - R || px > x1 + R || py < y0 - R || py > y1 + R || (pz != null && Math.abs(pz - st.z) > 2.5)) return;
-      for (let k = 0; k < np && k * step < gap; k++) {
-        const ex = ps[2 * k] - px, ey = ps[2 * k + 1] - py;
-        if (ex * ex + ey * ey < R2) { gap = Math.min(gap, Math.max(0, k * step - 0.3)); who = p; return; }
-      }
+      const o = OEActors.passPerson(me, fx, fy, ps, np, step, px, py, pr, onRoad, { x: px, y: py }, walking, always);
+      if (o.gap < gap) { gap = o.gap; who = p; }
+      if (o.v < pv) pv = o.v;
     };
-    if (g.crowd && g.crowd.P) for (let i = 0, n = Math.min(g.crowd.active, g.crowd.P.length); i < n; i++) { const p = g.crowd.P[i]; if (p.line >= 0 || p.pz) test(p.x, p.y, p.z, p); }
+    if (g.crowd && g.crowd.P) for (let i = 0, n = Math.min(g.crowd.active, g.crowd.P.length); i < n; i++) { const p = g.crowd.P[i]; if (p.line >= 0 || p.pz) test(p.x, p.y, p.z, p, 0.3, (p.v || 0) > 0.3); }
     // (stopped 3 s for one of the crowd standing in its way: asked to step aside, as a car of the traffic asks,
     // actors.js give; a driver stood 150 s for one pressed against the kerb's crowd at the Scramble, issue 175)
     if (who && (st.v || 0) < 0.6 && gap < 6) { if (st.pwWho !== who) { st.pwWho = who; st.pwAt = g.clockT; } else if (g.clockT - st.pwAt > 3) { who.give = true; st.pwAt = g.clockT; } } else st.pwWho = null;
@@ -277,9 +283,11 @@ window.OEGameRides = function (g) {
     // corners its drives turn round, and a driver waited on one for good 80 m short of 109, issue 167)
     for (const n of g.npcs) if (!g.nav.carriageway || g.nav.carriageway(n.x, n.y) !== false) test(n.x, n.y, n.z);
     if (g.player.mode === 'foot') {
-      const g0 = gap; test(g.player.x, g.player.y, g.player.z);
+      const g0 = gap, v0 = pv; test(g.player.x, g.player.y, g.player.z, null, 0.4, false, true);
       if (gap < g0 && st.s + C.half + gap > st.end - 6) gap = g0;
+      if (st.end - st.s < 30) pv = v0; // (nor slowed for beside its way as it comes up to pull in for you: it is braking for its end)
     }
+    st.pv = pv;
     return gap;
   }
   // a new driver for a ride's car on a new way, setting off from where the car stands (cars.js chauffeur at, issue 198);
