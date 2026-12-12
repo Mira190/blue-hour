@@ -347,6 +347,7 @@ else
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
+      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/first_use.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/title_path.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|tools/radio_files.js|tools/radio_synth.js|tools/radio_render.js|web/assets/radio/stations.json|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py|tools/train_sound.js|tools/offline_clock.js) static=1; add audio ;;
@@ -399,6 +400,9 @@ else
       web/*.mp3|web/*.ogg|web/*.m4a|web/*.wav) static=1; add audio; asset "$f" ;;
       web/*|cities/$MAP/city.json) static=1; page ;;   # (tools/story_play.js reads the city's story from city.json itself)
       tools/*.js) static=1; harness "$f" ;;
+      # (a check's own command changed, run_<target>() in this file: that target played, as any harness of its own is; budget2
+      # entered its frames another way and the router kept its pass, since this file reached the static checks alone)
+      tools/check.sh) static=1; for k in $(git diff "$base" -- tools/check.sh | grep -oE '^[-+]run_[a-z0-9]+\(\)' | sed 's/^[-+]run_//; s/()$//' | sort -u); do is_in "$k" "$KINDS" && add "$k"; done ;;
       # (the builders' sources: the page sees only what they write under web/, which is in the diff once it is built)
       cities/*|tools/*|pipeline/*|blender/*|.github/*|requirements.txt) static=1 ;;   # the checks' own plumbing and the build: the static ones
     esac
@@ -656,8 +660,11 @@ budgetm_part() {   # <part> <FROM> <UPTO>: one of the story's three parts on med
   return 0
 }
 run_budget1() { budget_part budget1 "" 4 "frames 1 to 4 played as a phone plays them"; }
-run_budget2() { budget_part budget2 4 6 "frames 5 and 6 played as a phone plays them, from a case left at frame 5"; }
-run_budget3() { budget_part budget3 6 "" "frame 7 and the last card played as a phone plays them, from a case left at frame 7"; }
+# (budget2 and budget3 enter their frames from the frame before, as a player does: from a case left at frame 4 and at
+# frame 6. A case taken up at frame 5 starts in the air, past the boarding beats, and without what frame 4 leaves held, so
+# a part begun there never counted the beats a phone from the title was over its budget at, 9 to 11 December)
+run_budget2() { budget_part budget2 3 6 "frames 5 and 6 played as a phone plays them, entered from frame 4 of a case left there"; }
+run_budget3() { budget_part budget3 5 "" "frame 7 and the last card played as a phone plays them, entered from frame 6 of a case left there"; }
 budget_part() {   # <name> <FROM> <UPTO> <what a pass says>
   # (on the fast tier dry, as the story's parts are: no still taken and no frame rasterised, each still's frame asked
   # for whole and its calls counted. A phone's three device pixels to the point are the software renderer's slowest
@@ -912,6 +919,10 @@ run_mem() {
   # during a phone's build". 5.5 s: 3.6 s here at most, the runners a third slower; before December 2026, 6.3 s here)
   if STILL_MAX=${PLATE_STILL:-5.5} timeout 600 $X node tools/plate_watch.js phone 4g >"$OUT/plate.log" 2>&1; then echo "ok   mem    the plate through a phone's build: $(grep '^stage decoded\|^stage built' "$OUT/plate.log" | sed 's/, [0-9]* long tasks.*//; s/^stage //' | paste -sd ';' -)"
   else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/plate.log" | head -2 | cut -c1-160 | paste -sd ';' -)   (see $OUT/plate.log)"; fi
+  # (and nothing made after Play compiles a program the title did not: each late system's sample against what its spare made,
+  # tools/first_use.js. The pigeons had no spare and were linked in the frame they came, 2.7 s, December 2026)
+  if timeout 1200 $X node tools/first_use.js >"$OUT/first_use.log" 2>&1; then echo "ok   mem    $(grep -c '^ok' "$OUT/first_use.log") things made after Play, desktop and phone, every program made at the title"
+  else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/first_use.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/first_use.log)"; fi
   # (and a phone's way to its title at Fast 4G and a CPU four times slower, as a host serves the page: the title's time and
   # the longest the build stood on a download (and the megabytes before it, said), tools/title_path.js; docs/PERFORMANCE.md "A phone's way
   # to its title". The far land's pictures fetched one after another held the build 4.6 s, and a phone fetched a photograph meant

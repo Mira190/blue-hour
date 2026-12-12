@@ -283,6 +283,17 @@ window.OELocals = (function () {
       for (const b of g.userData.it) { const a = Math.random() * 6.28; b.up = 2.5 + Math.random() * 1.5; b.vz = 2.4 + Math.random() * 1.2; b.vx = Math.sin(a) * 3; b.vy = Math.cos(a) * 3; }
       return true;
     }
+    // one of each kit, kept hidden in the world and compiled while the title is up (fn: game.js warmFor), as the Stop's air
+    // is (stopfx.js warm): the pigeons' program (a Lambert, vertex colours, both sides, instanced) is theirs alone, and made
+    // as the one who feeds them came out, after Play, it was linked in that frame: 2.7 s on a runner, 43 s after Play (the
+    // check's frame_gl, December 2026). Their programs stay with the spare, and a kit made later finds them made
+    let spare = null;
+    function warm(fn) {
+      if (spare) return Promise.resolve(null);
+      spare = new THREE.Group(); spare.name = 'locals-spare'; spare.visible = false;
+      if (CAST.some(c => c.kit === 'busk')) spare.add(busk());
+      return (CAST.some(c => c.kit === 'birds') ? loadBirds() : Promise.resolve(null)).then(k => { if (k) spare.add(birds(1)); ctx.world.add(spare); return fn(spare); });
+    }
     function kitMake(r) {
       if (r.kit || !r.f) return;
       r.kit = {};
@@ -543,7 +554,9 @@ window.OELocals = (function () {
     function clear() { keep = { who: {}, visit }; save(); // (what they remember forgotten; this visit stays the one it is)
       for (const r of people) r.tonight = { talked: 0, did: {} }; }
     return {
-      tick, near, honk, photo, saw, say: sayNow, begin, end, clear, talk: id => { const r = byId(id); return r ? talk(r) : false; },
+      tick, near, honk, photo, saw, say: sayNow, begin, end, clear, warm,
+      // (a kit of each kind made as a regular's is, for the checks: tools/first_use.js)
+      sample: () => (CAST.some(c => c.kit === 'birds') ? loadBirds() : Promise.resolve(null)).then(k => { const o = new THREE.Group(); if (CAST.some(c => c.kit === 'busk')) o.add(busk()); if (k) o.add(birds(1)); return o; }), talk: id => { const r = byId(id); return r ? talk(r) : false; },
       get busy() { return busy; }, get on() { return on; },
       // (for the checks: who is out and where, what they remember, and the plan of each at a minute)
       state: () => people.map(r => ({ id: r.id, out: !!r.f, x: r.f ? r.f.x : null, y: r.f ? r.f.y : null, z: r.f ? r.f.z : null, walking: !!(r.f && r.f.to), umbrella: !!r.umb, talking: !!r.talking, kit: !!(r.kit && (r.kit.g || r.kit.birds)), kitAt: r.kit && r.kit.g ? [+r.kitAt0.toFixed(1), +r.kitAt1.toFixed(1)] : null, posts: r.kit && r.kit.posts ? r.kit.posts.length : 0, birds: !!(r.kit && r.kit.birds), mem: JSON.parse(JSON.stringify(mem(r))), tonight: JSON.parse(JSON.stringify(r.tonight)), bark: (els.get(r.id) || {}).bt > 0 ? els.get(r.id).b.textContent : '', mark: r.markWhy || '', said: r.said || '', gen: r.gen ? r.gen.why || 'ready' : '', to: r.f && r.f.to ? r.f.to.slice(0, 2).map(v => +v.toFixed(1)) : null, way: r.way ? r.way.length : 0, held: r.f ? +(r.f.held || 0).toFixed(1) : 0, character: r.f && r.f.rig ? r.f.rig.character || '' : '' })),
