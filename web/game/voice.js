@@ -56,6 +56,8 @@ window.OEVoice = (function () {
     heli: ['スクランブル上空にヘリ一機。下では誰もが見上げる。'],
     rain: ['雨。交差点に傘の花が咲く。'],
     last: ['山手線、終電まであと30分。'],
+    busk: ['ハチ公前に新しい歌声。立ち止まる人、続々。', 'スクランブルの角でギター一本、小さな人だかり。'],
+    live: ['センター街の地下で、今夜ひとつのステージ。'],
   };
   const DOW = ['日', '月', '火', '水', '木', '金', '土'], DOW_EN = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
   const MON_EN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -80,6 +82,12 @@ window.OEVoice = (function () {
     let T = -6, drawT = 0, meanT = 0, strip = '', stripLen = 1, rot = 0, adN = 0, mvN = 0, lastNews = null, wasRain = false, lastSaid = false;
     const news = [], lastOf = {}; let unreadN = 0;
     let shot = null; // the last photograph, for the screen: { img, at, subj }
+    // your live's clip (livehouse.js, docs/STAGE.md): { img, night, shown, at, crowd } as perform.js keeps it; shown on a
+    // main screen in the evenings (from half past five) until it has been shown three times
+    let stageClip = null, stageImg = null;
+    const STAGE_SHOWS = 3;
+    function stageSet(c) { stageClip = c || null; stageImg = null; if (c && c.img) { stageImg = new Image(); stageImg.src = c.img; } }
+    if (window.OEPerform) { const b = OEPerform.book(); if (b.screen && (b.screen.shown || 0) < STAGE_SHOWS) stageSet(b.screen); }
 
     function canvas() {
       if (cv) return true;
@@ -155,6 +163,23 @@ window.OEVoice = (function () {
 
     // ------------------------------------------------------------ the channel's pages (t: s into the page)
     const PAGES = {
+      // your live, a night or so later: the clip's still, slowly closing in, under the channel's strap; the room's count
+      stage(t) {
+        g.fillStyle = grad(0, 0, 1024, 576, [[0, '#0b0a14'], [1, '#1f1230']]); g.fillRect(0, 0, 1024, 576);
+        hdr('#地下からのステージ', 'LIVE FROM UNDER CENTER GAI', '#d9ff7a');
+        const c = stageClip, im = stageImg;
+        if (im && im.complete && im.naturalWidth) {
+          const bw = 640, bh = 360, x = 40, y = 128, zoom = 1 + 0.06 * clamp(t / LIVE);
+          g.save(); g.beginPath(); g.rect(x, y, bw, bh); g.clip();
+          g.drawImage(im, x + bw / 2 - bw * zoom / 2, y + bh / 2 - bh * zoom / 2, bw * zoom, bh * zoom); g.restore();
+          rr(x + 14, y + 14, 92, 30, 6, '#e8384f'); txt('● LIVE', x + 60, y + 30, 18, WIDE, '#ffffff', { weight: 800, track: 0.08 });
+        }
+        lines('ホタルB1、今夜の新しい声。', 860, 250, 300, 34, JP, '#ffffff', 900);
+        if (c && c.crowd) txt(`${c.crowd}`, 860, 360, 64, WIDE, '#d9ff7a', { weight: 800 });
+        txt('人が見に来た', 860, 410, 24, JP, 'rgba(230, 240, 210, 0.9)', { weight: 700 });
+        txt('@you', 860, 470, 24, MONO, 'rgba(255, 220, 240, 0.85)', { weight: 600 });
+        bug(946, 506, 48);
+      },
       ident(t) {
         g.fillStyle = grad(0, 0, 1024, 576, [[0, '#0d1240'], [0.55, '#1b1f6b'], [1, '#3a1660']]); g.fillRect(0, 0, 1024, 576);
         const a = 0.65 + 0.08 * Math.sin(t * 0.5);
@@ -493,6 +518,10 @@ window.OEVoice = (function () {
       const now = st.T, fresh = news.filter(n => now - n.t < FRESH && !n.onMain);
       if (fresh.length) { const n = fresh[fresh.length - 1]; n.onMain = true; return { page: 'news', news: n }; }
       if (shot && !shot.onMain) { shot.onMain = true; return { page: 'photo' }; }
+      if (stageClip && stageImg && min >= 17 * 60 + 30 && (stageClip.shown || 0) < STAGE_SHOWS && rot % 3 === 0) { // (your live's clip, in the evening, every third turn)
+        stageClip.shown = (stageClip.shown || 0) + 1; rot++; if (window.OEPerform) OEPerform.save();
+        return { page: 'stage' };
+      }
       let p = ROT[rot++ % ROT.length];
       if (p === 'ident' && min > 23 * 60) p = 'clock'; // (the last hour before the screens go dark: the time and the last train)
       const wx = weather() || {};
@@ -613,7 +642,7 @@ window.OEVoice = (function () {
       if (el.classList.contains('g-new') !== want) el.classList.toggle('g-new', want);
     }
     return {
-      tick: (dt, el) => { tick(dt); dot(dt, el); }, event, photo, state: st, phone,
+      tick: (dt, el) => { tick(dt); dot(dt, el); }, event, photo, state: st, phone, feed, stage: stageSet, get stageClip() { return stageClip; },
       news: () => news.slice().reverse(),
       // a new walk: the night's news forgotten (the feed is the viewer's own, and stays)
       clear: () => { news.length = 0; unreadN = 0; lastNews = null; lastSaid = false; wasRain = false; for (const k in lastOf) delete lastOf[k]; st.news = []; strip = ''; },

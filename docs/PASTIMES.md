@@ -67,6 +67,9 @@ named after a real shop, maker or brand: the shop's fascia says カプセルト�
 
 ## The karaoke box
 
+Its lane and its judging of a press are shared with a busk on the street and the live house's set (`web/game/perform.js`,
+[STAGE.md](STAGE.md)), with the same windows and markup.
+
 A small room of your own for half an hour, up a stair off Center Gai (`web/game/karaoke.js`). Its tone is the game's:
 a lonely evening in a crowd, and a little warmth found in a small thing. Nothing in it can be failed.
 

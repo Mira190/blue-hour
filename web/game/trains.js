@@ -151,6 +151,7 @@ float sPx( float s ) { return max( sPA * ( sDG + s ), 1e-4 ); }
 #define S_FLOOR ${col(floor)}
 #define S_STRAP ${col(strap)}
 ${ring ? '#define S_RING\n' : ''}${tactile ? '#define S_TACTILE\n' : ''}#define S_WALL vec3( 0.72, 0.73, 0.70 )
+#define S_EXPO 1.35
 #define S_STEEL vec3( 0.72, 0.74, 0.76 )
 #define S_XS ( S_IW - 0.5 )
 // (inside [a, b] at x, its edges softened over w)
@@ -289,9 +290,12 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
     sTake( s, tp.a, tp.rgb * 0.85, sN, cN, colN ); }
 #endif
   c = mix( c, colN, cN );
-  // the light falling off with depth, and the exposure: the lit saloon under white through the glass at night, the lamps'
-  // lines alone near it, as a photograph from the platform has it
-  return c * exp( -sN * 0.06 ) * 0.62;
+  // the light falling off with depth, and the exposure. After dark the lit saloon is the brightest thing on a car's side,
+  // brighter than its steel under the platform's lights (litBody), as a photograph from the platform has it. At 0.62 the
+  // windows had come down to the steel's grey once the platform's light was on the steel, and a standing train read as
+  // unlit. At 1.35 they are 2.7 times the steel on a desktop and 1.8 times on a phone's lean tier, seen along the cars;
+  // tools/saloon_window.sh fails under 1.5
+  return c * exp( -sN * 0.06 ) * S_EXPO;
 }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { vec4 D = ${deck} ? vec4( ${decks[decks.length - 1].map(glsl).join(', ')} ) : vec4( ${decks[0].map(glsl).join(', ')} );

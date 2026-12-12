@@ -47,21 +47,38 @@ window.OEPastimes = (function () {
       done: () => { const S = konbini.street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.3, y: S.at[1] + S.n[1] * 1.3, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && arcadeFrom) o.ended({ pos: o.camera.position.clone(), look: arcadeShot ? arcadeShot.look.clone() : o.look().clone() }); arcadeShot = null; } }) : null;
     let shops = null, shopsPending = false, shopRoot = null, shopSite = null, shopRetry = 0;
     // the room you are in, if any: the game centre's or the shop's
-    const roomOn = () => (arcade && arcade.on ? arcade : konbini && konbini.on ? konbini : sites.map(q => q.mod).find(m => m.on) || null);
+    const roomOn = () => (arcade && arcade.on ? arcade : konbini && konbini.on ? konbini : busk && busk.on ? busk : sites.map(q => q.mod).find(m => m.on) || null);
     // the rooms up the street: the karaoke box on Center Gai and the ramen counter on the lane off it (karaoke.js,
     // ramen.js), each a door on the street and a scene of its own behind it, as the game centre is; each built when the
     // walk comes within its own load_m of its door and let go past half as far again (places.json `karaoke`, `ramen`)
     let roomFrom = null, roomShot = null;
     const roomUi = () => ({ say: t_ => say(t_), buttons: l => buttons(l), head: (a, b) => { uiMake(); ui.$('gp-series').textContent = a; ui.$('gp-count').textContent = b; },
       fade: v => { uiMake(); ui.fade.classList.toggle('on', !!v); },
-      mode: v => { uiMake(); ui.el.hidden = !v; ui.$('gp-card').hidden = true; ui.crank.hidden = true; o.stage.classList.toggle('pastime', !!v); if (v && o.keysClear) o.keysClear(); if (v) { held.clear(); if (!roomFrom) roomFrom = { pos: o.camera.position.clone(), look: o.look().clone() }; } else roomFrom = null; } });
+      mode: v => { uiMake(); ui.el.hidden = !v; ui.$('gp-card').hidden = true; ui.crank.hidden = true; o.stage.classList.toggle('pastime', !!v); if (v && o.keysClear) o.keysClear(); if (v) { held.clear(); if (!roomFrom) roomFrom = { pos: o.camera.position.clone(), look: o.look().clone() }; } else { roomFrom = null; const P = o.purse && o.purse(); if (P && P.hide) P.hide(); } } }); // (the walk handed back: the purse's plate a room put up goes with its bar, docs/PURSE.md "Shown only while it matters")
     const roomDone = get => () => { const S = get().street(); if (S) Object.assign(player, { x: S.at[0] + S.n[0] * 1.3, y: S.at[1] + S.n[1] * 1.3, h: Math.atan2(S.n[0], S.n[1]), speed: 0 }); if (o.ended && roomShot) o.ended({ pos: o.camera.position.clone(), look: roomShot.look.clone() }); roomShot = null; roomFrom = null; };
-    let karaoke = null, ramen = null, bar = null;
+    let karaoke = null, ramen = null, bar = null, live = null, busk = null;
     if (window.OEKaraoke) karaoke = OEKaraoke.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, ui: roomUi(), done: roomDone(() => karaoke) });
     if (window.OERamen) ramen = OERamen.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, clock: o.clock, ui: roomUi(), done: roomDone(() => ramen) });
     // and a night behind the counter of a bar in Nonbei Yokocho, by the tracks (nonbei.js, docs/BAR.md)
     if (window.OENonbei) bar = OENonbei.create({ nav, pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, person: o.person, ui: roomUi(), done: roomDone(() => bar) });
-    const sites = [['karaoke', karaoke], ['ramen', ramen], ['bar', bar]].filter(([, m]) => m).map(([id, mod]) => ({ id, mod, front: null, root: null }));
+    // the way from the street to the stage (docs/STAGE.md): a busk at a pitch on the street (busk.js), and the live house
+    // down a stair off Center Gai (livehouse.js), a room in the street's place as the karaoke box's is (places.json `live`)
+    const S_ = o.perf || {};
+    if (window.OELive && window.OEPerform) live = OELive.create({ pmrem: o.pmrem, player, A, stage: o.stage, renderer: o.renderer, touch: o.touch, purse: o.purse, rain: o.rain, ui: roomUi(), done: roomDone(() => live),
+      feed: () => S_.feed && S_.feed(), voice: () => S_.voice && S_.voice(), clock: () => S_.clock && S_.clock(), toast: h => o.H && o.H.toast(h) });
+    if (window.OEBusk && window.OEPerform) busk = OEBusk.create({ scene: o.scene, W, player, A, stage: o.stage, touch: o.touch, purse: o.purse, ui: roomUi(), get camera() { return o.camera; }, look: () => o.look(),
+      crowd: () => S_.crowd && S_.crowd(), locals: () => S_.locals && S_.locals(), voice: () => S_.voice && S_.voice(), feed: () => S_.feed && S_.feed(), clock: () => (S_.clock ? S_.clock() : { y: 2026, m: 11, d: 28, min: 1200 }),
+      walkable: S_.walkable ? (x, y) => S_.walkable(x, y) : null, wet: o.wet, compile: o.compile, toast: h => o.H && o.H.toast(h),
+      ended: from => { roomFrom = null; if (o.ended) o.ended(from); } });
+    // (a bar button's key, for a room that leaves its menus to the bar: E, a digit, Esc; Enter for the first)
+    const keyOf = k => (k === 'Esc' ? 'Escape' : /^[0-9]$/.test(k) ? `Digit${k}` : `Key${k}`);
+    function barKey(code) {
+      const c = /^Numpad[0-9]$/.test(code) ? `Digit${code.slice(6)}` : code, L = (ui && ui.keys) || [];
+      const b = L.find(q => q.key && keyOf(q.key) === c) || (c === 'Enter' ? L.find(q => q.primary) : null);
+      if (b && b.act) { b.act(); return true; }
+      return false;
+    }
+    const sites = [['karaoke', karaoke], ['ramen', ramen], ['bar', bar], ['live', live]].filter(([, m]) => m).map(([id, mod]) => ({ id, mod, front: null, root: null }));
     function siteFront(q) { // (a door's place on its front: the footprint's edge, `drawn` out from it, the floor in front of it)
       const sp = places[q.id]; if (!sp) return null;
       const a = sp.front.a, b = sp.front.b, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), d = [dx / L, dy / L], n = sp.front.out > 0 ? [d[1], -d[0]] : [-d[1], d[0]];
@@ -306,7 +323,7 @@ window.OEPastimes = (function () {
       if (konbini && !play && !collOpen && !roomOn() && konbini.nearStaff(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('shift.act.in'), act: () => konbini.clockIn() };
       { const v = vending && !play && !collOpen && !roomOn() && !vending.on ? vending.action() : null; if (v) return v; }
       if (arcade && !play && !collOpen && arcade.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: OEI18n.t('arcade.act.enter'), act: () => arcade.enter() };
-      if (!play && !collOpen) for (const q of sites) if (q.root && !roomOn() && q.mod.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: q.id === 'karaoke' ? OEI18n.t('karaoke.act.enter', { price: `¥${q.mod.price}` }) : q.id === 'bar' ? OEI18n.t('bar.act.enter') : OEI18n.t('ramen.act.enter'), act: () => q.mod.enter() };
+      if (!play && !collOpen) for (const q of sites) if (q.root && !roomOn() && q.mod.near(player.x, player.y, player.z)) return { key: 'E', walk: true, text: q.id === 'karaoke' ? OEI18n.t('karaoke.act.enter', { price: `¥${q.mod.price}` }) : q.id === 'bar' ? OEI18n.t('bar.act.enter') : q.id === 'live' ? OEI18n.t(window.OEPerform && OEPerform.book().live.invited ? 'live.act.enter' : 'live.act.look') : OEI18n.t('ramen.act.enter'), act: () => q.mod.enter() };
       const u = near(player.x, player.y, player.z);
       if (!u) return null;
       return { key: 'E', walk: true, text: OEI18n.t('gacha.act.play', { series: OEI18n.t(`dyn.gacha.series.${u.series.id}`), price: `¥${u.series.price}` }), act: () => start(u) };
@@ -469,7 +486,7 @@ window.OEPastimes = (function () {
       if (arcade && arcade.on) return arcade.key(code, down);
       if (konbini && konbini.on) return konbini.key(code, down);
       if (vending && vending.on) return vending.key(code, down);
-      { const r = roomOn(); if (r) return r.key(code, down); }
+      { const r = roomOn(); if (r) { const h = r.key(code, down); if (h === false && down && (r === busk || r === live)) { barKey(code); return true; } return h; } }
       if (down) held.add(code); else held.delete(code);
       if (!down) { if (code === 'KeyE' || code === 'Space') { if (play) play.held = false; } return true; }
       if (collOpen) { if (code === 'Escape' || code === 'KeyC') collection(false); return true; }
@@ -487,10 +504,11 @@ window.OEPastimes = (function () {
     let shotNow = null;
     function update(dt) {
       const walk = o.isWalk();
-      if (!walk) { if (root) letGo(); if (vending) vending.letGo('the walk ended'); if (shopRoot) shopLetGo(); for (const q of sites) siteGo(q); return; }
+      if (!walk) { if (busk) busk.letGo(); if (root) letGo(); if (vending) vending.letGo('the walk ended'); if (shopRoot) shopLetGo(); for (const q of sites) siteGo(q); return; }
       if (!places && !pending && !failed) fetchPlaces();
       if (!shops && !shopsPending) fetchShops();
       if (places) sitesTick(dt, 1 - (o.daylight ? o.daylight() : 0));
+      if (busk) busk.update(dt);
       { // the machines and the shop (docs/PURSE.md): built as you come near, glowing as the evening darkens
         const nk = 1 - (o.daylight ? o.daylight() : 0);
         if (vending) vending.update(dt, nk);
@@ -570,6 +588,7 @@ window.OEPastimes = (function () {
     // the shot while you play: crouched before the machine, the crank and the window in the frame; down to the chute for
     // the capsule; eased in from wherever the camera was
     function camera(dt, aspect) {
+      if (busk && busk.on) return busk.camera(dt, aspect);
       { const r = roomOn(); if (r && r !== arcade && r !== konbini) { // (the karaoke box's or the ramen shop's door, going in or coming out, as the game centre's below)
         const S = r.street(); if (!S) return null;
         const tgt = (r.streetShot && r.streetShot(W)) || { pos: W(S.at[0] + S.n[0] * 3.0, S.at[1] + S.n[1] * 3.0, S.z + 1.65), look: W(S.at[0], S.at[1], S.z + 1.5) }; // (a lane too narrow to step back in: the room's own shot along it)
@@ -603,6 +622,7 @@ window.OEPastimes = (function () {
     function overlay(renderer, cam) {
       if (arcade && arcade.on) { arcade.overlay(renderer, cam); return; }
       if (konbini && konbini.on) { konbini.overlay(renderer, cam); return; }
+      if (busk && busk.on) { busk.overlay(renderer, cam); return; }
       { const r = roomOn(); if (r) { r.overlay(renderer, cam); return; } }
       if (!play || !studio || !(studio.held || studio.mini) || studio.veil.material.opacity <= 0) return;
       const S = studio;
@@ -613,8 +633,9 @@ window.OEPastimes = (function () {
       renderer.autoClear = was;
     }
     return {
-      update, action, camera, overlay, key, tap, collection,
-      get on() { return !!play || collOpen || !!roomOn() || !!(vending && vending.on); }, get covers() { const r = roomOn(); return !!(r && r.covers); }, arcade, vending, konbini, karaoke, ramen, bar, get shops() { return shops; }, sites: () => sites.map(q => ({ id: q.id, built: !!q.root, at: q.front && q.front.at, n: q.front && q.front.n, d: q.front && q.front.d, z: q.z })),
+      update, action, camera, buskAction: () => (o.isWalk() && busk && !play && !collOpen && !roomOn() ? busk.action() : null), // (asked last of the walk's offers, game.js: a busk never takes the press of something else there)
+      overlay, key, tap, collection,
+      get on() { return !!play || collOpen || !!roomOn() || !!(vending && vending.on); }, get covers() { const r = roomOn(); return !!(r && r.covers); }, arcade, vending, konbini, karaoke, ramen, bar, live, busk, get shops() { return shops; }, sites: () => sites.map(q => ({ id: q.id, built: !!q.root, at: q.front && q.front.at, n: q.front && q.front.n, d: q.front && q.front.d, z: q.z })),
       get music() { return !!(karaoke && karaoke.song && karaoke.song.audio === 'tune'); }, get playing() { return play ? play.phase : null; }, get loaded() { return !!root; }, get places() { return places; },
       get book() { return book; }, get depth() { return depth; }, units: () => units, front: () => front, start, take, stop, crankTo: a => play && crankTo(a),
     };
