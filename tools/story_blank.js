@@ -11,7 +11,12 @@ const hook = () => {
   const IDS = ['g-story-card', 'g-story-end', 'g-story-fail', 'g-story-print', 'g-story-order', 'g-story-album', 'g-story-teach', 'g-story-spend', 'g-story-menu', 'g-story-mov', 'g-story-veil'];
   setInterval(() => {
     const g = window.__game, st = g && g.story && g.story.state, t = document.getElementById('g-title');
-    if (!st || (t && !t.hidden) || ['idle', 'dressed', 'done'].includes(st.phase)) { B.cur = null; B.last = null; return; }
+    // (the title up: nothing is asked yet. Once it has been shown and is gone, a press made, the case is under way even while the
+    // story is still 'dressed', held on the title's view for the frame's level and the crane down to the player: frames 3
+    // to 7 taken up from Continue stood 4 to 5 s there with nothing on the screen, and the check counted none of it)
+    if (t && !t.hidden) B.titleSeen = true;
+    const going = st && (st.phase === 'dressed' ? B.titleSeen && t && t.hidden : !['idle', 'done'].includes(st.phase));
+    if (!st || (t && !t.hidden) || !going) { B.cur = null; B.last = null; return; }
     const goal = document.getElementById('g-story-goal'), finder = document.getElementById('g-story-finder');
     const why = g.bikeWhy && g.bikeWhy();
     const terms = {
@@ -23,6 +28,7 @@ const hook = () => {
       film: () => why && (why.film || why.cine),
       overture: () => g.overture && g.overture() && g.overture().active,
       menu: () => [...document.querySelectorAll('.g-menu:not([hidden]), #g-menu:not([hidden])')].some(shown),
+      loader: () => { const l = document.getElementById('g-loader'); return !!l && !l.hidden && !l.classList.contains('out') && shown(l); }, // (a load, said as one)
     };
     let busy = null;
     for (const k in terms) { const v = terms[k](); if (v) { busy = k === 'card' ? v : k; break; } }
