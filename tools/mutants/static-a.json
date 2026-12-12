@@ -102,8 +102,8 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "const BAKE_V = 3, bakeQ",
-    "new": "const BAKE_V = 4, bakeQ"
+    "old": "const BAKE_V = 4, bakeQ",
+    "new": "const BAKE_V = 5, bakeQ"
    }
   ]
  },
