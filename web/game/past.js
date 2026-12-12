@@ -143,13 +143,18 @@ void main() { vec2 nd = vPastClip.xy / vPastClip.w; if (nd.x < uPast.x || nd.x >
     // on a phone (issue 118). Its material and a model of the kit's, so the variant is the one the shot draws (the
     // colours and normals as lean() leaves them); the program is shared by every relic (customProgramCacheKey 'past')
     let spare = null;
+    // (what the spare holds: a model of the kit's in each of the three materials a shot draws it with; made again for the
+    // checks' sample, tools/first_use.js)
+    function one(name) {
+      const o = new THREE.Group(), pre = make(true, false), m1 = new THREE.Mesh(kit[name], make(false, false)), m2 = new THREE.Mesh(kit[name], pre), m3 = new THREE.Mesh(kit[name], make(true, false, pre));
+      for (const m of [m1, m2, m3]) { m.frustumCulled = false; o.add(m); }
+      return o;
+    }
     function warm(fn) {
       return new Promise(r => { if (kit) r(); else { waiting.push(r); ask(); } }).then(() => {
         const name = Object.keys(kit)[0];
         if (spare || !name) return null;
-        spare = new THREE.Group(); spare.name = 'past-spare'; spare.visible = false;
-        const pre = make(true, false), m1 = new THREE.Mesh(kit[name], make(false, false)), m2 = new THREE.Mesh(kit[name], pre), m3 = new THREE.Mesh(kit[name], make(true, false, pre));
-        for (const m of [m1, m2, m3]) { m.frustumCulled = false; spare.add(m); }
+        spare = one(name); spare.name = 'past-spare'; spare.visible = false;
         uses[name] = (uses[name] || 0) + 1; // (the kit's model is kept while the spare holds it)
         world.add(spare);
         return fn(spare);
@@ -158,6 +163,7 @@ void main() { vec2 nd = vPastClip.xy / vPastClip.w; if (nd.x < uPast.x || nd.x >
     return {
       relic,
       warm,
+      sample: () => new Promise(r => { if (kit) r(); else { waiting.push(r); ask(); } }).then(() => { const name = Object.keys(kit)[0]; return name ? one(name) : null; }),
       rect(r) { if (r) keep.set(r[0], r[1], r[2], r[3]); else keep.set(1, 1, -1, -1); U.uPast.value.copy(keep); },
       open(on) { isOpen = !!on; },
       get isOpen() { return isOpen; },
