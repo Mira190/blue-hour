@@ -1387,16 +1387,20 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if (!ready) fail(`beside a car standing in the traffic, it was not made ready (${JSON.stringify(await p.evaluate(() => window.__game.takePreps()))})`);
         if (!(await waitPrompt(/Take this car/))) fail(`beside a car standing in the traffic, nothing offers to take it ("${await prompt()}")`);
         else {
-          const offer = await p.evaluate(() => { const g = window.__game, a = g.currentAction(), c = a && a.car; return { car: c ? `${c.model}|${c.hex}|${c.taxi ? 1 : 0}` : null, preps: g.takePreps() }; });
+          const offer = await p.evaluate(() => { const g = window.__game, a = g.currentAction(), c = a && a.car; return { car: c ? `${c.model}|${c.hex}|${c.taxi ? 1 : 0}` : null, v: c ? +c.v.toFixed(2) : null, preps: g.takePreps() }; });
           // (the world let go, the car the prompt offers may be another than the one made ready: one that drew up and stopped
           // nearer you. Its own twin made first, as the first one's was: "at once" is of a car that is made)
           if (offer.car && !offer.preps.some(q => q.key === offer.car && q.ready)) {
             console.log(`(the car offered is ${offer.car}, not the one made ready, ${tk.key}: made before E)`);
             await p.waitForFunction(k => (window.__game.takePreps() || []).some(q => q.key === k && q.ready), offer.car, { timeout: 180000, polling: 500 }).catch(() => {});
           }
+          // (and the car offered stays offered while it only starts off as you reach for it: a queue's light let it go between
+          // the prompt's frame and the press's, and E found nothing, issue 315; cardrive.js carOffer. In one step, no frame between)
+          const reach = await p.evaluate(() => { const g = window.__game, a = g.currentAction(), c = a && a.car; if (!c) return null; const v0 = c.v; c.v = 1.2; const b = g.currentAction(); c.v = v0; return { kept: !!(b && b.car === c), text: b ? b.text : null }; });
+          if (reach && !reach.kept) fail(`a car offered and starting off (1.2 m/s) as you reach for it is offered no more ("${reach.text}"): E would find nothing (cardrive.js carOffer)`);
           await act();
           const at = await p.evaluate(() => { const g = window.__game, m = g.myCar(); return { mode: g.player.mode, taken: !!(m && m.taken), k: g.koban() && { ...g.koban().state }, kd: g.koban() && m ? Math.hypot(g.koban().at[0] - m.D.st.x, g.koban().at[1] - m.D.st.y) : null }; });
-          if (at.mode !== 'car' || !at.taken) fail(`E (or a tap) beside a car of the traffic: not at its wheel at once (${at.mode}; the car offered ${offer.car}, the one made ready ${tk.key}; made: ${JSON.stringify(offer.preps)})`);
+          if (at.mode !== 'car' || !at.taken) fail(`E (or a tap) beside a car of the traffic: not at its wheel at once (${at.mode}; the car offered ${offer.car} at ${offer.v} m/s, the one made ready ${tk.key}; made: ${JSON.stringify(offer.preps)})`);
           else {
             const said = await p.waitForFunction(() => { const e = document.querySelector('.g-taken-say'); return e && e.style.opacity === '1' && /[぀-ヿ]/.test(e.textContent) ? e.textContent : null; }, null, { timeout: 60000, polling: 250 }).then(h => h.jsonValue(), () => null);
             const st = await p.evaluate(() => ({ ...window.__game.taken().state }));
