@@ -652,5 +652,35 @@
   "timeout": 1500,
   "run": "xvfb-run -a node tools/mem_check.js shibuya",
   "expect": "a shadow framebuffer holds a colour image"
+ },
+ {
+  "name": "mem.title_far_chain",
+  "check": "mem",
+  "why": "the far land's files fetched one after another again: the last came in seconds after the build reached it, and a phone's build stood on the download (4.6 s at Fast 4G, December 2026)",
+  "edits": [
+   {
+    "file": "web/farland.js",
+    "old": "blobP = fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null)), colP = img('far.jpg');",
+    "new": "blobP = metaP.then(() => fetch(DATA + 'far.png')).then(r => (r.ok ? r.blob() : null)), colP = blobP.then(() => img('far.jpg'));"
+   }
+  ],
+  "timeout": 1200,
+  "run": "TITLE_MAX=60 MB_MAX=21 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
+  "expect": "the build stood [0-9.]+ s on a download"
+ },
+ {
+  "name": "mem.title_player_model",
+  "check": "mem",
+  "why": "the one you play asked for while the game is built: Kagami's model, 1.6 MB, back on the wire before a title that never shows them (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  let heroP = null, heroIn = !lib, heroGo = null, heroPoll = 0;\n",
+    "new": "  let heroP = null, heroIn = !lib, heroGo = null, heroPoll = 0;\n  if (lib) lib.require(PLAYER_LOOKS[playerChar].hero || PLAYER_LOOKS[playerChar].character).catch(() => {});\n"
+   }
+  ],
+  "timeout": 1200,
+  "run": "TITLE_MAX=60 MB_MAX=21 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
+  "expect": "MB on the wire before a phone's title"
  }
 ]

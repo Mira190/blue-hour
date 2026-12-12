@@ -361,5 +361,18 @@
    }
   ],
   "expect": "the set-up's code changed since its bake: web/game/decks.js"
+ },
+ {
+  "name": "static.quality_tier_name",
+  "check": "static/quality",
+  "why": "OEQuality.tier(), an object, asked whether it is 'low': never, and every phone fetched, decoded and sent the far land's photograph meant for larger devices (farland.js, December 2026)",
+  "edits": [
+   {
+    "file": "web/farland.js",
+    "old": "      const small = !!(window.OEQuality && OEQuality.city().small);",
+    "new": "      const small = window.OEQuality && OEQuality.tier() === 'low';"
+   }
+  ],
+  "expect": "OEQuality.tier\\(\\) is an object"
  }
 ]

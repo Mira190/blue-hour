@@ -1,0 +1,117 @@
+// A phone's way from opening the page to a title it can press, on a phone's network and CPU, and what lies on that way.
+// The phone tier (low, a phone's viewport and touch), DevTools' "Fast 4G" (9 Mbps down and 1.5 up, each at 0.9, 165 ms: the
+// presets' own figures) and the CPU four times slower (Emulation.setCPUThrottlingRate: the page's main thread). The way is
+// told in four kinds of time, from the page's own marks (oe:fetched, oe:decoded, oe:built, oe:frame) and the title's first
+// press:
+//   download  open to every pack in (oe:fetched): the page and its scripts, then the packs, on the network;
+//   decode    the packs unpacked in their Worker and parsed (oe:fetched to oe:decoded);
+//   build     the game made from them (oe:decoded to oe:built), less its WebGL calls;
+//   upload    every WebGL call that sends or compiles before the title (textures, buffers, programs and the waits on
+//             them: each call timed on the page), and the warm-up's frames (oe:built to oe:frame) that are not script;
+//   then the first frame to the title.
+// And the items on that way, the ten that took longest: each file downloaded before every pack was in (its own time on the
+// wire: the latency and its bytes at the profile's speed), each step the loading plate named while the game was built and warmed (its time on the plate), and each of the
+// warm-up's parts (game.js "warm:"). The WebGL calls are a software renderer's here (llvmpipe): a GPU's upload is faster.
+// It serves web/ itself as a host does, text compressed (gzip; a host's brotli is a little smaller still), on a port of its
+// own (PORT=n: a server already running there instead, as it sends).
+//   xvfb-run -a node tools/title_path.js [out.json]
+// CPU=n and NET=fast4g|4g|none change the conditions. The budgets (tools/check.sh mem): TITLE_MAX=s, the title; MB_MAX, the
+// megabytes on the wire before it; WAIT_MAX=s, the longest the build may stand on a download (a step of the plate that says
+// "Downloading" once the packs are decoded: a file the build needs, still on its way).
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path'), http = require('http'), zlib = require('zlib');
+const out = process.argv[2] || '';
+const NETS = { fast4g: { latency: 165, down: 9e6 * 0.9, up: 1.5e6 * 0.9 }, '4g': { latency: 85, down: 9e6, up: 1.5e6 }, none: null };
+const NET = NETS[process.env.NET || 'fast4g'], CPU = +(process.env.CPU || 4);
+// web/ as a host serves it: text gzipped, the rest as it is
+function host() {
+  const ROOT = path.join(__dirname, '..', 'web'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+    '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream',
+    '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.woff2': 'font/woff2', '.ktx2': 'image/ktx2', '.wasm': 'application/wasm' };
+  const gz = new Map();
+  const sv = http.createServer((q, r) => {
+    let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]));
+    if (!f.startsWith(ROOT)) { r.writeHead(403); r.end(); return; }
+    try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); } catch (e) { r.writeHead(404); r.end(); return; }
+    const ext = path.extname(f), type = TYPES[ext] || 'application/octet-stream', text = /^(text\/|application\/json|image\/svg)/.test(type);
+    let body = fs.readFileSync(f);
+    const h = { 'Content-Type': type, 'Cache-Control': 'no-cache' };
+    if (text && /gzip/.test(q.headers['accept-encoding'] || '')) { if (!gz.has(f)) gz.set(f, zlib.gzipSync(body, { level: 6 })); body = gz.get(f); h['Content-Encoding'] = 'gzip'; }
+    h['Content-Length'] = body.length; r.writeHead(200, h); r.end(body);
+  });
+  return new Promise(res => sv.listen(0, '127.0.0.1', () => res(sv)));
+}
+(async () => {
+  const sv = process.env.PORT ? null : await host(), PORT = process.env.PORT || sv.address().port;
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
+  await ctx.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('oe3d-telemetry', 'off'); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'low');
+  await ctx.addInitScript(() => {
+    window.__plate = []; window.__gl = []; window.__titleAt = null;
+    let last = '';
+    const frame = () => {
+      const msg = document.getElementById('g-load-msg'), st = document.getElementById('g-load-stage'), l = document.getElementById('g-loader');
+      if (l && !l.hidden) { const now = `${st ? st.textContent.trim() : ''} | ${msg ? msg.textContent.trim() : ''}`; if (now !== last) { window.__plate.push([performance.now(), now]); last = now; } }
+      const t = document.getElementById('g-title');
+      if (t && !t.hidden && window.__titleAt == null) window.__titleAt = performance.now();
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    // every WebGL call that sends a picture or a buffer, or compiles, links or waits on a program: its time on the main thread
+    const SEND = ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'compressedTexImage2D', 'compressedTexSubImage2D', 'texStorage2D', 'texStorage3D', 'generateMipmap', 'bufferData', 'bufferSubData'];
+    const COMP = ['compileShader', 'linkProgram', 'getProgramParameter', 'getShaderParameter', 'getProgramInfoLog', 'getShaderInfoLog'];
+    const wrap = (P, k, kind) => { const f = P[k]; if (typeof f !== 'function') return; P[k] = function (...a) { const t = performance.now(); try { return f.apply(this, a); } finally { const ms = performance.now() - t; if (ms > 0.05) window.__gl.push([t, ms, kind, k]); } }; };
+    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (C) { for (const k of SEND) wrap(C.prototype, k, 'upload'); for (const k of COMP) wrap(C.prototype, k, 'compile'); }
+  });
+  const p = await ctx.newPage();
+  const cdp = await ctx.newCDPSession(p);
+  await cdp.send('Network.enable');
+  if (NET) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: NET.latency, downloadThroughput: NET.down / 8, uploadThroughput: NET.up / 8 });
+  if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
+  const req = new Map(), files = []; let t0 = null;
+  cdp.on('Network.requestWillBeSent', e => { if (t0 == null) t0 = e.timestamp; req.set(e.requestId, { url: e.request.url, at: e.timestamp }); });
+  cdp.on('Network.loadingFinished', e => { const r = req.get(e.requestId); if (r) files.push({ f: decodeURIComponent(new URL(r.url).pathname), start: r.at - t0, end: e.timestamp - t0, bytes: e.encodedDataLength }); });
+  const warm = [];
+  p.on('console', m => { const t = m.text(); if (/^warm: /.test(t)) warm.push(t); });
+  const errors = []; p.on('pageerror', e => errors.push(String(e).slice(0, 200)));
+  await p.goto(`http://localhost:${PORT}/${process.env.Q || ''}`, { waitUntil: 'domcontentloaded', timeout: 300000 });
+  await p.waitForFunction(() => window.__titleAt != null, null, { timeout: 2400000, polling: 500 });
+  await p.waitForTimeout(1000);
+  const r = await p.evaluate(() => ({ title: window.__titleAt / 1000, plate: window.__plate.map(([t, v]) => [t / 1000, v]), gl: window.__gl.filter(g => g[0] < window.__titleAt).map(([t, ms, kind, k]) => [t / 1000, ms, kind, k]),
+    marks: Object.fromEntries(['fetched', 'decoded', 'built', 'frame'].map(k => { const m = performance.getEntriesByName(`oe:${k}`, 'mark')[0]; return [k, m ? m.startTime / 1000 : null]; })) }));
+  await b.close();
+  if (sv) sv.close();
+  // (the network's clock against the page's: the page's first request is its navigation, at its time 0 within a few ms)
+  const M = r.marks, T = r.title, before = files.filter(f => f.end <= T);
+  const glIn = (a, z, kind) => r.gl.filter(g => g[0] >= a && g[0] < z && (!kind || g[2] === kind)).reduce((s, g) => s + g[1], 0) / 1000;
+  const S = {
+    download: M.fetched, decode: M.decoded - M.fetched,
+    build: (M.built - M.decoded) - glIn(M.decoded, M.built),
+    upload: glIn(0, T), warm: M.frame - M.built - glIn(M.built, M.frame), rest: T - M.frame - glIn(M.frame, T),
+  };
+  const mbOf = l => l.reduce((s, f) => s + f.bytes, 0) / 1e6;
+  console.log(`a phone's title, ${process.env.NET || 'fast4g'}, CPU x${CPU}: pressable at ${T.toFixed(1)} s; ${mbOf(before).toFixed(1)} MB in ${before.length} files before it`);
+  console.log(`  marks: fetched ${M.fetched.toFixed(1)}  decoded ${M.decoded.toFixed(1)}  built ${M.built.toFixed(1)}  first frame ${M.frame.toFixed(1)}  title ${T.toFixed(1)} s`);
+  console.log(`  download ${S.download.toFixed(1)} s (${mbOf(files.filter(f => f.end <= M.fetched)).toFixed(1)} MB) | decode ${S.decode.toFixed(1)} s | build ${S.build.toFixed(1)} s | upload ${S.upload.toFixed(1)} s` +
+    ` (sends ${glIn(0, T, 'upload').toFixed(1)}, compiles ${glIn(0, T, 'compile').toFixed(1)}) | the warm-up's frames besides ${S.warm.toFixed(1)} s | first frame to title ${S.rest.toFixed(1)} s`);
+  // the items on the way
+  const items = [];
+  // (a download by its own time on the wire, the latency and its bytes at the profile's speed: its time from asked to in
+  // is mostly its place in the queue behind the others, which every small script then seemed to cost)
+  for (const f of files.filter(f => f.end <= M.fetched && /^\//.test(f.f))) items.push({ kind: 'download', what: f.f, s: NET ? NET.latency / 1000 + f.bytes * 8 / NET.down : f.end - f.start, mb: f.bytes / 1e6 });
+  const pl = r.plate.filter(([t]) => t >= M.decoded && t < T);
+  for (let i = 0; i < pl.length; i++) { const z = i + 1 < pl.length ? pl[i + 1][0] : T; items.push({ kind: 'step', what: pl[i][1], s: z - pl[i][0], gl: glIn(pl[i][0], z) }); }
+  for (const w of warm) { let prev = 0; for (const m of w.matchAll(/([a-z][a-z ]*?) ([\d.]+) s/g)) { const v = +m[2]; items.push({ kind: 'warm', what: m[1].trim(), s: Math.max(0, v - prev) }); prev = v; } }
+  items.sort((x, y) => y.s - x.s);
+  console.log('  the ten longest on the way:');
+  for (const it of items.slice(0, 10)) console.log(`    ${it.s.toFixed(1).padStart(5)} s  ${it.kind.padEnd(8)} ${it.what.slice(0, 110)}${it.mb != null ? `  (${it.mb.toFixed(2)} MB)` : ''}${it.gl ? `  (WebGL ${it.gl.toFixed(1)} s of it)` : ''}`);
+  if (errors.length) console.log(`  page errors: ${errors.slice(0, 3).join(' | ')}`);
+  if (out) fs.writeFileSync(out, JSON.stringify({ T, M, S, files, plate: r.plate, warm, items, gl: r.gl.length }, null, 1));
+  let fail = false;
+  const cond = `on ${process.env.NET || 'fast4g'} and CPU x${CPU}`, waits = items.filter(it => it.kind === 'step' && /^Downloading\b/.test(it.what)).sort((x, y) => y.s - x.s), wait = waits[0];
+  console.log(`  the build stood on a download ${wait ? `${wait.s.toFixed(1)} s at most (${wait.what.slice(0, 90)})` : 'never'}`);
+  if (process.env.TITLE_MAX && T > +process.env.TITLE_MAX) { console.log(`FAIL title: a phone's title took ${T.toFixed(1)} s ${cond} (TITLE_MAX ${process.env.TITLE_MAX})`); fail = true; }
+  if (process.env.MB_MAX && mbOf(before) > +process.env.MB_MAX) { console.log(`FAIL title: ${mbOf(before).toFixed(1)} MB on the wire before a phone's title ${cond} (MB_MAX ${process.env.MB_MAX}): the largest ${before.slice().sort((x, y) => y.bytes - x.bytes).slice(0, 4).map(f => `${f.f} ${(f.bytes / 1e6).toFixed(2)}`).join(', ')}`); fail = true; }
+  if (process.env.WAIT_MAX && wait && wait.s > +process.env.WAIT_MAX) { console.log(`FAIL title: the build stood ${wait.s.toFixed(1)} s on a download before a phone's title ${cond} (WAIT_MAX ${process.env.WAIT_MAX}): ${wait.what.slice(0, 120)}`); fail = true; }
+  process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });
