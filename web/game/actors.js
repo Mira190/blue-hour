@@ -4480,6 +4480,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (np) {
           let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
           for (let k = 0; k < np; k++) { const x = P[2 * k], y = P[2 * k + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+          // (and its own body: the way's points start at its bumper, and one beside its back half stood outside them, never
+          // asked whether it was passed with room; passPerson reads the body too)
+          if (c.x - c.half < x0) x0 = c.x - c.half; if (c.x + c.half > x1) x1 = c.x + c.half; if (c.y - c.half < y0) y0 = c.y - c.half; if (c.y + c.half > y1) y1 = c.y + c.half;
           const g0 = Math.floor((x0 - 8) / CELL), g1 = Math.floor((x1 + 8) / CELL), h0 = Math.floor((y0 - 8) / CELL), h1 = Math.floor((y1 + 8) / CELL);
           for (let ga = g0; ga <= g1; ga++) for (let gb = h0; gb <= h1; gb++) {
             const k = bucket(ga, gb);

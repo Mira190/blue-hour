@@ -260,6 +260,9 @@ window.OEGameRides = function (g) {
     if (!np) return Infinity;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (let k = 0; k < np; k++) { const x = ps[2 * k], y = ps[2 * k + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    // (and its own body: the way's points start at its bumper, and you beside its back half stood outside them, passed at
+    // 2.6 m/s and speeding up, ride_pass on the runners; passPerson reads the body too)
+    if (st.x - C.half < x0) x0 = st.x - C.half; if (st.x + C.half > x1) x1 = st.x + C.half; if (st.y - C.half < y0) y0 = st.y - C.half; if (st.y + C.half > y1) y1 = st.y + C.half;
     // (by the traffic's own rule, OEActors.passPerson: in its way, the gap to them; beside it out in the road, passed at a
     // walk within a metre, and up to 30 km/h at the band's edge. Braking for those on its way alone, a ride came round the
     // Scramble at 6 m/s past its crossers and one stepped into its bonnet, ride_people's "a car in a person", December 2026)

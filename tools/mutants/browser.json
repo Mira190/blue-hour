@@ -769,12 +769,32 @@
    "GAME_TIME": "17:57"
   },
   "run": "xvfb-run -a node tools/ride_pass.js shibuya",
-  "expect": "FAIL the ride (passed you at|'s car was in you)",
+  "expect": "FAIL (the ride (passed you at|'s car was in you)|beside you, its body passing|set beside its body)",
   "edits": [
    {
     "file": "web/game/cars.js",
     "old": "const byPass = st.pv < want;",
     "new": "const byPass = false;"
+   }
+  ]
+ },
+ {
+  "name": "ride.pass_rear",
+  "check": "ride",
+  "part": "ride1",
+  "why": "a ride's driver asking about people inside the box its way's points make alone, which start at its bumper: you beside its back half were never asked about, and it sped up past you (ride_pass on the runners, 12 December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/ride_pass.js shibuya",
+  "expect": "FAIL (the ride (passed you at|'s car was in you)|beside you, its body passing|set beside its body)",
+  "edits": [
+   {
+    "file": "web/game/rides.js",
+    "old": "    if (st.x - C.half < x0) x0 = st.x - C.half; if (st.x + C.half > x1) x1 = st.x + C.half; if (st.y - C.half < y0) y0 = st.y - C.half; if (st.y + C.half > y1) y1 = st.y + C.half;\n",
+    "new": ""
    }
   ]
  },

@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock');
 const [,, city = 'shibuya'] = process.argv;
-const V_MAX = +(process.env.V_MAX || 2.5); // m/s abeam of you, a metre clear of its side (the rule's walk is 1.2, braked for at 2 m/s/s)
+const V_MAX = +(process.env.V_MAX || 1.5); // m/s abeam of you, a metre clear of its side: the rule's walk, 1.2, and a little (beside its back half, outside the box its way's points made, it went at 1.6 to 2.6 and speeding up)
 
 (async () => {
   const b = await chromium.launch(process.env.DISPLAY
@@ -52,18 +52,34 @@ const V_MAX = +(process.env.V_MAX || 2.5); // m/s abeam of you, a metre clear of
       }
       if (!set) { out.tries.push({ why: 'no ride at speed with the carriageway beside its way', phase: o.phase }); g.cancelRide && g.cancelRide(); pl.x = home[0]; pl.y = home[1]; pl.z = home[2]; g.advance(2); continue; }
       // stepped on: its speed while its body is abeam of you, and whether it was ever in you
-      let vAbeam = -1, inYou = 0, passed = false, why = '';
+      let vAbeam = -1, inYou = 0, passed = false, why = '', loose = 0, looseAt = null;
       const fp = [pl.x, pl.y];
       for (let i = 0; i < 30 * 12 && !passed; i++) {
         g.frame(1 / 30);
         pl.x = fp[0]; pl.y = fp[1];
         const st = o.drv.st, fx = Math.sin(st.h), fy = Math.cos(st.h), dx = pl.x - st.x, dy = pl.y - st.y, along = dx * fx + dy * fy, across = -dx * fy + dy * fx;
         if (Math.abs(along) < o.C.half - 0.3) { // (its body beside you, not its tail as it draws away)
-          if (st.v > vAbeam) { vAbeam = st.v; why = st.why || ''; } }
+          if (st.v > vAbeam) { vAbeam = st.v; why = st.why || ''; }
+          // (and at every step of it the rule asked, the speed it may pass you at in its driver's st.pv: a step free of it,
+          // beside its back half, is a car let speed up past you, however little it had gained by the time it was by, which
+          // its speed alone showed one run in two)
+          if (!(st.pv < Infinity)) { loose++; if (!looseAt) looseAt = { along: +along.toFixed(2), v: +st.v.toFixed(2), why: st.why || '' }; }
+        }
         if (Math.abs(along) < o.C.half && Math.abs(across) < o.C.hw + 0.05) inYou++;
         if (along < -o.C.half - 1) passed = true;
       }
-      return Object.assign(out, { set, vAbeam: +vAbeam.toFixed(2), why, inYou, passed });
+      // (and you set beside its body, both sides, every half metre from its nose to its tail, a step each: the rule asked
+      // at every one, st.pv. Whether the box its way's points make leaves out a spot beside its back half turns on the
+      // road's heading and the side, so the run past you alone missed it one run in two)
+      const unasked = [];
+      for (const sd2 of [1, -1]) for (let a = o.C.half - 0.3; a >= -(o.C.half - 0.3); a -= 0.5) {
+        const st = o.drv.st, fx = Math.sin(st.h), fy = Math.cos(st.h), off = o.C.hw + 0.25 + 0.8;
+        pl.x = st.x + fx * a - fy * sd2 * off; pl.y = st.y + fy * a + fx * sd2 * off;
+        g.frame(1 / 30);
+        if (o.drv.st.end - o.drv.st.s < 30) break;
+        if (!(o.drv.st.pv < Infinity)) unasked.push([+a.toFixed(1), sd2]);
+      }
+      return Object.assign(out, { set, vAbeam: +vAbeam.toFixed(2), why, inYou, passed, loose, looseAt, unasked });
     }
     return out;
   }, V_MAX);
@@ -73,7 +89,9 @@ const V_MAX = +(process.env.V_MAX || 2.5); // m/s abeam of you, a metre clear of
   if (!r.set) fail(`no ride came at speed along a way with the carriageway beside it (${JSON.stringify(r.tries)})`);
   else {
     if (r.inYou) fail(`the ride's car was in you, standing beside its way: ${r.inYou} steps (${JSON.stringify(r.set)})`);
-    if (r.vAbeam > V_MAX) fail(`the ride passed you at ${r.vAbeam} m/s, standing in the road a metre from its side (at most ${V_MAX}: the traffic's walk), braking for "${r.why}"`);
+    if (r.vAbeam > V_MAX) fail(`the ride passed you at ${r.vAbeam} m/s, standing in the road a metre from its side (at most ${V_MAX}: the traffic's walk, 1.2), braking for "${r.why}"`);
+    if (r.unasked && r.unasked.length) fail(`set beside its body, you were not asked about by its driver at ${r.unasked.length} spot(s) (along, side): ${JSON.stringify(r.unasked.slice(0, 6))}`);
+    if (r.loose) fail(`beside you, its body passing, the ride's driver did not ask the rule about you on ${r.loose} step(s): first ${JSON.stringify(r.looseAt)}`);
     if (r.vAbeam < 0 && r.passed === false) console.log(`(it never came abeam of you in 12 s: stopped short, ${r.why})`);
     if (!bad) console.log(`ok   a ride came at ${r.set.v} m/s and passed you at ${r.vAbeam} m/s, standing in the road beside its way ("${r.why}")`);
   }
