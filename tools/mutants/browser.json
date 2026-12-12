@@ -752,5 +752,18 @@
   "timeout": 1200,
   "run": "TITLE_MAX=60 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
   "expect": "the build stood [0-9.]+ s on a download"
+ },
+ {
+  "name": "budget.held_across",
+  "check": "budget",
+  "part": "budget2",
+  "why": "what one frame took held into the next: 32 MB taken at frame 5's start only when frame 4 was played in the page, which a part begun from a case at frame 5 never sees",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "st.fi = i; st.fr = fr; st.phase = 'go';",
+    "new": "if (i === 4 && st.fi === 3 && window.__game && window.THREE) { const t = new THREE.DataTexture(new Uint8Array(2048 * 4096 * 4), 2048, 4096); t.needsUpdate = true; window.__game.renderer.initTexture(t); st.heldOver = t; } st.fi = i; st.fr = fr; st.phase = 'go';"
+   }
+  ]
  }
 ]

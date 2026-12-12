@@ -531,8 +531,11 @@ triangles, passes, pixels and GPU memory) ran only in main's full tier. A change
 after it was on main, and main was red for everyone (issue 162 was that; issue 131's gap). Now it is routed by reach,
 as the story is:
 
-- **Three parts.** `budget1` plays frames 1 to 4 as a phone, `budget2` frames 5 and 6 from a case left at frame 5,
-  `budget3` frame 7 and the last card (`FROM`, `UPTO`, as the story's parts). A change to the page asks for all
+- **Three parts.** `budget1` plays frames 1 to 4 as a phone, `budget2` frames 5 and 6, `budget3` frame 7 and the last
+  card (`FROM`, `UPTO`, as the story's parts). A part enters its frames from the frame before, as a player does: `budget2`
+  from a case left at frame 4 (`FROM=3`), `budget3` from one left at frame 6 (`FROM=5`), each counting that frame's beats
+  again. A case taken up at frame 5 starts in the air, past the boarding beats and without what frame 4 leaves held; a
+  part begun there passed while main's whole play was over a phone's budget at those beats (9 to 11 December). A change to the page asks for all
   three; each is kept where the change cannot reach it, by the same rule and the same count of functions as any
   check. Main's runners play the three parts, whose passes a fresh session starts from, and the whole episode in one
   page as before.
