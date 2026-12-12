@@ -1193,6 +1193,10 @@ run_one() {   # <check> [lane]
   local o0 w peak; o0=$(oom_kills); mkdir -p "$OUT/mem"; [ -e "$OUT/mem/run-$k" ] || echo "0 0" >"$OUT/mem/run-$k"
   mem_watch "$BASHPID" "$OUT/mem/run-$k" & w=$!
   res=$("run_$k")
+  # (each measure it held to a limit, its harnesses' MEASURE lines, into its own output with its name: the margins ledger,
+  # tools/mine_margins.py, reads them from the job's log; docs/CHECKS.md "Margins")
+  local ms; ms=$(find "$OUT" -maxdepth 2 -name '*.log' -newermt "@$t0" -exec grep -h '^MEASURE ' {} + 2>/dev/null | sort -u | sed "s/^MEASURE /MEASURE $k /")
+  [ -n "$ms" ] && res="$res"$'\n'"$ms"
   # (and a model asked for again past three times while it played: a load that was only slow fetched and parsed again beside
   # itself, until the browser fell over, main's hold and ride2 on run 47473961199; people.js forget asks again only for a
   # request gone quiet)
@@ -1322,6 +1326,7 @@ rm -rf "$OUT/keep"
     st first first - '^FAIL' python3 tools/first_check.py
     st type type_floor - '^FAIL' python3 tools/type_floor.py
     st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
+    st margins margins - '^FAIL|Error' python3 tools/mine_margins.py unit   # (the margins ledger's alarm on made-up series, and docs/margins.json's flags said, not failed: docs/CHECKS.md "Margins")
     st seams seams - '^FAIL|Error' python3 tools/seams.py
     st mutants mutants - '^FAIL|Error' python3 tools/check_mutants.py --listed   # (every check has a counterexample that must make it fail, its anchors found once: docs/LEARNING.md)
     st cityvoice cityvoice "the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network" '^FAIL|Error' python3 tools/cityvoice_check.py

@@ -242,6 +242,18 @@
   ]
  },
  {
+  "name": "static.margins",
+  "check": "static/margins",
+  "why": "the margins alarm blind to a measure that passes a hair under its limit: the guide's 109 of 110, the title's 59.5 of 60, flagged only once it crossed",
+  "edits": [
+   {
+    "file": "tools/mine_margins.py",
+    "old": "NEAR = 0.05      # a measure",
+    "new": "NEAR = 0.0      # a measure"
+   }
+  ]
+ },
+ {
   "name": "static.seams",
   "check": "static/seams",
   "why": "the story asks the HUD for a name its contract does not offer: undefined in the page, silently",

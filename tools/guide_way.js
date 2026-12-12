@@ -321,6 +321,7 @@ const LEADS = [
     if (turned) r.turned = turned;
     const ok = !r.error && !r.nfloat && !r.edge.length && !r.wayEdge.length && !r.arrows.length && r.state === 'sit' && !stuck.length && !(r.heldOff > 110); // (heldOff: turned back after the crowd's hold, the f4 lead)
     if (!ok) fails++;
+    if (r.heldOff != null) require('./measure').measure(`${lead.name}.heldOff`, r.heldOff, 110, 'max');
     console.log(ok ? 'ok  ' : 'FAIL', (ok ? '' : lost.tag()) + lead.name, JSON.stringify(r), `(${Math.round((Date.now() - t0) / 1000)} s of the wall)`);
     await shoot(`${out}/${lead.name}-end.png`);
   }
