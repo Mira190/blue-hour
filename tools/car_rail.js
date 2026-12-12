@@ -8,6 +8,11 @@
 // landmark solids (nav.push), so the old switch, pushFence off, stopped nothing, and the check passed with the rails' push
 // taken out of cars.js (10 December 2026; docs/LEARNING.md, "Verify the verifiers"). The car is driven at each rail from
 // both sides, the road's and the pavement's, and the check fails when fewer than LIVE (6) drives were live.
+// And a rail's end in the car's flank, between two of the circles that hold the body (issue 315: three circles 1.35 m apart
+// held a sedan's side only 0.58 m out at their middle, and a drive from the pavement met a rail's end there now and then):
+// on four stretches of road away from the rails, a rail's end (a fence 1 cm across, nav.addFences) is put 0.17 m inside the
+// flank, half way between the axis's middle circle and its front one, and the car is stepped; it must be pushed off it
+// to its side, every time.
 //   python3 -m http.server 8800 --directory web &
 //   node tools/car_rail.js [level=scramble] [every=6]        (OFF=1: nothing solid in the second drive either, the
 //                                                            counterexample, which must fail: tools/check_mutants.py;
@@ -102,12 +107,42 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
   console.log(LEVEL, JSON.stringify(r), T());
   if (r.err) R.err = r.err; else { R.tried += r.tried; R.live += r.live; R.through.push(...r.through); }
   }
+  // (a rail's end in the flank between the body's circles: issue 315)
+  R.flank = await p.evaluate(() => {
+    const g = window.__game, mc = g.myCar(), st = mc.D.st, C = mc.C, out = [], X = 368, Y = -1002, spots = [];
+    for (const l of g.roadNet.L) {
+      const n = l.pts.length / 3;
+      for (let k = 1; k < n - 1; k++) {
+        const qx = l.pts[3 * k], qy = l.pts[3 * k + 1], d = Math.hypot(qx - X, qy - Y);
+        if (d < 120 || d > 260) continue;
+        const h = Math.atan2(l.pts[3 * k + 3] - l.pts[3 * k - 3], l.pts[3 * k + 4] - l.pts[3 * k - 2]), fl = g.nav.floorAt(qx, qy, l.pts[3 * k + 2] + 1);
+        if (fl && !spots.some(q => Math.hypot(q[0] - qx, q[1] - qy) < 30)) spots.push([qx, qy, fl.z, h]);
+      }
+      if (spots.length >= 4) break;
+    }
+    spots.forEach(([x, y, z, h], i) => {
+      const s = i % 2 ? -1 : 1, fx = Math.sin(h), fy = Math.cos(h), u = (C.half - C.hw) / 2, w = s * (C.hw - 0.17);
+      const px = x + fx * u + fy * w, py = y + fy * u - fx * w;
+      if (g.player.mode === 'car') g.exitCar();
+      Object.assign(st, { x, y, z, h, v: 0, speed: 0, vx: 0, vy: 0, r: 0 }); mc.C.place(x, y, z, h);
+      g.nav.addFences([[px - 0.005, py - 0.005, px + 0.005, py + 0.005, z + 0.2, z + 1.0]]);
+      g.player.mode = 'foot'; g.player.x = x + 3; g.player.y = y; g.enterCar();
+      for (let k = 0; k < 20; k++) g.frame(1 / 30);
+      const du = (px - st.x) * Math.sin(st.h) + (py - st.y) * Math.cos(st.h), dw = (px - st.x) * Math.cos(st.h) - (py - st.y) * Math.sin(st.h);
+      out.push({ at: [+x.toFixed(1), +y.toFixed(1)], side: s, du: +du.toFixed(2), dw: +dw.toFixed(2), inside: Math.abs(du) < C.half - 0.15 && Math.abs(dw) < C.hw - 0.15 });
+    });
+    return out;
+  });
+  console.log('flank', JSON.stringify(R.flank));
+  const flankIn = (R.flank || []).filter(f => f.inside), flankFew = (R.flank || []).length < 4;
   // (the drives the rails had to stop: fewer than LIVE and the check could not tell a rail from none)
-  const r = R, LIVE = +(process.env.LIVE || 6), dead = !r.err && r.live < LIVE, bad = r.err || r.through.length || dead;
+  const r = R, LIVE = +(process.env.LIVE || 6), dead = !r.err && r.live < LIVE, bad = r.err || r.through.length || dead || flankIn.length || flankFew;
   console.log(r.err ? `FAIL car_rail: ${r.err}`
+    : flankIn.length ? `FAIL car_rail: a rail's end left in the car's flank between the body's circles, ${flankIn.length} of ${r.flank.length} (${JSON.stringify(flankIn[0])})`
+    : flankFew ? `FAIL car_rail: only ${(r.flank || []).length} stretches of road for the flank test (4)`
     : r.through.length ? `FAIL car_rail: ${r.through.length} of ${r.live} drives the rails had to stop ended with a rail inside the car`
     : dead ? `FAIL car_rail: only ${r.live} of ${r.tried} drives reached a rail without it (under ${LIVE}): the check tests nothing`
-    : `ok   car_rail: ${r.tried} drives at the rails, ${r.live} of them through a rail that was not solid, none through one that was`);
+    : `ok   car_rail: ${r.tried} drives at the rails, ${r.live} of them through a rail that was not solid, none through one that was; a rail's end in the flank pushed off ${r.flank.length} times of ${r.flank.length}`);
   await b.close();
   process.exit(bad ? 1 : 0);
 })();

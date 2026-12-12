@@ -1526,6 +1526,9 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
         g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(P.length), 3));
       }
       g.setIndex(idx);
+      // (its plan, kept: the blocks it drew whole and which of their edges' points it kept, from which the game's walk reads
+      // the ground as drawn without a copy of its triangles, nav.js drawnGround)
+      g.userData.lod = { cols, rows, blocks: Int32Array.from(blocks), used };
     }
     function tileGeometry(t, Tg, eps = 0) {
       const F = scene.worldFrame, x0 = Math.max(t.x0, F.x[0]), x1 = Math.min(t.x1, F.x[1]), y0 = Math.max(t.y0, F.y[0]), y1 = Math.min(t.y1, F.y[1]);
@@ -2901,7 +2904,12 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       get shadowSize() { return sunLight.shadow.mapSize.x; },
       // for the game's check on refused draws (game.js glCheck): whether the map has a texture on the GPU, and one
       // more pass into it
-      shadowState() { const m = sunLight.shadow.map, d = m && m.depthTexture; return { tex: !!(d && renderer.properties.get(d).__webglTexture), auto: sunLight.shadow.autoUpdate, size: sunLight.shadow.mapSize.x }; },
+      shadowState() {
+        const m = sunLight.shadow.map, d = m && m.depthTexture, gl = renderer.getContext();
+        // (whether each shadow framebuffer, the sun's and the cache's, still holds a colour image: depthOnly lets it go)
+        const colour = rt => { const fb = rt && renderer.properties.get(rt).__webglFramebuffer; if (!fb || Array.isArray(fb)) return null; const was = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); const t = gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE); gl.bindFramebuffer(gl.FRAMEBUFFER, was); return t !== gl.NONE; };
+        return { tex: !!(d && renderer.properties.get(d).__webglTexture), auto: sunLight.shadow.autoUpdate, size: sunLight.shadow.mapSize.x, colour: [colour(m), colour(shadowStill && shadowStill.target)] };
+      },
       shadowRedraw() { sunLight.shadow.needsUpdate = true; renderer.shadowMap.needsUpdate = true; },
       setShadowSize(n) {
         n = Math.max(1024, Math.min(SHADOW, n | 0));
@@ -3801,8 +3809,11 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // A PCF shadow map as three.js (r186) makes it is a render target with an RGBA8 colour texture beside
   // the depth texture it samples, and that colour is never read: 64 MB of GPU memory at 4096 px, 16 at
   // 2048. WebGLShadowMap builds its own only while shadow.map is null, so the same target made here
-  // first, with a one-byte colour texture (a framebuffer still needs one the depth's size), is the one
-  // it keeps: drawn, cleared, resized and sampled as before, the shadows to the bit the same.
+  // first, with a one-byte colour texture, is the one it keeps: drawn, cleared, resized and sampled as before,
+  // the shadows to the bit the same. three.js cannot make a target with no colour at all, so once it has built
+  // the framebuffer the colour is taken off it and let go (depthOnly): a framebuffer with a depth image alone is
+  // complete, and the one-byte texture was 16 MB more at 4096 px, for the sun's map and again for the shadow
+  // cache's (shadowCache).
   function leanShadowMap(renderer, shadow, size) {
     if (shadow.map || !THREE.DepthTexture || !THREE.RedFormat) return;
     const st = renderer.state && renderer.state.buffers && renderer.state.buffers.depth;
@@ -3814,7 +3825,36 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     d.format = THREE.DepthFormat;
     d.compareFunction = reversed ? THREE.GreaterEqualCompare : THREE.LessEqualCompare;
     d.minFilter = d.magFilter = THREE.LinearFilter;
+    map.__depthOnly = true;
     shadow.map = map;
+    // after each shadow pass, a target three.js has just built (or built again, at a new size) loses its colour;
+    // the cache's own pass swaps its target in as shadow.map, so the one wrapper sees both
+    const SM = renderer.shadowMap, inner = SM.render;
+    SM.render = function (lights, sc, cam) {
+      const r = inner.call(this, lights, sc, cam);
+      for (const l of lights) if (l.shadow && l.shadow.map && l.shadow.map.__depthOnly) depthOnly(renderer, l.shadow.map);
+      return r;
+    };
+  }
+
+  // A target's colour taken off its framebuffer and deleted, once for each framebuffer three.js builds for it.
+  // Put back if a driver will not take a framebuffer without one (then nothing is saved, and nothing breaks).
+  function depthOnly(renderer, rt) {
+    const props = renderer.properties, p = props.get(rt), fb = p.__webglFramebuffer;
+    if (!fb || p.__bare === fb || Array.isArray(fb)) return;
+    p.__bare = fb;
+    const tp = props.get(rt.texture), tex = tp.__webglTexture;
+    if (!tex) return;
+    const gl = renderer.getContext(), state = renderer.state;
+    const was = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
+    state.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) {
+      gl.deleteTexture(tex);
+      depthOnly.freed = (depthOnly.freed || 0) + 1;
+    } else gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    state.bindFramebuffer(gl.FRAMEBUFFER, null);
+    renderer.setRenderTarget(was, face, level);
   }
 
   // The textures of a big object (the city behind the loader), sent in slices of about SLICE_MS before
@@ -3944,8 +3984,9 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
     const sd = still.depthTexture = new THREE.DepthTexture(shadow.map.width, shadow.map.height, D.type);
     sd.format = D.format; sd.compareFunction = D.compareFunction; sd.minFilter = sd.magFilter = THREE.LinearFilter;
+    still.__depthOnly = true; // (its colour let go after its first pass, as the sun's map's: leanShadowMap)
     let on = true, casters = [], pose = [], sig = [], frame = 0, built = false;
-    const api = { refreshes: 0, frames: 0, mark(o) { if (o) o.userData.shadowStatic = true; return o; }, off() { on = false; } };
+    const api = { refreshes: 0, frames: 0, target: still, mark(o) { if (o) o.userData.shadowStatic = true; return o; }, off() { on = false; } };
     const walk = (o, st, fn) => { st = st || !!o.userData.shadowStatic; fn(o, st); for (const c of o.children) walk(c, st, fn); };
     const drawable = o => o.isMesh || o.isLine || o.isPoints;
     function collect(scene) {
