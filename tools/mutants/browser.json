@@ -438,6 +438,20 @@
   "expect": "over the finder's middle third"
  },
  {
+  "name": "story.walk_help",
+  "check": "story",
+  "part": "story1",
+  "why": "a walk to the mark left as it is: a player who stands on frame 3's way to the police box is told nothing more, however long (frames 3 to 7 from Continue, the phone's contact sheet, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const at = st.target, on = STEP_GROW && at && !st.mov",
+    "new": "const at = st.target, on = false && at && !st.mov"
+   }
+  ],
+  "expect": "standing on a walk to the mark"
+ },
+ {
   "name": "story.job_wait",
   "check": "story",
   "part": "story1",
