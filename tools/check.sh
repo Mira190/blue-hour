@@ -400,6 +400,9 @@ else
       web/*.mp3|web/*.ogg|web/*.m4a|web/*.wav) static=1; add audio; asset "$f" ;;
       web/*|cities/$MAP/city.json) static=1; page ;;   # (tools/story_play.js reads the city's story from city.json itself)
       tools/*.js) static=1; harness "$f" ;;
+      # (a check's own command changed, run_<target>() in this file: that target played, as any harness of its own is; budget2
+      # entered its frames another way and the router kept its pass, since this file reached the static checks alone)
+      tools/check.sh) static=1; for k in $(git diff "$base" -- tools/check.sh | grep -oE '^[-+]run_[a-z0-9]+\(\)' | sed 's/^[-+]run_//; s/()$//' | sort -u); do is_in "$k" "$KINDS" && add "$k"; done ;;
       # (the builders' sources: the page sees only what they write under web/, which is in the diff once it is built)
       cities/*|tools/*|pipeline/*|blender/*|.github/*|requirements.txt) static=1 ;;   # the checks' own plumbing and the build: the static ones
     esac
@@ -657,8 +660,11 @@ budgetm_part() {   # <part> <FROM> <UPTO>: one of the story's three parts on med
   return 0
 }
 run_budget1() { budget_part budget1 "" 4 "frames 1 to 4 played as a phone plays them"; }
-run_budget2() { budget_part budget2 4 6 "frames 5 and 6 played as a phone plays them, from a case left at frame 5"; }
-run_budget3() { budget_part budget3 6 "" "frame 7 and the last card played as a phone plays them, from a case left at frame 7"; }
+# (budget2 and budget3 enter their frames from the frame before, as a player does: from a case left at frame 4 and at
+# frame 6. A case taken up at frame 5 starts in the air, past the boarding beats, and without what frame 4 leaves held, so
+# a part begun there never counted the beats a phone from the title was over its budget at, 9 to 11 December)
+run_budget2() { budget_part budget2 3 6 "frames 5 and 6 played as a phone plays them, entered from frame 4 of a case left there"; }
+run_budget3() { budget_part budget3 5 "" "frame 7 and the last card played as a phone plays them, entered from frame 6 of a case left there"; }
 budget_part() {   # <name> <FROM> <UPTO> <what a pass says>
   # (on the fast tier dry, as the story's parts are: no still taken and no frame rasterised, each still's frame asked
   # for whole and its calls counted. A phone's three device pixels to the point are the software renderer's slowest
