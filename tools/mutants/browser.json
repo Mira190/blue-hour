@@ -620,5 +620,21 @@
    }
   ],
   "expect": "taken up through the whole opening film"
+ },
+ {
+  "name": "look.saloon_window",
+  "check": "look",
+  "why": "the trains' saloons after dark at the steel's grey: their exposure back at 0.62, where the windows came down to the cars' steel under the platform's lights and a standing train read as unlit (December 2026, docs/RAIL.md)",
+  "edits": [
+   {
+    "file": "web/game/trains.js",
+    "old": "#define S_EXPO 1.35",
+    "new": "#define S_EXPO 0.62"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "tools/saloon_window.sh \"${TMPDIR:-/tmp}/mutant-saloon\"",
+  "expect": "FAIL saloon_window"
  }
 ]

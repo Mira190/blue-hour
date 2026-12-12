@@ -182,6 +182,23 @@ export NODE_PATH=${NODE_PATH:-$(npm root -g 2>/dev/null)}
 # (every node a check starts: a browser that will not close is killed at its deadline, and the harness goes on to its own
 # verdict, not to the check's timeout: ride2's car_rail said ok and was killed at 1200 s, 4 December 2026. tools/close_deadline.js)
 case " ${NODE_OPTIONS:-} " in *close_deadline.js*) ;; *) export NODE_OPTIONS="--require $PWD/tools/close_deadline.js ${NODE_OPTIONS:-}" ;; esac
+# The set-up's bake, made again here first when what it was baked from has changed since: its packs, its scene, or a function
+# of the page that ran before it was done (tools/bake_setup.js --check). Each branch's bake held its own page, and a nav.js change
+# met another branch's ground only on main, which carried a stale setup.bin (December 2026); fourteen of main's thirty merges
+# before it changed a function the bake ran, so the bake is not left to the session: it is made from the page at this commit and
+# committed on the branch, before anything is routed or pushed. On a runner nothing is committed: static's bake check stands.
+if [ -z "${CI:-}" ] && [ $plan -eq 0 ] && [ "${CHECK_BAKE:-1}" != 0 ] && ! node tools/bake_setup.js --check >"$OUT/bake-check.log" 2>&1; then
+  bbr=$(git symbolic-ref -q --short HEAD)
+  if [ -n "$bbr" ] && [ "$bbr" != main ] && [ -z "$(git status --porcelain)" ]; then
+    echo "checks: the set-up's bake is stale at this commit ($(grep -m1 '^FAIL' "$OUT/bake-check.log" | cut -c14-200)): baked again first, a few minutes" >&2
+    bx=; command -v xvfb-run >/dev/null && bx="xvfb-run -a"
+    if timeout 1500 $bx node tools/bake_setup.js --if-stale >"$OUT/rebake.log" 2>&1 && node tools/bake_setup.js --check >/dev/null 2>&1; then
+      git add -A web/data tools/bakes && git commit -q -m "The set-up baked again, from the page at this commit
+
+tools/check.sh found the bake stale: $(grep -m1 '^FAIL' "$OUT/bake-check.log" | cut -c14-300)" && echo "checks: baked again and committed as $(git rev-parse --short HEAD)" >&2
+    else echo "checks: the set-up could not be baked again here (see $OUT/rebake.log): static's bake check will say why" >&2; fi
+  fi
+fi
 # (macOS has no timeout: there a check runs for as long as it takes)
 command -v timeout >/dev/null || timeout() { shift; "$@"; }
 
@@ -320,6 +337,8 @@ else
       web/astc.js|web/astc-worker.js|tools/astc_check.js|web/bc7.js|tools/bc_check.py|tools/bc_encode.js) static=1; add astc launch mem ;;
       # (what hangs in the stopped air, never filling a camera's frame however near it comes: tools/stop_near.js)
       web/game/stopfx.js|tools/stop_near.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
+      # (the trains' saloons lit after dark against their cars' steel: tools/saloon_window.sh, a few minutes of a runner's)
+      web/game/trains.js|tools/saloon_window.sh|tools/saloon_window.js|tools/saloon_halt.js|tools/views/shibuya-saloon.json) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold ;;   # (the arms out of the body over the clips)
       # (the far copies against the whole people: how the crowd's far copies are built, the weather that wets both, and the
       # street's light on both, night.js: soffit-light's facing parted them at night and no hold ran, December 2026)
@@ -1010,6 +1029,11 @@ run_look() {   # the models, pictures and sounds changed, loaded as the page loa
     if timeout 300 $X node tools/stop_near.js $sz >"$OUT/stop_near_$sz.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/stop_near_$sz.log" | sed 's/^ok   //')"
     else echo "FAIL look   $(grep '^FAIL' "$OUT/stop_near_$sz.log" | head -1 | cut -c1-200)   (see $OUT/stop_near_$sz.log)"; fi
   done
+  # (and the trains' saloons after dark, the brightest thing on a car's side: at least 1.5 times its steel under the
+  # platform's lights, on a desktop and a phone. At an exposure of 0.62 they had come down to the steel's grey and a standing
+  # train read as unlit, December 2026; docs/RAIL.md)
+  if timeout 900 tools/saloon_window.sh "$OUT/saloon_window" >"$OUT/saloon_window.log" 2>&1; then echo "ok   look   $(grep '^ok' "$OUT/saloon_window.log" | tail -1 | sed 's/^ok   //')"
+  else echo "FAIL look   $(grep '^FAIL' "$OUT/saloon_window.log" | head -2 | cut -c6-200 | paste -sd ';' -)   (see $OUT/saloon_window.log)"; fi
 }
 # what a player who comes back meets (docs/CHECKS.md "A load is of one commit"; the tool serves the site itself, as two
 # commits, and writes what it served into the server's log for the cache of passes)
