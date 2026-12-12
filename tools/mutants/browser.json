@@ -834,6 +834,21 @@
   "expect": "a phone's title took"
  },
  {
+  "name": "mem.title_tiles",
+  "check": "mem",
+  "why": "the crowd asks each footway it is placed on of its walls instead of reading the baked list of those shut: the fine cells of every footway in its reach laid behind a phone's title, 0.8 s of its warm-up (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  if (crowd.shutFrom) crowd.shutFrom(bakeIn('shut', () => crowd.shutAll()));",
+    "new": "  void bakeIn;"
+   }
+  ],
+  "timeout": 1500,
+  "run": "TILES_MAX=100 xvfb-run -a node tools/title_path.js",
+  "expect": "fine tiles of the walking surface laid before"
+ },
+ {
   "name": "ride5.held_press",
   "check": "ride",
   "part": "ride5",

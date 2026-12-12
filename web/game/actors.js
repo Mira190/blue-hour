@@ -857,7 +857,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return false;
     }
     let opened = false, stepNo = 0; // (stepNo: the update under way, for the neighbours' hash) // (has the crowd taken its first step: update)
-    const api = { R, P, active: n, want: null, benches: BN, cars: null, sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, bodies: null };
+    const api = { R, P, active: n, want: null, benches: BN, cars: null, sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, bodies: null,
+      // which footways are shut (shutLine), every line's at once: the set-up bakes the list (game.js bakeIn 'shut'), since
+      // walking each line against the walls laid the fine cells of every footway in the crowd's reach before the title, and
+      // shutFrom hands a baked list in before the crowd is placed
+      shutAll: () => net.L.map((l, i) => i).filter(i => shutLine(i)), shutFrom: list => { const S = new Set(list); net.L.forEach((l, i) => shutLines.set(i, S.has(i))); } };
     // where footway li steps off the kerb onto a road with no crossing marked there, each way along it
     // ({ s, dir, x, y }): found the first time a walker is on it, a metre at a time (crossings.road, from
     // game.js, says what is carriageway; crossings.zebra, a zebra's stripes, where the cars give way instead)

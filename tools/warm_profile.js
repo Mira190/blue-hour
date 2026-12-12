@@ -29,10 +29,11 @@ function host() { // (web/ as tools/title_path.js serves it: text gzipped)
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
   await p.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded', timeout: 300000 });
-  await p.waitForFunction(() => performance.getEntriesByName('oe:built', 'mark').length > 0, null, { timeout: 1200000, polling: 50 });
+  const FROM = process.env.FROM || 'built', TO = process.env.TO || 'frame'; // (FROM=decoded TO=built: the build)
+  await p.waitForFunction(k => performance.getEntriesByName(`oe:${k}`, 'mark').length > 0, FROM, { timeout: 1200000, polling: 50 });
   await cdp.send('Profiler.start');
   const t0 = await p.evaluate(() => performance.now());
-  await p.waitForFunction(() => performance.getEntriesByName('oe:frame', 'mark').length > 0, null, { timeout: 1200000, polling: 50 });
+  await p.waitForFunction(k => performance.getEntriesByName(`oe:${k}`, 'mark').length > 0, TO, { timeout: 1200000, polling: 50 });
   const { profile } = await cdp.send('Profiler.stop');
   const t1 = await p.evaluate(() => performance.now());
   await b.close(); if (sv) sv.close();
@@ -47,7 +48,7 @@ function host() { // (web/ as tools/title_path.js serves it: text gzipped)
     fn.set(k, (fn.get(k) || 0) + us); file.set(url, (file.get(url) || 0) + us); total += us;
   }
   const ms = us => (us / 1000).toFixed(0).padStart(6);
-  console.log(`the warm-up, built to first frame: ${((t1 - t0) / 1000).toFixed(1)} s of the page's clock, ${(total / 1e6).toFixed(1)} s sampled (CPU x${CPU})`);
+  console.log(`oe:${FROM} to oe:${TO}: ${((t1 - t0) / 1000).toFixed(1)} s of the page's clock, ${(total / 1e6).toFixed(1)} s sampled (CPU x${CPU})`);
   console.log('by script (self ms):'); for (const [k, v] of [...file].sort((a, b) => b[1] - a[1]).slice(0, 14)) console.log(`  ${ms(v)}  ${k}`);
   console.log('by function (self ms):'); for (const [k, v] of [...fn].sort((a, b) => b[1] - a[1]).slice(0, 30)) console.log(`  ${ms(v)}  ${k.slice(0, 150)}`);
 })().catch(e => { console.error(e); process.exit(2); });
