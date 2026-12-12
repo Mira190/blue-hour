@@ -494,10 +494,6 @@ class Level:
         centre = np.mean([np.asarray(c["a"]) + np.asarray(c["b"]) for c in walks], axis=0) / 2
         bands = S.road_bands(D)
         stand = self.stand()
-        # (the west exit's terminal's bus pool, inside its painted loop, west_paint.json: its own paint and no other)
-        from shapely.geometry import MultiPoint
-        wl = self.traced("west_paint.json").get("solid") or []
-        pool = MultiPoint([q for co in wl for q in co]).convex_hull.buffer(1.0) if wl else None
         for cw in walks + self.plan.zebras:
             for p, q in S.walk_bars(cw):
                 self.paint(p, q, S.BAR, step=2.4)
@@ -512,10 +508,8 @@ class Level:
                     cc = c0 + o * dd
                     if not (bands.contains(Point(*cc).buffer(1.0)) and self.disc.contains(Point(*cc).buffer(2.6))):
                         continue
-                    if stand is not None and stand.intersects(Point(*cc).buffer(2.5)):
+                    if stand is not None and stand.convex_hull.buffer(1.0).intersects(Point(*cc).buffer(2.5)):
                         continue                                      # (none in the bus stand, which the photo has bare)
-                    if pool is not None and pool.intersects(Point(*cc).buffer(2.5)):
-                        continue                                      # (nor in the west terminal's painted loop: bare too)
                     pts = [cc + o * 2.5, cc + left * 0.75, cc - o * 2.5, cc - left * 0.75]
                     for j in range(4):
                         self.paint(pts[j], pts[(j + 1) % 4], 0.2)
@@ -568,34 +562,56 @@ class Level:
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
         return json.load(open(path)) if os.path.exists(path) else {}
 
+    @staticmethod
+    def smooth(co, k=3):
+        """A curve traced as a few points, rounded by cutting its corners (Chaikin): a painted arc, not a polygon."""
+        co = np.asarray(co, float)
+        for _ in range(k):
+            q = [co[0]]
+            for a, b in zip(co[:-1], co[1:]):
+                q += [a * 0.75 + b * 0.25, a * 0.25 + b * 0.75]
+            co = np.vstack(q + [co[-1]])
+        return co
+
+    @classmethod
+    def curve(cls, co, chord=0.6):
+        """A traced curve as it is painted: rounded, then laid in even chords. paint() drops a piece under 0.3 m (a
+        sliver a kerb cuts off), and the rounding alone cut the pool's north arc into pieces of a quarter of a metre,
+        which left it unpainted (tools/traced_paint_check.py)."""
+        from shapely.geometry import LineString
+        P = LineString(cls.smooth(co))
+        return np.array([P.interpolate(d).coords[0] for d in np.linspace(0.0, P.length, max(2, int(P.length / chord) + 1))])
+
     def stand(self):
-        """Where the buses stand in front of Hachiko: the U of solid line closed by the diagonal (terminal_paint.json)."""
+        """Where the buses stand in front of Hachiko, the west exit's bus pool: inside its painted loop
+        (terminal_paint.json), which is closed across its foot."""
         from shapely.geometry import Polygon
-        sol = self.traced().get("solid") or []
-        if len(sol) < 2:
+        lo = self.traced().get("loop") or []
+        if len(lo) < 3:
             return None
-        return Polygon(sol[0] + sol[1][::-1]).buffer(0)
+        return Polygon(self.curve(lo)).buffer(0)
 
     def traced_paint(self):
-        """The bus stand in front of Hachiko as the 2023 orthophoto has it (cities/shibuya/terminal_paint.json), and the
-        east exit's bus apron's lanes (apron_paint.json), and the west exit's terminal's loop (west_paint.json):
-        one asphalt plain laid out in paint, solid lines round where the buses stand, a dotted lane edge, a hatched
-        wedge. Without it the stand read as a dead end of bare asphalt (issue 213)."""
+        """The bus stand in front of Hachiko, the west exit's bus pool, as the 2023 orthophoto has it
+        (cities/shibuya/terminal_paint.json), and the east exit's bus apron's lanes (apron_paint.json): one asphalt
+        plain laid out in paint, a loop round where the buses stand with the bays inside it, a dotted lane edge, a
+        hatched wedge. Without it the stand read as a dead end of bare asphalt (issue 213)."""
         from shapely.geometry import LineString, Polygon
         T = self.traced()
-        # and the east exit's bus apron, its taxi and bus lanes' paint (apron_paint.json, traced as the stand was), and the
-        # west exit's terminal's loop (west_paint.json, its lines 0.3 m wide as the photograph has them): each line on
+        # the pool's outline is one open line, 0.45 m wide, rounded; the bays the buses stand in are lines along the
+        # buses' axis through each traced point, cut to the loop's inside 0.6 m clear of it, 0.15 m wide. And the east
+        # exit's bus apron, its taxi and bus lanes' paint (apron_paint.json, traced as the stand was): each line on
         # whichever level's asphalt it falls, paint() keeping it to that level's own
-        W = self.traced("west_paint.json")
-        def smooth(co, k=3):   # (a curve traced as a few points, rounded by cutting its corners: a painted arc, not a polygon)
-            co = np.asarray(co, float)
-            for _ in range(k):
-                q = [co[0]]
-                for a, b in zip(co[:-1], co[1:]):
-                    q += [a * 0.75 + b * 0.25, a * 0.25 + b * 0.75]
-                co = np.vstack(q + [co[-1]])
-            return co
-        for co, w in [(c, 0.15) for c in T.get("solid", []) + self.traced("apron_paint.json").get("solid", [])] + [(smooth(c), 0.3) for c in W.get("solid", [])]:
+        loop = self.curve(T["loop"]) if T.get("loop") else None
+        bays = []
+        if loop is not None and T.get("bays"):
+            inner = Polygon(loop).buffer(-0.6)
+            ax = np.asarray(T["bays"]["axis"], float)
+            ax = ax / np.linalg.norm(ax)
+            for pt in T["bays"]["at"]:
+                pt = np.asarray(pt, float)
+                bays += [np.asarray(seg) for seg in self.lines(LineString([pt - ax * 30, pt + ax * 30]).intersection(inner))]
+        for co, w in [(c, 0.15) for c in self.traced("apron_paint.json").get("solid", []) + bays] + ([(loop, 0.45)] if loop is not None else []):
             for a, b in zip(co[:-1], co[1:]):
                 self.paint(np.asarray(a, float), np.asarray(b, float), w)
         for co in T.get("dotted", []):                   # the bay edge: dashes 0.5 m long every 1.1 m, 0.2 m wide
@@ -605,7 +621,7 @@ class Level:
                 p, q = P.interpolate(d), P.interpolate(d + 0.5)
                 self.paint(np.array([p.x, p.y]), np.array([q.x, q.y]), 0.2)
                 d += 1.1
-        for ring in T.get("hatched", []) + W.get("hatched", []):   # an outline and stripes at 45 degrees, 0.45 m every 1.5 m
+        for ring in T.get("hatched", []):   # an outline and stripes at 45 degrees, 0.45 m every 1.5 m
             poly = Polygon(ring)
             co = np.asarray(poly.exterior.coords)
             for a, b in zip(co[:-1], co[1:]):
