@@ -12,7 +12,8 @@ const fs = require('fs');
 // the cast: three women and three men of the walkers, business and casual
 const CAST = ['R_Female_Adult_08_f016', 'R_Business_Male_06_m017', 'R_Business_Female_01_f011', 'R_Male_Adult_06', 'R_Female_Adult_13_f016', 'R_Male_Adult_02_m017'];
 const VIEWS = [0, Math.PI / 4, Math.PI]; // (the front, three-quarters, the back: the figure turned before a fixed camera)
-const CELL = { w: 0.5, h: 1.4, px: 2 * 72, py: 2 * 200 }; // (metres a cell covers, from the floor; texels drawn, twice the atlas's)
+const CELL = { w: 0.5, h: 1.4, px: 2 * 72, py: 2 * 200 };
+const SEAT = 0.43; // (the benches' cushion over the floor, m: trains.js saloon) // (metres a cell covers, from the floor; texels drawn, twice the atlas's)
 
 (async () => {
   const out = process.argv[2] || '/tmp/saloon_people.json';
@@ -22,7 +23,7 @@ const CELL = { w: 0.5, h: 1.4, px: 2 * 72, py: 2 * 200 }; // (metres a cell cove
   p.on('pageerror', e => console.log(`pageerror: ${String(e).slice(0, 300)}`));
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1&overture=0#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game && window.__game.peopleLib && window.OEPeople', null, { timeout: 600000 });
-  const cells = await p.evaluate(async ({ CAST, VIEWS, CELL }) => {
+  const cells = await p.evaluate(async ({ CAST, VIEWS, CELL, SEAT }) => {
     const g = window.__game, lib = g.peopleLib, R = g.renderer;
     for (const n of CAST) await lib.require(n);
     const scene = new THREE.Scene();
@@ -35,9 +36,14 @@ const CELL = { w: 0.5, h: 1.4, px: 2 * 72, py: 2 * 200 }; // (metres a cell cove
     const rt = new THREE.WebGLRenderTarget(CELL.px, CELL.py, { type: THREE.FloatType });
     const res = [], was = R.getClearAlpha(), wasC = R.getClearColor(new THREE.Color());
     for (let i = 0; i < CAST.length; i++) {
-      const look = { character: CAST[i], pattern: null, scale: 1 }; // (as the crowd makes a real walker: their character's own clothes)
+      // (as the crowd makes a real walker: their character's own clothes, at the crowd's own scale, people.js randomLook: a
+      // woman 0.885 to 0.945, a man 0.94 to 1.0: a woman's middle, a man's least, which seats his head's top at 1.38 m)
+      const look = { character: CAST[i], pattern: null, scale: /Female/.test(CAST[i]) ? 0.915 : 0.94 };
       const r = OEPeople.person(lib, look);
-      for (let k = 0; k < 8; k++) r.animate(0.1, 0, 'sit', 1 + k * 0.1);
+      // (seated on the bench as it is, its cushion 0.43 m over the floor, trains.js saloon: the hip joint just over it, the
+      // feet on the floor. Without it a chair's height, and the people sat high in the windows)
+      r.seatH = SEAT;
+      for (let k = 0; k < 12; k++) r.animate(0.1, 0, 'sit', 1 + k * 0.1);
       scene.add(r.root);
       // which way the seated figure faces: its knees are ahead of its head
       r.root.rotation.y = 0; r.root.updateMatrixWorld(true);
@@ -53,12 +59,16 @@ const CELL = { w: 0.5, h: 1.4, px: 2 * 72, py: 2 * 200 }; // (metres a cell cove
         let s = ''; const u8 = new Uint8Array(px.buffer); for (let q = 0; q < u8.length; q += 8192) s += String.fromCharCode.apply(null, u8.subarray(q, q + 8192));
         row.push(btoa(s));
       }
+      // (where the seated figure is, over the floor: its head's joint and its top, checked against a seated person's, about
+      // 1.28 m to the head's top for a woman and 1.34 m for a man; tools/bake_saloon_people.py fails one outside 1.22 to 1.40)
+      r.root.rotation.y = ahead; r.root.updateMatrixWorld(true);
+      const hb = new THREE.Box3().setFromObject(r.root), hd = new THREE.Vector3(); (r.head || r.root).getWorldPosition(hd);
       scene.remove(r.root);
-      res.push({ character: CAST[i], views: row });
+      res.push({ character: CAST[i], views: row, head_m: +hd.y.toFixed(3), top_m: +hb.max.y.toFixed(3), scale: look.scale });
     }
     R.setClearColor(wasC, was);
     return res;
-  }, { CAST, VIEWS, CELL });
+  }, { CAST, VIEWS, CELL, SEAT });
   fs.writeFileSync(out, JSON.stringify({ cell: CELL, views: ['front', 'three-quarter', 'back'], cast: cells }));
   console.log(`baked ${cells.length} people, ${VIEWS.length} views each: ${out}`);
   await b.close();

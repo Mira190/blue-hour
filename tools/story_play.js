@@ -119,7 +119,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     window.Audio = function (...a) { const e = new Au(...a); M.els.push(e); return e; }; window.Audio.prototype = Au.prototype;
     if (O) window.OfflineAudioContext = window.webkitOfflineAudioContext = function (...a) { M.offline++; return new O(...a); }; });
   await p.addInitScript(() => { window.__bodies = []; window.__guarded = []; window.__trunks = []; });
-  await p.addInitScript(require('./story_blank').hook); // (the story's blank moments: nothing on the screen to read, do or watch, tools/story_blank.js)
+  await p.addInitScript(require('./story_blank').hook);
+  await p.addInitScript(require('./finder_clear').hook); // (nothing written over the finder's middle while it is up: tools/finder_clear.js) // (the story's blank moments: nothing on the screen to read, do or watch, tools/story_blank.js)
   await p.addInitScript(require('./talk_face').hook); // (no talk's speaker under the words or the HUD: tools/talk_face.js)
   // (when frame 1's camera was first offered, by the story's clock, read in the page as it happens: the harness's own loop
   // may be busy elsewhere, waiting out the call on a phone, and look at the job only when the call has ended, docs/UX.md F6)
@@ -1836,6 +1837,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       else console.log(`the story's name: ${D.length ? `fell once, as the first frame resolved ("${D[0].text}")` : 'not shown, as a case taken up later'}`);
     }
   }
+  { const over = await require('./finder_clear').report(p).catch(() => []); console.log(`words over the finder's middle: ${over.length ? JSON.stringify(over) : 'none'}`);
+    for (const x of over) errors.push(`frame ${x.f}, ${x.beat}: a ${x.kind} over the finder's middle third, where the subject is framed ("${x.words}")`); }
   // (and a first-time player is never left with nothing on the screen to read, do or watch for more than BLANK_MAX of the
   // game's seconds, default 5: the owner's bar, a goal always on screen and no dead moment. The baseline, every frame on
   // both screens with a toast counted as a line said, had one stretch over 3 s: frame 5's flight, 3.2 s, the film coming in)
