@@ -17,10 +17,9 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const ROOT = path.join(__dirname, '..');
 const MAP = process.env.MAP || 'shibuya';
-// what the baked values are computed from: the packs the set-up reads them from, the scene (its ground: a deck runs where it is
-// above the ground drawn under it, the walk's lines lie on it), and the set-up's BAKE_V. (The scene was left out until December
-// 2026: inland-smooth moved the river banks in scene.bin, a merge of main brought back main's setup.bin baked on the old banks,
-// and --check passed it, the packs and BAKE_V the same; mem's --compare on the runners found it, 75 deck runs against 76.)
+// what the baked values are computed from: the packs the set-up reads them from, the scene (its ground and its banks:
+// pipeline/inland.py levelled the river's banks in scene.bin and the decks' plan came out a run short of the bake, which
+// --check, hashing the three packs alone, passed: main's run 1739, issue 315), and the set-up's BAKE_V
 const PACKS = ['game.bin', 'buildings.bin', 'landmarks.bin', 'scene.bin'];
 // the two places a bake is read from: the whole map (a desktop) and a phone's district (d/, pipeline/district.py)
 const KINDS = [{ name: 'map', dir: `web/data/${MAP}`, size: '1440x900', phone: false }, { name: 'district', dir: `web/data/${MAP}/d`, size: '390x844', phone: true }];

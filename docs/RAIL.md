@@ -389,6 +389,14 @@ at a platform. Each platform of the trains' data (`G.trains.platforms`, its ring
 3.5 m a side for its tracks, and the light is 0.65 of the car's colour. The street lamps' light (`world.js` `streetLit`)
 was tried first and is the wrong one: warm, and strong on a viaduct, it turned the cars orange.
 
+After dark a train's lit windows are the brightest thing on its side, brighter than its steel under the platform's
+lights. Once the steel took the platform's light, the windows had come down to its grey: the saloon's exposure was 0.62,
+set when the glass read as flat near-white panels with nothing in them. The saloon has its benches, people and straps
+now, and its exposure is 1.35 (`trains.js` `S_EXPO`, every saloon). `tools/saloon_window.sh` measures it at night along
+the cars of a train held at the Yamanote island. It masks the windows and the stainless side in the frame and reads their
+light before the screen's tone mapping (`tools/saloon_window.js`). The windows are 2.8 times the steel on a desktop and
+1.7 times on a phone's lean tier (1.07 and 0.82 at 0.62). It fails under 1.5.
+
 A standing train's face on a phone's lean tier was a black block with a flat orange bar. The lean tier had the plain lit
 panel for the destination display, and its head lamps' glow was a fixed 0.9 m: from a platform, a disc a metre and a
 half across over the face. The lean tier now has the display's picture (0.2 MB), and the glow is as wide on the screen at

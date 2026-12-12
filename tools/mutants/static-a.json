@@ -102,8 +102,20 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "const BAKE_V = 2, bakeQ",
-    "new": "const BAKE_V = 3, bakeQ"
+    "old": "const BAKE_V = 3, bakeQ",
+    "new": "const BAKE_V = 4, bakeQ"
+   }
+  ]
+ },
+ {
+  "name": "static.bake_scene",
+  "check": "static/bake",
+  "why": "the bake's inputs without the scene: a scene changed under it (the river's banks levelled) and the bake stale against it, which --check passed (main's run 1739, issue 315)",
+  "edits": [
+   {
+    "file": "tools/bake_setup.js",
+    "old": "const PACKS = ['game.bin', 'buildings.bin', 'landmarks.bin', 'scene.bin'];",
+    "new": "const PACKS = ['game.bin', 'buildings.bin', 'landmarks.bin'];"
    }
   ]
  },
@@ -336,13 +348,6 @@
     "new": "? stepped().down : 0;"
    }
   ]
- },
- {
-  "name": "static.bake_scene",
-  "check": "static/bake",
-  "why": "the scene's ground changed (a river bank moved, scene.bin) and setup.bin kept from before it: the decks' runs and the walk's lines the page reads are of the old ground (inland-smooth's merge, December 2026)",
-  "run": "f=web/data/shibuya/scene.bin; t=$(mktemp); cp $f $t; printf x >> $f; node tools/bake_setup.js --check; s=$?; cp $t $f; rm -f $t; exit $s",
-  "expect": "web/data/shibuya/setup.bin is stale"
  },
  {
   "name": "static.bake_code",
