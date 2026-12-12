@@ -277,15 +277,17 @@ def where(src, off):
     return lo + 1
 
 
-def reach(path, was, fns):
+def reach(path, was, fns, mains_apart=True):
     """Whether what changed in a file since a pass can alter the check that passed: (reaches, why).
-    `was` is the blob the check read, `fns` the functions of it the check ran or did not (None: not known)."""
+    `was` is the blob the check read, `fns` the functions of it the check ran or did not (None: not known).
+    mains_apart=False: main's lines count as any other (a bake: tools/bake_setup.js, whose output main's own checks
+    must never be the first to see)."""
     now = blob_id(path)
     if was == 'missing':
         return True, f'{path} is there now (the page asked for it and did not get it)'
     if now == 'missing':
         return True, f'{path} is gone'
-    main = (git('rev-parse', '-q', '--verify', f'origin/main:{path}') or b'').decode().strip()
+    main = (git('rev-parse', '-q', '--verify', f'origin/main:{path}') or b'').decode().strip() if mains_apart else ''
     if main == now:
         return False, f'{path}: main\'s, as main has it'
     old_data, now_data = git('cat-file', 'blob', was), open(os.path.join(ROOT, path), 'rb').read()
@@ -580,6 +582,17 @@ def hit(target, c):
 
 def main(a):
     cmd = a[0] if a else ''
+    if cmd == 'bake':   # <record.json>: whether the code a bake ran has changed since, where it ran (tools/bake_setup.js --check)
+        bad = 0
+        for kind, files in json.load(open(a[1])).items():
+            for path, r in sorted(files.items()):
+                if blob_id(path) == r['blob']:
+                    continue
+                ok, why = reach(path, r['blob'], [list(f) for f in r['fns']], mains_apart=False)
+                if ok:
+                    bad += 1
+                    print(f'FAIL bake    {kind}: the set-up\'s code changed since its bake: {why}')
+        return 1 if bad else 0
     if cmd == 'users':
         f = os.path.normpath(a[1])
         print(' '.join(t for t in HARNESS if not re.search(r'\d$', t) and f in closure(HARNESS[t])))
