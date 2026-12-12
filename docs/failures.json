@@ -820,7 +820,11 @@
     "last": "d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them, doors, benches, partitions, poles, straps and rac"
    },
    "relapses": 3,
-   "open_relapses": 3
+   "open_relapses": 0,
+   "closed": {
+    "at": "2026-12-12",
+    "why": "The phone's frame 5, 262.1 to 264.1 MB over 262 at its opening beats, ten failures on main from 9 to 11 December (the same cause under the beats 5-flight and 5-flight-lift too): a play from the title still holds frame 4's set there, the 9 December rail added 4 to 6 MB, and the crowd's characters nobody draws held 6 to 8 MB more. phone-budget (c6ac2d02, issue 314) lets those go sooner on a phone and counts the budget with the crowd's share apart; main's budget has passed every run since. Frame 5 measured from a kept case at main 2bb54049: 242.8 of 262 with the crowd apart."
+   }
   },
   {
    "step": "gl",
@@ -995,7 +999,11 @@
     "last": "f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in three dimensions; frame 5's desktop budget set as"
    },
    "relapses": 7,
-   "open_relapses": 7
+   "open_relapses": 0,
+   "closed": {
+    "at": "2026-12-12",
+    "why": "The desktop's frame 5 at the flight, eight failures on main from 27 to 29 November, the seven relapses among them; f5-mem (f077f1ce: the near crowd picked by the lens's distance in three dimensions, frame 5's desktop budget set again) and none since in a story or budget shard. Its phone twin is the budget cluster beside it."
+   }
   },
   {
    "step": "mem",

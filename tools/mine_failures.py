@@ -326,13 +326,13 @@ def markdown(o):
         fx = c.get('fix')
         fixed = '' if not c['on_main'] else (f"{fx['passed']} ({fx['commits']} commits; last: {md(fx['last'][:70])})" + (f"; **relapsed {c['relapses']} times on main**" if c.get('relapses') else '') if fx else '**not yet on main**')
         if c.get('closed'):
-            fixed += f"; closed {c['closed']['at']}, no cause to fix (docs/failures_closed.json)"
+            fixed += f"; closed {c['closed']['at']}, nothing left to fix (docs/failures_closed.json)"
         elif c.get('reopened'):
             fixed += f"; **failed again after it was closed on {c['reopened']}**"
         L.append(f"| `{c['step']}` | {md(c['signature'][:110])} | {c['n']} | {c['flaky']} | {', '.join(c['shards'][:4])} | {c['branches']} | {c['on_main']} | {c['last'][:10]} | {fixed} |")
     shut = [c for c in o['clusters'] if c.get('closed')]
     if shut:
-        L += ['', '## Closed without a cause to fix', '', 'Looked into, no failure since, nothing to change '
+        L += ['', '## Closed: looked into, nothing left to fix', '', 'No failure since, nothing to change '
               '(`docs/failures_closed.json`); a failure after the day reopens it.', '', '| Step | Cause | Closed | Why |', '|---|---|---|---|']
         for c in shut:
             L.append(f"| `{c['step']}` | {md(c['signature'][:110])} | {c['closed']['at']} | {md(c['closed']['why'])} |")

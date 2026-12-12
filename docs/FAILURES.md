@@ -84,15 +84,15 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `storyp` | storyp error: frame N: the camera waited N s of the job for the office's call | 10 | 1 | storyp | 4 | 7 | 2026-11-29 | 256f685455 (5 commits; last: 256f6854 Merge f6-phone: frame 1's checks read in the page what a busy) |
 | `type` | type type N font sizes under the floor, N px for words and N for what is read | 10 | 0 | static | 6 | 0 | 2026-12-06 |  |
 | `ride` | ride the walk's purse on NxN: no button N on the bar to be seen | 10 | 0 | ride3 | 5 | 3 | 2026-12-05 | 6bb7950471 (17 commits; last: 6bb79504 Merge purse-red: main's ride3 green again, the purse's harnes) |
-| `budget` | budget frame N: GPU memory, MB N over N at N-said-go-call-the-office | 10 | 0 | budget | 1 | 10 | 2026-12-11 | d6ab10cbd1 (40 commits; last: d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them,); **relapsed 3 times on main** |
+| `budget` | budget frame N: GPU memory, MB N over N at N-said-go-call-the-office | 10 | 0 | budget | 1 | 10 | 2026-12-11 | d6ab10cbd1 (40 commits; last: d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them,); **relapsed 3 times on main**; closed 2026-12-12, nothing left to fix (docs/failures_closed.json) |
 | `gl` | gl | 9 | 0 | gl | 1 | 9 | 2026-11-17 | b398f9ad8e (7 commits; last: b398f9ad Merge main-green-2: a mustered walker leaves the scramble's c); **relapsed 3 times on main** |
 | `story` | story stuck | 9 | 0 | story | 1 | 9 | 2026-11-16 | f6bd91b3f8 (24 commits; last: f6bd91b3 Merge story-pace: whole frames only for a still and the shutt) |
 | `astc` | astc PATH: Error: page.evaluate: InvalidStateError: The source image could not be decoded. | 9 | 0 | astc | 1 | 9 | 2026-11-16 | 58407fb59e (6 commits; last: 58407fb5 Merge main-green: walkers keep off a footway through a wall, ) |
-| `storyl` | storyl page: loaded again at N s: / | 9 | 0 | storyl | 1 | 9 | 2026-11-24 | 0fbe98f062 (23 commits; last: 0fbe98f0 Merge mac-live-load: a live host read twice, cold and again (); **relapsed 7 times on main**; closed 2026-12-12, no cause to fix (docs/failures_closed.json) |
+| `storyl` | storyl page: loaded again at N s: / | 9 | 0 | storyl | 1 | 9 | 2026-11-24 | 0fbe98f062 (23 commits; last: 0fbe98f0 Merge mac-live-load: a live host read twice, cold and again (); **relapsed 7 times on main**; closed 2026-12-12, nothing left to fix (docs/failures_closed.json) |
 | `gl` | gl as a N-unit GPU: load and title: counted N as it compiled, linked with N, in MeshStanda | 9 | 0 | gl | 1 | 9 | 2026-11-23 | b3388f0e18 (5 commits; last: b3388f0e Merge fix-batch-190: a batch's two textures counted among a p) |
 | `walk` | walk NxN, its third part: pursuits: no taxi on the move to set your car behind | 9 | 4 | walk4 | 7 | 0 | 2026-12-11 |  |
 | `story` | story the last card was not reached | 8 | 0 | story | 2 | 7 | 2026-11-18 | b08d303f74 (14 commits; last: b08d303f Merge claude/vigilant-edison-f2a3xw: tools/heli_flight.js's f); **relapsed 2 times on main** |
-| `story` | story frame N: GPU memory, MB N over N at N-flight | 8 | 0 | story | 1 | 8 | 2026-11-29 | f077f1ce38 (4 commits; last: f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in); **relapsed 7 times on main** |
+| `story` | story frame N: GPU memory, MB N over N at N-flight | 8 | 0 | story | 1 | 8 | 2026-11-29 | f077f1ce38 (4 commits; last: f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in); **relapsed 7 times on main**; closed 2026-12-12, nothing left to fix (docs/failures_closed.json) |
 | `mem` | mem N of N frames over the caps: Ns N ms: draws N programs new to the screen | 8 | 1 | mem | 7 | 1 | 2026-11-30 | 61e676d815 (20 commits; last: 61e676d8 Merge red817: the guide counts a point of his way he has gone) |
 | `walk` | walk NxN: a fare: nobody hailed | 8 | 0 | walk2 | 3 | 6 | 2026-12-09 | 55667d79e9 (8 commits; last: 55667d79 Merge rail-cars: the cars' LED destinations in their own lamp); **relapsed 4 times on main** |
 | `walk` | walk NxN, its third part: the shop board on the walk: standing true, moved when walked thr | 8 | 2 | walk4 | 6 | 3 | 2026-12-06 | 0d6ba0d954 (15 commits; last: 0d6ba0d9 Merge main-red-7: main's walk2 red at 05f310f5, cause by caus) |
@@ -125,13 +125,15 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `guide` | guide fN-own-overtake | 5 | 0 | guide3 | 4 | 2 | 2026-11-30 | c1371376f7 (7 commits; last: c1371376 Merge chip-face: marks over people go at once in a talk; the ) |
 | `ride` | ride from N, N: pick-up N, N, waiting after N s, stopped at N, N | 5 | 2 | ride2 | 5 | 0 | 2026-12-04 |  |
 
-## Closed without a cause to fix
+## Closed: looked into, nothing left to fix
 
-Looked into, no failure since, nothing to change (`docs/failures_closed.json`); a failure after the day reopens it.
+No failure since, nothing to change (`docs/failures_closed.json`); a failure after the day reopens it.
 
 | Step | Cause | Closed | Why |
 |---|---|---|---|
+| `budget` | budget frame N: GPU memory, MB N over N at N-said-go-call-the-office | 2026-12-12 | The phone's frame 5, 262.1 to 264.1 MB over 262 at its opening beats, ten failures on main from 9 to 11 December (the same cause under the beats 5-flight and 5-flight-lift too): a play from the title still holds frame 4's set there, the 9 December rail added 4 to 6 MB, and the crowd's characters nobody draws held 6 to 8 MB more. phone-budget (c6ac2d02, issue 314) lets those go sooner on a phone and counts the budget with the crowd's share apart; main's budget has passed every run since. Frame 5 measured from a kept case at main 2bb54049: 242.8 of 262 with the crowd apart. |
 | `storyl` | storyl page: loaded again at N s: / | 2026-12-12 | Nine failures on main, 22 to 24 November, none since: no failed story or budget shard from 1 December and no passed story shard from 8 December logs a page loaded again, and main's two storyl failures since were other causes (frame 3's second print, the guide's film). The bare path is a plain location.reload(), and unasked, 1189 s into the losing branches on llvmpipe, it reads as web/glcare.js giving up a WebGL context that did not come back in 8 s: the renderer's memory late in a long play. Inferred from the code; the November logs were not read again. |
+| `story` | story frame N: GPU memory, MB N over N at N-flight | 2026-12-12 | The desktop's frame 5 at the flight, eight failures on main from 27 to 29 November, the seven relapses among them; f5-mem (f077f1ce: the near crowd picked by the lens's distance in three dimensions, frame 5's desktop budget set again) and none since in a story or budget shard. Its phone twin is the budget cluster beside it. |
 
 ## The latest flakes
 
