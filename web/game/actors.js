@@ -3682,8 +3682,12 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     const queuedOn = o => { const f = o.front; return !!(f && f.line >= 0 && (f.v || 0) < ROOM_V && Math.hypot(f.x - o.x, f.y - o.y) - o.half - f.half < Math.min(ROOM_MAX, o.v * ROOM_T) + 7); };
     const roomOn = o => ((o.v || 0) > ROOM_V && !stopsOn(o) && !queuedOn(o) ? Math.min(ROOM_MAX, o.v * ROOM_T) : 0);
     function room(c, e) {
-      const m = e.m, ml = net.L[m.line], out = m.end === 0 ? 1 : -1, two = JN.lanesOf(ml) > 1, ln = c.ln && e.lanes.includes(c.ln) ? c.ln : 0;
+      // (a lane apart only where the way out holds two cars' room: on a shorter piece the cars stand where the next line has
+      // them, whatever lane they came in by. Lane-blind there, a car was let into the box of 800 with one standing at 803's
+      // red in the other lane of the 7.6 m between, and stood with its tail in the box behind it, tools/box_full.js)
+      const m = e.m, ml = net.L[m.line], out = m.end === 0 ? 1 : -1, ln = c.ln && e.lanes.includes(c.ln) ? c.ln : 0;
       let free = JN.reach(e), need = 2 * c.half + 2.5, by = null, byIn = null;
+      const two = JN.lanesOf(ml) > 1 && free >= 2 * need;
       const on = greenOn(e, c);
       for (const j of onLine.get(m.line) || []) {
         const o = C[j];
@@ -3710,7 +3714,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         }
         li = nx[0]; end = 1 - nx[1]; base += l2.len;
       }
-      const ok = free >= Math.min(need, reach - 1);
+      // (the room the cars already in the box for this way out will take comes off first; only this car's own need is eased
+      // where the way out is shorter than a car: eased whole, at 800 a second car was let in behind one still crossing the
+      // box to the 7.6 m before 803's red, and stood with its tail in the box, tools/box_full.js)
+      const own = 2 * c.half + 2.5, ok = free - (need - own) >= Math.min(own, reach - 1);
       if (!ok) c.roomBy = by || byIn; // (the car the room waits on: the traffic's graph of who waits on whom, knots)
       return ok;
     }

@@ -1,0 +1,71 @@
+// A junction lets no car into its box unless its exit holds it (issue 224's box rule, the gridlock family): a staged
+// check. For each way out of junction J onto a short piece that ends at another junction's signalled line (a pair of
+// close junctions, like the Scramble's 801 into 800), that next line is held at red for SECS of the world, so its queue
+// fills the short piece; then no car of J's traffic may stand inside J's box behind it, nor wait in it for room there.
+// Cars let into a box with no room beyond held the boxes round Shibuya 150 s (803's bus, roads' "vehicles stood 150 s").
+//   python3 -m http.server 8800 --directory web &
+//   xvfb-run -a node tools/box_full.js [junctions=801] [seconds=150]      (LIMIT=2: car-seconds in the box allowed a case)
+const { chromium } = require('playwright');
+const { startPlay } = require('./start_play');
+const { pinClock } = require('./pin_clock');
+const [,, IDS = '801', SECS = '150'] = process.argv;
+const LIMIT = +(process.env.LIMIT || 2);
+(async () => {
+  process.env.GAME_TIME = process.env.GAME_TIME || '17:57';
+  const b = await chromium.launch({ headless: !process.env.DISPLAY, args: process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await b.newPage({ viewport: { width: 640, height: 400 } });
+  let bad = 0;
+  p.on('pageerror', e => { bad++; console.log('pageerror', String(e).slice(0, 300)); });
+  await p.addInitScript(() => { try { localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); } catch (e) { /* storage blocked */ } });
+  await pinClock(p, 'shibuya');
+  await p.goto(`http://localhost:${process.env.PORT || 8800}/?walk=1`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.waitForFunction('window.__game && window.__game.cars && window.__game.junctions', null, { timeout: 600000, polling: 500 });
+  await p.evaluate(async () => { const g = window.__game; g.hold(true, true); await g.ways.build(); if (g.lateReady) await g.lateReady(); });
+  await startPlay(p);
+  const r = await p.evaluate(async ([IDS, SECS]) => {
+    const g = window.__game, JN = g.junctions, L = g.roadNet.L, out = [];
+    for (const id of IDS.split(',')) {
+      const j = JN.J.find(x => String(x.id) === id);
+      if (!j) { out.push({ err: `no junction ${id}` }); continue; }
+      const cases = [];
+      for (const a of j.arms) if (a.in) for (const e of JN.exits(a)) {
+        const a2 = JN.armBy(e.m.line, 1 - e.m.end);
+        if (!a2 || !a2.in || !a2.j.sig || a2.j === j || JN.reach(e) > 30) continue;
+        if (!cases.some(c => c.e.m.line === e.m.line && c.e.m.end === e.m.end)) cases.push({ a, e, a2 });
+      }
+      for (const { e, a2 } of cases) {
+        // (the next line's red: whichever of its junction's phases shows that arm red, held there)
+        const j2 = a2.j, keep = { ph: j2.ph, st: j2.st, t: j2.t };
+        let ph = null; for (const k of [0, 1, 2, 3]) { j2.ph = k; j2.st = 'g'; if (JN.light(a2) === 'r') { ph = k; break; } }
+        Object.assign(j2, keep);
+        if (ph == null) { out.push({ id, exit: e.m.i, skip: `no phase of ${j2.id} shows its arm ${a2.i} red` }); continue; }
+        g.hopTo(j.x + 50, j.y + 50, g.player.z, 'the kerb'); g.advance(5);
+        const hold = () => { j2.ph = ph; j2.st = 'g'; j2.t = 0; };
+        let boxS = 0, came = 0, worst = '', seen = new Set(), queued = 0;
+        const inBox = c => (c.mv && c.mv.j === j && c.mv.e === e && c.line !== e.m.line && (c.line !== c.mv.a.line || (c.toLine != null && c.toLine < 0))) || // (let in and over its own line)
+          (c.line === e.m.line && (e.m.end ? L[c.line].len - c.s : c.s) < (e.m.back || 0) - 0.5 + c.half);
+        for (let t = 0; t < SECS; t += 0.5) {
+          hold(); g.advance(0.5); hold();
+          let q = 0;
+          for (const c of g.cars.live) {
+            if (c.line === e.m.line && Math.sign(c.dir) === (e.m.end ? -1 : 1)) { q++; if (!seen.has(c)) { seen.add(c); came++; } }
+            if ((c.v || 0) < 0.3 && inBox(c) && t > 20) { boxS += 0.5; if (!worst) worst = `${t}s a ${c.bus ? 'bus' : 'car'} at ${c.x.toFixed(1)},${c.y.toFixed(1)} why ${c.why}${c.front ? ` behind one ${c.front.why}` : ''}`; }
+          }
+          queued = Math.max(queued, q);
+        }
+        out.push({ id, from: e.m.i, to: `${j2.id} arm ${a2.i}`, reach: +JN.reach(e).toFixed(1), came, queued, boxS, worst });
+        g.advance(30); // (the held line let go: the queue away before the next case)
+      }
+    }
+    return out;
+  }, [IDS, +SECS]);
+  for (const o of r) {
+    if (o.err || o.skip) { console.log(`  ${o.err || o.skip}`); continue; }
+    const ok = o.boxS <= LIMIT;
+    if (!ok) bad++;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} junction ${o.id} out by its arm ${o.from} (${o.reach} m to ${o.to}, held red): ${o.queued} at most on the piece, ${o.came} came; ${o.boxS} car-s stood in ${o.id}'s box${o.worst ? ' (first: ' + o.worst + ')' : ''}`);
+  }
+  console.log(bad ? 'FAIL' : `ok   no car let into a box its exit could not hold`);
+  await b.close();
+  process.exit(bad ? 1 : 0);
+})();
