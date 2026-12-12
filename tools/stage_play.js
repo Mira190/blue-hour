@@ -80,14 +80,14 @@ const ok = m => console.log('ok  ', m);
       await p.waitForTimeout(400);
       if (phone) await p.touchscreen.tap(W.w / 2, W.h * 0.3); else await p.keyboard.press('Space');
       await held; await frames(2);
-      const H = await G(() => { const B = window.__game.pastimes.busk.notes; return Object.assign({}, window.__held, { t: B ? B.t : [], got: B ? B.got : [] }); });
+      const H = await G(() => { const B = window.__game.pastimes.busk.notes; return Object.assign({}, window.__held, { t: B ? B.t : [], got: B ? B.got : [], last: B ? B.last : null }); });
       if (!(H.tap > H.at + 150 && H.tap < H.at + 1000) || H.song == null) { ok(`(a press while held: the press fell outside the hold, try ${tr + 1}; again on a later note)`); continue; }
       // (where the press was made on the song's clock, from its own stamp: a note there must be sung; none there, the
       // press was off its note, as a person's can be, and it is made again)
       const at = H.song + (H.tap - H.at) / 1000;
       let k = -1; H.t.forEach((t, j) => { if (k < 0 || Math.abs(t - at) < Math.abs(H.t[k] - at)) k = j; });
       if (k < 0 || Math.abs(H.t[k] - at) > 0.12) { ok(`(a press while held: made ${k < 0 ? '?' : ((at - H.t[k]) * 1000).toFixed(0)} ms off a note, try ${tr + 1}; again)`); continue; }
-      if (!H.got[k]) fail(`a press while the page is held a second: the note pressed for (${((at - H.t[k]) * 1000).toFixed(0)} ms off it, ${((H.tap - H.at) / 1000).toFixed(2)} s into the hold) was not sung: judged when the page got to it, not at the press's own time`);
+      if (!H.got[k]) fail(`a press while the page is held a second: the note pressed for (${((at - H.t[k]) * 1000).toFixed(0)} ms off it, ${((H.tap - H.at) / 1000).toFixed(2)} s into the hold) was not sung: judged when the page got to it, not at the press's own time (the note at ${H.t[k].toFixed(3)}; the game's press: ${JSON.stringify(H.last)}; the hold ${JSON.stringify({ at: H.at, tap: H.tap, song: H.song })})`);
       else ok(`a press while the page is held: pressed ${((H.tap - H.at) / 1000).toFixed(2)} s into a hold of 1.1 s, ${((at - H.t[k]) * 1000).toFixed(0)} ms off its note, the note sung`);
       return { pressed: 1, sung: H.got[k] ? 1 : 0 };
     }
