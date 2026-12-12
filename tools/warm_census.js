@@ -58,7 +58,7 @@ const phone = kind === 'phone', AFTER = +(process.env.AFTER || 60) * 1000, TITLE
   console.log('  names with more than one program before the first frame:');
   for (const [n, l] of Object.entries(by).filter(([, l]) => l.length > 1).sort((a, b) => b[1].length - a[1].length).slice(0, 12)) {
     const parts = l.map(q => q.key.split(',')); const diff = new Set();
-    for (let i = 0; i < Math.max(...parts.map(x => x.length)); i++) { const v = new Set(parts.map(x => x[i])); if (v.size > 1) diff.add(i); }
+    for (let i = 0; i < parts.reduce((m, x) => Math.max(m, x.length), 0); i++) { const v = new Set(parts.map(x => x[i])); if (v.size > 1) diff.add(i); }
     console.log(`    ${n} x${l.length}: key parts that differ at ${[...diff].slice(0, 8).join(', ')}${l.some(q => q.useAt == null) ? ` (${l.filter(q => q.useAt == null).length} not drawn)` : ''}`);
   }
   if (out) fs.writeFileSync(out, JSON.stringify(r, null, 1));
