@@ -1,0 +1,32 @@
+{
+ "cell_m": [
+  0.5,
+  1.4
+ ],
+ "cell_px": [
+  72,
+  200
+ ],
+ "views": [
+  "front",
+  "three-quarter",
+  "back"
+ ],
+ "cast": [
+  "R_Female_Adult_08_f016",
+  "R_Business_Male_06_m017",
+  "R_Business_Female_01_f011",
+  "R_Male_Adult_06",
+  "R_Female_Adult_13_f016",
+  "R_Male_Adult_02_m017"
+ ],
+ "head_m": [
+  1.07,
+  1.17,
+  1.07,
+  1.17,
+  1.07,
+  1.17
+ ],
+ "note": "the seated people of the trains' saloons, baked by tools/bake_saloon_people.js and .py from the Rocketbox crowd (MIT, assets/people/LICENSE-Rocketbox.txt): a row a view, a column a person"
+}

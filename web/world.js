@@ -871,6 +871,11 @@ vec3 steepRock(vec3 c, float k) {
   const BUILDING_SRC = { mapped: 0, survey: 0, reference: 0, verified: 0, plateau: 0, plateau_lod1: 0, lidar: 0, bdtopo: 0, '3dbag': 0, floors: 1, ml: 2, estimate: 2, typical: 2, parametric: 3 };
   async function create(D, renderer, { onMsg = () => {}, small = Math.min(innerWidth, innerHeight) < 700, shadow = 0, game = false, nearCars = 0, groundAt = null, groundNear = 1000 } = {}) {
     const { B, P, LM, T } = D, scene = D.scene, loadMsg = onMsg;
+    // the water's edge's and the parks' pictures asked for at once: they were asked for where each is used, a third of the
+    // way through the build, and a phone at 4G stood on the plate's one line for the shore's download (tools/plate_watch.js)
+    const picOf = f => new Promise(res => new THREE.TextureLoader().load(D.DATA + f, res, undefined, () => res(null)));
+    const shoreP = scene.shore ? picOf(scene.shore.file) : null;
+    const woodsP = scene.woods && new URLSearchParams(location.search).get('woods') !== 'off' ? picOf(scene.woods.file) : null;
     // the mapped lamps, benches and trees out of the carriageways, before any of them is drawn (streets.js)
     if (window.OEStreets) OEStreets.tidy(D);
     // the street lights' light (night.js), which the ground, the piers and the walls add to what they reflect
@@ -1139,7 +1144,7 @@ vec3 steepRock(vec3 c, float k) {
     await painted();
     let shoreTex = null, Q = null;
     if (scene.shore) {
-      shoreTex = await new Promise(res => texLoader.load(D.DATA + scene.shore.file, res, undefined, () => res(null)));
+      shoreTex = await shoreP;
       if (shoreTex) { shoreTex.colorSpace = THREE.NoColorSpace; shoreTex.generateMipmaps = false; shoreTex.minFilter = THREE.LinearFilter; shoreTex.flipY = false; }
       if (shoreTex && window.OEQuays && new URLSearchParams(location.search).get('quays') !== 'off') try { // ?quays=off: without, to compare
         const sh = scene.shore, img = shoreTex.image, cv = document.createElement('canvas');
@@ -1203,7 +1208,7 @@ vec3 steepRock(vec3 c, float k) {
     await painted();
     let woodsTex = null;
     if (scene.woods && new URLSearchParams(location.search).get('woods') !== 'off') { // ?woods=off: without, to compare
-      woodsTex = await new Promise(res => texLoader.load(D.DATA + scene.woods.file, res, undefined, () => res(null)));
+      woodsTex = await woodsP;
       if (woodsTex) { woodsTex.colorSpace = THREE.NoColorSpace; woodsTex.flipY = false; woodsTex.generateMipmaps = false; woodsTex.minFilter = THREE.LinearFilter; }
     }
     const WOODS = woodsTex && { tex: { value: woodsTex }, box: { value: new THREE.Vector4(scene.woods.x0, scene.woods.y1, scene.woods.nx * scene.woods.cell, scene.woods.ny * scene.woods.cell) } };
@@ -1521,6 +1526,9 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
         g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(P.length), 3));
       }
       g.setIndex(idx);
+      // (its plan, kept: the blocks it drew whole and which of their edges' points it kept, from which the game's walk reads
+      // the ground as drawn without a copy of its triangles, nav.js drawnGround)
+      g.userData.lod = { cols, rows, blocks: Int32Array.from(blocks), used };
     }
     function tileGeometry(t, Tg, eps = 0) {
       const F = scene.worldFrame, x0 = Math.max(t.x0, F.x[0]), x1 = Math.min(t.x1, F.x[1]), y0 = Math.max(t.y0, F.y[0]), y1 = Math.min(t.y1, F.y[1]);
@@ -1811,7 +1819,10 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     const water = sea ? sea.mesh : new THREE.Mesh(waterGeo, waterMat);
     water.receiveShadow = true;
     // past the frame's edge where it is open water, the sea carries on to the horizon (edgeHaze)
-    const seaTex = await seaLoad;
+    // (a picture still on its way is said so: the build waits on the network here, and a phone at 4G stood seconds on the
+    // step's own line, which read as work that had stopped)
+    const onWay = async (p, f) => { let done = false; p.then(() => { done = true; }, () => { done = true; }); await null; if (!done) loadMsg(tr('world.load.pictures', null, 'Downloading the pictures of the sea and the land beyond'), f, tr('world.stage.downloading', null, 'Downloading')); return p; };
+    const seaTex = await onWay(seaLoad, 0.47);
     if (seaTex) {
       const so = { value: seaTex };
       for (const m of [water.material, waterMat]) {
@@ -1822,7 +1833,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     }
     // the land past the frame, under its haze (farland.js); the sea over it is not drawn
     let far = null;
-    const farData = await farLoad;
+    const farData = await onWay(farLoad, 0.48);
     if (farData) try {
       far = OEFarLand.create(farData, { frame: scene.worldFrame, ground: D.ground, small, PG, PHOTO_GRADE, holes: outHoles });
       world.add(far.mesh);

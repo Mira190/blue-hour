@@ -129,7 +129,7 @@ window.OENav = (function () {
     const NC = window.OENavCells, { paveKey } = NC;
     const RC = D.navCells && D.navCells.grid === `${DSM.nx}x${DSM.ny}` ? NC.unpack(D.navCells, D.LM, strips) : NC.raster(D.LM, strips, DSM, NC.unwalkedOf(G));
     D.navCells = null;
-    const { solid0, tops, solidMeshes, paving, pavingHid, paveTri } = RC;
+    const { solid0, tops, solidMeshes, paving, pavingHid, paveTri, hidTri } = RC;
     const slabs = new Map();  // the same as solid0 for the strips' slabs alone (the collision world's boxes for them)
     const cellOf = (x, y) => {
       const c = Math.floor((x - x0) / DSM.cell), r = Math.floor((y1 - y) / DSM.cell);
@@ -1204,15 +1204,114 @@ window.OENav = (function () {
       // viaduct, and the guide walked in it on the level's floor; in a gap in the paving its floor less its lift, read
       // between the samples round it, was a centimetre or two off the ground drawn there, issue 258)
       if (drawn) { const t0 = tri, b = bare(x, y); tri = t0; const t = terrain(x, y), g = Math.max(top, b) - t; return l > 0 ? Math.max(l, g) : g; }
-      if (!inside && pavingHid && pavingHid.size) l = Math.max(l, hidLift(x, y));
+      // (a level not shown, before it has come or from afar: where its drawn floor is the walk's terrain, its patch
+      // (pipeline/hero_floor.py), what is drawn is the city's own ground, its tiles (bare) and the paving the level hides,
+      // and that is stood on until the level is shown, then the level's floor in the same frame. Stood on the level's floor
+      // before it was drawn, a walker at Dogenzaka and Miyamasu was 4 to 13 cm over the street in the first seconds on a
+      // phone: tools/tier_ground.js HERO=off. Only what is stood on: what is placed once (a deck's end, a machine) keeps
+      // the level's ground, terrain)
+      // (and where the city's own ground is what is drawn and stood on, out of the levels or in one not shown, its tiles as
+      // they are drawn: near the player the 5 m tiles simplified to within 5 cm (world.js gridLod), read from their own
+      // triangles, drawnAt. Read from the grid they were simplified from, a walker stood up to 5 cm over or under them)
+      if (!inside && !placing) {
+        const t0 = tri, t = terrain(x, y), b = bare(x, y), un = unshownPatch(x, y);
+        if (un || Math.abs(t - b) < 1e-4) { const d = drawnAt(x, y), base = d === null ? b : d; tri = t0; return base - t + hidPave(x, y, base); }
+        tri = t0;
+      }
+      if (!inside && pavingHid && pavingHid.size) l = Math.max(l, hidPave(x, y, null));
       return l;
+    }
+    // the city's ground tiles as drawn near the player (game.js fineTile hands each in as it is built, with whether it is
+    // shown now): its grid's points' heights and the plan its simplification drew it by (world.js gridLod: blocks drawn whole,
+    // as two triangles or a fan round a middle point through the points of their edges kept), so that the drawn top is read
+    // where it is without a copy of its triangles, a ninth of their size (a copy was 9 MB on a phone); drawnAt(x, y) the
+    // drawn top there, or null where no tile that is shown covers it (?drawnground=off: the grid, as it was:
+    // tools/tier_ground.js's counter-example)
+    const DRAWN_OFF = typeof location !== 'undefined' && /[?&]drawnground=off\b/.test(location.search), drawnTiles = new Map();
+    function drawnGround(key, geo, shown) {
+      const L = geo && geo.userData && geo.userData.lod, P = geo && geo.attributes.position;
+      if (DRAWN_OFF || !P || !P.count) { drawnTiles.delete(key); return; }
+      // (the grid's points: the plane's own, before a fan's middle points; cols and rows from the plan or from its spacing)
+      let cols, rows;
+      if (L) { cols = L.cols; rows = L.rows; } else { const dx = P.getX(1) - P.getX(0); cols = Math.round(Math.abs((P.getX(P.count - 1) - P.getX(0)) / dx)); rows = P.count / (cols + 1) - 1; }
+      const C = cols + 1, h = new Float32Array(C * (rows + 1));
+      for (let i = 0; i < h.length; i++) h[i] = P.getY(i);
+      const X0 = P.getX(0), Y0 = -P.getZ(0), DX = P.getX(1) - X0, DY = -P.getZ(C) - Y0;
+      // (each cell's block, 0 for a cell drawn as two triangles of its own; a block as [c0, r0, s, its edge's points...])
+      const cell = new Uint16Array(cols * rows), blocks = [null];
+      if (L) for (let k = 0; k < L.blocks.length; k += 3) {
+        const c0 = L.blocks[k], r0 = L.blocks[k + 1], s = L.blocks[k + 2], id = (c, r) => r * C + c, loop = [], used = L.used;
+        for (let r = 0; r < s; r++) if (r === 0 || used[id(c0, r0 + r)]) loop.push(id(c0, r0 + r));
+        for (let c = 0; c < s; c++) if (c === 0 || used[id(c0 + c, r0 + s)]) loop.push(id(c0 + c, r0 + s));
+        for (let r = s; r > 0; r--) if (r === s || used[id(c0 + s, r0 + r)]) loop.push(id(c0 + s, r0 + r));
+        for (let c = s; c > 0; c--) if (c === s || used[id(c0 + c, r0)]) loop.push(id(c0 + c, r0));
+        const b = blocks.length;
+        blocks.push(Int32Array.from([c0, r0, s, ...loop]));
+        for (let r = r0; r < r0 + s; r++) for (let c = c0; c < c0 + s; c++) cell[r * cols + c] = b;
+      }
+      drawnTiles.set(key, { X0, Y0, DX, DY, cols, rows, C, h, cell, blocks, shown, bytes: h.byteLength + cell.byteLength + blocks.reduce((m, q) => m + (q ? q.byteLength : 0), 0) });
+    }
+    // (the height over the triangle (a, b, d) of the tile's points at (u, v) in its grid's units, or null outside it)
+    function triUV(D, u, v, a, b, d, za, zb, zd) {
+      const C = D.C, ax = a % C, ay = (a - ax) / C, bx = b % C, by = (b - bx) / C, dx = d % C, dy = (d - dx) / C;
+      const den = (by - dy) * (ax - dx) + (dx - bx) * (ay - dy);
+      if (Math.abs(den) < 1e-12) return null;
+      const l1 = ((by - dy) * (u - dx) + (dx - bx) * (v - dy)) / den, l2 = ((dy - ay) * (u - dx) + (ax - dx) * (v - dy)) / den, l3 = 1 - l1 - l2;
+      return l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6 ? null : l1 * za + l2 * zb + l3 * zd;
+    }
+    function drawnAt(x, y) {
+      for (const D of drawnTiles.values()) {
+        const u = (x - D.X0) / D.DX, v = (y - D.Y0) / D.DY;
+        if (u < 0 || v < 0 || u > D.cols || v > D.rows || !D.shown()) continue;
+        const c = Math.min(D.cols - 1, Math.floor(u)), r = Math.min(D.rows - 1, Math.floor(v)), C = D.C, H = D.h, k = D.cell[r * D.cols + c];
+        // (as gridLod winds them: (c,r) (c,r+1) (c+1,r), then (c,r+1) (c+1,r+1) (c+1,r))
+        const quad = (a, b, e, d) => { const z = triUV(D, u, v, a, b, d, H[a], H[b], H[d]); return z !== null ? z : triUV(D, u, v, b, e, d, H[b], H[e], H[d]); };
+        if (!k) { const z = quad(r * C + c, (r + 1) * C + c, (r + 1) * C + c + 1, r * C + c + 1); if (z !== null) return z; continue; }
+        const B = D.blocks[k], c0 = B[0], r0 = B[1], s = B[2], n = B.length - 3;
+        if (n === 4) { const z = quad(B[3], B[4], B[5], B[6]); if (z !== null) return z; continue; }
+        // (a fan from its middle, at the mean of its corners: its place in the grid's units is the block's middle)
+        const m = { u: c0 + s / 2, v: r0 + s / 2 }, zm = (H[r0 * C + c0] + H[r0 * C + c0 + s] + H[(r0 + s) * C + c0] + H[(r0 + s) * C + c0 + s]) / 4;
+        for (let i = 0; i < n; i++) {
+          const p = B[3 + i], q = B[3 + (i + 1) % n], px = p % C, py = (p - px) / C, qx = q % C, qy = (q - qx) / C;
+          const den = (py - qy) * (m.u - qx) + (qx - px) * (m.v - qy);
+          if (Math.abs(den) < 1e-12) continue;
+          const l1 = ((py - qy) * (u - qx) + (qx - px) * (v - qy)) / den, l2 = ((qy - m.v) * (u - qx) + (m.u - qx) * (v - qy)) / den, l3 = 1 - l1 - l2;
+          if (l1 >= -1e-6 && l2 >= -1e-6 && l3 >= -1e-6) return l1 * zm + l2 * H[p] + l3 * H[q];
+        }
+      }
+      return null;
+    }
+    // (inside a hero level's circle, its patch over (x, y), and the level not shown. ?unshown=level: the level's floor stood
+    // on before it is drawn, as it was: tools/tier_ground.js's counter-example)
+    const UNSHOWN_LEVEL = typeof location !== 'undefined' && /[?&]unshown=level\b/.test(location.search);
+    // (placing: what the set-up lays once, the roads' and the footways' lines, the junctions, is laid on the levels' floors,
+    // shown or not, as what is placed once is: game.js, and tools/bake_setup.js bakes it so)
+    let placing = 0;
+    function unshownPatch(x, y) {
+      if (UNSHOWN_LEVEL || placing) return false;
+      for (const p of patches) {
+        if (!p.circle || p.circle.shown || x < p.x0 || y < p.y0 || x >= p.x1 || y >= p.y1) continue;
+        if (Math.hypot(x - p.circle.at[0], y - p.circle.at[1]) > p.circle.r) continue;
+        if (p.z[Math.floor((y - p.y0) / p.cell) * p.nx + Math.floor((x - p.x0) / p.cell)] !== -32768) return true;
+      }
+      return false;
+    }
+    // (the hidden paving over the ground base (the terrain if null) where it is drawn: its own triangles where they came,
+    // navcells.js hidTri, else between its cells, below)
+    function hidPave(x, y, base) {
+      if (!pavingHid || !pavingHid.size) return 0;
+      if (!hidTri) return hidLift(x, y, base);
+      const h = hidAt(x, y);
+      if (h === undefined) return 0;
+      const t = base === null ? terrain(x, y) : base;
+      return h > t && h < t + 0.5 ? h - t : 0;
     }
     // (read between the cells' middles, the ground's own height where there is none: a cell its edge only grazes took
     // the paving's height, and whoever stood half a metre off the city's Hachiko Square stood 12 cm in the air)
     const PV = NC.PAVE;
-    function hidLift(x, y) {
+    function hidLift(x, y, base = null) { // (base: the ground it is laid over, the terrain if not given)
       const u = x / PV - 0.5, v = y / PV - 0.5, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j;
-      let t = null, l = 0;
+      let t = base, l = 0;
       for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
         const ph = pavingHid.get((i + a + 32768) * 65536 + j + b + 32768);
         if (ph === undefined) continue;
@@ -1228,9 +1327,14 @@ window.OENav = (function () {
     function paveAt(x, y) {
       if (!paving.size) return undefined;
       if (!paveTri) return paving.get(paveKey(x, y));
-      const ids = paveTri.cells.get(paveKey(x, y));
+      return triAt(paveTri, x, y);
+    }
+    // (the paving a hero level hides, read the same way where it is drawn: the level not shown; undefined off it)
+    function hidAt(x, y) { return hidTri && hidTri.xyz.length ? triAt(hidTri, x, y) : undefined; }
+    function triAt(TT, x, y) {
+      const ids = TT.cells.get(paveKey(x, y));
       if (!ids) return undefined;
-      const P = paveTri.xyz;
+      const P = TT.xyz;
       let best = -Infinity;
       for (let n = 0; n < ids.length; n++) {
         const o = ids[n] * 9, ax = P[o], ay = P[o + 1], bx = P[o + 3], by = P[o + 4], cx = P[o + 6], cy = P[o + 7];
@@ -1633,7 +1737,7 @@ window.OENav = (function () {
     // (a guard rail in a circle of radius r between zlo and zhi: what a car set down at the kerb asks, game.js parkClear,
     // so that your car called to the kerb is not set down with a rail through it)
     const fenceHit = (x, y, r, zlo, zhi) => !!fence && fence.overlap(x, y, r, zlo, zhi);
-    const api = { addFences, setCamSolids, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, eyeGround, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
+    const api = { drawnGround, drawnAt, drawnTiles: () => [...drawnTiles.values()].map(D => [D.bytes, D.shown()]), placing(on) { placing = Math.max(0, placing + (on ? 1 : -1)); }, addFences, setCamSolids, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, eyeGround, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
     return api;
   }
   // a ceiling's cells from triangles [[x, y, z] x 3] (local metres) over the square (ax, ay) to + n * cell: each cell keeps the
