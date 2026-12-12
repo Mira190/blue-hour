@@ -404,6 +404,23 @@
   ]
  },
  {
+  "name": "guide.planter_top",
+  "check": "guide",
+  "part": "guide4",
+  "why": "a walked line's floor let jump the 0.7 m side of a planter as if a slope (route.js segOK RISE): the way from Hachiko to SKY's lift along the stone-blossom planters' top, 0.13 m from their edges, \"edge\" on the runners (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/route.js",
+    "old": "  const RISE = 0.35;",
+    "new": "  const RISE = 99;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "LEADS=f4-hachiko xvfb-run -a node tools/guide_way.js /tmp/mut-planter 1440x900",
+  "expect": "FAIL f4-hachiko-to-lift"
+ },
+ {
   "name": "clip.posts",
   "check": "clip",
   "why": "the crowd not kept out of lamp posts, trees and benches",
@@ -720,6 +737,21 @@
     "new": "      if (false) api.cars.near(x, y, 10, addCar, z);"
    }
   ]
+ },
+ {
+  "name": "mem.title_far_chain",
+  "check": "mem",
+  "why": "the far land's files fetched one after another again: the last came in seconds after the build reached it, and a phone's build stood on the download (4.6 s at Fast 4G, December 2026)",
+  "edits": [
+   {
+    "file": "web/farland.js",
+    "old": "blobP = fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null)), colP = img('far.jpg');",
+    "new": "blobP = metaP.then(() => fetch(DATA + 'far.png')).then(r => (r.ok ? r.blob() : null)), colP = blobP.then(() => img('far.jpg'));"
+   }
+  ],
+  "timeout": 1200,
+  "run": "TITLE_MAX=60 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
+  "expect": "the build stood [0-9.]+ s on a download"
  },
  {
   "name": "mem.first_use_pigeons",

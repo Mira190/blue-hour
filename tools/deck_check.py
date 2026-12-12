@@ -116,6 +116,23 @@ def main():
         m = B["b"][bi]
         c = P.centroid
         print(f"  solid {si} of {m[0] or m[6]} at {c.x:.0f}, {c.y:.0f}: {on:.0f} of {P.area:.0f} m2 on the carriageway, pieces {under} by it")
+    # and no pier of a raised solid stands in a road's way (stations.py ways_of: the carriageways a pier keeps off). A pier
+    # placed before a road was laid stays where it was: the bus terminal's lane under Mark City was cut at two piers and
+    # the game closed it (pipeline/bus_ways.py, December 2026). stations.py run again moves them
+    import stations
+    from shapely.geometry import Point
+    W = shapely.STRtree(ways := [w for w in stations.ways_of(game) if w.area])
+    roads_n = len([r for r in game.get("paths", {}).get("road", [])])
+    bad_p = []
+    for k, v in (B.get("piers") or {}).items():
+        for i in range(0, len(v), 2):
+            q = Point(v[i] / 10, v[i + 1] / 10)
+            if (area is None or area.contains(q)) and any(ways[j].contains(q) and j < roads_n for j in W.query(q)):
+                bad_p.append((k, round(q.x, 1), round(q.y, 1)))
+    for k, x, y in bad_p[:10]:
+        print(f"  pier of solid {k} at {x}, {y}: in a road's way")
+    if bad_p:
+        raise SystemExit(f"FAIL decks: {len(bad_p)} piers stand in a road's way in or near the planned area: python pipeline/stations.py --city {city}")
     if near:
         raise SystemExit(f"FAIL decks: {len(near)} solids stand on a driven surveyed carriageway in or near the planned area ({len(hits)} on the map)")
     print(f"decks: no solid stands on a driven carriageway in or near the planned area ({len(hits)} on the map past it)")
