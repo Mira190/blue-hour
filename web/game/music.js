@@ -384,6 +384,19 @@ window.OEMusic = (function () {
         const g = gain(), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 6500; hp.Q.value = 0.5;
         const s = noiseSrc(t, 0.12, hp); hp.connect(g); struck(g, t, 0.002, vel, dur > 0.3 ? 0.18 : 0.05); g.connect(b.in); done(s, g);
       },
+      // a steel string plucked (a busker's guitar, docs/STAGE.md): a saw and its octave through a low-pass that closes
+      // fast, as a string's bright attack dies into its body
+      pluck(b, t, m, dur, vel) {
+        const f = mtof(m), d = clamp(1.9 * Math.sqrt(220 / f), 0.5, 2.4), g = gain(), h = gain(), lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.Q.value = 0.9; lp.frequency.setValueAtTime(Math.min(8000, f * 10), t); lp.frequency.exponentialRampToValueAtTime(Math.max(f * 1.6, 320), t + 0.3);
+        const o = osc('sawtooth', f, t, t + d + 0.1, lp); h.gain.value = 0.3; osc('triangle', f * 2.002, t, t + d * 0.5 + 0.1, h); h.connect(lp);
+        lp.connect(g); struck(g, t, 0.003, vel * Math.min(1, Math.sqrt(330 / f)), d); g.connect(b.in); done(o, g);
+      },
+      // one pair of hands: a short burst of noise round a kilohertz (a crowd's applause is many, spread over a few seconds)
+      clap(b, t, m, dur, vel) {
+        const g = gain(), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900 + (m || 0) * 40; bp.Q.value = 1.1;
+        const s = noiseSrc(t, 0.12, bp); bp.connect(g); struck(g, t, 0.002, vel, 0.07); g.connect(b.in); done(s, g);
+      },
       // a guide voice, as a karaoke track carries one under the singer: two saws a few cents apart through the formants of
       // an open "ah" (650 and 1100 Hz), a vibrato that comes in on a held note, a soft onset that scoops to the pitch
       vox(b, t, m, dur, vel) {
@@ -663,6 +676,11 @@ window.OEMusic = (function () {
       N.out.gain.value = 1;
       const lv = { pad: 0.42, keys: 0.62, lead: 0.62, bass: 0.95, drums: 0.9, felt: 0.5 };
       for (const k in lv) N.bus[k].in.gain.value = S.solo && k !== S.solo ? 0 : lv[k]; // (solo: one layer alone, for tools/song_check.js)
+      // (a part: the song without its tune, or the tune alone through the same room, so that a player's presses can open the
+      // tune over its backing as they sing it: busk.js, livehouse.js; docs/STAGE.md "You play the song")
+      if (S.part === 'backing') N.bus.lead.in.gain.value = 0;
+      if (S.part === 'lead') for (const k in lv) if (k !== 'lead') N.bus[k].in.gain.value = 0;
+      if (S.guide != null) N.bus.lead.in.gain.value *= S.guide;
       N.bus.drums.lp.frequency.value = 9000; N.tone.frequency.value = N.tone2.frequency.value = 7600; N.wet.gain.value = S.solo ? 0 : 1.1;
       // (each note kept as an event and made only when the render nears it, song() below: a graph of every note of a
       // song at once is processed whole from its first sample, and took a phone's render ten times as long)
@@ -678,8 +696,33 @@ window.OEMusic = (function () {
         // the pad and the keys voiced near middle C, each tone to the nearest of the last chord's (voice-led)
         const centre = 60 + (root % 12 > 6 ? root % 12 - 12 : root % 12);
         const v = voiceLead(prev, pcs.map(pc => (pc + root) % 12), centre); prev = v;
-        for (const m of v) Q.pad(N.bus.pad, t, m, len * 0.98, 0.045);
         const r0 = root - 24 + (((semi % 12) + 12) % 12) - (((semi % 12) + 12) % 12 > 7 ? 12 : 0); // (the bass's root, in the octave under the voice)
+        // a busker's accompaniment, one instrument and a voice (docs/STAGE.md): a guitar strummed (down on the beat, up on
+        // its off-beat, a picked bass note on one and three), a stage piano's two hands, or the voice alone over a hum and
+        // fingers snapped on two and four
+        if (S.band === 'guitar' || S.band === 'keys' || S.band === 'voice') {
+          const strum = (tt, up, vel) => { const ns = [r0 + 12, ...v].sort((a, b) => a - b); (up ? ns.slice(1).reverse() : ns).forEach((m, i) => Q.pluck(N.bus.keys, tt + i * (up ? 0.008 : 0.013), m, spb, vel * (1 - i * 0.05))); };
+          for (let k = 0; k < 4; k++) {
+            const tb = b0 * bar + k, sw = style === 'ballad' ? 0 : 1;
+            if (S.band === 'guitar') {
+              if (k === 0 || k === 2) Q.pluck(N.bus.bass, T(tb), r0 + 12, spb * 1.5, 0.09);
+              strum(T(tb), false, k === 0 ? 0.05 : 0.038);
+              if (sw && (k === 1 || k === 3)) strum(T(tb + 0.5), true, 0.026);
+              if (!sw && k === 3) strum(T(tb + 0.5), true, 0.02);
+              if (S.duo) for (const e of [0, 0.5]) Q.pluck(N.bus.felt, T(tb + e) + 0.004, v[(k * 2 + (e ? 1 : 0)) % v.length] + 12, spb * 0.6, 0.03); // (Haru's guitar, picked under yours)
+            } else if (S.band === 'keys') {
+              if (k === 0 || k === 2) Q.felt(N.bus.felt, T(tb), r0 + 12, spb * 2, 0.07);
+              if (k === 0 || (sw && k === 2)) for (const m of v) Q.felt(N.bus.felt, T(tb), m + 12, spb * 2, 0.034);
+              if (k === 1 || k === 3) for (const m of v) Q.ep(N.bus.keys, T(tb + (sw ? 0.5 : 0)), m, spb * 0.8, 0.026);
+            } else {
+              if (k === 0) for (const m of v) Q.pad(N.bus.pad, t, m, len * 0.98, 0.022);
+              if (k === 1 || k === 3) Q.clap(N.bus.drums, T(tb), 8, 0, 0.12);
+            }
+          }
+          continue;
+        }
+        for (const m of v) Q.pad(N.bus.pad, t, m, len * 0.98, 0.045);
+        if (S.band === 'band') { const ns = [r0 + 12, ...v].sort((a, b) => a - b); for (const k of [0, 2]) ns.forEach((m, i) => Q.pluck(N.bus.keys, T(b0 * bar + k) + i * 0.012, m + 12, spb, 0.022)); } // (the live's band: a guitar under the keys)
         if (style !== 'shuffle') Q.sub(N.bus.bass, t, r0, spb * (style === 'pop' ? 0.45 : 1.6), 0.2);
         for (let k = 0; k < 4; k++) {
           const tb = b0 * bar + k;
@@ -711,6 +754,8 @@ window.OEMusic = (function () {
       // the song's last chord rung out by the felt piano
       const last = S.chords[S.chords.length - 1];
       if (last) for (const m of (prev || [])) Q.felt(N.bus.felt, T((S.bars) * bar), m, spb * 4, 0.05);
+      // a room's applause at the end (the live house's: S.applause people), each pair of hands a few claps over three seconds
+      if (S.applause && S.part !== 'lead') { const t0 = T(S.bars * bar) + 0.3, n = Math.min(60, S.applause); for (let i = 0; i < n; i++) { const st = t0 + rng() * 0.6, rate = 0.17 + rng() * 0.08, many = 6 + Math.floor(rng() * 10); for (let j = 0; j < many; j++) Q.clap(N.bus.drums, st + j * rate + rng() * 0.02, Math.floor(rng() * 12), 0, 0.05 * (1 - j / (many + 4))); } }
       return ev.sort((a, b) => a[0] - b[0]);
     }
     return {
@@ -780,7 +825,7 @@ window.OEMusic = (function () {
   function song(S, sampleRate = 44100) {
     const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!OC) return Promise.reject(new Error('no OfflineAudioContext'));
-    const seconds = beatTime(S, S.bars * 4) + 3.5;
+    const seconds = beatTime(S, S.bars * 4) + 3.5 + (S.applause && S.part !== 'lead' ? 3 : 0);
     const off = new OC(2, Math.ceil(seconds * sampleRate), sampleRate);
     const ev = create({ volume: 1, persist: false, seed: 0x5096 })._song(off, S), STEP = 2;
     let i = 0;

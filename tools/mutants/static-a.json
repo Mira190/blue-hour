@@ -102,8 +102,20 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "const BAKE_V = 2, bakeQ",
-    "new": "const BAKE_V = 3, bakeQ"
+    "old": "const BAKE_V = 3, bakeQ",
+    "new": "const BAKE_V = 4, bakeQ"
+   }
+  ]
+ },
+ {
+  "name": "static.bake_scene",
+  "check": "static/bake",
+  "why": "the bake's inputs without the scene: a scene changed under it (the river's banks levelled) and the bake stale against it, which --check passed (main's run 1739, issue 315)",
+  "edits": [
+   {
+    "file": "tools/bake_setup.js",
+    "old": "const PACKS = ['game.bin', 'buildings.bin', 'landmarks.bin', 'scene.bin'];",
+    "new": "const PACKS = ['game.bin', 'buildings.bin', 'landmarks.bin'];"
    }
   ]
  },
@@ -324,5 +336,30 @@
     "new": "    if (endpoint === CONFIG.endpoint && (local && !debug)) return;"
    }
   ]
+ },
+ {
+  "name": "static.quality_death",
+  "check": "static/quality",
+  "why": "a desktop whose page died on its title loads the same tier again, and dies the same way (an 8 GB M2, December 2026)",
+  "edits": [
+   {
+    "file": "web/quality.js",
+    "old": "? Math.max(stepped().down, Math.min(2, died())) : 0;",
+    "new": "? stepped().down : 0;"
+   }
+  ]
+ },
+ {
+  "name": "static.bake_code",
+  "check": "static/bake",
+  "why": "a function the set-up ran before its bake was done changed (a deck's plan) and setup.bin kept from before it: the page reads a set-up its own code no longer computes (walk-drawn-tiles' nav.js on main, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/decks.js",
+    "old": "    const ROOM = { rail: 5.5, road: 4.7, foot: 2.5 };",
+    "new": "    const ROOM = { rail: 5.5, road: 4.2, foot: 2.5 };"
+   }
+  ],
+  "expect": "the set-up's code changed since its bake: web/game/decks.js"
  }
 ]

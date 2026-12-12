@@ -1189,6 +1189,16 @@ stretch in the flow (`STRAY_RUN`).
 
 Sliding a walker's step along a car's margin, as along a wall, instead of refusing it was tried and made the slowest
 cases slower (19 to 32 s); it is not in.
+
+Main's roads then failed on it twice at the northern arm (40 s and more, and 36.75), and the cause was in two of the
+rescue's own measures:
+- A way "no car is on" kept half a metre from a car, but a walker's step is pushed off a car to `KERB` and a quarter
+  metre more. One sent past a standing car's corner was held on the spot by that push, the two balanced.
+- When no straight way was free, the fallback to the nearest crossing's kerb asked nothing of the way there. It sent
+  the walker at the kerb's rail, and every look again sent it at the same rail, for 37 s.
+
+The way's clearance is now the push's own, and the fallback takes the nearest kerb with a free way that it was not held
+on before. The northern arm's two cases are off in 6 to 14 s in ten runs, and all 32 cases of two runs within 14.5 s.
 Off the road in 2.5 to 5.5 s in each case.
 
 The flow check's limit is now on the case's bound, not on chance: no walker of the Scramble's own off the walk in its

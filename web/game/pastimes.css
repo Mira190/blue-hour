@@ -84,6 +84,13 @@
 .game-stage.karaoke-on .gp-say, .game-stage.karaoke-on .gp-head { display: none; }
 .g-karaoke { position: absolute; inset: 0; z-index: 4; pointer-events: none; --sung: #ff8cc2; --gold: #ffd27e; }
 .game-stage.karaoke-on .g-karaoke { pointer-events: auto; touch-action: manipulation; }
+/* a busk and the live house's set (busk.js, livehouse.js; docs/STAGE.md): the karaoke box's lane and words, the live's in its
+   firefly green; a busk's count of who stopped, small, at the frame's top right, in the HUD's mono */
+.game-stage.stage-on .g-karaoke { pointer-events: auto; touch-action: manipulation; }
+.g-live { --sung: #d9ff7a; --gold: #ffe9a8; }
+.gb-crowd { position: absolute; right: 18px; top: 18px; display: grid; justify-items: end; gap: 2px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+.gb-crowd b { font: 300 30px/1 var(--f-display); color: var(--gold); }
+.gb-crowd span { font: 400 12px/1.2 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
 .g-karaoke[hidden] { display: none; }
 .gk-top { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); display: grid; gap: 8px; justify-items: center; }
 .gk-top .eyebrow { font-size: 14px; color: var(--ink-2); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }

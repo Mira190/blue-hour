@@ -49,7 +49,7 @@ HARNESS = {
     'guide': ['tools/guide_way.js', 'tools/guide_body.js'], 'guide1': ['tools/guide_way.js'], 'guide3': ['tools/guide_way.js'], 'guide4': ['tools/guide_way.js'], 'guide5': ['tools/guide_way.js'],
     'guide2': ['tools/guide_body.js'],
     'walk': ['tools/walk_play.js', 'tools/draw_skip.js', 'tools/ux_flow.js', 'tools/keep_arrays.js'], 'walk1': ['tools/walk_play.js', 'tools/ux_flow.js', 'tools/keep_arrays.js'], 'walk2': ['tools/walk_play.js', 'tools/ux_flow.js', 'tools/keep_arrays.js'], 'walk3': ['tools/walk_play.js', 'tools/keep_arrays.js'], 'walk4': ['tools/walk_play.js', 'tools/keep_arrays.js'],
-    'ride': ['tools/ride_people.js', 'tools/ride_rails.js', 'tools/car_rail.js', 'tools/deck_drive.js', 'tools/car_call.js', 'tools/koban_play.js', 'tools/fare_play.js', 'tools/cityvoice_play.js', 'tools/locals_spots.js', 'tools/locals_play.js', 'tools/pastime_play.js', 'tools/sitdown_play.js', 'tools/song_check.js', 'tools/purse_play.js', 'tools/bar_play.js', 'tools/shift_play.js'], 'ride3': ['tools/purse_play.js', 'tools/bar_play.js', 'tools/shift_play.js'], 'ride1': ['tools/ride_people.js', 'tools/sitdown_play.js'], 'finds': ['tools/finds_play.js', 'tools/commissions_play.js', 'tools/stray_play.js', 'tools/tier_ground.js', 'tools/keep_arrays.js'], 'pursuit': ['tools/pursuit_play.js'], 'secrets': ['tools/secrets_play.js'], 'ride2': ['tools/ride_rails.js', 'tools/car_rail.js', 'tools/deck_drive.js', 'tools/car_call.js', 'tools/koban_play.js'], 'ride4': ['tools/fare_play.js', 'tools/cityvoice_play.js', 'tools/locals_spots.js', 'tools/locals_play.js', 'tools/pastime_play.js', 'tools/sitdown_play.js', 'tools/song_check.js'], 'roads': ['tools/street_watch.js', 'tools/road_traffic_watch.js', 'tools/road_drive.js', 'tools/junction_flow.js', 'tools/trips_probe.js', 'tools/box_way.js', 'tools/lanes_on.js', 'tools/stray_clear.js'], 'mem': ['tools/mem_check.js', 'tools/plate_watch.js', 'tools/frame_gl.js', 'tools/bake_setup.js', 'tools/crowd_cost.js', 'tools/load_tex.js', 'tools/lost_check.js', 'tools/glcare_phone.js', 'tools/phone_restore.js', 'tools/killed_check.js', 'tools/close_deadline_unit.js', 'tools/close_deadline.js', 'tools/train_warm.js'], 'ctx': ['tools/ctx_beats.js'], 'look': ['tools/look_check.js', 'tools/stop_near.js'],
+    'ride': ['tools/ride_people.js', 'tools/ride_rails.js', 'tools/car_rail.js', 'tools/deck_drive.js', 'tools/car_call.js', 'tools/koban_play.js', 'tools/fare_play.js', 'tools/cityvoice_play.js', 'tools/locals_spots.js', 'tools/locals_play.js', 'tools/pastime_play.js', 'tools/sitdown_play.js', 'tools/song_check.js', 'tools/purse_play.js', 'tools/bar_play.js', 'tools/shift_play.js', 'tools/stage_play.js'], 'ride3': ['tools/purse_play.js', 'tools/bar_play.js', 'tools/shift_play.js'], 'ride5': ['tools/stage_play.js'], 'ride1': ['tools/ride_people.js', 'tools/sitdown_play.js'], 'finds': ['tools/finds_play.js', 'tools/commissions_play.js', 'tools/stray_play.js', 'tools/tier_ground.js', 'tools/keep_arrays.js'], 'pursuit': ['tools/pursuit_play.js'], 'secrets': ['tools/secrets_play.js'], 'ride2': ['tools/ride_rails.js', 'tools/car_rail.js', 'tools/deck_drive.js', 'tools/car_call.js', 'tools/koban_play.js'], 'ride4': ['tools/fare_play.js', 'tools/cityvoice_play.js', 'tools/locals_spots.js', 'tools/locals_play.js', 'tools/pastime_play.js', 'tools/sitdown_play.js', 'tools/song_check.js'], 'roads': ['tools/street_watch.js', 'tools/road_traffic_watch.js', 'tools/road_drive.js', 'tools/junction_flow.js', 'tools/trips_probe.js', 'tools/box_way.js', 'tools/lanes_on.js', 'tools/stray_clear.js'], 'mem': ['tools/mem_check.js', 'tools/plate_watch.js', 'tools/frame_gl.js', 'tools/bake_setup.js', 'tools/crowd_cost.js', 'tools/load_tex.js', 'tools/lost_check.js', 'tools/glcare_phone.js', 'tools/phone_restore.js', 'tools/killed_check.js', 'tools/close_deadline_unit.js', 'tools/close_deadline.js', 'tools/train_warm.js'], 'ctx': ['tools/ctx_beats.js'], 'look': ['tools/look_check.js', 'tools/stop_near.js'],
     'audio': ['tools/reverb_check.js', 'tools/audio_graph_check.js', 'tools/audio_shed_check.js', 'tools/sound_places.js', 'tools/phone_audio.js', 'tools/el_stall_check.js', 'tools/opening_audio.js', 'tools/snd_guard_check.js', 'tools/snd_probe_check.js', 'tools/tune_levels.js', 'tools/train_sound.js'],
     'clip': ['tools/clip_check.js'], 'gl': ['tools/gl_error_probe.js', 'tools/sampler_probe.js'],
     'touch': ['tools/touch_check.js'], 'astc': ['tools/astc_check.js'], 'hold': ['tools/hold_check.js', 'tools/hold_depth.js', 'tools/crowd_colour.js', 'tools/far_tone.js'], 'game': ['tools/game_check.js'],
@@ -277,15 +277,17 @@ def where(src, off):
     return lo + 1
 
 
-def reach(path, was, fns):
+def reach(path, was, fns, mains_apart=True):
     """Whether what changed in a file since a pass can alter the check that passed: (reaches, why).
-    `was` is the blob the check read, `fns` the functions of it the check ran or did not (None: not known)."""
+    `was` is the blob the check read, `fns` the functions of it the check ran or did not (None: not known).
+    mains_apart=False: main's lines count as any other (a bake: tools/bake_setup.js, whose output main's own checks
+    must never be the first to see)."""
     now = blob_id(path)
     if was == 'missing':
         return True, f'{path} is there now (the page asked for it and did not get it)'
     if now == 'missing':
         return True, f'{path} is gone'
-    main = (git('rev-parse', '-q', '--verify', f'origin/main:{path}') or b'').decode().strip()
+    main = (git('rev-parse', '-q', '--verify', f'origin/main:{path}') or b'').decode().strip() if mains_apart else ''
     if main == now:
         return False, f'{path}: main\'s, as main has it'
     old_data, now_data = git('cat-file', 'blob', was), open(os.path.join(ROOT, path), 'rb').read()
@@ -409,7 +411,7 @@ SOURCE = {'web/data/shibuya/game.bin': ('web/data/shibuya/game.json', ('story',)
           'cities/shibuya/city.json': ('cities/shibuya/city.json', ('game', 'story'))}
 FRAMES = {'story1': {0, 1, 2, 3}, 'story2': {4, 5}, 'story3': {0, 6},   # (the last card offers the first frame again)
           'budget1': {0, 1, 2, 3}, 'budget2': {4, 5}, 'budget3': {0, 6},
-          'story': set(range(7)), 'budget': set(range(7)), 'storyp': set(range(7)), 'storyl': set(range(7)), 'ride': {5}, 'ride1': {5}, 'ride2': {5}, 'ride3': {5}, 'ride4': {5}}
+          'story': set(range(7)), 'budget': set(range(7)), 'storyp': set(range(7)), 'storyl': set(range(7)), 'ride': {5}, 'ride1': {5}, 'ride2': {5}, 'ride3': {5}, 'ride4': {5}, 'ride5': {5}}
 
 
 def leaves(a, b, path, out):
@@ -580,6 +582,17 @@ def hit(target, c):
 
 def main(a):
     cmd = a[0] if a else ''
+    if cmd == 'bake':   # <record.json>: whether the code a bake ran has changed since, where it ran (tools/bake_setup.js --check)
+        bad = 0
+        for kind, files in json.load(open(a[1])).items():
+            for path, r in sorted(files.items()):
+                if blob_id(path) == r['blob']:
+                    continue
+                ok, why = reach(path, r['blob'], [list(f) for f in r['fns']], mains_apart=False)
+                if ok:
+                    bad += 1
+                    print(f'FAIL bake    {kind}: the set-up\'s code changed since its bake: {why}')
+        return 1 if bad else 0
     if cmd == 'users':
         f = os.path.normpath(a[1])
         print(' '.join(t for t in HARNESS if not re.search(r'\d$', t) and f in closure(HARNESS[t])))

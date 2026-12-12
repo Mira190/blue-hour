@@ -162,6 +162,7 @@ merges cleanly; a branch that did carries its edit over to the new file by hand,
 | `web/game/helihome.js`, 9 December 2026 | 159 (the helicopter: made, its pad, its block over the road, its flight home unseen; its 6 `let`s the rest reads kept) | traffic | 24 | 8 |
 | `web/game/seats.js`, 10 December 2026 | 113 (the walk's seats, sitting down and standing up, waiting with someone on Hachiko's wall, the lift's stops; `waitRun`, `liftAt`, `liftTurn`, `liftLeft` kept) | camera | 23 | 9 |
 | `web/game/walkwire.js`, 11 December 2026 | 185 (the walk's hooks into walk.js: the block `if (story && window.OEWalk)`, 31 of 85 commits to `game.js` since 28 November; it gives nothing back) | story | 126 | 0 |
+| `web/game/interact.js`, 11 December 2026 | 471 (what E does where you stand: `currentAction` and its offers, boarding and alighting, the helm, the closer look and the lens; `closeup`, `coachHeli` kept; the names the rest asks above it run only in later frames and handlers, `EARLY_OK`) | hud | 111 | 24 |
 
 A `let` of a section that the rest of the game reads or sets stays in `game.js` (`KEEP=name`): the part asks for it
 like any other name, through a getter and a setter, so both sides see one variable. Cut several sections from the
