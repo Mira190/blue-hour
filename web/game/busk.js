@@ -198,7 +198,8 @@ window.OEBusk = (function () {
     function press(at) {
       const S = on && on.song; if (!S || on.phase !== 'play') return null;
       S.strum = 1;
-      const b = P.book(), T = P.pressAt(P.songNow(S, A), at, b.lean), j = P.judge(S.notes, T);
+      const b = P.book(), now = P.songNow(S, A), T = P.pressAt(now, at, b.lean), j = P.judge(S.notes, T);
+      S.lastPress = { at, ms: performance.now(), now, T, lean: b.lean, clock: S.src.length && A.ctx && A.ctx.state === 'running' ? 'audio' : S.tune ? 'tune' : 'frames', k: j ? j.k : 0 }; // (for tools/stage_play.js)
       if (!j) return null;
       j.n.got = j.k; S.credit += j.k; S.hits++; S.lastHit = S.T; S.pulse = Math.max(S.pulse, j.k);
       on.warm = Math.min(1, on.warm + 0.05 * j.k);
@@ -372,7 +373,7 @@ window.OEBusk = (function () {
     }
     // you, playing: stood at the pitch, the instrument in your hands (or the mic before you), laid over the stood pose
     function pose(beat, sing, strum, T) {
-      const F = on.F;
+      const F = on.F; on.posed = (on.posed || 0) + 1; // (counted: the busk is posed in the drawn frame only, and a check waits for one)
       if (!F.ok) { // (yours not in yet, a stand-in with no bones to hold it: the guitar stood against the amp till you are)
         const g = on.kit && on.band === 'guitar' && on.kit.inst, amp = on.kit && on.kit.amp, h = on.p.h;
         if (g && amp) { g.position.copy(amp.position).add(new THREE.Vector3(Math.cos(h) * 0.42, 0.5, Math.sin(h) * 0.42)); g.rotation.set(0, Math.PI - h, Math.PI / 2 - 0.22); }
@@ -466,7 +467,8 @@ window.OEBusk = (function () {
       get on() { return !!on; }, get phase() { return on ? on.phase : null; }, get pitches() { if (!pitches && o.walkable) pitches = findPitches(); return pitches; },
       get state() { return on ? { phase: on.phase, band: on.band, songs: on.songs, crowd: on.crowd.length, there: on.crowd.filter(c => c.there).length, peak: on.peak || 0, coins: on.coins.length, yen: on.yen, haru: on.haru, shot: !!on.shot, last: on.last, listeners: on.crowd.map(c => ({ at: [+c.q.x.toFixed(1), +c.q.y.toFixed(1)], to: [+c.reg.goal.x.toFixed(1), +c.reg.goal.y.toFixed(1)], st: c.q.state, i: c.q.i })), why: on.why || '', figure: !!(on.F && on.F.ok), kit: on.kit ? Object.keys(on.kit) : [] } : null; },
       get song() { const S = on && on.song; return S ? { id: S.s.id, T: S.T, line: S.line, hits: S.hits, n: S.n, end: S.end, audio: S.src.length ? 'buffer' : S.tune ? 'tune' : null, next: P.next(S.notes, P.songNow(S, A)), ahead: P.ahead(S.notes, P.songNow(S, A)) } : null; },
-      get songs() { return songs; }, get last() { return lastSet; }, get figure() { return on && on.F; }, get kit() { return on && on.kit; },
+      get notes() { const S = on && on.song; return S ? { now: P.songNow(S, A), t: S.notes.map(q => q.t), got: S.notes.map(q => q.got || 0), last: S.lastPress || null } : null; }, // (for tools/stage_play.js: a press made while the page is held)
+      get songs() { return songs; }, get last() { return lastSet; }, get figure() { return on && on.F; }, get posed() { return on ? on.posed || 0 : 0; }, get kit() { return on && on.kit; },
     };
   }
   return { create, PITCHES, HOURS };

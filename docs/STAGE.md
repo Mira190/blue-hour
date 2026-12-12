@@ -73,7 +73,12 @@ work (research of 6 December 2026, sources below). Nothing is copied from any of
   where it plays on the audio thread, or from the tune's media element on a phone. It is advanced by frames between
   readings and corrected when it drifts by more than 40 ms (the "conductor" pattern; "A Tale of Two Clocks").
 - **A press keeps its own time.** It is timed by the event's own stamp (`event.timeStamp`, the page's clock), mapped
-  back from when the frame read it, not by the frame (`perform.js` `pressAt`).
+  back from when the frame read it, not by the frame (`perform.js` `pressAt`). The stamp is believed back a full second
+  (`MAX_AGO`). A key's stamp and a touch's are both the moment the press was made, even when the page is busy: measured
+  with the page held 700 ms. It was first capped at a quarter second, so a press made during a hitch (a shader compiled,
+  a model coming in) was judged late and lost; the runner's phone sang 5 of 13 presses. Karaoke judged at the last
+  frame's song time with no stamp at all, and now uses `pressAt` too. `tools/stage_play.js` presses a note while the page
+  is held for 1.1 s and wants it sung (counterexample `ride5.held_press`).
 - **The lane learns your lean.** Each press moves a running offset by a little of its error, never past 90 ms
   (`learn`). This is a calibration with no screen to sit through. The usual practice is a tap test with a slider.
 - **Generous windows, no misses.** A press within 160 ms is sung brightly and within 320 ms softly. A gentle game
@@ -219,3 +224,19 @@ beat goes on"; artscouncil-tokyo.jp (Heaven Artist).
   owner hears the set.
 - Not heard on a real phone: the busk's tune and the live's tune on iOS. They are a media element's, as the karaoke
   box's song is.
+
+- **A harness taps the prompt's action.** The ride5 phone check failed on main's runners one run in a few: the prompt's
+  bar (`#g-prompt`) held hail-a-taxi or the bicycle's button (`#gp-alt`) beside the busk's (`#gp-main`) as the street
+  passed, and a tap at the bar's middle landed on whichever stood there. Seven harnesses tapped the bar so; all now tap
+  `#gp-main`, held by static `prompt_tap` (`tools/prompt_tap_check.py`, counterexample `static.prompt_tap`).
+- **The street speaks unbidden.** Haru at his pitch, or a passer-by asking the way (`locals.js`, `happen.js`), can open a
+  talk as you reach the pitch. The action's prompt waits while a talk is up, which is right: a player hears it out and then
+  plays. The phone's prompt was found empty on main's runner with `dlg: true` for this reason. The harness now hears the
+  talk out, says who spoke, and waits for the prompt.
+- **The figure is posed in the drawn frame.** The busk and the live house pose your figure in the page's own frame
+  (`frame(now)` in game.js, where `pastimes.update` runs), not in the step a harness calls (`__game.frame`: `simulate`
+  and the camera only). A phone's page left untouched draws a frame only now and then (the frame cap, and the hold while
+  nobody is looking), so the hands were once measured before the busk had posed the guitar even once: "the guitar is
+  not in your figure's hands", about a metre off, the guitar still at your feet (ride5's phone on main). The busk and the
+  live house now count their poses (`posed`), and `tools/stage_play.js` waits for two before each measurement of the
+  figure (counterexample `ride5.unposed`).
