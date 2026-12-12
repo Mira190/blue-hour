@@ -494,6 +494,10 @@ class Level:
         centre = np.mean([np.asarray(c["a"]) + np.asarray(c["b"]) for c in walks], axis=0) / 2
         bands = S.road_bands(D)
         stand = self.stand()
+        # (the west exit's terminal's bus pool, inside its painted loop, west_paint.json: its own paint and no other)
+        from shapely.geometry import MultiPoint
+        wl = self.traced("west_paint.json").get("solid") or []
+        pool = MultiPoint([q for co in wl for q in co]).convex_hull.buffer(1.0) if wl else None
         for cw in walks + self.plan.zebras:
             for p, q in S.walk_bars(cw):
                 self.paint(p, q, S.BAR, step=2.4)
@@ -510,6 +514,8 @@ class Level:
                         continue
                     if stand is not None and stand.intersects(Point(*cc).buffer(2.5)):
                         continue                                      # (none in the bus stand, which the photo has bare)
+                    if pool is not None and pool.intersects(Point(*cc).buffer(2.5)):
+                        continue                                      # (nor in the west terminal's painted loop: bare too)
                     pts = [cc + o * 2.5, cc + left * 0.75, cc - o * 2.5, cc - left * 0.75]
                     for j in range(4):
                         self.paint(pts[j], pts[(j + 1) % 4], 0.2)
@@ -572,16 +578,26 @@ class Level:
 
     def traced_paint(self):
         """The bus stand in front of Hachiko as the 2023 orthophoto has it (cities/shibuya/terminal_paint.json), and the
-        east exit's bus apron's lanes (apron_paint.json):
+        east exit's bus apron's lanes (apron_paint.json), and the west exit's terminal's loop (west_paint.json):
         one asphalt plain laid out in paint, solid lines round where the buses stand, a dotted lane edge, a hatched
         wedge. Without it the stand read as a dead end of bare asphalt (issue 213)."""
         from shapely.geometry import LineString, Polygon
         T = self.traced()
-        # and the east exit's bus apron, its taxi and bus lanes' paint (apron_paint.json, traced as the stand was): each
-        # line on whichever level's asphalt it falls, paint() keeping it to that level's own
-        for co in T.get("solid", []) + self.traced("apron_paint.json").get("solid", []):
+        # and the east exit's bus apron, its taxi and bus lanes' paint (apron_paint.json, traced as the stand was), and the
+        # west exit's terminal's loop (west_paint.json, its lines 0.3 m wide as the photograph has them): each line on
+        # whichever level's asphalt it falls, paint() keeping it to that level's own
+        W = self.traced("west_paint.json")
+        def smooth(co, k=3):   # (a curve traced as a few points, rounded by cutting its corners: a painted arc, not a polygon)
+            co = np.asarray(co, float)
+            for _ in range(k):
+                q = [co[0]]
+                for a, b in zip(co[:-1], co[1:]):
+                    q += [a * 0.75 + b * 0.25, a * 0.25 + b * 0.75]
+                co = np.vstack(q + [co[-1]])
+            return co
+        for co, w in [(c, 0.15) for c in T.get("solid", []) + self.traced("apron_paint.json").get("solid", [])] + [(smooth(c), 0.3) for c in W.get("solid", [])]:
             for a, b in zip(co[:-1], co[1:]):
-                self.paint(np.asarray(a, float), np.asarray(b, float), 0.15)
+                self.paint(np.asarray(a, float), np.asarray(b, float), w)
         for co in T.get("dotted", []):                   # the bay edge: dashes 0.5 m long every 1.1 m, 0.2 m wide
             P = LineString(co)
             d = 0.0
@@ -589,7 +605,7 @@ class Level:
                 p, q = P.interpolate(d), P.interpolate(d + 0.5)
                 self.paint(np.array([p.x, p.y]), np.array([q.x, q.y]), 0.2)
                 d += 1.1
-        for ring in T.get("hatched", []):                # an outline and stripes at 45 degrees, 0.45 m every 1.5 m
+        for ring in T.get("hatched", []) + W.get("hatched", []):   # an outline and stripes at 45 degrees, 0.45 m every 1.5 m
             poly = Polygon(ring)
             co = np.asarray(poly.exterior.coords)
             for a, b in zip(co[:-1], co[1:]):

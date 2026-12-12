@@ -267,6 +267,21 @@ route's relation runs them, and their shelters have no stop pole), so no one wai
 
 ![The same on a phone](images/apron-life-phone.jpg)
 
+The west exit's terminal (December 2026). Its ways are in the road graph as the east's are (docs/ROADS.md, "The bus
+terminals"). PLATEAU's city furniture has nothing there, and the 2023 orthophoto shows no shelter: its north end, inside
+the Scramble level, is a bus pool laid out in paint, buses standing at its berths, and its south end under and beyond
+the Inokashira line's building the same. The pool's painted loop is traced (`cities/shibuya/west_paint.json`: its outer
+curve and the line beside it, its inner curve, and the hatched wedge at its east end), its curves rounded by cutting
+their corners and laid 0.3 m wide in the level's one paint material (`hero.py` traced_paint), and the level's generic
+markings keep out of it (no diamonds inside the loop, as none in Hachiko's stand). Left out: the legend in the lane west
+of it (バスのりば under characters the photograph does not resolve) and the berths' numbers.
+
+![The west terminal from above beside the orthophoto it was traced from](images/west-terminal-cmp.jpg)
+
+![The west terminal on a desktop: from above, from the helicopter, on foot, from a bus in the loop and under the building; day, dusk, night](images/west-terminal-d.jpg)
+
+![The same on a phone](images/west-terminal-p.jpg)
+
 ![The apron on a desktop, dusk over night: its east part's lanes from over the taxi rank, its islands from the north-east, the taxi lanes on foot](images/apron-islands-desktop.jpg)
 
 ![The same on a phone](images/apron-islands-phone.jpg)
