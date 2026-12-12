@@ -77,6 +77,24 @@ const [,, out = '/tmp/fare-play', size = '1440x900', hour = 'night'] = process.a
   if (!(vac.sign > 0)) fail(`at the wheel of a taxi, its roof light is not lit for hire (${vac.sign})`);
   if (!vac.meter || !/空車/.test(vac.meter)) fail(`at the wheel of a taxi, the corner has no meter for hire ("${vac.meter}")`);
   else ok(`for hire: roof light ${vac.sign.toFixed(2)}, the corner says "${vac.meter}"`);
+  // ---- a hailer found by 'near' (anyone at a kerb within reach) who walks off in the warm-up: the kerb asked again is one
+  // ahead of the taxi. Asked again, 'near' took any kerb within reach, behind the taxi too, and its hailer gave the taxi up as
+  // passed the moment they stepped in: nobody hailed (ride4 on main at 2bb54049, December 2026)
+  const again = await p.evaluate(async () => {
+    const g = window.__game, F = g.fares(), st = g.myCar().D.st;
+    if (!F.hailNow('near')) return { skip: 'nobody near' };
+    const h0 = F.hailer;
+    if (!h0 || h0.state !== 'warm' || !h0.stand) return { skip: h0 ? h0.state : 'none' };
+    h0.stand[0] = h0.x + 45; h0.stand[1] = h0.y; // (walked out of reach of the kerb: the kerb is asked again)
+    const n0 = F.state.rehails || 0;
+    for (let w0 = Date.now(); F.hailer && (F.state.rehails || 0) === n0 && Date.now() - w0 < 30000;) { g.advance(0.05); await new Promise(r => setTimeout(r, 50)); }
+    const h = F.hailer, fx = Math.sin(st.h), fy = Math.cos(st.h);
+    const out = { asked: (F.state.rehails || 0) > n0, kerb: h && h.pose ? (h.pose.x - st.x) * fx + (h.pose.y - st.y) * fy : null, drop: F.state.drop };
+    F.state.rehails = n0;
+    return out;
+  });
+  if (again.asked && again.kerb != null && again.kerb < 0) fail(`a hailer found near and gone in the warm-up was replaced at a kerb ${(-again.kerb).toFixed(0)} m behind the taxi, given up as passed at once`);
+  else ok(`a near hailer gone in the warm-up: ${again.skip ? `not tried (${again.skip})` : again.kerb != null ? `the kerb asked again ${again.kerb.toFixed(0)} m ahead` : `nobody ahead to ask (${again.drop})`}`);
   // ---- someone at the kerb ahead raises a hand (the car moved along its lane until someone can)
   const hail = await p.evaluate(async () => {
     const g = window.__game, F = g.fares(), st = g.myCar().D.st;
