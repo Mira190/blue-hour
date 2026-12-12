@@ -4630,9 +4630,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const then = () => (story && !cont ? (story.tidy(), storyLog && storyLog.restore(story.state.ep && story.state.ep.id), story.begin(R && R.story)) : cont ? OEOnboard.markDone(CITY.id) : skip ? welcome(true) : startTour(() => welcome(false)));
     if (story && !cont) story.dress(); // (the evening its first episode is set in, before the opening shot)
     // the map's overture (overture.js) the first time here, unless you continue or arrive at a district; else the opening shot
-    // (a story opens on the overture every time, in the evening its first episode is set in; ?overture=0 goes straight to the street)
+    // (a story opens on the overture when its case begins, in the evening its first episode is set in; a kept case taken up, and
+    // ?overture=0, go straight to the street)
     const open = () => {
-      const filmIt = overture && !cont && !arrive && !R && !reduced && !titleAgain && (story ? !/[?&]overture=0\b/.test(location.search) : OEOverture.due(CITY.id));
+      const filmIt = overture && !cont && !arrive && !R && !reduced && !titleAgain && (story ? !story.resumes && !/[?&]overture=0\b/.test(location.search) : OEOverture.due(CITY.id)); // (a kept case taken up goes to its frame: the film was 29 s before it on a phone, docs/UX.md F1)
       // (on iOS the first touch may be Play itself: the loading cue is begun in that touch, after the opening's score was
       // rendered with its own bed because there was no cue yet (film-score.js plan.under); and a phone's score always has
       // its own, its music being one element at a time (audio.js tune). One piece of music: the opening's own, and the cue
