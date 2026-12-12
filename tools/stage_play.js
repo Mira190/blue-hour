@@ -37,6 +37,7 @@ const ok = m => console.log('ok  ', m);
   p.on('console', m => { if (m.type() === 'error' || /busk|live:|perform/i.test(m.text())) console.log('console:', m.text().slice(0, 300)); });
   const URL = `http://localhost:${process.env.PORT || 8800}/?overture=0&lang=${process.env.LANG_ || 'en'}`;
   await p.goto(URL, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.evaluate(() => { window.__long = []; try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__long.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true }); } catch (e) { /* no long tasks here */ } }).catch(() => {}); // (the page's long tasks, for a song that ran past the harness)
   await p.waitForFunction('window.__game', null, { timeout: 600000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return t && !t.hidden && getComputedStyle(t).opacity > 0.9; }, null, { timeout: 900000, polling: 500 });
   await p.waitForTimeout(2500); await p.keyboard.press('Space'); await p.waitForTimeout(1600);
@@ -82,7 +83,7 @@ const ok = m => console.log('ok  ', m);
       for (let tr = 0; tr < 4; tr++) {
         const n0 = N(); if (!n0) return { none: true };
         const i = n0.t.findIndex((t, k) => t > n0.now + 0.6 && !n0.got[k] && (k === 0 || n0.t[k] - n0.t[k - 1] > 0.4) && (k === n0.t.length - 1 || n0.t[k + 1] - t > 0.85));
-        if (i < 0) return { gone: true, now: +n0.now.toFixed(2), n: n0.t.length, first: n0.t.length ? +n0.t[0].toFixed(2) : null, last: n0.t.length ? +n0.t[n0.t.length - 1].toFixed(2) : null, got: n0.got.filter(Boolean).length, phase: g.pastimes.busk.phase };
+        if (i < 0) return { at: Math.round(performance.now()), long: (window.__long || []).filter(x => x[1] > 1500).slice(-8), gone: true, now: +n0.now.toFixed(2), n: n0.t.length, first: n0.t.length ? +n0.t[0].toFixed(2) : null, last: n0.t.length ? +n0.t[n0.t.length - 1].toFixed(2) : null, got: n0.got.filter(Boolean).length, phase: g.pastimes.busk.phase };
         const t = n0.t[i];
         for (let w = 0; w < 4000 && N() && N().now < t - 0.015; w++) await wait(4);
         const n1 = N(); if (!n1) return { none: true };
@@ -168,7 +169,7 @@ const ok = m => console.log('ok  ', m);
         await press(key, +key.slice(5) - 1);
         let sg = null; for (let i = 0; i < 160 && !(sg = await G(() => window.__game.pastimes.busk.song)); i++) { await frames(2); await p.waitForTimeout(250); }
         if (!sg) { fail(`song ${n} did not start (at ${JSON.stringify(await B())})`); break; }
-        ok(`song ${n} started: "${sg.id}", ${sg.n} notes, its music ${sg.audio ? `played as a ${sg.audio}` : 'not heard (no sound in this browser)'}`);
+        ok(`song ${n} started at its ${sg.T.toFixed(1)} s: "${sg.id}", ${sg.n} notes, its music ${sg.audio ? `played as a ${sg.audio}` : 'not heard (no sound in this browser)'}`);
         const hp = n === 2 ? await heldPress() : null;
         const r = await sing(() => { const B = window.__game.pastimes.busk; return B.phase === 'play' ? B.song : null; }, `busk-2-song${n}`, n === 1 ? [1, 4] : null);
         if (n === 1) { if (!r.words || !/[぀-ヿ一-鿿]/.test(r.words.jp) || !r.words.tr) fail(`the busk's words are not on the screen (${JSON.stringify(r.words)})`); else ok(`the words: "${r.words.jp}" / "${r.words.tr}"`); }
