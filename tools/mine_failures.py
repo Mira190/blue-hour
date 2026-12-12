@@ -130,6 +130,11 @@ def signature(line):
     """a cause's signature: the FAIL line's step and its words, without numbers, paths, hashes, ids or quoted values"""
     s = re.sub(r'^FAIL\s+', '', line)
     s = re.sub(r'\(see [^)]*\)', '', s)
+    # (a check that gives its reason only in the parentheses, "clip (walkers inside a building's wall; see ...)": the
+    # reason is the cause. Cut with the parentheses, every clip failure was one cluster: walls, a context lost, no words)
+    m = re.match(r'^(\S+)\s+\(([^;]*?)\s*(?:;|see |\)\s*$)', s)
+    if m and not re.match(r'^\d+x\d+\b', m.group(2)):
+        s = m.group(1) + ' ' + (m.group(2) or 'no reason given')
     # (one cause, not one reading of it: the first clause, without the state dumped after it)
     s = re.sub(r'^(\S+)\s+\([^)]*\)\s*', r'\1 ', s)   # (the screen and the hour a pursuit names before its cause: "pursuit (1440x900, blue, rain) FAIL tail")
     s = re.sub(r'[{\[].*', '', s).split(';')[0].split(' (')[0]
