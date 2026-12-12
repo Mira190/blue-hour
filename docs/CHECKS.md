@@ -872,7 +872,21 @@ hand: bake again on the merged tree.
 So a repack needs the browser: `python pipeline/pack.py` ends with `node tools/bake_setup.js --if-stale`, which does nothing
 while the bake is fresh (a hash, no browser), and where a pack it reads changed loads the page twice in Chromium (the map and a
 phone's district; under `xvfb-run` where there is no display, serving `web/` itself): about a minute on a session's machine.
-The static check (`--check`) is a hash of `game.bin`, `buildings.bin`, `landmarks.bin` and `BAKE_V` alone, no browser.
+The static check (`--check`), no browser, is a hash of `game.bin`, `buildings.bin`, `landmarks.bin`, `scene.bin` and `BAKE_V`,
+and the code the bake ran.
+
+Each branch's bake was right for its own page, and main still got a stale one (December 2026): walk-drawn-tiles changed
+`nav.js`, inland-smooth moved the river banks in `scene.bin`, each passed `--compare` alone, and the two met only on main, where
+the router plays main's lines with the static checks only. Static could not see it: the hash had no scene and no code. So a bake
+now keeps a record of the code it ran, `tools/bakes/<map>.json`: each script of `web/` the page ran before `__bake.done`, its git
+blob, and every function's place in it, ran or not (V8's count, as a check's: "Checks by reach"). `--check` asks
+`tools/check_cache.py bake` whether anything has changed since in a function that ran, and a merge gets no pass for main's lines.
+A comment, or a function that did not run, leaves the bake standing (counterexamples `static.bake_scene` and `static.bake_code`).
+
+Replayed on main's thirty merges before it, fourteen would have needed a rebake, so it is not left to the session: `tools/check.sh`
+on a session's machine bakes again first where `--check` fails (a few minutes in the browser), commits the bake on the branch
+("The set-up baked again, from the page at this commit"), and goes on from that commit. `CHECK_BAKE=0` leaves it out. On a runner
+nothing is committed and static's `bake` stands, so a merge onto main whose bake is stale fails there before it is published.
 
 ## What is not checked
 
