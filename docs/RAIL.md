@@ -253,6 +253,20 @@ carriageway, or when the level was not built from the kit as it is.
 
 ![The same on a phone](images/apron-kit-phone.jpg)
 
+Its life (December 2026). The apron was empty because no bus could reach it: the bus terminals were not in the road
+graph (docs/ROADS.md, "The bus terminals"). Now the Toei lines run round it and stand at the north shelter's pole (OSM's
+stop 56), at their line's first stop for a layover of 25 to 60 s (`actors.js`). The crowd waits there: near you, at
+each stop a bus line serves, two to four of those walking by turn off to a spot by the pole and stand turned to the road,
+and a bus that stops takes them all on (`actors.js` busWait, waitTick, board); the guard fence along the kerb opens
+4.5 m either side of the kerb by a stop's pole, where they cross to its door (`scramble.py` guard_runs, static
+`stop_gap`). Played by `tools/stop_wait.js`. Left as the data has it: no taxi rank (OpenStreetMap maps none at the east
+exit; the lanes marked 新宿・池袋 are Meiji-dori's northbound through lanes) and no bus at the islands' berths (no
+route's relation runs them, and their shelters have no stop pole), so no one waits there.
+
+![The apron alive on a desktop, dusk over night: people waiting at the north shelter as a bus comes in, the islands, the taxi lanes from a car, the sawtooth kerb from a car, from the helicopter](images/apron-life-desktop.jpg)
+
+![The same on a phone](images/apron-life-phone.jpg)
+
 ![The apron on a desktop, dusk over night: its east part's lanes from over the taxi rank, its islands from the north-east, the taxi lanes on foot](images/apron-islands-desktop.jpg)
 
 ![The same on a phone](images/apron-islands-phone.jpg)
