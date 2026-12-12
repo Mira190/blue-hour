@@ -35,7 +35,7 @@ const LEADS = [
   { name: 'f6-lift-to-tanaka', from: [521.87, -1074.06], to: [378.79, -1030.7] },
   { name: 'f7-hachiko-to-kerb', from: [377.0, -1013.2], to: [359.4, -983.0] },
   // (last: it ends at Yuna, and the story starts her talk and calls him to heel)
-  { name: 'f4-hachiko-to-lift', live: 3 },
+  { name: 'f4-hachiko-to-lift', live: 3, hold: [379.7, -1014.0] }, // (a crowd's hold made at the Scramble's south-west kerb: below)
 ].filter(l => picked(l.name));
 (async () => {
   const [w, h] = size.split('x').map(Number);
@@ -135,7 +135,7 @@ const LEADS = [
     await shoot(`${out}/${R.name}-end.png`);
   }
   for (const L of LEADS) {
-    const lead = L.live ? { name: L.name, from: live.at, to: live.target, live: true } : L, t0 = Date.now();
+    const lead = L.live ? { name: L.name, from: live.at, to: live.target, live: true, hold: process.env.HOLD === '0' ? null : L.hold || null } : L, t0 = Date.now();
     if (L.live) await p.evaluate(({ at, target }) => { const g = window.__game, st = g.story.state, pl = g.player; pl.x = at[0]; pl.y = at[1]; pl.z = at[2]; st.target = target; const d = st.dog, f = d.free(pl.x + 1.2, pl.y + 1.2, 2) || [pl.x, pl.y]; d.place(f[0], f[1], 0); d.met(); }, live);
     // (no hero level half come: a level loading is not drawn yet, and the ground under him would read as the game's own; a
     // second level, frame 5's place, comes as the way nears it)
@@ -165,7 +165,7 @@ const LEADS = [
         const free = dog.free(pl.x + 1.5 * Math.sin(pl.h || 0), pl.y + 1.5 * Math.cos(pl.h || 0), 2) || [pl.x, pl.y];
         dog.place(free[0], free[1], 0); dog.met();
       }
-      const to = st.target;
+      const to = st.target, HOLD = L.hold || null; let heldAt = null;
       // the way as the dog plans it from where he is, measured every metre (each stretch's own level)
       const way = ways.walk({ x: dog.x, y: dog.y, z: dog.z }, { x: to[0], y: to[1], z: to[3] });
       const wayBad = [], mouths = [], nearMouth = (x, y) => mouths.some(q => Math.hypot(q[0] - x, q[1] - y) < MOUTH_M);
@@ -295,8 +295,12 @@ const LEADS = [
           else if (l + rr > WIDE_M && Math.min(l, rr) < EDGE_M) { run += mv; if (run > DOG_RUN_M && side.length < 12) side.push([+dog.x.toFixed(1), +dog.y.toFixed(1), +l.toFixed(2), +rr.toFixed(2)]); } else run = 0;
           lastX = dog.x; lastY = dog.y;
         } else if (mv > 0.5) { lastX = dog.x; lastY = dog.y; }
+        // (a crowd's hold at the Scramble's south-west kerb, made every run: the runners' crowd held him there now and then,
+        // and the way planned again from there was the 227 m one, a U-turn by a wall and a run along it, "edge", twice,
+        // on the runners only, December 2026. HOLD=0: as the crowd happens to fall)
+        if (L.live && HOLD && !heldAt && Math.hypot(dog.x - HOLD[0], dog.y - HOLD[1]) < 5 && dog.heldUp) { heldAt = [+dog.x.toFixed(2), +dog.y.toFixed(2)]; dog.heldUp(); }
         frames++;
-        if (dog.state === 'sit' || t > 240) return done({ surf_ms: Math.round(surfMs), surfN, frames, wall_s: Math.round((performance.now() - wall0) / 1000), t: +t.toFixed(1), state: dog.state, at: [+dog.x.toFixed(2), +dog.y.toFixed(2), +dog.z.toFixed(2)], left: +Math.hypot(dog.x - to[0], dog.y - to[1]).toFixed(2), wayLen: way ? +way.len.toFixed(1) : null, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), float: bad.slice(0, 8), nfloat: bad.length, edge: side, wayEdge: wayBad, arrows });
+        if (dog.state === 'sit' || t > 240) return done({ heldAt, surf_ms: Math.round(surfMs), surfN, frames, wall_s: Math.round((performance.now() - wall0) / 1000), t: +t.toFixed(1), state: dog.state, at: [+dog.x.toFixed(2), +dog.y.toFixed(2), +dog.z.toFixed(2)], left: +Math.hypot(dog.x - to[0], dog.y - to[1]).toFixed(2), wayLen: way ? +way.len.toFixed(1) : null, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), float: bad.slice(0, 8), nfloat: bad.length, edge: side, wayEdge: wayBad, arrows });
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);

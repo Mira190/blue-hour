@@ -232,7 +232,7 @@ window.OECompanion = (function () {
       if (s.thru > 0) s.thru -= dt;
       s.gain = (s.gain || 0) + (d - Math.hypot(tx - s.x, ty - s.y)); s.gainT = (s.gainT || 0) + dt;
       // (on a way planned round the people of a stopped world he goes through nobody: held up there, the way is planned again)
-      if (s.gainT > 1) { if (s.gain < 0.35 * Math.min(speed, speeds.trot)) { s.held = (s.held || 0) + 1; if (s.det) { s.det = null; if (s.held > 3) s.thru = 1.5; } else s.thru = 2.5; if (s.to) replan(); } else s.held = 0; s.gain = 0; s.gainT = 0; } // (held up: through the crowd, never a wall; and the way again from here)
+      if (s.gainT > 1) { if (s.gain < 0.35 * Math.min(speed, speeds.trot)) heldUp(); else s.held = 0; s.gain = 0; s.gainT = 0; } // (held up: through the crowd, never a wall; and the way again from here)
       return d - step;
     }
     // (whether his whole body has room at (x, y) facing h: both ends of him clear of every wall)
@@ -376,6 +376,9 @@ window.OECompanion = (function () {
       }
     }
     // the way to s.to, and the next point along it to make for (the place itself when there is no way)
+    // (held up by a crowd for a second: through it, never a wall, and the way planned again from here; the check makes a
+    // hold at a place of its choosing through api.heldUp, tools/guide_way.js, as the runners met one at the Scramble's kerb)
+    function heldUp() { s.held = (s.held || 0) + 1; if (s.det) { s.det = null; if (s.held > 3) s.thru = 1.5; } else s.thru = 2.5; if (s.to) replan(); }
     function replan() { s.path = route && s.to ? route(s.x, s.y, s.z, s.to[0], s.to[1]) : null; s.pi = 0; s.det = null; }
     // the next point to make for, along the way, and round whoever stands still in it
     function next() {
@@ -832,6 +835,7 @@ window.OECompanion = (function () {
       leave(to, done = null) { s.to = to; s.done = done; s.state = 'leave'; s.t = 0; replan(); return api; },
       tick,
       hold(name) { s.hold = name || null; return api; },
+      heldUp() { heldUp(); return api; }, // (a crowd's hold, made where a check asks: tools/guide_way.js)
       remove() { world.remove(root); s.state = 'away'; },
     };
     return api;
