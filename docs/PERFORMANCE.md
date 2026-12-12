@@ -4279,20 +4279,21 @@ megapixels the low tier is meant to leave out, was fetched, decoded and sent by 
 `OEQuality.tier()`, an object, whether it was `'low'`. It asks `city().small`; static `quality` fails where a script
 compares `tier()` with a string.
 
-The one you play is not on the title either, and their model (`H_Kagami_W.glb`, 1.6 MB) was the largest file a phone
-had before it. It had come in before the build asked for it, so it cost the way bytes more than seconds; the build no
-longer waits for it: it is asked for at the title's first frame, warmed with the crowd's and swapped in behind the title
-(`game.js` heroLoad, setPlayerCharacter), and Play or the walk pressed before it is in waits for it, the buttons dimmed
-(heroWait), the model hurried to the head of the warm-up's queue (people.js hurry, shown within WARM_CAP): placed nowhere, it
-had waited behind everything nearer the camera, and a desktop's title, which keeps queueing, held Play for good (ctx, the
-first run). `first.json` no longer preloads it.
+After, three runs alternated with three of main's (each served by the tool itself): the build stood on a download 0.3
+to 0.4 s (main 4.3 to 5.2), and the title came at 40.6, 41.6 and 44.1 s (main 43.5, 45.5, 40.4: medians 41.6 against
+43.5). The machine's own noise is as large as the gain in one run; the wait is not, and the check holds it. 21.6 MB
+before the title (22.1), the photograph no longer among them.
 
-After, three runs: the title at 38.4 to 40.1 s, median 39.2 (3.1 s sooner); the build 15.6 to 15.8 s (2.5 s less, in
-every pair); the far land's step 0.2 to 0.4 s (4.7); 17.2 to 18.4 MB before the title (19.0), 19.6 MB before the first
-frame with the tool's server (21.2 with the player's model asked for during the build). The player's model comes in at
-the title (36 to 39 s), before a person presses it.
+The one you play is not on the title either, and their model (`H_Kagami_W.glb`, 1.6 MB) is the largest file a phone has
+before it. It was taken off the way (asked for at the title's first frame, swapped in behind it, Play waiting for it if it
+was not in), and the build came in 2 s shorter in every run (15.6 to 15.8 s: parsing it and making its pictures smaller is
+the main thread's work, though its download is not on the way). It was taken back out: Play that waits broke what the
+title and the checks rely on, a press that starts the game at once (ride, flat, walk1 and mem found the title still up),
+and placed nowhere, the model waited in the warm-up's queue behind everything nearer the camera. It is the next item:
+asked for behind the build without Play ever waiting on it, the opening film covering the swap.
 
-`tools/check.sh mem` holds it: the title within 60 s, at most 20.4 MB before the first frame, and the build never standing
-more than 1.5 s on a download (counterexamples `mem.title_far_chain` and `mem.title_player_model`). What is left on the
-way is the CPU's: the build's 16 s (the walk's surface model 3.5 s, the signals and lanes 2.0, the lights 1.9, the
-buildings 1.1) and the shaders' warm-up.
+`tools/check.sh mem` holds the way: the title within 60 s, and the build never standing more than 1.5 s on a download
+(counterexample `mem.title_far_chain`). The megabytes before the title are said and not held: they are not one figure
+across machines (19.6 MB to the first frame here, 25.8 on a runner, where a slower build lets more of what comes behind it
+in first). What is left on the way is the CPU's: the build's 17 to 19 s (the walk's surface model 3.5 s, the signals and
+lanes 2.0, the lights 1.9, the buildings 1.1) and the shaders' warm-up.
