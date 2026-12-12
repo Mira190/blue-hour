@@ -469,8 +469,10 @@ ${t}}`);
     C.lights_fragment_begin = src.slice(0, a) + blk + src.slice(b);
   }
   // A thin thing near the lens between it and whoever it follows (a column, a post, a tree's trunk, a sign's pole) is
-  // seen past, as the genre does: dithered away, never sorted as glass, inside 0.55 m of the line from the lens to the
-  // one followed and up to y metres from the lens (game.js sets it for the chase views and only for the frame's own
+  // seen past, as the genre does: dithered away, never sorted as glass, inside 0.8 m of the line from the lens to the
+  // one followed (fading from 0.35 m out, so no edge is drawn; a quarter of it kept at the most; the map's things near the
+  // lens are merged by material, a level's parts and the city's signs in one mesh each, so it is a band, not a whole thing),
+  // and up to y metres from the lens (game.js sets it for the chase views and only for the frame's own
   // render: a cube's, a print's or a shadow's camera never sees it, AGENTS.md on second cameras). Every lit material
   // gets it at compile, through one wrapper on Material's onBeforeCompile whose cache key keeps the material's own;
   // one that must stay whole (the trees' leaves: the lens never stands behind leaves, game.js) has userData.noPeek.
@@ -491,8 +493,10 @@ ${t}}`);
 	if ( oePeek.x > 0.0 ) { // a thin thing near the lens, between it and the one it follows, seen past (lens.js OEPeek)
 		float oeD = vViewPosition.z;
 		vec2 oeOff = - vViewPosition.xy - oePeek.zw * oeD;
-		float oeW = oePeek.x * ( 1.0 - smoothstep( 0.3, 0.55, length( oeOff ) ) ) * ( 1.0 - smoothstep( oePeek.y - 0.6, oePeek.y, oeD ) ) * step( 0.05, oeD );
-		if ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < oeW * 0.9 ) discard;
+		// (across the view, not round the line: a post, a column or a trunk stands upright, and is faded top to bottom as one
+		// thing, up to 4 m over the line; under it only 1.2 m, so the ground under the lens is never cut)
+		float oeW = oePeek.x * ( 1.0 - smoothstep( 0.35, 0.8, abs( oeOff.x ) ) ) * ( 1.0 - smoothstep( 3.0, 4.0, oeOff.y ) ) * ( 1.0 - smoothstep( 0.8, 1.2, - oeOff.y ) ) * ( 1.0 - smoothstep( oePeek.y - 0.8, oePeek.y, oeD ) ) * step( 0.05, oeD );
+		if ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < oeW * 0.75 ) discard; // (a quarter of it kept at most faded, and its edge fading over the band's outer half)
 	}
 #include <dithering_fragment>`);
     };

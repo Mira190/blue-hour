@@ -9,13 +9,13 @@ const [w, h] = SIZE.split('x').map(Number), PORT = process.env.PORT || 8800;
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch(process.env.DISPLAY ? { headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] } : {});
-  const ctx = await b.newContext({ viewport: { width: w, height: h } });
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: +process.env.DPR || 1 }); // (DPR=2: the pattern judged as a person sees it)
   await ctx.addInitScript(() => { try { localStorage.setItem('bh-quality', 'high'); localStorage.setItem('bh-onboard', '1'); } catch (e) { /* storage blocked */ } });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 160)));
   await p.goto(`http://localhost:${PORT}/?walk=1#play-shibuya`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await startPlay(p);
-  await p.waitForFunction(() => { const g = window.__game, q = g && g.peekState && g.peekState(); return q && q.on; }, null, { timeout: 300000, polling: 500 });
+  await p.waitForFunction(() => { const g = window.__game, q = g && g.peekState && g.peekState(); return q && q.on; }, null, { timeout: 900000, polling: 1000 });
   // into your car: brought to you and got into
   await p.evaluate(() => { const g = window.__game; if (g.bringCar) g.bringCar(); });
   await p.waitForTimeout(3000);
@@ -38,9 +38,9 @@ const [w, h] = SIZE.split('x').map(Number), PORT = process.env.PORT || 8800;
   });
   // (the camera held where it is for both: no input, the post on its line)
   await p.evaluate(async () => { const was = OELens.peek; window.__was = was; OELens.peek = () => was(0); await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))); });
-  await p.screenshot({ path: `${OUT}/car-whole.png` });
+  await p.screenshot({ path: `${OUT}/car-whole.png`, timeout: 180000 });
   await p.evaluate(async () => { OELens.peek = window.__was; await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))); });
-  await p.screenshot({ path: `${OUT}/car-peek.png` });
+  await p.screenshot({ path: `${OUT}/car-peek.png`, timeout: 180000 });
   console.log(JSON.stringify(await p.evaluate(() => window.__peekProbe)));
   console.log(`car chase, a post ${r.d.toFixed(1)} m from the lens (the band to ${r.near.toFixed(1)} m, the near plane ${r.camNear} m, on the screen at ${r.sp}, drawn ${r.vis} ${r.inWorld}; the fade's line ${r.ps}, the line to the car ${r.cs} at ${r.carD} m), ${r.mode}: ${OUT}/car-peek.png, ${OUT}/car-whole.png${errs.length ? '; page errors: ' + errs.join('; ') : ''}`);
   await b.close();
