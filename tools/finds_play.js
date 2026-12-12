@@ -60,7 +60,7 @@ const ok = m => console.log('ok  ', m);
   // later than a phone's, and the desktop's play measured Dogenzaka's covers and the Ginza line's stand on the city's own
   // ground, 4 to 6 cm under the level's, while a phone's measured them on the level's. Not with HERO=off)
   await G(off => { window.__heroCome = async (x, y) => { const g = window.__game, H = g.hero && g.hero(); if (!H || off) return; const w0 = Date.now(); for (;;) { const at = H.levels.filter(L => L.h.at && Math.hypot(x - L.h.at[0], y - L.h.at[1]) < L.h.r); if (!at.length || at.every(L => L.state === 'ready' && L.h.shown) || Date.now() - w0 > 180000) return; g.frame(0.05); g.marks.frame(); g.finds.update(0.05); await new Promise(r => setTimeout(r, 30)); } }; }, process.env.HERO === 'off');
-  if (process.env.HERO === 'off') await G(() => { const g = window.__game, H = g.hero && g.hero(); if (!H) return; H.levels.forEach(L => { L.state = 'loading'; if (L.root) L.root.visible = false; L.h.shown = false; for (const n of L.h.hide || []) { const o = g.Wd.world.getObjectByName(n); if (o) o.visible = true; } }); H.update = () => {}; });
+  if (process.env.HERO === 'off') await G(() => { const g = window.__game, H = g.hero && g.hero(); if (!H) return; const hold = () => H.levels.forEach(L => { if (L.root) L.root.visible = false; L.h.shown = false; for (const n of L.h.hide || []) { const o = g.Wd.world.getObjectByName(n); if (o) o.visible = true; } }); hold(); H.update = hold; }); // (held each frame: a level that comes in later is held too)
   const quiet = () => G(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); if (g.cine.active) g.cine.skip(); });
 
   const list = await G(() => window.__game.finds ? window.__game.finds.list() : null);
@@ -141,7 +141,7 @@ const ok = m => console.log('ok  ', m);
         else if (f.kind === 'beast') pts = [[0.15, 0.18], [-0.15, 0.18], [0.15, -0.18], [-0.15, -0.18]];
         else if (f.kind === 'torii') pts = [[(f.wid || 1.5) / 2, 0], [-(f.wid || 1.5) / 2, 0]];
         else if (f.kind === 'print') pts = [[0, -0.04]]; // (a marker post's foot)
-        for (const [s, q] of pts) r.gaps.push(down(f.at[0] + sd[0] * s + fw[0] * q, f.at[1] + sd[1] * s + fw[1] * q, f.at[2]));
+        for (const [s, q] of pts) r.gaps.push(down(f.at[0] + sd[0] * s + fw[0] * q, f.at[1] + sd[1] * s + fw[1] * q, L.group.position.y)); // (where it is drawn: on the ground drawn now, finds.js settle)
         r.how = 'down';
       } else if (f.place === 'wall') {
         const [nx, ny] = f.n, tx = -ny, ty = nx, P = window.OEFindKit.PRINT[f.art], hw = P.w * 0.4, hh = P.h * 0.4;
@@ -238,7 +238,7 @@ const ok = m => console.log('ok  ', m);
       const S = g.finds.stands().find(q => q.id === f.id); if (!S) return null;
       const THREE = window.THREE, rc = new THREE.Raycaster(), own = new Set(); S.group.traverse(o => own.add(o));
       const ms = [], gone = []; g.world.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || own.has(q) || !q.geometry || !q.geometry.attributes.position) return; for (let o = q; o; o = o.parent) if (!o.visible) return; const m = [].concat(q.material)[0]; if (m && m.transparent && !m.depthWrite) return; if (q.geometry.attributes.position.array) ms.push(q); else if (q.geometry.boundingBox) gone.push(new THREE.Box3().copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld)); });
-      const gaps = [], met = []; for (const [dx, dy] of [[0, 0], [0.15, 0], [-0.15, 0], [0, 0.15], [0, -0.15]]) { rc.set(new THREE.Vector3(f.at[0] + dx, f.at[2] + 0.5, -(f.at[1] + dy)), new THREE.Vector3(0, -1, 0)); rc.far = 1.5; const h = rc.intersectObjects(ms, false)[0], pt = new THREE.Vector3(); if (gone.some(b => rc.ray.intersectBox(b, pt) && pt.distanceTo(rc.ray.origin) < (h ? h.distance : 1.5))) gaps.push('blind'); else gaps.push(h ? +(f.at[2] - h.point.y).toFixed(4) : null); if (h) { const n = []; for (let q = h.object; q && n.length < 3; q = q.parent) if (q.name) n.push(q.name); met.push(`${n.join('<') || '?'}@${h.point.y.toFixed(3)}`); } }
+      const gaps = [], met = []; for (const [dx, dy] of [[0, 0], [0.15, 0], [-0.15, 0], [0, 0.15], [0, -0.15]]) { rc.set(new THREE.Vector3(f.at[0] + dx, S.group.position.y + 0.5, -(f.at[1] + dy)), new THREE.Vector3(0, -1, 0)); rc.far = 1.5; const h = rc.intersectObjects(ms, false)[0], pt = new THREE.Vector3(); if (gone.some(b => rc.ray.intersectBox(b, pt) && pt.distanceTo(rc.ray.origin) < (h ? h.distance : 1.5))) gaps.push('blind'); else gaps.push(h ? +(S.group.position.y - h.point.y).toFixed(4) : null); if (h) { const n = []; for (let q = h.object; q && n.length < 3; q = q.parent) if (q.name) n.push(q.name); met.push(`${n.join('<') || '?'}@${h.point.y.toFixed(3)}`); } }
       return { gaps, met };
     }, f);
     if (!made) { fail(`${f.id}: the stamp stand is not made at its stand ${JSON.stringify(f.stand)}`); continue; }

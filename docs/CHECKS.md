@@ -30,7 +30,7 @@ the script is short: a set of checks that open no browser, and a handful that op
 | `astc` | The device-side ASTC encoder (`web/astc.js`) against a real decoder: each picture's quality, and a cut-out's mipmaps and edge against its own colour (the guide's coat went grey on a phone where they strayed) | `tools/astc_check.js` |
 | `launch` | What a player who comes back meets (issue 116). The site as two commits, each stamped as a deploy stamps it, from a server that keeps what GitHub Pages keeps: the second loaded in a browser whose cache holds the first, and every file it used the second's, every request with its file's hash, the page the second's, the case left going still offered. A start that fails saying so, on a desktop and a phone: a script that does not arrive, an error before the first frame, a browser without import maps, a pack that stalls or is never answered (given up, asked twice more, the loader's error state), a pack answered 503 once (asked again, the load goes on). A case kept by another build of the story not taken up, the title saying why; storage full; the page's storage keys its own, the old ones copied once | `tools/launch_check.js` |
 | `hold` | Every avatar the street casts (`game.json` `crowd.cast` and the map's people, both sexes) through every clip it holds something in (Phone, Reading, Documents, Drink, Photo, Talk, Idle), at 30 frames a second on a lineup (`web/game/lineup.html`), as the page poses it and as the clip was made: how deep each forearm, hand and what the hand holds go inside the person's own torso, measured on the skinned mesh (`tools/hold_depth.js`: a point is inside where level rays meet the torso every way round), and how hard each wrist changes its pace from one frame to the next. Fails over 2 cm in, or a jerk the correction added. A minute; when `web/game/people.js` or the people's models change | `tools/hold_check.js` |
-| `look` | The models, pictures and sounds a branch changed, each loaded as the page loads it (its own three.js and GLTFLoader, meshopt in WebAssembly), every texture decoded and every material compiled and drawn, and a still of it as it was (left) beside it as it is (right), lit and framed alike, with its triangles, textures and bytes before and after. Fails on a file that does not load or decode, a texture left undecoded, a shader error or an error on the page. Named with no change to look at (as a runner's shard is), it decodes every model, picture and sound under `web/assets` and the hero levels, without stills: half a minute | `tools/look_check.js` |
+| `look` | The models, pictures and sounds a branch changed, each loaded as the page loads it (its own three.js and GLTFLoader, meshopt in WebAssembly), every texture decoded and every material compiled and drawn, and a still of it as it was (left) beside it as it is (right), lit and framed alike, with its triangles, textures and bytes before and after. Fails on a file that does not load or decode, a texture left undecoded, a shader error or an error on the page. Named with no change to look at (as a runner's shard is), it decodes every model, picture and sound under `web/assets` and the hero levels, without stills: half a minute And the trains' saloons after dark (`tools/saloon_window.sh`, with every look; `trains.js` and its tools route there): a train held at the Yamanote island at night, its lit windows at least 1.5 times its stainless side under the platform's lights, on a desktop and a phone (December 2026: at an exposure of 0.62 they had come down to the steel's grey; counterexample `look.saloon_window`) | `tools/look_check.js`, `tools/saloon_window.sh` |
 | `game` | The free game's long scenario: walk, talk, the helicopter, your car, a taxi, the trains | `tools/game_check.js` |
 
 Feet on the ground (`web/game/nav.js` `lift`, a hero level's paving and the city's own under it): `tools/feet_check.js [out]
@@ -872,7 +872,21 @@ hand: bake again on the merged tree.
 So a repack needs the browser: `python pipeline/pack.py` ends with `node tools/bake_setup.js --if-stale`, which does nothing
 while the bake is fresh (a hash, no browser), and where a pack it reads changed loads the page twice in Chromium (the map and a
 phone's district; under `xvfb-run` where there is no display, serving `web/` itself): about a minute on a session's machine.
-The static check (`--check`) is a hash of `game.bin`, `buildings.bin`, `landmarks.bin` and `BAKE_V` alone, no browser.
+The static check (`--check`), no browser, is a hash of `game.bin`, `buildings.bin`, `landmarks.bin`, `scene.bin` and `BAKE_V`,
+and the code the bake ran.
+
+Each branch's bake was right for its own page, and main still got a stale one (December 2026): walk-drawn-tiles changed
+`nav.js`, inland-smooth moved the river banks in `scene.bin`, each passed `--compare` alone, and the two met only on main, where
+the router plays main's lines with the static checks only. Static could not see it: the hash had no scene and no code. So a bake
+now keeps a record of the code it ran, `tools/bakes/<map>.json`: each script of `web/` the page ran before `__bake.done`, its git
+blob, and every function's place in it, ran or not (V8's count, as a check's: "Checks by reach"). `--check` asks
+`tools/check_cache.py bake` whether anything has changed since in a function that ran, and a merge gets no pass for main's lines.
+A comment, or a function that did not run, leaves the bake standing (counterexamples `static.bake_scene` and `static.bake_code`).
+
+Replayed on main's thirty merges before it, fourteen would have needed a rebake, so it is not left to the session: `tools/check.sh`
+on a session's machine bakes again first where `--check` fails (a few minutes in the browser), commits the bake on the branch
+("The set-up baked again, from the page at this commit"), and goes on from that commit. `CHECK_BAKE=0` leaves it out. On a runner
+nothing is committed and static's `bake` stands, so a merge onto main whose bake is stale fails there before it is published.
 
 ## What is not checked
 

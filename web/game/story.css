@@ -988,6 +988,10 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 .game-stage:has(#g-phone:not([hidden])) #g-walk-keys { opacity: 0 !important; } /* (the keys' line under the phone, once it is up) */
 .gph-feed { display: grid; gap: 16px; }
 .gph-post { display: grid; gap: 5px; }
+.gph-pic { position: relative; } /* a clip of your set (feed.js): its still, a play mark over it */
+.gph-play { position: absolute; left: 10px; bottom: 10px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: rgba(8, 6, 16, 0.6); color: #fff; font: 400 12px/1 var(--f-mono); font-style: normal; border: 1px solid rgba(255, 255, 255, 0.5); }
+.gph-fans { margin: 0 0 8px; font: 400 12px/1.2 var(--f-mono); letter-spacing: 0.08em; color: rgba(244, 239, 230, 0.7); }
+.gph-fans b { color: #ffd27e; font-weight: 600; }
 .gph-post img { display: block; width: 100%; height: auto; max-height: min(46vh, 300px); object-fit: cover; border-radius: 2px; } /* (a portrait photograph cropped, so its likes and comments show with it) */
 .gph-post .meta { display: flex; justify-content: space-between; gap: 8px; font: 400 12px/1.2 var(--f-mono); letter-spacing: 0.06em; color: rgba(244, 239, 230, 0.7); }
 .gph-post .meta b { color: var(--paper); font-weight: 600; }
@@ -2173,3 +2177,12 @@ html.bh-leave #g-menu { pointer-events: none; }
   .g-fit h2 .jp { font-size: 26px; } .g-fit h2 .nm { font-size: 24px; }
   .g-fit .gf-acts { position: sticky; bottom: calc(-1 * max(16px, env(safe-area-inset-bottom, 0px))); margin-bottom: calc(-1 * max(16px, env(safe-area-inset-bottom, 0px))); padding: 10px 0 max(16px, env(safe-area-inset-bottom, 0px)); background: rgb(4, 8, 18); }
 }
+
+/* a toast while the finder is up, on every screen: below the lines where there is room above the shutter (a phone held
+   upright), else in their lower band, its bottom edge just inside them (a desktop); its width inside theirs, so it is
+   never over the middle, where the subject is framed (story.js sets --finder-toast-top or -bottom and --finder-w from
+   the lines as they stand). tools/finder_clear.js holds that no text box crosses the finder's centre third */
+.game-stage.story:has(#g-story-finder.on) .g-toasts { top: var(--finder-toast-top, auto) !important; bottom: var(--finder-toast-bottom, 178px) !important; width: min(640px, calc(var(--finder-w, 100%) - 40px)) !important; }
+/* the how-line said again (story.js stepTick): the line on the screen is brought up, not written twice */
+#g-story-goal.again em { animation: g-story-again 1.4s ease 2; }
+@keyframes g-story-again { 0%, 100% { color: inherit; text-shadow: none; } 35% { color: var(--amber, #ffcf8a); text-shadow: 0 0 12px rgba(255, 207, 138, 0.55); } }

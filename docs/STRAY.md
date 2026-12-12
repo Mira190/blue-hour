@@ -146,6 +146,22 @@ No other game is named or copied. She is this game's own cat.
     It is a circle of `FOOT` now (`nav.js` tileFloor), the reach straight out that climbing a plinth or a step needs kept;
   - the lilyturf in the bed, cards on a picture with holes in it (a `cutout` material), was solid, and a floor at its
     leaves' tips 34 cm over the soil. A cutout is never solid now (`navcells.js`).
+- **Before a hero level is shown** (a phone's first seconds, any page before it is near one) the walk stood on the level's
+  floor all the same: its drawn ground, less its lift, is the walk's terrain inside its circle (a patch,
+  `pipeline/hero_floor.py`), and the city's own ground drawn there lay 4 to 13 cm under it at Dogenzaka and Miyamasu.
+  Now what is stood on follows what is drawn (`nav.js` lift): the city's tiles and the paving the level hides (read from
+  their own triangles, `navcells.js` hidTri) until the level is shown, the level's floor from the frame it is. What is
+  placed once (a deck's end, a machine) keeps the level's ground. Things on the ground follow the same floor
+  (`finds.js` settle): a find's height is the level's, kept within 3 cm of the floor, and the city's ground until the level
+  comes. `tools/tier_ground.js HERO=off` holds this on a phone at Dogenzaka and Miyamasu, `tools/finds_play.js HERO=off`
+  the things there, and the counter-example (`OLD=1`, the page with `?unshown=level`) must fail.
+- **The city's tiles as drawn.** Near the player the city's ground is its 5 m tiles drawn simplified to within 5 cm
+  (`world.js` gridLod), and the walk read the grid they were simplified from: up to 5 cm over or under them, anywhere on
+  the map. Now the walk reads them as drawn (`nav.js` drawnAt) from each tile's grid points and the plan it was simplified
+  by (`gridLod` keeps it on the geometry: its blocks, and which of their edges' points it kept), without a copy of the
+  triangles (732 KB on a phone for the four tiles round the player; a copy was 9 MB): within the millimetre, and no
+  triangle more is drawn. `tools/tier_ground.js` holds it on the city's tiles out of every level (upper Dogenzaka) on both
+  tiers, and its counter-example (`GRID=1`, `?drawnground=off`) must fail where the tiles are simplified.
   What it allows, and says: within `FOOT` of a top (53 points, its edge at most 0.85 m off), the walker stands on the
   top before the feet are over it, which stepping up needs; and a lip under the knee (`KNEE`), a rock in the bed, is
   walked through by design.

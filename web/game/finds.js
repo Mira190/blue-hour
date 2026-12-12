@@ -18,7 +18,7 @@
 //     lets the oldest photograph go first, its page kept.
 //
 //   create({ data: game.finds, scene, camera (getter), marks, stage, touch, low, A, isWalk(), canLook(), clock(),
-//            sky(), where(x, y), daylight(), eye(), tabs() -> [another part's tab], standIn(f) -> [x, y, z] where another
+//            sky(), where(x, y), daylight(), eye(), ground(x, y, z) -> the ground drawn there now, tabs() -> [another part's tab], standIn(f) -> [x, y, z] where another
 //            part draws the thing now, or 'away' when it is drawn somewhere else and is not here })
 //   .update(dt)   each frame on the walk; .photo(canvas) from photo mode's shot; .open(on) the notebook (J, its button)
 'use strict';
@@ -82,6 +82,8 @@ window.OEFinds = (function () {
         if (d < loadM && !S) { if (madeS) continue; madeS = true; const m = OEFindKit.make(Object.assign({ kind: 'stamp', place: 'stand' }, f), { px: o.low ? 256 : 512 }); if (m) { const S2 = { f, m, ready: !o.warm }; if (o.warm) { m.group.visible = false; Promise.resolve(o.warm(m.group)).catch(() => {}).then(() => { S2.ready = true; m.group.visible = true; }); } o.scene.add(m.group); stands.set(f.id, S2); } }
         else if (S && d > loadM * 1.5) { o.scene.remove(S.m.group); S.m.dispose(); stands.delete(f.id); }
       }
+      for (const L of live.values()) settle(L.m, L.f, L.f.place === 'ground'); // (each frame: a few at most, a floor asked each)
+      for (const S of stands.values()) settle(S.m, S.f, true);
       const eyeW = o.camera.position, ctx = { eye: eyeW, held: false };
       const looking = o.canLook() === '';
       for (const L of live.values()) {
@@ -95,6 +97,19 @@ window.OEFinds = (function () {
         if (L.held >= DWELL) noticed(L.f, null);
       }
       if (slipT > 0 && (slipT -= dt) <= 0 && slip) slip.classList.remove('on');
+    }
+    // a thing laid on the ground or a stamp's stand on it, on the ground drawn now (o.ground: the walk's floor, which is the
+    // city's ground until a hero level is shown and the level's from the frame it is, nav.js lift). Its height in the data
+    // is the level's ground, surveyed: kept where the floor is within 3 cm of it (the city's tiles are drawn simplified to
+    // 5 cm). Before the level came, the Ginza line's stand stood 6 cm over Meiji-dori and Dogenzaka's covers over the street
+    // (tools/tier_ground.js HERO=off, tools/finds_play.js HERO=off, December 2026)
+    function settle(M, f, on) {
+      if (!on || !o.ground) return;
+      const z = o.ground(f.at[0], f.at[1], f.at[2]), e = z == null ? 0 : z - f.at[2];
+      const dz = Math.abs(e) <= 0.03 || Math.abs(e) > 0.15 ? 0 : e, was = M.dz || 0;
+      if (dz === was) return;
+      M.group.position.y += dz - was; M.at.y += dz - was; M.dz = dz;
+      M.group.updateMatrixWorld(true);
     }
     function letGo(id) { const L = live.get(id); if (!L) return; o.scene.remove(L.m.group); L.m.dispose(); live.delete(id); }
 

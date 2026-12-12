@@ -100,6 +100,15 @@ window.OETrains = (function () {
   // materials, and a MeshStandardMaterial's copy sets its defines back to three.js's own, so a define never reached a car)
   const saloonMode = () => (SALOON_MODE != null ? SALOON_MODE : window.OEQuality && OEQuality.city().lean ? 'lean' : 'full');
   const saloonDefs = mode => (mode === 'shell' ? '' : mode === 'lean' ? '#define S_FULL\n#define S_LEAN\n' : '#define S_FULL\n');
+  // the people seated in the saloons: one atlas for every car (tools/bake_saloon_people.js), its mipmaps the footprint's
+  let PEOPLE = null;
+  const saloonPeople = () => {
+    if (PEOPLE) return PEOPLE;
+    const t = new THREE.TextureLoader().load('assets/vehicles/saloon_people.webp');
+    if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace; else t.encoding = THREE.sRGBEncoding;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4;
+    return (PEOPLE = { value: t });
+  };
   function saloon(decks, o = {}) {
     const iw = o.iw || 1.36, seat = o.seat || '#2f5d7c', cush = o.cush || seat, floor = o.floor || '#8c877c', strap = o.strap || '#dcdcd4', ring = !!o.ring, tactile = !!o.tactile, hl = o.hl || 9.75, doors = o.doors || [-7.23, -2.41, 2.41, 7.23], key = decks.map(d => d.join(',')).join('|');
     // (a pole between the third and fourth places of a bench between two doors: the bench from 0.72 m past one door's centre)
@@ -107,7 +116,7 @@ window.OETrains = (function () {
     const m = new THREE.MeshStandardMaterial({ color: lin('#0b1115'), roughness: 0.04, metalness: 0.25, emissive: lin('#ffffff'), emissiveIntensity: 0.42 });
     const glsl = v => v.toFixed(3), arr = a => `float[${a.length}](${a.map(glsl).join(', ')})`, col = hex => `vec3( ${lin(hex).toArray().map(glsl).join(', ')} )`;
     m.onBeforeCompile = sh => {
-      sh.uniforms.uNight = OEKit.shared.night;
+      sh.uniforms.uNight = OEKit.shared.night; sh.uniforms.uPeople = saloonPeople();
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLit; varying vec3 vEyeL; varying float vCar;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
   vLit = position;
@@ -129,6 +138,10 @@ window.OETrains = (function () {
 ${saloonDefs(saloonMode())}uniform float uNight;
 varying vec3 vLit; varying vec3 vEyeL; varying float vCar;
 float litHash( float n ) { return fract( sin( n * 127.1 ) * 43758.5453 ); }
+uniform sampler2D uPeople;
+// the pixel's footprint at a depth s past the glass: the glass's own on the screen (its derivatives), carried on along the ray
+float sPA, sDG;
+float sPx( float s ) { return max( sPA * ( sDG + s ), 1e-4 ); }
 #define S_ND ${doors.length}
 #define S_NM ${mids.length}
 #define S_IW ${glsl(iw)}
@@ -138,6 +151,7 @@ float litHash( float n ) { return fract( sin( n * 127.1 ) * 43758.5453 ); }
 #define S_FLOOR ${col(floor)}
 #define S_STRAP ${col(strap)}
 ${ring ? '#define S_RING\n' : ''}${tactile ? '#define S_TACTILE\n' : ''}#define S_WALL vec3( 0.72, 0.73, 0.70 )
+#define S_EXPO 1.35
 #define S_STEEL vec3( 0.72, 0.74, 0.76 )
 #define S_XS ( S_IW - 0.5 )
 // (inside [a, b] at x, its edges softened over w)
@@ -157,7 +171,7 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
   float tz = abs( rd.z ) > 1e-4 ? ( sign( rd.z ) * S_HL - ro.z ) / rd.z : 1e4;
   float t = min( tx, min( ty, tz ) );
   vec3 h = ro + rd * t;
-  float px = max( t * 0.0016, 0.002 ); // (the pixel's footprint at that depth, about)
+  float px = sPx( t ); // (the pixel's footprint at that depth)
   vec3 outside = mix( vec3( 0.75, 0.82, 0.88 ), vec3( 0.05, 0.06, 0.08 ) + 0.16 * S_WALL, uNight );
   vec3 c;
   if ( t == tz ) { // the car's end: the gangway door, its window on the next car's light
@@ -174,7 +188,7 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
       c = mix( c, outside, win );
       c = mix( c, vec3( 0.03 ), ( 1.0 - sBand( ad, 0.012, 1.0, px ) ) * leaf );
       float scr = sBand( ad, 0.03, 0.40, px ) * sBand( h.y, F + 1.90, C - 0.03, px );
-      float rows = step( 0.5, fract( ( h.y - F ) * 38.0 ) ) * step( ad, 0.36 ) * step( 0.06, ad );
+      float rows = mix( step( 0.5, fract( ( h.y - F ) * 38.0 ) ), 0.5, smoothstep( 0.006, 0.013, px ) ) * step( ad, 0.36 ) * step( 0.06, ad ); // (rows of 2.6 cm: their average under two pixels)
       vec3 sc = dz < 0.0 ? mix( vec3( 0.02, 0.05, 0.12 ), vec3( 1.1 ), 0.45 * rows ) : vec3( 0.5 + 0.5 * litHash( floor( h.z * 3.0 ) + vCar ), 0.55, 0.45 + 0.4 * litHash( vCar + 3.0 ) ) * 1.3;
       c = mix( c, vec3( 0.02 ), sBand( ad, 0.01, 0.42, px ) * sBand( h.y, F + 1.88, C - 0.01, px ) );
       c = mix( c, sc, scr );
@@ -182,8 +196,8 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
       float back = sBand( h.y, F + 0.43, WB - 0.03, px ) * sBench( h.z );
       float kick = sBand( h.y, F - 1.0, F + 0.12, px ) * sBench( h.z );
       float win = sBand( h.y, WB, WT, px ) * sBand( ad, 0.80, 1e3, px );
-      float pane = sBand( fract( h.z / 1.45 ), 0.03, 0.97, px / 1.45 );
-      float adv = sBand( h.y, WT + 0.14, C - 0.08, px ) * sBand( fract( h.z / 1.2 ), 0.06, 0.94, px / 1.2 );
+      float pane = mix( sBand( fract( h.z / 1.45 ), 0.03, 0.97, px / 1.45 ), 0.94, smoothstep( 1.45 / 8.0, 1.45 / 4.0, px ) );
+      float adv = sBand( h.y, WT + 0.14, C - 0.08, px ) * mix( sBand( fract( h.z / 1.2 ), 0.06, 0.94, px / 1.2 ), 0.88, smoothstep( 1.2 / 8.0, 1.2 / 4.0, px ) );
       vec3 adc = mix( vec3( 0.9, 0.86, 0.75 ), vec3( 0.55 + 0.4 * litHash( floor( h.z / 1.2 ) ), 0.5, 0.4 + 0.5 * litHash( floor( h.z / 1.2 ) + 7.0 ) ), 0.6 );
       c = S_WALL;
       c = mix( c, S_SEAT * 0.85, back );
@@ -211,7 +225,8 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
 #ifdef S_FULL
   // the benches: the cushion's top (both sides) and the far one's front
   if ( rd.y < 0.0 ) { float s = ( F + 0.43 - ro.y ) / rd.y; vec3 p = ro + rd * s;
-    float seam = 1.0 - 0.25 * ( 1.0 - sBand( fract( ( abs( sDoor( p.z ) ) - 0.72 ) / 0.465 ), 0.02, 0.98, px / 0.465 ) );
+    float pw = sPx( s ), seam = 1.0 - 0.25 * ( 1.0 - sBand( fract( ( abs( sDoor( p.z ) ) - 0.72 ) / 0.465 ), 0.02, 0.98, pw / 0.465 ) );
+    seam = mix( seam, 0.99, smoothstep( 0.465 / 8.0, 0.465 / 4.0, pw ) );
     sTake( s, sBand( abs( p.x ), S_IW - 0.55, S_IW + 0.1, px ) * sBench( p.z ), S_CUSH * 1.15 * seam, sN, cN, colN ); }
   if ( rd.x * sx < -1e-4 ) { float s = ( -sx * ( S_IW - 0.55 ) - ro.x ) / rd.x; vec3 p = ro + rd * s;
     vec3 fc = mix( vec3( 0.06 ), S_CUSH * 0.7, step( F + 0.12, p.y ) );
@@ -234,13 +249,13 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
       if ( i >= S_ND && k >= 2 ) continue;
       vec2 cxz = vec2( ( k == 0 || k == 2 ? 1.0 : -1.0 ) * ( S_IW - 0.6 ), zc );
       float s = dot( cxz - ro.xz, d2 ) / dd; vec3 p = ro + rd * s;
-      float dist = length( p.xz - cxz ), pw = max( s * 0.0016, 0.002 );
+      float dist = length( p.xz - cxz ), pw = sPx( s );
       float cov = ( 1.0 - smoothstep( 0.018, 0.018 + pw, dist ) ) * min( 1.0, 0.036 / pw ) * sBand( p.y, F, C, pw );
       sTake( s, cov, S_STEEL * 1.25, sN, cN, colN ); } }
   // the strap rails over the benches' front edge, and the straps
   if ( abs( rd.x ) > 1e-4 ) for ( int k = -1; k <= 1; k += 2 ) {
     float s = ( float( k ) * S_XS - ro.x ) / rd.x; vec3 p = ro + rd * s;
-    float pw = max( s * 0.0016, 0.002 );
+    float pw = sPx( s );
     float rail = sBand( p.y, C - 0.17, C - 0.13, pw );
     float q = ( fract( p.z / 0.27 ) - 0.5 ) * 0.27;
     float belt = sBand( q, -0.011, 0.011, pw ) * sBand( p.y, F + 1.62, C - 0.15, pw );
@@ -250,38 +265,42 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
 #else
     float ring = sBand( hy, 0.0, 1.0, pw / 0.15 ) * sBand( abs( q ), 0.06 * ( 1.0 - hy ) - 0.012, 0.06 * ( 1.0 - hy ) + 0.006, pw ) + sBand( hy, -0.08, 0.1, pw / 0.15 ) * sBand( q, -0.06, 0.06, pw );
 #endif
-    float strap = max( belt, min( 1.0, ring ) ) * step( abs( p.z ), S_HL - 0.3 );
-    sTake( s, max( rail, strap ) * min( 1.0, 0.03 / pw ), mix( S_STRAP, S_STEEL, rail ), sN, cN, colN ); }
+    float strap = max( belt, min( 1.0, ring ) );
+    // (straps 0.27 m apart under four pixels: their average across the row, not the row of them, which crawled)
+    float avg = 0.08 * sBand( p.y, F + 1.62, C - 0.15, pw ) + 0.22 * sBand( p.y, F + 1.47, F + 1.62, pw );
+    strap = mix( strap, avg, smoothstep( 0.27 / 4.0, 0.27 / 2.0, pw ) ) * step( abs( p.z ), S_HL - 0.3 );
+    sTake( s, max( rail * min( 1.0, 0.04 / pw ), strap ), mix( S_STRAP, S_STEEL, rail ), sN, cN, colN ); }
 #endif
-  // people seated on the benches, some places taken and some not (by the car, the bench and the place): solids in the
-  // ray's way, a body and a head in the plane over the cushion and, on the far side, their legs to the floor. Seen from
-  // the platform the far side's face the glass and the near side's turn their backs to it
+  // people seated on the benches, about two places in five taken (by the car, the bench and the place): the crowd's own
+  // walkers, seated and baked from three sides (tools/bake_saloon_people.js: saloon_people.webp, a row a view, a column a
+  // person), met by the ray in the plane over the cushion. The far side's turn their front to the glass, or three-quarters
+  // when the ray comes along the car; the near side's their back. Sampled at the pixel's own footprint, so a far one is
+  // the average of its picture, not a crawl of its texels
   if ( abs( rd.x ) > 1e-4 ) for ( int k = -1; k <= 1; k += 2 ) {
-    float sd = float( k ), far = step( sd * sx, 0.0 ), s = ( sd * ( S_IW - 0.3 ) - ro.x ) / rd.x; vec3 p = ro + rd * s;
+    float sd = float( k ), far = step( sd * sx, 0.0 ), s = ( sd * ( S_IW - 0.32 ) - ro.x ) / rd.x; vec3 p = ro + rd * s;
     float dz = sDoor( p.z ), loc = abs( dz ) - 0.72, i = floor( loc / 0.465 ), u = ( fract( loc / 0.465 ) - 0.5 ) * 0.465;
-    float who = litHash( i * 7.13 + ( p.z - dz ) * 0.37 + sd * 3.1 + vCar * 1.7 ), on = step( who, 0.42 ) * sBench( p.z ) * step( 0.0, loc );
-    float pw = max( s * 0.0016, 0.002 ), y = p.y - F;
-    float body = sBand( abs( u ), -1.0, 0.19 - 0.07 * smoothstep( 1.0, 1.12, y ), pw ) * sBand( y, 0.40, 1.13, pw );
-    float head = sBand( length( vec2( u, ( y - 1.26 ) * 0.85 ) ), -1.0, 0.1, pw ) + sBand( abs( u ), -1.0, 0.04, pw ) * sBand( y, 1.1, 1.2, pw );
-    float hw = fract( who * 37.0 );
-    vec3 cloth = hw < 0.35 ? vec3( 0.05, 0.06, 0.09 ) : hw < 0.6 ? vec3( 0.03 ) : hw < 0.8 ? vec3( 0.16, 0.16, 0.17 ) : vec3( 0.32, 0.27, 0.21 );
-    vec3 hc = far > 0.5 ? mix( vec3( 0.42, 0.3, 0.24 ), vec3( 0.03 ), step( 1.31, y ) ) : vec3( 0.03 );
-    vec3 pc = mix( cloth, hc, step( 1.15, y ) ) * ( 0.75 + 0.3 * clamp( y - 0.4, 0.0, 1.0 ) ); // (lit from the lamps above)
-    sTake( s, on * min( 1.0, max( body, head ) ), pc, sN, cN, colN );
-    if ( far > 0.5 ) { float s2 = ( sd * ( S_IW - 0.62 ) - ro.x ) / rd.x; vec3 p2 = ro + rd * s2;
-      float dz2 = sDoor( p2.z ), l2 = abs( dz2 ) - 0.72, i2 = floor( l2 / 0.465 ), u2 = ( fract( l2 / 0.465 ) - 0.5 ) * 0.465;
-      float w2 = litHash( i2 * 7.13 + ( p2.z - dz2 ) * 0.37 + sd * 3.1 + vCar * 1.7 );
-      float legs = step( w2, 0.42 ) * sBench( p2.z ) * step( 0.0, l2 ) * sBand( abs( u2 ), 0.015, 0.15, pw ) * sBand( p2.y - F, 0.0, 0.46, pw );
-      sTake( s2, legs, vec3( 0.04, 0.045, 0.06 ), sN, cN, colN ); } }
+    float who = litHash( i * 7.13 + ( p.z - dz ) * 0.37 + sd * 3.1 + vCar * 1.7 ), ty = ( p.y - F ) / 1.4;
+    if ( s <= 0.0 || who > 0.42 || loc < 0.0 || sBench( p.z ) < 0.5 || ty < 0.0 || ty > 1.0 ) continue;
+    float row = far < 0.5 ? 2.0 : abs( rd.z ) > 0.5 * abs( rd.x ) ? 1.0 : 0.0;
+    float su = clamp( u / 0.5, -0.49, 0.49 );
+    if ( row > 0.5 && row < 1.5 && rd.z * sd > 0.0 ) su = -su; // (three-quarters, turned the way the ray comes)
+    float col = floor( fract( who * 53.0 ) * 6.0 ), pw = sPx( s );
+    vec2 uv = vec2( ( col + su + 0.5 ) / 6.0, 1.0 - ( row + 1.0 - ty ) / 3.0 );
+    vec4 tp = textureGrad( uPeople, uv, vec2( pw / 3.0, 0.0 ), vec2( 0.0, pw / 4.2 ) );
+    sTake( s, tp.a, tp.rgb * 0.85, sN, cN, colN ); }
 #endif
   c = mix( c, colN, cN );
-  // the light falling off with depth, and the exposure: the lit saloon under white through the glass at night, the lamps'
-  // lines alone near it, as a photograph from the platform has it
-  return c * exp( -sN * 0.06 ) * 0.62;
+  // the light falling off with depth, and the exposure. After dark the lit saloon is the brightest thing on a car's side,
+  // brighter than its steel under the platform's lights (litBody), as a photograph from the platform has it. At 0.62 the
+  // windows had come down to the steel's grey once the platform's light was on the steel, and a standing train read as
+  // unlit. At 1.35 they are 2.7 times the steel on a desktop and 1.8 times on a phone's lean tier, seen along the cars;
+  // tools/saloon_window.sh fails under 1.5
+  return c * exp( -sN * 0.06 ) * S_EXPO;
 }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   { vec4 D = ${deck} ? vec4( ${decks[decks.length - 1].map(glsl).join(', ')} ) : vec4( ${decks[0].map(glsl).join(', ')} );
     vec3 rd = normalize( vLit - vEyeL );
+    sDG = length( vLit - vEyeL ); sPA = length( fwidth( vLit ) ) / max( sDG, 1e-3 ) * 0.7;
     float pane = 0.9 + 0.2 * litHash( floor( vLit.z / 1.6 ) + vCar * 3.7 );
     totalEmissiveRadiance *= saloonAt( vLit, rd, D ) * pane; }`);
     };
@@ -311,15 +330,57 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
     m.customProgramCacheKey = () => 'train-stainless1';
     return m;
   }
+  // The platforms' light after dark on the cars' bodies. A platform is lit by its two rows of LED line lights under its
+  // roof, neutral white (docs/RAIL.md, the islands' materials), and a car standing at it takes that light on its sides as
+  // the platform's floor and columns do. The cars took none: their stainless sides, 0.88 metal, lit by what they mirror of
+  // a dark sky, stood nearly black under a platform's lights at night, where a photograph has them a bright silver-grey,
+  // lighter than the platform's ceiling. (Not the street lamps' warm light, world.js streetLit, which turned them orange.)
+  // Each platform of the trains' data (G.trains.platforms: its ring) as a box along its length, widened by its tracks.
+  let PF = [];
+  function platformsFrom(R) {
+    PF = [];
+    for (const P of (R && R.platforms) || []) {
+      const q = []; for (let k = 0; k + 1 < P.ring.length; k += 2) q.push([P.ring[k] / 10, P.ring[k + 1] / 10]);
+      if (q.length < 3) continue;
+      let cx = 0, cy = 0; for (const [x, y] of q) { cx += x; cy += y; } cx /= q.length; cy /= q.length;
+      let sxx = 0, syy = 0, sxy = 0; for (const [x, y] of q) { sxx += (x - cx) ** 2; syy += (y - cy) ** 2; sxy += (x - cx) * (y - cy); }
+      const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th);
+      let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+      for (const [x, y] of q) { const a = (x - cx) * ux + (y - cy) * uy, b = -(x - cx) * uy + (y - cy) * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
+      const mx = cx + ux * (a0 + a1) / 2 - uy * (b0 + b1) / 2, my = cy + uy * (a0 + a1) / 2 + ux * (b0 + b1) / 2;
+      // (in the scene's frame: x east, z south; widened 3.5 m a side for the tracks beside it)
+      PF.push([mx, -my, ux, -uy, (a1 - a0) / 2, (b1 - b0) / 2 + 3.5]);
+    }
+  }
+  const PF_LIGHT = 0.65; // (the line lights' share on a car's side, against the platform floor's pool under them)
+  function litBody(m) {
+    const prev = m.onBeforeCompile, k0 = m.customProgramCacheKey();
+    m.onBeforeCompile = function (sh, r) {
+      prev.call(this, sh, r);
+      if (!PF.length) return;
+      const f = v => v.toFixed(3), A = PF.map(p => `vec4(${f(p[0])}, ${f(p[1])}, ${f(p[2])}, ${f(p[3])})`).join(', '), B = PF.map(p => `vec2(${f(p[4])}, ${f(p[5])})`).join(', ');
+      sh.uniforms.uPfNight = OEKit.shared.night;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform float uPfNight;
+const vec4 PF_C[${PF.length}] = vec4[${PF.length}](${A});
+const vec2 PF_S[${PF.length}] = vec2[${PF.length}](${B});`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { vec3 pw = transpose( mat3( viewMatrix ) ) * ( -vViewPosition - viewMatrix[ 3 ].xyz ); float pf = 0.0;
+    for ( int i = 0; i < ${PF.length}; i++ ) { vec2 d = pw.xz - PF_C[ i ].xy; float a = abs( dot( d, PF_C[ i ].zw ) ), b = abs( dot( d, vec2( -PF_C[ i ].w, PF_C[ i ].z ) ) );
+      pf = max( pf, ( 1.0 - smoothstep( PF_S[ i ].x - 6.0, PF_S[ i ].x, a ) ) * ( 1.0 - smoothstep( PF_S[ i ].y - 1.0, PF_S[ i ].y, b ) ) ); }
+    totalEmissiveRadiance += diffuseColor.rgb * ${f(PF_LIGHT)} * pf * uPfNight; }`);
+    };
+    m.customProgramCacheKey = () => `${k0}|pf${PF.length}`;
+    return m;
+  }
   function mats() {
     if (MATS) return MATS;
     const std = o => new THREE.MeshStandardMaterial(o);
     const glass = OEKit.materials().glass; // dark by day, lit from inside after dark (OEKit.setNight)
     MATS = {
-      steel: stainless(std({ color: lin('#b4b9bc'), roughness: 0.3, metalness: 0.88, envMapIntensity: 1.25 })),
-      roof: std({ color: lin('#8d9194'), roughness: 0.7, metalness: 0.2 }),
-      under: std({ color: lin('#26292c'), roughness: 0.8, metalness: 0.2 }),
-      black: std({ color: lin('#101214'), roughness: 0.35, metalness: 0.3 }),
+      steel: litBody(stainless(std({ color: lin('#b4b9bc'), roughness: 0.3, metalness: 0.88, envMapIntensity: 1.25 }))),
+      roof: litBody(std({ color: lin('#8d9194'), roughness: 0.7, metalness: 0.2 })),
+      under: litBody(std({ color: lin('#26292c'), roughness: 0.8, metalness: 0.2 })),
+      black: litBody(std({ color: lin('#101214'), roughness: 0.35, metalness: 0.3 })),
       // (a commuter car's windows from 1.93 m over the rail)
       // (each from a photograph of its saloon, docs/RAIL.md "The saloons as photographed": the E235's bright green backs, dark
       // grey cushions and floor, the yellow line inside the doors and green rings; the E233s' teal moquette on a beige floor
@@ -332,23 +393,23 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
       paint: {},
       // the Blender cars' own surfaces (railstock.glb), by their material's name
       extra: {
-        RoofKit: std({ color: lin('#b4b8ba'), roughness: 0.5, metalness: 0.45 }),
-        Bogie: std({ color: lin('#2e3134'), roughness: 0.72, metalness: 0.3 }),
-        Wheel: std({ color: lin('#6b6660'), roughness: 0.4, metalness: 0.85 }),
-        Rubber: std({ color: lin('#121314'), roughness: 0.92, metalness: 0.0 }),
+        RoofKit: litBody(std({ color: lin('#b4b8ba'), roughness: 0.5, metalness: 0.45 })),
+        Bogie: litBody(std({ color: lin('#2e3134'), roughness: 0.72, metalness: 0.3 })),
+        Wheel: litBody(std({ color: lin('#6b6660'), roughness: 0.4, metalness: 0.85 })),
+        Rubber: litBody(std({ color: lin('#121314'), roughness: 0.92, metalness: 0.0 })),
         Mask: std({ color: lin('#050608'), roughness: 0.1, metalness: 0.2, envMapIntensity: 1.4 }),
         Screen: std({ color: lin('#0a1216'), roughness: 0.04, metalness: 0.6, envMapIntensity: 1.6 }),
         Display: std({ color: lin('#1a1006'), roughness: 0.5, metalness: 0.0, emissive: lin('#ffa040'), emissiveIntensity: 0.8 }),
         Lamp: std({ color: lin('#f4f1ea'), roughness: 0.15, metalness: 0.2, emissive: lin('#fff2d8'), emissiveIntensity: 0.6 }),
         LampTail: std({ color: lin('#5a0a06'), roughness: 0.2, metalness: 0.1, emissive: lin('#ff2a1c'), emissiveIntensity: 0.5 }),
-        Insulator: std({ color: lin('#d6d1c4'), roughness: 0.25, metalness: 0.0 }),
-        Panto: std({ color: lin('#8a8f93'), roughness: 0.4, metalness: 0.7 }),
-        FaceLow: std({ color: lin('#d4d8da'), roughness: 0.32, metalness: 0.35 }),
+        Insulator: litBody(std({ color: lin('#d6d1c4'), roughness: 0.25, metalness: 0.0 })),
+        Panto: litBody(std({ color: lin('#8a8f93'), roughness: 0.4, metalness: 0.7 })),
+        FaceLow: litBody(std({ color: lin('#d4d8da'), roughness: 0.32, metalness: 0.35 })),
       },
     };
     return MATS;
   }
-  const paint = hex => (mats().paint[hex] || (mats().paint[hex] = new THREE.MeshStandardMaterial({ color: lin(hex), roughness: 0.4, metalness: 0.15 })));
+  const paint = hex => (mats().paint[hex] || (mats().paint[hex] = litBody(new THREE.MeshStandardMaterial({ color: lin(hex), roughness: 0.4, metalness: 0.15 }))));
 
   function commuter(S, role) { // role: 'head' (cab at +z), 'tail' (cab at -z), 'mid', 'pan' (mid with a pantograph)
     const K = OEKit, M = mats(), out = [], add = (m, g) => out.push([m, g]);
@@ -472,8 +533,9 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
   const LED_ROWS = 8, LED_PITCH = 20, LED_ROW = 16, LED_GUTTER = 2, LED_S = 4, LED_W = 256; // (rail_led.py: a pixel a lamp)
   let ledMat = null, ledTex = null;
   function displayMat(S) {
-    // (a phone's lean tier: the plain lit panel, its lamps too small on its screen to read, the picture 0.2 MB of frame 5's budget)
-    if (S.led == null || (window.OEQuality && OEQuality.city().lean)) return mats().extra.Display;
+    // (on a phone's lean tier too, since December 2026: its plain lit panel was a flat orange bar on a standing train's face,
+    // seen close from a platform; the picture is 0.2 MB)
+    if (S.led == null) return mats().extra.Display;
     if (ledMat) return ledMat;
     ledTex = new THREE.TextureLoader().load('assets/vehicles/railstock_led.webp');
     ledTex.flipY = false; // (the glTF's coordinates: the picture's first row at the display's top)
@@ -589,6 +651,7 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
 
   // ------------------------------------------------------------ the railway
   function create(world, G, o = {}) {
+    platformsFrom(G.trains); // (the platforms' light after dark on the cars' bodies, litBody)
     const R = G.trains, tracks = {}, tmp = { x: 0, y: 0, z: 0 }, tmp2 = { x: 0, y: 0, z: 0 };
     for (const t of R.tracks) tracks[t.id] = Object.assign({}, t, { c: course(t.p) });
     const hour = o.hour || (() => 12);
@@ -870,7 +933,10 @@ float steelHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) 
             const [ahead, side, up] = s.S.lamp || [9.85, 0.95, 1.25];
             const e = i === 0 ? 1 : -1, hx = (fwd.x - aft.x) / (2 * half), hy = (fwd.y - aft.y) / (2 * half), ex = cx + hx * e * ahead, ey = cy + hy * e * ahead;
             const front = (i === 0) !== !!tr.back;
-            for (const sd of [-1, 1]) lampAt(lamps++, ex - hy * sd * side, ey + hx * sd * side, fwd.z + up, front ? '#fff6dc' : '#ff2a1c', front ? 0.9 : 0.55);
+            // (the glow as wide on the screen at any distance: a fixed 0.9 m was a disc a metre and a half across, the face
+            // under it, seen from a platform; now a small bright core near, and still a light to be seen far off)
+            const d = eye ? Math.hypot(ex - eye.x, ey - eye.y, fwd.z + up - eye.z) : 300, glow = Math.min(front ? 0.9 : 0.55, Math.max(0.12, d * (front ? 0.012 : 0.008)));
+            for (const sd of [-1, 1]) lampAt(lamps++, ex - hy * sd * side, ey + hx * sd * side, fwd.z + up, front ? '#fff6dc' : '#ff2a1c', glow);
           }
         }
       }

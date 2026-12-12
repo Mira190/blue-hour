@@ -3,9 +3,12 @@
 A channel's coping is drawn at its bank and its rail on that; the walk beside it is the ground the game draws
 (pipeline/levels.py Levels). When the streets were graded after the channels were levelled, the Shibuya River's banks
 were left a median 0.6 to 1.0 m over the walk beside them, and a coping and rail two metres high stood between every
-walker and the river. This reads each ring point's bank against the ground just outside its wall (the 60th
-percentile at 1.5, 3 and 5 m, on its own side) and fails a channel where more than LIMIT of its points stand more than
-HIGH over it, or its median does. Mend with `python pipeline/inland_water.py --city <id> --relevel`.
+walker and the river. This reads each ring point's bank against the street beside it, past the band the page lays at the
+bank's own height (web/inland.js raise(): the 60th percentile at pipeline/levels.py BANK_STREET_CELLS, on its own
+side; read nearer, the pipeline's terrain there is the channel's, not what is drawn), and fails a channel where more
+than LIMIT of its points stand more than HIGH over it or under it (the walk rising from the coping to the street in a
+slab, 11 December 2026), or its median is more than MEDIAN either way. Mend with
+`python pipeline/inland_water.py --city <id> --relevel`.
 
     python tools/inland_check.py [--city shibuya]
 """
@@ -21,8 +24,10 @@ sys.path.insert(0, os.path.join(ROOT, "pipeline"))
 import levels  # noqa: E402
 
 HIGH = 0.5     # m a bank may stand over the walk beside it (a coping's own height, and the survey's play)
-LIMIT = 0.35   # the share of a channel's points allowed over that (a bridge's abutment, a stair down to the water)
-MEDIAN = 0.3   # and its median
+LIMIT = 0.15   # the share of a channel's points allowed over that, or under it (a bridge's abutment, a stair down to the
+               # water): 8 % over and 12 % under at most since the banks were levelled on the street and smoothed over 20 m
+               # (11 December 2026; the Shibuya River's long stretch was 7 % over and 51 % under, read here, when 35 % over was allowed)
+MEDIAN = 0.1   # and its median, either way (0.01 at most since)
 
 
 def main():
@@ -35,6 +40,7 @@ def main():
         print(f"inland: {a.city} has no walled channels")
         return
     G = levels.Levels(a.city)
+    OFFS = [k * G.cell for k in levels.BANK_STREET_CELLS]
     from shapely.geometry import Point, Polygon
     bad = []
     for b in bodies:
@@ -48,13 +54,13 @@ def main():
             nx, ny = ty / L, -tx / L
             if poly.contains(Point(x + 0.4 * nx, y + 0.4 * ny)):
                 nx, ny = -nx, -ny
-            g = np.percentile([G.at(x + o * nx, y + o * ny) for o in (1.5, 3.0, 5.0)], 60)
+            g = np.percentile([G.at(x + o * nx, y + o * ny) for o in OFFS], 60)
             over.append(Z[i] - g)
         over = np.asarray(over)
-        share, med = float(np.mean(over > HIGH)), float(np.median(over))
-        line = f"{b['name']} ({n} points): bank over the walk beside it {med:+.2f} m at the median, {share:.0%} over {HIGH} m"
-        if share > LIMIT or med > MEDIAN:
-            k = int(np.argmax(over))
+        share, under, med = float(np.mean(over > HIGH)), float(np.mean(over < -HIGH)), float(np.median(over))
+        line = f"{b['name']} ({n} points): bank against the street beside it {med:+.2f} m at the median, {share:.0%} over {HIGH} m, {under:.0%} under"
+        if share > LIMIT or under > LIMIT or abs(med) > MEDIAN:
+            k = int(np.argmax(np.abs(over)))
             bad.append(f"{line}; worst {over[k]:+.2f} m at {P[k].round(1).tolist()}")
         else:
             print("ok  ", line)

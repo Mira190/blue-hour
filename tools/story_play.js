@@ -119,7 +119,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     window.Audio = function (...a) { const e = new Au(...a); M.els.push(e); return e; }; window.Audio.prototype = Au.prototype;
     if (O) window.OfflineAudioContext = window.webkitOfflineAudioContext = function (...a) { M.offline++; return new O(...a); }; });
   await p.addInitScript(() => { window.__bodies = []; window.__guarded = []; window.__trunks = []; });
-  await p.addInitScript(require('./story_blank').hook); // (the story's blank moments: nothing on the screen to read, do or watch, tools/story_blank.js)
+  await p.addInitScript(require('./story_blank').hook);
+  await p.addInitScript(require('./finder_clear').hook); // (nothing written over the finder's middle while it is up: tools/finder_clear.js) // (the story's blank moments: nothing on the screen to read, do or watch, tools/story_blank.js)
   await p.addInitScript(require('./talk_face').hook); // (no talk's speaker under the words or the HUD: tools/talk_face.js)
   // (when frame 1's camera was first offered, by the story's clock, read in the page as it happens: the harness's own loop
   // may be busy elsewhere, waiting out the call on a phone, and look at the job only when the call has ended, docs/UX.md F6)
@@ -390,6 +391,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       Object.defineProperty(T.Texture.prototype, 'needsUpdate', { configurable: true, get: d.get, set(v) { const im = this.image; if (v && im && im.width * im.height >= min && !this.__bigSaid) { this.__bigSaid = 1; console.log(`bigup: made ${im.width}x${im.height} ${this.format === T.RedFormat ? 'R8' : this.format}, at ${beat()}: ${where()}`); } d.set.call(this, v); } }); };
     if (window.THREE) made(); else window.addEventListener('three-ready', made, { once: true });
   }, +process.env.BIGUP === 1 ? 8 : +process.env.BIGUP);
+  // (whether the opening's film ever played: a kept case taken up goes to its frame without it, docs/UX.md F1)
+  // (the opening film, as against a frame's own flight, which the same player plays: a film counted only before the case's frame has begun)
+  await p.addInitScript(() => { setInterval(() => { const g = window.__game, o = g && g.overture && g.overture(), s = g && g.story && g.story.state; if (o && o.active && !(s && s.phase !== 'idle' && s.phase !== 'dressed')) window.__ovPlayed = true; }, 100); });
   // FROM=n: as a case left at frame n (counted from 0) and opened again
   if (process.env.FROM) await p.addInitScript(n => { try { localStorage.setItem('bh-story-late', JSON.stringify({ fi: n, left: 7 - n, prints: Array.from({ length: n }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } }, +process.env.FROM);
   // BACK=n: the menu's Title screen in the middle of frame n (menus.js #gm-title): a case kept at frame n, seeded once (not
@@ -721,6 +725,15 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   };
   const seen0 = new Set();
   await begin();
+  // (a case kept at frame n and taken up, FROM=n: straight to its frame. Continue replayed the whole opening film, 29 s on a
+  // phone before a returning player's frame, December 2026)
+  if (+process.env.FROM > 0) {
+    const n = +process.env.FROM;
+    await p.waitForFunction(n => { const g = window.__game, s = g && g.story && g.story.state; return (s && s.fi === n && s.phase !== 'idle' && s.phase !== 'dressed') || window.__ovPlayed; }, n, { timeout: 600000, polling: 100 }).catch(() => {});
+    const played = await p.evaluate(() => !!window.__ovPlayed);
+    console.log(`a case kept at frame ${n + 1}, taken up: ${played ? 'the opening film played first' : 'straight to its frame'}`);
+    if (played) { errors.push(`a case kept at frame ${n + 1} was taken up through the whole opening film (docs/UX.md F1)`); console.log(errors[errors.length - 1]); }
+  }
   if (+process.env.BACK > 1) { // (BACK=n, above: the beat played alone, then the page is closed)
     const n = +process.env.BACK, still = async k => { try { await p.screenshot({ path: `${out}/back-${k}.png`, timeout: 120000 }); } catch (e) { console.log(`(no still back-${k})`); } };
     const bad = m => { errors.push(`Title screen: ${m}`); console.log(`FAIL Title screen: ${m}`); };
@@ -1202,6 +1215,24 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // while the dog leads, he alone shows the way: no light standing in the street, no gold line, and no mark while he is in the frame
       if (!seen.has(`led-${s.fi}`)) { await frames(4); const g = await p.evaluate(() => { const G = window.__game, st = G.story.state, d = st.dog; return d && d.ready ? { guided: !!st.guided, light: st.lightK || '', gold: G.guide().n, mark: document.getElementById('g-story-mark').classList.contains('on'), kind: document.getElementById('g-story-mark').dataset.kind } : null; });
         if (g) { seen.add(`led-${s.fi}`); console.log(`frame ${s.fi + 1} led:`, JSON.stringify(g)); if (!g.guided || g.light || g.gold || (g.mark && g.kind !== 'guide' && g.kind !== 'meet')) { errors.push(`frame ${s.fi + 1}: the dog leads, and the way is shown twice: ${JSON.stringify(g)}`); console.log(errors[errors.length - 1]); } await snap(`${s.fi + 1}-led`); } }
+      // a walk to the mark grows its help when the player stands (story.js walkTick): after 12 s a line names the walk's
+      // control for the hand in use and the how-line is brought up; after 30 s the view is turned to the mark. Once a play,
+      // on its first walk to someone after the first frame (frames 3 to 7 from Continue stood 25 s with nothing more, the
+      // phone's contact sheet, December 2026). ?stepgrow=0 fails it: story.walk_help
+      if (s.fi >= 1 && !seen.has('walk-help') && await p.waitForFunction(() => { const st = window.__game.story.state; return st.beat === 'meet' && !!st.target; }, null, { timeout: 5000, polling: 100 }).then(() => true, () => false)) {
+        seen.add('walk-help');
+        const WALKS = Object.entries(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'))).filter(([k]) => /^story\.how\.walks_/.test(k)).map(([, v]) => new RegExp(v.replace(/[.,]+$/, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('\\{key\\}', '\\S+').replace(/\{key\}/, '\\S+'), 'i'));
+        const grown = n => p.waitForFunction(n => window.__game.story.state.walkN >= n, n, { timeout: 60000, polling: 100 }).then(() => true, () => false);
+        await frames(3); // (gated on the beat and its mark, not on the help's own state: gated on it, the check stood down with the help switched off, and its counterexample passed)
+        await p.evaluate(() => { const st = window.__game.story.state; if (st.walkKey != null) st.walkT = 11.5; });
+        const w1 = await grown(1); await frames(2);
+        const r1 = await p.evaluate(() => ({ said: window.__game.story.state.walkSaid || '', again: document.getElementById('g-story-goal').classList.contains('again') }));
+        await p.evaluate(() => { const g = window.__game, st = g.story.state, t = st.target; g.player.h = Math.atan2(t[0] - g.player.x, t[1] - g.player.y) + Math.PI; if (g.cam) { g.cam.yaw = g.player.h; g.cam.yawTo = null; } st.walkT = 29.5; });
+        const w2 = await grown(2); await frames(30); await p.waitForTimeout(1200);
+        const r2 = await p.evaluate(() => { const g = window.__game, t = g.story.state.target, want = Math.atan2(t[0] - g.player.x, t[1] - g.player.y), d = Math.abs(((g.cam.yaw - want) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI); return { off: +(d * 180 / Math.PI).toFixed(0) }; });
+        console.log(`frame ${s.fi + 1}, a walk's help: ${JSON.stringify({ w1, r1, w2, r2 })}`); await snap(`${s.fi + 1}-walk-help`);
+        if (!w1 || !WALKS.some(re => re.test(r1.said)) || !w2 || r2.off > 40) { errors.push(`frame ${s.fi + 1}: standing on a walk to the mark, ${!w1 ? 'no help grew' : !WALKS.some(re => re.test(r1.said)) ? `the words name no control ("${r1.said}")` : !w2 ? 'no help grew at 30 s' : `the view not turned to the mark (${r2.off}° off)`}`); console.log(errors[errors.length - 1]); }
+      }
       const at = await p.evaluate(() => { const t = window.__game.story.state.target; return t ? [t[0], t[1], t[3]] : null; }); if (at) await goTo(at, 1.8);
     }
     else if (s.phase === 'go' && s.beat === 'approach') { const at = await p.evaluate(() => { const st = window.__game.story.state, fr = st.fr, a = fr.stop_at || (fr.afterimage && fr.afterimage.at); if (fr.find && !st.lit && st.target) window.__findMarked = st.fi + 1; return fr.lead_s != null && !st.late ? null : a; }); if (at) await goTo(at, 4); }
@@ -1836,6 +1867,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       else console.log(`the story's name: ${D.length ? `fell once, as the first frame resolved ("${D[0].text}")` : 'not shown, as a case taken up later'}`);
     }
   }
+  { const over = await require('./finder_clear').report(p).catch(() => []); console.log(`words over the finder's middle: ${over.length ? JSON.stringify(over) : 'none'}`);
+    for (const x of over) errors.push(`frame ${x.f}, ${x.beat}: a ${x.kind} over the finder's middle third, where the subject is framed ("${x.words}")`); }
   // (and a first-time player is never left with nothing on the screen to read, do or watch for more than BLANK_MAX of the
   // game's seconds, default 5: the owner's bar, a goal always on screen and no dead moment. The baseline, every frame on
   // both screens with a toast counted as a line said, had one stretch over 3 s: frame 5's flight, 3.2 s, the film coming in)

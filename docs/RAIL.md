@@ -374,11 +374,67 @@ tested against what stands in it before the shell:
   triangle of a handle; the racks over the benches, seen from under;
 - the ceiling's two lines of lamps and the air duct's louvres between them.
 
-- people seated on the benches, about two places in five taken (by the car, the bench and the place): a body and a
-  head over the cushion and, on the far side, their legs to the floor; the far side's faces turned to the glass, the
-  near side's backs to it, dark clothes against the lit saloon.
+- people seated on the benches, about two places in five taken (by the car, the bench and the place): the crowd's own
+  walkers, seated and baked (below).
 
-Edges are softened by the pixel's footprint at their depth, so a far strap or pole fades out rather than crawls.
+**The cars at a platform after dark.** A car's stainless side is 0.88 metal: it is lit by what it mirrors, and at night
+that was a dark sky. So under a platform's lights the cars stood nearly black, where a photograph has them a bright,
+cool silver-grey with the line's colour, lighter than the platform's ceiling
+([Takanawa Gateway Station Platform Yamanote Line at night](https://commons.wikimedia.org/wiki/File:Takanawa_Gateway_Station_Platform_Yamanote_Line_at_night.jpg),
+SuFlyer, CC0; [JR East E233-T40 Local 1885M to Tokyo](https://commons.wikimedia.org/wiki/File:JR_East_E233-T40_Local_1885M_to_Tokyo.JPG),
+Tx2151, CC BY 3.0). The platforms are lit by their own two rows of LED line lights, neutral white, built into the
+platform's material (`pools`); the cars took none of it. Now every car body's material (`trains.js` `litBody`: the
+steel, the paints, the roof, the underframe, the bogies, the face's frame) takes that light after dark wherever it stands
+at a platform. Each platform of the trains' data (`G.trains.platforms`, its ring) becomes a box along its length, widened
+3.5 m a side for its tracks, and the light is 0.65 of the car's colour. The street lamps' light (`world.js` `streetLit`)
+was tried first and is the wrong one: warm, and strong on a viaduct, it turned the cars orange.
+
+After dark a train's lit windows are the brightest thing on its side, brighter than its steel under the platform's
+lights. Once the steel took the platform's light, the windows had come down to its grey: the saloon's exposure was 0.62,
+set when the glass read as flat near-white panels with nothing in them. The saloon has its benches, people and straps
+now, and its exposure is 1.35 (`trains.js` `S_EXPO`, every saloon). `tools/saloon_window.sh` measures it at night along
+the cars of a train held at the Yamanote island. It masks the windows and the stainless side in the frame and reads their
+light before the screen's tone mapping (`tools/saloon_window.js`). The windows are 2.8 times the steel on a desktop and
+1.7 times on a phone's lean tier (1.07 and 0.82 at 0.62). It fails under 1.5.
+
+A standing train's face on a phone's lean tier was a black block with a flat orange bar. The lean tier had the plain lit
+panel for the destination display, and its head lamps' glow was a fixed 0.9 m: from a platform, a disc a metre and a
+half across over the face. The lean tier now has the display's picture (0.2 MB), and the glow is as wide on the screen at
+any distance (0.012 of it, 0.12 to 0.9 m): a small bright core near, and still a light to be seen far off.
+
+The seated people sat high: their heads in the middle of the window and their bodies to the waist in it, as if standing
+in a case. They had been baked at a chair's height and the scale of 1. Now they are seated on the bench's own height
+(`rig.seatH` 0.43 m: the hip joint just over the cushion) at the crowd's scales (a woman 0.915, a man 0.94). The head's
+top is then 1.27 m over the floor for a woman and 1.39 to 1.40 m for a man; a seated Japanese adult's is 1.28 and 1.34 m
+from a 0.43 m seat. `tools/bake_saloon_people.py` fails a figure outside 1.22 to 1.40 m. From the platform a head and
+shoulders now show in the lower part of the window, the sill at 0.8 m.
+
+**Fine things by the pixel.** Each pixel's footprint is the glass's own on the screen (its derivatives, `fwidth`),
+carried on along the ray to the depth it meets. Every edge is softened over it. What repeats finer than a few pixels is
+drawn as its average from there on: the straps 0.27 m apart under four pixels, the seats' seams, the windows' mullions and
+the adverts' frames under eight, the screens' rows of 2.6 cm under two, the rack's slats and the duct's louvres. The
+Ginza line's far windows had shown a striped, noisy pattern (straps and rings finer than a pixel), which crawled as the
+eye moved. `tools/saloon_flicker.py` measures this. It takes two stills a step apart (`tools/views/shibuya-saloon.json`:
+the eye moved 5 mm, the train held by `tools/saloon_halt.js`) and counts the lit pixels whose colour changed by more
+than 12% that no shift of a pixel or less explains:
+
+| Still (night) | main e036f467 | now |
+|---|---|---|
+| pf_led, a desktop | 0.87% | 0.47 to 0.71% |
+| pf_side, a desktop | | 0.07% |
+| pf_side, a phone's lean tier | | 0.18% (0.01% at dusk) |
+| pf_led, a phone's lean tier | | 0.05% (0.02% at dusk) |
+
+**The people in the saloons.** They are the crowd's own: six of the Rocketbox walkers of `game.crowd.cast` (three women
+and three men, business and casual). `tools/bake_saloon_people.js` makes each as the crowd makes a real walker, seats them
+as the crowd seats them (`rig.animate` 'sit') and draws them from the front, three-quarters and the back, lit from above as
+the saloon's lamps light them. `tools/bake_saloon_people.py` lays them in an atlas: `web/assets/vehicles/saloon_people.webp`,
+432 x 600, a row a view and a column a person, the colour bled into the clear texels so a far mipmap has no dark fringe;
+about 1.4 MB of a GPU's memory with its mipmaps. The saloon meets them in the plane over the cushion. The far side's turn
+their front to the glass, or three-quarters when the ray comes along the car; the near side's their back. Each is sampled
+at the pixel's own footprint (`textureGrad`), so a far one is the average of its picture. The Rocketbox avatars are MIT
+(`web/assets/people/LICENSE-Rocketbox.txt`). These replace a figure drawn in the shader, a disc and a block in one flat
+tone, which read as a paper cut-out at platform distance.
 
 **The saloons as photographed.** Each stock's colours are taken from a photograph of its saloon (Wikimedia Commons):
 
@@ -396,7 +452,7 @@ Tx2151, 2008, CC BY 3.0). There the lit saloon is under white through the glass,
 The saloon's light is taken to 0.62 of what it was, so the walls read grey-white, the seats' colour and the floor's
 darker tone below the window line show, and the people stand dark against the far windows.
 
-![Each stock's saloon photographed (left; Wikimedia Commons, credited above) beside the still from the platform (right): the E235 at dusk and the E233 at night across the Yamanote island, and the 1000 series under the M arches at night, on a desktop; at the bottom, the E235 at night on a phone's lean tier. As it holds CC BY-SA photographs, this sheet is CC BY-SA 4.0](images/rail-saloon.jpg)
+![Photographs (left; Wikimedia Commons, credited above) beside the stills at night (right): an E235 at Takanawa Gateway's platform and the E235 across the Yamanote island (pf_led); a seated row in an E235 and the same car close; the E235's saloon and the car along its length (pf_side); the 1000 series with its seated passengers and the Ginza line's station under the M arches; at the bottom, an E233 at a platform at night beside the E235's face and its side on a phone's lean tier. As it holds CC BY-SA photographs, this sheet is CC BY-SA 4.0](images/rail-saloon.jpg)
 
 **What each tier draws, and what it costs.** On a desktop's tiers the saloon is whole. On a phone's lean tier it is the
 shell, the benches and the people: no partitions, poles, straps or racks, which are a few pixels wide on a phone's screen
@@ -407,11 +463,11 @@ figures, not a phone's):
 
 | Phone's lean tier, 760 x 1644 | ms |
 |---|---|
-| The glass filling the screen, the saloon whole | 38.9 |
-| ... as the lean tier draws it | 17.6 |
-| ... the shell alone | 10.1 |
-| ... plain lit glass | 9.4 |
-| A standing E235 filling most of the frame (pf_led), the whole scene drawn: full / lean / shell | 271-278 / 297 / 301 |
+| The glass filling the screen, the saloon whole | 36.5 |
+| ... as the lean tier draws it (the people from their atlas) | 15.1 |
+| ... the shell alone | 9.0 |
+| ... plain lit glass | 7.2 |
+| A standing E235 filling most of the frame (pf_led), the whole scene drawn: full / lean / shell | 257-284 / 265 / 269 |
 
 The whole scene's figures lie within one another's spread: the windows are a small share of a frame.
 
