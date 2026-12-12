@@ -391,6 +391,9 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       Object.defineProperty(T.Texture.prototype, 'needsUpdate', { configurable: true, get: d.get, set(v) { const im = this.image; if (v && im && im.width * im.height >= min && !this.__bigSaid) { this.__bigSaid = 1; console.log(`bigup: made ${im.width}x${im.height} ${this.format === T.RedFormat ? 'R8' : this.format}, at ${beat()}: ${where()}`); } d.set.call(this, v); } }); };
     if (window.THREE) made(); else window.addEventListener('three-ready', made, { once: true });
   }, +process.env.BIGUP === 1 ? 8 : +process.env.BIGUP);
+  // (whether the opening's film ever played: a kept case taken up goes to its frame without it, docs/UX.md F1)
+  // (the opening film, as against a frame's own flight, which the same player plays: a film counted only before the case's frame has begun)
+  await p.addInitScript(() => { setInterval(() => { const g = window.__game, o = g && g.overture && g.overture(), s = g && g.story && g.story.state; if (o && o.active && !(s && s.phase !== 'idle' && s.phase !== 'dressed')) window.__ovPlayed = true; }, 100); });
   // FROM=n: as a case left at frame n (counted from 0) and opened again
   if (process.env.FROM) await p.addInitScript(n => { try { localStorage.setItem('bh-story-late', JSON.stringify({ fi: n, left: 7 - n, prints: Array.from({ length: n }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } }, +process.env.FROM);
   // BACK=n: the menu's Title screen in the middle of frame n (menus.js #gm-title): a case kept at frame n, seeded once (not
@@ -722,6 +725,15 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   };
   const seen0 = new Set();
   await begin();
+  // (a case kept at frame n and taken up, FROM=n: straight to its frame. Continue replayed the whole opening film, 29 s on a
+  // phone before a returning player's frame, December 2026)
+  if (+process.env.FROM > 0) {
+    const n = +process.env.FROM;
+    await p.waitForFunction(n => { const g = window.__game, s = g && g.story && g.story.state; return (s && s.fi === n && s.phase !== 'idle' && s.phase !== 'dressed') || window.__ovPlayed; }, n, { timeout: 600000, polling: 100 }).catch(() => {});
+    const played = await p.evaluate(() => !!window.__ovPlayed);
+    console.log(`a case kept at frame ${n + 1}, taken up: ${played ? 'the opening film played first' : 'straight to its frame'}`);
+    if (played) { errors.push(`a case kept at frame ${n + 1} was taken up through the whole opening film (docs/UX.md F1)`); console.log(errors[errors.length - 1]); }
+  }
   if (+process.env.BACK > 1) { // (BACK=n, above: the beat played alone, then the page is closed)
     const n = +process.env.BACK, still = async k => { try { await p.screenshot({ path: `${out}/back-${k}.png`, timeout: 120000 }); } catch (e) { console.log(`(no still back-${k})`); } };
     const bad = m => { errors.push(`Title screen: ${m}`); console.log(`FAIL Title screen: ${m}`); };

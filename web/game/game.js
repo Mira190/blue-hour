@@ -249,7 +249,7 @@ window.OpenEarthGame = async function game(cityId) {
   // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
   // BAKE_V (bumped when what the set-up means by them changes); tools/check.sh fails on a bake stale against the packs, and
   // compares one with the page computing. ?bake=1: computed, and put on window.__bake (the tool's), ?bake=off: computed
-  const BAKE_V = 2, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
+  const BAKE_V = 3, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
   const bakeP = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
     : fetch(D.PACKS + 'setup.bin').then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
   let bakeMs = 0;
@@ -1420,7 +1420,6 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // (route.js), nor through a wall
   // (against a landmark's triangles where its 2 m cells would cut the way, nav.js withoutFine: a crowd's
   // way through a gate's passage or between lanterns is kept where a walker gets through)
-  nav.placing(true); // (the lines, the benches and the junctions laid once, on the hero levels' floors whether shown yet or not: nav.js lift)
   const tRoad = performance.now(), footNet = OEActors.network(G.paths.foot), roadNet = OEActors.network(bakeIn('roads', () => nav.withoutFine(() => onGround(cutAtWalls(G.paths.road, 0.5, true)))));
   const roadMs = performance.now() - tRoad;
   // the planned area's edge (bounds.js, docs/BOUNDS.md): the story and the walk keep to it, on foot, by car and in the
@@ -1670,7 +1669,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   if (bakeOut) { bakeOut.v.one = oneIdx; bakeOut.v.fit = Array.from(roadNet.fit); bakeOut.ms = bakeMs; bakeOut.done = true; }
   console.info(`set-up's fixed work: ${Math.round(bakeMs)} ms, ${BK ? 'from the bake' : 'computed'}`);
   junctions.build(world, { style: Object.assign({ country: CITY.country }, G.signals || {}), ground: lineGround, eye: camera, clear: (x, y, z, r) => roadsNow.kerbside(x, y, z, r, 6, true) });
-  nav.placing(false);
+  nav.placing(false); // (the set-up laid: from here what is stood on is what is drawn, nav.js placing, which starts on)
   // the signal poles, the walk-signal posts and the columns under the decks are solid too
   { const H = junctions.heads;
     for (const o of (H && H.list) || []) posts.add(o.x, o.y, o.z, 0.09, 'signal');
@@ -2063,6 +2062,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     rain: () => (weather && weather.state ? weather.state.rain : 0),
     pmrem: () => ({ gen: Wd.pmrem, spare: Wd.envSpare }), // (a room's reflections made by the world's own generator: karaoke.js env)
     person: (sex, k, extra) => roomPerson(sex, k, extra),
+    // (a busk and the live house, docs/STAGE.md: the crowd it lends listeners from, Haru, the city's voice and its feed, the clock)
+    perf: { crowd: () => crowd, locals: () => locals, voice: () => voice, feed: () => (voice ? voice.feed : null), clock: () => clock,
+      walkable: (x, y) => { const t0 = nav.terrain(x, y), f = nav.floorAt(x, y, t0 + 1.5), z = f ? f.z : t0, w = nav.walk(x, y, z + 0.6, true); return w.ok && Math.abs(w.z - z) < 0.3 && (!nav.carriageway || nav.carriageway(x, y) === false) ? z : null; } },
     ended: from => cine.play(OECine.mix(() => from, () => live, k => OECine.ease.smooth(k)), 0.9, { label: 'crane' }) }) : null;
   let undressed = null; // (the cast members a room's person could not be dressed as: pastimes.js person)
   let pastimeLens = null; // (the lens while you play at one: its field of view and near plane, from pastimes.camera)
@@ -4074,6 +4076,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }
     const la = life && life.action(); // a shop's counter, an event, a job's hand-over (life.js)
     if (la) return la;
+    // (last but a passer-by's hello, which a busy plaza would always have: a busker's pitch you stand on, pastimes.js busk; anything else there is offered first, a pass dropped at
+    // your feet by the Scramble's corner was not picked up for the busk's offer, 6 December 2026)
+    { const bk = walk && pastimes && pastimes.buskAction && player.mode === 'foot' ? pastimes.buskAction() : null; if (bk) return bk; }
     const pi = crowd.nearest(player.x, player.y, 2.4);
     if (pi >= 0) return { key: 'E', text: OEI18n.t('game.act.hello'), act: () => {
       const p = crowd.P[pi];
@@ -4632,9 +4637,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (story && !cont) story.dress(); // (the evening its first episode is set in, before the opening shot)
     if (story && !cont && story.arrive) story.arrive(); // (a case taken up again: its frame and goal on the screen through the level's wait and the crane, story.js arrive)
     // the map's overture (overture.js) the first time here, unless you continue or arrive at a district; else the opening shot
-    // (a story opens on the overture every time, in the evening its first episode is set in; ?overture=0 goes straight to the street)
+    // (a story opens on the overture when its case begins, in the evening its first episode is set in; a kept case taken up, and
+    // ?overture=0, go straight to the street)
     const open = () => {
-      const filmIt = overture && !cont && !arrive && !R && !reduced && !titleAgain && (story ? !/[?&]overture=0\b/.test(location.search) : OEOverture.due(CITY.id));
+      const filmIt = overture && !cont && !arrive && !R && !reduced && !titleAgain && (story ? !story.resumes && !/[?&]overture=0\b/.test(location.search) : OEOverture.due(CITY.id)); // (a kept case taken up goes to its frame: the film was 29 s before it on a phone, docs/UX.md F1)
       // (on iOS the first touch may be Play itself: the loading cue is begun in that touch, after the opening's score was
       // rendered with its own bed because there was no cue yet (film-score.js plan.under); and a phone's score always has
       // its own, its music being one element at a time (audio.js tune). One piece of music: the opening's own, and the cue

@@ -42,7 +42,7 @@ for (const c of CAST) {
   // (every deed they can remember has its word tonight and on the next visit: Saki had none for standing too close, and a
   // second visit's greeting fell back without the harness knowing why, ride2 of 4 December 2026)
   for (const k of OELocals.DIDS) need.push(`${p}seen.${k}`, `${p}back.did_${k}`);
-  if (c.id === 'haru') need.push(`${p}bark.crowd`);
+  if (c.id === 'haru') need.push(`${p}bark.crowd`, `${p}bark.join`); // (and his word as he comes in on your busk: busk.js)
   for (const k of c.back) need.push(`${p}back.${k}`);
   for (const t of c.topics) { need.push(`${p}t.${t.id}.1`); for (const ch of t.choices) need.push(`${p}t.${t.id}.c.${ch.k}`, `${p}t.${t.id}.r.${ch.k}`); }
 }
