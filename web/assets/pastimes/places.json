@@ -1,5 +1,5 @@
 {
-  "note": "Where the street's pastimes stand (pastimes.js, docs/PASTIMES.md). Map metres, x east and y north. The capsule machines stand at the shopfront of the corner block on the south-west side of Center Gai's mouth, where a capsule shop's machines stand in the photographs of it (Udagawacho 21, by the arch): two tiers of six against the wall, their backs to it. The game centre's door is further up the same front. `drawn`: where the shop's front is drawn, out from the footprint's line (the hero level's glazed shopfront stands on it here), held by tools/pastime_play.js with rays through the drawn meshes. `karaoke`: the karaoke box's door on the south-west front of 渋谷平和クワトロビル (the footprint's edge facing Center Gai, 20 m up the street from the capsule machines), its stair up behind it. `ramen`: the ramen shop's door on the east front of the two-storey building on the lane that runs north off Center Gai's bend (Udagawacho, opposite Seibu's A building). Each is built within its own load_m of its door. `bar`: the door of a six-seat bar in Nonbei Yokocho, on the west front of the lane's middle block (OSM way 138670891), facing the lane along the Yamanote line's tracks (線路側通り); `lane`: that lane's two ends from OSM way 1115659359 (© OpenStreetMap contributors, ODbL), its width, and the side its fronts are on (the other is the tracks' wall).",
+  "note": "Where the street's pastimes stand (pastimes.js, docs/PASTIMES.md). Map metres, x east and y north. The capsule machines stand at the shopfront of the corner block on the south-west side of Center Gai's mouth, where a capsule shop's machines stand in the photographs of it (Udagawacho 21, by the arch): two tiers of six against the wall, their backs to it. The game centre's door is further up the same front. `drawn`: where the shop's front is drawn, out from the footprint's line (the hero level's glazed shopfront stands on it here), held by tools/pastime_play.js with rays through the drawn meshes. `karaoke`: the karaoke box's door on the south-west front of 渋谷平和クワトロビル (the footprint's edge facing Center Gai, 20 m up the street from the capsule machines), its stair up behind it. `ramen`: the ramen shop's door on the east front of the two-storey building on the lane that runs north off Center Gai's bend (Udagawacho, opposite Seibu's A building). Each is built within its own load_m of its door. `bar`: the door of a six-seat bar in Nonbei Yokocho, on the west front of the lane's middle block (OSM way 138670891), facing the lane along the Yamanote line's tracks (線路側通り); `lane`: that lane's two ends from OSM way 1115659359 (© OpenStreetMap contributors, ODbL), its width, and the side its fronts are on (the other is the tracks' wall). The live house's stair (livehouse.js, docs/STAGE.md) is on the lane behind Center Gai's south-west side, 53 m up from the capsule shop's corner: the south front of a five-storey block (the footprint's edge, its door half way along it, the paving of the lane from 0.6 m out).",
   "load_m": 110,
   "front": {
     "a": [
@@ -92,6 +92,24 @@
       "sides": [
         1
       ]
+    }
+  },
+  "live": {
+    "front": {
+      "a": [
+        257.6,
+        -907.0
+      ],
+      "b": [
+        266.7,
+        -910.6
+      ],
+      "out": 1
+    },
+    "door_m": 4.9,
+    "load_m": 55,
+    "drawn": {
+      "door": 0.0
     }
   }
 }

@@ -12,6 +12,23 @@
   "expect": "FAIL car_rail"
  },
  {
+  "name": "ride.car_flank",
+  "check": "ride",
+  "part": "ride2",
+  "why": "your car held off the rails by three circles down its body: a rail's end in its flank between two of them is left inside (issue 315)",
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/car_rail.js scramble 2",
+  "expect": "FAIL car_rail: a rail's end left in the car's flank",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "        for (const o of fenceOffs) {",
+    "new": "        for (const o of offs) {"
+   }
+  ]
+ },
+ {
   "name": "ride.pickup_box",
   "check": "ride",
   "why": "a pick-up given inside a junction's box: the ride stops short of the box beside a rail nobody looked for, its door onto it (ride_rails on main, December 2026)",
@@ -319,6 +336,19 @@
   ]
  },
  {
+  "name": "walk.take_reach",
+  "check": "walk",
+  "part": "walk2",
+  "why": "the car the prompt offers lost the moment it starts off: a queue's light let it go between the prompt's frame and the press's, and E left you on foot beside it (issue 315)",
+  "edits": [
+   {
+    "file": "web/game/cardrive.js",
+    "old": "carToTake(TAKE_M, TAKE_V) || (offered && carToTake(TAKE_KEEP_M, TAKE_KEEP_V, offered)) || null",
+    "new": "carToTake(TAKE_M, TAKE_V) || null"
+   }
+  ]
+ },
+ {
   "name": "guide.float",
   "check": "guide",
   "part": "guide4",
@@ -436,6 +466,20 @@
    }
   ],
   "expect": "over the finder's middle third"
+ },
+ {
+  "name": "story.walk_help",
+  "check": "story",
+  "part": "story1",
+  "why": "a walk to the mark left as it is: a player who stands on frame 3's way to the police box is told nothing more, however long (frames 3 to 7 from Continue, the phone's contact sheet, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const at = st.target, on = STEP_GROW && at && !st.mov",
+    "new": "const at = st.target, on = false && at && !st.mov"
+   }
+  ],
+  "expect": "standing on a walk to the mark"
  },
  {
   "name": "story.job_wait",
@@ -562,5 +606,19 @@
   "timeout": 1200,
   "run": "xvfb-run -a node tools/stray_clear.js",
   "expect": "FAIL arm"
+ },
+ {
+  "name": "story.continue_film",
+  "check": "story",
+  "part": "story2",
+  "why": "Continue on a kept case replays the whole opening film before the player's frame: 29 s on a phone (docs/UX.md F1, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "(story ? !story.resumes && !/[?&]overture=0\\b/.test(location.search)",
+    "new": "(story ? !/[?&]overture=0\\b/.test(location.search)"
+   }
+  ],
+  "expect": "taken up through the whole opening film"
  }
 ]
