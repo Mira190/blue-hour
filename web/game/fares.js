@@ -253,7 +253,7 @@ window.OEFares = (function () {
         for (const p of ctx.crowd.P) {
           if (p.line < 0 || p.state !== 'walk' || p.seat || p.reg || p.lead >= 0 || p.mates || p.pz || Math.abs(p.z - c.z) > 2.5) continue;
           const dx = p.x - c.x, dy = p.y - c.y, along = dx * fx + dy * fy, across = -dx * fy + dy * fx;
-          if (force === 'near' ? Math.hypot(dx, dy) > 160 : along < AHEAD[0] || along > AHEAD[1] || Math.abs(across) > 14) continue; // ('near': a harness, anyone at a kerb within reach, the taxi then set behind them)
+          if (force === 'near' || force === 'again' ? Math.hypot(dx, dy) > 160 : along < AHEAD[0] || along > AHEAD[1] || Math.abs(across) > 14) continue; // ('near': a harness, anyone at a kerb within reach, the taxi then set behind them)
           const ch = p.look && p.look.character;
           if (!ch) continue;
           if (want && (/^W_|Female|_W$/.test(ch) ? 'W' : 'M') !== want) continue;
@@ -336,7 +336,10 @@ window.OEFares = (function () {
       // where they were by then they stood behind the taxi and gave it up as passed, nobody hailing it on the phone's walk2
       // twice. Asked again as one gone off the street is)
       const far = Math.hypot(h.stand[0] - p.x, h.stand[1] - p.y), drift = far > WALK_TO || (far > 7.5 && !walkable(p, h.stand));
-      if (p.line < 0 || p.state !== 'walk' || p.reg || drift) { const t = ctx.taxi(), n = (h.again || 0) + 1; dropHail(false, drift ? 'drift' : 'gone'); st.rehails = (st.rehails || 0) + 1; if (n <= 3 && t && findHailer(t, h.force) && hail) hail.again = n; return; }
+      if (p.line < 0 || p.state !== 'walk' || p.reg || drift) { const t = ctx.taxi(), n = (h.again || 0) + 1; dropHail(false, drift ? 'drift' : 'gone'); st.rehails = (st.rehails || 0) + 1; if (n <= 3 && t && findHailer(t, h.force === 'near' ? 'again' : h.force) && hail) hail.again = n; return; }
+      // ('again', not 'near': the taxi was set behind the first hailer only. Asked again with 'near', anyone within reach
+      // hailed, behind the taxi as often as ahead, and gave it up at once as passed: ride4's fare on main, 12 December 2026.
+      // So the kerb asked again is one the taxi, where it stands now, can pull in at)
       h.x = p.x; h.y = p.y; h.z = p.z; h.h = p.h;
       // (lent and given straight back, the crowd's own way of taking a walker off the street to be put somewhere else out
       // of sight; one the crowd will not lend here, in sight and near the camera, is taken off its line as a walker that
@@ -575,7 +578,7 @@ window.OEFares = (function () {
       goal: () => (fareOn && fareOn.phase === 'seat' && fareOn.end ? fareOn.end : null),
       sign: () => !fareOn,
       tally: () => ({ night: book.night, n: book.n, yen: book.yen, tips: book.tips, best: book.best, met: Object.assign({}, book.met) }),
-      get hailer() { return hail ? { x: hail.x, y: hail.y, z: hail.z, stand: hail.stand, pose: hail.pose, state: hail.state, who: hail.who } : null; },
+      get hailer() { return hail ? { x: hail.x, y: hail.y, z: hail.z, stand: hail.stand, pose: hail.pose, state: hail.state, who: hail.who, force: hail.force, again: hail.again || 0 } : null; },
       get passenger() { return fareOn ? { who: fareOn.who, phase: fareOn.phase, dest: fareOn.dest ? { name: fareOn.dest.name, end: fareOn.end, len: fareOn.len } : null, seated: !!(fareOn.rig.root.parent && fareOn.rig.root.parent !== ctx.world) } : null; },
       get outs() { return outs.map(o => ({ x: o.x, y: o.y, left: o.path.length })); },
     };

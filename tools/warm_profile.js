@@ -1,7 +1,7 @@
 // Where a phone's warm-up spends the main thread (the first minute's work, December 2026): a CPU profile of the page from
 // the game built (oe:built) to its first frame (oe:frame), on the phone's tier at DevTools' Fast 4G and a CPU four times
 // slower (as tools/title_path.js plays it, served by a host's rules), summed by function (self time) and by script.
-//   xvfb-run -a node tools/warm_profile.js [out.cpuprofile]       (PORT=n: a server there instead of its own)
+//   xvfb-run -a node tools/warm_profile.js [out.cpuprofile]       (TITLE_PORT=n: a server there instead of its own)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), http = require('http'), zlib = require('zlib');
 const out = process.argv[2] || '', CPU = +(process.env.CPU || 4);
@@ -18,7 +18,7 @@ function host() { // (web/ as tools/title_path.js serves it: text gzipped)
   return new Promise(res => sv.listen(0, '127.0.0.1', () => res(sv)));
 }
 (async () => {
-  const sv = process.env.PORT ? null : await host(), PORT = process.env.PORT || sv.address().port;
+  const sv = process.env.TITLE_PORT ? null : await host(), PORT = process.env.TITLE_PORT || sv.address().port; // (not PORT: tools/check.sh exports its own server's)
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
   await ctx.addInitScript(() => { try { localStorage.setItem('bh-quality', 'low'); localStorage.setItem('oe3d-telemetry', 'off'); } catch (e) { /* storage blocked */ } });
