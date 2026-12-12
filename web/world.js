@@ -3332,10 +3332,12 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     // second draw found the mesh drawn and came in uncounted, the seventh in a frame of six: main's run 828, a glass pane's)
     const CAP_WAIT = 250, HARD = 6, capSince = new WeakMap();
     // (and a model holding more new programs than any frame may draw is held, while they are drawn ahead, a frame's share at
-    // a time, where nobody sees them (predraw, below), PRE_MS at most: let in whole in the first frame with nothing else new,
-    // a car that came after Play drew eight new programs in one, over the cap of six: mem's frame_gl, December 2026)
-    const PRE_MS = 4000, preSince = new WeakMap();
-    const preWaits = u => { const t = performance.now(), t0 = preSince.get(u); if (t0 === undefined) { preSince.set(u, t); return true; } return t - t0 < PRE_MS; };
+    // a time, where nobody sees them (predraw, below): let in whole in the first frame with nothing else new, a car that came
+    // after Play drew eight new programs in one, over the cap of six (mem's frame_gl, December 2026). Held PRE_FRAMES of the
+    // page's frames at most, which at a frame's share of two lets in a model of sixty, and PRE_MS at most: by time alone, 4 s
+    // were three frames on a runner's software renderer, and the car came in with eight still new (tools/late_model.js)
+    const PRE_FRAMES = 30, PRE_MS = 15000, preSince = new WeakMap();
+    const preWaits = u => { const t = performance.now(), f = frameKey(); let h = preSince.get(u); if (!h) preSince.set(u, h = { t, f, n: 0 }); if (h.f !== f) { h.f = f; h.n++; } return h.n < PRE_FRAMES && t - h.t < PRE_MS; };
     const twoSided = m => m.transparent && !m.forceSinglePass && (m.side === THREE.DoubleSide || m.side === THREE.BackSide); // (BackSide: the first of the two, as drawn)
     const capWaits = k => { const t = performance.now(), t0 = capSince.get(k); if (t0 === undefined) { capSince.set(k, t); return true; } return t - t0 < CAP_WAIT; };
     const seen = new WeakSet(), fc = { f: -1, n: 0, x: 0, cap: 0 }, capOf = new Map(), decided = new Set(); // (decided: meshes whose new programs this frame's share counted when it let them in)
