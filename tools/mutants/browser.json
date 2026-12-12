@@ -1,5 +1,26 @@
 [
  {
+  "name": "ride.ride_people",
+  "check": "ride",
+  "part": "ride1",
+  "why": "the cars blind to the people round them: the ride and the traffic drive into whoever stands in the road, and the check names it",
+  "serve": true,
+  "timeout": 3000,
+  "env": {
+   "DRAW": "20",
+   "LIMIT": "2400"
+  },
+  "run": "xvfb-run -a node tools/ride_people.js /tmp/ride-mutant 800x500",
+  "expect": "FAIL ride_people: a car in a person",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "          if (d >= min || Math.abs(q.z - st.z) > 1.5) continue;",
+    "new": "          if (true) continue;"
+   }
+  ]
+ },
+ {
   "name": "ride.car_rail",
   "check": "ride",
   "why": "the guard rails not solid to your car: neither the rails' push nor the walls' world holds it (the owner's report of 27 November 2026, the white pipes through the bonnet)",
