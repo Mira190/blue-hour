@@ -732,6 +732,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (a walker of the Scramble's crowd caught in its lane as the cars' green begins is off the carriageway within 25 s, each
   # in-arm in turn: the staged case of a count that came and went at random, tools/stray_clear.js)
   if ! GAME_TIME=${GAME_TIME:-17:57} TRACE=1 timeout 1200 $X node tools/stray_clear.js >"$OUT/roads-stray.log" 2>&1; then ok=0; echo "FAIL roads  a stray in the Scramble's road: $(grep '^FAIL\|pageerror' "$OUT/roads-stray.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-stray.log)"; fi
+  # (no car let into a box its way out cannot hold: each short piece between two close junctions held red at its far line
+  # in turn, none may stand in the near junction's box; the gridlock family, 803's bus, tools/box_full.js)
+  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/box_full.js 799,800,801,803,804,812,1906,1974 120 >"$OUT/roads-boxfull.log" 2>&1; then ok=0; echo "FAIL roads  a car let into a box its way out could not hold: $(grep '^FAIL\|pageerror' "$OUT/roads-boxfull.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxfull.log)"; fi
   # (every lane of every arm has a way on: a lane none goes from stood its cars at the line, issue 306; tools/lanes_on.js)
   if ! timeout 600 $X node tools/lanes_on.js "$MAP" >"$OUT/roads-lanes.log" 2>&1; then ok=0; echo "FAIL roads  a lane with no way on: $(grep 'no way on\|pageerror' "$OUT/roads-lanes.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-lanes.log)"; fi
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/trips_probe.js "$MAP" 120 >"$OUT/roads-trips.log" 2>&1; then ok=0; echo "FAIL roads  the trips: $(grep '^FAIL\|pageerror' "$OUT/roads-trips.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-trips.log)"; fi

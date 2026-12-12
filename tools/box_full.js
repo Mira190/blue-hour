@@ -22,7 +22,7 @@ const LIMIT = +(process.env.LIMIT || 2);
   await p.waitForFunction('window.__game && window.__game.cars && window.__game.junctions', null, { timeout: 600000, polling: 500 });
   await p.evaluate(async () => { const g = window.__game; g.hold(true, true); await g.ways.build(); if (g.lateReady) await g.lateReady(); });
   await startPlay(p);
-  const r = await p.evaluate(async ([IDS, SECS]) => {
+  const r = await p.evaluate(async ([IDS, SECS, TRACE]) => {
     const g = window.__game, JN = g.junctions, L = g.roadNet.L, out = [];
     for (const id of IDS.split(',')) {
       const j = JN.J.find(x => String(x.id) === id);
@@ -40,25 +40,28 @@ const LIMIT = +(process.env.LIMIT || 2);
         Object.assign(j2, keep);
         if (ph == null) { out.push({ id, exit: e.m.i, skip: `no phase of ${j2.id} shows its arm ${a2.i} red` }); continue; }
         g.hopTo(j.x + 50, j.y + 50, g.player.z, 'the kerb'); g.advance(5);
-        const hold = () => { j2.ph = ph; j2.st = 'g'; j2.t = 0; };
-        let boxS = 0, came = 0, worst = '', seen = new Set(), queued = 0;
+        // (held where the cars read it: the light that arm shows them, red throughout; its junction runs on for the others)
+        const L0 = JN.light; JN.light = (arm, ex) => arm === a2 ? 'r' : L0(arm, ex); const hold = () => {};
+        let boxS = 0, came = 0, worst = '', seen = new Set(), queued = 0; const letIn = new Map();
         const inBox = c => (c.mv && c.mv.j === j && c.mv.e === e && c.line !== e.m.line && (c.line !== c.mv.a.line || (c.toLine != null && c.toLine < 0))) || // (let in and over its own line)
           (c.line === e.m.line && (e.m.end ? L[c.line].len - c.s : c.s) < (e.m.back || 0) - 0.5 + c.half);
         for (let t = 0; t < SECS; t += 0.5) {
           hold(); g.advance(0.5); hold();
           let q = 0;
+          if (TRACE) for (const c of g.cars.live) if (c.mv && c.mv.j === j && c.mv.e === e && !letIn.has(c)) letIn.set(c, `let in at ${t}s from arm ${c.mv.a.i}, toLine ${c.toLine != null ? (+c.toLine).toFixed(1) : '-'}, v ${(c.v || 0).toFixed(1)}; the exit then ${g.cars.live.filter(o => o.line === e.m.line).map(o => `${(e.m.end ? L[o.line].len - o.s : o.s).toFixed(1)} v${(o.v || 0).toFixed(1)}`).join(' ') || 'empty'}; in the box for it ${j.active.filter(x => x.c !== c && (x.m & 15) === e.m.i).length}`);
           for (const c of g.cars.live) {
             if (c.line === e.m.line && Math.sign(c.dir) === (e.m.end ? -1 : 1)) { q++; if (!seen.has(c)) { seen.add(c); came++; } }
-            if ((c.v || 0) < 0.3 && inBox(c) && t > 20) { boxS += 0.5; if (!worst) worst = `${t}s a ${c.bus ? 'bus' : 'car'} at ${c.x.toFixed(1)},${c.y.toFixed(1)} why ${c.why}${c.front ? ` behind one ${c.front.why}` : ''}`; }
+            if ((c.v || 0) < 0.3 && inBox(c) && t > 20) { boxS += 0.5; if (!worst) worst = `${t}s a ${c.bus ? 'bus' : 'car'} at ${c.x.toFixed(1)},${c.y.toFixed(1)} why ${c.why}${c.front ? ` behind one ${c.front.why}` : ''}${TRACE ? ` [half ${c.half.toFixed(1)} ln ${c.ln} line ${c.line === e.m.line ? 'the exit at ' + (e.m.end ? L[c.line].len - c.s : c.s).toFixed(1) + ' (back ' + (e.m.back || 0).toFixed(1) + ')' : c.line === (c.mv && c.mv.a.line) ? 'its own, toLine ' + (+c.toLine).toFixed(1) : 'in the box'}; mv ${c.mv ? c.mv.a.i + '>' + c.mv.e.m.i : '-'}; front ${c.front ? `${c.front.line === e.m.line ? 'on the exit at ' + (e.m.end ? L[c.front.line].len - c.front.s : c.front.s).toFixed(1) : 'elsewhere'} ln ${c.front.ln} half ${c.front.half.toFixed(1)}` : '-'}; ${letIn.get(c) || 'not seen let in'}; on the exit then ${g.cars.live.filter(o => o.line === e.m.line).map(o => `${(e.m.end ? L[o.line].len - o.s : o.s).toFixed(1)}/${o.dir}/ln${o.ln}`).join(' ')}]` : ''}`; }
           }
           queued = Math.max(queued, q);
         }
+        JN.light = L0;
         out.push({ id, from: e.m.i, to: `${j2.id} arm ${a2.i}`, reach: +JN.reach(e).toFixed(1), came, queued, boxS, worst });
         g.advance(30); // (the held line let go: the queue away before the next case)
       }
     }
     return out;
-  }, [IDS, +SECS]);
+  }, [IDS, +SECS, !!process.env.TRACE]);
   for (const o of r) {
     if (o.err || o.skip) { console.log(`  ${o.err || o.skip}`); continue; }
     const ok = o.boxS <= LIMIT;

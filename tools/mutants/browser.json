@@ -620,5 +620,21 @@
    }
   ],
   "expect": "taken up through the whole opening film"
+ },
+ {
+  "name": "roads.box_full",
+  "check": "roads",
+  "why": "the ease for a way out shorter than a car taken on the whole need, the room of the cars already crossing the box included: at 800 a second car let in behind one going to the 7.6 m before 803's red stood with its tail in the box (box_full, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "const own = 2 * c.half + 2.5, ok = free - (need - own) >= Math.min(own, reach - 1);",
+    "new": "const own = 2 * c.half + 2.5, ok = free >= Math.min(need, reach - 1);"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/box_full.js 800 150",
+  "expect": "FAIL junction 800"
  }
 ]

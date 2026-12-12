@@ -1180,6 +1180,33 @@ The flow check's limit is now on the case's bound, not on chance: no walker of t
 road for more than `STRAY_RUN` seconds at a stretch. The total is still printed. `stray_clear` runs in the
 roads target. Its counterexample `roads.stray_shuffle` puts the shuffle back.
 
+## A box only for a car its way out holds (December 2026)
+
+Roads failed on main at random with vehicles standing 150 s (a bus at 803, and on branches that touch no traffic), and
+the Scramble's cycle ran over 130 s. `tools/box_stand.js` counts the cars that stand inside a junction's box round the
+Scramble and says what each waits on: 500 to 680 car-seconds in 6 minutes. It finds four kinds:
+- behind a car on a short way out, the car's tail still in the box;
+- at a pair of close junctions (800 and 803, 7.6 m apart);
+- held by a car crossing its way inside the box;
+- behind a bus pulling in at its stop just past the box.
+
+`tools/box_full.js` makes the first two every time. Each short piece from a junction to another junction's signalled
+line has that line's light held red, as its cars read it, for two minutes, and no car may stand in the near junction's
+box. On main it fails at 800: 79 car-seconds in each of three runs. `actors.js` `room()` had two faults:
+- The ease for a way out shorter than a car (the car may go when the piece's whole length less a metre is free) was
+  applied to the whole need, the room of the cars already crossing the box to the same way out included. A second car
+  was let in behind one on its way to the 7.6 m before 803, and stood with its tail in 800's box. Now the room those cars
+  will take comes off first, and only the car's own need is eased.
+- On a two-lane way out a car in the other lane was not counted. On a piece too short to hold two cars' room, the cars
+  stand where the next line puts them whatever lane they came by, so there every car on it counts.
+
+The room a vehicle makes driving away is no longer counted from one about to stop: a bus with its stop ahead, a car
+pulling in, or one closing on a queue.
+
+With these, every case of `box_full` passes in three runs. It runs in the roads target, and its counterexample
+`roads.box_full` puts the whole-need ease back. Cars held inside a box by another movement crossing their way
+(junctions.js `conflict`), and the cycle, are the next part.
+
 ## Not done, and why
 
 - **The mounds beside the streets at the embankment** are the survey's ground, left as it is by `street_ground.py`
