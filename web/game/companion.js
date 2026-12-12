@@ -378,17 +378,7 @@ window.OECompanion = (function () {
     // the way to s.to, and the next point along it to make for (the place itself when there is no way)
     // (held up by a crowd for a second: through it, never a wall, and the way planned again from here; the check makes a
     // hold at a place of its choosing through api.heldUp, tools/guide_way.js, as the runners met one at the Scramble's kerb)
-    // (and the way planned again is taken only where it is no longer than what is left of the one he was on: a crowd stood
-    // in it is gone through, it is no reason to go round the block. Held at the Scramble's south-west kerb the way from
-    // there was 227 m to the lift where his own had 211, and it went back along a wall, "edge", twice on the runners)
-    function heldUp() {
-      s.held = (s.held || 0) + 1; if (s.det) { s.det = null; if (s.held > 3) s.thru = 1.5; } else s.thru = 2.5;
-      if (!s.to) return;
-      const was = s.path, wasPi = s.pi, left = was && was.length > 1 ? wayLength(was, wasPi) : Infinity;
-      replan();
-      if (was && s.path && s.path.length > 1 && wayLength(s.path, 0) > left + 5) { s.path = was; s.pi = wasPi; }
-    }
-    const wayLength = (P, from) => { let L = Math.hypot(P[Math.min(from, P.length - 1)][0] - s.x, P[Math.min(from, P.length - 1)][1] - s.y); for (let i = Math.max(1, from + 1); i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return L + (s.to ? Math.hypot(s.to[0] - P[P.length - 1][0], s.to[1] - P[P.length - 1][1]) : 0); };
+    function heldUp() { s.held = (s.held || 0) + 1; if (s.det) { s.det = null; if (s.held > 3) s.thru = 1.5; } else s.thru = 2.5; if (s.to) replan(); }
     function replan() { s.path = route && s.to ? route(s.x, s.y, s.z, s.to[0], s.to[1]) : null; s.pi = 0; s.det = null; }
     // the next point to make for, along the way, and round whoever stands still in it
     function next() {

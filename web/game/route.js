@@ -1046,10 +1046,7 @@ window.OERoute = (function () {
         let tried = false;
         for (let j = i + cum.length - 1; j >= i + 2; j--) {
           const d = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]), l = cum[j - i];
-          // (from the way's first point, where the walker stands, any cut worth half a metre: a way planned again from where a
-          // crowd held the guide went 1.5 m back to where it joins the network and on, a turn of 158 degrees on the spot
-          // for 1.1 m saved, guide_way's f4 held at the Scramble, December 2026)
-          if (!(i === 0 ? d < 0.92 * l && l - d > 0.5 : d < 0.8 * l && l - d > 1.5)) continue;
+          if (!(d < 0.8 * l && l - d > 1.5)) continue;
           if (segOK(P[i][0], P[i][1], P[i][2], P[j][0], P[j][1], P[j][2], 0.5) && roomAlong(P[i][0], P[i][1], P[i][2], P[j][0], P[j][1], P[j][2]) && !against([P[i], P[j]]) && !acrossRoad(P[i][0], P[i][1], P[i][2], P[j][0], P[j][1], P[j][2])) { P.splice(i + 1, j - i - 1); break; }
           // (no straight line: something stands in it, a column by the lift's doors. Round it over the ground, once from
           // each point, to the furthest point that is worth it)
