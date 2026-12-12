@@ -14,8 +14,8 @@ for dev in desktop phone; do
   if [ $dev = phone ]; then SZ=390x844; T=low; else SZ=1440x900; T=; fi
   line=$(TIER=$T SETTLE=1 EVAL="$EV" ONLY=pf_led,pf_side TIMES=night xvfb-run -a node tools/scramble_shot.js shibuya tools/views/shibuya-saloon.json "$OUT/$dev" $SZ 2>&1 | grep "pf_side-night eval:" || true)
   r=$(echo "$line" | sed -n 's/.*"ratio":\([0-9.]*\).*/\1/p')
-  echo "$dev: $line"
-  if [ -z "$r" ] || python3 -c "import sys; sys.exit(0 if float('$r') >= $MIN else 1)"; then [ -n "$r" ] || { echo "FAIL $dev: no measure"; bad=1; }; else echo "FAIL $dev: the windows $r times the steel, under $MIN"; bad=1; fi
+  echo "     $dev: $line"
+  if [ -z "$r" ] || python3 -c "import sys; sys.exit(0 if float('$r') >= $MIN else 1)"; then [ -n "$r" ] || { echo "FAIL saloon_window $dev: no measure (no train held in view?)"; bad=1; }; else echo "FAIL saloon_window $dev: the windows $r times the steel, under $MIN"; bad=1; fi
 done
-[ $bad = 0 ] && echo "ok   the lit saloons at least $MIN times the steel, desktop and phone"
+[ $bad = 0 ] && echo "ok   saloon_window the lit saloons after dark at least $MIN times their cars' steel, desktop and phone"
 exit $bad
