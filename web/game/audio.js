@@ -387,6 +387,7 @@ window.OEAudio = (function () {
       case 'claw': toyNote(t, 210, 0.22, 0.05, 'square', 140); toyKnock(t, 800, 2, 0.2, 0.05); break; // its jaws closing
       case 'prize': [1318.5, 1568, 2093, 2637].forEach((f, k) => toyNote(t + k * 0.09, f, 0.6, 0.04, 'square')); break; // the chute's bell
       case 'beep': toyNote(t, 1760 * v, 0.08, 0.05, 'square'); break; // the booth's count
+      case 'clap': { const n = Math.round(10 + 26 * v); for (let k = 0; k < n; k++) toyKnock(t + Math.random() * 1.6 * Math.sqrt(k / n + 0.05), 900 + Math.random() * 900, 1.2, 0.06, 0.03 * (1 - 0.5 * k / n)); break; } // a few people's applause, as a busk's song ends (busk.js)
       case 'tamb': for (let k = 0; k < 3; k++) { toyKnock(t + k * 0.011, 7200 + k * 900, 5, 0.09 + k * 0.03, 0.028 * v * (1 - k * 0.25)); toyNote(t + k * 0.011, 5400 + k * 410, 0.06, 0.006 * v, 'sine'); } toyKnock(t, 420, 1.5, 0.04, 0.03 * v, 'lowpass'); break; // the karaoke box's tambourine: its jingles and the skin
       case 'ticket': toyNote(t, 980, 0.05, 0.03, 'square'); toyKnock(t + 0.05, 2600, 3, 0.25, 0.03); toyKnock(t + 0.32, 1800, 2, 0.04, 0.05); break; // a ramen shop's ticket machine: the button, the print, the ticket dropped
       case 'bowl': toyNote(t, 330, 0.5, 0.05, 'sine', 300); toyNote(t, 1260, 0.35, 0.012, 'sine'); toyKnock(t, 1100, 2, 0.05, 0.08); break; // the bowl set on the wooden counter

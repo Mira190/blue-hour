@@ -83,6 +83,10 @@
 //     her places, her food and where she leads: tools/stray_play.js);
 //   - at the karaoke box's door on Center Gai, the ramen shop's on the lane off it and the bar's in Nonbei Yokocho, a door is not built or does not offer
 //     to go in (karaoke.js, ramen.js; played through: tools/sitdown_play.js);
+//   - at the busker's pitch by Haru's nothing offers to busk in the evening when it is dry (or something does in the rain),
+//     the guitar is not set out or the song does not begin, nobody comes to listen, or packing up does not hand the walk
+//     back; the live house's door on Center Gai is not built or does not offer (busk.js, livehouse.js; played through:
+//     tools/stage_play.js);
 //   - at Nonbei Yokocho's west lane (secrets.js) the lanes are not built, or standing in the lane the game does not know it,
 //     its sound is not the lane's, or its lanterns are not lit after dark (the hidden places played through:
 //     tools/secrets_play.js);
@@ -1946,6 +1950,50 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       return out;
     });
     if (m.why || !/karaoke/i.test(m.karaoke || '') || !/ramen/i.test(m.ramen || '') || !/bar/i.test(m.bar || '')) fail(`the rooms up the street: ${JSON.stringify(m)}`); else ok(`the rooms up the street: "${m.karaoke}", "${m.ramen}", and in Nonbei Yokocho "${m.bar}"`);
+  }
+  { // from the street to the stage (busk.js, livehouse.js; docs/STAGE.md): both pitches found on open pavement; at the one by
+    // Haru's, in the evening and dry, a busk offered, the guitar set out in your figure's hands and the first song begun,
+    // someone stopping, then packed away and the walk handed back; in the rain, nothing offered (an amp and a guitar do not
+    // go out in it); the live house's door on Center Gai built and offering (played through: tools/stage_play.js)
+    const m = await p.evaluate(async () => {
+      const g = window.__game, P = g.pastimes, B = P && P.busk, wait = () => new Promise(r => setTimeout(r, 60));
+      if (!B) return { why: 'no busk' };
+      for (let i = 0; i < 100 && !(B.pitches || []).length; i++) { g.frame(0.05); await wait(); }
+      const pit = B.pitches || [], q = pit.find(x => x.id === 'hachiko');
+      if (pit.length < 2 || !q) return { why: 'the pitches', pit: pit.length };
+      g.spawn([q.x + 3, q.y]); for (let i = 0; i < 40; i++) { g.frame(0.05); await wait(); }
+      Object.assign(g.player, { mode: 'foot', x: q.x, y: q.y, h: q.h, speed: 0, auto: null });
+      let a = null; for (let i = 0; i < 60 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
+      const wet = !!(g.voice && window.OEWeather && /rain|drizzle|storm/.test(OEWeather.S.kind)), out = { wet, text: a ? a.text : '', pit: pit.length };
+      if (!a || !/busk|路上|街头/i.test(a.text)) return out;
+      a.act(); for (let i = 0; i < 10; i++) { g.frame(0.05); await wait(); }
+      B.setup('guitar');
+      for (let i = 0; i < 200 && !(B.songs); i++) { g.frame(0.05); await wait(); }
+      const s = B.songs && B.songs.songs.find(x => x.busk); if (s) B.choose(s);
+      for (let i = 0; i < 400 && !B.song; i++) { g.frame(0.05); await wait(); }
+      for (let i = 0; i < 300 && !(B.state && B.state.crowd); i++) { g.frame(0.05); await wait(); }
+      Object.assign(out, { song: B.song ? B.song.id : null, state: B.state });
+      B.end(true); for (let i = 0; i < 40; i++) { g.frame(0.05); await wait(); }
+      out.back = !P.on && g.player.rig.root.visible;
+      return out;
+    });
+    if (m.why) fail(`the busk: ${JSON.stringify(m)}`);
+    else if (m.wet) { if (/busk|路上|街头/i.test(m.text)) fail(`the busk offered in the rain ("${m.text}")`); else ok(`the busk: ${m.pit} pitches found; in the rain, nothing offered${m.text ? ` (only "${m.text}")` : ''}`); }
+    else if (!m.text) ok(`the busk: ${m.pit} pitches found; not offered at this hour (an evening's, half past four to twenty to midnight)`);
+    else if (!m.song || !m.state || !m.state.figure || !m.state.kit.includes('inst') || !m.state.crowd || !m.back) fail(`the busk: ${JSON.stringify(m)}`);
+    else ok(`the busk: "${m.text}", the guitar out, "${m.song}" begun, ${m.state.crowd} coming to listen, packed away and the walk handed back`);
+    const l = await p.evaluate(async () => {
+      const g = window.__game, P = g.pastimes, wait = () => new Promise(r => setTimeout(r, 60));
+      let q = P.sites().find(s => s.id === 'live'); for (let i = 0; i < 150 && !(q && q.at); i++) { g.frame(0.05); await wait(); q = P.sites().find(s => s.id === 'live'); }
+      if (!q || !q.at) return { why: 'no place' };
+      g.spawn([q.at[0] + q.n[0] * 5, q.at[1] + q.n[1] * 5]);
+      for (let i = 0; i < 400 && !(q = P.sites().find(s => s.id === 'live')).built; i++) { g.frame(0.05); await wait(); }
+      if (!q.built) return { why: 'not built' };
+      Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 1.0, y: q.at[1] + q.n[1] * 1.0, h: Math.atan2(-q.n[0], -q.n[1]), speed: 0, auto: null });
+      let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
+      return { text: a ? a.text : '' };
+    });
+    if (l.why || !/live|ライブ|演出/i.test(l.text || '')) fail(`the live house: ${JSON.stringify(l)}`); else ok(`the live house on Center Gai: "${l.text}"`);
   }
   { // a hidden place (secrets.js; docs/SECRETS.md): Nonbei Yokocho's lanes, built as you come near, known as you stand in
     // one, heard as the lane; walked to from the walk's start and the river's head too: tools/secrets_play.js
