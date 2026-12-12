@@ -2998,12 +2998,22 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (!w.spots) w.spots = spotsOf(w);
         const sp = w.spots.find(q => !(q.taken && q.taken.state === 'atStop'));
         if (!sp) continue;
-        let best = -1, bd = WAIT_PICK;
+        // (the nearest walker whose straight way to the spot crosses no carriageway and no wall: it walks there as a regular
+        // does, looking at nobody's car; one from across the street walked through its traffic, ride1, December 2026)
+        const road = api.crossings && api.crossings.road, cand = [];
         for (let i = 0; i < api.active; i++) {
           const p = P[i];
           if (p.line < 0 || p.state !== 'walk' || p.pz || p.reg || p.kerbNext || p.kerbBack || Math.abs(p.z - w.z) > 1.5) continue;
-          const d = Math.hypot(p.x - w.x, p.y - w.y);
-          if (d < bd) { bd = d; best = i; }
+          const d = Math.hypot(p.x - sp.x, p.y - sp.y);
+          if (d < WAIT_PICK) cand.push([d, i]);
+        }
+        cand.sort((a, b) => a[0] - b[0]);
+        let best = -1;
+        for (const [d, i] of cand) {
+          const p = P[i], n = Math.max(1, Math.ceil(d / 0.8));
+          let ok = true;
+          for (let k = 1; k <= n && ok; k++) { const x = p.x + (sp.x - p.x) * k / n, y = p.y + (sp.y - p.y) * k / n; if ((road && road(x, y)) || (wall && wall(x, y, sp.z))) ok = false; }
+          if (ok) { best = i; break; }
         }
         if (best < 0) continue;
         const p = P[best];
