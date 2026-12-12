@@ -1698,7 +1698,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       fit[i] = k === 0 ? 9 : k < R.length ? R[k] / 0.8 : 0; // (as a vehicle's half-width: most of it, 0.8, must have room)
     } }); }
   bakeMs += performance.now() - tSweep;
-  if (bakeOut) { bakeOut.v.one = oneIdx; bakeOut.v.fit = Array.from(roadNet.fit); bakeOut.ms = bakeMs; bakeOut.done = true; }
+  if (bakeOut) { bakeOut.v.one = oneIdx; bakeOut.v.fit = Array.from(roadNet.fit); } // (done once the people's places are baked too, below)
   console.info(`set-up's fixed work: ${Math.round(bakeMs)} ms, ${BK ? 'from the bake' : 'computed'}`);
   junctions.build(world, { style: Object.assign({ country: CITY.country }, G.signals || {}), ground: lineGround, eye: camera, clear: (x, y, z, r) => roadsNow.kerbside(x, y, z, r, 6, true) });
   nav.placing(false); // (the set-up laid: from here what is stood on is what is drawn, nav.js placing, which starts on)
@@ -1828,9 +1828,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // where someone stands at (at): on the ground, or a strip or roof below 200 m (not up on a viaduct passing over), or
   // at the height given; off a bank sloping into the water, out of the road (and the room a car pulls in to at the
   // kerb), clear of the lamp posts, trunks and benches, and not on someone else's toes (self: the one moving)
-  function npcSpot(n, at, self = null) {
+  function npcSpot(n, at, self = null, list = npcs) {
     const others = q => q !== self && Math.hypot(q.x - at[0], q.y - at[1]) < 40;
-    const near = npcs.filter(others);
+    const near = list.filter(others);
     let f = nav.floorAt(at[0], at[1], at[2] != null ? at[2] + 1 : Math.max(200, nav.terrain(at[0], at[1]) + 1));
     if (f && f.kind === 'deck' && at[2] == null) f = nav.floorAt(at[0], at[1], nav.terrain(at[0], at[1]) + 1);
     const z0 = f ? f.z : Math.max(0, nav.terrain(at[0], at[1]));
@@ -1852,7 +1852,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (n.post) posts.move(n.post, n.x, n.y, n.z);
     return true;
   }
-  for (const n of G.npcs) {
+  // (where each stands on a fresh page, baked: each spot asked for the floor under it and laid the walking surface's fine cells
+  // there, 0.7 s of a phone's build, tools/warm_profile.js. In order, each clear of those placed before it; the posts the
+  // ones before put up are inside the 1.2 m that clear keeps from them already, so the spots alone are the same)
+  const homes = bakeIn('npcs', () => { const put = []; return G.npcs.map(n => { const p = (n.sit || n.stand) && n.at[2] != null ? { x: n.at[0], y: n.at[1], z: n.at[2] } : npcSpot(n, n.at, null, put); put.push({ x: p.x, y: p.y }); return [p.x, p.y, p.z]; }); });
+  if (bakeOut) { bakeOut.ms = bakeMs; bakeOut.done = true; }
+  for (const [ni, n] of G.npcs.entries()) {
     const rig = awaited(n.look) ? pendingRig() : makeRig(npcLook(n));
     world.add(rig.root);
     // on the ground, or a strip or roof below 200 m (not up on a viaduct passing over), or at the height given;
@@ -1860,7 +1865,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // of the lamp posts, trunks and benches, and not on someone else's toes
     // seated (game.json npcs[].sit, at a restaurant's table or in a pew: at its place exactly, the chair's seat over
     // the root, facing sit.face), else stood where there is room
-    const p = (n.sit || n.stand) && n.at[2] != null ? { x: n.at[0], y: n.at[1], z: n.at[2] } /* ("stand": on their feet at that place exactly, facing stand.face: behind a bar, on a stage) */ : npcSpot(n, n.at);
+    const p = { x: homes[ni][0], y: homes[ni][1], z: homes[ni][2] }; // (seated or "stand" at n.at exactly: on their feet at that place, facing stand.face: behind a bar, on a stage; else npcSpot)
     const o = Object.assign({}, n, { rig, x: p.x, y: p.y, z: p.z, h: (n.sit || n.stand || {}).face ? Math.atan2((n.sit || n.stand).face[0], (n.sit || n.stand).face[1]) : hash(n.id) % 628 / 100, pitch: 150 + hash(n.id) % 170, color: n.look.top || n.look.shirt, eyes: new THREE.Vector3(),
       marker: OEActors.sprite('!', { bg: '#e0a21a', fg: '#1b1b1b', font: '900 44px "Public Sans", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif' }) });
     o.marker.scale.multiplyScalar(1.4);
