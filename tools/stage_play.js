@@ -78,6 +78,7 @@ const ok = m => console.log('ok  ', m);
   async function heldPress() {
     const H = await G(async touch => {
       const g = window.__game, N = () => g.pastimes.busk.notes, wait = ms => new Promise(r => setTimeout(r, ms));
+      for (let w = 0; w < 300 && g.pastimes.busk.phase !== 'play'; w++) await wait(50); // (the count-in first: the song's notes are laid when it plays)
       for (let tr = 0; tr < 4; tr++) {
         const n0 = N(); if (!n0) return { none: true };
         const i = n0.t.findIndex((t, k) => t > n0.now + 0.6 && !n0.got[k] && (k === 0 || n0.t[k] - n0.t[k - 1] > 0.4) && (k === n0.t.length - 1 || n0.t[k + 1] - t > 0.85));
@@ -104,10 +105,11 @@ const ok = m => console.log('ok  ', m);
   }
   // a song through, the game's own loop running it (no frames stepped here: a software renderer's frame takes a second): each note pressed for as it comes to the ring (Space; on a phone a tap in the frame's upper part)
   async function sing(get, tag, shots) {
-    let pressed = 0, words = null, s = null, lines = new Set();
+    let pressed = 0, words = null, s = null, lines = new Set(), began = false;
     for (let i = 0; i < 5000; i++) {
       s = await G(get);
-      if (!s) break;
+      if (!s) { if (began || i > 200) break; await frames(2); await p.waitForTimeout(100); continue; } // (null in the count-in, before the song plays, as well as after it ends)
+      began = true;
       // (the words read once a line is up, before the presses: on a slow page the notes come so close that the loop below
       // never left its presses to look)
       if (s.line >= 1 && !(words && words.jp)) words = await G(tag => { const k = /^busk/.test(tag) ? 'gb' : 'gl', jp = document.getElementById(`${k}-jp`), tr = document.getElementById(`${k}-tr`); return { jp: jp ? jp.textContent : '', tr: tr ? tr.textContent : '' }; }, tag);
