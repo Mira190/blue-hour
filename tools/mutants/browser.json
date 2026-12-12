@@ -781,5 +781,18 @@
     "new": "if (i === 4 && st.fi === 3 && window.__game && window.THREE) { const t = new THREE.DataTexture(new Uint8Array(2048 * 4096 * 4), 2048, 4096); t.needsUpdate = true; window.__game.renderer.initTexture(t); st.heldOver = t; } st.fi = i; st.fr = fr; st.phase = 'go';"
    }
   ]
+ },
+ {
+  "name": "story.flight_wait_empty",
+  "check": "story",
+  "part": "story2",
+  "why": "the flight's goal cleared while its film waits on the helicopter's model: a case taken up at frame 5 stood seconds on an empty screen",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const fly = () => { st.beat = 'flight'; goal(tr('story.goal.flight_coming')); aimAt(null);",
+    "new": "const fly = () => { st.beat = 'flight'; goal(''); aimAt(null);"
+   }
+  ]
  }
 ]
