@@ -396,5 +396,22 @@
     "new": "\"at\": [\n     515.5,"
    }
   ]
+ },
+ {
+  "name": "static.main_first",
+  "check": "static/main_first",
+  "why": "the branch's wait for main's run follows main's newest run whatever happened to the one it found: a run cancelled by the next landing, and the next, kept a branch waiting out its whole limit (main's runs 1718, 1732 and 1739, 12 December 2026)",
+  "edits": [
+   {
+    "file": "tools/main_first.py",
+    "old": "    if now['id'] != first['id']:\n        return 'go',",
+    "new": "    if False and now['id'] != first['id']:\n        return 'go',"
+   },
+   {
+    "file": "tools/main_first.py",
+    "old": "        return 'go', (f\"main's run {now['number']} was cancelled: the branch goes on its own run\" if now.get('conclusion') == 'cancelled'",
+    "new": "        return 'wait' if now.get('conclusion') == 'cancelled' else 'go', (f\"main's run {now['number']} was cancelled: the branch goes on its own run\" if now.get('conclusion') == 'cancelled'"
+   }
+  ]
  }
 ]
