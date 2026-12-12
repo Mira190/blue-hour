@@ -1232,6 +1232,7 @@ rm -rf "$OUT/keep"
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
     st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
     st mainfirst main_first "a branch never waits on a main run that was cancelled or replaced, nor past its limit" '^FAIL|Error' python3 tools/main_first.py --self-test
+    st prompttap prompt_tap - '^FAIL|Error' python3 tools/prompt_tap_check.py   # (a harness taps the prompt's action, #gp-main, never the bar's middle, where a second button can stand)
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
     st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)

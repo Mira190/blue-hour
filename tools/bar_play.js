@@ -54,7 +54,7 @@ const ok = m => console.log('ok  ', m);
   // a press as a person makes it: a key on a desktop (E for the first button, 1-3 for an answer), a tap on a phone
   const press = async (i = 0) => { if (phone) return tapBtn(i); await p.keyboard.press(i === 0 ? 'KeyE' : `Digit${i + 1}`); return true; };
   const S = () => G(() => window.__game.pastimes.bar.state);
-  const prompt = async () => { if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) { await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
+  const prompt = async () => { if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) { await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
   const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest (a talk or a shot still up)'));
 
   // ---- the door: built as you come near, on the ground, against its building as walked and as drawn; the lane hung

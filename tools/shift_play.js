@@ -76,7 +76,7 @@ const ok = m => console.log('ok  ', m);
   if (!/shift|夜班|夜勤/i.test(offer || '')) { fail(`at the staff door the offer is "${offer}"`); await b.close(); process.exit(1); }
   ok(`at the staff door: "${offer}"`);
   const b0 = await G(() => window.__game.purse().balance());
-  if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await G(() => window.__game.currentAction().act()); }
+  if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await G(() => window.__game.currentAction().act()); }
   else await p.keyboard.press('KeyE');
   for (let i = 0; i < 60 && !(await G(() => !!window.__game.pastimes.konbini.shift)); i++) { await frames(2); await p.waitForTimeout(100); }
   if (!(await G(() => !!window.__game.pastimes.konbini.shift))) { console.log('(the press opened nothing: the offer taken as the game has it)'); await G(() => window.__game.pastimes.konbini.clockIn()); for (let i = 0; i < 40 && !(await G(() => !!window.__game.pastimes.konbini.shift)); i++) { await frames(2); await p.waitForTimeout(100); } }

@@ -361,5 +361,17 @@
    }
   ],
   "expect": "the set-up's code changed since its bake: web/game/decks.js"
+ },
+ {
+  "name": "static.prompt_tap",
+  "check": "static/prompt_tap",
+  "why": "a phone's tap at the prompt bar's middle, where hail-a-taxi can stand beside the action: the busk at Haru's pitch not opened as the traffic passed (ride5, December 2026)",
+  "edits": [
+   {
+    "file": "tools/stage_play.js",
+    "old": "p.locator('#gp-main').boundingBox()",
+    "new": "p.locator('#g-prompt').boundingBox()"
+   }
+  ]
  }
 ]

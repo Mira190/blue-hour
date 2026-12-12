@@ -224,3 +224,8 @@ beat goes on"; artscouncil-tokyo.jp (Heaven Artist).
   owner hears the set.
 - Not heard on a real phone: the busk's tune and the live's tune on iOS. They are a media element's, as the karaoke
   box's song is.
+
+- **A harness taps the prompt's action.** The ride5 phone check failed on main's runners one run in a few: the prompt's
+  bar (`#g-prompt`) held hail-a-taxi or the bicycle's button (`#gp-alt`) beside the busk's (`#gp-main`) as the street
+  passed, and a tap at the bar's middle landed on whichever stood there. Seven harnesses tapped the bar so; all now tap
+  `#gp-main`, held by static `prompt_tap` (`tools/prompt_tap_check.py`, counterexample `static.prompt_tap`).
