@@ -9,6 +9,9 @@
 // desktop's tier and a phone's (finds).
 //   xvfb-run -a node tools/tier_ground.js [OUT] [390x844]     (TIER=low|high; AT=x,y the middle; R=m the half side;
 //                                                              STEP=m; TOL=m, 0.02 by default)
+// HERO=off: the moment before the hero levels are shown, the city's own ground drawn where they will be (held back once
+// come, as tools/feet_check.js holds them): the walk's floor must be on that too. OLD=1 with it: the counter-example, the
+// walk on the level's floor before it is drawn (?unshown=level), which must fail (4 to 13 cm at Dogenzaka and Miyamasu).
 'use strict';
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -18,7 +21,7 @@ const SZ = (process.argv[3] || '').split('x');
 const VW = +(SZ[1] ? SZ[0] : process.env.VW || 1440), VH = +(SZ[1] ? SZ[1] : process.env.VH || 900), phone = VW < 600;
 const TIER = process.env.TIER || (phone ? 'low' : 'high');
 const AT = (process.env.AT || '374.86,-1048.46').split(',').map(Number);
-const R = +(process.env.R || 14), STEP = +(process.env.STEP || 1), TOL = +(process.env.TOL || 0.02);
+const R = +(process.env.R || 14), STEP = +(process.env.STEP || 1), TOL = +(process.env.TOL || 0.02), TILE_TOL = 0.05;
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
@@ -30,7 +33,8 @@ const R = +(process.env.R || 14), STEP = +(process.env.STEP || 1), TOL = +(proce
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
-  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0&lang=en`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  // OLD=1: the page as it was, a level's floor stood on before it is drawn (?unshown=level): with HERO=off it must fail
+  await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0&lang=en${process.env.OLD ? '&unshown=level' : ''}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction('window.__game', null, { timeout: 600000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return t && !t.hidden && getComputedStyle(t).opacity > 0.9; }, null, { timeout: 900000, polling: 500 });
   await p.waitForTimeout(2500); await p.keyboard.press('Space'); await p.waitForTimeout(1600);
@@ -38,24 +42,30 @@ const R = +(process.env.R || 14), STEP = +(process.env.STEP || 1), TOL = +(proce
   await p.evaluate(() => window.__game.walkStart({ t: 'blue', w: 'clear' }));
   await p.waitForFunction(() => window.__game.player && window.__game.player.rig, null, { timeout: 400000 });
   await p.waitForTimeout(6000);
-  const r = await p.evaluate(async ([AT, R, STEP, TOL]) => {
+  // HERO=off: the moment before a hero level is shown (a phone's first seconds, any page before it is near one): the
+  // levels held back as tools/feet_check.js holds them, the city's own ground drawn where they would be
+  const OFF = process.env.HERO === 'off';
+  const r = await p.evaluate(async ([AT, R, STEP, TOL, OFF, TILE_TOL]) => {
     const g = window.__game, THREE = window.THREE, N = g.nav, REACH = 0.9 + 0.25; // (nav.js FOOT and a fine cell)
     g.spawn(AT, undefined, [AT[0], AT[1] + 5]);
     // (stood there until the Scramble's hero level is drawn and nothing of any level is still coming)
     let H = g.hero && g.hero(), st = null;
     for (let i = 0, w0 = Date.now(); Date.now() - w0 < 400000; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 25)); st = H && H.state ? H.state() : null; if (i > 120 && (!st || (st.every(L => L.state !== 'loading' && L.fine !== 'loading') && st.some(L => L.id === 'scramble' && L.state === 'ready')))) break; }
+    // (held back once they have come: a level still loading when held came in under it)
+    if (OFF && H) { H.levels.forEach(L => { if (L.root) L.root.visible = false; L.h.shown = false; for (const n of L.h.hide || []) { const o = g.Wd.world.getObjectByName(n); if (o) o.visible = true; } L.state = 'held'; }); H.update = () => {}; for (let i = 0; i < 20; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 25)); } st = H.state(); }
     const hero = st ? st.map(L => `${L.id}:${L.state}${L.fine !== 'idle' ? '/' + L.fine : ''}`).join(' ') : 'none';
     const isCarried = q => { for (let o = q.parent; o && o !== g.world; o = o.parent) if (o.isBone) return true; return false; };
     const meshes = [];
     let gone = 0;
     g.world.updateMatrixWorld(true);
     g.world.traverse(q => {
-      if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || isCarried(q) || !q.geometry || !q.geometry.attributes.position) return;
+      if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh || isCarried(q) || !q.geometry || !q.geometry.attributes.position || q.userData.find) return; // (not a find's own model: tools/finds_play.js holds those)
       for (let o = q; o; o = o.parent) if (!o.visible) return;
       const m = [].concat(q.material)[0]; if (m && m.transparent && !m.depthWrite) return;
       if (q.geometry.attributes.position.array) meshes.push(q); else gone++;
     });
     const rc = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0);
+    const all = []; g.world.traverse(q => { if (q.isMesh && !q.isSkinnedMesh && q.geometry && q.geometry.attributes.position && q.geometry.attributes.position.array) { for (let o = q; o; o = o.parent) if (!o.visible) return; all.push(q); } });
     const name = o => { const s = []; for (let q = o; q && q !== g.world && s.length < 3; q = q.parent) if (q.name) s.push(q.name); return s.join('<') || o.type; };
     const label = h => `${name(h.object)}:${([].concat(h.object.material)[0] || {}).name || ''}`;
     // (a drawn top at height z within rMax of (x, y): how far, or null)
@@ -67,7 +77,7 @@ const R = +(process.env.R || 14), STEP = +(process.env.STEP || 1), TOL = +(proce
       }
       return null;
     };
-    const pts = [];
+    const pts = [], GM = new Set(((g.Wd && g.Wd.groundMeshes) || []).map(m => m.material)); // (the city's ground tiles' material, coarse and fine)
     for (let dx = -R; dx <= R + 1e-6; dx += STEP) for (let dy = -R; dy <= R + 1e-6; dy += STEP) {
       const x = AT[0] + dx, y = AT[1] + dy, f = N.floorAt(x, y, N.terrain(x, y));
       if (!f || !N.room(x, y, f.z, N.R)) continue; // (no room for a walker's body on that floor: nobody stands there)
@@ -75,6 +85,9 @@ const R = +(process.env.R || 14), STEP = +(process.env.STEP || 1), TOL = +(proce
       const h = rc.intersectObjects(meshes, false)[0];
       if (!h) { pts.push({ x: +x.toFixed(2), y: +y.toFixed(2), nav: +f.z.toFixed(3), kind: f.kind, d: null }); continue; }
       const d = +(f.z - h.point.y).toFixed(3), q = { x: +x.toFixed(2), y: +y.toFixed(2), nav: +f.z.toFixed(3), kind: f.kind, d, what: label(h) };
+      // (the city's own ground near the player is its 5 m tiles drawn simplified to within 5 cm, world.js tileGeometry
+      // gridLod, and walked on the grid itself: within that over them, held back or not)
+      if (Math.abs(d) > TOL && Math.abs(d) <= TILE_TOL + 1e-6 && GM.has([].concat(h.object.material)[0])) q.tile = true;
       // (a landmark's top stepped onto from beside it: a drawn top at that height within FOOT and a cell)
       if (Math.abs(d) > TOL && f.kind === 'landmark' && d > 0) q.step = topNear(x, y, f.z, REACH);
       // (a lip under the knee, walked through by design, nav.js KNEE: a thing drawn over the floor less than a knee high and
@@ -87,12 +100,12 @@ const R = +(process.env.R || 14), STEP = +(process.env.STEP || 1), TOL = +(proce
       pts.push(q);
     }
     // (DIAG=x,y;x,y: every surface a ray meets from 2 m over the walk's floor there to 1 m under it, and what is near at its height)
-    const diag = (window.__diag || []).map(([x, y]) => { const f = N.floorAt(x, y, N.terrain(x, y)); rc.set(new THREE.Vector3(x, f.z + 2, -y), dn); rc.far = 3; return { x, y, nav: f.z, kind: f.kind, hits: rc.intersectObjects(meshes, false).map(h => `${label(h)}@${h.point.y.toFixed(3)}`), near: topNear(x, y, f.z, 1.5), lf: N.tops ? null : null }; });
+    const diag = (window.__diag || []).map(([x, y]) => { const f = N.floorAt(x, y, N.terrain(x, y)); rc.set(new THREE.Vector3(x, f.z + 2, -y), dn); rc.far = 3; return { x, y, nav: f.z, kind: f.kind, hits: rc.intersectObjects(all, false).map(h => `${label(h)}${meshes.includes(h.object) ? '' : '(not read)'}@${h.point.y.toFixed(3)}`), near: topNear(x, y, f.z, 1.5), terrain: N.terrain(x, y), bare: N.bare(x, y), lift: N.lift(x, y), pave: N.paveAt(x, y) }; });
     return { hero, gone, meshes: meshes.length, pts, diag };
-  }, [AT, R, STEP, TOL]);
+  }, [AT, R, STEP, TOL, OFF, TILE_TOL]);
   const read = r.pts.filter(q => q.d !== null), off = read.filter(q => Math.abs(q.d) > TOL);
-  const stepped = off.filter(q => q.step != null), lips = off.filter(q => q.lip), bad = off.filter(q => q.step == null && !q.lip);
-  fs.writeFileSync(`${out}/tier-ground-${VW}x${VH}-${TIER}.json`, JSON.stringify(r, null, 1));
+  const stepped = off.filter(q => q.step != null), lips = off.filter(q => q.lip), tiles = off.filter(q => q.tile), bad = off.filter(q => q.step == null && !q.lip && !q.tile);
+  fs.writeFileSync(`${out}/tier-ground-${VW}x${VH}-${TIER}${OFF ? '-off' : ''}.json`, JSON.stringify(r, null, 1));
   const by = {};
   for (const q of bad) { const k = `${q.kind} over ${q.what} by ${Math.round(q.d * 100)} cm`; (by[k] = by[k] || []).push(`${q.x},${q.y}`); }
   for (const [k, l] of Object.entries(by).sort((a, b) => b[1].length - a[1].length).slice(0, 8)) console.log(`FAIL ${l.length} points: the walk's floor ${k} (${l.slice(0, 3).join('; ')})`);
@@ -100,7 +113,7 @@ const R = +(process.env.R || 14), STEP = +(process.env.STEP || 1), TOL = +(proce
   if (errs.length) console.log('pageerror', errs.slice(0, 3).join('; '));
   if (!read.length) console.log(`FAIL nothing drawn read under any point (${r.gone} meshes let go of)`);
   const worst = stepped.reduce((m, q) => Math.max(m, q.step), 0);
-  console.log(`${bad.length || !read.length || errs.length ? 'FAIL' : 'ok  '} the ${TIER} tier at ${VW}x${VH}: ${read.length} points a walker stands on round Hachiko, the walk's floor on what is drawn within ${TOL * 100} cm at ${read.length - off.length}, ${stepped.length} on a landmark's top stepped onto from beside it (its edge at most ${worst} m off), ${lips.length} by a lip under the knee walked through (a rock in a bed), ${bad.length} off what is drawn (hero levels ${r.hero})`);
+  console.log(`${bad.length || !read.length || errs.length ? 'FAIL' : 'ok  '} the ${TIER} tier at ${VW}x${VH}: ${read.length} points a walker stands on round Hachiko, the walk's floor on what is drawn within ${TOL * 100} cm at ${read.length - off.length}, ${stepped.length} on a landmark's top stepped onto from beside it (its edge at most ${worst} m off), ${lips.length} by a lip under the knee walked through (a rock in a bed), ${tiles.length} within the city's tiles' own 5 cm, ${bad.length} off what is drawn (hero levels ${r.hero})`);
   await b.close();
   process.exit(bad.length || !read.length || errs.length ? 1 : 0);
 })();

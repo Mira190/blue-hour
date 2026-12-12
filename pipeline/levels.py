@@ -49,6 +49,13 @@ FEET = []        # every footing: [x, y, base, foot, radius]
 RUNS = []        # every run built in this process: {"kind", "height", "slack", "bays": [[ax, ay, bx, by, top, foot], ...]}
 
 
+# where a walled bank's street is read: past the band of the ground the page sets to the bank's own height (web/inland.js
+# raise(): every terrain cell within 1.25 cells of a ring), in cells of the terrain grid. Read nearer, the terrain the
+# pipeline keeps there is interpolated with the channel's own cells and not what is drawn: the bank followed it down a
+# metre under the street, and the walk rose from it to the street in a slab (the Shibuya River at 870,-1480, 11 December 2026).
+# pipeline/inland_water.py --relevel and tools/inland_check.py read the same places
+BANK_STREET_CELLS = (1.5, 2.0, 2.5)
+
 class Levels:
     """The ground of a map as the game draws it."""
 

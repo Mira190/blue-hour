@@ -102,8 +102,8 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "const BAKE_V = 1, bakeQ",
-    "new": "const BAKE_V = 2, bakeQ"
+    "old": "const BAKE_V = 2, bakeQ",
+    "new": "const BAKE_V = 3, bakeQ"
    }
   ]
  },
@@ -322,6 +322,18 @@
     "file": "web/telemetry.js",
     "old": "    if (endpoint === CONFIG.endpoint && (local || debug || navigator.webdriver)) return;",
     "new": "    if (endpoint === CONFIG.endpoint && (local && !debug)) return;"
+   }
+  ]
+ },
+ {
+  "name": "static.quality_death",
+  "check": "static/quality",
+  "why": "a desktop whose page died on its title loads the same tier again, and dies the same way (an 8 GB M2, December 2026)",
+  "edits": [
+   {
+    "file": "web/quality.js",
+    "old": "? Math.max(stepped().down, Math.min(2, died())) : 0;",
+    "new": "? stepped().down : 0;"
    }
   ]
  }
