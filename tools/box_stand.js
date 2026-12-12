@@ -36,7 +36,7 @@ const [,, MIN = '8', stand = '372,-1010', RR = '300'] = process.argv;
       for (const q of [mv.a, mv.e && mv.e.m]) if (q && q.line === c.line) { const d = q.end ? L[c.line].len - c.s : c.s; if (d < (q.back || 0) - 0.5) return true; }
       return false;
     };
-    const by = {}, why = {}, det = {};
+    const by = {}, why = {}, det = {}, held = {};
     let carS = 0;
     for (let t = 0; t < SECS; t++) {
       g.advance(1);
@@ -46,15 +46,18 @@ const [,, MIN = '8', stand = '372,-1010', RR = '300'] = process.argv;
         if (!inBox(c) || !/^(car|held|room)$/.test(c.why || '')) continue;
         const k = `j${c.mv.j.id}${c.mv.j.sig ? (c.mv.j.scramble ? ' scramble' : ' signals') : ''} ${c.mv.a.i}>${c.mv.e.m.i}`;
         by[k] = (by[k] || 0) + 1; why[c.why] = (why[c.why] || 0) + 1;
+        if (c.why === 'held') { const j = c.mv.j, h = c.front, A = j.active.find(o => o.c === c), B = h && j.active.find(o => o.c === h);
+          const hk = !h ? 'held by nothing' : !B ? (h.mv ? `holder let into j${h.mv.j.id}` : 'holder not let into any box') + (h.line === c.line ? ' (same piece)' : '') : `holder in the box ${B.k}>${B.m & 15}, ${JN.conflict(j, A ? A.k : c.mv.a.i, A ? A.m : 0, B.k, B.m) ? 'a conflict let in together' : 'no conflict by the ways'}`;
+          const H = held[k] || (held[k] = {}); H[hk] = (H[hk] || 0) + 1; }
         { const f = c.front, fk = f ? `${f.why || '-'}${inBox(f) ? ' in a box' : ''}${f.mv && f.mv.j !== c.mv.j ? ` j${f.mv.j.id}` : ''}${f.line === c.mv.e.m.line ? ' on the exit' : ''}${f.bus ? ' bus' : ''}` : (c.roomBy ? 'room by one' : 'none');
           const D = det[k] || (det[k] = { reach: +(JN.reach(c.mv.e) || 0).toFixed(1), half: +c.half.toFixed(1), ahead: {} }); D.ahead[fk] = (D.ahead[fk] || 0) + 1; if (!D.eg && c.line === c.mv.e.m.line) { const q = c.mv.e.m, d = q.end ? L[c.line].len - c.s : c.s; D.eg = `on the exit ${d.toFixed(1)} m from its end (back ${(q.back || 0).toFixed(1)}), half ${c.half.toFixed(1)}${f ? `, the car ahead ${(q.end ? L[c.line].len - f.s : f.s).toFixed(1)} m${f.line !== c.line ? ' (another piece)' : ''} why ${f.why} v ${(f.v || 0).toFixed(1)}` : ''}`; } }
       }
       if (t % 30 === 0) await new Promise(rr => setTimeout(rr, 0));
     }
-    return { by, why, carS, det };
+    return { by, why, carS, det, held };
   }, [X0, Y0, +MIN * 60, +RR]);
   const tot = Object.values(r.by).reduce((u, v) => u + v, 0);
-  for (const [k, v] of Object.entries(r.by).sort((u, w) => w[1] - u[1]).slice(0, 20)) { const D = r.det[k]; console.log(`${String(v).padStart(5)} car-s  ${k}  (its exit's reach ${D.reach} m; ahead: ${Object.entries(D.ahead).sort((u, w) => w[1] - u[1]).map(([a, n]) => `${a} ${n}`).join('; ')})${D.eg ? '\n           e.g. ' + D.eg : ''}`); }
+  for (const [k, v] of Object.entries(r.by).sort((u, w) => w[1] - u[1]).slice(0, 20)) { const D = r.det[k]; console.log(`${String(v).padStart(5)} car-s  ${k}  (its exit's reach ${D.reach} m; ahead: ${Object.entries(D.ahead).sort((u, w) => w[1] - u[1]).map(([a, n]) => `${a} ${n}`).join('; ')})${D.eg ? '\n           e.g. ' + D.eg : ''}${r.held[k] ? '\n           held: ' + Object.entries(r.held[k]).sort((u, w) => w[1] - u[1]).map(([a, n]) => `${a} ${n}`).join('; ') : ''}`); }
   console.log(`${tot} car-seconds stood inside a junction's box behind a car or for room (${JSON.stringify(r.why)}), of ${r.carS} car-seconds stood within ${RR} m`);
   await b.close();
 })();
