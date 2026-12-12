@@ -774,6 +774,22 @@
   "expect": "the build stood [0-9.]+ s on a download"
  },
  {
+  "name": "roads.box_full",
+  "check": "roads",
+  "why": "no room asked of a way out at the stop line: cars let into 800's box with the 7.6 m before 803's red full stand in it, the gridlock family (box_full, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "              if (go && !through && !room(c, jEx)) { go = false; noRoom = true; }",
+    "new": "              if (go && !through && false) { go = false; noRoom = true; }"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/box_full.js 800 150",
+  "expect": "FAIL junction 800"
+ },
+ {
   "name": "mem.first_use_pigeons",
   "check": "mem",
   "why": "the regulars' kits with no spare at the title: the pigeons' program, theirs alone, linked in the frame they first came, 2.7 s on a runner 43 s after Play (December 2026)",
