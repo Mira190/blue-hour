@@ -413,5 +413,17 @@
     "new": "        return 'wait' if now.get('conclusion') == 'cancelled' else 'go', (f\"main's run {now['number']} was cancelled: the branch goes on its own run\" if now.get('conclusion') == 'cancelled'"
    }
   ]
+ },
+ {
+  "name": "static.story_clock",
+  "check": "static/story_clock",
+  "why": "the story's later() on the wall's clock again: a step timed by the wall's beside one timed by the story's, the street with nothing on it where the page drew slower than real time (after-clock, then frame 1's name card on the medium tier, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "    const later = (ms, fn) => soon(ms / 1000, fn);",
+    "new": "    const later = (ms, fn) => setTimeout(fn, ms);"
+   }
+  ]
  }
 ]
