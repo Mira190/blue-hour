@@ -425,6 +425,34 @@ fi
 # named targets (tools/check.sh walk3), and one with CHECK_TIER, CHECK_FULL, CHECK_BASE or CHECK_CACHE=0, which the
 # runners would not be told of.
 remote_on() { [ -z "${CI:-}" ] && [ "${CHECK_REMOTE:-1}" != 0 ] && [ "$routed" = 1 ] && [ "$TIER" = fast ] && [ -z "${CHECK_FULL:-}${CHECK_BASE:-}" ] && [ "${CHECK_CACHE:-1}" != 0 ] && [ -n "$want" ] && git remote get-url origin 2>/dev/null | grep -q 'github\.com\|/git/'; }
+# Main's run first. GitHub gives no run a priority: a job waits for a runner in the order it was queued, and a branch's
+# run asks for eight at once. On 11 December main's run 1696 still had 31 of its 45 jobs queued an hour and a quarter
+# after it was queued, behind twelve branch runs, and nine main runs before it had been replaced while they waited:
+# main had not finished a run in seven hours, so it could neither show green nor publish. Every branch run is started
+# here, by the push below, so this is where main is put first: while main's newest run has jobs that wait for a runner,
+# the branch is not pushed yet (the public API, as the wait below reads it; CHECK_MAIN_FIRST=0 goes at once, and after
+# CHECK_MAIN_FIRST_WAIT seconds, an hour, it goes anyway and says so).
+main_first() {
+  [ "${CHECK_MAIN_FIRST:-1}" = 0 ] && return 0
+  local t0 q said=
+  t0=$(date +%s)
+  while :; do
+    q=$(curl -s -m 15 "https://api.github.com/repos/$1/actions/workflows/checks.yml/runs?branch=main&event=push&per_page=1" | python3 -c '
+import json, sys, urllib.request
+try:
+    r = json.load(sys.stdin)["workflow_runs"][0]
+    if r["status"] == "completed": sys.exit(0)
+    j = json.load(urllib.request.urlopen(r["jobs_url"] + "?per_page=100", timeout=15))["jobs"]
+    n = sum(1 for x in j if x["status"] in ("queued", "waiting", "pending"))
+    print("%s %d %s" % (n or "all", r["run_number"], r["html_url"]) if (n or r["status"] != "in_progress") else "")
+except Exception: pass' 2>/dev/null)
+    [ -z "$q" ] && return 0
+    if [ $(( $(date +%s) - t0 )) -gt "${CHECK_MAIN_FIRST_WAIT:-3600}" ]; then
+      echo "checks: main's run ${q#* } still waits for runners after $(( ${CHECK_MAIN_FIRST_WAIT:-3600} / 60 )) min: the branch goes anyway" >&2; return 0; fi
+    [ -z "$said" ] && { echo "checks: main's run first: run ${q#* } has ${q%% *} jobs waiting for a runner, so the branch is pushed when they have one (CHECK_MAIN_FIRST=0 to go now)" >&2; said=1; }
+    sleep 60
+  done
+}
 remote() {
   local br sha slug t0 waited=0 seen= d line
   br=$(git symbolic-ref -q --short HEAD)
@@ -433,6 +461,7 @@ remote() {
   sha=$(git rev-parse HEAD)
   slug=$(git remote get-url origin | sed -E 's#\.git$##; s#.*[/:]([^/]+/[^/]+)$#\1#')
   if ! git ls-remote --exit-code origin "refs/checks/$sha" >/dev/null 2>&1; then
+    main_first "$slug"
     for d in 2 4 8 16 0; do git push -q origin "HEAD:refs/heads/$br" 2>"$OUT/push.log" && break
       [ "$d" = 0 ] && { echo "FAIL push  the branch could not be pushed for its checks: $(tail -1 "$OUT/push.log")"; exit 1; }; sleep "$d"; done
   fi
@@ -1019,6 +1048,8 @@ run_finds() {   # the field notebook's things, every one, on a desktop and a pho
     done
     # (and the walk's floor on what this tier draws round Hachiko, a phone's arrays kept to be read: tools/tier_ground.js)
     if ! timeout 1200 $X node tools/tier_ground.js "$OUT/ground-$sz" $sz >"$OUT/ground-$sz.log" 2>&1; then ok=0; echo "FAIL finds  ground ($sz) $(grep '^FAIL\|pageerror' "$OUT/ground-$sz.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ground-$sz.log)"; fi
+    # (and on the city's own tiles, out of every level, upper Dogenzaka: as drawn, simplified, nav.js drawnAt)
+    if ! AT=230,-1020 R=8 timeout 900 $X node tools/tier_ground.js "$OUT/ground-tiles-$sz" $sz >"$OUT/ground-tiles-$sz.log" 2>&1; then ok=0; echo "FAIL finds  ground on the city's tiles ($sz) $(grep '^FAIL\|pageerror' "$OUT/ground-tiles-$sz.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ground-tiles-$sz.log)"; fi
     # (and the moment before the hero levels are shown, a phone's first seconds: the walk's floor and the things on the ground
     # on the city's own ground at Dogenzaka and Miyamasu; and its counter-example, the walk on the levels' floor before they
     # are drawn, which must fail)
@@ -1027,6 +1058,7 @@ run_finds() {   # the field notebook's things, every one, on a desktop and a pho
         if ! HERO=off AT=$at R=8 timeout 900 $X node tools/tier_ground.js "$OUT/ground-off" $sz >"$OUT/ground-off-$at.log" 2>&1; then ok=0; echo "FAIL finds  ground before the level ($at) $(grep '^FAIL\|pageerror' "$OUT/ground-off-$at.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ground-off-$at.log)"; fi
       done
       if HERO=off OLD=1 AT=301.5,-1006.4 R=8 timeout 900 $X node tools/tier_ground.js "$OUT/ground-old" $sz >"$OUT/ground-old.log" 2>&1; then ok=0; echo "FAIL finds  ground before the level: the counter-example passed (the walk on a level's floor before it is drawn, ?unshown=level), so the check no longer sees it   (see $OUT/ground-old.log)"; fi
+      if GRID=1 HERO=off AT=301.5,-1006.4 R=8 timeout 900 $X node tools/tier_ground.js "$OUT/ground-grid" $sz >"$OUT/ground-grid.log" 2>&1; then ok=0; echo "FAIL finds  ground on the city's tiles: the counter-example passed (the walk on the grid they are simplified from, ?drawnground=off), so the check no longer sees it   (see $OUT/ground-grid.log)"; fi
       if ! HERO=off ONLY=dogensaka_lo,dogensaka_up,stamp_ginza,hachiko_lid timeout 1200 $X node tools/finds_play.js "$OUT/finds-off" $sz >"$OUT/finds-off.log" 2>&1; then ok=0; echo "FAIL finds  before the level $(grep '^FAIL\|pageerror' "$OUT/finds-off.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/finds-off.log)"; fi
     fi
   done
@@ -1173,6 +1205,7 @@ rm -rf "$OUT/keep"
     st vis visdraw "every draw of the city judged from its own camera's eye: a film's camera placed in the draw, a cube's" '^FAIL|Error' node tools/vis_draw_unit.js
     st budget budget - '^FAIL' budgets_kept
     st governor governor "a device at its limit settles, gives way and comes back" '^FAIL' node tools/governor_unit.js
+    st quality quality "a desktop whose page died loads a tier lighter, two at most; a phone's by its level" '^FAIL' node tools/quality_unit.js
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py

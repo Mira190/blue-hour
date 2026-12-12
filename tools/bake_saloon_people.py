@@ -60,9 +60,18 @@ def main(src):
             rgb = bleed(srgb(rgb), a2)
             cell = np.concatenate([rgb, a2[..., None]], axis=2)
             atlas[j * h:(j + 1) * h, i * w:(i + 1) * w] = np.round(cell * 255).astype(np.uint8)
+    # (seated as a person sits on a bench 0.43 m high: the head's top 1.22 to 1.40 m over the floor, a seated height of 0.85
+    # m for a woman and 0.91 m for a man (Japan's adults, the means); one higher sits in the window's middle, as if
+    # standing in a case)
+    bad = [(c['character'], c.get('top_m')) for c in cast if not (1.22 <= (c.get('top_m') or 0) <= 1.40)]
+    for c in cast:
+        print('%-28s head %.2f m, top %.2f m, scale %.3f' % (c['character'], c.get('head_m', 0), c.get('top_m', 0), c.get('scale', 0)))
+    if bad:
+        sys.exit('seated too high or too low: %s' % bad)
     os.makedirs(ROOT, exist_ok=True)
     Image.fromarray(atlas, 'RGBA').save(os.path.join(ROOT, 'saloon_people.webp'), lossless=True, quality=100, method=6)
     json.dump({'cell_m': [C['w'], C['h']], 'cell_px': [w, h], 'views': views, 'cast': [c['character'] for c in cast],
+               'head_m': [c.get('head_m') for c in cast],
                'note': 'the seated people of the trains\' saloons, baked by tools/bake_saloon_people.js and .py from '
                        'the Rocketbox crowd (MIT, assets/people/LICENSE-Rocketbox.txt): a row a view, a column a person'},
               open(os.path.join(ROOT, 'saloon_people.json'), 'w'), indent=1)

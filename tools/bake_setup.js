@@ -73,12 +73,20 @@ function diff(a, b, at = '', out = []) {
   return out;
 }
 
-// a server for the page: the one on PORT (8800) if it answers, else one of its own on a free port (pipeline/pack.py's call)
+// a server for the page: the one on PORT (8800) if it answers with this clone's web/, else one of its own on a free port
+// (pipeline/pack.py's call). (A server another clone or worktree started answered on 8800 and its pages were baked into
+// this one's setup.bin: 75 deck runs where this clone's page computes 76, found only by mem on the runners, 11 December
+// 2026. So the server's own game.js, packs and scene are compared with this clone's first.)
 async function serve() {
   const http = require('http'), { spawn } = require('child_process');
   const answers = port => new Promise(r => { const q = http.get(`http://localhost:${port}/`, res => { res.resume(); r(res.statusCode === 200); }); q.on('error', () => r(false)); q.setTimeout(2000, () => { q.destroy(); r(false); }); });
+  const body = (port, f) => new Promise(r => { const q = http.get(`http://localhost:${port}/${f}`, res => { const c = []; res.on('data', d => c.push(d)); res.on('end', () => r(res.statusCode === 200 ? Buffer.concat(c) : null)); }); q.on('error', () => r(null)); q.setTimeout(20000, () => { q.destroy(); r(null); }); });
+  const ours = async port => { for (const f of ['game/game.js', ...PACKS.map(k => `data/${MAP}/${k}`), `data/${MAP}/scene.bin`]) { const b = await body(port, f), l = path.join(ROOT, 'web', f); if (!b || !fs.existsSync(l) || !b.equals(fs.readFileSync(l))) return false; } return true; };
   const port = +(process.env.PORT || 8800);
-  if (await answers(port)) return { port, stop: () => {} };
+  if (await answers(port)) {
+    if (await ours(port)) return { port, stop: () => {} };
+    console.log(`the server on ${port} serves another clone's web/: baking from one of this clone's own`);
+  }
   const own = 8890 + Math.floor(Math.random() * 100), sv = spawn('python3', ['-m', 'http.server', String(own), '--directory', path.join(ROOT, 'web')], { stdio: 'ignore' });
   for (let i = 0; i < 50 && !(await answers(own)); i++) await new Promise(r => setTimeout(r, 200));
   return { port: own, stop: () => sv.kill() };
