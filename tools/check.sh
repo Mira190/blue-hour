@@ -328,7 +328,7 @@ else
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
-      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|web/lifeline.js) static=1; add mem ;;
+      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|tools/radio_files.js|tools/radio_synth.js|tools/radio_render.js|web/assets/radio/stations.json|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py|tools/train_sound.js|tools/offline_clock.js) static=1; add audio ;;
       web/game/audio.js|web/game/music.js|web/game/overture.js|web/film-score.js|web/game/trains.js|web/game/walkcalls.js|web/game/radio.js) static=1; page; add audio ;;   # (the sound)
@@ -425,6 +425,34 @@ fi
 # named targets (tools/check.sh walk3), and one with CHECK_TIER, CHECK_FULL, CHECK_BASE or CHECK_CACHE=0, which the
 # runners would not be told of.
 remote_on() { [ -z "${CI:-}" ] && [ "${CHECK_REMOTE:-1}" != 0 ] && [ "$routed" = 1 ] && [ "$TIER" = fast ] && [ -z "${CHECK_FULL:-}${CHECK_BASE:-}" ] && [ "${CHECK_CACHE:-1}" != 0 ] && [ -n "$want" ] && git remote get-url origin 2>/dev/null | grep -q 'github\.com\|/git/'; }
+# Main's run first. GitHub gives no run a priority: a job waits for a runner in the order it was queued, and a branch's
+# run asks for eight at once. On 11 December main's run 1696 still had 31 of its 45 jobs queued an hour and a quarter
+# after it was queued, behind twelve branch runs, and nine main runs before it had been replaced while they waited:
+# main had not finished a run in seven hours, so it could neither show green nor publish. Every branch run is started
+# here, by the push below, so this is where main is put first: while main's newest run has jobs that wait for a runner,
+# the branch is not pushed yet (the public API, as the wait below reads it; CHECK_MAIN_FIRST=0 goes at once, and after
+# CHECK_MAIN_FIRST_WAIT seconds, an hour, it goes anyway and says so).
+main_first() {
+  [ "${CHECK_MAIN_FIRST:-1}" = 0 ] && return 0
+  local t0 q said=
+  t0=$(date +%s)
+  while :; do
+    q=$(curl -s -m 15 "https://api.github.com/repos/$1/actions/workflows/checks.yml/runs?branch=main&event=push&per_page=1" | python3 -c '
+import json, sys, urllib.request
+try:
+    r = json.load(sys.stdin)["workflow_runs"][0]
+    if r["status"] == "completed": sys.exit(0)
+    j = json.load(urllib.request.urlopen(r["jobs_url"] + "?per_page=100", timeout=15))["jobs"]
+    n = sum(1 for x in j if x["status"] in ("queued", "waiting", "pending"))
+    print("%s %d %s" % (n or "all", r["run_number"], r["html_url"]) if (n or r["status"] != "in_progress") else "")
+except Exception: pass' 2>/dev/null)
+    [ -z "$q" ] && return 0
+    if [ $(( $(date +%s) - t0 )) -gt "${CHECK_MAIN_FIRST_WAIT:-3600}" ]; then
+      echo "checks: main's run ${q#* } still waits for runners after $(( ${CHECK_MAIN_FIRST_WAIT:-3600} / 60 )) min: the branch goes anyway" >&2; return 0; fi
+    [ -z "$said" ] && { echo "checks: main's run first: run ${q#* } has ${q%% *} jobs waiting for a runner, so the branch is pushed when they have one (CHECK_MAIN_FIRST=0 to go now)" >&2; said=1; }
+    sleep 60
+  done
+}
 remote() {
   local br sha slug t0 waited=0 seen= d line
   br=$(git symbolic-ref -q --short HEAD)
@@ -433,6 +461,7 @@ remote() {
   sha=$(git rev-parse HEAD)
   slug=$(git remote get-url origin | sed -E 's#\.git$##; s#.*[/:]([^/]+/[^/]+)$#\1#')
   if ! git ls-remote --exit-code origin "refs/checks/$sha" >/dev/null 2>&1; then
+    main_first "$slug"
     for d in 2 4 8 16 0; do git push -q origin "HEAD:refs/heads/$br" 2>"$OUT/push.log" && break
       [ "$d" = 0 ] && { echo "FAIL push  the branch could not be pushed for its checks: $(tail -1 "$OUT/push.log")"; exit 1; }; sleep "$d"; done
   fi
@@ -710,6 +739,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (a car in a junction's box is on its movement's way, the way the junction keeps the other movements and the signal
   # poles out of: no more than 2% of car-steps in a box over 0.5 m off it, none over 1.2 m; tools/box_way.js, issue 285)
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/box_way.js 90 >"$OUT/roads-box.log" 2>&1; then ok=0; echo "FAIL roads  a car off its way across a box: $(grep 'in a box\|pageerror' "$OUT/roads-box.log" | head -2 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-box.log)"; fi
+  # (a walker of the Scramble's crowd caught in its lane as the cars' green begins is off the carriageway within 25 s, each
+  # in-arm in turn: the staged case of a count that came and went at random, tools/stray_clear.js)
+  if ! GAME_TIME=${GAME_TIME:-17:57} TRACE=1 timeout 1200 $X node tools/stray_clear.js >"$OUT/roads-stray.log" 2>&1; then ok=0; echo "FAIL roads  a stray in the Scramble's road: $(grep '^FAIL\|pageerror' "$OUT/roads-stray.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-stray.log)"; fi
   # (every lane of every arm has a way on: a lane none goes from stood its cars at the line, issue 306; tools/lanes_on.js)
   if ! timeout 600 $X node tools/lanes_on.js "$MAP" >"$OUT/roads-lanes.log" 2>&1; then ok=0; echo "FAIL roads  a lane with no way on: $(grep 'no way on\|pageerror' "$OUT/roads-lanes.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-lanes.log)"; fi
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/trips_probe.js "$MAP" 120 >"$OUT/roads-trips.log" 2>&1; then ok=0; echo "FAIL roads  the trips: $(grep '^FAIL\|pageerror' "$OUT/roads-trips.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-trips.log)"; fi
@@ -867,8 +899,12 @@ run_mem() {
   # (a phone's lost WebGL context counts as a death at once: the next load is a level lighter, tools/lost_check.js)
   if timeout 300 $X node tools/lost_check.js >"$OUT/lost.log" 2>&1; then echo "ok   mem    a lost context on a phone counts as a death at once, once"
   else echo "FAIL mem    $(grep '^FAIL' "$OUT/lost.log" | head -2 | cut -c1-160 | paste -sd ';' -)   (see $OUT/lost.log)"; fi
-  # and the memory loop on the story's page: a death makes the next load lighter, a lost context reloads lighter and
-  # never from a tab put away (tools/glcare_phone.js, docs/PERFORMANCE.md "Measure, then grant")
+  # (and a phone's lost context restored in place, twice: what it let go of once sent made again from what the page holds,
+  # the frames held meanwhile, no reload, the player where they stood; the time and the memory it took, tools/phone_restore.js)
+  if timeout 900 $X node tools/phone_restore.js >"$OUT/phone_restore.log" 2>&1; then echo "ok   mem    $(grep '^ok' "$OUT/phone_restore.log" | head -1 | cut -c6-230)"
+  else echo "FAIL mem    $(grep '^FAIL' "$OUT/phone_restore.log" | head -2 | cut -c6-200 | paste -sd ';' -)   (see $OUT/phone_restore.log)"; fi
+  # and the memory loop on the story's page: a death makes the next load lighter, a lost context is restored in place and
+  # never built again from a tab put away, a rebuild that fails reloads lighter (tools/glcare_phone.js, docs/PERFORMANCE.md "Measure, then grant")
   if timeout 900 $X node tools/glcare_phone.js >"$OUT/glcare_phone.log" 2>&1; then echo "ok   mem    $(grep -c '^ok' "$OUT/glcare_phone.log") steps of a phone's lost context and its next load"
   else echo "FAIL mem    $(grep '^FAIL' "$OUT/glcare_phone.log" | head -2 | cut -c6-150 | paste -sd ';' -)   (see $OUT/glcare_phone.log)"; fi
   # a killed page counted with the measurements off (issue 128, web/lifeline.js); a lost context at the story's beats is ctx's
@@ -1012,6 +1048,16 @@ run_finds() {   # the field notebook's things, every one, on a desktop and a pho
     done
     # (and the walk's floor on what this tier draws round Hachiko, a phone's arrays kept to be read: tools/tier_ground.js)
     if ! timeout 1200 $X node tools/tier_ground.js "$OUT/ground-$sz" $sz >"$OUT/ground-$sz.log" 2>&1; then ok=0; echo "FAIL finds  ground ($sz) $(grep '^FAIL\|pageerror' "$OUT/ground-$sz.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ground-$sz.log)"; fi
+    # (and the moment before the hero levels are shown, a phone's first seconds: the walk's floor and the things on the ground
+    # on the city's own ground at Dogenzaka and Miyamasu; and its counter-example, the walk on the levels' floor before they
+    # are drawn, which must fail)
+    if [ "$sz" = 390x844 ]; then
+      for at in 301.5,-1006.4 560.5,-1050; do
+        if ! HERO=off AT=$at R=8 timeout 900 $X node tools/tier_ground.js "$OUT/ground-off" $sz >"$OUT/ground-off-$at.log" 2>&1; then ok=0; echo "FAIL finds  ground before the level ($at) $(grep '^FAIL\|pageerror' "$OUT/ground-off-$at.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ground-off-$at.log)"; fi
+      done
+      if HERO=off OLD=1 AT=301.5,-1006.4 R=8 timeout 900 $X node tools/tier_ground.js "$OUT/ground-old" $sz >"$OUT/ground-old.log" 2>&1; then ok=0; echo "FAIL finds  ground before the level: the counter-example passed (the walk on a level's floor before it is drawn, ?unshown=level), so the check no longer sees it   (see $OUT/ground-old.log)"; fi
+      if ! HERO=off ONLY=dogensaka_lo,dogensaka_up,stamp_ginza,hachiko_lid timeout 1200 $X node tools/finds_play.js "$OUT/finds-off" $sz >"$OUT/finds-off.log" 2>&1; then ok=0; echo "FAIL finds  before the level $(grep '^FAIL\|pageerror' "$OUT/finds-off.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/finds-off.log)"; fi
+    fi
   done
   [ $ok -eq 1 ] && echo "ok   finds  $(grep -o '[0-9]* things on what is drawn[^(]*' "$OUT/finds-1440x900.log" | head -1)on a desktop and a phone; the notebook opened, read and kept; $(grep -c '^ok' "$OUT/commissions-1440x900.log") commission cases and $(grep -c '^ok' "$OUT/stray-1440x900.log") of the calico's; the walk's floor on what each tier draws round Hachiko ($(grep -o '[0-9]* points a walker stands on' "$OUT/ground-390x844.log" | head -1))"
   return 0
@@ -1156,6 +1202,7 @@ rm -rf "$OUT/keep"
     st vis visdraw "every draw of the city judged from its own camera's eye: a film's camera placed in the draw, a cube's" '^FAIL|Error' node tools/vis_draw_unit.js
     st budget budget - '^FAIL' budgets_kept
     st governor governor "a device at its limit settles, gives way and comes back" '^FAIL' node tools/governor_unit.js
+    st quality quality "a desktop whose page died loads a tier lighter, two at most; a phone's by its level" '^FAIL' node tools/quality_unit.js
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py

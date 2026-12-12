@@ -141,8 +141,12 @@ window.OEQuality = (function () {
   // what to draw with: the visitor's choice where they made one, never more than the device can render
   function tier() {
     const c = probe(), a = auto(c), o = override();
-    // (a desktop stepped down by its own frames: stepped(), above; never below low, and never a phone's)
-    const down = !o && a !== 'still' && a !== 'low' && !lean(c) ? stepped().down : 0;
+    // (a desktop stepped down by its own frames: stepped(), above; never below low, and never a phone's. And by its deaths:
+    // a page of this map that died on this device in the last fourteen days (lifeline.js, quality.js died) takes the next
+    // load a tier lighter for each, two at most, as a phone's takes a level lighter. A desktop's settled title held 625 MB of
+    // the GPU in blocks, 1.2 GB where its pictures are not packed, and an 8 GB M2 died twice on its title, the same way
+    // each time: the memory a browser reports is capped at 8 GB, so its deaths are the signal there is, December 2026)
+    const down = !o && a !== 'still' && a !== 'low' && !lean(c) ? Math.max(stepped().down, Math.min(2, died())) : 0;
     let name = o || (down ? ORDER[Math.min(ORDER.indexOf('low'), ORDER.indexOf(a) + down)] : a);
     if (!c.gl2) name = 'still';
     const t = name === 'still' ? null : Object.assign({}, TIERS[name]);

@@ -93,8 +93,8 @@ body > .gl-note { position: fixed; }
     // gone: given up (the page reloads, or waits on the note): the frames hold from then on, since a restored context
     // that is not rebuilt draws what it no longer has (a phone's walls, let go of once uploaded, threw "null is not
     // an object (evaluating 'r.byteLength')" from three.js in the frame after the restore)
-    let lost = false, gone = false, check = 0, timer = 0, losses = 0, restores = 0;
-    const stats = { losses: 0, restores: 0, drawn: 0, reloads: 0 };
+    let lost = false, gone = false, check = 0, timer = 0, losses = 0, restores = 0, rebuilding = false;
+    const stats = { losses: 0, restores: 0, drawn: 0, reloads: 0, rebuildMs: 0 };
     const giveUp = why => { check = 0; gone = true; stats.reloads++; still(); try { onGiveUp(why); } catch (err) { console.warn('glcare: onGiveUp', err); } reload(note, why); };
     // and nothing draws again, whoever asks: the frame loop holds on care.lost, but a slice of buffers sent ahead of its
     // first draw (world.js uploadBuffers), a tree's impostor or a level's warm-up runs on its own clock, and drew what the
@@ -117,7 +117,21 @@ body > .gl-note { position: fixed; }
       lost = false; clearTimeout(timer); stats.restores = ++restores;
       renderer.getContext().__restored = true; // (spareTheDead, below)
       if (gone) return;
-      try { onRestored(losses); } catch (err) { console.warn('glcare: onRestored', err); giveUp(OEI18n.t('sys.gl.why_redraw')); return; }
+      let r;
+      try { r = onRestored(losses); } catch (err) { console.warn('glcare: onRestored', err); giveUp(OEI18n.t('sys.gl.why_redraw')); return; }
+      // (a rebuild that takes time, a phone's: what it let go of once uploaded made again from what the page still holds,
+      // world.js rebuildGPU. The frames hold until it is done, then are read back as any restore's)
+      if (r && typeof r.then === 'function') {
+        // (and nothing drawn by whoever draws outside the frame meanwhile: the rain's cover map on its own clock drew the
+        // ground before its arrays were made again, and threw on what the phone had let go of, glcare_phone on the runners.
+        // Its pictures are still sent: initTexture stays, the tiles marked sent are)
+        rebuilding = true; const t0 = performance.now(), was = { render: renderer.render, compile: renderer.compile };
+        renderer.render = () => {}; renderer.compile = () => {};
+        const back = () => { if (!gone) { renderer.render = was.render; renderer.compile = was.compile; } };
+        r.then(() => { back(); rebuilding = false; stats.rebuildMs = Math.round(performance.now() - t0); if (!gone && !lost) check = 4; },
+          err => { back(); rebuilding = false; console.warn('glcare: rebuild', err); if (!gone) giveUp(OEI18n.t('sys.gl.why_redraw')); });
+        return;
+      }
       check = 4; // frames to read back before the picture counts as black
     };
     canvas.addEventListener('webglcontextlost', onLostE);
@@ -137,7 +151,7 @@ body > .gl-note { position: fixed; }
       return on > n * 0.01;
     }
     return {
-      get lost() { return lost || gone || gl.isContextLost(); },
+      get lost() { return lost || gone || rebuilding || gl.isContextLost(); },
       stats,
       note,
       // after each render: while a restore is being checked, is the frame drawn?

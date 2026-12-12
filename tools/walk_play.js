@@ -1495,7 +1495,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         // (tools/taxi_behind.js; a taxi that can go nowhere is not rung for, pursuit.js ringFor: then another, a few times)
         let c = null, rang = false;
         for (let k = 0; k < 4 && !rang; k++) { const tb = window.__taxiBehind(30); c = tb && tb.c; if (!c) break; rang = S.offer(); }
-        if (!c) { back(); return { why: 'no taxi on the move to set your car behind' }; }
+        if (!c) { back(); return { why: `no taxi on the move to set your car behind ${JSON.stringify(window.__taxiWhy || {})}` }; }
         if (!rang) { back(); return { why: 'the phone did not ring with a taxi ahead' }; }
         g.advance(0.1);
         const a = g.currentAction(), prompt = a ? a.text : '';
