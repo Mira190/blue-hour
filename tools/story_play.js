@@ -1207,7 +1207,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
       // control for the hand in use and the how-line is brought up; after 30 s the view is turned to the mark. Once a play,
       // on its first walk to someone after the first frame (frames 3 to 7 from Continue stood 25 s with nothing more, the
       // phone's contact sheet, December 2026). ?stepgrow=0 fails it: story.walk_help
-      if (s.fi >= 1 && !seen.has('walk-help') && await p.evaluate(() => { const st = window.__game.story.state; return !!st.target && st.walkKey != null; })) {
+      if (s.fi >= 1 && !seen.has('walk-help') && await p.waitForFunction(() => { const st = window.__game.story.state; return st.beat === 'meet' && !!st.target && st.walkKey != null; }, null, { timeout: 5000, polling: 100 }).then(() => true, () => false)) {
         seen.add('walk-help');
         const WALKS = Object.entries(JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'web', 'i18n', 'en.json'), 'utf8'))).filter(([k]) => /^story\.how\.walks_/.test(k)).map(([, v]) => new RegExp(v.replace(/[.,]+$/, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace('\\{key\\}', '\\S+').replace(/\{key\}/, '\\S+'), 'i'));
         const grown = n => p.waitForFunction(n => window.__game.story.state.walkN >= n, n, { timeout: 60000, polling: 100 }).then(() => true, () => false);
