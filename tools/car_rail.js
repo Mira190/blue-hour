@@ -77,6 +77,10 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
         const sx = px + nx * sd * off, sy = py + ny * sd * off, fl = g.nav.floorAt(sx, sy, pz + 1), h = Math.atan2(px - sx, py - sy);
         if (!fl || Math.abs(fl.z - pz) > 0.6) continue;
         if (window.__rails.inBox(sx, sy, fl.z, h, mc.C.half + 0.1, mc.C.hw + 0.1)) continue; // (a start with a rail in the body already, where the rail turns a corner: no drive at it)
+        // (nor one with a wall in it: set 2.3 m into the wall of the subway entrance at 392,-953, in a pocket narrower than
+        // the car between it and the rail, the car was pushed out of the wall into the rail in its first frames, standing,
+        // a place no car can be driven to: car_rail on the runners, 12 December 2026)
+        { const fx = Math.sin(h), fy = Math.cos(h); let inWall = false; for (let o = -(mc.C.half - mc.C.hw); o <= mc.C.half - mc.C.hw + 1e-6 && !inWall; o += 0.5) { const cx = sx + fx * o, cy = sy + fy * o, q = g.nav.push(cx, cy, fl.z, mc.C.hw, 1.6); inWall = Math.hypot(q.x - cx, q.y - cy) > 0.3; } if (inWall) continue; }
         // (W held for two seconds from a stand: where it ends, whether a rail is in it, whether it is over on the far side)
         const drive = () => {
           if (g.player.mode === 'car') g.exitCar();
