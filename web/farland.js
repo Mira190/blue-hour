@@ -23,9 +23,18 @@ window.OEFarLand = (function () {
   // the far land's bytes: far.json, the height map's pixels and the colour texture; null if there are none
   async function load(DATA) {
     try {
-      const meta = await fetch(DATA + 'far.json').then(r => (r.ok ? r.json() : null));
+      // (its files asked for together: one after another, each behind the page's other downloads, the last of them came in
+      // 4.6 s after the build had reached the far land on a phone at Fast 4G, and the build waited; tools/title_path.js)
+      const img = f => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = window.OEV ? window.OEV(DATA + f) : DATA + f; });
+      const metaP = fetch(DATA + 'far.json').then(r => (r.ok ? r.json() : null)), blobP = fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null)), colP = img('far.jpg');
+      const meta = await metaP;
       if (!meta) return null;
-      const blob = await fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null));
+      // the aerial photograph of the ring just past the frame (pipeline/far_photo.py), where there is one; not on a small
+      // device (the low tier), which keeps the land cover's colour alone (a 2.5 megapixel texture it can do without). (It
+      // asked OEQuality.tier(), an object, whether it was 'low': never, and every phone fetched, decoded and sent it)
+      const small = !!(window.OEQuality && OEQuality.city().small);
+      const photoP = meta.photo && !small ? img(meta.photo.file) : null;
+      const blob = await blobP;
       if (!blob) return null;
       // the bytes as written: no colour management, no premultiplying
       const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -34,12 +43,9 @@ window.OEFarLand = (function () {
       const g = cv.getContext('2d', { willReadFrequently: true });
       g.drawImage(bmp, 0, 0);
       const px = g.getImageData(0, 0, bmp.width, bmp.height).data;
-      const col = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = window.OEV ? window.OEV(DATA + 'far.jpg') : DATA + 'far.jpg'; });
+      const col = await colP;
       if (!col) return null;
-      // the aerial photograph of the ring just past the frame (pipeline/far_photo.py), where there is one; not on a
-      // small device, which keeps the land cover's colour alone (a 2.5 megapixel texture it can do without)
-      const small = window.OEQuality && OEQuality.tier() === 'low';
-      const photo = meta.photo && !small ? await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = window.OEV ? window.OEV(DATA + meta.photo.file) : DATA + meta.photo.file; }) : null;
+      const photo = photoP ? await photoP : null;
       return { meta, px, n: bmp.width, col, photo };
     } catch (e) {
       console.warn('far land: none', e);

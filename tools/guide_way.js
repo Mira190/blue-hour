@@ -35,7 +35,7 @@ const LEADS = [
   { name: 'f6-lift-to-tanaka', from: [521.87, -1074.06], to: [378.79, -1030.7] },
   { name: 'f7-hachiko-to-kerb', from: [377.0, -1013.2], to: [359.4, -983.0] },
   // (last: it ends at Yuna, and the story starts her talk and calls him to heel)
-  { name: 'f4-hachiko-to-lift', live: 3 },
+  { name: 'f4-hachiko-to-lift', live: 3, hold: [379.7, -1014.0] }, // (a crowd's hold made at the Scramble's south-west kerb: below)
 ].filter(l => picked(l.name));
 (async () => {
   const [w, h] = size.split('x').map(Number);
@@ -135,7 +135,7 @@ const LEADS = [
     await shoot(`${out}/${R.name}-end.png`);
   }
   for (const L of LEADS) {
-    const lead = L.live ? { name: L.name, from: live.at, to: live.target, live: true } : L, t0 = Date.now();
+    const lead = L.live ? { name: L.name, from: live.at, to: live.target, live: true, hold: process.env.HOLD === '0' ? null : L.hold || null } : L, t0 = Date.now();
     if (L.live) await p.evaluate(({ at, target }) => { const g = window.__game, st = g.story.state, pl = g.player; pl.x = at[0]; pl.y = at[1]; pl.z = at[2]; st.target = target; const d = st.dog, f = d.free(pl.x + 1.2, pl.y + 1.2, 2) || [pl.x, pl.y]; d.place(f[0], f[1], 0); d.met(); }, live);
     // (no hero level half come: a level loading is not drawn yet, and the ground under him would read as the game's own; a
     // second level, frame 5's place, comes as the way nears it)
@@ -165,7 +165,7 @@ const LEADS = [
         const free = dog.free(pl.x + 1.5 * Math.sin(pl.h || 0), pl.y + 1.5 * Math.cos(pl.h || 0), 2) || [pl.x, pl.y];
         dog.place(free[0], free[1], 0); dog.met();
       }
-      const to = st.target;
+      const to = st.target, HOLD = L.hold || null; let heldAt = null;
       // the way as the dog plans it from where he is, measured every metre (each stretch's own level)
       const way = ways.walk({ x: dog.x, y: dog.y, z: dog.z }, { x: to[0], y: to[1], z: to[3] });
       const wayBad = [], mouths = [], nearMouth = (x, y) => mouths.some(q => Math.hypot(q[0] - x, q[1] - y) < MOUTH_M);
@@ -295,8 +295,15 @@ const LEADS = [
           else if (l + rr > WIDE_M && Math.min(l, rr) < EDGE_M) { run += mv; if (run > DOG_RUN_M && side.length < 12) side.push([+dog.x.toFixed(1), +dog.y.toFixed(1), +l.toFixed(2), +rr.toFixed(2)]); } else run = 0;
           lastX = dog.x; lastY = dog.y;
         } else if (mv > 0.5) { lastX = dog.x; lastY = dog.y; }
+        // (a crowd's hold at the Scramble's south-west kerb, made every run: the runners' crowd held him there now and then,
+        // and the way planned again from there was the 227 m one, a U-turn by a wall and a run along it, "edge", twice,
+        // on the runners only, December 2026. HOLD=0: as the crowd happens to fall)
+        // (and after it, in his first 4 m, he never faces more than 110 degrees off the way he faced when held: a way planned
+        // again from where he stands goes on from there, never back past him)
+        if (heldAt && heldAt.went < 4) { const d0 = Math.hypot(dog.x - heldAt.lx, dog.y - heldAt.ly); heldAt.went += d0; heldAt.lx = dog.x; heldAt.ly = dog.y; const off = Math.abs(((dog.h - heldAt.h0) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * 180 / Math.PI; if (off > heldAt.off) heldAt.off = +off.toFixed(0); }
+        if (L.live && HOLD && !heldAt && Math.hypot(dog.x - HOLD[0], dog.y - HOLD[1]) < 5 && dog.heldUp) { heldAt = [+dog.x.toFixed(2), +dog.y.toFixed(2), +(dog.h * 180 / Math.PI).toFixed(0)]; Object.assign(heldAt, { h0: dog.h, lx: dog.x, ly: dog.y, went: 0, off: 0 }); dog.heldUp(); const W = dog.way || []; heldAt.push(W.slice(0, 6).map(q => q.map(v => +v.toFixed(1))), +W.reduce((L, q, i) => L + (i ? Math.hypot(q[0] - W[i - 1][0], q[1] - W[i - 1][1]) : Math.hypot(q[0] - dog.x, q[1] - dog.y)), 0).toFixed(1)); }
         frames++;
-        if (dog.state === 'sit' || t > 240) return done({ surf_ms: Math.round(surfMs), surfN, frames, wall_s: Math.round((performance.now() - wall0) / 1000), t: +t.toFixed(1), state: dog.state, at: [+dog.x.toFixed(2), +dog.y.toFixed(2), +dog.z.toFixed(2)], left: +Math.hypot(dog.x - to[0], dog.y - to[1]).toFixed(2), wayLen: way ? +way.len.toFixed(1) : null, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), float: bad.slice(0, 8), nfloat: bad.length, edge: side, wayEdge: wayBad, arrows });
+        if (dog.state === 'sit' || t > 240) return done({ heldAt, heldOff: heldAt ? heldAt.off : null, surf_ms: Math.round(surfMs), surfN, frames, wall_s: Math.round((performance.now() - wall0) / 1000), t: +t.toFixed(1), state: dog.state, at: [+dog.x.toFixed(2), +dog.y.toFixed(2), +dog.z.toFixed(2)], left: +Math.hypot(dog.x - to[0], dog.y - to[1]).toFixed(2), wayLen: way ? +way.len.toFixed(1) : null, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), float: bad.slice(0, 8), nfloat: bad.length, edge: side, wayEdge: wayBad, arrows });
         requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -312,7 +319,7 @@ const LEADS = [
     const { stuck, turned } = await stuckOf();
     if (stuck.length) r.guide_stuck = stuck;
     if (turned) r.turned = turned;
-    const ok = !r.error && !r.nfloat && !r.edge.length && !r.wayEdge.length && !r.arrows.length && r.state === 'sit' && !stuck.length;
+    const ok = !r.error && !r.nfloat && !r.edge.length && !r.wayEdge.length && !r.arrows.length && r.state === 'sit' && !stuck.length && !(r.heldOff > 110); // (heldOff: turned back after the crowd's hold, the f4 lead)
     if (!ok) fails++;
     console.log(ok ? 'ok  ' : 'FAIL', (ok ? '' : lost.tag()) + lead.name, JSON.stringify(r), `(${Math.round((Date.now() - t0) / 1000)} s of the wall)`);
     await shoot(`${out}/${lead.name}-end.png`);

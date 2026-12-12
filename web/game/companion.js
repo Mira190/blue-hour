@@ -232,7 +232,7 @@ window.OECompanion = (function () {
       if (s.thru > 0) s.thru -= dt;
       s.gain = (s.gain || 0) + (d - Math.hypot(tx - s.x, ty - s.y)); s.gainT = (s.gainT || 0) + dt;
       // (on a way planned round the people of a stopped world he goes through nobody: held up there, the way is planned again)
-      if (s.gainT > 1) { if (s.gain < 0.35 * Math.min(speed, speeds.trot)) { s.held = (s.held || 0) + 1; if (s.det) { s.det = null; if (s.held > 3) s.thru = 1.5; } else s.thru = 2.5; if (s.to) replan(); } else s.held = 0; s.gain = 0; s.gainT = 0; } // (held up: through the crowd, never a wall; and the way again from here)
+      if (s.gainT > 1) { if (s.gain < 0.35 * Math.min(speed, speeds.trot)) heldUp(); else s.held = 0; s.gain = 0; s.gainT = 0; } // (held up: through the crowd, never a wall; and the way again from here)
       return d - step;
     }
     // (whether his whole body has room at (x, y) facing h: both ends of him clear of every wall)
@@ -376,6 +376,9 @@ window.OECompanion = (function () {
       }
     }
     // the way to s.to, and the next point along it to make for (the place itself when there is no way)
+    // (held up by a crowd for a second: through it, never a wall, and the way planned again from here; the check makes a
+    // hold at a place of its choosing through api.heldUp, tools/guide_way.js, as the runners met one at the Scramble's kerb)
+    function heldUp() { s.held = (s.held || 0) + 1; if (s.det) { s.det = null; if (s.held > 3) s.thru = 1.5; } else s.thru = 2.5; if (s.to) replan(); }
     function replan() { s.path = route && s.to ? route(s.x, s.y, s.z, s.to[0], s.to[1]) : null; s.pi = 0; s.det = null; }
     // the next point to make for, along the way, and round whoever stands still in it
     function next() {
@@ -825,13 +828,14 @@ window.OECompanion = (function () {
       go(to, look = null, speed = 0) { s.to = to; s.look = look; s.goV = speed; s.state = 'go'; s.t = 0; s.det = null; return api; },
       call() { if (s.state === 'lead' || s.state === 'wait') { s.state = 'fetch'; s.t = 0; } return api; },
       met() { s.greeted = true; if (s.state === 'greet') { s.state = 'lead'; s.t = 0; } return api; },
-      get speed() { return s.speed; }, get h() { return s.h; }, get detour() { return s.det ? s.det.pts : null; },
+      get speed() { return s.speed; }, get h() { return s.h; }, get detour() { return s.det ? s.det.pts : null; }, get way() { return s.path ? s.path.map(q => [q[0], q[1]]) : null; }, get wayAt() { return s.pi; }, // (the way he follows, and the point of it he makes for: tools/guide_way.js)
       // (makeWay: game.js, at once after the player has moved: off them, or jammed, in the same frame)
       get jammed() { return !!s.jam; }, makeWay() { if (s.ready && s.state !== 'away') keepOff(0); return api; }, get clearance() { return PLAYER_R + body.flank; }, get reach() { return body.reach; }, get body() { return { spine: body.spine.slice(), flank: body.flank, reach: body.reach }; }, get yielded() { return s.yielded || 0; }, spineNear, // (game.js: the player stops at his flank where a wall holds him; tools/guide_body.js)
       get behind() { return (s.state === 'lead' || s.state === 'fetch') && onAhead(); }, // (the player further along the way than he is)
       leave(to, done = null) { s.to = to; s.done = done; s.state = 'leave'; s.t = 0; replan(); return api; },
       tick,
       hold(name) { s.hold = name || null; return api; },
+      heldUp() { heldUp(); return api; }, // (a crowd's hold, made where a check asks: tools/guide_way.js)
       remove() { world.remove(root); s.state = 'away'; },
     };
     return api;
