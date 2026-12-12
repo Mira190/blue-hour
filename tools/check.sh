@@ -923,7 +923,7 @@ run_mem() {
   # the longest the build stood on a download (and the megabytes before it, said), tools/title_path.js; docs/PERFORMANCE.md "A phone's way
   # to its title". The far land's pictures fetched one after another held the build 4.6 s, and a phone fetched a photograph meant
   # for larger devices, December 2026)
-  if TITLE_MAX=${TITLE_MAX:-60} WAIT_MAX=${TITLE_WAIT:-1.5} timeout 900 $X node tools/title_path.js "$OUT/title_path.json" >"$OUT/title_path.log" 2>&1; then echo "ok   mem    $(head -1 "$OUT/title_path.log" | cut -c1-160); $(grep -o 'stood on a download [^(]*' "$OUT/title_path.log")"
+  if TITLE_MAX=${TITLE_MAX:-55} WAIT_MAX=${TITLE_WAIT:-1.5} timeout 900 $X node tools/title_path.js "$OUT/title_path.json" >"$OUT/title_path.log" 2>&1; then echo "ok   mem    $(head -1 "$OUT/title_path.log" | cut -c1-160); $(grep -o 'stood on a download [^(]*' "$OUT/title_path.log")"
   else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/title_path.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/title_path.log)"; fi
   # (a browser that stops answering is closed at its deadline and killed: tools/close_deadline.js, which every node a check
   # starts has preloaded; here, where a browser is, since the static checks' runner has none)

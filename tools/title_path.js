@@ -22,7 +22,20 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), http = require('http'), zlib = require('zlib');
 const out = process.argv[2] || '';
 const NETS = { fast4g: { latency: 165, down: 9e6 * 0.9, up: 1.5e6 * 0.9 }, '4g': { latency: 85, down: 9e6, up: 1.5e6 }, none: null };
-const NET = NETS[process.env.NET || 'fast4g'], CPU = +(process.env.CPU || 4);
+const NET = NETS[process.env.NET || 'fast4g'];
+// The CPU's slowdown is calibrated to the host, as DevTools' calibrated presets are: Emulation.setCPUThrottlingRate multiplies
+// whatever CPU the machine has, and the same load on GitHub's runners took 45 to 61 s with a rate of four, whichever runner it
+// drew (main's runs, 12 December 2026: the budget of 60 s failed on no change). A fixed piece of script (bench) is timed on
+// the host unthrottled, and the rate is the one that makes it take PHONE_MS: the same phone on every machine. PHONE_MS is
+// this session machine's time for it at four times slower (121 ms there, December 2026). CPU=n: a rate of n, uncalibrated.
+const PHONE_MS = +(process.env.PHONE_MS || 484);
+const BENCH = () => { const t0 = performance.now(); const a = new Float64Array(100000); let s = 0; for (let r = 0; r < 12; r++) { for (let i = 0; i < a.length; i++) a[i] = Math.sin(i * 0.001 + r) * 1e3; a.sort(); s += a[100]; } const o = {}; for (let i = 0; i < 300000; i++) { o['k' + (i % 4000)] = i + s; } const parts = []; for (let i = 0; i < 20000; i++) parts.push(`${i},${i * 2}`); JSON.parse(JSON.stringify(parts)); return performance.now() - t0; };
+async function bench(b) { // (the host's time for it: the median of five, after one to warm the engine)
+  const p = await b.newPage(); const t = [];
+  for (let i = 0; i < 6; i++) t.push(await p.evaluate(BENCH));
+  await p.close();
+  const r = t.slice(1).sort((x, y) => x - y); return r[2];
+}
 // web/ as a host serves it: text gzipped, the rest as it is
 function host() {
   const ROOT = path.join(__dirname, '..', 'web'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -67,6 +80,7 @@ function host() {
   const cdp = await ctx.newCDPSession(p);
   await cdp.send('Network.enable');
   if (NET) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: NET.latency, downloadThroughput: NET.down / 8, uploadThroughput: NET.up / 8 });
+  const hostMs = await bench(b), CPU = process.env.CPU ? +process.env.CPU : Math.max(1, Math.min(30, PHONE_MS / hostMs));
   if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   const req = new Map(), files = []; let t0 = null;
   cdp.on('Network.requestWillBeSent', e => { if (t0 == null) t0 = e.timestamp; req.set(e.requestId, { url: e.request.url, at: e.timestamp }); });
@@ -90,7 +104,7 @@ function host() {
     upload: glIn(0, T), warm: M.frame - M.built - glIn(M.built, M.frame), rest: T - M.frame - glIn(M.frame, T),
   };
   const mbOf = l => l.reduce((s, f) => s + f.bytes, 0) / 1e6;
-  console.log(`a phone's title, ${process.env.NET || 'fast4g'}, CPU x${CPU}: pressable at ${T.toFixed(1)} s; ${mbOf(before).toFixed(1)} MB in ${before.length} files before it`);
+  console.log(`a phone's title, ${process.env.NET || 'fast4g'}, CPU x${CPU.toFixed(1)} (the host's bench ${hostMs.toFixed(0)} ms, a phone's ${PHONE_MS}${process.env.CPU ? ', the rate as given' : ''}): pressable at ${T.toFixed(1)} s; ${mbOf(before).toFixed(1)} MB in ${before.length} files before it`);
   console.log(`  marks: fetched ${M.fetched.toFixed(1)}  decoded ${M.decoded.toFixed(1)}  built ${M.built.toFixed(1)}  first frame ${M.frame.toFixed(1)}  title ${T.toFixed(1)} s`);
   console.log(`  download ${S.download.toFixed(1)} s (${mbOf(files.filter(f => f.end <= M.fetched)).toFixed(1)} MB) | decode ${S.decode.toFixed(1)} s | build ${S.build.toFixed(1)} s | upload ${S.upload.toFixed(1)} s` +
     ` (sends ${glIn(0, T, 'upload').toFixed(1)}, compiles ${glIn(0, T, 'compile').toFixed(1)}) | the warm-up's frames besides ${S.warm.toFixed(1)} s | first frame to title ${S.rest.toFixed(1)} s`);
@@ -108,7 +122,7 @@ function host() {
   if (errors.length) console.log(`  page errors: ${errors.slice(0, 3).join(' | ')}`);
   if (out) fs.writeFileSync(out, JSON.stringify({ T, M, S, files, plate: r.plate, warm, items, gl: r.gl.length }, null, 1));
   let fail = false;
-  const cond = `on ${process.env.NET || 'fast4g'} and CPU x${CPU}`, waits = items.filter(it => it.kind === 'step' && /^Downloading\b/.test(it.what)).sort((x, y) => y.s - x.s), wait = waits[0];
+  const cond = `on ${process.env.NET || 'fast4g'} and CPU x${CPU.toFixed(1)} (bench ${hostMs.toFixed(0)} ms)`, waits = items.filter(it => it.kind === 'step' && /^Downloading\b/.test(it.what)).sort((x, y) => y.s - x.s), wait = waits[0];
   console.log(`  the build stood on a download ${wait ? `${wait.s.toFixed(1)} s at most (${wait.what.slice(0, 90)})` : 'never'}`);
   if (process.env.TITLE_MAX && T > +process.env.TITLE_MAX) { console.log(`FAIL title: a phone's title took ${T.toFixed(1)} s ${cond} (TITLE_MAX ${process.env.TITLE_MAX})`); fail = true; }
   // (the megabytes to the first frame: what comes in behind it, the one you play among them, may land before the title on a
