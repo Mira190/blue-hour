@@ -280,7 +280,10 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       // (and only where its way 20 m back runs the way it faces, so that your car is behind it looking at it: held 23 m along
       // its way, just round a corner, your car was set round the bend facing the street before it, the taxi 17 m off at its
       // side, and a phone counted it out of sight in 9 s, a runner's 12 December)
-      const r = await playOn('never', "{ const D = S.job.o.drv, q = {}; D.path.at(Math.max(0, D.st.s - 20), q); if (!S.job.o.hold && D.st.s > 22 && Math.cos(Math.atan2(q.hx, q.hy) - D.st.h) > 0.95) S.job.o.hold = true; window.__pp.follow(20); }", 40);
+      // (and the camera behind your car, as driving there brings it round: set down, never driven, your car turned and the
+      // chase camera, which does not swing round behind a car standing still, still faced the street before, the taxi
+      // 20 m ahead of your bonnet off the side of a phone's frame, gone in 21 s, a runner's 12 December)
+      const r = await playOn('never', "{ const D = S.job.o.drv, q = {}; D.path.at(Math.max(0, D.st.s - 20), q); if (!S.job.o.hold && D.st.s > 22 && Math.cos(Math.atan2(q.hx, q.hy) - D.st.h) > 0.95) S.job.o.hold = true; window.__pp.follow(20); g.cam.yaw = g.myCar().D.st.h; }", 40);
       if (r.never) ok(`the check's counterexample: a tail whose taxi is held where it stands is caught as never ended (${r.t} s, ${r.phase})`);
       else fail(`the check's counterexample: a tail whose taxi was held where it stands ended ${r.result}:${r.reason} in ${r.t} s, not caught as never ended`);
       await pp('clear');
