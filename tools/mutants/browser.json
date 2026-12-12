@@ -45,6 +45,26 @@
   ]
  },
  {
+  "name": "ride.fare_drift",
+  "check": "ride",
+  "part": "ride4",
+  "why": "a hailer who walked out of reach of the kerb in the warm-up kept as the hailer, not replaced: swapped in behind the taxi, nobody hails it (walk2 and walk4 on main, 6 to 9 December 2026)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "STILLS": "0"
+  },
+  "run": "xvfb-run -a node tools/fare_play.js /tmp/fare-mutant 390x844 night",
+  "expect": "FAIL (a hailer who walked out of reach|at the wheel of a taxi for hire, nobody of the crowd ahead comes to the kerb)",
+  "edits": [
+   {
+    "file": "web/game/fares.js",
+    "old": "      if (p.line < 0 || p.state !== 'walk' || p.reg || drift) {",
+    "new": "      if (p.line < 0 || p.state !== 'walk' || p.reg) {"
+   }
+  ]
+ },
+ {
   "name": "story.framed",
   "check": "story",
   "part": "story1",
@@ -332,6 +352,28 @@
     "file": "web/game/walk.js",
     "old": "      ctx.start(spec, { cont });",
     "new": "      void spec;"
+   }
+  ]
+ },
+ {
+  "name": "walk.take_at_once",
+  "check": "walk",
+  "part": "walk4",
+  "why": "E beside a car of the traffic seats you only once a fallback timer fires, 20 s on: never at its wheel at once",
+  "serve": true,
+  "timeout": 2400,
+  "env": {
+   "WALK_PART": "3",
+   "STILLS": "0",
+   "DRAW": "20"
+  },
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "expect": "not at its wheel at once",
+  "edits": [
+   {
+    "file": "web/game/cardrive.js",
+    "old": "    if (p.ready) { takeNow(); return; }\n    const go = () => { if (g.taking && g.taking.C === p.C) takeNow(); };\n    p.warm.then(go);\n",
+    "new": "    const go = () => { if (g.taking && g.taking.C === p.C) takeNow(); };\n"
    }
   ]
  },
@@ -652,6 +694,32 @@
   "timeout": 1500,
   "run": "xvfb-run -a node tools/mem_check.js shibuya",
   "expect": "a shadow framebuffer holds a colour image"
+ },
+ {
+  "name": "ride.ride_people",
+  "check": "ride",
+  "part": "ride1",
+  "why": "the cars and the crowd blind to each other: the ride's driver drives on into whoever crosses, and the walkers do not step out of a car's way; the check names a car in a person",
+  "serve": true,
+  "timeout": 3000,
+  "env": {
+   "DRAW": "20",
+   "LIMIT": "2400"
+  },
+  "run": "xvfb-run -a node tools/ride_people.js /tmp/ride-mutant 800x500",
+  "expect": "FAIL ride_people: a car in a person",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "      const pGap = dry || !people || !st.np ? Infinity : people(st.ps, st.np, LOOK_STEP, st, C);",
+    "new": "      const pGap = Infinity;"
+   },
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (api.cars) api.cars.near(x, y, 10, addCar, z);",
+    "new": "      if (false) api.cars.near(x, y, 10, addCar, z);"
+   }
+  ]
  },
  {
   "name": "ride5.held_press",
