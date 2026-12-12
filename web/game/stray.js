@@ -174,7 +174,7 @@ window.OEStray = (function () {
       haunt: () => { const H = haunt(), P = spot(H); return P ? { id: H.id, x: P.x, y: P.y, h: P.h } : { id: H.id }; },
       where: () => (cat && cat.ready && cat.root.visible ? [cat.x, cat.y, cat.z] : null),
       get cat() { return cat; },
-      state: () => ({ made: !!cat, ready: !!(cat && cat.ready), here, state: cat && cat.state, clip: cat && cat.clip, eating: eatT > 0, led: ledTo && ledTo.id, treats: (fresh(), book.treats), fed: book.fed, met: book.met }),
+      state: () => ({ made: !!cat, ready: !!(cat && cat.ready), here, state: cat && cat.state, clip: cat && cat.clip, eating: eatT > 0, led: ledTo && ledTo.id, ledLast: book.led[book.led.length - 1] || null, treats: (fresh(), book.treats), fed: book.fed, met: book.met }),
       treat(n = 1) { fresh(); book.treats += n; save(); }, // (the shop's pouch, konbini.js; and a harness)
       forget() { book = { v: V, treats: 0, fed: 0, met: 0, led: [] }; save(); },
     };
