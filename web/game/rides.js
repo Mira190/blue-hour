@@ -203,7 +203,12 @@ window.OEGameRides = function (g) {
     let kc = null;
     for (let w = 1; w <= 15 && kc == null; w += 0.25) if (g.nav.carriageway(pq.x + nx * w, pq.y + ny * w) === false) kc = w;
     // (from its lane out: by Hachiko the carriageway drawn runs on past the rail)
-    for (let u = -2; u <= 2; u += RAIL_STEP) for (let w = 1; w <= (kc ?? 6) + 2; w += RAIL_STEP) if (railAt(pq.x + fx * u + nx * w, pq.y + fy * u + ny * w)) return true;
+    // (and out at least to the kerb its street's width puts it at: a car pulls in by the street's width (cars.js kerbOf), and
+    // where a hero level's drawn carriageway ends nearer the line than that, by the west exit's 1 m off it, the car stood
+    // 4.4 m out with a rail at its door 6.6 m out that was never looked for: ride2 from 356, -1030, December 2026, once the
+    // bus terminal's lane was no longer the kerb nearest)
+    const wOut = Math.max(kc ?? 6, OEStreets.widthOf(g.roadNet.L[line]) / 2) + 2;
+    for (let u = -2; u <= 2; u += RAIL_STEP) for (let w = 1; w <= wOut; w += RAIL_STEP) if (railAt(pq.x + fx * u + nx * w, pq.y + fy * u + ny * w)) return true;
     return false;
   }
   // a car set off standing at that kerb (planOn: from 'kerb', pulled in) would stand in its rail
@@ -340,15 +345,20 @@ window.OEGameRides = function (g) {
     // road feeds): the kerb across the street and the streets round it too, as a ride app moves the
     // pick-up (a few seconds' allowance for each metre further from yours)
     // (a scramble's walk on the way counts in the time the app gives, but no move of the pick-up gets round it: every way there crosses it)
-    if (!best || best.plan.T - SCR_WAIT * (best.plan.scr || []).length > RIDE_T[1] + 5) {
+    // (or its kerb has a rail at the door and no opening in it near enough, openPlace: the west exit's street, once the bus
+    // terminal's lane was no longer the kerb nearest, ride2 from 356, -1030, December 2026: a clear kerb round it rather)
+    const railed = q => !!(q && g.nav.carriageway && railsAny() && railAtKerb(q.line, q.s, q.dir));
+    let bestRailed = railed(pickup);
+    if (!best || bestRailed || best.plan.T - SCR_WAIT * (best.plan.scr || []).length > RIDE_T[1] + 5) {
       const alts = g.roadNet.L[pickup.line].ow ? [] : [openPlace(Object.assign({}, pickup, { dir: -pickup.dir }))]; // (each at an opening in its kerb's rail: issue 208)
       if (move) for (const [dx, dy] of [[25, 0], [-25, 0], [0, 25], [0, -25]]) {
         const q = g.roads.place(pickup.x + dx, pickup.y + dy, 30, g.keepSign, pickup.z);
         if (q && q.line !== pickup.line && !alts.some(a => a.line === q.line) && !(g.SCR_AT.length && g.inScramble(q.line, q.s))) alts.push(openPlace(q));
       }
       for (const q of alts) {
+        if (railed(q)) continue;
         const b = bestFrom(q), walk = Math.hypot(q.x - pickup.x, q.y - pickup.y) / 3;
-        if (b && (!best || b.plan.T + walk < best.plan.T)) best = b;
+        if (b && (!best || bestRailed || b.plan.T + walk < best.plan.T)) { best = b; bestRailed = false; }
       }
     }
     // (and a slow one rather than none, the app saying so)
