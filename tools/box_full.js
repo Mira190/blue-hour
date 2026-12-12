@@ -40,6 +40,9 @@ const LIMIT = +(process.env.LIMIT || 2);
         Object.assign(j2, keep);
         if (ph == null) { out.push({ id, exit: e.m.i, skip: `no phase of ${j2.id} shows its arm ${a2.i} red` }); continue; }
         g.hopTo(j.x + 50, j.y + 50, g.player.z, 'the kerb'); g.advance(5);
+        // (and held only once the piece is empty and nobody is let in for it: put red at once, with no amber, it caught cars a
+        // green had rightly let in, two of them standing in 800's box from the first second counted on a runner)
+        for (let k = 0; k < 480 && g.cars.live.some(c => (c.mv && c.mv.j === j && c.mv.e === e) || c.line === e.m.line); k++) g.advance(0.25);
         // (held where the cars read it: the light that arm shows them, red throughout; its junction runs on for the others)
         const L0 = JN.light; JN.light = (arm, ex) => arm === a2 ? 'r' : L0(arm, ex); const hold = () => {};
         let boxS = 0, came = 0, worst = '', seen = new Set(), queued = 0; const letIn = new Map();
