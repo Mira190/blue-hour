@@ -83,10 +83,17 @@ def self_test():
     bad = 0
     for name, seq, want, polls in cases:
         it, n, t = iter(seq), [0], [0.0]
+        class Forever(Exception):
+            pass
         def read(_):
             n[0] += 1
+            if n[0] > 200:  # (a wait that never ends is the fault itself: said as a failure, never a silent hang)
+                raise Forever()
             return next(it, seq[-1])
-        why = wait('x/y', 1200, poll=60, read=read, clock=lambda: t[0], sleep=lambda s: t.__setitem__(0, t[0] + s), say=lambda s: None)
+        try:
+            why = wait('x/y', 1200, poll=60, read=read, clock=lambda: t[0], sleep=lambda s: t.__setitem__(0, t[0] + s), say=lambda s: None)
+        except Forever:
+            why = 'waited forever'
         ok = want in why and n[0] == polls
         print(f"{'ok  ' if ok else 'FAIL'} main_first: {name}: went after {n[0]} polls ({why})")
         bad += not ok
