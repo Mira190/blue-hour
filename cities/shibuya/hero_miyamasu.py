@@ -780,7 +780,7 @@ def build(K):
                            ("stone_collar", "granite", (96, 96, 98)),
                            ("ground_plank", "honed", (150, 150, 150)), ("ground_plank_dark", "honed", (128, 129, 131)),
                            ("ground_plank_pale", "honed", (168, 167, 165))):
-        M[mat]["tint"] = K.tint_to(key, srgb)
+        K.tone(M[mat], key, srgb)   # (a tint, or past RECOLOUR the texture drawn in the colour: hero_kit.tone, issue 326)
     meta = {"id": ID, "at": list(CENTRE), "r": R, "z": 16.0, "glb": f"hero/{ID}.glb", "bake_gain": 1.0, "cell": 24.0,
             "sky_rays": 20, "sky_reach": 9.0, "sky_strength": 1.0}
     meta["lift"] = H.LIFT + 0.01

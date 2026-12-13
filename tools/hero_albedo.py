@@ -30,6 +30,81 @@ RANGE = {
 }
 
 
+# the ground's tones, as a person reads a surface (issue 326): how far its picture's brightness strays from its mean
+# (coefficient of variation) and how far each pixel's hue strays from the picture's own (95th percentile of the largest
+# channel's departure from the median chromaticity). A stone or a paving of one family of tones; the planters' granite
+# as photographed, its crystals in pinks, greens and blues, was 0.187 and 0.138 and read as speckled gravel from a
+# foot's height. Not held: what is laid in colours on purpose (paint, the tactile yellow, a helipad's marks), a lawn,
+# and the iron of a grating (its holes are its picture)
+SPREAD_CV, SPREAD_HUE = 0.14, 0.1
+SPREAD_OF = ("ground_asphalt", "ground_paver", "ground_gutter", "ground_kerb", "ground_sett", "ground_plank", "ground_deck",
+             "ground_step", "ground_nosing", "stone_collar", "ground_bed", "ground_lawn")
+RECOLOUR = 1.6   # (blender/hero_kit.py RECOLOUR: a tint whose channels' gains part by more is a recolour, drawn by tone())
+# the photographs a stone or a paving of the ground may be drawn from as they are: each measured one family of tones.
+# Another, or one of these sources set back to its raw photograph, is drawn calmed first (the asphalt in hero.py, the
+# granite in blender/hero_kit.py _calm_granite)
+# and those used only recoloured: hero_kit.tone draws them in their colour (their tints part past RECOLOUR at every
+# colour a level asks of them: the lawn's green photograph brought to the beds' pale grey-green and the roof's dark green)
+RECOLOURED = {"Grass004"}
+CALM_SOURCES = {"PavingStones136", "Concrete034", "Planks040", "Travertine009", "PavingStones125A", "PavingStones131"}
+
+
+def spreads(path):
+    """{material: (cv, hue spread)} for the ground's stone and paving in a built level"""
+    b = open(path, "rb").read()
+    n = struct.unpack_from("<I", b, 12)[0]
+    j = json.loads(b[20:20 + n])
+    o = 20 + n
+    B = b[o + 8:o + 8 + struct.unpack_from("<I", b, o)[0]]
+    out = {}
+    for m in j.get("materials", []):
+        name = m.get("name", "")
+        tex = (m.get("pbrMetallicRoughness") or {}).get("baseColorTexture")
+        if not name.startswith(SPREAD_OF) or tex is None:
+            continue
+        t = j["textures"][tex["index"]]
+        src = t.get("source")
+        if src is None:
+            src = next(iter(t.get("extensions", {}).values()))["source"]
+        v = j["bufferViews"][j["images"][src]["bufferView"]]
+        a = np.asarray(Image.open(io.BytesIO(B[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]])).convert("RGB"), float) / 255
+        # (as it is drawn: the picture under its tint, the factor hero.js sets from the extras, in linear light. Measured
+        # without it the beds' lawn passed, whose tint of 2.7, 2.1 and 8.1 made each blade a fleck of colour)
+        tint = np.array((m.get("extras") or {}).get("tint") or [1, 1, 1], float)
+        if tint.min() > 0 and tint.max() / tint.min() > RECOLOUR:
+            out["_recolour:" + name] = [round(float(x), 2) for x in tint]
+        a = np.clip(lin(a) * tint, 0, 1)
+        a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.power(a, 1 / 2.4) - 0.055)
+        L = a @ np.array([0.2126, 0.7152, 0.0722])
+        cr = a / np.maximum(L[..., None], 1e-3)
+        dev = np.abs(cr - np.median(cr.reshape(-1, 3), 0)).max(-1)
+        out[name] = (float(L.std() / max(L.mean(), 1e-3)), float(np.percentile(dev, 95)))
+    return out
+
+
+def source_photos(city):
+    """The ground's stone and paving as the levels' sources draw them: each material's texture key, and the photograph it
+    names (cities/<city>/hero*.py TEX, over blender/hero_kit.py TEXTURES), checked before a level is built again"""
+    import re
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    kit = open(os.path.join(here, "blender", "hero_kit.py")).read()
+    tids = {m.group(1): m.group(2) for m in re.finditer(r'^\s*"(\w+)": \("([\w]+)", [\d.]+\)', kit, re.M)}
+    out = []
+    for p in sorted(glob.glob(os.path.join(here, "cities", city, "hero*.py"))):
+        src = open(p).read()
+        for m in re.finditer(r'\["tint"\] = K\.tint_to\(', src):
+            out.append(f"{os.path.relpath(p, here)} line {src[:m.start()].count(chr(10)) + 1}: a material's tone set by tint_to, which multiplies each channel alone; hero_kit.tone draws a recolour instead")
+        own = {m.group(1): m.group(2) for m in re.finditer(r'^\s*"(\w+)": \("([\w]+)", [\d.]+\)', src, re.M)}
+        for m in re.finditer(r'"((?:ground_|stone_)\w+)": \{"tex": "(\w+)"', src):
+            name, key = m.group(1), m.group(2)
+            if not name.startswith(SPREAD_OF):
+                continue
+            tid = own.get(key) or tids.get(key)
+            if tid and not (tid.startswith(("OE", "drawn_")) or tid in CALM_SOURCES or tid in RECOLOURED):
+                out.append(f"{os.path.relpath(p, here)} {name}: drawn from {tid} as photographed, not measured calm (CALM_SOURCES) nor drawn calmed")
+    return out
+
+
 def lin(c):
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
@@ -95,11 +170,22 @@ def main():
             seen.append(f"{os.path.basename(f)[:-4]} {name[7:]} {a:.2f}")
             if not lo <= a <= hi:
                 bad.append(f"{os.path.basename(f)} {name}: {a:.2f} of the light back, outside {lo} to {hi}")
+    tones = []
+    for f in sorted(glob.glob(os.path.join(root, "*.glb"))):
+        for name, v in spreads(f).items():
+            if name.startswith("_recolour:"):
+                bad.append(f"{os.path.basename(f)} {name[10:]}: tinted by {v}, its channels' gains parted past {RECOLOUR}: a recolour by tint, each blade or grain a fleck (blender/hero_kit.py tone)")
+                continue
+            cv, hue = v
+            tones.append(f"{os.path.basename(f)[:-4]} {name} {cv:.2f}/{hue:.2f}")
+            if cv > SPREAD_CV or hue > SPREAD_HUE:
+                bad.append(f"{os.path.basename(f)} {name}: its tones spread {cv:.3f} in brightness and {hue:.3f} in hue, over {SPREAD_CV} and {SPREAD_HUE}: a surface in a jumble of tones")
+    bad += source_photos(city)
     if bad:
         for x in bad:
             print(f"FAIL the hero ground's albedo: {x} (tools/hero_albedo.py RANGE; the level's materials() in cities/{city}/hero*.py)")
         sys.exit(1)
-    print(f"ok   the hero ground at the light it sends back: {', '.join(seen)}")
+    print(f"ok   the hero ground at the light it sends back: {', '.join(seen)}; its stone and paving of one family of tones ({len(tones)} surfaces, brightness and hue spread at most {SPREAD_CV} and {SPREAD_HUE})")
 
 
 if __name__ == "__main__":

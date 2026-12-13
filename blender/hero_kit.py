@@ -56,7 +56,7 @@ TEXTURES = {
     "sett": ("PavingStones131", 1.6),     # granite setts
     "grass": ("Grass004", 2.6),           # mown lawn
     "deck": ("Planks040", 1.8),           # grooved hardwood deck boards
-    "granite": ("Granite005A", 1.5),      # polished granite: a plinth, a kerb
+    "granite_raw": ("Granite005A", 1.5),  # the photograph the granite below is drawn from
     "stone": ("Travertine009", 2.2),      # sawn bedded stone: copings, steps, pavers
     "schist": ("Rock051", 2.4),           # foliated grey-green schist: Otago's stone
     "bark": ("Bark014", 1.2),             # a trunk
@@ -86,6 +86,25 @@ def _drawn(key):
 
 
 _DRAWN = {}
+
+
+def _calm_granite(d, base="granite_raw", contrast=0.55):
+    """Granite as a kerb, a planter's top or a plinth is cut: Granite005A's fine grain of crystals kept as its relief, at
+    0.55 of its contrast, in a neutral grey that tints to any stone of the family. As photographed its crystals keep their
+    own pinks, greens and blues, and at the scale a kerb or a planter's top is laid (1.5 m a repeat) they read from a
+    foot's height as gravel speckled in colour: half a low frame at the planters by the Scramble (issue 326)."""
+    from PIL import Image
+    T = fetch_texture(base)
+    os.makedirs(d, exist_ok=True)
+    c = np.asarray(Image.open(T["Color"]).convert("L"), float)
+    m = c.mean()
+    lum = m + (c - m) * contrast
+    Image.fromarray(np.clip(np.dstack([lum, lum * 0.995, lum * 0.985]), 0, 255).astype(np.uint8)).save(os.path.join(d, "Color.png"))
+    Image.open(T["NormalGL"]).convert("RGB").save(os.path.join(d, "NormalGL.png"))
+    Image.open(T["Roughness"]).convert("L").save(os.path.join(d, "Roughness.png"))
+
+
+register("granite", 1.5, _calm_granite)   # (polished granite: a plinth, a kerb, a planter's top)
 
 
 def fetch_texture(key, size="1K"):
@@ -134,6 +153,59 @@ def tint_to(key, srgb):
     a = np.asarray(Image.open(fetch_texture(key)["Color"]).convert("RGB").resize((64, 64)), float) / 255.0
     lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
     return tuple(float(v) for v in np.round(lin(np.asarray(srgb, float) / 255.0) / lin(a).reshape(-1, 3).mean(0), 3))
+
+
+RECOLOUR = 1.6   # a tint whose channels' gains part by more than this is a recolour (tone)
+TONED_CV = 0.12   # a recoloured texture's brightness spread at most (toned_texture)
+
+
+def tone(mat, key, srgb):
+    """A material brought to an sRGB colour (0-255) from a TEXTURES entry. A tint near grey (its channels' gains within
+    RECOLOUR of each other) is set as the material's tint, as tint_to gives it. Past that it is not a tint but a recolour,
+    and a gain on one channel is a gain on that channel's noise: the Scramble's beds, a green lawn photograph brought to
+    the orthophoto's pale grey-green by 2.7, 2.1 and 8.1, had each blade's colour made a fleck of pink, blue or green, and
+    from a foot's height read as gravel speckled in colour (issue 326); the paving's blue at 1.7, the roof's lawn at 2.0.
+    Then the texture is drawn in the colour (toned_texture: the photograph's grain kept in its brightness alone) and the
+    tint is what is left to bring it there, near nought."""
+    t = tint_to(key, srgb)
+    if max(t) / max(min(t), 1e-3) <= RECOLOUR:
+        mat["tint"] = t
+        return mat
+    k = toned_texture(key, srgb)
+    mat["tex"] = k
+    mat["tint"] = tint_to(k, srgb)
+    return mat
+
+
+def toned_texture(key, srgb):
+    """A TEXTURES entry drawn in one colour: its brightness's grain kept (relative to its mean, in linear light), its hue
+    the colour's alone. Registered as <key>_<rrggbb> (drawn_...), its repeat the entry's own."""
+    k = f"{key}_{srgb[0]:02x}{srgb[1]:02x}{srgb[2]:02x}"
+    if k in GENERATED:
+        return k
+
+    def make(d):
+        from PIL import Image
+        T = fetch_texture(key)
+        os.makedirs(d, exist_ok=True)
+        lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+        enc = lambda c: np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.clip(c, 0, None), 1 / 2.4) - 0.055)
+        a = lin(np.asarray(Image.open(T["Color"]).convert("RGB"), float) / 255.0)
+        L = a @ np.array([0.2126, 0.7152, 0.0722])
+        g = L / max(L.mean(), 1e-6)
+        # (its grain at most TONED_CV of its brightness: a lawn's blades at their own 0.2 to 0.3 ran past white in the
+        # colour's brightest channel, which clipped first and turned the bright blades' hue, and read as busy from a
+        # foot's height; the ground is calm, AGENTS.md "The bar")
+        cv = float(g.std())
+        if cv > TONED_CV:
+            g = 1 + (g - 1) * (TONED_CV / cv)
+        out = lin(np.asarray(srgb, float) / 255.0)[None, None, :] * g[..., None]
+        Image.fromarray(np.clip(enc(np.clip(out, 0, 1)) * 255, 0, 255).astype(np.uint8)).save(os.path.join(d, "Color.png"))
+        Image.open(T["NormalGL"]).convert("RGB").save(os.path.join(d, "NormalGL.png"))
+        Image.open(T["Roughness"]).convert("L").save(os.path.join(d, "Roughness.png"))
+
+    register(k, TEXTURES[key][1], make)
+    return k
 
 
 def unit(v):

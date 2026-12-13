@@ -191,7 +191,16 @@ junction, and its first part is what fills most of the frame from eye level: the
   and a broken line between two lanes of one way where the survey has room for two, in an even off-white
   thermoplastic with the grain of its glass beads (`paint_texture`), 0.59 of the light back as glass-beaded road paint
   is (0.5 to 0.65; at 0.75 the bars returned the street lamps whole at dusk and glowed peach, issue 320; held with the
-  asphalt, gutters, kerbs and paving by `tools/hero_albedo.py`; `docs/images/hero-albedo.jpg`). The bars are drawn filtered to the pixel
+  asphalt, gutters, kerbs and paving by `tools/hero_albedo.py`; `docs/images/hero-albedo.jpg`). The ground's tones are held
+  too (issue 326): a stone or a paving of one family, its picture as drawn (under its tint) straying at most 0.14 in
+  brightness and 0.1 in hue. The planters' beds by the Scramble read from a foot's height as gravel speckled in pink,
+  blue and green: their lawn, a green photograph, had been brought to the orthophoto's pale grey-green by a tint of 2.7,
+  2.1 and 8.1, and a gain on a channel is a gain on its noise. A tint whose channels part by more than 1.6 is a recolour,
+  and `blender/hero_kit.py` `tone` draws the texture in the colour instead (`toned_texture`: its grain kept in brightness
+  alone, at most 0.12); so the paving's blue and the roof's lawn. The granite of the kerbs, planters, Miyamasu's collars
+  and the roof's deck and steps is Granite005A calmed (`_calm_granite`: its crystals at 0.55 of their contrast, in grey),
+  its pinks, greens and blues gone. Held by static `hero_albedo` (counterexamples `static.granite_raw`,
+  `static.tint_recolour`); before and after at a planter, `docs/images/ground-tones.jpg`. The bars are drawn filtered to the pixel
   (`streets.js` `zebraCells`, `oeZebra`; the owner's still, November 2026: from across the junction they bent into
   steps and broke into moiré, a 0.9 m pattern finer than a pixel there that no multisampling resolves): as the level
   loads, each bar is widened to the 0.9 m cell it repeats in and its paint's alpha is the share of the pixel the bar

@@ -92,7 +92,7 @@ def materials(K):
         "ground_step": {"tex": "granite", "maps": "cn", "rough": 0.46, "tint": granite((70, 72, 75)), "sky": 0.85},
         "ground_nosing": {"tex": "granite", "maps": "cn", "rough": 0.5, "tint": granite((168, 166, 160)), "sky": 0.5},
         # the lawn under the nets: short artificial turf, one even green
-        "ground_lawn": {"tex": "grass", "maps": "c", "rough": 0.85, "tint": K.tint_to("grass", (74, 104, 52)), "sky": 0.3},
+        "ground_lawn": K.tone({"tex": "grass", "maps": "c", "rough": 0.85, "sky": 0.3}, "grass", (74, 104, 52)),   # (hero_kit.tone: issue 326)
         # stainless: the drain's grate, the landing plates, the cap on the glass
         "metal_grate": {"color": (0.16, 0.165, 0.17), "rough": 0.4, "metal": 1.0, "sky": 0.6},
         "metal_plate": {"color": (0.55, 0.56, 0.57), "rough": 0.32, "metal": 1.0, "sky": 0.6},
@@ -103,7 +103,7 @@ def materials(K):
         "metal_reveal": {"color": (0.01, 0.01, 0.011), "rough": 0.8},
         "steel_frame": {"color": (0.06, 0.062, 0.065), "rough": 0.5, "metal": 0.5, "sky": 0.5},
         # timber: the benches' slats and the lawn's kerb (the planks' grain, oiled)
-        "wood_slat": {"tex": "deck", "maps": "cn", "rough": 0.55, "tint": K.tint_to("deck", (128, 92, 62)), "sky": 0.4},
+        "wood_slat": K.tone({"tex": "deck", "maps": "cn", "rough": 0.55, "sky": 0.4}, "deck", (128, 92, 62)),
         # the nets' rope, white
         "net_rope": {"color": (0.78, 0.78, 0.76), "rough": 0.9},
         # the glass round the deck: clear; what it mirrors is the roof's probe (web/game/hero.js), laid over the pane at

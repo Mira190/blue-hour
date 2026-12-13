@@ -57,7 +57,7 @@ TEX = {
     "tile": ("Tiles036", 0.9),          # small square facing tiles, the skin of Japan's mixed-use buildings
     "dark": ("Tiles138", 1.6),          # dark stone at a shop front's foot
     "conc": ("Concrete034", 3.0),       # gutters
-    "granite": ("Granite005A", 1.5),    # kerbs
+    "granite": ("drawn_granite", 1.5),  # kerbs and the planters' tops: Granite005A calmed (blender/hero_kit.py _calm_granite)
     "paint": ("OEPaint002", 2.4),       # thermoplastic road paint (drawn here)
     "tact_bar": ("OETactileBar", 0.3),  # a 30 cm guide block: four bars (drawn here, JIS T 9251's pattern)
     "tact_dot": ("OETactileDot", 0.3),  # a 30 cm warning block: five by five domes
@@ -1172,7 +1172,7 @@ def build(K):
                            ("ground_kerb", "granite", (160, 160, 158)), ("ground_gutter", "conc", (152, 152, 150)),
                            ("wall_white", "tile", (192, 192, 188)), ("wall_cream", "tile", (190, 180, 164)), ("wall_grey", "clad", (158, 160, 162)),
                            ("wall_clad", "clad", (176, 180, 184)), ("wall_char", "clad", (62, 64, 68))):
-        M[mat]["tint"] = K.tint_to(key, srgb)
+        K.tone(M[mat], key, srgb)   # (a tint, or past RECOLOUR the texture drawn in the colour: hero_kit.tone, issue 326)
     meta = {"id": ID, "at": list(CENTRE), "r": R, "z": 15.0, "glb": f"hero/{ID}.glb", "bake_gain": 1.0, "cell": 28.0,
             "sky_rays": 20, "sky_reach": 5.0, "sky_strength": 1.0}   # (the sky's light occluded, ray-cast: hero_kit.sky_occlusion)
     # for cities/shibuya/city.json game.hero[]: the paving's height over the game's ground, which walkers are stood on
