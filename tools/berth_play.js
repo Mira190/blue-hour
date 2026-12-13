@@ -49,6 +49,25 @@ const at = co.reduce((s, q) => [s[0] + q[0] / co.length, s[1] + q[1] / co.length
     return berths.length;
   }, [at, co, AWAY]);
   if (!n) { console.log('FAIL berth_play: no berth in the road graph (pipeline/bus_ways.py by)'); await b.close(); process.exit(1); }
+  // (staged first: a berth held for a bus that no longer goes to it is free, one held for a bus that has it in its way
+  // ahead is not. junctions.js berthFree; a hold kept by car.berth alone stayed with a bus sent elsewhere by actors.js
+  // busKeeps, and the berth stood empty and taken: December 2026)
+  const lapse = await p.evaluate(() => {
+    const g = window.__game, J = g.junctions, W = window.__bp, B = W.berths[0];
+    const buses = g.cars.live.filter(q => q.bus && q.line >= 0 && q.line !== B);
+    if (buses.length < 2) return { skip: 'fewer than two buses' };
+    const [c, d] = buses, keep = { berth: c.berth, ex: c.ex, exA: c.exA, ex2: c.ex2, plan: c.plan };
+    J.holdBerth(B, c); c.berth = B;
+    c.ex = { m: { line: B } }; c.exA = c.ex2 = null; c.plan = null;
+    const bound = J.berthFree(B, d);                          // (its exit the berth: held)
+    c.ex = null;
+    const gone = J.berthFree(B, d);                           // (sent elsewhere: free)
+    Object.assign(c, keep); J.holdBerth(B, d); d.berth = null; // (the hold given to one not bound for it: lapses at once)
+    return { bound, gone };
+  });
+  if (lapse.skip) console.log(`note berth_play: the hold's lapse not staged (${lapse.skip})`);
+  else if (lapse.bound || !lapse.gone) { console.log(`FAIL berth_play: a berth's hold ${lapse.bound ? 'let go by a bus still bound for it' : 'kept by a bus sent elsewhere'} (junctions.js berthFree)`); await b.close(); process.exit(1); }
+  else console.log('ok   berth_play: a berth held for a bus bound for it is taken, and free once that bus is sent elsewhere');
   const steps = Math.round(+MIN * 60 * 30), chunk = 30 * 20;
   for (let s = 0; s < steps; s += chunk) {
     const r = await p.evaluate(([k, OVER]) => {

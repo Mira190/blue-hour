@@ -1201,5 +1201,24 @@
     "new": "      if (false && c.bus && berths.length) {"
    }
   ]
+ },
+ {
+  "name": "roads.berth_hold_kept",
+  "check": "roads",
+  "why": "a berth's hold kept by car.berth alone: a bus sent elsewhere by busKeeps held it empty until it left the street (train-4, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:20"
+  },
+  "run": "xvfb-run -a node tools/berth_play.js shibuya 6",
+  "expect": "FAIL berth_play: a berth's hold",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "return !r || r.car === car || !bound(r.car, line); };",
+    "new": "return !r || r.car === car || (r.car.line !== line && r.car.berth !== line); };"
+   }
+  ]
  }
 ]
