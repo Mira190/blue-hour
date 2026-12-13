@@ -15,17 +15,29 @@
 //
 // data (game.json `visitors`, from cities/<city>/city.json game.visitors):
 //   groups: [{ id, at: [x, y, z] the place, r (m: made and drawn within it), walk (on the walk only),
+//              hours: the place's entry in game.hours (open, close: HH:MM on the city's clock): its people there only while
+//                     it is open, none after it closes, as the real place keeps them (SHIBUYA SKY's deck, issue 327),
 //              people: [{ at: [x, y, z] (z: which floor; the floor there is found again), face: [x, y] a point they look
 //                         toward, sex 'f' | 'm', clip, sit: the rake of a seat (perch.js: the feet out from the stone;
 //                         0.15 a bench at chair height), seat: the seat's top over the floor at the feet (the thighs
 //                         slope down to it: people.js rig.seatH), phone: kept on a phone }] }]
 //
 //   create({ data, make(look) -> rig, cast(sex, k, at) -> character | null (never one of the map's named people near `at`), need(character) -> loaded (asks for it if not), world, W, floorAt(x, y, z) -> z,
-//            posts, few })
+//            posts, few, hours (game.json `hours`), minute() -> the minute of the city's day })
 //     -> { update(dt, t, eye: {x, y, z}, walking), near(x, y, z, r) -> [() => {x, y, z} | null], shown(), seated(x, y, r) }
 'use strict';
 window.OEVisitors = (function () {
-  function create({ data, make, cast, need = null, world, W, floorAt, posts = null, few = false }) {
+  // whether a place is open at minute m of the day, by its hours ({ open, close }, HH:MM; a close past midnight comes
+  // round): open from `open` to `close`, and no hours kept, open
+  const mins = s => { const m = /^(\d\d?):(\d\d)$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  function openAt(h, m) {
+    if (!h) return true;
+    const a = mins(h.open), b = mins(h.close);
+    if (a == null || b == null) return true;
+    m = ((m % 1440) + 1440) % 1440;
+    return a <= b ? m >= a && m < b : m >= a || m < b;
+  }
+  function create({ data, make, cast, need = null, world, W, floorAt, posts = null, few = false, hours = null, minute = null }) {
     const groups = ((data && data.groups) || []).map((g, gi) => {
       const seen = { f: 0, m: 0 };
       const people = (g.people || []).filter(p => !few || p.phone).map(p => {
@@ -72,7 +84,7 @@ window.OEVisitors = (function () {
     function update(dt, t, eye, walking) {
       for (const G of groups) {
         const g = G.g, d = Math.hypot(Math.max(0, Math.hypot(eye.x - g.at[0], eye.y - g.at[1]) - 6), (eye.z ?? g.at[2]) - g.at[2]);
-        const want = (!g.walk || walking) && d < (G.on ? G.r + 15 : G.r); // (15 m of slack, so that one at the edge does not come and go)
+        const want = (!g.walk || walking) && d < (G.on ? G.r + 15 : G.r) && (!g.hours || !minute || openAt(hours && hours[g.hours], minute())); // (15 m of slack, so that one at the edge does not come and go; and the place open)
         G.on = want;
         if (!want) { for (const v of G.people) if (v.rig) show(v, false); continue; }
         let made = false;
@@ -111,5 +123,5 @@ window.OEVisitors = (function () {
     const shown = () => groups.flatMap(G => G.people.filter(v => v.shown).map(v => ({ group: G.g.id, x: v.x, y: v.y, z: v.z, h: v.h, sit: v.p.sit != null, clip: v.rig.clipName ? v.rig.clipName() : null, character: v.rig.character })));
     return { update, near, seated, sittingN, shown, groups, cast };
   }
-  return { create };
+  return { create, openAt };
 })();
