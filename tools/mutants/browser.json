@@ -1092,8 +1092,9 @@
   ]
  },
  {
-  "name": "budget1.goto_floor",
-  "check": "budget1",
+  "name": "budget.goto_floor",
+  "check": "budget",
+  "part": "budget1",
   "why": "a beat's place reached by setting x and y alone, the height of the place before kept: the player under the paving there until the page eases them up, as many frames as a runner's slow page takes (budget1 on main's 023cd1a1, 107 frames at Hachiko's bed)",
   "serve": true,
   "timeout": 1500,
