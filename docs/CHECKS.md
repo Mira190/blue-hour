@@ -917,6 +917,22 @@ verdict; and near-miss reporting in aviation safety, where the miss is the signa
 and its limit from each check, a history of values rather than verdicts, a threshold of headroom, a flag for a series
 that straddles its limit, and an owner named for each flag.
 
+## Harnesses no target plays
+
+A harness in `tools/` that judges the page holds its rule only while a target plays it. Static `unrun`
+(`tools/unrun_check.py`) fails on a harness named `*_check`, `*_play`, `*_probe`, `*_fit` or `*_unit` that no target
+reaches and that `tools/unrun.json` does not list with its kind and why:
+
+- `probe`: prints what it finds at a place or a moment, run by hand while a fault is traced;
+- `manual`: a sweep, a film, a soak or a survey for a person to look at, or a step another target already plays;
+- `wiring`: a branch in flight puts it into a target (its why names it);
+- `unwired`: holds a rule and no target plays it. These are debt, named on every run, until each is wired into a target
+  or cut.
+
+A new harness goes into a target in the branch that writes it (`tools/check.sh`, its part's list in
+`tools/check_cache.py`), or into the list with a why. A listed entry that a target reaches fails too: take it out when it
+is wired.
+
 ## The set-up's bake (issue 194)
 
 `web/data/<map>/setup.bin` and `d/setup.bin` are the set-up's fixed work computed once (docs/PERFORMANCE.md, "The set-up's fixed

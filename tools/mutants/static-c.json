@@ -523,5 +523,18 @@
     "new": "localStorage.setItem('bh-onboard', '1');"
    }
   ]
+ },
+ {
+  "name": "static.unrun",
+  "check": "static/unrun",
+  "why": "a harness that no target plays and nobody said why: ui_fit.js, face_check.js and talk_check.js held nothing for days (December 2026)",
+  "expect": "FAIL unrun tools/bike_play.js: no target plays it",
+  "edits": [
+   {
+    "file": "tools/unrun.json",
+    "old": "\"bike_play.js\": {",
+    "new": "\"bike_play_gone.js\": {"
+   }
+  ]
  }
 ]

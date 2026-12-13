@@ -288,3 +288,15 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   junctions three deep before it, onto the piece. It reports a piece it could not judge, and fails below `MIN_JUDGED`
   pieces judged with a car come onto them (the floor). Counterexample: `roads.box_full`, expecting the failing junction's
   line itself.
+
+### L41 A check that nothing runs holds nothing
+- **Cause:** a harness written for a fault, passed once by hand and never put into a target of `tools/check.sh`: what it
+  was written to hold was free to break again, and its name said it was held.
+- **Bit:** `tools/ui_fit.js`, `tools/face_check.js` and `tools/talk_check.js`, found in two days (December 2026). A
+  survey then found sixteen more harnesses that judge the page and that no target plays (`tools/unrun.json`, kind
+  `unwired`).
+- **Enforced by:** static `unrun` (`tools/unrun_check.py`, counterexample `static.unrun`): every harness in `tools/`
+  named `*_check`, `*_play`, `*_probe`, `*_fit` or `*_unit` is reached by a target (`tools/check_cache.py`'s lists, or
+  named outside a comment in `tools/check.sh` or a workflow), or is listed in `tools/unrun.json` with its kind (probe,
+  manual, wiring, unwired) and why. A listed one that a target reaches fails too, so the list stays true; the unwired
+  are named on every run.
