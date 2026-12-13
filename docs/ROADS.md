@@ -1288,6 +1288,15 @@ fix the northern arm failed 5 of 8 of these in a run, one of them the runners' f
 judged: no car came to stand at its line in two minutes of red. Its counterexample `roads.stray_car` gives the last
 pass any way again.
 
+Then train-4 on a runner left one standing in arm 4's lane 40 s, between the two cars first at its line, one in each
+lane, the kerb's rail beside them. With no straight way off (the rail one side, a car on each other), the step round
+the cars looked only every 22.5 degrees, each up to 11 degrees off the cars' heading, and every step of 1.5 or 3 m ran
+into one of them, so none was taken and the walker stood. The step round now also goes along each standing car near,
+ahead and back. `stray_clear` sets one down between the two cars standing first at each two-lane in-arm's line (the
+red held until both have come, up to four minutes; not judged if they don't). Before the fix it stood 40 s in each of
+two plays where the cars came, as on the runner; since, off in 6.25 to 7.25 s. Its counterexample `roads.stray_pair`
+takes the cars' own ways out of the step round.
+
 ## A box only for a car its way out holds (December 2026)
 
 Roads failed on main at random with vehicles standing 150 s (a bus at 803, and on branches that touch no traffic), and
