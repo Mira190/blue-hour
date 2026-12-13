@@ -26,7 +26,10 @@ const PORT = process.env.PORT || 8800;
     const bones = rig.soleBones || [...new Set(rig.soleAt.flatMap(p => p.on.map(([j]) => p.o.skeleton.bones[j])))];
     const chain = () => { rig.root.updateMatrix(); for (const bn of bones) bn.updateWorldMatrix(true, false); let lo = {}; for (const p of rig.soleAt) { const v = skin(p); if (v.y - rig.root.position.y > 0.12) continue; if (!lo[p.side] || v.y < lo[p.side].y) lo[p.side] = v.clone(); } let lift = 0; for (const v of Object.values(lo)) { const f = nav.floorAt(v.x, -v.z, z + 0.05), h = f && Math.abs(f.z - z) < 0.12 ? f.z : z; lift = Math.max(lift, h - v.y); } return lift; };
     const time = fn => { for (let i = 0; i < 50; i++) fn(); const t0 = performance.now(); for (let i = 0; i < 500; i++) fn(); return (performance.now() - t0) / 500; };
-    return { points: rig.soleAt.length, bones: bones.length, whole: +time(whole).toFixed(3), chain: +time(chain).toFixed(3) };
+    // (and the soles found the first time: plant scans the skin of every mesh of the rig once)
+    const keep = rig.soleAt; let verts = 0; rig.root.traverse(o => { if (o.isSkinnedMesh) verts += o.geometry.attributes.position.count; });
+    const t1 = performance.now(); rig.soleAt = undefined; rig.soleBones = undefined; g.plantOnce(rig); const scan = performance.now() - t1; rig.soleAt = rig.soleAt || keep;
+    return { points: rig.soleAt.length, bones: bones.length, whole: +time(whole).toFixed(3), chain: +time(chain).toFixed(3), scan_ms: +scan.toFixed(1), verts };
   });
   console.log(JSON.stringify(r));
   await b.close();
