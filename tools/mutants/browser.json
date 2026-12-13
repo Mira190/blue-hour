@@ -868,6 +868,22 @@
   "expect": "a phone's title took"
  },
  {
+  "name": "mem.route_urgent",
+  "check": "mem",
+  "why": "the route build at full pace while a picture asked for now waits: it holds the picture queue's slots, and your car's pictures were sent 20 s late on a slow runner (walk4, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/cardrive.js",
+    "old": " || !!(OEWorld.uploadUrgent && OEWorld.uploadUrgent()) });",
+    "new": " });"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/route_gentle.js",
+  "expect": "a picture asked for now waits, and the route build is not gentle"
+ },
+ {
   "name": "ride5.held_press",
   "check": "ride",
   "part": "ride5",
