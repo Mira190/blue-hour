@@ -1369,5 +1369,21 @@
    "STILLS": "0",
    "DRAW": "20"
   }
+ },
+ {
+  "name": "hold.kerb_twins",
+  "check": "hold",
+  "why": "a place at a kerb taken beside someone of one's own body: two of one face and ponytail shoulder to shoulder as often as chance has them (issue 321, far-band's sheet at dusk)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "        if (body && o.look && o.look.character === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)",
+    "new": "        "
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/kerb_twins.js 1440x900",
+  "expect": "FAIL two of one body"
  }
 ]

@@ -1363,18 +1363,28 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // neighbouring gate's. Before, every walker of a gate was sent to one point drawn in towards the stripes' line
     // (spotAt below, its depth in a road shrinking to the same spot behind the kerb), and twenty stood there in a heap
     // a few metres across with the paving round them empty (Hachiko's corner under the viaduct, tools/crowd_spread.js).
+    // Two of one body side by side is not a crowd: the crowd is cast once (people.js crowdRenderer, a few dozen bodies over
+    // its hundreds), and any two of one body who walk the same way meet. At a kerb they stood shoulder to shoulder, the same
+    // face and ponytail in two colours (issue 321, far-band's and hero-albedo's sheets at dusk). So a place within TWIN_R of
+    // where someone of one's own body stands, at this kerb or the next or on the square, is not free (slotFree, in the one pass over the crowd it makes: a kerb's places and the square's alike): another free place is
+    // nearly always there, and with none the wait goes on as before (tools/kerb_twins.js). Shoulder to shoulder, 1.5 m, and
+    // not the few metres the issue asked: on a desktop the crowd has twelve bodies and some three hundred wait round the
+    // crossing at dusk, a person a square metre, so any three metres hold two of one body; of the five or six beside
+    // each, twelve bodies leave room for none to be one's own
+    const TWIN_R = 1.5;
     const SLOT = 0.9;
     function slotFree(q, x, y, r = SLOT) {
       if (keepRoom(x, y, r) < r) return false; // (nor on one of those not of the crowd: a pace past the room each needs)
       // (a place at a kerb, r the pace: kept from each stranger by the mean of the two's own room, from 0.8 to 1.25 m, and
       // from one of its own group by a shoulder's width. All at one pace, 0.9 m, the front row stood ruled along the
       // kerb one person every pace, issue 75)
-      const own = r === SLOT && q, gq = q ? (q.lead >= 0 ? q.lead : q.id) : -1;
+      const own = r === SLOT && q, gq = q ? (q.lead >= 0 ? q.lead : q.id) : -1, body = q && q.look && q.look.character;
       for (let k = 0; k < api.active; k++) {
         const o = P[k];
         if (o === q || !o.pz || !o.T || (o.ph !== 'wait' && o.ph !== 'stroll' && o.ph !== 'linger')) continue;
         const ex = o.T.x - x, ey = o.T.y - y;
         let rr = (o.lead >= 0 ? o.lead : o.id) === gq ? MATE_NEAR : own ? (q.room + o.room) / 2 : r;
+        if (body && o.look && o.look.character === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)
         // (in the rain, two who will both put an umbrella up are given an umbrella's room: the two canopies' radii and a
         // little more, p.umbW, which the crowd's renderer writes. A crowd under umbrellas stands looser at a kerb, as it
         // does in the rain, and canopies meet at most at their rims; issue 165)
