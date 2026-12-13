@@ -22,6 +22,14 @@
 window.OEClouds = (function () {
   const N = 256;
   let data = null, tex = null;
+  // (the noise as build() makes it, baked by tools/bake_clouds.js and fetched when the sky is patched (patch, as the map is
+  // built: after its packs, which it would take bandwidth from) for texture() when the game turns the clouds on: a phone's
+  // main thread spent 0.77 s making it on the way to its title. Held by static clouds_bake; made here where it has not come)
+  let baked = null, asked = false;
+  const fetchBaked = () => {
+    if (asked) return; asked = true;
+    try { if (typeof document === 'object' && typeof fetch === 'function') fetch('assets/sky/clouds.bin').then(r => (r.ok ? r.arrayBuffer() : null)).then(b => { if (b && b.byteLength === N * N * 4) baked = new Uint8Array(b); }).catch(() => {}); } catch (e) { /* made here */ }
+  };
 
   // the noise, tileable: lattices of gradients and of feature points, each of period P
   function build() {
@@ -79,7 +87,7 @@ window.OEClouds = (function () {
   }
   function texture() {
     if (tex) return tex;
-    tex = new THREE.DataTexture(build(), N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
+    tex = new THREE.DataTexture(data || baked || build(), N, N, THREE.RGBAFormat, THREE.UnsignedByteType);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
     tex.colorSpace = THREE.NoColorSpace;
@@ -278,6 +286,7 @@ float oeMeteor( vec3 d ) {
 
   // into three.js's Sky material, in place of its own cloud layer; returns false where the shader is not the one known
   function patch(material) {
+    fetchBaked();
     const f = material.fragmentShader, own = 'if ( direction.y > 0.0 && cloudCoverage > 0.0 )', haze = '\n gl_FragColor.rgb = mix( gl_FragColor.rgb, uHaze,';
     if (!f.includes(own) || !f.includes(haze) || !f.includes('void main() {')) return false;
     material.fragmentShader = f.replace(own, 'if ( false )').replace('void main() {', GLSL + '\nvoid main() {').replace('uniform float cloudCoverage;', 'uniform float cloudCoverage;' + DECL).replace(haze, CALL + haze);

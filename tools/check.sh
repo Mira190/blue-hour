@@ -1421,6 +1421,7 @@ rm -rf "$OUT/keep"
     st people people - '^FAIL|Error' python3 tools/people_contract.py
     st people look_wear - '^FAIL|Error' python3 tools/look_wear.py
     st vendor vendor "three.js carries its fixes (an ImageBitmap made smaller sent unturned)" '^FAIL|Error' python3 pipeline/fetch_vendor.py --check
+    st cloudsbake clouds_bake - '^FAIL|Error' node tools/bake_clouds.js --check   # (the clouds' noise the page fetches is what clouds.js makes: a phone's title)
     echo "static $(( $(date +%s) - t_static ))" >>"$OUT/times.txt"; echo "static $(( $(date +%s) - t_static )) $(date +%s)" >>"$HIST"
   ) & fi
   [ -n "${CI:-}" ] && wait
