@@ -1045,5 +1045,18 @@
     "new": "float oeW = oePeek.x * 1.0 *"
    }
   ]
+ },
+ {
+  "name": "story.halo_gone",
+  "check": "story",
+  "part": "story1",
+  "why": "the small words over the picture (the goal's hint, the keys, the roll) left without their halo: unreadable over a lit sign or pale paving",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": "  --halo-small: 0 0 1px rgb(4, 8, 18), ",
+    "new": "  --halo-small: none; --halo-off: 0 0 1px rgb(4, 8, 18), "
+   }
+  ]
  }
 ]
