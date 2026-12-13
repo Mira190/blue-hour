@@ -81,7 +81,7 @@ const ok = m => console.log('ok  ', m);
       if (hit) return fail(`the button ${text || i} is covered by ${hit}`);
     }
   };
-  const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest'));
+  const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(async () => fail(`the walk never came to rest (${await G(() => { const g = window.__game; return JSON.stringify({ dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player && g.player.mode }); }).catch(e => 'state unread: ' + e.message)})`));
   // to a place on the map, on foot, facing a way, and frames until what is wanted there is built
   const goTo = (x, y, h) => G(([x, y, h]) => { const g = window.__game; Object.assign(g.player, { mode: 'foot', x, y, h, speed: 0, auto: null }); g.cam.yaw = h; g.cam.snap = true; }, [x, y, h]);
   // (the offer waited for, and the camera's ease back from the last machine over: a tap on the prompt in that shot is not
