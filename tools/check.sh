@@ -964,8 +964,9 @@ run_mem() {
   # (and the minute after Play on a phone, the same phone: its frames weighed by the main thread's busy time, and the hitches,
   # those busier than twice the minute's own median frame, counted against PLAY_LONG_MAX; tools/play_minute.js, docs/PERFORMANCE.md
   # "The minute after Play". The context's error asked behind every third second's draws, the names and the minimap made while the
-  # story hid them, and the cars' and the trains' models made in one frame each were 75 and 78 of them, 42 to 54 since here and
-  # 68 on a runner, December 2026)
+  # story hid them, and the cars' and the trains' models made in one frame each were 75 and 78 of them; since, 42 to 54 here
+  # (bench 103 to 106 ms, x4.6 to x4.7) and 68 and 47 on the runners (bench 125 ms x3.9, 101 ms x4.8): the cap is the worst
+  # seen and a third over it. The counterexample, a stall of 600 ms every 10th frame, reads 158. December 2026)
   if HITCH=2 LONG_MAX=${PLAY_LONG_MAX:-90} timeout 1200 $X node tools/play_minute.js "$OUT/play_minute.json" >"$OUT/play_minute.log" 2>&1; then echo "ok   mem    $(head -1 "$OUT/play_minute.log" | cut -c1-260)"
   else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/play_minute.log" | head -2 | cut -c1-260 | paste -sd ';' -)   (see $OUT/play_minute.log)"; fi
   # (a browser that stops answering is closed at its deadline and killed: tools/close_deadline.js, which every node a check
