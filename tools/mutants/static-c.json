@@ -523,5 +523,31 @@
     "new": "localStorage.setItem('bh-onboard', '1');"
    }
   ]
+ },
+ {
+  "name": "static.defer",
+  "check": "static/defer",
+  "why": "a run that defers to any other run of its commit, a newer one too: two branches pushed at one commit each defer to the other and nothing is checked",
+  "expect": "FAIL defer defer, only a newer run",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "select(.id < $GITHUB_RUN_ID and .head_branch",
+    "new": "select(.id != $GITHUB_RUN_ID and .head_branch"
+   }
+  ]
+ },
+ {
+  "name": "static.passruns",
+  "check": "static/defer",
+  "why": "a shard that takes its pass from the branch's last run that passed whole only: a pass from a run later failed or cancelled thrown away, the target played again (7,700 runner-minutes of passes in cancelled runs over 9 to 13 December)",
+  "expect": "FAIL defer checks.yml's shard does not take its pass from the run plan's passruns",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "LASTRUN: ${{ fromJSON(needs.plan.outputs.passruns || '{}')[matrix.target] || needs.plan.outputs.lastrun }}",
+    "new": "LASTRUN: ${{ needs.plan.outputs.lastrun }}"
+   }
+  ]
  }
 ]

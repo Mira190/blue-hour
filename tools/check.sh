@@ -500,11 +500,20 @@ remote() {
     [ "$waited" -gt "${CHECK_REMOTE_WAIT:-9000}" ] && { echo "FAIL remote  no result from the runners in $((waited / 60)) min: see https://github.com/$slug/actions?query=branch%3A$br"; exit 1; }
     # (each shard as it ends, from the public API: two requests every two minutes, and nothing lost when it does not answer)
     if [ $((waited % 120)) -lt 20 ]; then
-      line=$(curl -s -m 15 "https://api.github.com/repos/$slug/actions/workflows/checks.yml/runs?head_sha=$sha&event=push&per_page=1" | python3 -c '
+      # (the run that checks the commit: a run of a branch pushed at a commit another branch's run checks defers to that
+      # one and plays nothing, .github/workflows/checks.yml plan; it is passed over for the run it deferred to)
+      line=$(curl -s -m 15 "https://api.github.com/repos/$slug/actions/workflows/checks.yml/runs?head_sha=$sha&event=push&per_page=10" | python3 -c '
 import json, sys, urllib.request
 try:
-    r = json.load(sys.stdin)["workflow_runs"][0]
-    j = json.load(urllib.request.urlopen(r["jobs_url"] + "?per_page=100", timeout=15))["jobs"]
+    runs = json.load(sys.stdin)["workflow_runs"]
+    r = j = None
+    for c in runs:
+        cj = json.load(urllib.request.urlopen(c["jobs_url"] + "?per_page=100", timeout=15))["jobs"]
+        deferred = c["status"] == "completed" and not any(x["name"] != "plan" and x["conclusion"] not in ("skipped", None) for x in cj)
+        if not deferred:
+            r, j = c, cj
+            break
+    if r is None: sys.exit(0)
 except Exception: sys.exit(0)
 print(r["html_url"])
 if r["status"] == "completed": print("RUN:%s" % r["conclusion"])
@@ -1380,6 +1389,7 @@ rm -rf "$OUT/keep"
     st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
     st margins margins - '^FAIL|Error' python3 tools/mine_margins.py unit   # (the margins ledger's alarm on made-up series, and docs/margins.json's flags said, not failed: docs/CHECKS.md "Margins")
     st cover cover - '^FAIL|Error' python3 tools/remote_cover.py unit   # (a stored result of the runners counts only for the targets it, or a pass behind it, played)
+    st defer defer - '^FAIL|Error' python3 tools/defer_check.py   # (a commit checked once on the runners: a branch pushed at it defers to the run going or passed)
     st seams seams - '^FAIL|Error' python3 tools/seams.py
     st mutants mutants - '^FAIL|Error' python3 tools/check_mutants.py --listed   # (every check has a counterexample that must make it fail, its anchors found once: docs/LEARNING.md)
     st cityvoice cityvoice "the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network" '^FAIL|Error' python3 tools/cityvoice_check.py

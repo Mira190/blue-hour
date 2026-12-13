@@ -765,6 +765,25 @@ said so, and a run that skipped a target for any other reason would have read as
 (`tools/remote_cover.py`; static `cover`, counterexample `static.cover`). A result written before `since:` was recorded
 covers only what it played itself.
 
+### A commit checked once, and a pass kept from any run
+
+Measured over 798 pushes' runs of 9 to 13 December 2026 (158 of them to the job): 318 were cancelled, and of the
+50,200 runner-minutes of the 158, 20,000 went to runs that were cancelled after; 7,700 of those were shards that had
+passed, and 12,300 more were shards that passed in a run another shard failed. Both kinds of pass were thrown away: a
+branch's next run judged each target by the last run that had passed whole, or by none, and `prune` deleted the rest.
+And a commit pushed on two branches (a train fast-forwarded to a member's head) was played twice, 45 jobs each.
+
+- **Each target's pass from the newest run it passed in.** The plan looks through the branch's last twenty runs of
+  commits behind this one, whatever their end, and names for each target the newest in which its shard passed
+  (`passruns`); the shard takes its pass from that run, and `prune` keeps those runs' passes.
+- **A commit checked once.** A branch's run whose commit an older run on another branch is checking, or has passed,
+  plays nothing and says which run it defers to; that run writes the commit's result, `refs/checks/<commit>`, and
+  `tools/check.sh` waits on it, passing over the run that deferred. Main is not deferred, and nothing defers to main's
+  run, which writes no branch's result.
+
+Held by static `defer` (`tools/defer_check.py`: the plan's filter played with jq on made-up runs, and the jobs that
+must skip or keep), counterexamples `static.defer` and `static.passruns`.
+
 ## Memory, by measure
 
 For what still plays here, a lane starts by the memory it will take, not by a count fixed at the start. Each check's
