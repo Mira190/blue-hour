@@ -337,6 +337,20 @@ Filter for Plausible Motion Blur*, I3D 2012, in its simplest form). A camera tha
 265 it took 8 even taps up to 3% of the frame: the arrival onto Queenstown's Skyline deck drew
 each edge of the rock and the deck as a row of jagged copies.
 
+### A thin thing near the lens seen past (`web/lens.js` peek, `game.js` peekLine)
+
+A post, a column, a tree's trunk or a sign's pole between the chase camera and the one it follows, within 3 m of the
+lens, is dithered away to a quarter of itself, as the genre lets the player be seen past it (December 2026: the still
+review found a black column across the middle third of frame 3's afterimage). What stands there is merged by material
+(a hero level's parts, the city's signs), so the fade is a band, not a whole object: within 0.8 m across the view of
+the line from the lens to the one followed, feathered from 0.35 m, up to 4 m over the line and 1.2 m under it, the
+depth feathered from 2.2 to 3 m, and only on surfaces that stand upright and face the lens (their own face, from the
+derivatives of the place: the floor, a ceiling and a wall along the line stay whole). The trees' leaves stay whole
+(userData.noPeek). Every chase view (on foot, on a bike, in a car), never a shot, a talk, the finder, a photograph or a
+film, and only for the frame's own render. `?peek=0` turns it off, to compare. Held by `tools/peek_check.js` (mem):
+a post on the line at 0.24 of its own on a desktop, a phone and in the car, a floor in the band whole, the fade off
+after the frame; stills in `docs/images/occluder-fade.jpg` and `occluder-fade-2x.jpg`.
+
 ### A conversation's camera (`web/game/talkcam.js`, issue 15)
 
 While one of the story's people speaks, the view is a conversation's, not the chase camera's: an
