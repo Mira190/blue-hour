@@ -1449,5 +1449,69 @@
   "timeout": 1200,
   "run": "xvfb-run -a node tools/replay_check.js /tmp/mutant-replay 390x844 blue rain",
   "expect": "24 s walked kept [0-9]+ samples, not 288"
+ },
+ {
+  "name": "launch.telemetry_inp",
+  "check": "launch",
+  "why": "the slowest interaction reported without its paint: what held the frame after the handlers is not told (telemetry version 8)",
+  "edits": [
+   {
+    "file": "web/telemetry.js",
+    "old": "          inp_paint: Math.round(e.startTime + e.duration - e.processingEnd), inp_spot: spot };",
+    "new": "          inp_spot: spot };"
+   }
+  ],
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/telemetry_story_check.js",
+  "expect": "without inp_paint"
+ },
+ {
+  "name": "touch.pad_rt",
+  "check": "touch",
+  "why": "the right trigger no longer the release: a player with a controller cannot take frame 1's picture",
+  "edits": [
+   {
+    "file": "web/game/pad.js",
+    "old": "      if (b === 'RT') return key('KeyF', 'f');\n",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/pad_check.js",
+  "expect": "FAIL"
+ },
+ {
+  "name": "launch.opening_drop",
+  "check": "launch",
+  "why": "the story's name not let fall after the first print: the cold open never names the story (docs/STORY.md \"The title, once\")",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "      const dropDue = !late && st.fi === 0 && !st.dropped, NAME_MS = 2500 + 1300;",
+    "new": "      const dropDue = false, NAME_MS = 2500 + 1300;"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/opening_play.js",
+  "expect": "did not fall once"
+ },
+ {
+  "name": "guide.route_centre",
+  "check": "guide",
+  "why": "the way eased off the walls thinned without walking what is left: a stretch cut through a building's corner",
+  "edits": [
+   {
+    "file": "web/game/route.js",
+    "old": "        if (worst < 0.2 && (j - i > 60 ? false : walks(Q[i], Q[j]))) continue;",
+    "new": "        if (worst < 0.2) continue;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/route_check.js shibuya /tmp/route-check-mutant",
+  "expect": "a walking route blocked"
  }
 ]
