@@ -10,7 +10,8 @@ to a few corners and stood on the far land's ground (far.png).
 
     python pipeline/far_city.py --city shibuya
 
-web/data/<city>/farcity.bin, little-endian: uint32 count, then a record a roof face: uint8 corners n, uint8 seed,
+web/data/<city>/farcity_tall.bin is the same up to the first face under 100 m, under its own count: a phone's (it draws
+only those). web/data/<city>/farcity.bin, little-endian: uint32 count, then a record a roof face: uint8 corners n, uint8 seed,
 uint16 height (dm), int16 ground (dm), n * (int16 x, int16 y) in half metres of the city's local frame (anticlockwise).
 farcity.json beside it: the counts, the sources and the rule.
 """
@@ -35,6 +36,7 @@ MIN_H, PER_KM = 45.0, 5.5   # tall enough at d km from the frame's middle: MIN_H
 # lit plain with a few lone blocks on it. Within BAND_KM of the frame every block at least NEAR_H tall stands; past the
 # band the rule rises to MIN_H's over the next BAND_KM
 NEAR_H, BAND_KM = float(os.environ.get("FAR_NEAR_H", 12.0)), float(os.environ.get("FAR_BAND_KM", 1.5))
+PHONE_MIN_H = 100.0      # web/farcity.js: the low tier draws only the faces this tall
 MIN_AREA = 60.0         # a roof face smaller than this is a lift overrun or a plant box: left out
 MAX_CORNERS = 12
 # drawn as cards instead (blender/build_far_towers.py): PLATEAU models their lattices as a block. (lon, lat, radius m)
@@ -167,12 +169,18 @@ def main():
     out.sort(key=lambda r: -r[2])
     buf = io.BytesIO()
     buf.write(struct.pack("<I", len(out)))
+    phone_bytes = None   # (the end of the faces a phone draws, web/farcity.js PHONE_MIN_H: farcity_tall.bin, below)
     for n, seed, hd, gd, ring in out:
+        if phone_bytes is None and hd < PHONE_MIN_H * 10:
+            phone_bytes = buf.tell()
         buf.write(struct.pack("<BBHh", n, seed, min(hd, 65535), max(-32768, min(32767, gd))))
         for x, y in ring:
             buf.write(struct.pack("<hh", max(-32768, min(32767, x)), max(-32768, min(32767, y))))
     open(os.path.join(city.out, "farcity.bin"), "wb").write(buf.getvalue())
-    meta = {"count": len(out), "over_150m": tall, "tiles": tiles, "radius_m": RADIUS_M, "rule": f"height >= {MIN_H} + {PER_KM} m a km past 2 km from the frame's middle",
+    # a phone's: the records it draws alone, the same bytes up to phone_bytes under their own count
+    tall_n = sum(1 for r in out if r[2] >= PHONE_MIN_H * 10)
+    open(os.path.join(city.out, "farcity_tall.bin"), "wb").write(struct.pack("<I", tall_n) + buf.getvalue()[4:phone_bytes or len(buf.getvalue())])
+    meta = {"count": len(out), "over_150m": tall, "phone_bytes": phone_bytes or len(buf.getvalue()), "tiles": tiles, "radius_m": RADIUS_M, "rule": f"height >= {MIN_H} + {PER_KM} m a km past 2 km from the frame's middle",
             "min_area_m2": MIN_AREA, "centre": [round(mx, 1), round(my, 1)], "frame": city.cfg["extent_m"], "order": "tallest first",
             "added": [{"name": n, "height": h} for _, h, n in added],
             "cards": {k: [round(q[0], 1), round(q[1], 1), round(ground(*q) - 1.0, 1)] for k, (q, _) in zip(CARDS, cards)},

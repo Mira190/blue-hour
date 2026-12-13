@@ -19,10 +19,12 @@ window.OEFarCity = (function () {
   const PHONE_MIN_H = 100, BUILD_Y = 90, DROP_Y = 60; // (m over the datum: the street is 15 to 35 m, SKY's deck 243)
   const SUMMER = [707, 1001]; // Tokyo Tower's white lamps, 7 July to 30 September (MMDD)
 
-  async function load(DATA, ASSETS) {
+  // small: the low tier, which draws only the faces over PHONE_MIN_H: it loads farcity_tall.bin, the same records up to
+  // the first under that height (pipeline/far_city.py), an eighth of the whole since the near band
+  async function load(DATA, ASSETS, small = false) {
     try {
       const [bin, meta, cards] = await Promise.all([
-        fetch(DATA + 'farcity.bin').then(r => (r.ok ? r.arrayBuffer() : null)),
+        fetch(DATA + (small ? 'farcity_tall.bin' : 'farcity.bin')).then(r => (r.ok ? r.arrayBuffer() : null)),
         fetch(DATA + 'farcity.json').then(r => (r.ok ? r.json() : null)),
         fetch(ASSETS + 'far/far.json').then(r => (r.ok ? r.json() : null), () => null)]);
       return bin && meta ? { bin, meta, cards } : null;

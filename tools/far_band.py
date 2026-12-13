@@ -16,6 +16,15 @@ import sys
 MIN_PER_SIDE, BAND_M, LOW_M = 300, 1500.0, 45.0
 
 
+def count_tall(buf, end):
+    n, o = 0, 4
+    while o < end:
+        k = buf[o]
+        o += 6 + 4 * k
+        n += 1
+    return n
+
+
 def main():
     city = sys.argv[sys.argv.index("--city") + 1] if "--city" in sys.argv else "shibuya"
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "data", city)
@@ -24,8 +33,12 @@ def main():
     buf = open(os.path.join(d, "farcity.bin"), "rb").read()
     (n,), o = struct.unpack_from("<I", buf, 0), 4
     sides = {"west": 0, "east": 0, "south": 0, "north": 0}
+    # (and a phone's first bytes, farcity.json phone_bytes, end where the faces it draws end: web/farcity.js PHONE_MIN_H)
+    pb, cut = json.load(open(os.path.join(d, "farcity.json"))).get("phone_bytes"), None
     for _ in range(n):
         k, _seed, hd, _gd = struct.unpack_from("<BBHh", buf, o)
+        if cut is None and hd < 1000:
+            cut = o
         o += 6
         pts = struct.unpack_from(f"<{2 * k}h", buf, o)
         o += 4 * k
@@ -37,6 +50,13 @@ def main():
             continue
         side = ("west" if cx < x0 else "east") if ex >= ey else ("south" if cy < y0 else "north")
         sides[side] += 1
+    if pb != (cut if cut is not None else len(buf)):
+        print(f"FAIL farcity.json phone_bytes is {pb}, and the faces a phone draws (100 m and over) end at byte {cut}: a phone would miss towers or fetch the near band; run pipeline/far_city.py")
+        sys.exit(1)
+    tall = open(os.path.join(d, "farcity_tall.bin"), "rb").read()
+    if tall[4:] != buf[4:pb] or struct.unpack_from("<I", tall, 0)[0] != count_tall(buf, pb):
+        print("FAIL farcity_tall.bin is not farcity.bin's faces of 100 m and over under their own count: a phone draws another far city; run pipeline/far_city.py")
+        sys.exit(1)
     thin = [f"{s} {c}" for s, c in sides.items() if c < MIN_PER_SIDE]
     said = ", ".join(f"{s} {c}" for s, c in sides.items())
     if thin:
