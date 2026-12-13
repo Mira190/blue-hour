@@ -1170,7 +1170,7 @@ run_hold() {   # every cast avatar through every held clip: no limb in its own t
   # out, simplified out of its legs, its picture shrunk darker or wetted as paving is, December 2026: tools/far_tone.js)
   local sz
   # (and two of one body side by side at the Scramble's kerbs, as often as chance or less: a place beside one's own body
-  # is passed over, actors.js slotFree twinNear; issue 321, tools/kerb_twins.js)
+  # is passed over, actors.js slotFree, TWIN_R; issue 321, tools/kerb_twins.js)
   for sz in 1440x900 390x844; do
     if timeout 1500 $X node tools/kerb_twins.js $sz >"$OUT/kerb_twins_$sz.log" 2>&1; then echo "$(tail -1 "$OUT/kerb_twins_$sz.log" | sed 's/^ok   /ok   hold   /') ($sz)"
     else echo "FAIL hold   $(grep '^FAIL' "$OUT/kerb_twins_$sz.log" | head -1 | cut -c6-200) ($sz)   (see $OUT/kerb_twins_$sz.log)"; fi

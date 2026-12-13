@@ -68,7 +68,7 @@
   if (cast < 20) { console.log(`FAIL only ${cast} stood at the Scramble's kerbs: nothing measured`); process.exit(1); }
   // (none at all is more than a crowd of twelve bodies can give, a third of them one: held to at most RATIO of what chance
   // would stand side by side, the neighbours within NEAR m of one body as often as the bodies' shares make them. Without
-  // actors.js twinNear it was 1.0 of chance, and with it about a half)
+  // actors.js TWIN_R it was 1.0 of chance, and with it about a half)
   // (measured over five plays of each, December 2026: with the rule, 0.58 to 0.87 of chance on a desktop and 0.47 to 0.85
   // on a phone; without it 0.97 to 0.99 and 0.85 to 1.03. A desktop's 330 standing part the two at 0.92; a phone's 120 are
   // too few to, and hold it only from breaking outright, at 0.95)

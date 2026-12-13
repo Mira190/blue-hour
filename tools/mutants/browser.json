@@ -1098,8 +1098,8 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "      return !twinNear(q, x, y);",
-    "new": "      return true;"
+    "old": "        if (body && o.look && o.look.character === body) rr = Math.max(rr, TWIN_R); // (one of one's own body: not beside them, TWIN_R)",
+    "new": "        "
    }
   ],
   "serve": true,
