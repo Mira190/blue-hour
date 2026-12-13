@@ -2,7 +2,7 @@
 """A harness presses at an element through tools/press.js, which waits until the element is on top where it is pressed.
 
 A press made at an element's box the moment it was laid out pressed under whatever the page put over it in between: the
-way in's veil took ux_flow's tap on the pause button, and sixteen harnesses pressed the same way (docs/LESSONS.md L29,
+way in's veil took ux_flow's tap on the pause button, and sixteen harnesses pressed the same way (docs/LESSONS.md L39,
 13 December 2026). This fails a raw press (page.mouse.click/down, page.touchscreen.tap) in tools/*.js whose line, or the
 four before it, reads an element's box (boundingBox(), getBoundingClientRect()), outside tools/press.js. A raw press that
 is not at an element (a drag across the 3D scene, a tap anywhere on the title) says so on its line: `// press: <why>`.

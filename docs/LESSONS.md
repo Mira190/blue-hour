@@ -49,6 +49,25 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** static `float` (`tools/float_check.py`, its KNOWN list empty); `cities/shibuya/scramble.py` `span()`
   ends a grid at its end, `cities/shibuya/city.py` `backed()` hangs a sign only on a wall behind it.
 
+### L32 A generator that tries a cheaper rule than the check leaves the gap between the two
+- **Cause:** the crowd's lines were cut where a line, 0.1 m wide, touched a wall, tried every 1.5 m, against the
+  landmark under the middle only, and kept rounded after the try; the walkers they carry are 0.35 m wide and walk by every
+  cell they reach. The free game's check allowed the difference as known (three points; six were there). The same shape
+  is in the roads' cut (0.5 m against a car's 0.85) and the channels' banks (read 3 to 8 m out and smoothed over 80 m,
+  checked 1.5 to 5 m out).
+- **Bit:** issue 496's allowance, worked down 11 December 2026 (`tools/hero_barred.js`).
+- **Enforced by:** `ride2` runs `tools/hero_barred.js`, every hero level with none (counterexample `ride.barred`); the
+  free game's step holds none too. A generator asks the predicate the check asks, at the radius the body has.
+
+### L33 A tool that uses whatever server answers on 8800 can bake another clone's page
+- **Cause:** `tools/bake_setup.js` baked from the server on PORT (8800) if one answered. In a second worktree that was
+  the first clone's server, so `setup.bin` held another branch's set-up (75 deck runs where the branch's page computed
+  76). Nothing local said so; mem's `--compare` on the runners found it.
+- **Bit:** inland-smooth, 11 December 2026 (a session with two clones at once).
+- **Enforced by:** `tools/bake_setup.js` compares the server's `game.js`, packs and `scene.bin` with its own clone's
+  before it uses it, and serves its own otherwise. Any other harness that takes "the server on 8800" serves whatever
+  clone started it: with two clones, give each its own PORT.
+
 ### L02 A batch of scripted edits lands whole, or is seen to fail
 - **Cause:** one script asserted every anchor. One anchor was wrong (typed from memory, made stale by an earlier edit in
   the same batch, or a pair that changed nothing), so the script stopped before writing anything. The commands chained
@@ -221,7 +240,56 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   `Array.from(list).reduce(...)` (11 December); the page's own 80 are over a polygon's corners or a junction's arms, named
   by the check and not failed. Counterexample: `static.spread`.
 
-### L29 A faster start shows the races a slow one hid
+### L34 A rule settled in seconds here, failed on the runners after an hour
+- **Cause:** `tools/check.sh` sends every target to the runners, the static checks with them, and a run waits for
+  runners behind main's and other branches' runs. A probe added to a target's run but left out of that part's harness
+  list in `tools/check_cache.py` (the list a long line holds for every part, where a merge's resolution took one side
+  and the entry was lost) failed static `reach` only there, a run lost each time to what `tools/reach_unit.py` says in
+  six seconds.
+- **Bit:** twice on 12 December 2026: `hero_barred.js` under ride2 (known-lists, after a merge of main), and
+  `ride_pass.js` under ride1 (ride-pass, put under `ride` alone).
+- **Enforced by:** `tools/check.sh` plays the quick static rules (reach, the counterexamples' anchors, the bake, the
+  seams; about 50 s) before it pushes, and does not push on a failure (`preflight`; `tools/check.sh --preflight` alone,
+  `CHECK_PREFLIGHT=0` past it). Counterexample: `static.preflight`.
+
+### L35 A merge of FETCH_HEAD after another fetch merges what the last fetch wrote there
+- **Cause:** `git fetch origin <branch>` then `git fetch origin`: the second rewrote FETCH_HEAD, and `git merge
+  FETCH_HEAD` merged nothing new into main. It was seen only because the log did not move.
+- **Bit:** the coordinator's landing of fare-again, 12 December 2026, caught before the push.
+- **Enforced by:** practice: merge a named ref (`origin/<branch>` or a commit), never FETCH_HEAD after another fetch, and
+  see the merge commit in `git log -1` before pushing.
+
+### L36 A measure that passes a hair inside its limit is a red waiting, and a pass says nothing of it
+- **Cause:** the checks report a verdict; a value at 109 of 110 passes as well as one at 50, and the ledger of failures
+  sees it only when it crosses. The guide's held-off way (111 of 110), a phone's title (61.8 of 60) and a roll's contrast
+  (4.1 against 4.5) each turned main red on 12 December 2026 after passing just inside the runs before.
+- **Bit:** guide4, mem and the roll, 12 December 2026.
+- **Enforced by:** the margins ledger (docs/CHECKS.md "Margins"): checks print `MEASURE` lines (`tools/measure.js`),
+  `tools/mine_margins.py` keeps their history from main's runs and flags a measure within 5% of its limit or on both sides
+  of it, with the merge that ate the room; static `margins` holds the alarm's rules. Counterexample: `static.margins`.
+
+### L37 A verdict that does not say what it judged is taken for more than it judged
+- **Cause:** the runners' stored result for a commit said `result: success` and listed the targets its run played, and
+  `tools/check.sh` read only the first line: a run that planned `static` alone (a branch pushed before its
+  `tools/check.sh`, everything since its last pass main's) was taken as a pass of `hold`, which the session's own routing
+  wanted.
+- **Bit:** crowd-colour-occluders at 99cdaebd, 12 December 2026 (found by the first-minute session).
+- **Enforced by:** the result names the pass it built on (`since:`), and `tools/check.sh` accepts it only for the targets
+  it or the passes behind it played (`tools/remote_cover.py`, static `cover`). Counterexample: `static.cover`.
+
+### L38 A check that waits for traffic to make its case tests nothing when the traffic does not come
+- **Cause:** `tools/box_full.js` held a short piece's far light red and judged the cars that happened to choose that
+  piece. On main's traffic 800's and 803's pieces saw one car or none in 150 s, so a run with nobody let in passed, and
+  its counterexample (the room check taken away) passed with it. L37's family, a verdict that does not say what it
+  judged, but here the case itself was left to chance.
+- **Bit:** the counterexample `roads.box_full` passed on main in December 2026. Once the cases were made, the check
+  found a real fault at 803 that had been there all along (docs/ROADS.md, the fourth of `room()`'s faults).
+- **Enforced by:** the check makes its case: while a case runs, `JN.choose` sends the cars at the junction, and at the
+  junctions three deep before it, onto the piece. It reports a piece it could not judge, and fails below `MIN_JUDGED`
+  pieces judged with a car come onto them (the floor). Counterexample: `roads.box_full`, expecting the failing junction's
+  line itself.
+
+### L39 A faster start shows the races a slow one hid
 - **Cause:** a harness acted on the page at a moment that the page's own timers and waits decide. A warm-up a few seconds
   shorter (warm-cut's vendored three: a program's logs read only when it fails to link) moved those moments, and three
   browser checks failed. On the same harness, main passed, warm-cut failed, and warm-cut with only its three put back passed

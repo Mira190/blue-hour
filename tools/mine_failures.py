@@ -16,6 +16,12 @@ each failed job, and from them:
 
     python3 tools/mine_failures.py            fetch what is new (cached in ~/.cache/blue-hour-mine), write the ledger
     python3 tools/mine_failures.py --offline  write the ledger from the cache alone
+    python3 tools/mine_failures.py --closed   write the ledger again from docs/failures.json with the closed causes
+
+A cause looked into and closed without a fix to make (no failure of it since its last, its logs read, nothing to change)
+is written in docs/failures_closed.json by hand: its step, its signature, the day, what was read and why. The ledger
+marks it closed, and a closed cause is not counted among the relapses to work; a failure of it after the day it was
+closed opens it again (`reopened`), so a close never hides a return.
 
 No author, e-mail or other personal detail is written: a run is its id, its branch, its commit and its time.
 """
@@ -130,6 +136,11 @@ def signature(line):
     """a cause's signature: the FAIL line's step and its words, without numbers, paths, hashes, ids or quoted values"""
     s = re.sub(r'^FAIL\s+', '', line)
     s = re.sub(r'\(see [^)]*\)', '', s)
+    # (a check that gives its reason only in the parentheses, "clip (walkers inside a building's wall; see ...)": the
+    # reason is the cause. Cut with the parentheses, every clip failure was one cluster: walls, a context lost, no words)
+    m = re.match(r'^(\S+)\s+\(([^;]*?)\s*(?:;|see |\)\s*$)', s)
+    if m and not re.match(r'^\d+x\d+\b', m.group(2)):
+        s = m.group(1) + ' ' + (m.group(2) or 'no reason given')
     # (one cause, not one reading of it: the first clause, without the state dumped after it)
     s = re.sub(r'^(\S+)\s+\([^)]*\)\s*', r'\1 ', s)   # (the screen and the hour a pursuit names before its cause: "pursuit (1440x900, blue, rain) FAIL tail")
     s = re.sub(r'[{\[].*', '', s).split(';')[0].split(' (')[0]
@@ -139,13 +150,23 @@ def signature(line):
     s = re.sub(r'\b[0-9a-f]{7,40}\b', 'SHA', s)
     s = re.sub(r'[-+]?\d+(\.\d+)?', 'N', s)
     s = re.sub(r'"[^"]*"|\'[^\']*\'', 'Q', s)
+    # (one cause, wherever in the story it showed: a beat's name is where, not what. "GPU memory ... at 5-flight", "at
+    # 5-flight-lift" and "at 5-said-go-call-the-office" were one cause in six clusters, each counting relapses of its own;
+    # and the shard a check was cut into, story1 or budget3, is where too. 12 December 2026)
+    s = re.sub(r'(?<![\w#-])(?:intoN|N|end)-[\w-]+(?=:|$)', 'BEAT', s)
+    s = re.sub(r'^\S+', lambda m: shard_free(m.group(0)), s)
     s = re.sub(r'\s+', ' ', s).strip(' :,')
     return s[:90]
 
 
+def shard_free(step):
+    """a check's name without the part it was cut into: story1, story2 and story3 are the story; storyp, a phone's, stays"""
+    return re.sub(r'^([a-z]+?)(?:\d+|N)([a-z]*)$', r'\1\2', step)
+
+
 def step_of(line):
     m = re.match(r'^FAIL\s+(\S+)', line)
-    return m.group(1) if m else '?'
+    return shard_free(m.group(1)) if m else '?'
 
 
 def git(*a):
@@ -217,17 +238,33 @@ def main():
         for j in J[r['id']]:
             if j['conclusion'] == 'success':
                 passed_at[j['name']].append((r['created_at'], r['head_sha']))
+    # (by the commits' history, never the clock: a run that started later can be of a commit without the one before it.
+    # The fix is the first later main run whose commit contains the failing one; a cause is back after its fix only on a
+    # commit that contains the fix's: 11 December 2026, a failure read as after its fix was on a commit without it)
+    anc = {}
+    def contains(new, old):
+        if (old, new) not in anc:
+            anc[(old, new)] = subprocess.run(['git', 'merge-base', '--is-ancestor', old, new], cwd=ROOT, capture_output=True).returncode == 0
+        return anc[(old, new)]
     for k, c in cl.items():
         if not c['main']:
             continue
         t, sha, shard = c['main'][-1]
-        nxt = next(((t2, s2) for t2, s2 in passed_at[shard] if t2 > t), None)
+        nxt = next(((t2, s2) for t2, s2 in passed_at[shard] if t2 > t and contains(s2, sha)), None)
         if nxt:
             log = git('log', '--format=%h %s', f'{sha}..{nxt[1]}')
             commits = [l for l in log.split('\n') if l]
             c['fix'] = {'passed': nxt[1][:10], 'at': nxt[0], 'commits': len(commits), 'last': commits[0][:120] if commits else ''}
         else:
             c['fix'] = None
+        # relapses: a failure on main after main passed that shard on a commit containing an earlier failure, on a commit
+        # that contains that pass: a fix that did not hold. On main only (a branch's own change fails there too)
+        M, rel = sorted(c['main']), 0
+        for i in range(1, len(M)):
+            t, s2, sh = M[i]
+            if any(tp > M[k][0] and tp < t and contains(sp, M[k][1]) and contains(s2, sp) for k in range(i) for tp, sp in passed_at[sh]):
+                rel += 1
+        c['relapses'] = rel
 
     out = {'made': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'runs': len(rs),
            'from': rs[0]['created_at'] if rs else None, 'to': rs[-1]['created_at'] if rs else None,
@@ -235,12 +272,45 @@ def main():
            'checks': {k: dict(v, rate=round(v['flaky'] / v['runs'], 3) if v['runs'] else 0) for k, v in sorted(per.items())},
            'clusters': sorted(({'step': k[0], 'signature': k[1], 'n': c['n'], 'flaky': c['flaky'], 'shards': sorted(c['shards']),
                                 'branches': len(c['branches']), 'on_main': len(c['main']), 'first': c['first'], 'last': c['last'],
-                                'example': c['example'], 'fix': c.get('fix')} for k, c in cl.items()), key=lambda c: -c['n']),
+                                'example': c['example'], 'fix': c.get('fix'), 'relapses': c.get('relapses', 0)} for k, c in cl.items()), key=lambda c: -c['n']),
            'flakes': sorted(flakes, key=lambda f: f['at'], reverse=True),
            'flaky_steps': [{'shard': s, 'signature': g, 'n': n} for (s, g), n in flaky_steps.most_common()]}
+    write(out)
+    print(f"docs/FAILURES.md: {len(out['clusters'])} causes, {len(flakes)} flakes over {len(failed)} failed shards", file=sys.stderr)
+
+
+def closed_list():
+    try:
+        return json.load(open(os.path.join(ROOT, 'docs', 'failures_closed.json')))
+    except (OSError, ValueError):
+        return []
+
+
+def close(out):
+    """Mark each cause docs/failures_closed.json closes: closed while none of its failures is later than the day it was
+    closed, and its relapses kept but not counted for work (open_relapses); reopened once one is."""
+    shut = {(e['step'], e['signature']): e for e in closed_list()}
+    seen = set()
+    for c in out['clusters']:
+        c.pop('closed', None); c.pop('reopened', None)
+        e = shut.get((c['step'], c['signature']))
+        if e:
+            seen.add((c['step'], c['signature']))
+            if c['last'][:10] <= e['at']:
+                c['closed'] = {'at': e['at'], 'why': e['why']}
+            else:
+                c['reopened'] = e['at']
+        c['open_relapses'] = 0 if c.get('closed') else c.get('relapses', 0)
+    for k in shut:
+        if k not in seen:
+            print(f"docs/failures_closed.json: no cause '{k[0]}: {k[1]}' in the ledger", file=sys.stderr)
+    return out
+
+
+def write(out):
+    close(out)
     json.dump(out, open(os.path.join(ROOT, 'docs', 'failures.json'), 'w'), indent=1)
     open(os.path.join(ROOT, 'docs', 'FAILURES.md'), 'w').write(markdown(out))
-    print(f"docs/FAILURES.md: {len(out['clusters'])} causes, {len(flakes)} flakes over {len(failed)} failed shards", file=sys.stderr)
 
 
 def markdown(o):
@@ -252,7 +322,9 @@ def markdown(o):
          '',
          'A **flake** is a shard that failed and passed on the same commit (a re-run of the job, or another run of the',
          'commit): a noisy reward. Its **flake rate** is flakes over the shard\'s runs. A **cause** is a FAIL line with its',
-         'numbers, paths and ids taken out; its **fix** is the first later run of main where the shard passed.',
+         'numbers, paths and ids taken out; its **fix** is the first later run of main, on a commit that contains the failing one, where the',
+         'shard passed; "relapsed" counts its failures on main after main had passed it on a commit containing an earlier failure,',
+         'on commits containing that pass: a fix that did not hold (by the commits\' history, never the clock).',
          '',
          '## The flakiest checks',
          '',
@@ -267,8 +339,18 @@ def markdown(o):
           '|---|---|---:|---:|---|---:|---:|---|---|']
     for c in o['clusters'][:60]:
         fx = c.get('fix')
-        fixed = '' if not c['on_main'] else (f"{fx['passed']} ({fx['commits']} commits; last: {md(fx['last'][:70])})" if fx else '**not yet on main**')
+        fixed = '' if not c['on_main'] else (f"{fx['passed']} ({fx['commits']} commits; last: {md(fx['last'][:70])})" + (f"; **relapsed {c['relapses']} times on main**" if c.get('relapses') else '') if fx else '**not yet on main**')
+        if c.get('closed'):
+            fixed += f"; closed {c['closed']['at']}, nothing left to fix (docs/failures_closed.json)"
+        elif c.get('reopened'):
+            fixed += f"; **failed again after it was closed on {c['reopened']}**"
         L.append(f"| `{c['step']}` | {md(c['signature'][:110])} | {c['n']} | {c['flaky']} | {', '.join(c['shards'][:4])} | {c['branches']} | {c['on_main']} | {c['last'][:10]} | {fixed} |")
+    shut = [c for c in o['clusters'] if c.get('closed')]
+    if shut:
+        L += ['', '## Closed: looked into, nothing left to fix', '', 'No failure since, nothing to change '
+              '(`docs/failures_closed.json`); a failure after the day reopens it.', '', '| Step | Cause | Closed | Why |', '|---|---|---|---|']
+        for c in shut:
+            L.append(f"| `{c['step']}` | {md(c['signature'][:110])} | {c['closed']['at']} | {md(c['closed']['why'])} |")
     L += ['', '## The latest flakes', '', '| When | Shard | Commit | Branch | How | First FAIL line |', '|---|---|---|---|---|---|']
     for f in o['flakes'][:40]:
         L.append(f"| {f['at'][:16]} | `{f['shard']}` | {f['sha']} | {md(f['branch'] or '')} | {f['how']} | {md((f['fail'] or [''])[0][:120])} |")
@@ -284,4 +366,7 @@ def md(s):
 
 
 if __name__ == '__main__':
-    main()
+    if '--closed' in sys.argv:
+        write(json.load(open(os.path.join(ROOT, 'docs', 'failures.json'))))
+    else:
+        main()

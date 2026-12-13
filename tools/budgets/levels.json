@@ -1,6 +1,7 @@
 {
- "note": "What tools/levels_check.py allows a map (issue 163). steep_cells: paved cells of the 5 m ground steeper than 15 %: a ratchet, not a target (8,399 with the lots' membrane stretched through the buildings, 8,155 then, 7,948 with the railway's embankment taken as built; four fifths of them lie along street edges and kept survey, which issue 158 takes up: docs/LEVELS.md). teeth, bases: 0 unless a number is given.",
+ "note": "What tools/levels_check.py allows a map (issue 163). steep_cells: paved cells of the 5 m ground steeper than 15 %: a ratchet, not a target (8,399 with the lots' membrane stretched through the buildings, 8,155 then, 7,948 with the railway's embankment taken as built, 7,862 on 11 December 2026; four fifths of them lie along street edges and kept survey, which issue 158 takes up: docs/LEVELS.md). teeth, bases: 0 unless a number is given. steep_cells_play: those inside the planned area (game.bounds.ground), where a walker and a car go: 565 on 11 December 2026, scattered in 359 places of one to four cells where a lot meets its street a step up or down. Both are set at the count as it is: lower them as it falls.",
  "shibuya": {
-  "steep_cells": 8000
+  "steep_cells": 7862,
+  "steep_cells_play": 565
  }
 }

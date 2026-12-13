@@ -1,7 +1,7 @@
 // One press for every harness: the thing pressed is found on top at the point pressed, as a hand finds it, then tapped
 // (a touch screen) or clicked (a mouse) there. A harness that pressed at an element's box the moment it was laid out
 // pressed under whatever the page put over it in between: the way in's veil (game.js holdForLevel) took ux_flow's tap on
-// the pause button, and the pause was counted as not opened (docs/LESSONS.md L29, 13 December 2026). Held by static
+// the pause button, and the pause was counted as not opened (docs/LESSONS.md L39, 13 December 2026). Held by static
 // `press` (tools/press_check.py): a harness presses at an element through here.
 //
 //   const { press, onTop } = require('./press');

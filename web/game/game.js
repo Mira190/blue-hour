@@ -1383,7 +1383,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // railway station's viaduct: the model's buildings are solid from the ground up) end at its wall, so
   // the crowd and the traffic keep to each mapped line only where they can be (r: how far the line
   // keeps from a wall; overDecks: leave what is on a deck alone, a viaduct over a building included)
-  function cutAtWalls(lines, r = 0.1, overDecks = false) {
+  function cutAtWalls(lines, r = 0.1, overDecks = false, step = 1.5, around = null) {
     const out = [];
     for (let r0 = 0; r0 < lines.length; r0++) { // (r0: the piece's place in the lines given, kept on what is cut from it)
       const l = lines[r0];
@@ -1402,15 +1402,17 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const put = (x, y, z, d) => { if (!cur) { cur = []; curD = []; wallA = wall; wall = 0; } else curD.push(d); cur.push(x, y, z); };
       for (let k = 0; k < n; k++) {
         const x = p[3 * k], y = p[3 * k + 1], z = p[3 * k + 2], deck = l.d && k > 0 ? l.d[k - 1] : 0, skip = overDecks && deck;
-        if (k > 0) { // every metre and a half along the stretch from the last point
-          const ax = p[3 * k - 3], ay = p[3 * k - 2], az = p[3 * k - 1], m = Math.max(1, Math.ceil(Math.hypot(x - ax, y - ay) / 15));
+        if (k > 0) { // every step metres (a metre and a half) along the stretch from the last point
+          const ax = p[3 * k - 3], ay = p[3 * k - 2], az = p[3 * k - 1], m = Math.max(1, Math.ceil(Math.hypot(x - ax, y - ay) / (step * 10)));
           for (let j = 1; j < m; j++) {
-            const qx = ax + (x - ax) * j / m, qy = ay + (y - ay) * j / m, qz = az + (z - az) * j / m;
-            if (!skip && nav.solid(qx / 10, qy / 10, qz / 10, r)) flush(true);
-            else if (!cur) put(Math.round(qx), Math.round(qy), Math.round(qz), deck);
+            // (the point as kept, in whole decimetres, is the one tried: rounded after, a piece began 7 cm into the wall it was cut at)
+            const qx = Math.round(ax + (x - ax) * j / m), qy = Math.round(ay + (y - ay) * j / m), qz = Math.round(az + (z - az) * j / m);
+            if (!skip && nav.solid(qx / 10, qy / 10, qz / 10, r)) { const o = around && around(qx, qy, qz, x - ax, y - ay); if (o) put(o[0], o[1], qz, deck); else flush(true); }
+            else if (!cur) put(qx, qy, qz, deck);
           }
         }
-        if (!skip && nav.solid(x / 10, y / 10, z / 10, r)) flush(true);
+        const dx = k > 0 ? x - p[3 * k - 3] : n > 1 ? p[3] - x : 1, dy = k > 0 ? y - p[3 * k - 2] : n > 1 ? p[4] - y : 0;
+        if (!skip && nav.solid(x / 10, y / 10, z / 10, r)) { const o = around && around(x, y, z, dx, dy); if (o) put(o[0], o[1], z, deck); else flush(true); }
         else put(x, y, z, deck);
       }
       flush();
@@ -1461,7 +1463,26 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
 
   loadMsg(OEI18n.t('game.load.footways'), 0.84);
   await idle();
-  const tFoot = performance.now(), crowdNet = OEActors.network(bakeIn('crowd', () => nav.withoutFine(() => OEActors.join(cutAtWalls(OERoute.walkable(nav, G.paths.foot, (x, y, z) => roadsNow.depth(x, y, z, 0.3) > 0)), (x, y, z) => nav.solid(x, y, z, 0.1), 1.6, (x, y, z) => { const w = nav.walk(x, y, z + 0.6, true); return w.ok && Math.abs(w.z - z) < 0.6 && nav.room(x, y, z, 0.3); })))); // (joined where the footways meet, and led round what cut them: a T with no node, or a pier in the way, was the end of the way to a walker, issue 168)
+  // (the crowd's lines cut where a walker would touch a wall, not where a line would: a walker's radius, and a tenth more for
+  // the half metre between two of the points tried, within which a corner passes unseen. Cut at 0.1 m every 1.5 m, the lines
+  // ran into a subway entrance's frame and the passage's wall at the Scramble, where a walker stopped: issue 496)
+  const CUT_R = nav.R + 0.1;
+  // (... and led round what stands within a walker's width of the line but not on it, a post or a frame's edge: the point
+  // moved aside 0.3 or 0.5 m, on its own level and off the road, where a walker clears it. Cut there instead, the line
+  // ended at a plaza's steel post south of the Scramble, its walkers turned back across the crossing and stood at its kerbs
+  // in the traffic's turns: roads' junction 801, 11 December 2026. Cut only where nothing clear lies beside it)
+  const aroundWall = (x, y, z, dx, dy) => {
+    if (nav.solid(x / 10, y / 10, z / 10, 0.1)) return null;
+    const L = Math.hypot(dx, dy) || 1, px = -dy / L, py = dx / L;
+    for (const o of [3, -3, 5, -5]) {
+      const nx = Math.round(x + px * o), ny = Math.round(y + py * o);
+      if (nav.solid(nx / 10, ny / 10, z / 10, CUT_R) || roadsNow.depth(nx / 10, ny / 10, z / 10, 0.3) > 0) continue;
+      const f = nav.floorAt(nx / 10, ny / 10, z / 10 + 0.6);
+      if (f && Math.abs(f.z - z / 10) < 0.3) return [nx, ny];
+    }
+    return null;
+  };
+  const tFoot = performance.now(), crowdNet = OEActors.network(bakeIn('crowd', () => nav.withoutFine(() => OEActors.join(cutAtWalls(OERoute.walkable(nav, G.paths.foot, (x, y, z) => roadsNow.depth(x, y, z, 0.3) > 0), CUT_R, false, 0.5, aroundWall), (x, y, z) => nav.solid(x, y, z, CUT_R), 1.6, (x, y, z) => { const w = nav.walk(x, y, z + 0.6, true); return w.ok && Math.abs(w.z - z) < 0.6 && nav.room(x, y, z, 0.3); })))); // (joined where the footways meet, and led round what cut them: a T with no node, or a pier in the way, was the end of the way to a walker, issue 168)
   console.info(`footways: ${Math.round(performance.now() - tFoot)} ms, the roads cut at the walls ${Math.round(roadMs)} ms`);
   // benches face their footway, or the water behind it; each has two seats the crowd can use
   const benches = nav.withoutFine(() => OEActors.benches(G.props.bench || [], crowdNet, nav)), lamps = G.props.street_lamp || [];
@@ -3172,7 +3193,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // time held and let go: what was falling or flying hangs where it was (stopfx.js)
     // a flight between two places (a frame's `flight`: an overture's spec, its shots, captions and where you stand at the end):
     // the helicopter is the film's guide, the camera flies with it, and a key sets you down at once
-    film: (spec, then) => {
+    film: (spec, then, began = null) => { // (began: the film is on the screen, its model in; story.js fly's goal goes then)
       const was = overture, st = heli.st, pad = [st.x, st.y, st.z, st.h];
       const sp = Object.assign({}, G.overture, G.story.episodes[0].overture || {}, spec, { night: null, skip_keys: OEI18n.t('game.film.skip'), end: Object.assign({}, spec.end || {}) });
       const craft = spec.craft !== false;
@@ -3256,6 +3277,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (f && craft) set = heliSetDown(f, sp);
         // (and whatever the film did, you are let go standing outside it: a skip ends it with the helicopter wherever it was)
         const done = () => { overture = was; clearOfHeli(); if (craft && story && story.state) storyFlown = story.state.fi; then(); };
+        if (began) began();
         if (f) { overture = f; f.story = performance.now(); if (f.play(done)) return; overture = was; }
         if (sp.end && sp.end.at) spawn(sp.end.at.slice(0, 2), undefined, sp.end.facing);
         if (story && story.state) storyFlown = story.state.fi; // (the flight skipped: flown all the same)
@@ -3650,7 +3672,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // a tall man's shoulder, and the horizon on the upper third of the frame (BASE_FOV's 55 degrees: atan(tan(27.5)/3) is
   // 0.17). From 7.5 m at 0.36 it stood at a first-floor window, the paving filled two thirds of the picture, and the
   // fronts' signs and screens and the blue sky over them were cut off at the top: a crowd reads from inside it
-  const FOOT = { dist: 5.5, pitch: 0.17 };
+  const FOOT = { dist: 5.5, pitch: 0.17, lowered: 0.6 }; // (lowered: the steepest the view behind you is left at once the lens comes down, below)
   const cam = { yaw: 0, pitch: FOOT.pitch, tilt: 0, dist: FOOT.dist, distTo: 0, yawTo: null, lastInput: -10, mode: 'chase', birdAlt: 320, lookYaw: 0, lookPitch: -0.1, lift: 0, liftHold: 0, pull: 1, floor: null, snap: false };
   const cine = OECine.director({ reduced }); // camera shots, on the game clock (clockT)
   let overture = null; // the map's opening film (overture.js), made once the player is placed
@@ -4709,6 +4731,20 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // (the hand turns a long lens less, by the ratio of its angle to the eye's: the same move of the mouse takes the same
   // share of the picture whatever the lens, as Rainbow Six Siege scales its aim, not the same degrees)
   const lensTurn = () => Math.tan((fp.fov || 40) * Math.PI / 360) / Math.tan(40 * Math.PI / 360);
+  const peek = { on: false, k: 0, near: 3, sx: 0, sy: 0, v: new THREE.Vector3() }; // (updateCamera: a thin thing near the lens seen past, lens.js peek)
+  // (its line, from the lens to what the chase view follows, read as the frame is drawn: the camera and camTarget as they
+  // stand then. Read in updateCamera, before the car's follow sets camTarget for the frame, it pointed 53 degrees off the
+  // car and the fade fell beside it)
+  const PEEK_OFF = new URLSearchParams(location.search).get('peek') === '0'; // (?peek=0: nothing seen past, to compare: docs/LOOK.md)
+  const peekLine = () => {
+    if (PEEK_OFF || !peek.on || peek.k <= 0.01) return 0;
+    camera.updateMatrixWorld(); peek.v.copy(camTarget).applyMatrix4(camera.matrixWorldInverse);
+    const d = -peek.v.z, foot = player.mode === 'foot' || player.mode === 'bike';
+    peek.near = Math.min(3, d - (foot ? 1.2 : 3));
+    if (d < 0.5 || peek.near < 0.6) return 0;
+    peek.sx = peek.v.x / d; peek.sy = peek.v.y / d;
+    return peek.k;
+  };
   const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), camSmooth = new THREE.Vector3(), camOff = new THREE.Vector3(), camWant = new THREE.Vector3();
   // What a device that can't keep up gives up, and gets back when it can (the governor, quality.js): resolution
   // first, a step at a time, which the lens's sharpened upscale hides; then the extras (the far rain and its
@@ -5012,7 +5048,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // 72,000 triangles of every frame on foot. On a roof, in a lift's glass and from the helicopter the camera is up)
     if (QC.lean && Wd.roofKit) Wd.roofKit.visible = camera.position.y - Math.max(0, nav.terrain(camera.position.x, -camera.position.z)) > 12;
     const held0 = renderer.__gate ? renderer.__gate.n.held + renderer.__gate.n.late : 0;
-    if (pastimes && pastimes.covers) { /* (inside the game centre: its room is the frame, drawn below; the street is not drawn under it) */ } else if (atmos) atmos.render(world, camera); else renderer.render(world, camera);
+    if (pastimes && pastimes.covers) { /* (inside the game centre: its room is the frame, drawn below; the street is not drawn under it) */ } else { if (window.OELens && OELens.peek) { const k = peekLine(); OELens.peek(k, peek.near, peek.sx, peek.sy); } if (atmos) atmos.render(world, camera); else renderer.render(world, camera); if (window.OELens && OELens.peek) OELens.peek(0); } // (the frame's own camera only: lens.js peek)
     if (pastimes) pastimes.overlay(renderer, camera); // (a capsule's opening, drawn over the frame in its own little studio)
     if (replay.on) replay.drawn(); // (a replay's film: the frame read back in the task it was drawn in)
     const gc0 = performance.now();
@@ -5934,7 +5970,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     } else if (fpOn) {
       fpOn = false; player.rig.root.visible = true; lensWide = false;
       // (lowered: the view behind you looks where the lens did, and comes back from the eye in a third of a second)
-      cam.yaw = fp.yaw; cam.pitch = Math.max(-0.25, Math.min(1.35, 0.3 - fp.pitch)); cam.yawTo = cam.pitchTo = null;
+      // (and from a lens aimed steeply down it eases back to a view behind you: frame 4's dome, shot 75 degrees down off SKY's
+      // roof, left the view on the top of her head and the dog's back through the print, the release and the office's call)
+      cam.yaw = fp.yaw; cam.pitch = Math.max(-0.25, Math.min(1.35, 0.3 - fp.pitch)); cam.yawTo = null; cam.pitchTo = cam.pitch > FOOT.lowered ? FOOT.lowered : null;
       if (lensWas != null) { cam.dist = lensWas; lensWas = null; } else cam.dist = Math.max(2.5, cam.dist); // (a frame's own lens is given back when the finder's view ends)
       if (!shot) blendFrom(0.22);
     }
@@ -5947,6 +5985,13 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const me = Math.hypot(camera.position.x - player.x, camera.position.y - player.z - 1, -camera.position.z - player.y), far = Math.min(LENS_NEAR.back, me - 1.2);
       if (far > 0.6) { lensNear.out = far; lensNear.in = Math.max(0.3, far - (LENS_NEAR.back - LENS_NEAR.out)); }
     }
+    // (and a thin thing near the lens between it and you, a column, a post, a trunk, a sign's pole, is seen past: lens.js
+    // OEPeek, in every chase view, on foot, on a bike and in a car; never in a shot, a talk, the finder, a photograph or a
+    // film, whose framing is made with what is in it. Up to 3 m from the lens and short of you: 1.2 m on foot, 3 m of a car.
+    // The still review found a black column across the middle third of the view, December 2026)
+    peek.why = cam.mode !== 'chase' ? 'view' : shot ? 'shot' : talkShot ? 'talk' : fpOn ? 'finder' : photo.on ? 'photo' : closeup ? 'closeup' : story && story.film ? 'film' : overture && overture.active ? 'overture' : '';
+    peek.on = !peek.why;
+    peek.k += ((peek.on ? 1 : 0) - peek.k) * Math.min(1, dt / 0.2); // (eased over a fifth of a second; its line is drawn at the render, peekLine)
     lensClear();
     Wd.fitShadow(live.look, live.half);
   }
@@ -7306,7 +7351,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const flyover = { titlePose, marks: { MARK, mark }, camera: o => { flyCam = o ? { pos: W(...o.cam), look: W(...o.look), shadow: o.shadow || 600 } : null; }, restart: () => fromFlyover() };
   // the street's own people (regulars.js, issue 168): a few of the crowd with a routine the clock carries, on the walk
   if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; } }); // (the street's ground there, whatever floor you are on)
-  window.__game = { lateWarm: () => lateWarm, lateState: () => lateState, lateCompile: o => compileFor(o), lateSamples: () => ({ stopfx: stopFx && stopFx.sample, past: past && past.sample, locals: locals && locals.sample }), worldRebuilt: () => (Wd && Wd.rebuilt) || null, pursuit: () => pursuit, pastimes, finds, commissions, stray, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
+  window.__game = { peekState: () => ({ on: peek.on, why: peek.why, k: +peek.k.toFixed(3), near: +peek.near.toFixed(2), sx: peek.sx, sy: peek.sy, target: camTarget.toArray().map(v => +v.toFixed(2)) }), lateWarm: () => lateWarm, lateState: () => lateState, lateCompile: o => compileFor(o), lateSamples: () => ({ stopfx: stopFx && stopFx.sample, past: past && past.sample, locals: locals && locals.sample }), worldRebuilt: () => (Wd && Wd.rebuilt) || null, pursuit: () => pursuit, pastimes, finds, commissions, stray, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },

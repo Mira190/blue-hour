@@ -328,6 +328,7 @@
      "TAP",
      "bright",
      "merge",
+     "peek",
      "shader",
      "sunOnScreen"
     ],
@@ -539,6 +540,7 @@
      "join",
      "makePerson",
      "network",
+     "passPerson",
      "pick",
      "sprite",
      "traffic"

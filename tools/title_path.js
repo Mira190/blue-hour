@@ -129,6 +129,7 @@ function host() {
   let fail = false;
   const cond = `on ${process.env.NET || 'fast4g'} and CPU x${CPU.toFixed(1)} (bench ${hostMs.toFixed(0)} ms)`, waits = items.filter(it => it.kind === 'step' && /^Downloading\b/.test(it.what)).sort((x, y) => y.s - x.s), wait = waits[0];
   console.log(`  the build stood on a download ${wait ? `${wait.s.toFixed(1)} s at most (${wait.what.slice(0, 90)})` : 'never'}`);
+  if (process.env.TITLE_MAX) require('./measure').measure(`title.${process.env.NET || 'fast4g'}.s`, T, +process.env.TITLE_MAX, 'max');
   // (how many tiles the title lays goes with how long it takes, a tile under each walker placed: what is held is the cause,
   // the crowd's footways walked against the walls here rather than read from the set-up's bake, none)
   if (!r.tiles || r.tiles[3] == null || r.tiles[3] > 0) { console.log(`FAIL title: ${r.tiles && r.tiles[3] != null ? r.tiles[3] : 'no count of the'} footways walked against the walls before a phone's title, not read from the set-up's bake (game.js bakeIn 'shut'): the fine cells of every footway in the crowd's reach laid behind it`); fail = true; }
