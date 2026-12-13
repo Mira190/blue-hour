@@ -102,6 +102,19 @@ function audit() {
     const ix = Math.min(A.right, B.right) - Math.max(A.left, B.left), iy = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
     if (ix > 2 && iy > 2) bad.push(`buttons overlap: "${words(a)}" (${where(a)}) and "${words(b)}" (${where(b)}) by ${Math.round(ix)}x${Math.round(iy)}`);
   }
+  // words lying across a button: a line of words with nothing under it set over something to press, as the walk's keys'
+  // lines over Get out on a phone (the walk's review, December 2026). The prompt's own part to tap (#gp-main) is a button
+  // here though it is not one in the markup
+  const ctl = act.concat([...shown].filter(e => e.id === 'gp-main' && onTop(e.parentElement || e)));
+  for (const e of shown) {
+    const tr = textRect(e);
+    if (!tr) continue;
+    for (const k of ctl) {
+      if (k.contains(e) || e.contains(k)) continue;
+      const K = k.getBoundingClientRect(), ix = Math.min(tr.right, K.right) - Math.max(tr.left, K.left), iy = Math.min(tr.bottom, K.bottom) - Math.max(tr.top, K.top);
+      if (ix > 4 && iy > 4) { bad.push(`words over a button: "${words(e)}" (${where(e)}) across "${words(k)}" (${where(k)}) by ${Math.round(ix)}x${Math.round(iy)}`); break; }
+    }
+  }
   // photo mode (issue 147): the frame is the photograph's. What the camera's controls paint over is held to a share of
   // the frame (a fifth on a desktop, a quarter on a phone with the lens's settings out, a sixteenth with them put
   // away), and none of it lies over the middle of the frame (the centre cell of the thirds), where the subject stands
@@ -240,6 +253,6 @@ const setWords = n => { const s = document.getElementById('game-stage'); s.class
   fs.writeFileSync(`${out}/report.json`, JSON.stringify(report, null, 1));
   const warns = [...new Set(report.flatMap(r => r.warn.map(x => x.replace(/ \(.*/, ''))))];
   if (warns.length) console.log(`(small words: ${warns.slice(0, 8).join('; ')})`);
-  console.log(fails ? `FAIL ${fails} of ${checked} screens do not fit (${out}/report.json)` : `ok   all ${checked} screens fit: words in their boxes and on the screen, no button over another`);
+  console.log(fails ? `FAIL ${fails} of ${checked} screens do not fit (${out}/report.json)` : `ok   all ${checked} screens fit: words in their boxes and on the screen, no button over another, no words across a button`);
   process.exit(fails ? 1 : 0);
 })();

@@ -332,6 +332,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     if (s.step) fail('the walk opened before who you play was chosen');
     else if (s.screen !== 'who') fail(`Walk Shibuya, pressed before who you play is chosen, did not bring who you play up (on "${s.screen}")`);
     else ok('the walk waits for who you play, on a screen of its own, as the story does');
+    await p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || !(a.animationName || '').startsWith('gt-')), null, { timeout: 8000, polling: 100 }).catch(() => {}); // (the screen faded in: its still was taken mid-fade, the street alone)
     await shot('1-who');
     await press('#gt-who .gt-who-row [data-c="M"]'); await p.waitForTimeout(800);
     await press('#gt-who-go'); await until(stepUp);
@@ -754,7 +755,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         g.setClock(g.clock.y, g.clock.m, g.clock.d, 10 * 60); for (let i = 0; i < 4; i++) g.frame(0.05);
         const h = S.haunt(); if (h.id !== 'hachiko' || h.x == null) return { why: `at 10:00 her place is ${h.id}` };
         g.spawn([h.x + 1.2 * Math.sin(h.h), h.y + 1.2 * Math.cos(h.h)], undefined, [h.x, h.y]);
-        for (let i = 0, w0 = Date.now(); Date.now() - w0 < 120000; i++) { g.frame(0.05); S.update(0.05); if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await new Promise(q => setTimeout(q, 25)); if (S.where() && i > 40) break; }
+        for (let i = 0, w0 = Date.now(); Date.now() - w0 < 120000; i++) { g.frame(0.05); S.update(0.05); if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await new Promise(q => setTimeout(q, 25)); if (S.where() && i > 40 && S.cat && S.cat.ready) break; } // (and her model come: on a phone's tier it comes after she is placed, and the hand is offered once it has, walk review December 2026)
         if (!S.where()) return { why: `she was not made at Hachiko's plinth (${JSON.stringify(S.state())})` };
         const a = g.currentAction(); if (!a || !/hold out a hand/i.test(a.text)) return { why: `beside her nothing offers a hand (${a ? a.text : 'nothing'})` };
         g.interact(); for (let i = 0; i < 80; i++) { g.frame(0.05); S.update(0.05); if (i % 10 === 9) await new Promise(q => setTimeout(q, 15)); }
@@ -942,7 +943,15 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           else ok('a returning visit with Oda\'s story under way: the incident plays again, and the corner leads to her');
           // (the man's character comes too, then the page's own frames set him off and carry him to her)
           await p.waitForFunction(() => window.__game.walkLine().ph !== 'wait', null, { timeout: 600000, polling: 250 }).catch(() => {});
-          await p.waitForFunction(() => /down|up/.test(window.__game.walkLine().ph), null, { timeout: 600000, polling: 250 }).catch(() => {}); // (the line goes by the page's own frames: seconds each on a software renderer)
+          // (the line goes by the page's own frames: seconds each on a software renderer. At the blue hour's crowd on a desktop's
+          // page ten minutes ran out with him 2.8 m from her and still closing: waited on while he gains on her, up to 30 min)
+          for (let t0 = Date.now(), best = Infinity; Date.now() - t0 < 1800000;) {
+            if (await p.waitForFunction(() => /down|up/.test(window.__game.walkLine().ph), null, { timeout: 120000, polling: 250 }).then(() => true, () => false)) break;
+            // (on while it moves on: in its calm the control's seconds count up, and once he comes he gains on her. A page
+            // so slow that its calm outlasted one wait read as no progress and the line was given up, 8 s into control)
+            const at = await p.evaluate(() => { const l = window.__game.walkLine(), n = window.__game.npcById('nagi'); return l && l.man && n ? Math.hypot(l.man[0] - n.x, l.man[1] - n.y) - (l.ph === 'wait' ? l.ctl : 0) : null; }).catch(() => null);
+            if (at == null || at > best - 0.05) break; best = at;
+          }
           const l = await line();
           // (not in the first calm of control, and a man running: issue 229)
           if (l.startedAt == null || l.startedAt < 24.9) fail(`the walk's line began ${l.startedAt} s into control, inside its calm of 25 s`);
@@ -1337,7 +1346,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           else if (cl === 'BOTH') fail('Your car: two guides to it at once, its mark over it and the corner\'s line');
           else ok(`Your car: ${cl}`);
         }
-        await p.evaluate(() => { const g = window.__game, s = g.myCar().D.st; g.cam.yaw = Math.atan2(s.x - g.player.x, s.y - g.player.y); for (let i = 0; i < 6; i++) g.frame(0.05); }); // (the still looks at it)
+        await p.evaluate(() => { const g = window.__game, s = g.myCar().D.st; g.cam.yaw = Math.atan2(s.x - g.player.x, s.y - g.player.y); for (let i = 0; i < 80; i++) g.frame(0.05); }); // (the still looks at it, the camera settled: turned at once it lands in the wall behind you and eases out over seconds, and a phone's still was your jacket)
         await p.waitForTimeout(1500);
         await shot('7b-car-called');
       }
