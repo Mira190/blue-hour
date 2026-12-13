@@ -797,7 +797,7 @@
   "serve": true,
   "timeout": 900,
   "run": "tools/saloon_window.sh \"${TMPDIR:-/tmp}/mutant-saloon\"",
-  "expect": "FAIL saloon_window"
+  "expect": "FAIL saloon_window desktop: the windows [0-9.]+ times the steel"
  },
  {
   "name": "mem.shadow_colour",

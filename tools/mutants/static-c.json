@@ -620,5 +620,18 @@
     "new": "\"arena_probe_gone.js\": {"
    }
   ]
+ },
+ {
+  "name": "static.reach_sh",
+  "check": "static/reach",
+  "why": "a shell harness a target runs left out of its list: look's tools/saloon_window.sh and the measure it joins into the page, so a change to the measure kept look's pass and was never played (December 2026)",
+  "expect": "FAIL look runs tools/saloon_window.sh",
+  "edits": [
+   {
+    "file": "tools/check_cache.py",
+    "old": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/saloon_window.sh']",
+    "new": "'look': ['tools/look_check.js', 'tools/stop_near.js']"
+   }
+  ]
  }
 ]
