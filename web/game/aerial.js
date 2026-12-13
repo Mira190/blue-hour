@@ -321,6 +321,9 @@ void main() {
         x = W / 2 + ax / n * s; y = H / 2 - ay / n * s; out = true;
       }
       const hh = out ? 12 : half;
+      // (pointing the way from the screen's edge, its distance beside it: both kept on the screen and clear of the keys at
+      // its edge, where at 360 px the "203 m" ran off it under the View button, edges.js)
+      if (out && window.OEEdges) { const lab = sight.querySelector('b:last-of-type'), lw = lab ? lab.offsetWidth + 4 : 0, s = OEEdges.span(g.stage, y - hh, y + hh + 18); x = Math.max(s.l + hh + lw, Math.min(s.r - hh - lw, x)); }
       sight.style.transform = `translate(${(x - hh).toFixed(1)}px, ${(y - hh).toFixed(1)}px)`;
       sight.style.width = sight.style.height = `${(2 * hh).toFixed(1)}px`;
       sight.classList.toggle('out', out);

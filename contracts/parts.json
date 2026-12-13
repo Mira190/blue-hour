@@ -1015,7 +1015,8 @@
     "web/game/objective.js",
     "web/game/menus.js",
     "web/game/region.js",
-    "web/i18n.js"
+    "web/i18n.js",
+    "web/game/edges.js"
    ],
    "checks": [
     "story",
@@ -1026,6 +1027,10 @@
      "el",
      "open",
      "show"
+    ],
+    "OEEdges": [
+     "clampX",
+     "span"
     ],
     "OEFx": [],
     "OEGameHeights": [],

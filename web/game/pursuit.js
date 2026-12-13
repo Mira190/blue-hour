@@ -123,7 +123,7 @@ window.OEPursuit = (function () {
       if (sayT < 0) return;
       sayT -= dt;
       const a = typeof sayAt === 'function' ? sayAt() : sayAt, at = a ? ctx.project(a[0], a[1], a[2]) : null, on = sayT > 0 && !!at && !hide;
-      if (at) { const half = (el.offsetWidth || 200) / 2, sw = ctx.stage ? ctx.stage.clientWidth : innerWidth, x = clamp(at.x, half + 8, sw - half - 8); el.style.transform = `translate3d(${(x - half).toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translateY(-100%)`; }
+      if (at) { const half = (el.offsetWidth || 200) / 2, sw = ctx.stage ? ctx.stage.clientWidth : innerWidth, x = window.OEEdges ? OEEdges.clampX(ctx.stage, at.x, half, at.y - el.offsetHeight, at.y) : clamp(at.x, half + 8, sw - half - 8); el.style.transform = `translate3d(${(x - half).toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translateY(-100%)`; }
       el.style.opacity = on ? '1' : '0';
       if (sayT <= 0) sayT = -1;
     }
