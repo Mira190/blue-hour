@@ -45,6 +45,7 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
       base: ${{ steps.plan.outputs.base }}
       lastrun: ${{ steps.plan.outputs.lastrun }}
+      since: ${{ steps.plan.outputs.since }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,6 +77,9 @@ jobs:
               # a check whose pass the change since cannot reach, function by function, as a session's clone does. A run
               # that passed only after a rerun of its failed shards was a pass all the same, every attempt's shards' with it)
               echo "lastrun=$lastrun" >>"$GITHUB_OUTPUT"
+              # (and the commit of that pass, written into this run's result: what this run did not play rests on it,
+              # tools/remote_cover.py)
+              echo "since=$last" >>"$GITHUB_OUTPUT"
               echo "the branch's last pass, $last (run $lastrun): each shard judges its check by its pass there"
             fi
             plan=$(tools/check.sh --plan)
@@ -424,6 +428,7 @@ jobs:
           PLAN: ${{ needs.plan.result }}
           SHARD: ${{ needs.shard.result }}
           SHARDS: ${{ needs.plan.outputs.shards }}
+          SINCE: ${{ needs.plan.outputs.since }}
         run: |
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           mkdir out && cd out
@@ -434,6 +439,9 @@ jobs:
             echo "result: $verdict"
             echo "run: $run"
             echo "targets: $(echo "$SHARDS" | jq -r 'join(" ")' 2>/dev/null)"
+            # (the branch's pass this run played only what changed since: a target it did not play counts as covered
+            # only where that pass, or one behind it, played it; tools/remote_cover.py)
+            [ -n "$SINCE" ] && echo "since: $SINCE"
             for f in ../summaries/*/summary.txt; do [ -e "$f" ] && grep -v '^\.\.\. ' "$f"; done
             # (a shard that left no lines: cancelled, timed out, or its runner lost before the check began)
             for t in $(echo "$SHARDS" | jq -r '.[]' 2>/dev/null); do [ -e "../summaries/summary-$t/summary.txt" ] || echo "FAIL $t   (the shard left no result: see $run)"; done

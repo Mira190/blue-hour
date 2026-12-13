@@ -267,3 +267,12 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** the margins ledger (docs/CHECKS.md "Margins"): checks print `MEASURE` lines (`tools/measure.js`),
   `tools/mine_margins.py` keeps their history from main's runs and flags a measure within 5% of its limit or on both sides
   of it, with the merge that ate the room; static `margins` holds the alarm's rules. Counterexample: `static.margins`.
+
+### L37 A verdict that does not say what it judged is taken for more than it judged
+- **Cause:** the runners' stored result for a commit said `result: success` and listed the targets its run played, and
+  `tools/check.sh` read only the first line: a run that planned `static` alone (a branch pushed before its
+  `tools/check.sh`, everything since its last pass main's) was taken as a pass of `hold`, which the session's own routing
+  wanted.
+- **Bit:** crowd-colour-occluders at 99cdaebd, 12 December 2026 (found by the first-minute session).
+- **Enforced by:** the result names the pass it built on (`since:`), and `tools/check.sh` accepts it only for the targets
+  it or the passes behind it played (`tools/remote_cover.py`, static `cover`). Counterexample: `static.cover`.

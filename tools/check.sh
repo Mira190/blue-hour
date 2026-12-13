@@ -523,6 +523,14 @@ for x in j:
   git fetch -q origin "+refs/checks/$sha:refs/checks/$sha"
   git show "refs/checks/$sha:summary.txt" | tee "$OUT/summary.txt"
   echo "time: on the runners, $(( ($(date +%s) - t0 + 30) / 60 )) min of the wall"
+  # (a success counts for the targets this clone routed only where the run played them, or the branch's passes behind it:
+  # a branch pushed before its tools/check.sh ran had its push's run plan static alone, and its success was taken for
+  # hold as well, 12 December 2026; tools/remote_cover.py)
+  local uncovered
+  if head -1 "$OUT/summary.txt" | grep -qx 'result: success' && ! uncovered=$(python3 tools/remote_cover.py "$sha" $want); then
+    echo "FAIL remote  the runners' result for ${sha:0:8} did not play $uncovered, which this change reaches here, and no pass of the branch behind it did: play it here (CHECK_REMOTE=0 tools/check.sh $uncovered), or commit again and run tools/check.sh before any push"
+    exit 1
+  fi
   if head -1 "$OUT/summary.txt" | grep -qx 'result: success'; then stamp; exit 0; fi
   head -1 "$OUT/summary.txt" | grep -qx 'result: cancelled' && echo "the run was cancelled: a newer push to $br replaced it; run tools/check.sh on the newest commit"
   exit 1
@@ -1350,6 +1358,7 @@ rm -rf "$OUT/keep"
     st type type_floor - '^FAIL' python3 tools/type_floor.py
     st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
     st margins margins - '^FAIL|Error' python3 tools/mine_margins.py unit   # (the margins ledger's alarm on made-up series, and docs/margins.json's flags said, not failed: docs/CHECKS.md "Margins")
+    st cover cover - '^FAIL|Error' python3 tools/remote_cover.py unit   # (a stored result of the runners counts only for the targets it, or a pass behind it, played)
     st seams seams - '^FAIL|Error' python3 tools/seams.py
     st mutants mutants - '^FAIL|Error' python3 tools/check_mutants.py --listed   # (every check has a counterexample that must make it fail, its anchors found once: docs/LEARNING.md)
     st cityvoice cityvoice "the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network" '^FAIL|Error' python3 tools/cityvoice_check.py
