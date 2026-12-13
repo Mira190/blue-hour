@@ -296,9 +296,11 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   failed on nothing, and passed again on the next run.
 - **Bit:** commissions_play's walk (the lens turned on a red crossing 324 times), bar_play's and shift_play's doors, purse_play's
   rest (the empty offer at a door, ride3 and walk4 on train-3, December 2026); the same wait in sitdown_play, stage_play and
-  pastime_play, eighteen more waits of locals_play, walk_play, secrets_play and others.
+  pastime_play, eighteen more waits of locals_play, walk_play, secrets_play and others; and the waits that watch the world without
+  stepping it, for the walk's arrival or a shot to end: furnish_play read the room's button under the arrival (flat on a phone),
+  and fourteen more (story_play's lift shot, home_play, the stills' harnesses).
 - **Enforced by:** static `world_clock` (`tools/world_clock_check.py`): a waitForFunction or a loop bounded by the wall that
-  steps the world must be bounded in the world's seconds too (`tools/world_wait.js`: `worldWait`, `worldFor`, the game's
+  steps the world, or watches it (`.arriving()`, `cine.active`), must be bounded in the world's seconds too (`tools/world_wait.js`: `worldWait`, `worldFor`, the game's
   clock and what the harness stepped), the wall only a guard against a world that stopped. A wait for loading is the wall's,
   rightly, and says so (`wall-clock:` and the reason). A wait that ends unmet says the world's time and the wall's, and what
-  the world was still doing. Counterexample: `static.world_clock`.
+  the world was still doing. Counterexamples: `static.world_clock`, `static.world_clock_watch`.

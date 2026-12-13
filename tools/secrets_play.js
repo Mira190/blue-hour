@@ -47,7 +47,7 @@ const ok = m => console.log('ok  ', m);
   await p.waitForFunction(() => window.__game.player && window.__game.player.rig, null, { timeout: 400000 });
   await p.waitForTimeout(8000); await p.keyboard.press('Space'); await p.waitForTimeout(4000);
   const G = (fn, a) => p.evaluate(fn, a);
-  const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => {});
+  const ready = () => worldFor(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => {});
   const frames = (n = 8, dt = 0.05) => G(([n, dt]) => { for (let i = 0; i < n; i++) window.__game.frame(dt); }, [n, dt]);
   const still = async name => { if (!process.env.STILLS) return; await frames(12); await p.waitForTimeout(700); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 86 }); console.log('still', name); };
   await G(async () => { const g = window.__game; for (let i = 0; i < 300 && !(g.secrets && g.secrets.data); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); } });

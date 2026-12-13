@@ -6,6 +6,7 @@
 //   xvfb-run -a node tools/route_ui_shot.js sydney out_dir [WxH]   # llvmpipe; without xvfb-run, SwiftShader
 // Writes out_dir/<city>-routeui-{menu,off,asked}-<W>.png and prints the page's errors.
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
@@ -44,7 +45,7 @@ const [,, city = 'shibuya', outDir = '.', size = '1440x900'] = process.argv;
   });
   console.log(`route to ${to}`);
   // the HUD back in after the opening shot
-  await p.waitForFunction(() => { const g = window.__game; if (g.cine.active) g.cine.skip(); return !document.querySelector('.game-stage.cine, .game-stage.titled'); }, null, { timeout: 60000 });
+  await worldFor(p, () => { const g = window.__game; if (g.cine.active) g.cine.skip(); return !document.querySelector('.game-stage.cine, .game-stage.titled'); }, null, { timeout: 60000 });
   await p.waitForTimeout(1500);
   const cover = await p.evaluate(() => { const r = document.getElementById('gq-route').getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e && !e.closest('#gq-route') ? `${e.closest('[id]').id} (${e.tagName.toLowerCase()}.${e.className})` : ''; });
   if (cover) console.log(`the Show route button is covered by #${cover}`);

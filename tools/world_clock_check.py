@@ -6,7 +6,7 @@ world seconds in three times the wall's: bounded by the wall alone, it gives up 
 fails on nothing (commissions_play's walk, bar_play's and shift_play's doors, purse_play's rest; December 2026).
 
 So a waitForFunction() whose function, or a loop whose condition reads the wall (Date.now(), performance.now()), that steps
-the world (.frame( inside it) must also be bounded in the world's seconds: it counts what it stepped (a counter compared
+the world (.frame( inside it), or a waitForFunction that watches it (the walk's arrival, a shot: .arriving(), cine.active), must also be bounded in the world's seconds: it counts what it stepped (a counter compared
 in the condition or the function: `i < N`, `s < S`, `stepped`), or it uses tools/world_wait.js. A wait for loading (the page,
 a model, a picture) is the wall's, rightly, and steps nothing. A wait that is the wall's for a reason says so on its line or the line above with
 `wall-clock:` and the reason.
@@ -20,6 +20,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STEP = re.compile(r'\.frame\(\s*[\d.]')          # (g.frame(0.05): the world stepped; .frame(dt) of the game's own loop is not a harness's)
+# (and a wait that watches the world without stepping it: for the walk's arrival or a shot to end, which only the world's frames
+# end. furnish_play waited 90 s of the wall for !arriving() and read the button under it: flat on a phone, December 2026)
+WATCH = re.compile(r'\.arriving\(\)|cine\.active')
 WALL = re.compile(r'Date\.now\(\)|performance\.now\(\)|timeout\s*:')
 GAME = re.compile(r'\b(?:i|k|n|s|steps?|stepped|gs|gT|game[A-Za-z]*|world[A-Za-z]*)\s*(?:<|<=)\s*[\w.(]|worldWait|worldFor|world_wait|__wT|gameS')
 
@@ -84,12 +87,12 @@ def main():
         line = lambda at: src.count('\n', 0, at) + 1
         lineText = lambda at: '\n'.join(src.splitlines()[max(0, line(at) - 2):line(at)]) if src else ''  # (the line and the one above it)
         for at, text in calls(src, 'waitForFunction'):
-            if not STEP.search(text):
+            if not (STEP.search(text) or WATCH.search(text)):
                 continue
             n += 1
             if GAME.search(text) or 'wall-clock:' in lineText(at) or 'wall-clock:' in text:
                 continue
-            bad.append((rel, line(at), 'a waitForFunction that steps the world, bounded by its timeout on the wall alone'))
+            bad.append((rel, line(at), 'a waitForFunction that steps or watches the world, bounded by its timeout on the wall alone'))
         for at, cond, body in loops(src):
             if not STEP.search(body):
                 continue
