@@ -116,6 +116,7 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
         } else { await look('pause'); ok(`${screen} pause: open after ${BUDGET.pause} press, measured`); }
       });
     // the walk, from a first visit: the press, the walk's row, who you play, Set out
+    // (a first visit's way in, the office's call and all, as a player has it: walk-intro: played)
     if (process.env.ONLY !== 'slip') await way('walk', '', [press.first, ({ hit }) => hit('#gt-walk-go'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-walk-set'), ({ hit }) => hit('#gt-walk-set')], inWalk);
     // the file's slip under the goal, on its way in and out (docs/UX.md T6): sampled every 40 ms, it never comes over the
     // goal's box. Its way from above ran down through the goal, and three runs of the story caught it half way, at the
