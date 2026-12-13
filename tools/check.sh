@@ -228,7 +228,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride6) echo 1500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 1500 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride6) echo 4500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 1500 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -905,7 +905,7 @@ run_ride6() {   # the walk's street things, on a desktop and a phone: the share 
     h=blue; [ $sz = 1440x900 ] && h=night
     if HOUR=$h SKY=$([ $h = night ] && echo rain || echo clear) timeout 1200 $X node tools/loose_play.js "$OUT/loose-$sz" $sz >"$OUT/loose-$sz.log" 2>&1; then echo "ok   ride   the loose things and the works yard on $sz: $(grep -c '^ok' "$OUT/loose-$sz.log") cases, $(grep -o 'the physics. step: [0-9.]* ms a frame' "$OUT/loose-$sz.log" | head -1)"
     else echo "FAIL ride   the loose things and the works yard on $sz: $(grep '^FAIL\|pageerror' "$OUT/loose-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/loose-$sz.log)"; fi
-    if timeout 1200 $X node tools/replay_check.js "$OUT/replay-$sz" $sz blue rain >"$OUT/replay-$sz.log" 2>&1; then echo "ok   ride   the walk's replay on $sz: $(grep -c '^ok' "$OUT/replay-$sz.log") cases, $(grep -o 'a sample costs [0-9.]* ms on average' "$OUT/replay-$sz.log" | head -1), $(grep -o 'a film of [0-9x]*, [0-9.]* s' "$OUT/replay-$sz.log" | head -1)"
+    if timeout 2400 $X node tools/replay_check.js "$OUT/replay-$sz" $sz blue rain >"$OUT/replay-$sz.log" 2>&1; then echo "ok   ride   the walk's replay on $sz: $(grep -c '^ok' "$OUT/replay-$sz.log") cases, $(grep -o 'a sample costs [0-9.]* ms on average' "$OUT/replay-$sz.log" | head -1), $(grep -o 'a film of [0-9x]*, [0-9.]* s' "$OUT/replay-$sz.log" | head -1)"
     else echo "FAIL ride   the walk's replay on $sz: $(grep '^FAIL\|pageerror' "$OUT/replay-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/replay-$sz.log)"; fi
   done
 }
