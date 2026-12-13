@@ -721,6 +721,22 @@
   "expect": "FAIL arm"
  },
  {
+  "name": "roads.stray_car",
+  "check": "roads",
+  "why": "a walker in the Scramble's road beside a standing car given any way off, through the car: pressed against its box it walked on the spot and the car stood for it, the northern arm's runners' fault (stray_clear, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, 0.3, false) : carsOn(x0, y0, ox, oy, q.z))",
+    "new": "!(pass ? false : carsOn(x0, y0, ox, oy, q.z))"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "ONLY='4 car' xvfb-run -a node tools/stray_clear.js",
+  "expect": "its way off through a standing car"
+ },
+ {
   "name": "story.continue_film",
   "check": "story",
   "part": "story2",

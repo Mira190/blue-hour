@@ -1205,6 +1205,36 @@ The flow check's limit is now on the case's bound, not on chance: no walker of t
 road for more than `STRAY_RUN` seconds at a stretch. The total is still printed. `stray_clear` runs in the
 roads target. Its counterexample `roads.stray_shuffle` puts the shuffle back.
 
+Then the northern arm failed on the runners in three plays of five and never in eight plays here (34 s off the road, a
+car standing for it 18 s). The runners' trace placed the car: the walker had been set down against its back. Four
+faults in the way off, all about a car standing beside the walker:
+- A way was looked at every eighth of its length, so a car's corner within the first metre was missed. The way from
+  behind the car to the kerb grazed the corner, and the step's own gate (never a step deeper into a car's box) held it
+  there, walking on the spot.
+- A way counted as through a car wherever it lay within the room kept from one. Standing within that room already, as
+  anyone beside a car does, the walker had no way at all, and the second pass took any way, through the car itself.
+  The runners' T367.2,-975.1 and T375.5,-1015.9 were two such ways.
+- The fallback to a crossing's kerb judged the way to the kerb's middle and then sent the walker to a place to wait
+  behind it (`toGate`), whose way can run another line, past the car.
+- With none of these free, it took the nearest kerb anyway, through the car.
+
+The two held each other because the walker's way ran into the car: it pressed against the car's box, and the car stood
+for the person before it. Now a way is looked at every 0.4 m, and only a way deeper into a car's room than where the
+walker stands is a way through it. The last pass still refuses a way through a car's box as the step keeps it. With no
+straight way, the walker first takes a step of 1.5 or 3 m clear of the cars toward a place from which a pavement is
+reached, and looks again from there. The fallback judges the way it gives. With nothing free, the walker stands and
+looks again in half a second, as the traffic moves.
+
+So the walker gives way, by going round the car. Neither waits on the other any more: the car's own rule (after 3 s it
+asks the walker to give, `give`, and after 5 s it edges on) now meets a walker whose way leads away from it.
+
+`stray_clear` now also sets a walker down round the first car standing at each in-arm's line, at each eighth of a
+turn, 0.6 m off its box. The arm's light is held red, so the car stands for its own reason, and the walk is kept off.
+It fails a case whose way off runs through a standing car's box, as well as one not off the road in time. Before the
+fix the northern arm failed 5 of 8 of these in a run, one of them the runners' fault itself (40 s on the spot behind the car). The western arm (1) is not
+judged: no car came to stand at its line in two minutes of red. Its counterexample `roads.stray_car` gives the last
+pass any way again.
+
 ## A box only for a car its way out holds (December 2026)
 
 Roads failed on main at random with vehicles standing 150 s (a bus at 803, and on branches that touch no traffic), and
