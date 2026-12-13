@@ -87,7 +87,7 @@ def main():
                     a = al[name] * float(t.mean() / al["_tint:" + name].mean())
                     lo, hi = RANGE[name]
                     if not lo <= a <= hi:
-                        bad.append(f"cities/{city}/hero.py {name}: its tint {tuple(t)} gives {a:.2f} of the light back, outside {lo} to {hi}")
+                        bad.append(f"cities/{city}/hero.py {name}: its tint ({", ".join(f"{x:g}" for x in t)}) gives {a:.2f} of the light back, outside {lo} to {hi}")
         for name, a in al.items():
             if name.startswith("_"):
                 continue
