@@ -947,8 +947,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           // page ten minutes ran out with him 2.8 m from her and still closing: waited on while he gains on her, up to 30 min)
           for (let t0 = Date.now(), best = Infinity; Date.now() - t0 < 1800000;) {
             if (await p.waitForFunction(() => /down|up/.test(window.__game.walkLine().ph), null, { timeout: 120000, polling: 250 }).then(() => true, () => false)) break;
-            const gap = await p.evaluate(() => { const l = window.__game.walkLine(), n = window.__game.npcById('nagi'); return l && l.man && n ? Math.hypot(l.man[0] - n.x, l.man[1] - n.y) : null; }).catch(() => null);
-            if (gap == null || gap > best - 0.05) break; best = gap;
+            // (on while it moves on: in its calm the control's seconds count up, and once he comes he gains on her. A page
+            // so slow that its calm outlasted one wait read as no progress and the line was given up, 8 s into control)
+            const at = await p.evaluate(() => { const l = window.__game.walkLine(), n = window.__game.npcById('nagi'); return l && l.man && n ? Math.hypot(l.man[0] - n.x, l.man[1] - n.y) - (l.ph === 'wait' ? l.ctl : 0) : null; }).catch(() => null);
+            if (at == null || at > best - 0.05) break; best = at;
           }
           const l = await line();
           // (not in the first calm of control, and a man running: issue 229)
