@@ -4404,3 +4404,29 @@ Two runs before and two after, each with the host's bench (103 to 105 ms) and th
 error asked behind every frame's draws) reads 673. What is left above the steady frame: the first second after Play (the
 crowd placed round you and its walls, the far city's geometry, the guide's routes joining their pieces), and the player's
 car built at the story's order.
+
+### Which phone, and the steady frame (December 2026)
+
+The phone `tools/title_path.js` and `tools/play_minute.js` play is a CPU slowed until a fixed piece of script (the bench)
+takes 484 ms, four times this session machine's time. On it the story's frame is busy 130 to 150 ms at the median: about 7
+frames a second. The only real phone measured in this repository is the owner's iPhone, which played the episode at 21 to 32
+fps walking (31 to 48 ms a frame: the telemetry's `time` event, "The Stop's script" above). So the calibrated phone is a
+device three to four times slower than that iPhone: a slow Android. Work on the steady frame is judged by its relative cost
+(the game's simulate, the render's submission, draw calls), which holds whatever the device.
+
+The minute after Play on it, the medians of a frame: simulate about 50 ms, the render's submission about 45 ms, 229 draw
+calls. What was taken off it, each without a change to what is seen:
+
+- The scramble's and the squares' people stepped every frame, all of them; they step as the footways' walkers do (every
+  frame within 60 m, every 2nd or 4th farther off, out of the picture every 0.1 s), counted out on the road between steps
+  as the signals need. `plazaStep` 13.2 to about 10 s of the minute. At the Scramble most of them are within 60 m and in the
+  picture, so the frame's median moves little.
+- The collision world's `overlap()` asks a box's band once and passes a box over by its outline. 8.4 to 4.6 s of the
+  minute; the answers are the same query by query (`tools/overlap_same.js` against `overlapRef`, 1.7 million queries).
+- An instanced mesh with nobody in it set up its program and uniforms for nothing, in the frame and the shadow map: 82 of
+  428 draws set up at the Scramble. Skipped; the WebGL draws are the same 272.
+
+Together the simulate's median came to about 46 ms. Looked at and not done: a baked animation for the crowd (the 1,300
+bones and the 94 skinned draws are the near ring of whole people, kept as rigs; the far crowd is instanced far copies
+already); the static objects' matrices (most of the objects updated each frame are those rigs' bones); the traffic's step
+rate (by distance and sight already, and coarser steps jammed its junctions).
