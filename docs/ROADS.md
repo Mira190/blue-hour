@@ -939,6 +939,10 @@ Scramble at 6 m/s past its crossers and one stepped into its bonnet: ride_people
 which the traffic and a ride's driver both ask: in its way the gap, beside it out in the road the speed it may pass at,
 left in the driver's `st.pv`. `tools/ride_pass.js` (the `ride` target, ride1) sets you in the road a metre from where
 a coming ride's side will pass, every run: 1.6 m/s abeam of you, where the ride before passed at 10.
+A ride's driver also reads whoever stands beside its whole body (its box of people to ask takes in the car as well as
+its way ahead); the traffic's keeps the way's points and 4 m, as box-room's gate was measured with: given each car's
+body, every car in the Scramble's box crept for the crowd streaming past its back half and they stood in the box in
+turn (`tools/box_full.js` at 803, 13 December 2026).
 
 ## The one-way street north of Hachiko, and cars half way across (after issue 276)
 
