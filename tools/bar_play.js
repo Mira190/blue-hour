@@ -30,7 +30,7 @@ const ok = m => console.log('ok  ', m);
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--autoplay-policy=no-user-gesture-required'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
-  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('bar-once')) { sessionStorage.setItem('bar-once', '1'); localStorage.removeItem('bh.bar.v1'); localStorage.removeItem('bh.purse.v1'); } } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
+  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('bar-once')) { sessionStorage.setItem('bar-once', '1'); localStorage.removeItem('bh.bar.v1'); localStorage.removeItem('bh.purse.v1'); } } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
   const p = await ctx.newPage();
   await front.install(p); // (the rays that find a door's front read only what stands: tools/drawn_front.js)
   p.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300)));

@@ -68,7 +68,7 @@ function host() {
       const msg = document.getElementById('g-load-msg'), st = document.getElementById('g-load-stage'), l = document.getElementById('g-loader');
       if (l && !l.hidden) { const now = `${st ? st.textContent.trim() : ''} | ${msg ? msg.textContent.trim() : ''}`; if (now !== last) { window.__plate.push([performance.now(), now]); last = now; } }
       const t = document.getElementById('g-title');
-      if (t && !t.hidden && window.__titleAt == null) window.__titleAt = performance.now();
+      if (t && !t.hidden && window.__titleAt == null) { window.__titleAt = performance.now(); const g = window.__game, n = g && g.nav; window.__tiles = n && n.tiles ? [n.tiles[0], n.tiles[1], n.fineMs, g.crowd ? g.crowd.shutAsked : null] : null; }
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -93,7 +93,7 @@ function host() {
   await p.goto(`http://localhost:${PORT}/${process.env.Q || ''}`, { waitUntil: 'domcontentloaded', timeout: 300000 });
   await p.waitForFunction(() => window.__titleAt != null, null, { timeout: 2400000, polling: 500 });
   await p.waitForTimeout(1000);
-  const r = await p.evaluate(() => ({ title: window.__titleAt / 1000, plate: window.__plate.map(([t, v]) => [t / 1000, v]), gl: window.__gl.filter(g => g[0] < window.__titleAt).map(([t, ms, kind, k]) => [t / 1000, ms, kind, k]),
+  const r = await p.evaluate(() => ({ tiles: window.__tiles, title: window.__titleAt / 1000, plate: window.__plate.map(([t, v]) => [t / 1000, v]), gl: window.__gl.filter(g => g[0] < window.__titleAt).map(([t, ms, kind, k]) => [t / 1000, ms, kind, k]),
     marks: Object.fromEntries(['fetched', 'decoded', 'built', 'frame'].map(k => { const m = performance.getEntriesByName(`oe:${k}`, 'mark')[0]; return [k, m ? m.startTime / 1000 : null]; })) }));
   await b.close();
   if (sv) sv.close();
@@ -122,11 +122,17 @@ function host() {
   console.log('  the ten longest on the way:');
   for (const it of items.slice(0, 10)) console.log(`    ${it.s.toFixed(1).padStart(5)} s  ${it.kind.padEnd(8)} ${it.what.slice(0, 110)}${it.mb != null ? `  (${it.mb.toFixed(2)} MB)` : ''}${it.gl ? `  (WebGL ${it.gl.toFixed(1)} s of it)` : ''}`);
   if (errors.length) console.log(`  page errors: ${errors.slice(0, 3).join(' | ')}`);
-  if (out) fs.writeFileSync(out, JSON.stringify({ T, M, S, files, plate: r.plate, warm, items, gl: r.gl.length }, null, 1));
+  // (the walking surface's fine cells laid by the title, nav.js: the tiles under where the title's crowd stands, not those of
+  // every footway in its reach, which was 0.8 s of the warm-up while the crowd asked each line it was placed on of its walls)
+  if (r.tiles) console.log(`  the walking surface's fine cells laid by the title: ${r.tiles[0]} tiles of ${r.tiles[1]}, ${r.tiles[2].toFixed(0)} ms; footways walked against the walls ${r.tiles[3]}`);
+  if (out) fs.writeFileSync(out, JSON.stringify({ tiles: r.tiles, T, M, S, files, plate: r.plate, warm, items, gl: r.gl.length }, null, 1));
   let fail = false;
   const cond = `on ${process.env.NET || 'fast4g'} and CPU x${CPU.toFixed(1)} (bench ${hostMs.toFixed(0)} ms)`, waits = items.filter(it => it.kind === 'step' && /^Downloading\b/.test(it.what)).sort((x, y) => y.s - x.s), wait = waits[0];
   console.log(`  the build stood on a download ${wait ? `${wait.s.toFixed(1)} s at most (${wait.what.slice(0, 90)})` : 'never'}`);
   if (process.env.TITLE_MAX) require('./measure').measure(`title.${process.env.NET || 'fast4g'}.s`, T, +process.env.TITLE_MAX, 'max');
+  // (how many tiles the title lays goes with how long it takes, a tile under each walker placed: what is held is the cause,
+  // the crowd's footways walked against the walls here rather than read from the set-up's bake, none)
+  if (!r.tiles || r.tiles[3] == null || r.tiles[3] > 0) { console.log(`FAIL title: ${r.tiles && r.tiles[3] != null ? r.tiles[3] : 'no count of the'} footways walked against the walls before a phone's title, not read from the set-up's bake (game.js bakeIn 'shut'): the fine cells of every footway in the crowd's reach laid behind it`); fail = true; }
   if (process.env.TITLE_MAX && T > +process.env.TITLE_MAX) { console.log(`FAIL title: a phone's title took ${T.toFixed(1)} s ${cond} (TITLE_MAX ${process.env.TITLE_MAX})`); fail = true; }
   // (the megabytes to the first frame: what comes in behind it, the one you play among them, may land before the title on a
   // slower machine, and is not on the way)

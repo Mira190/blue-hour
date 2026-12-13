@@ -10,7 +10,7 @@ const [VW, VH] = size.split('x').map(Number), phone = VW < 600;
   for (const d of ['in', 'out']) fs.mkdirSync(`${dir}/${d}`, { recursive: true });
   const b = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
-  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); } catch (e) { /* blocked */ } }, process.env.TIER || 'high');
+  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-quality', t); } catch (e) { /* blocked */ } }, process.env.TIER || 'high');
   const p = await ctx.newPage();
   p.on('pageerror', e => console.log('pageerror', String(e).slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error') console.log('console:', m.text().slice(0, 200)); });

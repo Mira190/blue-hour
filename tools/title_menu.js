@@ -111,6 +111,7 @@ const ok = m => console.log(`ok   ${m}`);
       if (await step() || s.list.length < 2 || s.focus !== 'gt-walk-go') fail(`desk: Esc did not give the list back with the hand on the walk (${JSON.stringify(s)})`);
       else ok('desk: Esc gives the list back, the hand on the walk');
     } else {
+      // (a first visit's way in, the office's call and all, as a player has it: walk-intro: played)
       await hit('#gt-walk-go'); await p.waitForTimeout(1500);
       if (!(await step())) fail('touch: a tap on the walk did not open its step');
       else ok('touch: a tap on the walk opens its step');

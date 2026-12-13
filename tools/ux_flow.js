@@ -63,7 +63,10 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
       // (a press as the hand makes it: a key, a click, or a tap where the thing is on the screen)
       const hit = async sel => {
         // (waited for, up to 60 s: on a busy runner a screen that a press opens can take its time to come in, run on chip-face's walk1)
-        await p.waitForFunction(sel => [...document.querySelectorAll(sel)].some(x => x.offsetParent && !x.closest('[hidden]')), sel, { timeout: 60000, polling: 250 }).catch(() => {});
+        // (and on top where it is pressed, as the eye finds it: the way in's veil, held while the level comes in (game.js
+        // holdForLevel), lies over the street's buttons and takes the tap, and a press made under it was counted as one
+        // that did not open the pause, when the warm-up came a few seconds sooner, December 2026)
+        await p.waitForFunction(sel => [...document.querySelectorAll(sel)].some(x => { if (!x.offsetParent || x.closest('[hidden]')) return false; const b = x.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!t && (t === x || x.contains(t)); }), sel, { timeout: 60000, polling: 250 }).catch(() => {});
         const r = await p.evaluate(sel => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel);
         if (!r) { miss = `${sel} not on the screen at press ${n}`; return false; } // (the way in may have begun already: judged by done, below)
         if (touch) await p.touchscreen.tap(r.x, r.y); else await p.mouse.click(r.x, r.y);
@@ -116,6 +119,7 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
         } else { await look('pause'); ok(`${screen} pause: open after ${BUDGET.pause} press, measured`); }
       });
     // the walk, from a first visit: the press, the walk's row, who you play, Set out
+    // (a first visit's way in, the office's call and all, as a player has it: walk-intro: played)
     if (process.env.ONLY !== 'slip') await way('walk', '', [press.first, ({ hit }) => hit('#gt-walk-go'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-walk-set'), ({ hit }) => hit('#gt-walk-set')], inWalk);
     // the file's slip under the goal, on its way in and out (docs/UX.md T6): sampled every 40 ms, it never comes over the
     // goal's box. Its way from above ran down through the goal, and three runs of the story caught it half way, at the
