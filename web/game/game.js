@@ -1735,11 +1735,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     } }
   if (junctions.heads && junctions.heads.walkPosts) for (const q of junctions.heads.walkPosts) posts.add(q.x, q.y, q.z, 0.09, 'lamp'); // (a scramble's walk signals stand beside its crosswalks: walked round)
   // (is (x, y) in a carriageway, as the game draws the roads? nobody waits there)
-  // (and in a hero level, wherever its drawn carriageway is, as the traffic reads it (actors.js onRoadB): from the nearest
-  // piece's line alone, the Scramble's wide box had a hole 4 m from its kerb at 376,-996, a place to wait for the walk was
-  // given there, a car crossing 4>3 stood for the one waiting, and the walk waited for the box to clear: an all-red of 22.5 s
-  // and a cycle of 134 s, roads' flow on a runner, tools/junction_flow.js)
-  const onRoadQ = {}, onRoad = (x, y) => { if (nav.carriageway && nav.carriageway(x, y)) return true; const q = roadNet.nearD(x, y, 8, onRoadQ); return !!q && q.d < rwOf(roadNet.L[q.line]) / 2 + 0.3; }; // (nearD: nearest()'s answer without its lists, asked several times a person a frame)
+  const onRoadQ = {}, onRoad = (x, y) => { const q = roadNet.nearD(x, y, 8, onRoadQ); return !!q && q.d < rwOf(roadNet.L[q.line]) / 2 + 0.3; }; // (nearD: nearest()'s answer without its lists, asked several times a person a frame)
+  // (a scramble's own crowd's road: that, and in a hero level wherever its drawn carriageway is, as the traffic reads it
+  // (actors.js onRoadB), so that no place to wait or stand is given in it. From the nearest piece's line alone the
+  // Scramble's wide box had a hole 4 m from its kerb at 376,-996, a place to wait for the walk was given there, a car
+  // crossing 4>3 stood for the one waiting, and the walk waited for the box to clear: an all-red of 22.5 s and a cycle of
+  // 134 s, roads' flow on a runner, tools/junction_flow.js. Not in onRoad itself: there every reader of the crowd's road
+  // took the drawn carriageway too, and the footways' walkers by the western arm were counted in the road, 0.6 at a time
+  // against 0.5)
+  const standRoad = (x, y) => onRoad(x, y) || !!(nav.carriageway && nav.carriageway(x, y));
   // the crowd waits at the kerb for the walk signal where its footways cross a junction's roads
   // (and where a footway steps onto a road with no crossing marked, the crowd looks for a gap in the traffic:
   // road says what is carriageway, zebra where a zebra's stripes are, the cars giving way there instead)
@@ -1758,7 +1762,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // every way at once (actors.js plazas), and more of it on the footways round them
   { const S = junctions.J.filter(j => j.scramble && j.spans && j.spans.length);
     if (S.length) {
-      crowd.plazas = S.map(j => { const a = j.arms.find(q => q.in) || j.arms[0]; return (j.plaza = { j, x: j.x, y: j.y, spans: j.spans, weight: j.mapped3 ? 8 : 1, road: onRoad, walk: () => junctions.walk(a), left: () => junctions.walkLeft(a) }); });
+      crowd.plazas = S.map(j => { const a = j.arms.find(q => q.in) || j.arms[0]; return (j.plaza = { j, x: j.x, y: j.y, spans: j.spans, weight: j.mapped3 ? 8 : 1, road: standRoad, walk: () => junctions.walk(a), left: () => junctions.walkLeft(a) }); });
       // (the share by each one's weight, as the plazas' is: the landmark's crossing, Shibuya's, gathers a fifth of the
       // crowd round it, five or six times the density of the map's footways on average, as the station's half a million a
       // day make it; split evenly, it had the same 3% as a side street's small scramble, and Hachiko's square stood empty)

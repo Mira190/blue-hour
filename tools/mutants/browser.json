@@ -1270,8 +1270,8 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "onRoad = (x, y) => { if (nav.carriageway && nav.carriageway(x, y)) return true; const q",
-    "new": "onRoad = (x, y) => { const q"
+    "old": "road: standRoad, walk: () => juncti",
+    "new": "road: onRoad, walk: () => juncti"
    }
   ],
   "serve": true,
