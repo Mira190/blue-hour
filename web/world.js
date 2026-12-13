@@ -3636,6 +3636,8 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     }
     return k;
   }
+  // the urged job to send next (class 0.5, the one asked for last first), or -1
+  function takeUrged() { let k = -1, ba = -Infinity, bs = Infinity; for (let i = 0; i < queue.length; i++) { const j = queue[i]; if (j.cls !== 0.5) continue; if (j.asked > ba || (j.asked === ba && j.seq < bs)) { k = i; ba = j.asked; bs = j.seq; } } return k; }
   function pump() {
     if (!queue.length) { pumping = false; return; }
     pumping = true;
@@ -3651,15 +3653,14 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       // larger a share of its frame)
       const k = Math.max(1, Math.min(8, (t0 - (lastSlot || t0)) / 50)); lastSlot = t0;
       let px = 0;
-      do { // (a slot sends one at least, and more while the texels and UP_MS last)
-        const job = queue.splice(take(), 1)[0];
-        try { job.renderer.initTexture(job.tex); } catch (e) { /* uploaded on its first draw instead */ }
-        px += texels(job.tex); upN++;
-        finish(job);
-      // (and the hero level's pictures (class 0) as the urged characters' (0.5): what the player stands in now. One a slot,
-      // with a slot at most every 250 ms on a busy page, SHIBUYA SKY's roof waited on 135 pictures at a picture a second
-      // on a machine four times slower, and its nine visitors' characters behind them stood undrawn for minutes, issue 327)
-      } while (queue.length && queue[take()].cls <= 0.5 && px + texels(queue[take()].tex) <= upTexels() * k && performance.now() - t0 < UP_MS * k);
+      const send = job => { try { job.renderer.initTexture(job.tex); } catch (e) { /* uploaded on its first draw instead */ } px += texels(job.tex); upN++; finish(job); };
+      send(queue.splice(take(), 1)[0]); // (a slot sends one at least, the first in the queue's order)
+      // (and then the urged (class 0.5), by the texels and UP_MS, whatever class stands first: a character someone in the view
+      // waits on goes up beside the hero levels' pictures, not after all of them. Behind SHIBUYA SKY's roof's 135, a picture
+      // a slot, its nine visitors stood undrawn for minutes on a machine four times slower, issue 327. The hero levels' own go
+      // a picture a slot as before: sent by the budget too, a level was ready whole at once and the story's Play drew nine
+      // programs new to the screen in one frame on a runner, over its cap of six)
+      for (let u = takeUrged(); u >= 0 && px + texels(queue[u].tex) <= upTexels() * k && performance.now() - t0 < UP_MS * k; u = takeUrged()) send(queue.splice(u, 1)[0]);
       upSlots++;
       requestAnimationFrame(pump); // (the next ones in another frame)
     });
