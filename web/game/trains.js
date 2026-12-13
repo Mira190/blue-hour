@@ -293,8 +293,8 @@ vec3 saloonAt( vec3 ro, vec3 rd, vec4 D ) {
   // the light falling off with depth, and the exposure. After dark the lit saloon is the brightest thing on a car's side,
   // brighter than its steel under the platform's lights (litBody), as a photograph from the platform has it. At 0.62 the
   // windows had come down to the steel's grey once the platform's light was on the steel, and a standing train read as
-  // unlit. At 1.35 they are 2.7 times the steel on a desktop and 1.8 times on a phone's lean tier, seen along the cars;
-  // tools/saloon_window.sh fails under 1.5
+  // unlit. At 1.35 they are 4.7 times the steel on a desktop and 2.75 times on a phone's lean tier, seen along the cars of
+  // a train standing at Shibuya; tools/saloon_window.sh fails under 3.0 and 2.0 (at 0.62: 2.19 and 1.27)
   return c * exp( -sN * 0.06 ) * S_EXPO;
 }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
