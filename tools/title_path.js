@@ -126,6 +126,7 @@ function host() {
   let fail = false;
   const cond = `on ${process.env.NET || 'fast4g'} and CPU x${CPU.toFixed(1)} (bench ${hostMs.toFixed(0)} ms)`, waits = items.filter(it => it.kind === 'step' && /^Downloading\b/.test(it.what)).sort((x, y) => y.s - x.s), wait = waits[0];
   console.log(`  the build stood on a download ${wait ? `${wait.s.toFixed(1)} s at most (${wait.what.slice(0, 90)})` : 'never'}`);
+  if (process.env.TITLE_MAX) require('./measure').measure(`title.${process.env.NET || 'fast4g'}.s`, T, +process.env.TITLE_MAX, 'max');
   if (process.env.TITLE_MAX && T > +process.env.TITLE_MAX) { console.log(`FAIL title: a phone's title took ${T.toFixed(1)} s ${cond} (TITLE_MAX ${process.env.TITLE_MAX})`); fail = true; }
   // (the megabytes to the first frame: what comes in behind it, the one you play among them, may land before the title on a
   // slower machine, and is not on the way)

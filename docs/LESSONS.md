@@ -258,3 +258,12 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** the coordinator's landing of fare-again, 12 December 2026, caught before the push.
 - **Enforced by:** practice: merge a named ref (`origin/<branch>` or a commit), never FETCH_HEAD after another fetch, and
   see the merge commit in `git log -1` before pushing.
+
+### L36 A measure that passes a hair inside its limit is a red waiting, and a pass says nothing of it
+- **Cause:** the checks report a verdict; a value at 109 of 110 passes as well as one at 50, and the ledger of failures
+  sees it only when it crosses. The guide's held-off way (111 of 110), a phone's title (61.8 of 60) and a roll's contrast
+  (4.1 against 4.5) each turned main red on 12 December 2026 after passing just inside the runs before.
+- **Bit:** guide4, mem and the roll, 12 December 2026.
+- **Enforced by:** the margins ledger (docs/CHECKS.md "Margins"): checks print `MEASURE` lines (`tools/measure.js`),
+  `tools/mine_margins.py` keeps their history from main's runs and flags a measure within 5% of its limit or on both sides
+  of it, with the merge that ate the room; static `margins` holds the alarm's rules. Counterexample: `static.margins`.
