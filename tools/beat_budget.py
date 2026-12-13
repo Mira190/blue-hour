@@ -201,6 +201,9 @@ def main(a):
             if near:
                 print('near %s: %s (little room left: pay for it, or set the budget on purpose)' % (n, '; '.join(near)))
             for k in GATED:
+                if k in got[n] and k in b:
+                    print('MEASURE %s.%s.%s %s %s max' % (dev, n, k, got[n][k][0], b[k]))  # (the margins ledger: tools/measure.js)
+            for k in GATED:
                 if k in got[n] and k in b and got[n][k][0] > b[k]:
                     over.append('%s %s over %s at %s' % (NAMES[k], fmt(k, got[n][k][0]), fmt(k, b[k]), got[n][k][1]))
             if over:

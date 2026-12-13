@@ -55,7 +55,7 @@ window.OEPursuit = (function () {
   // sure; pulled up within BUMPER m of it at a stop, a little; out of sight (or
   // beyond FAR m) for UNSEEN s it is gone. Suspicion rises at RISE a second at the edge of BUMPER, more inside it; a red run
   // behind it adds RED; it falls at FALL a second while you hang back. A trip of TRIP m by road, to a place the map names
-  const TAIL = { close: 15, bumper: 5, gap: 1.5, tight: 0.7, unseen: [15, 12, 9], far: [130, 115, 95], rise: [0.09, 0.12, 0.15], inside: [0.22, 0.28, 0.35], still: 0.03, fall: 0.06, red: 0.35, trip: [380, 1400], reveal: 16, see: 75 };
+  const TAIL = { close: 15, bumper: 1.5, gap: 1.5, tight: 0.7, unseen: [15, 12, 9], far: [130, 115, 95], rise: [0.09, 0.12, 0.15], inside: [0.22, 0.28, 0.35], still: 0.03, fall: 0.06, red: 0.35, trip: [380, 1400], reveal: 16, see: 75 };
   // the snatch: the cyclist's pace by tier (m/s; a city bicycle ridden hard is 6 to 8), out of sight UNSEEN s or beyond FAR
   // m and they are gone, as after LIMIT s; caught within REACH m beside or ahead of them by car (FOOT on foot, at a crawl
   // of theirs), rammed within RAM m of your car's body at speed
@@ -246,13 +246,16 @@ window.OEPursuit = (function () {
     // phone rang for nothing, or a tail began nothing: the phone's runs of 11 December)
     function wayFrom(from, trip, awayFrom) {
       const mid = (trip[0] + trip[1]) / 2 / 1.3;
+      // (ahead of it first: a place behind it is reached round a block or two, its way twice its straight line and more, and
+      // ten such tried for a taxi found no way of a short trip's length six taxis running, the check's run of 11 December)
+      const hx = from.h != null ? Math.sin(from.h) : 0, hy = from.h != null ? Math.cos(from.h) : 0;
       const list = (ctx.places(from.x, from.y) || []).map(d => ({ d, line: Math.hypot(d.at[0] - from.x, d.at[1] - from.y) }))
         .filter(q => q.line <= trip[1])
-        .map(q => Object.assign(q, { score: awayFrom ? -Math.hypot(q.d.at[0] - awayFrom.x, q.d.at[1] - awayFrom.y) : Math.abs(q.line - mid) + Math.random() * 40 }));
+        .map(q => Object.assign(q, { score: awayFrom ? -Math.hypot(q.d.at[0] - awayFrom.x, q.d.at[1] - awayFrom.y) : Math.abs(q.line - mid) + Math.random() * 40 + (1 - ((q.d.at[0] - from.x) * hx + (q.d.at[1] - from.y) * hy) / Math.max(1, q.line)) * mid * 0.6 }));
       list.sort((a, b) => a.score - b.score);
       let tries = 0;
       for (const q of list) {
-        if (++tries > 10) break; // (a search by road each: a few, never every place the map names, in one frame)
+        if (++tries > 14) break; // (a search by road each: a few, never every place the map names, in one frame)
         const rt = ctx.route(from, q.d.at[0], q.d.at[1]);
         if (rt && rt.pts && rt.pts.length > 1 && rt.len >= trip[0] && rt.len <= trip[1]) return { rt, dest: q.d };
       }
@@ -292,14 +295,21 @@ window.OEPursuit = (function () {
     }
     // a way from where a traffic car is, as it faces: the trip asked, else any within reason (a phone's district has fewer
     // places a trip's length off)
-    const WIDE = [150, 2500];
-    const wayOf = c => { const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z }; return wayFrom(from, TAIL.trip, null) || wayFrom(from, WIDE, null); };
+    // a tailed taxi's way: a trip of TAIL's length and no other. (A fallback to any way up to 2.5 km, for a taxi with none of
+    // that length, took a tail 2.1 km, out of the hero level and past the check's ten minutes: main's run 1626.) Answered,
+    // the place it rang for is tried first, from where the taxi has got to since
+    const wayOf = (c, dest = null) => {
+      const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z, h: c.h };
+      if (dest) { const rt = ctx.route(from, dest.at[0], dest.at[1]); if (rt && rt.pts && rt.pts.length > 1 && rt.len >= TAIL.trip[0] * 0.7 && rt.len <= TAIL.trip[1]) return { rt, dest }; }
+      return wayFrom(from, TAIL.trip, null);
+    };
     function ringFor(c, who = null) {
       // (never rung for a taxi that can go nowhere: answered, it began nothing, the phone's run of 11 December)
-      if (!wayOf(c)) { ev('noway'); offerT = 3; return false; }
+      const way = wayOf(c);
+      if (!way) { ev('noway'); offerT = 3; return false; }
       const min = ctx.minute(), due = CLIENTS.filter(q => within(min, q.from, q.to));
       const cl = who ? CLIENTS.find(q => q.id === who) : pick(due.filter(q => !(book.clients[q.id] || {}).done).length ? due.filter(q => !(book.clients[q.id] || {}).done) : due);
-      ring = { c, client: cl || CLIENTS[2], t: OFFER.hold, C: null, warm: false };
+      ring = { c, client: cl || CLIENTS[2], t: OFFER.hold, C: null, warm: false, dest: way.dest };
       // the taxi's own model made now, while the phone rings, hidden and compiled: a car is drawn whole or not at all (world.js
       // gate, issue 241), and one made as you said yes stood invisible under its driver and passenger for the seconds its
       // programs took to link (the stills of 6 December)
@@ -325,13 +335,13 @@ window.OEPursuit = (function () {
       st.phase = 'call';
       ctx.ask(who, lines, [{ text: OEI18n.t('pursuit.choice.follow'), id: 'yes' }, { text: OEI18n.t('pursuit.choice.no'), id: 'no' }], ch => {
         if (!ch || ch.id !== 'yes') { if (r.C) r.C.dispose(); st.phase = 'off'; ev('declined'); offerT = OFFER.every[1]; return; }
-        if (!startTail(c, r.client, r.C)) { if (r.C) r.C.dispose(); st.phase = 'off'; ctx.toast(T('tail.gone_before')); offerT = OFFER.every[0]; }
+        if (!startTail(c, r.client, r.C, r.dest)) { if (r.C) r.C.dispose(); st.phase = 'off'; ctx.toast(T('tail.gone_before')); offerT = OFFER.every[0]; }
       });
     }
-    function startTail(c, client, made = null) {
+    function startTail(c, client, made = null, dest = null) {
       if (job || !c || c.line < 0) return false;
-      const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z };
-      const way = wayOf(c);
+      const from = { line: c.line, s: c.s, dir: c.dir, v: Math.max(0, c.v), x: c.x, y: c.y, z: c.z, h: c.h };
+      const way = wayOf(c, dest);
       if (!way) { ev('noway'); return false; }
       const C = made || ctx.car('Car_Taxi', c.hex);
       C.group.visible = true;
@@ -357,6 +367,7 @@ window.OEPursuit = (function () {
       const d = Math.hypot(s.x - me.x, s.y - me.y); st.d = d;
       const seen = inSight(s.x, s.y, s.z + 1.2, job.far);
       if (seen) { job.seenT += dt; st.lostT = Math.max(0, st.lostT - dt * 3); } else st.lostT += dt;
+      st.blind = seen || !ctx.blind ? '' : ctx.blind(s.x, s.y, s.z + 1.2, eye(me)); // (why not, for the checks' lines)
       st.inSight = job.seenT / Math.max(0.01, job.allT);
       // suspicion: close behind it as it moves, more on its bumper; close at a stop only a little (a queue at a light
       // puts anyone behind it); hanging back lets it go
@@ -367,9 +378,12 @@ window.OEPursuit = (function () {
       // (and only behind it, going its way: a taxi turned back on a new way round a jam, driving past you head on, is not
       // being followed; read so, it was 'on your bumper' as it passed, the phone's run of 11 December)
       const behind = me.mode === 'car' && ((me.x - s.x) * Math.sin(s.h) + (me.y - s.y) * Math.cos(s.h)) < 0 && Math.cos(ang(me.h - s.h)) > 0.5;
+      // (its bumper is the gap between the two cars' ends, not their middles: 5 m from middle to middle is under a car's length
+      // and a gap, and a car pulled up 0.9 m from its bumper through two minutes of a queue was never on it, a runner's 11 December)
+      const ends = d - (me.half || 2.3) - (o.C.half || 2.3);
       if (!behind) st.sus -= TAIL.fall * dt;
-      else if (!moving) { if (d < TAIL.bumper) st.sus += TAIL.still * dt; } // (stood in a queue or at a light, anyone is behind someone: only pulled up on its bumper does it count; a jam's 40 s at 13 m filled the meter)
-      else if (gapT < TAIL.tight || d < TAIL.bumper) st.sus += TAIL.inside[T2] * dt;
+      else if (!moving) { if (ends < TAIL.bumper) st.sus += TAIL.still * dt; } // (stood in a queue or at a light, anyone is behind someone: only pulled up on its bumper does it count; a jam's 40 s at 13 m filled the meter)
+      else if (gapT < TAIL.tight || ends < TAIL.bumper) st.sus += TAIL.inside[T2] * dt;
       else if (gapT < TAIL.gap) st.sus += TAIL.rise[T2] * (1 - (gapT - TAIL.tight) / (TAIL.gap - TAIL.tight)) * dt;
       else st.sus -= TAIL.fall * dt;
       st.sus = clamp(st.sus, 0, 1); st.peak = Math.max(st.peak, st.sus);
@@ -666,7 +680,7 @@ window.OEPursuit = (function () {
         if (p.line < 0 && !p.pz) continue;
         if (Math.abs(p.x - s.x) > 4 || Math.abs(p.y - s.y) > 4 || Math.abs(p.z - s.z) > 2) continue;
         const dx = p.x - s.x, dy = p.y - s.y, a = dx * fx + dy * fy, b = -dx * fy + dy * fx;
-        if (Math.abs(a) < C.half - 0.1 && Math.abs(b) < C.hw - 0.05) { st.through = (st.through || 0) + 1; ev('through', { at: [+p.x.toFixed(1), +p.y.toFixed(1)], v: +s.v.toFixed(1) }); return; }
+        if (Math.abs(a) < C.half - 0.1 && Math.abs(b) < C.hw - 0.05) { st.through = (st.through || 0) + 1; ev('through', { at: [+p.x.toFixed(1), +p.y.toFixed(1)], v: +s.v.toFixed(1), a: +a.toFixed(1), b: +b.toFixed(1), who: `${p.line >= 0 ? 'line ' + p.line : 'off'}${p.pz ? ' pz' : ''}${p.cross ? ' crossing' : ''}${p.wait ? ' waiting' : ''} v ${(+(p.v || p.speed || 0)).toFixed(1)}`, why: `${s.intent || ''} ${s.junction || ''}`.trim() }); return; }
       }
     }
 

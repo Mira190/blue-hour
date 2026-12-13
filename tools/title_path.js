@@ -132,6 +132,7 @@ function host() {
   // (how many tiles the title lays goes with how long it takes, a tile under each walker placed: what is held is the cause,
   // the crowd's footways walked against the walls here rather than read from the set-up's bake, none)
   if (!r.tiles || r.tiles[3] == null || r.tiles[3] > 0) { console.log(`FAIL title: ${r.tiles && r.tiles[3] != null ? r.tiles[3] : 'no count of the'} footways walked against the walls before a phone's title, not read from the set-up's bake (game.js bakeIn 'shut'): the fine cells of every footway in the crowd's reach laid behind it`); fail = true; }
+  if (process.env.TITLE_MAX) require('./measure').measure(`title.${process.env.NET || 'fast4g'}.s`, T, +process.env.TITLE_MAX, 'max');
   if (process.env.TITLE_MAX && T > +process.env.TITLE_MAX) { console.log(`FAIL title: a phone's title took ${T.toFixed(1)} s ${cond} (TITLE_MAX ${process.env.TITLE_MAX})`); fail = true; }
   // (the megabytes to the first frame: what comes in behind it, the one you play among them, may land before the title on a
   // slower machine, and is not on the way)

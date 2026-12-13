@@ -754,6 +754,17 @@ machine's memory with another. The limit is the account's: twenty jobs at once o
 change's run is thirteen jobs, and main's full tier twenty-eight at its start, so sessions landing together queue for
 runners; the queue is GitHub's and is shown in the run.
 
+**A stored result counts only for what it played (12 December 2026).** The runners' verdict under
+`refs/checks/<commit>` names the targets its run played (`targets:`) and, where it played only what changed since the
+branch's last pass, that pass's commit (`since:`). A branch pushed before its `tools/check.sh` ran had its push's run plan
+`static` alone (what changed since its pass at 59a0deff was main's merged in), and `tools/check.sh`, which routed `hold`
+from its own passes, found the stored success and took it for hold as well: hold had been played at 59a0deff, but nothing
+said so, and a run that skipped a target for any other reason would have read as green the same way. Now
+`tools/check.sh` accepts a success only for the targets the run, or a pass of the branch behind it along `since:`, played
+(a target the runners play in parts, each of its parts), and otherwise fails naming the targets not played
+(`tools/remote_cover.py`; static `cover`, counterexample `static.cover`). A result written before `since:` was recorded
+covers only what it played itself.
+
 ## Memory, by measure
 
 For what still plays here, a lane starts by the memory it will take, not by a count fixed at the start. Each check's
@@ -867,6 +878,44 @@ frames and its load order, and is where most of these came from. What was found,
 | `budget` and the story's beats, frame 7 (issue 151) | A still's count was begun by the harness before it asked for the still's frame and ended after it heard of it: a frame the play drew of itself in between (one in DRAW) was counted with it, twice the passes and triangles under one still's name, or the still's own frame was missed and two of the game's frames were sampled instead (`frames: 2`). And the sky's light taken afresh (world.js setSun, three.js's PMREMGenerator.fromScene: a cube of targets 256 x 256 and smaller) fell in whichever frame it fell in and was counted as that beat's cost | The count begins and ends inside the still's frame, round its own calls (`tools/story_play.js`, the frame's flush). The sky's refresh is counted as what it is: `sky_refresh` with its draws and triangles beside the frame's, not in them (`tools/beat_count.js`; `tools/sky_count.js` forces one inside a counted frame and fails unless it is counted apart) | Frame 7 played with one frame in five drawn: 3 of 20 stills with `frames: 2` | 64 of 64 stills of their own frame in two plays; a forced refresh, 32 draws, counted apart |
 | `guide1`, frame 4's lead to SKY's lift (main's checks, about three runs in eight) | Not the check: the walk. A level whose floor is its own (SKY's street lift hall, `hero[].floor`) was walked on at its floor grid's height, one value a 0.5 m cell taken at the cell's middle (`game.js` `heroCover`). Where a plank's step or a kerb crossed a cell, the whole cell took one side's height, and the guide stood 7 to 9 cm in the air on the other side, whenever the crowd put his way over such a cell | Each cell of such a level keeps the floor's upward triangles over it, and the height is read at the point itself (the grid's value only where no triangle is over it). `tools/floor_grid.js` compares the height walked on with a ray onto the drawn floor every 5 cm over the level's circle | 140 of 80,844 points (0.17%) more than 6 cm out, the worst 38.5 cm | none; the worst 0.0 cm |
 | `guide5`, `f6-lift-to-tanaka` by SKY's street lift (main's run 841, issue 284) | The check and the walk, each half. The check asked what was drawn under the guide with one ray at his point, and its first hit only: it fell into the 2 cm joint where Miyamasu's asphalt meets SKY's forecourt, onto the game's ground 6 cm under them, and past the plank's end under a wall's foot onto the foot's top. The walk read a level's floor within "a joint's width" of its triangles as a fiftieth of each triangle's size, not of a metre: several centimetres past a large one's edge | `tools/guide_way.js` and `tools/hero_seam.js` read what a paw rests on: the top nearest his height among every top down each ray of a footprint 2.5 cm round (two rings of sixteen in `hero_seam.js`); `game.js` `h.height` reads a joint's width as 2 cm. `node tools/hero_seam.js` walks every seam of the levels laid on the ground (`LINE=2 COARSE=0.5`: about half an hour on four cores) and fails where the walk stands on the air over what is drawn; where it is under something drawn with no solid of the walk's round it (a wall's foot), it lists the place apart |
+
+## Margins: a flake seen before it happens
+
+A ledger of passes and failures (docs/FAILURES.md) sees a measure only when it crosses its limit. Three of 12 December
+2026's reds on main were measures that had been sitting on theirs: the guide's way held off its leash at 111 of 110 m
+(guide4, f4), a phone's title at 61.8 of 60 s (mem), and a roll's contrast at 4.1 against 4.5. Each had passed a hair
+inside its limit the runs before, where nothing said so.
+
+**What runs.** A check that holds a value to a limit prints `MEASURE <name> <value> <limit> <max|min>` (`tools/measure.js`
+for the browser harnesses, a line of its own in `tools/beat_budget.py`); `tools/check.sh` copies every such line from the
+logs a target wrote while it played into its own output, as `MEASURE <target> <name> ...`, so that it is in the job's log
+on the runners. Measured from the start: a phone's title (`title.<net>.s`, mem), the guide's held-off way
+(`<lead>.heldOff`, guide), each beat's budgets on both tiers (`<tier>.<beat>.<count>`, budget1 to budget3 and the story),
+the least contrast of each kind of words on each ground (`<kind>|<ground>`, the legibility check), the queues that stood for
+good (`stood.<x>,<y>`, roads) and a scramble's crowd in its carriageway in the cars' turns (`<junction>.road_mean`,
+`.road_max`, roads). A new numeric check prints its line the same way.
+
+`tools/mine_margins.py` reads those lines from the logs of main's last runs that ended (40; GitHub's API, read only,
+cached beside the failure miner's) and writes `docs/margins.json` and `docs/MARGINS.md`: each measure's last values
+(20 kept, 10 judged) and its least headroom, how far inside its limit it ran as a share of the limit. A measure is
+flagged **near** when its least headroom is under 5% though it passed, and **crossing** when its values fall on both sides
+of the limit. A flag names what ate the room: the merges to main, between the two runs where the headroom fell most, that
+touched a file the target reads (its harness, and the page's files its pass ran: `tools/check_cache.py`'s reach map). That
+landing's session is the one to ask: pay for the room, or set the limit again on purpose.
+
+Static `margins` runs the alarm on made-up series (near, crossing, far, over every time, the fall) and fails on a wrong
+flag; it then says each flag of `docs/margins.json` as a `near` line, and does not fail on them: a margin is a warning to
+the session that owns it, not a red for everyone landing. Counterexample `static.margins` (the 5% taken to nothing).
+
+**Where it comes from** (ideas only; no code taken). SRE error budgets (Beyer, Jones, Petoff and Murphy, *Site
+Reliability Engineering*, O'Reilly 2016, "Embracing Risk"): the room left under a target is spent and watched, not only
+the breach. Statistical process control (Shewhart's control charts and the Western Electric rules, 1956): a run of points
+near a limit, or a trend towards it, is acted on before a point falls outside. Flaky-test research: Luo, Hariri, Eloussi
+and Marinov, "An Empirical Analysis of Flaky Tests" (FSE 2014), on timing and order as the commonest causes, and Memon
+et al., "Taming Google-Scale Continuous Testing" (ICSE-SEIP 2017), on reading a test's history rather than its last
+verdict; and near-miss reporting in aviation safety, where the miss is the signal before the accident. Adopted: a value
+and its limit from each check, a history of values rather than verdicts, a threshold of headroom, a flag for a series
+that straddles its limit, and an owner named for each flag.
 
 ## The set-up's bake (issue 194)
 
