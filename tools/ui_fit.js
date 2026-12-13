@@ -61,7 +61,12 @@ function audit() {
   // (laid in at a width it was not written down at, what a script placed over the picture where something in the world is
   // (a bark over a driver, the sight on the next gate: its own translate) stands where the game put it for the other width,
   // and is placed again at this one: not measured there. tools/ui_fit.js measures it at its own width; edges.js keeps it)
-  const moved = e => { if (!window.__recW || window.__recW === innerWidth) return false; for (let x = e; x && x !== stage; x = x.parentElement) if (x.style && /translate/.test(x.style.transform || '')) return true; return false; };
+  // (placed by a script for the width it was recorded at: a translate of its own or a parent's, or a length the script
+  // wrote on the stage as a custom property, the finder's toast at --finder-toast-top. At another width it is not where
+  // the page would put it, so it is left out there; at the width recorded it is checked)
+  const stageVars = [...stage.style].filter(k => k.startsWith('--'));
+  const varPlaced = e => { if (!stageVars.length) return false; const r0 = e.getBoundingClientRect(), keep = stageVars.map(k => [k, stage.style.getPropertyValue(k)]); keep.forEach(([k]) => stage.style.removeProperty(k)); const r1 = e.getBoundingClientRect(); keep.forEach(([k, v]) => stage.style.setProperty(k, v)); return Math.abs(r0.top - r1.top) + Math.abs(r0.left - r1.left) + Math.abs(r0.width - r1.width) > 1; };
+  const moved = e => { if (!window.__recW || window.__recW === innerWidth) return false; for (let x = e; x && x !== stage; x = x.parentElement) if (x.style && /translate/.test(x.style.transform || '')) return true; return varPlaced(e); };
   const shown = new Set(els.filter(e => seen(e) && !moved(e)));
   // is any of it the top thing on the screen at some point? (a card over the map's buttons hides them: not theirs to fit)
   const onTop = e => { const r = e.getBoundingClientRect(); const pts = [[0.5, 0.5], [0.15, 0.2], [0.85, 0.2], [0.15, 0.8], [0.85, 0.8]]; return pts.some(([a, b]) => { const x = r.left + r.width * a, y = r.top + r.height * b; if (x < 0 || y < 0 || x >= W || y >= H) return false; const t = document.elementFromPoint(x, y); return t && (t === e || e.contains(t)); }); };
@@ -104,9 +109,10 @@ function audit() {
   // buttons over buttons, and buttons off the screen
   const act = [...shown].filter(e => e.matches('button, a[href], input, select, textarea, [role=button], [role=radio], [role=tab], [tabindex]:not([tabindex="-1"])') && getComputedStyle(e).pointerEvents !== 'none' && onTop(e));
   for (const e of act) { const r = e.getBoundingClientRect(); if (r.left < -T || r.right > W + T || r.top < -T || r.bottom > H + T) { let inScroll = false; for (let x = e.parentElement; x && x !== stage; x = x.parentElement) if (scroller(getComputedStyle(x))) { inScroll = true; break; } if (!inScroll) bad.push(`button off the screen: "${words(e)}" (${where(e)})`); } }
-  // (what a sheet's content scrolls under: a bar stuck at the sheet's foot, solid, in the same scroller. It is passed by,
+  // (what a sheet's content scrolls under: a bar stuck at the sheet's foot, solid (its colour, or a fade that ends solid
+  // behind its buttons), in the same scroller. It is passed by,
   // not lain across, and the sheet's last row comes out over it at the scroll's end: the wardrobe's Done on a phone)
-  const barOf = x => { for (let y = x; y && y !== stage; y = y.parentElement) { const c = getComputedStyle(y); if (c.position === 'sticky') { const m = /rgba?\(([^)]+)\)/.exec(c.backgroundColor), al = m ? (m[1].split(',')[3] != null ? +m[1].split(',')[3] : 1) : 0; return al >= 0.9 ? y : null; } } return null; };
+  const barOf = x => { for (let y = x; y && y !== stage; y = y.parentElement) { const c = getComputedStyle(y); if (c.position === 'sticky') { const alpha = t => { const m = /rgba?\(([^)]+)\)/.exec(t || ''); return m ? (m[1].split(',')[3] != null ? +m[1].split(',')[3] : 1) : 0; }; const stops = (c.backgroundImage.match(/rgba?\([^)]+\)/g) || []); return Math.max(alpha(c.backgroundColor), stops.length ? alpha(stops[stops.length - 1]) : 0) >= 0.9 ? y : null; } } return null; };
   const scrollOf = x => { for (let y = x && x.parentElement; y && y !== stage; y = y.parentElement) if (/(auto|scroll)/.test(getComputedStyle(y).overflowY) && y.scrollHeight > y.clientHeight + 4) return y; return null; };
   const underBar = (a, b) => { for (const [p, q] of [[a, b], [b, a]]) { const bar = barOf(p); if (bar && !bar.contains(q) && scrollOf(bar) && scrollOf(bar) === scrollOf(q)) return true; } return false; };
   for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {

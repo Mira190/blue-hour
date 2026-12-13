@@ -1755,9 +1755,10 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         // the subject in its middle, story.css "a toast while the finder is up". A phone's 30 s step-help toast stood in the
         // finder's middle, over the very thing it turned the lens to, December 2026)
         // (below the lines where there is room above the shutter, as on a phone held upright, whose finder stands in the
-        // middle of a tall screen; else in their lower band, as on a desktop, whose lines come down near the bottom row)
+        // middle of a tall screen; else in their lower band, as on a desktop, whose lines come down near the bottom row; the floor
+        // is the top of what stands under the lines, the shutter, the camera and the roll's tally, issue 318)
         if (finder.classList.contains('on')) {
-          const r = finder.getBoundingClientRect(), g = ctx.stage.getBoundingClientRect(), sh = [shutter, camBtn].map(e => e.getBoundingClientRect()).filter(q => q.height > 4 && q.top > r.bottom - 40), floor = Math.min(g.bottom - 24, ...sh.map(q => q.top)), room = floor - r.bottom;
+          const r = finder.getBoundingClientRect(), g = ctx.stage.getBoundingClientRect(), sh = [shutter, camBtn, frames].map(e => e.getBoundingClientRect()).filter(q => q.height > 4 && q.top > r.bottom - 40), floor = Math.min(g.bottom - 24, ...sh.map(q => q.top)), room = floor - r.bottom;
           const top = room >= 90 ? `${Math.round(r.bottom - g.top + 10)}px` : 'auto', bottom = room >= 90 ? 'auto' : `${Math.round(g.bottom - r.bottom + 12)}px`, wide = `${Math.round(r.width)}px`, k = top + bottom + wide;
           if (k !== st.finderAt) { st.finderAt = k; ctx.stage.style.setProperty('--finder-toast-top', top); ctx.stage.style.setProperty('--finder-toast-bottom', bottom); ctx.stage.style.setProperty('--finder-w', wide); }
         }

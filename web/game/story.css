@@ -184,7 +184,7 @@
 #g-story-album .file li.struck span { text-decoration: line-through; text-decoration-color: var(--pen); text-decoration-thickness: 2px; color: rgba(42, 31, 22, 0.55); }
 @media (max-width: 640px) { #g-story-album .file { padding: 18px 18px 22px; } #g-story-album .file li { grid-template-columns: 1fr; gap: 0; font-size: 20px; } }
 /* ---- what the player said, written on to the file as it is said, in the file's own hand and pen (story.js filed) */
-#g-story-slip { position: absolute; top: max(18px, env(safe-area-inset-top)); right: 18px; z-index: 11; width: min(360px, calc(100% - 36px)); padding: 13px 16px 15px; color: #2b2118; background: #c8a877 linear-gradient(180deg, rgba(255, 244, 220, 0.16), rgba(60, 36, 12, 0.1)); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); transform: translateY(-140%) rotate(0.6deg); opacity: 0; transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.4s ease; pointer-events: none; }
+#g-story-slip { position: absolute; top: var(--g-edge-top, 64px); right: 18px; z-index: 11; width: min(360px, calc(100% - 36px)); padding: 13px 16px 15px; color: #2b2118; background: #c8a877 linear-gradient(180deg, rgba(255, 244, 220, 0.16), rgba(60, 36, 12, 0.1)); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); transform: translateY(-140%) rotate(0.6deg); opacity: 0; transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.4s ease; pointer-events: none; }
 #g-story-slip.on { transform: rotate(0.6deg); opacity: 1; }
 /* (under the goal it comes in and goes from the screen's side, at the height it stands at: from above, its way ran down
    through the goal's words, and three runs caught it half way, the goal over the slip, runs 835, 869 and 1042) */
@@ -422,7 +422,7 @@
 #g-story-album .row kbd { margin-left: 8px; padding: 2px 5px; border: 1px solid currentColor; border-radius: 2px; font: inherit; }
 /* (on a phone the roll is several screens long, and its way back was at the foot of it: opened from a question, or from
    the card of a player seen through, the way back to the question was a long scroll down. It stays at the foot of the screen) */
-@media (max-width: 640px) { #g-story-album .row { position: sticky; bottom: 0; z-index: 3; gap: 8px; margin: 0 -20px -28px; padding: 26px 20px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(6, 9, 18, 0), rgba(6, 9, 18, 0.94) 22px); } }
+@media (max-width: 640px) { #g-story-album .row { position: sticky; bottom: 0; z-index: 3; gap: 8px; margin: 0 -20px -28px; padding: 26px 20px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(6, 9, 18, 0), rgb(6, 9, 18) 22px); } }
 
 /* ---- the print in your hand after the shutter, and its postmark: struck on it as a stamp is cancelled */
 .pm { position: absolute; right: 4%; top: 6%; width: 46%; color: #f6f1e6; opacity: 0.82; transform: rotate(-11deg); filter: drop-shadow(0 0 1.5px rgba(4, 8, 18, 0.9)); pointer-events: none; } /* (struck in white: every picture on this roll is of the night, and black ink would not be read on it) */
@@ -2145,8 +2145,9 @@ html.bh-leave #g-menu { pointer-events: none; }
    stands at its edges on the walk (the corner, the touch keys, a slip, the prompt) is drawn over it or through it. One rule
    for every such sheet, so that a new piece of the edge needs no list of its own: the notebook's own list left out the
    corner, whose place and hour showed through by its Index, and the menu had none, the touch keys' Radio standing under its
-   Garage and Resume on a phone (tools/ui_fit.js, issue 318) */
-.game-stage:has(> :is(#g-menu, #g-book, #g-fit):not([hidden])) > :not(#game-gl, #g-menu, #g-book, #g-fit, #g-title, .g-toasts) { visibility: hidden !important; }
+   Garage and Resume on a phone (tools/ui_fit.js, issue 318). The story's own sheets are the same: the roll and the log
+   (opened with .on), and the credits; the roll's tally, a print still fading and the end's list showed through them */
+.game-stage:is(:has(> :is(#g-menu, #g-book, #g-fit, #g-credits):not([hidden])), :has(> :is(#g-story-album, #g-story-log).on)) > :not(#game-gl, #g-menu, #g-book, #g-fit, #g-credits, #g-story-album, #g-story-log, #g-title, .g-toasts) { visibility: hidden !important; }
 .g-fit { --fa: var(--amber, #ffcf8a); --fp: var(--paper, #f4efe6); position: absolute; z-index: 40; top: 0; right: 0; bottom: 0; width: min(440px, 40vw);
   display: grid; align-content: start; gap: 20px; padding: max(5vh, 28px) max(3vw, 24px, env(safe-area-inset-right, 0px)) max(4vh, 24px) clamp(28px, 3vw, 48px);
   overflow: auto; overscroll-behavior: contain; color: var(--fp);
@@ -2213,3 +2214,15 @@ html.bh-leave #g-menu { pointer-events: none; }
 /* the how-line said again (story.js stepTick): the line on the screen is brought up, not written twice */
 #g-story-goal.again em { animation: g-story-again 1.4s ease 2; }
 @keyframes g-story-again { 0%, 100% { color: inherit; text-shadow: none; } 35% { color: var(--amber, #ffcf8a); text-shadow: 0 0 12px rgba(255, 207, 138, 0.55); } }
+
+/* The action column on a phone (issue 318). What a thumb presses stands at the right edge, the camera (118 px at most)
+   over the shutter; the words that share the lower band with it (the camera's lesson, the chip, a notice) keep to the run
+   left of it, centred there, so at 360 none of them lies across Raise the Camera or Take the Picture. One token, so a word
+   set there later needs no reserve of its own: the lesson kept 88 px, the chip and the notices none. A notice keeps the
+   column only while the column stands: over the picture's top it has the width of the screen. */
+@media (pointer: coarse), (max-width: 640px) {
+  .game-stage.story { --g-act: calc(max(16px, env(safe-area-inset-right, 0px)) + 118px + 10px); --g-act-l: max(16px, env(safe-area-inset-left, 0px)); }
+  #g-story-teach { right: var(--g-act) !important; }
+  .game-stage.story #g-story-chip { left: var(--g-act-l); right: var(--g-act); transform: none; margin: 0 auto; width: max-content; max-width: calc(100% - var(--g-act-l) - var(--g-act)); }
+  .game-stage.story:is(:has(#g-story-cam.on:not(.up)), :has(#g-story-shutter.on)) #g-toasts { left: var(--g-act-l) !important; right: var(--g-act) !important; transform: none !important; width: auto !important; min-width: 0 !important; }
+}
