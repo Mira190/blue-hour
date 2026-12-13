@@ -1344,7 +1344,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           else if (cl === 'BOTH') fail('Your car: two guides to it at once, its mark over it and the corner\'s line');
           else ok(`Your car: ${cl}`);
         }
-        await p.evaluate(() => { const g = window.__game, s = g.myCar().D.st; g.cam.yaw = Math.atan2(s.x - g.player.x, s.y - g.player.y); for (let i = 0; i < 6; i++) g.frame(0.05); }); // (the still looks at it)
+        await p.evaluate(() => { const g = window.__game, s = g.myCar().D.st; g.cam.yaw = Math.atan2(s.x - g.player.x, s.y - g.player.y); for (let i = 0; i < 80; i++) g.frame(0.05); }); // (the still looks at it, the camera settled: turned at once it lands in the wall behind you and eases out over seconds, and a phone's still was your jacket)
         await p.waitForTimeout(1500);
         await shot('7b-car-called');
       }

@@ -1163,10 +1163,17 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
   #g-walk-acts i.car { width: 20px; height: 11px; }
   #g-walk-acts i.car::after { box-shadow: 11px 0 0 currentColor; }
   #g-walk-where .q { max-width: 22ch; font-size: 14px; }
-  #g-walk-told { top: 30%; width: calc(100% - 48px); }
+  #g-walk-told { top: 30%; width: calc(100% - 184px); } /* (centred clear of the corner's column of buttons at the right edge, 92 px: across Hour · sky · story at its full width) */
   #g-walk-keys { flex-direction: column; align-items: center; gap: 10px; width: calc(100% - 48px); white-space: normal; text-align: center; bottom: max(170px, calc(env(safe-area-inset-bottom) + 170px)); letter-spacing: 0.12em; }
   /* (at the wheel or the stick the right edge has the car's or the helicopter's buttons: the keys' lines keep to the left of them) */
+  /* (and on foot too, centred between: the Radio button stands at the right edge over the stick's line, and the line ran
+     under it; the walk's review on a phone, December 2026) */
+  .game-stage.walk #g-walk-keys { left: 24px; right: 92px; width: auto; transform: none; }
   .game-stage.walk:is(.at-car, .at-heli) #g-walk-keys { left: 24px; right: 92px; width: auto; transform: none; align-items: flex-start; text-align: left; }
+  /* (and they give way to a prompt: the prompt stands at 200 px over the foot and the keys' lines at 170, so the car's three
+     lines grew up over Get out and the tail lights, words with nothing under them across a button; the walk's review on a
+     phone, December 2026. The prompt is what to do then, and its words say it) */
+  .game-stage:has(#g-prompt:not([hidden])) #g-walk-keys { opacity: 0 !important; }
   .gt-walk-row { grid-template-columns: 1fr; gap: 8px; }
   .game-stage.story .gt-walk .eyebrow { margin-bottom: 10px; } /* (its own line over the rows: on a phone it ran into THE HOUR under it) */
 }
