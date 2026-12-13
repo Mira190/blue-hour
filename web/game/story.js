@@ -1757,13 +1757,23 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         // (below the lines where there is room above the shutter, as on a phone held upright, whose finder stands in the
         // middle of a tall screen; else in their lower band, as on a desktop, whose lines come down near the bottom row; the floor
         // is the top of what stands under the lines, the shutter, the camera and the roll's tally, issue 318)
-        // (and under the chip's place where it stands below the lines, shown or faded: it keeps its box when it fades, so the
-        // notice does not move as the chip comes and goes; a notice lay over IN THE FRAME, the review of issue 318)
+        // (the chip, said in the same band, yields to a notice there: it stands under the notice's foot where there is room
+        // over the floor, and steps aside where there is none. A notice lay over IN THE FRAME on a phone, the review of issue
+        // 318; and a notice moved under the chip lost its room and fell into the finder's middle, over the subject)
         if (finder.classList.contains('on')) {
-          const r = finder.getBoundingClientRect(), g = ctx.stage.getBoundingClientRect(), sh = [shutter, camBtn, frames].map(e => e.getBoundingClientRect()).filter(q => q.height > 4 && q.top > r.bottom - 40), floor = Math.min(g.bottom - 24, ...sh.map(q => q.top)), cq = chip.getBoundingClientRect(), head = cq.height > 4 && cq.top > r.bottom - 40 && cq.bottom < floor ? Math.max(r.bottom, cq.bottom) : r.bottom, room = floor - head;
-          const top = room >= 90 ? `${Math.round(head - g.top + 10)}px` : 'auto', bottom = room >= 90 ? 'auto' : `${Math.round(g.bottom - r.bottom + 12)}px`, wide = `${Math.round(r.width)}px`, k = top + bottom + wide;
+          const r = finder.getBoundingClientRect(), g = ctx.stage.getBoundingClientRect(), sh = [shutter, camBtn, frames].map(e => e.getBoundingClientRect()).filter(q => q.height > 4 && q.top > r.bottom - 40), floor = Math.min(g.bottom - 24, ...sh.map(q => q.top)), room = floor - r.bottom;
+          const top = room >= 90 ? `${Math.round(r.bottom - g.top + 10)}px` : 'auto', bottom = room >= 90 ? 'auto' : `${Math.round(g.bottom - r.bottom + 12)}px`, wide = `${Math.round(r.width)}px`, k = top + bottom + wide;
           if (k !== st.finderAt) { st.finderAt = k; ctx.stage.style.setProperty('--finder-toast-top', top); ctx.stage.style.setProperty('--finder-toast-bottom', bottom); ctx.stage.style.setProperty('--finder-w', wide); }
-        }
+          // (judged from the chip's own place, kept while nothing moves it: judged from where it was moved to, it went back and
+          // forth a frame at a time)
+          const toastBox = ctx.stage.querySelector('#g-toasts'), tb = toastBox && toastBox.childElementCount ? toastBox.getBoundingClientRect() : null;
+          if (!chip.style.top && !chip.style.visibility) st.chipAt = chip.getBoundingClientRect();
+          const cq = st.chipAt || chip.getBoundingClientRect();
+          let at = '', away = '';
+          if (tb && tb.height > 4 && cq.height > 4 && cq.bottom > tb.top - 8 && cq.top < tb.bottom + 8) { if (tb.bottom + 8 + cq.height <= floor) at = `${Math.round(tb.bottom - g.top + 8)}px`; else away = 'hidden'; }
+          if (chip.style.top !== at) { chip.style.top = at; chip.style.bottom = at ? 'auto' : ''; }
+          if (chip.style.visibility !== away) chip.style.visibility = away;
+        } else if (chip.style.top || chip.style.visibility) { chip.style.top = ''; chip.style.bottom = ''; chip.style.visibility = ''; }
         const inPlace = st.beat !== 'shoot' || !fr.task || framed().placed;
         if (ctx.finder) ctx.finder(st.beat === 'shoot' && st.cam ? finderRect() : null, inPlace);
         if (st.beat === 'shoot') { if (inPlace) delete finder.dataset.off; else finder.dataset.off = ''; }
