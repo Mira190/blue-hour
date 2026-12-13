@@ -1577,8 +1577,10 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     // (and what made it is kept, remake(): after a lost context the arrays are made again from what the page still holds,
     // sent, and let go of again, so that a phone's context is restored in place rather than the page loaded again)
     const regen = [];
+    // (?keepgeo=1: a check that casts its rays at what a phone draws keeps the arrays, the picture the same: tools/guide_way.js)
+    const KEEPGEO = /[?&]keepgeo=1/.test(location.search);
     const shed = (g, remake = null) => {
-      if (!(LEAN && game) || !g || !g.attributes.position || !g.attributes.position.count) return g;
+      if (!(LEAN && game) || KEEPGEO || !g || !g.attributes.position || !g.attributes.position.count) return g;
       if (!g.userData.bounds) { g.computeBoundingSphere(); g.computeBoundingBox(); } // (a chunk keeps its own: chunkGeo)
       const go = function () { this.array = null; };
       for (const a of Object.values(g.attributes)) a.onUpload(go);
@@ -2075,7 +2077,7 @@ float inH(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453
       if (!added) { if (window.OEVis) OEVis.ungate(m); return; }
       still(m);
       if (window.OEVis) OEVis.gate(m, true);
-      if (!LEAN) return;
+      if (!LEAN || /[?&]keepgeo=1/.test(location.search)) return; // (?keepgeo=1, a check's rays: shed above)
       for (const a of Object.values(m.geometry.attributes)) a.onUpload(letGo);
       m.geometry.index.onUpload(letGo);
     };

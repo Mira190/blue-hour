@@ -1105,5 +1105,18 @@
     "new": "  --halo-small: none; --halo-off: 0 0 1px rgb(4, 8, 18), "
    }
   ]
+ },
+ {
+  "name": "guide.phone_blind",
+  "check": "guide",
+  "part": "guide5",
+  "why": "a phone's page lets go of its ground's arrays even for a check's rays: the phone's lead cannot measure his feet on what is drawn",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "      if (!(LEAN && game) || KEEPGEO || !g || !g.attributes.position || !g.attributes.position.count) return g;",
+    "new": "      if (!(LEAN && game) || !g || !g.attributes.position || !g.attributes.position.count) return g;"
+   }
+  ]
  }
 ]
