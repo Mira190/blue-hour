@@ -48,22 +48,34 @@ const LIMIT = +(process.env.LIMIT || 28), FAR = +(process.env.FAR || 30), STEP =
       const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, v = new THREE.Vector3(), props = r.properties;
       cam.updateMatrixWorld();
       const fwd = new THREE.Vector3(); cam.getWorldDirection(fwd);
-      const NI = D.nearInfo ? D.nearInfo() : {}, row = { t: +((now - R.t0) / 1000).toFixed(2), who: [], near: [NI.active, NI.nNear, NI.want, NI.unloaded] }, boxes = [];
+      const NI = D.nearInfo ? D.nearInfo() : {}, row = { t: +((now - R.t0) / 1000).toFixed(2), who: [], near: [NI.active, NI.nNear, NI.want, NI.unloaded] }, boxes = [], occ = [];
+      // (and those who are not the crowd's: the one you play and the story's and the street's people. A walker's box read
+      // behind any of them, or behind a walker the reading leaves out (at the frame's edge, or small), is their colour: a
+      // whole walker read darker than their far copy by 44 at 4.4 m behind something the check did not count, main's run 1888)
+      const G = window.__game, others = [G && G.player].concat(G && Array.isArray(G.npcs) ? G.npcs : []);
+      for (const o of others) {
+        if (!o || !Number.isFinite(o.x) || !Number.isFinite(o.y)) continue;
+        const cx = o.x, cy = (o.z || 0) + 1.0, cz = -o.y, d = Math.hypot(cx - cam.position.x, cy - cam.position.y, cz - cam.position.z);
+        if ((cx - cam.position.x) * fwd.x + (cy - cam.position.y) * fwd.y + (cz - cam.position.z) * fwd.z < 0.3) continue;
+        v.set(cx, cy, cz).project(cam);
+        occ.push({ i: -1, px: (v.x + 1) / 2 * W, py: (v.y + 1) / 2 * H, d, tall: 1.7 * H * cam.projectionMatrix.elements[5] / 2 / d });
+      }
       for (let i = 0; i < Math.min(P.length, c.crowd.active); i++) {
         const q = P[i]; if (!(q.line >= 0 || q.pz) || q.rx == null || !D.shows(i)) continue;
         const crown = q.crown || 1.6, cx = q.rx, cy = q.rz + (q.mode === 'sit' ? crown * 0.4 : crown * 0.62), cz = -q.ry;
         const d = Math.hypot(cx - cam.position.x, cy - cam.position.y, cz - cam.position.z);
         if (d > far || (cx - cam.position.x) * fwd.x + (cy - cam.position.y) * fwd.y + (cz - cam.position.z) * fwd.z < 0.5) continue;
         v.set(cx, cy, cz).project(cam);
-        if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue;
         const px = (v.x + 1) / 2 * W, py = (v.y + 1) / 2 * H, tall = crown * H * cam.projectionMatrix.elements[5] / 2 / d;
+        occ.push({ i, px, py, d, tall }); // (every walker before the camera may stand in front of another, read or not)
+        if (Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue;
         if (tall < 60) continue;
         const half = Math.max(2, Math.min(31, Math.round(tall * 0.035)));
         boxes.push({ i, px, py, half, d, tall });
       }
       for (const B of boxes) {
         // (someone nearer whose figure covers this one's box: not read, it is their colour)
-        if (boxes.some(o => o !== B && o.d < B.d && Math.abs(o.px - B.px) < o.tall * 0.22 + B.half && B.py < o.py + o.tall * 0.62 && B.py > o.py - o.tall * 0.45)) continue;
+        if (occ.some(o => o.i !== B.i && o.d < B.d && Math.abs(o.px - B.px) < o.tall * 0.22 + B.half && B.py < o.py + o.tall * 0.62 && B.py > o.py - o.tall * 0.45)) continue;
         const n = B.half * 2, x0 = Math.round(B.px) - B.half, y0 = Math.round(B.py) - B.half;
         if (x0 < 0 || y0 < 0 || x0 + n > W || y0 + n > H) continue;
         gl.readPixels(x0, y0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, box);
@@ -145,8 +157,8 @@ async function swapMode(p, b, size, bad) {
     D.nearCap = cap;
     for (let k = 0; k < 40; k++) { g.frame(1e-4); await frames(1); if (![...D.active.values()].some(r => r.cold)) break; }
     g.frame(1e-4); await frames(3);
-    R.want = true; await frames(2);
-    return R.snap;
+    R.want = true; R.grab = !!window.__ccStills; await frames(2);
+    return Object.assign(R.snap || { who: [] }, { still: R.grab ? null : R.still || null });
   }, cap);
   for (const view of (process.env.VIEWS || 'title,walk').split(',')) {
     if (view === 'walk') await p.evaluate(() => { const g = window.__game; g.walkStart({ t: 'blue', w: 'clear' }); for (let i = 0; i < 40; i++) { g.advance(0.25); if (g.dlg.open) g.dlg.quit(); } });
@@ -159,6 +171,7 @@ async function swapMode(p, b, size, bad) {
       came = await until(() => { const g = window.__game, D = g.crowdDraw(); g.frame(1e-4); const n = D.nearInfo(); return n.unloaded === 0 && ![...D.active.values()].some(r => r.cold); }, 600);
       console.log(`${view}: ${n} cast members let go and sent again${came ? '' : ' (not all back in ten minutes)'}`);
     }
+    if (OUT) await p.evaluate(() => { window.__ccStills = true; });
     const A = await read(null), B = await read(0), C = await read(null);
     // (and the first frames of people made new, the pool emptied: each drawn as their far copy or whole, never as nobody)
     const F = await p.evaluate(async () => {
@@ -195,6 +208,8 @@ async function swapMode(p, b, size, bad) {
     const js = rows.map(r => r.jump).sort((a, c) => a - c);
     console.log(`${view}: ${rows.length} walkers read whole and as their far copy (${size}); colour moved by a median ${js[js.length >> 1] ?? '-'}, most ${js[js.length - 1] ?? '-'}`);
     for (const r of rows.slice(0, 8)) console.log(`  ${r.jump > LIMIT ? 'CHANGE' : '      '} walker ${r.i} ${r.body} ${r.d} m (${r.tall} px): whole ${r.near}, far copy ${r.far} (${r.jump})`);
+    // (a change says what was there: the frame read whole and the frame read as far copies, kept with the run)
+    if (OUT && over.length) for (const [k, S] of [['whole', A], ['far', B]]) if (S.still) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(`${OUT}/${view}-change-${k}.jpg`, Buffer.from(S.still.split(',')[1], 'base64')); }
     const whole = new Map(rows.map(r => [r.i, r])), holes = [];
     for (const [k, S] of F.entries()) for (const x of S.who) { const r = whole.get(x.i); if (!r) continue; const d = Math.min(dist(x.c, r.near), dist(x.c, r.far)); if (d > LIMIT) holes.push(`walker ${r.i} in frame ${k + 1} of being made: ${x.c} as ${x.as.kind}, whole ${r.near}, far copy ${r.far} (${Math.round(d)})`); }
     console.log(`${view}: ${F.length} first frames of people made new read, ${holes.length} drawn as neither their far copy nor whole`);

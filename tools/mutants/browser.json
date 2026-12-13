@@ -953,5 +953,21 @@
   "timeout": 1500,
   "run": "TIERS=high xvfb-run -a node tools/late_model.js",
   "expect": "drew [0-9]+ programs new to the screen in one frame"
+ },
+ {
+  "name": "hold.far_copy_tone",
+  "check": "hold",
+  "why": "the crowd's far copies a tone darker than their whole figures: the step from far to near seen as clothes changing colour (the owner's report of 27 November 2026), whatever stands in front of whom (crowd_colour MODE=swap)",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "    const mat = new THREE.MeshStandardMaterial({ map: L.map, roughness: 0.7, metalness: 0, alphaTest: 0.4 });\n    mat.onBeforeCompile = sh => {\n      Object.assign(sh.uniforms, uni, { uTime: U.uTime });",
+    "new": "    const mat = new THREE.MeshStandardMaterial({ map: L.map, roughness: 0.7, metalness: 0, alphaTest: 0.4, color: 0x8c8c8c });\n    mat.onBeforeCompile = sh => {\n      Object.assign(sh.uniforms, uni, { uTime: U.uTime });"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "MODE=swap xvfb-run -a node tools/crowd_colour.js 390x844",
+  "expect": "walkers change colour from their far copy to whole"
  }
 ]

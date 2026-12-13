@@ -1135,7 +1135,7 @@ run_hold() {   # every cast avatar through every held clip: no limb in its own t
   # (and a phone's crowd from far copy to whole, at the title's street and the walk's start: the same colours, and nobody
   # drawn as nothing in the frames a near person is made in. The owner's report of 27 November 2026; a minute or two. The
   # desktop's, MODE=swap node tools/crowd_colour.js 1440x900, waits some eight minutes on a software renderer for its cast)
-  if MODE=swap timeout 900 $X node tools/crowd_colour.js 390x844 >"$OUT/crowd_colour.log" 2>&1; then echo "ok   hold   $(tail -1 "$OUT/crowd_colour.log" | sed 's/^ok: //') (a phone)"
+  if OUT="$OUT/crowd_colour" MODE=swap timeout 900 $X node tools/crowd_colour.js 390x844 >"$OUT/crowd_colour.log" 2>&1; then echo "ok   hold   $(tail -1 "$OUT/crowd_colour.log" | sed 's/^ok: //') (a phone)"
   else echo "FAIL hold   $(grep 'CHANGE\|^FAIL' "$OUT/crowd_colour.log" | head -2 | cut -c1-150 | paste -sd ';' -)   (see $OUT/crowd_colour.log)"; fi
   # (and every cast member's far copy against their whole figure, set in front of the camera at three distances, at day,
   # dusk and night and on a wet street, a phone's tier and a desktop's: one tone, band by band. A far copy wound inside
