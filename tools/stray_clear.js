@@ -8,7 +8,8 @@
 // walk, a walker out on the road is sent to the nearest pavement and goes through the press at a crosser's pace.
 // And one set down round the first car standing at each in-arm's line, at each eighth of a turn, the arm held red and the
 // walk kept off: off in time, and never on a way off through a standing car's box (on the runners one sent through the car
-// it stood behind walked on the spot against it, the car standing for it; docs/ROADS.md).
+// it stood behind walked on the spot against it, the car standing for it; docs/ROADS.md). And one between the two cars
+// first at a two-lane arm's line, the kerb's rail beside them (train-4's runner: 40 s in arm 4's lane).
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/stray_clear.js [junction=801]       (CLEAR_S=25; ONLY='4 car' one arm's kind; RING=0,4 bearings)
 const { chromium } = require('playwright');
@@ -52,13 +53,16 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
     // through it, and the two held each other, the car standing for it and it waiting on the car; left to where the queue
     // happened to stand, three plays in five)
     for (const a of j.arms.filter(x => x.in)) for (const b of (window.__ring || '0,1,2,3,4,5,6,7').split(',').map(Number)) CASES.push({ a, lat: b, kind: 'car' });
+    // (and on an arm of two lanes, one set down between the two cars standing first at its line, one in each lane, the kerb's
+    // rail beside: on train-4's runner one stood there 40 s, every way off refused, past the first car or the second)
+    for (const a of j.arms.filter(x => x.in && JN.lanesOf(L[x.line]) > 1)) CASES.push({ a, lat: 0, kind: 'pair' });
     for (const { a, lat, kind } of CASES.filter(c => !window.__only || window.__only === `${c.a.i} ${c.kind}`)) {
-      const label = kind === 'car' ? `${a.i} by its first car, ${lat * 45} degrees round from its nose` : kind === 'box' ? `${a.i} in the box` : kind === 'group' ? `${a.i} a group` : `${a.i} ${lat} m out`;
+      const label = kind === 'pair' ? `${a.i} between the two cars first at its line` : kind === 'car' ? `${a.i} by its first car, ${lat * 45} degrees round from its nose` : kind === 'box' ? `${a.i} in the box` : kind === 'group' ? `${a.i} a group` : `${a.i} ${lat} m out`;
       // (the cars' turn of this arm about to begin: the world on until it is)
       // (or, by a car, the scramble's walk kept off for the case and the arm's light held red: the walker is on its own to get
       // off, and the car stands for its own reason, as it stood for a crossing and for room on the runner)
       const W0 = pz.walk, L0 = JN.light;
-      if (kind === 'car') { pz.walk = () => false; JN.light = (arm, ex) => arm === a ? 'r' : L0(arm, ex); }
+      if (kind === 'car' || kind === 'pair') { pz.walk = () => false; JN.light = (arm, ex) => arm === a ? 'r' : L0(arm, ex); }
       else for (let k = 0; k < 600 && !(j.ph === a.phase && j.st === 'g' && j.t < 1.5); k++) g.advance(0.25);
       // (the lane behind its stop line: 4 m back from it, in the lane nearest the arm's left as it comes in)
       const l = L[a.line], d = a.back + 4, s = a.end ? l.len - d : d;
@@ -77,6 +81,19 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
         const fx = Math.sin(c0.h), fy = Math.cos(c0.h), nx = fy, ny = -fx, ca = Math.cos(lat * Math.PI / 4), sa = Math.sin(lat * Math.PI / 4);
         const k0 = 1 / Math.max(Math.abs(ca) / (c0.half + 0.6), Math.abs(sa) / ((c0.hw || 0.9) + 0.6));
         x = c0.x + (fx * ca + nx * sa) * k0; y = c0.y + (fy * ca + ny * sa) * k0;
+      }
+      if (kind === 'pair') {
+        // (the first standing car of each lane, the red held until both have come, up to four minutes)
+        let two = null;
+        for (let k = 0; k < 960 && !two; k++) {
+          const by = new Map();
+          for (const c of g.cars.live) { if (c.line !== a.line || Math.sign(c.dir) !== (a.end ? 1 : -1) || (c.v || 0) > 0.5) continue; const left = a.end ? l.len - c.s : c.s, ln = c.ln || 0; if (left < a.back + 12 && (!by.has(ln) || left < by.get(ln)[0])) by.set(ln, [left, c]); }
+          if (by.size >= 2) two = [...by.values()].map(v => v[1]); else g.advance(0.25);
+        }
+        if (!two) { pz.walk = W0; JN.light = L0; out.push({ arm: label, skip: 'no two cars came to stand side by side at its line in four minutes of red' }); continue; }
+        const [c1, c2] = two, gap = Math.hypot(c1.x - c2.x, c1.y - c2.y) - (c1.hw || 0.9) - (c2.hw || 0.9);
+        if (gap < 0.6) { pz.walk = W0; JN.light = L0; out.push({ arm: label, skip: `no room between them (${gap.toFixed(2)} m)` }); continue; }
+        x = (c1.x + c2.x) / 2; y = (c1.y + c2.y) / 2;
       }
       if (kind === 'box') { const e = Math.hypot(q.x - j.x, q.y - j.y) || 1; x = j.x + (q.x - j.x) / e * 7; y = j.y + (q.y - j.y) / e * 7; }
       if (!road(x, y)) { pz.walk = W0; JN.light = L0; out.push({ arm: label, skip: 'the place is not road' }); continue; }
@@ -112,7 +129,7 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
     const ok = o.clear != null && o.clear <= CLEAR_S && !o.through;
     if (!ok) bad++;
     if (!ok || process.env.TRACE) for (const l of o.tr || []) console.log('       ' + l);
-    console.log(`${ok ? 'ok  ' : 'FAIL'} arm ${o.arm}: ${o.n > 1 ? `${o.n} set down` : 'set down'} at ${o.from.join(',')} ${/by its first car/.test(o.arm) ? 'with that car held at its red' : 'as the cars\' green began'}, ${o.clear != null ? `off the road in ${o.clear} s` : `still on it after 40 s (at ${o.end.join(',')}, ${o.ph})`}; a car stood for it ${o.held} s${o.through ? `; its way off through a standing car ${o.through} s (first ${o.thru})` : ''}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} arm ${o.arm}: ${o.n > 1 ? `${o.n} set down` : 'set down'} at ${o.from.join(',')} ${/by its first car|between the two/.test(o.arm) ? 'with the cars held at their red' : 'as the cars\' green began'}, ${o.clear != null ? `off the road in ${o.clear} s` : `still on it after 40 s (at ${o.end.join(',')}, ${o.ph})`}; a car stood for it ${o.held} s${o.through ? `; its way off through a standing car ${o.through} s (first ${o.thru})` : ''}`);
   }
   console.log(bad ? 'FAIL' : `ok   every stray of the Scramble's crowd off its road within ${CLEAR_S} s of the cars' green, and by a standing car on no way through it`);
   await b.close();

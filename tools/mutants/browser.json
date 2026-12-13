@@ -738,6 +738,22 @@
   "expect": "FAIL arm"
  },
  {
+  "name": "roads.stray_pair",
+  "check": "roads",
+  "why": "a walker between two cars standing side by side at a scramble's line looks for a way round only every 22.5 degrees, each a little off the cars' own and into one of them: it stood in arm 4's lane 40 s, train-4's roads on a runner (stray_clear, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "D.push([fx, fy], [-fx, -fy]);",
+    "new": "void fx; void fy;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "for i in 1 2; do ONLY='4 pair' xvfb-run -a node tools/stray_clear.js; done",
+  "expect": "FAIL arm 4 between the two cars"
+ },
+ {
   "name": "roads.stray_car",
   "check": "roads",
   "why": "a walker in the Scramble's road beside a standing car given any way off, through the car: pressed against its box it walked on the spot and the car stood for it, the northern arm's runners' fault (stray_clear, December 2026)",
