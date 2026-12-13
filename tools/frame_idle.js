@@ -63,7 +63,7 @@ if (out) fs.mkdirSync(out, { recursive: true });
     if (!(await p.evaluate(s => !!document.querySelector(s), sel))) return false;
     const gT = await p.evaluate(() => window.__gT);
     taps.push({ s: +wall(), g: +gT.toFixed(1), sel });
-    // (once it is on top where it is pressed: a veil or a film's plate over it takes the tap, docs/LESSONS.md L39)
+    // (once it is on top where it is pressed: a veil or a film's plate over it takes the tap, docs/LESSONS.md L40)
     return !!(await require('./press').press(p, sel, { touch: phone, timeout: 8000 }).catch(e => { console.log(`(${e.message})`); return null; }));
   };
   let n = 0;

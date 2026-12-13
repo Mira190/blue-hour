@@ -29,7 +29,7 @@ const after = +(process.argv[2] || 20);
   p.on('console', m => { const t = m.text(); if (/^hero \w+:/.test(t)) levels.push(t); });
   await p.goto(`http://localhost:${process.env.PORT || 8800}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   const until = (fn, arg, ms = 600000) => p.waitForFunction(fn, arg, { timeout: ms, polling: 250 });
-  // (pressed as a hand presses, where it is on top: the DOM's own click() pressed under a veil as well, docs/LESSONS.md L39)
+  // (pressed as a hand presses, where it is on top: the DOM's own click() pressed under a veil as well, docs/LESSONS.md L40)
   const press = async sel => { await until(s => { const e = document.querySelector(s); return e && e.getBoundingClientRect().width > 0; }, sel); await require('./press').press(p, sel, { touch: true, timeout: 60000 }); };
   // the title's press (the street and the name), and a tap anywhere opens its menu
   await until(() => window.__game && window.__game.screen && window.__game.screen() === 'press', null, 900000);

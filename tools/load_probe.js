@@ -60,7 +60,7 @@ async function once(b, run) {
   if (process.env.TAP !== '0') {
     await p.waitForTimeout(WAIT * 1000);
     // (the title opens on its press: the street and the name; a press shows the menu, whose Begin is the tap into play)
-    // (each press once the thing pressed is on top where it is pressed: tools/press.js, docs/LESSONS.md L39)
+    // (each press once the thing pressed is on top where it is pressed: tools/press.js, docs/LESSONS.md L40)
     const P = require('./press');
     if (await p.evaluate(() => { const b = document.getElementById('gt-press-go'); return !!(b && b.offsetParent); })) { await P.press(p, '#gt-press-go', { touch: phone }); await p.waitForTimeout(2500); }
     // then the menu's way in as a player takes it: its lit button pressed, then whatever the next screen leads with (who you

@@ -244,7 +244,7 @@
  {
   "name": "static.press",
   "check": "static/press",
-  "why": "a harness that presses at an element's box the moment it is laid out, under whatever the page put over it: the veil took ux_flow's tap on the pause (docs/LESSONS.md L39)",
+  "why": "a harness that presses at an element's box the moment it is laid out, under whatever the page put over it: the veil took ux_flow's tap on the pause (docs/LESSONS.md L40)",
   "edits": [
    {
     "file": "tools/title_who.js",

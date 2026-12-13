@@ -309,14 +309,23 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
     (`walk-intro: played`). 18 were given the mark; 6 play a first visit's way in; 20 had it already;
   - `tools/ux_flow.js`'s press waits until the thing pressed is on top at the point pressed (`elementFromPoint`).
     Counterexample `walk.pause_two`: a menu button that opens on its second press.
-- **The same pattern, held since:** sixteen harnesses pressed at an element's box without asking whether it was on top
-  (answer, dialogue_check, first_minute, flight_cost, frame_idle, furnish_play, load_probe, load_score, map_shot,
-  seek_play, talk_end_probe, telemetry_story_check, title_inplace, title_menu, travel_shot, walk_review), and a scan found
-  eighteen more of the same kind (the walk's rooms: the prompt's action and the bar's buttons in bar_play, sitdown_play,
-  stage_play, pastime_play, locals_play, walk_line, purse_play, shift_play; and radio_check, title_who, opening_audio,
-  ux_flow, walk_play). They press through one module now, `tools/press.js` (`press`: the element on top at its middle or
-  at a point of it, waited for, then tapped or clicked; `pressAt`: a point of the 3D scene or the map once the canvas is
-  on top there; a failure names what lies on top). Static `press` (`tools/press_check.py`, counterexample `static.press`)
-  fails a raw press at an element's box outside it; a raw press that is not at an element says why on its line
-  (`// press: ...`): a tap anywhere on the title, a drag across the scene, and story_play's own judged taps, where a tap
-  not on top is that check's failure. Static `prompt_tap` reads presses through the module too.
+- **The same pattern, held since:** the harnesses that pressed at an element's box without asking whether it was on top
+  press through one module now (L40). None of the sixteen named here is left; what still presses outside it is a tap that
+  is not at an element (a tap anywhere on the title, load_score's and title_menu's tap at the screen's middle) or one a
+  check judges itself (story_play's taps), each saying so on its line.
+
+### L40 A harness presses through one module, once the thing pressed is on top where it is pressed
+- **Cause:** L39's veil over ux_flow's pause was one case of a pattern: a harness pressed at an element's box the moment
+  it was laid out, under whatever the page had put over it (a veil, a film's plate, a dialogue), and the press went to
+  that instead.
+- **Bit:** sixteen harnesses named in L39 (answer, dialogue_check, first_minute, flight_cost, frame_idle, furnish_play,
+  load_probe, load_score, map_shot, seek_play, talk_end_probe, telemetry_story_check, title_inplace, title_menu,
+  travel_shot, walk_review), and eighteen more a scan found (the walk's rooms: the prompt's action and the bar's buttons
+  in bar_play, sitdown_play, stage_play, pastime_play, locals_play, walk_line, purse_play, shift_play; and radio_check,
+  title_who, opening_audio, ux_flow, walk_play), 13 December 2026.
+- **Enforced by:** one module, `tools/press.js` (`press`: the element on top at its middle or at a point of it, waited
+  for, then tapped or clicked; `pressAt`: a point of the 3D scene or the map once the canvas is on top there; a failure
+  names what lies on top). Static `press` (`tools/press_check.py`, counterexample `static.press`) fails a raw press at an
+  element's box outside it; a raw press that is not at an element says why on its line (`// press: ...`): a tap anywhere
+  on the title, a drag across the scene, and story_play's own judged taps, where a tap not on top is that check's
+  failure. Static `prompt_tap` reads presses through the module too.
