@@ -17,6 +17,14 @@ async function probe(p) {
   for (const when of ['standing', 'setting out']) {
     const left = await p.evaluate(async when => {
       const g = window.__game, st = document.getElementById('game-stage');
+      // (the play's words on the screen first, the walk's corner at its fullest: entered with nothing showing, the
+      // viewfinder has nothing to take off and the probe tests nothing, as the counterexample showed in the walk's
+      // first part)
+      const corner = () => { const e = st.querySelector('#g-walk-where'); if (!e) return 0; let op = 1; for (let x = e; x && x !== document.body; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.display === 'none' || cs.visibility === 'hidden') return 0; op *= +cs.opacity; } return op; };
+      if (g.photo && g.photo.on) g.photoMode(false);
+      const t0 = performance.now();
+      while (corner() < 0.9 && performance.now() - t0 < 8000) { g.frame(0.05); await new Promise(r => requestAnimationFrame(r)); }
+      if (corner() < 0.9) return [`the walk's corner never came up to be taken off (at ${corner().toFixed(2)})`];
       if (when === 'setting out') { g.stick(0, 0.5); for (let i = 0; i < 6; i++) { g.frame(0.05); await new Promise(r => requestAnimationFrame(r)); } }
       g.photoMode(true); g.stick(0, 0);
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
