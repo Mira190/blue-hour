@@ -345,7 +345,13 @@ else
   }
   for f in $( { git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u); do
     if [ "${frommain:-0}" = 1 ] && mains "$f"; then static=1; skipped=$((skipped + 1)); continue; fi
+    # (a GPU's texture units, on a branch and not only on main's full tier: a change that adds or takes away a sampler, or lays a
+    # wrapper over Material's onBeforeCompile, plays gl, its programs linked as a 16-unit GPU links them. A branch's wrapper took
+    # the property from glcare.js's fitting guard and main's full run alone found 21 samplers, December 2026)
+    case "$f" in web/*.js|web/*/*.js) git diff "$base" -- "$f" 2>/dev/null | grep -qE '^[-+].*(sampler(2D|Cube|3D|2DArray|2DShadow)\b|defineProperty\([^)]*onBeforeCompile)' && add gl ;; esac
     case "$f" in
+      # (three.js as vendored, glcare.js's fitting, and gl's own probes)
+      web/vendor/three/*|web/glcare.js|tools/gl_error_probe.js|tools/sampler_probe.js|tools/obc_compose_check.py) static=1; [ "${f#web}" != "$f" ] && page; add gl ;;
       # (the words in three languages: the locale files, the layer, the overlays and the play that reads them in Chinese and Japanese)
       web/i18n.js|web/i18n/*|web/game/cjk.css|tools/cjk_floor.py|tools/i18n_play.js|tools/i18n_node.js|tools/i18n_lint.py|tools/i18n_title.js|tools/i18n_check.py|cities/$MAP/i18n/*|web/data/$MAP/i18n/*|pipeline/i18n_text.py) static=1; add i18n ;;
       web/astc.js|web/astc-worker.js|tools/astc_check.js|web/bc7.js|tools/bc_check.py|tools/bc_encode.js) static=1; add astc launch mem ;;
@@ -1310,6 +1316,7 @@ rm -rf "$OUT/keep"
     st storyclock story_clock "the story times what the player reads, hears or does on its own clock; a wall-clock timer says why" '^FAIL|Error' python3 tools/story_clock.py
     st prompttap prompt_tap - '^FAIL|Error' python3 tools/prompt_tap_check.py   # (a harness taps the prompt's action, #gp-main, never the bar's middle, where a second button can stand)
     st walkintro walk_intro - '^FAIL|Error' python3 tools/walk_intro_check.py   # (a harness that sets out on the walk has the office's call heard or says it plays it)
+    st obccompose obc_compose - '^FAIL|Error' python3 tools/obc_compose_check.py   # (each wrapper of Material's onBeforeCompile laid over the one already there: glcare.js's fitting kept)
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
     st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)

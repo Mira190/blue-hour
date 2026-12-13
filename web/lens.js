@@ -483,7 +483,13 @@ ${t}}`);
   function peekInstall() {
     if (peekU.value || !THREE.Material || !THREE.Vector4) return;
     peekU.value = new THREE.Vector4(0, 3, 0, 0);
-    const P = THREE.Material.prototype, base = P.onBeforeCompile, own = Object.prototype.hasOwnProperty;
+    // (over whatever Material's onBeforeCompile is already: glcare.js's guard, which fits each program to the GPU's texture units,
+    // keeps each material's own function behind its setter and hands three.js its fitting wrapper from its getter. This wrapper
+    // took the property from it, kept the material's function itself, and three.js compiled every patched material unfitted: 21
+    // samplers where a 16-unit GPU (Apple's, most phones') links 16, gl on main, December 2026. It reads the function from the
+    // accessor below and hands a material's function down to it, so that either is laid over the other in either order)
+    const P = THREE.Material.prototype, own = Object.prototype.hasOwnProperty, below = Object.getOwnPropertyDescriptor(P, 'onBeforeCompile') || {};
+    const base = below.get ? below.get.call(P) : P.onBeforeCompile;
     const inject = (np, sh) => {
       if (np || !sh || !sh.uniforms || sh.uniforms.oePeek || typeof sh.fragmentShader !== 'string') return;
       const f = sh.fragmentShader;
@@ -507,7 +513,7 @@ ${t}}`);
     };
     Object.defineProperty(P, 'onBeforeCompile', { configurable: true,
       get() {
-        const fn = own.call(this, '_oeObc') ? this._oeObc : base, np = !!(this.userData && this.userData.noPeek), w0 = this._oeW;
+        const fn = below.get ? below.get.call(this) : own.call(this, '_oeObc') ? this._oeObc : base, np = !!(this.userData && this.userData.noPeek), w0 = this._oeW;
         if (w0 && w0.fn === fn && w0.np === np) return w0;
         const w = function (sh, r) { fn.call(this, sh, r); inject(np, sh); };
         w.fn = fn; w.np = np; w.toString = () => (np ? 'oe-whole:' : 'oe-peek:') + fn.toString();
@@ -516,7 +522,7 @@ ${t}}`);
       },
       // (a wrapper given back, as Material.copy does with its source's, is unwrapped: wrapped again, its cache key was another
       // for the same text, and mem counted two programs compiled twice)
-      set(f) { Object.defineProperty(this, '_oeObc', { value: f && f.fn && f.toString().startsWith('oe-') ? f.fn : f, writable: true, configurable: true, enumerable: false }); } });
+      set(f) { const raw = f && f.fn && f.toString().startsWith('oe-') ? f.fn : f; if (below.set) below.set.call(this, raw); else Object.defineProperty(this, '_oeObc', { value: raw, writable: true, configurable: true, enumerable: false }); } });
   }
   // fade 0 leaves everything whole
   function peek(fade = 0, near = 3, sx = 0, sy = 0) { if (peekU.value) peekU.value.set(fade, near, sx, sy); }
