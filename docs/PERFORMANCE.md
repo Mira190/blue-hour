@@ -4363,3 +4363,44 @@ the base at 38.6 to 39.9 s, median 39.25 (bench 115 to 120 ms, x4.0 to x4.2); th
 title were 63 in every run of the change, 64 to 118 before. `tools/title_path.js` holds the cause: no footway walked
 against the walls on the page before the title, rather than read from the bake (counterexample `mem.title_tiles`: 215).
 The tile count itself is said, not held: it goes with how long the title takes, a tile under each walker placed.
+
+## The minute after Play (December 2026)
+
+`tools/play_minute.js` plays a phone (the low tier, a phone's viewport and touch, Fast 4G, the CPU slowed to a phone's as
+`tools/title_path.js` calibrates it) from the title's Play through sixty seconds of the game's own clock. It weighs each
+frame by the main thread's busy time inside it (the CPU profile's samples between two animation frames). The GPU's wait is
+left out: the GPU here is a software renderer, and its frames are spaced 230 ms apart whatever the page does. Each frame
+busy over 50 ms is given its causes: compile, upload, gc, layout, script by function, a level made ready, the sound held.
+
+On that phone every frame is busy over 50 ms: the median is about 145 ms, the game's `simulate` (the crowd's walk and its
+walls, the traffic) and the render's submission about 55 ms each. That steady frame is the next work. The hitches above it
+were these, each fixed where it was made:
+
+- `glCheck` asked the context for its error every three seconds, after the frame's draws, and `getError` waits for the GPU
+  to finish them: 15 s of the minute's main thread here. On a phone it drains the pipeline every three seconds. A fence is
+  set after a frame, and the error is asked at the start of one whose fence has come back, when nothing is queued
+  (`game.js` glEarly). On a GPU that is always a frame or more behind, it is asked once a minute.
+- The names over the street (`updateLabels`) read the stage's size from the page every frame, after the frame's writes, and
+  wrote every label's style whether it had changed or not: 10 s of its own. The minimap's `css()` asked `getComputedStyle`
+  at every icon. And the story hides both (`story.css`), so all of it was for nothing there. The size is the one `resize()`
+  keeps, a label is written when it changes, a style variable is read once a frame, and neither is made while its box is
+  hidden (a ResizeObserver says so, never asked in a frame).
+- The cars' near models, your parked car and the trains' stocks were each made in one task when their model came, two of
+  them on one promise: frames of 1.2 s and 0.9 s at the story's order. Each model, and each car model and each stock within
+  one, now waits for a turn of the main thread of its own, a frame each (`world.js` `OEWorld.turn`). A car model's vertices
+  are written into arrays of their final length.
+- `route.js` `along()` summed an edge's points from its start for every point near a loose end: the square of an edge's
+  points. It reads running sums made once per edge. The network is the same, checked on the page before and after (nodes,
+  edges, points, shortcuts, and three walks).
+
+Two runs before and two after, each with the host's bench (103 to 105 ms) and the CPU's rate (x4.6 to x4.7):
+
+| | frames | busy over 50 ms | over 250 ms | over 400 ms | the worst | 95th percentile | median |
+|---|---|---|---|---|---|---|---|
+| before | 1207, 1206 | 1201, 1204 | 139, 118 | 23, 19 | 998, 1158 ms | 321, 318 ms | 152, 148 ms |
+| after | 1202, 1204 | 1197, 1196 | 70, 86 | 13, 15 | 826, 993 ms | 268, 271 ms | 141, 149 ms |
+
+`tools/check.sh mem` fails past 110 frames busy over 250 ms (`PLAY_LONG_MAX`). The counterexample `mem.play_getError` (the
+error asked behind every frame's draws) reads 673. What is left above the steady frame: the first second after Play (the
+crowd placed round you and its walls, the far city's geometry, the guide's routes joining their pieces), and the player's
+car built at the story's order.
