@@ -249,7 +249,7 @@ window.OpenEarthGame = async function game(cityId) {
   // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
   // BAKE_V (bumped when what the set-up means by them changes); tools/check.sh fails on a bake stale against the packs, and
   // compares one with the page computing. ?bake=1: computed, and put on window.__bake (the tool's), ?bake=off: computed
-  const BAKE_V = 3, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
+  const BAKE_V = 4, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
   const bakeP = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
     : fetch(D.PACKS + 'setup.bin').then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
   let bakeMs = 0;
@@ -288,8 +288,14 @@ window.OpenEarthGame = async function game(cityId) {
   const uploadFor = (obj, o) => (OEWorld.upload ? OEWorld.upload(renderer, obj, o) : Promise.resolve());
   if (OEWorld.uploadFrom) OEWorld.uploadFrom(() => camera.position); // (the queue's order: what is nearest what you see from first, world.js)
   const warmFor = (obj, o) => uploadFor(obj, o).then(() => compileFor(obj));
+  // what is made after Play and kept as a spare behind the title (the Stop's air, the things of 1964, the regulars' kits):
+  // its programs asked for at once, its pictures sent beside. After the pictures, as warmFor does, its compile waited in the
+  // queue behind the title's hundreds (the hero levels'), sent a share of each frame, and on a slow machine was not asked
+  // for by Play: the pigeons were linked in the frame they came, 2.7 s (tools/first_use.js)
+  const spareWarm = obj => Promise.all([compileFor(obj), uploadFor(obj)]);
   // the first frame drawn (issue 27): what the loader need not wait for is compiled after it, not queued beside the loader's
   // own programs, where a device that compiles one at a time (an iPhone) finished it before the first frame all the same
+  let lateWarm = null; const lateState = {}; // (what the title compiles of the things made after Play: their spares, below; tools/first_use.js waits on it)
   let firstFrame = null;
   const firstFramed = new Promise(r => { firstFrame = r; });
   // a model that comes late, its vertex buffers sent in slices before its first draw (world.js uploadBuffers, as the
@@ -1130,7 +1136,26 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const stopHeld = () => { try { return !!(story && story.stopped) && !levelHold; } catch (e) { return false; } }; // (the story not made yet)
   // (a level's programs on a phone: a slice of a frame at a time and one program in flight, wherever it is fetched: one that
   // came in play compiled in 50 ms slices with six in flight, and the frames' own calls waited behind them, issue 327)
-  const hero = window.OEHero && G.hero ? OEHero.create(Wd, renderer, { hero: G.hero, base: D.DATA, tier: QC.name, mirror, warm: obj => uploadFor(obj, { first: true }).then(() => compileFor(obj, world, QC.lean ? { behind: true, hold: stopHeld, flight: 1, now: true } : { behind: stopHeld, hold: stopHeld, now: true })), upload: sendBuffers, ground: (h, root) => { heroCover(h, root); heroSoffit(h, root); } }) : null;
+  // A level ready while the title is up, drawn once where nobody sees it: from above it, the whole world into the frame's own
+  // target, which the next frame draws over. A program's first draw is where a GPU builds its pipeline (an iPhone's about
+  // 150 ms each) and three.js reads its first use; compiled is not drawn, and the Ginza level, ready behind the title but
+  // first drawn as the opening's camera turned to it, brought seven programs to the screen in one frame with the film's,
+  // eight over a cap of six (mem's frame_gl, December 2026). The level's whole set of programs, in the scene's lights and
+  // the target the frame draws it into, drawn before Play. Not once the game is playing: there the gate lets it in (world.js gate)
+  const levelDraw = root => new Promise(res => requestAnimationFrame(() => {
+    try {
+      if (playing || !root.parent) return res();
+      let top = world; while (top.parent) top = top.parent;
+      const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), d = box.getSize(new THREE.Vector3()).length() || 50;
+      const cam = camera.clone(); cam.near = 0.5; cam.far = Math.max(camera.far, 4 * d);
+      cam.position.set(c.x + 0.3 * d, c.y + 1.2 * d, c.z + 0.3 * d); cam.lookAt(c); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      const was = root.visible, t = renderer.getRenderTarget(), into = atmos && atmos.composer ? atmos.composer.renderTarget1 : null;
+      root.visible = true;
+      try { renderer.setRenderTarget(into); renderer.render(top, cam); } finally { renderer.setRenderTarget(t); root.visible = was; }
+    } catch (e) { console.warn('a level drawn before Play', e); }
+    res();
+  }));
+  const hero = window.OEHero && G.hero ? OEHero.create(Wd, renderer, { hero: G.hero, base: D.DATA, tier: QC.name, mirror, draw: levelDraw, warm: obj => uploadFor(obj, { first: true }).then(() => compileFor(obj, world, QC.lean ? { behind: true, hold: stopHeld, flight: 1, now: true } : { behind: stopHeld, hold: stopHeld, now: true })), upload: sendBuffers, ground: (h, root) => { heroCover(h, root); heroSoffit(h, root); } }) : null;
   // (now: a level's first reads are not kept to the warm-up's share behind the title, world.js firstUse: it is where the player
   // stands, and SKY GATE's hall was still loading when the walk reached its lobby, walk4 on stall3's first run)
   // the city's shaders compiled from here, behind the rest of the set-up (the surface model, the footways, the
@@ -3155,7 +3180,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // time held and let go: what was falling or flying hangs where it was (stopfx.js)
     // a flight between two places (a frame's `flight`: an overture's spec, its shots, captions and where you stand at the end):
     // the helicopter is the film's guide, the camera flies with it, and a key sets you down at once
-    film: (spec, then) => {
+    film: (spec, then, began = null) => { // (began: the film is on the screen, its model in; story.js fly's goal goes then)
       const was = overture, st = heli.st, pad = [st.x, st.y, st.z, st.h];
       const sp = Object.assign({}, G.overture, G.story.episodes[0].overture || {}, spec, { night: null, skip_keys: OEI18n.t('game.film.skip'), end: Object.assign({}, spec.end || {}) });
       const craft = spec.craft !== false;
@@ -3239,6 +3264,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (f && craft) set = heliSetDown(f, sp);
         // (and whatever the film did, you are let go standing outside it: a skip ends it with the helicopter wherever it was)
         const done = () => { overture = was; clearOfHeli(); if (craft && story && story.state) storyFlown = story.state.fi; then(); };
+        if (began) began();
         if (f) { overture = f; f.story = performance.now(); if (f.play(done)) return; overture = was; }
         if (sp.end && sp.end.at) spawn(sp.end.at.slice(0, 2), undefined, sp.end.facing);
         if (story && story.state) storyFlown = story.state.fi; // (the flight skipped: flown all the same)
@@ -3633,7 +3659,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // a tall man's shoulder, and the horizon on the upper third of the frame (BASE_FOV's 55 degrees: atan(tan(27.5)/3) is
   // 0.17). From 7.5 m at 0.36 it stood at a first-floor window, the paving filled two thirds of the picture, and the
   // fronts' signs and screens and the blue sky over them were cut off at the top: a crowd reads from inside it
-  const FOOT = { dist: 5.5, pitch: 0.17 };
+  const FOOT = { dist: 5.5, pitch: 0.17, lowered: 0.6 }; // (lowered: the steepest the view behind you is left at once the lens comes down, below)
   const cam = { yaw: 0, pitch: FOOT.pitch, tilt: 0, dist: FOOT.dist, distTo: 0, yawTo: null, lastInput: -10, mode: 'chase', birdAlt: 320, lookYaw: 0, lookPitch: -0.1, lift: 0, liftHold: 0, pull: 1, floor: null, snap: false };
   const cine = OECine.director({ reduced }); // camera shots, on the game clock (clockT)
   let overture = null; // the map's opening film (overture.js), made once the player is placed
@@ -4612,7 +4638,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // compiled behind the title too, so that the tap on Play draws them rather than compiles them (overture.js prewarm)
     if (overture && overture.prewarm && !playing && (story ? !/[?&]overture=0\b/.test(location.search) : OEOverture.due(CITY.id))) setTimeout(() => { if (!playing) overture.prewarm(o => compileFor(o)); }, reduced ? 0 : 800);
     // and the story's stopped air: its leaves, birds and motes, made at the first beat after the tap (stopfx.js warm)
-    if (story && stopFx && stopFx.warm) setTimeout(() => afterLevel().then(() => Promise.all([stopFx.warm(warmFor), warmGhosts(), past && past.warm ? past.warm(warmFor) : null, warmOldCam(), warmGuide(), warmHere()])), reduced ? 0 : 1000); // (and the afterimages' look, warmGhosts)
+    if (story && stopFx && stopFx.warm) setTimeout(() => { lateWarm = afterLevel().then(() => { const P = { stopfx: stopFx.warm(spareWarm), locals: locals && locals.warm ? locals.warm(spareWarm) : null, ghosts: warmGhosts(), past: past && past.warm ? past.warm(spareWarm) : null, oldCam: warmOldCam(), guide: warmGuide(), here: warmHere() }; for (const [k, q] of Object.entries(P)) { lateState[k] = 'warming'; Promise.resolve(q).then(() => { lateState[k] = 'done'; }, () => { lateState[k] = 'failed'; }); } return Promise.all(Object.values(P)); }); }, reduced ? 0 : 1000); // (and the afterimages' look, warmGhosts)
     setTimeout(() => { if (QC.lean) afterPlayable().then(heliIn); else heliIn(); }, reduced ? 0 : 900);
   });
   // What the first frame doesn't need, fetched once the game can be played, as the helicopter's model is (issue 335):
@@ -5917,7 +5943,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     } else if (fpOn) {
       fpOn = false; player.rig.root.visible = true; lensWide = false;
       // (lowered: the view behind you looks where the lens did, and comes back from the eye in a third of a second)
-      cam.yaw = fp.yaw; cam.pitch = Math.max(-0.25, Math.min(1.35, 0.3 - fp.pitch)); cam.yawTo = cam.pitchTo = null;
+      // (and from a lens aimed steeply down it eases back to a view behind you: frame 4's dome, shot 75 degrees down off SKY's
+      // roof, left the view on the top of her head and the dog's back through the print, the release and the office's call)
+      cam.yaw = fp.yaw; cam.pitch = Math.max(-0.25, Math.min(1.35, 0.3 - fp.pitch)); cam.yawTo = null; cam.pitchTo = cam.pitch > FOOT.lowered ? FOOT.lowered : null;
       if (lensWas != null) { cam.dist = lensWas; lensWas = null; } else cam.dist = Math.max(2.5, cam.dist); // (a frame's own lens is given back when the finder's view ends)
       if (!shot) blendFrom(0.22);
     }
@@ -6369,6 +6397,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         const R = q.rc * 0.75, lo = q.z + q.hb + 0.2, hi = q.z + q.top;
         // (the way in plan, a.x/-a.z to b.x/-b.z, against the circle of the crown; then the heights where it is inside it)
         const ax = a.x, ay = -a.z, dx = b.x - a.x, dy = -b.z + a.z, A = dx * dx + dy * dy, B = 2 * ((ax - q.x) * dx + (ay - q.y) * dy), C = (ax - q.x) ** 2 + (ay - q.y) ** 2 - R * R;
+        // (not a crown you stand under: the way from your head starts in its leaves, so no lens behind you is out of them,
+        // and coming in only put the lens in your back. Beside a planter's cherry on Hachiko Square the camera came in to
+        // 0.01 of its distance, its near plane 9 cm into you, frame 6's walk to the old man: issue 213)
+        if (C <= 0) continue;
         if (A < 1e-9) continue;
         const D = B * B - 4 * A * C;
         if (D <= 0) continue;
@@ -7285,7 +7317,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const flyover = { titlePose, marks: { MARK, mark }, camera: o => { flyCam = o ? { pos: W(...o.cam), look: W(...o.look), shadow: o.shadow || 600 } : null; }, restart: () => fromFlyover() };
   // the street's own people (regulars.js, issue 168): a few of the crowd with a routine the clock carries, on the walk
   if (window.OERegulars && G.regulars && crowd.enlist) regulars = OERegulars.create({ data: G.regulars, crowd, redress: (p, d) => !!(crowdDraw && crowdDraw.redress && crowdDraw.redress(crowd.P.indexOf(p), d)), clock: () => clock.min, day: () => clock.y * 372 + clock.m * 31 + clock.d, rain: () => !!(weather && weather.state && weather.state.rain > 0.15), here: () => player, ground: (x, y) => { const w = nav.walk(x, y, nav.terrain(x, y) + 0.6, true); return w.ok ? w.z : null; } }); // (the street's ground there, whatever floor you are on)
-  window.__game = { worldRebuilt: () => (Wd && Wd.rebuilt) || null, pursuit: () => pursuit, pastimes, finds, commissions, stray, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
+  window.__game = { lateWarm: () => lateWarm, lateState: () => lateState, lateCompile: o => compileFor(o), lateSamples: () => ({ stopfx: stopFx && stopFx.sample, past: past && past.sample, locals: locals && locals.sample }), worldRebuilt: () => (Wd && Wd.rebuilt) || null, pursuit: () => pursuit, pastimes, finds, commissions, stray, secrets, purse: purseOf, drink: (s, w) => playerDrink(s, w), playing: () => playerChar, wardrobe: () => wardrobeMake(), dressPlayer: () => dressPlayer(), carStyle: () => carStyle(), playerRain: () => playerRain, locals: () => locals, happen: () => happen, koban: () => koban, bike: () => bike, air: () => air, chute: () => chute, stick: (x, y, lift = 0) => { joy = { x, y }; touchLift = lift; }, walkUp: () => { if (walkUi && !walkUi.walking) walkUi.takeUp(); return !!walkUi && walkUi.walking; }, bikeWhy: () => ({ walk: !!walk, ui: !!walkUi && walkUi.walking, cine: cine.active && cine.label, film: !!(story && story.film) }), voice: () => voice, taken: () => taken, radio: () => radio, fares: () => fares, loose: () => loose, site: () => site, takePreps: () => preps.map(p => ({ key: p.key, ready: p.ready, driver: !!p.driver, why: driverWhy })), msteer, get joy() { return joy; }, marks, stopFx, bounds: () => bounds, visitors, speakers, walkStart: sp => startWalk(sp), heroCut: off => { if (off != null) HERO_CUT.off = !!off; return { on: HERO_CUT.box.value.w, box: HERO_CUT.box.value.toArray(), level: HERO_CUT.h && HERO_CUT.h.id }; }, perch, storyTalking: talking, tonight: () => tonight, regulars: () => regulars, regulars: () => regulars, lightShow: () => show, lights: () => ({ objective: beam.visible, story: !!(storyBeacon && storyBeacon.visible), here: !!(storyHere && storyHere.visible) }), storyFigure, faces: () => faceWho, storyFigs: () => storyFigs, playAs: name => setPlayerCharacter(name), titleScreen: s => titleScreen(s), screen: () => screenOf(), talkCam, talkShot: () => talkShot, past, guide: () => ({ key: guide.key, n: guide.pts ? guide.pts.length : 0, fail: guide.fail, ready: ways.ready }), life, hero: () => hero, renderer, trips: () => junctions.trips(), pilot: () => pilot, pilotEnd: () => pilotEnd, pilotTo, pilotOff, pilotAsk, assist, assistToggle, laneHere, destinations, scenicWeights, shows, world, fishing: () => fish, fishLoad: () => (fish ? fishLoad() : Promise.resolve(null)), groundShown: () => { const g = Wd.groundPictures; if (!g || !g.shown) return null; g.release(); return g.shown(); }, // (every aerial tile in, the far ones fetched now if the loader hasn't gone yet: issue 335)
     afoot: () => player.mode !== 'car' || stepOut(myCar, 'driver', [player.x, player.y, player.z]), // (for a harness: out of the car where it stands, when no door has room)
     hold: (on, zero = false) => { simHold = on !== false; if (zero) { clockT = 0; U.uTime.value = 0; titleT = 0; titleYaw = null; if (preTitle || !$('#g-title').hidden) updateCamera(0, true); } }, // (zero: the world's clock from 0, and the title's orbit from its start, for a harness that holds it from the title on: the title's frames ran both on by however long the load took, and the arrival sets out from the orbit's pose)
      lensNear: () => Object.assign({ on: lensNearOn }, lensNear), lensNearSet: on => { lensNearOn = on !== false; },

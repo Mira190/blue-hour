@@ -395,6 +395,12 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // (the opening film, as against a frame's own flight, which the same player plays: a film counted only before the case's frame has begun)
   await p.addInitScript(() => { setInterval(() => { const g = window.__game, o = g && g.overture && g.overture(), s = g && g.story && g.story.state; if (o && o.active && !(s && s.phase !== 'idle' && s.phase !== 'dressed')) window.__ovPlayed = true; }, 100); });
   // FROM=n: as a case left at frame n (counted from 0) and opened again
+  // (a case taken up at frame 5 flies first, and its film waits on the helicopter's model: held back here 5 s, as a slow
+  // network holds it, so that the wait is played every run and its screen is not left empty; story.js fly, game.js film)
+  // (and while it waits, the screen says so: the flight's beat with its film not yet begun, sampled every tenth of a second,
+  // has the goal on screen; cleared there, 5.3 s of nothing stood before the film on two runners, December 2026)
+  if (+process.env.FROM === 4) await p.addInitScript(() => { const W = window.__flightWait = { wait: 0, empty: 0 }; setInterval(() => { const g = window.__game, s = g && g.story && g.story.state; if (!s || s.phase !== 'go' || s.beat !== 'flight') return; const ov = g.overture && g.overture(); if (ov && ov.active) return; W.wait++; const e = document.getElementById('g-story-goal'); if (!(e && e.classList.contains('on') && (e.textContent || '').trim())) W.empty++; }, 100); });
+  if (+process.env.FROM === 4 && process.env.HELI_SLOW !== '0') await p.route('**/vehicles/helicopter.glb*', r => setTimeout(() => r.continue().catch(() => {}), +(process.env.HELI_SLOW || 5000)));
   if (process.env.FROM) await p.addInitScript(n => { try { localStorage.setItem('bh-story-late', JSON.stringify({ fi: n, left: 7 - n, prints: Array.from({ length: n }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } }, +process.env.FROM);
   // BACK=n: the menu's Title screen in the middle of frame n (menus.js #gm-title): a case kept at frame n, seeded once (not
   // again when the page opens on the title), taken up; Title screen; the title on its menu, Continue there at frame n; and
@@ -1436,7 +1442,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         // (lowered and raised with no frame of the game's between, as a phone's 30 a second let happen: the raise is an event the
         // game reads, story.state.raised, not a state it must see change)
         if (await p.evaluate(() => !!window.__game.story.state.cam)) await raise(false);
-        await p.evaluate(at => { const g = window.__game, pl = g.player, b = Math.atan2(at[0] - pl.x, at[1] - pl.y) + 1.1; pl.h = b; g.cam.yaw = b; g.cam.pitch = 0.9; }, T.subject);
+        await p.evaluate(at => { const g = window.__game, pl = g.player, b = Math.atan2(at[0] - pl.x, at[1] - pl.y) + 1.1; pl.h = b; g.cam.yaw = b; g.cam.pitch = 0.9; g.cam.lastInput = g.clockT; }, T.subject); // (turned as a hand turns it: a view a player has just put there is not turned to open ground by the chase camera's hemmed rule, game.js cam.hand; untouched, on a runner it was swung 56 degrees on in the four frames, issue 213)
         await frames(4);
         await raise(true);
         // (one sample a frame of the game's: a phone's frames are capped at 30 a second, game.js PHONE_FPS, and the display's
@@ -1493,6 +1499,13 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         console.log(`frame ${s.fi + 1}, the lens swept over the thing: ${log.join('; ')}`);
         for (const m of bad) { errors.push(`frame ${s.fi + 1}: ${m}`); console.log(errors[errors.length - 1]); }
         await raise(false); await frames(6);
+        // (and the view behind you, once the lens is down, is not left looking down where the lens did: after frame 4's dome,
+        // shot 75 degrees down off SKY's roof, the print, the release and the office's call were the top of her head and the
+        // dog's back. Two seconds of the game's clock after it came down, the chase view looks no steeper than 40 degrees)
+        { const v = await p.evaluate(() => new Promise(res => { const g = window.__game, t0 = g.story.state.t, end = Date.now() + 20000;
+            const f = () => { const st = g.story.state, c = g.cam; if (!c || c.mode !== 'chase' || g.talkShot() || st.t - t0 >= 2 || Date.now() > end) return res({ pitch: c && c.mode === 'chase' && !g.talkShot() ? +c.pitch.toFixed(2) : null, dt: +(st.t - t0).toFixed(2) }); requestAnimationFrame(f); }; f(); })).catch(() => null);
+          if (v && v.pitch != null && v.dt >= 1.9 && v.pitch > 0.7) { errors.push(`frame ${s.fi + 1}: the view behind you looks ${Math.round(v.pitch * 57.3)} degrees down ${v.dt} s after the lens came down`); console.log(errors[errors.length - 1]); }
+          else console.log(`frame ${s.fi + 1}: the view after the lens came down, ${v ? JSON.stringify(v) : 'not read'}`); }
       }
       if (T.both) { const m = [(T.a[0] + T.b[0]) / 2, (T.a[1] + T.b[1]) / 2], n = [-(T.b[1] - T.a[1]), T.b[0] - T.a[0]], l = Math.hypot(...n); await goTo(T.hintAt || [m[0] + n[0] / l * 30, m[1] + n[1] / l * 30], 0); await face(m); } // (from the corner its hints lead to: 30 m off the middle, a kiosk filled half the last print)
       else if (T.subject) await face(T.subject);
@@ -1874,6 +1887,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // both screens with a toast counted as a line said, had one stretch over 3 s: frame 5's flight, 3.2 s, the film coming in)
   { const BLANK_MAX = +(process.env.BLANK_MAX || 5), dead = (await require('./story_blank').report(p, BLANK_MAX).catch(() => []));
     for (const x of dead) errors.push(`a dead moment: frame ${x.f}, ${x.beat}, ${x.s} s of the game's with nothing on the screen to read, do or watch (at ${x.t0.toFixed(1)})`); }
+  if (+process.env.FROM === 4) { const W = await p.evaluate(() => window.__flightWait).catch(() => null); console.log(`frame 5, the flight's wait for its film: ${W ? `${(W.wait / 10).toFixed(1)} s, ${(W.empty / 10).toFixed(1)} s of it with no goal on screen` : 'not read'}`);
+    if (W && W.empty > 10) { errors.push(`frame 5: the flight's wait for its film left the screen with no goal for ${(W.empty / 10).toFixed(1)} s`); console.log(errors[errors.length - 1]); } }
   { const bl = await require('./story_blank').report(p).catch(() => []); console.log(`the story's blank moments over ${process.env.BLANK_S || 3} s: ${bl.length ? bl.map(x => `frame ${x.f} ${x.beat} ${x.s} s (at ${x.t0.toFixed(1)})`).join('; ') : 'none'}`); console.log(`the screen's tenths of a second in the case, by what was on it: ${JSON.stringify(await require('./story_blank').tally(p).catch(() => ({})))}`); }
   for (const e of errors) console.log('error:', lost.tag() + String(e).slice(0, 300)); // (each, at the end: some are found before the play, and were counted but not said)
   console.log(`stills: ${ST.n}, ${(ST.whole / 1000).toFixed(0)} s drawing their frames whole, ${(ST.shot / 1000).toFixed(0)} s taking them`);

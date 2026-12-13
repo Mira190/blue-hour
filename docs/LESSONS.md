@@ -239,3 +239,22 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** static `spread` (`tools/spread_check.py`): 145 spreads in tools/ rewritten as
   `Array.from(list).reduce(...)` (11 December); the page's own 80 are over a polygon's corners or a junction's arms, named
   by the check and not failed. Counterexample: `static.spread`.
+
+### L34 A rule settled in seconds here, failed on the runners after an hour
+- **Cause:** `tools/check.sh` sends every target to the runners, the static checks with them, and a run waits for
+  runners behind main's and other branches' runs. A probe added to a target's run but left out of that part's harness
+  list in `tools/check_cache.py` (the list a long line holds for every part, where a merge's resolution took one side
+  and the entry was lost) failed static `reach` only there, a run lost each time to what `tools/reach_unit.py` says in
+  six seconds.
+- **Bit:** twice on 12 December 2026: `hero_barred.js` under ride2 (known-lists, after a merge of main), and
+  `ride_pass.js` under ride1 (ride-pass, put under `ride` alone).
+- **Enforced by:** `tools/check.sh` plays the quick static rules (reach, the counterexamples' anchors, the bake, the
+  seams; about 50 s) before it pushes, and does not push on a failure (`preflight`; `tools/check.sh --preflight` alone,
+  `CHECK_PREFLIGHT=0` past it). Counterexample: `static.preflight`.
+
+### L35 A merge of FETCH_HEAD after another fetch merges what the last fetch wrote there
+- **Cause:** `git fetch origin <branch>` then `git fetch origin`: the second rewrote FETCH_HEAD, and `git merge
+  FETCH_HEAD` merged nothing new into main. It was seen only because the log did not move.
+- **Bit:** the coordinator's landing of fare-again, 12 December 2026, caught before the push.
+- **Enforced by:** practice: merge a named ref (`origin/<branch>` or a commit), never FETCH_HEAD after another fetch, and
+  see the merge commit in `git log -1` before pushing.

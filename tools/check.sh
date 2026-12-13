@@ -162,7 +162,7 @@ plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # page checks for 40 to 60 there. The same command asked again while the run goes attaches to it and prints what it has
 # done since: a run is never started twice, nor beside another job. --wait [s] waits on it again, --status and --stop.
 # On a runner (CI), without setsid (macOS) or with CHECK_INLINE=1 the run is played here, in the foreground.
-if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && command -v setsid >/dev/null; then
+if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && [ "${1:-}" != --preflight ] && command -v setsid >/dev/null; then
   case "${1:-}" in
     --wait) exec tools/job.sh wait check "${2:-${JOB_WAIT:-540}}" ;;
     --status) exec tools/job.sh status check ;;
@@ -176,6 +176,20 @@ if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && comma
 fi
 case "${1:-}" in --wait|--status|--stop) echo "$1: no run to wait on here (on a runner, without setsid or with CHECK_INLINE=1 a run plays in the foreground)"; exit 2 ;; esac
 mkdir -p "$OUT"
+# The static rules that take seconds, played here before the branch is pushed: a script a target runs left out of its
+# harness (reach), a counterexample's anchor, a stale bake, a seam. Each was failed only on the runners, after a queue of
+# up to an hour: twice on 12 December 2026 a probe was missing from its part's harness list (hero_barred.js under ride2,
+# ride_pass.js under ride1), a whole run lost each time to a rule that tools/reach_unit.py settles in six seconds.
+# CHECK_PREFLIGHT=0 skips it; tools/check.sh --preflight plays it alone.
+preflight() {
+  local f=0 c
+  for c in "python3 tools/reach_unit.py" "python3 tools/check_mutants.py --listed" "node tools/bake_setup.js --check" "python3 tools/seams.py"; do
+    if ! $c >"$OUT/preflight.log" 2>&1; then f=1; echo "FAIL preflight  $c: $(grep '^FAIL' "$OUT/preflight.log" | head -2 | cut -c1-200 | paste -sd ';' -)"; fi
+  done
+  [ $f = 0 ] && echo "ok   preflight  reach, counterexamples, bake and seams, here before the push"
+  return $f
+}
+[ "${1:-}" = --preflight ] && { preflight; exit $?; }
 # main's passes, for the checks this clone has no pass of (tools/check_cache.py passes): asked for once a run, and gone without when the remote does not answer
 [ -z "${CI:-}" ] && [ "${CHECK_SHARED:-1}" != 0 ] && [ $plan -eq 0 ] && timeout 20 git fetch -q origin check-passes 2>/dev/null
 export NODE_PATH=${NODE_PATH:-$(npm root -g 2>/dev/null)}
@@ -347,7 +361,8 @@ else
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
-      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
+      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/first_use.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
+      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/title_path.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|tools/radio_files.js|tools/radio_synth.js|tools/radio_render.js|web/assets/radio/stations.json|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py|tools/train_sound.js|tools/offline_clock.js) static=1; add audio ;;
       web/game/audio.js|web/game/music.js|web/game/overture.js|web/film-score.js|web/game/trains.js|web/game/walkcalls.js|web/game/radio.js) static=1; page; add audio ;;   # (the sound)
@@ -370,7 +385,7 @@ else
       # (the walk's air challenges: the helicopter's courses and the parachute, their data and their harness; docs/AIR.md)
       web/game/aerial.js|web/game/chute.js|tools/air_play.js) static=1; [ "${f#web}" != "$f" ] && page; add air ;;
       web/game/vehicles.js) static=1; page; add air ;;   # (the helicopter flown, and carried by a course's wind)
-      web/game/junctions.js|web/game/trips.js|web/game/rides.js|web/game/pilot.js|web/game/autopilot.js|cities/$MAP/road_plan.json|cities/$MAP/road_measured.json|cities/$MAP/roads_osm.json|pipeline/road_plan.py|cities/$MAP/rail.py|cities/$MAP/road_surface.json|cities/$MAP/bus_lines.json|pipeline/road_width.py|pipeline/footway_clear.py|pipeline/road_survey.py|pipeline/bus_lines.py|pipeline/road_routes.py) static=1; [ "${f#web}" != "$f" ] && page; add roads; [ "$f" = web/game/rides.js ] && add pursuit ;;   # (the road plan and what drives by it; the rides' driver drives the pursued)
+      web/game/junctions.js|web/game/trips.js|web/game/rides.js|web/game/pilot.js|web/game/autopilot.js|cities/$MAP/road_plan.json|cities/$MAP/road_measured.json|cities/$MAP/roads_osm.json|pipeline/road_plan.py|cities/$MAP/rail.py|cities/$MAP/road_surface.json|cities/$MAP/bus_lines.json|pipeline/road_width.py|pipeline/footway_clear.py|pipeline/road_survey.py|pipeline/bus_lines.py|pipeline/bus_ways.py|pipeline/road_routes.py) static=1; [ "${f#web}" != "$f" ] && page; add roads; [ "$f" = web/game/rides.js ] && add pursuit ;;   # (the road plan and what drives by it; the rides' driver drives the pursued)
       web/game/companion.js|web/game/route.js|web/game/story.js|tools/guide_way.js|tools/guide_own.js|tools/guide_body.js|web/assets/animals/*) static=1; [ "${f#tools}" = "$f" ] && page; add guide; [ "$f" = web/game/story.js ] && add launch ;;   # (the guide, the ways, the marks; the story's save)
       # The people's models, their clips and their index, behind their contract (contracts/people.json, held by
       # tools/people_contract.py with the static checks): a model or a whole set replaced by one that gives what the page
@@ -399,6 +414,9 @@ else
       web/*.mp3|web/*.ogg|web/*.m4a|web/*.wav) static=1; add audio; asset "$f" ;;
       web/*|cities/$MAP/city.json) static=1; page ;;   # (tools/story_play.js reads the city's story from city.json itself)
       tools/*.js) static=1; harness "$f" ;;
+      # (a check's own command changed, run_<target>() in this file: that target played, as any harness of its own is; budget2
+      # entered its frames another way and the router kept its pass, since this file reached the static checks alone)
+      tools/check.sh) static=1; for k in $(git diff "$base" -- tools/check.sh | grep -oE '^[-+]run_[a-z0-9]+\(\)' | sed 's/^[-+]run_//; s/()$//' | sort -u); do is_in "$k" "$KINDS" && add "$k"; done ;;
       # (the builders' sources: the page sees only what they write under web/, which is in the diff once it is built)
       cities/*|tools/*|pipeline/*|blender/*|.github/*|requirements.txt) static=1 ;;   # the checks' own plumbing and the build: the static ones
     esac
@@ -470,6 +488,7 @@ remote() {
   sha=$(git rev-parse HEAD)
   slug=$(git remote get-url origin | sed -E 's#\.git$##; s#.*[/:]([^/]+/[^/]+)$#\1#')
   if ! git ls-remote --exit-code origin "refs/checks/$sha" >/dev/null 2>&1; then
+    [ "${CHECK_PREFLIGHT:-1}" = 0 ] || preflight || { echo "FAIL preflight  not pushed: fix the rules above first (CHECK_PREFLIGHT=0 pushes anyway)"; exit 1; }
     main_first "$slug"
     for d in 2 4 8 16 0; do git push -q origin "HEAD:refs/heads/$br" 2>"$OUT/push.log" && break
       [ "$d" = 0 ] && { echo "FAIL push  the branch could not be pushed for its checks: $(tail -1 "$OUT/push.log")"; exit 1; }; sleep "$d"; done
@@ -656,8 +675,11 @@ budgetm_part() {   # <part> <FROM> <UPTO>: one of the story's three parts on med
   return 0
 }
 run_budget1() { budget_part budget1 "" 4 "frames 1 to 4 played as a phone plays them"; }
-run_budget2() { budget_part budget2 4 6 "frames 5 and 6 played as a phone plays them, from a case left at frame 5"; }
-run_budget3() { budget_part budget3 6 "" "frame 7 and the last card played as a phone plays them, from a case left at frame 7"; }
+# (budget2 and budget3 enter their frames from the frame before, as a player does: from a case left at frame 4 and at
+# frame 6. A case taken up at frame 5 starts in the air, past the boarding beats, and without what frame 4 leaves held, so
+# a part begun there never counted the beats a phone from the title was over its budget at, 9 to 11 December)
+run_budget2() { budget_part budget2 3 6 "frames 5 and 6 played as a phone plays them, entered from frame 4 of a case left there"; }
+run_budget3() { budget_part budget3 5 "" "frame 7 and the last card played as a phone plays them, entered from frame 6 of a case left there"; }
 budget_part() {   # <name> <FROM> <UPTO> <what a pass says>
   # (on the fast tier dry, as the story's parts are: no still taken and no frame rasterised, each still's frame asked
   # for whole and its calls counted. A phone's three device pixels to the point are the software renderer's slowest
@@ -751,6 +773,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (a walker of the Scramble's crowd caught in its lane as the cars' green begins is off the carriageway within 25 s, each
   # in-arm in turn: the staged case of a count that came and went at random, tools/stray_clear.js)
   if ! GAME_TIME=${GAME_TIME:-17:57} TRACE=1 timeout 1200 $X node tools/stray_clear.js >"$OUT/roads-stray.log" 2>&1; then ok=0; echo "FAIL roads  a stray in the Scramble's road: $(grep '^FAIL\|pageerror' "$OUT/roads-stray.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-stray.log)"; fi
+  # (no car let into a box its way out cannot hold: each short piece between two close junctions held red at its far line
+  # in turn, none may stand in the near junction's box; the gridlock family, 803's bus, tools/box_full.js)
+  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/box_full.js 799,800,801,803,804,812,1906,1974 120 >"$OUT/roads-boxfull.log" 2>&1; then ok=0; echo "FAIL roads  a car let into a box its way out could not hold: $(grep '^FAIL\|pageerror' "$OUT/roads-boxfull.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxfull.log)"; fi
   # (every lane of every arm has a way on: a lane none goes from stood its cars at the line, issue 306; tools/lanes_on.js)
   if ! timeout 600 $X node tools/lanes_on.js "$MAP" >"$OUT/roads-lanes.log" 2>&1; then ok=0; echo "FAIL roads  a lane with no way on: $(grep 'no way on\|pageerror' "$OUT/roads-lanes.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-lanes.log)"; fi
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/trips_probe.js "$MAP" 120 >"$OUT/roads-trips.log" 2>&1; then ok=0; echo "FAIL roads  the trips: $(grep '^FAIL\|pageerror' "$OUT/roads-trips.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-trips.log)"; fi
@@ -912,6 +937,16 @@ run_mem() {
   # during a phone's build". 5.5 s: 3.6 s here at most, the runners a third slower; before December 2026, 6.3 s here)
   if STILL_MAX=${PLATE_STILL:-5.5} timeout 600 $X node tools/plate_watch.js phone 4g >"$OUT/plate.log" 2>&1; then echo "ok   mem    the plate through a phone's build: $(grep '^stage decoded\|^stage built' "$OUT/plate.log" | sed 's/, [0-9]* long tasks.*//; s/^stage //' | paste -sd ';' -)"
   else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/plate.log" | head -2 | cut -c1-160 | paste -sd ';' -)   (see $OUT/plate.log)"; fi
+  # (and nothing made after Play compiles a program the title did not: each late system's sample against what its spare made,
+  # tools/first_use.js. The pigeons had no spare and were linked in the frame they came, 2.7 s, December 2026)
+  if timeout 1200 $X node tools/first_use.js >"$OUT/first_use.log" 2>&1; then echo "ok   mem    $(grep -c '^ok' "$OUT/first_use.log") things made after Play, desktop and phone, every program made at the title"
+  else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/first_use.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/first_use.log)"; fi
+  # (and a phone's way to its title at Fast 4G and a CPU four times slower, as a host serves the page: the title's time and
+  # the longest the build stood on a download (and the megabytes before it, said), tools/title_path.js; docs/PERFORMANCE.md "A phone's way
+  # to its title". The far land's pictures fetched one after another held the build 4.6 s, and a phone fetched a photograph meant
+  # for larger devices, December 2026)
+  if TITLE_MAX=${TITLE_MAX:-55} WAIT_MAX=${TITLE_WAIT:-1.5} timeout 900 $X node tools/title_path.js "$OUT/title_path.json" >"$OUT/title_path.log" 2>&1; then echo "ok   mem    $(head -1 "$OUT/title_path.log" | cut -c1-200); $(grep -o 'stood on a download [^(]*' "$OUT/title_path.log")"; echo "note mem    the title's way: $(sed -n 3p "$OUT/title_path.log" | sed 's/^ *//' | cut -c1-240)"
+  else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/title_path.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/title_path.log)"; fi
   # (a browser that stops answering is closed at its deadline and killed: tools/close_deadline.js, which every node a check
   # starts has preloaded; here, where a browser is, since the static checks' runner has none)
   if timeout 120 node tools/close_deadline_unit.js >"$OUT/closing.log" 2>&1; then echo "ok   mem    $(tail -1 "$OUT/closing.log" | sed 's/^ok: //')"
@@ -1236,6 +1271,8 @@ rm -rf "$OUT/keep"
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
     st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
     st mainfirst main_first "a branch never waits on a main run that was cancelled or replaced, nor past its limit" '^FAIL|Error' python3 tools/main_first.py --self-test
+    st storyclock story_clock "the story times what the player reads, hears or does on its own clock; a wall-clock timer says why" '^FAIL|Error' python3 tools/story_clock.py
+    st prompttap prompt_tap - '^FAIL|Error' python3 tools/prompt_tap_check.py   # (a harness taps the prompt's action, #gp-main, never the bar's middle, where a second button can stand)
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
     st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)
@@ -1263,6 +1300,7 @@ rm -rf "$OUT/keep"
     st roads roadwidth - '^FAIL|Error' python3 pipeline/road_width.py --city "$MAP" --check
     st roads footways "no footway of the crowd's runs along a road inside its surveyed carriageway (its walkers in the road at any time)" '^FAIL|Error' python3 pipeline/footway_clear.py --city "$MAP" --check
     st roads roadground "the planned area's ground and every hero level's as the survey has them, every lane inside its kerbs" '^FAIL|Error' bash -c "python3 pipeline/road_ground.py --city $MAP --check && python3 tools/hero_survey_map.py $MAP --check && python3 pipeline/road_fit.py --city $MAP --check"
+    st roads busways - '^FAIL|Error' python3 pipeline/bus_ways.py --city "$MAP" --check
     st roads buslines - '^FAIL|Error' python3 pipeline/bus_lines.py --city "$MAP" --check
     st roads routes - '^FAIL|Error' python3 pipeline/road_routes.py "$MAP" --check
     st roads decks "no building stands on a road the survey has: a deck or a bridge over it stands off the ground" '^FAIL|Error' python3 tools/deck_check.py "$MAP"
@@ -1292,6 +1330,8 @@ rm -rf "$OUT/keep"
     st parts parts "the parts of the shared models up to date" '^FAIL|Error' parts
     st face street_face "the street lights light what faces them: a soffit takes only the street's bounce" '^FAIL|Error' python3 tools/street_face_check.py
     st apron apron_kit - '^FAIL|Error' python3 tools/apron_kit_check.py
+    st stopgap stop_gap - '^FAIL|Error' python3 tools/stop_gap_check.py
+    st paint traced_paint - '^FAIL|Error' python3 tools/traced_paint_check.py
     st audio audio_thread - '^FAIL' python3 tools/audio_thread_check.py
     st skin skin_fresh - '^FAIL' python3 tools/skin_fresh_check.py
     st pmrem pmrem - '^FAIL' python3 tools/pmrem_check.py

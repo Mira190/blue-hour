@@ -29,6 +29,23 @@
   ]
  },
  {
+  "name": "ride.car_flank_wall",
+  "check": "ride",
+  "part": "ride2",
+  "why": "your car held off the walls (a landmark's thin rail among them) by three circles down its body: one's end in its flank between two of them is left inside (issue 315, the Scramble's subway entrance's guard)",
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/car_rail.js scramble 2",
+  "expect": "FAIL car_rail: a wall's end left in the car's flank",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "      for (const o of fenceOffs) {\n        const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.push(",
+    "new": "      for (const o of offs) {\n        const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.push("
+   }
+  ]
+ },
+ {
   "name": "ride.pickup_box",
   "check": "ride",
   "why": "a pick-up given inside a junction's box: the ride stops short of the box beside a rail nobody looked for, its door onto it (ride_rails on main, December 2026)",
@@ -78,6 +95,26 @@
     "file": "web/game/fares.js",
     "old": "      if (p.line < 0 || p.state !== 'walk' || p.reg || drift) {",
     "new": "      if (p.line < 0 || p.state !== 'walk' || p.reg) {"
+   }
+  ]
+ },
+ {
+  "name": "ride.fare_again",
+  "check": "ride",
+  "part": "ride4",
+  "why": "the kerb asked again after a drift searched as the harness's 'near' does, anyone within reach: the new hailer stood behind the taxi and gave it up as passed (ride4's fare on main, 12 December 2026)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "STILLS": "0"
+  },
+  "run": "xvfb-run -a node tools/fare_play.js /tmp/fare-mutant 390x844 night",
+  "expect": "FAIL (the kerb asked again after a drift (is behind the taxi|was searched as the harness)|at the wheel of a taxi for hire, nobody of the crowd ahead comes to the kerb)",
+  "edits": [
+   {
+    "file": "web/game/fares.js",
+    "old": "findHailer(t, h.force === 'near' ? 'again' : h.force)",
+    "new": "findHailer(t, h.force)"
    }
   ]
  },
@@ -421,6 +458,23 @@
   ]
  },
  {
+  "name": "guide.planter_top",
+  "check": "guide",
+  "part": "guide4",
+  "why": "a walked line's floor let jump the 0.7 m side of a planter as if a slope (route.js segOK RISE): the way from Hachiko to SKY's lift along the stone-blossom planters' top, 0.13 m from their edges, \"edge\" on the runners (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/route.js",
+    "old": "  const RISE = 0.35;",
+    "new": "  const RISE = 99;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "LEADS=f4-hachiko xvfb-run -a node tools/guide_way.js /tmp/mut-planter 1440x900",
+  "expect": "FAIL f4-hachiko-to-lift"
+ },
+ {
   "name": "clip.posts",
   "check": "clip",
   "why": "the crowd not kept out of lamp posts, trees and benches",
@@ -735,6 +789,152 @@
     "file": "web/game/actors.js",
     "old": "      if (api.cars) api.cars.near(x, y, 10, addCar, z);",
     "new": "      if (false) api.cars.near(x, y, 10, addCar, z);"
+   }
+  ]
+ },
+ {
+  "name": "mem.title_far_chain",
+  "check": "mem",
+  "why": "the far land's files fetched one after another again: the last came in seconds after the build reached it, and a phone's build stood on the download (4.6 s at Fast 4G, December 2026)",
+  "edits": [
+   {
+    "file": "web/farland.js",
+    "old": "blobP = fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null)), colP = img('far.jpg');",
+    "new": "blobP = metaP.then(() => fetch(DATA + 'far.png')).then(r => (r.ok ? r.blob() : null)), colP = blobP.then(() => img('far.jpg'));"
+   }
+  ],
+  "timeout": 1200,
+  "run": "TITLE_MAX=60 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
+  "expect": "the build stood [0-9.]+ s on a download"
+ },
+ {
+  "name": "roads.box_full",
+  "check": "roads",
+  "why": "no room asked of a way out at the stop line: cars let into 800's box with the 7.6 m before 803's red full stand in it, the gridlock family (box_full, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "              if (go && !through && !room(c, jEx)) { go = false; noRoom = true; }",
+    "new": "              if (go && !through && false) { go = false; noRoom = true; }"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/box_full.js 800 150",
+  "expect": "FAIL junction 800"
+ },
+ {
+  "name": "mem.first_use_pigeons",
+  "check": "mem",
+  "why": "the regulars' kits with no spare at the title: the pigeons' program, theirs alone, linked in the frame they first came, 2.7 s on a runner 43 s after Play (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "locals: locals && locals.warm ? locals.warm(spareWarm) : null,",
+    "new": "locals: null,"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "TIERS=high xvfb-run -a node tools/first_use.js",
+  "expect": "FAIL desktop locals: made after Play, it compiled"
+ },
+ {
+  "name": "budget.held_across",
+  "check": "budget",
+  "part": "budget2",
+  "why": "what one frame took held into the next: 32 MB taken at frame 5's start only when frame 4 was played in the page, which a part begun from a case at frame 5 never sees",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "st.fi = i; st.fr = fr; st.phase = 'go';",
+    "new": "if (i === 4 && st.fi === 3 && window.__game && window.THREE) { const t = new THREE.DataTexture(new Uint8Array(2048 * 4096 * 4), 2048, 4096); t.needsUpdate = true; window.__game.renderer.initTexture(t); st.heldOver = t; } st.fi = i; st.fr = fr; st.phase = 'go';"
+   }
+  ]
+ },
+ {
+  "name": "mem.title_slow_build",
+  "check": "mem",
+  "why": "a phone's build made slower by work of its own (sorting, about 5 s of the host's CPU, 20 s of a phone's): the title's time, with the CPU's slowdown calibrated to the host, still fails on a real slowdown (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  loadMsg(OEI18n.t('game.load.junctions'), 0.85); await painted();",
+    "new": "  loadMsg(OEI18n.t('game.load.junctions'), 0.85); await painted(); for (let k = 0; k < 600; k++) { const a = new Float64Array(100000); for (let i = 0; i < a.length; i++) a[i] = Math.sin(i * 0.001 + k); a.sort(); }"
+   }
+  ],
+  "timeout": 1500,
+  "run": "TITLE_MAX=55 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
+  "expect": "a phone's title took"
+ },
+ {
+  "name": "ride5.held_press",
+  "check": "ride",
+  "part": "ride5",
+  "why": "a press judged when the page got to it, not at its own time: a note pressed for during a hitch of half a second was lost (the runner's phone sang 5 of 13 presses, December 2026)",
+  "serve": true,
+  "timeout": 2400,
+  "edits": [
+   {
+    "file": "web/game/perform.js",
+    "old": "  const MAX_AGO = 1.0;",
+    "new": "  const MAX_AGO = 0.25;"
+   }
+  ],
+  "expect": "a press while the page is held a second"
+ },
+ {
+  "name": "ride5.unposed",
+  "check": "ride",
+  "part": "ride5",
+  "why": "the busk's figure never posed in the drawn frame: the guitar left on the ground at your feet, the hands hanging (ride5's phone on main, December 2026)",
+  "serve": true,
+  "timeout": 2400,
+  "edits": [
+   {
+    "file": "web/game/busk.js",
+    "old": "      if (on.F) pose(beat, sing, S ? S.strum : 0, S ? S.T : on.t);",
+    "new": "      if (on.F && !on.F) pose(beat, sing, S ? S.strum : 0, S ? S.T : on.t);"
+   }
+  ],
+  "expect": "was not posed"
+ },
+ {
+  "name": "guide.held_back",
+  "check": "guide",
+  "part": "guide4",
+  "why": "after a crowd's hold the guide's way is planned to a place 8 m behind him, away from where he leads, before he goes on",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "else s.thru = 2.5; if (s.to) replan(); }",
+    "new": "else s.thru = 2.5; if (s.to) { const t = s.to, L = Math.hypot(t[0] - s.x, t[1] - s.y) || 1; s.to = [s.x - 8 * (t[0] - s.x) / L, s.y - 8 * (t[1] - s.y) / L]; replan(); s.to = t; } }"
+   }
+  ]
+ },
+ {
+  "name": "story.lowered_steep",
+  "check": "story",
+  "part": "story1",
+  "why": "the view behind you left where a lens aimed steeply down had looked: frame 4's dome, the top of her head and the dog's back after the camera came down",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "cam.yawTo = null; cam.pitchTo = cam.pitch > FOOT.lowered ? FOOT.lowered : null;",
+    "new": "cam.yawTo = cam.pitchTo = null;"
+   }
+  ]
+ },
+ {
+  "name": "story.flight_wait_empty",
+  "check": "story",
+  "part": "story2",
+  "why": "the flight's goal cleared while its film waits on the helicopter's model: a case taken up at frame 5 stood seconds on an empty screen",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const fly = () => { st.beat = 'flight'; goal(tr('story.goal.flight_coming')); aimAt(null);",
+    "new": "const fly = () => { st.beat = 'flight'; goal(''); aimAt(null);"
    }
   ]
  }

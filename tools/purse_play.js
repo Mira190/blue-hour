@@ -98,7 +98,7 @@ const ok = m => console.log('ok  ', m);
     for (let i = 0; i < 40 && !(await opened()); i++) { await frames(1); await p.waitForTimeout(150); }
     if (!(await opened())) { console.log('(the press opened nothing: the offer taken as the game has it)'); await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); await frames(4); }
   };
-  const pressOnce = async () => { if (phone) { const pr = await p.locator('#g-prompt').boundingBox().catch(() => null); if (pr) { await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
+  const pressOnce = async () => { if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) { await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
 
   // ---- the purse, as the walk starts
   const p0 = await G(() => { const P = window.__game.purse(); if (!P) return null; return { b: P.balance(), kept: !!localStorage.getItem('bh.purse.v1'), card: P.card.no }; });

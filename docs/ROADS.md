@@ -264,6 +264,31 @@ takes the piece with its line's next step (`junctions.js` `choose`); where its l
 what the lines were read over) it takes up a line that goes on from there, and failing that keeps to the bus streets
 as before. The look-ahead that chooses a car's exit two junctions on was not told the car was a bus: it is now.
 
+### The bus terminals (`pipeline/bus_ways.py`, December 2026)
+
+No bus terminal was in the road graph: `game_data.py` makes the pieces from Overture's segments of the classes a car
+drives, and a service road is none of them, while a terminal is mapped as service ways only (OpenStreetMap
+`highway=service`, `access=private` or `no`, `psv=yes` or `bus=yes`). At Shibuya's east exit the Toei lines (渋88,
+学03, 田87, 都06, 都01, RH01) come in off Meiji-dori under the Ginza line's station, run round the apron past their
+stops and go out again; in the game every line ended at the terminal's edge and the apron stood empty.
+`pipeline/bus_ways.py` lays the terminals the city names (`city.json` `game.road_plan.terminals`: `[x, y, r, why]`)
+from `roads_osm.json`: the service ways a `route=bus` relation runs along that are tagged for buses, and those joined
+to them, not a bay along a street (`service=busstop`, the street's own stop). Each run between junctions becomes one
+piece `{c: service, b: 1, bw: 1, tb: shut at every hour}`: the timed-access rule `junctions.js` already reads, so no
+car is made on it or turns into it while another way is open and the rides' router keeps off it, and a bus on its
+line takes it. Where a terminal's way ends with no other there it is joined to the nearest open street within 20 m,
+which is split at that point (its second half appended, so no other piece's index moves). It runs first in
+`tools/road_plan.sh`, and `pipeline/stations.py` after it: the piers it sets under a raised building keep off the roads,
+and a terminal laid after them found them in its lane. Under Mark City the west exit's lane met two (342.6, -1075 and
+-1085): the game cut the lane at them as at a wall, and the plan closed it. Under the Ginza line's station one stood in
+the east terminal's way in (503.3, -1071.7). Static `decks` (`tools/deck_check.py`) now fails on a pier in a road's way.
+Shibuya: the east exit's terminal, 9 ways in one piece of 220 m, its mouths on Meiji-dori's two carriageways (渋88, 田87
+and RH01 run it, and the stop at the north shelters, OSM's 56, serves them), and the west exit's under Mark City, 7 ways
+in one piece of 128 m off the west exit's street (渋11, 渋63). A terminal's way is one lane (`nl` 1). Junction ids are
+unchanged (801, the Scramble, and its neighbours are met before the split pieces). Checked by static `busways` (the
+pieces are what the terminals' ways make now; a piece of its with the same ends is kept as `road_fit.py` and
+`bus_lines.py` left it).
+
 ### The drives (`pipeline/road_routes.py`, `pipeline/bounds.py`)
 
 The plan's check held that every place a drive is asked to can be reached from every other, anywhere on the map.
@@ -1179,6 +1204,39 @@ Off the road in 2.5 to 5.5 s in each case.
 The flow check's limit is now on the case's bound, not on chance: no walker of the Scramble's own off the walk in its
 road for more than `STRAY_RUN` seconds at a stretch. The total is still printed. `stray_clear` runs in the
 roads target. Its counterexample `roads.stray_shuffle` puts the shuffle back.
+
+## A box only for a car its way out holds (December 2026)
+
+Roads failed on main at random with vehicles standing 150 s (a bus at 803, and on branches that touch no traffic), and
+the Scramble's cycle ran over 130 s. `tools/box_stand.js` counts the cars that stand inside a junction's box round the
+Scramble and says what each waits on: 500 to 680 car-seconds in 6 minutes. It finds four kinds:
+- behind a car on a short way out, the car's tail still in the box;
+- at a pair of close junctions (800 and 803, 7.6 m apart);
+- held by a car crossing its way inside the box;
+- behind a bus pulling in at its stop just past the box.
+
+`tools/box_full.js` stages the first two. Each short piece from a junction to another junction's signalled line has that
+line's light held red, as its cars read it (`JN.light` for that arm), for two minutes, and no car may stand in the near
+junction's box. The hold begins only once the piece is empty and nobody is let in for it. Begun at once, with no amber,
+it caught cars that a green had let in rightly: on main that gave 79 car-seconds in 800's box every run, and on a runner
+cars stood in 800's and 1974's boxes from the first second counted. Its counterexample `roads.box_full` takes the room
+check away at the stop line.
+
+`actors.js` `room()` had three faults, each found by reading why a car stood where it did:
+- The ease for a way out shorter than a car (the car may go when the piece's whole length less a metre is free) was
+  applied to the whole need, the room of the cars already crossing the box to the same way out included. So a second car
+  could be let in behind one still crossing to the 7.6 m between 800 and 803, and stand with its tail in 800's box when
+  803 turned red. Now the room those cars will take comes off first, and only the car's own need is eased. The clean
+  hold does not make two cars ask within one crossing of the box, so this is held by the rule's arithmetic, not staged.
+- On a two-lane way out a car in the other lane was not counted. Now lanes are taken apart only where the piece holds
+  four cars' room, for the queue and a change of lane besides. Out of 1974 onto the 16.1 m to the Scramble's arm 3, a car
+  let in for the empty lane crossed to the other for its way on and stood with its tail in 1974's box.
+- No room is counted from a vehicle about to stop: a bus with its stop ahead (a layover at a terminal's berth included),
+  a car pulling in, or one closing on a queue.
+
+Every case passes in three runs on the roads check's list. Main's drive to 109 from start 4, which stood 101 s behind a
+car held at 803 by one stood in its box, arrives in 218 to 243 s on this branch. Its time is 803's own (next part).
+
 
 ## Not done, and why
 
