@@ -60,12 +60,11 @@ if (out) fs.mkdirSync(out, { recursive: true });
   const t0 = Date.now(), wall = () => ((Date.now() - t0) / 1000).toFixed(1);
   const taps = [];
   const tapEl = async sel => {
-    const r = await p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, sel);
-    if (!r) return false;
+    if (!(await p.evaluate(s => !!document.querySelector(s), sel))) return false;
     const gT = await p.evaluate(() => window.__gT);
     taps.push({ s: +wall(), g: +gT.toFixed(1), sel });
-    if (phone) await p.touchscreen.tap(r.x, r.y); else await p.mouse.click(r.x, r.y);
-    return true;
+    // (once it is on top where it is pressed: a veil or a film's plate over it takes the tap, docs/LESSONS.md L40)
+    return !!(await require('./press').press(p, sel, { touch: phone, timeout: 8000 }).catch(e => { console.log(`(${e.message})`); return null; }));
   };
   let n = 0;
   const snap = async name => { if (!out) return; try { await p.screenshot({ path: `${out}/${String(++n).padStart(2, '0')}-${name}.jpg`, quality: 70, type: 'jpeg', timeout: 60000 }); } catch (e) { /* busy */ } };

@@ -242,6 +242,18 @@
   ]
  },
  {
+  "name": "static.press",
+  "check": "static/press",
+  "why": "a harness that presses at an element's box the moment it is laid out, under whatever the page put over it: the veil took ux_flow's tap on the pause (docs/LESSONS.md L40)",
+  "edits": [
+   {
+    "file": "tools/title_who.js",
+    "old": "  const press = async sel => { await require('./press').press(p, sel, { touch: phone }).catch(e => fail(e.message)); }; // (once on top where it is pressed: tools/press.js)",
+    "new": "  const press = async sel => { const r = await p.locator(sel).boundingBox(); if (!r) return fail(`${sel}: not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };"
+   }
+  ]
+ },
+ {
   "name": "static.preflight",
   "check": "static/reach",
   "why": "a script a target runs left out of its harness list, found only on the runners after a queue (hero_barred.js under ride2, ride_pass.js under ride1, 12 December 2026): the preflight before the push must refuse it",

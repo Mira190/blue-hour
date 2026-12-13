@@ -66,8 +66,7 @@ const ok = m => console.log('ok  ', m);
   const tapBtn = async i => { // (a button tapped once it is there to see, in the middle of its box)
     const el = i < 0 ? p.locator('#gp-acts .btn').last() : p.locator('#gp-acts .btn').nth(i); // (-1: the last, the way out)
     if (!(await el.waitFor({ state: 'visible', timeout: 20000 }).then(() => true).catch(() => false))) { console.log('the bar:', await G(() => { const a = document.getElementById('gp-acts'); return a ? `${a.children.length} buttons, ${a.offsetParent ? 'shown' : 'not shown'}: ${a.textContent.slice(0, 80)}` : 'no #gp-acts'; })); return false; }
-    const bb = await el.boundingBox().catch(() => null); if (!bb) return false;
-    await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
+    return !!(await require('./press').press(p, el, { touch: true }).catch(() => null)); }; // (once on top where it is pressed: tools/press.js)
   const press = async (key, btn) => { if (phone && btn != null) { if (!(await tapBtn(btn))) fail(`no button ${btn} to tap for ${key}`); } else await p.keyboard.press(key); await frames(2); };
   // (on a phone the prompt is tapped once it says what it offers: a person reads it first)
   // (the street speaks unbidden: Haru at his pitch, a passer-by asking the way, locals.js and happen.js; the action's
@@ -77,7 +76,7 @@ const ok = m => console.log('ok  ', m);
   // it the action, a talk, what you are in)
   let tapSeen = null;
   const tapLook = (x, y) => G(([x, y]) => { const g = window.__game, e = document.elementFromPoint(x, y), t = document.getElementById('gp-text'); let a = null; try { a = g.currentAction(); } catch (er) { a = null; } return { text: t ? t.textContent : null, under: e ? `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''}` : null, act: a ? a.text : null, dlg: !!(g.dlg && g.dlg.open), who: g.dlg && g.dlg.open ? (document.getElementById('gd-name') || {}).textContent : null, mode: g.player.mode, pastime: !!(g.pastimes && g.pastimes.on), toasts: [...document.querySelectorAll('#g-toasts .g-toast')].map(q => q.textContent.slice(0, 60)) }; }, [x, y]).catch(e => ({ err: e.message }));
-  const prompt = async () => { if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) { const x = pr.x + pr.width / 2, y = pr.y + pr.height / 2; const before = await tapLook(x, y); await p.touchscreen.tap(x, y); await frames(2); tapSeen = { before, after: await tapLook(x, y) }; return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
+  const prompt = async () => { if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) { const x = pr.x + pr.width / 2, y = pr.y + pr.height / 2; const before = await tapLook(x, y); await require('./press').pressAt(p, x, y, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null); await frames(2); tapSeen = { before, after: await tapLook(x, y) }; return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
   const ready = () => worldWait(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, { seconds: 90, why: REST_WHY }).then(r => r.met || fail(`the walk never came to rest (a talk or a shot still up) in ${r.s} s of the world's time (${r.wall} s of the wall${r.stopped ? ', the world stopped' : ''}): ${r.why}`));
   const offerAt = (x, y, h) => G(async ([x, y, h]) => {
     const g = window.__game; Object.assign(g.player, { mode: 'foot', x, y, h, speed: 0, auto: null });

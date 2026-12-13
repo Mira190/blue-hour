@@ -25,9 +25,8 @@ async function answer(p, k = 0, { phone = false, tries = 3, timeout = 30000 } = 
     await p.evaluate(async s => { let a = null; for (let i = 0; i < 20; i++) { const e = document.querySelector(s); if (!e) return; const r = e.getBoundingClientRect(), q = `${r.x.toFixed(0)},${r.y.toFixed(0)}`; if (q === a) return; a = q; await new Promise(o => setTimeout(o, 120)); } }, sel);
     await p.waitForTimeout(GUARD + 150);
     if (phone) {
-      const r = await p.locator(sel).first().boundingBox();
-      if (!r) return (await sig()) !== before;
-      await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+      if (!(await p.locator(sel).count())) return (await sig()) !== before;
+      if (!(await require('./press').press(p, sel, { touch: true, timeout: 4000 }).catch(() => null))) return (await sig()) !== before;
     } else await p.keyboard.press(`Digit${k + 1}`);
     const took = await p.waitForFunction(([s, b]) => { const now = [...document.querySelectorAll('#gd-choices button')].map(e => e.textContent).join('|') + '#' + (document.getElementById('gd-text') || {}).textContent; return now !== b || !document.querySelector(s); }, [sel, before], { timeout: 4000, polling: 100 }).then(() => true, () => false);
     if (took) return true;

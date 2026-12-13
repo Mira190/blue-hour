@@ -60,18 +60,19 @@ async function once(b, run) {
   if (process.env.TAP !== '0') {
     await p.waitForTimeout(WAIT * 1000);
     // (the title opens on its press: the street and the name; a press shows the menu, whose Begin is the tap into play)
-    const pressBox = await p.evaluate(() => { const b = document.getElementById('gt-press-go'); if (!b || !b.offsetParent) return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-    if (pressBox) { if (phone) await p.touchscreen.tap(pressBox[0], pressBox[1]); else await p.mouse.click(pressBox[0], pressBox[1]); await p.waitForTimeout(2500); }
+    // (each press once the thing pressed is on top where it is pressed: tools/press.js, docs/LESSONS.md L40)
+    const P = require('./press');
+    if (await p.evaluate(() => { const b = document.getElementById('gt-press-go'); return !!(b && b.offsetParent); })) { await P.press(p, '#gt-press-go', { touch: phone }); await p.waitForTimeout(2500); }
     // then the menu's way in as a player takes it: its lit button pressed, then whatever the next screen leads with (who you
     // play, the story's Begin), until the title is gone; each press's id is kept, to name the slowest
-    const press = async bx => { if (phone) await p.touchscreen.tap(bx[0], bx[1]); else await p.mouse.click(bx[0], bx[1]); };
+    const press = async lead => { if (lead.id) await P.press(p, `#${lead.id}`, { touch: phone }); else await P.pressAt(p, lead.at[0], lead.at[1], '#g-title', { touch: phone }); };
     const t0 = await p.evaluate(() => performance.now()), pressed = [];
     // (the title's frames from the title's showing to the press: the median, the 95th, the longest and those over 50 ms)
     const titleFrames = await p.evaluate(([a, z]) => { const F = window.__ft.filter(t => t >= a && t <= z), g = []; for (let i = 1; i < F.length; i++) g.push(F[i] - F[i - 1]); g.sort((x, y) => x - y); const q = f => Math.round(g[Math.min(g.length - 1, Math.floor(f * g.length))] || 0); return { n: g.length, med: q(0.5), p95: q(0.95), max: Math.round(g[g.length - 1] || 0), over50: g.filter(x => x > 50).length }; }, [st.ready, t0]);
     for (let k = 0; k < 4; k++) {
       const lead = await p.evaluate(() => { const t = document.getElementById('g-title'); if (!t || t.hidden) return null; const b = [...t.querySelectorAll('.btn.primary')].find(x => x.offsetParent); if (!b) return null; const r = b.getBoundingClientRect(); return { id: b.id, at: [r.x + r.width / 2, r.y + r.height / 2], t: performance.now() }; });
       if (!lead) break;
-      pressed.push(lead); await press(lead.at); await p.waitForTimeout(1500);
+      pressed.push(lead); await press(lead); await p.waitForTimeout(1500);
     }
     await p.waitForTimeout(8000);
     tap = await p.evaluate(t0 => {

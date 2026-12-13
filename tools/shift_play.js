@@ -55,7 +55,7 @@ const ok = m => console.log('ok  ', m);
     const loc = p.locator('#gp-acts .btn').nth(i);
     let bb = null; for (let k = 0; k < 20 && !(bb = await loc.boundingBox().catch(() => null)); k++) { await quiet(); await p.waitForTimeout(150); }
     if (!bb) { fail(`no button ${i} on the bar to be seen`); return false; }
-    if (phone) { await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; }
+    if (phone) return !!(await require('./press').press(p, loc, { touch: true }).catch(e => { fail(e.message); return null; })); // (once on top: tools/press.js)
     // (asked again over a second: a bar made again between the look and the click is not a cover)
     let hit = null; for (let k = 0; k < 5; k++) { hit = await loc.evaluate(el => { if (!el.isConnected) return 'gone'; const r = el.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && (t === el || el.contains(t)) ? null : (t ? `${t.tagName}#${t.id}.${t.className} at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` : 'nothing'); }).catch(() => 'gone'); if (!hit) break; await p.waitForTimeout(250); }
     if (hit === 'gone') return false;
@@ -78,7 +78,7 @@ const ok = m => console.log('ok  ', m);
   if (!/shift|夜班|夜勤/i.test(offer || '')) { fail(`at the staff door the offer is "${offer}"`); await b.close(); process.exit(1); }
   ok(`at the staff door: "${offer}"`);
   const b0 = await G(() => window.__game.purse().balance());
-  if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await G(() => window.__game.currentAction().act()); }
+  if (phone) { if (!(await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null))) await G(() => window.__game.currentAction().act()); }
   else await p.keyboard.press('KeyE');
   for (let i = 0; i < 60 && !(await G(() => !!window.__game.pastimes.konbini.shift)); i++) { await frames(2); await p.waitForTimeout(100); }
   if (!(await G(() => !!window.__game.pastimes.konbini.shift))) { console.log('(the press opened nothing: the offer taken as the game has it)'); await G(() => window.__game.pastimes.konbini.clockIn()); for (let i = 0; i < 40 && !(await G(() => !!window.__game.pastimes.konbini.shift)); i++) { await frames(2); await p.waitForTimeout(100); } }
