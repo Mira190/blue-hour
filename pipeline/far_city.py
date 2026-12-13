@@ -30,6 +30,11 @@ from fetch_tiles import get, tile_xy  # noqa: E402
 EXTENT = 4096
 RADIUS_M = 14000        # Skytree is 11 km from the frame's middle; Ikebukuro's Sunshine 60 nine
 MIN_H, PER_KM = 45.0, 5.5   # tall enough at d km from the frame's middle: MIN_H + PER_KM * max(0, d - 2)
+# the near band: the land just past the frame is the city the map's own streets run into, mid-rise blocks of ten to forty
+# metres. With only MIN_H's towers there, the flight and SKY's roof saw the map's own city end on a line, and past it a
+# lit plain with a few lone blocks on it. Within BAND_KM of the frame every block at least NEAR_H tall stands; past the
+# band the rule rises to MIN_H's over the next BAND_KM
+NEAR_H, BAND_KM = float(os.environ.get("FAR_NEAR_H", 12.0)), float(os.environ.get("FAR_BAND_KM", 1.5))
 MIN_AREA = 60.0         # a roof face smaller than this is a lift overrun or a plant box: left out
 MAX_CORNERS = 12
 # drawn as cards instead (blender/build_far_towers.py): PLATEAU models their lattices as a block. (lon, lat, radius m)
@@ -79,7 +84,7 @@ def main():
             clip = Polygon([(0, 0), (EXTENT, 0), (EXTENT, EXTENT), (0, EXTENT)])   # (the tile's own square, not its buffer)
             for f in layer["features"]:
                 h = f["properties"].get("z")
-                if h is None or h < MIN_H or f["geometry"]["type"] not in ("Polygon", "MultiPolygon"):
+                if h is None or h < min(MIN_H, NEAR_H) or f["geometry"]["type"] not in ("Polygon", "MultiPolygon"):
                     continue
                 polys = [f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"]
                 for poly in polys:
@@ -138,7 +143,10 @@ def main():
             if any(math.hypot(c.x - q[0], c.y - q[1]) < r for q, r in cards):
                 continue   # a card's
             dk = math.hypot(c.x - mx, c.y - my) / 1000
-            if dk * 1000 > RADIUS_M or h < MIN_H + PER_KM * max(0.0, dk - 2):
+            ek = math.hypot(max(x0f - c.x, 0.0, c.x - x1f), max(y0f - c.y, 0.0, c.y - y1f)) / 1000   # (km past the frame)
+            need = MIN_H + PER_KM * max(0.0, dk - 2)
+            need = min(need, NEAR_H + (need - NEAR_H) * min(1.0, max(0.0, ek - BAND_KM) / BAND_KM))
+            if dk * 1000 > RADIUS_M or h < need:
                 continue
             s = g.simplify(1.0 + 0.25 * dk, preserve_topology=True)
             if len(s.exterior.coords) - 1 > MAX_CORNERS:
