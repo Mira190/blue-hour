@@ -36,7 +36,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
   await p.waitForFunction(() => { const s = document.getElementById('game-stage'); return window.__game && s && s.classList.contains('walk-on'); }, null, { timeout: 900000, polling: 500 });
   const STILLS = process.env.STILLS !== '0';
   await require('./taxi_behind').install(p);
-  const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), play = k => !ONLY.length || ONLY.includes(k); // (ONLY=tailshot,tail,bumper,reds,letgo,never,car,foot,rammed,hurt,gone,let)
+  const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), play = k => !ONLY.length || ONLY.includes(k); // (ONLY=tailshot,tail,bumper,reds,letgo,never,car,foot,rammed,nudge,hurt,gone,let)
   const shot = async (n, secs = 3000) => {
     if (!STILLS) return;
     await p.evaluate(() => window.__game.hold(false));
@@ -376,6 +376,35 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       const r = await playOn('rammed', "{ if (g.player.mode !== 'car') g.enterCar(); window.__pp.follow(3); const st = g.myCar().D.st, b = S.job.o.drv.st, v = b.v + 6; Object.assign(st, { v, speed: v, vx: Math.sin(st.h) * v, vy: Math.cos(st.h) * v }); }", 60);
       await p.evaluate(() => { window.__ram = 0; });
       if (judge('snatch, rammed', r, 'lost:rammed')) ok(`snatch rammed: over in ${r.t} s`);
+    }
+  }
+  {
+    // a nudge is not a ram: the cyclist held where it stands and your car stood beside and a little behind it, pressed
+    // against it at no speed (as the people crossing at the Scramble's line pushed a stood car onto a stood bicycle, main's
+    // runs 1933 and 1950); its own step pushes it off the bicycle, the touch closing at nothing, and the chase goes on
+    // (the counterexample pursuit.nudge counts every touch, and this case fails on it)
+    const s = play('nudge') && await snatchStart('snatch, a nudge');
+    if (s) {
+      const r = await p.evaluate(() => {
+        const g = window.__game, S = g.pursuit();
+        if (g.player.mode !== 'car') g.enterCar();
+        S.job.o.hold = true;
+        for (let i = 0; i < 20; i++) g.advance(0.1); // (stood)
+        const b = S.job.o.drv.st, fx = Math.sin(b.h), fy = Math.cos(b.h), m = g.myCar(), st = m.D.st, back = 3, lat = 1.1;
+        let touches = 0;
+        for (let i = 0; i < 20 && S.job; i++) {
+          const x = b.x - fx * back + fy * lat, y = b.y - fy * back - fx * lat;
+          Object.assign(st, { x, y, z: b.z, h: b.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0, steer: 0 }); m.C.place(x, y, b.z, b.h);
+          g.advance(0.1);
+          touches = S.state.events.filter(e => e.k === 'touch').length;
+        }
+        const out = { on: !!S.job, result: S.state.result, reason: S.state.reason, touches, last: S.state.events.filter(e => e.k === 'touch').slice(-1)[0] || null };
+        S.clear();
+        return out;
+      });
+      if (!r.touches) fail(`snatch, a nudge: your car pressed against the held cyclist never touched it (${JSON.stringify(r)})`);
+      else if (!r.on) fail(`snatch, a nudge: your car stood pressed against the held cyclist at no speed ended it ${r.result}:${r.reason} (${JSON.stringify(r.last)})`);
+      else ok(`snatch, a nudge: your car pressed against the held cyclist at no speed, ${r.touches} touches closing at ${r.last.close} m/s, the chase still on`);
     }
   }
   {

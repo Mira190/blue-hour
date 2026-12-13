@@ -969,5 +969,21 @@
   "timeout": 1500,
   "run": "MODE=swap xvfb-run -a node tools/crowd_colour.js 390x844",
   "expect": "walkers change colour from their far copy to whole"
+ },
+ {
+  "name": "pursuit.nudge",
+  "check": "pursuit",
+  "why": "every touch of the pursued counted as a ram: a stood car pushed onto a stood bicycle at no speed among them, the people crossing at the Scramble's line pushing it (main's runs 1933 and 1950)",
+  "edits": [
+   {
+    "file": "web/game/pursuit.js",
+    "old": "      if (close >= 1) o.touchT = ctx.clock();",
+    "new": "      o.touchT = ctx.clock();"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "STILLS=0 ONLY=nudge xvfb-run -a node tools/pursuit_play.js /tmp/pursuit-nudge 390x844 night clear",
+  "expect": "a nudge: your car stood pressed against the held cyclist at no speed ended it lost:rammed"
  }
 ]
