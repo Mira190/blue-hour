@@ -1469,6 +1469,7 @@ rm -rf "$OUT/keep"
     st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
     st margins margins - '^FAIL|Error' python3 tools/mine_margins.py unit   # (the margins ledger's alarm on made-up series, and docs/margins.json's flags said, not failed: docs/CHECKS.md "Margins")
     st cover cover - '^FAIL|Error' python3 tools/remote_cover.py unit   # (a stored result of the runners counts only for the targets it, or a pass behind it, played)
+    st unrun unrun - '^FAIL|Error' python3 tools/unrun_check.py   # (every harness in tools/ played by a target, or listed in tools/unrun.json with why not)
     st seams seams - '^FAIL|Error' python3 tools/seams.py
     st mutants mutants - '^FAIL|Error' python3 tools/check_mutants.py --listed   # (every check has a counterexample that must make it fail, its anchors found once: docs/LEARNING.md)
     st cityvoice cityvoice "the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network" '^FAIL|Error' python3 tools/cityvoice_check.py

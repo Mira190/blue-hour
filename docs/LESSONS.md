@@ -357,3 +357,15 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** static `offer_wait` (`tools/offer_wait_check.py`): a loop in `tools/` that steps the world until
   `currentAction()` answers asks `chase()` of what it answered, and lets a pursuit's offer pass; each waits 20 s of the world,
   past the 10 s a snatch's offer lasts. Counterexample: `static.offer_wait`.
+
+### L44 A check that nothing runs holds nothing
+- **Cause:** a harness written for a fault, passed once by hand and never put into a target of `tools/check.sh`: what it
+  was written to hold was free to break again, and its name said it was held.
+- **Bit:** `tools/ui_fit.js`, `tools/face_check.js` and `tools/talk_check.js`, found in two days (December 2026). A
+  survey then found sixteen more harnesses that judge the page and that no target plays (`tools/unrun.json`, kind
+  `unwired`).
+- **Enforced by:** static `unrun` (`tools/unrun_check.py`, counterexample `static.unrun`): every harness in `tools/`
+  named `*_check`, `*_play`, `*_probe`, `*_fit` or `*_unit` is reached by a target (`tools/check_cache.py`'s lists, or
+  named outside a comment in `tools/check.sh` or a workflow), or is listed in `tools/unrun.json` with its kind (probe,
+  manual, wiring, unwired) and why. A listed one that a target reaches fails too, so the list stays true; the unwired
+  are named on every run.
