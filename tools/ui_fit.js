@@ -39,6 +39,10 @@ function audit() {
   const words = e => (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
   const seen = e => {
     if (e.closest('[hidden]')) return false;
+    // (what a closed <details> holds is not drawn, though the page may lay it out: the walk menu's Any hour, any sky, folded)
+    for (let d = e.closest('details:not([open])'); d; d = d.parentElement && d.parentElement.closest('details:not([open])')) if (!e.closest('summary') || e.closest('summary').parentElement !== d) return false;
+    // (nor a name kept for a screen reader alone, clipped to a point: a colour chip's, in the wardrobe)
+    { const c = getComputedStyle(e); if (/rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)/.test(c.clip) || (c.position === 'absolute' && parseFloat(c.width) <= 1 && parseFloat(c.height) <= 1 && c.overflow === 'hidden')) return false; }
     let o = 1;
     for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none') return false; o *= +c.opacity; if (o < 0.08) return false; }
     const c = getComputedStyle(e); if (c.visibility !== 'visible') return false;
@@ -96,8 +100,13 @@ function audit() {
   // buttons over buttons, and buttons off the screen
   const act = [...shown].filter(e => e.matches('button, a[href], input, select, textarea, [role=button], [role=radio], [role=tab], [tabindex]:not([tabindex="-1"])') && getComputedStyle(e).pointerEvents !== 'none' && onTop(e));
   for (const e of act) { const r = e.getBoundingClientRect(); if (r.left < -T || r.right > W + T || r.top < -T || r.bottom > H + T) { let inScroll = false; for (let x = e.parentElement; x && x !== stage; x = x.parentElement) if (scroller(getComputedStyle(x))) { inScroll = true; break; } if (!inScroll) bad.push(`button off the screen: "${words(e)}" (${where(e)})`); } }
+  // (what a sheet's content scrolls under: a bar stuck at the sheet's foot, solid, in the same scroller. It is passed by,
+  // not lain across, and the sheet's last row comes out over it at the scroll's end: the wardrobe's Done on a phone)
+  const barOf = x => { for (let y = x; y && y !== stage; y = y.parentElement) { const c = getComputedStyle(y); if (c.position === 'sticky') { const m = /rgba?\(([^)]+)\)/.exec(c.backgroundColor), al = m ? (m[1].split(',')[3] != null ? +m[1].split(',')[3] : 1) : 0; return al >= 0.9 ? y : null; } } return null; };
+  const scrollOf = x => { for (let y = x && x.parentElement; y && y !== stage; y = y.parentElement) if (/(auto|scroll)/.test(getComputedStyle(y).overflowY) && y.scrollHeight > y.clientHeight + 4) return y; return null; };
+  const underBar = (a, b) => { for (const [p, q] of [[a, b], [b, a]]) { const bar = barOf(p); if (bar && !bar.contains(q) && scrollOf(bar) && scrollOf(bar) === scrollOf(q)) return true; } return false; };
   for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
-    const a = act[i], b = act[j]; if (a.contains(b) || b.contains(a)) continue;
+    const a = act[i], b = act[j]; if (a.contains(b) || b.contains(a) || underBar(a, b)) continue;
     const A = a.getBoundingClientRect(), B = b.getBoundingClientRect();
     const ix = Math.min(A.right, B.right) - Math.max(A.left, B.left), iy = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
     if (ix > 2 && iy > 2) bad.push(`buttons overlap: "${words(a)}" (${where(a)}) and "${words(b)}" (${where(b)}) by ${Math.round(ix)}x${Math.round(iy)}`);
@@ -110,7 +119,7 @@ function audit() {
     const tr = textRect(e);
     if (!tr) continue;
     for (const k of ctl) {
-      if (k.contains(e) || e.contains(k)) continue;
+      if (k.contains(e) || e.contains(k) || underBar(e, k)) continue;
       const K = k.getBoundingClientRect(), ix = Math.min(tr.right, K.right) - Math.max(tr.left, K.left), iy = Math.min(tr.bottom, K.bottom) - Math.max(tr.top, K.top);
       if (ix > 4 && iy > 4) { bad.push(`words over a button: "${words(e)}" (${where(e)}) across "${words(k)}" (${where(k)}) by ${Math.round(ix)}x${Math.round(iy)}`); break; }
     }

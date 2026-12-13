@@ -969,5 +969,22 @@
   "timeout": 1500,
   "run": "MODE=swap xvfb-run -a node tools/crowd_colour.js 390x844",
   "expect": "walkers change colour from their far copy to whole"
+ },
+ {
+  "name": "walk.ui_fit",
+  "check": "walk",
+  "part": "walk2",
+  "why": "a button's words kept on one line, letter-spaced past its box into the next: Play as Kagami into Back on a phone, which tools/ui_fit.js ran in no target to see (issue 318)",
+  "serve": true,
+  "timeout": 1500,
+  "run": "SIZES=390x844,360x740 WORDS=0 STILLS=none xvfb-run -a node tools/ui_fit.js /tmp/ui-fit-mutant",
+  "expect": "words over a button: \"PLAY AS KAGAMI\"",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "text-decoration: none; white-space: normal; text-wrap: balance; overflow-wrap: break-word;",
+    "new": "text-decoration: none; white-space: nowrap;"
+   }
+  ]
  }
 ]

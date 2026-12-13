@@ -455,8 +455,8 @@ window.OEBike = (function () {
       say.t += dt;
       const p = say.p, at = !hide && say.t < 3.2 ? g.project(p.x, p.y, (p.z || 0) + 2.05) : null;
       if (at) {
-        const half = (el.offsetWidth || 200) / 2;
-        el.style.transform = `translate3d(${(at.x - half).toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translateY(-100%)`;
+        const half = (el.offsetWidth || 200) / 2, x = window.OEEdges ? OEEdges.clampX(g.stage, at.x, half, at.y - el.offsetHeight, at.y) : at.x; // (on the screen, clear of the keys at its edge: edges.js)
+        el.style.transform = `translate3d(${(x - half).toFixed(1)}px, ${at.y.toFixed(1)}px, 0) translateY(-100%)`;
       }
       el.style.opacity = at ? '1' : '0';
       if (say.t > 3.6) say = null;

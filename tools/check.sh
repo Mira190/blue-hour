@@ -420,6 +420,11 @@ else
       # (the builders' sources: the page sees only what they write under web/, which is in the diff once it is built)
       cities/*|tools/*|pipeline/*|blender/*|.github/*|requirements.txt) static=1 ;;   # the checks' own plumbing and the build: the static ones
     esac
+    # (and what lays out the phone's screens, its walk's among them: the phone's walk, whose screens tools/ui_fit.js measures
+    # after it; the story's are measured after budget1 to budget3, which a change to the page plays already. Issue 318)
+    case "$f" in
+      web/index.html|web/*.css|web/game/*.css|web/i18n/*|web/game/edges.js|web/game/walk.js|web/game/menus.js|web/game/hud.js|web/game/finds.js|web/game/wardrobe.js|web/game/commissions.js|tools/ui_fit.js|tools/ui_dump.js) add walk2 budget1 budget2 budget3 ;;
+    esac
   done
   if [ -n "$glbs" ] && [ "$TIER" != full ]; then
     changed=$(python3 tools/model_contract.py "$base" $glbs | tee "$OUT/contract.txt" | grep '^CHANGED')
@@ -694,12 +699,15 @@ budget_part() {   # <name> <FROM> <UPTO> <what a pass says>
   # picture: frames 5 and 6 took 461 s drawn and 250 s dry, frame 7 264 s and 173 s, with the same counts. Main's full
   # tier draws them, one frame in sixty, as the budgets were measured)
   local n=$1 log="$OUT/$1.log" still=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} draw=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || { [ "$TIER" = full ] && echo 60 || echo 1000; })}
-  if CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" HITCH="$OUT/$n-hitch.jsonl" PHONE=1 DPR=3 TIER=low FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 390x844 >"$log" 2>&1; then
+  rm -rf "$OUT/ui-$n"; mkdir -p "$OUT/ui-$n"   # (the story's screens on a phone written down for tools/ui_fit.js, below)
+  if UI_DUMP="$OUT/ui-$n" CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" HITCH="$OUT/$n-hitch.jsonl" PHONE=1 DPR=3 TIER=low FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 390x844 >"$log" 2>&1; then
     printf 'ok   %-6s %s; %s\n' "$n" "$4" "$(grep -o 'played in [0-9]* s' "$log" | tail -1)"
     grep -E "^the story's blank moments|^the screen's tenths" "$log" | sed "s/^/note $n   /" | cut -c1-600   # (tools/story_blank.js: recorded, not yet held)
     beats_of "$n" phone "$OUT/$n-budget.jsonl"
     # (each beat's longest frame and its p99, recorded and not yet held: issue 220)
     [ -s "$OUT/$n-hitch.jsonl" ] && printf 'note %-6s hitches, recorded: %s\n' "$n" "$(python3 tools/beat_hitch.py line "$OUT/$n-hitch.jsonl" 2>&1 | cut -c1-400)"
+    # (and its screens laid out again at a phone's 390x844 and a narrow 360x740: tools/ui_fit.js, issue 318)
+    local ok=1 said=; ui_fit "$OUT/ui-$n" "$n" "the story's" 0; [ $ok -eq 1 ] && printf 'ok   %-6s %s\n' "$n" "$said"
   else printf 'FAIL %-6s %s   (see %s)\n' "$n" "$(why "$log")" "$log"; fi
 }
 # The story on a phone's page, by touch (issue 120): the win played with a finger, as the desktop's is with keys. No
@@ -744,13 +752,23 @@ run_walk1() { WALK_PART=1 walk_on 800x500; }   # (a runner each: CHECK_SPLIT=1)
 run_walk3() { WALK_PART=2 walk_on 800x500; }
 run_walk4() { WALK_PART=3 walk_on 800x500; }   # (from your car on: walk3 grew to 35 of its 40 minutes on a runner, 25 November)
 run_walk2() { walk_on 390x844; }
+# a phone's screens as one of the plays wrote them down (UI_DUMP), laid out again at 390x844 and at a narrow 360x740:
+# words that run out of their box or off the screen, words cut, words across a button, buttons over buttons (tools/ui_fit.js,
+# issue 318: it ran in no target, and the phone's menu, notebook, wardrobe and title had words over their buttons)
+ui_fit() {   # <dump dir> <target> <whose screens> [TITLE=0]
+  local n; n=$(ls "$1"/*.json 2>/dev/null | wc -l)
+  if [ "$n" -eq 0 ]; then echo "FAIL $2 a phone's screens: none written down to measure (UI_DUMP) in $1"; ok=0; return 0; fi
+  if SIZES=390x844,360x740 WORDS=0 STILLS=some TITLE=${4:-1} timeout 1500 $X node tools/ui_fit.js "$1-fit" "$1" >"$1-fit.log" 2>&1; then said="${said:+$said, }$3 $(grep -o 'all [0-9]* screens fit' "$1-fit.log" | tail -1) a phone at 390 and 360 px"
+  else ok=0; echo "FAIL $2 $3 screens on a phone: $(grep -E '^FAIL|^  - ' "$1-fit.log" | head -4 | cut -c1-170 | paste -sd ';' -)   (see $1-fit.log, its stills in $1-fit)"; fi
+}
 walk_on() {
   local ok=1 d n said= half=
   case ${WALK_PART:-} in 1) half=", its first part" ;; 2) half=", its second part" ;; 3) half=", its third part" ;; esac
   for d in "$@"; do
     n=$d${WALK_PART:+-$WALK_PART}
     # (one frame in twenty drawn and no still taken, tools/draw_skip.js: the beats read the page's state; STILLS=1 DRAW=0 for its pictures)
-    if ! CHROME_LOG="$OUT/walk-$n-chrome.log" STILLS=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} timeout 2400 $X node tools/walk_play.js "$OUT/walk${WALK_PART:+-$WALK_PART}" $d night rain >"$OUT/walk-$n.log" 2>&1; then ok=0; echo "FAIL walk   $d$half: $(why "$OUT/walk-$n.log")   (see $OUT/walk-$n.log)"; fi
+    local dump=; [ "$d" = 390x844 ] && dump="$OUT/ui-walk$n" && rm -rf "$dump" && mkdir -p "$dump"   # (a phone's screens written down for tools/ui_fit.js, below)
+    if ! UI_DUMP=$dump CHROME_LOG="$OUT/walk-$n-chrome.log" STILLS=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} timeout 2400 $X node tools/walk_play.js "$OUT/walk${WALK_PART:+-$WALK_PART}" $d night rain >"$OUT/walk-$n.log" 2>&1; then ok=0; echo "FAIL walk   $d$half: $(why "$OUT/walk-$n.log")   (see $OUT/walk-$n.log)"; fi
     said="${said:+$said and }$(grep -c '^ok' "$OUT/walk-$n.log") $([ "$d" = 390x844 ] && echo "beats on a phone's page" || echo "beats on a desktop's page")$half"
     # (the title's ways in, their presses counted and each screen measured against docs/UX.md: the desktop's with the walk's
     # first part, the phone's with its phone page; tools/ux_flow.js, against the ratchet tools/ux_baseline.json)
@@ -759,6 +777,9 @@ walk_on() {
       if SCREENS=$uxs timeout 1200 $X node tools/ux_flow.js "$OUT/ux-$uxs" >"$OUT/ux-$uxs.log" 2>&1; then said="$said, $(grep -c '^ok.*presses' "$OUT/ux-$uxs.log") ways in within their presses"
       else ok=0; echo "FAIL walk   the ways in ($uxs, docs/UX.md): $(grep '^FAIL\|Error\|exceeded' "$OUT/ux-$uxs.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/ux-$uxs.log)"; fi
     fi
+    # (and every screen the phone's walk showed, at a phone's 390x844 and a narrow 360x740: words in their boxes and on the
+    # screen, none across a button, the title's own states with them; tools/ui_fit.js, issue 318)
+    if [ -n "$dump" ]; then ui_fit "$dump" walk "the walk's"; fi
   done
   [ $ok -eq 1 ] && echo "ok   walk   $said: two ways in, the hour and the sky, out with no story"
   return 0

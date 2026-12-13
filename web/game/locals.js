@@ -429,7 +429,7 @@ window.OELocals = (function () {
           const p = f && !hide ? ctx.see(f.x, f.y, f.z + 2.3, { pad: 40, self: f, key: `lbark:${r.id}` }) : null;
           const o = !p || p.why || e.bt <= 0 ? '0' : e.bt < 0.6 ? (e.bt / 0.6).toFixed(2) : '1';
           if (e.bo !== o) { e.bo = o; e.b.style.opacity = o; }
-          if (p && !p.why) e.b.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+          if (p && !p.why) { const x = window.OEEdges ? OEEdges.clampX(ctx.stage, p.x, e.b.offsetWidth / 2, p.y - e.b.offsetHeight, p.y) : p.x; e.b.style.transform = `translate3d(${x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`; } // (on the screen, clear of the keys at its edge: edges.js)
         } else if (e.bo !== '0') { e.bo = '0'; e.b.style.opacity = '0'; }
         // the mark: pale, a word in passing, from MARK_M; the name from NAME_M
         let o = '0';

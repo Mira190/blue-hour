@@ -1579,7 +1579,13 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 .game-stage.story #gt-cont-go > kbd { grid-column: 3; }
 
 /* each screen's way back, at its top left, as a game's prompt for B: the mouse's, a tap's, Esc's */
-.gt-scr-back { position: absolute; top: max(22px, env(safe-area-inset-top, 0px)); left: max(4vw, 24px, env(safe-area-inset-left, 0px)); z-index: 2; display: inline-flex; align-items: center; gap: 10px;
+/* The screen's edges, kept for what stands at them (issue 318). A screen's Back stands in the top edge's row, its height the
+   touch floor on a phone (min-height 44px, below); the words under it start under that row, worked out from the same numbers,
+   never from a padding of their own: the episode's eyebrow lay 5 px into its Back on a phone (tools/ui_fit.js). */
+.game-stage { --g-tap: 30px; --g-edge-y: max(22px, env(safe-area-inset-top, 0px)); --g-edge-top: calc(var(--g-edge-y) + var(--g-tap) + 12px); }
+@media (pointer: coarse) { .game-stage { --g-tap: 44px; } }
+@media (max-height: 520px) { .game-stage { --g-edge-y: max(8px, env(safe-area-inset-top, 0px)); } }
+.gt-scr-back { position: absolute; top: var(--g-edge-y); left: max(4vw, 24px, env(safe-area-inset-left, 0px)); z-index: 2; display: inline-flex; align-items: center; gap: 10px;
   padding: 8px 2px; border: 0; background: none; cursor: pointer; color: rgba(244, 239, 230, 0.72); font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; }
 .gt-scr-back i { width: 7px; height: 7px; border-left: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); }
 .gt-scr-back kbd { font: inherit !important; letter-spacing: 0.06em; border: 0 !important; padding: 0 !important; background: none !important; color: rgba(244, 239, 230, 0.45) !important; }
@@ -1651,21 +1657,20 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 
 /* (a phone or a tablet upright: the episode's picture over its words, the roll and the ways in under them) */
 @media (max-width: 900px) and (min-height: 521px) {
-  .gt-eps { align-content: start; padding-top: max(64px, calc(env(safe-area-inset-top, 0px) + 54px)); gap: 14px; }
+  .gt-eps { align-content: start; padding-top: max(64px, var(--g-edge-top)); gap: 14px; }
   .gt-ep { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .gt-ep-art h3 { font-size: clamp(22px, 6.6vw, 40px); }
   .gt-ep-body .line { font-size: 15px; line-height: 1.55; } /* (read: the reading floor, docs/UX.md T1) */
-  .gt-opts { align-content: start; padding-top: max(70px, calc(env(safe-area-inset-top, 0px) + 60px)); }
+  .gt-opts { align-content: start; padding-top: max(70px, var(--g-edge-top)); }
 }
 /* (a short screen, a phone on its side: the picture and the words side by side, both inside the screen's height) */
 @media (max-height: 520px) {
-  .gt-eps { padding-top: max(46px, calc(env(safe-area-inset-top, 0px) + 40px)); padding-bottom: 12px; gap: 10px; align-content: start; }
+  .gt-eps { padding-top: max(46px, var(--g-edge-top)); padding-bottom: 12px; gap: 10px; align-content: start; }
   .gt-ep { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; align-items: start; }
   .gt-ep-body { gap: 10px; }
   .gt-ep-body .line { font-size: 15px; line-height: 1.45; }
   .game-stage.story .gt-ep .gt-go > .btn { min-height: 50px; padding-top: 8px; padding-bottom: 8px; }
-  .gt-scr-back { top: max(8px, env(safe-area-inset-top, 0px)); }
-  .gt-opts { padding-top: 48px; } .gt-opts-in { gap: 14px; } .gt-opts-list { gap: 12px; }
+  .gt-opts { padding-top: max(48px, var(--g-edge-top)); } .gt-opts-in { gap: 14px; } .gt-opts-list { gap: 12px; }
 }
 /* The summation (story.js judged, atHand): the roll and the file at hand under every question, across the row under the
    answers, in the file's own kraft so that it reads as the record and not as one more answer; a print a second wrong answer
@@ -2127,6 +2132,12 @@ html.bh-leave #g-menu { pointer-events: none; }
    stands at the right over a dark fall-off and the camera keeps you in the other two thirds; on a phone held upright it
    is a sheet over the lower half, you above it. Everything else over the picture steps aside. */
 .game-stage.fitting > :not(#game-gl):not(#g-fit):not(.g-toasts) { visibility: hidden !important; }
+/* A sheet that fills the screen (the walk's menu, the field notebook, the wardrobe) has the screen to itself: nothing that
+   stands at its edges on the walk (the corner, the touch keys, a slip, the prompt) is drawn over it or through it. One rule
+   for every such sheet, so that a new piece of the edge needs no list of its own: the notebook's own list left out the
+   corner, whose place and hour showed through by its Index, and the menu had none, the touch keys' Radio standing under its
+   Garage and Resume on a phone (tools/ui_fit.js, issue 318) */
+.game-stage:has(> :is(#g-menu, #g-book, #g-fit):not([hidden])) > :not(#game-gl, #g-menu, #g-book, #g-fit, #g-title, .g-toasts) { visibility: hidden !important; }
 .g-fit { --fa: var(--amber, #ffcf8a); --fp: var(--paper, #f4efe6); position: absolute; z-index: 40; top: 0; right: 0; bottom: 0; width: min(440px, 40vw);
   display: grid; align-content: start; gap: 20px; padding: max(5vh, 28px) max(3vw, 24px, env(safe-area-inset-right, 0px)) max(4vh, 24px) clamp(28px, 3vw, 48px);
   overflow: auto; overscroll-behavior: contain; color: var(--fp);
