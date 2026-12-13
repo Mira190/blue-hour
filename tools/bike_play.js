@@ -152,7 +152,7 @@ const [,, out = '/tmp/bike-play', size = '1440x900', hour = 'blue', sky = 'clear
     const P = g.player, rel = () => bs.map(b => { const w = b.getWorldPosition(new THREE.Vector3()); return [w.x - P.x, -w.z - P.y, w.y - P.z]; });
     const r0 = rel(), dev = [], p0 = [P.x, P.y];
     for (let k = 0; k < 32; k++) { for (let i = 0; i < 10; i++) g.advance(0.05); const q = rel(); let mm = 0; r0.forEach((p, i) => { mm = Math.max(mm, Math.hypot(p[0] - q[i][0], p[1] - q[i][1], p[2] - q[i][2])); }); dev.push(+mm.toFixed(4)); }
-    return { held: m, dev, most: Math.max(...dev), back: Math.min(...dev.slice(4)), crept: +Math.hypot(P.x - p0[0], P.y - p0[1]).toFixed(4), v: +(g.bike().state.v || 0).toFixed(3) };
+    return { held: m, dev, most: dev.reduce((m, v) => Math.max(m, v), 0), back: dev.slice(4).reduce((m, v) => Math.min(m, v), Infinity), crept: +Math.hypot(P.x - p0[0], P.y - p0[1]).toFixed(4), v: +(g.bike().state.v || 0).toFixed(3) };
   });
   console.log(`     (at a stop: ${JSON.stringify(drift)})`);
   if (drift.held > 1e-4) fail(`in a held world the rider's pose drifts ${drift.held.toFixed(4)} m over five frames`); else ok(`held, the pose stays (${drift.held.toExponential(1)} m)`);
