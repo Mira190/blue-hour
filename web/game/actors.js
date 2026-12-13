@@ -2435,7 +2435,20 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (i >= api.active) { R.hide(i); retire(p); p.off = false; continue; }
         if (p.off) { if (api.want != null && i >= api.want) { R.hide(i); continue; } p.off = false; }
         if (p.lead >= 0) groupSync(p); // (a mate: where its leader is, on a footway or at a scramble, and as it is)
-        if (p.pz) { if (p.pause > 0) p.pause -= dt; plazaStep(i, p, dt, player); p.mode = 'ground'; gait(p, dt); R.place(i, p, p.moving); continue; }
+        if (p.pz) {
+          if (p.pause > 0) p.pause -= dt;
+          // (a scramble's and a square's people step as the footways' do: every frame within NEAR, a longer step every 2nd or
+          // 4th frame farther off, and one out of the picture past OUT_M every OUT_S, each with the time it was owed. They
+          // all stepped every frame, a third of the crowd's time on a phone's profile, tools/play_minute.js. One that was out
+          // on the road at its last step is counted out on it in the frames between, as the signals hold the all-red for it)
+          const d = Math.max(Math.abs(p.x - cx), Math.abs(p.y - cy)), kz = d < NEAR ? 1 : d < FAR ? 2 : 4;
+          p.pzOwed = (p.pzOwed || 0) + dt;
+          const due = p.inPic === false && d > OUT_M ? p.pzOwed >= OUT_S * (p.beat || (p.beat = 0.85 + 0.3 * h01(i, 5))) : (frame + i) % kz === 0;
+          if (!due) { if (p.pzOut) p.pz.busy = (p.pz.busy || 0) + 1; R.place(i, p, p.moving); continue; }
+          const w = Math.min(0.2, p.pzOwed), pz0 = p.pz, b0 = pz0.busy || 0; p.pzOwed = 0;
+          plazaStep(i, p, w, player); p.pzOut = (pz0.busy || 0) > b0;
+          p.mode = 'ground'; gait(p, w); R.place(i, p, p.moving); continue;
+        }
         if (p.line < 0 || Math.hypot(p.x - cx, p.y - cy) > radius * 1.15) respawn(p, cx, cy, p.line < 0 && (t < 1 || fresh) ? 0 : radius * 0.6);
         if (p.line < 0) { R.hide(i); continue; }
         if (p.pause > 0) p.pause -= dt;

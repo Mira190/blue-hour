@@ -56,13 +56,15 @@ function host() { // (web/ as a host serves it: text gzipped)
     const F = window.__pmF = [], E = window.__pmE = [], L = window.__pmL = [], H = window.__pmH = [];
     window.__pmG = 0; let last = 0;
     const where = () => { const g = window.__game, s = g && g.story && g.story.state; return s ? `${s.phase || ''}${s.beat ? ' ' + s.beat : ''}${s.fi != null ? ' f' + s.fi : ''}` : ''; };
-    const tick = t => { if (last) window.__pmG += Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t; F.push([t, window.__pmG, where()]); requestAnimationFrame(tick); };
+    window.__pmD = 0; // (draw calls since the last frame)
+    const tick = t => { if (last) window.__pmG += Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t; F.push([t, window.__pmG, where(), window.__pmD]); window.__pmD = 0; requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
     // the WebGL calls that compile or send, each with its time on the main thread
     const SEND = ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'compressedTexImage2D', 'compressedTexSubImage2D', 'texStorage2D', 'texStorage3D', 'generateMipmap', 'bufferData', 'bufferSubData'];
     const COMP = ['compileShader', 'linkProgram', 'getProgramParameter', 'getShaderParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getUniformLocation', 'getActiveUniform', 'getAttribLocation'];
     const wrap = (P, k, kind) => { const f = P[k]; if (typeof f !== 'function') return; P[k] = function (...a) { const t = performance.now(); try { return f.apply(this, a); } finally { const ms = performance.now() - t; if (ms > 0.05) E.push([t, ms, kind]); } }; };
     for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (C) { for (const k of SEND) wrap(C.prototype, k, 'upload'); for (const k of COMP) wrap(C.prototype, k, 'compile'); }
+    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (C) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const f = C.prototype[k]; if (f) C.prototype[k] = function (...a) { window.__pmD++; return f.apply(this, a); }; }
     // the street's sound held and let go (audio.js: a phone's context suspended while a level, a person or a late part comes in)
     if (window.AudioContext) for (const k of ['suspend', 'resume']) { const f = AudioContext.prototype[k]; AudioContext.prototype[k] = function (...a) { E.push([performance.now(), 0, 'audio']); return f.apply(this, a); }; }
     // a hero level made ready (hero.js's line), on the page's clock
@@ -105,10 +107,11 @@ function host() { // (web/ as a host serves it: text gzipped)
   const wallS = (Date.now() - wall0) / 1000;
   await b.close(); if (sv) sv.close();
   // the profile's samples on the page's clock: its start lies between the two reads taken round Profiler.start
-  const off = (a0 + a1) / 2 - profile.startTime / 1000, byId = new Map(profile.nodes.map(n => [n.id, n]));
+  const off = (a0 + a1) / 2 - profile.startTime / 1000, byId = new Map(profile.nodes.map(n => [n.id, n])), parentOf = new Map();
+  for (const n of profile.nodes) for (const c of n.children || []) parentOf.set(c, n.id);
   const S = []; { let t = profile.startTime; for (let i = 0; i < profile.samples.length; i++) { t += profile.timeDeltas[i] || 0; S.push([t / 1000 + off, profile.samples[i]]); } }
   const frames = [];
-  for (let i = 1; i < r.F.length; i++) frames.push({ a: r.F[i - 1][0], z: r.F[i][0], wall: r.F[i][0] - r.F[i - 1][0], g: r.F[i][1] - r.F[0][1], at: r.F[i][2], busy: 0 });
+  for (let i = 1; i < r.F.length; i++) frames.push({ a: r.F[i - 1][0], z: r.F[i][0], wall: r.F[i][0] - r.F[i - 1][0], g: r.F[i][1] - r.F[0][1], at: r.F[i][2], busy: 0, sim: 0, ren: 0, draws: r.F[i][3] || 0 });
   const nameOf = id => { const c = byId.get(id).callFrame; return `${c.functionName || '(anonymous)'} ${(c.url || '').split('/').slice(-2).join('/')}${c.url ? ':' + (c.lineNumber + 1) : ''}`; };
   // each sample's time to the frame it falls in (both lists in time order)
   let j = 0;
@@ -121,6 +124,8 @@ function host() { // (web/ as a host serves it: text gzipped)
     if (n === '(idle)' || n === '(root)') continue;
     f.busy += dt;
     (f.S || (f.S = [])).push([n, S[i][1], dt]);
+    // (the frame's own two halves: the game's simulate and the render's submission, by whether either is on the sample's stack)
+    for (let id = S[i][1], k = 0; id !== undefined && k < 60; id = parentOf.get(id), k++) { const c = byId.get(id).callFrame; if (c.functionName === 'simulate' && /game\.js$/.test(c.url)) { f.sim += dt; break; } if (c.functionName === 'render' && /atmosphere\.js$/.test(c.url)) { f.ren += dt; break; } }
   }
   const inF = (f, t) => t >= f.a && t < f.z;
   const long = frames.filter(f => f.busy > LONG);
@@ -145,6 +150,8 @@ function host() { // (web/ as a host serves it: text gzipped)
   const game = frames.length ? frames[frames.length - 1].g : 0;
   const cond = `Fast 4G${NET ? '' : ' off'}, CPU x${CPU.toFixed(1)} (the host's bench ${hostMs.toFixed(0)} ms, a phone's ${PHONE_MS})`;
   console.log(`the minute after Play on a phone (${process.env.TIER || 'low'}), ${cond}: ${frames.length} frames in ${game.toFixed(0)} s of the game (${wallS.toFixed(0)} s of the wall), ${long.length} busy over ${LONG} ms; the worst ${worst.busy.toFixed(0)} ms (${worst.at || ''}, ${(worst.g || 0).toFixed(1)} s in), the 95th percentile ${pct(W, 0.95).toFixed(0)} ms, the median ${pct(W, 0.5).toFixed(0)} ms`);
+  const med = A => { const B = A.slice().sort((x, y) => x - y); return B.length ? B[Math.floor(B.length / 2)] : 0; };
+  console.log(`  a frame's two halves, medians: the game's simulate ${med(frames.map(f => f.sim)).toFixed(1)} ms, the render's submission ${med(frames.map(f => f.ren)).toFixed(1)} ms; draw calls ${med(frames.map(f => f.draws))} (95th percentile ${pct(frames.map(f => f.draws).sort((x, y) => x - y), 0.95)})`);
   console.log(`  the frames' spacing on the wall (the software renderer's GPU in it): median ${pct(WA, 0.5).toFixed(0)} ms, 95th percentile ${pct(WA, 0.95).toFixed(0)} ms`);
   console.log(`  long frames by cause: ${Object.entries(by).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}; with a level made ready ${long.filter(f => f.c.level).length}, with the sound held or let go ${long.filter(f => f.c.audio).length}`);
   for (const f of long.slice().sort((x, y) => y.busy - x.busy).slice(0, +(process.env.SHOW || 40))) {
@@ -153,7 +160,7 @@ function host() { // (web/ as a host serves it: text gzipped)
   }
   if (game < SECONDS - 1) console.log(`  (the game's clock reached ${game.toFixed(1)} s of ${SECONDS} in WALL_MAX ${WALL_MAX} s)`);
   if (errors.length) console.log(`  page errors: ${errors.slice(0, 3).join(' | ')}`);
-  if (out) fs.writeFileSync(out, JSON.stringify({ cond, frames: frames.map(f => ({ g: +f.g.toFixed(2), busy: +f.busy.toFixed(1), wall: +f.wall.toFixed(1), at: f.at })), long: long.map(f => ({ g: f.g, busy: f.busy, at: f.at, cause: f.cause, c: f.c, fns: f.fns, level: f.level })), by, worst: worst.busy, p95: pct(W, 0.95), median: pct(W, 0.5) }, null, 1));
+  if (out) fs.writeFileSync(out, JSON.stringify({ cond, frames: frames.map(f => ({ g: +f.g.toFixed(2), busy: +f.busy.toFixed(1), sim: +f.sim.toFixed(1), ren: +f.ren.toFixed(1), draws: f.draws, wall: +f.wall.toFixed(1), at: f.at })), long: long.map(f => ({ g: f.g, busy: f.busy, at: f.at, cause: f.cause, c: f.c, fns: f.fns, level: f.level })), by, worst: worst.busy, p95: pct(W, 0.95), median: pct(W, 0.5) }, null, 1));
   if (process.env.LONG_MAX) require('./measure').measure(`play_minute.long${LONG}`, long.length, +process.env.LONG_MAX, 'max'); // (the margins ledger, tools/measure.js)
   if (process.env.LONG_MAX && long.length > +process.env.LONG_MAX) { console.log(`FAIL play_minute: ${long.length} frames busy over ${LONG} ms in the minute after Play on a phone ${cond} (LONG_MAX ${process.env.LONG_MAX}): ${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(', ')}`); process.exit(1); }
 })().catch(e => { console.log('FAIL play_minute:', String(e).slice(0, 300)); process.exit(1); });
