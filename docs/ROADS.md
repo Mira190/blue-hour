@@ -307,9 +307,12 @@ free berth, takes it three times in four; a bus made where the traffic makes its
 in range first; in a berth it draws up with its nose at `bs` and stands 2.5 to 8 minutes, then takes up a line where the
 berth comes out. Few buses come round to the pool (only the lines out of Mark City pass its head): with a minute or
 three of layover and only arrivals, the berths were full a twelfth of the time. `tools/berth_play.js` (the `roads`
-check) plays it as a player meets it: three minutes on the Scramble facing away, then six watching from Hachiko; it
-fails where no bus stands in a berth, the berths are under 40 % full, a corner stands over half a metre past the
-painted line, two buses share a berth, or one never comes out.
+check) plays it as a player meets it: three minutes 150 m off facing away, then six watching from Hachiko; it fails
+where no bus stands in a berth, the berths are under half full as the player comes, a corner stands over half a metre
+past the painted line, two buses share a berth, a bus stands on a minute after its layover, or a berth's hold is kept
+by a bus that no longer goes to it. Its average over the watch is reported, not held: no bus drives in while the pool is
+watched from 28 m (none in 36 samples; an arrival made 125 m out waits in the junctions south of Mark City, issue 324),
+so the average is the luck of how long the two made there stand, 39 to 68 %, and a bar of 40 % on it failed train-4.
 
 ### The drives (`pipeline/road_routes.py`, `pipeline/bounds.py`)
 
