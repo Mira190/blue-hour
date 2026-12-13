@@ -13,6 +13,7 @@
 // answers, the rain, the photograph's word, and Haru's pitch at night.
 //   xvfb-run -a node tools/locals_play.js [out_dir] [WxH] [blue|night]
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const { answer } = require('./answer'); // (an answer chosen as a player does, past hud.js's guard: tools/answer.js)
 const fs = require('fs');
 const [,, OUT = '/tmp/locals', size = '1440x900', hour = 'blue'] = process.argv;
@@ -63,7 +64,7 @@ const PORT = process.env.PORT || 8800;
   const through = () => p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 80 && g.dlg.open; i++) { g.dlg.next(false); g.frame(0.05); await new Promise(r => setTimeout(r, 0)); } return g.dlg.open; });
   const choose = async k => { if (!(await answer(p, k, { phone }))) fail(`answer ${k + 1}: pressed three times and never taken`); await p.waitForTimeout(500); }; // (past hud.js's guard: tools/answer.js)
   // made, and drawn as themselves (their character come): the page's own frames, waited for
-  const drawn = id => p.waitForFunction(id => { const g = window.__game; g.frame(0.05); const s = g.locals().state().find(q => q.id === id); if (!s.out) return false; const f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return !!(f && f.rig && g.peopleLib && g.peopleLib.tpl && g.peopleLib.tpl[f.character]); }, id, { timeout: 600000, polling: 500 }).then(() => true, () => false);
+  const drawn = id => worldFor(p, id => { const g = window.__game; g.frame(0.05); const s = g.locals().state().find(q => q.id === id); if (!s.out) return false; const f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return !!(f && f.rig && g.peopleLib && g.peopleLib.tpl && g.peopleLib.tpl[f.character]); }, id, { timeout: 600000, polling: 500 }).then(() => true, () => false);
 
   // the hero level's ground in before anyone is put on it
   await p.waitForFunction(() => { const g = window.__game, S = g.junctions.scrambles; if (g.nav.carriageway && S.some(j => g.nav.carriageway(j.x, j.y) !== null)) return true; g.advance(0.5); return false; }, null, { timeout: 1200000, polling: 1000 }).catch(() => fail('the hero level never came in'));
@@ -82,10 +83,10 @@ const PORT = process.env.PORT || 8800;
     await beside(id, 6, 0.1); await frames(20);
     await shot(`${hour}-${id}-stands`);
     // (its opacity eased by the page's own frames: waited for)
-    const mk = await p.waitForFunction(id => { window.__game.frame(0.05); const e = document.querySelector(`.g-locals .g-walk-mark[data-id="local:${id}"]`); return e && +getComputedStyle(e).opacity > 0.2; }, id, { timeout: 30000, polling: 250 }).then(() => true, () => false);
+    const mk = await worldFor(p, id => { window.__game.frame(0.05); const e = document.querySelector(`.g-locals .g-walk-mark[data-id="local:${id}"]`); return e && +getComputedStyle(e).opacity > 0.2; }, id, { timeout: 30000, polling: 250 }).then(() => true, () => false);
     if (!mk) fail(`${names[id]}: no mark over them at six metres (${(await one(id)).mark})`); else ok(`${names[id]}: a pale mark at six metres`);
     await outNow(id); await beside(id, 1.7, 0.3); await frames(6);
-    await p.waitForFunction(n => { window.__game.frame(0.05); const m = document.getElementById('g-prompt'), t = document.getElementById('gp-text'); return m && !m.hidden && t && t.textContent.includes(n); }, names[id], { timeout: 30000, polling: 250 }).catch(() => {});
+    await worldFor(p, n => { window.__game.frame(0.05); const m = document.getElementById('g-prompt'), t = document.getElementById('gp-text'); return m && !m.hidden && t && t.textContent.includes(n); }, names[id], { timeout: 30000, polling: 250 }).catch(() => {});
     const pr = await prompt();
     if (!new RegExp(names[id]).test(pr)) { fail(`${names[id]}: at arm's length the prompt is "${pr}"`); continue; }
     await act(); await frames(30);
@@ -114,7 +115,7 @@ const PORT = process.env.PORT || 8800;
   const said = await p.evaluate(() => { const g = window.__game; g.photoMode(true); g.snapPhoto(); g.photoMode(false); for (let i = 0; i < 10; i++) g.frame(0.05); return g.locals().state().find(q => q.id === 'kuze').bark; });
   if (!said) fail('a photograph of Mr Kuze: no word from him'); else ok(`a photograph of Mr Kuze: "${said}"`);
   await frames(4); await shot(`${hour}-kuze-photo`);
-  await p.waitForFunction(() => { window.__game.frame(0.05); return !document.querySelector('.game-stage.photo'); }, null, { timeout: 60000, polling: 300 }).catch(() => {});
+  await worldFor(p, () => { window.__game.frame(0.05); return !document.querySelector('.game-stage.photo'); }, null, { timeout: 60000, polling: 300 }).catch(() => {});
   await frames(60); // (the album's card for the view gone)
 
   // the rain: Saki's umbrella up, Haru to the eaves
@@ -122,7 +123,7 @@ const PORT = process.env.PORT || 8800;
   const shut = await p.evaluate(() => { const m = document.getElementById('g-menu'), out = { menu: !!(m && !m.hidden), photo: !!window.__game.photo.on }; if (out.photo) window.__game.photoMode(false); if (out.menu) window.__game.toggleMenu(); return out; });
   if (shut.menu || shut.photo) console.log(`(after the photograph: ${JSON.stringify(shut)}, put away)`);
   await p.evaluate(() => { const g = window.__game; g.weather.set('rain', { now: true }); });
-  await p.waitForFunction(() => { const g = window.__game; g.frame(0.05); return g.weather.state.rain > 0.15; }, null, { timeout: 120000, polling: 200 }).catch(() => fail('the rain never came'));
+  await worldFor(p, () => { const g = window.__game; g.frame(0.05); return g.weather.state.rain > 0.15; }, null, { timeout: 120000, polling: 200 }).catch(() => fail('the rain never came'));
   await frames(60);
   const sr = await one('saki');
   if (!sr.umbrella) fail(`the rain: Saki's umbrella is not up (${JSON.stringify(sr)})`); else ok(`the rain: Saki's umbrella up${sr.bark ? `, "${sr.bark}"` : ''}`);
@@ -137,7 +138,7 @@ const PORT = process.env.PORT || 8800;
   // the street's small happenings (happen.js), each made to happen now and played as a person would
   if (process.env.ONLY !== 'pitch' && process.env.ONLY !== 'rain') {
     const H = () => p.evaluate(() => window.__game.happen().state());
-    const until = (fn, arg, s = 240) => p.waitForFunction(([f, a]) => { window.__game.frame(0.05); return new Function('a', `return (${f})(a)`)(a); }, [fn.toString(), arg], { timeout: s * 1000, polling: 100 }).then(() => true, () => false);
+    const until = (fn, arg, s = 240) => worldFor(p, ([f, a]) => { window.__game.frame(0.05); return new Function('a', `return (${f})(a)`)(a); }, [fn.toString(), arg], { timeout: s * 1000, polling: 100 }).then(() => true, () => false);
     // a pass dropped: stood on an open pavement, its owner passes, drops it, stops; picked up and given back
     await p.evaluate(() => { const g = window.__game; g.setClock(g.clock.y, g.clock.m, g.clock.d, 20 * 60); g.spawn([339, -1014]); }); // (by Saki's corner, not on her: stood on, she remembers you too close)
     await frames(10);
@@ -159,14 +160,14 @@ const PORT = process.env.PORT || 8800;
         // the prompt and the press: you 1.65 m from the pass, ride2, December 2026)
         await p.evaluate(([at, s]) => { const g = window.__game, ox = at[0] - (s.x ?? at[0] - 1), oy = at[1] - (s.y ?? at[1]), od = Math.hypot(ox, oy) || 1; g.spawn([at[0] + ox / od * 0.6, at[1] + oy / od * 0.6]); const h = Math.atan2(at[0] - g.player.x, at[1] - g.player.y); g.player.h = h; g.cam.yaw = h; }, [hs.item, hs]); await frames(10);
         await shot(`${hour}-happen-dropped`);
-        const pr1 = await p.waitForFunction(() => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /Pick up/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
+        const pr1 = await worldFor(p, () => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /Pick up/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
         if (!pr1) fail(`beside the dropped ${hs.thing}: no prompt to pick it up ("${await prompt()}")`);
         else {
           await act(); await frames(4);
           const took = await H();
           if (!took.held) fail(`the press offered "Pick up" did not pick it up (now "${await prompt()}", dialogue ${JSON.stringify(await box())}; ${JSON.stringify(took)}; ${JSON.stringify(await p.evaluate(at => { const g = window.__game, pl = g.player, s = g.happen().state(); return { you: [+pl.x.toFixed(2), +pl.y.toFixed(2)], mode: pl.mode, toItem: +Math.hypot(pl.x - at[0], pl.y - at[1]).toFixed(2), toOwner: s.x != null ? +Math.hypot(pl.x - s.x, pl.y - s.y).toFixed(2) : null, busy: g.happen().busy }; }, hs.item))})`);
           await p.evaluate(s => { const g = window.__game; g.spawn([s.x + 1.4, s.y + 0.6]); const h = Math.atan2(s.x - g.player.x, s.y - g.player.y); g.player.h = h; g.cam.yaw = h; }, await H()); await frames(6);
-          const pr2 = await p.waitForFunction(() => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /Give back/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
+          const pr2 = await worldFor(p, () => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /Give back/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
           if (!pr2 && took.held) fail(`picked up, beside its owner: no prompt to give it back ("${await prompt()}"; ${JSON.stringify(await p.evaluate(() => { const g = window.__game, s = g.happen().state(); return { s, you: [g.player.x, g.player.y].map(v => +v.toFixed(1)), mode: g.player.mode, d: s.x != null ? +Math.hypot(s.x - g.player.x, s.y - g.player.y).toFixed(2) : null, action: (g.currentAction() || {}).text || '' }; }))})`);
           else { await act(); await frames(20); const bx = await box(); await shot(`${hour}-happen-given`); await through(); if (!bx || !/mine|knitted/.test(bx.line)) fail(`given back: no thanks (${JSON.stringify(bx)})`); else ok(`a ${hs.thing} dropped, picked up and given back: "${bx.line.slice(0, 50)}"`); }
         }
@@ -181,7 +182,7 @@ const PORT = process.env.PORT || 8800;
       if (!asked) fail(`the way asked: the visitor never came up (${JSON.stringify(await H())})`);
       else {
         await shot(`${hour}-happen-way`);
-        const pr = await p.waitForFunction(() => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /visitor/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
+        const pr = await worldFor(p, () => { window.__game.frame(0.05); const t = document.getElementById('gp-text'); return t && /visitor/.test(t.textContent); }, null, { timeout: 30000, polling: 200 }).then(() => true, () => false);
         if (!pr) fail(`the visitor beside you: no prompt ("${await prompt()}")`);
         else { await act(); await toChoices(); await frames(10); await shot(`${hour}-happen-way-ask`); await choose(0); await through(); await frames(40); const w = await H(); if (w.ph !== 'going' && w.ph !== 'there') fail(`pointed the way, the visitor does not go (${JSON.stringify(w)})`); else ok(`the way to Hachiko asked, answered, and the visitor goes (${w.ph})`); }
       }

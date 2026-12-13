@@ -329,3 +329,19 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   function down to it; glcare.js fits around an accessor's function when it finds one), static `obc_compose`
   (`tools/obc_compose_check.py`, counterexample `static.obc_compose`), and gl played on a branch when a change adds or
   takes away a sampler, defines that property, or touches three.js as vendored or glcare.js (`tools/check.sh`'s router).
+
+### L42 A harness that waits for the world on the wall's clock gives up before a slow machine's world gets there
+- **Cause:** a harness stepped the game (`g.frame(dt)`) until something happened in it (a walk come to rest, a talk ended,
+  the crossing's walk lit, a car arrived) and gave up after so many seconds of the wall. A runner about three times slower
+  than a session's machine plays the same seconds of the world in three times the wall's, and gave up first: the check
+  failed on nothing, and passed again on the next run.
+- **Bit:** commissions_play's walk (the lens turned on a red crossing 324 times), bar_play's and shift_play's doors, purse_play's
+  rest (the empty offer at a door, ride3 and walk4 on train-3, December 2026); the same wait in sitdown_play, stage_play and
+  pastime_play, eighteen more waits of locals_play, walk_play, secrets_play and others; and the waits that watch the world without
+  stepping it, for the walk's arrival or a shot to end: furnish_play read the room's button under the arrival (flat on a phone),
+  and fourteen more (story_play's lift shot, home_play, the stills' harnesses).
+- **Enforced by:** static `world_clock` (`tools/world_clock_check.py`): a waitForFunction or a loop bounded by the wall that
+  steps the world, or watches it (`.arriving()`, `cine.active`), must be bounded in the world's seconds too (`tools/world_wait.js`: `worldWait`, `worldFor`, the game's
+  clock and what the harness stepped), the wall only a guard against a world that stopped. A wait for loading is the wall's,
+  rightly, and says so (`wall-clock:` and the reason). A wait that ends unmet says the world's time and the wall's, and what
+  the world was still doing. Counterexamples: `static.world_clock`, `static.world_clock_watch`.

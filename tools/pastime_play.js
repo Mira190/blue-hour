@@ -17,6 +17,8 @@
 // STILLS=1: stills of the row from the street, the crank, the capsule at the flap, the miniature, the collection, in out/.
 //   xvfb-run -a node tools/pastime_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
+const { worldWait } = require('./world_wait');
+const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
 const [,, out = '/tmp/pastime-play', size = '1440x900', hour = '19:10'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
@@ -91,7 +93,7 @@ const ok = m => console.log('ok  ', m);
   await quiet(); await frames(30); await still('1-row');
 
   // ---- before a lower machine, facing it, the offer; with your back to it, none
-  const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest (a talk or a shot still up)'));
+  const ready = () => worldWait(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, { seconds: 90, why: REST_WHY }).then(r => r.met || fail(`the walk never came to rest (a talk or a shot still up) in ${r.s} s of the world's time (${r.wall} s of the wall${r.stopped ? ', the world stopped' : ''}): ${r.why}`));
   await ready();
   const offer = await G(async () => {
     const g = window.__game, P = g.pastimes, F = P.front(), u = P.units().find(q => !q.tier && q.col === 2);

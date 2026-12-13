@@ -1278,5 +1278,21 @@
   "timeout": 1500,
   "run": "GAME_TIME=17:57 CHECK=1 xvfb-run -a node tools/junction_flow.js shibuya 6 372,-1010",
   "expect": "a place to wait for the walk in the drawn carriageway"
+ },
+ {
+  "name": "mem.late_buffers",
+  "check": "mem",
+  "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "      await settle(renderer, slice, scene, camera, target, lights);\n",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/late_buffers.js",
+  "expect": "in its own render, on the frame"
  }
 ]

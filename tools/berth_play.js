@@ -2,7 +2,11 @@
 // the street played at the west exit's pool without the story, MIN minutes of the world. Fails where no bus stands in a
 // berth, where one stands with a corner outside the pool's painted outline (cities/shibuya/terminal_paint.json, as the
 // hero level paints it) by more than OVER m, where two buses are in one berth at once, or where a bus stands on a minute after its layover.
-// And where they are under OCC full while watched, after the world has run AWAY s with the player 150 m off.
+// And where, after the world has run AWAY s with the player 150 m off, the player comes to the pool and finds under
+// OCC of its berths with a bus in them. (Not the average over the watch: none of its buses drives in while it is
+// watched from 28 m, the 125 m nothing is made within keeping arrivals to the junctions south of Mark City, where
+// one waited four minutes; so the average is the luck of how long the two made there before stand, 39 to 68 % in the
+// plays of December 2026. It is reported, not held.)
 //   xvfb-run -a node tools/berth_play.js shibuya [minutes=6] [away=180]      (GAME_TIME=17:20: its nine minutes inside an hour)
 const fs = require('fs');
 const path = require('path');
@@ -12,7 +16,7 @@ const { pinClock } = require('./pin_clock');
 const [,, city = 'shibuya', MIN = '6', AWAY = 180] = process.argv;
 
 const OVER = 0.5;  // (m: a corner over the painted line by this much at most, a bus standing up to the line)
-const OCC = 0.4;   // (the share of the berths with a bus in them while the pool is watched, at least)
+const OCC = 0.5;   // (the share of the berths with a bus in them when the player comes to the pool, at least)
 // the pool's outline as pipeline/traced.py curve rounds it (Chaikin, three times), closed across its foot
 const T = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cities', city, 'terminal_paint.json'), 'utf8'));
 let co = T.loop.map(q => q.slice(0, 2));
@@ -79,6 +83,7 @@ const at = co.reduce((s, q) => [s[0] + q[0] / co.length, s[1] + q[1] / co.length
         if (W.frames % 15) continue;
         const on = new Map();
         W.occ = W.occ || 0; W.samples = (W.samples || 0) + 1;
+        const first = W.samples === 1;
         for (const c of g.cars.live) {
           if (!c.bus || c.line < 0 || W.berths.indexOf(c.line) < 0) continue;
           const id = g.cars.C.indexOf(c);
@@ -95,18 +100,19 @@ const at = co.reduce((s, q) => [s[0] + q[0] / co.length, s[1] + q[1] / co.length
         }
         for (const [line, ids] of on) if (ids.length > 1 && W.two.length < 6) W.two.push([line, ids]);
         W.occ += on.size / W.berths.length;   // (the share of the berths with a bus in them, sampled)
+        if (first) W.occ0 = on.size / W.berths.length;   // (as the player comes to it)
         // (a bus whose layover is over and stands on yet: its time out, a minute and more, and still in the berth)
         for (const [id, st] of W.stood) { const c = g.cars.C[id]; if (!st.left && (!c || c.line !== st.line)) st.left = true; else if (!st.left) { if (c.dwell > 0) st.over = null; else if (st.over == null) st.over = W.frames / 30; } }
       }
       const stood = [...W.stood.values()];
-      return { t: W.frames / 30, stood: stood.length, left: stood.filter(q => q.left).length, held: stood.filter(q => !q.left && q.over != null && W.frames / 30 - q.over > 60).length, out: W.out.length, two: W.two.length, lay: (g.cars.layovers || 0) - W.l0, occ: W.samples ? W.occ / W.samples : 0 };
+      return { t: W.frames / 30, stood: stood.length, left: stood.filter(q => q.left).length, occ0: W.occ0 ?? 0, held: stood.filter(q => !q.left && q.over != null && W.frames / 30 - q.over > 60).length, out: W.out.length, two: W.two.length, lay: (g.cars.layovers || 0) - W.l0, occ: W.samples ? W.occ / W.samples : 0 };
     }, [Math.min(chunk, steps - s), OVER]);
-    console.log(`${r.t.toFixed(0)} s: ${r.stood} buses stood in a berth (${r.lay} layovers), ${r.left} came out again, the berths ${(r.occ * 100).toFixed(0)} % full; outside the paint ${r.out}, two in one berth ${r.two}`);
+    console.log(`${r.t.toFixed(0)} s: ${r.stood} buses stood in a berth (${r.lay} layovers), ${r.left} came out again, the berths ${(r.occ0 * 100).toFixed(0)} % full as you came, ${(r.occ * 100).toFixed(0)} % over the watch; outside the paint ${r.out}, two in one berth ${r.two}`);
     if (s + chunk >= steps) {
       const W = await p.evaluate(() => ({ out: window.__bp.out, two: window.__bp.two }));
       const bad = [];
       if (!r.stood) bad.push(`no bus stood in any of the pool's ${n} berths`);
-      else if (r.occ < OCC) bad.push(`the berths were ${(r.occ * 100).toFixed(0)} % full while watched, under ${OCC * 100} %: a pool that stands empty`);
+      else if (r.occ0 < OCC) bad.push(`the berths were ${(r.occ0 * 100).toFixed(0)} % full as the player came to the pool, under ${OCC * 100} %: a pool that stands empty`);
       if (r.out) bad.push(`a bus standing in a berth with a corner outside the pool's paint: ${JSON.stringify(W.out)}`);
       if (r.two) bad.push(`two buses in one berth at once: ${JSON.stringify(W.two)}`);
       if (r.held) bad.push(`${r.held} bus(es) stood on in a berth a minute and more after their layover and never came out`);

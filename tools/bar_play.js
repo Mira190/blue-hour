@@ -17,6 +17,8 @@
 // STILLS=1: stills of the lane, the shutter, the lantern, the bar, each customer, the drinks, the train, the close.
 //   xvfb-run -a node tools/bar_play.js [out] [WxH] [hour]      (SKY=rain for the rain on the door's glass)
 const { chromium } = require('playwright');
+const { worldWait } = require('./world_wait');
+const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
 const [,, out = '/tmp/bar-play', size = '1440x900', hour = '21:10'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
@@ -55,7 +57,7 @@ const ok = m => console.log('ok  ', m);
   const press = async (i = 0) => { if (phone) return tapBtn(i); await p.keyboard.press(i === 0 ? 'KeyE' : `Digit${i + 1}`); return true; };
   const S = () => G(() => window.__game.pastimes.bar.state);
   const prompt = async () => { if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) { await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
-  const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest (a talk or a shot still up)'));
+  const ready = () => worldWait(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, { seconds: 90, why: REST_WHY }).then(r => r.met || fail(`the walk never came to rest (a talk or a shot still up) in ${r.s} s of the world's time (${r.wall} s of the wall${r.stopped ? ', the world stopped' : ''}): ${r.why}`));
 
   // ---- the door: built as you come near, on the ground, against its building as walked and as drawn; the lane hung
   const d = await G(async () => {
