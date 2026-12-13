@@ -5173,6 +5173,44 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // let go, it comes back in a tenth; the other key brings it through the middle first. The car's own steering then turns
   // the wheels at its rate, to less lock the faster it goes, and back to the middle when let go (cars.js drive). A
   // controller's stick and the touch stick are already as far as the thumb pushes them, and pass by this.
+  // Your soles on the floor. A clip poses the feet as its maker left them over the root, and a Rocketbox walk or idle
+  // takes a sole 2 to 5 cm under it (the toe rolled through, a heel set down): standing on its own floor, the body showed
+  // a foot in the ground at frame 1's Stop and frame 3's approach (the clip probe, which measures the soles' skin). After
+  // the clip has posed you, the lowest of each foot's skin (as the GPU skins it) is held against the floor under it, and
+  // the body is lifted by what it is under, never lowered: a sole on the floor, the other foot as the clip has it.
+  const soleV = new THREE.Vector3(), soleQ = new THREE.Vector3();
+  function plant(rig, z) {
+    if (rig.soleAt === undefined) {
+      rig.soleAt = [];
+      rig.root.traverse(o => {
+        if (!o.isSkinnedMesh || !o.skeleton) return;
+        const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (!si || !sw) return;
+        for (const side of ['L', 'R']) {
+          const re = new RegExp(`${side}_?(Foot|Toe0)$`), pts = [];
+          for (let i = 0; i < pos.count; i++) {
+            let bi = -1, bw = -1; const on = [];
+            for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k), j = si.getComponent(i, k); if (w > 0 && o.skeleton.bones[j]) on.push([j, w]); if (w > bw) { bw = w; bi = j; } }
+            const b = o.skeleton.bones[bi]; if (!b || !re.test(b.name)) continue;
+            const q = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix);
+            pts.push({ o, q, on, y: q.y });
+          }
+          pts.sort((p1, p2) => p1.y - p2.y);
+          rig.soleAt.push(...pts.slice(0, 8));
+        }
+      });
+    }
+    if (!rig.soleAt.length) return;
+    rig.root.updateMatrixWorld(true);
+    let lift = 0;
+    for (const p of rig.soleAt) {
+      const sk = p.o.skeleton; soleV.set(0, 0, 0);
+      for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);
+      if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)
+      const f = nav.floorAt(soleV.x, -soleV.z, z + 0.05), h = f && Math.abs(f.z - z) < 0.12 ? f.z : z;
+      lift = Math.max(lift, h - soleV.y);
+    }
+    if (lift > 0.003) rig.root.position.y += Math.min(lift, 0.1);
+  }
   let keyTurn = 0;
   const toeAt = new THREE.Vector3(); // (walkStep: where a toe of yours is)
   function keyWheel(dt, want, v) {
@@ -5315,6 +5353,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         const k = stp.moving_ms ? [0, 0.1, 0.2, 0.3].map(d => kAt(u + d)).reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0) : kAt(u);
         if (Math.abs(k) > 0.25) player.rig.root.position.y += stp.moving_ms ? Math.abs(k) * T * 0.8 : Math.abs(k) * (k > 0 ? Math.ceil(u / T) * T - u : u - Math.floor(u / T) * T);
       }
+      else if (player.mode === 'foot' && player.ground) plant(player.rig, player.z);
     }
     // The map's named people. Alone they wait as who they are waits (people.js idleClip: never a gesture to nobody; now
     // and then a look round, rig.waits), and the one thing they do for you is look: their head comes round to you from
