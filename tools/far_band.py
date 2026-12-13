@@ -1,0 +1,49 @@
+"""The far city meets the map's own at its frame: no line where the city ends (docs/LOOK.md, "The far skyline").
+
+From the walk's opening flight and the helicopter, with only towers past the frame, the map's city ended on a line about
+three kilometres off and a lit plain with lone blocks lay past it. This fails when the land just past the frame is not
+built as the city it is: fewer than MIN_PER_SIDE blocks under the towers' height (45 m) within 1.5 km of the frame on
+any of its four sides (cities/<city>/city.json extent_m), in web/data/<city>/farcity.bin (pipeline/far_city.py, its
+near band).
+
+    python3 tools/far_band.py [--city shibuya]
+"""
+import json
+import os
+import struct
+import sys
+
+MIN_PER_SIDE, BAND_M, LOW_M = 300, 1500.0, 45.0
+
+
+def main():
+    city = sys.argv[sys.argv.index("--city") + 1] if "--city" in sys.argv else "shibuya"
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "data", city)
+    # (the map's frame as the city has it now: a frame grown and the far city not built again leaves a gap past it)
+    x0, x1, y0, y1 = json.load(open(os.path.join(d, "..", "..", "..", "cities", city, "city.json")))["extent_m"]
+    buf = open(os.path.join(d, "farcity.bin"), "rb").read()
+    (n,), o = struct.unpack_from("<I", buf, 0), 4
+    sides = {"west": 0, "east": 0, "south": 0, "north": 0}
+    for _ in range(n):
+        k, _seed, hd, _gd = struct.unpack_from("<BBHh", buf, o)
+        o += 6
+        pts = struct.unpack_from(f"<{2 * k}h", buf, o)
+        o += 4 * k
+        cx, cy = sum(pts[0::2]) / k / 2, sum(pts[1::2]) / k / 2
+        if hd / 10 >= LOW_M:
+            continue
+        ex, ey = max(x0 - cx, 0, cx - x1), max(y0 - cy, 0, cy - y1)
+        if max(ex, ey) > BAND_M or (ex == 0 and ey == 0):
+            continue
+        side = ("west" if cx < x0 else "east") if ex >= ey else ("south" if cy < y0 else "north")
+        sides[side] += 1
+    thin = [f"{s} {c}" for s, c in sides.items() if c < MIN_PER_SIDE]
+    said = ", ".join(f"{s} {c}" for s, c in sides.items())
+    if thin:
+        print(f"FAIL the land past the frame is not built as the city: blocks under {LOW_M:.0f} m within {BAND_M / 1000:.1f} km of it, {said} (fewer than {MIN_PER_SIDE} on {', '.join(thin)}); pipeline/far_city.py's near band")
+        sys.exit(1)
+    print(f"ok   the city goes on past the frame: blocks under {LOW_M:.0f} m within {BAND_M / 1000:.1f} km of it, {said}")
+
+
+if __name__ == "__main__":
+    main()

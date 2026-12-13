@@ -511,5 +511,17 @@
     "new": "    return []"
    }
   ]
+ },
+ {
+  "name": "static.far_band",
+  "check": "static/far_band",
+  "why": "the map's frame grown and the far city not built again: from the walk's opening flight the city ends on a line, a lit plain past it (December 2026)",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"extent_m\": [\n    -2700,",
+    "new": "\"extent_m\": [\n    -4700,"
+   }
+  ]
  }
 ]
