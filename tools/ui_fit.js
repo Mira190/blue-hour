@@ -61,12 +61,13 @@ function audit() {
   // (laid in at a width it was not written down at, what a script placed over the picture where something in the world is
   // (a bark over a driver, the sight on the next gate: its own translate) stands where the game put it for the other width,
   // and is placed again at this one: not measured there. tools/ui_fit.js measures it at its own width; edges.js keeps it)
-  // (placed by a script for the width it was recorded at: a translate of its own or a parent's, or a length the script
+  // (placed by a script for the width it was recorded at: a translate, a left or a top of its own or a parent's, or a length the script
   // wrote on the stage as a custom property, the finder's toast at --finder-toast-top. At another width it is not where
   // the page would put it, so it is left out there; at the width recorded it is checked)
   const stageVars = [...stage.style].filter(k => k.startsWith('--'));
   const varPlaced = e => { if (!stageVars.length) return false; const r0 = e.getBoundingClientRect(), keep = stageVars.map(k => [k, stage.style.getPropertyValue(k)]); keep.forEach(([k]) => stage.style.removeProperty(k)); const r1 = e.getBoundingClientRect(); keep.forEach(([k, v]) => stage.style.setProperty(k, v)); return Math.abs(r0.top - r1.top) + Math.abs(r0.left - r1.left) + Math.abs(r0.width - r1.width) > 1; };
-  const moved = e => { if (!window.__recW || window.__recW === innerWidth) return false; for (let x = e; x && x !== stage; x = x.parentElement) if (x.style && /translate/.test(x.style.transform || '')) return true; return varPlaced(e); };
+  const placed = e => { for (let x = e; x && x !== stage; x = x.parentElement) if (x.style && (x.style.left || x.style.top || /translate/.test(x.style.transform || ''))) return true; return false; }; // (a script's translate, or its left or top: the chip set under a notice)
+  const moved = e => { if (!window.__recW || window.__recW === innerWidth) return false; return placed(e) || varPlaced(e); };
   const shown = new Set(els.filter(e => seen(e) && !moved(e)));
   // is any of it the top thing on the screen at some point? (a card over the map's buttons hides them: not theirs to fit)
   const onTop = e => { const r = e.getBoundingClientRect(); const pts = [[0.5, 0.5], [0.15, 0.2], [0.85, 0.2], [0.15, 0.8], [0.85, 0.8]]; return pts.some(([a, b]) => { const x = r.left + r.width * a, y = r.top + r.height * b; if (x < 0 || y < 0 || x >= W || y >= H) return false; const t = document.elementFromPoint(x, y); return t && (t === e || e.contains(t)); }); };
@@ -142,7 +143,7 @@ function audit() {
   const cards = [...shown].filter(k => { if (ctl.includes(k)) return true; const c = getComputedStyle(k), r = k.getBoundingClientRect(); if (r.width < 40 || r.height < 24 || r.width * r.height > W * H * 0.5) return false; const m = /rgba?\(([^)]+)\)/.exec(c.backgroundColor), al = m ? (m[1].split(',')[3] != null ? +m[1].split(',')[3] : 1) : 0; return al >= 0.5 || /url\(/.test(c.backgroundImage); }); // (a card paints a ground of its own: a colour half opaque or more, or a picture; a halo under words does not)
   // (what a script pins to the world, a mark, a bark, a sight, moves with the camera every frame: it passes a card as the
   // street passes it, and it is held off buttons by the check above. Here the screen's own layout, set by its rules)
-  const pinned = x => { for (let y = x; y && y !== stage; y = y.parentElement) if (y.style && (y.style.left || y.style.top || /translate/.test(y.style.transform || ''))) return true; return false; };
+  const pinned = placed;
   for (const e of shown) {
     const tr = textRect(e), L = tr && !pinned(e) && layerOf(e);
     if (!L) continue;
