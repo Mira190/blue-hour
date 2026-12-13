@@ -3781,7 +3781,12 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const f = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back + (on ? roomOn(o) : 0);
         if (f < free) { free = f; by = o; }
       }
-      for (const a of m.j.active) if ((a.m & 15) === m.i && (!two || (a.m >> 4) === ln) && a.c !== c && a.c !== c.waive && a.c.line !== m.line) { need += 2 * a.c.half + 2.5; byIn = byIn || a.c; }
+      // (one already on the way out counts there, behind its place, and only there: the list of who is on each piece is made as
+      // the step begins, so one that crossed onto it within this step is on it but not on the list, and was counted nowhere.
+      // In that step a car crossing 804 and 803 together was let in with the 7.6 m before 800's red read empty behind one
+      // standing on it, and stood in 803's box, roads' box_full)
+      const listed = onLine.get(m.line) || [];
+      for (const a of m.j.active) if ((a.m & 15) === m.i && (!two || (a.m >> 4) === ln) && a.c !== c && a.c !== c.waive && (a.c.line !== m.line || !listed.includes(C.indexOf(a.c)))) { need += 2 * a.c.half + 2.5; byIn = byIn || a.c; }
       // a short exit that simply runs on into another piece, no junction between (a slip road, a loop
       // back): the room is on those pieces too, up to the next junction's line, behind the last car on
       // them, or a car let in stops part way, still across this junction, in the queue for the next
