@@ -961,11 +961,11 @@ run_mem() {
   # for larger devices, December 2026)
   if TITLE_MAX=${TITLE_MAX:-55} WAIT_MAX=${TITLE_WAIT:-1.5} timeout 900 $X node tools/title_path.js "$OUT/title_path.json" >"$OUT/title_path.log" 2>&1; then echo "ok   mem    $(head -1 "$OUT/title_path.log" | cut -c1-200); $(grep -o 'stood on a download [^(]*' "$OUT/title_path.log")"; echo "note mem    the title's way: $(sed -n 3p "$OUT/title_path.log" | sed 's/^ *//' | cut -c1-240)"
   else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/title_path.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/title_path.log)"; fi
-  # (and the minute after Play on a phone, the same phone: its frames weighed by the main thread's busy time, and those over
-  # 250 ms counted against PLAY_LONG_MAX; tools/play_minute.js, docs/PERFORMANCE.md "The minute after Play". The context's error
-  # asked behind every third second's draws, the names and the minimap made while the story hid them, and the cars' and the
-  # trains' models made in one frame each were 118 and 139 of them, December 2026)
-  if LONG=250 LONG_MAX=${PLAY_LONG_MAX:-110} timeout 1200 $X node tools/play_minute.js "$OUT/play_minute.json" >"$OUT/play_minute.log" 2>&1; then echo "ok   mem    $(head -1 "$OUT/play_minute.log" | cut -c1-260)"
+  # (and the minute after Play on a phone, the same phone: its frames weighed by the main thread's busy time, and the hitches,
+  # those busier than twice the minute's own median frame, counted against PLAY_LONG_MAX; tools/play_minute.js, docs/PERFORMANCE.md
+  # "The minute after Play". The context's error asked behind every third second's draws, the names and the minimap made while the
+  # story hid them, and the cars' and the trains' models made in one frame each were 75 and 78 of them, 42 to 54 since, December 2026)
+  if HITCH=2 LONG_MAX=${PLAY_LONG_MAX:-65} timeout 1200 $X node tools/play_minute.js "$OUT/play_minute.json" >"$OUT/play_minute.log" 2>&1; then echo "ok   mem    $(head -1 "$OUT/play_minute.log" | cut -c1-260)"
   else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/play_minute.log" | head -2 | cut -c1-260 | paste -sd ';' -)   (see $OUT/play_minute.log)"; fi
   # (a browser that stops answering is closed at its deadline and killed: tools/close_deadline.js, which every node a check
   # starts has preloaded; here, where a browser is, since the static checks' runner has none)
