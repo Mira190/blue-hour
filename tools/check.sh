@@ -721,9 +721,12 @@ run_guide() { run_guide1; run_guide3; run_guide4; run_guide5; run_guide2; }   # 
 run_guide1() { LEADS=f4-own-line guide_ways guide "legs of frame 4 with a player on their own line: he never waits behind them, never holds them"; }
 run_guide3() { LEADS=f4-own-overtake,f4-own-drop-back guide_ways guide-own2 "legs of frame 4 with a player who overtakes him or drops back"; }
 run_guide4() { LEADS=f2,f3,f7,f4-hachiko guide_ways guide-ways "ways led: his feet on the paving drawn, down the middle, and the mark along the way"; }
-run_guide5() { LEADS_NOT=f4-own-line,f4-own-overtake,f4-own-drop-back,f2,f3,f7,f4-hachiko guide_ways guide-rest "ways led, the longest of them (and any leg the parts before do not name)"; }
-guide_ways() {   # <log name> <what a pass says>
-  if CHROME_LOG="$OUT/$1-chrome.log" timeout 3600 $X node tools/guide_way.js "$OUT/$1" 800x500 >"$OUT/$1.log" 2>&1; then echo "ok   guide  $(grep -c '^ok' "$OUT/$1.log") $2"
+run_guide5() { LEADS_NOT=f4-own-line,f4-own-overtake,f4-own-drop-back,f2,f3,f7,f4-hachiko guide_ways guide-rest "ways led, the longest of them (and any leg the parts before do not name)";
+  # (and the longest leg, the lift to Tanaka, as a phone draws it: its lean ground under his feet, measured where it is drawn,
+  # tools/guide_way.js keeping the phone's geometry for its rays, ?keepgeo=1)
+  LEADS=f6 TIER=low guide_ways guide-rest-phone "the lift to Tanaka led on a phone's page: his feet on the paving it draws" 390x844; }
+guide_ways() {   # <log name> <what a pass says> [<size>]
+  if CHROME_LOG="$OUT/$1-chrome.log" timeout 3600 $X node tools/guide_way.js "$OUT/$1" "${3:-800x500}" >"$OUT/$1.log" 2>&1; then echo "ok   guide  $(grep -c '^ok' "$OUT/$1.log") $2"
   else echo "FAIL guide  $(why "$OUT/$1.log")   (see $OUT/$1.log)"; fi
 }
 run_guide2() {
