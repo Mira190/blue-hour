@@ -18,7 +18,7 @@
 //            bodies(x, y, r) -> [{ x, y, z, h, id, crowd }] people round a point (the crowd's with crowd: its index) })
 //   open(speaker, player, kind)    a line is said: speaker { id, x, y, z, eye } (eye: the eye's height over z) or null
 //                                  for the player's own; player { x, y, z, eye }; kind as above, or null for the default
-//   shot(player, aspect, panel) -> { pos: [x, y, z], look: [x, y, z], fov (vertical, degrees), focus (m), subject, shift }
+//   shot(player, aspect, panel, dt) -> { pos: [x, y, z], look: [x, y, z], fov (vertical, degrees), focus (m), subject, shift }
 //                                  | null. panel: the share of the frame's height the dialogue's words cover, from its
 //                                  foot (0: none). The face is composed on the upper third of what is above them, by a
 //                                  lens shift (shift: the share of the frame's height the picture is moved up, for
@@ -173,8 +173,13 @@ window.OETalkCam = (function () {
     }
     // the shot now; the place of the lens is fixed at a cut and kept until the next (a cut, never a move), but where it
     // looks follows the face a little, as an operator's hand does
-    function shot(player, aspect, panel = 0) {
+    // (dt: the world's time since the last frame. A single held on its line pushes in slowly, a closer shot further: the
+    // lens narrows by 7 and 14 per cent from a second after the cut to seven, eased, so the face grows as the line goes
+    // on; the cut's own framing and its checks are of the shot as cut, and a narrower lens on the same axis only crops it)
+    const PUSH = { single: 0.07, close: 0.14 };
+    function shot(player, aspect, panel = 0, dt = 0) {
       if (!talk || !talk.kind || !talk.speaker) return null;
+      talk.age = (talk.cut ? 0 : (talk.age || 0)) + (talk.cut ? 0 : Math.max(0, Math.min(dt || 0, 0.1)));
       talk.aspect = aspect; talk.panel = Math.max(0, Math.min(0.7, panel || 0));
       const sp = talk.speaker, P = head(player), S = head(sp), ids = { speaker: sp.id }, cutNow = talk.cut;
       if (talk.cut) {
@@ -197,7 +202,8 @@ window.OETalkCam = (function () {
       const F = compose(talk.kind, q.c, sub, other), { yw, pitch, vfov, hfov } = F, dist = Math.hypot(sub[0] - q.c[0], sub[1] - q.c[1], sub[2] - q.c[2]) || 1;
       const look = [q.c[0] + Math.sin(yw) * Math.cos(pitch) * 10, q.c[1] + Math.cos(yw) * Math.cos(pitch) * 10, q.c[2] + Math.sin(pitch) * 10];
       if (cutNow) { talk.view = [q.c, sub, yw, hfov]; talk.framed = framedBy(q.c, sub, yw, hfov); }
-      return { pos: q.c.slice(), look, fov: vfov, focus: dist, subject: sub, kind: talk.kind, side: talk.s, shoulder: q.shoulder, shift: F.shift };
+      const pk = Math.min(1, Math.max(0, (talk.age - 1) / 6)), push = (PUSH[talk.kind] || 0) * pk * pk * (3 - 2 * pk);
+      return { pos: q.c.slice(), look, fov: vfov * (1 - push), focus: dist, subject: sub, kind: talk.kind, side: talk.s, shoulder: q.shoulder, shift: F.shift, push: +push.toFixed(4) };
     }
     // the crowd's people a shot shows in front of the face it is on, or at its shoulder: everyone nearer the lens than a
     // pace beyond the face whose body comes into the frame (its reach at its distance: 0.75 m, an open umbrella's), and anyone within RING of

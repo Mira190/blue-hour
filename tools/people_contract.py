@@ -104,6 +104,7 @@ def main(a):
     cast = strings(city, 'character', set())
     for k in ('f', 'm'):
         cast |= set((city.get('crowd', {}).get('cast', {}) or {}).get(k, []))
+    cast |= set(scripted())   # (and the people the game's scripts make by name: the regulars, the strangers, the clerk)
     lo, hi = C['height_m']
     # who you play
     for cid, c in H['characters'].items():
@@ -135,6 +136,7 @@ def main(a):
             fails.append(f'{who}: {c.get("height_m")} m is not a person\'s height ({lo} to {hi})')
         if not faced(g):
             fails.append(f'{who}: no mesh with the face\'s shapes ({", ".join(C["face"]["shapes"][:3])} ...)')
+        lids(who, c, fails)
     # everyone else: the models cast, and their sex's clips
     drives = {}
     for sex, cl in N['clips'].items():
@@ -176,6 +178,8 @@ def main(a):
             fails.append(f'{who}: its sex\'s clips drive {len(miss)} bones it has not ({", ".join(miss[:3])})')
         if c.get('face') and not faced(g):
             fails.append(f'{who}: the index gives it a face, and no mesh has the face\'s shapes')
+        if c.get('face'):
+            lids(who, c, fails)
     for c in sorted(cast - set(N['characters']) - set(H['characters'])):
         if c.startswith(('R_', 'H_')):
             fails.append(f'{c} is cast by the map and is not in the index')
@@ -187,10 +191,8 @@ def main(a):
     words = set(re.findall(r'"(?:npc|by|who|giver|shot)": "(\\w+)"', json.dumps(city.get('walk') or {})))
     speak = {(p.get('look') or {}).get('character', ''): p.get('id') for p in city.get('npcs', [])
              if p.get('idle') or p.get('event') or p.get('id') in words}
-    for js in sorted(os.listdir(os.path.join(ROOT, 'web/game'))):   # (the people the game's scripts make by name, each to talk)
-        if js.endswith('.js'):
-            for cid in re.findall(r"""['"](R_(?!clips_)[A-Za-z0-9_]+)['"]""", open(os.path.join(ROOT, 'web/game', js), encoding='utf8').read()):
-                speak.setdefault(cid, f'{cid} of {js}')
+    for cid, js in scripted().items():   # (the people the game's scripts make by name, each to talk)
+        speak.setdefault(cid, f'{cid} of {js}')
     for cid, who in sorted(speak.items()):
         c = N['characters'].get(cid) or H['characters'].get(cid)
         if not cid.startswith(('R_', 'H_')) or not c:
@@ -226,6 +228,33 @@ def main(a):
     if not fails:
         print(f'ok   people   {n} models in use give what the page asks of them: joints, clips, materials, faces, their height and their feet')
     return 1 if fails else 0
+
+
+def scripted():
+    """{character: script} for each person a script under web/game makes by name (pipeline/fetch_rocketbox.py
+    script_people reads the same)."""
+    out = {}
+    for js in sorted(os.listdir(os.path.join(ROOT, 'web/game'))):
+        if js.endswith('.js'):
+            for cid in re.findall(r"""['"](R_(?!clips_)[A-Za-z0-9_]+)['"]""", open(os.path.join(ROOT, 'web/game', js), encoding='utf8').read()):
+                out.setdefault(cid, js)
+    return out
+
+
+def lids(who, c, fails):
+    """A face's eyes at rest: each upper lid over the top of its iris (blender/build_people.py lid_rest measures the lid
+    and the iris on the head's facial mesh, and lowers a wide lid into the face's rest). A lid above the iris shows white
+    all round it, a stare that reads as shock whatever is said (Saki, December 2026). The build's own record, people.json
+    "lids": the gap at rest as built, from the head as made, its rest and the blink's span."""
+    L = c.get('lids') or {}
+    if not L:
+        fails.append(f'{who}: a face without its lids measured (people.json "lids": blender/build_people.py lid_rest)')
+    for side, m in sorted(L.items()):
+        after = m.get('gap_mm', 0) - m.get('rest', 0) * m.get('span_mm', 0)
+        if abs(after - m.get('gap_rest_mm', after)) > 0.05:
+            fails.append(f'{who}: the {side} lid\'s record does not add up ({m})')
+        if after > -C['face'].get('lid_cover_mm', 1.0):
+            fails.append(f'{who}: eyes wide at rest: the {side} upper lid {after:+.1f} mm from the iris\'s top (covers under {C["face"].get("lid_cover_mm", 1.0)} mm)')
 
 
 def faced(g):

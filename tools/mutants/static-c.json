@@ -535,5 +535,17 @@
     "new": "character: 'R_Female_Adult_15'"
    }
   ]
+ },
+ {
+  "name": "static.lids_wide",
+  "check": "static/people",
+  "why": "a head built with its upper lid where the artist left it, over the iris's top: white all round the iris, a stare that reads as shock (Saki, December 2026)",
+  "edits": [
+   {
+    "file": "web/assets/people/people.json",
+    "old": "\"rest\": 0.243,\n      \"gap_rest_mm\": -1.5,\n      \"span_mm\": 8.34\n     }\n    },\n    \"cities\": [\n     \"shibuya\"\n    ],\n    \"mask\": 0.1036",
+    "new": "\"rest\": 0.0,\n      \"gap_rest_mm\": 0.53,\n      \"span_mm\": 8.34\n     }\n    },\n    \"cities\": [\n     \"shibuya\"\n    ],\n    \"mask\": 0.1036"
+   }
+  ]
  }
 ]

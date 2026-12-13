@@ -5844,7 +5844,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         const typed = talkText ? talkText.textContent : '';
         if (talkTyped && !typed.startsWith(talkTyped) && !talkCam.talk.cut) talkCam.line();
         talkTyped = typed;
-        const cut = talkCam.talk.cut, t = talkCam.shot(player, camera.aspect, talkPanel());
+        const cut = talkCam.talk.cut, t = talkCam.shot(player, camera.aspect, talkPanel(), dt); // (dt: a held single's slow push, talkcam.js)
         if (t) {
           talkShot = t;
           { const sp = talkCam.talk.speaker; if (crowd.keep) crowd.keep(player.x, player.y, sp ? sp.x : player.x, sp ? sp.y : player.y, 7); } // (nobody begins to stop along the way in the conversation's shot)

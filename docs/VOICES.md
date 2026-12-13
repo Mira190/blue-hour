@@ -140,6 +140,16 @@ speaking, if the mouth does not open while the line is typed or is not shut half
 close once in eight seconds, or if the head or the eyes move with time held (counterexamples `walk.mouth_still`,
 `walk.mouth_after`, `walk.no_blink`). `tools/talk_face_shot.js` takes stills of Saki's and Taro's faces through a line: before (top row of each, Saki without a face) and after, `docs/images/talk-faces.jpg`.
 
+**The eyes at rest.** A Rocketbox head keeps its lids where its artist left them, and nine of the speaking cast's
+heads, all women's, had the upper lid above the iris (+0.4 to +1.8 mm of white over it: Saki's, Rie's, the clerk's):
+white all round the iris, a stare that read as shock whatever was said (the coordinator's review of the sheet). The
+build measures it on each head's facial mesh (`build_people.py` `lid_rest`: the eyeball as its eye bone carries it, the
+iris's top at 0.48 of its radius over the middle, the lid's edge as the dozen vertices its blink moves furthest) and
+lowers each upper lid into the face's rest until it covers 1.5 mm of the iris, never raising one; the blink is what is
+left of the way down, so shut is shut as before. Every faced head's measure is in `people.json` `lids`, and
+`people_contract.py` fails on a face whose lid at rest covers less than a millimetre (counterexample `static.lids_wide`).
+The men's heads were already 2 to 3 mm over; the lids follow the eyes down as before (`face.js`). Saki before the lids (first) and after (three), Nagi and Taro: `docs/images/talk-faces-lids.jpg`.
+
 **Not adopted.** Audio-driven lip sync (Rhubarb, wawa-lipsync, Oculus' visemes) waits for the voices (issue 11); a
 learned gesture model (Gesticulator, the GENEA challenge's systems) needs speech audio and a GPU on the server.
 

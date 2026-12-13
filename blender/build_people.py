@@ -1915,6 +1915,40 @@ FACE_KEYS = {"eyeBlink": ["AK_09_EyeBlinkLeft", "AK_10_EyeBlinkRight"], "eyeSqui
 FACE_NAME = re.compile(r"_(head|opacity)(\.\d+)?$")   # the face's mesh: the head's material and the hair cards' (the lashes)
 
 
+LIDS = {}   # cid -> its lids as built: {gap_mm, rest, gap_rest_mm} a side (people.json "lids", tools/people_contract.py)
+IRIS = 0.48   # the iris's radius over the eyeball's (a person's: 5.9 mm over 12)
+LID_COVER_MM = 1.5   # at rest the upper lid covers this much of the iris's top
+
+
+def lid_rest(dm, kb):
+    """How far each upper lid is lowered at rest (a share of its blink), measured on a head's facial mesh: the eyeball
+    (the vertices its eye bone carries), the iris's top (IRIS of the eyeball's radius over its middle, the eye looking
+    ahead), and the upper lid's edge (the dozen vertices its blink moves furthest) open and shut. A Rocketbox head is made
+    with its lids where the artist left them, and some are wide (Sports_Female_02's: a millimetre of white over the iris,
+    a stare that read as shock while she talked, the coordinator's review of December 2026): the lid is brought down to
+    cover LID_COVER_MM of the iris, never raised."""
+    W = np.array(dm.matrix_world)
+    def co(k):
+        a = np.empty(len(k.data) * 3, np.float32); k.data.foreach_get("co", a)
+        return a.reshape(-1, 3).astype(np.float64) @ W[:3, :3].T + W[:3, 3]
+    base = co(kb["Basis"])
+    vg = {g.index: g.name for g in dm.vertex_groups}
+    out = {}
+    for side, bone, key in (("L", "LEye", "AK_09_EyeBlinkLeft"), ("R", "REye", "AK_10_EyeBlinkRight")):
+        eye = [v.index for v in dm.data.vertices if any(vg.get(g.group, "").endswith(bone) and g.weight > 0.5 for g in v.groups)]
+        d = co(kb[key]) - base
+        if not eye or not np.abs(d[:, 2]).max() > 1e-4:
+            continue
+        E = base[eye]; c = E.mean(0); R = float(np.median(np.linalg.norm(E - c, axis=1)))
+        lid = np.argsort(-np.abs(d[:, 2]))[:12]
+        up, shut = float(base[lid, 2].mean() - c[2]), float((base[lid, 2] + d[lid, 2]).mean() - c[2])
+        top = IRIS * R
+        gap = (up - top) * 1000   # (mm of white over the iris: below nought, the lid covers it)
+        w = max(0.0, min(0.6, (up - (top - LID_COVER_MM / 1000)) / max(up - shut, 1e-6)))
+        out[side] = {"gap_mm": round(gap, 2), "rest": round(w, 3), "gap_rest_mm": round(gap - w * (up - shut) * 1000, 2), "span_mm": round((up - shut) * 1000, 2)}
+    return out
+
+
 def add_face(cid, arm, mesh, head):
     """Give the built mesh the blendshapes of the head it wears (head: that avatar's folder, or the body's own), and
     part the head from the body as a mesh of its own. Each shape's offsets are found on the *_facial.fbx's mesh, moved
@@ -1928,12 +1962,17 @@ def add_face(cid, arm, mesh, head):
     to = (arm.matrix_world @ arm.data.bones["Bip01 Head"].matrix_local) @ (da.matrix_world @ da.data.bones["Bip01 Head"].matrix_local).inverted()
     M = np.array(mesh.matrix_world.inverted() @ to @ dm.matrix_world)
     kb = dm.data.shape_keys.key_blocks
+    lids = LIDS[cid] = lid_rest(dm, kb)
     co = lambda k: (lambda a: (k.data.foreach_get("co", a), a.reshape(-1, 3))[1])(np.empty(len(k.data) * 3, dtype=np.float32))
     base = co(kb["Basis"]).astype(np.float64)
     deltas = {}
     for out, src in FACE_KEYS.items():
         d = sum(co(kb[k]) - base for k in src)
         deltas[out] = d @ M[:3, :3].T
+    # the lids' rest (lid_rest): each upper lid lowered by its share of its own blink, in the face's rest itself, and the
+    # blink what is left of the way down, so that shut is shut as before
+    rest = sum(lids.get(sd, {}).get("rest", 0.0) * (co(kb[k]) - base) for sd, k in (("L", "AK_09_EyeBlinkLeft"), ("R", "AK_10_EyeBlinkRight"))) @ M[:3, :3].T
+    deltas["eyeBlink"] = deltas["eyeBlink"] - rest
     base = base @ M[:3, :3].T + M[:3, 3]
     names = [s.name for s in dm.material_slots]
     on = np.zeros(len(base), bool)
@@ -1964,9 +2003,12 @@ def add_face(cid, arm, mesh, head):
             match[i] = idx[k]
         else:
             miss += 1
-    mesh.shape_key_add(name="Basis", from_mix=False)
     ii = np.array(list(match.keys()), dtype=np.int64)
     jj = np.array(list(match.values()), dtype=np.int64)
+    vco[ii] += rest[jj].astype(np.float32)   # (the lids at their rest: the face's own shape, every shape's basis)
+    mesh.data.vertices.foreach_set("co", vco.reshape(-1))
+    mesh.data.update()
+    mesh.shape_key_add(name="Basis", from_mix=False)
     for out, d in deltas.items():
         k = mesh.shape_key_add(name=out, from_mix=False)
         a = vco.copy()
@@ -2087,7 +2129,7 @@ def build_npcs(only=None, clips=True):
         face = cid in faces and add_face(cid, rig, mesh, spec["head"] or spec["avatar"])
         export(rig, os.path.join(out, f"{cid}.glb"), clips=False, data_px=256)
         chars[cid] = {"file": f"{cid}.glb", "sex": spec["sex"], "avatar": spec["avatar"], "head": spec["head"], "tags": spec["tags"],
-                      "height_m": height, "triangles": tris, **({"face": sorted(FACE_KEYS)} if face else {}),
+                      "height_m": height, "triangles": tris, **({"face": sorted(FACE_KEYS), "lids": LIDS.get(cid, {})} if face else {}),
                       "cities": sorted(spec["cities"]), **({"mask": spec["skin"]} if spec.get("skin") else {})}   # (mask: its body's picture marks the skin, and how much of it)
         print(f"{cid}: {tris} triangles")
     clip_files = dict(sec.get("clips", {}))
@@ -2207,7 +2249,7 @@ def main():
             export(rig, os.path.join(out, f"{cid}.glb"))
             gm = garment_map(cid, spec, taken, out)
             heroes[cid] = {**({"outfit": spec["outfit"], "sex": spec["sex"], "garments": gm} if gm else {}),"file": f"{cid}.glb", "label": spec["label"], "avatar": spec["avatar"], "head": spec.get("head"), "ground_speed": speeds,
-                           "height_m": height, "triangles": tris, "face": sorted(FACE_KEYS),
+                           "height_m": height, "triangles": tris, "face": sorted(FACE_KEYS), "lids": LIDS.get(cid, {}),
                            "clips": [t.name for t in rig.animation_data.nla_tracks], **({"neck_camera": cam} if cam else {})}
     if not args.no_export:
         for cid in [c for c in heroes if c not in CHARACTERS]:   # main characters there are no more of

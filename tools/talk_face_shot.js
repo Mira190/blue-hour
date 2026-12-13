@@ -74,46 +74,53 @@ const PORT = process.env.PORT || 8800;
     await frames(10);
   };
 
-  // Saki, at her kerb: put out by the clock, stood beside at arm's length, her talk opened with E
-  const sakiOk = await p.evaluate(async () => {
-    const g = window.__game, L = g.locals(), c = g.clock;
-    for (let k = 0; k < 120; k++) { const m = (c.min + k) % 1440, q = L.plan('saki', m, false); if (q && !q.off) { if (k) g.setClock(c.y, c.m, c.d, m); break; } }
-    const pl = L.plan('saki', g.clock.min, false); if (!pl) return 'no plan';
-    g.spawn([pl.x + 30, pl.y]);
-    for (let i = 0; i < 400; i++) { g.frame(0.05); const s = L.state().find(q => q.id === 'saki'); const f = s.out && [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); if (f && f.rig) break; if (i % 10 === 9) await new Promise(r => setTimeout(r, 50)); }
-    const s = L.state().find(q => q.id === 'saki'); if (!s.out) return 'not out';
-    const fa = pl.face ? Math.atan2(pl.face[0] - s.x, pl.face[1] - s.y) : 0, a = fa + 0.3;
-    g.spawn([s.x + Math.sin(a) * 1.7, s.y + Math.cos(a) * 1.7]);
-    g.player.h = Math.atan2(s.x - g.player.x, s.y - g.player.y); g.cam.yaw = g.player.h;
-    for (let i = 0; i < 10; i++) g.frame(0.05);
-    return '';
-  });
-  if (sakiOk) { console.log(`Saki: ${sakiOk}`); bad++; }
-  else {
-    if (phone) { const r = await p.locator('#gp-main').boundingBox().catch(() => null); if (r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } else await p.keyboard.press('KeyE');
-    await p.waitForTimeout(300);
-    if (!(await p.evaluate(() => !!window.__game.dlg.open))) { console.log('Saki: E opened no talk'); bad++; } else await film('saki');
-  }
-
-  // Taro, on the roof: beside him on the deck's side, his talk opened in his turn of the walk's line
-  const taroOk = await p.evaluate(async () => {
-    const g = window.__game, T3 = window.THREE, t = g.walkTalk(), n = g.npcs.find(q => q.id === 'taro');
-    if (!t || !n) return 'no Taro on the walk';
-    t.startAt('air');
-    let at = null;
-    for (const da of [0, Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4, -Math.PI / 4, 3 * Math.PI / 4, -3 * Math.PI / 4]) {
-      const x = n.x + Math.sin(n.h + da) * 1.6, y = n.y + Math.cos(n.h + da) * 1.6;
-      if (!g.nav.walk(x, y, n.z, true).ok || !g.nav.room(x, y, n.z, 0.35) || !g.nav.floorAt(x, y, n.z + 1)) continue;
-      if (g.nav.clearFraction(new T3.Vector3(x, n.z + 1.55, -y), new T3.Vector3(n.x, n.z + 1.55, -n.y)) < 0.99) continue;
-      at = [x, y]; break;
+  // WHO (comma separated, default saki,taro): a regular of locals.js is put out by the clock and talked to with E; Taro in
+  // his turn of the walk's line; anyone else of the map's people (nagi, aoi, ren ...) stood beside and given a line
+  const WHO = (process.env.WHO || 'saki,taro').split(',');
+  const LOCALS = await p.evaluate(() => { const L = window.__game.locals && window.__game.locals(); return L ? L.state().map(q => q.id) : []; });
+  for (const id of WHO) {
+    let why;
+    if (LOCALS.includes(id)) {
+      why = await p.evaluate(async id => {
+        const g = window.__game, L = g.locals(), c = g.clock;
+        for (let k = 0; k < 240; k++) { const m = (c.min + k) % 1440, q = L.plan(id, m, false); if (q && !q.off) { if (k) g.setClock(c.y, c.m, c.d, m); break; } }
+        const pl = L.plan(id, g.clock.min, false); if (!pl) return 'no plan';
+        g.spawn([pl.x + 30, pl.y]);
+        for (let i = 0; i < 400; i++) { g.frame(0.05); const s = L.state().find(q => q.id === id); const f = s.out && [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); if (f && f.rig) break; if (i % 10 === 9) await new Promise(r => setTimeout(r, 50)); }
+        const s = L.state().find(q => q.id === id); if (!s.out) return 'not out';
+        const fa = pl.face ? Math.atan2(pl.face[0] - s.x, pl.face[1] - s.y) : 0, a = fa + 0.3;
+        g.spawn([s.x + Math.sin(a) * 1.7, s.y + Math.cos(a) * 1.7]);
+        g.player.h = Math.atan2(s.x - g.player.x, s.y - g.player.y); g.cam.yaw = g.player.h;
+        for (let i = 0; i < 10; i++) g.frame(0.05);
+        return '';
+      }, id);
+      if (!why) {
+        if (phone) { const r = await p.locator('#gp-main').boundingBox().catch(() => null); if (r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } else await p.keyboard.press('KeyE');
+        await p.waitForTimeout(300);
+        if (!(await p.evaluate(() => !!window.__game.dlg.open))) why = 'E opened no talk';
+      }
+    } else {
+      why = await p.evaluate(async id => {
+        const g = window.__game, T3 = window.THREE, n = g.npcs.find(q => q.id === id), t = g.walkTalk();
+        if (!n) return 'not among the map\'s people';
+        if (id === 'taro' && t) t.startAt('air');
+        let at = null;
+        for (const da of [0, Math.PI, Math.PI / 2, -Math.PI / 2, Math.PI / 4, -Math.PI / 4, 3 * Math.PI / 4, -3 * Math.PI / 4]) {
+          const x = n.x + Math.sin((n.h || 0) + da) * 1.6, y = n.y + Math.cos((n.h || 0) + da) * 1.6;
+          if (!g.nav.walk(x, y, n.z, true).ok || !g.nav.room(x, y, n.z, 0.35) || !g.nav.floorAt(x, y, n.z + 1)) continue;
+          if (g.nav.clearFraction(new T3.Vector3(x, n.z + 1.55, -y), new T3.Vector3(n.x, n.z + 1.55, -n.y)) < 0.99) continue;
+          at = [x, y]; break;
+        }
+        if (!at) return 'nowhere to stand beside them';
+        const pl = g.player; pl.x = at[0]; pl.y = at[1]; pl.z = n.z; pl.vz = 0; pl.speed = 0; pl.ground = true; pl.h = Math.atan2(n.x - pl.x, n.y - pl.y); g.cam.snap = true;
+        g.advance(0.3);
+        for (let i = 0; i < 300 && !(n.rig && n.rig.face); i++) { g.frame(0.05); if (i % 10 === 9) await new Promise(r => setTimeout(r, 50)); }
+        if (id === 'taro' && t) return t.talk(n) ? '' : 'nothing to say';
+        return g.talkAs(id, ['Have you been waiting long? The lights have changed twice, and still nobody has come.', 'I keep thinking she will be on the next train.']) ? '' : 'talkAs refused';
+      }, id);
     }
-    if (!at) return 'nowhere to stand beside him';
-    const pl = g.player; pl.x = at[0]; pl.y = at[1]; pl.z = n.z; pl.vz = 0; pl.speed = 0; pl.ground = true; pl.h = Math.atan2(n.x - pl.x, n.y - pl.y); g.cam.snap = true;
-    g.advance(0.3);
-    for (let i = 0; i < 200; i++) { g.frame(0.05); const f = [...g.storyFigs()].find(q => q.npc === n || q.id === 'taro'); if (!f || f.rig) break; if (i % 10 === 9) await new Promise(r => setTimeout(r, 50)); }
-    return t.talk(n) ? '' : 'Taro has nothing to say';
-  });
-  if (taroOk) { console.log(`Taro: ${taroOk}`); bad++; } else await film('taro');
+    if (why) { console.log(`${id}: ${why}`); bad++; } else await film(id);
+  }
   await b.close();
   console.log(bad ? `${bad} fault(s)` : 'done');
   process.exit(bad ? 1 : 0);
