@@ -5192,7 +5192,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
             for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k), j = si.getComponent(i, k); if (w > 0 && o.skeleton.bones[j]) on.push([j, w]); if (w > bw) { bw = w; bi = j; } }
             const b = o.skeleton.bones[bi]; if (!b || !re.test(b.name)) continue;
             const q = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix);
-            pts.push({ o, q, on, y: q.y });
+            pts.push({ o, q, on, y: q.y, side });
           }
           pts.sort((p1, p2) => p1.y - p2.y);
           rig.soleAt.push(...pts.slice(0, 8));
@@ -5200,14 +5200,24 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       });
     }
     if (!rig.soleAt.length) return;
-    rig.root.updateMatrixWorld(true);
-    let lift = 0;
+    // (only the bones the soles hang from, and their ancestors, brought up to date: the whole rig's matrices every frame
+    // took a phone's frames under the audio guard's 18 a second at frame 6's print, budget2)
+    if (!rig.soleBones) { const s = new Set(); for (const p of rig.soleAt) for (const [j] of p.on) s.add(p.o.skeleton.bones[j]); rig.soleBones = [...s]; }
+    rig.root.updateMatrix();
+    for (const b of rig.soleBones) b.updateWorldMatrix(true, false);
+    // (each foot's lowest point after skinning; the floor asked under those two alone)
+    let lowL = null, lowR = null;
     for (const p of rig.soleAt) {
       const sk = p.o.skeleton; soleV.set(0, 0, 0);
       for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);
       if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)
-      const f = nav.floorAt(soleV.x, -soleV.z, z + 0.05), h = f && Math.abs(f.z - z) < 0.12 ? f.z : z;
-      lift = Math.max(lift, h - soleV.y);
+      if (p.side === 'L') { if (!lowL || soleV.y < lowL.y) lowL = soleV.clone(); } else if (!lowR || soleV.y < lowR.y) lowR = soleV.clone();
+    }
+    let lift = 0;
+    for (const v of [lowL, lowR]) {
+      if (!v) continue;
+      const f = nav.floorAt(v.x, -v.z, z + 0.05), h = f && Math.abs(f.z - z) < 0.12 ? f.z : z;
+      lift = Math.max(lift, h - v.y);
     }
     if (lift > 0.003) rig.root.position.y += Math.min(lift, 0.1);
   }

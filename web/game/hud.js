@@ -450,7 +450,10 @@ window.OEHud = (function () {
   function under() {
     const box = $('#g-toasts'), st = $('#game-stage');
     if (!box || !st) return;
-    const c = st.querySelector('#g-story-goal.on, #g-walk-where.on'); let h = 0;
+    // (the corner as drawn, whatever its class: at a Stop the goal comes back as .again, not .on, and a notice placed at
+    // the default height ran over it on a phone at frame 6's print, budget2)
+    const drawn = e => { if (!e) return false; const cs = getComputedStyle(e), r = e.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && r.height > 0; };
+    const c = [st.querySelector('#g-story-goal'), st.querySelector('#g-walk-where')].find(drawn); let h = 0;
     if (c) { const top = st.getBoundingClientRect().top; h = c.getBoundingClientRect().bottom - top; for (const k of c.children) { const r = k.getBoundingClientRect(); if (r.height > 0) h = Math.max(h, r.bottom - top); } }
     if (h > 0) box.style.setProperty('--under', `${Math.round(h)}px`); else box.style.removeProperty('--under');
     if (!underObs && typeof ResizeObserver !== 'undefined') {
