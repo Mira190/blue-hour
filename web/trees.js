@@ -272,6 +272,7 @@ if (uAutumn > 0.0) { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); int
     let atlas = null;
     lib.gltf.scene.traverse(o => { if (o.isMesh && o.material.name === 'Leaves') atlas = o.material.map; });
     const leafMat = new THREE.MeshStandardMaterial({ map: atlas, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.82 });
+    leafMat.userData.noPeek = true; // (leaves are never seen past near the lens: lens.js peek; the lens does not stand behind them, game.js)
     leafMat.onBeforeCompile = shader(U, true, false, A);
     const leafDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: atlas, alphaTest: 0.5, side: THREE.DoubleSide });
     leafDepth.onBeforeCompile = shader(U, true, true, A);

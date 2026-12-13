@@ -445,6 +445,23 @@
   ]
  },
  {
+  "name": "walk.pause_two",
+  "check": "walk",
+  "part": "walk2",
+  "why": "the street's menu button opens the pause on its second press only: the pause from the street is one press (docs/UX.md); held by tools/ux_flow.js, whose press waits for the button to be on top where it is pressed (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "    menuBtn.addEventListener('click', e => { e.stopPropagation(); if (ctx.menu) ctx.menu(); });",
+    "new": "    menuBtn.addEventListener('click', e => { e.stopPropagation(); if (ctx.menu && (menuBtn.n = (menuBtn.n || 0) + 1) > 1) ctx.menu(); });"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "SCREENS=touch xvfb-run -a node tools/ux_flow.js /tmp/ux-mutant",
+  "expect": "pause: not open after"
+ },
+ {
   "name": "guide.float",
   "check": "guide",
   "part": "guide4",
@@ -793,6 +810,46 @@
   ]
  },
  {
+  "name": "ride.pass_beside",
+  "check": "ride",
+  "part": "ride1",
+  "why": "a ride's driver braking only for one on its way, not slowing for one beside it in the road as the traffic does: it came round the Scramble at 6 m/s past its crossers and one stepped into its bonnet (ride_people's car in a person, November to December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/ride_pass.js shibuya",
+  "expect": "FAIL (the ride (passed you at|'s car was in you)|beside you, its body passing|set beside its body)",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "const byPass = st.pv < want;",
+    "new": "const byPass = false;"
+   }
+  ]
+ },
+ {
+  "name": "ride.pass_rear",
+  "check": "ride",
+  "part": "ride1",
+  "why": "a ride's driver asking about people inside the box its way's points make alone, which start at its bumper: you beside its back half were never asked about, and it sped up past you (ride_pass on the runners, 12 December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/ride_pass.js shibuya",
+  "expect": "FAIL (the ride (passed you at|'s car was in you)|beside you, its body passing|set beside its body)",
+  "edits": [
+   {
+    "file": "web/game/rides.js",
+    "old": "    if (st.x - C.half < x0) x0 = st.x - C.half; if (st.x + C.half > x1) x1 = st.x + C.half; if (st.y - C.half < y0) y0 = st.y - C.half; if (st.y + C.half > y1) y1 = st.y + C.half;\n",
+    "new": ""
+   }
+  ]
+ },
+ {
   "name": "mem.title_far_chain",
   "check": "mem",
   "why": "the far land's files fetched one after another again: the last came in seconds after the build reached it, and a phone's build stood on the download (4.6 s at Fast 4G, December 2026)",
@@ -820,8 +877,8 @@
   ],
   "serve": true,
   "timeout": 1200,
-  "run": "xvfb-run -a node tools/box_full.js 800 150",
-  "expect": "FAIL junction 800"
+  "run": "xvfb-run -a node tools/box_full.js 800,803 150",
+  "expect": "FAIL junction"
  },
  {
   "name": "mem.first_use_pigeons",
@@ -866,6 +923,21 @@
   "timeout": 1500,
   "run": "TITLE_MAX=55 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
   "expect": "a phone's title took"
+ },
+ {
+  "name": "mem.title_tiles",
+  "check": "mem",
+  "why": "the crowd asks each footway it is placed on of its walls instead of reading the baked list of those shut: the fine cells of every footway in its reach laid behind a phone's title, 0.8 s of its warm-up (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  if (crowd.shutFrom) crowd.shutFrom(bakeIn('shut', () => crowd.shutAll()));",
+    "new": "  void bakeIn;"
+   }
+  ],
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/title_path.js",
+  "expect": "footways walked against the walls before"
  },
  {
   "name": "ride5.held_press",
@@ -969,5 +1041,54 @@
   "timeout": 1500,
   "run": "MODE=swap xvfb-run -a node tools/crowd_colour.js 390x844",
   "expect": "walkers change colour from their far copy to whole"
+ },
+ {
+  "name": "mem.peek_opaque",
+  "check": "mem",
+  "why": "a thin thing near the lens left opaque between it and the player: the materials never given the fade",
+  "edits": [
+   {
+    "file": "web/lens.js",
+    "old": "      if (np || !sh || !sh.uniforms || sh.uniforms.oePeek || typeof sh.fragmentShader !== 'string') return;",
+    "new": "      if (true || np || !sh || !sh.uniforms || sh.uniforms.oePeek || typeof sh.fragmentShader !== 'string') return;"
+   }
+  ]
+ },
+ {
+  "name": "mem.peek_line_off",
+  "check": "mem",
+  "why": "the fade's line read off what the chase view follows, so the fade falls beside it (the car's, read before its follow had moved camTarget)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    peek.sx = peek.v.x / d; peek.sy = peek.v.y / d;",
+    "new": "    peek.sx = peek.v.x / d + 0.3; peek.sy = peek.v.y / d;"
+   }
+  ]
+ },
+ {
+  "name": "mem.peek_floor",
+  "check": "mem",
+  "why": "the fade reaches every surface in the band, the floor under the lens and a wall along the line too, not only what stands up across it",
+  "edits": [
+   {
+    "file": "web/lens.js",
+    "old": "float oeW = oePeek.x * oeSide *",
+    "new": "float oeW = oePeek.x * 1.0 *"
+   }
+  ]
+ },
+ {
+  "name": "story.halo_gone",
+  "check": "story",
+  "part": "story1",
+  "why": "the small words over the picture (the goal's hint, the keys, the roll) left without their halo: unreadable over a lit sign or pale paving",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": "  --halo-small: 0 0 1px rgb(4, 8, 18), ",
+    "new": "  --halo-small: none; --halo-off: 0 0 1px rgb(4, 8, 18), "
+   }
+  ]
  }
 ]
