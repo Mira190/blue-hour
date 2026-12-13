@@ -2029,13 +2029,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           // (its going read from where it got to, not its pace: one pressed against a car that stood for it walked on the spot at
           // 0.36 m/s, and a pace under 0.3 never came)
           const moved = Math.hypot(q.x - (q.outX ?? q.x), q.y - (q.outY ?? q.y)); q.outX = q.x; q.outY = q.y;
+          if (q.roadOut && Math.hypot(q.T.x - q.x, q.T.y - q.y) < 0.6) q.roadOut = false; // (at a place on its way round a car, still in the road: on from there)
           if (q.roadOut && moved < 0.2) { if ((q.outStill = (q.outStill || 0) + 0.5) > 1.5) { const e = Math.hypot(q.T.x - q.x, q.T.y - q.y) || 1; (q.outBad || (q.outBad = [])).push((q.T.x - q.x) / e, (q.T.y - q.y) / e); q.roadOut = false; q.outStill = 0; } } else q.outStill = 0; // (and not the way it was held on again: pinned against a standing car's side, a pair found the same way through it every time, 40 s)
           // (each its own way off, out of its group: a mate keeps its place by its leader, and one sent for the kerb behind it as
           // its leader went for the one ahead was held at its old place 18 s and more, then walked off across the box alone,
           // tools/stray_clear.js)
           if (q.roadT > 1 && !q.roadOut && (q.lead >= 0 || q.mates)) partGroup(q);
           if (q.roadT > 1 && !q.roadOut) {
-            let bx = 0, by = 0, br = 9;
             // (nothing solid on the way there, every half metre: a place across a kerb's rail was no way out; the walker stood
             // in the lane against the rail past the cars' green)
             const wayFree = (x0, y0, x1, y1, z) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.5); for (let k = 1; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; if ((solidR ? solidR(x, y, z, 0.25) : wall && wall(x, y, z)) || postDepth(x, y, z) > 0) return false; } return true; }; // (the step's own solids: a hero level's rails among them)
@@ -2046,17 +2046,39 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // stood 22 s at the side of the cars going by as the green began, tools/stray_clear.js on a runner. Then any way.
             // As near a car as the step's own push keeps a walker off it, KERB and a quarter metre: at half a metre, one sent past
             // a stood car's corner by the Scramble's northern stop line was held on the spot by its push 37 s, main's roads)
-            const carsOn = (x0, y0, x1, y1, z) => { let hit = false; api.cars.near(x0, y0, 14, o => { if (hit) return; const fx = Math.sin(o.h), fy = Math.cos(o.h), reach = (o.v || 0) * 2; for (let k = 1; k <= 8 && !hit; k++) { const dx = x0 + (x1 - x0) * k / 8 - o.x, dy = y0 + (y1 - y0) * k / 8 - o.y, a = dx * fx + dy * fy; if (a > -o.half - KERB - 0.25 && a < o.half + KERB + 0.25 + reach && Math.abs(-dx * fy + dy * fx) < (o.hw || 0.9) + KERB + 0.25) hit = true; } }, z); return hit; };
-            for (let pass = api.cars ? 0 : 1; pass < 2 && br > 8; pass++) for (const r of [1, 2, 3, 4, 5, 6, 7, 8]) { for (let k = 0; k < 16 && br > r; k++) { const ux = Math.cos(k * Math.PI / 8), uy = Math.sin(k * Math.PI / 8), ox = q.x + ux * (r + 0.6), oy = q.y + uy * (r + 0.6); if (!pz.road(q.x + ux * r, q.y + uy * r) && !pz.road(q.x + ux * (r + 0.8), q.y + uy * (r + 0.8)) && wayFree(q.x, q.y, ox, oy, q.z) && (pass || !carsOn(q.x, q.y, ox, oy, q.z)) && !(q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7))) { br = r; bx = ux; by = uy; } } if (br <= r) break; }
-            if (br < 9) { q.T.x = q.x + bx * (br + 0.6); q.T.y = q.y + by * (br + 0.6); q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; }
+            // (looked at every 0.4 m, and only a way deeper into a car's room than the walker stands now is a way through it. Looked
+            // at every eighth of the way, a car's corner within the first metre was missed; and as a hit wherever the way was within
+            // the room, one stood beside a car had no way at all, and was given any way, through the car itself: by the Scramble's
+            // northern stop line one was sent through the car it stood behind, walked on the spot against it, and the two held each
+            // other until the walk came, the car standing for it, tools/stray_clear.js on the runners)
+            // (m: the room kept; ahead: and the way a moving car will take in two seconds. Without it, as the step's own gate keeps a
+            // walker off a car, never through one: the last resort)
+            const carsOn = (x0, y0, x1, y1, z, m = KERB + 0.25, ahead = true) => { let hit = false; const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(len / 0.4)); api.cars.near(x0, y0, Math.max(14, len + 8), o => { if (hit) return; const fx = Math.sin(o.h), fy = Math.cos(o.h), reach = ahead ? (o.v || 0) * 2 : 0, hw = (o.hw || 0.9) + m; const deep = (px, py) => { const dx = px - o.x, dy = py - o.y, a = dx * fx + dy * fy, ea = Math.min(a + o.half + m, o.half + m + reach - a), eb = hw - Math.abs(-dx * fy + dy * fx); return ea > 0 && eb > 0 ? Math.min(ea, eb) : 0; }; const d0 = deep(x0, y0); for (let k = 1; k <= n && !hit; k++) if (deep(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n) > d0 + 1e-3) hit = true; }, z); return hit; };
+            // (the nearest pavement from (x0, y0) by a straight way, out to 8 m (r8): first a way no car stands or comes across, then
+            // one through no car's room as the step keeps it; [x, y] or null)
+            const pave = (x0, y0, p0, r8, bad) => { for (let pass = p0; pass < 2; pass++) for (let r = 1; r <= r8; r++) for (let k = 0; k < 16; k++) { const ux = Math.cos(k * Math.PI / 8), uy = Math.sin(k * Math.PI / 8), ox = x0 + ux * (r + 0.6), oy = y0 + uy * (r + 0.6); if (!pz.road(x0 + ux * r, y0 + uy * r) && !pz.road(x0 + ux * (r + 0.8), y0 + uy * (r + 0.8)) && wayFree(x0, y0, ox, oy, q.z) && !(pass ? carsOn(x0, y0, ox, oy, q.z, 0.3, false) : carsOn(x0, y0, ox, oy, q.z)) && !(bad && q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7))) return [ox, oy]; } return null; };
+            let to = pave(q.x, q.y, api.cars ? 0 : 1, 8, true);
+            // (none: round the car first, a step of 1.5 or 3 m clear of cars and solids to a place a pavement is reached from. Behind
+            // a car stood at the Scramble's northern stop line, the kerb's rail beside it, every straight way off went through the
+            // car, and the walker sent through it walked on the spot against it, the car standing for it: tools/stray_clear.js)
+            if (!to && api.cars) { let bd = Infinity; for (const r of [1.5, 3]) for (let k = 0; k < 16; k++) { const ux = Math.cos(k * Math.PI / 8), uy = Math.sin(k * Math.PI / 8), wx = q.x + ux * r, wy = q.y + uy * r; if (!wayFree(q.x, q.y, wx, wy, q.z) || carsOn(q.x, q.y, wx, wy, q.z, 0.3, false) || (q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7))) continue; const p2 = pave(wx, wy, 1, 6, false); if (p2) { const c = r + Math.hypot(p2[0] - wx, p2[1] - wy); if (c < bd) { bd = c; to = [wx, wy]; } } } }
+            if (to) { q.T.x = to[0]; q.T.y = to[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; }
             // (no pavement within 8 m: out in the box itself, to the nearest kerb its crossings land at, at a crosser's
             // pace through the press. Looked for only 4 m off, one stranded 4 m from the Scramble's middle strolled there
             // through the traffic's turns, and a driver who had stopped for them waited 150 s, issue 204)
             // (by the rules the way off holds to: the nearest kerb with nothing solid on the way there, and not toward a way it was
             // held on. Taken nearest alone, one by the Scramble's northern stop line was sent at the rail along the kerb and
             // walked on the spot there 37 s, and every look again sent it at the same rail, main's roads of 12 December)
-            else { let G = null, gd = Infinity; for (const g of gatesOf(pz)) { const e = Math.hypot(g.x - q.x, g.y - q.y), ux = (g.x - q.x) / (e || 1), uy = (g.y - q.y) / (e || 1); const sc = e + (wayFree(q.x, q.y, g.x, g.y, q.z) ? 0 : 1000) + (q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7) ? 500 : 0); if (sc < gd) { gd = sc; G = g; } }
-              if (G) { toGate(q, G); q.sTries = 0; q.roadOut = true; q.squeeze = 4; } }
+            // (and the way judged is the way it is given: toGate sends it to a place to wait behind that kerb, not to the kerb's
+            // middle, and a way judged to the middle took one by the Scramble's northern stop line past the car it stood behind,
+            // tools/stray_clear.js. Each kerb in that order, the first whose own way is clear; else the first)
+            else { const Gs = []; for (const g of gatesOf(pz)) { const e = Math.hypot(g.x - q.x, g.y - q.y), ux = (g.x - q.x) / (e || 1), uy = (g.y - q.y) / (e || 1); Gs.push([e + (wayFree(q.x, q.y, g.x, g.y, q.z) ? 0 : 1000) + (q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7) ? 500 : 0), g]); }
+              Gs.sort((u, v) => u[0] - v[0]);
+              // (and with none, never one through a car: it stands where it is and looks again in half a second, as the traffic moves.
+              // Sent through the car beside it when a car going by shut its way round for a moment, one walked on the spot against it)
+              let G = null; for (const [, g] of Gs) { toGate(q, g); if (wayFree(q.x, q.y, q.T.x, q.T.y, q.z) && !(api.cars && carsOn(q.x, q.y, q.T.x, q.T.y, q.z, 0.3, false))) { G = g; break; } }
+              if (!G) for (const [, g] of Gs) { toGate(q, g); if (!(api.cars && carsOn(q.x, q.y, q.T.x, q.T.y, q.z, 0.3, false))) { G = g; break; } }
+              if (G) { q.sTries = 0; q.roadOut = true; q.squeeze = 4; } else if (Gs.length) { toGate(q, Gs[0][1]); q.ph = 'wait'; q.T.x = q.x; q.T.y = q.y; } }
           }
         } else { q.roadT = 0; q.roadOut = false; q.outBad = null; }
       }
