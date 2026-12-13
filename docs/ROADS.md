@@ -1225,8 +1225,9 @@ check away at the stop line.
 It judges only the cars going out by the piece (the road is two-way: one coming the other way, stood at the near
 junction's own red, is not in its box), and a stand only from its fifth second running, of a car let in while another was
 on the piece or let in for it (a car alone, mid-crossing, stopped a moment for room further on is not the fault). A piece
-that never empties in two minutes is reported "not judged", and fewer than two pieces judged with a car come onto them
-under the red fails the check (`MIN_JUDGED`), so a list of pieces it could not judge never reads as a pass.
+that never empties in two minutes is reported "not judged", and none judged with a car come onto it under the red fails
+the check (`MIN_JUDGED`, 1), so a list of pieces it could not judge never reads as a pass. On the roads list on main
+1974's piece is never empty in two minutes, and of 800's and 803's one may see nobody come: one piece judged a run.
 
 `actors.js` `room()` had three faults, each found by reading why a car stood where it did:
 - The ease for a way out shorter than a car (the car may go when the piece's whole length less a metre is free) was

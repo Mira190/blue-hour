@@ -12,7 +12,7 @@ const [,, IDS = '801', SECS = '150'] = process.argv;
 const LIMIT = +(process.env.LIMIT || 2);
 // (and at least MIN_JUDGED pieces judged with a car come onto them under the red: a piece never empty is not judged, and
 // one nobody came to tests nothing, so a list of those must not read as a pass)
-const MIN_JUDGED = +(process.env.MIN_JUDGED || 2);
+const MIN_JUDGED = +(process.env.MIN_JUDGED || 1); // (two was more than the roads list gives on main: 1974's piece is never empty in two minutes, and of 800's and 803's one may see nobody come)
 (async () => {
   process.env.GAME_TIME = process.env.GAME_TIME || '17:57';
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
