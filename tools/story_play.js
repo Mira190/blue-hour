@@ -1442,7 +1442,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         // (lowered and raised with no frame of the game's between, as a phone's 30 a second let happen: the raise is an event the
         // game reads, story.state.raised, not a state it must see change)
         if (await p.evaluate(() => !!window.__game.story.state.cam)) await raise(false);
-        await p.evaluate(at => { const g = window.__game, pl = g.player, b = Math.atan2(at[0] - pl.x, at[1] - pl.y) + 1.1; pl.h = b; g.cam.yaw = b; g.cam.pitch = 0.9; }, T.subject);
+        await p.evaluate(at => { const g = window.__game, pl = g.player, b = Math.atan2(at[0] - pl.x, at[1] - pl.y) + 1.1; pl.h = b; g.cam.yaw = b; g.cam.pitch = 0.9; g.cam.lastInput = g.clockT; }, T.subject); // (turned as a hand turns it: a view a player has just put there is not turned to open ground by the chase camera's hemmed rule, game.js cam.hand; untouched, on a runner it was swung 56 degrees on in the four frames, issue 213)
         await frames(4);
         await raise(true);
         // (one sample a frame of the game's: a phone's frames are capped at 30 a second, game.js PHONE_FPS, and the display's
