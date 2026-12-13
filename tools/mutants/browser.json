@@ -787,7 +787,7 @@
   "serve": true,
   "timeout": 1200,
   "run": "xvfb-run -a node tools/box_full.js 800,803 150",
-  "expect": "car-s stood in"
+  "expect": "FAIL junction"
  },
  {
   "name": "mem.first_use_pigeons",

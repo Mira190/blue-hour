@@ -1226,8 +1226,15 @@ It judges only the cars going out by the piece (the road is two-way: one coming 
 junction's own red, is not in its box), and a stand only from its fifth second running, of a car let in while another was
 on the piece or let in for it (a car alone, mid-crossing, stopped a moment for room further on is not the fault). A piece
 that never empties in two minutes is reported "not judged", and none judged with a car come onto it under the red fails
-the check (`MIN_JUDGED`, 1), so a list of pieces it could not judge never reads as a pass. On the roads list on main
-1974's piece is never empty in two minutes, and of 800's and 803's one may see nobody come: one piece judged a run.
+the check (`MIN_JUDGED`, 1), so a list of pieces it could not judge never reads as a pass.
+
+The case is made, not waited for. Left to their own trips the cars seldom chose these pieces: on main 800's and 803's saw
+a car or nobody in 150 s, and the counterexample passed for want of one. So while a case runs, every car but a bus that
+comes to the junction by an arm with that way out takes it, and the junctions three deep before those arms send theirs
+toward them (`JN.choose`, from before the piece empties; the junction's own arms only once the red is held). A car going
+out is matched by its piece and direction, not by the exit object, which each arm has its own of: matched by the object,
+the cars from 803's arm 2 were neither waited for nor followed. With the cases made, the counterexample fails every run,
+and on main 803's piece to 800 has a second car standing in the box one run in two (below).
 
 `actors.js` `room()` had three faults, each found by reading why a car stood where it did:
 - The ease for a way out shorter than a car (the car may go when the piece's whole length less a metre is free) was
