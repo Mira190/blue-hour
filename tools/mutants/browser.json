@@ -1021,5 +1021,20 @@
   "timeout": 1500,
   "run": "MODE=swap xvfb-run -a node tools/crowd_colour.js 390x844",
   "expect": "walkers change colour from their far copy to whole"
+ },
+ {
+  "name": "hold.overlap_box",
+  "check": "hold",
+  "why": "a box passed over by an outline drawn half the reach too tight: some walls within the reach never asked, and the crowd walks into the walking surface's fine cells (collision.js overlap, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/collision.js",
+    "old": "        if (x < PB[b] - r || x > PB[b + 2] + r || y < PB[b + 1] - r || y > PB[b + 3] + r) return false;",
+    "new": "        if (x < PB[b] - r / 2 || x > PB[b + 2] + r / 2 || y < PB[b + 1] - r / 2 || y > PB[b + 3] + r / 2) return false;"
+   }
+  ],
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/overlap_same.js",
+  "expect": "answered otherwise than the reference"
  }
 ]

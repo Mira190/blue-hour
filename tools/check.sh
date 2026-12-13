@@ -353,6 +353,8 @@ else
       web/game/stopfx.js|tools/stop_near.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       # (the trains' saloons lit after dark against their cars' steel: tools/saloon_window.sh, a few minutes of a runner's)
       web/game/trains.js|tools/saloon_window.sh|tools/saloon_window.js|tools/saloon_halt.js|tools/views/shibuya-saloon.json) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
+      # (the collision world's overlap() against its reference, query by query while the crowd walks: tools/overlap_same.js)
+      web/game/collision.js|tools/overlap_same.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold ;;
       web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold ;;   # (the arms out of the body over the clips)
       # (the far copies against the whole people: how the crowd's far copies are built, the weather that wets both, and the
       # street's light on both, night.js: soffit-light's facing parted them at night and no hold ran, December 2026)
@@ -1151,6 +1153,10 @@ run_hold() {   # every cast avatar through every held clip: no limb in its own t
   # desktop's, MODE=swap node tools/crowd_colour.js 1440x900, waits some eight minutes on a software renderer for its cast)
   if OUT="$OUT/crowd_colour" MODE=swap timeout 900 $X node tools/crowd_colour.js 390x844 >"$OUT/crowd_colour.log" 2>&1; then echo "ok   hold   $(tail -1 "$OUT/crowd_colour.log" | sed 's/^ok: //') (a phone)"
   else echo "FAIL hold   $(grep 'CHANGE\|^FAIL' "$OUT/crowd_colour.log" | head -2 | cut -c1-150 | paste -sd ';' -)   (see $OUT/crowd_colour.log)"; fi
+  # (and the collision world's overlap(), which passes a box over by its outline, answering every query of a minute's crowd at
+  # the Scramble as its reference, overlapRef, answers it: a person's path is the same only if every answer is, December 2026)
+  if timeout 1200 $X node tools/overlap_same.js >"$OUT/overlap_same.log" 2>&1; then echo "ok   hold   $(tail -1 "$OUT/overlap_same.log" | sed 's/^ok   //' | cut -c1-220)"
+  else echo "FAIL hold   $(grep '^FAIL' "$OUT/overlap_same.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/overlap_same.log)"; fi
   # (and every cast member's far copy against their whole figure, set in front of the camera at three distances, at day,
   # dusk and night and on a wet street, a phone's tier and a desktop's: one tone, band by band. A far copy wound inside
   # out, simplified out of its legs, its picture shrunk darker or wetted as paving is, December 2026: tools/far_tone.js)

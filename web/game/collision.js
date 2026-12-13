@@ -312,7 +312,29 @@ window.OECollision = (function () {
     }
 
     // does a circle between heights zlo and zhi touch any solid?
+    // (the walls as walls() hands them, each tested as before; a box's band and skip asked once for its four walls, not once
+    // a wall, and a box whose outline lies farther than r from the point passed over, since none of its walls can come
+    // within r - TOUCH of it: the walking surface's fine cells are boxes a quarter metre across, hundreds of them to a
+    // bucket, and the crowd's rooms and walls asked each of their walls, 7 ms of a phone's frame in the minute after Play,
+    // tools/play_minute.js. The same answer for every query: tools/overlap_same.js)
     function overlap(x, y, r, zlo, zhi, skip) {
+      const wallHit = (pi, ax, ay, bx, by) => {
+        const ex = bx - ax, ey = by - ay, L2 = ex * ex + ey * ey;
+        const s = L2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / L2)) : 0;
+        return Math.hypot(x - ax - ex * s, y - ay - ey * s) < r - TOUCH;
+      };
+      if (visit(segCell, x - r, y - r, x + r, y + r, i => { const pi = segP[i]; return band(pi, zlo, zhi) && !(skip && skipped(skip, pi)) && wallHit(pi, segs[4 * i], segs[4 * i + 1], segs[4 * i + 2], segs[4 * i + 3]); })) return true;
+      if (nbox > 0 && visit(prCell, x - r, y - r, x + r, y + r, pi => {
+        if (PO[pi] >= 0 || !band(pi, zlo, zhi)) return false;
+        const b = 4 * pi;
+        if (x < PB[b] - r || x > PB[b + 2] + r || y < PB[b + 1] - r || y > PB[b + 3] + r) return false;
+        return !(skip && skipped(skip, pi)) && boxWalls(pi, wallHit);
+      })) return true;
+      return visit(prCell, x, y, x, y, pi => band(pi, zlo, zhi) && !(skip && skipped(skip, pi)) && inside(pi, x, y));
+    }
+    // overlap() as it was before its boxes were passed over by their outline: every wall asked. Not the game's: the reference
+    // tools/overlap_same.js answers each of the game's queries with, beside overlap(), to show the two never differ
+    function overlapRef(x, y, r, zlo, zhi, skip) {
       if (walls(x - r, y - r, x + r, y + r, (pi, ax, ay, bx, by) => {
         if (!band(pi, zlo, zhi) || (skip && skipped(skip, pi))) return false;
         const ex = bx - ax, ey = by - ay, L2 = ex * ex + ey * ey;
@@ -407,7 +429,7 @@ window.OECollision = (function () {
       return bp < 0 ? null : { t: best, pi: bp };
     }
 
-    const api = { add, addBox, build, sweep, slide, depenetrate, overlap, topAt, prismAt, sweepSphere, inside, prism, outer, pick, SKIN,
+    const api = { add, addBox, build, sweep, slide, depenetrate, overlap, overlapRef, topAt, prismAt, sweepSphere, inside, prism, outer, pick, SKIN,
       get count() { return np; }, tagOf: pi => PT[pi], idOf: pi => PI[pi], zloOf: pi => PZ[2 * pi], zhiOf: pi => PZ[2 * pi + 1],
       boxOf: (pi, b = [0, 0, 0, 0]) => { b[0] = PB[4 * pi]; b[1] = PB[4 * pi + 1]; b[2] = PB[4 * pi + 2]; b[3] = PB[4 * pi + 3]; return b; },
       get prisms() { return Array.from({ length: np }, (_, i) => prism(i)); }, // (every solid as an object: for a tool, never the game)
