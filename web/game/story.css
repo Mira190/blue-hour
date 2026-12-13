@@ -2227,7 +2227,11 @@ html.bh-leave #g-menu { pointer-events: none; }
   .game-stage.story:is(:has(#g-story-cam.on:not(.up)), :has(#g-story-shutter.on)) #g-toasts { left: var(--g-act-l) !important; right: var(--g-act) !important; transform: none !important; width: auto !important; min-width: 0 !important; }
 }
 
-/* A talk has the screen's words to itself: the prompt that opened it ("Talk to Ren") is put away while its box is up, as
-   it stood under the box's head and words on a phone (tools/ui_fit.js's gap rule, the review of issue 318). A call said
-   hands-free (.free, .cut) is a subtitle and leaves the prompt as it is */
-.game-stage:has(.g-dialog:not([hidden]):not(.free):not(.cut)) .g-prompt { visibility: hidden; }
+/* Who gives way at the foot and over the picture (the review of issue 318, tools/ui_fit.js's gap rule):
+   - a print developing has the moment to itself: the camera's lesson stood beside it, its heading against the print;
+   - on a phone the roll's tally keeps to the run right of the stick, centred there: centred on the screen, its count lay
+     over the stick's corner at 360 px. */
+.game-stage.story:has(#g-story-print.on) #g-story-teach { visibility: hidden; }
+@media (pointer: coarse), (max-width: 640px) {
+  .game-stage.story:has(> .g-touch:not([hidden]) #gt-joy) #g-story-frames { left: calc(max(18px, env(safe-area-inset-left, 0px)) + 128px); right: max(14px, env(safe-area-inset-right, 0px)); transform: none; margin: 0 auto; max-width: calc(100% - max(18px, env(safe-area-inset-left, 0px)) - 128px - max(14px, env(safe-area-inset-right, 0px))); }
+}
