@@ -69,7 +69,7 @@ const phone = !!process.env.PHONE;
     // (their bodies may still be loading: the crowd's cast comes in a few at a time. Waited for while they keep coming: a
     // minute and a half with none more drawn is a stop, six minutes in all a hang. A fixed minute and a half of the wall
     // was 3 of 9 on walk1's runner, beside walk2's browser, December 2026: the loads are the wall's, not the world's)
-    await p.evaluate(async ([gid, n]) => { const g = window.__game, cnt = () => g.visitors.shown().filter(v => v.group === gid).length, t0 = Date.now(); let last = cnt(), at = t0; while (cnt() < n && Date.now() - at < 90000 && Date.now() - t0 < 360000) { g.frame(0.05); await new Promise(r => setTimeout(r, 200)); const c = cnt(); if (c > last) { last = c; at = Date.now(); } } }, [g.id, want(g)]);
+    await p.evaluate(async ([gid, n]) => { const g = window.__game, cnt = () => g.visitors.shown().filter(v => v.group === gid).length, t0 = Date.now(); let last = cnt(), at = t0, k = 0; while (cnt() < n && k < 7200 && Date.now() - at < 90000 && Date.now() - t0 < 360000) { k++; g.frame(0.05); await new Promise(r => setTimeout(r, 200)); const c = cnt(); if (c > last) { last = c; at = Date.now(); } } }, [g.id, want(g)]);
     const S = (await shown()).filter(v => v.group === g.id);
     if (S.length !== want(g)) fail(`${g.id}: ${S.length} drawn of ${want(g)}${phone ? ' (a phone)' : ''}`);
     else ok(`${g.id}: all ${S.length} drawn${phone ? ' on a phone' : ''} (${S.map(v => v.character.replace(/^R_/, '') + ':' + v.clip + (v.sit ? ':seated' : '')).join(', ')})`);

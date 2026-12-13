@@ -52,7 +52,7 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
     if (!(phone && k === 'R')) return p.keyboard.press(`Key${k}`);
     const at = await p.evaluate(() => { const b = document.getElementById('g-story-cam'); if (!b || !b.offsetParent) return null; const r = b.getBoundingClientRect(); return r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null; });
     if (!at) return; // (none offered: before the office asks for the picture, which the press before it tests)
-    await p.touchscreen.tap(at[0], at[1]);
+    await require('./press').pressAt(p, at[0], at[1], '#g-story-cam', { touch: true, timeout: 5000 }).catch(e => fail(`the camera's button not pressed on a phone: ${e.message}`));
   };
   const t0 = Date.now(), wall = () => `${((Date.now() - t0) / 1000).toFixed(0)} s`;
   // the order in the hand, put away
