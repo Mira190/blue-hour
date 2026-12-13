@@ -4403,7 +4403,7 @@ Two runs before and two after, each with the host's bench (103 to 105 ms) and th
 `tools/check.sh mem` counts the hitches: frames busier than twice the minute's own median frame (and over 100 ms), at most
 90 (`PLAY_LONG_MAX`). Here they were 75 and 78 before and 42 to 54 after; a runner counted 68. A fixed 250 ms did not hold from one machine to
 another: a runner's CPU, slowed more for the same phone (x5.6 at a bench of 86 ms), had a heavier steady frame and counted
-158 over 250 ms where this machine counted 70 to 86. The counterexample `mem.play_hitch` stalls the main thread 300 ms every
-20th frame. What is left above the steady frame: the first second after Play (the
+158 over 250 ms where this machine counted 70 to 86. The counterexample `mem.play_hitch` stalls the main thread 600 ms every
+10th frame. What is left above the steady frame: the first second after Play (the
 crowd placed round you and its walls, the far city's geometry, the guide's routes joining their pieces), and the player's
 car built at the story's order.
