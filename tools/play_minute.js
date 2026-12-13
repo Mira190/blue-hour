@@ -154,5 +154,6 @@ function host() { // (web/ as a host serves it: text gzipped)
   if (game < SECONDS - 1) console.log(`  (the game's clock reached ${game.toFixed(1)} s of ${SECONDS} in WALL_MAX ${WALL_MAX} s)`);
   if (errors.length) console.log(`  page errors: ${errors.slice(0, 3).join(' | ')}`);
   if (out) fs.writeFileSync(out, JSON.stringify({ cond, frames: frames.map(f => ({ g: +f.g.toFixed(2), busy: +f.busy.toFixed(1), wall: +f.wall.toFixed(1), at: f.at })), long: long.map(f => ({ g: f.g, busy: f.busy, at: f.at, cause: f.cause, c: f.c, fns: f.fns, level: f.level })), by, worst: worst.busy, p95: pct(W, 0.95), median: pct(W, 0.5) }, null, 1));
+  if (process.env.LONG_MAX) require('./measure').measure(`play_minute.long${LONG}`, long.length, +process.env.LONG_MAX, 'max'); // (the margins ledger, tools/measure.js)
   if (process.env.LONG_MAX && long.length > +process.env.LONG_MAX) { console.log(`FAIL play_minute: ${long.length} frames busy over ${LONG} ms in the minute after Play on a phone ${cond} (LONG_MAX ${process.env.LONG_MAX}): ${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(', ')}`); process.exit(1); }
 })().catch(e => { console.log('FAIL play_minute:', String(e).slice(0, 300)); process.exit(1); });
