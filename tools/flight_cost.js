@@ -35,6 +35,7 @@ const after = +(process.argv[2] || 20);
   await p.waitForTimeout(1500);
   await p.touchscreen.tap(195, 422);
   await until(() => window.__game.screen() === 'menu');
+  // (a first visit's way in, the office's call and all, as a player has it: walk-intro: played)
   await press('#gt-walk-go');
   await until(() => window.__game.screen() === 'who');
   await press('#gt-who .gt-who-row [data-c="M"]'); await p.waitForTimeout(800);
