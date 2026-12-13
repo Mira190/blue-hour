@@ -1137,7 +1137,7 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 .game-stage:is(.photo, .cine) #g-radio, .game-stage:has(.g-overlay:not([hidden])) #g-radio, .game-stage:has(#g-title:not([hidden])) #g-radio { opacity: 0 !important; }
 @media (prefers-reduced-motion: reduce) { #g-radio .g-radio-eq i { animation: none; transform: scaleY(0.6); } #g-radio { transition: opacity 0.3s linear; transform: none; } }
 @media (pointer: coarse), (max-width: 640px) {
-  #g-radio { left: 24px; right: auto; top: calc(max(24px, env(safe-area-inset-top)) + 118px); width: min(300px, calc(100% - 120px)); padding: 13px 14px 12px 18px; column-gap: 12px; row-gap: 10px; }
+  #g-radio { left: 24px; right: auto; top: calc(max(24px, env(safe-area-inset-top)) + 118px); width: min(300px, calc(100% - 24px - var(--g-keys))); padding: 13px 14px 12px 18px; column-gap: 12px; row-gap: 10px; }
   #g-radio .g-radio-fq b { font-size: 34px; }
   #g-radio .g-radio-name span { font-size: 13px; letter-spacing: 0.14em; }
   #g-radio .g-radio-name em { font-size: 12px; }
@@ -1583,8 +1583,16 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
    touch floor on a phone (min-height 44px, below); the words under it start under that row, worked out from the same numbers,
    never from a padding of their own: the episode's eyebrow lay 5 px into its Back on a phone (tools/ui_fit.js). */
 .game-stage { --g-tap: 30px; --g-edge-y: max(22px, env(safe-area-inset-top, 0px)); --g-edge-top: calc(var(--g-edge-y) + var(--g-tap) + 12px); }
+/* (and the column the touch keys stand in at the right edge, as index.html lays them, .gt-btns: what is set beside it is as
+   wide as the screen less it, never less a width of its own. The radio's panel kept 120 px for it, and SCRAMBLE ran out of
+   its box at 360 px) */
+.game-stage { --g-keys: calc(max(14px, env(safe-area-inset-right, 0px)) + 56px + 8px); }
 @media (pointer: coarse) { .game-stage { --g-tap: 44px; } }
 @media (max-height: 520px) { .game-stage { --g-edge-y: max(8px, env(safe-area-inset-top, 0px)); } }
+/* (and the foot of a sheet whose buttons stand stuck to it over what scrolls (the wardrobe's Done, the roll's and the log's
+   rows, Play as): what is brought into view, by a finger's focus or a scroll to it, stops over the bar, not under it. A
+   colour chip brought into view stood under Done and its tap went to the bar, issue 318) */
+:is(.g-fit, #g-story-album, #g-story-log, .gt-who, .gt-who-file) { scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
 .gt-scr-back { position: absolute; top: var(--g-edge-y); left: max(4vw, 24px, env(safe-area-inset-left, 0px)); z-index: 2; display: inline-flex; align-items: center; gap: 10px;
   padding: 8px 2px; border: 0; background: none; cursor: pointer; color: rgba(244, 239, 230, 0.72); font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; }
 .gt-scr-back i { width: 7px; height: 7px; border-left: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); }

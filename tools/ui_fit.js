@@ -58,7 +58,11 @@ function audit() {
   const blockOf = e => { let x = e; while (x && x !== stage && getComputedStyle(x).display === 'inline') x = x.parentElement; return x; };
   const textRect = e => { let L = 1e9, T = 1e9, R = -1e9, B = -1e9, any = false; for (const n of e.childNodes) { if (n.nodeType !== 3 || !n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); for (const r of rg.getClientRects()) { if (r.width < 0.5) continue; any = true; L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); } } return any ? { left: L, top: T, right: R, bottom: B } : null; };
   const els = [...stage.querySelectorAll('*')].filter(e => e.id !== 'game-gl' && !e.closest('svg, canvas'));
-  const shown = new Set(els.filter(seen));
+  // (laid in at a width it was not written down at, what a script placed over the picture where something in the world is
+  // (a bark over a driver, the sight on the next gate: its own translate) stands where the game put it for the other width,
+  // and is placed again at this one: not measured there. tools/ui_fit.js measures it at its own width; edges.js keeps it)
+  const moved = e => { if (!window.__recW || window.__recW === innerWidth) return false; for (let x = e; x && x !== stage; x = x.parentElement) if (x.style && /translate/.test(x.style.transform || '')) return true; return false; };
+  const shown = new Set(els.filter(e => seen(e) && !moved(e)));
   // is any of it the top thing on the screen at some point? (a card over the map's buttons hides them: not theirs to fit)
   const onTop = e => { const r = e.getBoundingClientRect(); const pts = [[0.5, 0.5], [0.15, 0.2], [0.85, 0.2], [0.15, 0.8], [0.85, 0.8]]; return pts.some(([a, b]) => { const x = r.left + r.width * a, y = r.top + r.height * b; if (x < 0 || y < 0 || x >= W || y >= H) return false; const t = document.elementFromPoint(x, y); return t && (t === e || e.contains(t)); }); };
   const covered = e => { const r = e.getBoundingClientRect(); const x = Math.min(W - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(H - 1, Math.max(0, r.top + r.height / 2)); const t = document.elementFromPoint(x, y); if (!t || t === e || e.contains(t) || t.contains(e) || t === stage || t.id === 'game-gl') return false; return !t.contains(e); };
@@ -251,10 +255,10 @@ const setWords = n => { const s = document.getElementById('game-stage'); s.class
     };
     // (each state on the screen it is about: the press as the title opens, else the menu or who you play, game.js titleScreen)
     const toScreen = scr => async () => { await p.evaluate(s => { window.__game.titleScreen(s === 'sure' ? 'story' : s); if (s === 'sure') document.getElementById('gt-eps').classList.add('sure'); }, scr); await p.waitForTimeout(400); await p.evaluate(() => document.getAnimations().forEach(a => { try { if (a.effect.getComputedTiming().iterations !== Infinity) a.finish(); } catch (e) { /* */ } })); };
-    for (const [name, prep, scr] of TITLES) { if (ONLY && !ONLY.test(name)) continue; await open(prep); await check(name, scr ? toScreen(scr) : null); }
+    for (const [name, prep, scr] of TITLES) { if (ONLY && !ONLY.test(name)) continue; await open(prep); await p.evaluate(() => { window.__recW = 0; }); await check(name, scr ? toScreen(scr) : null); }
     if (dumps[src].length) {
       if (!p) await open(null);
-      for (const { name, d, then } of dumps[src]) await check(name, async () => { await p.evaluate(lay, d); if (then) await p.evaluate(then); });
+      for (const { name, d, then } of dumps[src]) await check(name, async () => { await p.evaluate(lay, d); await p.evaluate(w => { window.__recW = w; }, d.vw || 0); if (then) await p.evaluate(then); });
     }
     await ctx.close();
   }
