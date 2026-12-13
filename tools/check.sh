@@ -112,7 +112,9 @@
 #   walk1, walk3, walk2, guide1, guide3, guide4, guide5, guide2  the walk's desktop page in two halves and its phone's, the guide's legs in four parts and his body: a runner each
 #   flat    room 801 furnished by the pointer and by touch: placed, moved, refused, bought, recoloured, put away, undone and
 #           kept, every piece read from its drawn meshes against the walls and the others (tools/furnish_play.js), on a desktop and a phone
-#   ride1-5 frame 6's ride (ride1), and the called cars at the rails and the posts, and the koban (ride2), the city's voice, the pastimes, the karaoke box and the ramen counter, the regulars and a fare (ride4), the walk's purse, its machines and its shop on a desktop and a phone, a night at the bar in Nonbei Yokocho paid into it and a whole night shift behind the shop's counter (ride3, tools/purse_play.js, tools/bar_play.js, tools/shift_play.js): ride in three, a runner each And from the street to the stage (ride5, tools/stage_play.js).
+#   ride1-6 frame 6's ride (ride1), and the called cars at the rails and the posts, and the koban (ride2), the city's voice, the pastimes, the karaoke box and the ramen counter, the regulars and a fare (ride4), the walk's purse, its machines and its shop on a desktop and a phone, a night at the bar in Nonbei Yokocho paid into it and a whole night shift behind the shop's counter (ride3, tools/purse_play.js, tools/bar_play.js, tools/shift_play.js): ride in three, a runner each And from the street to the stage (ride5, tools/stage_play.js).
+#           and the walk's street things (ride6): the share cycle taken, ridden and docked, the loose things and the works yard,
+#           the walk's replay, each on a desktop and a phone (tools/bike_play.js, tools/loose_play.js, tools/replay_check.js)
 #   finds   the field notebook on the walk (docs/FINDS.md): every thing of game.finds visited from its stand at its hour, on a
 #           desktop and a phone, on what is drawn (not floating, not buried), reached on foot, noticed with the camera turned
 #           to it, one photographed; the notebook opened, read, closed and kept (tools/finds_play.js)
@@ -154,7 +156,7 @@ PORT=${PORT:-8870}
 OUT=${CHECK_OUT:-/tmp/oe-check}
 TIER=${CHECK_TIER:-fast}
 # the browser checks, in the order they run: the quick ones first, so that a failure there is known in minutes
-KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 flat finds secrets air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
+KINDS="i18n look hold launch mem ctx astc audio ride ride1 ride2 ride3 ride4 ride5 ride6 flat finds secrets air pursuit roads story story1 story2 story3 budget budget1 budget2 budget3 budgetm budgetm1 budgetm2 budgetm3 storyp storyl walk walk1 walk2 walk3 walk4 guide guide1 guide2 guide3 guide4 guide5 clip gl touch game"
 ALL="i18n look hold launch story storyp storyl budget guide walk ride flat air roads mem ctx audio clip gl touch astc"    # "all", and the most the full tier selects: not the game check (see above)
 plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # On a session's machine a run is a job of the machine, not a child of the shell that asked for it (tools/job.sh;
@@ -226,7 +228,7 @@ eta() {
   local v n
   v=$(grep "^$1 " "$HIST" 2>/dev/null | tail -5 | cut -d' ' -f2 | sort -n); n=$(echo "$v" | grep -c .)
   [ "$n" -gt 0 ] && { echo "$v" | sed -n "$(( (n + 1) / 2 ))p"; return; }
-  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 1500 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
+  case $1 in static) echo 35 ;; i18n) echo 700 ;; look) echo 15 ;; hold) echo 2100 ;; astc) echo 60 ;; launch) echo 480 ;; audio) echo 680 ;; mem) echo 1200 ;; ctx) echo 900 ;; ride) echo 315 ;; ride1) echo 150 ;; ride2) echo 175 ;; ride4) echo 175 ;; ride5) echo 1500 ;; ride6) echo 4500 ;; ride3) echo 3600 ;; flat) echo 900 ;; finds) echo 2400 ;; pursuit) echo 3000 ;; air) echo 1500 ;; secrets) echo 1700 ;; roads) echo 900 ;; clip) echo 800 ;;
     story|guide) echo 1180 ;; storyp) echo 800 ;; storyl) echo 1500 ;; budget) echo 1900 ;; walk) echo 1110 ;; story1|story2|story3|walk1|walk2|walk3|walk4|guide1|guide2|guide3|guide4|guide5) echo 560 ;; budget1|budget2|budget3) echo 300 ;; budgetm) echo 3200 ;; budgetm1|budgetm2|budgetm3) echo 1100 ;; game) echo 2700 ;; *) echo 600 ;; esac
 }
 # How much memory each target takes on this machine (docs/CHECKS.md, "Memory, by measure"): the peak of its processes'
@@ -412,7 +414,10 @@ else
       web/game/secrets.js|web/assets/secrets/*|tools/secrets_play.js|pipeline/hidden.py) static=1; [ "${f#web}" != "$f" ] && page; add secrets ;;
       # (the pursuits on the walk: a taxi tailed, a snatcher chased, by the rides' driver on the traffic's lanes; the bicycle's
       # other rider and the koban's word for a chase driven hard)
-      web/game/pursuit.js|web/game/bike.js|web/game/koban.js|tools/pursuit_play.js) static=1; [ "${f#web}" != "$f" ] && page; add pursuit ;;
+      web/game/pursuit.js|web/game/koban.js|tools/pursuit_play.js) static=1; [ "${f#web}" != "$f" ] && page; add pursuit ;;
+      web/game/bike.js) static=1; page; add pursuit ride6 ;;   # (the pursuits ride its rider; the share cycle is its own)
+      # (the walk's street things: the share cycle, the loose things and the works yard, the replay: ride6)
+      web/game/loose.js|web/game/site.js|web/game/replay.js|web/game/replay.css|tools/bike_play.js|tools/loose_play.js|tools/replay_check.js) static=1; [ "${f#web}" != "$f" ] && page; add ride6 ;;
       # (what frame 6's ride and the passage after it read as solid: the landmarks' feet and posts, the game's rails and
       # its hero levels' posts. A landmark's pack changed on hachiko-213 reached the page's checks and not the ride's, #213)
       web/data/$MAP/landmarks.*|web/data/$MAP/game.*|web/data/$MAP/setup.bin) static=1; page; add ride finds ;;
@@ -448,8 +453,8 @@ if [ $plan -eq 1 ]; then   # the targets of this run, each one an argument to th
     # walk a runner for each page, and the guide one for his ways and one for his body: no runner the long pole)
     # (and the story whole on a runner of its own: a case carried in one page from frame 4 to 5 and from 6 to 7, which the
     # fast tier, playing the parts, no longer plays before landing)
-    if [ "${CHECK_SPLIT:-0}" = 1 ]; then case $k in story) echo story1; echo story2; echo story3; echo story ;; budget) echo budget1; echo budget2; echo budget3; echo budget; echo budgetm1; echo budgetm2; echo budgetm3 ;; budgetm) echo budgetm1; echo budgetm2; echo budgetm3 ;; walk) echo walk1; echo walk3; echo walk4; echo walk2 ;; guide) echo guide1; echo guide3; echo guide4; echo guide5; echo guide2 ;; ride) echo ride1; echo ride2; echo ride4; echo ride3; echo ride5 ;; *) echo "$k" ;; esac
-    elif [ "${CHECK_SPLIT:-0}" = parts ]; then case $k in guide) echo guide1; echo guide3; echo guide4; echo guide5; echo guide2 ;; budgetm) echo budgetm1; echo budgetm2; echo budgetm3 ;; ride) echo ride1; echo ride2; echo ride4; echo ride3; echo ride5 ;; *) echo "$k" ;; esac
+    if [ "${CHECK_SPLIT:-0}" = 1 ]; then case $k in story) echo story1; echo story2; echo story3; echo story ;; budget) echo budget1; echo budget2; echo budget3; echo budget; echo budgetm1; echo budgetm2; echo budgetm3 ;; budgetm) echo budgetm1; echo budgetm2; echo budgetm3 ;; walk) echo walk1; echo walk3; echo walk4; echo walk2 ;; guide) echo guide1; echo guide3; echo guide4; echo guide5; echo guide2 ;; ride) echo ride1; echo ride2; echo ride4; echo ride3; echo ride5; echo ride6 ;; *) echo "$k" ;; esac
+    elif [ "${CHECK_SPLIT:-0}" = parts ]; then case $k in guide) echo guide1; echo guide3; echo guide4; echo guide5; echo guide2 ;; budgetm) echo budgetm1; echo budgetm2; echo budgetm3 ;; ride) echo ride1; echo ride2; echo ride4; echo ride3; echo ride5; echo ride6 ;; *) echo "$k" ;; esac
     else echo "$k"; fi
   done | awk '!seen[$0]++'   # (each target once: budgetm came both from a change to story_play.js and from the budget's split, two runners played it, and the passes' job read the two files the download joined as one, 19:15 on 24 November)
   exit 0
@@ -845,7 +850,7 @@ run_flat() {   # room 801 furnished: pieces placed, moved, refused, bought, reco
 # (in two parts, a runner each where the plan splits it, CHECK_SPLIT: the four plays in a row had grown to 29 to 53
 # minutes on main's runners by 27 November, the slowest shard, and a branch's ride was cancelled past 40 with no line
 # printed; issue 250)
-run_ride() { run_ride1; run_ride2; run_ride4; run_ride3; run_ride5; }
+run_ride() { run_ride1; run_ride2; run_ride4; run_ride3; run_ride5; run_ride6; }
 run_ride3() {   # the walk's purse: its drink machines, the station's card machine and the corner shop, on a desktop and on a phone (docs/PURSE.md)
   local sz
   for sz in 1440x900 390x844; do
@@ -910,6 +915,19 @@ run_ride2() {
   # noticed, then forgotten; the pavement, the walk's own phase and the far streets not; a red run in sight; koban.js)
   if timeout 900 $X node tools/koban_play.js "$OUT/koban" 390x844 >"$OUT/koban.log" 2>&1; then echo "ok   ride   the koban: $(grep -c '^ok' "$OUT/koban.log") cases on a phone, a walk against the light noticed and forgotten"
   else echo "FAIL ride   the koban: $(grep '^FAIL\|pageerror' "$OUT/koban.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/koban.log)"; fi
+}
+run_ride6() {   # the walk's street things, on a desktop and a phone: the share cycle (docs/BIKE.md), the loose things and the works yard (docs/LOOSE.md), the replay (docs/REPLAY.md)
+  local sz h
+  for sz in 1440x900 390x844; do
+    if timeout 1200 $X node tools/bike_play.js "$OUT/bike-$sz" $sz blue clear >"$OUT/bike-$sz.log" 2>&1; then echo "ok   ride   the share cycle on $sz: $(grep -c '^ok' "$OUT/bike-$sz.log") cases, $(grep -o 'pedalled [0-9.]* s: [0-9.]* m/s' "$OUT/bike-$sz.log" | head -1), $(grep -o 'braked from [0-9.]* m/s to a stop in [0-9.]* m' "$OUT/bike-$sz.log" | head -1)"
+    else echo "FAIL ride   the share cycle on $sz: $(grep '^FAIL\|pageerror' "$OUT/bike-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/bike-$sz.log)"; fi
+    # (the loose things at night in the rain on a desktop, as the walk's own beat plays the board wet; at dusk on a phone)
+    h=blue; [ $sz = 1440x900 ] && h=night
+    if HOUR=$h SKY=$([ $h = night ] && echo rain || echo clear) timeout 1200 $X node tools/loose_play.js "$OUT/loose-$sz" $sz >"$OUT/loose-$sz.log" 2>&1; then echo "ok   ride   the loose things and the works yard on $sz: $(grep -c '^ok' "$OUT/loose-$sz.log") cases, $(grep -o 'the physics. step: [0-9.]* ms a frame' "$OUT/loose-$sz.log" | head -1)"
+    else echo "FAIL ride   the loose things and the works yard on $sz: $(grep '^FAIL\|pageerror' "$OUT/loose-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/loose-$sz.log)"; fi
+    if timeout 2400 $X node tools/replay_check.js "$OUT/replay-$sz" $sz blue rain >"$OUT/replay-$sz.log" 2>&1; then echo "ok   ride   the walk's replay on $sz: $(grep -c '^ok' "$OUT/replay-$sz.log") cases, $(grep -o 'a sample costs [0-9.]* ms on average' "$OUT/replay-$sz.log" | head -1), $(grep -o 'a film of [0-9x]*, [0-9.]* s' "$OUT/replay-$sz.log" | head -1)"
+    else echo "FAIL ride   the walk's replay on $sz: $(grep '^FAIL\|pageerror' "$OUT/replay-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/replay-$sz.log)"; fi
+  done
 }
 run_ride5() {   # from the street to the stage: a busk, the followers night by night, the live house's set and the big screen, on a desktop and a phone (docs/STAGE.md)
   local sz

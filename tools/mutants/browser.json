@@ -1401,5 +1401,53 @@
   "timeout": 1500,
   "run": "xvfb-run -a node tools/kerb_twins.js 1440x900",
   "expect": "FAIL two of one body"
+ },
+ {
+  "name": "ride6.bike.brake",
+  "check": "ride",
+  "why": "the share cycle's brakes a quarter as strong: braked from a ride's pace it runs on past where a bicycle stops",
+  "edits": [
+   {
+    "file": "web/game/bike.js",
+    "old": "  const BRAKE = 3.6;",
+    "new": "  const BRAKE = 0.9;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/bike_play.js /tmp/mutant-bike 390x844 blue clear",
+  "expect": "braked from [0-9.]+ m/s it ran"
+ },
+ {
+  "name": "ride6.loose.back",
+  "check": "ride",
+  "why": "a loose thing knocked over is never put back where it belongs, however long you are away: the street stays strewn for good",
+  "edits": [
+   {
+    "file": "web/game/loose.js",
+    "old": "          if (back && !crew.some(c => c.t === t)) {",
+    "new": "          if (false && back && !crew.some(c => c.t === t)) {"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/loose_play.js /tmp/mutant-loose 390x844",
+  "expect": "out of sight for 90 s, still out of place"
+ },
+ {
+  "name": "ride6.replay.rate",
+  "check": "ride",
+  "why": "the walk's replay keeps a third of its samples: played back, people and cars jump between them",
+  "edits": [
+   {
+    "file": "web/game/replay.js",
+    "old": "  const HZ = 12, SEC",
+    "new": "  const HZ = 4, SEC"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/replay_check.js /tmp/mutant-replay 390x844 blue rain",
+  "expect": "24 s walked kept [0-9]+ samples, not 288"
  }
 ]
