@@ -3493,7 +3493,13 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the frame's other writes; and a label's style written only when it changes. 10 s of the minute after Play on a phone's
   // profile, a sixth of the main thread, was this function's own: tools/play_minute.js)
   const hideLabel = l => { if (!l.el.hidden) l.el.hidden = true; };
+  // (and nothing placed while the names are not shown at all: the story hides them, and the minimap, story.css, and both were
+  // made every frame of it. Whether a box is shown is told by a ResizeObserver as it changes, 0 by 0 when it is not, never
+  // asked of the page in a frame)
+  const shownBox = el => { const s = { on: true }; if (el && window.ResizeObserver) new ResizeObserver(es => { for (const e of es) s.on = e.contentRect.width > 0 && e.contentRect.height > 0; }).observe(el); return s; };
+  const labelsShown = shownBox(labelsEl), miniShown = shownBox($('#g-minimap'));
   function updateLabels() {
+    if (!labelsShown.on) return;
     const w = stageW, h = stageH, placed = [];
     const far = player.mode === 'heli' ? 2.2 : 1;
     if (sightLabels.length) sightLabel();
@@ -4983,7 +4989,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       for (const o of sideObjectives()) icons.push({ kind: 'quest2', x: o.at[0], y: o.at[1] });
       if (ob && ob.at) icons.push({ kind: 'quest', x: ob.at[0], y: ob.at[1], pin: true });
       if (waypoint) icons.push({ kind: 'waypoint', x: waypoint[0], y: waypoint[1], pin: true });
-      drawMini({ x: me.x, y: me.y, yaw: player.mode !== 'heli' ? cam.yaw : cam.mode === 'bird' ? heli.st.h : cam.mode === 'cockpit' ? heli.st.h - cam.lookYaw : cam.yaw, heading: player.mode === 'heli' ? heli.st.h : player.mode === 'ferry' ? player.vehicle.h : player.h,
+      if (miniShown.on) drawMini({ x: me.x, y: me.y, yaw: player.mode !== 'heli' ? cam.yaw : cam.mode === 'bird' ? heli.st.h : cam.mode === 'cockpit' ? heli.st.h - cam.lookYaw : cam.yaw, heading: player.mode === 'heli' ? heli.st.h : player.mode === 'ferry' ? player.vehicle.h : player.h,
         radius: mini.r += (radius - mini.r) * Math.min(1, dt * 2.5), route: guide.pts ? [[me.x, me.y]].concat(gold.ahead()) : null, icons, ride: rideRoute });
       if (!hud('#g-bigmap').hidden && Math.floor(clockT * 2) !== Math.floor((clockT - dt) * 2)) drawBig();
       const bikeAlt = (bike && bike.alt()) || (chute && chute.alt()) || (air && air.alt()), homeAlt = walk && home && !furnishing() && home.alt(), a = currentAction(), alt = bikeAlt || homeAlt || altAction();
