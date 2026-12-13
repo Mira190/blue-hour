@@ -17,7 +17,8 @@
 // Prints the count of long frames, the worst frame and the 95th percentile (by weight), the long frames by cause, and each
 // long frame with its moment (the story's phase, beat and frame), its causes and its heaviest functions.
 //   xvfb-run -a node tools/play_minute.js [out.json]        (its own server, as a host serves web/; PM_PORT=n: one there)
-// LONG_MAX=n: exit 1 when more than n frames are long (tools/check.sh mem). SECONDS, LONG, WAIT (wall seconds on the title
+// LONG_MAX=n: exit 1 when more than n frames are long (tools/check.sh mem, with HITCH=2: a frame is long when it is busier than
+// twice the minute's own median frame and over 100 ms, which holds from one machine to another). SECONDS, LONG, WAIT (wall seconds on the title
 // before its first tap, 8), CPU=n (a rate, uncalibrated), NET=fast4g|none, TIER (low), WALL_MAX (wall seconds at most, 1500).
 'use strict';
 const { chromium } = require('playwright');
