@@ -289,7 +289,7 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   pieces judged with a car come onto them (the floor). Counterexample: `roads.box_full`, expecting the failing junction's
   line itself.
 
-### L41 A check that nothing runs holds nothing
+### L43 A check that nothing runs holds nothing
 - **Cause:** a harness written for a fault, passed once by hand and never put into a target of `tools/check.sh`: what it
   was written to hold was free to break again, and its name said it was held.
 - **Bit:** `tools/ui_fit.js`, `tools/face_check.js` and `tools/talk_check.js`, found in two days (December 2026). A
