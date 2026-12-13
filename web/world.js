@@ -3647,6 +3647,9 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // where the queue measures from: () => {x, y, z} in the scene's frame (the player), or null
   function uploadFrom(fn) { from = fn || null; }
   // each class's jobs sent so far: how many, and how long they waited (ms: p50, p90, max)
+  // (whether a picture asked for now waits in the queue: your car's, a taken car's, a level's first. The guide's routes are built
+  // in a gentle share of the main thread while one does, route.js, so that its slots are not held up behind the build's)
+  const uploadUrgent = () => queue.some(j => j.cls < 0);
   function uploadStats() {
     const q = (v, f) => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b); return Math.round(s[Math.min(s.length - 1, Math.floor(f * s.length))]); };
     const out = { waiting: queue.length, fifo: WQ_FIFO, sent: upN, slots: upSlots };
@@ -4284,5 +4287,5 @@ if (dot(vRailT, vRailT) > 0.25) { vec3 oeT = normalize(vRailT), oeV = normalize(
   // opening will show (the city's light show, which its evening reaches in the opening's first seconds) says so with
   // userData.warmFirst, and is in the first set too
   const shown = o => { for (let x = o; x; x = x.parent) if (!x.visible && !x.userData.warmFirst) return false; return true; };
-  return { load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
+  return { load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadUrgent, uploadSliced, uploadBuffers, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
 })();

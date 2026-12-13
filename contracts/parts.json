@@ -669,6 +669,7 @@
      "KEEP",
      "PLAYER_LOOKS",
      "angDiff",
+     "arriving",
      "assist",
      "assistStep",
      "blendFrom",
@@ -1581,6 +1582,7 @@
      "uploadFrom",
      "uploadRest",
      "uploadSliced",
+     "uploadUrgent",
      "warmPasses"
     ]
    },
