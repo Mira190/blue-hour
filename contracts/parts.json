@@ -539,6 +539,7 @@
      "join",
      "makePerson",
      "network",
+     "passPerson",
      "pick",
      "sprite",
      "traffic"

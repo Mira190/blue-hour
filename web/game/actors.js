@@ -3075,6 +3075,41 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   // stood behind it. Slowed for at PASS_B m/s²
   // (docs/ROADS.md, "Passing a person"). A stop for someone leaves STOP_SHORT m from bumper to body
   const PASS_BODY = 0.25, PASS_BAND = 2.5, PASS_HOLD = 0.55, PASS_WALK = 1.2, PASS_RISE = (8.3 - 1.2) / 1.5, PASS_B = 2, STOP_SHORT = 0.55, PASS_CREEP = 0.8;
+  // the rule a car passes one person by: the traffic's (below) and a ride's driver's (rides.js, through OEActors.passPerson).
+  // A ride's driver braked only for one on its way, never for one beside it, and came round the Scramble at 6 m/s past
+  // its crossers, one stepping into its bonnet (ride_people's "a car in a person", 25 failures from November to December
+  // 2026). c: { x, y, hw, half, pw }; (fx, fy) its heading; P: np points step apart along its way from the bumper; the
+  // person at (px, py), body radius pr; onRoad(key): out in the carriageway; walking; always: slowed for wherever they
+  // stand. out.gap: as far as it may go (Infinity: not in its way), out.v: the speed it may pass them at, out.hold
+  const PASS_OUT = { gap: Infinity, v: Infinity, hold: false };
+  function passPerson(c, fx, fy, P, np, step, px, py, pr, onRoad, key, walking, always, out = PASS_OUT) {
+    out.gap = Infinity; out.v = Infinity; out.hold = false;
+    const r = c.hw + pr + 0.15, r2 = r * r;
+    let dm = Infinity, km = 0;
+    for (let q2 = 0; q2 < np; q2++) {
+      const ex = P[2 * q2] - px, ey = P[2 * q2 + 1] - py, e2 = ex * ex + ey * ey;
+      if (e2 < dm) { dm = e2; km = q2; }
+      if (e2 >= r2) continue;
+      out.gap = Math.max(c.pw > 5 ? 2.9 : 0, q2 * step - pr); // (after a while waiting on someone standing in the road, it edges on, and they step aside)
+      return out;
+    }
+    // beside its way (#276): how far its side will pass from them (box to body), and how far on it is abeam of
+    // them; or, beside its body already, how far its side is from them now (along -1)
+    let clear = Math.sqrt(dm) - c.hw - PASS_BODY, along = Math.max(0, km * step - pr);
+    { const ax = px - c.x, ay = py - c.y, aa = ax * fx + ay * fy; if (aa > -c.half && aa < c.half) { const cb = Math.abs(-ax * fy + ay * fx) - c.hw - PASS_BODY; if (cb < clear) { clear = cb; along = -1; } } }
+    if (clear >= PASS_BAND) return out;
+    const onR = onRoad(key); // (in the carriageway; and you, a figure of the story or the guide, slowed for wherever you stand)
+    if (!onR && !always) return out; // (one of the crowd on the footway: theirs, not the road's; slowing for each by the kerb held narrow streets' queues)
+    // (out in the road, standing, too close to pass with room: waited on as one in its way, edging on after a while, as
+    // above. One of the crowd walking by is passed at a slow walk instead: they are gone in a moment, and cars in a
+    // scramble's box held for each walker streaming past their sides kept the box full, its next turn waiting on them)
+    if (onR && along >= 0 && clear < PASS_HOLD && !walking) { out.gap = Math.max(c.pw > 5 ? 2.9 : 0, along); out.hold = true; return out; }
+    if ((walking || !onR) && clear >= 1) return out; // (and one on the footway, by the kerb: passed slowly within a metre, never waited on: you waiting at the kerb for a ride stood its lane's traffic for good)
+    // (one walking across, out of reach in a moment: the band past a metre is for one who stands; slowed for out to it, cars left a scramble's box at a crawl behind its last walkers and the queues behind waited for room)
+    const vc = clear < PASS_HOLD ? PASS_CREEP : PASS_WALK + Math.max(0, clear - 1) * PASS_RISE;
+    out.v = along < 0 ? vc : Math.sqrt(vc * vc + 2 * PASS_B * along);
+    return out;
+  }
   const BUS_A = 1.6, BEND_B = 2.2, BEND_W = 6; // the sideways pull a bus takes a bend with (m/s²), how hard it brakes for one ahead, and how far either side it reads a bend (m)
   const STUCK = 20;    // seconds stopped behind a car that won't move (not queueing at a junction) before turning round
   const LEVEL = 3;     // cars and people this far apart in height are on different levels: a deck over a street (m)
@@ -4507,34 +4542,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             }
             for (let j = bhead[k]; j >= 0; j = bchain[j]) { // people in its way, and beside it
               if (Math.abs(bz[j] - c.z) >= LEVEL || bx[j] < x0 - 4 || bx[j] > x1 + 4 || by[j] < y0 - 4 || by[j] > y1 + 4) continue;
-              const r = c.hw + br[j] + 0.15, r2 = r * r, px = bx[j], py = by[j];
-              let dm = Infinity, km = 0, hit = false;
-              for (let q2 = 0; q2 < np; q2++) {
-                const ex = P[2 * q2] - px, ey = P[2 * q2 + 1] - py, e2 = ex * ex + ey * ey;
-                if (e2 < dm) { dm = e2; km = q2; }
-                if (e2 >= r2) continue;
-                const g = Math.max(c.pw > 5 ? 2.9 : 0, q2 * step - br[j]); // (after a while waiting on someone standing in the road, it edges on, and they step aside)
-                if (g < gap) { gap = g; byCar = false; front = null; why = 'person'; walker = bi[j]; }
-                hit = true; break;
-              }
-              if (hit) continue;
-              // beside its way (#276): how far its side will pass from them (box to body), and how far on it is abeam of
-              // them; or, beside its body already, how far its side is from them now (along -1)
-              let clear = Math.sqrt(dm) - c.hw - PASS_BODY, along = Math.max(0, km * step - br[j]);
-              { const ax = px - c.x, ay = py - c.y, aa = ax * fx + ay * fy; if (aa > -c.half && aa < c.half) { const cb = Math.abs(-ax * fy + ay * fx) - c.hw - PASS_BODY; if (cb < clear) { clear = cb; along = -1; } } }
-              if (clear >= PASS_BAND) continue;
-              const onR = onRoadB(j), always = bi[j] === -2; // (in the carriageway; and you, a figure of the story or the guide, slowed for wherever you stand)
-              if (!onR && !always) continue; // (one of the crowd on the footway: theirs, not the road's; slowing for each by the kerb held narrow streets' queues)
-              // (out in the road, standing, too close to pass with room: waited on as one in its way, edging on after a while, as
-              // above. One of the crowd walking by is passed at a slow walk instead: they are gone in a moment, and cars in a
-              // scramble's box held for each walker streaming past their sides kept the box full, its next turn waiting on them)
-              const walking = bi[j] >= 0 && crowd.P[bi[j]].v > 0.3;
-              if (onR && along >= 0 && clear < PASS_HOLD && !walking) { const g = Math.max(c.pw > 5 ? 2.9 : 0, along); if (g < gap) { gap = g; byCar = false; front = null; why = 'person'; walker = bi[j]; sideHold = true; } continue; }
-              if ((walking || !onR) && clear >= 1) continue; // (and one on the footway, by the kerb: passed slowly within a metre, never waited on: you waiting at the kerb for a ride stood its lane's traffic for good)
-              // (one walking across, out of reach in a moment: the band past a metre is for one who stands; slowed for out to it, cars left a scramble's box at a crawl behind its last walkers and the queues behind waited for room)
-              const vc = clear < PASS_HOLD ? PASS_CREEP : PASS_WALK + Math.max(0, clear - 1) * PASS_RISE;
-              const va = along < 0 ? vc : Math.sqrt(vc * vc + 2 * PASS_B * along);
-              if (va < vPass) vPass = va;
+              const pp = passPerson(c, fx, fy, P, np, step, bx[j], by[j], br[j], onRoadB, j, bi[j] >= 0 && crowd.P[bi[j]].v > 0.3, bi[j] === -2);
+              if (pp.gap < gap) { gap = pp.gap; byCar = false; front = null; why = 'person'; walker = bi[j]; if (pp.hold) sideHold = true; }
+              if (pp.v < vPass) vPass = pp.v;
             }
           }
         }
@@ -5507,5 +5517,5 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     return s;
   }
 
-  return { makePerson, network, join, benches, crowd, traffic, sprite, boxes, lin, rnd, pick, FOOTW };
+  return { makePerson, network, join, benches, crowd, traffic, sprite, boxes, lin, rnd, pick, FOOTW, passPerson };
 })();
