@@ -10,6 +10,9 @@ const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock');
 const [,, IDS = '801', SECS = '150'] = process.argv;
 const LIMIT = +(process.env.LIMIT || 2);
+// (and at least MIN_JUDGED pieces judged with a car come onto them under the red: a piece never empty is not judged, and
+// one nobody came to tests nothing, so a list of those must not read as a pass)
+const MIN_JUDGED = +(process.env.MIN_JUDGED || 2);
 (async () => {
   process.env.GAME_TIME = process.env.GAME_TIME || '17:57';
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -77,13 +80,16 @@ const LIMIT = +(process.env.LIMIT || 2);
     }
     return out;
   }, [IDS, +SECS, !!process.env.TRACE]);
+  let judged = 0;
   for (const o of r) {
-    if (o.err || o.skip) { console.log(`  ${o.err || o.skip}`); continue; }
+    if (o.err || o.skip) { console.log(`  not judged: ${o.err || o.skip}`); continue; }
+    if (o.came > 0) judged++;
     const ok = o.boxS <= LIMIT;
     if (!ok) bad++;
     console.log(`${ok ? 'ok  ' : 'FAIL'} junction ${o.id} out by its arm ${o.from} (${o.reach} m to ${o.to}, held red): ${o.queued} at most on the piece, ${o.came} came; ${o.boxS} car-s stood in ${o.id}'s box${o.worst ? ' (first: ' + o.worst + ')' : ''}`);
   }
-  console.log(bad ? 'FAIL' : `ok   no car let into a box its exit could not hold`);
+  if (!bad && judged < MIN_JUDGED) { bad++; console.log(`FAIL only ${judged} piece(s) judged with a car come onto them under the red (${MIN_JUDGED} at least)`); }
+  console.log(bad ? 'FAIL' : `ok   no car let into a box its exit could not hold (${judged} pieces judged with cars come onto them)`);
   await b.close();
   process.exit(bad ? 1 : 0);
 })();

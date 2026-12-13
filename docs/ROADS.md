@@ -1222,6 +1222,12 @@ it caught cars that a green had let in rightly: on main that gave 79 car-seconds
 cars stood in 800's and 1974's boxes from the first second counted. Its counterexample `roads.box_full` takes the room
 check away at the stop line.
 
+It judges only the cars going out by the piece (the road is two-way: one coming the other way, stood at the near
+junction's own red, is not in its box), and a stand only from its fifth second running, of a car let in while another was
+on the piece or let in for it (a car alone, mid-crossing, stopped a moment for room further on is not the fault). A piece
+that never empties in two minutes is reported "not judged", and fewer than two pieces judged with a car come onto them
+under the red fails the check (`MIN_JUDGED`), so a list of pieces it could not judge never reads as a pass.
+
 `actors.js` `room()` had three faults, each found by reading why a car stood where it did:
 - The ease for a way out shorter than a car (the car may go when the piece's whole length less a metre is free) was
   applied to the whole need, the room of the cars already crossing the box to the same way out included. So a second car
