@@ -516,16 +516,20 @@
   ]
  },
  {
-  "name": "game.framed",
+  "name": "game.arrival",
   "check": "game",
-  "why": "the stand a frame asks for never met: no photograph can be taken",
+  "why": "the free game's arrival held long: the crane down to the player not handed over to the chase camera, nothing to play for seconds (game_check's opening steps; its earlier counterexample, game.framed, changed the story's frames, which the free game never runs, and ran out of time)",
   "edits": [
    {
-    "file": "web/game/story.js",
-    "old": "const T = st.fr.task, placed = !T.stand || near(T.stand, T.within_m || 4);",
-    "new": "const T = st.fr.task, placed = false;"
+    "file": "web/game/game.js",
+    "old": "    const shot = openingHere(), dur = shot ? OPENING.dur : ARRIVE.dur;",
+    "new": "    const shot = openingHere(), dur = 14;"
    }
-  ]
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "UNTIL=start xvfb-run -a node tools/game_check.js shibuya /tmp/mut-game",
+  "expect": "FAIL the arrival hands over to the chase camera"
  },
  {
   "name": "static.mutants",
