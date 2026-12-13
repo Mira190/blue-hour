@@ -119,6 +119,7 @@ const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
   // (the least of each kind of words on each ground)
   const least = new Map();
   for (const r of report) { const k = `${r.q} | ${r.ground}`, w = least.get(k); if (!w || r.contrast < w.contrast) least.set(k, r); }
+  for (const [k, r] of [...least].sort()) require('./measure').measure(`${r.q}|${r.ground}`, r.contrast, r.min, 'min');
   for (const [k, r] of [...least].sort()) console.log(`${r.contrast.toFixed(1).padStart(5)}:1 (worst tenth ${r.worst.toFixed(1)}) ${k}  [${r.screen}] "${r.text.slice(0, 40)}"`);
   console.log(`${report.length} lines measured on ${new Set(report.map(r => r.screen)).size} screens; ${bad.length} too faint`);
   for (const r of bad.slice(0, 40)) console.log(`FAIL ${r.contrast}:1 (worst tenth ${r.worst}, wants ${r.min}) ${r.q} on ${r.ground} [${r.screen}] "${r.text}"`);

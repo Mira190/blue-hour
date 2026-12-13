@@ -1101,6 +1101,7 @@
   "story.frame_of": "Frame {n} of {of}",
   "story.frame_of_lc": "frame {n} of {of}",
   "story.goal.car_coming": "A car is coming for you.",
+  "story.goal.flight_coming": "Your helicopter is on its way.",
   "story.goal.car_here": "Your car is here. Get in.",
   "story.goal.find_place": "Find the place.",
   "story.goal.find_where": "Find where this was taken from.",

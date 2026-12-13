@@ -201,6 +201,13 @@ def steep_cells(city, G, game, scene):
     B = json.load(open(os.path.join(ROOT, "web", "data", city, "buildings.json"), encoding="utf8"))
     out = ~levels.paved(G, game, B, scene)
     steep = (s > STEEP) & ~out
+    # (and how many of them lie in the planned area, where a walker and a car go: game.bounds.ground, docs/BOUNDS.md)
+    play = None
+    poly = ((game.get("bounds") or {}).get("ground") or {}).get("poly")
+    if poly:
+        import shapely
+        r, c = np.nonzero(steep)
+        play = int(shapely.contains_xy(shapely.Polygon(poly), G.x0 + (c + 0.5) * cell, G.y1 - (r + 0.5) * cell).sum())
     lab, k = ndimage.label(steep)
     places = []
     if k:
@@ -209,7 +216,7 @@ def steep_cells(city, G, game, scene):
         com = ndimage.center_of_mass(steep, lab, range(1, k + 1))
         for i in np.argsort(-size * worst)[:200]:
             places.append((float(size[i] * worst[i]), f"paved ground at {G.x0 + (com[i][1] + 0.5) * cell:.0f},{G.y1 - (com[i][0] + 0.5) * cell:.0f}: {int(size[i])} cells of 5 m steeper than {STEEP:.0%}, the steepest {worst[i]:.0%}"))
-    return int(steep.sum()), places
+    return int(steep.sum()), play, places
 
 
 def main():
@@ -245,16 +252,19 @@ def main():
     say("tops", *check_tops(L, tuple(budget.get("tops_skip", []))), "top edges of the landmarks' upright faces without a tooth", budget.get("teeth", 0))
     say("bases", *check_bases(a.city, G, game, scene, L), "buildings with their base on the lowest ground along their walls", budget.get("bases", 0))
     say("props", *check_props(L, G, game), "placed things of the landmarks standing on the ground the game draws")
-    n, places = steep_cells(a.city, G, game, scene)
+    n, play, places = steep_cells(a.city, G, game, scene)
     found["slopes"] = [t[1] for t in places]
-    lim = budget.get("steep_cells")
-    if lim is not None and n > lim:
+    lim, lim_play = budget.get("steep_cells"), budget.get("steep_cells_play")
+    over = (lim is not None and n > lim) or (lim_play is not None and play is not None and play > lim_play)
+    inside = f", {play} of them in the planned area" + (f" (its budget is {lim_play})" if lim_play is not None else "") if play is not None else ""
+    if over:
         bad += 1
-        print(f"FAIL slopes: {n} paved cells steeper than {STEEP:.0%} (the budget is {lim})")
+        print(f"FAIL slopes: {n} paved cells steeper than {STEEP:.0%} (the budget is {lim}){inside}: a ratchet, set at the count as it is; "
+              f"lower it when a change lowers the count, never raise it but with the reason (tools/budgets/levels.json)")
         for _, line in places[:a.list]:
             print(f"  {line}")
     else:
-        print(f"ok slopes: {n} paved cells steeper than {STEEP:.0%}" + (f" (the budget is {lim})" if lim is not None else " (no budget set)"))
+        print(f"ok slopes: {n} paved cells steeper than {STEEP:.0%}" + (f" (the budget is {lim})" if lim is not None else " (no budget set)") + inside)
     if a.json:
         json.dump(found, open(a.json, "w", encoding="utf8"), indent=1, ensure_ascii=False)
     raise SystemExit(bad > 0)

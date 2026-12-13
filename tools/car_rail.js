@@ -43,7 +43,7 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
   const R = { tried: 0, live: 0, through: [] };
   for (const LEVEL of LEVELS.split(',')) {
   const r = await p.evaluate(async ([id, EVERY, OFF]) => {
-    const g = window.__game, H = g.hero(), L = H.levels.find(q => q.h.id === id), pl = g.player;
+    const g = window.__game, H = g.hero(), L = H.levels.find(q => q.h.id === id), pl = g.player, FORCED = [[373.1, -950.7], [383.7, -975.7], [389.8, -948.2]];
     if (!L) return { err: `no level ${id}` };
     const [x, y] = L.h.at, f = g.nav.floorAt(x, y, (L.h.z ?? g.nav.terrain(x, y)) + 1);
     pl.x = x; pl.y = y; pl.z = f ? f.z : g.nav.terrain(x, y); pl.mode = 'foot';
@@ -60,7 +60,11 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
     let m = 0;
     for (const [px, py, pz] of all) {
       const k = `${Math.floor(px / 3)},${Math.floor(py / 3)}`; if (done.has(k)) continue; done.add(k);
-      if (m++ % EVERY) continue;
+      // (and, whatever EVERY picks, the rails where a drive was seen to end inside the car: the Scramble subway entrance's
+      // guard, a landmark's rail, at 373.1,-950.7 and its end post at 383.7,-975.7, from the pavement, issue 315)
+      const forced = FORCED.some(f => Math.hypot(f[0] - px, f[1] - py) < 2.5);
+      if (m++ % EVERY && !forced) continue;
+      if (forced) (out.forced = out.forced || []).push([+px.toFixed(1), +py.toFixed(1)]);
       // (the rail's way here, and the side of it the road is on)
       const P = all.filter(q => Math.abs(q[0] - px) < 1.2 && Math.abs(q[1] - py) < 1.2);
       let sxx = 0, sxy = 0, syy = 0, mx = 0, my = 0; for (const q of P) { mx += q[0]; my += q[1]; } mx /= P.length; my /= P.length;
@@ -73,6 +77,10 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
         const sx = px + nx * sd * off, sy = py + ny * sd * off, fl = g.nav.floorAt(sx, sy, pz + 1), h = Math.atan2(px - sx, py - sy);
         if (!fl || Math.abs(fl.z - pz) > 0.6) continue;
         if (window.__rails.inBox(sx, sy, fl.z, h, mc.C.half + 0.1, mc.C.hw + 0.1)) continue; // (a start with a rail in the body already, where the rail turns a corner: no drive at it)
+        // (nor one with a wall in it: set 2.3 m into the wall of the subway entrance at 392,-953, in a pocket narrower than
+        // the car between it and the rail, the car was pushed out of the wall into the rail in its first frames, standing,
+        // a place no car can be driven to: car_rail on the runners, 12 December 2026)
+        { const fx = Math.sin(h), fy = Math.cos(h); let inWall = false; for (let o = -(mc.C.half - mc.C.hw); o <= mc.C.half - mc.C.hw + 1e-6 && !inWall; o += 0.5) { const cx = sx + fx * o, cy = sy + fy * o, q = g.nav.push(cx, cy, fl.z, mc.C.hw, 1.6); inWall = Math.hypot(q.x - cx, q.y - cy) > 0.3; } if (inWall) continue; }
         // (W held for two seconds from a stand: where it ends, whether a rail is in it, whether it is over on the far side)
         const drive = () => {
           if (g.player.mode === 'car') g.exitCar();
@@ -82,12 +90,12 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
           // (the body against the rails at every frame of the drive, not only where it ends: a rail in the car at any
           // moment is a car through a rail, and one that slips by a rail's end, or through a gap left for a crossing, is not)
           const st = mc.D.st, body = () => window.__rails.inBox(st.x, st.y, st.z, st.h, mc.C.half - 0.15, mc.C.hw - 0.15);
-          let hit = null;
+          let hit = null, hitAt = null;
           window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w', bubbles: true }));
-          for (let i = 0; i < 60; i++) { g.frame(1 / 30); hit = hit || body(); }
+          for (let i = 0; i < 60; i++) { g.frame(1 / 30); if (!hit && (hit = body())) hitAt = { i, x: +st.x.toFixed(2), y: +st.y.toFixed(2), z: +st.z.toFixed(2), h: +st.h.toFixed(3), v: +(st.v || 0).toFixed(2) }; }
           window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true }));
-          for (let i = 0; i < 10; i++) { g.frame(1 / 30); hit = hit || body(); }
-          return { st: { x: st.x, y: st.y }, hit, through: !!hit, gap: +(Math.hypot(st.x - px, st.y - py) - mc.C.half).toFixed(1), went: +Math.hypot(st.x - sx, st.y - sy).toFixed(1) };
+          for (let i = 0; i < 10; i++) { g.frame(1 / 30); if (!hit && (hit = body())) hitAt = { i: 60 + i, x: +st.x.toFixed(2), y: +st.y.toFixed(2), z: +st.z.toFixed(2), h: +st.h.toFixed(3), v: +(st.v || 0).toFixed(2) }; }
+          return { st: { x: st.x, y: st.y }, hit, hitAt, through: !!hit, gap: +(Math.hypot(st.x - px, st.y - py) - mc.C.half).toFixed(1), went: +Math.hypot(st.x - sx, st.y - sy).toFixed(1) };
         };
         const keep = g.nav.pushFence;
         const kp = g.nav.push, none = () => { g.nav.pushFence = null; g.nav.push = (x, y) => ({ x, y }); }, back = () => { g.nav.pushFence = keep; g.nav.push = kp; };
@@ -98,7 +106,7 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
         out.tried++;
         const live = without.through; if (live) out.live++;
         (out.end || (out.end = [])).push([sd === side ? 'road' : 'pave', d.gap, d.went, live ? 'live' : 'held']);
-        if (live && d.through) out.through.push({ at: [+px.toFixed(1), +py.toFixed(1)], from: sd === side ? 'road' : 'pavement', car: [+d.st.x.toFixed(1), +d.st.y.toFixed(1)], pt: d.hit ? d.hit.map(v => +v.toFixed(2)) : null });
+        if (live && d.through) out.through.push({ at: [+px.toFixed(1), +py.toFixed(1)], from: sd === side ? 'road' : 'pavement', car: [+d.st.x.toFixed(1), +d.st.y.toFixed(1)], pt: d.hit ? d.hit.map(v => +v.toFixed(2)) : null, hitAt: d.hitAt, start: [+sx.toFixed(2), +sy.toFixed(2), +h.toFixed(3)] });
       }
     }
     Object.assign(out, { level_s: Math.round(tLevel / 1000), car_s: Math.round(tCar / 1000), drives_s: Math.round((Date.now() - td) / 1000) });
@@ -118,28 +126,31 @@ const [,, LEVELS = 'scramble,miyamasu,scramblesq', EVERY = '3'] = process.argv;
         const h = Math.atan2(l.pts[3 * k + 3] - l.pts[3 * k - 3], l.pts[3 * k + 4] - l.pts[3 * k - 2]), fl = g.nav.floorAt(qx, qy, l.pts[3 * k + 2] + 1);
         if (fl && !spots.some(q => Math.hypot(q[0] - qx, q[1] - qy) < 30)) spots.push([qx, qy, fl.z, h]);
       }
-      if (spots.length >= 4) break;
+      if (spots.length >= 8) break;
     }
+    // (four with a rail's end, nav.addFences; four with a wall's, a landmark's solid: a thin rail a landmark draws, the
+    // Scramble's subway entrance's guard, which the walls' push holds, not the rails')
     spots.forEach(([x, y, z, h], i) => {
-      const s = i % 2 ? -1 : 1, fx = Math.sin(h), fy = Math.cos(h), u = (C.half - C.hw) / 2, w = s * (C.hw - 0.17);
+      const s = i % 2 ? -1 : 1, fx = Math.sin(h), fy = Math.cos(h), u = (C.half - C.hw) / 2, w = s * (C.hw - 0.17), kind = i < 4 ? 'rail' : 'wall';
       const px = x + fx * u + fy * w, py = y + fy * u - fx * w;
       if (g.player.mode === 'car') g.exitCar();
       Object.assign(st, { x, y, z, h, v: 0, speed: 0, vx: 0, vy: 0, r: 0 }); mc.C.place(x, y, z, h);
-      g.nav.addFences([[px - 0.005, py - 0.005, px + 0.005, py + 0.005, z + 0.2, z + 1.0]]);
+      if (kind === 'rail') g.nav.addFences([[px - 0.005, py - 0.005, px + 0.005, py + 0.005, z + 0.2, z + 1.0]]);
+      else g.nav.col.addBox(px - 0.005, py - 0.005, px + 0.005, py + 0.005, z + 0.2, z + 1.0, g.nav.LANDMARK);
       g.player.mode = 'foot'; g.player.x = x + 3; g.player.y = y; g.enterCar();
       for (let k = 0; k < 20; k++) g.frame(1 / 30);
       const du = (px - st.x) * Math.sin(st.h) + (py - st.y) * Math.cos(st.h), dw = (px - st.x) * Math.cos(st.h) - (py - st.y) * Math.sin(st.h);
-      out.push({ at: [+x.toFixed(1), +y.toFixed(1)], side: s, du: +du.toFixed(2), dw: +dw.toFixed(2), inside: Math.abs(du) < C.half - 0.15 && Math.abs(dw) < C.hw - 0.15 });
+      out.push({ kind, at: [+x.toFixed(1), +y.toFixed(1)], side: s, du: +du.toFixed(2), dw: +dw.toFixed(2), inside: Math.abs(du) < C.half - 0.15 && Math.abs(dw) < C.hw - 0.15 });
     });
     return out;
   });
   console.log('flank', JSON.stringify(R.flank));
-  const flankIn = (R.flank || []).filter(f => f.inside), flankFew = (R.flank || []).length < 4;
+  const flankIn = (R.flank || []).filter(f => f.inside), flankFew = (R.flank || []).filter(f => f.kind === 'rail').length < 4 || (R.flank || []).filter(f => f.kind === 'wall').length < 4;
   // (the drives the rails had to stop: fewer than LIVE and the check could not tell a rail from none)
   const r = R, LIVE = +(process.env.LIVE || 6), dead = !r.err && r.live < LIVE, bad = r.err || r.through.length || dead || flankIn.length || flankFew;
   console.log(r.err ? `FAIL car_rail: ${r.err}`
-    : flankIn.length ? `FAIL car_rail: a rail's end left in the car's flank between the body's circles, ${flankIn.length} of ${r.flank.length} (${JSON.stringify(flankIn[0])})`
-    : flankFew ? `FAIL car_rail: only ${(r.flank || []).length} stretches of road for the flank test (4)`
+    : flankIn.length ? `FAIL car_rail: a ${flankIn[0].kind}'s end left in the car's flank between the body's circles, ${flankIn.length} of ${r.flank.length} (${JSON.stringify(flankIn[0])})`
+    : flankFew ? `FAIL car_rail: too few stretches of road for the flank test (${(r.flank || []).length}; four with a rail's end and four with a wall's)`
     : r.through.length ? `FAIL car_rail: ${r.through.length} of ${r.live} drives the rails had to stop ended with a rail inside the car`
     : dead ? `FAIL car_rail: only ${r.live} of ${r.tried} drives reached a rail without it (under ${LIVE}): the check tests nothing`
     : `ok   car_rail: ${r.tried} drives at the rails, ${r.live} of them through a rail that was not solid, none through one that was; a rail's end in the flank pushed off ${r.flank.length} times of ${r.flank.length}`);

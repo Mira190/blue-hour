@@ -2,7 +2,7 @@
 // solid round them: the stainless rail round each planter is a fence, not something stepped over.
 //   xvfb-run -a node tools/planter_probe.js
 const { chromium } = require('playwright');
-const PL = [[381.0, -1035.5], [383.6, -1049.2]], RAIL = 1.35 + 0.34;
+const PL = [[378.14, -1042.07], [379.47, -1051.21]], RAIL = 1.35 + 0.34;
 (async () => {
   const b = await chromium.launch(process.env.DISPLAY ? { headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] } : {});
   const p = await b.newPage({ viewport: { width: 800, height: 500 } });

@@ -180,9 +180,13 @@ const HOUR = { hachiko: 10 * 60, viaduct: 15 * 60, vending: 19 * 60, nonbei: 22 
       let eat = null;
       for (let i = 0; i < 30 && !(eat && eat.clip === 'eat'); i++) { await frames(10); eat = await G(() => { const c = window.__game.stray.cat; return { clip: c.clip, st: c.state }; }); }
       if (!eat || eat.clip !== 'eat') fail(`fed, she does not eat (${JSON.stringify(eat)})`); else { ok('fed: she crouches over the dish and eats'); await catShot('eat'); }
-      await frames(260); // (the pouch eaten)
-      const led = await G(() => window.__game.stray.state());
-      if (!led.led) fail(`fed for the first time, she leads you nowhere (${JSON.stringify(led)})`);
+      // (the pouch eaten, she leads: read from the moment she has eaten, every half second. A find a few metres off is
+      // reached and sat by inside the 13 s this once waited, and she was taken to lead nowhere: issue 213)
+      let led = null;
+      for (let i = 0; i < 26; i++) { await frames(10); led = await G(() => Object.assign({}, window.__game.stray.state(), { found: Object.keys(window.__game.finds.found()) })); if (led.led || led.ledLast) break; }
+      const there = led && !led.led && led.ledLast ? await G(id => { const g = window.__game, c = g.stray.cat, f = g.finds.list().find(q => q.id === id); return c && f ? Math.hypot(c.x - f.stand[0], c.y - f.stand[1]) : null; }, led.ledLast) : null;
+      if (there != null && there < 3.2) ok(`fed, she led you to the notebook's ${led.ledLast} a few metres off, and sits ${there.toFixed(1)} m from where it is seen`);
+      else if (!led || !led.led) fail(`fed for the first time, she leads you nowhere (${JSON.stringify(led)})`);
       else {
         // (followed on foot: the player walked after her, a step a frame towards her, until she sits by the thing)
         const r = await G(async () => {
