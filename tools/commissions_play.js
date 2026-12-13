@@ -65,13 +65,18 @@ const PLAN = {
       g.spawn(P.near, P.z);
       for (let i = 0, w0 = Date.now(); i < 140 && Date.now() - w0 < 90000; i++) { g.frame(0.05); g.marks.frame(); if (g.finds) g.finds.update(0.05); await new Promise(r => setTimeout(r, 30)); }
     }, [P]);
-    // ---- a moving subject waited for: a car of the line in its stretch, the walk lit, the cat made
+    // ---- a moving subject waited for: a car of the line in its stretch, the walk lit with time left to take it, the cat made
     const there = await G(async id => {
-      const g = window.__game, c = g.commissions, want = id === 'green' ? () => { const X = g.crowd.plazas && g.crowd.plazas.length; return X && c.where(id).length && (() => { let b = null; for (const q of g.crowd.plazas) if (!b || Math.hypot(q.x - 368, q.y + 1002) < Math.hypot(b.x - 368, b.y + 1002)) b = q; return b.walk(); })(); } : () => { const n = c.LIST.find(q => q.id === id).near * 0.85; return c.where(id).some(q => Math.hypot(q.x - g.player.x, q.y - g.player.y) < n); }; // (a train's car near enough to where you stand)
-      for (let i = 0, w0 = Date.now(); !want() && Date.now() - w0 < 240000; i++) { g.frame(0.1); if (g.finds) g.finds.update(0.1); if (i % 10 === 9) await new Promise(r => setTimeout(r, 20)); }
-      return c.where(id);
+      const g = window.__game, c = g.commissions, want = id === 'green' ? () => { const X = g.crowd.plazas && g.crowd.plazas.length; return X && c.where(id).length && (() => { let b = null; for (const q of g.crowd.plazas) if (!b || Math.hypot(q.x - 368, q.y + 1002) < Math.hypot(b.x - 368, b.y + 1002)) b = q; const left = b.j.green[3] - 6 - b.j.t; return b.walk() && left > Math.min(10, (b.j.green[3] - 6) * 0.6); })(); } : () => { const n = c.LIST.find(q => q.id === id).near * 0.85; return c.where(id).some(q => Math.hypot(q.x - g.player.x, q.y - g.player.y) < n); }; // (a train's car near enough to where you stand)
+      // (waited on the world's clock, up to five minutes of it (two and a half of the scramble's cycles), never the wall's:
+      // a runner slower than a session's machine gave up before the world got there, and the lens was turned on a red
+      // crossing 324 times. The wall's cap is only for a world that has stopped. The walk is taken with time left in it:
+      // one caught in its last seconds ended while the lens was turned)
+      let i = 0; const w0 = Date.now();
+      for (; !want() && i < 3000 && Date.now() - w0 < 900000; i++) { g.frame(0.1); if (g.finds) g.finds.update(0.1); if (i % 25 === 24) await new Promise(r => setTimeout(r, 20)); }
+      return { at: c.where(id), met: !!want(), s: i / 10, wall: Math.round((Date.now() - w0) / 1000) };
     }, id);
-    if (!there.length) { fail(`${id}: its subject never came (${JSON.stringify(there)})`); continue; }
+    if (!there.met || !there.at.length) { fail(`${id}: its subject never came in ${there.s} s of the world's time (${there.wall} s of the wall; ${JSON.stringify(there.at)})`); continue; }
     await hush();
     // ---- photo mode, the lens turned onto the subject from a ring of places round it until the frame meets the note
     const r = await G(async id => {
