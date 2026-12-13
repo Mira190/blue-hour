@@ -3388,6 +3388,10 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     }
     const tally = material => { const cp = props.get(material).currentProgram; if (cp && !seen.has(cp)) { seen.add(cp); fc.x++; if (window.__gateDbg) fc.log.push('x:' + (material.name || material.type)); } }; // (a new program the gate did not decide, counted into the frame's share)
     renderer.renderBufferDirect = function (camera, sc, geometry, material, object, group) {
+      // (an instanced mesh with no instance in it draws nothing, and three.js still set its program, its uniforms and its
+      // buffers for it and called the draw, in the frame and again in the shadow map: 41 of them on a phone's page at the
+      // Scramble, a fifth of its draws, a car model or a far copy's bucket with nobody in it now; tools/play_minute.js)
+      if (object && object.isInstancedMesh && object.count === 0) return;
       if (sc === scene && material && object && !renderer.__gate.pass && own()) {
         onScreen = true;
         const capped = frameCap() > 0;
