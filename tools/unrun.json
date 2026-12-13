@@ -15,10 +15,6 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
- "bike_play.js": {
-  "kind": "unwired",
-  "why": "holds the walk's bicycle (bike.js, docs/BIKE.md): taken, ridden, steered, braked and docked, and no target plays it: wire it into a target, or cut it"
- },
  "bounds_check.js": {
   "kind": "unwired",
   "why": "holds the planned area's edge (bounds.js, docs/BOUNDS.md), walked, driven and flown at, and no target plays it: wire it into a target, or cut it"
@@ -195,10 +191,6 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
- "loose_play.js": {
-  "kind": "unwired",
-  "why": "holds the street's loose things and the works yard (loose.js, site.js, docs/LOOSE.md), and no target plays it: wire it into a target, or cut it"
- },
  "music_check.js": {
   "kind": "manual",
   "why": "a render: the score offline for every hour and weather, for a person to hear; audio holds the sound's rules"
@@ -211,17 +203,9 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
- "opening_play.js": {
-  "kind": "unwired",
-  "why": "holds the first frame as the opening plays it (docs/STORY.md, 'The opening rebuilt'), and no target plays it: wire it into a target, or cut it"
- },
  "overlap_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
- },
- "pad_check.js": {
-  "kind": "unwired",
-  "why": "holds the story played with a controller (#21), and no target plays it: wire it into a target, or cut it"
  },
  "page_probe.js": {
   "kind": "probe",
@@ -275,10 +259,6 @@
   "kind": "unwired",
   "why": "owner: traffic (issue 325). Holds the street's own people (regulars.js, issue 168); fails on main 023cd1a1 (36 of 106): tissue's, shop's and patrol-b's places and legs at 366..369, -984..-953 in the drawn carriageway, which issue 196 widened (the class of walk-hold's waiting places: the fix is the data, and a static rule that no placed person's point or leg is in the carriageway), and nobody lent to comes, busker and shop at their minutes. 15 min on a desktop: for the nightly list once it passes"
  },
- "replay_check.js": {
-  "kind": "unwired",
-  "why": "holds the walk's replay (replay.js, docs/REPLAY.md), and no target plays it: wire it into a target, or cut it"
- },
  "reverse_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
@@ -294,10 +274,6 @@
  "road_ground_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
- },
- "route_check.js": {
-  "kind": "unwired",
-  "why": "holds the gold route against what the player can do (route.js), and no target plays it: wire it into a target, or cut it"
  },
  "scramble_check.js": {
   "kind": "manual",
@@ -355,10 +331,6 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
- "telemetry_story_check.js": {
-  "kind": "unwired",
-  "why": "holds the story page's telemetry end to end (docs/OBSERVABILITY.md, 'Testing'), and no target plays it: wire it into a target, or cut it"
- },
  "tonight_play.js": {
   "kind": "nightly",
   "why": "tonight on the walk (tonight.js): each moment's line before and as it comes, the searchlights, the last Yamanote trains. Passes on main 023cd1a1 (434 s for the last alone, 11 min whole on a desktop here): too long for a page change; on the nightly list in docs/CHECKS.md, played by .github/workflows/nightly.yml",
@@ -379,10 +351,6 @@
  "tree_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
- },
- "ui_fit.js": {
-  "kind": "wiring",
-  "why": "the story's interface at ten screen sizes (issue 318): wired into walk2 and budget1 to budget3 on phone-fit (train-5), counterexample walk.ui_fit: drop this line when the two meet"
  },
  "upload_probe.js": {
   "kind": "probe",
