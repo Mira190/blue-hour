@@ -655,7 +655,14 @@ window.OEJunctions = (function () {
       return lastStep.has(k) ? lastStep.get(k) : -1;
     };
     const berthBy = new Map(), BERTH_TAKE = 0.75;
-    const berthFree = (line, car) => { const r = berthBy.get(line); return !r || r.car === car || (r.car.line !== line && r.car.berth !== line); };
+    // (held only while the bus is on the berth or has it in its way ahead: sent to it here and then given another way
+    // out, by actors.js busKeeps where its lane does not reach the berth, it skips its layover and the hold lapses. A hold
+    // kept by car.berth alone stayed with a bus that had driven on, and the berth stood empty, taken, until it left the
+    // street)
+    // (its way ahead: the exit it takes now, ex, and those chosen looking on to the next junctions, exA and ex2, and the steps)
+    const exTo = (e, line) => !!(e && e.m && e.m.line === line);
+    const bound = (c, line) => c.line === line || exTo(c.ex, line) || exTo(c.exA && c.exA.e, line) || exTo(c.ex2 && c.ex2.e, line) || !!(c.plan && c.plan.some(q => q[0] === line));
+    const berthFree = (line, car) => { const r = berthBy.get(line); return !r || r.car === car || !bound(r.car, line); };
     const holdBerth = (line, car) => berthBy.set(line, { car, t: performance.now() });
     function choose(a, hw = 0, half = 0, trip = -1, bus = false, car = null) {
       let ex = exits(a);
