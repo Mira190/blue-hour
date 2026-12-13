@@ -363,7 +363,8 @@ else
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
       pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/first_use.js|tools/late_model.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/title_path.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
-      web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
+      web/quality.js|web/onboard.js) static=1; page; add walk2 ;;
+      web/game/pad.js|tools/pad_check.js) static=1; [ "${f#web}" != "$f" ] && page; add touch ;;   # (the story with a controller, issue 325)   # (what a phone alone runs: its tier, the tour's touch words)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|tools/radio_files.js|tools/radio_synth.js|tools/radio_render.js|web/assets/radio/stations.json|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py|tools/train_sound.js|tools/offline_clock.js) static=1; add audio ;;
       web/game/audio.js|web/game/music.js|web/game/overture.js|web/film-score.js|web/game/trains.js|web/game/walkcalls.js|web/game/radio.js) static=1; page; add audio ;;   # (the sound)
       web/game/cars.js|web/game/actors.js) static=1; page; add ride roads walk2 pursuit ;;   # (the drivers, the cars, the crowd; and where the traffic is made and goes)
@@ -1088,6 +1089,11 @@ run_touch() {
   if timeout 1500 $X node tools/touch_check.js "$MAP" "$OUT/touch" >"$OUT/touch.log" 2>&1; then
     echo "ok   touch  $(grep -c '^ok' "$OUT/touch.log") steps on a phone's page"
   else echo "FAIL touch  $(grep '^FAIL' "$OUT/touch.log" | head -2 | cut -c6-140 | paste -sd ';' -)   (see $OUT/touch.log)"; fi
+  # (and the story played with a controller alone, a virtual pad: the title, the order, both sticks, a line passed, the camera
+  # raised and frame 1 taken with the triggers, a question answered with the d-pad, tools/pad_check.js; issue 325)
+  if timeout 1500 $X node tools/pad_check.js "$OUT/pad" >"$OUT/pad.log" 2>&1; then
+    echo "ok   touch  the story with a controller alone: $(grep -c . "$OUT/pad.log") beats, $(grep -o 'left stick: [^;]*' "$OUT/pad.log" | head -1)"
+  else echo "FAIL touch  the story with a controller: $(grep '^FAIL' "$OUT/pad.log" | head -2 | cut -c6-180 | paste -sd ';' -)   (see $OUT/pad.log)"; fi
 }
 run_look() {   # the models, pictures and sounds changed, loaded as the page loads them and set beside themselves as they were
   # (no file named by the diff, as on a runner's shard: every one under web/assets and the hero levels, decoded)

@@ -1106,5 +1106,21 @@
   "timeout": 600,
   "run": "xvfb-run -a node tools/telemetry_story_check.js",
   "expect": "without inp_paint"
+ },
+ {
+  "name": "touch.pad_rt",
+  "check": "touch",
+  "why": "the right trigger no longer the release: a player with a controller cannot take frame 1's picture",
+  "edits": [
+   {
+    "file": "web/game/pad.js",
+    "old": "      if (b === 'RT') return key('KeyF', 'f');\n",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/pad_check.js",
+  "expect": "FAIL"
  }
 ]
