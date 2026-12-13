@@ -650,7 +650,8 @@
     "OEJunctions": [
      "RANK",
      "create",
-     "lineOn"
+     "lineOn",
+     "stepOn"
     ],
     "OETrains": [
      "create"
@@ -1578,6 +1579,7 @@
      "readShare",
      "settleUnderFloors",
      "shown",
+     "turn",
      "unread",
      "upload",
      "uploadBuffers",

@@ -346,7 +346,13 @@ else
   }
   for f in $( { git diff --name-only "$base"; git ls-files --others --exclude-standard; } | sort -u); do
     if [ "${frommain:-0}" = 1 ] && mains "$f"; then static=1; skipped=$((skipped + 1)); continue; fi
+    # (a GPU's texture units, on a branch and not only on main's full tier: a change that adds or takes away a sampler, or lays a
+    # wrapper over Material's onBeforeCompile, plays gl, its programs linked as a 16-unit GPU links them. A branch's wrapper took
+    # the property from glcare.js's fitting guard and main's full run alone found 21 samplers, December 2026)
+    case "$f" in web/*.js|web/*/*.js) git diff "$base" -- "$f" 2>/dev/null | grep -qE '^[-+].*(sampler(2D|Cube|3D|2DArray|2DShadow)\b|defineProperty\([^)]*onBeforeCompile)' && add gl ;; esac
     case "$f" in
+      # (three.js as vendored, glcare.js's fitting, and gl's own probes)
+      web/vendor/three/*|web/glcare.js|tools/gl_error_probe.js|tools/sampler_probe.js|tools/obc_compose_check.py) static=1; [ "${f#web}" != "$f" ] && page; add gl ;;
       # (the words in three languages: the locale files, the layer, the overlays and the play that reads them in Chinese and Japanese)
       web/i18n.js|web/i18n/*|web/game/cjk.css|tools/cjk_floor.py|tools/i18n_play.js|tools/i18n_node.js|tools/i18n_lint.py|tools/i18n_title.js|tools/i18n_check.py|cities/$MAP/i18n/*|web/data/$MAP/i18n/*|pipeline/i18n_text.py) static=1; add i18n ;;
       web/astc.js|web/astc-worker.js|tools/astc_check.js|web/bc7.js|tools/bc_check.py|tools/bc_encode.js) static=1; add astc launch mem ;;
@@ -362,8 +368,8 @@ else
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
-      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/first_use.js|tools/late_model.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
-      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/title_path.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
+      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/first_use.js|tools/late_model.js|tools/late_buffers.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
+      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/title_path.js|tools/play_minute.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|tools/radio_files.js|tools/radio_synth.js|tools/radio_render.js|web/assets/radio/stations.json|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py|tools/train_sound.js|tools/offline_clock.js) static=1; add audio ;;
       web/game/audio.js|web/game/music.js|web/game/overture.js|web/film-score.js|web/game/trains.js|web/game/walkcalls.js|web/game/radio.js) static=1; page; add audio ;;   # (the sound)
@@ -645,7 +651,9 @@ BUDGETS="$(git rev-parse --git-dir)/oe-budget"
 # goal's hint on a phone fell to 2.9:1 on white with nothing failing (December 2026)
 legible_of() {   # <target> <the screens it wrote down>
   [ -d "$2" ] || { printf 'FAIL %-6s no screens written down to measure (%s)\n' "$1" "$2"; return 0; }
-  if timeout 900 $X node tools/legible.js "$OUT/$1-legible" "$2" >"$OUT/$1-legible.log" 2>&1; then printf 'ok   %-6s %s\n' "$1" "$(grep -o '[0-9]* lines measured on [0-9]* screens.*' "$OUT/$1-legible.log" | tail -1), each readable over paving and white"
+  # (and two screens kept as they were, tools/legible_fixture: frame 4's print with the chip come and gone, which a still
+  # measures only by its timing (train-4, 44d5b174), and frame 1's chip mid-fade, measured at its fullest)
+  if timeout 900 $X node tools/legible.js "$OUT/$1-legible" "$2" tools/legible_fixture/desk >"$OUT/$1-legible.log" 2>&1; then printf 'ok   %-6s %s\n' "$1" "$(grep -o '[0-9]* lines measured on [0-9]* screens.*' "$OUT/$1-legible.log" | tail -1), each readable over paving and white"
   else printf 'FAIL %-6s %s   (see %s)\n' "$1" "$(grep '^FAIL' "$OUT/$1-legible.log" | head -2 | cut -c6-200 | paste -sd ';' -)" "$OUT/$1-legible.log"; fi
 }
 beats_of() {   # <target> <desktop|phone> <the play's counts>
@@ -741,9 +749,12 @@ run_guide() { run_guide1; run_guide3; run_guide4; run_guide5; run_guide2; }   # 
 run_guide1() { LEADS=f4-own-line guide_ways guide "legs of frame 4 with a player on their own line: he never waits behind them, never holds them"; }
 run_guide3() { LEADS=f4-own-overtake,f4-own-drop-back guide_ways guide-own2 "legs of frame 4 with a player who overtakes him or drops back"; }
 run_guide4() { LEADS=f2,f3,f7,f4-hachiko guide_ways guide-ways "ways led: his feet on the paving drawn, down the middle, and the mark along the way"; }
-run_guide5() { LEADS_NOT=f4-own-line,f4-own-overtake,f4-own-drop-back,f2,f3,f7,f4-hachiko guide_ways guide-rest "ways led, the longest of them (and any leg the parts before do not name)"; }
-guide_ways() {   # <log name> <what a pass says>
-  if CHROME_LOG="$OUT/$1-chrome.log" timeout 3600 $X node tools/guide_way.js "$OUT/$1" 800x500 >"$OUT/$1.log" 2>&1; then echo "ok   guide  $(grep -c '^ok' "$OUT/$1.log") $2"
+run_guide5() { LEADS_NOT=f4-own-line,f4-own-overtake,f4-own-drop-back,f2,f3,f7,f4-hachiko guide_ways guide-rest "ways led, the longest of them (and any leg the parts before do not name)";
+  # (and the longest leg, the lift to Tanaka, as a phone draws it: its lean ground under his feet, measured where it is drawn,
+  # tools/guide_way.js keeping the phone's geometry for its rays, ?keepgeo=1)
+  LEADS=f6 TIER=low guide_ways guide-rest-phone "the lift to Tanaka led on a phone's page: his feet on the paving it draws" 390x844; }
+guide_ways() {   # <log name> <what a pass says> [<size>]
+  if CHROME_LOG="$OUT/$1-chrome.log" timeout 3600 $X node tools/guide_way.js "$OUT/$1" "${3:-800x500}" >"$OUT/$1.log" 2>&1; then echo "ok   guide  $(grep -c '^ok' "$OUT/$1.log") $2"
   else echo "FAIL guide  $(why "$OUT/$1.log")   (see $OUT/$1.log)"; fi
 }
 run_guide2() {
@@ -790,6 +801,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (a car in a junction's box is on its movement's way, the way the junction keeps the other movements and the signal
   # poles out of: no more than 2% of car-steps in a box over 0.5 m off it, none over 1.2 m; tools/box_way.js, issue 285)
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/box_way.js 90 >"$OUT/roads-box.log" 2>&1; then ok=0; echo "FAIL roads  a car off its way across a box: $(grep 'in a box\|pageerror' "$OUT/roads-box.log" | head -2 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-box.log)"; fi
+  # (a car caught in the Scramble's box as its walk comes on crawls out on its own way, and keeps to it with its count across
+  # lost part way: box_way's 801 3>2 1.6 m off on a runner, tools/walk_crawl.js)
+  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/walk_crawl.js 801 >"$OUT/roads-walk.log" 2>&1; then ok=0; echo "FAIL roads  a car caught by the walk off its way: $(grep '^FAIL\|pageerror' "$OUT/roads-walk.log" | head -2 | cut -c1-170 | paste -sd ' ')"; fi
   # (a walker of the Scramble's crowd caught in its lane as the cars' green begins is off the carriageway within 25 s, each
   # in-arm in turn: the staged case of a count that came and went at random, tools/stray_clear.js)
   if ! GAME_TIME=${GAME_TIME:-17:57} TRACE=1 timeout 1200 $X node tools/stray_clear.js >"$OUT/roads-stray.log" 2>&1; then ok=0; echo "FAIL roads  a stray in the Scramble's road: $(grep '^FAIL\|pageerror' "$OUT/roads-stray.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-stray.log)"; fi
@@ -799,6 +813,12 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (every lane of every arm has a way on: a lane none goes from stood its cars at the line, issue 306; tools/lanes_on.js)
   if ! timeout 600 $X node tools/lanes_on.js "$MAP" >"$OUT/roads-lanes.log" 2>&1; then ok=0; echo "FAIL roads  a lane with no way on: $(grep 'no way on\|pageerror' "$OUT/roads-lanes.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-lanes.log)"; fi
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/trips_probe.js "$MAP" 120 >"$OUT/roads-trips.log" 2>&1; then ok=0; echo "FAIL roads  the trips: $(grep '^FAIL\|pageerror' "$OUT/roads-trips.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-trips.log)"; fi
+  # (a bus put in a lane that does not go its line's way keeps to its line: it crosses and waits, never takes its lane's
+  # way off it; the kerb lane up to junction 813 at Mark City's south end, main's run 1950; tools/bus_lane_hold.js)
+  if ! timeout 900 $X node tools/bus_lane_hold.js "$MAP" 3 >"$OUT/roads-buslane.log" 2>&1; then ok=0; echo "FAIL roads  a bus off its line for its lane: $(grep '^FAIL\|pageerror' "$OUT/roads-buslane.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-buslane.log)"; fi
+  # (the west exit's bus pool: buses lay over in its berths, inside its paint, one a berth, and come out by its mouth; the
+  # pool not empty when a player comes to it from the Scramble. pipeline/bus_ways.py berths, tools/berth_play.js)
+  if ! GAME_TIME=17:20 timeout 1200 $X node tools/berth_play.js "$MAP" 6 >"$OUT/roads-berth.log" 2>&1; then ok=0; echo "FAIL roads  the bus pool's berths: $(grep '^FAIL\|pageerror' "$OUT/roads-berth.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-berth.log)"; fi
   # (the drives with the traffic running, as the clip and the game check are: a second run when one fails, and a failure
   # only where the same start fails both times; else FLAKY, which main lists under check-flaky. Issue 175: the autopilot
   # and a bus in Dogenzaka-shita's junction under the expressway can still stand each waiting on the other)
@@ -974,12 +994,23 @@ run_mem() {
   # set before the camera after Play, tools/late_model.js. A car let in whole drew eight in one frame, cap six, December 2026)
   if timeout 1200 $X node tools/late_model.js >"$OUT/late_model.log" 2>&1; then echo "ok   mem    $(grep '^ok' "$OUT/late_model.log" | sed 's/^ok   //' | paste -sd ';' - | cut -c1-300)"
   else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/late_model.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/late_model.log)"; fi
+  # (and a late model's vertex buffers sent with no program made or first read inside a slice's render, tools/late_buffers.js:
+  # a slice of 4 MB took 6 to 9 s where its programs were not ready, ride3's "walk never came to rest", December 2026)
+  if timeout 900 $X node tools/late_buffers.js >"$OUT/late_buffers.log" 2>&1; then echo "ok   mem    $(grep '^ok' "$OUT/late_buffers.log" | sed 's/^ok   //' | cut -c1-220)"
+  else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/late_buffers.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/late_buffers.log)"; fi
   # (and a phone's way to its title at Fast 4G and a CPU four times slower, as a host serves the page: the title's time and
   # the longest the build stood on a download (and the megabytes before it, said), tools/title_path.js; docs/PERFORMANCE.md "A phone's way
   # to its title". The far land's pictures fetched one after another held the build 4.6 s, and a phone fetched a photograph meant
   # for larger devices, December 2026)
   if TITLE_MAX=${TITLE_MAX:-55} WAIT_MAX=${TITLE_WAIT:-1.5} timeout 900 $X node tools/title_path.js "$OUT/title_path.json" >"$OUT/title_path.log" 2>&1; then echo "ok   mem    $(head -1 "$OUT/title_path.log" | cut -c1-200); $(grep -o 'stood on a download [^(]*' "$OUT/title_path.log")"; echo "note mem    the title's way: $(sed -n 3p "$OUT/title_path.log" | sed 's/^ *//' | cut -c1-240)"
   else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/title_path.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/title_path.log)"; fi
+  # (and the minute after Play on a phone, the same phone: its frames weighed by the main thread's busy time, and the hitches,
+  # those busier than twice the minute's own median frame, counted against PLAY_LONG_MAX; tools/play_minute.js, docs/PERFORMANCE.md
+  # "The minute after Play". The context's error asked behind every third second's draws, the names and the minimap made while the
+  # story hid them, and the cars' and the trains' models made in one frame each were 75 and 78 of them, 42 to 54 since here and
+  # 68 on a runner, December 2026)
+  if HITCH=2 LONG_MAX=${PLAY_LONG_MAX:-90} timeout 1200 $X node tools/play_minute.js "$OUT/play_minute.json" >"$OUT/play_minute.log" 2>&1; then echo "ok   mem    $(head -1 "$OUT/play_minute.log" | cut -c1-260)"
+  else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/play_minute.log" | head -2 | cut -c1-260 | paste -sd ';' -)   (see $OUT/play_minute.log)"; fi
   # (a browser that stops answering is closed at its deadline and killed: tools/close_deadline.js, which every node a check
   # starts has preloaded; here, where a browser is, since the static checks' runner has none)
   if timeout 120 node tools/close_deadline_unit.js >"$OUT/closing.log" 2>&1; then echo "ok   mem    $(tail -1 "$OUT/closing.log" | sed 's/^ok: //')"
@@ -1311,10 +1342,13 @@ rm -rf "$OUT/keep"
     st storyclock story_clock "the story times what the player reads, hears or does on its own clock; a wall-clock timer says why" '^FAIL|Error' python3 tools/story_clock.py
     st prompttap prompt_tap - '^FAIL|Error' python3 tools/prompt_tap_check.py   # (a harness taps the prompt's action, #gp-main, never the bar's middle, where a second button can stand)
     st walkintro walk_intro - '^FAIL|Error' python3 tools/walk_intro_check.py   # (a harness that sets out on the walk has the office's call heard or says it plays it)
+    st obccompose obc_compose - '^FAIL|Error' python3 tools/obc_compose_check.py   # (each wrapper of Material's onBeforeCompile laid over the one already there: glcare.js's fitting kept)
+    st worldclock world_clock - '^FAIL|Error' python3 tools/world_clock_check.py   # (a harness that steps the world waits on the world's clock, the wall only a guard: tools/world_wait.js)
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
     st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)
     st films films "the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)" '^FAIL|Error' python3 tools/film_length.py
+    st farband far_band "the city goes on past the map's frame: no line where it ends from the air" '^FAIL|Error' python3 tools/far_band.py
     st titles titles "no other game named in the repository: a reference described by its design, not its title (issues 293, 300)" '^FAIL|Error' python3 tools/game_titles.py
     st batch batchframe - '^FAIL|Error' python3 tools/batch_frame_check.py   # (a shader taking an object's frame from instanceMatrix takes it from batchingMatrix too)
     st stills stills - '^FAIL|Error' python3 tools/still_check.py   # (a harness's still once the renderer has drawn what it set: tools/drawn_still.js)

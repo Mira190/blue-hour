@@ -49,6 +49,7 @@
 // Ceiling (issue 208): every frame on foot in the station's free passage on frame 4's way to SKY's lift, the lens must be
 // under its ceiling (tools/ceiling_watch.js); a frame with it through fails the play.
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
 const fs = require('fs');
 const { audit: escalators } = require('./escalator_route');
@@ -782,7 +783,15 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   const state = () => p.evaluate(() => { const g = window.__game, s = g.story.state, d = document.getElementById('gd'); return { phase: s.phase, beat: s.beat, fi: s.fi, t: +s.t.toFixed(1), left: s.left, dlg: d && !d.hidden, choices: [...document.querySelectorAll('#gd-choices button')].map(x => x.textContent), goal: document.querySelector('#g-story-goal span').textContent, at: [+g.player.x.toFixed(1), +g.player.y.toFixed(1), +g.player.z.toFixed(1)] }; });
   // put the player a little short of a place, facing it, on the side they come from, however far (a fixed east beyond 60 m
   // put them in the air outside SHIBUYA SKY's east glass: its 46F lift stands 61 m from Kanbara)
-  const goTo = (at, d = 1.6) => p.evaluate(([at, d]) => { const g = window.__game, pl = g.player; let dx = pl.x - at[0], dy = pl.y - at[1], l = Math.hypot(dx, dy); if (l < 0.5) { dx = 1; dy = 0; l = 1; } pl.x = at[0] + dx / l * d; pl.y = at[1] + dy / l * d; if (at[2] != null) pl.z = at[2] + 0.2; pl.h = Math.atan2(-dx, -dy); if (g.cam) g.cam.yaw = pl.h; }, [at, d]);
+  // (put where the beat is, on the floor there: x and y alone left the height of wherever the player stood before, and the
+  // game eased it up after, frames of the player under the paving at the next beat that the clip probe counted: frame 2's
+  // Stop beside Hachiko's bed, 6 to 12 cm, budget1 on main's 023cd1a1)
+  const goTo = (at, d = 1.6) => p.evaluate(([at, d]) => { const g = window.__game, pl = g.player; let dx = pl.x - at[0], dy = pl.y - at[1], l = Math.hypot(dx, dy); if (l < 0.5) { dx = 1; dy = 0; l = 1; } pl.x = at[0] + dx / l * d; pl.y = at[1] + dy / l * d; if (at[2] != null) pl.z = at[2] + 0.2; else if (g.nav && g.nav.floorAt) { const f = g.nav.floorAt(pl.x, pl.y, Math.max(pl.z, g.nav.terrain(pl.x, pl.y)) + 0.5); if (f) pl.z = f.z; } pl.h = Math.atan2(-dx, -dy); if (g.cam) g.cam.yaw = pl.h;
+    // (and what it left is said: off the floor there by more than 3 cm where no height was given, the play fails, at once and
+    // not by how many frames a page took to ease it back)
+    const f = at[2] == null && g.nav && g.nav.floorAt ? g.nav.floorAt(pl.x, pl.y, Math.max(pl.z, g.nav.terrain(pl.x, pl.y)) + 0.5) : null;
+    return f && Math.abs(pl.z - f.z) > 0.03 ? `goTo put you ${(pl.z - f.z).toFixed(3)} m off the floor at (${pl.x.toFixed(2)}, ${pl.y.toFixed(2)})` : null; }, [at, d])
+    .then(m => { if (m) { errors.push(m); console.log(m); } });
   // (and looking up or down at it, where it has a height: the lens looks 0.3 - cam.pitch above the level)
   const face = at => p.evaluate(at => { const g = window.__game, pl = g.player, d = Math.hypot(at[0] - pl.x, at[1] - pl.y); pl.h = Math.atan2(at[0] - pl.x, at[1] - pl.y); if (g.cam) { g.cam.yaw = pl.h; g.cam.pitch = at[2] != null ? Math.max(-0.25, Math.min(1.35, 0.3 - Math.atan2(at[2] - (pl.z + 1.6), d))) : 0.25; } }, at);
   const seen = new Set();
@@ -887,6 +896,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     await clickEl('#g-story-album button[data-do="close"]');
   };
   const play = async () => {
+  // (wall-clock: the whole play's guard, LIMIT; each beat waits on the world's clock)
   while (Date.now() - t0 < (+process.env.LIMIT || 1500) * 1000) {
     const s = await state();
     // walked into (issue 126): once the talk is over and the player is free (on the way to where the world stops, and in
@@ -1100,7 +1110,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         const took = await p.evaluate(() => { const a = window.__game.currentAction(); if (!a || !/lift/i.test(a.text || '') || !a.act) return a ? a.text : 'no action'; a.act(); return 'ok'; });
         if (took !== 'ok') { errors.push(`frame ${s.fi + 1}: in the hall at ${hall} the lift is not offered ("${took}")`); console.log(errors[errors.length - 1]); }
         else {
-          await p.waitForFunction(() => window.__game.cine.active, null, { timeout: 60000, polling: 100 }).catch(() => {});
+          await worldFor(p, () => window.__game.cine.active, null, { timeout: 60000, polling: 100 }).catch(() => {});
           await frames(2);
           let last = null;
           for (const [n, k] of [0.06, 0.2, 0.34, 0.47, 0.6, 0.7, 0.78, 0.84, 0.93].entries()) {
@@ -1116,7 +1126,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
             if (c.clear < 0.99 && c.k <= 0.8) { errors.push(`frame ${s.fi + 1}: the lift's shot goes through a building between ${last} and ${c.at}`); console.log(errors[errors.length - 1]); }
             last = c.at;
           }
-          await p.waitForFunction(() => !window.__game.cine.active, null, { timeout: 180000, polling: 200 }).catch(() => {});
+          await worldFor(p, () => !window.__game.cine.active, null, { timeout: 180000, polling: 200 }).catch(() => {});
           await p.waitForFunction(() => !window.__game.player.auto, null, { timeout: 120000, polling: 200 }).catch(() => {}); // (the steps out of the doors)
           await frames(4); await p.waitForTimeout(1500);
           const up = await p.evaluate(st => { const pl = window.__game.player; return Math.hypot(pl.x - st.at[0], pl.y - st.at[1], pl.z - st.at[2]); }, st);

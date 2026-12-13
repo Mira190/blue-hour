@@ -288,3 +288,60 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   junctions three deep before it, onto the piece. It reports a piece it could not judge, and fails below `MIN_JUDGED`
   pieces judged with a car come onto them (the floor). Counterexample: `roads.box_full`, expecting the failing junction's
   line itself.
+
+### L39 A faster start shows the races a slow one hid
+- **Cause:** a harness acted on the page at a moment that the page's own timers and waits decide. A warm-up a few seconds
+  shorter (warm-cut's vendored three: a program's logs read only when it fails to link) moved those moments, and three
+  browser checks failed. On the same harness, main passed, warm-cut failed, and warm-cut with only its three put back passed
+  (13 December 2026). Neither the speed-up nor the page was at fault:
+  - `flat` (`tools/furnish_play.js`): the walk's first-visit call from the office (`game.js` walkIntro, on a timer of its
+    own after the crane down) opened over the lamp step, and nothing was offered while its dialogue was up;
+  - `walk2` (`tools/ux_flow.js`, touch): the case taken up waits for its level behind the way in's veil (`game.js`
+    holdForLevel, up to 6 s). The harness tapped the pause button under the veil, and the veil took the tap. No ready
+    flag or listener was late; the press was made where no hand could make it;
+  - `mem` (`tools/frame_gl.js`): a whole model let in in the same frame as other new programs, 7 against a cap of 6;
+    late-models (a held model's parts drawn ahead through a 1x1 scissor) keeps it at 5.
+- **The class:** a harness that moves on a fixed sleep or a layout test, while the page can still put something in
+  between: a first-visit event on a timer, a veil, a dialogue, a film.
+- **Enforced by:**
+  - static `walk_intro` (`tools/walk_intro_check.py`, counterexample `static.walk_intro`): a harness that sets out on the
+    walk marks the call heard (`bh-walk-intro`, as `bh-onboard` marks the tour seen) or says it plays it
+    (`walk-intro: played`). 18 were given the mark; 6 play a first visit's way in; 20 had it already;
+  - `tools/ux_flow.js`'s press waits until the thing pressed is on top at the point pressed (`elementFromPoint`).
+    Counterexample `walk.pause_two`: a menu button that opens on its second press.
+- **The same pattern, not yet held:** these harnesses press at an element's box and do not ask whether it is on top:
+  answer, dialogue_check, first_minute, flight_cost, frame_idle, furnish_play, load_probe, load_score, map_shot,
+  seek_play, talk_end_probe, telemetry_story_check, title_inplace, title_menu, travel_shot, walk_review. Five ask once
+  (opening_audio, purse_play, radio_check, shift_play, ux_flow) and two ask in their own way (story_play, walk_play). The
+  next step is one shared press for every harness (a module in `tools/`) and a static check that a harness taps through
+  it.
+
+### L41 A wrapper of a shared hook takes it from the one before
+- **Cause:** three.js's `Material.prototype.onBeforeCompile` is one property. glcare.js's guard made it an accessor that fits
+  each program to the GPU's texture units (it keeps each material's own function, and hands three.js a wrapper that takes
+  away what a 16-unit GPU cannot link). lens.js, to see thin things near the lens past, made it an accessor of its own and
+  kept the materials' functions itself; glcare.js, finding an accessor where it looked for a function, gave up. Either
+  way round the fitting was gone: on a 16-unit GPU (Apple's, most phones') programs of 21 samplers fail to link.
+- **Bit:** gl on main at 023cd1a1 (train-3, December 2026): `sampler_probe` "NOT LINKED, 21 samplers", `gl_error_probe`
+  "failed 5". The A/B: fd552a3a passes; 023cd1a1 fails; 023cd1a1 with the vendored three of fd552a3a fails as well.
+  gl plays only on main's full tier, and no branch's run had played it.
+- **Enforced by:** each wrapper is laid over the one below it (lens.js reads the accessor already there and hands a material's
+  function down to it; glcare.js fits around an accessor's function when it finds one), static `obc_compose`
+  (`tools/obc_compose_check.py`, counterexample `static.obc_compose`), and gl played on a branch when a change adds or
+  takes away a sampler, defines that property, or touches three.js as vendored or glcare.js (`tools/check.sh`'s router).
+
+### L42 A harness that waits for the world on the wall's clock gives up before a slow machine's world gets there
+- **Cause:** a harness stepped the game (`g.frame(dt)`) until something happened in it (a walk come to rest, a talk ended,
+  the crossing's walk lit, a car arrived) and gave up after so many seconds of the wall. A runner about three times slower
+  than a session's machine plays the same seconds of the world in three times the wall's, and gave up first: the check
+  failed on nothing, and passed again on the next run.
+- **Bit:** commissions_play's walk (the lens turned on a red crossing 324 times), bar_play's and shift_play's doors, purse_play's
+  rest (the empty offer at a door, ride3 and walk4 on train-3, December 2026); the same wait in sitdown_play, stage_play and
+  pastime_play, eighteen more waits of locals_play, walk_play, secrets_play and others; and the waits that watch the world without
+  stepping it, for the walk's arrival or a shot to end: furnish_play read the room's button under the arrival (flat on a phone),
+  and fourteen more (story_play's lift shot, home_play, the stills' harnesses).
+- **Enforced by:** static `world_clock` (`tools/world_clock_check.py`): a waitForFunction or a loop bounded by the wall that
+  steps the world, or watches it (`.arriving()`, `cine.active`), must be bounded in the world's seconds too (`tools/world_wait.js`: `worldWait`, `worldFor`, the game's
+  clock and what the harness stepped), the wall only a guard against a world that stopped. A wait for loading is the wall's,
+  rightly, and says so (`wall-clock:` and the reason). A wait that ends unmet says the world's time and the wall's, and what
+  the world was still doing. Counterexamples: `static.world_clock`, `static.world_clock_watch`.

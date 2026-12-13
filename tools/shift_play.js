@@ -16,6 +16,8 @@
 // STILLS=1: stills of the beats in out/. SPEED (default 3): the shift's own clock run faster, its waits and walks.
 //   xvfb-run -a node tools/shift_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
+const { worldWait } = require('./world_wait');
+const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
 const [,, out = '/tmp/shift-play', size = '1440x900', hour = '21:40'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
@@ -69,7 +71,7 @@ const ok = m => console.log('ok  ', m);
   await G(async () => { const K = window.__game.pastimes.konbini; for (let i = 0; i < 200 && !K.ext; i++) { window.__game.frame(0.05); await new Promise(q => setTimeout(q, 80)); } });
   const ex = await G(() => { const e = window.__game.pastimes.konbini.ext; return e && { staff: e.staff, at: e.at, n: e.n, d: e.d, z: e.z }; });
   if (!ex) { fail('the shop\'s front is not built near its site'); await b.close(); process.exit(1); }
-  await p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 });
+  await worldWait(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, { seconds: 90, why: REST_WHY }).then(r => { if (!r.met) throw new Error(`the walk never came to rest in ${r.s} s of the world's time (${r.wall} s of the wall): ${r.why}`); });
   await goTo(ex.staff[0] + ex.n[0] * 4 + ex.d[0] * 1.5, ex.staff[1] + ex.n[1] * 4 + ex.d[1] * 1.5, Math.atan2(-ex.n[0], -ex.n[1]) - 0.3); await quiet(); await frames(40); await still('0-staff-door');
   await goTo(ex.staff[0] + ex.n[0] * 1.0, ex.staff[1] + ex.n[1] * 1.0, Math.atan2(-ex.n[0], -ex.n[1]));
   const offer = await G(async () => { const g = window.__game; let a = null; for (let i = 0; i < 120 && !((a = g.currentAction()) && /shift|夜班|夜勤/i.test(a.text) && !g.cine.active); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); } return a ? a.text : null; });

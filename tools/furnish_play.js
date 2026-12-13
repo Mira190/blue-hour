@@ -19,6 +19,7 @@
 // STILLS=1: the arranging view and the furnished room from the door and the window, at the hour given and at night.
 //   xvfb-run -a node tools/furnish_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const fs = require('fs');
 const [,, out = '/tmp/furnish-play', size = '1440x900', hour = '17:20'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
@@ -121,7 +122,7 @@ const ok = m => console.log('ok  ', m);
   // ---- "Arrange the room": offered, and taken as a player takes it
   // (once the walk's arrival and its first call have let go, as a player waits for them: the button is put away under
   // them, and asked before, on a slow runner it was not yet shown, flat on 390x844 at f24a75c7)
-  await p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => {});
+  await worldFor(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => {});
   const alt = await G(() => { const g = window.__game, a = g.home().alt(); for (let i = 0; i < 4; i++) g.frame(0.05); const el = document.querySelector('#gp-alt'), r = el && el.getBoundingClientRect(); return { a: a && a.text, shown: el && !el.hidden && getComputedStyle(el).display !== 'none' && r.width > 0 && el.textContent }; }); // (seen, not only unhidden: the walk hides a second button that is not its own)
   if (!alt.a || !alt.shown || !/Arrange/.test(alt.shown)) fail(`"Arrange the room" not offered in the room (${JSON.stringify(alt)})`); else ok(`offered: ${alt.shown.trim()}`);
   if (phone) await p.tap('#gp-alt'); else await p.keyboard.press('KeyI');

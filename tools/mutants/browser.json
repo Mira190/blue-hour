@@ -738,6 +738,38 @@
   "expect": "FAIL arm"
  },
  {
+  "name": "roads.stray_pair",
+  "check": "roads",
+  "why": "a walker between two cars standing side by side at a scramble's line looks for a way round only every 22.5 degrees, each a little off the cars' own and into one of them: it stood in arm 4's lane 40 s, train-4's roads on a runner (stray_clear, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "D.push([fx, fy], [-fx, -fy]);",
+    "new": "void fx; void fy;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "for i in 1 2; do ONLY='4 pair' xvfb-run -a node tools/stray_clear.js; done",
+  "expect": "FAIL arm 4 between the two cars"
+ },
+ {
+  "name": "roads.stray_car",
+  "check": "roads",
+  "why": "a walker in the Scramble's road beside a standing car given any way off, through the car: pressed against its box it walked on the spot and the car stood for it, the northern arm's runners' fault (stray_clear, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, 0.3, false) : carsOn(x0, y0, ox, oy, q.z))",
+    "new": "!(pass ? false : carsOn(x0, y0, ox, oy, q.z))"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "ONLY='4 car' xvfb-run -a node tools/stray_clear.js",
+  "expect": "its way off through a standing car"
+ },
+ {
   "name": "story.continue_film",
   "check": "story",
   "part": "story2",
@@ -865,6 +897,22 @@
   "expect": "the build stood [0-9.]+ s on a download"
  },
  {
+  "name": "roads.walk_crawl",
+  "check": "roads",
+  "why": "a car's count across a box summed from its speed again: lost part way it begins at 0, and the car is put back at its way's start, 1.6 m off its way out of the Scramble by arm 2 on a runner (walk_crawl, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "const d = acrossAt(A, E, line, s);",
+    "new": "const d = null;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "MV='3>2' xvfb-run -a node tools/walk_crawl.js 801 2",
+  "expect": "FAIL 801 3>2, its count across lost"
+ },
+ {
   "name": "roads.box_full",
   "check": "roads",
   "why": "no room asked of a way out at the stop line: cars let into 800's box with the 7.6 m before 803's red full stand in it, the gridlock family (box_full, December 2026)",
@@ -938,6 +986,21 @@
   "timeout": 1500,
   "run": "xvfb-run -a node tools/title_path.js",
   "expect": "footways walked against the walls before"
+ },
+ {
+  "name": "mem.play_hitch",
+  "check": "mem",
+  "why": "hitches after Play (600 ms of the main thread every 10th frame): the minute's hitches over twice its median frame are counted against a budget (the minute after Play, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    glEarly(); // (the context's error asked before this frame's draws, once the last frame's are done: glCheck)",
+    "new": "    glEarly(); // (the context's error asked before this frame's draws, once the last frame's are done: glCheck)\n    if (playing && (frame.k = (frame.k || 0) + 1) % 10 === 0) { const t9 = performance.now(); while (performance.now() - t9 < 600) { /* a hitch */ } }"
+   }
+  ],
+  "timeout": 1500,
+  "run": "HITCH=2 LONG_MAX=90 xvfb-run -a node tools/play_minute.js",
+  "expect": "in the minute after Play"
  },
  {
   "name": "ride5.held_press",
@@ -1088,6 +1151,164 @@
     "file": "web/game/story.css",
     "old": "  --halo-small: 0 0 1px rgb(4, 8, 18), ",
     "new": "  --halo-small: none; --halo-off: 0 0 1px rgb(4, 8, 18), "
+   }
+  ]
+ },
+ {
+  "name": "guide.phone_blind",
+  "check": "guide",
+  "part": "guide5",
+  "why": "a phone's page lets go of its ground's arrays even for a check's rays: the phone's lead cannot measure his feet on what is drawn",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "      if (!(LEAN && game) || KEEPGEO || !g || !g.attributes.position || !g.attributes.position.count) return g;",
+    "new": "      if (!(LEAN && game) || !g || !g.attributes.position || !g.attributes.position.count) return g;"
+   }
+  ]
+ },
+ {
+  "name": "pursuit.nudge",
+  "check": "pursuit",
+  "why": "every touch of the pursued counted as a ram: a stood car pushed onto a stood bicycle at no speed among them, the people crossing at the Scramble's line pushing it (main's runs 1933 and 1950)",
+  "edits": [
+   {
+    "file": "web/game/pursuit.js",
+    "old": "      if (close >= 1) o.touchT = ctx.clock();",
+    "new": "      o.touchT = ctx.clock();"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "STILLS=0 ONLY=nudge xvfb-run -a node tools/pursuit_play.js /tmp/pursuit-nudge 390x844 night clear",
+  "expect": "a nudge: your car stood pressed against the held cyclist at no speed ended it lost:rammed"
+ },
+ {
+  "name": "roads.bus_lane_off",
+  "check": "roads",
+  "why": "a bus in a lane that does not go its line's way given its lane's way: off its line onto the back streets west of Mark City (main's roads, run 1950, December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/bus_lane_hold.js shibuya 3",
+  "expect": "FAIL bus_lane_hold",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (!c.bus || !net.busLines || !(c.bl >= 0)) return alts;",
+    "new": "      if (true) return alts;"
+   }
+  ]
+ },
+ {
+  "name": "roads.berth_empty",
+  "check": "roads",
+  "why": "the west exit's bus pool left to the buses that happen to come round to it: empty most of the time, the buses laying over on the street west of it (December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:20"
+  },
+  "run": "xvfb-run -a node tools/berth_play.js shibuya 6",
+  "expect": "FAIL berth_play",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (c.bus && berths.length) {",
+    "new": "      if (false && c.bus && berths.length) {"
+   }
+  ]
+ },
+ {
+  "name": "roads.berth_hold_kept",
+  "check": "roads",
+  "why": "a berth's hold kept by car.berth alone: a bus sent elsewhere by busKeeps held it empty until it left the street (train-4, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:20"
+  },
+  "run": "xvfb-run -a node tools/berth_play.js shibuya 6",
+  "expect": "FAIL berth_play: a berth's hold",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "return !r || r.car === car || !bound(r.car, line); };",
+    "new": "return !r || r.car === car || (r.car.line !== line && r.car.berth !== line); };"
+   }
+  ]
+ },
+ {
+  "name": "budget.goto_floor",
+  "check": "budget",
+  "part": "budget1",
+  "why": "a beat's place reached by setting x and y alone, the height of the place before kept: the player under the paving there until the page eases them up, as many frames as a runner's slow page takes (budget1 on main's 023cd1a1, 107 frames at Hachiko's bed)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "PHONE": "1",
+   "DPR": "3",
+   "TIER": "low",
+   "FROM": "1",
+   "UPTO": "2",
+   "STILLS": "0",
+   "DRAW": "1000"
+  },
+  "run": "xvfb-run -a node tools/story_play.js /tmp/goto-mutant 390x844",
+  "expect": "goTo put you",
+  "edits": [
+   {
+    "file": "tools/story_play.js",
+    "old": "else if (g.nav && g.nav.floorAt) { const f = g.nav.floorAt(pl.x, pl.y, Math.max(pl.z, g.nav.terrain(pl.x, pl.y)) + 0.5); if (f) pl.z = f.z; } pl.h = Math.atan2(-dx, -dy);",
+    "new": "pl.h = Math.atan2(-dx, -dy);"
+   }
+  ]
+ },
+ {
+  "name": "roads.wait_in_road",
+  "check": "roads",
+  "why": "the crowd's road test from the nearest piece's line alone: a hole mid-Scramble gave a place to wait for the walk in the drawn carriageway, a car crossing 4>3 stood for the one waiting and the walk for the car, a 134 s cycle on a runner (junction_flow, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "road: standRoad, walk: () => juncti",
+    "new": "road: onRoad, walk: () => juncti"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "GAME_TIME=17:57 CHECK=1 xvfb-run -a node tools/junction_flow.js shibuya 6 372,-1010",
+  "expect": "a place to wait for the walk in the drawn carriageway"
+ },
+ {
+  "name": "mem.late_buffers",
+  "check": "mem",
+  "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "      await settle(renderer, slice, scene, camera, target, lights);\n",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/late_buffers.js",
+  "expect": "in its own render, on the frame"
+ },
+ {
+  "name": "story.legible_finished",
+  "check": "story",
+  "part": "story1",
+  "why": "a fade that has run its course measured at its fullest: the chip, gone before frame 4's print came up, laid back over the print's pale card at 2.9:1",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/legible.js /tmp/legible-mutant tools/legible_fixture/desk",
+  "expect": "#g-story-chip on paving",
+  "edits": [
+   {
+    "file": "tools/legible.js",
+    "old": "              if (T.endTime !== Infinity && a.currentTime != null && a.currentTime >= T.endTime - 1) continue;\n",
+    "new": ""
    }
   ]
  },

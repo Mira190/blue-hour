@@ -25,6 +25,7 @@ const [,, out = '/tmp/headlamp', size = '1440x900', list = '[{}]'] = process.arg
   const snap = async name => { try { await p.waitForTimeout(2500); await p.screenshot({ path: `${out}/${name}.png`, timeout: 120000 }); console.log('still', name); } catch (e) { console.log(`(no still ${name})`); } };
   const t0 = Date.now();
   let onFoot = false, done = false;
+  // (wall-clock: the whole run's guard, LIMIT)
   while (!done && Date.now() - t0 < (+process.env.LIMIT || 1500) * 1000) {
     const s = await p.evaluate(() => { const g = window.__game, r = g.ride(), st = g.story.state, d = document.getElementById('gd'); return { dlg: !!(d && !d.hidden), phase: st.phase, beat: st.beat, mode: g.player.mode, ride: r ? { phase: r.phase, v: r.drv.st.v, gap: r.drv.st.gap, block: !!(r.drv.st.block && r.drv.st.block.h != null) } : null }; });
     if (s.phase === 'dressed') { await p.keyboard.press('KeyQ'); await p.waitForTimeout(800); continue; }

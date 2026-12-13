@@ -5,7 +5,19 @@
 'use strict';
 window.OEHud = (function () {
   const $ = s => document.querySelector(s);
-  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  // a style variable's value, read once a frame: the minimap asked the page for its colours at every icon and line, each ask
+  // a style recalculation where the frame had written to the page, 4 s of the minute after Play on a phone's profile
+  // (tools/play_minute.js); a change of the page's colours is seen the frame after
+  const cssMemo = new Map();
+  let cssClear = false;
+  const css = name => {
+    let v = cssMemo.get(name);
+    if (v === undefined) {
+      v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); cssMemo.set(name, v);
+      if (!cssClear) { cssClear = true; requestAnimationFrame(() => { cssMemo.clear(); cssClear = false; }); }
+    }
+    return v;
+  };
 
   // ------------------------------------------------------------ base map, 1 px = 2 m
   // edge: the drive area's corners (game.bounds.ground, bounds.js), or none: the map past it shaded, as an open world greys

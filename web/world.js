@@ -1112,7 +1112,7 @@ vec3 steepRock(vec3 c, float k) {
     // and the land past it (farland.js, far.*), but for ?far=off, to compare
     const farLoad = farOn ? OEFarLand.load(D.DATA) : Promise.resolve(null);
     // and what stands on it: the towers past the frame, Tokyo Tower and the Skytree (farcity.js), but for ?farcity=off
-    const farCityLoad = farOn && window.OEFarCity && new URLSearchParams(location.search).get('farcity') !== 'off' ? OEFarCity.load(D.DATA, 'assets/') : Promise.resolve(null);
+    const farCityLoad = farOn && window.OEFarCity && new URLSearchParams(location.search).get('farcity') !== 'off' ? OEFarCity.load(D.DATA, 'assets/', small) : Promise.resolve(null);
     // inland water at its own level (inland.js, scene.json "inland"): the terrain levelled to the channels' banks
     // and lowered under the ponds, in place, before anything stands on it
     let IN = null;
@@ -1577,8 +1577,10 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     // (and what made it is kept, remake(): after a lost context the arrays are made again from what the page still holds,
     // sent, and let go of again, so that a phone's context is restored in place rather than the page loaded again)
     const regen = [];
+    // (?keepgeo=1: a check that casts its rays at what a phone draws keeps the arrays, the picture the same: tools/guide_way.js)
+    const KEEPGEO = /[?&]keepgeo=1/.test(location.search);
     const shed = (g, remake = null) => {
-      if (!(LEAN && game) || !g || !g.attributes.position || !g.attributes.position.count) return g;
+      if (!(LEAN && game) || KEEPGEO || !g || !g.attributes.position || !g.attributes.position.count) return g;
       if (!g.userData.bounds) { g.computeBoundingSphere(); g.computeBoundingBox(); } // (a chunk keeps its own: chunkGeo)
       const go = function () { this.array = null; };
       for (const a of Object.values(g.attributes)) a.onUpload(go);
@@ -2075,7 +2077,7 @@ float inH(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453
       if (!added) { if (window.OEVis) OEVis.ungate(m); return; }
       still(m);
       if (window.OEVis) OEVis.gate(m, true);
-      if (!LEAN) return;
+      if (!LEAN || /[?&]keepgeo=1/.test(location.search)) return; // (?keepgeo=1, a check's rays: shed above)
       for (const a of Object.values(m.geometry.attributes)) a.onUpload(letGo);
       m.geometry.index.onUpload(letGo);
     };
@@ -3939,6 +3941,42 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // the scene is drawn into (the programs' variant: call it once compile() is done, so nothing compiles).
   // Objects hidden now are left for their first draw.
   const LAYER = 31, bufSent = new WeakSet(), noop = () => {};
+  // (a slice's programs made, linked and first read before it is rendered, off the frame: the slice is rendered with the gate
+  // open (it must send every mesh's buffers), so a mesh whose material had no program, or one still linking or not yet read,
+  // was compiled, waited for and read inside that one render. uploadBuffers takes every visible mesh not yet sent, not only
+  // the late model's: the purse's machines and the cars made since the loader were among a hero level's 368, and a slice of
+  // 4 MB took 6 to 9 s on the runners where a slice whose programs were ready took 10 ms (ride3's "walk never came to rest",
+  // December 2026). So each material of the slice is compiled for the slice's target and lights (as the gate's make() does)
+  // and the slice waits on the poll until every program is linked and read: SETTLE_MS at most, as the gate holds a draw)
+  const SETTLE_MS = 10000, bufStats = { slices: 0, made: 0, unread: 0, waited: 0 };
+  // (compiled in one call for the slice: three.js's compile gathers the scene's lights on every call, so the slice's objects,
+  // one for each material, are handed to it as the children of a stand-in it walks but does not own; with the slice's
+  // layer, lights and target, so that the variant made is the one its render draws)
+  async function settle(renderer, slice, scene, camera, target, lights) {
+    const props = renderer.properties, t0 = performance.now(), one = new Map();
+    for (const o of slice) for (const m of [].concat(o.material)) if (m && !one.has(m)) one.set(m, o);
+    const rt = renderer.getRenderTarget(), mask = camera.layers.mask, by = new THREE.Object3D();
+    by.children = [...new Set(one.values())];
+    try {
+      for (const l of lights) l.layers.enable(LAYER);
+      camera.layers.set(LAYER);
+      renderer.setRenderTarget(target);
+      renderer.compile(by, camera, scene);
+    } catch (e) { /* made in its slice instead */ }
+    finally { by.children = []; renderer.setRenderTarget(rt); camera.layers.mask = mask; for (const l of lights) l.layers.disable(LAYER); }
+    for (;;) {
+      let wait = false;
+      for (const m of one.keys()) {
+        const mp = props.get(m);
+        for (const p of mp.programs ? mp.programs.values() : []) if (p && p.program && !firstDone.has(p)) { wait = true; if (ready(p)) readSoon(p); }
+      }
+      if (!wait || performance.now() - t0 > SETTLE_MS) break;
+      await sleep(POLL_MS);
+    }
+    bufStats.waited += performance.now() - t0;
+  }
+  // (what a slice still made or read inside its render, for the log and tools/late_buffers.js)
+  const unreadIn = (renderer, slice) => { let k = 0; const seen = new Set(); for (const o of slice) for (const m of [].concat(o.material)) { const mp = m && renderer.properties.get(m); for (const p of mp && mp.programs ? mp.programs.values() : []) if (p && p.program && !seen.has(p)) { seen.add(p); if (!firstDone.has(p)) k++; } } return k; };
   const DRAWS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'];
   // late: a model come after the loader's own set (a hero level, game.js sendBuffers): its line in the log says so,
   // and the loader's line stays what the loader sent, whenever a late model happens to arrive (issue 159).
@@ -3967,7 +4005,9 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       const slice = [];
       let sb = 0;
       while (i < objs.length && (sb < budget || !slice.length)) { const o = objs[i++], n = bytes(o), k = nameOf(o); sb += n; by.set(k, (by.get(k) || 0) + n); slice.push(o); }
+      await settle(renderer, slice, scene, camera, target, lights);
       await caughtUp(renderer); // (sent behind queued compiles, the uploads wait for them: uploadSliced)
+      const pn = renderer.info.programs ? renderer.info.programs.length : 0, un = unreadIn(renderer, slice);
       const s0 = performance.now(), sm = renderer.shadowMap, keep = { render: sm.render, own: Object.prototype.hasOwnProperty.call(sm, 'render'), clear: renderer.autoClear, bg: scene.isScene ? scene.background : null, rt: renderer.getRenderTarget(), mask: camera.layers.mask };
       const was = slice.map(o => o.frustumCulled), gl = renderer.getContext(), draws = DRAWS.filter(k => gl[k]);
       try {
@@ -3993,7 +4033,8 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         for (const k of draws) delete gl[k];
         slice.forEach((o, k) => { o.layers.disable(LAYER); o.frustumCulled = was[k]; });
       }
-      const dt = performance.now() - s0;
+      const dt = performance.now() - s0, made = (renderer.info.programs ? renderer.info.programs.length : 0) - pn;
+      bufStats.slices++; bufStats.made += Math.max(0, made); bufStats.unread += un; if (made > 0 || un > 0) log.push(`(made ${Math.max(0, made)}, read ${un})`);
       slices++; longest = Math.max(longest, dt); total += sb; log.push(`${(sb / 1048576).toFixed(1)}/${Math.round(dt)}`);
       if (progress) try { progress(Math.min(1, i / Math.max(1, objs.length))); } catch (e) { /* the caller's */ } // (the loader's bar: game.js warmTo)
       // (the next slice's size from this one's rate: about SLICE_MS of uploads a slice)
@@ -4295,5 +4336,21 @@ if (dot(vRailT, vRailT) > 0.25) { vec3 oeT = normalize(vRailT), oeV = normalize(
   // opening will show (the city's light show, which its evening reaches in the opening's first seconds) says so with
   // userData.warmFirst, and is in the first set too
   const shown = o => { for (let x = o; x; x = x.parent) if (!x.visible && !x.userData.warmFirst) return false; return true; };
-  return { load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
+  // A turn of the main thread of its own, a frame each: what a model that has just come in makes of it (the cars' near models
+  // laid over the far ones, your parked car, the trains' stock) waited on one promise, and ran in one task when it came, a
+  // second of one frame on a phone's profile in the minute after Play (tools/play_minute.js). turn() resolves after a frame
+  // has been drawn and no other turn has been given in it; the work goes after it (ownTurn().then(() => build())), one a frame
+  // in the order asked
+  const turns = [];
+  let turning = false;
+  function ownTurn() {
+    return new Promise(res => {
+      turns.push(res);
+      if (turning) return;
+      turning = true;
+      const next = () => requestAnimationFrame(() => setTimeout(() => { const r = turns.shift(); if (r) r(); if (turns.length) next(); else turning = false; }, 0));
+      next();
+    });
+  }
+  return { turn: ownTurn, load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, bufStats, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
 })();

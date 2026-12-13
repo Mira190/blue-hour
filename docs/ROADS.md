@@ -289,6 +289,31 @@ unchanged (801, the Scramble, and its neighbours are met before the split pieces
 pieces are what the terminals' ways make now; a piece of its with the same ends is kept as `road_fit.py` and
 `bus_lines.py` left it).
 
+The west exit's pool (December 2026). North of Mark City, inside Jingu-dori's loop in front of Hachiko, the buses lay
+over in a pool laid out in paint (`cities/shibuya/terminal_paint.json`, docs/RAIL.md): the photograph has buses standing
+in its bays, and in the game they stood on the street west of it, the pool empty. Its berths are the spaces the
+painted bay lines part (`pipeline/traced.py` `berths`: between the two lines and one beyond each, each cut to the
+outline's inside 1.4 m from it and kept where it is longer than a bus; the west one is 9 m inside the traced outline and
+is left out, so two). The hero level paints the lines from the same module, so the buses stand between the lines it
+draws. `bus_ways.py` lays each as a piece of its own (`by`: 1, one way down the buses' axis, `bs`: where along it a bus's
+nose stands): driven into off the street round the pool's head on a circle, the widest of 8 to 5.5 m that leaves 8 m of
+the berth straight after it and turns 60 to 140 degrees (on each straight of the street, the point a circle of that
+radius runs tangent onto the berth's line from is a linear equation's root, so a second run finds the cut the first
+made; off the arc at its nearest point a bus turned a right angle in 4 m, and from the junction below the arc it was a
+hairpin of 4 m), and left onto the terminal's own way out across the pool's mouth, cut there before it is laid. A
+berth belongs to the terminal whose way it leaves by. Shibuya: two berths, swings of 6.2 and 6.0 m off the pool's head.
+In the game (`junctions.js` choose, `actors.js`): a bus at its line's first few pieces or its last, at a junction with a
+free berth, takes it three times in four; a bus made where the traffic makes its buses out of sight takes a free berth
+in range first; in a berth it draws up with its nose at `bs` and stands 2.5 to 8 minutes, then takes up a line where the
+berth comes out. Few buses come round to the pool (only the lines out of Mark City pass its head): with a minute or
+three of layover and only arrivals, the berths were full a twelfth of the time. `tools/berth_play.js` (the `roads`
+check) plays it as a player meets it: three minutes 150 m off facing away, then six watching from Hachiko; it fails
+where no bus stands in a berth, the berths are under half full as the player comes, a corner stands over half a metre
+past the painted line, two buses share a berth, a bus stands on a minute after its layover, or a berth's hold is kept
+by a bus that no longer goes to it. Its average over the watch is reported, not held: no bus drives in while the pool is
+watched from 28 m (none in 36 samples; an arrival made 125 m out waits in the junctions south of Mark City, issue 324),
+so the average is the luck of how long the two made there stand, 39 to 68 %, and a bar of 40 % on it failed train-4.
+
 ### The drives (`pipeline/road_routes.py`, `pipeline/bounds.py`)
 
 The plan's check held that every place a drive is asked to can be reached from every other, anywhere on the map.
@@ -1043,6 +1068,22 @@ apart): main 4.4% of car-steps over 0.5 m off, the farthest 1.8 m (1995's 3>1, 1
 It is in the `roads` check (2% and 1.2 m at most). The widening of `driven()` at one-way mouths (branch `pole-hold`) is
 not needed for this. `tools/mv_trace.js` follows one movement's cars step by step across their box.
 
+Then box_way failed once on a runner (train-3, December 2026), and never in 12 plays here of main and of the train: a car
+out of the Scramble by arm 2 (3>2) 1.6 m off its way, with 20 m counted across (`c.boxD`) where it had crossed some 40, its
+place across still the way's start (lo 0). Its reason was "walk", caught in the box as the walk came on, so
+`tools/walk_crawl.js` stages that: a car part way across the Scramble's box on each movement, and the walk put on there
+and then. Every movement crawls out on its way, 0.3 m off at most. The crawl was not the fault; the count was. `c.boxD`
+was summed from the car's speed. It ran on while the car stood, 1.3 m in 27 s held in the box, and lost part way (null
+for a step) it began again at 0. On the arm's own piece the count is read again from where the car stands, so a loss
+there heals; on the exit's piece, still in the box, the car is put back at its way's start and eased across the
+rest of the way that much behind. Staged once on the exit's piece, with the walk on, main's car was 1.77 m off at the
+same place as the runner's. The count is now read from where the car is: the way's pieces before the one it is on and
+how far along that one (`acrossAt`, as `wayLen` counts the way). The staged loss is 0.17 m off. Read off the way's own
+points instead (the first try), a turn's inner side was read short and the car put 0.6 to 0.74 m off it at junction 1997
+in two plays of three, where main had none. What lost the count on the runner was not seen; read from where the car is, any loss is made good at the
+next step. walk_crawl is in the roads check, each movement once with the count kept and once lost; its counterexample
+`roads.walk_crawl` sums the count again.
+
 **The line and the stop line by 109 (251).** The street from the north to 109's fork (game.json piece 1664; the issue's
 1650 before the pieces were numbered again) had two faults, both from the survey's ground against the map's line:
 - the line ran 1.0 m from the surveyed east kerb with a building 1.7 m to its west. `pipeline/road_fit.py` moves a line
@@ -1216,6 +1257,45 @@ Off the road in 2.5 to 5.5 s in each case.
 The flow check's limit is now on the case's bound, not on chance: no walker of the Scramble's own off the walk in its
 road for more than `STRAY_RUN` seconds at a stretch. The total is still printed. `stray_clear` runs in the
 roads target. Its counterexample `roads.stray_shuffle` puts the shuffle back.
+
+Then the northern arm failed on the runners in three plays of five and never in eight plays here (34 s off the road, a
+car standing for it 18 s). The runners' trace placed the car: the walker had been set down against its back. Four
+faults in the way off, all about a car standing beside the walker:
+- A way was looked at every eighth of its length, so a car's corner within the first metre was missed. The way from
+  behind the car to the kerb grazed the corner, and the step's own gate (never a step deeper into a car's box) held it
+  there, walking on the spot.
+- A way counted as through a car wherever it lay within the room kept from one. Standing within that room already, as
+  anyone beside a car does, the walker had no way at all, and the second pass took any way, through the car itself.
+  The runners' T367.2,-975.1 and T375.5,-1015.9 were two such ways.
+- The fallback to a crossing's kerb judged the way to the kerb's middle and then sent the walker to a place to wait
+  behind it (`toGate`), whose way can run another line, past the car.
+- With none of these free, it took the nearest kerb anyway, through the car.
+
+The two held each other because the walker's way ran into the car: it pressed against the car's box, and the car stood
+for the person before it. Now a way is looked at every 0.4 m, and only a way deeper into a car's room than where the
+walker stands is a way through it. The last pass still refuses a way through a car's box as the step keeps it. With no
+straight way, the walker first takes a step of 1.5 or 3 m clear of the cars toward a place from which a pavement is
+reached, and looks again from there. The fallback judges the way it gives. With nothing free, the walker stands and
+looks again in half a second, as the traffic moves.
+
+So the walker gives way, by going round the car. Neither waits on the other any more: the car's own rule (after 3 s it
+asks the walker to give, `give`, and after 5 s it edges on) now meets a walker whose way leads away from it.
+
+`stray_clear` now also sets a walker down round the first car standing at each in-arm's line, at each eighth of a
+turn, 0.6 m off its box. The arm's light is held red, so the car stands for its own reason, and the walk is kept off.
+It fails a case whose way off runs through a standing car's box, as well as one not off the road in time. Before the
+fix the northern arm failed 5 of 8 of these in a run, one of them the runners' fault itself (40 s on the spot behind the car). The western arm (1) is not
+judged: no car came to stand at its line in two minutes of red. Its counterexample `roads.stray_car` gives the last
+pass any way again.
+
+Then train-4 on a runner left one standing in arm 4's lane 40 s, between the two cars first at its line, one in each
+lane, the kerb's rail beside them. With no straight way off (the rail one side, a car on each other), the step round
+the cars looked only every 22.5 degrees, each up to 11 degrees off the cars' heading, and every step of 1.5 or 3 m ran
+into one of them, so none was taken and the walker stood. The step round now also goes along each standing car near,
+ahead and back. `stray_clear` sets one down between the two cars standing first at each two-lane in-arm's line (the
+red held until both have come, up to four minutes; not judged if they don't). Before the fix it stood 40 s in each of
+two plays where the cars came, as on the runner; since, off in 6.25 to 7.25 s. Its counterexample `roads.stray_pair`
+takes the cars' own ways out of the step round.
 
 ## A box only for a car its way out holds (December 2026)
 

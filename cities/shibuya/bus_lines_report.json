@@ -34,7 +34,7 @@
    "to": "",
    "by": "京王バス",
    "track_m": 1102,
-   "on_pieces_m": 1018,
+   "on_pieces_m": 1031,
    "stretches": 1
   },
   {
@@ -43,7 +43,7 @@
    "to": "",
    "by": "京王バス",
    "track_m": 1689,
-   "on_pieces_m": 1605,
+   "on_pieces_m": 1618,
    "stretches": 1
   },
   {
@@ -52,7 +52,7 @@
    "to": "中野駅南口",
    "by": "京王バス",
    "track_m": 1790,
-   "on_pieces_m": 1890,
+   "on_pieces_m": 1877,
    "stretches": 1
   },
   {
@@ -79,7 +79,7 @@
    "to": "",
    "by": "京王バス;東京都交通局",
    "track_m": 1420,
-   "on_pieces_m": 1336,
+   "on_pieces_m": 1349,
    "stretches": 1
   },
   {
@@ -268,7 +268,7 @@
    "to": "田園調布駅",
    "by": "東急バス",
    "track_m": 1265,
-   "on_pieces_m": 1308,
+   "on_pieces_m": 1295,
    "stretches": 1
   },
   {
@@ -448,7 +448,7 @@
    "to": "渋谷駅ハチ公口",
    "by": "渋谷区コミュニティバス",
    "track_m": 1712,
-   "on_pieces_m": 1654,
+   "on_pieces_m": 1667,
    "stretches": 1
   },
   {
