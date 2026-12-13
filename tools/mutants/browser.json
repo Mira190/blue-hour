@@ -808,6 +808,22 @@
   "expect": "the build stood [0-9.]+ s on a download"
  },
  {
+  "name": "roads.wait_in_road",
+  "check": "roads",
+  "why": "the crowd's road test from the nearest piece's line alone: a hole mid-Scramble gave a place to wait for the walk in the drawn carriageway, a car crossing 4>3 stood for the one waiting and the walk for the car, a 134 s cycle on a runner (junction_flow, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "onRoad = (x, y) => { if (nav.carriageway && nav.carriageway(x, y)) return true; const q",
+    "new": "onRoad = (x, y) => { const q"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "GAME_TIME=17:57 CHECK=1 xvfb-run -a node tools/junction_flow.js shibuya 6 372,-1010",
+  "expect": "a place to wait for the walk in the drawn carriageway"
+ },
+ {
   "name": "roads.box_full",
   "check": "roads",
   "why": "no room asked of a way out at the stop line: cars let into 800's box with the 7.6 m before 803's red full stand in it, the gridlock family (box_full, December 2026)",
