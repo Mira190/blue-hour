@@ -199,6 +199,9 @@
   };
   boot.preLeft = function () { return Object.keys(pre); }; // (what was asked for ahead and not yet taken: tools/first_load.js)
   boot.preload = function (paths, n, now) { // (now: asked for at once, not after the map's packs: the packs themselves)
+    // (and what is asked for ahead of the page, the title's files, at a low priority: the build's own fetches, a picture it
+    // stands waiting on (the sea and the land beyond the map), go first on the one connection HTTP/2 shares; the far trees'
+    // 1.5 MB asked ahead took the bandwidth and the build stood 1.8 s on the farland's pictures, a phone's title over HTTP/2)
     var q = paths.slice(), live = 0, STALL = (window.OE_NET || {}).stall_ms || 20000;
     var body = function (r) { // (the body, given up when no byte comes for STALL ms: the page then asks for it itself)
       if (!r.ok) return { res: r };
@@ -219,7 +222,7 @@
         var u = q.shift();
         if (pre[u] || !waiting[u]) continue;
         delete waiting[u]; live++;
-        pre[u] = net(u, { credentials: 'same-origin' }).then(body).then(function (x) { if (x.buf) { stats.got++; stats.kb += Math.round(x.buf.byteLength / 1024); } return x; }, function (err) { return { err: err }; })
+        pre[u] = net(u, { credentials: 'same-origin', priority: now ? 'auto' : 'low' }).then(body).then(function (x) { if (x.buf) { stats.got++; stats.kb += Math.round(x.buf.byteLength / 1024); } return x; }, function (err) { return { err: err }; })
           .then(function (x) { live--; next(); return x; });
       }
     };

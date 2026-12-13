@@ -28,7 +28,7 @@ window.OEClouds = (function () {
   let baked = null, asked = false;
   const fetchBaked = () => {
     if (asked) return; asked = true;
-    try { if (typeof document === 'object' && typeof fetch === 'function') fetch('assets/sky/clouds.bin').then(r => (r.ok ? r.arrayBuffer() : null)).then(b => { if (b && b.byteLength === N * N * 4) baked = new Uint8Array(b); }).catch(() => {}); } catch (e) { /* made here */ }
+    try { if (typeof document === 'object' && typeof fetch === 'function') fetch('assets/sky/clouds.bin', { priority: 'low' }).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => { if (b && b.byteLength === N * N * 4) baked = new Uint8Array(b); }).catch(() => {}); } catch (e) { /* made here */ }
   };
 
   // the noise, tileable: lattices of gradients and of feature points, each of period P
