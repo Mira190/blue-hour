@@ -217,7 +217,7 @@ window.OEGameCarDrive = function (g) {
   // your car's model comes after the game can be played (issue 335): parked where it was to be as soon as it has
   // come, fetched then (afterPlayable) or at once when asked for later
   const sprayCars = [];
-  const parkLater = () => g.vlib.loadCars().then(() => {
+  const parkLater = () => g.vlib.loadCars().then(() => OEWorld.turn()).then(() => { // (in a frame's turn of its own, not beside the cars' upgrade: world.js turn)
     const p = g.parkWait; g.parkWait = null;
     if (!(p && g.vlib.carsFull) || g.myCar) return;
     parkMyCar(p);

@@ -496,7 +496,7 @@ const vec2 PF_S[${PF.length}] = vec2[${PF.length}](${B});`).replace('#include <e
     if (!THREE.GLTFLoader || !THREE.BufferGeometryUtils) return (libP = Promise.resolve(null));
     const info = fetch(base + 'railstock.json').then(r => r.json());
     const glb = new Promise((res, rej) => new THREE.GLTFLoader().load(base + 'railstock.glb', res, null, rej));
-    libP = Promise.all([info, glb]).then(([info, gltf]) => {
+    libP = Promise.all([info, glb]).then(() => (window.OEWorld && OEWorld.turn ? OEWorld.turn() : null)).then(() => Promise.all([info, glb])).then(([info, gltf]) => { // (in a frame's turn of its own: world.js turn)
       gltf.scene.updateMatrixWorld(true);
       const nodes = {};
       for (const node of gltf.scene.children) {

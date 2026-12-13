@@ -4641,7 +4641,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // step's; the far models stand in a few seconds longer.
   let lateOn = null;
   // the cars' near models, fetched and laid over the far ones once (afterPlayable, or sooner where the story sends a car)
-  function carsNow() { return carsNow.p || (carsNow.p = vlib.loadCars().then(g => { if (g && vlib.carsFull && cars.upgrade) cars.upgrade(g); })); }
+  function carsNow() { return carsNow.p || (carsNow.p = vlib.loadCars().then(g => (g && vlib.carsFull && cars.upgrade ? OEWorld.turn().then(() => cars.upgrade(g)) : null))); } // (in a frame's turn of its own: world.js turn)
   function afterPlayable() {
     if (lateOn) return lateOn;
     if (levelFirst()) return (lateOn = afterLevel().then(() => { lateOn = null; return afterPlayable(); })); // (the level first, above)
@@ -4810,6 +4810,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   function frame(now) {
     if (!running) return;
     if (care.lost) { last = now; requestAnimationFrame(frame); return; } // the game holds still until the picture is back
+    glEarly(); // (the context's error asked before this frame's draws, once the last frame's are done: glCheck)
     gov.raf(now);
     if (awayHold(now)) { requestAnimationFrame(frame); return; } // (nobody looking: a frame now and then, above)
     if (!awayCapped && !gov.due(now)) { requestAnimationFrame(frame); return; } // (the frame-rate cap on a faster display: this frame is not drawn)
@@ -7250,8 +7251,29 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }
     if (now - glAsked < 3000 && framesDrawn !== 0) return;
     if (framesDrawn !== 0 && OEWorld.compiling && OEWorld.compiling()) return; // (not while shaders compile behind the title: getError waits for them all; asked once they are done)
+    // (after the first frame, not asked here behind this frame's draws: getError waits until the GPU has done everything
+    // sent before it, a frame's whole draw, every three seconds; 15 s of the minute after Play on a phone's profile,
+    // tools/play_minute.js. A fence is set after this frame, and the error is asked at the start of a frame once the fence
+    // says the frame before is done (glEarly), when nothing is left to wait for. A fence still unsignalled at the next
+    // frame's end is set again after that one; asked as before if none has come back in 15 s)
+    if (framesDrawn !== 0 && gl.fenceSync && now - glAsked < 15000) {
+      if (glFence) gl.deleteSync(glFence);
+      glFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      return;
+    }
     glAsked = now;
-    const e = gl.getError();
+    glError(gl, gl.getError());
+  }
+  let glFence = null;
+  function glEarly() {
+    if (!glFence) return;
+    const gl = renderer.getContext();
+    if (gl.getSyncParameter(glFence, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+    gl.deleteSync(glFence); glFence = null;
+    glAsked = performance.now();
+    glError(gl, gl.getError());
+  }
+  function glError(gl, e) {
     if (!e || e === gl.CONTEXT_LOST_WEBGL) return;
     if (Wd.shadowRedraw) Wd.shadowRedraw();
     if (glTold) return;

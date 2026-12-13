@@ -827,12 +827,15 @@ window.OERoute = (function () {
         for (let k = CS[c]; k < CS[c + 1]; k++) { const j = CI[k], d = Math.hypot(SP[3 * j] - x, SP[3 * j + 1] - y); if (d < r) fn(j, d); }
       }
     }
-    // length of edge e's points from index k0 to k1
+    // length of edge e's points from index k0 to k1: from the edge's running lengths, made once for its points (an edge's
+    // points are replaced, never moved, so they key their own). Summed point by point from the edge's start for each point
+    // near a loose end, it was the square of an edge's points, 0.7 s of a phone's first second after Play (tools/play_minute.js)
+    const cumOf = new WeakMap();
     function along(e, k0, k1) {
       const P = EP[e];
-      let s = 0;
-      for (let k = Math.min(k0, k1) + 1; k <= Math.max(k0, k1); k++) s += Math.hypot(P[3 * k] - P[3 * k - 3], P[3 * k + 1] - P[3 * k - 2]);
-      return s;
+      let c = cumOf.get(P);
+      if (!c) { const n = P.length / 3; c = new Float64Array(n); for (let k = 1; k < n; k++) c[k] = c[k - 1] + Math.hypot(P[3 * k] - P[3 * k - 3], P[3 * k + 1] - P[3 * k - 2]); cumOf.set(P, c); }
+      return Math.abs(c[Math.max(k0, k1)] - c[Math.min(k0, k1)]);
     }
     const lastOf = e => EP[e].length / 3 - 1;
     // each edge's way along the moving escalators it runs on (EO): a stretch with the steps one way only, one that
