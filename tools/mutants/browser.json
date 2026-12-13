@@ -411,6 +411,23 @@
   ]
  },
  {
+  "name": "walk.pause_two",
+  "check": "walk",
+  "part": "walk2",
+  "why": "the street's menu button opens the pause on its second press only: the pause from the street is one press (docs/UX.md); held by tools/ux_flow.js, whose press waits for the button to be on top where it is pressed (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "    menuBtn.addEventListener('click', e => { e.stopPropagation(); if (ctx.menu) ctx.menu(); });",
+    "new": "    menuBtn.addEventListener('click', e => { e.stopPropagation(); if (ctx.menu && (menuBtn.n = (menuBtn.n || 0) + 1) > 1) ctx.menu(); });"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "SCREENS=touch xvfb-run -a node tools/ux_flow.js /tmp/ux-mutant",
+  "expect": "pause: not open after"
+ },
+ {
   "name": "guide.float",
   "check": "guide",
   "part": "guide4",

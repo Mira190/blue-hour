@@ -63,7 +63,10 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
       // (a press as the hand makes it: a key, a click, or a tap where the thing is on the screen)
       const hit = async sel => {
         // (waited for, up to 60 s: on a busy runner a screen that a press opens can take its time to come in, run on chip-face's walk1)
-        await p.waitForFunction(sel => [...document.querySelectorAll(sel)].some(x => x.offsetParent && !x.closest('[hidden]')), sel, { timeout: 60000, polling: 250 }).catch(() => {});
+        // (and on top where it is pressed, as the eye finds it: the way in's veil, held while the level comes in (game.js
+        // holdForLevel), lies over the street's buttons and takes the tap, and a press made under it was counted as one
+        // that did not open the pause, when the warm-up came a few seconds sooner, December 2026)
+        await p.waitForFunction(sel => [...document.querySelectorAll(sel)].some(x => { if (!x.offsetParent || x.closest('[hidden]')) return false; const b = x.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!t && (t === x || x.contains(t)); }), sel, { timeout: 60000, polling: 250 }).catch(() => {});
         const r = await p.evaluate(sel => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel);
         if (!r) { miss = `${sel} not on the screen at press ${n}`; return false; } // (the way in may have begun already: judged by done, below)
         if (touch) await p.touchscreen.tap(r.x, r.y); else await p.mouse.click(r.x, r.y);
