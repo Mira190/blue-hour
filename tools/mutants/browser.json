@@ -1166,5 +1166,21 @@
   "timeout": 1500,
   "run": "STILLS=0 ONLY=nudge xvfb-run -a node tools/pursuit_play.js /tmp/pursuit-nudge 390x844 night clear",
   "expect": "a nudge: your car stood pressed against the held cyclist at no speed ended it lost:rammed"
+ },
+ {
+  "name": "roads.bus_lane_off",
+  "check": "roads",
+  "why": "a bus in a lane that does not go its line's way given its lane's way: off its line onto the back streets west of Mark City (main's roads, run 1950, December 2026)",
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/bus_lane_hold.js shibuya 3",
+  "expect": "FAIL bus_lane_hold",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (!c.bus || !net.busLines || !(c.bl >= 0)) return alts;",
+    "new": "      if (true) return alts;"
+   }
+  ]
  }
 ]

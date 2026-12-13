@@ -650,7 +650,8 @@
     "OEJunctions": [
      "RANK",
      "create",
-     "lineOn"
+     "lineOn",
+     "stepOn"
     ],
     "OETrains": [
      "create"
