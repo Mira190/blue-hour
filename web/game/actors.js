@@ -4265,6 +4265,17 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // from one junction's box over the whole piece to the next, where it had its turn there before it let go of the first
     // one's, and came into a one-lane piece at a second lane's place, 4.7 m off the road's line, its body over the kerb
     // and stood at the signal pole there: Shibuya's piece 4271 between junction 1978 and the Scramble, every cycle, #224
+    // how far across its box a car at s on line is along its movement's way, from its arm's stop line (m): the pieces of the
+    // way before the one it is on, and how far along that one from the end it came in by, as wayLen counts the way (null: not
+    // on the way's pieces). Summed from its speed instead, the count ran on while it stood (1.3 m in 27 s held in the
+    // Scramble's box), and a count lost part way (null for a step) began again at 0, the car put back at its way's start: on a
+    // runner one came out of the Scramble by its arm 2 1.6 m off its way with 20 m counted of some 40 crossed, box_way. Read
+    // off the way's own points instead, a turn's inner side was read short and the car put 0.7 m off it, at junction 1997
+    function acrossAt(A, E, line, s) {
+      let t = A.back;
+      for (const [li, end] of E.steps) { if (li === line) return t + (end === 0 ? s : net.L[li].len - s); t += net.L[li].len; }
+      return null;
+    }
     function inBoxOf(mv, line, s) {
       if (JN.inner(line)) return true;
       for (const q of [mv.a, mv.e && mv.e.m]) if (q && q.line === line) { const d = q.end ? net.L[line].len - s : s; return d < (q.back || 0) + 1; }
@@ -5247,7 +5258,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           // part way was counted back from the start of its way and came out of junction 1995 1.8 m off it)
           const A = c.mv.a, E = c.mv.e, la = net.L[A.line];
           if (line === A.line && dir === (A.end ? 1 : -1)) c.boxD = A.back - (A.end ? la.len - s : s);
-          else c.boxD = (c.boxD ?? 0) + Math.abs(c.v) * dt;
+          else { const d = acrossAt(A, E, line, s); c.boxD = d != null ? d : (c.boxD ?? 0) + Math.abs(c.v) * dt; }
           wayLo = JN.wayOff(A, E, c.ln || 0, Math.min(1, Math.max(0, c.boxD / Math.max(1, JN.wayLen(A, E))))) - LANE * side;
         }
         else c.boxD = null;
