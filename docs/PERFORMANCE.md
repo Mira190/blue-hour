@@ -4106,11 +4106,14 @@ The other suspects, each checked against the evidence:
 - **The upload queue** (`world.js` `upload`, crowd-stream-261) runs in idle slots, so its tasks are named `world.js`,
   never `game.js:frame`. Its biggest slot here was 8 MB. That is not this.
 - **The upload queue on a slow page** (issue 327). A slot comes once a frame and was held to a 60 Hz frame's share (UP_MS,
-  the texel budget), one picture a slot for all but the urged: on a page making a frame a second that is a picture a second,
-  and SHIBUYA SKY's roof, arrived at with 135 pictures waiting, kept its nine visitors undrawn for minutes on a machine four
-  times slower. A slot's budget now grows with the time since the last, up to eight times, and the hero level's pictures go
-  by it as the urged do; among the urged the one asked for last goes first, and `lib.urge` asks again every 2 s while
-  someone waits (the visitors urge too). `tools/sky_busy.js` (in `mem`) holds the roof to 90 s at four times slower: 47 s.
+  the texel budget), one picture a slot unless the next in order was urged: on a page making a frame a second that is a
+  picture a second, and SHIBUYA SKY's roof, arrived at with 135 of its pictures waiting, kept its nine visitors undrawn for
+  minutes on a machine four times slower. Each slot now sends the next picture in the queue's order (a hero level's, one a
+  slot as before: sent by the budget, a level came ready whole at once and the story's Play drew nine programs new to the
+  screen in a frame), then the urged characters' pictures by its budget whatever class stands first, and that budget grows
+  with the time since the last slot, up to eight times. Among the urged the one asked for last goes first, and `lib.urge`
+  asks again every 2 s while someone waits (the visitors urge too). `tools/sky_busy.js` (in `mem`) holds the roof to 90 s
+  at four times slower: 24.5 s here, and the story's Play at most five new programs in a frame, as before.
 - **`people.js` `warmDress`** compiles through `compile()` and is never inside a frame.
 - **The guide's route build** took slices of 250 to 280 ms behind the title on a session's machine, named `route.js`.
   It is not the players' frames. A slice grows only when its rest comes back late behind a long frame, so with the stalls
