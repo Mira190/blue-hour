@@ -6,8 +6,11 @@
 // by the western line, a car stood behind one 55 s), strolling to the kerb of that arm, and must be out of the carriageway
 // (the crowd's own test, crowd.crossings.road) within CLEAR_S of the world's seconds. The actors.js rule it holds: off the
 // walk, a walker out on the road is sent to the nearest pavement and goes through the press at a crosser's pace.
+// And one set down round the first car standing at each in-arm's line, at each eighth of a turn, the arm held red and the
+// walk kept off: off in time, and never on a way off through a standing car's box (on the runners one sent through the car
+// it stood behind walked on the spot against it, the car standing for it; docs/ROADS.md).
 //   python3 -m http.server 8800 --directory web &
-//   xvfb-run -a node tools/stray_clear.js [junction=801]       (CLEAR_S=25)
+//   xvfb-run -a node tools/stray_clear.js [junction=801]       (CLEAR_S=25; ONLY='4 car' one arm's kind; RING=0,4 bearings)
 const { chromium } = require('playwright');
 const { startPlay } = require('./start_play');
 const { pinClock } = require('./pin_clock');
