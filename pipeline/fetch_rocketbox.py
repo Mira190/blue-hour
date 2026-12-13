@@ -96,9 +96,21 @@ def npc_cast(listing):
                                          "tags": [t for t in m.group(3).split("_") if t],
                                          "sex": "f" if "Female" in m.group(1) else "m", "clips": set(), "cities": set()})
             spec["cities"].add(city)
-    # the reef and alpine sites' people: every 'R_...' the viewer's scripts name, with the clip beside it if any
-    for path in sorted(glob.glob(os.path.join(ROOT, "web", "reef", "*.js")) + glob.glob(os.path.join(ROOT, "web", "reef", "game", "*.js"))):
-        for m2 in re.finditer(r"""['"](R_[A-Za-z0-9_]+)['"](?:\s*,\s*clip:\s*['"](\w+)['"])?""", open(path, encoding="utf8").read()):
+    # ... and every other place a city's game names one (the walk's stories: an incident's passer-by), and the people the
+    # game's scripts make by name (web/game: the regulars of locals.js, a street moment's stranger, the konbini's clerk),
+    # with the clip beside it if any. Until December 2026 this read the reef's scripts, gone with the archive, and not
+    # these: their models were built once by hand, never again, and a full build would have removed them
+    for path in sorted(glob.glob(os.path.join(ROOT, "cities", "*", "city.json"))):
+        g = json.dumps((json.load(open(path, encoding="utf8")).get("game") or {}))
+        for cid in sorted(set(re.findall(r'"character": "(R_[A-Za-z0-9_]+)"', g)) - set(cast)):
+            m = NPC_ID.match(cid)
+            if not m or m.group(1) not in by_name or (m.group(2) and m.group(2) not in by_code):
+                raise SystemExit(f"{os.path.relpath(path, ROOT)}: no Rocketbox avatar for {cid}")
+            cast[cid] = {"avatar": by_name[m.group(1)], "head": by_code[m.group(2)] if m.group(2) else None,
+                         "tags": [t for t in m.group(3).split("_") if t],
+                         "sex": "f" if "Female" in m.group(1) else "m", "clips": set(), "cities": {os.path.basename(os.path.dirname(path))}}
+    for path in script_people():
+        for m2 in re.finditer(r"""['"](R_(?!clips_)[A-Za-z0-9_]+)['"](?:\s*,\s*(?:look:\s*\{\s*)?clip:\s*['"](\w+)['"])?""", open(path, encoding="utf8").read()):
             cid = m2.group(1)
             m = NPC_ID.match(cid)
             if not m or m.group(1) not in by_name or (m.group(2) and m.group(2) not in by_code):
@@ -106,7 +118,7 @@ def npc_cast(listing):
             spec = cast.setdefault(cid, {"avatar": by_name[m.group(1)], "head": by_code[m.group(2)] if m.group(2) else None,
                                          "tags": [t for t in m.group(3).split("_") if t],
                                          "sex": "f" if "Female" in m.group(1) else "m", "clips": set(), "cities": set()})
-            spec["cities"].add("reef")
+            spec["cities"].add("shibuya")
             if m2.group(2):
                 spec["clips"].add(m2.group(2))
     return cast
@@ -124,14 +136,28 @@ def face_cast():
         out.update(re.findall(r'"character": "(R_[A-Za-z0-9_]+)"', story))
         talk = set(re.findall(r'"npc": "(\w+)"', story))
         walk = os.path.join(ROOT, "web", "data", os.path.basename(os.path.dirname(path)), "game.json")
+        # (and every way the walk gives someone words: its people's parts, its free stories' givers, a shot's subject; the
+        # city.json's walk as well as game.json's, one of which may be older. Until December 2026 a giver, a street moment's
+        # NPC and the locals were not read, and ten who speak had faces without shapes: Nagi, Saki, Aoi, Ren..., issue 321's
+        # review)
+        ws = [json.dumps(game.get("walk") or {})]
         if os.path.exists(walk):
-            w = json.dumps(json.load(open(walk, encoding="utf8")).get("walk") or {})
-            talk.update(re.findall(r'"(?:npc|by|who)": "(\w+)"', w))
+            ws.append(json.dumps(json.load(open(walk, encoding="utf8")).get("walk") or {}))
+        for w in ws:
+            talk.update(re.findall(r'"(?:npc|by|who|giver|shot)": "(\w+)"', w))
         for n in game.get("npcs", []):
             cid = (n.get("look") or {}).get("character", "")
-            if n.get("id") in talk and cid.startswith("R_"):
+            if (n.get("id") in talk or n.get("event") or n.get("idle")) and cid.startswith("R_"):   # (a street moment or idle lines: words)
                 out.add(cid)
+    # the people the game's scripts make by name: each is made to talk (the regulars, a street moment's stranger, the clerk)
+    for path in script_people():
+        out.update(re.findall(r"""['"](R_(?!clips_)[A-Za-z0-9_]+)['"]""", open(path, encoding="utf8").read()))
     return out
+
+
+def script_people():
+    """The game's scripts (web/game/*.js), whose 'R_...' names are people made by name."""
+    return sorted(glob.glob(os.path.join(ROOT, "web", "game", "*.js")))
 
 
 def main():

@@ -101,6 +101,48 @@ face generated from a photograph of anyone.
 software renderer here can't judge skin, nor the timing of a blink on screen); the mouths from the recordings, after
 issue 11.
 
+## The talks as a whole (December 2026)
+
+A review of the walk's and the story's talks found that ten who speak had no face at all: Saki, Rie, Haru and Mr Kuze
+(the regulars), Nagi, Aoi, Ren, Chloe, Sam and the second Haru (the walk's people), and the strangers of the street's
+moments (`happen.js`) and the konbini. Their heads were the crowd's: no shapes, so no blink, no mouth, eyes fixed in a
+stare. **The cause** was the list of faces (`pipeline/fetch_rocketbox.py` `face_cast`), which read speakers from the
+story and from the walk by the keys `npc`, `by` and `who` only, and never read the regulars' script, a story's giver, a
+person with idle lines or a street moment; and the list of models (`npc_cast`), which read the reef's scripts (gone with
+the archive) instead of the game's, so the regulars' and strangers' models had been built once by hand and a full build
+would have deleted them. Both now read every place a person is named: the city's whole game and every script under
+`web/game/`, and every one of those people with words gets a face. Held by static `people` (`tools/people_contract.py`:
+each who speaks has a model with the face's shapes; counterexample `static.people_faces`).
+
+**What a Rocketbox person carries**, read from the built models' joints: eye bones (`Bip01 LEye`, `REye`), lid bones
+(`LEyeBlinkTop`, `LEyeBlinkBottom` and the right's), a jaw (`Bip01 MJaw`), a tongue, the mouth's corners and lower lip,
+and three brow bones a side, on every avatar, crowd included; and, in Microsoft's `*_facial.fbx` beside each avatar,
+HeadBox's 176 blendshapes (above). So a head without shapes can still blink and open its jaw by bone: a cheaper face for
+the crowd, if one of them is ever to speak at a distance, without the shapes' memory.
+
+**Surveyed for the rest of a talk** (performances and the camera), what was taken and the licences:
+
+| Work | Licence | Taken |
+|---|---|---|
+| A mouth from the text, not from phonemes: TalkingHead's text-to-viseme rules (met4citizen) are per language (English, Finnish, ...) | MIT | Not the rules: a phoneme model of English is wrong for kana and hanzi, and the page speaks three languages. The jaw opens a syllable at a time as the line is typed, shaped by the vowel only where the script writes one (Latin vowels, kana), open-and-shut for hanzi, and shut at punctuation (`face.js`, as above) |
+| Cassell, Vilhjalmsson and Bickmore, "BEAT: the Behavior Expression Animation Toolkit" (SIGGRAPH 2001) | (a paper) | Behaviour timed to the text: a beat gesture on the new information of a long line, brows with emphasis, gaze away at a turn's start and back at its end |
+| Maatman, Gratch and Marsella, "Natural behavior of a listening agent" (IVA 2005); the backchannel literature | (a paper) | The listener nods at the speaker's pauses (a comma, a stop) and shifts weight now and then, never on every pause |
+| Ruhland et al., "A Review of Eye Gaze in Virtual Agents, Social Robotics and HCI" (Eurographics STAR 2014); Itti, Dhavale and Pighin (2003) | (papers) | Saccade sizes and rates, the head following a large gaze shift, blink with a big saccade (in `face.js` since issue 12) |
+| SmartBody and BML (USC ICT) | LGPL / open | The vocabulary (a gesture's stroke on a word, a nod, a gaze shift), not the code: it is a C++ engine, not a browser one |
+| He, Cohen and Salesin, "The Virtual Cinematographer" (SIGGRAPH 1996); Arijon, *Grammar of the Film Language* (1976) | (a paper, a book) | Conversation as idioms: an establishing two-shot, then singles and over-the-shoulder shots, the 180 degree line kept, a cut at a change of speaker, a closer single for the line that turns the talk (`talkcam.js`, issue 15) |
+
+**What landed with it.** A listener nods at the speaker's pauses (a comma, a stop), with a chance of under a half and
+never twice inside two seconds; a speaker's head beats once on a line over 60 characters, at its first capital or kana
+word past the first third (`face.js`, the head's pitch laid over the clip and taken off before the mixer, as the eyes
+are; the listener is given the line it hears, `game.js` `faceChoose` `heard`). The walk's check holds a talk's face to
+it: at Taro's talk on the roof, `tools/talk_mouth.js` (from `tools/walk_play.js`, walk4) fails if no face is chosen as
+speaking, if the mouth does not open while the line is typed or is not shut half a second after, if the lids do not
+close once in eight seconds, or if the head or the eyes move with time held (counterexamples `walk.mouth_still`,
+`walk.mouth_after`, `walk.no_blink`). `tools/talk_face_shot.js` takes stills of Saki's and Taro's faces through a line: before (top row of each, Saki without a face) and after, `docs/images/talk-faces.jpg`.
+
+**Not adopted.** Audio-driven lip sync (Rhubarb, wawa-lipsync, Oculus' visemes) waits for the voices (issue 11); a
+learned gesture model (Gesticulator, the GENEA challenge's systems) needs speech audio and a GPU on the server.
+
 ## The order of the work
 
 1. The script for the booth from the episodes, and its translation (no money spent until the owner says).

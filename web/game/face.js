@@ -154,9 +154,14 @@ window.OEFace = (function () {
       gy: 0, gp: 0, ty: 0, tp: 0, offY: 0, offP: 0, nextSac: 0.3 + rnd(), away: 0,
       mood: {}, want: {}, line: '', syl: 0, sylRate: 4.6, sylAmp: 0.5, open: 0, vowel: 'aa', pp: 0, accent: 0, typedWas: 0,
       shapes: new Float32Array(SHAPES.length), active: false,
+      nod: -1, nodAmp: 0, nodCool: 0, heard: '', heardAt: 0, beat: -1, beatAmp: 0, beatLine: '',
     };
+    // the head's own pose laid over the clip (a listener's nod, a speaker's beat): kept as the clip left it, put back
+    // before the mixer, laid again after (AGENTS.md, "A pose laid over an animation")
+    const hd = headB ? { raw: new T.Quaternion(), laid: new T.Quaternion(), has: false } : null;
     function before() {
       for (const e of eyes) if (e.has && e.b.quaternion.equals(e.laid)) e.b.quaternion.copy(e.raw);
+      if (hd && hd.has && headB.quaternion.equals(hd.laid)) headB.quaternion.copy(hd.raw);
     }
     function setShapes(w) {
       for (let m = 0; m < meshes.length; m++) {
@@ -177,6 +182,8 @@ window.OEFace = (function () {
     function rest() {
       st.shapes.fill(0); setShapes(st.shapes);
       for (const e of eyes) { if (e.has && e.b.quaternion.equals(e.laid)) e.b.quaternion.copy(e.raw); e.has = false; }
+      if (hd) { if (hd.has && headB.quaternion.equals(hd.laid)) headB.quaternion.copy(hd.raw); hd.has = false; }
+      st.nod = st.beat = -1;
       if (st.active) live(false);
       st.active = false;
     }
@@ -255,6 +262,42 @@ window.OEFace = (function () {
           if (!st.double && rnd() < 0.12) { st.double = true; st.blinkT = -1; st.nextBlink = 0.12; }
           else { st.double = false; st.nextBlink = 2 + rnd() * 4; }
         }
+      }
+      // ---- the head: a listener nods at the speaker's pauses, now and then and never twice running (the backchannel:
+      // Maatman, Gratch and Marsella 2005); a speaker's head beats once on a long line, on its first stressed word past
+      // its first third (BEAT, Cassell et al. 2001). docs/VOICES.md, "The talks as a whole"
+      const heard = o.listen && o.heard && o.heard.text ? o.heard : null;
+      st.nodCool -= dt;
+      if (heard) {
+        if (heard.text !== st.heard) { st.heard = heard.text; st.heardAt = 0; }
+        const to = Math.min(heard.text.length, Math.floor(heard.at));
+        for (; st.heardAt < to; st.heardAt++) {
+          if (/[.,;:!?。、！？…]/.test(heard.text[st.heardAt]) && st.nod < 0 && st.nodCool <= 0 && rnd() < 0.45) {
+            st.nod = 0; st.nodAmp = (4 + rnd() * 4) * DEG; st.nodCool = 2.2 + rnd() * 2;
+          }
+        }
+      } else st.heard = '';
+      if (line && line.text.length > 60 && line.text !== st.beatLine) {
+        const at = Math.floor(line.at);
+        if (at > line.text.length / 3 && /\s/.test(line.text[at - 1] || '') && /[A-Z\u3040-\u30ff\u4e00-\u9fff]/.test(line.text[at] || '')) {
+          st.beatLine = line.text; st.beat = 0; st.beatAmp = (3 + rnd() * 3) * DEG;
+        } else if (at >= line.text.length - 1) st.beatLine = line.text; // (no such word: none on this line)
+      }
+      let pitch = 0;
+      if (st.nod >= 0) { st.nod += dt; const t = st.nod; pitch += st.nodAmp * (t < 0.16 ? Math.sin(t / 0.16 * Math.PI / 2) : t < 0.6 ? 0.5 + 0.5 * Math.cos((t - 0.16) / 0.44 * Math.PI) : 0); if (t >= 0.6) st.nod = -1; }
+      if (st.beat >= 0) { st.beat += dt; const t = st.beat; pitch += st.beatAmp * (t < 0.12 ? t / 0.12 : t < 0.42 ? 1 - (t - 0.12) / 0.3 : 0); if (t >= 0.42) st.beat = -1; }
+      if (hd && head) {
+        // (a turn laid last frame and not taken off, as in a frame the mixer did not run: off first, so that nothing
+        // builds on the frame before)
+        if (hd.has && headB.quaternion.equals(hd.laid)) headB.quaternion.copy(hd.raw);
+        hd.raw.copy(headB.quaternion);
+        if (pitch > 1e-4) {
+          // (down about the head's own right: its ahead and up as the bind pose gives them)
+          const r = new T.Vector3().crossVectors(head.up, head.fwd).normalize();
+          q1.setFromAxisAngle(r, pitch);
+          headB.quaternion.multiply(q1); headB.updateMatrixWorld(true);
+          hd.laid.copy(headB.quaternion); hd.has = true;
+        } else hd.has = false;
       }
       // ---- the shapes, set whole
       const w = st.shapes, m = st.mood, open = st.open;

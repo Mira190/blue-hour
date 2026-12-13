@@ -1767,9 +1767,26 @@
     "tags": [],
     "height_m": 1.729,
     "triangles": 8640,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
-     "paris"
-    ]
+     "shibuya"
+    ],
+    "mask": 0.0604
    },
    "R_Business_Female_03": {
     "file": "R_Business_Female_03.glb",
@@ -1911,6 +1928,22 @@
     "tags": [],
     "height_m": 1.818,
     "triangles": 7810,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
      "shibuya"
     ],
@@ -2049,9 +2082,26 @@
     ],
     "height_m": 1.739,
     "triangles": 8732,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
-     "reef"
-    ]
+     "shibuya"
+    ],
+    "mask": 0.0684
    },
    "R_Female_Adult_02": {
     "file": "R_Female_Adult_02.glb",
@@ -2116,12 +2166,26 @@
     "tags": [],
     "height_m": 1.762,
     "triangles": 9284,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
-     "paris",
-     "queenstown",
-     "reef",
-     "shinagawa"
-    ]
+     "shibuya"
+    ],
+    "mask": 0.0837
    },
    "R_Female_Adult_04_f003": {
     "file": "R_Female_Adult_04_f003.glb",
@@ -2203,6 +2267,22 @@
     "tags": [],
     "height_m": 1.743,
     "triangles": 7510,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
      "shibuya"
     ],
@@ -2218,9 +2298,26 @@
     ],
     "height_m": 1.735,
     "triangles": 8276,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
-     "paris"
-    ]
+     "shibuya"
+    ],
+    "mask": 0.1608
    },
    "R_Female_Adult_09_f011_grey_handbag": {
     "file": "R_Female_Adult_09_f011_grey_handbag.glb",
@@ -2348,10 +2445,26 @@
     ],
     "height_m": 1.739,
     "triangles": 8612,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
      "shibuya"
     ],
-    "mask": 0.1307
+    "mask": 0.1538
    },
    "R_Female_Adult_13_f016": {
     "file": "R_Female_Adult_13_f016.glb",
@@ -2390,6 +2503,22 @@
     "tags": [],
     "height_m": 1.743,
     "triangles": 8058,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
      "shibuya"
     ],
@@ -2430,18 +2559,26 @@
     "tags": [],
     "height_m": 1.733,
     "triangles": 8492,
-    "cities": [
-     "asakusa",
-     "higashiyama",
-     "kyoto",
-     "roppongi",
-     "shibuya",
-     "shinjuku",
-     "sydney",
-     "tetsugaku",
-     "tokyo"
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
     ],
-    "mask": 0.0821
+    "cities": [
+     "shibuya"
+    ],
+    "mask": 0.1036
    },
    "R_Female_Adult_17": {
     "file": "R_Female_Adult_17.glb",
@@ -2679,10 +2816,26 @@
     ],
     "height_m": 1.829,
     "triangles": 6952,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
      "shibuya"
     ],
-    "mask": 0.0611
+    "mask": 0.0758
    },
    "R_Male_Adult_08_m024": {
     "file": "R_Male_Adult_08_m024.glb",
@@ -2692,6 +2845,22 @@
     "tags": [],
     "height_m": 1.829,
     "triangles": 7254,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
      "shibuya"
     ],
@@ -2734,9 +2903,26 @@
     "tags": [],
     "height_m": 1.829,
     "triangles": 6732,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
-     "hong-kong"
-    ]
+     "shibuya"
+    ],
+    "mask": 0.0521
    },
    "R_Male_Adult_11": {
     "file": "R_Male_Adult_11.glb",
@@ -2836,9 +3022,26 @@
     ],
     "height_m": 1.821,
     "triangles": 7328,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
-     "hong-kong"
-    ]
+     "shibuya"
+    ],
+    "mask": 0.0545
    },
    "R_Male_Adult_14": {
     "file": "R_Male_Adult_14.glb",
@@ -2921,6 +3124,22 @@
     "tags": [],
     "height_m": 1.822,
     "triangles": 7236,
+    "face": [
+     "browDown",
+     "browInnerUp",
+     "browOuterUp",
+     "eyeBlink",
+     "eyeSquint",
+     "eyeWide",
+     "mouthFrown",
+     "mouthPress",
+     "mouthSmile",
+     "viseme_E",
+     "viseme_O",
+     "viseme_PP",
+     "viseme_U",
+     "viseme_aa"
+    ],
     "cities": [
      "shibuya"
     ],
@@ -3212,7 +3431,7 @@
     "shape_error": 0.0199
    },
    "R_Business_Male_03": {
-    "triangles": 1614,
+    "triangles": 1612,
     "coarse_triangles": 328,
     "height_m": 1.817,
     "wound_against": 0.0,
@@ -3226,14 +3445,14 @@
     "shape_error": 0.0199
    },
    "R_Female_Adult_01_khaki": {
-    "triangles": 1684,
+    "triangles": 1686,
     "coarse_triangles": 339,
     "height_m": 1.735,
     "wound_against": 0.0,
     "shape_error": 0.0199
    },
    "R_Female_Adult_04": {
-    "triangles": 2728,
+    "triangles": 2736,
     "coarse_triangles": 394,
     "height_m": 1.768,
     "wound_against": 0.0,

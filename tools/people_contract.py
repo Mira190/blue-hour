@@ -179,6 +179,25 @@ def main(a):
     for c in sorted(cast - set(N['characters']) - set(H['characters'])):
         if c.startswith(('R_', 'H_')):
             fails.append(f'{c} is cast by the map and is not in the index')
+    # everyone who speaks has a face that moves (face.js; docs/STORY.md "The talks"): the map's people with words (idle
+    # lines, a street moment, a part in the walk's stories), and the people the game's scripts make by name (web/game: the
+    # regulars of locals.js, a street moment's stranger, the clerk). Until December
+    # 2026 the builder's list of faces read the story's and the walk's speakers by two keys only, and ten who talk had a
+    # head that never moved its mouth or blinked: Saki, Rie, Nagi, Aoi, Ren...
+    words = set(re.findall(r'"(?:npc|by|who|giver|shot)": "(\\w+)"', json.dumps(city.get('walk') or {})))
+    speak = {(p.get('look') or {}).get('character', ''): p.get('id') for p in city.get('npcs', [])
+             if p.get('idle') or p.get('event') or p.get('id') in words}
+    for js in sorted(os.listdir(os.path.join(ROOT, 'web/game'))):   # (the people the game's scripts make by name, each to talk)
+        if js.endswith('.js'):
+            for cid in re.findall(r"""['"](R_(?!clips_)[A-Za-z0-9_]+)['"]""", open(os.path.join(ROOT, 'web/game', js), encoding='utf8').read()):
+                speak.setdefault(cid, f'{cid} of {js}')
+    for cid, who in sorted(speak.items()):
+        c = N['characters'].get(cid) or H['characters'].get(cid)
+        if not cid.startswith(('R_', 'H_')) or not c:
+            continue
+        g = header(f'{d}/{c.get("file")}')
+        if not isinstance(g, Exception) and not faced(g):
+            fails.append(f'{who} speaks, and {cid} has no mesh with the face\'s shapes (pipeline/fetch_rocketbox.py face_cast, then blender/build_people.py --npcs)')
     # the clip each of the map's people is cast with
     for p in city.get('npcs', []):
         look = p.get('look') or {}

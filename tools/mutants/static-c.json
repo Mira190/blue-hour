@@ -523,5 +523,17 @@
     "new": "localStorage.setItem('bh-onboard', '1');"
    }
   ]
+ },
+ {
+  "name": "static.people_faces",
+  "check": "static/people",
+  "why": "one who talks cast as a model with no face's shapes: Saki's mouth never moves and she never blinks (the faces' list read two keys only)",
+  "edits": [
+   {
+    "file": "web/game/locals.js",
+    "old": "character: 'R_Female_Adult_15_f013'",
+    "new": "character: 'R_Female_Adult_15'"
+   }
+  ]
  }
 ]

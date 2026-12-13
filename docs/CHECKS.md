@@ -86,7 +86,8 @@ settings: `FROM`, `UPTO`, `DRAW`) and at every talk shot asks whether the speake
 (`face-talk-NN-*.png`); on the first two-shot it holds time for five seconds of stills and fails if an eye bone or a shape
 moved at all (a pose laid over the clip that builds on the frame before winds round while time is held), then steps five
 seconds a thirtieth at a time and fails without a blink, without the mouth moving while the line is typed, or with the eyes
-more than 35 degrees off the head's ahead. `story_play.js` itself notes each line whose speaker's face does not move. Run
+more than 35 degrees off the head's ahead. `story_play.js` itself notes each line whose speaker's face does not move. The walk's check (walk4) measures Taro's face through a line of his talk on the roof (`tools/talk_mouth.js`: the mouth
+only while the words come, a blink in eight seconds, nothing moving with time held). Run
 when the faces, the speaking cast or the people's models change, on a desktop and a phone.
 
 The way in waits for the level the player stands in (`web/game/game.js` `holdForLevel`, issue 62): `tools/level_wait.js

@@ -1090,5 +1090,71 @@
     "new": "  --halo-small: none; --halo-off: 0 0 1px rgb(4, 8, 18), "
    }
   ]
+ },
+ {
+  "name": "walk.mouth_still",
+  "check": "walk",
+  "part": "walk4",
+  "why": "a speaker's mouth never opens while the line is typed: the face reads the line as never typed",
+  "serve": true,
+  "timeout": 2400,
+  "env": {
+   "WALK_PART": "3",
+   "STILLS": "0",
+   "DRAW": "20"
+  },
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "expect": "the mouth does not open while the line is typed",
+  "edits": [
+   {
+    "file": "web/game/face.js",
+    "old": "      const typing = !!line && line.at < line.text.length;",
+    "new": "      const typing = false;"
+   }
+  ]
+ },
+ {
+  "name": "walk.mouth_after",
+  "check": "walk",
+  "part": "walk4",
+  "why": "the mouth goes on moving after the line is all on the screen",
+  "serve": true,
+  "timeout": 2400,
+  "env": {
+   "WALK_PART": "3",
+   "STILLS": "0",
+   "DRAW": "20"
+  },
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "expect": "the mouth still moves with the line all on the screen",
+  "edits": [
+   {
+    "file": "web/game/face.js",
+    "old": "      } else st.open += (0 - st.open) * (1 - Math.exp(-dt / 0.08));",
+    "new": "      } else st.open += (0.3 - st.open) * (1 - Math.exp(-dt / 0.08));"
+   }
+  ]
+ },
+ {
+  "name": "walk.no_blink",
+  "check": "walk",
+  "part": "walk4",
+  "why": "a face that never blinks: nothing starts a blink, the timer's, a phrase's end or a big saccade",
+  "serve": true,
+  "timeout": 2400,
+  "env": {
+   "WALK_PART": "3",
+   "STILLS": "0",
+   "DRAW": "20"
+  },
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "expect": "no blink in",
+  "edits": [
+   {
+    "file": "web/game/face.js",
+    "old": "    function startBlink() { st.blinkT = 0; }",
+    "new": "    function startBlink() { }"
+   }
+  ]
  }
 ]

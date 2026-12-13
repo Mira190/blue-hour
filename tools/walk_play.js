@@ -1735,6 +1735,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       const T = taroShot, low = -1 + 2 * T.panel; // (the foot of the picture left over the words, in the frame's own -1 to 1)
       if (!T.front || Math.abs(T.x) > 0.92 || T.y > 0.92 || T.y < low || T.block || T.inWall) fail(`on the roof, Taro's talk: his head is not in the frame over the words (${JSON.stringify(T)})`);
       else ok(`on the roof, Taro's talk: his face in the frame at ${T.x}, ${T.y}, over the words (${T.kind})`);
+      // his face as he speaks: the mouth only while the words come, a blink, nothing moving with time held (tools/talk_mouth.js)
+      const M = await require('./talk_mouth').probe(p);
+      if (M.err.length) for (const e of M.err) fail(`on the roof, Taro's face: ${e}`);
+      else ok(`on the roof, Taro's face: ${M.note}`);
     }
     const taroAsked = await p.evaluate(() => {
       const g = window.__game, t = g.walkTalk(), n = g.npcs.find(q => q.id === 'taro');

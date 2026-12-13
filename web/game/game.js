@@ -5144,7 +5144,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const ln = dlg.line, sp = ln ? faceRigOf(ln.npc) : null;
     // (one the talk is with while nothing of theirs is typed, a question put as answers only: they look at the player and wait)
     const tk = !sp && talkCam && talkCam.talk && talkCam.talk.speaker, wait = tk ? faceRigOf(tk) : null;
-    const pEye = W(player.x, player.y, player.z + 1.55);
+    const pEye = W(player.x, player.y, player.z + 1.55), heard = ln ? { text: ln.text, at: ln.at } : null;
     let spEye = null;
     const near = [];
     const cand = (rig, x, y, z, eye, name, still, looks) => {
@@ -5153,14 +5153,14 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (rig === sp) { spEye = at; faceWho.set(rig, { name, look: pEye, line: { text: ln.text, at: ln.at }, talk: true, held: still }); return; }
       if (rig === wait) { spEye = at; faceWho.set(rig, { name, look: pEye, listen: true, talk: true, held: still }); return; }
       const d = at.distanceTo(camera.position);
-      if (d < FACE_R) near.push({ rig, d, o: { name, look: looks, listen: !!(sp && Math.hypot(x - player.x, y - player.y) < 6), held: still } });
+      if (d < FACE_R) near.push({ rig, d, o: { name, look: looks, listen: !!(sp && Math.hypot(x - player.x, y - player.y) < 6), heard: sp ? heard : null, held: still } });
     };
     for (const f of storyFigs) cand(f.rig, f.x, f.y, f.z, f.eye || 1.58, f.name, held && !f.ghost, f.want || f.ghost ? pEye : null);
     for (const n of npcs) if (!n.away) cand(n.rig, n.x, n.y, n.z, 1.58, n.name, held, n.rig.lookTarget || null);
     near.sort((a, b) => a.d - b.d);
     for (const c of near.slice(0, FACE_NEAR)) faceWho.set(c.rig, c.o);
     // (the player's own face in a talk, or with the camera close to it: from the chase view it is the back of a head)
-    if (player.rig.face && (spEye || W(player.x, player.y, player.z + 1.55).distanceTo(camera.position) < 3.5)) faceWho.set(player.rig, { name: 'Kagami', look: spEye || player.rig.lookTarget || null, listen: !!sp, held: false });
+    if (player.rig.face && (spEye || W(player.x, player.y, player.z + 1.55).distanceTo(camera.position) < 3.5)) faceWho.set(player.rig, { name: 'Kagami', look: spEye || player.rig.lookTarget || null, listen: !!sp, heard: sp ? heard : null, held: false }); // (heard: the line the listener nods at, face.js)
     // A face no longer chosen is put to rest here, not left to its rig's next animate (faceAfter): one whose rig is not
     // animated again (someone gone away, hidden, their frame over) kept its moving geometry and the shapes' texture
     // three.js makes for it, for good. A phone played from the title held 55 of them by frame 7 where one opened at
