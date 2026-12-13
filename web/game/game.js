@@ -5657,9 +5657,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       player.z += player.vz * dt;
       if (player.z <= floorZ) { player.z = floorZ; player.vz = 0; player.ground = true; }
     } else {
-      // steps and slopes, eased; but never more than 2 cm under the floor: eased up a rise at a frame's pace, the feet trailed
-      // 3 to 4 cm into the ground for a frame or two as you walked up it (frame 2's shoot, the clip probe's notes on a phone)
-      player.z = Math.max(player.z + (floorZ - player.z) * Math.min(1, dt * 18), floorZ - 0.02);
+      // steps and slopes: eased down onto a lower floor, never under the floor you stand on. Eased up a rise too, the feet
+      // trailed 3 to 4 cm into the ground for a frame or two as you walked up it (frame 2's shoot); held to 2 cm under, the
+      // walk's own roll of the toe (a centimetre or two under the root) still took the soles 4 cm into the ground at frame 3's
+      // approach and 3 at frame 4's Stop (the clip probe, which measures the soles' skin). The camera eases what this snaps
+      player.z = Math.max(player.z + (floorZ - player.z) * Math.min(1, dt * 18), floorZ);
       if (floorZ < player.z - 0.6) player.ground = false;
     }
     player.rig.animate(dt, player.ground ? player.speed : 0, player.ground ? 'ground' : 'air', clockT);
