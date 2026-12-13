@@ -32,6 +32,7 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
   if (process.env.TRACE) await p.evaluate(() => { window.__strayTrace = 1; });
   if (process.env.ONLY) await p.evaluate(v => { window.__only = v; }, process.env.ONLY);
   if (process.env.RING) await p.evaluate(v => { window.__ring = v; }, process.env.RING);
+  if (process.env.AT) await p.evaluate(v => { window.__at = v; }, process.env.AT);
   const r = await p.evaluate(async ([JID, CLEAR]) => {
     const TRACE = !!window.__strayTrace, g = window.__game, JN = g.junctions, C = g.crowd, road = C.crossings.road, L = g.roadNet.L, q = {};
     const j = JN.J.find(x => x.id === JID), pz = C.plazas.find(z => z.j === j);
@@ -95,6 +96,8 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
         if (gap < 0.6) { pz.walk = W0; JN.light = L0; out.push({ arm: label, skip: `no room between them (${gap.toFixed(2)} m)` }); continue; }
         x = (c1.x + c2.x) / 2; y = (c1.y + c2.y) / 2;
       }
+      // (AT=x,y: set down there instead, a runner's place to be played again)
+      if (window.__at && (kind === 'car' || kind === 'pair')) { const [ax, ay] = window.__at.split(',').map(Number); x = ax; y = ay; }
       if (kind === 'box') { const e = Math.hypot(q.x - j.x, q.y - j.y) || 1; x = j.x + (q.x - j.x) / e * 7; y = j.y + (q.y - j.y) / e * 7; }
       if (!road(x, y)) { pz.walk = W0; JN.light = L0; out.push({ arm: label, skip: 'the place is not road' }); continue; }
       // (a walker of the square's crowd: the one nearest the box, taken where it is and put there; of those the crowd keeps, not
@@ -123,7 +126,7 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
       }
       JN.light = L0; pz.walk = W0;
       if (w.line < 0 && !w.pz) { out.push({ arm: label, skip: 'its walker taken off the street by the crowd\'s share, not judged' }); continue; }
-      out.push({ arm: label, through, thru, n: group.length, from: [+x.toFixed(1), +y.toFixed(1)], clear: at, end: [+w.x.toFixed(1), +w.y.toFixed(1)], ph: w.ph, held: +held.toFixed(2), tr });
+      out.push({ arm: label, through, thru, why: w.outWhy || '', n: group.length, from: [+x.toFixed(1), +y.toFixed(1)], clear: at, end: [+w.x.toFixed(1), +w.y.toFixed(1)], ph: w.ph, held: +held.toFixed(2), tr });
     }
     return { out };
   }, [+JID, CLEAR_S]);
@@ -133,7 +136,7 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
     const ok = o.clear != null && o.clear <= CLEAR_S && !o.through;
     if (!ok) bad++;
     if (!ok || process.env.TRACE) for (const l of o.tr || []) console.log('       ' + l);
-    console.log(`${ok ? 'ok  ' : 'FAIL'} arm ${o.arm}: ${o.n > 1 ? `${o.n} set down` : 'set down'} at ${o.from.join(',')} ${/by its first car|between the two/.test(o.arm) ? 'with the cars held at their red' : 'as the cars\' green began'}, ${o.clear != null ? `off the road in ${o.clear} s` : `still on it after 40 s (at ${o.end.join(',')}, ${o.ph})`}; a car stood for it ${o.held} s${o.through ? `; its way off given through a standing car ${o.through} time(s) (first ${o.thru})` : ''}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} arm ${o.arm}: ${o.n > 1 ? `${o.n} set down` : 'set down'} at ${o.from.join(',')} ${/by its first car|between the two/.test(o.arm) ? 'with the cars held at their red' : 'as the cars\' green began'}, ${o.clear != null ? `off the road in ${o.clear} s` : `still on it after 40 s (at ${o.end.join(',')}, ${o.ph})`}; a car stood for it ${o.held} s${o.clear == null && o.why ? `; no way given: ${o.why}` : ''}${o.through ? `; its way off given through a standing car ${o.through} time(s) (first ${o.thru})` : ''}`);
   }
   console.log(bad ? 'FAIL' : `ok   every stray of the Scramble's crowd off its road within ${CLEAR_S} s of the cars' green, and by a standing car on no way through it`);
   await b.close();
