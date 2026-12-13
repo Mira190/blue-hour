@@ -358,7 +358,7 @@ else
       # street's light on both, night.js: soffit-light's facing parted them at night and no hold ran, December 2026)
       web/game/weather.js|web/night.js|tools/far_tone.js|tools/crowd_colour.js|pipeline/crowd_cast.py|pipeline/crowd_cast.mjs) static=1; [ "${f#web}" != "$f" ] && page; add hold ;;
       # (how the page is loaded, kept and published: issue 116)
-      vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
+      vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js|tools/telemetry_story_check.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
       pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/first_use.js|tools/late_model.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
@@ -1112,6 +1112,13 @@ run_launch() {
   if OUT="$OUT/launch" SERVER_LOG="$OUT/server.log" timeout 1500 $X node tools/launch_check.js >"$OUT/launch.log" 2>&1; then
     echo "ok   launch $(grep -c '^ok' "$OUT/launch.log") steps: a cache of the commit before, a start that fails, a case of another story, storage full, the page's own keys (stills in $OUT/launch)"
   else echo "FAIL launch $(grep '^FAIL' "$OUT/launch.log" | head -2 | cut -c6-170 | paste -sd ';' -)   (see $OUT/launch.log)"; fi
+  # (and what the page reports of a player's load and first interaction, on a desktop and a phone: the load's stages and
+  # warm-up, and the slowest interaction named, tools/telemetry_story_check.js; docs/OBSERVABILITY.md "Testing", issue 325)
+  local sz
+  for sz in 1440x900 390x844; do
+    if timeout 900 $X node tools/telemetry_story_check.js $sz >"$OUT/telemetry-$sz.log" 2>&1; then echo "ok   launch telemetry $sz: $(grep '^load:\|^slowest' "$OUT/telemetry-$sz.log" | cut -c1-110 | paste -sd ';' -)"
+    else echo "FAIL launch telemetry $sz: $(grep '^FAIL\|Error' "$OUT/telemetry-$sz.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/telemetry-$sz.log)"; fi
+  done
 }
 run_secrets() {   # the hidden places, walked to and stood in, on a desktop and a phone
   local sz ok=1

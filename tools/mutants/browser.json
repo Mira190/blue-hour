@@ -1090,5 +1090,21 @@
     "new": "  --halo-small: none; --halo-off: 0 0 1px rgb(4, 8, 18), "
    }
   ]
+ },
+ {
+  "name": "launch.telemetry_inp",
+  "check": "launch",
+  "why": "the slowest interaction reported without its paint: what held the frame after the handlers is not told (telemetry version 8)",
+  "edits": [
+   {
+    "file": "web/telemetry.js",
+    "old": "          inp_paint: Math.round(e.startTime + e.duration - e.processingEnd), inp_spot: spot };",
+    "new": "          inp_spot: spot };"
+   }
+  ],
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/telemetry_story_check.js",
+  "expect": "without inp_paint"
  }
 ]
