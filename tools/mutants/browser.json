@@ -856,5 +856,17 @@
     "new": "    peek.sx = peek.v.x / d + 0.3; peek.sy = peek.v.y / d;"
    }
   ]
+ },
+ {
+  "name": "mem.peek_floor",
+  "check": "mem",
+  "why": "the fade reaches every surface in the band, the floor under the lens and a wall along the line too, not only what stands up across it",
+  "edits": [
+   {
+    "file": "web/lens.js",
+    "old": "float oeW = oePeek.x * oeSide *",
+    "new": "float oeW = oePeek.x * 1.0 *"
+   }
+  ]
  }
 ]

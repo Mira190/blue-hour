@@ -494,9 +494,14 @@ ${t}}`);
 		float oeD = vViewPosition.z;
 		vec2 oeOff = - vViewPosition.xy - oePeek.zw * oeD;
 		// (across the view, not round the line: a post, a column or a trunk stands upright, and is faded top to bottom as one
-		// thing, up to 4 m over the line; under it only 1.2 m, so the ground under the lens is never cut)
-		float oeW = oePeek.x * ( 1.0 - smoothstep( 0.35, 0.8, abs( oeOff.x ) ) ) * ( 1.0 - smoothstep( 3.0, 4.0, oeOff.y ) ) * ( 1.0 - smoothstep( 0.8, 1.2, - oeOff.y ) ) * ( 1.0 - smoothstep( oePeek.y - 0.8, oePeek.y, oeD ) ) * step( 0.05, oeD );
-		if ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < oeW * 0.75 ) discard; // (a quarter of it kept at most faded, and its edge fading over the band's outer half)
+		// thing, up to 4 m over the line; under it only 1.2 m. And only what stands up across the line: a surface by how far it
+		// is upright (1 - |n.up|) and how far it faces the lens, so the floor under the lens, a ceiling or a wall the line runs
+		// along is never cut: they showed a darker strip with a slanting edge where the depth's end met the floor, December 2026)
+		vec3 oeUp = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );
+		vec3 oeN = normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ); // (the surface's own face, not the normal map's: bark's relief made a net of it)
+		float oeSide = ( 1.0 - smoothstep( 0.3, 0.6, abs( dot( oeN, oeUp ) ) ) ) * smoothstep( 0.08, 0.3, abs( dot( oeN, normalize( vViewPosition ) ) ) );
+		float oeW = oePeek.x * oeSide * ( 1.0 - smoothstep( 0.35, 0.8, abs( oeOff.x ) ) ) * ( 1.0 - smoothstep( 3.0, 4.0, oeOff.y ) ) * ( 1.0 - smoothstep( 0.8, 1.2, - oeOff.y ) ) * ( 1.0 - smoothstep( oePeek.y - 0.8, oePeek.y, oeD ) ) * step( 0.05, oeD );
+		if ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < oeW * 0.75 ) discard; // (a quarter of it kept at most faded, and its edges fading over the band's outer half)
 	}
 #include <dithering_fragment>`);
     };

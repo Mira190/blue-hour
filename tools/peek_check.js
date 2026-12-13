@@ -52,7 +52,7 @@ async function one(b, kind) {
     const dist1 = Math.max(cam.near + 0.4, Math.min(1.8, st0.near - 0.5)), at1 = cam.localToWorld(new THREE.Vector3(st0.sx * dist1, st0.sy * dist1, -dist1));
     const post = col(new THREE.MeshStandardMaterial({ color: 0x14181f, roughness: 0.6 }), at1);
     const leafy = new THREE.MeshStandardMaterial({ color: 0x14181f, roughness: 0.6 }); leafy.userData.noPeek = true;
-    for (let i = 0; i < 4; i++) await frame(); // (compiled, and drawn by the frame with the fade as game.js asks)
+    R.compile(post, cam, W); for (let i = 0; i < 4; i++) await frame(); // (compiled, and drawn by the frame with the fade as game.js asks)
     const found = { hit: { object: post, point: at1, distance: dist1 }, yaw: g.cam.yaw, d: dAll, at: [+g.player.x.toFixed(1), +g.player.y.toFixed(1)] };
     const asked = { k: null }; // (what game.js asked for in this frame: read through its own call)
     { const was = OELens.peek; OELens.peek = (k, ...r) => { if (k > 0) asked.k = k; return was(k, ...r); }; await frame(); await frame(); OELens.peek = was; }
@@ -64,12 +64,29 @@ async function one(b, kind) {
     const s = found.hit.point.clone().project(cam), px = Math.round((s.x * 0.5 + 0.5) * gl.drawingBufferWidth), py = Math.round((s.y * 0.5 + 0.5) * gl.drawingBufferHeight);
     const N = 14, x0 = Math.max(0, Math.min(gl.drawingBufferWidth - N, px - N / 2)), y0 = Math.max(0, Math.min(gl.drawingBufferHeight - N, py - N / 2));
     const read = () => { const a = new Uint8Array(N * N * 4); gl.readPixels(x0, y0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
-    const draw = (fade, hide) => { const o = found.hit.object, was = o.visible; if (hide) o.visible = false; OELens.peek(fade, near, v.x / dz, v.y / dz); R.setRenderTarget(null); R.render(W, cam); const a = read(); OELens.peek(0); o.visible = was; return a; };
+    const draw = (fade, hide) => { const o = found.hit.object, was = o.visible; o.visible = !hide; OELens.peek(fade, near, v.x / dz, v.y / dz); R.setRenderTarget(null); R.render(W, cam); const a = read(); OELens.peek(0); o.visible = was; return a; };
     const faded = draw(1, false), whole = draw(0, false), gone = draw(0, true);
     const m0 = post.material; post.material = leafy; await frame(); const leafFaded = draw(1, false); post.material = m0; W.remove(post);
+    // (and a floor in the band stays whole: a slab 1.6 m square lying on the line where the post stood, its face up; what
+    // is faded is what stands up across the line, never the ground under the lens: lens.js oeSide)
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 1.6), new THREE.MeshStandardMaterial({ color: 0xd8d2c4, emissive: 0x6a665e, roughness: 0.8 }));
+    // (on the line where the post stood, its face up but tipped 30 degrees towards the lens: mostly a floor, |n.up| 0.87,
+    // and seen. Lying level on a line nearly level it is seen edge on, and a metre under it is out of the picture)
+    slab.position.copy(at1);
+    { const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion); right.y = 0; right.normalize(); slab.quaternion.setFromAxisAngle(right, Math.PI / 6); const nrm = new THREE.Vector3(0, 1, 0).applyQuaternion(slab.quaternion); if (nrm.dot(cam.position.clone().sub(at1)) < 0) slab.quaternion.setFromAxisAngle(right, -Math.PI / 6); }
+    W.add(slab); slab.updateMatrixWorld();
+    // (its program compiled before it is measured: the page's gate holds back a draw whose program is not ready, and a new
+    // material's was, now and then, through every draw here)
+    R.compile(slab, cam, W); for (let i = 0; i < 6; i++) await frame();
+    let fs = at1.clone().project(cam);
+    const readF = () => { fs = slab.position.clone().project(cam); const fx = Math.round((fs.x * 0.5 + 0.5) * gl.drawingBufferWidth), fy = Math.round((fs.y * 0.5 + 0.5) * gl.drawingBufferHeight), a = new Uint8Array(N * N * 4); gl.readPixels(Math.max(0, Math.min(gl.drawingBufferWidth - N, fx - N / 2)), Math.max(0, Math.min(gl.drawingBufferHeight - N, fy - N / 2)), N, N, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; }; // (where the slab is in this draw: the camera follows on between frames)
+    const floorOf = (fade, hide) => { const was = slab.visible; slab.visible = !hide; // (set each time: the page's visibility sweep may have put it out in the frame between)
+      OELens.peek(fade, near, v.x / dz, v.y / dz); R.setRenderTarget(null); R.render(W, cam); const a = readF(); OELens.peek(0); slab.visible = was; return a; };
+    { const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); slab.visible = true; window.__slabDbg = { vis: slab.visible, parent: slab.parent === W, layers: slab.layers.mask, camLayers: cam.layers.mask, inFr: fr.intersectsObject(slab), d: +slab.position.distanceTo(cam.position).toFixed(2), wVis: W.visible }; }
+    const fF = floorOf(1, false), fW = floorOf(0, false), fG = floorOf(0, true); W.remove(slab);
     const diff = (a, c) => { let s2 = 0; for (let i = 0; i < a.length; i += 4) s2 += Math.abs(a[i] - c[i]) + Math.abs(a[i + 1] - c[i + 1]) + Math.abs(a[i + 2] - c[i + 2]); return s2 / (a.length / 4) / 3; };
     let n = found.hit.object, path = []; for (let q = n; q && q !== W && path.length < 3; q = q.parent) if (q.name) path.push(q.name);
-    return { at: found.at, yaw: +found.yaw.toFixed(2), what: 'a post of the check\'s own', dist: +found.hit.distance.toFixed(2), toYou: +found.d.toFixed(2), faded: +diff(faded, gone).toFixed(1), whole: +diff(whole, gone).toFixed(1), leaf: +diff(leafFaded, gone).toFixed(1), asked: asked.k, after, state, mode, px: [px, py, gl.drawingBufferWidth, gl.drawingBufferHeight], sample: [...whole.slice(0, 4)], sampleGone: [...gone.slice(0, 4)] };
+    return { at: found.at, yaw: +found.yaw.toFixed(2), what: 'a post of the check\'s own', dist: +found.hit.distance.toFixed(2), toYou: +found.d.toFixed(2), faded: +diff(faded, gone).toFixed(1), whole: +diff(whole, gone).toFixed(1), leaf: +diff(leafFaded, gone).toFixed(1), floorFaded: +diff(fF, fG).toFixed(1), floorWhole: +diff(fW, fG).toFixed(1), floorDbg: { slab: window.__slabDbg, sp: [+fs.x.toFixed(3), +fs.y.toFixed(3)], w: [...fW.slice(0, 4)], g: [...fG.slice(0, 4)], f: [...fF.slice(0, 4)] }, asked: asked.k, after, state, mode, px: [px, py, gl.drawingBufferWidth, gl.drawingBufferHeight], sample: [...whole.slice(0, 4)], sampleGone: [...gone.slice(0, 4)] };
   });
   await ctx.close();
   const out = [];
@@ -82,6 +99,9 @@ async function one(b, kind) {
     else out.push(`ok   ${kind}: seen past: ${say} (${ratio.toFixed(2)} of its own)`);
     if (!(r.asked > 0.5)) out.push(`FAIL ${kind}: the chase view on foot did not ask for the fade (${r.asked}; ${JSON.stringify({ state: r.state, mode: r.mode })}): game.js updateCamera`);
     if (r.whole > 2 && r.leaf / r.whole < 0.7) out.push(`FAIL ${kind}: a material that must stay whole (userData.noPeek, the leaves) was faded too (${(r.leaf / r.whole).toFixed(2)} of its own)`);
+    if (r.floorWhole > 2 && r.floorFaded / r.floorWhole < 0.85) out.push(`FAIL ${kind}: a floor in the band is faded too (${(r.floorFaded / r.floorWhole).toFixed(2)} of its own, a slab lying on the line): only what stands up across it may be`);
+    else if (r.floorWhole <= 2) out.push(`FAIL ${kind}: the floor's slab did not show where the line crosses it (${r.floorWhole}; ${JSON.stringify(r.floorDbg)}): nothing measured`);
+    else out.push(`ok   ${kind}: a floor in the band stays whole (${(r.floorFaded / r.floorWhole).toFixed(2)} of its own)`);
     if (r.after) out.push(`FAIL ${kind}: the fade was still on after the frame was drawn: another camera would draw with it`);
   }
   if (errs.length) out.push(`FAIL ${kind}: page errors: ${errs.slice(0, 2).join('; ')}`);
