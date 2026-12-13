@@ -969,5 +969,25 @@
   "timeout": 1500,
   "run": "MODE=swap xvfb-run -a node tools/crowd_colour.js 390x844",
   "expect": "walkers change colour from their far copy to whole"
+ },
+ {
+  "name": "ride.door_off_front",
+  "check": "ride",
+  "part": "ride4",
+  "why": "a pastime's door set a metre out from its building's front: the rays from the street read only what stands (tools/drawn_front.js, so that a car going by is not taken for the front) and must still find the front behind it",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "ONLY": "karaoke"
+  },
+  "run": "xvfb-run -a node tools/sitdown_play.js /tmp/door-mutant 1440x900",
+  "expect": "FAIL the karaoke's door is not on its building's front as drawn",
+  "edits": [
+   {
+    "file": "web/game/pastimes.js",
+    "old": "const dr = (sp.drawn && sp.drawn.door) || 0, at =",
+    "new": "const dr = ((sp.drawn && sp.drawn.door) || 0) + 1, at ="
+   }
+  ]
  }
 ]
