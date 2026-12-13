@@ -23,7 +23,7 @@ async function probe(p) {
       const corner = () => { const e = st.querySelector('#g-walk-where'); if (!e) return 0; let op = 1; for (let x = e; x && x !== document.body; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.display === 'none' || cs.visibility === 'hidden') return 0; op *= +cs.opacity; } return op; };
       if (g.photo && g.photo.on) g.photoMode(false);
       const t0 = performance.now();
-      while (corner() < 0.9 && performance.now() - t0 < 8000) { g.frame(0.05); await new Promise(r => requestAnimationFrame(r)); }
+      for (let i = 0; i < 200 && corner() < 0.9 && performance.now() - t0 < 30000; i++) { g.frame(0.05); await new Promise(r => requestAnimationFrame(r)); } // (10 s of the world's, and of the page's own frames: the corner fades in on them)
       if (corner() < 0.9) return [`the walk's corner never came up to be taken off (at ${corner().toFixed(2)})`];
       if (when === 'setting out') { g.stick(0, 0.5); for (let i = 0; i < 6; i++) { g.frame(0.05); await new Promise(r => requestAnimationFrame(r)); } }
       g.photoMode(true); g.stick(0, 0);
