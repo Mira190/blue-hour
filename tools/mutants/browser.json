@@ -478,7 +478,7 @@
   "name": "guide.planter_top",
   "check": "guide",
   "part": "guide4",
-  "why": "a walked line's floor let jump the 0.7 m side of a planter as if a slope (route.js segOK RISE): the way from Hachiko to SKY's lift along the stone-blossom planters' top, 0.13 m from their edges, \"edge\" on the runners (December 2026)",
+  "why": "a walked line's floor let climb the side of a raised top as if a slope (route.js segOK RISE): the way from Hachiko to SKY's lift went along the stone-blossom planters' top, 0.13 m from their edges (December 2026). The planters' tops are no longer ground to stand on and no lead goes near a raised top, so guide_way asks the rule of the raised tops round the square",
   "edits": [
    {
     "file": "web/game/route.js",
@@ -488,8 +488,8 @@
   ],
   "serve": true,
   "timeout": 1200,
-  "run": "LEADS=f4-hachiko xvfb-run -a node tools/guide_way.js /tmp/mut-planter 1440x900",
-  "expect": "FAIL f4-hachiko-to-lift"
+  "run": "LEADS=rise-only xvfb-run -a node tools/guide_way.js /tmp/mut-planter 1440x900",
+  "expect": "FAIL a walked line climbs onto none"
  },
  {
   "name": "clip.posts",
