@@ -88,15 +88,20 @@ const english = rootSel => {
     // the job sheet and the first talk: wait for the dialogue box to open on the call
     let talked = false;
     let sheet = false;
-    for (let k = 0; k < 240 && !talked; k++) {
+    // (on the world's clock, four minutes of it, not 240 polls of the wall: a runner three times slower had not reached the
+    // call by then, and zh-desk and ja-desk failed on nothing, December 2026; the wall's half hour only for a world stopped)
+    const worldS = () => p.evaluate(() => (window.__game.t ? window.__game.t() : 0)).catch(() => 0);
+    const t0 = await worldS(), w0 = Date.now();
+    for (let k = 0; !talked && (await worldS()) - t0 < 240 && Date.now() - w0 < 1800000; k++) {
       if (!sheet && await p.evaluate(() => { const st = window.__game.story.state; return st.beat === 'order'; }).catch(() => false)) { sheet = true; await p.waitForTimeout(9000); await check('jobsheet'); } talked = (await p.evaluate(() => !document.getElementById('gd').hidden && document.getElementById('gd-text').textContent.length > 4)); if (!talked) { if (k % 30 === 29) console.log(`${tag}: waiting ` + await p.evaluate(() => { const s = window.__game.story.state; return JSON.stringify({ fi: s.fi, phase: s.phase, beat: s.beat, gd: !document.getElementById('gd').hidden, t: document.getElementById('gd-text').textContent.length }); })); await p.waitForTimeout(1000); } }
     console.log(`${tag}: talk ${talked}`);
-    if (!talked) fail('no first talk in 4 minutes'); else {
+    if (!talked) fail(`no first talk in ${((await worldS()) - t0).toFixed(0)} s of the world's time (${Math.round((Date.now() - w0) / 1000)} s of the wall)`); else {
       await p.waitForTimeout(6000); await check('talk');
       const f = await p.evaluate(() => window.__talkFace && window.__talkFace()); if (f && f.over && f.over.some(o => o.share > 0.25)) fail('the talk covers the speaker: ' + JSON.stringify(f.over.slice(0, 2)));
     }
     // the goal line: the story's own, once the call is done and the job is the player's
-    for (let k = 0; k < 120; k++) { const t = await p.evaluate(() => { const e = document.getElementById('g-story-goal'), r = e && e.getBoundingClientRect(); return e && r.width > 4 && getComputedStyle(e).opacity > 0.5 ? e.textContent.trim() : ''; }).catch(() => ''); if (t) { await p.waitForTimeout(1500); await check('goal'); break; } await p.waitForTimeout(1000); }
+    const g0 = await worldS(), gw0 = Date.now(); // (the goal line on the world's clock too: two minutes of it)
+    for (let k = 0; (await worldS()) - g0 < 120 && Date.now() - gw0 < 900000; k++) { const t = await p.evaluate(() => { const e = document.getElementById('g-story-goal'), r = e && e.getBoundingClientRect(); return e && r.width > 4 && getComputedStyle(e).opacity > 0.5 ? e.textContent.trim() : ''; }).catch(() => ''); if (t) { await p.waitForTimeout(1500); await check('goal'); break; } await p.waitForTimeout(1000); }
     await p.evaluate(() => document.getElementById('g-menu').hidden = false).catch(() => {}); await p.waitForTimeout(600); await check('pause', '#g-menu .g-panel');
     const miss = await p.evaluate(() => [...OEI18n.missing]); if (miss.length) fail(`${miss.length} words shown in English: ${miss.slice(0, 8).join(', ')}`);
     // the walk: from the title's second way in (Walk Shibuya), through who you play and the opening flight, to the office's call
