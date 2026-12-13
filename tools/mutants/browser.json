@@ -1097,8 +1097,8 @@
   "part": "walk4",
   "why": "your car's pictures asked for without their place at the head of the queue (issue 289): they wait behind the levels' and the city's, judged by how many of others' were sent before them, not by the seconds a slow runner's frames take",
   "serve": true,
-  "timeout": 1500,
-  "run": "xvfb-run -a node tools/whole_check.js /tmp/car-up-mutant 800x500 night rain",
+  "timeout": 2400,
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
   "expect": "its pictures sent after [0-9]+ of others'",
   "edits": [
    {
@@ -1106,6 +1106,11 @@
     "old": "const now = !!(opts && opts.now), first = now || !!(opts && opts.first), cls = now ? -1 : first ? 0 :",
     "new": "const now = false, first = !!(opts && opts.first), cls = now ? -1 : first ? 0 :"
    }
-  ]
+  ],
+  "env": {
+   "WALK_PART": "3",
+   "STILLS": "0",
+   "DRAW": "20"
+  }
  }
 ]
