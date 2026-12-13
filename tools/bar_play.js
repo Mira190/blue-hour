@@ -50,11 +50,11 @@ const ok = m => console.log('ok  ', m);
   const tick = (n = 10, dt = 0.05) => G(([n, dt]) => { const P = window.__game.pastimes; for (let i = 0; i < n; i++) P.update(dt); const s_ = P.bar.state; return s_ ? s_.clock : null; }, [n, dt]);
   const still = async name => { if (!process.env.STILLS) return; await frames(3, 0.03); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 85 }); };
   const btns = () => G(() => [...document.querySelectorAll('#gp-acts .btn')].map(e => e.textContent.trim()));
-  const tapBtn = async i => { const L = p.locator('#gp-acts .btn'); if (i < 0 || i >= await L.count()) return false; const bb = await L.nth(i).boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) return false; if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await L.nth(i).click(); return true; };
+  const tapBtn = async i => { const L = p.locator('#gp-acts .btn'); if (i < 0 || i >= await L.count()) return false; if (phone) return !!(await require('./press').press(p, '#gp-acts .btn', { touch: true, nth: i, timeout: 5000 }).catch(() => null)); await L.nth(i).click(); return true; };
   // a press as a person makes it: a key on a desktop (E for the first button, 1-3 for an answer), a tap on a phone
   const press = async (i = 0) => { if (phone) return tapBtn(i); await p.keyboard.press(i === 0 ? 'KeyE' : `Digit${i + 1}`); return true; };
   const S = () => G(() => window.__game.pastimes.bar.state);
-  const prompt = async () => { if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) { await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
+  const prompt = async () => { if (phone) { if (await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null)) return; await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
   const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest (a talk or a shot still up)'));
 
   // ---- the door: built as you come near, on the ground, against its building as walked and as drawn; the lane hung

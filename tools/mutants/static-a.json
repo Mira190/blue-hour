@@ -382,8 +382,8 @@
   "edits": [
    {
     "file": "tools/stage_play.js",
-    "old": "p.locator('#gp-main').boundingBox()",
-    "new": "p.locator('#g-prompt').boundingBox()"
+    "old": "press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null)) return; await G(",
+    "new": "press(p, '#g-prompt', { touch: true, timeout: 5000 }).catch(() => null)) return; await G("
    }
   ]
  }

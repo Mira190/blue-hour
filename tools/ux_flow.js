@@ -67,9 +67,9 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
         // holdForLevel), lies over the street's buttons and takes the tap, and a press made under it was counted as one
         // that did not open the pause, when the warm-up came a few seconds sooner, December 2026)
         await p.waitForFunction(sel => [...document.querySelectorAll(sel)].some(x => { if (!x.offsetParent || x.closest('[hidden]')) return false; const b = x.getBoundingClientRect(), t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!t && (t === x || x.contains(t)); }), sel, { timeout: 60000, polling: 250 }).catch(() => {});
-        const r = await p.evaluate(sel => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetParent); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel);
-        if (!r) { miss = `${sel} not on the screen at press ${n}`; return false; } // (the way in may have begun already: judged by done, below)
-        if (touch) await p.touchscreen.tap(r.x, r.y); else await p.mouse.click(r.x, r.y);
+        // (pressed through tools/press.js, the first of them on top: the wait above has found one)
+        const on = p.locator(sel).filter({ visible: true }).first();
+        if (!(await require('./press').press(p, on, { touch, timeout: 3000 }).catch(() => null))) { miss = `${sel} not on the screen at press ${n}`; return false; } // (the way in may have begun already: judged by done, below)
         return true;
       };
       const key = async k => { if (touch) { await p.touchscreen.tap(size.width / 2, size.height / 2); } else await p.keyboard.press(k); return true; };

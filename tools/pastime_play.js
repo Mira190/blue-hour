@@ -107,7 +107,7 @@ const ok = m => console.log('ok  ', m);
   const cash = () => G(() => { const P = window.__game.purse && window.__game.purse(); return P ? P.balance().cash : null; });
   const cash0 = await cash();
   // ---- pressed: the bar up, the HUD's corner gone
-  if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await actNow(); }
+  if (phone) { if (!(await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null))) await actNow(); }
   else await p.keyboard.press('KeyE');
   await frames(4);
   const up = await G(() => ({ on: window.__game.pastimes.on, bar: !document.getElementById('g-pastime').hidden, series: document.getElementById('gp-series').textContent, count: document.getElementById('gp-count').textContent, hud: [...document.querySelectorAll('.g-quest')].some(e => e.offsetParent) }));
@@ -139,17 +139,17 @@ const ok = m => console.log('ok  ', m);
   // ---- taken out and opened
   const before = await G(() => window.__game.pastimes.book.turns);
   const takeBtn = p.locator('#gp-acts .btn').first();
-  if (phone) { const bb = await takeBtn.boundingBox(); if (bb) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); } else await takeBtn.click();
+  if (phone) await require('./press').press(p, '#gp-acts .btn', { touch: true }).catch(() => null); else await takeBtn.click();
   await until('show', 90); await frames(16);
   const got = await G(() => { const kept = JSON.parse(localStorage.getItem('bh.gacha.v1') || 'null'); return { name: document.getElementById('gp-name').textContent, badge: document.getElementById('gp-badge').textContent, card: !document.getElementById('gp-card').hidden, turns: window.__game.pastimes.book.turns, kept: kept && kept.turns, count: document.getElementById('gp-count').textContent }; });
   if (!got.card || !got.name) fail(`opened, no card says what came out (${JSON.stringify(got)})`); else ok(`out of the capsule: "${got.name}" (${got.badge}), ${got.count}`);
   if (got.turns !== before + 1 || got.kept !== got.turns) fail(`the turn was not counted and kept (${before} then ${got.turns}, kept ${got.kept})`);
   await still('4-reveal');
   // ---- again, and the collection
-  if (!phone) await p.keyboard.press('KeyE'); else { const bb = await p.locator('#gp-acts .btn').first().boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); }
+  if (!phone) await p.keyboard.press('KeyE'); else await require('./press').press(p, '#gp-acts .btn', { touch: true });
   await until('crank', 60); await p.waitForTimeout(800); await turnIt(); await until('wait', 90);
   await G(() => window.__game.pastimes.take()); await until('show', 90); await frames(8);
-  const coll = async () => { if (!phone) await p.keyboard.press('KeyC'); else { const bb = await p.locator('#gp-acts .btn').nth(1).boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); } await frames(2); };
+  const coll = async () => { if (!phone) await p.keyboard.press('KeyC'); else await require('./press').press(p, '#gp-acts .btn', { touch: true, nth: 1 }); await frames(2); };
   await coll();
   const c = await G(() => ({ open: !document.getElementById('gp-coll').hidden, cells: document.querySelectorAll('#gp-sets li').length, have: document.querySelectorAll('#gp-sets li.have').length, kinds: Object.keys(window.__game.pastimes.book.have).length }));
   if (!c.open || c.cells !== 12 || c.have !== c.kinds || !c.have) fail(`the collection: ${JSON.stringify(c)}`); else ok(`the collection: ${c.have} of 12 lit`);
@@ -157,7 +157,7 @@ const ok = m => console.log('ok  ', m);
   if (!phone) await p.keyboard.press('Escape'); else await p.locator('#gp-coll-x').tap();
   if (await G(() => !document.getElementById('gp-coll').hidden)) fail('the collection did not close');
   // ---- done: the walk handed back
-  if (!phone) await p.keyboard.press('Escape'); else { const bb = await p.locator('#gp-acts .btn').nth(2).boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); }
+  if (!phone) await p.keyboard.press('Escape'); else await require('./press').press(p, '#gp-acts .btn', { touch: true, nth: 2 });
   await frames(30);
   const back = await G(() => ({ on: window.__game.pastimes.on, bar: !document.getElementById('g-pastime').hidden, cls: document.getElementById('game-stage').classList.contains('pastime') }));
   if (back.on || back.bar || back.cls) fail(`done, the walk was not handed back (${JSON.stringify(back)})`); else ok('done: the walk handed back');
@@ -169,23 +169,23 @@ const ok = m => console.log('ok  ', m);
     await G(async () => { const g = window.__game, P = g.pastimes, F = P.front(), u = P.units().find(q => !q.tier && q.col === 3);
       Object.assign(g.player, { mode: 'foot', x: u.x + F.n[0] * 0.75, y: u.y + F.n[1] * 0.75, h: Math.atan2(-F.n[0], -F.n[1]), speed: 0, auto: null });
       let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 60)); } });
-    if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await G(() => window.__game.currentAction().act()); } else await p.keyboard.press('KeyE');
+    if (phone) { if (!(await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null))) await G(() => window.__game.currentAction().act()); } else await p.keyboard.press('KeyE');
     await until('crank', 60); await p.waitForTimeout(800); await turnIt(); await until('wait', 90);
     await G(() => window.__game.pastimes.take()); await until('show', 90); await frames(8);
     const t1 = await G(() => window.__game.pastimes.book.turns), c0b = await cash();
-    if (!phone) await p.keyboard.press('KeyE'); else { const bb = await p.locator('#gp-acts .btn').first().boundingBox(); await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); }
+    if (!phone) await p.keyboard.press('KeyE'); else await require('./press').press(p, '#gp-acts .btn', { touch: true });
     await p.waitForTimeout(1500);
     if (!phone) { await p.keyboard.down('KeyE'); await p.waitForTimeout(2500); await p.keyboard.up('KeyE'); }
     const sh = await G(() => ({ ph: window.__game.pastimes.playing, say: document.getElementById('gp-say').textContent, dial: !document.getElementById('gp-crank').hidden, turns: window.__game.pastimes.book.turns }));
     const c1 = await cash();
     if (t1 !== t0 + 1 || c0b !== c0 - 300 || sh.ph !== 'broke' || !/¥300/.test(sh.say) || sh.dial || sh.turns !== t1 || c1 !== c0b) fail(`short of coins, Again was not held (${JSON.stringify(sh)}, turns ${t0} ${t1}, cash ${c0} ${c0b} ${c1})`); else ok(`¥200 left, Again held: "${sh.say}", nothing taken, no turn given`);
     await still('5b-short');
-    if (!phone) await p.keyboard.press('Escape'); else { const bb = await p.locator('#gp-acts .btn').first().boundingBox().catch(() => null); if (bb) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); }
+    if (!phone) await p.keyboard.press('Escape'); else await require('./press').press(p, '#gp-acts .btn', { touch: true, timeout: 5000 }).catch(() => null);
     await p.waitForTimeout(1500);
     await G(y => { if (y) window.__game.purse().earn(y, 'harness'); }, took);
   }
   // ---- the game centre: its door offered, the room drawn in the street's place
-  const tapBtn = async i => { if (i < 0 || i >= await p.locator('#gp-acts .btn').count()) return false; const bb = await p.locator('#gp-acts .btn').nth(i).boundingBox({ timeout: 5000 }).catch(() => null); if (!bb) return false; if (phone) await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); else await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; };
+  const tapBtn = async i => { if (i < 0 || i >= await p.locator('#gp-acts .btn').count()) return false; return !!(await require('./press').press(p, '#gp-acts .btn', { touch: phone, nth: i, timeout: 5000 }).catch(() => null)); };
   const door = await G(async () => { const g = window.__game, P = g.pastimes, S = P.arcade && P.arcade.street(); if (!S) return { why: 'no door' };
     Object.assign(g.player, { mode: 'foot', x: S.at[0] + S.n[0] * 1.0, y: S.at[1] + S.n[1] * 1.0, h: Math.atan2(-S.n[0], -S.n[1]), speed: 0, auto: null });
     // (the shot easing back from the machine plays on the page's own frames: waited for, as a player waits)
@@ -193,7 +193,7 @@ const ok = m => console.log('ok  ', m);
     return { text: a ? a.text : '', a: a ? { key: a.key, walk: a.walk, story: a.story } : null, cine: g.cine.active, on: P.on }; });
   if (!/game centre|游戏中心|ゲームセンター/i.test(door.text || '')) fail(`at the game centre's door the offer is "${door.text}" (${door.why || JSON.stringify(door)})`); else ok(`at its door: "${door.text}"`);
   await still('6-door');
-  if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await actNow(); } else await p.keyboard.press('KeyE');
+  if (phone) { if (!(await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null))) await actNow(); } else await p.keyboard.press('KeyE');
   let inside = false; for (let i = 0; i < 60 && !(inside = await G(() => window.__game.pastimes.covers)); i++) { await frames(2); await p.waitForTimeout(250); }
   if (!inside) fail('pressed at its door, the game centre\'s room is not drawn'); else ok('inside the game centre, its room drawn in the street\'s place');
   await p.waitForTimeout(1500); await still('7-hall');
@@ -234,7 +234,7 @@ const ok = m => console.log('ok  ', m);
   const shots = await G(() => { const b = window.__game.pastimes.arcade.booth; return b ? b.shots.length : 0; });
   if (bph !== 'decorate' || shots !== 4) fail(`the booth did not take its four shots (${bph}, ${shots})`); else ok('the booth counted down and took four shots');
   const sb = await p.locator('#gp-sheet canvas').boundingBox().catch(() => null);
-  if (sb) { for (const [fx, fy] of [[0.3, 0.3], [0.72, 0.66]]) { if (phone) await p.touchscreen.tap(sb.x + sb.width * fx, sb.y + sb.height * fy); else await p.mouse.click(sb.x + sb.width * fx, sb.y + sb.height * fy); } }
+  if (sb) { for (const [fx, fy] of [[0.3, 0.3], [0.72, 0.66]]) await require('./press').press(p, '#gp-sheet canvas', { touch: phone, offset: [sb.width * fx, sb.height * fy] }); }
   const stamped = await G(() => window.__game.pastimes.arcade.booth.stamps.reduce((n, s) => n + s.length, 0));
   if (stamped < 2) fail(`tapped twice, the sheet has ${stamped} stamps`); else ok(`stamps where they were tapped: ${stamped}`);
   await still('10-sheet');

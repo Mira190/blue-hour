@@ -1,0 +1,66 @@
+// One press for every harness: the thing pressed is found on top at the point pressed, as a hand finds it, then tapped
+// (a touch screen) or clicked (a mouse) there. A harness that pressed at an element's box the moment it was laid out
+// pressed under whatever the page put over it in between: the way in's veil (game.js holdForLevel) took ux_flow's tap on
+// the pause button, and the pause was counted as not opened (docs/LESSONS.md L29, 13 December 2026). Held by static
+// `press` (tools/press_check.py): a harness presses at an element through here.
+//
+//   const { press, onTop } = require('./press');
+//   await press(p, '#gt-press-go', { touch: phone });                 // at its middle, once it is on top there
+//   await press(p, '#g-bigmap-c', { touch, offset: [pin.x, pin.y] }); // at a point of it, from its top left corner
+//   const at = await onTop(p, '#gd-text');                            // the point, waited for, without pressing
+//   await pressAt(p, x, y, 'canvas', { touch });                      // a point of the 3D scene, the canvas on top there
+//
+// It waits up to `timeout` ms (15 s) for the element to be laid out, shown and on top at the point; then it throws, naming
+// what is on top there instead (a veil, a dialogue, a film's plate), so that the harness's failure says why.
+// (what is asked of the element in the page: shown, laid out, on the screen and on top at the point; one function, run
+// through a locator whether the harness named a selector or handed one)
+const probe = (e, offset) => {
+  if (e.closest('[hidden]') || !e.getClientRects().length) return { why: 'not shown' };
+  const b = e.getBoundingClientRect();
+  if (b.width < 1 || b.height < 1) return { why: 'not laid out' };
+  const x = offset ? b.left + offset[0] : b.left + b.width / 2, y = offset ? b.top + offset[1] : b.top + b.height / 2;
+  if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return { why: `off the screen at ${Math.round(x)},${Math.round(y)}` };
+  const t = document.elementFromPoint(x, y);
+  if (t && (t === e || e.contains(t))) return { ok: true, x, y };
+  const name = t ? `${t.tagName.toLowerCase()}${t.id ? '#' + t.id : ''}${t.className && typeof t.className === 'string' && t.className.trim() ? '.' + t.className.trim().split(/\s+/).join('.') : ''}` : 'nothing';
+  return { why: `under ${name} at ${Math.round(x)},${Math.round(y)}` };
+};
+
+// target: a CSS selector (its nth match) or a Playwright locator
+async function onTop(p, target, { timeout = 15000, offset = null, nth = 0 } = {}) {
+  const t0 = Date.now(), loc = typeof target === 'string' ? p.locator(target).nth(nth) : target, name = typeof target === 'string' ? target : String(target);
+  let last = null;
+  for (;;) {
+    last = await loc.evaluate(probe, offset, { timeout: 1000 }).catch(e => ({ why: /Timeout|waiting for/.test(String(e)) ? 'not in the page' : String(e).slice(0, 120) }));
+    if (last.ok) return { x: last.x, y: last.y };
+    if (Date.now() - t0 > timeout) throw new Error(`press ${name}: ${last.why} after ${Math.round(timeout / 1000)} s`);
+    await p.waitForTimeout(150);
+  }
+}
+
+async function press(p, target, { touch = false, timeout = 15000, offset = null, nth = 0 } = {}) {
+  const { x, y } = await onTop(p, target, { timeout, offset, nth });
+  if (touch) await p.touchscreen.tap(x, y);
+  else await p.mouse.click(x, y);
+  return { x, y };
+}
+
+// A press at a point of the viewport that is not an element's own box (a thing drawn on the 3D canvas, a place on the
+// map), once what is on top there is `sel` or inside it (t.closest(sel)): a dialogue or a veil over the canvas waits.
+async function pressAt(p, x, y, sel, { touch = false, timeout = 15000 } = {}) {
+  const t0 = Date.now();
+  for (;;) {
+    const why = await p.evaluate(([x, y, sel]) => {
+      const t = document.elementFromPoint(x, y);
+      if (t && t.closest(sel)) return '';
+      return t ? `under ${t.tagName.toLowerCase()}${t.id ? '#' + t.id : ''}` : 'nothing there';
+    }, [x, y, sel]).catch(e => String(e).slice(0, 120));
+    if (!why) break;
+    if (Date.now() - t0 > timeout) throw new Error(`press at ${Math.round(x)},${Math.round(y)} on ${sel}: ${why} after ${Math.round(timeout / 1000)} s`);
+    await p.waitForTimeout(150);
+  }
+  if (touch) await p.touchscreen.tap(x, y);
+  else await p.mouse.click(x, y);
+}
+
+module.exports = { press, onTop, pressAt };

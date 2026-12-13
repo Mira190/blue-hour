@@ -15,13 +15,15 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BAD = re.compile(r"""(locator|querySelector|\$)\(\s*['"]#g-prompt['"]\s*\)(\.first\(\))?\.(boundingBox|click|tap)\(""")
+# (and through the shared press, tools/press.js: press(p, '#g-prompt') is the same tap at the bar's middle)
+VIA = re.compile(r"""\bpress(?:At)?\(\s*p\s*,[^)]*?['"]#g-prompt['"]""")
 
 
 def main():
     bad = []
     for f in sorted(glob.glob(os.path.join(ROOT, 'tools', '*.js')) + glob.glob(os.path.join(ROOT, 'tools', '*.mjs'))):
         for i, line in enumerate(open(f, encoding='utf-8'), 1):
-            if BAD.search(line):
+            if BAD.search(line) or VIA.search(line):
                 bad.append(f'{os.path.relpath(f, ROOT)}:{i}')
     for b in bad:
         print(f'FAIL {b}: a tap at the prompt bar\'s middle (#g-prompt): tap its action, #gp-main (a second button can stand there)')

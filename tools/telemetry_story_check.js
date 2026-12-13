@@ -16,7 +16,8 @@ const [,, size = '1440x900'] = process.argv;
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?telemetry=debug`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
   await p.waitForTimeout(3000);
-  const press = async id => { const at = await p.evaluate(i => { const el = i ? document.getElementById(i) : [...document.querySelectorAll('#g-title .btn.primary')].find(x => x.offsetParent); if (!el || !el.offsetParent) return null; const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id); if (!at) return false; if (phone) await p.touchscreen.tap(at[0], at[1]); else await p.mouse.click(at[0], at[1]); await p.waitForTimeout(1500); return true; };
+  // (each once on top where it is pressed: tools/press.js, docs/LESSONS.md L29)
+  const press = async id => { const sel = await p.evaluate(i => { const el = i ? document.getElementById(i) : [...document.querySelectorAll('#g-title .btn.primary')].find(x => x.offsetParent); if (!el || !el.offsetParent) return null; if (!el.id) el.id = 'tsc-lead'; return `#${el.id}`; }, id); if (!sel) return false; await require('./press').press(p, sel, { touch: phone }); await p.waitForTimeout(1500); return true; };
   await press('gt-press-go');
   for (let k = 0; k < 4 && await p.evaluate(() => !document.getElementById('g-title').hidden); k++) if (!await press(null)) break;
   // (the first "time" goes half a minute into the view; the page is hidden after, which sends the rest)
