@@ -381,7 +381,7 @@
  },
  "ui_fit.js": {
   "kind": "wiring",
-  "why": "the story's interface at ten screen sizes: being wired by the photo and cat session"
+  "why": "the story's interface at ten screen sizes (issue 318): wired into walk2 and budget1 to budget3 on branch phone-fit, with counterexample walk.ui_fit"
  },
  "upload_probe.js": {
   "kind": "probe",
