@@ -3132,6 +3132,17 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
   // (issue 27: on an iPhone each program is about 150 ms that nothing overlaps; a third of the loader's were for things hidden)
   // behind and flight may be functions, read at each slice: the city's warm-up starts behind the rest of the set-up, one
   // program at a time, and once the set-up is done (game.js built) nothing waits on it but the loader (issue 27)
+  // three.js's compile walks the whole target scene for its lights on every call, and the warm-up calls it an object at a time:
+  // the city walked hundreds of times in a slice, 0.3 s of a phone's warm-up (tools/warm_profile.js). For one slice, which
+  // nothing else runs inside, the scene answers that walk from its visible lights listed once, in the order the walk finds
+  // them; the returned function puts the scene's own walk back
+  function litOnce(scene) {
+    if (!scene || !scene.isObject3D || Object.prototype.hasOwnProperty.call(scene, 'traverseVisible')) return () => {};
+    const lit = [];
+    scene.traverseVisible(o => { if (o.isLight) lit.push(o); });
+    scene.traverseVisible = f => { for (const o of lit) f(o); };
+    return () => { delete scene.traverseVisible; };
+  }
   function compile(renderer, obj, camera, { scene = obj, target = null, clip = null, behind: behind0 = false, hold = null, shadows = !clip, flight: flight0 = FLIGHT, only = null, now = false, progress = null } = {}) {
     const dyn = typeof behind0 === 'function' || typeof flight0 === 'function';
     let behind = typeof behind0 === 'function' ? behind0() : behind0, flight = typeof flight0 === 'function' ? flight0() : flight0;
@@ -3169,7 +3180,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       for (let i = 0; i < n;) {
         if (dyn) { behind = typeof behind0 === 'function' ? behind0() : behind0; flight = typeof flight0 === 'function' ? flight0() : flight0; }
         while (behind && hold && hold()) await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-        const s0 = performance.now(), was = bind();
+        const s0 = performance.now(), was = bind(), lit = litOnce(scene);
         try {
           // (every object, even one whose material has a program: this variant, for this target and
           // these planes, may be new. One that is not costs a lookup; an object's children are in the
@@ -3183,7 +3194,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
             else { const j = i - objs.length, k = Math.min(casters.length, j + 24); for (const m of compileDepth(renderer, casters.slice(j, k), camera, scene)) add(m); i += k - j; }
           }
         } catch (e) { console.warn('compile', e); }
-        finally { unbind(was); }
+        finally { unbind(was); lit(); }
         slices++; longest = Math.max(longest, performance.now() - s0);
         if (progress) try { progress(0.5 * Math.min(1, i / Math.max(1, n))); } catch (e) { /* the caller's */ } // (how far the slices have come, the first half of the loader's bar for it: game.js warmTo)
         if (i < n) await (behind ? new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))) : inFlight() >= flight ? new Promise(r => setTimeout(r, 10)) : idle());

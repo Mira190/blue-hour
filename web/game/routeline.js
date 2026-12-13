@@ -17,7 +17,10 @@ window.OEGameRouteLine = function (g) {
   // (built once the first frame is drawn, not beside the loader's warm-up: on a phone's tier its ticks were 1 to 2 s of the main
   // thread between "built" and the first frame, issue 194. Nothing before play reads it: the line, the mark and the guide ask
   // for ways.ready first. The log says when it was ready against the first frame, for tools/check.sh mem)
-  Promise.resolve(g.firstFramed).then(() => { const t0 = performance.now(); return g.ways.build().then(() => { guide.key = ''; console.info(`routes: built after the first frame, ready ${Math.round(performance.now() - t0)} ms after it`); }); })
+  // (and once the title is shown, which the loader's fade waits for after the first frame: a slice cannot stop inside a tile of
+  // the walking surface's fine cells, and the build's quarter of the main thread was more than half of it there, the title
+  // 1 to 3 s after the first frame on a phone's profile, tools/title_path.js. Eight seconds after the first frame at the latest)
+  Promise.race([g.titled, Promise.resolve(g.firstFramed).then(() => new Promise(r => setTimeout(r, 8000)))]).then(() => g.firstFramed).then(() => { const t0 = performance.now(); return g.ways.build().then(() => { guide.key = ''; console.info(`routes: built after the first frame, ready ${Math.round(performance.now() - t0)} ms after it`); }); })
     .catch(e => console.warn('Routes unavailable:', e));
   // The way on foot from you to a story's goal, for its mark: the gold line's own points while it is drawn to that goal,
   // else the same route worked out here (route.js ways.walk, which the dog follows too), again only when the goal moves or

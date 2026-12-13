@@ -40,7 +40,7 @@ const ok = m => console.log('ok  ', m);
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
   if (phone) await keepArrays(ctx); // (what a phone draws read under each thing, not passed as unreadable: tools/keep_arrays.js)
-  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('fp-once')) { sessionStorage.setItem('fp-once', '1'); localStorage.removeItem('bh-notebook'); } } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
+  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('fp-once')) { sessionStorage.setItem('fp-once', '1'); localStorage.removeItem('bh-notebook'); } } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
   const p = await ctx.newPage();
   p.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error' || /finds?\b|notebook/i.test(m.text())) console.log('console:', m.text().slice(0, 300)); });
