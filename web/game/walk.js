@@ -195,7 +195,9 @@ window.OEWalk = (function () {
     // each frame: the clock's minute, the area's name, the sky's word; the keys' line goes once you have walked a little
     function tick(dt, at, force = false) {
       if (!walking) return;
-      if (toldT > 0 && (toldT -= dt) <= 0) told.classList.remove('on');
+      // (a story's or a view's name waits out a talk that frames a face, and has its seconds after: it lay over Saki's face
+      // when her talk opened inside them, and on a slow phone a talk opens inside them often; story.css hides it meanwhile)
+      if (toldT > 0 && !ctx.stage.classList.contains('talk-on') && (toldT -= dt) <= 0) told.classList.remove('on');
       const c = ctx.clock(), w = ctx.where(), sk = ctx.sky(), sky = SKY_WORD[sk] ? OEI18n.t(`dyn.walk.sky.${sk}`) : '';
       const where = `${w.name} ${w.native || ''}`.trim(), t = ctx.fmt(c.min), em = `${dayOf(c.d, c.m)}${sky ? ` · ${sky}` : ''}`;
       if (force || where !== shown.where) { hud.querySelector('small').textContent = where; if (!force) { hud.classList.remove('new'); void hud.offsetWidth; hud.classList.add('new'); } }
