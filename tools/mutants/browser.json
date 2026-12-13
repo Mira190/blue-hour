@@ -884,8 +884,18 @@
  {
   "name": "mem.title_far_chain",
   "check": "mem",
-  "why": "the far land's files fetched one after another again: the last came in seconds after the build reached it, and a phone's build stood on the download (4.6 s at Fast 4G, December 2026)",
+  "why": "the far land's files asked for late, when the build reaches them, and one after another: a phone's build stood on the download (4.6 s at Fast 4G, December 2026). Asked for at the build's start since 11 December, the chain alone no longer reaches the build: the counterexample asks late too",
   "edits": [
+   {
+    "file": "web/world.js",
+    "old": "    const farLoad = farOn ? OEFarLand.load(D.DATA) : Promise.resolve(null);",
+    "new": "    const farLoad = null;"
+   },
+   {
+    "file": "web/world.js",
+    "old": "    const farData = await onWay(farLoad, 0.48);",
+    "new": "    const farData = await onWay(farOn ? OEFarLand.load(D.DATA) : Promise.resolve(null), 0.48);"
+   },
    {
     "file": "web/farland.js",
     "old": "blobP = fetch(DATA + 'far.png').then(r => (r.ok ? r.blob() : null)), colP = img('far.jpg');",
