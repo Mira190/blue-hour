@@ -559,5 +559,17 @@
     "new": "        M[mat][\"tint\"] = K.tint_to(key, srgb)"
    }
   ]
+ },
+ {
+  "name": "static.unstain_off",
+  "check": "static/hero_albedo",
+  "why": "the kit's recolour drawn with the photograph's stains: the paving's dark spot on one slab in sixteen, every 2 m (issue 326)",
+  "edits": [
+   {
+    "file": "blender/hero_kit.py",
+    "old": "        g = unstain(g)\n",
+    "new": ""
+   }
+  ]
  }
 ]

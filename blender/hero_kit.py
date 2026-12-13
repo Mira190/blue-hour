@@ -88,15 +88,20 @@ def _drawn(key):
 _DRAWN = {}
 
 
-def _calm_granite(d, base="granite_raw", contrast=0.55):
+def _calm_granite(d, base="granite_raw", contrast=0.42, speck=0.8):
     """Granite as a kerb, a planter's top or a plinth is cut: Granite005A's fine grain of crystals kept as its relief, at
-    0.55 of its contrast, in a neutral grey that tints to any stone of the family. As photographed its crystals keep their
+    0.42 of its contrast, its single crystals softened, in a neutral grey that tints to any stone of the family. As photographed its crystals keep their
     own pinks, greens and blues, and at the scale a kerb or a planter's top is laid (1.5 m a repeat) they read from a
     foot's height as gravel speckled in colour: half a low frame at the planters by the Scramble (issue 326)."""
     from PIL import Image
     T = fetch_texture(base)
     os.makedirs(d, exist_ok=True)
+    from scipy import ndimage
     c = np.asarray(Image.open(T["Color"]).convert("L"), float)
+    # (its single crystals softened, `speck` px at 1K: a phone draws the level without its normal map, so all of the grain
+    # is in the colour, and the crystals a texel across read there as salt on the kerb's top, the coordinator's review of
+    # the planter's still; the grain a few crystals across is kept)
+    c = ndimage.gaussian_filter(c, speck * c.shape[0] / 1024, mode="wrap")
     m = c.mean()
     lum = m + (c - m) * contrast
     Image.fromarray(np.clip(np.dstack([lum, lum * 0.995, lum * 0.985]), 0, 255).astype(np.uint8)).save(os.path.join(d, "Color.png"))
@@ -177,6 +182,53 @@ def tone(mat, key, srgb):
     return mat
 
 
+STAIN = 0.10   # a round dark mark's strength at which it is a stain (stain_map), at the scale of SPOT of the picture across
+
+
+SPOT = 5 / 1024
+
+
+def stain_map(g):
+    """How strongly each point of a picture's brightness (relative to its mean) is the middle of a round dark mark a few
+    centimetres across: the smaller curvature of the brightness there (the Hessian's lesser eigenvalue, at a scale of SPOT
+    of the picture, scale-normalised). A joint or a crack is dark across and runs on along, so its lesser curvature is
+    near nought; a spot is dark every way. Over STAIN it is a stain."""
+    from scipy import ndimage
+    sig = max(1.5, SPOT * g.shape[0])
+    gy = ndimage.gaussian_filter(g, sig, order=(2, 0), mode="wrap")
+    gx = ndimage.gaussian_filter(g, sig, order=(0, 2), mode="wrap")
+    gxy = ndimage.gaussian_filter(g, sig, order=(1, 1), mode="wrap")
+    tr, det = gx + gy, gx * gy - gxy ** 2
+    return (tr / 2 - np.sqrt(np.maximum(tr ** 2 / 4 - det, 0))) * sig ** 2
+
+
+def stain_level(r):
+    """The strength over which a mark of stain_map is a stain: STAIN, and well over the picture's own run of marks (1.2
+    times the 99th percentile of its marks), so that a terrazzo's aggregate, every dot as dark as the next, is the
+    material and not a stain."""
+    from scipy import ndimage
+    pk = r[(r == ndimage.maximum_filter(r, size=25, mode="wrap")) & (r > 0)]
+    return max(STAIN, 1.5 * float(np.percentile(pk, 99))) if len(pk) else STAIN
+
+
+def unstain(g):
+    """A picture's brightness (relative to its mean) with the photograph's stains taken out (stain_map over STAIN), each
+    filled with what lies round it; a joint or a crack is a mark of how the surface is laid, and kept. PavingStones136 has
+    a dark spot a few centimetres across on one slab in sixteen, repeated every 2 m over both levels' pavements: a blotch
+    at a low camera (issue 326). The ground is never aged (AGENTS.md, "The bar")."""
+    from scipy import ndimage
+    r = stain_map(g)
+    lv = stain_level(r)
+    if r.max() <= lv:
+        return g
+    sig = max(1.5, SPOT * g.shape[0])
+    m = ndimage.binary_dilation(r > lv * 0.5, iterations=int(3 * sig)) & ndimage.binary_dilation(r > lv, iterations=int(3 * sig))
+    med = ndimage.median_filter(g, size=int(8 * sig) | 1, mode="wrap")
+    out = g.copy()
+    out[m] = med[m]
+    return out
+
+
 def toned_texture(key, srgb):
     """A TEXTURES entry drawn in one colour: its brightness's grain kept (relative to its mean, in linear light), its hue
     the colour's alone. Registered as <key>_<rrggbb> (drawn_...), its repeat the entry's own."""
@@ -196,6 +248,7 @@ def toned_texture(key, srgb):
         # (its grain at most TONED_CV of its brightness: a lawn's blades at their own 0.2 to 0.3 ran past white in the
         # colour's brightest channel, which clipped first and turned the bright blades' hue, and read as busy from a
         # foot's height; the ground is calm, AGENTS.md "The bar")
+        g = unstain(g)
         cv = float(g.std())
         if cv > TONED_CV:
             g = 1 + (g - 1) * (TONED_CV / cv)

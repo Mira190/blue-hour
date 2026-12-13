@@ -49,6 +49,28 @@ RECOLOURED = {"Grass004"}
 CALM_SOURCES = {"PavingStones136", "Concrete034", "Planks040", "Travertine009", "PavingStones125A", "PavingStones131"}
 
 
+# a stain on the ground (issue 326: PavingStones136's dark spot, on one slab in sixteen, every 2 m over both levels'
+# pavements): a round dark mark a few centimetres across, by the lesser curvature of the brightness (the measure
+# blender/hero_kit.py stain_map draws by, at the same scale and threshold)
+STAIN, SPOT = 0.10, 5 / 1024
+
+
+def stain(L):
+    from scipy import ndimage
+    g = L / max(float(L.mean()), 1e-6)
+    sig = max(1.5, SPOT * g.shape[0])
+    gy = ndimage.gaussian_filter(g, sig, order=(2, 0), mode="wrap")
+    gx = ndimage.gaussian_filter(g, sig, order=(0, 2), mode="wrap")
+    gxy = ndimage.gaussian_filter(g, sig, order=(1, 1), mode="wrap")
+    tr, det = gx + gy, gx * gy - gxy ** 2
+    r = (tr / 2 - np.sqrt(np.maximum(tr ** 2 / 4 - det, 0))) * sig ** 2
+    i = np.unravel_index(int(np.argmax(r)), r.shape)
+    # (over the picture's own run of marks: a terrazzo's aggregate, every dot as dark as the next, is the material)
+    pk = r[(r == ndimage.maximum_filter(r, size=25, mode="wrap")) & (r > 0)]
+    level = max(STAIN, 1.5 * float(np.percentile(pk, 99))) if len(pk) else STAIN
+    return float(r[i]), (int(i[1]), int(i[0])), level
+
+
 def spreads(path):
     """{material: (cv, hue spread)} for the ground's stone and paving in a built level"""
     b = open(path, "rb").read()
@@ -74,11 +96,13 @@ def spreads(path):
         if tint.min() > 0 and tint.max() / tint.min() > RECOLOUR:
             out["_recolour:" + name] = [round(float(x), 2) for x in tint]
         a = np.clip(lin(a) * tint, 0, 1)
+        stained = stain(a @ np.array([0.2126, 0.7152, 0.0722]))   # (in linear light, as blender/hero_kit.py unstain draws)
         a = np.where(a <= 0.0031308, a * 12.92, 1.055 * np.power(a, 1 / 2.4) - 0.055)
         L = a @ np.array([0.2126, 0.7152, 0.0722])
         cr = a / np.maximum(L[..., None], 1e-3)
         dev = np.abs(cr - np.median(cr.reshape(-1, 3), 0)).max(-1)
         out[name] = (float(L.std() / max(L.mean(), 1e-3)), float(np.percentile(dev, 95)))
+        out["_stain:" + name] = stained
     return out
 
 
@@ -90,6 +114,10 @@ def source_photos(city):
     kit = open(os.path.join(here, "blender", "hero_kit.py")).read()
     tids = {m.group(1): m.group(2) for m in re.finditer(r'^\s*"(\w+)": \("([\w]+)", [\d.]+\)', kit, re.M)}
     out = []
+    # (and the kit's recolour drawn clean: its stains taken out, as the built levels are measured for)
+    m = re.search(r"def toned_texture\(.*?\n(?=def )", kit, re.S)
+    if not m or not re.search(r"^\s+g = unstain\(g\)", m.group(0), re.M):
+        out.append("blender/hero_kit.py toned_texture: drawn without unstain, the photograph's stains kept (PavingStones136's spot, issue 326)")
     for p in sorted(glob.glob(os.path.join(here, "cities", city, "hero*.py"))):
         src = open(p).read()
         for m in re.finditer(r'\["tint"\] = K\.tint_to\(', src):
@@ -173,6 +201,10 @@ def main():
     tones = []
     for f in sorted(glob.glob(os.path.join(root, "*.glb"))):
         for name, v in spreads(f).items():
+            if name.startswith("_stain:"):
+                if v[0] > v[2]:
+                    bad.append(f"{os.path.basename(f)} {name[7:]}: a stain on the ground, a round dark mark of strength {v[0]:.3f} (over {v[2]:.3f}, the picture's own marks) at {v[1][0]}, {v[1][1]} of its picture (blender/hero_kit.py unstain)")
+                continue
             if name.startswith("_recolour:"):
                 bad.append(f"{os.path.basename(f)} {name[10:]}: tinted by {v}, its channels' gains parted past {RECOLOUR}: a recolour by tint, each blade or grain a fleck (blender/hero_kit.py tone)")
                 continue

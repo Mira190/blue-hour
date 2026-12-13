@@ -199,8 +199,14 @@ junction, and its first part is what fills most of the frame from eye level: the
   and `blender/hero_kit.py` `tone` draws the texture in the colour instead (`toned_texture`: its grain kept in brightness
   alone, at most 0.12); so the paving's blue and the roof's lawn. The granite of the kerbs, planters, Miyamasu's collars
   and the roof's deck and steps is Granite005A calmed (`_calm_granite`: its crystals at 0.55 of their contrast, in grey),
-  its pinks, greens and blues gone. Held by static `hero_albedo` (counterexamples `static.granite_raw`,
-  `static.tint_recolour`); before and after at a planter, `docs/images/ground-tones.jpg`. The bars are drawn filtered to the pixel
+  its pinks, greens and blues gone. A stain is held too: a round dark mark a few centimetres across (the lesser curvature of the brightness, which a joint
+  or a crack, dark across and running on, does not have) over 0.10 and over 1.5 times the picture's own 99th percentile
+  of marks (so a terrazzo's aggregate, every dot alike, is the material). PavingStones136 has one, a dark spot on one slab
+  in sixteen, repeated every 2 m over both levels' pavements: `hero_kit.unstain` fills it with what lies round it when
+  the recolour is drawn. The granite's single crystals are softened too (a phone draws the level without its normal map,
+  so its grain is all colour, and the crystals a texel across read there as salt: 0.42 of the contrast, 0.10 to 0.05 of
+  spread). Held by static `hero_albedo` (counterexamples `static.granite_raw`, `static.tint_recolour`,
+  `static.unstain_off`); before and after at a planter, desktop over phone, `docs/images/ground-tones.jpg`. The bars are drawn filtered to the pixel
   (`streets.js` `zebraCells`, `oeZebra`; the owner's still, November 2026: from across the junction they bent into
   steps and broke into moiré, a 0.9 m pattern finer than a pixel there that no multisampling resolves): as the level
   loads, each bar is widened to the 0.9 m cell it repeats in and its paint's alpha is the share of the pixel the bar
