@@ -4722,8 +4722,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // (its line, from the lens to what the chase view follows, read as the frame is drawn: the camera and camTarget as they
   // stand then. Read in updateCamera, before the car's follow sets camTarget for the frame, it pointed 53 degrees off the
   // car and the fade fell beside it)
+  const PEEK_OFF = new URLSearchParams(location.search).get('peek') === '0'; // (?peek=0: nothing seen past, to compare: docs/LOOK.md)
   const peekLine = () => {
-    if (!peek.on || peek.k <= 0.01) return 0;
+    if (PEEK_OFF || !peek.on || peek.k <= 0.01) return 0;
     camera.updateMatrixWorld(); peek.v.copy(camTarget).applyMatrix4(camera.matrixWorldInverse);
     const d = -peek.v.z, foot = player.mode === 'foot' || player.mode === 'bike';
     peek.near = Math.min(3, d - (foot ? 1.2 : 3));
