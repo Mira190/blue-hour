@@ -369,10 +369,12 @@ jobs:
             -m "Main's metrics at ${GITHUB_SHA:0:8}" -m "The numbers main's checks measured, a line a commit, for tools/metrics.py (docs/LEARNING.md, The metrics ledger)."
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" check-metrics
 
-  # A branch's older passes, removed (docs/CHECKS.md, "A branch's passes"): a branch's next run takes its passes from
-  # its newest run that passed (the plan's lastrun) or, once this one passes or its failed shards are run again, from
-  # this one; an older run's are read by no one. Kept a day each, they still came to 264 MB on 12 December, past the
-  # account's artifact storage that every repository's uploads share. It cannot fail the run.
+  # A branch's older passes and failure records, removed (docs/CHECKS.md, "A branch's passes"): a branch's next run
+  # takes its passes from its newest run that passed (the plan's lastrun) or, once this one passes or its failed shards
+  # are run again, from this one; an older run's are read by no one. Of the failure records (check-*), only the newest
+  # failed run's are kept, this one's if it failed: an older failure of the same branch is behind it. Kept a day each,
+  # passes and records still came to over 500 MB on 12 December, past the account's artifact storage that every
+  # repository's uploads share. It cannot fail the run.
   prune:
     needs: [plan, shard]
     if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push' && needs.shard.result != 'cancelled'
@@ -385,13 +387,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LASTRUN: ${{ needs.plan.outputs.lastrun }}
         run: |
+          kept=
           gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs" -f branch="$GITHUB_REF_NAME" \
             -f event=push -F per_page=100 --jq '.workflow_runs[].id' | while read -r run; do
-            # (only runs older than this one, and never the one this run's shards took their passes from)
-            if [ "$run" -ge "$GITHUB_RUN_ID" ] || [ "$run" = "$LASTRUN" ]; then continue; fi
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" \
-              --jq '.artifacts[] | select(.name | startswith("passes-")) | .id' |
-              while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null || true; done
+            # (newest first; never a run newer than this one)
+            if [ "$run" -gt "$GITHUB_RUN_ID" ]; then continue; fi
+            arts=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" \
+              --jq '.artifacts[] | "\(.id) \(.name)"') || continue
+            drop=
+            # (passes: only runs older than this one, and never the one this run's shards took theirs from)
+            if [ "$run" != "$GITHUB_RUN_ID" ] && [ "$run" != "$LASTRUN" ]; then
+              drop=$(echo "$arts" | awk '$2 ~ /^passes-/ {print $1}')
+            fi
+            # (failure records: every one of the newest run that has any, none of an older run)
+            checks=$(echo "$arts" | awk '$2 ~ /^check-/ {print $1}')
+            if [ -n "$checks" ]; then
+              if [ -n "$kept" ]; then drop="$drop $checks"; else kept=$run; fi
+            fi
+            for id in $drop; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null || true; done
           done || true
 
   # A branch's result, where its session's tools/check.sh waits for it (docs/CHECKS.md, "Before landing, on the
