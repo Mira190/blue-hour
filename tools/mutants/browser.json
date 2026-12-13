@@ -1094,11 +1094,11 @@
  {
   "name": "walk.visitors_float",
   "check": "walk",
-  "part": "walk1",
+  "part": "walk2",
   "why": "the people a place keeps stood 0.4 m over the floor the data names (visitors.js: each on its floor, found again there)",
   "serve": true,
   "timeout": 900,
-  "run": "xvfb-run -a node tools/visitors_check.js",
+  "run": "PHONE=1 xvfb-run -a node tools/visitors_check.js",
   "expect": "stands at [0-9.-]+, the floor there is",
   "edits": [
    {
@@ -1111,11 +1111,11 @@
  {
   "name": "walk.visitors_far",
   "check": "walk",
-  "part": "walk1",
+  "part": "walk2",
   "why": "the people a place keeps wanted wherever the camera is: SHIBUYA SKY's group on from the Scramble (visitors.js: nothing until near). Their drawn bodies alone could not show it, loading gating them",
   "serve": true,
   "timeout": 900,
-  "run": "xvfb-run -a node tools/visitors_check.js",
+  "run": "PHONE=1 xvfb-run -a node tools/visitors_check.js",
   "expect": "SHIBUYA SKY's visitors are wanted",
   "edits": [
    {
