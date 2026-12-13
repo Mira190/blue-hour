@@ -532,6 +532,22 @@
   "expect": "FAIL the arrival hands over to the chase camera"
  },
  {
+  "name": "game.npc_never",
+  "check": "game",
+  "why": "an NPC the free game shows whose character never comes: it stands as a stand-in for good (the step judges the NPCs not kept away, game.js n.away, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    const real = npcPut(n, lib.require(name).catch(e => console.warn(`${name} unavailable:`, e)).then(() => npcLook(n)));",
+    "new": "    const real = n === npcs.find(q => !q.away) ? new Promise(() => {}) : npcPut(n, lib.require(name).catch(e => console.warn(`${name} unavailable:`, e)).then(() => npcLook(n)));"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "UNTIL=start xvfb-run -a node tools/game_check.js shibuya /tmp/mut-npc",
+  "expect": "FAIL the NPCs' characters load after the game opens"
+ },
+ {
   "name": "static.mutants",
   "check": "static/mutants",
   "why": "a check left without a counterexample: nothing would show it can fail (a counterexample's check named wrongly stands for one lost)",

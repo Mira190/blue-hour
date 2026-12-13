@@ -130,15 +130,19 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   // what loads after the game opens (issue 148): the NPCs away from the start as you come near them,
   // and the helicopter's model when a pad is in range; here all of them at once, and in their places
   const lazy = await p.evaluate(async () => {
-    const g = window.__game, open = g.npcs.filter(n => n.rig.pending).length, t = performance.now();
+    const g = window.__game, open = g.npcs.filter(n => n.rig.pending && !n.away).length, t = performance.now();
     g.hold(true); // (the world held while they load: the traffic's run after doesn't depend on how long that takes, #201)
     const was = g.held ? g.held() : false;
     try { await g.npcsReady(); if (g.heli && g.heli.want) await g.heli.want(); } finally { g.hold(was); }
     if (g.heli && g.heli.want) g.advance(0.1);
-    return { n: g.npcs.length, open, pending: g.npcs.filter(n => n.rig.pending).length, drawn: g.npcs.filter(n => n.rig.character).length,
-      wanted: g.npcs.filter(n => n.look.character).length, heli: !g.vlib || !g.heli || g.heli.loaded(), s: (performance.now() - t) / 1000 };
+    // (the NPCs the free game loads: not those it keeps away, the walk's own and its street moments (game.js n.away), which
+    // npcsReady leaves out by design. Counted over all of them, 8 of 14 stood pending for good and the step could not pass
+    // since 28 November, unseen while the game target ran nowhere: December 2026)
+    const here = g.npcs.filter(n => !n.away);
+    return { n: here.length, away: g.npcs.length - here.length, open, pending: here.filter(n => n.rig.pending).length, drawn: here.filter(n => n.rig.character).length,
+      wanted: here.filter(n => n.look.character).length, heli: !g.vlib || !g.heli || g.heli.loaded(), s: (performance.now() - t) / 1000 };
   });
-  check(lazy.pending === 0 && lazy.drawn >= lazy.wanted - 1, `the NPCs' characters load after the game opens (${lazy.open} of ${lazy.n} still to come at the start; all in place after ${lazy.s.toFixed(1)} s, ${lazy.drawn} of ${lazy.wanted} as their own characters)`);
+  check(lazy.n > 0 && lazy.pending === 0 && lazy.drawn >= lazy.wanted - 1, `the NPCs' characters load after the game opens (${lazy.open} of ${lazy.n} still to come at the start, ${lazy.away} kept away; all in place after ${lazy.s.toFixed(1)} s, ${lazy.drawn} of ${lazy.wanted} as their own characters)`);
   check(lazy.heli, 'the helicopter\'s model comes after the game opens and stands on its pad');
   // and what the first frame doesn't need, fetched once the game can be played (issue 335): the cars' near models (their
   // far ones stand in), your car parked by the start, the near trees (the mid ones stand in)
