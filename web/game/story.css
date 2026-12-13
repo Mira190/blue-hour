@@ -2232,6 +2232,7 @@ html.bh-leave #g-menu { pointer-events: none; }
    - on a phone the roll's tally keeps to the run right of the stick, centred there: centred on the screen, its count lay
      over the stick's corner at 360 px. */
 .game-stage.story:has(#g-story-print.on) #g-story-teach { visibility: hidden; }
+@media (pointer: coarse), (max-width: 640px) { .game-stage.story:has(#g-story-print.on) .g-toasts { visibility: hidden; } } /* (and on a phone its notice: the print's caption says it, and at 360 they met) */
 @media (pointer: coarse), (max-width: 640px) {
   .game-stage.story:has(> .g-touch:not([hidden]) #gt-joy) #g-story-frames { left: calc(max(18px, env(safe-area-inset-left, 0px)) + 128px); right: max(14px, env(safe-area-inset-right, 0px)); transform: none; margin: 0 auto; max-width: calc(100% - max(18px, env(safe-area-inset-left, 0px)) - 128px - max(14px, env(safe-area-inset-right, 0px))); }
 }

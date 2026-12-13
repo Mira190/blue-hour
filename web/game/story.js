@@ -658,10 +658,13 @@ ${st.file.length ? `<section class="file" aria-label="${tr('story.file.title')}"
       if (!up && goalEl.classList.contains('on')) { const g = goalBox(); if (x < g.right + 40 && y < g.bottom + 34) y = g.bottom + 34; } // (never drawn into the words: under the goal's box, story.css)
       // (nor into what stands at the frame's foot: the frames taken and the keys. Behind you, the mark is set at the foot
       // of the frame on its side, and its metres ("47 m · behind you") were written over the roll's counter, unread)
-      if (!up && SEEK_GROW) for (const e of [frames, keys]) {
+      // (its words' own run is what is kept off them, not the point: at a side of the frame the words are set inward, and
+      // on a phone, with the tally right of the stick, "74 m · behind you" ran from the left edge across the tally while
+      // its point stood clear of it; the review of issue 318)
+      if (!up && SEEK_GROW) { const ww = (mark.querySelector('b') || mark).offsetWidth || 120, wl = x < 120 ? x : x > W - 120 ? x - ww : x - ww / 2; for (const e of [frames, keys]) {
         const b = footBox(e);
-        if (b && x > b.left - 60 && x < b.right + 60 && y > b.top - 64) y = b.top - 64; // (its words are set under the point it marks, story.css: 16 to 41 px)
-      }
+        if (b && wl + ww > b.left - 12 && wl < b.right + 12 && y > b.top - 64) y = b.top - 64; // (its words are set under the point it marks, story.css: 16 to 41 px)
+      } }
       mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       mark.classList.toggle('r', x > W - 120); mark.classList.toggle('l', x < 120); // (at a side of the frame its words are set inward, not cut by the edge)
       const lens = !!up && k === 'frame', side = off ? (q.front ? '' : ` · ${tr('story.mark.behind')}`) : ''; // (the lift's door is a place to walk to, whatever waits at the top)
