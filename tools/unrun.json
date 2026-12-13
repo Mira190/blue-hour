@@ -97,7 +97,7 @@
  },
  "face_check.js": {
   "kind": "wiring",
-  "why": "the story's faces (face.js, issue 12): being wired by the story-core session"
+  "why": "the story's faces (face.js, issue 12): being wired by story-core on talk-craft, into a target or folded into story_play or walk_play and retired"
  },
  "feet_check.js": {
   "kind": "manual",
@@ -341,7 +341,7 @@
  },
  "talk_check.js": {
   "kind": "wiring",
-  "why": "the story's conversations as a film covers them (talkcam.js, issue 15): being wired by the story-core session"
+  "why": "the story's conversations as a film covers them (talkcam.js, issue 15): being wired by story-core on talk-craft, into a target or folded into story_play or walk_play and retired"
  },
  "talk_end_probe.js": {
   "kind": "unwired",
@@ -381,7 +381,7 @@
  },
  "ui_fit.js": {
   "kind": "wiring",
-  "why": "the story's interface at ten screen sizes (issue 318): wired into walk2 and budget1 to budget3 on branch phone-fit, with counterexample walk.ui_fit"
+  "why": "the story's interface at ten screen sizes (issue 318): wired into walk2 and budget1 to budget3 on phone-fit (train-5), counterexample walk.ui_fit: drop this line when the two meet"
  },
  "upload_probe.js": {
   "kind": "probe",

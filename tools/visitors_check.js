@@ -59,8 +59,10 @@ const phone = !!process.env.PHONE;
     const P = g.people.filter(q => !phone || q.phone), cx = g.at[0], cy = g.at[1];
     if (g.id === 'sky-stage') await stand(cx + 10, cy - 6, g.at[2], cx - 20, cy + 10, 60);
     else { const s = P[0]; await stand(s.at[0] + (s.face[0] - s.at[0]) * 0.9, s.at[1] + (s.face[1] - s.at[1]) * 0.9, g.at[2], s.at[0], s.at[1], 60); }
-    // (their bodies may still be loading: the crowd's cast comes in a few at a time; given a minute and a half)
-    await p.evaluate(async ([gid, n]) => { const g = window.__game; for (let i = 0; i < 450 && g.visitors.shown().filter(v => v.group === gid).length < n; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 200)); } }, [g.id, want(g)]);
+    // (their bodies may still be loading: the crowd's cast comes in a few at a time. Waited for while they keep coming: a
+    // minute and a half with none more drawn is a stop, six minutes in all a hang. A fixed minute and a half of the wall
+    // was 3 of 9 on walk1's runner, beside walk2's browser, December 2026: the loads are the wall's, not the world's)
+    await p.evaluate(async ([gid, n]) => { const g = window.__game, cnt = () => g.visitors.shown().filter(v => v.group === gid).length, t0 = Date.now(); let last = cnt(), at = t0; while (cnt() < n && Date.now() - at < 90000 && Date.now() - t0 < 360000) { g.frame(0.05); await new Promise(r => setTimeout(r, 200)); const c = cnt(); if (c > last) { last = c; at = Date.now(); } } }, [g.id, want(g)]);
     const S = (await shown()).filter(v => v.group === g.id);
     if (S.length !== want(g)) fail(`${g.id}: ${S.length} drawn of ${want(g)}${phone ? ' (a phone)' : ''}`);
     else ok(`${g.id}: all ${S.length} drawn${phone ? ' on a phone' : ''} (${S.map(v => v.character.replace(/^R_/, '') + ':' + v.clip + (v.sit ? ':seated' : '')).join(', ')})`);
