@@ -43,7 +43,10 @@ function watch({ x, y, secs, R }) {
     g.advance(DT);
     JS.forEach((j, n) => {
       const s = S[n], o = out[n];
-      if (j.ph !== s.ph || j.st !== s.st) { o.phases.push([s.ph, s.st, +(t - s.t0).toFixed(2)]); s.ph = j.ph; s.st = j.st; s.t0 = t; }
+      if (j.ph !== s.ph || j.st !== s.st) { o.phases.push([s.ph, s.st, +(t - s.t0).toFixed(2), s.held || null]); s.ph = j.ph; s.st = j.st; s.t0 = t; s.held = null; }
+      // (an all-red held past its own length, and what held it: the movements still in the box, a bus or a car, and the walkers
+      // still on the road; the walk's call waits on them, junctions.js, and a cycle of 134 s at the Scramble went unexplained)
+      if (j.st === 'r' && t - s.t0 > (j.allred || 2) + 0.5) { const b = j.active.map(q => `${q.c.bus ? 'bus' : q.c.half > 3.5 ? 'truck' : 'car'} ${q.k}>${q.m & 15}${q.forced ? ' forced' : ''}${q.c.v < 0.3 ? ` stood (${q.c.why}${q.c.heldBy ? '/' + q.c.heldBy : ''}${q.c.front ? `, behind a ${q.c.front.bus ? 'bus' : 'car'} ${q.c.front.why || ''} v${(q.c.front.v || 0).toFixed(1)} ${Math.round(q.c.front.x)},${Math.round(q.c.front.y)}${q.c.front.mv ? ' in ' + q.c.front.mv.j.id + ' ' + q.c.front.mv.a.i + '>' + (q.c.front.mv.e ? q.c.front.mv.e.m.i : '?') : ''}` : ''}) at ${Math.round(q.c.x)},${Math.round(q.c.y)}${q.c.who >= 0 && g.crowd && g.crowd.P[q.c.who] ? (w => `, for one ${w.ph || w.state}${w.roadOut ? ' (sent off)' : ''} v${(w.v || 0).toFixed(1)} at ${w.x.toFixed(1)},${w.y.toFixed(1)}${w.T ? ' to ' + w.T.x.toFixed(1) + ',' + w.T.y.toFixed(1) : ''}`)(g.crowd.P[q.c.who]) : ''}` : ''}`); s.held = b.length ? b.join(', ') : j.busy > 0 ? `${j.busy} walkers on the road` : 'nothing seen'; }
       const now = new Set();
       for (const q of j.active) { now.add(q.c); if (!s.seen.has(q.c)) { const A = o.arms.find(a => a.i === q.k); if (A && A.cur) A.cur.in.push(+(t - A.cur.t0).toFixed(2)); else if (A) A.late = (A.late || 0) + 1; } }
       s.seen = now;
@@ -154,10 +157,10 @@ function watch({ x, y, secs, R }) {
       seen.add(j.id);
       // the cycles: from one start of the main road's green to the next
       const cyc = []; let cur = null;
-      for (const [ph, st, d] of j.phases) { if (ph === 0 && st === 'g') { if (cur) cyc.push(cur); cur = { len: 0, g: [0, 0, 0, 0] }; } if (cur) { cur.len += d; if (st === 'g') cur.g[ph] += d; } }
+      for (const [ph, st, d, held] of j.phases) { if (ph === 0 && st === 'g') { if (cur) cyc.push(cur); cur = { len: 0, g: [0, 0, 0, 0], red: 0, redAfter: -1, held: null }; } if (cur) { cur.len += d; if (st === 'g') cur.g[ph] += d; if (st === 'r' && d > cur.red) { cur.red = d; cur.redAfter = ph; cur.held = held; } } }
       const lens = cyc.map(c => c.len), share = [0, 1, 2, 3].map(ph => (cyc.length ? cyc.reduce((s, c) => s + c.g[ph], 0) / cyc.reduce((s, c) => s + c.len, 0) : 0));
       console.log(`junction ${j.id} at ${j.at}${j.scramble ? ' (scramble)' : ''}: ${cyc.length} cycles, mean ${f1(mean(lens))} s, longest ${f1(Array.from(lens).reduce((m, v) => Math.max(m, v), 0))} s; green ${[0, 1, 2, 3].filter(ph => share[ph] > 0).map(ph => `${NAME[ph]} ${f1(mean(cyc.map(c => c.g[ph])))} s (${Math.round(share[ph] * 100)}%)`).join(', ')}`);
-      if (process.env.CYCLES) for (const c of cyc) console.log(`   cycle ${f1(c.len)} s: ${c.g.map((v, ph) => `${NAME[ph]} ${f1(v)}`).join(', ')}`);
+      if (process.env.CYCLES || process.env.CHECK) for (const c of cyc) console.log(`   cycle ${f1(c.len)} s: ${c.g.map((v, ph) => `${NAME[ph]} ${f1(v)}`).join(', ')}; longest all-red ${f1(c.red)} s after ${NAME[c.redAfter] || '?'}${c.held ? `, held by ${c.held}` : ''}`);
       const perHour = 3600 / Math.max(1, mean(lens));
       const mainQh = [];
       for (const A of j.arms) {
