@@ -55,9 +55,13 @@ window.OEPerform = (function () {
   // a press's time on the song's clock: the clock read now (the audio's own where it plays, else the frame's advanced by
   // the time since that frame), less how long ago (on the page's clock) the press was made, less the lean the player has
   // shown (a positive lean: presses come late). A frame can be 100 ms old on a slow device: the song's time at the last
-  // frame is not the time of the press
+  // frame is not the time of the press. The event's stamp is the moment of the press whatever the page was doing (a key's
+  // and a touch's both: measured while the page was held 700 ms), so it is believed back to a second, not a quarter: a
+  // press made during a hitch of half a second (a shader compiled, a model come in) was judged 300 ms late and lost
+  // (MAX_AGO; the runner's phone sang 5 of 13 presses, December 2026)
+  const MAX_AGO = 1.0;
   function pressAt(T, stamp, lean) {
-    const ago = stamp ? clamp((performance.now() - stamp) / 1000, 0, 0.25) : 0;
+    const ago = stamp ? clamp((performance.now() - stamp) / 1000, 0, MAX_AGO) : 0;
     return T - ago - (lean || 0);
   }
   // the song's clock now: audio (a buffer started at t0 on the context, or a tune's element), else frames

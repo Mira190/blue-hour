@@ -28,7 +28,7 @@ const RUNS = [
   { name: 'ahead', speed: 6, start: 8, from: HACHIKO },
   // (round each of Hachiko Square's two planters, rails 1.75 m out: a start every 45 degrees 3.2 m from the middle, and
   // the first 20 s of the lead only; game.json hero rounds)
-  ...[[381.0, -1035.5], [383.6, -1049.2]].flatMap(([x, y], k) => [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ name: `planter${k + 1}-${i * 45}`, speed: 6, start: 0, from: [x + 3.2 * Math.cos(i * Math.PI / 4), y + 3.2 * Math.sin(i * Math.PI / 4)], until: 20 }))),
+  ...[[378.14, -1042.07], [379.47, -1051.21]].flatMap(([x, y], k) => [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ name: `planter${k + 1}-${i * 45}`, speed: 6, start: 0, from: [x + 3.2 * Math.cos(i * Math.PI / 4), y + 3.2 * Math.sin(i * Math.PI / 4)], until: 20 }))),
 ].filter(r => !process.env.RUNS || process.env.RUNS.split(',').some(k => r.name.startsWith(k)));
 (async () => {
   const [w, h] = size.split('x').map(Number);
