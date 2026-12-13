@@ -62,8 +62,8 @@ const [,, out = '/tmp/replay-check', size = '1440x900', hour = 'blue', sky = 'ra
       if (g.dlg.open) g.dlg.quit();
       if (i === 200) { // a moment to come back to: who stood where, then
         const s = R.span(), cw = g.crowd, C = g.cars;
-        const near = cw.P.map((q, k) => ({ k, x: q.x, y: q.y, d: Math.hypot(q.x - P.x, q.y - P.y), on: (q.line >= 0 || q.pz) && !q.off })).filter(q => q.on && q.d < 30).sort((a, b) => a.d - b.d).slice(0, 6);
-        const cars = C.C.map((c, k) => ({ k, x: c.x, y: c.y, d: Math.hypot(c.x - P.x, c.y - P.y), on: c.line >= 0 })).filter(c => c.on && c.d < 90).sort((a, b) => a.d - b.d).slice(0, 4);
+        const near = cw.P.map((q, k) => ({ k, x: q.x, y: q.y, d: Math.hypot(q.x - P.x, q.y - P.y), on: (q.line >= 0 || q.pz) && !q.off })).filter(q => q.on && q.d < Math.min(30, R.stats().radP)).sort((a, b) => a.d - b.d).slice(0, 6);
+        const cars = C.C.map((c, k) => ({ k, x: c.x, y: c.y, d: Math.hypot(c.x - P.x, c.y - P.y), on: c.line >= 0 })).filter(c => c.on && c.d < R.stats().radC).sort((a, b) => a.d - b.d).slice(0, 4); // (the cars the record keeps: on a lane within its reach, 160 m on a desktop. Within 90 m, a desktop's walk on the runners had none at its mark and compared nothing, December 2026)
         const root = P.rig.root.getWorldPosition(new THREE.Vector3());
         mark = { t: s[1], near, cars, me: [root.x, root.y, root.z] };
       }
