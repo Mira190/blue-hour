@@ -30,7 +30,7 @@ const PLAN = {
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
-  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('cm-once')) { sessionStorage.setItem('cm-once', '1'); localStorage.removeItem('bh.commissions.v1'); } } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
+  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('cm-once')) { sessionStorage.setItem('cm-once', '1'); localStorage.removeItem('bh.commissions.v1'); } } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
   const p = await ctx.newPage();
   p.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error') console.log('console:', m.text().slice(0, 300)); });

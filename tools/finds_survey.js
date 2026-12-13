@@ -16,7 +16,7 @@ const spots = JSON.parse(fs.readFileSync(spotsFile, 'utf8'));
 (async () => {
   const b = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
   const ctx = await b.newContext({ viewport: { width: 960, height: 600 } });
-  await ctx.addInitScript(() => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', 'high'); } catch (e) { /* storage blocked */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-quality', 'high'); } catch (e) { /* storage blocked */ } });
   const p = await ctx.newPage();
   p.on('pageerror', e => console.log('page error:', String(e).slice(0, 300)));
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });

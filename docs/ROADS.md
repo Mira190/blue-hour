@@ -932,6 +932,18 @@ middle). Measured in `tools/street_watch.js` (the vehicles faster than 1.5 m/s w
 first 2 s left out, when the player has just been put down by a car) and `tools/traffic_walkers.js` (a stopped car in
 a walker's body, and a bumper under 0.5 m short of one). The numbers are on issue 276.
 
+**A ride's driver too (December 2026).** The rule lived in the traffic's loop alone. A ride's driver (`cars.js`
+chauffeur, `rides.js` peopleOnWay) braked for someone on its way and for nobody beside it, so it came round the
+Scramble at 6 m/s past its crossers and one stepped into its bonnet: ride_people's "a car in a person", the cause under
+25 failures read as one about the ride's time (`docs/FAILURES.md`). The rule is now one function, `OEActors.passPerson`,
+which the traffic and a ride's driver both ask: in its way the gap, beside it out in the road the speed it may pass at,
+left in the driver's `st.pv`. `tools/ride_pass.js` (the `ride` target, ride1) sets you in the road a metre from where
+a coming ride's side will pass, every run: 1.6 m/s abeam of you, where the ride before passed at 10.
+A ride's driver also reads whoever stands beside its whole body (its box of people to ask takes in the car as well as
+its way ahead); the traffic's keeps the way's points and 4 m, as box-room's gate was measured with: given each car's
+body, every car in the Scramble's box crept for the crowd streaming past its back half and they stood in the box in
+turn (`tools/box_full.js` at 803, 13 December 2026).
+
 ## The one-way street north of Hachiko, and cars half way across (after issue 276)
 
 The roads check's drive to 109 from Hachiko (start 1, 599 m, four turns, a 289 s limit) ran 217 to 398 s on main, half
@@ -1222,7 +1234,21 @@ it caught cars that a green had let in rightly: on main that gave 79 car-seconds
 cars stood in 800's and 1974's boxes from the first second counted. Its counterexample `roads.box_full` takes the room
 check away at the stop line.
 
-`actors.js` `room()` had three faults, each found by reading why a car stood where it did:
+It judges only the cars going out by the piece (the road is two-way: one coming the other way, stood at the near
+junction's own red, is not in its box), and a stand only from its fifth second running, of a car let in while another was
+on the piece or let in for it (a car alone, mid-crossing, stopped a moment for room further on is not the fault). A piece
+that never empties in two minutes is reported "not judged", and none judged with a car come onto it under the red fails
+the check (`MIN_JUDGED`, 1), so a list of pieces it could not judge never reads as a pass.
+
+The case is made, not waited for. Left to their own trips the cars seldom chose these pieces: on main 800's and 803's saw
+a car or nobody in 150 s, and the counterexample passed for want of one. So while a case runs, every car but a bus that
+comes to the junction by an arm with that way out takes it, and the junctions three deep before those arms send theirs
+toward them (`JN.choose`, from before the piece empties; the junction's own arms only once the red is held). A car going
+out is matched by its piece and direction, not by the exit object, which each arm has its own of: matched by the object,
+the cars from 803's arm 2 were neither waited for nor followed. With the cases made, the counterexample fails every run,
+and on main 803's piece to 800 had a second car standing in the box one run in two to five (the fourth fault below).
+
+`actors.js` `room()` had four faults, each found by reading why a car stood where it did:
 - The ease for a way out shorter than a car (the car may go when the piece's whole length less a metre is free) was
   applied to the whole need, the room of the cars already crossing the box to the same way out included. So a second car
   could be let in behind one still crossing to the 7.6 m between 800 and 803, and stand with its tail in 800's box when
@@ -1233,6 +1259,14 @@ check away at the stop line.
   let in for the empty lane crossed to the other for its way on and stood with its tail in 1974's box.
 - No room is counted from a vehicle about to stop: a bus with its stop ahead (a layover at a terminal's berth included),
   a car pulling in, or one closing on a queue.
+- A car that came onto the way out earlier in the same step was counted nowhere. The cars on each piece (`onLine`) are
+  read once, at the step's start, and a car in the box for the way out was counted only while its line was not the way
+  out's. One that crossed onto it within the step had left the one count and not yet joined the other, and the next
+  car asking saw an empty piece. At 803 onto the 7.6 m before 800's red, a car let in across 804 and 803 together while
+  the piece was empty met one that had just come onto it at 15 m/s, and stood with its tail in 803's box; box_full
+  found it once the cases were made, in one run of two to five. Now a car in the box for the way out is counted until
+  the step's count of the piece has it. Six runs of the list since, none failing; the race is too rare to stage as a
+  counterexample, so it is held by the rule, as the first.
 
 Every case passes in three runs on the roads check's list. Main's drive to 109 from start 4, which stood 101 s behind a
 car held at 803 by one stood in its box, arrives in 218 to 243 s on this branch. Its time is 803's own (next part).

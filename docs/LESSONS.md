@@ -277,7 +277,19 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** the result names the pass it built on (`since:`), and `tools/check.sh` accepts it only for the targets
   it or the passes behind it played (`tools/remote_cover.py`, static `cover`). Counterexample: `static.cover`.
 
-### L40 A harness that waits for the world on the wall's clock gives up before a slow machine's world gets there
+### L38 A check that waits for traffic to make its case tests nothing when the traffic does not come
+- **Cause:** `tools/box_full.js` held a short piece's far light red and judged the cars that happened to choose that
+  piece. On main's traffic 800's and 803's pieces saw one car or none in 150 s, so a run with nobody let in passed, and
+  its counterexample (the room check taken away) passed with it. L37's family, a verdict that does not say what it
+  judged, but here the case itself was left to chance.
+- **Bit:** the counterexample `roads.box_full` passed on main in December 2026. Once the cases were made, the check
+  found a real fault at 803 that had been there all along (docs/ROADS.md, the fourth of `room()`'s faults).
+- **Enforced by:** the check makes its case: while a case runs, `JN.choose` sends the cars at the junction, and at the
+  junctions three deep before it, onto the piece. It reports a piece it could not judge, and fails below `MIN_JUDGED`
+  pieces judged with a car come onto them (the floor). Counterexample: `roads.box_full`, expecting the failing junction's
+  line itself.
+
+### L42 A harness that waits for the world on the wall's clock gives up before a slow machine's world gets there
 - **Cause:** a harness stepped the game (`g.frame(dt)`) until something happened in it (a walk come to rest, a talk ended,
   the crossing's walk lit, a car arrived) and gave up after so many seconds of the wall. A runner about three times slower
   than a session's machine plays the same seconds of the world in three times the wall's, and gave up first: the check

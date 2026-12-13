@@ -17,7 +17,7 @@ const LATE = +process.env.LATE || 120;
   const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone,
     ...(process.env.PHONE ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1' } : {}) });
   p.on('pageerror', e => console.log('pageerror:', String(e).slice(0, 300)));
-  await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-onboard', '1'); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
+  await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   // (the character's file: from the map's own cast, game.json npcs[].look.character, and the people's index, people.json)
   const base = `http://localhost:${process.env.PORT || 8800}/`;
   const G = await (await fetch(`${base}data/shibuya/game.json`)).json(), I = await (await fetch(`${base}assets/people/people.json`)).json();

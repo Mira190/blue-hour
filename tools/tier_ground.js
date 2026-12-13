@@ -30,7 +30,7 @@ const R = +(process.env.R || 14), STEP = +(process.env.STEP || 1), TOL = +(proce
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
-  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, TIER);
+  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, TIER);
   await keepArrays(ctx);
   if (process.env.DIAG) await ctx.addInitScript(d => { window.__diag = d; }, process.env.DIAG.split(';').map(q => q.split(',').map(Number)));
   const p = await ctx.newPage();

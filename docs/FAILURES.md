@@ -65,7 +65,7 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 
 | Step | Cause (signature) | Failures | Of them flakes | Shards | Branches | On main | Last | Fixed by |
 |---|---|---:|---:|---|---:|---:|---|---|
-| `budget` | budget frame N: GPU memory, MB N over N at BEAT | 34 | 0 | budget, budget1, budget3 | 6 | 27 | 2026-12-11 | d6ab10cbd1 (21 commits; last: d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them,); **relapsed 18 times on main** |
+| `budget` | budget frame N: GPU memory, MB N over N at BEAT | 34 | 0 | budget, budget1, budget3 | 6 | 27 | 2026-12-11 | d6ab10cbd1 (21 commits; last: d6ab10cb Merge rail-saloon: the trains' saloons as the cars have them,); **relapsed 18 times on main**; closed 2026-12-12, nothing left to fix (docs/failures_closed.json) |
 | `roads` | roads the drive to N | 33 | 2 | roads | 17 | 15 | 2026-12-12 | **not yet on main** |
 | `ride` | ride ride from boarding to setting down N s, stopped N s | 25 | 1 | ride, ride1 | 12 | 14 | 2026-12-12 | b278fca623 (2 commits; last: b278fca6 Merge car-radio: a car radio on the walk, four stations of it); **relapsed 10 times on main** |
 | `guide` | guide fN-hachiko-to-lift | 25 | 0 | guide1, guide4 | 6 | 13 | 2026-12-12 | 1e7f2c039a (7 commits; last: 1e7f2c03 Merge gate-cap: the draw gate counts every program new to the); **relapsed 11 times on main** |
@@ -82,7 +82,7 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `budget` | budget error: at N talk(s) the speaker's face was covered | 12 | 2 | budget1, budget2, budget3 | 4 | 0 | 2026-12-11 |  |
 | `launch` | launch every storage key in web/ is the page's own, bh-* | 12 | 0 | launch | 7 | 2 | 2026-12-06 | d9445237f6 (7 commits; last: d9445237 Merge shift: a night shift behind the corner shop's counter, ) |
 | `walk` | walk NxN | 11 | 0 | walk, walk1 | 1 | 11 | 2026-11-24 | daebe49f26 (33 commits; last: daebe49f Merge hitch-record: a phone's hitches recorded beat by beat, ); **relapsed 2 times on main** |
-| `story` | story frame N: GPU memory, MB N over N at BEAT | 11 | 0 | story | 1 | 11 | 2026-11-29 | f077f1ce38 (4 commits; last: f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in); **relapsed 10 times on main** |
+| `story` | story frame N: GPU memory, MB N over N at BEAT | 11 | 0 | story | 1 | 11 | 2026-11-29 | f077f1ce38 (4 commits; last: f077f1ce Merge f5-mem: the near crowd picked by the lens's distance in); **relapsed 10 times on main**; closed 2026-12-12, nothing left to fix (docs/failures_closed.json) |
 | `walk` | walk NxN, its third part: pursuits: no taxi on the move to set your car behind | 11 | 4 | walk4 | 9 | 0 | 2026-12-12 |  |
 | `bake` | bake map: the set-up's output changed: rebake with `node PATH` | 11 | 0 | mem | 9 | 1 | 2026-12-12 | 13dbb94999 (70 commits; last: 13dbb949 Merge rail-window: the saloons' windows the brightest thing o) |
 | `clip` | clip walkers inside a building's wall | 10 | 0 | clip | 2 | 9 | 2026-11-17 | b398f9ad8e (7 commits; last: b398f9ad Merge main-green-2: a mustered walker leaves the scramble's c) |
@@ -95,7 +95,7 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `gl` | gl | 9 | 0 | gl | 1 | 9 | 2026-11-17 | b398f9ad8e (7 commits; last: b398f9ad Merge main-green-2: a mustered walker leaves the scramble's c); **relapsed 3 times on main** |
 | `story` | story stuck | 9 | 0 | story | 1 | 9 | 2026-11-16 | f6bd91b3f8 (24 commits; last: f6bd91b3 Merge story-pace: whole frames only for a still and the shutt) |
 | `astc` | astc PATH: Error: page.evaluate: InvalidStateError: The source image could not be decoded. | 9 | 0 | astc | 1 | 9 | 2026-11-16 | 58407fb59e (6 commits; last: 58407fb5 Merge main-green: walkers keep off a footway through a wall, ) |
-| `storyl` | storyl page: loaded again at N s: / | 9 | 0 | storyl | 1 | 9 | 2026-11-24 | 0fbe98f062 (23 commits; last: 0fbe98f0 Merge mac-live-load: a live host read twice, cold and again (); **relapsed 7 times on main** |
+| `storyl` | storyl page: loaded again at N s: / | 9 | 0 | storyl | 1 | 9 | 2026-11-24 | 0fbe98f062 (23 commits; last: 0fbe98f0 Merge mac-live-load: a live host read twice, cold and again (); **relapsed 7 times on main**; closed 2026-12-12, nothing left to fix (docs/failures_closed.json) |
 | `gl` | gl as a N-unit GPU: load and title: counted N as it compiled, linked with N, in MeshStanda | 9 | 0 | gl | 1 | 9 | 2026-11-23 | b3388f0e18 (5 commits; last: b3388f0e Merge fix-batch-190: a batch's two textures counted among a p) |
 | `mem` | mem N of N frames over the caps: Ns N ms: draws N programs new to the screen | 9 | 1 | mem | 8 | 1 | 2026-12-12 | 61e676d815 (20 commits; last: 61e676d8 Merge red817: the guide counts a point of his way he has gone) |
 | `story` | story the last card was not reached | 8 | 0 | story | 2 | 7 | 2026-11-18 | b08d303f74 (14 commits; last: b08d303f Merge claude/vigilant-edison-f2a3xw: tools/heli_flight.js's f); **relapsed 2 times on main** |
@@ -125,6 +125,16 @@ on commits containing that pass: a fix that did not hold (by the commits' histor
 | `budget` | budget frame N: draws N over N at BEAT | 5 | 0 | budget | 1 | 5 | 2026-11-23 | 33bbec302f (13 commits; last: 33bbec30 Merge fix-umb-pbd: the guide off the planter's spread and a l); **relapsed 4 times on main** |
 | `walk` | walk NxN: SKY GATE's hall: the frame is one flat tone | 5 | 0 | walk1, walk2 | 2 | 4 | 2026-11-24 | e0ff957788 (10 commits; last: e0ff9577 Merge budget-reach-131: a phone's beats counted before landin); **relapsed 3 times on main** |
 | `story` | story pacing: walker N at | 5 | 1 | story, story2, story3 | 3 | 3 | 2026-12-11 | b16ac0440f (13 commits; last: b16ac044 Merge cam-wall-217: the chase camera brought in front of a so); **relapsed 2 times on main** |
+
+## Closed: looked into, nothing left to fix
+
+No failure since, nothing to change (`docs/failures_closed.json`); a failure after the day reopens it.
+
+| Step | Cause | Closed | Why |
+|---|---|---|---|
+| `budget` | budget frame N: GPU memory, MB N over N at BEAT | 2026-12-12 | The phone's beats over their GPU memory budget on main, last on 11 December: frame 5's opening beats (262.1 to 264.1 MB over 262, 9 to 11 December) and frame 7's walk away (253.3 over 253) among them. A play from the title still holds frame 4's set at frame 5's boarding, the 9 December rail added 4 to 6 MB, and the crowd's characters nobody draws held 6 to 8 MB more. phone-budget (c6ac2d02, issue 314) lets those go sooner on a phone and counts the budget with the crowd's share apart; main's budget has passed every run since. Frame 5 measured from a kept case at main 2bb54049: 242.8 of 262 with the crowd apart; entered from frame 4 (budget-enter), 246.9. |
+| `story` | story frame N: GPU memory, MB N over N at BEAT | 2026-12-12 | The desktop's frame 5 at the flight, eight failures on main from 27 to 29 November, the seven relapses among them; f5-mem (f077f1ce: the near crowd picked by the lens's distance in three dimensions, frame 5's desktop budget set again) and none since in a story or budget shard. Its phone twin is the budget cluster beside it. |
+| `storyl` | storyl page: loaded again at N s: / | 2026-12-12 | Nine failures on main, 22 to 24 November, none since: no failed story or budget shard from 1 December and no passed story shard from 8 December logs a page loaded again, and main's two storyl failures since were other causes (frame 3's second print, the guide's film). The bare path is a plain location.reload(), and unasked, 1189 s into the losing branches on llvmpipe, it reads as web/glcare.js giving up a WebGL context that did not come back in 8 s: the renderer's memory late in a long play. Inferred from the code; the November logs were not read again. |
 
 ## The latest flakes
 

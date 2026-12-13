@@ -628,15 +628,25 @@ story_part() {   # <name> <FROM> <UPTO> <what a pass says>
   # counted, not rasterised. Main's full tier takes the stills and draws one frame in thirty, as the budgets were
   # measured, and its pictures are in a failed run's artifacts. STILLS=1 DRAW=30 tools/check.sh story3: a part so here.
   local still=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} draw=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || { [ "$TIER" = full ] && echo 30 || echo 1000; })}
-  if CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 800x500 >"$log" 2>&1; then
+  if CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" UI_DUMP="$OUT/$n-ui" FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 800x500 >"$log" 2>&1; then
     printf 'ok   %-6s %s; %s\n' "$n" "$4" "$(grep -o 'played in [0-9]* s' "$log" | tail -1)"
     grep -E "^the story's blank moments|^the screen's tenths" "$log" | sed "s/^/note $n   /" | cut -c1-600   # (tools/story_blank.js: recorded, not yet held)
     beats_of "$n" desktop "$OUT/$n-budget.jsonl"
+    legible_of "$n" "$OUT/$n-ui"
   else printf 'FAIL %-6s %s   (see %s%s)\n' "$n" "$(why "$log")" "$log" "$([ "$still" = 0 ] && echo "; STILLS=1 DRAW=30 tools/check.sh $n for its pictures")"; fi
 }
 # a play's beats against their budgets (docs/PERFORMANCE.md, "A budget for every beat"); the play's counts are kept in
 # this clone, so that a budget changed later is held against them while the play itself is kept (budgets_kept)
 BUDGETS="$(git rev-parse --git-dir)/oe-budget"
+# Whether the story's words can be read over any picture (tools/legible.js, issue 114): every screen a part wrote down
+# (UI_DUMP) laid in with the page's stylesheets over pale paving and over white, and every line of the goal, its hint,
+# the keys, the shutter and what is said measured against what lies under its glyphs. It was a tool run by hand; the
+# goal's hint on a phone fell to 2.9:1 on white with nothing failing (December 2026)
+legible_of() {   # <target> <the screens it wrote down>
+  [ -d "$2" ] || { printf 'FAIL %-6s no screens written down to measure (%s)\n' "$1" "$2"; return 0; }
+  if timeout 900 $X node tools/legible.js "$OUT/$1-legible" "$2" >"$OUT/$1-legible.log" 2>&1; then printf 'ok   %-6s %s\n' "$1" "$(grep -o '[0-9]* lines measured on [0-9]* screens.*' "$OUT/$1-legible.log" | tail -1), each readable over paving and white"
+  else printf 'FAIL %-6s %s   (see %s)\n' "$1" "$(grep '^FAIL' "$OUT/$1-legible.log" | head -2 | cut -c6-200 | paste -sd ';' -)" "$OUT/$1-legible.log"; fi
+}
 beats_of() {   # <target> <desktop|phone> <the play's counts>
   mkdir -p "$BUDGETS"; cp "$3" "$BUDGETS/$1-$2.jsonl"
   if python3 tools/beat_budget.py check "$3" "$2" --map "$MAP" >"$OUT/$1-budget.txt" 2>&1; then printf 'ok   %-6s %s beats within the %s budget\n' "$1" "$(grep -c '^ok' "$OUT/$1-budget.txt")" "$2"
@@ -694,10 +704,11 @@ budget_part() {   # <name> <FROM> <UPTO> <what a pass says>
   # picture: frames 5 and 6 took 461 s drawn and 250 s dry, frame 7 264 s and 173 s, with the same counts. Main's full
   # tier draws them, one frame in sixty, as the budgets were measured)
   local n=$1 log="$OUT/$1.log" still=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} draw=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || { [ "$TIER" = full ] && echo 60 || echo 1000; })}
-  if CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" HITCH="$OUT/$n-hitch.jsonl" PHONE=1 DPR=3 TIER=low FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 390x844 >"$log" 2>&1; then
+  if CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" HITCH="$OUT/$n-hitch.jsonl" UI_DUMP="$OUT/$n-ui" PHONE=1 DPR=3 TIER=low FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 390x844 >"$log" 2>&1; then
     printf 'ok   %-6s %s; %s\n' "$n" "$4" "$(grep -o 'played in [0-9]* s' "$log" | tail -1)"
     grep -E "^the story's blank moments|^the screen's tenths" "$log" | sed "s/^/note $n   /" | cut -c1-600   # (tools/story_blank.js: recorded, not yet held)
     beats_of "$n" phone "$OUT/$n-budget.jsonl"
+    legible_of "$n" "$OUT/$n-ui"
     # (each beat's longest frame and its p99, recorded and not yet held: issue 220)
     [ -s "$OUT/$n-hitch.jsonl" ] && printf 'note %-6s hitches, recorded: %s\n' "$n" "$(python3 tools/beat_hitch.py line "$OUT/$n-hitch.jsonl" 2>&1 | cut -c1-400)"
   else printf 'FAIL %-6s %s   (see %s)\n' "$n" "$(why "$log")" "$log"; fi
@@ -843,6 +854,10 @@ run_air() {
 run_ride1() {   # frame 6's ride, on a small page: no car in a person on any step of the way; and the ramen counter's closing rush (beside the short ride: ride2 and ride3 are long)
   if CHROME_LOG="$OUT/ride-chrome.log" DRAW=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || echo 20)} LIMIT=2400 timeout 3000 $X node tools/ride_people.js "$OUT/ride" 800x500 >"$OUT/ride.log" 2>&1; then echo "ok   ride   no car in a person along frame 6's ride; $(grep -o 'mean [0-9.]* km/h moving' "$OUT/ride.log" | head -1)"
   else echo "FAIL ride   $( (grep '^FAIL ride_people' "$OUT/ride.log" | sed 's/^FAIL ride_people: //'; grep 'pageerror' "$OUT/ride.log") | head -2 | cut -c1-240 | paste -sd ';' -)   (see $OUT/ride.log)"; fi
+  # (and a person beside its way forced every run: you set in the road a metre from where its side will pass, as one of
+  # the Scramble's crossers on its kerbs' edge; abeam of you it is down to the traffic's walk, actors.js passPerson)
+  if GAME_TIME=17:57 timeout 900 $X node tools/ride_pass.js "$MAP" >"$OUT/ride-pass.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/ride-pass.log" | sed 's/^ok   //' | head -1)"
+  else echo "FAIL ride   a person beside its way: $(grep '^FAIL\|pageerror' "$OUT/ride-pass.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ride-pass.log)"; fi
   # (and the ramen counter's closing rush, ramen.js: tickets off the machine faster than one cook keeps up with, played
   # through at half past ten by the bench's keys on a desktop and its buttons on a phone; the wage into the purse)
   for sz in 1440x900 390x844; do
@@ -932,6 +947,11 @@ run_mem() {
   # 59 ms a step for 17 on a desktop, with nothing else to show it; docs/PERFORMANCE.md, "The crowd's script")
   if LAYOUTS=${LAYOUTS:-3} timeout 600 $X node tools/crowd_cost.js 390x844 >"$OUT/layouts.log" 2>&1; then echo "ok   mem    $(grep -o 'layouts: .*' "$OUT/layouts.log" | head -1)"
   else echo "FAIL mem    $(grep '^LAYOUTS\|page errors\|Error' "$OUT/layouts.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/layouts.log)"; fi
+  # (a thin thing near the lens between it and you, a post or a column or a trunk, seen past in the chase view: lens.js
+  # peek, game.js updateCamera, on a desktop and a phone; and off again for every other camera. The still review of December
+  # 2026 found a black column across the middle third of the view. Three pages and a drive: 900 s was short on a runner)
+  if timeout 1800 $X node tools/peek_check.js >"$OUT/peek.log" 2>&1; then echo "ok   mem    $(grep -c '^ok' "$OUT/peek.log") screens see a post near the lens past: $(grep -o '[0-9.]* of its own' "$OUT/peek.log" | paste -sd ',' -)"
+  else echo "FAIL mem    $(grep '^FAIL' "$OUT/peek.log" | head -2 | cut -c6-200 | paste -sd ';' -)   (see $OUT/peek.log)"; fi
   # (every material a train can show compiled by the trains' warm-up before it is drawn: the open doorways were compiled in
   # the frame a 1000 series first opened its doors in view, 2 to 3 s; web/game/trains.js, docs/RAIL.md)
   if timeout 600 $X node tools/train_warm.js >"$OUT/train_warm.log" 2>&1; then echo "ok   mem    $(grep -o '^PASS.*' "$OUT/train_warm.log" | cut -c6-)"
@@ -1289,6 +1309,7 @@ rm -rf "$OUT/keep"
     st mainfirst main_first "a branch never waits on a main run that was cancelled or replaced, nor past its limit" '^FAIL|Error' python3 tools/main_first.py --self-test
     st storyclock story_clock "the story times what the player reads, hears or does on its own clock; a wall-clock timer says why" '^FAIL|Error' python3 tools/story_clock.py
     st prompttap prompt_tap - '^FAIL|Error' python3 tools/prompt_tap_check.py   # (a harness taps the prompt's action, #gp-main, never the bar's middle, where a second button can stand)
+    st walkintro walk_intro - '^FAIL|Error' python3 tools/walk_intro_check.py   # (a harness that sets out on the walk has the office's call heard or says it plays it)
     st worldclock world_clock - '^FAIL|Error' python3 tools/world_clock_check.py   # (a harness that steps the world waits on the world's clock, the wall only a guard: tools/world_wait.js)
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)

@@ -34,7 +34,7 @@ const ok = m => console.log('ok  ', m);
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox', '--autoplay-policy=no-user-gesture-required'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
-  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('st-once')) { sessionStorage.setItem('st-once', '1'); for (const k of ['bh.stage.v1', 'bh.purse.v1', 'bh-feed']) localStorage.removeItem(k); } } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
+  await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('st-once')) { sessionStorage.setItem('st-once', '1'); for (const k of ['bh.stage.v1', 'bh.purse.v1', 'bh-feed']) localStorage.removeItem(k); } } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   const p = await ctx.newPage();
   // (one frame in DRAW drawn, the rest run without their draws: this reads the game's state, not its pictures, and a
   // software page drawing every frame of the busk's close shot with its listeners took 3 to 7 s a frame on a desktop,

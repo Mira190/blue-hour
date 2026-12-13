@@ -513,6 +513,18 @@
   ]
  },
  {
+  "name": "static.walk_intro",
+  "check": "static/walk_intro",
+  "why": "a harness sets out on the walk in a fresh profile with the office's call left to ring on its own timer: furnish_play was offered nothing beside the lamp while the call was up (December 2026)",
+  "edits": [
+   {
+    "file": "tools/furnish_play.js",
+    "old": "localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1');",
+    "new": "localStorage.setItem('bh-onboard', '1');"
+   }
+  ]
+ },
+ {
   "name": "static.world_clock",
   "check": "static/world_clock",
   "why": "a harness that steps the world until the stray is found, bounded by the wall alone: a runner three times slower gives up before the world gets there (December 2026)",
