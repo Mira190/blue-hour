@@ -24,18 +24,21 @@ const { pinClock } = require('./pin_clock');
 const fs = require('fs');
 const [,, city = 'shibuya', secs = '60', outFile = ''] = process.argv;
 
-// tolerances: how deep (m) counts as clipping, and how many such samples a run may have
+// tolerances: how deep (m) counts as clipping, and how many such samples a run may have. The counts allowed are the
+// most measured in six runs of 40 s (11 December 2026: the pinned 10:00 twice, the live clock, 07:30, 18:40, 23:20) and a
+// little over: carCar 0, people 0, peopleWall 0 of 42,592 to 77,440 walker samples, peoplePost 0 to 2 (they allowed 10, 6,
+// 6 or 1 in 500, and 4). carWall stays a note: a taxi on line 4096 at 570,-1388 into にぎわいSTAGE (OSM w1412628589), mapped across the road
 const TOL = {
   props: { deep: 0.05, n: 0 },     // street furniture inside a carriageway
   npcs: { deep: 0.05, n: 0 },      // NPCs inside a building, a carriageway, a post or a bench
-  carCar: { deep: 0.2, n: 10 },    // traffic cars inside each other (sample pairs: two caught part within 4 s, actors.js)
+  carCar: { deep: 0.2, n: 2 },    // traffic cars inside each other (sample pairs: two caught part within 4 s, actors.js)
   carPost: { deep: 0.05, n: 0 },   // traffic cars inside a post or trunk
   carMine: { deep: 0.1, n: 0 },    // traffic inside your car
   carRide: { deep: 0.1, n: 0 },    // traffic inside a ride (noted: the ride's driver, cars.js chauffeur, is not taught to avoid it here)
   carWall: { deep: 0.6, n: 4 },    // traffic cars inside a building's wall (noted: a building modelled solid over a road)
-  people: { deep: 0.1, n: 6 },     // walkers inside a car (sample walker-cars)
-  peoplePost: { deep: 0.05, n: 4 },// walkers inside a post, trunk or bench
-  peopleWall: { deep: 0.1, n: 6, rate: 0.002 }, // walkers inside a building wall (or 1 sample in 500)
+  people: { deep: 0.1, n: 2 },     // walkers inside a car (sample walker-cars)
+  peoplePost: { deep: 0.05, n: 3 },// walkers inside a post, trunk or bench
+  peopleWall: { deep: 0.1, n: 2, rate: 0.0001 }, // walkers inside a building wall (or 1 sample in 10,000)
   npcCar: { deep: 0.1, n: 0 },     // traffic inside an NPC
   ferry: { deep: 1.0, n: 0 },      // ferries inside each other
   drive: { deep: 0.05, n: 0 },     // your car driven into a post or trunk

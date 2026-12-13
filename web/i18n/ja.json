@@ -1100,6 +1100,7 @@
   "story.frame_of": "{n}/{of}コマ目",
   "story.frame_of_lc": "{n}/{of}コマ目",
   "story.goal.car_coming": "迎えの車が来る。",
+  "story.goal.flight_coming": "ヘリがこちらへ向かっている。",
   "story.goal.car_here": "車が来た。乗る。",
   "story.goal.find_place": "その場所を探す。",
   "story.goal.find_where": "これが撮られた場所を探す。",

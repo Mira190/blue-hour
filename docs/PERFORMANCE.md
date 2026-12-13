@@ -4285,6 +4285,16 @@ once where nobody sees it (`game.js` levelDraw, `hero.js`'s step "draw"): the wo
 own target, in the scene's lights, which the next frame draws over. On a desktop's title here: Ginza drawn at 42.5 s (1.3 s
 on the software renderer), Scramble Square at 49.3 s (0.4 s). A level that comes once the game is playing is let in by the
 gate as before.
+
+And a model that comes once the game is playing (a car's near model, a person, a level arriving late) was let in whole in
+the first frame that had drawn nothing else new, however many new programs it held: a car drew eight in one frame, cap six
+(mem's frame_gl on a runner, 27 s after Play). The gate now holds a model with more than six (`world.js` gate, PRE_MS 4 s at
+most) and, while it is held, draws each part that comes to it through a scissor of one pixel in the corner (predraw): in its
+own draw, with the frame's camera, lights and target, so the variant the frame draws, its pipeline made and its first use
+read, counted in that frame's share. The model comes in later with few new programs or none. `tools/late_model.js` (in
+`tools/check.sh mem`) sets a model of ten new programs before the camera after Play: on main all ten came in one frame; now
+at most six a frame, over three frames on a desktop and five on a phone, four of them drawn ahead (counterexample
+`mem.late_model_whole`).
 ## A phone's way to its title (December 2026)
 
 `tools/title_path.js` plays the phone's tier from opening the page to a title it can press, at DevTools' Fast 4G (9 Mbps
@@ -4326,3 +4336,30 @@ asked for behind the build without Play ever waiting on it, the opening film cov
 across machines (19.6 MB to the first frame here, 25.8 on a runner, where a slower build lets more of what comes behind it
 in first). What is left on the way is the CPU's: the build's 17 to 19 s (the walk's surface model 3.5 s, the signals and
 lanes 2.0, the lights 1.9, the buildings 1.1) and the shaders' warm-up.
+
+### The rest of the warm-up, profiled (December 2026)
+
+`tools/warm_profile.js` takes a CPU profile of the phone's page between two of its marks (`FROM`, `TO`: `decoded`, `built`,
+`frame`, or `press`, the title shown) and sums it by script and by function. What it found on the way, each fixed at its cause:
+
+- three asked `WEBGL_multi_draw` and the extensions beside it first when it built its first program's parameters, and
+  that `getExtension` waited for the GPU's queue to drain: 1.0 s of the build. They are asked as the renderer is made
+  (`game.js`), when nothing is queued.
+- The crowd asked each footway it was placed on whether a wall cuts it (`actors.js` shutLine), walking it at half a
+  metre against the walking surface, which laid the fine cells of every footway in the crowd's 450 m: 0.8 s of the
+  warm-up. Which lines are shut depends on the packs alone, and the set-up bakes the list (`bakeIn('shut')`, 12 of 4,140
+  lines on the map, 9 of 1,497 in a phone's district). The people the map places (`game.json` npcs) asked for the floor
+  under each spot in the same way: 0.7 s of the build for fourteen people. Their spots are baked too (`bakeIn('npcs')`),
+  and stand where they stood to the millimetre.
+- three's compile walks the whole target scene for its lights on every call, and the warm-up calls it an object at a
+  time: 0.24 s. For one slice the scene answers that walk from its visible lights listed once (`world.js` litOnce).
+- The guide's routes were built from the first frame, a quarter of the main thread by their slices, but a slice cannot
+  stop inside a fine tile it asks for: between the first frame and the title they took more than half of it, and the
+  title came 1 to 3 s after the first frame. Nothing before Play reads them; they start once the title is shown.
+
+Four runs alternated with four of the base (warm-cut, 6cd8d389), each with the host's bench and the CPU's rate beside it:
+the base at 38.6 to 39.9 s, median 39.25 (bench 115 to 120 ms, x4.0 to x4.2); the change at 35.6 to 36.9 s, median 36.2
+(bench 116 to 122 ms, x4.0 to x4.2), the first frame to the title 1.1 to 1.3 s (2.8 to 3.1). The fine tiles laid by the
+title were 63 in every run of the change, 64 to 118 before. `tools/title_path.js` holds the cause: no footway walked
+against the walls on the page before the title, rather than read from the bake (counterexample `mem.title_tiles`: 215).
+The tile count itself is said, not held: it goes with how long the title takes, a tile under each walker placed.

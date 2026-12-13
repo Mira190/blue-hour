@@ -801,6 +801,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     // union reaches the side everywhere: sqrt(rad^2 - (step / 2)^2) >= C.hw; 0.5 m for a car 1.7 m wide)
     const fenceStep = 1.9 * Math.sqrt(rad * rad - C.hw * C.hw), fenceN = Math.max(3, Math.ceil(2 * (C.half - C.hw) / fenceStep) + 1);
     const fenceOffs = Array.from({ length: fenceN }, (_, i) => (C.half - C.hw) * (1 - 2 * i / (fenceN - 1)));
+    const FENCE_W = offs.length / fenceN; // (a fence circle's share of a hit's turn, as one of the axis's three: shove)
     // the floor under the car: a kerb, a ramp, a deck, never more than a kerb over its wheels (CAR_STEP)
     const floor = (x, y, z) => { const f = carFloor(nav, x, y, z); return f ? f.z : null; };
     const standable = (x, y, z, fx, fy) => bodyStands(nav, C, x, y, z, fx, fy);
@@ -908,9 +909,13 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     function collide(env, events) {
       const fx = Math.sin(st.h), fy = Math.cos(st.h);
       let nx = 0, ny = 0, moved = false, what = null;
-      const shove = (o, dx, dy) => {
+      // (w: the circle's share of the body, so that a hit turns it as much however finely the body is sampled. The fence
+      // circles, close enough to reach the flank all along, are three times as many as the axis's three; each turned it as
+      // one of three, and a car set against a wall from the pavement spun through 1.9 rad standing, its corner into a
+      // rail: car_rail on the runners, 12 December 2026)
+      const shove = (o, dx, dy, w = 1) => {
         st.x += dx; st.y += dy; nx += dx; ny += dy; moved = true;
-        st.r += clamp(o * (dx * fy - dy * fx) * 0.6, -0.3, 0.3); // a hit off the centre turns it
+        st.r += clamp(o * (dx * fy - dy * fx) * 0.6, -0.3, 0.3) * w; // a hit off the centre turns it
       };
       for (const o of offs) {
         const cx = st.x + fx * o, cy = st.y + fy * o;
@@ -954,10 +959,12 @@ if (uWeave > 0.0 && gl_FrontFacing) {
         what = 'car';
         if (b.onHit) b.onHit();
       }
-      // the walls (through nav)
-      for (const o of offs) {
+      // the walls (through nav): the circles close enough to reach the flank all along, as against the rails (fenceOffs). A
+      // landmark's thin rail, the Scramble's subway entrance's guard, met side-on between three circles 1.35 m apart stood
+      // inside the car from the pavement at 373,-949 (issue 315, after the rails' own circles were made close)
+      for (const o of fenceOffs) {
         const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.push(cx, cy, st.z, rad, 1.6), dx = p.x - cx, dy = p.y - cy;
-        if (dx || dy) { what = what || 'wall'; shove(o, dx, dy); }
+        if (dx || dy) { what = what || 'wall'; shove(o, dx, dy, FENCE_W); }
       }
       // the decks' slabs and parapets (nav.pushDeck), each circle on the floor it stands on there: a bridge's or a ramp's
       // side met from the road beside it, its parapet from the deck. They were no wall to it, and it went into them
@@ -973,7 +980,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       if (nav.pushFence) {
         for (const o of fenceOffs) {
           const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.pushFence(cx, cy, st.z, rad, 1.6, BODY_LOW), dx = p.x - cx, dy = p.y - cy;
-          if (dx || dy) { what = what || 'rail'; shove(o, dx, dy); }
+          if (dx || dy) { what = what || 'rail'; shove(o, dx, dy, FENCE_W); }
         }
         // (and its four corners, which the three circles down the body leave out: a rail is thin, and met at an angle it
         // stood in a corner of the bonnet)

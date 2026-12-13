@@ -162,7 +162,7 @@ plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # page checks for 40 to 60 there. The same command asked again while the run goes attaches to it and prints what it has
 # done since: a run is never started twice, nor beside another job. --wait [s] waits on it again, --status and --stop.
 # On a runner (CI), without setsid (macOS) or with CHECK_INLINE=1 the run is played here, in the foreground.
-if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && command -v setsid >/dev/null; then
+if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && [ "${1:-}" != --preflight ] && command -v setsid >/dev/null; then
   case "${1:-}" in
     --wait) exec tools/job.sh wait check "${2:-${JOB_WAIT:-540}}" ;;
     --status) exec tools/job.sh status check ;;
@@ -176,6 +176,20 @@ if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && comma
 fi
 case "${1:-}" in --wait|--status|--stop) echo "$1: no run to wait on here (on a runner, without setsid or with CHECK_INLINE=1 a run plays in the foreground)"; exit 2 ;; esac
 mkdir -p "$OUT"
+# The static rules that take seconds, played here before the branch is pushed: a script a target runs left out of its
+# harness (reach), a counterexample's anchor, a stale bake, a seam. Each was failed only on the runners, after a queue of
+# up to an hour: twice on 12 December 2026 a probe was missing from its part's harness list (hero_barred.js under ride2,
+# ride_pass.js under ride1), a whole run lost each time to a rule that tools/reach_unit.py settles in six seconds.
+# CHECK_PREFLIGHT=0 skips it; tools/check.sh --preflight plays it alone.
+preflight() {
+  local f=0 c
+  for c in "python3 tools/reach_unit.py" "python3 tools/check_mutants.py --listed" "node tools/bake_setup.js --check" "python3 tools/seams.py"; do
+    if ! $c >"$OUT/preflight.log" 2>&1; then f=1; echo "FAIL preflight  $c: $(grep '^FAIL' "$OUT/preflight.log" | head -2 | cut -c1-200 | paste -sd ';' -)"; fi
+  done
+  [ $f = 0 ] && echo "ok   preflight  reach, counterexamples, bake and seams, here before the push"
+  return $f
+}
+[ "${1:-}" = --preflight ] && { preflight; exit $?; }
 # main's passes, for the checks this clone has no pass of (tools/check_cache.py passes): asked for once a run, and gone without when the remote does not answer
 [ -z "${CI:-}" ] && [ "${CHECK_SHARED:-1}" != 0 ] && [ $plan -eq 0 ] && timeout 20 git fetch -q origin check-passes 2>/dev/null
 export NODE_PATH=${NODE_PATH:-$(npm root -g 2>/dev/null)}
@@ -347,7 +361,7 @@ else
       vercel.json|tools/stamp.js|tools/vercel_build.sh|.github/workflows/pages.yml|tools/launch_check.js) static=1; add launch ;;
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
-      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/first_use.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
+      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/first_use.js|tools/late_model.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/title_path.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|tools/radio_files.js|tools/radio_synth.js|tools/radio_render.js|web/assets/radio/stations.json|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py|tools/train_sound.js|tools/offline_clock.js) static=1; add audio ;;
@@ -474,6 +488,7 @@ remote() {
   sha=$(git rev-parse HEAD)
   slug=$(git remote get-url origin | sed -E 's#\.git$##; s#.*[/:]([^/]+/[^/]+)$#\1#')
   if ! git ls-remote --exit-code origin "refs/checks/$sha" >/dev/null 2>&1; then
+    [ "${CHECK_PREFLIGHT:-1}" = 0 ] || preflight || { echo "FAIL preflight  not pushed: fix the rules above first (CHECK_PREFLIGHT=0 pushes anyway)"; exit 1; }
     main_first "$slug"
     for d in 2 4 8 16 0; do git push -q origin "HEAD:refs/heads/$br" 2>"$OUT/push.log" && break
       [ "$d" = 0 ] && { echo "FAIL push  the branch could not be pushed for its checks: $(tail -1 "$OUT/push.log")"; exit 1; }; sleep "$d"; done
@@ -508,6 +523,14 @@ for x in j:
   git fetch -q origin "+refs/checks/$sha:refs/checks/$sha"
   git show "refs/checks/$sha:summary.txt" | tee "$OUT/summary.txt"
   echo "time: on the runners, $(( ($(date +%s) - t0 + 30) / 60 )) min of the wall"
+  # (a success counts for the targets this clone routed only where the run played them, or the branch's passes behind it:
+  # a branch pushed before its tools/check.sh ran had its push's run plan static alone, and its success was taken for
+  # hold as well, 12 December 2026; tools/remote_cover.py)
+  local uncovered
+  if head -1 "$OUT/summary.txt" | grep -qx 'result: success' && ! uncovered=$(python3 tools/remote_cover.py "$sha" $want); then
+    echo "FAIL remote  the runners' result for ${sha:0:8} did not play $uncovered, which this change reaches here, and no pass of the branch behind it did: play it here (CHECK_REMOTE=0 tools/check.sh $uncovered), or commit again and run tools/check.sh before any push"
+    exit 1
+  fi
   if head -1 "$OUT/summary.txt" | grep -qx 'result: success'; then stamp; exit 0; fi
   head -1 "$OUT/summary.txt" | grep -qx 'result: cancelled' && echo "the run was cancelled: a newer push to $br replaced it; run tools/check.sh on the newest commit"
   exit 1
@@ -605,15 +628,25 @@ story_part() {   # <name> <FROM> <UPTO> <what a pass says>
   # counted, not rasterised. Main's full tier takes the stills and draws one frame in thirty, as the budgets were
   # measured, and its pictures are in a failed run's artifacts. STILLS=1 DRAW=30 tools/check.sh story3: a part so here.
   local still=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} draw=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || { [ "$TIER" = full ] && echo 30 || echo 1000; })}
-  if CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 800x500 >"$log" 2>&1; then
+  if CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" UI_DUMP="$OUT/$n-ui" FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 800x500 >"$log" 2>&1; then
     printf 'ok   %-6s %s; %s\n' "$n" "$4" "$(grep -o 'played in [0-9]* s' "$log" | tail -1)"
     grep -E "^the story's blank moments|^the screen's tenths" "$log" | sed "s/^/note $n   /" | cut -c1-600   # (tools/story_blank.js: recorded, not yet held)
     beats_of "$n" desktop "$OUT/$n-budget.jsonl"
+    legible_of "$n" "$OUT/$n-ui"
   else printf 'FAIL %-6s %s   (see %s%s)\n' "$n" "$(why "$log")" "$log" "$([ "$still" = 0 ] && echo "; STILLS=1 DRAW=30 tools/check.sh $n for its pictures")"; fi
 }
 # a play's beats against their budgets (docs/PERFORMANCE.md, "A budget for every beat"); the play's counts are kept in
 # this clone, so that a budget changed later is held against them while the play itself is kept (budgets_kept)
 BUDGETS="$(git rev-parse --git-dir)/oe-budget"
+# Whether the story's words can be read over any picture (tools/legible.js, issue 114): every screen a part wrote down
+# (UI_DUMP) laid in with the page's stylesheets over pale paving and over white, and every line of the goal, its hint,
+# the keys, the shutter and what is said measured against what lies under its glyphs. It was a tool run by hand; the
+# goal's hint on a phone fell to 2.9:1 on white with nothing failing (December 2026)
+legible_of() {   # <target> <the screens it wrote down>
+  [ -d "$2" ] || { printf 'FAIL %-6s no screens written down to measure (%s)\n' "$1" "$2"; return 0; }
+  if timeout 900 $X node tools/legible.js "$OUT/$1-legible" "$2" >"$OUT/$1-legible.log" 2>&1; then printf 'ok   %-6s %s\n' "$1" "$(grep -o '[0-9]* lines measured on [0-9]* screens.*' "$OUT/$1-legible.log" | tail -1), each readable over paving and white"
+  else printf 'FAIL %-6s %s   (see %s)\n' "$1" "$(grep '^FAIL' "$OUT/$1-legible.log" | head -2 | cut -c6-200 | paste -sd ';' -)" "$OUT/$1-legible.log"; fi
+}
 beats_of() {   # <target> <desktop|phone> <the play's counts>
   mkdir -p "$BUDGETS"; cp "$3" "$BUDGETS/$1-$2.jsonl"
   if python3 tools/beat_budget.py check "$3" "$2" --map "$MAP" >"$OUT/$1-budget.txt" 2>&1; then printf 'ok   %-6s %s beats within the %s budget\n' "$1" "$(grep -c '^ok' "$OUT/$1-budget.txt")" "$2"
@@ -671,10 +704,11 @@ budget_part() {   # <name> <FROM> <UPTO> <what a pass says>
   # picture: frames 5 and 6 took 461 s drawn and 250 s dry, frame 7 264 s and 173 s, with the same counts. Main's full
   # tier draws them, one frame in sixty, as the budgets were measured)
   local n=$1 log="$OUT/$1.log" still=${STILLS:-$([ "$TIER" = full ] && echo 1 || echo 0)} draw=${DRAW:-$([ "${GPU:-}" = metal ] && echo 0 || { [ "$TIER" = full ] && echo 60 || echo 1000; })}
-  if CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" HITCH="$OUT/$n-hitch.jsonl" PHONE=1 DPR=3 TIER=low FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 390x844 >"$log" 2>&1; then
+  if CHROME_LOG="$OUT/$n-chrome.log" BUDGET="$OUT/$n-budget.jsonl" HITCH="$OUT/$n-hitch.jsonl" UI_DUMP="$OUT/$n-ui" PHONE=1 DPR=3 TIER=low FROM=$2 UPTO=$3 STILLS=$still DRAW=$draw LIMIT=5400 timeout 6000 $X node tools/story_play.js "$OUT/$n" 390x844 >"$log" 2>&1; then
     printf 'ok   %-6s %s; %s\n' "$n" "$4" "$(grep -o 'played in [0-9]* s' "$log" | tail -1)"
     grep -E "^the story's blank moments|^the screen's tenths" "$log" | sed "s/^/note $n   /" | cut -c1-600   # (tools/story_blank.js: recorded, not yet held)
     beats_of "$n" phone "$OUT/$n-budget.jsonl"
+    legible_of "$n" "$OUT/$n-ui"
     # (each beat's longest frame and its p99, recorded and not yet held: issue 220)
     [ -s "$OUT/$n-hitch.jsonl" ] && printf 'note %-6s hitches, recorded: %s\n' "$n" "$(python3 tools/beat_hitch.py line "$OUT/$n-hitch.jsonl" 2>&1 | cut -c1-400)"
   else printf 'FAIL %-6s %s   (see %s)\n' "$n" "$(why "$log")" "$log"; fi
@@ -836,6 +870,10 @@ run_ride2() {
   # rails, bollards and posts as drawn: none drives through one or stops behind one, issue 208's second half)
   if timeout 900 $X node tools/ride_rails.js >"$OUT/ride-rails.log" 2>&1; then echo "ok   ride   $(grep -c '^ok' "$OUT/ride-rails.log") rides ordered round the Scramble pulled in clear of the drawn rails"
   else echo "FAIL ride   $(grep '^FAIL\|pageerror' "$OUT/ride-rails.log" | head -3 | cut -c1-420 | paste -sd ';' -)   (see $OUT/ride-rails.log)"; fi # (420: the reason, its pick-up and where it stopped, which 160 cut off)
+  # (and the crowd's lines inside each hero level clear of every wall a walker would touch, as the walking grid has them:
+  # tools/hero_barred.js, the free game's step for issue 496 without its long run; it allowed three points, now none)
+  if timeout 900 $X node tools/hero_barred.js "$MAP" >"$OUT/hero-barred.log" 2>&1; then echo "ok   ride   the crowd's lines clear of the walls in $(grep -c '^ok' "$OUT/hero-barred.log") hero levels"
+  else echo "FAIL ride   the crowd's lines into a wall: $(grep '^FAIL\|pageerror' "$OUT/hero-barred.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/hero-barred.log)"; fi
   # (and your own car driven at the hero levels' guard rails, every other 3 m of them: it stops at each, as at a wall)
   if timeout 1200 $X node tools/car_rail.js scramble,miyamasu 2 >"$OUT/car-rail.log" 2>&1; then echo "$(grep '^ok' "$OUT/car-rail.log" | sed 's/^ok   car_rail:/ok   ride  /')"
   else echo "FAIL ride   $(grep '^FAIL\|pageerror\|Error' "$OUT/car-rail.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/car-rail.log)"; fi
@@ -909,6 +947,11 @@ run_mem() {
   # 59 ms a step for 17 on a desktop, with nothing else to show it; docs/PERFORMANCE.md, "The crowd's script")
   if LAYOUTS=${LAYOUTS:-3} timeout 600 $X node tools/crowd_cost.js 390x844 >"$OUT/layouts.log" 2>&1; then echo "ok   mem    $(grep -o 'layouts: .*' "$OUT/layouts.log" | head -1)"
   else echo "FAIL mem    $(grep '^LAYOUTS\|page errors\|Error' "$OUT/layouts.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/layouts.log)"; fi
+  # (a thin thing near the lens between it and you, a post or a column or a trunk, seen past in the chase view: lens.js
+  # peek, game.js updateCamera, on a desktop and a phone; and off again for every other camera. The still review of December
+  # 2026 found a black column across the middle third of the view. Three pages and a drive: 900 s was short on a runner)
+  if timeout 1800 $X node tools/peek_check.js >"$OUT/peek.log" 2>&1; then echo "ok   mem    $(grep -c '^ok' "$OUT/peek.log") screens see a post near the lens past: $(grep -o '[0-9.]* of its own' "$OUT/peek.log" | paste -sd ',' -)"
+  else echo "FAIL mem    $(grep '^FAIL' "$OUT/peek.log" | head -2 | cut -c6-200 | paste -sd ';' -)   (see $OUT/peek.log)"; fi
   # (every material a train can show compiled by the trains' warm-up before it is drawn: the open doorways were compiled in
   # the frame a 1000 series first opened its doors in view, 2 to 3 s; web/game/trains.js, docs/RAIL.md)
   if timeout 600 $X node tools/train_warm.js >"$OUT/train_warm.log" 2>&1; then echo "ok   mem    $(grep -o '^PASS.*' "$OUT/train_warm.log" | cut -c6-)"
@@ -926,6 +969,10 @@ run_mem() {
   # tools/first_use.js. The pigeons had no spare and were linked in the frame they came, 2.7 s, December 2026)
   if timeout 1200 $X node tools/first_use.js >"$OUT/first_use.log" 2>&1; then echo "ok   mem    $(grep -c '^ok' "$OUT/first_use.log") things made after Play, desktop and phone, every program made at the title"
   else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/first_use.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/first_use.log)"; fi
+  # (and a model that comes once the game is playing brings its new programs a frame's share at a time: a test model of ten
+  # set before the camera after Play, tools/late_model.js. A car let in whole drew eight in one frame, cap six, December 2026)
+  if timeout 1200 $X node tools/late_model.js >"$OUT/late_model.log" 2>&1; then echo "ok   mem    $(grep '^ok' "$OUT/late_model.log" | sed 's/^ok   //' | paste -sd ';' - | cut -c1-300)"
+  else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/late_model.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/late_model.log)"; fi
   # (and a phone's way to its title at Fast 4G and a CPU four times slower, as a host serves the page: the title's time and
   # the longest the build stood on a download (and the megabytes before it, said), tools/title_path.js; docs/PERFORMANCE.md "A phone's way
   # to its title". The far land's pictures fetched one after another held the build 4.6 s, and a phone fetched a photograph meant
@@ -1116,7 +1163,7 @@ run_hold() {   # every cast avatar through every held clip: no limb in its own t
   # (and a phone's crowd from far copy to whole, at the title's street and the walk's start: the same colours, and nobody
   # drawn as nothing in the frames a near person is made in. The owner's report of 27 November 2026; a minute or two. The
   # desktop's, MODE=swap node tools/crowd_colour.js 1440x900, waits some eight minutes on a software renderer for its cast)
-  if MODE=swap timeout 900 $X node tools/crowd_colour.js 390x844 >"$OUT/crowd_colour.log" 2>&1; then echo "ok   hold   $(tail -1 "$OUT/crowd_colour.log" | sed 's/^ok: //') (a phone)"
+  if OUT="$OUT/crowd_colour" MODE=swap timeout 900 $X node tools/crowd_colour.js 390x844 >"$OUT/crowd_colour.log" 2>&1; then echo "ok   hold   $(tail -1 "$OUT/crowd_colour.log" | sed 's/^ok: //') (a phone)"
   else echo "FAIL hold   $(grep 'CHANGE\|^FAIL' "$OUT/crowd_colour.log" | head -2 | cut -c1-150 | paste -sd ';' -)   (see $OUT/crowd_colour.log)"; fi
   # (and every cast member's far copy against their whole figure, set in front of the camera at three distances, at day,
   # dusk and night and on a wet street, a phone's tier and a desktop's: one tone, band by band. A far copy wound inside
@@ -1197,6 +1244,10 @@ run_one() {   # <check> [lane]
   local o0 w peak; o0=$(oom_kills); mkdir -p "$OUT/mem"; [ -e "$OUT/mem/run-$k" ] || echo "0 0" >"$OUT/mem/run-$k"
   mem_watch "$BASHPID" "$OUT/mem/run-$k" & w=$!
   res=$("run_$k")
+  # (each measure it held to a limit, its harnesses' MEASURE lines, into its own output with its name: the margins ledger,
+  # tools/mine_margins.py, reads them from the job's log; docs/CHECKS.md "Margins")
+  local ms; ms=$(find "$OUT" -maxdepth 2 -name '*.log' -newermt "@$t0" -exec grep -h '^MEASURE ' {} + 2>/dev/null | sort -u | sed "s/^MEASURE /MEASURE $k /")
+  [ -n "$ms" ] && res="$res"$'\n'"$ms"
   # (and a model asked for again past three times while it played: a load that was only slow fetched and parsed again beside
   # itself, until the browser fell over, main's hold and ride2 on run 47473961199; people.js forget asks again only for a
   # request gone quiet)
@@ -1258,6 +1309,7 @@ rm -rf "$OUT/keep"
     st mainfirst main_first "a branch never waits on a main run that was cancelled or replaced, nor past its limit" '^FAIL|Error' python3 tools/main_first.py --self-test
     st storyclock story_clock "the story times what the player reads, hears or does on its own clock; a wall-clock timer says why" '^FAIL|Error' python3 tools/story_clock.py
     st prompttap prompt_tap - '^FAIL|Error' python3 tools/prompt_tap_check.py   # (a harness taps the prompt's action, #gp-main, never the bar's middle, where a second button can stand)
+    st walkintro walk_intro - '^FAIL|Error' python3 tools/walk_intro_check.py   # (a harness that sets out on the walk has the office's call heard or says it plays it)
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
     st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)
@@ -1326,6 +1378,8 @@ rm -rf "$OUT/keep"
     st first first - '^FAIL' python3 tools/first_check.py
     st type type_floor - '^FAIL' python3 tools/type_floor.py
     st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
+    st margins margins - '^FAIL|Error' python3 tools/mine_margins.py unit   # (the margins ledger's alarm on made-up series, and docs/margins.json's flags said, not failed: docs/CHECKS.md "Margins")
+    st cover cover - '^FAIL|Error' python3 tools/remote_cover.py unit   # (a stored result of the runners counts only for the targets it, or a pass behind it, played)
     st seams seams - '^FAIL|Error' python3 tools/seams.py
     st mutants mutants - '^FAIL|Error' python3 tools/check_mutants.py --listed   # (every check has a counterexample that must make it fail, its anchors found once: docs/LEARNING.md)
     st cityvoice cityvoice "the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network" '^FAIL|Error' python3 tools/cityvoice_check.py

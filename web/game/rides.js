@@ -277,7 +277,11 @@ window.OEGameRides = function (g) {
       if (o.gap < gap) { gap = o.gap; who = p; }
       if (o.v < pv) pv = o.v;
     };
-    if (g.crowd && g.crowd.P) for (let i = 0, n = Math.min(g.crowd.active, g.crowd.P.length); i < n; i++) { const p = g.crowd.P[i]; if (p.line >= 0 || p.pz) test(p.x, p.y, p.z, p, 0.3, (p.v || 0) > 0.3); }
+    // (nor one of the crowd stood on the pavement: at a corner a turning way's line passes within a metre and a half of the
+    // kerb, and a taxi stood ten minutes at junction 812 for the people waiting there to cross, one turned away by the
+    // driver's asking and the next come up, the pursuit check's runner of 12 December; as the walk's people, below)
+    const cw = g.nav.carriageway;
+    if (g.crowd && g.crowd.P) for (let i = 0, n = Math.min(g.crowd.active, g.crowd.P.length); i < n; i++) { const p = g.crowd.P[i]; if ((p.line >= 0 || p.pz) && !(cw && cw(p.x, p.y) === false)) test(p.x, p.y, p.z, p, 0.3, (p.v || 0) > 0.3); }
     // (stopped 3 s for one of the crowd standing in its way: asked to step aside, as a car of the traffic asks,
     // actors.js give; a driver stood 150 s for one pressed against the kerb's crowd at the Scramble, issue 175)
     if (who && (st.v || 0) < 0.6 && gap < 6) { if (st.pwWho !== who) { st.pwWho = who; st.pwAt = g.clockT; } else if (g.clockT - st.pwAt > 3) { who.give = true; st.pwAt = g.clockT; } } else st.pwWho = null;

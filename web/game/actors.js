@@ -325,7 +325,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             let S = splits.get(best.li); if (!S) splits.set(best.li, S = []);
             // (one cut for the ends that meet it within half a metre of each other: they share the node)
             const same = S.find(c => Math.hypot(c.x - X, c.y - Y) < 5);
-            if (same) add.push(same.x, same.y, same.z); else { S.push({ k: best.sk, t: best.t, x: X, y: Y, z: Z }); add.push(X, Y, Z); cuts++; }
+            // (the shared node is up to half a metre from the point tried: the way to it is tried too)
+            if (same) { if (!clearWay(x, y, z, same.x, same.y, same.z)) continue; add.push(same.x, same.y, same.z); } else { S.push({ k: best.sk, t: best.t, x: X, y: Y, z: Z }); add.push(X, Y, Z); cuts++; }
           }
           // (the points added: without a doubled point where the end already stood on the one it is led to)
           const pts = []; let lx = x, ly = y;
@@ -792,10 +793,12 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // through a wall the model has where the map's line has a passage (a station's facade over a way into it): walked,
     // it put walkers through the wall, where the player is stopped and the player's routes are cut (route.js)
     const shutLines = new Map();
+    let shutAsked = 0; // (lines walked against the walls here, not handed in: tools/title_path.js holds a phone's title to none)
     function shutLine(li) {
       if (!shut && !wall) return false;
       let v = shutLines.get(li);
       if (v !== undefined) return v;
+      shutAsked++;
       const l = net.L[li], k = Math.max(2, Math.ceil(l.len)), q = {};
       let inside = 0, end = false;
       if (shut) for (let i = 0; i <= k; i++) { net.at(li, l.len * i / k, q); if (shut(q.x, q.y)) { inside++; if (i === 0 || i === k) end = true; } }
@@ -857,7 +860,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return false;
     }
     let opened = false, stepNo = 0; // (stepNo: the update under way, for the neighbours' hash) // (has the crowd taken its first step: update)
-    const api = { R, P, active: n, want: null, benches: BN, cars: null, sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, bodies: null };
+    const api = { R, P, active: n, want: null, benches: BN, cars: null, sitChance: () => 0, crossings: null, kerbWait: 0, kerbWaits: [], fresh: 0, hot: null, plazas: null, muster, bodies: null,
+      // which footways are shut (shutLine), every line's at once: the set-up bakes the list (game.js bakeIn 'shut'), since
+      // walking each line against the walls laid the fine cells of every footway in the crowd's reach before the title, and
+      // shutFrom hands a baked list in before the crowd is placed
+      shutAll: () => net.L.map((l, i) => i).filter(i => shutLine(i)), shutFrom: list => { const S = new Set(list); net.L.forEach((l, i) => shutLines.set(i, S.has(i))); }, get shutAsked() { return shutAsked; } };
     // where footway li steps off the kerb onto a road with no crossing marked there, each way along it
     // ({ s, dir, x, y }): found the first time a walker is on it, a metre at a time (crossings.road, from
     // game.js, says what is carriageway; crossings.zebra, a zebra's stripes, where the cars give way instead)
@@ -3816,7 +3823,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const f = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back + (on ? roomOn(o) : 0);
         if (f < free) { free = f; by = o; }
       }
-      for (const a of m.j.active) if ((a.m & 15) === m.i && (!two || (a.m >> 4) === ln) && a.c !== c && a.c !== c.waive && a.c.line !== m.line) { need += 2 * a.c.half + 2.5; byIn = byIn || a.c; }
+      // (one in the box for it is counted here until the cars on the way out, read at the step's start, have it: a car that came
+      // onto the way out earlier in this same step is on its line already and not yet among them: counted in neither, a
+      // second car was let in behind it at 803 onto the 7.6 m before 800's red, and stood with its tail in the box, box_full)
+      const onM = onLine.get(m.line) || [];
+      for (const a of m.j.active) if ((a.m & 15) === m.i && (!two || (a.m >> 4) === ln) && a.c !== c && a.c !== c.waive && !(a.c.line === m.line && onM.some(j => C[j] === a.c))) { need += 2 * a.c.half + 2.5; byIn = byIn || a.c; }
       // a short exit that simply runs on into another piece, no junction between (a slip road, a loop
       // back): the room is on those pieces too, up to the next junction's line, behind the last car on
       // them, or a car let in stops part way, still across this junction, in the queue for the next
