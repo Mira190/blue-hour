@@ -113,9 +113,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # (a branch's shard judges its check against main's passes, which needs main and the history between)
-          fetch-depth: ${{ github.ref == 'refs/heads/main' && 1 || 0 }}
-          filter: ${{ github.ref != 'refs/heads/main' && 'blob:none' || '' }}
+          # (a branch's shard judges its check against main's passes, which needs main and the history between; and the
+          # static shard reads the bake's record, which names each code file by the blob the set-up ran, on main too: a
+          # landing that changed a file the set-up never ran leaves its old blob in the record, and a clone one commit deep
+          # has no such blob, so main's static failed "as it was is no longer in this clone" on a bake that was fresh,
+          # main's run 1888 after fare-again. History without blobs, each fetched when it is read)
+          fetch-depth: ${{ (github.ref == 'refs/heads/main' && matrix.target != 'static') && 1 || 0 }}
+          filter: ${{ (github.ref != 'refs/heads/main' || matrix.target == 'static') && 'blob:none' || '' }}
       - name: Main's passes
         if: github.ref != 'refs/heads/main' && matrix.target != 'static'
         run: git fetch -q origin check-passes:refs/remotes/origin/check-passes || echo "no passes of main's to start from"

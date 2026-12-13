@@ -814,6 +814,22 @@
   "expect": "the build stood [0-9.]+ s on a download"
  },
  {
+  "name": "roads.box_full",
+  "check": "roads",
+  "why": "no room asked of a way out at the stop line: cars let into 800's box with the 7.6 m before 803's red full stand in it, the gridlock family (box_full, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "              if (go && !through && !room(c, jEx)) { go = false; noRoom = true; }",
+    "new": "              if (go && !through && false) { go = false; noRoom = true; }"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/box_full.js 800 150",
+  "expect": "FAIL junction 800"
+ },
+ {
   "name": "mem.first_use_pigeons",
   "check": "mem",
   "why": "the regulars' kits with no spare at the title: the pigeons' program, theirs alone, linked in the frame they first came, 2.7 s on a runner 43 s after Play (December 2026)",
@@ -856,5 +872,37 @@
   "timeout": 1500,
   "run": "TITLE_MAX=55 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
   "expect": "a phone's title took"
+ },
+ {
+  "name": "ride5.held_press",
+  "check": "ride",
+  "part": "ride5",
+  "why": "a press judged when the page got to it, not at its own time: a note pressed for during a hitch of half a second was lost (the runner's phone sang 5 of 13 presses, December 2026)",
+  "serve": true,
+  "timeout": 2400,
+  "edits": [
+   {
+    "file": "web/game/perform.js",
+    "old": "  const MAX_AGO = 1.0;",
+    "new": "  const MAX_AGO = 0.25;"
+   }
+  ],
+  "expect": "a press while the page is held a second"
+ },
+ {
+  "name": "ride5.unposed",
+  "check": "ride",
+  "part": "ride5",
+  "why": "the busk's figure never posed in the drawn frame: the guitar left on the ground at your feet, the hands hanging (ride5's phone on main, December 2026)",
+  "serve": true,
+  "timeout": 2400,
+  "edits": [
+   {
+    "file": "web/game/busk.js",
+    "old": "      if (on.F) pose(beat, sing, S ? S.strum : 0, S ? S.T : on.t);",
+    "new": "      if (on.F && !on.F) pose(beat, sing, S ? S.strum : 0, S ? S.T : on.t);"
+   }
+  ],
+  "expect": "was not posed"
  }
 ]

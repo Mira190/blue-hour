@@ -43,7 +43,7 @@ const SECS = +(process.env.SECS || 14), EVERY = +(process.env.EVERY || 2);
   const shot = async name => { await whole(p, () => p.screenshot({ path: `${out}/${tag}-${name}.png`, timeout: 120000 }).catch(() => console.log(`(no still ${name})`))); console.log(`${el()} ${name}: ${await say()}`); };
   const stand = (at, yaw, pitch = -0.05, dist = 5) => p.evaluate(([at, yaw, pitch, dist]) => { const g = window.__game; g.spawn(at); g.player.h = yaw; g.cam.yaw = yaw; g.cam.pitch = pitch; g.cam.dist = dist; }, [at, yaw, pitch, dist]);
   const yawTo = (a, c) => Math.atan2(c[0] - a[0], c[1] - a[1]);
-  const act = async () => { if (phone) { const r = await p.locator('#g-prompt').first().boundingBox().catch(() => null); if (r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } else await p.keyboard.press('e'); };
+  const act = async () => { if (phone) { const r = await p.locator('#gp-main').first().boundingBox().catch(() => null); if (r) await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } else await p.keyboard.press('e'); };
   const next = async () => { if (phone) await p.touchscreen.tap(w / 2, h * 0.86); else await p.keyboard.press('Enter'); };
 
   console.log(`${el()} ${await say()}`);
