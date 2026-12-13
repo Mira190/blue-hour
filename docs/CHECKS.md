@@ -934,8 +934,9 @@ reaches and that `tools/unrun.json` does not list with its kind and why:
 ### The nightly list
 
 Harnesses that pass and hold a rule, but whose run is too long to add to every page change's `tools/check.sh` (the
-budget for what issue 325 wires is about five minutes in all). No schedule plays them yet: until one does, run them by
-hand when their code changes, one browser at a time.
+budget for what issue 325 wires is about five minutes in all). `.github/workflows/nightly.yml` plays each, against main,
+once a night (and by hand, and on a push to a branch `nightly/<anything>`): the entries of kind `nightly` in
+`tools/unrun.json`, each with the command that plays it (`run`). A red night is worked as a red main is.
 
 | Harness | What it holds | Its run here |
 |---|---|---|

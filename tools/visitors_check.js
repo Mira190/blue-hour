@@ -52,6 +52,9 @@ const phone = !!process.env.PHONE;
   await stand(372, -1020, 15.3, 372, -990);
   const s0 = await shown();
   if (!s0) { fail('no visitors in the page (game.js visitors)'); }
+  // (and the gate itself: is the roof's group wanted from here. Its drawn people alone could not fail on a gate left open,
+  // since a body is shown only once its character has loaded, and from the Scramble that is later than this looks)
+  else if (await p.evaluate(() => { const G = window.__game.visitors.groups.find(G => G.g.id === 'sky-stage'); return !!(G && G.on); })) fail("from the Scramble, SHIBUYA SKY's visitors are wanted (their group on: made as soon as their bodies load)");
   else if (s0.some(v => v.group === 'sky-stage')) fail(`from the Scramble, ${s0.filter(v => v.group === 'sky-stage').length} of SHIBUYA SKY's visitors are drawn`);
   else ok('from the Scramble, nobody of SHIBUYA SKY is drawn');
   const boxes = ((G.hero || []).find(h => h.id === 'skyroof') || {}).boxes || [];
