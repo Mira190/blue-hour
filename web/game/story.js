@@ -827,7 +827,9 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       // it puts you in at once; the flight lifts off from there with you (and the dog) in it. It was once a film that began
       // two seconds after the roof's picture, with no helicopter in it: you were on the street with no way down seen, and
       // what was said on the roof was cut off under it. A case taken up again at this frame, on the street, has the flight alone.
-      const fly = () => { st.beat = 'flight'; goal(''); aimAt(null); frames.classList.remove('on'); if (st.dog && st.dog.aboard) st.dog.aboard(true); ctx.film(fr.flight, () => { frames.classList.add('on'); if (st.dog && st.dog.aboard) st.dog.aboard(false); go(); }); };
+      // (the goal says the flight is coming until its film begins, began(): a case taken up at this frame waits on the
+      // helicopter's model first, up to 6 s, and with the goal cleared the screen stood empty there, 5.3 s on a runner)
+      const fly = () => { st.beat = 'flight'; goal(tr('story.goal.flight_coming')); aimAt(null); frames.classList.remove('on'); if (st.dog && st.dog.aboard) st.dog.aboard(true); ctx.film(fr.flight, () => { frames.classList.add('on'); if (st.dog && st.dog.aboard) st.dog.aboard(false); go(); }, () => { if (st.beat === 'flight') goal(''); }); };
       const B = fr.flight && ctx.film && !st.again && fr.flight.board, pad = B && ctx.board ? ctx.board(() => { if (st.fr === fr && st.beat === 'board') fly(); }) : null;
       // (why it is there, first: the office rings, in its own voice, the episode prologue's, with flight.board.call)
       const board = () => { if (st.fr !== fr) return; st.beat = 'board'; goal(B.goal || tr('story.goal.heli')); aimAt(spot(pad), false); if (ctx.look) ctx.look(pad, true, true); }; // (the view to the pad from where the camera has room behind you: game.js look, room)

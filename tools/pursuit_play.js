@@ -62,7 +62,9 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       home() { if (g.player.mode === 'car') { const st = g.myCar().D.st; Object.assign(st, { vx: 0, vy: 0, v: 0, speed: 0 }); g.exitCar(); } Object.assign(g.player, P0, { speed: 0 }); for (let i = 0; i < 12; i++) g.advance(0.25); return g.player.mode; },
       // your car set down behind a taxi of the traffic on the move, `back` m behind it in its lane, and you at its wheel
       // your car set down behind a taxi of the traffic, `back` m or as near as there is room, along its lane (tools/taxi_behind.js)
-      behindTaxi(back) { const r = window.__taxiBehind(back); return r ? { c: [r.c.x, r.c.y], v: r.v, b: r.b } : null; },
+      // (not one tried before that had no way to ring for: the same taxi, the fastest, was found four times over, and with no
+      // way of the trip's length it never rang: main's run 1580)
+      behindTaxi(back) { const r = window.__taxiBehind(back, 300, window.__noway || []); window.__lastTaxi = r ? r.c : null; return r ? { c: [r.c.x, r.c.y], v: r.v, b: r.b } : null; },
       // your car kept `back` m behind the pursued along its own way, at its speed (a driver tailing it, by the book)
       follow(back, side = 0) {
         const S = g.pursuit(), j = S.job;
@@ -75,11 +77,16 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         // (its way begun less than `back` m ago and your car far: set down behind the way's start along its heading, never at
         // the start itself, beside a cyclist stood at a red there: phone run of 11 December, a cut-off read as the ram it was)
         if (s.s - back < 0) { const hq = Math.atan2(q.hx, q.hy), k = back - s.s; q.x -= Math.sin(hq) * k; q.y -= Math.cos(hq) * k; const f = g.nav.floorAt(q.x, q.y, q.z + 2); if (f) q.z = f.z; }
-        const h = Math.atan2(q.hx, q.hy), lx = Math.cos(h), ly = -Math.sin(h);
+        const h0 = Math.atan2(q.hx, q.hy), lx = Math.cos(h0), ly = -Math.sin(h0);
         // (where it rides across its way, as far off the line as it is now; a car beside it on the side away from its kerb)
         const here = {}; D.path.at(s.s, here); const hh = Math.atan2(here.hx, here.hy), off = (s.x - here.x) * Math.cos(hh) - (s.y - here.y) * Math.sin(hh);
         const sg = side ? (off > 0 ? -1 : 1) : 0, lat = off + sg * side;
-        const x = q.x + lx * lat, y = q.y + ly * lat;
+        let x = q.x + lx * lat, y = q.y + ly * lat;
+        // (drawn level, within 8 m: beside its own body, `side` m off across its heading, as a driver cutting it off holds
+        // a car's width clear of it. Placed by its way's line, a bend or its new way after a snatch swung your car into the
+        // bicycle: touched, a ram, the desktop runner's 1.8 m of main's run 1696)
+        let h = h0;
+        if (side && back < 8) { const fx = Math.sin(s.h), fy = Math.cos(s.h); x = s.x - fx * back + fy * sg * side; y = s.y - fy * back - fx * sg * side; h = s.h; }
         Object.assign(st, { x, y, z: q.z, h, vx: Math.sin(h) * s.v, vy: Math.cos(h) * s.v, v: s.v, speed: s.v, r: 0, steer: 0 });
         m.C.place(x, y, q.z, h);
         Object.assign(g.player, { x, y, z: q.z, h });
@@ -104,7 +111,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         const S = g.pursuit(), st = S.state, e = document.querySelector('#g-walk-where .chase');
         return { phase: st.phase, result: st.result, reason: st.reason, sus: +st.sus.toFixed(2), d: +(st.d || 0).toFixed(1), t: +(st.t || 0).toFixed(1), tier: st.tier, why: st.why, dead: st.dead, through: st.through || 0, score: st.score,
           panel: e && !e.hidden ? e.textContent.replace(/\s+/g, ' ').trim() : '', dots: e ? e.querySelectorAll('.ch-dots i.on').length : 0, events: st.events.slice(-6).map(q => q.k).join(' '),
-          held: this.held(), at: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return ''; const s = j.o.drv.st, c = m.D.st; return `you ${c.x.toFixed(0)},${c.y.toFixed(0)} it ${s.x.toFixed(0)},${s.y.toFixed(0)} s ${s.s.toFixed(0)} back ${window.__back == null ? '-' : window.__back.toFixed(0)}`; })(), leaps: st.events.filter(e => e.k === 'leap').length };
+          held: this.held(), at: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return ''; const s = j.o.drv.st, c = m.D.st; return `you ${c.x.toFixed(0)},${c.y.toFixed(0)} it ${s.x.toFixed(0)},${s.y.toFixed(0)} s ${s.s.toFixed(0)} back ${window.__back == null ? '-' : window.__back.toFixed(0)}`; })(), leaps: st.events.filter(e => e.k === 'leap').length, thr: st.events.filter(e => e.k === 'through').slice(-3), near: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return window.__near || ''; const s = j.o.drv.st, c = g.player.mode === 'car' ? m.D.st : g.player, fx = Math.sin(s.h), fy = Math.cos(s.h), dx = c.x - s.x, dy = c.y - s.y; return (window.__near = `${g.player.mode} along ${(dx * fx + dy * fy).toFixed(1)} across ${(-dx * fy + dy * fx).toFixed(1)} dv ${((c.v || 0) - s.v).toFixed(1)} its v ${s.v.toFixed(1)}`); })(), blind: st.blind || '', lostT: +(st.lostT || 0).toFixed(1) };
       },
       // what the pursued stands for, while it stands (its driver's reason at a line, and what sets its gap): a pursuit that never
       // ends is read from where its car stood and why
@@ -150,8 +157,17 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     // (a taxi that can go nowhere is not rung for: then another taxi, a few times)
     let at = null;
     await pp('home'); // (from the walk's start, where the traffic is: a tail that ended out of the hero level left the next case 800 m from any taxi)
-    for (let k = 0; k < 4; k++) { at = await pp('behindTaxi', 30); if (!at || await p.evaluate(() => window.__game.pursuit().offer())) break; at = null; }
-    if (!at) return { why: 'no taxi of the traffic, with a way to somewhere, to set your car behind', st: await p.evaluate(() => window.__taxiWhy) };
+    let noway = 0;
+    await p.evaluate(() => { window.__noway = []; });
+    // (none at all, in 300 tries: the traffic let on for 20 s, as the walk's own does, and looked for again; a desktop runner's
+    // let-go case found none behind which to set your car once, 11 December)
+    for (let k = 0, none = 0; k < 6; k++) {
+      at = await pp('behindTaxi', 30);
+      if (!at) { if (++none > 2) break; await p.evaluate(() => { const g = window.__game; for (let i = 0; i < 80; i++) g.advance(0.25); }); k--; continue; }
+      if (await p.evaluate(() => window.__game.pursuit().offer())) break;
+      at = null; noway++; await p.evaluate(() => window.__noway.push(window.__lastTaxi));
+    }
+    if (!at) return { why: `no taxi of the traffic ${noway ? `with a way of the trip's length (${noway} set behind, none with one)` : 'to set your car behind'}`, st: await p.evaluate(() => window.__taxiWhy) };
     const r = await p.evaluate(async () => {
       const g = window.__game, S = g.pursuit();
       if (!S.ringing) return { why: 'the phone did not ring with the taxi ahead' };
@@ -184,7 +200,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         return Object.assign(window.__pp.read(), { inside: window.__pp.inside(), job: !!S.job });
       }, [fn]);
       worst = Math.max(worst, r.inside); n++;
-      if (n % (process.env.EVERY ? +process.env.EVERY : 15) === 0) console.log(`     (${label}: ${r.t} s, ${r.phase}, ${r.d} m, suspicion ${r.sus}, ${r.events}, ${await p.evaluate(() => Math.round(window.__ms))} ms ten steps${r.held ? '; ' + r.held : ''}; ${r.at}${r.leaps ? '; ' + r.leaps + ' leaps' : ''})`);
+      if (n % (process.env.EVERY ? +process.env.EVERY : 15) === 0 || (r.blind && r.lostT > 2)) console.log(`     (${label}: ${r.t} s, ${r.phase}, ${r.d} m, suspicion ${r.sus}, ${r.events}, ${await p.evaluate(() => Math.round(window.__ms))} ms ten steps${r.held ? '; ' + r.held : ''}; ${r.at}${r.leaps ? '; ' + r.leaps + ' leaps' : ''}${r.blind ? `; unseen ${r.lostT} s: ${r.blind}` : ''})`);
       if (!r.job) return Object.assign(r, { worst });
     }
     const r = await pp('read');
@@ -194,7 +210,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     if (r.never) { fail(`${label}: never ended in ${r.t} s (${JSON.stringify(r)})`); return false; }
     if (r.dead) fail(`${label}: a dead end, the pursued stood and was moved on ${r.dead} time(s)`);
     if (r.leaps) fail(`${label}: the pursued leapt ${r.leaps} time(s), further in a step than its speed takes it (${r.at})`);
-    if (r.through || r.worst) fail(`${label}: the pursued went through someone of the crowd (${r.through} recorded, ${r.worst} seen inside its body)`);
+    if (r.through || r.worst) fail(`${label}: the pursued went through someone of the crowd (${r.through} recorded, ${r.worst} seen inside its body): ${JSON.stringify(r.thr || [])}`);
     if (`${r.result}:${r.reason}` !== want) { fail(`${label}: ended ${r.result}:${r.reason}, not ${want} (${JSON.stringify(r)})`); return false; }
     return true;
   };
@@ -261,7 +277,13 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       // and clear of the 13 m a stood taxi notices: left where it was set down, up to 70 m back, a phone at night lost
       // sight of the taxi and the tail ended as lost, not as never ending. And held only once it is 22 m along its way: held
       // where it set off, 20 m behind it was behind its way's start, round the corner it came from, and the tail ended gone in 9 s)
-      const r = await playOn('never', "{ if (S.job.o.drv.st.s > 22) S.job.o.hold = true; window.__pp.follow(20); }", 40);
+      // (and only where its way 20 m back runs the way it faces, so that your car is behind it looking at it: held 23 m along
+      // its way, just round a corner, your car was set round the bend facing the street before it, the taxi 17 m off at its
+      // side, and a phone counted it out of sight in 9 s, a runner's 12 December)
+      // (and the camera behind your car, as driving there brings it round: set down, never driven, your car turned and the
+      // chase camera, which does not swing round behind a car standing still, still faced the street before, the taxi
+      // 20 m ahead of your bonnet off the side of a phone's frame, gone in 21 s, a runner's 12 December)
+      const r = await playOn('never', "{ const D = S.job.o.drv, q = {}; D.path.at(Math.max(0, D.st.s - 20), q); if (!S.job.o.hold && D.st.s > 22 && Math.cos(Math.atan2(q.hx, q.hy) - D.st.h) > 0.95) S.job.o.hold = true; window.__pp.follow(20); g.cam.yaw = g.myCar().D.st.h; }", 40);
       if (r.never) ok(`the check's counterexample: a tail whose taxi is held where it stands is caught as never ended (${r.t} s, ${r.phase})`);
       else fail(`the check's counterexample: a tail whose taxi was held where it stands ended ${r.result}:${r.reason} in ${r.t} s, not caught as never ended`);
       await pp('clear');
@@ -299,7 +321,9 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
       const mid = await p.evaluate(() => { const g = window.__game; if (g.player.mode !== 'car') g.enterCar(); for (let i = 0; i < 30; i++) { window.__pp.follow(16); g.advance(0.1); } return window.__pp.read(); });
       if (!/追跡/.test(mid.panel)) fail(`snatch: the corner's panel says "${mid.panel}"`); else ok(`snatch: the corner says "${mid.panel}"`);
       await shot('3-chase');
-      const r = await playOn('snatch car', 'window.__pp.follow(S.job.o.drv.st.t2 = (S.job.o.drv.st.t2 || 16) - 0.4, 3.2)', 200);
+      // (drawn up to level and 2 m ahead, and held there as a driver cutting it off holds: drawn on 0.4 m a step for good,
+      // a catch missed at level ran your car 30 m ahead and the cyclist was lost behind it, a phone in main's run 1888)
+      const r = await playOn('snatch car', 'window.__pp.follow(S.job.o.drv.st.t2 = Math.max(-2, (S.job.o.drv.st.t2 || 16) - 0.4), 3.2)', 200);
       if (judge('snatch, cut off by car', r, 'won:caught')) {
         const paid = await p.evaluate(async () => { const g = window.__game; for (let i = 0; i < 30; i++) { g.advance(0.1); await new Promise(r => setTimeout(r, 60)); } const k = JSON.parse(localStorage.getItem('bh.pursuit.v1') || '{}'); return { said: g.dlg.line ? g.dlg.line.text : '', kept: k.snatch, purse: g.purse && g.purse() ? g.purse().history(3) : null }; });
         if (!paid.said) fail('snatch: caught, but the owner said nothing');

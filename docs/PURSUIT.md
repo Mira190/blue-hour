@@ -53,11 +53,13 @@ the car by its colour and asks you to follow it. Choose *I'll follow it* and the
 traffic (`actors.js` `take`) and driven on, a passenger in its back, to a place the map names 380 to 1400 m away by road.
 
 - Suspicion rises only while you are behind it and going its way (one turned back and passing you is not being followed),
-  when you are under 1.5 seconds behind it as it moves over 15 km/h (fast under 0.7 s or within 5 m,
-  its bumper: a time gap, as drivers judge a car on their tail), a little while it stands at a light or crawls in a
-  queue with you pulled up within 5 m of it (anywhere further back in a queue it holds: everyone is behind someone), and by 0.35 for each red you run behind it (`game.js` `redLight` passes it on). A bump into it
+  when you are under 1.5 seconds behind it as it moves over 15 km/h (fast under 0.7 s or within 1.5 m of
+  its bumper, from end to end: a time gap, as drivers judge a car on their tail), a little while it stands at a light or crawls in a
+  queue with you pulled up within 1.5 m of its bumper (anywhere further back in a queue it holds: everyone is behind someone), and by 0.35 for each red you run behind it (`game.js` `redLight` passes it on). A bump into it
   fills it. It falls at 0.06 a second when you hang back. Full: the driver has seen you, and it is over.
-- Out of sight (in the camera's view and not behind a solid, within 95 to 130 m) for 9 to 15 seconds: lost.
+- Out of sight (in the camera's view and not behind a solid, within 95 to 130 m) for 9 to 15 seconds: lost. The view is
+  counted as wide as a landscape screen of its height shows it, whatever the screen's shape: a phone held upright shows the
+  street through a slot, and a taxi turning a corner 20 m ahead left it sideways for seconds.
 - When it pulls in, the passenger gets out on the kerb's side and walks off. See them (in view, within 75 m) and the
   caller hears what you saw: the reveal and two lines of payoff.
 
@@ -105,6 +107,23 @@ a pursued vehicle that stood 45 s, at no red light, and had to be moved on (a de
 - **What holds the pursued** is printed with the tail's progress (`held`), so a tail that never ends names where its car
   stood and why. On a runner a tail stood 200 s with your car 7 m behind, in sight, where the dead end does not move it on;
   what held it is to be read from the next such log.
+- **Main red again (11 December)**, three lines on three runs, three causes. (1) A phone's taxi turning a corner 20 to 28 m
+  ahead left the upright frame sideways (the new `blind` reason in the harness's lines: `frame -1.74,…`), its seconds
+  counted out of sight: a tail with reds run behind it, and the counterexample's held taxi, ended *gone* in 9 to 12 s.
+  Sight is no longer narrower on a phone (above). (2) With no way of the tail's length a taxi took any up to 2.5 km: a
+  desktop tail went 2.1 km in the rain and never ended in the check's ten minutes. A tailed taxi's way is of the trip's
+  length or it is not rung for, and answered it goes to the place it rang for. (3) The harness set your car behind the
+  same taxi, the fastest, four times over, and with no way of the trip's length it never rang: a taxi with no way is
+  passed over for the next. And a taxi's way is sought among the places ahead of it first: ten tried by their straight
+  line alone were mostly behind it, reached round a block at twice the line, and six taxis running had no way of a short
+  trip's length.
+- **Main's run 1696** added two lines. The desktop's snatch cut off by car ended *rammed*: the harness set your car beside
+  the cyclist by its way's line, and on a bend or its new way after the snatch that put your car on the bicycle; drawn
+  level it is now set beside the cyclist's own body, a car's width clear. A phone's tail recorded the taxi inside walkers
+  six frames running as it crossed the Scramble: the crowd off its crossings in the traffic's turns at that junction, the
+  line main's `roads` check fails on too (junction 801, "its own walkers off the walk"), not the pursued car's driver,
+  which stops for people on its way as every ride's does. Each such event now names where the walker stood against the
+  car's body, what the walker was doing and why the car moved, for that cause to be read where it is fixed.
 - **The counterexample** (`ONLY=never`, played in every run): a tail whose taxi is held where it stands, in your sight, is
   caught as never ended in 40 s, so the check keeps failing a chase that truly never ends.
 
