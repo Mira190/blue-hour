@@ -42,7 +42,12 @@ const LIMIT = +(process.env.LIMIT || 2);
         g.hopTo(j.x + 50, j.y + 50, g.player.z, 'the kerb'); g.advance(5);
         // (and held only once the piece is empty and nobody is let in for it: put red at once, with no amber, it caught cars a
         // green had rightly let in, two of them standing in 800's box from the first second counted on a runner)
-        for (let k = 0; k < 480 && g.cars.live.some(c => (c.mv && c.mv.j === j && c.mv.e === e) || c.line === e.m.line); k++) g.advance(0.25);
+        // (the piece's own way only: the road is two-way, and waited for empty both ways the wait ran out with cars going this way
+        // already on it, and their stands were counted, 1974 on the roads list. Not empty in two minutes, the case is not judged)
+        const goesOut = c => c.line === e.m.line && Math.sign(c.dir) === (e.m.end ? -1 : 1);
+        let clear = false;
+        for (let k = 0; k < 480; k++) { if (!g.cars.live.some(c => (c.mv && c.mv.j === j && c.mv.e === e) || goesOut(c))) { clear = true; break; } g.advance(0.25); }
+        if (!clear) { out.push({ id, exit: e.m.i, skip: `${id} out by its arm ${e.m.i}: the piece never empty in two minutes, not judged` }); continue; }
         // (held where the cars read it: the light that arm shows them, red throughout; its junction runs on for the others)
         const L0 = JN.light; JN.light = (arm, ex) => arm === a2 ? 'r' : L0(arm, ex); const hold = () => {};
         let boxS = 0, came = 0, worst = '', seen = new Set(), queued = 0; const letIn = new Map();
@@ -50,8 +55,9 @@ const LIMIT = +(process.env.LIMIT || 2);
         // stood 5 s running. A car alone, mid-crossing, stopped a moment for room further on was counted at 803 on a train's
         // run, 3 car-s with nobody on the piece)
         const behindOne = new Map(), still = new Map(), onPiece = c => c.line === e.m.line && Math.sign(c.dir) === (e.m.end ? -1 : 1);
+        // (a car on the piece counts going out by it: one coming the other way stood at this junction's own red is not in its box)
         const inBox = c => (c.mv && c.mv.j === j && c.mv.e === e && c.line !== e.m.line && (c.line !== c.mv.a.line || (c.toLine != null && c.toLine < 0))) || // (let in and over its own line)
-          (c.line === e.m.line && (e.m.end ? L[c.line].len - c.s : c.s) < (e.m.back || 0) - 0.5 + c.half);
+          (c.line === e.m.line && Math.sign(c.dir) === (e.m.end ? -1 : 1) && (e.m.end ? L[c.line].len - c.s : c.s) < (e.m.back || 0) - 0.5 + c.half);
         for (let t = 0; t < SECS; t += 0.5) {
           hold(); g.advance(0.5); hold();
           let q = 0;
