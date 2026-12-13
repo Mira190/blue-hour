@@ -315,3 +315,17 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   (opening_audio, purse_play, radio_check, shift_play, ux_flow) and two ask in their own way (story_play, walk_play). The
   next step is one shared press for every harness (a module in `tools/`) and a static check that a harness taps through
   it.
+
+### L41 A wrapper of a shared hook takes it from the one before
+- **Cause:** three.js's `Material.prototype.onBeforeCompile` is one property. glcare.js's guard made it an accessor that fits
+  each program to the GPU's texture units (it keeps each material's own function, and hands three.js a wrapper that takes
+  away what a 16-unit GPU cannot link). lens.js, to see thin things near the lens past, made it an accessor of its own and
+  kept the materials' functions itself; glcare.js, finding an accessor where it looked for a function, gave up. Either
+  way round the fitting was gone: on a 16-unit GPU (Apple's, most phones') programs of 21 samplers fail to link.
+- **Bit:** gl on main at 023cd1a1 (train-3, December 2026): `sampler_probe` "NOT LINKED, 21 samplers", `gl_error_probe`
+  "failed 5". The A/B: fd552a3a passes; 023cd1a1 fails; 023cd1a1 with the vendored three of fd552a3a fails as well.
+  gl plays only on main's full tier, and no branch's run had played it.
+- **Enforced by:** each wrapper is laid over the one below it (lens.js reads the accessor already there and hands a material's
+  function down to it; glcare.js fits around an accessor's function when it finds one), static `obc_compose`
+  (`tools/obc_compose_check.py`, counterexample `static.obc_compose`), and gl played on a branch when a change adds or
+  takes away a sampler, defines that property, or touches three.js as vendored or glcare.js (`tools/check.sh`'s router).

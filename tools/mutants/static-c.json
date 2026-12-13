@@ -535,5 +535,17 @@
     "new": "\"extent_m\": [\n    -4700,"
    }
   ]
+ },
+ {
+  "name": "static.obc_compose",
+  "check": "static/obc_compose",
+  "why": "lens.js's wrapper of Material's onBeforeCompile laid without reading the one below: glcare.js's fitting is taken away, and a 16-unit GPU is sent programs of 21 samplers (gl on main, December 2026)",
+  "edits": [
+   {
+    "file": "web/lens.js",
+    "old": "below = Object.getOwnPropertyDescriptor(P, 'onBeforeCompile') || {};",
+    "new": "below = {};"
+   }
+  ]
  }
 ]

@@ -357,20 +357,34 @@ body > .gl-note { position: fixed; }
       sh.fragmentShader += `\n// oe-samplers ${c.n} of ${fit.limit}\n`; // (what sampler_probe.js compares with the linked program)
     };
     w.toString = () => f.toString();
-    WRAP.set(f, w);
+    WRAP.set(f, w); UNWRAP.set(w, f);
     return w;
   }
+  // (and over another wrapper of the property already there, an accessor (lens.js's thin things seen past): fitted around what its
+  // getter gives, and a function set handed down to its setter, so that the two are laid one over the other in either order.
+  // It gave up on an accessor, and three.js compiled every patched material unfitted: gl on main, December 2026)
+  const UNWRAP = new WeakMap(); // (a wrapper made here -> the function it wraps: one handed back is not wrapped twice)
   function guard() {
     if (guarded || !window.THREE || !THREE.Material) return;
     const P = THREE.Material.prototype, d = Object.getOwnPropertyDescriptor(P, 'onBeforeCompile');
-    if (!d || typeof d.value !== 'function') return;
-    const noop = d.value;
-    guarded = true;
-    Object.defineProperty(P, 'onBeforeCompile', {
-      configurable: true,
-      get() { const f = RAW.get(this); return f ? wrapperOf(f) : noop; },
-      set(f) { if (typeof f === 'function' && f !== noop) RAW.set(this, f); else RAW.delete(this); },
-    });
+    if (!d) return;
+    if (typeof d.value === 'function') {
+      const noop = d.value;
+      guarded = true;
+      Object.defineProperty(P, 'onBeforeCompile', {
+        configurable: true,
+        get() { const f = RAW.get(this); return f ? wrapperOf(f) : noop; },
+        set(f) { f = UNWRAP.get(f) || f; if (typeof f === 'function' && f !== noop) RAW.set(this, f); else RAW.delete(this); },
+      });
+    } else if (d.get) {
+      const pget = d.get, pset = d.set, plain = pget.call(P);
+      guarded = true;
+      Object.defineProperty(P, 'onBeforeCompile', {
+        configurable: true,
+        get() { const f = pget.call(this); return typeof f === 'function' && f !== plain ? wrapperOf(f) : f; },
+        set(f) { if (pset) pset.call(this, UNWRAP.get(f) || f); },
+      });
+    }
   }
   if (window.THREE) guard(); else window.addEventListener('three-ready', guard, { once: true });
   const FIT_KEY = 'bh-fit';
