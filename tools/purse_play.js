@@ -148,7 +148,7 @@ const ok = m => console.log('ok  ', m);
     if (!/drink|饮料|飲み物/i.test(offer || '')) fail(`before a machine the offer is "${offer}"`); else ok(`before a machine: "${offer}"`);
     const b0 = await bal();
     await pressAct(); await frames(10);
-    const up = await G(() => ({ on: window.__game.pastimes.vending.on, n: document.querySelectorAll('#gp-acts .btn').length, plate: !document.getElementById('g-purse').hidden }));
+    const up = await G(() => ({ on: window.__game.pastimes.vending.on, n: document.querySelectorAll('#gp-acts .btn').length, plate: (e => !!e && !e.hidden)(document.getElementById('g-purse')) }));
     if (!up.on || up.n < 3) fail(`pressed, the machine's choices are not up (${JSON.stringify(up)})`); else ok(`the machine's choices: ${up.n - 1}`);
     if (!up.plate) fail('at the machine the purse\'s plate is not shown');
     await frames(20); await still('2-choose');
