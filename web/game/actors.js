@@ -227,33 +227,46 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     const out = {};
     gltf.scene.updateMatrixWorld(true);
     for (const node of gltf.scene.children) {
-      if (/_Cabin$/.test(node.name)) continue; // seats and wheel, for the cars people get into (cars.js)
-      const parts = [];
-      node.traverse(o => { if (o.isMesh) parts.push(o); });
-      const pos = [], nrm = [], tone = [], ao = [], idx = [];
-      for (const m of parts) {
-        const g = m.geometry.clone().applyMatrix4(m.matrixWorld), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color;
-        const name = m.material.name.replace(/\.\d+$/, ''), t = name in tones ? tones[name] : 8, base = pos.length / 3;
-        for (let i = 0; i < P.count; i++) {
-          pos.push(P.getX(i), P.getY(i), P.getZ(i)); nrm.push(N.getX(i), N.getY(i), N.getZ(i));
-          tone.push(t); ao.push(C ? C.getX(i) : 1);
-        }
-        if (g.index) for (const i of g.index.array) idx.push(base + i);
-        else for (let i = 0; i < P.count; i++) idx.push(base + i);
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-      g.setAttribute('tone', new THREE.Float32BufferAttribute(tone, 1));
-      g.setAttribute('part', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3), 1));
-      g.setAttribute('ao', new THREE.Float32BufferAttribute(ao, 1));
-      g.setIndex(idx);
-      g.computeBoundingBox();
-      if (node.userData.near_box) g.userData.nearBox = node.userData.near_box; // (a far model's: the near one's box, pipeline/split_glb.mjs)
-      const [model, lod] = node.name.split('_LOD');
-      (out[model] = out[model] || [])[lod ? +lod : 0] = g;
+      const r = carGeometry(node, tones);
+      if (r) (out[r.model] = out[r.model] || [])[r.lod] = r.g;
     }
     return out;
+  }
+  // one of them: a node of the scene (its world matrices made), as { model, lod, g }, or null for a cabin. Its vertices are
+  // written into arrays of their final length (counted first), not pushed one by one: the cars' near models were made in one
+  // frame of over a second on a phone's profile in the minute after Play (tools/play_minute.js)
+  function carGeometry(node, tones) {
+    if (/_Cabin$/.test(node.name)) return null; // seats and wheel, for the cars people get into (cars.js)
+    const parts = [];
+    node.traverse(o => { if (o.isMesh) parts.push(o); });
+    const gs = parts.map(m => m.geometry.clone().applyMatrix4(m.matrixWorld));
+    let nv = 0, ni = 0;
+    for (const g of gs) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), tone = new Float32Array(nv), ao = new Float32Array(nv), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    let v = 0, q = 0;
+    parts.forEach((m, k) => {
+      const g = gs[k], P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color;
+      const name = m.material.name.replace(/\.\d+$/, ''), t = name in tones ? tones[name] : 8, base = v;
+      for (let i = 0; i < P.count; i++, v++) {
+        pos[3 * v] = P.getX(i); pos[3 * v + 1] = P.getY(i); pos[3 * v + 2] = P.getZ(i);
+        nrm[3 * v] = N.getX(i); nrm[3 * v + 1] = N.getY(i); nrm[3 * v + 2] = N.getZ(i);
+        tone[v] = t; ao[v] = C ? C.getX(i) : 1;
+      }
+      if (g.index) { const A = g.index.array; for (let i = 0; i < g.index.count; i++) idx[q++] = base + A[i]; }
+      else for (let i = 0; i < P.count; i++) idx[q++] = base + i;
+      g.dispose();
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    g.setAttribute('tone', new THREE.Float32BufferAttribute(tone, 1));
+    g.setAttribute('part', new THREE.Float32BufferAttribute(new Float32Array(nv), 1));
+    g.setAttribute('ao', new THREE.Float32BufferAttribute(ao, 1));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.computeBoundingBox();
+    if (node.userData.near_box) g.userData.nearBox = node.userData.near_box; // (a far model's: the near one's box, pipeline/split_glb.mjs)
+    const [model, lod] = node.name.split('_LOD');
+    return { model, lod: lod ? +lod : 0, g };
   }
 
   // ------------------------------------------------------------ polyline networks (footways, roads)
@@ -5486,11 +5499,16 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     // the near and mid models, come after the far ones (vehicles.js loadCars, issue 335): each model's stand-ins
     // replaced, the cars put into them at the next update. Returns the meshes put in the world
-    function upgrade(gltf) {
+    // (a model a frame: each in a turn of the main thread of its own, world.js turn, the far model standing in until its turn)
+    async function upgrade(gltf) {
       if (!fleet || !gltf) return [];
-      const full = carGeometries(gltf, I.tones), added = [];
-      for (const k in fleet) for (const l of [0, 1]) {
-        const g = full[k] && full[k][l], old = fleet[k][l];
+      gltf.scene.updateMatrixWorld(true);
+      const added = [];
+      for (const node of gltf.scene.children) {
+        const [k, lod] = node.name.split('_LOD'), l = lod ? +lod : 0;
+        if ((l !== 0 && l !== 1) || !fleet[k] || !fleet[k][l] || /_Cabin$/.test(node.name)) continue;
+        if (window.OEWorld && OEWorld.turn) await OEWorld.turn();
+        const old = fleet && fleet[k] && fleet[k][l], r = old && carGeometry(node, I.tones), g = r && r.g;
         if (!g || !old) continue;
         const m = noCover(instanced(g, mat, old.instanceMatrix.count));
         // (the cars where they stand now, so the swap shows in the next frame drawn, whether or not the traffic moves)

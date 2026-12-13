@@ -4295,5 +4295,21 @@ if (dot(vRailT, vRailT) > 0.25) { vec3 oeT = normalize(vRailT), oeV = normalize(
   // opening will show (the city's light show, which its evening reaches in the opening's first seconds) says so with
   // userData.warmFirst, and is in the first set too
   const shown = o => { for (let x = o; x; x = x.parent) if (!x.visible && !x.userData.warmFirst) return false; return true; };
-  return { load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
+  // A turn of the main thread of its own, a frame each: what a model that has just come in makes of it (the cars' near models
+  // laid over the far ones, your parked car, the trains' stock) waited on one promise, and ran in one task when it came, a
+  // second of one frame on a phone's profile in the minute after Play (tools/play_minute.js). turn() resolves after a frame
+  // has been drawn and no other turn has been given in it; the work goes after it (ownTurn().then(() => build())), one a frame
+  // in the order asked
+  const turns = [];
+  let turning = false;
+  function ownTurn() {
+    return new Promise(res => {
+      turns.push(res);
+      if (turning) return;
+      turning = true;
+      const next = () => requestAnimationFrame(() => setTimeout(() => { const r = turns.shift(); if (r) r(); if (turns.length) next(); else turning = false; }, 0));
+      next();
+    });
+  }
+  return { turn: ownTurn, load, loadLine, create, lin, smooth, compile, gate, compiling: () => compiling > 0, shown, upload, uploadRest, uploadFrom, uploadStats, uploadSliced, uploadBuffers, warm, readAsync, warmPasses, unread, readShare, settleUnderFloors, carveUnderWater, deepenUnderWater, railGlint };
 })();

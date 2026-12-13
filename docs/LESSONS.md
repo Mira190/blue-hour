@@ -288,3 +288,30 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   junctions three deep before it, onto the piece. It reports a piece it could not judge, and fails below `MIN_JUDGED`
   pieces judged with a car come onto them (the floor). Counterexample: `roads.box_full`, expecting the failing junction's
   line itself.
+
+### L39 A faster start shows the races a slow one hid
+- **Cause:** a harness acted on the page at a moment that the page's own timers and waits decide. A warm-up a few seconds
+  shorter (warm-cut's vendored three: a program's logs read only when it fails to link) moved those moments, and three
+  browser checks failed. On the same harness, main passed, warm-cut failed, and warm-cut with only its three put back passed
+  (13 December 2026). Neither the speed-up nor the page was at fault:
+  - `flat` (`tools/furnish_play.js`): the walk's first-visit call from the office (`game.js` walkIntro, on a timer of its
+    own after the crane down) opened over the lamp step, and nothing was offered while its dialogue was up;
+  - `walk2` (`tools/ux_flow.js`, touch): the case taken up waits for its level behind the way in's veil (`game.js`
+    holdForLevel, up to 6 s). The harness tapped the pause button under the veil, and the veil took the tap. No ready
+    flag or listener was late; the press was made where no hand could make it;
+  - `mem` (`tools/frame_gl.js`): a whole model let in in the same frame as other new programs, 7 against a cap of 6;
+    late-models (a held model's parts drawn ahead through a 1x1 scissor) keeps it at 5.
+- **The class:** a harness that moves on a fixed sleep or a layout test, while the page can still put something in
+  between: a first-visit event on a timer, a veil, a dialogue, a film.
+- **Enforced by:**
+  - static `walk_intro` (`tools/walk_intro_check.py`, counterexample `static.walk_intro`): a harness that sets out on the
+    walk marks the call heard (`bh-walk-intro`, as `bh-onboard` marks the tour seen) or says it plays it
+    (`walk-intro: played`). 18 were given the mark; 6 play a first visit's way in; 20 had it already;
+  - `tools/ux_flow.js`'s press waits until the thing pressed is on top at the point pressed (`elementFromPoint`).
+    Counterexample `walk.pause_two`: a menu button that opens on its second press.
+- **The same pattern, not yet held:** these harnesses press at an element's box and do not ask whether it is on top:
+  answer, dialogue_check, first_minute, flight_cost, frame_idle, furnish_play, load_probe, load_score, map_shot,
+  seek_play, talk_end_probe, telemetry_story_check, title_inplace, title_menu, travel_shot, walk_review. Five ask once
+  (opening_audio, purse_play, radio_check, shift_play, ux_flow) and two ask in their own way (story_play, walk_play). The
+  next step is one shared press for every harness (a module in `tools/`) and a static check that a harness taps through
+  it.

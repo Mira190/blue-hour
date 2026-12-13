@@ -496,10 +496,14 @@ const vec2 PF_S[${PF.length}] = vec2[${PF.length}](${B});`).replace('#include <e
     if (!THREE.GLTFLoader || !THREE.BufferGeometryUtils) return (libP = Promise.resolve(null));
     const info = fetch(base + 'railstock.json').then(r => r.json());
     const glb = new Promise((res, rej) => new THREE.GLTFLoader().load(base + 'railstock.glb', res, null, rej));
-    libP = Promise.all([info, glb]).then(([info, gltf]) => {
+    // (a stock a frame, each in a turn of the main thread of its own, world.js turn: the stocks' geometries, made all at once as
+    // the model came, were a frame of 0.9 s on a phone's profile in the minute after Play, tools/play_minute.js)
+    const turn = () => (window.OEWorld && OEWorld.turn ? OEWorld.turn() : null);
+    libP = Promise.all([info, glb]).then(async ([info, gltf]) => {
       gltf.scene.updateMatrixWorld(true);
       const nodes = {};
       for (const node of gltf.scene.children) {
+        await turn();
         const by = new Map();
         node.traverse(o => {
           if (!o.isMesh) return;
