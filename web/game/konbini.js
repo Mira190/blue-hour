@@ -386,6 +386,12 @@ window.OEKonbini = (function () {
       show('--:--');
       return { mat, show };
     }
+    // what the clerk says: on the screen, and in the clerk's face (game.js faceSpeak: the mouth while the words come, the
+    // eyes on you). Until December 2026 the clerk spoke only in the caption, with a face that never moved
+    function clerkSay(t) {
+      o.ui.say(t);
+      if (clerk && o.people && o.people.speak) o.people.speak(clerk, t);
+    }
     // the clerk: one of the crowd's cast, in the shop's apron, behind the till
     function clerkMake() {
       if (clerk || clerkLoad || !room) return;
@@ -394,7 +400,10 @@ window.OEKonbini = (function () {
       // (one of the cast the crowd has already brought in, a young woman or man with a Japanese face (the f0nn and m0nn
       // heads), so that nothing more is fetched for her; else one asked for)
       const have = o.people.loaded ? o.people.loaded() : [];
-      const pick = have.find(c => /^R_Female_Adult_\d+_f01[136]$/.test(c)) || have.find(c => /^R_(Female|Male)_Adult_\d+_(f|m)0\d\d$/.test(c)) || 'R_Female_Adult_12_f013';
+      // (and one with a face that moves: the clerk speaks. A crowd head without the face's shapes stared at you as it
+      // thanked you; people.faced: the model carries them, people.json)
+      const faced = c => !o.people.faced || o.people.faced(c);
+      const pick = have.find(c => /^R_Female_Adult_\d+_f01[136]$/.test(c) && faced(c)) || have.find(c => /^R_(Female|Male)_Adult_\d+_(f|m)0\d\d$/.test(c) && faced(c)) || 'R_Female_Adult_12_f013';
       const look = { character: pick, acc: ['apron'], apron: '#e39a3b' };
       clerkWhy = `asked ${pick}`;
       Promise.race([Promise.resolve(o.people.need(look.character)), new Promise((_, no) => setTimeout(() => no(new Error('the cast did not come in 20 s')), 20000))]).then(() => {
@@ -447,7 +456,7 @@ window.OEKonbini = (function () {
       on.spot = 'counter'; on.buy = null;
       room.disp.show('いらっしゃいませ', '');
       o.ui.head(tr('konbini.name'), tr('konbini.open'));
-      o.ui.say(first ? tr('konbini.say.hello') : tr('konbini.say.else'));
+      clerkSay(first ? tr('konbini.say.hello') : tr('konbini.say.else'));
       if (first) talk(1.6);
       const cold = !(o.month && (o.month() >= 6 && o.month() <= 9));
       o.ui.buttons(GOODS.map((g, i) => ({ label: `${tr(`dyn.konbini.goods.${g.id === 'coffee' && !cold ? 'iced' : g.id}`)} <span class="num">${yen(g.price)}</span>`, key: String(i + 1), act: () => buy(g) }))
@@ -460,7 +469,7 @@ window.OEKonbini = (function () {
       if (A.toy) A.toy('scan');
       room.disp.show(TILL[g.id] || '', yen(g.price)); // (the till's own words: the shop's, in Japanese, as its screen is)
       talk(1.2);
-      o.ui.say(tr('konbini.say.total', { what: tr(`dyn.konbini.goods.${g.id}`), price: yen(g.price) }));
+      clerkSay(tr('konbini.say.total', { what: tr(`dyn.konbini.goods.${g.id}`), price: yen(g.price) }));
       o.ui.buttons([
         { label: tr('konbini.btn.card', { price: yen(g.price) }), key: 'E', primary: true, act: () => pay('card') },
         { label: tr('konbini.btn.cash'), key: 'C', act: () => pay('cash') },
@@ -470,24 +479,24 @@ window.OEKonbini = (function () {
     function pay(by) {
       const b = on && on.buy; if (!b || b.phase !== 'scan') return;
       const p = P(), r = p ? p.spend(b.g.price, `konbini:${b.g.id}`, { by }) : { ok: true, by };
-      if (!r.ok) { if (A.toy) A.toy(by === 'card' ? 'tapno' : 'beep', 0.7); o.ui.say(tr(by === 'card' ? 'konbini.say.short_card' : 'konbini.say.short_cash', { price: yen(b.g.price) })); return; }
+      if (!r.ok) { if (A.toy) A.toy(by === 'card' ? 'tapno' : 'beep', 0.7); clerkSay(tr(by === 'card' ? 'konbini.say.short_card' : 'konbini.say.short_cash', { price: yen(b.g.price) })); return; }
       if (A.toy) { if (by === 'card') A.toy('tap'); else A.toy('cash'); setTimeout(() => A.toy && A.toy('till'), 500); }
       b.phase = 'paid'; b.t = 0; on.bought.push(b.g.id);
       room.disp.show('ありがとうございました', yen(b.g.price));
       talk(1.4);
       o.ui.buttons([]);
-      if (b.g.gives === 'cup') { o.ui.say(tr('konbini.say.cup')); setTimeout(() => { if (on && on.buy === b) coffee(b); }, 1100); return; }
+      if (b.g.gives === 'cup') { clerkSay(tr('konbini.say.cup')); setTimeout(() => { if (on && on.buy === b) coffee(b); }, 1100); return; }
       room.bag.visible = true;
       if (b.g.gives === 'umbrella') {
         const W_ = o.wardrobe && o.wardrobe(), sx = o.sex ? o.sex() : 'W';
         const had = W_ && W_.umbrella(sx);
         if (W_) W_.set(sx, 'umb', 'clear');
-        o.ui.say(tr(had ? 'konbini.say.umbrella_had' : 'konbini.say.umbrella'));
+        clerkSay(tr(had ? 'konbini.say.umbrella_had' : 'konbini.say.umbrella'));
       } else if (b.g.gives === 'cat') {
         // (the pouch into your pocket: the calico's store, which stray.js reads when she is fed; its shape is stray.js's)
         try { const K = 'bh.stray.v1', q = JSON.parse(localStorage.getItem(K) || 'null') || { v: 1, treats: 0, fed: 0, met: 0, led: [] }; if (q.v === 1) { q.treats = (q.treats | 0) + 1; localStorage.setItem(K, JSON.stringify(q)); } } catch (e) { /* storage blocked: no pouch kept */ }
-        o.ui.say(tr('konbini.say.cat'));
-      } else o.ui.say(tr('konbini.say.thanks'));
+        clerkSay(tr('konbini.say.cat'));
+      } else clerkSay(tr('konbini.say.thanks'));
       setTimeout(() => { if (on && on.buy === b) { room.bag.visible = false; counter(false); } }, 2600);
     }
     // the coffee: the cup set in the machine yourself, the button pressed, the brew's 40 seconds (shown in eight)

@@ -2116,7 +2116,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     lib.gestures(playerChar === 'M' ? 'm' : 'f').then(cl => { if (player.rig !== rig) return; rig.borrow(cl); rig.setLook({ clip: 'Drink', drink: what === 'cup' ? null : 'can' }); drinkT = secs; }).catch(() => {});
     return true;
   }
-  const pastimes = window.OEPastimes ? OEPastimes.create({ scene: world, renderer, nav, W, player, A, H, stage, touch, purse: purseOf, drink: (secs, what) => playerDrink(secs, what), month: () => clock.m, wet: () => !!(weather && /rain|drizzle|storm/.test(weather.state.kind)), umbrella: () => wardrobeMake(), clock: () => clock, setClock: (...a) => setClock(...a), sex: () => playerChar, get people() { return lib ? { make: look => makeRig(look), need: c => lib.require(c), loaded: () => Object.keys(lib.tpl) } : null; }, get camera() { return camera; }, look: () => live.look, isWalk: () => !!walk, keysClear: () => keys.clear(),
+  const pastimes = window.OEPastimes ? OEPastimes.create({ scene: world, renderer, nav, W, player, A, H, stage, touch, purse: purseOf, drink: (secs, what) => playerDrink(secs, what), month: () => clock.m, wet: () => !!(weather && /rain|drizzle|storm/.test(weather.state.kind)), umbrella: () => wardrobeMake(), clock: () => clock, setClock: (...a) => setClock(...a), sex: () => playerChar, get people() { return lib ? { make: look => makeRig(look), need: c => lib.require(c), loaded: () => Object.keys(lib.tpl), faced: c => !!((lib.npcs[c] || lib.heroes[c] || {}).face), speak: (rig, t) => faceSpeak(rig, t) } : null; }, get camera() { return camera; }, look: () => live.look, isWalk: () => !!walk, keysClear: () => keys.clear(),
     daylight: () => (sun ? Math.max(0, Math.min(1, (sun.altitude + 6) / 14)) : 0), compile: obj => { try { renderer.compile(obj, camera); } catch (e) { /* compiled as it is drawn */ } },
     rain: () => (weather && weather.state ? weather.state.rain : 0),
     pmrem: () => ({ gen: Wd.pmrem, spare: Wd.envSpare }), // (a room's reflections made by the world's own generator: karaoke.js env)
@@ -5137,9 +5137,18 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return best && best.face ? best : null;
   };
   const faceWas = new Set(); // (the rigs whose faces were in play last frame)
+  // someone a module makes speak outside the dialogue's box (the konbini's clerk, in its caption): their line typed on at
+  // the dialogue's pace from when it was said, their eyes on the lens, for four seconds after it is all said
+  const spoken = new Map();
+  function faceSpeak(rig, text) { if (!rig || !rig.face) return; if (text) spoken.set(rig, { text, t0: performance.now() }); else spoken.delete(rig); }
   function faceChoose() {
     faceWho.clear();
     if (!window.OEFace) return;
+    for (const [rig, s] of spoken) {
+      const at = (performance.now() - s.t0) / 1000 * ((window.OEI18n && OEI18n.typeCps) || 40);
+      if (at > s.text.length + 160 || !rig.root.parent) { spoken.delete(rig); continue; }
+      faceWho.set(rig, { name: rig.character || 'someone', look: camera.position.clone(), line: at < s.text.length ? { text: s.text, at } : null, talk: true, held: false });
+    }
     const held = !!(story && story.stopped && story.scale === 0);
     const ln = dlg.line, sp = ln ? faceRigOf(ln.npc) : null;
     // (one the talk is with while nothing of theirs is typed, a question put as answers only: they look at the player and wait)

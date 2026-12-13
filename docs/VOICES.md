@@ -148,7 +148,12 @@ iris's top at 0.48 of its radius over the middle, the lid's edge as the dozen ve
 lowers each upper lid into the face's rest until it covers 1.5 mm of the iris, never raising one; the blink is what is
 left of the way down, so shut is shut as before. Every faced head's measure is in `people.json` `lids`, and
 `people_contract.py` fails on a face whose lid at rest covers less than a millimetre (counterexample `static.lids_wide`).
-The men's heads were already 2 to 3 mm over; the lids follow the eyes down as before (`face.js`). Saki before the lids (first) and after (three), Nagi and Taro: `docs/images/talk-faces-lids.jpg`.
+The men's heads were already 2 to 3 mm over; the lids follow the eyes down as before (`face.js`). Saki before the lids (first) and after (two), Rie, Nagi, Taro and the konbini's clerk: `docs/images/talk-faces-lids.jpg`.
+
+**Who speaks outside the box.** The konbini's clerk spoke only in the shop's caption, and was whichever crowd head was
+loaded, most of them without the face's shapes: a face that never moved as it thanked you. The clerk is now one with a
+face (`people.faced`), and what it says is given to its face (`game.js` `faceSpeak`: typed at the dialogue's pace from
+when it is said, the eyes on the lens; `konbini.js` `clerkSay`).
 
 **Not adopted.** Audio-driven lip sync (Rhubarb, wawa-lipsync, Oculus' visemes) waits for the voices (issue 11); a
 learned gesture model (Gesticulator, the GENEA challenge's systems) needs speech audio and a GPU on the server.

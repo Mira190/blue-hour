@@ -33,10 +33,10 @@ const PORT = process.env.PORT || 8800;
   // the speaker's face this frame: where its head is on the screen, and its jaw and lids
   const face = () => p.evaluate(() => {
     const g = window.__game, cam = g.camera, f = g.faces && g.faces(), who = g.dlg.line && g.dlg.line.npc, rigs = [];
-    let how = '';
-    for (const [rig, o] of f || []) if (o.talk) { rigs.push(rig); how = o.line ? 'speaking' : o.listen ? 'listening' : 'chosen'; }
-    // (a speaker without a face is not among the faces: their rig found by name, as game.js faceRigOf does, for the still)
-    if (!rigs.length && who) for (const q of [...g.storyFigs(), ...g.npcs]) if (q.name === who.name && q.rig) rigs.push(q.rig);
+    let how = 'not chosen';
+    // (the one this still is of, as the harness put them: never "whoever's talk is open", which framed Saki for Rie)
+    if (window.__tfsRig) rigs.push(window.__tfsRig);
+    for (const [rig, o] of f || []) if (rig === window.__tfsRig) how = o.line ? 'speaking' : o.listen ? 'listening' : 'chosen';
     for (const rig of rigs) {
       let head = null; rig.root.traverse(b => { if (b.isBone && /Head$/.test(b.name) && !head) head = b; });
       if (!head) continue;
@@ -80,6 +80,27 @@ const PORT = process.env.PORT || 8800;
   const LOCALS = await p.evaluate(() => { const L = window.__game.locals && window.__game.locals(); return L ? L.state().map(q => q.id) : []; });
   for (const id of WHO) {
     let why;
+    await p.evaluate(() => { const g = window.__game; window.__tfsRig = null; if (g.dlg.open) g.dlg.drop(); const K = g.pastimes && g.pastimes.konbini; if (K && K.on) K.leave(); for (let i = 0; i < 30; i++) g.frame(0.05); });
+    if (id === 'clerk') {
+      // the konbini's clerk: in at the shop's door, a rice ball asked for at the till (the clerk says its price)
+      why = await p.evaluate(async () => {
+        const g = window.__game, P = g.pastimes, S = P.shops.sites.find(s => s.kind === 'konbini'), K = P.konbini;
+        if (!S) return 'no shop';
+        g.spawn([S.at[0] - 4, S.at[1] - 6]);
+        for (let i = 0; i < 300 && !K.ext; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 50)); }
+        if (!K.ext) return 'its front never built';
+        const e = K.ext; g.spawn([e.at[0] + e.n[0] * 1.2, e.at[1] + e.n[1] * 1.2]);
+        K.enter();
+        for (let i = 0; i < 400 && !(K.covers && K.clerk && K.clerk.face !== undefined); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+        if (!K.clerk) return `no clerk (${K.clerkWhy})`;
+        window.__tfsRig = K.clerk;
+        for (let i = 0; i < 40; i++) { g.frame(0.05); await new Promise(r => requestAnimationFrame(r)); }
+        K.buy(0);
+        return K.clerk.face ? '' : `the clerk (${K.clerkWhy}) has no face`;
+      });
+      if (why) { console.log(`clerk: ${why}`); bad++; } else await film('clerk');
+      continue;
+    }
     if (LOCALS.includes(id)) {
       why = await p.evaluate(async id => {
         const g = window.__game, L = g.locals(), c = g.clock;
@@ -88,6 +109,7 @@ const PORT = process.env.PORT || 8800;
         g.spawn([pl.x + 30, pl.y]);
         for (let i = 0; i < 400; i++) { g.frame(0.05); const s = L.state().find(q => q.id === id); const f = s.out && [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); if (f && f.rig) break; if (i % 10 === 9) await new Promise(r => setTimeout(r, 50)); }
         const s = L.state().find(q => q.id === id); if (!s.out) return 'not out';
+        const fig = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); window.__tfsRig = fig && fig.rig;
         const fa = pl.face ? Math.atan2(pl.face[0] - s.x, pl.face[1] - s.y) : 0, a = fa + 0.3;
         g.spawn([s.x + Math.sin(a) * 1.7, s.y + Math.cos(a) * 1.7]);
         g.player.h = Math.atan2(s.x - g.player.x, s.y - g.player.y); g.cam.yaw = g.player.h;
@@ -115,6 +137,7 @@ const PORT = process.env.PORT || 8800;
         const pl = g.player; pl.x = at[0]; pl.y = at[1]; pl.z = n.z; pl.vz = 0; pl.speed = 0; pl.ground = true; pl.h = Math.atan2(n.x - pl.x, n.y - pl.y); g.cam.snap = true;
         g.advance(0.3);
         for (let i = 0; i < 300 && !(n.rig && n.rig.face); i++) { g.frame(0.05); if (i % 10 === 9) await new Promise(r => setTimeout(r, 50)); }
+        window.__tfsRig = n.rig;
         if (id === 'taro' && t) return t.talk(n) ? '' : 'nothing to say';
         return g.talkAs(id, ['Have you been waiting long? The lights have changed twice, and still nobody has come.', 'I keep thinking she will be on the next train.']) ? '' : 'talkAs refused';
       }, id);
