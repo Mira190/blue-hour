@@ -113,6 +113,7 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
       [r.places > 0 && r.bound >= 0.5 * (r.cars - r.buses), `every car has somewhere to go (trips.js): ${r.bound} of ${r.cars - r.buses} cars bound for one of ${r.places} places (seven in ten are; the rest take what comes), ${r.tripsEnded} trips ended and begun again, ${r.fields} fields worked out`],
       [r.cameIn > 0 && r.wentOut > 0, `traffic came in and went out round ${x}, ${y}: ${r.cameIn} in, ${r.wentOut} out in ${MIN} min; ${r.cars} vehicles alive, ${r.buses} buses`],
     ];
+    require('./measure').measure(`stood.${Math.round(x)},${Math.round(y)}`, r.stood.length, 3, 'max');
     for (const [ok, what] of checks) { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad++; }
     if (process.env.OUT) { fs.mkdirSync(process.env.OUT, { recursive: true }); await p.evaluate(() => window.__game.hold(false)); await p.waitForTimeout(1500); await p.screenshot({ path: `${process.env.OUT}/watch_${x}_${y}${process.env.PHONE ? '_phone' : ''}.png` }); await p.evaluate(() => window.__game.hold(true)); }
   }

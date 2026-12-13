@@ -4285,6 +4285,16 @@ once where nobody sees it (`game.js` levelDraw, `hero.js`'s step "draw"): the wo
 own target, in the scene's lights, which the next frame draws over. On a desktop's title here: Ginza drawn at 42.5 s (1.3 s
 on the software renderer), Scramble Square at 49.3 s (0.4 s). A level that comes once the game is playing is let in by the
 gate as before.
+
+And a model that comes once the game is playing (a car's near model, a person, a level arriving late) was let in whole in
+the first frame that had drawn nothing else new, however many new programs it held: a car drew eight in one frame, cap six
+(mem's frame_gl on a runner, 27 s after Play). The gate now holds a model with more than six (`world.js` gate, PRE_MS 4 s at
+most) and, while it is held, draws each part that comes to it through a scissor of one pixel in the corner (predraw): in its
+own draw, with the frame's camera, lights and target, so the variant the frame draws, its pipeline made and its first use
+read, counted in that frame's share. The model comes in later with few new programs or none. `tools/late_model.js` (in
+`tools/check.sh mem`) sets a model of ten new programs before the camera after Play: on main all ten came in one frame; now
+at most six a frame, over three frames on a desktop and five on a phone, four of them drawn ahead (counterexample
+`mem.late_model_whole`).
 ## A phone's way to its title (December 2026)
 
 `tools/title_path.js` plays the phone's tier from opening the page to a title it can press, at DevTools' Fast 4G (9 Mbps

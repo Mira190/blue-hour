@@ -45,6 +45,7 @@ jobs:
       shards: ${{ steps.plan.outputs.shards }}
       base: ${{ steps.plan.outputs.base }}
       lastrun: ${{ steps.plan.outputs.lastrun }}
+      since: ${{ steps.plan.outputs.since }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,6 +77,9 @@ jobs:
               # a check whose pass the change since cannot reach, function by function, as a session's clone does. A run
               # that passed only after a rerun of its failed shards was a pass all the same, every attempt's shards' with it)
               echo "lastrun=$lastrun" >>"$GITHUB_OUTPUT"
+              # (and the commit of that pass, written into this run's result: what this run did not play rests on it,
+              # tools/remote_cover.py)
+              echo "since=$last" >>"$GITHUB_OUTPUT"
               echo "the branch's last pass, $last (run $lastrun): each shard judges its check by its pass there"
             fi
             plan=$(tools/check.sh --plan)
@@ -223,7 +227,12 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: SHARD_S=$(( $(date +%s) - ${T0:-$(date +%s)} )) python3 tools/metrics.py collect "$RUNNER_TEMP/check" "$TARGET" || true
+      # (every upload below keeps the shard's own result: a check that passed is passed when its bookkeeping does not
+      # reach the store. Main's run 1923 failed story2 on "Failed to FinalizeArtifact: ECONNRESET" after the story had
+      # played whole, and a red main holds the site back. A lost upload costs a pass kept, a metric or a log: the
+      # router plays that check again, the ledger has a gap)
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push'
         with:
           name: metrics-${{ matrix.target }}
@@ -232,6 +241,7 @@ jobs:
           retention-days: 1
       # (a branch's shard's lines, for the result its session waits on: the job "result" below)
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push'
         with:
           name: summary-${{ matrix.target }}
@@ -247,6 +257,7 @@ jobs:
       # (the shard's pass, as a session keeps its own: what the check read and which functions it ran, for the job below
       # on main and for the branch's next plan; named by the attempt, so that a rerun of a failed shard adds its own)
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: success() && matrix.target != 'static' && github.event_name == 'push'
         with:
           name: passes-${{ strategy.job-index }}-${{ github.run_attempt }}
@@ -261,6 +272,7 @@ jobs:
       # (each beat's frames by their own cost on a phone's tier, kept a month: issue 220 records the hitches a week before
       # they are held, tools/beat_hitch.py show)
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always() && github.event_name == 'push' && startsWith(matrix.target, 'budget')
         with:
           name: hitch-${{ matrix.target }}
@@ -270,6 +282,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: failure()
         with:
           name: check-${{ strategy.job-index }}
@@ -279,6 +292,7 @@ jobs:
         if: always()
         run: '[ ! -s "$RUNNER_TEMP/check/flaky.txt" ] || echo found=1 >>"$GITHUB_OUTPUT"'
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always() && steps.flaky.outputs.found
         with:
           name: flaky-${{ strategy.job-index }}
@@ -369,10 +383,12 @@ jobs:
             -m "Main's metrics at ${GITHUB_SHA:0:8}" -m "The numbers main's checks measured, a line a commit, for tools/metrics.py (docs/LEARNING.md, The metrics ledger)."
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" check-metrics
 
-  # A branch's older passes, removed (docs/CHECKS.md, "A branch's passes"): a branch's next run takes its passes from
-  # its newest run that passed (the plan's lastrun) or, once this one passes or its failed shards are run again, from
-  # this one; an older run's are read by no one. Kept a day each, they still came to 264 MB on 12 December, past the
-  # account's artifact storage that every repository's uploads share. It cannot fail the run.
+  # A branch's older passes and failure records, removed (docs/CHECKS.md, "A branch's passes"): a branch's next run
+  # takes its passes from its newest run that passed (the plan's lastrun) or, once this one passes or its failed shards
+  # are run again, from this one; an older run's are read by no one. Of the failure records (check-*), only the newest
+  # failed run's are kept, this one's if it failed: an older failure of the same branch is behind it. Kept a day each,
+  # passes and records still came to over 500 MB on 12 December, past the account's artifact storage that every
+  # repository's uploads share. It cannot fail the run.
   prune:
     needs: [plan, shard]
     if: always() && github.ref != 'refs/heads/main' && github.event_name == 'push' && needs.shard.result != 'cancelled'
@@ -385,13 +401,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LASTRUN: ${{ needs.plan.outputs.lastrun }}
         run: |
+          kept=
           gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs" -f branch="$GITHUB_REF_NAME" \
             -f event=push -F per_page=100 --jq '.workflow_runs[].id' | while read -r run; do
-            # (only runs older than this one, and never the one this run's shards took their passes from)
-            if [ "$run" -ge "$GITHUB_RUN_ID" ] || [ "$run" = "$LASTRUN" ]; then continue; fi
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" \
-              --jq '.artifacts[] | select(.name | startswith("passes-")) | .id' |
-              while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null || true; done
+            # (newest first; never a run newer than this one)
+            if [ "$run" -gt "$GITHUB_RUN_ID" ]; then continue; fi
+            arts=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" \
+              --jq '.artifacts[] | "\(.id) \(.name)"') || continue
+            drop=
+            # (passes: only runs older than this one, and never the one this run's shards took theirs from)
+            if [ "$run" != "$GITHUB_RUN_ID" ] && [ "$run" != "$LASTRUN" ]; then
+              drop=$(echo "$arts" | awk '$2 ~ /^passes-/ {print $1}')
+            fi
+            # (failure records: every one of the newest run that has any, none of an older run)
+            checks=$(echo "$arts" | awk '$2 ~ /^check-/ {print $1}')
+            if [ -n "$checks" ]; then
+              if [ -n "$kept" ]; then drop="$drop $checks"; else kept=$run; fi
+            fi
+            for id in $drop; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null || true; done
           done || true
 
   # A branch's result, where its session's tools/check.sh waits for it (docs/CHECKS.md, "Before landing, on the
@@ -414,6 +441,7 @@ jobs:
           PLAN: ${{ needs.plan.result }}
           SHARD: ${{ needs.shard.result }}
           SHARDS: ${{ needs.plan.outputs.shards }}
+          SINCE: ${{ needs.plan.outputs.since }}
         run: |
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           mkdir out && cd out
@@ -424,6 +452,9 @@ jobs:
             echo "result: $verdict"
             echo "run: $run"
             echo "targets: $(echo "$SHARDS" | jq -r 'join(" ")' 2>/dev/null)"
+            # (the branch's pass this run played only what changed since: a target it did not play counts as covered
+            # only where that pass, or one behind it, played it; tools/remote_cover.py)
+            [ -n "$SINCE" ] && echo "since: $SINCE"
             for f in ../summaries/*/summary.txt; do [ -e "$f" ] && grep -v '^\.\.\. ' "$f"; done
             # (a shard that left no lines: cancelled, timed out, or its runner lost before the check began)
             for t in $(echo "$SHARDS" | jq -r '.[]' 2>/dev/null); do [ -e "../summaries/summary-$t/summary.txt" ] || echo "FAIL $t   (the shard left no result: see $run)"; done

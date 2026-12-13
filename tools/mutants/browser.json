@@ -29,6 +29,23 @@
   ]
  },
  {
+  "name": "ride.car_flank_wall",
+  "check": "ride",
+  "part": "ride2",
+  "why": "your car held off the walls (a landmark's thin rail among them) by three circles down its body: one's end in its flank between two of them is left inside (issue 315, the Scramble's subway entrance's guard)",
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/car_rail.js scramble 2",
+  "expect": "FAIL car_rail: a wall's end left in the car's flank",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "      for (const o of fenceOffs) {\n        const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.push(",
+    "new": "      for (const o of offs) {\n        const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.push("
+   }
+  ]
+ },
+ {
   "name": "ride.pickup_box",
   "check": "ride",
   "why": "a pick-up given inside a junction's box: the ride stops short of the box beside a rail nobody looked for, its door onto it (ride_rails on main, December 2026)",
@@ -41,6 +58,23 @@
     "file": "web/game/cardrive.js",
     "old": "const offLimits = (line, s) => (SCR_AT.length && inScramble(line, s)) || inBox(line, s);",
     "new": "const offLimits = (line, s) => (SCR_AT.length && inScramble(line, s)) || (inBox && false);"
+   }
+  ]
+ },
+ {
+  "name": "ride.barred",
+  "check": "ride",
+  "part": "ride2",
+  "why": "the crowd's lines cut where a line, not a walker, would touch a wall: they run into a subway entrance's frame and the passage's wall at the Scramble (issue 496; the free game allowed three such points)",
+  "serve": true,
+  "timeout": 900,
+  "run": "QS='&bake=off' xvfb-run -a node tools/hero_barred.js shibuya",
+  "expect": "FAIL scramble",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  const CUT_R = nav.R + 0.1;",
+    "new": "  const CUT_R = 0.1;"
    }
   ]
  },
@@ -883,5 +917,76 @@
    }
   ],
   "expect": "was not posed"
+ },
+ {
+  "name": "guide.held_back",
+  "check": "guide",
+  "part": "guide4",
+  "why": "after a crowd's hold the guide's way is planned to a place 8 m behind him, away from where he leads, before he goes on",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "else s.thru = 2.5; if (s.to) replan(); }",
+    "new": "else s.thru = 2.5; if (s.to) { const t = s.to, L = Math.hypot(t[0] - s.x, t[1] - s.y) || 1; s.to = [s.x - 8 * (t[0] - s.x) / L, s.y - 8 * (t[1] - s.y) / L]; replan(); s.to = t; } }"
+   }
+  ]
+ },
+ {
+  "name": "story.lowered_steep",
+  "check": "story",
+  "part": "story1",
+  "why": "the view behind you left where a lens aimed steeply down had looked: frame 4's dome, the top of her head and the dog's back after the camera came down",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "cam.yawTo = null; cam.pitchTo = cam.pitch > FOOT.lowered ? FOOT.lowered : null;",
+    "new": "cam.yawTo = cam.pitchTo = null;"
+   }
+  ]
+ },
+ {
+  "name": "story.flight_wait_empty",
+  "check": "story",
+  "part": "story2",
+  "why": "the flight's goal cleared while its film waits on the helicopter's model: a case taken up at frame 5 stood seconds on an empty screen",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const fly = () => { st.beat = 'flight'; goal(tr('story.goal.flight_coming')); aimAt(null);",
+    "new": "const fly = () => { st.beat = 'flight'; goal(''); aimAt(null);"
+   }
+  ]
+ },
+ {
+  "name": "mem.late_model_whole",
+  "check": "mem",
+  "why": "a model that comes after Play let in whole in the first frame with nothing else new, however many new programs it holds: a car's eight in one frame, cap six (December 2026)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": " || (had >= HARD && fc.cap > 0) || (k > HARD && preWaits(u));",
+    "new": " || (had >= HARD && fc.cap > 0);"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "TIERS=high xvfb-run -a node tools/late_model.js",
+  "expect": "drew [0-9]+ programs new to the screen in one frame"
+ },
+ {
+  "name": "hold.far_copy_tone",
+  "check": "hold",
+  "why": "the crowd's far copies a tone darker than their whole figures: the step from far to near seen as clothes changing colour (the owner's report of 27 November 2026), whatever stands in front of whom (crowd_colour MODE=swap)",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "    const mat = new THREE.MeshStandardMaterial({ map: L.map, roughness: 0.7, metalness: 0, alphaTest: 0.4 });\n    mat.onBeforeCompile = sh => {\n      Object.assign(sh.uniforms, uni, { uTime: U.uTime });",
+    "new": "    const mat = new THREE.MeshStandardMaterial({ map: L.map, roughness: 0.7, metalness: 0, alphaTest: 0.4, color: 0x8c8c8c });\n    mat.onBeforeCompile = sh => {\n      Object.assign(sh.uniforms, uni, { uTime: U.uTime });"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "MODE=swap xvfb-run -a node tools/crowd_colour.js 390x844",
+  "expect": "walkers change colour from their far copy to whole"
  }
 ]
