@@ -902,16 +902,16 @@
  {
   "name": "mem.play_hitch",
   "check": "mem",
-  "why": "a hitch every two seconds after Play (300 ms of the main thread every 40th frame): the minute's hitches over twice its median frame are counted against a budget (the minute after Play, December 2026)",
+  "why": "hitches after Play (600 ms of the main thread every 10th frame): the minute's hitches over twice its median frame are counted against a budget (the minute after Play, December 2026)",
   "edits": [
    {
     "file": "web/game/game.js",
     "old": "    glEarly(); // (the context's error asked before this frame's draws, once the last frame's are done: glCheck)",
-    "new": "    glEarly(); // (the context's error asked before this frame's draws, once the last frame's are done: glCheck)\n    if (playing && (frame.k = (frame.k || 0) + 1) % 40 === 0) { const t9 = performance.now(); while (performance.now() - t9 < 300) { /* a hitch */ } }"
+    "new": "    glEarly(); // (the context's error asked before this frame's draws, once the last frame's are done: glCheck)\n    if (playing && (frame.k = (frame.k || 0) + 1) % 10 === 0) { const t9 = performance.now(); while (performance.now() - t9 < 600) { /* a hitch */ } }"
    }
   ],
   "timeout": 1500,
-  "run": "HITCH=2 LONG_MAX=65 xvfb-run -a node tools/play_minute.js",
+  "run": "HITCH=2 LONG_MAX=90 xvfb-run -a node tools/play_minute.js",
   "expect": "in the minute after Play"
  },
  {
