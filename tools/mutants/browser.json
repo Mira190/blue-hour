@@ -911,5 +911,18 @@
     "new": "else s.thru = 2.5; if (s.to) { const t = s.to, L = Math.hypot(t[0] - s.x, t[1] - s.y) || 1; s.to = [s.x - 8 * (t[0] - s.x) / L, s.y - 8 * (t[1] - s.y) / L]; replan(); s.to = t; } }"
    }
   ]
+ },
+ {
+  "name": "story.lowered_steep",
+  "check": "story",
+  "part": "story1",
+  "why": "the view behind you left where a lens aimed steeply down had looked: frame 4's dome, the top of her head and the dog's back after the camera came down",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "cam.yawTo = null; cam.pitchTo = cam.pitch > FOOT.lowered ? FOOT.lowered : null;",
+    "new": "cam.yawTo = cam.pitchTo = null;"
+   }
+  ]
  }
 ]

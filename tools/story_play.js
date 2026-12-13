@@ -1493,6 +1493,13 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         console.log(`frame ${s.fi + 1}, the lens swept over the thing: ${log.join('; ')}`);
         for (const m of bad) { errors.push(`frame ${s.fi + 1}: ${m}`); console.log(errors[errors.length - 1]); }
         await raise(false); await frames(6);
+        // (and the view behind you, once the lens is down, is not left looking down where the lens did: after frame 4's dome,
+        // shot 75 degrees down off SKY's roof, the print, the release and the office's call were the top of her head and the
+        // dog's back. Two seconds of the game's clock after it came down, the chase view looks no steeper than 40 degrees)
+        { const v = await p.evaluate(() => new Promise(res => { const g = window.__game, t0 = g.story.state.t, end = Date.now() + 20000;
+            const f = () => { const st = g.story.state, c = g.cam; if (!c || c.mode !== 'chase' || g.talkShot() || st.t - t0 >= 2 || Date.now() > end) return res({ pitch: c && c.mode === 'chase' && !g.talkShot() ? +c.pitch.toFixed(2) : null, dt: +(st.t - t0).toFixed(2) }); requestAnimationFrame(f); }; f(); })).catch(() => null);
+          if (v && v.pitch != null && v.dt >= 1.9 && v.pitch > 0.7) { errors.push(`frame ${s.fi + 1}: the view behind you looks ${Math.round(v.pitch * 57.3)} degrees down ${v.dt} s after the lens came down`); console.log(errors[errors.length - 1]); }
+          else console.log(`frame ${s.fi + 1}: the view after the lens came down, ${v ? JSON.stringify(v) : 'not read'}`); }
       }
       if (T.both) { const m = [(T.a[0] + T.b[0]) / 2, (T.a[1] + T.b[1]) / 2], n = [-(T.b[1] - T.a[1]), T.b[0] - T.a[0]], l = Math.hypot(...n); await goTo(T.hintAt || [m[0] + n[0] / l * 30, m[1] + n[1] / l * 30], 0); await face(m); } // (from the corner its hints lead to: 30 m off the middle, a kiosk filled half the last print)
       else if (T.subject) await face(T.subject);
