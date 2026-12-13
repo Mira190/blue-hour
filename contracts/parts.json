@@ -1576,6 +1576,7 @@
      "readShare",
      "settleUnderFloors",
      "shown",
+     "turn",
      "unread",
      "upload",
      "uploadBuffers",
