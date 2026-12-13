@@ -1267,3 +1267,10 @@ has left out so far. It did not make #203's picture; what it did show is issue 2
 
 Not measured here: Metal's own reading of the same cube (a Mac shows black where Mesa shows noise: both are the
 garbage, read differently), and the guide's black coat in frame 6's Stop on a phone, which no play here has shown.
+
+## A phone's way to its title, as a host serves it
+
+`mem` plays a phone's way from opening the page to its title (`tools/title_path.js`, docs/PERFORMANCE.md "A phone's way to
+its title") at Fast 4G and a calibrated CPU, against `TITLE_MAX`. The page is served over HTTP/2 with TLS, as GitHub
+Pages and Vercel serve it: the budget assumes HTTP/2. Over HTTP/1.1 the browser's six connections took the page's hundred
+scripts a few at a time and the same page read about 4 s slower (`H1=1` serves it so, to compare).

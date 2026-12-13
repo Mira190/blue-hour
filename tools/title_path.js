@@ -42,7 +42,10 @@ function host() {
     '.svg': 'image/svg+xml', '.txt': 'text/plain', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream',
     '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.woff2': 'font/woff2', '.ktx2': 'image/ktx2', '.wasm': 'application/wasm' };
   const gz = new Map();
-  const sv = http.createServer((q, r) => {
+  // (HTTP/2 over TLS, as the hosts serve it, GitHub Pages and Vercel both: the page's hundred scripts and its packs on one
+  // connection. Over HTTP/1.1 six connections took them a few at a time, each its 165 ms of latency, and the scripts alone
+  // held the build 7.9 s. H1=1: HTTP/1.1, to compare. The certificate is made for the run, and the browser told to take it)
+  const handler = (q, r) => {
     let f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]));
     if (!f.startsWith(ROOT)) { r.writeHead(403); r.end(); return; }
     try { if (fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); } catch (e) { r.writeHead(404); r.end(); return; }
@@ -51,15 +54,22 @@ function host() {
     const h = { 'Content-Type': type, 'Cache-Control': 'no-cache' };
     if (text && /gzip/.test(q.headers['accept-encoding'] || '')) { if (!gz.has(f)) gz.set(f, zlib.gzipSync(body, { level: 6 })); body = gz.get(f); h['Content-Encoding'] = 'gzip'; }
     h['Content-Length'] = body.length; r.writeHead(200, h); r.end(body);
-  });
+  };
+  let sv;
+  if (process.env.H1 === '1') sv = http.createServer(handler);
+  else {
+    const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'title-tls-')), key = path.join(dir, 'k.pem'), crt = path.join(dir, 'c.pem');
+    require('child_process').execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', crt, '-days', '1', '-subj', '/CN=localhost'], { stdio: 'ignore' });
+    sv = require('http2').createSecureServer({ key: fs.readFileSync(key), cert: fs.readFileSync(crt), allowHTTP1: true }, handler);
+  }
   return new Promise(res => sv.listen(0, '127.0.0.1', () => res(sv)));
 }
 (async () => {
   // (its own server unless TITLE_PORT names one: tools/check.sh exports PORT, its own server's, which sends the text as it is,
   // and on the runners the page came uncompressed, 12.2 MB to its packs where a host sends 6.1, 4 s more: main's 60.4 s)
   const sv = process.env.TITLE_PORT ? null : await host(), PORT = process.env.TITLE_PORT || sv.address().port;
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist'] });
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--ignore-certificate-errors'] });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, ignoreHTTPSErrors: true });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-quality', t); localStorage.setItem('oe3d-telemetry', 'off'); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'low');
   await ctx.addInitScript(() => {
     window.__plate = []; window.__gl = []; window.__titleAt = null;
@@ -92,7 +102,7 @@ function host() {
   const errors = []; p.on('pageerror', e => errors.push(String(e).slice(0, 200)));
   // (PROFILE=file: the page's main thread profiled from the open to the title, a .cpuprofile for DevTools or a summary)
   if (process.env.PROFILE) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
-  await p.goto(`http://localhost:${PORT}/${process.env.Q || ''}`, { waitUntil: 'domcontentloaded', timeout: 300000 });
+  await p.goto(`${sv && process.env.H1 !== '1' ? 'https' : 'http'}://localhost:${PORT}/${process.env.Q || ''}`, { waitUntil: 'domcontentloaded', timeout: 300000 });
   await p.waitForFunction(() => window.__titleAt != null, null, { timeout: 2400000, polling: 500 });
   if (process.env.PROFILE) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFILE, JSON.stringify(profile)); }
   await p.waitForTimeout(1000);
