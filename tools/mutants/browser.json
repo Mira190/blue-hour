@@ -1090,5 +1090,31 @@
     "new": "  --halo-small: none; --halo-off: 0 0 1px rgb(4, 8, 18), "
    }
   ]
+ },
+ {
+  "name": "budget.walk_floor",
+  "check": "budget",
+  "part": "budget1",
+  "why": "the height eased after the floor up a rise with nothing holding it to it: the feet of the one you play 3 to 4 cm in the ground for a frame or two (frame 2's shoot on a phone)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "PHONE": "1",
+   "DPR": "3",
+   "TIER": "low",
+   "FROM": "1",
+   "UPTO": "2",
+   "STILLS": "0",
+   "DRAW": "1000"
+  },
+  "run": "xvfb-run -a node tools/story_play.js /tmp/walkfloor-mutant 390x844",
+  "expect": "clip sunk: you",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "      player.z = Math.max(player.z + (floorZ - player.z) * Math.min(1, dt * 18), floorZ - 0.02);",
+    "new": "      player.z += (floorZ - player.z) * Math.min(1, dt * 18);"
+   }
+  ]
  }
 ]
