@@ -1735,7 +1735,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     } }
   if (junctions.heads && junctions.heads.walkPosts) for (const q of junctions.heads.walkPosts) posts.add(q.x, q.y, q.z, 0.09, 'lamp'); // (a scramble's walk signals stand beside its crosswalks: walked round)
   // (is (x, y) in a carriageway, as the game draws the roads? nobody waits there)
-  const onRoadQ = {}, onRoad = (x, y) => { const q = roadNet.nearD(x, y, 8, onRoadQ); return !!q && q.d < rwOf(roadNet.L[q.line]) / 2 + 0.3; }; // (nearD: nearest()'s answer without its lists, asked several times a person a frame)
+  // (and in a hero level, wherever its drawn carriageway is, as the traffic reads it (actors.js onRoadB): from the nearest
+  // piece's line alone, the Scramble's wide box had a hole 4 m from its kerb at 376,-996, a place to wait for the walk was
+  // given there, a car crossing 4>3 stood for the one waiting, and the walk waited for the box to clear: an all-red of 22.5 s
+  // and a cycle of 134 s, roads' flow on a runner, tools/junction_flow.js)
+  const onRoadQ = {}, onRoad = (x, y) => { if (nav.carriageway && nav.carriageway(x, y)) return true; const q = roadNet.nearD(x, y, 8, onRoadQ); return !!q && q.d < rwOf(roadNet.L[q.line]) / 2 + 0.3; }; // (nearD: nearest()'s answer without its lists, asked several times a person a frame)
   // the crowd waits at the kerb for the walk signal where its footways cross a junction's roads
   // (and where a footway steps onto a road with no crossing marked, the crowd looks for a gap in the traffic:
   // road says what is carriageway, zebra where a zebra's stripes are, the cars giving way there instead)
