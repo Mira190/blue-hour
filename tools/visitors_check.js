@@ -25,6 +25,10 @@ const phone = !!process.env.PHONE;
     : await b.newContext({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 1 });
   if (phone) await keepArrays(ctx); // (the seated read on what a phone draws, not passed as unreadable: tools/keep_arrays.js)
   const p = await ctx.newPage();
+  // (the page's clock pinned to an evening: on the live clock the roof's visitors thinned with the night's hour, 9 of 9 at
+  // 01:20 in Tokyo, 3 at 02:45, none at 03:40, December 2026: a check that passes by the hour it is run. VISITORS_TIME
+  // sets another)
+  await require('./pin_clock').pinClock(p, 'shibuya', process.env.VISITORS_TIME || '19:30');
   // (a software renderer picks the low tier for itself, which keeps a phone's few: the desktop's tier on a desktop)
   await p.addInitScript(t => { try { localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); localStorage.removeItem('bh-walk-sat'); localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, phone ? 'low' : 'high');
   const logs = [];
@@ -52,6 +56,9 @@ const phone = !!process.env.PHONE;
   await stand(372, -1020, 15.3, 372, -990);
   const s0 = await shown();
   if (!s0) { fail('no visitors in the page (game.js visitors)'); }
+  // (and the gate itself: is the roof's group wanted from here. Its drawn people alone could not fail on a gate left open,
+  // since a body is shown only once its character has loaded, and from the Scramble that is later than this looks)
+  else if (await p.evaluate(() => { const G = window.__game.visitors.groups.find(G => G.g.id === 'sky-stage'); return !!(G && G.on); })) fail("from the Scramble, SHIBUYA SKY's visitors are wanted (their group on: made as soon as their bodies load)");
   else if (s0.some(v => v.group === 'sky-stage')) fail(`from the Scramble, ${s0.filter(v => v.group === 'sky-stage').length} of SHIBUYA SKY's visitors are drawn`);
   else ok('from the Scramble, nobody of SHIBUYA SKY is drawn');
   const boxes = ((G.hero || []).find(h => h.id === 'skyroof') || {}).boxes || [];
@@ -59,8 +66,10 @@ const phone = !!process.env.PHONE;
     const P = g.people.filter(q => !phone || q.phone), cx = g.at[0], cy = g.at[1];
     if (g.id === 'sky-stage') await stand(cx + 10, cy - 6, g.at[2], cx - 20, cy + 10, 60);
     else { const s = P[0]; await stand(s.at[0] + (s.face[0] - s.at[0]) * 0.9, s.at[1] + (s.face[1] - s.at[1]) * 0.9, g.at[2], s.at[0], s.at[1], 60); }
-    // (their bodies may still be loading: the crowd's cast comes in a few at a time; given a minute and a half)
-    await p.evaluate(async ([gid, n]) => { const g = window.__game; for (let i = 0; i < 450 && g.visitors.shown().filter(v => v.group === gid).length < n; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 200)); } }, [g.id, want(g)]);
+    // (their bodies may still be loading: the crowd's cast comes in a few at a time. Waited for while they keep coming: a
+    // minute and a half with none more drawn is a stop, six minutes in all a hang. A fixed minute and a half of the wall
+    // was 3 of 9 on walk1's runner, beside walk2's browser, December 2026: the loads are the wall's, not the world's)
+    await p.evaluate(async ([gid, n]) => { const g = window.__game, cnt = () => g.visitors.shown().filter(v => v.group === gid).length, t0 = Date.now(); let last = cnt(), at = t0; while (cnt() < n && Date.now() - at < 90000 && Date.now() - t0 < 360000) { g.frame(0.05); await new Promise(r => setTimeout(r, 200)); const c = cnt(); if (c > last) { last = c; at = Date.now(); } } }, [g.id, want(g)]);
     const S = (await shown()).filter(v => v.group === g.id);
     if (S.length !== want(g)) fail(`${g.id}: ${S.length} drawn of ${want(g)}${phone ? ' (a phone)' : ''}`);
     else ok(`${g.id}: all ${S.length} drawn${phone ? ' on a phone' : ''} (${S.map(v => v.character.replace(/^R_/, '') + ':' + v.clip + (v.sit ? ':seated' : '')).join(', ')})`);

@@ -1,0 +1,73 @@
+# The nightly list (docs/CHECKS.md, "The nightly list"): harnesses that hold a rule and pass, but whose run is too long to
+# add to every page change's tools/check.sh. Each is an entry of kind "nightly" in tools/unrun.json with the command that
+# plays it ("run"), played here one after the other against main, once a night, by hand, and on a push to a branch
+# nightly/<anything> (a session's way to try it on a branch). Its verdicts are the job summary and the artifact
+# nightly-logs; nothing is written to the repository. A red night is worked as a red main is (AGENTS.md, "Main green
+# comes first").
+name: Nightly
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 2 * * *'
+  push:
+    branches: ['nightly/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PLAYWRIGHT: 1.63.0
+
+jobs:
+  nightly:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Chromium as last time
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ env.PLAYWRIGHT }}
+      - name: Chromium, Xvfb and Mesa's software renderer
+        run: |
+          { sudo grep -ls 'packages.microsoft.com' /etc/apt/sources.list.d/* || true; } | xargs -r sudo rm -f
+          again() { for n in 1 2 3; do timeout -k 10 600 "$@" && return 0; echo "::warning::$* failed (try $n), again"; sleep 5; done; return 1; }
+          again npm install -g "playwright@$PLAYWRIGHT"
+          again npx playwright install --with-deps chromium
+          again sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri fonts-noto-cjk
+          pip install numpy pillow
+      - name: The nightly list
+        run: |
+          export NODE_PATH=$(npm root -g) OUT="$RUNNER_TEMP/nightly" PORT=8800
+          mkdir -p "$OUT"
+          python3 -m http.server 8800 --directory web >"$OUT/serve.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:8800/ && break; sleep 1; done
+          echo "| harness | verdict | minutes | its failing lines |" >>"$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|" >>"$GITHUB_STEP_SUMMARY"
+          bad=0
+          while IFS=$'\t' read -r name cmd; do
+            t0=$(date +%s)
+            if timeout 3600 bash -c "$cmd" >"$OUT/$name.log" 2>&1; then v=ok; else v=FAIL; bad=1; fi
+            why=$(grep '^FAIL\|pageerror' "$OUT/$name.log" | head -3 | cut -c1-160 | tr '|' '/' | paste -sd ';' -)
+            echo "$v $name ($(( ($(date +%s) - t0) / 60 )) min) $why"
+            echo "| $name | $v | $(( ($(date +%s) - t0) / 60 )) | $why |" >>"$GITHUB_STEP_SUMMARY"
+          done < <(python3 -c 'import json
+          for b, e in json.load(open("tools/unrun.json")).items():
+              if e.get("kind") == "nightly": print(b + "\t" + e["run"])')
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nightly-logs
+          path: ${{ runner.temp }}/nightly
+          if-no-files-found: ignore
+          retention-days: 7

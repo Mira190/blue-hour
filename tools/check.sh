@@ -792,6 +792,16 @@ walk_on() {
       if SCREENS=$uxs timeout 1200 $X node tools/ux_flow.js "$OUT/ux-$uxs" >"$OUT/ux-$uxs.log" 2>&1; then said="$said, $(grep -c '^ok.*presses' "$OUT/ux-$uxs.log") ways in within their presses"
       else ok=0; echo "FAIL walk   the ways in ($uxs, docs/UX.md): $(grep '^FAIL\|Error\|exceeded' "$OUT/ux-$uxs.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/ux-$uxs.log)"; fi
     fi
+    # (the people a place keeps, visitors.js: made when the camera comes near and none before, on the floor and the seats
+    # drawn, the roof's overheard lines given speakers, Hachiko's wall, a phone's own few, nobody moving with time held;
+    # with the phone's page, tools/visitors_check.js, about a minute here. Not yet with a desktop's: beside a second
+    # browser the roof's nine on a desktop were 0 drawn in a minute and a half, their characters asked for and never
+    # come (visitors.js need, people.js lib.require), where alone they come in seconds: the owner's to look into, issue 325)
+    local vph=; [ "$d" = 390x844 ] && vph=1
+    if [ -n "$vph" ]; then
+      if PHONE=$vph timeout 900 $X node tools/visitors_check.js >"$OUT/visitors-$n.log" 2>&1; then said="$said, $(grep -c '^ok' "$OUT/visitors-$n.log") of the people a place keeps"
+      else ok=0; echo "FAIL walk   the people a place keeps ($d): $(grep '^FAIL\|Error\|pageerror' "$OUT/visitors-$n.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/visitors-$n.log)"; fi
+    fi
   done
   [ $ok -eq 1 ] && echo "ok   walk   $said: two ways in, the hour and the sky, out with no story"
   return 0

@@ -97,7 +97,7 @@
  },
  "face_check.js": {
   "kind": "wiring",
-  "why": "the story's faces (face.js, issue 12): being wired by the story-core session"
+  "why": "the story's faces (face.js, issue 12): being wired by story-core on talk-craft, into a target or folded into story_play or walk_play and retired"
  },
  "feet_check.js": {
   "kind": "manual",
@@ -273,7 +273,7 @@
  },
  "regulars_play.js": {
   "kind": "unwired",
-  "why": "holds the street's own people (issue 168, regulars.js), and no target plays it: wire it into a target, or cut it"
+  "why": "owner: traffic (issue 325). Holds the street's own people (regulars.js, issue 168); fails on main 023cd1a1 (36 of 106): tissue's, shop's and patrol-b's places and legs at 366..369, -984..-953 in the drawn carriageway, which issue 196 widened (the class of walk-hold's waiting places: the fix is the data, and a static rule that no placed person's point or leg is in the carriageway), and nobody lent to comes, busker and shop at their minutes. 15 min on a desktop: for the nightly list once it passes"
  },
  "replay_check.js": {
   "kind": "unwired",
@@ -341,7 +341,7 @@
  },
  "talk_check.js": {
   "kind": "wiring",
-  "why": "the story's conversations as a film covers them (talkcam.js, issue 15): being wired by the story-core session"
+  "why": "the story's conversations as a film covers them (talkcam.js, issue 15): being wired by story-core on talk-craft, into a target or folded into story_play or walk_play and retired"
  },
  "talk_end_probe.js": {
   "kind": "unwired",
@@ -360,8 +360,9 @@
   "why": "holds the story page's telemetry end to end (docs/OBSERVABILITY.md, 'Testing'), and no target plays it: wire it into a target, or cut it"
  },
  "tonight_play.js": {
-  "kind": "unwired",
-  "why": "holds tonight on the walk (tonight.js, docs/STORY.md 'Tonight'), and no target plays it: wire it into a target, or cut it"
+  "kind": "nightly",
+  "why": "tonight on the walk (tonight.js): each moment's line before and as it comes, the searchlights, the last Yamanote trains. Passes on main 023cd1a1 (434 s for the last alone, 11 min whole on a desktop here): too long for a page change; on the nightly list in docs/CHECKS.md, played by .github/workflows/nightly.yml",
+  "run": "xvfb-run -a node tools/tonight_play.js \"$OUT/tonight\" 1440x900"
  },
  "top_probe.js": {
   "kind": "probe",
@@ -381,7 +382,7 @@
  },
  "ui_fit.js": {
   "kind": "wiring",
-  "why": "the story's interface at ten screen sizes (issue 318): wired into walk2 and budget1 to budget3 on branch phone-fit, with counterexample walk.ui_fit"
+  "why": "the story's interface at ten screen sizes (issue 318): wired into walk2 and budget1 to budget3 on phone-fit (train-5), counterexample walk.ui_fit: drop this line when the two meet"
  },
  "upload_probe.js": {
   "kind": "probe",
@@ -390,10 +391,6 @@
  "vis_check.js": {
   "kind": "manual",
   "why": "the visibility sweep at a map's paths, frame drawn with the gates and without (issue 358); a survey for a change to web/visibility.js"
- },
- "visitors_check.js": {
-  "kind": "unwired",
-  "why": "holds the people a place keeps (visitors.js, issues 112 and 171), and no target plays it: wire it into a target, or cut it"
  },
  "walk_probe.js": {
   "kind": "probe",

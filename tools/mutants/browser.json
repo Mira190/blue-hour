@@ -1513,5 +1513,39 @@
   "timeout": 1200,
   "run": "xvfb-run -a node tools/route_check.js shibuya /tmp/route-check-mutant",
   "expect": "a walking route blocked"
+ },
+ {
+  "name": "walk.visitors_float",
+  "check": "walk",
+  "part": "walk2",
+  "why": "the people a place keeps stood 0.4 m over the floor the data names (visitors.js: each on its floor, found again there)",
+  "serve": true,
+  "timeout": 900,
+  "run": "PHONE=1 xvfb-run -a node tools/visitors_check.js",
+  "expect": "stands at [0-9.-]+, the floor there is",
+  "edits": [
+   {
+    "file": "web/game/visitors.js",
+    "old": "if (z != null && Math.abs(z - v.z) < (s ? 0.05 : 1.2)) v.z = z;",
+    "new": "if (z != null && Math.abs(z - v.z) < (s ? 0.05 : 1.2)) v.z = z + 0.4;"
+   }
+  ]
+ },
+ {
+  "name": "walk.visitors_far",
+  "check": "walk",
+  "part": "walk2",
+  "why": "the people a place keeps wanted wherever the camera is: SHIBUYA SKY's group on from the Scramble (visitors.js: nothing until near). Their drawn bodies alone could not show it, loading gating them",
+  "serve": true,
+  "timeout": 900,
+  "run": "PHONE=1 xvfb-run -a node tools/visitors_check.js",
+  "expect": "SHIBUYA SKY's visitors are wanted",
+  "edits": [
+   {
+    "file": "web/game/visitors.js",
+    "old": "const want = (!g.walk || walking) && d < (G.on ? G.r + 15 : G.r);",
+    "new": "const want = true;"
+   }
+  ]
  }
 ]
