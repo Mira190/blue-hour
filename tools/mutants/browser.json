@@ -814,8 +814,8 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "const f = acrossOf(E, c.ln || 0, c.x, c.y, c.boxD, JN.wayLen(A, E));",
-    "new": "const f = null;"
+    "old": "const d = acrossAt(A, E, line, s);",
+    "new": "const d = null;"
    }
   ],
   "serve": true,

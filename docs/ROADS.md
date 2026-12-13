@@ -1040,9 +1040,10 @@ was summed from the car's speed. It ran on while the car stood, 1.3 m in 27 s he
 for a step) it began again at 0. On the arm's own piece the count is read again from where the car stands, so a loss
 there heals; on the exit's piece, still in the box, the car is put back at its way's start and eased across the
 rest of the way that much behind. Staged once on the exit's piece, with the walk on, main's car was 1.77 m off at the
-same place as the runner's. The count is now read off the way's own points from where the car is (`acrossOf`, near
-where it was, so a way that comes back on itself is read at the right pass), plus this step's travel. The staged loss is
-0.17 m off. What lost the count on the runner was not seen; read from where the car is, any loss is made good at the
+same place as the runner's. The count is now read from where the car is: the way's pieces before the one it is on and
+how far along that one (`acrossAt`, as `wayLen` counts the way). The staged loss is 0.17 m off. Read off the way's own
+points instead (the first try), a turn's inner side was read short and the car put 0.6 to 0.74 m off it at junction 1997
+in two plays of three, where main had none. What lost the count on the runner was not seen; read from where the car is, any loss is made good at the
 next step. walk_crawl is in the roads check, each movement once with the count kept and once lost; its counterexample
 `roads.walk_crawl` sums the count again.
 
