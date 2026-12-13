@@ -345,3 +345,15 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   clock and what the harness stepped), the wall only a guard against a world that stopped. A wait for loading is the wall's,
   rightly, and says so (`wall-clock:` and the reason). A wait that ends unmet says the world's time and the wall's, and what
   the world was still doing. Counterexamples: `static.world_clock`, `static.world_clock_watch`.
+
+### L43 A harness waiting for a place's offer took the walk's other offer for it
+- **Cause:** purse_play stood the player before a vending machine and stepped the world until the walk offered
+  "Buy a drink", 8 s of the world at most, then pressed whatever was offered. On the walk a pursuit's offer outranks every
+  place's while it lasts (interact.js: the snatch's "Give chase", 10 s of the world, from 75 s into the walk), and on a
+  runner the empty card's turn fell in one: the press opened nothing, and the case failed on nothing ("no button 0 on the
+  bar", train-4's ride3 on a desktop, December 2026). bar_play, sitdown_play and stage_play took any offer at all, so would
+  have pressed the snatch's.
+- **Bit:** purse_play, shift_play, bar_play, sitdown_play, stage_play, pastime_play (four waits) and walk_play (five).
+- **Enforced by:** static `offer_wait` (`tools/offer_wait_check.py`): a loop in `tools/` that steps the world until
+  `currentAction()` answers asks `chase()` of what it answered, and lets a pursuit's offer pass; each waits 20 s of the world,
+  past the 10 s a snatch's offer lasts. Counterexample: `static.offer_wait`.

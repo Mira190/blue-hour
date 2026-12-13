@@ -1620,7 +1620,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if (!u) return { err: 'no drink machine built at Center Gai' };
         const b0 = P.balance();
         Object.assign(g.player, { x: u.x + u.n[0] * (u.dims.d / 2 + 0.7), y: u.y + u.n[1] * (u.dims.d / 2 + 0.7), h: Math.atan2(-u.n[0], -u.n[1]) });
-        let a = null; for (let i = 0; i < 80 && !((a = g.currentAction()) && /drink|饮料|飲み物/i.test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); }
+        let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && !((a = g.currentAction()) && !chase(a) && /drink|饮料|飲み物/i.test(a.text)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); }
         if (!a || !/drink|饮料|飲み物/i.test(a.text)) return { err: `before the machine the offer is "${a ? a.text : ''}"` };
         a.act(); for (let i = 0; i < 10; i++) g.frame(0.05);
         pa.vending.pick(0); const price = pa.vending.play.pick.price; pa.vending.pay('card');
@@ -1938,7 +1938,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (!P.loaded) return { why: 'not built near the shopfront' };
       const u = P.units().find(q => !q.tier);
       Object.assign(g.player, { mode: 'foot', x: u.x + F.n[0] * 0.75, y: u.y + F.n[1] * 0.75, h: Math.atan2(-F.n[0], -F.n[1]), speed: 0, auto: null });
-      let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+      let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
       return { text: a ? a.text : '', n: P.units().length };
     });
     if (m.why || m.n !== 12 || !m.text) fail(`pastimes: ${JSON.stringify(m)}`); else ok(`pastimes: at Center Gai's mouth, "${m.text}"`);
@@ -1956,7 +1956,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         for (let i = 0; i < 400 && !(q = P.sites().find(s => s.id === id)).built; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
         if (!q.built) { out[id] = 'not built'; continue; }
         Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 1.0, y: q.at[1] + q.n[1] * 1.0, h: Math.atan2(-q.n[0], -q.n[1]), speed: 0, auto: null });
-        let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+        let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
         out[id] = a ? a.text : '';
       }
       return out;
@@ -1975,7 +1975,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (pit.length < 2 || !q) return { why: 'the pitches', pit: pit.length };
       g.spawn([q.x + 3, q.y]); for (let i = 0; i < 40; i++) { g.frame(0.05); await wait(); }
       Object.assign(g.player, { mode: 'foot', x: q.x, y: q.y, h: q.h, speed: 0, auto: null });
-      let a = null; for (let i = 0; i < 60 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
+      let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
       const wet = !!(g.voice && window.OEWeather && /rain|drizzle|storm/.test(OEWeather.S.kind)), out = { wet, text: a ? a.text : '', pit: pit.length };
       if (!a || !/busk|路上|街头/i.test(a.text)) return out;
       a.act(); for (let i = 0; i < 10; i++) { g.frame(0.05); await wait(); }
@@ -2002,7 +2002,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       for (let i = 0; i < 400 && !(q = P.sites().find(s => s.id === 'live')).built; i++) { g.frame(0.05); await wait(); }
       if (!q.built) return { why: 'not built' };
       Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 1.0, y: q.at[1] + q.n[1] * 1.0, h: Math.atan2(-q.n[0], -q.n[1]), speed: 0, auto: null });
-      let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
+      let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
       return { text: a ? a.text : '' };
     });
     if (l.why || !/live|ライブ|演出/i.test(l.text || '')) fail(`the live house: ${JSON.stringify(l)}`); else ok(`the live house on Center Gai: "${l.text}"`);

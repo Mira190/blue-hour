@@ -571,5 +571,17 @@
     "new": "await p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); return !g.dlg.open && !g.cine.active && !g.arriving(); }"
    }
   ]
+ },
+ {
+  "name": "static.offer_wait",
+  "check": "static/offer_wait",
+  "why": "the purse's machine waited for by any offer the walk answers: a snatch's \"Give chase\" pressed for the machine (train-4's ride3)",
+  "edits": [
+   {
+    "file": "tools/purse_play.js",
+    "old": "!((a = g.currentAction()) && !chase(a) && new RegExp(w, 'i').test(a.text)",
+    "new": "!((a = g.currentAction()) && new RegExp(w, 'i').test(a.text)"
+   }
+  ]
  }
 ]
