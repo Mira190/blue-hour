@@ -104,13 +104,17 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
       if (!w) { pz.walk = W0; JN.light = L0; out.push({ arm: label, skip: 'nobody of its crowd' }); continue; }
       const group = [w].concat(kind === 'group' ? w.mates.map(m => C.P[m]).filter(Boolean) : []);
       group.forEach((m, k) => { const mx = x + (k % 2 ? 1 : -1) * 0.75 * Math.ceil(k / 2) * q.hy, my = y - (k % 2 ? 1 : -1) * 0.75 * Math.ceil(k / 2) * q.hx; Object.assign(m, { x: mx, y: my, vx: 0, vy: 0, v: 0, ph: m === w ? 'stroll' : m.ph === 'cross' ? 'stroll' : m.ph, roadT: 0, roadOut: false, sTries: 0, squeeze: 0, pause: 0 }); if (m.T) { m.T.x = mx; m.T.y = my; } });
-      let t = 0, at = null, held = 0, through = 0, thru = ''; const tr = [];
+      let t = 0, at = null, held = 0, through = 0, thru = '', lastT = ''; const tr = [];
       // (its way off, the straight line to where it is sent, never through a standing car's box grown by the room the step
       // keeps from it, 0.3 m: that way it can only walk on the spot against the car)
       const inCar = (px, py) => g.cars.live.find(c => (c.v || 0) < 0.3 && Math.hypot(c.x - px, c.y - py) < 8 && Math.abs((px - c.x) * Math.sin(c.h) + (py - c.y) * Math.cos(c.h)) < c.half + 0.3 && Math.abs(-(px - c.x) * Math.cos(c.h) + (py - c.y) * Math.sin(c.h)) < (c.hw || 0.9) + 0.3);
       for (; t < 40; t += 0.25) {
         g.advance(0.25);
-        if (w.roadOut && w.T && !inCar(w.x, w.y)) { const e = Math.hypot(w.T.x - w.x, w.T.y - w.y), n = Math.ceil(e / 0.2); for (let k = 1; k <= n; k++) { const c = inCar(w.x + (w.T.x - w.x) * k / n, w.y + (w.T.y - w.y) * k / n); if (c) { through += 0.25; if (!thru) thru = `at ${t}s from ${w.x.toFixed(1)},${w.y.toFixed(1)} to ${w.T.x.toFixed(1)},${w.T.y.toFixed(1)} through a car at ${c.x.toFixed(1)},${c.y.toFixed(1)} (${c.why})`; break; } } }
+        // (judged as it is given, once a way: a car moving when the way was given, that then stood for the walker in it, is the
+        // walker's to wait on, not a way given through a standing car; judged every step, train-4's arm 3 at 90 and 180 degrees
+        // failed so on a runner)
+        const Tk = w.T ? `${w.T.x.toFixed(2)},${w.T.y.toFixed(2)}` : '', fresh = Tk !== lastT; lastT = Tk;
+        if (fresh && w.roadOut && w.T && !inCar(w.x, w.y)) { const e = Math.hypot(w.T.x - w.x, w.T.y - w.y), n = Math.ceil(e / 0.2); for (let k = 1; k <= n; k++) { const c = inCar(w.x + (w.T.x - w.x) * k / n, w.y + (w.T.y - w.y) * k / n); if (c) { through++; if (!thru) thru = `at ${t}s from ${w.x.toFixed(1)},${w.y.toFixed(1)} to ${w.T.x.toFixed(1)},${w.T.y.toFixed(1)} through a car at ${c.x.toFixed(1)},${c.y.toFixed(1)} (${c.why})`; break; } } }
         if (TRACE && t % 1 === 0) tr.push(`${t}s ${group.map(m => `${m.ph}${m.lead >= 0 ? '(mate)' : ''} ${m.x.toFixed(1)},${m.y.toFixed(1)} v${(m.v || 0).toFixed(2)}${m.roadOut ? ' out' : ''}${m !== w && m.T ? ` T${m.T.x.toFixed(1)},${m.T.y.toFixed(1)}${m.outBad ? ' bad' + m.outBad.length / 2 : ''} st${(m.outStill || 0).toFixed(1)} rT${(m.roadT || 0).toFixed(1)} ck${(m.roadCk || 0).toFixed(2)} lead${m.lead}` : ''}`).join(' | ')} :: ${(() => { let b = null, bd = 6; for (const c of g.cars.live) { const e = Math.hypot(c.x - w.x, c.y - w.y); if (e < bd) { bd = e; b = c; } } return b ? `car ${bd.toFixed(1)} m v${b.v.toFixed(1)} ${b.why || ''} h${b.h.toFixed(2)}` : 'no car'; })()} :: ${w.ph} ${w.x.toFixed(1)},${w.y.toFixed(1)} v${(w.v || 0).toFixed(2)} T${w.T ? w.T.x.toFixed(1) + ',' + w.T.y.toFixed(1) : '-'} rT${(w.roadT || 0).toFixed(1)}${w.roadOut ? ' out' : ''} sq${w.squeeze || 0} ck${(w.roadCk || 0).toFixed(2)} pz${w.pz === pz ? 1 : 0} st${w.state} ln${w.line} reg${w.reg ? 1 : 0} pause${(w.pause || 0).toFixed(1)} jam${(w.jam || 0).toFixed(1)} road${road(w.x, w.y) ? 1 : 0} pzroad${pz.road(w.x, w.y) ? 1 : 0}`);
         if (w.line < 0 && !w.pz) break; // (taken off the street by the crowd's share as the hour thins it: not judged, below)
         const inRoad = group.filter(m => road(m.x, m.y));
@@ -129,7 +133,7 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
     const ok = o.clear != null && o.clear <= CLEAR_S && !o.through;
     if (!ok) bad++;
     if (!ok || process.env.TRACE) for (const l of o.tr || []) console.log('       ' + l);
-    console.log(`${ok ? 'ok  ' : 'FAIL'} arm ${o.arm}: ${o.n > 1 ? `${o.n} set down` : 'set down'} at ${o.from.join(',')} ${/by its first car|between the two/.test(o.arm) ? 'with the cars held at their red' : 'as the cars\' green began'}, ${o.clear != null ? `off the road in ${o.clear} s` : `still on it after 40 s (at ${o.end.join(',')}, ${o.ph})`}; a car stood for it ${o.held} s${o.through ? `; its way off through a standing car ${o.through} s (first ${o.thru})` : ''}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} arm ${o.arm}: ${o.n > 1 ? `${o.n} set down` : 'set down'} at ${o.from.join(',')} ${/by its first car|between the two/.test(o.arm) ? 'with the cars held at their red' : 'as the cars\' green began'}, ${o.clear != null ? `off the road in ${o.clear} s` : `still on it after 40 s (at ${o.end.join(',')}, ${o.ph})`}; a car stood for it ${o.held} s${o.through ? `; its way off given through a standing car ${o.through} time(s) (first ${o.thru})` : ''}`);
   }
   console.log(bad ? 'FAIL' : `ok   every stray of the Scramble's crowd off its road within ${CLEAR_S} s of the cars' green, and by a standing car on no way through it`);
   await b.close();

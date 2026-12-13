@@ -767,7 +767,7 @@
   "serve": true,
   "timeout": 1200,
   "run": "ONLY='4 car' xvfb-run -a node tools/stray_clear.js",
-  "expect": "its way off through a standing car"
+  "expect": "its way off given through a standing car"
  },
  {
   "name": "story.continue_film",
