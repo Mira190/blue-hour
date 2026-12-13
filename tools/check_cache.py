@@ -59,6 +59,8 @@ HARNESS = {
     'i18n': ['tools/i18n_play.js', 'tools/talk_face.js'],
 }
 EXTRA = {k: ['cities/shibuya/city.json'] for k in ('story', 'story1', 'story2', 'story3', 'budget', 'budget1', 'budget2', 'budget3', 'budgetm', 'budgetm1', 'budgetm2', 'budgetm3', 'storyp', 'storyl')}  # (story_play.js reads it)
+for k in ('story', 'story1', 'story2', 'story3', 'budget', 'budget1', 'budget2', 'budget3'):   # (their screens measured for legibility: tools/legible.js, and the screens it is held to, tools/legible_fixture)
+    EXTRA[k] = EXTRA[k] + ['tools/legible.js', 'tools/legible_fixture/desk/fixture-4-print.json', 'tools/legible_fixture/desk/fixture-1-after.json']
 EXTRA['launch'] = ['vercel.json', 'web/index.html', 'web/fonts.css', 'web/game/story.css', 'web/game/story.js', 'web/data/shibuya/game.json']  # (read, and stamped, by the tool itself)
 # the settings a run takes from the environment that change what it plays or measures (CHECK_FN: a hash of the
 # functions tools/check.sh runs the target with)

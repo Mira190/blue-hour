@@ -103,6 +103,10 @@ const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
               const k = a.effect.getKeyframes().filter(f => f.opacity != null), top = k.reduce((m, f) => Math.max(m, +f.opacity), -1);
               if (!k.length || !(top > 0)) continue;
               const f = k.find(q => +q.opacity === top), T = a.effect.getComputedTiming(), dur = +T.duration || 0;
+              // (a fade that has run its course rests where it ended: the chip's 2.6 s come and gone, at nought. Set back to
+              // its fullest, a chip gone before the print came up was measured over the print's pale card, 2.9:1, at frame
+              // 4's print on train-4 at 44d5b174: a picture no player sees)
+              if (T.endTime !== Infinity && a.currentTime != null && a.currentTime >= T.endTime - 1) continue;
               a.currentTime = (+a.effect.getTiming().delay || 0) + (f.computedOffset ?? f.offset ?? 0) * dur; a.pause();
             } catch (err) { /* not seekable */ }
           }

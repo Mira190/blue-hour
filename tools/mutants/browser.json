@@ -1294,5 +1294,22 @@
   "timeout": 900,
   "run": "xvfb-run -a node tools/late_buffers.js",
   "expect": "in its own render, on the frame"
+ },
+ {
+  "name": "story.legible_finished",
+  "check": "story",
+  "part": "story1",
+  "why": "a fade that has run its course measured at its fullest: the chip, gone before frame 4's print came up, laid back over the print's pale card at 2.9:1",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/legible.js /tmp/legible-mutant tools/legible_fixture/desk",
+  "expect": "#g-story-chip on paving",
+  "edits": [
+   {
+    "file": "tools/legible.js",
+    "old": "              if (T.endTime !== Infinity && a.currentTime != null && a.currentTime >= T.endTime - 1) continue;\n",
+    "new": ""
+   }
+  ]
  }
 ]
