@@ -1112,7 +1112,7 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "      player.z = Math.max(player.z + (floorZ - player.z) * Math.min(1, dt * 18), floorZ - 0.02);",
+    "old": "      player.z = Math.max(player.z + (floorZ - player.z) * Math.min(1, dt * 18), floorZ);",
     "new": "      player.z += (floorZ - player.z) * Math.min(1, dt * 18);"
    }
   ]
