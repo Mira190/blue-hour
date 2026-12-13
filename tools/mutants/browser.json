@@ -1090,5 +1090,21 @@
     "new": "  --halo-small: none; --halo-off: 0 0 1px rgb(4, 8, 18), "
    }
   ]
+ },
+ {
+  "name": "mem.late_buffers",
+  "check": "mem",
+  "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "      await settle(renderer, slice, scene, camera, target, lights);\n",
+    "new": ""
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/late_buffers.js",
+  "expect": "in its own render, on the frame"
  }
 ]
