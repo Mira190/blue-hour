@@ -511,5 +511,17 @@
     "new": "    return []"
    }
   ]
+ },
+ {
+  "name": "static.hero_albedo",
+  "check": "static/hero_albedo",
+  "why": "the crossings' paint tinted back to 0.92: 0.75 of the light back, and at dusk the bars glow peach under the street lamps against a blue street (issue 320)",
+  "edits": [
+   {
+    "file": "cities/shibuya/hero.py",
+    "old": "\"ground_paint\": {\"tex\": \"paint\", \"tint\": (0.73, 0.73, 0.715)}",
+    "new": "\"ground_paint\": {\"tex\": \"paint\", \"tint\": (0.92, 0.92, 0.9)}"
+   }
+  ]
  }
 ]

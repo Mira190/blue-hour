@@ -1293,6 +1293,7 @@ rm -rf "$OUT/keep"
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
     st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)
     st films films "the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)" '^FAIL|Error' python3 tools/film_length.py
+    st heroalbedo hero_albedo "the hero levels' ground sends back the light its real surface does: the crossings' paint not a lamp's mirror at dusk (issue 320)" '^FAIL|Error' python3 tools/hero_albedo.py
     st titles titles "no other game named in the repository: a reference described by its design, not its title (issues 293, 300)" '^FAIL|Error' python3 tools/game_titles.py
     st batch batchframe - '^FAIL|Error' python3 tools/batch_frame_check.py   # (a shader taking an object's frame from instanceMatrix takes it from batchingMatrix too)
     st stills stills - '^FAIL|Error' python3 tools/still_check.py   # (a harness's still once the renderer has drawn what it set: tools/drawn_still.js)

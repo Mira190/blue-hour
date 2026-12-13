@@ -70,7 +70,11 @@ def materials():
         "ground_asphalt": {"tex": "road", "tint": (0.5, 0.5, 0.5), "bump": 0.9},
         "ground_gutter": {"tex": "conc", "tint": (0.62, 0.61, 0.59), "maps": "cn"},
         "ground_kerb": {"tex": "granite", "tint": (0.7, 0.69, 0.68), "maps": "cn"},
-        "ground_paint": {"tex": "paint", "tint": (0.92, 0.92, 0.9)},
+        # (thermoplastic white with its beads is about 0.6 of the light back, linear: its texture is 0.82 and this tint
+        # multiplies it in the page (hero.js, linear). At 0.92 it was 0.75: at dusk the bars returned the street lamps'
+        # warmth almost whole and glowed peach against a street the sky had turned blue (issue 320). The asphalt under
+        # them is 0.19 x 0.5, 0.09: in the range of a dark open-graded road, and kept. tools/hero_albedo.py holds both)
+        "ground_paint": {"tex": "paint", "tint": (0.73, 0.73, 0.715)},
         "ground_paver": {"tex": "paver", "tint": (0.7, 0.7, 0.7)},
         "ground_bed": {"tex": "grass"},  # (its tone below: the 2023 orthophoto's, issue 213)  # a bed's clipped lawn (issue 213: OpenStreetMap's landuse=grass)
         "ground_sett": {"tex": "plaza"},                 # Hachiko Square's blocks, drawn in their own colour (scramble_tex.plaza)
