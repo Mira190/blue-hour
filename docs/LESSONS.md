@@ -277,7 +277,7 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Enforced by:** the result names the pass it built on (`since:`), and `tools/check.sh` accepts it only for the targets
   it or the passes behind it played (`tools/remote_cover.py`, static `cover`). Counterexample: `static.cover`.
 
-### L38 A faster start shows the races a slow one hid
+### L39 A faster start shows the races a slow one hid
 - **Cause:** a harness acted on the page at a moment that the page's own timers and waits decide. A warm-up a few seconds
   shorter (warm-cut's vendored three: a program's logs read only when it fails to link) moved those moments, and three
   browser checks failed. On the same harness, main passed, warm-cut failed, and warm-cut with only its three put back passed
