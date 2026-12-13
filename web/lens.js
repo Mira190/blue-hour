@@ -514,7 +514,9 @@ ${t}}`);
         Object.defineProperty(this, '_oeW', { value: w, writable: true, configurable: true, enumerable: false });
         return w;
       },
-      set(f) { Object.defineProperty(this, '_oeObc', { value: f, writable: true, configurable: true, enumerable: false }); } });
+      // (a wrapper given back, as Material.copy does with its source's, is unwrapped: wrapped again, its cache key was another
+      // for the same text, and mem counted two programs compiled twice)
+      set(f) { Object.defineProperty(this, '_oeObc', { value: f && f.fn && f.toString().startsWith('oe-') ? f.fn : f, writable: true, configurable: true, enumerable: false }); } });
   }
   // fade 0 leaves everything whole
   function peek(fade = 0, near = 3, sx = 0, sy = 0) { if (peekU.value) peekU.value.set(fade, near, sx, sy); }

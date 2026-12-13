@@ -907,8 +907,8 @@ run_mem() {
   else echo "FAIL mem    $(grep '^LAYOUTS\|page errors\|Error' "$OUT/layouts.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/layouts.log)"; fi
   # (a thin thing near the lens between it and you, a post or a column or a trunk, seen past in the chase view: lens.js
   # peek, game.js updateCamera, on a desktop and a phone; and off again for every other camera. The still review of December
-  # 2026 found a black column across the middle third of the view)
-  if timeout 900 $X node tools/peek_check.js >"$OUT/peek.log" 2>&1; then echo "ok   mem    $(grep -c '^ok' "$OUT/peek.log") screens see a post near the lens past: $(grep -o '[0-9.]* of its own' "$OUT/peek.log" | paste -sd ',' -)"
+  # 2026 found a black column across the middle third of the view. Three pages and a drive: 900 s was short on a runner)
+  if timeout 1800 $X node tools/peek_check.js >"$OUT/peek.log" 2>&1; then echo "ok   mem    $(grep -c '^ok' "$OUT/peek.log") screens see a post near the lens past: $(grep -o '[0-9.]* of its own' "$OUT/peek.log" | paste -sd ',' -)"
   else echo "FAIL mem    $(grep '^FAIL' "$OUT/peek.log" | head -2 | cut -c6-200 | paste -sd ';' -)   (see $OUT/peek.log)"; fi
   # (every material a train can show compiled by the trains' warm-up before it is drawn: the open doorways were compiled in
   # the frame a 1000 series first opened its doors in view, 2 to 3 s; web/game/trains.js, docs/RAIL.md)
