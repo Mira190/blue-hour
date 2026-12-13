@@ -1549,8 +1549,10 @@ ${O.plan ? `<figure><svg viewBox="0 0 220 120" aria-hidden="true"><g fill="none"
       };
       if (back.length) { st.cutCall = false; soon(0.9, () => ctx.say(officeOf(P0), back, () => { if (dropDue) soon(0.5, dropNow); }, { free: true })); }
       // (by the story's own clock, not the wall's: on a slow machine the line read at its pace outlasted fifteen seconds of
-      // the wall, and the name fell over it; back on the line, it falls when the line has passed, or by twenty seconds)
-      if (dropDue) { st.dropFn = dropNow; st.dropBy = st.t + (back.length ? 20 : 1.4); st.wait = 60; }
+      // the wall, and the name fell over it; back on the line, it falls when the line has passed, or by the time the call takes
+      // and a quarter more. A fixed twenty seconds was shorter than the call when the Stop cut it early, and the name fell over
+      // its fourth line, "And your sister rang again", issue 325's first play of tools/opening_play.js)
+      if (dropDue) { st.dropFn = dropNow; st.dropBy = st.t + (back.length ? Math.max(20, 0.9 + 1.25 * (ctx.lasts ? ctx.lasts(back) : 16) + 2) : 1.4); st.wait = 60; }
       else {
         st.wait = late ? 7 : st.fi === 0 && rings() ? 1.6 + said.length * 4.2 : 2.2;
         if (said.length) st.wait = Math.max(st.wait, sayAfter(1400 + (back.length ? 3200 : 0))); // (the next goal once what is said after the picture is said, the last of it due and gone, afterSaid: never two frames' words at once)

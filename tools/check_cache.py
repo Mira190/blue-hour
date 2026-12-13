@@ -53,7 +53,7 @@ HARNESS = {
     'audio': ['tools/reverb_check.js', 'tools/audio_graph_check.js', 'tools/audio_shed_check.js', 'tools/sound_places.js', 'tools/phone_audio.js', 'tools/el_stall_check.js', 'tools/opening_audio.js', 'tools/snd_guard_check.js', 'tools/snd_probe_check.js', 'tools/tune_levels.js', 'tools/train_sound.js'],
     'clip': ['tools/clip_check.js'], 'gl': ['tools/gl_error_probe.js', 'tools/sampler_probe.js'],
     'touch': ['tools/touch_check.js', 'tools/pad_check.js'], 'astc': ['tools/astc_check.js'], 'hold': ['tools/hold_check.js', 'tools/hold_depth.js', 'tools/crowd_colour.js', 'tools/far_tone.js'], 'game': ['tools/game_check.js'],
-    'launch': ['tools/launch_check.js', 'tools/telemetry_story_check.js'],
+    'launch': ['tools/launch_check.js', 'tools/telemetry_story_check.js', 'tools/opening_play.js'],
     'air': ['tools/air_play.js'],
     'flat': ['tools/furnish_play.js'],
     'i18n': ['tools/i18n_play.js', 'tools/talk_face.js'],
