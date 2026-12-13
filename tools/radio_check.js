@@ -98,7 +98,7 @@ function serve(root) { // a static server that answers byte ranges (206), on a f
   if (phone) await p.touchscreen.tap(W / 2, H / 2); else await p.mouse.click(W / 2, H / 2);
   const rs = () => p.evaluate(() => window.__game.radio().state);
   // (the game's own frames, as a player's, while waited: a twentieth of a second each, the page's real time between)
-  const until = async (want, ms = 30000) => { const t0 = Date.now(); let q = null; while (Date.now() - t0 < ms) { await p.evaluate(() => window.__game.frame(0.05)); q = await rs(); if (want(q)) return { ok: true, q }; await p.waitForTimeout(150); } return { ok: false, q }; };
+  const until = async (want, ms = 30000) => { const t0 = Date.now(); let q = null; for (let n = 0; n < ms / 50 && Date.now() - t0 < Math.max(900000, 3 * ms); n++) { await p.evaluate(() => window.__game.frame(0.05)); q = await rs(); if (want(q)) return { ok: true, q }; await p.waitForTimeout(150); } return { ok: false, q }; };
   const dial = async () => { if (phone) { const r = await p.locator('#gt-radio').boundingBox(); if (!r) return fail('at the wheel on a phone there is no Radio button'); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); } else await p.keyboard.press('KeyZ'); };
   const sounding = q => q.playing && (q.src || q.el_playing) && q.level > 0.5;
 

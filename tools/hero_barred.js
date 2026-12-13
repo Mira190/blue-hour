@@ -5,6 +5,7 @@
 // with the nearest solid's name where the grid knows it. Exits 1 if any level has one.
 //   xvfb-run -a node tools/hero_barred.js shibuya
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const { startPlay } = require('./start_play');
 const [,, city = 'shibuya'] = process.argv;
 (async () => {
@@ -21,7 +22,7 @@ const [,, city = 'shibuya'] = process.argv;
   let bad = 0;
   for (const id of levels) {
     await p.evaluate(id => { const g = window.__game, h = g.G.hero.find(q => q.id === id), pl = g.player; pl.x = h.at[0]; pl.y = h.at[1]; pl.z = g.nav.terrain(pl.x, pl.y); g.advance(0.5); }, id);
-    await p.waitForFunction(id => { const g = window.__game, h = g.hero(), s = h && h.state().find(q => q.id === id); g.frame(0.05); return !!(s && s.shown); }, id, { timeout: 150000, polling: 500 }).catch(() => null);
+    await worldFor(p, id => { const g = window.__game, h = g.hero(), s = h && h.state().find(q => q.id === id); g.frame(0.05); return !!(s && s.shown); }, id, { timeout: 150000, polling: 500 }).catch(() => null);
     const r = await p.evaluate(id => {
       const g = window.__game, H = g.G.hero.find(q => q.id === id), net = g.crowdNet, tmp = {}, bars = [], rr = Math.min(H.r || 100, 110);
       for (let li = 0; li < net.L.length; li++) for (let d = 0; d <= net.L[li].len; d += 0.5) {

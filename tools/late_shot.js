@@ -6,6 +6,7 @@
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/late_shot.js shibuya out_dir [WxH, 1440x900] [HH:MM, 10:00]
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const fs = require('fs'), path = require('path');
 const { pinClock } = require('./pin_clock');
 const [,, city = 'shibuya', outDir = '.', size = '1440x900', time = '10:00'] = process.argv;
@@ -31,7 +32,7 @@ const LATE = /\/assets\/(vehicles\/(cars|helicopter)\.glb|trees\/trees_near\.glb
   await p.evaluate(() => { const s = document.querySelector('#gt-skip-on'); if (s) s.checked = true; document.querySelector('#gt-play').click(); });
   await p.waitForTimeout(1000);
   await p.evaluate(() => { const g = window.__game, o = g.overture(); if (o && o.active) o.skip(); if (g.arriving()) g.settleArrival(); });
-  await p.waitForFunction(() => !window.__game.arriving(), null, { timeout: 120000, polling: 250 });
+  await worldFor(p, () => !window.__game.arriving(), null, { timeout: 120000, polling: 250 });
   await p.evaluate(() => { const g = window.__game; g.hold(true); });
   await p.waitForTimeout(1500);
   const before = await p.evaluate(() => window.__game.late());

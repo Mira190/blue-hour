@@ -49,6 +49,7 @@
 // Ceiling (issue 208): every frame on foot in the station's free passage on frame 4's way to SKY's lift, the lens must be
 // under its ceiling (tools/ceiling_watch.js); a frame with it through fails the play.
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const { logger: browserLog, watch: watchPage, expectReload, loadsOf } = require('./browser_watch'); // (what the browser says of its GPU, in the log: issue 49)
 const fs = require('fs');
 const { audit: escalators } = require('./escalator_route');
@@ -895,6 +896,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     await clickEl('#g-story-album button[data-do="close"]');
   };
   const play = async () => {
+  // (wall-clock: the whole play's guard, LIMIT; each beat waits on the world's clock)
   while (Date.now() - t0 < (+process.env.LIMIT || 1500) * 1000) {
     const s = await state();
     // walked into (issue 126): once the talk is over and the player is free (on the way to where the world stops, and in
@@ -1108,7 +1110,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         const took = await p.evaluate(() => { const a = window.__game.currentAction(); if (!a || !/lift/i.test(a.text || '') || !a.act) return a ? a.text : 'no action'; a.act(); return 'ok'; });
         if (took !== 'ok') { errors.push(`frame ${s.fi + 1}: in the hall at ${hall} the lift is not offered ("${took}")`); console.log(errors[errors.length - 1]); }
         else {
-          await p.waitForFunction(() => window.__game.cine.active, null, { timeout: 60000, polling: 100 }).catch(() => {});
+          await worldFor(p, () => window.__game.cine.active, null, { timeout: 60000, polling: 100 }).catch(() => {});
           await frames(2);
           let last = null;
           for (const [n, k] of [0.06, 0.2, 0.34, 0.47, 0.6, 0.7, 0.78, 0.84, 0.93].entries()) {
@@ -1124,7 +1126,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
             if (c.clear < 0.99 && c.k <= 0.8) { errors.push(`frame ${s.fi + 1}: the lift's shot goes through a building between ${last} and ${c.at}`); console.log(errors[errors.length - 1]); }
             last = c.at;
           }
-          await p.waitForFunction(() => !window.__game.cine.active, null, { timeout: 180000, polling: 200 }).catch(() => {});
+          await worldFor(p, () => !window.__game.cine.active, null, { timeout: 180000, polling: 200 }).catch(() => {});
           await p.waitForFunction(() => !window.__game.player.auto, null, { timeout: 120000, polling: 200 }).catch(() => {}); // (the steps out of the doors)
           await frames(4); await p.waitForTimeout(1500);
           const up = await p.evaluate(st => { const pl = window.__game.player; return Math.hypot(pl.x - st.at[0], pl.y - st.at[1], pl.z - st.at[2]); }, st);
