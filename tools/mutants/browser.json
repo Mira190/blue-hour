@@ -744,8 +744,8 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "let stepN = 0, stepOk = 0; if (!to && api.cars) {",
-    "new": "let stepN = 0, stepOk = 0; if (false) {"
+    "old": "let stepN = 0, stepOk = 0, near = null; if (!to && api.cars) {",
+    "new": "let stepN = 0, stepOk = 0, near = null; if (false) {"
    }
   ],
   "serve": true,
