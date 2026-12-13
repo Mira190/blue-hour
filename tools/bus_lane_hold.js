@@ -56,9 +56,12 @@ const AT = [339.5, -1104.8], LINE = 27;   // (the junction's node, and the line 
       window.__blh = c;
       c.bl = LINE; c.berth = null; c.dwell = 0;
       cars.putOn(c, S.into, L[S.into].len - 14 - c.half, 1, S.lane, 4);
-      let t = 0, went = null, stood = 0;
+      let t = 0, went = null, stood = 0, px = c.x, py = c.y;
       for (; t < 160; t += 1 / 30) {
         g.frame(1 / 30);
+        // (taken off the street and made again elsewhere in the same frame: a jump, not a way out of the junction)
+        if (c.line < 0 || Math.hypot(c.x - px, c.y - py) > 15) { went = -1; break; }
+        px = c.x; py = c.y;
         if (c.line !== S.into) { went = c.line; break; }
         stood = c.v < 0.3 ? stood + 1 / 30 : 0;
         if (stood > 135) break;   // (a signal's cycle and more: junction 813 is signalled)
