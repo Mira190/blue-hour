@@ -29,9 +29,6 @@ const { startPlay } = require('./start_play');
 const fs = require('fs');
 const path = require('path');
 const [,, city = 'shibuya', outDir = '.'] = process.argv;
-// places where a line of the crowd's meets a wall inside a hero level, known and listed in issue 496 (the hero step below):
-// Tokyo's seven single points north and south of the station square, Shibuya's two where a footway goes down a subway stair
-const BARRED_KNOWN = { tokyo: 7, shibuya: 3 };
 // whether the city's game has a pilgrimage's stamped spots (the step for them, below), read before anything runs
 const STAMPED = (() => { try { return (JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'web', 'data', city, 'game.json'), 'utf8')).spots || []).some(sp => sp.stamp); } catch (e) { return false; } })();
 const { pinClock } = require('./pin_clock');
@@ -2531,7 +2528,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     check(r.away === 'idle' && r.back, `the hero level ${r.id} is let go when you leave, and the landmark meshes come back (${r.away})`);
     check(r.again, `the hero level ${r.id} is shown again where you came back to it`);
     check(!r.solid.length && !r.shut.length, `the hero level ${r.id}'s buildings are solid and its ways open (${r.solid.length ? 'a walker can stand inside at ' + JSON.stringify(r.solid) : 'none stood in'}${r.shut.length ? '; shut at ' + JSON.stringify(r.shut) : ''})`);
-    check(r.barred.length <= (BARRED_KNOWN[city] || 0), `nothing solid stands on the crowd's lines in the hero level ${r.id} (${r.barred.length ? 'barred near ' + JSON.stringify(r.barred.slice(0, 8)) : 'none barred'})`);
+    check(!r.barred.length, `nothing solid stands on the crowd's lines in the hero level ${r.id} (${r.barred.length ? 'barred near ' + JSON.stringify(r.barred.slice(0, 8)) : 'none barred'})`);
     if (r.feet && r.feet.n) check(r.feet.off <= Math.max(2, r.feet.n * 0.01), `in the hero level ${r.id} the floor walked is the ground it draws (${r.feet.n - r.feet.off} of ${r.feet.n} points along the crowd's lines within 6 cm${r.feet.worst ? `; worst ${r.feet.worst[2] * 100} cm at ${r.feet.worst[0]}, ${r.feet.worst[1]}` : ''})`);
     if (r.liftWant) check(Math.abs(r.lift - r.liftWant) < 0.011, `in the hero level ${r.id} you stand on its paving, ${r.liftWant * 100} cm over the game's ground (${r.lift * 100} cm)`);
     if (r.fine) check(r.fine.tier === 'low' ? r.fine.state === 'idle' && !r.fine.meshes : r.fine.state === 'ready' && r.fine.shown > 0 && r.fine.shown <= r.fine.meshes,
