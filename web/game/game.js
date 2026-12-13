@@ -3489,17 +3489,21 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // (a person's name from where they can be told apart, not across the square: within 12 m, as a talk's reach is)
   for (const n of npcs) { const l = addLabel(`${n.name}<span class="role">${n.role}</span>`, () => W(n.x, n.y, n.z + (n.marker.visible ? 3.0 : 2.15)), 12, 'npc'); l.who = n; }
   const tmpV = new THREE.Vector3();
+  // (every frame: the stage's size as resize() keeps it, not read from the page, which made it lay the HUD out again after
+  // the frame's other writes; and a label's style written only when it changes. 10 s of the minute after Play on a phone's
+  // profile, a sixth of the main thread, was this function's own: tools/play_minute.js)
+  const hideLabel = l => { if (!l.el.hidden) l.el.hidden = true; };
   function updateLabels() {
-    const w = stage.clientWidth, h = stage.clientHeight, placed = [];
+    const w = stageW, h = stageH, placed = [];
     const far = player.mode === 'heli' ? 2.2 : 1;
     if (sightLabels.length) sightLabel();
     for (const l of labels) {
-      if (surveyLabels.length && !l.survey) { l.el.hidden = true; continue; } // during a survey, only what is in sight
-      if (l.at === -1) { l.el.hidden = true; continue; } // (a landmark out of sight: sightLabel)
+      if (surveyLabels.length && !l.survey) { hideLabel(l); continue; } // during a survey, only what is in sight
+      if (l.at === -1) { hideLabel(l); continue; } // (a landmark out of sight: sightLabel)
       const p = l.get();
       tmpV.copy(p).project(camera);
       const d = camera.position.distanceTo(p);
-      let vis = tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.05 && d < l.maxD * far && !(l.el.classList.contains('npc') && dlg.open);
+      let vis = tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.05 && d < l.maxD * far && !(l.who && dlg.open);
       // (and as every mark is, marks.js: not on the player's body, nor on anyone nearer the eye; a person's name not through a wall)
       if (vis) { const v = marks.see(p.x, -p.z, p.y, { pad: 10, self: l.who, people: !!l.who, solid: !!l.who, key: l.who ? `lbl:${l.who.id}` : null }); vis = !v.why; }
       const x = (tmpV.x * 0.5 + 0.5) * w, y = (-tmpV.y * 0.5 + 0.5) * h;
@@ -3509,8 +3513,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         vis = !placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
         if (vis) placed.push(r);
       }
-      l.el.hidden = !vis;
-      if (vis) { l.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`; l.el.style.opacity = String(Math.min(1, (l.maxD * far - d) / (l.maxD * far * 0.3))); }
+      if (l.el.hidden !== !vis) l.el.hidden = !vis;
+      if (vis) {
+        const tf = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`, op = Math.min(1, (l.maxD * far - d) / (l.maxD * far * 0.3)).toFixed(2);
+        if (l.tf !== tf) { l.tf = tf; l.el.style.transform = tf; }
+        if (l.op !== op) { l.op = op; l.el.style.opacity = op; }
+      }
     }
   }
 
@@ -7255,8 +7263,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // sent before it, a frame's whole draw, every three seconds; 15 s of the minute after Play on a phone's profile,
     // tools/play_minute.js. A fence is set after this frame, and the error is asked at the start of a frame once the fence
     // says the frame before is done (glEarly), when nothing is left to wait for. A fence still unsignalled at the next
-    // frame's end is set again after that one; asked as before if none has come back in 15 s)
-    if (framesDrawn !== 0 && gl.fenceSync && now - glAsked < 15000) {
+    // frame's end is set again after that one; asked as before if none has come back in a minute: a GPU a frame or more behind, as a software renderer is)
+    if (framesDrawn !== 0 && gl.fenceSync && now - glAsked < 60000) {
       if (glFence) gl.deleteSync(glFence);
       glFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
       return;
