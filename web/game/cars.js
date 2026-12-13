@@ -924,7 +924,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
           const k = d > 1e-6 ? (rad - d) / d : 0;
           dx += d > 1e-6 ? ddx * k : -fx * 0.05; dy += d > 1e-6 ? ddy * k : -fy * 0.05;
           what = 'car';
-          if (b.onHit) b.onHit();
+          if (b.onHit) b.onHit(st);
         }
         for (const q of env.people || []) {
           const ddx = cx + dx - q.x, ddy = cy + dy - q.y, d = Math.hypot(ddx, ddy), min = rad + 0.3;
@@ -952,7 +952,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
         if (!(best > 0.01)) continue;
         st.x += ux * best; st.y += uy * best; nx += ux * best; ny += uy * best; moved = true;
         what = 'car';
-        if (b.onHit) b.onHit();
+        if (b.onHit) b.onHit(st);
       }
       // the walls (through nav)
       for (const o of offs) {

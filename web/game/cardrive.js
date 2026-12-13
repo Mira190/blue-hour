@@ -273,7 +273,7 @@ window.OEGameCarDrive = function (g) {
       if (but === g.myCar && g.handGhost && g.handGhost.has(c)) { if (boxesMeet(b, g.myCar)) continue; g.handGhost.delete(c); } // (handed back into it: passed through until apart)
       out.push(b);
     }
-    for (const o of [g.myCar, g.ride, ...g.leftCars, ...(g.pursuit ? g.pursuit.cars() : [])]) if (o && o !== but && Math.hypot(stOf(o).x - x, stOf(o).y - y) < r + 5) { const b = (o.D || o.drv).box(); if (o.chase) b.onHit = () => g.pursuit.touch(o); out.push(b); } // (and a pursued taxi or bicycle: solid to your car, a bump into it, and only into it, the chase's end: pursuit.js touch, jolt)
+    for (const o of [g.myCar, g.ride, ...g.leftCars, ...(g.pursuit ? g.pursuit.cars() : [])]) if (o && o !== but && Math.hypot(stOf(o).x - x, stOf(o).y - y) < r + 5) { const b = (o.D || o.drv).box(); if (o.chase) b.onHit = by => g.pursuit.touch(o, by); out.push(b); } // (and a pursued taxi or bicycle: solid to your car, a bump into it, and only into it, the chase's end: pursuit.js touch, jolt)
     // (and the helicopter's hull, cabin and tail boom, wherever it stands or hovers within reach, unless you are in it: a
     // walker, a guide dog and a car are kept out of it as out of a car; nothing kept anyone out of it before)
     if ((g.heli.group.visible || g.heliOnRoad()) && g.player.mode !== 'heli' && Math.hypot(g.heli.st.x - x, g.heli.st.y - y) < r + 8) for (const b of g.heli.boxes()) out.push(b);

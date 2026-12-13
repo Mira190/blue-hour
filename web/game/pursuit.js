@@ -699,7 +699,10 @@ window.OEPursuit = (function () {
     }
     // your car's step touched the pursued's body (game.js carBoxes onHit): a bump this frame was into it, not into a car of
     // the traffic queued beside it (which, counted by distance, blew a tail in a jam: the runners, 7 December)
-    function touch(o) { o.touchT = ctx.clock(); }
+    function touch(o, by) { // (by: the car whose step touched it, recorded with where both stood, for the checks' lines)
+      o.touchT = ctx.clock();
+      if (job && job.o === o) { const s = o.drv.st; ev('touch', { it: [+s.x.toFixed(1), +s.y.toFixed(1), +s.h.toFixed(2), +s.v.toFixed(1)], by: by ? [+by.x.toFixed(1), +by.y.toFixed(1), +by.h.toFixed(2), +(by.v || 0).toFixed(1)] : null }); }
+    }
     const touched = () => !!(job && job.o.touchT != null && ctx.clock() - job.o.touchT < 0.5);
     function cars() {
       const out = [];
