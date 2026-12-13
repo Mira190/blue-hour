@@ -74,7 +74,7 @@ const ok = m => console.log('ok  ', m);
   await worldWait(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, { seconds: 90, why: REST_WHY }).then(r => { if (!r.met) throw new Error(`the walk never came to rest in ${r.s} s of the world's time (${r.wall} s of the wall): ${r.why}`); });
   await goTo(ex.staff[0] + ex.n[0] * 4 + ex.d[0] * 1.5, ex.staff[1] + ex.n[1] * 4 + ex.d[1] * 1.5, Math.atan2(-ex.n[0], -ex.n[1]) - 0.3); await quiet(); await frames(40); await still('0-staff-door');
   await goTo(ex.staff[0] + ex.n[0] * 1.0, ex.staff[1] + ex.n[1] * 1.0, Math.atan2(-ex.n[0], -ex.n[1]));
-  const offer = await G(async () => { const g = window.__game; let a = null; for (let i = 0; i < 120 && !((a = g.currentAction()) && /shift|夜班|夜勤/i.test(a.text) && !g.cine.active); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); } return a ? a.text : null; });
+  const offer = await G(async () => { const g = window.__game; let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && !((a = g.currentAction()) && !chase(a) && /shift|夜班|夜勤/i.test(a.text) && !g.cine.active); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); } return a ? a.text : null; });
   if (!/shift|夜班|夜勤/i.test(offer || '')) { fail(`at the staff door the offer is "${offer}"`); await b.close(); process.exit(1); }
   ok(`at the staff door: "${offer}"`);
   const b0 = await G(() => window.__game.purse().balance());

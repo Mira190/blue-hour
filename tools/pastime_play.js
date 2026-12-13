@@ -51,7 +51,7 @@ const ok = m => console.log('ok  ', m);
   // frames, and on a slow runner the offer can be away for a moment then, so it is waited for, and if it never comes
   // back what stood in its place is said)
   const actNow = async () => { const r = await G(async () => { const g = window.__game; let a = null;
-    for (let i = 0; i < 100 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 60)); }
+    const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 60)); }
     if (!a) return { mode: g.player.mode, at: [+g.player.x.toFixed(2), +g.player.y.toFixed(2)], cine: g.cine.active && g.cine.label, dlg: g.dlg.open, on: g.pastimes.on, arriving: g.arriving() };
     a.act(); return null; }); if (r) fail(`the offer was gone when pressed (${JSON.stringify(r)})`); };
   const still = async name => { if (!process.env.STILLS) return; await p.waitForTimeout(700); await p.screenshot({ path: `${out}/${name}.jpg`, quality: 85 }); };
@@ -99,7 +99,7 @@ const ok = m => console.log('ok  ', m);
     const g = window.__game, P = g.pastimes, F = P.front(), u = P.units().find(q => !q.tier && q.col === 2);
     const fx = u.x + F.n[0] * 0.75, fy = u.y + F.n[1] * 0.75;
     Object.assign(g.player, { mode: 'foot', x: fx, y: fy, h: Math.atan2(-F.n[0], -F.n[1]), speed: 0, auto: null });
-    let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 60)); }
+    let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 60)); }
     const mine = P.action();
     return { text: a ? a.text : '', mine: mine ? mine.text : null, mode: g.player.mode, cine: g.cine.active && g.cine.label, auto: !!g.player.auto, z: +g.player.z.toFixed(2), uz: +u.z.toFixed(2), walk: !!g.walkLine };
   });
@@ -170,7 +170,7 @@ const ok = m => console.log('ok  ', m);
     const t0 = await G(() => window.__game.pastimes.book.turns), c0 = await cash();
     await G(async () => { const g = window.__game, P = g.pastimes, F = P.front(), u = P.units().find(q => !q.tier && q.col === 3);
       Object.assign(g.player, { mode: 'foot', x: u.x + F.n[0] * 0.75, y: u.y + F.n[1] * 0.75, h: Math.atan2(-F.n[0], -F.n[1]), speed: 0, auto: null });
-      let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 60)); } });
+      let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 60)); } });
     if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await G(() => window.__game.currentAction().act()); } else await p.keyboard.press('KeyE');
     await until('crank', 60); await p.waitForTimeout(800); await turnIt(); await until('wait', 90);
     await G(() => window.__game.pastimes.take()); await until('show', 90); await frames(8);
@@ -191,7 +191,7 @@ const ok = m => console.log('ok  ', m);
   const door = await G(async () => { const g = window.__game, P = g.pastimes, S = P.arcade && P.arcade.street(); if (!S) return { why: 'no door' };
     Object.assign(g.player, { mode: 'foot', x: S.at[0] + S.n[0] * 1.0, y: S.at[1] + S.n[1] * 1.0, h: Math.atan2(-S.n[0], -S.n[1]), speed: 0, auto: null });
     // (the shot easing back from the machine plays on the page's own frames: waited for, as a player waits)
-    let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 100)); }
+    let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 100)); }
     return { text: a ? a.text : '', a: a ? { key: a.key, walk: a.walk, story: a.story } : null, cine: g.cine.active, on: P.on }; });
   if (!/game centre|游戏中心|ゲームセンター/i.test(door.text || '')) fail(`at the game centre's door the offer is "${door.text}" (${door.why || JSON.stringify(door)})`); else ok(`at its door: "${door.text}"`);
   await still('6-door');

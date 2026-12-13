@@ -79,7 +79,7 @@ const ok = m => console.log('ok  ', m);
   const ready = () => worldWait(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, { seconds: 90, why: REST_WHY }).then(r => r.met || fail(`the walk never came to rest (a talk or a shot still up) in ${r.s} s of the world's time (${r.wall} s of the wall${r.stopped ? ', the world stopped' : ''}): ${r.why}`));
   const offerAt = (x, y, h) => G(async ([x, y, h]) => {
     const g = window.__game; Object.assign(g.player, { mode: 'foot', x, y, h, speed: 0, auto: null });
-    let a = null; for (let i = 0; i < 200 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 50)); }
+    let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 50)); } // (a pursuit's offer let pass: purse_play actNow)
     return a ? a.text : '';
   }, [x, y, h]);
   // a press made while the page is held (a hitch: a shader compiled, a model come in): a note pressed for on its time while

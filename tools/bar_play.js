@@ -110,7 +110,7 @@ const ok = m => console.log('ok  ', m);
     const g = window.__game, q = g.pastimes.sites().find(s => s.id === 'bar'), B = g.pastimes.bar;
     const dx = B.ext ? B.ext.DX : 0;
     Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 0.9 + q.d[0] * dx, y: q.at[1] + q.n[1] * 0.9 + q.d[1] * dx, h: Math.atan2(-q.n[0], -q.n[1]), speed: 0, auto: null });
-    let a = null; for (let i = 0; i < 300 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+    let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); } // (a pursuit's offer let pass: purse_play actNow)
     return a ? a.text : '';
   });
   if (!/bar|Tomarigi|止まり木|栖木/i.test(offer)) { fail(`before the bar's door the offer is "${offer}"`); await b.close(); process.exit(1); }

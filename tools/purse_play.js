@@ -88,8 +88,10 @@ const ok = m => console.log('ok  ', m);
   const goTo = (x, y, h) => G(([x, y, h]) => { const g = window.__game; Object.assign(g.player, { mode: 'foot', x, y, h, speed: 0, auto: null }); g.cam.yaw = h; g.cam.snap = true; }, [x, y, h]);
   // (the offer waited for, and the camera's ease back from the last machine over: a tap on the prompt in that shot is not
   // taken, and the harness teleports where a person walks for a minute)
-  const actNow = async want => { const r = await G(async w => { const g = window.__game; let a = null;
-    for (let i = 0; i < 160 && !((a = g.currentAction()) && new RegExp(w, 'i').test(a.text) && !g.cine.active); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); }
+  // (a pursuit's offer, the snatch's "Give chase" for 10 s of the world, outranks a machine's while it lasts: let pass, and
+  // waited for over 20 s of the world, train-4's ride3, where a snatch near the machine took the empty card's press)
+  const actNow = async want => { const r = await G(async w => { const g = window.__game; let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; 
+    for (let i = 0; i < 400 && !((a = g.currentAction()) && !chase(a) && new RegExp(w, 'i').test(a.text) && !g.cine.active); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); }
     return a ? a.text : null; }, want); return r; };
   // the offer pressed: E on a desktop, a tap on its prompt on a phone; then waited for until what it opens is open (on
   // a slow runner a phone's tap on the prompt can come before the prompt has its new offer, and opened nothing: then the
