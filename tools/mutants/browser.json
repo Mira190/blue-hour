@@ -900,24 +900,19 @@
   "expect": "footways walked against the walls before"
  },
  {
-  "name": "mem.play_getError",
+  "name": "mem.play_hitch",
   "check": "mem",
-  "why": "the context's error asked behind every frame's draws, as glCheck asked it every third second before the fence: getError waits for the GPU to finish the frame, a hitch each time on a phone (the minute after Play, December 2026)",
+  "why": "a hitch every two seconds after Play (300 ms of the main thread every 40th frame): the minute's hitches over twice its median frame are counted against a budget (the minute after Play, December 2026)",
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "    if (framesDrawn !== 0 && gl.fenceSync && now - glAsked < 60000) {",
-    "new": "    if (false) {"
-   },
-   {
-    "file": "web/game/game.js",
-    "old": "    if (now - glAsked < 3000 && framesDrawn !== 0) return;",
-    "new": "    if (now - glAsked < 0 && framesDrawn !== 0) return;"
+    "old": "    glEarly(); // (the context's error asked before this frame's draws, once the last frame's are done: glCheck)",
+    "new": "    glEarly(); // (the context's error asked before this frame's draws, once the last frame's are done: glCheck)\n    if (playing && (frame.k = (frame.k || 0) + 1) % 40 === 0) { const t9 = performance.now(); while (performance.now() - t9 < 300) { /* a hitch */ } }"
    }
   ],
   "timeout": 1500,
-  "run": "LONG=250 LONG_MAX=110 xvfb-run -a node tools/play_minute.js",
-  "expect": "frames busy over 250 ms in the minute after Play"
+  "run": "HITCH=2 LONG_MAX=65 xvfb-run -a node tools/play_minute.js",
+  "expect": "in the minute after Play"
  },
  {
   "name": "ride5.held_press",

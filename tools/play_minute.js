@@ -123,7 +123,12 @@ function host() { // (web/ as a host serves it: text gzipped)
     (f.S || (f.S = [])).push([n, S[i][1], dt]);
   }
   const inF = (f, t) => t >= f.a && t < f.z;
-  const long = frames.filter(f => f.busy > LONG);
+  // (HITCH=k: a long frame is one busier than k times the minute's own median frame, and over 100 ms: a hitch above the steady
+  // frame, which holds from one machine to another where a fixed figure did not: a runner's steady frame is heavier than a
+  // session's, its CPU slowed more for the same phone, and 250 ms counted 158 there against 70 to 86 here)
+  const HITCH = +(process.env.HITCH || 0), med0 = (() => { const B = frames.map(f => f.busy).sort((x, y) => x - y); return B.length ? B[Math.floor(B.length / 2)] : 0; })();
+  const longOver = HITCH ? Math.max(100, HITCH * med0) : LONG;
+  const long = frames.filter(f => f.busy > longOver);
   let e0 = 0;
   for (const f of long) {
     const c = { compile: 0, upload: 0, gc: 0, layout: 0, script: 0, level: 0, audio: 0 }, fns = new Map();
@@ -144,7 +149,7 @@ function host() { // (web/ as a host serves it: text gzipped)
   const by = {}; for (const f of long) by[f.cause] = (by[f.cause] || 0) + 1;
   const game = frames.length ? frames[frames.length - 1].g : 0;
   const cond = `Fast 4G${NET ? '' : ' off'}, CPU x${CPU.toFixed(1)} (the host's bench ${hostMs.toFixed(0)} ms, a phone's ${PHONE_MS})`;
-  console.log(`the minute after Play on a phone (${process.env.TIER || 'low'}), ${cond}: ${frames.length} frames in ${game.toFixed(0)} s of the game (${wallS.toFixed(0)} s of the wall), ${long.length} busy over ${LONG} ms; the worst ${worst.busy.toFixed(0)} ms (${worst.at || ''}, ${(worst.g || 0).toFixed(1)} s in), the 95th percentile ${pct(W, 0.95).toFixed(0)} ms, the median ${pct(W, 0.5).toFixed(0)} ms`);
+  console.log(`the minute after Play on a phone (${process.env.TIER || 'low'}), ${cond}: ${frames.length} frames in ${game.toFixed(0)} s of the game (${wallS.toFixed(0)} s of the wall), ${long.length} busy over ${longOver.toFixed(0)} ms${HITCH ? ` (${HITCH} times the median)` : ''}; the worst ${worst.busy.toFixed(0)} ms (${worst.at || ''}, ${(worst.g || 0).toFixed(1)} s in), the 95th percentile ${pct(W, 0.95).toFixed(0)} ms, the median ${pct(W, 0.5).toFixed(0)} ms`);
   console.log(`  the frames' spacing on the wall (the software renderer's GPU in it): median ${pct(WA, 0.5).toFixed(0)} ms, 95th percentile ${pct(WA, 0.95).toFixed(0)} ms`);
   console.log(`  long frames by cause: ${Object.entries(by).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}; with a level made ready ${long.filter(f => f.c.level).length}, with the sound held or let go ${long.filter(f => f.c.audio).length}`);
   for (const f of long.slice().sort((x, y) => y.busy - x.busy).slice(0, +(process.env.SHOW || 40))) {
@@ -154,6 +159,6 @@ function host() { // (web/ as a host serves it: text gzipped)
   if (game < SECONDS - 1) console.log(`  (the game's clock reached ${game.toFixed(1)} s of ${SECONDS} in WALL_MAX ${WALL_MAX} s)`);
   if (errors.length) console.log(`  page errors: ${errors.slice(0, 3).join(' | ')}`);
   if (out) fs.writeFileSync(out, JSON.stringify({ cond, frames: frames.map(f => ({ g: +f.g.toFixed(2), busy: +f.busy.toFixed(1), wall: +f.wall.toFixed(1), at: f.at })), long: long.map(f => ({ g: f.g, busy: f.busy, at: f.at, cause: f.cause, c: f.c, fns: f.fns, level: f.level })), by, worst: worst.busy, p95: pct(W, 0.95), median: pct(W, 0.5) }, null, 1));
-  if (process.env.LONG_MAX) require('./measure').measure(`play_minute.long${LONG}`, long.length, +process.env.LONG_MAX, 'max'); // (the margins ledger, tools/measure.js)
-  if (process.env.LONG_MAX && long.length > +process.env.LONG_MAX) { console.log(`FAIL play_minute: ${long.length} frames busy over ${LONG} ms in the minute after Play on a phone ${cond} (LONG_MAX ${process.env.LONG_MAX}): ${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(', ')}`); process.exit(1); }
+  if (process.env.LONG_MAX) require('./measure').measure(HITCH ? `play_minute.hitch${HITCH}x` : `play_minute.long${LONG}`, long.length, +process.env.LONG_MAX, 'max'); // (the margins ledger, tools/measure.js)
+  if (process.env.LONG_MAX && long.length > +process.env.LONG_MAX) { console.log(`FAIL play_minute: ${long.length} frames busy over ${longOver.toFixed(0)} ms${HITCH ? ` (${HITCH} times the median)` : ''} in the minute after Play on a phone ${cond} (LONG_MAX ${process.env.LONG_MAX}): ${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(', ')}`); process.exit(1); }
 })().catch(e => { console.log('FAIL play_minute:', String(e).slice(0, 300)); process.exit(1); });
