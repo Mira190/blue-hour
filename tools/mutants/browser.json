@@ -1033,6 +1033,7 @@
     "new": "        if (x < PB[b] - r / 2 || x > PB[b + 2] + r / 2 || y < PB[b + 1] - r / 2 || y > PB[b + 3] + r / 2) return false;"
    }
   ],
+  "serve": true,
   "timeout": 1500,
   "run": "xvfb-run -a node tools/overlap_same.js",
   "expect": "answered otherwise than the reference"
