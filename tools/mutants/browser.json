@@ -1138,5 +1138,21 @@
   "timeout": 2400,
   "run": "xvfb-run -a node tools/opening_play.js",
   "expect": "did not fall once"
+ },
+ {
+  "name": "guide.route_centre",
+  "check": "guide2",
+  "why": "the way eased off the walls thinned without walking what is left: a stretch cut through a building's corner",
+  "edits": [
+   {
+    "file": "web/game/route.js",
+    "old": "        if (worst < 0.2 && (j - i > 60 ? false : walks(Q[i], Q[j]))) continue;",
+    "new": "        if (worst < 0.2) continue;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/route_check.js shibuya /tmp/route-check-mutant",
+  "expect": "a walking route blocked"
  }
 ]

@@ -323,8 +323,19 @@ window.OERoute = (function () {
         const x = p[0] + nrm[k][0] * sm[k], y = p[1] + nrm[k][1] * sm[k], z = standZ(x, y, p[2], 0.6);
         return Number.isNaN(z) ? p : [x, y, z];
       });
-      // each stretch of the new line walked; where one cannot be, that stretch keeps its old points
-      for (let k = 1; k < n; k++) if (Q[k] !== S[k] && !segOK(Q[k - 1][0], Q[k - 1][1], Q[k - 1][2], Q[k][0], Q[k][1], Q[k][2], 0.4)) { Q[k] = S[k]; if (Q[k - 1] !== S[k - 1] && !segOK(Q[k - 1][0], Q[k - 1][1], Q[k - 1][2], S[k][0], S[k][1], S[k][2], 0.4)) Q[k - 1] = S[k - 1]; }
+      // each stretch of the new line walked; where one cannot be, that stretch keeps its old points (S lies on the mended way,
+      // so a stretch between two old points can be walked). Again until none fails: a point put back made a new stretch with
+      // the one before it, which the single pass did not walk (issue 325, route_check's first play: 2.9 m through a wall)
+      const walks = (u, v) => segOK(u[0], u[1], u[2], v[0], v[1], v[2], 0.4);
+      for (let again = true, guard = 0; again && guard < 8; guard++) {
+        again = false;
+        for (let k = 1; k < n; k++) {
+          if ((Q[k] === S[k] && Q[k - 1] === S[k - 1]) || walks(Q[k - 1], Q[k])) continue;
+          if (Q[k] !== S[k]) Q[k] = S[k];
+          if (Q[k - 1] !== S[k - 1] && !walks(Q[k - 1], Q[k])) Q[k - 1] = S[k - 1];
+          again = true;
+        }
+      }
       // fewer points again (within 0.2 m of the laid line: its middle kept), the first and last as they were
       const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1;
       const st = [[0, n - 1]];
@@ -333,7 +344,11 @@ window.OERoute = (function () {
         const ax = Q[i][0], ay = Q[i][1], ex = Q[j][0] - ax, ey = Q[j][1] - ay, l = Math.hypot(ex, ey) || 1;
         let worst = 0, wk = -1;
         for (let k = i + 1; k < j; k++) { const d = Math.abs((Q[k][0] - ax) * ey - (Q[k][1] - ay) * ex) / l + Math.abs(Q[k][2] - (Q[i][2] + (Q[j][2] - Q[i][2]) * (k - i) / (j - i))) * 2; if (d > worst) { worst = d; wk = k; } }
-        if (worst < 0.2) continue;
+        // (and only where the straight line left can be walked: within 0.2 m of the laid line is not on the floor where the
+        // line runs along a wall, and the points left out of a stretch of 25 m by a building's corner cut 2.9 m through it,
+        // the way to Haru and Mr Tanaka at the start of the walk, issue 325)
+        if (worst < 0.2 && (j - i > 60 ? false : walks(Q[i], Q[j]))) continue;
+        if (worst < 0.2) wk = (i + j) >> 1;
         keep[wk] = 1; st.push([i, wk], [wk, j]);
       }
       const out = Q.filter((q, k) => keep[k]);

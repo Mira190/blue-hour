@@ -387,7 +387,7 @@ else
       web/game/aerial.js|web/game/chute.js|tools/air_play.js) static=1; [ "${f#web}" != "$f" ] && page; add air ;;
       web/game/vehicles.js) static=1; page; add air ;;   # (the helicopter flown, and carried by a course's wind)
       web/game/junctions.js|web/game/trips.js|web/game/rides.js|web/game/pilot.js|web/game/autopilot.js|cities/$MAP/road_plan.json|cities/$MAP/road_measured.json|cities/$MAP/roads_osm.json|pipeline/road_plan.py|cities/$MAP/rail.py|cities/$MAP/road_surface.json|cities/$MAP/bus_lines.json|pipeline/road_width.py|pipeline/footway_clear.py|pipeline/road_survey.py|pipeline/bus_lines.py|pipeline/bus_ways.py|pipeline/road_routes.py) static=1; [ "${f#web}" != "$f" ] && page; add roads; [ "$f" = web/game/rides.js ] && add pursuit ;;   # (the road plan and what drives by it; the rides' driver drives the pursued)
-      web/game/companion.js|web/game/route.js|web/game/story.js|tools/guide_way.js|tools/guide_own.js|tools/guide_body.js|web/assets/animals/*) static=1; [ "${f#tools}" = "$f" ] && page; add guide; [ "$f" = web/game/story.js ] && add launch ;;   # (the guide, the ways, the marks; the story's save)
+      web/game/companion.js|web/game/route.js|tools/route_check.js|web/game/story.js|tools/guide_way.js|tools/guide_own.js|tools/guide_body.js|web/assets/animals/*) static=1; [ "${f#tools}" = "$f" ] && page; add guide; [ "$f" = web/game/story.js ] && add launch ;;   # (the guide, the ways, the marks; the story's save)
       # The people's models, their clips and their index, behind their contract (contracts/people.json, held by
       # tools/people_contract.py with the static checks): a model or a whole set replaced by one that gives what the page
       # asks of it is loaded, looked at and weighed, and the story is not played, whatever its nodes are called
@@ -749,6 +749,11 @@ guide_ways() {   # <log name> <what a pass says>
 run_guide2() {
   if CHROME_LOG="$OUT/guide-body-chrome.log" timeout 1800 $X node tools/guide_body.js "$OUT/guide-body" 800x500 >"$OUT/guide-body.log" 2>&1; then echo "ok   guide  $(grep -c '^ok' "$OUT/guide-body.log") ways of meeting him (sitting, at heel, leading, against a wall): his model never in the player, measured by its own vertices"
   else echo "FAIL guide  body: $(why "$OUT/guide-body.log")   (see $OUT/guide-body.log)"; fi
+  # (and the ways the guide plans, as a walker can walk them: from the walk's start to everyone and between random places on
+  # the footways, no stretch through a wall; the flights clear, the drives with room for the car, tools/route_check.js. A
+  # way eased off the walls cut 2.9 m through a building's corner, issue 325)
+  if timeout 1200 $X node tools/route_check.js "$MAP" "$OUT/route-check" >"$OUT/route-check.log" 2>&1; then echo "ok   guide  the ways planned: $(grep '^on foot:' "$OUT/route-check.log" | cut -c10-140)"
+  else echo "FAIL guide  the ways planned: $(grep '^FAIL\|^page:' "$OUT/route-check.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/route-check.log)"; fi
 }
 run_walk() { walk_on 800x500 390x844; }   # the walk's way in and out on the street, on a small desktop page (and the last card's fresh page) and a phone's, by touch
 # (the desktop's page in two halves, a runner each since issue 192 made the whole near its cap: tools/walk_play.js WALK_PART)
