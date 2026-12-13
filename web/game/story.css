@@ -2149,6 +2149,11 @@ html.bh-leave #g-menu { pointer-events: none; }
    (opened with .on), the end's card and the credits; the roll's tally, a print still fading and the end's list showed
    through them, and the walk's Say hello stood over the end's card */
 .game-stage:is(:has(> :is(#g-menu, #g-book, #g-fit, #g-credits):not([hidden])), :has(> :is(#g-story-album, #g-story-log, #g-story-end).on)) > :not(#game-gl, #g-menu, #g-book, #g-fit, #g-credits, #g-story-album, #g-story-log, #g-story-end, #g-title, .g-toasts) { visibility: hidden !important; }
+/* (sheets over sheets: the one on top has the screen, in the order they open over each other, the end's card, the roll,
+   the log, the credits. The end's words showed through the credits once the end was a sheet) */
+.game-stage:has(> #g-story-album.on) > #g-story-end,
+.game-stage:has(> #g-story-log.on) > :is(#g-story-end, #g-story-album),
+.game-stage:has(> #g-credits:not([hidden])) > :is(#g-story-end, #g-story-album, #g-story-log) { visibility: hidden !important; }
 .g-fit { --fa: var(--amber, #ffcf8a); --fp: var(--paper, #f4efe6); position: absolute; z-index: 40; top: 0; right: 0; bottom: 0; width: min(440px, 40vw);
   display: grid; align-content: start; gap: 20px; padding: max(5vh, 28px) max(3vw, 24px, env(safe-area-inset-right, 0px)) max(4vh, 24px) clamp(28px, 3vw, 48px);
   overflow: auto; overscroll-behavior: contain; color: var(--fp);
