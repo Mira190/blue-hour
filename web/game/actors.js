@@ -1344,6 +1344,25 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // neighbouring gate's. Before, every walker of a gate was sent to one point drawn in towards the stripes' line
     // (spotAt below, its depth in a road shrinking to the same spot behind the kerb), and twenty stood there in a heap
     // a few metres across with the paving round them empty (Hachiko's corner under the viaduct, tools/crowd_spread.js).
+    // Two of one body side by side is not a crowd: the crowd is cast once (people.js crowdRenderer, a few dozen bodies over
+    // its hundreds), and any two of one body who walk the same way meet. At a kerb they stood shoulder to shoulder, the same
+    // face and ponytail in two colours (issue 321, far-band's and hero-albedo's sheets at dusk). So a place within TWIN_R of
+    // where someone of one's own body stands, at this kerb or the next or on the square, is not free (slotFree: a kerb's places and the square's alike): another free place is
+    // nearly always there, and with none the wait goes on as before (tools/kerb_twins.js). Shoulder to shoulder, 1.5 m, and
+    // not the few metres the issue asked: on a desktop the crowd has twelve bodies and some three hundred wait round the
+    // crossing at dusk, a person a square metre, so any three metres hold two of one body; of the five or six beside
+    // each, twelve bodies leave room for none to be one's own
+    const TWIN_R = 1.5;
+    function twinNear(q, x, y) {
+      const k = q.look && q.look.character;
+      if (!k) return false;
+      for (let i = 0; i < api.active; i++) {
+        const o = P[i], t = o.T;
+        if (o === q || !t || !o.pz || !o.look || o.look.character !== k || (o.ph !== 'wait' && o.ph !== 'stroll' && o.ph !== 'linger')) continue;
+        if (Math.abs(t.x - x) < TWIN_R && Math.abs(t.y - y) < TWIN_R && Math.hypot(t.x - x, t.y - y) < TWIN_R) return true;
+      }
+      return false;
+    }
     const SLOT = 0.9;
     function slotFree(q, x, y, r = SLOT) {
       if (keepRoom(x, y, r) < r) return false; // (nor on one of those not of the crowd: a pace past the room each needs)
@@ -1363,7 +1382,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         else if (q && (q.umbW > 0 || o.umbW > 0)) rr = Math.max(rr, Math.max(q.umbW || 0, o.umbW || 0) + HEAD_CLEAR); // (one under an umbrella: the other's head out from under it, issue 238)
         if (Math.abs(ex) < rr && Math.abs(ey) < rr && ex * ex + ey * ey < rr * rr) return false;
       }
-      return true;
+      return !twinNear(q, x, y);
     }
     // a place to stand a while on the paving behind a landmark crossing's kerbs, 4 to 16 m back and 9 either side of
     // its crosswalk, as Hachiko's square is used: the city's meeting place, people waiting for a friend, on the phone,
