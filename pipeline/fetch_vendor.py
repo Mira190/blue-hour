@@ -94,6 +94,16 @@ PATCHES = [
      "n.pixelStorei(e.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!1),n.pixelStorei(e.UNPACK_COLORSPACE_CONVERSION_WEBGL,e.NONE));"
      "n.pixelStorei(e.UNPACK_ALIGNMENT,o.unpackAlignment);let t=h(o.image,!1,a.maxTextureSize)",
      "an ImageBitmap made smaller than the texture cap is sent with the flags an ImageBitmap is (issue 68)"),
+    # A program's first use (WebGLProgram getUniforms) read its program log and both shaders' logs, and only then asked
+    # whether it had linked. Each read is a round trip that waits for the GPU process to have done everything queued before
+    # it, and while a load compiles, that is the compiles: 1.4 s of a phone's 12 s warm-up at a CPU four times slower
+    # (tools/warm_profile.js, December 2026). It asks whether it linked first, and reads the logs only when it did not:
+    # a failure is told as before (glcare.js onShaderError, its ladder), a link that succeeded with a warning in its log is
+    # no longer printed.
+    ("three.module.min.js",
+     'const n=a.getProgramInfoLog(_)||"",r=a.getShaderInfoLog(T)||"",i=a.getShaderInfoLog(M)||"",o=n.trim(),s=r.trim(),l=i.trim();let c=!0,d=!0;if(!1===a.getProgramParameter(_,a.LINK_STATUS))',
+     'const L=a.getProgramParameter(_,a.LINK_STATUS),n=!1===L?a.getProgramInfoLog(_)||"":"",r=!1===L?a.getShaderInfoLog(T)||"":"",i=!1===L?a.getShaderInfoLog(M)||"":"",o=n.trim(),s=r.trim(),l=i.trim();let c=!0,d=!0;if(!1===L)',
+     "a program's logs read only when it did not link: three round trips a program less on its first use"),
 ]
 
 
@@ -102,6 +112,8 @@ def patch(name, data):
     for f, old, new, why in PATCHES:
         if f != name:
             continue
+        if data.count(new.encode()) == 1 and old.encode() not in data:
+            continue  # (made already: --patch adds a new fix to a file that has the others)
         n = data.count(old.encode())
         if n != 1:
             sys.exit(f"FAIL {f}: the text to fix occurs {n} times ({why}): three.js has changed, see PATCHES")
