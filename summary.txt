@@ -1,0 +1,5 @@
+result: cancelled
+run: https://github.com/Mira190/blue-hour/actions/runs/49049981030
+targets: static roads
+FAIL static   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/49049981030)
+FAIL roads   (the shard left no result: see https://github.com/Mira190/blue-hour/actions/runs/49049981030)
