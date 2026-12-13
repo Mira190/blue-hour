@@ -94,6 +94,7 @@ const ok = m => console.log(`ok   ${m}`);
     // the walk set out from the menu's mark: the crane down to the shoulder takes over without a jump
     if (touch) await p.touchscreen.tap(size.width / 2, size.height / 2); else await p.keyboard.press('Space');
     await until(() => window.__game.flyover.marks.mark.k > 0.995, null, 300000);
+    // (a first visit's way in, the office's call and all, as a player has it: walk-intro: played)
     await open('#gt-walk-go');
     await until(() => { const s = document.getElementById('gt-walk-set'); return s && s.offsetParent; }, null, 30000);
     await record();

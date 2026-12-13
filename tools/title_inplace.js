@@ -59,6 +59,7 @@ const [,, out = '/tmp/title-inplace', size = '390x844', N = '6'] = process.argv;
   });
   await p.addInitScript(() => { try { if (sessionStorage.getItem('ti-seeded')) return; sessionStorage.setItem('ti-seeded', '1'); localStorage.setItem('bh-player', 'W'); localStorage.removeItem('bh-walk-talk'); localStorage.setItem('bh-story-late', JSON.stringify({ fi: 2, left: 5, prints: [0, 1].map(i => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } });
   // the walk's way in on the title: Continue the walk is one press (walk.js goOn); a new walk opens the step, then Set out
+  // (a first visit's way in, the office's call and all, as a player has it: walk-intro: played)
   const walkIn = async () => { await tap('#gt-walk-go'); await p.waitForTimeout(800); if (await p.evaluate(() => { const s = document.getElementById('gt-walk'); return !!s && !s.hidden && !document.getElementById('g-title').hidden; })) await tap('#gt-walk-set'); };
   const tap = async sel => { const r = await p.locator(sel).first().boundingBox(); if (!r) return fail(`${sel}: not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
   const titleUp = () => p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden && t.dataset.screen === 'menu' && getComputedStyle(t).visibility !== 'hidden'; }, null, { timeout: 900000, polling: 50 });

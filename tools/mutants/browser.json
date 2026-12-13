@@ -445,6 +445,23 @@
   ]
  },
  {
+  "name": "walk.pause_two",
+  "check": "walk",
+  "part": "walk2",
+  "why": "the street's menu button opens the pause on its second press only: the pause from the street is one press (docs/UX.md); held by tools/ux_flow.js, whose press waits for the button to be on top where it is pressed (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "    menuBtn.addEventListener('click', e => { e.stopPropagation(); if (ctx.menu) ctx.menu(); });",
+    "new": "    menuBtn.addEventListener('click', e => { e.stopPropagation(); if (ctx.menu && (menuBtn.n = (menuBtn.n || 0) + 1) > 1) ctx.menu(); });"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "SCREENS=touch xvfb-run -a node tools/ux_flow.js /tmp/ux-mutant",
+  "expect": "pause: not open after"
+ },
+ {
   "name": "guide.float",
   "check": "guide",
   "part": "guide4",
@@ -906,6 +923,21 @@
   "timeout": 1500,
   "run": "TITLE_MAX=55 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
   "expect": "a phone's title took"
+ },
+ {
+  "name": "mem.title_tiles",
+  "check": "mem",
+  "why": "the crowd asks each footway it is placed on of its walls instead of reading the baked list of those shut: the fine cells of every footway in its reach laid behind a phone's title, 0.8 s of its warm-up (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  if (crowd.shutFrom) crowd.shutFrom(bakeIn('shut', () => crowd.shutAll()));",
+    "new": "  void bakeIn;"
+   }
+  ],
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/title_path.js",
+  "expect": "footways walked against the walls before"
  },
  {
   "name": "ride5.held_press",

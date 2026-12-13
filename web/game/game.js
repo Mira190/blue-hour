@@ -175,6 +175,10 @@ window.OpenEarthGame = async function game(cityId) {
     if (due && !asked) localStorage.removeItem('bh-gl-trace');
     if (due && window.OEGLCare && OEGLCare.trace) glLoad = OEGLCare.trace(renderer.getContext());
   } catch (e) { /* storage blocked */ }
+  // (every extension three asks of the context, asked now while the context has nothing queued: three asks some of them
+  // first when it builds its first program's parameters, and the first getExtension then waits for the GPU to finish all
+  // the uploads before it, a second of the build on a phone's profile. It keeps what it is given, so this is the only ask)
+  { const ext = renderer.extensions; ['WEBGL_multi_draw', 'KHR_parallel_shader_compile', 'EXT_clip_control', 'WEBGL_clip_cull_distance', 'EXT_texture_filter_anisotropic', 'EXT_color_buffer_float', 'EXT_color_buffer_half_float', 'OES_texture_float_linear', 'WEBGL_multisampled_render_to_texture'].forEach(n => ext.has(n)); }
   const BASE_FOV = 55, camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.3, 40000);
   const TRUNK_SHARE = 0.3; // (a trunk or a post between the chase lens and you that would cover more of the frame's width than this is come in front of: #233)
   // The frame-time governor (quality.js): how much of the canvas's resolution the scene is drawn at, and how much
@@ -249,7 +253,7 @@ window.OpenEarthGame = async function game(cityId) {
   // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
   // BAKE_V (bumped when what the set-up means by them changes); tools/check.sh fails on a bake stale against the packs, and
   // compares one with the page computing. ?bake=1: computed, and put on window.__bake (the tool's), ?bake=off: computed
-  const BAKE_V = 4, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
+  const BAKE_V = 5, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
   const bakeP = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
     : fetch(D.PACKS + 'setup.bin').then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
   let bakeMs = 0;
@@ -298,6 +302,7 @@ window.OpenEarthGame = async function game(cityId) {
   let lateWarm = null; const lateState = {}; // (what the title compiles of the things made after Play: their spares, below; tools/first_use.js waits on it)
   let firstFrame = null;
   const firstFramed = new Promise(r => { firstFrame = r; });
+  let titledNow = null; const titled = new Promise(r => { titledNow = r; }); // (the title shown over the street: its press can be made)
   // a model that comes late, its vertex buffers sent in slices before its first draw (world.js uploadBuffers, as the
   // loader sends the city's): while they go, its meshes are on a layer of their own (30), seen by that pass alone and
   // not by the frames between the slices, and then put back as they were (a hero level: hero.js)
@@ -1644,6 +1649,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const crowd = OEActors.crowd(world, crowdNet, U, crowdPool, CR.radius_m || 450, lib && (P => (crowdDraw = OEPeople.crowdRenderer(world, lib, U, P, { near: touch ? 10 : QC.name === 'high' ? 24 : 14, bigCap: touch ? 16 : QC.name === 'high' ? 40 : 28, stillNear: touch ? 24 : 40, stillCap: touch ? 48 : 80, style: CR.style, camera, inPlay: () => playing, real: realCast(), realHeight: CR.height, ...(QC.lean ? { coarseM: 24, farM: 260 } : {}) }))),
     { benches: lib ? benches : null, ground: lineGround, wall: (x, y, z) => nav.solid(x, y, z, 0.2) || (wellAt && wellAt(x, y)) /* (none at the planned area's edge: the crowd walks on past it, as the traffic drives on: bounds.js) */, posts,
       clear: wellAt ? (x, y, z) => nav.room(x, y, z, 0.3) && !wellAt(x, y) : (x, y, z) => nav.room(x, y, z, 0.3), eye: camera, shut: wellAt, sight: (x, y, z) => nav.solid(x, y, z, 0.2), solidR: (x, y, z, r) => nav.solid(x, y, z, r) }); // (a shut well is a wall to the crowd: nobody cuts across its mouth)
+  // (which footways are shut, baked: asked of each line the first time a walker was placed on it, it laid the fine cells of
+  // every footway in the crowd's reach behind the title, 0.8 s of a phone's warm-up: tools/warm_profile.js)
+  if (crowd.shutFrom) crowd.shutFrom(bakeIn('shut', () => crowd.shutAll()));
   // the side of the road the city keeps to: game.keep, its trams', or the country's rule
   const KEEP = G.keep || (/^(Australia|Japan|United Kingdom|Ireland|New Zealand|Singapore|Malaysia|Indonesia|Thailand|India|South Africa)$/.test(CITY.country)
     || /^(Hong Kong|Macau)/.test(CITY.name) ? 'left' : 'right');
@@ -1712,7 +1720,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       fit[i] = k === 0 ? 9 : k < R.length ? R[k] / 0.8 : 0; // (as a vehicle's half-width: most of it, 0.8, must have room)
     } }); }
   bakeMs += performance.now() - tSweep;
-  if (bakeOut) { bakeOut.v.one = oneIdx; bakeOut.v.fit = Array.from(roadNet.fit); bakeOut.ms = bakeMs; bakeOut.done = true; }
+  if (bakeOut) { bakeOut.v.one = oneIdx; bakeOut.v.fit = Array.from(roadNet.fit); } // (done once the people's places are baked too, below)
   console.info(`set-up's fixed work: ${Math.round(bakeMs)} ms, ${BK ? 'from the bake' : 'computed'}`);
   junctions.build(world, { style: Object.assign({ country: CITY.country }, G.signals || {}), ground: lineGround, eye: camera, clear: (x, y, z, r) => roadsNow.kerbside(x, y, z, r, 6, true) });
   nav.placing(false); // (the set-up laid: from here what is stood on is what is drawn, nav.js placing, which starts on)
@@ -1842,9 +1850,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // where someone stands at (at): on the ground, or a strip or roof below 200 m (not up on a viaduct passing over), or
   // at the height given; off a bank sloping into the water, out of the road (and the room a car pulls in to at the
   // kerb), clear of the lamp posts, trunks and benches, and not on someone else's toes (self: the one moving)
-  function npcSpot(n, at, self = null) {
+  function npcSpot(n, at, self = null, list = npcs) {
     const others = q => q !== self && Math.hypot(q.x - at[0], q.y - at[1]) < 40;
-    const near = npcs.filter(others);
+    const near = list.filter(others);
     let f = nav.floorAt(at[0], at[1], at[2] != null ? at[2] + 1 : Math.max(200, nav.terrain(at[0], at[1]) + 1));
     if (f && f.kind === 'deck' && at[2] == null) f = nav.floorAt(at[0], at[1], nav.terrain(at[0], at[1]) + 1);
     const z0 = f ? f.z : Math.max(0, nav.terrain(at[0], at[1]));
@@ -1866,7 +1874,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (n.post) posts.move(n.post, n.x, n.y, n.z);
     return true;
   }
-  for (const n of G.npcs) {
+  // (where each stands on a fresh page, baked: each spot asked for the floor under it and laid the walking surface's fine cells
+  // there, 0.7 s of a phone's build, tools/warm_profile.js. In order, each clear of those placed before it; the posts the
+  // ones before put up are inside the 1.2 m that clear keeps from them already, so the spots alone are the same)
+  const homes = bakeIn('npcs', () => { const put = []; return G.npcs.map(n => { const p = (n.sit || n.stand) && n.at[2] != null ? { x: n.at[0], y: n.at[1], z: n.at[2] } : npcSpot(n, n.at, null, put); put.push({ x: p.x, y: p.y }); return [p.x, p.y, p.z]; }); });
+  if (bakeOut) { bakeOut.ms = bakeMs; bakeOut.done = true; }
+  for (const [ni, n] of G.npcs.entries()) {
     const rig = awaited(n.look) ? pendingRig() : makeRig(npcLook(n));
     world.add(rig.root);
     // on the ground, or a strip or roof below 200 m (not up on a viaduct passing over), or at the height given;
@@ -1874,7 +1887,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // of the lamp posts, trunks and benches, and not on someone else's toes
     // seated (game.json npcs[].sit, at a restaurant's table or in a pew: at its place exactly, the chair's seat over
     // the root, facing sit.face), else stood where there is room
-    const p = (n.sit || n.stand) && n.at[2] != null ? { x: n.at[0], y: n.at[1], z: n.at[2] } /* ("stand": on their feet at that place exactly, facing stand.face: behind a bar, on a stage) */ : npcSpot(n, n.at);
+    const p = { x: homes[ni][0], y: homes[ni][1], z: homes[ni][2] }; // (seated or "stand" at n.at exactly: on their feet at that place, facing stand.face: behind a bar, on a stage; else npcSpot)
     const o = Object.assign({}, n, { rig, x: p.x, y: p.y, z: p.z, h: (n.sit || n.stand || {}).face ? Math.atan2((n.sit || n.stand).face[0], (n.sit || n.stand).face[1]) : hash(n.id) % 628 / 100, pitch: 150 + hash(n.id) % 170, color: n.look.top || n.look.shirt, eyes: new THREE.Vector3(),
       marker: OEActors.sprite('!', { bg: '#e0a21a', fg: '#1b1b1b', font: '900 44px "Public Sans", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif' }) });
     o.marker.scale.multiplyScalar(1.4);
@@ -3524,7 +3537,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
 
   // ------------------------------------------------------------ the route to go (route.js): routeline.js (cut out by tools/cut.js)
-  const { guide, updateRoute, wayOnFoot } = OEGameRouteLine({ get fares() { return fares; }, get firstFramed() { return firstFramed; }, get G() { return G; }, get H() { return H; }, get driveTo() { return driveTo; }, get gold() { return gold; }, get groundZ() { return groundZ; }, get heli() { return heli; }, get keepSign() { return keepSign; }, get myCar() { return myCar; }, set myCar(v) { myCar = v; }, get nav() { return nav; }, get npcs() { return npcs; }, get pilot() { return pilot; }, set pilot(v) { pilot = v; }, get player() { return player; }, get ride() { return ride; }, set ride(v) { ride = v; }, get roadNet() { return roadNet; }, get roads() { return roads; }, get rq() { return rq; }, get stepOf() { return stepOf; }, get story() { return story; }, get waypoint() { return waypoint; }, set waypoint(v) { waypoint = v; }, get ways() { return ways; }, get wharfById() { return wharfById; } });
+  const { guide, updateRoute, wayOnFoot } = OEGameRouteLine({ get fares() { return fares; }, get firstFramed() { return firstFramed; }, get titled() { return titled; }, get G() { return G; }, get H() { return H; }, get driveTo() { return driveTo; }, get gold() { return gold; }, get groundZ() { return groundZ; }, get heli() { return heli; }, get keepSign() { return keepSign; }, get myCar() { return myCar; }, set myCar(v) { myCar = v; }, get nav() { return nav; }, get npcs() { return npcs; }, get pilot() { return pilot; }, set pilot(v) { pilot = v; }, get player() { return player; }, get ride() { return ride; }, set ride(v) { ride = v; }, get roadNet() { return roadNet; }, get roads() { return roads; }, get rq() { return rq; }, get stepOf() { return stepOf; }, get story() { return story; }, get waypoint() { return waypoint; }, set waypoint(v) { waypoint = v; }, get ways() { return ways; }, get wharfById() { return wharfById; } });
 
   // ------------------------------------------------------------ input
   const keys = new Set();
@@ -4603,7 +4616,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (flew) fromFlyover();
     if (lib && !lib.warm) { lib.setWarm(warmFor); if (lib.warmPalette) lib.warmPalette(); } // (as the loader's compile is done, below: the characters that come from now on are warmed before they are shown, people.js)
     setTimeout(afterPlayable, reduced ? 0 : 700); // (once the loader has faded)
-    preTitle = false;
+    preTitle = false; titledNow();
     if (story) story.dress(); // (the title stands over the evening its first episode is set in)
     titleSky = weather ? weather.state.mode : null; // (and under its own sky: put back as the title is come back to, putAway)
     titleScreen('press'); // (the title opens on its press: the street and the name; titleScreen)
