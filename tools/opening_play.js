@@ -122,7 +122,7 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
     const sd0 = (await S()).wt, wd0 = Date.now(); // (until the name has fallen: 45 s of the game's clock, past its 20 s at the latest; wall-clock: a hang guard)
     for (let i = 0; ; i++) { q = await S(); if (q.wt - sd0 > 45 || Date.now() - wd0 > 900000) break; if (q.dlg && /dropped off the line/.test(q.text)) said = true; const c = await card(); if ((await p.evaluate(() => window.__drops.length))) { await p.waitForTimeout(600); await snap('6b-title-drop'); await p.evaluate(() => { const e = document.getElementById('g-story-card'); if (e) delete e.dataset.held; }); break; } await p.waitForTimeout(250); }
     const D = await p.evaluate(() => window.__drops);
-    if (D.length !== 1 || !D[0].drop || D[0].fi !== 0 || D[0].phase !== 'after') fail(`after the first print the story's name did not fall once as the frame resolved (${JSON.stringify(D)})`);
+    if (D.length !== 1 || !D[0].drop || D[0].fi !== 0 || D[0].phase !== 'after') { fail(`after the first print the story's name did not fall once as the frame resolved (${JSON.stringify(D)})`); await b.close(); console.log(`${errors.length} failure(s)`); process.exit(1); } // (what follows waits on the name: not played on without it)
     else {
       if (D[0].line) fail('the story\'s name fell over a line still said');
       if (D[0].goal) fail('the story\'s name fell with the second frame\'s goal already up');
