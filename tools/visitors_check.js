@@ -25,6 +25,10 @@ const phone = !!process.env.PHONE;
     : await b.newContext({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 1 });
   if (phone) await keepArrays(ctx); // (the seated read on what a phone draws, not passed as unreadable: tools/keep_arrays.js)
   const p = await ctx.newPage();
+  // (the page's clock pinned to an evening: on the live clock the roof's visitors thinned with the night's hour, 9 of 9 at
+  // 01:20 in Tokyo, 3 at 02:45, none at 03:40, December 2026: a check that passes by the hour it is run. VISITORS_TIME
+  // sets another)
+  await require('./pin_clock').pinClock(p, 'shibuya', process.env.VISITORS_TIME || '19:30');
   // (a software renderer picks the low tier for itself, which keeps a phone's few: the desktop's tier on a desktop)
   await p.addInitScript(t => { try { localStorage.setItem('bh-onboard', JSON.stringify({ done: 1 })); localStorage.removeItem('bh-walk-sat'); localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, phone ? 'low' : 'high');
   const logs = [];
