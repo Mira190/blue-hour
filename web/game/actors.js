@@ -4185,6 +4185,24 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // from one junction's box over the whole piece to the next, where it had its turn there before it let go of the first
     // one's, and came into a one-lane piece at a second lane's place, 4.7 m off the road's line, its body over the kerb
     // and stood at the signal pole there: Shibuya's piece 4271 between junction 1978 and the Scramble, every cycle, #224
+    // how far across its box a car at (x, y) is on its movement's way: the share of the way behind it (0 at its arm's stop line,
+    // 1 at the far one), read off the way's own points (junctions.js wayOf: evenly spaced, the place across at each), near
+    // where it was (at, m; null: anywhere), so that a way that comes back on itself is read at the right pass. Summed from
+    // its speed instead, the count ran on while it stood (1.3 m in 27 s held in the Scramble's box), and a count lost part way
+    // (null for a step) began again at 0, the car put back at its way's start: on a runner one came out of the Scramble by its
+    // arm 2 1.6 m off its way with 20 m counted of some 40 crossed, box_way. Null with no way for its lane
+    function acrossOf(E, ln, x, y, at, len) {
+      const li = E.lanes ? E.lanes.indexOf(ln) : 0, W = li >= 0 && E.ways ? E.ways[li] || E.way : E.way;
+      if (!W || W.length < 4) return null;
+      const n = W.length / 2 - 1, k0 = at == null ? 0 : Math.max(0, Math.floor((at / Math.max(1, len) - 0.25) * n)), k1 = at == null ? n : Math.min(n, Math.ceil((at / Math.max(1, len) + 0.25) * n));
+      let best = Infinity, f = null;
+      for (let k = k0; k < k1; k++) {
+        const ax = W[2 * k], ay = W[2 * k + 1], ux = W[2 * k + 2] - ax, uy = W[2 * k + 3] - ay, uu = ux * ux + uy * uy || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * ux + (y - ay) * uy) / uu)), d = Math.hypot(ax + ux * t - x, ay + uy * t - y);
+        if (d < best) { best = d; f = (k + t) / n; }
+      }
+      return f;
+    }
     function inBoxOf(mv, line, s) {
       if (JN.inner(line)) return true;
       for (const q of [mv.a, mv.e && mv.e.m]) if (q && q.line === line) { const d = q.end ? net.L[line].len - s : s; return d < (q.back || 0) + 1; }
@@ -5192,7 +5210,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           // part way was counted back from the start of its way and came out of junction 1995 1.8 m off it)
           const A = c.mv.a, E = c.mv.e, la = net.L[A.line];
           if (line === A.line && dir === (A.end ? 1 : -1)) c.boxD = A.back - (A.end ? la.len - s : s);
-          else c.boxD = (c.boxD ?? 0) + Math.abs(c.v) * dt;
+          else { const f = acrossOf(E, c.ln || 0, c.x, c.y, c.boxD, JN.wayLen(A, E)); c.boxD = (f != null ? f * JN.wayLen(A, E) : c.boxD ?? 0) + Math.abs(c.v) * dt; }
           wayLo = JN.wayOff(A, E, c.ln || 0, Math.min(1, Math.max(0, c.boxD / Math.max(1, JN.wayLen(A, E))))) - LANE * side;
         }
         else c.boxD = null;

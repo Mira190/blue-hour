@@ -808,6 +808,22 @@
   "expect": "the build stood [0-9.]+ s on a download"
  },
  {
+  "name": "roads.walk_crawl",
+  "check": "roads",
+  "why": "a car's count across a box summed from its speed again: lost part way it begins at 0, and the car is put back at its way's start, 1.6 m off its way out of the Scramble by arm 2 on a runner (walk_crawl, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "const f = acrossOf(E, c.ln || 0, c.x, c.y, c.boxD, JN.wayLen(A, E));",
+    "new": "const f = null;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "MV='3>2' xvfb-run -a node tools/walk_crawl.js 801 2",
+  "expect": "FAIL 801 3>2, its count across lost"
+ },
+ {
   "name": "roads.box_full",
   "check": "roads",
   "why": "no room asked of a way out at the stop line: cars let into 800's box with the 7.6 m before 803's red full stand in it, the gridlock family (box_full, December 2026)",

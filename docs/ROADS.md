@@ -1031,6 +1031,21 @@ apart): main 4.4% of car-steps over 0.5 m off, the farthest 1.8 m (1995's 3>1, 1
 It is in the `roads` check (2% and 1.2 m at most). The widening of `driven()` at one-way mouths (branch `pole-hold`) is
 not needed for this. `tools/mv_trace.js` follows one movement's cars step by step across their box.
 
+Then box_way failed once on a runner (train-3, December 2026), and never in 12 plays here of main and of the train: a car
+out of the Scramble by arm 2 (3>2) 1.6 m off its way, with 20 m counted across (`c.boxD`) where it had crossed some 40, its
+place across still the way's start (lo 0). Its reason was "walk", caught in the box as the walk came on, so
+`tools/walk_crawl.js` stages that: a car part way across the Scramble's box on each movement, and the walk put on there
+and then. Every movement crawls out on its way, 0.3 m off at most. The crawl was not the fault; the count was. `c.boxD`
+was summed from the car's speed. It ran on while the car stood, 1.3 m in 27 s held in the box, and lost part way (null
+for a step) it began again at 0. On the arm's own piece the count is read again from where the car stands, so a loss
+there heals; on the exit's piece, still in the box, the car is put back at its way's start and eased across the
+rest of the way that much behind. Staged once on the exit's piece, with the walk on, main's car was 1.77 m off at the
+same place as the runner's. The count is now read off the way's own points from where the car is (`acrossOf`, near
+where it was, so a way that comes back on itself is read at the right pass), plus this step's travel. The staged loss is
+0.17 m off. What lost the count on the runner was not seen; read from where the car is, any loss is made good at the
+next step. walk_crawl is in the roads check, each movement once with the count kept and once lost; its counterexample
+`roads.walk_crawl` sums the count again.
+
 **The line and the stop line by 109 (251).** The street from the north to 109's fork (game.json piece 1664; the issue's
 1650 before the pieces were numbered again) had two faults, both from the survey's ground against the map's line:
 - the line ran 1.0 m from the surveyed east kerb with a building 1.7 m to its west. `pipeline/road_fit.py` moves a line

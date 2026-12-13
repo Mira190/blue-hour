@@ -778,6 +778,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (a car in a junction's box is on its movement's way, the way the junction keeps the other movements and the signal
   # poles out of: no more than 2% of car-steps in a box over 0.5 m off it, none over 1.2 m; tools/box_way.js, issue 285)
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/box_way.js 90 >"$OUT/roads-box.log" 2>&1; then ok=0; echo "FAIL roads  a car off its way across a box: $(grep 'in a box\|pageerror' "$OUT/roads-box.log" | head -2 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-box.log)"; fi
+  # (a car caught in the Scramble's box as its walk comes on crawls out on its own way, and keeps to it with its count across
+  # lost part way: box_way's 801 3>2 1.6 m off on a runner, tools/walk_crawl.js)
+  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/walk_crawl.js 801 >"$OUT/roads-walk.log" 2>&1; then ok=0; echo "FAIL roads  a car caught by the walk off its way: $(grep '^FAIL\|pageerror' "$OUT/roads-walk.log" | head -2 | cut -c1-170 | paste -sd ' ')"; fi
   # (a walker of the Scramble's crowd caught in its lane as the cars' green begins is off the carriageway within 25 s, each
   # in-arm in turn: the staged case of a count that came and went at random, tools/stray_clear.js)
   if ! GAME_TIME=${GAME_TIME:-17:57} TRACE=1 timeout 1200 $X node tools/stray_clear.js >"$OUT/roads-stray.log" 2>&1; then ok=0; echo "FAIL roads  a stray in the Scramble's road: $(grep '^FAIL\|pageerror' "$OUT/roads-stray.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-stray.log)"; fi
