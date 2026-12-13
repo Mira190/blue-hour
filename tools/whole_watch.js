@@ -76,7 +76,10 @@ function wholeWatch() {
       if (sc !== world || !object) return draw.apply(this, arguments);
       const f = R.info.render.frame;
       if (f !== frame) { if (frame >= 0) close(); frame = f; S.frames++; }
-      const u = model(object), n0 = R.info.render.calls, r = draw.apply(this, arguments), drew = R.info.render.calls > n0;
+      // (and a part the gate drew ahead through a pixel's scissor, its pipeline made while the model waits, is held, not drawn:
+      // world.js gate predraw, counted in its n.pre)
+      const G = R.__gate && R.__gate.n, p0 = G ? G.pre || 0 : 0;
+      const u = model(object), n0 = R.info.render.calls, r = draw.apply(this, arguments), drew = R.info.render.calls > n0 && !(G && (G.pre || 0) > p0);
       // (a mesh with nothing to draw makes no draw call though nothing held it: a car's judge of its near and far meshes,
       // Car_*_lod, an empty geometry whose onBeforeRender chooses them, read as held while the rest of the car drew, and
       // the walk's check failed your car called in its first seconds as drawn in part, issue 289)

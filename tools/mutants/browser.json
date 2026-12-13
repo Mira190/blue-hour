@@ -896,5 +896,21 @@
    }
   ],
   "expect": "was not posed"
+ },
+ {
+  "name": "mem.late_model_whole",
+  "check": "mem",
+  "why": "a model that comes after Play let in whole in the first frame with nothing else new, however many new programs it holds: a car's eight in one frame, cap six (December 2026)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": " || (had >= HARD && fc.cap > 0) || (k > HARD && preWaits(u));",
+    "new": " || (had >= HARD && fc.cap > 0);"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "TIERS=high xvfb-run -a node tools/late_model.js",
+  "expect": "drew [0-9]+ programs new to the screen in one frame"
  }
 ]
