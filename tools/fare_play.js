@@ -113,7 +113,18 @@ const [,, out = '/tmp/fare-play', size = '1440x900', hour = 'night'] = process.a
     // (asked again along the taxi's way, nobody may be there to hail it: then nobody does, as on any street, and the
     // fare is played from a new 'near' hail. The replacement, when there is one, is what the steps below judge)
     let againNone = false;
-    if (drifted && rehails && !F.hailer) { againNone = F.state.why; await nearHail(false); }
+    // (and a 'near' hail from where the drift left the taxi can find nobody at a kerb within reach, on a thin street at
+    // night: on main's runner at 497, -1004, 14 people tried and none (December 2026). Then the taxi drives on, as the
+    // first hail's search does, two seconds of the game's time at a time, until someone is: the case is made, not waited for)
+    if (drifted && rehails && !F.hailer) {
+      againNone = F.state.why;
+      for (let i = 0; i < 30; i++) {
+        await nearHail(false); if (F.hailer) break;
+        g.pilotTo && g.pilotTo({ id: 'probe', name: 'probe', at: g.destinations(st.x, st.y).map(d => d.at)[0] || [st.x + 300, st.y] }, { quiet: true });
+        g.advance(2);
+        g.pilotOff && g.pilotOff();
+      }
+    }
     const hh = F.hailer;
     if (!hh) return { none: true, why: F.state.why, dropped: F.state.drop, car: [st.x, st.y, st.h] };
     const sa = seen && (seen.stand[0] - seen.car[0]) * Math.sin(seen.car[2]) + (seen.stand[1] - seen.car[1]) * Math.cos(seen.car[2]);
