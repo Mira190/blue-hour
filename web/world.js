@@ -1836,6 +1836,7 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     // the land past the frame, under its haze (farland.js); the sea over it is not drawn
     let far = null;
     const farData = await onWay(farLoad, 0.48);
+    try { performance.mark('oe:farland'); } catch (e) { /* no User Timing */ } // (the build's own pictures in: the boot's preload of the title's files starts here, index.html)
     if (farData) try {
       far = OEFarLand.create(farData, { frame: scene.worldFrame, ground: D.ground, small, PG, PHOTO_GRADE, holes: outHoles });
       world.add(far.mesh);
