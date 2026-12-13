@@ -513,6 +513,18 @@
   ]
  },
  {
+  "name": "static.walk_intro",
+  "check": "static/walk_intro",
+  "why": "a harness sets out on the walk in a fresh profile with the office's call left to ring on its own timer: furnish_play was offered nothing beside the lamp while the call was up (December 2026)",
+  "edits": [
+   {
+    "file": "tools/furnish_play.js",
+    "old": "localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1');",
+    "new": "localStorage.setItem('bh-onboard', '1');"
+   }
+  ]
+ },
+ {
   "name": "static.hero_albedo",
   "check": "static/hero_albedo",
   "why": "the crossings' paint tinted back to 0.92: 0.75 of the light back, and at dusk the bars glow peach under the street lamps against a blue street (issue 320)",

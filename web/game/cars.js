@@ -1882,6 +1882,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       const across = xGap < laneGap; // (what holds it up is a car at an angle to it, not one ahead in its lane)
       // and the people along its way (people: the crowd off the scramble, the NPCs, you on foot; game.js), as the traffic
       // brakes for them (actors.js 'person'): waited on, never crept into, however long it has been held
+      st.pv = Infinity; // (and the speed it may pass the people beside its way at, which people() leaves here: OEActors.passPerson)
       const pGap = dry || !people || !st.np ? Infinity : people(st.ps, st.np, LOOK_STEP, st, C);
       if (pGap < carGap) { carGap = pGap; still = false; queued = false; st.block = WALKER; }
       const forPerson = !!(st.block && st.block.walker);
@@ -1897,7 +1898,8 @@ if (uWeave > 0.0 && gl_FrontFacing) {
       if (end) want = Math.min(want, Math.sqrt(2 * 2.5 * Math.max(0, left - 0.4)));
       const gap = Math.min(carGap, line), w0 = want, room = gap < 2.8 || st.mirror ? 0 : (gap - 2.8) / WX.headway; // (a longer gap at any speed in the wet)
       if (room < want) want = room;
-      st.why = want < w0 ? `${line <= carGap ? 'the line' : 'gap'} ${gap.toFixed(1)} m` : `${w0.toFixed(1)} m/s ahead`; // what sets the speed (for the game check)
+      const byPass = st.pv < want; if (byPass) want = st.pv;
+      st.why = byPass ? `passing a person at ${want.toFixed(1)} m/s` : want < w0 ? `${line <= carGap ? 'the line' : 'gap'} ${gap.toFixed(1)} m` : `${w0.toFixed(1)} m/s ahead`; // what sets the speed (for the game check)
       // held up behind cars (never at the line: a red light is waited out) it counts the time while it
       // crawls, and keeps it until it is under way, since a car caught up with it turns round every few
       // seconds and the gap comes and goes
