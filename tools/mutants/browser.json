@@ -1220,5 +1220,31 @@
     "new": "return !r || r.car === car || (r.car.line !== line && r.car.berth !== line); };"
    }
   ]
+ },
+ {
+  "name": "budget.goto_floor",
+  "check": "budget",
+  "part": "budget1",
+  "why": "a beat's place reached by setting x and y alone, the height of the place before kept: the player under the paving there until the page eases them up, as many frames as a runner's slow page takes (budget1 on main's 023cd1a1, 107 frames at Hachiko's bed)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "PHONE": "1",
+   "DPR": "3",
+   "TIER": "low",
+   "FROM": "1",
+   "UPTO": "2",
+   "STILLS": "0",
+   "DRAW": "1000"
+  },
+  "run": "xvfb-run -a node tools/story_play.js /tmp/goto-mutant 390x844",
+  "expect": "goTo put you",
+  "edits": [
+   {
+    "file": "tools/story_play.js",
+    "old": "else if (g.nav && g.nav.floorAt) { const f = g.nav.floorAt(pl.x, pl.y, Math.max(pl.z, g.nav.terrain(pl.x, pl.y)) + 0.5); if (f) pl.z = f.z; } pl.h = Math.atan2(-dx, -dy);",
+    "new": "pl.h = Math.atan2(-dx, -dy);"
+   }
+  ]
  }
 ]
