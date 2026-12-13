@@ -807,6 +807,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (a bus put in a lane that does not go its line's way keeps to its line: it crosses and waits, never takes its lane's
   # way off it; the kerb lane up to junction 813 at Mark City's south end, main's run 1950; tools/bus_lane_hold.js)
   if ! timeout 900 $X node tools/bus_lane_hold.js "$MAP" 3 >"$OUT/roads-buslane.log" 2>&1; then ok=0; echo "FAIL roads  a bus off its line for its lane: $(grep '^FAIL\|pageerror' "$OUT/roads-buslane.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-buslane.log)"; fi
+  # (the west exit's bus pool: buses lay over in its berths, inside its paint, one a berth, and come out by its mouth; the
+  # pool not empty when a player comes to it from the Scramble. pipeline/bus_ways.py berths, tools/berth_play.js)
+  if ! GAME_TIME=17:20 timeout 1200 $X node tools/berth_play.js "$MAP" 6 >"$OUT/roads-berth.log" 2>&1; then ok=0; echo "FAIL roads  the bus pool's berths: $(grep '^FAIL\|pageerror' "$OUT/roads-berth.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-berth.log)"; fi
   # (the drives with the traffic running, as the clip and the game check are: a second run when one fails, and a failure
   # only where the same start fails both times; else FLAKY, which main lists under check-flaky. Issue 175: the autopilot
   # and a bus in Dogenzaka-shita's junction under the expressway can still stand each waiting on the other)

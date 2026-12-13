@@ -1,13 +1,13 @@
 {
  "note": "A city's road plan as pipeline/road_plan.py decided it (docs/ROADS.md): the report, and every end of the network that is not a junction.",
  "report": {
-  "pieces": 4911,
-  "km": 360.69,
-  "closed": 26,
-  "closed_km": 1.73,
+  "pieces": 4916,
+  "km": 360.74,
+  "closed": 27,
+  "closed_km": 1.78,
   "closed_why": {
    "the built model stands across it": 6,
-   "no car fits along it": 3,
+   "no car fits along it": 4,
    "your car cannot be driven along it (a drop or a step a car stops at: tools/car_edges.js)": 4,
    "no car fits between its walls: 4.7 m along most of it (a two-way street needs 5.5 m)": 1,
    "no car fits between its walls: 4.6 m along most of it (a two-way street needs 5.5 m)": 1,
@@ -17,16 +17,16 @@
    "a one-way street into a dead end: no car may leave it": 6,
    "leads only into a lane closed to cars": 2
   },
-  "quiet": 444,
-  "quiet_km": 29.22,
-  "bus": 1209,
-  "bus_km": 98.19,
-  "one_way": 1662,
+  "quiet": 455,
+  "quiet_km": 29.83,
+  "bus": 1214,
+  "bus_km": 98.24,
+  "one_way": 1667,
   "node_degrees": {
    "1": 555,
-   "2": 152,
+   "2": 154,
    "3": 2126,
-   "4": 582,
+   "4": 583,
    "5": 35,
    "6": 5
   },
@@ -57,10 +57,10 @@
    "4287": "a one-way street into a dead end: no car may leave it"
   },
   "survey": {
-   "matched": 4901,
-   "unmatched": 10,
-   "class_agrees": 4901,
-   "one_way_agrees": 4900,
+   "matched": 4904,
+   "unmatched": 12,
+   "class_agrees": 4904,
+   "one_way_agrees": 4903,
    "one_way_differs": [
     [
      4003,
@@ -74,7 +74,7 @@
    "source": "OpenStreetMap contributors (ODbL), the OSM API's map call, fetched 2026-11-21: highway ways open to cars, the ways of route=bus relations, amenity=taxi, barrier nodes on roads; lon/lat. GTFS shapes: 都営バス (東京都交通局), feed version 20261122_030832, CC BY 4.0, from the Public Transportation Open Data Center"
   },
   "bus_routes": 113,
-  "measured": "The game's own measure of its roads against the built model (tools/road_net_dump.js, 2026-11-27): the pieces it cuts at a wall, and those no car fits along; each by its ends in decimetres. Measured again, a piece still in the list is kept: one that has been opened is taken out by hand, or with FRESH=1.",
+  "measured": "The game's own measure of its roads against the built model (tools/road_net_dump.js, 2026-12-12): the pieces it cuts at a wall, and those no car fits along; each by its ends in decimetres. Measured again, a piece still in the list is kept: one that has been opened is taken out by hand, or with FRESH=1.",
   "one_way_from_osm": 9,
   "gaps_joined": 0,
   "joined_under_cover": 4,

@@ -4,8 +4,9 @@
   strands, issue 213) and again as the west terminal's loop (three strands): both were painted, and from the air the
   two read as a slack lasso of strands that met and crossed (December 2026). So no two files' paint overlaps.
 - The pool's outline is one line that does not cross itself, and each bay line through it lies inside it.
-- A curve is painted whole. paint() (cities/shibuya/hero.py) drops a piece under 0.3 m, and the rounding cut the pool's
-  north arc into pieces of a quarter of a metre: the arc was left out. So every chord a traced curve is laid in is longer.
+- A curve is painted whole. paint() (cities/shibuya/hero.py, its curves from pipeline/traced.py) drops a piece under
+  0.3 m, and the rounding cut the pool's north arc into pieces of a quarter of a metre: the arc was left out. So every
+  chord a traced curve is laid in is longer.
 """
 import glob
 import json
@@ -16,8 +17,8 @@ import numpy as np
 from shapely.geometry import LineString, MultiPoint, Polygon
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "cities", "shibuya"))
-import hero  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "pipeline"))
+import traced  # noqa: E402
 
 MIN_PIECE = 0.3   # (hero.py paint(): a piece no longer than this is dropped)
 
@@ -46,7 +47,7 @@ def main():
             continue
         if not LineString(lo).is_simple:
             bad.append(f"{name}: the loop crosses itself")
-        c = hero.Level.curve(lo)
+        c = traced.curve(lo)
         seg = np.linalg.norm(np.diff(c, axis=0), axis=1)
         if seg.min() <= MIN_PIECE:
             bad.append(f"{name}: the loop is laid in pieces as short as {seg.min():.2f} m, which paint() drops")

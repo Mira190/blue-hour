@@ -289,6 +289,28 @@ unchanged (801, the Scramble, and its neighbours are met before the split pieces
 pieces are what the terminals' ways make now; a piece of its with the same ends is kept as `road_fit.py` and
 `bus_lines.py` left it).
 
+The west exit's pool (December 2026). North of Mark City, inside Jingu-dori's loop in front of Hachiko, the buses lay
+over in a pool laid out in paint (`cities/shibuya/terminal_paint.json`, docs/RAIL.md): the photograph has buses standing
+in its bays, and in the game they stood on the street west of it, the pool empty. Its berths are the spaces the
+painted bay lines part (`pipeline/traced.py` `berths`: between the two lines and one beyond each, each cut to the
+outline's inside 1.4 m from it and kept where it is longer than a bus; the west one is 9 m inside the traced outline and
+is left out, so two). The hero level paints the lines from the same module, so the buses stand between the lines it
+draws. `bus_ways.py` lays each as a piece of its own (`by`: 1, one way down the buses' axis, `bs`: where along it a bus's
+nose stands): driven into off the street round the pool's head on a circle, the widest of 8 to 5.5 m that leaves 8 m of
+the berth straight after it and turns 60 to 140 degrees (on each straight of the street, the point a circle of that
+radius runs tangent onto the berth's line from is a linear equation's root, so a second run finds the cut the first
+made; off the arc at its nearest point a bus turned a right angle in 4 m, and from the junction below the arc it was a
+hairpin of 4 m), and left onto the terminal's own way out across the pool's mouth, cut there before it is laid. A
+berth belongs to the terminal whose way it leaves by. Shibuya: two berths, swings of 6.2 and 6.0 m off the pool's head.
+In the game (`junctions.js` choose, `actors.js`): a bus at its line's first few pieces or its last, at a junction with a
+free berth, takes it three times in four; a bus made where the traffic makes its buses out of sight takes a free berth
+in range first; in a berth it draws up with its nose at `bs` and stands 2.5 to 8 minutes, then takes up a line where the
+berth comes out. Few buses come round to the pool (only the lines out of Mark City pass its head): with a minute or
+three of layover and only arrivals, the berths were full a twelfth of the time. `tools/berth_play.js` (the `roads`
+check) plays it as a player meets it: three minutes on the Scramble facing away, then six watching from Hachiko; it
+fails where no bus stands in a berth, the berths are under 40 % full, a corner stands over half a metre past the
+painted line, two buses share a berth, or one never comes out.
+
 ### The drives (`pipeline/road_routes.py`, `pipeline/bounds.py`)
 
 The plan's check held that every place a drive is asked to can be reached from every other, anywhere on the map.
