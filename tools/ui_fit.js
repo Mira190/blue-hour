@@ -134,6 +134,25 @@ function audit() {
       if (ix > 4 && iy > 4) { bad.push(`words over a button: "${words(e)}" (${where(e)}) across "${words(k)}" (${where(k)}) by ${Math.round(ix)}x${Math.round(iy)}`); break; }
     }
   }
+  // words kept clear of what stands beside them: a line of words set in one layer of the screen (a child of the stage:
+  // a notice, the slip, the goal) comes no nearer than GAP px to a card or a button of another layer. Touching is a fault
+  // as overlap is: frame 4's notice laid under the goal ran its first line against the slip's foot on a phone (the
+  // coordinator's review of issue 318, December 2026). A sheet that fills most of the screen is the ground, not a card
+  const GAP = +(window.__gap || 8), layerOf = x => { for (let y = x; y && y.parentElement; y = y.parentElement) if (y.parentElement === stage) return y; return null; };
+  const cards = [...shown].filter(k => { if (ctl.includes(k)) return true; const c = getComputedStyle(k), r = k.getBoundingClientRect(); if (r.width < 40 || r.height < 24 || r.width * r.height > W * H * 0.5) return false; const m = /rgba?\(([^)]+)\)/.exec(c.backgroundColor), al = m ? (m[1].split(',')[3] != null ? +m[1].split(',')[3] : 1) : 0; return al >= 0.5 || /url\(/.test(c.backgroundImage); }); // (a card paints a ground of its own: a colour half opaque or more, or a picture; a halo under words does not)
+  // (what a script pins to the world, a mark, a bark, a sight, moves with the camera every frame: it passes a card as the
+  // street passes it, and it is held off buttons by the check above. Here the screen's own layout, set by its rules)
+  const pinned = x => { for (let y = x; y && y !== stage; y = y.parentElement) if (y.style && (y.style.left || y.style.top || /translate/.test(y.style.transform || ''))) return true; return false; };
+  for (const e of shown) {
+    const tr = textRect(e), L = tr && !pinned(e) && layerOf(e);
+    if (!L) continue;
+    for (const k of cards) {
+      const Lk = layerOf(k);
+      if (!Lk || Lk === L || L.contains(Lk) || Lk.contains(L) || pinned(k) || underBar(e, k)) continue;
+      const K = k.getBoundingClientRect(), dx = Math.max(K.left - tr.right, tr.left - K.right), dy = Math.max(K.top - tr.bottom, tr.top - K.bottom);
+      if (dx < GAP && dy < GAP && (dx > -4 || dy > -4 || !ctl.includes(k))) { bad.push(`words against ${ctl.includes(k) ? 'a button' : 'a card'}: "${words(e)}" (${where(e)}) ${Math.max(dx, dy) < 0 ? 'over' : `${Math.round(Math.max(dx, dy))} px from`} "${words(k).slice(0, 40)}" (${where(k)}), under ${GAP} px`); break; }
+    }
+  }
   // photo mode (issue 147): the frame is the photograph's. What the camera's controls paint over is held to a share of
   // the frame (a fifth on a desktop, a quarter on a phone with the lens's settings out, a sixteenth with them put
   // away), and none of it lies over the middle of the frame (the centre cell of the thirds), where the subject stands

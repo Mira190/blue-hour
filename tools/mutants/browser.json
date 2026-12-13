@@ -1060,6 +1060,19 @@
   ]
  },
  {
+  "name": "budget.notice_by_slip",
+  "check": "budget",
+  "part": "budget2",
+  "why": "a notice laid at the goal's foot only, not under the slip that stands at the top beside it: frame 4's notice ran its first line against the slip's foot on a phone (tools/ui_fit.js's gap rule, the review of issue 318)",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "const TOP = ['#g-story-goal', '#g-walk-where', '#g-story-slip'];",
+    "new": "const TOP = ['#g-story-goal', '#g-walk-where'];"
+   }
+  ]
+ },
+ {
   "name": "mem.peek_opaque",
   "check": "mem",
   "why": "a thin thing near the lens left opaque between it and the player: the materials never given the fade",
