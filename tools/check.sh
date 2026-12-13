@@ -162,7 +162,7 @@ plan=0; [ "${1:-}" = --plan ] && { plan=1; shift; }
 # page checks for 40 to 60 there. The same command asked again while the run goes attaches to it and prints what it has
 # done since: a run is never started twice, nor beside another job. --wait [s] waits on it again, --status and --stop.
 # On a runner (CI), without setsid (macOS) or with CHECK_INLINE=1 the run is played here, in the foreground.
-if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && command -v setsid >/dev/null; then
+if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && [ "${1:-}" != --preflight ] && command -v setsid >/dev/null; then
   case "${1:-}" in
     --wait) exec tools/job.sh wait check "${2:-${JOB_WAIT:-540}}" ;;
     --status) exec tools/job.sh status check ;;
@@ -176,6 +176,20 @@ if [ $plan -eq 0 ] && [ -z "${CI:-}" ] && [ "${CHECK_INLINE:-0}" != 1 ] && comma
 fi
 case "${1:-}" in --wait|--status|--stop) echo "$1: no run to wait on here (on a runner, without setsid or with CHECK_INLINE=1 a run plays in the foreground)"; exit 2 ;; esac
 mkdir -p "$OUT"
+# The static rules that take seconds, played here before the branch is pushed: a script a target runs left out of its
+# harness (reach), a counterexample's anchor, a stale bake, a seam. Each was failed only on the runners, after a queue of
+# up to an hour: twice on 12 December 2026 a probe was missing from its part's harness list (hero_barred.js under ride2,
+# ride_pass.js under ride1), a whole run lost each time to a rule that tools/reach_unit.py settles in six seconds.
+# CHECK_PREFLIGHT=0 skips it; tools/check.sh --preflight plays it alone.
+preflight() {
+  local f=0 c
+  for c in "python3 tools/reach_unit.py" "python3 tools/check_mutants.py --listed" "node tools/bake_setup.js --check" "python3 tools/seams.py"; do
+    if ! $c >"$OUT/preflight.log" 2>&1; then f=1; echo "FAIL preflight  $c: $(grep '^FAIL' "$OUT/preflight.log" | head -2 | cut -c1-200 | paste -sd ';' -)"; fi
+  done
+  [ $f = 0 ] && echo "ok   preflight  reach, counterexamples, bake and seams, here before the push"
+  return $f
+}
+[ "${1:-}" = --preflight ] && { preflight; exit $?; }
 # main's passes, for the checks this clone has no pass of (tools/check_cache.py passes): asked for once a run, and gone without when the remote does not answer
 [ -z "${CI:-}" ] && [ "${CHECK_SHARED:-1}" != 0 ] && [ $plan -eq 0 ] && timeout 20 git fetch -q origin check-passes 2>/dev/null
 export NODE_PATH=${NODE_PATH:-$(npm root -g 2>/dev/null)}
@@ -474,6 +488,7 @@ remote() {
   sha=$(git rev-parse HEAD)
   slug=$(git remote get-url origin | sed -E 's#\.git$##; s#.*[/:]([^/]+/[^/]+)$#\1#')
   if ! git ls-remote --exit-code origin "refs/checks/$sha" >/dev/null 2>&1; then
+    [ "${CHECK_PREFLIGHT:-1}" = 0 ] || preflight || { echo "FAIL preflight  not pushed: fix the rules above first (CHECK_PREFLIGHT=0 pushes anyway)"; exit 1; }
     main_first "$slug"
     for d in 2 4 8 16 0; do git push -q origin "HEAD:refs/heads/$br" 2>"$OUT/push.log" && break
       [ "$d" = 0 ] && { echo "FAIL push  the branch could not be pushed for its checks: $(tail -1 "$OUT/push.log")"; exit 1; }; sleep "$d"; done
@@ -769,6 +784,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (a walker of the Scramble's crowd caught in its lane as the cars' green begins is off the carriageway within 25 s, each
   # in-arm in turn: the staged case of a count that came and went at random, tools/stray_clear.js)
   if ! GAME_TIME=${GAME_TIME:-17:57} TRACE=1 timeout 1200 $X node tools/stray_clear.js >"$OUT/roads-stray.log" 2>&1; then ok=0; echo "FAIL roads  a stray in the Scramble's road: $(grep '^FAIL\|pageerror' "$OUT/roads-stray.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-stray.log)"; fi
+  # (no car let into a box its way out cannot hold: each short piece between two close junctions held red at its far line
+  # in turn, none may stand in the near junction's box; the gridlock family, 803's bus, tools/box_full.js)
+  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/box_full.js 799,800,801,803,804,812,1906,1974 120 >"$OUT/roads-boxfull.log" 2>&1; then ok=0; echo "FAIL roads  a car let into a box its way out could not hold: $(grep '^FAIL\|pageerror' "$OUT/roads-boxfull.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxfull.log)"; fi
   # (every lane of every arm has a way on: a lane none goes from stood its cars at the line, issue 306; tools/lanes_on.js)
   if ! timeout 600 $X node tools/lanes_on.js "$MAP" >"$OUT/roads-lanes.log" 2>&1; then ok=0; echo "FAIL roads  a lane with no way on: $(grep 'no way on\|pageerror' "$OUT/roads-lanes.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-lanes.log)"; fi
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/trips_probe.js "$MAP" 120 >"$OUT/roads-trips.log" 2>&1; then ok=0; echo "FAIL roads  the trips: $(grep '^FAIL\|pageerror' "$OUT/roads-trips.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-trips.log)"; fi
@@ -840,6 +858,10 @@ run_ride2() {
   # rails, bollards and posts as drawn: none drives through one or stops behind one, issue 208's second half)
   if timeout 900 $X node tools/ride_rails.js >"$OUT/ride-rails.log" 2>&1; then echo "ok   ride   $(grep -c '^ok' "$OUT/ride-rails.log") rides ordered round the Scramble pulled in clear of the drawn rails"
   else echo "FAIL ride   $(grep '^FAIL\|pageerror' "$OUT/ride-rails.log" | head -3 | cut -c1-420 | paste -sd ';' -)   (see $OUT/ride-rails.log)"; fi # (420: the reason, its pick-up and where it stopped, which 160 cut off)
+  # (and the crowd's lines inside each hero level clear of every wall a walker would touch, as the walking grid has them:
+  # tools/hero_barred.js, the free game's step for issue 496 without its long run; it allowed three points, now none)
+  if timeout 900 $X node tools/hero_barred.js "$MAP" >"$OUT/hero-barred.log" 2>&1; then echo "ok   ride   the crowd's lines clear of the walls in $(grep -c '^ok' "$OUT/hero-barred.log") hero levels"
+  else echo "FAIL ride   the crowd's lines into a wall: $(grep '^FAIL\|pageerror' "$OUT/hero-barred.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/hero-barred.log)"; fi
   # (and your own car driven at the hero levels' guard rails, every other 3 m of them: it stops at each, as at a wall)
   if timeout 1200 $X node tools/car_rail.js scramble,miyamasu 2 >"$OUT/car-rail.log" 2>&1; then echo "$(grep '^ok' "$OUT/car-rail.log" | sed 's/^ok   car_rail:/ok   ride  /')"
   else echo "FAIL ride   $(grep '^FAIL\|pageerror\|Error' "$OUT/car-rail.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/car-rail.log)"; fi
@@ -1261,6 +1283,7 @@ rm -rf "$OUT/keep"
     st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'
     st mainfirst main_first "a branch never waits on a main run that was cancelled or replaced, nor past its limit" '^FAIL|Error' python3 tools/main_first.py --self-test
     st storyclock story_clock "the story times what the player reads, hears or does on its own clock; a wall-clock timer says why" '^FAIL|Error' python3 tools/story_clock.py
+    st prompttap prompt_tap - '^FAIL|Error' python3 tools/prompt_tap_check.py   # (a harness taps the prompt's action, #gp-main, never the bar's middle, where a second button can stand)
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
     st branchpasses branchpasses - '^FAIL|Error' python3 tools/branch_passes_check.py   # (a branch's pass only from shards that passed: .github/workflows/checks.yml)

@@ -29,6 +29,23 @@
   ]
  },
  {
+  "name": "ride.car_flank_wall",
+  "check": "ride",
+  "part": "ride2",
+  "why": "your car held off the walls (a landmark's thin rail among them) by three circles down its body: one's end in its flank between two of them is left inside (issue 315, the Scramble's subway entrance's guard)",
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/car_rail.js scramble 2",
+  "expect": "FAIL car_rail: a wall's end left in the car's flank",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "      for (const o of fenceOffs) {\n        const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.push(",
+    "new": "      for (const o of offs) {\n        const cx = st.x + fx * o, cy = st.y + fy * o, p = nav.push("
+   }
+  ]
+ },
+ {
   "name": "ride.pickup_box",
   "check": "ride",
   "why": "a pick-up given inside a junction's box: the ride stops short of the box beside a rail nobody looked for, its door onto it (ride_rails on main, December 2026)",
@@ -41,6 +58,23 @@
     "file": "web/game/cardrive.js",
     "old": "const offLimits = (line, s) => (SCR_AT.length && inScramble(line, s)) || inBox(line, s);",
     "new": "const offLimits = (line, s) => (SCR_AT.length && inScramble(line, s)) || (inBox && false);"
+   }
+  ]
+ },
+ {
+  "name": "ride.barred",
+  "check": "ride",
+  "part": "ride2",
+  "why": "the crowd's lines cut where a line, not a walker, would touch a wall: they run into a subway entrance's frame and the passage's wall at the Scramble (issue 496; the free game allowed three such points)",
+  "serve": true,
+  "timeout": 900,
+  "run": "QS='&bake=off' xvfb-run -a node tools/hero_barred.js shibuya",
+  "expect": "FAIL scramble",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  const CUT_R = nav.R + 0.1;",
+    "new": "  const CUT_R = 0.1;"
    }
   ]
  },
@@ -774,6 +808,22 @@
   "expect": "the build stood [0-9.]+ s on a download"
  },
  {
+  "name": "roads.box_full",
+  "check": "roads",
+  "why": "no room asked of a way out at the stop line: cars let into 800's box with the 7.6 m before 803's red full stand in it, the gridlock family (box_full, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "              if (go && !through && !room(c, jEx)) { go = false; noRoom = true; }",
+    "new": "              if (go && !through && false) { go = false; noRoom = true; }"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/box_full.js 800 150",
+  "expect": "FAIL junction 800"
+ },
+ {
   "name": "mem.first_use_pigeons",
   "check": "mem",
   "why": "the regulars' kits with no spare at the title: the pigeons' program, theirs alone, linked in the frame they first came, 2.7 s on a runner 43 s after Play (December 2026)",
@@ -816,6 +866,77 @@
   "timeout": 1500,
   "run": "TITLE_MAX=55 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
   "expect": "a phone's title took"
+ },
+ {
+  "name": "ride5.held_press",
+  "check": "ride",
+  "part": "ride5",
+  "why": "a press judged when the page got to it, not at its own time: a note pressed for during a hitch of half a second was lost (the runner's phone sang 5 of 13 presses, December 2026)",
+  "serve": true,
+  "timeout": 2400,
+  "edits": [
+   {
+    "file": "web/game/perform.js",
+    "old": "  const MAX_AGO = 1.0;",
+    "new": "  const MAX_AGO = 0.25;"
+   }
+  ],
+  "expect": "a press while the page is held a second"
+ },
+ {
+  "name": "ride5.unposed",
+  "check": "ride",
+  "part": "ride5",
+  "why": "the busk's figure never posed in the drawn frame: the guitar left on the ground at your feet, the hands hanging (ride5's phone on main, December 2026)",
+  "serve": true,
+  "timeout": 2400,
+  "edits": [
+   {
+    "file": "web/game/busk.js",
+    "old": "      if (on.F) pose(beat, sing, S ? S.strum : 0, S ? S.T : on.t);",
+    "new": "      if (on.F && !on.F) pose(beat, sing, S ? S.strum : 0, S ? S.T : on.t);"
+   }
+  ],
+  "expect": "was not posed"
+ },
+ {
+  "name": "guide.held_back",
+  "check": "guide",
+  "part": "guide4",
+  "why": "after a crowd's hold the guide's way is planned to a place 8 m behind him, away from where he leads, before he goes on",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "else s.thru = 2.5; if (s.to) replan(); }",
+    "new": "else s.thru = 2.5; if (s.to) { const t = s.to, L = Math.hypot(t[0] - s.x, t[1] - s.y) || 1; s.to = [s.x - 8 * (t[0] - s.x) / L, s.y - 8 * (t[1] - s.y) / L]; replan(); s.to = t; } }"
+   }
+  ]
+ },
+ {
+  "name": "story.lowered_steep",
+  "check": "story",
+  "part": "story1",
+  "why": "the view behind you left where a lens aimed steeply down had looked: frame 4's dome, the top of her head and the dog's back after the camera came down",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "cam.yawTo = null; cam.pitchTo = cam.pitch > FOOT.lowered ? FOOT.lowered : null;",
+    "new": "cam.yawTo = cam.pitchTo = null;"
+   }
+  ]
+ },
+ {
+  "name": "story.flight_wait_empty",
+  "check": "story",
+  "part": "story2",
+  "why": "the flight's goal cleared while its film waits on the helicopter's model: a case taken up at frame 5 stood seconds on an empty screen",
+  "edits": [
+   {
+    "file": "web/game/story.js",
+    "old": "const fly = () => { st.beat = 'flight'; goal(tr('story.goal.flight_coming')); aimAt(null);",
+    "new": "const fly = () => { st.beat = 'flight'; goal(''); aimAt(null);"
+   }
+  ]
  },
  {
   "name": "story.halo_gone",

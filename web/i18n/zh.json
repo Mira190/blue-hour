@@ -1100,6 +1100,7 @@
   "story.frame_of": "第{n}/{of}帧",
   "story.frame_of_lc": "第{n}/{of}帧",
   "story.goal.car_coming": "有车来接你了。",
+  "story.goal.flight_coming": "你的直升机正在飞来。",
   "story.goal.car_here": "你的车到了。上车。",
   "story.goal.find_place": "找到那个地方。",
   "story.goal.find_where": "找到这张照片的拍摄位置。",
