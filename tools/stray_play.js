@@ -106,7 +106,7 @@ const HOUR = { hachiko: 10 * 60, viaduct: 15 * 60, vending: 19 * 60, nonbei: 22 
       if (h.x == null) { g.spawn([286, -941]); for (let i = 0; i < 60; i++) { g.frame(0.05); S.update(0.05); await new Promise(r => setTimeout(r, 20)); } h = S.haunt(); } // (the machines' wall asked once the ground is in)
       if (h.x == null) return { why: 'her place by the machines was not found (the wall)' };
       g.spawn([h.x + 2.4 * Math.sin(h.h), h.y + 2.4 * Math.cos(h.h)], undefined, [h.x, h.y]);
-      for (let i = 0, w0 = Date.now(); Date.now() - w0 < 120000; i++) { g.frame(0.05); S.update(0.05); if (g.finds) g.finds.update(0.05); await new Promise(r => setTimeout(r, 25)); if (S.where() && i > 60) break; }
+      for (let i = 0, w0 = Date.now(); i < 2400 && Date.now() - w0 < 900000; i++) { g.frame(0.05); S.update(0.05); if (g.finds) g.finds.update(0.05); await new Promise(r => setTimeout(r, 25)); if (S.where() && i > 60) break; }
       return { h, at: S.where(), st: S.state() };
     }, [id, HOUR[id]]);
     if (H.why) { fail(`${id}: ${H.why}`); continue; }

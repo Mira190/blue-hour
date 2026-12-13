@@ -53,6 +53,7 @@ const R = +(process.env.R || 14), STEP = +(process.env.STEP || 1), TOL = +(proce
     g.spawn(AT, undefined, [AT[0], AT[1] + 5]);
     // (stood there until the Scramble's hero level is drawn and nothing of any level is still coming)
     let H = g.hero && g.hero(), st = null;
+    // (wall-clock: the hero levels loading: a load)
     for (let i = 0, w0 = Date.now(); Date.now() - w0 < 400000; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 25)); st = H && H.state ? H.state() : null; if (i > 120 && (!st || (st.every(L => L.state !== 'loading' && L.fine !== 'loading') && st.some(L => L.id === 'scramble' && L.state === 'ready')))) break; }
     // (held back once they have come: a level still loading when held came in under it)
     if (OFF && H) { H.levels.forEach(L => { if (L.root) L.root.visible = false; L.h.shown = false; for (const n of L.h.hide || []) { const o = g.Wd.world.getObjectByName(n); if (o) o.visible = true; } L.state = 'held'; }); H.update = () => {}; for (let i = 0; i < 20; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 25)); } st = H.state(); }

@@ -18,6 +18,7 @@
 // rail over the mouth, the mouth from the walk, the falling water).
 //   xvfb-run -a node tools/secrets_play.js [out] [WxH] [blue|night|live]
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const fs = require('fs');
 const [,, out = '/tmp/secrets-play', size = '1440x900', hour = 'blue'] = process.argv; // (hour: the walk's, blue, night or live)
 const [VW, VH] = size.split('x').map(Number);
@@ -52,7 +53,7 @@ const ok = m => console.log('ok  ', m);
   await G(async () => { const g = window.__game; for (let i = 0; i < 300 && !(g.secrets && g.secrets.data); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); } });
   const D = await G(() => window.__game.secrets.data && window.__game.secrets.data.places);
   // (the walk's ways are built while the title shows, and finished once you play: route.js)
-  await p.waitForFunction(() => { const g = window.__game; g.frame(0.05); return g.ways && g.ways.ready; }, null, { timeout: 600000, polling: 500 });
+  await worldFor(p, () => { const g = window.__game; g.frame(0.05); return g.ways && g.ways.ready; }, null, { timeout: 600000, polling: 500 });
   if (!D) { fail('the hidden places\' data did not load'); await b.close(); process.exit(1); }
   console.log('clock', JSON.stringify(await G(() => { const g = window.__game; return { m: g.clock.m, d: g.clock.d, min: g.clock.min, lamp: +g.secrets.U.uLamp.value.toFixed(2) }; })));
   ok(`the data: ${D.nonbei.bars.length} bars in Nonbei's lanes, the river's head at ${D.river.head}`);
@@ -64,7 +65,7 @@ const ok = m => console.log('ok  ', m);
     // (and not under a cut or the arrival still playing: the walk's opening was skipped by a Space pressed at a time of the
     // wall's, and on a slow runner it was still on, the touch controls put away under it: 'no stick on the phone', main at
     // 71aea039. A player's tap skips them; so does the game's own settle)
-    await p.waitForFunction(() => { const e = document.getElementById('gt-joy'); const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); if (g.cine && g.cine.active && g.cine.skip) g.cine.skip(); if (g.arriving && g.arriving() && g.settleArrival) g.settleArrival(); g.frame(0.05); return e && e.getBoundingClientRect().width > 0; }, null, { timeout: 60000, polling: 250 }).catch(() => {});
+    await worldFor(p, () => { const e = document.getElementById('gt-joy'); const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); if (g.cine && g.cine.active && g.cine.skip) g.cine.skip(); if (g.arriving && g.arriving() && g.settleArrival) g.settleArrival(); g.frame(0.05); return e && e.getBoundingClientRect().width > 0; }, null, { timeout: 60000, polling: 250 }).catch(() => {});
     const j = await p.locator('#gt-joy').boundingBox();
     if (!j) return fail(`no stick on the phone (${await p.evaluate(() => { const g = window.__game, st = document.getElementById('game-stage'), e = document.getElementById('gt-joy'), t = document.getElementById('g-touch'); return JSON.stringify({ mode: g.player.mode, cine: g.cine && g.cine.active ? g.cine.label || true : false, arriving: !!(g.arriving && g.arriving()), dlg: !!g.dlg.open, title: !document.getElementById('g-title').hidden, stage: st ? st.className : '', joyHidden: !!(e && e.hidden), touchHidden: !!(t && t.hidden), touchDisplay: t ? getComputedStyle(t).display : '' }); }).catch(() => '')})`);
     if (!cdp) cdp = await ctx.newCDPSession(p);

@@ -887,6 +887,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     await clickEl('#g-story-album button[data-do="close"]');
   };
   const play = async () => {
+  // (wall-clock: the whole play's guard, LIMIT; each beat waits on the world's clock)
   while (Date.now() - t0 < (+process.env.LIMIT || 1500) * 1000) {
     const s = await state();
     // walked into (issue 126): once the talk is over and the player is free (on the way to where the world stops, and in

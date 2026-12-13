@@ -19,6 +19,8 @@
 // STILLS=1: stills of the pitch, a song, the crowd, the door, the wings, each song's shots, the bow, the big screen.
 //   xvfb-run -a node tools/stage_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
+const { worldWait } = require('./world_wait');
+const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const { skip, whole } = require('./draw_skip');
 const fs = require('fs');
 const [,, out = '/tmp/stage-play', size = '1440x900', hour = '19:20'] = process.argv;
@@ -74,7 +76,7 @@ const ok = m => console.log('ok  ', m);
   let tapSeen = null;
   const tapLook = (x, y) => G(([x, y]) => { const g = window.__game, e = document.elementFromPoint(x, y), t = document.getElementById('gp-text'); let a = null; try { a = g.currentAction(); } catch (er) { a = null; } return { text: t ? t.textContent : null, under: e ? `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ')[0] : ''}` : null, act: a ? a.text : null, dlg: !!(g.dlg && g.dlg.open), who: g.dlg && g.dlg.open ? (document.getElementById('gd-name') || {}).textContent : null, mode: g.player.mode, pastime: !!(g.pastimes && g.pastimes.on), toasts: [...document.querySelectorAll('#g-toasts .g-toast')].map(q => q.textContent.slice(0, 60)) }; }, [x, y]).catch(e => ({ err: e.message }));
   const prompt = async () => { if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) { const x = pr.x + pr.width / 2, y = pr.y + pr.height / 2; const before = await tapLook(x, y); await p.touchscreen.tap(x, y); await frames(2); tapSeen = { before, after: await tapLook(x, y) }; return; } await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
-  const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest (a talk or a shot still up)'));
+  const ready = () => worldWait(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, { seconds: 90, why: REST_WHY }).then(r => r.met || fail(`the walk never came to rest (a talk or a shot still up) in ${r.s} s of the world's time (${r.wall} s of the wall${r.stopped ? ', the world stopped' : ''}): ${r.why}`));
   const offerAt = (x, y, h) => G(async ([x, y, h]) => {
     const g = window.__game; Object.assign(g.player, { mode: 'foot', x, y, h, speed: 0, auto: null });
     let a = null; for (let i = 0; i < 200 && !(a = g.currentAction()); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 50)); }
@@ -156,6 +158,7 @@ const ok = m => console.log('ok  ', m);
       // the guitar in your hands: the fretting hand at the neck, the strumming hand at the sound hole (once your own model is
       // in, as a player sees it: until then you are a stand-in with no bones, and the guitar stands against the amp)
       await posed('busk');
+      // (wall-clock: the busker's figure coming in: a load)
       const own = await G(async () => { const g = window.__game, B = g.pastimes.busk, t0 = Date.now(), T = window.THREE; const lean = B.figure && !B.figure.ok && B.kit && B.kit.inst ? +B.kit.inst.getWorldPosition(new T.Vector3()).y.toFixed(2) - g.player.rig.root.getWorldPosition(new T.Vector3()).y : null; while (Date.now() - t0 < 120000 && !(B.figure && B.figure.ok)) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); } return { ok: !!(B.figure && B.figure.ok), s: Math.round((Date.now() - t0) / 1000), lean }; });
       if (own.lean != null && !(own.lean > 0.3)) fail(`a stand-in at the pitch, the guitar not stood against the amp (${own.lean} m up)`); else if (own.lean != null) ok(`a stand-in at the pitch till yours came in: the guitar stood against the amp, ${own.lean.toFixed(2)} m up`);
       if (!own.ok) fail(`your own model did not come in at the pitch in two minutes (${JSON.stringify(own)})`); else if (own.s > 1) ok(`your own model came in at the pitch after ${own.s} s`);

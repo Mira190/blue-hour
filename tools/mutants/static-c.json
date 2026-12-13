@@ -511,5 +511,17 @@
     "new": "    return []"
    }
   ]
+ },
+ {
+  "name": "static.world_clock",
+  "check": "static/world_clock",
+  "why": "a harness that steps the world until the stray is found, bounded by the wall alone: a runner three times slower gives up before the world gets there (December 2026)",
+  "edits": [
+   {
+    "file": "tools/stray_play.js",
+    "old": "for (let i = 0, w0 = Date.now(); i < 2400 && Date.now() - w0 < 900000; i++) { g.frame(0.05); S.update(0.05); if (g.finds)",
+    "new": "for (let i = 0, w0 = Date.now(); Date.now() - w0 < 120000; i++) { g.frame(0.05); S.update(0.05); if (g.finds)"
+   }
+  ]
  }
 ]

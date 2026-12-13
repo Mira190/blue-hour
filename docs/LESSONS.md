@@ -276,3 +276,17 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
 - **Bit:** crowd-colour-occluders at 99cdaebd, 12 December 2026 (found by the first-minute session).
 - **Enforced by:** the result names the pass it built on (`since:`), and `tools/check.sh` accepts it only for the targets
   it or the passes behind it played (`tools/remote_cover.py`, static `cover`). Counterexample: `static.cover`.
+
+### L40 A harness that waits for the world on the wall's clock gives up before a slow machine's world gets there
+- **Cause:** a harness stepped the game (`g.frame(dt)`) until something happened in it (a walk come to rest, a talk ended,
+  the crossing's walk lit, a car arrived) and gave up after so many seconds of the wall. A runner about three times slower
+  than a session's machine plays the same seconds of the world in three times the wall's, and gave up first: the check
+  failed on nothing, and passed again on the next run.
+- **Bit:** commissions_play's walk (the lens turned on a red crossing 324 times), bar_play's and shift_play's doors, purse_play's
+  rest (the empty offer at a door, ride3 and walk4 on train-3, December 2026); the same wait in sitdown_play, stage_play and
+  pastime_play, eighteen more waits of locals_play, walk_play, secrets_play and others.
+- **Enforced by:** static `world_clock` (`tools/world_clock_check.py`): a waitForFunction or a loop bounded by the wall that
+  steps the world must be bounded in the world's seconds too (`tools/world_wait.js`: `worldWait`, `worldFor`, the game's
+  clock and what the harness stepped), the wall only a guard against a world that stopped. A wait for loading is the wall's,
+  rightly, and says so (`wall-clock:` and the reason). A wait that ends unmet says the world's time and the wall's, and what
+  the world was still doing. Counterexample: `static.world_clock`.

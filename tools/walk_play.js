@@ -100,6 +100,7 @@
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/walk_play.js out_dir [WxH] [hour] [sky]     (390x844: a phone, by touch; hour blue|night|live, sky clear|rain)
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const { landPitch } = require('./land_pitch');
 const { deckWalk } = require('./deck_walk');
 const { wholeWatch, wholeReport, carReport, findsReport } = require('./whole_watch.js');
@@ -684,6 +685,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         const f = F.list().find(q => q.id === 'hachiko_lid'); if (!f) return { why: 'no hachiko_lid' };
         g.spawn(f.stand.slice(0, 2), undefined, f.at.slice(0, 2));
         // (made as you come near, and shown once its pictures and programs are in through the page's queue: waited on by the wall's clock)
+        // (wall-clock: a find's model coming in: a load)
         for (const w0 = Date.now(); !(F.live().find(q => q.id === f.id) || {}).ready && Date.now() - w0 < 60000;) { g.frame(0.05); F.update(0.05); await new Promise(r => setTimeout(r, 50)); }
         // (the view turned to it as a hand would, from above her shoulder or a little to one side of her: straight behind her
         // at some pitches her own body stands between the lens and the lid, as finds_play.js sweeps them)
@@ -754,7 +756,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         g.setClock(g.clock.y, g.clock.m, g.clock.d, 10 * 60); for (let i = 0; i < 4; i++) g.frame(0.05);
         const h = S.haunt(); if (h.id !== 'hachiko' || h.x == null) return { why: `at 10:00 her place is ${h.id}` };
         g.spawn([h.x + 1.2 * Math.sin(h.h), h.y + 1.2 * Math.cos(h.h)], undefined, [h.x, h.y]);
-        for (let i = 0, w0 = Date.now(); Date.now() - w0 < 120000; i++) { g.frame(0.05); S.update(0.05); if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await new Promise(q => setTimeout(q, 25)); if (S.where() && i > 40) break; }
+        for (let i = 0, w0 = Date.now(); i < 2400 && Date.now() - w0 < 900000; i++) { g.frame(0.05); S.update(0.05); if (g.dlg.open && g.dlg.quit) g.dlg.quit(); await new Promise(q => setTimeout(q, 25)); if (S.where() && i > 40) break; }
         if (!S.where()) return { why: `she was not made at Hachiko's plinth (${JSON.stringify(S.state())})` };
         const a = g.currentAction(); if (!a || !/hold out a hand/i.test(a.text)) return { why: `beside her nothing offers a hand (${a ? a.text : 'nothing'})` };
         g.interact(); for (let i = 0; i < 80; i++) { g.frame(0.05); S.update(0.05); if (i % 10 === 9) await new Promise(q => setTimeout(q, 15)); }
@@ -783,7 +785,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         await frames(24);
         // (the sitter's body may still be coming: the crowd's cast loads a few at a time. Within 2.5 m, as the game's seatMarks asks
         // visitors.seated: one sat 2.2 m off, the game rightly offered no mark, and a 2 m look found nobody, walk1 on stop-warm)
-        const sitter = await p.waitForFunction(() => { const g = window.__game, s = g.perch.list[0], V = g.visitors; if (!V) return 'none'; const q = V.shown().find(v => v.sit && Math.hypot(v.x - s.at[0], v.y - s.at[1]) < 2.5); if (!q) { g.frame(0.05); return false; } return { d: +Math.hypot(q.x - s.at[0], q.y - s.at[1]).toFixed(2), who: q.character }; }, null, { timeout: 90000, polling: 300 }).then(h => h.jsonValue(), () => null);
+        const sitter = await worldFor(p, () => { const g = window.__game, s = g.perch.list[0], V = g.visitors; if (!V) return 'none'; const q = V.shown().find(v => v.sit && Math.hypot(v.x - s.at[0], v.y - s.at[1]) < 2.5); if (!q) { g.frame(0.05); return false; } return { d: +Math.hypot(q.x - s.at[0], q.y - s.at[1]).toFixed(2), who: q.character }; }, null, { timeout: 90000, polling: 300 }).then(h => h.jsonValue(), () => null);
         // (once someone sits there, the mark that offered the place while their body came fades: a few frames for it to go)
         let pm = await placeMark();
         for (let i = 0; i < 40 && sitter && sitter !== 'none' && pm && pm.o > 0.05; i++) { await frames(4); pm = await placeMark(); }
@@ -1022,6 +1024,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
                             // she go: walktalk.js gateTalk. Each talk read as it opens, until she goes, the page's frames and the wall's
                             // clock both running. Read twice with 1.5 s between, her last words opened after the second read on a slow
                             // machine and stayed open: she never went, and every talk after it was shut out: issue 211)
+                            // (wall-clock: the talk's pauses are the page's own wall clock, walktalk.js gateTalk)
                             for (let t0 = Date.now(); Date.now() - t0 < 120000;) {
                               await through();
                               if (await p.evaluate(() => window.__game.walkLine().gate === 'going')) break;
@@ -1188,7 +1191,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (was == null) fail('no regulars on the walk (locals.js)');
       else if (was === 'in') ok('the street\'s regulars: Saki is not out at this hour by her routine');
       else {
-        const drawnS = await p.waitForFunction(() => { const g = window.__game; g.frame(0.05); const s = g.locals().state().find(q => q.id === 'saki'); if (!s.out) return false; const f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return !!(f && g.peopleLib && g.peopleLib.tpl && g.peopleLib.tpl[f.character]); }, null, { timeout: 600000, polling: 500 }).then(() => true, () => false);
+        const drawnS = await worldFor(p, () => { const g = window.__game; g.frame(0.05); const s = g.locals().state().find(q => q.id === 'saki'); if (!s.out) return false; const f = [...g.storyFigs()].find(q => q.x === s.x && q.y === s.y); return !!(f && g.peopleLib && g.peopleLib.tpl && g.peopleLib.tpl[f.character]); }, null, { timeout: 600000, polling: 500 }).then(() => true, () => false);
         if (!drawnS) fail('the street\'s regulars: Saki never made or drawn near where the clock puts her');
         else {
           await near(1.7);
@@ -1265,7 +1268,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           // card, and round to Off, which is silent; out of the car it is heard less, through the glass (tools/radio_check.js
           // holds the rest: every station, the level by the camera and the distance, a taken car's own station)
           const rs = () => p.evaluate(() => { const r = window.__game.radio && window.__game.radio(); return r ? r.state : null; });
-          const radioAt = async (want, ms = 30000) => { const t0 = Date.now(); let q = null; while (Date.now() - t0 < ms) { await p.evaluate(() => window.__game.frame(0.05)); q = await rs(); if (q && want(q)) return { ok: true, q }; await p.waitForTimeout(200); } return { ok: false, q }; };
+          const radioAt = async (want, ms = 30000) => { const t0 = Date.now(); let q = null; for (let n = 0; n < ms / 50 && Date.now() - t0 < Math.max(900000, 3 * ms); n++) { await p.evaluate(() => window.__game.frame(0.05)); q = await rs(); if (q && want(q)) return { ok: true, q }; await p.waitForTimeout(200); } return { ok: false, q }; };
           const dial = async () => { if (phone) await press('#gt-radio'); else await p.keyboard.press('KeyZ'); };
           const sounding = q => q.playing && (q.src || q.el_playing) && q.level > 0.5;
           let rq = await radioAt(sounding);

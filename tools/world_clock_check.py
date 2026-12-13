@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""A harness that waits for the world waits on the world's clock (docs/LESSONS.md, "A harness that waits for the world on the
+wall's clock"). A wait that steps the game (g.frame(dt), a world's frame) until something happens in it, a car, a talk ended,
+a walk come to rest, is a wait for the world, and a runner three times slower than a session's machine plays the same
+world seconds in three times the wall's: bounded by the wall alone, it gives up before the world gets there, and the check
+fails on nothing (commissions_play's walk, bar_play's and shift_play's doors, purse_play's rest; December 2026).
+
+So a waitForFunction() whose function, or a loop whose condition reads the wall (Date.now(), performance.now()), that steps
+the world (.frame( inside it) must also be bounded in the world's seconds: it counts what it stepped (a counter compared
+in the condition or the function: `i < N`, `s < S`, `stepped`), or it uses tools/world_wait.js. A wait for loading (the page,
+a model, a picture) is the wall's, rightly, and steps nothing. A wait that is the wall's for a reason says so on its line or the line above with
+`wall-clock:` and the reason.
+
+    python3 tools/world_clock_check.py        tools/'s harnesses; exit 1 on a wait for the world bounded by the wall alone
+"""
+import glob
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STEP = re.compile(r'\.frame\(\s*[\d.]')          # (g.frame(0.05): the world stepped; .frame(dt) of the game's own loop is not a harness's)
+WALL = re.compile(r'Date\.now\(\)|performance\.now\(\)|timeout\s*:')
+GAME = re.compile(r'\b(?:i|k|n|s|steps?|stepped|gs|gT|game[A-Za-z]*|world[A-Za-z]*)\s*(?:<|<=)\s*[\w.(]|worldWait|worldFor|world_wait|__wT|gameS')
+
+
+def calls(src, name):
+    """(start, text) of each name( ... ) call, its parentheses balanced (strings and comments skipped roughly)"""
+    out = []
+    for m in re.finditer(re.escape(name) + r'\s*\(', src):
+        i, depth, q = m.end(), 1, None
+        while i < len(src) and depth:
+            c = src[i]
+            if q:
+                if c == '\\':
+                    i += 2
+                    continue
+                if c == q:
+                    q = None
+            elif c in '\'"`':
+                q = c
+            elif c == '(':
+                depth += 1
+            elif c == ')':
+                depth -= 1
+            i += 1
+        out.append((m.start(), src[m.start():i]))
+    return out
+
+
+def loops(src):
+    """(start, condition, body) of each for/while loop whose condition reads the wall"""
+    out = []
+    for m in re.finditer(r'\b(for|while)\s*\(', src):
+        i, depth = m.end(), 1
+        while i < len(src) and depth:
+            depth += {'(': 1, ')': -1}.get(src[i], 0)
+            i += 1
+        cond = src[m.end():i - 1]
+        if not re.search(r'Date\.now\(\)|performance\.now\(\)', cond):
+            continue
+        j = i
+        while j < len(src) and src[j] in ' \t\n':
+            j += 1
+        if j < len(src) and src[j] == '{':
+            k, d = j + 1, 1
+            while k < len(src) and d:
+                d += {'{': 1, '}': -1}.get(src[k], 0)
+                k += 1
+            body = src[j:k]
+        else:
+            k = src.find(';', j)
+            body = src[j:k + 1]
+        out.append((m.start(), cond, body))
+    return out
+
+
+def main():
+    bad, n = [], 0
+    files = sorted(glob.glob(os.path.join(ROOT, 'tools', '*.js')) + glob.glob(os.path.join(ROOT, 'tools', '*.mjs')))
+    for f in files:
+        src = open(f, encoding='utf-8').read()
+        rel = os.path.relpath(f, ROOT)
+        line = lambda at: src.count('\n', 0, at) + 1
+        lineText = lambda at: '\n'.join(src.splitlines()[max(0, line(at) - 2):line(at)]) if src else ''  # (the line and the one above it)
+        for at, text in calls(src, 'waitForFunction'):
+            if not STEP.search(text):
+                continue
+            n += 1
+            if GAME.search(text) or 'wall-clock:' in lineText(at) or 'wall-clock:' in text:
+                continue
+            bad.append((rel, line(at), 'a waitForFunction that steps the world, bounded by its timeout on the wall alone'))
+        for at, cond, body in loops(src):
+            if not STEP.search(body):
+                continue
+            n += 1
+            if GAME.search(cond) or 'wall-clock:' in lineText(at):
+                continue
+            bad.append((rel, line(at), 'a loop that steps the world while the wall allows'))
+    for rel, ln, why in bad:
+        print(f"FAIL world_clock {rel}:{ln}: {why}: bound it in the world's seconds as well (a count of what it stepped, or "
+              f"tools/world_wait.js), the wall only as a guard against a world that stopped")
+    if not bad:
+        print(f"ok   world_clock {n} waits in tools/ that step the world, each bounded in the world's seconds")
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -19,6 +19,8 @@
 // STILLS=1: stills of each beat in out/. SKIP=konbini,vend,charge: leave a part out.
 //   xvfb-run -a node tools/purse_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
+const { worldWait } = require('./world_wait');
+const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
 const [,, out = '/tmp/purse-play', size = '1440x900', hour = '19:30'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
@@ -81,7 +83,7 @@ const ok = m => console.log('ok  ', m);
       if (hit) return fail(`the button ${text || i} is covered by ${hit}`);
     }
   };
-  const ready = () => p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 }).catch(() => fail('the walk never came to rest'));
+  const ready = () => worldWait(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, { seconds: 90, why: REST_WHY }).then(r => r.met || fail(`the walk never came to rest in ${r.s} s of the world's time (${r.wall} s of the wall${r.stopped ? ', the world stopped' : ''}): ${r.why}`));
   // to a place on the map, on foot, facing a way, and frames until what is wanted there is built
   const goTo = (x, y, h) => G(([x, y, h]) => { const g = window.__game; Object.assign(g.player, { mode: 'foot', x, y, h, speed: 0, auto: null }); g.cam.yaw = h; g.cam.snap = true; }, [x, y, h]);
   // (the offer waited for, and the camera's ease back from the last machine over: a tap on the prompt in that shot is not
