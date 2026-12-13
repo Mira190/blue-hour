@@ -10,7 +10,8 @@ to a few corners and stood on the far land's ground (far.png).
 
     python pipeline/far_city.py --city shibuya
 
-web/data/<city>/farcity.bin, little-endian: uint32 count, then a record a roof face: uint8 corners n, uint8 seed,
+web/data/<city>/farcity_tall.bin is the same up to the first face under 100 m, under its own count: a phone's (it draws
+only those). web/data/<city>/farcity.bin, little-endian: uint32 count, then a record a roof face: uint8 corners n, uint8 seed,
 uint16 height (dm), int16 ground (dm), n * (int16 x, int16 y) in half metres of the city's local frame (anticlockwise).
 farcity.json beside it: the counts, the sources and the rule.
 """
@@ -30,6 +31,12 @@ from fetch_tiles import get, tile_xy  # noqa: E402
 EXTENT = 4096
 RADIUS_M = 14000        # Skytree is 11 km from the frame's middle; Ikebukuro's Sunshine 60 nine
 MIN_H, PER_KM = 45.0, 5.5   # tall enough at d km from the frame's middle: MIN_H + PER_KM * max(0, d - 2)
+# the near band: the land just past the frame is the city the map's own streets run into, mid-rise blocks of ten to forty
+# metres. With only MIN_H's towers there, the flight and SKY's roof saw the map's own city end on a line, and past it a
+# lit plain with a few lone blocks on it. Within BAND_KM of the frame every block at least NEAR_H tall stands; past the
+# band the rule rises to MIN_H's over the next BAND_KM
+NEAR_H, BAND_KM = float(os.environ.get("FAR_NEAR_H", 12.0)), float(os.environ.get("FAR_BAND_KM", 1.5))
+PHONE_MIN_H = 100.0      # web/farcity.js: the low tier draws only the faces this tall
 MIN_AREA = 60.0         # a roof face smaller than this is a lift overrun or a plant box: left out
 MAX_CORNERS = 12
 # drawn as cards instead (blender/build_far_towers.py): PLATEAU models their lattices as a block. (lon, lat, radius m)
@@ -79,7 +86,7 @@ def main():
             clip = Polygon([(0, 0), (EXTENT, 0), (EXTENT, EXTENT), (0, EXTENT)])   # (the tile's own square, not its buffer)
             for f in layer["features"]:
                 h = f["properties"].get("z")
-                if h is None or h < MIN_H or f["geometry"]["type"] not in ("Polygon", "MultiPolygon"):
+                if h is None or h < min(MIN_H, NEAR_H) or f["geometry"]["type"] not in ("Polygon", "MultiPolygon"):
                     continue
                 polys = [f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon" else f["geometry"]["coordinates"]
                 for poly in polys:
@@ -138,7 +145,10 @@ def main():
             if any(math.hypot(c.x - q[0], c.y - q[1]) < r for q, r in cards):
                 continue   # a card's
             dk = math.hypot(c.x - mx, c.y - my) / 1000
-            if dk * 1000 > RADIUS_M or h < MIN_H + PER_KM * max(0.0, dk - 2):
+            ek = math.hypot(max(x0f - c.x, 0.0, c.x - x1f), max(y0f - c.y, 0.0, c.y - y1f)) / 1000   # (km past the frame)
+            need = MIN_H + PER_KM * max(0.0, dk - 2)
+            need = min(need, NEAR_H + (need - NEAR_H) * min(1.0, max(0.0, ek - BAND_KM) / BAND_KM))
+            if dk * 1000 > RADIUS_M or h < need:
                 continue
             s = g.simplify(1.0 + 0.25 * dk, preserve_topology=True)
             if len(s.exterior.coords) - 1 > MAX_CORNERS:
@@ -159,12 +169,18 @@ def main():
     out.sort(key=lambda r: -r[2])
     buf = io.BytesIO()
     buf.write(struct.pack("<I", len(out)))
+    phone_bytes = None   # (the end of the faces a phone draws, web/farcity.js PHONE_MIN_H: farcity_tall.bin, below)
     for n, seed, hd, gd, ring in out:
+        if phone_bytes is None and hd < PHONE_MIN_H * 10:
+            phone_bytes = buf.tell()
         buf.write(struct.pack("<BBHh", n, seed, min(hd, 65535), max(-32768, min(32767, gd))))
         for x, y in ring:
             buf.write(struct.pack("<hh", max(-32768, min(32767, x)), max(-32768, min(32767, y))))
     open(os.path.join(city.out, "farcity.bin"), "wb").write(buf.getvalue())
-    meta = {"count": len(out), "over_150m": tall, "tiles": tiles, "radius_m": RADIUS_M, "rule": f"height >= {MIN_H} + {PER_KM} m a km past 2 km from the frame's middle",
+    # a phone's: the records it draws alone, the same bytes up to phone_bytes under their own count
+    tall_n = sum(1 for r in out if r[2] >= PHONE_MIN_H * 10)
+    open(os.path.join(city.out, "farcity_tall.bin"), "wb").write(struct.pack("<I", tall_n) + buf.getvalue()[4:phone_bytes or len(buf.getvalue())])
+    meta = {"count": len(out), "over_150m": tall, "phone_bytes": phone_bytes or len(buf.getvalue()), "tiles": tiles, "radius_m": RADIUS_M, "rule": f"height >= {MIN_H} + {PER_KM} m a km past 2 km from the frame's middle",
             "min_area_m2": MIN_AREA, "centre": [round(mx, 1), round(my, 1)], "frame": city.cfg["extent_m"], "order": "tallest first",
             "added": [{"name": n, "height": h} for _, h, n in added],
             "cards": {k: [round(q[0], 1), round(q[1], 1), round(ground(*q) - 1.0, 1)] for k, (q, _) in zip(CARDS, cards)},

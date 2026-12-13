@@ -1112,7 +1112,7 @@ vec3 steepRock(vec3 c, float k) {
     // and the land past it (farland.js, far.*), but for ?far=off, to compare
     const farLoad = farOn ? OEFarLand.load(D.DATA) : Promise.resolve(null);
     // and what stands on it: the towers past the frame, Tokyo Tower and the Skytree (farcity.js), but for ?farcity=off
-    const farCityLoad = farOn && window.OEFarCity && new URLSearchParams(location.search).get('farcity') !== 'off' ? OEFarCity.load(D.DATA, 'assets/') : Promise.resolve(null);
+    const farCityLoad = farOn && window.OEFarCity && new URLSearchParams(location.search).get('farcity') !== 'off' ? OEFarCity.load(D.DATA, 'assets/', small) : Promise.resolve(null);
     // inland water at its own level (inland.js, scene.json "inland"): the terrain levelled to the channels' banks
     // and lowered under the ponds, in place, before anything stands on it
     let IN = null;

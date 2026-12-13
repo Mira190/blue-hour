@@ -19,10 +19,12 @@ window.OEFarCity = (function () {
   const PHONE_MIN_H = 100, BUILD_Y = 90, DROP_Y = 60; // (m over the datum: the street is 15 to 35 m, SKY's deck 243)
   const SUMMER = [707, 1001]; // Tokyo Tower's white lamps, 7 July to 30 September (MMDD)
 
-  async function load(DATA, ASSETS) {
+  // small: the low tier, which draws only the faces over PHONE_MIN_H: it loads farcity_tall.bin, the same records up to
+  // the first under that height (pipeline/far_city.py), an eighth of the whole since the near band
+  async function load(DATA, ASSETS, small = false) {
     try {
       const [bin, meta, cards] = await Promise.all([
-        fetch(DATA + 'farcity.bin').then(r => (r.ok ? r.arrayBuffer() : null)),
+        fetch(DATA + (small ? 'farcity_tall.bin' : 'farcity.bin')).then(r => (r.ok ? r.arrayBuffer() : null)),
         fetch(DATA + 'farcity.json').then(r => (r.ok ? r.json() : null)),
         fetch(ASSETS + 'far/far.json').then(r => (r.ok ? r.json() : null), () => null)]);
       return bin && meta ? { bin, meta, cards } : null;
@@ -108,6 +110,15 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
     // camera moved)
     float fcRw = max(fwidth(max(vFc.x, 0.0) / 9.0), 1e-4), fcRG = exp2(max(0.0, ceil(log2(fcRw * 1.25)))), fcRq = floor(floor(max(vFc.x, 0.0) / 9.0) / fcRG);
     float litG = step(fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0 + fcRq * 0.13 + fcRG)), occ);
+    // the near band's blocks (pipeline/far_city.py: the city of ten- to forty-metre blocks just past the frame) are not
+    // the skyline's towers: from a height at dusk they are dark masses going into the haze with their lit windows the
+    // thing read, a few warm dots, fewer the further off, as the map's own far rooms are. Their whole share lit and
+    // spread under a pixel, the band was a flat grey-white sheet brighter than the lit city in front of it (the walk's
+    // review, December 2026). So a low block's groups under a pixel are lit only as dots, a share that falls with the
+    // distance, dimmer and warmer than a tower's
+    float fcLow = 1.0 - smoothstep(45.0, 90.0, vFc.w), fcDep = gl_FragCoord.z / gl_FragCoord.w;
+    float fcDot = step(fcH(vec2(fcGq * 3.17 + fcRq * 1.71, fcS * 19.0 + fcG)), mix(0.45, 0.1, smoothstep(2000.0, 9000.0, fcDep)));
+    litG *= mix(1.0, fcDot, fcLow);
     lit = mix(lit, litG, smoothstep(0.6, 1.4, fcW));
     float win = mix(fcP(fcQ, 0.3, 0.85, fcW), 0.55, fcFar);
     // in more than one light, as a skyline is (issue 125: from SKY's roof every far tower was one cool white): by the
@@ -116,6 +127,7 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
     float fcTf = fcH(vec2(fl * 3.0 + 1.0, fcS * 53.0));
     vec3 lamp = fcT < 0.42 ? vec3(0.84, 0.95, 1.0) : fcT < 0.68 ? vec3(1.0, 0.95, 0.86) : fcT < 0.8 ? vec3(0.9, 1.0, 0.93) : vec3(1.0, 0.8, 0.56);
     lamp = mix(lamp, vec3(1.0, 0.84, 0.62), step(0.8, fcTf) * step(fcT, 0.8) * (1.0 - smoothstep(0.6, 1.4, fcW)));
+    lamp = mix(lamp, vec3(1.0, 0.8, 0.55), 0.55 * fcLow) * mix(1.0, 0.7, fcLow);
     // a lit storey reads as a line of light while it is a pixel or more, and once under a pixel as its mean: the same
     // light, spread over the facade's pixels, as the near buildings' far rooms are (buildings.js: 0.88 of the share lit,
     // nothing taken off). It was cut to 0.3 there, so that a tower would not read as a pale grey block; but a pixel's
