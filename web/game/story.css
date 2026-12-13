@@ -472,7 +472,7 @@
 @keyframes g-story-cam { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 207, 138, 0.5); } 50% { box-shadow: 0 0 0 9px rgba(255, 207, 138, 0); } }
 @keyframes g-story-cam-in { from { opacity: 0; } to { opacity: 1; } }
 #g-story-chip { position: absolute; left: 50%; top: auto; bottom: max(150px, calc(env(safe-area-inset-bottom) + 150px)); transform: translateX(-50%); z-index: 8; pointer-events: none; opacity: 0; white-space: nowrap; padding: 8px 16px; border-top: 1px solid rgba(255, 207, 138, 0.6); border-bottom: 1px solid rgba(255, 207, 138, 0.6);
-  background: rgba(4, 8, 18, 0.55); color: var(--paper); font: 400 13px/1 var(--f-mono); letter-spacing: 0.4em; text-transform: uppercase; }
+  background: rgba(4, 8, 18, 0.7); color: var(--paper); font: 400 13px/1 var(--f-mono); letter-spacing: 0.4em; text-transform: uppercase; } /* (its ground at 0.7: at 0.55 the chip read 4.47:1 over lit paving, wherever it stood; tools/legible.js) */
 #g-story-chip.on { animation: g-story-chip 2.6s ease both; }
 /* (over the button that raises the camera while it is there, not on it: a word said as you step into the light lay across it) */
 .game-stage.story:has(#g-story-cam.on:not(.up)) #g-story-chip { bottom: max(212px, calc(env(safe-area-inset-bottom) + 212px)); }
@@ -2226,3 +2226,8 @@ html.bh-leave #g-menu { pointer-events: none; }
   .game-stage.story #g-story-chip { left: var(--g-act-l); right: var(--g-act); transform: none; margin: 0 auto; width: max-content; max-width: calc(100% - var(--g-act-l) - var(--g-act)); }
   .game-stage.story:is(:has(#g-story-cam.on:not(.up)), :has(#g-story-shutter.on)) #g-toasts { left: var(--g-act-l) !important; right: var(--g-act) !important; transform: none !important; width: auto !important; min-width: 0 !important; }
 }
+
+/* A talk has the screen's words to itself: the prompt that opened it ("Talk to Ren") is put away while its box is up, as
+   it stood under the box's head and words on a phone (tools/ui_fit.js's gap rule, the review of issue 318). A call said
+   hands-free (.free, .cut) is a subtitle and leaves the prompt as it is */
+.game-stage:has(.g-dialog:not([hidden]):not(.free):not(.cut)) .g-prompt { visibility: hidden; }
