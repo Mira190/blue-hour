@@ -5174,6 +5174,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the wheels at its rate, to less lock the faster it goes, and back to the middle when let go (cars.js drive). A
   // controller's stick and the touch stick are already as far as the thumb pushes them, and pass by this.
   let keyTurn = 0;
+  const toeAt = new THREE.Vector3(); // (walkStep: where a toe of yours is)
   function keyWheel(dt, want, v) {
     const rin = dt / (0.1 + 0.014 * Math.abs(v)), rout = dt * 10;
     if (want && keyTurn * want >= 0) keyTurn += Math.max(-rin, Math.min(rin, want - keyTurn));
@@ -5649,8 +5650,21 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (and out of an escalator's glass when not moving too: put there, or stood still as the steps carry you)
     if (player.ground) { const q = nav.paneOut(player.x, player.y, player.x, player.y, player.z); if (q && nav.walk(q[0], q[1], player.z, true).ok) { player.x = q[0]; player.y = q[1]; } }
     const f = nav.floorAt(player.x, player.y, player.z);
-    const floorZ = f ? f.z : player.z;
+    let floorZ = f ? f.z : player.z;
     if (f) player.floor = f.kind;
+    // (and the floor under your feet, not only under your middle: a lip or a fall of a few centimetres a stride away (frame
+    // 3's approach by the Scramble, where the floor rises 4 cm within a foot's reach) took a toe into the ground while the
+    // body stood on its own floor. Where the last frame put each foot, the higher floor within a step of yours is stood on,
+    // as the clip probe measures it (tools/clip_probe.js))
+    if (f && player.ground) {
+      const r = player.rig;
+      if (r.toes === undefined) { r.toes = []; r.root.traverse(o => { if (o.isBone && /(L|R)_?Toe0$/.test(o.name)) r.toes.push(o); }); }
+      for (const b of r.toes) {
+        b.getWorldPosition(toeAt);
+        const g = nav.floorAt(toeAt.x, -toeAt.z, floorZ + 0.05);
+        if (g && g.z > floorZ && g.z - floorZ < 0.12) floorZ = g.z;
+      }
+    }
     if ((k('Space')) && player.ground) { player.vz = 5.2; player.ground = false; }
     if (!player.ground) {
       player.vz -= 14 * dt;
