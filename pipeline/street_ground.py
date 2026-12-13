@@ -1140,6 +1140,14 @@ def check(cid, data=None, measure_only=False):
             fails.append(f"its roads are less even than the grading left them ({k} {even[k]} -> {m[k]}){near_at}: grade again "
                          f"(python pipeline/street_ground.py --city {cid} --force), or, for a change of the ground on purpose, "
                          f"--record-even with the reason in the commit")
+    # (and the record no looser than the ground: a record left from a rougher map holds nothing. The roads were laid
+    # again evener, 507 creases recorded over 449 measured, and a 2 m bump adding two passed, December 2026. The
+    # counts are deterministic, so a record stands exactly as measured or is recorded again with the change)
+    for k in ("crossfall_over_15pc", "creases_over_15pc"):
+        if k in even and m[k] < even[k]:
+            fails.append(f"its evenness record is looser than its roads ({k} recorded {even[k]}, measured {m[k]}): it would let "
+                         f"a bump pass. Record it again with the change that made the roads evener "
+                         f"(python pipeline/street_ground.py --city {cid} --record-even)")
     if not even:
         fails.append(f"no evenness recorded for its graded roads ({os.path.relpath(survey_path(cid), ROOT)} 'even'): "
                      f"python pipeline/street_ground.py --city {cid} --record-even")
