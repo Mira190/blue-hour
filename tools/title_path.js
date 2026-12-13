@@ -90,8 +90,11 @@ function host() {
   const warm = [];
   p.on('console', m => { const t = m.text(); if (/^warm: /.test(t)) warm.push(t); });
   const errors = []; p.on('pageerror', e => errors.push(String(e).slice(0, 200)));
+  // (PROFILE=file: the page's main thread profiled from the open to the title, a .cpuprofile for DevTools or a summary)
+  if (process.env.PROFILE) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
   await p.goto(`http://localhost:${PORT}/${process.env.Q || ''}`, { waitUntil: 'domcontentloaded', timeout: 300000 });
   await p.waitForFunction(() => window.__titleAt != null, null, { timeout: 2400000, polling: 500 });
+  if (process.env.PROFILE) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFILE, JSON.stringify(profile)); }
   await p.waitForTimeout(1000);
   const r = await p.evaluate(() => ({ tiles: window.__tiles, title: window.__titleAt / 1000, plate: window.__plate.map(([t, v]) => [t / 1000, v]), gl: window.__gl.filter(g => g[0] < window.__titleAt).map(([t, ms, kind, k]) => [t / 1000, ms, kind, k]),
     marks: Object.fromEntries(['fetched', 'decoded', 'built', 'frame'].map(k => { const m = performance.getEntriesByName(`oe:${k}`, 'mark')[0]; return [k, m ? m.startTime / 1000 : null]; })) }));
