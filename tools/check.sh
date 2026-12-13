@@ -764,6 +764,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   # (every lane of every arm has a way on: a lane none goes from stood its cars at the line, issue 306; tools/lanes_on.js)
   if ! timeout 600 $X node tools/lanes_on.js "$MAP" >"$OUT/roads-lanes.log" 2>&1; then ok=0; echo "FAIL roads  a lane with no way on: $(grep 'no way on\|pageerror' "$OUT/roads-lanes.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-lanes.log)"; fi
   if ! GAME_TIME=${GAME_TIME:-17:57} timeout 900 $X node tools/trips_probe.js "$MAP" 120 >"$OUT/roads-trips.log" 2>&1; then ok=0; echo "FAIL roads  the trips: $(grep '^FAIL\|pageerror' "$OUT/roads-trips.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-trips.log)"; fi
+  # (a bus put in a lane that does not go its line's way keeps to its line: it crosses and waits, never takes its lane's
+  # way off it; the kerb lane up to junction 813 at Mark City's south end, main's run 1950; tools/bus_lane_hold.js)
+  if ! timeout 900 $X node tools/bus_lane_hold.js "$MAP" 3 >"$OUT/roads-buslane.log" 2>&1; then ok=0; echo "FAIL roads  a bus off its line for its lane: $(grep '^FAIL\|pageerror' "$OUT/roads-buslane.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-buslane.log)"; fi
   # (the drives with the traffic running, as the clip and the game check are: a second run when one fails, and a failure
   # only where the same start fails both times; else FLAKY, which main lists under check-flaky. Issue 175: the autopilot
   # and a bus in Dogenzaka-shita's junction under the expressway can still stand each waiting on the other)

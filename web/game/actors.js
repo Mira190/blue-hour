@@ -3377,6 +3377,18 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // its way slows, indicates, stops with its front door at the pole and stands 8 to 18 s while people get on and off
     // (the crowd's board, above), then goes on. Not one within 30 m of the junction ahead (its queue would stand in it),
     // nor on a junction's own piece, nor one its lane is not next to (a second lane)
+    // (a bus runs its line: where its line goes on from junction arm a, a way out taken again for its lane or round a held
+    // exit is one of its line's or none, and the bus crosses to its line's lane and waits for it, as at 4992's rule. The
+    // kerb lane up to the south end of Mark City's terminal (junction 813) goes only west onto a back street, and a bus of
+    // line 27 there that could not cross in time was given its lane's way and ran off its line: main's roads, run 1950,
+    // buses off their lines 25.5 % of their time; tools/bus_lane_hold.js)
+    const busKeeps = (c, a, alts) => {
+      if (!c.bus || !net.busLines || !(c.bl >= 0)) return alts;
+      const n = OEJunctions.stepOn(net.L[a.line], c.bl, a.end ? 1 : -1);
+      if (n < 0) return alts;
+      const goes = e => OEJunctions.stepOn(net.L[e.m.line], c.bl, e.m.end ? -1 : 1) > n;
+      return JN.exits(a).some(goes) ? alts.filter(goes) : alts;
+    };
     const busStops = new Map();
     if (stops && stops.length) for (let i = 0; i + 2 < stops.length; i += 3) {
       const x = stops[i] / 10, y = stops[i + 1] / 10, z = stops[i + 2] / 10, q0 = net.nearest(x, y, 14, z, 3.5);
@@ -3947,6 +3959,17 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // a car that holds a driver up for good (game.js, the chauffeur at a jam that no light explains): it backs out to
     // the junction behind if it can, as from a narrow street; one that cannot (in a junction's box, a car behind it)
     // leaves the traffic and comes back elsewhere, as does one asked a second time
+    // (for a harness: car c put on line at s, going dir, in lane ln, as a car is made there: tools/bus_lane_hold.js)
+    api.putOn = (c, line, s, dir, ln = 0, v = 0) => {
+      const L1 = net.L[line], lo = side * JN.shiftOf(L1, ln);
+      JN.forget(c);
+      lanePos(line, s, dir, tmp, lo);
+      c.line = line; c.s = s; c.dir = dir; c.v = v; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.pv = null; c.halt = false; c.q = false; c.off = 0; c.mv = null;
+      c.ln = ln; c.lo = lo; c.lcT = 0; c.lnWait = 0; c.park = c.parking = null; c.wantPark = 0;
+      c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity;
+      c.z = tmp.z; c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy); c.rx = null;
+      return c;
+    };
     api.unjam = (c, hard) => { // (hard: asked before, and it stands there yet)
       if (!c || c.line < 0 || c.park || !C.includes(c)) return '';
       if (!hard && reverse(c, 'unjam')) return 'backs out';
@@ -4762,7 +4785,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           // can't change lanes while it holds that, and waiting for the lane there held that
           // junction, and the queue behind it at a green, for good)
           if ((!c.mv || c.mv.j !== jArm.j) && !jEx.lanes.includes(c.ln || 0) && toLine - c.half < 20) {
-            const alt0 = JN.exits(jArm).filter(e => e.lanes.includes(c.ln || 0)), alt1 = alt0.filter(e => !JN.closedNow(e)), alt = alt1.length ? alt1 : alt0; // (not one closed at this hour)
+            const alt0 = busKeeps(c, jArm, JN.exits(jArm).filter(e => e.lanes.includes(c.ln || 0))), alt1 = alt0.filter(e => !JN.closedNow(e)), alt = alt1.length ? alt1 : alt0; // (not one closed at this hour)
             if (alt.length) {
               const e2 = alt[Math.floor(rnd() * alt.length)];
               if (jArm === arm) { c.ex = jEx = e2; c.plan = e2.steps.slice(1); c.nx = e2.steps[0]; } else { c.exA.e = jEx = e2; }
@@ -4861,8 +4884,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
                   // (as JN.choose weighs them: ahead before a turn, a main road before a lane; never a turn back, a road
                   // the data runs through a building, a lesser road than the one it meant to take, or a one-way street
                   // that leads nowhere)
-                  const alt = JN.exits(jArm).filter(e => e !== jEx && e.lanes.includes(c.ln || 0) && !JN.closedNow(e) && Math.abs(e.turn) < 2.4 && e.m.rank >= jEx.m.rank
-                    && !(net.avoid && net.avoid[e.m.line]) && !(net.L[e.m.line].ow && !net.next(e.m.line, 1 - e.m.end, true)) && room(c, e) && (JN.light(jArm, e) == null || JN.light(jArm, e) === 'g'));
+                  const alt = busKeeps(c, jArm, JN.exits(jArm).filter(e => e !== jEx && e.lanes.includes(c.ln || 0) && !JN.closedNow(e) && Math.abs(e.turn) < 2.4 && e.m.rank >= jEx.m.rank
+                    && !(net.avoid && net.avoid[e.m.line]) && !(net.L[e.m.line].ow && !net.next(e.m.line, 1 - e.m.end, true)) && room(c, e) && (JN.light(jArm, e) == null || JN.light(jArm, e) === 'g')));
                   if (alt.length) {
                     const w = alt.map(e => Math.max(0.15, (1 + 1.6 * Math.cos(e.turn)) * (0.6 + 0.2 * e.m.rank)));
                     let r = rnd() * w.reduce((a, b) => a + b, 0), e2 = alt[alt.length - 1];
@@ -4953,7 +4976,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           let to = c.ln || 0, must = false;
           if (wrong(to) && !wrong(1 - to)) { to = 1 - to; must = true; }
           else if (wrong(to) && jArm && jEx && arm === jArm && !jEx.lanes.includes(to)) { // (neither will do: another way on from the lane it is in)
-            const alt0 = JN.exits(jArm).filter(e => e.lanes.includes(to)), alt1 = alt0.filter(e => !JN.closedNow(e)), alt = alt1.length ? alt1 : alt0; // (not one closed at this hour)
+            const alt0 = busKeeps(c, jArm, JN.exits(jArm).filter(e => e.lanes.includes(to))), alt1 = alt0.filter(e => !JN.closedNow(e)), alt = alt1.length ? alt1 : alt0; // (not one closed at this hour)
             if (alt.length) { const e2 = alt[Math.floor(rnd() * alt.length)]; c.ex = jEx = e2; c.plan = e2.steps.slice(1); c.nx = e2.steps[0]; }
           }
           else if (front && why === 'car' && front.v < Math.min(5, 0.6 * l.v) && gap < 30 && c.lcT > 4 && !wrong(1 - to)) to = 1 - to;
