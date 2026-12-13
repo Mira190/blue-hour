@@ -98,7 +98,7 @@ function host() {
   cdp.on('Network.requestWillBeSent', e => { if (t0 == null) t0 = e.timestamp; req.set(e.requestId, { url: e.request.url, at: e.timestamp }); });
   cdp.on('Network.loadingFinished', e => { const r = req.get(e.requestId); if (r) files.push({ f: decodeURIComponent(new URL(r.url).pathname), start: r.at - t0, end: e.timestamp - t0, bytes: e.encodedDataLength }); });
   const warm = [];
-  p.on('console', m => { const t = m.text(); if (/^warm: /.test(t)) warm.push(t); });
+  p.on('console', m => { const t = m.text(); if (/^(warm|buildings|nav cells): /.test(t)) warm.push(t); });
   const errors = []; p.on('pageerror', e => errors.push(String(e).slice(0, 200)));
   // (PROFILE=file: the page's main thread profiled from the open to the title, a .cpuprofile for DevTools or a summary)
   if (process.env.PROFILE) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }

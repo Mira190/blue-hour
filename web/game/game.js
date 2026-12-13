@@ -905,6 +905,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   }
   const FRAME = { cell: 2, x0: scene.frame.x[0], x1: scene.frame.x[1], y0: scene.frame.y[0], y1: scene.frame.y[1] };
   // (made in the worker that built the walls, from the same ground and solids, where there is one: buildings.js start)
+  if (D.dsmJob) { D.dsm = await D.dsmJob; D.dsmJob = null; } // (made in the worker after the walls: buildings.js start)
   const DSM = D.dsm && D.dsm.nx === Math.round((FRAME.x1 - FRAME.x0) / FRAME.cell) ? D.dsm : S.buildDSM(T, B.s, Object.assign({ ids: true }, FRAME));
   D.dsm = null;
   if (Wd.farSun) Wd.farSun.init(DSM); // the sun's shadow past the shadow map, from this surface model (world.js, issue 358)
