@@ -962,6 +962,11 @@ once a night (and by hand, and on a push to a branch `nightly/<anything>`): the 
 |---|---|---|
 | `tools/tonight_play.js` | tonight on the walk (`tonight.js`): each moment's line before it and as it comes, the searchlights, the last Yamanote trains and none of theirs after, the menu's timetable | 11 min on a desktop |
 
+The same night plays `tools/check.sh`'s game target, the free game's long scenario (`tools/game_check.js`, 45 min on a
+runner), in a step of its own: no page change's run reaches it and `tools/check.sh all` leaves it out, so it ran on no
+runner for over a hundred runs while one of its steps failed on main (the NPCs it counted that the free game keeps away,
+December 2026). A target that only a hand reaches is a target nothing runs.
+
 A new harness goes into a target in the branch that writes it (`tools/check.sh`, its part's list in
 `tools/check_cache.py`), or into the list with a why. A listed entry that a target reaches fails too: take it out when it
 is wired.
