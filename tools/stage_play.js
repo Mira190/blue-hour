@@ -23,6 +23,7 @@ const { worldWait } = require('./world_wait');
 const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const { skip, whole } = require('./draw_skip');
 const fs = require('fs');
+const front = require('./drawn_front');
 const [,, out = '/tmp/stage-play', size = '1440x900', hour = '19:20'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
 const phone = VW < 600;
@@ -36,6 +37,7 @@ const ok = m => console.log('ok  ', m);
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('st-once')) { sessionStorage.setItem('st-once', '1'); for (const k of ['bh.stage.v1', 'bh.purse.v1', 'bh-feed']) localStorage.removeItem(k); } } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
   const p = await ctx.newPage();
+  await front.install(p); // (the rays that find a door's front read only what stands: tools/drawn_front.js)
   // (one frame in DRAW drawn, the rest run without their draws: this reads the game's state, not its pictures, and a
   // software page drawing every frame of the busk's close shot with its listeners took 3 to 7 s a frame on a desktop,
   // so song 2 played through before the harness got a word in (December 2026); stills are of frames drawn whole)
@@ -232,17 +234,18 @@ const ok = m => console.log('ok  ', m);
       const d = await G(q => { const g = window.__game, fl = g.nav.floorAt(q.at[0] + q.n[0] * 0.6, q.at[1] + q.n[1] * 0.6, q.z + 0.5), behind = g.nav.walk(q.at[0] - q.n[0] * 0.15, q.at[1] - q.n[1] * 0.15, q.z, true);
         let walkable = null; for (let k = 0; k <= 30 && walkable == null; k++) { const w = g.nav.walk(q.at[0] + q.n[0] * k * 0.1, q.at[1] + q.n[1] * k * 0.1, q.z, true); if (w && w.ok) walkable = +(k * 0.1).toFixed(1); }
         // the drawn front: rays level with the paving from 6 m out, along -n through the city's meshes (not the door's own)
-        const T = window.THREE, rc = new T.Raycaster(), mine = new Set(), meshes = [], hits = [];
+        // (what stands only: a car or a body that goes by between the ray's start and the front is not its front)
+        const T = window.THREE, F = window.__front, rc = new T.Raycaster(), mine = new Set(), hits = [], names = [];
         g.world.traverse(m => { if (/^pastime_/.test(m.name)) m.traverse(c => mine.add(c)); });
-        g.world.traverse(m => { if (!m.isMesh || mine.has(m) || m.isSkinnedMesh || (m.material && m.material.transparent) || !m.geometry || !m.geometry.attributes.position || !m.geometry.attributes.position.array) return; for (let o = m; o; o = o.parent) if (!o.visible) return; meshes.push(m); });
-        for (const [along, h] of [[-0.6, 0.6], [0, 1.6], [0.6, 0.6], [0, 2.4]]) { rc.set(new T.Vector3(q.at[0] + q.n[0] * 6 + q.d[0] * along, q.z + h, -(q.at[1] + q.n[1] * 6 + q.d[1] * along)), new T.Vector3(-q.n[0], 0, q.n[1])); rc.far = 9; const hit = rc.intersectObjects(meshes, false)[0]; hits.push(hit ? +(6 - hit.distance).toFixed(2) : null); }
-        return { foot: fl ? +(q.z - fl.z).toFixed(3) : null, behind: !(behind && behind.ok), walkable, drawn: hits };
+        const { meshes } = F.collect(g, mine);
+        for (const [along, h] of [[-0.6, 0.6], [0, 1.6], [0.6, 0.6], [0, 2.4]]) { rc.set(new T.Vector3(q.at[0] + q.n[0] * 6 + q.d[0] * along, q.z + h, -(q.at[1] + q.n[1] * 6 + q.d[1] * along)), new T.Vector3(-q.n[0], 0, q.n[1])); rc.far = 9; const hit = rc.intersectObjects(meshes, false)[0]; hits.push(hit ? +(6 - hit.distance).toFixed(2) : null); if (hit && !names.includes(F.chain(hit.object))) names.push(F.chain(hit.object)); }
+        return { foot: fl ? +(q.z - fl.z).toFixed(3) : null, behind: !(behind && behind.ok), walkable, drawn: hits, names };
       }, q);
       if (d.foot == null || Math.abs(d.foot) > 0.04) fail(`the live house's door stands off the ground (${d.foot} m)`); else ok(`its threshold on the paving (${d.foot} m)`);
       if (!d.behind || !(d.walkable != null && d.walkable <= 0.9)) fail(`the live house's door is not against its building as walked (${JSON.stringify(d)})`); else ok(`against its building as walked: the solid behind it, the paving from ${d.walkable} m out`);
       const near = d.drawn.filter(v => typeof v === 'number');
       if (!near.length) ok('its front drawn by the city\'s shader from the footprint the walking grid has (no mesh to ray)');
-      else if (near.some(v => v > 0.25) || near.every(v => v < -0.25)) fail(`the live house's door is not on its building's front as drawn (${JSON.stringify(d.drawn)})`); else ok(`on its front as drawn (${near.join(', ')} m)`);
+      else if (near.some(v => v > 0.25) || near.every(v => v < -0.25)) fail(`the live house's door is not on its building's front as drawn (${JSON.stringify(d.drawn)}: ${d.names.join(', ')})`); else ok(`on its front as drawn (${near.join(', ')} m: ${d.names.join(', ')})`);
       // (the still of the door: from where a person stands in the lane, 2.5 m off it, through the walk's own camera)
       await G(q => { const g = window.__game; Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 2.5 + q.d[0] * 0.6, y: q.at[1] + q.n[1] * 2.5 + q.d[1] * 0.6, h: Math.atan2(-q.n[0], -q.n[1]) - 0.2, speed: 0 }); g.cam.yaw = g.player.h; g.cam.snap = true; }, q);
       await frames(30); await still('live-1-door'); await ready(); await G(() => window.__game.cine.skip && window.__game.cine.skip()); await ready();

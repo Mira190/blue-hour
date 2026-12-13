@@ -20,6 +20,7 @@ const { chromium } = require('playwright');
 const { worldWait } = require('./world_wait');
 const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
+const front = require('./drawn_front');
 const [,, out = '/tmp/bar-play', size = '1440x900', hour = '21:10'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
 const phone = VW < 600;
@@ -33,6 +34,7 @@ const ok = m => console.log('ok  ', m);
   const ctx = await b.newContext(phone ? { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } : { viewport: { width: VW, height: VH } });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-onboard', '1'); localStorage.setItem('bh-walk-intro', '1'); localStorage.setItem('bh-quality', t); if (!sessionStorage.getItem('bar-once')) { sessionStorage.setItem('bar-once', '1'); localStorage.removeItem('bh.bar.v1'); localStorage.removeItem('bh.purse.v1'); } } catch (e) { /* storage blocked */ } }, process.env.TIER || (phone ? 'low' : 'high'));
   const p = await ctx.newPage();
+  await front.install(p); // (the rays that find a door's front read only what stands: tools/drawn_front.js)
   p.on('pageerror', e => fail('page error: ' + String(e).slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error' || /nonbei|bar:/i.test(m.text())) console.log('console:', m.text().slice(0, 300)); });
   const URL = `http://localhost:${process.env.PORT || 8800}/?overture=0&lang=${process.env.LANG_ || 'en'}`;
@@ -71,21 +73,15 @@ const ok = m => console.log('ok  ', m);
     const behind = g.nav.walk(q.at[0] - q.n[0] * 0.15, q.at[1] - q.n[1] * 0.15, q.z, true);
     const T = window.THREE, rc = new T.Raycaster(), hits = [], names = [];
     const mine = new Set(); g.world.traverse(m => { if (/^pastime_/.test(m.name)) m.traverse(c => mine.add(c)); });
-    const meshes = []; let cells = false; const gone = [];
-    g.world.traverse(m => {
-      if (!m.isMesh || mine.has(m) || m.isSkinnedMesh || (m.material && m.material.transparent) || !m.geometry || !m.geometry.attributes.position) return;
-      for (let o = m; o; o = o.parent) if (!o.visible) return;
-      if (m.geometry.attributes.position.array) meshes.push(m);
-      else if (m.geometry.boundingSphere && !isFinite(m.geometry.boundingSphere.radius)) cells = true;
-      else if (m.geometry.boundingBox) gone.push(new T.Box3().copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld));
-    });
+    // (what stands only: a body that goes by in the lane between the ray's start and the front is not its front)
+    const F = window.__front, { meshes, gone, cells } = F.collect(g, mine);
     // (from 1.8 m out in the lane, which is narrow: a ray level with the paving, back along -n to the front)
     for (const [along, h] of [[-0.4, 0.6], [0, 1.6], [0.4, 0.6], [0, 2.1]]) {
       const x = q.at[0] + q.n[0] * 1.8 + q.d[0] * along, y = q.at[1] + q.n[1] * 1.8 + q.d[1] * along;
       rc.set(new T.Vector3(x, q.z + h, -y), new T.Vector3(-q.n[0], 0, q.n[1])); rc.far = 5;
       const hit = rc.intersectObjects(meshes, false)[0];
       const hb = new T.Vector3(), blind = !hit && ((cells && behind && !behind.ok) || gone.some(bx => rc.ray.intersectBox(bx, hb) && hb.distanceTo(rc.ray.origin) < 5));
-      hits.push(hit ? +(1.8 - hit.distance).toFixed(2) : blind ? 'gpu' : null); if (hit && !names.includes(hit.object.name)) names.push(hit.object.name || hit.object.type);
+      hits.push(hit ? +(1.8 - hit.distance).toFixed(2) : blind ? 'gpu' : null); if (hit && !names.includes(F.chain(hit.object))) names.push(F.chain(hit.object));
     }
     let walkable = null; for (let k = 0; k <= 30 && walkable == null; k++) { const w = g.nav.walk(q.at[0] + q.n[0] * k * 0.1, q.at[1] + q.n[1] * k * 0.1, q.z, true); if (w && w.ok) walkable = +(k * 0.1).toFixed(1); }
     const B = P.bar, lanterns = B.ext ? B.ext.lanterns.length : 0;
@@ -98,7 +94,7 @@ const ok = m => console.log('ok  ', m);
   { const near = d.drawn.filter(v => typeof v === 'number');
     if (d.drawn.every(v => v === 'gpu')) ok('on its front as drawn: the city\'s building drawn by its shader from the footprint the walking grid has a solid for');
     else if (!near.length || near.some(v => v > 0.25) || near.every(v => v < -0.25)) fail(`the bar's door is not on its building's front as drawn (${JSON.stringify(d.drawn)}: ${d.names.join(', ')})`);
-    else ok(`on its front as drawn (the front ${d.drawn.join(', ')} m from it)`); }
+    else ok(`on its front as drawn (the front ${d.drawn.join(', ')} m from it: ${d.names.join(', ')})`); }
   if (!(d.lanterns >= 12)) fail(`the lane's lanterns and signs are not hung (${d.lanterns})`); else ok(`the lane hung with ${d.lanterns} lanterns and lit signs`);
   // a still of the lane from along it, the bar's front and the lanterns
   // (from the walk's own camera, the player in the lane a few doors along, facing the bar)
