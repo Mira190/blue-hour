@@ -1093,7 +1093,7 @@
  },
  {
   "name": "ride6.bike.brake",
-  "check": "ride6",
+  "check": "ride",
   "why": "the share cycle's brakes a quarter as strong: braked from a ride's pace it runs on past where a bicycle stops",
   "edits": [
    {
@@ -1109,7 +1109,7 @@
  },
  {
   "name": "ride6.loose.back",
-  "check": "ride6",
+  "check": "ride",
   "why": "a loose thing knocked over is never put back where it belongs, however long you are away: the street stays strewn for good",
   "edits": [
    {
@@ -1125,7 +1125,7 @@
  },
  {
   "name": "ride6.replay.rate",
-  "check": "ride6",
+  "check": "ride",
   "why": "the walk's replay keeps a third of its samples: played back, people and cars jump between them",
   "edits": [
    {
