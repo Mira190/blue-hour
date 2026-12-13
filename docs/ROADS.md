@@ -1323,7 +1323,9 @@ the check (`MIN_JUDGED`, 1), so a list of pieces it could not judge never reads 
 The case is made, not waited for. Left to their own trips the cars seldom chose these pieces: on main 800's and 803's saw
 a car or nobody in 150 s, and the counterexample passed for want of one. So while a case runs, every car but a bus that
 comes to the junction by an arm with that way out takes it, and the junctions three deep before those arms send theirs
-toward them (`JN.choose`, from before the piece empties; the junction's own arms only once the red is held). A car going
+toward them (`JN.choose`, from before the piece empties; the junction's own arms only once the red is held). A case with
+nobody come onto its piece by `SECS` is held on, up to twice that: about one car a case comes onto 800's and 803's,
+and on train-4's runner neither saw one in 120 s, so no piece was judged and the floor failed. A car going
 out is matched by its piece and direction, not by the exit object, which each arm has its own of: matched by the object,
 the cars from 803's arm 2 were neither waited for nor followed. With the cases made, the counterexample fails every run,
 and on main 803's piece to 800 had a second car standing in the box one run in two to five (the fourth fault below).
