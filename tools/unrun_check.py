@@ -10,6 +10,7 @@ were written to hold had been free to break since. So every harness in tools/ (a
   manual    a sweep, a film, a soak or a survey for a person to look at, or a step another target already plays
   wiring    holds a rule, and a branch in flight puts it into a target (named in its why)
   unwired   holds a rule and no target plays it: debt, counted on every run until it is wired or cut
+  nightly   holds a rule, passes, and is too long for a page change's run: on the nightly list in docs/CHECKS.md
 
 Reached: in a target's harness list in tools/check_cache.py (with what it requires, check_cache closure), or named
 outside a comment in tools/check.sh or a workflow. A listed entry that a target reaches now fails too, so that the list
@@ -26,7 +27,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 NAME = re.compile(r'_(check|play|probe|fit|unit)\.(js|mjs|py)$')
-KINDS = {'probe', 'manual', 'wiring', 'unwired'}
+KINDS = {'probe', 'manual', 'wiring', 'unwired', 'nightly'}
 LIST = os.path.join(ROOT, 'tools', 'unrun.json')
 
 

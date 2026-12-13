@@ -928,6 +928,18 @@ reaches and that `tools/unrun.json` does not list with its kind and why:
 - `wiring`: a branch in flight puts it into a target (its why names it);
 - `unwired`: holds a rule and no target plays it. These are debt, named on every run, until each is wired into a target
   or cut.
+- `nightly`: holds a rule, passes, and is too long for a page change's run (more than a few minutes): on the nightly list
+  below.
+
+### The nightly list
+
+Harnesses that pass and hold a rule, but whose run is too long to add to every page change's `tools/check.sh` (the
+budget for what issue 325 wires is about five minutes in all). No schedule plays them yet: until one does, run them by
+hand when their code changes, one browser at a time.
+
+| Harness | What it holds | Its run here |
+|---|---|---|
+| `tools/tonight_play.js` | tonight on the walk (`tonight.js`): each moment's line before it and as it comes, the searchlights, the last Yamanote trains and none of theirs after, the menu's timetable | 11 min on a desktop |
 
 A new harness goes into a target in the branch that writes it (`tools/check.sh`, its part's list in
 `tools/check_cache.py`), or into the list with a why. A listed entry that a target reaches fails too: take it out when it

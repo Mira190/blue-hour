@@ -273,7 +273,7 @@
  },
  "regulars_play.js": {
   "kind": "unwired",
-  "why": "holds the street's own people (issue 168, regulars.js), and no target plays it: wire it into a target, or cut it"
+  "why": "holds the street's own people (regulars.js, issue 168): fails on main 023cd1a1 (36 of 106 cases): tissue's, shop's and patrol-b's places and legs at 366..369, -984..-953 in the carriageway, and nobody lent to comes, busker and shop at their minutes; a fault of the data or the game, sent to its owner (issue 325). 15 min on a desktop: for the nightly list once it passes"
  },
  "replay_check.js": {
   "kind": "unwired",
@@ -360,8 +360,8 @@
   "why": "holds the story page's telemetry end to end (docs/OBSERVABILITY.md, 'Testing'), and no target plays it: wire it into a target, or cut it"
  },
  "tonight_play.js": {
-  "kind": "unwired",
-  "why": "holds tonight on the walk (tonight.js, docs/STORY.md 'Tonight'), and no target plays it: wire it into a target, or cut it"
+  "kind": "nightly",
+  "why": "tonight on the walk (tonight.js): each moment's line before and as it comes, the searchlights, the last Yamanote trains. Passes on main 023cd1a1 (434 s for the last alone, 11 min whole on a desktop here): too long for a page change; on the nightly list in docs/CHECKS.md"
  },
  "top_probe.js": {
   "kind": "probe",
@@ -390,10 +390,6 @@
  "vis_check.js": {
   "kind": "manual",
   "why": "the visibility sweep at a map's paths, frame drawn with the gates and without (issue 358); a survey for a change to web/visibility.js"
- },
- "visitors_check.js": {
-  "kind": "unwired",
-  "why": "holds the people a place keeps (visitors.js, issues 112 and 171), and no target plays it: wire it into a target, or cut it"
  },
  "walk_probe.js": {
   "kind": "probe",

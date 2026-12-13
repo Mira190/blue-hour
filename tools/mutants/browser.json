@@ -1090,5 +1090,22 @@
     "new": "  --halo-small: none; --halo-off: 0 0 1px rgb(4, 8, 18), "
    }
   ]
+ },
+ {
+  "name": "walk.visitors_float",
+  "check": "walk",
+  "part": "walk1",
+  "why": "the people a place keeps stood 0.4 m over the floor the data names (visitors.js: each on its floor, found again there)",
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/visitors_check.js",
+  "expect": "stands at [0-9.-]+, the floor there is",
+  "edits": [
+   {
+    "file": "web/game/visitors.js",
+    "old": "if (z != null && Math.abs(z - v.z) < (s ? 0.05 : 1.2)) v.z = z;",
+    "new": "if (z != null && Math.abs(z - v.z) < (s ? 0.05 : 1.2)) v.z = z + 0.4;"
+   }
+  ]
  }
 ]
