@@ -395,6 +395,12 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // (the opening film, as against a frame's own flight, which the same player plays: a film counted only before the case's frame has begun)
   await p.addInitScript(() => { setInterval(() => { const g = window.__game, o = g && g.overture && g.overture(), s = g && g.story && g.story.state; if (o && o.active && !(s && s.phase !== 'idle' && s.phase !== 'dressed')) window.__ovPlayed = true; }, 100); });
   // FROM=n: as a case left at frame n (counted from 0) and opened again
+  // (a case taken up at frame 5 flies first, and its film waits on the helicopter's model: held back here 5 s, as a slow
+  // network holds it, so that the wait is played every run and its screen is not left empty; story.js fly, game.js film)
+  // (and while it waits, the screen says so: the flight's beat with its film not yet begun, sampled every tenth of a second,
+  // has the goal on screen; cleared there, 5.3 s of nothing stood before the film on two runners, December 2026)
+  if (+process.env.FROM === 4) await p.addInitScript(() => { const W = window.__flightWait = { wait: 0, empty: 0 }; setInterval(() => { const g = window.__game, s = g && g.story && g.story.state; if (!s || s.phase !== 'go' || s.beat !== 'flight') return; const ov = g.overture && g.overture(); if (ov && ov.active) return; W.wait++; const e = document.getElementById('g-story-goal'); if (!(e && e.classList.contains('on') && (e.textContent || '').trim())) W.empty++; }, 100); });
+  if (+process.env.FROM === 4 && process.env.HELI_SLOW !== '0') await p.route('**/vehicles/helicopter.glb*', r => setTimeout(() => r.continue().catch(() => {}), +(process.env.HELI_SLOW || 5000)));
   if (process.env.FROM) await p.addInitScript(n => { try { localStorage.setItem('bh-story-late', JSON.stringify({ fi: n, left: 7 - n, prints: Array.from({ length: n }, (_, i) => ({ src: null, stamp: `frame ${i + 1}`, cap: '' })) })); } catch (e) { /* storage blocked */ } }, +process.env.FROM);
   // BACK=n: the menu's Title screen in the middle of frame n (menus.js #gm-title): a case kept at frame n, seeded once (not
   // again when the page opens on the title), taken up; Title screen; the title on its menu, Continue there at frame n; and
@@ -1881,6 +1887,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
   // both screens with a toast counted as a line said, had one stretch over 3 s: frame 5's flight, 3.2 s, the film coming in)
   { const BLANK_MAX = +(process.env.BLANK_MAX || 5), dead = (await require('./story_blank').report(p, BLANK_MAX).catch(() => []));
     for (const x of dead) errors.push(`a dead moment: frame ${x.f}, ${x.beat}, ${x.s} s of the game's with nothing on the screen to read, do or watch (at ${x.t0.toFixed(1)})`); }
+  if (+process.env.FROM === 4) { const W = await p.evaluate(() => window.__flightWait).catch(() => null); console.log(`frame 5, the flight's wait for its film: ${W ? `${(W.wait / 10).toFixed(1)} s, ${(W.empty / 10).toFixed(1)} s of it with no goal on screen` : 'not read'}`);
+    if (W && W.empty > 10) { errors.push(`frame 5: the flight's wait for its film left the screen with no goal for ${(W.empty / 10).toFixed(1)} s`); console.log(errors[errors.length - 1]); } }
   { const bl = await require('./story_blank').report(p).catch(() => []); console.log(`the story's blank moments over ${process.env.BLANK_S || 3} s: ${bl.length ? bl.map(x => `frame ${x.f} ${x.beat} ${x.s} s (at ${x.t0.toFixed(1)})`).join('; ') : 'none'}`); console.log(`the screen's tenths of a second in the case, by what was on it: ${JSON.stringify(await require('./story_blank').tally(p).catch(() => ({})))}`); }
   for (const e of errors) console.log('error:', lost.tag() + String(e).slice(0, 300)); // (each, at the end: some are found before the play, and were counted but not said)
   console.log(`stills: ${ST.n}, ${(ST.whole / 1000).toFixed(0)} s drawing their frames whole, ${(ST.shot / 1000).toFixed(0)} s taking them`);
