@@ -5657,7 +5657,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       player.z += player.vz * dt;
       if (player.z <= floorZ) { player.z = floorZ; player.vz = 0; player.ground = true; }
     } else {
-      player.z += (floorZ - player.z) * Math.min(1, dt * 18); // steps and slopes
+      // steps and slopes, eased; but never more than 2 cm under the floor: eased up a rise at a frame's pace, the feet trailed
+      // 3 to 4 cm into the ground for a frame or two as you walked up it (frame 2's shoot, the clip probe's notes on a phone)
+      player.z = Math.max(player.z + (floorZ - player.z) * Math.min(1, dt * 18), floorZ - 0.02);
       if (floorZ < player.z - 0.6) player.ground = false;
     }
     player.rig.animate(dt, player.ground ? player.speed : 0, player.ground ? 'ground' : 'air', clockT);
