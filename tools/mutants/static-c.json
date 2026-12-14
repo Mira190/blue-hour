@@ -254,6 +254,18 @@
   ]
  },
  {
+  "name": "static.beatsync_pack",
+  "check": "static/beatsync",
+  "why": "the exception for a read behind its passed fence widened to every buffer read: a read of a vertex or index buffer, which waits for the GPU, would pass the beats unseen (L46; frame 7's read of the light, budget3, December 2026)",
+  "edits": [
+   {
+    "file": "tools/beat_count.js",
+    "old": "    if (k === 'getBufferSubData' && a[0] === 0x88EB) return;",
+    "new": "    if (k === 'getBufferSubData') return;"
+   }
+  ]
+ },
+ {
   "name": "static.glsync",
   "check": "static/glsync",
   "why": "the shader gate's predraw reading the scissor box and its test back from GL for every part it draws beforehand: each read waits for the GPU process, 2.2 s in 15 on SKY's roof as the helicopter came in on a phone (December 2026)",

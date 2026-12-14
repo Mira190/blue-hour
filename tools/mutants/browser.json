@@ -789,6 +789,22 @@
   "expect": "loaded again|not drawn again"
  },
  {
+  "name": "mem.dead_link",
+  "check": "mem",
+  "why": "a program made before the loss asked whether it linked after the restore, as a runner's GPU asked it (hud-writes' mem): the guard sparing no question of a program's",
+  "edits": [
+   {
+    "file": "web/glcare.js",
+    "old": "    const deadAnswer = { getProgramParameter: (o, p) => (STATUS.has(p) ? true : COUNT.has(p) ? 0 : null), ",
+    "new": "    const deadAnswer = { "
+   }
+  ],
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/dead_query.js",
+  "expect": "questions refused"
+ },
+ {
   "name": "mem.ctx_bitmap",
   "check": "mem",
   "why": "a phone's far copy of a person, its ImageBitmap closed once sent and nothing to make it again (through letGo, so the static check passes it): a restored context sends a closed bitmap",
@@ -874,8 +890,8 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "let stepN = 0, stepOk = 0, near = null; if (!to && api.cars) {",
-    "new": "let stepN = 0, stepOk = 0, near = null; if (false) {"
+    "old": "let stepN = 0, stepOk = 0, near = null; const stepNo = [0, 0, 0]; if (!to && api.cars) {",
+    "new": "let stepN = 0, stepOk = 0, near = null; const stepNo = [0, 0, 0]; if (false) {"
    }
   ],
   "serve": true,
@@ -1657,6 +1673,25 @@
   ]
  },
  {
+  "name": "roads.follow_slot_drain",
+  "check": "roads",
+  "why": "a follower's arm from its scramble held with the rest of the shared road's turn in the side roads' early slot: the 7.6 m from 803 to 800 did not drain, 803's ways onto it waited for room, its arm was counted full and its turn passed over, and 804's queue stood 150 s (the train's roads, ad78386a, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/follow_slot.js 360",
+  "expect": "FAIL junction",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "      if (j.lead && j.early && a === j.leadIn) return 'g';\n",
+    "new": ""
+   }
+  ]
+ },
+ {
   "name": "mem.late_buffers",
   "check": "mem",
   "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",
@@ -2390,5 +2425,43 @@
   "timeout": 600,
   "run": "xvfb-run -a node tools/pass_queue.js",
   "expect": "still behind it"
+ },
+ {
+  "name": "walk.pause_press3",
+  "check": "walk",
+  "part": "walk1",
+  "why": "the pause's press given 3 s and given up whether or not the page has answered, as at 5016f17e: on a page a busy runner slows no press is made, and the pause is counted not open with the reason swallowed (issue 333, walk1 on train-5; tools/pause_probe.js)",
+  "edits": [
+   {
+    "file": "tools/ux_flow.js",
+    "old": "const done = await require('./press').press(p, on, { touch, timeout: 60000 }).then(() => null, e => String(e.message || e).slice(0, 200));",
+    "new": "const done = await require('./press').press(p, on, { touch, timeout: 3000 }).then(() => null, () => null);"
+   },
+   {
+    "file": "tools/press.js",
+    "old": "if (Date.now() - t0 > timeout && (answered >= LOOKS || Date.now() - t0 > 3 * timeout)) throw",
+    "new": "if (Date.now() - t0 > timeout) throw"
+   }
+  ],
+  "serve": true,
+  "timeout": 3600,
+  "run": "SCREENS=desk ONLY=cont PAUSE_THROTTLE=8 xvfb-run -a node tools/ux_flow.js /tmp/mut-pause",
+  "expect": "FAIL desk pause: not open after 1 press"
+ },
+ {
+  "name": "vis.ground_lod",
+  "check": "gates",
+  "why": "the ground's tiles not laid round a stop as the game lays them round the player: the stop's own tile coarse beside a fine one, the far ground seen through the crack along their edge read as a mesh the gates hid (issue 334)",
+  "edits": [
+   {
+    "file": "tools/vis_check.js",
+    "old": "        if (g.groundLod) g.groundLod(v.x, v.y);",
+    "new": "        if (false) g.groundLod(v.x, v.y);"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "ONLY=10 xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
+  "expect": "pixels differ"
  }
 ]

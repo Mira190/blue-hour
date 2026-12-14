@@ -205,12 +205,21 @@ body > .gl-note { position: fixed; }
         gl[fn] = guard;
       }
     }
-    // (and a program or shader made before the loss, asked whether it has finished compiling, COMPLETION_STATUS: three.js
-    // makes its programs again on the restored context, and the old one, still in the queue of the draws that wait for
-    // their programs (world.js), reads as finished, to be let go, instead of refused; tools/restore_watch.js on a phone)
-    for (const [fn, is] of [['getProgramParameter', 'isProgram'], ['getShaderParameter', 'isShader']]) {
-      if (typeof P[fn] !== 'function' || typeof P[is] !== 'function') continue;
-      const guard = function (o, pname) { if (this.__restored && pname === 0x91B1 && o && !P[is].call(this, o)) return true; return P[fn].call(this, o, pname); };
+    // (and a program or shader made before the loss, asked anything: three.js makes its programs again on the restored
+    // context, and an old one still held (world.js's queue of draws waiting for their programs, its reads of a program's
+    // uniforms) was refused, INVALID_VALUE or INVALID_OPERATION: asked whether it has finished compiling (a phone, here)
+    // and whether it linked (a runner's GPU, hud-writes' mem). A dead one answers as one done with: compiled, linked,
+    // nothing in it, no log, no location; tools/restore_watch.js)
+    const STATUS = new Set([0x91B1, 0x8B82, 0x8B81, 0x8B83]); // (COMPLETION_STATUS, LINK_STATUS, COMPILE_STATUS, VALIDATE_STATUS)
+    const COUNT = new Set([0x8B86, 0x8B89, 0x8B85, 0x8C83, 0x8A36]); // (ACTIVE_UNIFORMS, ACTIVE_ATTRIBUTES, ATTACHED_SHADERS, TRANSFORM_FEEDBACK_VARYINGS, ACTIVE_UNIFORM_BLOCKS)
+    const deadAnswer = { getProgramParameter: (o, p) => (STATUS.has(p) ? true : COUNT.has(p) ? 0 : null), getShaderParameter: (o, p) => (STATUS.has(p) ? true : null),
+      getProgramInfoLog: () => '', getShaderInfoLog: () => '', getShaderSource: () => '', getUniformLocation: () => null, getAttribLocation: () => -1,
+      getActiveUniform: () => null, getActiveAttrib: () => null, getUniformBlockIndex: () => 0xFFFFFFFF, getActiveUniforms: () => [] };
+    for (const [fn, as] of Object.entries(deadAnswer)) {
+      if (typeof P[fn] !== 'function') continue;
+      const is = /Shader/.test(fn) ? 'isShader' : 'isProgram';
+      if (typeof P[is] !== 'function') continue;
+      const guard = function (o, ...a) { if (this.__restored && o && !P[is].call(this, o)) return as(o, ...a); return P[fn].call(this, o, ...a); };
       guard.__spare = true;
       gl[fn] = guard;
     }
