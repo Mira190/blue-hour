@@ -17,7 +17,7 @@ window.OENav = (function () {
   const PROBE = 0.25;    // camera probe radius (m), a little under the near plane
   const BUILDING = 1, LANDMARK = 2, LFINE = 3; // LFINE: a landmark's fine cells, near the floor
 
-  function create(D, DSM, { bake = null } = {}) { // (bake: game.js bakeIn, for what the set-up computes from the map's data alone)
+  function create(D, DSM) {
     const G = D.G, T = D.quays ? D.quays.raise(D.T) : D.T; // the ground as drawn: level up to a quay's wall
     let roomFloors = [], roomCol = null; // rooms inside a building (setRooms, below)
     const roomBids = new Set();
@@ -1041,9 +1041,7 @@ window.OENav = (function () {
       if (top > z1) col.add(box(0, len), z1, top, LFINE, -1);
     }
     const tFine = performance.now();
-    // (the landmarks' 2 m cells, from the map's data alone: baked with the set-up (tools/bake_setup.js, game.js bakeIn), 1.3 s
-    // of a phone's main thread on its way to its title. As a list of [cell, intervals]: the same Map, made again from it)
-    const coarse = bake ? new Map(bake('landmarkCells', () => [...landmarkCells(solidMeshes, slabs)])) : landmarkCells(solidMeshes, slabs);
+    const coarse = landmarkCells(solidMeshes, slabs);
     startMs = performance.now() - tFine;
     for (const [k, l] of coarse) {
       const r = Math.floor(k / DSM.nx), c = k % DSM.nx, xa = x0 + c * DSM.cell, xb = xa + DSM.cell, yb = y1 - r * DSM.cell, ya = yb - DSM.cell;
