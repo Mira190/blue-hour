@@ -4421,6 +4421,14 @@ a getError 0.5). Not CPU work to move: the download and the waits on the GPU.
   spread), whose GPU compiles on the same cores as the step; on a phone the driver's compile is CPU work in the GPU process
   too. Not landed: waits on a measure on a real device.
 
+- landmarkCells baked with the triangles it files for the fine tiles (branch `cells-bake`, held by nav.sig in
+  `bake_setup.js --compare`): 68,402 triangles and 78,594 tile references. As JSON in setup.bin (9.3 MB of it): the title
+  1.1 s sooner (34.5 to 34.7 s against 34.8 to 36.6), the phone's JS heap peak 49 MB higher and its renderer 87 MB, the
+  district's setup.bin 1.5 MB. Packed as one binary (base64 in the bake): the heap 12 MB higher, the renderer 34, the
+  district's setup.bin 1.77 MB, and the title within its spread of before (35.6 s against 36.1), its download showing.
+  Not landed: waits on a floor module the pack worker could run it with (terrain, roofs, strips, piers), worth making
+  on its own merits; in the worker it costs no download and no heap on the page.
+
 ## The minute after Play (December 2026)
 
 `tools/play_minute.js` plays a phone (the low tier, a phone's viewport and touch, Fast 4G, the CPU slowed to a phone's as

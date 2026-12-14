@@ -557,22 +557,50 @@ window.OENav = (function () {
     }
     const fan = Q => Q.length < 3 ? [] : Q.slice(1, -1).map((_, i) => [Q[0], Q[i + 1], Q[i + 2]]);
     const cpush = (M, k, lo, hi) => { const l = M.get(k); if (l) l.push(lo, hi); else M.set(k, [lo, hi]); };
-    // the landmarks' cells for the bake, and back from it: the coarse cells, each triangle once (its points and what it is),
-    // and each tile's triangles by their numbers (one triangle is in every tile its apron touches)
-    // (a coordinate in whole centimetres, as the packs' points are (an integer over 100, which reads back to the same number),
-    // written as that integer, in a third of the characters; one that is not (a piece cut from a triangle, a floor's height)
-    // written in full as a string, so that it is not taken for one)
-    const cm = v => { const k = Math.round(v * 100); return k / 100 === v ? k : String(v); };
-    const unCm = v => (typeof v === 'string' ? +v : v / 100);
+    // the landmarks' cells for the bake, and back from it: the 2 m cells, each triangle once (its points and what it is) and
+    // each tile's triangles by their numbers (one triangle is in every tile its apron touches), packed in one binary, carried
+    // in the bake as a base64 string. As JSON numbers and arrays they were 9 MB, and parsing them took a phone's heap 49 MB
+    // higher (tools/mem_check.js, #275); one string costs its own size. A point in whole centimetres (as the packs' are) is
+    // an int32 of centimetres, which reads back to the same number; one that is not (a piece cut from a triangle) is
+    // NOCM there and its value in full in the list of the others, in order
+    const NOCM = -2147483648;
     function cellsOut() {
       const ids = new Map(), tris = [];
-      for (const l of tileTris.values()) for (const T of l) if (!ids.has(T)) { ids.set(T, tris.length); tris.push([...T[0], ...T[1], ...T[2]].map(cm).concat([T.edges ? 1 : 0, T.rl != null ? cm(T.rl) : null, T.under || 0, T.check ? 1 : 0])); }
-      return { coarse: [...landmarkCoarse], tris, tiles: [...tileTris].map(([k, l]) => [k, l.map(T => ids.get(T))]) };
+      for (const l of tileTris.values()) for (const T of l) if (!ids.has(T)) { ids.set(T, tris.length); tris.push(T); }
+      const co = [...landmarkCoarse], nV = co.reduce((n, [, l]) => n + l.length, 0), tiles = [...tileTris], nR = tiles.reduce((n, [, l]) => n + l.length, 0);
+      const pts = new Int32Array(9 * tris.length), extra = [];
+      tris.forEach((T, t) => { for (let i = 0; i < 9; i++) { const v = T[i / 3 | 0][i % 3], k = Math.round(v * 100); if (k / 100 === v && k !== NOCM) pts[9 * t + i] = k; else { pts[9 * t + i] = NOCM; extra.push(v); } } });
+      const size = 6 * 4 + co.length * 8 + nV * 8 + pts.length * 4 + extra.length * 8 + tris.length * 9 + tiles.length * 8 + nR * 4;
+      const dv = new DataView(new ArrayBuffer(size)); let o = 0;
+      const i32 = v => { dv.setInt32(o, v, true); o += 4; }, u32 = v => { dv.setUint32(o, v, true); o += 4; }, f64 = v => { dv.setFloat64(o, v, true); o += 8; }, u8 = v => { dv.setUint8(o, v); o += 1; };
+      for (const v of [co.length, nV, tris.length, extra.length, tiles.length, nR]) u32(v);
+      for (const [k, l] of co) { i32(k); u32(l.length); }
+      for (const [, l] of co) for (const v of l) f64(v);
+      for (const v of pts) i32(v);
+      for (const v of extra) f64(v);
+      for (const T of tris) { f64(T.rl != null ? T.rl : NaN); u8((T.edges ? 1 : 0) | (T.check ? 2 : 0) | ((T.under || 0) << 2)); }
+      for (const [k, l] of tiles) { i32(k); u32(l.length); }
+      for (const [, l] of tiles) for (const T of l) i32(ids.get(T));
+      const u = new Uint8Array(dv.buffer); let s = '';
+      for (let a = 0; a < u.length; a += 0x8000) s += String.fromCharCode.apply(null, u.subarray(a, a + 0x8000));
+      return btoa(s);
     }
-    function cellsIn(b) {
-      const tris = b.tris.map(q => { q = q.slice(0, 9).map(unCm).concat([q[9], q[10] == null ? null : unCm(q[10]), q[11], q[12]]); const T = [q.slice(0, 3), q.slice(3, 6), q.slice(6, 9)]; if (q[9]) T.edges = true; if (q[10] != null) T.rl = q[10]; if (q[11]) T.under = q[11]; if (q[12]) T.check = true; return T; });
-      for (const [k, l] of b.tiles) tileTris.set(k, l.map(i => tris[i]));
-      return new Map(b.coarse);
+    function cellsIn(b64) {
+      const bin = atob(b64), u = new Uint8Array(bin.length);
+      for (let a = 0; a < bin.length; a++) u[a] = bin.charCodeAt(a);
+      const dv = new DataView(u.buffer); let o = 0;
+      const i32 = () => { const v = dv.getInt32(o, true); o += 4; return v; }, u32 = () => { const v = dv.getUint32(o, true); o += 4; return v; }, f64 = () => { const v = dv.getFloat64(o, true); o += 8; return v; }, u8 = () => dv.getUint8(o++);
+      const [nC, , nT, nE, nTi] = [u32(), u32(), u32(), u32(), u32(), u32()];
+      const ck = [], cl = []; for (let i = 0; i < nC; i++) { ck.push(i32()); cl.push(u32()); }
+      const coarse = new Map(); for (let i = 0; i < nC; i++) { const l = []; for (let j = 0; j < cl[i]; j++) l.push(f64()); coarse.set(ck[i], l); }
+      const pts = new Int32Array(9 * nT); for (let i = 0; i < pts.length; i++) pts[i] = i32();
+      const extra = []; for (let i = 0; i < nE; i++) extra.push(f64());
+      let e = 0; const tris = [];
+      for (let t = 0; t < nT; t++) { const P = []; for (let i = 0; i < 9; i++) { const k = pts[9 * t + i]; P.push(k === NOCM ? extra[e++] : k / 100); } tris.push([P.slice(0, 3), P.slice(3, 6), P.slice(6, 9)]); }
+      for (const T of tris) { const rl = f64(), f = u8(); if (f & 1) T.edges = true; if (!Number.isNaN(rl)) T.rl = rl; if (f >> 2) T.under = f >> 2; if (f & 2) T.check = true; }
+      const tk = [], tc = []; for (let i = 0; i < nTi; i++) { tk.push(i32()); tc.push(u32()); }
+      for (let i = 0; i < nTi; i++) { const l = []; for (let j = 0; j < tc[i]; j++) l.push(tris[i32()]); tileTris.set(tk[i], l); }
+      return coarse;
     }
     function landmarkCells(meshes, slabs) {
       const coarse = new Map(slabs);
