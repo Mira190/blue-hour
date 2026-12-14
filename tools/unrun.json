@@ -340,6 +340,10 @@
   "kind": "manual",
   "why": "its step (tools/trains_step.js) runs in tools/game_check.js (game); this plays it alone, quicker"
  },
+ "trains_play.js": {
+  "kind": "manual",
+  "why": "its step (tools/trains_step.js 'watch') runs in tools/game_check.js (game, nightly); this plays it alone, quicker, and runs the counterexample game.trains_undrawn"
+ },
  "tree_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"

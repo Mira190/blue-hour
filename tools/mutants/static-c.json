@@ -693,8 +693,8 @@
   "edits": [
    {
     "file": "web/game/hud.js",
-    "old": "    const c = [st.querySelector('#g-story-goal'), st.querySelector('#g-walk-where')].find(drawn); let h = 0;",
-    "new": "    const c = st.querySelector('#g-story-goal.on, #g-walk-where.on'); let h = 0;"
+    "old": "    for (const c of TOP.map(q => st.querySelector(q)).filter(drawn)) {",
+    "new": "    for (const c of TOP.map(q => st.querySelector(`${q}.on`)).filter(Boolean)) {"
    }
   ]
  }
