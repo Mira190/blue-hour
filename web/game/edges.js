@@ -29,5 +29,44 @@ window.OEEdges = (function () {
     if (s.r - s.l < 2 * half) return (s.l + s.r) / 2; // (wider than the room: in its middle)
     return Math.max(s.l + half, Math.min(s.r - half, x));
   }
-  return { span, clampX, GAP };
+  // A label pinned to the world (the way's mark, a word said in passing, an aerial sight) gives way under the screen's own
+  // words: where it lies over them it fades, every such label by one sweep, eight times a second. "Frame this" lay across
+  // the camera's lesson on a phone held sideways (the review of issue 270). Held by tools/ui_fit.js: a world label over
+  // the screen's words is a fault unless it has faded (data-yield)
+  const WORLD = '#g-story-mark, .g-walk-mark, .g-walk-bark, .g-air-sight, .g-bubble'; // (a bubble too: places.js chatter, faded where it meets the screen's words, never moved onto its speaker)
+  const HUD = '#g-story-goal.on, #g-story-teach.on, #g-walk-where.on, #g-toasts .g-toast, .g-dialog:not([hidden]), #g-story-keys.on, #g-walk-keys.on, #g-story-chip.on, #g-walk-told.on';
+  let sweepAt = 0;
+  function sweep(t) {
+    requestAnimationFrame(sweep);
+    if (t - sweepAt < 120) return; sweepAt = t;
+    const labels = document.querySelectorAll(WORLD); if (!labels.length) return;
+    // (the screen's words, and its buttons at the corner and the thumbs)
+    const words = []; for (const e of document.querySelectorAll(HUD + ', #g-walk-acts.on, #g-touch .gt-btns')) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden') words.push(r); }
+    // (every box read first, then every attribute set: a write between two reads made the next read lay the page out again,
+    // and layout was half a phone's main thread in its first minute)
+    const hits = [...labels].map(el => { const b = el.getBoundingClientRect(); return b.width > 0 && words.some(r => r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4); });
+    labels.forEach((el, i) => { if (hits[i] !== el.hasAttribute('data-yield')) el.toggleAttribute('data-yield', hits[i]); });
+  }
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(sweep);
+  // A bubble said in the world (places.js chatter: a visitor's line on SHIBUYA SKY, a word overheard on the crossing) keeps
+  // out of the screen's own words and buttons, as a notice drops under the corner: under(stage, box) is the height (stage
+  // px) under which a box of the stage's must stand to clear them all, or null when it is clear where it is. A visitor's
+  // line lay over the walk's menu (Hour, sky, story) on a phone: walk2, December 2026. Held by tools/ui_fit.js
+  const KEEP = HUD + ', #g-walk-acts.on, #g-touch .gt-btns';
+  function under(stage, b) {
+    const S = stage ? stage.getBoundingClientRect() : { left: 0, top: 0 };
+    let y = null;
+    for (let pass = 0; pass < 3; pass++) {   // (dropped under one, it may come to lie over the next)
+      let moved = false;
+      for (const e of (stage || document).querySelectorAll(KEEP)) {
+        const r = e.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0) || getComputedStyle(e).visibility === 'hidden') continue;
+        const top = (y ?? b.top) , bottom = top + (b.bottom - b.top), rt = r.top - S.top, rb = r.bottom - S.top, rl = r.left - S.left, rr = r.right - S.left;
+        if (rl < b.right + GAP && rr > b.left - GAP && rt < bottom + GAP && rb > top - GAP) { y = rb + GAP; moved = true; }
+      }
+      if (!moved) break;
+    }
+    return y;
+  }
+  return { span, clampX, under, GAP, WORLD };
 })();

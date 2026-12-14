@@ -22,7 +22,7 @@ const secs = +(process.argv[3] || 90);
 const HOURS = (process.env.HOURS || '8,12.5,17.98,21,23.5').split(',').map(Number);
 const WINDOW = +(process.env.WINDOW || 30), FAR = +(process.env.FAR || 12), NEAR = +(process.env.NEAR || 4);
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const b = await chromium.launch(process.env.DISPLAY
     ? { headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] }
     : { args: ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

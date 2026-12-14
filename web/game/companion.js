@@ -192,6 +192,12 @@ window.OECompanion = (function () {
         const k = (CLEAR - od) / CLEAR, side = Math.sign(ox * vy - oy * vx) || 1;
         vx += (ox / od) * k * 1.0 + (oy / od) * side * k * 1.3; vy += (oy / od) * k * 1.0 - (ox / od) * side * k * 1.3;
       }
+      // (pushed aside by the crowd, never turned back through it: in a knot of people round him the pushes summed to a heading
+      // that went round with the frames, and he turned on the spot after it, a whole turn in under two seconds at the Scramble's
+      // kerb (guide4's f7 and f3 on the runners, December 2026; tools/guide_spin.js's knot). His heading stays within a right
+      // angle of his way; a crowd that blocks that much is one he goes through after a second, as below)
+      { const fx = (tx - s.x) / d, fy = (ty - s.y) / d, along = vx * fx + vy * fy, across = vx * -fy + vy * fx;
+        if (along < 0) { const sd = Math.sign(across) || 1, m = Math.hypot(vx, vy); vx = -fy * sd * m; vy = fx * sd * m; } }
       // (and off the edge of the way he is beside, leading: a wall, a kerb, a well within EDGE_KEEP of his flank, and none on
       // the other, and he bears away from it; pushed round the crowd and the player he ran along the kerb at Hachiko)
       if (edge && s.state === 'lead') {
@@ -675,7 +681,18 @@ window.OECompanion = (function () {
           // street's width off his line, is not someone to stand and wait for)
           const on = onAhead(), ahead = Math.min(dp, Math.max(0, lead())), want = on ? Math.max(RUN * 1.35, ps * 1.4) : Math.max(0, Math.min(RUN * 1.45, ps + (gap - ahead) * 1.6));
           s.v = (s.v || 0) + (want - (s.v || 0)) * Math.min(1, dt * 4);
-          if (s.v < (s.speed ? 0.25 : 0.6)) { s.speed = 0; face(px, py, dt); lookAt = [px, py, player.z + 1.5]; } // (waiting for them, looking back)
+          // (stood four seconds facing a player who stands still within reach, he goes on slowly along his way, at most 3 m from where
+          // he stood and never as far as he would wait from (far: gone on past it, he turned round to them, the third turn the same
+          // way round, tools/guide_spin.js), and waits there facing them: a player held in a knot of the crowd at a kerb, or kept by the check's own
+          // follower a fixed way behind him, and he waited for them while they waited for him, 240 s at Center-gai's mouth,
+          // guide4 on train-5. Never further: a player who stopped by choice is not left behind)
+          // Only a player held: one pressing on who goes nowhere (game.js pressT). A player who let go and stands, dropped back
+          // by choice, is waited for where he stood: going on 3 m at a walk's pace from them failed guide3's drop-back on a
+          // slow frame, still going 0.6 m/s at the end of their 8 s stop (train-5-next, December 2026, the owner's rule of issue 207)
+          const still = s.v < (s.speed ? 0.25 : 0.6), held = ps < 0.3 && (player.pressT ?? 99) < 0.5;
+          if (still && held) { if (!s.standAt) { s.standAt = [s.x, s.y]; s.standT = 0; } s.standT += dt; } else if (ps >= 0.5 || !still || !held) { s.standAt = null; s.standT = 0; }
+          if (still && s.standAt && s.standT > 4 && dist(s.standAt[0], s.standAt[1]) < 3 && dp < far - 2) { const w = next(); move(w[0], w[1], speeds.walk * 0.6, dt); }
+          else if (still) { s.speed = 0; if (!s.standAt || s.standT <= 4) face(px, py, dt); lookAt = [px, py, player.z + 1.5]; } // (waiting for them, looking back; gone on, his head turned to them, not his body)
           else {
             let w = next();
             // (level with them or behind, while they run his way: he passes wide of them, on the side he is on, and comes
@@ -822,7 +839,7 @@ window.OECompanion = (function () {
         } }
         return best;
       },
-      lead(to, reach = 3, done = null) { s.to = to; s.reach = reach; s.done = done; s.held = 0; s.pass = null; s.wideSd = 0; s.state = s.greeted ? 'lead' : 'greet'; s.t = 0; replan(); return api; },
+      lead(to, reach = 3, done = null) { s.to = to; s.reach = reach; s.done = done; s.held = 0; s.standAt = null; s.standT = 0; s.pass = null; s.wideSd = 0; s.state = s.greeted ? 'lead' : 'greet'; s.t = 0; replan(); return api; },
       heel() { s.to = null; s.path = null; s.done = null; s.state = 'heel'; s.t = 0; s.heelSide = null; return api; },
       aboard(on) { s.aboard = !!on; return api; }, // (gone in with the player where nothing shows the seat: a story's helicopter; out at their heels after them)
       go(to, look = null, speed = 0) { s.to = to; s.look = look; s.goV = speed; s.state = 'go'; s.t = 0; s.det = null; return api; },

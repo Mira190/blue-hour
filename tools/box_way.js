@@ -50,17 +50,24 @@ const OFF = +(process.env.OFF || 0.5), SHARE = +(process.env.SHARE || 0.02), FAR
         return past ? Infinity : best;
       };
       const out = { steps: 0, off: 0, worst: [], noWay: 0 };
+      const wentIn = new Map(); // (car -> [its movement, the lane it held it in on the arm or in the box])
       g.hopTo(X, Y, P.z, 'the kerb'); g.advance(20); // (the traffic made round the place)
       for (let k = 0; k < SECS * 30; k++) {
         Object.assign(P, { x: X, y: Y, speed: 0 });
         g.frame(1 / 30);
+        for (const c of g.cars.live) if (c.mv && c.mv.e && c.line >= 0 && c.line !== c.mv.e.m.line) wentIn.set(c, [c.mv, c.ln || 0]); // (every car's, near or far, settling or not: one seen only on its exit had none, 3 % of the steps)
         if (k < 150) continue; // (the traffic settles round the place first)
         for (const c of g.cars.live) {
           if (c.line < 0 || !inBox(c) || !c.mv.e || !c.mv.e.ways || Math.hypot(c.x - X, c.y - Y) > 120) continue;
           if (c.half > 3.5) continue; // (a bus swings wide at a tight corner, actors.js swingAt, and the junction sweeps its way 4.4 m wide for it: WIDE)
           // (a car going from a lane its exit is not laid for, as a car that found no way on from its own lane may, #144, has no
           // way of its own: the junction holds every movement against it. Counted apart)
-          const e = c.mv.e, li = e.lanes ? e.lanes.indexOf(c.ln || 0) : 0;
+          // (the lane it went in by: on the exit's first metres a car has the exit's lane already, not its arm's, and read
+          // from that, 1108 car-steps of 22344 were counted as from a lane the exit is not laid for and never measured,
+          // every one of them a car out of lane 1 onto an exit of one lane. Kept from the arm and the box instead)
+          const e = c.mv.e;
+          const was = wentIn.get(c), lnIn = was && was[0] === c.mv ? was[1] : c.line === e.m.line ? null : c.ln || 0;
+          const li = lnIn == null ? -1 : e.lanes ? e.lanes.indexOf(lnIn) : 0;
           if (li < 0) { out.noWay++; continue; }
           const W = e.ways[li] || e.way;
           if (!W || W.length < 4) continue;

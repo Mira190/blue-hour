@@ -76,6 +76,34 @@ def main():
     rm = re.search(r'^  result:\n(.*?)(?=^  [a-z]+:\n|\Z)', wf, re.S | re.M)
     if not rm or ':refs/heads/check-asks/$GITHUB_SHA' not in rm.group(1) or "refs/heads/check-asks/*" not in rm.group(1):
         bad.append("checks.yml's result job does not take away the ask it read, and those left behind by a cancelled run")
+    # (a pass is a run that played: neither the branch's last pass (lastrun) nor a target's pass (passruns) is taken from
+    # a run that played nothing, a plain push or a run that deferred, which ends "success" all the same: phone-side's
+    # asked run took its plain push before it for the last pass and played static alone, December 2026)
+    lm = re.search(r"for rid in \$\(gh run list [^\n]*\n[^\n]*--status success[^\n]*\n\s*played=\$\(gh api [^\n]*--jq '([^']*)'", wf)
+    pj = re.search(r"--jq '(\[\.jobs\[\] \| select\(\.conclusion == \"success\"[^']*)'", wf)
+    if not lm or not pj:
+        bad.append("checks.yml's plan takes the branch's last pass or a target's pass without asking whether that run played")
+    else:
+        jobs = lambda **k: {'jobs': [{'name': n, 'conclusion': c} for n, c in k.items()]}
+        plain = jobs(plan='success', **{'matrix.target': 'skipped'}, result='skipped', prune='skipped', metrics='skipped', report='skipped', passes='skipped')
+        deferred = plain
+        asked = jobs(plan='success', static='success', walk1='success', result='success', prune='success')
+        asked_static = jobs(plan='success', static='success', result='success', prune='success')
+        def run(f, doc):
+            q = subprocess.run(['jq', '-r', f], input=json.dumps(doc), capture_output=True, text=True)
+            return q.stdout.strip() if q.returncode == 0 else f'jq failed: {q.stderr.strip()}'
+        for what, doc, want in (('a plain push', plain, '0'), ('a run that deferred', deferred, '0'), ('an asked run that passed', asked, '1'), ('an asked run that played static alone', asked_static, '1')):
+            if run(lm.group(1), doc) != want:
+                bad.append(f"lastrun: {what} {'taken' if want == '0' else 'not taken'} for the branch's last pass")
+        for what, doc, want in (('a plain push', plain, ''), ('an asked run', asked, 'static walk1')):
+            got = run(pj.group(1), doc)
+            if got != want:
+                bad.append(f"passruns: {what} gives the passes '{got}', not '{want}'")
+        # (a plain push between two asked pushes: the newest run that played is the first asked one)
+        seq = [(303, plain), (302, asked), (301, plain)]
+        pick = next((i for i, d in seq if run(lm.group(1), d) != '0'), None)
+        if pick != 302:
+            bad.append(f'lastrun: of an asked run, a plain push after it and the newest, the last pass taken is {pick}, not 302')
     if '/rerun"' not in sh:
         bad.append("tools/check.sh does not run again a branch's run that played nothing, pushed at the commit before the checks were asked")
     if 'deferred = c["status"] == "completed"' not in sh:

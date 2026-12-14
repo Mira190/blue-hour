@@ -359,6 +359,17 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   clock and what the harness stepped), the wall only a guard against a world that stopped. A wait for loading is the wall's,
   rightly, and says so (`wall-clock:` and the reason). A wait that ends unmet says the world's time and the wall's, and what
   the world was still doing. Counterexamples: `static.world_clock`, `static.world_clock_watch`.
+- **A second clock:** what only the page's own loop plays (game.js `frame(now)`: the pastimes, a site built or let go, a
+  machine's can, a room handed back; the finds, the stray, the secrets) does not move with `__game.frame(dt)`, which steps
+  the world and the camera alone. A wait for it counted in the harness's steps and sleeps (300 steps of 0.05 s, 150 ms
+  apart) was the wall's in a world's dress: the page's frames each move it 0.05 s at most, and a slow runner's desktop drew
+  too few of them before the count ran out. purse_play's can was still falling ("the machine is at drop", train-5's ride3)
+  and bar_play's door was not let go walking away (a phone, train-4's ride3), December 2026; 33 more such waits in
+  bar_play, pastime_play, purse_play, shift_play, sitdown_play, stage_play and walk_play. They wait in the page's own
+  seconds (`__game.t()`, which only that loop's frames move): `pageWait` in `tools/world_wait.js`, or `g.t() - t0 < S` in a
+  loop in the page. static `world_clock` fails a loop whose condition reads one of those systems and counts the harness's
+  steps or the wall's sleeps, or reads them through a helper (`R()`, the ramen's state: its bowl did not come under two
+  checks side by side); a load says so (`wall-clock:`). Counterexamples: `static.world_clock_page`, `static.world_clock_helper`.
 
 ### L43 A harness waiting for a place's offer took the walk's other offer for it
 - **Cause:** purse_play stood the player before a vending machine and stepped the world until the walk offered
@@ -383,3 +394,55 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   named outside a comment in `tools/check.sh` or a workflow), or is listed in `tools/unrun.json` with its kind (probe,
   manual, wiring, unwired) and why. A listed one that a target reaches fails too, so the list stays true; the unwired
   are named on every run.
+
+### L45 A bake replaces a function's value, not its effects
+- **Cause:** a step of the set-up was baked by keeping what it returned and skipping the call on a page read from the
+  bake. A step that also writes into what it was handed, or into the state of the module it belongs to, left those
+  writes undone there, and a compare of the baked values against the computed ones could not see it: the values were
+  alike.
+- **Bit:** twice in December 2026. The walking model's landmark cells (phone-title): `nav.js` landmarkCells also files
+  the triangles each fine tile is built from, and a page from the bake had no wall at the Hachiko gate's card machine and
+  no ceiling in the Scramble's passage (ride1 and ride3 on the runners; reverted). And the decks (bake-guard, since the
+  set-up's bake began): `decks.js` plan lays every footway and road on what it crosses and writes the result into
+  `G.paths` (each line's heights, its loose ends cut back, the points put in over a surface, its off-the-ground flags
+  `o.d`); the bake kept the runs and pieces, so on every page read from it the people walked and the cars drove on the
+  lines as mapped, under and over the decks drawn.
+- **Enforced by:** `tools/bake_setup.js --compare` holds the bake to the state a page makes, not only to its values:
+  the page computing the set-up and a page read from its bake each report the walking model (`nav.sig`: boxes, fine
+  tiles, triangles) and the set-up's outputs (`__setupSig`: every footway and road with its flags, the walking, road
+  and crowd nets laid on them, the roads' fit and lanes, the people's places), and any difference fails. Counterexamples
+  `mem.bake_side` (landmarkCells baked again without its triangles) and `mem.bake_decks` (the decks' lines not put
+  back). A step is baked only with every write it makes carried in the bake and put back where it was made; one that
+  only fills a memo of a pure function (nav's roof and tile memos, the crowd's shut lines) needs nothing carried.
+
+### L46 A question to GL that waits stalls the frame it is asked in
+- **Cause:** the shader gate (world.js predraw) draws a part beforehand through a scissor of one pixel, and read the
+  scissor box and its test back from GL around each such draw. A state read, an error, pixels or a buffer read into the
+  page, a finish: each waits for the GPU process to do everything sent before it, the programs still compiling among it.
+- **Bit:** SKY's roof as the helicopter came in on a phone, long tasks of 490 to 750 ms, 2.2 s of 15 in `getParameter`
+  (tools/page_cost.js COST_PROFILE=roof, December 2026). Telemetry's ledger did not name it: its list of waiting calls left
+  out `getParameter` and `isEnabled`.
+- **Enforced by:** static `glsync` (`tools/glsync_check.py`): every such question in web/ is listed with where and why it may
+  wait (start-up, a load, after a lost context, the harness's own call, a fence already passed); one not listed fails.
+  In the beats, `tools/beat_count.js` counts what a drawn frame asks outside a load and `tools/beat_budget.py` allows none.
+  The page asks three.js for the state it set, or reads into a buffer and asks once a fence says it is done.
+  Counterexample: `static.glsync`.
+
+### L47 A picture let go once it is sent cannot be sent again
+- **Cause:** to keep a phone's memory, a texture's picture was let go once the GPU had it (a canvas shrunk to 0 x 0 or
+  1 x 1, a mask's bytes dropped), each place on its own, in the texture's onUpdate. A lost context takes the GPU's copy,
+  and three.js sends every texture again from its picture: a canvas of 0 x 0 is refused, INVALID_VALUE; one of 1 x 1, or
+  a mask with no bytes, is sent as a blank, and nothing refuses or says it.
+- **Bit:** issue 328 item 16 (December 2026): the roofs' aerial photo, let go wherever the buildings come in cells, a
+  desktop's too, and sent again from 0 x 0 after a restore; the game's watch saw the flag once, the roofs lost their
+  photo. The same rule had five more places, all silent: a phone's street tiles and lean-capped pictures (1 x 1), the
+  water's cover mask (0 x 0), and the clip regions' and the channels' masks (no bytes). A phone's rebuild on restore
+  (world.js rebuildGPU) looked for blank pictures in the materials' maps only, and these were in uniforms or not blank
+  by its measure.
+- **Enforced by:** one place lets a picture go: glcare.js letGo(tex, free, remake), which frees it once sent, keeps
+  its size, and remakes it before a restored context's next frame (world.js restoreGPU, the frames held meanwhile);
+  a picture nothing can make again is kept (hero.js's halved canvas, its source closed). Static `release`
+  (tools/release_check.py, counterexample `static.release`): no texture's onUpdate and no dropped bytes outside it. And
+  tools/restore_watch.js on a desktop (game_check) and a phone (glcare_phone): every call of the restored context
+  traced, every picture drawn against what it was, and each one let go made again at its size; counterexamples
+  `game.ctx_photo` (the photo not remade) and `mem.ctx_bitmap` (a bitmap closed once sent, nothing to remake it).

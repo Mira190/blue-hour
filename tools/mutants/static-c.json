@@ -242,6 +242,54 @@
   ]
  },
  {
+  "name": "static.glsync_ledger",
+  "check": "static/glsync",
+  "why": "telemetry's ledger of waiting calls without getParameter and isEnabled: the shader gate's scissor read, 2.2 s in 15 on SKY's roof on a phone, never named on a player's device (docs/LESSONS.md L46)",
+  "edits": [
+   {
+    "file": "web/telemetry.js",
+    "old": "      'getParameter', 'isEnabled', 'getFramebufferAttachmentParameter', 'getRenderbufferParameter', 'getTexParameter'])",
+    "new": "      'getFramebufferAttachmentParameter', 'getRenderbufferParameter', 'getTexParameter'])"
+   }
+  ]
+ },
+ {
+  "name": "static.beatsync_pack",
+  "check": "static/beatsync",
+  "why": "the exception for a read behind its passed fence widened to every buffer read: a read of a vertex or index buffer, which waits for the GPU, would pass the beats unseen (L46; frame 7's read of the light, budget3, December 2026)",
+  "edits": [
+   {
+    "file": "tools/beat_count.js",
+    "old": "    if (k === 'getBufferSubData' && a[0] === 0x88EB) return;",
+    "new": "    if (k === 'getBufferSubData') return;"
+   }
+  ]
+ },
+ {
+  "name": "static.glsync",
+  "check": "static/glsync",
+  "why": "the shader gate's predraw reading the scissor box and its test back from GL for every part it draws beforehand: each read waits for the GPU process, 2.2 s in 15 on SKY's roof as the helicopter came in on a phone (December 2026)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "      const st = renderer.state;\n      st.setScissorTest(true); st.scissor(pv.set(0, 0, 1, 1));",
+    "new": "      const gl = renderer.getContext(), st = renderer.state, box = gl.getParameter(gl.SCISSOR_BOX), on = gl.isEnabled(gl.SCISSOR_TEST);\n      st.setScissorTest(true); st.scissor(pv.set(0, 0, 1, 1));"
+   }
+  ]
+ },
+ {
+  "name": "static.press_slow",
+  "check": "static/press",
+  "why": "press.js cut each look at 1000 ms and called it 'not in the page': on a phone's page answering in 1.3 s on a runner, walk2's Radio button, there all along, was never pressed (train-5, December 2026)",
+  "edits": [
+   {
+    "file": "tools/press.js",
+    "old": "last = await loc.evaluate(probe, offset, { timeout: left })",
+    "new": "last = await loc.evaluate(probe, offset, { timeout: 1000 })"
+   }
+  ]
+ },
+ {
   "name": "static.press",
   "check": "static/press",
   "why": "a harness that presses at an element's box the moment it is laid out, under whatever the page put over it: the veil took ux_flow's tap on the pause (docs/LESSONS.md L40)",
@@ -537,6 +585,18 @@
   ]
  },
  {
+  "name": "static.phone_side",
+  "check": "static/phone_side",
+  "why": "a harness telling a phone by its width: a phone held sideways, 844 px wide, played as a desktop's window and its screens written down as a desktop's (issue 270)",
+  "edits": [
+   {
+    "file": "tools/walk_play.js",
+    "old": "phone = Math.min(w, h) < 500;",
+    "new": "phone = w < 500;"
+   }
+  ]
+ },
+ {
   "name": "static.far_band",
   "check": "static/far_band",
   "why": "the map's frame grown and the far city not built again: from the walk's opening flight the city ends on a line, a lit plain past it (December 2026)",
@@ -585,6 +645,30 @@
   ]
  },
  {
+  "name": "static.world_clock_page",
+  "check": "static/world_clock",
+  "why": "purse_play waited for the machine's can counted in 300 of the harness's steps and 150 ms sleeps: __game.frame does not play the machine, the page's own loop does, and on a slow runner's desktop the can was still falling when the count ran out (ride3, December 2026)",
+  "edits": [
+   {
+    "file": "tools/purse_play.js",
+    "old": "    await pageWait(p, () => window.__game.pastimes.vending.playing === 'wait', { seconds: 15, step: 0.05 });",
+    "new": "    for (let i = 0; i < 300 && (await G(() => window.__game.pastimes.vending.playing)) !== 'wait'; i++) { await frames(1); await p.waitForTimeout(150); }"
+   }
+  ]
+ },
+ {
+  "name": "static.world_clock_helper",
+  "check": "static/world_clock",
+  "why": "sitdown_play waited for the ramen's bowl through its helper R(), counted in 120 harness steps: the counter is played by the page's own loop, and two checks side by side starved it (the bowl did not come, ride1 and ride4 played here, December 2026)",
+  "edits": [
+   {
+    "file": "tools/sitdown_play.js",
+    "old": "for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 24 && Date.now() - w0 < 300000 && ((r = await R()) || {}).phase !== 'served'; i++)",
+    "new": "for (let i = 0; i < 120 && ((r = await R()) || {}).phase !== 'served'; i++)"
+   }
+  ]
+ },
+ {
   "name": "static.offer_wait",
   "check": "static/offer_wait",
   "why": "the purse's machine waited for by any offer the walk answers: a snatch's \"Give chase\" pressed for the machine (train-4's ride3)",
@@ -597,6 +681,45 @@
   ]
  },
  {
+  "name": "static.far_band_phone",
+  "check": "static/far_band",
+  "why": "a phone's district grown and its band not cut again: the band's boxes stand over the district's own streets, and on the side it grew toward a phone's city ends at its edge from the helicopter (issue 319)",
+  "expect": "FAIL a phone's band stands",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"phone_district\": {\"x\": [-350, 1250],",
+    "new": "\"phone_district\": {\"x\": [-350, 2250],"
+   }
+  ]
+ },
+ {
+  "name": "static.band_green",
+  "check": "static/pack",
+  "why": "a phone's band merged over a wood or a park like a city block: a box over two halls with the trees between them stood on the trees (Komaba's campus, Meiji Jingu; issue 319). The rule is in the district's fingerprint, so changing it without cutting again fails here, and cut again, far_band counts the boxes on green",
+  "expect": "phone's district",
+  "edits": [
+   {
+    "file": "pipeline/district.py",
+    "old": "if len(fs) > 1 and green(ax, ay, bx, by):",
+    "new": "if False and green(ax, ay, bx, by):"
+   }
+  ]
+ },
+ {
+  "name": "static.far_lamps",
+  "check": "static/far_band",
+  "why": "the far city's warm lamp back to its own paler one: at night its homes and the low city read cool and grey beside the warm city in front of them (issue 281's review of the owner's sheet, December 2026)",
+  "expect": "FAIL the far city's lamps are not the map's own",
+  "edits": [
+   {
+    "file": "web/farcity.js",
+    "old": "#define FC_WARM vec3(1.0, 0.62, 0.32)",
+    "new": "#define FC_WARM vec3(1.0, 0.8, 0.56)"
+   }
+  ]
+ },
+ {
   "name": "static.hero_albedo",
   "check": "static/hero_albedo",
   "why": "the crossings' paint tinted back to 0.92: 0.75 of the light back, and at dusk the bars glow peach under the street lamps against a blue street (issue 320)",
@@ -605,6 +728,32 @@
     "file": "cities/shibuya/hero.py",
     "old": "\"ground_paint\": {\"tex\": \"paint\", \"tint\": (0.73, 0.73, 0.715)}",
     "new": "\"ground_paint\": {\"tex\": \"paint\", \"tint\": (0.92, 0.92, 0.9)}"
+   }
+  ]
+ },
+ {
+  "name": "static.hero_fleck",
+  "check": "static/hero_albedo",
+  "why": "the planters' top by the Scramble brought back to the lawn's green picture tinted to a grey: 2.7 / 2.1 / 8.1, and its blades read as pink, green and blue flecks (issue 326)",
+  "expect": "FAIL the hero ground's albedo: cities/shibuya/hero.py ground_bed: Grass004 brought to",
+  "edits": [
+   {
+    "file": "cities/shibuya/hero.py",
+    "old": "(\"ground_bed\", \"gravel\", (146, 147, 142))",
+    "new": "(\"ground_bed\", \"grass\", (146, 147, 142))"
+   }
+  ]
+ },
+ {
+  "name": "static.hero_street_paint",
+  "check": "static/hero_albedo",
+  "why": "the streets' drawn paint outside the hero levels made white again: 0.70 of the light back on the road after the ground's knee, and at dusk the bars glow with the lamps' warmth (issue 320)",
+  "expect": "FAIL the hero ground's albedo: web/game/game.js ZEBRA_PAINT",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "#define ZEBRA_PAINT vec3(0.776, 0.753, 0.686)",
+    "new": "#define ZEBRA_PAINT vec3(1.0, 1.0, 1.0)"
    }
   ]
  },
@@ -629,8 +778,8 @@
   "edits": [
    {
     "file": "tools/check_cache.py",
-    "old": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/saloon_window.sh']",
-    "new": "'look': ['tools/look_check.js', 'tools/stop_near.js']"
+    "old": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/saloon_window.sh', 'tools/far_bands.js', 'tools/edges_unit.js']",
+    "new": "'look': ['tools/look_check.js', 'tools/stop_near.js', 'tools/far_bands.js', 'tools/edges_unit.js']"
    }
   ]
  },
@@ -661,6 +810,18 @@
   ]
  },
  {
+  "name": "static.asked_pass",
+  "check": "static/defer",
+  "why": "a run that played nothing (a plain push, or one that deferred) ends success, and the next asked run took it for the branch's last pass and played static alone (phone-side, runs 49221490793 and 49221690727, December 2026)",
+  "edits": [
+   {
+    "file": ".github/workflows/checks.yml",
+    "old": "--jq '[.jobs[] | select(.name == \"result\" and .conclusion == \"success\")] | length'",
+    "new": "--jq '[.jobs[] | select(.conclusion == \"success\")] | length'"
+   }
+  ]
+ },
+ {
   "name": "static.asked",
   "check": "static/defer",
   "why": "tools/check.sh pushing a branch for its checks without asking for them: the plan, which plays a branch's push only when asked, plays nothing, and the session waits on a result that never comes",
@@ -670,6 +831,115 @@
     "file": "tools/check.sh",
     "old": "    for d in 2 4 8 16 0; do git push -q origin \"HEAD:refs/heads/check-asks/$sha\" 2>\"$OUT/push.log\" && break",
     "new": "    for d in 2 4 8 16 0; do true && break"
+   }
+  ]
+ },
+ {
+  "name": "static.steps",
+  "check": "static/steps",
+  "why": "a step's time not written against its limit: the margins ledger cannot see how near a step runs to its timeout (hero_barred's 900 s, reached on a slow runner, December 2026)",
+  "expect": "FAIL steps a step under a 5 s limit",
+  "edits": [
+   {
+    "file": "tools/check.sh",
+    "old": "    [ -n \"$name\" ] && echo \"MEASURE step.$name $(( $(date +%s) - t0 )) $lim max\" >>\"$OUT/steps-${k:-x}.log\"",
+    "new": "    [ -n \"$name\" ] && true"
+   }
+  ]
+ },
+ {
+  "name": "static.under_on",
+  "check": "static/under",
+  "why": "the corner measured only when marked .on: at a Stop the goal is .again and a notice falls on its words (budget2, frame 6's print)",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "    for (const c of TOP.map(q => st.querySelector(q)).filter(drawn)) {",
+    "new": "    for (const c of TOP.map(q => st.querySelector(`${q}.on`)).filter(Boolean)) {"
+   }
+  ]
+ },
+ {
+  "name": "static.clouds_bake",
+  "check": "static/clouds_bake",
+  "why": "the clouds' noise changed in clouds.js and not baked again: the page would draw the old noise from clouds.bin",
+  "edits": [
+   {
+    "file": "web/clouds.js",
+    "old": "lattice(P, 11 + i)",
+    "new": "lattice(P, 12 + i)"
+   }
+  ]
+ },
+ {
+  "name": "static.release",
+  "check": "static/release",
+  "why": "a picture let go once sent as it was before December 2026, on its own (the street tile's canvas shrunk in its onUpdate): a restored context sends it again as a blank",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    if (QC.lean) OEGLCare.letGo(tex, () => { cv.width = cv.height = 1; }, () => { const n = streetTexture(i); tex.image = n.image; n.dispose(); });",
+    "new": "    if (QC.lean) tex.onUpdate = () => { cv.width = cv.height = 1; };"
+   }
+  ]
+ },
+ {
+  "name": "static.people_kerb",
+  "check": "static/people_kerb",
+  "why": "Chloe and Sam's place put back where it was laid before the roads were widened to the surveyed carriageway: 3.6 m into the Scramble's southern arm (issue 325)",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"at\":[370.5,-1035.0]",
+    "new": "\"at\":[362.0,-1035.0]"
+   }
+  ]
+ },
+ {
+  "name": "static.people_kerb_body",
+  "check": "static/people_kerb",
+  "why": "a regular cast in a body the crowd never walks: the busker in an NPC's body (R_Male_Adult_20_m008) is never lent, and regulars_play found nobody of that body free in the crowd (December 2026)",
+  "edits": [
+   {
+    "file": "web/data/shibuya/game.json",
+    "old": "\"wear\":{\"cast\":\"R_Male_Adult_01\",\"dress\":3}",
+    "new": "\"wear\":{\"cast\":\"R_Male_Adult_20_m008\",\"dress\":3}"
+   }
+  ]
+ },
+ {
+  "name": "static.crowd_bends",
+  "check": "static/crowd_bends",
+  "why": "each stretch's own heading for a walker's place off the crowd's line: the place jumps at every bend by its side times the bend (issue 328, item 4)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "out.hx = Math.cos(a); out.hy = Math.sin(a);",
+    "new": "void a;"
+   }
+  ]
+ },
+ {
+  "name": "static.crowd_hand",
+  "check": "static/crowd_bends",
+  "why": "a walker's heading and place not carried over at a line's end: the heading turns at once at a node and the ends' gap is crossed in a step (line 2276, issue 328)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (!h || !(went < HAND)) { o[0] = Math.cos(a);",
+    "new": "      if (true) { o[0] = Math.cos(a);"
+   }
+  ]
+ },
+ {
+  "name": "static.crowd_walkat",
+  "check": "static/crowd_bends",
+  "why": "the walk step reads its walkers' point and heading through a function of its own, not net.walkAt: the function crowd_bends measures is not the one the walkers use (lineAt's easing, issue 328)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (!net.walkAt(p.line, p.s, p.dir, p.handL === p.line ? p.hand : null, Math.abs(p.s - p.handS), tmp)) p.hand = null;",
+    "new": "      net.at(p.line, p.s, tmp); p.hand = null;"
    }
   ]
  },

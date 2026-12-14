@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const HALF = { motorway: 7, trunk: 6, primary: 6, secondary: 5, tertiary: 4.5, residential: 3.5, unclassified: 3, living_street: 2.5 };
 (async () => {
-  const b = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
+  const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
   let bad = 0;
   for (const city of process.argv.slice(2)) {
     const p = await b.newPage({ viewport: { width: 640, height: 400 } });
@@ -15,7 +15,8 @@ const HALF = { motorway: 7, trunk: 6, primary: 6, secondary: 5, tertiary: 4.5, r
       const g = window.__game, H = g.junctions.heads, net = g.roadNet, out = [];
       for (const [kind, L] of [['signal', H.list], ['walk', H.peds]]) for (const o of L) {
         const q = net.nearest(o.x, o.y, 10, o.z, 3);
-        if (q && q.d < (HALF[net.L[q.line].c] || 3.5) - 0.2) out.push(`${kind} ${o.x.toFixed(1)},${o.y.toFixed(1)} ${q.d.toFixed(1)} m from a ${net.L[q.line].c}'s middle${o.a.j.scramble ? ' (scramble)' : ''}`);
+        const l = net.L[q ? q.line : 0], half = q ? (l.cw ? l.cw / 2 : HALF[l.c] || 3.5) : 0; // (its surveyed carriageway where the map has one, as the page draws it: OEStreets.widthOf)
+        if (q && q.d < half - 0.2) out.push(`${kind} ${o.x.toFixed(1)},${o.y.toFixed(1)} ${q.d.toFixed(1)} m from a ${l.c}'s middle (half its carriageway ${half.toFixed(1)} m)${o.a.j.scramble ? ' (scramble)' : ''}`);
       }
       return { n: H.list.length + H.peds.length, out };
     }, HALF);
@@ -25,4 +26,6 @@ const HALF = { motorway: 7, trunk: 6, primary: 6, secondary: 5, tertiary: 4.5, r
     await p.close();
   }
   await b.close();
+  console.log(bad ? 'FAIL' : 'ok   no signal pole or walk post in a road\'s lanes');
+  process.exit(bad ? 1 : 0);
 })();

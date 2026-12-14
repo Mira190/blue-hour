@@ -226,7 +226,12 @@
     keptThere.delete(key);
     return post({ raster: key, opt }, [], () => Promise.reject(new Error('the worker failed')));
   }
-  const api = { decode, decodeIn, buildIn, rasterIn, supported, dropDetail };
+  // the game's surface model from the buildings a buildIn(key, { dsmNext: true }) built its walls from, asked for after it
+  function dsmIn(key, opt) {
+    if (!worker) return Promise.reject(new Error('no worker'));
+    return post({ dsm: key, opt }, [], () => Promise.reject(new Error('the worker failed')));
+  }
+  const api = { decode, decodeIn, buildIn, rasterIn, dsmIn, supported, dropDetail };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.OEPack = api;
 })(typeof window !== 'undefined' ? window : globalThis);

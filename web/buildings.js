@@ -54,12 +54,16 @@ window.OEBuildings = (function () {
   function start(D, opt) {
     if (!window.OEPack || !OEPack.buildIn) return Promise.resolve(null);
     const o = geoOptions(D, opt), t0 = performance.now();
-    if (opt.dsm) o.dsm = opt.dsm;
+    // (the surface model asked for as a job of its own after the walls, where the worker can: the walls come back without
+    // waiting for it, and create() leaves its promise in D.dsmJob for the game to wait on when it makes its walking model)
+    const apart = !!(opt.dsm && OEPack.dsmIn);
+    if (opt.dsm) { if (apart) o.dsmNext = true; else o.dsm = opt.dsm; }
     const job = OEPack.buildIn('buildings', o).then(a => {
       if (a) console.info(`buildings: ${Math.round(a.ms)} ms in a worker${a.cells ? ` (${a.cells.length} cells round the player, ${a.n.toLocaleString()} vertices)` : ''}${a.dsm ? `, its surface model ${Math.round(a.dsmMs)} ms` : ''}, back after ${Math.round(performance.now() - t0)} ms`);
       return a;
     }, e => { console.warn('buildings: built on the page,', e.message || e); return null; });
     job.T = opt.dsm ? opt.dsm.T : null;
+    if (apart) job.dsm = OEPack.dsmIn('buildings', opt.dsm).then(r => { console.info(`buildings: its surface model ${Math.round(r.ms)} ms in a worker, after the walls`); return r.dsm; }, e => { console.warn('surface model: made on the page,', e.message || e); return null; });
     job.opt = o; // (what the walls were built from: cells built again later take the same)
     return job;
   }
@@ -85,6 +89,7 @@ window.OEBuildings = (function () {
       A = await GEO.build(B, Object.assign(geoOptions(D, { lin, SRC, small, cells }), { slice: SLICE, progress, triangulate: (c, h) => T3.triangulateShape(c, h) }));
     } else if (progress) progress(1);
     if (A.dsm) { const T = job.T; D.dsm = Object.assign(A.dsm, { ground: (x, y) => Math.max(0, window.Sun.terrainAt(T, x, y)) }); }
+    else if (job && job.dsm) { const T = job.T; D.dsmJob = job.dsm.then(G => (G ? Object.assign(G, { ground: (x, y) => Math.max(0, window.Sun.terrainAt(T, x, y)) }) : null)); }
     const deckZ = new Map();
     for (let i = 0; i < A.deckSi.length; i++) deckZ.set(A.deckSi[i], A.deckZ[i]);
 
@@ -512,6 +517,7 @@ window.OEBuildings = (function () {
     const g = cv.getContext('2d');
     const dir = `data/${scene.city.id}/`;
     const draw = (t, im) => { if (im) g.drawImage(im, (t.x0 - fr.x[0]) * k, (fr.y[1] - t.y1) * k, (t.x1 - t.x0) * k, (t.y1 - t.y0) * k); return !!im; };
+    const W = cv.width, H = cv.height;
     let tex = null, stage = Promise.resolve();
     // (a phone, tex.js: each stage's picture in ASTC blocks, a quarter of the GPU's memory, the stage before let go
     // once the next is in; the canvas is read as it stands when the stage's turn comes)
@@ -544,11 +550,16 @@ window.OEBuildings = (function () {
     const draws = scene.ground.map((t, i) => lo.then(() => tiles[i]).then(im => draw(t, im))); // (each tile over the overview)
     const part = which => Promise.all(draws.filter((d, i) => which(i))).then(ok => ok.some(Boolean));
     const first = pics ? i => pics.first[i] : () => true;
+    // (put together again as it was, once a lost context is back and the canvas was let go: the overview and every tile,
+    // a tile a phone has let go of read once more from the browser's cache; glcare.js letGo)
+    const remake = () => { cv.width = W; cv.height = H;
+      const ov = pics && pics.overview ? pics.overview.then(im => draw(scene.ground_lo, im)) : Promise.resolve();
+      return ov.then(() => Promise.all(scene.ground.map((t, i) => (pics ? pics.tiles[i].then(im => im || pics.again(i)) : tiles[i]).then(im => draw(t, im))))); };
     // resolves when every tile that came is on the photo
     return Promise.all([lo, part(first)]).then(([low, any]) => {
       if (any || low) sent(); // (the overview, at least, if it came)
       return pics && pics.first.some(f => !f) ? part(i => !first(i)).then(more => { if (more) sent(); }) : null;
-    }).then(() => (packed ? stage.then(() => { if (letGo) cv.width = cv.height = 0; }) : (letGo && tex ? (tex.onUpdate = () => { tex.onUpdate = null; cv.width = cv.height = 0; }) : null))).catch(() => {});
+    }).then(() => (packed ? stage.then(() => { if (letGo) cv.width = cv.height = 0; }) : (letGo && tex ? OEGLCare.letGo(tex, () => { cv.width = cv.height = 0; }, () => remake()) : null))).catch(() => {});
   }
 
   // ------------------------------------------------------------ the facade and roof shader

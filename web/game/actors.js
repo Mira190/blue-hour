@@ -350,8 +350,19 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           joined++;
         }
       }
-      for (const { l, e, pts, move } of later) {
+      for (const { l, e, pts, move: mv } of later) {
         const k = e ? l.p.length / 3 - 1 : 0;
+        let move = mv;
+        // (a first point led to that lies back along the line's own last stretch, the other line crossing it short of its end: the
+        // end moved onto it, not led out and back. Led on, the line ran out to its old end and doubled straight back, a stub a walker's
+        // side swapped on, 3 m in a frame at a side of 1.5 m: 105 lines of the crowd's, tools/crowd_bends.js, issue 328)
+        if (!move && pts.length >= 3 && l.p.length >= 6) {
+          const j = e ? k - 1 : 1, ux = l.p[3 * k] - l.p[3 * j], uy = l.p[3 * k + 1] - l.p[3 * j + 1], ul = Math.hypot(ux, uy);
+          const ax = pts[0] - l.p[3 * k], ay = pts[1] - l.p[3 * k + 1]; // (pts[0] is the one next to the end, at either end: pushed after it, or unshifted first)
+          if (ul > 0 && (ax * ux + ay * uy) / ul < 0 && -(ax * ux + ay * uy) / ul < ul) {
+            move = [pts[0], pts[1], pts[2]]; pts.splice(0, 3);
+          }
+        }
         if (move) { l.p[3 * k] = move[0]; l.p[3 * k + 1] = move[1]; l.p[3 * k + 2] = move[2]; }
         const dk = l.d ? (e ? l.d[l.d.length - 1] : l.d[0]) || 0 : 0;
         if (e) { for (let q = 0; q < pts.length; q += 3) { l.p.push(pts[q], pts[q + 1], pts[q + 2]); if (l.d) l.d.push(dk); } }
@@ -446,6 +457,17 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const p = o.p || o, n = p.length / 3, pts = new Float32Array(n * 3), cum = new Float32Array(n);
       for (let i = 0; i < n; i++) { pts[3 * i] = p[3 * i] / 10; pts[3 * i + 1] = p[3 * i + 1] / 10; pts[3 * i + 2] = p[3 * i + 2] / 10; }
       for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(pts[3 * i] - pts[3 * i - 3], pts[3 * i + 1] - pts[3 * i - 2]);
+      // th: each stretch's heading as an angle, unwrapped so that no two in a row differ by more than half a turn; ai: its integral
+      // over the line's length at each point, for at()'s heading, the mean of the angles a metre and a half either side
+      const th = new Float32Array(Math.max(1, n - 1)), ai = new Float32Array(n);
+      let first = -1; // (a stretch of no length takes the one before it's angle, or the first with a length's: its own is no heading)
+      for (let i = 1; i < n; i++) {
+        if (cum[i] - cum[i - 1] < 1e-4) { th[i - 1] = first < 0 ? NaN : th[i - 2]; continue; }
+        let a = Math.atan2(pts[3 * i + 1] - pts[3 * i - 2], pts[3 * i] - pts[3 * i - 3]);
+        if (first >= 0) { const w = th[i - 2]; while (a - w > Math.PI) a -= 2 * Math.PI; while (a - w < -Math.PI) a += 2 * Math.PI; } else first = i - 1;
+        th[i - 1] = a;
+      }
+      for (let i = 1; i < n; i++) { if (Number.isNaN(th[i - 1])) th[i - 1] = first < 0 ? 0 : th[first]; ai[i] = ai[i - 1] + th[i - 1] * (cum[i] - cum[i - 1]); }
       // deck: per segment, 1 where the line is off the ground (decks.js); ow: one-way with its points (1) or against them (-1);
       // i0: its place in the lines given; nt: the turns banned from its ends, tl the arrows on its lanes
       // (OSM's turn:lanes) at its ends (junctions.js); ntw: turns banned at some hours, tb: the hours
@@ -456,7 +478,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // the road plan's (pipeline/road_plan.py, docs/ROADS.md): quiet: 1 where no way along it leads from one of the map's
       // gates to another (a cul-de-sac, a stub before a closure): no traffic is made on it and none turns in; bus: 1 on a
       // street a bus route takes; ends: what its two ends are where nothing joins them (1 a gate, 2 a dead end, 3 a closure)
-      return { pts, cum, len: cum[n - 1], v: o.v || 0, c: o.c || '', deck: o.d || null, ow: o.o || 0, i0: o.r0 != null ? o.r0 : i0, nt: o.nt || null, tl: o.tl || null, ntw: o.ntw || null, tb: o.tb || null, nl: o.nl || 0, wall: o.w || 0, cw: o.cw || 0, fw: o.fw || null,
+      return { pts, cum, th, ai, len: cum[n - 1], v: o.v || 0, c: o.c || '', deck: o.d || null, ow: o.o || 0, i0: o.r0 != null ? o.r0 : i0, nt: o.nt || null, tl: o.tl || null, ntw: o.ntw || null, tb: o.tb || null, nl: o.nl || 0, wall: o.w || 0, cw: o.cw || 0, fw: o.fw || null,
         quiet: o.q || o.st || 0, st: o.st || 0, bus: o.b || 0, bl: o.bl || null, by: o.by || 0, bs: o.bs || 0, ends: o.e || null };
     }).filter(l => l.len > 4);
     const key = (x, y) => `${Math.round(x / 2)},${Math.round(y / 2)}`;
@@ -475,6 +497,33 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
     });
     for (const [k, v] of grid) grid.set(k, [...v]);
+    const HR = 1.5; // (at()'s heading: the mean over this far either side)
+    // A walker's heading and place carried over from the line it came off, at a line's end. hand(a0, a1, dx, dy): a0 the way it
+    // walked at the end of the line before, a1 the way it walks at the start of this one (angles, at()'s a, half a turn more where
+    // it walks against the line), dx, dy where that end lies from this line's (the ends of a node are up to 2 m apart: key()
+    // rounds to 2 m). carry(a, hand, went, o): a its way here, went how far it has come along this one; into o [hx, hy, dx, dy],
+    // the heading and the offset to add to the line's point, turned from the one way to the other and the gap closed over HAND
+    // metres, never more than half a turn over three metres, as at()'s own mean. At a node the heading changed at once, and a
+    // walker 1.5 m off its line jumped by its side times the turn, and by the gap: line 2276 in the free game (issue 328).
+    // The turn is reckoned once, at the end, the short way, and followed from there along this line's own unwrapped angle: an
+    // angle taken afresh each step flipped from one way round to the other where the line ran back the way it came. True while
+    // it still carries
+    const HAND = 2 * HR;
+    const hand = (a0, a1, dx, dy) => [a0, dx, dy, 2 * Math.PI * Math.round((a1 - a0) / (2 * Math.PI))];
+    function carry(a, h, went, o) {
+      if (!h || !(went < HAND)) { o[0] = Math.cos(a); o[1] = Math.sin(a); o[2] = 0; o[3] = 0; return false; }
+      const f = Math.max(0, went) / HAND, b = h[0] + (a - h[3] - h[0]) * f;
+      o[0] = Math.cos(b); o[1] = Math.sin(b); o[2] = h[1] * (1 - f); o[3] = h[2] * (1 - f); return true;
+    }
+    // A walker's line point and heading as its step reads them: at(), and what carry() still carries from the line before (h,
+    // went), dir the way it walks. Its place is off this point by its side along the heading's normal. The walk step and
+    // tools/crowd_bends.js read the one function. True while it still carries
+    const CW = [0, 0, 0, 0];
+    function walkAt(i, s, dir, h, went, out) {
+      at(i, s, out);
+      if (!h || !carry(out.a + (dir < 0 ? Math.PI : 0), h, went, CW)) return false;
+      out.hx = CW[0] * dir; out.hy = CW[1] * dir; out.x += CW[2]; out.y += CW[3]; return true;
+    }
     function at(i, s, out) { // position and heading at distance s along line i
       const l = L[i], n = l.pts.length / 3;
       s = Math.max(0, Math.min(l.len, s));
@@ -488,7 +537,18 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       out.k = k;
       out.hx = bx - ax; out.hy = by - ay;
       const h = Math.hypot(out.hx, out.hy) || 1;
-      out.hx /= h; out.hy /= h;
+      out.hx /= h; out.hy /= h; out.a = Math.atan2(out.hy, out.hx);
+      // (the heading the mean of the stretches' own headings over a metre and a half either side, the first and the last carried on
+      // past the ends, not each stretch's own: a walker's place is off the line by its side along this heading's normal, and with each
+      // stretch's heading the place jumped at every bend by its side times the bend, 0.27 m in a frame at s 48.3 on line 2274 by
+      // Hachiko (issue 328). A chord from a point behind to one ahead flipped at a hairpin, where the two legs run close, and at a
+      // stub doubling back at an end. The mean turns at most a half turn over three metres, so a walker 1.5 m off the line moves at
+      // most 1 + 1.5 pi / 3 = 2.6 times as fast as the line, whatever its bends: tools/crowd_bends.js holds every line to it)
+      if (n > 2) {
+        const I = q => { if (q <= 0) return l.th[0] * q; if (q >= l.len) return l.ai[n - 1] + l.th[n - 2] * (q - l.len); let j = 1; if (n > 6) { let hi = n - 1; while (hi - j > 0) { const m = (j + hi) >> 1; if (l.cum[m] < q) j = m + 1; else hi = m; } } else while (j < n - 1 && l.cum[j] < q) j++; return l.ai[j - 1] + l.th[j - 1] * (q - l.cum[j - 1]); };
+        const a = (I(s + HR) - I(s - HR)) / (2 * HR);
+        out.hx = Math.cos(a); out.hy = Math.sin(a); out.a = a; // (a: the heading as an angle, unwrapped along the line, so carry() turns the short way and never flips)
+      }
       return out;
     }
     // lines with a vertex in the ring between rMin and rMax around (x, y)
@@ -574,7 +634,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     // avoid: per line, 1 for a line no one should be put on or turn into (a road through a
     // building, which route.js finds); set by the game once it knows
-    const api = { L, at, near: (x, y, rMin, rMax) => (api.avoid ? near(x, y, rMin, rMax).filter(i => !api.avoid[i]) : near(x, y, rMin, rMax)), nearest, nearD, next, only, nodes, key, avoid: null, fit: null, planned: L.some(l => l.ends || l.quiet), busStreets: L.some(l => l.bus), busLines: L.some(l => l.bl) }; // (fit: per line, the widest vehicle's half-width it has room for, game.js)
+    const api = { L, at, walkAt, carry, hand, HAND, near: (x, y, rMin, rMax) => (api.avoid ? near(x, y, rMin, rMax).filter(i => !api.avoid[i]) : near(x, y, rMin, rMax)), nearest, nearD, next, only, nodes, key, avoid: null, fit: null, planned: L.some(l => l.ends || l.quiet), busStreets: L.some(l => l.bus), busLines: L.some(l => l.bl) }; // (fit: per line, the widest vehicle's half-width it has room for, game.js)
     return api;
   }
 
@@ -742,7 +802,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // and the engine reads a field quickly only where the objects it meets there are laid out in one way or a few.
       // Nothing reads a walker's keys; a field not yet given is undefined here as it was when it was absent)
       pz: undefined, g: undefined, gc: undefined, ph: undefined, lst: undefined, react: undefined, T: undefined,
-      cars: undefined, posts: undefined, hashed: undefined, roadCk: undefined, roadT: undefined, roadOut: undefined, outStill: undefined, outX: undefined, outY: undefined, outBad: undefined, outWhy: undefined,
+      cars: undefined, posts: undefined, hashed: undefined, roadCk: undefined, roadT: undefined, roadOut: undefined, outStill: undefined, outX: undefined, outY: undefined, outBad: undefined, outWhy: undefined, outHow: undefined, outFx: undefined, outFy: undefined, outLeg: undefined,
       stuck: undefined, umbPush: undefined, jam: undefined, tight: undefined, ejected: undefined, kerbT: undefined,
       held: undefined, umbSlot: undefined, umbChk: undefined, lh: undefined, fx: undefined, fy: undefined,
       gzS: undefined, gzT: undefined, gz: undefined, landT: undefined, gx: undefined, gy: undefined, av: undefined,
@@ -760,27 +820,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       umbI: undefined, umbS: undefined, umbStand: undefined, look0: undefined, ghost: undefined, give: undefined,
       yield: undefined, bt: undefined, back: undefined, carT: undefined, turnWhy: undefined, goneWhy: undefined,
       off: undefined, pBack: undefined, reg0: undefined,
-      ghostT: undefined, leftPz: undefined, reslot: undefined, sideT: undefined, why: undefined, whyBad: undefined, whole: undefined, turnAt: undefined, turnAt0: undefined, umbUpT: undefined });
+      ghostT: undefined, leftPz: undefined, reslot: undefined, hand: undefined, handL: undefined, handS: undefined, sideT: undefined, why: undefined, whyBad: undefined, whole: undefined, turnAt: undefined, turnAt0: undefined, umbUpT: undefined });
     const R = makeRenderer ? makeRenderer(P) : boxRenderer(world, U, P);
-    // a point along a line and its heading (net.at), the heading turned smoothly through each bend over
-    // a metre or so either side of the vertex: walkers keep their offset across the footway from it, so
-    // with the bare segment's heading one well out to the side would jump round the corner in a step
-    function lineAt(i, s, out) {
-      net.at(i, s, out);
-      const l = net.L[i], c = l.cum, pts = l.pts, n = pts.length / 3, k = out.k;
-      if (!c || n < 3) return out;
-      s = Math.max(0, Math.min(l.len, s));
-      const v = s - c[k - 1] < c[k] - s ? k - 1 : k;
-      if (v <= 0 || v >= n - 1) return out;
-      const R = Math.min(1.5, (c[v] - c[v - 1]) / 2, (c[v + 1] - c[v]) / 2), d = s - c[v];
-      if (!(R > 0.05) || Math.abs(d) >= R) return out;
-      let ax = pts[3 * v] - pts[3 * v - 3], ay = pts[3 * v + 1] - pts[3 * v - 2], bx = pts[3 * v + 3] - pts[3 * v], by = pts[3 * v + 4] - pts[3 * v + 1];
-      const la = Math.hypot(ax, ay) || 1, lb = Math.hypot(bx, by) || 1, f = (d + R) / (2 * R);
-      ax = ax / la * (1 - f) + bx / lb * f; ay = ay / la * (1 - f) + by / lb * f;
-      const h = Math.hypot(ax, ay);
-      if (h > 1e-3) { out.hx = ax / h; out.hy = ay / h; }
-      return out;
-    }
     function release(p) { if (p.seat) { p.seat.by = -1; p.seat = null; } }
     // can the camera see someone standing at (x, y, z)? Near it, or ahead of it and within sight with no
     // building between (the walls, sampled along the line from the eye to the walker's head)
@@ -849,7 +890,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (inPocket(line)) continue; // (on a footway that leads somewhere, and the way along it that does: issue 168)
         const ahead = wayReach(line, dir) - (dir > 0 ? s : net.L[line].len - s), behind = wayReach(line, -dir) - (dir > 0 ? net.L[line].len - s : s);
         if (ahead < LEAD) { if (behind < LEAD) continue; dir = -dir; }
-        lineAt(line, s, tmp);
+        net.at(line, s, tmp);
         const x = tmp.x - tmp.hy * dir * p.side, y = tmp.y + tmp.hx * dir * p.side;
         if (hot && (Math.hypot(x - hot.x, y - hot.y) > hot.r || Math.hypot(x - cx, y - cy) < rMe)) continue;
         if ((shut && shut(x, y)) || shutLine(line)) continue; // (not in a subway entrance's stair well)
@@ -1047,7 +1088,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const order = P.slice(0, api.active).map((q, i) => [i, q.line < 0 ? 1e9 : Math.hypot(q.x - cx, q.y - cy)]).sort((a, b) => b[1] - a[1]);
       // spaced out: a spot within a body's width of one already taken moves along or across a little,
       // or is dropped, so no two of the gathered crowd stand inside each other
-      const taken = [], at = (sp, o) => { lineAt(sp.line, Math.max(0, Math.min(net.L[sp.line].len, sp.s + o[0])), tmp); const sd = (sp.side ?? 1) + o[1]; return [tmp.x - tmp.hy * sp.dir * sd, tmp.y + tmp.hx * sp.dir * sd]; };
+      const taken = [], at = (sp, o) => { net.at(sp.line, Math.max(0, Math.min(net.L[sp.line].len, sp.s + o[0])), tmp); const sd = (sp.side ?? 1) + o[1]; return [tmp.x - tmp.hy * sp.dir * sd, tmp.y + tmp.hx * sp.dir * sd]; };
       const OFF = [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [0.6, 0.6], [-0.6, -0.6], [1.2, 0], [-1.2, 0]];
       spots = spots.map(sp => {
         for (const o of OFF) {
@@ -1067,7 +1108,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         partGroup(q); q.stop = null; q.stopFace = null;
         q.state = 'walk'; q.mode = 'ground'; q.lat = null; q.side = sp.side ?? 0.3 + rnd() * 1.4; q.pause = 0; q.still = 0; q.wait = 0;
         q.line = sp.line; q.s = Math.max(0, Math.min(net.L[sp.line].len, sp.s)); q.dir = sp.dir;
-        lineAt(q.line, q.s, tmp); q.x = tmp.x; q.y = tmp.y; q.z = tmp.z; // (walk() puts it beside the line)
+        net.at(q.line, q.s, tmp); q.x = tmp.x; q.y = tmp.y; q.z = tmp.z; // (walk() puts it beside the line)
       });
       return Math.min(spots.length, order.length);
     }
@@ -1157,13 +1198,19 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // (one of its own group, and anyone while it squeezes through a knot, is passed a turn of the shoulder closer: to 0.4 m
     // centre to centre. A leader and its mate a step ahead of it, each at CLOSE from the other's next step, stood a minute
     // waiting on each other, and two groups met head on on a footway stood jammed for minutes, issue 85)
-    const SHOULDER = 0.16;
+    // (to NEAR_BODY and no closer: 0.16 took them to 0.40 m, 6 cm inside the two bodies' own room, and a group walking abreast
+    // or one squeezing past stood so for seconds, inside each other, 597 frames of the free game's, issue 328)
+    const SHOULDER = CLOSE - NEAR_BODY;
     function closest(x, y, player) {
       let best = player ? Math.min(CLOSE, Math.hypot(player.x - x, player.y - y) - (player.r || 0.15)) : CLOSE;
-      const sq = p.squeeze > 0 ? SHOULDER : 0;
+      const sq = p.squeeze > 0 ? SHOULDER : 0, sx = x - p.x, sy = y - p.y, sl = Math.hypot(sx, sy);
       for (let k = 0; k < nn; k++) {
         const o = P[nbr[k]], dx = o.x - x, dy = o.y - y, mate = mateOf(p, o);
-        if (Math.abs(dx) < best && Math.abs(dy) < best) best = Math.min(best, Math.hypot(dx, dy) + (mate ? SHOULDER : sq));
+        // (the shoulder's turn is for passing someone, not for pressing up behind them: a step straight on towards one ahead keeps
+        // CLOSE. Squeezing from a stand in a queue at the kerb, each stepped a shoulder nearer the back in front and stood there,
+        // 0.4 m centre to centre, inside each other, nothing parting them after: 597 frames of the free game's, issue 328)
+        const ox = o.x - p.x, oy = o.y - p.y, behind = sl > 1e-4 && ox * sx + oy * sy > 0.8 * sl * Math.hypot(ox, oy);
+        if (Math.abs(dx) < best && Math.abs(dy) < best) best = Math.min(best, Math.hypot(dx, dy) + (behind ? 0 : mate ? SHOULDER : sq));
         if (!mate && (p.umbR > 0 || o.umbR > 0)) { const u = umbRoom(p, o); if (u > CLOSE) best = Math.min(best, umbGap(p, x, y, o, u, CLOSE) + sq); } // (an umbrella's room, issue 165)
       }
       return keepRoom(x, y, best);
@@ -1276,7 +1323,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // fine solid between them, every run, and the footways' walkers went through the junctions' signal poles, which no
       // sample saw: issue 277)
       const len = net.L[q.line].len;
-      for (let k = 1; k <= WALL_N; k++) lineAt(q.line, Math.max(0, Math.min(len, q.s + q.dir * WALL_LOOK * k / WALL_N)), wallAt[k]);
+      for (let k = 1; k <= WALL_N; k++) net.at(q.line, Math.max(0, Math.min(len, q.s + q.dir * WALL_LOOK * k / WALL_N)), wallAt[k]);
       wallAt[0] = tmp;
       const ok = lat => {
         for (const a of wallAt) {
@@ -1293,7 +1340,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     function backTo(q) { // the point on the footway a walker returns to from a bench
       q.dir = rnd() < 0.5 ? 1 : -1;
-      lineAt(q.line, q.s, tmp);
+      net.at(q.line, q.s, tmp);
       q.back = { x: tmp.x - tmp.hy * q.dir * q.side, y: tmp.y + tmp.hx * q.dir * q.side, z: tmp.z };
     }
     // ------------------------------------------------ a scramble's own crowd
@@ -1662,7 +1709,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (unseen && o.line >= 0 && seen(o.x, o.y, o.z, 0.05)) continue; // (not taken from where the camera sees it)
         const k = M.length + 1, sl = mateSlot(L, k, want + 1, hw, 0), s = L.s - L.dir * sl.back;
         if (s < 0 || s > l.len) break;
-        lineAt(L.line, s, ahead);
+        net.at(L.line, s, ahead);
         const hx = ahead.hx * L.dir, hy = ahead.hy * L.dir, x = ahead.x - hy * sl.lat, y = ahead.y + hx * sl.lat;
         if ((shut && shut(x, y)) || (wall && wall(x, y, ahead.z)) || (clear && !clear(x, y, ahead.z))) break;
         if (unseen && seen(x, y, ahead.z, 0.05)) break;
@@ -1782,7 +1829,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (!clear || !ground || p.state !== 'walk' || p.pz || p.mode !== 'ground' || l.c === 'steps' || l.c === 'cycleway') return false;
       if ((X && X.some(x => Math.abs(x.s - p.s) < x.kerb + 6)) || p.s < 3 || p.s > l.len - 3 || p.lat == null) return false;
       const road = api.crossings && api.crossings.road;
-      lineAt(p.line, p.s, tmp);
+      net.at(p.line, p.s, tmp);
       const hx = tmp.hx * p.dir, hy = tmp.hy * p.dir, at = lat => {
         const x = tmp.x - hy * lat, y = tmp.y + hx * lat;
         ZAT.z = p.z; const z = ground(x, y, ZAT);
@@ -2040,7 +2087,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           // 0.36 m/s, and a pace under 0.3 never came)
           const moved = Math.hypot(q.x - (q.outX ?? q.x), q.y - (q.outY ?? q.y)); q.outX = q.x; q.outY = q.y;
           if (q.roadOut && Math.hypot(q.T.x - q.x, q.T.y - q.y) < 0.6) q.roadOut = false; // (at a place on its way round a car, still in the road: on from there)
-          if (q.roadOut && moved < 0.2) { if ((q.outStill = (q.outStill || 0) + 0.5) > 1.5) { const e = Math.hypot(q.T.x - q.x, q.T.y - q.y) || 1; (q.outBad || (q.outBad = [])).push((q.T.x - q.x) / e, (q.T.y - q.y) / e); q.roadOut = false; q.outStill = 0; } } else q.outStill = 0; // (and not the way it was held on again: pinned against a standing car's side, a pair found the same way through it every time, 40 s)
+          if (q.roadOut && moved < 0.2) { if ((q.outStill = (q.outStill || 0) + 0.5) > 1.5) { const e = Math.hypot(q.T.x - q.x, q.T.y - q.y) || 1; (q.outBad || (q.outBad = [])).push((q.T.x - q.x) / e, (q.T.y - q.y) / e); if (q.outBad.length > 6) q.outBad.splice(0, q.outBad.length - 6); q.roadOut = false; q.outStill = 0; } } else q.outStill = 0; // (and not the way it was held on again: pinned against a standing car's side, a pair found the same way through it every time, 40 s. The last three only: each shuts a quarter turn, and kept all, the ways held on as the cars came and went shut every way there was, and one between two cars at the northern arm's line stood 40 s with 0 of 66 steps round clear, stray_clear)
           // (each its own way off, out of its group: a mate keeps its place by its leader, and one sent for the kerb behind it as
           // its leader went for the one ahead was held at its old place 18 s and more, then walked off across the box alone,
           // tools/stray_clear.js)
@@ -2056,18 +2103,18 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // stood 22 s at the side of the cars going by as the green began, tools/stray_clear.js on a runner. Then any way.
             // As near a car as the step's own push keeps a walker off it, KERB and a quarter metre: at half a metre, one sent past
             // a stood car's corner by the Scramble's northern stop line was held on the spot by its push 37 s, main's roads)
-            // (looked at every 0.4 m, and only a way deeper into a car's room than the walker stands now is a way through it. Looked
+            // (looked at every 0.2 m, as stray_clear judges a way, and only a way deeper into a car's room than the walker stands now is a way through it. Looked
             // at every eighth of the way, a car's corner within the first metre was missed; and as a hit wherever the way was within
             // the room, one stood beside a car had no way at all, and was given any way, through the car itself: by the Scramble's
             // northern stop line one was sent through the car it stood behind, walked on the spot against it, and the two held each
             // other until the walk came, the car standing for it, tools/stray_clear.js on the runners)
             // (m: the room kept; ahead: and the way a moving car will take in two seconds. Without it, as the step's own gate keeps a
             // walker off a car, never through one: the last resort)
-            const carsOn = (x0, y0, x1, y1, z, m = KERB + 0.25, ahead = true) => { let hit = false; const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(len / 0.4)); api.cars.near(x0, y0, Math.max(14, len + 8), o => { if (hit) return; const fx = Math.sin(o.h), fy = Math.cos(o.h), reach = ahead ? (o.v || 0) * 2 : 0, hw = (o.hw || 0.9) + m; const deep = (px, py) => { const dx = px - o.x, dy = py - o.y, a = dx * fx + dy * fy, ea = Math.min(a + o.half + m, o.half + m + reach - a), eb = hw - Math.abs(-dx * fy + dy * fx); return ea > 0 && eb > 0 ? Math.min(ea, eb) : 0; }; const d0 = deep(x0, y0); for (let k = 1; k <= n && !hit; k++) if (deep(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n) > d0 + 1e-3) hit = true; }, z); return hit; };
+            const carsOn = (x0, y0, x1, y1, z, m = KERB + 0.25, ahead = true) => { let hit = false; const len = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(len / 0.2)); api.cars.near(x0, y0, Math.max(14, len + 8), o => { if (hit) return; const fx = Math.sin(o.h), fy = Math.cos(o.h), reach = ahead ? (o.v || 0) * 2 : 0, hw = (o.hw || 0.9) + m; const deep = (px, py) => { const dx = px - o.x, dy = py - o.y, a = dx * fx + dy * fy, ea = Math.min(a + o.half + m, o.half + m + reach - a), eb = hw - Math.abs(-dx * fy + dy * fx); return ea > 0 && eb > 0 ? Math.min(ea, eb) : 0; }; const d0 = deep(x0, y0); for (let k = 1; k <= n && !hit; k++) { const e = deep(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n); if (e > d0 + (d0 > 0 ? 0.08 : 1e-3) || (e > d0 + 1e-3 && e > m - 0.1)) hit = true; } }, z); return hit; };
             // (the nearest pavement from (x0, y0) by a straight way, out to 8 m (r8): first a way no car stands or comes across, then
             // one through no car's room as the step keeps it; [x, y] or null)
             const pave = (x0, y0, p0, r8, bad) => { for (let pass = p0; pass < 2; pass++) for (let r = 1; r <= r8; r++) for (let k = 0; k < 16; k++) { const ux = Math.cos(k * Math.PI / 8), uy = Math.sin(k * Math.PI / 8), ox = x0 + ux * (r + 0.6), oy = y0 + uy * (r + 0.6); if (!pz.road(x0 + ux * r, y0 + uy * r) && !pz.road(x0 + ux * (r + 0.8), y0 + uy * (r + 0.8)) && wayFree(x0, y0, ox, oy, q.z) && !(pass ? carsOn(x0, y0, ox, oy, q.z, 0.3, false) : carsOn(x0, y0, ox, oy, q.z)) && !(bad && q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7))) return [ox, oy]; } return null; };
-            let to = pave(q.x, q.y, api.cars ? 0 : 1, 8, true);
+            let to = pave(q.x, q.y, api.cars ? 0 : 1, 8, true); q.outHow = to ? 'pave' : null;
             // (the ways round: every 22.5 degrees, and along each car standing near, ahead and back. Between two cars side by side at
             // arm 4's line, the kerb's rail beside them, the fixed ways were up to 11 degrees off theirs and each ran into one of them
             // within 1.5 m, so none was taken and the walker stood in the lane 40 s: train-4's roads on a runner, stray_clear's
@@ -2079,8 +2126,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // (none: round the car first, a step of 1.5 or 3 m clear of cars and solids to a place a pavement is reached from. Behind
             // a car stood at the Scramble's northern stop line, the kerb's rail beside it, every straight way off went through the
             // car, and the walker sent through it walked on the spot against it, the car standing for it: tools/stray_clear.js)
-            let stepN = 0, stepOk = 0, near = null; if (!to && api.cars) { let bd = Infinity; const D = round(), kd = (x, y) => gatesOf(pz).reduce((m, g) => Math.min(m, Math.hypot(g.x - x, g.y - y)), Infinity); let nd = kd(q.x, q.y) - 0.5; for (const r of [1.5, 3, 4.5]) for (const [ux, uy] of D) { const wx = q.x + ux * r, wy = q.y + uy * r; stepN++; if (!wayFree(q.x, q.y, wx, wy, q.z) || carsOn(q.x, q.y, wx, wy, q.z, 0.3, false) || (q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7))) continue; stepOk++; { const d = kd(wx, wy); if (d < nd) { nd = d; near = [wx, wy]; } } const p2 = pave(wx, wy, 1, 8, false) || kerbFrom(wx, wy); if (p2) { const c = r + Math.hypot(p2[0] - wx, p2[1] - wy); if (c < bd) { bd = c; to = [wx, wy]; } } } }
-            if (to) { q.T.x = to[0]; q.T.y = to[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; }
+            // (a step across the way a car is coming, its next two seconds, only where no other will do: taken at the Scramble's
+            // arm 3 across the lane out as a car came along it at 12 m/s, the car stood for the walker at its nose and the walker
+            // stood against it, train-5's roads)
+            let stepN = 0, stepOk = 0, near = null; const stepNo = [0, 0, 0]; if (!to && api.cars) { let bd = Infinity; const D = round(), kd = (x, y) => gatesOf(pz).reduce((m, g) => Math.min(m, Math.hypot(g.x - x, g.y - y)), Infinity); let nd = kd(q.x, q.y) - 0.5; for (const r of [1.5, 3, 4.5]) for (const [ux, uy] of D) { const wx = q.x + ux * r, wy = q.y + uy * r; stepN++; if (!wayFree(q.x, q.y, wx, wy, q.z)) { stepNo[0]++; continue; } if (carsOn(q.x, q.y, wx, wy, q.z, 0.3, false)) { stepNo[1]++; continue; } if (q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7)) { stepNo[2]++; continue; } stepOk++; const late = carsOn(q.x, q.y, wx, wy, q.z, 0.3, true) ? 6 : 0; { const d = kd(wx, wy) + late; if (d < nd) { nd = d; near = [wx, wy]; } } const p2 = pave(wx, wy, 1, 8, false) || kerbFrom(wx, wy); if (p2) { const c = r + Math.hypot(p2[0] - wx, p2[1] - wy) + late; if (c < bd) { bd = c; to = [wx, wy]; } } } }
+            if (to) { if (!q.outHow) q.outHow = 'step'; q.T.x = to[0]; q.T.y = to[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; }
             // (no pavement within 8 m: out in the box itself, to the nearest kerb its crossings land at, at a crosser's
             // pace through the press. Looked for only 4 m off, one stranded 4 m from the Scramble's middle strolled there
             // through the traffic's turns, and a driver who had stopped for them waited 150 s, issue 204)
@@ -2100,9 +2150,12 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               // two cars at arm 4's line, the kerb's rail beside, 15 of 60 steps were clear but no pavement or kerb was in a straight line
               // from any, the queue behind and ahead in the way, and the walker stood in the lane 40 s, train-4's roads on a runner. Only
               // with no step clear, it stands and looks again; why is kept on the walker for a harness to read)
-              if (G) { q.sTries = 0; q.roadOut = true; q.squeeze = 4; q.outWhy = null; } else if (near) { q.outWhy = null; q.T.x = near[0]; q.T.y = near[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; } else if (Gs.length) { q.outWhy = `no pavement by a straight way; ${stepOk} of ${stepN} steps round clear, none reaching one or nearer a kerb; ${Gs.length} kerbs, none by a way clear of cars`; toGate(q, Gs[0][1]); q.ph = 'wait'; q.T.x = q.x; q.T.y = q.y; } }
+              if (G) { q.outHow = 'kerb'; q.sTries = 0; q.roadOut = true; q.squeeze = 4; q.outWhy = null; } else if (near) { q.outHow = 'near'; q.outWhy = null; q.T.x = near[0]; q.T.y = near[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; } else if (Gs.length) { q.outWhy = `no pavement by a straight way; ${stepOk} of ${stepN} steps round clear (${stepNo[0]} into a solid, ${stepNo[1]} through a car, ${stepNo[2]} a way held on), none reaching one or nearer a kerb; ${Gs.length} kerbs, none by a way clear of cars`; toGate(q, Gs[0][1]); q.ph = 'wait'; q.T.x = q.x; q.T.y = q.y; } }
+            if (q.roadOut) { q.outFx = q.x; q.outFy = q.y; q.outLeg = true; } // (where the way off was given from: a harness judges it from there, tools/stray_clear.js)
+            // (outLeg: on its way off the road, through every place on the way, until it is off: at a step round a car, roadOut is
+            // dropped and its place there is still in the road, and junction_flow took it for a place to wait, 377,-1012 on train-5)
           }
-        } else { q.roadT = 0; q.roadOut = false; q.outBad = null; q.outWhy = null; }
+        } else { q.roadT = 0; q.roadOut = false; q.outBad = null; q.outWhy = null; q.outLeg = false; }
       }
       // (and one of them out in the road off the walk, strolling or waiting, as a crosser is: asked only for a spot behind
       // its kerb, one strolling through the Scramble's box toward it stood before a car that waited on it 144 s, each
@@ -2229,7 +2282,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // would come closer slides along them on one axis, or waits
         // (nor inside the player or any of those not of the crowd, issue 65: one already there may step out of them)
         const room = (x, y) => keepRoom(x, y, player ? Math.min(nearest1(i, x, y), Math.hypot(player.x - x, player.y - y) - (player.r || 0.15)) : nearest1(i, x, y));
-        const hard = q.squeeze > 0 || q.ph === 'cross' ? 0.32 : 0.45, n0 = Math.min(hard, room(q.x, q.y));
+        // (out on the crossing's road, not on the kerb either side: crossing still as they stepped up off it, two stood 0.33 m apart
+        // on the pavement at the Scramble's kerbs for seconds, issue 328)
+        const hard = q.squeeze > 0 || (q.ph === 'cross' && pz.road && pz.road(q.x, q.y)) ? 0.32 : 0.45, n0 = Math.min(hard, room(q.x, q.y));
         // (two whole rigs no nearer than NEAR_BODY: nearer already, no nearer still; issue 157 item 7)
         const w0 = Math.min(NEAR_BODY, nearWhole(i, q.x, q.y, !!q.whole)), fine = (x, y) => nearWhole(i, x, y, !!q.whole) >= w0 - 1e-4;
         // (nor a step into a shut stair well: along its rim on one axis, or round it to the left)
@@ -2567,24 +2622,28 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       p.v = dt > 0 ? st / dt : 0; p.vx = st > 0 ? dx / d * p.v : 0; p.vy = st > 0 ? dy / d * p.v : 0;
       p.reg.there = d < 0.3;
     }
-    api.enlist = (want, x, y, z, h, reg) => {
+    // (keep: one already walking there is taken as it is, where it is, the nearest to (x, y) of those `want` passes, seen or
+    // not, and walks on to its place: nothing is put anywhere, regulars.js when its place is in sight)
+    api.enlist = (want, x, y, z, h, reg, keep = false) => {
       // (of some forty bodies-and-clothes a crowd of a few hundred has four or five each: first one nobody sees, else
       // the one farthest from the camera past 35 m, a figure among hundreds; one of a group leaves it)
-      let best = null, bd = -1, far = null, fd = 35;
+      let best = null, bd = -1, far = null, fd = 35, near = null, nd = Infinity;
       for (let i = 0; i < api.active; i++) {
         const q = P[i];
         if (q.line < 0 || (q.state !== 'walk' && !q.pz) || q.seat || q.reg || !want(q)) continue; // (one of a scramble's crowd too: taken off its kerb's count)
         const d = Math.hypot(q.x - x, q.y - y);
-        if (!seen(q.x, q.y, q.z)) { if (d > bd) { bd = d; best = q; } }
+        if (keep) { if (d < nd) { nd = d; near = q; } }
+        else if (!seen(q.x, q.y, q.z)) { if (d > bd) { bd = d; best = q; } }
         else if (eye) { const de = Math.hypot(q.x - eye.position.x, q.y + eye.position.z); if (de > fd) { fd = de; far = q; } }
       }
-      const q = best || far;
+      const q = keep ? near : best || far;
       if (!q) return null;
       if (q.lead >= 0 || q.mates) partGroup(q);
       if (q.pz) { uncount(q); q.pz = q.g = null; }
       q.stop = null; q.stopFace = null; q.arrived = 0; q.pause = 0; q.kerbNext = null; q.kerbBack = false; q.fx = q.gx = q.av = null; q.moving = false; q.lat = null;
       q.state = 'reg'; q.mode = 'ground'; q.reg = reg;
-      q.x = x; q.y = y; q.z = z; q.h = h || 0; q.v = q.vx = q.vy = 0;
+      if (!keep) { q.x = x; q.y = y; q.z = z; q.h = h || 0; }
+      q.v = q.vx = q.vy = 0;
       // (what they do with their hands while they stand: one of the cast's own clips and its small shared thing, a camera, a phone)
       if (reg.clip && q.look) { q.look0 = q.look; q.look = Object.assign({}, q.look, { clip: reg.clip }); }
       return q;
@@ -2631,6 +2690,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (why === 'restore') q.turnAt = q.turnAt0; else { q.turnAt0 = q.turnAt; q.turnAt = uT; } // (when it last turned, whatever turned it: a mate turns with its leader no more than once in AGAIN; a turn put back puts this back)
       q.dir = -q.dir; q.hx = -q.hx; q.hy = -q.hy; if (api.why) q.turnWhy = why; // (why: for the harnesses, what turned it)
       if (q.lat != null) q.lat = -q.lat;
+      q.hand = null; // (turned back where it stands: nothing carried over from a line's end)
       q.dodge = -q.dodge;
       if (q.fx != null) { q.fx = -q.fx; q.fy = -q.fy; } // (turned back: faces the new way at once, not walking backwards until the eased way catches up)
       if (q.lim != null) { q.lim = -q.lim; q.limWant = -q.limWant; }
@@ -2638,7 +2698,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     function walk(i, dt, player, pvx, pvy) {
       const l = net.L[p.line];
       if (p.lat == null) { // just placed: put it there
-        p.lat = p.side; p.v = p.speed; lineAt(p.line, p.s, tmp); p.hx = tmp.hx * p.dir; p.hy = tmp.hy * p.dir;
+        p.lat = p.side; p.v = p.speed; net.at(p.line, p.s, tmp); p.hx = tmp.hx * p.dir; p.hy = tmp.hy * p.dir;
         p.lat = p.lim = wallFree(p, p.limWant = p.side, Math.max(1, (FOOTW[l.c] || 3) / 2)); // (placed out of sight: straight to where there is room)
         p.x = tmp.x - p.hy * p.lat; p.y = tmp.y + p.hx * p.lat; p.z = tmp.z;
         settle(p);
@@ -2756,7 +2816,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const o = P[blkI];
         if (!(o.detourT > 0 && o.detourOf === i)) {
           const olat = p.lat + blkL, gap = CLOSE + 0.22, lo = -hw + 0.25, hi = Math.max(hw, side) + 0.2, own = side >= 0 ? 1 : -1;
-          if (clear) lineAt(p.line, p.s, tmp);
+          if (clear) net.at(p.line, p.s, tmp);
           let best = null;
           for (const sg of [own, -own]) {
             const tl = olat + sg * gap;
@@ -2775,7 +2835,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       p.pStuck = pStop ? (p.pStuck || 0) + dt : 0;
       if (pStop && p.pStuck > 0.2) {
         const olat = p.lat + pLat, pr = obR, lo = -hw + 0.15, hi = Math.max(hw, side) + 0.3, own = side >= 0 ? 1 : -1;
-        if (clear) lineAt(p.line, p.s, tmp);
+        if (clear) net.at(p.line, p.s, tmp);
         let best = null;
         for (const gap of [BODY + pr + 0.12, CLOSE + pr + 0.1]) {
           for (const sg of [own, -own]) {
@@ -2808,7 +2868,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (X && X.scramble) for (const x of X) if (x.scramble && Math.abs(x.s - p.s) < x.kerb - 0.3 && x.scramble.plaza) x.scramble.plaza.busy = (x.scramble.plaza.busy || 0) + 1;
       if (!band && X && X.scramble && X.some(x => x.scramble && Math.abs(x.s - p.s) < x.kerb + 5)) want = Math.max(-SCR_HW, Math.min(SCR_HW, p.spread * SCR_HW + p.dodge));
       // a facade beside the line, here or a little ahead: in towards the line (looked at every few steps)
-      if (clear && ((p.wallStep = (p.wallStep || 0) + 1) % 3 === 0 || p.lim == null)) { lineAt(p.line, p.s, tmp); p.lim = wallFree(p, want, hw); p.limWant = want; }
+      if (clear && ((p.wallStep = (p.wallStep || 0) + 1) % 3 === 0 || p.lim == null)) { net.at(p.line, p.s, tmp); p.lim = wallFree(p, want, hw); p.limWant = want; }
       if (clear && p.lim != null && p.lim !== p.limWant) want = p.limWant >= 0 ? Math.min(want, p.lim) : Math.max(want, p.lim); // (no further out on that side)
       // (just stepped out from under a canopy or out of a body, canopyAcross: not pulled straight back that way to its place
       // by its friend. Eased back across at 0.9 m/s, faster than the 0.6 it steps out at, two of a group stood 0.37 m apart
@@ -2916,9 +2976,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           p.kerbNext = back ? null : nx; p.kerbBack = back;
           p.s = Math.max(0, Math.min(l.len, p.s)); p.v = 0;
           api.kerbWait += dt;
-        } else { p.kerbNext = null; p.kerbBack = false; if (back && !nx && !p.kerbBack && arrive(p)) return; if (back) turn(p, p.kerbBack ? 'back from a kerb' : !nx ? 'a dead end' : 'a whim'); else { if (p.mates) p.went = { from: p.line, end, nx }; p.line = nl; p.dir = nd; } p.s = ns; } // (back: turned where it stands)
+        } else { p.kerbNext = null; p.kerbBack = false; if (back && !nx && !p.kerbBack && arrive(p)) return; if (back) turn(p, p.kerbBack ? 'back from a kerb' : !nx ? 'a dead end' : 'a whim'); else { if (p.mates) p.went = { from: p.line, end, nx }; net.at(p.line, end ? l.len : 0, tmp); const a0 = tmp.a + (p.dir < 0 ? Math.PI : 0), ex = tmp.x, ey = tmp.y; net.at(nl, ns, tmp); p.hand = net.hand ? net.hand(a0, tmp.a + (nd < 0 ? Math.PI : 0), ex - tmp.x, ey - tmp.y) : null; p.handL = nl; p.handS = ns; p.line = nl; p.dir = nd; } p.s = ns; } // (back: turned where it stands. On: the way it walked and where carried over onto the next line, net.carry)
       }
-      lineAt(p.line, p.s, tmp);
+      if (!net.walkAt(p.line, p.s, p.dir, p.handL === p.line ? p.hand : null, Math.abs(p.s - p.handS), tmp)) p.hand = null; // (its point and way, and just onto this line, turned from the last one's way over net.HAND metres: net.walkAt)
       const nhx = tmp.hx * p.dir, nhy = tmp.hy * p.dir;
       // a step into a car, a bench or someone: stay put (whoever is already in one may walk
       // out of it, or along it), and after a while turn back
@@ -3326,7 +3386,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     }
     // its front axle on the lane at s (fa ahead of its middle, the lane offset off); its rear axle drawn after it
     // along the body; its middle and heading set from the two
-    const pF = {};
+    const pF = {}, pR = {}, BERTH_IN = 4;
     function trail(c, reset, line, s, dir, off, prev, next) {
       const fa = c.half * 0.6, wb = c.half * 1.15;
       aheadOn(line, s, dir, fa - 3, prev, next, pA); aheadOn(line, s, dir, fa + 3, prev, next, pB); aheadOn(line, s, dir, fa, prev, next, pF);
@@ -3336,7 +3396,24 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const lane = LANE * side + off, fx = pF.x - hy * lane, fy = pF.y + hx * lane;
       const dx = fx - c.rx, dy = fy - c.ry, d = Math.hypot(dx, dy);
       if (reset || c.rx == null || !(d > 1e-3) || Math.abs(d - wb) > 1.5) { c.rx = c.x - Math.sin(c.h) * (wb - fa); c.ry = c.y - Math.cos(c.h) * (wb - fa); return; } // (placed, turned round, or moved a long way at once: straight behind)
-      let h = Math.atan2(dx, dy), dh = h - c.h;
+      let h = Math.atan2(dx, dy);
+      // (in a terminal's berth, pipeline/bus_ways.py by, its rear axle is brought onto the berth's line, as a driver
+      // swings a bus into a sawtooth bay to stand along its kerb, eased in over its first BERTH_IN m. Trailing, the rear
+      // cut the berth's swing, 115 degrees round 5.5 to 8 m, and the body stood half a radian off its line with a corner
+      // 1.9 m over the pool's paint; on its way in it ran into the bus standing in the next berth, which backed out of
+      // its stand onto its own swing and over the paint (tools/berth_play.js; step-times' run 49185304888, December 2026))
+      const LB = net.L[line];
+      if (LB.by) {
+        const u = fa - wb;
+        aheadOn(line, s, dir, u, prev, next, pR); aheadOn(line, s, dir, u - 1, prev, next, pA); aheadOn(line, s, dir, u + 1, prev, next, pB);
+        let tx = pB.x - pA.x, ty = pB.y - pA.y;
+        const tl = Math.hypot(tx, ty);
+        if (tl > 0.5) { tx /= tl; ty /= tl; } else { tx = hx; ty = hy; }
+        const qx = pR.x - ty * lane, qy = pR.y + tx * lane, rx0 = fx - Math.sin(h) * wb, ry0 = fy - Math.cos(h) * wb;
+        const a = Math.min(1, Math.max(0, (dir > 0 ? s : LB.len - s) / BERTH_IN)), w = a * a * (3 - 2 * a);
+        h = Math.atan2(fx - (rx0 + (qx - rx0) * w), fy - (ry0 + (qy - ry0) * w));
+      }
+      let dh = h - c.h;
       dh -= Math.round(dh / (2 * Math.PI)) * 2 * Math.PI;
       if (Math.abs(dh) > TRAIL_MAX) h = c.h + Math.sign(dh) * TRAIL_MAX; // (never more than this off the lane's own heading)
       c.h = h; c.rx = fx - Math.sin(h) * wb; c.ry = fy - Math.cos(h) * wb;
@@ -3600,7 +3677,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     function parkNow(c, line, s, dir, t) {
       JN.forget(c);
       c.line = line; c.s = s; c.dir = dir; c.ln = 0; c.lo = side * kerbLo(line); c.off = 0; c.v = 0;
-      c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.pv = null; c.rev = null; c.halt = false; c.q = false; c.mv = null;
+      c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.rev = null; c.halt = false; c.q = false; c.mv = null;
       c.dodgeT = 0; c.dodgeBrake = false; c.vBend = Infinity; c.lcT = 0; c.lnWait = 0; c.qArm = c.qA2 = c.qLA = null; // (as a car come fresh into the traffic: respawn)
       c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity;
       c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy);
@@ -3659,7 +3736,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           if (!clear(tmp.x, tmp.y, 4, c, tmp.z) || peopleIn(c, tmp.x, tmp.y, tmp.hx, tmp.hy) > 0) continue; // (its own lane: the street's cars pass close by)
           JN.holdBerth(line, c);
           c.berth = line; c.berthStood = line; c.dwell = 60 + rnd() * (BERTH_DWELL[1] - 60); c.bl = -1; // (its layover part stood: a minute at least to come)
-          c.line = line; c.s = s; c.dir = 1; c.v = 0; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.pv = null; c.halt = false; c.q = false; c.off = 0;
+          c.line = line; c.s = s; c.dir = 1; c.v = 0; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.halt = false; c.q = false; c.off = 0;
           c.ln = 0; c.lo = lo; c.lcT = 0; c.lnWait = 0;
           c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity;
           c.z = tmp.z; c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy);
@@ -3721,7 +3798,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         c.z = tmp.z;
         if (!clear(tmp.x, tmp.y, 12, c, tmp.z) || overlaps(c, tmp.x, tmp.y, tmp.hx, tmp.hy, 3, 1) > 0 || peopleIn(c, tmp.x, tmp.y, tmp.hx, tmp.hy) > 0) continue; // (and not on your car or a ride)
         c.berth = null; c.berthStood = null;
-        c.line = line; c.s = s; c.dir = dir; c.v = L1.v * 0.7; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.pv = null; c.halt = false; c.q = false; c.off = 0;
+        c.line = line; c.s = s; c.dir = dir; c.v = L1.v * 0.7; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.halt = false; c.q = false; c.off = 0;
         c.ln = ln; c.lo = lo; c.lcT = 0; c.lnWait = 0;
         c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity; // (a wall seen where it was is not one here: looked for at once)
         c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy);
@@ -3911,11 +3988,25 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       let free = JN.reach(e), need = 2 * c.half + 2.5, by = null, byIn = null;
       // (and room for a change of lane besides: on the 16.1 m two-lane piece from 1974 to the Scramble's arm 3, a car let in
       // for the empty lane crossed to the other for its way on at 801 and stood with its tail in 1974's box, roads' box_full)
-      const two = JN.lanesOf(ml) > 1 && free >= 4 * need;
+      // (and, shorter, a lane apart too where nobody changes lane on it: this car's next turn, at the line the way out ends
+      // at, goes from the lane it comes in by (chosen now, as a driver picks the lane for the turn after next: c.exN, taken
+      // there), and a car in the other lane is counted only where its own next turn takes it across into this one. Counted
+      // lane-blind, a car in the empty lane, its next turn from it, waited 5 to 25 s for room its own lane had, or was never
+      // let in, at the four such ways out nearest the Scramble: tools/box_lanes.js)
+      const long = JN.lanesOf(ml) > 1 && free >= 4 * need;
+      let two = long;
+      if (!two && JN.lanesOf(ml) > 1 && (e === c.ex || (c.exA && e === c.exA.e))) {
+        const a2 = JN.armAt(m.line, 1 - m.end);
+        if (a2) {
+          if (!c.exN || c.exN.a !== a2) c.exN = { a: a2, e: JN.choose(a2, c.hw, c.half, tripOf(c), c.bus, c) };
+          two = !!(c.exN.e && c.exN.e.lanes && c.exN.e.lanes.includes(ln));
+        }
+      }
+      const across = o => !long && !(o.ex && o.ex.lanes && (o.ex.lanes.includes(o.ln || 0) || !o.ex.lanes.includes(ln))); // (it will cross into this car's lane on the way out, or its turn is not yet known)
       const on = greenOn(e, c);
       for (const j of onLine.get(m.line) || []) {
         const o = C[j];
-        if (o === c || o === c.waive || o.dir !== out || (two && (o.ln || 0) !== ln)) continue;
+        if (o === c || o === c.waive || o.dir !== out || (two && (o.ln || 0) !== ln && !across(o))) continue;
         // (counted from where it stands, and with the room it makes driving away only into a green with time left: room on)
         const f = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back + (on ? roomOn(o) : 0);
         if (f < free) { free = f; by = o; }
@@ -4095,7 +4186,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const L1 = net.L[line], lo = side * JN.shiftOf(L1, ln);
       JN.forget(c);
       lanePos(line, s, dir, tmp, lo);
-      c.line = line; c.s = s; c.dir = dir; c.v = v; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.pv = null; c.halt = false; c.q = false; c.off = 0; c.mv = null;
+      c.line = line; c.s = s; c.dir = dir; c.v = v; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.halt = false; c.q = false; c.off = 0; c.mv = null;
       c.ln = ln; c.lo = lo; c.lcT = 0; c.lnWait = 0; c.park = c.parking = null; c.wantPark = 0;
       c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity;
       c.z = tmp.z; c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy); c.rx = null;
@@ -4150,7 +4241,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return C.indexOf(c) < C.indexOf(o);
     };
     function backOff(o, t) {
-      if (o.stuck === undefined || o.line < 0 || o.boSpent > 6) return false;
+      if (o.stuck === undefined || o.line < 0 || o.boSpent > 6 || (o.dwell > 0 && net.L[o.line].by)) return false; // (nor a bus in its bay: above)
       // (not with your car or a ride close behind it: it would back into a car that cannot be asked to move, be held by it,
       // and hold it in turn. A bus in Dogenzaka-shita's junction so stood with the autopilot's car 0.6 m behind it until
       // the car was handed back, issue 167)
@@ -4205,7 +4296,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (!canReverse(c)) return false;
       { const f = c.front; revLog.push({ t: +tick, i: C.indexOf(c), tag, line: c.line, why: c.why, q: !!c.q, stuck: +(c.stuck || 0).toFixed(1), front: f ? { i: C.indexOf(f), why: f.why, q: !!f.q, line: f.line, rev: !!f.rev } : null }); if (revLog.length > 60) revLog.shift(); }
       JN.forget(c);
-      c.rev = { v: 0, d: 0, wait: 0 }; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = null; c.stuck = 0; c.q = false;
+      c.rev = { v: 0, d: 0, wait: 0 }; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = null; c.stuck = 0; c.q = false;
       revs++;
       return true;
     }
@@ -4349,6 +4440,13 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       for (const [li, end] of E.steps) { if (li === line) return t + (end === 0 ? s : net.L[li].len - s); t += net.L[li].len; }
       return null;
     }
+    // the lane a car went into its box by, for its movement's way across (wayOff): read on its arm and kept while it holds
+    // the movement. Not its lane now: on an exit of one lane that is 0 at once, and over the 24 m of junction 801's box on
+    // the exit to 1973 a car out of lane 1 drove lane 0's way, up to 3.1 m off its own (tools/box_way.js)
+    function mvLane(c) {
+      if (c.mv && c.line === c.mv.a.line) { c.mvLn = c.ln || 0; c.mvLnOf = c.mv; }
+      return c.mv && c.mvLnOf === c.mv ? c.mvLn : c.ln || 0;
+    }
     function inBoxOf(mv, line, s) {
       if (JN.inner(line)) return true;
       for (const q of [mv.a, mv.e && mv.e.m]) if (q && q.line === line) { const d = q.end ? net.L[line].len - s : s; return d < (q.back || 0) + 1; }
@@ -4461,8 +4559,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const end = c.dir > 0 ? 1 : 0, arm = JN.armAt(c.line, end);
         if (c.nx === undefined) {
           // (the way across chosen before it got here: coming up to it, or crossing the junction before with it)
-          c.ex = arm ? (c.exA && c.exA.a === arm ? c.exA.e : c.ex2 && c.ex2.a === arm ? c.ex2.e : JN.choose(arm, c.hw, c.half, tripOf(c), c.bus, c)) : null;
+          c.ex = arm ? (c.exA && c.exA.a === arm ? c.exA.e : c.ex2 && c.ex2.a === arm ? c.ex2.e : c.exN && c.exN.a === arm && c.exN.e ? c.exN.e : JN.choose(arm, c.hw, c.half, tripOf(c), c.bus, c)) : null;
           if (c.exA && c.exA.a === arm) c.exA = null;
+          if (c.exN && c.exN.a === arm) c.exN = null;
           if (c.ex2 && c.ex2.a === arm) c.ex2 = null;
           c.plan = c.ex ? c.ex.steps.slice(1) : null;
           c.nx = c.ex ? c.ex.steps[0] : net.next(c.line, end, true, c.hw);
@@ -4624,7 +4723,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             const ka = Math.max(0, k - 2), kb = Math.min(nq - 1, k + 2);
             let hx = Q[2 * kb] - Q[2 * ka], hy = Q[2 * kb + 1] - Q[2 * ka + 1];
             const h = Math.sqrt(hx * hx + hy * hy) || 1; hx /= h; hy /= h; // (sqrt: hypot is slow)
-            const lk = wM ? c.off + JN.wayOff(wM.a, wM.e, c.ln || 0, Math.min(1, Math.max(0, (c.boxD + (k - kc0) * step) / wLen))) : lane;
+            const lk = wM ? c.off + JN.wayOff(wM.a, wM.e, mvLane(c), Math.min(1, Math.max(0, (c.boxD + (k - kc0) * step) / wLen))) : lane;
             P[2 * np] = Q[2 * k] - hy * lk; P[2 * np + 1] = Q[2 * k + 1] + hx * lk; PZ[np] = pathZ[k]; np++;
           }
           if (np && Math.hypot(P[0] - c.x, P[1] - c.y) > c.half + step + 1) np = 0; // (it has left its line: off a swing out, say)
@@ -4902,7 +5001,12 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             if (c.exA.e) { jArm = a2; jEx = c.exA.e; toLine = d2; }
           }
         }
-        if (jArm && jEx) {
+        // (not a bus on its way to its stand in a berth, or standing its layover there: the west exit's berths end inside the
+        // box of the junction at the pool's foot (802), and one standing in its berth held a way across it for all its
+        // minutes, so one coming into the next berth waited at that junction's line, 2 m short of its own stand, until the
+        // other left: 58 s in berth_play. It takes its way through once its layover is over)
+        const bayed = c.bus && !c.mv && net.L[c.line].by && (c.berthStood === c.line ? c.dwell > 0 : c.berth === c.line);
+        if (jArm && jEx && !bayed) {
           // the lane its movement needs, at the line: another way across from the lane it is in, if
           // it could not get across in time (also while it still holds its way through the junction
           // behind, as one pushed over a line there and out onto a short piece before this one: it
@@ -5317,7 +5421,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const onto = line !== c.line, nx2 = c.plan && c.plan.length ? [c.plan[0][0], c.plan[0][1] === 0 ? 1 : -1] : null;
         // (across to its lane a little at a time, slowly while it is barely moving, nosing that way)
         // (in a junction it keeps the lane it went in by: its way across is that lane's)
-        const back = line === c.line && dir !== c.dir, keepIt = c.mv && !back && inBoxOf(c.mv, line, s), lnNow = keepIt ? c.ln : !back && JN.lanesOf(net.L[line]) > 1 ? c.ln : 0,
+        // (out of the box onto a way whose cars all land in one lane, the lane the stretch beyond has a way on from: that lane,
+        // whichever it came in by; junctions.js exits, land)
+        const landIn = c.mv && c.mv.e && c.mv.e.m.line === line && c.mv.e.land != null ? c.mv.e.land : null;
+        const back = line === c.line && dir !== c.dir, keepIt = c.mv && !back && inBoxOf(c.mv, line, s), lnNow = keepIt ? c.ln : !back && JN.lanesOf(net.L[line]) > 1 ? (landIn != null ? landIn : c.ln) : 0,
           laneLo = side * JN.shiftOf(net.L[line], lnNow), toPark = c.parking && line === c.line && !back ? (c.parking.s - s) * dir : Infinity,
           // (pulling in: across to the kerb over its last 12 m, as far across as its distance from the place says, the
           // way wayIn found clear. Let across at the rate its speed allows, it was at the kerb 9 m short and swept into
@@ -5341,7 +5448,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           const A = c.mv.a, E = c.mv.e, la = net.L[A.line];
           if (line === A.line && dir === (A.end ? 1 : -1)) c.boxD = A.back - (A.end ? la.len - s : s);
           else { const d = acrossAt(A, E, line, s); c.boxD = d != null ? d : (c.boxD ?? 0) + Math.abs(c.v) * dt; }
-          wayLo = JN.wayOff(A, E, c.ln || 0, Math.min(1, Math.max(0, c.boxD / Math.max(1, JN.wayLen(A, E))))) - LANE * side;
+          wayLo = JN.wayOff(A, E, mvLane(c), Math.min(1, Math.max(0, c.boxD / Math.max(1, JN.wayLen(A, E))))) - LANE * side;
         }
         else c.boxD = null;
         let lo1 = back ? 0 : wayLo != null ? wayLo : keepIt && !across ? c.lo : c.lo + Math.max(-rate, Math.min(rate, loT - c.lo));
@@ -5368,7 +5475,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const moves = s !== c.s || h !== c.h || tmp.x !== c.x || tmp.y !== c.y; // (a swing out moves it sideways where it stands)
         if (turn) { const d1 = overlaps(c, tmp.x, tmp.y, hx1, hy1, tangled > 0 ? 0 : 0.5, tangled > 0 ? 0 : 0.2, null, cg); held = d1 > 0 && (!(d1 < tangled) || fresh > 0); holder = mostCar; }
         else if (moves) { // (close beside one, or caught up with one, a move that gets no closer will do; caught up, never into a third)
-          const d1 = overlaps(c, tmp.x, tmp.y, hx1, hy1, 0.15, 0.05, null, cg), o = mostCar, f1 = fresh, d0 = d1 > 0 ? overlaps(c, c.x, c.y, hx0, hy0, 0.15, 0.05, null, cg) : 0;
+          // (in a berth, a bus's body where it is drawn, along the berth's line (trail), not the lane's pose: on the swing
+          // that pose cut over the bus standing in the next berth, and held the one coming in until it gave up: berth_play)
+          let px = tmp.x, py = tmp.y, qx = hx1, qy = hy1;
+          if (c.half > LONG_V && !back && net.L[line].by) { const T = trailed(c, tmp.x, tmp.y, h, line, s, dir, c.off + lo1 + sw, pvA, null); px = T.x; py = T.y; qx = Math.sin(T.h); qy = Math.cos(T.h); }
+          const d1 = overlaps(c, px, py, qx, qy, 0.15, 0.05, null, cg), o = mostCar, f1 = fresh, d0 = d1 > 0 ? overlaps(c, c.x, c.y, hx0, hy0, 0.15, 0.05, null, cg) : 0;
           held = d1 > 0 && (tangled > 0 ? (d1 > d0 + 1e-4 && !free) || f1 > fresh + 1e-4 : d1 > d0 + 1e-3); holder = o;
         }
         // in a junction and held there by a car waiting at its line (a bus swinging wide, say): that one backs off a little
@@ -5458,7 +5569,10 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           else c.backoff -= dt;
           held = true;
         } else if (c.v > 2) c.boSpent = 0;
-        if (held && tangled > 0) { // can't get out ahead: try another road next (if it isn't in a junction yet), and back up a little
+        // (not a bus standing its layover in a berth: it stays in its bay, the paint round it, and the one come in beside it
+        // has the room it was laid out with (actors.js trail). Backed up, one went back onto its berth's swing and stood its
+        // time there with a corner over the pool's paint: step-times' run 49185304888, December 2026)
+        if (held && tangled > 0 && !(c.dwell > 0 && l.by)) { // can't get out ahead: try another road next (if it isn't in a junction yet), and back up a little
           if (!c.mv) { c.nx = undefined; c.plan = c.ex = null; }
           const sb = Math.max(0, Math.min(l.len, c.s - c.dir * 1.5 * dt));
           lanePos(c.line, sb, c.dir, tmp, c.off + c.lo, c.pv, c.nx ? [nl, nd] : null);
@@ -5661,5 +5775,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     return s;
   }
 
-  return { makePerson, network, join, benches, crowd, traffic, sprite, boxes, lin, rnd, pick, FOOTW, passPerson };
+  // (reseed: the crowd's and the traffic's draws from a number, for a harness that plays a case the same way each time: tools/stray_clear.js)
+  const reseed = n => { seed = (n >>> 0) || 1; };
+  return { makePerson, network, join, benches, crowd, traffic, sprite, boxes, lin, rnd, pick, FOOTW, passPerson, reseed };
 })();

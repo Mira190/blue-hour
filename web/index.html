@@ -198,7 +198,10 @@
     });
   };
   boot.preLeft = function () { return Object.keys(pre); }; // (what was asked for ahead and not yet taken: tools/first_load.js)
-  boot.preload = function (paths, n) {
+  boot.preload = function (paths, n, now) { // (now: asked for at once, not after the map's packs: the packs themselves)
+    // (not at a low priority: a file the page asks for while the preload has it on its way is answered by that fetch, and the
+    // station's card machine and the shop's counter, asked for ahead and then by the page, came too late for the walk's purse
+    // when the preload's fetches went at a low priority, ride3 on a desktop and a phone, December 2026)
     var q = paths.slice(), live = 0, STALL = (window.OE_NET || {}).stall_ms || 20000;
     var body = function (r) { // (the body, given up when no byte comes for STALL ms: the page then asks for it itself)
       if (!r.ok) return { res: r };
@@ -232,8 +235,11 @@
       for (var i = 0; i < q.length; i++) { waiting[q[i]] = 1; preN++; } // (preN: what is queued or held; while it is 0 the page's fetch is not looked up at all)
       stats.asked += q.length; next();
     };
-    var packs = function () { try { return performance.getEntriesByName('oe:fetched', 'mark').length > 0; } catch (e) { return true; } };
-    if (packs()) go(); else { var pw = setInterval(function () { if (failed) { clearInterval(pw); return; } if (packs() || done) { clearInterval(pw); go(); } }, 100); }
+    // (and not before the build has its own pictures, the sea and the land beyond the map (world.js oe:farland), which it
+    // stands waiting on: asked for beside them over HTTP/2's one connection, the title's files took their bandwidth and the
+    // build stood 1.8 s, a phone's title. Where no such step comes, 15 s after the packs)
+    var packs = function () { try { var f = performance.getEntriesByName('oe:fetched', 'mark'); return performance.getEntriesByName('oe:farland', 'mark').length > 0 || (f.length > 0 && performance.now() - f[0].startTime > 15000); } catch (e) { return true; } };
+    if (now || packs()) go(); else { var pw = setInterval(function () { if (failed) { clearInterval(pw); return; } if (packs() || done) { clearInterval(pw); go(); } }, 100); }
     // (what the page never asked for: let go a minute after the title, or ten after the start if it never comes)
     var drop = function () { q = []; waiting = {}; for (var k in pre) if (Object.prototype.hasOwnProperty.call(pre, k)) { stats.wasted++; delete pre[k]; } preN = 0; if (stats.wasted) try { console.warn('preload: ' + stats.wasted + ' of ' + stats.asked + ' files asked for ahead were never used (data/<map>/first.json is stale: tools/first_load.js --write)'); } catch (e) { /* no console */ } };
     var at = Date.now(), wait = setInterval(function () { if ((done && Date.now() - (boot.doneAt || at) > 60000) || Date.now() - at > 600000) { clearInterval(wait); drop(); } }, 5000);
@@ -1320,6 +1326,19 @@ window.dispatchEvent(new Event('three-ready'));
     // of its own takes the next lighter one's, which asks for nothing the level does not load)
     var key = (d ? 'd-' : 'full-') + Q.name, who = 'W';
     try { if (localStorage.getItem('bh-player') === 'M') who = 'M'; } catch (e) { /* storage blocked */ }
+    // (and the map's packs themselves, asked for now, beside the page's scripts: they were asked for only once game.js had come
+    // and run, 7 s into a phone's load at Fast 4G, and came 3 s after the last script. The same paths as world.js load's
+    // getPacked asks for: a pack from the district's folder where the map has one and the page plays it, its JSON where
+    // the map has no pack; the boot's own list of maps, asked for once here, is the page's: OE_CITIES_P)
+    window.OE_CITIES_P = fetch('data/cities.json').then(function (r) { return r.json(); });
+    window.OE_CITIES_P.then(function (cities) {
+      var e = null; for (var i = 0; i < cities.length; i++) if (cities[i].id === map) e = cities[i];
+      if (!e) return;
+      var LP = d && e.lean_pack ? e.lean_pack : null, CUT = ['scene', 'buildings', 'places', 'landmarks', 'game'], P = e.packed || [], list = [];
+      ['scene', 'buildings', 'places', 'landmarks', 'terrain', 'game'].forEach(function (k) { list.push('data/' + map + '/' + (P.indexOf(k) >= 0 ? (LP && CUT.indexOf(k) >= 0 ? LP.dir : '') + k + '.bin' : k + '.json')); });
+      list.push('data/' + map + '/night.json', 'data/' + map + '/uncertainty.json');
+      OEBoot.preload(list, list.length, true);
+    }).catch(function () { /* the page asks for them itself */ });
     fetch('data/' + map + '/first.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (F) {
       var sets = (F && F.sets) || {}, list = sets[key];
       if (Q.lean) for (var lv = Q.lighter; lv <= 3 && !list; lv++) list = sets[key + '-' + lv];
@@ -1473,7 +1492,7 @@ window.dispatchEvent(new Event('three-ready'));
 (async function boot() {
   const $ = id => document.getElementById(id), MAP = 'shibuya';
   let cities = [];
-  try { cities = await fetch('data/cities.json').then(r => r.json()); } catch (e) { cities = []; }
+  try { cities = await (window.OE_CITIES_P || fetch('data/cities.json').then(r => r.json())); } catch (e) { cities = []; } // (asked for at the top, with the packs)
   window.OE_CITIES = cities; // the loader reads the map's download size from it
   window.OE_ARRIVE = null; window.OE_DISTRICT = null;
   const city = cities.find(c => c.id === MAP);

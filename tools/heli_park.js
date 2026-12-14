@@ -28,7 +28,7 @@ const CLEAR = 3;
   let failed = 0;
   const fail = m => { failed++; console.log('FAIL ' + m); }, ok = m => console.log('ok   ' + m);
   for (const size of SIZES) {
-    const [w, h] = size.split('x').map(Number), phone = w < 500, tag = phone ? 'phone' : 'desktop';
+    const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, tag = phone ? 'phone' : 'desktop';
     const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
     p.on('pageerror', e => { console.log('pageerror:', String(e).slice(0, 300)); fail(`${tag}: a page error: ${String(e).slice(0, 120)}`); });
     // the walk a player is given (the title's second way in), set out at night under a clear sky, as the owner found it

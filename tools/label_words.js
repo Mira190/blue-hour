@@ -10,7 +10,7 @@ const [,, out = '/tmp/label-words', size = '390x844', hour = 'night'] = process.
 const WHO = process.env.WHO || 'nagi'; // (whoever the walk's next story is with carries its mark: the stories open in order)
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500, tag = `${phone ? 'phone' : 'desk'}-${hour}`;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, tag = `${phone ? 'phone' : 'desk'}-${hour}`;
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
   const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
   const URL0 = `http://localhost:${process.env.PORT || 8800}/`;

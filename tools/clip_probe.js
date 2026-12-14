@@ -36,6 +36,7 @@ function pageSide(NEAR, HOLD) {
   const MAIN = /(Pelvis|Spine2|Spine1|Spine|Neck|Head|Clavicle|UpperArm|Forearm|Hand|Thigh|Calf|Foot)$/;
   const SKIN = /(Forearm|Hand|Head)$/, TRUNK = /(Pelvis|Spine2|Spine1|Spine)$/, DISTAL = /(Forearm|Hand|Calf|Foot|Head)$/, TORSO = /(Pelvis|Spine2|Spine1|Spine|Thigh|Head|Calf)$/;
   const P = window.__probe = { cases: new Map(), seen: new Map(), frames: 0, t: 0, rigs: new WeakMap(), err: null, seatT: 0, NEAR };
+  const SEAT_SHARE = 9; // (a seat reading waits nine times the last one's cost: a tenth of the page at most)
   let T = null, v = null, v2 = null, m = null;
   const note = (kind, a, b, depth, ctx, x, y, z, extra) => {
     const key = `${kind}|${a}|${b}|${ctx.at.replace(/ \((Stop|talk)\)/g, '')}`;
@@ -363,12 +364,22 @@ function pageSide(NEAR, HOLD) {
     }
     seatsOf(ctx);
   };
-  // seats: in the helicopter or a car, once a second
+  // seats: in the helicopter or a car, once a second, or less often on a page where a reading is dear: the next reading
+  // waits nine times what the last one took, so the measure holds a tenth of the page at most. A reading casts some 70
+  // rays into the vehicle's whole model, every material of it two-sided; on a phone's software renderer that is 2 s, and
+  // once a second it held the page from end to end: frames at 0.5 a second, each a long task of 2.1 s, a harness's
+  // question answered in 1.7 s, and walk2's presses at the stick and at the wheel (Radio) never answered (tools/page_cost.js
+  // with COST_PROBE=1 against without: 2.5 frames a second and 3 ms, train-5, December 2026)
   function seatsOf(ctx) {
     const { player } = ctx;
     const now = performance.now();
-    if ((player.mode === 'heli' || player.mode === 'car') && player.rig && player.rig.root && player.rig.root.visible && now - P.seatT > 1000) {
+    if ((player.mode === 'heli' || player.mode === 'car') && player.rig && player.rig.root && player.rig.root.visible && now - P.seatT > Math.max(1000, SEAT_SHARE * (P.seatCost || 0))) {
       P.seatT = now; P.seatN = (P.seatN || 0) + 1;
+      try { seatRead(ctx, player); } finally { P.seatCost = performance.now() - now; P.seatCostMax = Math.max(P.seatCostMax || 0, P.seatCost); }
+    }
+  }
+  function seatRead(ctx, player) {
+    {
       const veh = player.mode === 'heli' ? ctx.heli && (ctx.heli.root || ctx.heli.group || ctx.heli.model) : ctx.car && (ctx.car.root || ctx.car.group || (ctx.car.C && ctx.car.C.group) || (ctx.car.D && ctx.car.D.root));
       const rig = rigOf(player.rig.root, 'you');
       if (veh && rig) {
@@ -419,7 +430,7 @@ function pageSide(NEAR, HOLD) {
   P.solesOf = root => { T = window.THREE; if (!v) { v = new T.Vector3(); v2 = new T.Vector3(); m = new T.Matrix4(); } const rig = rigOf(root, 'look'); if (!rig) return []; pose(root, rig);
     return soles(rig).map(s => { let low = null; for (const [, pt, l] of s.pts) { const w = l.clone().applyMatrix4(pt.bone.matrixWorld); if (!low || w.y < low.y) low = w; } return { side: s.name, x: low.x, y: low.y, z: low.z }; }); };
   P.frame = ctx => { try { frame(ctx); } catch (e) { if (!P.err) P.err = `${e && e.message} ${(e && e.stack || '').split('\n')[1] || ''}`; } };
-  P.out = () => ({ frames: P.frames, err: P.err, seatN: P.seatN || 0, cases: [...P.cases.values()], seen: [...P.seen.entries()].map(([at, s]) => Object.assign({ at }, s)) });
+  P.out = () => ({ frames: P.frames, err: P.err, seatN: P.seatN || 0, seatCostMax: Math.round(P.seatCostMax || 0), cases: [...P.cases.values()], seen: [...P.seen.entries()].map(([at, s]) => Object.assign({ at }, s)) });
 }
 
 // the cases that fail a play: one body in another (the player, the story's people, the guide; a map's NPC against the
@@ -464,13 +475,17 @@ const PAW = 0.05, PAW_N = 30;
 // thighs 15 to 17 cm, calves 13 to 14 and the feet 9 to 10 under the floor: a cushion and a footwell modelled as solid
 // boxes and shells, met by the rays from either side.)
 const WALL2 = 0.05, WALL2_N = 4, HEAD = 0.04, ROOF = 0.03, SEAT_N = 2;
+// (and the one you play, a foot past YOU_SUNK under the floor on any frame: walking up a rise the height eased after the
+// floor and the feet trailed 3 to 4 cm into it for a frame or two, game.js walkStep, now held to the floor less 2 cm)
+const YOU_SUNK = 0.03;
 const fails = c => (c.kind === 'bodies' && (c.b !== 'guide' || c.n >= 3)) || ((c.kind === 'sunk' || c.kind === 'floating') && !c.a.startsWith('npc ') && c.n >= 3 && c.depth > FOOT)
   || (c.kind === 'hold' && c.n >= 3 && c.depth > H.limitOf(c.a))
   || (c.kind === 'sunk' && c.a !== 'guide' && c.n > STAND_N && c.depth > STAND) || (c.kind === 'wall' && /^guide/.test(c.a) && c.n > WALL_N && c.depth > 0.1)
   || (c.kind === 'sunk' && c.a === 'guide' && c.n > PAW_N && c.depth > PAW)
   || (c.kind === 'wall' && /^guide/.test(c.a) && c.n > WALL2_N && c.depth > WALL2)
   || (c.kind === 'head' && c.n >= 3 && c.depth > HEAD)
-  || (c.kind === 'seat' && /roof/.test(c.b) && c.n >= SEAT_N && c.depth > ROOF);
+  || (c.kind === 'seat' && /roof/.test(c.b) && c.n >= SEAT_N && c.depth > ROOF)
+  || (c.kind === 'sunk' && c.a === 'you' && c.depth > YOU_SUNK);
 
 async function install(page) { await page.addInitScript(H.script); await page.addInitScript(`(${pageSide.toString()})(${NEAR}, ${JSON.stringify(HOLD)})`); }
 async function report(page) { return page.evaluate(() => (window.__probe ? window.__probe.out() : null)).catch(() => null); }

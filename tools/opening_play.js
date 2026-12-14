@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
@@ -27,7 +27,7 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
       new MutationObserver(() => { const now = c.classList.contains('on'); if (now && !on) { const g = window.__game, S = g && g.story && g.story.state, d = document.getElementById('gd'), gl = document.getElementById('g-story-goal');
         if (c.classList.contains('drop')) c.dataset.held = '1';
         const hits = S ? S.dropHits : null, heads = S ? S.dropHeads : null; // (held on the screen for its still, by style alone: the game's own timing goes on, released below)
-        D.push({ fi: S ? S.fi : -1, phase: S ? S.phase : '', drop: c.classList.contains('drop'), line: !!(d && !d.hidden), goal: !!(gl && gl.classList.contains('on')), free: !!(g && !g.dlg.holds && g.player.mode === 'foot'), text: c.textContent.trim(), hits, heads, b: getComputedStyle(c).paddingBottom }); } on = now; }).observe(c, { attributes: true, attributeFilter: ['class'] }); };
+        D.push({ st: S ? S.t : null, fi: S ? S.fi : -1, phase: S ? S.phase : '', drop: c.classList.contains('drop'), line: !!(d && !d.hidden), goal: !!(gl && gl.classList.contains('on')), free: !!(g && !g.dlg.holds && g.player.mode === 'foot'), text: c.textContent.trim(), hits, heads, b: getComputedStyle(c).paddingBottom }); } on = now; }).observe(c, { attributes: true, attributeFilter: ['class'] }); };
     document.addEventListener('DOMContentLoaded', look);
     document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '#g-story-card[data-held] { opacity: 1 !important; transition: none !important; }'; document.head.appendChild(st); });
   });
@@ -113,15 +113,27 @@ const [,, out = '/tmp/opening-play', size = '1440x900'] = process.argv;
   for (let i = 0; i < 30; i++) { q = await S(); if (q.beat === 'shown') break; await p.keyboard.press('KeyF'); if (phone) await p.tap('#g-story-shutter').catch(() => {}); await p.waitForTimeout(800); }
   if (q.beat !== 'shown') fail(`the first picture was not taken: ${q.beat}`);
   // the print, her two lines, and time runs: the second frame's goal at once
-  for (let i = 0; i < 80; i++) { q = await S(); if (q.phase === 'after' || q.fi === 1) break; if (q.dlg && !q.free) await p.keyboard.press('KeyE'); await p.waitForTimeout(500); }
+  // (until time runs again, bounded by the story's own clock, which runs in the Stop: 80 turns of half a second of the wall
+  // were too few on a software-drawn desktop for her two lines, and the wait for the name below began in the Stop, where the
+  // world's clock is held and nothing passed her lines: the name never fell, launch on train-5)
+  { const st0 = (await S()).t, w0 = Date.now();
+    for (let i = 0; i < 2400; i++) { q = await S(); if (q.phase === 'after' || q.fi === 1 || q.t - st0 > 120 || Date.now() - w0 > 900000) break; if (q.dlg && !q.free) await p.keyboard.press('KeyE'); await p.waitForTimeout(500); }
+    if (q.phase !== 'after' && q.fi !== 1) fail(`time did not run again after the first print: ${q.phase}/${q.beat}, ${(q.t - st0).toFixed(0)} s of the story's clock`); }
   const tRun = Date.now(), s0 = await p.evaluate(() => performance.now());
   // the title drop (docs/STORY.md "The title, once"): the office back on the line, then the story's name once, low over the
   // live street, the player walking on, and the second frame's goal only once it has gone
   const card = () => p.evaluate(() => { const c = document.getElementById('g-story-card'); return c ? { on: c.classList.contains('on'), drop: c.classList.contains('drop') } : null; });
   { let said = false;
-    const sd0 = (await S()).wt, wd0 = Date.now(); // (until the name has fallen: 45 s of the game's clock, past its 20 s at the latest; wall-clock: a hang guard)
-    for (let i = 0; ; i++) { q = await S(); if (q.wt - sd0 > 45 || Date.now() - wd0 > 900000) break; if (q.dlg && /dropped off the line/.test(q.text)) said = true; const c = await card(); if ((await p.evaluate(() => window.__drops.length))) { await p.waitForTimeout(600); await snap('6b-title-drop'); await p.evaluate(() => { const e = document.getElementById('g-story-card'); if (e) delete e.dataset.held; }); break; } await p.waitForTimeout(250); }
+    // (until the name has fallen: the game's own deadline for it, the call's measured length and a quarter more, and 5 s
+    // over (a fixed 45 s of the game's clock fell short once hud.js measured the call, 53.8 s on train-5); wall-clock: a hang
+    // guard. And when the office's line ends on the story's clock, for the name falls when it has passed)
+    const sd0 = (await S()).wt, wd0 = Date.now(), by = await p.evaluate(() => { const S = window.__game.story.state; return S.dropBy != null ? Math.max(45, S.dropBy - S.t + 5) : 45; });
+    let callOn = false, callEnd = null;
+    for (let i = 0; ; i++) { q = await S(); if (q.wt - sd0 > by || Date.now() - wd0 > 900000) break; if (q.dlg && /dropped off the line/.test(q.text)) said = true; if (q.dlg && q.free) callOn = true; else if (callOn && callEnd == null) callEnd = q.t; const c = await card(); if ((await p.evaluate(() => window.__drops.length))) { await p.waitForTimeout(600); await snap('6b-title-drop'); await p.evaluate(() => { const e = document.getElementById('g-story-card'); if (e) delete e.dataset.held; }); break; } await p.waitForTimeout(250); }
     const D = await p.evaluate(() => window.__drops);
+    // (the name falls when the office's line has passed, not at the deadline kept in case it never says so: a call whose end
+    // did not reach the story, replaced by another line, left the street with nothing on it for 24 s, hud.js show)
+    if (D.length === 1 && callEnd != null && D[0].st != null && D[0].st - callEnd > 3) fail(`the story's name fell ${(D[0].st - callEnd).toFixed(1)} s after the office's line had passed: its end did not reach the story`);
     if (D.length !== 1 || !D[0].drop || D[0].fi !== 0 || D[0].phase !== 'after') { fail(`after the first print the story's name did not fall once as the frame resolved (${JSON.stringify(D)})`); await b.close(); console.log(`${errors.length} failure(s)`); process.exit(1); } // (what follows waits on the name: not played on without it)
     else {
       if (D[0].line) fail('the story\'s name fell over a line still said');

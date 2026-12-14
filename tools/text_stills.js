@@ -9,7 +9,7 @@ const fs = require('fs');
 const [,, out = '/tmp/text-stills', size = '390x844', list = '3,6'] = process.argv;
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500, tag = phone ? 'phone' : 'desk';
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, tag = phone ? 'phone' : 'desk';
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] });
   for (const n of list.split(',').map(Number)) {
     const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: phone, isMobile: phone });
