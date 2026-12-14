@@ -36,9 +36,9 @@ window.OEEdges = (function () {
   const WORLD = '#g-story-mark, .g-walk-mark, .g-walk-bark, .g-air-sight, .g-bubble'; // (a bubble too: places.js chatter, faded where it meets the screen's words, never moved onto its speaker)
   const HUD = '#g-story-goal.on, #g-story-teach.on, #g-walk-where.on, #g-toasts .g-toast, .g-dialog:not([hidden]), #g-story-keys.on, #g-walk-keys.on, #g-story-chip.on, #g-walk-told.on';
   let sweepAt = 0;
-  function sweep(t) {
-    requestAnimationFrame(sweep);
-    if (t - sweepAt < 120) return; sweepAt = t;
+  function sweep(t, now) {
+    if (!now) requestAnimationFrame(sweep);
+    if (!now && t - sweepAt < 120) return; sweepAt = t;
     const labels = document.querySelectorAll(WORLD); if (!labels.length) return;
     // (the screen's words, and its buttons at the corner and the thumbs)
     const words = []; for (const e of document.querySelectorAll(HUD + ', #g-walk-acts.on, #g-touch .gt-btns')) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden') words.push(r); }
@@ -68,5 +68,18 @@ window.OEEdges = (function () {
     }
     return y;
   }
-  return { span, clampX, under, GAP, WORLD };
+  // Whether a box (the viewport's px) meets the screen's own words or buttons now, read as the label is placed: the
+  // sweep above runs eight times a second, and a bubble said between two of its turns lay over the walk's menu (Hour, sky,
+  // story) for up to a tenth of a second, as a still of walk2 caught it (December 2026). A label placed by a script each
+  // frame asks this as it is placed (places.js), and the sweep keeps the rest
+  function meets(b) {
+    for (const e of document.querySelectorAll(KEEP)) {
+      const r = e.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.left < b.right + 4 && r.right > b.left - 4 && r.top < b.bottom + 4 && r.bottom > b.top - 4 && getComputedStyle(e).visibility !== 'hidden') return true;
+    }
+    return false;
+  }
+  // (and one sweep now, for a screen laid out again at another size: tools/ui_fit.js)
+  const sweepNow = () => sweep(performance.now(), true);
+  return { span, clampX, under, meets, sweepNow, GAP, WORLD };
 })();

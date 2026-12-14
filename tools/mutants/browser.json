@@ -2028,16 +2028,33 @@
   "name": "walk.lane",
   "check": "walk",
   "part": "walk2",
-  "why": "a notice placed under a tall corner coming down onto the prompt: Hey! That car isn't yours over Get out at 360 (walk2 on the runner)",
+  "why": "a notice's lane by a fixed room over the prompt, whatever stands above it: \"Officer at the koban\" across the corner's last line (35 m) at the wheel at 360 (walk2, December 2026)",
   "serve": true,
   "timeout": 600,
   "run": "xvfb-run -a node tools/lane_unit.js",
-  "expect": "meets the prompt",
+  "expect": "meets the corner",
   "edits": [
    {
     "file": "web/game/story.css",
-    "old": "#game-stage:has(#g-prompt:not([hidden])):not(:has(#g-story-finder.on)):not(:has(.g-dialog:not([hidden]):not(.free):not(.cut))) #g-toasts {",
-    "new": "#game-stage.never #g-toasts {"
+    "old": "#game-stage.toast-lane #g-toasts { top: var(--lane-top) !important; bottom: auto !important; }",
+    "new": "#game-stage.toast-lane #g-toasts { top: auto !important; bottom: calc(var(--g-prompt-bottom, 120px) + var(--g-prompt-room, 104px)) !important; }"
+   }
+  ]
+ },
+ {
+  "name": "walk.lane_bubble",
+  "check": "walk",
+  "part": "walk2",
+  "why": "a bubble overheard over the walk's menu, given way only at the sweep's next turn: a still of walk2 caught \"All the lights go green at once\" across Hour · sky · story",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/lane_unit.js",
+  "expect": "has not given way",
+  "edits": [
+   {
+    "file": "web/game/places.js",
+    "old": "if (OEEdges.meets) { const y = OEEdges.meets(",
+    "new": "if (false) { const y = OEEdges.meets("
    }
   ]
  },
