@@ -1,7 +1,8 @@
 // The Scramble's green as a set piece, played in the story's first frame (greenset.js; docs/STORY.md "The Scramble's
-// green as a set piece"): the episode from the title to the office's call at the kerb, then the Scramble's cycle sought to
-// its walk: the clock of each traffic turn's green run on until the controller ends it by its own rules, and the amber, the
-// all red held till the box is clear, and the walk played as they come (a walk forced at once had people still out on the
+// green as a set piece"): the episode from the title to the office's call at the kerb, then the Scramble's walk asked for as
+// standing at its kerb asks for it (junctions.js urgeWalk, as pilot.js calls it for you there): the cross traffic's turn
+// ended by the controller after its least, and the amber, the all red held till the box is clear, and the walk played as
+// they come (a walk forced at once had people still out on the
 // stripes in the held breath's still, which play never shows: the coordinator's review). Stills of the held
 // breath, the green, the ride and the chase view given back, and every frame's camera recorded. Fails unless:
 //   - the held breath comes as the change to the walk begins, the goal line stepped back (under 0.7 of its light, and over 0.4: legible);
@@ -41,9 +42,10 @@ const CUT = 0.3; // (a cut covers the whole of the camera's way back in one fram
     requestAnimationFrame(rec);
   });
   const S = () => p.evaluate(() => ({ s: window.__game.greenSet.state, log: window.__game.greenSet.log.map(e => e.what + (e.why ? `: ${e.why}` : '')) }));
-  // (the cycle sought to the walk: while a traffic turn is green its clock is run on, two seconds a look, so that the
-  // controller ends it as it would; nothing after that is touched, and the crowd at the kerbs is the one play gathered)
-  const seek = () => p.evaluate(() => { const g = window.__game, j = g.scramble(); if (!j) return null; const J = j.co || j; if (J.ph !== 3 && J.st === 'g' && J.nxt !== 3) J.t += 2; return `${J.ph}${J.st}${J.nxt}`; });
+  // (the walk asked for as you ask for it standing at the Scramble's kerb, pilot.js: the button pressed, each look; nothing
+  // else is touched, and the crowd at the kerbs is the one play gathered. Its clock sought, a traffic turn's green did not
+  // end: its end is the queues' wait on the game's clock, not its own)
+  const seek = () => p.evaluate(() => { const g = window.__game, j = g.scramble(); if (!j) return null; g.junctions.urgeWalk(j.arms[0]); return `${j.ph}${j.st}${j.nxt}`; });
   const seekWalk = async (until, ms) => { const t0 = Date.now(); for (let i = 0; i < 20000 && Date.now() - t0 < ms; i++) { if (await until()) return true; if ((await seek()) == null) return false; await p.waitForTimeout(300); } return false; };
   if ((await seek()) == null) { fail('no Scramble found'); await b.close(); process.exit(1); }
   const until = async (f, ms, what) => { const t0 = Date.now(); for (;;) { const q = await S(); if (f(q)) return q; if (Date.now() - t0 > ms) { fail(`waited ${ms / 1000} s for ${what}: ${JSON.stringify(q)}`); return null; } await p.waitForTimeout(150); } };
