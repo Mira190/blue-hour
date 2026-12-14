@@ -870,7 +870,7 @@ walk_on() {
     if [ -n "$dump" ]; then ui_fit "$dump" walk "the walk's"; fi
     # (and a desktop's talk with the prompt over it, with the walk's first part: the prompt stands over the box as tall as
     # it is, one line or three, English or Japanese; tools/talk_prompt_unit.js, issue 337's zh/ja fit)
-    if [ "${WALK_PART:-}" = 1 ]; then
+    if [ "${WALK_PART:-1}" = 1 ] && [ "$d" != 390x844 ]; then
       if timeout 900 $X node tools/talk_prompt_unit.js >"$OUT/talk-prompt.log" 2>&1; then said="$said, $(grep -o '[0-9]* cases' "$OUT/talk-prompt.log" | tail -1) of a talk under the prompt"
       else ok=0; echo "FAIL walk   a talk under the prompt: $(grep '^FAIL\|Error' "$OUT/talk-prompt.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/talk-prompt.log)"; fi
     fi
