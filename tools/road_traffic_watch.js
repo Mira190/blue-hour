@@ -99,7 +99,7 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
       out.polesInWays = cars.junctions.heads ? cars.junctions.heads.inWays : 0;
       for (let i = 0; i < Math.min(C.length, cars.active); i++) if (C[i].line >= 0) { out.cars++; if (C[i].bus) out.buses++; else { if (C[i].trip >= 0) out.bound++; out.tripsEnded += C[i].trips || 0; } }
       { const T = cars.junctions.trips && cars.junctions.trips(); if (T) { out.places = T.places.length; out.fields = T.fields ? T.fields() : 0; } }
-      out.redQ = [...redWorst.values()].map(([r, j, i, cyc]) => ({ j, arm: i, red: +r.toFixed(1), cycle: cyc })).filter(q => q.red > q.cycle + OWED_MARGIN).sort((u, w) => w.red - u.red);
+      out.redQ = [...redWorst.values()].map(([r, j, i, cyc]) => ({ j, arm: i, red: +r.toFixed(1), cycle: cyc })).filter(q => q.red > q.cycle + 30) /* (OWED_MARGIN, in the page) */.sort((u, w) => w.red - u.red);
       out.redMax = [...redWorst.values()].reduce((m, [r, j, i, cyc]) => (r - cyc > m.over ? { over: +(r - cyc).toFixed(1), j, arm: i, red: +r.toFixed(1), cycle: cyc } : m), { over: -1e9 });
       return out;
     }, { x, y, secs: +MIN * 60 });
