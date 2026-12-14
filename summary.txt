@@ -1,0 +1,362 @@
+result: failure
+run: https://github.com/Mira190/blue-hour/actions/runs/49167196221
+targets: static walk1 walk3 walk4 walk2 budget1 budget2 budget3 story1 story2 story3 mem ctx i18n air pursuit finds secrets ride1 ride2 ride4 ride3 ride5 flat roads guide1 guide3 guide4 guide5 guide2 launch
+ok   air    the walk's air challenges on 1440x900: 3 courses flown, 3 jumps on their marks, the feet on what is drawn
+ok   air    the walk's air challenges on 390x844: 3 courses flown, 3 jumps on their marks, the feet on what is drawn
+(kept by its files alone: no count of the functions air ran)
+time: air 1975 s; 33 min of checks in 33 min of the wall
+ok   budget1 frames 1 to 4 played as a phone plays them; played in 495 s
+note budget1   the story's blank moments over 3 s: none
+note budget1   the screen's tenths of a second in the case, by what was on it: {"film":279,"g-story-order":48,"blank":85,"menu":2,"goal":2544,"finder":2,"toast":469,"g-story-veil":41,"g-story-mov":133,"said":942,"g-story-teach":12,"g-story-print":169,"g-story-card":21,"g-story-album":9}
+ok   budget1 5 beats within the phone budget
+ok   budget1 1374 lines measured on 162 screens; 0 too faint, each readable over paving and white
+note budget1 hitches, recorded: title p99 16 ms, longest 100; frame 1 p99 65 ms, longest 296; frame 2 p99 61 ms, longest 408; frame 3 p99 64 ms, longest 127; frame 4 p99 56 ms, longest 268
+ok   budget1 the story's all 214 screens fit a phone at 390 and 360 px
+MEASURE budget1 #g-prompt|paving 17.05 4.5 min
+MEASURE budget1 #g-prompt|white 16.51 3 min
+MEASURE budget1 #g-story-chip|paving 8.28 4.5 min
+MEASURE budget1 #g-story-chip|white 6.13 3 min
+MEASURE budget1 #g-story-frames|paving 6.58 4.5 min
+MEASURE budget1 #g-story-frames|white 4.67 3 min
+MEASURE budget1 #g-story-goal_em|paving 11.16 4.5 min
+MEASURE budget1 #g-story-goal_em|white 9.35 3 min
+MEASURE budget1 #g-story-goal_small|paving 12.5 4.5 min
+MEASURE budget1 #g-story-goal_small|white 11.75 3 min
+MEASURE budget1 #g-story-goal_span|paving 13.73 4.5 min
+MEASURE budget1 #g-story-goal_span|white 12.11 3 min
+MEASURE budget1 #g-story-keys|paving 8.77 4.5 min
+MEASURE budget1 #g-story-keys|white 6.53 3 min
+MEASURE budget1 #g-toasts_.g-toast|paving 6.44 4.5 min
+MEASURE budget1 #g-toasts_.g-toast|white 5.96 3 min
+time: budget1 826 s; 14 min of checks in 14 min of the wall
+ok   budget2 frames 5 and 6 played as a phone plays them, entered from frame 4 of a case left there; played in 350 s
+note budget2   the story's blank moments over 3 s: none
+note budget2   the screen's tenths of a second in the case, by what was on it: {"goal":1483,"said":979,"g-story-veil":40,"g-story-print":107,"blank":43,"toast":281,"film":495,"g-story-album":7}
+ok   budget2 4 beats within the phone budget
+ok   budget2 1214 lines measured on 128 screens; 0 too faint, each readable over paving and white
+note budget2 hitches, recorded: title p99 29 ms, longest 114; frame 4 p99 61 ms, longest 1546 (2 linked, 8.3 MB); frame 5 p99 40 ms, longest 1188; frame 6 p99 52 ms, longest 280
+ok   budget2 the story's all 192 screens fit a phone at 390 and 360 px
+MEASURE budget2 #g-prompt|paving 17.04 4.5 min
+MEASURE budget2 #g-prompt|white 16.5 3 min
+MEASURE budget2 #g-story-chip|paving 8.4 4.5 min
+MEASURE budget2 #g-story-chip|white 6.25 3 min
+MEASURE budget2 #g-story-frames|paving 6.6 4.5 min
+MEASURE budget2 #g-story-frames|white 4.69 3 min
+MEASURE budget2 #g-story-goal_em|paving 8.96 4.5 min
+MEASURE budget2 #g-story-goal_em|white 7.27 3 min
+MEASURE budget2 #g-story-goal_small|paving 11.4 4.5 min
+MEASURE budget2 #g-story-goal_small|white 10.28 3 min
+MEASURE budget2 #g-story-goal_span|paving 12.21 4.5 min
+MEASURE budget2 #g-story-goal_span|white 10.26 3 min
+MEASURE budget2 #g-story-keys|paving 11.06 4.5 min
+MEASURE budget2 #g-story-keys|white 8.74 3 min
+MEASURE budget2 #g-toasts_.g-toast|paving 10.41 4.5 min
+MEASURE budget2 #g-toasts_.g-toast|white 9.44 3 min
+time: budget2 591 s; 10 min of checks in 10 min of the wall
+ok   budget3 frame 7 and the last card played as a phone plays them, entered from frame 6 of a case left there; played in 236 s
+note budget3   the story's blank moments over 3 s: none
+note budget3   the screen's tenths of a second in the case, by what was on it: {"goal":772,"said":953,"g-story-veil":39,"g-story-print":92,"blank":43,"toast":209,"g-story-album":10}
+ok   budget3 3 beats within the phone budget
+ok   budget3 544 lines measured on 68 screens; 0 too faint, each readable over paving and white
+note budget3 hitches, recorded: title p99 29 ms, longest 65; frame 6 p99 72 ms, longest 378; frame 7 p99 55 ms, longest 605 (6 linked, 0.0 MB)
+ok   budget3 the story's all 118 screens fit a phone at 390 and 360 px
+MEASURE budget3 #g-story-chip|paving 8.83 4.5 min
+MEASURE budget3 #g-story-chip|white 6.83 3 min
+MEASURE budget3 #g-story-frames|paving 5.95 4.5 min
+MEASURE budget3 #g-story-frames|white 4.59 3 min
+MEASURE budget3 #g-story-goal_em|paving 7.83 4.5 min
+MEASURE budget3 #g-story-goal_em|white 6.08 3 min
+MEASURE budget3 #g-story-goal_small|paving 10.42 4.5 min
+MEASURE budget3 #g-story-goal_small|white 9.04 3 min
+MEASURE budget3 #g-story-goal_span|paving 11.38 4.5 min
+MEASURE budget3 #g-story-goal_span|white 9.32 3 min
+MEASURE budget3 #g-story-keys|paving 11.06 4.5 min
+MEASURE budget3 #g-story-keys|white 8.74 3 min
+MEASURE budget3 #g-toasts_.g-toast|paving 16.17 4.5 min
+MEASURE budget3 #g-toasts_.g-toast|white 14.99 3 min
+MEASURE budget3 #g-walk-keys|paving 8.43 4.5 min
+MEASURE budget3 #g-walk-keys|white 6.2 3 min
+MEASURE budget3 #g-walk-where_.q|paving 8.19 4.5 min
+MEASURE budget3 #g-walk-where_.q|white 6.49 3 min
+MEASURE budget3 #g-walk-where_.t|paving 12.96 4.5 min
+MEASURE budget3 #g-walk-where_.t|white 11.14 3 min
+MEASURE budget3 #g-walk-where_em|paving 12.92 4.5 min
+MEASURE budget3 #g-walk-where_em|white 11.35 3 min
+MEASURE budget3 #g-walk-where_small|paving 12.21 4.5 min
+MEASURE budget3 #g-walk-where_small|white 11.36 3 min
+time: budget3 504 s; 8 min of checks in 8 min of the wall
+ok   ctx    18 steps of a lost context at the story's beats and on the walk, desktop and phone
+time: ctx 702 s; 12 min of checks in 12 min of the wall
+ok   finds  29 things on what is drawn, reached on foot, noticed on a desktop and a phone; the notebook opened, read and kept; 10 commission cases and 8 of the calico's; the walk's floor on what each tier draws round Hachiko (750 points a walker stands on)
+(kept by its files alone: no count of the functions finds ran)
+time: finds 4371 s; 73 min of checks in 73 min of the wall
+ok   flat   furnished on 1440x900: 28 cases, none through a wall or in another as drawn, kept
+ok   flat   furnished on 390x844: 28 cases, none through a wall or in another as drawn, kept
+(kept by its files alone: no count of the functions flat ran)
+time: flat 280 s; 5 min of checks in 5 min of the wall
+ok   guide  2 legs of frame 4 with a player on their own line: he never waits behind them, never holds them
+time: guide1 293 s; 5 min of checks in 5 min of the wall
+ok   guide  16 ways of meeting him (sitting, at heel, leading, against a wall): his model never in the player, measured by its own vertices
+time: guide2 372 s; 6 min of checks in 6 min of the wall
+ok   guide  2 legs of frame 4 with a player who overtakes him or drops back
+time: guide3 513 s; 9 min of checks in 9 min of the wall
+ok   guide  4 ways led: his feet on the paving drawn, down the middle, and the mark along the way
+MEASURE guide4 f4-hachiko-to-lift.heldOff 65 110 max
+time: guide4 485 s; 8 min of checks in 8 min of the wall
+ok   guide  1 ways led, the longest of them (and any leg the parts before do not name)
+time: guide5 352 s; 6 min of checks in 6 min of the wall
+ok   i18n   i18n play: title, options, talk, goal and pause in zh and ja, on both screens: no missing word, nothing past its frame
+(kept by its files alone: no count of the functions i18n ran)
+time: i18n 1094 s; 18 min of checks in 18 min of the wall
+ok   launch 39 steps: a cache of the commit before, a start that fails, a case of another story, storage full, the page's own keys (stills in /home/runner/work/_temp/check/launch)
+(not kept: no request of launch in the server's log)
+time: launch 403 s; 7 min of checks in 7 min of the wall
+ok   mem    GPU peak 238 MB (31.9 MB under its 270), 348 at the end after a collection heap
+ok   mem    layouts: the walkers 1, the cars 1 (3 at most)
+ok   mem    6 screens see a post near the lens past: 0.24 of its own,1.00 of its own,0.24 of its own,1.00 of its own,0.23 of its own,1.00 of its own
+ok   mem    the trains' 29 materials (29 meshes: the cars, the doorways, the platform doors, the lamps) compiled by the warm-up, before any is drawn
+ok   mem    textures 320 MB at a desktop's title with its pictures in blocks, 169 packed
+ok   mem    the plate through a phone's build: decoded    12.5 s, the plate still for 4.6 s at most; 23 long tasks, 6.5 s (52 %), the longest 1514 ms;built       9.1 s, the plate still for 2.4 s at most; 8 long tasks, 2.0 s (22 %), the longest 1525 ms
+ok   mem    6 things made after Play, desktop and phone, every program made at the title
+ok   mem    desktop: a model of 10 new programs that came after Play drew at most 6 of them a frame, over 3 frames, and was whole on the screen (gate: drawn ahead 4);phone: a model of 10 new programs that came after Play drew at most 6 of them a frame, over 5 frames, and was whole on the screen (gate: drawn ahe
+ok   mem    a phone's title, fast4g, CPU x3.3 (the host's bench 149 ms, a phone's 484): pressable at 47.8 s; 21.6 MB in 341 files before it; stood on a download 0.5 s at most 
+note mem    the title's way: download 10.2 s (6.1 MB) | decode 0.7 s | build 18.9 s | upload 1.5 s (sends 0.6, compiles 0.9) | the warm-up's frames besides 14.5 s | first frame to title 2.1 s
+ok   mem    a browser that stops answering is closed by its deadline (3.1 s) and killed; one that answers closes at once
+ok   mem    a lost context on a phone counts as a death at once, once
+ok   mem    loss 1: restored in place on a phone in 6633 ms (rebuild 1678 ms), drawn again, GPU 185.4 MB just before the loss and 192.7 once drawn again (peak 192.7), the script's heap 379.8 MB before and 411.7 after
+ok   mem    14 steps of a phone's lost context and its next load
+ok   mem    a killed page loads a level lighter next time with the measurements off
+ok   mem    16 frames of the title, the tap and frame 1 within the caps (links of 300 ms): no link waited on, no readiness asked, no first use read, no link made in a frame; at most 6 programs new to the screen a frame, 57.78 MB of pictur
+ok   order    map: the guide's routes built after the first frame (65.4 s after it)
+ok   bake     map: the bake is what the page computes (it computed it in 6505 ms)
+ok   order    district: the guide's routes built after the first frame (18.4 s after it)
+ok   bake     district: the bake is what the page computes (it computed it in 2922 ms)
+MEASURE mem title.fast4g.s 47.8272 55 max
+time: mem 3373 s; 56 min of checks in 56 min of the wall
+ok   pursuit 15 cases on a desktop in the rain and 15 on a phone at night: tail won in 33.2 s, snatch caught by car in 22.4 s
+(kept by its files alone: no count of the functions pursuit ran)
+time: pursuit 4578 s; 76 min of checks in 76 min of the wall
+ok   ride   no car in a person along frame 6's ride; mean 24.5 km/h moving
+ok   ride   a ride came at 5.6 m/s and passed you at 1.2 m/s, standing in the road beside its way ("passing a person at 1.2 m/s")
+ok   ride   the ramen rush on 1440x900: 24 tickets in 91.3 s, 24 bowls served, the hour paid
+ok   ride   the ramen rush on 390x844: 24 tickets in 91.3 s, 24 bowls served, the hour paid
+time: ride1 763 s; 13 min of checks in 13 min of the wall
+ok   ride   13 rides ordered round the Scramble pulled in clear of the drawn rails
+ok   ride   the crowd's lines clear of the walls in 6 hero levels
+ok   ride   80 drives at the rails, 71 of them through a rail that was not solid, none through one that was; a rail's end in the flank pushed off 8 times of 8
+ok   ride   13 road decks in the drive area, 595 drives, 0 faults: your car on them or held out of them
+ok   ride   16 calls: median 10.2 m: your car clear of every post and rail, one guide to it
+ok   ride   the koban: 12 cases on a phone, a walk against the light noticed and forgotten
+(kept by its files alone: no count of the functions ride2 ran)
+time: ride2 1871 s; 31 min of checks in 31 min of the wall
+ok   ride   the walk's purse on 1440x900: 20 cases, the card paid 150, a rice ball, a top-up
+FAIL ride   the night shift on 1440x900: FAIL shift harness: page.waitForFunction: Timeout 90000ms exceeded.   (see /home/runner/work/_temp/check/shift-1440x900.log)
+ok   ride   the walk's purse on 390x844: 20 cases, the card paid 150, a rice ball, a top-up
+ok   ride   the night shift on 390x844: 13 cases, paid ¥11375, 12 visits served
+ok   ride   a night at the bar on 1440x900: 22 cases, 4 customers, paid into the walk's purse: ¥6000
+ok   ride   a night at the bar on 390x844: 25 cases, 4 customers, paid into the walk's purse: ¥6000
+time: ride3 1509 s; 25 min of checks in 25 min of the wall
+ok   ride   the city's voice: 22 cases on a phone at night, the channel, the news and the feed
+ok   ride   the pastimes on a phone: 21 cases, out of the capsule: "Drinks machine"
+ok   ride   the karaoke box and the ramen counter: 3 songs, 29 cases on a desktop and 29 on a phone, the score: 79.1 points
+ok   ride   the street's regulars: 15 places, 24 beats on a phone
+ok   ride   a fare on a phone: set down after 90 s: paid ¥500
+(kept by its files alone: no count of the functions ride4 ran)
+time: ride4 2430 s; 41 min of checks in 41 min of the wall
+ok   ride   from the street to the stage on 1440x900: 32 cases, the bow: 86 in the room, 329 new followers
+ok   ride   from the street to the stage on 390x844: 32 cases, the bow: 70 in the room, 316 new followers
+(kept by its files alone: no count of the functions ride5 ran)
+time: ride5 1684 s; 28 min of checks in 28 min of the wall
+ok   roads  no traffic made on a quiet street, at a wall or in sight, buses on their lines, every car bound somewhere and nearer it at each turn, none inside another; the Scramble's cycle within 130 s and its queues passed; 109 reached from three starts and the Scramble crossed back, each within its time
+MEASURE roads 801.road_max 1 4 max
+MEASURE roads 801.road_mean 0.1323 0.5 max
+MEASURE roads stood.262,-1004 0 3 max
+MEASURE roads stood.470,-722 0 3 max
+(kept by its files alone: no count of the functions roads ran)
+time: roads 1259 s; 21 min of checks in 21 min of the wall
+ok   secrets Nonbei Yokocho and the river's head walked to from the walk's start, 21 cases on a desktop and 21 on a phone
+(kept by its files alone: no count of the functions secrets ran)
+time: secrets 542 s; 9 min of checks in 9 min of the wall
+ok   voice  1633 lines the characters say, none about the data or the build
+ok   i18n     the language pick: zh-*, ja-*, en-*, the first of the system's that is one, else English
+ok   i18n     no words under 14 px in Chinese or Japanese: web/game/cjk.css as the style sheets make it
+ok   i18n     every string of the story's and the walk's data is placed as words or as not
+ok   i18n     the words in English, Chinese and Japanese: every key in all three, in step, none empty or left in English
+ok   goals  32 checks: the rules, and 1 live maps' lines played to the last stamp
+ok   pack     the packs up to date
+ok   pack     the packs decode to their JSON
+ok   bake     the set-up's fixed work baked from the packs as they are (BAKE_V 5), and from its code as it is
+ok   vis      the sweep hides nothing an exact ray reaches
+ok   vis      every draw of the city judged from its own camera's eye: a film's camera placed in the draw, a cube's
+ok   0 kept plays' beats within their budgets, and every beat as last measured
+ok   governor a device at its limit settles, gives way and comes back
+ok   quality  a desktop whose page died loads a tier lighter, two at most; a phone's by its level
+ok   guide    the guide goes round a held crowd and keeps in front of a run
+ok   guide    the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)
+ok   midline   no comment cuts a line of code short (728 files)
+ok   shell    every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners
+ok   mainfirst a branch never waits on a main run that was cancelled or replaced, nor past its limit
+ok   storyclock the story times what the player reads, hears or does on its own clock; a wall-clock timer says why
+ok   prompt_tap: every harness taps the prompt's action (#gp-main), not the bar
+ok   walk_intro 39 harnesses that set out on the walk, each with the office's call heard or played
+ok   spread: no spread into Math.max or Math.min in 584 harnesses and pipeline scripts (the page's own code has 85, each judged where it is)
+ok   drawskip every harness that leaves frames undrawn does it through draw_skip.js (3 with a reason of their own)
+ok   branchpasses a branch's pass taken only from its shards that passed, every attempt's, of its last run that passed
+ok   films    the first minute's films long enough to take in: each cut, each shot from the air and the whole (issue 229)
+ok   titles   no other game named in the repository: a reference described by its design, not its title (issues 293, 300)
+ok   batch    5 shader blocks that take an object's frame from instanceMatrix take it from batchingMatrix in a batch too
+ok   stills   every harness's still taken once the renderer has drawn what was set
+ok   rails    a ride looks for the guard rails every half rail cell or closer (ride2: a rail's end between two looks, across the door's way out)
+ok   dupkeys  no part's option given twice in one .create(): the second replaces the first (the night shift's clock replaced by the ramen rush's minutes)
+ok   take     every harness that takes a car of the traffic asks the prompt which car it offers (main's walk4: the car in the next lane taken for the taxi)
+ok   warmclk  a warm-up waited on is given up on the wall's clock, not the world's (main's walk4: a hailer dropped still warming)
+ok   answers  every harness answers in the dialogue box through tools/answer.js, past hud.js's 350 ms guard (main's walk2, Nagi then Saki)
+ok   takeover a car given a new driver (a ride setting off, pulling away, a new way round a jam; the autopilot) sets off from where it stands (issue 198)
+ok   watch    the street's watch finds a guide stood or turning on the spot, bodies in each other or a wall, a car driven into someone, and nothing else
+ok   telemetry only a published page a person opened reaches the project's telemetry: no checkout, automated browser or debug page (docs/LESSONS.md L27)
+ok   walktalk everyone on the walk talked to in any order says words, and the line's person speaks once up
+ok   locals   the street's regulars: their routines, every line in three languages, what they remember and say back, each reaction once
+ok   happen   the street's small happenings: rare, in their hour and place, each played through, a kindness told to the regulars
+ok   typed    no harness judges a line by what the box has typed of it
+ok   askonce  a start-over is chosen once: no question after New walk or Start the evening again
+ok   zebras   every crossing's bars widened to their cells, their paint where it was laid
+ok   rings    the solids valid on their grid
+ok   shibuya: roads over 15 % across 1674 of 357622 m (surveyed 17099), creases over 15 % 449 (surveyed 2054), off a 20 m mean 4.57 cm
+shibuya: road plan ok: 4911 pieces, 26 closed, 444 quiet, 1209 bus streets; ends {'gate': 230, 'dead end': 323, 'closure': 2}
+road widths: 568 pieces carry the surveyed carriageway (41.7 km), 67 single track
+ok   roads    no footway of the crowd's runs along a road inside its surveyed carriageway (its walkers in the road at any time)
+ok   roads    the planned area's ground and every hero level's as the survey has them, every lane inside its kerbs
+ok bus ways in step
+bus lines: 54 lines on 312 pieces, each along its one-ways
+road routes: 4 places, every drive between them inside the planned area
+ok   roads    no building stands on a road the survey has: a deck or a bridge over it stands off the ground
+ok   night    no street lamp's head in a deck or a raised building over its road
+ok   levels   no building stands in a train's way: the Yamanote Line's envelope outside the stations' boxes
+ok   levels   every platform at its source's height and edge (cities/shibuya/stations.json, docs/RAIL.md)
+ok   levels   every track on its line's gauge as built (cities/shibuya/rail_lines.json, docs/RAIL.md), its OpenStreetMap ways and its builders agreeing
+ok   roads    your car's first drive leads on, and every street open to it in the area is one a car can use
+ok slopes: 7862 paved cells steeper than 15% (the budget is 7862), 565 of them in the planned area (its budget is 565)
+ok   a figure's root turns about the vertical alone, whatever writes its turn (order YXZ: people.js, game.js, companion.js)
+ok   levels   the buildings a fixed point of their five passes: proportion, stations, lobby, Scramble Square's base and the roofs (AGENTS.md 'Shared assets')
+ok   levels   every walled channel's bank stands at the walk beside it, not over it: its coping and rail are seen over
+ok   float    every landmark stands on something
+ok   signs    no sign or screen behind another landmark
+ok   lobby    nothing stands in a lift's lobby, its hall's posts and belts inside it
+ok   heroground no hero level's paving under the game's ground or under its own grout
+ok   herosolid every hero level's window layers within the game's solids
+ok   signs    every sign reads the right way round and faces the street
+ok   signs    the vehicles' names read the right way round
+ok   flight   the walk's air courses as the map gives them: every gate with room, every way between clear, all over the hero level
+ok   flight   the story's flight clears the buildings
+ok   flight   the story's flight in every frame of its shots, from one side of it and clear of the buildings
+ok: 73 pairs of places in the story of shibuya; 0 inside each other, 2 sharing a ring
+ok   bounds   the planned area's edge as the story's and the walk's places give it
+ok   far crowd: a copy of each of the 17 cast members (crowd_cast.glb), each wound as its normals face and within 0.02 of its avatar's shape, its picture shrunk in linear light
+ok   meshopt 138 models compressed
+ok   parts    the parts of the shared models up to date
+ok   face     the street lights light what faces them: a soffit takes only the street's bounce
+ok apron kit: 5 shelters on 32 posts off the carriageway and solid, 36 legend and arrow glyphs and 6 kerb lines on it
+ok guard fences open at the 5 bus stops by the hero levels' kerbs
+ok   traced paint: 2 files, each place traced once, its curves painted whole
+ok   audio    10 uses of what runs off the audio thread, each where it is allowed
+ok   skin     every CPU skin reads a fresh bind (8 mentions of bindMatrixInverse)
+ok   pmrem: every sky-light map made by the world's generator, its blur target let go
+ok   5 opening scores a phone plays from a file, each up to date
+ok   radio    4 stations, 12 songs each its own, 11.7 MB, rendered from the synthesiser as it is, words in three languages
+ok   credits  9 works with their licences, the fonts' OFL, the map's sources, the link's picture and the version
+ok   first.json: every file the preload asks for is there
+ok   type     no words set under 12 px in the page's style sheets, nor read words under 15 (docs/UX.md T1)
+ok   reach    a pass is kept only where the change cannot reach it
+ok   margins  0 measures from main's runs of 2026-12-12T21:20Z, 0 near their limits (said, not failed)
+ok   cover    a stored result counts for a target only where it or a pass behind it played it (8 cases)
+ok   seams    16 parts, 143 globals, 289 names asked across a seam: each one offered by its part's contract
+ok   mutants 181 counterexamples, one or more for each of the 98 static checks and 26 targets, every anchor found once
+ok   cityvoice the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network
+ok   people   46 models in use give what the page asks of them: joints, clips, materials, faces, their height and their feet
+ok   look_wear 14 Rocketbox looks name no clothes' colour their character does not wear, and the crowd wears none of theirs
+ok   vendor   three.js carries its fixes (an ImageBitmap made smaller sent unturned)
+time: static 224 s; 4 min of checks in 4 min of the wall
+ok   story1 frames 1 to 4 played from the title to frame 4's print; played in 664 s
+note story1   the story's blank moments over 3 s: none
+note story1   the screen's tenths of a second in the case, by what was on it: {"film":271,"g-story-order":42,"blank":72,"menu":4,"goal":2447,"finder":2,"g-story-veil":134,"g-story-mov":117,"said":643,"g-story-teach":18,"g-story-print":115,"g-story-card":21,"toast":381,"g-story-album":11}
+ok   story1 5 beats within the desktop budget
+ok   story1 1614 lines measured on 166 screens; 0 too faint, each readable over paving and white
+MEASURE story1 #g-prompt|paving 6.08 4.5 min
+MEASURE story1 #g-prompt|white 4.25 3 min
+MEASURE story1 #g-story-chip|paving 6.9 4.5 min
+MEASURE story1 #g-story-chip|white 4.86 3 min
+MEASURE story1 #g-story-frames|paving 4.52 4.5 min
+MEASURE story1 #g-story-frames|white 4.29 3 min
+MEASURE story1 #g-story-goal_em|paving 10.3 4.5 min
+MEASURE story1 #g-story-goal_em|white 8.26 3 min
+MEASURE story1 #g-story-goal_small|paving 11.73 4.5 min
+MEASURE story1 #g-story-goal_small|white 10.59 3 min
+MEASURE story1 #g-story-goal_span|paving 10.28 4.5 min
+MEASURE story1 #g-story-goal_span|white 8.05 3 min
+MEASURE story1 #g-story-keys|paving 12.43 4.5 min
+MEASURE story1 #g-story-keys|white 10.41 3 min
+MEASURE story1 #g-story-shutter|paving 8.9 4.5 min
+MEASURE story1 #g-story-shutter|white 6.51 3 min
+MEASURE story1 #g-toasts_.g-toast|paving 11.03 4.5 min
+MEASURE story1 #g-toasts_.g-toast|white 10.37 3 min
+time: story1 856 s; 14 min of checks in 14 min of the wall
+ok   story2 frames 5 and 6 played from a case left at frame 5; played in 279 s
+note story2   the story's blank moments over 3 s: none
+note story2   the screen's tenths of a second in the case, by what was on it: {"goal":1195,"film":517,"said":623,"g-story-veil":63,"g-story-print":64,"blank":25,"toast":142,"g-story-album":2}
+ok   story2 3 beats within the desktop budget
+ok   story2 698 lines measured on 68 screens; 0 too faint, each readable over paving and white
+MEASURE story2 #g-story-chip|paving 8.83 4.5 min
+MEASURE story2 #g-story-chip|white 6.83 3 min
+MEASURE story2 #g-story-frames|paving 6.09 4.5 min
+MEASURE story2 #g-story-frames|white 4.57 3 min
+MEASURE story2 #g-story-goal_em|paving 9.35 4.5 min
+MEASURE story2 #g-story-goal_em|white 7.58 3 min
+MEASURE story2 #g-story-goal_small|paving 11.73 4.5 min
+MEASURE story2 #g-story-goal_small|white 10.59 3 min
+MEASURE story2 #g-story-goal_span|paving 10.41 4.5 min
+MEASURE story2 #g-story-goal_span|white 8.13 3 min
+MEASURE story2 #g-story-keys|paving 13.79 4.5 min
+MEASURE story2 #g-story-keys|white 11.95 3 min
+MEASURE story2 #g-story-shutter|paving 8.9 4.5 min
+MEASURE story2 #g-story-shutter|white 6.51 3 min
+MEASURE story2 #g-toasts_.g-toast|paving 16.13 4.5 min
+MEASURE story2 #g-toasts_.g-toast|white 15.11 3 min
+time: story2 395 s; 7 min of checks in 7 min of the wall
+ok   story3 frame 7 and the last card played from a case left at frame 7; played in 162 s
+note story3   the story's blank moments over 3 s: none
+note story3   the screen's tenths of a second in the case, by what was on it: {"goal":409,"said":597,"blank":25,"g-story-album":9,"g-story-veil":54,"g-story-print":51,"toast":102}
+ok   story3 2 beats within the desktop budget
+ok   story3 432 lines measured on 34 screens; 0 too faint, each readable over paving and white
+MEASURE story3 #g-story-chip|paving 8.83 4.5 min
+MEASURE story3 #g-story-chip|white 6.83 3 min
+MEASURE story3 #g-story-frames|paving 5.98 4.5 min
+MEASURE story3 #g-story-frames|white 4.56 3 min
+MEASURE story3 #g-story-goal_em|paving 10.67 4.5 min
+MEASURE story3 #g-story-goal_em|white 9.14 3 min
+MEASURE story3 #g-story-goal_small|paving 12.12 4.5 min
+MEASURE story3 #g-story-goal_small|white 11.16 3 min
+MEASURE story3 #g-story-goal_span|paving 11.76 4.5 min
+MEASURE story3 #g-story-goal_span|white 9.61 3 min
+MEASURE story3 #g-story-shutter|paving 8.83 4.5 min
+MEASURE story3 #g-story-shutter|white 6.5 3 min
+MEASURE story3 #g-toasts_.g-toast|paving 15.84 4.5 min
+MEASURE story3 #g-toasts_.g-toast|white 14.63 3 min
+MEASURE story3 #g-walk-keys|paving 6.11 4.5 min
+MEASURE story3 #g-walk-keys|white 4.19 3 min
+MEASURE story3 #g-walk-where_.q|paving 5.19 4.5 min
+MEASURE story3 #g-walk-where_.q|white 3.6 3 min
+MEASURE story3 #g-walk-where_.t|paving 10.47 4.5 min
+MEASURE story3 #g-walk-where_.t|white 8.31 3 min
+MEASURE story3 #g-walk-where_em|paving 8.98 4.5 min
+MEASURE story3 #g-walk-where_em|white 6.86 3 min
+MEASURE story3 #g-walk-where_small|paving 10.68 4.5 min
+MEASURE story3 #g-walk-where_small|white 9.31 3 min
+time: story3 266 s; 4 min of checks in 4 min of the wall
+ok   walk   65 beats on a desktop's page, its first part, 4 ways in within their presses: two ways in, the hour and the sky, out with no story
+time: walk1 598 s; 10 min of checks in 10 min of the wall
+ok   walk   110 beats on a phone's page, 4 ways in within their presses, the walk's all 132 screens fit a phone at 390 and 360 px: two ways in, the hour and the sky, out with no story
+time: walk2 2185 s; 36 min of checks in 36 min of the wall
+ok   walk   19 beats on a desktop's page, its second part: two ways in, the hour and the sky, out with no story
+time: walk3 398 s; 7 min of checks in 7 min of the wall
+ok   walk   44 beats on a desktop's page, its third part: two ways in, the hour and the sky, out with no story
+time: walk4 684 s; 11 min of checks in 11 min of the wall
