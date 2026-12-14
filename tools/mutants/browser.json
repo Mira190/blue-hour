@@ -887,6 +887,22 @@
   "expect": "cars stop"
  },
  {
+  "name": "roads.berth_line",
+  "check": "roads",
+  "why": "a bus berth's end past the line of the junction at it: the west exit pool's buses stood their 150 to 480 s layover 1.9 m inside 802's box, every arm giving way, and a taxi called at Dogenzaka's foot went 3 m in 20 s (issue 328 item 8, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "if (bl.by && a.in) a.back = Math.min(",
+    "new": "if (false) a.back = Math.min("
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:20 xvfb-run -a node tools/berth_play.js shibuya 1 10",
+  "expect": "past junction"
+ },
+ {
   "name": "story.continue_film",
   "check": "story",
   "part": "story2",
@@ -2126,6 +2142,22 @@
   "timeout": 900,
   "run": "RATE=1 xvfb-run -a node tools/sky_busy.js 960x600",
   "expect": "FAIL after the last entry"
+ },
+ {
+  "name": "story.sky_lift_late",
+  "check": "story",
+  "why": "SHIBUYA SKY's lift refusing the story's own way up after the deck's last entry: a slow player, or one who waits on a bench, comes to it after 21:20 and the story has a dead end (issue 327)",
+  "edits": [
+   {
+    "file": "web/game/interact.js",
+    "old": "const shut_ = ls_ && ls_.i === 0 && !(g.story && g.story.at) && Object.values",
+    "new": "const shut_ = ls_ && ls_.i === 0 && Object.values"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "mkdir -p /tmp/mut-skylift && FROM=3 UPTO=3 DRAW=30 xvfb-run -a node tools/story_play.js /tmp/mut-skylift 960x600",
+  "expect": "the story's lift is refused"
  },
  {
   "name": "mem.sky.hours",

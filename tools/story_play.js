@@ -1107,6 +1107,11 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
         const hall = await p.evaluate(st => { const g = window.__game, l = g.G.lifts.find(q => q.id === st.lift), s = l.stops[st.stop ? 0 : l.stops.length - 1], [ax, ay, az] = s.at, [dx, dy] = s.door || [ax - 1, ay], n = Math.hypot(ax - dx, ay - dy) || 1, pl = g.player; pl.x = ax - (ax - dx) / n * 1.2; pl.y = ay - (ay - dy) / n * 1.2; pl.z = az; pl.h = Math.atan2(ax - dx, ay - dy); pl.speed = 0; pl.vz = 0; pl.ground = true; g.cam.yaw = pl.h; g.cam.pitch = 0.17; g.cam.snap = true; return s.name; }, st);
         await p.waitForFunction(() => { const a = window.__game.currentAction(); return !!a && /lift/i.test(a.text || ''); }, null, { timeout: 300000, polling: 300 }).catch(() => {}); // (the hall is a level fetched as you come to it)
         await frames(4); await snap(`${s.fi + 1}-lift-hall`);
+        // (and the story's own way up whatever the hour: a slow player, or one who waits on a bench, can come to it after
+        // SHIBUYA SKY's last entry, and a lift refused there would be a dead end. Out of the deck's hours on the walk it
+        // says the deck is closed; in a frame it takes them, interact.js. The clock at 23:00 for the asking, then put back)
+        const late = await p.evaluate(() => { const g = window.__game, c = g.clock, m0 = c.min; g.setClock(c.y, c.m, c.d, 23 * 60); const a = g.currentAction(); g.setClock(c.y, c.m, c.d, m0); return a ? { text: a.text || '', act: !!a.act } : null; });
+        if (!late || !late.act || !/lift/i.test(late.text)) { errors.push(`frame ${s.fi + 1}: at 23:00, after SHIBUYA SKY's last entry, the story's lift is refused ("${late ? late.text : 'no action'}"): a dead end in the story`); console.log(errors[errors.length - 1]); }
         const took = await p.evaluate(() => { const a = window.__game.currentAction(); if (!a || !/lift/i.test(a.text || '') || !a.act) return a ? a.text : 'no action'; a.act(); return 'ok'; });
         if (took !== 'ok') { errors.push(`frame ${s.fi + 1}: in the hall at ${hall} the lift is not offered ("${took}")`); console.log(errors[errors.length - 1]); }
         else {

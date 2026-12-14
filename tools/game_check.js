@@ -1509,9 +1509,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     };
     // (or the head of the queue it stands in waits at a scramble's red, a few cars on: the same wait, for the same walk, #331)
     const scrQueue = st => {
-      // (the car it stands behind: the one its gap is set by, or else the nearest stopped close ahead of it)
+      // (the car it stands behind: the one its gap is set by, or else the nearest stopped ahead of it, 25 m at most: behind
+      // your own car left at the kerb, a taxi waits for room to pull in past it, and the queue that leaves none stood 15 m
+      // on, at 802's line for the Scramble's red: issue 328 item 8)
       let hd = st.block, k = 0;
-      if (!hd || hd.line == null) { const fx = Math.sin(st.h), fy = Math.cos(st.h); let bd = 10; for (const c of g.cars.C) { if (c.line < 0 || c.v > 0.5) continue; const a = (c.x - st.x) * fx + (c.y - st.y) * fy, d = Math.hypot(c.x - st.x, c.y - st.y); if (a > 0 && d < bd) { bd = d; hd = c; } } }
+      if (!hd || hd.line == null) { const fx = Math.sin(st.h), fy = Math.cos(st.h); let bd = 25; for (const c of g.cars.C) { if (c.line < 0 || c.v > 0.5) continue; const a = (c.x - st.x) * fx + (c.y - st.y) * fy, d = Math.hypot(c.x - st.x, c.y - st.y); if (a > 0 && d < bd) { bd = d; hd = c; } } }
       while (hd && hd.front && hd.front.line != null && (hd.why === 'car' || hd.why === 'held') && k < 30) { hd = hd.front; k++; }
       if (!(hd && hd.line != null && hd.lineArm && (hd.why === 'light' || hd.why === 'walk') && hd.v < 0.5 && hd.toLine - hd.half < 3)) return false;
       if (hd.lineArm.j.scramble) return g.junctions.light(hd.lineArm, hd.lineEx) !== 'g';
@@ -1550,14 +1552,19 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     r.offLog = []; // (CHAIN=1: the drive-off a second at a time, printed when it fails)
     const tick = () => { g.advance(1); const t = o.drv.st; went += Math.hypot(t.x - px, t.y - py); px = t.x; py = t.y; if (window.__chain) { const A = g.cars, b = t.block, bi = b && A.C.indexOf(b); r.offLog.push(`v ${t.v.toFixed(1)} went ${went.toFixed(0)} ${t.why || ''}${b ? ` block ${bi >= 0 ? 'car ' + bi + ` ${b.why} v ${(+b.v || 0).toFixed(1)}${b.heldBy ? ' by ' + b.heldBy : ''}${b.youBy ? ` (${b.youBy})` : ''}${b.mv ? ' in j' + b.mv.j.id : ''}${b.front ? ' front ' + (A.C.indexOf(b.front) >= 0 ? 'car ' + A.C.indexOf(b.front) + ' ' + b.front.why : 'yours') : ''}` : b.id || 'other'}` : ''}`); } };
     for (let i = 0; i < 20; i++) tick();
+    // (or in a queue whose head waits at the line of a junction crossed with the scramble just after it, as the hail counts
+    // it: from Dogenzaka's foot the cars at 802 wait on the Scramble's arm 1, 1.4 m on, and the taxi behind them went 3 m in
+    // 20 s, issue 328 item 8)
     // (held at a scramble's red through its walk: a walk of its own that nothing cuts short, so at worst the other
     // road's turn, the walk, the all reds round them and the wait for the last walkers, some 70 s, more)
     const scrSeq = []; // (the scramble's phases as it waits, for a failure's report)
-    for (r.walkWait = 0; went < 20 && r.walkWait < 70 && o.drv.st.lineAt && o.drv.st.lineAt.j.scramble; r.walkWait++) { tick(); const a = o.drv.st.lineAt, j = a && a.j; if (j) { const k = `${j.ph}${j.st}`; if (scrSeq.last !== k) { scrSeq.last = k; scrSeq.push(`${r.walkWait}:${k}${j.busy ? `(busy ${j.busy})` : ''}`); } if (!r.scrAt) r.scrAt = `junction ${j.id} arm ${a.i} (phase ${a.phase})`; } }
+    for (r.walkWait = 0; went < 20 && r.walkWait < 70 && ((o.drv.st.lineAt && o.drv.st.lineAt.j.scramble) || scrQueue(o.drv.st)); r.walkWait++) { tick(); const a = o.drv.st.lineAt, j = a && a.j; if (j) { const k = `${j.ph}${j.st}`; if (scrSeq.last !== k) { scrSeq.last = k; scrSeq.push(`${r.walkWait}:${k}${j.busy ? `(busy ${j.busy})` : ''}`); } if (!r.scrAt) r.scrAt = `junction ${j.id} arm ${a.i} (phase ${a.phase})`; } }
     if (scrSeq.length) r.scrSeq = scrSeq.join(' ');
     // (and under way again after it, on the same way or a new one round a jam, whose line it hasn't come to yet:
     // a few seconds to be off, as it is)
-    if (r.walkWait) for (let k = 0; went < 20 && k < 6 && o.drv.st.v > 0.5; k++) { tick(); r.walkWait++; }
+    // (behind your car at the kerb, the queue ahead must first move off far enough to leave room to pull in past it: up to
+    // 12 s more as the cars ahead go)
+    if (r.walkWait) for (let k = 0; went < 20 && k < 12; k++) { tick(); r.walkWait++; }
     r.drove = went; r.turned = o.turned || 0;
     if (r.drove < 20) { // what holds it up: the nearest cars ahead of it, yours among them
       const t = o.drv.st, player = g.player, fx = Math.sin(t.h), fy = Math.cos(t.h), mc = g.myCar && g.myCar(), ahead = [];
