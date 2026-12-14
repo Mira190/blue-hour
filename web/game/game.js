@@ -4622,7 +4622,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const warmPart = (k, f) => { warmShare[k] = Math.max(warmShare[k], f); warmTo(0.9 + 0.08 * Object.keys(WEIGHT).reduce((a, q) => a + WEIGHT[q] * warmShare[q], 0)); };
   earlyBar = f => warmPart('early', f); // (the first compile, begun in the build, is most of the warm-up's wait)
   const wt0 = performance.now(), wlog = [], wpart = (k, p) => Promise.resolve(p).then(r => { wlog.push(`${k} ${((performance.now() - wt0) / 1000).toFixed(1)} s`); if (k === 'buffers' && !playing) loadMsg(OEI18n.t('game.load.first_view'), 0.99); else if (k === 'programs') { warmShare.early = 1; warmPart(k, 1); } else warmPart('other', Math.min(1, (warmShare.other * 3 + 1) / 3)); try { performance.mark(`oe:warm-${k.replace(' ', '-')}`, { detail: { view: 'game', city: cityId } }); } catch (e) { /* no User Timing */ } return r; }); // (and marked for the telemetry's load: warm_prog_ms, warm_tex_ms, warm_buf_ms)
-  const warm = Promise.all([wpart('programs', earlyWarm.then(() => compileFor(world, world, { only: OEWorld.shown, progress: f => warmPart('programs', f) }))), wpart('passes', atmos && atmos.warm ? atmos.warm({ first: true }) : null), wpart('textures', OEWorld.uploadSliced ? (window.OETex ? OETex.settled() : Promise.resolve()).then(() => OEWorld.uploadSliced(renderer, world)) : null), wpart('far trees', Wd.ready)]) // (and its textures sent, in slices too, and the far trees' atlas drawn)
+  const warm = Promise.all([wpart('programs', earlyWarm.then(() => compileFor(world, world, { only: OEWorld.shown, progress: f => warmPart('programs', f) }))), wpart('crowd', earlyWarm.then(() => new Promise(r => setTimeout(r, 0))).then(() => crowdFirst())), // (the crowd's first step while the GPU compiles: crowdFirst)
+    wpart('passes', atmos && atmos.warm ? atmos.warm({ first: true }) : null), wpart('textures', OEWorld.uploadSliced ? (window.OETex ? OETex.settled() : Promise.resolve()).then(() => OEWorld.uploadSliced(renderer, world)) : null), wpart('far trees', Wd.ready)]) // (and its textures sent, in slices too, and the far trees' atlas drawn)
     .then(() => wpart('buffers', OEWorld.uploadBuffers && OEWorld.uploadBuffers(renderer, world, camera, { target: atmos && atmos.composer ? atmos.composer.renderTarget1 : null, progress: f => warmPart('buffers', f) }))) // (then its vertex buffers, in slices)
     .finally(() => console.info(`warm: from built, ${wlog.join(', ')}`));
   // and behind the loader the rain's passes are drawn once too (its streaks, the occlusion map from
@@ -5875,6 +5876,38 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     return best;
   }
   let titleMustered = false;
+  // The title's crowd step. Its first is the crowd put out on the street, every walker placed (actors.js respawn): 1.7 s
+  // of a phone's first frame (tools/title_path.js PROFILE, #275), while the warm-up before it stood idle on the GPU for
+  // as long. So that first step is taken behind the warm-up instead (crowdFirst), as the first frame would take it: its
+  // dt is the frame's cap, the loop's clock stamped long before, its clock that dt on, nothing else moving under the
+  // title. The first frame takes it again only if its own dt or clock is not that one. Held by the crowd's digests in
+  // tools/game_check.js (DIGEST) and its spacing, the same with it as without
+  let crowdAhead = null;
+  function titleCrowdStep(dt, t) {
+    crowd.bodies = crowdKeep(player.x, player.y, true, dt); crowd.update(dt, player.x, player.y, t, null);
+    if (!titleMustered && crowd.crossings) { titleMustered = true; musterScramble(); }
+  }
+  // the title's camera for this frame, worked out and not yet taken (updateCamera takes it; crowdFirst stands the camera
+  // there for the crowd's first step, which reads it, and puts it back)
+  function titleFrame(dt) {
+    const c = titleAt(), O = openingHere() ? openingView() : ORBIT;
+    const yaw = titleYaw == null ? (O !== ORBIT ? O.yaw : openYaw(c[0], c[1], ORBIT.r)) : titleYaw;
+    const k = Math.min(1, dt * 0.4), R = titleR + (O.r - titleR) * k, H = titleH + (O.h - titleH) * k;
+    const look = W(c[0], c[1], c[2]), tr = R - (O.push || 0) * (1 - Math.exp(-titleT / 30)); // (the slow push in)
+    return { O, yaw, R, H, look, pos: look.clone().add(new THREE.Vector3(Math.sin(yaw) * -tr, H, Math.cos(yaw) * tr)) };
+  }
+  function crowdFirst() {
+    if (framesDrawn !== 0 || crowdAhead || !crowd || simHold || flyCam || !(preTitle || !hud('#g-title').hidden) || /[?&]crowdahead=0\b/.test(location.search)) return; // (?crowdahead=0: in the first frame, as before, for tools/crowd_first.js)
+    const O = openingHere() ? openingView() : ORBIT;
+    const dt = Math.max(0, Math.min(0.05, (performance.now() - last) / 1000));
+    if (!O.push || dt < 0.05) return;
+    const t = clockT + dt * (story ? story.scale : 1);
+    // (the camera where the first frame will put it: the step reads it, who is seen and drawn whole)
+    const P = titleFrame(dt), was = { pos: camera.position.clone(), q: camera.quaternion.clone(), up: camera.up.clone() };
+    camera.up.set(0, 1, 0); camera.position.copy(P.pos); camera.lookAt(P.look); camera.updateMatrixWorld();
+    try { titleCrowdStep(dt, t); } finally { camera.position.copy(was.pos); camera.quaternion.copy(was.q); camera.up.copy(was.up); camera.updateMatrixWorld(); }
+    crowdAhead = { dt, t };
+  }
   function updateCamera(dt, titleOn) {
     lensNear.out = 0; // (nobody of the crowd taken out for being near the lens, unless the chase view on foot below says so: issues 82, 129)
     if (titleOn && flyCam) { // a scripted camera over the title screen, for recording the flyover
@@ -5886,21 +5919,19 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       return;
     }
     if (titleOn) { // slow orbit near the start for the title screen, low enough to see the skyline against the sky
-      const c = titleAt();
-      const O = openingHere() ? openingView() : ORBIT;
-      if (titleYaw == null) titleYaw = titleYaw0 = O !== ORBIT ? O.yaw : openYaw(c[0], c[1], ORBIT.r);
-      const k = Math.min(1, dt * 0.4);
-      titleR += (O.r - titleR) * k; titleH += (O.h - titleH) * k;
-      titleLook.copy(W(c[0], c[1], c[2]));
+      const P = titleFrame(dt), O = P.O;
+      if (titleYaw == null) titleYaw = titleYaw0 = P.yaw;
+      titleR = P.R; titleH = P.H;
+      titleLook.copy(P.look);
       camera.up.set(0, 1, 0);
-      const tr = titleR - (O.push || 0) * (1 - Math.exp(-titleT / 30)); // (the slow push in)
-      camera.position.copy(titleLook).add(new THREE.Vector3(Math.sin(titleYaw) * -tr, titleH, Math.cos(titleYaw) * tr));
+      camera.position.copy(P.pos);
       camera.lookAt(titleLook);
       if (O.push) titleMarks(dt); // (the press's frame, or the menu's and the screens' behind it: titleMarks)
       // (the title is paused, so nothing is simulated under it; the crowd is stepped here, gathered once at the scramble's
       // kerbs, and waits there under the screens, not an empty crossing)
       if (O.push && crowd) {
-        crowd.bodies = crowdKeep(player.x, player.y, true, dt); crowd.update(dt, player.x, player.y, clockT, null); if (!titleMustered && crowd.crossings) { titleMustered = true; musterScramble(); }
+        if (!(crowdAhead && crowdAhead.dt === dt && crowdAhead.t === clockT)) titleCrowdStep(dt, clockT); // (taken already, the same step, behind the warm-up: crowdFirst)
+        crowdAhead = null;
         // (nobody in the lens: at eye height in the crowd a passer-by a pace off filled half the poster)
         if (crowdDraw) { const ex = camera.position.x, ey = -camera.position.z; for (let i = 0; i < crowd.active; i++) { const q = crowd.P[i]; if ((q.line >= 0 || q.pz) && Math.abs(q.x - ex) < 4.5 && Math.abs(q.y - ey) < 4.5) crowdDraw.hide(i); } }
       }

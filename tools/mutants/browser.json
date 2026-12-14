@@ -1207,6 +1207,22 @@
   "expect": "in the minute after Play"
  },
  {
+  "name": "mem.crowd_first",
+  "check": "mem",
+  "why": "the crowd's first step taken behind the warm-up with the camera where the build left it, not where the first frame puts it: the step reads it, and the crowd's second step put it elsewhere (#275)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    camera.up.set(0, 1, 0); camera.position.copy(P.pos); camera.lookAt(P.look); camera.updateMatrixWorld();\n",
+    "new": "\n"
+   }
+  ],
+  "run": "xvfb-run -a node tools/crowd_first.js",
+  "expect": "not the same in",
+  "serve": true,
+  "timeout": 900
+ },
+ {
   "name": "ride5.held_press",
   "check": "ride",
   "part": "ride5",
