@@ -291,7 +291,7 @@ window.OpenEarthGame = async function game(cityId) {
   // shaders compiled, before it is shown (issue 201; world.js upload)
   const uploadFor = (obj, o) => (OEWorld.upload ? OEWorld.upload(renderer, obj, o) : Promise.resolve());
   if (OEWorld.uploadFrom) OEWorld.uploadFrom(() => camera.position); // (the queue's order: what is nearest what you see from first, world.js)
-  const warmFor = (obj, o) => uploadFor(obj, o).then(() => compileFor(obj));
+  const warmFor = (obj, o) => uploadFor(obj, o).then(() => { if (obj && obj.userData) obj.userData.upAt = Math.round(performance.now()); return compileFor(obj); }); // (upAt: its pictures up, for the checks: tools/sky_busy.js)
   // what is made after Play and kept as a spare behind the title (the Stop's air, the things of 1964, the regulars' kits):
   // its programs asked for at once, its pictures sent beside. After the pictures, as warmFor does, its compile waited in the
   // queue behind the title's hundreds (the hero levels'), sent a share of each frame, and on a slow machine was not asked
@@ -2190,7 +2190,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       visitCast = visitCast || realCast() || [];
       const named = new Set(G.npcs.filter(n => n.look && Math.hypot(n.at[0] - at[0], n.at[1] - at[1], n.at.length > 2 && at.length > 2 ? n.at[2] - at[2] : 0) < 120).map(n => n.look.character));
       const l = visitCast.filter(c => lib.npcs[c] && lib.npcs[c].sex === sex && !named.has(c)); return l.length ? l[k % l.length] : null; },
-    need: c => !!lib.tpl[c] || (lib.require(c), false), // (loaded: the near crowd's own, mostly; else asked for, and taken a frame after it has come)
+    hours: G.hours, minute: () => clock.min, // (a place's people only while it is open: game.hours, issue 327)
+    need: c => !!lib.tpl[c] || (lib.require(c), lib.urge && lib.urge(c), false), // (urged too: someone in the view waits on it, as the crowd's pick urges its own; asked plainly, a roof's visitors waited behind every picture the page had to send, issue 327; loaded: the near crowd's own, mostly; else asked for, and taken a frame after it has come)
     floorAt: (x, y, z) => { const f = nav.floorAt(x, y, z); return f ? f.z : null; } }) : null;
   let waitRun = null;
   let liftLeft = null, liftAt = '', liftTurn = false;
@@ -4635,14 +4636,14 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // waits for this, people.js ready, and is shown once its programs are made; issue 31)
   // (after the first frame, issue 27: given with the loader's last programs, the umbrellas and the palette's eight programs were
   // queued ahead of the first frame's own, and on a device that compiles one at a time the first frame waited for them)
-  { const give = () => { if (lib && !lib.warm) { lib.setWarm(warmFor); if (lib.warmPalette) lib.warmPalette(); } }; warm.then(() => firstFramed).then(give, give); }
+  { const give = () => { if (lib && !lib.warm) { lib.setWarm(warmFor); lib.reup = (obj, o) => { uploadFor(obj, o).catch(() => {}); }; if (lib.warmPalette) lib.warmPalette(); } }; warm.then(() => firstFramed).then(give, give); }
   if (OEWorld.readShare) OEWorld.readShare(() => !playing); // (the first reads' share behind the title only: world.js firstUse)
   if (weather) weather.stage = o => compileFor0(o, world, { behind: true }); // (what the weather's walk finds on the screen: its patched program compiled before the material takes it, weather.js stageWrap)
   if (lib && weather) lib.dressNew = o => weather.dress(o); // (a crowd walker's change of clothes, people.js rig.dress: the weather's patch on it before its first draw)
   if (Wd.trees && weather) Wd.trees.dressNew = o => weather.dress(o); // (and the near trees, trees.js addNear)
   Promise.all([OEPlate.finish($('#g-loader')), warm.then(() => drawn).then(() => { warmRest().then(warmRain); })]).then(([flew]) => {
     if (flew) fromFlyover();
-    if (lib && !lib.warm) { lib.setWarm(warmFor); if (lib.warmPalette) lib.warmPalette(); } // (as the loader's compile is done, below: the characters that come from now on are warmed before they are shown, people.js)
+    if (lib && !lib.warm) { lib.setWarm(warmFor); lib.reup = (obj, o) => { uploadFor(obj, o).catch(() => {}); }; if (lib.warmPalette) lib.warmPalette(); } // (as the loader's compile is done, below: the characters that come from now on are warmed before they are shown, people.js)
     setTimeout(afterPlayable, reduced ? 0 : 700); // (once the loader has faded)
     preTitle = false; titledNow();
     if (story) story.dress(); // (the title stands over the evening its first episode is set in)

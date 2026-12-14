@@ -1895,5 +1895,53 @@
   "timeout": 900,
   "run": "xvfb-run -a node tools/pole_lanes.js shibuya",
   "expect": "walk -568.6,-2011.6"
+ },
+ {
+  "name": "mem.sky.slots",
+  "check": "mem",
+  "why": "the upload queue's slot held to a fast frame's share however long since the last: on a slow page a picture a second, and SHIBUYA SKY's visitors undrawn for minutes (issue 327)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "      const k = Math.max(1, Math.min(8, (t0 - (lastSlot || t0)) / 50)); lastSlot = t0;",
+    "new": "      const k = 1; lastSlot = t0;"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "RATE=4 xvfb-run -a node tools/sky_busy.js 960x600",
+  "expect": "FAIL with the machine 4 times slower, [0-8] of SHIBUYA SKY's [0-9]+ visitors drawn in"
+ },
+ {
+  "name": "mem.sky.hours",
+  "check": "mem",
+  "why": "a place's people kept whatever its hours: SHIBUYA SKY's visitors on the deck at midnight, after it closed (issue 327)",
+  "edits": [
+   {
+    "file": "web/game/visitors.js",
+    "old": "        const open = !g.hours || !minute || openAt(hours && hours[g.hours], minute());",
+    "new": "        const open = true;"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "RATE=1 xvfb-run -a node tools/sky_busy.js 960x600",
+  "expect": "FAIL after the deck closes"
+ },
+ {
+  "name": "game.lift_back",
+  "check": "game",
+  "why": "a stop a ride set you down at never lets go of you: walked out of it and back, SHIBUYA SKY's lift is not offered at its door again (seats.js liftStop)",
+  "edits": [
+   {
+    "file": "web/game/seats.js",
+    "old": "if (g.liftLeft && g.liftLeft.l === l && g.liftLeft.i === i) { if (at) continue; g.liftLeft = null; }",
+    "new": "if (g.liftLeft && g.liftLeft.l === l && g.liftLeft.i === i) continue;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1800,
+  "run": "UNTIL=lifts xvfb-run -a node tools/game_check.js shibuya /tmp/mutant-game",
+  "expect": "SHIBUYA SKY 46F.*offered at its door: false"
  }
 ]

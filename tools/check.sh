@@ -416,6 +416,8 @@ else
       web/game/secrets.js|web/assets/secrets/*|tools/secrets_play.js|pipeline/hidden.py) static=1; [ "${f#web}" != "$f" ] && page; add secrets ;;
       # (the pursuits on the walk: a taxi tailed, a snatcher chased, by the rides' driver on the traffic's lanes; the bicycle's
       # other rider and the koban's word for a chase driven hard)
+      # (the people a place keeps, and its hours: SHIBUYA SKY's roof, issue 327)
+      web/game/visitors.js|tools/sky_busy.js) static=1; [ "${f#web}" != "$f" ] && page; add mem ;;
       web/game/pursuit.js|web/game/koban.js|tools/pursuit_play.js) static=1; [ "${f#web}" != "$f" ] && page; add pursuit ;;
       web/game/bike.js) static=1; page; add pursuit ride6 ;;   # (the pursuits ride its rider; the share cycle is its own)
       # (the walk's street things: the share cycle, the loose things and the works yard, the replay: ride6)
@@ -1054,6 +1056,13 @@ run_mem() {
   # (the walkers' and the cars' objects each laid out one way, issue 130: a field first set on one outside the literal that
   # makes it splits the layouts, and every read of a field in the crowd's and the traffic's steps goes the slow way,
   # 59 ms a step for 17 on a desktop, with nothing else to show it; docs/PERFORMANCE.md, "The crowd's script")
+  # (SHIBUYA SKY's roof on a machine four times slower, issue 327: its nine visitors drawn within 90 s, and the deck's own
+  # hours kept, nobody after it closes or before it opens; the visitors' characters once stood minutes behind every picture
+  # the page had to send, at a picture a frame. On a desktop and a phone, which keeps those marked for it)
+  for sz in 960x600 390x844; do
+    if RATE=4 timeout 900 $X node tools/sky_busy.js $sz >"$OUT/skybusy-$sz.log" 2>&1; then echo "ok   mem    SHIBUYA SKY's visitors on a busy $sz: $(grep -o 'all [0-9]* of SHIBUYA SKY.s visitors drawn in [0-9.]* s' "$OUT/skybusy-$sz.log" | head -1), the deck's hours kept"
+    else echo "FAIL mem    SHIBUYA SKY's visitors on a busy $sz: $(grep '^FAIL\|pageerror' "$OUT/skybusy-$sz.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/skybusy-$sz.log)"; fi
+  done
   if LAYOUTS=${LAYOUTS:-3} timeout 600 $X node tools/crowd_cost.js 390x844 >"$OUT/layouts.log" 2>&1; then echo "ok   mem    $(grep -o 'layouts: .*' "$OUT/layouts.log" | head -1)"
   else echo "FAIL mem    $(grep '^LAYOUTS\|page errors\|Error' "$OUT/layouts.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/layouts.log)"; fi
   # (a thin thing near the lens between it and you, a post or a column or a trunk, seen past in the chase view: lens.js
