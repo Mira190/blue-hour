@@ -661,7 +661,7 @@ window.OEJunctions = (function () {
     // street)
     // (its way ahead: the exit it takes now, ex, and those chosen looking on to the next junctions, exA and ex2, and the steps)
     const exTo = (e, line) => !!(e && e.m && e.m.line === line);
-    const bound = (c, line) => c.line === line || exTo(c.ex, line) || exTo(c.exA && c.exA.e, line) || exTo(c.ex2 && c.ex2.e, line) || !!(c.plan && c.plan.some(q => q[0] === line));
+    const bound = (c, line) => c.line === line || exTo(c.ex, line) || exTo(c.exA && c.exA.e, line) || exTo(c.ex2 && c.ex2.e, line) || exTo(c.exN && c.exN.e, line) || !!(c.plan && c.plan.some(q => q[0] === line));
     const berthFree = (line, car) => { const r = berthBy.get(line); return !r || r.car === car || !bound(r.car, line); };
     const holdBerth = (line, car) => berthBy.set(line, { car, t: performance.now() });
     function choose(a, hw = 0, half = 0, trip = -1, bus = false, car = null) {

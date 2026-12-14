@@ -1354,6 +1354,22 @@ Every case passes in three runs on the roads check's list. Main's drive to 109 f
 car held at 803 by one stood in its box, arrives in 218 to 243 s on this branch. Its time is 803's own (next part).
 
 
+
+### Its lanes counted apart where nobody changes lane (December 2026)
+
+A way out too short for four cars (`room` in `web/game/actors.js`: two cars' room twice over) was counted lane-blind: a
+car let in for the empty lane could cross on it to the other for its next turn and stand with its tail in the box (1974
+to the Scramble's arm 3). Blind for everyone, it also held the cars that never change lane there. So a short way out is counted lane by lane where nobody changes lane on it: the car's next turn, at the line
+the way out ends at, is chosen as it is let in (`c.exN`, which it then takes there, as a driver picks the lane for the
+turn after next), and must go from the lane it comes in by; a car already in the other lane counts against it only
+where its own next turn takes it across into this lane, or is not yet known. A car whose next turn needs the other lane
+is still counted blind, which keeps box_full's case.
+
+`tools/box_lanes.js` stages it on the four short two-lane ways out nearest the Scramble that have such a turn: the next
+line held red, the first lane filled to its back, a car coming in the second lane with its next turn from that lane. It
+must be let in, waiting no more than 3 s for room. Counted blind (`roads.box_lanes_blind`), it waited 5 to 25 s on all
+four, or was never let in.
+
 ## Not done, and why
 
 - **The mounds beside the streets at the embankment** are the survey's ground, left as it is by `street_ground.py`

@@ -3600,7 +3600,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     function parkNow(c, line, s, dir, t) {
       JN.forget(c);
       c.line = line; c.s = s; c.dir = dir; c.ln = 0; c.lo = side * kerbLo(line); c.off = 0; c.v = 0;
-      c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.pv = null; c.rev = null; c.halt = false; c.q = false; c.mv = null;
+      c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.rev = null; c.halt = false; c.q = false; c.mv = null;
       c.dodgeT = 0; c.dodgeBrake = false; c.vBend = Infinity; c.lcT = 0; c.lnWait = 0; c.qArm = c.qA2 = c.qLA = null; // (as a car come fresh into the traffic: respawn)
       c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity;
       c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy);
@@ -3659,7 +3659,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           if (!clear(tmp.x, tmp.y, 4, c, tmp.z) || peopleIn(c, tmp.x, tmp.y, tmp.hx, tmp.hy) > 0) continue; // (its own lane: the street's cars pass close by)
           JN.holdBerth(line, c);
           c.berth = line; c.berthStood = line; c.dwell = 60 + rnd() * (BERTH_DWELL[1] - 60); c.bl = -1; // (its layover part stood: a minute at least to come)
-          c.line = line; c.s = s; c.dir = 1; c.v = 0; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.pv = null; c.halt = false; c.q = false; c.off = 0;
+          c.line = line; c.s = s; c.dir = 1; c.v = 0; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.halt = false; c.q = false; c.off = 0;
           c.ln = 0; c.lo = lo; c.lcT = 0; c.lnWait = 0;
           c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity;
           c.z = tmp.z; c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy);
@@ -3721,7 +3721,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         c.z = tmp.z;
         if (!clear(tmp.x, tmp.y, 12, c, tmp.z) || overlaps(c, tmp.x, tmp.y, tmp.hx, tmp.hy, 3, 1) > 0 || peopleIn(c, tmp.x, tmp.y, tmp.hx, tmp.hy) > 0) continue; // (and not on your car or a ride)
         c.berth = null; c.berthStood = null;
-        c.line = line; c.s = s; c.dir = dir; c.v = L1.v * 0.7; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.pv = null; c.halt = false; c.q = false; c.off = 0;
+        c.line = line; c.s = s; c.dir = dir; c.v = L1.v * 0.7; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.halt = false; c.q = false; c.off = 0;
         c.ln = ln; c.lo = lo; c.lcT = 0; c.lnWait = 0;
         c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity; // (a wall seen where it was is not one here: looked for at once)
         c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy);
@@ -3911,11 +3911,25 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       let free = JN.reach(e), need = 2 * c.half + 2.5, by = null, byIn = null;
       // (and room for a change of lane besides: on the 16.1 m two-lane piece from 1974 to the Scramble's arm 3, a car let in
       // for the empty lane crossed to the other for its way on at 801 and stood with its tail in 1974's box, roads' box_full)
-      const two = JN.lanesOf(ml) > 1 && free >= 4 * need;
+      // (and, shorter, a lane apart too where nobody changes lane on it: this car's next turn, at the line the way out ends
+      // at, goes from the lane it comes in by (chosen now, as a driver picks the lane for the turn after next: c.exN, taken
+      // there), and a car in the other lane is counted only where its own next turn takes it across into this one. Counted
+      // lane-blind, a car in the empty lane, its next turn from it, waited 5 to 25 s for room its own lane had, or was never
+      // let in, at the four such ways out nearest the Scramble: tools/box_lanes.js)
+      const long = JN.lanesOf(ml) > 1 && free >= 4 * need;
+      let two = long;
+      if (!two && JN.lanesOf(ml) > 1 && (e === c.ex || (c.exA && e === c.exA.e))) {
+        const a2 = JN.armAt(m.line, 1 - m.end);
+        if (a2) {
+          if (!c.exN || c.exN.a !== a2) c.exN = { a: a2, e: JN.choose(a2, c.hw, c.half, tripOf(c), c.bus, c) };
+          two = !!(c.exN.e && c.exN.e.lanes && c.exN.e.lanes.includes(ln));
+        }
+      }
+      const across = o => !long && !(o.ex && o.ex.lanes && (o.ex.lanes.includes(o.ln || 0) || !o.ex.lanes.includes(ln))); // (it will cross into this car's lane on the way out, or its turn is not yet known)
       const on = greenOn(e, c);
       for (const j of onLine.get(m.line) || []) {
         const o = C[j];
-        if (o === c || o === c.waive || o.dir !== out || (two && (o.ln || 0) !== ln)) continue;
+        if (o === c || o === c.waive || o.dir !== out || (two && (o.ln || 0) !== ln && !across(o))) continue;
         // (counted from where it stands, and with the room it makes driving away only into a green with time left: room on)
         const f = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back + (on ? roomOn(o) : 0);
         if (f < free) { free = f; by = o; }
@@ -4095,7 +4109,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const L1 = net.L[line], lo = side * JN.shiftOf(L1, ln);
       JN.forget(c);
       lanePos(line, s, dir, tmp, lo);
-      c.line = line; c.s = s; c.dir = dir; c.v = v; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.pv = null; c.halt = false; c.q = false; c.off = 0; c.mv = null;
+      c.line = line; c.s = s; c.dir = dir; c.v = v; c.stuck = 0; c.dodgeT = 0; c.dodgeBrake = false; c.rev = null; c.vBend = Infinity; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = c.pv = null; c.halt = false; c.q = false; c.off = 0; c.mv = null;
       c.ln = ln; c.lo = lo; c.lcT = 0; c.lnWait = 0; c.park = c.parking = null; c.wantPark = 0;
       c.wallGap = Infinity; c.wallT = 0; c.atWall = 0; c.narrow = 0; c.narrowF = 0; c.narrowIn = Infinity;
       c.z = tmp.z; c.x = tmp.x; c.y = tmp.y; onGround(c, tmp); c.h = Math.atan2(tmp.hx, tmp.hy); c.rx = null;
@@ -4205,7 +4219,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       if (!canReverse(c)) return false;
       { const f = c.front; revLog.push({ t: +tick, i: C.indexOf(c), tag, line: c.line, why: c.why, q: !!c.q, stuck: +(c.stuck || 0).toFixed(1), front: f ? { i: C.indexOf(f), why: f.why, q: !!f.q, line: f.line, rev: !!f.rev } : null }); if (revLog.length > 60) revLog.shift(); }
       JN.forget(c);
-      c.rev = { v: 0, d: 0, wait: 0 }; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = null; c.stuck = 0; c.q = false;
+      c.rev = { v: 0, d: 0, wait: 0 }; c.nx = undefined; c.plan = c.ex = c.ex2 = c.exA = c.exN = null; c.stuck = 0; c.q = false;
       revs++;
       return true;
     }
@@ -4461,8 +4475,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const end = c.dir > 0 ? 1 : 0, arm = JN.armAt(c.line, end);
         if (c.nx === undefined) {
           // (the way across chosen before it got here: coming up to it, or crossing the junction before with it)
-          c.ex = arm ? (c.exA && c.exA.a === arm ? c.exA.e : c.ex2 && c.ex2.a === arm ? c.ex2.e : JN.choose(arm, c.hw, c.half, tripOf(c), c.bus, c)) : null;
+          c.ex = arm ? (c.exA && c.exA.a === arm ? c.exA.e : c.ex2 && c.ex2.a === arm ? c.ex2.e : c.exN && c.exN.a === arm && c.exN.e ? c.exN.e : JN.choose(arm, c.hw, c.half, tripOf(c), c.bus, c)) : null;
           if (c.exA && c.exA.a === arm) c.exA = null;
+          if (c.exN && c.exN.a === arm) c.exN = null;
           if (c.ex2 && c.ex2.a === arm) c.ex2 = null;
           c.plan = c.ex ? c.ex.steps.slice(1) : null;
           c.nx = c.ex ? c.ex.steps[0] : net.next(c.line, end, true, c.hw);
