@@ -1523,6 +1523,7 @@ rm -rf "$OUT/keep"
     st quality quality "a desktop whose page died loads a tier lighter, two at most; a phone's by its level" '^FAIL' node tools/quality_unit.js
     st guide guide "the guide goes round a held crowd and keeps in front of a run" '^FAIL' node tools/guide_unit.js
     st guide guide_spin "the guide never turns a whole turn on the spot, through 120 runs of a player stopping, walking and running at random (issue 283)" '^FAIL' node tools/guide_spin.js
+    st crowd crowd_bends "no footway of the crowd where a walker 1.5 m off it moves more than a frame's worth in a frame's step: every line, every 5 cm (issue 328)" '^FAIL|Error' node tools/crowd_bends.js
     st midline midline - '^FAIL|Error' python3 tools/midline_comment.py
     st phoneside phone_side "a harness tells a phone by its short side: a phone held sideways is played and written down as one (issue 270)" '^FAIL' python3 tools/phone_side.py
     st shell shell "every shell script of tools/ parses: bash runs one as it reads it, and a quote left open broke check.sh at its end, after it had sent the checks to the runners" '^FAIL|syntax' bash -c 'r=0; for f in tools/*.sh; do bash -n "$f" || { echo "FAIL $f does not parse"; r=1; }; done; exit $r'

@@ -350,8 +350,19 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           joined++;
         }
       }
-      for (const { l, e, pts, move } of later) {
+      for (const { l, e, pts, move: mv } of later) {
         const k = e ? l.p.length / 3 - 1 : 0;
+        let move = mv;
+        // (a first point led to that lies back along the line's own last stretch, the other line crossing it short of its end: the
+        // end moved onto it, not led out and back. Led on, the line ran out to its old end and doubled straight back, a stub a walker's
+        // side swapped on, 3 m in a frame at a side of 1.5 m: 105 lines of the crowd's, tools/crowd_bends.js, issue 328)
+        if (!move && pts.length >= 3 && l.p.length >= 6) {
+          const j = e ? k - 1 : 1, ux = l.p[3 * k] - l.p[3 * j], uy = l.p[3 * k + 1] - l.p[3 * j + 1], ul = Math.hypot(ux, uy);
+          const ax = pts[0] - l.p[3 * k], ay = pts[1] - l.p[3 * k + 1]; // (pts[0] is the one next to the end, at either end: pushed after it, or unshifted first)
+          if (ul > 0 && (ax * ux + ay * uy) / ul < 0 && -(ax * ux + ay * uy) / ul < ul) {
+            move = [pts[0], pts[1], pts[2]]; pts.splice(0, 3);
+          }
+        }
         if (move) { l.p[3 * k] = move[0]; l.p[3 * k + 1] = move[1]; l.p[3 * k + 2] = move[2]; }
         const dk = l.d ? (e ? l.d[l.d.length - 1] : l.d[0]) || 0 : 0;
         if (e) { for (let q = 0; q < pts.length; q += 3) { l.p.push(pts[q], pts[q + 1], pts[q + 2]); if (l.d) l.d.push(dk); } }
@@ -446,6 +457,17 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       const p = o.p || o, n = p.length / 3, pts = new Float32Array(n * 3), cum = new Float32Array(n);
       for (let i = 0; i < n; i++) { pts[3 * i] = p[3 * i] / 10; pts[3 * i + 1] = p[3 * i + 1] / 10; pts[3 * i + 2] = p[3 * i + 2] / 10; }
       for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(pts[3 * i] - pts[3 * i - 3], pts[3 * i + 1] - pts[3 * i - 2]);
+      // th: each stretch's heading as an angle, unwrapped so that no two in a row differ by more than half a turn; ai: its integral
+      // over the line's length at each point, for at()'s heading, the mean of the angles a metre and a half either side
+      const th = new Float32Array(Math.max(1, n - 1)), ai = new Float32Array(n);
+      let first = -1; // (a stretch of no length takes the one before it's angle, or the first with a length's: its own is no heading)
+      for (let i = 1; i < n; i++) {
+        if (cum[i] - cum[i - 1] < 1e-4) { th[i - 1] = first < 0 ? NaN : th[i - 2]; continue; }
+        let a = Math.atan2(pts[3 * i + 1] - pts[3 * i - 2], pts[3 * i] - pts[3 * i - 3]);
+        if (first >= 0) { const w = th[i - 2]; while (a - w > Math.PI) a -= 2 * Math.PI; while (a - w < -Math.PI) a += 2 * Math.PI; } else first = i - 1;
+        th[i - 1] = a;
+      }
+      for (let i = 1; i < n; i++) { if (Number.isNaN(th[i - 1])) th[i - 1] = first < 0 ? 0 : th[first]; ai[i] = ai[i - 1] + th[i - 1] * (cum[i] - cum[i - 1]); }
       // deck: per segment, 1 where the line is off the ground (decks.js); ow: one-way with its points (1) or against them (-1);
       // i0: its place in the lines given; nt: the turns banned from its ends, tl the arrows on its lanes
       // (OSM's turn:lanes) at its ends (junctions.js); ntw: turns banned at some hours, tb: the hours
@@ -456,7 +478,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // the road plan's (pipeline/road_plan.py, docs/ROADS.md): quiet: 1 where no way along it leads from one of the map's
       // gates to another (a cul-de-sac, a stub before a closure): no traffic is made on it and none turns in; bus: 1 on a
       // street a bus route takes; ends: what its two ends are where nothing joins them (1 a gate, 2 a dead end, 3 a closure)
-      return { pts, cum, len: cum[n - 1], v: o.v || 0, c: o.c || '', deck: o.d || null, ow: o.o || 0, i0: o.r0 != null ? o.r0 : i0, nt: o.nt || null, tl: o.tl || null, ntw: o.ntw || null, tb: o.tb || null, nl: o.nl || 0, wall: o.w || 0, cw: o.cw || 0, fw: o.fw || null,
+      return { pts, cum, th, ai, len: cum[n - 1], v: o.v || 0, c: o.c || '', deck: o.d || null, ow: o.o || 0, i0: o.r0 != null ? o.r0 : i0, nt: o.nt || null, tl: o.tl || null, ntw: o.ntw || null, tb: o.tb || null, nl: o.nl || 0, wall: o.w || 0, cw: o.cw || 0, fw: o.fw || null,
         quiet: o.q || o.st || 0, st: o.st || 0, bus: o.b || 0, bl: o.bl || null, by: o.by || 0, bs: o.bs || 0, ends: o.e || null };
     }).filter(l => l.len > 4);
     const key = (x, y) => `${Math.round(x / 2)},${Math.round(y / 2)}`;
@@ -475,7 +497,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
     });
     for (const [k, v] of grid) grid.set(k, [...v]);
-    const CH0 = [0, 0], CH1 = [0, 0];
+    const HR = 1.5; // (at()'s heading: the mean over this far either side)
     function at(i, s, out) { // position and heading at distance s along line i
       const l = L[i], n = l.pts.length / 3;
       s = Math.max(0, Math.min(l.len, s));
@@ -490,23 +512,16 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       out.hx = bx - ax; out.hy = by - ay;
       const h = Math.hypot(out.hx, out.hy) || 1;
       out.hx /= h; out.hy /= h;
-      // (the heading the chord from half a metre back along the line to half a metre on, not each stretch's own: a walker's place is
-      // off the line by its side along this heading's normal, and with each stretch's heading the place jumped at every bend by its
-      // side times the bend, 0.27 m in a frame at s 48.3 on line 2274 by Hachiko, where the line turns in three half-metre stretches
-      // (issue 328). Eased per vertex within half a stretch, kinks of centimetre stretches still jumped; the chord turns at most half
-      // a turn over a metre, whatever the stretches)
+      // (the heading the mean of the stretches' own headings over a metre and a half either side, the first and the last carried on
+      // past the ends, not each stretch's own: a walker's place is off the line by its side along this heading's normal, and with each
+      // stretch's heading the place jumped at every bend by its side times the bend, 0.27 m in a frame at s 48.3 on line 2274 by
+      // Hachiko (issue 328). A chord from a point behind to one ahead flipped at a hairpin, where the two legs run close, and at a
+      // stub doubling back at an end. The mean turns at most a half turn over three metres, so a walker 1.5 m off the line moves at
+      // most 1 + 1.5 pi / 3 = 2.6 times as fast as the line, whatever its bends: tools/crowd_bends.js holds every line to it)
       if (n > 2) {
-        const pt = (q, o) => { q = Math.max(0, Math.min(l.len, q)); let j = 1; if (n > 6) { let hi = n - 1; while (hi - j > 0) { const m = (j + hi) >> 1; if (l.cum[m] < q) j = m + 1; else hi = m; } } else while (j < n - 1 && l.cum[j] < q) j++; const u = (q - l.cum[j - 1]) / Math.max(1e-6, l.cum[j] - l.cum[j - 1]); o[0] = l.pts[3 * j - 3] + (l.pts[3 * j] - l.pts[3 * j - 3]) * u; o[1] = l.pts[3 * j - 2] + (l.pts[3 * j + 1] - l.pts[3 * j - 2]) * u; };
-        pt(s - 0.5, CH0); pt(s + 0.5, CH1);
-        let cx = CH1[0] - CH0[0], cy = CH1[1] - CH0[1], cl = Math.hypot(cx, cy);
-        // (where the line doubles back on itself, a stub at its end that a join put there (line 710: 0.36 m one way, then back), the
-        // half-metre chord is a few centimetres and turned with each step: the longer of the chords a metre and a half on and back)
-        if (cl < 0.3) {
-          pt(s, CH0); pt(s + 1.5, CH1); const ax = CH1[0] - CH0[0], ay = CH1[1] - CH0[1], al = Math.hypot(ax, ay);
-          pt(s - 1.5, CH1); const bx = CH0[0] - CH1[0], by = CH0[1] - CH1[1], bl = Math.hypot(bx, by);
-          if (al >= bl) { cx = ax; cy = ay; cl = al; } else { cx = bx; cy = by; cl = bl; }
-        }
-        if (cl > 0.05) { out.hx = cx / cl; out.hy = cy / cl; }
+        const I = q => { if (q <= 0) return l.th[0] * q; if (q >= l.len) return l.ai[n - 1] + l.th[n - 2] * (q - l.len); let j = 1; if (n > 6) { let hi = n - 1; while (hi - j > 0) { const m = (j + hi) >> 1; if (l.cum[m] < q) j = m + 1; else hi = m; } } else while (j < n - 1 && l.cum[j] < q) j++; return l.ai[j - 1] + l.th[j - 1] * (q - l.cum[j - 1]); };
+        const a = (I(s + HR) - I(s - HR)) / (2 * HR);
+        out.hx = Math.cos(a); out.hy = Math.sin(a);
       }
       return out;
     }
