@@ -12,7 +12,7 @@
 // Stills of each screen go to out_dir (desk-<flow>-<n>.png, touch-...).
 //   python3 -m http.server 8800 --directory web &
 //   xvfb-run -a node tools/ux_flow.js out_dir            (SCREENS=desk or touch: only that one, side: a phone held on
-//                                                         its side, 844 x 390, not run by the checks; ONLY=slip: the slip's way alone; WRITE=1: write the
+//                                                         its side, 844 x 390, not run by the checks; ONLY=story, cont, walk or slip: that way alone; WRITE=1: write the
 //                                                         baseline from this run instead of judging against it)
 'use strict';
 const { chromium } = require('playwright');
@@ -99,10 +99,12 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
     const inWalk = until(() => document.getElementById('g-title').hidden); // (the walk's opening from the air plays first: set out is in)
     const begun = p => p.evaluate(() => document.getElementById('g-title').hidden);
     const press = { first: ({ key }) => key('Space') };
+    // (ONLY=story, cont, walk or slip: that way alone)
+    const only = w => !process.env.ONLY || process.env.ONLY === w;
     // the story, from a first visit: the press, the story's row, Begin, who you play (a portrait, then its button)
-    if (process.env.ONLY !== 'slip') await way('story', '', [press.first, ({ hit }) => hit('#gt-story-go'), ({ hit }) => hit('#gt-play'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-who-go')], inStory);
+    if (only('story')) await way('story', '', [press.first, ({ hit }) => hit('#gt-story-go'), ({ hit }) => hit('#gt-play'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-who-go')], inStory);
     // the case taken up: the press, then Continue
-    if (process.env.ONLY !== 'slip') await way('cont', "localStorage.setItem('bh-player', 'W'); localStorage.setItem('bh-story-late', JSON.stringify({ fi: 2, left: 5, prints: [{ src: null, stamp: '17:14', cap: '' }, { src: null, stamp: '17:19', cap: '' }] }));",
+    if (only('cont')) await way('cont', "localStorage.setItem('bh-player', 'W'); localStorage.setItem('bh-story-late', JSON.stringify({ fi: 2, left: 5, prints: [{ src: null, stamp: '17:14', cap: '' }, { src: null, stamp: '17:19', cap: '' }] }));",
       [press.first, ({ hit }) => hit('#gt-cont-go'), ({ hit }) => hit('#gt-cont-go')], inStory,
       // and from the street the pause, in one press, measured as the rest are (its settings' controls among them: issue 270)
       async ({ hit, look, p }) => {
@@ -115,6 +117,10 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
           await p.waitForTimeout(1000);
         }
         await p.waitForTimeout(1500);
+        // (PAUSE_THROTTLE=n: the page's CPU n times slower from the moment the Menu button is on top, as a busy runner's: a
+        // press given 3 s then gave up before the page answered once, and the pause was counted not open after a press never
+        // made, the reason swallowed: walk1 on train-5, issue 333, shown by tools/pause_probe.js. The counterexample's switch)
+        if (+process.env.PAUSE_THROTTLE > 1) { await require('./press').onTop(p, '#g-story-menu', { timeout: 120000 }).catch(() => {}); const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.PAUSE_THROTTLE }); }
         const opened = (await hit('#g-story-menu')) && (await p.waitForFunction(() => { const m = document.getElementById('g-menu'); if (!m || m.hidden) return false; const r = m.getBoundingClientRect(); return r.width > 0 && r.height > 0; } /* (not offsetParent: the pause is position: fixed, and a fixed box has none) */, null, { timeout: 30000, polling: 250 }).then(() => true, () => false));
         if (!opened) {
           const seen = await p.evaluate(() => ({ screen: window.__game.screen(), menuBtn: !!document.getElementById('g-story-menu'), open: [...document.querySelectorAll('.g-overlay, [id^="g-story-"]')].filter(e => !e.hidden && e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden' && (e.classList.contains('on') || e.classList.contains('g-overlay'))).map(e => e.id).slice(0, 8) })).catch(() => ({}));
@@ -124,11 +130,11 @@ const found = {}; // (screen kind -> "rule what" -> where first seen)
       });
     // the walk, from a first visit: the press, the walk's row, who you play, Set out
     // (a first visit's way in, the office's call and all, as a player has it: walk-intro: played)
-    if (process.env.ONLY !== 'slip') await way('walk', '', [press.first, ({ hit }) => hit('#gt-walk-go'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-walk-set'), ({ hit }) => hit('#gt-walk-set')], inWalk);
+    if (only('walk')) await way('walk', '', [press.first, ({ hit }) => hit('#gt-walk-go'), ({ hit }) => hit('.gt-who-row [data-c="W"]'), ({ hit }) => hit('#gt-who-go'), ({ hit }) => hit('#gt-walk-set'), ({ hit }) => hit('#gt-walk-set')], inWalk);
     // the file's slip under the goal, on its way in and out (docs/UX.md T6): sampled every 40 ms, it never comes over the
     // goal's box. Its way from above ran down through the goal, and three runs of the story caught it half way, at the
     // runner's pace only (835, 869, 1042); here the way itself is played, on the page's style sheets, at any pace
-    {
+    if (only('slip')) {
       const ctx = await b.newContext({ viewport: size, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
       const p = await ctx.newPage();
       await p.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });

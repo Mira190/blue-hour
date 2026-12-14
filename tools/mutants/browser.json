@@ -2390,5 +2390,27 @@
   "timeout": 600,
   "run": "xvfb-run -a node tools/pass_queue.js",
   "expect": "still behind it"
+ },
+ {
+  "name": "walk.pause_press3",
+  "check": "walk",
+  "part": "walk1",
+  "why": "the pause's press given 3 s and given up whether or not the page has answered, as at 5016f17e: on a page a busy runner slows no press is made, and the pause is counted not open with the reason swallowed (issue 333, walk1 on train-5; tools/pause_probe.js)",
+  "edits": [
+   {
+    "file": "tools/ux_flow.js",
+    "old": "const done = await require('./press').press(p, on, { touch, timeout: 60000 }).then(() => null, e => String(e.message || e).slice(0, 200));",
+    "new": "const done = await require('./press').press(p, on, { touch, timeout: 3000 }).then(() => null, () => null);"
+   },
+   {
+    "file": "tools/press.js",
+    "old": "if (Date.now() - t0 > timeout && (answered >= LOOKS || Date.now() - t0 > 3 * timeout)) throw",
+    "new": "if (Date.now() - t0 > timeout) throw"
+   }
+  ],
+  "serve": true,
+  "timeout": 3600,
+  "run": "SCREENS=desk ONLY=cont PAUSE_THROTTLE=8 xvfb-run -a node tools/ux_flow.js /tmp/mut-pause",
+  "expect": "FAIL desk pause: not open after 1 press"
  }
 ]
