@@ -1572,7 +1572,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     // way from 0, so its s alone would read it as standing)
     let went = 0, px = o.drv.st.x, py = o.drv.st.y;
     r.offLog = []; // (CHAIN=1: the drive-off a second at a time, printed when it fails)
-    const tick = () => { g.advance(1); const t = o.drv.st; went += Math.hypot(t.x - px, t.y - py); px = t.x; py = t.y; if (window.__chain) { const A = g.cars, b = t.block, bi = b && A.C.indexOf(b); r.offLog.push(`v ${t.v.toFixed(1)} went ${went.toFixed(0)} ${t.why || ''}${b ? ` block ${bi >= 0 ? 'car ' + bi + ` ${b.why} v ${(+b.v || 0).toFixed(1)}${b.heldBy ? ' by ' + b.heldBy : ''}${b.youBy ? ` (${b.youBy})` : ''}${b.mv ? ' in j' + b.mv.j.id : ''}${b.front ? ' front ' + (A.C.indexOf(b.front) >= 0 ? 'car ' + A.C.indexOf(b.front) + ' ' + b.front.why : 'yours') : ''}` : b.id || 'other'}` : ''}`); } };
+    const tick = () => { g.advance(1); const t = o.drv.st; went += Math.hypot(t.x - px, t.y - py); px = t.x; py = t.y; if (window.__chain) { const A = g.cars, b = t.block, bi = b && A.C.indexOf(b); r.offLog.push(`v ${t.v.toFixed(1)} went ${went.toFixed(0)} ${t.why || ''}${t.passNo ? ` [not round: ${t.passNo}]` : ''}${b ? ` block ${bi >= 0 ? 'car ' + bi + ` ${b.why} v ${(+b.v || 0).toFixed(1)}${b.heldBy ? ' by ' + b.heldBy : ''}${b.youBy ? ` (${b.youBy})` : ''}${b.mv ? ' in j' + b.mv.j.id : ''}${b.front ? ' front ' + (A.C.indexOf(b.front) >= 0 ? 'car ' + A.C.indexOf(b.front) + ' ' + b.front.why : 'yours') : ''}` : b.id || 'other'}` : ''}`); } };
     for (let i = 0; i < 20; i++) tick();
     // (or in a queue whose head waits at the line of a junction crossed with the scramble just after it, as the hail counts
     // it: from Dogenzaka's foot the cars at 802 wait on the Scramble's arm 1, 1.4 m on, and the taxi behind them went 3 m in
@@ -1677,6 +1677,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     check(rideOk, `the ride is there within half a minute, when the app said (${taxi.rideT == null ? '–' : `${taxi.rideT.toFixed(1)} s, said ${taxi.eta0.toFixed(0)} s`})`);
     if (!rideOk && taxi.rideLog) console.log(taxi.rideLog.join('\n'));
   }
+  if (process.env.UNTIL === 'taxi' && process.env.EVAL) console.log(await p.evaluate(process.env.EVAL)); // (EVAL: a statement run in the page after the step, as for 'held')
   if (process.env.UNTIL === 'taxi') { await advances(); await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=taxi: the steps up to the taxi and the ride only, to iterate on them)
   await shot('taxi');
   await lightsKept('after the car and the taxi');
