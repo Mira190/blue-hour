@@ -1438,7 +1438,20 @@ window.OEAudio = (function () {
   function duckFor(sec = 0.4) {
     if (!duck) return;
     const g = duck.gain, t = ctx.currentTime;
-    g.cancelScheduledValues(t); g.setTargetAtTime(0.4, t, 0.025); g.setTargetAtTime(1, t + sec, 0.45);
+    g.cancelScheduledValues(t); g.setTargetAtTime(0.4 * calm, t, 0.025); g.setTargetAtTime(calm, t + sec, 0.45);
+  }
+  // the held breath before the Scramble's walk (greenset.js): the street and the score let down 4.4 dB over a second as
+  // every arm stops, and up again in a quarter of a second on the green, under the walk's calls. A ramp on the gain the
+  // dialogue ducks, a node that is always there: nothing is made, decoded or connected at that moment (a phone's
+  // thread, docs/SOUND.md), and the dialogue's duck comes back up to it, not over it
+  let calm = 1;
+  function breath(on) {
+    const v = on ? 0.6 : 1;
+    if (v === calm) return;
+    calm = v;
+    if (!duck || !ctx) return;
+    const g = duck.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t); g.setTargetAtTime(v, t, on ? 0.35 : 0.08);
   }
   // the Sound switch: off, the context is suspended (nothing is computed on a phone that is not heard)
   function setMuted(m) {
@@ -2131,5 +2144,5 @@ window.OEAudio = (function () {
       setTimeout(() => { try { q.os.forEach(o => o.stop()); q.g.disconnect(); } catch (e) { /* already gone */ } }, 6500);
     }
   }
-  return { ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, canopy, crack, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, fall, glass, click, latch, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
+  return { breath, ghost, reverb, normScale, impulse, hallIR, health, RT_FRAMES, get verb() { return VERB; }, start, made, get pending() { return want && !ctx; }, get tape() { return deck ? 'deck' : tape ? 'worklet' : null; }, get ready() { return ready; }, place, reach, world, mix, MIX, BUSES, get mixNow() { return mixNow; }, far, lift, liftChime, road, indicator, tap, heard, get ctx() { return ctx; }, voice, sfx, whistle, held, musicBus, traffic, screens, piyo, kakko, walkCall, train, trainAt, clack, platformChime, doorChime, melody, get on() { return !!ctx; }, announce, bike, bikeBell, canopy, crack, rotor, engine, wind, rain, thunder, hush, cicadas, car, skid, beep, step, horn, honk, chime, noted, homeWater, fall, glass, click, latch, thump, strike, toy, shutter, penguin, gull, setMuted, stop, get muted() { return muted; }, get shed() { return shed; }, shedTo, get probe() { return P; }, tune, tuneWav, quiet, hold, radioBus, radioLevel, get radioEl() { return RADIO_EL; }, get canVolume() { return canVolume; }, get unlocked() { return unlocked; }, onGaveUp, get guard() { return GUARD; }, get gaveUp() { return gaveUp; }, get streetOff() { return streetOff; }, get holding() { return holdOn; }, get tunes() { return TUNE; }, noteMusic: text => probeNote(`music: ${text}`), get needsTouch() { return TUNE ? !unlocked && !muted : null; } };
 })();

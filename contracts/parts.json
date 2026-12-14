@@ -48,7 +48,8 @@
     "web/game/wardrobe.js",
     "web/game/home.js",
     "web/game/furnish.js",
-    "web/game/furnikit.js"
+    "web/game/furnikit.js",
+    "web/game/greenset.js"
    ],
    "checks": [
     "story",
@@ -65,6 +66,9 @@
     "OEGameModelText": [],
     "OEGameQuests": [],
     "OEGameWalkWire": [],
+    "OEGreenSet": [
+     "create"
+    ],
     "OEHappen": [],
     "OEHome": [
      "create"
@@ -921,6 +925,7 @@
    "offers": {
     "OEAudio": [
      "announce",
+     "breath",
      "car",
      "chime",
      "cicadas",

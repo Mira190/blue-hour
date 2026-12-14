@@ -2450,6 +2450,19 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       p.rx = null;
     }
   };
+  // the Scramble's green as a set piece (greenset.js): the held breath, the green and the ride, once a frame
+  let scrMain = null, steerIn = [0, 0];
+  const greenSet = window.OEGreenSet ? OEGreenSet.create({
+    scramble: () => scrMain || (scrMain = (junctions.J || []).filter(j => j.scramble && j.sig).sort((a, b) => (b.mapped3 - a.mapped3) || (b.spans || []).length - (a.spans || []).length)[0] || null),
+    player,
+    frame: () => { const s = story && story.state; return s && s.phase === 'go' && s.fr && player.mode === 'foot' && !dlg.holds && !(story.finder) && !(talkCam && talkCam.talk) ? s.fr : null; },
+    breath: on => { if (A && A.breath) A.breath(on); },
+    hush: on => { if (stage) stage.classList.toggle('green-hush', on); },
+    input: () => steerIn,
+    clear: (a, b) => nav.clearFraction(W(a[0], a[1], a[2]), W(b[0], b[1], b[2])),
+    floor: (x, y) => nav.terrain(x, y),
+    handBack: d => blendFrom(d, true),
+  }) : null;
   // the camera of a conversation (talkcam.js): the story's people, where they stand, and what stands round them
   const storyFigs = new Set();
   const talkCam = window.OETalkCam ? OETalkCam.create({
@@ -4942,6 +4955,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     npcMarks(titleOn || paused || photo.on || dlg.open || cine.active || !!closeup || !!(overture && overture.active));
     if (atmos && atmos.composer && 'keepPings' in atmos.composer) atmos.composer.keepPings = !!(story && story.on && story.state && story.state.phase === 'stop'); // (the camera effect's target kept through a Stop: atmosphere.js)
     if (stopFx && stopFx.hide) stopFx.hide(!!walk); // (the story's air is not the walk's: stopfx.js hide)
+    if (greenSet && !paused) greenSet.tick(dt);
     if (story && !paused) { story.tick(dt); if (stopFx) stopFx.tick(dt, story.scale, W(player.x, player.y, player.z), player.z > 60); if (heliAway) heliAway(dt); if (story.orbit && player.mode === 'foot' && !fpOn) cam.yaw += story.orbit * dt; } // (and what hangs in the stopped air; the first Stop turns the view round you once)
     // the camera of 1964 round your neck, on your own camera's strap, from when Sumiko gives it (the first frame's
     // afterimage has spoken and its photograph is to be taken: the frame's words say you put your own away) until the
@@ -5494,6 +5508,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // near its own pace and the feet keep to the ground) and a sprint while Shift is held
   const GAIT = { walk: 1.4, run: 6, sprint: 8.5 };
   function walkStep(dt, fwd, side) {
+    steerIn[0] = fwd; steerIn[1] = side; // (what you steer with: greenset.js ends its ride on a change of it)
     if (player.auto && player.auto.t > 0.2 && Math.hypot(fwd, side) > 0.3) { const a = player.auto; player.auto = null; if (a.cancel) a.cancel(); } // moving off cancels it
     if (player.auto) { // walking up to a door
       const a = player.auto, dx = a.x - player.x, dy = a.y - player.y, d = Math.hypot(dx, dy);
@@ -5833,6 +5848,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (Math.abs(f - camera.fov) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); }
       camera.lookAt(lk);
     } else camera.lookAt(live.look);
+    // the Scramble's green (greenset.js): the ride's long lens over the chase view, which runs on beneath it and is eased
+    // back into when the ride ends (its handBack, blendFrom)
+    { const gs = greenSet && greenSet.shot(); if (gs) { camera.up.set(0, 1, 0); camera.position.copy(W(gs.pos[0], gs.pos[1], gs.pos[2])); camera.lookAt(W(gs.look[0], gs.look[1], gs.look[2])); if (Math.abs(camera.fov - gs.fov) > 0.01) { camera.fov = gs.fov; camera.updateProjectionMatrix(); } } }
     // a conversation of the story (talkcam.js): its shot over the chase view, cut to at each line, and the chase view
     // eased back over half a second when the talk is over
     if (stage && stage.classList.contains('talk-on') !== !!talkShot) stage.classList.toggle('talk-on', !!talkShot); // (the HUD gives way while a talk's shot frames a face: story.css; the last frame's shot)
