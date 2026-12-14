@@ -27,7 +27,7 @@ if (!process.env.GAME_TIME) process.env.GAME_TIME = '17:57';
     for (let t = 0; g.arriving() && t < 10; t += 0.25) g.advance(0.25);
     g.hopTo(X, Y, g.player.z, 'the kerb');
     g.advance(40);
-    let n = 0, off = 0;
+    let n = 0, off = 0, still = 0;
     for (let t = 0; t < secs; t++) {
       g.advance(1);
       for (const c of cars.live) {
@@ -37,16 +37,17 @@ if (!process.env.GAME_TIME) process.env.GAME_TIME = '17:57';
         let k = 0;
         for (const [u, v] of [[a, w], [a, -w], [-a, w], [-a, -w]]) if (cw(c.x + hx * u - hy * v, c.y + hy * u + hx * v) === false) k++;
         if (!k) continue;
-        off++;
-        const o = by[c.line] || (by[c.line] = { n: 0, eg: null });
-        o.n++; if (!o.eg) o.eg = { at: [+c.x.toFixed(1), +c.y.toFixed(1)], corners: k, lo: +(c.lo || 0).toFixed(2), off: +(c.off || 0).toFixed(2), ln: c.ln, why: c.why, mv: c.mv ? `${c.mv.j.id} ${c.mv.a.i}>${c.mv.e.m.i}` : '', bus: !!c.bus, v: +c.v.toFixed(1) };
+        off++; if (c.v < 0.3) still++;
+        const o = by[c.line] || (by[c.line] = { n: 0, still: 0, eg: null, egStill: null });
+        o.n++; if (c.v < 0.3) { o.still++; if (!o.egStill) o.egStill = { at: [+c.x.toFixed(1), +c.y.toFixed(1)], corners: k, lo: +(c.lo || 0).toFixed(2), ln: c.ln, why: c.why, mv: c.mv ? `${c.mv.j.id} ${c.mv.a.i}>${c.mv.e.m.i}` : '', h: +c.h.toFixed(2) }; } if (!o.eg) o.eg = { at: [+c.x.toFixed(1), +c.y.toFixed(1)], corners: k, lo: +(c.lo || 0).toFixed(2), off: +(c.off || 0).toFixed(2), ln: c.ln, why: c.why, mv: c.mv ? `${c.mv.j.id} ${c.mv.a.i}>${c.mv.e.m.i}` : '', bus: !!c.bus, v: +c.v.toFixed(1) };
       }
     }
-    return { n, off, by: Object.entries(by).sort((u, v) => v[1].n - u[1].n).slice(0, 12) };
+    return { n, off, still, by: Object.entries(by).sort((u, v) => v[1].n - u[1].n).slice(0, 12) };
   }, { X, Y, R: +RR, secs: +MIN * 60 });
   const share = r.n ? r.off / r.n : 0;
   console.log(`${r.off} of ${r.n} car-seconds within ${RR} m with a corner over the drawn kerb (${(share * 100).toFixed(1)}%)`);
-  for (const [line, o] of r.by) console.log(`  piece ${line}: ${o.n} car-seconds; e.g. at ${o.eg.at}, ${o.eg.corners} corners off, lane ${o.eg.ln} lo ${o.eg.lo} off ${o.eg.off}${o.eg.mv ? ` in ${o.eg.mv}` : ''}, ${o.eg.why || ''} v ${o.eg.v}${o.eg.bus ? ', a bus' : ''}`);
+  console.log(`  of them standing (under 0.3 m/s, at a line or in a queue): ${r.still}`);
+  for (const [line, o] of r.by) console.log(`  piece ${line}: ${o.n} car-seconds (${o.still} standing); e.g. at ${o.eg.at}, ${o.eg.corners} corners off, lane ${o.eg.ln} lo ${o.eg.lo} off ${o.eg.off}${o.eg.mv ? ` in ${o.eg.mv}` : ''}, ${o.eg.why || ''} v ${o.eg.v}${o.eg.bus ? ', a bus' : ''}${o.egStill ? `; standing at ${o.egStill.at} heading ${o.egStill.h}, ${o.egStill.corners} corners off, lane ${o.egStill.ln} lo ${o.egStill.lo}${o.egStill.mv ? ` in ${o.egStill.mv}` : ''}, ${o.egStill.why || ''}` : ''}`);
   await b.close();
   process.exit(process.env.MAX && share > +process.env.MAX ? 1 : 0);
 })();
