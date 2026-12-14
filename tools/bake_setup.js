@@ -55,7 +55,7 @@ function check() {
   return bad ? 1 : 0;
 }
 
-async function load(b, k) {
+async function load(b, k, q = '1') { // (q: 1 the page computing its set-up and saying it; sig the page reading its bake, its walking model's signature alone)
   const [w, h] = k.size.split('x').map(Number);
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: k.phone, isMobile: k.phone });
   await ctx.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, k.phone ? 'low' : 'high');
@@ -67,11 +67,12 @@ async function load(b, k) {
   // (and the load's order, issue 194: the guide's routes are built after the first frame, not beside the loader's warm-up; their
   // log line's time against the first frame's mark)
   await p.addInitScript(() => { const ci = console.info; console.info = function (...a) { if (typeof a[0] === 'string' && a[0].startsWith('routes:')) window.__routesAt = performance.now(); return ci.apply(this, a); }; });
-  await p.goto(`http://localhost:${process.env.PORT || 8800}/?bake=1`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await p.goto(`http://localhost:${process.env.PORT || 8800}/?bake=${q}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  if (q === 'sig') { await p.waitForFunction(() => window.__navSig, null, { timeout: 1500000, polling: 500 }); const nav = await p.evaluate(() => window.__navSig); await ctx.close(); return { nav }; }
   await p.waitForFunction(() => window.__bake && window.__bake.done, null, { timeout: 1500000, polling: 500 });
   const ran = cdp ? (await cdp.send('Profiler.takePreciseCoverage')).result : null;
   if (k.order) await p.waitForFunction(() => window.__routesAt, null, { timeout: 300000, polling: 500 }).catch(() => {});
-  const out = await p.evaluate(() => { const f = performance.getEntriesByName('oe:frame', 'mark').pop(); return { v: window.__bake.v, ms: window.__bake.ms, packs: window.__bake.packs, frameAt: f ? f.startTime : null, routesAt: window.__routesAt || null }; });
+  const out = await p.evaluate(() => { const f = performance.getEntriesByName('oe:frame', 'mark').pop(); return { v: window.__bake.v, ms: window.__bake.ms, packs: window.__bake.packs, frameAt: f ? f.startTime : null, routesAt: window.__routesAt || null, nav: window.__navSig || null }; });
   await ctx.close();
   if (ran) out.code = codeOf(ran);
   return out;
@@ -153,6 +154,11 @@ async function serve() {
       else console.log(`ok   order    ${k.name}: the guide's routes built after the first frame (${((got.routesAt - got.frameAt) / 1000).toFixed(1)} s after it)`);
       if (!fs.existsSync(file)) { console.log(`FAIL bake    ${k.name}: no ${path.relative(ROOT, file)}: rebake with \`node tools/bake_setup.js\``); bad++; continue; }
       const d = diff(read(file).v, got.v);
+      // (and the page that reads the bake made the same walking model as the page computing: a baked step with a side effect
+      // the bake does not carry (landmarkCells filing the fine tiles' triangles) compared alike in its values and left the page
+      // from the bake without the landmarks' fine cells, December 2026)
+      const fromBake = await load(b, k, 'sig');
+      if (JSON.stringify(fromBake.nav) !== JSON.stringify(got.nav)) d.push(`the walking model from the bake is not the one computed: ${JSON.stringify(fromBake.nav)} against ${JSON.stringify(got.nav)}`);
       console.log(d.length ? `FAIL bake    ${k.name}: the set-up's output changed: rebake with \`node tools/bake_setup.js\`\n  ${d.join('\n  ')}` : `ok   bake     ${k.name}: the bake is what the page computes (it computed it in ${Math.round(got.ms)} ms)`);
       if (d.length) bad++;
       continue;

@@ -1580,5 +1580,31 @@
     "new": "text-decoration: none; white-space: nowrap;"
    }
   ]
+ },
+ {
+  "name": "mem.bake_side",
+  "check": "mem",
+  "why": "the walking model's landmark cells baked and read back without landmarkCells' side effect, the triangles it files for the fine tiles: a page from the bake had no wall at the Hachiko gate's card machine and no ceiling in the Scramble's passage, while the baked values compared alike (phone-title, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/nav.js",
+    "old": "  function create(D, DSM) {",
+    "new": "  function create(D, DSM, { bake = null } = {}) {"
+   },
+   {
+    "file": "web/game/nav.js",
+    "old": "    const coarse = landmarkCells(solidMeshes, slabs);",
+    "new": "    const coarse = bake ? new Map(bake('landmarkCells', () => [...landmarkCells(solidMeshes, slabs)])) : landmarkCells(solidMeshes, slabs);"
+   },
+   {
+    "file": "web/game/game.js",
+    "old": "  const tNav = performance.now(), nav = OENav.create(D, DSM);",
+    "new": "  if (!BK) BK = await bakeP;\n  const tNav = performance.now(), nav = OENav.create(D, DSM, { bake: bakeIn });"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do cp $f $f.mut; done; xvfb-run -a node tools/bake_setup.js >/dev/null 2>&1; xvfb-run -a node tools/bake_setup.js --compare; s=$?; for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do mv $f.mut $f; done; exit $s",
+  "expect": "the walking model from the bake is not the one computed"
  }
 ]
