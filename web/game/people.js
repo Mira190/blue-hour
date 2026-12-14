@@ -1696,6 +1696,51 @@ ${PAT_GLSL}`)
     // hands go to either side of it. A main character's bones are found by their names on the old
     // rigs (alias, people.json "heroes.bones").
     const B = name => bone[THREE.PropertyBinding.sanitizeNodeName(alias(name))]; // the loader drops the dots: Foot.L is FootL
+    // The soles held to the floor the root stands on (the crowd's: tools/phase_sweep.js). A Rocketbox walk or idle poses
+    // the soles as its maker left them over the root, and its toe rolls 3 to 6 cm under it at fixed points of the stride: a
+    // walker frozen by a Stop, or passing at the pace a phone samples, showed its toes in the paving, every walker of every
+    // character at the same phases (December 2026). After the clip has posed the body, the lowest of each foot's skin (as
+    // the GPU skins it: the sixteen lowest points of each foot and toe as bound) is held to the root's own height, which is
+    // the walker's floor, and the body lifted by what it is under, never lowered: no floor asked, nothing cast, only the
+    // feet's bones brought up to date.
+    const SOLE_N = 16, sv = new THREE.Vector3(), sq = new THREE.Vector3();
+    let soleAt = null, soleBones = null;
+    rig.soles = () => {
+      if (!soleAt) {
+        soleAt = []; const bs = new Set();
+        model.traverse(o => {
+          if (!o.isSkinnedMesh || !o.skeleton) return;
+          const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
+          if (!pos || !si || !sw || !pos.array || !pos.array.length) return;
+          for (const side of ['L', 'R']) {
+            const re = new RegExp(`${side}_?(Foot|Toe0)$`), pts = [];
+            for (let i = 0; i < pos.count; i++) {
+              let bi = -1, bw = -1; const on = [];
+              for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k), j = si.getComponent(i, k); if (w > 0 && o.skeleton.bones[j]) on.push([j, w]); if (w > bw) { bw = w; bi = j; } }
+              const b = o.skeleton.bones[bi]; if (!b || !re.test(b.name)) continue;
+              const q = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix);
+              pts.push({ o, q, on, y: q.y });
+            }
+            pts.sort((p1, p2) => p1.y - p2.y);
+            for (const pt of pts.slice(0, SOLE_N)) { soleAt.push(pt); for (const [j] of pt.on) bs.add(pt.o.skeleton.bones[j]); }
+          }
+        });
+        soleBones = [...bs];
+      }
+      if (!soleAt.length) return 0;
+      root.updateMatrixWorld(false);
+      for (const b of soleBones) b.updateWorldMatrix(true, false);
+      let low = Infinity;
+      for (const pt of soleAt) {
+        const sk = pt.o.skeleton; sv.set(0, 0, 0);
+        for (const [j, w] of pt.on) sv.addScaledVector(sq.copy(pt.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);
+        sv.applyMatrix4(pt.o.bindMatrixInverse).applyMatrix4(pt.o.matrixWorld);
+        if (sv.y < low) low = sv.y;
+      }
+      const under = root.matrixWorld.elements[13] - low;
+      if (under > 0.003) { root.position.y += Math.min(under, 0.1); root.updateMatrixWorld(false); }
+      return under;
+    };
     rig.borrow = clips => { for (const c of clips || []) if (c && !act[c.name]) act[c.name] = mixer.clipAction(c); }; // (clips of the same skeleton from another file: lib.gestures)
     rig.joint = n => B(n) || null; // (a bone by its logical name, for a pose laid over the clip from outside: bike.js, which puts it back before the next animate)
     const legs = ['L', 'R'].map(side => ({ ul: B('UpperLeg.' + side), ll: B('LowerLeg.' + side), ft: B('Foot.' + side), shin: 0, y0: 0 }));
@@ -2997,6 +3042,7 @@ transformed = crowdPose(transformed, false);`);
         if (r.sync) { r.sync = false; if (moving && p.animF != null && r.walkAt) { r.animate(0, pace, how, tNow); r.walkAt(U.uTime.value * p.animF + p.animO); } }
         r.lookTarget = p.eye || null; // (turned to something the street has seen: a car taken, taken.js)
         r.animate(dtNow, pace, how, tNow);
+        if (how === 'ground' && r.soles) r.soles(); // (the soles on the floor the walker stands on: rig.soles)
         return;
       }
       p.wave = false; p.whole = false;

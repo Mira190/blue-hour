@@ -832,6 +832,21 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     if (sw.err) console.log(`(phase sweep ${name}: ${sw.err})`);
     for (const line of require('./phase_sweep').say(sw)) { errors.push(line); console.log(line); }
     if (process.env.SWEEP_SAY) console.log(`  phase sweep ${name}: you [phase, lowest sole over the drawn ground, over the grid's floor] ${JSON.stringify(sw.you || [])}`);
+    // (and the ground you crossed in the approach before it, each point stood on and the walk swept there: phase_sweep.js walked)
+    if (s.phase === 'stop' && !seen.has(`walked-${s.fi}`)) { seen.add(`walked-${s.fi}`);
+      const wk = await require('./phase_sweep').walked(p, `frame ${s.fi + 1} approach, walked`).catch(e => ({ err: String(e).slice(0, 160), cases: [] }));
+      if (wk.err) console.log(`(phase sweep walked ${name}: ${wk.err})`);
+      for (const line of require('./phase_sweep').say(wk)) { errors.push(line); console.log(line); }
+      if (process.env.SWEEP_SAY) console.log(`  phase sweep walked: ${wk.pts} points`);
+    }
+    // (and the hero level's walkable ground, once, at frame 1's first Stop, in budget1 alone (or SWEEP_GROUND=1): every metre
+    // within 60 m, your idle and your walk, the game's own plant: a play places you more than it walks you; phase_sweep.js ground)
+    const groundHere = (process.env.BUDGET && !process.env.FROM) || process.env.SWEEP_GROUND; // (budget1: the parts from the title)
+    if (s.phase === 'stop' && groundHere && !seen.has(`ground-${s.fi}`)) { seen.add(`ground-${s.fi}`); // (at each frame's first Stop: the drawn ground near you is the fine level's only where it has come in, and what had not come in by frame 1 was swept as the coarse ground)
+      const gr = await require('./phase_sweep').ground(p, `the ground within 60 m at frame ${s.fi + 1}'s Stop`).catch(e => ({ err: String(e).slice(0, 160), cases: [] }));
+      if (gr.err) console.log(`(phase sweep ground: ${gr.err})`);
+      for (const line of require('./phase_sweep').say(gr)) { errors.push(line); console.log(line); }
+      console.log(`  phase sweep ground: ${gr.pts} points of the walking grid, ${gr.phases} phases of your idle and your walk, two headings, ${gr.ms} ms`); }
   };
   const mark = async (s, name) => { const k = `${s.fi}-${name}`; if (seen.has(k)) return; seen.add(k); console.log(k, JSON.stringify(s)); await p.waitForTimeout(MARKWAIT); await snap(`${s.fi + 1}-${name}`);
     // (the guide beside you in a Stop: once met in the first Stop he walks in every one, ahead of you to whoever is still
