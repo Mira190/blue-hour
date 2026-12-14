@@ -19,6 +19,7 @@ function el(id, cls = '', box = null, cs = {}) {
     set innerHTML(v) { this._html = v; }, set className(v) { this._cls = v; },
   };
   e.classList.contains = c => e.classList.has(c);
+  e.matches = sel => sel.split(',').some(s => (s = s.trim()).startsWith('.') ? s.slice(1).split('.').every(c => e.classList.has(c)) : matches(e, s)); // (as the page's, for drawn(): '.on')
   return e;
 }
 // (a selector of the kinds hud.js asks: '#id' or '#id.class', comma-separated)
@@ -45,6 +46,7 @@ for (const [name, goal, want] of [
   ['the goal drawn with no class', goalAt('', 140), '140px'],
   ['the goal hidden', goalAt('on', 182, { visibility: 'hidden' }), null],
   ['the goal faded out', goalAt('again', 182, { opacity: '0' }), null],
+  ['the goal fading in (.on, opacity 0)', goalAt('on again', 182, { opacity: '0' }), '182px'],
   ['the goal not displayed', goalAt('on', 182, { display: 'none' }), null],
 ]) {
   const got = place(goal, null);
