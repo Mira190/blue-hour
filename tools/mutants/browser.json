@@ -2064,7 +2064,7 @@
   "serve": true,
   "timeout": 600,
   "run": "xvfb-run -a node tools/lane_unit.js",
-  "expect": "meets the corner",
+  "expect": "the notice put",
   "edits": [
    {
     "file": "web/game/story.css",
@@ -2087,6 +2087,23 @@
     "file": "web/game/places.js",
     "old": "if (OEEdges.meets) { const y = OEEdges.meets(",
     "new": "if (false) { const y = OEEdges.meets("
+   }
+  ]
+ },
+ {
+  "name": "walk.lane_screen",
+  "check": "walk",
+  "part": "walk2",
+  "why": "a notice placed against a list of the known things only, not whatever the screen shows: the calico's errand slip (FOR THE KOBAN'S NIGHT OFFICER) under \"She sniffs your fingers\" at 360 (walk2, run 49341909232)",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/lane_unit.js",
+  "expect": "the notice put",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "const things = (window.OEEdges && OEEdges.screen ? OEEdges.screen(st, box) : [])",
+    "new": "const things = (window.OEEdges && OEEdges.screen ? OEEdges.screen(st, box).filter(o => o.el.closest('#g-walk-where')) : [])"
    }
   ]
  },
