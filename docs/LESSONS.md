@@ -383,3 +383,23 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   named outside a comment in `tools/check.sh` or a workflow), or is listed in `tools/unrun.json` with its kind (probe,
   manual, wiring, unwired) and why. A listed one that a target reaches fails too, so the list stays true; the unwired
   are named on every run.
+
+### L45 A bake replaces a function's value, not its effects
+- **Cause:** a step of the set-up was baked by keeping what it returned and skipping the call on a page read from the
+  bake. A step that also writes into what it was handed, or into the state of the module it belongs to, left those
+  writes undone there, and a compare of the baked values against the computed ones could not see it: the values were
+  alike.
+- **Bit:** twice in December 2026. The walking model's landmark cells (phone-title): `nav.js` landmarkCells also files
+  the triangles each fine tile is built from, and a page from the bake had no wall at the Hachiko gate's card machine and
+  no ceiling in the Scramble's passage (ride1 and ride3 on the runners; reverted). And the decks (bake-guard, since the
+  set-up's bake began): `decks.js` plan lays every footway and road on what it crosses and writes the result into
+  `G.paths` (each line's heights, its loose ends cut back, the points put in over a surface, its off-the-ground flags
+  `o.d`); the bake kept the runs and pieces, so on every page read from it the people walked and the cars drove on the
+  lines as mapped, under and over the decks drawn.
+- **Enforced by:** `tools/bake_setup.js --compare` holds the bake to the state a page makes, not only to its values:
+  the page computing the set-up and a page read from its bake each report the walking model (`nav.sig`: boxes, fine
+  tiles, triangles) and the set-up's outputs (`__setupSig`: every footway and road with its flags, the walking, road
+  and crowd nets laid on them, the roads' fit and lanes, the people's places), and any difference fails. Counterexamples
+  `mem.bake_side` (landmarkCells baked again without its triangles) and `mem.bake_decks` (the decks' lines not put
+  back). A step is baked only with every write it makes carried in the bake and put back where it was made; one that
+  only fills a memo of a pure function (nav's roof and tile memos, the crowd's shut lines) needs nothing carried.

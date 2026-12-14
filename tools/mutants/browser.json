@@ -1606,5 +1606,21 @@
   "timeout": 2400,
   "run": "for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do cp $f $f.mut; done; xvfb-run -a node tools/bake_setup.js >/dev/null 2>&1; xvfb-run -a node tools/bake_setup.js --compare; s=$?; for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do mv $f.mut $f; done; exit $s",
   "expect": "the walking model from the bake is not the one computed"
+ },
+ {
+  "name": "mem.bake_decks",
+  "check": "mem",
+  "why": "the decks baked as their runs and pieces alone, without what decks.js plan writes into the lines it lays (each footway's and road's heights, its cut ends, the points put in over a surface, its off-the-ground flags): a page read from the bake walked and drove on the lines as mapped (bake-guard, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "  if (BK && BK.decks && BK.decks.lines) lineKinds.forEach(",
+    "new": "  if (false) lineKinds.forEach("
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do cp $f $f.mut; done; xvfb-run -a node tools/bake_setup.js >/dev/null 2>&1; xvfb-run -a node tools/bake_setup.js --compare; s=$?; for f in web/data/shibuya/setup.bin web/data/shibuya/d/setup.bin tools/bakes/shibuya.json; do mv $f.mut $f; done; exit $s",
+  "expect": "the set-up's foot from the bake is not the one computed"
  }
 ]

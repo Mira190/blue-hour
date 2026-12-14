@@ -68,11 +68,11 @@ async function load(b, k, q = '1') { // (q: 1 the page computing its set-up and 
   // log line's time against the first frame's mark)
   await p.addInitScript(() => { const ci = console.info; console.info = function (...a) { if (typeof a[0] === 'string' && a[0].startsWith('routes:')) window.__routesAt = performance.now(); return ci.apply(this, a); }; });
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?bake=${q}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
-  if (q === 'sig') { await p.waitForFunction(() => window.__navSig, null, { timeout: 1500000, polling: 500 }); const nav = await p.evaluate(() => window.__navSig); await ctx.close(); return { nav }; }
+  if (q === 'sig') { await p.waitForFunction(() => window.__navSig && window.__setupSig, null, { timeout: 1500000, polling: 500 }); const sig = await p.evaluate(() => ({ nav: window.__navSig, setup: window.__setupSig })); await ctx.close(); return sig; }
   await p.waitForFunction(() => window.__bake && window.__bake.done, null, { timeout: 1500000, polling: 500 });
   const ran = cdp ? (await cdp.send('Profiler.takePreciseCoverage')).result : null;
   if (k.order) await p.waitForFunction(() => window.__routesAt, null, { timeout: 300000, polling: 500 }).catch(() => {});
-  const out = await p.evaluate(() => { const f = performance.getEntriesByName('oe:frame', 'mark').pop(); return { v: window.__bake.v, ms: window.__bake.ms, packs: window.__bake.packs, frameAt: f ? f.startTime : null, routesAt: window.__routesAt || null, nav: window.__navSig || null }; });
+  const out = await p.evaluate(() => { const f = performance.getEntriesByName('oe:frame', 'mark').pop(); return { v: window.__bake.v, ms: window.__bake.ms, packs: window.__bake.packs, frameAt: f ? f.startTime : null, routesAt: window.__routesAt || null, nav: window.__navSig || null, setup: window.__setupSig || null }; });
   await ctx.close();
   if (ran) out.code = codeOf(ran);
   return out;
@@ -159,6 +159,7 @@ async function serve() {
       // from the bake without the landmarks' fine cells, December 2026)
       const fromBake = await load(b, k, 'sig');
       if (JSON.stringify(fromBake.nav) !== JSON.stringify(got.nav)) d.push(`the walking model from the bake is not the one computed: ${JSON.stringify(fromBake.nav)} against ${JSON.stringify(got.nav)}`);
+      for (const key of new Set([...Object.keys(got.setup || {}), ...Object.keys(fromBake.setup || {})])) if (JSON.stringify((fromBake.setup || {})[key]) !== JSON.stringify((got.setup || {})[key])) d.push(`the set-up's ${key} from the bake is not the one computed: ${JSON.stringify((fromBake.setup || {})[key])} against ${JSON.stringify((got.setup || {})[key])}`);
       console.log(d.length ? `FAIL bake    ${k.name}: the set-up's output changed: rebake with \`node tools/bake_setup.js\`\n  ${d.join('\n  ')}` : `ok   bake     ${k.name}: the bake is what the page computes (it computed it in ${Math.round(got.ms)} ms)`);
       if (d.length) bad++;
       continue;

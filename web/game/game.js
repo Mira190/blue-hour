@@ -253,7 +253,7 @@ window.OpenEarthGame = async function game(cityId) {
   // takes), read from setup.bin beside the packs instead of computed, 1.6 s of the M3's set-up. Taken only when it is of this
   // BAKE_V (bumped when what the set-up means by them changes); tools/check.sh fails on a bake stale against the packs, and
   // compares one with the page computing. ?bake=1: computed, and put on window.__bake (the tool's), ?bake=off: computed
-  const BAKE_V = 5, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
+  const BAKE_V = 6, bakeQ = new URLSearchParams(location.search).get('bake'), bakeOut = bakeQ === '1' ? (window.__bake = { v: {}, ms: 0, done: false, packs: D.PACKS }) : null;
   const bakeP = bakeQ === '1' || bakeQ === 'off' || typeof DecompressionStream === 'undefined' ? Promise.resolve(null)
     : fetch(D.PACKS + 'setup.bin').then(r => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then(b => (b && b.bake === BAKE_V && b.v ? b.v : null), () => null);
   let bakeMs = 0;
@@ -1196,6 +1196,15 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const FI = vlib && vlib.ferryInfo, fstyle = G.ferry_style || {};
   const boatTop = (FI ? FI.upper_deck_m * (fstyle.length_m ? fstyle.length_m / FI.length_m : 1) : 4.2) + 2.2;
   BK = await bakeP;
+  // (decks.js plan lays every footway and road on what it crosses: each line's heights, its ends cut back, points put in
+  // over a surface, and its off-the-ground flags o.d are written into G.paths. The bake carries those lines as plan left
+  // them, or a page read from the bake walked and drove on the lines as mapped: docs/LESSONS.md L45)
+  const lineKinds = ['foot', 'road'], linesIn = bakeOut && !(BK && BK.decks) ? lineKinds.map(kd => G.paths[kd].map(o => Array.from(o.p))) : null;
+  if (BK && BK.decks && BK.decks.lines) lineKinds.forEach((kd, j) => BK.decks.lines[j].forEach((e, i) => {
+    if (!e) return; const o = G.paths[kd][i], [lp, ones] = e;
+    if (lp) o.p = Array.isArray(o.p) ? lp : Int32Array.from(lp);
+    if (ones) { o.d = new Uint8Array(Math.max(0, o.p.length / 3 - 1)); for (const k of ones) o.d[k] = 1; }
+  }));
   const tDeck = performance.now(), deckPlan = BK && BK.decks ? BK.decks : OEDecks.plan(G.paths, nav, FRAME, { boats: (G.ferries || []).flatMap(f => (f.legs || []).map(l => l.path)), clear: boatTop, tracks: ((G.trains && G.trains.tracks) || []).map(t => t.p) });
   // (each piece with the parapets the mesh draws on it, left and right: what your car meets, nav.pushDeck)
   // (matched by their ends: the baked pieces carry no line of their own)
@@ -1222,7 +1231,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         if (Math.hypot(c.x - ax - bx * u, c.y - ay - by * u) < r) return true; } return false; };
     for (const r of deckPlan.runs) if (r.cols) r.cols = r.cols.filter(c => !G.trains.tracks.some(t => near(c, t)));
   }
-  bakeMs += performance.now() - tDeck; if (bakeOut) bakeOut.v.decks = plainOf({ runs: deckPlan.runs, segs: deckPlan.segs });
+  bakeMs += performance.now() - tDeck; if (bakeOut) bakeOut.v.decks = plainOf({ runs: deckPlan.runs, segs: deckPlan.segs, lines: linesIn ? lineKinds.map((kd, j) => G.paths[kd].map((o, i) => {
+    const was = linesIn[j][i], same = was.length === o.p.length && was.every((v, k) => v === o.p[k]), ones = o.d ? [...o.d.keys()].filter(k => o.d[k]) : null;
+    return same && !o.d ? 0 : [same ? null : Array.from(o.p), ones]; })) : BK.decks.lines });
   world.add(OEDecks.mesh(deckPlan.runs, OEWorld.lin));
   // under the decks drawn over the water, the photograph of the same bridge or expressway lies on the bottom
   // and showed through the water as a road on the riverbed (Tokyo's Nihonbashi under the Shuto, issue 65):
@@ -1889,6 +1900,19 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // there, 0.7 s of a phone's build, tools/warm_profile.js. In order, each clear of those placed before it; the posts the
   // ones before put up are inside the 1.2 m that clear keeps from them already, so the spots alone are the same)
   const homes = bakeIn('npcs', () => { const put = []; return G.npcs.map(n => { const p = (n.sit || n.stand) && n.at[2] != null ? { x: n.at[0], y: n.at[1], z: n.at[2] } : npcSpot(n, n.at, null, put); put.push({ x: p.x, y: p.y }); return [p.x, p.y, p.z]; }); });
+  // the set-up as a page made it, whatever it was read from: every line walked and driven, the nets laid on them, the fitted
+  // roads and the people's places (tools/bake_setup.js --compare: a page read from the bake must come to the same; a bake
+  // replaces a step's value, and this is where a step's other writes show, docs/LESSONS.md L45)
+  if (bakeOut || bakeQ === 'sig') {
+    const hashOf = (x, h = 2166136261) => { const num = v => { h = Math.imul(h ^ (Math.round(v * 1000) | 0), 16777619) >>> 0; };
+      const walk = v => { if (v == null) num(-7); else if (typeof v === 'number' || typeof v === 'boolean') num(+v); else if (typeof v === 'string') { for (let i = 0; i < v.length; i++) num(v.charCodeAt(i)); }
+        else if (ArrayBuffer.isView(v) || Array.isArray(v)) { num(v.length); for (let i = 0; i < v.length; i++) walk(v[i]); }
+        else if (typeof v === 'object') for (const k of Object.keys(v).sort()) { walk(k); walk(v[k]); } };
+      walk(x); return h; };
+    const lines = net => ({ n: net.L.length, h: hashOf(net.L.map(l => [l.pts, l.deck, l.lanes || 0])) });
+    window.__setupSig = { foot: hashOf(G.paths.foot.map(o => [o.p, o.d || null])), road: hashOf(G.paths.road.map(o => [o.p, o.d || null])),
+      footNet: lines(footNet), roadNet: lines(roadNet), crowdNet: lines(crowdNet), fit: roadNet.fit ? hashOf(roadNet.fit) : 0, homes: hashOf(homes) };
+  }
   if (bakeOut) { bakeOut.ms = bakeMs; bakeOut.done = true; }
   for (const [ni, n] of G.npcs.entries()) {
     const rig = awaited(n.look) ? pendingRig() : makeRig(npcLook(n));
