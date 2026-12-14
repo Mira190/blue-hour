@@ -360,6 +360,8 @@ else
       web/astc.js|web/astc-worker.js|tools/astc_check.js|web/bc7.js|tools/bc_check.py|tools/bc_encode.js) static=1; add astc launch mem ;;
       # (what hangs in the stopped air, never filling a camera's frame however near it comes: tools/stop_near.js)
       web/game/stopfx.js|tools/stop_near.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
+      # (a far tower's night: a lit body banded by floor, tools/far_bands.js; the page's own checks besides)
+      web/farcity.js|tools/far_bands.js) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       # (the trains' saloons lit after dark against their cars' steel: tools/saloon_window.sh, a few minutes of a runner's)
       web/game/trains.js|tools/saloon_window.sh|tools/saloon_window.js|tools/saloon_halt.js|tools/views/shibuya-saloon.json) static=1; [ "${f#web}" != "$f" ] && page; add look ;;
       web/game/people.js|web/game/lineup.html|tools/hold_check.js|tools/hold_depth.js) static=1; [ "${f#tools}" = "$f" ] && page; add hold ;;   # (the arms out of the body over the clips)
@@ -1248,6 +1250,12 @@ run_look() {   # the models, pictures and sounds changed, loaded as the page loa
   for sz in 390x844 1440x900; do
     if timeout 300 $X node tools/stop_near.js $sz >"$OUT/stop_near_$sz.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/stop_near_$sz.log" | sed 's/^ok   //')"
     else echo "FAIL look   $(grep '^FAIL' "$OUT/stop_near_$sz.log" | head -1 | cut -c1-200)   (see $OUT/stop_near_$sz.log)"; fi
+  done
+  # (and a far tower at night a lit body banded by floor, never a checkerboard of pixel squares, from the helicopter's
+  # height on a desktop and a phone: every far tower read as one grey-blue mosaic, December 2026; issue 281; seconds)
+  for sz in 1440x900 390x844; do
+    if timeout 300 $X node tools/far_bands.js $sz >"$OUT/far_bands_$sz.log" 2>&1; then echo "ok   look   $(tail -1 "$OUT/far_bands_$sz.log" | sed 's/^ok   //')"
+    else echo "FAIL look   $(grep '^FAIL' "$OUT/far_bands_$sz.log" | head -1 | cut -c1-200)   (see $OUT/far_bands_$sz.log)"; fi
   done
   # (and the trains' saloons after dark, the brightest thing on a car's side: at least 1.5 times its steel under the
   # platform's lights, on a desktop and a phone. At an exposure of 0.62 they had come down to the steel's grey and a standing
