@@ -242,6 +242,18 @@
   ]
  },
  {
+  "name": "static.glsync_ledger",
+  "check": "static/glsync",
+  "why": "telemetry's ledger of waiting calls without getParameter and isEnabled: the shader gate's scissor read, 2.2 s in 15 on SKY's roof on a phone, never named on a player's device (docs/LESSONS.md L46)",
+  "edits": [
+   {
+    "file": "web/telemetry.js",
+    "old": "      'getParameter', 'isEnabled', 'getFramebufferAttachmentParameter', 'getRenderbufferParameter', 'getTexParameter'])",
+    "new": "      'getFramebufferAttachmentParameter', 'getRenderbufferParameter', 'getTexParameter'])"
+   }
+  ]
+ },
+ {
   "name": "static.glsync",
   "check": "static/glsync",
   "why": "the shader gate's predraw reading the scissor box and its test back from GL for every part it draws beforehand: each read waits for the GPU process, 2.2 s in 15 on SKY's roof as the helicopter came in on a phone (December 2026)",
