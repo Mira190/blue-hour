@@ -93,7 +93,7 @@ const WINDOW = 60, RED_MAX = 240, BOX_S = 10;
       bus.ex = e; bus.plan = e.steps.slice(1); bus.nx = e.steps[0]; if (!CARS) bus.bl = k; // (on its line, which takes it by e and x)
       let t = 0, redS = 0, done = null, boxNow = 0, boxMax = 0, why = '', lnAt = null, lost = '';
       const trail = [a.line];
-      let wayAt = null; // (when it held its way across the far junction by its turn, from a lane the turn goes from)
+      let wayAt = null, px = bus.x, py = bus.y; // (when it held its way across the far junction by its turn, from a lane the turn goes from)
       const target = x.m.line, outDir = x.m.end === 0 ? 1 : -1;
       for (; t < WINDOW + redS && t < WINDOW + RED_MAX && done == null; t += 0.25) {
         g.advance(0.25);
@@ -101,11 +101,14 @@ const WINDOW = 60, RED_MAX = 240, BOX_S = 10;
         const l1 = JN.light(a, e), l2 = JN.light(a2, x);
         if ((l1 && l1 !== 'g' && bus.line === a.line) || (l2 && l2 !== 'g' && bus.line !== a.line)) redS += 0.25;
         if (wayAt == null && bus.line === e.m.line && bus.mv && bus.mv.a === a2 && x.lanes.includes(bus.ln || 0)) wayAt = t;
-        if (bus.line < 0 || Math.hypot(bus.x - j.x, bus.y - j.y) > 400) { lost = 'taken off the street'; if (wayAt != null) done = wayAt; break; } // (held in the queue past the far junction, out of view, the traffic's rule takes it off: its lane change was made)
+        // (taken off and put back elsewhere in the one step, as the traffic's rule for one held out of view does: a jump, never
+        // a way taken; read as one, the bus held at 447's line by someone on its crossing, its lane change made, failed on a runner)
+        const jumped = Math.hypot(bus.x - px, bus.y - py) > 25; px = bus.x; py = bus.y;
+        if (bus.line < 0 || jumped || Math.hypot(bus.x - j.x, bus.y - j.y) > 400) { lost = 'taken off the street'; if (wayAt != null) done = wayAt; break; } // (held in the queue past the far junction, out of view, the traffic's rule takes it off: its lane change was made)
         if (bus.line === e.m.line && lnAt == null && Math.abs((e.m.end === 0 ? bus.s : L[e.m.line].len - bus.s) - JN.reach(e)) < 3) lnAt = bus.ln || 0;
         boxNow = bus.mv && bus.v < 0.3 && JN.inner(bus.line) ? boxNow + 0.25 : 0; boxMax = Math.max(boxMax, boxNow);
         why = bus.why || '';
-        if (window.__blcLog && t % 2 < 0.25) window.__blcLog.push(`${j.id} t ${t} line ${bus.line} s ${bus.s.toFixed(1)} v ${bus.v.toFixed(1)} ln ${bus.ln} why ${bus.why} dwell ${bus.dwell} stopAt ${bus.stopAt ?? ''} mv ${bus.mv ? bus.mv.j.id : ''} ex ${bus.ex ? bus.ex.m.line : ''} x2 ${bus.x.toFixed(0)},${bus.y.toFixed(0)} near ${cars.live.filter(o => o !== bus && o.line >= 0 && Math.hypot(o.x - bus.x, o.y - bus.y) < 30).map(o => `[${o.line} s${o.s.toFixed(0)} ln${o.ln} v${o.v.toFixed(1)} ${o.why} mv${o.mv ? o.mv.j.id : ''}${o.bus ? ' bus' : ''}]`).join(' ')}`);
+        if (window.__blcLog && t % 2 < 0.25) window.__blcLog.push(`${j.id} t ${t} line ${bus.line} s ${bus.s.toFixed(1)} v ${bus.v.toFixed(1)} ln ${bus.ln} why ${bus.why} dwell ${bus.dwell} stopAt ${bus.stopAt ?? ''} mv ${bus.mv ? bus.mv.j.id : ''} ex ${bus.ex ? bus.ex.m.line : ''} x2 ${bus.x.toFixed(0)},${bus.y.toFixed(0)} heldBy ${bus.heldBy || ''}${bus.why === 'held' && bus.front ? ` [${bus.front.line} s${bus.front.s.toFixed(1)} ln${bus.front.ln} v${bus.front.v.toFixed(1)} ${bus.front.why} mv${bus.front.mv ? bus.front.mv.j.id : ''} at ${(bus.front.x - bus.x).toFixed(1)},${(bus.front.y - bus.y).toFixed(1)}${bus.front.bus ? ' bus' : ''}]` : ''} near ${cars.live.filter(o => o !== bus && o.line >= 0 && Math.hypot(o.x - bus.x, o.y - bus.y) < 30).map(o => `[${o.line} s${o.s.toFixed(0)} ln${o.ln} v${o.v.toFixed(1)} ${o.why} mv${o.mv ? o.mv.j.id : ''}${o.bus ? ' bus' : ''}]`).join(' ')}`);
         if (bus.line === target && Math.sign(bus.dir) === outDir) done = t;
         else if (bus.line !== a.line && bus.line !== e.m.line && !JN.inner(bus.line) && bus.line !== target) { lost = `went another way, onto ${bus.line}`; if (CARS && trail.includes(e.m.line)) { done = t; lost = `through by another way, onto ${bus.line}`; } break; } // (a car, not bound to a line, may take another way from its lane, as a driver does)
       }
