@@ -84,9 +84,10 @@ window.OEVisitors = (function () {
     function update(dt, t, eye, walking) {
       for (const G of groups) {
         const g = G.g, d = Math.hypot(Math.max(0, Math.hypot(eye.x - g.at[0], eye.y - g.at[1]) - 6), (eye.z ?? g.at[2]) - g.at[2]);
-        const want = (!g.walk || walking) && d < (G.on ? G.r + 15 : G.r) && (!g.hours || !minute || openAt(hours && hours[g.hours], minute())); // (15 m of slack, so that one at the edge does not come and go; and the place open)
-        G.on = want;
-        if (!want) { for (const v of G.people) if (v.rig) show(v, false); continue; }
+        const want = (!g.walk || walking) && d < (G.on ? G.r + 15 : G.r); // (15 m of slack, so that one at the edge does not come and go)
+        const open = !g.hours || !minute || openAt(hours && hours[g.hours], minute()); // (and the place open: its people there only while it is, game.hours)
+        G.on = want && open;
+        if (!G.on) { for (const v of G.people) if (v.rig) show(v, false); continue; }
         let made = false;
         const used = new Set(G.people.filter(v => v.rig).map(v => v.rig.character));
         for (const v of G.people) {

@@ -977,7 +977,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const g = window.__game, pl = g.player, out = [];
     for (const L of g.lifts || []) for (let i = 0; i < L.stops.length; i++) {
       const j = (i + 1) % L.stops.length, a = L.stops[i].at, b = L.stops[j].at;
-      [pl.x, pl.y, pl.z] = a; pl.mode = 'foot'; g.advance(0.3);
+      // (walked out of the stop and back to it first, as a player does: a stop a ride has just set you down at offers no ride
+      // back until you have walked out of it once, seats.js liftStop, the owner's rule of November 2026. Stood on it straight
+      // after the ride up, SHIBUYA SKY 46F read as not offered, the free game's check, issue 328)
+      [pl.x, pl.y, pl.z] = [a[0] + 5, a[1], a[2]]; pl.mode = 'foot'; g.advance(0.3); if (g.currentAction) g.currentAction(); // (asked out there: the stop let go of)
+      [pl.x, pl.y, pl.z] = a; g.advance(0.3);
       const act = g.currentAction && g.currentAction(), offered = !!(act && (L.verb ? (act.text || '').startsWith(L.verb) : /lift/i.test(act.text || ''))); // (a flight of stairs: its own verb)
       g.rideLift(L, i, j);
       // a lift ridden in its car (lifts[].car, Queenstown's): through the ride the player stands in the car's
@@ -1002,6 +1006,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   for (const r of liftRides) check(r.offered && r.dz < 0.6 && r.d < 3 && r.walk, `the ${r.name} from ${r.from} to ${r.to} (offered at its door: ${r.offered}; ends ${r.d.toFixed(1)} m from the stop, ${r.dz.toFixed(2)} m off its level, on ${r.floor}${r.walk ? '' : ', not walkable'})`);
   for (const r of liftRides.filter(q => q.car)) check(r.rideFrames > 4 && r.off < 0.6 && r.floorOff < 0.1 && r.carAt < 0.05 && r.shut && r.mode === 'foot', `the ${r.name}'s car rides from ${r.from} to ${r.to} with you in it (${r.rideFrames} frames under way, at most ${r.off.toFixed(2)} m off its middle and ${r.floorOff.toFixed(2)} m off its floor; the car ${r.carAt.toFixed(2)} m from the far floor, doors ${r.shut ? 'shut' : 'open'}, ${r.mode})`);
+  if (process.env.UNTIL === 'lifts') { await advances(); await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=lifts: the steps up to the lifts ridden both ways, to iterate on them)
 
   // the escalators (surfaces with moving_ms: SHIBUYA SKY's, up the north edge and down the west): stand still on
   // the foot of its moving stretch and it carries you, up or down, to its far end, where you can stand

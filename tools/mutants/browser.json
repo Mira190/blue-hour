@@ -1604,13 +1604,29 @@
   "edits": [
    {
     "file": "web/game/visitors.js",
-    "old": " && (!g.hours || !minute || openAt(hours && hours[g.hours], minute()));",
-    "new": ";"
+    "old": "        const open = !g.hours || !minute || openAt(hours && hours[g.hours], minute());",
+    "new": "        const open = true;"
    }
   ],
   "serve": true,
   "timeout": 900,
   "run": "RATE=1 xvfb-run -a node tools/sky_busy.js 960x600",
   "expect": "FAIL after the deck closes"
+ },
+ {
+  "name": "game.lift_back",
+  "check": "game",
+  "why": "a stop a ride set you down at never lets go of you: walked out of it and back, SHIBUYA SKY's lift is not offered at its door again (seats.js liftStop)",
+  "edits": [
+   {
+    "file": "web/game/seats.js",
+    "old": "if (g.liftLeft && g.liftLeft.l === l && g.liftLeft.i === i) { if (at) continue; g.liftLeft = null; }",
+    "new": "if (g.liftLeft && g.liftLeft.l === l && g.liftLeft.i === i) continue;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1800,
+  "run": "UNTIL=lifts xvfb-run -a node tools/game_check.js shibuya /tmp/mutant-game",
+  "expect": "SHIBUYA SKY 46F.*offered at its door: false"
  }
 ]
