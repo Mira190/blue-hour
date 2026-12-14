@@ -367,7 +367,8 @@ window.OEHero = (function () {
         const cv = document.createElement('canvas');
         cv.width = w; cv.height = h;
         cv.getContext('2d').drawImage(img, 0, 0, w, h);
-        tex.onUpdate = () => { cv.width = cv.height = 1; tex.onUpdate = null; };
+        // (kept: the picture it was drawn from is closed below, so nothing could draw it again once a lost context is back; a
+        // browser with no createImageBitmap only, glcare.js letGo)
         out = cv;
       } catch (e) { console.warn('hero texture:', e); }
       fin(out);

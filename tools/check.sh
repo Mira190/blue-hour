@@ -40,6 +40,8 @@
 #           - the far crowd's copy of the cast (pipeline/crowd_cast.py --check);
 #           - every shared model meshopt-compressed and its parts up to date (pipeline/meshopt_glb.mjs, meshopt.py split);
 #           - nothing that sounds made off the audio thread, outside the one place each is allowed (tools/audio_thread_check.py);
+#           - a texture's picture let go once it is sent only through glcare.js letGo, which makes it again on a restored
+#             context (tools/release_check.py);
 #           - no skin read on the CPU through a stale bindMatrixInverse (tools/skin_fresh_check.py);
 #           - every sky-light map made by the world's generator, whose blur target is let go (tools/pmrem_check.py);
 #           - no place the story sends the player to stand inside one of its people or its things (tools/standpoints.py);
@@ -1579,6 +1581,7 @@ rm -rf "$OUT/keep"
     st stopgap stop_gap - '^FAIL|Error' python3 tools/stop_gap_check.py
     st paint traced_paint - '^FAIL|Error' python3 tools/traced_paint_check.py
     st audio audio_thread - '^FAIL' python3 tools/audio_thread_check.py
+    st release release - '^FAIL' python3 tools/release_check.py
     st skin skin_fresh - '^FAIL' python3 tools/skin_fresh_check.py
     st pmrem pmrem - '^FAIL' python3 tools/pmrem_check.py
     st audio score_files - '^FAIL' node tools/score_files.js --check

@@ -493,26 +493,16 @@ window.OEBuildings = (function () {
 
     // ------------------------------------------------------------ the aerial photo for flat roofs
     // (letGo: on a phone the canvas the photo is put together on goes once the last tile is on it and the GPU has it)
-    const photoShow = tex => {
+    const photo = photoOK ? loadPhoto(scene, renderer, pictures, tex => {
       U.uPhoto.value = tex;
       U.uPhotoOn.value = 1;
-    }, photoBlank = U.uPhoto.value;
-    const photo = photoOK ? loadPhoto(scene, renderer, pictures, photoShow, !!cells) : Promise.resolve();
-    // a lost context restored: three.js sends each texture again from its picture, and the photo's canvas, let go once the
-    // GPU had it, has none (INVALID_VALUE, the roofs without their photo: issue 328 item 16). The roofs go without it for
-    // the moment (sent nothing) and it is put together again from the tiles (world.js restoreGPU asks, before the next frame)
-    const photoRestore = () => {
-      const t = U.uPhoto.value, im = t && t.image;
-      if (!photoOK || !t || t === photoBlank || !im || (im.width > 0 && im.height > 0) || t.isCompressedTexture) return null;
-      U.uPhoto.value = photoBlank; U.uPhotoOn.value = 0; t.dispose();
-      return loadPhoto(scene, renderer, pictures, photoShow, !!cells);
-    };
+    }, !!cells) : Promise.resolve();
 
     // for tools and tests (tools/city_shot.js prints it)
     window.__buildings = { vertices: stream ? stream.vertices : geometry.attributes.position.count, triangles: stream ? stream.triangles : geometry.index.count / 3, props: PR.length,
       roofs: (B.r || []).length, build_ms: Math.round(performance.now() - t0), stream };
     for (const o of props.children.slice()) cellInstances(o);
-    return { mesh, geometry, material, props, styles: STYLES, stream, photo, photoRestore };
+    return { mesh, geometry, material, props, styles: STYLES, stream, photo };
   }
 
   // the ground tiles drawn into one canvas (at most 4096 px a side) for flat roofs: from world.js's ground
@@ -527,6 +517,7 @@ window.OEBuildings = (function () {
     const g = cv.getContext('2d');
     const dir = `data/${scene.city.id}/`;
     const draw = (t, im) => { if (im) g.drawImage(im, (t.x0 - fr.x[0]) * k, (fr.y[1] - t.y1) * k, (t.x1 - t.x0) * k, (t.y1 - t.y0) * k); return !!im; };
+    const W = cv.width, H = cv.height;
     let tex = null, stage = Promise.resolve();
     // (a phone, tex.js: each stage's picture in ASTC blocks, a quarter of the GPU's memory, the stage before let go
     // once the next is in; the canvas is read as it stands when the stage's turn comes)
@@ -559,11 +550,16 @@ window.OEBuildings = (function () {
     const draws = scene.ground.map((t, i) => lo.then(() => tiles[i]).then(im => draw(t, im))); // (each tile over the overview)
     const part = which => Promise.all(draws.filter((d, i) => which(i))).then(ok => ok.some(Boolean));
     const first = pics ? i => pics.first[i] : () => true;
+    // (put together again as it was, once a lost context is back and the canvas was let go: the overview and every tile,
+    // a tile a phone has let go of read once more from the browser's cache; glcare.js letGo)
+    const remake = () => { cv.width = W; cv.height = H;
+      const ov = pics && pics.overview ? pics.overview.then(im => draw(scene.ground_lo, im)) : Promise.resolve();
+      return ov.then(() => Promise.all(scene.ground.map((t, i) => (pics ? pics.tiles[i].then(im => im || pics.again(i)) : tiles[i]).then(im => draw(t, im))))); };
     // resolves when every tile that came is on the photo
     return Promise.all([lo, part(first)]).then(([low, any]) => {
       if (any || low) sent(); // (the overview, at least, if it came)
       return pics && pics.first.some(f => !f) ? part(i => !first(i)).then(more => { if (more) sent(); }) : null;
-    }).then(() => (packed ? stage.then(() => { if (letGo) cv.width = cv.height = 0; }) : (letGo && tex ? (tex.onUpdate = () => { tex.onUpdate = null; cv.width = cv.height = 0; }) : null))).catch(() => {});
+    }).then(() => (packed ? stage.then(() => { if (letGo) cv.width = cv.height = 0; }) : (letGo && tex ? OEGLCare.letGo(tex, () => { cv.width = cv.height = 0; }, () => remake()) : null))).catch(() => {});
   }
 
   // ------------------------------------------------------------ the facade and roof shader

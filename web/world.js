@@ -1072,28 +1072,33 @@ vec3 steepRock(vec3 c, float k) {
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       for (const c of regions) for (const [x, y] of c.ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       const res = 0.5, w = Math.ceil((x1 - x0) / res) + 2, h = Math.ceil((y1 - y0) / res) + 2;
-      const cv = document.createElement('canvas');
-      cv.width = w; cv.height = h;
-      const g = cv.getContext('2d');
-      g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff';
-      for (const c of regions) {
-        g.beginPath();
-        for (const r of [c.ring].concat(c.holes || [])) r.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo']((x - x0) / res + 1, (y1 - y) / res + 1));
-        g.fill('evenodd');
-      }
-      // (kept as one channel, a byte a texel, rows bottom up as the canvas texture's were, and as a bit a texel for near():
-      // the canvas's four bytes a texel, on the page and on the GPU, were 45 MB each in Tokyo, issue 406)
-      const rgba = g.getImageData(0, 0, w, h).data, one = new Uint8Array(w * h), bits = new Uint8Array((w * h + 7) >> 3);
-      for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
-        const v = rgba[4 * (r * w + c)];
-        one[(h - 1 - r) * w + c] = v;
-        if (v > 127) bits[(r * w + c) >> 3] |= 1 << ((r * w + c) & 7);
-      }
-      cv.width = cv.height = 1;
+      // (drawn by mask(), and drawn again by it where a phone let the bytes go once sent and a lost context is back: glcare.js letGo)
+      const mask = () => {
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const g = cv.getContext('2d');
+        g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff';
+        for (const c of regions) {
+          g.beginPath();
+          for (const r of [c.ring].concat(c.holes || [])) r.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo']((x - x0) / res + 1, (y1 - y) / res + 1));
+          g.fill('evenodd');
+        }
+        // (kept as one channel, a byte a texel, rows bottom up as the canvas texture's were, and as a bit a texel for near():
+        // the canvas's four bytes a texel, on the page and on the GPU, were 45 MB each in Tokyo, issue 406)
+        const rgba = g.getImageData(0, 0, w, h).data, one = new Uint8Array(w * h), bits = new Uint8Array((w * h + 7) >> 3);
+        for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+          const v = rgba[4 * (r * w + c)];
+          one[(h - 1 - r) * w + c] = v;
+          if (v > 127) bits[(r * w + c) >> 3] |= 1 << ((r * w + c) & 7);
+        }
+        cv.width = cv.height = 1;
+        return { one, bits };
+      };
+      const { one, bits } = mask();
       const tex = new THREE.DataTexture(one, w, h, THREE.RedFormat, THREE.UnsignedByteType);
       tex.unpackAlignment = 1; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.colorSpace = THREE.NoColorSpace;
       tex.needsUpdate = true;
-      if (LEAN && game) tex.onUpdate = () => { tex.onUpdate = null; tex.image.data = null; }; // (a phone: the mask is the GPU's alone once sent, 11 MB in Tokyo; near() reads the bits)
+      if (LEAN && game) OEGLCare.letGo(tex, t => { t.image.data = null; }, t => { t.image.data = mask().one; }); // (a phone: the mask is the GPU's alone once sent, 11 MB in Tokyo; near() reads the bits)
       // within a clip region, or a metre and a half from one (a landmark's own seawall runs along its edge)
       const near = (x, y) => {
         const c = Math.round((x - x0) / res + 1), r = Math.round((y1 - y) / res + 1);
@@ -1160,7 +1165,7 @@ vec3 steepRock(vec3 c, float k) {
     const QUAY = Q && { mask: { value: Q.maskTexture() }, dist: { value: shoreTex }, box: { value: new THREE.Vector4(...Q.box) },
       bed: { value: lin(((scene.water || {}).seawall || {}).bed || '#3a3b33') } }; // (the bottom's colour, as quayBed's)
     const HOLE = IN && IN.holeMask();
-    if (HOLE && LEAN) HOLE.tex.onUpdate = () => { HOLE.tex.onUpdate = null; HOLE.tex.image.data = null; }; // (a phone: the mask is the GPU's alone once sent, 2.9 MB in Shibuya)
+    if (HOLE && LEAN) OEGLCare.letGo(HOLE.tex, t => { t.image.data = null; }, t => { t.image.data = HOLE.bytes(); }); // (a phone: the mask is the GPU's alone once sent, 2.9 MB in Shibuya)
     if (HOLE) sendTex(renderer, HOLE.tex, { cls: 0 }); // (sent ahead, with the hero level: not by the draw that first shows a channel, issue 118)
     const clipGround = sh => {
       if (HOLE) { // over a walled channel the ground is cut away: its walls and bed are drawn instead (inland.js)
@@ -2351,7 +2356,8 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k));
       cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
       tex.image = cv; tex.needsUpdate = true;
-      tex.onUpdate = () => { cv.width = cv.height = 1; };
+      const W = cv.width, H = cv.height; // (the canvas let go once sent, and drawn again from the picture where a lost context is back: glcare.js letGo)
+      OEGLCare.letGo(tex, () => { cv.width = cv.height = 1; }, () => { cv.width = W; cv.height = H; cv.getContext('2d').drawImage(im, 0, 0, W, H); });
       return tex;
     };
     // an image the city's landmark_assets hook draws (signs, plaques, votive tablets), on texture coordinates 0..1
@@ -2745,31 +2751,35 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
       const cv = document.createElement('canvas');
       cv.width = W; cv.height = H;
       const g = cv.getContext('2d');
-      g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-      g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round';
-      let any = false;
-      const X = x => (x - x0) / res, Y = y => (y1 - y) / res;
-      for (const ring of (LM && LM.water_cover) || []) { // a deck the photograph shows wider than it is drawn (landmarks.json)
-        g.beginPath(); ring.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.closePath(); g.fill(); any = true;
-      }
-      for (let i = 0; i < coverBase.length; i += 7) {
-        const q = coverBase;
-        g.lineWidth = 2 * q[i + 6] / res;
-        g.beginPath(); g.moveTo(X(q[i]), Y(q[i + 1])); g.lineTo(X(q[i + 2]), Y(q[i + 3])); g.lineTo(X(q[i + 4]), Y(q[i + 5])); g.closePath();
-        g.fill(); g.stroke(); any = true;
-      }
-      for (const r of runs) {
-        const hi = Math.max(...r.pts.map(q => q[2]));
-        g.lineWidth = (r.w + 2 * Math.max(2.5, 0.25 * hi)) / res;
-        g.beginPath();
-        r.pts.forEach((q, k) => g[k ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1])));
-        g.stroke(); any = true;
-      }
-      if (!any) return;
-      g.filter = 'blur(2px)'; g.drawImage(cv, 0, 0); // a soft edge, not a cut line in the water
+      // (drawn by paint(), and drawn again by it where a phone has let the canvas go and a lost context is back: glcare.js letGo)
+      const paint = () => {
+        g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+        g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round';
+        let any = false;
+        const X = x => (x - x0) / res, Y = y => (y1 - y) / res;
+        for (const ring of (LM && LM.water_cover) || []) { // a deck the photograph shows wider than it is drawn (landmarks.json)
+          g.beginPath(); ring.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.closePath(); g.fill(); any = true;
+        }
+        for (let i = 0; i < coverBase.length; i += 7) {
+          const q = coverBase;
+          g.lineWidth = 2 * q[i + 6] / res;
+          g.beginPath(); g.moveTo(X(q[i]), Y(q[i + 1])); g.lineTo(X(q[i + 2]), Y(q[i + 3])); g.lineTo(X(q[i + 4]), Y(q[i + 5])); g.closePath();
+          g.fill(); g.stroke(); any = true;
+        }
+        for (const r of runs) {
+          const hi = Math.max(...r.pts.map(q => q[2]));
+          g.lineWidth = (r.w + 2 * Math.max(2.5, 0.25 * hi)) / res;
+          g.beginPath();
+          r.pts.forEach((q, k) => g[k ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1])));
+          g.stroke(); any = true;
+        }
+        if (any) { g.filter = 'blur(2px)'; g.drawImage(cv, 0, 0); g.filter = 'none'; } // a soft edge, not a cut line in the water
+        return any;
+      };
+      if (!paint()) return;
       const tex = new THREE.CanvasTexture(cv);
       tex.flipY = false; tex.generateMipmaps = false; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.colorSpace = THREE.NoColorSpace;
-      if (LEAN) tex.onUpdate = () => { tex.onUpdate = null; cv.width = cv.height = 0; }; // (a phone: the canvas goes once the GPU has the mask)
+      if (LEAN) OEGLCare.letGo(tex, () => { cv.width = cv.height = 0; }, () => { cv.width = W; cv.height = H; paint(); }); // (a phone: the canvas goes once the GPU has the mask)
       tex.format = THREE.RedFormat; // a mask the water reads one channel of: a byte a texel, not four
       if (sea.uniforms && sea.uniforms.uCover.value) sea.uniforms.uCover.value.dispose();
       sea.setCover(tex, x0, y1, x1 - x0, y1 - y0);
@@ -3009,11 +3019,12 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
         return api.rebuilt;
       },
       restoreGPU() {
-        if (BLD.photoRestore) BLD.photoRestore(); // (the roofs' photo, its canvas let go once sent: put together again, buildings.js)
         envRT = null;
         envKey = ''; envAt = -1e9; envWait = null; hazeOk = false; hazeKey = null;
         if (api.lastSun) api.setSun(api.lastSun.sp, api.lastSun.minutes);
         renderer.shadowMap.needsUpdate = true;
+        // (every picture let go of once sent, made again before the next frame: glcare.js letGo; a promise while any comes)
+        return window.OEGLCare && OEGLCare.remakeAll ? OEGLCare.remakeAll() : null;
       },
       dispose() { if (farSun.dispose) farSun.dispose(); if (envRT) envRT.dispose(); if (hazeRT) hazeRT.dispose(); pmrem.dispose(); if (sea) sea.dispose(); if (night) night.dispose(); if (far) far.dispose(); },
     };

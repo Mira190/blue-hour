@@ -332,8 +332,8 @@ window.OpenEarthGame = async function game(cityId) {
     // map again took the memory of the one in front; it waits to be seen. window.__oeFailRebuild: a harness's, the page
     // loaded again as when the rebuild fails, tools/glcare_phone.js)
     const seen = () => (document.hidden ? new Promise(r => { const f = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', f); r(); }; document.addEventListener('visibilitychange', f); }) : Promise.resolve());
-    if (Wd.gpuOnly) return seen().then(() => (Wd.rebuildGPU && !window.__oeFailRebuild ? Wd.rebuildGPU() : Promise.reject(new Error('held on the GPU only')))).then(() => { Wd.restoreGPU(); resize(); });
-    Wd.restoreGPU(); resize();
+    if (Wd.gpuOnly) return seen().then(() => (Wd.rebuildGPU && !window.__oeFailRebuild ? Wd.rebuildGPU() : Promise.reject(new Error('held on the GPU only')))).then(() => { const r = Wd.restoreGPU(); resize(); return r; });
+    const r = Wd.restoreGPU(); resize(); return r; // (a promise while a picture let go of is made again: the frames held, glcare.js letGo)
   }, onGiveUp: () => noteResume() });
   U.uTime = { value: 0 };
   // Close up, 1 m aerial imagery is a blur, lit twice (the photo's own sun and shadows, then the
@@ -852,7 +852,8 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    if (QC.lean) tex.onUpdate = () => { cv.width = cv.height = 1; }; // (a phone: the canvas let go once it is on the GPU)
+    // (a phone: the canvas let go once it is on the GPU, and the tile drawn again where a lost context is back: glcare.js letGo)
+    if (QC.lean) OEGLCare.letGo(tex, () => { cv.width = cv.height = 1; }, () => { const n = streetTexture(i); tex.image = n.image; n.dispose(); });
     return tex;
   }
   // A fine tile is a kilometre of ground (96,000 triangles at 5 m), and drawn as one mesh it was never out of view: the

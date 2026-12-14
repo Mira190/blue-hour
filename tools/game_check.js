@@ -2275,35 +2275,13 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const idle = L => { const s = H.state().find(q => q.id === L.h.id); return !!s && s.state === 'idle'; };
     for (let t = 0; t < 1500 && H.levels.some(L => near(L) && !(L.root && L.root.visible)); t++) { if (H.levels.some(L => near(L) && idle(L))) g.advance(0.05); await new Promise(r => requestAnimationFrame(r)); }
   });
-  // (every call from the loss to a few frames after the restore asked for its error: three.js sends each texture, buffer and
-  // program again, and a resource whose source was let go is refused by name here, the call, its arguments and the lines
-  // that made it; the game's own watch only sees the flag some seconds later, issue 328 item 16)
-  // (and every draw over the restore, in whichever scene, looked through for a texture whose picture is gone: its material's
-  // maps and its shader's uniforms)
-  await p.evaluate(() => { const R = window.__game.renderer, was = R.renderBufferDirect, out = new Set(), seen = new WeakSet();
-    const look = (o, m, k, t) => { if (!t || !t.isTexture || seen.has(t)) return; seen.add(t); const im = t.image;
-      if (!im || t.isRenderTargetTexture || t.isDataTexture || t.isCompressedTexture || t.isCubeTexture) return;
-      if (!(im.width > 0 && im.height > 0)) out.add(`${o.name || o.type}/${m.name || m.type}.${k}: ${im.constructor && im.constructor.name} ${im.width}x${im.height}`); };
-    R.renderBufferDirect = function (camera, sc, geometry, material, object, group) {
-      for (const m of [].concat(material || [])) { if (!m) continue; for (const [k, t] of Object.entries(m)) look(object, m, k, t);
-        for (const [k, u] of Object.entries(m.uniforms || {})) look(object, m, `uniforms.${k}`, u && u.value); }
-      E.cur = object && `${object.name || object.type}/${[].concat(material || []).map(m => m && (m.name || m.type)).join('+')}`;
-      try { return was.apply(this, arguments); } finally { E.cur = null; } };
-    // (and a picture sent that has none, named by what was being drawn when it was sent)
-    const gl = R.getContext(), E = { was, out, cur: null }, P = WebGL2RenderingContext.prototype;
-    for (const fn of ['texImage2D', 'texSubImage2D']) { const own = Object.prototype.hasOwnProperty.call(gl, fn), f = gl[fn]; gl[fn] = function (...a) { const im = a[a.length - 1];
-      if (im && typeof im === 'object' && 'width' in im && !(im.width > 0 && im.height > 0) && !ArrayBuffer.isView(im)) out.add(`${E.cur || '(no draw)'}: ${fn} of a ${im.constructor && im.constructor.name} ${im.width}x${im.height}`);
-      return f.apply(this, a); }; E[fn] = own ? f : null; }
-    window.__ctxEmpty = E; });
-  await p.evaluate(() => { const gl = document.getElementById('game-gl').getContext('webgl2'); window.__ctxTrace = window.OEGLCare.trace(gl); });
+  // (what the restored context sends again, watched: every call traced, every picture against what it was, and what was let
+  // go of once sent made again as it was; tools/restore_watch.js, issue 328 item 16)
+  const RW = require('./restore_watch');
+  await RW.start(p);
   const gl = await require('./glcare_step')(p, { canvas: 'game-gl', api: '__game', outDir, prefix: `${city}-` });
   await p.evaluate(() => new Promise(r => { let k = 0; const f = () => (++k >= 4 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
-  const ctxRefused = await p.evaluate(() => window.__ctxTrace.stop().map(o => `${o.call}(${o.args}) ${o.err} x${o.n} at ${o.at}`));
-  check(ctxRefused.length === 0, `a restored context refuses no call as it sends everything again (${ctxRefused.length ? ctxRefused.slice(0, 6).join(' | ') : 'none refused'})`);
-  // (every texture in the scene whose picture is gone, a canvas let go to 0 x 0 or a bitmap closed after it was sent: on a
-  // restored context three.js sends each texture again from its picture, and one with none raises INVALID_VALUE, issue 328 item 16)
-  const empties = await p.evaluate(() => { const E = window.__ctxEmpty, R = window.__game.renderer, gl = R.getContext(); R.renderBufferDirect = E.was; for (const fn of ['texImage2D', 'texSubImage2D']) { if (E[fn]) gl[fn] = E[fn]; else delete gl[fn]; } return [...E.out]; });
-  check(empties.length === 0, `a restored context finds every texture's picture to send again (${empties.length ? empties.slice(0, 8).join('; ') : 'none gone'})`);
+  RW.checks(await RW.finish(p), check, 'on a desktop');
   check(gl.paused && gl.note, `a lost context holds the game under a note (paused ${gl.paused}, note ${gl.note})`);
   check(gl.drawn && gl.noteGone && gl.reloads === 0 && gl.after.sd >= 4, `the context restored, the next frame is drawn (in ${(gl.ms / 1000).toFixed(1)} s, luma ${gl.after.mean.toFixed(0)} ± ${gl.after.sd.toFixed(1)})`);
   check(Math.abs(gl.after.mean - gl.before.mean) < 10, `and lit as before (luma ${gl.before.mean.toFixed(1)} before, ${gl.after.mean.toFixed(1)} after)`);
