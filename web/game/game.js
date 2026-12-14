@@ -1611,10 +1611,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // The far crowd is the same cast (people.js lib.far, issue 475), one instanced draw a cast member in the view and
   // again in each shadow pass, so the other tiers' cast is held to HIGH_CAST: twenty (issue 77: with twelve, a view of two
   // hundred people at the Scramble saw one body twenty times; the far copies of twenty are 0.7 MB, in one draw each)
-  // (forty since issue 321/322: at the Scramble up to 43 people stand within 5 m of someone, and two of one body there, the same face
-  // and hair in two colours of clothes, read as a clone at once; with twenty, 277 such pairs in 40 s. Forty is every everyday
-  // body built that is not the player's face nor a person the story or the map names: tools/crowd_twins.js)
-  const LOW_CAST = 8, HIGH_CAST = 40;
+  // (twenty-four since issue 321/322: at the Scramble up to 43 people stand within 5 m of someone, and two of one body there, the
+  // same face and hair in two colours of clothes, read as a clone at once; with seventeen, 277 such pairs in 40 s. Twenty-four is
+  // the cast before it and every everyday body built for Shibuya or Tokyo that is not the player's face nor a person the story or
+  // the map names: people who look local, not a body built for another city's street. tools/crowd_twins.js)
+  const LOW_CAST = 8, HIGH_CAST = 24;
   const realCast = () => {
     if (!lib || !lib.npcs || CR.real === false || /[?&]realcrowd=off/.test(location.search)) return null;
     const tier = QC.name !== 'low' ? HIGH_CAST : QC.budget && QC.budget.cast ? Math.min(LOW_CAST, QC.budget.cast) : LOW_CAST;

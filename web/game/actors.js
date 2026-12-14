@@ -1110,8 +1110,14 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         }
         return null;
       }).filter(Boolean);
-      spots.slice(0, order.length).forEach((sp, k) => {
-        const q = P[order[k][0]];
+      // (each spot to the first walker of the order with none of its own body already put within TWIN_M of it: handed out in order, the
+      // kerb round the player at the start stood two of one body side by side, the owner's still, issue 321)
+      const put = [], free = order.map(o => o[0]);
+      spots.slice(0, order.length).forEach(sp => {
+        const xy = at(sp, [0, 0]);
+        let n = free.findIndex(i => P[i].body === undefined || !put.some(u => u[2] === P[i].body && Math.hypot(u[0] - xy[0], u[1] - xy[1]) < TWIN_M));
+        if (n < 0) n = 0;
+        const q = P[free[n]]; free.splice(n, 1); put.push([xy[0], xy[1], q.body]);
         release(q);
         // (one of a scramble's own crowd is taken off it: left on it, the scramble's step went on walking it from its
         // new place straight to the spot it had been making for, through whatever stood between, #1)
@@ -2988,7 +2994,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const nl = back ? p.line : nx[0], nd = back ? -p.dir : nx[1] === 0 ? 1 : -1, ns = back ? Math.max(0, Math.min(l.len, p.s)) : nx[1] === 0 ? 0 : net.L[nl].len;
         const held = heldAt(nl, ns, nd, p);
         if (held === 'plaza') return;
-        if (held) {
+        // (come to wait at a kerb where one of its own body already waits: it does not stand beside it, a clone in another colour of
+        // clothes, but turns back, as someone thinking better of it does; the square's waiting places keep off a line walker's
+        // twin the same way, slotAt. The owner's still at the Scramble, issue 321: twinNear)
+        if (held && !p.kerbNext && !p.kerbBack && twinNear(p, p.x, p.y, p.z)) { p.s = Math.max(0, Math.min(l.len, p.s)); turn(p, 'a twin at the kerb'); }
+        else if (held) {
           p.kerbNext = back ? null : nx; p.kerbBack = back;
           p.s = Math.max(0, Math.min(l.len, p.s)); p.v = 0;
           api.kerbWait += dt;

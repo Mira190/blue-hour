@@ -59,7 +59,7 @@ BODY, HEAD = 128, 64
 PICTURE = "linear, gutter filled"   # (how the pictures are made: far_copy, shrink and fill_gutter; --check holds a build made before)
 CELL = (BODY, BODY + HEAD)          # w, h: the body over the head and the hair cards side by side
 KEEP = 204   # (as blender/build_people.py KEEP)
-HIGH_CAST = 40   # (as web/game/game.js HIGH_CAST)
+HIGH_CAST = 24   # (as web/game/game.js HIGH_CAST)
 UNIFORM = re.compile(r"Police|Pilot|Security|Construction|Delivery|Gardener|Worker|Nurse|Chef")   # (as game.js realCast)
 
 

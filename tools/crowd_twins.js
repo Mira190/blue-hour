@@ -28,7 +28,7 @@ const N = +(process.env.N || 5), R = +(process.env.R || 60), SECS = +(process.en
     if (AT) { me.x = AT[0]; me.y = AT[1]; me.z = g.nav.terrain(AT[0], AT[1]); }
     g.advance(8);
     const bodies = new Map(); for (const q of P) bodies.set(q.body, (bodies.get(q.body) || 0) + 1);
-    const pairs = new Map(), still = new Map(); let near = 0, frames = 0, stood = 0; const seen = [], seenStill = []; const crowdMax = { 3: 0, 5: 0, 8: 0 };
+    const pairs = new Map(), still = new Map(), bothWait = new Map(); let near = 0, frames = 0, stood = 0, waited = 0; const seen = [], seenStill = [], seenWait = []; const crowdMax = { 3: 0, 5: 0, 8: 0 };
     for (let s = 0; s < SECS; s++) {
       g.advance(1); frames++;
       const A = [];
@@ -41,20 +41,23 @@ const N = +(process.env.N || 5), R = +(process.env.R || 60), SECS = +(process.en
         const d = Math.hypot(q.x - o.x, q.y - o.y);
         if (d >= N) continue;
         const k = i + '-' + j; pairs.set(k, (pairs.get(k) || 0) + 1);
-        if ((q.v || 0) < 0.3 && (o.v || 0) < 0.3) { const n = (still.get(k) || 0) + 1; still.set(k, n); if (n === 3) { stood++; if (seenStill.length < 6) seenStill.push({ t: s, body: q.body, d: +d.toFixed(1), a: [+q.x.toFixed(1), +q.y.toFixed(1), q.state, q.ph || ''], b: [+o.x.toFixed(1), +o.y.toFixed(1), o.state, o.ph || ''] }); } } else still.set(k, 0);
+        const waits = w => (w.pz && (w.ph === 'wait' || w.lst)) || !!w.kerbNext || !!w.kerbBack || w.state === 'atStop' || !!(w.reg && w.reg.there);
+        if (waits(q) && waits(o)) { const n = (bothWait.get(k) || 0) + 1; bothWait.set(k, n); if (n === 3) { waited++; if (seenWait.length < 8) seenWait.push({ t: s, body: q.body, d: +d.toFixed(1), a: [+q.x.toFixed(1), +q.y.toFixed(1), q.state, q.ph || '', q.kerbNext ? 'kerb' : '', q.pz ? 'sq' : 'line'], b: [+o.x.toFixed(1), +o.y.toFixed(1), o.state, o.ph || '', o.kerbNext ? 'kerb' : '', o.pz ? 'sq' : 'line'] }); } } else bothWait.set(k, 0);
+        if ((q.v || 0) < 0.3 && (o.v || 0) < 0.3) { const n = (still.get(k) || 0) + 1; still.set(k, n); if (n === 3) { stood++; if (seenStill.length < 12) seenStill.push({ t: s, body: q.body, d: +d.toFixed(1), a: [+q.x.toFixed(1), +q.y.toFixed(1), q.state, q.ph || ''], b: [+o.x.toFixed(1), +o.y.toFixed(1), o.state, o.ph || ''] }); } } else still.set(k, 0);
         if (seen.length < 6 && pairs.get(k) === 1) seen.push({ t: s, body: q.body, d: +d.toFixed(1), a: [+q.x.toFixed(1), +q.y.toFixed(1), q.state, q.pz ? 'square' : 'line'], b: [+o.x.toFixed(1), +o.y.toFixed(1), o.state, o.pz ? 'square' : 'line'] });
       }
     }
     g.hold(false);
     const lib = g.crowdLib ? g.crowdLib() : null;
-    return { stood, seenStill, crowdMax, lib, frames, near, pairs: pairs.size, steps: [...pairs.values()].reduce((a, v) => a + v, 0), seen, bodies: bodies.size, pool: P.length, at: [+me.x.toFixed(0), +me.y.toFixed(0)] };
+    return { seenWait, waited, stood, seenStill, crowdMax, lib, frames, near, pairs: pairs.size, steps: [...pairs.values()].reduce((a, v) => a + v, 0), seen, bodies: bodies.size, pool: P.length, at: [+me.x.toFixed(0), +me.y.toFixed(0)] };
   }, [N, R, SECS, AT]);
   await b.close();
   if (r.error) { console.log(`FAIL crowd_twins: ${r.error}`); process.exit(1); }
   // (a pair that stands, both still, side by side three seconds and more is the clone a player sees, waiting at a kerb in the one pose;
   // two passing on a crossing of three hundred is not, and no cast is large enough for none: those are counted, not failed)
-  const what = `${r.stood} pairs of one body standing within ${N} m of each other 3 s and more; ${r.pairs} pairs passing within it (${r.steps} of ${r.frames} seconds' looks), of up to ${r.near} walkers within ${R} m of the player at (${r.at}); ${r.bodies} bodies among ${r.pool} walkers`;
+  const what = `${r.stood} pairs of one body standing within ${N} m of each other 3 s and more (${r.waited} of them both waiting: at a kerb, a crossing, a stop); ${r.pairs} pairs passing within it (${r.steps} of ${r.frames} seconds' looks), of up to ${r.near} walkers within ${R} m of the player at (${r.at}); ${r.bodies} bodies among ${r.pool} walkers`;
   console.log(r.stood ? `FAIL crowd_twins: ${what}` : `ok   crowd_twins: ${what}`);
+  for (const s of r.seenWait) console.log(`  waiting: ${JSON.stringify(s)}`);
   for (const s of r.seenStill) console.log(`  standing: ${JSON.stringify(s)}`);
   console.log(`  the most people within 3, 5 and 8 m of anyone: ${r.crowdMax[3]}, ${r.crowdMax[5]}, ${r.crowdMax[8]}${r.lib ? `; the library: ${JSON.stringify(r.lib)}` : ''}`);
   for (const s of r.seen) console.log(`  ${JSON.stringify(s)}`);
