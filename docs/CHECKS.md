@@ -917,6 +917,14 @@ verdict; and near-miss reporting in aviation safety, where the miss is the signa
 and its limit from each check, a history of values rather than verdicts, a threshold of headroom, a flag for a series
 that straddles its limit, and an owner named for each flag.
 
+**A step's time and the runner's speed.** Every step a target runs under a time limit (`timeout <s> ... tools/<x>.js`)
+writes `MEASURE step.<script>[.<WxH>] <seconds> <limit> max`, its limit as `CHECK_SLOW` scaled it for the CPU, and every
+target first writes `MEASURE runner.cpu_ms <ms> 1500 max`, a fixed workload in node (about 430 ms on a session's
+machine). A limit is then read against what the step takes on the runners, its median and its worst, and a step over
+its time or a guard that fires against the machine it ran on: hero_barred's 900 s was reached on a slow runner, and
+ride2's log, written at its end, had never said how near it ran (December 2026). Held by static `steps`
+(`tools/steps_check.py`), counterexample `static.steps`.
+
 ## The set-up's bake (issue 194)
 
 `web/data/<map>/setup.bin` and `d/setup.bin` are the set-up's fixed work computed once (docs/PERFORMANCE.md, "The set-up's fixed

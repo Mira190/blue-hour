@@ -587,7 +587,13 @@ if [ -z "${CHECK_SLOW:-}" ]; then CHECK_SLOW=1.6; grep -qm1 '6975P' /proc/cpuinf
 timeout() {
   local lim=$1; shift
   [[ $lim =~ ^[0-9]+$ ]] && lim=$(awk -v n="$lim" -v s="$CHECK_SLOW" 'BEGIN { printf "%d", n * s + 0.5 }')
+  local t0 name= a; t0=$(date +%s)
   command timeout "$lim" "$@"; local rc=$?
+  # (and the step's time against its limit, for the margins ledger: see runner_speed below)
+  if [[ $lim =~ ^[0-9]+$ ]] && [ -n "${OUT:-}" ]; then
+    for a in "$@"; do case $a in tools/*.js|tools/*.mjs|tools/*.sh|tools/*.py) [ -z "$name" ] && name=$(basename "${a%.*}") ;; [0-9]*x[0-9]*) [ -n "$name" ] && name="$name.$a" ;; esac; done
+    [ -n "$name" ] && echo "MEASURE step.$name $(( $(date +%s) - t0 )) $lim max" >>"$OUT/steps-${k:-x}.log"
+  fi
   if [ $rc -eq 124 ] && [[ " $* " == *" node "* ]]; then
     local js; js=$(printf '%s\n' "$@" | grep -m1 '\.js$')
     echo "FAIL stopped at its time limit of $lim s (${js:-the step}): not a finding about the page; the step is slower than its limit"
@@ -1259,6 +1265,18 @@ kept() {
   fi
   [ "$(head -1 "$f")" = kept ]
 }
+# A step's own time against its limit, for the margins ledger: every `timeout <s> ...` a target runs is timed (timeout,
+# above) and its line, MEASURE step.<script>[.<WxH>] <seconds> <limit> max, its limit as CHECK_SLOW scaled it, written
+# beside the target's logs, where run_one takes it into the target's output (docs/CHECKS.md "Margins"). A limit was a
+# guess the ledger could not see: hero_barred's 900 s was reached on a slow runner, and the log, written at the end,
+# said nothing of how near the step had always run (train-4's ride2, December 2026). And the runner's own speed at the
+# target's start (runner.cpu_ms, a fixed workload in node, with the CPU it ran on), so that a step over its time, or a
+# guard that fires, is read against the machine: CHECK_SLOW knows three kinds of CPU by name, this measures each
+runner_speed() {   # <check>: the fixed workload's milliseconds here (about 430 on a session's machine)
+  local ms; ms=$(node -e 'const t=process.hrtime.bigint();let h=0;for(let i=0;i<5e7;i++)h=(h*31+i)|0;const c=require("crypto");let b=Buffer.alloc(1<<16);for(let i=0;i<300;i++)b=Buffer.concat([b.subarray(0,(1<<16)-32),c.createHash("sha256").update(b).digest()]);console.log(Number(process.hrtime.bigint()-t)/1e6|0)' 2>/dev/null) || return 0
+  [ -n "$ms" ] && { echo "MEASURE runner.cpu_ms $ms 1500 max"; echo "(the runner: $(grep -m1 '^model name' /proc/cpuinfo 2>/dev/null | sed 's/.*: //'), CHECK_SLOW $CHECK_SLOW)"; } >>"$OUT/steps-$1.log"
+  return 0
+}
 run_one() {   # <check> [lane]
   local k=$1 lane=${2:-0} t0 n0=0 res
   PORT=$((PORT0 + lane)); export PORT
@@ -1268,6 +1286,7 @@ run_one() {   # <check> [lane]
     return 0
   fi
   t0=$(date +%s); [ -n "$started" ] && n0=$(wc -l <"$OUT/server-$lane.log")
+  : >"$OUT/steps-$k.log"; runner_speed "$k"   # (this run's steps only, and the machine's speed first)
   echo "... $k from $(date +%H:%M), about $(( ($(eta "$k") + 30) / 60 )) min here$(sed -n '2s/^\(..*\)$/: \1/p' "$OUT/keep/$k")" >&2
   # (which of the page's functions it runs, counted by the browser: tools/browser_watch.js)
   rm -rf "$OUT/cover/$k"; export COVER="$OUT/cover/$k"
@@ -1415,6 +1434,7 @@ rm -rf "$OUT/keep"
     st reach reach - '^FAIL|Error' python3 tools/reach_unit.py
     st margins margins - '^FAIL|Error' python3 tools/mine_margins.py unit   # (the margins ledger's alarm on made-up series, and docs/margins.json's flags said, not failed: docs/CHECKS.md "Margins")
     st cover cover - '^FAIL|Error' python3 tools/remote_cover.py unit   # (a stored result of the runners counts only for the targets it, or a pass behind it, played)
+    st steps steps - '^FAIL|Error' python3 tools/steps_check.py   # (every step under a limit timed against it, and each target's runner speed, for the margins ledger)
     st seams seams - '^FAIL|Error' python3 tools/seams.py
     st mutants mutants - '^FAIL|Error' python3 tools/check_mutants.py --listed   # (every check has a counterexample that must make it fail, its anchors found once: docs/LEARNING.md)
     st cityvoice cityvoice "the city's voice: its channel on the screens it was written for, its words in three languages, nothing to a network" '^FAIL|Error' python3 tools/cityvoice_check.py
