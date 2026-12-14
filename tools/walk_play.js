@@ -134,6 +134,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
   // where Nagi's gate stalled, 24 November. Once stuck, the state is said and the beats after it are given 20 s each:
   // they fail as before, at once; nothing they check is changed)
   let stuck = '';
+  let whoT = 0; // (when the man was chosen on the who screen: how long till he is the one played, before the fitting)
   const wf0 = p.waitForFunction.bind(p);
   // (the page loaded again by itself, a software renderer's GPU process lost and the page reloaded (glcare): what reads
   // the game first waits for it to be back, and says so, instead of reading window.__game before the page has made it.
@@ -335,7 +336,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     else ok('the walk waits for who you play, on a screen of its own, as the story does');
     await p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || !(a.animationName || '').startsWith('gt-')), null, { timeout: 8000, polling: 100 }).catch(() => {}); // wait: a still's only, the fade-in settled;  (the screen faded in: its still was taken mid-fade, the street alone)
     await shot('1-who');
-    await press('#gt-who .gt-who-row [data-c="M"]'); await p.waitForTimeout(800);
+    await press('#gt-who .gt-who-row [data-c="M"]'); whoT = Date.now(); await p.evaluate(() => { const t0 = performance.now(), id = setInterval(() => { const g = window.__game; if (g.playing() === g.chosen()) { window.__whoIn = Math.round((performance.now() - t0) / 100) / 10; clearInterval(id); } }, 200); }); await p.waitForTimeout(800);
     await press('#gt-who-go'); await until(stepUp);
     s = await state();
     if (!s.step) fail('who you play chosen and confirmed, the walk does not go on to its step');
@@ -573,6 +574,10 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (await visible('#g-menu')) fail('the menu\'s Continue does not shut it (off the screen, or under something)');
       // the wardrobe, from the walk's menu (wardrobe.js): the fitting opens with the street held, an outfit chosen on its
       // card is worn, a colour chosen is on its garment, and Done gives the street back
+      // (first the one chosen on the who screen is the one played: a model still coming swaps him in when it has come, and
+      // under the fitting's card the woman's coat was chosen and the man in his jacket judged, walk2, run 49332407587)
+      if (!(await until(() => window.__game.playing() === window.__game.chosen(), undefined, 300000))) fail(`the one chosen (${await p.evaluate(() => window.__game.chosen())}) is not the one played ${Math.round((Date.now() - whoT) / 1000)} s after (${await p.evaluate(() => window.__game.playing())})`);
+      else if (whoT) console.log(`(the one chosen on the who screen played ${await p.evaluate(() => window.__whoIn)} s after it was chosen)`);
       await press('#g-walk-acts [data-do="menu"]'); await shown('#g-menu');
       await p.locator('#gm-wardrobe').scrollIntoViewIfNeeded().catch(() => {});
       await press('#gm-wardrobe');
@@ -584,8 +589,17 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         else {
           await p.locator('#g-fit [data-k="outer"] [data-v="navy"]').scrollIntoViewIfNeeded().catch(() => {});
           await press('#g-fit [data-k="outer"] [data-v="navy"]');
-          const on = await p.evaluate(() => { const m = window.__game.player.rig.wardrobe[0]; return m ? m.userData.garm.uOn.value.x : 0; });
-          if (!on) fail('the fitting: navy chosen for the outer layer is not on it'); else ok(`the fitting: ${want.hero} worn, its outer layer navy`);
+          // (navy itself on the outer slot of the rig worn now, by its name in the hero's garments, waited for in the world:
+          // the slot's uOn alone was 1 for any colour but the grey it was dyed, the coat's first oatmeal too, so the step could
+          // not tell navy from no press, and failed only on a rig with no wardrobe yet; walk2, run 49332407587. Missed, the
+          // state says which: tools/fit_probe.js looks at it frame by frame)
+          const navy = () => { const g = window.__game, r = g.player.rig, lib = g.peopleLib, info = lib && lib.heroes && lib.heroes[r.character], G = info && info.garments;
+            const i = G ? G.slots.findIndex(s => s.slot === 'outer') : -1, h = OEWardrobe.CLOTH.navy, want = [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16) / 255);
+            const mats = r.wardrobe || [], got = mats.map(m => ({ on: m.userData.garm.uOn.value.getComponent(Math.max(0, i)), to: m.userData.garm.uTo.value[Math.max(0, i)].toArray().map(v => +v.toFixed(3)) }));
+            return i >= 0 && got.length > 0 && got.every(q => q.on === 1 && q.to.every((v, k) => Math.abs(v - want[k]) < 0.006)); };
+          if (await until(navy, undefined, 20000)) ok(`the fitting: ${want.hero} worn, its outer layer navy`);
+          else fail(`the fitting: navy chosen for the outer layer is not on it (${JSON.stringify(await p.evaluate(() => { const g = window.__game, r = g.player.rig, wd = g.wardrobe(), lib = g.peopleLib, info = lib && lib.heroes && lib.heroes[r.character];
+            return { ch: r.character, mats: r.wardrobe ? r.wardrobe.length : null, slots: info && info.garments ? info.garments.slots.map(s => s.slot) : null, on: r.wardrobe && r.wardrobe[0] ? r.wardrobe[0].userData.garm.uOn.value.toArray() : null, kept: wd && wd.state ? (({ W, M }) => ({ W, M }))(wd.state()) : null }; }))})`);
           await p.waitForTimeout(1500); await shot('6-wardrobe');
         }
         await p.locator('#gf-done').scrollIntoViewIfNeeded().catch(() => {});
@@ -595,6 +609,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         await p.evaluate(() => { const g = window.__game, w = g.wardrobe(); for (const x of ['W', 'M']) w.set(x, 'outfit', 'jacket'); localStorage.removeItem('bh.wardrobe.v1'); return g.dressPlayer(); }); // (the rest of the walk in the jacket, as its stills were taken)
       }
     }
+    if (process.env.WALK_ONLY === 'fit') { await b.close(); console.log(errors.length ? `${errors.length} failure(s)` : 'walk fit: all passed'); process.exit(errors.length ? 1 : 0); } // (WALK_ONLY=fit: to the fitting's Done, its counterexample's switch)
     // the camera, by Hachiko and facing him: the photograph is the first of the views of Shibuya (walktalk.js views), its
     // name put up over the street and its picture in the menu's album
     await p.evaluate(() => { const g = window.__game, t = g.walkTalk(); if (t) t.reset(); g.spawn([381, -1040]); g.player.h = Math.atan2(374.79 - g.player.x, -1046.45 - g.player.y); g.cam.yaw = g.player.h; g.cam.pitch = 0.12; for (let i = 0; i < 10; i++) g.frame(0.05); });
