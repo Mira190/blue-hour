@@ -3,7 +3,7 @@
 // round (junctions.js walkIn: every arm to red, the walk next), as it comes round every cycle. Stills of the held
 // breath, the green, the ride and the chase view given back, and every frame's camera recorded. Fails unless:
 //   - the held breath comes as the change to the walk begins, the goal line stepped back (under half its light);
-//   - the green comes, and with you standing at the kerb the ride follows: a long lens (under 25 degrees) beside you;
+//   - the green comes, and with you standing at the kerb the ride follows: a long lens (under 25 degrees);
 //   - the ride gives the chase view back without a cut: no frame's camera more than CUT_M from the last's after it;
 //   - the goal line is back (over 0.9) once the ride is over;
 //   - and a second walk in the same frame is not staged again.
@@ -53,7 +53,7 @@ const CUT_M = 2.5;
     if (!(f < 25)) fail(`the ride's lens is ${f.toFixed(1)} degrees, not a long one`);
   } else if (q) fail(`no ride, standing at the kerb: ${q.log.join(' · ')}`);
   q = await until(q => q.s !== 'ride', 600000, 'the chase view given back');
-  await p.waitForTimeout(phone ? 4000 : 3000); await snap('4-back');
+  await p.waitForFunction(() => { const a = window.__gp; let n = 0; for (let i = a.length - 1; i >= 0 && a[i].s !== 'ride'; i--) n++; return n >= 40; }, null, { timeout: 600000, polling: 500 }); await snap('4-back'); // (40 frames on: the blend over)
   // the frames after the ride: the camera's largest step from one frame to the next
   const R = await p.evaluate(() => { const a = window.__gp; let i = a.length - 1; while (i > 0 && a[i].s !== 'ride') i--; const after = a.slice(i + 1); let jump = 0, at = -1; for (let k = 0; k < after.length; k++) { const b = k ? after[k - 1] : a[i]; const d = Math.hypot(after[k].x - b.x, after[k].y - b.y, after[k].z - b.z); if (d > jump) { jump = d; at = k; } } return { n: after.length, jump, at, goal: after.length ? after[after.length - 1].goal : -1, rides: a.filter(e => e.s === 'ride').length }; });
   console.log(`given back: ${R.n} frames after the ride's ${R.rides}, the largest step ${R.jump.toFixed(2)} m (frame ${R.at}); the goal at ${R.goal.toFixed(2)}`);

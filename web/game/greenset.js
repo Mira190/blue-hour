@@ -5,7 +5,8 @@
 //   the crowd stands at the kerbs as they do every cycle. The screens are left as they are.
 //   The green: the walk's own calls sound from every corner (walkcalls.js) and the crowd steps off as a wave
 //   (actors.js REACT, WAVE_S); the sound comes back up under them.
-//   The ride: RIDE_S of a long lens low beside you as you step out, laid over the chase view, which runs on underneath
+//   The ride: RIDE_S of a long lens low out on the crossing, looking back at you as you step out with the crowd behind
+//   you, laid over the chase view, which runs on underneath
 //   and is eased back into without a cut, its heading unbroken. Not when the lens would stand in a wall or behind one,
 //   nor while you walk against the crowd (away from the crossing); ended by any change in your steering (a press, a
 //   release, the stick turned: holding the walk on as you step out carries you through it).
@@ -16,7 +17,8 @@ window.OEGreenSet = (function () {
   const NEAR_M = 45;   // (m from the Scramble's middle: within its kerbs and the pavement round them)
   const RIDE_S = 3.5;  // (s of the ride)
   const FOV = 17;      // (degrees: a long lens, about 75 mm on a full frame's height)
-  const SIDE_M = 9, AHEAD_M = 3.5, LOW_M = 0.95; // (where the lens stands from you: to the side, ahead, and how high)
+  const AHEAD_M = 12, SIDE_M = 2.2, LOW_M = 1.0; // (where the lens stands from you: out on the crossing ahead, a little
+  // to one side, and how high: you in front, the kerb's crowd behind you stacked by the long lens into one body)
   function create(o) {
     // o: { scramble() -> the Scramble's junction (its own cycle), player, frame() -> the story's frame object while one is
     //      played and you may be staged (no Stop, talk or camera raised; on foot), breath(on), hush(on), input() -> [forward, side]
@@ -63,7 +65,7 @@ window.OEGreenSet = (function () {
       const rx = dir[1] * s, ry = -dir[0] * s; // (your right of the way across: x, y turned a quarter)
       const x = P.x + rx * SIDE_M + dir[0] * AHEAD_M, y = P.y + ry * SIDE_M + dir[1] * AHEAD_M;
       const z = Math.max(o.floor(x, y), P.z) + LOW_M;
-      return { pos: [x, y, z], look: [P.x + dir[0] * 1.5, P.y + dir[1] * 1.5, P.z + 1.25] };
+      return { pos: [x, y, z], look: [P.x, P.y, P.z + 1.3] };
     }
     function sideOf(P) {
       for (const s of [1, -1]) { const q = place(P, s); if (o.clear(q.pos, [P.x, P.y, P.z + 1.2]) > 0.97) return s; }
