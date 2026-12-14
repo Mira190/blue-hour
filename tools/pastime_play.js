@@ -17,7 +17,7 @@
 // STILLS=1: stills of the row from the street, the crank, the capsule at the flap, the miniature, the collection, in out/.
 //   xvfb-run -a node tools/pastime_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
-const { worldWait, pageWait } = require('./world_wait');
+const { worldWait, pageWait, pageT } = require('./world_wait');
 const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
 const [,, out = '/tmp/pastime-play', size = '1440x900', hour = '19:10'] = process.argv;
@@ -131,6 +131,7 @@ const ok = m => console.log('ok  ', m);
     if (!d) return fail('no crank dial on the phone');
     const cdp = await ctx.newCDPSession(p), cx = d.x + d.width / 2, cy = d.y + d.height / 2, r = d.width * 0.38;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx + r, y: cy, id: 1 }] });
+    // wall-clock: a count of the hand's moves round the crank (64, two turns), not a wait for the page
     for (let i = 1; i <= 64 && (await phase()) === 'crank'; i++) { const a = i * Math.PI / 12; await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, id: 1 }] }); await frames(1); }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
@@ -212,7 +213,7 @@ const ok = m => console.log('ok  ', m);
   await holdBtn(1, 'KeyW', 2500);
   const c2 = await cst();
   if (!(c1.x > c0.x + 0.02) || !(c2.z < c1.z - 0.02)) fail(`the crane's buttons held do not move the claw (${JSON.stringify([c0, c1, c2])})`); else ok(`the claw moved by its buttons: along ${(c1.x - c0.x).toFixed(2)} m, back ${(c1.z - c2.z).toFixed(2)} m`);
-  let cph = ''; for (let i = 0; i < 720 && (cph = (await cst()).ph) !== 'idle'; i++) { if (cph === 'up' && !process.env.__upShot) { process.env.__upShot = '1'; await still('8-claw'); } await p.waitForTimeout(250); }
+  let cph = ''; for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 180 && Date.now() - w0 < 300000 && (cph = (await cst()).ph) !== 'idle'; i++) { if (cph === 'up' && !process.env.__upShot) { process.env.__upShot = '1'; await still('8-claw'); } await p.waitForTimeout(250); }
   if (cph !== 'idle') fail(`the claw's run did not end (at "${cph}")`); else ok(`the claw's run ended: "${await G(() => document.getElementById('gp-say').textContent)}"`);
   // the physics can carry: a claw come down square over the topmost prize lifts it clear of the others (one of three tries)
   let lifted = 0;

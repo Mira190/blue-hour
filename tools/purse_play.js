@@ -19,7 +19,7 @@
 // STILLS=1: stills of each beat in out/. SKIP=konbini,vend,charge: leave a part out.
 //   xvfb-run -a node tools/purse_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
-const { worldWait, pageWait } = require('./world_wait');
+const { worldWait, pageWait, pageT } = require('./world_wait');
 const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
 const [,, out = '/tmp/purse-play', size = '1440x900', hour = '19:30'] = process.argv;
@@ -99,7 +99,7 @@ const ok = m => console.log('ok  ', m);
   const opened = () => G(() => { const pa = window.__game.pastimes; return !!(pa.vending.on || pa.konbini.on); });
   const pressAct = async () => {
     await pressOnce();
-    for (let i = 0; i < 40 && !(await opened()); i++) { await frames(1); await p.waitForTimeout(150); }
+    for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 10 && Date.now() - w0 < 300000 && !(await opened()); i++) { await frames(1); await p.waitForTimeout(150); }
     if (!(await opened())) { console.log('(the press opened nothing: the offer taken as the game has it)'); await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); await frames(4); }
   };
   const pressOnce = async () => { if (phone) { if (await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null)) return; await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };

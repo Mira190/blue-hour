@@ -597,6 +597,18 @@
   ]
  },
  {
+  "name": "static.world_clock_helper",
+  "check": "static/world_clock",
+  "why": "sitdown_play waited for the ramen's bowl through its helper R(), counted in 120 harness steps: the counter is played by the page's own loop, and two checks side by side starved it (the bowl did not come, ride1 and ride4 played here, December 2026)",
+  "edits": [
+   {
+    "file": "tools/sitdown_play.js",
+    "old": "for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 24 && Date.now() - w0 < 300000 && ((r = await R()) || {}).phase !== 'served'; i++)",
+    "new": "for (let i = 0; i < 120 && ((r = await R()) || {}).phase !== 'served'; i++)"
+   }
+  ]
+ },
+ {
   "name": "static.offer_wait",
   "check": "static/offer_wait",
   "why": "the purse's machine waited for by any offer the walk answers: a snatch's \"Give chase\" pressed for the machine (train-4's ride3)",

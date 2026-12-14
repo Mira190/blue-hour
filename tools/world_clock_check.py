@@ -28,9 +28,9 @@ WATCH = re.compile(r'\.arriving\(\)|cine\.active')
 # harness's steps waited the wall's time: purse_play's can and bar_play's walk away, ride3, December 2026)
 PAGE = re.compile(r'pastimes|\.vending\b|\.sites\(\)|\.busk\b|\.live\b|\.finds\b|\.stray\b|\.secrets\b')
 SLEEP = re.compile(r'waitForTimeout\(|setTimeout\(|\bframes\(\s*\d')
-PAGE_T = re.compile(r'\.t\(\)|pageWait')
+PAGE_T = re.compile(r'\.t\(\)|pageWait|pageT\(')
 WALL = re.compile(r'Date\.now\(\)|performance\.now\(\)|timeout\s*:')
-GAME = re.compile(r'\b(?:i|k|n|s|steps?|stepped|gs|gT|game[A-Za-z]*|world[A-Za-z]*)\s*(?:<|<=)\s*[\w.(]|worldWait|worldFor|pageWait|world_wait|__wT|gameS|\.t\(\)\s*-\s*\w+\s*<')  # (g.t() - t0 < S: the page's own seconds)
+GAME = re.compile(r'\b(?:i|k|n|s|steps?|stepped|gs|gT|game[A-Za-z]*|world[A-Za-z]*)\s*(?:<|<=)\s*[\w.(]|worldWait|worldFor|pageWait|world_wait|__wT|gameS|\.t\(\)\s*-\s*\w+\s*<|pageT\(p\)\)\s*-\s*\w+\s*<')  # (g.t() - t0 < S: the page's own seconds)
 
 
 def calls(src, name):
@@ -127,8 +127,11 @@ def main():
             if GAME.search(cond) or 'wall-clock:' in lineText(at):
                 continue
             bad.append((rel, line(at), 'a loop that steps the world while the wall allows'))
+        # (and a helper the harness reads them through: const R = () => G(() => window.__game.pastimes.ramen.state))
+        helpers = [m.group(1) for m in re.finditer(r'\bconst\s+(\w+)\s*=\s*(?:async\s*)?\([^)]*\)\s*=>[^\n]*', src) if PAGE.search(m.group(0))]
+        reads = re.compile(r'\b(?:' + '|'.join(map(re.escape, helpers)) + r')\(') if helpers else None
         for at, cond, body in all_loops(src):
-            if not PAGE.search(cond) or not (STEP.search(body) or SLEEP.search(body)):
+            if not (PAGE.search(cond) or (reads and reads.search(cond))) or not (STEP.search(body) or SLEEP.search(body)):
                 continue
             n += 1
             if PAGE_T.search(cond) or 'wall-clock:' in lineText(at) or 'wall-clock:' in body or '.update(' in body:

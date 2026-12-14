@@ -54,4 +54,7 @@ function pageWait(p, fn, { arg = null, seconds = 20, step = 0, polling = 150, wa
   const run = step ? `(a => { window.__game.frame(${+step}); return (${fn.toString()})(a); })` : fn.toString();
   return worldWait(p, run, { arg, seconds, polling, wall, page: true, why: why || (() => ({ t: +window.__game.t().toFixed(2), lost: (c => { const gl = c && (c.getContext('webgl2') || c.getContext('webgl')); return gl ? gl.isContextLost() : null; })(document.querySelector('canvas')), hidden: document.hidden, focus: document.hasFocus() })) });
 }
-module.exports = { worldWait, worldFor, pageWait };
+// pageT(p): the page's own clock now (__game.t(), seconds), for a loop that keeps its body and is bounded by it:
+//   for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 20 && Date.now() - w0 < 300000 && ...; i++)
+const pageT = p => p.evaluate(() => window.__game.t());
+module.exports = { worldWait, worldFor, pageWait, pageT };
