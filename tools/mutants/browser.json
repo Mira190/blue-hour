@@ -2374,5 +2374,21 @@
   "timeout": 5400,
   "run": "UNTIL=spacing xvfb-run -a node tools/game_check.js shibuya /tmp/mut-cam",
   "expect": "FAIL the chase camera eases round walls on foot"
+ },
+ {
+  "name": "ride.pass_queue",
+  "check": "ride",
+  "why": "a ride behind your car stood in its lane read every car going on up the lane beside it as one coming the other way, and stood there as the queue drove off: the free game's taxi, 3 m in 20 s (issue 328 item 8, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "        if (o.h != null && a > C.half && (o.v || 0) > 1 && Math.sin(o.h) * fx + Math.cos(o.h) * fy > 0.5) continue;",
+    "new": "        if (false) continue;"
+   }
+  ],
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/pass_queue.js",
+  "expect": "still behind it"
  }
 ]

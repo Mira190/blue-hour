@@ -1091,7 +1091,12 @@ window.OEGameRides = function (g) {
     if ((o.phase === 'driving' || o.phase === 'coming') && !o.hold && g.cars && g.cars.unjam) {
       let q = st.block && st.block.of ? st.block.of : st.block, head = null;
       if (st.v < 0.3 && q && g.cars.C.includes(q)) { const seen = new Set(); head = q; while (head.front && g.cars.C.includes(head.front) && !seen.has(head.front) && seen.size < 8) { seen.add(head); head = head.front; } }
-      const lit = c => c.lineArm && !c.mv && /^[ra]$/.test(g.junctions.light(c.lineArm, c.lineEx) || '');
+      // (a red at its line, or at the line of the junction crossed together with it just after, too close to wait between: at
+      // 802, with no signals, the cars wait on the Scramble's arm 1 1.4 m on, and read no light of their own; the ride behind
+      // took that wait for a jam, asked the head to back out of the queue after 40 s, and the cars behind it backed out
+      // after it, on the Scramble's arms in the drives' traces, issue 328 item 8)
+      const red = (a, e) => /^[ra]$/.test(g.junctions.light(a, e) || '');
+      const lit = c => c.lineArm && !c.mv && (red(c.lineArm, c.lineEx) || !!(c.ex2 && c.ex2.e && c.ex2.a && c.ex2.a.j.sig && red(c.ex2.a, c.ex2.e)));
       o.jamT = head && head.v < 0.1 && !head.park && !lit(head) && !lit(q) && !(st.lineAt && !st.mv && g.junctions.light(st.lineAt, st.lineEx) === 'r') ? (o.jamT || 0) + dt : st.v > 1 ? 0 : Math.max(0, (o.jamT || 0) - dt); // (eased down, not reset: what holds it flickers between the car and the junction)
       if (o.jamT > 40) { o.jamT = 20; o.unjam = g.cars.unjam(head, o.unjamWas === head); o.unjamWas = head; o.unjammed = `${(o.unjammed || '')} ${o.unjam || 'not'}`; }
     }

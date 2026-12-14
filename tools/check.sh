@@ -981,6 +981,10 @@ run_ride1() {   # frame 6's ride, on a small page: no car in a person on any ste
   # the Scramble's crossers on its kerbs' edge; abeam of you it is down to the traffic's walk, actors.js passPerson)
   if GAME_TIME=17:57 timeout 900 $X node tools/ride_pass.js "$MAP" >"$OUT/ride-pass.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/ride-pass.log" | sed 's/^ok   //' | head -1)"
   else echo "FAIL ride   a person beside its way: $(grep '^FAIL\|pageerror' "$OUT/ride-pass.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ride-pass.log)"; fi
+  # (and a ride behind a car stood for good in its lane goes round it when the lane beside drives on its way, and waits
+  # for one coming: cars.js gapAhead, issue 328 item 8, staged on the chauffeur alone)
+  if timeout 300 $X node tools/pass_queue.js >"$OUT/ride-passq.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/ride-passq.log" | sed 's/^ok   //' | head -1)"
+  else echo "FAIL ride   round a stood car: $(grep '^FAIL\|pageerror' "$OUT/ride-passq.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ride-passq.log)"; fi
   # (and the ramen counter's closing rush, ramen.js: tickets off the machine faster than one cook keeps up with, played
   # through at half past ten by the bench's keys on a desktop and its buttons on a phone; the wage into the purse)
   for sz in 1440x900 390x844; do

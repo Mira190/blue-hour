@@ -1588,7 +1588,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
     let still = false, queued = false;
     function gapAhead(others, dt = 0) {
       let gap = Infinity, pass = 0;
-      still = queued = false; passing.length = 0; passed.length = 0;
+      still = queued = false; passing.length = 0; passed.length = 0; st.passNo = '';
       st.block = null; // what sets the gap (for the game check)
       const fx = Math.sin(st.h), fy = Math.cos(st.h);
       // the back of the nearest car in the lane ahead queueing for a junction (o.q): a car stopped short
@@ -1628,6 +1628,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
         const stopped = !oq && !(oc.why === 'you' && (oc.youBy || '').startsWith(id)) && !(o.front && (o.front.v || 0) >= 0.5) && qBack - (a + half) > 2 * C.half + 4 && (o.still === true || o.still > 6 || (st.held > 6 && (o.v || 0) < 0.1) || (rounding.has(o) && (o.v || 0) < 0.5)) && a < 40 && (!end || st.end - st.s - (a + half) > 2 * C.half + 8 || !o.stay); // (not one parked where it is to pull in: one parked short of it, with room past it to pull back in to the kerb, it goes round, and pulls in beside you, not 20 m back behind it)
         // (side by side, clear; a stopped car in its lane is judged by the lane, not by where it has
         // swung out to: else, once out, it would count as clear, swing back in, and so on every frame)
+        if (!stopped && o.still === true && !st.passNo && Math.abs(w - lane) < room) st.passNo = oq ? 'queueing' : qBack - (a + half) <= 2 * C.half + 4 ? `no room before the queue (${(qBack - a - half).toFixed(1)} m)` : 'not stopped'; // (why one flagged still is not gone round, for the game check)
         if (Math.abs(w - lane - (stopped ? 0 : st.shift)) >= room) continue;
         if (stopped) {
           const by = w - keep * ((o.hw || 0.9) + C.hw + 0.4) - lane; // its centre-line side, a hand's width clear
@@ -1639,9 +1640,13 @@ if (uWeave > 0.0 && gl_FrontFacing) {
         if (passed.includes(o)) continue;
         const dx = o.x - st.x, dy = o.y - st.y, a = dx * fx + dy * fy;
         if (a <= -C.half || a > 70) continue;
+        // (not one ahead going its way, under way: it comes at nobody, and the ride swung out keeps its distance behind it as
+        // behind any car. Behind your car left in the lane on the street from Dogenzaka's foot, a taxi read every car going
+        // on up the lane beside it as one coming, and stood there as the whole queue drove off, issue 328 item 8)
+        if (o.h != null && a > C.half && (o.v || 0) > 1 && Math.sin(o.h) * fx + Math.cos(o.h) * fy > 0.5) continue;
         P.at(Math.min(P.len, st.s + Math.max(0, a)), c);
         const w = (o.x - c.x) * -c.hy + (o.y - c.y) * c.hx, lane = lat(st.s + Math.max(0, a)) * keep;
-        if (Math.abs(w - lane - pass) < (o.hw || 0.4) + C.hw + 0.4) { pass = 0; break; }
+        if (Math.abs(w - lane - pass) < (o.hw || 0.4) + C.hw + 0.4) { pass = 0; st.passNo = `a car coming (${a.toFixed(0)} m ahead, v ${(+o.v || 0).toFixed(1)}, ${o.h != null ? `heading ${(Math.sin(o.h) * fx + Math.cos(o.h) * fy).toFixed(2)} of its own` : 'no heading'})`; break; }
       }
       // (a driver pulls out only once the way round has looked clear for a second, not on a frame's glimpse
       // of it: one queueing that reads for a moment as stopped for good is never swung out round)
