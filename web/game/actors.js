@@ -2575,24 +2575,28 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       p.v = dt > 0 ? st / dt : 0; p.vx = st > 0 ? dx / d * p.v : 0; p.vy = st > 0 ? dy / d * p.v : 0;
       p.reg.there = d < 0.3;
     }
-    api.enlist = (want, x, y, z, h, reg) => {
+    // (keep: one already walking there is taken as it is, where it is, the nearest to (x, y) of those `want` passes, seen or
+    // not, and walks on to its place: nothing is put anywhere, regulars.js when its place is in sight)
+    api.enlist = (want, x, y, z, h, reg, keep = false) => {
       // (of some forty bodies-and-clothes a crowd of a few hundred has four or five each: first one nobody sees, else
       // the one farthest from the camera past 35 m, a figure among hundreds; one of a group leaves it)
-      let best = null, bd = -1, far = null, fd = 35;
+      let best = null, bd = -1, far = null, fd = 35, near = null, nd = Infinity;
       for (let i = 0; i < api.active; i++) {
         const q = P[i];
         if (q.line < 0 || (q.state !== 'walk' && !q.pz) || q.seat || q.reg || !want(q)) continue; // (one of a scramble's crowd too: taken off its kerb's count)
         const d = Math.hypot(q.x - x, q.y - y);
-        if (!seen(q.x, q.y, q.z)) { if (d > bd) { bd = d; best = q; } }
+        if (keep) { if (d < nd) { nd = d; near = q; } }
+        else if (!seen(q.x, q.y, q.z)) { if (d > bd) { bd = d; best = q; } }
         else if (eye) { const de = Math.hypot(q.x - eye.position.x, q.y + eye.position.z); if (de > fd) { fd = de; far = q; } }
       }
-      const q = best || far;
+      const q = keep ? near : best || far;
       if (!q) return null;
       if (q.lead >= 0 || q.mates) partGroup(q);
       if (q.pz) { uncount(q); q.pz = q.g = null; }
       q.stop = null; q.stopFace = null; q.arrived = 0; q.pause = 0; q.kerbNext = null; q.kerbBack = false; q.fx = q.gx = q.av = null; q.moving = false; q.lat = null;
       q.state = 'reg'; q.mode = 'ground'; q.reg = reg;
-      q.x = x; q.y = y; q.z = z; q.h = h || 0; q.v = q.vx = q.vy = 0;
+      if (!keep) { q.x = x; q.y = y; q.z = z; q.h = h || 0; }
+      q.v = q.vx = q.vy = 0;
       // (what they do with their hands while they stand: one of the cast's own clips and its small shared thing, a camera, a phone)
       if (reg.clip && q.look) { q.look0 = q.look; q.look = Object.assign({}, q.look, { clip: reg.clip }); }
       return q;

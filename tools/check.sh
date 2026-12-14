@@ -1053,6 +1053,10 @@ run_ride4() {   # the walk's rooms and its people, on a phone: the city's voice,
   # and a second visit greeting with the last answer)
   if timeout 600 $X node tools/locals_spots.js >"$OUT/locals-spots.log" 2>&1 && timeout 1800 $X node tools/locals_play.js "$OUT/locals" 390x844 >"$OUT/locals.log" 2>&1; then echo "ok   ride   the street's regulars: $(grep -c '^ok' "$OUT/locals-spots.log") places, $(grep -c '^ok' "$OUT/locals.log") beats on a phone"
   else echo "FAIL ride   the street's regulars: $(cat "$OUT/locals-spots.log" "$OUT/locals.log" 2>/dev/null | grep '^FAIL\|pageerror' | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/locals.log)"; fi
+  # (and the street's own people, regulars.js, on a phone: you walk in on each at their hours as a player does, and nobody is
+  # put where the camera sees them; within a minute of the world each stands or walks where the clock puts them)
+  if timeout 3600 $X node tools/regulars_play.js 390x844 >"$OUT/regulars.log" 2>&1; then echo "ok   ride   the street's own people on a phone: $(grep -c '^ok' "$OUT/regulars.log") beats, none put in sight, $(grep -o '[0-9]* beat(s) left unlent' "$OUT/regulars.log" | head -1)"
+  else echo "FAIL ride   the street's own people: $(grep '^FAIL\|pageerror' "$OUT/regulars.log" | head -3 | cut -c1-160 | paste -sd ';' -)   (see $OUT/regulars.log)"; fi
   # (and a fare on the walk, on a phone: a taxi of the traffic taken and lit for hire, someone hailing at the kerb, in the
   # back and where to in Japanese, the meter and the gold line, driven there and set down, paid, tonight's tally; fares.js)
   if STILLS=0 timeout 1500 $X node tools/fare_play.js "$OUT/fare" 390x844 night >"$OUT/fare.log" 2>&1; then echo "ok   ride   a fare on a phone: $(grep -o 'set down after [0-9.]* s: paid ¥[0-9]*' "$OUT/fare.log" | head -1)"
@@ -1515,6 +1519,7 @@ rm -rf "$OUT/keep"
     st walkintro walk_intro - '^FAIL|Error' python3 tools/walk_intro_check.py   # (a harness that sets out on the walk has the office's call heard or says it plays it)
     st obccompose obc_compose - '^FAIL|Error' python3 tools/obc_compose_check.py   # (each wrapper of Material's onBeforeCompile laid over the one already there: glcare.js's fitting kept)
     st worldclock world_clock - '^FAIL|Error' python3 tools/world_clock_check.py   # (a harness that steps the world waits on the world's clock, the wall only a guard: tools/world_wait.js)
+    st peoplekerb people_kerb "no one placed by hand stands or walks in a carriageway: the street's own people, the visitors, the NPCs (issue 325)" '^FAIL|Error' python3 tools/people_kerb.py
     st offerwait offer_wait - '^FAIL|Error' python3 tools/offer_wait_check.py   # (a harness waiting for a place's offer lets a pursuit's pass: L43)
     st spread spread - '^FAIL|Error' python3 tools/spread_check.py   # (no Math.max(...list) in a harness: past ~100k items it throws and the check's report is lost)
     st drawskip drawskip - '^FAIL|Error' python3 tools/draw_skip_check.py   # (a harness's frames not drawn through tools/draw_skip.js: draws, clears and renders)
