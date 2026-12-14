@@ -802,7 +802,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // and the engine reads a field quickly only where the objects it meets there are laid out in one way or a few.
       // Nothing reads a walker's keys; a field not yet given is undefined here as it was when it was absent)
       pz: undefined, g: undefined, gc: undefined, ph: undefined, lst: undefined, react: undefined, T: undefined,
-      cars: undefined, posts: undefined, hashed: undefined, roadCk: undefined, roadT: undefined, roadOut: undefined, outStill: undefined, outX: undefined, outY: undefined, outBad: undefined, outWhy: undefined, outHow: undefined,
+      cars: undefined, posts: undefined, hashed: undefined, roadCk: undefined, roadT: undefined, roadOut: undefined, outStill: undefined, outX: undefined, outY: undefined, outBad: undefined, outWhy: undefined, outHow: undefined, outFx: undefined, outFy: undefined, outLeg: undefined,
       stuck: undefined, umbPush: undefined, jam: undefined, tight: undefined, ejected: undefined, kerbT: undefined,
       held: undefined, umbSlot: undefined, umbChk: undefined, lh: undefined, fx: undefined, fy: undefined,
       gzS: undefined, gzT: undefined, gz: undefined, landT: undefined, gx: undefined, gy: undefined, av: undefined,
@@ -2129,7 +2129,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // (a step across the way a car is coming, its next two seconds, only where no other will do: taken at the Scramble's
             // arm 3 across the lane out as a car came along it at 12 m/s, the car stood for the walker at its nose and the walker
             // stood against it, train-5's roads)
-            let stepN = 0, stepOk = 0, near = null; if (!to && api.cars) { let bd = Infinity; const D = round(), kd = (x, y) => gatesOf(pz).reduce((m, g) => Math.min(m, Math.hypot(g.x - x, g.y - y)), Infinity); let nd = kd(q.x, q.y) - 0.5; for (const r of [1.5, 3, 4.5]) for (const [ux, uy] of D) { const wx = q.x + ux * r, wy = q.y + uy * r; stepN++; if (!wayFree(q.x, q.y, wx, wy, q.z) || carsOn(q.x, q.y, wx, wy, q.z, 0.3, false) || (q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7))) continue; stepOk++; const late = carsOn(q.x, q.y, wx, wy, q.z, 0.3, true) ? 6 : 0; { const d = kd(wx, wy) + late; if (d < nd) { nd = d; near = [wx, wy]; } } const p2 = pave(wx, wy, 1, 8, false) || kerbFrom(wx, wy); if (p2) { const c = r + Math.hypot(p2[0] - wx, p2[1] - wy) + late; if (c < bd) { bd = c; to = [wx, wy]; } } } }
+            let stepN = 0, stepOk = 0, near = null; const stepNo = [0, 0, 0]; if (!to && api.cars) { let bd = Infinity; const D = round(), kd = (x, y) => gatesOf(pz).reduce((m, g) => Math.min(m, Math.hypot(g.x - x, g.y - y)), Infinity); let nd = kd(q.x, q.y) - 0.5; for (const r of [1.5, 3, 4.5]) for (const [ux, uy] of D) { const wx = q.x + ux * r, wy = q.y + uy * r; stepN++; if (!wayFree(q.x, q.y, wx, wy, q.z)) { stepNo[0]++; continue; } if (carsOn(q.x, q.y, wx, wy, q.z, 0.3, false)) { stepNo[1]++; continue; } if (q.outBad && q.outBad.some((v, n) => n % 2 === 0 && v * ux + q.outBad[n + 1] * uy > 0.7)) { stepNo[2]++; continue; } stepOk++; const late = carsOn(q.x, q.y, wx, wy, q.z, 0.3, true) ? 6 : 0; { const d = kd(wx, wy) + late; if (d < nd) { nd = d; near = [wx, wy]; } } const p2 = pave(wx, wy, 1, 8, false) || kerbFrom(wx, wy); if (p2) { const c = r + Math.hypot(p2[0] - wx, p2[1] - wy) + late; if (c < bd) { bd = c; to = [wx, wy]; } } } }
             if (to) { if (!q.outHow) q.outHow = 'step'; q.T.x = to[0]; q.T.y = to[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; }
             // (no pavement within 8 m: out in the box itself, to the nearest kerb its crossings land at, at a crosser's
             // pace through the press. Looked for only 4 m off, one stranded 4 m from the Scramble's middle strolled there
@@ -2150,9 +2150,12 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
               // two cars at arm 4's line, the kerb's rail beside, 15 of 60 steps were clear but no pavement or kerb was in a straight line
               // from any, the queue behind and ahead in the way, and the walker stood in the lane 40 s, train-4's roads on a runner. Only
               // with no step clear, it stands and looks again; why is kept on the walker for a harness to read)
-              if (G) { q.outHow = 'kerb'; q.sTries = 0; q.roadOut = true; q.squeeze = 4; q.outWhy = null; } else if (near) { q.outHow = 'near'; q.outWhy = null; q.T.x = near[0]; q.T.y = near[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; } else if (Gs.length) { q.outWhy = `no pavement by a straight way; ${stepOk} of ${stepN} steps round clear, none reaching one or nearer a kerb; ${Gs.length} kerbs, none by a way clear of cars`; toGate(q, Gs[0][1]); q.ph = 'wait'; q.T.x = q.x; q.T.y = q.y; } }
+              if (G) { q.outHow = 'kerb'; q.sTries = 0; q.roadOut = true; q.squeeze = 4; q.outWhy = null; } else if (near) { q.outHow = 'near'; q.outWhy = null; q.T.x = near[0]; q.T.y = near[1]; q.ph = 'wait'; q.roadOut = true; q.squeeze = 4; } else if (Gs.length) { q.outWhy = `no pavement by a straight way; ${stepOk} of ${stepN} steps round clear (${stepNo[0]} into a solid, ${stepNo[1]} through a car, ${stepNo[2]} a way held on), none reaching one or nearer a kerb; ${Gs.length} kerbs, none by a way clear of cars`; toGate(q, Gs[0][1]); q.ph = 'wait'; q.T.x = q.x; q.T.y = q.y; } }
+            if (q.roadOut) { q.outFx = q.x; q.outFy = q.y; q.outLeg = true; } // (where the way off was given from: a harness judges it from there, tools/stray_clear.js)
+            // (outLeg: on its way off the road, through every place on the way, until it is off: at a step round a car, roadOut is
+            // dropped and its place there is still in the road, and junction_flow took it for a place to wait, 377,-1012 on train-5)
           }
-        } else { q.roadT = 0; q.roadOut = false; q.outBad = null; q.outWhy = null; }
+        } else { q.roadT = 0; q.roadOut = false; q.outBad = null; q.outWhy = null; q.outLeg = false; }
       }
       // (and one of them out in the road off the walk, strolling or waiting, as a crosser is: asked only for a spot behind
       // its kerb, one strolling through the Scramble's box toward it stood before a car that waited on it 144 s, each
@@ -5793,5 +5796,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     return s;
   }
 
-  return { makePerson, network, join, benches, crowd, traffic, sprite, boxes, lin, rnd, pick, FOOTW, passPerson };
+  // (reseed: the crowd's and the traffic's draws from a number, for a harness that plays a case the same way each time: tools/stray_clear.js)
+  const reseed = n => { seed = (n >>> 0) || 1; };
+  return { makePerson, network, join, benches, crowd, traffic, sprite, boxes, lin, rnd, pick, FOOTW, passPerson, reseed };
 })();

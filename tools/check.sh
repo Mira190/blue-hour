@@ -376,7 +376,7 @@ else
       web/index.html|web/world.js|web/gltf.js|web/pack.js|web/pack-worker.js|web/bvh-worker.js|web/visibility.js|web/visibility-worker.js|web/tex.js|web/verts.js|web/version.js|web/telemetry.js) static=1; page; add launch; [ "$f" = web/world.js ] && add hold ;;   # (world.js streetLit lights the people too: hold's far_tone)
       web/data/$MAP/d/*) static=1; add mem walk2; [ "$TIER" = full ] || add budget1 budget2 budget3 ;;   # what a phone loads, and plays its walk in
       pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/first_use.js|tools/late_model.js|tools/late_buffers.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
-      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/title_path.js|tools/play_minute.js|tools/route_gentle.js|tools/world_wait.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
+      pipeline/district.py|tools/mem_check.js|tools/plate_watch.js|tools/title_path.js|tools/play_minute.js|tools/dead_query.js|tools/route_gentle.js|tools/world_wait.js|tools/frame_gl.js|tools/train_warm.js|tools/crowd_cost.js|tools/load_tex.js|tools/lost_check.js|tools/killed_check.js|tools/ctx_beats.js|tools/phone_restore.js|tools/glcare_phone.js|web/lifeline.js) static=1; add mem ;;
       web/quality.js|web/onboard.js) static=1; page; add walk2 ;;   # (what a phone alone runs: its tier, the tour's touch words)
       web/game/pad.js|tools/pad_check.js) static=1; [ "${f#web}" != "$f" ] && page; add touch ;;   # (the story with a controller, issue 325)
       tools/reverb_check.js|tools/phone_audio.js|tools/audio_graph_check.js|tools/audio_shed_check.js|tools/snd_probe_check.js|tools/snd_guard_check.js|tools/opening_audio.js|tools/tune_levels.js|tools/el_stall_check.js|tools/score_files.js|tools/radio_files.js|tools/radio_synth.js|tools/radio_render.js|tools/radio_check.js|web/assets/radio/stations.json|web/assets/story/late/cue-phone.mp3|web/assets/story/late/scores.json|web/assets/story/late/score-*.mp3|tools/sound_places.js|tools/audio_thread_check.py|tools/train_sound.js|tools/offline_clock.js) static=1; add audio ;;
@@ -868,6 +868,8 @@ walk_on() {
     # (and every screen the phone's walk showed, at a phone's 390x844 and a narrow 360x740: words in their boxes and on the
     # screen, none across a button, the title's own states with them; tools/ui_fit.js, issue 318)
     if [ -n "$dump" ]; then ui_fit "$dump" walk "the walk's"; fi
+    # (and the lower screen's two lines one lane each: a notice over Get out at 360 on the runner, walk2; seconds)
+    if [ -n "$dump" ]; then if timeout 400 $X node tools/lane_unit.js >"$OUT/lane_unit.log" 2>&1; then said="${said:+$said, }$(tail -1 "$OUT/lane_unit.log" | sed 's/^ok   lane_unit: //' | cut -c1-90)"; else ok=0; echo "FAIL walk $(grep '^FAIL' "$OUT/lane_unit.log" | head -1 | cut -c1-200)   (see $OUT/lane_unit.log)"; fi; fi
   done
   [ $ok -eq 1 ] && echo "ok   walk   $said: two ways in, the hour and the sky, out with no story"
   return 0
@@ -903,6 +905,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   if ! timeout 900 $X node tools/box_lanes.js 4 25 >"$OUT/roads-boxlanes.log" 2>&1; then ok=0; echo "FAIL roads  a car held out of a short way out for room its own lane had: $(grep '^FAIL\|pageerror' "$OUT/roads-boxlanes.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxlanes.log)"; fi
   # (and no way into a short stretch lands its cars in a lane with no way on at its next line: issue 306, tools/lane_strand.js)
   if ! timeout 600 $X node tools/lane_strand.js >"$OUT/roads-strand.log" 2>&1; then ok=0; echo "FAIL roads  a way in that lands its cars in a lane with no way on: $(grep '^FAIL\|pageerror' "$OUT/roads-strand.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-strand.log)"; fi
+  # (and a junction run from a scramble lets its side roads' cars turn onto the road they share, toward it, through: its
+  # early slot; and every scramble keeps its walk to the second: follow, tools/follow_slot.js)
+  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/follow_slot.js 360 >"$OUT/roads-follow.log" 2>&1; then ok=0; echo "FAIL roads  a side road's turn into its scramble, or a scramble's plan: $(grep '^FAIL\|pageerror' "$OUT/roads-follow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-follow.log)"; fi
   # (no signal pole or walk post in any road's lanes, at the heights the traffic drives them: tools/pole_lanes.js, issue 328)
   if ! timeout 600 $X node tools/pole_lanes.js "$MAP" >"$OUT/roads-poles.log" 2>&1; then ok=0; echo "FAIL roads  a signal pole or walk post in a road's lanes: $(grep 'in a road\|  walk\|  signal\|pageerror' "$OUT/roads-poles.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-poles.log)"; fi
   # (every lane of every arm has a way on: a lane none goes from stood its cars at the line, issue 306; tools/lanes_on.js)
@@ -980,6 +985,10 @@ run_ride1() {   # frame 6's ride, on a small page: no car in a person on any ste
   # the Scramble's crossers on its kerbs' edge; abeam of you it is down to the traffic's walk, actors.js passPerson)
   if GAME_TIME=17:57 timeout 900 $X node tools/ride_pass.js "$MAP" >"$OUT/ride-pass.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/ride-pass.log" | sed 's/^ok   //' | head -1)"
   else echo "FAIL ride   a person beside its way: $(grep '^FAIL\|pageerror' "$OUT/ride-pass.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ride-pass.log)"; fi
+  # (and a ride behind a car stood for good in its lane goes round it when the lane beside drives on its way, and waits
+  # for one coming: cars.js gapAhead, issue 328 item 8, staged on the chauffeur alone)
+  if timeout 300 $X node tools/pass_queue.js >"$OUT/ride-passq.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/ride-passq.log" | sed 's/^ok   //' | head -1)"
+  else echo "FAIL ride   round a stood car: $(grep '^FAIL\|pageerror' "$OUT/ride-passq.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ride-passq.log)"; fi
   # (and the ramen counter's closing rush, ramen.js: tickets off the machine faster than one cook keeps up with, played
   # through at half past ten by the bench's keys on a desktop and its buttons on a phone; the wage into the purse)
   for sz in 1440x900 390x844; do
@@ -1155,6 +1164,10 @@ run_mem() {
   # never built again from a tab put away, a rebuild that fails reloads lighter (tools/glcare_phone.js, docs/PERFORMANCE.md "Measure, then grant")
   if timeout 900 $X node tools/glcare_phone.js >"$OUT/glcare_phone.log" 2>&1; then echo "ok   mem    $(grep -c '^ok' "$OUT/glcare_phone.log") steps of a phone's lost context and its next load"
   else echo "FAIL mem    $(grep '^FAIL' "$OUT/glcare_phone.log" | head -2 | cut -c6-150 | paste -sd ';' -)   (see $OUT/glcare_phone.log)"; fi
+  # (and the restored context asked about what died with the lost one, every question a page asks: none refused; glcare.js
+  # spareTheDead, tools/dead_query.js)
+  if timeout 300 $X node tools/dead_query.js >"$OUT/dead_query.log" 2>&1; then echo "ok   mem    $(tail -1 "$OUT/dead_query.log" | cut -c6-260)"
+  else echo "FAIL mem    $(grep '^FAIL\|Error' "$OUT/dead_query.log" | head -2 | cut -c1-260 | paste -sd ';' -)   (see $OUT/dead_query.log)"; fi
   # a killed page counted with the measurements off (issue 128, web/lifeline.js); a lost context at the story's beats is ctx's
   if timeout 300 $X node tools/killed_check.js >"$OUT/killed.log" 2>&1; then echo "ok   mem    a killed page loads a level lighter next time with the measurements off"
   else echo "FAIL mem    $(grep '^FAIL' "$OUT/killed.log" | head -2 | cut -c6-150 | paste -sd ';' -)   (see $OUT/killed.log)"; fi
@@ -1616,6 +1629,7 @@ rm -rf "$OUT/keep"
     st unrun unrun - '^FAIL|Error' python3 tools/unrun_check.py   # (every harness in tools/ played by a target, or listed in tools/unrun.json with why not)
     st press press - '^FAIL|Error' python3 tools/press_check.py   # (a harness presses at an element through tools/press.js, once it is on top: docs/LESSONS.md L40)
     st glsync glsync - '^FAIL|Error' python3 tools/glsync_check.py   # (no question put to GL that waits on a frame's path: each listed where it may wait, with why)
+    st beatsync beatsync - '^FAIL|Error' node tools/beat_count_unit.js   # (the beats' count of what waits on GL: a read behind its fence passes, a read that waits does not)
     st defer defer - '^FAIL|Error' python3 tools/defer_check.py   # (a commit checked once on the runners: a branch pushed at it defers to the run going or passed)
     st steps steps - '^FAIL|Error' python3 tools/steps_check.py   # (every step under a limit timed against it, and each target's runner speed, for the margins ledger)
     st seams seams - '^FAIL|Error' python3 tools/seams.py

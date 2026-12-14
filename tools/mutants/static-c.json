@@ -254,6 +254,18 @@
   ]
  },
  {
+  "name": "static.beatsync_pack",
+  "check": "static/beatsync",
+  "why": "the exception for a read behind its passed fence widened to every buffer read: a read of a vertex or index buffer, which waits for the GPU, would pass the beats unseen (L46; frame 7's read of the light, budget3, December 2026)",
+  "edits": [
+   {
+    "file": "tools/beat_count.js",
+    "old": "    if (k === 'getBufferSubData' && a[0] === 0x88EB) return;",
+    "new": "    if (k === 'getBufferSubData') return;"
+   }
+  ]
+ },
+ {
   "name": "static.glsync",
   "check": "static/glsync",
   "why": "the shader gate's predraw reading the scissor box and its test back from GL for every part it draws beforehand: each read waits for the GPU process, 2.2 s in 15 on SKY's roof as the helicopter came in on a phone (December 2026)",
@@ -691,6 +703,19 @@
     "file": "pipeline/district.py",
     "old": "if len(fs) > 1 and green(ax, ay, bx, by):",
     "new": "if False and green(ax, ay, bx, by):"
+   }
+  ]
+ },
+ {
+  "name": "static.far_lamps",
+  "check": "static/far_band",
+  "why": "the far city's warm lamp back to its own paler one: at night its homes and the low city read cool and grey beside the warm city in front of them (issue 281's review of the owner's sheet, December 2026)",
+  "expect": "FAIL the far city's lamps are not the map's own",
+  "edits": [
+   {
+    "file": "web/farcity.js",
+    "old": "#define FC_WARM vec3(1.0, 0.62, 0.32)",
+    "new": "#define FC_WARM vec3(1.0, 0.8, 0.56)"
    }
   ]
  },

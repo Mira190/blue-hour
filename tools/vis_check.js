@@ -76,6 +76,7 @@ const [w, h] = size.split('x').map(Number);
   const sum = { gt: 0, gc: 0, ut: 0, uc: 0, hidden: 0, gated: 0 };
   for (const [vi, v] of views.entries()) {
     if (process.env.ONLY && !process.env.ONLY.split(",").map(Number).includes(vi)) continue; // (ONLY=9,10: those stops alone)
+    v.trace = !!process.env.TRACE_RAY;
     const r = await p.evaluate(async v => {
       const g = window.__game, Rn = window.__renderer, cam = g.camera, W = (x, y, z) => new THREE.Vector3(x, z, -y), gl = Rn.getContext();
       g.hold(true);
@@ -92,6 +93,11 @@ const [w, h] = size.split('x').map(Number);
       // first the cells were taken for built as soon as the stream stood at the stop, and the stop was judged among buildings not yet in)
       { const pl = g.player, st = window.__buildings && window.__buildings.stream, b0 = st ? st.builds : 0, moved = st && Math.hypot(st.at[0] - v.x, st.at[1] - v.y) >= 1;
         pl.x = v.x; pl.y = v.y; pl.z = g.nav.terrain(v.x, v.y);
+        // (and the ground's tiles round it at their level, as the game's step lays them once a second round the player (game.js
+        // groundLod: the fine 5 m version within 260 m). The game is held here, so the tiles stood as they were for the stop before:
+        // the stop's own tile coarse beside a fine one, a crack along their edge 48 m off where one stands a metre over the other,
+        // and the far ground seen through it read as the gates' fault, run to run as the stops before differed (issue 334)
+        if (g.groundLod) g.groundLod(v.x, v.y);
         if (st && st.near && moved) for (let k = 0; k < 600 && st.builds === b0; k++) { const pr = st.near(v.x, v.y, 1); if (pr) await pr; else await new Promise(r => setTimeout(r, 100)); }
         // (and the ground round it: its tiles come in round the player as well, and through ground not yet in, a stop looked under the
         // world at what the sweep had rightly hidden behind the hill, issue 280. Down from above at the stop and 50 m and 120 m round it)
@@ -177,7 +183,19 @@ const [w, h] = size.split('x').map(Number);
             rc.setFromCamera(new THREE.Vector2(2 * (px + 0.5) / W2 - 1, 2 * (py + 0.5) / H2 - 1), cam);
             let best = null;
             for (const m of meshes) { const h = rc.intersectObject(m, false)[0]; if (h && (!best || h.distance < best.distance)) best = h; }
-            if (best && hid.has(best.object)) { miss++; if (!what) what = { x: +best.point.x.toFixed(1), y: +(-best.point.z).toFixed(1), z: +best.point.y.toFixed(1), d: Math.round(best.distance), name: best.object.name }; }
+            if (best && hid.has(best.object) && v.trace && !out.trace) { // (TRACE_RAY=1: what the ray meets on its way, and the sweep's shadow under it)
+              const all = []; for (const m of meshes) for (const h of rc.intersectObject(m, false)) if (h.distance < best.distance + 1) all.push({ d: +h.distance.toFixed(1), z: +h.point.y.toFixed(1), x: +h.point.x.toFixed(1), y: +(-h.point.z).toFixed(1), what: (() => { const n = []; for (let o = h.object; o && n.length < 4; o = o.parent) n.push(`${o.type}${o.name ? ':' + o.name : ''}`); return n.join('<'); })(), cell: !h.object.parent, hid: hid.has(h.object), layers: h.object.layers.mask });
+              all.sort((a, b) => a.d - b.d);
+              const shadow = (x, y) => { let lo = -50, hi = 400; if (OEVis.seen(x, y, lo, 0)) return lo; if (!OEVis.seen(x, y, hi, 0)) return null; for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2; if (OEVis.seen(x, y, m, 0)) hi = m; else lo = m; } return +hi.toFixed(1); };
+              OEVis.hold('check', false);
+              const o = rc.ray.origin, dv = rc.ray.direction, line = [];
+              for (let s = 4; s < best.distance + 8; s += 8) { const x = o.x + dv.x * s, y = -(o.z + dv.z * s), z = o.y + dv.y * s, hz = Math.hypot(dv.x, dv.z) * s; const dn = new THREE.Raycaster(new THREE.Vector3(x, 2000, -y), new THREE.Vector3(0, -1, 0)); dn.far = 4000; let gz = null; for (const m of (best.object.parent ? best.object.parent.children : [])) { const h = dn.intersectObject(m, false)[0]; if (h && (gz == null || h.point.y > gz)) gz = h.point.y; } if (gz == null) for (const m of (g.Wd.groundMeshes || [])) { if (!m.visible) continue; const h = dn.intersectObject(m, false)[0]; if (h && (gz == null || h.point.y > gz)) gz = h.point.y; } line.push([Math.round(hz), +x.toFixed(1), +y.toFixed(1), +z.toFixed(1), shadow(x, y), gz == null ? null : +gz.toFixed(2), +g.nav.terrain(x, y).toFixed(2)]); }
+              OEVis.hold('check', true);
+              const over = []; { const qx = o.x + dv.x * 108, qy = -(o.z + dv.z * 108), bb = new THREE.Box3(); (g.Wd.scene || g.Wd.world).traverse(m => { if (!(m.isMesh || m.isInstancedMesh)) return; bb.setFromObject(m); if (bb.min.x <= qx && bb.max.x >= qx && -bb.max.z <= qy && -bb.min.z >= qy && bb.min.y < 60) over.push({ what: (() => { const n = []; for (let q = m; q && n.length < 4; q = q.parent) n.push(`${q.type}${q.name ? ':' + q.name : ''}`); return n.join('<'); })(), box: [bb.min.x, -bb.max.z, bb.min.y, bb.max.x, -bb.min.z, bb.max.y].map(v => +v.toFixed(1)), vis: m.visible, layers: m.layers.mask, ground: (g.Wd.groundMeshes || []).includes(m), inList: meshes.includes(m), mat: m.material && m.material.type, side: m.material && m.material.side, verts: m.geometry && m.geometry.attributes.position ? m.geometry.attributes.position.count : null }); }); }
+              const per = []; if (best.object.parent) { const r2 = new THREE.Raycaster(rc.ray.origin.clone(), rc.ray.direction.clone()); r2.layers.enableAll(); for (const m of best.object.parent.children) { const hs = r2.intersectObject(m, false); const hd = new THREE.Raycaster(rc.ray.origin.clone(), rc.ray.direction.clone()); const sd = m.material.side; m.material.side = THREE.DoubleSide; const hs2 = hd.intersectObject(m, false); m.material.side = sd; const bb = new THREE.Box3().setFromObject(m); if (hs.length || hs2.length) per.push({ box: [bb.min.x, -bb.max.z].map(Math.round), front: hs.slice(0, 2).map(h => +h.distance.toFixed(1)), both: hs2.slice(0, 3).map(h => +h.distance.toFixed(1)), layers: m.layers.mask, side: sd, vis: m.visible, dw: m.material.depthWrite, tr: m.material.transparent }); } }
+              out.trace = { px, py, per, rclayers: rc.layers.mask, meets: all.slice(0, 12), line, over: over.slice(0, 15), groundN: (g.Wd.groundMeshes || []).length, tiles: best.object.parent ? best.object.parent.children.map(m => { const bb = new THREE.Box3().setFromObject(m); return { vis: m.visible, layers: m.layers.mask, hid: hid.has(m), box: [bb.min.x, -bb.max.z, bb.max.x, -bb.min.z].map(v => Math.round(v)), z: [Math.round(bb.min.y), Math.round(bb.max.y)], verts: m.geometry && m.geometry.attributes.position ? m.geometry.attributes.position.count : null, ud: Object.keys(m.userData).join(',') }; }) : null, parent: best.object.parent && best.object.parent.name, grounds: (g.Wd.groundMeshes || []).map(m => { const bb = new THREE.Box3().setFromObject(m); let shown = m.visible; for (let q = m.parent; q; q = q.parent) shown = shown && q.visible !== false; return { name: m.name, vis: m.visible, shown, inScene: (() => { let q = m; while (q.parent) q = q.parent; return q === (g.Wd.scene || g.Wd.world); })(), layers: m.layers.mask, box: [bb.min.x, -bb.max.z, bb.max.x, -bb.min.z].map(v => Math.round(v)), verts: m.geometry && m.geometry.attributes.position ? m.geometry.attributes.position.count : null }; }) };
+            }
+            if (best && hid.has(best.object)) { miss++; if (!what) what = { x: +best.point.x.toFixed(1), y: +(-best.point.z).toFixed(1), z: +best.point.y.toFixed(1), d: Math.round(best.distance), name: best.object.name, path: (() => { const n = []; for (let o = best.object; o && n.length < 6; o = o.parent) n.push(`${o.type}${o.name ? ':' + o.name : ''}`); return n.join(' < '); })(), vis: Object.keys(best.object.userData.oeVis || {}).join(','), verts: best.object.geometry && best.object.geometry.attributes.position ? best.object.geometry.attributes.position.count : null, box: (() => { const b = new THREE.Box3().setFromObject(best.object); return [b.min.x, -b.max.z, b.min.y, b.max.x, -b.min.z, b.max.y].map(v => +v.toFixed(1)); })(), mat: best.object.material && best.object.material.type, ud: Object.keys(best.object.userData || {}).join(',') }; }
           }
           OEVis.hold('check', false);
           if (!miss) { out.unexplained = Math.max(out.unexplained || 0, d); d = 0; }
@@ -206,6 +224,7 @@ const [w, h] = size.split('x').map(Number);
     if (r.plain) { bad++; console.log(`  ${v.kind} at (${v.x.toFixed(0)}, ${v.y.toFixed(0)}): ${r.plain} of ${r.left} walkers left out can be seen, one at ${JSON.stringify(r.who)}`); }
     sum.hidden += r.hidden; sum.gated = r.gated;
     if (r.diff && process.env.OUT) for (const k of ['a', 'b', 'd']) if (r[k]) fs.writeFileSync(`${process.env.OUT}/${city}_${vi}_${{ a: 'gated', b: 'all', d: 'diff' }[k]}.png`, Buffer.from(r[k].split(',')[1], 'base64'));
+    if (r.trace) console.log(`  trace: ${JSON.stringify(r.trace)}`);
     if (r.diff) { bad++; worst = Math.max(worst, r.diff); console.log(`  ${v.kind} at (${v.x.toFixed(0)}, ${v.y.toFixed(0)}): ${r.diff} pixels differ (view ${r.at}, margin ${r.eps} m); missing ${JSON.stringify(r.what)} from ${JSON.stringify(r.eye)}`); }
     if (process.env.VERBOSE) console.log(`  ${vi} ${v.kind} (${v.x.toFixed(0)}, ${v.y.toFixed(0)}) hidden ${r.hidden}/${r.gated} tris ${(r.gt / r.shots / 1e6).toFixed(2)}M vs ${(r.ut / r.shots / 1e6).toFixed(2)}M, noise ${r.noise}, sweep ${r.ms.toFixed(0)} ms${r.lost ? `, lost ${r.lost}` : ''}`);
   }
