@@ -4004,11 +4004,16 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       }
       const across = o => !long && !(o.ex && o.ex.lanes && (o.ex.lanes.includes(o.ln || 0) || !o.ex.lanes.includes(ln))); // (it will cross into this car's lane on the way out, or its turn is not yet known)
       const on = greenOn(e, c);
+      // (and from one given its way across the junction at the far end, where that has no signals: it goes on through, as
+      // one into a green does, and makes its room as it goes. Counted from where it stood, the Scramble's 13.6 m way out
+      // to 1973 took a car at a time, the next let into the box only once the one ahead was out past 1973, 7 s apart,
+      // issue 224, tools/scramble_discharge.js)
+      const aF = JN.armBy(m.line, 1 - m.end), jF = aF && !aF.j.sig ? aF.j : null;
       for (const j of onLine.get(m.line) || []) {
         const o = C[j];
         if (o === c || o === c.waive || o.dir !== out || (two && (o.ln || 0) !== ln && !across(o))) continue;
         // (counted from where it stands, and with the room it makes driving away only into a green with time left: room on)
-        const f0 = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back, f = f0 + (on ? roomOn(o) : 0);
+        const f0 = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back, f = f0 + (on || (jF && o.mv && o.mv.j === jF) ? roomOn(o) : 0);
         // (one still in this junction's box, its tail not yet over the way out's line, is one of the box's: it takes its own
         // room on the way out, as those counted below do, not room measured from where it is. A piece begins at the
         // junction's middle, and the Scramble's lines stand 37.5 m out from it: counted from where it was, a car just onto
