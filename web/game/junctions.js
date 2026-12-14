@@ -100,6 +100,7 @@ window.OEJunctions = (function () {
   const NEAR = 12;      // (m: two junctions with signals whose lines are nearer than this run from one controller: follow)
   const COORD = 45;     // (m: two scrambles with less road than this between their lines run on one cycle: coordinate)
   const COORD_LAG = 0;  // (s: the lesser one's turns after the greater one's. None: its arm from the greater one is green through both of that one's turns instead, a.thru)
+  let earlyOn = true; // (a check's switch: setEarly)
   const EARLY_SLOT = 10; // s: a follower's side roads' early turn, while its scramble's arm on the road they share is still green (follow)
   const AMBER = 3, ALLRED = 1, CALL = 12, GAP_MIN = 5, FLASH = 3, RED = 10; // seconds; a phase with nobody waiting on the other turns after CALL more; nobody waits at a red longer than RED
   const JAM_M = 18; // (m of a way's cost for each car standing on its next piece: choose)
@@ -991,11 +992,15 @@ window.OEJunctions = (function () {
     // light for straight ahead): 'g', 'y' or 'r', or null where there are no signals. Phase 2 is
     // the arrow for the turn across, after the main road's phase (0); the turners keep their green
     // from one into the other.
+    const intoLead = a => { if (a.intoLead === undefined) a.intoLead = !!(a.j.lead && a.phase !== a.j.leadPh && exits(a).some(e => e.m === a.j.leadIn)); return a.intoLead; }; // (a side road with a turn onto the road its junction shares with the scramble it follows, toward it)
     function light(a, e = null) {
       const j = a.j;
       if (!j.sig) return null;
       const st = j.st === 'g' ? 'g' : j.st === 'y' ? 'y' : 'r';
       if (typeof e === 'number') e = wayFor(j, a.i, e);
+      // (a follower's side road in its scramble's walk: its turn onto the road they share, toward the scramble, held, and its
+      // lantern red, its turns away on their green arrow (arrow); that turn has its green in the side roads' early slot, follow)
+      if (j.lead && j.lead.ph === 3 && a.phase !== j.leadPh && intoLead(a) && (!e || e.m === j.leadIn)) return 'r';
       const turn = j.arrow && a.phase === 0 && e && e.across;
       if (j.ph === 2) return turn ? st : 'r';
       if (j.ph !== a.phase) return a.thru && j.ph < 2 ? st : 'r'; // (the arm from the greater scramble, green in both of that one's turns: coordinate)
@@ -1006,6 +1011,7 @@ window.OEJunctions = (function () {
     // turn filters through the oncoming traffic on the main road's green)
     function arrow(a) {
       const j = a.j;
+      if (j.sig && j.lead && a.phase !== j.leadPh && intoLead(a)) return j.lead.ph === 3 && j.ph === a.phase ? (j.st === 'g' ? 'g' : j.st === 'y' ? 'y' : 'r') : ''; // (its turns away, in the walk: light)
       if (!j.sig || !j.arrow || a.phase !== 0) return '';
       if (j.ph === 2) return j.st === 'g' ? 'g' : j.st === 'y' ? 'y' : 'r';
       if (j.ph === 0 && (j.st === 'g' || j.nxt === 2)) return j.nxt === 2 && j.st !== 'g' ? 'g' : '';
@@ -1288,7 +1294,7 @@ window.OEJunctions = (function () {
       // 800's side road onto it and 803's arm on it were green together 0 % of the time; the walk's drive from 477,-726
       // stood 47 to 82 s at 800 and ran over its limit in a third of its plays. Its own amber and all-red either side)
       if (!now) j.earlyUsed = false; // (one slot a cycle: the walk begins the next)
-      if (!j.early && !j.earlyUsed && now && ph === P && st === 'g' && S.st === 'g' && light(j.leadArm) === 'g' && S.t >= (S.green[S.ph] || 0) && j.t >= GAP_MIN
+      if (earlyOn && !j.early && !j.earlyUsed && now && ph === P && st === 'g' && S.st === 'g' && light(j.leadArm) === 'g' && S.t >= (S.green[S.ph] || 0) && j.t >= GAP_MIN
         && j.arms.some(a => a.in && a.phase === Q && (a.qn || 0) > 0 && exits(a).some(e => e.m === j.leadIn))) { j.early = { s: 'y', t: 0 }; j.earlyUsed = true; }
       if (j.early) {
         const X = j.early;
@@ -1596,6 +1602,12 @@ window.OEJunctions = (function () {
       return false;
     }
     function build(world, { style = {}, ground = null, eye = null, clear = null } = {}) {
+      // (a follower's side roads with a turn into their scramble and one away: an arrow lantern for the turn away, which
+      // goes in the walk while the turn into it is held, light. The arrow points that turn's way)
+      for (const j of J) if (j.sig && j.lead) for (const a of j.arms) if (a.in && a.phase !== j.leadPh && intoLead(a)) {
+        const away = exits(a).find(e => e.m !== j.leadIn);
+        a.arrowK = away ? (Math.abs(away.turn) < 0.45 ? 1 : away.turn > 0 ? 2 : 0) : null;
+      }
       heads = signalHeads(world, J, net, { style, side, lane, ground, light, arrow, walk, foot, clear, driven });
       if (heads && eye) heads.watch(eye);
       return heads;
@@ -1615,7 +1627,7 @@ window.OEJunctions = (function () {
       for (let end = 0; end < 2; end++) { const a = armOf.get(line * 2 + end), j = a && a.in ? a.j.lead || a.j : null; if (j && j.scramble && j.cycle) s = Math.max(s, j.cycle - SCR_GMIN); else if (j && j.sig && !j.rail) s = Math.max(s, (j.red || RED) * (j.load || 1) + (j.amber || AMBER) + (j.allred || ALLRED)); }
       return s;
     }
-    return { J, berthFree, holdBerth, longRed, inScramble, scrambles: J.filter(j => j.scramble), midsOn, armAt, exits, choose, setTrips: t => { trips = t; }, trips: () => trips, addRail, dropRail, rails, laneRun, setClock, shutNow, closedNow, light, arrow, walk, walkLeft, call, want, urgeWalk, armBy: (line, end) => armOf.get(line * 2 + end) || null, walkIn, RED, crossings, lanesOf, shiftOf, wayOff, wayLen, centred: line => centred(L[line]), mv, approach, priority, toGreen, request, enter, after, reach, wait, unwait, release, forget, update, build, stats, conflict, conflicts, inner, get heads() { return heads; } };
+    return { setEarly: v => { earlyOn = !!v; }, J, berthFree, holdBerth, longRed, inScramble, scrambles: J.filter(j => j.scramble), midsOn, armAt, exits, choose, setTrips: t => { trips = t; }, trips: () => trips, addRail, dropRail, rails, laneRun, setClock, shutNow, closedNow, light, arrow, walk, walkLeft, call, want, urgeWalk, armBy: (line, end) => armOf.get(line * 2 + end) || null, walkIn, RED, crossings, lanesOf, shiftOf, wayOff, wayLen, centred: line => centred(L[line]), mv, approach, priority, toGreen, request, enter, after, reach, wait, unwait, release, forget, update, build, stats, conflict, conflicts, inner, get heads() { return heads; } };
   }
 
   // ------------------------------------------------------------ signal heads
@@ -1734,7 +1746,7 @@ window.OEJunctions = (function () {
     // pole's own; Japan's under the lantern
     const arrows = [];
     for (const o of list) {
-      if (o.side !== side || !o.a.j.arrow || o.a.phase !== 0) continue;
+      if (o.side !== side || (!(o.a.j.arrow && o.a.phase === 0) && o.a.arrowK == null)) continue;
       arrows.push(horiz ? { o, out: o.mast || 0.32, up: (o.mast ? 5.72 : 3.0) - 0.45 } : { o, out: (o.mast || 0.32) + (geo.board ? 0.66 : 0.5), up: o.mast ? 5.3 : 2.75 });
     }
     // walk signals: a slim post on each kerb of every arm's crossing, the lantern facing across
@@ -1926,7 +1938,8 @@ window.OEJunctions = (function () {
         const s = arrow(arrows[i].o.a);
         if (aShown[i] === s) return;
         aShown[i] = s; ch2 = true;
-        if (horiz) for (let k = 0; k < 3; k++) { const C = s === 'g' && k === (side > 0 ? 2 : 0) ? LIT.g : DARK.g; arrL[k].setColorAt(i, c3.setRGB(C[0], C[1], C[2])); }
+        const kA = arrows[i].o.a.arrowK != null && !(arrows[i].o.a.j.arrow && arrows[i].o.a.phase === 0) ? arrows[i].o.a.arrowK : side > 0 ? 2 : 0; // (the turn across's arrow, or a follower's side road's turn away)
+        if (horiz) for (let k = 0; k < 3; k++) { const C = s === 'g' && k === kA ? LIT.g : DARK.g; arrL[k].setColorAt(i, c3.setRGB(C[0], C[1], C[2])); }
         else for (const k of ['r', 'y', 'g']) { const C = s === k ? LIT[k] : DARK[k]; arrL[order[k]].setColorAt(i, c3.setRGB(C[0], C[1], C[2])); }
       }, 'A');
       if (ch2) for (const M of arrL) M.instanceColor.needsUpdate = true;
