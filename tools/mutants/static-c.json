@@ -833,5 +833,17 @@
     "new": "\"wear\":{\"cast\":\"R_Male_Adult_20_m008\",\"dress\":3}"
    }
   ]
+ },
+ {
+  "name": "static.crowd_bends",
+  "check": "static/crowd_bends",
+  "why": "each stretch's own heading for a walker's place off the crowd's line: the place jumps at every bend by its side times the bend (issue 328, item 4)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "out.hx = Math.cos(a); out.hy = Math.sin(a);",
+    "new": "void a;"
+   }
+  ]
  }
 ]
