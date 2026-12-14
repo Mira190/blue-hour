@@ -383,7 +383,7 @@ else
       web/game/audio.js|web/game/music.js|web/game/overture.js|web/film-score.js|web/game/trains.js|web/game/walkcalls.js|web/game/radio.js) static=1; page; add audio ;;   # (the sound)
       web/game/cars.js|web/game/actors.js) static=1; page; add ride roads walk2 pursuit ;;   # (the drivers, the cars, the crowd; and where the traffic is made and goes)
       web/game/nav.js|web/game/navcells.js) static=1; page; add guide ride finds ;;   # (the walkers' world, and the rails a car is held out of: nav.pushFence; and its floor on what each tier draws, tools/tier_ground.js in finds)
-      tools/tier_ground.js) static=1; add finds ;;
+      tools/tier_ground.js|tools/hero_pages.js) static=1; add finds ;;
       tools/keep_arrays.js) static=1; add finds walk ;;   # (a phone's arrays kept to be read: the calico's play, the walk's seated, the tiers' ground)
       web/game/decks.js) static=1; page; add ride ;;   # (the bridges and ramps a car climbs and is held out of: tools/deck_drive.js)
       # (and the phone's walk for the crowd: there it found what the desktop's did not, a walker pacing on line 2334, #236,
@@ -1369,6 +1369,8 @@ run_finds() {   # the field notebook's things, every one, on a desktop and a pho
       if ! HERO=off ONLY=dogensaka_lo,dogensaka_up,stamp_ginza,hachiko_lid timeout 1200 $X node tools/finds_play.js "$OUT/finds-off" $sz >"$OUT/finds-off.log" 2>&1; then ok=0; echo "FAIL finds  before the level $(grep '^FAIL\|pageerror' "$OUT/finds-off.log" | head -3 | cut -c1-200 | paste -sd ';' -)   (see $OUT/finds-off.log)"; fi
     fi
   done
+  # (and a hero level's floor one floor, shown or not, and the same on a desktop's page and a phone's district: tools/hero_pages.js)
+  if ! LEVELS=scramble timeout 1800 $X node tools/hero_pages.js high:off,low:on >"$OUT/hero-pages.log" 2>&1; then ok=0; echo "FAIL finds  hero level's floor $(grep '^FAIL' "$OUT/hero-pages.log" | head -2 | cut -c1-220 | paste -sd ';' -)   (see $OUT/hero-pages.log)"; fi
   [ $ok -eq 1 ] && echo "ok   finds  $(grep -o '[0-9]* things on what is drawn[^(]*' "$OUT/finds-1440x900.log" | head -1)on a desktop and a phone; the notebook opened, read and kept; $(grep -c '^ok' "$OUT/commissions-1440x900.log") commission cases and $(grep -c '^ok' "$OUT/stray-1440x900.log") of the calico's; the walk's floor on what each tier draws round Hachiko ($(grep -o '[0-9]* points a walker stands on' "$OUT/ground-390x844.log" | head -1))"
   return 0
 }

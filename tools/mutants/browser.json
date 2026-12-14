@@ -409,6 +409,22 @@
   ]
  },
  {
+  "name": "finds.hero_floor_switch",
+  "check": "finds",
+  "why": "a hero level's ground stood on only while it is shown: loaded and not shown, the camera past its show distance, the floor was the city's paving the level hides, 2.9 cm over the Scramble's at Hachiko Square's plaza, and a body's floor jumped as the camera came and went (issue 338, budget1's foot)",
+  "edits": [
+   {
+    "file": "web/game/nav.js",
+    "old": "        if (d > 0 && (h.shown || (h.loaded && h.height && !h.floor))) {",
+    "new": "        if (d > 0 && h.shown) {"
+   }
+  ],
+  "serve": true,
+  "timeout": 1800,
+  "run": "LEVELS=scramble xvfb-run -a node tools/hero_pages.js high:off,low:on",
+  "expect": "the floor not shown [0-9.]+ mm from the floor shown"
+ },
+ {
   "name": "secrets.where",
   "check": "secrets",
   "why": "a lane's width read short: a walker in Nonbei's lanes not counted as in them (the game does not know where you are, the lane's sound not played)",
