@@ -906,7 +906,7 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, 0.3, false) : carsOn(x0, y0, ox, oy, q.z))",
+    "old": "!(pass ? carsOn(x0, y0, ox, oy, q.z, CAR_ROOM, false) : carsOn(x0, y0, ox, oy, q.z))",
     "new": "!(pass ? false : carsOn(x0, y0, ox, oy, q.z))"
    }
   ],
