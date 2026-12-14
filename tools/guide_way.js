@@ -313,6 +313,7 @@ const LEADS = [
         if (Math.hypot(dog.x - trail[trail.length - 1][0], dog.y - trail[trail.length - 1][1]) > 0.4) trail.push([dog.x, dog.y]);
         let left = 0, k = trail.length - 1; for (; k > 0; k--) { left += Math.hypot(trail[k][0] - trail[k - 1][0], trail[k][1] - trail[k - 1][1]); if (left > 2.5) break; }
         const aim = trail[Math.max(0, k)], dx = aim[0] - pl.x, dy = aim[1] - pl.y, d = Math.hypot(dx, dy);
+        pl.pressT = 0; // (a follower presses on after him all the way: held 2.5 m behind a guide who waits, it is held, as at a kerb)
         if (d > 0.3 && pl.mode === 'foot') { const s = Math.min(2.4 * dt, d) / d, m = nav.slide(pl.x, pl.y, pl.z, dx * s, dy * s), wk = nav.walk(m.x, m.y, pl.z + 0.3, true); if (wk.ok) { pl.x = m.x; pl.y = m.y; pl.z = wk.z; } pl.h = Math.atan2(dx, dy); pl.speed = 2.4; if (g.cam) g.cam.yaw = pl.h; } else pl.speed = 0;
         // every half metre he goes: his feet against what is drawn, and his room either side
         const mv = Math.hypot(dog.x - lastX, dog.y - lastY);

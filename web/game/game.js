@@ -5616,6 +5616,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       return;
     }
     const m = Math.min(1, Math.hypot(fwd, side));
+    // (how long since you last asked to go, s: a player pressing on who goes nowhere is held, by the crowd at a kerb, and the guide
+    // leads on slowly from them; one who let go stopped by choice, and he waits for them. companion.js reads it)
+    player.pressT = m > 0.05 ? 0 : (player.pressT ?? 99) + dt;
     const run = k('ShiftLeft') || k('ShiftRight');
     // (and with a stick, how far it is pushed is how fast you go: to three quarters of the way a walk, its pace with the push,
     // and past that on to a run at the edge, so a phone needs no Run button. Pushed all the way, as a key is, a run)

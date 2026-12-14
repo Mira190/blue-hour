@@ -686,8 +686,11 @@ window.OECompanion = (function () {
           // way round, tools/guide_spin.js), and waits there facing them: a player held in a knot of the crowd at a kerb, or kept by the check's own
           // follower a fixed way behind him, and he waited for them while they waited for him, 240 s at Center-gai's mouth,
           // guide4 on train-5. Never further: a player who stopped by choice is not left behind)
-          const still = s.v < (s.speed ? 0.25 : 0.6);
-          if (still && ps < 0.3) { if (!s.standAt) { s.standAt = [s.x, s.y]; s.standT = 0; } s.standT += dt; } else if (ps >= 0.5 || !still) { s.standAt = null; s.standT = 0; }
+          // Only a player held: one pressing on who goes nowhere (game.js pressT). A player who let go and stands, dropped back
+          // by choice, is waited for where he stood: going on 3 m at a walk's pace from them failed guide3's drop-back on a
+          // slow frame, still going 0.6 m/s at the end of their 8 s stop (train-5-next, December 2026, the owner's rule of issue 207)
+          const still = s.v < (s.speed ? 0.25 : 0.6), held = ps < 0.3 && (player.pressT ?? 99) < 0.5;
+          if (still && held) { if (!s.standAt) { s.standAt = [s.x, s.y]; s.standT = 0; } s.standT += dt; } else if (ps >= 0.5 || !still || !held) { s.standAt = null; s.standT = 0; }
           if (still && s.standAt && s.standT > 4 && dist(s.standAt[0], s.standAt[1]) < 3 && dp < far - 2) { const w = next(); move(w[0], w[1], speeds.walk * 0.6, dt); }
           else if (still) { s.speed = 0; if (!s.standAt || s.standT <= 4) face(px, py, dt); lookAt = [px, py, player.z + 1.5]; } // (waiting for them, looking back; gone on, his head turned to them, not his body)
           else {
