@@ -194,7 +194,7 @@ junction, and its first part is what fills most of the frame from eye level: the
   asphalt, gutters, kerbs and paving by `tools/hero_albedo.py`, and with them the paint the ground's shader draws on the streets outside the levels, `ZEBRA_PAINT` after its knee, 0.55; before and after at dusk and night, from the street and the air, desktop and phone: `docs/images/paint-320-dusk.jpg`, `paint-320-night.jpg`, `paint-320-phone.jpg`, `tools/views/paint-320.json`; `docs/images/hero-albedo.jpg`). The ground's tones are held
   too (issue 326): a stone or a paving of one family, its picture as drawn (under its tint) straying at most 0.14 in
   brightness and 0.1 in hue. A gain on a channel is a gain on its noise (the planters' tops, below: the lawn's picture
-  tinted 2.7, 2.1 and 8.1 speckled pink, blue and green, and they are grey chippings now). A tint whose channels part
+  tinted 2.7, 2.1 and 8.1 speckled pink, blue and green). A tint whose channels part
   by more than 1.6 is a recolour,
   and `blender/hero_kit.py` `tone` draws the texture in the colour instead (`toned_texture`: its grain kept in brightness
   alone, at most 0.12); so the paving's blue and the roof's lawn. The granite of the kerbs, planters, Miyamasu's collars
@@ -206,7 +206,7 @@ junction, and its first part is what fills most of the frame from eye level: the
   the recolour is drawn. The granite's single crystals are softened too (a phone draws the level without its normal map,
   so its grain is all colour, and the crystals a texel across read there as salt: 0.42 of the contrast, 0.10 to 0.05 of
   spread). Held by static `hero_albedo` (counterexamples `static.granite_raw`, `static.tint_recolour`,
-  `static.unstain_off`); before and after at a planter, desktop over phone, `docs/images/ground-tones.jpg`; with the beds' chippings, desktop
+  `static.unstain_off`); before and after at a planter, desktop over phone, `docs/images/ground-tones.jpg`; with the beds' ground cover, desktop
   and phone at dusk and night, on foot and from the air, beside a photograph of Hachiko Square, `docs/images/ground-granite.jpg`
   (`tools/views/ground-granite.json`, `ground-granite-air.json`). The bars are drawn filtered to the pixel
   (`streets.js` `zebraCells`, `oeZebra`; the owner's still, November 2026: from across the junction they bent into
@@ -276,10 +276,12 @@ Dogenzaka-shita (OpenStreetMap's `landuse=grass`, confirmed in outline on the or
 grows in them (issue 213). Views: `tools/views/doors-213.json`, `tools/views/beds-213.json`; `tools/osm_square.py`
 lists and draws OpenStreetMap's small things over the orthophoto.
 
-**The planters' top (issue 326).** Until that photograph, a bed's top is grey stone chippings (Gravel023) a shade under
-the paving, of its family. It was the lawn's picture brought to the orthophoto's grey-yellow: a green picture tinted
-2.7 / 2.1 / 8.1 throws its blades' own colour noise up as pink, green and blue flecks, read as speckled gravel from a
-foot's height. `hero_kit.tint_to` refuses a tint that speckles its picture (its colour noise over 0.06, `fleck`), and
+**The planters' top (issue 326).** A bed's top is ground cover at the orthophoto's pale grey-green (OpenStreetMap's
+`landuse=grass`), until a photograph of the beds (issue 213) settles what is planted in them. Its picture, the lawn's
+green Grass004, is drawn in that colour (`hero_kit.tone`), not tinted to it: tinted 2.7 / 2.1 / 8.1 it threw its blades'
+own colour noise up as pink, green and blue flecks, read as speckled gravel from a foot's height. For a while it was grey
+stone chippings (38e42f38), a stand-in with no photograph behind it; with tone the speckle's cause is gone, and the
+coordinator's call (14 December 2026) put the ground cover back. `hero_kit.tint_to` refuses a tint that speckles its picture (its colour noise over 0.06, `fleck`), and
 `tools/hero_albedo.py` holds every tinted picture of every built level to the same, and the Scramble's tint loop as its
 source has it. Stills at dusk, before and after: `docs/images/planter-326-desk.jpg`, `planter-326-phone.jpg` (`tools/views/planter-326.json`, `tools/game_shot.js`).
 

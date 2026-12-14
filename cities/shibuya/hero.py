@@ -62,7 +62,6 @@ TEX = {
     "tact_bar": ("OETactileBar", 0.3),  # a 30 cm guide block: four bars (drawn here, JIS T 9251's pattern)
     "tact_dot": ("OETactileDot", 0.3),  # a 30 cm warning block: five by five domes
     "grass": ("Grass004", 2.6),         # a bed's clipped lawn (issue 213)
-    "gravel": ("drawn_gravel", 2.0),    # a planter's top: grey stone chippings, Gravel023 calmed (blender/hero_kit.py _calm_gravel)
 }
 
 
@@ -77,7 +76,7 @@ def materials():
         # them is 0.19 x 0.5, 0.09: in the range of a dark open-graded road, and kept. tools/hero_albedo.py holds both)
         "ground_paint": {"tex": "paint", "tint": (0.73, 0.73, 0.715)},
         "ground_paver": {"tex": "paver", "tint": (0.7, 0.7, 0.7)},
-        "ground_bed": {"tex": "gravel"},  # a planter's top, grey chippings (its tone below; issue 326)
+        "ground_bed": {"tex": "grass"},  # a bed's ground cover (issue 213: OpenStreetMap's landuse=grass; its tone below, drawn by tone, issue 326)
         "ground_sett": {"tex": "plaza"},                 # Hachiko Square's blocks, drawn in their own colour (scramble_tex.plaza)
         "ground_tact_bar": {"tex": "tact_bar", "maps": "cn", "rough": 0.7},
         "ground_tact_dot": {"tex": "tact_dot", "maps": "cn", "rough": 0.7},
@@ -648,7 +647,7 @@ class Level:
             inner = q.buffer(-E)
             X.cover("ground_kerb", q.difference(inner).buffer(0), top, cell=1.0, uvk=1.0 / TEX["granite"][1])
             if not inner.is_empty:
-                X.cover("ground_bed", inner, top - 0.04, cell=1.0, uvk=1.0 / TEX["gravel"][1])
+                X.cover("ground_bed", inner, top - 0.04, cell=1.0, uvk=1.0 / TEX["grass"][1])
             co = np.asarray(q.exterior.coords)
             if Polygon(co).exterior.is_ccw is False:
                 co = co[::-1]
@@ -1144,10 +1143,10 @@ def build(K):
     M = materials()
     # the pavements, the square, kerbs and gutters in close tones of one grey family (AGENTS.md, "The bar"): each
     # texture brought to its tone by its own mean, so that a yellowish block ends as a grey
-    # (the beds' top: grey chippings a shade under the paving, of its family. It was the lawn's texture brought to the
-    # orthophoto's grey-yellow (issue 213): a green picture tinted 2.7 / 2.1 / 8.1 to a grey threw its blades' colour
-    # noise up as pink, green and blue flecks (issue 326). tint_to now refuses a tint that speckles its picture)
-    for mat, key, srgb in (("ground_paver", "paver", (150, 150, 148)), ("ground_bed", "gravel", (146, 147, 142)),
+    # (the beds' ground cover at the orthophoto's pale grey-green (issue 213). Tinted there, the lawn's green picture was
+    # 2.7 / 2.1 / 8.1 and threw its blades' colour noise up as pink, green and blue flecks (issue 326): tone draws it in
+    # its colour instead, and tint_to refuses a tint that speckles its picture)
+    for mat, key, srgb in (("ground_paver", "paver", (150, 150, 148)), ("ground_bed", "grass", (153, 154, 136)),
                            ("ground_kerb", "granite", (160, 160, 158)), ("ground_gutter", "conc", (152, 152, 150)),
                            ("wall_white", "tile", (192, 192, 188)), ("wall_cream", "tile", (190, 180, 164)), ("wall_grey", "clad", (158, 160, 162)),
                            ("wall_clad", "clad", (176, 180, 184)), ("wall_char", "clad", (62, 64, 68))):
