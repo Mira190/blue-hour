@@ -1317,6 +1317,44 @@
   ]
  },
  {
+  "name": "roads.berth_trail",
+  "check": "roads",
+  "why": "a bus's rear trailing its front through a berth's swing, 115 degrees round 5.5 to 8 m: it stood half a radian off its berth's line with a corner 1.9 m over the pool's paint, and on its way in ran into the bus in the next berth (step-times' run 49185304888, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:20"
+  },
+  "run": "xvfb-run -a node tools/berth_play.js shibuya 6",
+  "expect": "a bus driven into berth",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "      if (LB.by) {",
+    "new": "      if (false && LB.by) {"
+   }
+  ]
+ },
+ {
+  "name": "roads.berth_bayed",
+  "check": "roads",
+  "why": "a bus standing its layover in a berth holding its way across the junction at the pool's foot, its stand inside that junction's box: one coming into the next berth waited at the line, short of its stand, until the other left (December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:20"
+  },
+  "run": "xvfb-run -a node tools/berth_play.js shibuya 6",
+  "expect": "a bus driven into berth",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "        if (jArm && jEx && !bayed) {",
+    "new": "        if (jArm && jEx) {"
+   }
+  ]
+ },
+ {
   "name": "budget.goto_floor",
   "check": "budget",
   "part": "budget1",
