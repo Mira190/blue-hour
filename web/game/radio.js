@@ -157,7 +157,9 @@ window.OERadio = (function () {
       el.classList.toggle('turned', dialTurned);
       if (btn) { btn.style.setProperty('--radio', st ? st.colour : ''); btn.setAttribute('aria-pressed', String(!!st)); }
       place();
-      el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+      // (the fade in only as it comes up: a card already up has its words and its time renewed. Taken down and put up again,
+      // a song announced while it was up blinked it out and faded it in afresh, and the car radio's check read it at 0, issue 270's train)
+      if (!el.classList.contains('on')) { void el.offsetWidth; el.classList.add('on'); }
       cardT = dialTurned ? 3.2 : 4.2; S.shown++;
     }
     OEI18n.on(() => { if (el.classList.contains('on')) card(el.classList.contains('turned')); });

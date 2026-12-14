@@ -1175,7 +1175,7 @@ run_audio() {
   else echo "FAIL audio  a train's sound: $(grep '^FAIL' "$OUT/train_sound.log" | head -1 | cut -c6-200)   (see $OUT/train_sound.log)"; fi
   # (the car radio as a driver dials it, on a desktop and a phone: its stations, its card, live, the cabin and the street,
   # the earphones, the traffic's stations, its memory; docs/SOUND.md "The radio", tools/radio_check.js, issue 325)
-  for sz in 1440x900 390x844; do
+  for sz in 1440x900 390x844 844x390; do   # (and a phone held sideways, issue 270)
     if timeout 900 $X node tools/radio_check.js "$OUT/radio-$sz" $sz >"$OUT/radio-$sz.log" 2>&1; then echo "ok   audio  the car radio ($sz): $(grep -c '^ok' "$OUT/radio-$sz.log") steps, round the dial and live"
     else echo "FAIL audio  the car radio ($sz): $(grep '^FAIL' "$OUT/radio-$sz.log" | head -2 | cut -c6-150 | paste -sd ';' -)   (see $OUT/radio-$sz.log)"; fi
   done
