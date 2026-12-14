@@ -43,7 +43,7 @@ TEXTURES = {
     # a Kyoto lane and a shrine's approach (blender/hero_wa.py)
     "kyo_sett": ("PavingStones128", 2.4), # dressed granite setts in running bond
     "flag": ("PavingStones077", 3.0),     # large grey flagstones of mixed sizes
-    "gravel": ("Gravel023", 2.0),         # pale crushed stone, a shrine's ground
+    "gravel_raw": ("Gravel023", 2.0),     # the photograph the gravel below is drawn from
     "kyo_stone": ("Concrete036", 2.5),    # weathered grey stone: lanterns, fences, footings
     "kawara": ("RoofingTiles013A", 2.4),  # dark grey fired roof tiles
     "wood": ("Planks023A", 2.2),          # weathered boards, tinted dark for a town house's timber
@@ -56,7 +56,7 @@ TEXTURES = {
     "sett": ("PavingStones131", 1.6),     # granite setts
     "grass": ("Grass004", 2.6),           # mown lawn
     "deck": ("Planks040", 1.8),           # grooved hardwood deck boards
-    "granite": ("Granite005A", 1.5),      # polished granite: a plinth, a kerb
+    "granite_raw": ("Granite005A", 1.5),  # the photograph the granite below is drawn from
     "stone": ("Travertine009", 2.2),      # sawn bedded stone: copings, steps, pavers
     "schist": ("Rock051", 2.4),           # foliated grey-green schist: Otago's stone
     "bark": ("Bark014", 1.2),             # a trunk
@@ -86,6 +86,53 @@ def _drawn(key):
 
 
 _DRAWN = {}
+
+
+def _calm_granite(d, base="granite_raw", contrast=0.42, speck=0.8):
+    """Granite as a kerb, a planter's top or a plinth is cut: Granite005A's fine grain of crystals kept as its relief, at
+    0.42 of its contrast, its single crystals softened, in a neutral grey that tints to any stone of the family. As photographed its crystals keep their
+    own pinks, greens and blues, and at the scale a kerb or a planter's top is laid (1.5 m a repeat) they read from a
+    foot's height as gravel speckled in colour: half a low frame at the planters by the Scramble (issue 326)."""
+    from PIL import Image
+    T = fetch_texture(base)
+    os.makedirs(d, exist_ok=True)
+    from scipy import ndimage
+    c = np.asarray(Image.open(T["Color"]).convert("L"), float)
+    # (its single crystals softened, `speck` px at 1K: a phone draws the level without its normal map, so all of the grain
+    # is in the colour, and the crystals a texel across read there as salt on the kerb's top, the coordinator's review of
+    # the planter's still; the grain a few crystals across is kept)
+    c = ndimage.gaussian_filter(c, speck * c.shape[0] / 1024, mode="wrap")
+    m = c.mean()
+    lum = m + (c - m) * contrast
+    Image.fromarray(np.clip(np.dstack([lum, lum * 0.995, lum * 0.985]), 0, 255).astype(np.uint8)).save(os.path.join(d, "Color.png"))
+    Image.open(T["NormalGL"]).convert("RGB").save(os.path.join(d, "NormalGL.png"))
+    Image.open(T["Roughness"]).convert("L").save(os.path.join(d, "Roughness.png"))
+
+
+register("granite", 1.5, _calm_granite)   # (polished granite: a plinth, a kerb, a planter's top)
+
+
+def _calm_gravel(d, base="gravel_raw"):
+    """Stone chippings as a planter's top is laid with them: Gravel023's stones kept in its brightness, its stains filled
+    (unstain: as photographed it has a round dark mark past any of its stones', 0.19 of the picture's brightness, which at
+    2 m a repeat over the Scramble's beds is a blotch), its grain at most TONED_CV, in a neutral grey that tints to any
+    stone of the family (issue 326: the beds are the paving's family a shade under it)."""
+    from PIL import Image
+    T = fetch_texture(base)
+    os.makedirs(d, exist_ok=True)
+    c = np.asarray(Image.open(T["Color"]).convert("L"), float)
+    m = c.mean()
+    g = unstain(c / m)
+    cv = float(g.std())
+    if cv > TONED_CV:
+        g = 1 + (g - 1) * (TONED_CV / cv)
+    lum = g * m
+    Image.fromarray(np.clip(np.dstack([lum, lum * 0.995, lum * 0.985]), 0, 255).astype(np.uint8)).save(os.path.join(d, "Color.png"))
+    Image.open(T["NormalGL"]).convert("RGB").save(os.path.join(d, "NormalGL.png"))
+    Image.open(T["Roughness"]).convert("L").save(os.path.join(d, "Roughness.png"))
+
+
+register("gravel", 2.0, _calm_gravel)   # (a planter's top, a shrine's ground: grey chippings)
 
 
 def fetch_texture(key, size="1K"):
@@ -127,20 +174,21 @@ def fetch_texture(key, size="1K"):
     return out
 
 
-def tint_to(key, srgb):
+def tint_to(key, srgb, refuse=True):
     """The tint that brings a TEXTURES entry's mean colour to an sRGB colour (0-255): a grey ashlar made a
     sandstone, a paving made lighter. It may pass 1: hero.js sets it as the material's colour factor.
 
     A tint that scales one channel far from the others throws the picture's own colour noise up with it: a green lawn
     brought to a grey was 2.7 / 2.1 / 8.1, and its blades read as pink, green and blue flecks (issue 326). So it is
     refused where the tinted picture speckles (FLECK_MAX, tools/hero_albedo.py holds the built models to it too): take a
-    picture whose own colour is near the one wanted."""
+    picture whose own colour is near the one wanted, or let tone draw the picture in the colour (refuse=False: the gains
+    alone, for tone to judge)."""
     from PIL import Image
     im = Image.open(fetch_texture(key)["Color"]).convert("RGB")
     a = np.asarray(im.resize((64, 64)), float) / 255.0
     t = np.round(lin_srgb(np.asarray(srgb, float) / 255.0) / lin_srgb(a).reshape(-1, 3).mean(0), 3)
     f = fleck(lin_srgb(np.asarray(im.resize((256, 256)), float) / 255.0), t)
-    if f > FLECK_MAX:
+    if refuse and f > FLECK_MAX:
         raise ValueError(f"tint_to({key!r}, {srgb}): the tint {tuple(float(v) for v in t)} speckles its picture ({f:.3f} of colour noise, "
                          f"over {FLECK_MAX}): take a texture whose colour is near the one wanted (issue 326)")
     return tuple(float(v) for v in t)
@@ -160,6 +208,109 @@ def fleck(lin_rgb, tint=(1, 1, 1)):
     w = np.array([0.2126, 0.7152, 0.0722])
     q = c / np.maximum(c @ w, 1e-4)[:, None]
     return float(q.std(0) @ w)
+
+
+RECOLOUR = 1.6   # a tint whose channels' gains part by more than this is a recolour (tone)
+TONED_CV = 0.12   # a recoloured texture's brightness spread at most (toned_texture)
+
+
+def tone(mat, key, srgb):
+    """A material brought to an sRGB colour (0-255) from a TEXTURES entry. A tint near grey (its channels' gains within
+    RECOLOUR of each other) is set as the material's tint, as tint_to gives it. Past that it is not a tint but a recolour,
+    and a gain on one channel is a gain on that channel's noise: the Scramble's beds, a green lawn photograph brought to
+    the orthophoto's pale grey-green by 2.7, 2.1 and 8.1, had each blade's colour made a fleck of pink, blue or green, and
+    from a foot's height read as gravel speckled in colour (issue 326); the paving's blue at 1.7, the roof's lawn at 2.0.
+    Then the texture is drawn in the colour (toned_texture: the photograph's grain kept in its brightness alone) and the
+    tint is what is left to bring it there, near nought."""
+    t = tint_to(key, srgb, refuse=False)   # (a recolour is redrawn, not refused: tint_to refuses only a tint it keeps)
+    if max(t) / max(min(t), 1e-3) <= RECOLOUR:
+        t = tint_to(key, srgb)
+    if max(t) / max(min(t), 1e-3) <= RECOLOUR:
+        mat["tint"] = t
+        return mat
+    k = toned_texture(key, srgb)
+    mat["tex"] = k
+    mat["tint"] = tint_to(k, srgb)
+    return mat
+
+
+STAIN = 0.10   # a round dark mark's strength at which it is a stain (stain_map), at the scale of SPOT of the picture across
+
+
+SPOT = 5 / 1024
+
+
+def stain_map(g):
+    """How strongly each point of a picture's brightness (relative to its mean) is the middle of a round dark mark a few
+    centimetres across: the smaller curvature of the brightness there (the Hessian's lesser eigenvalue, at a scale of SPOT
+    of the picture, scale-normalised). A joint or a crack is dark across and runs on along, so its lesser curvature is
+    near nought; a spot is dark every way. Over STAIN it is a stain."""
+    from scipy import ndimage
+    sig = max(1.5, SPOT * g.shape[0])
+    gy = ndimage.gaussian_filter(g, sig, order=(2, 0), mode="wrap")
+    gx = ndimage.gaussian_filter(g, sig, order=(0, 2), mode="wrap")
+    gxy = ndimage.gaussian_filter(g, sig, order=(1, 1), mode="wrap")
+    tr, det = gx + gy, gx * gy - gxy ** 2
+    return (tr / 2 - np.sqrt(np.maximum(tr ** 2 / 4 - det, 0))) * sig ** 2
+
+
+def stain_level(r):
+    """The strength over which a mark of stain_map is a stain: STAIN, and well over the picture's own run of marks (1.2
+    times the 99th percentile of its marks), so that a terrazzo's aggregate, every dot as dark as the next, is the
+    material and not a stain."""
+    from scipy import ndimage
+    pk = r[(r == ndimage.maximum_filter(r, size=25, mode="wrap")) & (r > 0)]
+    return max(STAIN, 1.5 * float(np.percentile(pk, 99))) if len(pk) else STAIN
+
+
+def unstain(g):
+    """A picture's brightness (relative to its mean) with the photograph's stains taken out (stain_map over STAIN), each
+    filled with what lies round it; a joint or a crack is a mark of how the surface is laid, and kept. PavingStones136 has
+    a dark spot a few centimetres across on one slab in sixteen, repeated every 2 m over both levels' pavements: a blotch
+    at a low camera (issue 326). The ground is never aged (AGENTS.md, "The bar")."""
+    from scipy import ndimage
+    r = stain_map(g)
+    lv = stain_level(r)
+    if r.max() <= lv:
+        return g
+    sig = max(1.5, SPOT * g.shape[0])
+    m = ndimage.binary_dilation(r > lv * 0.5, iterations=int(3 * sig)) & ndimage.binary_dilation(r > lv, iterations=int(3 * sig))
+    med = ndimage.median_filter(g, size=int(8 * sig) | 1, mode="wrap")
+    out = g.copy()
+    out[m] = med[m]
+    return out
+
+
+def toned_texture(key, srgb):
+    """A TEXTURES entry drawn in one colour: its brightness's grain kept (relative to its mean, in linear light), its hue
+    the colour's alone. Registered as <key>_<rrggbb> (drawn_...), its repeat the entry's own."""
+    k = f"{key}_{srgb[0]:02x}{srgb[1]:02x}{srgb[2]:02x}"
+    if k in GENERATED:
+        return k
+
+    def make(d):
+        from PIL import Image
+        T = fetch_texture(key)
+        os.makedirs(d, exist_ok=True)
+        lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+        enc = lambda c: np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.clip(c, 0, None), 1 / 2.4) - 0.055)
+        a = lin(np.asarray(Image.open(T["Color"]).convert("RGB"), float) / 255.0)
+        L = a @ np.array([0.2126, 0.7152, 0.0722])
+        g = L / max(L.mean(), 1e-6)
+        # (its grain at most TONED_CV of its brightness: a lawn's blades at their own 0.2 to 0.3 ran past white in the
+        # colour's brightest channel, which clipped first and turned the bright blades' hue, and read as busy from a
+        # foot's height; the ground is calm, AGENTS.md "The bar")
+        g = unstain(g)
+        cv = float(g.std())
+        if cv > TONED_CV:
+            g = 1 + (g - 1) * (TONED_CV / cv)
+        out = lin(np.asarray(srgb, float) / 255.0)[None, None, :] * g[..., None]
+        Image.fromarray(np.clip(enc(np.clip(out, 0, 1)) * 255, 0, 255).astype(np.uint8)).save(os.path.join(d, "Color.png"))
+        Image.open(T["NormalGL"]).convert("RGB").save(os.path.join(d, "NormalGL.png"))
+        Image.open(T["Roughness"]).convert("L").save(os.path.join(d, "Roughness.png"))
+
+    register(k, TEXTURES[key][1], make)
+    return k
 
 
 def unit(v):

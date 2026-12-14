@@ -191,7 +191,22 @@ junction, and its first part is what fills most of the frame from eye level: the
   and a broken line between two lanes of one way where the survey has room for two, in an even off-white
   thermoplastic with the grain of its glass beads (`paint_texture`), 0.59 of the light back as glass-beaded road paint
   is (0.5 to 0.65; at 0.75 the bars returned the street lamps whole at dusk and glowed peach, issue 320; held with the
-  asphalt, gutters, kerbs and paving by `tools/hero_albedo.py`, and with them the paint the ground's shader draws on the streets outside the levels, `ZEBRA_PAINT` after its knee, 0.55; before and after at dusk and night, from the street and the air, desktop and phone: `docs/images/paint-320-dusk.jpg`, `paint-320-night.jpg`, `paint-320-phone.jpg`, `tools/views/paint-320.json`; `docs/images/hero-albedo.jpg`). The bars are drawn filtered to the pixel
+  asphalt, gutters, kerbs and paving by `tools/hero_albedo.py`, and with them the paint the ground's shader draws on the streets outside the levels, `ZEBRA_PAINT` after its knee, 0.55; before and after at dusk and night, from the street and the air, desktop and phone: `docs/images/paint-320-dusk.jpg`, `paint-320-night.jpg`, `paint-320-phone.jpg`, `tools/views/paint-320.json`; `docs/images/hero-albedo.jpg`). The ground's tones are held
+  too (issue 326): a stone or a paving of one family, its picture as drawn (under its tint) straying at most 0.14 in
+  brightness and 0.1 in hue. A gain on a channel is a gain on its noise (the planters' tops, below: the lawn's picture
+  tinted 2.7, 2.1 and 8.1 speckled pink, blue and green, and they are grey chippings now). A tint whose channels part
+  by more than 1.6 is a recolour,
+  and `blender/hero_kit.py` `tone` draws the texture in the colour instead (`toned_texture`: its grain kept in brightness
+  alone, at most 0.12); so the paving's blue and the roof's lawn. The granite of the kerbs, planters, Miyamasu's collars
+  and the roof's deck and steps is Granite005A calmed (`_calm_granite`: its crystals at 0.55 of their contrast, in grey),
+  its pinks, greens and blues gone. A stain is held too: a round dark mark a few centimetres across (the lesser curvature of the brightness, which a joint
+  or a crack, dark across and running on, does not have) over 0.10 and over 1.5 times the picture's own 99th percentile
+  of marks (so a terrazzo's aggregate, every dot alike, is the material). PavingStones136 has one, a dark spot on one slab
+  in sixteen, repeated every 2 m over both levels' pavements: `hero_kit.unstain` fills it with what lies round it when
+  the recolour is drawn. The granite's single crystals are softened too (a phone draws the level without its normal map,
+  so its grain is all colour, and the crystals a texel across read there as salt: 0.42 of the contrast, 0.10 to 0.05 of
+  spread). Held by static `hero_albedo` (counterexamples `static.granite_raw`, `static.tint_recolour`,
+  `static.unstain_off`); before and after at a planter, desktop over phone, `docs/images/ground-tones.jpg`. The bars are drawn filtered to the pixel
   (`streets.js` `zebraCells`, `oeZebra`; the owner's still, November 2026: from across the junction they bent into
   steps and broke into moiré, a 0.9 m pattern finer than a pixel there that no multisampling resolves): as the level
   loads, each bar is widened to the 0.9 m cell it repeats in and its paint's alpha is the share of the pixel the bar

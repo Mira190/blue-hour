@@ -942,5 +942,41 @@
     "new": "      net.at(p.line, p.s, tmp); p.hand = null;"
    }
   ]
+ },
+ {
+  "name": "static.granite_raw",
+  "check": "static/hero_albedo",
+  "why": "the kerbs' and planters' granite drawn from its photograph as it is: crystals in pinks, greens and blues, speckled gravel from a foot's height (issue 326)",
+  "edits": [
+   {
+    "file": "cities/shibuya/hero.py",
+    "old": "    \"granite\": (\"drawn_granite\", 1.5),",
+    "new": "    \"granite\": (\"Granite005A\", 1.5),"
+   }
+  ]
+ },
+ {
+  "name": "static.tint_recolour",
+  "check": "static/hero_albedo",
+  "why": "a level's tones set by tint_to again: the beds' lawn tinted 2.7, 2.1 and 8.1, each blade a fleck of colour (issue 326)",
+  "edits": [
+   {
+    "file": "cities/shibuya/hero.py",
+    "old": "        K.tone(M[mat], key, srgb)   # (a tint, or past RECOLOUR the texture drawn in the colour: hero_kit.tone, issue 326)",
+    "new": "        M[mat][\"tint\"] = K.tint_to(key, srgb)"
+   }
+  ]
+ },
+ {
+  "name": "static.unstain_off",
+  "check": "static/hero_albedo",
+  "why": "the kit's recolour drawn with the photograph's stains: the paving's dark spot on one slab in sixteen, every 2 m (issue 326)",
+  "edits": [
+   {
+    "file": "blender/hero_kit.py",
+    "old": "        g = unstain(g)\n",
+    "new": ""
+   }
+  ]
  }
 ]
