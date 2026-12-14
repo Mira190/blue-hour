@@ -43,7 +43,10 @@ function watch({ x, y, secs, R }) {
     g.advance(DT);
     JS.forEach((j, n) => {
       const s = S[n], o = out[n];
-      if (j.ph !== s.ph || j.st !== s.st) { o.phases.push([s.ph, s.st, +(t - s.t0).toFixed(2)]); s.ph = j.ph; s.st = j.st; s.t0 = t; }
+      if (j.ph !== s.ph || j.st !== s.st) { o.phases.push([s.ph, s.st, +(t - s.t0).toFixed(2), s.held || null]); s.ph = j.ph; s.st = j.st; s.t0 = t; s.held = null; }
+      // (an all-red held past its own length, and what held it: the movements still in the box, a bus or a car, and the walkers
+      // still on the road; the walk's call waits on them, junctions.js, and a cycle of 134 s at the Scramble went unexplained)
+      if (j.st === 'r' && t - s.t0 > (j.allred || 2) + 0.5) { const b = j.active.map(q => `${q.c.bus ? 'bus' : q.c.half > 3.5 ? 'truck' : 'car'} ${q.k}>${q.m & 15}${q.forced ? ' forced' : ''}${q.c.v < 0.3 ? ` stood (${q.c.why}${q.c.heldBy ? '/' + q.c.heldBy : ''}${q.c.front ? `, behind a ${q.c.front.bus ? 'bus' : 'car'} ${q.c.front.why || ''} v${(q.c.front.v || 0).toFixed(1)} ${Math.round(q.c.front.x)},${Math.round(q.c.front.y)}${q.c.front.mv ? ' in ' + q.c.front.mv.j.id + ' ' + q.c.front.mv.a.i + '>' + (q.c.front.mv.e ? q.c.front.mv.e.m.i : '?') : ''}` : ''}) at ${Math.round(q.c.x)},${Math.round(q.c.y)}${q.c.who >= 0 && g.crowd && g.crowd.P[q.c.who] ? (w => `, for one ${w.ph || w.state}${w.roadOut ? ' (sent off)' : ''} v${(w.v || 0).toFixed(1)} at ${w.x.toFixed(1)},${w.y.toFixed(1)}${w.T ? ' to ' + w.T.x.toFixed(1) + ',' + w.T.y.toFixed(1) : ''}`)(g.crowd.P[q.c.who]) : ''}` : ''}`); s.held = b.length ? b.join(', ') : j.busy > 0 ? `${j.busy} walkers on the road` : 'nothing seen'; }
       const now = new Set();
       for (const q of j.active) { now.add(q.c); if (!s.seen.has(q.c)) { const A = o.arms.find(a => a.i === q.k); if (A && A.cur) A.cur.in.push(+(t - A.cur.t0).toFixed(2)); else if (A) A.late = (A.late || 0) + 1; } }
       s.seen = now;
@@ -53,6 +56,12 @@ function watch({ x, y, secs, R }) {
         // (and the scramble's own walkers out on its road off the walk, strolling to a kerb or standing about, not crossing: strays.
         // Not those waiting at a kerb: their places are behind it, and one at the kerb's edge is within the road's slack, out of a car's way)
         const seen = new Set();
+        // (not a stray on its way off the road or standing in it with no way: those are the strays' count, below; at 347,-1014 and
+        // 365,-1020 train-4's runners read strays standing so as places to wait)
+        // (and nobody's place to wait for the walk inside the drawn carriageway, where the traffic stands for them: one given a place
+        // in a hole of the crowd's road test mid-box held a car crossing 4>3, and the car the walk, a 134 s cycle on a runner)
+        const cw = g.nav && g.nav.carriageway;
+        if (cw) for (let i = 0; i < Math.min(g.crowd.active, P.length); i++) { const q = P[i]; if (q.pz && q.pz.j === j && q.ph === 'wait' && q.T && cw(q.T.x, q.T.y)) { const stray = q.roadOut || q.outWhy, W = stray ? (o.strayWait || (o.strayWait = {})) : (o.waitIn || (o.waitIn = {})), k = `${stray ? (q.roadOut ? 'on its way off at ' : 'standing with no way at ') : ''}${Math.round(q.T.x)},${Math.round(q.T.y)}`; W[k] = (W[k] || 0) + 1; } }
         for (let i = 0; i < Math.min(g.crowd.active, P.length); i++) { const q = P[i]; if (q.pz && (q.ph === 'stroll' || q.ph === 'linger' || q.roadOut) && Math.hypot(q.x - j.x, q.y - j.y) < (j.reach || 30) + 12 && road(q.x, q.y)) { o.strayN = (o.strayN || 0) + 1; const R = o.run || (o.run = new Map()), r = (o.runAt === Math.round(t) - 1 ? R.get(q) || 0 : 0) + 1; R.set(q, r); seen.add(q); if (r > (o.runMax || 0)) { o.runMax = r; o.runWho = `${q.ph} at ${q.x.toFixed(1)},${q.y.toFixed(1)}${q.T ? ` to ${q.T.x.toFixed(1)},${q.T.y.toFixed(1)}` : ''}${q.roadOut ? ' sent off' : ''} ph${j.ph}${j.st} t${Math.round(j.t)}`; } const k = `${q.ph} at ${Math.round(q.x / 4) * 4},${Math.round(q.y / 4) * 4} v${(q.v || 0) < 0.3 ? 0 : 1}${q.T ? ` to ${Math.round(q.T.x)},${Math.round(q.T.y)}` : ''}${q.lead >= 0 ? ' mate' : ''}${q.roadOut ? ' out' : ''} ph${j.ph}${j.st} t${Math.round(j.t)}`; (o.strays || (o.strays = {}))[k] = (o.strays[k] || 0) + 1; } }
         if (o.run) for (const q of o.run.keys()) if (!seen.has(q)) o.run.delete(q); o.runAt = Math.round(t);
         for (let i = 0; i < Math.min(g.crowd.active, P.length); i++) { const q = P[i]; if ((q.line >= 0 || q.pz) && (q.v || 0) < 0.3 && Math.hypot(q.x - j.x, q.y - j.y) < (j.reach || 30) + 12 && road(q.x, q.y)) { n++; const k = `${Math.round(q.x / 4) * 4},${Math.round(q.y / 4) * 4} ${q.pz ? q.ph : 'footway'}`; (o.inRoad || (o.inRoad = {}))[k] = (o.inRoad[k] || 0) + 1; } }
@@ -154,10 +163,10 @@ function watch({ x, y, secs, R }) {
       seen.add(j.id);
       // the cycles: from one start of the main road's green to the next
       const cyc = []; let cur = null;
-      for (const [ph, st, d] of j.phases) { if (ph === 0 && st === 'g') { if (cur) cyc.push(cur); cur = { len: 0, g: [0, 0, 0, 0] }; } if (cur) { cur.len += d; if (st === 'g') cur.g[ph] += d; } }
+      for (const [ph, st, d, held] of j.phases) { if (ph === 0 && st === 'g') { if (cur) cyc.push(cur); cur = { len: 0, g: [0, 0, 0, 0], red: 0, redAfter: -1, held: null }; } if (cur) { cur.len += d; if (st === 'g') cur.g[ph] += d; if (st === 'r' && d > cur.red) { cur.red = d; cur.redAfter = ph; cur.held = held; } } }
       const lens = cyc.map(c => c.len), share = [0, 1, 2, 3].map(ph => (cyc.length ? cyc.reduce((s, c) => s + c.g[ph], 0) / cyc.reduce((s, c) => s + c.len, 0) : 0));
       console.log(`junction ${j.id} at ${j.at}${j.scramble ? ' (scramble)' : ''}: ${cyc.length} cycles, mean ${f1(mean(lens))} s, longest ${f1(Array.from(lens).reduce((m, v) => Math.max(m, v), 0))} s; green ${[0, 1, 2, 3].filter(ph => share[ph] > 0).map(ph => `${NAME[ph]} ${f1(mean(cyc.map(c => c.g[ph])))} s (${Math.round(share[ph] * 100)}%)`).join(', ')}`);
-      if (process.env.CYCLES) for (const c of cyc) console.log(`   cycle ${f1(c.len)} s: ${c.g.map((v, ph) => `${NAME[ph]} ${f1(v)}`).join(', ')}`);
+      if (process.env.CYCLES || process.env.CHECK) for (const c of cyc) console.log(`   cycle ${f1(c.len)} s: ${c.g.map((v, ph) => `${NAME[ph]} ${f1(v)}`).join(', ')}; longest all-red ${f1(c.red)} s after ${NAME[c.redAfter] || '?'}${c.held ? `, held by ${c.held}` : ''}`);
       const perHour = 3600 / Math.max(1, mean(lens));
       const mainQh = [];
       for (const A of j.arms) {
@@ -189,6 +198,8 @@ function watch({ x, y, secs, R }) {
       if (j.scramble && j.roadT) console.log(`   its own walkers strolling or standing about in its road in the traffic's turns: ${j.strayN || 0} walker-seconds in ${j.roadT} s, ${j.runMax || 0} s at most at a stretch (${j.runWho || 'none'})${j.strays ? '; where: ' + Object.entries(j.strays).sort((u, v) => v[1] - u[1]).slice(0, 8).map(([k, v]) => `${k} ${v}`).join('; ') : ''}`);
       if (process.env.CHECK && j.scramble && j.roadT >= 20) { const { measure } = require('./measure'); measure(`${j.id}.road_mean`, j.roadN / j.roadT, ROAD_MEAN, 'max'); measure(`${j.id}.road_max`, j.roadMax, ROAD_MAX, 'max'); }
       if (process.env.CHECK && j.scramble && j.roadT >= 20 && ((j.runMax || 0) > STRAY_RUN || j.roadN / j.roadT > ROAD_MEAN || j.roadMax > ROAD_MAX)) { bad++; console.log(`FAIL junction ${j.id}: the crowd in its carriageway in the traffic's turns, ${f1(j.roadN / j.roadT)} at a time and ${j.roadMax} at most (${ROAD_MEAN} and ${ROAD_MAX} at most), one of its own walkers off the walk in it ${j.runMax || 0} s at a stretch (${STRAY_RUN} at most: ${j.runWho || 'none'})`); }
+      if (j.strayWait) console.log(`   strays in 'wait' in the drawn carriageway, the strays' count's, not places to wait (walker-seconds): ${Object.entries(j.strayWait).sort((u, v) => v[1] - u[1]).slice(0, 8).map(([k, n]) => `${k} ${n}`).join('; ')}`);
+      if (process.env.CHECK && j.waitIn && Object.keys(j.waitIn).length) { bad++; console.log(`FAIL junction ${j.id}: a place to wait for the walk in the drawn carriageway, where the traffic stands for them (walker-seconds by place: ${Object.entries(j.waitIn).map(([k, n]) => `${k} ${n}`).join('; ')})`); }
       if (j.people) console.log(`   stood for people: ${Object.entries(j.people).sort((u, v) => v[1] - u[1]).slice(0, 8).map(([w, t]) => `${w}${Math.round(t)} s`).join('; ')}`);
       if (process.env.CHECK && j.scramble && mainQh.length >= 8) { mainQh.sort((u, v) => u - v); const md = mainQh[mainQh.length >> 1]; const lq = mainQh[mainQh.length >> 2], hs = mainQh.map(f1).join(' '); console.log(`   its main arms' queues away at ${f1(lq)} s a car at their lower quartile, a median ${f1(md)} (${mainQh.length} headways over ${cyc.length} cycles: ${hs}; ${HEAD_MAX} at most)`); if (lq > HEAD_MAX) { bad++; console.log(`FAIL junction ${j.id}: its main arms' queues away at ${f1(lq)} s a car at their lower quartile (${HEAD_MAX} at most; ${mainQh.length} headways over ${cyc.length} cycles: ${hs})`); } }
       if (process.env.CHECK && cyc.length && Array.from(lens).reduce((m, v) => Math.max(m, v), -Infinity) > 130) { bad++; console.log(`FAIL junction ${j.id}: a cycle of ${f1(Array.from(lens).reduce((m, v) => Math.max(m, v), -Infinity))} s (130 at most)`); }

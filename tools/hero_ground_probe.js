@@ -9,6 +9,7 @@
 // ground as a grid ({id, x0, y0, cell, nx, ny, z: [cm or null], lift}) to OUT for pipeline/hero_floor.py.
 //   xvfb-run -a node tools/hero_ground_probe.js shibuya [step=1] [export out.json]
 const { chromium } = require('playwright');
+const { worldFor } = require('./world_wait');
 const fs = require('fs');
 const { startPlay } = require('./start_play');
 const [,, city = 'shibuya', STEP = '1', MODE = '', OUT = ''] = process.argv;
@@ -29,7 +30,7 @@ const [,, city = 'shibuya', STEP = '1', MODE = '', OUT = ''] = process.argv;
     // (and its paving read, game.js heroCover: shown before it, the walker stood on the bare ground and the level read 5 cm off it,
     // issue 262. Shown as the walking floor has it, h.shown, which the frame's update sets: the clock moved alone, advance(), left it
     // unset, every point read the lift under the paving, 4.7 cm rms, and a wait that timed out measured all the same, issue 258)
-    const shown = await p.waitForFunction(id => { const g = window.__game, h = g.hero(), s = h && h.state().find(q => q.id === id), H = g.G.hero.find(q => q.id === id); g.frame(0.05); return !!(s && s.shown && H.shown && H.cover); }, id, { timeout: 150000, polling: 500 }).then(() => true, () => false);
+    const shown = await worldFor(p, id => { const g = window.__game, h = g.hero(), s = h && h.state().find(q => q.id === id), H = g.G.hero.find(q => q.id === id); g.frame(0.05); return !!(s && s.shown && H.shown && H.cover); }, id, { timeout: 150000, polling: 500 }).then(() => true, () => false);
     if (!shown && levels.length) { const has = await p.evaluate(id => !!window.__game.G.hero.find(q => q.id === id).glb, id); if (has) { console.log(`${city} ${id}: never shown and walked as shown in 150 s: not measured`); out.push({ id, none: true }); continue; } }
     const r = await p.evaluate(([id, step, exp]) => {
       const g = window.__game, nav = g.nav, THREE = window.THREE, H = g.G.hero.find(q => q.id === id), hero = g.hero(), L = hero.levels.find(q => q.h.id === id);

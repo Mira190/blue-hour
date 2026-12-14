@@ -70,7 +70,11 @@ def materials():
         "ground_asphalt": {"tex": "road", "tint": (0.5, 0.5, 0.5), "bump": 0.9},
         "ground_gutter": {"tex": "conc", "tint": (0.62, 0.61, 0.59), "maps": "cn"},
         "ground_kerb": {"tex": "granite", "tint": (0.7, 0.69, 0.68), "maps": "cn"},
-        "ground_paint": {"tex": "paint", "tint": (0.92, 0.92, 0.9)},
+        # (thermoplastic white with its beads is about 0.6 of the light back, linear: its texture is 0.82 and this tint
+        # multiplies it in the page (hero.js, linear). At 0.92 it was 0.75: at dusk the bars returned the street lamps'
+        # warmth almost whole and glowed peach against a street the sky had turned blue (issue 320). The asphalt under
+        # them is 0.19 x 0.5, 0.09: in the range of a dark open-graded road, and kept. tools/hero_albedo.py holds both)
+        "ground_paint": {"tex": "paint", "tint": (0.73, 0.73, 0.715)},
         "ground_paver": {"tex": "paver", "tint": (0.7, 0.7, 0.7)},
         "ground_bed": {"tex": "grass"},  # (its tone below: the 2023 orthophoto's, issue 213)  # a bed's clipped lawn (issue 213: OpenStreetMap's landuse=grass)
         "ground_sett": {"tex": "plaza"},                 # Hachiko Square's blocks, drawn in their own colour (scramble_tex.plaza)
@@ -562,25 +566,9 @@ class Level:
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
         return json.load(open(path)) if os.path.exists(path) else {}
 
-    @staticmethod
-    def smooth(co, k=3):
-        """A curve traced as a few points, rounded by cutting its corners (Chaikin): a painted arc, not a polygon."""
-        co = np.asarray(co, float)
-        for _ in range(k):
-            q = [co[0]]
-            for a, b in zip(co[:-1], co[1:]):
-                q += [a * 0.75 + b * 0.25, a * 0.25 + b * 0.75]
-            co = np.vstack(q + [co[-1]])
-        return co
-
-    @classmethod
-    def curve(cls, co, chord=0.6):
-        """A traced curve as it is painted: rounded, then laid in even chords. paint() drops a piece under 0.3 m (a
-        sliver a kerb cuts off), and the rounding alone cut the pool's north arc into pieces of a quarter of a metre,
-        which left it unpainted (tools/traced_paint_check.py)."""
-        from shapely.geometry import LineString
-        P = LineString(cls.smooth(co))
-        return np.array([P.interpolate(d).coords[0] for d in np.linspace(0.0, P.length, max(2, int(P.length / chord) + 1))])
+    # (the traced paint's curves, as the road graph's berths read them too: pipeline/traced.py)
+    smooth = staticmethod(lambda co, *a: __import__("traced").smooth(co, *a))
+    curve = staticmethod(lambda co, *a: __import__("traced").curve(co, *a))
 
     def stand(self):
         """Where the buses stand in front of Hachiko, the west exit's bus pool: inside its painted loop
@@ -603,14 +591,7 @@ class Level:
         # exit's bus apron, its taxi and bus lanes' paint (apron_paint.json, traced as the stand was): each line on
         # whichever level's asphalt it falls, paint() keeping it to that level's own
         loop = self.curve(T["loop"]) if T.get("loop") else None
-        bays = []
-        if loop is not None and T.get("bays"):
-            inner = Polygon(loop).buffer(-0.6)
-            ax = np.asarray(T["bays"]["axis"], float)
-            ax = ax / np.linalg.norm(ax)
-            for pt in T["bays"]["at"]:
-                pt = np.asarray(pt, float)
-                bays += [np.asarray(seg) for seg in self.lines(LineString([pt - ax * 30, pt + ax * 30]).intersection(inner))]
+        bays = __import__("traced").bay_lines(T)
         for co, w in [(c, 0.15) for c in self.traced("apron_paint.json").get("solid", []) + bays] + ([(loop, 0.45)] if loop is not None else []):
             for a, b in zip(co[:-1], co[1:]):
                 self.paint(np.asarray(a, float), np.asarray(b, float), w)

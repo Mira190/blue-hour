@@ -397,8 +397,10 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .brackets::before, .brackets::after { content: ""; position: absolute; width: 10px; height: 10px; border: 0 solid var(--accent); pointer-events: none; }
 .brackets::before { left: -1px; top: -1px; border-width: 1px 0 0 1px; }
 .brackets::after { right: -1px; bottom: -1px; border-width: 0 1px 1px 0; }
+/* (a button's words wrap inside it where its row is narrower than they are, never run out of it into the next: Play as
+   Kagami ran 28 px into its Back on a phone, letter-spaced on one line, tools/ui_fit.js, issue 318) */
 .btn { border: 1px solid var(--line); background: rgba(236, 232, 225, 0.03); color: var(--ink); border-radius: var(--r); padding: 11px 14px; cursor: pointer;
-  display: inline-flex; gap: 12px; align-items: center; justify-content: center; text-decoration: none; white-space: nowrap;
+  display: inline-flex; gap: 12px; align-items: center; justify-content: center; text-decoration: none; white-space: normal; text-wrap: balance; overflow-wrap: break-word;
   font: 400 12.5px/1.2 var(--f-display); letter-spacing: 0.16em; text-transform: uppercase; transition: background 0.3s, border-color 0.3s, color 0.3s; }
 .btn:hover { border-color: rgba(236, 232, 225, 0.45); background: rgba(236, 232, 225, 0.07); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -774,7 +776,9 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
   max-width: calc(100% - 32px); box-sizing: border-box; padding: 8px 8px 8px 16px; border: 1px solid rgba(244, 239, 230, 0.28); border-radius: 2px; background: rgba(4, 8, 18, 0.82);
   color: #f4efe6; font: 400 12.5px/1.3 var(--f-mono); letter-spacing: 0.24em; text-transform: uppercase; }
 #g-newer button { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid #ffcf8a; border-radius: 2px; background: none; color: #ffcf8a; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
-.g-prompt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis;
+/* (the prompt's band at the foot of the screen: one number, which what is set above it reads too, finds.css #g-find-slip; issue 318) */
+.game-stage { --g-prompt-bottom: 120px; --g-prompt-room: 104px; }
+.g-prompt { position: absolute; left: 50%; bottom: var(--g-prompt-bottom); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis;
   background: var(--hud); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 15px 6px 6px; font: 500 13px/1.2 var(--f-body); color: #fff; }
 .g-prompt kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; font-size: 13px; padding: 0 6px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .g-vhud { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 16px; padding: 12px 16px; display: grid; grid-template-columns: repeat(4, auto); gap: 6px 22px; max-width: calc(100% - 32px); }
@@ -830,7 +834,8 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 /* (a long prompt wraps on a narrow screen rather than being cut short: "Take the lift to Shibuya Scramble Square, street
    level" lost its end on a phone; tools/ui_fit.js) */
 .g-prompt { width: max-content; white-space: normal; text-overflow: clip; }
-#gp-text { min-width: 0; line-height: 1.35; }
+#gp-text { min-width: 0; line-height: 1.35; overflow-wrap: break-word; }
+#gp-main { min-width: 0; } /* (the prompt's words wrap inside it beside a second button, never run under it: Ring the bell under Umbrella up at 360 px, issue 318) */
 .oe-touch #gp-main { text-overflow: clip; padding-top: 6px; padding-bottom: 6px; }
 .oe-touch .g-prompt, .oe-touch #gp-main { border-radius: 22px; }
 .oe-touch .gt-keys { display: none; }
@@ -1008,7 +1013,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
   /* (over the thumbs' controls and the home bar, and never lifted off the screen by a readout measured wrong: kept below
      the top's goal and buttons whatever --vhud-h says, so that what is to be tapped is always on the screen) */
   .g-toasts { top: auto; bottom: min(calc(200px + var(--vhud-h, 0px) + env(safe-area-inset-bottom, 0px)), calc(100% - 180px)); width: calc(100% - 28px); min-width: 0; }
-  .g-prompt { bottom: min(calc(200px + var(--vhud-h, 0px) + env(safe-area-inset-bottom, 0px)), calc(100% - 180px)); }
+  .game-stage { --g-prompt-bottom: min(calc(200px + var(--vhud-h, 0px) + env(safe-area-inset-bottom, 0px)), calc(100% - 180px)); }
   .g-dialog { bottom: 8px; width: calc(100% - 16px); padding: 14px 16px 10px; }
   .g-dialog p { font-size: 15px; }
   .g-vhud { bottom: 196px; grid-template-columns: repeat(2, auto); }
@@ -1419,6 +1424,7 @@ window.dispatchEvent(new Event('three-ready'));
 <script src="game/livehouse.js"></script>
 <script src="game/pastimes.js"></script>
 <script src="game/findkit.js"></script>
+<script src="game/edges.js"></script>
 <script src="game/finds.js"></script>
 <script src="game/commissions.js"></script>
 <script src="game/stray.js"></script>

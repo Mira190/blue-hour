@@ -650,7 +650,8 @@
     "OEJunctions": [
      "RANK",
      "create",
-     "lineOn"
+     "lineOn",
+     "stepOn"
     ],
     "OETrains": [
      "create"
@@ -672,6 +673,7 @@
      "KEEP",
      "PLAYER_LOOKS",
      "angDiff",
+     "arriving",
      "assist",
      "assistStep",
      "blendFrom",
@@ -1013,7 +1015,8 @@
     "web/game/objective.js",
     "web/game/menus.js",
     "web/game/region.js",
-    "web/i18n.js"
+    "web/i18n.js",
+    "web/game/edges.js"
    ],
    "checks": [
     "story",
@@ -1024,6 +1027,10 @@
      "el",
      "open",
      "show"
+    ],
+    "OEEdges": [
+     "clampX",
+     "span"
     ],
     "OEFx": [],
     "OEGameHeights": [],
@@ -1579,12 +1586,14 @@
      "readShare",
      "settleUnderFloors",
      "shown",
+     "turn",
      "unread",
      "upload",
      "uploadBuffers",
      "uploadFrom",
      "uploadRest",
      "uploadSliced",
+     "uploadUrgent",
      "warmPasses"
     ]
    },

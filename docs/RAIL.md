@@ -283,6 +283,19 @@ and both were painted: from the air a slack lasso of strands that met and crosse
 drops. Left out: the legend in the lane west of it (バスのりば under characters the photograph does not resolve) and
 the berths' numbers.
 
+The buses lay over in the pool's berths, between the lines the level paints (December 2026; docs/ROADS.md, "The bus
+terminals"): two berths, the centre and the east one, a bus turning into each off the pool's head on a circle of about
+6 m, standing two and a half to eight minutes with its nose at the berth's end, and leaving across the pool's mouth onto
+the terminal's way into Mark City. Before, the buses of the views stood on the street west of the pool and the pool
+was empty. The west berth the photograph has is narrower than a bus inside the traced outline and is left out.
+`tools/berth_play.js` (the `roads` check) holds it.
+
+![The pool from above beside the orthophoto: buses in its two berths, between the painted bay lines](images/pool-layover-cmp.jpg)
+
+![The pool with its buses on a desktop: from above, from the helicopter, on foot, from a bus in the loop and under the building; day, dusk, night](images/pool-layover-d.jpg)
+
+![The same on a phone](images/pool-layover-p.jpg)
+
 Over the terminal's south end the Inokashira line's building stands on piers, and its underside is what a player under
 it sees most. It was drawn in the pale colour of a shop's awning and lit whole after dark, a flat glowing slab
 (`web/buildings-geo.js` gave every building's underside the awning's colour). A building's underside now takes the

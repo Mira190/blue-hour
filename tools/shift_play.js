@@ -16,6 +16,8 @@
 // STILLS=1: stills of the beats in out/. SPEED (default 3): the shift's own clock run faster, its waits and walks.
 //   xvfb-run -a node tools/shift_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
+const { worldWait } = require('./world_wait');
+const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
 const [,, out = '/tmp/shift-play', size = '1440x900', hour = '21:40'] = process.argv;
 const [VW, VH] = size.split('x').map(Number);
@@ -53,7 +55,7 @@ const ok = m => console.log('ok  ', m);
     const loc = p.locator('#gp-acts .btn').nth(i);
     let bb = null; for (let k = 0; k < 20 && !(bb = await loc.boundingBox().catch(() => null)); k++) { await quiet(); await p.waitForTimeout(150); }
     if (!bb) { fail(`no button ${i} on the bar to be seen`); return false; }
-    if (phone) { await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); return true; }
+    if (phone) return !!(await require('./press').press(p, loc, { touch: true }).catch(e => { fail(e.message); return null; })); // (once on top: tools/press.js)
     // (asked again over a second: a bar made again between the look and the click is not a cover)
     let hit = null; for (let k = 0; k < 5; k++) { hit = await loc.evaluate(el => { if (!el.isConnected) return 'gone'; const r = el.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && (t === el || el.contains(t)) ? null : (t ? `${t.tagName}#${t.id}.${t.className} at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` : 'nothing'); }).catch(() => 'gone'); if (!hit) break; await p.waitForTimeout(250); }
     if (hit === 'gone') return false;
@@ -69,14 +71,14 @@ const ok = m => console.log('ok  ', m);
   await G(async () => { const K = window.__game.pastimes.konbini; for (let i = 0; i < 200 && !K.ext; i++) { window.__game.frame(0.05); await new Promise(q => setTimeout(q, 80)); } });
   const ex = await G(() => { const e = window.__game.pastimes.konbini.ext; return e && { staff: e.staff, at: e.at, n: e.n, d: e.d, z: e.z }; });
   if (!ex) { fail('the shop\'s front is not built near its site'); await b.close(); process.exit(1); }
-  await p.waitForFunction(() => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, null, { timeout: 90000, polling: 300 });
+  await worldWait(p, () => { const g = window.__game; if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); return !g.dlg.open && !g.cine.active && !g.arriving(); }, { seconds: 90, why: REST_WHY }).then(r => { if (!r.met) throw new Error(`the walk never came to rest in ${r.s} s of the world's time (${r.wall} s of the wall): ${r.why}`); });
   await goTo(ex.staff[0] + ex.n[0] * 4 + ex.d[0] * 1.5, ex.staff[1] + ex.n[1] * 4 + ex.d[1] * 1.5, Math.atan2(-ex.n[0], -ex.n[1]) - 0.3); await quiet(); await frames(40); await still('0-staff-door');
   await goTo(ex.staff[0] + ex.n[0] * 1.0, ex.staff[1] + ex.n[1] * 1.0, Math.atan2(-ex.n[0], -ex.n[1]));
-  const offer = await G(async () => { const g = window.__game; let a = null; for (let i = 0; i < 120 && !((a = g.currentAction()) && /shift|夜班|夜勤/i.test(a.text) && !g.cine.active); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); } return a ? a.text : null; });
+  const offer = await G(async () => { const g = window.__game; let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && !((a = g.currentAction()) && !chase(a) && /shift|夜班|夜勤/i.test(a.text) && !g.cine.active); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(q => setTimeout(q, 50)); } return a ? a.text : null; });
   if (!/shift|夜班|夜勤/i.test(offer || '')) { fail(`at the staff door the offer is "${offer}"`); await b.close(); process.exit(1); }
   ok(`at the staff door: "${offer}"`);
   const b0 = await G(() => window.__game.purse().balance());
-  if (phone) { const pr = await p.locator('#gp-main').boundingBox().catch(() => null); if (pr) await p.touchscreen.tap(pr.x + pr.width / 2, pr.y + pr.height / 2); else await G(() => window.__game.currentAction().act()); }
+  if (phone) { if (!(await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null))) await G(() => window.__game.currentAction().act()); }
   else await p.keyboard.press('KeyE');
   for (let i = 0; i < 60 && !(await G(() => !!window.__game.pastimes.konbini.shift)); i++) { await frames(2); await p.waitForTimeout(100); }
   if (!(await G(() => !!window.__game.pastimes.konbini.shift))) { console.log('(the press opened nothing: the offer taken as the game has it)'); await G(() => window.__game.pastimes.konbini.clockIn()); for (let i = 0; i < 40 && !(await G(() => !!window.__game.pastimes.konbini.shift)); i++) { await frames(2); await p.waitForTimeout(100); } }

@@ -929,7 +929,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
           const k = d > 1e-6 ? (rad - d) / d : 0;
           dx += d > 1e-6 ? ddx * k : -fx * 0.05; dy += d > 1e-6 ? ddy * k : -fy * 0.05;
           what = 'car';
-          if (b.onHit) b.onHit();
+          if (b.onHit) b.onHit(st);
         }
         for (const q of env.people || []) {
           const ddx = cx + dx - q.x, ddy = cy + dy - q.y, d = Math.hypot(ddx, ddy), min = rad + 0.3;
@@ -957,7 +957,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
         if (!(best > 0.01)) continue;
         st.x += ux * best; st.y += uy * best; nx += ux * best; ny += uy * best; moved = true;
         what = 'car';
-        if (b.onHit) b.onHit();
+        if (b.onHit) b.onHit(st);
       }
       // the walls (through nav): the circles close enough to reach the flank all along, as against the rails (fenceOffs). A
       // landmark's thin rail, the Scramble's subway entrance's guard, met side-on between three circles 1.35 m apart stood
@@ -1070,6 +1070,10 @@ if (uWeave > 0.0 && gl_FrontFacing) {
   // fastest way does, rather than thread the shortest way through the back streets corner by corner (the way a ride comes for you, loose, stays the shortest: it has to be there soon)
   const ROUTE_CLS = { motorway: 1, trunk: 1, primary: 1, secondary: 1.05, tertiary: 1.15, unclassified: 1.5, residential: 1.6, service: 2, living_street: 2.5 };
   const TURN_COST = 30;
+  // (a street shut to cars both ways, a bus terminal's lane or a pool's berth, pipeline/bus_ways.py: on the search along any
+  // street too, the loose one a ride comes for you by included, as good as never. Without it a ride called from the west
+  // exit's pool came through a berth and stood in it: ride2's ride_rails from 356, -1030, December 2026)
+  const SHUT_BOTH = 4000;
   function router(net, { avoid = null } = {}) {
     const L = net.L, ids = new Map(), adj = [], all = [], into = []; // (all: both ways along every line, for when the one-way streets leave no way; into: the ways in to each node)
     const node = (x, y) => { const k = `${Math.round(x / 2)},${Math.round(y / 2)}`; if (!ids.has(k)) { ids.set(k, adj.length); adj.push([]); all.push([]); into.push([]); } return ids.get(k); };
@@ -1175,7 +1179,7 @@ if (uWeave > 0.0 && gl_FrontFacing) {
             // way found keeps to the one-way streets but for the fewest metres it must: a navigator's way
             // in to a street the map lets no car reach, not 300 m against the traffic)
             const wrong = edges !== adj && !loose && L[li].ow && L[li].ow !== dir ? WRONG : 1;
-            const nd = d + L[li].len * (loose ? 1 : ROUTE_CLS[L[li].c] || 1.3) * wrong * (avoid && avoid[li] ? 20 : 1) * (shun && shun.has(li) ? 20 : 1) * (weight ? weight[li] : 1) + (back ? UTURN : 0) + (ban && edges !== adj && !loose ? 400 : 0) + (p && !back && !loose ? turnCost(p[1], p[2], li, dir) : 0);
+            const nd = d + L[li].len * (loose ? 1 : ROUTE_CLS[L[li].c] || 1.3) * wrong * (avoid && avoid[li] ? 20 : 1) * (shun && shun.has(li) ? 20 : 1) * (weight ? weight[li] : 1) + (back ? UTURN : 0) + (ban && edges !== adj && !loose ? 400 : 0) + (edges !== adj && net.shutNow && net.shutNow(li, 1) && net.shutNow(li, -1) ? SHUT_BOTH : 0) + (p && !back && !loose ? turnCost(p[1], p[2], li, dir) : 0);
             if (nd < (dist.get(v) ?? Infinity)) { dist.set(v, nd); prev.set(v, [u, li, dir]); push([nd, v]); }
           }
         }

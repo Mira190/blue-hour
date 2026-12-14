@@ -126,6 +126,9 @@ walks, drives and flies at the edge along a street that crosses it, and it fails
 - it climbs over the ceiling;
 - anything offered lies outside.
 
+It is played by the `air` target of `tools/check.sh`, on a desktop and a phone, beside the air's courses (issue 325:
+before, no target played it). Its counterexample `air.bounds_keep` keeps every place offered, inside or not.
+
 It takes stills of the crossing from the walker, of the car at its stop and of the helicopter mid-turn. `ONLY=foot,car,heli`
 runs part of it.
 
