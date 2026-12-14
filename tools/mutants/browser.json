@@ -1727,5 +1727,21 @@
     "new": "carStep(dt, 0, held ? 0 : side);"
    }
   ]
+ },
+ {
+  "name": "flat.arrange_unseen",
+  "check": "flat",
+  "why": "the prompt's second button never shown, the flat's 'Arrange the room' with it: furnish_play waits for the page to draw it, in the world's seconds, and fails when it does not come",
+  "serve": true,
+  "timeout": 1500,
+  "run": "xvfb-run -a node tools/furnish_play.js /tmp/flat-mutant 390x844",
+  "expect": "\"Arrange the room\" not offered in the room",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "hud('#gp-main').hidden = !a; hud('#gp-alt').hidden = !alt;",
+    "new": "hud('#gp-main').hidden = !a; hud('#gp-alt').hidden = true;"
+   }
+  ]
  }
 ]
