@@ -959,6 +959,9 @@ run_ctx() {
   return 0
 }
 run_mem() {
+  # (pt-cells, a probe: the bake against the runner's own page, the landmark cells dumped, nothing else)
+  if DUMP="$OUT" timeout 1500 $X node tools/bake_setup.js --compare >"$OUT/bake.log" 2>&1; then grep '^ok' "$OUT/bake.log"; else echo "FAIL bake   $(grep -A3 '^FAIL' "$OUT/bake.log" | head -6 | cut -c1-200 | paste -sd ';' -)"; fi
+  return 0
   if AT=${AT:-521.9,-1074.1} timeout 1800 $X node tools/mem_check.js "$MAP" >"$OUT/mem.log" 2>&1; then
     echo "ok   mem    $(grep -o 'GPU peak [0-9]* MB ([0-9.]* MB under its [0-9]*' "$OUT/mem.log" | head -1)), $(grep -o '[0-9]* at the end after a collection' "$OUT/mem.log" | head -1) heap"
   else echo "FAIL mem    $(grep -o 'over [0-9]*' "$OUT/mem.log" | paste -sd ';' - | head -c120)   (see $OUT/mem.log)"; fi

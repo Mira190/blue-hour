@@ -152,6 +152,7 @@ async function serve() {
       if (got.routesAt == null || got.frameAt == null || got.routesAt < got.frameAt) { console.log(`FAIL order    ${k.name}: the guide's routes ${got.routesAt == null ? 'never built' : `built at ${Math.round(got.routesAt)} ms, before the first frame at ${Math.round(got.frameAt)}`} (routeline.js builds them after it)`); bad++; }
       else console.log(`ok   order    ${k.name}: the guide's routes built after the first frame (${((got.routesAt - got.frameAt) / 1000).toFixed(1)} s after it)`);
       if (!fs.existsSync(file)) { console.log(`FAIL bake    ${k.name}: no ${path.relative(ROOT, file)}: rebake with \`node tools/bake_setup.js\``); bad++; continue; }
+      if (process.env.DUMP) fs.writeFileSync(path.join(process.env.DUMP, `cells-${k.name}.json`), JSON.stringify({ computed: got.v.landmarkCells || null, baked: read(file).v.landmarkCells || null }));
       const d = diff(read(file).v, got.v);
       console.log(d.length ? `FAIL bake    ${k.name}: the set-up's output changed: rebake with \`node tools/bake_setup.js\`\n  ${d.join('\n  ')}` : `ok   bake     ${k.name}: the bake is what the page computes (it computed it in ${Math.round(got.ms)} ms)`);
       if (d.length) bad++;
