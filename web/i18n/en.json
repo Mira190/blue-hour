@@ -459,6 +459,7 @@
   "game.act.heli_in": "Get in the helicopter",
   "game.act.hello": "Say hello",
   "game.act.lift": "Take the lift to {to}",
+  "game.act.lift_closed": "{name} is closed now: its lift takes visitors up from {open} to {last}",
   "game.act.look": "Look at {name}",
   "game.act.ride_back": "Get back in {name}'s {car}",
   "game.act.ride_in": "Get in {name}'s {car}",

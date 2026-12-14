@@ -10,7 +10,7 @@
 const { chromium } = require('playwright');
 const [,, size = '1440x900', hour = 'blue', secs = '40'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const args = process.env.GPU === 'metal' ? ['--ignore-gpu-blocklist', '--use-angle=metal', '--enable-gpu']
     : process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: process.env.GPU !== 'metal' && !process.env.DISPLAY, args });

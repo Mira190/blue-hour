@@ -95,21 +95,24 @@ module.exports = async function trainsStep(p, part = 'all') {
         T.said.length = 0;
         T.t = sv.offset_s + r0.t1 - 9;
         let voice = 0, drawn = 0, offTrack = 0, standing = 0;
-        const m4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), q = {};
+        const q = {};
+        T.drawn = [];   // (asked of trains.js: the cars it draws, each frame)
         for (let t = 0; t < r0.t3 - r0.t1 + 14; t += 0.1) {
           g.advance(0.1);
           voice = Array.from(T.voices).reduce((m, v) => Math.max(m, v), voice);
           const tr = T.live.find(o => o.s === sv && o.ph === 'stand');
           if (tr && !standing) {
             standing = 1;
-            for (const K of Object.values(T.kinds)) for (const L of K.lods) for (const m of L.meshes.slice(0, 1)) for (let i = 0; i < m.count; i++) {
-              m.getMatrixAt(i, m4); v3.setFromMatrixPosition(m4); drawn++;
+            // (the cars as trains.js drew them, T.drawn: x, y, z on the map, wherever drawn)
+            for (let i = 0; i < T.drawn.length; i += 3) {
+              const x = T.drawn[i], y = T.drawn[i + 1]; drawn++;
               let best = Infinity;
-              for (const s of T.services) for (let d = 0; d <= s.tr.c.L; d += 0.5) { s.tr.c.at(d, q); const dd = Math.hypot(q.x - v3.x, q.y + v3.z); if (dd < best) best = dd; }
+              for (const s of T.services) for (let d = 0; d <= s.tr.c.L; d += 0.5) { s.tr.c.at(d, q); const dd = Math.hypot(q.x - x, q.y - y); if (dd < best) best = dd; }
               if (best > 0.5) offTrack++;
             }
           }
         }
+        T.drawn = null;
         const said = T.said.filter(o => o.track === sv.track).map(o => o.what), n = sv.tr.platform, first = T.said.find(o => o.track === sv.track && o.what === 'approach');
         const cap = document.getElementById('g-announce');
         checks.push([standing === 1 && drawn > 0 && offTrack === 0, `a train stands at track ${n}: ${drawn} cars drawn on the line${offTrack ? `, ${offTrack} off their track` : ''}`]);
@@ -142,17 +145,19 @@ module.exports = async function trainsStep(p, part = 'all') {
         // ---- a line whose stations all stand inside buildings (Shibuya's): over ten minutes, trains are drawn on the open
         // line between them, never inside a station's box, and every car drawn is on its track
         let drawn = 0, inBox = 0, offTrack = 0;
-        const m4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), q = {};
+        const q = {};
+        T.drawn = [];   // (asked of trains.js: the cars it draws, each frame)
         for (let t = 0; t < 600; t += 20) {
           T.t = keep.t + t; g.advance(0.05);
-          for (const K of Object.values(T.kinds)) for (const L of K.lods) for (const m of L.meshes.slice(0, 1)) for (let i = 0; i < m.count; i++) {
-            m.getMatrixAt(i, m4); v3.setFromMatrixPosition(m4); drawn++;
+          for (let i = 0; i < T.drawn.length; i += 3) {
+            const x = T.drawn[i], y = T.drawn[i + 1]; drawn++;
             let best = Infinity, dark = false;
-            for (const s of T.services) for (let d = 0; d <= s.tr.c.L; d += 1) { s.tr.c.at(d, q); const dd = Math.hypot(q.x - v3.x, q.y + v3.z); if (dd < best) { best = dd; dark = (s.tr.dark || []).some(([a, b]) => d > a + 12 && d < b - 12); } }
+            for (const s of T.services) for (let d = 0; d <= s.tr.c.L; d += 1) { s.tr.c.at(d, q); const dd = Math.hypot(q.x - x, q.y - y); if (dd < best) { best = dd; dark = (s.tr.dark || []).some(([a, b]) => d > a + 12 && d < b - 12); } }
             if (best > 0.8) offTrack++;
             if (dark && best < 0.8) inBox++;
           }
         }
+        T.drawn = null;
         T.t = keep.t; g.advance(0.3);
         checks.push([drawn > 0 && inBox === 0 && offTrack === 0, `the trains run on the open line between the stations (${drawn} cars drawn over ten minutes, ${inBox} inside a station's building, ${offTrack} off their track)`]);
       }

@@ -18,7 +18,7 @@ the script is short: a set of checks that open no browser, and a handful that op
 | `finds` | The field notebook on the walk (docs/FINDS.md): every thing of `game.finds` visited from its stand at its hour, on a desktop (1440×900) and a phone (390×844, the low tier, by touch). It fails on a thing floating or buried against the drawn meshes (a ray down at its feet or its corners, into the face it is on, into the post a sticker is round; on a phone, where the meshes let their vertices go once drawn, what cannot be read is left to the desktop's run, as `tools/drawn_seat.js` does), on one unreachable on foot (its stand not a place a walker stands, out of its reach, or no walk on the grid from it to the walk's start), on one not noticed with the chase camera turned to it, on a photographed one whose page did not take the photograph, on a thing of the day made at night, and on the notebook not opening whole, not closing or not kept. Run when the notebook, its data or the hero levels change; about twenty minutes a page on a session's machine | `tools/finds_play.js` |
 | `pursuit` | The pursuits on the walk (docs/PURSUIT.md), on a desktop at dusk in the rain (1440×900) and a phone at night (390×844, the low tier): a taxi of the traffic tailed after the phone rings, followed to where it pulls in and whoever gets out seen, and lost on its bumper, by reds run behind it and by letting it go; a phone snatcher chased, cut off by car and stood in the way of on foot, and lost by ramming the bicycle, by a person hit, by letting them get away and by not giving chase. It fails on a pursuit that ends another way than the one played, never ends, stood 45 s at a dead end (at no red light), or drove through anyone of the crowd; on the corner having no panel; and on a win not scored and kept, the thanks not in the purse or the payoff not said. Run when the pursuits, the bicycle, the koban, the rides' driver, the traffic or the game change; about twenty-five minutes a page on a session's machine | `tools/pursuit_play.js` |
 | `secrets` | The hidden places on the walk (docs/SECRETS.md): from the walk's start along the walk's own ways, holding the key (or the stick, on a phone at 390×844), to Nonbei Yokocho's west lane and up it, round to the east lane and up it, and on to the Shibuya River's head. It fails on a way not found or not walked, a place not built as you come to it or not let go, the game not knowing you are in it, its sound not the place's, its notebook page not taken, its floor or fronts or the culvert's mouth off what the city draws (rays through the drawn meshes), and the lens, turned 16 ways at three pitches along each lane and at the head, through anything drawn. About fifteen minutes a page on a session's machine, three on a phone's | `tools/secrets_play.js` |
-| `mem` | Opens the page as an iPhone on the low tier and fails it over the memory budget (peak GPU memory, read with a conversation's depth of field up in the rain at ten at night, the heaviest a player holds; settled JS heap), so that a phone's tab is not killed; then the story as a desktop to its title, the loader's own vertex buffers against 140 MB; counts a phone's lost context as a death at once, once (`tools/lost_check.js`); and plays the story's page through a lost WebGL context as a phone: a death makes the next load lighter, the reload waits for a tab put away to be seen (a minute); and a desktop's title, tap on Play and frame 1 as a GPU whose links take 300 ms plays them, failing a frame of the player's that waits on a link, asks whether a program is ready, reads a program's first use, links one, draws more than six programs new to the screen or sends more than 64 MB of pictures (the first players' stalls of 29 November 2026; docs/PERFORMANCE.md, "The first players' stalls") And a browser that stops answering is closed at its deadline and killed, so that a harness ends on its own verdict: `tools/close_deadline.js`, which `tools/check.sh` preloads into every node a check starts (car_rail said ok and was killed at 1200 s, 4 December 2026), held by `tools/close_deadline_unit.js`. | `tools/mem_check.js`, `tools/lost_check.js`, `tools/glcare_phone.js`, `tools/frame_gl.js` |
+| `mem` | Opens the page as an iPhone on the low tier and fails it over the memory budget (peak GPU memory, read with a conversation's depth of field up in the rain at ten at night, the heaviest a player holds; settled JS heap), so that a phone's tab is not killed; then the story as a desktop to its title, the loader's own vertex buffers against 140 MB; counts a phone's lost context as a death at once, once (`tools/lost_check.js`); and plays the story's page through a lost WebGL context as a phone: a death makes the next load lighter, the reload waits for a tab put away to be seen (a minute); and a desktop's title, tap on Play and frame 1 as a GPU whose links take 300 ms plays them, failing a frame of the player's that waits on a link, asks whether a program is ready, reads a program's first use, links one, draws more than six programs new to the screen or sends more than 64 MB of pictures (the first players' stalls of 29 November 2026; docs/PERFORMANCE.md, "The first players' stalls") And a browser that stops answering is closed at its deadline and killed, so that a harness ends on its own verdict: `tools/close_deadline.js`, which `tools/check.sh` preloads into every node a check starts (car_rail said ok and was killed at 1200 s, 4 December 2026), held by `tools/close_deadline_unit.js`. | `tools/mem_check.js`, `tools/lost_check.js`, `tools/glcare_phone.js`, `tools/frame_gl.js` And SHIBUYA SKY's roof on a desktop and a phone four times slower (`tools/sky_busy.js`, issue 327): its nine visitors drawn within 90 s, nobody after the deck closes or before it opens (`game.hours`); counterexamples `mem.sky.slots`, `mem.sky.hours`. |
 | `ctx` | A lost WebGL context at the story's beats (frame 3's street, its Stop) and on the walk, on a desktop and a phone: restored in place on a desktop, taken up where it was after a phone's reload. Routed with `mem` wherever it goes; a runner of its own since 27 November 2026, when it was 22 of `mem`'s 38 minutes on a session's machine | `tools/ctx_beats.js` |
 | `budget` | Plays the episode as an iPhone (390 x 844 at three pixels to the point, the low tier) and counts every still's frame: each beat's draws, triangles, passes, pixels shaded and GPU memory against a phone's budget (`tools/budgets/shibuya.json`; docs/PERFORMANCE.md, "A budget for every beat"). The `story` check counts its own stills against the desktop's budget as it plays, and the static checks hold the counts of a kept play against the budgets as they are now. Main's full tier runs it for every change to the page. Before landing it plays in the story's three parts, `budget1` (frames 1 to 4), `budget2` (5 and 6) and `budget3` (7 and the last card), each only where the change reaches it ("A phone's beats before landing", below) | `tools/story_play.js` with `BUDGET=`, `tools/beat_count.js`, `tools/gl_mem.js`, `tools/beat_budget.py` |
 | `storyp` | Plays the episode on a phone's page by touch (390 x 844, the low tier, `TOUCH=1`): every answer, every line passed, the camera, the release, a hint, the roll, the cards, the order and the helicopter's door are taps of a finger where the thing is on the screen, not a key, a script's click or the story's own functions. A thing that cannot be tapped (off the screen however the page is scrolled, or under something else) fails the play, and is then clicked so that the play goes on and names the rest. Main's full tier only, a runner of its own (issue 120) | `tools/story_play.js` |
@@ -781,8 +781,11 @@ a commit before its checks were asked has a run that played nothing; when `tools
 push moves nothing, so it runs that run again. On one afternoon of December 2026 fifteen runs held the runners while a
 train's waited with 27 jobs queued, and branches pushed only to keep them (bounds-wire, regulars-kerb, game-npcs) were
 among them; nothing told the two kinds of push apart, so how many of the 680 branch runs of 9 to 13 December were of
-the second kind cannot be counted. The plan's line counts them from now. Held by static `defer`, counterexample
-`static.asked`.
+the second kind cannot be counted. The plan's line counts them from now. A run that played nothing ends "success" all the
+same, so it is never a pass: the branch's last pass is its newest run whose result job ran and passed (which it does only
+for a check asked and not deferred, and which writes `refs/checks/<commit>`), and a target's pass comes from a shard's own
+job. phone-side's asked run once took the plain push before it for its last pass and played static alone. Held by
+static `defer`, counterexamples `static.asked` and `static.asked_pass`.
 
 ### A commit checked once, and a pass kept from any run
 
@@ -980,9 +983,29 @@ once a night (and by hand, and on a push to a branch `nightly/<anything>`): the 
 |---|---|---|
 | `tools/tonight_play.js` | tonight on the walk (`tonight.js`): each moment's line before it and as it comes, the searchlights, the last Yamanote trains and none of theirs after, the menu's timetable | 11 min on a desktop |
 
+The same night plays `tools/check.sh`'s game target, the free game's long scenario (`tools/game_check.js`, 45 min on a
+runner), in a step of its own: no page change's run reaches it and `tools/check.sh all` leaves it out, so it ran on no
+runner for over a hundred runs while one of its steps failed on main (the NPCs it counted that the free game keeps away,
+December 2026). A target that only a hand reaches is a target nothing runs.
+
+And it plays the Scramble's strays by the cars at its lines in the world's own traffic (`tools/stray_clear.js` with
+`SEED=random REPEAT=3`, about 25 min on a runner), and reports their rate of failure. The roads target plays those cases
+staged (every arm held red, the junction's cars put far off and the arm's own laid as the case asks, the draws seeded):
+the same cars round the stray at every play, so that a failure there replays from its `SEED`, and the check is evidence
+of the rule, not of the evening's luck. A one-in-eighty tail in the random traffic failed train-5's roads three times in
+a day (December 2026); here it is measured, and a night past 2 % is red.
+
 A new harness goes into a target in the branch that writes it (`tools/check.sh`, its part's list in
 `tools/check_cache.py`), or into the list with a why. A listed entry that a target reaches fails too: take it out when it
 is wired.
+
+**A step's time and the runner's speed.** Every step a target runs under a time limit (`timeout <s> ... tools/<x>.js`)
+writes `MEASURE step.<script>[.<WxH>] <seconds> <limit> max`, its limit as `CHECK_SLOW` scaled it for the CPU, and every
+target first writes `MEASURE runner.cpu_ms <ms> 1500 max`, a fixed workload in node (about 430 ms on a session's
+machine). A limit is then read against what the step takes on the runners, its median and its worst, and a step over
+its time or a guard that fires against the machine it ran on: hero_barred's 900 s was reached on a slow runner, and
+ride2's log, written at its end, had never said how near it ran (December 2026). Held by static `steps`
+(`tools/steps_check.py`), counterexample `static.steps`.
 
 ## The set-up's bake (issue 194)
 
@@ -1334,3 +1357,10 @@ has left out so far. It did not make #203's picture; what it did show is issue 2
 
 Not measured here: Metal's own reading of the same cube (a Mac shows black where Mesa shows noise: both are the
 garbage, read differently), and the guide's black coat in frame 6's Stop on a phone, which no play here has shown.
+
+## A phone's way to its title, as a host serves it
+
+`mem` plays a phone's way from opening the page to its title (`tools/title_path.js`, docs/PERFORMANCE.md "A phone's way to
+its title") at Fast 4G and a calibrated CPU, against `TITLE_MAX`. The page is served over HTTP/2 with TLS, as GitHub
+Pages and Vercel serve it: the budget assumes HTTP/2. Over HTTP/1.1 the browser's six connections took the page's hundred
+scripts a few at a time and the same page read about 4 s slower (`H1=1` serves it so, to compare).

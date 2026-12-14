@@ -124,6 +124,7 @@ async function run(p, place) {
     g.advance(1.5);
     for (let i = 0; i < 40 && g.arriving && g.arriving(); i++) { g.settleArrival(); g.advance(0.1); }
     // (a hidden place: its data fetched and its meshes built round you before the walk through it)
+    // wall-clock: the world is held (advance), so the page's clock stands; the secret is built in the first page frame after its file is fetched, a load
     if (place.secret && g.secrets) for (let i = 0; i < 200 && !g.secrets.live().includes(place.secret); i++) { g.advance(0.05); await new Promise(r => setTimeout(r, 50)); }
     if (g.cine.active) g.cine.skip();
     go(a[0], a[1], Math.atan2(b[0] - a[0], b[1] - a[1])); g.advance(0.3);

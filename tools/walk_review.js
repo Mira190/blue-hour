@@ -25,7 +25,7 @@ const SETTLE = +(process.env.SETTLE || 5) * 1000, EDGE = +(process.env.EDGE || 1
 const RINGS = (process.env.RINGS || '60,100,140,200,300,500,800').split(',').map(Number);
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const [w, h] = size.split('x').map(Number), phone = w < 500, tag = phone ? 'phone' : 'desk';
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, tag = phone ? 'phone' : 'desk';
   const G = JSON.parse(fs.readFileSync(path.join(__dirname, '../web/data/shibuya/game.json'), 'utf8'));
   const city = JSON.parse(fs.readFileSync(path.join(__dirname, '../cities/shibuya/city.json'), 'utf8'));
   const hero = G.hero[0], C = hero.at, D = city.phone_district;

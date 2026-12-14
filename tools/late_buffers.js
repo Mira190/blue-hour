@@ -43,9 +43,19 @@ const { chromium } = require('playwright');
       mesh.position.set(C.position.x, C.position.y - 50, C.position.z);
       S.add(mesh); ms.push(mesh);
     }
+    // (and each of them given a variant the slices do not draw with, compiled for a target of another kind and not read: a
+    // frame's own variant, which the gate can make between the settle and the slice. It is not the slice's to read, and a
+    // measure that counted it failed mem on no read at all, mutants-t4's run 49174929421)
+    // (made where the race made it: after the slice's settle, while it waits for the GPU to catch up, world.js caughtUp's fence)
+    const other = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType }), gl = R.getContext(), fence = gl.fenceSync;
+    let staged = 0;
+    gl.fenceSync = function () {
+      if (!staged && /caughtUp/.test(new Error().stack || '')) { staged = 1; const was = R.getRenderTarget(); R.setRenderTarget(other); for (const mesh of ms) R.compile(mesh, C, S); R.setRenderTarget(was); }
+      return fence.apply(this, arguments);
+    };
     const t0 = performance.now();
-    await OEWorld.uploadBuffers(R, S, C, { late: true });
-    const out = { made: st.made - before.made, unread: st.unread - before.unread, slices: st.slices - before.slices, programs: R.info.programs.length - n0, ms: Math.round(performance.now() - t0) };
+    try { await OEWorld.uploadBuffers(R, S, C, { late: true }); } finally { gl.fenceSync = fence; other.dispose(); }
+    const out = { staged, made: st.made - before.made, unread: st.unread - before.unread, slices: st.slices - before.slices, programs: R.info.programs.length - n0, ms: Math.round(performance.now() - t0) };
     for (const m of ms) { S.remove(m); m.geometry.dispose(); m.material.dispose(); }
     return out;
   });
@@ -53,6 +63,7 @@ const { chromium } = require('playwright');
   else {
     if (!r.slices) fail(`no slice sent the late meshes (${JSON.stringify(r)})`);
     if (r.programs < 1) fail(`the probe's materials made no program at all: it tests nothing (${JSON.stringify(r)})`);
+    if (!r.staged) fail(`the variant the slices do not draw with was not made between the settle and the slice: the race this holds is not staged (${JSON.stringify(r)})`);
     if (r.made || r.unread) fail(`a slice of late buffers made ${r.made} program(s) and first-read ${r.unread} in its own render, on the frame (world.js settle; ${JSON.stringify(r)})`);
   }
   await b.close();

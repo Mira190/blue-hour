@@ -5,6 +5,7 @@
    taped in or the pencil's sketch where you took none, your line about it, and where and when. */
 #g-book { position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); background: rgba(3, 5, 10, 0.66); animation: gb-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
 @keyframes gb-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+#g-book.reading { padding-top: max(76px, calc(env(safe-area-inset-top) + 64px)); } /* (the page's Back stands 54 px over it: the row is kept at every size, not only upright on a phone; on its side the Back was off the screen's top, issue 270) */
 #g-book .gb-in { --graphite: #2a1f16; --pen: #1d2a4a; --kraft: #c8a877; position: relative; display: grid; grid-template-columns: minmax(220px, 0.8fr) minmax(300px, 1.2fr); width: min(980px, 100%); max-height: min(680px, 100%); color: var(--graphite);
   background: var(--kraft) linear-gradient(180deg, rgba(255, 244, 220, 0.16), rgba(60, 36, 12, 0.1)); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(60, 36, 12, 0.18); transform: rotate(-0.3deg); }
 /* (the spine: the two pages' fold, a shade either side of it as paper curves into a binding) */

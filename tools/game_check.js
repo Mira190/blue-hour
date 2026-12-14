@@ -68,12 +68,34 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   const advances = async () => { if (process.env.DIGEST === '2') fs.writeFileSync(path.join(outDir, 'advances.txt'), (await p.evaluate(() => window.__dg || [])).join('\n') + '\n'); };
   if (process.env.CHAIN) await p.addInitScript(() => { window.__chain = true; }); // (CHAIN=1: the traffic steps log more of what held them)
+  // (GLWATCH=n: WebGL's error asked for once every n calls the whole run, and the first that finds one says the calls made since
+  // and where the last of them was made, among the steps: what raised the error the game's own watch finds a frame later)
+  if (process.env.GLWATCH) await p.addInitScript(every => {
+    const P = WebGL2RenderingContext.prototype, ge = P.getError, since = []; let left = every, said = 0;
+    for (const fn of Object.getOwnPropertyNames(P)) {
+      const d = Object.getOwnPropertyDescriptor(P, fn);
+      if (!d || typeof d.value !== 'function' || fn === 'getError' || fn === 'isContextLost') continue;
+      const f = d.value;
+      P[fn] = function () {
+        const r = f.apply(this, arguments);
+        since.push(/^(tex|renderbuffer|bufferData|framebuffer|blit)/.test(fn) ? `${fn}(${Array.from(arguments).map(v => (v == null ? String(v) : typeof v === 'object' ? (v.constructor && v.constructor.name) + (v.width != null ? `[${v.width}x${v.height}]` : v.length != null ? `[${v.length}]` : '') : String(v))).join(',')})` : fn); if (since.length > every) since.shift();
+        if (--left <= 0) {
+          left = every;
+          if (!this.isContextLost()) { const e = ge.call(this); if (e && said < 6) { said++; console.log(`GLWATCH 0x${e.toString(16)} after: ${since.slice(-12).join(' ')} | at ${(new Error().stack || '').split('\n').slice(2, 8).join(' < ')}`); } }
+          since.length = 0;
+        }
+        return r;
+      };
+    }
+  }, +process.env.GLWATCH);
   const logs = [], fails = [];
   p.on('console', m => { if (m.type() === 'error') logs.push(`error: ${m.text().slice(0, 300)}`); });
   // a draw WebGL refuses is not drawn: with the sun's shadow map never drawn into (a page opened after dark), that was
   // every lit surface, the ground and the walls (tools/gl_mismatch_probe.js names the sampler)
   let refused = 0;
   p.on('console', m => { if (m.type() === 'warning' && /Mismatch between texture format and sampler type/.test(m.text())) refused++; });
+  // (the game's own watch, said where it is found among the steps: a WebGL error after a frame is named after the step it followed)
+  p.on('console', m => { if (/^(WebGL error 0x|GLWATCH)/.test(m.text())) console.log(`  (the game's watch: ${m.text().slice(0, 900)})`); });
   p.on('pageerror', e => logs.push(`pageerror: ${String(e).slice(0, 300)}`));
   fs.mkdirSync(outDir, { recursive: true });
   // DIGEST=1: at each screenshot, a digest of the traffic, the crowd, the lights and you (as tools/lockstep_probe.js
@@ -130,15 +152,19 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   // what loads after the game opens (issue 148): the NPCs away from the start as you come near them,
   // and the helicopter's model when a pad is in range; here all of them at once, and in their places
   const lazy = await p.evaluate(async () => {
-    const g = window.__game, open = g.npcs.filter(n => n.rig.pending).length, t = performance.now();
+    const g = window.__game, open = g.npcs.filter(n => n.rig.pending && !n.away).length, t = performance.now();
     g.hold(true); // (the world held while they load: the traffic's run after doesn't depend on how long that takes, #201)
     const was = g.held ? g.held() : false;
     try { await g.npcsReady(); if (g.heli && g.heli.want) await g.heli.want(); } finally { g.hold(was); }
     if (g.heli && g.heli.want) g.advance(0.1);
-    return { n: g.npcs.length, open, pending: g.npcs.filter(n => n.rig.pending).length, drawn: g.npcs.filter(n => n.rig.character).length,
-      wanted: g.npcs.filter(n => n.look.character).length, heli: !g.vlib || !g.heli || g.heli.loaded(), s: (performance.now() - t) / 1000 };
+    // (the NPCs the free game loads: not those it keeps away, the walk's own and its street moments (game.js n.away), which
+    // npcsReady leaves out by design. Counted over all of them, 8 of 14 stood pending for good and the step could not pass
+    // since 28 November, unseen while the game target ran nowhere: December 2026)
+    const here = g.npcs.filter(n => !n.away);
+    return { n: here.length, away: g.npcs.length - here.length, open, pending: here.filter(n => n.rig.pending).length, drawn: here.filter(n => n.rig.character).length,
+      wanted: here.filter(n => n.look.character).length, heli: !g.vlib || !g.heli || g.heli.loaded(), s: (performance.now() - t) / 1000 };
   });
-  check(lazy.pending === 0 && lazy.drawn >= lazy.wanted - 1, `the NPCs' characters load after the game opens (${lazy.open} of ${lazy.n} still to come at the start; all in place after ${lazy.s.toFixed(1)} s, ${lazy.drawn} of ${lazy.wanted} as their own characters)`);
+  check(lazy.n > 0 && lazy.pending === 0 && lazy.drawn >= lazy.wanted - 1, `the NPCs' characters load after the game opens (${lazy.open} of ${lazy.n} still to come at the start, ${lazy.away} kept away; all in place after ${lazy.s.toFixed(1)} s, ${lazy.drawn} of ${lazy.wanted} as their own characters)`);
   check(lazy.heli, 'the helicopter\'s model comes after the game opens and stands on its pad');
   // and what the first frame doesn't need, fetched once the game can be played (issue 335): the cars' near models (their
   // far ones stand in), your car parked by the start, the near trees (the mid ones stand in)
@@ -169,57 +195,12 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   // the chase camera in tight spots: placed with a wall close behind, the camera swung round
   // (as a drag would) and then walked or driven along, frame by frame. Its wall lift and pull-in
   // must ease: no frame may turn the view's pitch or move the camera about the player by a jump (#97)
-  const swing = mode => p.evaluate(mode => {
-    const g = window.__game, V = (x, y, z) => new THREE.Vector3(x, z, -y), r = { spots: 0, pitch: 0, move: 0, lifted: 0 };
-    const head = () => mode === 'car' ? (s => V(s.x, s.y, s.z + 1.5))(g.myCar().D.st) : V(g.player.x, g.player.y, g.player.z + 1.55);
-    const settle = () => { for (let i = 0; i < 45; i++) g.advance(1 / 30); }; // advance() moves the camera once per call
-    const run = (frames, each, walk = true) => { // the second half walking on (on foot)
-      let last = null;
-      for (let i = 0; i < frames; i++) {
-        each(i);
-        g.advance(1 / 30, walk && i >= frames / 2 ? ['KeyW'] : []);
-        const c = g.camera.position, t = g.live.look, off = c.clone().sub(t), pitch = Math.atan2(off.y, Math.hypot(off.x, off.z));
-        r.lifted = Math.max(r.lifted, g.cam.lift || 0);
-        const v = last && off.clone().sub(last.off);
-        if (last) { r.pitch = Math.max(r.pitch, Math.abs(pitch - last.pitch) * 180 / Math.PI); if (last.v) r.move = Math.max(r.move, v.distanceTo(last.v)); }
-        last = { pitch, off, v };
-      }
-    };
-    if (mode === 'car') {
-      const c = g.myCar && g.myCar();
-      if (!c) return null;
-      if (g.player.mode !== 'car') { const st = c.D.st; g.player.x = st.x; g.player.y = st.y; g.player.z = st.z; g.enterCar(); for (let i = 0; i < 20 && g.player.mode !== 'car'; i++) g.advance(0.5); }
-      if (g.player.mode !== 'car') return null;
-      g.cam.mode = 'chase'; g.cam.dist = 7.5; settle();
-      run(160, () => { g.cam.yaw += 0.04; }, false); // a full turn round the parked car (driving, a knock jolts the car itself)
-      r.spots = 1;
-      g.exitCar(); g.advance(1);
-      return r;
-    }
-    // spots on the ground within 300 m where a wall stands within the camera's reach behind
-    const x0 = g.player.x, y0 = g.player.y, spots = [];
-    for (let k = 0; k < 400 && spots.length < 4; k++) {
-      const a = k * 2.39996, d = 20 + 280 * Math.sqrt(k / 400), s = g.nav.stand(x0 + Math.cos(a) * d, y0 + Math.sin(a) * d, 0, { rMax: 3 });
-      if (!s || spots.some(q => Math.hypot(q.x - s.x, q.y - s.y) < 40)) continue;
-      const h = V(s.x, s.y, s.z + 1.55);
-      for (let j = 0; j < 8; j++) {
-        const yaw = j * Math.PI / 4, b = V(s.x - Math.sin(yaw) * 6.9, s.y - Math.cos(yaw) * 6.9, s.z + 1.55 + 2.6);
-        const f = g.nav.clearFraction(h, b);
-        if (f > 0.2 && f < 0.6) { spots.push({ x: s.x, y: s.y, z: s.z, yaw }); break; }
-      }
-    }
-    for (const s of spots) {
-      g.player.x = s.x; g.player.y = s.y; g.player.z = s.z; g.player.speed = 0;
-      g.cam.mode = 'chase'; g.cam.dist = 7.5; g.cam.pitch = 0.36; g.cam.yaw = s.yaw + 1.2; g.player.h = s.yaw;
-      settle();
-      run(150, i => { if (i < 75) g.cam.yaw -= 0.032; });
-      r.spots++;
-    }
-    return r;
-  }, mode);
+  // (the swing itself is tools/chase_jolt.js's, which plays it alone and says what the camera did at the worst frame)
+  const swing = mode => require('./chase_jolt').swing(p, mode);
   const tight = (r, what) => {
     if (!r || !r.spots) { check(true, `no tight spot for the chase camera ${what}`); return; }
     check(r.pitch < 5 && r.move < 0.6, `the chase camera eases round walls ${what} (${r.spots} spots, lift up to ${r.lifted.toFixed(2)} rad; worst frame ${r.pitch.toFixed(1)}° of pitch, a ${r.move.toFixed(2)} m jolt)`);
+    if (!(r.pitch < 5 && r.move < 0.6) && r.worst) console.log(`  the worst frame ${what}: ${JSON.stringify(r.worst)}`); // (what the camera was doing then: tools/chase_jolt.js)
   };
 
   // the arrival (#89): the calm move from the title shot hands over to the chase camera within 4.5 s, then the
@@ -273,6 +254,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   if (placed) check(placed.near >= 10, `the crowd is round you where the game starts (${placed.near} walkers within 60 m of the start, in ${placed.id}; ${placed.out} out)`);
   check(onboard.arrived < 4.5, `the arrival hands over to the chase camera (${onboard.arrived.toFixed(2)} s after the start; the camera ${onboard.near.toFixed(1)} m from the player's head)`);
+  if (process.env.UNTIL === 'start') { await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=start: the opening's steps only, the arrival, the scramble's kerb and the crowd round you: the game's counterexample, tools/mutants)
   // the HUD's buttons: the map and the menu stay, the rest fold behind "more" once the tour is over (index.html .g-btns)
   const tray = await p.evaluate(() => {
     const shown = () => [...document.querySelectorAll('#g-btns > button')].filter(b => !b.hidden && b.offsetParent).map(b => b.id.replace(/^g-|-btn$/g, ''));
@@ -422,7 +404,10 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
       const A = P.slice(0, g.crowd.active).filter(q => q.line >= 0 && q.state === 'walk' && Math.hypot(q.x - me.x, q.y - me.y) < 50);
       for (const q of last.keys()) if (!A.includes(q)) last.delete(q); // (one out of the 50 m and back in is measured from its frame back in, not from where it went out)
       n = Math.max(n, A.length);
-      for (const q of A) { const l = last.get(q), dj = l ? Math.hypot(q.x - l[0], q.y - l[1]) : 0; if (l && dj > 0.25 && dj < 20) { jumps++; if (seen.length < 3) seen.push(`${dj.toFixed(2)} m on line ${q.line} (was ${l[2]}) s ${(+q.s || 0).toFixed(1)} at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}${q.mode ? ` ${q.mode}` : ''}${q.pz ? ' (a scramble crowd)' : ''}; a frame before: ${l[3]}`); } last.set(q, [q.x, q.y, q.line, `${q.state} ${q.mode || ''} line ${q.line} s ${(+q.s || 0).toFixed(1)} v ${(+q.v || 0).toFixed(2)} dir ${q.dir}${q.pz ? ` scramble ${q.ph}` : ''}${q.side != null ? ` side ${(+q.side).toFixed(2)}` : ''}`]); }
+      // (a jump is one seen: a walker the renderer did not draw, p.inPic false, steps every OUT_S with the time it was owed, or is
+      // put elsewhere, by design, actors.js issue 130; counted, 0.2 m steps of walkers behind the camera failed the free game, issue 328)
+      for (const q of A) if (q.inPic === false) last.delete(q);
+      for (const q of A.filter(q => q.inPic !== false)) { const l = last.get(q), dj = l ? Math.hypot(q.x - l[0], q.y - l[1]) : 0; if (l && dj > 0.25 && dj < 20) { jumps++; if (seen.length < 3) seen.push(`${dj.toFixed(2)} m on line ${q.line} (was ${l[2]}) s ${(+q.s || 0).toFixed(1)} at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}${q.mode ? ` ${q.mode}` : ''}${q.pz ? ' (a scramble crowd)' : ''}; a frame before: ${l[3]}`); } last.set(q, [q.x, q.y, q.line, `${q.state} ${q.mode || ''} line ${q.line} s ${(+q.s || 0).toFixed(1)} v ${(+q.v || 0).toFixed(2)} dir ${q.dir}${q.pz ? ` scramble ${q.ph}` : ''}${q.side != null ? ` side ${(+q.side).toFixed(2)}` : ''}`]); }
       for (let a = 0; a < A.length; a++) for (let b = a + 1; b < A.length; b++) {
         const q = A[a], r = A[b];
         if (Math.abs(q.z - r.z) < 1.5 && Math.hypot(q.x - r.x, q.y - r.y) < (inRoad(q) || inRoad(r) ? 0.3 : 0.45)) close++;
@@ -431,6 +416,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     return { close, jumps, n, seen };
   });
   check(spacing.close === 0 && spacing.jumps === 0, `the crowd keeps out of each other (${spacing.close} frames with two walkers inside each other, ${spacing.jumps} jumps${spacing.seen.length ? `: ${spacing.seen.join('; ')}` : ''}, of up to ${spacing.n} walkers near you)`);
+  if (process.env.UNTIL === 'spacing') { await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=spacing: up to the crowd's spacing, its counterexample's run)
 
   // the weather (weather.js): rain on, and the streaks are drawn, kept out from under cover by the
   // occlusion map, the ground wet, umbrellas up in the crowd, the HUD saying so, and the frame neither
@@ -977,7 +963,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const g = window.__game, pl = g.player, out = [];
     for (const L of g.lifts || []) for (let i = 0; i < L.stops.length; i++) {
       const j = (i + 1) % L.stops.length, a = L.stops[i].at, b = L.stops[j].at;
-      [pl.x, pl.y, pl.z] = a; pl.mode = 'foot'; g.advance(0.3);
+      // (walked out of the stop and back to it first, as a player does: a stop a ride has just set you down at offers no ride
+      // back until you have walked out of it once, seats.js liftStop, the owner's rule of November 2026. Stood on it straight
+      // after the ride up, SHIBUYA SKY 46F read as not offered, the free game's check, issue 328)
+      [pl.x, pl.y, pl.z] = [a[0] + 5, a[1], a[2]]; pl.mode = 'foot'; g.advance(0.3); if (g.currentAction) g.currentAction(); // (asked out there: the stop let go of)
+      [pl.x, pl.y, pl.z] = a; g.advance(0.3);
       const act = g.currentAction && g.currentAction(), offered = !!(act && (L.verb ? (act.text || '').startsWith(L.verb) : /lift/i.test(act.text || ''))); // (a flight of stairs: its own verb)
       g.rideLift(L, i, j);
       // a lift ridden in its car (lifts[].car, Queenstown's): through the ride the player stands in the car's
@@ -1002,6 +992,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   for (const r of liftRides) check(r.offered && r.dz < 0.6 && r.d < 3 && r.walk, `the ${r.name} from ${r.from} to ${r.to} (offered at its door: ${r.offered}; ends ${r.d.toFixed(1)} m from the stop, ${r.dz.toFixed(2)} m off its level, on ${r.floor}${r.walk ? '' : ', not walkable'})`);
   for (const r of liftRides.filter(q => q.car)) check(r.rideFrames > 4 && r.off < 0.6 && r.floorOff < 0.1 && r.carAt < 0.05 && r.shut && r.mode === 'foot', `the ${r.name}'s car rides from ${r.from} to ${r.to} with you in it (${r.rideFrames} frames under way, at most ${r.off.toFixed(2)} m off its middle and ${r.floorOff.toFixed(2)} m off its floor; the car ${r.carAt.toFixed(2)} m from the far floor, doors ${r.shut ? 'shut' : 'open'}, ${r.mode})`);
+  if (process.env.UNTIL === 'lifts') { await advances(); await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=lifts: the steps up to the lifts ridden both ways, to iterate on them)
 
   // the escalators (surfaces with moving_ms: SHIBUYA SKY's, up the north edge and down the west): stand still on
   // the foot of its moving stretch and it carries you, up or down, to its far end, where you can stand
@@ -1255,9 +1246,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const d = g.heli.doorAt();
     g.player.x = d.x; g.player.y = d.y; g.player.z = g.heli.st.z;
     g.enterHeli();
-    g.advance(0.4);
+    // (the door opens as you climb in and shuts behind you in a third of a second, vehicles.js: read 0.05 s in. Read 0.4 s in,
+    // it was shut already and the step could never pass, unseen while the game target ran nowhere: issue 328)
+    g.advance(0.05);
     const open = g.heli.st.door;
-    g.advance(2.6);
+    g.advance(2.95);
     const shut = g.heli.st.door, z0 = g.heli.st.z;
     const c0 = g.heliCoach(), coach = [c0 && c0.id];
     g.advance(8, ['Space']);
@@ -1267,7 +1260,8 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   // the first flight's coach (onboard.js): on the rotor or the climb once seated, on to flying once it has climbed
   check(heli.none || ((heli.coach[0] === 'spool' || heli.coach[0] === 'climb') && heli.coach[1] === 'fly'), heli.none ? 'no helicopter' : `the first flight's coach ticks off the rotor and the climb (${heli.coach.join(' then ')})`);
-  check(heli.none || (heli.open > 0.9 && heli.shut === 0), heli.none ? 'no helicopter' : `climbs in through the door (open ${(+heli.open || 0).toFixed(2)}, then shut)`);
+  check(heli.none || (heli.open > 0.6 && heli.shut === 0), heli.none ? 'no helicopter' : `climbs in through the door (open ${(+heli.open || 0).toFixed(2)}, then shut)`);
+  if (process.env.UNTIL === 'heli') { await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=heli: up to the helicopter's door, its counterexample's run)
   check(heli.none || (heli.mode === 'heli' && heli.climbed > 10), heli.none ? 'no helicopter' : `flies the helicopter (climbed ${(+heli.climbed || 0).toFixed(1)} m)`);
   check(heli.none || route.none || (heli.flight != null && heli.flight > 20), heli.none ? 'no helicopter' : `the gold route in the air to a place to land${heli.flight != null ? ` (up to ${heli.flight.toFixed(0)} m)` : ''}`);
   await shot('heli');
@@ -1538,9 +1532,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     };
     // (or the head of the queue it stands in waits at a scramble's red, a few cars on: the same wait, for the same walk, #331)
     const scrQueue = st => {
-      // (the car it stands behind: the one its gap is set by, or else the nearest stopped close ahead of it)
+      // (the car it stands behind: the one its gap is set by, or else the nearest stopped ahead of it, 25 m at most: behind
+      // your own car left at the kerb, a taxi waits for room to pull in past it, and the queue that leaves none stood 15 m
+      // on, at 802's line for the Scramble's red: issue 328 item 8)
       let hd = st.block, k = 0;
-      if (!hd || hd.line == null) { const fx = Math.sin(st.h), fy = Math.cos(st.h); let bd = 10; for (const c of g.cars.C) { if (c.line < 0 || c.v > 0.5) continue; const a = (c.x - st.x) * fx + (c.y - st.y) * fy, d = Math.hypot(c.x - st.x, c.y - st.y); if (a > 0 && d < bd) { bd = d; hd = c; } } }
+      if (!hd || hd.line == null) { const fx = Math.sin(st.h), fy = Math.cos(st.h); let bd = 25; for (const c of g.cars.C) { if (c.line < 0 || c.v > 0.5) continue; const a = (c.x - st.x) * fx + (c.y - st.y) * fy, d = Math.hypot(c.x - st.x, c.y - st.y); if (a > 0 && d < bd) { bd = d; hd = c; } } }
       while (hd && hd.front && hd.front.line != null && (hd.why === 'car' || hd.why === 'held') && k < 30) { hd = hd.front; k++; }
       if (!(hd && hd.line != null && hd.lineArm && (hd.why === 'light' || hd.why === 'walk') && hd.v < 0.5 && hd.toLine - hd.half < 3)) return false;
       if (hd.lineArm.j.scramble) return g.junctions.light(hd.lineArm, hd.lineEx) !== 'g';
@@ -1577,16 +1573,21 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     // way from 0, so its s alone would read it as standing)
     let went = 0, px = o.drv.st.x, py = o.drv.st.y;
     r.offLog = []; // (CHAIN=1: the drive-off a second at a time, printed when it fails)
-    const tick = () => { g.advance(1); const t = o.drv.st; went += Math.hypot(t.x - px, t.y - py); px = t.x; py = t.y; if (window.__chain) { const A = g.cars, b = t.block, bi = b && A.C.indexOf(b); r.offLog.push(`v ${t.v.toFixed(1)} went ${went.toFixed(0)} ${t.why || ''}${b ? ` block ${bi >= 0 ? 'car ' + bi + ` ${b.why} v ${(+b.v || 0).toFixed(1)}${b.heldBy ? ' by ' + b.heldBy : ''}${b.youBy ? ` (${b.youBy})` : ''}${b.mv ? ' in j' + b.mv.j.id : ''}${b.front ? ' front ' + (A.C.indexOf(b.front) >= 0 ? 'car ' + A.C.indexOf(b.front) + ' ' + b.front.why : 'yours') : ''}` : b.id || 'other'}` : ''}`); } };
+    const tick = () => { g.advance(1); const t = o.drv.st; went += Math.hypot(t.x - px, t.y - py); px = t.x; py = t.y; if (window.__chain) { const A = g.cars, b = t.block, bi = b && A.C.indexOf(b); r.offLog.push(`v ${t.v.toFixed(1)} went ${went.toFixed(0)} ${t.why || ''}${t.passNo ? ` [not round: ${t.passNo}]` : ''}${b ? ` block ${bi >= 0 ? 'car ' + bi + ` ${b.why} v ${(+b.v || 0).toFixed(1)}${b.heldBy ? ' by ' + b.heldBy : ''}${b.youBy ? ` (${b.youBy})` : ''}${b.mv ? ' in j' + b.mv.j.id : ''}${b.front ? ' front ' + (A.C.indexOf(b.front) >= 0 ? 'car ' + A.C.indexOf(b.front) + ' ' + b.front.why : 'yours') : ''}` : b.id || 'other'}` : ''}`); } };
     for (let i = 0; i < 20; i++) tick();
+    // (or in a queue whose head waits at the line of a junction crossed with the scramble just after it, as the hail counts
+    // it: from Dogenzaka's foot the cars at 802 wait on the Scramble's arm 1, 1.4 m on, and the taxi behind them went 3 m in
+    // 20 s, issue 328 item 8)
     // (held at a scramble's red through its walk: a walk of its own that nothing cuts short, so at worst the other
     // road's turn, the walk, the all reds round them and the wait for the last walkers, some 70 s, more)
     const scrSeq = []; // (the scramble's phases as it waits, for a failure's report)
-    for (r.walkWait = 0; went < 20 && r.walkWait < 70 && o.drv.st.lineAt && o.drv.st.lineAt.j.scramble; r.walkWait++) { tick(); const a = o.drv.st.lineAt, j = a && a.j; if (j) { const k = `${j.ph}${j.st}`; if (scrSeq.last !== k) { scrSeq.last = k; scrSeq.push(`${r.walkWait}:${k}${j.busy ? `(busy ${j.busy})` : ''}`); } if (!r.scrAt) r.scrAt = `junction ${j.id} arm ${a.i} (phase ${a.phase})`; } }
+    for (r.walkWait = 0; went < 20 && r.walkWait < 70 && ((o.drv.st.lineAt && o.drv.st.lineAt.j.scramble) || scrQueue(o.drv.st)); r.walkWait++) { tick(); const a = o.drv.st.lineAt, j = a && a.j; if (j) { const k = `${j.ph}${j.st}`; if (scrSeq.last !== k) { scrSeq.last = k; scrSeq.push(`${r.walkWait}:${k}${j.busy ? `(busy ${j.busy})` : ''}`); } if (!r.scrAt) r.scrAt = `junction ${j.id} arm ${a.i} (phase ${a.phase})`; } }
     if (scrSeq.length) r.scrSeq = scrSeq.join(' ');
     // (and under way again after it, on the same way or a new one round a jam, whose line it hasn't come to yet:
     // a few seconds to be off, as it is)
-    if (r.walkWait) for (let k = 0; went < 20 && k < 6 && o.drv.st.v > 0.5; k++) { tick(); r.walkWait++; }
+    // (behind your car at the kerb, the queue ahead must first move off far enough to leave room to pull in past it: up to
+    // 12 s more as the cars ahead go)
+    if (r.walkWait) for (let k = 0; went < 20 && k < 12; k++) { tick(); r.walkWait++; }
     r.drove = went; r.turned = o.turned || 0;
     if (r.drove < 20) { // what holds it up: the nearest cars ahead of it, yours among them
       const t = o.drv.st, player = g.player, fx = Math.sin(t.h), fy = Math.cos(t.h), mc = g.myCar && g.myCar(), ahead = [];
@@ -1677,6 +1678,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     check(rideOk, `the ride is there within half a minute, when the app said (${taxi.rideT == null ? '–' : `${taxi.rideT.toFixed(1)} s, said ${taxi.eta0.toFixed(0)} s`})`);
     if (!rideOk && taxi.rideLog) console.log(taxi.rideLog.join('\n'));
   }
+  if (process.env.UNTIL === 'taxi' && process.env.EVAL) console.log(await p.evaluate(process.env.EVAL)); // (EVAL: a statement run in the page after the step, as for 'held')
   if (process.env.UNTIL === 'taxi') { await advances(); await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=taxi: the steps up to the taxi and the ride only, to iterate on them)
   await shot('taxi');
   await lightsKept('after the car and the taxi');
@@ -2272,7 +2274,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   await p.evaluate(async () => {
     const g = window.__game, H = g.hero && g.hero(), pl = g.player;
     if (!H) return;
-    const near = L => Math.hypot(pl.x - L.h.at[0], pl.y - L.h.at[1]) - (L.h.r || 150) < 200;
+    // (near as hero.js has it, update: the camera within the level's own load_m of its plan, 260 m by default, and a level over
+    // the street, zr, by its height too: SKY STAGE is not near the street 227 m under it. Taken as the player within r + 200 m,
+    // Miyamasu, fetched within 60 m, and the sky lobby, within 140, were asked to come back where they never load)
+    const near = L => { const c = g.camera.position, dz = L.h.zr ? Math.max(0, Math.abs(c.y - L.h.z) - L.h.zr) : 0, plan = Math.hypot(c.x - L.h.at[0], -c.z - L.h.at[1]) - (L.h.r || 150);
+      return (dz > 0 ? Math.hypot(Math.max(0, plan), dz) : plan) < (L.h.load_m || 260) - 10; };
     // (the world steps only while a level waits to be asked for, which the simulation alone decides; once it is loading the
     // frames go on and the world stands, as in the hero step below. Stepped all the while, the world moved on by however
     // long the machine took to fetch Sydney's quay-west, three steps in one run and five in the next, and every step after
@@ -2281,7 +2287,13 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const idle = L => { const s = H.state().find(q => q.id === L.h.id); return !!s && s.state === 'idle'; };
     for (let t = 0; t < 1500 && H.levels.some(L => near(L) && !(L.root && L.root.visible)); t++) { if (H.levels.some(L => near(L) && idle(L))) g.advance(0.05); await new Promise(r => requestAnimationFrame(r)); }
   });
+  // (what the restored context sends again, watched: every call traced, every picture against what it was, and what was let
+  // go of once sent made again as it was; tools/restore_watch.js, issue 328 item 16)
+  const RW = require('./restore_watch');
+  await RW.start(p);
   const gl = await require('./glcare_step')(p, { canvas: 'game-gl', api: '__game', outDir, prefix: `${city}-` });
+  await p.evaluate(() => new Promise(r => { let k = 0; const f = () => (++k >= 4 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
+  RW.checks(await RW.finish(p), check, 'on a desktop');
   check(gl.paused && gl.note, `a lost context holds the game under a note (paused ${gl.paused}, note ${gl.note})`);
   check(gl.drawn && gl.noteGone && gl.reloads === 0 && gl.after.sd >= 4, `the context restored, the next frame is drawn (in ${(gl.ms / 1000).toFixed(1)} s, luma ${gl.after.mean.toFixed(0)} ± ${gl.after.sd.toFixed(1)})`);
   check(Math.abs(gl.after.mean - gl.before.mean) < 10, `and lit as before (luma ${gl.before.mean.toFixed(1)} before, ${gl.after.mean.toFixed(1)} after)`);
@@ -2315,7 +2327,10 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const rainFirst = !first || first.w === null || first.ex === 0 || (first.far === false && first.near === true);
     check(order && rainFirst, `a slow device gives up resolution to 0.8, then the rain's extras and the reflections, the drops, and then resolution to 0.6 (${s.map(x => `${x.px.toFixed(2)}/${x.ex}:${x.w ?? '-'}/${x.mirror ?? '-'}`).join(' ')})`);
     check(e.size === null || Math.abs(e.size - 0.6) < 0.01, `with the scene drawn at that share of the canvas (${e.size === null ? 'no post stack' : e.size.toFixed(2)})`);
-    check(Math.abs(e.flatScale - e.top) < 1e-6 && /\/0$/.test(e.flat), `frames as slow at any resolution get the resolution back and keep the extras off (${e.slow} then ${e.flat})`);
+    // (and the extras back too: quality.js gives back what a frame shed where it bought nothing, half at a time while the frame
+    // stays within 8% (Safari's frames, the same with every extra as with none, kept none of them for good). Frames as slow
+    // whatever is drawn have bought nothing with the extras either; the check still asked for them off, issue 328 item 10)
+    check(Math.abs(e.flatScale - e.top) < 1e-6 && /\/1$/.test(e.flat), `frames as slow at any resolution get the resolution and the extras back (${e.slow} then ${e.flat})`);
     check(!e.slowMsaa, `and without multisampling at the floor (${e.slowMsaa ?? '-'} samples there, ${e.msaa ?? '-'} again after)`);
     check(Math.abs(e.scale - e.top) < 1e-6 && e.mirror !== true && (e.ao === null || e.ao > 0), `and gets its resolution, reflections and contact shadows back when the frames are fast again (${e.slow} then ${e.back}, AO ${e.ao ?? '-'})`);
     // the one ladder (issue 375): the sun's shadow map, the sea's reflection and the crowd are on it too, and come back
@@ -2430,12 +2445,15 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     for (let i = 0; i < 12 && pl.mode === 'car'; i++) { g.advance(0.2, ['Space']); g.exitCar(); g.advance(0.3); if (pl.mode === 'car' && i % 4 === 3 && g.resetCar) { g.resetCar(); g.advance(0.5); } }
     if (pl.mode === 'car' && g.afoot) { g.afoot(); g.advance(0.3); }   // (no door with room, on a street this narrow: out where the car stands)
     // (still at the wheel, where the car stands with no room at its door: the car goes where the player is put)
-    const put = (x, y) => { pl.x = x; pl.y = y; pl.z = g.nav.terrain(x, y); if (pl.mode === 'car' && g.myCar && g.myCar()) { const st = g.myCar().D.st; st.x = x; st.y = y; st.z = pl.z; st.speed = 0; } };
+    // (z: a floor to stand on at that height, a level's own: SKY STAGE on the tower's roof (hero skyroof, zr) is fetched only with
+    // the camera near its height, and stood on the street 227 m under it, it never came, 0 materials after 900 frames, and the
+    // 8 landmark meshes it draws instead stayed (issue 328 items 14 and 15; tools/hero_barred.js, the same, clock-fit))
+    const put = (x, y, z = null) => { const f = z != null ? g.nav.floorAt(x, y, z + 2) : null; pl.x = x; pl.y = y; pl.z = f ? f.z : z != null ? z : g.nav.terrain(x, y); if (pl.mode === 'car' && g.myCar && g.myCar()) { const st = g.myCar().D.st; st.x = x; st.y = y; st.z = pl.z; st.speed = 0; } };
     const car0 = pl.mode === 'car' && g.myCar && g.myCar() ? { x: g.myCar().D.st.x, y: g.myCar().D.st.y, z: g.myCar().D.st.z } : null;
     g.hold(true);
     try {
       for (const L of H.levels) {
-        put(L.h.at[0], L.h.at[1]);
+        put(L.h.at[0], L.h.at[1], L.h.zr ? L.h.z : null);
         // (the world steps only while the level waits for the camera to come near, which the simulation alone decides;
         // once it is loading, the frames go on (hero.update loads and shows it) but the world stands: stepped all the
         // while, it moved on by however long the machine took to fetch the level, and the rest of the run with it, #420)
@@ -2443,8 +2461,10 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
         const stateOf = () => H.state().find(s => s.id === L.h.id) || {};
         for (; t < 900 && !stateOf().shown; t++) { if (stateOf().state === 'idle') await frames(1); else await new Promise(r => requestAnimationFrame(r)); }
         const st = H.state().find(s => s.id === L.h.id), hidden = (L.h.hide || []).map(n => g.Wd.world.getObjectByName(n)).filter(Boolean);
+        // (lit: what hero.js lights, its glow, tube, chase, paper and lamp materials and its windows, win: Scramble Square's curtain
+        // wall is its windows alone and read as unlit, issue 328 item 12)
         let glow = 0, tris = 0;
-        if (L.root) L.root.traverse(o => { if (o.isMesh) { tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; if (/^(glow|tube|paper|lamp)/.test(o.material.name)) glow++; } });
+        if (L.root) L.root.traverse(o => { if (o.isMesh) { tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; if (/^(glow|tube|chase|paper|lamp|win)/.test(o.material.name)) glow++; } });
         const r = { id: L.h.id, state: st.state, shown: st.shown, materials: st.materials, tris, glow, frames: t, hid: hidden.length, hiddenOff: hidden.every(o => !o.visible), want: (L.h.hide || []).length };
         // what the level draws as buildings is solid in the city under it, and its ways through are open (game.hero[].solid, .open: issue 426)
         const stand = q => { const f = g.nav.floorAt(q[0], q[1], g.nav.terrain(q[0], q[1]) + 0.5); return !!(f && f.z < g.nav.terrain(q[0], q[1]) + 2 && g.nav.walk(q[0], q[1], f.z).ok); };
@@ -2494,8 +2514,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
           const fs = H.state().find(s => s.id === L.h.id);
           r.fine = { tier: H.tier, state: fs.fine, shown: fs.fineShown, meshes: fs.fineMeshes };
         }
-        // away: 700 m past its edge, on the map (off a small map's edge there is no ground to stand the player on)
-        const far = (L.h.r || 150) + 700, away = [[far, 0], [-far, 0], [0, far], [0, -far]].map(([dx, dy]) => [L.h.at[0] + dx, L.h.at[1] + dy]).find(([x, y]) => Number.isFinite(g.nav.terrain(x, y)) && g.nav.terrain(x, y) > -50) || [L.h.at[0] + 2000, L.h.at[1]];
+        // away: 100 m past where the level is let go, on the map (off a small map's edge there is no ground to stand the player
+        // on). Past its own drop_m (hero.js: the larger of drop_m, 520 by default, and load_m + 20), not a fixed 700 m: the Ginza
+        // line's and Scramble Square's levels are kept within 1100 m (city.json), and 700 m past their edges they were rightly
+        // still there; the check read it as a level never let go (issue 328, items 11 and 13)
+        const far = (L.h.r || 150) + Math.max(L.h.drop_m || 520, (L.h.load_m || 260) + 20) + 100, away = [[far, 0], [-far, 0], [0, far], [0, -far]].map(([dx, dy]) => [L.h.at[0] + dx, L.h.at[1] + dy]).find(([x, y]) => Number.isFinite(g.nav.terrain(x, y)) && g.nav.terrain(x, y) > -50) || [L.h.at[0] + 2000, L.h.at[1]];
         put(away[0], away[1]);
         // (the camera follows the player there over some frames, and the level goes by the camera's place)
         for (let k = 0; k < 80 && H.state().find(s => s.id === L.h.id).state !== 'idle'; k++) await frames(1);
@@ -2516,7 +2539,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
       }
     } finally { pl.x = at.x; pl.y = at.y; pl.z = at.z; if (car0) Object.assign(g.myCar().D.st, car0, { speed: 0 }); g.advance(0.1); }
     // back where you stood: a level by the start (Kamakura's) comes again before the checks that follow compare frames
-    const near = L => Math.hypot(pl.x - L.h.at[0], pl.y - L.h.at[1]) - (L.h.r || 150) < 200;
+    // (near as hero.js has it, update: the camera within the level's own load_m of its plan, 260 m by default, and a level over
+    // the street, zr, by its height too: SKY STAGE is not near the street 227 m under it. Taken as the player within r + 200 m,
+    // Miyamasu, fetched within 60 m, and the sky lobby, within 140, were asked to come back where they never load)
+    const near = L => { const c = g.camera.position, dz = L.h.zr ? Math.max(0, Math.abs(c.y - L.h.z) - L.h.zr) : 0, plan = Math.hypot(c.x - L.h.at[0], -c.z - L.h.at[1]) - (L.h.r || 150);
+      return (dz > 0 ? Math.hypot(Math.max(0, plan), dz) : plan) < (L.h.load_m || 260) - 10; };
     for (let t = 0; t < 1500 && H.levels.some(L => near(L) && !(L.root && L.root.visible)); t++) await frames(1);
     out.forEach(r => { const L = H.levels.find(l => l.h.id === r.id); r.again = !near(L) || !!(L.root && L.root.visible); });
     g.hold(was);

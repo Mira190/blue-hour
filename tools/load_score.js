@@ -18,7 +18,7 @@ const [,, out = '/tmp/load-score', size = '1440x900'] = process.argv;
     : process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args: args.concat('--autoplay-policy=document-user-activation-required') });
   const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
-  const p = await b.newPage(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: w < 500 || !!process.env.IOS, isMobile: w < 500 || !!process.env.IOS }, process.env.IOS ? { userAgent: IOS_UA } : {}));
+  const p = await b.newPage(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: Math.min(w, h) < 500 || !!process.env.IOS, isMobile: Math.min(w, h) < 500 || !!process.env.IOS }, process.env.IOS ? { userAgent: IOS_UA } : {}));
   const errors = [], fail = m => { errors.push(m); console.log('FAIL', m); };
   p.on('pageerror', e => fail(`pageerror: ${String(e).slice(0, 300)}`));
   fs.mkdirSync(out, { recursive: true });

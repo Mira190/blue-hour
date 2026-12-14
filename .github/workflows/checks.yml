@@ -97,8 +97,16 @@ jobs:
             # commit is the stamp tools/check.sh keeps in a clone, and with it a file that is main's as main has it
             # (main merged in) is left to main's own checks
             export CHECK_SPLIT=parts
-            read -r last lastrun < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow checks.yml --branch "$GITHUB_REF_NAME" \
-              --event push --status success --limit 1 --json headSha,databaseId --jq '.[0] | "\(.headSha) \(.databaseId)"' 2>/dev/null || true) || true
+            # (a pass is a run that played: its result job ran and passed, which it does only for a check asked and not
+            # deferred, and which writes refs/checks/<commit>. A plain push plays nothing and ends "success" all the same,
+            # and the next asked run took it for the branch's last pass and played static alone: phone-side's 49221490793
+            # and 49221690727, December 2026; tools/defer_check.py)
+            last= lastrun=
+            for rid in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow checks.yml --branch "$GITHUB_REF_NAME" \
+                --event push --status success --limit 20 --json headSha,databaseId --jq '.[] | "\(.databaseId):\(.headSha)"' 2>/dev/null || true); do
+              played=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${rid%%:*}/jobs?per_page=100&filter=all" --jq '[.jobs[] | select(.name == "result" and .conclusion == "success")] | length' 2>/dev/null || echo 0)
+              if [ "$played" != 0 ]; then last=${rid#*:}; lastrun=${rid%%:*}; break; fi
+            done
             [ "$last" = null ] && last=
             if [ -n "$last" ] && git merge-base --is-ancestor "$last" HEAD 2>/dev/null; then
               echo "$last" >"$(git rev-parse --git-dir)/oe-check-pass"
@@ -121,7 +129,7 @@ jobs:
                 --jq ".workflow_runs[] | select(.id < $GITHUB_RUN_ID) | \"\(.id):\(.head_sha)\"" 2>/dev/null || true); do
               git merge-base --is-ancestor "${rid#*:}" HEAD 2>/dev/null || continue
               got=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${rid%%:*}/jobs?per_page=100&filter=all" \
-                --jq '[.jobs[] | select(.conclusion == "success") | .name] | join(" ")' 2>/dev/null || true)
+                --jq '[.jobs[] | select(.conclusion == "success" and (.name | IN("plan", "result", "prune", "passes", "metrics", "report") | not)) | .name] | join(" ")' 2>/dev/null || true) # (a shard's pass, never a run's own jobs: a run that played nothing has no pass to give)
               passruns=$(jq -c --arg r "${rid%%:*}" --arg n "$got" '. as $m | reduce ($n | split(" ")[] | select(length > 0)) as $t ($m; if has($t) then . else . + {($t): $r} end)' <<<"$passruns")
             done
             echo "passruns=$passruns" >>"$GITHUB_OUTPUT"

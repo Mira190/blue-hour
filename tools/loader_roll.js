@@ -20,7 +20,7 @@ fs.mkdirSync(out, { recursive: true });
   let bad = 0;
   const fail = m => { bad++; console.log('FAIL', m); };
   for (const [w, h, tag] of [[1440, 900, 'desktop'], [390, 844, 'phone']]) {
-    const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: w < 500, isMobile: w < 500 });
+    const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: Math.min(w, h) < 500, isMobile: Math.min(w, h) < 500 });
     p.on('pageerror', e => console.log('pageerror:', String(e).slice(0, 200)));
     await p.goto(`http://localhost:${process.env.PORT || 8800}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await p.waitForFunction(() => document.querySelectorAll('.roll-art').length === 3, null, { timeout: 60000 });
