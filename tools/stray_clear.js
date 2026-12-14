@@ -38,6 +38,7 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
   if (process.env.ONLY) await p.evaluate(v => { window.__only = v; }, process.env.ONLY);
   if (process.env.RING) await p.evaluate(v => { window.__ring = v; }, process.env.RING);
   if (process.env.AT) await p.evaluate(v => { window.__at = v; }, process.env.AT);
+  if (process.env.HELD) await p.evaluate(v => { window.__held = v; }, process.env.HELD);
   if (process.env.REPEAT) await p.evaluate(v => { window.__rep = v; }, process.env.REPEAT);
   await p.evaluate(v => { window.__seed0 = v; }, +(process.env.SEED || 1) || 1);
   const r = await p.evaluate(async ([JID, CLEAR]) => {
@@ -154,6 +155,9 @@ const CLEAR_S = +(process.env.CLEAR_S || 25);
       // (staged: the walker's own make as every play has it, whichever of the crowd it is: its pace, its room, its keenness)
       if (window.__reseed && (kind === 'car' || kind === 'pair')) for (const m of group) Object.assign(m, { speed: 1.4, room: 0.85, keen: 0.7, wf: 0, side: 1.2, spread: 0, beat: 1, scale: 1 });
       group.forEach((m, k) => { const mx = x + (k % 2 ? 1 : -1) * 0.75 * Math.ceil(k / 2) * q.hy, my = y - (k % 2 ? 1 : -1) * 0.75 * Math.ceil(k / 2) * q.hx; Object.assign(m, { x: mx, y: my, vx: 0, vy: 0, v: 0, ph: m === w ? 'stroll' : m.ph === 'cross' ? 'stroll' : m.ph, roadT: 0, roadOut: false, sTries: 0, squeeze: 0, pause: 0 }); if (m.T) { m.T.x = mx; m.T.y = my; } });
+      // (HELD=dx,dy: set down as if already held going that way (actors.js outBad), as the walker of issue 335 was by the
+      // waiting crowd at arm 4's kerb before it walked between two steps round: a step's way on is to be judged by it too)
+      if (window.__held) { const [hx, hy] = window.__held.split(',').map(Number), e = Math.hypot(hx, hy) || 1; w.outBad = [hx / e, hy / e]; }
       let t = 0, at = null, held = 0, through = 0, thru = '', lastT = ''; const tr = [];
       for (; t < 40; t += 0.25) {
         g.advance(0.25);

@@ -2621,5 +2621,21 @@
   "timeout": 900,
   "run": "ONLY='0 pair' xvfb-run -a node tools/stray_clear.js",
   "expect": "between the bus and the car first at its line"
+ },
+ {
+  "name": "roads.stray_held",
+  "check": "roads",
+  "why": "a step round judged by a way on the walker was held on: by arm 4's first car one held going south for the kerb was given a step whose way on went south, refused there, given the step back, and walked between the two past 40 s (issue 335)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "const p2 = pave(wx, wy, 1, 8, true) || kerbFrom(wx, wy, true);",
+    "new": "const p2 = pave(wx, wy, 1, 8, false) || kerbFrom(wx, wy, false);"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "GAME_TIME=17:57 HELD=0,-1 ONLY='4 car' xvfb-run -a node tools/stray_clear.js",
+  "expect": "FAIL arm 4"
  }
 ]
