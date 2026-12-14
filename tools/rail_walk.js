@@ -40,6 +40,7 @@ const EVERY = +process.env.EVERY || 2, BODY = 0.2, CROWD_S = process.env.CROWD =
       const id = await p.evaluate(async ([ax, ay]) => {
         const g = window.__game, H = g.hero(), L = H.levels.find(q => Math.hypot(q.h.at[0] - ax, q.h.at[1] - ay) < q.h.r && (q.h.z == null || q.h.z < 5)) || H.levels[0], pl = g.player;
         const f = g.nav.floorAt(ax, ay, g.nav.terrain(ax, ay) + 1); pl.x = ax; pl.y = ay; pl.z = f ? f.z : g.nav.terrain(ax, ay); pl.vz = 0; pl.ground = true; pl.mode = 'foot'; pl.speed = 0;
+        // (wall-clock: a level's model coming in: a load)
         const t0 = Date.now(); while (Date.now() - t0 < 300000 && !(L.root && L.root.visible)) { g.frame(1 / 30); await new Promise(r => setTimeout(r, 200)); }
         window.__rails.levels();
         let best = null, bd = 9; for (const l of window.__rails.cells()) for (let i = 0; i < l.length; i += 4) if (l[i + 3]) { const d = Math.hypot(l[i] - ax, l[i + 1] - ay); if (d < bd) { bd = d; best = [l[i], l[i + 1]]; } }
@@ -66,6 +67,7 @@ const EVERY = +process.env.EVERY || 2, BODY = 0.2, CROWD_S = process.env.CROWD =
       const pl = g.player, [x, y] = L.h.at, f = g.nav.floorAt(x, y, (L.h.z ?? g.nav.terrain(x, y)) + 1);
       pl.x = x; pl.y = y; pl.z = f ? f.z : g.nav.terrain(x, y); pl.vz = 0; pl.ground = true; pl.mode = 'foot'; pl.speed = 0;
       const t0 = Date.now();
+      // (wall-clock: a level's model coming in: a load)
       while (Date.now() - t0 < 300000 && !(L.root && L.root.visible)) { g.frame(1 / 30); await new Promise(r => setTimeout(r, 200)); }
       return L.root && L.root.visible ? null : `level ${id} never shown (${L.state})`;
     }, id);

@@ -261,9 +261,11 @@ float farN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
   em += vec3(1.0, 0.8, 0.6) * 0.022 * lit;
   // a city's lights are points that shine every way, not a lit surface: seen at a low angle a
   // pixel takes in more of them, so the land toward the horizon glows brighter (the band of light a
-  // city shows from a tower or an aircraft), up to four times
+  // city shows from a tower or an aircraft), up to half as much again. Up to four times, the plain past the far city's
+  // near band was a lit orange floor brighter than the blocks standing on it, and the eye ended on it instead of on the
+  // haze (the walk's review, December 2026): the land under the blocks sits darker than they do
   float cosV = abs(normalize(cameraPosition - vFarW).y);
-  totalEmissiveRadiance *= em * L * 10.0 * uFarNight * clamp(1.0 / max(cosV, 0.02), 1.0, 4.0);
+  totalEmissiveRadiance *= em * L * 10.0 * uFarNight * clamp(1.0 / max(cosV, 0.02), 1.0, 1.5);
 }`);
     };
     mat.customProgramCacheKey = () => 'farland';

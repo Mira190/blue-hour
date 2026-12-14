@@ -1736,6 +1736,14 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   if (junctions.heads && junctions.heads.walkPosts) for (const q of junctions.heads.walkPosts) posts.add(q.x, q.y, q.z, 0.09, 'lamp'); // (a scramble's walk signals stand beside its crosswalks: walked round)
   // (is (x, y) in a carriageway, as the game draws the roads? nobody waits there)
   const onRoadQ = {}, onRoad = (x, y) => { const q = roadNet.nearD(x, y, 8, onRoadQ); return !!q && q.d < rwOf(roadNet.L[q.line]) / 2 + 0.3; }; // (nearD: nearest()'s answer without its lists, asked several times a person a frame)
+  // (a scramble's own crowd's road: that, and in a hero level wherever its drawn carriageway is, as the traffic reads it
+  // (actors.js onRoadB), so that no place to wait or stand is given in it. From the nearest piece's line alone the
+  // Scramble's wide box had a hole 4 m from its kerb at 376,-996, a place to wait for the walk was given there, a car
+  // crossing 4>3 stood for the one waiting, and the walk waited for the box to clear: an all-red of 22.5 s and a cycle of
+  // 134 s, roads' flow on a runner, tools/junction_flow.js. Not in onRoad itself: there every reader of the crowd's road
+  // took the drawn carriageway too, and the footways' walkers by the western arm were counted in the road, 0.6 at a time
+  // against 0.5)
+  const standRoad = (x, y) => onRoad(x, y) || !!(nav.carriageway && nav.carriageway(x, y));
   // the crowd waits at the kerb for the walk signal where its footways cross a junction's roads
   // (and where a footway steps onto a road with no crossing marked, the crowd looks for a gap in the traffic:
   // road says what is carriageway, zebra where a zebra's stripes are, the cars giving way there instead)
@@ -1754,7 +1762,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // every way at once (actors.js plazas), and more of it on the footways round them
   { const S = junctions.J.filter(j => j.scramble && j.spans && j.spans.length);
     if (S.length) {
-      crowd.plazas = S.map(j => { const a = j.arms.find(q => q.in) || j.arms[0]; return (j.plaza = { j, x: j.x, y: j.y, spans: j.spans, weight: j.mapped3 ? 8 : 1, road: onRoad, walk: () => junctions.walk(a), left: () => junctions.walkLeft(a) }); });
+      crowd.plazas = S.map(j => { const a = j.arms.find(q => q.in) || j.arms[0]; return (j.plaza = { j, x: j.x, y: j.y, spans: j.spans, weight: j.mapped3 ? 8 : 1, road: standRoad, walk: () => junctions.walk(a), left: () => junctions.walkLeft(a) }); });
       // (the share by each one's weight, as the plazas' is: the landmark's crossing, Shibuya's, gathers a fifth of the
       // crowd round it, five or six times the density of the map's footways on average, as the station's half a million a
       // day make it; split evenly, it had the same 3% as a side street's small scramble, and Hachiko's square stood empty)
@@ -2193,7 +2201,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   let carCome = null;
   let carCall = null;
   let bumpCar = -9, carFov = 0, heliFov = 0;
-  const { CARS_OK, SCR_AT, SCR_BOX, backInLeft, boxesMeet, bringCar, carAim, carBoxes, carCfg, carComing, carMark, carOffer, carStep, carToTake, doorAt, driveTo, enterCar, exitCar, farePlaces, fareRoute, headlamp, inScramble, keepSign, kerbNear, offCar, parkLater, parkMyCar, pickupNear, placeOf, postsNear, prepFor, resetCar, rideSeat, roads, rq, sprayCars, stOf, stepOut, takeCar, takenTick, ways } = OEGameCarDrive({ get A() { return A; }, get CR() { return CR; }, get DSM() { return DSM; }, get G() { return G; }, get H() { return H; }, get KEEP() { return KEEP; }, get PLAYER_LOOKS() { return PLAYER_LOOKS; }, get angDiff() { return angDiff; }, get assist() { return assist; }, get assistStep() { return assistStep; }, get blendFrom() { return blendFrom; }, get bounds() { return bounds; }, get bumpCar() { return bumpCar; }, set bumpCar(v) { bumpCar = v; }, get cam() { return cam; }, get camera() { return camera; }, get carCall() { return carCall; }, set carCall(v) { carCall = v; }, get carCome() { return carCome; }, set carCome(v) { carCome = v; }, get carStyle() { return carStyle; }, get cars() { return cars; }, get carsHeld() { return carsHeld; }, set carsHeld(v) { carsHeld = v; }, get cine() { return cine; }, get clock() { return clock; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get crowd() { return crowd; }, get dlg() { return dlg; }, get driverWhy() { return driverWhy; }, set driverWhy(v) { driverWhy = v; }, get earlyLamps() { return earlyLamps; }, get fares() { return fares; }, set fares(v) { fares = v; }, get footNet() { return footNet; }, get groundZ() { return groundZ; }, get handGhost() { return handGhost; }, set handGhost(v) { handGhost = v; }, get handGhostT() { return handGhostT; }, set handGhostT(v) { handGhostT = v; }, get heli() { return heli; }, get heliOnRoad() { return heliOnRoad; }, get hero() { return hero; }, get jacked() { return jacked; }, set jacked(v) { jacked = v; }, get junctions() { return junctions; }, get k() { return k; }, get koban() { return koban; }, set koban(v) { koban = v; }, get lateBusy() { return lateBusy; }, set lateBusy(v) { lateBusy = v; }, get leftCars() { return leftCars; }, set leftCars(v) { leftCars = v; }, get levelHold() { return levelHold; }, set levelHold(v) { levelHold = v; }, get lib() { return lib; }, set lib(v) { lib = v; }, get lineGround() { return lineGround; }, get makeRig() { return makeRig; }, get marks() { return marks; }, get msteer() { return msteer; }, get myCar() { return myCar; }, set myCar(v) { myCar = v; }, get nav() { return nav; }, get npcs() { return npcs; }, get overture() { return overture; }, set overture(v) { overture = v; }, get ownCar() { return ownCar; }, set ownCar(v) { ownCar = v; }, get parkWait() { return parkWait; }, set parkWait(v) { parkWait = v; }, get photo() { return photo; }, get pilot() { return pilot; }, set pilot(v) { pilot = v; }, get pilotOff() { return pilotOff; }, get pilotStep() { return pilotStep; }, get placeNear() { return placeNear; }, get player() { return player; }, get playing() { return playing; }, set playing(v) { playing = v; }, get posts() { return posts; }, get prepLook() { return prepLook; }, set prepLook(v) { prepLook = v; }, get preps() { return preps; }, set preps(v) { preps = v; }, get pursuit() { return pursuit; }, set pursuit(v) { pursuit = v; }, get rail() { return rail; }, get realCast() { return realCast; }, get ride() { return ride; }, set ride(v) { ride = v; }, get roadNet() { return roadNet; }, get rwOf() { return rwOf; }, get save() { return save; }, get scene() { return scene; }, get stage() { return stage; }, get stageH() { return stageH; }, set stageH(v) { stageH = v; }, get stageW() { return stageW; }, set stageW(v) { stageW = v; }, get taken() { return taken; }, set taken(v) { taken = v; }, get taking() { return taking; }, set taking(v) { taking = v; }, get touch() { return touch; }, get viewBlend() { return viewBlend; }, get vlib() { return vlib; }, set vlib(v) { vlib = v; }, get voice() { return voice; }, set voice(v) { voice = v; }, get walk() { return walk; }, set walk(v) { walk = v; }, get warmFor() { return warmFor; }, get world() { return world; } });
+  const { CARS_OK, SCR_AT, SCR_BOX, backInLeft, boxesMeet, bringCar, carAim, carBoxes, carCfg, carComing, carMark, carOffer, carStep, carToTake, doorAt, driveTo, enterCar, exitCar, farePlaces, fareRoute, headlamp, inScramble, keepSign, kerbNear, offCar, parkLater, parkMyCar, pickupNear, placeOf, postsNear, prepFor, resetCar, rideSeat, roads, rq, sprayCars, stOf, stepOut, takeCar, takenTick, ways } = OEGameCarDrive({ get A() { return A; }, get CR() { return CR; }, get DSM() { return DSM; }, get G() { return G; }, get H() { return H; }, get KEEP() { return KEEP; }, get PLAYER_LOOKS() { return PLAYER_LOOKS; }, get angDiff() { return angDiff; }, get assist() { return assist; }, get assistStep() { return assistStep; }, get blendFrom() { return blendFrom; }, get bounds() { return bounds; }, get bumpCar() { return bumpCar; }, set bumpCar(v) { bumpCar = v; }, get cam() { return cam; }, get camera() { return camera; }, get carCall() { return carCall; }, set carCall(v) { carCall = v; }, get carCome() { return carCome; }, set carCome(v) { carCome = v; }, get carStyle() { return carStyle; }, get cars() { return cars; }, get carsHeld() { return carsHeld; }, set carsHeld(v) { carsHeld = v; }, get arriving() { return arriving; }, get cine() { return cine; }, get clock() { return clock; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get crowd() { return crowd; }, get dlg() { return dlg; }, get driverWhy() { return driverWhy; }, set driverWhy(v) { driverWhy = v; }, get earlyLamps() { return earlyLamps; }, get fares() { return fares; }, set fares(v) { fares = v; }, get footNet() { return footNet; }, get groundZ() { return groundZ; }, get handGhost() { return handGhost; }, set handGhost(v) { handGhost = v; }, get handGhostT() { return handGhostT; }, set handGhostT(v) { handGhostT = v; }, get heli() { return heli; }, get heliOnRoad() { return heliOnRoad; }, get hero() { return hero; }, get jacked() { return jacked; }, set jacked(v) { jacked = v; }, get junctions() { return junctions; }, get k() { return k; }, get koban() { return koban; }, set koban(v) { koban = v; }, get lateBusy() { return lateBusy; }, set lateBusy(v) { lateBusy = v; }, get leftCars() { return leftCars; }, set leftCars(v) { leftCars = v; }, get levelHold() { return levelHold; }, set levelHold(v) { levelHold = v; }, get lib() { return lib; }, set lib(v) { lib = v; }, get lineGround() { return lineGround; }, get makeRig() { return makeRig; }, get marks() { return marks; }, get msteer() { return msteer; }, get myCar() { return myCar; }, set myCar(v) { myCar = v; }, get nav() { return nav; }, get npcs() { return npcs; }, get overture() { return overture; }, set overture(v) { overture = v; }, get ownCar() { return ownCar; }, set ownCar(v) { ownCar = v; }, get parkWait() { return parkWait; }, set parkWait(v) { parkWait = v; }, get photo() { return photo; }, get pilot() { return pilot; }, set pilot(v) { pilot = v; }, get pilotOff() { return pilotOff; }, get pilotStep() { return pilotStep; }, get placeNear() { return placeNear; }, get player() { return player; }, get playing() { return playing; }, set playing(v) { playing = v; }, get posts() { return posts; }, get prepLook() { return prepLook; }, set prepLook(v) { prepLook = v; }, get preps() { return preps; }, set preps(v) { preps = v; }, get pursuit() { return pursuit; }, set pursuit(v) { pursuit = v; }, get rail() { return rail; }, get realCast() { return realCast; }, get ride() { return ride; }, set ride(v) { ride = v; }, get roadNet() { return roadNet; }, get rwOf() { return rwOf; }, get save() { return save; }, get scene() { return scene; }, get stage() { return stage; }, get stageH() { return stageH; }, set stageH(v) { stageH = v; }, get stageW() { return stageW; }, set stageW(v) { stageW = v; }, get taken() { return taken; }, set taken(v) { taken = v; }, get taking() { return taking; }, set taking(v) { taking = v; }, get touch() { return touch; }, get viewBlend() { return viewBlend; }, get vlib() { return vlib; }, set vlib(v) { vlib = v; }, get voice() { return voice; }, set voice(v) { voice = v; }, get walk() { return walk; }, set walk(v) { walk = v; }, get warmFor() { return warmFor; }, get world() { return world; } });
   carHome(); // (game.start.car: where it waits, when not by the start: Shibuya's start is at the scramble)
   // ------------------------------------------------------------ the autopilot of your own car (J) and the driver assists (I, K): pilot.js
   // (cut out by tools/cut.js, issue 131: the object handed over is what the part asks of the game, the names taken back what it gives)
@@ -3173,6 +3181,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // Only where that cannot be, from a fresh page at the hour it ended in and under its sky. It was the map's old free
     // game, under another game's name and with its quests
     free: () => { if (walkOnFromStory()) return; try { sessionStorage.setItem('bh-walk-auto', JSON.stringify({ t: sun && sun.altitude < -10 ? 'night' : 'blue', w: weather && /rain|drizzle|storm/.test(weather.state.kind) ? 'rain' : 'clear' })); } catch (e) { /* storage blocked */ } const u = new URL(location.href); u.searchParams.delete('walk'); u.searchParams.delete('overture'); location.href = u.toString(); },
+    lasts: lines => (dlg.lasts ? dlg.lasts(lines.map(l => fill(l))) : 0), // (how long a call's lines take, said hands-free: story.js's title drop)
     say: (who, lines, done, opts) => ((opts && opts.free) || talkLine(who), dlg.show(Object.assign({ color: who.alive ? '#ffcf8a' : '#9fc4ff', log: true }, who), lines.map(l => fill(l)), null, opts && opts.free ? done : talking(who, done), opts)), // (opts.free: a call said hands-free, hud.js)
     cut: () => dlg.cut(), // (a call cut off by the Stop) // (log: kept in the evening's log)
     hush: on => { if (A.hush) A.hush(on); if (on && window.speechSynthesis) window.speechSynthesis.cancel(); }, // (a platform's spoken announcement is the browser's own voice, past the tape: cut at a Stop)
@@ -3511,17 +3520,27 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // (a person's name from where they can be told apart, not across the square: within 12 m, as a talk's reach is)
   for (const n of npcs) { const l = addLabel(`${n.name}<span class="role">${n.role}</span>`, () => W(n.x, n.y, n.z + (n.marker.visible ? 3.0 : 2.15)), 12, 'npc'); l.who = n; }
   const tmpV = new THREE.Vector3();
+  // (every frame: the stage's size as resize() keeps it, not read from the page, which made it lay the HUD out again after
+  // the frame's other writes; and a label's style written only when it changes. 10 s of the minute after Play on a phone's
+  // profile, a sixth of the main thread, was this function's own: tools/play_minute.js)
+  const hideLabel = l => { if (!l.el.hidden) l.el.hidden = true; };
+  // (and nothing placed while the names are not shown at all: the story hides them, and the minimap, story.css, and both were
+  // made every frame of it. Whether a box is shown is told by a ResizeObserver as it changes, 0 by 0 when it is not, never
+  // asked of the page in a frame)
+  const shownBox = el => { const s = { on: true }; if (el && window.ResizeObserver) new ResizeObserver(es => { for (const e of es) s.on = e.contentRect.width > 0 && e.contentRect.height > 0; }).observe(el); return s; };
+  const labelsShown = shownBox(labelsEl), miniShown = shownBox($('#g-minimap'));
   function updateLabels() {
-    const w = stage.clientWidth, h = stage.clientHeight, placed = [];
+    if (!labelsShown.on) return;
+    const w = stageW, h = stageH, placed = [];
     const far = player.mode === 'heli' ? 2.2 : 1;
     if (sightLabels.length) sightLabel();
     for (const l of labels) {
-      if (surveyLabels.length && !l.survey) { l.el.hidden = true; continue; } // during a survey, only what is in sight
-      if (l.at === -1) { l.el.hidden = true; continue; } // (a landmark out of sight: sightLabel)
+      if (surveyLabels.length && !l.survey) { hideLabel(l); continue; } // during a survey, only what is in sight
+      if (l.at === -1) { hideLabel(l); continue; } // (a landmark out of sight: sightLabel)
       const p = l.get();
       tmpV.copy(p).project(camera);
       const d = camera.position.distanceTo(p);
-      let vis = tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.05 && d < l.maxD * far && !(l.el.classList.contains('npc') && dlg.open);
+      let vis = tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.05 && d < l.maxD * far && !(l.who && dlg.open);
       // (and as every mark is, marks.js: not on the player's body, nor on anyone nearer the eye; a person's name not through a wall)
       if (vis) { const v = marks.see(p.x, -p.z, p.y, { pad: 10, self: l.who, people: !!l.who, solid: !!l.who, key: l.who ? `lbl:${l.who.id}` : null }); vis = !v.why; }
       const x = (tmpV.x * 0.5 + 0.5) * w, y = (-tmpV.y * 0.5 + 0.5) * h;
@@ -3531,8 +3550,12 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         vis = !placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
         if (vis) placed.push(r);
       }
-      l.el.hidden = !vis;
-      if (vis) { l.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`; l.el.style.opacity = String(Math.min(1, (l.maxD * far - d) / (l.maxD * far * 0.3))); }
+      if (l.el.hidden !== !vis) l.el.hidden = !vis;
+      if (vis) {
+        const tf = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`, op = Math.min(1, (l.maxD * far - d) / (l.maxD * far * 0.3)).toFixed(2);
+        if (l.tf !== tf) { l.tf = tf; l.el.style.transform = tf; }
+        if (l.op !== op) { l.op = op; l.el.style.opacity = op; }
+      }
     }
   }
 
@@ -4663,7 +4686,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // step's; the far models stand in a few seconds longer.
   let lateOn = null;
   // the cars' near models, fetched and laid over the far ones once (afterPlayable, or sooner where the story sends a car)
-  function carsNow() { return carsNow.p || (carsNow.p = vlib.loadCars().then(g => { if (g && vlib.carsFull && cars.upgrade) cars.upgrade(g); })); }
+  function carsNow() { return carsNow.p || (carsNow.p = vlib.loadCars().then(g => (g && vlib.carsFull && cars.upgrade ? OEWorld.turn().then(() => cars.upgrade(g)) : null))); } // (in a frame's turn of its own: world.js turn)
   function afterPlayable() {
     if (lateOn) return lateOn;
     if (levelFirst()) return (lateOn = afterLevel().then(() => { lateOn = null; return afterPlayable(); })); // (the level first, above)
@@ -4846,6 +4869,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   function frame(now) {
     if (!running) return;
     if (care.lost) { last = now; requestAnimationFrame(frame); return; } // the game holds still until the picture is back
+    glEarly(); // (the context's error asked before this frame's draws, once the last frame's are done: glCheck)
     gov.raf(now);
     if (awayHold(now)) { requestAnimationFrame(frame); return; } // (nobody looking: a frame now and then, above)
     if (!awayCapped && !gov.due(now)) { requestAnimationFrame(frame); return; } // (the frame-rate cap on a faster display: this frame is not drawn)
@@ -5010,7 +5034,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       for (const o of sideObjectives()) icons.push({ kind: 'quest2', x: o.at[0], y: o.at[1] });
       if (ob && ob.at) icons.push({ kind: 'quest', x: ob.at[0], y: ob.at[1], pin: true });
       if (waypoint) icons.push({ kind: 'waypoint', x: waypoint[0], y: waypoint[1], pin: true });
-      drawMini({ x: me.x, y: me.y, yaw: player.mode !== 'heli' ? cam.yaw : cam.mode === 'bird' ? heli.st.h : cam.mode === 'cockpit' ? heli.st.h - cam.lookYaw : cam.yaw, heading: player.mode === 'heli' ? heli.st.h : player.mode === 'ferry' ? player.vehicle.h : player.h,
+      if (miniShown.on) drawMini({ x: me.x, y: me.y, yaw: player.mode !== 'heli' ? cam.yaw : cam.mode === 'bird' ? heli.st.h : cam.mode === 'cockpit' ? heli.st.h - cam.lookYaw : cam.yaw, heading: player.mode === 'heli' ? heli.st.h : player.mode === 'ferry' ? player.vehicle.h : player.h,
         radius: mini.r += (radius - mini.r) * Math.min(1, dt * 2.5), route: guide.pts ? [[me.x, me.y]].concat(gold.ahead()) : null, icons, ride: rideRoute });
       if (!hud('#g-bigmap').hidden && Math.floor(clockT * 2) !== Math.floor((clockT - dt) * 2)) drawBig();
       const bikeAlt = (bike && bike.alt()) || (chute && chute.alt()) || (air && air.alt()), homeAlt = walk && home && !furnishing() && home.alt(), a = currentAction(), alt = bikeAlt || homeAlt || altAction();
@@ -7295,8 +7319,29 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     }
     if (now - glAsked < 3000 && framesDrawn !== 0) return;
     if (framesDrawn !== 0 && OEWorld.compiling && OEWorld.compiling()) return; // (not while shaders compile behind the title: getError waits for them all; asked once they are done)
+    // (after the first frame, not asked here behind this frame's draws: getError waits until the GPU has done everything
+    // sent before it, a frame's whole draw, every three seconds; 15 s of the minute after Play on a phone's profile,
+    // tools/play_minute.js. A fence is set after this frame, and the error is asked at the start of a frame once the fence
+    // says the frame before is done (glEarly), when nothing is left to wait for. A fence still unsignalled at the next
+    // frame's end is set again after that one; asked as before if none has come back in a minute: a GPU a frame or more behind, as a software renderer is)
+    if (framesDrawn !== 0 && gl.fenceSync && now - glAsked < 60000) {
+      if (glFence) gl.deleteSync(glFence);
+      glFence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      return;
+    }
     glAsked = now;
-    const e = gl.getError();
+    glError(gl, gl.getError());
+  }
+  let glFence = null;
+  function glEarly() {
+    if (!glFence) return;
+    const gl = renderer.getContext();
+    if (gl.getSyncParameter(glFence, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+    gl.deleteSync(glFence); glFence = null;
+    glAsked = performance.now();
+    glError(gl, gl.getError());
+  }
+  function glError(gl, e) {
     if (!e || e === gl.CONTEXT_LOST_WEBGL) return;
     if (Wd.shadowRedraw) Wd.shadowRedraw();
     if (glTold) return;

@@ -46,7 +46,10 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
   ok(`tonight has ${has.join(', ')}`);
 
   // the clock to a minute, running at `scale` times real time
-  const setAt = (min, scale) => p.evaluate(([min, scale]) => { const g = window.__game; g.clock.frozen = false; g.clock.scale = scale; g.setClock(g.clock.y, g.clock.m, g.clock.d, min); }, [min, scale]);
+  // (the clock set, and the world stepped a few frames at it before anything is read: the corner's line and the trains are
+  // worked out in the frame, and a reading 2.5 s of the wall after a set was the frame before it on a slow page, the
+  // light's 'Now' still in the corner at 20:56 and the 00:48 trains still on the line at 01:10, December 2026)
+  const setAt = (min, scale) => p.evaluate(([min, scale]) => { const g = window.__game; g.clock.frozen = false; g.clock.scale = scale; g.setClock(g.clock.y, g.clock.m, g.clock.d, min); for (let i = 0; i < 6; i++) g.frame(0.05); }, [min, scale]);
   const look = (at, yaw, pitch, dist = 6) => p.evaluate(([at, yaw, pitch, dist]) => { const g = window.__game; g.spawn(at); g.player.h = yaw; g.cam.yaw = yaw; g.cam.pitch = pitch; g.cam.dist = dist; }, [at, yaw, pitch, dist]);
   const corner = () => p.evaluate(() => { const L = [...document.querySelectorAll('#g-walk-where .tn')].filter(e => !e.hidden); return { n: L.length, text: L.map(e => e.textContent).join(' | '), card: (document.querySelector('#g-walk-tonight.on') || { textContent: '' }).textContent }; });
   const clockMin = () => p.evaluate(() => window.__game.clock.min);
@@ -91,8 +94,10 @@ const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
       if (!lastSeen || lastSeen.length < 1) fail(`last: no train is the night's last (${JSON.stringify(lastSeen)})`); else ok(`last: the night's last trains ${lastSeen.join(', ')} (minutes after midnight)`);
       await setAt(70, 1);
       await p.waitForTimeout(1500);
-      const night = await p.evaluate(() => window.__game.trains.at(window.__game.trains.t).length);
-      if (night) fail(`last: ${night} trains still on the line at 01:10`); else ok('last: no train on the line at 01:10');
+      // (the lines the night's timetable names, game.tonight.trains: the Yamanote's two. The other lines through Shibuya
+      // have no night of their own in the data and run on, said here and not judged: trains.js setNight)
+      const night = await p.evaluate(() => { const T = window.__game.trains, L = T.at(T.t); return { timed: L.filter(r => r.s.night).map(r => r.s.track), other: [...new Set(L.filter(r => !r.s.night).map(r => r.s.track))] }; });
+      if (night.timed.length) fail(`last: ${night.timed.length} trains of the timed lines still on the line at 01:10 (${night.timed.join(', ')})`); else ok(`last: no train of the timed lines on the line at 01:10${night.other.length ? ` (lines with no night in the data still run: ${night.other.join(', ')})` : ''}`);
       await setAt(23 * 60, 1);
       await p.waitForTimeout(1500);
       const eve = await p.evaluate(() => window.__game.trains.at(window.__game.trains.t).length);

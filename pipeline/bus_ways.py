@@ -52,6 +52,9 @@ SAMPLE_M = 8.0                       # heights every 8 m, as game_data.py sample
 SHUT = [[0, 1, [[127, 0, 1440]]]]    # both ways, shut, every day from midnight to midnight
 NODE = 0.5                           # ways share a node within 0.5 m
 BUS_TAG = ("yes", "designated", "permit")
+SWING_R = (8.0, 7.5, 7.0, 6.5, 6.0, 5.5)   # m: the circle a bus turns into a berth on, the widest that fits first
+SWING_TURN = (60.0, 140.0)                 # degrees: the turn off the street into a berth (from the pool's head, not a U-turn)
+BUS_STRAIGHT = 8.0                         # m: the berth's line straight after the swing (a 12 m bus's last 4 m on the swing's gentle end)
 
 
 def bus_service_ways(osm, C):
@@ -216,7 +219,7 @@ def main():
         i, j = hit
         runs[i] = [runs[i][0], np.vstack([runs[i][1], runs[j][1][1:]])]
         del runs[j]
-    for w, xy in runs:
+    def lay(xy, oneway, extra=None):
         ln = LineString(xy)
         n = max(2, int(ln.length / SAMPLE_M) + 1)
         qs = [ln.interpolate(k / (n - 1), normalized=True) for k in range(n)]
@@ -228,24 +231,151 @@ def main():
             p += [int(round(q.x * 10)), int(round(q.y * 10)), int(round(float(G.at(q.x, q.y)) * 10))]
         o = dict(old.get(ends_of(p), {"p": p}))
         o.update({"c": "service", "v": SPEED, "b": 1, "bw": 1, "tb": SHUT, "nl": 1})   # (one lane: a bus keeps to its line, by the kerb)
-        if w["o"]:
+        o.update(extra or {})
+        if oneway:
             o["o"] = 1
         roads.append(o)
+
+    # the berths a terminal's pool paints (cities/<id>/*_paint.json bays: pipeline/traced.py berths, the spaces the bay
+    # lines part, as the hero level paints them): each a piece of its own, by: 1, one way down the buses' axis, driven
+    # into from the street it begins nearest (the pool's north end, round which the lines come) and left onto the
+    # terminal's own way out (its mouth), which is cut there before it is laid. A berth is the terminal's whose way it
+    # leaves by. A bus whose line ends here stands in a free one for its layover (web/game/actors.js). Until December
+    # 2026 the buses laid over on the street west of the pool, and its berths stood empty
+    import glob
+    import traced
+    berth_at = []
+    for f in sorted(glob.glob(os.path.join(ROOT, "cities", a.city, "*_paint.json"))):
+        for co in traced.berths(json.load(open(f, encoding="utf8"))):
+            best = None
+            for r, (w, xy) in enumerate(runs):
+                ln = LineString(xy)
+                d = ln.distance(Point(*co[-1]))
+                if d < ATTACH_M and (best is None or d < best[0]):
+                    best = (d, r, ln.project(Point(*co[-1])))
+            if best is None:
+                continue
+            _, r, sd = best
+            w, xy = runs[r]
+            ln = LineString(xy)
+            cum = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]
+            if sd < SPLIT_END_M:
+                q = xy[0]
+            elif sd > cum[-1] - SPLIT_END_M:
+                q = xy[-1]
+            else:   # (the run cut at the point: two runs, the way out of the pool's mouth met at their node)
+                k = int(np.searchsorted(cum, sd))
+                q = np.round(np.asarray(ln.interpolate(sd).coords[0]) * 10) / 10
+                runs[r] = [w, np.vstack([xy[:k], q])]
+                runs.append([w, np.vstack([q, xy[k:]])])
+            berth_at.append((f, co, q))
+    for w, xy in runs:
+        lay(xy, w["o"])
         made.append(w["id"])
+    # (each berth entered off the street round the pool's head as a bus turns into it: a circle of SWING_R m, the
+    # widest that fits, from where the street's heading meets it to where it runs tangent onto the berth's line. Off
+    # the arc at its nearest point a bus turned through a right angle in 4 m; from the junction below the arc, where
+    # the terminal's lines come up its west side, it was a hairpin of 4 m. The street is cut where the swing leaves it)
+    rn = lambda v: np.array([v[1], -v[0]])   # (the right hand of a heading)
+    def swing(co, ax):
+        """The circle a bus turns into the berth on: on each straight of the streets near its head, for each radius the
+        one point from which a circle of it runs tangent onto the berth's line (a linear equation on the straight:
+        the same answer whichever pieces the street was cut into, so a second run finds the cut the first made). The
+        widest radius that lands on the berth wins; a point within SPLIT_END_M of a piece's end is that end, and the
+        radius is solved for it there."""
+        L0 = LineString(co)
+        side = rn(ax)
+        found = []
+        for i, o in enumerate(roads):
+            if o.get("x") or o.get("c") == "service" or not o.get("o"):
+                continue
+            P = pts_of(o)[:, :2]
+            if np.hypot(P[:, 0] - co[0][0], P[:, 1] - co[0][1]).min() > 25:
+                continue
+            cum = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
+            for k in range(len(P) - 1):
+                a, b = P[k], P[k + 1]
+                seg = float(np.hypot(*(b - a)))
+                if seg < 1e-6:
+                    continue
+                hv = (b - a) / seg
+                turn = (np.degrees(np.arctan2(*ax) - np.arctan2(*hv))) % 360   # (clockwise, from the street's heading to the berth's)
+                if not SWING_TURN[0] <= turn <= SWING_TURN[1]:
+                    continue
+                g = float((rn(hv) - side) @ side)        # (the landing's offset from the berth's line moves by R * g)
+                for R in SWING_R:
+                    # off(u) = (a + hv u - co0) . side + R g = 0
+                    den = float(hv @ side)
+                    if abs(den) < 1e-6:
+                        continue
+                    u = -(float((a - co[0]) @ side) + R * g) / den
+                    if not 0 <= u <= seg:
+                        continue
+                    sd = cum[k] + u
+                    if sd < SPLIT_END_M or sd > cum[-1] - SPLIT_END_M:   # (at a piece's end: the end, its radius solved there)
+                        e = P[0] if sd < SPLIT_END_M else P[-1]
+                        if abs(g) < 1e-6:
+                            continue
+                        R = -float((e - co[0]) @ side) / g
+                        if not SWING_R[-1] <= R <= SWING_R[0] + 0.5:
+                            continue
+                        sd, p = (0.0 if sd < SPLIT_END_M else cum[-1]), e
+                    else:   # (the point as it is stored, in decimetres, and its radius solved for it: what a second run finds)
+                        p = np.round((a + hv * u) * 10) / 10
+                        R = -float((p - co[0]) @ side) / g
+                    c = p + R * rn(hv)
+                    land = c - R * side
+                    t = float((land - co[0]) @ ax)
+                    if 0 <= t <= L0.length - BUS_STRAIGHT:   # (a bus's length straight in it, its rear off the swing)
+                        found.append((-round(R, 3), t, i, sd, p, hv, c, land, turn, R))
+        if not found:
+            return None
+        f = min(found, key=lambda q: (q[0], q[1]))
+        return f[9], f[2], f[3], f[4], f[5], f[6], f[7], f[8]
+
+    berths = 0
+    for f, co, q1 in berth_at:
+        ax = (co[-1] - co[0]) / np.hypot(*(co[-1] - co[0]))
+        hit = swing(co, ax)
+        if not hit:
+            dropped.append(f"berth at {co[0].round(1).tolist()}")
+            continue
+        R, i, sd, p, hv, c, land, turn = hit
+        q0 = split(i, sd)
+        # (the circle again from the point as split() stored it, in decimetres: what a second run starts from)
+        side = rn(ax)
+        R = -float((np.asarray(q0[:2]) - co[0]) @ side) / float((rn(hv) - side) @ side)
+        c = np.asarray(q0[:2]) + R * rn(hv)
+        land = c - R * side
+        t = float((land - co[0]) @ ax)
+        a0 = np.arctan2(*(np.asarray(q0[:2]) - c))
+        arc = [c + R * np.array([np.sin(a0 + np.radians(d)), np.cos(a0 + np.radians(d))]) for d in np.linspace(0, turn, max(3, int(turn / 8)))]
+        rest = LineString(co)
+        tail = [np.asarray(rest.interpolate(float(d)).coords[0]) for d in np.arange(t, rest.length, 2.0)] + [co[-1]]
+        xy = np.vstack([q0[:2]] + arc[1:] + tail[1:] + [q1[:2]])
+        print(f"  berth: a swing of {R:.1f} m through {turn:.0f} degrees off piece {i} at {np.round(q0[:2], 1).tolist()}")
+        lay(xy, 1, {"by": 1})
+        # (bs: where along it a bus's nose stands, at the end of the berth's line; read off the piece as it is stored,
+        # which a second run keeps as it was where its two ends are the same: lay)
+        o = roads[-1]
+        Pst = LineString(pts_of(o)[:, :2])
+        o["bs"] = round(float(Pst.project(Point(*co[-1]))), 1)
+        berths += 1
     ours = [o for o in roads if o.get("bw")]
     rest = [o for o in roads if not o.get("bw")]
-    if len(ours) == len(slots) and slots:
+    if len(ours) >= len(slots) and slots:
+        # (ours back where they stood, and any more after everything: no other piece's index moves)
         out, k, j = [], 0, 0
-        for i in range(len(rest) + len(ours)):
+        for i in range(len(rest) + len(slots)):
             if k < len(slots) and slots[k] == i:
                 out.append(ours[k])
                 k += 1
             else:
                 out.append(rest[j])
                 j += 1
-        roads[:] = out
+        roads[:] = out + ours[len(slots):]
     after = json.dumps(roads, sort_keys=True)
-    print(f"bus ways: {len(pieces)} terminal ways laid as {len(made)} bus-only pieces, {splits} streets split at a terminal's mouth"
+    print(f"bus ways: {len(pieces)} terminal ways laid as {len(made)} bus-only pieces and {berths} berths, {splits} streets split at a terminal's mouth"
           + (f"; left out (no street at an end): {dropped}" if dropped else ""))
     if a.check:
         if after != before:

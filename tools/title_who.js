@@ -33,7 +33,7 @@ const [,, out = '/tmp/title-who', size = '1440x900'] = process.argv;
       ask: (document.querySelector('#gt-who .gt-who-ask') || {}).textContent || '', choose: document.getElementById('g-title').hasAttribute('data-choose'),
       kept: (() => { try { return localStorage.getItem('bh-player'); } catch (e) { return 'blocked'; } })(), rig: g && g.player && g.player.rig ? g.player.rig.character : null };
   });
-  const press = async sel => { const r = await p.locator(sel).boundingBox(); if (!r) return fail(`${sel}: not on the screen`); const x = r.x + r.width / 2, y = r.y + r.height / 2; if (phone) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
+  const press = async sel => { await require('./press').press(p, sel, { touch: phone }).catch(e => fail(e.message)); }; // (once on top where it is pressed: tools/press.js)
   const shot = n => p.screenshot({ path: `${out}/${n}.png`, timeout: 120000 }).catch(() => console.log(`(no still ${n})`));
   // someone who has never played: nothing kept
   await p.addInitScript(() => { if (!sessionStorage.getItem('tw-once')) { sessionStorage.setItem('tw-once', '1'); try { localStorage.removeItem('bh-player'); } catch (e) { /* storage blocked */ } } });
