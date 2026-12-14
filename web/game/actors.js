@@ -4008,26 +4008,26 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       // one into a green does, and makes its room as it goes. Counted from where it stood, the Scramble's 13.6 m way out
       // to 1973 took a car at a time, the next let into the box only once the one ahead was out past 1973, 7 s apart,
       // issue 224, tools/scramble_discharge.js)
-      const aF = JN.armBy(m.line, 1 - m.end), jF = aF && !aF.j.sig ? aF.j : null;
+      const aF = JN.armBy(m.line, 1 - m.end), jF = aF && !aF.j.sig ? aF.j : null, kept = !!jF && JN.keeps(aF); // (kept: the way on there has its priority, JN rankOf, and is not stood on)
       for (const j of onLine.get(m.line) || []) {
         const o = C[j];
         if (o === c || o === c.waive || o.dir !== out || (two && (o.ln || 0) !== ln && !across(o))) continue;
         // (counted from where it stands, and with the room it makes driving away only into a green with time left: room on)
-        const f0 = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back, f = f0 + (on || (jF && o.mv && o.mv.j === jF) ? roomOn(o) : 0);
+        const f0 = (out > 0 ? o.s : ml.len - o.s) - o.half - m.back, f = f0 + (on || kept || (jF && o.mv && o.mv.j === jF) ? roomOn(o) : 0);
         // (one still in this junction's box, its tail not yet over the way out's line, is one of the box's: it takes its own
         // room on the way out, as those counted below do, not room measured from where it is. A piece begins at the
         // junction's middle, and the Scramble's lines stand 37.5 m out from it: counted from where it was, a car just onto
         // the way out stood 36 m short of it, and the next was let in only once the one ahead had crossed the whole box, a
         // car every 7 to 12 s off its arms; whatever junction it holds its way across by then, as one through the Scramble
         // and 1973 together, 13.6 m apart: issue 224, tools/scramble_discharge.js)
-        if (f0 < 0) { need += 2 * o.half + 2.5; byIn = byIn || o; continue; }
+        if (f0 < 0) { need += Math.max(0, 2 * o.half + 2.5 - (kept ? roomOn(o) : 0)); byIn = byIn || o; continue; }
         if (f < free) { free = f; by = o; }
       }
       // (one in the box for it is counted here until the cars on the way out, read at the step's start, have it: a car that came
       // onto the way out earlier in this same step is on its line already and not yet among them: counted in neither, a
       // second car was let in behind it at 803 onto the 7.6 m before 800's red, and stood with its tail in the box, box_full)
       const onM = onLine.get(m.line) || [];
-      for (const a of m.j.active) if ((a.m & 15) === m.i && (!two || (a.m >> 4) === ln) && a.c !== c && a.c !== c.waive && !(a.c.line === m.line && onM.some(j => C[j] === a.c))) { need += 2 * a.c.half + 2.5; byIn = byIn || a.c; }
+      for (const a of m.j.active) if ((a.m & 15) === m.i && (!two || (a.m >> 4) === ln) && a.c !== c && a.c !== c.waive && !(a.c.line === m.line && onM.some(j => C[j] === a.c))) { need += Math.max(0, 2 * a.c.half + 2.5 - (kept ? roomOn(a.c) : 0)); byIn = byIn || a.c; } // (less the room it makes driving on through a kept arm beyond)
       // a short exit that simply runs on into another piece, no junction between (a slip road, a loop
       // back): the room is on those pieces too, up to the next junction's line, behind the last car on
       // them, or a car let in stops part way, still across this junction, in the queue for the next

@@ -1145,7 +1145,10 @@ window.OEJunctions = (function () {
     // first of all, so that its cars clear the box behind rather than stand across it (#283: Shinjuku's 1103, 27 m from
     // the scramble 1105 by piece 2452, 6 m between the lines, held a car of 1105's turn on the piece while it gave way,
     // and 1105's queue behind stood through its turn's greens, a minute at a time)
-    const KEEP = 12;
+    // (two cars' room, 2 × (4.8 + 2.5) m: a stretch that holds one car and not a second stands the second across the box
+    // behind. At 12 m the Scramble's 13.6 m way out to 1973 was not kept, its cars gave way at 1973 on it, and the next
+    // were let into the Scramble's box a car at a time, 7 to 14 s apart, issue 224, tools/scramble_discharge.js)
+    const KEEP = 15;
     // (the short piece's first place is for a car on it, clearing the box behind: not for one still at that junction's
     // line, crossing the two together, which can wait there. Given it, the stream out of 1105's turn into 1103 never
     // let 1103's arm 0, waiting on the same turn, in: car c, when given, is the one asking)
@@ -1656,7 +1659,7 @@ window.OEJunctions = (function () {
       for (let end = 0; end < 2; end++) { const a = armOf.get(line * 2 + end), j = a && a.in ? a.j.lead || a.j : null; if (j && j.scramble && j.cycle) s = Math.max(s, j.cycle - SCR_GMIN); else if (j && j.sig && !j.rail) s = Math.max(s, (j.red || RED) * (j.load || 1) + (j.amber || AMBER) + (j.allred || ALLRED)); }
       return s;
     }
-    return { setEarly: v => { earlyOn = !!v; }, J, berthFree, holdBerth, longRed, inScramble, scrambles: J.filter(j => j.scramble), midsOn, armAt, exits, choose, setTrips: t => { trips = t; }, trips: () => trips, addRail, dropRail, rails, laneRun, setClock, shutNow, closedNow, light, arrow, walk, walkLeft, call, want, urgeWalk, armBy: (line, end) => armOf.get(line * 2 + end) || null, walkIn, RED, crossings, lanesOf, shiftOf, wayOff, wayLen, centred: line => centred(L[line]), mv, approach, priority, toGreen, request, enter, after, reach, wait, unwait, release, forget, update, build, stats, conflict, conflicts, inner, get heads() { return heads; } };
+    return { setEarly: v => { earlyOn = !!v; }, J, berthFree, holdBerth, longRed, inScramble, scrambles: J.filter(j => j.scramble), midsOn, armAt, exits, choose, setTrips: t => { trips = t; }, trips: () => trips, addRail, dropRail, rails, laneRun, setClock, shutNow, closedNow, light, arrow, walk, walkLeft, call, want, urgeWalk, armBy: (line, end) => armOf.get(line * 2 + end) || null, walkIn, RED, crossings, lanesOf, shiftOf, wayOff, wayLen, centred: line => centred(L[line]), mv, approach, priority, toGreen, request, enter, after, reach, wait, unwait, release, forget, update, build, stats, conflict, conflicts, inner, keeps: a => (rankOf(a), !!a.keep), get heads() { return heads; } };
   }
 
   // ------------------------------------------------------------ signal heads
