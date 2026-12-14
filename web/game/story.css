@@ -734,7 +734,7 @@
 .gt-walk .eyebrow { font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.34em; text-transform: uppercase; color: var(--amber); }
 .gt-walk-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 14px; }
 .gt-walk-row > span { font: 400 12px/1 var(--f-mono); letter-spacing: 0.3em; text-transform: uppercase; color: rgba(244, 239, 230, 0.6); }
-.gt-walk-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.gt-walk-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; container-type: inline-size; }
 .gt-walk-seg button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 7px; min-width: 0; min-height: 54px; padding: 10px 14px; border: 1px solid rgba(244, 239, 230, 0.26); border-radius: 2px; background: rgba(4, 8, 18, 0.42); color: rgba(244, 239, 230, 0.78); cursor: pointer;
   transition: border-color 0.25s, color 0.25s, background 0.25s; }
 .gt-walk-seg b { font: 300 14px/1 var(--f-body); letter-spacing: 0.01em; }
@@ -743,6 +743,9 @@
 .gt-walk-seg button:is(:hover, :focus-visible) { border-color: rgba(255, 207, 138, 0.7); color: var(--paper); outline: none; }
 .gt-walk-seg button[aria-checked="true"] { border-color: var(--amber); color: var(--paper); box-shadow: 0 0 0 1px var(--amber); background: rgba(255, 207, 138, 0.08); }
 .gt-walk-seg button[aria-checked="true"] small { color: var(--amber); }
+/* (a row of three narrower than 340 px, a 360-wide phone: its tiles' sides come in, so that a label of the tile's width
+   keeps inside it; ブルーアワー, 84 px at its 14 px, stood against its tile's edge with 75 px to stand in, issue 337's fit) */
+@container (max-width: 340px) { .gt-walk-seg button { padding-left: 9px; padding-right: 9px; } }
 .gt-walk-acts { display: flex; gap: 8px; margin-top: 6px; }
 .game-stage.story .gt-walk-acts .btn { flex: 1 1 0; justify-content: space-between; min-width: 0; min-height: 54px; gap: 16px; padding: 15px 20px; border-radius: 2px; font: 400 13px/1 var(--f-mono); letter-spacing: 0.34em; text-transform: uppercase; transition: background 0.3s, color 0.3s, border-color 0.3s; }
 .game-stage.story .gt-walk-acts .btn.primary { min-width: 0; border: 1px solid var(--amber); background: transparent; color: var(--amber); }
