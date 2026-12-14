@@ -19,6 +19,7 @@
 #           - the street's regulars who talk (web/game/locals.js): routines by the clock and the sky, every line in the three
 #             languages, a talk's choices and the memory across visits, and each reaction said once (tools/locals_unit.js);
 #           - the street's small happenings (web/game/happen.js), each played through without a browser (tools/happen_unit.js);
+#           - the walk's storyline played through without a browser (tools/walk_story_unit.js);
 #           - every hero level's crossing bars widened to their cells with their paint where it was laid (tools/zebra_unit.js);
 #           - the building solids valid polygons on their decimetre grid (pipeline/solid_rings.py --check);
 #           - the ground graded by the method as it is: the streets level across, the lots between them stretched from
@@ -1363,6 +1364,7 @@ rm -rf "$OUT/keep"
     st walktalk walktalk "everyone on the walk talked to in any order says words, and the line's person speaks once up" '^FAIL' node tools/walktalk_unit.js
     st locals locals "the street's regulars: their routines, every line in three languages, what they remember and say back, each reaction once" '^FAIL' node tools/locals_unit.js
     st happen happen "the street's small happenings: rare, in their hour and place, each played through, a kindness told to the regulars" '^FAIL' node tools/happen_unit.js
+    st walk_story walk_story "the walk's stories told in order, one at a time, each step's corner and menu, a photograph taken only of what it asks (issue 325)" '^FAIL' node tools/walk_story_unit.js
     st typed typed "no harness judges a line by what the box has typed of it" '^FAIL' python3 tools/typed_box_check.py
     st askonce askonce "a start-over is chosen once: no question after New walk or Start the evening again" '^FAIL' python3 tools/ask_once_check.py
     st zebras zebras "every crossing's bars widened to their cells, their paint where it was laid" '^FAIL' node tools/zebra_unit.js "$MAP"
