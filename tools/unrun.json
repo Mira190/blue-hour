@@ -379,5 +379,13 @@
  "woods_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
+ "hero_gap.js": {
+  "kind": "unwired",
+  "why": "holds what is stood on in the Scramble's hero level against what it draws (floorAt against the drawn ground, desktop and phone-district, and nav's lift fallback): it fails today on 82 m² south of Hachiko, 2 to 9 cm, to be settled before it is wired"
+ },
+ "paw_floor.js": {
+  "kind": "probe",
+  "why": "a probe: the guide's paws posed through his walk, trot and idle at frame 2's Stop and measured; on this machine it does not tell his old twelve-point grip from the new (1.4 cm against 1.0), so it holds no rule yet"
  }
 }
