@@ -21,7 +21,11 @@ for (let trial = 0; trial < trials; trial++) {
   const kerb = rnd() < 0.5 ? 2.2 + rnd() : 99; // (a kerb on one side of the way, in some trials)
   const inside = (x, y) => (y < 40 ? Math.abs(x) < kerb : y > 40 + 0 && x > 28 && x < 32 + kerb - 2 || Math.abs(y - 40) < kerb && x > -kerb && x < 30 + kerb) || kerb > 50;
   const pl = { x: 0, y: -2, z: 0, h: 0, speed: 0, mode: 'foot' };
-  const d = C.create({ url: '', world: new O(), W: (x, y, z) => new V(x, z, -y), ground: () => 0, player: pl, people: () => [], route, slide: null, stand: (x, y) => inside(x, y), edge: (x, y) => !inside(x, y), held: () => false });
+  // (KNOT=1: a knot of fourteen people standing round where he sets off, as the crowd waiting at the Scramble's kerb for the
+  // walk: their pushes swung his heading round with the frames, 57 spins in 400 runs before his heading was kept within a
+  // right angle of his way, 10 since, guide4's f7 and f3 on the runners, December 2026. Not yet in tools/check.sh's run)
+  const knot = []; if (process.env.KNOT === '1') for (let k = 0; k < 14; k++) { const a = rnd() * 2 * Math.PI, r = 0.8 + rnd() * 3; knot.push([Math.cos(a) * r, 1 + Math.sin(a) * r]); }
+  const d = C.create({ url: '', world: new O(), W: (x, y, z) => new V(x, z, -y), ground: () => 0, player: pl, people: (x, y, r) => knot.filter(q => Math.hypot(q[0] - x, q[1] - y) < r), route, slide: null, stand: (x, y) => inside(x, y), edge: (x, y) => !inside(x, y), held: () => false });
   d.place(0.5 * (rnd() - 0.5), 0, Math.PI / 2, true); d.met(); d.lead([30, 120], 2.2);
   const track = []; let mode = 0, until = 0, lat = 0, wi = 1;
   for (let i = 0; i < 30 * 60 && d.state !== 'sit'; i++) {
