@@ -2188,6 +2188,7 @@ html.bh-leave #g-menu { pointer-events: none; }
 @keyframes g-story-again { 35% { color: var(--amber, #ffcf8a); } } /* (the colour only, over the words' halo: text-shadow none at its ends took the halo off the hint for 2.8 s, 2.7:1 on white) */
 
 /* the held breath before the Scramble's walk (greenset.js): the goal line steps back while every arm stands at red, and
-   comes up again on the green */
-@media (prefers-reduced-motion: no-preference) { .game-stage.story #g-story-goal { transition: opacity 0.8s ease; } }
-.game-stage.story.green-hush #g-story-goal { opacity: 0.32; }
+   comes up again on the green
+   (a filter: the goal's entrance animation holds its opacity, which a rule cannot then set) */
+@media (prefers-reduced-motion: no-preference) { .game-stage.story #g-story-goal { transition: filter 0.8s ease; } }
+.game-stage.story.green-hush #g-story-goal { filter: opacity(0.32); }
