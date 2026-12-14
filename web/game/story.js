@@ -1834,6 +1834,9 @@ ${L(E.line).map(l => `<p>${esc(l)}</p>`).join('')}${worked()}${E.last ? `<p clas
         markTick(dt);
         if (leftS <= 0 && !st.meet && (st.beat === 'seek' || st.beat === 'shoot' || st.beat === 'still')) resume(true); // (not while they walk to each other, nor once they have met)
       }
+      // (the chip yields to the card in every phase it shows in, not the Stop's alone: as time runs again after the first
+      // print the story's name falls in 'after', and on a phone its words lay over TIME RUNS AGAIN, budget1's ui_fit on train-5)
+      if (st.phase !== 'stop' && chip.classList.contains('on')) chipYield();
       if (st.afterQ && st.afterQ.length && st.phase === 'after') { while (st.afterQ.length && st.t >= st.afterQ[0].t) ctx.toast(esc(st.afterQ.shift().line)); } // (the after-lines, on the story's clock: resume sayAfter)
       if (st.phase === 'after' && st.dropFn && st.t > st.dropBy) { st.dropFn(); // (the story's name, once: resume)
       } else if (st.phase === 'after' && st.t > st.wait && (st.t > st.wait + 20 || afterSaid())) { // (the next frame's words once the last frame's are said: never two frames' words at once)
