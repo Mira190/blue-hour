@@ -3089,7 +3089,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   const warmHere = () => { if (!storyBeacon) { beaconMake(); storyBeacon.visible = false; const E = storyBeacon.userData.edge; E.geometry.dispose(); E.geometry = storyDrape(player.x, player.y, Math.max(0, nav.terrain(player.x, player.y)), 2, 0.96); E.userData.key = ''; compileFor(storyBeacon).catch(() => null); } if (storyHere) return null; hereMake(); storyHere.visible = false; const U = storyHere.userData; U.disc.geometry.dispose(); U.disc.geometry = storyDrape(player.x, player.y, Math.max(0, nav.terrain(player.x, player.y)), 1); U.key = ''; return compileFor(storyHere).catch(() => null); }; // (laid as the real one is: a drape's normals are a variant of their own)
   // (the story's ctx kept: the menus' Title screen lets the case go and makes it again on the same page, putAway)
   const storyCtx = window.OEStory && G.story && !new URLSearchParams(location.search).has('walk') ? {
-    story: G.story, stage, player, touch, reduced, log: storyLog, toast: t => { if (storyLog) storyLog.aside(t); H.toast(t); },
+    story: G.story, stage, player, touch, reduced, log: storyLog, toast: (t, kind) => { if (storyLog) storyLog.aside(t); H.toast(t, kind); },
     // the heads in view near the camera, as circles in CSS pixels (x, y from the stage's top left, r), for words laid over
     // the street to keep off faces (story.js title, the drop): the crowd within 30 m, the people with names and the
     // story's own, the player, and anyone else the story names (more: [{ x, y, z, h }], a guide's head at its height)

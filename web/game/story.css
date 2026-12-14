@@ -2267,5 +2267,18 @@ html.bh-leave #g-menu { pointer-events: none; }
   #g-find-slip { top: calc(var(--g-edge-top) + 84px) !important; bottom: auto !important; } /* (under what is told at the top, at the right: placed over the prompt's band for a tall screen, it stood off the top) */
   .game-stage.game-stage:has(#g-story-frames.on) { --g-prompt-bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 58px); } /* (over the roll's tally, which keeps the foot right of the stick) */
   .game-stage.game-stage:has(.g-dialog:not([hidden]):not(.free):not(.cut)) { --g-prompt-bottom: 50%; } /* (over a talk's box, which takes the foot) */
+  /* the camera down: the lesson keeps the corner's column, and a notice stands in the run right of it to the action column
+     (both at the left and the top, a notice lay over the lesson's lines) */
+  #g-story-teach { right: auto !important; width: min(46%, 400px) !important; }
+  .game-stage.story.story.story:not(:has(#g-story-finder.on)) #g-toasts { left: calc(min(46%, 400px) + 16px) !important; right: var(--g-act, 144px) !important; width: auto !important; min-width: 0 !important; transform: none !important; }
+  /* shooting: the finder's lines are the print, the screen's whole height, and its words keep to the edges beside it: the
+     goal in the left band, folded to its heading and what to frame (data-subject, story.js fitFinder), a notice that says
+     how to do what is asked in the frame's lower band; any other waits until the camera is lowered (hud.js shootHold) */
+  #g-story-finder { inset: calc(var(--print-y, 0%) + 8px) calc(var(--print-x, 0%) + 10px) !important; }
+  .game-stage.story:has(#g-story-finder.on) #g-story-goal { left: var(--g-act-l) !important; right: auto !important; top: var(--g-edge-y) !important; width: calc(var(--print-x, 15%) - var(--g-act-l) - 8px) !important; margin: 0 !important; padding: 0 !important; text-align: left !important; transform: none !important; }
+  .game-stage.story:has(#g-story-finder.on) #g-story-goal :is(span, em) { display: none !important; }
+  .game-stage.story:has(#g-story-finder.on) #g-story-teach { visibility: hidden !important; } /* (the lesson steps aside while shooting: across the frame's middle, and its line is said as a notice in the right band) */
+  .game-stage.story:has(#g-story-finder.on) #g-story-goal small::after { content: attr(data-subject); display: block !important; margin: 8px 0 0; font: 400 15px/1.35 var(--f-body); letter-spacing: 0; text-transform: none; color: var(--paper); border: 0; width: auto; height: auto; background: none; }
+  .game-stage.story.story.story:has(#g-story-finder.on) #g-toasts { left: calc(var(--print-x, 15%) + 24px) !important; right: calc(var(--print-x, 15%) + 24px) !important; top: auto !important; bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 60px) !important; width: auto !important; min-width: 0 !important; transform: none !important; } /* (in the frame's lower band, over the roll's tally, under the middle third the subject is framed in: the band beside the print is too narrow for a sentence; over the upright phone's action column rule, (2,4,0)) */
   .game-stage:has(> #g-menu:not([hidden])) #g-toasts { top: var(--g-edge-y) !important; bottom: auto !important; } /* (a notice over the menu at its top, off its buttons at the foot) */
 }

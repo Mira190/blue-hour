@@ -157,6 +157,15 @@ function audit() {
       if (dx < GAP && dy < GAP && (dx > -4 || dy > -4 || !ctl.includes(k))) { bad.push(`words against ${ctl.includes(k) ? 'a button' : 'a card'}: "${words(e)}" (${where(e)}) ${Math.max(dx, dy) < 0 ? 'over' : `${Math.round(Math.max(dx, dy))} px from`} "${words(k).slice(0, 40)}" (${where(k)}), under ${GAP} px`); break; }
     }
   }
+  // words over words: two lines of words from two layers of the screen that lie across each other, neither with a ground of
+  // its own to stand on (the camera's lesson and a notice on a phone held sideways, issue 270): the gap rule above sees a
+  // card or a button only. One report a pair; a word a script pins to the world is left out, as above
+  { const lines = [...shown].map(e => { const tr = textRect(e), L = tr && !pinned(e) && layerOf(e); return L ? { e, tr, L } : null; }).filter(Boolean), told = new Set();
+    for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+      const A = lines[i], B = lines[j]; if (A.L === B.L || A.L.contains(B.L) || B.L.contains(A.L) || underBar(A.e, B.e)) continue;
+      const ix = Math.min(A.tr.right, B.tr.right) - Math.max(A.tr.left, B.tr.left), iy = Math.min(A.tr.bottom, B.tr.bottom) - Math.max(A.tr.top, B.tr.top), k = `${A.L.id}|${B.L.id}`;
+      if (ix > 3 && iy > 3 && !told.has(k)) { told.add(k); bad.push(`words over words: "${words(A.e)}" (${where(A.e)}) across "${words(B.e)}" (${where(B.e)}) by ${Math.round(ix)}x${Math.round(iy)}`); }
+    } }
   // photo mode (issue 147): the frame is the photograph's. What the camera's controls paint over is held to a share of
   // the frame (a fifth on a desktop, a quarter on a phone with the lens's settings out, a sixteenth with them put
   // away), and none of it lies over the middle of the frame (the centre cell of the thirds), where the subject stands

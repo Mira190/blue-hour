@@ -428,10 +428,16 @@ window.OEHud = (function () {
   // (a talk is up: a notice waits until it closes, never over the face of whoever speaks: the walk's notice of the lift
   // up to SHIBUYA SKY lay over Taro's face as he spoke, tools/talk_face.js)
   const talkUp = () => { const st = $('#game-stage'); return !!st && st.classList.contains('talk-on'); };
+  // (and while the camera is up on a short screen, a phone held sideways: the frame has the screen's height and its words
+  // the edges, so a notice waits until the camera is lowered, unless it says how to do what is asked now (kind 'now': the
+  // story's how-to lines). Held: the audio guard's, the story's lines said in passing, a stir, the after lines. Issue 270)
+  const shortScreen = typeof matchMedia === 'function' ? matchMedia('(max-height: 520px) and (orientation: landscape)') : null;
+  const shootHold = kind => kind !== 'now' && !!shortScreen && shortScreen.matches && !!document.querySelector('#g-story-finder.on');
   const held = new Set();
   function toast(text, kind = '') {
-    if (talkUp()) {
-      if (!held.has(text)) { held.add(text); const t = setInterval(() => { if (talkUp()) return; clearInterval(t); held.delete(text); toast(text, kind); }, 400); }
+    const waits = () => talkUp() || shootHold(kind);
+    if (waits()) {
+      if (!held.has(text)) { held.add(text); const t = setInterval(() => { if (waits()) return; clearInterval(t); held.delete(text); toast(text, kind); }, 400); }
       return;
     }
     if (!oneAtATime()) return put(text, kind);
