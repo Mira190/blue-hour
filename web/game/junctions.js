@@ -573,14 +573,20 @@ window.OEJunctions = (function () {
       // taken away from its ways on there, and read before that, both lanes still had them. So Shibuya's 1470 let its cars
       // in from both lanes onto the 24 m to 1471, whose second lane ends: half of them came to 1471's line in a lane with no
       // way on and moved across, or stood, in a queue; 19 such ways in on the map, issue 306)
-      if (!b.j.ready) prepare(b.j);
-      if (b.j.making) return undefined; // (still being worked out, further up the stack: its lanes not final yet)
+      if (!b.j.ready && !b.j.inExits) prepare(b.j);
+      if (b.j.making || b.j.inExits) return undefined; // (still being worked out, further up the stack: its lanes not final yet)
       const ex = exits(b), on = new Set();
       for (const x of ex) { if (!x.lanes) return undefined; for (const ln of x.lanes) on.add(ln); } // (one still being worked out, round a loop: no answer yet, exits' landLater)
       return on.size === 1 ? on.values().next().value : null;
     }
+    // (its junction marked while an arm's exits are worked out: oneLaneOn neither prepares it nor reads it then, for an arm of
+    // it still has its exits without their lanes. Prepared from there the page failed to start, 'map' of undefined)
     function exits(a) {
       if (a.exits) return a.exits;
+      a.j.inExits = (a.j.inExits || 0) + 1;
+      try { return exitsOf(a); } finally { a.j.inExits--; }
+    }
+    function exitsOf(a) {
       const j = a.j, out = [], seen = new Map([[a.node, null]]), queue = [a.node];
       while (queue.length) {
         const k = queue.shift();
@@ -1604,7 +1610,7 @@ window.OEJunctions = (function () {
     function build(world, { style = {}, ground = null, eye = null, clear = null } = {}) {
       // (a follower's side roads with a turn into their scramble and one away: an arrow lantern for the turn away, which
       // goes in the walk while the turn into it is held, light. The arrow points that turn's way)
-      for (const j of J) if (j.sig && j.lead) for (const a of j.arms) if (a.in && a.phase !== j.leadPh && intoLead(a)) {
+      for (const j of J) if (j.sig && j.lead && (prepare(j), true)) for (const a of j.arms) if (a.in && a.phase !== j.leadPh && intoLead(a)) {
         const away = exits(a).find(e => e.m !== j.leadIn);
         a.arrowK = away ? (Math.abs(away.turn) < 0.45 ? 1 : away.turn > 0 ? 2 : 0) : null;
       }
