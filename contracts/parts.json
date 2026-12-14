@@ -569,7 +569,8 @@
      "walkable"
     ],
     "OEVisitors": [
-     "create"
+     "create",
+     "openAt"
     ]
    },
    "asks_of_game": {
