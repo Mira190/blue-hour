@@ -913,6 +913,22 @@
   "expect": "FAIL 801 3>2, its count across lost"
  },
  {
+  "name": "roads.pole_lanes",
+  "check": "roads",
+  "why": "signal poles and walk posts kept clear of the roads at the data's own heights, not the traffic's: where the survey has a road 6 m above the street, two walk posts by line 2070 stood 2.3 and 5.5 m into its lanes (the free game's check, issue 328)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "clear: (x, y, z, r) => laneRoads.kerbside(x, y, z, r, 6, true) });",
+    "new": "clear: (x, y, z, r) => roadsNow.kerbside(x, y, z, r, 6, true) });"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/pole_lanes.js shibuya",
+  "expect": "walk -568.6,-2011.6"
+ },
+ {
   "name": "roads.box_full",
   "check": "roads",
   "why": "no room asked of a way out at the stop line: cars let into 800's box with the 7.6 m before 803's red full stand in it, the gridlock family (box_full, December 2026)",
