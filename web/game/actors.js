@@ -691,6 +691,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
   }
   const umbGap = (p, x, y, o, u, room) => Math.hypot(o.x + (o.umbR > 0 ? o.ucx : 0) - x - (p.umbR > 0 ? p.ucx : 0), o.y + (o.umbR > 0 ? o.ucy : 0) - y - (p.umbR > 0 ? p.ucy : 0)) - u + room;
   const HOT_MIN = 45;  // how near the player a walker may be put where the crowd gathers (m: lost in the crowd there)
+  // A kerb's crowd's first step on the green (docs/STORY.md, "The Scramble's green as a set piece"): its own reaction,
+  // 0.2 to 0.6 s, and one walker in eight on a phone, looking up 1.5 to 4 s late (a mean start-up of 1.55 s with a long
+  // tail, FHWA/TX-1296-2F; NYC DOT's one in eight distracted); each metre back from the kerb a second later, as a start
+  // travels back through a packed crowd at about 1 m/s (Bain and Bartolo, Science 2019)
+  const REACT = () => 0.2 + rnd() * 0.4 + (rnd() < 0.125 ? 1.5 + rnd() * 2.5 : 0), WAVE_S = 1.0;
   const SCR_HW = 3.4;  // the half-width of a scramble's crosswalk the crowd spreads across (m: Shibuya's are about 8 m wide)
   // a number from 0 to 1 for walker i's trait k, the same on every visit and drawing nothing from rnd
   const h01 = (i, k) => { let x = (Math.imul(i + 1, 374761393) + Math.imul(k, 668265263)) >>> 0; x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0; return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
@@ -1482,7 +1487,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return spotAt(g, q.spread, 0.7 + rnd() * 1.6, out, road); // (no room left behind that kerb: in among them)
     }
     function toGate(q, g) { // to wait at gate g
-      q.g = g; count(q, g); q.ph = 'stroll'; q.lst = false; q.react = 0.2 + rnd() * 2.2;
+      q.g = g; count(q, g); q.ph = 'stroll'; q.lst = false; q.react = REACT();
       const T = q.T || (q.T = {}), road = q.pz && q.pz.road;
       if (slotAt(g, q, T, road, false)) return true;
       // (no room left behind that kerb, a narrow corner's pavement between a wall and the road: a kerb of that corner
@@ -1702,7 +1707,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     function mateIn(q, L) { // mate q joins its leader L's crowd at a scramble, as L is there
       release(q);
       q.pz = L.pz; q.state = 'scr'; q.mode = 'ground'; q.kerbNext = null; q.kerbBack = false; q.stop = null; q.stopFace = null; q.pause = 0;
-      q.g = L.g; q.T = q.T || {}; q.lst = false; q.lface = null; q.react = 0.2 + rnd() * 2.2; q.lt = 25 + rnd() * 70; // (and its own reaction and while, should it be left alone there)
+      q.g = L.g; q.T = q.T || {}; q.lst = false; q.lface = null; q.react = REACT(); q.lt = 25 + rnd() * 70; // (and its own reaction and while, should it be left alone there)
       q.ph = L.ph === 'cross' ? 'cross' : L.ph === 'linger' ? 'linger' : 'stroll';
       if (q.ph === 'stroll' && L.g) count(q, L.g);
       mateSpot(L, q, q.T); q.lTx = L.T.x; q.lTy = L.T.y; q.lph = L.ph;
@@ -1952,14 +1957,14 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           const depth = Math.max(0, (q.x - g.x) * g.ox + (q.y - g.y) * g.oy - 0.8);
           // (each heading for the far kerb across from where it stands along this one, in the stripes' half-widths, a little
           // to its left: aimed by a number drawn for it, the whole kerb's crowd funnelled into a lane 5 m wide and crossed
-          // as a column three people a square metre dense, issue 56; and each row at the back half a second a metre later)
+          // as a column three people a square metre dense, issue 56; and each row at the back a second a metre later, WAVE_S)
           const lat = Math.max(-1.35, Math.min(1.35, ((q.x - g.x) * -g.oy + (q.y - g.y) * g.ox) / SCR_HW));
-          if ((q.react -= dt) <= -0.5 * depth && (q.react < -4 || !aheadWaits(i, q, g))) { q.ph = 'cross'; spotAt(g.partner, -(lat * 0.8 - 0.3) + (rnd() - 0.5) * 0.4, 0.6 + rnd() * 1.4, q.T, pz.road); uncount(q); }
+          if ((q.react -= dt) <= -WAVE_S * depth && (q.react < -4 - WAVE_S * depth || !aheadWaits(i, q, g))) { q.ph = 'cross'; spotAt(g.partner, -(lat * 0.8 - 0.3) + (rnd() - 0.5) * 0.4, 0.6 + rnd() * 1.4, q.T, pz.road); uncount(q); }
         }
       }
       else if (q.ph === 'cross' && !(q.lead >= 0)) { // (still behind the kerb as the walk ends, or with too little of it left: back to wait)
         const P2 = g.partner, ex = P2.x - g.x, ey = P2.y - g.y, t = ((q.x - g.x) * ex + (q.y - g.y) * ey) / (ex * ex + ey * ey);
-        if (t < 0.03 && (!pz.walk() || pz.left() < g.len / (xSpeed(q) * 0.85))) { q.ph = 'wait'; count(q, g); slotAt(g, q, q.T, pz.road); q.react = 0.2 + rnd() * 2.2; }
+        if (t < 0.03 && (!pz.walk() || pz.left() < g.len / (xSpeed(q) * 0.85))) { q.ph = 'wait'; count(q, g); slotAt(g, q, q.T, pz.road); q.react = REACT(); }
       }
       // (its place to wait or stand about now on one of those not of the crowd, who came and stood there: another, issue 65)
       if (K.length && q.g && (q.ph === 'wait' || q.ph === 'stroll' || q.ph === 'linger') && (frame + i) % 15 === 0 && keepRoom(q.T.x, q.T.y, SLOT) < SLOT - 0.2) {
