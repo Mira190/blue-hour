@@ -86,15 +86,24 @@ const RATE = +(process.env.RATE || 4), LIMIT = +(process.env.LIMIT || 90);
     const lift = (G.lifts || []).find(l => l.id === H.lift);
     if (!H.lift || !lift) fail(`SHIBUYA SKY's hours name no lift of game.lifts (${H.lift}): a player rides up to an empty deck out of its hours`);
     else {
+      // (stood at the stop and the world run on until its prompt comes, up to 120 s of the world: SKY GATE's hall is a level
+      // fetched as you come to it, and asked at once a runner's phone had nothing to say there, the train's mem, issue 327.
+      // Nothing by then: why, in the page's own terms)
       const offer = async t => p.evaluate(async ([min, at]) => {
         const g = window.__game, c = g.clock; g.setClock(c.y, c.m, c.d, min);
-        Object.assign(g.player, { x: at[0], y: at[1], z: at[2], speed: 0, vz: 0 }); g.advance(0.1); g.frame(0.05);
-        const a = g.currentAction(); return a ? { key: a.key || '', text: a.text || '', act: !!a.act } : null;
+        let a = null;
+        for (let i = 0; i < 600 && !(a && a.text); i++) {
+          Object.assign(g.player, { x: at[0], y: at[1], z: at[2], speed: 0, vz: 0 }); g.advance(0.2); g.frame(0.05);
+          a = g.currentAction(); if (i % 10 === 9) await new Promise(r => setTimeout(r, 0));
+        }
+        if (a && a.text) return { key: a.key || '', text: a.text || '', act: !!a.act };
+        const h = g.hero && g.hero(), lv = h && h.state ? h.state().map(q => `${q.id}:${q.state}`).join(' ') : '?';
+        return { key: '', text: '', act: false, why: `dialogue ${!!(g.dlg && g.dlg.open)}, a sheet ${!!(g.uiOpen && g.uiOpen())}, cine ${!!(g.cine && g.cine.active)}, tour ${!!(window.OEOnboard && OEOnboard.active())}; you ${g.player.mode} at ${g.player.x.toFixed(1)},${g.player.y.toFixed(1)},${g.player.z.toFixed(1)}, the stop ${at.map(v => v.toFixed(1)).join(',')}; levels ${lv}` };
       }, [t, lift.stops[0].at]);
       const shutA = await offer(shut(H.last || H.close, 5)), openA = await offer(19 * 60 + 30);
-      if (!shutA || shutA.act || !shutA.text.includes(H.open)) fail(`after the last entry (${H.last || H.close}) SKY's lift at the street ${shutA ? (shutA.act ? `offers "${shutA.text}"` : `says "${shutA.text}", not when it opens`) : 'says nothing'}`);
+      if (!shutA || shutA.act || !shutA.text.includes(H.open)) fail(`after the last entry (${H.last || H.close}) SKY's lift at the street ${shutA && shutA.text ? (shutA.act ? `offers "${shutA.text}"` : `says "${shutA.text}", not when it opens`) : `says nothing (${shutA && shutA.why})`}`);
       else ok(`after the last entry, its lift says "${shutA.text}"`);
-      if (!openA || !openA.act) fail(`at 19:30 SKY's lift at the street offers no ride up (${openA ? openA.text : 'nothing'})`); else ok(`at 19:30 its lift offers "${openA.text}"`);
+      if (!openA || !openA.act) fail(`at 19:30 SKY's lift at the street offers no ride up (${openA && openA.text ? openA.text : `nothing: ${openA && openA.why}`})`); else ok(`at 19:30 its lift offers "${openA.text}"`);
     }
   }
   if (shown.length < want) {
