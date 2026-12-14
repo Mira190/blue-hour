@@ -16,6 +16,7 @@
 window.OEGreenSet = (function () {
   const NEAR_M = 45;   // (m from the Scramble's middle: within its kerbs and the pavement round them)
   const RIDE_S = 3.5;  // (s of the ride)
+  const HAND_S = 1.6;  // (s over which the chase view is eased back: the lens comes some 16 m, from out on the crossing)
   const FOV = 17;      // (degrees: a long lens, about 75 mm on a full frame's height)
   const AHEAD_M = 12, SIDE_M = 2.2, LOW_M = 1.0; // (where the lens stands from you: out on the crossing ahead, a little
   // to one side, and how high: you in front, the kerb's crowd behind you stacked by the long lens into one body)
@@ -29,7 +30,7 @@ window.OEGreenSet = (function () {
     const say = (what, extra) => { log.push(Object.assign({ what, t: performance.now() }, extra || {})); if (log.length > 40) log.shift(); };
     function stop(why) {
       if (st === 'breath') { o.breath(false); o.hush(false); }
-      if (ride) { ride = null; o.handBack(0.8); say('ride end', { why }); }
+      if (ride) { ride = null; o.handBack(HAND_S); say('ride end', { why }); }
       st = 'idle';
     }
     function tick(dt) {
@@ -78,7 +79,7 @@ window.OEGreenSet = (function () {
       if (o.clear(q.pos, [o.player.x, o.player.y, o.player.z + 1.2]) < 0.9) { stop('the view shut'); return null; }
       return { pos: q.pos, look: q.look, fov: FOV };
     }
-    return { tick, shot, stop, log, scramble: () => o.scramble(), get state() { return ride ? 'ride' : st; }, get done() { return done; } };
+    return { tick, shot, stop, log, scramble: () => o.scramble(), get state() { return ride ? 'ride' : st; }, get rideT() { return ride ? ride.t : -1; }, get done() { return done; } };
   }
   return { create, NEAR_M, RIDE_S };
 })();

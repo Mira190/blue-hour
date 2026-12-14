@@ -4,7 +4,7 @@
 // breath, the green, the ride and the chase view given back, and every frame's camera recorded. Fails unless:
 //   - the held breath comes as the change to the walk begins, the goal line stepped back (under half its light);
 //   - the green comes, and with you standing at the kerb the ride follows: a long lens (under 25 degrees);
-//   - the ride gives the chase view back without a cut: no frame's camera more than CUT_M from the last's after it;
+//   - the ride gives the chase view back without a cut: no frame's step more than CUT of the camera's whole way back;
 //   - the goal line is back (over 0.9) once the ride is over;
 //   - and a second walk in the same frame is not staged again.
 //   JOB_LIGHT=1 tools/job.sh run serve -- python3 -m http.server 8800 --directory web
@@ -12,7 +12,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [,, out = '/tmp/green-play', size = '1440x900'] = process.argv;
-const CUT_M = 2.5;
+const CUT = 0.3; // (a cut covers the whole of the camera's way back in one frame: no frame more than this share of it)
 (async () => {
   const [w, h] = size.split('x').map(Number), phone = w < 500;
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
@@ -48,16 +48,16 @@ const CUT_M = 2.5;
   if (q) { await snap('2-green'); console.log(`the green: ${q.log.join(' · ')}`); }
   q = await until(q => q.s === 'ride' || q.log.some(l => l.startsWith('no ride')), 120000, 'the ride');
   if (q && q.s === 'ride') {
-    await p.waitForTimeout(phone ? 2500 : 1800); await snap('3-ride');
+    await p.waitForFunction(() => window.__game.greenSet.rideT > 2.4 || window.__game.greenSet.state !== 'ride', null, { timeout: 600000, polling: 100 }); await snap('3-ride'); // (2.4 s into it: the wave under way)
     const f = await p.evaluate(() => window.__game.camera.fov); console.log(`the ride: a lens of ${f.toFixed(1)} degrees`);
     if (!(f < 25)) fail(`the ride's lens is ${f.toFixed(1)} degrees, not a long one`);
   } else if (q) fail(`no ride, standing at the kerb: ${q.log.join(' · ')}`);
   q = await until(q => q.s !== 'ride', 600000, 'the chase view given back');
   await p.waitForFunction(() => { const a = window.__gp; let n = 0; for (let i = a.length - 1; i >= 0 && a[i].s !== 'ride'; i--) n++; return n >= 40; }, null, { timeout: 600000, polling: 500 }); await snap('4-back'); // (40 frames on: the blend over)
   // the frames after the ride: the camera's largest step from one frame to the next
-  const R = await p.evaluate(() => { const a = window.__gp; let i = a.length - 1; while (i > 0 && a[i].s !== 'ride') i--; const after = a.slice(i + 1); let jump = 0, at = -1; for (let k = 0; k < after.length; k++) { const b = k ? after[k - 1] : a[i]; const d = Math.hypot(after[k].x - b.x, after[k].y - b.y, after[k].z - b.z); if (d > jump) { jump = d; at = k; } } return { n: after.length, jump, at, goal: after.length ? after[after.length - 1].goal : -1, rides: a.filter(e => e.s === 'ride').length }; });
-  console.log(`given back: ${R.n} frames after the ride's ${R.rides}, the largest step ${R.jump.toFixed(2)} m (frame ${R.at}); the goal at ${R.goal.toFixed(2)}`);
-  if (R.jump > CUT_M) fail(`the chase view came back by a cut: the camera stepped ${R.jump.toFixed(2)} m in one frame`);
+  const R = await p.evaluate(() => { const a = window.__gp; let i = a.length - 1; while (i > 0 && a[i].s !== 'ride') i--; const after = a.slice(i + 1); let jump = 0, at = -1; for (let k = 0; k < after.length; k++) { const b = k ? after[k - 1] : a[i]; const d = Math.hypot(after[k].x - b.x, after[k].y - b.y, after[k].z - b.z); if (d > jump) { jump = d; at = k; } } const e = after[after.length - 1] || a[i], way = Math.hypot(e.x - a[i].x, e.y - a[i].y, e.z - a[i].z); return { n: after.length, jump, at, way, goal: after.length ? after[after.length - 1].goal : -1, rides: a.filter(e => e.s === 'ride').length }; });
+  console.log(`given back: ${R.n} frames after the ride's ${R.rides}, the largest step ${R.jump.toFixed(2)} m (frame ${R.at}) of a way back of ${R.way.toFixed(1)} m; the goal at ${R.goal.toFixed(2)}`);
+  if (R.jump > CUT * R.way && R.jump > 1) fail(`the chase view came back by a cut: the camera stepped ${R.jump.toFixed(2)} m of ${R.way.toFixed(1)} in one frame`);
   if (!(R.goal > 0.9)) fail(`after the ride the goal line stands at ${R.goal.toFixed(2)}`);
   // once a frame: the next walk is the street's
   const before = (await S()).log.filter(l => l === 'breath').length;
