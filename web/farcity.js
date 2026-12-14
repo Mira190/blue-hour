@@ -21,13 +21,16 @@ window.OEFarCity = (function () {
 
   // small: the low tier, which draws only the faces over PHONE_MIN_H: it loads farcity_tall.bin, the same records up to
   // the first under that height (pipeline/far_city.py), an eighth of the whole since the near band
-  async function load(DATA, ASSETS, small = false) {
+  // band: on the low tier, a phone's share of the city past its district (pipeline/district.py cut_band, d/band.bin: the
+  // blocks it cuts and the far band's under the towers, as boxes merged on a grid; issue 319), drawn with the towers
+  async function load(DATA, ASSETS, small = false, band = null) {
     try {
-      const [bin, meta, cards] = await Promise.all([
+      const [bin, meta, cards, bandBin] = await Promise.all([
         fetch(DATA + (small ? 'farcity_tall.bin' : 'farcity.bin')).then(r => (r.ok ? r.arrayBuffer() : null)),
         fetch(DATA + 'farcity.json').then(r => (r.ok ? r.json() : null)),
-        fetch(ASSETS + 'far/far.json').then(r => (r.ok ? r.json() : null), () => null)]);
-      return bin && meta ? { bin, meta, cards } : null;
+        fetch(ASSETS + 'far/far.json').then(r => (r.ok ? r.json() : null), () => null),
+        small && band ? fetch(band).then(r => (r.ok ? r.arrayBuffer() : null), () => null) : null]);
+      return bin && meta ? { bin, meta, cards, band: bandBin } : null;
     } catch (e) { return null; }
   }
 
@@ -48,6 +51,13 @@ window.OEFarCity = (function () {
   }
 
   const FACADE = `
+// the map's own lamps (buildings.js lampC, at the city's country: Japan's homes, coolHomes 0.55) and the light a lit window
+// sends (buildings.js: a run of rooms under a pixel, (0.34 + 0.3 rnd) * unitB 0.56 * litGain 1.6, 0.44 at its mean)
+#define FC_COOL vec3(0.8, 0.9, 1.0)
+#define FC_WHITE vec3(1.0, 0.84, 0.62)
+#define FC_WARM vec3(1.0, 0.62, 0.32)
+#define FC_COOL_HOMES 0.55
+#define FC_LEVEL 0.38
 uniform float uFcNight, uFcHour;
 varying vec4 vFc;   // along the walls (m; < 0 on a roof), over the ground (m), the building's seed (0..1), its height
 float fcH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -78,7 +88,8 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFc = vec4(aFc.x, aFc.y, aFc.z * 0.001, aFc.w);');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${FACADE}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
-  float fcRoof = step(vFc.x, -0.5), fcS = vFc.z, fcSt = 3.9 + 0.6 * fract(fcS * 7.0);   // a storey's height
+  // (a phone's band, d/band.bin, comes with its seed past 1: issue 319)
+  float fcRoof = step(vFc.x, -0.5), fcPhone = step(0.9995, vFc.z), fcS = fract(vFc.z), fcSt = 3.9 + 0.6 * fract(fcS * 7.0);   // a storey's height
   float fcQ = vFc.y / fcSt, fcW = max(fwidth(fcQ), 1e-4), fcFar = smoothstep(0.35, 0.9, fcW);
   // what the facade is made of: glass in most towers, stone or tile in some, each its own tone
   vec3 fcGlass = mix(vec3(0.22, 0.28, 0.33), vec3(0.3, 0.33, 0.35), fract(fcS * 3.1));
@@ -99,41 +110,58 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
     float evening = smoothstep(16.5, 19.0, hr) * (1.0 - smoothstep(22.5, 24.5, hr)) + (1.0 - smoothstep(0.0, 1.5, hr)) * 0.5;
     float occ0 = fcT < 0.8 ? 0.05 + 0.55 * staff + 0.22 * late : 0.05 + 0.4 * evening;
     float occ = clamp(occ0 * (0.3 + 1.4 * fract(fcS * 13.7)), 0.0, 0.9);
+    // a phone's band (d/band.bin: the low city past its district, issue 319) is Tokyo's low-rise, flats over shops more
+    // than offices: its rooms fill through the evening, 0.3 to 0.7 of them lit at nine, each box its own share. Lit as the
+    // far band's dim dots, it laid a dark field over the lit street grid it stands on, darker than the plain it replaced
+    occ = mix(occ, clamp(max(occ, (0.1 + 0.4 * evening) * (0.6 + 0.8 * fract(fcS * 13.7))), 0.0, 0.85), fcPhone);
     float fl = floor(fcQ), run = floor(max(vFc.x, 0.0) / 9.0);
     float lit = step(mix(fcH(vec2(fl, fcS * 97.0)), fcH(vec2(run, fl + fcS * 31.0)), 0.6), occ);   // by the run along a floor
-    // a storey under a pixel: floors lit together in groups of a pixel or more (a power of two of storeys, so a group
-    // keeps its floors as the camera nears), each group lit at the building's share. A tower at night from kilometres
-    // off is bands of lit and dark floors, not one even tone: with the share's mean on every pixel each far tower was a
-    // pale flat block (issue 281)
+    // a storey under about two pixels: the face is a body lit to its share, banded by floor and by nothing else. It was
+    // lit in cells, floors and runs grouped to a pixel or more and each cell lit or dark at random, and every far tower
+    // read as the same grey-blue checkerboard of pixel squares (issue 281's review, December 2026): variation the eye
+    // cannot explain. A photograph of the skyline at night from SHIBUYA SKY has its towers as soft lit bodies with fine
+    // horizontal bands, each tower to its own share and in its own light. So: floors in groups of a pixel or more (a
+    // power of two of storeys, so a group keeps its floors as the camera nears), each group at its own lit share, drawn
+    // round the building's within 0.78 to 1.22 of it (neighbours within 1.6 to 1), the same the whole way along the floor,
+    // and one group in sixteen near empty. A floor far off is a mix of lit and dark rooms, a mid-tone: each group wholly
+    // lit or wholly dark read as a black-and-white barcode, worst on a phone's nearest tower; each at the bare mean, as
+    // one dim slab. The cells come back
+    // as a storey nears two pixels, where they are read as windows
     float fcG = exp2(max(0.0, ceil(log2(fcW * 1.25)))), fcGq = floor(fcQ / fcG);
-    // (and the runs along a floor in groups of a pixel or more too, or a run under a pixel lit at random sparkled as the
-    // camera moved)
-    float fcRw = max(fwidth(max(vFc.x, 0.0) / 9.0), 1e-4), fcRG = exp2(max(0.0, ceil(log2(fcRw * 1.25)))), fcRq = floor(floor(max(vFc.x, 0.0) / 9.0) / fcRG);
-    float litG = step(fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0 + fcRq * 0.13 + fcRG)), occ);
-    // the near band's blocks (pipeline/far_city.py: the city of ten- to forty-metre blocks just past the frame) are not
-    // the skyline's towers: from a height at dusk they are dark masses going into the haze with their lit windows the
-    // thing read, a few warm dots, fewer the further off, as the map's own far rooms are. Their whole share lit and
-    // spread under a pixel, the band was a flat grey-white sheet brighter than the lit city in front of it (the walk's
-    // review, December 2026). So a low block's groups under a pixel are lit only as dots, a share that falls with the
-    // distance, dimmer and warmer than a tower's
     float fcLow = 1.0 - smoothstep(45.0, 90.0, vFc.w), fcDep = gl_FragCoord.z / gl_FragCoord.w;
-    float fcDot = step(fcH(vec2(fcGq * 3.17 + fcRq * 1.71, fcS * 19.0 + fcG)), mix(0.45, 0.1, smoothstep(2000.0, 9000.0, fcDep)));
-    litG *= mix(1.0, fcDot, fcLow);
-    lit = mix(lit, litG, smoothstep(0.6, 1.4, fcW));
+    // the near band's blocks (pipeline/far_city.py: ten- to forty-metre blocks just past the frame) are not the skyline's
+    // towers: from a height they are dark masses going into the haze, their lit rooms a few, fewer the further off,
+    // dimmer and warmer than a tower's (the walk's review, December 2026: the whole share lit made the band a flat
+    // grey-white sheet brighter than the lit city in front of it). Their share is the rooms', falling with the distance
+    float fcShare = occ * mix(1.0, mix(0.45, 0.1, smoothstep(2000.0, 9000.0, fcDep)), fcLow * (1.0 - fcPhone));
+    float litB = min(1.0, fcShare * (0.78 + 0.44 * fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0)))) * mix(1.0, 0.3, step(fcH(vec2(fcGq * 2.71 + fcG, fcS * 43.0)), 0.0625));
+    lit = mix(lit, litB, smoothstep(0.3, 0.55, fcW));
+    // a tower's crown lit, as half of the skyline's are (a lit band over its top floors, or a lantern): the top six metres
+    // of a tower of 120 m and over, in its own light, a little brighter than its floors
+    lit = max(lit, clamp(fcShare * 1.8 + 0.1, 0.3, 0.6) * step(120.0, vFc.w) * step(0.5, fract(fcS * 23.7)) * step(vFc.w - 6.0, vFc.y));
     float win = mix(fcP(fcQ, 0.3, 0.85, fcW), 0.55, fcFar);
     // in more than one light, as a skyline is (issue 125: from SKY's roof every far tower was one cool white): by the
     // building, offices under cool white with a touch of the tubes' green or a neutral white, a tower of flats or a
     // hotel warm; and a floor in five of an office in its tenant's own warmer light
     float fcTf = fcH(vec2(fl * 3.0 + 1.0, fcS * 53.0));
-    vec3 lamp = fcT < 0.42 ? vec3(0.84, 0.95, 1.0) : fcT < 0.68 ? vec3(1.0, 0.95, 0.86) : fcT < 0.8 ? vec3(0.9, 1.0, 0.93) : vec3(1.0, 0.8, 0.56);
-    lamp = mix(lamp, vec3(1.0, 0.84, 0.62), step(0.8, fcTf) * step(fcT, 0.8) * (1.0 - smoothstep(0.6, 1.4, fcW)));
-    lamp = mix(lamp, vec3(1.0, 0.8, 0.55), 0.55 * fcLow) * mix(1.0, 0.7, fcLow);
+    // the map's own lamps (buildings.js lampC: coolC, whiteC, warmC, and its shares for a run of rooms under a pixel): an
+    // office under cool tubes three times in four, else white; a home, a hotel or the low city's rooms (the band's blocks,
+    // a phone's band) under cool lamps in FC_COOL_HOMES of them, white in a fifth, else warm. The far city had a palette of
+    // its own, paler and cooler than the near city's, and at night its towers read as cool grey boxes beside the warm city
+    // in front of them (the owner's sheet, December 2026; tools/far_band.py holds the two the same)
+    float fcTh = fract(fcS * 29.0), fcHome = max(step(0.8, fcT), step(0.5, fcLow));
+    vec3 lamp = mix(fcTh < 0.75 ? FC_COOL : FC_WHITE, fcTh < FC_COOL_HOMES ? FC_COOL : fcTh < FC_COOL_HOMES + 0.2 ? FC_WHITE : FC_WARM, fcHome);
+    lamp = mix(lamp, FC_WHITE, step(0.8, fcTf) * (1.0 - fcHome) * (1.0 - smoothstep(0.6, 1.4, fcW)));   // (an office's floor in five, its tenant's own warmer light)
+    lamp *= mix(1.0, 0.7, fcLow * (1.0 - fcPhone));
     // a lit storey reads as a line of light while it is a pixel or more, and once under a pixel as its mean: the same
     // light, spread over the facade's pixels, as the near buildings' far rooms are (buildings.js: 0.88 of the share lit,
     // nothing taken off). It was cut to 0.3 there, so that a tower would not read as a pale grey block; but a pixel's
     // light is the light of what is in it, and the cut made every tower past a few kilometres a dark box over a lit
     // plain, where a photograph of Tokyo at night has its towers the brightest things on the horizon (issue 281)
-    totalEmissiveRadiance += lamp * lit * win * (1.0 - fcRoof) * uFcNight * 0.38;   // (the map's own lit rooms' level)
+    totalEmissiveRadiance += lamp * lit * win * (1.0 - fcRoof) * uFcNight * FC_LEVEL;   // (the map's own lit rooms' level)
+    // and the band's ground floors: the shop fronts and the street's own light on the walls over the pavement, warm, which
+    // the boxes now stand over (the lit grid of the plain they replaced; a low-rise street at night is lit from its foot)
+    totalEmissiveRadiance += vec3(1.0, 0.72, 0.42) * fcPhone * (1.0 - fcRoof) * uFcNight * 0.5 * (1.0 - smoothstep(1.0, 4.5, vFc.y));
   }`);
       nightHaze(sh, night);
     };
@@ -152,12 +180,15 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
       cx /= k; cy /= k;
       if (topsOnly) { if (r.h >= 60) tops.push([cx, cy, r.g + r.h]); continue; }
       const s = Math.floor(((Math.atan2(cy - centre[1], cx - centre[0]) / (2 * Math.PI) + 1) % 1) * SECT) % SECT, P = parts[s];
-      const seed = ((r.seed * 0.618034) % 1 + 1) % 1, z0 = r.g, z1 = r.g + r.h;
+      const seed = ((r.seed * 0.618034) % 1 + 1) % 1 + (r.seen !== undefined ? 1 : 0), z0 = r.g, z1 = r.g + r.h;   // (a phone's band: past 1)
       let along = 0;
       for (let j = 0; j < k; j++) {
         const ax = r.ring[2 * j], ay = r.ring[2 * j + 1], bx = r.ring[2 * ((j + 1) % k)], by = r.ring[2 * ((j + 1) % k) + 1];
         const L = Math.hypot(bx - ax, by - ay);
         if (L < 0.2) continue;
+        // (a wall the camera's whole area {x, y} stands behind is never seen: the ring runs anticlockwise, its outside
+        // to the right, (by - ay, ax - bx))
+        if (r.seen && [[0, 0], [1, 0], [0, 1], [1, 1]].every(([i, j]) => (r.seen.x[i] - ax) * (by - ay) + (r.seen.y[j] - ay) * (ax - bx) <= 0)) { along += L; continue; }
         const b = P.p.length / 3;
         // map (x, y, z) -> three.js (x, z, -y)
         P.p.push(ax, z0, -ay, bx, z0, -by, bx, z1, -by, ax, z1, -ay);
@@ -216,11 +247,14 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
   }
 
   // data: load()'s; opts: {U (world.js's uniforms: uNight, uHour), small (the low tier), ASSETS (the assets' base)}
-  function create(data, { U, small = false, ASSETS = 'assets/' } = {}) {
+  function create(data, { U, small = false, ASSETS = 'assets/', seen = null } = {}) {
     const THREE = window.THREE;
     const group = new THREE.Group();
     group.name = 'farcity';
     const recs = decode(data.bin, small ? PHONE_MIN_H : 0);
+    // (a phone's band: its boxes, with the towers; each wall the whole district stands behind left out, since a phone's
+    // camera never leaves its district: a box past its east edge never shows its east face. A third of the band's walls)
+    if (small && data.band) for (const r of decode(data.band, 0)) { r.seen = seen; recs.push(r); }
     const mat = material(U, THREE);
     const tints = {}, defs = Object.entries(data.cards || {}).filter(([id]) => data.meta.cards && data.meta.cards[id]);
     for (const [id] of defs) tints[id] = { r: { value: new THREE.Color(0, 0, 0) }, g: { value: new THREE.Color(0, 0, 0) }, b: { value: new THREE.Color(0, 0, 0) } };

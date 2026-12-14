@@ -29,7 +29,7 @@ window.OERegulars = (function () {
   const hm = s => { const m = /^(\d+):(\d+)$/.exec(s); return m ? (+m[1]) * 60 + (+m[2]) : 0; };
   // a number from the date and a name, the same all night: 0..n-1
   function draw(day, name, n) { let h = (day * 2654435761) >>> 0; for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619) >>> 0; h = (h ^ (h >>> 15)) >>> 0; return n > 0 ? h % n : 0; }
-  function create({ data, crowd, clock, day, rain, here, ground, redress = null }) {
+  function create({ data, crowd, clock, day, rain, here, ground, redress = null, foot = null }) {
     const cap = data.cap || 3;
     // the evening runs past midnight: a row's minute before `turn` (04:00) belongs to the night before
     const TURN = 240, night = m => (m < TURN ? m + 1440 : m);
@@ -55,6 +55,30 @@ window.OERegulars = (function () {
         if (len > 0.5 && left < need) { const f = 1 - left / need; return { x: a.at[0] + dx * f, y: a.at[1] + dy * f, face: null, to: b.at, pace: b.pace || 1 }; }
       }
       return { x: a.at[0], y: a.at[1], face, to: null, pace: 1 };
+    }
+    // (a straight way from (x, y) to the place on the pavement every half metre, and a minute's walk at most)
+    function walkable(x, y, pl) {
+      const d = Math.hypot(pl.x - x, pl.y - y);
+      if (!foot || d / WALK > 60) return false;
+      const n = Math.ceil(d / 0.5);
+      for (let i = 0; i <= n; i++) if (!foot(x + (pl.x - x) * i / n, y + (pl.y - y) * i / n)) return false;
+      return true;
+    }
+    // a place out of sight on the pavement round (pl.x, pl.y) that someone could walk in from: on ground at its level, not seen, and
+    // the straight way from it to the place on the pavement all along (foot: off the crowd's road and the drawn carriageway,
+    // ground to stand on, every half metre), the nearest such within a minute's walk; null if none
+    function entry(pl, z) {
+      if (!foot) return null;
+      let best = null, bd = Infinity;
+      for (const d of [12, 18, 25, 35, 45, 55]) {
+        if (d / WALK > 60 || d >= bd) break;
+        for (let k = 0; k < 16; k++) {
+          const a = k * Math.PI / 8, x = pl.x + Math.sin(a) * d, y = pl.y + Math.cos(a) * d, zz = ground(x, y);
+          if (zz == null || Math.abs(zz - z) > 1.5 || crowd.seen(x, y, zz)) continue;
+          if (walkable(x, y, pl) && d < bd) { bd = d; best = { x, y, z: zz }; }
+        }
+      }
+      return best;
     }
     let acc = 0, t = 0;
     function tick(dt) {
@@ -99,17 +123,35 @@ window.OERegulars = (function () {
         if (n >= cap) { // (all lent: one of them out of sight is given back for this one: one who comes `first` less, else the farthest, 25 m farther off than this one)
           let far = null, fd = dd + 25, fr = r.first;
           for (const o of people) if (o.p && !crowd.seen(o.p.x, o.p.y, o.p.z)) { const od = Math.hypot(o.p.x - me.x, o.p.y - me.y); if (o.first < fr || (o.first === fr && od > fd)) { far = o; fd = od; fr = o.first; } }
-          if (!far) return;
+          if (!far) { r.why = `all ${cap} lent, none out of sight to give back`; return; }
           give(far); n--;
         }
         const z = ground(pl.x, pl.y);
-        if (z == null || (dd < 60 && crowd.seen(pl.x, pl.y, z))) continue;
+        if (z == null) { r.why = 'no ground where the clock puts them'; continue; }
+        // (where the clock puts them in sight: lent where someone comes from instead, out of sight on the pavement round it, and
+        // walked in from there, straight and on the pavement all the way, within a minute's walk. Lent only out of sight, a
+        // busker in the open square never came to anyone who walked at him: in sight within 30 m always, and from further off
+        // the square in view, regulars_play)
         // (one of that body; in its own clothes if one is free, else given them: a body and its clothes are some forty to
         // a crowd, four or five walkers each, and all of them could be in sight at a kerb)
         const w = r.want, body = q => !w.cast || q.far === w.cast, h = pl.face ?? (pl.to ? Math.atan2(pl.to[0] - pl.x, pl.to[1] - pl.y) : 0);
-        const p = crowd.enlist(q => body(q) && (w.dress == null || q.dress === w.dress), pl.x, pl.y, z, h, r) || (redress && w.dress != null ? crowd.enlist(body, pl.x, pl.y, z, h, r) : null);
-        if (p && w.dress != null && p.dress !== w.dress) { const d0 = p.dress; if (!redress(p, w.dress)) { crowd.dismiss(p); continue; } p.dress0 = d0; }
-        if (p) { r.p = p; r.goal.x = pl.to ? pl.to[0] : pl.x; r.goal.y = pl.to ? pl.to[1] : pl.y; r.goal.face = pl.face; r.goal.pace = 0.9 * pl.pace; return; } // (one a turn)
+        let from = null, p = null;
+        if (crowd.seen(pl.x, pl.y, z)) {
+          // (else one of the crowd already walking within a minute's walk of the place, of that body and in those clothes,
+          // with a straight way to it on the pavement: taken where it is, and it turns off to its place. An open square
+          // seen from afar has no corner out of sight round it, regulars_play)
+          from = entry(pl, z);
+          if (!from) {
+            p = crowd.enlist(q => body(q) && (w.dress == null || q.dress === w.dress) && Math.abs(q.z - z) < 1.5 && walkable(q.x, q.y, pl), pl.x, pl.y, z, h, r, true);
+            if (!p) { r.why = 'where the clock puts them is in sight, with no way in from out of sight on the pavement and nobody of that body and those clothes walking within a minute of it'; continue; }
+            from = { x: p.x, y: p.y, z: p.z, walker: true };
+          }
+        }
+        const ax = from ? from.x : pl.x, ay = from ? from.y : pl.y, az = from ? from.z : z, ah = from ? Math.atan2(pl.x - from.x, pl.y - from.y) : h;
+        if (!p) p = crowd.enlist(q => body(q) && (w.dress == null || q.dress === w.dress), ax, ay, az, ah, r) || (redress && w.dress != null ? crowd.enlist(body, ax, ay, az, ah, r) : null);
+        if (!p) { r.why = `nobody of that body${w.dress != null ? ' and those clothes' : ''} free in the crowd`; continue; }
+        if (w.dress != null && p.dress !== w.dress) { const d0 = p.dress; if (!redress(p, w.dress)) { crowd.dismiss(p); r.why = 'its clothes could not be put on'; continue; } p.dress0 = d0; }
+        { r.why = null; r.p = p; r.goal.x = pl.to ? pl.to[0] : pl.x; r.goal.y = pl.to ? pl.to[1] : pl.y; r.goal.face = pl.face; r.goal.pace = from ? 1 : 0.9 * pl.pace; r.from = from; r.putSeen = !(from && from.walker) && crowd.seen(p.x, p.y, p.z); return; } // (one a turn; putSeen: for the checks, whether the camera saw where it was put)
       }
     }
     // given back to the crowd, in the clothes it had
@@ -118,7 +160,9 @@ window.OERegulars = (function () {
     const when = (id, wet) => { const r = people.find(q => q.id === id), d = day(); return r ? r.rows.filter(q => !q.if || (q.if === 'rain') === !!wet).map((q, i) => ({ t: q.t + (q.vary ? draw(d, q.seed || r.id + i, q.vary) : 0), off: q.off })) : []; };
     // (one of them sent to a place tonight: happen.js wakes the salaryman for his train)
     const send = (id, at, pace) => { const r = people.find(q => q.id === id); if (!r) return false; r.sent = { at, pace, d: day(), gone: false }; return true; };
-    return { tick, when, send, plan: (id, min, wet) => { const r = people.find(q => q.id === id); return r ? plan(r, min, !!wet, day()) : null; }, live: () => people.filter(r => r.p).map(r => ({ id: r.id, x: r.p.x, y: r.p.y, h: r.p.h, there: !!r.p.reg.there })), people, cap, IN, OUT };
+    // (why one in reach was not lent, the last time it was asked: for the checks)
+    const whyNot = id => { const r = people.find(q => q.id === id); return r ? r.why || null : null; };
+    return { tick, when, send, whyNot, plan: (id, min, wet) => { const r = people.find(q => q.id === id); return r ? plan(r, min, !!wet, day()) : null; }, live: () => people.filter(r => r.p).map(r => ({ id: r.id, x: r.p.x, y: r.p.y, z: r.p.z, h: r.p.h, there: !!r.p.reg.there, from: r.from || null, putSeen: !!r.putSeen })), people, cap, IN, OUT };
   }
   return { create };
 })();

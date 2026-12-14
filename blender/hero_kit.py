@@ -129,11 +129,37 @@ def fetch_texture(key, size="1K"):
 
 def tint_to(key, srgb):
     """The tint that brings a TEXTURES entry's mean colour to an sRGB colour (0-255): a grey ashlar made a
-    sandstone, a paving made lighter. It may pass 1: hero.js sets it as the material's colour factor."""
+    sandstone, a paving made lighter. It may pass 1: hero.js sets it as the material's colour factor.
+
+    A tint that scales one channel far from the others throws the picture's own colour noise up with it: a green lawn
+    brought to a grey was 2.7 / 2.1 / 8.1, and its blades read as pink, green and blue flecks (issue 326). So it is
+    refused where the tinted picture speckles (FLECK_MAX, tools/hero_albedo.py holds the built models to it too): take a
+    picture whose own colour is near the one wanted."""
     from PIL import Image
-    a = np.asarray(Image.open(fetch_texture(key)["Color"]).convert("RGB").resize((64, 64)), float) / 255.0
-    lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
-    return tuple(float(v) for v in np.round(lin(np.asarray(srgb, float) / 255.0) / lin(a).reshape(-1, 3).mean(0), 3))
+    im = Image.open(fetch_texture(key)["Color"]).convert("RGB")
+    a = np.asarray(im.resize((64, 64)), float) / 255.0
+    t = np.round(lin_srgb(np.asarray(srgb, float) / 255.0) / lin_srgb(a).reshape(-1, 3).mean(0), 3)
+    f = fleck(lin_srgb(np.asarray(im.resize((256, 256)), float) / 255.0), t)
+    if f > FLECK_MAX:
+        raise ValueError(f"tint_to({key!r}, {srgb}): the tint {tuple(float(v) for v in t)} speckles its picture ({f:.3f} of colour noise, "
+                         f"over {FLECK_MAX}): take a texture whose colour is near the one wanted (issue 326)")
+    return tuple(float(v) for v in t)
+
+
+FLECK_MAX = 0.06   # (the tinted pictures of the hero levels: 0.043 at most; the lawn brought to grey, 0.081)
+
+
+def lin_srgb(c):
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def fleck(lin_rgb, tint=(1, 1, 1)):
+    """A tinted picture's colour noise: each pixel's colour over its own luminance, its spread over the picture, weighted
+    as the eye weighs the channels. Tone (a joint, a shadow, grain) leaves it be; flecks of hue raise it."""
+    c = np.asarray(lin_rgb, float).reshape(-1, 3) * np.asarray(tint, float)
+    w = np.array([0.2126, 0.7152, 0.0722])
+    q = c / np.maximum(c @ w, 1e-4)[:, None]
+    return float(q.std(0) @ w)
 
 
 def unit(v):

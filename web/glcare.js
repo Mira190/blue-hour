@@ -192,6 +192,37 @@ body > .gl-note { position: fixed; }
       guard.__spare = true;
       gl[del] = guard;
     }
+    // (and a fence made before the loss and still waited on after it, a sync the context does not know: asked of the restored
+    // context it is refused, INVALID_OPERATION, and the game's watch took it for a fault, the late frames' fence in
+    // game.js glEarly, December 2026. What it fenced went with the old context: it reads as done)
+    if (typeof P.isSync === 'function') {
+      const done = { getSyncParameter: (gl, o, pname) => (pname === gl.SYNC_STATUS ? gl.SIGNALED : pname === gl.OBJECT_TYPE ? gl.SYNC_FENCE : pname === gl.SYNC_CONDITION ? gl.SYNC_GPU_COMMANDS_COMPLETE : 0),
+        clientWaitSync: gl => gl.ALREADY_SIGNALED, waitSync: () => undefined };
+      for (const [fn, as] of Object.entries(done)) {
+        if (typeof P[fn] !== 'function') continue;
+        const guard = function (o, ...a) { if (this.__restored && o && !P.isSync.call(this, o)) return as(this, o, ...a); return P[fn].call(this, o, ...a); };
+        guard.__spare = true;
+        gl[fn] = guard;
+      }
+    }
+    // (and a program or shader made before the loss, asked anything: three.js makes its programs again on the restored
+    // context, and an old one still held (world.js's queue of draws waiting for their programs, its reads of a program's
+    // uniforms) was refused, INVALID_VALUE or INVALID_OPERATION: asked whether it has finished compiling (a phone, here)
+    // and whether it linked (a runner's GPU, hud-writes' mem). A dead one answers as one done with: compiled, linked,
+    // nothing in it, no log, no location; tools/restore_watch.js)
+    const STATUS = new Set([0x91B1, 0x8B82, 0x8B81, 0x8B83]); // (COMPLETION_STATUS, LINK_STATUS, COMPILE_STATUS, VALIDATE_STATUS)
+    const COUNT = new Set([0x8B86, 0x8B89, 0x8B85, 0x8C83, 0x8A36]); // (ACTIVE_UNIFORMS, ACTIVE_ATTRIBUTES, ATTACHED_SHADERS, TRANSFORM_FEEDBACK_VARYINGS, ACTIVE_UNIFORM_BLOCKS)
+    const deadAnswer = { getProgramParameter: (o, p) => (STATUS.has(p) ? true : COUNT.has(p) ? 0 : null), getShaderParameter: (o, p) => (STATUS.has(p) ? true : null),
+      getProgramInfoLog: () => '', getShaderInfoLog: () => '', getShaderSource: () => '', getUniformLocation: () => null, getAttribLocation: () => -1,
+      getActiveUniform: () => null, getActiveAttrib: () => null, getUniformBlockIndex: () => 0xFFFFFFFF, getActiveUniforms: () => [] };
+    for (const [fn, as] of Object.entries(deadAnswer)) {
+      if (typeof P[fn] !== 'function') continue;
+      const is = /Shader/.test(fn) ? 'isShader' : 'isProgram';
+      if (typeof P[is] !== 'function') continue;
+      const guard = function (o, ...a) { if (this.__restored && o && !P[is].call(this, o)) return as(o, ...a); return P[fn].call(this, o, ...a); };
+      guard.__spare = true;
+      gl[fn] = guard;
+    }
   }
   function reloadOnLoss(renderer, host) {
     const note = noteIn(host), base = renderer.onDeviceLost;
@@ -242,6 +273,43 @@ body > .gl-note { position: fixed; }
       stop() { for (const [k, own] of names) { if (own) gl[k] = own; else delete gl[k]; } return [...seen.values()]; },
     };
   }
+
+  // ---------------------------------------------------------------- a picture let go once it is sent
+  // On a phone the page lets go of a texture's picture once the GPU has it (a canvas shrunk, a mask's bytes dropped):
+  // its memory is the GPU's alone from then on. A lost context takes the GPU's copy with it, and three.js sends each
+  // texture again from its picture, which is gone: a canvas of 0 x 0 is refused (INVALID_VALUE: the roofs' photo, issue
+  // 328 item 16), one of 1 x 1 or a mask with no bytes is sent as a blank and nothing says so. So every picture let go
+  // goes through here: letGo(tex, free, remake) frees it once it is sent (free(tex), after each upload) and marks it;
+  // remake(tex) puts it back as it was (the picture, or a promise of it: drawn again, read again, decoded again), and
+  // remakeAll(), which a restore calls before its next frame (world.js restoreGPU), remakes each marked one that was
+  // freed, the frames held until all are back (watch, above). A picture nothing can make again is not let go.
+  // tools/release_check.py holds that nothing else lets go of a texture's picture; letGone() counts for the checks.
+  const released = new Set(), remade = { n: 0, failed: 0, short: [] };
+  const sizeOf = t => { const im = t.image || {}; return { w: im.width | 0, h: im.height | 0, bytes: im.data ? im.data.length : null }; };
+  function letGo(tex, free, remake) {
+    if (!tex || typeof free !== 'function' || typeof remake !== 'function') return tex;
+    const e = { tex, free, remake, freed: false };
+    const arm = () => { tex.onUpdate = () => { tex.onUpdate = null; if (released.has(e)) { if (!e.size) e.size = sizeOf(tex); e.free(tex); e.freed = true; } }; };
+    arm(); e.arm = arm;
+    released.add(e);
+    tex.addEventListener('dispose', () => released.delete(e));
+    return tex;
+  }
+  function remakeAll() {
+    const jobs = [];
+    for (const e of released) {
+      if (!e.freed) continue;
+      let r; try { r = e.remake(e.tex); } catch (err) { r = Promise.reject(err); }
+      jobs.push(Promise.resolve(r).then(() => {
+        // (made again as it was when it was let go: the same size, and a mask its bytes; what is less is counted, letGone)
+        const now = sizeOf(e.tex), was = e.size || now;
+        if (now.w !== was.w || now.h !== was.h || (was.bytes !== null && now.bytes !== was.bytes)) remade.short.push(`${e.tex.name || e.tex.constructor.name} ${was.w}x${was.h} made again ${now.w}x${now.h}${now.bytes === null && was.bytes !== null ? ' with no bytes' : ''}`);
+        remade.n++; e.freed = false; e.tex.needsUpdate = true; e.arm();
+      }, err => { remade.failed++; console.warn('glcare: a picture let go not made again', err); throw err; }));
+    }
+    return jobs.length ? Promise.all(jobs) : null;
+  }
+  const letGone = () => { let n = 0, freed = 0; for (const e of released) { n++; if (e.freed) freed++; } return { n, freed, remade: remade.n, failed: remade.failed, short: remade.short.slice() }; };
 
   // ---------------------------------------------------------------- a program the GPU will not link
   // A shader that compiles here can fail on another GPU: the commonest cause is the texture units a fragment shader
@@ -453,5 +521,5 @@ body > .gl-note { position: fixed; }
     return fit;
   }
 
-  return { watch, reloadOnLoss, trace, fit, fitWatch };
+  return { watch, reloadOnLoss, trace, fit, fitWatch, letGo, remakeAll, letGone };
 })();

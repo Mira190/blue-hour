@@ -8,7 +8,7 @@
 const { chromium } = require('playwright');
 const [,, size = '390x844'] = process.argv;
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500, SECONDS = +(process.env.SECONDS || 60), STEP = +(process.env.STEP || 3);
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, SECONDS = +(process.env.SECONDS || 60), STEP = +(process.env.STEP || 3);
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });

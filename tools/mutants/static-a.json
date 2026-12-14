@@ -102,8 +102,8 @@
   "edits": [
    {
     "file": "web/game/game.js",
-    "old": "const BAKE_V = 5, bakeQ",
-    "new": "const BAKE_V = 6, bakeQ"
+    "old": "const BAKE_V = 6, bakeQ",
+    "new": "const BAKE_V = 7, bakeQ"
    }
   ]
  },
@@ -384,6 +384,18 @@
     "file": "tools/stage_play.js",
     "old": "pressAt(p, x, y, '#gp-main', { touch: true, timeout: 5000 })",
     "new": "pressAt(p, x, y, '#g-prompt', { touch: true, timeout: 5000 })"
+   }
+  ]
+ },
+ {
+  "name": "static.guide_press",
+  "check": "static/guide",
+  "why": "the guide leads on from a player who stopped behind him by choice, not only from one held pressing on: still going at the end of guide3's drop-back",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "held = ps < 0.3 && (player.pressT ?? 99) < 0.5;",
+    "new": "held = ps < 0.3;"
    }
   ]
  }

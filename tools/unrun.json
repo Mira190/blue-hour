@@ -203,6 +203,10 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
+ "page_cost.js": {
+  "kind": "probe",
+  "why": "a probe: what the walk's page costs on a phone or a desktop (long tasks, frames, a harness's answer, a forced layout and a hit test) on the street, on SKY's roof and at the helicopter's stick, with COST_PROBE=1 what walk_play puts in the page beside it; run by hand on two commits to find what made a page dearer; it holds no rule"
+ },
  "page_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
@@ -214,6 +218,10 @@
  "passage_check.js": {
   "kind": "manual",
   "why": "walks the passages of a map's landmarks (amsterdam, paris: maps archived in archive/world-2026-11)"
+ },
+ "pause_probe.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
  "peds_probe.js": {
   "kind": "probe",
@@ -243,17 +251,9 @@
   "kind": "manual",
   "why": "its step (tools/promenade_walk.js) runs in tools/game_check.js (game); this plays it alone, for a map with a sunken promenade (kyoto, archived)"
  },
- "radio_check.js": {
-  "kind": "unwired",
-  "why": "holds the car radio on the walk (radio.js, docs/SOUND.md 'The radio'), and no target plays it: wire it into a target, or cut it"
- },
  "rail_clip_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
- },
- "regulars_play.js": {
-  "kind": "unwired",
-  "why": "owner: traffic (issue 325). Holds the street's own people (regulars.js, issue 168); fails on main 023cd1a1 (36 of 106): tissue's, shop's and patrol-b's places and legs at 366..369, -984..-953 in the drawn carriageway, which issue 196 widened (the class of walk-hold's waiting places: the fix is the data, and a static rule that no placed person's point or leg is in the carriageway), and nobody lent to comes, busker and shop at their minutes. 15 min on a desktop: for the nightly list once it passes"
  },
  "reverse_probe.js": {
   "kind": "probe",
@@ -344,6 +344,10 @@
   "kind": "manual",
   "why": "its step (tools/trains_step.js) runs in tools/game_check.js (game); this plays it alone, quicker"
  },
+ "trains_play.js": {
+  "kind": "manual",
+  "why": "its step (tools/trains_step.js 'watch') runs in tools/game_check.js (game, nightly); this plays it alone, quicker, and runs the counterexample game.trains_undrawn"
+ },
  "tree_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
@@ -351,10 +355,6 @@
  "upload_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
- },
- "vis_check.js": {
-  "kind": "manual",
-  "why": "the visibility sweep at a map's paths, frame drawn with the gates and without (issue 358); a survey for a change to web/visibility.js"
  },
  "walk_probe.js": {
   "kind": "probe",

@@ -1,0 +1,6 @@
+[
+ {"name": "dusk_street", "at": [344.5, -1019.5], "look": [370, -1000], "dist": 5, "pitch": 0.22, "time": "sunset+20", "date": [11, 14]},
+ {"name": "night_street", "at": [344.5, -1019.5], "look": [370, -1000], "dist": 5, "pitch": 0.22, "time": "21:00", "date": [11, 14]},
+ {"name": "dusk_air", "cam": [320, -1070, 70], "tgt": [370, -1000, 15], "time": "sunset+20", "date": [11, 14]},
+ {"name": "night_air", "cam": [320, -1070, 70], "tgt": [370, -1000, 15], "time": "21:00", "date": [11, 14]}
+]

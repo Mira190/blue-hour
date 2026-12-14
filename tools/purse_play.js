@@ -19,7 +19,7 @@
 // STILLS=1: stills of each beat in out/. SKIP=konbini,vend,charge: leave a part out.
 //   xvfb-run -a node tools/purse_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
-const { worldWait } = require('./world_wait');
+const { worldWait, pageWait, pageT } = require('./world_wait');
 const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
 const [,, out = '/tmp/purse-play', size = '1440x900', hour = '19:30'] = process.argv;
@@ -99,7 +99,7 @@ const ok = m => console.log('ok  ', m);
   const opened = () => G(() => { const pa = window.__game.pastimes; return !!(pa.vending.on || pa.konbini.on); });
   const pressAct = async () => {
     await pressOnce();
-    for (let i = 0; i < 40 && !(await opened()); i++) { await frames(1); await p.waitForTimeout(150); }
+    for (let i = 0, t0 = await pageT(p), w0 = Date.now(); (await pageT(p)) - t0 < 10 && Date.now() - w0 < 300000 && !(await opened()); i++) { await frames(1); await p.waitForTimeout(150); }
     if (!(await opened())) { console.log('(the press opened nothing: the offer taken as the game has it)'); await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); await frames(4); }
   };
   const pressOnce = async () => { if (phone) { if (await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null)) return; await G(() => { const a = window.__game.currentAction(); if (a) a.act(); }); } else await p.keyboard.press('KeyE'); };
@@ -114,7 +114,7 @@ const ok = m => console.log('ok  ', m);
   // ---- a drink machine
   if (!skip.has('vend')) {
     const site = await G(() => window.__game.pastimes.shops && window.__game.pastimes.shops.sites.find(s => s.id === 'centergai'));
-    if (!site) { await G(async () => { for (let i = 0; i < 100 && !window.__game.pastimes.shops; i++) { window.__game.frame(0.05); await new Promise(q => setTimeout(q, 100)); } }); }
+    if (!site) { await G(async () => { for (let i = 0; i < 100 && !window.__game.pastimes.shops; i++) { window.__game.frame(0.05); /* wall-clock: loading (the shops' file) */ await new Promise(q => setTimeout(q, 100)); } }); }
     const S = await G(() => window.__game.pastimes.shops.sites.find(s => s.id === 'centergai'));
     await goTo(S.at[0] + 3, S.at[1] + 3, 0);
     await G(async () => { const V = window.__game.pastimes.vending; for (let i = 0; i < 300 && !V.units().some(u => u.site === 'centergai'); i++) { window.__game.frame(0.05); await new Promise(q => setTimeout(q, 80)); } });
@@ -159,13 +159,13 @@ const ok = m => console.log('ok  ', m);
     await press(0); await frames(4); await still('3-pay');
     const price = await G(() => window.__game.pastimes.vending.play.pick.price);
     await press(0); // (the card)
-    for (let i = 0; i < 300 && (await G(() => window.__game.pastimes.vending.playing)) !== 'wait'; i++) { await frames(1); await p.waitForTimeout(150); } // (the machine plays in the page's own loop: waited for in the wall clock's time)
+    await pageWait(p, () => window.__game.pastimes.vending.playing === 'wait', { seconds: 15, step: 0.05 }); // (the machine plays in the page's own loop: waited for in that loop's time)
     const b1 = await bal();
     if (b1.card !== b0.card - price || b1.cash !== b0.cash) fail(`the card tapped for ${price}: ${JSON.stringify(b0)} -> ${JSON.stringify(b1)}`); else ok(`the card paid ${price} (${b0.card} -> ${b1.card})`);
     { const ph = await G(() => window.__game.pastimes.vending.playing); if (ph !== 'wait') fail(`no can came to the bin (the machine is at "${ph}", its play ended: ${JSON.stringify(await G(() => window.__game.pastimes.vending.ended))}, the walk ${await G(() => !!window.__game.walkStart && document.querySelector('.game-stage').className)})`); else ok('a can in the bin'); }
     await still('4-bin');
     await press(0); // (take it)
-    for (let i = 0; i < 200 && (await G(() => window.__game.pastimes.vending.on)); i++) { await frames(1); await p.waitForTimeout(150); }
+    await pageWait(p, () => !window.__game.pastimes.vending.on, { seconds: 15, step: 0.05 });
     await frames(30);
     const drunk = await G(() => { const r = window.__game.player.rig; return { on: window.__game.pastimes.vending.on, clip: r && r.look ? r.look.clip : null, can: (() => { let c = false; r.root.traverse(m => { if (/can/i.test(m.name || '') || (m.geometry && /can/i.test(m.geometry.name || ''))) c = true; }); return c; })() }; });
     if (drunk.on) fail('taken, the machine does not hand the walk back'); else ok('the walk handed back');
@@ -224,9 +224,9 @@ const ok = m => console.log('ok  ', m);
       const offer = await actNow('shop|便利店|コンビニ');
       if (!offer) fail('at the shop\'s door nothing offers it'); else ok(`at the door: "${offer}"`);
       await pressAct();
-      for (let i = 0; i < 40 && !(await G(() => window.__game.pastimes.covers)); i++) { await frames(3); await p.waitForTimeout(50); }
+      await pageWait(p, () => window.__game.pastimes.covers, { seconds: 10, step: 0.05 });
       if (!(await G(() => window.__game.pastimes.covers))) fail('inside, the counter is not drawn in the street\'s place'); else ok('inside: the counter');
-      await G(async () => { for (let i = 0; i < 250 && !window.__game.pastimes.konbini.clerk; i++) { window.__game.frame(0.05); await new Promise(q => setTimeout(q, 100)); } });
+      await G(async () => { for (let i = 0; i < 250 && !window.__game.pastimes.konbini.clerk; i++) { window.__game.frame(0.05); /* wall-clock: loading (the clerk's model) */ await new Promise(q => setTimeout(q, 100)); } });
       if (!(await G(() => !!window.__game.pastimes.konbini.clerk))) fail(`no clerk at the till (${await G(() => window.__game.pastimes.konbini.clerkWhy)})`);
       await frames(40); await still('8-counter');
       const k0 = await bal();
@@ -243,7 +243,7 @@ const ok = m => console.log('ok  ', m);
       const um = await G(() => window.__game.wardrobe().umbrella(window.__game.playing()));
       if (um !== 'clear') fail(`the umbrella bought is not the wardrobe's clear one (${um})`); else ok('an umbrella bought: the wardrobe\'s clear one');
       await G(() => window.__game.pastimes.konbini.leave());
-      for (let i = 0; i < 40 && (await G(() => window.__game.pastimes.on)); i++) { await frames(3); await p.waitForTimeout(50); }
+      await pageWait(p, () => !window.__game.pastimes.on, { seconds: 10, step: 0.05 });
       if (await G(() => window.__game.pastimes.on)) fail('Leave did not hand the walk back from the shop'); else ok('out of the shop, the walk back');
     }
   }

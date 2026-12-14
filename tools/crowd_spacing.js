@@ -35,9 +35,9 @@ const [,, city = 'shibuya', secs = '60'] = process.argv;
       for (const [q, i] of A) {
         cur.set(i, snap(q));
         // a jump: farther in one step than anyone walks (a corner taken with the offset swung across, say)
-        const lp = last.get(i);
+        const lp = q.inPic === false ? null : last.get(i); // (out of the picture it steps every OUT_S, by design: not counted, and measured afresh when back in it, game_check's rule, issue 328)
         if (lp) { const e = Math.hypot(q.x - lp[0], q.y - lp[1]); if (e > 0.25 && e < 20 && Math.hypot(q.x - px, q.y - py) < 60) { jumps++; if (jumpWhy.length < 6) jumpWhy.push(`t ${t.toFixed(2)} ${e.toFixed(2)} m: before ${prev.get(i)}  now ${cur.get(i)}`); } }
-        last.set(i, [q.x, q.y]);
+        if (q.inPic === false) last.delete(i); else last.set(i, [q.x, q.y]);
         if (Math.hypot(q.x - px, q.y - py) > 60 || q.state !== 'walk') continue;
         // stood still a long while, not at a kerb waiting for the walk: stuck
         // stood still a long while, not at a kerb waiting for the walk nor queued behind someone who is: stuck

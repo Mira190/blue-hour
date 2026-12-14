@@ -652,8 +652,13 @@ window.OETelemetry = (function () {
     P.attachShader = function (pr, sh) { try { const t = named.get(sh), prev = named.get(pr); if (t && (!prev || kb(t) > kb(prev))) named.set(pr, t); } catch (e) { /* not ours to name */ } return att0.apply(this, arguments); };
     const whose = o => { const t = o && typeof o === 'object' ? named.get(o) : null; return t ? ` (${t})` : ''; };
     const timed = (name, after) => { const f = P[name]; if (typeof f !== 'function') return; P[name] = function () { const t = performance.now(), r = f.apply(this, arguments), d = performance.now() - t; led.gl += d; after(d, arguments); return r; }; };
-    for (const n of ['getProgramParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getShaderParameter', 'getUniformLocation', 'getActiveUniform', 'getAttribLocation', 'getError', 'readPixels', 'getBufferSubData', 'clientWaitSync', 'finish', 'checkFramebufferStatus'])
-      timed(n, (d, a) => { led.sync += d; led.syncN++; if (d > led.syncTopMs) { led.syncTopMs = d; led.syncTop = `${n}${whose(a[0])}`; } if (n === 'getProgramParameter' && a[1] === 0x8B82) led.first++; });
+    // (and a state read: getParameter and isEnabled wait for the GPU process as the rest do. Left out of this list, the
+    // shader gate's scissor read around each part it drew beforehand never showed here, 2.2 s in 15 on SKY's roof as the
+    // helicopter came in on a phone, found only by a profile (world.js predraw, docs/LESSONS.md L46); named by what is read)
+    const PNAME = { 0x0C10: 'SCISSOR_BOX', 0x0C11: 'SCISSOR_TEST', 0x0BA2: 'VIEWPORT', 0x8CA6: 'FRAMEBUFFER_BINDING', 0x8CAA: 'READ_FRAMEBUFFER_BINDING', 0x85B5: 'VERTEX_ARRAY_BINDING', 0x8B8D: 'CURRENT_PROGRAM', 0x0BE2: 'BLEND', 0x0B71: 'DEPTH_TEST', 0x0B44: 'CULL_FACE', 0x0D33: 'MAX_TEXTURE_SIZE', 0x8872: 'MAX_TEXTURE_IMAGE_UNITS', 0x1F01: 'RENDERER' };
+    for (const n of ['getProgramParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getShaderParameter', 'getUniformLocation', 'getActiveUniform', 'getAttribLocation', 'getError', 'readPixels', 'getBufferSubData', 'clientWaitSync', 'finish', 'checkFramebufferStatus',
+      'getParameter', 'isEnabled', 'getFramebufferAttachmentParameter', 'getRenderbufferParameter', 'getTexParameter'])
+      timed(n, (d, a) => { led.sync += d; led.syncN++; if (d > led.syncTopMs) { led.syncTopMs = d; led.syncTop = `${n}${(n === 'getParameter' || n === 'isEnabled') && typeof a[0] === 'number' ? ` ${PNAME[a[0]] || '0x' + a[0].toString(16)}` : whose(a[0])}`; } if (n === 'getProgramParameter' && a[1] === 0x8B82) led.first++; });
     timed('linkProgram', () => { led.links++; });
     // (programs drawn with for the first time: a real GPU's driver finishes each in that draw, world.js gate)
     const used = new WeakSet(), up = P.useProgram; P.useProgram = function (pr) { if (pr && !used.has(pr)) { used.add(pr); led.fresh++; } return up.call(this, pr); };

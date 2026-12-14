@@ -11,7 +11,7 @@
 const [,, size = '1440x900'] = process.argv;
 const ENGINE = process.env.ENGINE || 'chromium';
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500, SPEED = +(process.env.SPEED || 7);
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500, SPEED = +(process.env.SPEED || 7);
   let b;
   if (ENGINE === 'chromium') b = await require('playwright').chromium.launch({ headless: process.env.GPU !== 'metal', args: process.env.GPU === 'metal' ? ['--ignore-gpu-blocklist', '--use-angle=metal', '--enable-gpu'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   else b = await require('./engine').launch();

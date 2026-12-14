@@ -334,12 +334,13 @@ function wetChecks(r) {
 // shut for 30 s and open again. While it is shut (from 4 s in) no car may be on the rails; none may ever stand on
 // them 3 s or more, open or shut (the rails are kept clear of a queue); and the traffic must cross again within
 // 20 s of its opening.
-async function railStep() {
+async function railStep(opt = {}) { // (opt.line: the crossing on that line, not the busiest; tools/rail_sweep.js)
   const g = window.__game, A = g.cars, J = g.junctions, L = g.roadNet.L;
   if (!J.addRail) return { none: 'no level crossings in this build' };
   // the street: the one with the most cars on the move within 400 m, long enough, with no crossing of its own
   const n = new Map();
-  for (let t = 0; t < 20; t++) { g.advance(1); for (const c of A.C) if (c.line >= 0 && !c.park && c.v > 2 && Math.hypot(c.x - g.player.x, c.y - g.player.y) < 400) n.set(c.line, (n.get(c.line) || 0) + 1); }
+  if (opt.line != null) n.set(opt.line, 1);
+  else for (let t = 0; t < 20; t++) { g.advance(1); for (const c of A.C) if (c.line >= 0 && !c.park && c.v > 2 && Math.hypot(c.x - g.player.x, c.y - g.player.y) < 400) n.set(c.line, (n.get(c.line) || 0) + 1); }
   let X = null, state = 'open';
   for (const [line] of [...n.entries()].sort((a, b) => b[1] - a[1])) {
     const l = L[line];
@@ -349,8 +350,12 @@ async function railStep() {
     if (X) break;
   }
   if (!X) return { none: 'no street near you busy and long enough for a crossing' };
-  const w = X.rail.w, out = { line: X.line, cls: L[X.line].c, crossedOpen: 0, onShut: 0, stoodOn: 0, waited: 0, crossedAfter: null, kept: 0, forPerson: 0, log: [] };
+  const w = X.rail.w, out = { line: X.line, at: [Math.round(X.x), Math.round(X.y)], cls: L[X.line].c, crossedOpen: 0, onShut: 0, stoodOn: 0, waited: 0, crossedAfter: null, kept: 0, forPerson: 0, log: [] };
   const was = new Map(), stood = new Map(), hist = new Map(), forPerson = new Set();
+  // (the cars on the rails when the check laid the crossing down under them: not counted as stood on them until they are off
+  // them. Counted by the first 5 s instead, a car crawling there in a queue when it was laid stood on them at 5 s exactly and
+  // failed the check, tools/rail_sweep.js line 4267)
+  const atLay = new Set(A.C.filter(c => c.line === X.line && !c.park && Math.abs((c.s - X.mid) * c.dir) < w / 2 + c.half - 0.3));
   const step = (secs, tag) => {
     for (let t = 0; t < secs; t += 0.25) {
       g.advance(0.25);
@@ -372,7 +377,8 @@ async function railStep() {
         if (!st) forPerson.delete(c); else if (c.why === 'person') forPerson.add(c);
         if (st === 3 && forPerson.has(c)) out.forPerson++;
         // (not one already there when the check laid the crossing down under it)
-        if (st === 3 && !forPerson.has(c) && !(tag === 'open' && t < 5)) { out.stoodOn++; if (out.log.length < 6) out.log.push(`${tag} ${t}s: car ${A.C.indexOf(c)} stood on the rails, ${c.why}${c.heldBy ? ` by ${c.heldBy}` : ''} [${d.toFixed(1)} m past the middle, lane ${c.ln || 0}${c.mv ? ', in a junction' : ''}${c.rev ? ', backing' : ''}; in front ${c.front ? `car ${A.C.indexOf(c.front)} ${((c.front.s - c.s) * c.dir).toFixed(1)} m on${c.front.line !== c.line ? ` on piece ${c.front.line}` : ''}, v ${c.front.v.toFixed(1)}, lane ${c.front.ln || 0}, ${c.front.why || 'going'}${c.front.park ? ', parked' : ''}${c.front.parking ? ', parking' : ''}` : 'no car'}; its last 8 s, m past the middle/speed/lane/why/front: ${(hist.get(c) || []).join(' ')}]`); }
+        if (!on) atLay.delete(c);
+        if (st === 3 && !forPerson.has(c) && !atLay.has(c)) { out.stoodOn++; if (out.log.length < 6) out.log.push(`${tag} ${t}s: car ${A.C.indexOf(c)} stood on the rails, ${c.why}${c.heldBy ? ` by ${c.heldBy}` : ''} [${d.toFixed(1)} m past the middle, lane ${c.ln || 0}${c.mv ? ', in a junction' : ''}${c.rev ? ', backing' : ''}; in front ${c.front ? `car ${A.C.indexOf(c.front)} ${((c.front.s - c.s) * c.dir).toFixed(1)} m on${c.front.line !== c.line ? ` on piece ${c.front.line}` : ''}, v ${c.front.v.toFixed(1)}, lane ${c.front.ln || 0}, ${c.front.why || 'going'}${c.front.park ? ', parked' : ''}${c.front.parking ? ', parking' : ''}` : 'no car'}; its last 8 s, m past the middle/speed/lane/why/front: ${(hist.get(c) || []).join(' ')}]`); }
         if (tag === 'shut' && c.why === 'light' && c.v < 0.3 && d < 0 && d > -30) out.waited = Math.max(out.waited, 1);
         if (c.why === 'rails') out.kept++;
       }
@@ -383,6 +389,17 @@ async function railStep() {
   state = 'closed'; step(30, 'shut');
   out.queue = A.C.filter(c => c.line === X.line && !c.park && c.v < 0.3 && (c.s - X.mid) * c.dir < 0 && (c.s - X.mid) * c.dir > -60).length;
   state = 'open'; step(30, 'after');
+  // (none across after it opened while a queue stood at it: why the queue's head did not go, its last 8 s and the cars in
+  // front of it beyond the rails, so that a street jammed beyond is told from an opening the head never saw)
+  if (out.crossedAfter == null && out.queue) {
+    const on = A.C.filter(c => c.line === X.line && !c.park), dOf = c => (c.s - X.mid) * c.dir;
+    const head = on.filter(c => dOf(c) < 0).sort((a, b) => dOf(b) - dOf(a))[0];
+    if (head) {
+      out.head = `car ${A.C.indexOf(head)} ${dOf(head).toFixed(1)} m before the middle, v ${head.v.toFixed(1)}, ${head.why || '-'}${head.heldBy ? ` by ${head.heldBy}` : ''}; its last 8 s ${(hist.get(head) || []).join(' ')}`;
+      const beyond = on.filter(c => c.dir === head.dir && dOf(c) >= 0 && dOf(c) < 60).sort((a, b) => dOf(a) - dOf(b));
+      out.beyond = `${beyond.length} beyond within 60 m${beyond.length ? `: ${beyond.slice(0, 4).map(c => `car ${A.C.indexOf(c)} ${dOf(c).toFixed(1)} m on, v ${c.v.toFixed(1)}, ${c.why || '-'}${c.heldBy ? ` by ${c.heldBy}` : ''}`).join('; ')}` : ''}; the line ${L[X.line].len.toFixed(0)} m, the crossing at ${X.mid.toFixed(0)}`;
+    }
+  }
   // (the check's crossing is left open and out of the way: taken off its street)
   J.dropRail ? J.dropRail(X) : (() => { const on = J.midsOn(X.line); if (on) { const i = on.indexOf(X); if (i >= 0) on.splice(i, 1); } })();
   if (!J.dropRail) { const i = J.rails.indexOf(X); if (i >= 0) J.rails.splice(i, 1); }
@@ -393,7 +410,7 @@ function railChecks(r) {
   if (r.none) return [[true, `level crossings: ${r.none}`]];
   return [
     [r.onShut === 0 && r.stoodOn === 0, `at a level crossing on a ${r.cls} street the traffic stops for the alarm and keeps the rails clear (${r.crossedOpen} crossed while it was open; shut, ${r.queue} queued and ${r.onShut} car-steps on the rails; ${r.stoodOn} stood on them, ${r.forPerson || 0} for a person walking across; held back for room beyond ${r.kept} car-steps)${r.log.length ? `: ${r.log.join('; ')}` : ''}`],
-    [r.crossedOpen === 0 || r.queue === 0 || r.crossedAfter != null, `and goes on when it opens (${r.crossedAfter != null ? `the first across ${r.crossedAfter.toFixed(1)} s after` : 'none came'})`],
+    [r.crossedOpen === 0 || r.queue === 0 || r.crossedAfter != null, `and goes on when it opens (${r.crossedAfter != null ? `the first across ${r.crossedAfter.toFixed(1)} s after` : r.head ? `none came, line ${r.line} at ${r.at}: ${r.queue} queued; the head: ${r.head}; ${r.beyond}` : 'none came'})`],
   ];
 }
 // The kerb and the trips (#355, actors.js parkNow, trips.js): two minutes of the traffic round you. Cars must stand

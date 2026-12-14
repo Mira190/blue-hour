@@ -17,7 +17,7 @@
 // STILLS=1: stills of the lane, the shutter, the lantern, the bar, each customer, the drinks, the train, the close.
 //   xvfb-run -a node tools/bar_play.js [out] [WxH] [hour]      (SKY=rain for the rain on the door's glass)
 const { chromium } = require('playwright');
-const { worldWait } = require('./world_wait');
+const { worldWait, pageWait } = require('./world_wait');
 const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
 const front = require('./drawn_front');
@@ -64,10 +64,11 @@ const ok = m => console.log('ok  ', m);
   // ---- the door: built as you come near, on the ground, against its building as walked and as drawn; the lane hung
   const d = await G(async () => {
     const g = window.__game, P = g.pastimes, id = 'bar';
-    for (let i = 0; i < 300 && !(P.sites().find(q => q.id === id) || {}).at; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+    for (let i = 0; i < 300 && !(P.sites().find(q => q.id === id) || {}).at; i++) { g.frame(0.05); // wall-clock: loading (the places' file fetched)
+      await new Promise(r => setTimeout(r, 100)); }
     let q = P.sites().find(s => s.id === id); if (!q || !q.at) return { why: 'no place for it' };
     g.spawn([q.at[0] + q.n[0] * 1.2 + q.d[0] * 4, q.at[1] + q.n[1] * 1.2 + q.d[1] * 4]);
-    for (let i = 0; i < 400 && !(q = P.sites().find(s => s.id === id)).built; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+    for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 20 && Date.now() - w0 < 300000 && !(q = P.sites().find(s => s.id === id)).built;) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
     if (!q.built) return { why: 'not built' };
     const fl = g.nav.floorAt(q.at[0] + q.n[0] * 0.6, q.at[1] + q.n[1] * 0.6, q.z + 0.5);
     const behind = g.nav.walk(q.at[0] - q.n[0] * 0.15, q.at[1] - q.n[1] * 0.15, q.z, true);
@@ -187,7 +188,7 @@ const ok = m => console.log('ok  ', m);
   if (end.paid && !(end.paid.length && end.paid[0] >= 6000)) fail(`the envelope was not paid into the purse (${JSON.stringify(end.paid)})`); else if (end.paid) ok(`paid into the walk's purse: ¥${end.paid[0]}`);
   if (!end.book || end.book.nights !== 1) fail(`the night was not kept (${JSON.stringify(end.book)})`); else ok(`kept: ${end.book.nights} night, served ${JSON.stringify(end.book.served)}`);
   await still('bar-10-out');
-  for (let i = 0; i < 40 && await G(() => window.__game.pastimes.on); i++) { await frames(4); await p.waitForTimeout(150); }
+  await pageWait(p, () => !window.__game.pastimes.on, { seconds: 10, step: 0.05 });
   await frames(30);
   const back = await G(() => ({ on: window.__game.pastimes.on, bar: !document.getElementById('g-pastime').hidden, cls: document.getElementById('game-stage').classList.contains('pastime'), shut: window.__game.pastimes.bar.ext ? window.__game.pastimes.bar.ext.open : null }));
   if (back.on || back.bar || back.cls) fail(`out of the bar, the walk was not handed back (${JSON.stringify(back)})`); else ok('out of the bar: the walk handed back');
@@ -197,7 +198,7 @@ const ok = m => console.log('ok  ', m);
   const gone = await G(async () => {
     const g = window.__game, P = g.pastimes, q = P.sites().find(s => s.id === 'bar');
     g.spawn([q.at[0] - 300, q.at[1] - 200]);
-    for (let i = 0; i < 200 && P.sites().find(s => s.id === 'bar').built; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 50)); }
+    for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 10 && Date.now() - w0 < 300000 && P.sites().find(s => s.id === 'bar').built;) { g.frame(0.05); await new Promise(r => setTimeout(r, 50)); }
     return P.sites().find(s => s.id === 'bar').built;
   });
   if (gone) fail('walked away, the bar is still built'); else ok('walked away: the bar let go');

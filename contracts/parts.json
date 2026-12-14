@@ -573,7 +573,8 @@
      "walkable"
     ],
     "OEVisitors": [
-     "create"
+     "create",
+     "openAt"
     ]
    },
    "asks_of_game": {
@@ -1663,6 +1664,8 @@
     "OEGLCare": [
      "fit",
      "fitWatch",
+     "letGo",
+     "remakeAll",
      "trace",
      "watch"
     ],

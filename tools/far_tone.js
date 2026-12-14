@@ -27,7 +27,7 @@ const DISTS = (process.env.DISTS || '5,12,25').split(',').map(Number);
 const HOURS = (process.env.HOURS || 'day@12:00,dusk@16:50,night@19:30,wet@16:50').split(',').map(s => { const [k, t] = s.split('@'), [h, m] = t.split(':').map(Number); return { k, min: h * 60 + m, wet: k === 'wet' }; });
 const BANDS = [['legs', 0.06, 0.42], ['hips', 0.42, 0.58], ['chest', 0.58, 0.8], ['head', 0.8, 0.97]];
 (async () => {
-  const [w, h] = size.split('x').map(Number), phone = w < 500;
+  const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
