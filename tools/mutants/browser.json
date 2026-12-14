@@ -224,8 +224,24 @@
   "edits": [
    {
     "file": "web/farcity.js",
-    "old": "float litB = step(fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0)), fcShare)",
+    "old": "float litB = min(1.0, fcShare * (0.78 + 0.44 * fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0))))",
     "new": "float litB = step(fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0 + floor(floor(max(vFc.x, 0.0) / 9.0) / fcG) * 0.13)), fcShare)"
+   }
+  ],
+  "serve": true,
+  "timeout": 300,
+  "run": "xvfb-run -a node tools/far_bands.js 390x844",
+  "expect": "FAIL far_bands"
+ },
+ {
+  "name": "look.far_stripes",
+  "check": "look",
+  "why": "a far tower's floor groups each wholly lit or wholly dark again: from the helicopter at night every far tower is a black-and-white barcode, worst on a phone's nearest tower (issue 281's review, December 2026)",
+  "edits": [
+   {
+    "file": "web/farcity.js",
+    "old": "float litB = min(1.0, fcShare * (0.78 + 0.44 * fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0))))",
+    "new": "float litB = step(fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0)), fcShare)"
    }
   ],
   "serve": true,

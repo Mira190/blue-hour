@@ -106,9 +106,11 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
     // read as the same grey-blue checkerboard of pixel squares (issue 281's review, December 2026): variation the eye
     // cannot explain. A photograph of the skyline at night from SHIBUYA SKY has its towers as soft lit bodies with fine
     // horizontal bands, each tower to its own share and in its own light. So: floors in groups of a pixel or more (a
-    // power of two of storeys, so a group keeps its floors as the camera nears), each group lit or dark at the building's
-    // share and lit a little more or less (0.75 to 1), the same the whole way along the floor. (Each band at the share's
-    // mean instead made every tower one dim grey slab.) The cells come back
+    // power of two of storeys, so a group keeps its floors as the camera nears), each group at its own lit share, drawn
+    // round the building's within 0.78 to 1.22 of it (neighbours within 1.6 to 1), the same the whole way along the floor,
+    // and one group in sixteen near empty. A floor far off is a mix of lit and dark rooms, a mid-tone: each group wholly
+    // lit or wholly dark read as a black-and-white barcode, worst on a phone's nearest tower; each at the bare mean, as
+    // one dim slab. The cells come back
     // as a storey nears two pixels, where they are read as windows
     float fcG = exp2(max(0.0, ceil(log2(fcW * 1.25)))), fcGq = floor(fcQ / fcG);
     float fcLow = 1.0 - smoothstep(45.0, 90.0, vFc.w), fcDep = gl_FragCoord.z / gl_FragCoord.w;
@@ -117,8 +119,11 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
     // dimmer and warmer than a tower's (the walk's review, December 2026: the whole share lit made the band a flat
     // grey-white sheet brighter than the lit city in front of it). Their share is the rooms', falling with the distance
     float fcShare = occ * mix(1.0, mix(0.45, 0.1, smoothstep(2000.0, 9000.0, fcDep)), fcLow);
-    float litB = step(fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0)), fcShare) * (0.75 + 0.25 * fcH(vec2(fcGq * 2.71 + fcG, fcS * 43.0)));
+    float litB = min(1.0, fcShare * (0.78 + 0.44 * fcH(vec2(fcGq * 1.37 + fcG, fcS * 71.0)))) * mix(1.0, 0.3, step(fcH(vec2(fcGq * 2.71 + fcG, fcS * 43.0)), 0.0625));
     lit = mix(lit, litB, smoothstep(0.3, 0.55, fcW));
+    // a tower's crown lit, as half of the skyline's are (a lit band over its top floors, or a lantern): the top six metres
+    // of a tower of 120 m and over, in its own light, a little brighter than its floors
+    lit = max(lit, clamp(fcShare * 1.8 + 0.1, 0.3, 0.6) * step(120.0, vFc.w) * step(0.5, fract(fcS * 23.7)) * step(vFc.w - 6.0, vFc.y));
     float win = mix(fcP(fcQ, 0.3, 0.85, fcW), 0.55, fcFar);
     // in more than one light, as a skyline is (issue 125: from SKY's roof every far tower was one cool white): by the
     // building, offices under cool white with a touch of the tubes' green or a neutral white, a tower of flats or a

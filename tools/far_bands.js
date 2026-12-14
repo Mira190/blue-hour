@@ -14,7 +14,7 @@
 //   xvfb-run -a node tools/far_bands.js [WxH, 1440x900]
 const { chromium } = require('playwright');
 const [,, size = '1440x900'] = process.argv;
-const LIMIT = +(process.env.LIMIT || 0.35), TOWERS = +(process.env.TOWERS || 40);
+const LIMIT = +(process.env.LIMIT || 0.35), STRIPES = +(process.env.STRIPES || 0.1), TOWERS = +(process.env.TOWERS || 40);
 const PORT = process.env.PORT || 8800, ROOT = `http://localhost:${PORT}/`;
 const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000">
 <script type="importmap">{"imports": {"three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/"}}</script>
@@ -57,14 +57,14 @@ const read = () => { const p = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W,
 renderer.render(scene, camera); const lit = read();
 scene.overrideMaterial = id; renderer.render(scene, camera); const ids = read(); scene.overrideMaterial = null;
 const L = i => 0.2126 * lit[i] + 0.7152 * lit[i + 1] + 0.0722 * lit[i + 2], same = (i, j) => ids[i + 2] && ids[j + 2] && ids[i] === ids[j] && ids[i + 1] === ids[j + 1];
-let across = 0, up = 0, sum = 0, n = 0, face = 0;
+let across = 0, up = 0, sum = 0, n = 0, face = 0, stripe = 0;
 for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
   const i = 4 * (y * W + x), r = i + 4, u = i + 4 * W;
   if (!ids[i + 2]) continue;
   face++; sum += L(i);
-  if (same(i, r) && same(i, u)) { across += Math.abs(L(r) - L(i)); up += Math.abs(L(u) - L(i)); n++; }
+  if (same(i, r) && same(i, u)) { across += Math.abs(L(r) - L(i)); up += Math.abs(L(u) - L(i)); n++; const a = L(i) + 6, c = L(u) + 6; if (Math.max(a, c) > 2 * Math.min(a, c)) stripe++; }
 }
-window.__far = { across: across / Math.max(n, 1), up: up / Math.max(n, 1), mean: sum / Math.max(face, 1), face, pairs: n, W, H };
+window.__far = { stripe: stripe / Math.max(n, 1), across: across / Math.max(n, 1), up: up / Math.max(n, 1), mean: sum / Math.max(face, 1), face, pairs: n, W, H };
 </script>`;
 (async () => {
   const [w, h] = size.split('x').map(Number);
@@ -80,9 +80,10 @@ window.__far = { across: across / Math.max(n, 1), up: up / Math.max(n, 1), mean:
   const r = await p.evaluate(() => window.__far);
   await b.close();
   const ratio = r.across / Math.max(r.up, 1e-6);
-  const line = `${size}: across a floor ${r.across.toFixed(2)}, up the floors ${r.up.toFixed(2)}, ${ratio.toFixed(2)} of it (at most ${LIMIT}); the towers' mean light ${r.mean.toFixed(1)} of 255 over ${r.face} pixels, ${r.pairs} pairs`;
+  const line = `${size}: across a floor ${r.across.toFixed(2)}, up the floors ${r.up.toFixed(2)}, ${ratio.toFixed(2)} of it (at most ${LIMIT}); floor to floor over 2 to 1 at ${(100 * r.stripe).toFixed(1)}% of pairs (at most ${100 * STRIPES}%); the towers' mean light ${r.mean.toFixed(1)} of 255 over ${r.face} pixels, ${r.pairs} pairs`;
   if (r.face < 2000 || r.pairs < 1000) { console.log(`FAIL far_bands ${size}: too little of the towers drawn to judge (${r.face} pixels; ${errs.join(' ')})`); process.exit(1); }
   if (r.mean < 3) { console.log(`FAIL far_bands ${line}: the towers are unlit`); process.exit(1); }
   if (ratio > LIMIT) { console.log(`FAIL far_bands ${line}: a far tower is a checkerboard of lit and dark cells, not a body banded by floor (web/farcity.js, issue 281)`); process.exit(1); }
+  if (r.stripe > STRIPES) { console.log(`FAIL far_bands ${line}: a far tower is a barcode of wholly lit and wholly dark floors, not a body of mid-toned floors (web/farcity.js, issue 281)`); process.exit(1); }
   console.log(`ok   far_bands ${line}`);
 })();
