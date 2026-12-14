@@ -20,6 +20,7 @@ const [,, JID = '801', ARM = ''] = process.argv;
   await startPlay(p);
   const r = await p.evaluate(([JID, ARM, PTS]) => {
     const JN = window.__game.junctions, j = JN.J.find(q => q.id === JID), out = [];
+    out.push('stop lines: ' + j.arms.map(a => `arm ${a.i} ${a.back.toFixed(2)} m`).join(', '));
     const mvs = [];
     for (const a of j.arms) if (a.in && (ARM === '' || a.i === +ARM)) for (const e of JN.exits(a)) (e.lanes || [0]).forEach((ln, i) => mvs.push({ a, e, ln, w: e.ways && e.ways[i] }));
     for (let x = 0; x < mvs.length; x++) for (let y = x + 1; y < mvs.length; y++) {

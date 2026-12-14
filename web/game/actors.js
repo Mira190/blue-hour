@@ -5470,6 +5470,11 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         const pvA = onto ? [c.line, c.dir] : dir === c.dir ? c.pv : null, nxA = onto ? nx2 : dir === c.dir && c.nx ? [nl, nd] : null;
         const sw = c.half > LONG_V && !back ? swingAt(line, s, dir, pvA, nxA) : 0; // (a bus at a tight corner: wide)
         lanePos(line, s, dir, tmp, c.off + lo1 + sw, pvA, nxA);
+        // (on its way across a box never back on itself, as the way is not (junctions.js wayOf): a lane set off to the inside
+        // of a sharp bend at the box's middle runs past the corner and back, and the car keeps the place it had got to while
+        // its piece's point goes round, then goes on. Driven as the loop, it stood 1.6 m off the way the junction keeps its
+        // movements apart by, caught there by the Scramble's walk, issue 224, tools/walk_crawl.js)
+        if (wayLo != null && !back && (tmp.x - c.x) * tmp.hx + (tmp.y - c.y) * tmp.hy < 0) { tmp.x = c.x; tmp.y = c.y; }
         // (just out of a junction's box, still holding its movement, a car easing across to the piece's lane waits while that
         // would put it deeper into one beside it: out of two lanes onto one, side by side, the outer was eased into the inner,
         // two buses inside each other for over 3 s by Miyashita Park, main's roads check, run 467)
