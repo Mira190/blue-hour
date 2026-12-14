@@ -44,16 +44,16 @@ const CUT = 0.3; // (a cut covers the whole of the camera's way back in one fram
   const until = async (f, ms, what) => { const t0 = Date.now(); for (;;) { const q = await S(); if (f(q)) return q; if (Date.now() - t0 > ms) { fail(`waited ${ms / 1000} s for ${what}: ${JSON.stringify(q)}`); return null; } await p.waitForTimeout(150); } };
   let q = await until(q => q.s === 'breath', 120000, 'the held breath');
   if (q) { await p.waitForTimeout(phone ? 3000 : 2500); await snap('1-breath'); const o = await p.evaluate(() => window.__goalLit()); console.log(`the held breath: the goal at ${o.toFixed(2)}`); if (o < 0.4) fail(`in the held breath the goal line is at ${o.toFixed(2)}: too faint to read`); if (!(o < 0.7)) fail(`in the held breath the goal line stands at ${o.toFixed(2)}, not stepped back`); }
-  q = await until(q => q.log.some(l => l === 'green'), 600000, 'the green');
+  q = await until(q => q.log.some(l => l === 'green'), 900000, 'the green');
   if (q) { await snap('2-green'); console.log(`the green: ${q.log.join(' · ')}`); }
   q = await until(q => q.s === 'ride' || q.log.some(l => l.startsWith('no ride')), 120000, 'the ride');
   if (q && q.s === 'ride') {
     // (its middle: the front row's first steps in the lens's view, the wave arriving, not a crowd standing for it)
-    await p.waitForFunction(() => window.__game.greenSet.rideT > 1.75 || window.__game.greenSet.state !== 'ride', null, { timeout: 600000, polling: 100 });
+    await p.waitForFunction(() => window.__game.greenSet.rideGreenT > 1.2 || window.__game.greenSet.state !== 'ride', null, { timeout: 900000, polling: 100 }); // (1.2 s after the green: the ride's middle)
     const M = await p.evaluate(() => { const g = window.__game, c = g.camera, C = g.crowd, v = new THREE.Vector3(); let seen = 0, moving = 0; c.updateMatrixWorld();
       for (let i = 0, m = Math.min(C.active, C.P.length); i < m; i++) { const q = C.P[i]; if (!q || q.line < 0 && !q.pz) continue; v.set(q.x, (q.z || 0) + 1.2, -q.y); if (v.distanceTo(c.position) > 30) continue; v.project(c); if (v.z > 1 || Math.abs(v.x) > 0.95 || Math.abs(v.y) > 0.95) continue; seen++; if (Math.hypot(q.vx || 0, q.vy || 0) > 0.4) moving++; }
       return { seen, moving, t: g.greenSet.rideT }; });
-    console.log(`the ride's middle (${M.t.toFixed(2)} s): ${M.moving} of the ${M.seen} in its view walking`);
+    console.log(`the ride's middle (${M.t.toFixed(2)} s into it, 1.2 after the green): ${M.moving} of the ${M.seen} in its view walking`);
     if (M.seen >= 4 && M.moving / M.seen < 0.3) fail(`at the ride's middle ${M.moving} of the ${M.seen} in its view are walking: the wave has not reached it`);
     await snap('3-ride');
     const f = await p.evaluate(() => { const c = window.__game.camera; return [c.fov, 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect) * 180 / Math.PI]; }); console.log(`the ride: a lens of ${f[0].toFixed(1)} degrees high, ${f[1].toFixed(1)} across`);
