@@ -1309,7 +1309,8 @@ window.OEJunctions = (function () {
         if (!now) j.early = null; // (the scramble's walk: the side roads' turn anyway)
         else {
           if (X.s === 'y' && X.t >= AMBER) { X.s = 'r'; X.t = 0; } else if (X.s === 'r' && X.t >= ALLRED + 1) { X.s = 'g'; X.t = 0; }
-          else if (X.s === 'g' && (X.t >= EARLY_MAX || (X.t >= EARLY_SLOT && !sideWants()))) { X.s = 'y2'; X.t = 0; } // (as long as its queue lasts, EARLY_SLOT to EARLY_MAX) else if (X.s === 'y2' && X.t >= AMBER) { X.s = 'r2'; X.t = 0; }
+          else if (X.s === 'g' && (X.t >= EARLY_MAX || (X.t >= EARLY_SLOT && !sideWants()))) { X.s = 'y2'; X.t = 0; } // (as long as its queue lasts, EARLY_SLOT to EARLY_MAX)
+          else if (X.s === 'y2' && X.t >= AMBER) { X.s = 'r2'; X.t = 0; }
           else if (X.s === 'r2' && X.t >= ALLRED + 1) j.early = null;
           if (j.early) { ph = X.s === 'y' || X.s === 'r' ? P : Q; st = X.s === 'y' || X.s === 'y2' ? 'y' : X.s === 'r' || X.s === 'r2' ? 'r' : 'g'; }
         }
