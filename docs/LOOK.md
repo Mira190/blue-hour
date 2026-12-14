@@ -1104,6 +1104,7 @@ two, so a group keeps its floors as the camera nears), each group lit at the bui
 floors, steady as the camera moves, rather than one even tone. Stills from 400 and 500 m at 18:30 and 21:00, before
 and after: `docs/images/far-lights-281-desktop.jpg`, and `docs/images/far-lights-281-phone.jpg` with a finer grouping
 (groups from 0.7 of a pixel) beside the one taken, for the owner to judge.
+Again on 14 December 2026, after the far band (its low blocks lit as dots) and from the same views at 21:00, desktop above and phone below: `docs/images/far-lights-281-now.jpg`. Every far tower carries its lit floors and the warning lights their tops; none stands as an unlit box. Past the frame the far land's air takes about half of a tower's light at 5 km from 400 m up (`FAR_BASE` 0.32 and the air's own, world.js), as a clear night's 25 km of visibility does (Koschmieder: 0.46 through 5 km). A photograph to set beside them, from the same deck: Kakidai, *SHIBUYA SKY 4 (Skyscrapers of Shinjuku)*, CC BY-SA 4.0, and Wei-Te Wong, *Shibuya Sky (49286393003)*, CC BY-SA 2.0, 21 December 2019 at 17:11 (Wikimedia Commons; not in the repository: Commons refuses this machine's downloads). Open: the phone's groups of floors read as a mosaic of squares a pixel or more across at 390 px, coarser than a phone's own screen draws them.
 
 ## Frame time by tier
 
