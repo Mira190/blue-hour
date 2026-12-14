@@ -1112,7 +1112,7 @@ vec3 steepRock(vec3 c, float k) {
     // and the land past it (farland.js, far.*), but for ?far=off, to compare
     const farLoad = farOn ? OEFarLand.load(D.DATA) : Promise.resolve(null);
     // and what stands on it: the towers past the frame, Tokyo Tower and the Skytree (farcity.js), but for ?farcity=off
-    const farCityLoad = farOn && window.OEFarCity && new URLSearchParams(location.search).get('farcity') !== 'off' ? OEFarCity.load(D.DATA, 'assets/', small) : Promise.resolve(null);
+    const farCityLoad = farOn && window.OEFarCity && new URLSearchParams(location.search).get('farcity') !== 'off' ? OEFarCity.load(D.DATA, 'assets/', small, D.district ? D.PACKS + 'band.bin' : null) : Promise.resolve(null);
     // inland water at its own level (inland.js, scene.json "inland"): the terrain levelled to the channels' banks
     // and lowered under the ponds, in place, before anything stands on it
     let IN = null;
@@ -2509,7 +2509,7 @@ ${PHOTO_GRADE}`).replace('#include <color_fragment>', `#include <color_fragment>
     let farCity = null;
     const farCityData = far ? await farCityLoad : null;
     if (farCityData) try {
-      farCity = OEFarCity.create(farCityData, { U, small, ASSETS: 'assets/' });
+      farCity = OEFarCity.create(farCityData, { U, small, ASSETS: 'assets/', seen: D.district && D.district.x ? { x: D.district.x, y: D.district.y } : null });
       world.add(farCity.group);
       D.farTops = farCity.tops;
     } catch (e) { console.warn('far city: none drawn', e); farCity = null; }

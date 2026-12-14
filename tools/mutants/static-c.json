@@ -597,6 +597,19 @@
   ]
  },
  {
+  "name": "static.far_band_phone",
+  "check": "static/far_band",
+  "why": "a phone's district grown and its band not cut again: the band's boxes stand over the district's own streets, and on the side it grew toward a phone's city ends at its edge from the helicopter (issue 319)",
+  "expect": "FAIL a phone's band stands",
+  "edits": [
+   {
+    "file": "cities/shibuya/city.json",
+    "old": "\"phone_district\": {\"x\": [-350, 1250],",
+    "new": "\"phone_district\": {\"x\": [-350, 2250],"
+   }
+  ]
+ },
+ {
   "name": "static.hero_albedo",
   "check": "static/hero_albedo",
   "why": "the crossings' paint tinted back to 0.92: 0.75 of the light back, and at dusk the bars glow peach under the street lamps against a blue street (issue 320)",

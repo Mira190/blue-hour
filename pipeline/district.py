@@ -47,12 +47,19 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "web", "data")
-VERSION = 1
+VERSION = 2   # (2: band.bin, a phone's share of the city past its district)
 DIR = "d"
 SOURCES = ("scene.json", "buildings.json", "landmarks.json", "game.json", "places.json")
 SKYLINE_DM = 300       # a solid past the district is kept when it stands this tall (30 m: what a phone's first level draws there, quality.js MAP)
 LANDMARK_M = 40        # and a landmark's mesh when it does
 BAND_M = 200          # past the edge, this far, the streets are still built (walls, trees, landmarks): scenery, not walked
+# a phone's share of the city past its district (band.bin, web/farcity.js: issue 319): what cut_buildings leaves out past
+# the district's streets and the far band's blocks under the towers a phone draws (pipeline/far_city.py PHONE_MIN_H),
+# as boxes on a grid, cells of like height merged, only as tall as can be told apart at that distance
+BAND_CELLS = ((25.0, 1000.0, 4, 3.0), (50.0, 1e9, 3, 5.0))   # (a cell's size, out to this far past the district's edge (m), the most cells a
+# box is long, and how far in its walls stand from the cells' edges (m): half a street, so the lit streets show between boxes)
+BAND_MIN_H, BAND_PER_KM, BAND_CAP_H = 12.0, 5.0, 20.0   # a block stands when this tall, and this much more a km out (to the cap)
+BAND_TOL = 0.5         # cells merge while the tallest is within this share (and 3 m) over the lowest
 EDGE_M = 60            # inland water is clipped this far past the edge, so no channel ends in sight of it
 SNAP_M = 10            # the rectangle lies on the terrain's 10 m grid (and so on the 5 m, 2.5 m and 2 m ones)
 
@@ -76,8 +83,12 @@ def spec(city):
 def inputs_sha(city):
     h = hashlib.sha256(f"oe-district-{VERSION}".encode())
     h.update(json.dumps(spec(city), sort_keys=True).encode())
+    # (and the band's rule as this file has it: a change to it builds the band again, issue 319)
+    import inspect
+    h.update(inspect.getsource(cut_band).encode())
+    h.update(json.dumps([BAND_CELLS, BAND_MIN_H, BAND_PER_KM, BAND_CAP_H, BAND_TOL]).encode())
     d = os.path.join(DATA, city)
-    for n in SOURCES + ("vis.bin",):
+    for n in SOURCES + ("vis.bin", "farcity.bin"):
         p = os.path.join(d, n)
         h.update(open(p, "rb").read() if os.path.exists(p) else b"-")
     scene = json.load(open(os.path.join(d, "scene.json"), encoding="utf8"))
@@ -317,6 +328,81 @@ def cut_buildings(B, scene, LM, R):
     if odd:
         raise SystemExit(f"buildings.json has keys this cut does not know: {odd} (pipeline/district.py cut_buildings)")
     return out, smap, {"buildings": len(bkeep), "solids": len(keep), "skyline": far}
+
+
+def cut_band(B, R, city):
+    """A phone's share of the city past its district (issue 319): the solids cut_buildings leaves out and the far band's
+    blocks under the towers a phone draws, as boxes on a grid of BAND_CELLS (25 m within a kilometre of the district,
+    50 m past it), each cell the tallest block on it, cells of like height merged into one box (BAND_TOL; no longer than
+    a city block, 100 to 150 m: merged without end they lay as long low slabs) without filling the streets between them. A block stands only as tall as a phone tells it from the ground at its distance
+    (BAND_MIN_H, BAND_PER_KM, to BAND_CAP_H). The records are web/farcity.js's: [k, seed, h dm, g dm, ring in half metres]"""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    sys.path.insert(0, os.path.join(ROOT, "pipeline"))
+    from far_city import PHONE_MIN_H
+    Rd = R.grown(BAND_M).scaled(10)
+    src = []   # (h, g, ring as an (n, 2) array in m)
+    for s in B["s"]:
+        ax, ay, bx, by = box_of(s[4])
+        if Rd.touches(ax, ay, bx, by) or s[3] >= SKYLINE_DM:
+            continue    # (the district's own, and the skyline a phone keeps)
+        src.append((s[3] / 10, s[1] / 10, np.asarray(s[4], float).reshape(-1, 2) / 10))
+    p = os.path.join(DATA, city, "farcity.bin")
+    if os.path.exists(p):
+        b = open(p, "rb").read()
+        o = 4
+        for _ in range(struct.unpack_from("<I", b, 0)[0]):
+            k, _seed, h, g = struct.unpack_from("<BBHh", b, o)
+            ring = np.asarray(struct.unpack_from(f"<{2 * k}h", b, o + 6), float).reshape(-1, 2) / 2
+            o += 6 + 4 * k
+            if h / 10 < PHONE_MIN_H:
+                src.append((h / 10, g / 10, ring))
+    out, lo = [], 0.0
+    past = lambda x, y: float(np.hypot(max(R.x0 - x, 0, x - R.x1), max(R.y0 - y, 0, y - R.y1)))
+    for cell, hi, most, inset in BAND_CELLS:
+        K = []
+        for h, g, ring in src:
+            e = past(*ring.mean(0))
+            if lo < e <= hi and h >= min(BAND_CAP_H, BAND_MIN_H + BAND_PER_KM * e / 1000):
+                K.append((h, g, ring))
+        lo = hi
+        if not K:
+            continue
+        allp = np.vstack([r for _, _, r in K])
+        x0, y0 = allp.min(0)
+        x1, y1 = allp.max(0)
+        W, H = int((x1 - x0) / cell) + 1, int((y1 - y0) / cell) + 1
+        hi_im, g_im = Image.new("F", (W, H), 0), Image.new("F", (W, H), 0)
+        dh, dg = ImageDraw.Draw(hi_im), ImageDraw.Draw(g_im)
+        for h, g, ring in sorted(K, key=lambda q: q[0]):   # (the tallest last: a cell is its tallest block)
+            pts = [((x - x0) / cell, (y - y0) / cell) for x, y in ring]
+            dh.polygon(pts, fill=h)
+            dg.polygon(pts, fill=g)
+        A, Gr = np.asarray(hi_im), np.asarray(g_im)
+        used = np.zeros(A.shape, bool)
+        like = lambda blk: blk.min() > 0 and blk.max() <= blk.min() * (1 + BAND_TOL) + 3
+        for y in range(H):
+            for x in range(W):
+                if A[y, x] <= 0 or used[y, x]:
+                    continue
+                x2 = x
+                while x2 + 1 < W and x2 + 1 - x < most and not used[y, x2 + 1] and like(A[y, x:x2 + 2]):
+                    x2 += 1
+                y2 = y
+                while y2 + 1 < H and y2 + 1 - y < most and not used[y2 + 1, x:x2 + 1].any() and like(A[y:y2 + 2, x:x2 + 1]):
+                    y2 += 1
+                used[y:y2 + 1, x:x2 + 1] = True
+                blk = A[y:y2 + 1, x:x2 + 1]
+                ax, ay, bx, by = x0 + x * cell + inset, y0 + y * cell + inset, x0 + (x2 + 1) * cell - inset, y0 + (y2 + 1) * cell - inset
+                out.append((float(blk.mean()), float(Gr[y:y2 + 1, x:x2 + 1].mean()), (ax, ay, bx, ay, bx, by, ax, by)))
+    out.sort(key=lambda q: -q[0])   # (tallest first, as farcity.bin)
+    buf = io.BytesIO()
+    buf.write(struct.pack("<I", len(out)))
+    for h, g, ring in out:
+        seed = int(hashlib.sha256(struct.pack("<2f", ring[0], ring[1])).digest()[0])
+        buf.write(struct.pack("<BBHh", 4, seed, int(round(h * 10)), int(round(g * 10))))
+        buf.write(struct.pack("<8h", *(int(round(v * 2)) for v in ring)))
+    return buf.getvalue(), {"band_sources": len(src), "band_boxes": len(out)}
 
 
 def mesh_box(m):
@@ -771,6 +857,8 @@ def build(city):
             json.dump(obj, open(src, "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
             pack.pack_file(src, os.path.join(stage, name[:-5] + ".bin"), name)
         crop_vis(city, R, os.path.join(stage, "vis.bin"))
+        band, nband = cut_band(B, R, city)
+        open(os.path.join(stage, "band.bin"), "wb").write(band)
         for f in sorted(os.listdir(stage)):
             files[f] = os.path.getsize(os.path.join(stage, f))
         whole = sum(os.path.getsize(os.path.join(d, n[:-5] + ".bin")) for n in SOURCES if os.path.exists(os.path.join(d, n[:-5] + ".bin")))
@@ -778,7 +866,7 @@ def build(city):
         meta = {"note": "A phone's district of this map (pipeline/district.py): the packs here are cut from the whole map's and are never edited by hand.",
                 "v": VERSION, "x": [R.x0, R.x1], "y": [R.y0, R.y1],
                 "km2": round((R.x1 - R.x0) * (R.y1 - R.y0) / 1e6, 2), "of_km2": round((fx[1] - fx[0]) * (fy[1] - fy[0]) / 1e6, 2),
-                "kept": dict(nb, **nl, quests=[q["id"] for q in G2.get("quests", [])]), "cut": G2["district"]["cut"],
+                "kept": dict(nb, **nl, **nband, quests=[q["id"] for q in G2.get("quests", [])]), "cut": G2["district"]["cut"],
                 "files": files, "bytes": sum(files.values()), "whole_bytes": whole, "sha256": inputs_sha(city)}
         json.dump(meta, open(os.path.join(stage, "district.json"), "w", encoding="utf8"), ensure_ascii=False, indent=1)
         if os.path.isdir(out_dir):

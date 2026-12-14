@@ -2021,6 +2021,24 @@ scenery ring past it and the skyline as far geometry: "Far geometry" above).
 at the load's peak is under WebKit's 1.5 GB soft limit by Chromium's count, which is not iOS's; the owner's phone
 says, through `crash` (`prev_lv`, `prev_stage`) and `held`.
 
+**A phone's share of the city past its district (issue 319).** From the helicopter and SKY's roof a phone's city ended
+at its district's edge, a kilometre or so off: past it lay the aerial plain with only the skyline's 30 m solids and the far
+towers of 100 m and over, where a desktop has the map's own streets out to the frame and the far band's blocks past it.
+`pipeline/district.py cut_band` writes `d/band.bin` in the far city's own records (web/farcity.js): the solids the district
+cuts and the far band's blocks under the towers, on a grid (25 m cells within a kilometre of the district, 50 m past it),
+each cell its tallest block, cells of like height (within half) merged into boxes no longer than a city block (100 to
+150 m) and set in half a street from the cells' edges, so the lit streets show between them, only as tall as can be told
+at that distance (12 m, and 5 m more a kilometre out, to 20 m). 56,061 blocks become 5,505 boxes, 121 kB. A phone draws them
+with its far towers (farcity.js, built over BUILD_Y and let go under DROP_Y, as the towers are), and leaves out each wall
+the whole district stands behind (a phone's camera never leaves it): a third of the band's walls. Measured on the phone's
+tier from the helicopter at 21:00 (`tools/views/far-phone-319.json`, its `measure-*` views): the far city 14 meshes,
+40,207 triangles, 1.68 MB before; 16 meshes, 78,433 triangles, 3.36 MB after. Stills before and after at day, dusk and
+night: `docs/images/far-phone-319.jpg`. Held by `tools/far_band.py` (static `farband`): the band built on every side of the
+district within 1.5 km (at least 200 boxes a side), nothing inside the district, at most 7,000 boxes; the band's rule is
+in the district's fingerprint, so a change to it without cutting again fails static `district`. Counterexample
+`static.far_band_phone`.
+
+
 ### A phone's pictures in ASTC blocks (issue 443)
 
 After the district, the largest thing left that an iPhone charges to the tab was the pictures: 148 to 160 MB of

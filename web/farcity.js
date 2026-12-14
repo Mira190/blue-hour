@@ -21,13 +21,16 @@ window.OEFarCity = (function () {
 
   // small: the low tier, which draws only the faces over PHONE_MIN_H: it loads farcity_tall.bin, the same records up to
   // the first under that height (pipeline/far_city.py), an eighth of the whole since the near band
-  async function load(DATA, ASSETS, small = false) {
+  // band: on the low tier, a phone's share of the city past its district (pipeline/district.py cut_band, d/band.bin: the
+  // blocks it cuts and the far band's under the towers, as boxes merged on a grid; issue 319), drawn with the towers
+  async function load(DATA, ASSETS, small = false, band = null) {
     try {
-      const [bin, meta, cards] = await Promise.all([
+      const [bin, meta, cards, bandBin] = await Promise.all([
         fetch(DATA + (small ? 'farcity_tall.bin' : 'farcity.bin')).then(r => (r.ok ? r.arrayBuffer() : null)),
         fetch(DATA + 'farcity.json').then(r => (r.ok ? r.json() : null)),
-        fetch(ASSETS + 'far/far.json').then(r => (r.ok ? r.json() : null), () => null)]);
-      return bin && meta ? { bin, meta, cards } : null;
+        fetch(ASSETS + 'far/far.json').then(r => (r.ok ? r.json() : null), () => null),
+        small && band ? fetch(band).then(r => (r.ok ? r.arrayBuffer() : null), () => null) : null]);
+      return bin && meta ? { bin, meta, cards, band: bandBin } : null;
     } catch (e) { return null; }
   }
 
@@ -162,6 +165,9 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
         const ax = r.ring[2 * j], ay = r.ring[2 * j + 1], bx = r.ring[2 * ((j + 1) % k)], by = r.ring[2 * ((j + 1) % k) + 1];
         const L = Math.hypot(bx - ax, by - ay);
         if (L < 0.2) continue;
+        // (a wall the camera's whole area {x, y} stands behind is never seen: the ring runs anticlockwise, its outside
+        // to the right, (by - ay, ax - bx))
+        if (r.seen && [[0, 0], [1, 0], [0, 1], [1, 1]].every(([i, j]) => (r.seen.x[i] - ax) * (by - ay) + (r.seen.y[j] - ay) * (ax - bx) <= 0)) { along += L; continue; }
         const b = P.p.length / 3;
         // map (x, y, z) -> three.js (x, z, -y)
         P.p.push(ax, z0, -ay, bx, z0, -by, bx, z1, -by, ax, z1, -ay);
@@ -220,11 +226,14 @@ float fcP(float x, float a, float b, float w) { // the share of a filter w wide 
   }
 
   // data: load()'s; opts: {U (world.js's uniforms: uNight, uHour), small (the low tier), ASSETS (the assets' base)}
-  function create(data, { U, small = false, ASSETS = 'assets/' } = {}) {
+  function create(data, { U, small = false, ASSETS = 'assets/', seen = null } = {}) {
     const THREE = window.THREE;
     const group = new THREE.Group();
     group.name = 'farcity';
     const recs = decode(data.bin, small ? PHONE_MIN_H : 0);
+    // (a phone's band: its boxes, with the towers; each wall the whole district stands behind left out, since a phone's
+    // camera never leaves its district: a box past its east edge never shows its east face. A third of the band's walls)
+    if (small && data.band) for (const r of decode(data.band, 0)) { r.seen = seen; recs.push(r); }
     const mat = material(U, THREE);
     const tints = {}, defs = Object.entries(data.cards || {}).filter(([id]) => data.meta.cards && data.meta.cards[id]);
     for (const [id] of defs) tints[id] = { r: { value: new THREE.Color(0, 0, 0) }, g: { value: new THREE.Color(0, 0, 0) }, b: { value: new THREE.Color(0, 0, 0) } };
