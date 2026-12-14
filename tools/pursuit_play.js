@@ -123,7 +123,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         const S = g.pursuit(), st = S.state, e = document.querySelector('#g-walk-where .chase');
         return { phase: st.phase, result: st.result, reason: st.reason, sus: +st.sus.toFixed(2), d: +(st.d || 0).toFixed(1), t: +(st.t || 0).toFixed(1), tier: st.tier, why: st.why, dead: st.dead, through: st.through || 0, score: st.score,
           panel: e && !e.hidden ? e.textContent.replace(/\s+/g, ' ').trim() : '', dots: e ? e.querySelectorAll('.ch-dots i.on').length : 0, events: st.events.slice(-6).map(q => q.k).join(' '),
-          held: this.held(), at: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return ''; const s = j.o.drv.st, c = m.D.st; return `you ${c.x.toFixed(0)},${c.y.toFixed(0)} it ${s.x.toFixed(0)},${s.y.toFixed(0)} s ${s.s.toFixed(0)} back ${window.__back == null ? '-' : window.__back.toFixed(0)}`; })(), leaps: st.events.filter(e => e.k === 'leap').length, thr: st.events.filter(e => e.k === 'through').slice(-3), tch: st.events.filter(e => e.k === 'touch').slice(-2), near: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return window.__near || ''; const s = j.o.drv.st, c = g.player.mode === 'car' ? m.D.st : g.player, fx = Math.sin(s.h), fy = Math.cos(s.h), dx = c.x - s.x, dy = c.y - s.y; return (window.__near = `${g.player.mode} along ${(dx * fx + dy * fy).toFixed(1)} across ${(-dx * fy + dy * fx).toFixed(1)} dv ${((c.v || 0) - s.v).toFixed(1)} its v ${s.v.toFixed(1)}`); })(), blind: st.blind || '', lostT: +(st.lostT || 0).toFixed(1) };
+          held: this.held(), at: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return ''; const s = j.o.drv.st, c = m.D.st; return `you ${c.x.toFixed(0)},${c.y.toFixed(0)} it ${s.x.toFixed(0)},${s.y.toFixed(0)} s ${s.s.toFixed(0)} back ${window.__back == null ? '-' : window.__back.toFixed(0)}`; })(), leaps: st.events.filter(e => e.k === 'leap').length, thr: st.events.filter(e => e.k === 'through').slice(-3), tch: st.events.filter(e => e.k === 'touch').slice(-8), hit: st.hit || null, near: (() => { const j = S.job, m = g.myCar(); if (!j || !m) return window.__near || ''; const s = j.o.drv.st, c = g.player.mode === 'car' ? m.D.st : g.player, fx = Math.sin(s.h), fy = Math.cos(s.h), dx = c.x - s.x, dy = c.y - s.y; return (window.__near = `${g.player.mode} along ${(dx * fx + dy * fy).toFixed(1)} across ${(-dx * fy + dy * fx).toFixed(1)} dv ${((c.v || 0) - s.v).toFixed(1)} its v ${s.v.toFixed(1)}`); })(), blind: st.blind || '', lostT: +(st.lostT || 0).toFixed(1) };
       },
       // what the pursued stands for, while it stands (its driver's reason at a line, and what sets its gap): a pursuit that never
       // ends is read from where its car stood and why
@@ -379,7 +379,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     }
   }
   {
-    // a nudge is not a ram: the cyclist held where it stands and your car stood beside and a little behind it, pressed
+    // a nudge is not a ram: the cyclist held where it stands and your car stood straight behind it, pressed
     // against it at no speed (as the people crossing at the Scramble's line pushed a stood car onto a stood bicycle, main's
     // runs 1933 and 1950); its own step pushes it off the bicycle, the touch closing at nothing, and the chase goes on
     // (the counterexample pursuit.nudge counts every touch, and this case fails on it)
@@ -390,7 +390,7 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         if (g.player.mode !== 'car') g.enterCar();
         S.job.o.hold = true;
         for (let i = 0; i < 20; i++) g.advance(0.1); // (stood)
-        const b = S.job.o.drv.st, fx = Math.sin(b.h), fy = Math.cos(b.h), m = g.myCar(), st = m.D.st, back = 3, lat = 1.1;
+        const b = S.job.o.drv.st, fx = Math.sin(b.h), fy = Math.cos(b.h), m = g.myCar(), st = m.D.st, back = (m.C.half + 0.9) - 0.1, lat = 0; // (straight behind it, its bumper 10 cm into the bicycle: pushed back off it, never level with it, where a stop would be a catch. Set beside it and a little behind, your car was pushed level and it was caught, a runner's 13 December)
         let touches = 0;
         for (let i = 0; i < 20 && S.job; i++) {
           const x = b.x - fx * back + fy * lat, y = b.y - fy * back - fx * lat;
