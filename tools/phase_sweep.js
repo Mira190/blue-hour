@@ -119,6 +119,7 @@ exports.sweep = (p, at, o = {}) => p.evaluate(([at, L]) => {
   rigs.forEach((q, k) => q.acts.forEach((a, j) => { a.time = keep[k][j]; }));
   for (const q of rigs) q.m.update(0);
   g.frame(0);
+  for (const q of rigs) if (q.who.startsWith('walker') && typeof q.r.soles === 'function') q.r.soles(); // (each walker at its own pose's lift again)
   out.rigs = rigs.map(q => `${q.who} (${q.acts.length} clip${q.acts.length === 1 ? '' : 's'}, ${q.feet.length} soles)`);
   out.cases = [...worst.values()];
   return out;

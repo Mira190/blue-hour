@@ -2196,7 +2196,7 @@
   "edits": [
    {
     "file": "web/game/people.js",
-    "old": "      if (under > 0.003) { root.position.y += Math.min(under, 0.1); root.updateMatrixWorld(false); }\n",
+    "old": "      if (under > 0.003) { soleLift = Math.min(under, 0.1); root.position.y += soleLift; root.updateMatrixWorld(false); }\n",
     "new": ""
    }
   ]

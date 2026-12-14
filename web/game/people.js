@@ -1704,7 +1704,7 @@ ${PAT_GLSL}`)
     // the walker's floor, and the body lifted by what it is under, never lowered: no floor asked, nothing cast, only the
     // feet's bones brought up to date.
     const SOLE_M = 0.06, SOLE_CELL = 0.02, sv = new THREE.Vector3(), soleP = new THREE.Vector3(); // (m: how far over the foot's lowest as bound the sole reaches; the plan's cell)
-    let soleAt = null, soleBones = null;
+    let soleAt = null, soleBones = null, soleLift = 0, soleY = NaN; // (its own last lift, and the height it left the root at)
     rig.soles = () => {
       if (!soleAt) {
         soleAt = []; const bs = new Set();
@@ -1737,6 +1737,10 @@ ${PAT_GLSL}`)
         soleBones = [...bs];
       }
       if (!soleAt.length) return 0;
+      // (its own last lift taken back first, where nothing has set the root since: asked twice over one pose, it lifts once;
+      // asked over eight poses by the phase sweep without place() between, it had lifted a walker 18 cm into the air)
+      if (root.position.y === soleY) root.position.y -= soleLift;
+      soleLift = 0;
       root.updateMatrixWorld(false);
       for (const b of soleBones) b.updateWorldMatrix(true, false);
       let low = Infinity;
@@ -1747,7 +1751,8 @@ ${PAT_GLSL}`)
         if (sv.y < low) low = sv.y;
       }
       const under = root.matrixWorld.elements[13] - low;
-      if (under > 0.003) { root.position.y += Math.min(under, 0.1); root.updateMatrixWorld(false); }
+      if (under > 0.003) { soleLift = Math.min(under, 0.1); root.position.y += soleLift; root.updateMatrixWorld(false); }
+      soleY = root.position.y;
       return under;
     };
     // The rig as it stands, to be put back exactly (tools/phase_sweep.js, which stands you on the ground round a held moment
