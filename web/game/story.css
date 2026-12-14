@@ -2312,9 +2312,10 @@ html.bh-leave #g-menu { pointer-events: none; }
 /* The title is a sheet with the screen to itself: the notebook's slip lay over its buttons as the walk came back to it */
 .game-stage:has(> #g-title:not([hidden])) > :not(#game-gl, #g-title, #g-menu, #g-book, #g-fit, #g-credits, .g-toasts) { visibility: hidden !important; }
 
-/* One lane each for the lower screen's two lines (walk2 on the runner, walk-7c-car-taken at 360: "Hey! That car isn't
-   yours." over Get out). A notice placed under the corner came down onto the prompt when the corner was tall at the wheel,
-   and a phone's notice and prompt had one bottom between them. While the prompt is up a notice stands in the lane over it,
-   the prompt's own bottom and its room, at every width and whatever the corner's height. Shooting and a talk's box keep
-   their own lanes. Held by tools/lane_unit.js */
-#game-stage:has(#g-prompt:not([hidden])):not(:has(#g-story-finder.on)):not(:has(.g-dialog:not([hidden]):not(.free):not(.cut))) #g-toasts { top: auto !important; bottom: calc(var(--g-prompt-bottom, 120px) + var(--g-prompt-room, 104px)) !important; }
+/* One lane for a notice on a phone, placed by hud.js lane() in the gap between what stands above it (the corner's lines,
+   the goal, the slip, the radio's card) and what stands below (the prompt, the keys' line), on the screen as it stands.
+   Two rules of a fixed room each met something: under the corner's foot a notice came down onto Get out at the wheel,
+   and over the prompt by a fixed 104 px it stood across the corner's last line at 360x740 ("Officer at the koban" on
+   "35 m", walk2, December 2026). Where no gap holds it, the corner's lines under it give way while it stands. The story's
+   own lanes (the finder, a talk's box, the camera's column) keep theirs: hud.js leaves them. Held by tools/lane_unit.js */
+#game-stage.toast-lane #g-toasts { top: var(--lane-top) !important; bottom: auto !important; }
