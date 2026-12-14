@@ -1580,5 +1580,37 @@
     "new": "text-decoration: none; white-space: nowrap;"
    }
   ]
+ },
+ {
+  "name": "mem.sky.slots",
+  "check": "mem",
+  "why": "the upload queue's slot held to a fast frame's share however long since the last: on a slow page a picture a second, and SHIBUYA SKY's visitors undrawn for minutes (issue 327)",
+  "edits": [
+   {
+    "file": "web/world.js",
+    "old": "      const k = Math.max(1, Math.min(8, (t0 - (lastSlot || t0)) / 50)); lastSlot = t0;",
+    "new": "      const k = 1; lastSlot = t0;"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "RATE=4 xvfb-run -a node tools/sky_busy.js 960x600",
+  "expect": "FAIL with the machine 4 times slower, [0-8] of SHIBUYA SKY's [0-9]+ visitors drawn in"
+ },
+ {
+  "name": "mem.sky.hours",
+  "check": "mem",
+  "why": "a place's people kept whatever its hours: SHIBUYA SKY's visitors on the deck at midnight, after it closed (issue 327)",
+  "edits": [
+   {
+    "file": "web/game/visitors.js",
+    "old": " && (!g.hours || !minute || openAt(hours && hours[g.hours], minute()));",
+    "new": ";"
+   }
+  ],
+  "serve": true,
+  "timeout": 900,
+  "run": "RATE=1 xvfb-run -a node tools/sky_busy.js 960x600",
+  "expect": "FAIL after the deck closes"
  }
 ]

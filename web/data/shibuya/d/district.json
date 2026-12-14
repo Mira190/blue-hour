@@ -63,7 +63,7 @@
  },
  "files": {
   "buildings.bin": 888554,
-  "game.bin": 286283,
+  "game.bin": 286500,
   "landmarks.bin": 503760,
   "places.bin": 83701,
   "scene.bin": 33176,
@@ -71,7 +71,7 @@
   "vis.bin": 233729,
   "woods.webp": 191728
  },
- "bytes": 2225866,
- "whole_bytes": 4990412,
- "sha256": "016acf1abbcc9e1ecf5274fd07c0c8fce9894903c95f77840dab970c3deccbe2"
+ "bytes": 2226083,
+ "whole_bytes": 4990522,
+ "sha256": "5b35a5355d65cf2e065bedc7c7f239917ae47c3e1c35ed8dd5149f3329015acd"
 }

@@ -702,8 +702,16 @@ float vinylHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5
     // walkers at your elbow waited behind characters nobody near was wearing)
     const URGE = { cls: 0.5 };
     lib.urged = Object.create(null);
-    lib.urge = name => { if (lib.urged[name] || lib.tpl[name]) return; lib.urged[name] = true;
-      const t = lib.warming[name]; if (t && t.warmGo && lib.warm && !lib.hurried[name]) lib.warm(t.scene, URGE).catch(() => {}); };
+    // (asked again while someone still waits on it, every URGE_AGAIN ms at most: the queue sends the urged it was asked for
+    // last first (world.js take), so that a character waited on now goes ahead of one urged minutes ago for someone no longer
+    // near or seen. Urged once for good, the crowd's cast urged at the Scramble stood ahead of SHIBUYA SKY's visitors on the
+    // roof above it, and on a machine four times slower they stood undrawn for minutes, issue 327. The asking again only
+    // raises the pictures (lib.reup): its warm-up, and its compile after them, run once, from the first asking)
+    const URGE_AGAIN = 2000;
+    lib.urge = name => { if (lib.tpl[name] || lib.hurried[name]) return; const now = performance.now(), was = lib.urged[name];
+      if (was && now - was < URGE_AGAIN) return; lib.urged[name] = now;
+      const t = lib.warming[name]; if (!(t && t.warmGo && lib.warm)) return;
+      if (!was) lib.warm(t.scene, URGE).catch(() => {}); else if (lib.reup) lib.reup(t.scene, URGE); };
     // A cast member whose body nobody has shown for a while is let go from the GPU (issue 261, and frame 5's beat on a phone):
     // its pictures disposed, its template parked, until someone asks for it again (lib.require), when they go up again
     // through the queue as they first did, ahead of the rest if someone in the view waits (lib.urge). On SKY's roof the
