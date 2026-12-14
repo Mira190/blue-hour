@@ -1615,7 +1615,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // same face and hair in two colours of clothes, read as a clone at once; with seventeen, 277 such pairs in 40 s. Twenty-four is
   // the cast before it and every everyday body built for Shibuya or Tokyo that is not the player's face nor a person the story or
   // the map names: people who look local, not a body built for another city's street. tools/crowd_twins.js)
-  const LOW_CAST = 8, HIGH_CAST = 24;
+  const LOW_CAST = 8, HIGH_CAST = 24, EARLY_CAST = 17; // (EARLY_CAST: of them, those asked for before play, as many as before it grew: people.js crowdRenderer early)
   const realCast = () => {
     if (!lib || !lib.npcs || CR.real === false || /[?&]realcrowd=off/.test(location.search)) return null;
     const tier = QC.name !== 'low' ? HIGH_CAST : QC.budget && QC.budget.cast ? Math.min(LOW_CAST, QC.budget.cast) : LOW_CAST;
@@ -1666,7 +1666,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the walkers there are room for: on the medium and high tiers a city's peak (game.crowd.pedestrians_peak),
   // on the low tier its usual number, so a phone draws no more people than it did
   const crowdPool = QC.name === 'low' ? CR.pedestrians || 300 : CR.pedestrians_peak || CR.pedestrians || 300;
-  const crowd = OEActors.crowd(world, crowdNet, U, crowdPool, CR.radius_m || 450, lib && (P => (crowdDraw = OEPeople.crowdRenderer(world, lib, U, P, { near: touch ? 10 : QC.name === 'high' ? 24 : 14, bigCap: touch ? 16 : QC.name === 'high' ? 40 : 28, stillNear: touch ? 24 : 40, stillCap: touch ? 48 : 80, style: CR.style, camera, inPlay: () => playing, real: realCast(), realHeight: CR.height, ...(QC.lean ? { coarseM: 24, farM: 260 } : {}) }))),
+  const crowd = OEActors.crowd(world, crowdNet, U, crowdPool, CR.radius_m || 450, lib && (P => (crowdDraw = OEPeople.crowdRenderer(world, lib, U, P, { near: touch ? 10 : QC.name === 'high' ? 24 : 14, bigCap: touch ? 16 : QC.name === 'high' ? 40 : 28, stillNear: touch ? 24 : 40, stillCap: touch ? 48 : 80, style: CR.style, camera, inPlay: () => playing, real: realCast(), early: QC.name !== 'low' ? EARLY_CAST : LOW_CAST, realHeight: CR.height, ...(QC.lean ? { coarseM: 24, farM: 260 } : {}) }))),
     { benches: lib ? benches : null, ground: lineGround, wall: (x, y, z) => nav.solid(x, y, z, 0.2) || (wellAt && wellAt(x, y)) /* (none at the planned area's edge: the crowd walks on past it, as the traffic drives on: bounds.js) */, posts,
       clear: wellAt ? (x, y, z) => nav.room(x, y, z, 0.3) && !wellAt(x, y) : (x, y, z) => nav.room(x, y, z, 0.3), eye: camera, shut: wellAt, sight: (x, y, z) => nav.solid(x, y, z, 0.2), solidR: (x, y, z, r) => nav.solid(x, y, z, r) }); // (a shut well is a wall to the crowd: nobody cuts across its mouth)
   // (which footways are shut, baked: asked of each line the first time a walker was placed on it, it laid the fine cells of

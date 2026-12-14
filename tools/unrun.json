@@ -31,6 +31,10 @@
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
  },
+ "cast_mem.js": {
+  "kind": "probe",
+  "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"
+ },
  "cast_probe.js": {
   "kind": "probe",
   "why": "a probe: prints what it finds at a place or a moment, run by hand while a fault is traced; it holds no rule"

@@ -2527,7 +2527,7 @@ transformed = crowdPose(transformed, false);`);
   // real: the textured Rocketbox characters (the NPCs' cast, build_people.py --npcs) the nearest walkers are drawn
   // as, each the sex of their far figure, instead of the far crowd's own character close up: at eye level a
   // passer-by is a person, with the scanned face, hair and clothes the NPCs have (none: the far crowd's own)
-  function crowdRenderer(world, lib, U, P, { near = 14, nearR = 32, style = null, camera = null, real = null, realHeight = null, stillNear = 0, coarseM = 60, farM = Infinity, headPx = 30, headStill = 16, bigCap = 0, stillCap = 0, inPlay = null } = {}) {
+  function crowdRenderer(world, lib, U, P, { near = 14, nearR = 32, style = null, camera = null, real = null, realHeight = null, stillNear = 0, coarseM = 60, farM = Infinity, headPx = 30, headStill = 16, bigCap = 0, stillCap = 0, inPlay = null, early = Infinity } = {}) {
     { const m = /[?&]crowdnear=(\d+)/.exec(location.search); if (m) near = +m[1]; } // (to look at the far copies close up: tools/game_shot.js QUERY=?crowdnear=0)
     // a real person's height: the Japanese adult's mean (MHLW National Health and Nutrition Survey 2019: women
     // 1.58 m, men 1.71 m; a city may say otherwise in game.crowd.height) with the far figure's own spread
@@ -2556,7 +2556,14 @@ transformed = crowdPose(transformed, false);`);
     };
     // load a few of the cast up front so the first near people are real, nearest the camera first as they stream
     // (and then the rest of it, a dozen at most: a walker whose character has not come is someone else's double until it does)
-    if (cast.length) { bySex.f.slice(0, 2).concat(bySex.m.slice(0, 2)).forEach(n => lib.require(n)); cast.forEach(n => lib.require(n)); }
+    // (the first `early` of the cast before play, as many as before the cast grew (issue 322: seventeen on a desktop); the rest once the
+    // game is the player's, one at a time at idle, each joining the street as it comes: what is not yet seen costs the title nothing.
+    // Until a late one comes its walkers are drawn as one of those loaded, realStandIn)
+    const late = new Set(cast.slice(early)), played = () => !inPlay || (() => { try { return !!inPlay(); } catch (e) { return false; } })();
+    if (cast.length) { bySex.f.slice(0, 2).concat(bySex.m.slice(0, 2)).filter(n => !late.has(n)).forEach(n => lib.require(n)); cast.filter(n => !late.has(n)).forEach(n => lib.require(n)); }
+    if (late.size) { const L = [...late]; let k = 0; const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 400));
+      const next = () => { if (!played()) { setTimeout(next, 1000); return; } if (k >= L.length) return; const n = L[k++]; Promise.resolve(lib.require(n)).catch(() => {}).then(() => idle(next)); };
+      setTimeout(next, 1000); }
     const realOf = (() => {
       if (!cast.length) return () => null;
       return (i, look) => {
@@ -2928,7 +2935,7 @@ transformed = crowdPose(transformed, false);`);
         // (not one who has a far copy of their own: that copy is drawn until they come, the same person in the same clothes.
         // A stand-in there was someone else's body, and the walker changed clothes twice as the cast streamed in, from the
         // copy to the stand-in and from the stand-in to their own: the owner's report of 27 November 2026, tools/crowd_colour.js)
-        if (rn && !lib.tpl[name] && !p.far) { lib.require(name); if (urgeNow && pickD[i] < nearR) lib.urge(name); const si = realStandIn(rn, i); if (si) { look = Object.assign({}, p.look, { character: si, pattern: null, scale: realScale(si, p.look) }); name = si; } }
+        if (rn && !lib.tpl[name] && !p.far) { if (!late.has(name) || played()) lib.require(name); if (urgeNow && pickD[i] < nearR) lib.urge(name); const si = realStandIn(rn, i); if (si) { look = Object.assign({}, p.look, { character: si, pattern: null, scale: realScale(si, p.look) }); name = si; } }
         if (!lib.tpl[name]) { lib.require(name); if (urgeNow && pickD[i] < nearR) lib.urge(name); lastPick.unloaded++; p.pickWait = frameNo; continue; } // (pickWait: picked, and drawn as their far copy until their character has come; for the checks, tools/crowd_whole.js)
         if (stillMade >= 4 && !(free[name] && free[name].length)) { lastPick.capped++; p.pickWait = frameNo; continue; } // (a still frame makes four at most: the rest come in the frames after)
         if (stillMade >= 0 && !(free[name] && free[name].length)) stillMade++;
