@@ -386,5 +386,17 @@
     "new": "pressAt(p, x, y, '#g-prompt', { touch: true, timeout: 5000 })"
    }
   ]
+ },
+ {
+  "name": "static.guide_press",
+  "check": "static/guide",
+  "why": "the guide leads on from a player who stopped behind him by choice, not only from one held pressing on: still going at the end of guide3's drop-back",
+  "edits": [
+   {
+    "file": "web/game/companion.js",
+    "old": "held = ps < 0.3 && (player.pressT ?? 99) < 0.5;",
+    "new": "held = ps < 0.3;"
+   }
+  ]
  }
 ]

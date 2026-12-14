@@ -50,6 +50,19 @@ for (const [half, pass] of [[0.6, false], [0.7, false], [9, true]]) {
   console.log(`stopped a pace in front, a way ${(2 * Math.min(half, 9)).toFixed(1)} m wide:`, d.state, 'at', d.x.toFixed(2), d.y.toFixed(2), 'asked', d.speed.toFixed(2), 'm/s');
   if (!ok) { console.log(pass ? 'FAIL the way open, he did not pass the player' : 'FAIL walking on the spot against a player stopped in front of him'); process.exitCode = 1; }
 }
+// a player standing 3.7 m behind him as he leads: one who let go of the keys, dropped back by choice, is waited for where he
+// stands, not gone on from; one pressing on and going nowhere (held by a knot of the crowd at a kerb) is led on, slowly and at
+// most 3 m. Led on from both, he was still going at 0.6 m/s at the end of a player's 8 s stop in guide3's f4-own-drop-back on a
+// slow frame (game.js pressT, companion.js; December 2026)
+for (const press of [false, true]) {
+  const pl = { x: 0, y: 0, z: 0, h: 0, speed: 0, mode: 'foot' };
+  const d = C.create({ url: '', world: new O(), W: (x, y, z) => new V(x, z, -y), ground: () => 0, player: pl, people: () => [], route: null, slide: null, stand: () => true, held: () => false });
+  d.place(0, 3.7, 0, true); d.met(); d.lead([0, 40], 2.2);
+  let went = 0, endV = 0;
+  for (let i = 0; i < 30 * 12; i++) { pl.pressT = press ? 0 : 99; const x0 = d.x, y0 = d.y; d.tick(1 / 30); if (i >= 30 * 2) went += Math.hypot(d.x - x0, d.y - y0); endV = d.speed; }
+  console.log(`a player standing behind him, ${press ? 'pressing on' : 'let go'}: he went ${went.toFixed(2)} m after the first 2 s, ${endV.toFixed(2)} m/s at 12 s`);
+  if (press ? went < 1 : went > 0.3 || endV > 0.3) { console.log(press ? 'FAIL he never led on from a player held behind him' : 'FAIL he went on from a player who stopped behind him by choice'); process.exitCode = 1; }
+}
 // passing wide of a player running at his back, by a kerb that the room beside them straddles as they sway: he keeps to
 // the side he is on and never cuts across their line. The side chosen afresh each frame jumped across them, and slowed by
 // the turn he was run into and went round a whole turn (guide1, main's run 803: a spin of 425 degrees)
