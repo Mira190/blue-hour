@@ -528,6 +528,22 @@
   ]
  },
  {
+  "name": "game.trains_undrawn",
+  "check": "game",
+  "why": "no car of the railway drawn: the trains stand in the timetable and none is on the open line (issue 328: the check read a kind's own meshes, empty since the cars were drawn a draw a material, and counted no train for weeks)",
+  "serve": true,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/trains_play.js shibuya",
+  "expect": "FAIL the trains run on the open line",
+  "edits": [
+   {
+    "file": "web/game/trains.js",
+    "old": "          if (L.n >= K.cap) continue;",
+    "new": "          if (true) continue;"
+   }
+  ]
+ },
+ {
   "name": "static.mutants",
   "check": "static/mutants",
   "why": "a check left without a counterexample: nothing would show it can fail (a counterexample's check named wrongly stands for one lost)",
