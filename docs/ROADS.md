@@ -1207,6 +1207,39 @@ cars in a lane with no way on at the next line of a stretch under 60 m: 0 of 24 
 8 minutes at 17:57, put 22 cars onto 1649 from it on the base and 18 with this change, against 5 when the issue was
 opened. That difference is one play's spread. box_full, box_lanes, junction_flow and the four timed drives pass.
 
+
+### A follower's side road into its scramble: the early slot (December 2026)
+
+A junction run from a scramble beside it (`follow`: 800 from 803, which is on 801's cycle) gave its side roads their turn
+only in the scramble's walk, when the scramble's arm on the road they share is red. Measured at 17:57, 800's side road
+turning onto the 7.6 m to 803, and 803's arm on it, were green together 0 % of the time. A car a cycle got onto the 7.6 m
+and waited there for 803's green; the next waited a whole cycle more. The walk's drive from 477,-726 stood 47 to 118 s
+at 800 and ran over its limit in a third of its plays.
+
+For every follower:
+- **Held in the walk.** A side road's turn onto the shared road, toward its scramble, is held in the scramble's walk
+  (`light`): it cannot clear there. Its lantern is red, and its turns away go on a green arrow lit for their own
+  direction (`arrow`, and an arrow lantern built for such an arm).
+- **The early slot.** Its green is an early slot in the shared road's turn while the scramble's arm on that road is green
+  and past its minimum: once a cycle, 6 to 12 s while the side road has a queue (the traffic's count, or your car at the
+  line, `want`), with its own amber and all-red either side. At 20 s, twice a cycle, the shared road gave the side road
+  43 s of each cycle at 17:57; with the cap it gave 11.3 s.
+- **The leaders untouched.** The scrambles' plans are not touched: `follow` writes only the follower.
+
+`tools/follow_slot.js` (roads) puts two cars on each such side road, bound onto the shared road and through the
+scramble. Each must be through within two of the scramble's cycles: 25 and 30 s at 800. It records every scramble's
+phase times without the slot and with it (`setEarly`), and asserts each walk to the second. It is held at 27 s at 801
+and 803, 15 at 767 and 799, 16 at 760. Its counterexample `roads.follow_no_slot` (follow without the slot): no staged
+car through in 360 s.
+
+**799's reds.** 799's reds came out longer in the run with the slot: 0r 2.7 to 7 s and 1r 4 to 17.3 s at the mean. Those
+are its all-red holding for cars still in its box, not its plan. The tool plays "without" first and "with" after it, in
+a fuller street, so the two runs differ by the clock as well as by the slot; this is recorded, not attributed.
+
+**Measured at 800.** Over 10 plays of the drive's start 2 with the slot, before the route changed under it: the stand at
+800 fell from 49.8 s (12 plays without) to 27 s at the mean. What remained over the limit stood in the Scramble's arm 3
+queue and in a reversing car's knot on 1649, the stray work's.
+
 ## Footways inside a carriageway (December 2026)
 
 The Scramble's cycle ran over 130 s on the runners, its arm 0's head held 55 s at its green by walkers in the road
