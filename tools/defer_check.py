@@ -73,6 +73,9 @@ def main():
     ia, ib = sh.find('git push -q origin "HEAD:refs/heads/check-asks/$sha"'), sh.find('git push -q origin "HEAD:refs/heads/$br"')
     if ia < 0 or ib < 0 or ia > ib:
         bad.append("tools/check.sh does not ask for the checks (the branch check-asks/<commit>) before it pushes the branch")
+    rm = re.search(r'^  result:\n(.*?)(?=^  [a-z]+:\n|\Z)', wf, re.S | re.M)
+    if not rm or ':refs/heads/check-asks/$GITHUB_SHA' not in rm.group(1) or "refs/heads/check-asks/*" not in rm.group(1):
+        bad.append("checks.yml's result job does not take away the ask it read, and those left behind by a cancelled run")
     if '/rerun"' not in sh:
         bad.append("tools/check.sh does not run again a branch's run that played nothing, pushed at the commit before the checks were asked")
     if 'deferred = c["status"] == "completed"' not in sh:

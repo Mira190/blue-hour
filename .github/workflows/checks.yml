@@ -516,6 +516,16 @@ jobs:
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" "HEAD:refs/checks/$GITHUB_SHA"
           # (and the ask for it taken away, read: its branch, check-asks/<commit>, held no more than the asking)
           git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" ":refs/heads/check-asks/$GITHUB_SHA" 2>/dev/null || true
+          # (and any other ask whose runs have all ended: one cancelled before its result job left its branch behind. An
+          # ask an hour old or more, its commit's runs none going, is taken away)
+          now=$(date +%s)
+          git ls-remote "https://github.com/${GITHUB_REPOSITORY}" 'refs/heads/check-asks/*' 2>/dev/null | while read -r _ ref; do
+            c=${ref#refs/heads/check-asks/}; [ "$c" = "$GITHUB_SHA" ] && continue
+            going=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?head_sha=$c&per_page=20" --jq '[.workflow_runs[] | select(.status != "completed")] | length' 2>/dev/null || echo 1)
+            newest=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?head_sha=$c&per_page=1" --jq '.workflow_runs[0].updated_at // empty' 2>/dev/null || true)
+            age=$(( now - $(date -d "${newest:-@0}" +%s 2>/dev/null || echo 0) ))
+            if [ "$going" = 0 ] && [ "$age" -gt 3600 ]; then git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" ":$ref" 2>/dev/null && echo "an ask left behind taken away: $ref"; fi
+          done || true
 
   report:
     needs: [plan, shard]
