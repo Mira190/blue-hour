@@ -2376,6 +2376,22 @@
   "expect": "FAIL the chase camera eases round walls on foot"
  },
  {
+  "name": "game.rail_room",
+  "check": "game",
+  "why": "a car held for an open level crossing's rails whatever the room past the far rail: none goes on when it opens, which the check must not take for a full street",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "toStop > -0.3 && gap < 39.5 && gap + (front && c.v > 3",
+    "new": "toStop > -0.3 && gap < 1e9 && 0 * (front && c.v > 3"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "LINES=4264,4102,1930 xvfb-run -a node tools/rail_sweep.js",
+  "expect": "FAIL line"
+ },
+ {
   "name": "ride.pass_queue",
   "check": "ride",
   "why": "a ride behind your car stood in its lane read every car going on up the lane beside it as one coming the other way, and stood there as the queue drove off: the free game's taxi, 3 m in 20 s (issue 328 item 8, December 2026)",

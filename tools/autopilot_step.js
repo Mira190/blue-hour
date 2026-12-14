@@ -395,8 +395,15 @@ async function railStep(opt = {}) { // (opt.line: the crossing on that line, not
     const on = A.C.filter(c => c.line === X.line && !c.park), dOf = c => (c.s - X.mid) * c.dir;
     const head = on.filter(c => dOf(c) < 0).sort((a, b) => dOf(b) - dOf(a))[0];
     if (head) {
+      // (held for the rails, the crossing open: it saw it open and waits for room past the far rail, which a queue beyond that
+      // cannot move does not give: the street, not a fault. Junction 802's arm 1 waits on the Scramble's light 1.4 m on, a cycle
+      // at a time, and a crossing laid upstream of its queue held for room the whole minute, gc12)
       out.head = `car ${A.C.indexOf(head)} ${dOf(head).toFixed(1)} m before the middle, v ${head.v.toFixed(1)}, ${head.why || '-'}${head.heldBy ? ` by ${head.heldBy}` : ''}; its last 8 s ${(hist.get(head) || []).join(' ')}`;
       const beyond = on.filter(c => c.dir === head.dir && dOf(c) >= 0 && dOf(c) < 60).sort((a, b) => dOf(a) - dOf(b));
+      // (and the street's own word for it, not the car's: the nearest beyond stands, its tail short of room for the whole of
+      // the head past the far rail and the 3 m a car keeps behind another. A hold for the rails with room there is a fault)
+      const nb = beyond[0];
+      out.full = head.why === 'rails' && !!nb && nb.v < 0.3 && dOf(nb) - nb.half < w / 2 + 2 * head.half + 3;
       out.beyond = `${beyond.length} beyond within 60 m${beyond.length ? `: ${beyond.slice(0, 4).map(c => `car ${A.C.indexOf(c)} ${dOf(c).toFixed(1)} m on, v ${c.v.toFixed(1)}, ${c.why || '-'}${c.heldBy ? ` by ${c.heldBy}` : ''}`).join('; ')}` : ''}; the line ${L[X.line].len.toFixed(0)} m, the crossing at ${X.mid.toFixed(0)}`;
     }
   }
@@ -410,7 +417,9 @@ function railChecks(r) {
   if (r.none) return [[true, `level crossings: ${r.none}`]];
   return [
     [r.onShut === 0 && r.stoodOn === 0, `at a level crossing on a ${r.cls} street the traffic stops for the alarm and keeps the rails clear (${r.crossedOpen} crossed while it was open; shut, ${r.queue} queued and ${r.onShut} car-steps on the rails; ${r.stoodOn} stood on them, ${r.forPerson || 0} for a person walking across; held back for room beyond ${r.kept} car-steps)${r.log.length ? `: ${r.log.join('; ')}` : ''}`],
-    [r.crossedOpen === 0 || r.queue === 0 || r.crossedAfter != null, `and goes on when it opens (${r.crossedAfter != null ? `the first across ${r.crossedAfter.toFixed(1)} s after` : r.head ? `none came, line ${r.line} at ${r.at}: ${r.queue} queued; the head: ${r.head}; ${r.beyond}` : 'none came'})`],
+    // (a queue at the line is traffic enough to ask it of: none crossing while it was open, before, is no excuse, as a crossing
+    // that held every car for ever passed when it was, game.rail_room)
+    [r.queue === 0 || r.crossedAfter != null || !!r.full, `and goes on when it opens (${r.crossedAfter != null ? `the first across ${r.crossedAfter.toFixed(1)} s after` : r.head ? `none came${r.full ? ', the street beyond full: the head saw it open and waits for room past the far rail' : ''}, line ${r.line} at ${r.at}: ${r.queue} queued; the head: ${r.head}; ${r.beyond}` : 'none came'})`],
   ];
 }
 // The kerb and the trips (#355, actors.js parkNow, trips.js): two minutes of the traffic round you. Cars must stand
