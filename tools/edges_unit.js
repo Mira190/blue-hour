@@ -19,13 +19,20 @@ const PAGE = `<!doctype html><meta charset="utf-8"><body style="margin:0"><div c
   await p.goto(ROOT + '__edges_unit.html');
   const r = await p.evaluate(() => {
     const st = document.getElementById('st'), u = box => (OEEdges.under ? OEEdges.under(st, box) : 'none');
-    return { menu: u({ left: 100, right: 300, top: 280, bottom: 330 }), clear: u({ left: 100, right: 300, top: 480, bottom: 530 }), keys: u({ left: 250, right: 350, top: 620, bottom: 660 }) };
+    return { menu: u({ left: 100, right: 300, top: 280, bottom: 330 }), clear: u({ left: 100, right: 300, top: 480, bottom: 530 }), keys: u({ left: 250, right: 350, top: 620, bottom: 660 }),
+      // (a label at a speaker anywhere across the screen, 120 px wide: at its left edge, its right and its middle)
+      atL: OEEdges.clampX(st, 5, 60, 100, 160), atR: OEEdges.clampX(st, 385, 60, 100, 160), atM: OEEdges.clampX(st, 195, 60, 100, 160) };
   });
   await b.close();
   const bad = [];
   if (r.menu !== 408) bad.push(`a bubble across the walk's menu stands under ${r.menu} (wanted 408: under the menu, and under the notice it would then lie over)`);
   if (r.clear !== null) bad.push(`a bubble clear of the screen's words is moved (to ${r.clear})`);
   if (r.keys !== 768) bad.push(`a bubble across the touch keys stands under ${r.keys} (wanted 768)`);
-  if (bad.length) { for (const m of bad) console.log(`FAIL edges_unit: ${m} (web/game/edges.js under)`); process.exit(1); }
-  console.log("ok   edges_unit: a bubble said in the world keeps out of the walk's menu, a notice and the touch keys, and one clear of them stays");
+  // (a bark at a speaker standing at the screen's edge stands wholly on it, whoever speaks and wherever: "That's mine." at x
+  // -52 on a phone, walk2; one at the middle stays where its speaker is)
+  if (!(r.atL - 60 >= 8)) bad.push(`a label at a speaker at the left edge stands from ${r.atL - 60} px (wanted 8 or more)`);
+  if (!(r.atR + 60 <= 390 - 8)) bad.push(`a label at a speaker at the right edge stands to ${r.atR + 60} px (wanted 382 or less)`);
+  if (r.atM !== 195) bad.push(`a label at a speaker in the middle is moved (to ${r.atM})`);
+  if (bad.length) { for (const m of bad) console.log(`FAIL edges_unit: ${m} (web/game/edges.js under, clampX)`); process.exit(1); }
+  console.log("ok   edges_unit: a bubble said in the world keeps out of the walk's menu, a notice and the touch keys, and one clear of them stays; a label at a speaker at either edge stands wholly on the screen");
 })();

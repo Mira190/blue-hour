@@ -519,7 +519,7 @@ window.OEWalkTalk = (function () {
       if (!n || !text) return false;
       let b = barks.get(id);
       if (!b) { const el = document.createElement('div'); el.className = 'g-walk-bark'; layer.appendChild(el); b = { el }; barks.set(id, b); }
-      b.el.textContent = ctx.fill(text); b.t = secs; b.el.style.opacity = '0';
+      b.el.textContent = ctx.fill(text); b.t = secs; b.el.style.opacity = '0'; b.w = 0; // (its width read again at its next placing, once)
       barked[id] = bClock;
       if (ctx.called) ctx.called(n); // (and a wave from them, game.js)
       return true;
@@ -577,7 +577,9 @@ window.OEWalkTalk = (function () {
         const p = n && !hide && n.rig && n.rig.root.visible ? at(n.x, n.y, n.z + 2.62, { pad: 40, self: n, key: `bark:${id}` }) : null;
         const o = !p || b.t <= 0 ? '0' : b.t < 0.6 ? (b.t / 0.6).toFixed(2) : '1';
         if (b.el._o !== o) { b.el._o = o; b.el.style.opacity = o; }
-        if (p) b.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+        // (kept inside the side columns as every bark is, edges.js clampX: a speaker at the screen's edge put half of
+        // "That's mine." off it, walk2; its width read once a line, not a frame)
+        if (p) { if (!b.w) b.w = b.el.offsetWidth || 160; const x = window.OEEdges && ctx.stage ? OEEdges.clampX(ctx.stage, p.x, b.w / 2, p.y - 60, p.y) : p.x; b.el.style.transform = `translate3d(${x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -100%)`; }
       }
       for (const s of people) { ids.add(s.npc); for (const p of s.parts) if (p.npc) ids.add(p.npc); }
       for (const id of Object.keys(chat)) ids.add(id);
