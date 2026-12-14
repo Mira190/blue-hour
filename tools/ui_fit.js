@@ -267,7 +267,9 @@ const setWords = n => { const s = document.getElementById('game-stage'); s.class
       p.on('pageerror', e => console.log(`pageerror (${ctxName}):`, String(e).slice(0, 200)));
       // (the street held still while the screens are measured, a frame of it drawn only for a still: window.__hold)
       await p.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window), q = []; window.__hold = false; window.requestAnimationFrame = fn => (window.__hold ? (q.push(fn), 0) : raf(fn)); window.__release = () => { window.__hold = false; q.splice(0).forEach(f => raf(f)); }; });
-      if (process.env.UI_LANG) await p.addInitScript(l => { window.__uiLang = l; }, process.env.UI_LANG);
+      // (and the live page under the screens laid in opened in that language too: what a recording does not hold, the
+      // touch buttons, was drawn in English under Chinese words, JUMP and GUESS on a zh phone's air screen, issue 337)
+      if (process.env.UI_LANG) await p.addInitScript(l => { window.__uiLang = l; try { localStorage.setItem('bh-lang', l.slice(0, 2)); } catch (e) { /* storage blocked */ } }, process.env.UI_LANG);
       await p.addInitScript(`try { localStorage.setItem('bh-quality', ${JSON.stringify(process.env.TIER || 'high')}); (${prep || (() => {})})(); } catch (e) {}`);
       await p.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
       await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
