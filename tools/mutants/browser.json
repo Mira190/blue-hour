@@ -2499,5 +2499,33 @@
   "timeout": 2400,
   "run": "ONLY=10 xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
   "expect": "pixels differ"
+ },
+ {
+  "name": "walk.plant_held",
+  "check": "walk",
+  "part": "walk1",
+  "why": "a frame drawn without the world's step is not planted: you held 6 cm under the floor stand with your feet in it (budget1 on train-5's runner, frame 1's Stop, a toe 3.4 cm in the paving)",
+  "expect": "a frame drawn without the world's step",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    if (player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);\n",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "walk.plant_eight",
+  "check": "walk",
+  "part": "walk1",
+  "why": "plant() holds each foot by its eight points lowest as bound, under the heel and the ball: in a pose the toe or the sole's edge goes 2 to 3.5 cm into the floor on a desktop's model",
+  "expect": "the soles",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "          if (pts.length) { const y0 = pts[0].y; rig.soleAt.push(...pts.filter(q => q.y < y0 + SOLE_M)); }\n",
+    "new": "          rig.soleAt.push(...pts.slice(0, 8));\n"
+   }
+  ]
  }
 ]
