@@ -585,6 +585,18 @@
   ]
  },
  {
+  "name": "static.world_clock_page",
+  "check": "static/world_clock",
+  "why": "purse_play waited for the machine's can counted in 300 of the harness's steps and 150 ms sleeps: __game.frame does not play the machine, the page's own loop does, and on a slow runner's desktop the can was still falling when the count ran out (ride3, December 2026)",
+  "edits": [
+   {
+    "file": "tools/purse_play.js",
+    "old": "    await pageWait(p, () => window.__game.pastimes.vending.playing === 'wait', { seconds: 15, step: 0.05 });",
+    "new": "    for (let i = 0; i < 300 && (await G(() => window.__game.pastimes.vending.playing)) !== 'wait'; i++) { await frames(1); await p.waitForTimeout(150); }"
+   }
+  ]
+ },
+ {
   "name": "static.offer_wait",
   "check": "static/offer_wait",
   "why": "the purse's machine waited for by any offer the walk answers: a snatch's \"Give chase\" pressed for the machine (train-4's ride3)",

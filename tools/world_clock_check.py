@@ -23,8 +23,14 @@ STEP = re.compile(r'\.frame\(\s*[\d.]')          # (g.frame(0.05): the world ste
 # (and a wait that watches the world without stepping it: for the walk's arrival or a shot to end, which only the world's frames
 # end. furnish_play waited 90 s of the wall for !arriving() and read the button under it: flat on a phone, December 2026)
 WATCH = re.compile(r'\.arriving\(\)|cine\.active')
+# (what only the page's own loop plays, game.js frame(now): the pastimes (a site built or let go, a machine's can, a room handed
+# back), the finds, the stray, the secrets. __game.frame(dt) steps the world but not these, so a wait for them counted in the
+# harness's steps waited the wall's time: purse_play's can and bar_play's walk away, ride3, December 2026)
+PAGE = re.compile(r'pastimes|\.vending\b|\.sites\(\)|\.busk\b|\.live\b|\.finds\b|\.stray\b|\.secrets\b')
+SLEEP = re.compile(r'waitForTimeout\(|setTimeout\(|\bframes\(\s*\d')
+PAGE_T = re.compile(r'\.t\(\)|pageWait')
 WALL = re.compile(r'Date\.now\(\)|performance\.now\(\)|timeout\s*:')
-GAME = re.compile(r'\b(?:i|k|n|s|steps?|stepped|gs|gT|game[A-Za-z]*|world[A-Za-z]*)\s*(?:<|<=)\s*[\w.(]|worldWait|worldFor|world_wait|__wT|gameS')
+GAME = re.compile(r'\b(?:i|k|n|s|steps?|stepped|gs|gT|game[A-Za-z]*|world[A-Za-z]*)\s*(?:<|<=)\s*[\w.(]|worldWait|worldFor|pageWait|world_wait|__wT|gameS|\.t\(\)\s*-\s*\w+\s*<')  # (g.t() - t0 < S: the page's own seconds)
 
 
 def calls(src, name):
@@ -78,6 +84,27 @@ def loops(src):
     return out
 
 
+def all_loops(src):
+    """(start, condition, body) of each for/while loop with a braced body"""
+    out = []
+    for m in re.finditer(r'\b(for|while)\s*\(', src):
+        i, depth = m.end(), 1
+        while i < len(src) and depth:
+            depth += {'(': 1, ')': -1}.get(src[i], 0)
+            i += 1
+        j = i
+        while j < len(src) and src[j] in ' \t\n':
+            j += 1
+        if j >= len(src) or src[j] != '{':
+            continue
+        k, d = j + 1, 1
+        while k < len(src) and d:
+            d += {'{': 1, '}': -1}.get(src[k], 0)
+            k += 1
+        out.append((m.start(), src[m.end():i - 1], src[j:k]))
+    return out
+
+
 def main():
     bad, n = [], 0
     files = sorted(glob.glob(os.path.join(ROOT, 'tools', '*.js')) + glob.glob(os.path.join(ROOT, 'tools', '*.mjs')))
@@ -100,6 +127,14 @@ def main():
             if GAME.search(cond) or 'wall-clock:' in lineText(at):
                 continue
             bad.append((rel, line(at), 'a loop that steps the world while the wall allows'))
+        for at, cond, body in all_loops(src):
+            if not PAGE.search(cond) or not (STEP.search(body) or SLEEP.search(body)):
+                continue
+            n += 1
+            if PAGE_T.search(cond) or 'wall-clock:' in lineText(at) or 'wall-clock:' in body or '.update(' in body:
+                continue
+            bad.append((rel, line(at), "a wait for what the page's own loop plays (pastimes, finds, stray, secrets), counted in the "
+                        "harness's steps and the wall's sleeps: tools/world_wait.js pageWait, or bound it by __game.t()"))
     for rel, ln, why in bad:
         print(f"FAIL world_clock {rel}:{ln}: {why}: bound it in the world's seconds as well (a count of what it stepped, or "
               f"tools/world_wait.js), the wall only as a guard against a world that stopped")

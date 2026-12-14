@@ -359,6 +359,16 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   clock and what the harness stepped), the wall only a guard against a world that stopped. A wait for loading is the wall's,
   rightly, and says so (`wall-clock:` and the reason). A wait that ends unmet says the world's time and the wall's, and what
   the world was still doing. Counterexamples: `static.world_clock`, `static.world_clock_watch`.
+- **A second clock:** what only the page's own loop plays (game.js `frame(now)`: the pastimes, a site built or let go, a
+  machine's can, a room handed back; the finds, the stray, the secrets) does not move with `__game.frame(dt)`, which steps
+  the world and the camera alone. A wait for it counted in the harness's steps and sleeps (300 steps of 0.05 s, 150 ms
+  apart) was the wall's in a world's dress: the page's frames each move it 0.05 s at most, and a slow runner's desktop drew
+  too few of them before the count ran out. purse_play's can was still falling ("the machine is at drop", train-5's ride3)
+  and bar_play's door was not let go walking away (a phone, train-4's ride3), December 2026; 33 more such waits in
+  bar_play, pastime_play, purse_play, shift_play, sitdown_play, stage_play and walk_play. They wait in the page's own
+  seconds (`__game.t()`, which only that loop's frames move): `pageWait` in `tools/world_wait.js`, or `g.t() - t0 < S` in a
+  loop in the page. static `world_clock` fails a loop whose condition reads one of those systems and counts the harness's
+  steps or the wall's sleeps; a load says so (`wall-clock:`). Counterexample: `static.world_clock_page`.
 
 ### L43 A harness waiting for a place's offer took the walk's other offer for it
 - **Cause:** purse_play stood the player before a vending machine and stepped the world until the walk offered

@@ -1616,7 +1616,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         for (let i = 0; i < 100 && !pa.shops; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 80)); }
         const S = pa.shops && pa.shops.sites.find(s => s.id === 'centergai'); if (!S) return { err: 'no site centergai in shops.json' };
         Object.assign(g.player, { mode: 'foot', x: S.at[0] + 2, y: S.at[1] + 2, speed: 0, auto: null });
-        let u = null; for (let i = 0; i < 240 && !(u = pa.vending.units().find(q => q.kind === 'vend' && q.site === 'centergai')); i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 60)); }
+        let u = null; for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 15 && Date.now() - w0 < 300000 && !(u = pa.vending.units().find(q => q.kind === 'vend' && q.site === 'centergai'));) { g.frame(0.05); await new Promise(q => setTimeout(q, 60)); }
         if (!u) return { err: 'no drink machine built at Center Gai' };
         const b0 = P.balance();
         Object.assign(g.player, { x: u.x + u.n[0] * (u.dims.d / 2 + 0.7), y: u.y + u.n[1] * (u.dims.d / 2 + 0.7), h: Math.atan2(-u.n[0], -u.n[1]) });
@@ -1624,9 +1624,9 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         if (!a || !/drink|饮料|飲み物/i.test(a.text)) return { err: `before the machine the offer is "${a ? a.text : ''}"` };
         a.act(); for (let i = 0; i < 10; i++) g.frame(0.05);
         pa.vending.pick(0); const price = pa.vending.play.pick.price; pa.vending.pay('card');
-        for (let i = 0; i < 300 && pa.vending.playing !== 'wait'; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 150)); } // (the machine plays in the page's own loop: the wall clock's time)
+        for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 15 && Date.now() - w0 < 300000 && pa.vending.playing !== 'wait';) { g.frame(0.05); await new Promise(q => setTimeout(q, 150)); } // (the machine plays in the page's own loop: that loop's time)
         const ph = pa.vending.playing; pa.vending.take();
-        for (let i = 0; i < 200 && pa.vending.on; i++) { g.frame(0.05); await new Promise(q => setTimeout(q, 150)); }
+        for (const t1 = g.t(), w1 = Date.now(); g.t() - t1 < 15 && Date.now() - w1 < 300000 && pa.vending.on;) { g.frame(0.05); await new Promise(q => setTimeout(q, 150)); }
         const b1 = P.balance();
         return { price, paid: b0.card - b1.card, ph, back: !pa.vending.on };
       });
@@ -1953,7 +1953,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         for (let i = 0; i < 150 && !(q && q.at); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); q = P.sites().find(s => s.id === id); }
         if (!q || !q.at) { out[id] = 'no place'; continue; }
         g.spawn([q.at[0] + q.n[0] * 5, q.at[1] + q.n[1] * 5]);
-        for (let i = 0; i < 400 && !(q = P.sites().find(s => s.id === id)).built; i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
+        for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 20 && Date.now() - w0 < 300000 && !(q = P.sites().find(s => s.id === id)).built;) { g.frame(0.05); await new Promise(r => setTimeout(r, 100)); }
         if (!q.built) { out[id] = 'not built'; continue; }
         Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 1.0, y: q.at[1] + q.n[1] * 1.0, h: Math.atan2(-q.n[0], -q.n[1]), speed: 0, auto: null });
         let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
@@ -1999,7 +1999,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       let q = P.sites().find(s => s.id === 'live'); for (let i = 0; i < 150 && !(q && q.at); i++) { g.frame(0.05); await wait(); q = P.sites().find(s => s.id === 'live'); }
       if (!q || !q.at) return { why: 'no place' };
       g.spawn([q.at[0] + q.n[0] * 5, q.at[1] + q.n[1] * 5]);
-      for (let i = 0; i < 400 && !(q = P.sites().find(s => s.id === 'live')).built; i++) { g.frame(0.05); await wait(); }
+      for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 20 && Date.now() - w0 < 300000 && !(q = P.sites().find(s => s.id === 'live')).built;) { g.frame(0.05); await wait(); }
       if (!q.built) return { why: 'not built' };
       Object.assign(g.player, { mode: 'foot', x: q.at[0] + q.n[0] * 1.0, y: q.at[1] + q.n[1] * 1.0, h: Math.atan2(-q.n[0], -q.n[1]), speed: 0, auto: null });
       let a = null; const chase = q => { const P = g.pursuit && g.pursuit(), o = P && P.action && P.action(); return !!(q && o && o.text === q.text); }; for (let i = 0; i < 400 && (!(a = g.currentAction()) || chase(a)); i++) { if (g.dlg.open && g.dlg.quit) g.dlg.quit(); g.frame(0.05); await wait(); }
@@ -2016,7 +2016,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
       if (!S.data) return { why: 'no data' };
       const L = S.data.places.nonbei.lanes.find(q => q.id === 'west'), a = L.line[0], b = L.line[1], x = a[0] + (b[0] - a[0]) * 0.4, y = a[1] + (b[1] - a[1]) * 0.4;
       g.spawn([x, y]);
-      for (let i = 0; i < 300 && !S.live().includes('nonbei'); i++) { g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
+      for (const t0 = g.t(), w0 = Date.now(); g.t() - t0 < 15 && Date.now() - w0 < 300000 && !S.live().includes('nonbei');) { g.frame(0.05); await new Promise(r => setTimeout(r, 60)); }
       // (stood there on foot until the game has counted you in the lane: from your car, the walk's third part, the first
       // frames after a spawn still settle where you are)
       for (let i = 0; i < 100 && !(S.inside && S.inside.id === 'nonbei'); i++) {

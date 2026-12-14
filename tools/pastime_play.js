@@ -17,7 +17,7 @@
 // STILLS=1: stills of the row from the street, the crank, the capsule at the flap, the miniature, the collection, in out/.
 //   xvfb-run -a node tools/pastime_play.js [out] [WxH] [hour]
 const { chromium } = require('playwright');
-const { worldWait } = require('./world_wait');
+const { worldWait, pageWait } = require('./world_wait');
 const REST_WHY = () => { const g = window.__game; return { dlg: !!g.dlg.open, cine: !!g.cine.active, arriving: !!g.arriving(), mode: g.player.mode }; }; // (what the walk was still doing, said when it never came to rest)
 const fs = require('fs');
 const [,, out = '/tmp/pastime-play', size = '1440x900', hour = '19:10'] = process.argv;
@@ -196,7 +196,7 @@ const ok = m => console.log('ok  ', m);
   if (!/game centre|游戏中心|ゲームセンター/i.test(door.text || '')) fail(`at the game centre's door the offer is "${door.text}" (${door.why || JSON.stringify(door)})`); else ok(`at its door: "${door.text}"`);
   await still('6-door');
   if (phone) { if (!(await require('./press').press(p, '#gp-main', { touch: true, timeout: 5000 }).catch(() => null))) await actNow(); } else await p.keyboard.press('KeyE');
-  let inside = false; for (let i = 0; i < 60 && !(inside = await G(() => window.__game.pastimes.covers)); i++) { await frames(2); await p.waitForTimeout(250); }
+  const inside = (await pageWait(p, () => window.__game.pastimes.covers, { seconds: 15, step: 0.05 })).value || false;
   if (!inside) fail('pressed at its door, the game centre\'s room is not drawn'); else ok('inside the game centre, its room drawn in the street\'s place');
   await p.waitForTimeout(1500); await still('7-hall');
   // ---- the crane: its two buttons held, as a player holds them
@@ -245,7 +245,7 @@ const ok = m => console.log('ok  ', m);
   const file = await dl;
   if (!file) fail('Print saved no sheet'); else ok(`printed and saved: ${file.suggestedFilename()}`);
   // ---- out to the street
-  for (let i = 0; i < 4 && (await G(() => window.__game.pastimes.on)); i++) { if (!phone) await p.keyboard.press('Escape'); else { const n = await p.locator('#gp-acts .btn').count(); await tapBtn(n - 1); } await p.waitForTimeout(1500); }
+  for (let i = 0; i < 4 && (await G(() => window.__game.pastimes.on)); i++) { if (!phone) await p.keyboard.press('Escape'); else { const n = await p.locator('#gp-acts .btn').count(); await tapBtn(n - 1); } await pageWait(p, () => !window.__game.pastimes.on, { seconds: 1.5, step: 0.05 }); }
   for (let i = 0; i < 80 && (await G(() => window.__game.pastimes.on)); i++) await p.waitForTimeout(250);
   const outside = await G(() => ({ on: window.__game.pastimes.on, covers: window.__game.pastimes.covers }));
   if (outside.on || outside.covers) fail(`the game centre did not let you out (${JSON.stringify(outside)})`); else ok('out of the game centre, on the street');
