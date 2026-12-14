@@ -14,6 +14,7 @@
 // band whose colour moves by more than LIMIT (sRGB 0..255, as crowd_colour.js reads) fails, and so does a figure
 // whose lightness moves by more than LIMIT_Y.
 //   python3 -m http.server 8800 --directory web &
+//   (FT_WOBBLE=1: every light a little stronger or weaker each frame of the game's: the counterexample's world)
 //   xvfb-run -a node tools/far_tone.js [WxH, 390x844] [names,... | all]
 //   TIER: the quality tier (a phone's size: low, else high); OUT=dir: each hour's nearest row, three frames (none,
 //   whole, far copy), for tools/contact_sheet.py; JSON=file: every figure read
@@ -28,16 +29,18 @@ const HOURS = (process.env.HOURS || 'day@12:00,dusk@16:50,night@19:30,wet@16:50'
 const BANDS = [['legs', 0.06, 0.42], ['hips', 0.42, 0.58], ['chest', 0.58, 0.8], ['head', 0.8, 0.97]];
 (async () => {
   const [w, h] = size.split('x').map(Number), phone = Math.min(w, h) < 500;
+  const ONE_FRAME = true; // (both copies read in one frame, under the one light: below)
   const args = process.env.DISPLAY ? ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=gl', '--disable-gpu-sandbox'] : ['--ignore-gpu-blocklist', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
   const b = await chromium.launch({ headless: !process.env.DISPLAY, args });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: phone, isMobile: phone });
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
-  await p.addInitScript(t => {
+  await p.addInitScript(([t, wobble]) => {
     try { localStorage.setItem('bh-quality', t); localStorage.setItem('bh-player', 'kagami'); localStorage.setItem('bh-walk-intro', '1'); } catch (e) { /* storage blocked */ }
     // the frame read back as the screen has it: right after the last draw to the canvas, in the same task
-    const R = window.__ft = { want: false, buf: null, w: 0, h: 0 };
+    const R = window.__ft = { want: false, buf: null, w: 0, h: 0, wob: wobble, wf: 1 };
+    if (wobble) { let x = 7; const tick = () => { x = (x * 1664525 + 1013904223) >>> 0; R.wf = 0.8 + 0.4 * x / 4294967296; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
     const iv = setInterval(() => {
       const G = window.__game; if (!G || !G.renderer || G.renderer.__ft) return;
       const r = G.renderer, render = r.render.bind(r); r.__ft = true; clearInterval(iv);
@@ -45,7 +48,12 @@ const BANDS = [['legs', 0.06, 0.42], ['hips', 0.42, 0.58], ['chest', 0.58, 0.8],
       r.render = (s, cam) => {
         // (the camera this check sets: the game's own placed where the rows are read from, every draw of it)
         if (R.pose && cam === G.camera) { cam.position.fromArray(R.pose.p); cam.quaternion.fromArray(R.pose.q); cam.updateMatrixWorld(true); }
+        // (FT_WOBBLE=1: every light in the scene a little stronger or weaker each frame of the game's, the same for every draw
+        // within it: the counterexample's world, whose light moves between two frames as a street's at night does)
+        const wob = R.wob && R.wf !== 1 ? [] : null;
+        if (wob) s.traverse(o => { if (o.isLight) { wob.push([o, o.intensity]); o.intensity *= R.wf; } });
         render(s, cam);
+        if (wob) for (const [o, v] of wob) o.intensity = v;
         if (!R.want || due || r.getRenderTarget() !== null) return;
         due = true;
         queueMicrotask(() => {
@@ -56,7 +64,7 @@ const BANDS = [['legs', 0.06, 0.42], ['hips', 0.42, 0.58], ['chest', 0.58, 0.8],
         });
       };
     }, 200);
-  }, process.env.TIER || (phone ? 'low' : 'high'));
+  }, [process.env.TIER || (phone ? 'low' : 'high'), process.env.FT_WOBBLE === '1']);
   await p.goto(`http://localhost:${process.env.PORT || 8800}/?overture=0`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await p.waitForFunction(() => { const t = document.getElementById('g-title'); return window.__game && t && !t.hidden; }, null, { timeout: 900000, polling: 500 });
   // the walk's first view, the world held and its crowd out of the picture
@@ -180,9 +188,24 @@ const BANDS = [['legs', 0.06, 0.42], ['hips', 0.42, 0.58], ['chest', 0.58, 0.8],
           await show(which);
           // (twice: the first draw of a new program may come a frame late)
           await frame(false); await frame(shot);
-          await p.evaluate(which => { const R = window.__ft; R[which] = R.buf.slice(); }, which);
+          if (!ONE_FRAME) await p.evaluate(which => { const R = window.__ft; R[which] = R.buf.slice(); }, which);
           if (shot) { const s = await p.evaluate(() => window.__ft.still); if (s) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(`${OUT}/${H.k}-${String(d).padStart(2, '0')}m-${which}.jpg`, Buffer.from(s.split(',')[1], 'base64')); } }
         }
+        // Both copies read in one frame, under the one light: after the game has drawn (each copy's program compiled above), the
+        // whole figures and then the far copies drawn through the game's own post, in one task, nothing of the world moved
+        // between. Read each in a frame of its own, as before, they were lit by whatever the frame loop had placed by then (the
+        // headlamps it hands to the cars nearest the camera, the night's fill, the exposure), and on the runner one figure's
+        // chest at night stood 19 apart, where it stood 8 here on the same commit (train-5 bce0bf7a, run 49301395867)
+        if (ONE_FRAME) await p.evaluate(() => {
+          const g = window.__game, r = g.renderer, R = window.__ft, gl = r.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+          g.world.traverse(o => { if (o.isInstancedMesh && o.userData.who) o.visible = false; });
+          const draw = which => {
+            for (const f of window.__ftFigs) { f.near.visible = which === 'near'; f.far.visible = which === 'far'; }
+            if (g.atmos && g.atmos.composer) g.atmos.composer.render(); else r.render(g.Wd.scene || g.world, g.camera);
+            const b = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, b); return b;
+          };
+          R.near = draw('near'); R.far = draw('far'); R.w = W; R.h = H;
+        });
         // (read in the page: each figure's bands, from the three frames)
         const got = await p.evaluate(([set, BANDS]) => {
           const R = window.__ft, bufs = { near: R.near, far: R.far }, W = R.w, Hh = R.h, out = [];

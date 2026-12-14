@@ -325,6 +325,22 @@
   "expect": "a far copy in another tone from its whole figure"
  },
  {
+  "name": "hold.far_tone_frames",
+  "check": "hold",
+  "why": "far_tone read the near and far copies in two frames: a light the world moves between them (a car's headlights at night) moved the measure (train-5 run 49301395867, chest 19 on a figure that measures 6 in one frame)",
+  "edits": [
+   {
+    "file": "tools/far_tone.js",
+    "old": "const ONE_FRAME = true;",
+    "new": "const ONE_FRAME = false;"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "FT_WOBBLE=1 HOURS=night@19:30 xvfb-run -a node tools/far_tone.js 1440x900 R_Business_Male_06_m017,R_Female_Adult_04",
+  "expect": "far copy in another tone"
+ },
+ {
   "name": "launch.keys",
   "check": "launch",
   "why": "a storage key of the project this one was split from read in web/ (issue 116)",
@@ -2080,6 +2096,22 @@
   ]
  },
  {
+  "name": "audio.radio_no_cut",
+  "check": "audio",
+  "why": "the harness's toEnd() made nothing on a phone's element, and the song after it was read as the cut one (train-5 run 49332407587): a cut that never lands must fail, not pass or call the next song the same",
+  "serve": false,
+  "timeout": 900,
+  "run": "xvfb-run -a node tools/radio_check.js /tmp/radio-mutant 390x844",
+  "expect": "FAIL",
+  "edits": [
+   {
+    "file": "web/game/radio.js",
+    "old": "if (EL) { const e = P.t && P.t.el; if (!e ||",
+    "new": "if (EL) { return null; const e = P.t && P.t.el; if (!e ||"
+   }
+  ]
+ },
+ {
   "name": "ride.locals_back",
   "check": "ride",
   "part": "ride4",
@@ -2556,8 +2588,8 @@
    },
    {
     "file": "tools/press.js",
-    "old": "if (Date.now() - t0 > timeout && (answered >= LOOKS || Date.now() - t0 > 3 * timeout)) throw",
-    "new": "if (Date.now() - t0 > timeout) throw"
+    "old": "const late = (t0, timeout, answered) => Date.now() - t0 > timeout && (answered >= LOOKS || Date.now() - t0 > 3 * timeout);",
+    "new": "const late = (t0, timeout, answered) => Date.now() - t0 > timeout;"
    }
   ],
   "serve": true,
