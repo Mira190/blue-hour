@@ -528,6 +528,27 @@
   ]
  },
  {
+  "name": "game.crowd_inside",
+  "check": "game",
+  "why": "the crowd's shoulder's turn back to 0.40 m centre to centre, inside the two bodies' room, and taken on the one in front in a queue too: walkers stood inside each other at the Scramble's kerbs (issue 328, 597 frames)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "    const SHOULDER = CLOSE - NEAR_BODY;",
+    "new": "    const SHOULDER = 0.16;"
+   },
+   {
+    "file": "web/game/actors.js",
+    "old": "        if (Math.abs(dx) < best && Math.abs(dy) < best) best = Math.min(best, Math.hypot(dx, dy) + (behind ? 0 : mate ? SHOULDER : sq));",
+    "new": "        if (Math.abs(dx) < best && Math.abs(dy) < best) best = Math.min(best, Math.hypot(dx, dy) + (mate ? SHOULDER : sq));"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "UNTIL=spacing xvfb-run -a node tools/game_check.js shibuya /tmp/mut-crowd",
+  "expect": "FAIL the crowd keeps out of each other"
+ },
+ {
   "name": "static.mutants",
   "check": "static/mutants",
   "why": "a check left without a counterexample: nothing would show it can fail (a counterexample's check named wrongly stands for one lost)",

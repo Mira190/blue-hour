@@ -2235,7 +2235,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // would come closer slides along them on one axis, or waits
         // (nor inside the player or any of those not of the crowd, issue 65: one already there may step out of them)
         const room = (x, y) => keepRoom(x, y, player ? Math.min(nearest1(i, x, y), Math.hypot(player.x - x, player.y - y) - (player.r || 0.15)) : nearest1(i, x, y));
-        const hard = q.squeeze > 0 || q.ph === 'cross' ? 0.32 : 0.45, n0 = Math.min(hard, room(q.x, q.y));
+        // (out on the crossing's road, not on the kerb either side: crossing still as they stepped up off it, two stood 0.33 m apart
+        // on the pavement at the Scramble's kerbs for seconds, issue 328)
+        const hard = q.squeeze > 0 || (q.ph === 'cross' && pz.road && pz.road(q.x, q.y)) ? 0.32 : 0.45, n0 = Math.min(hard, room(q.x, q.y));
         // (two whole rigs no nearer than NEAR_BODY: nearer already, no nearer still; issue 157 item 7)
         const w0 = Math.min(NEAR_BODY, nearWhole(i, q.x, q.y, !!q.whole)), fine = (x, y) => nearWhole(i, x, y, !!q.whole) >= w0 - 1e-4;
         // (nor a step into a shut stair well: along its rim on one axis, or round it to the left)
