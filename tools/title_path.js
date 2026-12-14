@@ -86,7 +86,7 @@ function host() {
     const SEND = ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'compressedTexImage2D', 'compressedTexSubImage2D', 'texStorage2D', 'texStorage3D', 'generateMipmap', 'bufferData', 'bufferSubData'];
     const COMP = ['compileShader', 'linkProgram', 'getProgramParameter', 'getShaderParameter', 'getProgramInfoLog', 'getShaderInfoLog'];
     const wrap = (P, k, kind) => { const f = P[k]; if (typeof f !== 'function') return; P[k] = function (...a) { const t = performance.now(); try { return f.apply(this, a); } finally { const ms = performance.now() - t; if (ms > 0.05) window.__gl.push([t, ms, kind, k]); } }; };
-    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (C) { for (const k of SEND) wrap(C.prototype, k, 'upload'); for (const k of COMP) wrap(C.prototype, k, 'compile'); }
+    for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) if (C) { for (const k of SEND) wrap(C.prototype, k, 'upload'); for (const k of COMP) wrap(C.prototype, k, 'compile'); wrap(C.prototype, 'getError', 'wait'); }
   });
   const p = await ctx.newPage();
   const cdp = await ctx.newCDPSession(p);
@@ -146,6 +146,12 @@ function host() {
   // (how many tiles the title lays goes with how long it takes, a tile under each walker placed: what is held is the cause,
   // the crowd's footways walked against the walls here rather than read from the set-up's bake, none)
   if (!r.tiles || r.tiles[3] == null || r.tiles[3] > 0) { console.log(`FAIL title: ${r.tiles && r.tiles[3] != null ? r.tiles[3] : 'no count of the'} footways walked against the walls before a phone's title, not read from the set-up's bake (game.js bakeIn 'shut'): the fine cells of every footway in the crowd's reach laid behind it`); fail = true; }
+  // (the context's error asked behind the frames from the scene built to the title: getError waits until the GPU has done all
+  // sent before it, and asked behind the first frame it waited on the whole of its draws, 0.5 s of a phone's title, #275.
+  // Asked once a fence says the frame is done (game.js glEarly) it waits for nothing; ERRWAIT_MAX=s holds it, tools/check.sh mem)
+  const errWait = glIn(M.built, T, 'wait');
+  console.log(`  the context's error asked from the scene built to the title: ${errWait.toFixed(2)} s waiting on the GPU`);
+  if (process.env.ERRWAIT_MAX && errWait > +process.env.ERRWAIT_MAX) { console.log(`FAIL title: the context's error asked behind a frame's draws, ${errWait.toFixed(2)} s waiting on the GPU from the scene built to a phone's title (ERRWAIT_MAX ${process.env.ERRWAIT_MAX}; game.js glCheck's fence)`); fail = true; }
   if (process.env.TITLE_MAX && T > +process.env.TITLE_MAX) { console.log(`FAIL title: a phone's title took ${T.toFixed(1)} s ${cond} (TITLE_MAX ${process.env.TITLE_MAX})`); fail = true; }
   // (the megabytes to the first frame: what comes in behind it, the one you play among them, may land before the title on a
   // slower machine, and is not on the way)

@@ -50,7 +50,7 @@ ALLOWED = [
     ('web/game/game.js', 'const s = gl.clientWaitSync(sync, 0, 0)', 'a fence polled with a timeout of 0'),
     ('web/game/game.js', 'gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, px)', 'read once the fence says the GPU has done it'),
     ('web/game/game.js', 'glAsked = now;\n    glError(gl, gl.getError())', 'glCheck: once a minute at most, when no fence has come back'),
-    ('web/game/game.js', 'glAsked = performance.now();\n    glError(gl, gl.getError())', 'glEarly: at a frame\'s start, once the fence says the frame before is done'),
+    ('web/game/game.js', 'glAsked = performance.now();\n    glError(gl, gl.getError(), glFenceFirst)', 'glEarly: at a frame\'s start, once the fence says the frame before is done (the first frame\'s too)'),
     ('web/game/perf.js', 'gl.finish(); gl.readPixels(0, 0, 1, 1', '?perf\'s benchmark only: the GPU\'s time measured on purpose'),
     ('web/game/perf.js', 'const gpu = dbg ? gl.getParameter', '?perf: the GPU\'s name'),
 ]

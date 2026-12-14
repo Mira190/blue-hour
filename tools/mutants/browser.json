@@ -1177,6 +1177,21 @@
   "expect": "a phone's title took"
  },
  {
+  "name": "mem.first_error",
+  "check": "mem",
+  "why": "the context's error asked behind the first frame's draws again (no fence for the first frame): 1 s of a phone's way to its title waiting on the GPU (#275)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    if (gl.fenceSync && (framesDrawn === 0 || now - glAsked < 60000)) {\n",
+    "new": "    if (framesDrawn !== 0 && gl.fenceSync && now - glAsked < 60000) {\n"
+   }
+  ],
+  "run": "ERRWAIT_MAX=0.1 xvfb-run -a node tools/title_path.js",
+  "expect": "error asked behind a frame's draws",
+  "timeout": 1500
+ },
+ {
   "name": "mem.route_urgent",
   "check": "mem",
   "why": "the route build at full pace while a picture asked for now waits: it holds the picture queue's slots, and your car's pictures were sent 20 s late on a slow runner (walk4, December 2026)",
