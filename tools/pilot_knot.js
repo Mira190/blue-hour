@@ -6,7 +6,7 @@
 //            way out, its nose in the line the autopilot swung out on round two stood cars, which its look ahead took by
 //            their widths: 40 to 114 s against it, in 5 of 40 plays, held by the body's guard with nothing to wait on.
 //   queue    two cars of the traffic stand in your lane 15 and 22 m short of where the autopilot drives to, on the drive to
-//            109's stretch furthest from any junction's line: the one in front held (as by someone in its way), the one
+//            109's stretch furthest from any junction's line: the one in front held by a car in its way, the one
 //            behind it stood over 10 s behind it in a queue, neither parked. The autopilot waits in the queue, and when the
 //            one in front goes on it drives on and pulls in within 12 m of the place. It ended its drive 30 to 38 m short
 //            of 109 behind such a queue in 5 of 48 plays, the car stood 10 s taken for parked.
@@ -139,14 +139,15 @@ function take(at, line, s, dir, pose, park) {
       if (!fa || !fb) return { no: 'no lane at the queue' };
       const a = take([fa.x, fa.y], fa.line, fa.s, fa.dir, [fa.x, fa.y, fa.h], false), bq = take([fb.x, fb.y], fb.line, fb.s, fb.dir, [fb.x, fb.y, fb.h], false);
       if (!a || !bq) return { no: 'no cars of the traffic to take' };
-      // the front one held where it is (as by someone in its way) and the one behind it stood in its queue, each step of
+      // the front one held where it is by a car in its way (why 'held', as the drives' dumps had it: not a queue for a
+      // junction's rule, which is waited in already) and the one behind it stood in its queue, each step of
       // the traffic's (cars.update): left to itself, the one behind turns round after a few seconds stood out of your sight,
       // as a car in a jam does, and the queue the drive met near 109 is never there to meet. 12 s of it before the
       // autopilot sets off; the front one let go 30 s after
       const st = g.myCar().D.st, A = g.cars, pa = { x: a.x, y: a.y, h: a.h, s: a.s, line: a.line }, pb = { x: bq.x, y: bq.y, h: bq.h, s: bq.s, line: bq.line };
       const set = (c, p) => { c.x = p.x; c.y = p.y; c.h = p.h; c.s = p.s; c.line = p.line; c.v = 0; c.q = false; };
       let stood = 0;
-      window.__pinQ = dt => { set(a, pa); a.why = 'person'; a.front = null; set(bq, pb); bq.why = 'car'; bq.front = a; bq.stuck = stood += dt; };
+      window.__pinQ = dt => { set(a, pa); a.why = 'held'; a.heldBy = 'car'; a.front = null; set(bq, pb); bq.why = 'car'; bq.front = a; bq.stuck = stood += dt; };
       if (!A.__pinWrapped) { const u = A.update; A.update = function (dt) { const r = u.apply(this, arguments); if (window.__pinQ) window.__pinQ(dt); return r; }; A.__pinWrapped = true; }
       g.pilotOff();
       for (let k = 0; k < 120; k++) g.advance(0.1);
