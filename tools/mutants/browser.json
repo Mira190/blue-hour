@@ -2412,5 +2412,19 @@
   "timeout": 3600,
   "run": "SCREENS=desk ONLY=cont PAUSE_THROTTLE=8 xvfb-run -a node tools/ux_flow.js /tmp/mut-pause",
   "expect": "FAIL desk pause: not open after 1 press"
+ },
+ {
+  "name": "walk.plant_held",
+  "check": "walk",
+  "part": "walk1",
+  "why": "a frame drawn without the world's step is not planted: you held 6 cm under the floor stand with your feet in it (budget1 on train-5's runner, frame 1's Stop, a toe 3.4 cm in the paving)",
+  "expect": "a frame drawn without the world's step",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    if (player.mode === 'foot' && player.ground && player.rig.root.visible && !nav.strips.some(q => q.name === player.floor && q.profile)) plant(player.rig, player.z);\n",
+    "new": ""
+   }
+  ]
  }
 ]
