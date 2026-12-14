@@ -207,11 +207,20 @@ const PORT = process.env.PORT || 8800;
   await outNow("saki"); await beside("saki", 50);
   if (await drawn('saki')) {
     await beside('saki', 1.7, 0.3); await frames(6);
-    await act(); await frames(20);
+    // (her talk offered before E is pressed, and her box open before it is read, both waited for in the world's frames, as
+    // the first visit waits: pressed at once, on a slow runner the prompt was not yet hers and the box never opened, a
+    // greeting of null, ride4 on train-4 c95e557d; and #304, the same step reading another line, December 2026)
+    await worldFor(p, () => { window.__game.frame(0.05); const m = document.getElementById('g-prompt'), t = document.getElementById('gp-text'); return m && !m.hidden && t && t.textContent.includes('Saki'); }, null, { timeout: 30000, polling: 250 }).catch(() => {});
+    // (what she remembers as the page holds it now, read from the visit's memory as it came back from this browser: the
+    // greeting is chosen from that, and it must be what she knew when the page was closed)
+    const now2 = (await one('saki')).mem;
+    for (const k of ['last', 'lastDid', 'lastDidVisit', 'lastVisit']) if ((now2 || {})[k] !== (before || {})[k]) fail(`a second visit: Saki's ${k} came back ${JSON.stringify((now2 || {})[k])}, not ${JSON.stringify((before || {})[k])} as the page was closed`);
+    await act();
+    await worldFor(p, () => { window.__game.frame(0.05); const b = document.getElementById('gd'); return b && !b.hidden && (window.__game.dlg.line || {}).text; }, null, { timeout: 30000, polling: 250 }).catch(() => {});
     const bx = await box();
     // (what she remembers you by: the last thing she saw you do, if it was on that visit, before the last thing you said)
     // (every deed she can remember has its line now, OELocals.DIDS and tools/locals_unit.js: one without is a fault, said so)
-    const want2 = await p.evaluate(m => OEI18n.t(`dyn.locals.saki.back.${m.lastDid && m.lastDidVisit === m.lastVisit ? `did_${m.lastDid}` : m.last}`), before);
+    const want2 = await p.evaluate(m => OEI18n.t(`dyn.locals.saki.back.${m.lastDid && m.lastDidVisit === m.lastVisit ? `did_${m.lastDid}` : m.last}`), now2);
     if (/^dyn\./.test(want2)) fail(`a second visit: Saki has no word for what she remembers (${want2})`);
     if (!bx || bx.line !== want2) fail(`a second visit: Saki's greeting is "${bx && bx.line}", not the one for what she remembers ("${want2}")`); else ok(`a second visit: Saki remembers you: "${bx.line.slice(0, 60)}"`);
     await shot(`${hour}-saki-visit2`);

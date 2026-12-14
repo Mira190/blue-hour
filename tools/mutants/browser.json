@@ -1327,5 +1327,66 @@
   "timeout": 1500,
   "run": "xvfb-run -a node tools/hero_barred.js shibuya",
   "expect": "never shown"
+ },
+ {
+  "name": "ride.locals_back",
+  "check": "ride",
+  "part": "ride4",
+  "why": "a regular's greeting on a second visit that does not lead with what she saw you do last time (locals.js, the salience rule): the second visit waits for her offer and her box in the world's frames and judges by what came back (#304)",
+  "serve": true,
+  "timeout": 1800,
+  "run": "xvfb-run -a node tools/locals_play.js /tmp/locals-mutant 390x844",
+  "expect": "a second visit: Saki's greeting is",
+  "edits": [
+   {
+    "file": "web/game/locals.js",
+    "old": "if (before && m.lastDid && m.lastDidVisit === m.lastVisit) add(4, `back.did_${m.lastDid}`);",
+    "new": "if (before && m.lastDid && m.lastDidVisit === m.lastVisit) add(1, `back.did_${m.lastDid}`);"
+   }
+  ]
+ },
+ {
+  "name": "walk.board_still",
+  "check": "walk",
+  "part": "walk4",
+  "why": "the walker's body given no speed of its own (loose.js moveKin): it touches a shop's board and does not push it, the board hit and not moved, #303's 'standing true, moved when walked through false'",
+  "serve": true,
+  "timeout": 2400,
+  "env": {
+   "WALK_PART": "3",
+   "STILLS": "0",
+   "DRAW": "20"
+  },
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "expect": "the shop board on the walk: standing true, moved when walked through false",
+  "edits": [
+   {
+    "file": "web/game/loose.js",
+    "old": "b.velocity.set((nx - L[0]) / dt, (ny - L[1]) / dt, (nz - L[2]) / dt);",
+    "new": "b.velocity.set(0, 0, 0);"
+   }
+  ]
+ },
+ {
+  "name": "walk.car_no_throttle",
+  "check": "walk",
+  "part": "walk4",
+  "why": "your car deaf to its throttle: W held and it does not move (#255's second part: 0.2 to 0.6 m in two and a half seconds, a hold timed by the wall then and by the world's frames now)",
+  "serve": true,
+  "timeout": 2400,
+  "env": {
+   "WALK_PART": "3",
+   "STILLS": "0",
+   "DRAW": "20"
+  },
+  "run": "xvfb-run -a node tools/walk_play.js /tmp/walk-mutant 800x500 night rain",
+  "expect": "at the wheel with W held for two and a half seconds, the car moved",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "carStep(dt, held ? 0 : fwd, held ? 0 : side);",
+    "new": "carStep(dt, 0, held ? 0 : side);"
+   }
+  ]
  }
 ]
