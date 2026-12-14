@@ -901,6 +901,9 @@ run_roads() {   # the road plan in the game (docs/ROADS.md): the traffic watched
   if ! timeout 900 $X node tools/box_lanes.js 4 25 >"$OUT/roads-boxlanes.log" 2>&1; then ok=0; echo "FAIL roads  a car held out of a short way out for room its own lane had: $(grep '^FAIL\|pageerror' "$OUT/roads-boxlanes.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-boxlanes.log)"; fi
   # (and no way into a short stretch lands its cars in a lane with no way on at its next line: issue 306, tools/lane_strand.js)
   if ! timeout 600 $X node tools/lane_strand.js >"$OUT/roads-strand.log" 2>&1; then ok=0; echo "FAIL roads  a way in that lands its cars in a lane with no way on: $(grep '^FAIL\|pageerror' "$OUT/roads-strand.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-strand.log)"; fi
+  # (and a junction run from a scramble lets its side roads' cars turn onto the road they share, toward it, through: its
+  # early slot; and every scramble keeps its walk to the second: follow, tools/follow_slot.js)
+  if ! GAME_TIME=${GAME_TIME:-17:57} timeout 1200 $X node tools/follow_slot.js 360 >"$OUT/roads-follow.log" 2>&1; then ok=0; echo "FAIL roads  a side road's turn into its scramble, or a scramble's plan: $(grep '^FAIL\|pageerror' "$OUT/roads-follow.log" | head -3 | cut -c1-170 | paste -sd ';' -)   (see $OUT/roads-follow.log)"; fi
   # (no signal pole or walk post in any road's lanes, at the heights the traffic drives them: tools/pole_lanes.js, issue 328)
   if ! timeout 600 $X node tools/pole_lanes.js "$MAP" >"$OUT/roads-poles.log" 2>&1; then ok=0; echo "FAIL roads  a signal pole or walk post in a road's lanes: $(grep 'in a road\|  walk\|  signal\|pageerror' "$OUT/roads-poles.log" | head -3 | cut -c1-120 | paste -sd ';' -)   (see $OUT/roads-poles.log)"; fi
   # (every lane of every arm has a way on: a lane none goes from stood its cars at the line, issue 306; tools/lanes_on.js)
@@ -978,6 +981,10 @@ run_ride1() {   # frame 6's ride, on a small page: no car in a person on any ste
   # the Scramble's crossers on its kerbs' edge; abeam of you it is down to the traffic's walk, actors.js passPerson)
   if GAME_TIME=17:57 timeout 900 $X node tools/ride_pass.js "$MAP" >"$OUT/ride-pass.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/ride-pass.log" | sed 's/^ok   //' | head -1)"
   else echo "FAIL ride   a person beside its way: $(grep '^FAIL\|pageerror' "$OUT/ride-pass.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ride-pass.log)"; fi
+  # (and a ride behind a car stood for good in its lane goes round it when the lane beside drives on its way, and waits
+  # for one coming: cars.js gapAhead, issue 328 item 8, staged on the chauffeur alone)
+  if timeout 300 $X node tools/pass_queue.js >"$OUT/ride-passq.log" 2>&1; then echo "ok   ride   $(grep '^ok' "$OUT/ride-passq.log" | sed 's/^ok   //' | head -1)"
+  else echo "FAIL ride   round a stood car: $(grep '^FAIL\|pageerror' "$OUT/ride-passq.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/ride-passq.log)"; fi
   # (and the ramen counter's closing rush, ramen.js: tickets off the machine faster than one cook keeps up with, played
   # through at half past ten by the bench's keys on a desktop and its buttons on a phone; the wage into the purse)
   for sz in 1440x900 390x844; do

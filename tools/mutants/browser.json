@@ -1638,6 +1638,25 @@
   ]
  },
  {
+  "name": "roads.follow_no_slot",
+  "check": "roads",
+  "why": "a follower's side roads without their early slot: their turn onto the road they share with their scramble, toward it, held in its walk and red in the shared road's turn, never goes (800's onto the 7.6 m to 803; before the hold, a car a cycle, issue 306's drive start 2, December 2026)",
+  "serve": true,
+  "timeout": 1200,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/follow_slot.js 360",
+  "expect": "FAIL",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "      if (earlyOn && !j.early && now && ph === P",
+    "new": "      if (false && earlyOn && !j.early && now && ph === P"
+   }
+  ]
+ },
+ {
   "name": "mem.late_buffers",
   "check": "mem",
   "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",
@@ -2355,5 +2374,21 @@
   "timeout": 5400,
   "run": "UNTIL=spacing xvfb-run -a node tools/game_check.js shibuya /tmp/mut-cam",
   "expect": "FAIL the chase camera eases round walls on foot"
+ },
+ {
+  "name": "ride.pass_queue",
+  "check": "ride",
+  "why": "a ride behind your car stood in its lane read every car going on up the lane beside it as one coming the other way, and stood there as the queue drove off: the free game's taxi, 3 m in 20 s (issue 328 item 8, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/cars.js",
+    "old": "        if (o.h != null && a > C.half && (o.v || 0) > 1 && Math.sin(o.h) * fx + Math.cos(o.h) * fy > 0.5) continue;",
+    "new": "        if (false) continue;"
+   }
+  ],
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/pass_queue.js",
+  "expect": "still behind it"
  }
 ]

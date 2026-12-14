@@ -133,7 +133,7 @@ function audit() {
     const tr = textRect(e);
     if (!tr) continue;
     for (const k of ctl) {
-      if (k.contains(e) || e.contains(k) || underBar(e, k)) continue;
+      if (k.contains(e) || e.contains(k) || underBar(e, k) || e.closest('[data-yield]')) continue; // (a world label faded where it meets the screen's own: edges.js sweep)
       const K = k.getBoundingClientRect(), ix = Math.min(tr.right, K.right) - Math.max(tr.left, K.left), iy = Math.min(tr.bottom, K.bottom) - Math.max(tr.top, K.top);
       if (ix > 4 && iy > 4) { bad.push(`words over a button: "${words(e)}" (${where(e)}) across "${words(k)}" (${where(k)}) by ${Math.round(ix)}x${Math.round(iy)}`); break; }
     }
@@ -168,9 +168,9 @@ function audit() {
     }
     // (a label pinned to the world over the screen's words: it is to have faded, edges.js data-yield. At the width recorded
     // only, where it stands where the script put it)
-    if (!window.__recW || window.__recW === innerWidth) for (const e of shown) { if (!e.matches || !e.matches('#g-story-mark, .g-walk-mark, .g-walk-bark, .g-air-sight')) continue;
+    if (!window.__recW || window.__recW === innerWidth) for (const e of shown) { if (!e.matches || !e.matches('#g-story-mark, .g-walk-mark, .g-walk-bark, .g-air-sight, .g-bubble')) continue;
       const b = e.getBoundingClientRect(); let op = 1; for (let y = e; y && y !== stage; y = y.parentElement) op *= +getComputedStyle(y).opacity;
-      if (op < 0.3 || !b.width) continue;
+      if (op < 0.3 || e.closest('[data-yield]') || !b.width) continue; // (faded: data-yield fades by a filter, which opacity does not show)
       const hit = lines.find(l => !placed(l.e) && l.tr.left < b.right && l.tr.right > b.left && l.tr.top < b.bottom && l.tr.bottom > b.top);
       if (hit) bad.push(`a world label over the screen's words: "${words(e)}" (${where(e)}) across "${words(hit.e)}" (${where(hit.e)}), not faded`);
     } }

@@ -77,7 +77,7 @@ const ROOM_S = 3; // (s: the most it may wait for room it has in its own lane; w
         why = T.why || '';
         if (why === 'room') roomS += 0.25;
       }
-      const r = { id: j.id, arm: a.i, to: `${a2.j.id} arm ${a2.i}`, reach: +JN.reach(e).toFixed(1), filled: fill.length, inT, why, ln: T.ln, roomBy: T.roomBy && T.roomBy.ln != null ? `a car in lane ${T.roomBy.ln}` : '', roomS };
+      const r = { id: j.id, arm: a.i, to: `${a2.j.id} arm ${a2.i}`, reach: +JN.reach(e).toFixed(1), filled: fill.length, inT, why, ln: T.ln, roomBy: T.roomBy && T.roomBy.ln != null ? `a car in lane ${T.roomBy.ln}${fill.includes(T.roomBy) ? ' (one put there)' : ' (of the traffic)'}, its next turn ${T.roomBy.ex ? `from lanes [${T.roomBy.ex.lanes}]` : 'not known'}${T.roomBy.line === e.m.line ? '' : `, on ${T.roomBy.line}`}` : '', roomS };
       JN.light = L0; JN.choose = C0;
       for (const o of [...fill, T]) away(o);
       out.push(r);
@@ -90,7 +90,7 @@ const ROOM_S = 3; // (s: the most it may wait for room it has in its own lane; w
     judged++;
     const ok = o.inT != null && o.roomS <= ROOM_S;
     if (!ok) bad++;
-    const what = o.inT == null ? `not let in in ${SECS} s (${o.why}${o.roomBy ? `, room waits on ${o.roomBy}` : ''})` : `let in after ${o.inT} s, ${o.roomS} s of it waiting for room${o.roomS > ROOM_S ? ` (over ${ROOM_S} s: the full lane counted against it)` : ''}`;
+    const what = o.inT == null ? `not let in in ${SECS} s (${o.why}${o.roomBy ? `, room waits on ${o.roomBy}` : ''}; it was in lane ${o.ln})` : `let in after ${o.inT} s, ${o.roomS} s of it waiting for room${o.roomS > ROOM_S ? ` (over ${ROOM_S} s: the full lane counted against it)` : ''}`;
     console.log(`${ok ? 'ok  ' : 'FAIL'} junction ${o.id} arm ${o.arm} onto the ${o.reach} m to ${o.to} (its first lane held full, ${o.filled} cars): a car in the second lane, its next turn from it, ${what}`);
   }
   if (!bad && !judged) { bad++; console.log('FAIL no way out judged: no short two-lane piece found to stage'); }

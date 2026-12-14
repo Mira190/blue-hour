@@ -2293,7 +2293,7 @@ html.bh-leave #g-menu { pointer-events: none; }
 
 
 /* A label pinned to the world fades where it lies over the screen's own words (edges.js sweep, issue 270) */
-.game-stage [data-yield] { opacity: 0.12 !important; transition: opacity 0.25s ease; }
+.game-stage [data-yield] { filter: opacity(0.12); transition: filter 0.25s ease; } /* (a filter, which multiplies the label's own opacity: as opacity 0.12 !important it put back a bark already hidden as a talk began, over the speaker's face, walk2) */
 
 /* While the walk's menu is up the game is paused under it: a notice already up when it opened is hidden with the rest, and new
    ones wait (hud.js); one lay over its heading and its hour (tools/ui_fit.js words over words, issue 270) */
@@ -2302,3 +2302,12 @@ html.bh-leave #g-menu { pointer-events: none; }
 /* The end's card is read: a notice already up is hidden while it is, and new ones wait (hud.js); one lay over its words at
    end-back on a phone (tools/ui_fit.js words over words) */
 .game-stage:has(> #g-story-end.on) #g-toasts { visibility: hidden !important; }
+
+/* On a phone a notice keeps clear of the touch keys' column at the right edge (--g-keys), as the walk's lines do: centred
+   across the screen less 28 px, at 360 px it came against View at the wheel and at the stick (tools/ui_fit.js, walk2). The
+   story's own placings for the camera's column and the finder stand over this one */
+@media (pointer: coarse), (max-width: 640px) {
+  .game-stage #g-toasts { left: max(14px, env(safe-area-inset-left, 0px)); right: var(--g-keys, 78px); width: auto; min-width: 0; transform: none; }
+}
+/* The title is a sheet with the screen to itself: the notebook's slip lay over its buttons as the walk came back to it */
+.game-stage:has(> #g-title:not([hidden])) > :not(#game-gl, #g-title, #g-menu, #g-book, #g-fit, #g-credits, .g-toasts) { visibility: hidden !important; }
