@@ -1269,6 +1269,10 @@ run_gates() {   # what the gates leave out on foot and at the wheel: nothing in 
   if timeout 1500 $X node tools/vis_check.js "$MAP" 12 960x600 >"$OUT/gates.log" 2>&1; then
     echo "ok   gates  $(grep -o '[0-9]* frames at [0-9]* stops.*in plain sight' "$OUT/gates.log" | head -1 | cut -c1-200)"
   else echo "FAIL gates  $(grep -E '^FAIL|pixels differ|can be seen|stopped by nothing' "$OUT/gates.log" | head -2 | cut -c1-160 | paste -sd ';' -)   (see $OUT/gates.log)"; fi
+  # (and the world's upkeep following a held player: the ground's tiles and the buildings' cells laid round wherever a harness
+  # puts them, game.js settle, issue 334; tools/held_upkeep.js)
+  if timeout 900 $X node tools/held_upkeep.js >"$OUT/held-upkeep.log" 2>&1; then echo "ok   gates  $(grep -o 'held_upkeep: .*' "$OUT/held-upkeep.log" | head -1 | cut -c14-160)"
+  else echo "FAIL gates  $(grep -E '^FAIL|pageerror' "$OUT/held-upkeep.log" | head -2 | cut -c1-200 | paste -sd ';' -)   (see $OUT/held-upkeep.log)"; fi
 }
 run_touch() {
   if timeout 1500 $X node tools/touch_check.js "$MAP" "$OUT/touch" >"$OUT/touch.log" 2>&1; then

@@ -2487,17 +2487,38 @@
  {
   "name": "vis.ground_lod",
   "check": "gates",
-  "why": "the ground's tiles not laid round a stop as the game lays them round the player: the stop's own tile coarse beside a fine one, the far ground seen through the crack along their edge read as a mesh the gates hid (issue 334)",
+  "why": "the ground's tiles not laid round a stop, neither by the check nor by the game's held upkeep (game.js settle), as the game lays them round the player: the stop's own tile coarse beside a fine one, the far ground seen through the crack along their edge read as a mesh the gates hid (issue 334)",
   "edits": [
    {
     "file": "tools/vis_check.js",
     "old": "        if (g.groundLod) g.groundLod(v.x, v.y);",
     "new": "        if (false) g.groundLod(v.x, v.y);"
+   },
+   {
+    "file": "web/game/game.js",
+    "old": "    if (simHold) { const ux = player.mode === 'heli' ? heli.st.x : player.x, uy = player.mode === 'heli' ? heli.st.y : player.y; if (!heldUpkeep",
+    "new": "    if (false) { const ux = player.mode === 'heli' ? heli.st.x : player.x, uy = player.mode === 'heli' ? heli.st.y : player.y; if (!heldUpkeep"
    }
   ],
   "serve": true,
   "timeout": 2400,
   "run": "ONLY=10 xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
   "expect": "pixels differ"
+ },
+ {
+  "name": "gates.held_upkeep",
+  "check": "gates",
+  "why": "the world's upkeep not following a held player: a harness that holds the game and puts the player elsewhere draws the place as the one before had it, the ground's tiles coarse, the buildings' cells not built (issue 334)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    if (simHold) { const ux = player.mode === 'heli' ? heli.st.x : player.x, uy = player.mode === 'heli' ? heli.st.y : player.y; if (!heldUpkeep",
+    "new": "    if (false) { const ux = player.mode === 'heli' ? heli.st.x : player.x, uy = player.mode === 'heli' ? heli.st.y : player.y; if (!heldUpkeep"
+   }
+  ],
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/held_upkeep.js",
+  "expect": "FAIL held_upkeep"
  }
 ]
