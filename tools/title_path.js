@@ -106,7 +106,7 @@ function host() {
   await p.waitForFunction(() => window.__titleAt != null, null, { timeout: 2400000, polling: 500 });
   if (process.env.PROFILE) { const { profile } = await cdp.send('Profiler.stop'); fs.writeFileSync(process.env.PROFILE, JSON.stringify(profile)); }
   await p.waitForTimeout(1000);
-  const r = await p.evaluate(() => ({ tiles: window.__tiles, title: window.__titleAt / 1000, plate: window.__plate.map(([t, v]) => [t / 1000, v]), gl: window.__gl.filter(g => g[0] < window.__titleAt).map(([t, ms, kind, k]) => [t / 1000, ms, kind, k]),
+  const r = await p.evaluate(() => ({ wire: (window.OEBoot && OEBoot.preWire) || null, pre: (window.OEBoot && OEBoot.preStats) || null, tiles: window.__tiles, title: window.__titleAt / 1000, plate: window.__plate.map(([t, v]) => [t / 1000, v]), gl: window.__gl.filter(g => g[0] < window.__titleAt).map(([t, ms, kind, k]) => [t / 1000, ms, kind, k]),
     marks: Object.fromEntries(['fetched', 'decoded', 'built', 'frame'].map(k => { const m = performance.getEntriesByName(`oe:${k}`, 'mark')[0]; return [k, m ? m.startTime / 1000 : null]; })) }));
   await b.close();
   if (sv) sv.close();
@@ -153,5 +153,22 @@ function host() {
   console.log(`  ${mbOf(toFrame).toFixed(1)} MB on the wire before the first frame`);
   if (process.env.MB_MAX && mbOf(toFrame) > +process.env.MB_MAX) { console.log(`FAIL title: ${mbOf(toFrame).toFixed(1)} MB on the wire before a phone's first frame ${cond} (MB_MAX ${process.env.MB_MAX}): the largest ${toFrame.slice().sort((x, y) => y.bytes - x.bytes).slice(0, 4).map(f => `${f.f} ${(f.bytes / 1e6).toFixed(2)}`).join(', ')}`); fail = true; }
   if (process.env.WAIT_MAX && wait && wait.s > +process.env.WAIT_MAX) { console.log(`FAIL title: the build stood ${wait.s.toFixed(1)} s on a download before a phone's title ${cond} (WAIT_MAX ${process.env.WAIT_MAX}): ${wait.what.slice(0, 120)}`); fail = true; }
+  // The wire in the order the build waits (index.html preload, docs/PERFORMANCE.md "The first load, split"): while the page
+  // waits on a file the preload has on its way, no file further down the list is started beside it, to share the wire with
+  // the one the build stands on. From the preload's own log: each start inside an open wait. AHEAD_MAX=n fails over n; and a
+  // list of the title's files asked for nothing ahead fails too (the preload never let go of its list)
+  if (r.wire) {
+    const open = new Map(); let ahead = [], longest = null;
+    for (const w of r.wire) {
+      if (w.e === 'wait') open.set(w.u, w.t);
+      else if (w.e === 'in' && open.has(w.u)) { const s = (w.t - open.get(w.u)) / 1000; if (!longest || s > longest.s) longest = { s, u: w.u }; open.delete(w.u); }
+      else if (w.e === 'start' && open.size) ahead.push({ u: w.u, beside: [...open.keys()][0] });
+    }
+    const nm = u => decodeURIComponent(new URL(u).pathname).replace(/^\//, '');
+    const P = r.pre || {};
+    console.log(`  the wire: ${P.listed || 0} of the title's files asked for ahead, ${P.used || 0} taken by the page, ${P.held || 0} waits on one on its way${longest ? ` (the longest ${longest.s.toFixed(1)} s, ${nm(longest.u)})` : ''}, ${ahead.length} started beside a wait${ahead.length ? `: ${ahead.slice(0, 3).map(a => `${nm(a.u)} beside ${nm(a.beside)}`).join(', ')}` : ''}`);
+    if (process.env.AHEAD_MAX != null && ahead.length > +process.env.AHEAD_MAX) { console.log(`FAIL title: ${ahead.length} of the title's files started on the wire while the page waited on another still on its way (AHEAD_MAX ${process.env.AHEAD_MAX}): ${ahead.slice(0, 3).map(a => `${nm(a.u)} beside ${nm(a.beside)}`).join(', ')}`); fail = true; }
+    if (process.env.AHEAD_MAX != null && !(P.listed > 0)) { console.log('FAIL title: the title\'s files were never asked for ahead (index.html preload: its list let go of before it was released)'); fail = true; }
+  }
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

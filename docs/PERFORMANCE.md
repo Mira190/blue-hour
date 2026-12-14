@@ -4446,6 +4446,19 @@ a getError 0.5). Not CPU work to move: the download and the waits on the GPU.
   to the world's first request (8.2 s), the time the decode and world.create's first steps take before they ask, about
   1.6 MB of room; and the people's models (crowd_cast, R_clips, the cast, 3.5 MB) share the wire with the trees the build
   waits on first. The lever is the wire's order and its idle second, not the CPU.
+- The wire in the order the build waits, one rule in two places. The boot's preload (index.html) asks for the title's
+  files in the build's order (data/<map>/first.json), three at a time on a phone, from the build's own pictures in; now,
+  while the page waits on a file the preload has on its way, no file further down the list is started beside it (what is
+  on its way goes on), so the trees came alone, in 1.7 s, not shared with two of the people's models in 3.5. And the
+  build's own first pictures (the land past the frame's list, the aerial tiles round the start and their overview, the
+  sea, the far land and its towers) are asked for at world.create's start, 1.1 s sooner, and oe:farland, which lets the
+  preload go, is set when they are in rather than when the build reaches the line that takes them. Six pairs of
+  title_path alternated: the title 32.5 to 34.6 s (median 33.7) against 34.3 to 39.2 (34.7), five pairs of six sooner;
+  the game built at 24.2 s against 24.9 (medians). Held by title_path's log of the wire (OEBoot.preWire: each start, each
+  wait on a file on its way, each in): a file of the list started inside a wait fails (`AHEAD_MAX=0`, tools/check.sh
+  mem), and so does a list that asked for nothing ahead. Counterexamples `mem.title_wire_ahead` (the preload without its
+  hold: 11 started beside a wait) and `mem.title_list_lost` (a list walked before its release, the bug the first try
+  had: the packs' wait over, every list kicked, and the title's thrown away). Landed.
 
 ## The minute after Play (December 2026)
 

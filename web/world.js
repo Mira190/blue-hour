@@ -876,6 +876,24 @@ vec3 steepRock(vec3 c, float k) {
     const picOf = f => new Promise(res => new THREE.TextureLoader().load(D.DATA + f, res, undefined, () => res(null)));
     const shoreP = scene.shore ? picOf(scene.shore.file) : null;
     const woodsP = scene.woods && new URLSearchParams(location.search).get('woods') !== 'off' ? picOf(scene.woods.file) : null;
+    // and the build's own first pictures asked for here too, as the packs are in, in the order the build waits on them (the
+    // land past the frame's list, the aerial tiles round the start and the overview, the sea, the far land and its towers):
+    // they were asked for where each is used, a second and more into the build, the wire idle since the packs' end
+    const farMetaP = window.OEFarLand && new URLSearchParams(location.search).get('far') !== 'off'
+      ? fetch(D.DATA + 'far.json').then(r => (r.ok ? r.json() : null), () => null) : Promise.resolve(null);
+    // the aerial pictures (groundPictures): the tiles near the start now, the rest when the game says
+    // (pics.release), the whole frame's overview on a tile until its own arrives
+    const pics = groundPictures(scene, D.DATA, { at: groundAt, near: groundNear });
+    // the open water past the frame (edgeHaze); without it everything past the frame is haze
+    const seaLoad = new Promise(res => new THREE.TextureLoader().load(D.DATA + 'sea.jpg', t => { t.colorSpace = THREE.NoColorSpace; res(t); }, undefined, () => res(null)));
+    // and the land past it (farland.js, far.*), but for ?far=off, to compare
+    const farLoad = farMetaP.then(m => (m ? OEFarLand.load(D.DATA) : null));
+    // and what stands on it: the towers past the frame, Tokyo Tower and the Skytree (farcity.js), but for ?farcity=off
+    const farCityLoad = farMetaP.then(m => (m && window.OEFarCity && new URLSearchParams(location.search).get('farcity') !== 'off' ? OEFarCity.load(D.DATA, 'assets/', small, D.district ? D.PACKS + 'band.bin' : null) : null));
+    // the title's files after these, not beside them: the boot's preload starts on oe:farland (index.html), set once they are in
+    // rather than once the build has come to the line that takes them (docs/PERFORMANCE.md "The first load, split")
+    Promise.allSettled([farLoad, farCityLoad, seaLoad, pics.overview, ...pics.tiles.filter((t, i) => pics.first[i])])
+      .then(() => { try { performance.mark('oe:farland'); } catch (e) { /* no User Timing */ } });
     // the mapped lamps, benches and trees out of the carriageways, before any of them is drawn (streets.js)
     if (window.OEStreets) OEStreets.tidy(D);
     // the street lights' light (night.js), which the ground, the piers and the walls add to what they reflect
@@ -1025,8 +1043,7 @@ vec3 steepRock(vec3 c, float k) {
     const TWI_SKY = new THREE.Color(0.03, 0.075, 0.24), TWI_LIGHT = new THREE.Color(0x4a72c8), TWI_FOG = new THREE.Color(0x23385e);   // the blue hour (setSun)
     world.fog = new THREE.Fog(0xc6d3dc, 6000, 26000);
     // whether there is land past the frame to draw (farland.js), before the haze is written
-    const farMeta = window.OEFarLand && new URLSearchParams(location.search).get('far') !== 'off'
-      ? await fetch(D.DATA + 'far.json').then(r => (r.ok ? r.json() : null), () => null) : null;
+    const farMeta = await farMetaP;
     const farOn = !!farMeta;
     // clarity: how much clearer than the default the city's air is (Queenstown's alpine air): every haze
     // distance stretches by it, so the mountains across the lake stand out as they do in a photograph
@@ -1049,9 +1066,6 @@ vec3 steepRock(vec3 c, float k) {
     const texLoader = new THREE.TextureLoader();
     const groundMeshes = [];
     const PG = { value: new THREE.Vector4(0, 1, 1, 0) }, stats = photoStats();
-    // the aerial pictures (groundPictures): the tiles near the start now, the rest when the game says
-    // (pics.release), the whole frame's overview on a tile until its own arrives
-    const pics = groundPictures(scene, D.DATA, { at: groundAt, near: groundNear });
     // the photo's grade from every tile, or at once from the overview where there is one (the same
     // pictures at a sixteenth of the pixels), so that it doesn't change when the far tiles come in
     let tilesLeft = pics.overview ? 1 : scene.ground.length;
@@ -1112,12 +1126,7 @@ vec3 steepRock(vec3 c, float k) {
     })();
     // the seawalls along every built shore (quays.js), from shore.png: the ground drawn is raised to
     // them (tileGeometry) and not drawn above the water out in front of them (clipGround)
-    // the open water past the frame (edgeHaze); without it everything past the frame is haze
-    const seaLoad = new Promise(res => texLoader.load(D.DATA + 'sea.jpg', t => { t.colorSpace = THREE.NoColorSpace; res(t); }, undefined, () => res(null)));
-    // and the land past it (farland.js, far.*), but for ?far=off, to compare
-    const farLoad = farOn ? OEFarLand.load(D.DATA) : Promise.resolve(null);
-    // and what stands on it: the towers past the frame, Tokyo Tower and the Skytree (farcity.js), but for ?farcity=off
-    const farCityLoad = farOn && window.OEFarCity && new URLSearchParams(location.search).get('farcity') !== 'off' ? OEFarCity.load(D.DATA, 'assets/', small, D.district ? D.PACKS + 'band.bin' : null) : Promise.resolve(null);
+    // (the sea, the land past the frame and its towers: asked for at the start, above)
     // inland water at its own level (inland.js, scene.json "inland"): the terrain levelled to the channels' banks
     // and lowered under the ponds, in place, before anything stands on it
     let IN = null;
@@ -1841,7 +1850,6 @@ totalEmissiveRadiance += diffuseColor.rgb * streetLight(transpose(mat3(viewMatri
     // the land past the frame, under its haze (farland.js); the sea over it is not drawn
     let far = null;
     const farData = await onWay(farLoad, 0.48);
-    try { performance.mark('oe:farland'); } catch (e) { /* no User Timing */ } // (the build's own pictures in: the boot's preload of the title's files starts here, index.html)
     if (farData) try {
       far = OEFarLand.create(farData, { frame: scene.worldFrame, ground: D.ground, small, PG, PHOTO_GRADE, holes: outHoles });
       world.add(far.mesh);

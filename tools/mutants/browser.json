@@ -1050,8 +1050,8 @@
   "edits": [
    {
     "file": "web/world.js",
-    "old": "    const farLoad = farOn ? OEFarLand.load(D.DATA) : Promise.resolve(null);",
-    "new": "    const farLoad = null;"
+    "old": "    const farLoad = farMetaP.then(m => (m ? OEFarLand.load(D.DATA) : null));",
+    "new": "    const farLoad = Promise.resolve(null);"
    },
    {
     "file": "web/world.js",
@@ -1067,6 +1067,36 @@
   "timeout": 1200,
   "run": "TITLE_MAX=60 WAIT_MAX=1.5 xvfb-run -a node tools/title_path.js",
   "expect": "the build stood [0-9.]+ s on a download"
+ },
+ {
+  "name": "mem.title_wire_ahead",
+  "check": "mem",
+  "why": "the title's files started on the wire beside one the page waits on (index.html preload without its hold): the trees' 1.5 MB shared a phone's Fast 4G with the people's models and came in 3.5 s where alone they take 1.6, the build idle on them (docs/PERFORMANCE.md \"The first load, split\", December 2026)",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "      while (live < n && !held && q.length) {",
+    "new": "      while (live < n && q.length) {"
+   }
+  ],
+  "timeout": 1200,
+  "run": "TITLE_MAX=60 WAIT_MAX=1.5 AHEAD_MAX=0 xvfb-run -a node tools/title_path.js",
+  "expect": "of the title's files started on the wire while the page waited on another"
+ },
+ {
+  "name": "mem.title_list_lost",
+  "check": "mem",
+  "why": "a list of the title's files walked before it was released (index.html preload: the packs' wait over, every list kicked, and one whose paths were not yet the page's threw them all away): nothing asked for ahead, the page asking for each as it came to it (December 2026)",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "    var gone = false; kicks.push(function () { if (gone) next(); });",
+    "new": "    var gone = false; kicks.push(function () { next(); });"
+   }
+  ],
+  "timeout": 1200,
+  "run": "TITLE_MAX=60 WAIT_MAX=1.5 AHEAD_MAX=0 xvfb-run -a node tools/title_path.js",
+  "expect": "the title's files were never asked for ahead"
  },
  {
   "name": "roads.walk_crawl",

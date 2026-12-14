@@ -174,7 +174,21 @@
   // (below); the page's own fetch of one is answered from here (the one in flight waited for, not asked again). One
   // that fails or stalls here is fetched by the page as before. What nobody asked for by the time the title has been up a
   // minute is let go and counted (OEBoot.preStats.wasted: the list is stale; tools/first_load.js says so).
-  var net = window.fetch, pre = {}, waiting = {}, preN = 0, stats = boot.preStats = { asked: 0, got: 0, used: 0, wasted: 0, kb: 0 };
+  var net = window.fetch, pre = {}, waiting = {}, preN = 0, stats = boot.preStats = { asked: 0, got: 0, used: 0, wasted: 0, kb: 0, held: 0 };
+  // (and the wire in the order the build waits: while the page waits on a file the preload has on its way, no file further down
+  // the list is started beside it. Started beside it, the trees' 1.5 MB shared a phone's Fast 4G with two of the people's
+  // models and came in 3.5 s where alone they take 1.6, the build standing idle on them; docs/PERFORMANCE.md "The first load,
+  // split". What is on its way already goes on; each preload's next() is called again when the wait is over)
+  var held = 0, kicks = [];
+  // (the wire's log, read by tools/title_path.js: each file of a list started, each wait of the page on one still on its way,
+  // and each of those in: a start inside a wait is one the rule let past)
+  var wire = boot.preWire = [], landed = {}, now_ = function () { return Math.round(performance.now()); };
+  var hold = function (e, k) {
+    if (landed[k]) return; // (in already: nothing waited on)
+    held++; stats.held++; wire.push({ t: now_(), e: 'wait', u: k });
+    var free = function () { wire.push({ t: now_(), e: 'in', u: k }); if (--held === 0) for (var i = 0; i < kicks.length; i++) kicks[i](); };
+    e.then(free, free);
+  };
   var preKey = function (input, init) {
     if (!preN) return null;
     if (init && ((init.method && String(init.method).toUpperCase() !== 'GET') || init.body || (init.cache && init.cache !== 'default'))) return null;
@@ -187,7 +201,7 @@
   window.fetch = function (input, init) {
     var k = preKey(input, init), e = k && pre[k], self = this, args = arguments;
     if (!e) { if (k && waiting[k]) { delete waiting[k]; preN--; } return net.apply(self, args); } // (asked for by the page before the preload came to it: the page's own, and not asked again)
-    delete pre[k]; preN--;
+    delete pre[k]; preN--; hold(e, k);
     // (what the preload had is the page's answer, as its own fetch would have had it: the bytes, the server's refusal, or
     // the failure after the guard's three tries or the body's stall, which the page's own tries then take from there)
     return e.then(function (x) {
@@ -218,22 +232,23 @@
       return step();
     };
     var next = function () {
-      while (live < n && q.length) {
+      while (live < n && !held && q.length) {
         var u = q.shift();
         if (pre[u] || !waiting[u]) continue;
-        delete waiting[u]; live++;
+        delete waiting[u]; live++; wire.push({ t: now_(), e: 'start', u: u });
         pre[u] = net(u, { credentials: 'same-origin' }).then(body).then(function (x) { if (x.buf) { stats.got++; stats.kb += Math.round(x.buf.byteLength / 1024); } return x; }, function (err) { return { err: err }; })
-          .then(function (x) { live--; next(); return x; });
+          .then(function (x) { landed[u] = 1; live--; next(); return x; });
       }
     };
     // (not before the map's packs are in: they are the set-up's first wait, and asked for beside them the rest took their
     // bandwidth and the packs came seconds later. From then on the set-up builds on the CPU while the rest comes in. What
     // the page has asked for already, by then, is left to it)
+    var gone = false; kicks.push(function () { if (gone) next(); }); // (a list not yet released is not walked: its paths are not yet the page's)
     var asked = function (u) { try { return performance.getEntriesByName(u, 'resource').length > 0; } catch (e) { return false; } };
     var go = function () {
       q = q.map(function (p) { try { return window.OEV(new URL(p, root).href); } catch (e) { return null; } }).filter(function (u) { return u && !asked(u) && !waiting[u] && !pre[u]; });
       for (var i = 0; i < q.length; i++) { waiting[q[i]] = 1; preN++; } // (preN: what is queued or held; while it is 0 the page's fetch is not looked up at all)
-      stats.asked += q.length; next();
+      stats.asked += q.length; if (!now) stats.listed = (stats.listed || 0) + q.length; gone = true; next(); // (listed: the title's, not the packs')
     };
     // (and not before the build has its own pictures, the sea and the land beyond the map (world.js oe:farland), which it
     // stands waiting on: asked for beside them over HTTP/2's one connection, the title's files took their bandwidth and the
