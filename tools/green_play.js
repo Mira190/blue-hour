@@ -39,7 +39,8 @@ const CUT = 0.3; // (a cut covers the whole of the camera's way back in one fram
     requestAnimationFrame(rec);
   });
   const S = () => p.evaluate(() => ({ s: window.__game.greenSet.state, log: window.__game.greenSet.log.map(e => e.what + (e.why ? `: ${e.why}` : '')) }));
-  const walkIn = () => p.evaluate(() => { const g = window.__game, j = g.scramble(); if (!j) return false; g.junctions.walkIn(j, 8); g.musterScramble(); return true; });
+  // (the walk brought round as the story brings it: OPENING.walkIn's 2.2 s, the crowd gathered at the kerbs)
+  const walkIn = () => p.evaluate(() => { const g = window.__game, j = g.scramble(); if (!j) return false; g.junctions.walkIn(j, 2.2); g.musterScramble(); return true; });
   if (!(await walkIn())) { fail('no Scramble found'); await b.close(); process.exit(1); }
   const until = async (f, ms, what) => { const t0 = Date.now(); for (;;) { const q = await S(); if (f(q)) return q; if (Date.now() - t0 > ms) { fail(`waited ${ms / 1000} s for ${what}: ${JSON.stringify(q)}`); return null; } await p.waitForTimeout(150); } };
   let q = await until(q => q.s === 'breath', 120000, 'the held breath');
