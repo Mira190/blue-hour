@@ -57,9 +57,14 @@ const EYE = [385.0, -1032.0, +(process.env.EYE_Z || 3.2)]; // (Hachiko's kerb, t
   // (the world settles, then the cars' green of the turn named begins: stepped without drawing, as the checks step it)
   const waited = await p.evaluate(T => {
     const g = window.__game, S = window.__S;
+    const c = g.clock; if (g.dayLimits) g.setClock(c.y, c.m, c.d, Math.round(g.dayLimits().sunset + 15)); // (dusk, as tools/scramble_shot.js's "sunset+15")
     g.advance(20);
     let was = S.ph === T && S.st === 'g', t = 0;
     for (; t < 240; t += 1 / 15) { g.advance(1 / 15); const now = S.ph === T && S.st === 'g'; if (now && !was) break; was = now; }
+    // (the camera on the stop line of the arm of this turn with the longest queue, from the kerb's eye)
+    const A = S.arms.filter(a => a.in && a.phase === T).sort((u, v) => (v.qn || 0) - (u.qn || 0))[0], l = g.roadNet.L[A.line], at = {};
+    g.roadNet.at(A.line, A.end ? l.len - A.back - 6 : A.back + 6, at);
+    window.__pose.look.set(at.x, window.__pose.look.y, -at.y);
     return t;
   }, +TURN);
   const dir = path.join(outDir, `green-${tag}`);
