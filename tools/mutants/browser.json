@@ -2447,5 +2447,21 @@
   "timeout": 3600,
   "run": "SCREENS=desk ONLY=cont PAUSE_THROTTLE=8 xvfb-run -a node tools/ux_flow.js /tmp/mut-pause",
   "expect": "FAIL desk pause: not open after 1 press"
+ },
+ {
+  "name": "vis.ground_lod",
+  "check": "gates",
+  "why": "the ground's tiles not laid round a stop as the game lays them round the player: the stop's own tile coarse beside a fine one, the far ground seen through the crack along their edge read as a mesh the gates hid (issue 334)",
+  "edits": [
+   {
+    "file": "tools/vis_check.js",
+    "old": "        if (g.groundLod) g.groundLod(v.x, v.y);",
+    "new": "        if (false) g.groundLod(v.x, v.y);"
+   }
+  ],
+  "serve": true,
+  "timeout": 2400,
+  "run": "ONLY=10 xvfb-run -a node tools/vis_check.js shibuya 12 960x600",
+  "expect": "pixels differ"
  }
 ]
