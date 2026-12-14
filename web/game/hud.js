@@ -469,8 +469,11 @@ window.OEHud = (function () {
   function under() {
     const box = $('#g-toasts'), st = $('#game-stage');
     if (!box || !st) return;
+    // (the corner as drawn, whatever its class: at a Stop the goal comes back as .again, not .on, and a notice placed at
+    // the default height ran over it on a phone at frame 6's print, budget2)
+    const drawn = e => { if (!e) return false; const cs = getComputedStyle(e), r = e.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && r.height > 0; };
     const top = st.getBoundingClientRect().top; let h = 0;
-    for (const c of st.querySelectorAll(TOP.map(q => `${q}.on`).join(', '))) { h = Math.max(h, c.getBoundingClientRect().bottom - top); for (const k of c.children) { const r = k.getBoundingClientRect(); if (r.height > 0) h = Math.max(h, r.bottom - top); } }
+    for (const c of TOP.map(q => st.querySelector(q)).filter(drawn)) { h = Math.max(h, c.getBoundingClientRect().bottom - top); for (const k of c.children) { const r = k.getBoundingClientRect(); if (r.height > 0) h = Math.max(h, r.bottom - top); } }
     if (h > 0) box.style.setProperty('--under', `${Math.round(h)}px`); else box.style.removeProperty('--under');
     if (typeof ResizeObserver === 'undefined') return;
     if (!underObs) underObs = new ResizeObserver(() => under());

@@ -1791,5 +1791,45 @@
     "new": "    if (false) {\n      const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = Math.sqrt(2 * a * need);"
    }
   ]
+ },
+ {
+  "name": "budget.walk_floor",
+  "check": "budget",
+  "part": "budget1",
+  "why": "the height eased after the floor up a rise with nothing holding it to it: the feet of the one you play 3 to 4 cm in the ground for a frame or two (frame 2's shoot on a phone)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "PHONE": "1",
+   "DPR": "3",
+   "TIER": "low",
+   "FROM": "1",
+   "UPTO": "2",
+   "STILLS": "0",
+   "DRAW": "1000"
+  },
+  "run": "xvfb-run -a node tools/story_play.js /tmp/walkfloor-mutant 390x844",
+  "expect": "clip sunk: you",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "      player.z = Math.max(player.z + (floorZ - player.z) * Math.min(1, dt * 18), floorZ);",
+    "new": "      player.z += (floorZ - player.z) * Math.min(1, dt * 18);"
+   }
+  ]
+ },
+ {
+  "name": "walk.photo_hud_fade",
+  "check": "walk",
+  "part": "walk1",
+  "why": "the viewfinder lets the play's words fade out under it: the walk's corner and keys at 0.92 a frame after it comes up",
+  "expect": "the viewfinder up",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": ".game-stage.photo > :not(.g-photo):not(#game-gl), .game-stage.photo > :not(.g-photo):not(#game-gl) * { transition: none !important; }\n",
+    "new": ""
+   }
+  ]
  }
 ]

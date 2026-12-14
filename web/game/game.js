@@ -5198,7 +5198,56 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // the wheels at its rate, to less lock the faster it goes, and back to the middle when let go (cars.js drive). A
   // controller's stick and the touch stick are already as far as the thumb pushes them, and pass by this.
   const PULL_ACC = 360; // (m/s²: the chase camera's pull-in on the street gains at most 0.4 m/frame each frame at 30 a second, under tools/game_check.js's 0.6 m jolt)
+  // Your soles on the floor. A clip poses the feet as its maker left them over the root, and a Rocketbox walk or idle
+  // takes a sole 2 to 5 cm under it (the toe rolled through, a heel set down): standing on its own floor, the body showed
+  // a foot in the ground at frame 1's Stop and frame 3's approach (the clip probe, which measures the soles' skin). After
+  // the clip has posed you, the lowest of each foot's skin (as the GPU skins it) is held against the floor under it, and
+  // the body is lifted by what it is under, never lowered: a sole on the floor, the other foot as the clip has it.
+  const soleV = new THREE.Vector3(), soleQ = new THREE.Vector3();
+  function plant(rig, z) {
+    if (rig.soleAt === undefined) {
+      rig.soleAt = [];
+      rig.root.traverse(o => {
+        if (!o.isSkinnedMesh || !o.skeleton) return;
+        const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (!si || !sw) return;
+        for (const side of ['L', 'R']) {
+          const re = new RegExp(`${side}_?(Foot|Toe0)$`), pts = [];
+          for (let i = 0; i < pos.count; i++) {
+            let bi = -1, bw = -1; const on = [];
+            for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k), j = si.getComponent(i, k); if (w > 0 && o.skeleton.bones[j]) on.push([j, w]); if (w > bw) { bw = w; bi = j; } }
+            const b = o.skeleton.bones[bi]; if (!b || !re.test(b.name)) continue;
+            const q = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix);
+            pts.push({ o, q, on, y: q.y, side });
+          }
+          pts.sort((p1, p2) => p1.y - p2.y);
+          rig.soleAt.push(...pts.slice(0, 8));
+        }
+      });
+    }
+    if (!rig.soleAt.length) return;
+    // (only the bones the soles hang from, and their ancestors, brought up to date: the whole rig's matrices every frame
+    // took a phone's frames under the audio guard's 18 a second at frame 6's print, budget2)
+    if (!rig.soleBones) { const s = new Set(); for (const p of rig.soleAt) for (const [j] of p.on) s.add(p.o.skeleton.bones[j]); rig.soleBones = [...s]; }
+    rig.root.updateMatrix();
+    for (const b of rig.soleBones) b.updateWorldMatrix(true, false);
+    // (each foot's three lowest points after skinning, the floor asked under those: at a lip the deepest under its floor is
+    // not always the lowest, a toe a little higher over a floor higher still, story2 at frame 6's approach, 3.4 cm)
+    const low = { L: [], R: [] };
+    for (const p of rig.soleAt) {
+      const sk = p.o.skeleton; soleV.set(0, 0, 0);
+      for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);
+      if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)
+      const L = low[p.side]; L.push(soleV.clone()); L.sort((a, b) => a.y - b.y); if (L.length > 3) L.pop();
+    }
+    let lift = 0;
+    for (const v of [...low.L, ...low.R]) {
+      const f = nav.floorAt(v.x, -v.z, z + 0.05), h = f && Math.abs(f.z - z) < 0.12 ? f.z : z;
+      lift = Math.max(lift, h - v.y);
+    }
+    if (lift > 0.003) rig.root.position.y += Math.min(lift, 0.1);
+  }
   let keyTurn = 0;
+  const toeAt = new THREE.Vector3(); // (walkStep: where a toe of yours is)
   function keyWheel(dt, want, v) {
     const rin = dt / (0.1 + 0.014 * Math.abs(v)), rout = dt * 10;
     if (want && keyTurn * want >= 0) keyTurn += Math.max(-rin, Math.min(rin, want - keyTurn));
@@ -5339,6 +5388,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
         const k = stp.moving_ms ? [0, 0.1, 0.2, 0.3].map(d => kAt(u + d)).reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0) : kAt(u);
         if (Math.abs(k) > 0.25) player.rig.root.position.y += stp.moving_ms ? Math.abs(k) * T * 0.8 : Math.abs(k) * (k > 0 ? Math.ceil(u / T) * T - u : u - Math.floor(u / T) * T);
       }
+      else if (player.mode === 'foot' && player.ground) plant(player.rig, player.z);
     }
     // The map's named people. Alone they wait as who they are waits (people.js idleClip: never a gesture to nobody; now
     // and then a look round, rig.waits), and the one thing they do for you is look: their head comes round to you from
@@ -5674,15 +5724,32 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     // (and out of an escalator's glass when not moving too: put there, or stood still as the steps carry you)
     if (player.ground) { const q = nav.paneOut(player.x, player.y, player.x, player.y, player.z); if (q && nav.walk(q[0], q[1], player.z, true).ok) { player.x = q[0]; player.y = q[1]; } }
     const f = nav.floorAt(player.x, player.y, player.z);
-    const floorZ = f ? f.z : player.z;
+    let floorZ = f ? f.z : player.z;
     if (f) player.floor = f.kind;
+    // (and the floor under your feet, not only under your middle: a lip or a fall of a few centimetres a stride away (frame
+    // 3's approach by the Scramble, where the floor rises 4 cm within a foot's reach) took a toe into the ground while the
+    // body stood on its own floor. Where the last frame put each foot, the higher floor within a step of yours is stood on,
+    // as the clip probe measures it (tools/clip_probe.js))
+    if (f && player.ground) {
+      const r = player.rig;
+      if (r.toes === undefined) { r.toes = []; r.root.traverse(o => { if (o.isBone && /(L|R)_?Toe0$/.test(o.name)) r.toes.push(o); }); }
+      for (const b of r.toes) {
+        b.getWorldPosition(toeAt);
+        const g = nav.floorAt(toeAt.x, -toeAt.z, floorZ + 0.05);
+        if (g && g.z > floorZ && g.z - floorZ < 0.12) floorZ = g.z;
+      }
+    }
     if ((k('Space')) && player.ground) { player.vz = 5.2; player.ground = false; }
     if (!player.ground) {
       player.vz -= 14 * dt;
       player.z += player.vz * dt;
       if (player.z <= floorZ) { player.z = floorZ; player.vz = 0; player.ground = true; }
     } else {
-      player.z += (floorZ - player.z) * Math.min(1, dt * 18); // steps and slopes
+      // steps and slopes: eased down onto a lower floor, never under the floor you stand on. Eased up a rise too, the feet
+      // trailed 3 to 4 cm into the ground for a frame or two as you walked up it (frame 2's shoot); held to 2 cm under, the
+      // walk's own roll of the toe (a centimetre or two under the root) still took the soles 4 cm into the ground at frame 3's
+      // approach and 3 at frame 4's Stop (the clip probe, which measures the soles' skin). The camera eases what this snaps
+      player.z = Math.max(player.z + (floorZ - player.z) * Math.min(1, dt * 18), floorZ);
       if (floorZ < player.z - 0.6) player.ground = false;
     }
     player.rig.animate(dt, player.ground ? player.speed : 0, player.ground ? 'ground' : 'air', clockT);
@@ -7444,7 +7511,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
      get story() { return story; }, storyLog, gamepad, makeGuide, guideMade: () => guideMade, GUIDE_BODY, npcLoad: n => npcLoad(n), held: () => simHold, turnRide: () => { if (!ride) return 'no ride'; if (ride.turn) return 'turning'; ride.turnNo = ''; turnRound(ride, 0, true); return ride.turn ? 'turning' : ride.turnNo || 'not turned'; }, governor: gov, glFound, pxScale: () => gov.scale, walkTalk: () => walkTalk, carComing: () => !!carCome, walkCalls, npcsReady, lateReady, late, neon, mirror, busy, cityNoise: () => CITY_NOISE, soundPlace: () => sndPlace, sound: () => (SND ? { junction: sndJ ? sndJ.id : null, walk: !!(sndJ && sndJ.arms.some(a => junctions.walk(a))), near: sndCount } : null), crowdAuto: v => { crowdAuto = v !== false; if (!crowdAuto) crowd.want = null; applyDensity(); }, t: () => clockT, overture: () => overture, frame: dt => { simulate(dt); updateCamera(dt, false); }, deckPlan, roadsNow, arriving: () => !!arriving, settleArrival, musterScramble, opening: () => OPENING, openingHere, startTour, welcome, onboard: OEOnboard, route: { get mode() { return routeMode; }, set: setRouteMode, peek: peekRoute, PEEK: ROUTE_PEEK }, vlib, peopleLib: lib, posts, junctions, rideEta: () => (ride ? eta(ride) : 0), flyover, Wd, colonies, flocks, dayLimits, footNet, crowdNet, travelTo, travelGroups, standFor, seenNow, bodyOf, B, landmarks, GAIT, toggleMap, scene, mapPins: () => bigPins, mapChips: () => bigChips.map(c => ({ x0: c[0], y0: c[1], x1: c[2], y1: c[3], id: c[4].id })), region, mapView: () => ({ z: mapZ.z, cx: mapZ.cx, cy: mapZ.cy, names: bigNames.slice(), picked: !mapPop.hidden }), benches, sunWant, benchTalk, advance, nextView, viewBlend, COCKPIT, cockpitGlass, atmos, nightFill, dlg, cine, photo, photoMode, snapPhoto, hopTo, craneIn, live, VP, viewshed, survey, renderPassport, guess, guessStart, guessCheck, completeQuest, LINES, ls, tracked, cycleTrack, openLines, lastDock: () => lastDock, waypoint: w => { waypoint = w; }, player, myCar: () => myCar, ride: () => ride, rideSeat, kerbAction, hail, orderRide, cancelRide, boardRide, leaveRide, skipRide, enterCar, exitCar, bringCar, resetCar, destinations, roads, carBoxes, phoneShow, KEEP, heli, heliBlock, heliHome: () => heliHome, heliFree: () => heliFree, heliHomeWhy: () => heliHomeWhy, heliHomeLast: () => heliHomeLast, helipads: G.helipads, fer, rail, trains, npcs, crowd, cars, nav, clock, setClock, qs: () => qs, quest, step, completeStep, talkTo, board, alight, boardRail, alightRail, railStation, interact, enterHeli, exitHeli, heliCoach: () => coachHeli, spawn, objective, lens, camera, cam, DSM, G, ways, gold, guide: () => guide, roadNet, currentAction, keys, lifts, rideLift, liftRide: () => liftRide, doors, room: () => room, liftCar, home: () => home, deckOf, deckStand, places, lookAt, framePhoto, trackNear, care, weather, crowdDraw: () => crowdDraw, life };
   // (for the walk's line and its checks, tools/walk_line.js and tools/walk_play.js: on a line of their own)
   window.__game.replay = replay; // (tools/replay_check.js)
-  Object.assign(window.__game, { pickupNear: (...q) => pickupNear(...q), npcById: id => npcById(id), npcMove: (...q) => npcMove(...q), walkLine: () => (walkTalk && walkTalk.line ? walkTalk.line() : null),
+  Object.assign(window.__game, { pickupNear: (...q) => pickupNear(...q), plantOnce: rig => plant(rig, player.z), npcById: id => npcById(id), npcMove: (...q) => npcMove(...q), walkLine: () => (walkTalk && walkTalk.line ? walkTalk.line() : null),
     // (for tools/talk_shot.js: one of the map's people says lines to you as the walk's talks are said, in the box and the
     // conversation's camera, whatever the walk's stories stand at)
     talkAs: (id, lines) => { const n = npcById(id); if (!n) return false; n.talking = true; A.start(); talkLine({ name: n.name }); dlg.show(n, lines, null, () => { n.talking = false; }); return true; } });

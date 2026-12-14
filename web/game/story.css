@@ -1017,6 +1017,12 @@ body:has(#gd:not([hidden])) #g-announce { opacity: 0 !important; }
 .game-stage:has(#g-title:not([hidden])) :is(#g-walk-where, #g-walk-acts, #g-walk-keys),
 .game-stage:has(.g-overlay:not([hidden])) :is(#g-walk-where, #g-walk-acts, #g-walk-keys),
 .game-stage:is(.photo, .cine) :is(#g-walk-where, #g-walk-acts, #g-walk-keys) { opacity: 0 !important; pointer-events: none !important; }
+/* (the viewfinder takes the play's interface off in the frame it comes up: what fades by opacity, the walk's corner and
+   keys over 0.8 to 0.9 s, faded out under the viewfinder's DONE and ADJUST, at 0.92 a frame after on a desktop and 0.4 on
+   a phone, the coordinator's review of a still. Every transition of the play's, not the viewfinder's own, is off while
+   it is up; it comes back as it was when the viewfinder goes. Held by tools/photo_hud_check.js) */
+.game-stage.photo > :not(.g-photo):not(#game-gl), .game-stage.photo > :not(.g-photo):not(#game-gl) * { transition: none !important; }
+.game-stage.cine :is(#g-walk-where, #g-walk-acts, #g-walk-keys) { transition: none !important; }
 /* the panels the story's page still opens (the menu, photo mode) in its own tokens: the amber hairline, not the old game's filled button */
 .game-stage.story :is(.g-overlay, .g-photo) .btn.primary { background: transparent; border: 1px solid var(--amber); border-radius: 2px; color: var(--amber); font: 400 12.5px/1 var(--f-mono); letter-spacing: 0.26em; text-transform: uppercase; }
 .game-stage.story :is(.g-overlay, .g-photo) .btn.primary:is(:hover, :focus-visible) { background: var(--amber); color: #0b1020; }

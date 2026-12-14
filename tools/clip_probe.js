@@ -464,13 +464,17 @@ const PAW = 0.05, PAW_N = 30;
 // thighs 15 to 17 cm, calves 13 to 14 and the feet 9 to 10 under the floor: a cushion and a footwell modelled as solid
 // boxes and shells, met by the rays from either side.)
 const WALL2 = 0.05, WALL2_N = 4, HEAD = 0.04, ROOF = 0.03, SEAT_N = 2;
+// (and the one you play, a foot past YOU_SUNK under the floor on any frame: walking up a rise the height eased after the
+// floor and the feet trailed 3 to 4 cm into it for a frame or two, game.js walkStep, now held to the floor less 2 cm)
+const YOU_SUNK = 0.03;
 const fails = c => (c.kind === 'bodies' && (c.b !== 'guide' || c.n >= 3)) || ((c.kind === 'sunk' || c.kind === 'floating') && !c.a.startsWith('npc ') && c.n >= 3 && c.depth > FOOT)
   || (c.kind === 'hold' && c.n >= 3 && c.depth > H.limitOf(c.a))
   || (c.kind === 'sunk' && c.a !== 'guide' && c.n > STAND_N && c.depth > STAND) || (c.kind === 'wall' && /^guide/.test(c.a) && c.n > WALL_N && c.depth > 0.1)
   || (c.kind === 'sunk' && c.a === 'guide' && c.n > PAW_N && c.depth > PAW)
   || (c.kind === 'wall' && /^guide/.test(c.a) && c.n > WALL2_N && c.depth > WALL2)
   || (c.kind === 'head' && c.n >= 3 && c.depth > HEAD)
-  || (c.kind === 'seat' && /roof/.test(c.b) && c.n >= SEAT_N && c.depth > ROOF);
+  || (c.kind === 'seat' && /roof/.test(c.b) && c.n >= SEAT_N && c.depth > ROOF)
+  || (c.kind === 'sunk' && c.a === 'you' && c.depth > YOU_SUNK);
 
 async function install(page) { await page.addInitScript(H.script); await page.addInitScript(`(${pageSide.toString()})(${NEAR}, ${JSON.stringify(HOLD)})`); }
 async function report(page) { return page.evaluate(() => (window.__probe ? window.__probe.out() : null)).catch(() => null); }

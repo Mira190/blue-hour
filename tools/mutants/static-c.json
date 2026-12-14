@@ -685,5 +685,17 @@
     "new": "    [ -n \"$name\" ] && true"
    }
   ]
+ },
+ {
+  "name": "static.under_on",
+  "check": "static/under",
+  "why": "the corner measured only when marked .on: at a Stop the goal is .again and a notice falls on its words (budget2, frame 6's print)",
+  "edits": [
+   {
+    "file": "web/game/hud.js",
+    "old": "    const c = [st.querySelector('#g-story-goal'), st.querySelector('#g-walk-where')].find(drawn); let h = 0;",
+    "new": "    const c = st.querySelector('#g-story-goal.on, #g-walk-where.on'); let h = 0;"
+   }
+  ]
  }
 ]
