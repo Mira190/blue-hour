@@ -830,13 +830,13 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     if (!(s.phase === 'stop' || (s.phase === 'go' && s.beat === 'approach')) || seen.has(`sweep-${s.fi}-${s.phase}-${s.beat}`)) return;
     seen.add(`sweep-${s.fi}-${s.phase}-${s.beat}`);
     const sw = await require('./phase_sweep').sweep(p, `frame ${s.fi + 1} ${s.phase} ${s.beat || ''}`.trim()).catch(e => ({ err: String(e).slice(0, 160), cases: [] }));
-    if (sw.err) console.log(`(phase sweep ${name}: ${sw.err})`);
+    if (sw.err) { errors.push(`phase sweep ${name}: the sweep itself failed (${sw.err})`); console.log(errors[errors.length - 1]); } // (a sweep that throws has measured nothing: failed, not passed)
     for (const line of require('./phase_sweep').say(sw)) { errors.push(line); console.log(line); }
     if (process.env.SWEEP_SAY) console.log(`  phase sweep ${name}: you [phase, lowest sole over the drawn ground, over the grid's floor] ${JSON.stringify(sw.you || [])}`);
     // (and the ground you crossed in the approach before it, each point stood on and the walk swept there: phase_sweep.js walked)
     if (s.phase === 'stop' && !seen.has(`walked-${s.fi}`)) { seen.add(`walked-${s.fi}`);
       const wk = await require('./phase_sweep').walked(p, `frame ${s.fi + 1} approach, walked`).catch(e => ({ err: String(e).slice(0, 160), cases: [] }));
-      if (wk.err) console.log(`(phase sweep walked ${name}: ${wk.err})`);
+      if (wk.err) { errors.push(`phase sweep walked ${name}: the sweep itself failed (${wk.err})`); console.log(errors[errors.length - 1]); }
       for (const line of require('./phase_sweep').say(wk)) { errors.push(line); console.log(line); }
       if (process.env.SWEEP_SAY) console.log(`  phase sweep walked: ${wk.pts} points`);
     }
@@ -845,7 +845,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     const groundHere = (process.env.BUDGET && !process.env.FROM) || process.env.SWEEP_GROUND; // (budget1: the parts from the title)
     if (s.phase === 'stop' && groundHere && !seen.has(`ground-${s.fi}`)) { seen.add(`ground-${s.fi}`); // (at each frame's first Stop: the drawn ground near you is the fine level's only where it has come in, and what had not come in by frame 1 was swept as the coarse ground)
       const gr = await require('./phase_sweep').ground(p, `the ground within 60 m at frame ${s.fi + 1}'s Stop`).catch(e => ({ err: String(e).slice(0, 160), cases: [] }));
-      if (gr.err) console.log(`(phase sweep ground: ${gr.err})`);
+      if (gr.err) { errors.push(`phase sweep ground: the sweep itself failed (${gr.err})`); console.log(errors[errors.length - 1]); }
       for (const line of require('./phase_sweep').say(gr)) { errors.push(line); console.log(line); }
       console.log(`  phase sweep ground: ${gr.pts} points of the walking grid, ${gr.phases} phases of your idle and your walk, two headings, ${gr.ms} ms`); }
   };

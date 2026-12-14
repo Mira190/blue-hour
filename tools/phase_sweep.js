@@ -86,6 +86,19 @@ exports.sweep = (p, at, o = {}) => p.evaluate(([at, L]) => {
   const keep = rigs.map(q => q.acts.map(a => a.time));
   const worst = new Map(); // (each case once, at its worst phase)
   const note = (kind, who, what, depth, phase, clips, where) => { const k = `${kind}|${who}|${what}`, w = worst.get(k); if (!w || depth > w.depth) worst.set(k, { kind, who, what, depth: +depth.toFixed(3), phase, clips, where }); };
+  // (first the crowd as place() left them, before anything is laid: a toe under the drawn ground there is place()'s, which
+  // lays each walker's soles after its pose (people.js rig.soles). Laid by the sweep itself below, a place() that had lost
+  // its call went unseen)
+  for (const q of rigs) {
+    if (!q.who.startsWith('walker') || /sit|seat|lean|perch|lie|crouch/i.test(q.acts.map(a => a.getClip().name).join('+'))) continue;
+    q.r.updateMatrixWorld(true);
+    for (const ft of q.feet) {
+      let best = null; for (const pt of ft.pts) { const w = skinned(pt); if (!best || w.y < best.y) best = w; }
+      if (!best) continue;
+      const top = groundAt(best); if (top == null) continue;
+      if (best.y - top < -L.WALKER_SUNK) note('sunk', `${q.who} as place() left it`, ft.name, top - best.y, 'as drawn', q.acts.map(a => a.getClip().name).join('+'), [+best.x.toFixed(2), +(-best.z).toFixed(2), +top.toFixed(2), hitName]);
+    }
+  }
   for (let i = 0; i < L.PHASES; i++) {
     const f = i / L.PHASES;
     for (const q of rigs) for (const a of q.acts) a.time = a.getClip().duration * f;

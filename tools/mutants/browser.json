@@ -2218,6 +2218,58 @@
   ]
  },
  {
+  "name": "budget.sweep_place",
+  "check": "budget",
+  "part": "budget1",
+  "why": "place() poses a walker and does not lay its soles (people.js rig.soles): the crowd's toes in the paving as drawn. The sweep lays the soles itself after its own poses, so it reads the crowd as place() left them first (FEAV's review, December 2026)",
+  "serve": true,
+  "timeout": 1800,
+  "env": {
+   "PHONE": "1",
+   "DPR": "3",
+   "TIER": "low",
+   "FROM": "1",
+   "UPTO": "2",
+   "STILLS": "0",
+   "DRAW": "1000"
+  },
+  "run": "xvfb-run -a node tools/story_play.js /tmp/sweepplace-mutant 390x844",
+  "expect": "as place() left it",
+  "edits": [
+   {
+    "file": "web/game/people.js",
+    "old": "        if (how === 'ground' && r.soles) r.soles(); // (the soles on the floor the walker stands on: rig.soles)\n",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "name": "budget.sweep_throws",
+  "check": "budget",
+  "part": "budget1",
+  "why": "the phase sweep throws in the page and measures nothing: it was printed as a note and the play passed (a name used before its line, December 2026)",
+  "serve": true,
+  "timeout": 1800,
+  "env": {
+   "PHONE": "1",
+   "DPR": "3",
+   "TIER": "low",
+   "FROM": "1",
+   "UPTO": "2",
+   "STILLS": "0",
+   "DRAW": "1000"
+  },
+  "run": "xvfb-run -a node tools/story_play.js /tmp/sweepthrows-mutant 390x844",
+  "expect": "the sweep itself failed",
+  "edits": [
+   {
+    "file": "tools/phase_sweep.js",
+    "old": "  const list = [...window.__mixers]",
+    "new": "  null.sweep;\n  const list = [...window.__mixers]"
+   }
+  ]
+ },
+ {
   "name": "walk.photo_hud_fade",
   "check": "walk",
   "part": "walk1",
