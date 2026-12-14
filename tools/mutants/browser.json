@@ -1942,6 +1942,23 @@
   ]
  },
  {
+  "name": "walk.lane",
+  "check": "walk",
+  "part": "walk2",
+  "why": "a notice placed under a tall corner coming down onto the prompt: Hey! That car isn't yours over Get out at 360 (walk2 on the runner)",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/lane_unit.js",
+  "expect": "meets the prompt",
+  "edits": [
+   {
+    "file": "web/game/story.css",
+    "old": "#game-stage:has(#g-prompt:not([hidden])):not(:has(#g-story-finder.on)):not(:has(.g-dialog:not([hidden]):not(.free):not(.cut))) #g-toasts {",
+    "new": "#game-stage.never #g-toasts {"
+   }
+  ]
+ },
+ {
   "name": "audio.radio_repeat",
   "check": "audio",
   "why": "the radio's song at its end followed by itself, not the next, its name never changing on the card (issue 325: radio_check wired into the audio target)",
