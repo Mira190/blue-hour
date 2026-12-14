@@ -333,7 +333,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
     if (s.step) fail('the walk opened before who you play was chosen');
     else if (s.screen !== 'who') fail(`Walk Shibuya, pressed before who you play is chosen, did not bring who you play up (on "${s.screen}")`);
     else ok('the walk waits for who you play, on a screen of its own, as the story does');
-    await p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || !(a.animationName || '').startsWith('gt-')), null, { timeout: 8000, polling: 100 }).catch(() => {}); // (the screen faded in: its still was taken mid-fade, the street alone)
+    await p.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || !(a.animationName || '').startsWith('gt-')), null, { timeout: 8000, polling: 100 }).catch(() => {}); // wait: a still's only, the fade-in settled;  (the screen faded in: its still was taken mid-fade, the street alone)
     await shot('1-who');
     await press('#gt-who .gt-who-row [data-c="M"]'); await p.waitForTimeout(800);
     await press('#gt-who-go'); await until(stepUp);
@@ -870,7 +870,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
           await act(); await frames(30);
           // (g.frame steps the world and the camera, not the HUD: the button's label is set in a drawn frame, and on a
           // slow runner none may have come in those 30; run 473 read the seat's label after standing. Up to 10 s for one.)
-          if (phone) await p.waitForFunction(() => window.__game.player.mode !== 'foot' || !/Time-lapse/.test(document.getElementById('gt-jump').textContent), null, { timeout: 10000 }).catch(() => {});
+          if (phone) await p.waitForFunction(() => window.__game.player.mode !== 'foot' || !/Time-lapse/.test(document.getElementById('gt-jump').textContent), null, { timeout: 30000 }).catch(() => {}); // wait: judged on the next lines, up
           const up = await p.evaluate(() => { const g = window.__game, P = g.perch; return { mode: g.player.mode, seat: !!P.seat, z: g.player.z, ground: g.nav.floorAt(g.player.x, g.player.y, g.player.z + 1), jump: document.getElementById('gt-jump').textContent }; });
           if (up.mode !== 'foot' || up.seat) fail(`E seated does not stand you up (${JSON.stringify(up)})`);
           else ok(`stood up, on foot again${phone ? ` (the button reads "${up.jump}")` : ''}`);
