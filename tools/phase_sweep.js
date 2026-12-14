@@ -53,7 +53,8 @@ exports.sweep = (p, at, o = {}) => p.evaluate(([at, L]) => {
   let root = g.world; while (root.parent) root = root.parent;
   root.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || q.isInstancedMesh && !q.count || isCarried(q) || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array || !q.geometry.attributes.position.array.length) return; for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); });
   const rc = new T.Raycaster(), dn = new T.Vector3(0, -1, 0); rc.camera = g.camera; rc.far = 1.2;
-  const groundAt = v => { rc.set(new T.Vector3(v.x, v.y + 0.5, v.z), dn); const h = rc.intersectObjects(meshes, false)[0]; return h ? h.point.y : null; };
+  let hitName = ''; // (the drawn mesh the last ray met, and its parent's name: which paving, plinth or level a case stands in)
+  const groundAt = v => { rc.set(new T.Vector3(v.x, v.y + 0.5, v.z), dn); const h = rc.intersectObjects(meshes, false)[0]; hitName = h ? [h.object.name, h.object.parent && h.object.parent.name].filter(Boolean).join(' < ') || '(unnamed)' : ''; return h ? h.point.y : null; };
   // (whose a mixer is: its root's name, or the person or the dog it poses)
   const nameOf = r => { const pl = g.player && g.player.rig; if (pl && (r === pl.root || r === pl.model)) return 'you'; for (const n of g.npcs || []) if (n.rig && (r === n.rig.root || r === n.rig.model)) return `npc ${n.name || n.id}`; for (let q = r; q; q = q.parent) if (q.name) return q.name; return r.type; };
   const visible = r => { for (let q = r; q; q = q.parent) if (!q.visible) return false; return true; };
@@ -102,7 +103,7 @@ exports.sweep = (p, at, o = {}) => p.evaluate(([at, L]) => {
         const top = groundAt(best);
         if (top == null) continue;
         const h = best.y - top;
-        if (h < -(q.who.startsWith('walker') ? L.WALKER_SUNK : L.SUNK)) note('sunk', q.who, ft.name, -h, +f.toFixed(3), clips, [+best.x.toFixed(2), +(-best.z).toFixed(2), +top.toFixed(2)]);
+        if (h < -(q.who.startsWith('walker') ? L.WALKER_SUNK : L.SUNK)) { const on = hitName, rp = q.r.getWorldPosition(new T.Vector3()), rt = groundAt(rp); note('sunk', q.who, ft.name, -h, +f.toFixed(3), clips, [+best.x.toFixed(2), +(-best.z).toFixed(2), +top.toFixed(2), on, rt == null ? 'root over no ground' : `root ${(rp.y - rt).toFixed(3)} m over the ground`]); }
         if (h < low) { low = h; lowWhat = ft.name; }
       }
       if (q.who === 'you' && low < Infinity) { const pl = g.player, fl = g.nav.floorAt(pl.x, pl.y, pl.z + 0.2); (out.you = out.you || []).push([+f.toFixed(3), +low.toFixed(3), fl ? +(pl.z - fl.z).toFixed(3) : null]); } // (your lowest sole over the drawn ground, and over the walking grid's floor: SWEEP_SAY)
@@ -136,7 +137,8 @@ exports.walked = (p, at, o = {}) => p.evaluate(([at, L, MAX]) => {
   let top = g.world; while (top.parent) top = top.parent;
   top.traverse(q => { if (!q.isMesh || q.isSkinnedMesh || isCarried(q) || !q.geometry || !q.geometry.attributes.position || !q.geometry.attributes.position.array || !q.geometry.attributes.position.array.length) return; for (let o = q; o; o = o.parent) if (!o.visible) return; meshes.push(q); });
   const rc = new T.Raycaster(), dn = new T.Vector3(0, -1, 0); rc.camera = g.camera; rc.far = 1.2;
-  const groundAt = v => { rc.set(new T.Vector3(v.x, v.y + 0.5, v.z), dn); const h = rc.intersectObjects(meshes, false)[0]; return h ? h.point.y : null; };
+  let hitName = ''; // (the drawn mesh the last ray met, and its parent's name: which paving, plinth or level a case stands in)
+  const groundAt = v => { rc.set(new T.Vector3(v.x, v.y + 0.5, v.z), dn); const h = rc.intersectObjects(meshes, false)[0]; hitName = h ? [h.object.name, h.object.parent && h.object.parent.name].filter(Boolean).join(' < ') || '(unnamed)' : ''; return h ? h.point.y : null; };
   // your soles: the lowest skin of each foot and toe as bound
   const feet = []; { const by = new Map(), v = new T.Vector3(); pl.rig.model.traverse(o => { if (!o.isSkinnedMesh || !o.skeleton) return; const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (!pos || !si || !sw || !pos.array || !pos.array.length) return; for (let i = 0; i < pos.count; i++) { let bi = -1, bw = -1; const on = []; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k), j = si.getComponent(i, k); if (w > 0 && o.skeleton.bones[j]) on.push([j, w]); if (w > bw) { bw = w; bi = j; } } const b = o.skeleton.bones[bi]; if (!b || !/(Foot|Toe0)$/.test(b.name)) continue; v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix); let l = by.get(b.name); if (!l) by.set(b.name, l = []); l.push([v.y, o, v.clone(), on]); } }); for (const [name, l] of by) { l.sort((a, b) => a[0] - b[0]); feet.push({ name, pts: l.slice(0, 16) }); } }
   const SV = new T.Vector3(), SW = new T.Vector3();
@@ -217,7 +219,8 @@ exports.ground = (p, at, o = {}) => p.evaluate(([at, L]) => {
   });
   const cast = new Map(); for (const q of meshes) if (q.geometry.boundsTree && T.acceleratedRaycast) { cast.set(q, q.raycast); q.raycast = T.acceleratedRaycast; }
   const rc = new T.Raycaster(), dn = new T.Vector3(0, -1, 0); rc.camera = g.camera; rc.far = 1.2; rc.firstHitOnly = true;
-  const groundAt = v => { rc.set(new T.Vector3(v.x, v.y + 0.5, v.z), dn); const h = rc.intersectObjects(meshes, false)[0]; return h ? h.point.y : null; };
+  let hitName = ''; // (the drawn mesh the last ray met, and its parent's name: which paving, plinth or level a case stands in)
+  const groundAt = v => { rc.set(new T.Vector3(v.x, v.y + 0.5, v.z), dn); const h = rc.intersectObjects(meshes, false)[0]; hitName = h ? [h.object.name, h.object.parent && h.object.parent.name].filter(Boolean).join(' < ') || '(unnamed)' : ''; return h ? h.point.y : null; };
   // your soles
   const feet = []; { const by = new Map(), v = new T.Vector3(); pl.rig.model.traverse(o => { if (!o.isSkinnedMesh || !o.skeleton) return; const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (!pos || !si || !sw || !pos.array || !pos.array.length) return; for (let i = 0; i < pos.count; i++) { let bi = -1, bw = -1; const on = []; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k), j = si.getComponent(i, k); if (w > 0 && o.skeleton.bones[j]) on.push([j, w]); if (w > bw) { bw = w; bi = j; } } const b = o.skeleton.bones[bi]; if (!b || !/(Foot|Toe0)$/.test(b.name)) continue; v.fromBufferAttribute(pos, i).applyMatrix4(o.bindMatrix); let l = by.get(b.name); if (!l) by.set(b.name, l = []); l.push([v.y, o, v.clone(), on]); } }); for (const [name, l] of by) { l.sort((a, b) => a[0] - b[0]); feet.push({ name, pts: l.slice(0, 16) }); } }
   const SV = new T.Vector3(), SW = new T.Vector3();
@@ -250,7 +253,7 @@ exports.ground = (p, at, o = {}) => p.evaluate(([at, L]) => {
           if (!best) continue;
           const gy = groundAt(best); if (gy == null) continue;
           const d = gy - best.y;
-          if (d > L.SUNK) { const k = `${Math.round(x)},${Math.round(y)}`, w = worst.get(k); if (!w || d > w.depth) worst.set(k, { kind: 'sunk', who: `you, ${kind}`, what: ft.name, depth: +d.toFixed(3), phase: +f.toFixed(3), clips: A.map(a => a.getClip().name).join('+'), where: [+x.toFixed(2), +y.toFixed(2), +gy.toFixed(2)] }); }
+          if (d > L.SUNK) { const k = `${Math.round(x)},${Math.round(y)}`, w = worst.get(k); if (!w || d > w.depth) worst.set(k, { kind: 'sunk', who: `you, ${kind}`, what: ft.name, depth: +d.toFixed(3), phase: +f.toFixed(3), clips: A.map(a => a.getClip().name).join('+'), where: [+x.toFixed(2), +y.toFixed(2), +gy.toFixed(2), hitName, `the grid's floor ${(z - gy).toFixed(3)} m over it`] }); }
         }
       }
     }
