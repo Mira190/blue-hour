@@ -51,8 +51,7 @@ for (const ends of N.nodes.values()) for (const [a, ea] of ends) for (const [b, 
   hN++; if (mx > RATE) hBad++;
   if (mx > hWorst) { hWorst = mx; hAt = `line ${a} onto ${b}`; }
 }
-if (hBad) bad += hBad;
 console.log(`handovers: ${hBad} of ${hN} where a walker at a side of ${SIDE} m moves more than a frame's worth in a frame's step (the worst ${hWorst.toFixed(1)} m a metre, ${hAt})`);
-const what = `${bad} of ${N.L.length} lines where a walker at a side of ${SIDE} m moves more than a frame's worth in a frame's step (the worst ${worst.toFixed(1)} m a metre on line ${wl} at s ${ws.toFixed(2)}; at most ${RATE.toFixed(1)})`;
-console.log(bad ? `FAIL crowd_bends: ${what}` : `ok   crowd_bends: ${what}`);
-process.exit(bad ? 1 : 0);
+const what = `${hBad} of ${hN} handovers and ${bad} of ${N.L.length} lines where a walker at a side of ${SIDE} m moves more than a frame's worth in a frame's step (the worst ${worst.toFixed(1)} m a metre on line ${wl} at s ${ws.toFixed(2)}; at most ${RATE.toFixed(1)})`;
+console.log(bad || hBad ? `FAIL crowd_bends: ${what}` : `ok   crowd_bends: ${what}`);
+process.exit(bad || hBad ? 1 : 0);
