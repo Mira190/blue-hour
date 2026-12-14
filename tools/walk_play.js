@@ -170,6 +170,9 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
   fs.mkdirSync(out, { recursive: true });
   await pacing.install(p);
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
+  // (LANG=zh or ja: the walk in that language, the player's own choice as the page keeps it (web/i18n.js bh-lang); the screens
+  // written down in it for tools/ui_fit.js. Its own reads of English words may not hold there: a run for the layout)
+  if (process.env.LANG_UI) await p.addInitScript(l => { try { localStorage.setItem('bh-lang', l); } catch (e) { /* storage blocked */ } }, process.env.LANG_UI);
   if (process.env.CAM_IN === '1') await require('./cam_intrude').install(p); // (CAM_IN=1: the camera's window in nobody's body, on foot, by car and in the helicopter, issue 226; off by default, the walk check being near its time cap)
   await p.addInitScript(() => { window.__probeOnly = 'seats'; }); await clipProbe.install(p); // (the probe's seat measure alone: tools/clip_probe.js)
   await p.addInitScript(wholeWatch); // (nobody drawn in part: tools/whole_watch.js, issue 241)
