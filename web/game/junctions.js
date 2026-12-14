@@ -101,7 +101,7 @@ window.OEJunctions = (function () {
   const COORD = 45;     // (m: two scrambles with less road than this between their lines run on one cycle: coordinate)
   const COORD_LAG = 0;  // (s: the lesser one's turns after the greater one's. None: its arm from the greater one is green through both of that one's turns instead, a.thru)
   let earlyOn = true; // (a check's switch: setEarly)
-  const EARLY_SLOT = 6, EARLY_MAX = 20, EARLY_GAP = 15; // s: a follower's side roads' early turn while its scramble's arm on the road they share is green (follow): its least and most, and the shared road's green between two
+  const EARLY_SLOT = 6, EARLY_MAX = 12; // s: a follower's side roads' early turn while its scramble's arm on the road they share is green (follow), once a cycle: its least and most. At 20 s, twice a cycle, the road they share gave the side roads 43 s of each cycle at 17:57
   const AMBER = 3, ALLRED = 1, CALL = 12, GAP_MIN = 5, FLASH = 3, RED = 10; // seconds; a phase with nobody waiting on the other turns after CALL more; nobody waits at a red longer than RED
   const JAM_M = 18; // (m of a way's cost for each car standing on its next piece: choose)
   const LOAD_MAX = 3, LOAD_UP = 0.25, LOAD_DOWN = 0.1; // (a junction's cycle stretched to its load: adapt)
@@ -1301,8 +1301,8 @@ window.OEJunctions = (function () {
       // 800's side road onto it and 803's arm on it were green together 0 % of the time; the walk's drive from 477,-726
       // stood 47 to 82 s at 800 and ran over its limit in a third of its plays. Its own amber and all-red either side)
       const sideWants = () => j.arms.some(a => a.in && a.phase === Q && ((a.qn || 0) > 0 || frame - (a.wanted ?? -1e9) < 60) && exits(a).some(e => e.m === j.leadIn));
-      if (!j.early && ph === P && st === 'g') j.sinceEarly = (j.sinceEarly ?? EARLY_GAP) + dt; // (the shared road's green since the last slot)
-      if (earlyOn && !j.early && now && ph === P && st === 'g' && S.st === 'g' && light(j.leadArm) === 'g' && S.t >= (S.green[S.ph] || 0) && j.t >= GAP_MIN && (j.sinceEarly ?? EARLY_GAP) >= EARLY_GAP && sideWants()) j.early = { s: 'y', t: 0 };
+      if (!now) j.earlyUsed = false; // (once a cycle: the walk begins the next)
+      if (earlyOn && !j.early && now && ph === P && st === 'g' && S.st === 'g' && light(j.leadArm) === 'g' && S.t >= (S.green[S.ph] || 0) && j.t >= GAP_MIN && !j.earlyUsed && sideWants()) { j.early = { s: 'y', t: 0 }; j.earlyUsed = true; }
       if (j.early) {
         const X = j.early;
         X.t += dt;
@@ -1310,7 +1310,7 @@ window.OEJunctions = (function () {
         else {
           if (X.s === 'y' && X.t >= AMBER) { X.s = 'r'; X.t = 0; } else if (X.s === 'r' && X.t >= ALLRED + 1) { X.s = 'g'; X.t = 0; }
           else if (X.s === 'g' && (X.t >= EARLY_MAX || (X.t >= EARLY_SLOT && !sideWants()))) { X.s = 'y2'; X.t = 0; } // (as long as its queue lasts, EARLY_SLOT to EARLY_MAX) else if (X.s === 'y2' && X.t >= AMBER) { X.s = 'r2'; X.t = 0; }
-          else if (X.s === 'r2' && X.t >= ALLRED + 1) { j.early = null; j.sinceEarly = 0; }
+          else if (X.s === 'r2' && X.t >= ALLRED + 1) j.early = null;
           if (j.early) { ph = X.s === 'y' || X.s === 'r' ? P : Q; st = X.s === 'y' || X.s === 'y2' ? 'y' : X.s === 'r' || X.s === 'r2' ? 'r' : 'g'; }
         }
       }
