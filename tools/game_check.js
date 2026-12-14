@@ -130,15 +130,19 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   // what loads after the game opens (issue 148): the NPCs away from the start as you come near them,
   // and the helicopter's model when a pad is in range; here all of them at once, and in their places
   const lazy = await p.evaluate(async () => {
-    const g = window.__game, open = g.npcs.filter(n => n.rig.pending).length, t = performance.now();
+    const g = window.__game, open = g.npcs.filter(n => n.rig.pending && !n.away).length, t = performance.now();
     g.hold(true); // (the world held while they load: the traffic's run after doesn't depend on how long that takes, #201)
     const was = g.held ? g.held() : false;
     try { await g.npcsReady(); if (g.heli && g.heli.want) await g.heli.want(); } finally { g.hold(was); }
     if (g.heli && g.heli.want) g.advance(0.1);
-    return { n: g.npcs.length, open, pending: g.npcs.filter(n => n.rig.pending).length, drawn: g.npcs.filter(n => n.rig.character).length,
-      wanted: g.npcs.filter(n => n.look.character).length, heli: !g.vlib || !g.heli || g.heli.loaded(), s: (performance.now() - t) / 1000 };
+    // (the NPCs the free game loads: not those it keeps away, the walk's own and its street moments (game.js n.away), which
+    // npcsReady leaves out by design. Counted over all of them, 8 of 14 stood pending for good and the step could not pass
+    // since 28 November, unseen while the game target ran nowhere: December 2026)
+    const here = g.npcs.filter(n => !n.away);
+    return { n: here.length, away: g.npcs.length - here.length, open, pending: here.filter(n => n.rig.pending).length, drawn: here.filter(n => n.rig.character).length,
+      wanted: here.filter(n => n.look.character).length, heli: !g.vlib || !g.heli || g.heli.loaded(), s: (performance.now() - t) / 1000 };
   });
-  check(lazy.pending === 0 && lazy.drawn >= lazy.wanted - 1, `the NPCs' characters load after the game opens (${lazy.open} of ${lazy.n} still to come at the start; all in place after ${lazy.s.toFixed(1)} s, ${lazy.drawn} of ${lazy.wanted} as their own characters)`);
+  check(lazy.n > 0 && lazy.pending === 0 && lazy.drawn >= lazy.wanted - 1, `the NPCs' characters load after the game opens (${lazy.open} of ${lazy.n} still to come at the start, ${lazy.away} kept away; all in place after ${lazy.s.toFixed(1)} s, ${lazy.drawn} of ${lazy.wanted} as their own characters)`);
   check(lazy.heli, 'the helicopter\'s model comes after the game opens and stands on its pad');
   // and what the first frame doesn't need, fetched once the game can be played (issue 335): the cars' near models (their
   // far ones stand in), your car parked by the start, the near trees (the mid ones stand in)
@@ -1210,9 +1214,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const d = g.heli.doorAt();
     g.player.x = d.x; g.player.y = d.y; g.player.z = g.heli.st.z;
     g.enterHeli();
-    g.advance(0.4);
+    // (the door opens as you climb in and shuts behind you in a third of a second, vehicles.js: read 0.05 s in. Read 0.4 s in,
+    // it was shut already and the step could never pass, unseen while the game target ran nowhere: issue 328)
+    g.advance(0.05);
     const open = g.heli.st.door;
-    g.advance(2.6);
+    g.advance(2.95);
     const shut = g.heli.st.door, z0 = g.heli.st.z;
     const c0 = g.heliCoach(), coach = [c0 && c0.id];
     g.advance(8, ['Space']);
@@ -1222,7 +1228,8 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   // the first flight's coach (onboard.js): on the rotor or the climb once seated, on to flying once it has climbed
   check(heli.none || ((heli.coach[0] === 'spool' || heli.coach[0] === 'climb') && heli.coach[1] === 'fly'), heli.none ? 'no helicopter' : `the first flight's coach ticks off the rotor and the climb (${heli.coach.join(' then ')})`);
-  check(heli.none || (heli.open > 0.9 && heli.shut === 0), heli.none ? 'no helicopter' : `climbs in through the door (open ${(+heli.open || 0).toFixed(2)}, then shut)`);
+  check(heli.none || (heli.open > 0.6 && heli.shut === 0), heli.none ? 'no helicopter' : `climbs in through the door (open ${(+heli.open || 0).toFixed(2)}, then shut)`);
+  if (process.env.UNTIL === 'heli') { await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=heli: up to the helicopter's door, its counterexample's run)
   check(heli.none || (heli.mode === 'heli' && heli.climbed > 10), heli.none ? 'no helicopter' : `flies the helicopter (climbed ${(+heli.climbed || 0).toFixed(1)} m)`);
   check(heli.none || route.none || (heli.flight != null && heli.flight > 20), heli.none ? 'no helicopter' : `the gold route in the air to a place to land${heli.flight != null ? ` (up to ${heli.flight.toFixed(0)} m)` : ''}`);
   await shot('heli');

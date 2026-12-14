@@ -1831,5 +1831,53 @@
     "new": ""
    }
   ]
+ },
+ {
+  "name": "game.npc_never",
+  "check": "game",
+  "why": "an NPC the free game shows whose character never comes: it stands as a stand-in for good (the step judges the NPCs not kept away, game.js n.away, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    const real = npcPut(n, lib.require(name).catch(e => console.warn(`${name} unavailable:`, e)).then(() => npcLook(n)));",
+    "new": "    const real = n === npcs.find(q => !q.away) ? new Promise(() => {}) : npcPut(n, lib.require(name).catch(e => console.warn(`${name} unavailable:`, e)).then(() => npcLook(n)));"
+   }
+  ],
+  "serve": true,
+  "timeout": 1500,
+  "run": "UNTIL=start xvfb-run -a node tools/game_check.js shibuya /tmp/mut-npc",
+  "expect": "FAIL the NPCs' characters load after the game opens"
+ },
+ {
+  "name": "game.heli_door",
+  "check": "game",
+  "why": "the helicopter's door never opens as you climb in: you pass through a shut door (issue 328, the step read the door after it had shut)",
+  "edits": [
+   {
+    "file": "web/game/interact.js",
+    "old": "    st.on = true; st.door = 1; st.doorTo = 0; // (shut behind you, a third of a second, as the view comes round)",
+    "new": "    st.on = true; st.door = 0; st.doorTo = 0; // (shut behind you, a third of a second, as the view comes round)"
+   }
+  ],
+  "serve": true,
+  "timeout": 5400,
+  "run": "UNTIL=heli xvfb-run -a node tools/game_check.js shibuya /tmp/mut-heli",
+  "expect": "FAIL climbs in through the door"
+ },
+ {
+  "name": "game.gold_mend",
+  "check": "game",
+  "why": "the route not walked again after its last passes: a straight laid by unhook, pull or centre cut 1.6 m across a building's corner on the way to Haru (issue 328)",
+  "edits": [
+   {
+    "file": "web/game/route.js",
+    "old": "      const out = mend(centre(pull(unhook(mend(simplify(pts))))));",
+    "new": "      const out = centre(pull(unhook(mend(simplify(pts)))));"
+   }
+  ],
+  "serve": true,
+  "timeout": 5400,
+  "run": "UNTIL=heli xvfb-run -a node tools/game_check.js shibuya /tmp/mut-gold",
+  "expect": "FAIL the gold route to"
  }
 ]
