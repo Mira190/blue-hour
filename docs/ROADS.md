@@ -1450,6 +1450,21 @@ The window is 25 s of the staged movement's green: a fixed 25 s failed a car wai
 The same seed twice gives each staged car's end the same to 1 mm. A loop that plays a check over seeds reads its closing
 `ok` line, not the absence of a `FAIL` one: a check that throws prints neither, and 30 seeds were read as passes so.
 
+**A bus's lane change on a short stretch of its line (issue 331).** A way onto a two-lane piece can go from one lane
+while the next turn of a bus's line, at the piece's far line, goes from the other. Six such routes run under 30 m:
+450 to 447 (two ways in), 963 to 953, 983 to 984, 2026 to 2037 and 2244 to 812. `tools/bus_lanechange.js`, in roads,
+stages a bus of the traffic's on its line (`car.bl`) 30 m back on each, in the lane its way in goes from. The bus picks
+its ways as every bus does (`JN.choose`, `busKeeps`). It must cross onto its turn's piece within 60 s of its lights'
+green, never leave its line, and never stand in a box more than 10 s. All six pass on seeds 1 to 3; the rule needed no
+change. Some cross on the stretch. Others go from the lane they are in, because they still hold the junction behind
+(`anyLane`, #144). With the bus not let across (`roads.bus_no_lanechange`), four of the six fail: off the line, or
+standing at the far line. The first plays of the check failed on the staging alone, and the check now guards against
+each:
+- a bus forced through both junctions with its line cleared (`bl = -1`) was given its lane's way by `busKeeps`;
+- a bus picked from its berth kept its 317 s layover;
+- a bus held 10 s in the queue past 447 with its way taken out of the camera's view was taken off the street by the
+  traffic's rule for a held car. That bus had made its change, and passes.
+
 ## Not done, and why
 
 - **The mounds beside the streets at the embankment** are the survey's ground, left as it is by `street_ground.py`

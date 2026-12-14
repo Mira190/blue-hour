@@ -1600,6 +1600,22 @@
   ]
  },
  {
+  "name": "roads.bus_no_lanechange",
+  "check": "roads",
+  "why": "a bus not moved across into the lane its way on needs: on a short two-lane stretch of its line, its way in from one lane and its next turn from the other, it ran off its line or stood at the far line for good (issue 331, December 2026)",
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/bus_lanechange.js 30 40",
+  "expect": "FAIL bus_lanechange",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "          if (wrong(to) && !wrong(1 - to)) { to = 1 - to; must = true; }",
+    "new": "          if (!c.bus && wrong(to) && !wrong(1 - to)) { to = 1 - to; must = true; }"
+   }
+  ]
+ },
+ {
   "name": "roads.lane_strand",
   "check": "roads",
   "why": "a way into a short stretch lands its cars in the lane they came from, though that lane has no way on at the stretch's next line: 13 ways in on the map, 1470's onto the 24 m to 1471 and 1779's onto the 47 m to 1776 among them (issue 306, December 2026)",
