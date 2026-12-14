@@ -1174,6 +1174,7 @@ window.OENav = (function () {
     // model has come (h.cover, game.js heroCover): within its circle are gaps in the paving where the game's own ground is
     // what is drawn, and there the walker and the guide stood 5 cm in the air (by the station's east side)
     const lifts = (G.hero || []).filter(h => h.lift && h.at && h.r);
+    const fallbackN = {}; // (by level: the floors asked where a shown level was stood on by its configured lift, having no drawn ground read: api.fallbacks)
     // Where a level is not shown, what it hides is drawn: the city's own paving there (game.json hero[].hide, laid apart
     // by navcells.js, pavingHid), and that is what is stood on, by walkers, the crowd and the traffic alike (lift is
     // what they all add to the ground). On a phone the level comes some seconds after the game opens (the opening
@@ -1196,7 +1197,7 @@ window.OENav = (function () {
           // the lift alone, full to 2 m from the edge, stood the guide 4 to 5.5 cm off what was drawn where the level's builder
           // laid its paving a little over or under it and at its edge, which is drawn at full height, issue 258)
           if (h.height) { drawn = true; const z = h.height(x, y), t0 = tri; if (z !== null && z > bare(x, y) + 0.02) top = Math.max(top, z); tri = t0; continue; } // (bare sets the slope: terrain's is kept)
-          if (!h.cover || h.cover(x, y)) l = Math.max(l, h.lift * Math.min(1, d / 2));
+          if (!h.cover || h.cover(x, y)) { l = Math.max(l, h.lift * Math.min(1, d / 2)); fallbackN[h.id] = (fallbackN[h.id] || 0) + 1; } // (counted: a shown level stood on by its lift alone, not its drawn ground, tools/hero_gap.js)
         }
       }
       // (and the game's own ground where it is drawn over the level's, or the level draws none: what is drawn is the higher of
@@ -1749,7 +1750,7 @@ window.OENav = (function () {
       for (const k of [...tileTris.keys()].sort((a, b) => a - b)) for (const T of tileTris.get(k)) { n++; for (const P of T) for (const v of P) h = (Math.imul(h, 31) + Math.round(v * 100)) | 0; h = (Math.imul(h, 31) + k + (T.edges ? 1 : 0) + (T.under || 0) * 2 + (T.check ? 8 : 0)) | 0; }
       return { boxes: col.count, tiles: tileTris.size, tris: n, hash: h };
     };
-    const api = { sig, drawnGround, drawnAt, drawnTiles: () => [...drawnTiles.values()].map(D => [D.bytes, D.shown()]), placing(on) { placing = Math.max(0, placing + (on ? 1 : -1)); }, addFences, setCamSolids, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, eyeGround, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
+    const api = { fallbacks: () => Object.assign({}, fallbackN), sig, drawnGround, drawnAt, drawnTiles: () => [...drawnTiles.values()].map(D => [D.bytes, D.shown()]), placing(on) { placing = Math.max(0, placing + (on ? 1 : -1)); }, addFences, setCamSolids, pushFence, fenceHit, get fences() { return fenceList.length; }, inWell, lift, paveAt, setRooms, roomAt, get rooms() { return roomFloors.length; }, bare: (x, y) => { const t0 = tri, z = bare(x, y); tri = t0; return z; }, under, terrainBelow, ceilingAt, ceilOver, approaches, stripBeside, isWater, onShore, offGround, surfaceAt, addDecks, decksAt, deckNear, deckHit, pushDeck, floorAt, walk, bodyIn, stand, slide, paneOut, solid, push, groundBelow, eyeGround, free, room, isDeck, clearFraction, buildingTop, buildingId, landmarkHit, strips, stripUV, stripHeight, terrain, passageFloor, inland, passages: (D.LM && D.LM.passages) || [], tops, col, get fineBoxes() { return fineBoxes; }, get fineMs() { return fineMs; }, get startMs() { return startMs; }, get sweepMs() { return sweepMs; }, get tiles() { let n = 0; for (const [k] of tileTris) if (tileDone[k] === 2) n++; return [n, tileTris.size]; }, prefetch, layAll, withoutFine, STEP, DROP, R, BUILDING, LANDMARK, LFINE, movers: null, posts: null };
     return api;
   }
   // a ceiling's cells from triangles [[x, y, z] x 3] (local metres) over the square (ax, ay) to + n * cell: each cell keeps the

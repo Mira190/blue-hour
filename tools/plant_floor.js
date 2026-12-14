@@ -61,7 +61,22 @@ async function probe(p) {
     return { floor: f.z, worst: low - f.z };
   }, STOPS[1].at);
   console.log(`plant_floor: a frame drawn held, you 6 cm under the floor ${H.floor.toFixed(2)}: the lowest skin ${(H.worst * 100).toFixed(1)} cm from it`);
+  // and walking: over a 3.3 cm step in the paving at the edge of the square's lift, as the game steps you (its own frame,
+  // at a frame of 1/30 s and of 0.1 s, a slow runner's), every vertex of the feet against the floor under it, as the clip
+  // probe judges it (budget1 on train-5's runner, frame 3's approach: 3.1 cm under, a foot measured by its lowest few)
+  const W = [];
+  for (const dt of [1 / 30, 0.1]) {
+    await p.evaluate(() => { const g = window.__game, me = g.player; me.x = 362.5; me.y = -1024.4; me.z = g.nav.floorAt(me.x, me.y, g.nav.terrain(me.x, me.y) + 0.3).z; me.h = 0; g.cam.yaw = 0; window.__rafWas = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; });
+    await p.keyboard.down('KeyW');
+    W.push(await p.evaluate(dt => { const g = window.__game, me = g.player, nav = g.nav, rig = me.rig, v = new THREE.Vector3(), feet = []; let worst = 0, at = '';
+      rig.root.traverse(o => { if (!o.isSkinnedMesh) return; const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; for (let i = 0; i < o.geometry.attributes.position.count; i++) { let bi = -1, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bi = si.getComponent(i, k); } } const bn = o.skeleton.bones[bi]; if (bn && /_(Foot|Toe0)$/.test(bn.name)) feet.push([o, i]); } });
+      for (let s = 0; s < Math.round(2.5 / dt); s++) { g.frame(dt); if (!me.ground) continue; rig.root.updateMatrixWorld(true); const fz = me.z;
+        for (const [o, i] of feet) { o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld); const f = nav.floorAt(v.x, -v.z, fz + 0.05), hh = f ? f.z : Math.max(0, nav.terrain(v.x, -v.z)), fl = Math.abs(hh - fz) < 0.12 ? hh : fz; if (v.y - fl < worst) { worst = v.y - fl; at = `step ${s} at ${me.x.toFixed(2)},${me.y.toFixed(2)}`; } } }
+      window.requestAnimationFrame = window.__rafWas; return { dt, worst, at }; }, dt));
+    await p.keyboard.up('KeyW');
+  }
   const fails = [];
+  for (const w of W) { console.log(`plant_floor: walking over the paving's 3.3 cm step at a frame of ${w.dt.toFixed(3)} s: the feet's lowest ${(w.worst * 100).toFixed(1)} cm from the floor under them (${w.at})`); if (w.worst < -0.02) fails.push(`walking over a step at a frame of ${w.dt.toFixed(3)} s: a foot ${(-w.worst * 100).toFixed(1)} cm in the floor (${w.at})`); }
   for (const s of r) {
     if (s.err) { fails.push(`${s.name}: ${s.err}`); continue; }
     console.log(`plant_floor: ${s.name} (floor ${s.floor.toFixed(2)}): the feet's lowest skin ${(s.worst * 100).toFixed(1)} cm from it (${s.at}; ${s.n} vertices of the feet, ${s.soles} held by plant)`);
