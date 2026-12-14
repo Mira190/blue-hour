@@ -2629,6 +2629,7 @@ transformed = crowdPose(transformed, false);`);
       // its own, so that two of one person in the one change of clothes are as rare as the cast allows: drawn at
       // random, a kerb of forty had the same man in the same clothes three times over, issue 64)
       const rn = realOf(i, p.look);
+      p.body = rn || p.look.character; // (the body they are drawn as, cast member or character: two of one body are kept apart, actors.js castApart, issue 321)
       if (rn) { worn[rn] = (worn[rn] === undefined ? dressOf(rn.length * 31 + rn.charCodeAt(rn.length - 1)) : worn[rn] + 1) % DRESS.length; p.dress = worn[rn]; } else p.dress = dressOf(i);
       p.far = farOf(i, p.look);
       p.fscale = p.far ? realScale(p.far, p.look) : p.look.scale; // (the near walker's own height)

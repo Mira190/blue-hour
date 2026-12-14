@@ -1611,7 +1611,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // The far crowd is the same cast (people.js lib.far, issue 475), one instanced draw a cast member in the view and
   // again in each shadow pass, so the other tiers' cast is held to HIGH_CAST: twenty (issue 77: with twelve, a view of two
   // hundred people at the Scramble saw one body twenty times; the far copies of twenty are 0.7 MB, in one draw each)
-  const LOW_CAST = 8, HIGH_CAST = 20;
+  // (forty since issue 321/322: at the Scramble up to 43 people stand within 5 m of someone, and two of one body there, the same face
+  // and hair in two colours of clothes, read as a clone at once; with twenty, 277 such pairs in 40 s. Forty is every everyday
+  // body built that is not the player's face nor a person the story or the map names: tools/crowd_twins.js)
+  const LOW_CAST = 8, HIGH_CAST = 40;
   const realCast = () => {
     if (!lib || !lib.npcs || CR.real === false || /[?&]realcrowd=off/.test(location.search)) return null;
     const tier = QC.name !== 'low' ? HIGH_CAST : QC.budget && QC.budget.cast ? Math.min(LOW_CAST, QC.budget.cast) : LOW_CAST;
@@ -1626,7 +1629,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     (function walk(o) { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'character' && typeof v === 'string') named.add(v); else walk(v); } })(G.story);
     for (const n of G.npcs || []) if (n.look && n.look.character) named.add(n.look.character); // (and the map's people: Mei, Riko or Taro twice at one kerb, the second a stranger, is as much a lie)
     const walks = n => lib.npcs[n] && !mine.has(faceOf(lib.npcs[n])) && !named.has(n);
-    if (CR.cast) { const pick = k => (CR.cast[k] || []).filter(walks); return pick('f').slice(0, Math.ceil(tier / 2)).concat(pick('m').slice(0, Math.floor(tier / 2))); }
+    if (CR.cast) { const f = (CR.cast.f || []).filter(walks), m = (CR.cast.m || []).filter(walks), nf = Math.min(f.length, Math.max(Math.ceil(tier / 2), tier - m.length)); return f.slice(0, nf).concat(m.slice(0, tier - nf)); } // (half and half, the rest from the other where one runs short)
     const from = new Set([cityId, ...(CR.real_from || [])]);
     const all = Object.entries(lib.npcs).filter(([n, c]) => (c.cities || []).some(x => from.has(x)) && walks(n) && !/Police|Pilot|Security|Construction|Delivery|Gardener|Worker|Nurse|Chef/.test(n)).map(([n]) => n);
     const cast = QC.name !== 'low' ? HIGH_CAST : QC.budget && QC.budget.cast ? Math.min(LOW_CAST, QC.budget.cast) : LOW_CAST; // (fewer on a phone's lighter sets: quality.js level)

@@ -863,6 +863,16 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       return v;
     }
     function retire(p) { release(p); if (p.pz) { uncount(p); p.pz = p.g = null; p.state = 'walk'; } if (p.lead >= 0 || p.mates) partGroup(p); p.line = -1; } // (off the street)
+    // Two of one body near each other (issue 321): a walker's body is the cast member it is drawn as (people.js p.body), and two
+    // of them a metre apart at a kerb, the same face and hair in two colours of clothes, read as a clone at once. Wherever the
+    // crowd decides where someone stands (put back on a footway, put at a square's kerb, joining it, coming to it at a gate) a
+    // place with one of its own body within TWIN_M is not taken. Its walks may still bring two past each other, for a moment
+    const TWIN_M = 5, TWINS = [];
+    function twinNear(q, x, y, z) {
+      if (q.body === undefined) return false;
+      for (let i = 0; i < api.active; i++) { const o = P[i]; if (o !== q && o.body === q.body && (o.line >= 0 || o.pz) && Math.abs(x - o.x) < TWIN_M && Math.abs(y - o.y) < TWIN_M && Math.abs((z ?? o.z) - o.z) < 3 && Math.hypot(x - o.x, y - o.y) < TWIN_M) return true; }
+      return false;
+    }
     function respawn(p, cx, cy, rMin, rMax = radius) { // (rMax: no farther off than that, out of sight still: one held on a footway, walk())
       if (api.why) p.goneWhy = (new Error().stack.split('\n')[2] || '').trim(); // (for the harnesses: which line sent it elsewhere, tools/crowd_vanish.js)
       release(p);
@@ -902,6 +912,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if (api.crossings && api.crossings.major && api.crossings.road && api.crossings.road(tmp.x, tmp.y) && api.crossings.major(tmp.x, tmp.y)) continue; // (nor out in a major road)
         gather(x, y, p, true, tmp.z);
         if (blocked(x, y) > 0 || (wall && wall(x, y, tmp.z)) || crowded(x, y, p, CLOSE + 0.1)) continue;
+        if (twinNear(p, x, y, tmp.z)) continue; // (not by one of its own body: twinNear)
         p.line = line; p.s = s; p.dir = dir;
         // (known to those placed after it in this step: when the whole crowd is put out at once, the opening or a cut to
         // another hour, each was tested against a street still empty, and two could be put inside each other)
@@ -1525,6 +1536,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       let bx = 0, by = 0, best = Infinity, found = 0, nw = 0;
       for (let k = 0; k < api.active; k++) { const o = P[k]; if (o !== q && o.g === g && o.T && (o.ph === 'wait' || o.ph === 'stroll')) WAITERS[nw++] = o; }
       const lam = Math.min(2.5, 1 + 0.06 * nw);
+      // (and none beside one of its own body: those of it round this kerb, once, for the places tried, twinNear)
+      let nt = 0; if (q.body !== undefined) for (let k = 0; k < api.active; k++) { const o = P[k]; if (o !== q && o.body === q.body && (o.line >= 0 || o.pz) && Math.abs(o.x - g.x) < W + 12 && Math.abs(o.y - g.y) < W + 12) TWINS[nt++] = o; }
       for (let k = 0; k < 80 && found < 24; k++) {
         let x, y, d;
         if (nw && k > 0 && rnd() < 0.6) {
@@ -1541,6 +1554,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         if ((road && road(x, y)) || (shut && shut(x, y)) || !slotFree(q, x, y)) continue;
         if (clear && ground) { ZAT.z = g.z; const z = ground(x, y, ZAT); if (z == null || Math.abs(z - g.z) > 1 || !clear(x, y, z)) continue; }
         if (postDepth(x, y, g.z) > 0) continue; // (nor at a post: a pole at the kerb, the junction's signal among them)
+        { let tw = false; for (let j = 0; j < nt && !tw; j++) { const o = TWINS[j], ox = o.T && o.pz ? o.T.x : o.x, oy = o.T && o.pz ? o.T.y : o.y; tw = Math.hypot(x - ox, y - oy) < TWIN_M; } if (tw) continue; } // (where it, or where it is going, stands)
         found++;
         // (of the free places, the one nearest the way it comes, the front a little preferred by each as keen as it is,
         // and a little left to chance)
@@ -1591,6 +1605,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
           gather(q.x, q.y, q, true, q.z);
           if (t >= 1 && seen(q.x, q.y, q.z)) { uncount(q); q.pz = q.g = null; q.state = 'walk'; [q.line, q.x, q.y, q.z] = was; continue; } // (its own spot along that kerb is in sight: it stays where it was)
           if (carDepth(q.x, q.y) > 0) { uncount(q); q.pz = q.g = null; q.state = 'walk'; q.line = -1; continue; } // (not put inside a car waiting there)
+          if (twinNear(q, q.x, q.y, q.z)) { uncount(q); q.pz = q.g = null; q.state = 'walk'; [q.line, q.x, q.y, q.z] = was; continue; } // (nor by one of its own body: twinNear)
           have++;
           if (q.mates) for (const j of q.mates.slice()) { // (and its mates by it, waiting with it or standing about with it)
             const o = P[j];
@@ -1624,6 +1639,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       let g = null, bd = 16;
       for (const h of G) { const d = Math.hypot(h.x - p.x, h.y - p.y); if (d < bd) { bd = d; g = h; } }
       if (!g) return false;
+      if (twinNear(p, g.x, g.y, p.z)) return false; // (not to a kerb where one of its own body waits: it walks on, twinNear)
       release(p);
       p.pz = pz; p.state = 'scr'; p.mode = 'ground'; p.g = null; p.kerbNext = null; p.kerbBack = false;
       const room = toGate(p, g);
@@ -1779,7 +1795,7 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
       q.vx = q.vy = 0;
     }
     function enterAt(q, pz, g) { // walker q joins scramble pz's crowd at its gate g, as toPlaza does
-      if (!g) return false;
+      if (!g || twinNear(q, g.x, g.y, q.z)) return false; // (nor where one of its own body waits: twinNear)
       release(q);
       q.pz = pz; q.state = 'scr'; q.mode = 'ground'; q.g = null; q.kerbNext = null; q.kerbBack = false; q.stop = null; q.stopFace = null;
       if (!toGate(q, g)) { uncount(q); q.pz = q.g = null; q.state = 'walk'; return false; }

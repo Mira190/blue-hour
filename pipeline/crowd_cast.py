@@ -59,7 +59,7 @@ BODY, HEAD = 128, 64
 PICTURE = "linear, gutter filled"   # (how the pictures are made: far_copy, shrink and fill_gutter; --check holds a build made before)
 CELL = (BODY, BODY + HEAD)          # w, h: the body over the head and the hair cards side by side
 KEEP = 204   # (as blender/build_people.py KEEP)
-HIGH_CAST = 20   # (as web/game/game.js HIGH_CAST)
+HIGH_CAST = 40   # (as web/game/game.js HIGH_CAST)
 UNIFORM = re.compile(r"Police|Pilot|Security|Construction|Delivery|Gardener|Worker|Nurse|Chef")   # (as game.js realCast)
 
 
@@ -90,7 +90,9 @@ def cast(info):
         if cc:
             story = set(re.findall(r'"character": "([^"]+)"', json.dumps(g.get("story", {}))))
             walks = [n for n in cc.get("f", []) + cc.get("m", []) if n in npcs and face(npcs[n]) not in kagami and n not in story]
-            named |= set([n for n in walks if npcs[n]["sex"] == "f"][:HIGH_CAST // 2]) | set([n for n in walks if npcs[n]["sex"] != "f"][:HIGH_CAST // 2])
+            f = [n for n in walks if npcs[n]["sex"] == "f"]; m = [n for n in walks if npcs[n]["sex"] != "f"]
+            nf = min(len(f), max(-(-HIGH_CAST // 2), HIGH_CAST - len(m)))  # (half and half, the rest from the other where one runs short: as game.js realCast)
+            named |= set(f[:nf]) | set(m[:HIGH_CAST - nf])
     return sorted((named if named else names) & set(npcs))
 
 
