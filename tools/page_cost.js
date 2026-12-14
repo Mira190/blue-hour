@@ -44,7 +44,7 @@ const phone = VW < 600, S = +secs;
       const t1 = performance.now(); document.elementFromPoint(innerWidth / 2, innerHeight - 60); const hit = performance.now() - t1;
       const g = window.__game;
       return { wall: +wall.toFixed(1), raf_fps: +((window.__rafN - a.raf) / wall).toFixed(1), game_s: +(g.t() - a.gt).toFixed(1),
-        longtasks: lts.length, longest_ms: Math.round(Math.max(0, ...lts)), long_total_ms: Math.round(lts.reduce((s, x) => s + x, 0)),
+        longtasks: lts.length, longest_ms: Math.round(lts.reduce((m, v) => Math.max(m, v), 0)), long_total_ms: Math.round(lts.reduce((s, x) => s + x, 0)),
         layout_ms: +lay.toFixed(1), hit_ms: +hit.toFixed(1), nodes: document.getElementsByTagName('*').length, mode: g.player.mode,
         prompt: (e => (e && !e.hidden ? e.textContent.trim().slice(0, 40) : null))(document.getElementById('g-prompt')),
         gp_main_hidden: (e => (e ? e.hidden : null))(document.getElementById('gp-main')) };
