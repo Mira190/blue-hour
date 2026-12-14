@@ -100,6 +100,7 @@ window.OEJunctions = (function () {
   const NEAR = 12;      // (m: two junctions with signals whose lines are nearer than this run from one controller: follow)
   const COORD = 45;     // (m: two scrambles with less road than this between their lines run on one cycle: coordinate)
   const COORD_LAG = 0;  // (s: the lesser one's turns after the greater one's. None: its arm from the greater one is green through both of that one's turns instead, a.thru)
+  const EARLY_SLOT = 10; // s: a follower's side roads' early turn, while its scramble's arm on the road they share is still green (follow)
   const AMBER = 3, ALLRED = 1, CALL = 12, GAP_MIN = 5, FLASH = 3, RED = 10; // seconds; a phase with nobody waiting on the other turns after CALL more; nobody waits at a red longer than RED
   const JAM_M = 18; // (m of a way's cost for each car standing on its next piece: choose)
   const LOAD_MAX = 3, LOAD_UP = 0.25, LOAD_DOWN = 0.1; // (a junction's cycle stretched to its load: adapt)
@@ -1280,7 +1281,26 @@ window.OEJunctions = (function () {
       // cycle, in the turn it sits out; then the side roads have theirs here too)
       const S = j.lead, P = j.leadPh, Q = 1 - P, open = p => p !== 3;
       const now = open(S.ph), next = S.st === 'g' ? now : open(S.nxt);
-      const ph = now ? P : Q, st = S.st !== 'g' && now !== next ? S.st : 'g';
+      let ph = now ? P : Q, st = S.st !== 'g' && now !== next ? S.st : 'g';
+      // (and the side roads' turn early, for a slot while the scramble's arm on the road they share is still green, where
+      // they have a queue: in its walk alone, their turn onto that road toward it could not clear, a car a cycle got onto
+      // the 7.6 m from 800 to 803 and waited there for 803's green, and the next a whole cycle more. Measured at 17:57,
+      // 800's side road onto it and 803's arm on it were green together 0 % of the time; the walk's drive from 477,-726
+      // stood 47 to 82 s at 800 and ran over its limit in a third of its plays. Its own amber and all-red either side)
+      if (!now) j.earlyUsed = false; // (one slot a cycle: the walk begins the next)
+      if (!j.early && !j.earlyUsed && now && ph === P && st === 'g' && S.st === 'g' && light(j.leadArm) === 'g' && S.t >= (S.green[S.ph] || 0) && j.t >= GAP_MIN
+        && j.arms.some(a => a.in && a.phase === Q && (a.qn || 0) > 0 && exits(a).some(e => e.m === j.leadIn))) { j.early = { s: 'y', t: 0 }; j.earlyUsed = true; }
+      if (j.early) {
+        const X = j.early;
+        X.t += dt;
+        if (!now) j.early = null; // (the scramble's walk: the side roads' turn anyway)
+        else {
+          if (X.s === 'y' && X.t >= AMBER) { X.s = 'r'; X.t = 0; } else if (X.s === 'r' && X.t >= ALLRED + 1) { X.s = 'g'; X.t = 0; }
+          else if (X.s === 'g' && X.t >= EARLY_SLOT) { X.s = 'y2'; X.t = 0; } else if (X.s === 'y2' && X.t >= AMBER) { X.s = 'r2'; X.t = 0; }
+          else if (X.s === 'r2' && X.t >= ALLRED + 1) j.early = null;
+          if (j.early) { ph = X.s === 'y' || X.s === 'r' ? P : Q; st = X.s === 'y' || X.s === 'y2' ? 'y' : X.s === 'r' || X.s === 'r2' ? 'r' : 'g'; }
+        }
+      }
       if (ph !== j.ph || st !== j.st) { j.ph = ph; j.st = st; j.t = 0; dirty.add(j); } else j.t += dt;
       j.nxt = ph === P ? Q : P; j.call = true; j.cut = null; j.mpOn = false;
       j.gEnd = ph === Q && st === 'g' && S.ph === 3 ? j.t + Math.max(0, S.green[3] - S.t) - 3 : Infinity;
