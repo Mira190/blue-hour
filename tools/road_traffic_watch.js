@@ -12,6 +12,7 @@
 //   xvfb-run -a node tools/road_traffic_watch.js shibuya [minutes=5] [x,y x,y ...]     (OUT=dir: a still at each end)
 // The places default to the two junctions the issue's report lies between: Miyashita Park's (under the Yamanote
 // Line) and the foot of Dogenzaka at 109. PHONE=1 plays a phone's district.
+const OWED_MARGIN = 10; // (s: an arm with a queue red longer than its cycle and this fails: an arm with demand has its green within one)
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const { startPlay } = require('./start_play');
@@ -52,8 +53,14 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
       };
       const hit = (A, B) => !(sep(A, B, A.hx, A.hy) || sep(A, B, -A.hy, A.hx) || sep(A, B, B.hx, B.hy) || sep(A, B, -B.hy, B.hx));
       const DT = 0.5;
+      // (each signalled arm near the place: its longest red with a queue at its line, against its cycle: an arm with demand has
+      // its green within one, junctions.js redQ, coordinate. 803's arm 1 stood red 130 s with 804's queue behind it, the
+      // train's roads on ad78386a, and only 8 cars standing 150 s told of it)
+      const owedJ = g.junctions.J.filter(j => j.sig && Math.hypot(j.x - x, j.y - y) < 250), redWorst = new Map();
+      const cycleOf = j => j.cycle || (j.lead && (j.lead.cycle || (j.lead.co && j.lead.co.cycle))) || (j.co && j.co.cycle) || (j.green ? j.green.reduce((u, w) => u + (w || 0), 0) + 4 * ((j.amber || 3) + (j.allred || 1)) : 120);
       for (let t = 0; t < secs; t += DT) {
         g.advance(DT);
+        for (const j of owedJ) for (const a of j.arms) if (a.in && (a.redQ || 0) > (redWorst.get(a) || [0])[0]) redWorst.set(a, [a.redQ, j.id, a.i, Math.round(cycleOf(j))]);
         const px = g.player.x, py = g.player.y, nearby = [];
         for (let i = 0; i < Math.min(C.length, cars.active); i++) {
           const c = C[i], was = prev[i];
@@ -92,6 +99,8 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
       out.polesInWays = cars.junctions.heads ? cars.junctions.heads.inWays : 0;
       for (let i = 0; i < Math.min(C.length, cars.active); i++) if (C[i].line >= 0) { out.cars++; if (C[i].bus) out.buses++; else { if (C[i].trip >= 0) out.bound++; out.tripsEnded += C[i].trips || 0; } }
       { const T = cars.junctions.trips && cars.junctions.trips(); if (T) { out.places = T.places.length; out.fields = T.fields ? T.fields() : 0; } }
+      out.redQ = [...redWorst.values()].map(([r, j, i, cyc]) => ({ j, arm: i, red: +r.toFixed(1), cycle: cyc })).filter(q => q.red > q.cycle + 10) /* (OWED_MARGIN, in the page) */.sort((u, w) => w.red - u.red);
+      out.redMax = [...redWorst.values()].reduce((m, [r, j, i, cyc]) => (r - cyc > m.over ? { over: +(r - cyc).toFixed(1), j, arm: i, red: +r.toFixed(1), cycle: cyc } : m), { over: -1e9 });
       return out;
     }, { x, y, secs: +MIN * 60 });
     const share = r.busT ? r.busOffT / r.busT : 0;
@@ -109,6 +118,7 @@ const PLACES = at.length ? at.map(s => s.split(',').map(Number)) : [[470, -722],
       // (a signal's pole or walk post where the traffic drives: a car comes to a stand at it in the box and holds every way it
       // crosses; the poles are set out of the lanes' ways, junctions.js driven)
       [r.atPoles.length === 0, `no vehicle stood at a signal's pole (${r.atPoles.length}${r.atPoles.length ? ': ' + JSON.stringify(r.atPoles.slice(0, 3)) : ''}; ${r.polesInWays} poles kept out of the traffic's ways)`],
+      [r.redQ.length === 0, `every signalled arm with a queue had its green within its cycle and ${OWED_MARGIN} s (${r.redQ.length ? JSON.stringify(r.redQ.slice(0, 3)) : `the nearest to failing: junction ${r.redMax.j} arm ${r.redMax.arm}, red ${r.redMax.red} s with a queue, its cycle ${r.redMax.cycle} s`})`],
       [r.stood.length <= 3, `no queue stood for good: ${r.stood.length} vehicle${r.stood.length === 1 ? '' : 's'} stood 150 s within 250 m (3 at most)`],
       [r.places > 0 && r.bound >= 0.5 * (r.cars - r.buses), `every car has somewhere to go (trips.js): ${r.bound} of ${r.cars - r.buses} cars bound for one of ${r.places} places (seven in ten are; the rest take what comes), ${r.tripsEnded} trips ended and begun again, ${r.fields} fields worked out`],
       [r.cameIn > 0 && r.wentOut > 0, `traffic came in and went out round ${x}, ${y}: ${r.cameIn} in, ${r.wentOut} out in ${MIN} min; ${r.cars} vehicles alive, ${r.buses} buses`],

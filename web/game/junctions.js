@@ -1359,7 +1359,11 @@ window.OEJunctions = (function () {
       const was = K.walkNow;
       K.walkNow = K.ph === 3 && K.t < K.green[3] - 6;
       if (was !== K.walkNow) dirty.add(K);
-      const Q = p => { let n = 0; for (const a of K.arms) if (a.in && a.phase === p && !a.full) n += (a.qn || 0) + (a.qnX || 0); return n; };
+      // (a full arm, its head waiting for room beyond, is left out, its turn not run for it; but not past its cycle: an arm
+      // with a queue has its green within it. Left out for good, 803's arm 1 stood red 130 s with 804's queue behind it while
+      // the 7.6 m it goes onto stood full, and 801 passed its turn over: the train's roads, ad78386a)
+      const owed = a => (a.redQ || 0) > (S.cycle || 113);
+      const Q = p => { let n = 0; for (const a of K.arms) if (a.in && a.phase === p && (!a.full || owed(a))) n += (a.qn || 0) + (a.qnX || 0); return n; };
       const q = S.coQ || (S.coQ = [0, 0]);
       q[pS] = Q(pK); q[1 - pS] = 0; S.coPs = pS;
     }
@@ -1382,6 +1386,8 @@ window.OEJunctions = (function () {
       frame++; clock += dt;
       for (const j of J) {
         if (j.sig) for (const a of j.arms) { a.qn = a.qn1 || 0; a.full = !!a.full1; a.lost = !!a.lost1; a.qn1 = 0; a.full1 = a.lost1 = false; } // (last frame's queues, counted by the traffic as it went)
+        // (and how long each arm has stood red with a queue: an arm with demand has its green within its cycle, owed: below)
+        if (j.sig && j.ready) for (const a of j.arms) if (a.in) a.redQ = (a.qn || 0) > 0 && light(a) !== 'g' ? (a.redQ || 0) + dt : 0;
         if (j.active.length) for (let i = j.active.length - 1; i >= 0; i--) { const o = j.active[i]; if (o.c.line < 0 || (!o.c.mv || o.c.mv.j !== j) && (!o.c.mv0 || o.c.mv0.j !== j)) j.active.splice(i, 1); else if (j.ready) track(j, o); }
         if (j.pend.length) for (let i = j.pend.length - 1; i >= 0; i--) { const o = j.pend[i]; if (o.c.line < 0 || (o.c.wj !== j && o.c.wj2 !== j) || t - o.since > 180) j.pend.splice(i, 1); }
         for (let x = 0; x < j.active.length; x++) for (let y = x + 1; y < j.active.length; y++) {

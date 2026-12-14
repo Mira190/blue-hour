@@ -1692,6 +1692,25 @@
   ]
  },
  {
+  "name": "roads.owed_green",
+  "check": "roads",
+  "why": "an arm with a queue left without its green past its cycle: a follower's side road held in its scramble's walk with no early slot (follow), its cars red for good (the rule held by the street watch since 803's arm 1 stood red 130 s on the train's roads, ad78386a, December 2026)",
+  "serve": true,
+  "timeout": 1500,
+  "env": {
+   "GAME_TIME": "17:57"
+  },
+  "run": "xvfb-run -a node tools/road_traffic_watch.js shibuya 3",
+  "expect": "FAIL every signalled arm",
+  "edits": [
+   {
+    "file": "web/game/junctions.js",
+    "old": "      if (earlyOn && !j.early && now && ph === P",
+    "new": "      if (false && earlyOn && !j.early && now && ph === P"
+   }
+  ]
+ },
+ {
   "name": "mem.late_buffers",
   "check": "mem",
   "why": "a late model's slices rendered with their programs not yet made, linked or read: compiled and read inside the slice's render, 6 to 9 s of a 4 MB slice on the runners (ride3's walk never came to rest)",

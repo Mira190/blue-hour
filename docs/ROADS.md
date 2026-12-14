@@ -1242,6 +1242,16 @@ follow_slot fails where the arm is held in a slot (`roads.follow_slot_drain`: he
 not seen again in 8 plays of the street watch, 5 before the change and 3 after; it is rare, and this is the cause the
 logs and the rules point to, not one seen twice.
 
+**An arm with a queue has its green within its cycle.** That is the invariant the 804 stand broke, whatever began it, and
+the street watch now holds it over its minutes. `tools/road_traffic_watch.js` reads each signalled arm within 250 m every
+half second: how long it has stood red with a queue at its line (`a.redQ`, junctions.js `update`). It fails where that
+outlasts the junction's cycle and 10 s (OWED_MARGIN; a follower's cycle is its scramble's). In clean watches the closest
+arm came within 3 to 17 s of its cycle (799 arm 3, 59.7 s of 63; 800 arm 0, 96.7 of 113). 803's arm 1, 130 s on 113,
+would have failed it. Its counterexample `roads.owed_green` takes the early slot away: 800's side road is red with a
+queue 209 s on a 113 s cycle. In `coordinate`, a full arm (its head waiting for room) is counted again once its red with a
+queue outlasts the greater scramble's cycle (`owed`). That one is a guard with no counterexample of its own: taken out, the
+watch does not fail in a play, since `missed` already gives a passed-over turn its run in the next cycle.
+
 **799's reds.** 799's reds came out longer in the run with the slot: 0r 2.7 to 7 s and 1r 4 to 17.3 s at the mean. Those
 are its all-red holding for cars still in its box, not its plan. The tool plays "without" first and "with" after it, in
 a fuller street, so the two runs differ by the clock as well as by the slot; this is recorded, not attributed.
