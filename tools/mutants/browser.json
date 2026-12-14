@@ -2398,5 +2398,17 @@
     "new": "<span>Survey order · <b>Shibuya 渋谷</b></span>"
    }
   ]
+ },
+ {
+  "name": "walk.talk_prompt",
+  "check": "walk1",
+  "why": "the prompt at its fixed height over a talk's box of two lines of Japanese: the speaker's name 太郎 against the prompt's G on a desktop (issue 337's zh/ja fit)",
+  "edits": [
+   {
+    "file": "web/index.html",
+    "old": "--g-prompt-bottom: max(120px, calc(var(--g-dlg-h, 0px) + 14px)); } }",
+    "new": "--g-prompt-bottom: 120px; } }"
+   }
+  ]
  }
 ]

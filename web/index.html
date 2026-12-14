@@ -784,6 +784,7 @@ input[type="date"] { border: 1px solid var(--line); border-radius: var(--r); pad
 #g-newer button { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid #ffcf8a; border-radius: 2px; background: none; color: #ffcf8a; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 /* (the prompt's band at the foot of the screen: one number, which what is set above it reads too, finds.css #g-find-slip; issue 318) */
 .game-stage { --g-prompt-bottom: 120px; --g-prompt-room: 104px; }
+@media (pointer: fine) and (min-width: 641px) { .game-stage:has(.g-dialog:not([hidden]):not(.free):not(.cut)) { --g-prompt-bottom: max(120px, calc(var(--g-dlg-h, 0px) + 14px)); } } /* (over a talk's box as tall as it is, hud.js: two lines of Japanese met the prompt's G) */
 .g-prompt { position: absolute; left: 50%; bottom: var(--g-prompt-bottom); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis;
   background: var(--hud); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 15px 6px 6px; font: 500 13px/1.2 var(--f-body); color: #fff; }
 .g-prompt kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; font-size: 13px; padding: 0 6px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }

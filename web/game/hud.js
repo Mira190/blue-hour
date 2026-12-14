@@ -285,6 +285,12 @@ window.OEHud = (function () {
     let cur = null, view = 0, shutAt = -1e9;
     // (the step back's word over the speaker's name, story.css .g-dialog.back .gd-head::before: in the player's language)
     { const head0 = box.querySelector('.gd-head'), word = () => { if (head0) head0.dataset.before = OEI18n.t('hud.talk.said_before'); }; word(); OEI18n.on(word); }
+    // (the box's height from the stage's foot, for the prompt to stand over it, story.css --g-dlg-h: a talk of two lines of
+    // Japanese stood its speaker's name against the prompt's G at its fixed height on a desktop, issue 337's zh/ja fit)
+    if (typeof ResizeObserver !== 'undefined') {
+      const lift = () => { const st = $('#game-stage'); if (!st) return; const r = box.getBoundingClientRect(), s0 = st.getBoundingClientRect(); if (!box.hidden && r.height > 0) st.style.setProperty('--g-dlg-h', `${Math.round(s0.bottom - r.top)}px`); else st.style.removeProperty('--g-dlg-h'); };
+      new ResizeObserver(lift).observe(box); new MutationObserver(lift).observe(box, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    }
     const said = []; // (the lines said, latest last: for the step back, across one speaker's talk and the next)
     const touchy = () => matchMedia('(pointer: coarse)').matches;
     const head = npc => { box.style.setProperty('--npc', npc.color || 'var(--accent)'); box.dataset.era = npc.alive === false ? 'past' : ''; nameEl.textContent = npc.name; roleEl.textContent = npc.role || ''; }; // (someone of another year: a story sets their words in another face)
