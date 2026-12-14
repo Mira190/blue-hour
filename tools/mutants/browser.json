@@ -1503,7 +1503,7 @@
  {
   "name": "roads.box_way_lane0",
   "check": "roads",
-  "why": "a car still in its box on an exit of one lane given lane 0 at once, not the lane it went in by: inside the box it took lane 0's way across, wayOff, and drove up to 3.1 m off its own movement's way over the 24 m of junction 801's box on the exit to 1973 (box_way, December 2026)",
+  "why": "a car's way across its box read from its lane now, not the lane it went in by: on an exit of one lane that is 0 at once, and over the 24 m of junction 801's box on the exit to 1973 a car out of lane 1 drove lane 0's way, up to 3.1 m off its own (box_way, December 2026)",
   "serve": true,
   "timeout": 900,
   "env": {
@@ -1514,8 +1514,8 @@
   "edits": [
    {
     "file": "web/game/actors.js",
-    "old": "        } else { if (!(c.mv && inBoxOf(c.mv, c.line, c.s))) c.ln = 0; c.zipTo = null; }",
-    "new": "        } else { c.ln = 0; c.zipTo = null; }"
+    "old": "          wayLo = JN.wayOff(A, E, mvLane(c),",
+    "new": "          wayLo = JN.wayOff(A, E, c.ln || 0,"
    }
   ]
  },
