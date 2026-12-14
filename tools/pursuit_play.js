@@ -89,14 +89,16 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
         // (and where your car has room: clear of every wall it would be pushed out of and on the carriageway, the side away
         // from its kerb first, then the other, from `side` m off down to 2 m, a car's width and a hand clear of it, and clear of
         // the crowd, whom a car's step pushes it out of as it does a wall (beside a cyclist stood at the Scramble's line, in the
-        // people crossing, your car was pushed 3.6 m onto it). Set 3.2 m
+        // people crossing, your car was pushed 3.6 m onto it), and with room where it will be a second and a half on too: clear
+        // where it was set, on a street narrowing ahead its own step met the wall, was shoved off it onto the bicycle and
+        // rammed it, a desktop in the rain on the runners, walk-floor, 13 December). Set 3.2 m
         // off on a narrow street, your car was in the far kerb's wall, its own step pushed it out onto the bicycle, and a
         // touch is a ram: one cut-off in five on a desktop in the rain, main's runs 1933 and 1950)
         if (side && back < 8) {
           const fx = Math.sin(s.h), fy = Math.cos(s.h), C = m.C, rad = C.hw + 0.04, z = s.z;
           const room = (cx, cy) => { for (const o of [C.half - C.hw, 0, -(C.half - C.hw)]) { const px = cx + fx * o, py = cy + fy * o, q = g.nav.push(px, py, z, rad, 1.6); if (Math.hypot(q.x - px, q.y - py) > 0.01) return false; for (const p of g.crowd.P) if ((p.line >= 0 || p.pz) && Math.abs(p.z - z) < 1.5 && Math.hypot(p.x - px, p.y - py) < rad + 0.6) return false; for (const w of [-C.hw, C.hw]) if (g.nav.carriageway && g.nav.carriageway(px + fy * w, py - fx * w) === false) return false; } return true; };
           let put = null;
-          for (const sgn of [sg, -sg]) { for (let lat = side; lat >= 2 - 1e-6 && !put; lat -= 0.4) { const cx = s.x - fx * back + fy * sgn * lat, cy = s.y - fy * back - fx * sgn * lat; if (room(cx, cy)) put = [cx, cy]; } if (put) break; }
+          for (const sgn of [sg, -sg]) { for (let lat = side; lat >= 2 - 1e-6 && !put; lat -= 0.4) { const cx = s.x - fx * back + fy * sgn * lat, cy = s.y - fy * back - fx * sgn * lat; if (room(cx, cy) && room(cx + fx * Math.max(2, Math.abs(s.v) * 1.5), cy + fy * Math.max(2, Math.abs(s.v) * 1.5))) put = [cx, cy]; } if (put) break; }
           if (put) { x = put[0]; y = put[1]; h = s.h; } else { back = Math.max(back, 6); x = s.x - fx * back; y = s.y - fy * back; h = s.h; } // (no room beside it: held 6 m behind it, as a driver waits for the street to open)
         }
         Object.assign(st, { x, y, z: q.z, h, vx: Math.sin(h) * s.v, vy: Math.cos(h) * s.v, v: s.v, speed: s.v, r: 0, steer: 0 });
@@ -387,14 +389,15 @@ const [,, out = '/tmp/pursuit-play', size = '1440x900', hour = 'night', sky = 'c
     if (s) {
       const r = await p.evaluate(() => {
         const g = window.__game, S = g.pursuit();
-        if (g.player.mode !== 'car') g.enterCar();
+        if (g.player.mode !== 'car') { const m0 = g.myCar(), P = g.player; if (m0) { Object.assign(m0.D.st, { x: P.x + 2, y: P.y, z: P.z, v: 0, speed: 0, vx: 0, vy: 0 }); m0.C.place(P.x + 2, P.y, P.z, m0.D.st.h); } g.enterCar(); } // (your car brought to you, and taken)
+        if (g.player.mode !== 'car') return { on: !!S.job, result: 'not at the wheel', reason: g.player.mode, touches: 0, last: null };
         S.job.o.hold = true;
         for (let i = 0; i < 20; i++) g.advance(0.1); // (stood)
         const b = S.job.o.drv.st, fx = Math.sin(b.h), fy = Math.cos(b.h), m = g.myCar(), st = m.D.st, back = (m.C.half + 0.9) - 0.1, lat = 0; // (straight behind it, its bumper 10 cm into the bicycle: pushed back off it, never level with it, where a stop would be a catch. Set beside it and a little behind, your car was pushed level and it was caught, a runner's 13 December)
         let touches = 0;
         for (let i = 0; i < 20 && S.job; i++) {
           const x = b.x - fx * back + fy * lat, y = b.y - fy * back - fx * lat;
-          Object.assign(st, { x, y, z: b.z, h: b.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0, steer: 0 }); m.C.place(x, y, b.z, b.h);
+          Object.assign(st, { x, y, z: b.z, h: b.h, vx: 0, vy: 0, v: 0, speed: 0, r: 0, steer: 0 }); m.C.place(x, y, b.z, b.h); Object.assign(g.player, { x, y, z: b.z, h: b.h });
           g.advance(0.1);
           touches = S.state.events.filter(e => e.k === 'touch').length;
         }
