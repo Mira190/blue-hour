@@ -2311,3 +2311,11 @@ html.bh-leave #g-menu { pointer-events: none; }
 }
 /* The title is a sheet with the screen to itself: the notebook's slip lay over its buttons as the walk came back to it */
 .game-stage:has(> #g-title:not([hidden])) > :not(#game-gl, #g-title, #g-menu, #g-book, #g-fit, #g-credits, .g-toasts) { visibility: hidden !important; }
+
+/* Chinese and Japanese lines break where a reader expects (kinsoku), not inside a word: Japanese at its phrases
+   (auto-phrase, Chromium's own segmenter; elsewhere it breaks as before), both under the strict rules of what may not end
+   or begin a line; and a button's label in Chinese keeps its run of characters whole while it fits, broken anywhere only
+   when it would not. The menu's hour read ブルーア / ワー and the camera's 举起相 / 机 on a phone (issue 270's zh/ja fit) */
+:root:is(:lang(zh), :lang(ja)) { line-break: strict; }
+:root:lang(ja) { word-break: auto-phrase; }
+:root:lang(zh) :is(button, .btn, [role="button"]) { word-break: keep-all; overflow-wrap: anywhere; }
