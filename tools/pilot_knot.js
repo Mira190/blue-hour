@@ -126,7 +126,7 @@ function take(at, line, s, dir, pose, park) {
       let D = g.pilot().drv;
       const lines = (D.st.route.nodes || []).map(nd => D.st.P.cum[Math.min(nd.k, D.st.P.cum.length - 1)]);
       let best = -1, room = 0;
-      for (let s = 150; s < D.st.end - 40; s += 2) { const m = Math.min(...lines.map(v => Math.abs(v - s))); if (m > room) { room = m; best = s; } }
+      for (let s = 150; s < D.st.end - 40; s += 2) { const m = lines.reduce((a, v) => Math.min(a, Math.abs(v - s)), Infinity); if (m > room) { room = m; best = s; } }
       if (best < 0 || room < 40) return { no: `no stretch of the drive 40 m from every junction (best ${room.toFixed(0)} m)` };
       const q = {}; D.path.at(best, q); const dest = [q.x, q.y];
       if (!go(dest)) return { no: `no road to ${dest}` };
