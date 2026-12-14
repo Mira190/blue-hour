@@ -5197,6 +5197,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
   // let go, it comes back in a tenth; the other key brings it through the middle first. The car's own steering then turns
   // the wheels at its rate, to less lock the faster it goes, and back to the middle when let go (cars.js drive). A
   // controller's stick and the touch stick are already as far as the thumb pushes them, and pass by this.
+  const PULL_ACC = 360; // (m/s²: the chase camera's pull-in on the street gains at most 0.4 m/frame each frame at 30 a second, under tools/game_check.js's 0.6 m jolt)
   let keyTurn = 0;
   function keyWheel(dt, want, v) {
     const rin = dt / (0.1 + 0.014 * Math.abs(v)), rout = dt * 10;
@@ -6540,7 +6541,11 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     const folk = close && player.mode === 'foot' && !fpOn ? folkNear(camTarget, dist) : null;
     let want = null, open = null;
     for (const lift of CAM_LIFTS) {
-      const f = clear(camTarget, orbit(lift, camProbe));
+      // (each lift weighed as the pull-in and its snaps weigh the line: the walls, and on foot every solid. Weighed by
+      // clear() alone, the lens climbed under the canopies south-west of the Scramble into one the snap then pulled it in
+      // from, 0.7 m in a frame, issue 328)
+      orbit(lift, camProbe);
+      const f = air ? clear(camTarget, camProbe) : Math.min(clear(camTarget, camProbe), wallCut(camTarget, camProbe), close ? solidCut(camTarget, camProbe) : 1);
       if ((!want || f > want.f + 0.05) && (!close || !lift || cam.pitch + lift <= pitchRoom(f * dist))) want = { f, lift };
       if (f >= 0.97) {
         if (!open) open = { f, lift }; else if (lift > CROWD_LIFT) break; // (not over a wall for them: the lowest clear of it)
@@ -6591,7 +6596,9 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     else if ((cam.liftHold -= dt) <= 0) cam.lift = Math.max(want.lift, cam.lift - Math.min((cam.lift - want.lift) * dt * 2, dt * 0.5));
     // (in the air the helicopter's body as well as the point over it the lens looks at: beside a tower's roof one was in
     // sight and the other not, and the helicopter was hidden behind the roof's edge for seconds)
-    const f = Math.min(clear(camTarget, orbit(cam.lift, camPos)), postAtLens(camTarget, camPos), air ? clear(heliMid.set(heli.st.x, heli.st.z + 0.8, -heli.st.y), camPos) : 1), pull = f < 1 ? Math.max(close ? 0.06 / dist : 0.15, f - 0.04) : 1;
+    // (on the street what the snaps below ask too, the walls and on foot every solid on the line: with clear() alone the
+    // lens eased out into what the snap then pulled it in from, a jolt of 0.7 m walking past a wall, issue 328)
+    const f = Math.min(clear(camTarget, orbit(cam.lift, camPos)), postAtLens(camTarget, camPos), air ? clear(heliMid.set(heli.st.x, heli.st.z + 0.8, -heli.st.y), camPos) : Math.min(wallCut(camTarget, camPos), close ? solidCut(camTarget, camPos) : 1)), pull = f < 1 ? Math.max(close ? 0.06 / dist : 0.15, f - 0.04) : 1;
     if (jumped) cam.pull = pull;
     // (behind a level's wall the lens comes in front of it at once, as in the air: eased in, a swing round put it behind the
     // wall for a few frames, the wall's back filling the picture. And behind any wall: where the lens eased in so far would
@@ -6611,7 +6618,41 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       const fa = Math.min(clear(aheadT, aheadP), clear(aheadM, aheadP));
       if (fa < 1) pullAhead = Math.min(pull, Math.max(0.15, fa - 0.04));
     }
+    // On the street, as in the air, it looks ahead: where the lens will stand over the next 0.4 s at the rate the view
+    // is turning (a drag, the story's turn, the car's heading), so that it is already coming in, eased, when the wall comes
+    // between. Meeting the wall only when it was there, the lens came in front of it at once (issue 217) and jumped 2 to
+    // 5 m in one frame as a swing put a wall behind it, on foot and at the wheel (tools/chase_jolt.js, issue 328)
+    const turn = cam.lastYaw == null || jumped || !(dt > 0) ? 0 : Math.atan2(Math.sin(cam.yaw - cam.lastYaw), Math.cos(cam.yaw - cam.lastYaw)) / dt;
+    cam.lastYaw = cam.yaw;
+    // (and as the lift climbs or sinks: the lens rising over a wall passes lifts whose line a canopy's edge cuts, though
+    // the lift it climbs to is clear, under the canopies south-west of the Scramble, 0.7 m in a frame, issue 328)
+    const rise = cam.lastLift == null || jumped || !(dt > 0) ? 0 : (cam.lift - cam.lastLift) / dt;
+    cam.lastLift = cam.lift;
+    if (!air && !jumped && (Math.abs(turn) > 0.15 || Math.abs(rise) > 0.05)) {
+      // (at four points of the way ahead, not one: a corner stands in the line for a moment of a swing, and the lens a
+      // third of a second on may be past it already, clear again)
+      const y0 = cam.yaw;
+      let fa = 1;
+      for (const k of [0.1, 0.2, 0.3, 0.4]) {
+        cam.yaw = y0 + Math.max(-0.6, Math.min(0.6, turn * k)); orbit(Math.max(0, cam.lift + rise * k), aheadP);
+        // (what the snaps below ask too: the walls, and on foot every solid on the line, wallCut and solidCut)
+        fa = Math.min(fa, clear(camTarget, aheadP), wallCut(camTarget, aheadP), close ? solidCut(camTarget, aheadP) : 1);
+      }
+      cam.yaw = y0;
+      if (fa < 1) pullAhead = Math.min(pullAhead, Math.max(close ? 0.06 / dist : 0.15, fa - 0.04));
+    }
+    // On the street the pull-in moves as a body does, with a speed that grows by at most PULL_ACC a second each second and
+    // slows to arrive (an arm 7.5 m long comes in 3.6 m in three frames from rest): so a wall a swing puts behind the lens
+    // a few frames after the swing begins, where no look ahead sees it before (the swing begun beside it), is still met in
+    // front of it, eased, and the snap below is left for what even that cannot reach. At its floor rate of a fixed share a
+    // frame it fell behind, and the snap moved the lens 2 to 5 m in a frame (issue 328)
+    if (!air && !jumped && pullAhead < cam.pull) {
+      const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = Math.sqrt(2 * a * need);
+      cam.pullV = Math.min(vMax, (cam.pullV || 0) + a * dt);
+      cam.pull = Math.max(pullAhead, cam.pull - cam.pullV * dt / dist);
+    } else if (!air) cam.pullV = 0;
     if (jumped) { /* (set above) */ } else if ((air || wallIn) && pull < cam.pull) cam.pull = pull;
+    else if (!air && pullAhead < cam.pull) { /* (moved above) */ }
     else cam.pull += pullAhead < cam.pull ? -Math.min(cam.pull - pullAhead, Math.max(dt * (air ? 3 : 2), (cam.pull - pullAhead) * dt * 4)) : Math.min(pullAhead - cam.pull, dt * 0.8);
     if (cam.pull < 1) camPos.lerpVectors(camTarget, camPos, cam.pull);
     // pulled in that close by a wall, it may be over a car: then it looks down over the roof

@@ -1775,5 +1775,21 @@
   "timeout": 900,
   "run": "xvfb-run -a node tools/late_buffers.js",
   "expect": "first-read 3 in its own render"
+ },
+ {
+  "name": "game.chase_pull_snap",
+  "check": "game",
+  "why": "the chase camera's pull-in eased at a fixed share a frame again: a wall a swing puts behind the lens is met by the snap, 2 to 5 m in a frame (issue 328)",
+  "serve": true,
+  "timeout": 1200,
+  "run": "xvfb-run -a node tools/chase_jolt.js shibuya",
+  "expect": "FAIL foot",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "    if (!air && !jumped && pullAhead < cam.pull) {\n      const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = Math.sqrt(2 * a * need);",
+    "new": "    if (false) {\n      const need = (cam.pull - pullAhead) * dist, a = PULL_ACC, vMax = Math.sqrt(2 * a * need);"
+   }
+  ]
  }
 ]
