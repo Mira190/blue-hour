@@ -2527,5 +2527,37 @@
     "new": "          rig.soleAt.push(...pts.slice(0, 8));\n"
    }
   ]
+ },
+ {
+  "name": "roads.pass_person",
+  "check": "roads",
+  "why": "a car of the traffic not slowing for a person standing in the road beside its way: the street's watch found cars going by the player at 40 to 54 km/h with 0.3 to 0.5 m to spare (issue 276)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "Math.sqrt(7 * WXT.grip * (gap - 2.6)) + 0.5, vPass);",
+    "new": "Math.sqrt(7 * WXT.grip * (gap - 2.6)) + 0.5);"
+   }
+  ],
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/pass_person.js",
+  "expect": "FAIL a car passed you"
+ },
+ {
+  "name": "roads.pass_tail",
+  "check": "roads",
+  "why": "the people beside a car's way gathered from its bumper forward only: one beside its back half fell outside, and it sped up past them as its rear went by (tools/pass_person.js, issue 276)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "bx[j] < px0 - 4 || bx[j] > px1 + 4 || by[j] < py0 - 4 || by[j] > py1 + 4",
+    "new": "bx[j] < x0 - 4 || bx[j] > x1 + 4 || by[j] < y0 - 4 || by[j] > y1 + 4"
+   }
+  ],
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/pass_person.js",
+  "expect": "FAIL a car passed you"
  }
 ]
