@@ -390,6 +390,7 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     return { close, jumps, n, seen };
   });
   check(spacing.close === 0 && spacing.jumps === 0, `the crowd keeps out of each other (${spacing.close} frames with two walkers inside each other, ${spacing.jumps} jumps${spacing.seen.length ? `: ${spacing.seen.join('; ')}` : ''}, of up to ${spacing.n} walkers near you)`);
+  if (process.env.UNTIL === 'spacing') { await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=spacing: up to the crowd's spacing, its counterexample's run)
 
   // the weather (weather.js): rain on, and the streaks are drawn, kept out from under cover by the
   // occlusion map, the ground wet, umbrellas up in the crowd, the HUD saying so, and the frame neither

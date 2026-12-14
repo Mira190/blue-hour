@@ -1157,13 +1157,19 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
     // (one of its own group, and anyone while it squeezes through a knot, is passed a turn of the shoulder closer: to 0.4 m
     // centre to centre. A leader and its mate a step ahead of it, each at CLOSE from the other's next step, stood a minute
     // waiting on each other, and two groups met head on on a footway stood jammed for minutes, issue 85)
-    const SHOULDER = 0.16;
+    // (to NEAR_BODY and no closer: 0.16 took them to 0.40 m, 6 cm inside the two bodies' own room, and a group walking abreast
+    // or one squeezing past stood so for seconds, inside each other, 597 frames of the free game's, issue 328)
+    const SHOULDER = CLOSE - NEAR_BODY;
     function closest(x, y, player) {
       let best = player ? Math.min(CLOSE, Math.hypot(player.x - x, player.y - y) - (player.r || 0.15)) : CLOSE;
-      const sq = p.squeeze > 0 ? SHOULDER : 0;
+      const sq = p.squeeze > 0 ? SHOULDER : 0, sx = x - p.x, sy = y - p.y, sl = Math.hypot(sx, sy);
       for (let k = 0; k < nn; k++) {
         const o = P[nbr[k]], dx = o.x - x, dy = o.y - y, mate = mateOf(p, o);
-        if (Math.abs(dx) < best && Math.abs(dy) < best) best = Math.min(best, Math.hypot(dx, dy) + (mate ? SHOULDER : sq));
+        // (the shoulder's turn is for passing someone, not for pressing up behind them: a step straight on towards one ahead keeps
+        // CLOSE. Squeezing from a stand in a queue at the kerb, each stepped a shoulder nearer the back in front and stood there,
+        // 0.4 m centre to centre, inside each other, nothing parting them after: 597 frames of the free game's, issue 328)
+        const ox = o.x - p.x, oy = o.y - p.y, behind = sl > 1e-4 && ox * sx + oy * sy > 0.8 * sl * Math.hypot(ox, oy);
+        if (Math.abs(dx) < best && Math.abs(dy) < best) best = Math.min(best, Math.hypot(dx, dy) + (behind ? 0 : mate ? SHOULDER : sq));
         if (!mate && (p.umbR > 0 || o.umbR > 0)) { const u = umbRoom(p, o); if (u > CLOSE) best = Math.min(best, umbGap(p, x, y, o, u, CLOSE) + sq); } // (an umbrella's room, issue 165)
       }
       return keepRoom(x, y, best);
@@ -2229,7 +2235,9 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
         // would come closer slides along them on one axis, or waits
         // (nor inside the player or any of those not of the crowd, issue 65: one already there may step out of them)
         const room = (x, y) => keepRoom(x, y, player ? Math.min(nearest1(i, x, y), Math.hypot(player.x - x, player.y - y) - (player.r || 0.15)) : nearest1(i, x, y));
-        const hard = q.squeeze > 0 || q.ph === 'cross' ? 0.32 : 0.45, n0 = Math.min(hard, room(q.x, q.y));
+        // (out on the crossing's road, not on the kerb either side: crossing still as they stepped up off it, two stood 0.33 m apart
+        // on the pavement at the Scramble's kerbs for seconds, issue 328)
+        const hard = q.squeeze > 0 || (q.ph === 'cross' && pz.road && pz.road(q.x, q.y)) ? 0.32 : 0.45, n0 = Math.min(hard, room(q.x, q.y));
         // (two whole rigs no nearer than NEAR_BODY: nearer already, no nearer still; issue 157 item 7)
         const w0 = Math.min(NEAR_BODY, nearWhole(i, q.x, q.y, !!q.whole)), fine = (x, y) => nearWhole(i, x, y, !!q.whole) >= w0 - 1e-4;
         // (nor a step into a shut stair well: along its rim on one axis, or round it to the left)
