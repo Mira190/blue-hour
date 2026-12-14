@@ -1507,7 +1507,7 @@ const [,, out = '/tmp/walk-play', size = '1440x900', hour = 'night', sky = 'rain
         else {
           if (!(r.sign > 0) || !/空車/.test(r.meter0)) fail(`at the wheel of a taxi: roof light ${r.sign}, the corner "${r.meter0}"`);
           if (!r.pass || r.pass.phase !== 'seat') fail(`stopped beside someone hailing, they did not get in (${JSON.stringify(r.pass)})`);
-          else if (!/[぀-ヿ一-龯]/.test(r.said || '') || !r.sub) fail(`a fare: where to not said in Japanese with English under it ("${r.said}" / "${r.sub}")`);
+          else if (!/[぀-ヿ一-龯]/.test(r.said || '') || (!r.sub && HW.lang !== 'ja')) fail(`a fare: where to not said in Japanese with the player's language under it (none in Japanese: fares.js) ("${r.said}" / "${r.sub}")`);
           else if (!/賃走/.test(r.meter) || !/¥500/.test(r.meter) || !/\|fare\|/.test(r.route.key)) fail(`a fare: the meter "${r.meter}", the line ${JSON.stringify(r.route)}`);
           else ok(`a fare: in the back to ${r.pass.dest.name}, "${r.said}" / "${r.sub}", the meter "${r.meter}"`);
           if (r.after) fail('out of the taxi with a fare in the back, they stayed in it');
