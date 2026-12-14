@@ -5178,7 +5178,8 @@ totalEmissiveRadiance += vCol * vLamp; // (brake lights and indicators: lit by d
             // stood on them either way, tools/rail_late.js)
             if (!hold && X.rail && toStop > -0.3 && (c.v * c.v / 8 < toStop + 0.5 || c.railHold === X)) {
               const far = X.mid + di * X.rail.w / 2; let room = Infinity;
-              for (const j of onLine.get(li) || []) { const o = C[j]; if (o === c || o.dir !== di || o.rev) continue; const t = (o.s - far) * di - o.half; if (t > -o.half * 2 && t < room) room = t + (o.v > 6 && !o.q ? Math.min(o.v * o.v / 10, 6) : 0); }
+              // (not one parked at the kerb past the rails: rail_sweep's line 4258 held a car at an open crossing for one parked there)
+              for (const j of onLine.get(li) || []) { const o = C[j]; if (o === c || o.dir !== di || o.rev || o.park || o.parking) continue; const t = (o.s - far) * di - o.half; if (t > -o.half * 2 && t < room) room = t + (o.v > 6 && !o.q ? Math.min(o.v * o.v / 10, 6) : 0); }
               if (room < 2 * c.half + RAIL_ROOM) { hold = true; c.clearRails = (c.clearRails || 0) + dt; }
             }
             if (X.rail) c.railHold = hold ? X : null; // (held at this crossing last frame: held on, now slowing for it)
