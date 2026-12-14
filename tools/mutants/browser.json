@@ -250,6 +250,22 @@
   "expect": "FAIL far_bands"
  },
  {
+  "name": "look.edges_under",
+  "check": "look",
+  "why": "the walk's menu left out of what a bubble said in the world keeps out of: a visitor's line over Hour, sky, story on a phone (walk2, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/edges.js",
+    "old": "const KEEP = HUD + ', #g-walk-acts.on, #g-touch .gt-btns';",
+    "new": "const KEEP = HUD + ', #g-touch .gt-btns';"
+   }
+  ],
+  "serve": true,
+  "timeout": 120,
+  "run": "node tools/edges_unit.js",
+  "expect": "FAIL edges_unit"
+ },
+ {
   "name": "look.stop_near",
   "check": "look",
   "why": "what hangs in the stopped air drawn whatever its size on the screen (stopfx.js oeNear): a handbill half a metre off a film's camera fills a phone's frame, grey and blocky (the first-minute session's stills, December 2026)",
