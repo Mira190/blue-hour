@@ -276,10 +276,16 @@ Dogenzaka-shita (OpenStreetMap's `landuse=grass`, confirmed in outline on the or
 grows in them (issue 213). Views: `tools/views/doors-213.json`, `tools/views/beds-213.json`; `tools/osm_square.py`
 lists and draws OpenStreetMap's small things over the orthophoto.
 
-**The planters' top (issue 326).** A bed's top is ground cover at the orthophoto's pale grey-green (OpenStreetMap's
-`landuse=grass`), until a photograph of the beds (issue 213) settles what is planted in them. Its picture, the lawn's
-green Grass004, is drawn in that colour (`hero_kit.tone`), not tinted to it: tinted 2.7 / 2.1 / 8.1 it threw its blades'
-own colour noise up as pink, green and blue flecks, read as speckled gravel from a foot's height. For a while it was grey
+**The planters' top (issue 326).** A bed's top is a dense evergreen ground cover (OpenStreetMap's `landuse=grass`),
+until a photograph of the beds (issue 213) settles what is planted in them. Its albedo is such a planting's seen at eye
+level, linear 0.08 to 0.12 (0.106, sRGB 85, 95, 69, a muted olive), not the orthophoto's: from above in sun the
+photograph averages lit leaf tops, their gloss and the soil between, and at its pale grey-green (153, 154, 136) the beds
+read as sand from a foot's height and beige at dusk (`docs/images/bed-cover.jpg`, the review of 14 December 2026). Its
+picture (`hero_kit._drawn_cover`) is flat in colour, no tone noise, and its relief is in the normal map at the leaves'
+real scale: overlapping leaves 2 to 4 cm long, up to 2 cm deep, a metre a repeat; a phone, which draws the level without
+normal maps, has the colour alone. Before, the lawn's green Grass004 tinted 2.7 / 2.1 / 8.1 to a grey threw its blades'
+own colour noise up as pink, green and blue flecks, read as speckled gravel from a foot's height. A bed with real relief,
+a low clipped mass, waits on that photograph too. For a while it was grey
 stone chippings (38e42f38), a stand-in with no photograph behind it; with tone the speckle's cause is gone, and the
 coordinator's call (14 December 2026) put the ground cover back. Stills at day, dusk and night, desktop then phone, at eye level, from 7 m and from the air, beside a
 photograph of Hachiko Square: `docs/images/bed-cover.jpg` (`tools/views/bed-cover.json`). At the orthophoto's tone the beds

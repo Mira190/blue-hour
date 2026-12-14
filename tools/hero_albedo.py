@@ -9,7 +9,9 @@ blue. A surface of the ground outside its range fails here, whichever level and 
 
 RANGE: the ground's materials by the name the levels give them (cities/<city>/hero*.py), linear albedo. Measured
 references: road paint (glass-beaded thermoplastic, white) about 0.5 to 0.65; asphalt 0.05 to 0.12 (fresh, dark open
-graded) to about 0.18 worn grey; concrete paving 0.2 to 0.45; granite kerbs 0.2 to 0.4; grey stone chippings 0.2 to 0.4.
+graded) to about 0.18 worn grey; concrete paving 0.2 to 0.45; granite kerbs 0.2 to 0.4; grey stone chippings 0.2 to 0.4; a dense evergreen ground cover
+0.08 to 0.12 (its leaves and the shade between them; from above in sun the orthophoto's average of the same beds reads
+near 0.3, lit leaf tops, their gloss and soil mixed).
 
 And every tinted picture of every level at the colour noise it shows (FLECK_MAX, blender/hero_kit.py fleck): a tint that
 scales one channel far from the others throws the picture's own noise up with it. The planters' top by the Scramble
@@ -32,7 +34,7 @@ RANGE = {
     "ground_paver": (0.15, 0.45),
     "ground_gutter": (0.15, 0.45),
     "ground_kerb": (0.15, 0.45),
-    "ground_bed": (0.15, 0.45),
+    "ground_bed": (0.07, 0.14),   # (dense evergreen ground cover seen at eye level, not the orthophoto's sunlit average)
 }
 FLECK_MAX = 0.06   # (as blender/hero_kit.py tint_to refuses: the levels' tinted pictures are 0.043 at most)
 W = np.array([0.2126, 0.7152, 0.0722])

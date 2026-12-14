@@ -135,6 +135,45 @@ def _calm_gravel(d, base="gravel_raw"):
 register("gravel", 2.0, _calm_gravel)   # (a planter's top, a shrine's ground: grey chippings)
 
 
+def _drawn_cover(d, n=1024, leaves=14000, seed=213):
+    """A dense evergreen ground cover as a bed is planted with it (issue 213: OpenStreetMap's landuse=grass by the
+    Scramble), one metre a repeat: its colour flat (a grey that tints to the planting's own; no tone noise, AGENTS.md
+    "The bar"), its relief in the normal map at the leaves' real scale: overlapping leaves 2 to 4 cm long, each a low
+    dome laid at its own angle and height over the ones below, up to 2 cm of depth, seamless. A phone draws the level
+    without its normal map, and there the bed is its colour alone."""
+    from PIL import Image
+    os.makedirs(d, exist_ok=True)
+    rng = np.random.default_rng(seed)
+    mm = 1000.0 / n                                   # (mm a pixel)
+    H = np.zeros((n, n))
+    for _ in range(leaves):
+        cx, cy = rng.uniform(0, n, 2)
+        a = rng.uniform(10, 20) / mm; b = a * rng.uniform(0.4, 0.6); th = rng.uniform(0, np.pi)
+        z0 = rng.uniform(0, 20)                       # (mm: where in the planting's depth this leaf lies)
+        r = int(a) + 2
+        ys, xs = np.mgrid[-r:r + 1, -r:r + 1]
+        u = ((xs + cx % 1) * np.cos(th) + (ys + cy % 1) * np.sin(th)) / a
+        v = (-(xs + cx % 1) * np.sin(th) + (ys + cy % 1) * np.cos(th)) / b
+        q = 1 - u * u - v * v
+        m = q > 0
+        h = z0 + 2.5 * np.sqrt(np.clip(q, 0, 1))      # (a leaf's dome, 2.5 mm)
+        iy = (ys + int(cy)) % n; ix = (xs + int(cx)) % n
+        cur = H[iy[m], ix[m]]
+        H[iy[m], ix[m]] = np.maximum(cur, h[m])
+    from scipy import ndimage
+    H = ndimage.gaussian_filter(H, 1.0, mode="wrap")   # (a leaf's edge over the one below, a millimetre's round: a cliff a pixel wide shimmers)
+    gx = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) / (2 * mm)
+    gy = (np.roll(H, -1, 0) - np.roll(H, 1, 0)) / (2 * mm)
+    nz = 1 / np.sqrt(gx * gx + gy * gy + 1)
+    N = np.dstack([-gx * nz, gy * nz, nz])            # (OpenGL: green up, image rows down)
+    Image.fromarray(np.clip((N * 0.5 + 0.5) * 255, 0, 255).astype(np.uint8)).save(os.path.join(d, "NormalGL.png"))
+    Image.fromarray(np.full((n, n, 3), 128, np.uint8)).save(os.path.join(d, "Color.png"))
+    Image.fromarray(np.full((n, n), 150, np.uint8)).save(os.path.join(d, "Roughness.png"))
+
+
+register("cover", 1.0, _drawn_cover)   # (a bed's dense evergreen ground cover: its relief alone, issue 213)
+
+
 def fetch_texture(key, size="1K"):
     """The colour, normal (OpenGL) and roughness images of a TEXTURES entry, fetched once into data/raw."""
     if key in GENERATED:
