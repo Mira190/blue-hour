@@ -446,3 +446,18 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   tools/restore_watch.js on a desktop (game_check) and a phone (glcare_phone): every call of the restored context
   traced, every picture drawn against what it was, and each one let go made again at its size; counterexamples
   `game.ctx_photo` (the photo not remade) and `mem.ctx_bitmap` (a bitmap closed once sent, nothing to remake it).
+
+### L48 The pace a play is stepped at decides what it samples
+- **Cause:** the game steps its world by the time between frames (0.05 s at most), and a clip probe reads whatever frames
+  that pace lands on. A pose fault that lasts a frame or two, or one that a Stop freezes, is found when a frame happens to
+  fall on it: by chance, and only at the pace that fell there.
+- **Bit:** train-5's budget1 failed on the runner only, your left toe 3.4 cm in the ground at frame 1's Stop shoot, where
+  the runner was faster than any session's machine (41 ms a frame to 70) and stepped 0.041 s where a local play stepped
+  0.05. Played here at the runner's pace (tools/pace.js, `PACE_MS=41`) the same frames showed three faults the local pace
+  never had (the guide's paws 3.4 cm under at frame 2's Stop, Aoi's head in her chest at frame 2's approach, your left
+  foot 0.116 m over the floor at frame 1's Stop talk), and not that toe. Two harness faults were found on the way: the
+  story's harness stamps the frames it does not draw itself, and a page global's name was taken twice.
+- **Enforced by:** for a runner-only red, play the part at the runner's pace (docs/CHECKS.md, "A runner's pace, played
+  here"). A pose is checked by construction, each playing clip stepped through fixed phases where time is held, not by
+  the frames a pace samples (the phase sweep).
+

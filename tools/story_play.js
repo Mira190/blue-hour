@@ -110,6 +110,8 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     });
     p.fpsRead = read;
   }
+  // PACE_MS=n: each frame stamped n ms after the last, a runner's pace (tools/pace.js): the world steps as it did there
+  if (+process.env.PACE_MS) await require('./pace').install(p, +process.env.PACE_MS);
   if (process.env.GOV === 'free') await p.addInitScript(() => { const id = setInterval(() => { const g = window.__game && window.__game.governor; if (g) { g.auto = true; clearInterval(id); } }, 200); });
   if (process.env.PHONE && process.env.ENGINE && process.env.ENGINE !== 'chromium') await require('./engine').phone(p);
   await p.addInitScript(t => { try { localStorage.setItem('bh-quality', t); } catch (e) { /* storage blocked */ } }, process.env.TIER || 'high');
@@ -240,7 +242,7 @@ const [,, out = '/tmp/story-play', size = '1440x900'] = process.argv;
     const flush = t => {
       due = false; if (D.hold) return; // (held while a still is taken: below)
       const q = queue; queue = new Map();
-      last = Math.max(last, t || performance.now()); // (one clock, never back: a display's frame is stamped as it began)
+      last = window.__framePace && last ? last + window.__framePace.ms : Math.max(last, t || performance.now()); // (one clock, never back: a display's frame is stamped as it began; PACE_MS: a runner's pace, each frame that much after the last, tools/pace.js)
       D.twice = D.all && D.one; if (D.twice) oneFrame();
       // (and where the still's frame is counted, BUDGET, the count begins and ends here, round this frame's own calls and
       // no other's. It was begun by the harness before it asked for the frame and ended after it heard of it: a frame the

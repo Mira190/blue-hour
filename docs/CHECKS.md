@@ -967,6 +967,21 @@ reaches and that `tools/unrun.json` does not list with its kind and why:
 - `nightly`: holds a rule, passes, and is too long for a page change's run (more than a few minutes): on the nightly list
   below.
 
+### A runner's pace, played here
+
+A red that only a runner shows can be a matter of pace. The game steps its world by the time between two of the page's
+frames, 0.05 s at most (game.js frame), so a play at 70 ms a frame steps 0.05 s each and one at 41 ms steps 0.041 s: a
+Stop that freezes a clip freezes it on another pose, and a dip that lasts two frames at one pace is not sampled at the
+other. Train-5's budget1 failed on the runner only (your left toe 3.4 cm in the ground at frame 1's Stop, run
+49264411432), where the runner was the faster machine (`runner.cpu_ms` 270 to this machine's 410; 41 ms a frame to 70).
+
+To play a part here at a runner's pace: read its time a frame from the runner's log (`node tools/pace.js <log>`, from
+the line "not drawn N: X ms of the wall each"), and play with `PACE_MS=X` (tools/story_play.js): each frame the play
+flushes is stamped X ms after the last. Only the frames' stamps are the pace's; the wall's clock still runs the waits
+and the loads, so a paced play samples as the runner did without following its every step: the paced play of December
+2026 did not show that toe, and showed three faults of the same kind no play at this machine's pace had (L48). It is a
+tool for a runner-only red, not a default: two paces cost every pre-flight 20 minutes more.
+
 ### The nightly list
 
 Harnesses that pass and hold a rule, but whose run is too long to add to every page change's `tools/check.sh` (the
