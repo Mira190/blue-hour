@@ -1259,9 +1259,11 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
     const d = g.heli.doorAt();
     g.player.x = d.x; g.player.y = d.y; g.player.z = g.heli.st.z;
     g.enterHeli();
-    g.advance(0.4);
+    // (the door opens as you climb in and shuts behind you in a third of a second, vehicles.js: read 0.05 s in. Read 0.4 s in,
+    // it was shut already and the step could never pass, unseen while the game target ran nowhere: issue 328)
+    g.advance(0.05);
     const open = g.heli.st.door;
-    g.advance(2.6);
+    g.advance(2.95);
     const shut = g.heli.st.door, z0 = g.heli.st.z;
     const c0 = g.heliCoach(), coach = [c0 && c0.id];
     g.advance(8, ['Space']);
@@ -1271,7 +1273,8 @@ const { camRun, jumps: camJumps, SHORT: CAM_WALK } = require('./cam_jumps');
   });
   // the first flight's coach (onboard.js): on the rotor or the climb once seated, on to flying once it has climbed
   check(heli.none || ((heli.coach[0] === 'spool' || heli.coach[0] === 'climb') && heli.coach[1] === 'fly'), heli.none ? 'no helicopter' : `the first flight's coach ticks off the rotor and the climb (${heli.coach.join(' then ')})`);
-  check(heli.none || (heli.open > 0.9 && heli.shut === 0), heli.none ? 'no helicopter' : `climbs in through the door (open ${(+heli.open || 0).toFixed(2)}, then shut)`);
+  check(heli.none || (heli.open > 0.6 && heli.shut === 0), heli.none ? 'no helicopter' : `climbs in through the door (open ${(+heli.open || 0).toFixed(2)}, then shut)`);
+  if (process.env.UNTIL === 'heli') { await b.close(); process.exit(fails.length ? 1 : 0); } // (UNTIL=heli: up to the helicopter's door, its counterexample's run)
   check(heli.none || (heli.mode === 'heli' && heli.climbed > 10), heli.none ? 'no helicopter' : `flies the helicopter (climbed ${(+heli.climbed || 0).toFixed(1)} m)`);
   check(heli.none || route.none || (heli.flight != null && heli.flight > 20), heli.none ? 'no helicopter' : `the gold route in the air to a place to land${heli.flight != null ? ` (up to ${heli.flight.toFixed(0)} m)` : ''}`);
   await shot('heli');

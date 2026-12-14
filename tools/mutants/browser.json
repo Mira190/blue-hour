@@ -544,6 +544,22 @@
   "expect": "FAIL the NPCs' characters load after the game opens"
  },
  {
+  "name": "game.heli_door",
+  "check": "game",
+  "why": "the helicopter's door never opens as you climb in: you pass through a shut door (issue 328, the step read the door after it had shut)",
+  "edits": [
+   {
+    "file": "web/game/interact.js",
+    "old": "    st.on = true; st.door = 1; st.doorTo = 0; // (shut behind you, a third of a second, as the view comes round)",
+    "new": "    st.on = true; st.door = 0; st.doorTo = 0; // (shut behind you, a third of a second, as the view comes round)"
+   }
+  ],
+  "serve": true,
+  "timeout": 5400,
+  "run": "UNTIL=heli xvfb-run -a node tools/game_check.js shibuya /tmp/mut-heli",
+  "expect": "FAIL climbs in through the door"
+ },
+ {
   "name": "static.mutants",
   "check": "static/mutants",
   "why": "a check left without a counterexample: nothing would show it can fail (a counterexample's check named wrongly stands for one lost)",
