@@ -2755,7 +2755,8 @@ Once in each frame of the story, standing on foot within 45 m of the Scramble's 
   (above). No swell of the score: the calls are the cue the place itself gives, and a swell on a phone would be a
   second media element started late against the green (a media element does not start on a sample).
 - **The ride**: 3.5 s of a long lens (17 degrees high on a desktop; 30 across on a phone held upright, which keeps the
-  width) from 12 m out on the crossing and a little to one side, 1 m up, looking back at you as you step off with the
+  width) from 12 m out on the crossing and a little to one side (nearer on an upright screen, 6.5 m on a phone, so that
+  people fill its narrow frame), 1 m up, looking back at you as you step off with the
   kerb's crowd stacked behind you. It is laid over the chase view, which runs on beneath, and eased back into over 1.6 s
   with its heading unbroken. The crowd keeps clear of the lens and of its view of you as it would of a camera stood in
   the crossing (`game.js` `crowdKeep`). There is no ride where the lens would stand in a wall or behind one, or while
