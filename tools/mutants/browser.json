@@ -2527,5 +2527,21 @@
     "new": "          rig.soleAt.push(...pts.slice(0, 8));\n"
    }
   ]
+ },
+ {
+  "name": "roads.queue_on_you",
+  "check": "roads",
+  "why": "a car stuck in a queue whose head waits on you backed out, and the cars behind it after it, one by one: one-way 4267 on the drive from the north (road_drive, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/actors.js",
+    "old": "let youAhead = false; for (let h = c.front, k = 0;",
+    "new": "let youAhead = false; for (let h = null, k = 0;"
+   }
+  ],
+  "serve": true,
+  "timeout": 600,
+  "run": "xvfb-run -a node tools/queue_you.js",
+  "expect": "backed out of, on one-way"
  }
 ]
