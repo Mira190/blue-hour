@@ -446,3 +446,17 @@ named by issue, or by "the owner's iPhone" where the report is all we have.
   tools/restore_watch.js on a desktop (game_check) and a phone (glcare_phone): every call of the restored context
   traced, every picture drawn against what it was, and each one let go made again at its size; counterexamples
   `game.ctx_photo` (the photo not remade) and `mem.ctx_bitmap` (a bitmap closed once sent, nothing to remake it).
+
+### L48 A value written again unchanged is still a change to the page
+- **Cause:** the frame set the HUD's state from scratch every frame, as a game sets its uniforms: each element's hidden
+  flag, a button's aria-pressed, a button's text, the vehicle's readout as HTML. The page does not compare: setting an
+  attribute to the value it has, or a node's text to the same words, is a mutation, and the next frame recalculates style
+  for it. put() had been made for the text (issue 352); the flags, the attributes and the HTML had nothing.
+- **Bit:** the first minute on a phone (December 2026): the HUD wrote 8 nodes in every frame of the minute after Play,
+  the prompt's three flags 498 times in 505 frames, and the browser's style recalculation over 25 s of play was 10.1 s at
+  a phone's speed, 20 ms a frame; written only on change, 3.5 s. The harness first called it 120 s of layout: its
+  "layout" was a frame's tail from style on, with the commit's wait on a software GPU in it, which moved to getError
+  once nothing was written. The browser's own trace (play_minute TRACE) told the two apart.
+- **Enforced by:** game.js steady(node), whose writes go to the page only when they change, for every write a frame makes
+  (the prompt, the vehicle's readout and the touch buttons, the route button through objective.js); and tools/play_minute.js
+  MUT_MAX in the `mem` target: no node written in more than half the minute's frames (counterexample `mem.hud_steady`).

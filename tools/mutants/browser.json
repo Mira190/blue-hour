@@ -1207,6 +1207,21 @@
   "expect": "in the minute after Play"
  },
  {
+  "name": "mem.hud_steady",
+  "check": "mem",
+  "why": "the prompt's hidden flags written every frame as before game.js steady, with nothing changed: a style pass a frame on a phone (the first minute, December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "      steady(hud('#g-prompt')).hidden = !a && !alt;\n      steady(hud('#gp-main')).hidden = !a; steady(hud('#gp-alt')).hidden = !alt;",
+    "new": "      hud('#g-prompt').hidden = !a && !alt;\n      hud('#gp-main').hidden = !a; hud('#gp-alt').hidden = !alt;"
+   }
+  ],
+  "run": "SECONDS=25 MUT=1 MUT_MAX=0.5 xvfb-run -a node tools/play_minute.js",
+  "expect": "written in most frames of the minute",
+  "timeout": 1500
+ },
+ {
   "name": "ride5.held_press",
   "check": "ride",
   "part": "ride5",

@@ -36,7 +36,7 @@ window.OEGameObjective = function (g) {
     gold.fade(want ? 1 : 0, dt);
     gold.night(g.U.uNight.value);
     const b = g.$('#gq-route');
-    if (b) b.hidden = g.routeMode === 'on' || !g.guide.pts || g.clockT < g.routePeek || titled;
+    if (b) g.steady(b).hidden = g.routeMode === 'on' || !g.guide.pts || g.clockT < g.routePeek || titled; // (written only when it changes: game.js steady)
   }
   return { ROUTE_PEEK, beam, gold, peekRoute, routeShow, setRouteMode };
 };

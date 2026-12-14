@@ -7,6 +7,29 @@
 'use strict';
 window.OpenEarthGame = async function game(cityId) {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  // steady(node): the node, for a frame's writes: each goes to the page only when it changes. The frame wrote the HUD's
+  // hidden flags, its buttons' aria-pressed and text and the vehicle's readout as HTML every frame, though they had not
+  // changed, and each such write is a change to the page: on a phone the minute after Play spent 120 s of its 239 busy
+  // in style and layout, a median of 75 ms a frame (tools/play_minute.js MUT, December 2026). Its text is written only
+  // when it differs, as put() does (issue 352); its HTML when the string differs or the node's content was changed by
+  // another hand since. Held by tools/play_minute.js: no node written in most frames of the minute with nothing changed
+  const steadies = new WeakMap();
+  const steady = n => {
+    if (!n) return n;
+    let f = steadies.get(n);
+    if (f) return f;
+    let html = null, first = null;
+    f = {
+      node: n,
+      get hidden() { return n.hidden; }, set hidden(h) { h = !!h; if (n.hidden !== h) n.hidden = h; },
+      get textContent() { return n.textContent; }, set textContent(t) { t = String(t); if (n.textContent !== t) n.textContent = t; },
+      get innerHTML() { return n.innerHTML; }, set innerHTML(t) { if (t !== html || n.firstChild !== first) { n.innerHTML = t; html = t; first = n.firstChild; } },
+      setAttribute(k, v) { v = String(v); if (n.getAttribute(k) !== v) n.setAttribute(k, v); },
+      get classList() { return n.classList; },
+    };
+    steadies.set(n, f);
+    return f;
+  };
   const S = window.Sun, RAD = Math.PI / 180, A = window.OEAudio, H = window.OEHud;
   const W = (x, y, z) => new THREE.Vector3(x, z, -y);
   const pad = n => String(n).padStart(2, '0');
@@ -2263,7 +2286,7 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
 
   // ------------------------------------------------------------ objective marker and GPS route in the world: objective.js (tools/cut.js)
   let routeMode = 'on', routePeek = -1; // (clockT until which a line asked for stays up)
-  const { ROUTE_PEEK, beam, gold, peekRoute, routeShow, setRouteMode } = OEGameObjective({ get $() { return $; }, get $$() { return $$; }, get G() { return G; }, get H() { return H; }, get U() { return U; }, get cine() { return cine; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get dlg() { return dlg; }, get guide() { return guide; }, get lin() { return lin; }, get objective() { return objective; }, get photo() { return photo; }, get routeMode() { return routeMode; }, set routeMode(v) { routeMode = v; }, get routePeek() { return routePeek; }, set routePeek(v) { routePeek = v; }, get story() { return story; }, get uiOpen() { return uiOpen; }, set uiOpen(v) { uiOpen = v; }, get waypoint() { return waypoint; }, set waypoint(v) { waypoint = v; }, get world() { return world; } });
+  const { ROUTE_PEEK, beam, gold, peekRoute, routeShow, setRouteMode } = OEGameObjective({ get $() { return $; }, get steady() { return steady; }, get $$() { return $$; }, get G() { return G; }, get H() { return H; }, get U() { return U; }, get cine() { return cine; }, get clockT() { return clockT; }, set clockT(v) { clockT = v; }, get dlg() { return dlg; }, get guide() { return guide; }, get lin() { return lin; }, get objective() { return objective; }, get photo() { return photo; }, get routeMode() { return routeMode; }, set routeMode(v) { routeMode = v; }, get routePeek() { return routePeek; }, set routePeek(v) { routePeek = v; }, get story() { return story; }, get uiOpen() { return uiOpen; }, set uiOpen(v) { uiOpen = v; }, get waypoint() { return waypoint; }, set waypoint(v) { waypoint = v; }, get world() { return world; } });
 
   // ------------------------------------------------------------ text from the model: modeltext.js (tools/cut.js)
   const { SRC_TEXT, centroid, fill, inPlace, placeByName, said, smalltalk } = OEGameModelText({ get B() { return B; }, get DSM() { return DSM; }, get G() { return G; }, get P() { return P; }, get RAD() { return RAD; }, get S() { return S; }, get clock() { return clock; }, get colonies() { return colonies; }, get dayLimits() { return dayLimits; }, get fmtMin() { return fmtMin; }, get fmtSec() { return fmtSec; }, get nextFerry() { return nextFerry; }, get scene() { return scene; }, get srnd() { return srnd; }, get sun() { return sun; }, set sun(v) { sun = v; }, get touch() { return touch; }, get trainNext() { return trainNext; } });
@@ -5074,10 +5097,10 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
       if (!hud('#g-bigmap').hidden && Math.floor(clockT * 2) !== Math.floor((clockT - dt) * 2)) drawBig();
       const bikeAlt = (bike && bike.alt()) || (chute && chute.alt()) || (air && air.alt()), homeAlt = walk && home && !furnishing() && home.alt(), a = currentAction(), alt = bikeAlt || homeAlt || altAction();
       hud('#gp-alt').classList.toggle('walk-ok', !!(bikeAlt || homeAlt)); // (the walk's own second buttons: the bicycle's, and arranging the flat, home.js alt)
-      hud('#g-prompt').hidden = !a && !alt;
-      hud('#gp-main').hidden = !a; hud('#gp-alt').hidden = !alt;
+      steady(hud('#g-prompt')).hidden = !a && !alt;
+      steady(hud('#gp-main')).hidden = !a; steady(hud('#gp-alt')).hidden = !alt;
       if (alt) { put('#gp-alt-key', alt.key); put('#gp-alt-text', alt.text); }
-      if (a) { put('#gp-key', a.key || ''); hud('#gp-key').hidden = !a.key; put('#gp-text', a.text); }
+      if (a) { put('#gp-key', a.key || ''); steady(hud('#gp-key')).hidden = !a.key; put('#gp-text', a.text); }
       if (!phone.el.hidden && phone.view === 'ride') {
         if (clockT - phone.at > 0.5) { phone.at = clockT; phoneRender(); }
         if (rideOn() && !phone.map.hidden) rideMapFrame();
@@ -7373,19 +7396,19 @@ diffuseColor.rgb *= mix(1.0, 0.82 + 0.34 * grain, near * 0.75 * (1.0 - paved * p
     if (h !== vhudH) { vhudH = h; stage.style.setProperty('--vhud-h', `${h}px`); }
   }
   function vehicleHudFill() {
-    const el = $('#g-vhud');
+    const el = steady($('#g-vhud'));
     if (touch) {
-      const m = player.mode, dn = $('#gt-down'), rides = m === 'ride' || m === 'ferry' || m === 'rail';
+      const m = player.mode, dn = steady($('#gt-down')), rides = m === 'ride' || m === 'ferry' || m === 'rail';
       dn.hidden = m === 'seat' || (m === 'ride' && !(ride && ride.phase === 'driving')) || (m === 'ferry' && !!(player.vehicle && player.vehicle.helm));
       const dt_ = (m === 'heli' ? OEI18n.t('game.btn.down') : m === 'car' ? OEI18n.t('game.btn.horn') : rides ? OEI18n.t('game.btn.skip') : OEI18n.t('game.btn.guess'));
       if (dn.textContent !== dt_) dn.textContent = dt_;
       dn.setAttribute('aria-pressed', String((m === 'ferry' || m === 'rail') && skip));
-      $('#gt-jump').textContent = player.mode === 'seat' ? OEI18n.t('game.btn.timelapse') : player.mode === 'heli' ? OEI18n.t('game.btn.up') : player.mode === 'car' ? OEI18n.t('game.btn.handbrake') : (fish && fish.api && fish.api.button()) || OEI18n.t('game.btn.jump'); // (Cast and Reel with a line out: fishing.js)
+      steady($('#gt-jump')).textContent = player.mode === 'seat' ? OEI18n.t('game.btn.timelapse') : player.mode === 'heli' ? OEI18n.t('game.btn.up') : player.mode === 'car' ? OEI18n.t('game.btn.handbrake') : (fish && fish.api && fish.api.button()) || OEI18n.t('game.btn.jump'); // (Cast and Reel with a line out: fishing.js)
       // (at the wheel there is nothing to run: the button is the autopilot's)
-      const run = $('#gt-run'), txt = (player.mode === 'car' ? OEI18n.t('game.btn.auto') : OEI18n.t('game.btn.run'));
+      const run = steady($('#gt-run')), txt = (player.mode === 'car' ? OEI18n.t('game.btn.auto') : OEI18n.t('game.btn.run'));
       if (run.textContent !== txt) run.textContent = txt;
       run.setAttribute('aria-pressed', String(player.mode === 'car' ? !!pilot : keys.has('ShiftLeft')));
-      const ln = $('#gt-lens'), lt = (player.mode === 'car' ? (assist.lane && assist.cruise ? OEI18n.t('game.btn.lane_cruise') : assist.lane ? OEI18n.t('game.btn.lane') : OEI18n.t('game.btn.assist')) : OEI18n.t('game.btn.lens'));
+      const ln = steady($('#gt-lens')), lt = (player.mode === 'car' ? (assist.lane && assist.cruise ? OEI18n.t('game.btn.lane_cruise') : assist.lane ? OEI18n.t('game.btn.lane') : OEI18n.t('game.btn.assist')) : OEI18n.t('game.btn.lens'));
       if (ln.textContent !== lt) ln.textContent = lt;
     }
     if (player.mode === 'heli') {

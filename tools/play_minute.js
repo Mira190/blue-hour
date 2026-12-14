@@ -57,7 +57,7 @@ function host() { // (web/ as a host serves it: text gzipped)
   // the tap on): style and layout a frame have a cause in what was changed, which the frames' causes do not name
   if (process.env.MUT) await ctx.addInitScript(() => {
     const M = window.__pmM = new Map(), who = n => { const e = n.nodeType === 1 ? n : n.parentElement; if (!e) return '?'; return `${e.tagName.toLowerCase()}${e.id ? '#' + e.id : ''}${e.classList && e.classList.length ? '.' + [...e.classList].slice(0, 2).join('.') : ''}`; };
-    const go = () => new MutationObserver(list => { if (!window.__pmTap) return; for (const m of list) { const k = `${who(m.target)} ${m.type}${m.attributeName ? ' ' + m.attributeName : ''}`; M.set(k, (M.get(k) || 0) + 1); } })
+    const go = () => new MutationObserver(list => { if (!window.__pmTap) return; for (const m of list) { const k = `${who(m.target)} ${m.type}${m.attributeName ? ' ' + m.attributeName : ''}`, f = (window.__pmF || []).length, o = M.get(k) || { n: 0, frames: 0, last: -1 }; o.n++; if (o.last !== f) { o.frames++; o.last = f; } M.set(k, o); } })
       .observe(document, { subtree: true, attributes: true, childList: true, characterData: true });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
   });
@@ -93,6 +93,12 @@ function host() { // (web/ as a host serves it: text gzipped)
   // the title by taps, a screen at a time, as tools/story_play.js goes through it on a phone: the press, the menu's story, its
   // Begin, and who you play; Play is the tap that leaves the title
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
+  // TRACE=1: the browser's own style, layout and paint, from its trace (devtools.timeline), summed over the minute by event:
+  // the frames' "layout" cause is the frame's tail from its style and layout on, the paint and the commit with it (on a
+  // software renderer the commit's wait on the GPU), which alone cannot tell a page that is laid out again from a frame that
+  // waits on the GPU
+  const trace = [];
+  if (process.env.TRACE) { cdp.on('Tracing.dataCollected', e => { for (const x of e.value) if (x.ph === 'X' && /^(UpdateLayoutTree|Layout|Paint|PrePaint|Layerize|Commit|RecalculateStyles|ParseHTML|FireAnimationFrame|FunctionCall)$/.test(x.name)) trace.push([x.name, x.dur || 0, x.ts]); }); await cdp.send('Tracing.start', { categories: 'devtools.timeline', transferMode: 'ReportEvents' }); }
   const a0 = await p.evaluate(() => performance.now()); await cdp.send('Profiler.start'); const a1 = await p.evaluate(() => performance.now());
   let t0 = null;
   for (let k = 0; k < 14 && t0 == null; k++) {
@@ -109,10 +115,21 @@ function host() { // (web/ as a host serves it: text gzipped)
   const wall0 = Date.now();
   await p.waitForFunction(([t0, S]) => { const F = window.__pmF, i = F.findIndex(f => f[0] >= t0); return i >= 0 && F[F.length - 1][1] - F[i][1] >= S; }, [t0, SECONDS], { timeout: WALL_MAX * 1000, polling: 2000 }).catch(() => {});
   const { profile } = await cdp.send('Profiler.stop');
+  if (process.env.TRACE) { const done = new Promise(r => cdp.once('Tracing.tracingComplete', r)); await cdp.send('Tracing.end'); await done;
+    const by = {}; for (const [n, d] of trace) by[n] = (by[n] || 0) + d / 1000;
+    console.log(`  the browser's own work over the minute, from its trace (TRACE): ${Object.entries(by).sort((x, y) => y[1] - x[1]).map(([n, ms]) => `${n} ${(ms / 1000).toFixed(1)} s`).join(', ')}`); }
   if (process.env.PROFILE) fs.writeFileSync(process.env.PROFILE, JSON.stringify(profile)); // (PROFILE=file: the CPU profile of the minute, for DevTools)
   const r = await p.evaluate(t0 => ({ F: window.__pmF.filter(f => f[0] >= t0 - 1), E: window.__pmE.filter(e => e[0] >= t0 - 1), L: window.__pmL.filter(l => l.t + l.d >= t0), H: window.__pmH.filter(h => h[0] >= t0) }), t0);
   const wallS = (Date.now() - wall0) / 1000;
-  if (process.env.MUT) { const m = await p.evaluate(() => [...window.__pmM.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30)); console.log(`  what the script changed in the document over the minute (MUT): ${m.map(([k, n]) => `${k} x${n}`).join('; ')}`); }
+  // (and, with MUT_MAX, a fault: a node written in more than that share of the minute's frames. A write in every frame is a
+  // style pass in every frame whether or not it changed anything (a same value set is a change to the page): the HUD's
+  // hidden flags and buttons, every frame of the minute until game.js steady; what changes in most frames of a walk is rare)
+  let mutBad = [];
+  if (process.env.MUT) {
+    const n = await p.evaluate(t0 => window.__pmF.filter(f => f[0] >= t0).length, t0), m = await p.evaluate(() => [...window.__pmM.entries()].sort((a, b) => b[1].frames - a[1].frames).slice(0, 30));
+    console.log(`  what the script changed in the document over the minute (MUT), in how many of its ${n} frames: ${m.map(([k, o]) => `${k} in ${o.frames} (x${o.n})`).join('; ')}`);
+    if (process.env.MUT_MAX) mutBad = m.filter(([, o]) => o.frames > +process.env.MUT_MAX * n).map(([k, o]) => `${k} in ${o.frames} of ${n} frames`);
+  }
   await b.close(); if (sv) sv.close();
   // the profile's samples on the page's clock: its start lies between the two reads taken round Profiler.start
   const off = (a0 + a1) / 2 - profile.startTime / 1000, byId = new Map(profile.nodes.map(n => [n.id, n]));
@@ -170,5 +187,6 @@ function host() { // (web/ as a host serves it: text gzipped)
   if (errors.length) console.log(`  page errors: ${errors.slice(0, 3).join(' | ')}`);
   if (out) fs.writeFileSync(out, JSON.stringify({ cond, frames: frames.map(f => ({ g: +f.g.toFixed(2), busy: +f.busy.toFixed(1), wall: +f.wall.toFixed(1), at: f.at })), long: long.map(f => ({ g: f.g, busy: f.busy, at: f.at, cause: f.cause, c: f.c, fns: f.fns, level: f.level })), by, worst: worst.busy, p95: pct(W, 0.95), median: pct(W, 0.5) }, null, 1));
   if (process.env.LONG_MAX) require('./measure').measure(HITCH ? `play_minute.hitch${HITCH}x` : `play_minute.long${LONG}`, long.length, +process.env.LONG_MAX, 'max'); // (the margins ledger, tools/measure.js)
+  if (mutBad.length) { console.log(`FAIL play_minute: a node of the page written in most frames of the minute, a style pass a frame whether or not it changed (MUT_MAX ${process.env.MUT_MAX}; game.js steady): ${mutBad.join('; ')}`); process.exitCode = 1; }
   if (process.env.LONG_MAX && long.length > +process.env.LONG_MAX) { console.log(`FAIL play_minute: ${long.length} frames busy over ${longOver.toFixed(0)} ms${HITCH ? ` (${HITCH} times the median)` : ''} in the minute after Play on a phone ${cond} (LONG_MAX ${process.env.LONG_MAX}): ${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(', ')}`); process.exit(1); }
 })().catch(e => { console.log('FAIL play_minute:', String(e).slice(0, 300)); process.exit(1); });
