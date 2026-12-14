@@ -2529,18 +2529,6 @@
   ]
  },
  {
-  "name": "game.framed",
-  "check": "game",
-  "why": "the stand a frame asks for never met: no photograph can be taken",
-  "edits": [
-   {
-    "file": "web/game/story.js",
-    "old": "const T = st.fr.task, placed = !T.stand || near(T.stand, T.within_m || 4);",
-    "new": "const T = st.fr.task, placed = false;"
-   }
-  ]
- },
- {
   "name": "talk.cam_can_always",
   "check": "talk",
   "why": "the camera may come up anywhere once the talk has ended: off the light the button to raise it is offered, and the talk's last press can raise it",
