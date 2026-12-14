@@ -1,0 +1,310 @@
+[
+ {
+  "at": [
+   340.6,
+   -1021.4
+  ],
+  "eye": [
+   340.6,
+   -1021.4
+  ],
+  "eyeUp": 1.6,
+  "look": [
+   337.6,
+   -1018.4
+  ],
+  "lookUp": -1.2,
+  "name": "planter_eye_noon",
+  "time": "12:00",
+  "date": [
+   11,
+   14
+  ],
+  "weather": "overcast"
+ },
+ {
+  "at": [
+   340.6,
+   -1021.4
+  ],
+  "eye": [
+   340.6,
+   -1021.4
+  ],
+  "eyeUp": 1.6,
+  "look": [
+   337.6,
+   -1018.4
+  ],
+  "lookUp": -1.2,
+  "name": "planter_eye_dusk",
+  "time": "sunset+20",
+  "date": [
+   11,
+   14
+  ]
+ },
+ {
+  "at": [
+   340.6,
+   -1021.4
+  ],
+  "eye": [
+   340.6,
+   -1021.4
+  ],
+  "eyeUp": 1.6,
+  "look": [
+   337.6,
+   -1018.4
+  ],
+  "lookUp": -1.2,
+  "name": "planter_eye_night",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ]
+ },
+ {
+  "at": [
+   339.2,
+   -1020.2
+  ],
+  "look": [
+   336.5,
+   -1017.5
+  ],
+  "dist": 4.5,
+  "pitch": 0.45,
+  "name": "planter_chase_noon",
+  "time": "12:00",
+  "date": [
+   11,
+   14
+  ],
+  "weather": "overcast"
+ },
+ {
+  "at": [
+   339.2,
+   -1020.2
+  ],
+  "look": [
+   336.5,
+   -1017.5
+  ],
+  "dist": 4.5,
+  "pitch": 0.45,
+  "name": "planter_chase_dusk",
+  "time": "sunset+20",
+  "date": [
+   11,
+   14
+  ]
+ },
+ {
+  "at": [
+   339.2,
+   -1020.2
+  ],
+  "look": [
+   336.5,
+   -1017.5
+  ],
+  "dist": 4.5,
+  "pitch": 0.45,
+  "name": "planter_chase_night",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ]
+ },
+ {
+  "at": [
+   372.0,
+   -1027.0
+  ],
+  "look": [
+   385.0,
+   -1018.0
+  ],
+  "dist": 4.5,
+  "pitch": 0.3,
+  "name": "scramble_kerb_noon",
+  "time": "12:00",
+  "date": [
+   11,
+   14
+  ],
+  "weather": "overcast"
+ },
+ {
+  "at": [
+   372.0,
+   -1027.0
+  ],
+  "look": [
+   385.0,
+   -1018.0
+  ],
+  "dist": 4.5,
+  "pitch": 0.3,
+  "name": "scramble_kerb_dusk",
+  "time": "sunset+20",
+  "date": [
+   11,
+   14
+  ]
+ },
+ {
+  "at": [
+   372.0,
+   -1027.0
+  ],
+  "look": [
+   385.0,
+   -1018.0
+  ],
+  "dist": 4.5,
+  "pitch": 0.3,
+  "name": "scramble_kerb_night",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ]
+ },
+ {
+  "at": [
+   368.0,
+   -1004.0
+  ],
+  "look": [
+   352.0,
+   -990.0
+  ],
+  "dist": 4.5,
+  "pitch": 0.3,
+  "name": "crossing_mid_noon",
+  "time": "12:00",
+  "date": [
+   11,
+   14
+  ],
+  "weather": "overcast",
+  "bounds": {
+   "between": 0.55
+  }
+ },
+ {
+  "at": [
+   368.0,
+   -1004.0
+  ],
+  "look": [
+   352.0,
+   -990.0
+  ],
+  "dist": 4.5,
+  "pitch": 0.3,
+  "name": "crossing_mid_dusk",
+  "time": "sunset+20",
+  "date": [
+   11,
+   14
+  ],
+  "bounds": {
+   "between": 0.55
+  }
+ },
+ {
+  "at": [
+   368.0,
+   -1004.0
+  ],
+  "look": [
+   352.0,
+   -990.0
+  ],
+  "dist": 4.5,
+  "pitch": 0.3,
+  "name": "crossing_mid_night",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "bounds": {
+   "between": 0.55
+  }
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_noon",
+  "time": "12:00",
+  "date": [
+   11,
+   14
+  ],
+  "weather": "overcast",
+  "bounds": {
+   "pools": 3.0,
+   "between": 0.5
+  }
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_dusk",
+  "time": "sunset+20",
+  "date": [
+   11,
+   14
+  ],
+  "bounds": {
+   "pools": 3.0,
+   "between": 0.5
+  }
+ },
+ {
+  "cam": [
+   300.0,
+   -1060.0,
+   70.0
+  ],
+  "tgt": [
+   360.0,
+   -1022.0,
+   15.0
+  ],
+  "name": "air_night",
+  "time": "21:00",
+  "date": [
+   11,
+   14
+  ],
+  "bounds": {
+   "pools": 3.0,
+   "between": 0.5
+  }
+ }
+]

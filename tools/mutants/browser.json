@@ -2605,5 +2605,17 @@
     "new": "    // (each foot's three lowest points after skinning, the floor asked under those: at a lip the deepest under its floor is\n    // not always the lowest, a toe a little higher over a floor higher still, story2 at frame 6's approach, 3.4 cm)\n    const low = { L: [], R: [] };\n    for (const p of rig.soleAt) {\n      const sk = p.o.skeleton; soleV.set(0, 0, 0);\n      for (const [j, w] of p.on) soleV.addScaledVector(soleQ.copy(p.q).applyMatrix4(sk.boneInverses[j]).applyMatrix4(sk.bones[j].matrixWorld), w);\n      if (soleV.y - rig.root.position.y > 0.12) continue; // (a foot lifted in its stride is not stood on)\n      const L = low[p.side]; L.push(soleV.clone()); L.sort((a, b) => a.y - b.y); if (L.length > 3) L.pop();\n    }\n    let lift = 0;\n    for (const v of [...low.L, ...low.R]) {\n      // (asked from as high as it is trusted: a body under its floor, set at the ground's height or still easing up a rise,\n      // asked from 5 cm over itself saw no floor 8 cm above and left the soles in the ground, budget1 on train-5's runner at\n      // frame 3's approach, 4.4 cm; tools/plant_floor.js)\n      const f = nav.floorAt(v.x, -v.z, z + PLANT_UP), h = f && Math.abs(f.z - z) < PLANT_UP ? f.z : z;\n      lift = Math.max(lift, h - v.y);\n    }\n"
    }
   ]
+ },
+ {
+  "name": "night.card",
+  "check": "night",
+  "why": "a light card over the whole Scramble again after dark (60 by 56 m, standing for shopfronts the hero level already bakes): the paving as pale at 21:00 as at dusk, no pools in it (December 2026)",
+  "edits": [
+   {
+    "file": "web/game/game.js",
+    "old": "fill: (G.look || {}).fill || [],",
+    "new": "fill: [{ at: [368.7, -1000.6], z: 12, w: 60, h: 56, colour: '#fff0e2', k: 0.5 }, ...((G.look || {}).fill || [])],"
+   }
+  ]
  }
 ]
